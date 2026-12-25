@@ -84,8 +84,8 @@ export type EncounterCounts = {
   readonly kept?: number;
   /** How many lines the list of what the case pays has under the band (Says.tsx `payLines`); none on a phone. */
   readonly pays?: number;
-  /** How many letters the odd rule has while its slip lies under the band (Says.tsx); none after the first turn, and none on a phone. */
-  readonly says?: number;
+  /** The odd rule's words while its slip lies under the band (Says.tsx); none after the first turn, and none on a phone. */
+  readonly says?: string;
   /** How large he has the words: the slip's letters. */
   readonly text?: TextSize;
   /** A band plays (Tune.tsx): on a phone its sign hangs first under the file. */
@@ -98,8 +98,8 @@ export type EncounterCounts = {
   readonly by?: readonly Mark[];
 };
 
-/** A calling card's row and the gap under it, its widest, and the heading over the lot, at u = 1. */
-export const OWED = { row: 32, gap: 4, w: 172, head: 22 } as const;
+/** A calling card's row and the gap under it, its widest, and the heading over the lot, at u = 1; and the least a row is drawn at, in pixels. */
+export const OWED = { row: 32, gap: 4, w: 172, head: 22, least: 24 } as const;
 /** The IN PLAY rail: a card's height with the gap under it. */
 export const RAIL = { row: 32 } as const;
 /** How far before the detective's reach it stands where it has no room over his head: some of his poses hold a hand out. */
@@ -109,13 +109,31 @@ const CLEAR_OF_HANDS = 32;
 export const PAYS = { line: 22, gap: 3, pad: 6, tabs: 34, bare: 8 } as const;
 
 /**
- * The slip the odd rule comes on (Says.tsx): its letters' size, at u = 1 and on a phone, and in parts of that about how wide
- * a letter is, how tall a row and its margins; its widths, the narrowest first, and how far in from the band's edge it lies.
+ * The slip the odd rule comes on (Says.tsx): its letters' size, at u = 1 and on a phone, and there the least; in parts of that about how wide
+ * a letter is, how many a row of wide ones holds fewer, how tall a row, how much taller the rule's own sign makes the one it stands in, and the margins; its widths, the narrowest
+ * first, and how far in from the band's edge it lies.
  */
-export const SLIP = { size: 22, phone: 15, wide: 0.48, row: 1.22, side: 0.7, foot: 0.5, widths: [390, 470, 560, 660, 780, 920], in: 10 } as const;
+export const SLIP = { size: 22, phone: 15, least: 12, wide: 0.48, spare: 1, row: 1.22, sign: 0.3, side: 0.7, foot: 0.5, widths: [390, 470, 560, 660, 780, 920], in: 10 } as const;
 
-/** About how tall the slip is at a width, `top` of it blank under the band's own tabs. */
-export const slipTall = (letters: number, w: number, size: number, top: number): number => top + (Math.ceil((letters * SLIP.wide * size) / (w - 2 * SLIP.side * size)) * SLIP.row + SLIP.foot) * size;
+/** How many rows words take where a row holds `letters` of them: a word goes whole to the next, and "\n" begins one. */
+export const rowsOf = (words: string, letters: number): number =>
+  words.split("\n").reduce((rows, line) => {
+    let at = 0;
+    for (const { length } of line.split(" ")) {
+      if (at > 0 && at + 1 + length <= letters) at += 1 + length;
+      else {
+        rows++;
+        at = length;
+      }
+    }
+    return rows;
+  }, 0);
+
+/**
+ * About how tall the slip is with its words at a width, `top` of it blank under the band's own tabs. Regression (2026-12-24, the pictures of
+ * this change): reckoned by the count of its letters it came out a row taller in a narrow place, and at the Mayor's his men's signs lay on it.
+ */
+export const slipTall = (words: string, w: number, size: number, top: number): number => top + (rowsOf(words, (w / size - 2 * SLIP.side) / SLIP.wide - SLIP.spare + 1e-6) * SLIP.row + SLIP.sign + SLIP.foot) * size;
 
 export type EncounterLayout = {
   /** The symbols' scale (ui-v2 section 8: `u = max(0.8, min(W/1440, H/900))`): an intent chip is 42u tall. */
@@ -796,8 +814,10 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const ow = Math.min(ip.w, OWED.w * u);
   const inHisPlace = ip.x + ow - 12 * u > augieBack && ahead.to - ahead.from >= ow + CLEAR_OF_HANDS * u;
   const owedFoot = playerPlate.y - 8;
-  // A judge's six in a low window are each a little lower, so the rail over them keeps a row.
-  const owedRow = Math.min(OWED.row * u, (owedFoot - rail.y - RAIL.row - 8 - OWED.head - Math.max(0, owed - 1) * OWED.gap) / Math.max(1, owed));
+  // A judge's six in a low window are each a little lower, so the rail over them keeps a row; with no Habit in play they have that
+  // room too, and are no lower than they are drawn. Regression (2026-12-24): in the first turn at Mrs. Toth's two of them lay on each other.
+  const rowIn = (room: number): number => Math.min(OWED.row * u, (room - OWED.head - Math.max(0, owed - 1) * OWED.gap) / Math.max(1, owed));
+  const owedRow = (c.inPlay ?? 0) > 0 ? rowIn(owedFoot - rail.y - RAIL.row - 8) : Math.max(OWED.least, rowIn(owedFoot - rail.y));
   const favors = favorRects(inHisPlace ? ahead.from + CLEAR_OF_HANDS * u : ip.x, owedFoot, ow, owedRow, owed, 1);
   const favorsHead = headOver(favors);
   const inPlay = favorsHead === null || !lieOver(rail, favorsHead) ? rail : { ...rail, h: Math.max(RAIL.row, favorsHead.y - 8 - rail.y) };

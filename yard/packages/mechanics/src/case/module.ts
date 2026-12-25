@@ -15,7 +15,7 @@ import { owe } from "./rival.ts";
 import { deedOf, didDeed, sawBlow, sawDown, sawTurn } from "./deeds.ts";
 import { heardBy } from "./rooms/index.ts";
 import { roomRule, ruleOf } from "./rooms/played.ts";
-import { keep, roomOf, saysOf } from "./rooms/rule.ts";
+import { keep, roomOf, saysOf, wholeRule } from "./rooms/rule.ts";
 import type { CaseRoom, Left, RuleSign, Says } from "./rooms/rule.ts";
 
 /** Rule 42: whether an optional step is open, so a spend may put symbols on it first. */
@@ -143,10 +143,10 @@ const shortNow = (now: Json | undefined): string | null => {
  * health is a symbol, and what the rule itself says of its sign (`now.sign`).
  */
 function saysNow(es: EncSim, says: Says, now: Json | undefined): Says {
-  const { left, sign, line } = (now ?? {}) as { readonly left?: Left; readonly sign?: Partial<RuleSign>; readonly line?: string };
+  const { left, sign, line, more } = (now ?? {}) as { readonly left?: Left; readonly sign?: Partial<RuleSign>; readonly line?: string; readonly more?: string };
   const news = shortNow(now);
   const pint = roomOf(es).health === undefined ? {} : forSale(es) === null ? { off: true as const } : { n: `\u2212${forSale(es)!.price}` };
-  return { ...says, line: line ?? says.line, short: news ?? says.short, ...(news === null ? {} : { news: true as const }), ...(left === undefined || sign?.off === true ? {} : { count: left.says }), sign: { ...says.sign, ...(left === undefined ? {} : { n: left.n }), ...pint, ...sign } };
+  return { ...says, line: line ?? says.line, ...(more === undefined ? {} : { more }), short: news ?? says.short, ...(news === null ? {} : { news: true as const }), ...(left === undefined || sign?.off === true ? {} : { count: left.says }), sign: { ...says.sign, ...(left === undefined ? {} : { n: left.n }), ...pint, ...sign } };
 }
 
 function caseView(es: EncSim): CaseView | null {
@@ -165,7 +165,7 @@ function caseView(es: EncSim): CaseView | null {
 
 function caseLines(view: CaseView, words: Words): string[] {
   return [
-    ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}${(shortNow(view.now) ?? "") === "" ? "" : ` ${view.says.short}.`}`]),
+    ...(view.says === undefined ? [] : [`The odd rule here: ${wholeRule(view.says)}${(shortNow(view.now) ?? "") === "" ? "" : ` ${view.says.short}.`}`]),
     ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : view.sale.onceATurn === true ? ", once a turn" : view.sale.left !== undefined ? `, ${view.sale.left} more times` : ", as often as you like"}.`]),
     ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words) ?? [])),
   ];

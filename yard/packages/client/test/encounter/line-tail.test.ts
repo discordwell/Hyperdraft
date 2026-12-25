@@ -236,8 +236,8 @@ it.each([[1728, 934], [1440, 900], [1024, 768], [844, 390], [750, 340]] as const
     const says = (m.enc.mech?.["case"] as { readonly says?: { readonly line: string } } | undefined)?.says;
     const file: Rect = { x: l.band.x, y: l.band.y, w: Math.min(l.band.w, ({ night_court: 205, box_forty_one: 690 }[id as string] ?? 400) * u), h: l.band.h };
     const size = phone ? SLIP.phone : SLIP.size * u;
-    const at = says === undefined ? null : slipAt(m, [], says.line.length, [size], file, phone ? 1.6 * PAYS.bare * u : PAYS.tabs * u);
-    const slip: Rect[] = at === null ? [] : [{ x: l.band.x + at.x, y: l.band.y + at.y, w: at.w, h: slipTall(says!.line.length, at.w, size, at.top) }];
+    const at = says === undefined ? null : slipAt(m, [], says.line, [size], file, phone ? 1.6 * PAYS.bare * u : PAYS.tabs * u);
+    const slip: Rect[] = at === null ? [] : [{ x: l.band.x + at.x, y: l.band.y + at.y, w: at.w, h: slipTall(says!.line, at.w, size, at.top) }];
     // The names of the people in the picture, as they stand there the first time he meets them.
     const names = m.extras.filter((e) => e.kind === "person" && isProperName(e.name) && faceShows(m, e)).map((e): Rect => {
       const s = nameAt(m, e, nameSize(m)) as { readonly left: number; readonly top: number; readonly transform?: string };

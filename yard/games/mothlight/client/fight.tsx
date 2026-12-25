@@ -161,7 +161,9 @@ export type Ending = ReturnType<typeof turnSaid> & { /** The wick is seen to bur
 export function endingOf(m: Props["model"], enc: EncounterView, goes: readonly string[]): Ending {
   const o = m.shown ?? m.obs!, is = encounterOf(m.obs), here = { enc, hp: o.run.hp, turnEnd: o.turnEnd };
   const now = turnSaid(is === null || is.turn !== enc.turn || is.pending !== null ? here : { enc: is, hp: m.obs!.run.hp, turnEnd: m.obs!.turnEnd });
-  const then = afterAll(m.obs, goes), said = then === null ? now : turnSaid(then);
+  // A foe the card held would fell strikes no more: End turn went on naming its blow (filmed 2026-12-24).
+  const wins = goes.length > 0 && goes.every((key) => outcomeOf(m.obs, key)?.wins === true), won = { lost: 0, falls: false, hits: 0, bleeds: 0, wins: { lantern: wonBy(goes.map((key) => outcomeOf(m.obs, key))) } };
+  const then = wins ? { ...here, turnEnd: won } : afterAll(m.obs, goes), said = then === null ? now : turnSaid(then);
   return { ...said, glows: then === null && turnSaid(here).wick.lit, would: said.cost.short !== now.cost.short || said.wick.short !== now.wick.short };
 }
 
@@ -236,8 +238,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   // What the card in hand would do: where it is held now; or, picked up or read, what it does with no foe to choose, and
-  // to each foe it can be played at.
-  const every = shown === null ? [] : waysOf(m.legal, shown), ways = dragged ? [] : every;
+  // to each foe it can be played at. One with no foe to choose goes on saying it from its row to where it is let go: End
+  // turn took its word back on the way (filmed 2026-12-24).
+  const every = shown === null ? [] : waysOf(m.legal, shown), ways = dragged ? every.filter((w) => w.at === TABLE) : every;
   const tried = outcomeOf(m.obs, heldKey ?? ways.find((w) => w.at === TABLE)?.key ?? null);
   const alone = (at: string): Outcome | null => outcomeOf(m.obs, every.find((w) => w.at === at)?.key ?? null);
   const onFoe = (uid: number): Outcome | null => tried ?? (dragged || shown === m.aim ? alone(enemyId(uid)) : null);

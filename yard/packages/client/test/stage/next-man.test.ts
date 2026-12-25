@@ -9,7 +9,7 @@ import { firstTurnState, saveSession } from "../../src/shared/hooks/fixtures.ts"
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { artIdOf, peopleOf } from "../../src/shared/assets/catalog.ts";
 import { KNOWN } from "../../src/shared/assets/known.ts";
-import { initAssets, newcomer } from "../../src/shared/assets/resolve.ts";
+import { initAssets, newcomer, nthOf } from "../../src/shared/assets/resolve.ts";
 import { encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameOf } from "../../src/shared/layout/screens.ts";
 import { FALL_LANDS_MS } from "../../src/shared/theme/weight.ts";
@@ -189,6 +189,8 @@ describe("the second man of a trade", () => {
     // The road kid wears the pickpocket's picture; "the lifter" is a name with no picture of its own.
     expect([comes("the_road_kid"), comes("pickpocket"), comes("pickpocket", "the lifter"), comes("pickpocket")]).toEqual([[null, 0], ["pickpocket_2", 0], [null, 1], ["pickpocket_2", 1]]);
     expect(comes("goon")).toEqual([null, 0]);
+    // The wiki's rows of a fight are the same people in the same order.
+    expect([0, 1, 2, 3].map((n) => nthOf("pickpocket", n))).toEqual([null, "pickpocket_2", null, "pickpocket_2"]);
   });
 });
 

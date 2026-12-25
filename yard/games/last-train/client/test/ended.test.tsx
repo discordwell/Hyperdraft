@@ -41,6 +41,9 @@ const NAMES = [...new Set(Object.values(game.content.enemies).map((e) => e.name)
 const DESKS: readonly Size[] = [1024, 1280, 1440, 1665, 1800].flatMap((w) => [768, 860, 900].map((h) => ({ w, h })));
 const PAGES: readonly (readonly [Form, readonly Size[]])[] = [["desk", DESKS], ["phone", PHONE_GRID]];
 
+/** The rows of the button that keeps the run (ended.tsx `keeps`), before the press and after it. */
+const KEEPS: Readonly<Record<Form, readonly string[]>> = { desk: ["KEEP THIS RUN", "OPEN THIS RUN"], phone: ["KEEP", "OPEN", "RUN"] };
+
 function apart(parts: Readonly<Record<string, Rect>>, box: Size, where: string): void {
   const all = Object.entries(parts);
   for (const [n, [name, r]] of all.entries()) {
@@ -55,13 +58,14 @@ describe("a run's last page", () => {
       for (const box of sizes) {
         const l = wonLayout(box, { left: 0, right: 0 }, form, []);
         const where = `${form} ${box.w}x${box.h}`;
-        const presses = { back: l.back, choose: l.choose, again: l.again, ...(l.past === null ? {} : { past: l.past }) };
+        const presses = { back: l.back, choose: l.choose, keep: l.keep, again: l.again, ...(l.past === null ? {} : { past: l.past }) };
         apart({ ...presses, said: { x: l.said.x, y: l.said.y, w: l.said.w, h: l.said.px * 2.6 } }, box, where);
         // Regression (a look at a won run's page, 2026-12-23): his last runs lay dark over Daisy's legs.
         const daisy = l.herd.find((g) => g.art === "player")!;
         if (l.past !== null) expect(l.past.x, where).toBeGreaterThan(daisy.x + daisy.h * 0.3);
         expect(l.title.x >= 0 && l.title.y + l.title.px < l.rail, where).toBe(true);
         if (form === "phone") for (const [name, r] of Object.entries(presses)) if (name !== "past") expect(least(r), `${name} at ${where}`).toBeGreaterThanOrEqual(TAP);
+        for (const word of KEEPS[form]) expect(textW(word.length, l.px.keep, "display"), `${word} at ${where}`).toBeLessThanOrEqual(l.keep.w);
         expect(l.said.px, where).toBeGreaterThanOrEqual(form === "phone" ? TEXT_LEAST : 16);
         for (const g of l.herd) expect(g.feet <= box.h && g.feet - g.h > 0, `${g.art} at ${where}`).toBe(true);
       }
@@ -75,7 +79,7 @@ describe("a run's last page", () => {
             for (let stop = 1; stop <= STOPS; stop++) {
               const l = lostLayout(box, form, rail, act, stop);
               const where = `${form} ${box.w}x${box.h}, rail ${rail}, act ${act} stop ${stop}`;
-              const presses = { choose: l.choose, back: l.back, why: l.why, fresh: l.fresh };
+              const presses = { choose: l.choose, back: l.back, keep: l.keep, why: l.why, fresh: l.fresh };
               const D: Rect = { x: l.devil.x - l.devil.h * 0.17, y: l.devil.feet - l.devil.h, w: l.devil.h * 0.34, h: l.devil.h };
               const foe: Rect = { x: l.beat.x, y: l.beat.y, w: l.beat.foe, h: l.beat.foe };
               const says: Rect = { x: l.says.x, y: l.says.y, w: l.says.w, h: l.says.h };
@@ -100,6 +104,8 @@ describe("a run's last page", () => {
               for (const name of NAMES) expect(textW(name.length, l.beat.px, "display") * 0.86, `${name} at ${where}`).toBeLessThanOrEqual(l.beat.w - l.beat.foe * 1.6);
               expect(l.ran.w * (form === "phone" ? 2 : 1), `room for what it did to his row at ${where}`).toBeGreaterThanOrEqual(textW(34, l.ran.px));
               for (const word of form === "phone" ? ["WHY DID", "I LOSE?"] : ["WHY DID I LOSE?"]) expect(textW(word.length, l.px.why, "display") + 6, `${word} at ${where}`).toBeLessThanOrEqual(l.why.w);
+              for (const word of KEEPS[form]) expect(textW(word.length, l.px.keep, "display"), `${word} at ${where}`).toBeLessThanOrEqual(l.keep.w);
+              for (const [word, r] of [["REGULAR", l.choose], ["TITLE", l.back]] as const) expect(textW(word.length, l.px.choose, "display"), `${word} at ${where}`).toBeLessThanOrEqual(r.w);
               expect(l.told.w, `what the game says to it at ${where}`).toBeLessThanOrEqual(l.why.x + l.why.w);
               expect(l.ticket.y, where).toBeGreaterThan(rail);
               if (form === "phone") for (const r of Object.values(presses)) expect(least(r), where).toBeGreaterThanOrEqual(TAP);

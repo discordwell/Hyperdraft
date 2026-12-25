@@ -4,7 +4,7 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { Deal, DealTable, GameClient, Send } from "../src/game.ts";
-import { storageKey } from "../src/game.ts";
+import { KEY, storageKey } from "../src/game.ts";
 import { NewRun } from "../src/app/NewRun.tsx";
 import { NO_PAST, withRun } from "../src/session/past.ts";
 import { memoryStore, writePast } from "../src/session/save.ts";
@@ -143,8 +143,11 @@ describe("the new-run page of a game with deals", () => {
   });
 
   it("offers them at once to a player whose kept runs say he won on Hard before the page kept deals", () => {
-    const history = (result: string, difficulty: string) => ({ runlog: { history: () => [{ result, difficulty }], setEnabled: () => undefined, sending: false, started: true } as never });
-    const offered = (result: string, difficulty: string) => testStore({ game: dealt, ...history(result, difficulty) }).store.dealsNow()!.offered.length;
+    const offered = (result: string, difficulty: string) => {
+      const storage = memoryStore();
+      storage.setItem(storageKey(dealt.ns, KEY.runs), JSON.stringify([{ runId: "r-1", result, difficulty }]));
+      return testStore({ game: dealt, storage }).store.dealsNow()!.offered.length;
+    };
     expect([offered("won", "hard"), offered("won", "regular"), offered("lost", "hard")]).toEqual([3, 0, 0]);
   });
 });

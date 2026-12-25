@@ -134,9 +134,11 @@ export const CAST_FIGURES = ["debtor_june", "debtor_leon", "debtor_haller", "deb
 
 /**
  * Two of one kind who are two people, each with his own painting: the name on his plate, to the name his paintings go by.
- * He is drawn as himself once he has a body (stage/casting.ts), and has his own face at once (`CAST`).
+ * He is drawn as himself once he has a body (stage/casting.ts), and has his own face at once (`CAST`). And one whose kind's
+ * picture is not his trade: Coyle's stoker, a Bootlegger with a crate of bottles in his arms at the furnace door, goes by the
+ * striker's, a man in work clothes with his hands empty, until he is painted with a shovel.
  */
-export const CAST_AS: Readonly<Record<string, string>> = { Dominic: "dominic", Cap: "cap" };
+export const CAST_AS: Readonly<Record<string, string>> = { Dominic: "dominic", Cap: "cap", "the stoker": "striker" };
 
 /**
  * Each cast name in content, to the person whose bust it shows, or null for a name with no portrait. The names are the

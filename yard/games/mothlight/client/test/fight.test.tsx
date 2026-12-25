@@ -4,7 +4,7 @@ import type { GameEvent, GameState } from "../../../../packages/core/src/index.t
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Delivered } from "../../../../packages/shell/src/game.ts";
 import { cuesOf } from "../../../../packages/shell/src/game.ts";
-import { fight as room, play, withEnergy } from "../../test/table.ts";
+import { enc as inFight, fight as room, play, withEnergy } from "../../test/table.ts";
 import { lanternOf, wickOf } from "../../mechanics/wick.ts";
 import { cues } from "../beats.tsx";
 import client from "../index.tsx";
@@ -176,6 +176,16 @@ it("keeps saying on End turn what a card let go of leaves, while it is seen to l
   expect([held.would, lands.would, stands.would]).toEqual([true, false, false]);
   expect([lands.cost.short, stands.cost.short]).toEqual([held.cost.short, held.cost.short]);
   expect(says({ shown: was, obs: was }).cost.short).not.toBe(held.cost.short);
+});
+
+// Regression (from film, 2026-12-24): with First Light held over the only foe and "−10 falls" said there, End turn went on saying −18 health.
+it("names no blow on End turn while the card held would fell the last foe", () => {
+  const state = room(["salt", "salt"]), foe = inFight(state).enemies;
+  foe.splice(1);
+  foe[0]!.hp = 1;
+  const obs = client.engine.observe(state), m = { shown: null, obs } as unknown as Parameters<typeof endingOf>[0], fells = obs.legal.filter((l) => l.action.t === "play").map((l) => l.key);
+  const held = endingOf(m, encounterOf(obs)!, fells.slice(0, 1));
+  expect([endingOf(m, encounterOf(obs)!, []).cost.short, held.cost.short, held.would, held.glows]).toEqual([expect.stringMatching(/^−\d+/), "You win", true, false]);
 });
 
 // From film, 2026-12-23: with 7 health left a Cocoon was lifted, End turn said "−5 health", and the press on it ended the turn without the card: 11 health, and the run. The shell's `TurnEnds` lays the card back where this says that the words count one.

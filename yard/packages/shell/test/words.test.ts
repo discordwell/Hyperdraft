@@ -28,7 +28,9 @@ describe("the shell's words", () => {
     store.newRun("regular");
     const markup = render(store, createElement(Settings));
     const legends = [...markup.matchAll(/<legend[^>]*>([^<]*)<\/legend>/g)].map((m) => m[1]);
-    expect(legends.at(-1)).toBe("Stop for now");
+    // Straight under the rules, or first where a game has none: before all there is to set, so that it is in sight.
+    expect(legends[0]).toBe("Stop for now");
+    expect(legends.indexOf("Stop for now")).toBe(legends.indexOf("Rules") + 1);
     expect(markup).toContain("Back to the title");
   });
 
