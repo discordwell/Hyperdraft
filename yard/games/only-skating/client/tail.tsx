@@ -18,7 +18,7 @@ import { NamedIn, useNamed } from "./named.tsx";
 import { Claim, ENDS_THROUGH, LAND, RIDE_ON, claimsOf } from "./line.tsx";
 import type { End, GlyphName, LineTurn } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
-import { SignTold } from "./sign-told.tsx";
+import { type Floor, SignTold } from "./sign-told.tsx";
 import { PartTold, PriceTold } from "./told.tsx";
 import { u } from "./unit.ts";
 
@@ -121,6 +121,8 @@ type RideOnProps = {
   readonly choosing: { readonly says: string; readonly left: number; readonly done: ActionKey | null } | null;
   /** She has no Grip, and nobody has hold of her: whatever throws her off a ride does it for that. */
   readonly noGrip: boolean;
+  /** Where a small sign is told the first time. */
+  readonly floor: Floor;
   /** Somebody waits for her answer. */
   readonly asked: boolean;
   /** The fight is over. */
@@ -179,7 +181,7 @@ export function RideOn(props: RideOnProps) {
           {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
         </TailFace>
       </ActionButton>
-      <SignTold form={props.form} parts={priced?.bill.parts ?? null} noGrip={props.noGrip} />
+      <SignTold form={props.form} on={props.floor} parts={priced?.bill.parts ?? null} noGrip={props.noGrip} />
     </>
   );
 }
