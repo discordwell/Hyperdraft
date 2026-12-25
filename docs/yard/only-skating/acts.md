@@ -385,7 +385,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 |---|---|---|---|---|---|
 | Can of Worms | saves | the symbols of the last 3 cards eaten, on every line | It eats the first card you play each fight, for good. Every line starts with its last three meals on the bar. | a place | boss; Act 1, the undercity |
 | Finders Keepers | gives, returns | 1 card a turn, and once more for each turn it waited, 5 at most | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. | a place | boss; Act 1, the undercity |
-| Stamp of Approval | gives, returns | 1 of her last trick a landing that beats the last, for good; 5 free | Each landing bigger than the one before turns its first card into a copy of its last trick, for good. It's in your next hand. The last five copies are free. | a place | boss; Act 1, the undercity |
+| Stamp of Approval | gives, returns | 2 of her last trick as turn 1 ends, for good; 5 free | As turn 1 ends, the first two cards of your line turn into copies of its last trick, for good. They're in your next hand. The last five copies are free. | a place | boss; Act 1, the undercity |
 
 ### Gifts
 

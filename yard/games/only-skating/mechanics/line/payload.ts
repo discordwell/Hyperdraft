@@ -18,7 +18,7 @@ import type { BarRead, CardLanding, Landing, LinePayload, LineState, LineView } 
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { barCounted, blessingSize, mostOn } from "./bar.ts";
 import { RIDE_FIRST, mustRide } from "./boards.ts";
-import { stamps, stampsFor, takesLeft, wormsStart } from "./company.ts";
+import { stampOf, stamps, takesLeft, wormsStart } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
 import { clausesOf, fire, lastTrick, listens, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
@@ -264,8 +264,10 @@ export const lineEndTurn: EndTurnPayloads = {
     const s = lineOfFight(es);
     if ((p?.t !== "land" && p?.t !== "thing") || s === null || !landsFree(es, s)) return null;
     return () => {
+      const made = stampOf(es, s);
       if (p.t === "land") landOn(es, s, p.foe as EnemyUid);
       else landOnThing(es, s);
+      if (es.enc.outcome === "victory") stamps(es, s, made);
       partDid(es, "double_set", 1);
     };
   },
@@ -298,9 +300,14 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
   const foe = aim !== null && aim !== "all" && open.includes(aim) ? aim : least;
   const all = aim === "all";
   const reached = all ? open.length : 1;
+  const made = stampOf(es, s);
   landOn(es, s, foe, { all });
   if (es.enc.outcome === null) weigh(es, s);
-  else if (es.enc.outcome === "victory") takesLeft(es, s);
+  else if (es.enc.outcome === "victory") {
+    // One that wins the fight ends the turn with it.
+    stamps(es, s, made);
+    takesLeft(es, s);
+  }
   return reached;
 }
 
@@ -371,7 +378,6 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (holds(es, "grip_tape_halo")) partDid(es, "grip_tape_halo", barSize(bar) - barSize(lies));
   if (twoToned(es, bar)) partDid(es, "two_tone_deck", t.adds.kinds[2] + t.parts.twoTone);
   if (landing.fells.length > 0) notchLast(es, s);
-  const stamped = stampsFor(es, s, landing.deals);
   // The golden hand answers the blow itself, before anything the landing sets off.
   if (hand !== null) giveHand(es, hand);
   // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
@@ -462,7 +468,6 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     for (const uid of fallen) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, others: new Set([...started.keys()].filter((x) => x !== uid)), lost: started.get(uid) ?? 0 }, landed);
     fallen = up.filter((uid) => !standing(es, uid));
   }
-  stamps(es, s, landing.deals, stamped);
   // What the place asks comes last: a fight that anything the landing set off has won asks nothing.
   if (es.enc.outcome !== null || costs === null) return;
   if (rises) throwsThem(es, took, costs.n);
@@ -544,6 +549,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   const p = payloadOf(end);
   guardsUp(es, s);
   notesFirstWin(es, s);
+  const made = stampOf(es, s);
   const aim = p?.t === "land" && holdsCard(s) ? aimed(es, s, p.foe as EnemyUid) : null;
   if (aim !== null || (p?.t === "thing" && holdsCard(s) && landsOnThing(es, s) !== null)) {
     if (aim !== null) landOn(es, s, aim);
@@ -551,6 +557,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
     if (es.enc.outcome === null) closeInAnyway(es, s);
   } else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
   else if (es.enc.outcome === null) rideOn(es, s);
+  if (es.enc.outcome !== "loss") stamps(es, s, made);
   if (es.enc.outcome === null) spotTurnEnds(es, s);
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
   if (es.enc.outcome !== "loss") takesLeft(es, s);

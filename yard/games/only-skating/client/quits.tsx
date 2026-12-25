@@ -136,15 +136,16 @@ function Meals(props: { readonly line: LineView; readonly looks: Pick<HandCard, 
   );
 }
 
-/** What its sign says over it: the worms' meals (`Meals`); the card that waits, and how often it goes off, `lit` once it is wound up all the way; the landing to beat beside what her line is worth now, and, `lit` once it beats that, which card turns into which. */
+/** What its sign says over it: the worms' meals (`Meals`); the card that waits, and how often it goes off, `lit` once it is wound up all the way; on turn 1 the cards that turn into her last trick as it ends, `lit`, or how many there can be; after that he rests. */
 function tally(key: PartKey, line: LineView, looks: Pick<HandCard, "card" | "tier"> | null, phone: boolean): { readonly says: ReactNode; readonly lit?: true } | null {
   const c = line.company;
   if (key === "can_of_worms") return c.meals.length === 0 && !(c.feeds && looks !== null) ? null : { says: <Meals line={line} looks={looks} size={phone ? 14 : 20} /> };
   if (key === "finders_keepers") return c.waits === null ? null : { says: `${c.waits.name} \u00d7${c.waits.turns + 1}`, ...(c.waits.full ? { lit: true as const } : {}) };
-  const now = Math.max(0, ...line.lands.map((l) => l.landing.deals));
-  const b = line.beats;
-  if (now > c.before) return { says: b === null ? `Beats ${c.before}` : b.first.name === b.last ? `${b.last}, free` : `${b.first.name} \u2192 ${b.last}`, lit: true };
-  return c.before === 0 ? null : { says: now > 0 ? `${now} of ${c.before}` : `Beat ${c.before}` };
+  const st = line.stamps;
+  if (st === null) return null;
+  if (st.last === null) return { says: <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Glyph name="stamped" size={phone ? 12 : 16} />{st.most}</span> };
+  const others = st.firsts.filter((f) => f.name !== st.last);
+  return { says: others.length === 0 ? `${st.last}, free` : `${others.map((f) => f.name).join(", ")} \u2192 ${st.last}`, lit: true };
 }
 
 /** Whoever came up with her, standing behind her through every fight; `looks`: the card of her hand she looks at. A picture, never a control: its part is in the run bar. */

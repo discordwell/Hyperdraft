@@ -155,39 +155,22 @@ describe("who came up with her", () => {
     expect(lineIn(game, next).company.waits).toBeNull();
   });
 
-  it("the Stamp of Approval turns the first card of a landing bigger than the one before into a free copy of its last trick, for good and in her next hand, and does nothing for one that does not", () => {
-    const copies = (x: GameState, card: string): number => Object.values(x.run.deck).filter((c) => c.card === card).length;
-    const size = (x: GameState): number => Object.values(x.run.deck).filter((c) => c.lifetime === "run").length;
-    let s = edit(game, at(["stamp_of_approval"], ["ollie", "five_forty", "fifty_fifty"]), (es) => void (es.enc.enemies[0]!.hp = 9000));
-    const [weak, dear, had] = [one(s, "ollie"), one(s, "five_forty"), size(s)];
-    s = play(game, play(game, s, weak).state, dear).state;
-    expect(landPrice(read(game, s), lineIn(game, s), firstFoe(s)).words).toContain("Beats the one before: Ollie turns into a free 540.");
-    s = endTurn(game, s, `land:${firstFoe(s)}`).state;
-    const [again] = lineIn(game, s).company.stamped;
-    expect([size(s), copies(s, "five_forty")]).toEqual([had, 2]);
-    const { hand: held, discard, unseen, window } = read(game, s).enc.piles;
-    expect([...held.map((h) => h.uid), ...discard, ...unseen, ...window]).not.toContain(weak);
-    expect(s.run.deck[again as keyof typeof s.run.deck]).toMatchObject({ card: "five_forty", lifetime: "run" });
-    // In her hand at once while the fight goes on.
-    expect(hand(s)).toContain(again);
-    expect(energy(play(game, s, again!).state)).toBe(energy(s));
-    // A smaller one stamps nothing, and is the one to beat from then on, in the next fight too.
-    s = plantHand(game, s, ["fifty_fifty", "five_forty"]);
-    s = endTurn(game, play(game, s, one(s, "fifty_fifty")).state, `land:${firstFoe(s)}`).state;
-    expect(copies(s, "five_forty")).toBe(2);
-    s = plantHand(game, s, ["fifty_fifty", "five_forty"]);
-    const next = goesOn(wins(s, ["fifty_fifty", "five_forty"]));
-    expect(lineIn(game, next).company.stamped).toHaveLength(2);
-    expect([size(next), copies(next, "five_forty"), copies(next, "fifty_fifty")]).toEqual([had, 3, 0]);
-    expect(next.run.deck[weak as keyof typeof next.run.deck]).toBeUndefined();
-    // One she has not played yet is in the first hand of the next fight, and costs nothing the next time either.
-    const fresh = lineIn(game, next).company.stamped.at(-1)!;
-    expect(hand(next)).toContain(fresh);
-    const spent = play(game, next, fresh).state;
-    expect(energy(spent)).toBe(energy(next));
-    expect(lineIn(game, spent).company.fresh).not.toContain(fresh);
-    const later = edit(game, spent, (es) => toHandOrDiscard(es, fresh as never));
-    expect(energy(play(game, later, fresh).state)).toBe(energy(later));
+  it("the Stamp of Approval turns cards of turn 1's line into free copies of its last trick, in her next hand and at no cost from then on, and nothing after that turn", () => {
+    const own = (x: GameState): string[] => Object.values(x.run.deck).filter((c) => c.lifetime === "run").map((c) => c.card as string).sort();
+    const dealt = edit(game, at(["stamp_of_approval"], ["ollie", "fifty_fifty", "five_forty"]), (es) => void (es.enc.enemies[0]!.hp = 9000)), turned = ["ollie", "fifty_fifty"].map((x) => one(dealt, x));
+    const s = [...turned, one(dealt, "five_forty")].reduce((x, uid) => play(game, x, uid).state, dealt);
+    for (const how of ["ride", `land:${firstFoe(s)}`]) {
+      const next = endTurn(game, s, how).state, copies = lineIn(game, next).company.stamped;
+      expect(own(next)).toEqual([...own(s).filter((c, i, all) => !["ollie", "fifty_fifty"].includes(c) || all.indexOf(c) !== i), "five_forty", "five_forty"].sort());
+      expect(turned.filter((uid) => next.run.deck[uid as keyof typeof next.run.deck]?.lifetime === "run")).toEqual([]);
+      expect(hand(next)).toEqual(expect.arrayContaining([...copies]));
+      const spent = play(game, next, copies[0]!).state;
+      expect(energy(spent)).toBe(energy(next));
+      expect(lineIn(game, spent).company.fresh).toEqual([copies[1]]);
+      // Turn 2, with a trick in the line that is no copy yet.
+      const later = play(game, plantHand(game, spent, ["fifty_fifty"]), one(plantHand(game, spent, ["fifty_fifty"]), "fifty_fifty")).state;
+      expect(own(endTurn(game, later, "ride").state)).toEqual(own(later));
+    }
   });
 
   it("the last five copies the Inspector made are free, and one he made before them costs what its card costs again", () => {
@@ -206,17 +189,17 @@ describe("who came up with her", () => {
     const landed = endTurn(game, play(game, play(game, s, one(s, "ollie")).state, one(s, "five_forty")).state, `land:${firstFoe(s)}`).state;
     const now = lineIn(game, landed).company.stamped;
     expect(now).toHaveLength(stampFree);
-    expect(now.slice(0, -1)).toEqual(had.slice(1));
+    expect(now.slice(0, -2)).toEqual(had.slice(2));
     // The oldest is still in her deck, a card like any other.
     const again = holding(landed);
     expect(energy(play(game, again, had[0]!).state)).toBeLessThan(energy(again));
   });
 
   it("a Stash's double of one of his free copies is free too, and of a card with points of its own has them; a double of any other card is neither", () => {
-    const from = at(["stamp_of_approval"], ["ollie", "five_forty"]);
+    const from = at(["stamp_of_approval"], ["ollie", "fifty_fifty", "five_forty"]);
     const s = edit(game, from, (es) => void (lineOf(es)!.notches = { [one(from, "five_forty")]: 6 }));
-    const won = wins(s, ["ollie", "five_forty"]);
-    const [free] = lineRunOf(won.run)!.company!.stamped;
+    const won = wins(s, ["ollie", "fifty_fifty", "five_forty"]);
+    const [first, free] = lineRunOf(won.run)!.company!.stamped;
     const [scored, plain] = [one(s, "five_forty"), Number(Object.entries(won.run.deck).find(([, c]) => c.card === "brace")![0])];
     const kept = lineRunOf(won.run)!;
     const doubled = (uid: number): { readonly run: RunState; readonly made: number } => {
@@ -224,39 +207,14 @@ describe("who came up with her", () => {
       return { run, made: Object.keys(run.deck).map(Number).find((u) => won.run.deck[u as never] === undefined)! };
     };
     const [a, b, c] = [doubled(free!), doubled(scored), doubled(plain)];
-    expect(lineRunOf(a.run)!.company!.stamped).toEqual([free, a.made]);
+    expect(lineRunOf(a.run)!.company!.stamped).toEqual([first, free, a.made]);
     expect(lineRunOf(b.run)!.notches).toMatchObject({ [scored]: kept.notches[scored], [b.made]: kept.notches[scored] });
     expect(kept.notches[scored]).toBeGreaterThanOrEqual(6);
-    expect(lineRunOf(b.run)!.company!.stamped).toEqual([free]);
+    expect(lineRunOf(b.run)!.company!.stamped).toEqual([first, free]);
     expect(lineRunOf(c.run)).toEqual(kept);
     // And in the fight itself.
     const next = edit(game, goesOn({ ...won, run: a.run }), (es) => toHandOrDiscard(es, a.made as never));
     expect(energy(play(game, next, a.made).state)).toBe(energy(next));
-  });
-
-  it("the Stamp of Approval in a run an earlier build kept between two fights has nothing to beat yet, and stamps the first landing", () => {
-    // Found 2026-12-22 on the page's own numbers: that build kept a best landing and no last one, and his sign would have read "Beat undefined".
-    const won = wins(at(["stamp_of_approval"], ["ollie", "five_forty"]), ["ollie", "five_forty"]);
-    const { company, ...line } = lineRunOf(won.run)!;
-    const { before: _, ...old } = { ...company!, best: 836 };
-    const next = goesOn({ ...won, run: { ...won.run, mech: { ...won.run.mech, line: { ...line, company: old } } } } as unknown as GameState);
-    expect(lineIn(game, next).company.before).toBe(0);
-  });
-
-  it("a bigger landing of the one trick makes the first she still pays for free, and one of free copies alone stamps nothing", () => {
-    let s = edit(game, at(["stamp_of_approval"], ["five_forty"]), (es) => void (es.enc.enemies[0]!.hp = 9000));
-    const deck = Object.values(s.run.deck).map((c) => c.card).sort();
-    s = play(game, s, one(s, "five_forty")).state;
-    expect(landPrice(read(game, s), lineIn(game, s), firstFoe(s)).words).toContain("Beats the one before: 540 is free.");
-    s = endTurn(game, s, `land:${firstFoe(s)}`).state;
-    expect(Object.values(s.run.deck).filter((c) => c.lifetime === "run").map((c) => c.card).sort()).toEqual(deck);
-    const [free] = lineIn(game, s).company.stamped;
-    expect(hand(s)).toContain(free);
-    const played = play(game, s, free!).state;
-    expect(energy(played)).toBe(energy(s));
-    // Nothing in the line is left for him to turn.
-    s = edit(game, played, (es) => void ((es.enc.mech!["line"] as unknown as { company: { before: number } }).company.before = 1));
-    expect(landPrice(read(game, s), lineIn(game, s), firstFoe(s)).words).not.toContain("Beats the one before");
   });
 
   it("what they have done is kept through a fight they do nothing in, and a run without them keeps nothing", () => {
