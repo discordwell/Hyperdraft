@@ -1,4 +1,4 @@
-# Only Skating: whole runs on Hard (b34f8f3f6) and first runs on Regular (5a91c8ab3), read by 13:20 UTC on 25 December 2026
+# Only Skating: whole runs on Hard (b34f8f3f6) and first runs on Regular (5a91c8ab3), read by 13:11 UTC on 25 December 2026
 
 - **On Hard a first run is won about once in eight.** Somebody who knows such games and has never seen this one won 5 of 40. One run ended in Act 1, seventeen in Act 2, eleven in Act 3 and six in the last fight, The Last Park. The aim was 2 to 8 of 100, so it is a little kinder than meant.
 - **Knowing the game helps less than one would think.** Our strongest player won 8 of 40 and the one that plays by habit 7 of 40.
