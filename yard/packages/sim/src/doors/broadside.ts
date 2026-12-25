@@ -58,7 +58,8 @@ type Core = {
   readonly RULES: { readonly told: number };
   end(s: Fight): Fight;
   grid(s: Fight): Grid;
-  course(s: Fight): unknown;
+  /** Her way this turn. swept: the cells she comes over. */
+  course(s: Fight): { readonly swept: Grid };
   quick(s: Fight, by: number): boolean;
   swings(s: Side, by: number): boolean;
   canWheel(s: Fight, by: number): boolean;
@@ -77,7 +78,7 @@ type Core = {
   /** The four ways, as [x, y]. */
   readonly D: readonly Cell[];
   readonly CARDS: Readonly<Record<string, { readonly order?: string; readonly mine?: number; readonly far?: number; readonly pulls?: number; readonly clears?: number }>>;
-  readonly FOES: Readonly<Record<string, { readonly size: number; readonly every: number; readonly lays?: number; readonly great?: number; readonly wide: number }>>;
+  readonly FOES: Readonly<Record<string, { readonly size: number; readonly every: number; readonly lays?: number; readonly great?: number; readonly tough?: number; readonly wide: number }>>;
 };
 /** Where a ship can lie: the number of the cell, and how far it is. */
 type Reach = ReadonlyMap<number, number>;
@@ -258,16 +259,19 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
 
   /**
    * Where each small foe goes after this turn. The rules have one best place for it. Here that one is taken now and then, and it
-   * goes to the best of those that are left: a place its box names just as well, for that is how it looks for one.
+   * goes to the best of those that are left: a place its box names just as well, for that is how it looks for one. When the
+   * others all lie under her it goes where it would have: nobody who can get out of her way stays in it.
    */
   function stray(s: Fight, guess: number): void {
+    const way = C.course(s);
     for (const f of s.foes) {
       const { to } = f;
       if (dice(guess, s.turn, FOR.foes, f.id).of(2) === 0 || to === null || C.FOES[f.kind]!.great || (to.x === f.x && to.y === f.y)) continue;
       const g = C.grid({ ...s, foes: s.foes.map((q) => (q === f || q.to === null ? q : { ...q, ...q.to })) });
       for (const [x, y] of C.cellsOf({ ...f, ...to })) g[y * W + x] ||= 5;
       const other = { ...f };
-      moves(s, other, g, C.course(s), 10 + s.foes.indexOf(f));
+      moves(s, other, g, way, 10 + s.foes.indexOf(f));
+      if (!C.FOES[f.kind]!.tough && C.cellsOf(other).some(([x, y]) => way.swept[y * W + x])) continue;
       f.to = { ...to, x: other.x, y: other.y, face: other.face };
     }
   }
