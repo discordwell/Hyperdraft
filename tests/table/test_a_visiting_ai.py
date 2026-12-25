@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.ai.core.port import Action, Decision, Result
+from src.engine import faults
 from src.server import guests
 from src.server.routes import table
 from src.table import store, telling, thinking
@@ -67,8 +68,9 @@ def test_a_card_put_back_before_the_first_turn_is_not_named_to_the_other_side():
     assert match.seen[reader][-1].kind == "back under" and name not in match.seen[reader][-1].label
 
 
-# 22: both sides were told the name of a card that broke in a hand.
-def test_a_card_that_breaks_in_a_hand_is_not_named_to_the_other_side(monkeypatch):
+# 22: both sides were told the name of a card that broke in a hand: when the move was taken back, and when it stood without its effect.
+@pytest.mark.parametrize("taken_back", [True, False])
+def test_a_card_that_breaks_in_a_hand_is_not_named_to_the_other_side(taken_back, monkeypatch):
     from src.engine.hearthstone_core import CARDS
     monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
     match, rng = Match("3" * 16, Setup("hearthstone", ("Hunter", "Paladin"), 0, "regular", 3, {}, 1)), random.Random(0)
@@ -78,10 +80,19 @@ def test_a_card_that_breaks_in_a_hand_is_not_named_to_the_other_side(monkeypatch
         assert match.ended is None, "no secret was held"
     (move, name), mover = secret[0], match.mover
     reader, real = next(s for s in match.seats if s != mover), hand.apply
-    monkeypatch.setattr(hand, "apply", lambda game, a: 1 / 0 if a.id == move.id else real(game, a))
-    assert "broke" in match.act(move.id, mover)
-    step = match.seen[reader][-1]
-    assert step.kind == "fault" and name not in step.label
+
+    def apply(game, a):
+        try:
+            return 1 / 0 if a.id == move.id else real(game, a)
+        except ZeroDivisionError:
+            if taken_back:
+                raise
+            faults.skip(name, "effect")
+            return real(game, a)
+    monkeypatch.setattr(hand, "apply", apply)
+    assert bool(match.act(move.id, mover)) == taken_back
+    told = {seat: next(s.label for s in reversed(match.seen[seat]) if s.kind == "fault") for seat in match.seats}
+    assert name not in told[reader] and (taken_back or name in told[mover])
 
 
 # 22: a preview with chance in it told a guest that a whole row was "out of sight".

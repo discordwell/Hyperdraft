@@ -122,6 +122,23 @@ describe('what is taken up', () => {
     expect([held('rock'), made()]).toEqual([moves.length ? held('rock') : undefined, moves]);
   });
 
+  // 24, SCP: the Archivist was laid instead of the Answer Box: she had come up on the way there, and her raised edge lay over the next one's place.
+  it('with a mouse is the card whose place in the hand lies there, not the one that has come up over it', async () => {
+    await sit();
+    lies(hand(), 0, 250, 200, 100);
+    for (const [name, at] of [['bolt', -30], ['rock', 30]] as const) {
+      lies(el(name), 50 + at, 250, 100, 100);
+      el(name).dataset.lies = `${at}`;
+      Object.defineProperty(el(name), 'offsetWidth', { value: 100 });
+    }
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 100, 300);
+    under(table());
+    point('pointermove', window, 300, 100);
+    letGo();
+    await waitFor(() => expect(made()).toEqual(['rock']));
+  });
+
   // 22: a blocker in Magic could not be taken back: another stood where it was let go, and the hand's box reaches up there.
   it('a unit let go on a lit place goes there, though the hand begins there', async () => {
     server.match = page([step(0, board({ you: { hand: ['bolt', 'rock'], units: ['cub'] } }))], [HIT, ROCK, move('dig', { source: 'cub', placement: 'field' })]);
@@ -143,7 +160,7 @@ describe('what is taken up', () => {
       ys.forEach((y) => point('pointermove', window, 130, y, by));
       point('pointerup', window, 130, ys.at(-1)!, by);
     };
-    go(120, 100, 146);
+    go(120, 100, by === 'touch' ? 165 : 146); // a finger sets it down less exactly
     expect([held('cub'), made()]).toEqual([undefined, []]);
     go(160, 175);
     await waitFor(() => expect(made()).toEqual(['strike']));
@@ -200,10 +217,10 @@ describe('what is taken up', () => {
   // 24, Magic: a finger that pulled their creature had answered "Let it happen", for the pass was told with the creature it was about.
   it.each(BY)('what cannot be, answers nothing when it is pulled, nor does a sweep over the open board: %s', async (by) => {
     plays({ atOnce: () => true });
-    server.match = page([step(0)], [HIT, move('pass', { kind: 'pass', source: 'imp' })], { ask: 'respond' });
+    server.match = page([step(0, board({}, { units: ['imp', 'orc'] }))], [HIT, move('pass', { kind: 'pass', source: 'imp' }), move('orc', { kind: 'answer', targets: ['orc'] })], { ask: 'respond' });
     await sit();
     drag(el('imp'), place('field'), by);
-    drag(place('field'), el('imp'), by);
+    for (const end of ['imp', 'orc']) drag(place('field'), el(end), by);
     await later();
     expect(made()).toEqual([]);
   });
