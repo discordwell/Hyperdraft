@@ -527,8 +527,9 @@ export const ART = {
   /** The stash under the rail, Act 1's home. */
   home: PLATE.home,
 } as const;
-/** A gift's own picture, held out in long hands from the dark (skin/giftshots.ts). */
-export const giftArt = (id: BlessingId): string => ART.part(`gift_${id}`);
+/** What a gift goes by among her parts, and its own picture, held out in long hands from the dark (skin/giftshots.ts). */
+export const giftPart = (id: BlessingId): string => `gift_${id}`;
+export const giftArt = (id: BlessingId): string => ART.part(giftPart(id));
 
 /**
  * A card's art slug (its picture's key without `card/`): the pose a `pose` beat names for it (LN331). A landing's pose is

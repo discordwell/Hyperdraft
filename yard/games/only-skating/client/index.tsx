@@ -34,6 +34,7 @@ import { mapGlyphs } from "./grid.tsx";
 import { hardLine, regularLine } from "./hard.ts";
 import { heard } from "./heard.ts";
 import { INTRO } from "./intro.ts";
+import { look } from "./kept.ts";
 import { viewsOf } from "./laid.tsx";
 import { lesson } from "./lesson.ts";
 import { nextPictures } from "./next.ts";
@@ -197,6 +198,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   nextPictures,
   // Where a run stands and what beat her, for the runs the shell remembers (end.tsx).
   runSaid,
+  // What the page of a run she kept is told by, the gods' gifts with it (kept.ts).
+  kept: { look },
   sent,
   hooks: null,
   // `frame`: the wiki every game has, in this game's dress, which comes with it.
