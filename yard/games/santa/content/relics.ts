@@ -37,7 +37,7 @@ const ALL: readonly Kept[] = [
   theirs("emeka", "Nine Clocks", 6, "Every full turn begins with 9 damage to everything in your way.", on("full", everybody(9))),
   theirs("jorge", "Packed Suitcase", 5, "In your next 3 fights the first 8 cards of the first turn use nothing. The fight after that begins with 5 of your limit.", none, { fights: 4 }),
   theirs("freya", "Key on a Nail", -1, "There are no cookies for your next 2 fights.", run("goldTimes", { set: 0 }), { fights: 2 }),
-  theirs("mateo", "Rubber Stamp", 4, "After your next 3 fights you get all the cards. All of them, not fewer.", none, { fights: 3 }),
+  theirs("mateo", "Rubber Stamp", 4, "After your next 3 fights you get every card you are shown, not just one.", none, { fights: 3 }),
   theirs("zeynep", "Finished Jigsaw", 4, "In your next hard fight everything has 1 health left as you come in. The drawer there is empty.", none, { fights: 1, against: "elite" }),
 
   // What the skylights give (events.ts).
