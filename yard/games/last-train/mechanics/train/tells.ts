@@ -68,7 +68,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`). Core's `tell`, which sees
  * no card, says the line without it.
  */
-export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, card?: string) => string>> = {
+const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, card?: string) => string>> = {
   couple: (ev, _w, card) => `${card ?? "A card"} couples on ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}.`,
   firing: () => "",
   aim: () => "",

@@ -7,14 +7,14 @@ import { createCard, gainPlace, observe } from "../../../../packages/core/src/in
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { CARDS, CINDER, card, fight, fitting } from "../../content/keys.ts";
 import { KINDS, cardOf } from "../../mechanics/train/cards.ts";
-import type { Act, ByTier, CardData, Rule } from "../../mechanics/types.ts";
-import { TRAIN, at } from "../../mechanics/types.ts";
+import type { Act, ByTier, Rule } from "../../mechanics/types.ts";
+import { at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
 import type { FightKey as FixtureFight } from "./train-fixture.ts";
 import { FIGHTS, edit, fightOf, fixture, withContent } from "./train-fixture.ts";
 
 /** What a test gives a kind of card: what it costs, and what its two sides do. What it leaves out stays the kind's own. */
-export type Sides = { readonly cost?: number; readonly played?: readonly Act[]; readonly coupled?: readonly Act[]; readonly paint?: CardData["paint"] };
+export type Sides = { readonly cost?: number; readonly played?: readonly Act[]; readonly coupled?: readonly Act[] };
 
 const both = (acts: readonly Act[]): ByTier<readonly Act[]> => [acts, acts];
 
@@ -27,7 +27,6 @@ function ownCardDef(key: CardKey, o: Sides): CardDef {
     ...(o.cost === undefined ? {} : { cost: [o.cost, o.cost] }),
     ...(o.played === undefined ? {} : { played: both(o.played) }),
     ...(o.coupled === undefined ? {} : { coupled: both(o.coupled) }),
-    ...(o.paint === undefined ? {} : { paint: o.paint }),
     ...(Object.keys(kept).length === 0 ? {} : { own: kept }),
   });
 }
@@ -56,7 +55,6 @@ export type Stands = {
   readonly fittings?: readonly FittingKey[];
   /** One of the fixture's fights, "first" unless said, or one of the game's own, on Hard. */
   readonly foes?: FixtureFight | FightKey;
-  readonly seed?: number;
 };
 export type Stood = { readonly s: GameState; readonly hand: readonly CardUid[]; readonly cars: readonly CardUid[]; readonly draw: readonly CardUid[] };
 
@@ -73,10 +71,10 @@ export function fightWith(game: Game, o: Stands): Stood {
   const deck: CardKey[] = [...kinds.filter((k): k is CardKey => k !== "cinder"), ...Array.from({ length: 10 }, (): CardKey => "brace")];
   // One that couples by itself comes into the deck once this fight has started: it stands where the test says.
   const dealt = deck.map((k) => (couplesItself(k) ? "brace" : k));
-  const { foes = "first", fittings = [], seed = 1 } = o;
+  const { foes = "first", fittings = [] } = o;
   const fresh = ofFixture(foes)
-    ? fightOf(foes, dealt, { game, seed, fittings })
-    : fightStart(game, { caseId: fight(foes), deck: dealt.map((k) => ({ card: card(k), tier: 0 })), relics: fittings.map(fitting), hp: 900, maxHp: 900, flatcars: 6, seed, difficulty: "hard" });
+    ? fightOf(foes, dealt, { game, fittings })
+    : fightStart(game, { caseId: fight(foes), deck: dealt.map((k) => ({ card: card(k), tier: 0 })), relics: fittings.map(fitting), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty: "hard" });
   const out = { hand: [] as CardUid[], cars: [] as CardUid[], draw: [] as CardUid[] };
   const s = edit(
     fresh,
@@ -114,8 +112,4 @@ export function seen(game: Game, s: GameState) {
   return screen;
 }
 /** A card in the hand as the player sees it. */
-export const inHand = (game: Game, s: GameState, uid: number) => {
-  const c = seen(game, s).hand.find((h) => (h.uid as number) === uid);
-  if (c === undefined) throw new Error(`card ${uid} is not in the hand`);
-  return c;
-};
+export const inHand = (game: Game, s: GameState, uid: number) => seen(game, s).hand.find((h) => (h.uid as number) === uid)!;

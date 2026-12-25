@@ -87,14 +87,14 @@ import { actsWorth } from "./worth.ts";
 
 /** The leaf's price of a point of a foe's health, and of a foe standing (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`, `enemyAlive`); its Block at half. */
 export const FOE_HP = 0.6;
-export const FOE_ALIVE = 4;
+const FOE_ALIVE = 4;
 const FOE_BLOCK = 0.5;
 /**
  * The most runs priced: the mechanic's simulation's searching player looks this many turns ahead (the T3 synthesis's
  * `sim.mjs` `SP.horizon`). A fight the train and the hand cannot end is priced no further: its runs' Heat, energy and
  * cost past this many are not counted.
  */
-export const HORIZON = 12;
+const HORIZON = 12;
 /** The chassis's money at the leaf's price (eval.ts `EVAL_WEIGHTS.optionalGold`) and its common card's price, which a game's own prices are read against. */
 const CHASSIS_DOLLAR = 0.1;
 const CHASSIS_COMMON = 50;
@@ -157,7 +157,7 @@ export type Ran = { dmg: number; felled: number; energy: number; draws: number; 
 const freshRan = (): Ran => ({ dmg: 0, felled: 0, energy: 0, draws: 0, hpLost: 0, block: 0 });
 
 /** The plays a run's energy and cards add to the hand: energy at a play's cost, a card at the share of a hand the energy plays; never more than the cards held. */
-export function extraPlays(h: HandRates, energy: number, cards: number): number {
+function extraPlays(h: HandRates, energy: number, cards: number): number {
   const fromEnergy = h.cost > 0 ? Math.max(0, energy) / h.cost : 0;
   const fromCards = h.draw > 0 ? (cards * h.plays) / h.draw : 0;
   return Math.max(0, Math.min(fromEnergy + fromCards, h.draw + cards - h.plays));
@@ -172,10 +172,10 @@ const added = (leaf: Leaf, hand: HandRates, r: Ran): number => (hand === leaf.ha
  * The most of the foes' hits a Block counts as meeting. Regression: a train that met every hit made a foe's health cost
  * nothing at all, so the measuring player ended turn after turn and felled nobody (turn 745 in one fight).
  */
-export const MOST_MET = 0.9;
+const MOST_MET = 0.9;
 
 /** The share of the foes' hits a Block meets: of the shown hits, or of their hits on average when none is shown. */
-export function blockShare(block: number, hits: number, typicalHits: number): number {
+function blockShare(block: number, hits: number, typicalHits: number): number {
   const of = hits > 0 ? hits : typicalHits;
   return of > 0 ? Math.min(MOST_MET, Math.max(0, block) / of) : 0;
 }
@@ -490,7 +490,7 @@ const blockOf = (leaf: Leaf, hand: HandRates, r: Ran): number => r.block + added
  * against the foes' hits on average), each with the Block of the plays the pass added. Pure over
  * `base.port`'s reads (its state is copied, never written), so a test gives it a fake fight.
  */
-export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly Ran[]; readonly dealt: number; readonly felled: number; readonly share: number; readonly health: number; readonly missed: { readonly dmg: number; readonly block: number } } {
+function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly Ran[]; readonly dealt: number; readonly felled: number; readonly share: number; readonly health: number; readonly missed: { readonly dmg: number; readonly block: number } } {
   const foes = base.port.foes();
   const behind = behindOf(base);
   const health = foes.reduce((n, f) => (needless(foes, f.uid) ? n : n + f.hp + FOE_BLOCK * (leaf.foeBlock[f.uid] ?? 0)), 0) + behind.n * behind.hp;
@@ -598,7 +598,7 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
  * December 2026): they were charged for what the runs left standing alone, so a short train that wore its foe down in ten
  * turns without a hand was worth more than the same one with a hand beside it in four.
  */
-export function runsWorth(base: TrainCtx, leaf: Leaf): number {
+function runsWorth(base: TrainCtx, leaf: Leaf): number {
   if (base.port.foes().length === 0) return 0;
   const p = playRuns(base, leaf);
   const costs = Math.min(Math.max(0, leaf.hp), p.runs.reduce((n, r) => n + r.hpLost, 0) + p.missed.block);
@@ -731,7 +731,7 @@ function hitsOf(es: EncSim, e: EncSim["enc"]["enemies"][number]): { readonly sho
 }
 
 /** What the leaf knows past the train, read from the fight. */
-export function leafOf(es: EncSim, ctx: TrainCtx): Leaf {
+function leafOf(es: EncSim, ctx: TrainCtx): Leaf {
   const hand = handRates(es, ctx);
   const standing = es.enc.enemies.filter((e) => e.hp > 0);
   let hits = 0;

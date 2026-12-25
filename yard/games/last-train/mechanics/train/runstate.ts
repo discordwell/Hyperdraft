@@ -108,7 +108,7 @@ function berthLabel(game: Game, run: RunState, uid: CardUid): string {
   return cardLabel({ name: def.name, tierMark: tierMark(game, def, c.tier) });
 }
 
-export function takeBackCar(t: TrainTuning, r: TrainRun): TrainRun {
+function takeBackCar(t: TrainTuning, r: TrainRun): TrainRun {
   return t.backCar === "short" ? { ...r, backCar: "taken" } : r;
 }
 

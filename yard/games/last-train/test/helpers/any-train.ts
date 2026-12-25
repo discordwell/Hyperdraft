@@ -10,6 +10,7 @@
 
 import type { Game, GameState, Json, LogEntry } from "../../../../packages/core/src/index.ts";
 import { cloneState, createCard, createLog, encSim, gainPlace, legalAction, legalActions, observe, relicId, step } from "../../../../packages/core/src/index.ts";
+import { flat } from "../../../../packages/sim/src/index.ts";
 import { game as pack } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
 import { CINDER, FIGHT_KEYS, card, fight } from "../../content/keys.ts";
@@ -25,7 +26,7 @@ import { trainValue } from "../../mechanics/train/value.ts";
 import type { Act, ActKind, AshState, ByTier, Count, Hears, Rule, StandingName, Tally, Who, WhoName } from "../../mechanics/types.ts";
 import { ASH, HOLDS_ACTS, PAINTS, TRAIN, at } from "../../mechanics/types.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { done, encOf, flat, hold, holdFire, holdNow, keeps } from "./ahead.ts";
+import { done, encOf, hold, holdFire, holdNow, keeps } from "./ahead.ts";
 
 // ---- a roll ----------------------------------------------------------------------------------------------------------
 

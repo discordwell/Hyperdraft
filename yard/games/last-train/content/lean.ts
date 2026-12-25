@@ -17,7 +17,7 @@ export const LEAN = { weight: 8, other: 5, from: 3, builds: 2, maker: 3 } as con
 const NO_BUILD: ReadonlySet<Build> = new Set<Build>(["starter", "tools"]);
 
 /** The builds the offers lean to for this run: those she holds the most cards of, and of two held alike the one she took from last. */
-export function leansTo(run: RunState): readonly Build[] {
+function leansTo(run: RunState): readonly Build[] {
   const found = deckCards(run).flatMap((c) => (Object.hasOwn(CARDS, c.card) ? [buildOf(c.card as string as CardKey)] : [])).filter((b) => b !== "starter");
   if (found.length < LEAN.from) return [];
   const builds = found.filter((b) => !NO_BUILD.has(b));
@@ -26,7 +26,7 @@ export function leansTo(run: RunState): readonly Build[] {
 }
 
 /** Whether the deck has a card that uses Heat, and none that makes it. */
-export function wantsHeat(run: RunState): boolean {
+function wantsHeat(run: RunState): boolean {
   const held = deckCards(run).flatMap((c) => (Object.hasOwn(CARDS, c.card) ? [c.card as string as CardKey] : []));
   return held.some(usesHeat) && !held.some(makesHeat);
 }

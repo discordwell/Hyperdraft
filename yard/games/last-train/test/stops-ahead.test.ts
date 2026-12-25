@@ -11,7 +11,6 @@ import type { Standing } from "../mechanics/road/chart.ts";
 import type { WayWords } from "../mechanics/road/index.ts";
 import { stopNow, stopsAhead } from "../mechanics/road/index.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import { stops } from "../wiki/events.ts";
 import { PAGES, eventPage } from "../wiki/pages.ts";
 import { HAPPENINGS } from "../wiki/road.ts";
 import { runTrain } from "./helpers/chart-walk.ts";

@@ -185,7 +185,7 @@ export function foeDataOf(game: Game, enemy: EnemyId, difficulty: Difficulty = "
 // ---- a case ----------------------------------------------------------------------------------------------------------
 
 /** A case's train data, or null. */
-export function caseData(c: CaseDef): CaseData | null {
+function caseData(c: CaseDef): CaseData | null {
   const raw = c.mech?.[TRAIN];
   if (!isObj(raw) || !TROUBLES.includes(raw["trouble"] as never)) return null;
   if (!optional(raw, "bringsBackCar", (x) => x === true)) return null;

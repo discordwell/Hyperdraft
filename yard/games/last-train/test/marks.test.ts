@@ -94,7 +94,7 @@ function* waysOf(f: Fight): Generator<{ readonly key: string; readonly said: Mar
 }
 
 /** The trains a card is held over, by the places loaded: as printed on each of them, and better on the one with gaps in it. */
-const TRAINS: readonly (readonly [tier: 0 | 1, places: readonly number[]])[] = [[0, []], [0, [2]], [0, [1, 2]], [0, [2, 4, 5]], [0, [1, 2, 3, 4, 5]], [1, [2, 4, 5]]];
+const TRAINS: readonly (readonly [tier: 0 | 1, places: readonly number[]])[] = [[0, []], [0, [2]], [0, [1, 2, 3, 4, 5]], [1, [2, 4, 5]]];
 
 // The owner, 5.148: what a held card marks is what it then does. The others here are Braces: they touch no carriage and no
 // foe, so all that is done to one is this card's doing.

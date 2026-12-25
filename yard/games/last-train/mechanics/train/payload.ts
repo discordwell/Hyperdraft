@@ -100,7 +100,7 @@ export function leverCost(ctx: TrainCtx, lever: Lever): number {
 const andList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)!}`);
 
 /** Why the train does not take this end of the turn now, or null (the module's `problem`). */
-export function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): string | null {
+function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): string | null {
   const w = written(payload);
   if (w === null) return `"${payload}" is not an end of the turn: write each card you couple as card@carriage, carriages from 1, joined by commas, and :hb last to highball or :wo for Wide open (12@1,17@3:hb)`;
   const shape = shapeFault(w.lays, name);
@@ -147,7 +147,7 @@ export function whistleEnds(ctx: TrainCtx): string[] {
  * offers it as it offers a play (T4 r1 verifier, finding 1: the text game listed no lay, and none was ever found); two
  * lays, or a lay and the lever pulled, are typed in the same words ("End turn: lay A on flatcar 1 and B on flatcar 2").
  */
-export function whistleMenu(ctx: TrainCtx): string[] {
+function whistleMenu(ctx: TrainCtx): string[] {
   return [...whistleEnds(ctx), ...singleLays(ctx, false, ["end"]).end];
 }
 
@@ -176,7 +176,7 @@ function singleLays(ctx: TrainCtx, all: boolean, notches: readonly Lever[] = LEV
 }
 
 /** The search's seeds: the ends that lay nothing, then each hand card alone on each open flatcar, at each notch of the lever in turn. */
-export function whistleSeeds(ctx: TrainCtx, all: boolean): string[] {
+function whistleSeeds(ctx: TrainCtx, all: boolean): string[] {
   const lays = singleLays(ctx, all);
   return [...whistleEnds(ctx), ...LEVERS.flatMap((l) => lays[l])];
 }
@@ -196,7 +196,7 @@ function inHandOrder(ctx: TrainCtx, hand: readonly HandCard[], lays: readonly La
 }
 
 /** Every payload one more lay makes: each hand card not yet laid on every open flatcar the payload leaves, before, between or after the cards laid. */
-export function whistleGrow(ctx: TrainCtx, payload: string): string[] {
+function whistleGrow(ctx: TrainCtx, payload: string): string[] {
   const w = parsePayload(payload);
   if (w === null || !takes(ctx, payload)) return [];
   const hand = ctx.port.hand();
@@ -263,7 +263,7 @@ function priceWords(p: WhistlePrice | null): string {
  * what it costs: the lays' and the lever's energy and the Cinders its pass throws (promise 16; T5 r1 finding 6: every seat
  * learned the highball's price by paying it).
  */
-export function whistleName(payload: string, card: Namer, price: (w: Whistle) => WhistlePrice | null = () => null): string {
+function whistleName(payload: string, card: Namer, price: (w: Whistle) => WhistlePrice | null = () => null): string {
   const w = parsePayload(payload);
   if (w === null) return `End turn: ${payload}`;
   const paid = priceWords(price(w));
@@ -305,7 +305,7 @@ const PRICE = /\s*\([^()]*\)$/;
 const ITEM = /\s*(?:,\s*)?(?:and\s+)?(.+?)\s+on\s+(?:carriage|flatcar)\s+([0-9]{1,3})(?=$|\s*,|\s+and\s)/iy;
 
 /** The payload a turn typed in `name`'s words names (the module's `read`), `{ refused }` for what the train never takes, or null for other text. */
-export function whistleRead(typed: string, card: (named: string) => number | null): string | { readonly refused: string } | null {
+function whistleRead(typed: string, card: (named: string) => number | null): string | { readonly refused: string } | null {
   const { before, lever } = leverTyped(typed.replace(/\s+/g, " ").trim().replace(PRICE, ""));
   if (/^end turn$/i.test(before)) return NOTCH[lever];
   const m = /^end turn:\s*(?:couple|lay)\s+(.+)$/i.exec(before);
@@ -352,7 +352,7 @@ export function firesOf(ctx: TrainCtx, go: (ctx: TrainCtx) => void): PayloadFire
 }
 
 /** What the whistle on `w` fires, by running it on `ctx`: give it a copy of the fight (core's `payloadForecast` does). */
-export function forecastOn(ctx: TrainCtx, w: Whistle): PayloadFire[] {
+function forecastOn(ctx: TrainCtx, w: Whistle): PayloadFire[] {
   return firesOf(ctx, (c) => whistle(c, w));
 }
 

@@ -16,7 +16,7 @@ import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { FOES, HARD, PRESS, RATTLED, STRENGTH, startOf } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
-import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
+import type { CardKey, FightKey } from "../../content/keys.ts";
 import { BERTH, CINDER, FIGHTS, FIGHT_KEYS, FOE_KEYS, foe } from "../../content/keys.ts";
 import { foeOrder } from "../../../../packages/wiki/src/behaviour.ts";
 import { ashTuning } from "../../mechanics/ash/tuning.ts";
@@ -24,7 +24,6 @@ import { KINDS } from "../../mechanics/train/cards.ts";
 import { changesAt } from "../../mechanics/train/foe-words/bets.ts";
 import { traitsOf } from "../../mechanics/train/foe-words/table.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
-import { terms } from "../../wiki/terms.ts";
 import type { AshState, TrainRun } from "../../mechanics/types.ts";
 import type { TrainView } from "../../mechanics/train/view.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
@@ -38,7 +37,7 @@ import type { Sign } from "../helpers/signs.ts";
 import { closedAndOpened, signsOf } from "../helpers/signs.ts";
 import { edit, trainIn } from "../helpers/train-fixture.ts";
 import {
-  BLAST, HP, KILLER, STRIKE, after, aim, ashEvents, blast, block, blow, boarded, bolted, canPlay, cinders, cindersAre, climbs, deadOn, ended, enemyBlock, energy, flagged, fling, foeHp, foesAre, hand, hp, inDeck, kill, loose, pile,
+  BLAST, HP, KILLER, STRIKE, after, aim, ashEvents, block, blow, boarded, bolted, canPlay, cinders, cindersAre, climbs, deadOn, ended, enemyBlock, energy, flagged, fling, foeHp, foesAre, hand, hp, inDeck, kill, loose, pile,
   panIs, sits, spare, strength, strikes, turn,
 } from "./moves.ts";
 
@@ -69,8 +68,6 @@ const SLUNG = (actOf("slingshot", "coupled", "while") as { readonly n: number })
 const SWITCHBACK = actOf("switchback", "played", "block").n;
 const SHOVEL_BETTER = actOf("coal_shovel", "played", "heat", 1).n;
 const TRIPLE = actOf("runaway_boiler", "played", "multiply", 1).by;
-/** What a better Iron Hide does to the Block you have. */
-const HIDE = 3;
 const COW_CAR = actOf("cowcatcher", "coupled", "block").n;
 const BLOWS = actOf("blowdown", "played", "throw").n;
 const HOPPER = actOf("ash_hopper", "coupled", "hit").n;

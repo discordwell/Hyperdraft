@@ -77,7 +77,7 @@ function sideWords(d: CardData, side: Face, tier: 0 | 1, t: TrainTuning, a: AshT
  * does played happens now, so it says that number. `lines`: how often it would do its Play line as it couples, laid now.
  * Regression (a stranger's look, 2026-12-24): Milk It played, nothing on the page said that anything waited for a card.
  */
-export function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNING, cost: number | null = null, a: AshTuning = ASH_TUNING, cinders?: number, lays: number | null = cost === null ? null : layPriceOf(d, tierOf(tier), cost, t), lines = 0): string {
+function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNING, cost: number | null = null, a: AshTuning = ASH_TUNING, cinders?: number, lays: number | null = cost === null ? null : layPriceOf(d, tierOf(tier), cost, t), lines = 0): string {
   const k = tierOf(tier);
   const lay = lays === null || (lays === cost && d.lays?.[k] == null) ? "" : ` for ${lays}`;
   const coupled = `${lines === 0 ? "" : `Does its Play line${lines === 1 ? "" : ` ${times(lines)}`}. `}${sideWords(d, "coupled", k, t, a)}`;
@@ -110,7 +110,7 @@ export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TU
  * (`words.hardJunk`), then its lay at the train's lay floor. Regression (ask
  * T7-ear-tag-words): its face said it can't be played and named no lay, yet laying it took 1 energy. `lays`: what that costs now, in the hand.
  */
-export function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING, lays: number = t.layFloor, dead: InHand["dead"] = null): string {
+function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING, lays: number = t.layFloor, dead: InHand["dead"] = null): string {
   const stays = wordsOf(game).hardJunk ?? "It never leaves your deck.";
   return `${stays} Can't be played. Coupled for ${lays}, ${deadDoes(dead)}.`;
 }
@@ -171,7 +171,7 @@ export function stillWords(game: Game, key: string, tier: number, place: Place, 
 }
 
 /** A fitting's words: its own sentence where it has one, else its rules', as a carriage would say them. */
-export function fittingWords(rules: readonly Rule[], says?: string, t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): string {
+function fittingWords(rules: readonly Rule[], says?: string, t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): string {
   return says === undefined ? faceWords(rules, "coupled", t, undefined, a) : ownWords(says, rules, { face: "coupled", t, ash: a, place: null, cows: 0 });
 }
 

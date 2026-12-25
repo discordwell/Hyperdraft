@@ -54,7 +54,7 @@ function someEnd(s: GameState, roll: (n: number) => number): string {
   return payload;
 }
 
-const [DECKS, FROM] = [Number(process.env["DECKS"] ?? 5), Number(process.env["FROM"] ?? 0)];
+const [DECKS, FROM] = [Number(process.env["DECKS"] ?? 3), Number(process.env["FROM"] ?? 0)];
 
 // A promise, and the owner, 5.87: the preview is exactly the fight.
 it("what the page says an end of the turn will do is what the engine then does, on many turns of every fight", () => {

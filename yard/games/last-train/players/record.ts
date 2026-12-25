@@ -182,7 +182,7 @@ const FOES_TURN: ReadonlySet<string> = new Set(["enemyTurn", "enemyAct"]);
 export const dealtIn = (events: readonly GameEvent[]): number => events.reduce((n, e) => n + (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0 && e.cause !== "heal" ? -e.delta : 0), 0);
 
 /** Block Daisy gains in these events. */
-export const blockIn = (events: readonly GameEvent[]): number => events.reduce((n, e) => n + (e.e === "block" && e.unit.unit === "player" && e.delta > 0 ? e.delta : 0), 0);
+const blockIn = (events: readonly GameEvent[]): number => events.reduce((n, e) => n + (e.e === "block" && e.unit.unit === "player" && e.delta > 0 ? e.delta : 0), 0);
 
 /** The hits on Daisy and her train in these events: the damage they brought, and what her Block took of it. */
 export function metIn(events: readonly GameEvent[]): { readonly brought: number; readonly blocked: number } {
@@ -210,7 +210,7 @@ export type StepRead = {
   readonly hooked: readonly number[];
 };
 
-export function readStep(entries: readonly LogEntry[]): StepRead {
+function readStep(entries: readonly LogEntry[]): StepRead {
   const events = flat(entries);
   const carDealt = events.reduce((n, e) => n + (trainSaid(e, "fire") ? e.n : 0), 0);
   const lost = eventsIn(entries, FOES_TURN).flatMap((e) => (e.e === "mech" && e.by === TRAIN && TAKEN.has(e.ev) && e.about?.card !== undefined ? [e.about.card as number] : []));
@@ -240,7 +240,7 @@ const PLAIN_END: Action = { t: "endTurn", payload: "" };
  * Ending every turn from `state` with nothing played: whether the fight is won, on a copy (13.2's reading; the T3
  * simulation's `passiveWins`). A choice the engine opens is answered by its first offer.
  */
-export function idleWins(game: Game, state: GameState): boolean {
+function idleWins(game: Game, state: GameState): boolean {
   let s = cloneState(state);
   for (let i = 0; i < DECISION_CAP; i++) {
     if (s.screen.screen !== "encounter") return s.run.lastEncounter?.result === "victory";

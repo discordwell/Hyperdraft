@@ -3,24 +3,22 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { deckCards, legalAction, observe, relicPool, relicText } from "../../../packages/core/src/index.ts";
-import { scoreRunActions } from "../../../packages/sim/src/index.ts";
+import { deckCards, legalAction, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { FITTINGS } from "../content/fittings.ts";
 import { FLAGGED, RATTLED } from "../content/foes.ts";
 import type { FoeRow } from "../content/foes/rows.ts";
 import { drag, hit, move, onCar, word } from "../content/foes/rows.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
-import { BUILDS, FITTING_KEYS, card, fitting } from "../content/keys.ts";
+import { FITTING_KEYS, card, fitting } from "../content/keys.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import { relicWords } from "../mechanics/train/words.ts";
-import { fittingWorth } from "../mechanics/train/worth.ts";
 import { fightTrain, take, winFight } from "./helpers/chart-walk.ts";
 import { endsAsSaid, playsAsSaid } from "./helpers/ahead.ts";
 import { gameOfFoes } from "./helpers/own-foes.ts";
 import type { Sides, Stands, Stood } from "./helpers/own-cards.ts";
 import { fightWith, gameWith } from "./helpers/own-cards.ts";
-import { between, choose, inFight, standing, wayOf } from "./helpers/road-stops.ts";
+import { between, inFight, standing } from "./helpers/road-stops.ts";
 import { act, edit, fightOf, fixture, read, trainIn } from "./helpers/train-fixture.ts";
 
 // ---- a fight with the fitting and the same one without --------------------------------------------------------------
