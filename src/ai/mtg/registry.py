@@ -10,7 +10,7 @@ Bots.
 - ``random`` chooses uniformly among the enabled actions the port lists (``bench.RandomLegal``).
 - ``regular`` and ``hard`` are the served bot (``src.ai.mtg.bot.Bot``) at its two ``Tier``s.
 
-The deal is ``tests/ai/core/conftest.py``'s: ``Game()``, the decks into the libraries, the
+The deal: ``Game()``, the decks into the libraries, the
 state RNG seeded with the game's seed, both libraries shuffled, and the global ``random`` seeded
 from it too (the legacy bot draws its mistakes from it, ``src/ai/engine.py``).
 
@@ -76,7 +76,7 @@ def deck_list(deck: str) -> list[str]:
 
 
 def deal(seed: int, deck_a: str, deck_b: str) -> Game:
-    """The game ``tests/ai/core/conftest.py`` deals: seat 0 plays ``deck_a``, seat 1 ``deck_b``."""
+    """Seat 0 plays ``deck_a``, seat 1 ``deck_b``."""
     from src.cards import ALL_CARDS
     from src.decks.deck import load_deck
 
