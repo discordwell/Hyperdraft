@@ -333,8 +333,8 @@ It stands in the place of a turn 1 in which they waited. The 8 less is so that a
 **Words.**
 
 - Hard, `line`: "They're at supper: hit one, and all three get up with 2 Grit."
-- Hard, `more`: "Only a card's blow gets them up; left alone they mend 8. Every other turn they sit down again."
-- Regular, `line`: "Every other turn is supper: hit one then, and all three get up with 2 Grit." `more`: "Only a card's blow gets them up. Left alone at supper they mend 8."
+- Hard, `more`: "Only an attack gets them up; left alone they mend 8. Every other turn they sit down again."
+- Regular, `line`: "Every other turn is supper: hit one then, and all three get up with 2 Grit." `more`: "Only an attack gets them up. Left alone at supper they mend 8."
 - `short`: "Hit nobody at supper", as today.
 
 **The test players.** Nothing new.

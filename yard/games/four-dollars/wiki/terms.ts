@@ -460,7 +460,7 @@ export const terms: GameTerms = {
         "Each hit starts from the number on the card, adds the attacker's Grit, then counts Exposed on the target and Shaken on the attacker, and is rounded down.",
         "Block takes what it can from what is left.",
         "If the enemy you aimed at falls partway through, the hits still to come go to the leftmost enemy.",
-        "Damage from a Skill, a Habit, a relic or the Scene is not an attack.",
+        "Damage from a Skill, a Habit, a relic or the Scene is not an attack, so nobody takes it for a hit.",
         "Only Attack cards can miss when you are Drunk.",
       ],
     }),

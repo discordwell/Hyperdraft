@@ -390,7 +390,7 @@ export const grayHomburg: CaseDef = {
   // Two rats and the Packard's lookout under the pier; the padlock off, its driver comes back, and the crates open, a dock
   // walloper with him.
   grows: GROWS,
-  mech: says("The tide's coming in. End a turn without filling any of “The crates” and it empties 1.", "The tide empties 1 of the crates", { pic: "water" }, { rule: { id: "the_tide", step: stepKey("the_crates") } }),
+  mech: says("The tide's coming in. End a turn without filling any of “The crates” and it empties 1.", "Tide empties 1 of the crates", { pic: "water" }, { rule: { id: "the_tide", step: stepKey("the_crates") } }),
   enemies: [slot(E.sewerRat), slot(E.sewerRat), { enemy: GOON, cast: { cast: "fixed", name: "the lookout" }, ownStep: null }],
   waves: [
     wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Packard's driver" }, ownStep: null }], null, undefined, { via: WAREHOUSE_DOOR }),

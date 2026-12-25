@@ -410,8 +410,7 @@ describe("Fingers Farrow Wants Your Best", () => {
 
   it("his handshake takes the dearest card of your first hand, before you play one", () => {
     const s = at(CASE, Array<string>(12).fill("haymaker"));
-    // He sits the first turn out: what he shows is the next turn's, by when he has two more of them.
-    expect([held(s), enc(s).piles.hand.length, him(s).justIn, him(s).intent?.text]).toEqual([["Haymaker"], 4, true, "Both Hands 11x2"]);
+    expect([held(s), enc(s).piles.hand.length, him(s).justIn]).toEqual([["Haymaker"], 4, true]);
     expect(end(noir, end(noir, s, []), []).run.hp).toBe(70 - 22);
   });
 

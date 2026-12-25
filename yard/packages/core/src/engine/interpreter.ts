@@ -288,7 +288,8 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "targetAtMost":
       return es.enc.enemies.some((e) => e.uid === ctx.target && e.hp <= evalAmount(es, cond.health, ctx));
     case "targetHurt":
-      return es.enc.enemies.some((e) => e.uid === ctx.target && e.hp * 2 <= e.maxHp);
+      // One your card has just put down has none left, and what it still does to him goes to the next (ops/damage.ts `reaimed`).
+      return ctx.target !== null && es.enc.enemies.every((e) => e.uid !== ctx.target || e.hp * 2 <= e.maxHp);
     case "targetAboutToAttack":
       return es.enc.enemies.some((e) => e.uid === ctx.target && aboutToAttack(es, e) === cond.is);
     case "subjectHas": {

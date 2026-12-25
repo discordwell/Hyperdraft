@@ -5,8 +5,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "@yard/core";
-import { cardUid, enemyUid, legalActions, observe, progressSteps, spendAction, step, withTuning } from "@yard/core";
-import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryKeep, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
+import { cardUid, enemyUid, legalActions, observe, opsIn, progressSteps, spendAction, step, withTuning } from "@yard/core";
+import { accepted, act, attackCard, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryKeep, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
@@ -154,6 +154,72 @@ describe("a kill in the middle of a multi-hit", () => {
     s = play(off, s, 1, 1);
     expect(enc(s).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 200]]);
   });
+});
+
+// The owner, 2026-12-18 (LN447): "Things that promise firing twice should, if the first fire would mine the ore out, fire
+// after that as well". Regression (a player, 2026-12-25): Kick Him When He's Down asked after its first hit whether the
+// man was hurt, a man it had felled was not, and its two other hits were lost.
+it("no card at one man loses a hit because an earlier one felled him", () => {
+  const short: string[] = [];
+  let many = 0;
+  for (const c of Object.values(g.content.cards))
+    for (const upgraded of [false, true]) {
+      if (c.type === "junk") continue;
+      const blows = opsIn((upgraded ? c.upgraded : c.base).effect).filter((op) => op.op === "damage");
+      if (blows.length === 0 || blows.some((op) => op.op === "damage" && op.target.sel !== "chosen")) continue;
+      /** How often it hits, with so much of his health left the man it is for. */
+      const hits = (hp: number): number => {
+        let r = act(g, edit(start(g, { case: "b_dummy_post", deck: deck() }), (x) => {
+          x.run.deck[cardUid(1)] = { ...x.run.deck[cardUid(1)]!, card: c.id, tier: upgraded ? 1 : 0 };
+          Object.assign(enc(x).enemies[0]!, { hp, maxHp: 1000 });
+          enc(x).player.energy = 9;
+        }), { t: "play", card: cardUid(1), target: enemyUid(1) });
+        let n = 0;
+        for (;;) {
+          n += flatEvents(r.events).filter((e) => e.e === "hit").length;
+          if (r.state.screen.screen !== "encounter" || enc(r.state).pending === null) return n;
+          r = act(g, r.state, legalActions(g, r.state)[0]!.action);
+        }
+      };
+      const stands = hits(400), falls = hits(1);
+      if (stands > 1) many++;
+      if (falls < stands) short.push(`${c.name}${upgraded ? "+" : ""}: ${falls} of ${stands}`);
+    }
+  expect(short).toEqual([]);
+  expect(many).toBeGreaterThan(5);
+});
+
+// A hit is an attack's, as the wiki has it under Attack, and in every fight that speaks of one. Regression (a player,
+// 2026-12-25): a relic's damage was Soldier Dace's one hit of the turn, and the Tall Men never minded it.
+it("damage of yours that is no attack is nobody's hit, in any fight, and lands whole", () => {
+  const twice = [{ op: "damage", amount: 4, times: 2, target: { sel: "allEnemies" } }] as const;
+  const game = gameWith({ cards: [skill("v_stings", [], [...twice]), attackCard("v_blow", [], [...twice]), skill("v_nothing", [], [])] });
+  /** What a case makes of it: who is there, what each shows and has on him, what the room says and what the steps ask, now and a turn later. Nobody is near falling. */
+  const seen = (s: GameState): string => {
+    const v = observe(game, s).screen;
+    if (v.view !== "encounter") return v.view;
+    const room = (v.mech?.["case"] ?? {}) as { readonly says?: { readonly short?: string } };
+    return JSON.stringify([v.enemies.map((e) => [e.enemy, e.intent?.action, e.intent?.hesitate, e.statuses, (e.traits ?? []).map((t) => t.id)]), room.says?.short, v.beats.map((b) => b.steps.map((x) => x.size))]);
+  };
+  const health = (s: GameState) => new Map(enc(s).enemies.map((e) => [e.uid, e.hp + e.block]));
+  const minded: string[] = [], less: string[] = [];
+  const blows = new Set<string>();
+  for (const id of Object.keys(noir.content.cases))
+    for (let s = start(game, { case: id, deck: ["v_stings", "v_blow", ...Array<string>(12).fill("v_nothing")], hp: 9000 }), turn = 1; turn <= 4 && s.screen.screen === "encounter" && enc(s).pending === null; turn++, s = end(game, s)) {
+      const fresh = edit(setHand(s, [1, 2, 3, 4]), (x) => { for (const e of enc(x).enemies) if (e.hp > 1) e.hp = e.maxHp = 900; });
+      // Nobody your hands can reach now.
+      if (![1, 2, 3].every((card) => accepted(game, fresh, { t: "play", card: cardUid(card), target: null }))) continue;
+      // The turn's first card is the same: a mirror plays it back.
+      const stands = play(game, fresh, 4);
+      const [stings, blow, nothing] = [1, 2, 3].map((card) => play(game, stands, card)) as [GameState, GameState, GameState];
+      const asWell = (a: GameState, b: GameState) => seen(a) === seen(b) && seen(end(game, a)) === seen(end(game, b));
+      if (!asWell(stings, nothing)) minded.push(`${id}, turn ${turn}`);
+      if (!asWell(blow, nothing)) blows.add(id);
+      for (const [uid, was] of health(stands)) for (const lost of [was - (health(stings).get(uid) ?? was)]) if (lost > 0 && lost < 8) less.push(`${id}, turn ${turn}: ${lost} of 8`);
+    }
+
+  expect([minded, less]).toEqual([[], []]);
+  expect(blows.size).toBeGreaterThan(10);
 });
 
 describe("the last step filling mid-effect", () => {

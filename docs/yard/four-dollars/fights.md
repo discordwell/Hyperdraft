@@ -123,8 +123,8 @@ A boarding house, suppertime · a room of its own, `case/ma_mulcahys_table`
 
 *Nobody fights at Ma's table, and Ma says when it's supper.*
 
-- **Says:** "Every other turn is supper: hit one then, and all three get up with 2 Grit." Pointed at: "Only a card's blow gets them up. Left alone at supper they mend 8." On Hard: "They're at supper: hit one, and all three get up with 2 Grit." and "Only a card's blow gets them up; left alone they mend 8. Every other turn they sit down again."
-- **On Hard** they are at supper as you walk in, on T1, each 8 short of his health. Left alone they have it back; hit one, and none of them ever does. So a deck that turns the table over on T1 pays 2 Grit for it and has 24 less to beat. A relic or a Habit that hits by itself spoils no supper, there or anywhere: only what you do does.
+- **Says:** "Every other turn is supper: hit one then, and all three get up with 2 Grit." Pointed at: "Only an attack gets them up. Left alone at supper they mend 8." On Hard: "They're at supper: hit one, and all three get up with 2 Grit." and "Only an attack gets them up; left alone they mend 8. Every other turn they sit down again."
+- **On Hard** they are at supper as you walk in, on T1, each 8 short of his health. Left alone they have it back; hit one, and none of them ever does. So a deck that turns the table over on T1 pays 2 Grit for it and has 24 less to beat. Damage from a relic, a Habit or a Skill spoils no supper: a hit is an attack's, there and in every fight.
 - **Who:** her three boys, from the left: Francis, 26: 4 and 2 Exposed. Little Pat, 42: 5 twice. Big Pat, 52: 10. They swing on T2, sit down on T3, and so on; hit one at supper and nobody mends. Francis goes first, so his brothers hit half as hard again: 32 on T2, or 20 with Francis on the floor. A hard case's boys, all three: half ready on day 5, all of them by day 9. Ma stands by the sideboard with her hands folded. Nobody hits Ma.
 - **Asks:** *Ask Ma about the girl*, lips or lens 6, or put Little Pat on the floor: either way she sends the two younger boys to bed. Beat Big Pat.
 - **Pays:** an elite's prize and 4 max health. You ate.
@@ -589,7 +589,7 @@ Fulton Street, the picket and the police · plate `case/fulton_street_at_dawn`
 - **Rewards:** the talker. An Exposed Special takes half again from the strikers too.
 - **Best:** stop the truck first, then Expose and Shake the Specials, and let the strikers do the hitting. **Wrong:** read the report first and hit a Special: 40 coming on T2.
 - **Cost** the pay of a striker, and 6 played carefully, 9 blind · Built (rule `two_sides`)
-- **Built** 2026-12-22. A Habit in play that hits a Special provokes nobody: you cannot help what it does (that is so in every fight with a second move). So a deck of Habits paid nothing here until there was a truck, which is provoked by nobody.
+- **Built** 2026-12-22. A Habit in play that hurts a Special provokes nobody: a hit is an attack's, in every fight. So a deck of Habits paid nothing here until there was a truck, which is provoked by nobody.
 
 ### Bosses (with Sluice Gate Nine)
 
@@ -646,7 +646,7 @@ The Savings Bank, Lantern Row · plate `case/the_hill_account`
 *He keeps the clerk in front of him for as long as he's calm.*
 
 - **Says:** "Until he's Shaken, your hit on him lands on Agnes, and shakes him."
-- **Who:** Lonnie Pike, 132 (172 on Hard by day 2, 344 from day 9). Agnes Bloor, bank clerk, 20. T2 22, *answer: lips*. T3 he shoots the ceiling for 18, and his driver comes in, a Torpedo. T4 28, *answer: lips*. Round again. A card of three blows puts one on her and two on him. A card that hits everybody hits her twice, once for him, and then he is Shaken. What a relic does by itself is no hit he can hide from: she takes hers and he takes his.
+- **Who:** Lonnie Pike, 132 (172 on Hard by day 2, 344 from day 9). Agnes Bloor, bank clerk, 20. T2 22, *answer: lips*. T3 he shoots the ceiling for 18, and his driver comes in, a Torpedo. T4 28, *answer: lips*. Round again. A card of three blows puts one on her and two on him. A card that hits everybody hits her twice, once for him, and then he is Shaken. What a relic, a Habit or a Skill does is no hit he can hide from: she takes hers and he takes his.
 - **Asks:** together *Her way out*, key or boot 4 (she runs, and nobody stands in front of him), *Get him talking*, lips or book 4 (2 Shaken on him), and beat Pike. Pike down does all three. Hard asks 5 and 5.
 - **Pays:** an elite's prize. If Agnes goes down, the gold and no relic.
 - **Breaks:** hitting everybody at once.

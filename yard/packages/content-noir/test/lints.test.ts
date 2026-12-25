@@ -587,25 +587,6 @@ describe("the standing constraint: no card or relic heals you by the turn inside
   });
 });
 
-describe("rule 70 (LN447): a card's later hits at its target are never lost", () => {
-  // 2026-12-18, the owner (LN447): "Things that promise firing twice should, if the first fire would mine the ore out,
-  // fire after that as well". A card whose face promises damage at its target more than once (a repeat, or a later damage
-  // part) needs the game to re-aim it (Tuning.repeatHitsRetarget), or its later hits are lost on a kill.
-  const repeatsAtTheTarget = (f: CardFace) => {
-    const parts = opsIn(f.effect).filter((op) => op.op === "damage" && op.target.sel === "chosen");
-    return parts.length > 1 || parts.some((op) => op.op === "damage" && (typeof op.times !== "number" || op.times > 1));
-  };
-  const lostRepeats = (c: Content): string[] =>
-    c.tuning.repeatHitsRetarget === true ? [] : Object.values(c.cards).flatMap((card) => (card.type !== "junk" && [card.base, card.upgraded].some(repeatsAtTheTarget) ? [card.name] : []));
-  it("Her Mark re-aims them, so none is lost", () => {
-    expect(lostRepeats(content)).toEqual([]);
-  });
-  it("catches the cards of a game that does not re-aim", () => {
-    const planted: Content = { ...content, tuning: { ...content.tuning, repeatHitsRetarget: false } };
-    expect(lostRepeats(planted)).toEqual(expect.arrayContaining(["Flurry", "Double Cross", "Sucker Punch"]));
-  });
-});
-
 describe("rule 5 (F5): a Habit whose own text sets off its own Whenever is in play as it is played", () => {
   // The referee's reading of the doubled pool (M9): a Habit joined play only after its text had finished, so a Habit
   // whose text is the thing its "Whenever" watches for ("Gain 2 Grit. Whenever you gain Grit, ...") would never set it
