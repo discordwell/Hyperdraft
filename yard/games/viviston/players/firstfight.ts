@@ -71,7 +71,7 @@ export function fightOut(x: FightSetup, who: Fighter, seed: number): Omit<Fight1
       for (let f = book.door.start(x) as State; f.over === null && f.turn <= LONG;) { const act = door.read(f, next(f)) ?? door.read(f, "end"); if (!act) throw new Error(`a fight that does not go on: ${x.group}, seed ${seed}`); f = book.door.step(f, act).state as State; }
     }, (y, end, log) => { out = { who, seed, ...told(y, end, log) }; });
   } finally { price.crate = was; }
-  return out ?? { who, seed, group: x.group, from: x.blood, blood: 0, won: false, turns: LONG, log: [] };
+  return out ?? { who, seed, group: x.group, from: x.blood, blood: 0, won: false, turns: LONG, log: [], leaves: null };
 }
 
 type Job = { readonly first: true; readonly fights: number; readonly beside: Fighter | null; readonly seeds: readonly number[]; readonly who: readonly Fighter[]; readonly difficulty: Difficulty; readonly tried: string; readonly until: number; readonly keep: boolean };
