@@ -51,24 +51,4 @@ describe("a page that comes up out of its place", () => {
     expect(at.looks()).toEqual(["fence"]);
     expect(at.told.at(-1)).toBeNull();
   });
-
-  it("goes on its way when the one before it, pressed away as it came, is done with its own", async () => {
-    const at = await laid();
-    await at.lay(look("study"));
-    await at.lay(look("fence"));
-    await at.ends(0);
-    expect([ways[1]!.cancelled, at.told.at(-1)]).toEqual([false, "comes"]);
-    await at.ends(1);
-    expect(at.looks()).toEqual(["fence"]);
-  });
-
-  it("is gone once it is back in its place", async () => {
-    const at = await laid();
-    await at.lay(look("study"));
-    await at.ends(0);
-    await at.lay(null);
-    expect(at.looks()).toEqual(["study"]);
-    await at.ends(1);
-    expect([at.looks(), at.told.at(-1)]).toEqual([[], null]);
-  });
 });

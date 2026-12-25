@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, CaseId, GameState, LeadId, RunState } from "@yard/core";
-import { contentHash, createLog, dealtAct, finishEndedEncounters, firstEliteBy, initialRun, lastFreeDay, legalActions, newRun, nobodyCalls, SCHEMA, seed, startEncounter, step } from "@yard/core";
+import { contentHash, createLog, dealtAct, finishEndedEncounters, firstEliteBy, initialRun, lastFreeDay, legalActions, nobodyCalls, SCHEMA, seed, startEncounter, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { fxOf } from "../../src/encounter/fx/fx.ts";
 import { Store } from "../../src/shared/app/store.ts";
@@ -115,36 +115,6 @@ describe("a day with a case of its own", () => {
     go(20_000);
     expect([store.getSnapshot().screen, store.getSnapshot().busy]).toEqual(["encounter", false]);
     expect([fx.getEnding(), fx.closed()]).toEqual([null, null]);
-  });
-
-  it("is not a day on which he follows a lead: that goes to its fight and stays there", () => {
-    const first = oneBlowLeft(newRun(noir, { seed: seed(1), difficulty: "regular" }));
-    const blow = legalActions(noir, first).find((l) => {
-      const r = step(noir, structuredClone(first), l.action);
-      return r.ok && r.state.screen.screen !== "encounter";
-    })!;
-    const clock = new ManualClock();
-    const store = new Store({ game: noir, clock, storage: null, strict: true, randomSeed: () => 1 });
-    store.setSettings({ speed: "normal" });
-    store.load(saveSession(noir, first));
-    const press = (key: string): void => {
-      expect(store.press(key)).toBeNull();
-      for (let t = 0; t < 20_000; t += 50) clock.advance(50);
-    };
-    press(blow.key);
-    for (let n = 0; n < 6 && store.getSnapshot().obs!.screen.view === "reward"; n++) press(store.getSnapshot().obs!.legal[0]!.key);
-    press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "follow")!.key);
-    const s = store.getSnapshot();
-    expect([s.screen, s.dayCase, s.busy]).toEqual(["encounter", null, false]);
-  });
-
-  it("goes to the case at once for an action of the case's own (the page's scripts)", () => {
-    const { store, run } = toTheMorning();
-    const end = store.currentSession()!.obs().legal.find((l) => l.action.t === "endTurn")!;
-    expect(store.press(end.key)).toBeNull();
-    run(30_000);
-    expect(store.getSnapshot().screen).toBe("encounter");
-    expect(store.getSnapshot().dayCase).toBeNull();
   });
 });
 

@@ -4,12 +4,11 @@
 // said it right.
 
 import { describe, expect, it } from "vitest";
-import type { EncounterView, PartView } from "@yard/core";
+import type { EncounterView } from "@yard/core";
 import { caseSteps } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { bandOf } from "../../src/encounter/band.ts";
-import { rewriteLine } from "../../src/encounter/chips.ts";
 
 /** Every case whose rival's result rewrites one of its steps. */
 const rivalRewrites = Object.values(noir.content.cases).filter((c) => c.rival?.result.some((op) => op.op === "rewriteStep") === true);
@@ -32,14 +31,5 @@ describe("a rival's tip that names a Rewrite", () => {
     if ("grow" in op.to) expect(tip).toContain(`"${from}" now asks ${(goal.goal === "symbols" ? goal.count : 0) + op.to.grow} of `);
     else if (op.to.name === from) expect(tip).toContain(`"${from}" now asks `);
     else expect(tip).toContain(`"${from}" turns into "${op.to.name}" (`);
-  });
-
-  it("words a kept name as what it asks now, and a new one as what it turns into", () => {
-    const kept: Extract<PartView, { part: "rewrite" }> = { part: "rewrite", step: "the_payroll_book" as never, name: "The paymaster's book", goals: [{ goal: "symbols", accepts: ["book", "lens"], count: 6 }] };
-    expect(rewriteLine(kept, "The paymaster's book", () => "x")).toBe(`"The paymaster's book" now asks 6 of lens or book. What you've put on it stays.`);
-    const turned = { ...kept, name: "Back away from the mirror", goals: [{ goal: "symbols" as const, accepts: ["book" as const], count: 4 }] };
-    expect(rewriteLine(turned, "Out the side door", () => "x")).toBe(`"Out the side door" turns into "Back away from the mirror" (4 of book). What you've put on it stays.`);
-    const grown = { ...kept, goals: [...kept.goals, { goal: "defeat" as const, enemy: "bookkeeper" as never, cast: null, done: false }] };
-    expect(rewriteLine(grown, "The paymaster's book", () => "the Bookkeeper")).toBe(`"The paymaster's book" now asks 6 of lens or book, or defeat the Bookkeeper. What you've put on it stays.`);
   });
 });

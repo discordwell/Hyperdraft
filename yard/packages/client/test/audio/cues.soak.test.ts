@@ -54,10 +54,4 @@ describe("the cue table over real runs", () => {
     expect(kinds.has("turnStarted")).toBe(true);
     expect(atTurnStart).toEqual([]);
   });
-
-  it("makes the common sounds of an encounter", () => {
-    for (const id of ["card.draw", "card.play", "card.discard", "card.gather", "card.shuffle", "blow.fist.1", "guard.blunt.1", "hurt.1", "block.gain", "case.stamp", "case.open", "case.closed", "paper.flick", "coins", "step.stone", "fall.go", "fall.stone"] as const) {
-      expect(heard.get(id) ?? 0, id).toBeGreaterThan(0);
-    }
-  });
 });

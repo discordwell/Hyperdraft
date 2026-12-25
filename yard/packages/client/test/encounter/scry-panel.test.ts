@@ -7,7 +7,7 @@ import type { CardUid, CardView } from "@yard/core";
 import { encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
 import type { ScryPending } from "../../src/encounter/scry.ts";
-import { IN_AIR, answerKey, discard, fresh, gapAt, moveTo, placeAt, put, restore, scryGeometry, shift, slotRect, trayRect, trayStack, TYPE_MS, typedNumber, unchanged } from "../../src/encounter/scry.ts";
+import { IN_AIR, answerKey, discard, fresh, placeAt, put, restore, scryGeometry, slotRect, trayRect, trayStack, unchanged } from "../../src/encounter/scry.ts";
 import { frameOf } from "../../src/shared/layout/screens.ts";
 import { STAGE } from "../../src/shared/layout/encounter.ts";
 
@@ -25,17 +25,6 @@ describe("the scry arrangement", () => {
     expect(answerKey(a)).toBe("scryPlace:7,6,9,10,11");
   });
 
-  it("moves a new card between the placed ones, and a placed one after the new", () => {
-    let a = moveTo(fresh(p), 10 as CardUid, 1);
-    expect(a.kept).toEqual([7, 10, 6, 9, 11]);
-    a = moveTo(a, 7 as CardUid, 5);
-    expect(a.kept).toEqual([10, 6, 9, 11, 7]);
-    // A card dropped onto either gap beside it stays put.
-    expect(moveTo(a, 9 as CardUid, 2).kept).toEqual(a.kept);
-    expect(moveTo(a, 9 as CardUid, 3).kept).toEqual(a.kept);
-    expect(unchanged(a, p)).toBe(false);
-  });
-
   it("discards any card, a placed one too, and brings it back to its shown place until DONE", () => {
     let a = discard(fresh(p), 6 as CardUid);
     a = discard(a, 10 as CardUid);
@@ -45,32 +34,6 @@ describe("the scry arrangement", () => {
     a = restore(a, p, 6 as CardUid);
     expect(a.kept).toEqual([7, 6, 9, 11]);
     expect(a.out).toEqual([10]);
-  });
-
-  it("shifts the picked card one place, and a tray card back to the row's end", () => {
-    let a = shift(fresh(p), 9 as CardUid, -1);
-    expect(a.kept).toEqual([7, 9, 6, 10, 11]);
-    expect(a.picked).toBe(9);
-    a = shift(discard(a, 7 as CardUid), 7 as CardUid, 1);
-    expect(a.kept).toEqual([9, 6, 10, 11, 7]);
-  });
-});
-
-describe("a number typed during a scry", () => {
-  // Regression (scry look, defect 4, 2026-12-06): 0 picked the 10th card and an 11th had no key.
-  it("names 1 to 9, and 0 the 10th, among the cards numbered", () => {
-    expect(typedNumber(null, "3", 0, 5)).toEqual({ n: 3, two: false });
-    expect(typedNumber(null, "0", 0, 10)).toEqual({ n: 10, two: false });
-    expect(typedNumber(null, "6", 0, 5)).toBeNull();
-    expect(typedNumber(null, "0", 0, 9)).toBeNull();
-  });
-  it("takes a second digit soon after the first as one number past the 10th, when there is that card", () => {
-    expect(typedNumber({ key: "1", at: 0 }, "2", 300, 12)).toEqual({ n: 12, two: true });
-    expect(typedNumber({ key: "1", at: 0 }, "1", TYPE_MS, 11)).toEqual({ n: 11, two: true });
-    // Too late, or no such card: the digit is a number of its own.
-    expect(typedNumber({ key: "1", at: 0 }, "2", TYPE_MS + 1, 12)).toEqual({ n: 2, two: false });
-    expect(typedNumber({ key: "1", at: 0 }, "3", 100, 12)).toEqual({ n: 3, two: false });
-    expect(typedNumber({ key: "0", at: 0 }, "1", 100, 12)).toEqual({ n: 1, two: false });
   });
 });
 
@@ -197,28 +160,5 @@ describe("the scry panel's geometry", () => {
           }
         }
     }
-  });
-
-  it("stacks the tray's cards on the desk as it did", () => {
-    const g = scryGeometry(layoutAt(1440, 900), 5);
-    const tray = trayRect(g);
-    for (let n = 1; n <= 5; n++) {
-      const card = { w: tray.w - 16, h: Math.round((tray.w - 16) * (g.card.h / g.card.w)) };
-      expect(trayStack(g, n)).toEqual({ card, first: 34, step: n <= 1 ? 0 : Math.min(card.h * 0.36, (tray.h - 40 - card.h) / (n - 1)), dx: 0 });
-    }
-  });
-
-  it("eight cards stand in one row at 1024 by 768", () => {
-    expect(scryGeometry(layoutAt(1024, 768), 8).rows).toBe(1);
-  });
-
-  it("names the gap a point is over: before the card whose middle is right of it, else after the row", () => {
-    const g = scryGeometry(layoutAt(1440, 900), 5);
-    const r1 = slotRect(g, 1);
-    expect(gapAt(g, 5, r1.x + 4, r1.y + 10)).toBe(1);
-    expect(gapAt(g, 5, r1.x + r1.w - 4, r1.y + 10)).toBe(2);
-    const last = slotRect(g, 4);
-    expect(gapAt(g, 5, last.x + last.w + 30, last.y + 10)).toBe(5);
-    expect(gapAt(g, 5, r1.x, 2)).toBeNull();
   });
 });

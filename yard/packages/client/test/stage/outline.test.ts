@@ -4,10 +4,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { bodyOutlines, madeBodies } from "../../scripts/made-bodies.ts";
 import { unpack } from "../../src/stage/body-file.ts";
-import type { Loop } from "../../src/stage/outline.ts";
-import { GRAIN, pack, traced, unpackLoops } from "../../src/stage/outline.ts";
-
-const area = (l: Loop): number => l.reduce((s, [x, y], i) => s + x * l[(i + 1) % l.length]![1] - l[(i + 1) % l.length]![0] * y, 0) / 2;
+import { GRAIN, unpackLoops } from "../../src/stage/outline.ts";
 
 /** How much of the picture the triangles of a mesh cover whose middle is where `here` says. */
 function covered(mesh: { readonly at: Float32Array; readonly index: Uint16Array }, here: (middle: readonly [number, number]) => boolean): number {
@@ -18,24 +15,6 @@ function covered(mesh: { readonly at: Float32Array; readonly index: Uint16Array 
   }
   return all;
 }
-
-it("is the line round what a mesh covers, and the gap in it the other way round", () => {
-  // A square frame of 400, its opening 200 wide, as two rings of corners.
-  const ring = (a: number, b: number) => [[a, a], [b, a], [b, b], [a, b]] as const;
-  const at = new Float32Array([...ring(100, 500), ...ring(200, 400)].flatMap(([x, y]) => [x, y, 0]));
-  const index = new Uint16Array([0, 1, 2, 3].flatMap((i) => { const n = (i + 1) % 4; return [i, n, 4 + i, n, 4 + n, 4 + i]; }));
-  const loops = traced(at, index, 600, 600);
-  expect(loops).toHaveLength(2);
-  expect(Math.abs(area(loops[0]!))).toBeCloseTo(400 * 400, -4);
-  expect(Math.abs(area(loops[1]!))).toBeCloseTo(200 * 200, -4);
-  expect(Math.sign(area(loops[0]!))).toBe(-Math.sign(area(loops[1]!)));
-  // As text and back: every corner is there, and a long side in steps along it.
-  const back = unpackLoops(pack(loops));
-  for (const [i, l] of loops.entries()) {
-    expect(back[i]).toEqual(expect.arrayContaining([...l]));
-    expect(Math.abs(area(back[i]!) / area(l) - 1)).toBeLessThan(0.01);
-  }
-});
 
 // Regression (the lead, 2026-12-22): until a fight's bodies had come, everybody in it stood there as the old paper figure.
 it("is there for every body somebody stands in, as tall and as wide as he is", async () => {

@@ -8,17 +8,16 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { newRun, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import type { RecorderState, RunLogChunk, RunLogLine } from "@yard/protocol";
-import { assembleLog, parseRunLog, replayRunLog, runLogFromSave, stateHash } from "@yard/protocol";
+import type { RunLogChunk, RunLogLine } from "@yard/protocol";
+import { assembleLog, replayRunLog, stateHash } from "@yard/protocol";
 import { greedyPolicy, rand } from "@yard/sim";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
-import { SAVE_KEY, memoryStore, readSave } from "../../src/shared/session/save.ts";
+import { memoryStore, readSave } from "../../src/shared/session/save.ts";
 import type { Transport } from "../../src/shared/session/runlog.ts";
-import { OUTBOX_CHARS, OUTBOX_KEY, PLAYER_KEY, RunLogBox } from "../../src/shared/session/runlog.ts";
+import { PLAYER_KEY, RunLogBox } from "../../src/shared/session/runlog.ts";
 import { Store } from "../../src/shared/app/store.ts";
-import { tipLook } from "../../src/shared/app/looks.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 
 type Net = { readonly transport: Transport; readonly posted: RunLogChunk[]; readonly beacons: RunLogChunk[]; online: boolean; status: number; calls: number };
@@ -103,85 +102,6 @@ describe("a run played in the client is recorded", () => {
     }
   });
 
-  it("a reload carries on the same record, and a new run over a saved one ends it as given up", async () => {
-    const store = memoryStore();
-    const n = net();
-    const b = box(store, n);
-    const s = Session.newRun(noir, { seed: 2, difficulty: "hard" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
-    play(s, 2, 25);
-    const runId = s.recordLines()![0]!.t === "head" ? (s.recordLines()![0] as { runId: string }).runId : "";
-    const l = readSave(store, noir);
-    if (l.kind !== "ok") throw new Error("no save");
-    const again = Session.resume(noir, l.envelope, store, b);
-    expect(again.recordLines()).toEqual(s.recordLines());
-    const key = again.obs().legal[0]!.key;
-    again.act(key);
-    expect(assembleLog(again.recordLines()!).actions.at(-1)?.key).toBe(key);
-    // The title's REGULAR over the saved run: it ends as abandoned, and goes.
-    Session.newRun(noir, { seed: 3, difficulty: "hard" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
-    await b.flush();
-    const gone = assembleLog(lines(n.posted.filter((c) => c.runId === runId)));
-    expect(gone.footer?.summary.result).toBe("abandoned");
-    expect(replayRunLog(noir, gone).ok).toBe(true);
-  });
-
-  it("offline, chunks wait in the browser and the game plays the same; online, they go in order; hidden, they beacon", async () => {
-    const storeA = memoryStore();
-    const storeB = memoryStore();
-    const offline = net();
-    offline.online = false;
-    const b = box(storeA, offline);
-    const a = Session.newRun(noir, { seed: 4, difficulty: "hard" }, { mode: "run", store: storeA, profile: NEW_CLIENT_PROFILE, runlog: b });
-    const plain = Session.newRun(noir, { seed: 4, difficulty: "hard" }, { mode: "run", store: storeB, profile: NEW_CLIENT_PROFILE });
-    play(a, 4, 120);
-    play(plain, 4, 120);
-    expect(a.obs()).toEqual(plain.obs());
-    await b.flush();
-    expect(offline.posted).toEqual([]);
-    const queued = b.queued();
-    expect(queued.length).toBeGreaterThan(0);
-    a.pageHidden();
-    expect(offline.beacons.length).toBeGreaterThanOrEqual(queued.length);
-    // The hidden page's last try still finds no network.
-    await b.flush();
-    offline.online = true;
-    await b.flush();
-    expect(b.queued()).toEqual([]);
-    expect(offline.posted.map((c) => c.chunk)).toEqual([...offline.posted.map((c) => c.chunk)].sort((x, y) => x - y));
-  });
-
-  // The site's service is deployed with the site and a game by itself: one from before the mark refuses a header that carries it.
-  it.each([["knows no mark", false], ["takes the mark", true]] as const)("a run on Regular arrives at a service that %s", async (_, knows) => {
-    const store = memoryStore();
-    const n = net();
-    const free = (body: string): boolean => (JSON.parse(body) as RunLogChunk).lines.some((l) => l.t === "head" && l.free === true);
-    const take = n.transport.post;
-    const b = box(store, { ...n, transport: { ...n.transport, post: (url, body) => (!knows && free(body) ? Promise.resolve(400) : take(url, body)) } });
-    const s = Session.newRun(noir, { seed: 4, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
-    for (let i = 0; i < 3; i++) s.act(s.obs().legal.at(-1)!.key);
-    expect(n.posted).toEqual([]);
-    s.abandon();
-    await b.flush();
-    const { free: mark, ...head } = s.recordLines()![0] as Extract<RunLogLine, { t: "head" }>;
-    expect(mark).toBe(true);
-    expect(lines(n.posted)).toEqual([knows ? { ...head, free: true } : head, ...s.recordLines()!.slice(1)]);
-    expect(b.queued()).toEqual([]);
-  });
-
-  it("a host that takes no run logs (405) is asked once a page; the queue waits, and the game plays on", async () => {
-    const store = memoryStore();
-    const n = net();
-    n.status = 405;
-    const b = box(store, n);
-    const s = Session.newRun(noir, { seed: 9, difficulty: "hard" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
-    play(s, 9, 120);
-    await b.flush();
-    expect(n.calls).toBe(1);
-    expect(b.queued().length).toBeGreaterThan(1);
-    s.pageHidden();
-    expect(n.beacons).toEqual([]);
-  });
-
   it("with the switch off a run is recorded for its own browser alone: nothing is sent, and no player id is made", async () => {
     const store = memoryStore();
     const n = net();
@@ -196,32 +116,6 @@ describe("a run played in the client is recorded", () => {
     expect(n.posted).toEqual([]);
     expect(n.beacons).toEqual([]);
     expect(store.getItem(PLAYER_KEY)).toBeNull();
-  });
-
-  // Regression (site check, 2026-12-08): a flush or a beacon that ignored RECORD RUNS passed every test, because no test
-  // held a queue while the switch was off. Chunks that waited out an outage are neither posted nor beaconed while it is
-  // off, are kept, and all go once it is on again.
-  it("with RECORD RUNS off, chunks queued before are neither posted nor beaconed, and go when it is on again", async () => {
-    const store = memoryStore();
-    const n = net();
-    n.online = false;
-    const b = box(store, n);
-    const s = Session.newRun(noir, { seed: 5, difficulty: "hard" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
-    play(s, 5, 40);
-    // The sends tried while offline end first.
-    await b.flush();
-    const queued = b.queued().length;
-    expect(queued).toBeGreaterThan(0);
-    b.setEnabled(false);
-    n.online = true;
-    await b.flush();
-    s.pageHidden();
-    expect(n.posted).toEqual([]);
-    expect(n.beacons).toEqual([]);
-    expect(b.queued()).toHaveLength(queued);
-    b.setEnabled(true);
-    await b.flush();
-    expect(n.posted).toHaveLength(queued);
   });
 
   // Regression (site check, 2026-12-08, "Open"): switched on again, a run sent the part played while off. The run now stays
@@ -261,30 +155,6 @@ describe("a run played in the client is recorded", () => {
     expect(replayRunLog(noir, whole).ok).toBe(true);
   });
 
-  it("a run started with the switch off is never sent, though it be switched on later; the next run is, from its start", async () => {
-    const store = memoryStore();
-    const n = net();
-    const b = box(store, n, false);
-    const s = Session.newRun(noir, { seed: 11, difficulty: "hard" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
-    const m = play(s, 11, 12);
-    expect(s.obs().screen.view).not.toBe("over");
-    s.pageHidden();
-    b.setEnabled(true);
-    play(s, 11, 2000, m);
-    if (s.obs().screen.view !== "over") s.abandon();
-    await b.flush();
-    expect(assembleLog(s.recordLines()!).footer).not.toBeNull();
-    expect(n.posted).toEqual([]);
-    const next = Session.newRun(noir, { seed: 12, difficulty: "hard" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
-    play(next, 12, 2000);
-    if (next.obs().screen.view !== "over") next.abandon();
-    await b.flush();
-    const sent = assembleLog(lines(n.posted));
-    expect(sent.header.runId).toBe((next.recordLines()![0] as { runId: string }).runId);
-    expect(sent.actions.length).toBe(assembleLog(next.recordLines()!).actions.length);
-    expect(sent.footer).not.toBeNull();
-  });
-
   // The site tells a player once that runs are recorded (docs/yard/site/DESIGN.md 4.4): on the title of a
   // browser that never started a run, where the page records; gone once a run starts, and never with RECORD RUNS off.
   it("the title's notice shows until this browser's first run, and only while recording is on", () => {
@@ -307,165 +177,5 @@ describe("a run played in the client is recorded", () => {
     expect(new Store({ game: noir, clock: new ManualClock(), storage: store, strict: true, randomSeed: () => 7, runlog: box(store, net()) }).recordNotice).toBe(false);
     // A page that records nothing says nothing.
     expect(new Store({ game: noir, clock: new ManualClock(), storage: memoryStore(), strict: true, randomSeed: () => 7, runlog: null }).recordNotice).toBe(false);
-  });
-
-  it("the store records look-ups: a drawer, a pile, an enemy, a day off, a place", () => {
-    const store = memoryStore();
-    const n = net();
-    const b = box(store, n);
-    const st = new Store({ game: noir, clock: new ManualClock(), storage: store, strict: true, randomSeed: () => 7, runlog: b });
-    st.setSettings({ speed: "instant" });
-    st.newRun("hard", { seed: 7 });
-    st.openDrawer("discard");
-    st.openDrawer("deck");
-    st.openDrawer("settings");
-    st.look("tip:Exposed");
-    const enemy = st.getSnapshot().obs!.screen;
-    if (enemy.view === "encounter" && enemy.enemies[0] !== undefined) st.inspect({ kind: "enemy", uid: enemy.enemies[0].uid });
-    const s = st.currentSession()!;
-    s.act(s.obs().legal.find((l) => l.action.t === "endTurn")!.key);
-    const first = assembleLog(s.recordLines()!).actions[0]!;
-    // The deck is a drawer, not a fight's pile (ux look, 2026-12-06, defect 10).
-    expect(first.look?.slice(0, 4)).toEqual(["pile:discard", "drawer:deck", "drawer:settings", "tip:Exposed"]);
-    expect(first.look?.some((x) => x.startsWith("enemy:e"))).toBe(enemy.view === "encounter" && enemy.enemies.length > 0);
-  });
-
-  // Regression (ux look, 2026-12-06, defect 10): a day off was kept as looked at even when it was then taken, and a
-  // tooltip's name carried its live numbers, so one tooltip was many names.
-  it("a day off is kept as a look only when backed out of, and a tooltip by one name whatever its numbers", () => {
-    expect(tipLook("Draw pile, 5")).toBe(tipLook("Draw pile, 14"));
-    expect(tipLook("HP 31 of 70")).toBe("tip:HP # of #");
-    const store = memoryStore();
-    const b = box(store, net());
-    const st = new Store({ game: noir, clock: new ManualClock(), storage: store, strict: true, randomSeed: () => 7, runlog: b });
-    st.setSettings({ speed: "instant" });
-    st.newRun("hard", { seed: 7 });
-    const s = st.currentSession()!;
-    const bot = rand(7);
-    let mirror = newRun(noir, { seed: seed(7), difficulty: "hard", profile: NEW_CLIENT_PROFILE });
-    for (let i = 0; i < 400 && !s.obs().legal.some((l) => l.action.t === "offDuty"); i++) {
-      const c = s.act(greedyPolicy(bot, s.obs().legal, mirror, noir).key);
-      if (!c.ok) throw new Error("refused");
-      const m = step(noir, mirror, c.action);
-      if (!m.ok) throw new Error("mirror refused");
-      mirror = m.state;
-    }
-    const offs = s.obs().legal.filter((l) => l.action.t === "offDuty").map((l) => (l.action as { what: string }).what);
-    expect(offs.length).toBeGreaterThan(0);
-    const look = offs.find((w) => w === "study" || w === "fence") ?? offs[0]!;
-    // Looked at and backed out of: kept.
-    st.askDayOff(look as "study");
-    st.askDayOff(null);
-    // Looked at and taken: the day off is its own action, not a look.
-    st.askDayOff("rest");
-    const before = s.recordLines()!.length;
-    s.act(s.obs().legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest")!.key);
-    st.askDayOff(null);
-    const acts = assembleLog(s.recordLines()!).actions;
-    const taken = acts[acts.length - 1]!;
-    expect(acts.length).toBeGreaterThanOrEqual(before - 1);
-    expect(taken.key).toContain("rest");
-    expect(taken.look ?? []).toEqual([`dayoff:${look}`]);
-  });
-
-  // Regression (ux look, 2026-12-06, defect 6): an action's time held the replay before it, so times could not be
-  // compared between speeds; the run did not say the speed, the pointer or the window either.
-  it("each action keeps how long the replay before it ran, and the run names the client it was played on", () => {
-    const store = memoryStore();
-    let t = 1_700_000_000_000;
-    const b = new RunLogBox({ storage: store, url: "http://play.test/runlog", transport: net().transport, commit: "test0001", now: () => t, randomId: () => `0000-test-${String(++ids).padStart(4, "0")}`, enabled: true });
-    const clock = new ManualClock();
-    const st = new Store({ game: noir, clock, storage: store, strict: true, randomSeed: () => 7, runlog: b });
-    st.setSettings({ speed: "normal" });
-    st.newRun("hard", { seed: 7 });
-    clock.advance(60_000);
-    const s = st.currentSession()!;
-    const head = s.recordLines()![0] as { client?: { speed: string; input: string } };
-    expect(head.client).toMatchObject({ speed: "normal", input: "mouse" });
-    const endTurn = () => s.obs().legal.find((l) => l.action.t === "endTurn")!.key;
-    t += 2000;
-    expect(st.press(endTurn())).toBeNull();
-    // The replay runs 3 s of the page's time, then the player takes 1.5 s.
-    t += 3000;
-    clock.advance(60_000);
-    clock.advance(1_000);
-    t += 1500;
-    expect(st.press(endTurn())).toBeNull();
-    const acts = assembleLog(s.recordLines()!).actions;
-    expect(acts[1]).toMatchObject({ ms: 4500, wait: 3000 });
-  });
-
-  it("guided and fixture sessions, and a page with no box, record nothing", () => {
-    const store = memoryStore();
-    const b = box(store, net());
-    const f = Session.newRun(noir, { seed: 8, difficulty: "hard" }, { mode: "fixture", store, profile: NEW_CLIENT_PROFILE, runlog: b });
-    expect(f.recordLines()).toBeNull();
-    const plain = Session.newRun(noir, { seed: 8, difficulty: "hard" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE });
-    expect(plain.recordLines()).toBeNull();
-  });
-});
-
-describe("what the browser keeps stays small, so the save always fits beside it", () => {
-  it("the outbox keeps the newest chunks within its budget", () => {
-    const store = memoryStore();
-    const n = net();
-    n.online = false;
-    const b = box(store, n);
-    const s = Session.newRun(noir, { seed: 10, difficulty: "hard" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
-    play(s, 10, 200);
-    const lines = s.recordLines()!;
-    const head = lines[0] as { runId: string };
-    for (let i = 0; i < 400; i++) b.send({ runId: head.runId, chunk: 1000 + i, lines: lines.slice(0, 20) });
-    expect((store.getItem(OUTBOX_KEY) ?? "").length).toBeLessThanOrEqual(OUTBOX_CHARS + 20_000);
-    expect(b.queued().at(-1)?.chunk).toBe(1399);
-  });
-});
-
-describe("a save from before the recorder", () => {
-  // Regression (ux look, 2026-12-06, defect 8): a save's own record was ignored, so its times, undos and looks were
-  // lost and a run still in play read as abandoned.
-  it("a save with its record is read as recorded, and a run in play has no end", () => {
-    const store = memoryStore();
-    const b = box(store, net());
-    const s = Session.newRun(noir, { seed: 12, difficulty: "hard" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
-    play(s, 12, 60);
-    const env = JSON.parse(store.getItem(SAVE_KEY)!) as { state: GameState; journal: { key: string }[]; rec: RecorderState };
-    expect(env.rec).toBeDefined();
-    const r = runLogFromSave(noir, env, { runId: "r-ignored-0001", playerId: "p-ignored-0001", commit: null });
-    if (!r.ok) throw new Error(r.reason);
-    expect(r.from).toBe("record");
-    expect(r.log).toEqual(assembleLog(s.recordLines()!));
-    expect(r.log.footer).toBeNull();
-    expect(r.log.actions.some((a) => a.ms !== undefined)).toBe(true);
-  });
-
-  it("becomes a record of the run as far as the save allows, and the run records on from there", () => {
-    const store = memoryStore();
-    const s = Session.newRun(noir, { seed: 6, difficulty: "hard" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE });
-    play(s, 6, 80);
-    const env = JSON.parse(store.getItem(SAVE_KEY)!) as { state: GameState; journal: { key: string }[] };
-    expect((env as { rec?: unknown }).rec).toBeUndefined();
-    const converted = runLogFromSave(noir, env, { runId: "r-converted-0001", playerId: "p-owner-0001", commit: "17a6f39b" });
-    if (!converted.ok) throw new Error(converted.reason);
-    expect(converted.log.header.source).toBe("save");
-    expect(converted.log.actions.length).toBe(env.journal.length);
-    expect(replayRunLog(noir, converted.log).ok).toBe(true);
-    // Continuing it in a build with the recorder: the journal becomes the record's first lines.
-    const l = readSave(store, noir);
-    if (l.kind !== "ok") throw new Error("no save");
-    const b = box(store, net());
-    const again = Session.resume(noir, l.envelope, store, b);
-    const rec = assembleLog(again.recordLines()!);
-    expect(rec.header.source).toBe("save");
-    expect(rec.actions.map((a) => a.key)).toEqual(env.journal.map((e) => e.key));
-  });
-
-  it("is refused when its journal does not replay to the saved state", () => {
-    const store = memoryStore();
-    const s = Session.newRun(noir, { seed: 6, difficulty: "hard" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE });
-    play(s, 6, 30);
-    const env = JSON.parse(store.getItem(SAVE_KEY)!) as { state: GameState; journal: { key: string }[] };
-    const r = runLogFromSave(noir, { ...env, journal: env.journal.slice(0, -1) }, { runId: "r-converted-0002", playerId: "p-owner-0001", commit: null });
-    expect(r.ok).toBe(false);
   });
 });

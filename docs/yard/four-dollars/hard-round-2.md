@@ -406,12 +406,26 @@ First runs are where they should be: forty runs cannot tell 10 of 100 from the 8
 - **It is said three times before it lands.** The map says it: the lead's card, or the day strip for a case that comes by itself. The slip says it as the fight begins. And each card in the hand that would be struck for now has the health it would cost you over it, as END TURN counts it: a shield with a tick when your Block takes it all. The page finds that number by playing the card on a copy of the fight, so it cannot say another one than the fight does. Block you might get from a card you have not seen is not counted on.
 - **In the code:** `mechanics/src/case/rooms/strikes.ts` strikes and foretells, the room's own file says when, the case's data say how hard. `Says.ahead` puts a rule on the map. A fourth room needs its data, its file and a row in `client/src/stage/room-blow.ts`.
 
+**Counted before it landed.** The same meetings with the three questions and without them, health lost on average and how many it ended. The strong and middling decks are played carefully, a first run's deck quickly.
+
+| Room | Strong and middling decks | Ended | A first run's deck | Ended |
+| --- | --- | --- | --- | --- |
+| The Last Rally | 1.9, now 14.3 (70 meetings) | 2, now 4 | 3.0, now 6.4 (26) | 1, now 2 |
+| Benny's Envelope | 10.2, now 21.4 (60) | 0, now 6 | 21.7, now 25.4 (90) | 3, now 8 |
+| The Undertaker | 13.4, now 28.4 (50) | 4, now 7 | 37.2, now 33.8 (8) | 0, now 0 |
+
+Two in three of the strong and middling decks lost 5 or less in these rooms before. One in five does now. With Benny's steps at 1.2 times, he ended 10 of the 90 first runs' meetings and took 27.3. That is why they ask what they ask on Regular.
+
+**Counted after it landed** (the players, 7ccb603140, from the same starts, 2026-12-25): the strongest won 13 of 32, and 13 of the same 32 before, four other runs each way. The rooms take what they should where they stand: Benny's Envelope 21.8 health where it took 7.8, The Last Rally 13.6 where it took 3.0, The Undertaker 28.5 where it took 9.1 (only eight starts met him now). Each ended one run. So three rooms with a question cost the strongest health and so far no runs. Act 2 ended 14 of the 32 (12 before), Act 3 five (7 before). The one with a person's habits and the first runs are still being counted.
+
+**The two rooms in reserve wait.** By the table above they would come now. They don't, for two reasons: the number that counts is the first runs' (4 of 40 before, inside the 2 to 8 of 100 asked for as far as forty runs can tell), and the owner has been asked what Hard shall be for somebody who reads everything and wins three runs of three on it. Nobody makes Hard harder before the answer. Their forms stand in commit 77ab35793a, and what they ask in [later.md](later.md).
+
 ## Left out, and why
 
 - **Half Block as a law for every hard case.** Every card with Block on it would be worth half in a third of the fights. As the way of two men it is theirs. At Every Death in Harrow and the Croupier it took 13 to 15 from middling decks and little from strong ones.
 - **"He strikes after his men".** It changes no total, and the page shows the total.
 - **Half as much again on the hits at the Molly B and at the Women at the Gate.** Whoever was free stayed free, and whoever paid paid three times as much.
-- **More for The Other Detective and The Last Rally**, though both are often free. The Detective's people stand in sixteen cases, and the Rally is the eve of the boss.
+- **More for The Other Detective**, though it is often free. His people stand in sixteen cases. (The Last Rally stood here with him, as the eve of the boss. It has its question since, above.)
 - **A question on turn 1 in Five Chairs.** It is the first room of the act, and nobody swings on turn 1.
 - **Other blows that count something and were never raised**: the Judge's nephews, Julian Voorhees, the horses in Both Sides of the Street, the scene in Too Heavy, the air in Ten Cards. They are seldom met, or dear already. They come next if a count shows them free.
 - **A shorter night between the acts, a Rest that gives less than today, a blessing or a card made weaker, fewer callers.** Not wanted.

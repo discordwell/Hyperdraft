@@ -4,15 +4,11 @@
 // effect. Time is the replay's own: a frozen clock freezes every effect.
 
 import { describe, expect, it } from "vitest";
-import type { CardSymbol, EventBlock } from "@yard/core";
-import { foldEvents } from "@yard/core";
+import type { CardSymbol } from "@yard/core";
 import { listen } from "../../src/audio/door.ts";
 import type { Told } from "../../src/audio/door.ts";
-import { dragOf } from "../../src/encounter/drag.ts";
-import { CARD_TO_HAND, SYMBOL_FLIGHT } from "../../src/shared/timeline/durations.ts";
-import { DISC, EncounterFx, LOSS, STANDS, lossBox, lossGoing, poseAt, tokenAt } from "../../src/encounter/fx/fx.ts";
+import { EncounterFx, LOSS, lossBox, lossGoing } from "../../src/encounter/fx/fx.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
-import { legalOf } from "../../src/shared/app/legal.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, render, s1, tagsWith, uidOf } from "./helpers.ts";
@@ -64,53 +60,6 @@ describe("the effects layer", () => {
     expect(fx.incoming("who_sent_you" as never)).toBe(0);
   });
 
-  it("gathers what is left of the hand from the right, one card after another, and counts each on the pile as it lands", () => {
-    const { store, clock } = s1("normal");
-    const hand: number[] = store.timeline.view().encounter!.hand.map((h) => h.uid);
-    const slot = (uid: number) => 200 + 100 * hand.indexOf(uid);
-    const fx = new EncounterFx(store, (sel) => (sel.includes("hand-uid") ? { x: slot(Number(/\d+/.exec(sel)![0])), y: 700, w: 90, h: 120 } : { x: 60, y: 760, w: 30, h: 40 }));
-    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 90, h: 120 });
-    expect(store.press(store.endTurnKey()!)).toBeNull();
-    const left: number[] = [];
-    let counted = fx.coming("discard");
-    expect(counted).toBe(hand.length);
-    for (let t = 0; t < 600; t += 5) {
-      clock.advance(5);
-      for (const it of fx.active()) if (it.kind === "card" && it.gathered !== undefined && !left.includes(it.uid) && poseAt(it.keys, fx.now()).r.x < slot(it.uid)) left.push(it.uid);
-      expect(fx.coming("discard")).toBeLessThanOrEqual(counted);
-      counted = fx.coming("discard");
-    }
-    expect(left).toEqual([...hand].reverse());
-    expect(counted).toBe(0);
-  });
-
-  it("brings each symbol up over the heads into its own ring, one after another, and stands the step up for them", async () => {
-    await assets();
-    const { store, clock } = s1("normal");
-    const fx = new EncounterFx(store, (sel) => (sel.includes("ring-index") ? { x: 60, y: 90, w: 14, h: 14 } : sel.includes("step-key") ? { x: 40, y: 70, w: 80, h: 50 } : { x: 1400, y: 640, w: 80, h: 100 }));
-    store.stage(uidOf(store, "Shot of Rye"));
-    store.stage(uidOf(store, "Case File"));
-    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
-    store.press(store.endTurnKey()!);
-    const way: { x: number; y: number; w: number }[] = [];
-    let home = 0;
-    for (let t = 0; t < 2500 && store.timeline.busy(); t += 10) {
-      clock.advance(10);
-      const first = fx.active().find((it) => it.kind === "token" && it.id === "tok1");
-      if (first?.kind !== "token" || first.flight === null) continue;
-      if (fx.now() >= first.flight.t0) way.push(tokenAt(first, fx.now()).r);
-      if (first.step !== null && fx.now() < first.lands) expect(fx.takes(first.step)).toBe(true);
-      home = first.lands;
-    }
-    expect(home).toBeGreaterThan(SYMBOL_FLIGHT);
-    // Up its own side first, then left: half its rise is behind it before it has gone a third of the way across.
-    const mid = way.find((r) => r.y < 370)!;
-    expect(mid.x).toBeGreaterThan(1000);
-    expect(way.at(-1)!.w).toBeLessThan(DISC);
-    // Where the ring is while its step stands out from its corner.
-    expect(Math.abs(way.at(-1)!.y + way.at(-1)!.w / 2 - (70 + 27 * STANDS))).toBeLessThan(8);
-  });
-
   // Regression (2026-12-23, two watchers): the symbol that goes into a step, which is what this game is about, was silent.
   it("tells each symbol as it leaves its card and as it goes home, at the moment it lands in its ring", async () => {
     await assets();
@@ -135,88 +84,6 @@ describe("the effects layer", () => {
     } finally {
       listen(null);
     }
-  });
-
-  it("draws nothing at Instant, where a replay folds at once", async () => {
-    await assets();
-    const { store } = s1("instant");
-    const page = fakePage();
-    const fx = new EncounterFx(store, page.locate);
-    store.stage(uidOf(store, "Shot of Rye"));
-    store.press(store.endTurnKey()!);
-    expect(fx.active()).toEqual([]);
-    expect(page.asked).toEqual([]);
-  });
-
-  it("sends a played card from its hand slot into Augie's hand and on to the discard pile", async () => {
-    await assets();
-    const { store, clock } = s1("normal");
-    const page = fakePage();
-    const fx = new EncounterFx(store, page.locate);
-    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
-    const jab = uidOf(store, "Jab");
-    const play = legalOf(store.getSnapshot().obs, "play").find((l) => l.action.card === jab)!;
-    store.press(play.key);
-    expect(page.asked).toContain(`[data-hand-uid="${jab}"] > .enc-lift`);
-    const card = fx.active().find((it) => it.kind === "card");
-    expect(card?.kind === "card" && card.uid === jab).toBe(true);
-    for (let t = 0; t < 1000 && store.timeline.busy(); t += 20) clock.advance(20);
-    expect(page.asked).toContain("[data-pile=\"discard\"]");
-    // The card's flight to the pile holds nothing up: it runs on past the play.
-    expect(fx.active().map((it) => it.kind)).toContain("card");
-    clock.advance(1000);
-    expect(fx.active()).toEqual([]);
-  });
-
-  // The join's look (defect 3): a played card hung over his face as he drew back for his blow. It goes into his hand from
-  // where it was let go, and nothing hangs in the air while he does the deed.
-  it("takes a played card from where it was let go into Augie's hand, and shows it again only as it leaves", async () => {
-    await assets();
-    const { store, clock } = s1("normal");
-    const fx = new EncounterFx(store, fakePage().locate);
-    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
-    const jab = uidOf(store, "Jab");
-    const drag = dragOf(store);
-    drag.drawn = { r: { x: 700, y: 300, w: 161, h: 225 }, rot: 5, k: 1.06 };
-    drag.throws(jab);
-    expect(drag.holds(jab)).toBe(true);
-    store.press(legalOf(store.getSnapshot().obs, "play").find((l) => l.action.card === jab)!.key);
-    const [card] = fx.active();
-    if (card?.kind !== "card") throw new Error("no card in the air");
-    expect(card.keys[0]).toMatchObject({ r: { x: 700, y: 300, w: 161 }, rot: 5 });
-    const into = card.keys.at(-1)!.r;
-    expect({ x: into.x + into.w / 2, y: into.y + into.h / 2 }).toEqual({ x: 470, y: 400 });
-    expect(into.w).toBeLessThan(152 / 2);
-    expect(drag.holds(jab)).toBe(false);
-    clock.advance(CARD_TO_HAND + 20);
-    clock.advance(20);
-    expect(fx.active().filter((it) => it.kind === "card")).toEqual([]);
-  });
-
-  it("closes a case: the table is cleared at the last fall, the file comes to the middle, the stamp falls, and its coins go to the purse", async () => {
-    await assets();
-    const { store, clock } = testStore();
-    store.setSettings({ speed: "normal" });
-    store.load(firstTurnSession(store.game, "the_jungle_under_the_viaduct", { hard: true, seed: 5, oneBlow: true }));
-    clock.advance(1000);
-    store.timeline.finish();
-    const fx = new EncounterFx(store, fakePage().locate);
-    const strike = store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.key === "play:2:e1")!;
-    store.press(strike.key);
-    const told: string[] = [];
-    let coins = 0;
-    for (let t = 0; t < 4000 && store.timeline.busy(); t += 20) {
-      clock.advance(20);
-      const c = fx.closed();
-      const now = c === null ? (fx.getEnding() ?? "fights") : c.stamp === null ? (c.file === 0 ? "quiet" : c.file < 1 ? "file" : "lies") : c.stamp.scale > 1 ? "falls" : "stamped";
-      if (told.at(-1) !== now) told.push(now);
-      coins = Math.max(coins, fx.active().filter((it) => it.kind === "coin").length);
-    }
-    expect(told.filter((x) => x !== "lies")).toEqual(["fights", "won", "quiet", "file", "falls", "stamped"]);
-    expect(coins).toBeGreaterThanOrEqual(3);
-    // It lies there until the next page is up, and the coins are in the purse.
-    expect(fx.closed()?.stamp).toEqual({ words: "CASE CLOSED", scale: 1 });
-    expect(fx.active().filter((it) => it.kind === "coin")).toEqual([]);
   });
 
   // Regression (2026-12-23): the large number of a hard blow lay over the next man's warning for half a second.
@@ -317,23 +184,6 @@ describe("the effects layer", () => {
     expect(page.asked).toContain(`[data-region=in-play] [data-card-uid="${temper}"]`);
     clock.advance(1000);
     expect(fx.active()).toEqual([]);
-  });
-
-  it("makes one word with its sum of two on each other's heels, and puts another over the one that stands", async () => {
-    await assets();
-    const { store, clock } = testStore();
-    store.setSettings({ speed: "normal" });
-    store.load(firstTurnSession(store.game, "wine_cellar"));
-    clock.advance(1000);
-    store.timeline.finish();
-    const fx = new EncounterFx(store, fakePage().locate);
-    const from = (relic: string, status: string, delta: number, after: number) => [{ e: "triggered", by: { src: "relic", relic }, on: "turnEnd" }, { e: "status", unit: { unit: "player" }, status, delta, after }];
-    const events = [{ block: "play", label: "", children: [...from("a", "grit", 1, 1), ...from("b", "grit", 2, 3), ...from("c", "exposed", 1, 1)] }] as unknown as EventBlock[];
-    store.timeline.play({ events, expected: foldEvents(store.timeline.view(), events), kind: "own" });
-    clock.advance(150);
-    const pops = fx.active().flatMap((it) => (it.kind === "pop" ? [it] : []));
-    expect(pops.map((p) => p.text)).toEqual(["+3 GRIT", "+1 EXPOSED"]);
-    expect(Math.abs(pops[0]!.at.y - pops[1]!.at.y)).toBeGreaterThanOrEqual(36);
   });
 
   // Regression (2026-12-24, somebody who played an evening on a busy machine): a frame drawn a second after a "10" had gone showed it

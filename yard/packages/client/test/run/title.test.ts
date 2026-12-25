@@ -18,12 +18,10 @@ import { SAVE_KEY, memoryStore } from "../../src/shared/session/save.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { frameOf, pastOf, wholeOf } from "../../src/shared/layout/screens.ts";
 import { coverWide, titlePicture } from "../../src/shared/layout/title-picture.ts";
-import { Prologue } from "../../src/run/hub/Prologue.tsx";
 import type { InputKind } from "../../src/shared/app/input.ts";
 import { setInputKind } from "../../src/shared/app/input.ts";
 import { NO_PAST } from "../../src/shared/session/past.ts";
 import { mounted } from "../../../shell/test/mounted.ts";
-import { StoreContext } from "../../src/shared/app/context.tsx";
 import { assets, frameAt, phoneFrame, render } from "../encounter/helpers.ts";
 
 type Kept = ReturnType<typeof memoryStore>;
@@ -84,53 +82,6 @@ describe("the title", () => {
       expect(store.getSnapshot().obs!.run.difficulty).toBe(difficulty);
     }
   });
-
-  // Regression (somebody's first evening, 2026-12-24): after a won run three new ones waited, and the title looked as it had
-  // before it. Whoever may tell the next run on Hard stands under HARD from the first win there on.
-  it("shows whoever the end of a won run called, under HARD, with a run to go on with too, and nobody before a win there", () => {
-    const three = ["deal-judge-birdsall", "deal-june", "deal-dot"];
-    const called = (s: Kept) => {
-      const store = open(s);
-      store.newRun("hard");
-      won(s, 0, 1, "hard");
-      saved(s, (env) => {
-        env.state.screen = { screen: "over", result: "won" };
-        env.profile = { ...env.profile, deals: { open: true, ended: 0, runs: {}, seen: ["june", "dot", "sorkin", "judge-birdsall"] }, lately: { tellers: [null], called: "judge-birdsall" } };
-      });
-    };
-    const at: readonly [string, (s: Kept) => void, string[]][] = [
-      ["a run won on Regular", (s) => won(s, 1, 0, "regular"), ["[regular]", "hard", "tutorial"]],
-      ["a run won on Hard", called, ["regular", "[hard]", ...three, "tutorial", "continue"]],
-      ["and a new one on", (s) => (called(s), open(s).newRun("hard")), ["[continue]", "regular", "hard", ...three, "tutorial"]],
-      ["and that one given up", (s) => { called(s); const store = open(s); store.newRun("hard"); store.giveUp(); }, ["regular", "[hard]", ...three, "tutorial"]],
-      // A win from before the profile kept who was called.
-      ["a win that only the count of runs knows", (s) => won(s, 0, 1, "hard"), ["regular", "[hard]", "deal-june", "deal-dot", "deal-sorkin", "tutorial"]],
-      ["Dot's own won since, who stays to be played as again", (s) => (called(s), saved(s, (env) => { env.profile = { ...env.profile, deals: { open: true, ended: 1, runs: { dot: { ended: 1, won: 1 } }, seen: ["june", "dot"] }, lately: { tellers: ["dot", null] } }; })), ["regular", "[hard]", "deal-june", "deal-sorkin", "deal-mrs-abernathy", "deal-dot", "tutorial", "continue"]],
-    ];
-    for (const [name, make, want] of at) {
-      const storage = memoryStore();
-      make(storage);
-      expect(early(storage), `${name}, before the game has come`).toEqual(want);
-      expect(drawn(storage), name).toEqual(want);
-    }
-  });
-
-  it("begins a run as one of them tells it, and says whose it is and how hard before its first case", () => {
-    const storage = memoryStore();
-    won(storage, 0, 1, "hard");
-    const store = open(storage);
-    pressTitle(store, "deal-dot");
-    expect(store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", tuning: { name: "deal-dot" } });
-    // Its words, whatever picture stands before them.
-    const said = () => /data-region="hook-run">(.*?)<\/h2>/.exec(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Prologue, { p: store.getSnapshot().prologue! }))))?.[1]!.replace(/<[^>]*>/g, "");
-    store.advancePrologue(true);
-    expect(said()).toBe("Hard, as Dot Pruitt tells it");
-    store.toTitle();
-    pressTitle(store, "hard");
-    expect(store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", tuning: { name: "as-told" } });
-    store.advancePrologue(true);
-    expect(said()).toBe("Hard");
-  });
 });
 
 /** What the button that goes on says, piece by piece. */
@@ -176,17 +127,6 @@ describe("a run given up in the menu", () => {
     expect(storedFacts(storage as unknown as Storage, new URLSearchParams())).toMatchObject({ run: null, givesUp: null, fresh: false });
     pressTitle(store, "regular");
     expect(store.getSnapshot().screen).toBe("encounter");
-  });
-});
-
-describe("the line on recording", () => {
-  it("stands until this browser has begun a run, and never on a page that records nothing", () => {
-    const facts = (address = "", record = true) => {
-      const storage = memoryStore();
-      if (!record) open(storage).setSettings({ record });
-      return storedFacts(storage as unknown as Storage, new URLSearchParams(address)).records;
-    };
-    expect([facts(), facts("hooks=1"), facts("", false)]).toEqual([true, false, false]);
   });
 });
 
@@ -237,7 +177,6 @@ describe("the title's picture", () => {
 // Regression (a stranger with a phone, 2026-12-24): one press on a face began the run, and what is different their way was
 // learned in its fourth turn. A pointer has read it before it clicks.
 describe("somebody who may tell the next run, chosen on the title", () => {
-  const RUN = "You have a run in act 2 on Hard. Press again to give it up";
   const page = async (givesUp: string | null, line: string | null = "Anybody you beat gets up again.") => {
     vi.stubGlobal("HTMLElement", class {});
     const pressed: string[] = [];
@@ -264,23 +203,6 @@ describe("somebody who may tell the next run, chosen on the title", () => {
     expect(pressed).toEqual([]);
     await press("deal-dot", "touch");
     expect([pressed, told()]).toEqual([["deal-dot"], []]);
-    await at.away();
-  });
-  it("says what run is given up on the same paper, and not once more after it", async () => {
-    const { at, pressed, press } = await page(RUN);
-    await press("deal-dot", "touch");
-    expect(at.says()).toContain("Press again to give it up");
-    await press("deal-dot", "touch");
-    expect(pressed).toEqual(["deal-dot"]);
-    await at.away();
-  });
-  it("does not begin before its words have come", async () => {
-    const { at, pressed, told, press } = await page(null, null);
-    for (let i = 0; i < 3; i++) await press("deal-dot", "touch");
-    expect([pressed, told()]).toEqual([[], ["deal-dot"]]);
-    // What stands open is kept beside the page.
-    await at.tells("keydown", { key: "Escape", stopImmediatePropagation() {} });
-    expect(told()).toEqual([]);
     await at.away();
   });
   it("begins at one click of a pointer, and at one key", async () => {

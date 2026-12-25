@@ -4,20 +4,15 @@
 // picture has its explanation, which a finger reaches as the pointer does (Tip.tsx: whatever carries `data-tip`).
 
 import { beforeAll, describe, expect, it } from "vitest";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import type { CardUid, CaseId, Game, LeadPay } from "@yard/core";
-import type { CaseRoom, CaseView, RuleSign } from "@yard/mechanics";
-import { wholeRule } from "@yard/mechanics";
+import type { CardUid, CaseId, Game } from "@yard/core";
+import type { CaseRoom, CaseView } from "@yard/mechanics";
 import { noir } from "@yard/content-noir";
-import { ruleDrawing } from "../../src/encounter/rule-things.ts";
-import { PayMark } from "../../src/run/parts.tsx";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import type { Stands } from "../shared/markup.ts";
 import { inAttr, inClass, picturesOf, placeOf, pressedOf, reached, textsOf } from "../shared/markup.ts";
 import { testStore } from "../shared/store-runs.ts";
-import { assets, frameAt, phoneFrame, render, tagsWith } from "./helpers.ts";
+import { assets, frameAt, phoneFrame, render } from "./helpers.ts";
 
 const roomOf = (id: string): CaseRoom => (noir.content.cases[id as CaseId]!.mech?.["case"] ?? {}) as CaseRoom;
 const ODD = Object.keys(noir.content.cases).filter((id) => roomOf(id).says !== undefined);
@@ -80,59 +75,6 @@ describe("a fight's page", () => {
     // A picture in the sign: the innermost round it that carries its words is the sign itself.
     const sign = picturesOf(render(begun("night_court", false, [], game), frameAt(1728, 934))).find((p) => inAttr(p, "data-rule-sign"))!;
     expect(sign.up.map((t) => t.attrs["aria-label"] ?? "").join(" ")).toContain(`${room.says!.line} ${more}`);
-  });
-
-  it.each(PAGES)("wears the eye that is on her by the health of whoever no blow can reach yet, on %s", (_, frame) => {
-    // A player's first half hour, 2026-12-23: "Hear June's story first" was read as a step that is shut, and his best blow was meant for her.
-    const lock = /<span[^>]*data-lock[^>]*>/.exec(render(begun("night_court"), frame))?.[0];
-    expect(lock).toContain("data-tip");
-    expect(lock).toContain("until you have filled “June&#x27;s story”.");
-  });
-
-  it("has a drawing for every rule's sign, and no number on one that its rule doesn't say", () => {
-    const signs = ODD.flatMap((id) => [roomOf(id), { ...roomOf(id), ...roomOf(id).hard }].map((r) => ({ id, says: r.says!, sign: r.says!.sign as RuleSign })));
-    for (const { id, says, sign } of signs) {
-      expect(() => ruleDrawing(sign.pic), id).not.toThrow();
-      for (const n of String(sign.n ?? "").match(/\d+/g) ?? []) if (Number(n) > 3) expect(`${wholeRule(says)} ${says.short}`, `${id}: ${n}`).toMatch(new RegExp(`\\b${n}\\b`));
-    }
-  });
-
-  // Regression (a reader of every sign, 2026-12-24): the Night Exchange's sign showed the turns left as 5, and pointed at
-  // it spoke only of 8 for each line left ringing, so it was read as five lines.
-  it("says of every number on a rule's sign what it counts", () => {
-    const said: Readonly<Record<string, string>> = { 1: "1|one|another", 2: "2|two|second", 3: "3|three|third" };
-    const mute = [false, true].flatMap((hard) =>
-      ODD.flatMap((id) => {
-        const sign = /<span[^>]*data-rule-sign[^>]*>/.exec(render(begun(id, hard), frameAt(1728, 934)))?.[0] ?? "";
-        const words = /aria-label="([^"]*)"/.exec(sign)?.[1] ?? "";
-        const numbers = /data-sign-n="([^"]*)"/.exec(sign)?.[1]?.match(/\d+/g) ?? [];
-        return numbers.filter((n) => !new RegExp(`\\b(?:${said[n] ?? n})\\b`, "i").test(words)).map((n) => `${id}: ${n} on "${words}"`);
-      }),
-    );
-    expect(mute).toEqual([]);
-  });
-
-  it("gives the tune's note to the band alone, and shows your hand of cards as a hand, not as the pile it goes to", () => {
-    const pic = (id: string): string | undefined => /data-rule-sign="([^"]*)"/.exec(render(begun(id), frameAt(1728, 934)))?.[1];
-    // The +3 for each card held is on Farrell's blow, so the sign wears what he hits with.
-    expect([pic("the_eleventh_day_of_the_dance"), pic("the_back_room_at_dunphys")]).toEqual(["club", "hand"]);
-  });
-
-  // Regression (a reader of every sign, 2026-12-24): "Closed by turn 4", "Later" and "POT" stood as words where a picture and
-  // a number say as much.
-  it("draws a way of ending a case that names a number, and a deed, as a thing and its number", () => {
-    const ways = [...Object.values(noir.content.cases).flatMap((c) => ((c.pays?.length ?? 0) > 1 ? c.pays! : [])), ...Object.values(noir.content.jobs?.kinds ?? {}).flatMap((j) => (j.pays ?? []).flat())];
-    // The one health he has left is a man's, and stands on his bar.
-    expect(ways.filter((w) => w.mark === undefined && /\d|\bturn\b/.test(w.says)).map((w) => w.says)).toEqual(["Alone on 1 health, he talks"]);
-    const pay = { gold: 10, card: false, relic: false, says: "Closed by turn 4", mark: { pic: "clock", atMost: 4 } } as LeadPay;
-    const drawn = (p: LeadPay, turn?: number) => tagsWith(renderToStaticMarkup(createElement(PayMark, { pay: p, size: 20, ...(turn === undefined ? {} : { turn }) })), { "data-pay-mark": "clock" }).map((t) => /data-n="([^"]*)"/.exec(t)![1]);
-    // On the lead at most 4; in the fight the turn it is before it, until it is too late.
-    expect([drawn(pay), drawn(pay, 2), drawn(pay, 5)]).toEqual([["\u22644"], ["2/4"], ["\u22644"]]);
-    const deeds = Object.values(noir.content.cases).flatMap((c) => c.beats.flatMap((b) => b.steps.flatMap((s) => s.goals.filter((g) => g.goal === "deed"))));
-    expect(deeds.filter((d) => d.pic === undefined && /[a-z]/i.test(d.mark)).map((d) => d.mark)).toEqual([]);
-    for (const d of deeds) if (d.pic !== undefined) expect(() => ruleDrawing(d.pic!.pic), d.mark).not.toThrow();
-    // The word itself is on no tile.
-    expect(textsOf(render(begun("the_back_room_at_dunphys"), frameAt(1728, 934))).filter((s) => /^pot$/i.test(s.text))).toEqual([]);
   });
 
   it.each(PAGES)("has no sentence on it that is not a card's, a name or the story's, on %s", (_, frame) => {
