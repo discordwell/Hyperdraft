@@ -31,7 +31,7 @@ import type { HillPlaces } from "./hillmap.tsx";
 import { edgeOf } from "./answers.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { frameCell, usePixels } from "./card.tsx";
-import { HereSpot, reachOf, roomStates, signLook, useHillCell } from "./hillmap.tsx";
+import { HereSpot, STEPS_BACK, reachIn, reachOf, roomStates, signLook, useHillCell } from "./hillmap.tsx";
 import { WaitMark, WaitMarks } from "./waits.tsx";
 import { Arrives, StandsIn } from "./walk.tsx";
 import { enamel } from "./enamel.ts";
@@ -190,13 +190,13 @@ export const markH = (signs: number): number => (signs >= 56 ? 28 : 22);
 export const markTop = (y: number, size: number): number => y + size * 0.56 - 2;
 
 /** What a stop pays, side by side under its sign; its sentence a tooltip, as the stop's own says it. */
-export function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly who: string | undefined; readonly waits: StopWho | undefined; readonly x: number; readonly y: number; readonly size: number; readonly high: number; readonly faint: boolean }) {
+export function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly who: string | undefined; readonly waits: StopWho | undefined; readonly x: number; readonly y: number; readonly size: number; readonly high: number; readonly faint: boolean; readonly back: boolean }) {
   const tip = useTip(wayWords(props.stop, props.word, props.who), { focusable: false, page: useWayPage(props.stop, props.word, props.waits) });
   return (
     <span
       {...tip}
       data-pays-of={props.stop.id}
-      style={{ position: "absolute", left: props.x, top: markTop(props.y, props.size), height: props.high, transform: "translateX(-50%)", display: "flex", flexDirection: "row", alignItems: "center", gap: 3, whiteSpace: "nowrap", zIndex: 1, ...(props.faint ? { opacity: 0.45 } : {}) }}
+      style={{ position: "absolute", left: props.x, top: markTop(props.y, props.size), height: props.high, transform: "translateX(-50%)", display: "flex", flexDirection: "row", alignItems: "center", gap: 3, whiteSpace: "nowrap", zIndex: 1, transition: "opacity 120ms steps(3)", opacity: props.back ? STEPS_BACK : props.faint ? 0.45 : 1 }}
     >
       <PayTags stop={props.stop} big={props.high > 22} />
     </span>
@@ -258,8 +258,8 @@ export function WaysOn(props: { readonly map: MapFacts; readonly place: Place; r
  * `places` lays them, the stops open now its controls, and what each fight still ahead pays under its sign, a keepsake or a
  * plain fight's ore. Every sign says what it is when it is pointed at, so there is no key to the kinds.
  */
-export function ActMap(props: { readonly map: MapFacts; readonly place: Place; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly w: number; readonly h: number; readonly hero?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null }) {
-  const { map, places, w, h } = props, { signs, rooms, size, beside } = places, cell = useHillCell(h, "desk");
+export function ActMap(props: { readonly map: MapFacts; readonly place: Place; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly w: number; readonly h: number; readonly hero?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null; /** The stop pointed at (hillmap.tsx `HANGS`). */ readonly pointed?: string | null }) {
+  const { map, places, w, h } = props, reach = reachIn(props, props.pointed ?? null), { signs, rooms, size, beside } = places, cell = useHillCell(h, "desk");
   const goes = props.walk == null ? undefined : signs.get(props.walk.to);
   const here = map.at === null ? undefined : rooms.get(map.at), states = roomStates(map, props.open), who = mapWho(props.heads);
   const drawn: MapDrawn = {
@@ -268,14 +268,14 @@ export function ActMap(props: { readonly map: MapFacts; readonly place: Place; r
     size,
     glyph: 0.68,
     reach: reachOf(map, props.open, props.heads, places),
-    look: (s, { planned }) => {
+    look: (s, { lies }) => {
       const state = states.get(s.id)!, room = rooms.get(s.id)!;
-      return { ...signLook(state, planned, size, cell), ...(state === "dug" ? { left: room.x, top: room.y, width: room.w, height: room.h } : {}) };
+      return { ...signLook(state, lies === "off", size, cell), ...(state === "dug" ? { left: room.x, top: room.y, width: room.w, height: room.h } : {}) };
     },
   };
   return (
     <div data-region="act-map" style={{ ...edgeOf(props.place), position: "absolute", left: 0, top: 0, width: w, height: h, color: "var(--paper)" }}>
-      <RunMap map={mapSaid(map, props.heads)} open={props.open} w={w} h={h} glyphs={mapGlyphs()} here="" legend={false} direction="down" drawn={drawn} />
+      <RunMap map={mapSaid(map, props.heads)} open={props.open} w={w} h={h} glyphs={mapGlyphs()} here="" legend={false} direction="down" drawn={drawn} pointed={props.pointed ?? null} inks={{ course: "transparent" }} />
       {here !== undefined && <HereSpot hero={props.hero ?? "Wren"} room={here} />}
       {here !== undefined && <StandsIn at={here} />}
       {goes !== undefined && <Arrives at={goes} size={size * 1.12} />}
@@ -290,7 +290,7 @@ export function ActMap(props: { readonly map: MapFacts; readonly place: Place; r
       {paysAhead(map).map((s) => {
         const c = signs.get(s.id);
         if (c === undefined) return null;
-        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={whoSaid(props.heads?.[s.id])} waits={who[s.id]} x={c.x} y={c.y} size={props.open[s.id] === undefined ? size : size * 1.12} high={markH(size)} faint={states.get(s.id) === "passed"} />;
+        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={whoSaid(props.heads?.[s.id])} waits={who[s.id]} x={c.x} y={c.y} size={props.open[s.id] === undefined ? size : size * 1.12} high={markH(size)} faint={states.get(s.id) === "passed"} back={reach !== null && reach.stop(s.id) === null} />;
       })}
     </div>
   );

@@ -50,6 +50,7 @@ import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { usePointed } from "../../../packages/shell/src/ui/map-reach.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
@@ -75,7 +76,7 @@ import { RunCorner } from "./frame/corner.tsx";
 import { ActMap, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
-import { HillPicture, deskPlaces, useHillCell } from "./hillmap.tsx";
+import { HANGS, HillPicture, deskPlaces, useHillCell } from "./hillmap.tsx";
 import { Plank } from "./plank.tsx";
 import { DrawnAhead, DrawnFirst, useFirstPictures } from "./offered.tsx";
 import { OfferedPair, deskPair, pairFaces, pairsRead } from "./pair.tsx";
@@ -633,14 +634,14 @@ export function deskRock(m: Model, size: Size): Rock<ActionKey> | null {
  */
 function Run(props: Props) {
   const o = pageObs(props.model);
-  const { tiles, rest } = runParts(props.model), walk = useWalk(props.model.walk), rock = deskRock(props.model, props.box.size);
+  const { tiles, rest } = runParts(props.model), walk = useWalk(props.model.walk), rock = deskRock(props.model, props.box.size), [pointed, points] = usePointed(HANGS);
   if (o === null) return <Page {...props} region="run">{null}</Page>;
   const box = mapBox(props.box);
   return (
     <Page {...props} region="run" body={{ padding: 0 }} her={{ place: { act: o.inner.run.act, top: 85 } }}>
-      {rock !== null && <HillPicture {...rock} walk={walk} />}
+      {rock !== null && <HillPicture {...rock} walk={walk} pointed={pointed} />}
       {rock !== null && <RunHead o={o.inner} x={box.x + box.w / 2} to={box.x + box.w} rock={rock} />}
-      {rock !== null && <ActMap map={rock.map} place={placeOfAct(o.inner.run.act)} open={rock.open} places={rock.places} w={rock.room.w} h={rock.room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
+      {rock !== null && <div {...points} style={{ display: "contents" }}><ActMap pointed={pointed} map={rock.map} place={placeOfAct(o.inner.run.act)} open={rock.open} places={rock.places} w={rock.room.w} h={rock.room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} /></div>}
       <div style={{ position: "absolute", right: props.box.size.w - besideHer(props.box).to, top: PAD, padding: RUN_SLAB, ...NO_SLAB }}>
         <Forge tiles={tiles} raised={props.model.raised} o={o} lay={runForge(props.box).lay} pane="left" />
       </div>

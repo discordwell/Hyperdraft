@@ -10,13 +10,14 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { CLOSE_TIP } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { closes } from "../../../packages/shell/src/ui/click.ts";
+import { usePointed } from "../../../packages/shell/src/ui/map-reach.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { frameCell, usePixels } from "./card.tsx";
 import { Depth } from "./frame/frame.tsx";
 import { STONE, WALL, overBelt } from "./frame/room.ts";
 import { layerOf, waysAhead } from "./grid.tsx";
 import type { Rock } from "./hillmap.tsx";
-import { HillPicture, deskPlaces, dugIn, foughtAt, phonePlaces } from "./hillmap.tsx";
+import { HANGS, HillPicture, deskPlaces, dugIn, foughtAt, phonePlaces } from "./hillmap.tsx";
 import { KingSign } from "./king-sign.tsx";
 import { usePace } from "./lively.ts";
 import { PhoneMap, acrossCentres } from "./phone/map.tsx";
@@ -60,7 +61,7 @@ const BESIDE_CSS = `
 const HELD_OUT = '[data-region="reward"] :is([data-zone="reward"] [data-card-uid], [data-region="options"] > *)';
 
 export function MapOver({ box, model }: ViewProps<Shape>) {
-  const store = useStore(), phone = box.form === "phone", ref = useRef<HTMLDivElement>(null), pace = usePace(), px = usePixels(), tip = useTip(CLOSE_TIP);
+  const store = useStore(), phone = box.form === "phone", ref = useRef<HTMLDivElement>(null), pace = usePace(), px = usePixels(), [pointed, points] = usePointed(HANGS), tip = useTip(CLOSE_TIP);
   const o = under(model), drawn = mapOver(model, box);
   const { w: W, h: H } = box.size, room = drawn?.rock.room ?? { w: 0, h: 0 }, right = W - WALL.desk - room.w;
   // The cards she is choosing between stay in sight (as asked, 2026-12-24): where the map at the right would lie on them, in a
@@ -79,8 +80,8 @@ export function MapOver({ box, model }: ViewProps<Shape>) {
       {drawn !== null && o !== null && (
         <div style={{ position: "absolute", left, top: 0, width: room.w, height: room.h, pointerEvents: "auto", ...edge, animation: pace === 0 ? undefined : `delve-map-over ${Math.round(170 * pace)}ms steps(6, end) both` }}>
           <style>{`@keyframes delve-map-over { from { clip-path: inset(${comes[0]}); } to { clip-path: inset(${comes[1]}); } }${BESIDE_CSS}`}</style>
-          <HillPicture {...drawn.rock} />
-          <PhoneMap map={drawn.rock.map} open={{}} lit={waysAhead(drawn.rock.map)} tags={drawn.tags} places={drawn.rock.places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} fought={foughtAt(drawn.rock.map, drawn.rock.dug)} high={room.h} form={drawn.rock.form} />
+          <HillPicture {...drawn.rock} pointed={pointed} />
+          <div {...points} style={{ display: "contents" }}><PhoneMap pointed={pointed} map={drawn.rock.map} open={{}} lit={waysAhead(drawn.rock.map)} tags={drawn.tags} places={drawn.rock.places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} fought={foughtAt(drawn.rock.map, drawn.rock.dug)} high={room.h} form={drawn.rock.form} /></div>
           <RunHead o={o.inner} x={room.w / 2 - (phone ? STONE.phone.w / 2 : 0)} to={room.w - (phone ? STONE.phone.w : 0)} rock={drawn.rock} />
         </div>
       )}

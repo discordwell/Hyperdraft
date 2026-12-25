@@ -35,7 +35,7 @@ import { Glyph } from "./Glyph.tsx";
 import type { Lies } from "./map-reach.ts";
 import { mapReach, usePointed } from "./map-reach.ts";
 import type { TipProps, TipWords } from "./Tip.tsx";
-import { TAKES_RIGHT_CLICK, useTip } from "./Tip.tsx";
+import { TAKES_RIGHT_CLICK, TIP_SPARE, useTip } from "./Tip.tsx";
 
 export type RunMapProps = {
   readonly map: MapFacts;
@@ -564,7 +564,8 @@ function Stop(props: {
     opacity: props.lies === "off" ? OFF : s.been === "passed" ? 0.45 : 1,
     ...props.drawn?.look(s, { open, planned: props.planned, lies: props.lies }),
   };
-  const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
+  // A tooltip keeps off the stops on the ways it is read for. A map the game draws shows in its own hand which one is pointed at.
+  const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}), ...(props.lies === "to" || props.lies === "from" ? { [TIP_SPARE]: "stop" } : {}), ...(props.drawn === undefined ? {} : { [ATTR.outline]: "own" }) };
   // On a map the game draws, who waits stands in his room, not on its sign.
   const sign = who === undefined || props.drawn !== undefined ? <Glyph name={props.glyph} size={Math.round(props.size * (props.drawn?.glyph ?? 0.54))} title={label} /> : <StopHead who={who} glyph={props.glyph} label={label} size={size - 2 * (props.here ? 4 : 2)} />;
   const glyph = (
