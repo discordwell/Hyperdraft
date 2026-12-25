@@ -185,15 +185,6 @@ export async function fightWhere<T>(page: Page, found: () => T | null, never?: (
   throw new Error("no scripted frame draws the fight at rest the spec needs");
 }
 
-/**
- * Whether the page draws the hand as name tabs, as a game does on a phone: no card in it says a word of its text, on this
- * frame or another (`fightWhere`'s `never`).
- */
-export const handOfTabs = (): boolean => {
-  const cards = [...document.querySelectorAll('[data-card-zone="hand"]')];
-  return cards.length > 0 && cards.every((c) => c.querySelector('[data-words="rules"]') === null);
-};
-
 /** The tag of a frame that shows a hand card picked up, with the card's uid behind it. */
 export const AIMED = "aim:";
 /** Whether a press on a card of this hand plays it at once, and picks none of them up (`fightWhere`'s `never`): a card answers a press, not to a question, and none has an aim control. */
