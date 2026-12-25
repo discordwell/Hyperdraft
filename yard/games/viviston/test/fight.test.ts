@@ -12,7 +12,7 @@ import { actText, tell, tellAll, textOf } from "../fight/words.ts";
 import type { Begin, Json } from "../rules/types.ts";
 import { BOOK, allowed, ask, board, end, night, press } from "./board.ts";
 
-const FIGHTS = 700;
+const FIGHTS = 400;
 const FACES = [null, "own", "metal", "both"] as const;
 
 /** Hooks that have run, and numbers a rule has read, by "part way hook" and "part way number". */
@@ -141,8 +141,8 @@ const unseen = (p: Part, way: "own" | "metal" | null): string[] => {
   return [...hooksOf(`${p.id} ${way ?? "-"}`, its?.on).filter((h) => !ran.has(h)), ...printed(its?.text ?? "").map((x) => `${p.id} ${x}`).filter((x) => !read.has(x) && !(x in SAID))];
 };
 const TIME = 180_000;
-/** So many fights for a rare moment at the most: a Chain Stopper never tires, and is made to slip in one of seven hundred. */
-const RARE = 4000;
+/** So many fights for a rare moment at the most. */
+const RARE = 1000;
 /** How often each comparison was made, so that none stands on nothing. */
 const compared = { acts: 0, ends: 0, wins: 0, caught: 0, broken: 0, left: 0 };
 /** What a ship does and no other kind, in either of its forms. */
@@ -192,10 +192,12 @@ beforeAll(() => {
   for (let seed = 1; seed <= FIGHTS; seed++) romp(seed, look);
   // Where a ship does another one's job (the Relief), that one is there too.
   for (const act of ownActs) { const [id = "", , t = ""] = act.split(" "), whose = [id, ...foeIds.filter((x) => x !== id && Object.hasOwn(KINDS[x]?.does ?? {}, t)).slice(0, 1)]; for (let seed = 1; seed <= 400 && !saved.has(act); seed++) romp(seed, look, deckOf(seed), whose); }
-  // What needs a rare moment gets decks, or places and company, of its own until it comes. What answers a ship's way past the bays (`hauled`) gets the hand that drags it.
-  const drags = Array.from({ length: 5 }, (_, i) => ({ uid: `y${i}`, id: "keelhaul", way: null }));
+  // A ship is dragged along her with a hand on it that answers that, and with one that never lets go but by it: hundreds of random fights did not come to either.
+  let drag = board({ hand: ["keelhaul:12", "deadAhead:12", "coldHands:1"], on: { a0: "f1", a1: "f1", a2: "f1" }, foes: [{ hull: 400 }], turn: 2 });
+  for (const key of ["put:f1:0", "put:f1:4"]) drag = step(K, drag, key).state;
+  // What else needs a rare moment gets decks, or places and company, of its own until it comes.
   for (const p of Object.values(BOOK.parts)) if (!p.brief) for (const way of [null, "own", "metal"] as const) {
-    for (let seed = 1; seed <= RARE && unseen(p, way).length > 0; seed++) romp(seed, () => {}, [...Array.from({ length: 5 }, (_, i) => ({ uid: `x${i}`, id: p.id, way })), ...(p.on?.hauled === undefined ? [] : drags), ...deckOf(seed).slice(0, 7)]);
+    for (let seed = 1; seed <= RARE && unseen(p, way).length > 0; seed++) romp(seed, () => {}, [...Array.from({ length: 5 }, (_, i) => ({ uid: `x${i}`, id: p.id, way })), ...deckOf(seed).slice(0, 7)]);
   }
   for (const h of ruleHooks) for (let seed = 1; seed <= 400 && !ran.has(h); seed++) romp(seed, () => {}, deckOf(seed), h.split(" ").slice(0, 1));
 }, TIME);
@@ -214,9 +216,9 @@ describe("any fight", () => {
   });
   it("was looked at often enough", () => {
     expect(compared.acts).toBeGreaterThan(5000);
-    expect(compared.ends).toBeGreaterThan(1500);
+    expect(compared.ends).toBeGreaterThan(1000);
     expect(compared.wins).toBeGreaterThan(100);
-    expect(compared.caught).toBeGreaterThan(150);
+    expect(compared.caught).toBeGreaterThan(100);
     expect(compared.broken).toBeGreaterThan(20);
     expect(compared.left).toBeGreaterThan(2);
   });

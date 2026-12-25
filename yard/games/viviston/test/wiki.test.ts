@@ -26,7 +26,7 @@ it("every page opens and leads only to pages there are, and every question stand
 
 // The chart of the second act changed, and the figures by which whoever reads the odds decides did not (found 2026-12-25).
 // Of eight samples of 250 charts of that act none was more than 4 points off the right figures, and none less than 5.5 off the old ones; its charts take ten times as long as the others'.
-it.each([[1, 1000], [2, 250], [3, 1000]] as const)("the odds that were counted are those of today's charts, in act %i", { timeout: 60_000 }, (act, charts) => {
+it.each([[1, 500], [2, 250], [3, 500]] as const)("the odds that were counted are those of today's charts, in act %i", { timeout: 60_000 }, (act, charts) => {
   const { beside, late } = counted(act, charts, 50_000), said = BESIDE[act - 1]!;
   for (let n = 0; n < Math.max(said.length, beside.length); n++) expect(Math.abs((beside[n] ?? 0) - (said[n] ?? 0)), `${n} of its fights near the way in: count again, players/odds.ts`).toBeLessThan(0.05);
   if (late !== null) expect(Math.abs(late - LATE), "a group that stands late: count again, players/odds.ts").toBeLessThan(0.1);

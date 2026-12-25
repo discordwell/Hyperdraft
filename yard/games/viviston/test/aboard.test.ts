@@ -1,8 +1,7 @@
-// Nobody comes aboard without a yes, but who was paid for. Every way that brings somebody unasked, taken once: they stand there and
-// ask, all of them at once, a yes takes that one, and a no leaves the run as it was. In a lifeboat there is no such word: one of them
-// costs nothing.
+// Nobody comes aboard without a yes, but who was paid for. Every way that brings somebody unasked, taken once. In a lifeboat
+// there is no no: one of them costs nothing.
 
-import { describe, expect, test } from "vitest";
+import { expect, test } from "vitest";
 import { book } from "../content/index.ts";
 import { asked, rulesOf } from "../rules/reckon.ts";
 import { costless, layLifeboat, strangers } from "../rules/stock.ts";
@@ -37,38 +36,27 @@ const WAYS: readonly { readonly way: string; readonly s: RunState; readonly key:
   ...Object.entries(book.signals).flatMap(([id, x]) => x.choices.filter((c) => c.gain.some((u) => u.v === "person" || u.v === "gain")).map((c) => ({ way: `the signal ${id}, ${c.id}`, s: signal(id), key: `choose:${c.id}`, from: "signal" as const, n: c.gain.find((u) => u.v === "person")?.["n"] as number ?? 1 }))),
 ];
 
-describe.each(WAYS)("$way", ({ s, key, from, n }) => {
+test.each(WAYS)("$way: they ask, a yes takes that one, and a no leaves the run as it was", ({ s, key, from, n }) => {
   const { state: there, events } = must(s, key);
   // What a signal took may want room first.
   const ready = there.asks[0]?.ask === "room" ? press(there, "over:container") : there;
   const ask = askOf(ready), staying = ids(ready);
-
-  test("they ask, and nobody is aboard yet", () => {
-    expect(ask).toMatchObject({ from });
-    expect(new Set(ask.who).size).toBe(n);
-    expect(events.filter((e) => e.e === "person" && e.what === "aboard")).toEqual([]);
-    // Somebody may have left as its price.
-    expect(ids(s)).toEqual(expect.arrayContaining(staying));
-    expect(quick.legal(ready).map((a) => a.key)).toEqual([...ask.who.map((id) => `yes:${id}`), ...(from === "lifeboat" ? [] : ["nobody"])]);
-    expect(quick.observe(ready).page).toMatchObject({ ask: "aboard", who: ask.who });
-  });
-
-  test("a yes takes that one, and nobody asks twice", () => {
-    for (const who of ask.who) {
-      const r = must(ready, `yes:${who}`);
-      expect(ids(r.state)).toEqual([...staying, who]);
-      expect(r.reveals).toBe(false);
-      expect(r.events.filter((e) => e.e === "person")).toEqual([{ e: "person", what: "aboard", id: who }, ...ask.who.filter((x) => x !== who).map((id) => ({ e: "person", what: "refused", id }))]);
-      for (const id of ask.who) expect(r.state.shown.people).toContain(id);
-    }
-  });
-
-  test.skipIf(from === "lifeboat")("a no leaves the run as it was", () => {
-    const r = must(ready, "nobody");
-    expect(rest(r.state)).toEqual(rest(ready));
-    expect(r.state.asks).toEqual(ready.asks.slice(1));
-    expect(r.reveals).toBe(false);
-  });
+  expect(ask).toMatchObject({ from });
+  expect(new Set(ask.who).size).toBe(n);
+  expect(events.filter((e) => e.e === "person" && e.what === "aboard")).toEqual([]);
+  // Somebody may have left as its price.
+  expect(ids(s)).toEqual(expect.arrayContaining(staying));
+  expect(quick.legal(ready).map((a) => a.key)).toEqual([...ask.who.map((id) => `yes:${id}`), ...(from === "lifeboat" ? [] : ["nobody"])]);
+  expect(quick.observe(ready).page).toMatchObject({ ask: "aboard", who: ask.who });
+  for (const who of ask.who) {
+    const r = must(ready, `yes:${who}`);
+    expect([ids(r.state), r.reveals]).toEqual([[...staying, who], false]);
+    expect(r.events.filter((e) => e.e === "person")).toEqual([{ e: "person", what: "aboard", id: who }, ...ask.who.filter((x) => x !== who).map((id) => ({ e: "person", what: "refused", id }))]);
+    for (const id of ask.who) expect(r.state.shown.people).toContain(id);
+  }
+  if (from === "lifeboat") return;
+  const r = must(ready, "nobody");
+  expect([rest(r.state), r.state.asks, r.reveals]).toEqual([rest(ready), ready.asks.slice(1), false]);
 });
 
 test("a lifeboat of an older build with nobody in it who costs nothing can be left", () => {
