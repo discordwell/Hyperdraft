@@ -1,0 +1,128 @@
+# What the shell's tests of play keep
+
+One line for each real bug, ruling and promise, with the test that shows it (docs/yard/TESTS.md, 25 December 2026). A number in
+brackets is the owner's word in docs/yard/BRIEF.md; LN is the ledger's line. `gfx/` is `gfx/input/`: a real browser. The stage, the
+drawing, sound, saves, art and the build have their own list beside their tests.
+
+## A click never spends; what is pressed is what happens
+- A press picks a card up, a second puts it back, never plays it (owner, 2026-12-24: "a click or a tap never spends a card"): hand-plays, hand-carry
+- Two quick clicks on a card play nothing; the second press never meets the page the first one opened (Delve's trader took a card out for good, 2026-12-22): hand-carry, click-guard
+- A press meant for one control never lands on the one that came up in its place (DONE became END TURN: 22 health, 2026-12-22): settle
+- ... but a control he brought up himself takes his press at once (TAKE, START, CONTINUE went nowhere, 2026-12-22 to 24): settle, press-ahead
+- One press takes one step, at Instant too (a double click on END TURN ended two turns, 2026-12-24): steps-once
+- Enter on a button the mouse pressed does not press it again (RIDE ON a second time: 13 health, 2026-12-23): keys
+- Space, which skips an animation, plays no card (three games, 2026-12-23): keys, gfx/hand-press
+- A thing is bought or taken out by its button alone, not by the press that looks at it (2026-12-23): taken, take-out, gfx/lists
+- The deck a card leaves opens at a press and can be backed out of (LN539): take-out, gfx/behind, gfx/play
+- END TURN by finger with a card held first says what is true, then ends the turn (the run was lost, 2026-12-23): turn-ends
+- A saved run is given up by two presses in the button's own place, never by a held key or a double click (owner, 2026-12-24): starts
+
+## Playing a card (LN503: click then click, a drag, tap then tap, a finger's drag)
+- Every way plays a card with a target: gfx/aim-ways
+- A click on a word of a card is the card's (LN503): explain, gfx/explain, gfx/explain.touch
+- With one foe standing, an attack let go over open ground hits it (owner, 2026-12-22): hand-plays
+- The thing's own middle decides the place, wherever it was taken (5.148): drag-middle
+- What lights is where it goes; a card just beside a carriage was spent on a foe (Last Train, 2026-12-23, 24): hand-plays, hand-dropped, drag-middle
+- A card carried out of the window, let go over nothing, or taken by Escape or the other button goes home: drag-middle, drag-click, hand-carry
+- A small slow drag is no click, a quick one is (2026-12-19, 2026-12-23): drag-click, gfx/drag-click
+- A card taken up by a click goes with the mouse, and the next click lays it down (owner, 2026-12-24): hand-carry, gfx/carry
+- A click on the page's own control while a card is up is the control's (RULES played the card, 2026-12-24): hand-carry, gfx/carry
+- A click on a foe with a card up strikes him and opens no wiki page (2026-12-22, 24): explain, hand-carry, gfx/carry
+- A card that needs a foe is aimed by an arrow from its place (owner, 2026-12-24): hand-aims
+- A press is for the card that is seen there, though the row still moves (2026-12-24): hand-aims, hand-flies, gfx/carry
+- A card that can't be played says why, on a word of it too (2026-12-22): tip, drag-click, gfx/press
+- Resized while held, a card keeps to the pointer (T7-drag-resize): drag, gfx/drag
+- UNDO brings a card home from where it lay (as asked, 2026-12-23): drag
+
+## The hand
+- The raised card covers none of the others, all show alike, and one goes along card by card (owner, 2026-12-23): hand-row, hand-raise, hand-over
+- The card under the pointer stays there while cards are drawn and played (owner, 2026-12-23: "Beast was particularly susceptible"): hand-row, use-row, gfx/hand
+- Fifteen cards: each in sight, read and played by pointer, keys and finger (T3-hand-fan): hand, gfx/hand
+- In a game that keeps places, a card gone leaves its place empty (a stranger, 2026-12-24): hand-places
+- A card put back by a key keeps the focus, and is not read for ever (Last Train, Pelagic, 2026-12-24): hand-back
+- A game's own hand is played by the same keys: hand-keys
+- A card that is up lies under nothing that ends the turn (2026-12-24): gfx/hand-raised
+
+## By finger (DESIGN 1.1)
+- The page neither pans, zooms nor selects under a finger, and a list still scrolls: touch-page, gfx/drag.touch
+- A drag the browser takes away puts the card back; a wide hand slides and still lets a card go (the Beast's phone, 2026-12-22): drag-touch, gfx/drag.touch
+- A finger that lifted a card opens no words over it (2026-12-19): drag-touch
+- A finger aims at what it is on (2026-12-24): drag-touch
+- Two quick fingers are two taps; no tap is pressed again later (a new run began, 2026-12-24): each-finger, gfx/each-finger
+- A held finger reads the cards it passes, on a busy page too (2026-12-23): finger-read, hold-stall
+- A tap closes open words and presses nothing under them (END TURN, 2026-12-19): tip-touch, gfx/tip.touch
+- A hold reads and never presses, whoever sends the click (2026-12-20, 24): tip-touch, release-click
+- A tap on a busy page is still a tap (2026-12-20, 23): hold-stall, click-guard
+- A tap in the foe's turn ends the replay and goes on to its control, never ends the next turn (three games, 2026-12-19 to 23): replay-tap, gfx/replay-tap
+
+## Words
+- A thing inside another opens its own words and gives them back (T7-tip-nested); no words open under a still mouse (T7-tip-on-open), over a replay (T7-tip-press), or stay when their thing has gone (T7-tip-orphan): tip, gfx/tip
+- Words cover neither what they are about, the cards beside it, nor what else may be pressed (the Beast, delve, last-train, 2026-12-21 to 24): tip-clear
+- A right click holds an explanation, three deep, and one press outside closes it and does nothing else: explain, gfx/explain
+- A right click on a card shows its upgrade (LN528), on any part of it, and on a phone by a hold: explain, card-part, gfx/explain, gfx/explain.touch
+- "Right-click to keep this open" stands until it has been done once (as asked, 2026-12-23): tip-held-once
+- A click on a thing or a word opens its page of the wiki over the fight and back to the same moment (owner, 2026-12-19, LN496): gfx/wiki, gfx/wiki.touch
+- The rules are one press away on every page (owner: "I should be able to ask it"): rules-reach
+- What tells a player what to do says "Tap" to a finger and "Click" to a mouse (as asked, 2026-12-23): hand-words
+- The story marks no term (2026-12-22): story-words
+- Names on names every glyph (T7-shell-words, T7-unread-name): words
+- The text at Largest reaches every page and every card (2026-12-24): text, card-larger, largest
+
+## Cards and plates
+- A card's words are never cut, and the fit settles (a page went blank, G2-fit-rest; the Beast, 2026-12-22): card-fit
+- A card's name stands whole; no word broken where it fits (shell-mend 2026-12-20, Mothlight 2026-12-25): name-phone
+- A card and a plate say what the engine says, by the page's contract: parts, controls, gfx/contract
+- A card drawn as it would become marks what is new (LN528): card-was
+- A list shows every card at once, equal ones once, and the large one beside it (as asked, 2026-12-23): cards-beside, take-out
+- Cost, name and picture where cards cover each other (owner, 2026-12-23): card-brief
+- One size of words for a game that asks it (as asked, 2026-12-24): card-one
+- A face is measured once at each size (each card played stood still, 2026-12-23): card-once
+- A picture shows as soon as it comes (Delve's lesson, 2026-12-23): card-picture; gfx/line-down once the line is back
+- A state has no count, a bonus says what it adds (T5-status-count): status-shown, fold-statuses
+
+## The way back (owner, 2026-12-24: "much more generous in regular mode, basically all the way up to the last act boss")
+- On Regular to the last act's boss, on Hard to what showed something; the same luck comes again; a lost run counts once: way
+- It is kept over a reload and by a newer build (2026-12-24): way, way-newer
+- Its list: pointing shows, a press goes, and forward again: lines, way-back, gfx/way-back
+- UNDO works at the first press while the play still plays (three games, 2026-12-19): undo-live, gfx/replay-tap
+- UNDO says what it took back, in words (T7-undo-said, T7-undo-start): undo-said, undo-words, did
+- One press takes back one order, not half of one (2026-12-21); a part of a page is a page (2026-12-24): undo-span, undo-part
+- Undo on Hard takes back only what showed nothing; a step taken again lands where it did: undo.soak
+- Undo's keys: Ctrl+Z and Command+Z (owner, 2026-12-22): keys
+
+## Runs, pages and layers
+- Regular, Hard and the Tutorial are one press from every title (owner, 2026-12-24), in his words (asked, 2026-12-24): starts, tutorial, gfx/guide, gfx/title-fits
+- A run begins on the newest build (the owner's evening, 2026-12-23): newest
+- The run shown on the last page is the one that begins; the next is one press away (2026-12-22): next-run, again
+- Wins in a row (owner, 2026-12-22): past, past-parts
+- A won run's ending is reached again (G2-won-reload): won-reload
+- The Tutorial leaves the saved run as it was: tutorial, coached, boards, gfx/guide
+- A lesson never waits behind a page for good (2026-12-24): lesson
+- An introduction of pictures goes on by mouse, key and finger, and by itself once only (5.24): intro, intro-phone, gfx/intro
+- No key and no press reaches the game under a layer (T7-intro-keys: 70 to 54 health; G2-drawer-inert): keys, escape, inert, intro
+- The map can be pulled up over any page, the offered cards in sight beside it (owner, 2026-12-24): corner, offered, gfx/corner
+- Every path and stop of the map is seen ahead (5.27), and leads to the wiki: run-map
+- A deal is played for its run alone, and is that deal again after a reload (Only Skating, 2026-12-23): deals
+- A look at the draw pile is answered, by tap and by drag, and never locks the fight (2026-12-20, 24): sort, sort-tap, sort-away
+- What waits for a phone or a larger window is drawn over the page, which stays (2026-12-19), and never tells a phone on its side to turn (2026-12-20): ask-over
+- A list ends on a whole row, and its arrow never sends the page round (blank pages, 2026-12-21, 23): scroll-more, gfx/rows
+- A page whose drawing threw says so and goes on in the run (a stranger, 2026-12-24): stopped, gfx/stopped
+- The game stands still under a menu laid over it: held
+- The page of a step that is left stays until the cut (2026-12-03), and every replay ends on the engine's view: replay-screens, replay.soak
+- A blow is the act of the foe that struck (the gold King, 2026-12-24): whose-act
+- A turn taken back whole was never played: turn-back
+- The whole screen is left by one Escape; a volume is set where it is let go: screen, settings, gfx/settings
+- The question a game has answered gets its author's answer (2026-12-22): questions
+
+## Only a browser shows it
+- A whole run played from the title by the page's own controls, on a desk and by a finger alone (LN472): gfx/play, gfx/phone-play
+- Nothing pops in at a fight's start (5.13, 5.16), nor while the window is resized (5.13): gfx/start, gfx/resize
+- Every page uses the width of his window (owner, 2026-12-22): gfx/wide
+- A page opened again answers (ADDENDUM-560); it starts before the build's file answers (2026-12-09): gfx/again, gfx/build-file
+- A game's files come from a second place, and from its own where that fails: gfx/elsewhere
+- The stage comes back when the phone gives its graphics back (2026-12-22); a replay draws the same twice; without WebGL the 2D stage draws: gfx/graphics-back, gfx/stage-contract
+- No sound before a press, none with sound off; a press is heard before the page draws: gfx/audio, gfx/touch-sounds
+- What a click began is one click, though its face is drawn anew: gfx/kept-click
+- What the wiki reads off a page is what stands there (2026-12-24): gfx/lit, gfx/wiki-tall
+- The plan of a run says the chances of the way he set (2026-12-23): gfx/plan-page
+- The checks that read a page name a fault that is planted: gfx/readings, gfx/card-manners, gfx/explain-walker, gfx/phone-walker
