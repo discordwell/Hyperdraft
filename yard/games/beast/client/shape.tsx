@@ -30,6 +30,7 @@ import { BLAST } from "../mechanics/cage/foes/penguin.ts";
 import type { FieldAhead } from "../mechanics/cage/field.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
+import type { Opens } from "./last-opens.ts";
 import type { Awaited } from "./quiet.ts";
 import type { DoorPayload, FoeSign, GateStage, ThingClass, TrophyKey } from "../mechanics/types.ts";
 
@@ -423,7 +424,7 @@ export type WasCut = { readonly card: number; readonly n: number };
  * `betters`: the black bar comes off a card SCP-914 has made better (black-bar.tsx). `winds`, `halts`: a lost run's tape runs
  * back, higher the faster it runs, and halts (rewind.tsx). `hatch`: a lamp of the Shop's machine goes down (trays.tsx).
  */
-export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | "betters" | "winds" | "halts" | "hatch" | AfterHeard | ScriptHeard; readonly step?: number };
+export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | "betters" | "winds" | "halts" | "hatch" | "gives" | "corner" | AfterHeard | ScriptHeard; readonly step?: number };
 /** What is heard in the scene after the Doorman as it is seen (after.tsx): the front door's two leaves go to and meet, the one lamp goes red, a torn cable sparks. */
 export type AfterHeard = "doorsGo" | "doorsMeet" | "redLamp" | "sparks";
 /** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
@@ -605,6 +606,10 @@ export type CageTold = {
   readonly quietAt?: number;
   /** The last room's script (content/act3/script.ts; 2026-12-23): its turn, which of the turn's lines was told last and when in the replay, and whether what follows it is on; `part`: how far the close is. */
   readonly script?: { readonly turn: number; readonly line: number; readonly at: number; readonly over?: true; readonly part?: ClosePart };
+  /** Ruth has come in: she stands and talks with him, or has sat down at the computer (skin/ruth.ts). */
+  readonly ruth?: "stands" | "sits";
+  /** SCP-3125's second fight opens (last-opens.ts; 2026-12-25): where the camera is, and since when in the replay. */
+  readonly opens?: { readonly on: Opens; readonly at: number };
 };
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
@@ -715,6 +720,8 @@ export type Shape = {
 
 /** The Beast's figure, each thing's by its uid, and each fallen person's (`Fallen.id`). */
 export const HERO: FigureId = "hero";
+/** Ruth in SCP-3125's room, a figure of her own beside the computer's (skin/ruth.ts). */
+export const RUTH_FIGURE = "ruth" as FigureId;
 export const thingFigure = (uid: number): FigureId => `e${uid}`;
 export const fallenFigure = (n: number): FigureId => `fallen:${n}`;
 /**

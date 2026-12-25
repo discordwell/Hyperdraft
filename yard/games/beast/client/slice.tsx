@@ -12,6 +12,7 @@
 
 import type { CaseId, GameEvent, View } from "../../../packages/core/src/index.ts";
 import type { Block, Committed, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
+import { OPENS } from "./last-opens.ts";
 import { BEFORE_LAST } from "../content/act3/index.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { BOSSES_LATER, isRisen } from "./acts.ts";
@@ -92,6 +93,12 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     const { wipes, ...was } = told;
     return toldAfter(was, d);
   }
+  // Once his sign has lit up the camera goes back to all of the room, while the hand is dealt.
+  if (told?.opens !== undefined && !(e.e === "mech" && e.by === CAGE && (e.ev === "fieldUp" || e.ev === "beastMode"))) {
+    const { opens, ...was } = told;
+    if (opens.on !== "back" && (d.at ?? 0) > opens.at) return { ...was, opens: { on: "back", at: d.at ?? 0 } };
+    if (opens.on === "back" && (d.at ?? 0) > opens.at + OPENS.back.ms) return toldAfter(was, d);
+  }
   // The field's own word is the wipe, and what shows nothing of its own is told in the same moment: the card is gone with the first after that.
   if (told?.palm !== undefined && e.e === "mech" && e.by === CAGE && e.ev === "field") return { ...told, palmAt: d.at ?? 0 };
   if (told?.palm !== undefined && (d.at ?? 0) > (told.palmAt ?? 0)) {
@@ -121,6 +128,8 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   // Out of a cell again by a card of his, it stands in the open cage at once (Group Photo, 2026-12-24).
   const back = backIn(e as unknown as GameEvent);
   if (back !== null) return { ...(told ?? { ran: [], burst: false }), ran: [...(told?.ran ?? []), back.uid] };
+  // Ruth is on her feet from when she comes in until the computer wakes under her hands (skin/ruth.ts).
+  if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.terminal) return { ...(told ?? { ran: [], burst: false }), ruth: "stands" };
   if (e.e === "arrived" && isRisen(e.def)) return { ...(told ?? { ran: [], burst: false }), gate: "open" };
   // Half of it goes with the health it loses, as its egg stands there.
   if (e.e === "hp" && e.unit.unit === "enemy" && told?.laying === (e.unit.uid as unknown as number)) {
@@ -131,6 +140,8 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   const was = told ?? { ran: [], burst: false };
   if (e.ev === "crowd:letsIn") return { ...was, pizza: true };
   if (e.ev === "unlocked") return { ...was, gate: "changes", gateAt: d.at ?? 0 };
+  if (e.ev === "terminalWakes") return { ...was, ruth: "sits" };
+  if ((e.ev === "fieldUp" || e.ev === "beastMode") && d.beats?.some((b) => b.beat === "hold") === true) return { ...was, opens: { on: e.ev === "fieldUp" ? "field" : "beast", at: d.at ?? 0 } };
   const sign = signIn(e);
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
   if (sign?.kind === "eatsMoney" || sign?.kind === "coughsUp") return { ...was, coins: { foe: sign.foe, n: (sign.kind === "eatsMoney" ? -1 : 1) * (sign.n ?? 0), nth: (was.coins?.nth ?? 0) + 1 } };
