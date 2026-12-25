@@ -4,6 +4,8 @@
 
 import type { DrawerKind, Snapshot } from "../shared/app/store.ts";
 import { paced } from "../shared/app/pace.ts";
+import { DEALT } from "../run/goods.ts";
+import { GROWS } from "../run/Laid.tsx";
 import { STAMP_DOWN } from "../shared/ui/pressed.ts";
 import type { Heard, SoundId } from "./cues.ts";
 
@@ -94,8 +96,9 @@ export function pageSounds(was: Page, now: Page): readonly Heard[] {
   if (now.act !== null && now.act !== was.act) say("act.card", { note: 0 });
   else if (now.picture !== null && now.picture !== was.picture) say("paint.lay");
   else if (now.phase === "heal" && was.phase !== "heal") say("heal", { note: 0 });
-  else if (now.shop !== was.shop) say(now.shop ? "shop.bell" : "door.shut");
-  else if (now.ask !== was.ask) say(now.ask === null ? "card.discard" : "page.turn");
+  // The bell rings as the shop stands, the page turns with the first of his cards (run/Laid.tsx, run/Study.tsx).
+  else if (now.shop !== was.shop) now.shop ? say("shop.bell", { inMs: paced(now.ask === "fence" ? GROWS.comes : 0) }) : say("door.shut");
+  else if (now.ask !== was.ask) now.ask === null ? say("card.discard") : say("page.turn", { inMs: paced(now.ask === "study" ? DEALT : 0) });
   else if (now.screen !== was.screen) {
     if (now.screen === "reward" || now.screen === "study" || now.screen === "over") say("page.turn");
     else if (now.screen === "encounter" && was.screen === "board") say(now.outside ? null : "door.open");

@@ -76,8 +76,8 @@ describe("their words", () => {
           "Pocket. +7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next stays out.",
         ],
         [
-          "+2 to the line. A hand trick. Land: if the golden hand comes, it fixes the trick before this for good.",
-          "+2 to the line. A hand trick. Land: if the golden hand comes, it fixes the two tricks before this for good.",
+          "+2 to the line. A hand trick. Land: if it's your longest line yet, fix the trick before this for good.",
+          "+2 to the line. A hand trick. Land: if it's your longest line yet, fix the two tricks before this for good.",
         ],
       ]
     `);
@@ -317,7 +317,7 @@ describe("High Five", () => {
 
   it("says in her hand how many tricks the next hand asks for", () => {
     const s = at(["high_five"]);
-    expect(handText(s, "high_five")).toContain("if the golden hand comes (5 tricks), it fixes");
+    expect(handText(s, "high_five")).toContain("if it's your longest line yet (5 tricks), fix");
     expect(handText(edit(game, s, (es) => void (lineIn(game, es.state).longest = 8)), "high_five")).toContain("(9 tricks)");
   });
 });

@@ -355,7 +355,7 @@ describe("a pass by fighting that sets a flag", () => {
 
   // Regression (a stranger's first hour, 2026-12-24): the struck fist went without a word in the third round of Down in the
   // Third, the one round in which beating him closes the case.
-  it("never goes from an ordinary case that can be won by fighting: struck, or lit where beating those who stand closes it", { timeout: 60_000 }, () => {
+  it("never goes from an ordinary case that can be won by fighting: struck, or lit where beating those who stand closes it", () => {
     const lit: Record<string, number[]> = {};
     for (const c of Object.values(noir.content.cases)) {
       if (c.tier !== "normal" || c.shut === true || (c.enemies.length === 0 && c.waves.length === 0)) continue;
