@@ -20,7 +20,7 @@
     "test/hold.test.ts",
     "test/strip.test.ts",
     "test/calls.test.ts",
-    "test/stage.test.ts", "test/pictures.test.ts", "test/page.ts", "test/played.test.ts",
+    "test/stage.test.ts", "test/played-phone.test.ts", "test/played.ts", "test/pictures.test.ts", "test/page.ts", "test/played.test.ts",
     "test/foretell.test.ts",
     "test/record.test.ts",
     "test/saves.test.ts",
