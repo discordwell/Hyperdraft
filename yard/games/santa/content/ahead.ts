@@ -1,4 +1,4 @@
-// What everybody in the room is going to do until the limit is whole again.
+// What everybody in the room is going to do until the clock resets.
 
 import type { EncSim, EnemyUid, Game, GameState, IntentView } from "../../../packages/core/src/index.ts";
 import { SCREEN_SEED, UNHURT, changeStacks, cloneState, createLog, encSim, endTurn, forecastTurn, planOf, redrawPiles } from "../../../packages/core/src/index.ts";
@@ -16,7 +16,7 @@ function putOff(game: Game, state: GameState, es: EncSim, first: ReadonlyMap<Ene
     if (there === undefined || there.intent === null || there.intent.hesitate) continue;
     const copy = encSim({ game, state: cloneState(state, game), log: createLog(false) }), foe = copy.enc.enemies.find((e) => e.uid === uid)!;
     foe.intent = { action: move as never, hesitate: false };
-    for (const p of does?.parts ?? []) if (p.part === "status" && p.on === "self") changeStacks(copy, { unit: "enemy", uid }, p.status, p.stacks);
+    for (const p of does?.parts ?? []) if (p.part === "mech" && p.ev === "grit") changeStacks(copy, { unit: "enemy", uid }, "grit", p.n);
     set(copy, { later: {} });
     const then = planOf(copy, forecastTurn(copy)).actors.find((a) => a.uid === uid)?.intent ?? null;
     if (then !== null) also.set(uid, then);
@@ -25,8 +25,8 @@ function putOff(game: Game, state: GameState, es: EncSim, first: ReadonlyMap<Ene
 }
 
 /**
- * For every foe what it does as this turn ends and as each one after it does, up to the reset: this turn first, the dry turn last. It is
- * what happens if he does nothing till then, for it is played out on a copy that knows no more than he does; a blow that shuts a tap
+ * For every foe what it does as this turn ends and as each one after it does, up to the clock reset: this turn first, the dry turn last. It is
+ * what happens if he does nothing till then, for it is played out on a copy that knows no more than he does; a hit that shuts a tap
  * changes it, and then this says the new thing. Empty between fights.
  */
 export function ahead(game: Game, state: GameState): readonly TurnAhead[] {

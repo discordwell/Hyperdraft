@@ -111,10 +111,10 @@ export function enemyName(tc: TextCtx, id: EnemyId): string {
   return name.startsWith("The ") ? name.slice("The ".length) : name;
 }
 
-/** "Goon" -> "Goons", "Dead Man" -> "Dead Men", "Committee Lady" -> "Committee Ladies". */
+/** "Goon" -> "Goons", "Dead Man" -> "Dead Men", "Committee Lady" -> "Committee Ladies"; a name with a comma stays as it is ("2 Zombie Process, lying"). */
 export function enemyNames(tc: TextCtx, id: EnemyId): string {
   const name = enemyName(tc, id);
-  return name.endsWith("Man") || name.endsWith("man") ? `${name.slice(0, -2)}en` : pluralOf(name);
+  return name.includes(",") ? name : name.endsWith("Man") || name.endsWith("man") ? `${name.slice(0, -2)}en` : pluralOf(name);
 }
 
 /** Whether an enemy reads by name alone: an elite, a boss, or anyone whose name is his own. */
