@@ -3,7 +3,7 @@
 
 import type { CaseDef, EncSim, EnemyDef, FoePut, Op } from "../../../packages/core/src/index.ts";
 import { actionId, addBlock, dealHit, dearestFirst, defeatEnemy, enemyId, giveBack, healEnemy, heldBy, hesitate, lendToHand, loseHp, rollBelow, showMove, takeCard } from "../../../packages/core/src/index.ts";
-import { BY, YOU, aside, comesIn, each, foesOf, here, holdBack, holds, inAct, keep, keptOf, move, ruled, strikes, trait, type Way, type Word } from "./foe.ts";
+import { BY, YOU, aside, cardsPlayed, comesIn, each, foesOf, here, holdBack, holds, inAct, keep, keptOf, move, ruled, strikes, trait, type Way, type Word } from "./foe.ts";
 import { LETTER, PARCEL } from "./given.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
 import { limit } from "./words.ts";
@@ -66,7 +66,6 @@ function letGo(es: EncSim): void {
 
 // ---- the steps ----
 
-const cardsPlayed = (es: EncSim): number => now(es).deeds.kinds.length;
 const exact = (es: EncSim): boolean => cardsPlayed(es) === now(es).steps?.[0];
 const countSteps = (es: EncSim): void => { for (const e of here(es, "stairs")) holdBack(es, e.uid, exact(es)); };
 

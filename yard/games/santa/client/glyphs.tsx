@@ -55,15 +55,24 @@ const DRAWN: GlyphSet = {
   cordyou: { svg: line("M12 2v11M7 9l5 5 5-5") + fill("M12 16a3 3 0 1 0 .01 0Z"), title: "It falls on you" },
   bannerback: { svg: line("M3 4h18M4 4v14c3-2 5 2 8 0s5 2 8 0V4"), title: "The banner is coming back" },
   steps: { svg: line("M3 20h5v-5h5v-5h5V5h4"), title: "Steps" },
+  lamp: { svg: line("M9 18h6M10 21h4M9 15c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7Z"), title: "One more lamp" },
+  pours: { svg: line("M4 9h16M6 13l-2 5M12 13l-2 7M18 13l-2 5M5 9a4 4 0 0 1 4-5 5 5 0 0 1 9 2"), title: "It all comes down" },
   act: { svg: `<circle cx="12" cy="12" r="3" fill="currentColor"/>${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
 };
 
+// A plate tells its marks apart by their glyphs, so the steps of each turn have one of their own (content/green.ts `stairs`).
+const STEPS: GlyphSet = Object.fromEntries([1, 2, 3].map((i) => [`steps${i}`, { ...DRAWN["steps"]!, title: "Steps after that" }]));
+
 /** The glyphs, each status's under the name the game gives it. */
-export const glyphs: GlyphSet = { ...DRAWN, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (DRAWN[d.id] === undefined ? [] : [[d.id, { ...DRAWN[d.id]!, title: d.name }]]))) };
+export const glyphs: GlyphSet = { ...DRAWN, ...STEPS, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (DRAWN[d.id] === undefined ? [] : [[d.id, { ...DRAWN[d.id]!, title: d.name }]]))) };
 
 /** The glyph of a mark a foe carries, by the trait's id. What a boss carries is drawn on the boss (carried.tsx). */
-const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", wants: "wants", cord_nothing: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback", gift: "letters", bin: "junk", locked: "time", byturns: "act", inside: "arrive", upright: "rises", steps0: "steps", steps1: "steps", steps2: "steps", steps3: "steps", carriages: "around", zone: "time", glass: "open", above: "letters", string: "eats", ants: "around" };
+const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", wants: "wants", cord_nothing: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback", gift: "letters", bin: "junk", locked: "time", byturns: "act", inside: "arrive", upright: "rises", steps0: "steps", steps1: "steps1", steps2: "steps2", steps3: "steps3", carriages: "around", zone: "time", glass: "open", above: "letters", string: "eats", ants: "around",
+  due: "time", copies: "act", warming: "time", printing: "act", bar: "steps", opens: "time", ajar: "open", down: "time", weak: "open", quiet: "letters", sleeve: "wants", nobody: "eats", rings: "arrive", floor: "steps", sooner: "time", flap: "letters", lane: "act", waiting: "time", line: "around", vote: "eats", outsoon: "time" };
 export const markOf = (t: { readonly id: string; readonly n?: number }): { readonly glyph: string; readonly n: number | null } | null => (t.id in MARK ? { glyph: MARK[t.id]!, n: t.n ?? null } : null);
 
+/** What a foe of the second or the third act does beside its blows, by its word (content/green.ts and red.ts `WORDS`). */
+const WORD: Readonly<Record<string, string>> = { passes: "time", couples: "around", lifts: "rises", greens: "guard", lamps: "lamp", ants: "arrive", prints: "guard", skips: "junk", fetches: "arrive", queues: "arrive", flattens: "act" };
+
 /** The glyph of a word of a module's: its own, else its module's, else the plain mark. */
-export const wordGlyph = (word: string, module: string): string => (word in glyphs ? word : word.startsWith("warms") ? "warms" : module in glyphs ? module : "act");
+export const wordGlyph = (word: string, module: string): string => (word in WORD ? WORD[word]! : word in glyphs ? word : word.startsWith("warms") ? "warms" : module in glyphs ? module : "act");

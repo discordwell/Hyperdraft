@@ -32,7 +32,7 @@ export const pictureOf = (enemy: string): string => SAME[enemy] ?? enemy;
 type Whole = { readonly tall: number; readonly part: (b: Body) => number; readonly at: readonly { readonly x: number; readonly up: number; readonly side?: -1 | 1 }[] };
 export const WHOLES: Readonly<Record<string, Whole>> = {
   merge: { tall: 1.12, part: (b) => (b.enemy === "merge" ? 0 : 1), at: [{ x: -0.36, up: 0.82 }, { x: 0.36, up: 1 }] },
-  lights: { tall: 1.26, part: (b) => ["lights", "lights_green", "lights_white"].indexOf(b.enemy), at: [{ x: -0.44, up: 0.9 }, { x: 0, up: 0.9 }, { x: 0.44, up: 0.9 }] },
+  lights: { tall: 1.26, part: (b) => ["lights", "lights_green", "lights_white"].indexOf(b.enemy), at: [{ x: -0.44, up: 1 }, { x: 0, up: 0.82 }, { x: 0.44, up: 0.64 }] },
   legacy: { tall: 1.3, part: (b) => b.uid % 4, at: [{ x: -0.2, up: 0.74, side: -1 }, { x: 0.2, up: 0.74, side: 1 }, { x: -0.2, up: 0.34, side: -1 }, { x: 0.2, up: 0.34, side: 1 }] },
 };
 export const wholeOf = (enemy: string): string | null => (enemy === "merge2" ? "merge" : enemy.startsWith("lights_") ? "lights" : enemy in WHOLES ? enemy : null);
