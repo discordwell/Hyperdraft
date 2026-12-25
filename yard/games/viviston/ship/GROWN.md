@@ -330,10 +330,10 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 
 ### Locking Tendon (`neverLetGo`, rare)
 - **Is:** an arm whose tendon has a row of bone catches, which run through a ring at the wrist in one direction only.
-- **Moves:** the hand closes, and the catches go through the ring one by one. The fight ends, all other arms fold, and this one stands into the next with the thing still in it.
+- **Moves:** the hand closes, and the catches go through the ring one by one. As a fight begins, all other arms still hang, and this one lifts a container out of its cubicle.
 - **Outline:** a shut hand, a row of small steps along the tendon.
-- **Own, Locked Chain:** the catches go on into the wrist of the hand it holds, and down the whole chain.
-- **Metal, Long Stowage:** a slate bracket carries a wreck between two fights, and lets it be paid out every second time.
+- **Own, Lashed Stack:** a strap of the same tendon goes round a container of each bay, and all of them hang in the one hand.
+- **Metal, Long Stowage:** a slate bracket with the wreck of the largest ship she has beaten in it.
 
 ### Cradle (`lap`, rare)
 - **Is:** a hollow of warm tissue with its own vessel and nerve, large enough for one person.
@@ -348,7 +348,7 @@ Nothing a player reads was changed.
 
 - **Suture** can stay: it is what a surgeon calls the closing of a cut.
 - `GROWN` in `story/names.ts` still describes a needle of bone (`seam`), a strap (`sling`), nails (`holdStill`), a stomach (`secondBreakfast`) and a fold of hide (`pouch`). It should follow this file.
-- **Not to be seen in any picture:** that Runners lie in the deck, that a Late Bud waits for a ship of a certain kind, and why a wreck held by Long Stowage pays only every second time.
+- **Not to be seen in any picture:** that Runners lie in the deck, that a Late Bud waits for a ship of a certain kind, and why the wreck in Long Stowage does not pay.
 
 ## The first ten
 

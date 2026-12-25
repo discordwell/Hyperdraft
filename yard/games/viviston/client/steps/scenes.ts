@@ -340,14 +340,9 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
   },
   neverLetGo: {
     as: { cast: { b: "palm", f: [3, 9], box: 7 }, steps: [
-      { says: "Hold a container", acts: ["grab:b:f", "grab:me:box"], arrow: null },
-      { says: "Won: it keeps it", acts: ["end"], now: { f: "wreck" } },
-      { says: "Next fight: still held", acts: ["next"], now: { b: "gone", f: "here" } },
-    ] },
-    own: { cast: { b: "palm", c: "palm", f: [3, 9], box: 7 }, steps: [
-      { says: "Hold a holding hand", acts: ["grab:c:f", "grab:b:box", "grab:me:b"] },
-      { says: "Won: it keeps both", acts: ["end"], now: { f: "wreck" } },
-      { says: "Next fight: still held", acts: ["next"], now: { c: "gone", f: "here" } },
+      { says: "A fight is won", acts: ["grab:b:f", "end"], now: { f: "wreck" } },
+      { says: "Next fight: holds one", acts: ["next"], now: { b: "gone", f: "here" } },
+      { says: "Throw it at once", acts: ["throw:box:f"], during: true, hits: ["f"] },
     ] },
   },
   bigLoudOne: {

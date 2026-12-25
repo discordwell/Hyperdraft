@@ -65,7 +65,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   midwife: "A wound it closes becomes a hand",
   milkTeeth: "Slipping brings {fingers:word} Fingers",
   mother: "On a hand: {x:times} the chain's grip",
-  neverLetGo: "Holds on into the next fight",
+  neverLetGo: { as: "Begins a fight with a container", own: "A container of each bay, as one", metal: "Begins with your largest wreck" },
   newborn: { as: "Gone when this fight is over", own: "While it holds, it strikes a ship" },
   niceGun: { as: "A wreck it holds strikes each turn", metal: "Containers strike each turn, too" },
   nip: "Wounds you for {wound}, {hands:word} hands come",

@@ -107,7 +107,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   const before = (x: Foe): string => `put:${x.id}:${hit?.rib}`, stops = (x: Foe): boolean => rules.caught(f, x) && rules.can(f, before(x)) && rules.ends(rules.tries(f, before(x)).state).events.some((e) => e.t === "block" && e.id === x.id);
   say("front", hit === null || known("front") ? undefined : f.foes.find(stops), "Caught, it can stand in front of a bay and take the blow.");
   // Not of one that is marked "not paid" (2026-12-22).
-  say("wreck", f.things.find((x) => x.kind === "wreck" && held(x.id) && rules.keeps(rules.paid(f)).includes(x.id)), "Held at the end, it's yours.");
+  say("wreck", f.things.find((x) => x.kind === "wreck" && held(x.id) && rules.pays(rules.paid(f), x.id) > 0 && rules.keeps(rules.paid(f)).includes(x.id)), "Held at the end, it's yours.");
   // It stood there while every free hand was limp (a stranger, 2026-12-24).
   say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id) && f.arms.some((a) => rules.can(f, `grab:${a.id}:${x.id}`))), "It drifts off. Hold it.");
   // When this end of the turn wins it, what she holds is hers, whatever slips (2026-12-22).

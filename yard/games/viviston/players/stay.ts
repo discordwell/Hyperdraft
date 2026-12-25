@@ -28,8 +28,6 @@ const saves = (a: Arm): number => SAVES[a.card]?.[a.way === null ? 0 : a.way ===
 /** What a part keeps past the fight and `kept` does not see, in points of blood, as the board stands. Half of it while the fight goes on. */
 const GOALS: Readonly<Record<string, (s: State) => number>> = {
   "growingPains/own": (s) => { const a = mine(s); return a && a.card !== "growingPains" && a.on !== null ? 8 * saves(a) : 0; },
-  neverLetGo: (s) => { const a = mine(s), x = s.things.find((t) => t.id === a?.on); return a?.on == null ? 0 : x !== undefined ? 4 + 0.3 * x.n : a.on[0] === "a" ? 5 : 0; },
-  "neverLetGo/own": (s) => { let n = 0; for (let at = mine(s); at?.on != null && n < 6; at = s.arms.find((b) => b.id === at?.on)) n++; return 5 * n; },
 };
 const goalOf = (what: string, s: State): number => (s.over === "won" ? 1 : 0.5) * (GOALS[what]?.(s) ?? 0);
 
