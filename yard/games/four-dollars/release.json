@@ -1,14 +1,14 @@
 {
- "commit": "a0275d072ea7638c54210c5597a3651c4e991917",
+ "commit": "1fe2f2d9a47ceff968b832c652181f94174d4c3c",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T10:23:30Z",
+ "moved": "2026-12-25T10:56:21Z",
  "news": {
-  "said": "The house reaches for you",
-  "at": "2026-12-25T10:23:30Z"
+  "said": "On Regular they hit harder",
+  "at": "2026-12-25T10:56:21Z"
  }
 }
