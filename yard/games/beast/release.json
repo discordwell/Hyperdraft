@@ -1,14 +1,14 @@
 {
- "commit": "05e6487fe4cd79758544cc48a0821780dcb82e77",
+ "commit": "ba1d31f565e451c791faf48a23f35368fa476e4e",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-25T10:46:22Z",
+ "moved": "2026-12-25T11:14:24Z",
  "news": {
-  "said": "The Beast's eyes, his mouth and his props",
-  "at": "2026-12-25T10:46:22Z"
+  "said": "A full cage is full",
+  "at": "2026-12-25T11:14:24Z"
  }
 }
