@@ -2,19 +2,25 @@
 // in rooms of every act, on a desk and on a phone, each looked at ten times a second from the press to the end.
 
 import { expect, it } from "vitest";
-import type { CaseId } from "../../../../packages/core/src/index.ts";
+import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import type { ReplayerDeps } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { legalActions, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game as pack } from "../../content/index.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
+import { signIn } from "../../mechanics/cage/foes/forecast.ts";
+import { cageObserve } from "../../mechanics/cage/words.ts";
+import { cageIn, flat, read } from "../../test/helpers/cage-fixture.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { DRESS } from "../dress.tsx";
 import { facts } from "../facts.tsx";
+import { cageNow } from "../fight.tsx";
 import client from "../index.tsx";
-import type { BeastObs, Model, Shape } from "../shape.tsx";
+import type { BeastEvent, BeastObs, CageTold, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
+import { toldAfter } from "../slice.tsx";
 import { sceneWith } from "../table.tsx";
 import { boxAt, pageOf, plainly } from "./page.tsx";
 
@@ -82,4 +88,37 @@ it("nobody is there before he comes or again once he is gone, and every number g
   }
   expect(wrong.slice(0, 20), String(wrong.length)).toEqual([]);
   expect([came > 1, went > 0, [...moved].filter(([, n]) => n > 9).map(([k]) => k).sort()], `${came} came, ${went} went, ${JSON.stringify([...moved])}`).toEqual([true, true, ["bars", "fright", "hero.hp"]]);
+});
+
+/** Bars and Hype that are counted only as the step ends, found so on 2026-12-25 and to be mended: On Camera's, Live Stream's, the Whistle's, Party Box's, the Poker Chip's, and a bar SCP-3168 eats. */
+const LATE = /^(show:camera|show:stream|plain:whistle|plain:mixed_bag|dares:chip|eatsBar)$/;
+// Regressions (2026-12-23, 12-24): new bars were heard at 0.7 s and counted at 2 s, as the step ended; and the bars a push broke fell two seconds after it.
+it("the cage's bars and his Hype have nowhere left to go once a step is told, in any room, whatever card, trophy or thing changed them", () => {
+  const wrong: string[] = [], moved = { bars: 0, hype: 0 }, relics = Object.keys(pack.content.relics);
+  const look = (s: GameState) => { const { enc } = read(s, pack), cage = cageObserve(read(s, pack), cageIn(s, pack)) as unknown as { readonly bars: number; readonly hype: number | null }; return { cage, enc, obs: { screen: { view: "encounter", case: { id: enc.caseId }, enemies: enc.enemies, caged: [] }, turn: { cage } } }; };
+  const told = (name: string, s: GameState, action: Parameters<typeof step>[2]): GameState | null => {
+    const r = step(pack, s, action);
+    if (!r.ok || r.state.screen.screen !== "encounter" || r.state.screen.enc.outcome !== null) return null;
+    const was = look(s), is = look(r.state), events = flat(r.events) as unknown as BeastEvent[], said = events.flatMap((e) => (e.e === "mech" ? [signIn(e)?.kind ?? e.ev] : []));
+    if (said.some((x) => LATE.test(x))) return r.state;
+    const all = events.reduce<CageTold | null>((so, event) => toldAfter(so, { cue: { t: "event", event, within: [] } as never }), null);
+    const now = cageNow({ obs: is.obs, shown: was.obs, view: { encounter: { enemies: is.enc.enemies, caged: said.includes("shut") ? [was.enc.enemies[0]!.uid] : [] } }, told: all } as unknown as Model)!;
+    for (const k of ["bars", "hype"] as const) {
+      // Hype no card of his reads is no count of the page's.
+      if (was.cage[k] === null || is.cage[k] === null) continue;
+      if (was.cage[k] !== is.cage[k]) moved[k]++;
+      if (now[k] !== is.cage[k]) wrong.push(`${name}: ${k} ${was.cage[k]} told as ${now[k]}, and is ${is.cage[k]}: ${said.join(", ")}`);
+    }
+    return r.state;
+  };
+  // Every room with twelve of the cards and five of the trophies, others in the next, and what he does at random.
+  for (const [k, id] of (Object.keys(pack.content.cases) as CaseId[]).entries()) {
+    const some = <T,>(of: readonly T[], n: number): readonly T[] => Array.from({ length: n }, (_, j) => of[(k * n + j) % of.length]!);
+    let s: GameState | null = encounterState(pack, { caseId: id, difficulty: k % 2 === 0 ? "regular" : "hard", soured: false, deck: some(KIND_KEYS, 12).map((x) => ({ card: kindId(x), upgraded: false })), relics: some(relics, 5), flags: [], hp: 900 } as never, k + 1);
+    for (let n = 0; n < 16 && s !== null; n++) { const legal = legalActions(pack, s); s = told(`${id}, step ${n}`, s, legal[(k * 31 + n * 17) % legal.length]!.action); }
+  }
+  // SCP-2317 stays in there, and each push of it breaks some.
+  expect(told("SCP-2317", foeFight([{ key: "scp_2317", in: true }, "moth"], ["duck"], { bars: 8 }).s, { t: "endTurn", payload: "press" } as never)).not.toBeNull();
+  expect(wrong.slice(0, 20), String(wrong.length)).toEqual([]);
+  expect([moved.bars > 100, moved.hype > 50], JSON.stringify(moved)).toEqual([true, true]);
 });
