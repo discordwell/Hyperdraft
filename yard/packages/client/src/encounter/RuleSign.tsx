@@ -20,8 +20,8 @@ import { SLIP } from "../shared/layout/encounter.ts";
 import { pageOfCase } from "../shared/wiki/pages.ts";
 
 /** A hand of cards against a dealer's number (a room rule's `pot`): what each card left in your hand is worth to it. */
-type Pot = { readonly number: number; readonly wins: number; readonly costs: number; readonly cards: readonly (readonly [uid: number, worth: number])[] };
-/** What of a rule's view the sign draws beside its picture: the symbols that count for nothing this turn, and the dealer's pot. */
+type Pot = { readonly number: number; readonly cards: readonly (readonly [uid: number, worth: number])[] };
+/** What of a rule's view the sign draws beside its picture: the symbols that count for nothing this turn, and the dealer's number. */
 type Now = { readonly dead?: readonly CardSym[]; readonly pot?: Pot };
 
 const viewOf = (m: EncounterModel): CaseView | undefined => m.enc.mech?.["case"] as CaseView | undefined;
@@ -43,12 +43,12 @@ export function moreWords(m: EncounterModel): TipWords | null {
   return more === undefined || words === null ? null : { ...words, line: more };
 }
 
-/** What you hold against the dealer's number if the turn ends with this pitch, and what comes of it. */
-function potNow(m: EncounterModel): { readonly number: number; readonly yours: number; readonly comes: number } | null {
+/** What you hold against the dealer's number if the turn ends with this pitch. */
+function potNow(m: EncounterModel): { readonly number: number; readonly yours: number } | null {
   const pot = (viewOf(m)?.now as Now | null | undefined)?.pot;
   if (pot === undefined) return null;
   const yours = pot.cards.reduce((n, [uid, worth]) => n + (m.hand.some((h) => h.uid === uid && !h.staged) ? worth : 0), 0);
-  return { number: pot.number, yours, comes: yours >= pot.number ? pot.wins : -pot.costs };
+  return { number: pot.number, yours };
 }
 
 /** Whose head it is over, small. */
@@ -101,12 +101,6 @@ function Things(props: { readonly m: EncounterModel; readonly size: number }) {
             </span>
           )}
           {then !== undefined && then !== n && <span className="enc-sign-n" data-preview="true" data-sign-then={then}>→ {then}</span>}
-          {pot !== null && (
-            <span className="enc-sign-n" data-pot={pot.yours} data-won={pot.comes > 0 ? "true" : "false"}>
-              <Sym name="coin" size={size * 0.8} />
-              {pot.comes > 0 ? `+${pot.comes}` : `\u2212${-pot.comes}`}
-            </span>
-          )}
           {sign.who !== undefined && <Who m={m} who={sign.who} size={size * 1.1} />}
           {sign.then !== undefined && (
             <>
@@ -115,7 +109,7 @@ function Things(props: { readonly m: EncounterModel; readonly size: number }) {
             </>
           )}
           {sign.word !== undefined && <span className="enc-sign-word">{sign.word}</span>}
-          {sign.done === true && <Sym name="tick" size={size * 0.8} />}
+          {(sign.done === true || (pot !== null && pot.yours >= pot.number)) && <Sym name="tick" size={size * 0.8} />}
           {dead.map((x) => (
             <StruckSymbol key={x} name={x} size={size * 0.9} />
           ))}
@@ -160,7 +154,7 @@ function headLetters(view: CaseView | undefined): number {
   const sign = view?.says?.sign;
   if (sign === undefined) return 0;
   const pot = (view!.now as Now | null | undefined)?.pot;
-  const written = pot !== undefined ? 9 : sign.off === true ? 0 : String(sign.n ?? "").length + (sign.word?.length ?? 0) + (sign.who === undefined ? 0 : 3) + (sign.then === undefined ? 0 : 3) + (sign.done === true ? 2 : 0);
+  const written = pot !== undefined ? 5 : sign.off === true ? 0 : String(sign.n ?? "").length + (sign.word?.length ?? 0) + (sign.who === undefined ? 0 : 3) + (sign.then === undefined ? 0 : 3) + (sign.done === true ? 2 : 0);
   const dead = (view!.now as Now | null | undefined)?.dead?.length ?? 0;
   const picture = sign.relic === undefined ? 1.3 : 1.3 * RELIC;
   return Math.ceil(((picture + 0.42 * written + 1.1 * dead) * HEAD + 1.3) / SLIP.wide);
