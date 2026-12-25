@@ -134,7 +134,7 @@ export type EndTurnPlan = {
   /** The health you will have lost when your next turn begins, whatever took it, and each foe as it stands then (`TurnForecast.lost`, `foes`): what a page says an end of turn costs. */
   readonly lost: number;
   readonly foes: Readonly<Record<EnemyUid, FoeThen>>;
-  /** The health left to each foe who loses some as your turn ends, before any of them comes to act (`TurnForecast.struck`). Absent when nobody does. */
+  /** The health left to each foe who loses some before your next turn begins (`TurnForecast.struck`). Absent when nobody does. */
   readonly struck?: Readonly<Record<EnemyUid, number>>;
   /** The run ends on it (`TurnForecast.falls`). */
   readonly falls: boolean;
