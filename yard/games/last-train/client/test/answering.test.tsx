@@ -120,6 +120,8 @@ describe("a carriage that answers", () => {
     const cud = (energy: number): string[] => seen(plays(stands({ cars: ["chew_the_cud"], energy }), "endTurn:"));
     expect(cud(0)).not.toContain("car:1 chew_the_cud");
     expect(cud(2)).toContain("car:1 chew_the_cud");
+    // Regression (a look at a turn on Hard, 2026-12-25): Spare Parts brought a carriage back and never stirred.
+    expect(seen(plays(stands({ hand: ["loose_coupling"], cars: ["spare_parts", "graze"] }), "play:"))).toEqual(["car:1 spare_parts"]);
   });
 
   it("throws the Cinder it gives its blow, which goes to it from the ash pan first", () => {

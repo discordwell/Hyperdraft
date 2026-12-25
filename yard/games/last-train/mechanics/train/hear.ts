@@ -101,9 +101,9 @@ export function replies(ctx: TrainCtx, { card, flatcar }: { readonly card: numbe
   ctx.port.emit("replied", promised, { card, flatcar });
 }
 
-/** What an answer promises her for the next turn, done: the cards, the energy and the Block, of which nothing else is told then. */
+/** What an answer promises her for the next turn, done: the cards, the energy, the Block and each card that comes back, of which nothing else is told then. */
 function promisedBy({ s }: TrainCtx, does: () => void): number {
-  const promised = (): number => s.next.draw + s.next.energy + s.next.block;
+  const promised = (): number => s.next.draw + s.next.energy + s.next.block + s.next.back.length + s.next.hand.length;
   const before = promised();
   does();
   return Math.max(0, promised() - before);

@@ -110,7 +110,9 @@ describe("an answer is told", () => {
     expect(all.slice(from, all.indexOf("replied overtime") + 1).filter((x) => !x.startsWith("hit"))).toEqual(["reply overtime", "firing steam_hammer", "fire steam_hammer", "replied overtime"]);
   });
 
-  it("with what it promises for the next turn, of which nothing else is told then", () => {
+  it("with what it promises for the next turn, of which nothing else is told then: cards, or a carriage back", () => {
+    const f = ride({ hand: ["loose_coupling"], cars: ["spare_parts", "graze"] });
+    expect(told(f, `play:${f.hand[0]!}`).filter((x) => x.startsWith("repl"))).toEqual(["reply spare_parts", "replied spare_parts 1"]);
     expect(told(ride({ energy: 2, cars: ["chew_the_cud"] }), "endTurn:").filter((x) => x.startsWith("repl"))).toEqual(["reply chew_the_cud", "replied chew_the_cud 4"]);
   });
 
