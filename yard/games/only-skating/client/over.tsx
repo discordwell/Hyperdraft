@@ -155,7 +155,8 @@ function Mark(props: { readonly moves: boolean }) {
  * A scene the run plays as it comes to a row of its map, over the page the step left, one picture at a time (story-page.tsx);
  * CONTINUE goes on, a press on the picture too, and after the last the page is the player's. The core keeps the scene until
  * the player's next action, so a save taken on it opens on it again. CONTINUE takes the focus as each picture is drawn, so
- * Enter and Space go on as well.
+ * Enter and Space go on as well. The page behind it shows nothing of its own ways on (the owner's look, 2026-12-24: under
+ * CONTINUE the page behind it showed a second way on, faded).
  */
 export function SceneOver(props: Props) {
   const m = props.model;

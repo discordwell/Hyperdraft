@@ -37,8 +37,9 @@ const DEALS = dealsOf(game).map((d) => d.tuning);
 
 export type Board = { readonly name: string; readonly g: Game; readonly state: GameState };
 
-/** What a hunt asks of its fights: all on one of Wheels's boards, decks as a run would have them (`runDeck`), and parts she holds in every one of them. */
-export type Asked = { readonly board?: string | null; readonly real?: boolean; readonly holds?: readonly string[] };
+/** What a hunt asks of its fights: all on one of Wheels's boards, decks as a run would have them (`runDeck`), parts she holds in every one of them,
+ * or the pack dealt in turn (`inTurn`): over the places there are, once each, every card, part and gift comes up somewhere. */
+export type Asked = { readonly board?: string | null; readonly real?: boolean; readonly holds?: readonly string[]; readonly inTurn?: boolean };
 
 /** A deck and parts as a run that found one of the plans has them: most of the starter, most of a plan's cards, a few that only came along. */
 function runDeck(r: Rand): { readonly deck: readonly string[]; readonly parts: readonly string[] } {
@@ -50,13 +51,14 @@ function runDeck(r: Rand): { readonly deck: readonly string[]; readonly parts: r
 export const isAt = (n: number, at: readonly string[]): boolean => at.length === 0 || at.some((k) => FIGHT_KEYS[n % FIGHT_KEYS.length]!.startsWith(k));
 
 /** Fight `n`, as it opens, on one of Wheels's boards now and then and else on the one asked for. */
-export function boardOf(n: number, r: Rand, { board = null, real = false, holds = [] }: Asked): Board {
+export function boardOf(n: number, r: Rand, { board = null, real = false, holds = [], inTurn = false }: Asked): Board {
   const key = FIGHT_KEYS[n % FIGHT_KEYS.length]!, spec = FIGHTS[key]!;
-  const difficulty = Math.floor(n / FIGHT_KEYS.length) % 2 === 0 ? "hard" : "regular";
+  const difficulty = (inTurn ? n : Math.floor(n / FIGHT_KEYS.length)) % 2 === 0 ? "hard" : "regular";
   const deal = r.odds(0.12) ? r.pick(DEALS) : board, g = deal === null ? game : gameForRun(game, { tuning: deal });
-  const run = real ? runDeck(r) : null;
+  const next = <T>(xs: readonly T[], k: number): T[] => Array.from({ length: k }, (_, i) => xs[(n * k + i) % xs.length]!);
+  const run = real ? runDeck(r) : inTurn ? { deck: ["ollie", "ollie", "ollie", "ollie", ...next(CARD_KEYS, 9)], parts: next(PARTS, 3) } : null;
   const deck = run?.deck ?? [...r.some(CARD_KEYS, 8 + r.upTo(10)), ...(r.odds(0.35) ? r.some(NEW, 2) : []), ...(r.odds(0.4) ? ["ollie", "ollie"] : [])];
-  const gifts = r.odds(0.6) ? r.some(BLESSINGS, 1 + r.upTo(4)) : [], open = r.upTo(gifts.length + 1);
+  const gifts = inTurn ? next(BLESSINGS, 2) : r.odds(0.6) ? r.some(BLESSINGS, 1 + r.upTo(4)) : [], open = r.upTo(gifts.length + 1);
   const state = fightOf(g, fight(key), deck, {
     seed: 1 + r.upTo(1e6),
     difficulty,

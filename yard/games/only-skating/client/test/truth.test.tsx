@@ -7,14 +7,16 @@
 //   YARD_TRUTH_FROM=1000 YARD_TRUTH_FIGHTS=500 node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/truth.test.tsx
 
 import { describe, expect, it } from "vitest";
+import type { Game, GameState } from "../../../../packages/core/src/index.ts";
 import { legalActions, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { CARD_KEYS, FIGHTS as PLACES, STARTER, fight } from "../../content/keys.ts";
-import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
+import { CARD_KEYS, FIGHTS as PLACES, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
+import { edit, endTurn, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
+import { lineFor, tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import type { Asked } from "./truth/boards.ts";
 import { boardOf, goesOn, isAt, moveOf, randOf, worn } from "./truth/boards.ts";
-import type { Told } from "./truth/says.ts";
+import type { Look, Told } from "./truth/says.ts";
 import { cardHolds, cardSays, endsHold, forms, lookAt, stepTold } from "./truth/says.ts";
 
 /** Fights that found something the page said and that did not come, as many as run in a few seconds. */
@@ -26,6 +28,19 @@ const words = (x: string | undefined): readonly string[] => (x ?? "").split(" ")
 const AT = words(process.env["YARD_TRUTH_AT"]), ASKED: Asked = { board: DEAL, real: process.env["YARD_TRUTH_REAL"] !== undefined, holds: words(process.env["YARD_TRUTH_HOLDS"]) };
 /** Fights with a space between: each step in them where something is not so is printed as it went, or with `<fight>:<step>:<key>` that one (the start of a key: every one that begins so). */
 const SHOW = (process.env["YARD_TRUTH_SHOW"] ?? "").split(" ").filter((x) => x !== "").map((x) => /^(\d+)(?::(\d+)(?::(.+))?)?$/.exec(x)!);
+
+/** An Ultimate of one kind that fells whoever stands there. */
+const FOUR = Array.from({ length: 4 }, () => [9000, "spin"] as const);
+/** The fight as its last room stands, everybody before it felled, and she with 60 health. */
+function lastRoom(g: Game, s: GameState): GameState | null {
+  for (let i = 0; i < 12 && s.screen.screen === "encounter"; i++) {
+    if (read(g, s).enc.waves.every((w) => w.came > 0)) return edit(g, s, (es) => void (es.run.hp = 60));
+    const lands = lineFor(unhurt(s), 900_000), key = legalActions(g, lands).find((l) => l.key.startsWith("endTurn:land"))?.key;
+    if (key === undefined) return null;
+    s = endTurn(g, lands, key.replace("endTurn:", "")).state;
+  }
+  return null;
+}
 
 type Found = Told & { readonly n: number; readonly at: string };
 
@@ -103,6 +118,37 @@ describe("what the page says before", () => {
       expect(sweep!.text).toContain(`Snap up to ${COUNT[asked - 1]} from your hand.`);
     }
   });
+  // The everyday round. Regressions its places found (2026-12-23 to 25): ALL DOWN with nothing under it took 7, or 6, or the flood's 24 where the
+  // last to go was a Bailiff paid by it; three Pressed Men marked as fallen, and one fell.
+  it("is what then comes, on every place with every card, part and gift of the pack somewhere, and at the landing that ends its last room", () => {
+    const out: string[] = [];
+    FIGHT_KEYS.forEach((key, n) => {
+      const r = randOf(n + 1), b = boardOf(n, r, { inTurn: true }), { g } = b;
+      const looks = (s: GameState, at: string): Look | null => {
+        const l = lookAt(g, s, (of, says) => out.push(`${b.name}, ${at}, ${of}: ${says}`));
+        if (l !== null) endsHold(l);
+        return l;
+      };
+      let s = b.state;
+      const dealt = looks(s, "as it opens");
+      if (dealt !== null) for (const l of legalActions(g, s)) if (l.action.t === "play") cardSays(dealt, l.action.card as number);
+      for (let i = 0, plays = 0, turns = 0; i < 40 && turns < 2; i++) {
+        const l = moveOf(g, s, r, plays);
+        if (l === null || s.screen.screen !== "encounter") break;
+        if (l.action.t === "endTurn") looks(s, `the end of turn ${++turns}`);
+        else if (l.action.t === "play" && plays++ < 2) {
+          const look = lookAt(g, s, (of, says) => out.push(`${b.name}, turn ${turns + 1}, ${of}: ${says}`));
+          if (look !== null) cardHolds(look, l.key, r.upTo);
+        }
+        const done = step(g, s, l.action);
+        if (!done.ok) throw new Error(`${key}: ${l.key} was refused`);
+        s = done.state;
+      }
+      const last = lastRoom(g, b.state);
+      if (last !== null) for (const [at, line] of [["a line of 5", lineFor(last, 5)], ["a line that fells all", lineFor(last, 900_000)], ["four spins that do", tricksFor(last, FOUR)]] as const) looks(line, `the last room, ${at}`);
+    });
+    expect(out.slice(0, 12)).toEqual([]);
+  }, 300_000);
   it("is what then comes, in every fight", () => {
     const all: Found[] = [], bad = new Set<number>(), took: string[] = [];
     const t = Date.now();
