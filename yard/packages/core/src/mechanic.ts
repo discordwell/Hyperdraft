@@ -855,7 +855,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly hitBonus?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => number;
   /**
    * What is set for next turn (V11). `set`: a line as it goes on the list, as the module leaves it. `times`: how many
-   * times each line happens when it is due. `text`: a line's words on the page.
+   * times each line happens when it is due. `text`: a line's words on the page; empty for one the module tells in `narrate`.
    */
   readonly lines?: {
     readonly set?: (es: EncSim, s: S, line: DelayedEffect) => DelayedEffect;

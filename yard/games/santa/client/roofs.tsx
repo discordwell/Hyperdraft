@@ -16,7 +16,7 @@ import { HOMES, krampusTold, sackTold, stopTold } from "../content/stops.ts";
 import type { Box, Lot } from "./board.ts";
 import { boardOf, boxOf, track, windowIn, windowOn } from "./board.ts";
 import type { Light, Row, Size } from "./ink.tsx";
-import { Ink, Krampus, Page, Pane, Piece, Sheet, Sleigh, Snow, pullerSize, sleighLong } from "./ink.tsx";
+import { Ink, Page, Pane, Piece, Sheet, Sleigh, Snow, pullerSize, sleighLong } from "./ink.tsx";
 import { PICTURES, painted } from "./painted.ts";
 import type { Night, Place } from "./people.ts";
 import { placeOf } from "./people.ts";
@@ -93,15 +93,13 @@ const Prints = ({ row }: { readonly row: Row }) => <g fill={`var(--dark-${row})`
 function Follows(props: { readonly x: number; readonly y: number; readonly high: number; readonly z: number; readonly night: Night }) {
   const { night } = props, tip = useTip({ title: "Krampus", line: krampusTold({ brings: night.brings, left: night.left, gave: night.gave.length }) }, { focusable: false });
   // Painted he looks left, so he is turned round: he looks after the sleigh. His basket is painted full: what it lacks yet is drawn dark over it.
-  const { x, y, high } = props, url = painted("krampus.small"), wide = (high * 148) / 460, glow = Math.min(1, night.left / 6), lacks = Math.round((1 - glow) * 100);
+  const { x, y, high } = props, pic = PICTURES["krampus.small"]!, wide = (high * pic.w) / pic.h, glow = Math.min(1, night.left / 6), lacks = Math.round((1 - glow) * 100);
   return (
     <div {...tip} role="img" aria-label="Krampus" data-region="krampus" style={{ position: "absolute", left: x - wide * 0.5, top: y - high, width: wide, height: high, zIndex: props.z }}>
-      {url === null ? <Piece x={wide * 0.5} y={high} s={high / 235}><Krampus glow={glow} /></Piece> : (
-        <span style={{ position: "absolute", inset: 0, transform: "scaleX(-1)" }}>
-          <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
-          <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", filter: "brightness(.42) saturate(.5)", clipPath: `polygon(56% 14.5%, 100% 14.5%, 100% ${n1(14.5 + lacks * 0.24)}%, 56% ${n1(14.5 + lacks * 0.24)}%)` }} />
-        </span>
-      )}
+      <span style={{ position: "absolute", inset: 0, transform: "scaleX(-1)" }}>
+        <img src={pic.url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+        <img src={pic.url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", filter: "brightness(.42) saturate(.5)", clipPath: `polygon(51% 14.5%, 100% 14.5%, 100% ${n1(14.5 + lacks * 0.25)}%, 51% ${n1(14.5 + lacks * 0.25)}%)` }} />
+      </span>
     </div>
   );
 }
@@ -114,7 +112,7 @@ function SackNow({ n, w, style }: { readonly n: number; readonly w: number; read
       <svg aria-hidden="true" width={w} height={176 * u} viewBox="0 0 200 176" style={{ position: "absolute", inset: 0 }}><path d="M14 92C10 66 52 58 100 58S190 66 186 92V112H14Z" fill="var(--k)" strokeLinejoin="round" stroke="var(--k)" strokeWidth="6" /></svg>
       {[[22, 34], [106, 30], [64, 24], [70, 46]].slice(0, n).map(([x, y]) => <span key={x} style={{ position: "absolute", left: x! * u, top: y! * u }}><Parcel w={72 * u} /></span>)}
       <svg aria-hidden="true" width={w} height={176 * u} viewBox="0 0 200 176" style={{ position: "absolute", inset: 0 }} strokeLinejoin="round"><path d="M12 90C30 104 62 98 84 106C112 114 148 98 188 90C198 122 194 156 180 170C130 178 62 177 20 170C4 152 4 118 12 90Z" fill="var(--sack)" stroke="var(--k)" strokeWidth="5" /><path d="M188 90C198 122 194 156 180 170C150 175 120 176 92 175.500C140 160 158 130 158 97C170 95 180 92 188 90Z" fill="var(--sack-2)" /></svg>
-      <span aria-hidden="true" className="display" style={{ position: "absolute", left: 0, right: 0, top: 100 * u, fontSize: 64 * u, lineHeight: 1, textAlign: "center", color: "var(--sheet)", WebkitTextStroke: `${9 * u}px var(--k)`, paintOrder: "stroke" }}>{n}</span>
+      <span aria-hidden="true" className="display" style={{ position: "absolute", left: 62 * u, width: 76 * u, top: 96 * u, height: 68 * u, boxSizing: "border-box", background: "var(--sheet)", border: `${Math.max(2, 4 * u)}px solid var(--k)`, fontSize: 62 * u, lineHeight: `${56 * u}px`, textAlign: "center", color: "var(--k)" }}>{n}</span>
     </div>
   );
 }
@@ -158,6 +156,8 @@ export function Roofs(props: RoofsProps) {
     const sa = byId.get(a), sb = byId.get(b), walked = sa?.been === "taken" && sb?.been === "taken", now = a === map.at && next.has(b), gone = !walked && (sa?.been === "passed" || sb?.been !== undefined || (sa?.been === "taken" && a !== map.at));
     return { a, b, d: track(l.at(a), l.at(b), u), how: walked ? "walked" : now ? "now" : gone ? "gone" : "ahead", planned: !gone && !walked && course.includes(b) && (course.includes(a) || a === map.at) };
   });
+  // An act begins with a way to each of its first doors, out of the night at the left.
+  const into = map.at !== null ? [] : [...next].map((b) => { const to = l.at(b), y = to.y + 7 * u, x = to.x - to.piece.w * to.s * 0.16; return { a: "", b, d: `M${-20} ${y}H${x}` }; });
   // What is pointed at, the ways there from where he stands, and all that can still be reached from it; nothing where no way leads there any more.
   const [over, points] = usePointed(), ways = paths.filter((p) => p.how === "now" || p.how === "ahead").map((p) => [p.a, p.b] as const), can = reach([...next], ways), at = over !== null && can.has(over) ? over : null;
   const there = at === null ? null : reach([at], ways.filter(([a, b]) => can.has(a) && can.has(b)).map(([a, b]) => [b, a] as const)), on = at === null || there === null ? null : new Set([...there, ...reach([at], ways)]), isOn = (p: { readonly a: string; readonly b: string }): boolean => on !== null && on.has(p.b) && (on.has(p.a) || (p.a === map.at && there!.has(p.b)));
@@ -185,7 +185,7 @@ export function Roofs(props: RoofsProps) {
       {/* The ways he can take now lie over the roofs before them, and so do all that go by what is pointed at, while the rest of the night is dimmed. */}
       {on !== null && <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 60, background: "var(--night-deep)", opacity: 0.66, pointerEvents: "none", animation: "i-veil 120ms linear" }} />}
       <Sheet size={size} style={{ zIndex: 61 }}>
-        {paths.filter((p) => (on === null ? p.how === "now" : isOn(p))).map((p) => { const to = on === null || there!.has(p.b); return <g key={`${p.a}>${p.b}`} data-path={`${p.a}>${p.b}`} fill="none"><path d={p.d} stroke="var(--k)" strokeWidth={(to ? 15 : 10) * u} /><path d={p.d} stroke="#fff" strokeWidth={(to ? 11 : 6) * u} />{to && <path d={p.d} stroke="var(--k)" strokeWidth={2.2 * u} strokeDasharray={`${9 * u} ${7 * u}`} />}</g>; })}
+        {[...into.filter((p) => on === null || there!.has(p.b)), ...paths.filter((p) => (on === null ? p.how === "now" : isOn(p)))].map((p) => { const to = on === null || there!.has(p.b); return <g key={`${p.a}>${p.b}`} data-path={`${p.a}>${p.b}`} fill="none"><path d={p.d} stroke="var(--k)" strokeWidth={(to ? 15 : 10) * u} /><path d={p.d} stroke="#fff" strokeWidth={(to ? 11 : 6) * u} />{to && <path d={p.d} stroke="var(--k)" strokeWidth={2.2 * u} strokeDasharray={`${9 * u} ${7 * u}`} />}</g>; })}
       </Sheet>
       <div {...points} style={{ display: "contents" }}>{map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lot = l.at(s.id); return <Stop key={s.id} stop={s} map={map} at={lot} z={zOf(lot.y, upOf(s))} actionKey={open[s.id]} place={placeOf(s.kind)} who={who} lit={litOf(s)} goes={props.still !== true && props.moves && who !== null && !litOf(s) && (s === his ? comes : s.row === hereRow && s.been === "passed")} planned={course.includes(s.id)} plot={toggle} only={onlyOf(s)} after={afterOf(s)} />; })}</div>
       {/* The names lie over every roof: the row in front would cover them. */}
