@@ -524,7 +524,7 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
     const hits: Stamp | null = bare ? null
       : net !== undefined ? { glyph: `net-${net.kind}`, says: `\u2212${net.costs}`, takes: net.costs, line: `His net hangs over ${KIND_NAME[net.kind].many} this turn: play it and you lose ${net.costs} health.` }
       // One sum for all its kinds: a card of two pays for both, and once for each however often it goes off.
-      : priced !== undefined ? { glyph: "health", says: `\u2212${priced.costs}`, takes: priced.costs, line: `Your first ${priced.kinds.map((k) => KIND_NAME[k].one).join(" and your first ")} this turn: play it and you lose ${priced.costs} health.` }
+      : priced !== undefined ? { glyph: "health", says: `\u2212${priced.costs}`, takes: priced.costs, ...(priced.fatal ? { fatal: true } : {}), line: `Your first ${priced.kinds.map((k) => KIND_NAME[k].one).join(" and your first ")} this turn: play it and you lose ${priced.costs} health${priced.fatal ? ", all you have" : ""}.` }
       : hit === 0 ? null
       : ban !== undefined ? { glyph: `no-${ban.kind}`, says: `\u2212${hit}`, takes: hit, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${hit}.` }
       : m.long !== null ? { glyph: "penance", says: `\u2212${hit}`, takes: hit, line: `Each trick more this turn hits you for ${m.long.hits}${hit === m.long.hits ? "." : `: play it and you are hit for ${hit}.`}` } : null;

@@ -307,8 +307,8 @@ export type SpotNow = { readonly key: string; state: "open" | "done" | "gone"; n
 /** A net a place holds over one kind of trick (the Huntsman's): the kind it hangs over this turn, the one it goes to as the turn ends as she has played it so far, and the health each trick with a symbol of the first costs her as she plays it. */
 export type SpotNet = { readonly over: Kind | null; readonly next: Kind | null; readonly costs: number };
 
-/** What a trick would pay in a room with price tags (`line/priced.ts`): the kinds of it whose price isn't paid yet this turn, and the health all of them come to. */
-export type Priced = { readonly kinds: readonly Kind[]; readonly costs: number };
+/** What a trick would pay in a room with price tags (`line/priced.ts`): the kinds of it whose price isn't paid yet this turn, and the health all of them come to; `fatal`: all she has. */
+export type Priced = { readonly kinds: readonly Kind[]; readonly costs: number; readonly fatal: boolean };
 
 /** Those who step in together, by name with how many, and whose picture stands for them (`foe`, a foe's own id). */
 export type Lot = readonly { readonly name: string; readonly n: number; readonly foe: string }[];

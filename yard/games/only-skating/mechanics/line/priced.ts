@@ -31,10 +31,11 @@ export function priceTag(row: Room, hard: boolean, at: { readonly es: EncSim; re
   };
 }
 
-/** What a trick with these symbols would pay, laid now, or null for nothing: nor does it once Bail Money has caught her this turn. */
+/** What a trick with these symbols would pay, laid now, and whether that is all she has; or null for nothing: nor does it once Bail Money has caught her this turn. */
 export function owesFor(es: EncSim, s: LineState, row: Room, put: BarRead): Priced | null {
   const paid = paidNow(es, s), kinds = s.bailed ? [] : pricedIn(row, isHard(es)).filter((k) => put[k] > 0 && !paid.includes(k));
-  return kinds.length === 0 ? null : { kinds, costs: kinds.length * PRICE };
+  const costs = kinds.length * PRICE;
+  return costs === 0 ? null : { kinds, costs, fatal: costs >= es.run.hp };
 }
 
 /** A trick has joined the line in her own turn: she pays for each kind of it that has its price and isn't paid for. */
