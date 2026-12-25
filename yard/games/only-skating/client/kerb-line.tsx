@@ -34,7 +34,7 @@ import { useThing } from "./cost.tsx";
 import { lineInTheAir } from "./hand-moves.tsx";
 import { KIND_NAME, LINE_UID, landingAt, landings, sumOf, ultimateWords, useTermTip } from "./line.tsx";
 import type { N, Takes } from "./num.tsx";
-import { Taking, UNSURE, WORSE_ON_PAPER } from "./num.tsx";
+import { Taking, UNSURE, WORSE_INK, WORSE_ON_PAPER } from "./num.tsx";
 import { GOES_UP, ON_HEAD, hopped, onItsHead } from "./on-head.ts";
 import { PACE, pageRate } from "./pace.ts";
 import { cardMiddle } from "./middles.ts";
@@ -69,6 +69,8 @@ export type LineChip = {
   readonly into?: number;
   readonly put: LineView["cards"][number]["put"];
   readonly off?: Symbols;
+  /** Those of them that go by what she points at. */
+  readonly going?: Symbols;
   /** Its picture. */
   readonly art?: string | null;
   /** It is a fixed card. */
@@ -206,14 +208,15 @@ const WIPED: CSSProperties = { opacity: 0, translate: "26px 18px", rotate: "38de
 const ROW: CSSProperties = { position: "absolute", left: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 1 };
 const faceOf = (t: LineChip): CSSProperties => ({ position: "absolute", inset: 0, boxSizing: "border-box", overflow: "hidden", borderRadius: 3, border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, background: "var(--ink)", color: "var(--paper)", lineHeight: 1, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(t.comes === true && t.lies !== true ? NOT_YET : {}), ...(t.goes === true ? { opacity: 0.4, filter: "grayscale(1)" } : {}), ...(t.wiped === true ? WIPED : {}) });
 
-/** The signs of what is on the bar, each of them lit until a ride has taken it off. */
-const signsOf = (signs: readonly { readonly k: Kind; readonly n: number }[], sign: number, off: Symbols): readonly ReactNode[] =>
+/** The signs of what is on the bar, each of them lit until a ride has taken it off, and struck through while she points at the one that would (`going`). */
+const signsOf = (signs: readonly { readonly k: Kind; readonly n: number }[], sign: number, off: Symbols, going: Symbols = {}): readonly ReactNode[] =>
   signs.map(({ k, n }, i) => {
-    const gone = (off[k] ?? 0) >= signs.slice(0, i + 1).reduce((m, x) => m + (x.k === k ? x.n : 0), 0);
+    const upTo = signs.slice(0, i + 1).reduce((m, x) => m + (x.k === k ? x.n : 0), 0), gone = (off[k] ?? 0) >= upTo, goes = gone && (off[k] ?? 0) - (going[k] ?? 0) < upTo;
     return (
-      <span key={i} data-puts={`${k}:${n}`} {...(gone ? { "data-off": "" } : {})} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * TIMES_OF, ...(gone ? { opacity: 0.45, filter: "saturate(0)" } : {}) }}>
+      <span key={i} data-puts={`${k}:${n}`} {...(goes ? { "data-goes-off": "" } : gone ? { "data-off": "" } : {})} style={{ position: "relative", display: "inline-flex", alignItems: "center", fontSize: sign * TIMES_OF, ...(gone && !goes ? { opacity: 0.45, filter: "saturate(0)" } : {}) }}>
         <Glyph name={kindGlyph(k)} size={sign} />
         {n > 1 && `×${n}`}
+        {goes && <span aria-hidden="true" style={{ position: "absolute", left: -1, right: -1, top: "50%", height: 2, marginTop: -1, background: WORSE_INK, rotate: "-24deg", boxShadow: "0 0 0 1px var(--ink)" }} />}
       </span>
     );
   });
@@ -250,7 +253,7 @@ function Asks(props: NonNullable<LineChip["asks"]> & { readonly room: number; re
 /** A card in the line: its picture, and on the `room` px of it that are seen what it gives (`stuckLay`). `stays`: she points at a landing. */
 export function Stuck(props: { readonly card: LineChip; readonly room?: number; readonly stays?: boolean }) {
   const { card: t, room = CARD.w } = props, { adds, apart, px, signs, sign, beside, band, plus } = stuckLay(t, room, useTextFactor());
-  const put = signsOf(signs, sign, t.off ?? {}), seen = inside(room), high = CARD.h - 4, waits = counted(t);
+  const put = signsOf(signs, sign, t.off ?? {}, t.going), seen = inside(room), high = CARD.h - 4, waits = counted(t);
   return (
     <span className="display" style={faceOf(t)}>
       {t.art != null && <Seen art={t.art} w={seen} h={band === high ? high : high - band} />}
@@ -393,6 +396,10 @@ function totalOf(n: N, stars: readonly Kind[], ground: Ground, as: Sized) {
   const total = said(n), px = as(GROUND[ground].total * (total.length >= LONG.signs ? LONG.k : 1));
   return { total, px, wide: total.length * 0.4 * px + (stars.length === 0 ? 0 : STAR.of * px + STAR.gap) };
 }
+/** The total she has, before the smaller one there would be: how large, of its figures, and the gap after it. */
+const HAD = { of: 0.56, gap: 7 } as const;
+/** It, where what she points at leaves her less; null where it doesn't, or nobody can know. */
+const hadOf = (now: N, then: N): string | null => (now !== UNSURE && then !== UNSURE && then < now ? figure(now) : null);
 /** The star before the total: how large, of its figures, and the gap after it. */
 const STAR = { of: 0.46, gap: 7 } as const;
 
@@ -435,6 +442,7 @@ function Comes(props: { readonly line: LineView; readonly tally: Tally; readonly
   // What comes down anew is new on the line, and not only back after a look.
   const back = useRef(would), times = back.current ? TIMES_BACK : TIMES;
   useLayoutEffect(() => void (back.current = would), [would]);
+  const had = would ? hadOf(is.total, s.total) : null;
   const { total, px } = totalOf(s.total, stars, ground, as), alone = oneNumber(s), more = s.more === UNSURE ? [] : s.more.filter((x): x is Extra => x !== UNSURE);
   return (
     <span className="display" style={{ position: "absolute", right: 0, bottom: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: u(9), whiteSpace: "nowrap", color: "var(--game-bone)", textShadow: `0 ${u(2)} ${u(2)} rgba(9,11,16,.9)`, letterSpacing: 0 }}>
@@ -452,6 +460,7 @@ function Comes(props: { readonly line: LineView; readonly tally: Tally; readonly
       )}
       {!empty && (
         <span data-line-total={total} {...(would ? { "data-would": total } : {})} style={{ display: "flex", alignItems: "center", fontSize: u(px), lineHeight: 0.86, marginBottom: "-0.07em" }}>
+          {had !== null && <span data-total-had={had} style={{ fontSize: `${HAD.of}em`, marginRight: u(HAD.gap), opacity: 0.8, textDecoration: "line-through", textDecorationColor: WORSE_INK, textDecorationThickness: u(3) }}>{had}</span>}
           {stars.length > 0 && <span data-ultimate-sign={stars.join(" ")} style={{ display: "inline-flex", fontSize: `${STAR.of}em`, marginRight: u(STAR.gap) }}><Glyph name="ultimate" style={{ width: "1em", height: "1em" }} /></span>}
           <span style={changes ? BECOMES : {}}>
             <Taking key={key} now={total} takes={RUNS_UP} attrs={alone && s.points === s.total ? at(s.points, VALUE.line) : alone && s.plain === s.total ? at(s.plain, VALUE.linePlain) : {}} />
@@ -503,7 +512,8 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   // A card on its way there has its place at the end, where nothing of it is seen yet.
   const waits = gets !== null && gets.open && !cards.some((c) => c.uid === gets.uid), bare = then === null && v.cards.length === 0;
   // The cards end before the total and before the sum that stands over it.
-  const sums = Math.max(totalOf(then?.total ?? tally.total, stars, ground, as).wide, sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground, as)), takes = sums + 12;
+  const comesTo = totalOf(then?.total ?? tally.total, stars, ground, as), had = then === null ? null : hadOf(tally.total, then.total);
+  const sums = Math.max(comesTo.wide + (had === null ? 0 : had.length * 0.4 * HAD.of * comesTo.px + HAD.gap), sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground, as)), takes = sums + 12;
   const hop = onItsHead(props.up ?? null, { x: lies.x + lies.w - sums * k, w: sums * k, foot: lies.y + lies.h });
   const lay = lineLies(loose, cards, long, ground, takes, waits), { pile, rest, n } = lay, piles = pile.length > 0 ? 1 : 0;
   const terms = useTerms(), best = turn?.ends.find((e) => e.longest !== undefined)?.longest, words = lineWords(v, cards, tally, ends.size > 0, phone, best === undefined ? 0 : (handAt(lineTuning(game), best)?.coin ?? 0)), paged = terms?.byId.has(TERM.line) === true;
