@@ -13,6 +13,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { DEVELOPERS, type Developer } from "../content/developers.ts";
 import { LIMIT } from "../content/limit.ts";
 import type { Model } from "./engine.tsx";
+import { Hint } from "./hints.tsx";
 import type { Size } from "./ink.tsx";
 import { Fir, Ink, Page, rnd } from "./ink.tsx";
 import { LimitStrip } from "./light.tsx";
@@ -194,6 +195,7 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
       )}
       {phase.at === "ask" && paper(
         <>
+          <Hint id="desk" now={phase.leave !== null} phone={phone} style={{ left: 0, right: 0, [phone ? "top" : "bottom"]: `calc(100% + ${phone ? 8 : 12}px)` }} />
           {forOne(phase.gives)}
           <div className="row" style={{ gap: 10, margin: phone ? "6px 0" : "16px 0 18px", alignItems: "center", flexWrap: "nowrap" }}><SackRow n={sack} s={phone ? 0.52 : 0.92} /></div>
           <div className="row" style={{ gap: phone ? 10 : 12, flexWrap: "nowrap", justifyContent: "flex-start" }}>

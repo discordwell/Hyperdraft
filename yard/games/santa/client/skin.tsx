@@ -61,6 +61,11 @@ button[data-control="end-turn"]:not(:disabled):hover, button[data-control="done-
 [data-region="guide"][data-lesson-step] > div { background: var(--paper) !important; color: var(--ink) !important; border-radius: 0 !important; padding: 0 0 0 18px !important; font-weight: 700; box-shadow: 0 4px 0 var(--ink); }
 [data-guide-ring] { outline: 3px solid var(--ink); }
 [data-region="guide"][data-lesson-step] button { min-height: 36px !important; border: 0; box-shadow: none; }
+/* On a phone the limit is in the bar, so there it lies under it, over his head, and makes room for a present that is taken up. */
+[data-form="phone"] [data-region="guide"][data-lesson-step] { top: 50px !important; left: 4px !important; justify-content: flex-start !important; }
+[data-form="phone"] [data-region="guide"][data-lesson-step] > div { padding: 0 0 0 10px !important; }
+[data-form="phone"] [data-region="guide"][data-lesson-step] [data-words] { font-size: 15px !important; }
+[data-form="phone"]:has([data-region="present-up"]) [data-region="guide"][data-lesson-step] { display: none !important; }
 [data-hp-bar] { border-width: 2px !important; border-radius: 0 !important; }
 @media (prefers-reduced-motion: no-preference) {
   .santa-pane > i { transition: opacity 70ms steps(2) var(--late, 0ms); }
