@@ -114,10 +114,10 @@ class Beast implements At {
   drew(ago = 0): boolean { const { def, e } = this; return e.cursor.taken > ago && def.pattern.actions.some((x) => (x.id as string) === ordered(def.pattern, e, -ago) && drawsBack(x)); }
   anew(now: EnemyState): At { return about(this.es, this.s, now, (this.s.beasts.foes[now.uid] = fresh(this.es, now))); }
   hits(move: string): Hits { return hitsOf(this.es, this.s, this.e, move, this.cracked); }
-  hitsNext(): Hits { const { es, s, e } = this; return hitsOf(es, s, { ...e, statuses: byNextTurn(es, e) }, this.next(), crackedNext(es)); }
-  opens(id: string, move?: string, kept?: Partial<Own>): { readonly name: string; readonly n: number; readonly times: number; readonly each: readonly Blow[] } {
+  hitsNext(): Hits { const { es, s, e } = this; return hitsOf(es, s, { ...e, statuses: byNextTurn(es, e) }, this.next(), crackedNext(es), undefined, es.enc.turn + 1); }
+  opens(id: string, move?: string, kept?: Partial<Own>, inTurns = 1): { readonly name: string; readonly n: number; readonly times: number; readonly each: readonly Blow[] } {
     const { es, s, e } = this, def = enemyDef(es.game.content, id as EnemyId), first = move ?? ordered(def.pattern, { ...e, cursor: { ...e.cursor, taken: 1 } }, 0);
-    const { n, times, each } = hitsOf(es, s, { ...e, enemy: def.id, statuses: byNextTurn(es, e) }, first, crackedNext(es), kept);
+    const { n, times, each } = hitsOf(es, s, { ...e, enemy: def.id, statuses: byNextTurn(es, e) }, first, crackedNext(es), kept, es.enc.turn + inTurns);
     return { name: def.pattern.actions.find((x) => (x.id as string) === first)!.name, n, times, each };
   }
   turnsTo(id: string, move: string): Hits {
@@ -271,20 +271,20 @@ function shown(es: EncSim, s: S): void {
 export const HITS_MORE = { act: 3, from: [10, 13], loy: MORE_HITS } as const;
 /** Loy reaches once for the shell he runs for: a second stroke would be on that one. */
 const REACHES_ONCE = "takes_cast";
-function hitsMore({ es, e }: At, move: string, { flags, times }: Pick<FoeAttack, "flags" | "times">): number {
+function hitsMore({ es, e }: At, move: string, { flags, times }: Pick<FoeAttack, "flags" | "times">, turn: number): number {
   if (es.run.difficulty !== "hard" || es.run.act < HITS_MORE.act || flags.length > 0 || move === REACHES_ONCE) return 0;
-  if (enemyDef(es.game.content, e.enemy).role === "boss") return Math.min(times + 1, HITS_MORE.loy, es.enc.turn - 1);
+  if (enemyDef(es.game.content, e.enemy).role === "boss") return Math.min(times + 1, HITS_MORE.loy, turn - 1);
   return HITS_MORE.from.filter((stop) => stopOf(es) >= stop).length;
 }
-/** What one hit of this move comes to by the beast's own rules, before statuses. */
-function sized(a: At, move: string, as: FoeAttack): number {
+/** What one hit of this move comes to by the beast's own rules in this turn of the fight, before statuses. */
+function sized(a: At, move: string, as: FoeAttack, turn = a.es.enc.turn): number {
   let n = as.amount + (dataOf(a.es, a.e.enemy).grows[move] ?? 0) * (a.mine.made[move] ?? 0);
   ask(a, (rule, r) => void (n = rule.size?.(a, r, move, n, as) ?? n));
-  return as.times === 1 && hitsMore(a, move, as) > 0 ? Math.round((2 * n) / 3) : n;
+  return as.times === 1 && hitsMore(a, move, as, turn) > 0 ? Math.round((2 * n) / 3) : n;
 }
 /** How many times a move of it hits. What comes beside a blow, or past her Shell, comes as often as it did. */
-function again(a: At, move: string, as: FoeAttack): number {
-  let n = as.times + hitsMore(a, move, as);
+function again(a: At, move: string, as: FoeAttack, turn = a.es.enc.turn): number {
+  let n = as.times + hitsMore(a, move, as, turn);
   ask(a, (rule, r) => void (n = rule.again?.(a, r, move, n) ?? n));
   return n;
 }
@@ -295,11 +295,11 @@ function byNextTurn(es: EncSim, e: EnemyState): EnemyState["statuses"] {
   const { from, n } = drags(es);
   return { ...e.statuses, shaken: Math.max(0, e.statuses.shaken - 1), grit: e.statuses.grit + (es.enc.turn + 1 >= from && !young(es, e) ? n : 0) };
 }
-/** The hits of a move as they would land now, statuses and all: the first and how many of it, and all of them together; 0 for a move that does not strike. */
-function hitsOf(es: EncSim, s: S, e: EnemyState, move: string, cracked = es.enc.player.statuses.exposed, kept?: Partial<Own>): { readonly n: number; readonly times: number; readonly all: number; readonly each: readonly Blow[] } {
+/** The hits of a move as they would land now, or on that `turn`, statuses and all: the first and how many of it, and all of them together; 0 for a move that does not strike. */
+function hitsOf(es: EncSim, s: S, e: EnemyState, move: string, cracked = es.enc.player.statuses.exposed, kept?: Partial<Own>, turn = es.enc.turn): { readonly n: number; readonly times: number; readonly all: number; readonly each: readonly Blow[] } {
   const a = seen(es, s, e, cracked), by = kept === undefined ? a : about(es, s, e, { ...a.mine, ...kept }, cracked);
   const ops = enemyDef(es.game.content, e.enemy).pattern.actions.filter((x) => (x.id as string) === move).flatMap((x) => opsIn(x.effect)).flatMap((o) => (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? [{ amount: o.amount, times: o.times, flags: o.flags ?? [] }] : []));
-  const land = (o: FoeAttack): number => computeHit(sized(by, move, o), e.statuses, { ...es.enc.player.statuses, exposed: cracked }, true, undefined, es.game.statuses), often = (o: FoeAttack): number => again(by, move, o);
+  const land = (o: FoeAttack): number => computeHit(sized(by, move, o, turn), e.statuses, { ...es.enc.player.statuses, exposed: cracked }, true, undefined, es.game.statuses), often = (o: FoeAttack): number => again(by, move, o, turn);
   const [first] = ops;
   // The rest is worked out only when asked for: what follows a first hit may hang on it.
   return { n: first === undefined ? 0 : land(first), times: first === undefined ? 0 : often(first), get all() { return ops.reduce((sum, o) => sum + land(o) * often(o), 0); }, get each() { return ops.map((o) => ({ n: land(o), times: often(o) })); } };

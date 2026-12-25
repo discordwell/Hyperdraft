@@ -321,7 +321,7 @@ export const LOY: Table<LoyRule> = {
       if (a.mine.more < r.times) a.es.enc.turnState.comesBack = "hand";
     },
     marks(a, r) {
-      const { name, each } = a.opens(DRESSED, undefined, a.mine), turns = thirdGone(a) ? 1 : r.on - a.es.enc.turn;
+      const turns = thirdGone(a) ? 1 : r.on - a.es.enc.turn, { name, each } = a.opens(DRESSED, undefined, a.mine, turns);
       return [
         { id: "handed", name: "Handed over", n: a.mine.n, says: a.mine.n === 0 ? "Nothing yet." : `Loy has ${a.mine.n} of your Shell.` },
         ...(turns <= 1 ? [comesNext(name, each)] : [later(name, turns, each[0]!)]),
