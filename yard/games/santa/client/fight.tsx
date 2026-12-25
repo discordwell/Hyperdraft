@@ -30,14 +30,15 @@ import { useEscape } from "../../../packages/shell/src/ui/escape.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { DEVELOPERS } from "../content/developers.ts";
 import type { Dress } from "./dress.tsx";
-import type { Shape, Tried } from "./engine.tsx";
+import type { Shape, Told, Tried } from "./engine.tsx";
 import { AwayBeside } from "./away.tsx";
 import { CordOn, cordOf, DoorsOn, FloorOn, LampsOn, SquaresOn } from "./carried.tsx";
 import { askOf, platesOf, Plates, ringOf, TakeOne, waysOf } from "./choose.tsx";
 import { Forecast, type Later } from "./forecast.tsx";
 import { deedChips, OnTheSack, PartsIn } from "./kept.tsx";
-import { wholeIn } from "./light.tsx";
+import { type PaidFace, wholeIn } from "./light.tsx";
 import { WHOLE } from "../content/deeds.ts";
+import { LIMIT } from "../content/limit.ts";
 import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
 import { Hint } from "./hints.tsx";
@@ -192,12 +193,16 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   useEscape(() => setAsked(null), asks !== null);
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   const partsIn = (uid: number): number => rule?.deeds.parts[uid] ?? 0;
+  // A card shows what it costs by itself, and what would pay for it now hangs from that as a mark: a hand of five 0s that all jumped to 1 after two
+  // plays read as five free cards (12-25). The newest page's while it stands in the turn that is presented.
+  const told: Told | undefined = ((n) => (n !== null && n.turn === (v?.turn ?? enc.turn) ? (m.obs as Tried).told : undefined))(encounterOf(m.obs)) ?? (o as Tried).told;
+  const inHandFace = (h: (typeof held.hand)[number]) => { const t = told?.costs[h.uid]; return t === undefined ? faceOf(h) : { ...faceOf(h), cost: t.own, ...(t.by === null ? {} : { paid: t.by }) } satisfies ReturnType<typeof faceOf> & PaidFace; };
   const cards = held.hand.map((h): HandCard => {
-    if (asks !== null) { const give = mech(`${asks}:${h.uid}`); return { uid: h.uid, face: faceOf(h), ways: [], answer: give, says: asks === "hold" ? null : choiceSays(h.uid, give) }; }
+    if (asks !== null) { const give = mech(`${asks}:${h.uid}`); return { uid: h.uid, face: inHandFace(h), ways: [], answer: give, says: asks === "hold" ? null : choiceSays(h.uid, give) }; }
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
-    if (choice === null) return { uid: h.uid, face: faceOf(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : tooDear(h.cost, v?.energy ?? enc.energy), says: costSays(h.cost, ways, enc), ...(partsIn(h.uid) > 0 ? { over: (w: number) => <PartsIn n={partsIn(h.uid)} of={WHOLE} w={w} /> } : {}) };
+    if (choice === null) return { uid: h.uid, face: inHandFace(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : tooDear(h.cost, v?.energy ?? enc.energy), says: costSays(h.cost, ways, enc), ...(partsIn(h.uid) > 0 ? { over: (w: number) => <PartsIn n={partsIn(h.uid)} of={WHOLE} w={w} /> } : {}) };
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
-    return { uid: h.uid, face: faceOf(h), ways, answer, says: choiceSays(h.uid, answer) };
+    return { uid: h.uid, face: inHandFace(h), ways, answer, says: choiceSays(h.uid, answer) };
   });
   const heldUid = inHand === undefined ? m.aim : inHand;
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
@@ -268,13 +273,13 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       {dealt && !phone && enemies[0]?.enemy === "legacy" && <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: placed(enemyId(enemies[0].uid)).whole ?? 0, top: hero.feet.y + 14, transform: "translateX(-50%)", padding: "0 9px", height: 26, lineHeight: "26px", fontSize: 22, whiteSpace: "nowrap", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{enemies[0].name}</span>}
       <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={inSack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /><OnTheSack stake={deeds?.stake ?? 0} halves={deeds?.halves ?? 0} w={l.sack.w} phone={phone} /></div>
       <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in` : waysUp[0]?.is === "gives" ? "Whose present?" : null} />
-      {up && open !== null && <TakenUp open={open} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
-      <div style={{ position: "absolute", left: l.limit.x, top: l.limit.y, transform: "translateX(-50%)", zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
-        <LimitRow left={left} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} />} />
+      {up && open !== null && <TakenUp open={open} gives={(o as Tried).told?.present ?? null} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
+      <div style={{ position: "absolute", ...(phone && dealt && (told?.marks.length ?? 0) > 0 ? { left: 66 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y, zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
+        <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} marks={dealt ? (told?.marks ?? []) : []} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} />} />
       </div>
       {/* Told once, and only while he can act (hints.tsx). */}
-      <Hint id="out" now={end !== null && choice === null && enc.turn > 1 && resetsIn < 3 && left !== null && left > 0 && left < 10} whole={wholeIn(resetsIn)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
-      <Hint id="dry" now={end !== null && open !== null && !up && (left === 0 || (cards.length > 0 && cards.every((c) => c.ways.length === 0)))} phone={phone} style={{ left: l.sack.x, bottom: `calc(100% - ${l.sack.foot - l.sack.w * 0.9}px)`, width: l.sack.w * (phone ? 1.7 : 1.25) }} />
+      <Hint id="out" now={end !== null && choice === null && enc.turn > 1 && resetsIn < 3 && left !== null && left > 0 && left < (told?.full ?? LIMIT)} whole={wholeIn(resetsIn)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
+      <Hint id="dry" full={told?.full} now={end !== null && open !== null && !up && (left === 0 || (cards.length > 0 && cards.every((c) => c.ways.length === 0)))} phone={phone} style={{ left: l.sack.x, bottom: `calc(100% - ${l.sack.foot - l.sack.w * 0.9}px)`, width: l.sack.w * (phone ? 1.7 : 1.25) }} />
       <AwayBeside away={away} phone={phone} style={phone ? { left: l.window.x + 8, top: l.window.y + 4, height: 58 } : { left: l.window.x + BESIDE.from, top: l.hand.y, width: BESIDE.w, height: l.hand.h - 6 }} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div data-region="band" style={{ position: "absolute", left: l.window.x, width: l.window.w, top: l.hand.y, height: l.hand.h, ...NIGHT } as CSSProperties}>

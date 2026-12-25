@@ -38,11 +38,11 @@ function gives(n: number, last?: Last, also?: Also): number {
 }
 /** The reset that is there now: whole in every fight but this one. */
 export const clockGives = (es: EncSim): number => (isLast(es) ? gives(now(es).resets, now(es).last, now(es).also) + fullOf(es.run) - LIMIT : fullOf(es.run));
-/** What the next three give, if nothing more is struck off or broken: the links he still adds before the first of them are counted. */
-function nextThree(run: Pick<RunState, "relics">, { resets, left, last, also }: Fight): readonly [number, number, number] {
+/** What the next three give, if nothing more is struck off or broken: the links he still adds before the first of them are counted, and what was borrowed from it. */
+function nextThree(run: Pick<RunState, "relics">, { resets, left, last, also, owed }: Fight): readonly [number, number, number] {
   const more = last?.way === "chain" ? links(resets - 1).slice(1 + WINDOW - left).reduce<number>((a, b) => a + b, 0) : 0;
   const own = fullOf(run) - LIMIT;
-  return [Math.max(0, gives(resets, last, also) - more) + own, gives(resets + 1) + own, gives(resets + 2) + own];
+  return [Math.max(0, Math.max(0, gives(resets, last, also) - more) + own - owed), gives(resets + 1) + own, gives(resets + 2) + own];
 }
 /** The same for the page; null where he is not. */
 export const clockAhead = (state: GameState): readonly [number, number, number] | null => { const s = fightOf(state); return s?.last === undefined ? null : nextThree(state.run, s); };

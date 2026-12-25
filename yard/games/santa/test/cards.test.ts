@@ -279,6 +279,18 @@ describe("a card of the second half", () => {
     }
   });
 
+  // Regression (an agent playing it as a stranger, 25 December 2026): at a door that was shut, those with words of their own still promised 7.
+  it("says what it lands for, door by door", () => {
+    const deck = ["again", "samefix", "useit", "refactor", "fix"], foe = (s: GameState): number => enc(s).enemies[0]!.hp + enc(s).enemies[0]!.block;
+    for (let turn = 0, s = into("fireplace", deck); turn < 3; turn++, s = after(s, END)) {
+      const seen = JSON.stringify(observe(game, s).screen);
+      for (const card of deck) {
+        const deals = foe(s) - foe(play(s, card));
+        expect(`${card} ${seen.includes(`"text":"${card === "useit" ? `Use all that is left of your limit: ${deals} damage` : `Deal ${deals} damage`}`)}`).toBe(`${card} true`);
+      }
+    }
+  });
+
   it("is taken out of the discard pile once a turn", () => {
     const s = play(into("clock", fill(5, "cherry", "cherry", "check")), "check"), first = play(s, "cherry"), took = after(first, { t: "chooseCard", card: enc(first).piles.discard[0]! } as Action);
     const again = play(play(took, "check"), "cherry");
