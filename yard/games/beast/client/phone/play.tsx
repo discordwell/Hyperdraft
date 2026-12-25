@@ -45,7 +45,7 @@ import { look } from "../art.tsx";
 import { listAsked } from "../card-now.ts";
 import { Card, SignUntil, useCardPicture } from "../pictured.tsx";
 import { STRUCK, idleNow, mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, COSTS_NOTHING, END_TURN_WORDS, endWords, hitOnly, walksFree, CostsNothing, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, IN_THE_AIR, endsAir, EndsAsSaid, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink, takesHalf, useEndPointed, WARN, doorsOther } from "../cage.tsx";
-import { LastOpens, LastSigns } from "../last-signs.tsx";
+import { LastOpens, LastSigns, roomGoes, signsStand } from "../last-signs.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
 import { CHALK, HOLDS, PALETTE, READ, useLarger, withoutLoud } from "../skin.tsx";
 import { widthOf } from "../letters.ts";
@@ -409,6 +409,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
     <div
       data-region="fight"
       data-form-phone=""
+      {...(levelOf(m.shell.settings.motion) === "off" ? {} : roomGoes(m.told?.opens?.on))}
       style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...litBy(backdrop), ...(m.told?.opens === undefined ? inCut(cut) : {}) }}
       onPointerDownCapture={() => void (heldOpen.current = false)}
       // A card picked is put back by a tap on whatever it can't go to (as asked, 2026-12-23); what is a control does its own.
@@ -507,7 +508,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           {!shutting && door !== "there" && <Pulls things={b.signed} ends={endingOf("pulled", signsThen, signsNow)} cage={l.cage} stage={l.stage} u={0.62} />}
           {!shutting && door !== "there" && <Threads things={b.signed} stage={l.stage} u={0.7} />}
           {!shutting && door !== "there" && <OutAtTheGate things={b.signed} door={b.cage.door} then={b.preview?.door ?? null} cage={l.cage} u={0.7} />}
-          {l.gapAt !== undefined && <LastSigns cage={b.cage} turn={b.shownTurn} preview={b.preview} l={l} u={0.7} />}
+          {l.gapAt !== undefined && signsStand(m) && <LastSigns cage={b.cage} turn={b.shownTurn} preview={b.preview} l={l} u={0.7} />}
           {!shutting && door !== "there" && <SmallFry things={b.signed} does={b.preview?.does ?? sureOf(b.heldPlays)} ends={signsThen} endsNow={signsNow} runs={(b.preview ?? b.shownTurn)?.runs ?? []} runsNow={b.shownTurn?.runs ?? []} over={b.aimOver} cage={l.cage} stage={l.stage} u={0.62} />}
         </div>
       )}

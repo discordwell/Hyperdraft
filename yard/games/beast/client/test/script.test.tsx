@@ -145,7 +145,9 @@ describe("the last room's lines", () => {
     const stage = { x: 10, y: 66, w: 1708, h: 510 };
     const model = (line: number, speed: "normal" | "instant" = "normal"): Model => told({ turn: 6, line, at: 0 }, speed);
     const cuts = AFTER_FIVE.map((_l, i) => cutOf(model(i), stage, DESK.him, DESK.her)!);
-    expect(cuts.map((c) => c.shot.who)).toEqual([["hero"], ["e9"]]);
+    expect(cuts.map((c) => c.shot.who)).toEqual([["hero"], ["e9", "ruth"]]);
+    // As she comes in they talk across the room, over both their heads (BRIEF 5.168, 2026-12-25): no camera is cut to either.
+    for (const line of RUTH_COMES.keys()) expect(cutOf(told({ turn: PREPARES, line, at: 0 }), stage, DESK.him, DESK.her)).toBeNull();
     cuts.forEach((cut, i) => {
       const { part } = cut.shot;
       expect(part.w / part.h).toBeCloseTo(stage.w / stage.h);

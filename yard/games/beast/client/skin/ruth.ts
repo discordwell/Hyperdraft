@@ -233,6 +233,8 @@ export const ruth: Build = ({ body, joint, face, move, turn, mood, wears }) => {
     hatchIs(p.hatch);
     // From where the stool has her feet.
     way.position.set(p.x - RUTH_AT.stool.x*p.size, p.y - RUTH_AT.stool.y*p.size, 0);
+    // On her feet she goes about before the trolley, and not through it.
+    way.position.z = 50*Math.min(1, p.up*4);
     way.scale.setScalar(p.size);
     way.visible = p.here;
     about.rotation.y = p.turn;

@@ -1252,8 +1252,8 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   // heard, and a ringing that is one's own.
   "place.gives": fx(900, -15, (s) => {
     s.burst({ at: 0, dur: 0.045, type: "bandpass", freq: 2600, to: 260, q: 0.8, attack: 0.028, peak: 0.5 });
-    s.tone({ type: "sine", freq: 43, to: 34, at: 0.05, dur: 0.55, peak: 1, attack: 0.06 });
-    s.tone({ type: "triangle", freq: 86, to: 66, at: 0.06, dur: 0.24, peak: 0.24, attack: 0.05 });
+    s.tone({ type: "sine", freq: 43, to: 34, at: 0.05, dur: 0.55, peak: 0.55, attack: 0.06 });
+    s.tone({ type: "triangle", freq: 128, to: 96, at: 0.06, dur: 0.42, peak: 0.6, attack: 0.05 });
     for (const [f, peak] of [[5870, 0.09], [5903, 0.09], [7400, 0.04]] as const) s.tone({ type: "sine", freq: f, at: 0.04, dur: 0.8, peak, attack: 0.08 });
   }),
   // The number beside its field's sign shivers, and turns from 1 to 2 (client/last-opens.ts): a dry rattle that runs tight, nothing for a
@@ -1263,8 +1263,9 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.tone({ type: "triangle", freq: 196, to: 262, at: 0, dur: 0.33, peak: 0.25, attack: 0.26 });
   }, 1),
   "field.turns": fx(1700, 4, (s) => {
-    s.tone({ type: "sine", freq: 98, to: 29, at: 0, dur: 1.3, peak: 1.1, attack: 0.002 });
-    s.tone({ type: "triangle", freq: 196, to: 58, at: 0, dur: 0.6, peak: 0.6, attack: 0.002 });
+    s.tone({ type: "sine", freq: 98, to: 29, at: 0, dur: 1.3, peak: 0.62, attack: 0.002 });
+    s.tone({ type: "triangle", freq: 220, to: 92, at: 0, dur: 0.95, peak: 1.0, attack: 0.002 });
+    s.tone({ type: "triangle", freq: 330, to: 138, at: 0.004, dur: 0.6, peak: 0.45, attack: 0.002 });
     thump(s, 0, 66, 0.5, 1.2);
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 4200, to: 380, q: 0.8, attack: 0.001, peak: 0.75 });
     scrape(s, 0.02, 0.2, 2600, 700, 0.5);

@@ -72,7 +72,8 @@ export function GivesWay(props: { readonly m: Model; readonly l: Pick<FightLayou
     // The hatch she comes in by, in the measure the computer is drawn in (packages/shell/src/cinema/stage.tsx `UNIT`, `MIDDLE`).
     const by = desk === undefined ? 0 : (0.92 * desk.height) / (DESK_ROOM.high[1] - DESK_ROOM.low[1]), middle = (DESK_ROOM.high[1] + DESK_ROOM.low[1]) / 2;
     const hatch = desk === undefined ? null : { x: (desk.feet.x + RUTH_AT.hatch.x * by - l.stage.x - l.stage.w / 2) * u, y: (l.stage.y + l.stage.h / 2 - desk.feet.y + 0.53 * desk.height + (RUTH_AT.hatch.y + HATCH.up - middle) * by) * u, w: HATCH.w * by * u, h: HATCH.h * by * u };
-    roomIs({ hatch, seen: again, him: { x: (him.feet.x - l.stage.x - l.stage.w / 2) * u, y: (l.stage.y + l.stage.h / 2 - him.feet.y + 0.72 * him.height) * u, h: him.height * u } });
+    // Once her finger has been on the key its eye is out, and one is no longer sure that there is anything behind the gap.
+    roomIs({ hatch, seen: again && !(gate.turn > 7 && closing(m) === null), again, him: { x: (him.feet.x - l.stage.x - l.stage.w / 2) * u, y: (l.stage.y + l.stage.h / 2 - him.feet.y + 0.72 * him.height) * u, h: him.height * u } });
   }
   const now = useRef({ m, off, pace });
   now.current = { m, off, pace };

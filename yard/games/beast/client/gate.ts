@@ -132,7 +132,7 @@ function caught(state: GameState): GameState {
     x.hp = 0;
     cage.inCage.push(x.uid as unknown as number);
   }
-  cage.bars = 99;
+  cage.bars = 400;
   return state;
 }
 /** SCP-3125's second fight so far on that `many` of its limbs stand in the room, his health full: to look at them. */
