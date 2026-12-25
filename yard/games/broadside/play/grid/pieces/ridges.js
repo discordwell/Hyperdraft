@@ -91,7 +91,7 @@ export function comes(pts, [x, z], seconds) {
   for (const p of pts) { if (cells.get(name(p))?.hit === null) continue; const c = heap(p); c.slide = [(p[0] - x) * 0.6, (p[1] - z) * 0.6, clock, seconds]; cells.set(name(p), c) }
   drifts.until = Math.max(drifts.until, clock + (still ? 0 : seconds)); stale = true
 }
-export const clear = () => { cells = new Map(); doomed = new Set(); whose = new Map(); stale = true; drifts = { on: false, until: -99, from: '' }; told = ''; way = null }
+export const clear = () => { cells = new Map(); guests = []; doomed = new Set(); whose = new Map(); stale = true; drifts = { on: false, until: -99, from: '' }; told = ''; way = null }
 /** All of it as it stands now, down to the blocks that have burst already, and all of it so again: a turn is shown before it is ended, and goes back (../board/scene.js, backs). While the ships glide back over it, for so many seconds, nothing breaks. */
 export const keeps = () => ({ cells: [...cells].map(([k, c]) => [k, { ...c, list: c.list.map((s) => ({ ...s })) }]), doomed: [...doomed], told, way, drifts: { ...drifts } })
 export const restores = (q, seconds) => { cells = new Map(q.cells); doomed = new Set(q.doomed); ({ told, way } = q); drifts = { ...q.drifts }; stale = true; spared = clock + seconds }
@@ -123,7 +123,9 @@ function drawn(c, s, light, put) {
 }
 const ASIDE = 28 // so far from the middle the blocks lie when somebody is among them
 /** Somebody small comes into this cell: the blocks move apart, lie lower and close again behind it. A flight that waited there was not to be seen at all: only its arrow came out of the rock. (Act 1 by hand, 2026-12-23.) */
-function parts(small) { for (const c of cells.values()) { if (c.hit !== null || c.held) continue; let o = 0; for (const p of small) o = Math.max(o, 1 - smooth(18, 48, Math.hypot(p.position.x - c.at[0], p.position.z - c.at[1]))); if (Math.abs(o - (c.open ?? 0)) > 0.002) { c.open = o < 0.002 ? 0 : o; stale = true } } }
+let guests = []; /** And for the pale body of one that comes to lie there with this turn: [{ position }]. It lay under the rock, and its way ended there in nothing. (24 December 2026) */
+export const opens = (list) => { guests = list }
+function parts(small) { for (const c of cells.values()) { if (c.hit !== null || c.held) continue; let o = 0; for (const p of [...small, ...guests]) o = Math.max(o, 1 - smooth(18, 48, Math.hypot(p.position.x - c.at[0], p.position.z - c.at[1]))); if (Math.abs(o - (c.open ?? 0)) > 0.002) { c.open = o < 0.002 ? 0 : o; stale = true } } }
 const aside = (c, s) => { const o = c.open; if (!o) return; const x = s.x - c.at[0], z = s.z - c.at[1], d = Math.hypot(x, z) || 1, k = o * Math.max(0, ASIDE / d - 1); P.x += x * k; P.z += z * k; P.y -= 7 * o; S.multiplyScalar(1 - 0.4 * o) }
 /** ships: the great ships that are there; small: everybody else who is no torpedo */
 export function frame(seconds, { she, ships = she ? [she] : [], small = [], light = null }) {

@@ -7,11 +7,10 @@
 // (24 December 2026, after the owner: "visually it can be kinda hard to see what's coming up". The order is mac/sight/SIGHT.md; three strangers were confused 255 times by what stood here before. Three more played what came of it, 68 turns: WHEN a hollow number falls was the most frequent mistake, 30 times, for a wedge before it said so. So words do.)
 import { bodies } from './future.js'
 import { BERTHS, middle, on, part } from './glass.js'
-import { icon } from './icons.js'
 import { GONE, turned } from './sight.js'
 import { DARK, HARM, HERS, HERWAY, THEIRS } from './tones.js'
 export { GONE, taken } from './sight.js'
-const SHIELD = '<svg viewBox="0 0 20 22" aria-hidden="true"><path d="M1 1H19V12L10 21L1 12Z"/></svg>'
+export const SHIELD = '<svg viewBox="0 0 20 22" aria-hidden="true"><path d="M1 1H19V12L10 21L1 12Z"/></svg>'
 const HOLE = '#0a1422' /* what is hollow and costs her nothing is dark inside like space */
 
 /** Whoever brings something has the name that a player knows, and a part of hers has one too: "rail: 1" stood here for her Deck Guard. (Act 2 by hand, 2026-12-24.) */
@@ -67,7 +66,7 @@ export function signs(t, q, { dim = () => 1, seen, after, was = null, stage = 'r
   /** Where somebody small will be who is gone when the turn is over: there where it ends, unless that lies under one of the great ships, for nobody would see whose cross it is. */
   const under = new Set([both.me, both.him].filter(Boolean).flatMap((g) => g.cells.map(String))), ended = (id) => { const p = pale.get(id); return p?.dead && !under.has(String(p.at)) ? p.at : null }
   let penned = null; const played = stage === 'rested', ship = (to, blow) => (played || blow && turned(blow.pose[to], both[to]) ? then[to] : both[to]) /* on the hull as it lies now, except when it has come round before the blow */, area = (g, what, inboard) => part(what, g, inboard).map(([u, o]) => P(on(g, u, o), deck))
-  const plate = (key, g, what, html, cls, how = {}) => { const [u, o] = middle(what, g, how.inboard); plates.push({ key, at: on(g, u, o), h: deck, html, cls, ...how }) }
+  const plate = (key, g, what, html, cls, how = {}) => { const [u, o0] = middle(what, g, how.inboard), o = typeof what === 'number' && !how.inboard && cls.startsWith('next') ? Math.sign(o0) * 0.42 /* it has two lines, and the one of the bay across from it as well */ : o0; plates.push({ key, at: on(g, u, o), h: deck, html, cls, ...how }) }
   return { glass: (pen) => { all.length = 0; draw(pen); return all.slice() }, plates: (() => { mark(); return plates })() }
 
   /** What he loses by his own torpedo, his own bow or his own mine is told in his color, for white is what she does. */
@@ -81,7 +80,7 @@ export function signs(t, q, { dim = () => 1, seen, after, was = null, stage = 'r
     for (const m of over) plate(`next ${m.part}`, both.me, m.part, hollow(m, { off: true }), 'next off', { inboard: hit(m.part) })
     if (!played) for (const m of q.after) { if (q.next.some((o) => o.part === m.part) || q.next.length && q.top.lost) continue; plate(`after ${m.part}`, both.me, m.part, hollow({ from: m.n, to: m.n }, { late: 1 }), 'next late', { of: 'late', place: m.part, inboard: hit(m.part), dim: dim(`late:${m.part}`, ...m.does) }) }
     if (played) return
-    for (const { to, side } of q.spent) if (both[to]) { const g = both[to], blow = q.blows.find((b) => b.to === to && b.side === side && b.from), o = blow ? Math.max(-1.1, Math.min(1.1, seenFrom(g, blow.from)[1])) : 0; plates.push({ key: `spent ${to}`, at: on(g, (g.long?.[1] ?? 3) + 1.15, o > 0 ? 1.5 : -1.5), h: deck, html: `${SHIELD}−1`, cls: `less spent${to === 'me' ? ' mine' : ''}`, of: to, place: `spent`, off: false, dim: dim(to) }) } // its armor held, and wears by it: nothing goes from the hull, and it has its own sign (a thin bar was all there was, and twice "nothing hits her" was wrong: 24 December 2026)
+    for (const { to, side } of q.spent) if (both[to]) { const g = both[to], blow = q.blows.find((b) => b.to === to && b.side === side && b.from), o = blow ? Math.max(-1.1, Math.min(1.1, seenFrom(g, blow.from)[1])) : 0; plates.push({ key: `spent ${to}`, at: on(g, (g.long?.[1] ?? 3) - 0.3, o > 0 ? 1.95 : -1.95) /* beside the bow, for before it lies whoever strikes it */, h: deck, html: `${SHIELD}−1`, cls: `less spent${to === 'me' ? ' mine' : ''}`, of: to, place: `spent`, off: false, dim: dim(to) }) } // its armor held, and wears by it: nothing goes from the hull, and it has its own sign (a thin bar was all there was, and twice "nothing hits her" was wrong: 24 December 2026)
     for (const m of q.his) if (m.n) { const g = both.him, crossed = q.blows.some((b) => b.to === 'him' && b.lost && b.side === m.part); plate(`his ${m.part}`, g, m.part, `−${m.n}`, `less${own('him', m.part) ? ' self' : ''}`, { of: 'him', place: m.part, n: m.n, all: m.all, inboard: crossed, dim: dim('him') }) }
     for (const m of q.small) if (m.n && !m.of && !q.gone.some((e) => e.id === m.id) && body.has(m.id)) plates.push({ key: `small ${m.id}`, at: body.get(m.id).at, h: 4, html: `−${m.n}`, cls: `less small${m.mine ? ' harm' : own(m.id) ? ' self' : ''}`, of: m.id, place: '', n: m.n, off: true, dim: dim(m.id) })
   }

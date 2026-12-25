@@ -83,7 +83,7 @@ test('a side of his says how many more it takes as long as nothing goes through,
     shipIn(s, card, cell(s, ahead, 7)); s.ships.at(-1).on = 'here'; const f = future(rules, s, 1), [m, ...more] = taken(f).marks.filter((q) => q.to === 'him'); assert.equal(more.length, 0)
     assert.equal(see(s).him.hull - see(step(s, 'end').state).him.hull, m.n); side.push(amount(m))
   }
-  assert.deepEqual(side, ['+3', '+2', '+1', '−2'])
+  assert.deepEqual(side, ['3 short', '2 short', '1 short', '−2'])
 })
 
 // "−8 · Bombers ×2: 8 · Armor stops 2" stood at her side: 8 less 2, and it was 8. Three of them had brought 12. (Act 1 by hand, 2026-12-23.)
