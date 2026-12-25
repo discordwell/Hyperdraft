@@ -22,7 +22,7 @@ import { PAN_LUMP, encounterOf, playsOf } from "./table.tsx";
 const NONE: Local = { aim: null, rest: null, seamAt: 0 };
 
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. The shop's opened deck shuts itself (the shell's `TakeOut`). */
-export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
+const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
 
 /** Every event of a log, blocks opened, in order. */
 function events(log: Log<LtEvent>): LtEvent[] {
@@ -88,7 +88,7 @@ export function pickedBy(shown: Log<LtEvent>): number | null {
  * The cars a step took off the train, with the foe that did it (early slice, verifier r1 finding 7: a boarded or hooked
  * car went with no cause on screen, only in the screen reader's log).
  */
-export function lostBy(shown: Log<LtEvent>): Lost[] {
+function lostBy(shown: Log<LtEvent>): Lost[] {
   const out: Lost[] = [];
   const walk = (xs: readonly LogEntry<LtEvent>[], by: string | null): void => {
     for (const x of xs) {
@@ -179,7 +179,7 @@ export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<L
  * Regression (a player's look, 2026-12-22): the two Cinders drawn as a fight ended were never in the hand, which showed
  * the other cards alone: they were in neither the deck nor any hand the page had been given.
  */
-export function madeBy(before: Shape["obs"], shown: Log<LtEvent>, kept: Made): Made {
+function madeBy(before: Shape["obs"], shown: Log<LtEvent>, kept: Made): Made {
   const gained = events(shown).flatMap((e) => (e.e === "cardGained" ? [e as Extract<GameEvent, { e: "cardGained" }>] : []));
   return { ...(before.inner.screen.view === "encounter" ? kept : {}), ...Object.fromEntries(gained.map((e) => [String(e.card), { card: String(e.def), tier: e.tier }])) };
 }

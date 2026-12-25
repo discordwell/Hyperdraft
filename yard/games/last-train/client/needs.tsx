@@ -33,7 +33,7 @@ function named(names: readonly string[], most: number): string {
 const does = (names: readonly string[], [one, more, it]: Verb, most: number): string => `${named(names, most)} ${names.length === 1 ? one : more} ${it}.`;
 
 /** What a sign says, pointed at: whose cards are the other side, or that nothing in her deck is. */
-export function needWords(s: NeedSign): TipWords {
+function needWords(s: NeedSign): TipWords {
   const says = SAYS[s.need];
   if (!s.lit) return { title: says.name, line: `Nothing in your deck ${says[s.lacks][0]} ${says[s.lacks][3]}.` };
   const { makes, uses } = s;

@@ -25,7 +25,7 @@ export function sentences(text: string): readonly string[] {
 }
 
 /** A sentence in parts of at most `most` words: cut at the comma nearest its middle, else at the word nearest it. */
-export function cutWithin(text: string, most: number): readonly string[] {
+function cutWithin(text: string, most: number): readonly string[] {
   const ws = wordsIn(text);
   if (ws.length <= Math.max(1, most)) return [text];
   const mid = ws.length / 2;
@@ -38,7 +38,7 @@ export function cutWithin(text: string, most: number): readonly string[] {
 }
 
 /** One speaker's line in caption breaths: the speaker named on the first, each breath within CAPTION_WORDS with the name. */
-export function captionBreaths(by: string, text: string): readonly Said[] {
+function captionBreaths(by: string, text: string): readonly Said[] {
   const most = CAPTION_WORDS - wordsIn(by).length;
   return sentences(text)
     .flatMap((s) => cutWithin(s, most))

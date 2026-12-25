@@ -33,12 +33,6 @@ const SWORD = "M21.6 2.4L20.9 7 10.8 17.1 6.9 13.2 17 3.1ZM5.1 11.3L12.7 18.9 10
 /** A cow's skull: what falls. */
 const SKULL = `${fill("M7 6.5C9 5 15 5 17 6.5c1.2 1 1.6 3 1 5l-1.6 3.2-.9 4.8c-.2 1-6.8 1-7 0l-.9-4.8L6 11.5c-.6-2-.2-4 1-5Z")}${line("M6.6 7.5C4 7.5 2 6 1.8 3M17.4 7.5C20 7.5 22 6 22.2 3", 2.4)}<circle cx="9.3" cy="11" r="1.7" fill="var(--plate)"/><circle cx="14.7" cy="11" r="1.7" fill="var(--plate)"/><path d="M10.6 17.4h.1M13.3 17.4h.1" stroke="var(--plate)" stroke-width="1.6" stroke-linecap="round"/>`;
 
-/**
- * The glyphs the shell draws by its own names: a foe's intent unread (`UNREAD_GLYPH`), which this game's foes show
- * while they are in the smoke (mechanics/train/foes.ts `smoked`). Without it the shell prints a question mark.
- */
-export const SHELL_GLYPHS: readonly string[] = [UNREAD_GLYPH];
-
 export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: string; readonly title: string } } = {
   // ---- the run bar and the piles ----
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
@@ -200,6 +194,7 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   upgrade: { svg: line("M12 20V5M6 11l6-6 6 6M6 20h12"), title: "Upgrade" },
 
   // ---- the shell's own (SHELL_GLYPHS) ----
-  // An intent unread: a foe in the smoke, its move behind a billow.
+  // An intent unread: a foe in the smoke (mechanics/train/foes.ts `smoked`), its move behind a billow. Without it the shell
+  // prints a question mark.
   [UNREAD_GLYPH]: { svg: fill("M6.5 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.5 8.6 4.7 4.7 0 0 1 17.3 18Z"), title: "In the smoke" },
 };

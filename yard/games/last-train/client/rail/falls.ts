@@ -549,9 +549,9 @@ export function fallOf(art: string): Way | undefined {
 }
 
 /** The ways by what tells them (beats.tsx): whose they are, and by his fall, his coming, or the train's running into it. */
-export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [BESSEMER.art]: BESSEMER, [COPY_WORKS.art]: COPY_WORKS, [BESSEMER_TWO.art]: BESSEMER_TWO, [QUEEN.art]: QUEEN, [SHOW.art]: SHOW, [TABLE.art]: TABLE, [HORSE.art]: HORSE, [LAST.art]: LAST };
-export const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
-export const RUNS: Readonly<Record<string, Way>> = { [RUN_INTO.art]: RUN_INTO };
+const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [BESSEMER.art]: BESSEMER, [COPY_WORKS.art]: COPY_WORKS, [BESSEMER_TWO.art]: BESSEMER_TWO, [QUEEN.art]: QUEEN, [SHOW.art]: SHOW, [TABLE.art]: TABLE, [HORSE.art]: HORSE, [LAST.art]: LAST };
+const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
+const RUNS: Readonly<Record<string, Way>> = { [RUN_INTO.art]: RUN_INTO };
 const wayOf = (art: string, how: "falls" | "comes" | "run"): Way | undefined => (how === "falls" ? fallOf(art) : how === "comes" ? COMES[art] : RUNS[art]);
 /** Whoever has a way of his own is cut up before it is wanted. */
 const waysOf = (art: string): readonly Way[] => [fallOf(art), COMES[art], ...(art === HORSE.art ? [LAST, THROWN] : art === TOWN.art ? [TOWN_TWO, FOLDS, RUN_INTO] : art === FOLDS.art ? [RUN_INTO] : art === BESSEMER.art ? [BESSEMER_TWO] : [])].filter((w): w is Way => w !== undefined);
@@ -561,13 +561,13 @@ const waysOf = (art: string): readonly Way[] => [fallOf(art), COMES[art], ...(ar
  * Regression (a player's look, 2026-12-24): only what lay whole was reckoned, and of a fight won by running into the
  * house, or by shooting it to pieces, its walls stood among the prizes.
  */
-export const isLeftBehind = (w: Way): boolean => w !== LAST && w.stands === undefined;
+const isLeftBehind = (w: Way): boolean => w !== LAST && w.stands === undefined;
 /**
  * How many times as quick as the land it goes by, for all of it to be off the page as she stands: it has `needs` px of her
  * way to go, and she goes `goes`. A long train is slow to gather speed, and at her hardest pull does not come past what
  * lies at the page's far end.
  */
-export const quickerBy = (needs: number, goes: number): number => (needs <= goes ? 1 : (1.03 * needs) / Math.max(1, goes));
+const quickerBy = (needs: number, goes: number): number => (needs <= goes ? 1 : (1.03 * needs) / Math.max(1, goes));
 
 /** The dark that comes up over the act's sky as its last boss lies: from when, and by when it is all there. */
 const DARK = { from: 620, by: 1400 } as const;

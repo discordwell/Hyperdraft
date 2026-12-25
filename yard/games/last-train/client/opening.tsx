@@ -58,7 +58,7 @@ type Placed = { readonly keeps: readonly [x: number, y: number]; readonly told?:
 type Page = { readonly shows: string; readonly breaks: readonly string[]; readonly chews?: true } & Readonly<Record<Form, Placed>>;
 
 /** The pictures in the order of `INTRO.screens`. `shows`: what a picture says in itself, for who hears the page; `breaks`: where the telling's lines end; `chews`: Daisy does. */
-export const PAGES: readonly Page[] = [
+const PAGES: readonly Page[] = [
   {
     // 2026-12-23, the owner's wording on the banner: keep it.
     shows: "A company's barbecue under a banner: UnitedHealth Company BBQ. Daisy stands in front of it and chews.",
@@ -91,7 +91,7 @@ const SAID = { desk: { px: 26, least: 16, tail: { w: 26, h: 24 } }, phone: { px:
 /** The least a plate stands off the page's edge. */
 const EDGE = 12;
 /** Where a plate of `s` stands on the page, held to it, and where along it its corner then is. Its foot stands over a mouth that is below it, its head under one that is above; one at its left has it to its right, and one at its right to its left. */
-export function plateAt(size: Size, form: Form, p: Placed, s: Said, past: Past, tx: TextPx = DRAWN_PX): { readonly x: number; readonly edge: number; readonly mouth: number; readonly px: number; readonly w: number } {
+function plateAt(size: Size, form: Form, p: Placed, s: Said, past: Past, tx: TextPx = DRAWN_PX): { readonly x: number; readonly edge: number; readonly mouth: number; readonly px: number; readonly w: number } {
   const t = SAID[form];
   const px = tx(Math.max(t.least, t.px * drawnAt(form, size)));
   const k = px / t.px;

@@ -786,7 +786,7 @@ const NO_MARKS: readonly string[] = [];
  * The stops marked on the way planned, in the order they were pressed, by the chart they are on (`chartKey`), for the
  * page's life. They are the player's own and change nothing of the run.
  */
-export const planned = {
+const planned = {
   of: (key: string): readonly string[] => kept.get(key) ?? NO_MARKS,
   set: (key: string, marks: readonly string[]): void => {
     kept.set(key, marks);

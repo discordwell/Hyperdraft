@@ -530,7 +530,7 @@ function joint(s: Synth, at: number, peak: number, k: number): void {
 }
 
 /** How many times her cruise she goes as her carriages fire, and at a Highball's height: the picture's own (rail/parts.ts `RUN`, `HARD`). */
-export const PACES = { run: 1.7, hard: 3.6 } as const;
+const PACES = { run: 1.7, hard: 3.6 } as const;
 
 /** She runs: her joints as quick as the picture's, up to a Highball's height over `gather`, held, and let go of; exhaust between them, the wind over it. */
 function run(s: Synth, o: { readonly ms: number; readonly gather: number; readonly hold: number; readonly wind: number }): void {

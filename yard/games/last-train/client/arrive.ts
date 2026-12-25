@@ -203,14 +203,6 @@ export function whenHere(urls: readonly string[], go: () => void): void {
   }, LOOKS_MS);
 }
 
-/** Forgets what was waited for, for tests. */
-export function forgetWaits(): void {
-  since.clear();
-  held.clear();
-  if (going !== null) clearTimeout(going);
-  going = null;
-}
-
 /** A page by what is drawn: the screen, the stop it is at, and the story's scenes over it. */
 const pageOf = (o: LtObs): string => [o.inner.screen.view, o.inner.run.act, o.inner.run.map?.at, o.road?.stop?.kind, o.road?.stop?.key, seamPictures(o).length].join();
 

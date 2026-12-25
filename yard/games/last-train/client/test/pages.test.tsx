@@ -10,17 +10,21 @@ import { art, figureUrl } from "../art.tsx";
 import client from "../index.tsx";
 import { panelKey } from "../pages.tsx";
 
-const out = sweep(client, game);
+let swept: ReturnType<typeof sweep> | undefined;
+/** Drawn in the first test, so that the file is known for as long as it takes and is begun early. */
+const drawn = () => (swept ??= sweep(client, game));
 
 describe("this client's pages, every card kind", () => {
   // A promise: every card there is can be held, laid and taken.
   it("draws every card in hand, laid and offered: no page throws, is blank or leaves the card out", () => {
+    const out = drawn();
     expect([out.blind, out.pages > 0]).toEqual([null, true]);
     expect(out.renders.map((f) => `${atLine(f)}: ${f.fault}: ${f.message}`)).toEqual([]);
   });
 
   // A promise: a cost, a forecast and a word on what stays are what the engine's own step does.
   it("says only what the engine's step does: each claim it draws is held to the step it names", () => {
+    const out = drawn();
     expect(out.says.map((f) => `${atLine(f)}: ${f.message}`)).toEqual([]);
     expect(out.claims.read).toBeGreaterThan(0);
   });

@@ -18,7 +18,7 @@ import { LEAVE_TUTORIAL } from "./words.tsx";
 const LAST_LOOK_MS = 1200;
 
 /** How the tutorial on the page has ended, its fight being `over`; null while it goes on, and outside it. */
-export const endOf = (m: Pick<Model, "view">, over: boolean): Ready | null => (!over ? null : m.view?.inner.hp === 0 ? "lost" : "won");
+const endOf = (m: Pick<Model, "view">, over: boolean): Ready | null => (!over ? null : m.view?.inner.hp === 0 ? "lost" : "won");
 
 /** Leaves the tutorial once it has ended. */
 export function useTutorialEnds(m: Model, send: Send<Shape>): void {

@@ -64,7 +64,7 @@ const PLAIN: readonly string[] = ["!intro", "!drawer:", "!scene:", "!seam:"];
  * (`rest:<n>`). A fight in each act's place (packet section 1, "Each place"), the chart of the line (the run page,
  * B5.27-run-page) and the home: the water tower's rest page, else the ending.
  */
-export const SCREENS: Readonly<Record<string, readonly (readonly string[])[]>> = {
+const SCREENS: Readonly<Record<string, readonly (readonly string[])[]>> = {
   "low-country": [["page:fight", "act:1", ...PLAIN]],
   steerworks: [["page:fight", "act:2", ...PLAIN]],
   "over-the-moon": [["page:fight", "act:3", ...PLAIN]],
@@ -128,7 +128,7 @@ function introScreen(f: Frame): number | null {
  * line stood in the figure band (11.8% at 1280 by 720, over the line) and its three empty flatcars stood pale on the
  * canyon's pale rim (five figures out of outline).
  */
-export const FRAMES: Readonly<Record<string, string>> = {
+const FRAMES: Readonly<Record<string, string>> = {
   "low-country": "fight-three-places",
   steerworks: "encounter-a2_gang",
   "over-the-moon": "fight-a3-coupled",
@@ -146,7 +146,7 @@ export function screenFrame(frames: readonly Frame[], name: string): Frame | nul
 }
 
 /** The screens of `SCREENS` that no frame names and no frame's tags give: each is a problem, never a screen left out unsaid. */
-export function missingScreens(frames: readonly Frame[]): readonly string[] {
+function missingScreens(frames: readonly Frame[]): readonly string[] {
   const named = new Set(frames.flatMap((f) => tagValue(f, COMPOSE) ?? []));
   return Object.entries(SCREENS).flatMap(([name, wants]) => (named.has(name) || screenFrame(frames, name) !== null ? [] : [`screen ${name}: the build makes no frame tagged ${COMPOSE}:${name} or ${wants.map((w) => w.join(" ")).join(", or ")}`]));
 }
@@ -157,7 +157,7 @@ export function missingScreens(frames: readonly Frame[]): readonly string[] {
  * asked for, the first `limit` frames that carry them, each under its id (no two frames share one, frames.ts
  * `checkFrames`): a scene where it is an intro's screen, else a screen.
  */
-export function jobsOf(frames: readonly Frame[], tags: readonly string[], ids: readonly string[], limit: number | null): Job[] {
+function jobsOf(frames: readonly Frame[], tags: readonly string[], ids: readonly string[], limit: number | null): Job[] {
   const asked = tags.length > 0 || ids.length > 0;
   let jobs: Job[];
   if (asked) {

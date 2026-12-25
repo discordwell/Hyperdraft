@@ -61,7 +61,7 @@ const pieces = (s: Synth, at: number, span: number, count: number, freq: readonl
 
 export type Size = 0 | 1 | 2 | 3;
 export type Stuff = "iron" | "hide" | "wood" | "flesh" | "boiler";
-export const STUFFS = ["iron", "hide", "wood", "flesh", "boiler"] as const satisfies readonly Stuff[];
+const STUFFS = ["iron", "hide", "wood", "flesh", "boiler"] as const satisfies readonly Stuff[];
 const SIZES = [0, 1, 2, 3] as const;
 
 /** What every blow of a size has, whatever it lands on: how long it is, how hard it is pressed and held together, and its thump, which drops to its lowest at once and stays there. */

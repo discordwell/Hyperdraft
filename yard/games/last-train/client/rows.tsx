@@ -38,7 +38,7 @@ export type BoardAt = { readonly x: number; readonly y: number; readonly w: numb
 
 const MOST = { w: 1253, h: 814 } as const;
 /** On a desk its posts are seen to stand on the page's foot; on a phone it takes the page, all but its rim. */
-export function boardAt({ size, form }: Pick<DesignBox, "size" | "form">): BoardAt {
+function boardAt({ size, form }: Pick<DesignBox, "size" | "form">): BoardAt {
   if (form === "phone") return { x: 4, y: 4, w: size.w - 8, h: size.h - 10, s: 1 };
   const w = Math.min(MOST.w, size.w - 32);
   return { x: (size.w - w) / 2, y: 33, w, h: Math.min(MOST.h, size.h - 86), s: w / MOST.w };

@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect } from "vitest";
 import { relicText } from "../../../../packages/core/src/index.ts";
-import type { GameShape, Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, Size } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -37,15 +37,7 @@ export function frameOf(id: string): { readonly save: LtState | null; readonly t
   return { save: f.save as LtState | null, tags: f.tags };
 }
 
-/** The chassis's names for its own things: a fight, its stops and the shop (a lead, a case, an elite, the Fence, Study, a day off), a fitting and money. */
-const WORKSHOP = /.{0,50}\b(leads?|cases?|elites?|fence|study|relics?|gold|day off)\b.{0,50}/i;
-/** The workshop's word a page says, with what stands around it, or null. The game's fights and foes keep their own names: the Fence Riders are no shop. */
-export function workshopWord(said: string): string | null {
-  const own = [...Object.values(game.content.cases), ...Object.values(game.content.enemies)].map((x) => x.name).sort((a, b) => b.length - a.length);
-  return own.reduce((text, name) => text.replaceAll(name, ""), said).match(WORKSHOP)?.[0] ?? null;
-}
-
-export const tagValue = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
+const tagValue = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
 
 /** A box of `form` at `size` (the box's context, as App gives it). */
 export function boxAt(size: Size, form: Form = "phone") {
@@ -116,25 +108,12 @@ export function redrawOver(store: Store<Shape>, size: Size, form: Form = "phone"
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, ...layers)));
 }
 
-/** A frame drawn on a phone's box with what stands over its page. */
-export const overOnPhone = (id: string, size: Size, kind: InputKind = "touch"): string => redrawOver(drawnAt(id, size, "phone", kind).store, size);
-
 /** A frame drawn on a phone's box. */
 export const onPhone = (id: string, size: Size, kind: InputKind = "mouse", then?: (store: Store<Shape>) => void) => drawnAt(id, size, "phone", kind, then);
 
 /** The opening tags in markup that carry every attribute given (a value of null: the attribute at all). */
 export const tagsWith = (markup: string, attrs: Readonly<Record<string, string | null>>): string[] =>
   [...markup.matchAll(/<[a-z][^>]*>/g)].map((m) => m[0]).filter((t) => Object.entries(attrs).every(([k, v]) => (v === null ? new RegExp(` ${k}(=|[ >])`).test(t) : t.includes(`${k}="${v}"`))));
-
-/** A tag's box as its style places it. */
-export const boxOf = (tag: string): Rect => {
-  const n = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)(?:px|(?=[;"]))`).exec(tag)?.[1]);
-  return { x: n("left"), y: n("top"), w: n("width"), h: n("height") };
-};
-
-/** Markup or a sheet as it stands at the TEXT setting's Normal: each size the player may have larger (client/text.ts) as the px it is drawn at. */
-export const atNormal = (html: string): string =>
-  html.replace(/calc\((\d+(?:\.\d+)?)px \+ \d+(?:\.\d+)?px \* var\(--text-more, 0\)\)/g, "$1px").replace(/min\((\d+(?:\.\d+)?)px, (\d+(?:\.\d+)?)px\)/g, (_, a: string, b: string) => `${Math.min(Number(a), Number(b))}px`);
 
 /** Text as React's markup escapes it. */
 export const esc = (x: string): string => x.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

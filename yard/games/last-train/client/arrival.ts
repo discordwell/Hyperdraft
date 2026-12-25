@@ -99,7 +99,7 @@ export function comesNow(caseId: string, fight: string, keeps: boolean, at = Dat
 export const fightOf = (m: Pick<Model, "shell">, day: number): string => `${m.shell.session}:${day}`;
 
 /** How a fight's foe comes; null for a fight whose foes only come. */
-export function comingOf(enc: Pick<EncounterView, "case" | "enemies">, settings: Pick<Settings, "motion" | "speed">, again: boolean): Coming | null {
+function comingOf(enc: Pick<EncounterView, "case" | "enemies">, settings: Pick<Settings, "motion" | "speed">, again: boolean): Coming | null {
   const caseId = enc.case.id as string;
   if (HARD.has(caseId)) {
     const off = levelOf(settings.motion) === "off";

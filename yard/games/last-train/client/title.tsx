@@ -55,10 +55,10 @@ import { TRIAL, isTrial } from "./trying.ts";
 type Props = ViewProps<Shape>;
 
 /** The pitch's line, the bible's `title/line`. */
-export const TITLE_LINE: string = story.strings?.find((s) => s.path === "title/line")?.text ?? "";
+const TITLE_LINE: string = story.strings?.find((s) => s.path === "title/line")?.text ?? "";
 
 /** What the two marks say behind a hover: whose marks they are. */
-export const MARK_TIPS = {
+const MARK_TIPS = {
   railway: { title: "CowTrain", line: "The Devil's railway. Every herd rides it in, and nobody rides it out. Until you." },
   authority: { title: "CowTrans", line: "The Devil's authority over every road and rail out here. Its rules are a load of bull." },
 } as const;
@@ -82,7 +82,7 @@ function Mark(props: { readonly artKey: string; readonly alt: string; readonly t
 }
 
 /** What the page says to somebody who comes from the tutorial. */
-export const READY: Readonly<Record<Ready, string>> = { won: "You're ready", lost: "Once more?" };
+const READY: Readonly<Record<Ready, string>> = { won: "You're ready", lost: "Once more?" };
 
 /** The bosses to open directly, where the address asks for them (trying.ts). */
 function Trial(props: { readonly left: number; readonly top: number }) {

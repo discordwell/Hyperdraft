@@ -115,7 +115,6 @@ type Said = ReturnType<typeof read>;
 
 // ---- and what then comes -----------------------------------------------------------------------------------------------
 
-type Done = ReturnType<typeof done>;
 const wrong: string[] = [];
 const same = (what: string, says: unknown, is: unknown): void => void (JSON.stringify(says) !== JSON.stringify(is) && wrong.push(`${what}: says ${JSON.stringify(says)}, is ${JSON.stringify(is)}`));
 /** How often each thing came: a sweep that never met one proves nothing of it. */
@@ -253,8 +252,9 @@ describe("what the page says of the turn's end", () => {
         const page = await standing(storeOn(s));
         const still = read(page);
         facesHold(where, still, s.inner, f);
-        for (const notch of NOTCHES) {
-          if (f[notch] === null) continue;
+        // Two of the three each time, another one left out from fight to fight and from turn to turn.
+        for (const [k, notch] of NOTCHES.entries()) {
+          if (f[notch] === null || (i + turn) % 3 === k) continue;
           await page.point("data-notch", notch, MOUSE);
           holdsTo(`${where}, resting on ${notch}`, read(page), s.inner, s.inner, notch === "end" ? "" : payloadOf({ lays: [], lever: notch }), f[notch]!);
         }

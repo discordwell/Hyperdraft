@@ -6,7 +6,7 @@ import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
 
 /** Whether this key press asks the page to go back: Escape, that nobody took, on a page with nothing open over it. */
-export const asksBack = (e: Pick<KeyboardEvent, "key" | "repeat" | "defaultPrevented">, page: Pick<Element, "closest"> | null): boolean => e.key === "Escape" && !e.repeat && !e.defaultPrevented && page !== null && page.closest("[inert]") === null;
+const asksBack = (e: Pick<KeyboardEvent, "key" | "repeat" | "defaultPrevented">, page: Pick<Element, "closest"> | null): boolean => e.key === "Escape" && !e.repeat && !e.defaultPrevented && page !== null && page.closest("[inert]") === null;
 
 /** Goes `back` on Escape for as long as the page the ref is on stands. */
 export function useEscape(back: () => void): RefObject<HTMLDivElement | null> {

@@ -61,7 +61,7 @@ export function wheelsOf(art: string): { readonly behind: number; readonly befor
  * How far before its feet a foe's picture at work ends, in shares of its height at rest: what it strikes with is painted
  * there (the slag out of a ladle's lip), and may reach much further than it does at rest.
  */
-export function worksTo(art: string): number {
+function worksTo(art: string): number {
   const id = art.replace(/^enemy\//, "");
   const [rest, work] = [SIZES[`char.${id}.idle`]?.box, SIZES[`char.${id}.attack`]?.box];
   const feet = FEET[id]?.["attack"] ?? FEET[id]?.["idle"];

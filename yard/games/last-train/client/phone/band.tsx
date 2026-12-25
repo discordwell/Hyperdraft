@@ -77,7 +77,7 @@ export const HandTab = (props: TabProps) => <Tab {...props} flying={useFlying(pr
  * (a player's run on a phone, 2026-12-23) the hand was names and costs, and what a card did took a press on each; (filmed,
  * 2026-12-23) a card dealt lay in its place already as its copy flew there from the pile.
  */
-export function Tab(props: TabProps & { readonly flying?: boolean; readonly rests?: boolean; readonly couples?: boolean; readonly does?: readonly Does[] | undefined }) {
+function Tab(props: TabProps & { readonly flying?: boolean; readonly rests?: boolean; readonly couples?: boolean; readonly does?: readonly Does[] | undefined }) {
   const { card, up } = props;
   const { face } = card;
   const { px, lines, over } = props.written;

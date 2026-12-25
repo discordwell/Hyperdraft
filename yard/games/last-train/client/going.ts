@@ -152,13 +152,13 @@ function countsOf(was: Observation, page: Observation, now: BarNumbers, hpWas: n
 }
 
 /** What a count shows `t` ms after its page came. */
-export function countAt(c: Count, t: number): number {
+function countAt(c: Count, t: number): number {
   if (t >= c.at + c.ms) return c.to;
   return t <= c.at ? c.from : Math.round(c.from + ((c.to - c.from) * (t - c.at)) / c.ms);
 }
 
 /** Whether a step is a drink at the station she stands at. */
-export const drinks = (was: Observation, now: Observation): boolean => was.screen.view === "board" && now.screen.view === "board" && was.legal.some((l) => l.action.t === "offDuty") && now.run.hp > was.run.hp;
+const drinks = (was: Observation, now: Observation): boolean => was.screen.view === "board" && now.screen.view === "board" && was.legal.some((l) => l.action.t === "offDuty") && now.run.hp > was.run.hp;
 
 /** What a step leads to, where it plays on the page it was taken on and what it gives is there from the press on: Buck's card, taken as she rolls to her first fight, and a drink. */
 function rollsWith(m: Model): LtObs | null {
@@ -172,7 +172,7 @@ function rollsWith(m: Model): LtObs | null {
  * Regression (a film, 2026-12-23): at a station it rose to 75 as she drank, fell back to the 49 before it as the page
  * went, and counted up again.
  */
-export function shownNow(m: Model, has: BarNumbers, pace = paceOf(m.shell), clock = performance.now()): { readonly n: BarNumbers; readonly runs: boolean } {
+function shownNow(m: Model, has: BarNumbers, pace = paceOf(m.shell), clock = performance.now()): { readonly n: BarNumbers; readonly runs: boolean } {
   const rolls = rollsWith(m);
   const page = rolls ?? pageObs(m);
   const now = rolls === null ? has : { ...has, deck: deckOf(rolls.inner), hp: rolls.inner.run.hp };
@@ -201,7 +201,7 @@ export function shownNow(m: Model, has: BarNumbers, pace = paceOf(m.shell), cloc
 // ---- copies -----------------------------------------------------------------------------------------------------------
 
 /** What a reader of the page finds a thing by: a copy has none of it. */
-export const NAMES = ["data-region", "data-zone", "data-part", "data-control", "data-action-key", "data-action-name", "data-action-label", "data-move-on", "data-way", "data-card", "data-card-uid", "data-card-zone", "data-drop", "data-value-of", "data-stop", "data-stop-state", "data-held", "data-engine", "data-choice", "data-tip-clear", "id", "role", "aria-label", "aria-live", "tabindex"];
+const NAMES = ["data-region", "data-zone", "data-part", "data-control", "data-action-key", "data-action-name", "data-action-label", "data-move-on", "data-way", "data-card", "data-card-uid", "data-card-zone", "data-drop", "data-value-of", "data-stop", "data-stop-state", "data-held", "data-engine", "data-choice", "data-tip-clear", "id", "role", "aria-label", "aria-live", "tabindex"];
 
 /** A copy's own movements by the sheet begin anew with it: each is set on from where it stood, one that has ended at its end. Regression (a film, 2026-12-23): her train, long come to a stand at a stop, stood 200 px off its place as the stop's page went. */
 function goesOn(from: Element, copy: HTMLElement | SVGElement): void {
@@ -765,7 +765,7 @@ function holds(copy: HTMLElement, moves: readonly Animation[], stays: number): v
  * first run, 2026-12-24): the shell had put the land and the page in one box (StepBack.tsx), the page left was laid under
  * that box and so under the land, and for a day every page that rolls away was gone in one picture.
  */
-export function layerOf<T extends { readonly parentElement: T | null; contains(x: T | null): boolean }>(bar: T, app: T, land: T | null): T | null {
+function layerOf<T extends { readonly parentElement: T | null; contains(x: T | null): boolean }>(bar: T, app: T, land: T | null): T | null {
   let layer: T | null = bar;
   while (layer !== null && layer.parentElement !== app && !(land !== null && layer.parentElement?.contains(land) === true)) layer = layer.parentElement;
   return layer;
@@ -817,7 +817,7 @@ function goesOver(copy: HTMLElement, pace: number): void {
   arm.animate([], GOES.pulls * ARM_LANDS * pace).onfinish = () => sayTouch("back", { kind: "control", id: PULLED_HEARD });
 }
 /** The arm pulled over all its notches, in degrees, as the lever's own moves have it (lever.tsx `PULL`). */
-export const ARM_LANDS = 0.64;
+const ARM_LANDS = 0.64;
 const ARM_GOES = [[0, 0], [0.3, 36], [ARM_LANDS, 68.5], [0.84, 62.5], [1, 64]] as const;
 /** What the hand hears as it lands. */
 export const PULLED_HEARD = "lever:over";
@@ -968,7 +968,7 @@ function pours(app: HTMLElement, pace: number): Spot {
  * open sets off sooner, and brakes all the way: it is seen no later. Regression (the look at the won fight, 2026-12-24): it
  * waited as long as the cards of a page do and then came 620 px in one picture, and was heard to roll in after that.
  */
-export function arrives(i: number, by: { readonly along: boolean; /** How long the land lies open before the first of them, ms at Normal. */ readonly waits: number }, pace: number): { readonly delay: number; readonly duration: number; readonly seen: number; readonly easing: string; readonly brakes: boolean } {
+function arrives(i: number, by: { readonly along: boolean; /** How long the land lies open before the first of them, ms at Normal. */ readonly waits: number }, pace: number): { readonly delay: number; readonly duration: number; readonly seen: number; readonly easing: string; readonly brakes: boolean } {
   const [delay, duration] = [(by.waits + GOES.apart * i) * pace, (by.along ? GOES.runs : GOES.rises) * pace];
   const seen = delay + 0.4 * duration;
   if (!by.along || by.waits === 0) return { delay, duration, seen, easing: "cubic-bezier(.16, .84, .3, 1)", brakes: false };
@@ -1068,7 +1068,7 @@ export const CAR_STANDS_HEARD = "offer:stands";
  * (a film, 2026-12-23): one who pressed on and on where the last foe had stood brought the cards with one press and took
  * one, unread, with the next. `then`: told how many ms sooner it comes.
  */
-export function opensAt(moves: readonly Pick<Animation, "currentTime">[], opens: number, on: EventTarget = window, then?: (sooner: number) => void): () => void {
+function opensAt(moves: readonly Pick<Animation, "currentTime">[], opens: number, on: EventTarget = window, then?: (sooner: number) => void): () => void {
   const press = (e: Event): void => {
     end();
     const left = opens - Number(moves[0]!.currentTime ?? opens);
@@ -1121,7 +1121,7 @@ let opening: readonly Animation[] = [];
  * chart comes up first, and has landed before it moves; it is whole as soon as ever. Regression (the look at the wagon,
  * 2026-12-23): it was over the lever 100 ms after the pull, and the arm landed, and was heard, under the paper.
  */
-export function opensFor(pulled: boolean): { readonly waits: number; readonly ms: number } {
+function opensFor(pulled: boolean): { readonly waits: number; readonly ms: number } {
   const waits = pulled ? GOES.pulls * ARM_LANDS : 0;
   return { waits, ms: GOES.opens - waits };
 }

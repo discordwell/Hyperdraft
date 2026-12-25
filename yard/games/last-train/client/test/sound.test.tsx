@@ -1,7 +1,7 @@
 // What a player hears: a press once and at once, a carriage torn off as what it is, and nothing with the sound off. What
 // each sounds like is heard from its file and measured by the audio report.
 
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { installAudio } from "../../../../packages/shell/src/audio/install.ts";

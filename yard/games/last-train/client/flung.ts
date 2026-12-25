@@ -34,7 +34,7 @@ export interface Flung {
 const f = (thing: string, way: Way, goes: Goes, by: Strike, n?: number): Flung => ({ thing, way, goes, by, ...(n === undefined ? {} : { n }) });
 
 /** By card: what its blows throw, one after another and round again, as it is played and as its carriage strikes; one list where they are the same. */
-export const FLUNG: Readonly<Record<string, { readonly played: readonly Flung[]; readonly coupled: readonly Flung[] } | readonly Flung[]>> = {
+const FLUNG: Readonly<Record<string, { readonly played: readonly Flung[]; readonly coupled: readonly Flung[] } | readonly Flung[]>> = {
   headbutt: { played: [f("daisy", "butts", "back", "by.brow")], coupled: [f("ram_head", "butts", "back", "by.brow")] },
   ash_hopper: [f("ash", "pours", "spreads", "by.fire")],
   barbed_wire: [f("barb", "loops", "back", "by.whip")],

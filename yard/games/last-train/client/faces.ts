@@ -2,7 +2,7 @@
 // drawer, the Cash Cow's crate, and the least a page draws one at. A face says a Play and a Couple, so it holds about
 // twice a one-face card's words; each size here keeps at least three quarters of the card's picture with its words at
 // the shell's least size (the shell's Card cuts the picture window, never the words), and the least face its words
-// whole. test/faces.test.tsx holds every size to every card's words, measured or estimated.
+// whole. test/hand.test.tsx holds the least one to every card's words, measured or estimated.
 //
 // Regression (early slice, verifier r1 finding 1): the drawer drew 104 by 146 faces and the crate 128 by 180, and Steam
 // Hammer's picture went to a hairline, Bellows's to a strip.
@@ -33,7 +33,7 @@ export const BILLED_CARD = { w: 150, h: 220 } as const;
 
 /**
  * The least face a page draws a card at: every card's words stand whole in it, its picture cut as far as it must be
- * (test/faces.test.tsx holds every width from here to the hand's to every card's words, measured or estimated). A page
+ * (test/hand.test.tsx holds this one to every card's words, measured or estimated). A page
  * with more cards than its width holds at this face scrolls them rather than draw them smaller. Regression (the slice's
  * gate, 2026-12-15, screen.clipping): the Cash Cow's pick of the deck drew 93 by 136 faces at 1024 by 768 and 81 by 121
  * at 1280 by 720, the engine shed 96 by 146 at 1024 by 768, and the Ash Hopper's words ran 2 to 20 px past their box.

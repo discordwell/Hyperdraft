@@ -29,7 +29,7 @@ const worthOf = (a: TurnAhead): Worth => [
 const beats = (a: Worth, b: Worth): boolean => a.every((n, i) => n >= b[i]!) && a.some((n, i) => n > b[i]!);
 
 /** Those that leave more than some other place does, and no less than any: none where all are alike. Pure. */
-export function worthMore<K>(places: ReadonlyMap<K, Worth>): ReadonlySet<K> {
+function worthMore<K>(places: ReadonlyMap<K, Worth>): ReadonlySet<K> {
   const all = [...places];
   return new Set(all.filter(([, w]) => all.some(([, v]) => beats(w, v)) && !all.some(([, v]) => beats(v, w))).map(([k]) => k));
 }

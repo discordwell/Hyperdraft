@@ -3,7 +3,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
+import { newRun, seed } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { IntroPanel } from "../../../../packages/shell/src/app/Intro.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";

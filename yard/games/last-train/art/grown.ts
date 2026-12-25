@@ -57,7 +57,7 @@ const PARTS = ["name", "paint", "coat", "like", "wide", "who", "look", "poses", 
 const byName = <T>(o: Readonly<Record<string, T>>): Record<string, T> => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 /** The file's text, the same for the same words and pictures whichever went in first. */
-export function grownFile(g: Omit<Grown, "//">): string {
+function grownFile(g: Omit<Grown, "//">): string {
   const words = (rows: Readonly<Record<string, object>>): object => byName(Object.fromEntries(Object.entries(rows).map(([id, r]) => [id, Object.fromEntries(PARTS.flatMap((p) => ((r as Record<string, unknown>)[p] === undefined ? [] : [[p, (r as Record<string, unknown>)[p]]])))])));
   const taken = Object.fromEntries(Object.entries(g.taken).map(([folder, names]) => [folder, byName(names)]));
   return `${JSON.stringify({ "//": HEAD, cards: words(g.cards), foes: words(g.foes), riders: words(g.riders), fittings: words(g.fittings), panels: words(g.panels), taken, refused: byName(g.refused) }, null, 1)}\n`;

@@ -66,7 +66,7 @@ export type Laid = {
 };
 
 /** What makes two cards of the deck copies: the same card at the same tier, the same face, riding the same Berth, with or without his bill. */
-export const copyOf = (c: CardFaceView, berth: number | undefined, billed = false): string => JSON.stringify([c.card, c.name, c.text, c.cost, c.tierMark.word, c.tierMark.plus, berth ?? null, billed]);
+const copyOf = (c: CardFaceView, berth: number | undefined, billed = false): string => JSON.stringify([c.card, c.name, c.text, c.cost, c.tierMark.word, c.tierMark.plus, berth ?? null, billed]);
 
 /** The flatcar a card of the deck rides as a Berth's card, by its uid, or undefined. */
 export const berthOfCard = (o: Pick<LtObs, "berths"> | null, uid: number): number | undefined => o?.berths?.find((b) => b.card === uid)?.flatcar;

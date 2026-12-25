@@ -25,7 +25,7 @@ const QUICK = [field(70, 15485863), field(70, 32452843)] as const;
 const say = (p: Pt): string => `${Math.round(p[0] * 10) / 10} ${Math.round(p[1] * 10) / 10}`;
 
 /** A path's data bent: `far` px at the most by the slow field, `more` by the quick one. Knows M, L, l, H, V, Q, C and Z. */
-export function bent(d: string, far: number, more = 0): string {
+function bent(d: string, far: number, more = 0): string {
   const to = (p: Pt): Pt => [p[0] + SLOW[0](p) * far + (more === 0 ? 0 : QUICK[0](p) * more), p[1] + SLOW[1](p) * far + (more === 0 ? 0 : QUICK[1](p) * more)];
   const line = (a: Pt, b: Pt): string => {
     const long = Math.hypot(b[0] - a[0], b[1] - a[1]);

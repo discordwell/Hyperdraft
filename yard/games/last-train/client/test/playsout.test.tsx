@@ -32,10 +32,10 @@ import { client } from "../index.tsx";
 import { makeScenery } from "../rail/scenery.ts";
 import { stageScene } from "../scene.tsx";
 import type { LtState, Model, Shape } from "../shape.tsx";
-import { DROP, FIG, ZONE } from "../shape.tsx";
+import { FIG, ZONE } from "../shape.tsx";
 import { presentedHand, waysOf } from "../table.tsx";
 import { boxAt, drawnAt, scripted } from "./page-at.tsx";
-import { begun, changed, encOf, press } from "./play.ts";
+import { begun, changed, press } from "./play.ts";
 
 /** The page's clock, moved by the test and never held: the page waits for its figures on it as in the browser. */
 class Running extends ManualClock {

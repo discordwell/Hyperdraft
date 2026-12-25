@@ -102,7 +102,7 @@ function joined(placed: Placed, own: number, next: number | null, rack: Rack, re
 }
 
 /** The hand's places in a fight, step by step: for a component to keep one of (`useSeats`). */
-export class HandSeats<C extends { readonly uid: number }> {
+class HandSeats<C extends { readonly uid: number }> {
   private now: Seated | null = null;
   /** The cards that had a place in this laying of the hand, and how the places stood each time, by whose they were. */
   private laid = "";

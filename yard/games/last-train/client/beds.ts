@@ -11,7 +11,7 @@ import { standsOf } from "../content/keys.ts";
 import type { LtObs } from "./shape.tsx";
 
 /** What the page's music follows, as bits of `BedAt.part`. */
-export const PART = { fire: 1, late: 2, bossNext: 4, lost: 8, low: 16, comes: 32, rides: 64, coupled: 128 } as const;
+const PART = { fire: 1, late: 2, bossNext: 4, lost: 8, low: 16, comes: 32, rides: 64, coupled: 128 } as const;
 
 /** Under this share of his health a boss is in his last third. */
 const LATE = 1 / 3;

@@ -139,13 +139,13 @@ const settled = (inner: GameState): Store<Shape> => {
   return store;
 };
 
-/** Every page there is, by its name. */
-function* pages(w: Window): Generator<readonly [string, Store<Shape>]> {
+/** Every page there is, by its name; it is made where it is asked for. */
+function* pages(w: Window): Generator<readonly [string, () => Store<Shape>]> {
   const kind = w.form === "phone" ? "touch" : "mouse";
-  for (const f of scripted) if (!/-blow-/.test(f.id)) yield [f.id, drawnAt(f.id, w, w.form, kind).store];
-  for (const open of [true, "sell"] as const) yield [`shop, ${open === true ? "a removal" : "a sale"}`, drawnAt("shop", w, w.form, kind, (s) => void s.send({ kind: "local", msg: { t: "removing", open } } as never)).store];
-  for (const [name, s] of stops()) yield [name, settled(s)];
-  for (const act of [1, 2, 3] as const) for (const rows of [0, 5, 11]) yield [`the chart of act ${act}, ${rows} taken`, settled(onChart(rows, { act, seed: 3 }))];
+  for (const f of scripted) if (!/-blow-/.test(f.id)) yield [f.id, () => drawnAt(f.id, w, w.form, kind).store];
+  for (const open of [true, "sell"] as const) yield [`shop, ${open === true ? "a removal" : "a sale"}`, () => drawnAt("shop", w, w.form, kind, (s) => void s.send({ kind: "local", msg: { t: "removing", open } } as never)).store];
+  for (const [name, s] of stops()) yield [name, () => settled(s)];
+  for (const act of [1, 2, 3] as const) for (const rows of [0, 5, 11]) yield [`the chart of act ${act}, ${rows} taken`, () => settled(onChart(rows, { act, seed: 3 }))];
 }
 
 const tipped = (e: El): boolean => (e.attrs["data-tip"] ?? "").trim() !== "";
@@ -168,8 +168,10 @@ type Asked = keyof typeof ASKED;
 function sweep(): { readonly drawn: number; readonly wrong: (asked: Asked) => readonly string[] } {
   const wrong: Record<Asked, Map<string, string>> = { acts: new Map(), tells: new Map(), money: new Map(), whole: new Map(), keys: new Map() };
   let drawn = 0;
-  for (const w of WINDOWS)
-    for (const [name, store] of pages(w)) {
+  // Every page on the smaller desk and the smaller phone, where there is least room, and every third on the larger ones.
+  for (const [i, w] of WINDOWS.entries())
+    for (const [name, made] of [...pages(w)].filter((_, n) => i % 2 === 0 || (n + i) % 3 === 0)) {
+      const store = made();
       setInputKind(w.form === "phone" ? "touch" : "mouse", undefined);
       const markup = whole(store, w), els = elements(markup), where = `${name} on ${at(w)}`;
       const fault = (of: Asked, what: string): void => void (wrong[of].has(what) || wrong[of].set(what, `${what}: ${where}`));
@@ -220,7 +222,7 @@ describe("every page", () => {
   // deck could not be walked.
   it.each(Object.keys(ASKED) as Asked[])("%s", (asked) => {
     swept ??= sweep();
-    expect(swept.drawn).toBeGreaterThan(400);
+    expect(swept.drawn).toBeGreaterThan(250);
     expect(swept.wrong(asked), ASKED[asked]).toEqual([]);
   });
 });

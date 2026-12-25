@@ -208,7 +208,7 @@ function Won(props: Props & { readonly o: Observation }) {
  * at the back of the cab, or at the front where somebody rides the coal. Regression (a look at a lost run's page,
  * 2026-12-23): it stood behind the cab, over whoever rode the first carriage.
  */
-export function answerAt(m: Props["model"], box: DesignBox, px: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly along: number; readonly toward: "left" | "right" } {
+function answerAt(m: Props["model"], box: DesignBox, px: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly along: number; readonly toward: "left" | "right" } {
   const { l, up } = landLay(m, box, lostUnder(box));
   const [w, h, tail, wide] = box.form === "phone" ? [(px * 105) / 13.5, (px * 30) / 13.5, 13, 14] : [(px * 198) / 26, (px * 57) / 26, 24, 26];
   const E = l.engine.box;

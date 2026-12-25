@@ -32,7 +32,7 @@ type Props = ViewProps<Shape>;
 export const startName = (id: StartId): string => game.content.cases[fight(STARTS[id].fight)]!.name;
 
 // 2026-12-24: the line on the title, the words asked for in place of the first ones, which did not say what it is: keep them.
-export const START_LINK = "One fight with a finished train";
+const START_LINK = "One fight with a finished train";
 
 // ---- the title's quiet line --------------------------------------------------------------------------------------------
 

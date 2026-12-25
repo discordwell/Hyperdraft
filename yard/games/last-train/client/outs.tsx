@@ -20,7 +20,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 type Props = ViewProps<Shape>;
 
 /** Over Daisy's deck, on the button that takes the card picked, and said by that button. */
-export const REMOVE_WORDS = { ask: "Remove a card", gone: "Gone for good.", take: "Remove it" } as const;
+const REMOVE_WORDS = { ask: "Remove a card", gone: "Gone for good.", take: "Remove it" } as const;
 /** Said over the cards to sell. Regression (a player's run, 2026-12-23): two of fifteen stood there, and no word of the rest. */
 export const SELL_UNDER = "She buys none you started with.";
 
@@ -69,7 +69,7 @@ export function outOver(m: Model): Laying | null {
 const takesHead = (left: number): string => (left > 1 ? `Remove up to ${left} cards` : REMOVE_WORDS.ask);
 
 /** Her whole deck laid out for a card to be taken, in its own order: one that stays in stands dim in its place and says why. `price`: what taking one costs, on its button. */
-export function outLaid(o: LtObs, keyOf: (uid: number) => ActionKey | null, price: number | null): readonly Laid[] {
+function outLaid(o: LtObs, keyOf: (uid: number) => ActionKey | null, price: number | null): readonly Laid[] {
   return wholeDeck(o).map((copies): Laid => {
     const uid = copies.at(-1)!;
     const key = keyOf(uid);

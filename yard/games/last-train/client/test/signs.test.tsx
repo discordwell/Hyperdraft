@@ -5,9 +5,12 @@ import { describe, expect, it } from "vitest";
 import { SIGN_SAYS } from "../foe-signs.ts";
 import { client } from "../index.tsx";
 import { drawnAt } from "./page-at.tsx";
+import type { Sign } from "./signs.tsx";
 import { isNumber, pagesOf, sentencesIn, wordsIn } from "./signs.tsx";
 
-const all = (["desk", "phone"] as const).flatMap((form) => [...pagesOf(form)].flatMap((p) => p.signs));
+let seen: readonly Sign[] | undefined;
+/** Every sign there is, drawn in the first test, so that the file is known for as long as it takes and is begun early. */
+const all = () => (seen ??= (["desk", "phone"] as const).flatMap((form) => [...pagesOf(form)].flatMap((p) => p.signs)));
 /** The skull stamped on a foe felled before it can act lets the pointer through to the foe, whose own words say it falls. */
 const THROUGH = "on a foe: it falls";
 const MOST = { sentences: 2, words: 26 } as const;
@@ -15,17 +18,17 @@ const MOST = { sentences: 2, words: 26 } as const;
 // The owner, 23 December, 5.129: "an icon with numbers is all you need", and what it means where it is pointed at.
 describe("a sign on a page", () => {
   it("is explained where it is pointed at, by mouse and by finger, whatever its picture or number", () => {
-    const mute = all.filter((s) => s.says === null && (s.glyph !== null || isNumber(s)) && s.place !== THROUGH);
+    const mute = all().filter((s) => s.says === null && (s.glyph !== null || isNumber(s)) && s.place !== THROUGH);
     expect([...new Set(mute.map((s) => `${s.form} ${s.page}: ${s.glyph ?? s.text}, ${s.place}`))]).toEqual([]);
   });
 
   it("is explained in two sentences at most, each thing it says on a line of its own", () => {
-    const long = all.flatMap((s) => (s.says?.line ?? "").split("\n").filter((l) => sentencesIn(l) > MOST.sentences || wordsIn(l) > MOST.words).map((l) => `${s.says!.title}: ${l}`));
+    const long = all().flatMap((s) => (s.says?.line ?? "").split("\n").filter((l) => sentencesIn(l) > MOST.sentences || wordsIn(l) > MOST.words).map((l) => `${s.says!.title}: ${l}`));
     expect([...new Set(long)]).toEqual([]);
   });
 
   it("is seen for every foe's every move, with a picture that is that move's alone", () => {
-    const drawn = new Set(all.map((s) => s.glyph));
+    const drawn = new Set(all().map((s) => s.glyph));
     expect(Object.keys(SIGN_SAYS).filter((g) => !drawn.has(g))).toEqual([]);
     const pictures = Object.entries(client.glyphs as Readonly<Record<string, { readonly svg: string; readonly title: string }>>);
     for (const by of ["svg", "title"] as const) expect(pictures.filter(([, g], i) => pictures.findIndex(([, x]) => x[by] === g[by]) !== i).map(([name]) => name), by).toEqual([]);

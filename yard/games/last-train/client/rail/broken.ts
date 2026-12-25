@@ -28,7 +28,7 @@ type Shape = readonly (readonly [x: number, y: number])[];
  * The outlines of the pieces, px of the painting from its painted part's left end and top: what stands on the deck, from
  * one end of it to the other, in lengths as even as can be. A carriage with nothing on its deck breaks along its middle.
  */
-export function shapesOf(o: Pick<Outline, "long" | "tops" | "deck">): readonly Shape[] {
+function shapesOf(o: Pick<Outline, "long" | "tops" | "deck">): readonly Shape[] {
   const high = Math.max(...o.tops);
   const stands = [...o.tops].map((top, i) => (top > o.deck + 0.12 * high ? i / COLS : -1)).filter((u) => u >= 0);
   const [from, to] = stands.length < 4 ? [0.06, 0.94] : [Math.max(0, stands[0]! - 0.02), Math.min(1, stands.at(-1)! + 0.02)];

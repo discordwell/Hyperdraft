@@ -55,7 +55,7 @@ const MOUTH = { ox: { x: 0.13, y: 0.32 }, stoker: { x: 0.58, y: 0.25 } } as cons
 const CLINKER = castName("stoker");
 
 /** What a finger is told, about as wide as it stands on a phone. */
-export const HOW_W = 142;
+const HOW_W = 142;
 
 export type GiftLay = Near & {
   readonly cards: readonly Rect[];
@@ -69,7 +69,7 @@ export type GiftLay = Near & {
 };
 
 /** The cab with `n` cards on its floor, `says` said by Buck and `first` by Clinker before him, as drawn (1728 by 934; a phone 844 by 390) and for any other window. */
-export function giftLay(box: DesignBox, n: number, says: readonly string[], first: readonly string[] = [], tx: TextPx = DRAWN_PX): GiftLay {
+function giftLay(box: DesignBox, n: number, says: readonly string[], first: readonly string[] = [], tx: TextPx = DRAWN_PX): GiftLay {
   const near = nearOf(box);
   const { phone, s, u, top } = near;
   const { w, h } = box.size;

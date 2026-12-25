@@ -129,7 +129,7 @@ type Props = ViewProps<Shape>;
  * plays; all of the energy for one that takes health for the rest. A lay's cost is the engine's, so the mark claims no
  * lay. None for a card with no play now or no cost.
  */
-export function costSays(h: { readonly cost: number | null; readonly health?: number | undefined }, plays: readonly { readonly key: ActionKey }[], energy: number): Says | null {
+function costSays(h: { readonly cost: number | null; readonly health?: number | undefined }, plays: readonly { readonly key: ActionKey }[], energy: number): Says | null {
   if (h.cost === null || plays.length === 0) return null;
   return { what: "costs", of: "energy", n: h.health === undefined ? h.cost : energy, on: plays.map((p) => p.key) };
 }
@@ -167,7 +167,7 @@ const COUNT = { glyph: 18, px: 20, gap: 4, near: 1, edge: 2 } as const;
  * How a count's two figures stand beside its glyph in a box `w` wide: as large as the player has them, as far as they fit.
  * Regression (a stranger's look, 2026-12-24): at Largest the piles' numbers ran over their boxes' edges.
  */
-export function countIn(w: number, tx: TextPx): { readonly gap: number; readonly px: number } {
+function countIn(w: number, tx: TextPx): { readonly gap: number; readonly px: number } {
   const at = (gap: number) => ({ gap, px: fitPx(2, COUNT.px, w - 2 * COUNT.edge - COUNT.glyph - gap, tx, "digits") });
   const apart = at(COUNT.gap);
   return apart.px < tx(COUNT.px) ? at(COUNT.near) : apart;
@@ -178,7 +178,7 @@ export function countIn(w: number, tx: TextPx): { readonly gap: number; readonly
  * ever may (`rowFit`) in the arrangement it has at Normal. `fs`: a plate's own least size (`usePlateText`).
  * Regression (a stranger's look, 2026-12-24): at Largest the most of a health grew, and what is left of it did not.
  */
-export function platesU(rows: readonly { readonly w: number; readonly h: number; readonly max: number }[], u: number, tx: TextPx, fs: (px: number) => number): number {
+function platesU(rows: readonly { readonly w: number; readonly h: number; readonly max: number }[], u: number, tx: TextPx, fs: (px: number) => number): number {
   const holds = (r: (typeof rows)[number], at: number): boolean => {
     const [was, fit] = [rowFit(r.w, r.max, u, fs), rowFit(r.w, r.max, at, fs)];
     // As high as its numbers on their back, or the low bar under them (ui/plate/Plate.tsx).
@@ -288,7 +288,7 @@ export function Held(props: { readonly o: Observation; /** Those that have answe
  * day), today's fight. Regression (early slice, verifier r1 finding 5): a row with one stop goes straight into it (core
  * days.ts `startDay`), so the chart is never shown that day, and nothing on the fight said where the player was.
  */
-export function whereTip(act: number, day: number, fight: string): { readonly title: string; readonly line: string } {
+function whereTip(act: number, day: number, fight: string): { readonly title: string; readonly line: string } {
   const place = game.content.acts[act - 1]?.name ?? "";
   return { title: `Day ${day} of ${DAYS}${place === "" ? "" : `, ${place}`}`, line: `Today: ${fight}. The end of the line is day ${DAYS}.` };
 }
@@ -303,16 +303,16 @@ function playedFace(card: string, tier: number): readonly Act[] {
  * Whether a card needs a foe, by the card and not by what stands: such a card is aimed with the arrow the whole way, at a
  * foe and at a carriage alike, and never carried (the owner, 2026-12-24).
  */
-export const needsFoe = (card: string, tier: number): boolean => {
+const needsFoe = (card: string, tier: number): boolean => {
   const kind = (KINDS as Readonly<Record<string, (typeof KINDS)[keyof typeof KINDS] | undefined>>)[card];
   return kind?.aimed[Math.min(tier, 1)] === true;
 };
 
 /** Whether a card's played face, at its tier, is a highball from the hand (Open Her Up's "Highball now"). */
-export const playsHighball = (card: string, tier: number): boolean => playedFace(card, tier).some((a) => a.do === "highball");
+const playsHighball = (card: string, tier: number): boolean => playedFace(card, tier).some((a) => a.do === "highball");
 
 /** The Cinders a card's own highball drops with `ran` carriages in it, `fewer` taken off by the fittings: none from a face that says so. */
-export const handCinders = (card: string, tier: number, ran: number, fewer: number): number =>
+const handCinders = (card: string, tier: number, ran: number, fewer: number): number =>
   playedFace(card, tier).some((a) => a.do === "highball" && a.clean !== true) ? cindersThrown(ran, fewer) : 0;
 
 /**
@@ -324,7 +324,7 @@ export const handCinders = (card: string, tier: number, ran: number, fewer: numb
  * nothing said so; T7 r1 p1, first-timer 3, a card with one play ignored a press with one foe and was picked up by it
  * with two.
  */
-export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly over?: number; readonly highball: boolean; readonly cinders?: number; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean; readonly touch?: boolean; readonly health?: number; /** Why it would do nothing played now (mechanics/train/idle.ts). */ readonly idle?: string | null; /** He has played cards before: only what this one does that its face does not say. */ readonly known?: boolean }): string {
+function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly over?: number; readonly highball: boolean; readonly cinders?: number; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean; readonly touch?: boolean; readonly health?: number; /** Why it would do nothing played now (mechanics/train/idle.ts). */ readonly idle?: string | null; /** He has played cards before: only what this one does that its face does not say. */ readonly known?: boolean }): string {
   const over = p.over ?? 0;
   const onlyOver = over > 0 && over === p.lays;
   const place = onlyOver ? "a loaded carriage" : over > 0 ? "a carriage" : "an empty carriage";
@@ -367,7 +367,7 @@ function FreeFlatcar(props: { readonly flatcar: number; readonly rect: Rect; rea
  * `onHook`: a hooked card is still on the hook. Regression (T7 r2 looker-screen 10): the hook car fell in the step that
  * hooked the car, and its words still said the card rode with the hook.
  */
-export function lostLine(l: Lost, card: string, onHook = true): { readonly title: string; readonly line: string } {
+function lostLine(l: Lost, card: string, onHook = true): { readonly title: string; readonly line: string } {
   const who = l.by ?? "";
   // Regression (a player's run, 2026-12-23): Dead Man's Switch, played, destroyed her back carriage, and its mark said a hit got past her Block.
   const [did, where] = l.by === null && l.how === "loose" ? (["one of your own cards destroyed it", ""] as const) : LOST_SAYS[l.how];
@@ -393,13 +393,13 @@ export const HOOK_LOAD = { h: 40, card: 34, gap: 4, over: 4 } as const;
  * Where the cards on the hook stand: over the hook car's plate, at its left end; `h` tall (on a phone a finger's size:
  * regression, last-train-phone verify r1, frames.mjs: it was 40 px tall, a tooltip a finger opens).
  */
-export function hookLoadRect(plate: Rect, cards: number, h: number = HOOK_LOAD.h): Rect {
+function hookLoadRect(plate: Rect, cards: number, h: number = HOOK_LOAD.h): Rect {
   const w = HOOK_LOAD.gap + 22 + cards * (HOOK_LOAD.card + HOOK_LOAD.gap);
   return { x: plate.x, y: plate.y - h - HOOK_LOAD.over, w: Math.min(plate.w, w), h };
 }
 
 /** On a phone, where what the hook car means to do stands over its plate, its cards hang from its hook instead, over the figure's front. Regression (a picture at 667 by 375, 2026-12-23): they hid the sign of its blow. */
-export function phoneHookRect(f: FoeSpot, cards: number): Rect {
+function phoneHookRect(f: FoeSpot, cards: number): Rect {
   const over = hookLoadRect(f.plate, cards, PHONE.tap);
   return f.intent.y <= f.box.y ? over : { ...over, x: f.box.x, y: Math.min(f.box.y, f.intent.y - PHONE_INTENT.h - over.h) };
 }
@@ -446,7 +446,7 @@ export const PLATE_LAYER = { willChange: "opacity" } as const;
  * on the plate's lower half met its Strength chip and opened it; the card was not played.
  */
 export const HELD_AT = "data-held-at";
-export const HELD_AT_RULE = `[${HELD_AT}] .plate [data-tip]:not([data-action-key]), [${HELD_AT}] .plate [data-tip]:not([data-action-key]) * { pointer-events: none; }`;
+const HELD_AT_RULE = `[${HELD_AT}] .plate [data-tip]:not([data-action-key]), [${HELD_AT}] .plate [data-tip]:not([data-action-key]) * { pointer-events: none; }`;
 /** The control in it is a finger's size by itself: with the plate's own padding round it the plate grew over the hand. */
 const PLATE_HELD_AT: CSSProperties = { ...PLATE_LAYER, padding: 0 };
 
@@ -619,7 +619,7 @@ function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f
  * couples while its face said "Swap two carriages. Activate both."; at the whistle it swapped nothing and activated car 2
  * alone.
  */
-export function markedLine(does: string, kind: InputKind = "mouse", stays: StaysFor | null = null, waits = false): string {
+function markedLine(does: string, kind: InputKind = "mouse", stays: StaysFor | null = null, waits = false): string {
   return `${does === "" ? "" : `${does}\n`}Coupled this turn. ${waits ? "It works from your next turn. " : ""}${stays === "foe" ? "It stays here now." : stays === "counted" ? "A card you played counted it, so it stays here." : kind === "touch" ? TAKE_BACK.touch : TAKE_BACK.mouse}`;
 }
 
@@ -755,7 +755,7 @@ function UnderFalls(props: { readonly name: string; readonly says: string; reado
  * cars coupled now, from the back. Regression (T7 r1 p1, first-timer 7): it said "your rearmost cars", and with one card
  * on flatcar 1 Drag 2 stopped that car, behind the tender, which read as a fault.
  */
-export const DRAG_LINE = "That many of your coupled carriages, counted from the back, sit out until a Highball clears it.";
+const DRAG_LINE = "That many of your coupled carriages, counted from the back, sit out until a Highball clears it.";
 
 /** What a count comes to by the player's next choice, after the count: "▸ 4". */
 function Then(props: { readonly of: string; readonly text: string }) {
@@ -832,7 +832,7 @@ function Details(props: { readonly on: boolean; readonly onToggle: () => void; r
  * control of the next turn waits for it. Regression (T7 r1 p1, looker-screen 10): after END TURN at 0 energy the next
  * turn's HIGHBALL (cost 2) stood beside a gauge that still read 0, while the foes' turn played.
  */
-export function onNewestTurn(m: Pick<Props["model"], "obs" | "view">): boolean {
+function onNewestTurn(m: Pick<Props["model"], "obs" | "view">): boolean {
   const newest = encounterOf(m.obs);
   const shown = m.view?.inner.encounter ?? null;
   return newest !== null && shown !== null && newest.turn === shown.turn;
@@ -855,7 +855,7 @@ const PRESSED = "button, a, [role=button], [data-action-key], [data-card-uid], [
  * 2026-12-23): it did so in a fight END TURN won, and nothing in one a card won, whose replay is the player's own and
  * waits for the next thing she does; there is nothing more to do in it.
  */
-export function hurriesFall(m: Pick<Props["model"], "view" | "shell">, on: { closest(what: string): unknown } | null): boolean {
+function hurriesFall(m: Pick<Props["model"], "view" | "shell">, on: { closest(what: string): unknown } | null): boolean {
   const fight = m.view?.inner.encounter ?? null;
   return m.shell.busy && fight !== null && fight.enemies.every((e) => e.hp <= 0) && on?.closest(PRESSED) == null;
 }

@@ -1,7 +1,7 @@
 // The wiki in the game: every tooltip and every foe and fitting has its page, a question of its own its answer, a card what it
 // becomes; and what is hidden from a player stays hidden there.
 
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { cardTextAt, topTier, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -19,7 +19,6 @@ import { TRAIN } from "../../mechanics/types.ts";
 import { runTrain } from "../../test/helpers/chart-walk.ts";
 import type { Run } from "../../test/helpers/road-stops.ts";
 import { between } from "../../test/helpers/road-stops.ts";
-import { stops } from "../../wiki/events.ts";
 import { wikiData } from "../../wiki/index.ts";
 import { HAPPENINGS } from "../../wiki/road.ts";
 import { terms } from "../../wiki/terms.ts";

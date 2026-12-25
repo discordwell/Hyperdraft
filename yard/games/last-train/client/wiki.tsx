@@ -91,9 +91,6 @@ export function foeSigns(kind: string, hard = false): ReturnType<typeof moveSign
   return def === undefined ? [] : moveSigns(game.content, def, hard);
 }
 
-/** A fitting's wiki page by its key (`r:<key>`); null for a key the pack lacks. */
-export const trophyPage = (fitting: string): string | null => (fitting in game.content.relics ? `r:${fitting}` : null);
-
 /** Where a stop of the road is explained, by its kind on the chart; what stands there has a page of its own (`standingPage`). */
 export const roadPage = (kind: string | undefined): string => (kind === "pickup" ? "t:pick-up" : kind === "find" || kind === "wreck" ? "t:wreck" : "t:unknown");
 /** The page of what stands at an Unknown stop, by its scene in the story, or the Devil's ("deal"); null for a stop where nothing does. */
