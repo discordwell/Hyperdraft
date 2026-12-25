@@ -2,8 +2,9 @@
 // goes wrong at first, what helps against each hunter (./helps.ts), and what goes well with a card or a keepsake (./cards.ts,
 // ./keepsakes.ts). The owner, 2026-12-24: "If it provides gameplay hints I think that's actually good."
 //
-// A hint that is not true is worse than none: test/wiki-hints.test.ts plays each one by its name here. Change a line and
-// its proof together. A number stands here only where it is the same on Regular and on Hard.
+// A hint that is not true is worse than none, and nothing plays them: who changes a rule or a hunter reads its lines here
+// again. test/wiki.test.ts holds that each names what the game has. A number stands here only where it is the same on
+// Regular and on Hard.
 
 import type { Hints, Pair, Way } from "../../../packages/wiki/src/hints.ts";
 import { NAMED_CARDS } from "../content/cards.ts";

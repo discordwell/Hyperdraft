@@ -1,6 +1,6 @@
 // What a foe's page says beside its moves (packages/wiki/src/own.ts `OwnPart`), in the game and on the hosted wiki: who it
 // is, what lands turn by turn through its three stages, who comes with it and when, and what it eats. Everything but who it
-// is comes from the hunts' own data (content/foes.ts, content/fights.ts), and test/wiki-foes.test.ts plays each hunt
+// is comes from the hunts' own data (content/foes.ts, content/fights.ts), and test/wiki.test.ts plays each hunt
 // against its page.
 //
 // A foe's moves are told here alone (packages/wiki/src/own.ts `foe`): the kit's words for a move give what is written on it,

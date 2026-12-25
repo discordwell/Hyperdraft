@@ -4,8 +4,8 @@
 // term, `c:` a card, `r:` a keepsake, `e:` a hunter, `u:` a rule or a page of the game's own), the likeliest first, in the
 // game and on the hosted wiki, and the ask box finds one asked in other words by its `also`, which nothing shows.
 //
-// Every answer is played: test/wiki-questions.test.ts holds a proof for each id and fails for a question with none. Change
-// an answer and its proof together. An answer is whole without the page round it, opens with "Yes." or "No." where the
+// An answer that is not true is worse than none. What the words' pages say of a rule is held by test/rules.test.ts; whoever
+// changes a card or a number reads the answers that name it here again. An answer is whole without the page round it, opens with "Yes." or "No." where the
 // question can be answered so, never tells a player how to play, and has its names and numbers from the pack.
 //
 // What is a word's as much as one card's stands on the word's page: RULES lists the questions of a word and a rule, and
