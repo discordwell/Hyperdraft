@@ -57,8 +57,6 @@ const inFight = (s: GameState): boolean => s.screen.screen === "encounter" && s.
 
 /** All the health a press takes, whatever then heals him. */
 const hurt = (s: GameState, payload: string): number => flat(act(s, `endTurn:${payload}`, pack).events).reduce((n, e) => n + (e.e === "hp" && e.unit.unit === "player" ? Math.max(0, -e.delta) : 0), 0);
-/** Here SCP-106 cuts bars once the cage has burst, and the line under END TURN does not count them (found 2026-12-25; take this out once it does). */
-const CUTS_AFTER = "beast_a2_out_106";
 
 /** What the step did, in the words of what stood under the key. */
 function did(s: GameState, payload: string) {
@@ -87,7 +85,7 @@ describe("what stands under END TURN and HOLD DOOR", () => {
             // The bonus of a room he clears by it may heal him at once.
             const costs = o.clears ? hurt(at, o.payload) : is.costs;
             if (o.hits.unknown ? costs < o.costs : costs !== o.costs) wrong.push(`${say}says ${o.costs}, takes ${costs}`);
-            if (is.then !== null && o.does !== "shut" && !o.hits.unknown && c.id !== CUTS_AFTER && is.bars !== o.barsLeft) wrong.push(`${say}${o.barsLeft} bars stay, and ${is.bars} do`);
+            if (is.then !== null && o.does !== "shut" && !o.hits.unknown && is.bars !== o.barsLeft) wrong.push(`${say}${o.barsLeft} bars stay, and ${is.bars} do`);
             if (is.then !== null && o.does === "burst") for (const uid of o.out) {
               // One that is sorry for its hit has walked in again by then.
               const now = thing(is.then, uid);
