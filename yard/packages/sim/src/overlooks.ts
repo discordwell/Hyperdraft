@@ -8,8 +8,11 @@
 //   a button   of the game's own (Last Train's sight, Pelagic's ink), whatever it is used on: the turn is planned as if it
 //              could not be pressed
 //   a foe's    move, as far as it does more than damage: a mark on its hits, a status, Block, somebody it calls. The damage
-//              is not overlooked, for every game's page adds up what the foes' turn will take. Two foes of a kind that show
-//              the same move are one thing
+//              is not overlooked, for every game's page adds up what the foes' turn will take; but a blow the page tells in
+//              words and not as a hit is (Last Train's Company Town), and so is a mark that has a hit do more. Two foes of a
+//              kind that show the same move are one thing
+//
+// Two cards alike in the hand are two things, so about one card in five it overlooks has its like beside it and costs little.
 //
 // It plans in the build's own search, on samples and with a game that lack those things. The fight itself is untouched.
 //
@@ -18,6 +21,7 @@
 //   when it would end its turn and every card left that could still be played is one it overlooked: a card that can be paid
 //       for lies there alone, and nobody ends a turn on that without a look. While another is left it does not look again:
 //       it has thought of that one and let it be. A button is not looked for so
+//   when ending its turn would be its death: whoever adds up what is coming and finds he is dead looks at everything again
 //   when a choice on the screen names the card
 //   when the game refuses what it planned
 //
@@ -27,8 +31,8 @@
 // A kit file: it runs in builds from before it, so a name of core that some lack is looked for first.
 
 import * as core from "@yard/core";
-import type { ActionId, CardUid, Effect, EnemyDef, EnemyId, Game, GameState, LegalAction, Observation, Op } from "@yard/core";
-import { legalAction } from "@yard/core";
+import type { Action, ActionId, CardUid, Effect, EnemyDef, EnemyId, Game, GameState, LegalAction, Observation, Op } from "@yard/core";
+import { legalAction, step } from "@yard/core";
 import type { Bot, Decision } from "../src/bots.ts";
 import type { PublicModel } from "../src/model.ts";
 import { mix, simIn, unit } from "../src/model.ts";
@@ -178,11 +182,21 @@ export class Overlooks implements Bot {
       return this.inner.decide(obs, model);
     }
     if (made.action.t !== "endTurn") return own;
+    if (things.length > 0 && this.dies(model, made.action)) {
+      overlooked.sees(() => true);
+      return this.inner.decide(obs, model);
+    }
     const left = this.cardsLeft(legal, model, made.action.payload);
     const isLeft = (t: Thing): boolean => t.thing === "card" && left.has(t.card);
     if (left.size === 0 || things.filter(isLeft).length < left.size) return own;
     overlooked.sees(isLeft);
     return this.decide(obs, model);
+  }
+
+  /** Whether the turn ended so is the last of the run, as the screen tells it. */
+  private dies(model: PublicModel, action: Action): boolean {
+    const next = step(this.game, model.sample(0), action, { events: false });
+    return next.ok && next.state.screen.screen === "over" && next.state.screen.result === "lost";
   }
 
   /** What the player does that plans without these things. */

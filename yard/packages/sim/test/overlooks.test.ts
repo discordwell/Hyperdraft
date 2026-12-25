@@ -19,7 +19,7 @@ const startsOf = (seeds: readonly number[], edit?: (s: GameState) => void): Game
 const STARTS = startsOf([1, 2]);
 
 /** What is done in a fight, by its key, with what was still overlooked then and the turn. `share` null: the player with nothing laid on it. */
-function fight(start: GameState, share: number | null, most = Infinity): { readonly turn: number; readonly key: string; readonly unseen: readonly Thing[]; readonly card: number | null }[] {
+function fight(start: GameState, share: number | null, most = Infinity): { readonly turn: number; readonly key: string; readonly unseen: readonly Thing[]; readonly card: number | null; readonly dies: boolean }[] {
   const overlooked = new Overlooked(share ?? 1);
   const bot = share === null ? searching(game) : new Overlooks(game, searching, overlooked);
   const did = [];
@@ -27,9 +27,10 @@ function fight(start: GameState, share: number | null, most = Infinity): { reado
     const [obs, model] = [observe(game, s), publicModel(game, s)];
     const { key } = bot.decide(obs, model);
     const { action } = legalAction(game, s, key)!;
-    did.push({ turn: s.screen.enc.turn, key, unseen: share === null ? [] : overlooked.at(obs, model), card: action.t === "play" ? action.card : null });
     const next = step(game, s, action, { events: false });
     if (!next.ok) throw new Error(`refused ${key}`);
+    const dies = next.state.screen.screen === "over" && next.state.screen.result === "lost";
+    did.push({ turn: s.screen.enc.turn, key, unseen: share === null ? [] : overlooked.at(obs, model), card: action.t === "play" ? action.card : null, dies });
     s = next.state;
   }
   return did;
@@ -41,6 +42,14 @@ describe("--overlooks", () => {
     const all = STARTS.map((s) => fight(s, 1));
     for (const { card, unseen } of all.flat()) expect(unseen).not.toContainEqual({ thing: "card", card });
     expect(all.some((did) => new Set(did.flatMap((d) => (d.unseen.length === 0 ? [] : [JSON.stringify(d.unseen)]))).size > 1)).toBe(true);
+  });
+
+  // Promise, 2026-12-25: it dies of what it overlooked on another turn, never with a way out in its hand it did not look at.
+  it("does not end the turn it would die on while anything is overlooked", () => {
+    const hurt = startsOf([1, 2, 3, 4], (s) => void (s.run.hp = 6));
+    const deaths = hurt.flatMap((s) => fight(s, 2)).filter(({ dies }) => dies);
+    expect(deaths.length).toBeGreaterThan(0);
+    for (const { unseen } of deaths) expect(unseen).toEqual([]);
   });
 
   // Promise, 2026-12-24: with nothing overlooked every player plays as it did before there was the flag.
