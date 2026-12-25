@@ -219,9 +219,7 @@ One that stands and only has to get shorter: `client/shared/controls` for what c
 
 ## 6. What nobody runs, and what runs for nobody
 
-- `games/four-dollars/bible/told.test.ts` is in no project of `vitest.config.ts`, so no run of the suite takes it in.
-- `games/four-dollars/art/art.test.ts` (1,605 lines) and `asks.test.ts` run only when asked for by their own config. They hold how pictures were ordered in the first week of December.
-- `noir/summons` (R6), the word scans (R31), `noir/odds`, and the figures of health and damage in `noir/content` and `noir/verify-4a/enemies` hold numbers that are tuned.
+- Gone of the rules' half: `bible/told.test.ts`, which was in no project, so that no run took it in; `art/art.test.ts` and `art/asks.test.ts`, which held how pictures were ordered in the first week of December; `noir/summons`, `noir/odds`, the word scans, and the figures of health and damage in `noir/content` and `noir/verify-4a/enemies`.
 - Gone: what held how something was built (`client/stage/resolution`, `turn-length`, `title-night`), what asked our own notes and tools (`client/shared/facts`, `client/shared/reference`), and the tests of the painting tools.
 
 ## 7. Red as it stands
@@ -232,9 +230,8 @@ The game moved on and the test did not, as far as can be seen from here:
 
 - `client/shared/wiki-looks`: a look in seven words where five are allowed. Counting words is no test (R31).
 - `client/shared/wiki`, two tests: twelve cards with no page, and the signs in the corner.
-- `game/events`, two tests: the wiki's list has the cases in it now; what the sealed letter costs.
+- `game/events`: mended on 25 December, 15:57. The wiki's list has the cases in it now, and the sealed letter is a Junk card.
 - `core/determinism`: a division each in `engine/damage.ts` and `run/door.ts` that does not go through `math.ts`. `core/manifest`: Harrow's names no recorded run any more.
-- `games/four-dollars/art/art.test.ts` does not load ("no enemy augie_diver").
 
 Faults of the game that the new tests of the page found on 25 December. None is a line to mend, so each is left out of its test by name:
 
@@ -289,7 +286,9 @@ Measured on 25 December 2026, 07:31 to 07:56, at 8ee0535179, on one worker of ei
 | `games/four-dollars` (`test`, `art`, `bible`) | 11 | 243 | 2,828 | |
 | **All** | **337** | **6,716** | **60,129** | **20** |
 
-Beside them stand about 5,300 lines of helpers and fixtures that only tests use. Four tests more were skipped. The tests themselves take 25 minutes of one process, loading the files nine more.
+The rules' half after the cleaning, 25 December, 16:40, on the same worker, idle when it began: `noir/` 41 files, 4,158 lines, `game/` 5 files, 930 lines, 527 tests together, 67 seconds, 53 of them `game/run-plan` alone (laying the plan out plays some hundred boards, which is the wiki's own work). Beside them stand 2,500 lines of `game/questions/`, one played proof for each answer the wiki gives (B23).
+
+Beside them stood about 5,300 lines of helpers and fixtures that only tests use. Four tests more were skipped. The tests themselves take 25 minutes of one process, loading the files nine more.
 
 The order for this pass speaks of 392 files and 80,000 lines. That is more than these three folders hold; with `packages/protocol/test` (53 files, 6,053 lines, 342 tests, 1.4 minutes), which plays on Harrow's cards, it is 390 files.
 
@@ -325,5 +324,5 @@ Six of them hold a promise and have to get short, not go: `undo-far.soak`, `anno
 No fault somebody met, no ruling and no promise was found that one of these alone holds. The cleaning can begin with them: read the head of each once, and what turns up gets a line above.
 
 - `client/`: all 25 have been read and have gone, or stand in the lists above.
-- `noir/`, 15 files, 2,373 lines: `card-close`, `cards-legwork-fixer`, `cards-neutral`, `city`, `cold-open`, `dealt`, `deck-kinds`, `examples`, `kit-use`, `lead-hooks`, `lessons`, `query`, `screen-parts`; in `verify-4a` `run`; in `verify` `symbols` (the order the symbols are listed in: gone).
-- `game/`, 2 files, 125 lines: `hints`, `wiki-terms`.
+- `noir/`: all 15 have been read. `lessons` stays, for a lesson that something else solves teaches the wrong thing; the others have gone, or stand in the lists above.
+- `game/`: both have gone. `game/run-plan` stays, the one place where the chances the wiki gives are held against the game.

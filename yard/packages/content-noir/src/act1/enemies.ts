@@ -85,7 +85,6 @@ export const act1Enemies: readonly EnemyDef[] = [
     // Section 6.4: "at even odds, but it never grabs twice in a row, so it
     // punches about 2 turns in 3". A Grab forces a Punch, and after a Punch it
     // is a coin flip, so the long-run share is 1 / (1 + 1/2) = 2/3 punches.
-    // content-noir/test/odds.test.ts holds every stated odds to 5 points.
     id: GOON, name: "Goon", acts: [1, 2], role: "minion", hp: 18,
     pattern: pick([], [{ action: punch, weight: 1, notTwice: false }, { action: grab, weight: 1, notTwice: true }]),
     triggers: [],
