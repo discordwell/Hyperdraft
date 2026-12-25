@@ -369,6 +369,16 @@ That is not 20 to 30, and no size of these numbers gets there. For the strongest
 
 The players count forty runs each. Forty runs tell 20 wins of 100 from 40, and not 28 from 34. So one step at most after each count, and none for a number inside the range. The next count most likely lands in one of the first two rows.
 
+**Counted on 2026-12-25 with Act 3's step in the numbers** (the players, ccce395a69, from the same forty starts as f7918c032). The strongest won 15 of 40 where it was 21, the one with a person's habits 15 where it was 16, a clever newcomer's first run 4 as before.
+
+| | Won, of 40 | Lost in Act 1, 2, 3 | A plain case takes in Act 1, 2, 3 |
+| --- | --- | --- | --- |
+| The strongest | 15 | 0, 13, 12 | not said, 9.5, 11.2 |
+| With a person's habits | 15 | 0, 13, 12 | 4, 9, 11 |
+| A clever newcomer's first run | 4 | 4, 24, 8 | 8, 20, 20 |
+
+First runs are where they should be: forty runs cannot tell 10 of 100 from the 8 asked for. The other two still win about twice as often as they should. No room stands out as the one that ends them. Down Number Nine ends most in all, 3 of the 20 strong runs that met it and 4 of 16 first ones. So the row for 14 to 17 below is the one it landed in. Its third man was passed over for three rooms that ask a question, because a question reaches the one with habits too.
+
 | The strongest wins, of 40 | What to turn |
 | --- | --- |
 | 18 or more | None of these numbers: they are at the end of what they do to a strong deck. What is left is a question each for the rooms that are free for most, one room at a time, the most met first. Before this step those were The Last Rally (28 of 35 meetings at 5 or less), Lot Thirty-One (15 of 25), The Funhouse (12 of 16), The Toll on Hill Road (12 of 15) and The Last Car Up the Hill (10 of 11). That is a new round, and the lead opens it. |
