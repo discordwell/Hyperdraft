@@ -553,6 +553,19 @@ describe("Act 3's elites", () => {
   });
 });
 
+describe("the Bailiff's blow", () => {
+  // What the page foretells is what happens (docs/yard/four-dollars/hard-round-2.md, 2).
+  it("on Hard takes two of your Block for each one it stops, and a Mover's takes one, as the page says before the turn ends", () => {
+    const s = act(start("the_bailiff_calls", NOTHING, [], 900, Object.keys(noir.content.relics).slice(0, 3) as RelicId[], "hard"), "endTurn:");
+    const [lott, mover] = seen(s).incoming.bySource;
+    const up = structuredClone(s);
+    if (up.screen.screen !== "encounter") throw new Error("the fight is over");
+    up.screen.enc.player.block = 2 * lott!.total + 4;
+    expect(seen(up).incoming.bySource.map((x) => [x.actor, x.afterBlock])).toEqual([[lott!.actor, 0], [mover!.actor, mover!.total - 4]]);
+    expect(up.run.hp - act(up, "endTurn:").run.hp).toBe(mover!.total - 4);
+  });
+});
+
 describe("the Bailiff's writ", () => {
   it("read on turn 1 leaves him nothing in writing: no tag goes on that turn or later", () => {
     const relics = Object.keys(noir.content.relics).slice(0, 3) as RelicId[];

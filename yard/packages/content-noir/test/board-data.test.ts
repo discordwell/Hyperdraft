@@ -98,7 +98,7 @@ describe("a lead's pays", () => {
     for (const route of [0, 1] as const) {
       const r = step(G, s, { t: "follow", lead: AIR, route });
       if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("it opens no case");
-      expect(shows[route]).toEqual(caseDef(G.content, r.state.screen.enc.caseId).pays!.map((p) => [p.says, p.gold.max, p.relic === true]));
+      expect(shows[route]).toEqual(caseDef(G.content, r.state.screen.enc.caseId).pays!.map((p) => [p.says, typeof p.gold === "number" ? p.gold : p.gold.max, p.relic === true]));
     }
   });
 });
