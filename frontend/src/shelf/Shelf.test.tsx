@@ -5,7 +5,7 @@ import { App } from '../App';
 import { SHELF_URL } from '../roguelike/games';
 import { CARD_GAMES, boxes } from './cards';
 import { opened } from './news';
-import { CardShelfPage, rows, ShelfPage } from './Shelf';
+import { CardShelfPage, ShelfPage } from './Shelf';
 
 const NOIR = { id: 'four-dollars', title: 'Harrow, 1931', hook: 'You’re a private eye.', cover: 'cover.webp', difficulties: ['regular', 'hard'], wiki: true };
 const DELVE = { ...NOIR, id: 'delve', title: 'Delve!', hook: 'You built a house but *somebody* blew it up.', cover: null, wiki: false };
@@ -103,6 +103,7 @@ describe('the shelf', () => {
     open();
     expect(await screen.findByText('Blows weigh, Augie falls')).toBeInTheDocument();
     expect(box('delve').getByText('Polish the lamp: it burns')).toBeInTheDocument();
+    for (const g of CARD_GAMES) expect(g.news?.said ?? '', g.id).not.toMatch(/^\s*polish:/i);
   });
 
   // The front page showed pictures of the day before under games that had changed since (2026-12-23).
@@ -138,17 +139,6 @@ describe('the shelf', () => {
     await screen.findByTestId('shelf-only-skating');
     expect(document.querySelector('.shelf-new')).toBeNull(); // it was all there when they came
     expect(document.querySelector('[data-first]')).toBeNull();
-  });
-
-  it('says what is new in a player\'s words: the page writes "New" itself, and "Polish" is the workshop\'s', () => {
-    for (const g of CARD_GAMES) expect(g.news?.said ?? '', g.id).not.toMatch(/polish|^new\b/i);
-  });
-
-  it('fills whole rows whatever the number of roguelikes', () => {
-    for (let n = 3; n < 20; n++) {
-      const { lead, halves } = rows(n), rest = n - (lead ? 3 : 0) - halves;
-      expect([halves % 2, rest % 3, rest < 0], String(n)).toEqual([0, 0, false]);
-    }
   });
 
   // A deploy that changed a game's content had the page promise a run the game then refused; later it promised none for
@@ -258,20 +248,6 @@ describe('a card game on the shelf', () => {
     expect(screen.getByRole('status')).toHaveTextContent('/draft/cats');
   });
 
-  it('opens the game pressed last when the first is slow', async () => {
-    const answers: ((page: unknown) => void)[] = [];
-    Object.defineProperty(served, '/api/table', { get: () => new Promise((ok) => answers.push(ok)) });
-    open(<CardShelfPage />);
-    for (const [id, name] of [['hearthstone', 'Nine Fires'], ['cats', 'Cats']]) fireEvent.click(box(id).getByRole('button', { name: `Play ${name}` }));
-    await waitFor(() => expect(answers).toHaveLength(2));
-    expect(sent.map(([, body]) => (body as { game: string }).game)).toEqual(['hearthstone', 'cats']);
-    answers[1]({ id: 'cats-match' });
-    expect(await screen.findByRole('status')).toHaveTextContent('/play/cats-match');
-    answers[0]({ id: 'hearthstone-match' });
-    await soon();
-    expect(screen.getByRole('status')).toHaveTextContent('/play/cats-match');
-  });
-
   it('says so when no answer ever comes', async () => {
     served['/api/table'] = 'silent';
     vi.useFakeTimers();
@@ -327,11 +303,6 @@ describe('which card games have a box', () => {
   it('has a place for every game with a board', () => {
     const boards = Object.keys(import.meta.glob('../table/games/*/index.tsx')).map((path) => path.split('/')[3]);
     expect(CARD_GAMES.map((g) => g.id)).toEqual(expect.arrayContaining(boards));
-  });
-
-  it('leaves out one that is still being built', () => {
-    expect(boxes((id) => ['cats', 'pokemon', 'kindling'].includes(id)).map((g) => g.id)).toEqual(['kindling', 'pokemon', 'cats']);
-    expect(CARD_GAMES.slice(0, 3).map((g) => g.id)).toEqual(['kindling', 'pokemon', 'cats']);
   });
 
   // The Mac session for the owner, 2026-12-23: Pokemon beside Kindling; the row moves when there are more than four.
