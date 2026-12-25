@@ -377,8 +377,8 @@ function acted(es: EncSim, s: S, e: EnemyState): void {
   if (move === null || was.moving !== true) return;
   // Kept anew and not deleted from: V8 turns a record that loses a member into a hash table, slow to read and to copy.
   const { moving: _moving, found, ...mine } = was;
-  // Its first hit of a turn finds her once, though it makes two moves in it.
-  s.beasts.foes[e.uid] = found === true && s.both?.some((b) => b.foe === e.uid && b.made === 1) === true ? { ...mine, found } : mine;
+  // Its first hits of a turn find her once, though it makes two moves in it.
+  s.beasts.foes[e.uid] = found !== undefined && found > 0 && s.both?.some((b) => b.foe === e.uid && b.made === 1) === true ? { ...mine, found } : mine;
   const a = at(es, s, e);
   a.mine.moved = es.enc.turn;
   a.mine.made[move] = (a.mine.made[move] ?? 0) + 1;
@@ -564,7 +564,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       ...m.foes,
       move: (es, s, uid, picked) => { const e = foeAt(es, uid); return e === null ? picked : turned(at(es, s, e), picked); },
       attack: (es, s, uid, as: FoeAttack) => { const e = foeAt(es, uid); if (e === null || shows(e) === null) return null; const a = seen(es, s, e), move = shows(e)!; return { amount: sized(a, move, as), times: again(a, move, as) }; },
-      acts: (es, s, uid) => { const e = foeAt(es, uid); if (e !== null) { const a = at(es, s, e); a.mine.moving = true; a.mine.found = false; ask(a, (rule, r) => rule.acts?.(a, r)); } return m.foes?.acts?.(es, s, uid) ?? false; },
+      acts: (es, s, uid) => { const e = foeAt(es, uid); if (e !== null) { const a = at(es, s, e); a.mine.moving = true; a.mine.found = 0; ask(a, (rule, r) => rule.acts?.(a, r)); } return m.foes?.acts?.(es, s, uid) ?? false; },
       gone: (es, s, uid, was) => {
         m.foes?.gone?.(es, s, uid, was);
         const a = at(es, s, was.was);
@@ -599,8 +599,8 @@ export function withBeasts(moult: Mechanic): Mechanic {
     // A throw takes what she wears: outside a fight that has no number yet. And while she has no cast there is none to go past.
     hitWords: (game, flag, ...rest) => (flag === OVER && rest[0] !== undefined && !hasCast(rest[0].es) ? null : flag === FALL && rest[0] === undefined ? "as much as the Shell you wear" : flag === PAST || flag === FALL ? "past Shell" : flag === OVER ? "past a standing old shell" : flag === BANG ? "as the bang" : flag === BALL ? "from the ball" : flag === GUARDS ? "from the guards" : (m.hitWords?.(game, flag, ...rest) ?? null)),
     beforeBlock: (es, s, came: IncomingHit) => {
-      const mine = came.attack && came.source.src === "enemy" ? s.beasts.foes[came.source.enemy] : undefined, hit = mine !== undefined && mine.found !== true && findsHer(es, (came.source as { readonly enemy: EnemyUid }).enemy) ? { ...came, flags: [...came.flags, SURE] } : came;
-      if (mine !== undefined) mine.found = true;
+      const mine = came.attack && came.source.src === "enemy" ? s.beasts.foes[came.source.enemy] : undefined, landed = mine?.found ?? 0, hit = mine !== undefined && landed < findsHer(es, (came.source as { readonly enemy: EnemyUid }).enemy) ? { ...came, flags: [...came.flags, SURE] } : came;
+      if (mine !== undefined) mine.found = landed + 1;
       const slips = s.slip, out = outOfIt(s, came.source.src === "enemy" ? came.source.enemy : null) && !hit.flags.includes(SURE), moults = s.moults, found = es.enc.player.block, had = es.enc.player.statuses.grit;
       // What stands before her is not there for a blow that goes over it.
       const { stand } = s, over = hit.flags.includes(OVER);
