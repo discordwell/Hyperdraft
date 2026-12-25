@@ -48,9 +48,9 @@ describe('the card that is meant by the place the mouse is over', () => {
     rect(hand, 0, 1000);
     const cards = lies.map((x) => { const c = hand.appendChild(document.createElement('div')); c.className = 't-hand-card'; c.dataset.lies = String(x); Object.defineProperty(c, 'offsetWidth', { value: 160 }); rect(c, 500 + x - 80, 160); return c; });
     hand.dataset.hand = '';
-    expect([425, 519, 521, 625].map((x) => cards.indexOf(meantOf(cards[3], x)))).toEqual([3 - 1, 3, 4, 5]);
+    expect([415, 425, 519, 521, 625].map((x) => cards.findIndex((c) => c === meantOf(cards[3], x)))).toEqual([2, 3, 3, 4, 5]);
     const other = document.createElement('div');
-    expect(meantOf(other, 425)).toBe(other);
+    expect(meantOf(other, 415)).toBe(other);
   });
 });
 

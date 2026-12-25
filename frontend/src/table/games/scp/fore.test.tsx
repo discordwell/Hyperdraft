@@ -2,7 +2,7 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { closeFore, leaveFore, openFore } from './fore';
-import { DoorPicture } from './Screens';
+import { DoorPicture } from './Front';
 
 const hangs = () => document.querySelector('.scp-fore')?.hasAttribute('data-shut') ?? null;
 let calm = false;
@@ -32,7 +32,7 @@ it('is gone a moment after it has opened, and at once when somebody presses', ()
 });
 
 it('hangs as long as the match is on its way, and opens by itself when nobody opens it after that', () => {
-  const page = render(<><div className="t-door" /><DoorPicture /></>), door = (going: boolean, failed = false) => page.rerender(<><div className="t-door">{failed && <p role="alert">The match did not open. Try again.</p>}</div><DoorPicture going={going} /></>);
+  const page = render(<><div className="t-door" /><DoorPicture you="corridor" foe="graves" /></>), door = (going: boolean, failed = false) => page.rerender(<><div className="t-door">{failed && <p role="alert">The match did not open. Try again.</p>}</div><DoorPicture you="corridor" foe="graves" going={going} /></>);
   door(true);
   vi.advanceTimersByTime(20_000);
   expect(hangs()).toBe(true);

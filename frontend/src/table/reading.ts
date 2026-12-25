@@ -151,7 +151,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
         if (card?.at.matches('.t-hand-card')) soon(card);
       }
       const raised = s.looking?.at;
-      if (e.pointerType === 'mouse' && e.target instanceof Element && !e.buttons && !s.hold && !s.looking?.pinned && raised?.matches('.t-hand-card') && e.target.closest('.t-hand-card')) soon(cardAt(e.target, at.x));
+      if (e.type === 'pointermove' && e.pointerType === 'mouse' && e.target instanceof Element && !e.buttons && !s.hold && !s.looking?.pinned && raised?.matches('.t-hand-card') && e.target.closest('.t-hand-card')) soon(cardAt(e.target, at.x));
     };
     const changed = () => {
       clearTimeout(asks);

@@ -27,7 +27,7 @@ import { covers, keeps } from './kept';
 import { Known, knownBy } from './known';
 import { Undone, comesToNothing } from './countered';
 import { plain, type Dress } from './dress';
-import { Less, withLaid } from './lay';
+import { Less, useRefuses, withLaid } from './lay';
 import { Loose } from './loose';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { giftOf } from './rules';
@@ -510,22 +510,17 @@ function asking(prompt: string, text = ''): string {
 
 const TO: Readonly<Record<string, string>> = { top: 'Keep it on top', bottom: 'Put it on the bottom', grave: 'Into the graveyard' };
 
-/** The top cards of the library, looked at: each with where it comes to lie, and the answers that begin with it under it. */
+/** The top cards of the library, looked at. One or two, it is one question and has one shape (2026-12-24): over each where it comes to lie, under it the
+ *  answers that keep it, and under all of them what sends them away. */
 function LookedAt({ moves }: { moves: Move[] }) {
   const { board, preview, card } = usePlay<MagicBoard>();
-  const seen = [...new Set(moves.flatMap((m) => m.targets))];
-  if (seen.length < 2) {
-    return (
-      <div className="mx-asked mx-ends">
-        {seen.map((id) => <span key={id} data-look={id}><Face id={id} card={card(id)} size="unit" /></span>)}
-        <div className="mx-answers">{moves.map((m) => <MoveButton key={m.id} move={m} says={layingSays[m.placement as 'top']}>{TO[m.placement!]}</MoveButton>)}</div>
-      </div>
-    );
-  }
-  const top = ((preview?.board as MagicBoard | undefined) ?? board).you.top ?? [];
-  const alike = !moves.some((m) => m.targets[0] === seen[1]); // two Islands: which of them does not matter
-  const lays = (m: Move): [keyof typeof layingSays, string] => (!m.targets.length ? ['neither', 'Both to the bottom'] : m.targets.length > 1 ? (alike ? ['both', 'Keep both'] : ['first', 'Draw it first']) : ['one', alike ? 'Keep one' : 'Keep only this']);
+  const seen = [...new Set(moves.flatMap((m) => m.targets))], one = seen.length < 2;
+  const { you } = (preview?.board as MagicBoard | undefined) ?? board, top = preview || you.top.length ? you.top : seen;
+  const alike = !one && !moves.some((m) => m.targets[0] === seen[1]); // two Islands: which of them does not matter
+  const lays = (m: Move): [keyof typeof layingSays, string] => (one ? [m.placement as 'top', TO[m.placement!]]
+    : !m.targets.length ? ['neither', 'Both to the bottom'] : m.targets.length > 1 ? (alike ? ['both', 'Keep both'] : ['first', 'Draw it first']) : ['one', alike ? 'Keep one' : 'Keep only this']);
   const button = (m: Move) => <MoveButton key={m.id} move={m} says={layingSays[lays(m)[0]]}>{lays(m)[1]}</MoveButton>;
+  const under = (m: Move) => !alike && m.placement === 'top';
   return (
     <div className="mx-asked mx-ends">
       <div className="mx-seen">
@@ -533,14 +528,14 @@ function LookedAt({ moves }: { moves: Move[] }) {
           const at = top.indexOf(id);
           return (
             <div key={id}>
-              <b className="mx-comes-to" data-at={at}>{['Next draw', 'The one after'][at] ?? 'Bottom'}</b>
+              <b className="mx-comes-to" data-at={at}>{['Next draw', 'The one after'][at] ?? (you.graveyard.includes(id) ? 'Graveyard' : 'Bottom')}</b>
               <span data-look={id}><Face id={id} card={card(id)} size="unit" /></span>
-              {!alike && moves.filter((m) => m.targets[0] === id).map(button)}
+              {moves.filter((m) => under(m) && m.targets[0] === id).map(button)}
             </div>
           );
         })}
       </div>
-      <div className="mx-answers">{moves.filter((m) => alike || !m.targets.length).map(button)}</div>
+      <div className="mx-answers">{moves.filter((m) => !under(m)).map(button)}</div>
     </div>
   );
 }
@@ -721,7 +716,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
   const own = useRef<HTMLDivElement>(null);
   useStepsAside(own, board, useHeldUp());
   return (
-    <div ref={own} className="mx" data-dress={dress} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} style={aside?.style} data-lost={table.ended && table.ended.won !== null ? (table.ended.won ? 'foe' : 'you') : undefined}>
+    <div ref={own} className="mx" data-dress={dress} data-refuses={useRefuses()} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} style={aside?.style} data-lost={table.ended && table.ended.won !== null ? (table.ended.won ? 'foe' : 'you') : undefined}>
       <Ground board={board} colours={{ you: colours('you'), foe: colours('foe') }} />
 
       <div className="mx-far" data-window="down">

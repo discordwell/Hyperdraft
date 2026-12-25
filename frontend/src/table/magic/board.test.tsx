@@ -541,6 +541,29 @@ describe.each(['draft', 'mtg'])('%s, what you know lies on top of your library',
   });
 });
 
+// One card looked at and two were asked about in two layouts, and "None" was as bright as what one came for (2026-12-24).
+describe.each(['draft', 'mtg'])('%s, one kind of question has one shape', (game) => {
+  const cards = { ...board().cards, bolt: card('Shock', { types: ['Instant'] }), wood: card('Forest', { types: ['Land'] }) }, scry = (id: string, targets: string[], placement = 'top'): Move => ({ ...PASS, id, kind: 'choose', label: id, targets, placement });
+  const asks = (top: string[]) => board({ you: side('p1', { creatures: ['seer'], top }), cards, stack: [], ask: { kind: 'choice', prompt: 'Scry', source: null, options: [], picked: [] } });
+  const shape = () => [[...document.querySelectorAll('.mx-seen > div')].map((e) => [e.querySelector('.mx-comes-to')!.textContent, ...[...e.querySelectorAll('.t-button')].map((b) => b.textContent)]), [...document.querySelectorAll('.mx-ends > .mx-answers .t-button')].map((b) => b.textContent)];
+  it('one card on top of the library, or two: under each what keeps it, under all what sends them away', async () => {
+    await sit(game, asks(['bolt']), [scry('keep', ['bolt']), scry('sink', ['bolt'], 'bottom')]);
+    expect(shape()).toEqual([[['Next draw', 'Keep it on top']], ['Put it on the bottom']]);
+    cleanup();
+    await sit(game, asks(['bolt', 'wood']), [scry('a', ['bolt', 'wood']), scry('b', ['wood', 'bolt']), scry('c', ['bolt']), scry('d', ['wood']), scry('none', [], 'bottom')]);
+    expect(shape()).toEqual([[['Next draw', 'Draw it first', 'Keep only this'], ['The one after', 'Draw it first', 'Keep only this']], ['Both to the bottom']]);
+  });
+  it('what declines is pale until something is chosen', async () => {
+    const pick: Move = { ...PASS, id: 'pick', kind: 'mark', label: 'Choose Shock', targets: ['bolt'] }, none: Move = { ...PASS, id: 'done', kind: 'done', label: 'Discard nothing' }, hand = { creatures: ['seer'], hand: ['bolt'], hand_size: 1 };
+    const b = (picked: string[]) => board({ you: side('p1', hand), cards, stack: [], ask: { kind: 'choice', prompt: 'Discard up to two cards', source: null, options: [], picked, least: 0, most: 2 } });
+    await sit(game, b([]), [pick, none]);
+    expect(document.querySelector('[data-refuses]')).not.toBeNull();
+    cleanup();
+    await sit(game, b(['bolt']), [{ ...none, label: 'Done: Shock' }]);
+    expect(document.querySelector('[data-refuses]')).toBeNull();
+  });
+});
+
 describe.each(['draft', 'mtg'])('%s, what lies in exile', (game) => {
   const priest = card('Banisher Priest', { held: ['bear'] }), bear = card('Grizzly Bears', { held_by: 'Banisher Priest' });
 
