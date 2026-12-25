@@ -4,7 +4,7 @@
 // stop walked past (its `been`, and its case by the name the map gives it), whose case sets a flag as it is walked past
 // (content `MapRules.passed`), held in the run's flags; and the act's last fight, chosen by the run's flags as the core
 // chooses it, with each enemy that stands there only by one of them. The views say it on the map's stops (page.ts
-// `MapStopFacts.left`, `.waits`) and count it in the run bar. Plain TypeScript with no page in it, so a game's tests read
+// `MapStopFacts.left`) and count it in the run bar. Plain TypeScript with no page in it, so a game's tests read
 // it with any pack.
 //
 // Beast's own (T7 pages unit, 2026-12-11): a flag the game names for the player (`FlagDef.name`, the observation's
@@ -15,9 +15,8 @@
 //
 // On the three acts (the unit run, G2, 2026-12-17; story 6.2: "it is in the queue at the front gate in Act 3"): a thing
 // walked past in an earlier act waits at the fight of a later act that reads its flag, so a room walked past says where
-// (the act's last fight, or the later fight by its name), the bar counts every hard room the run walked past, this act's
-// and the earlier acts', and the act's last fight counts every thing it reads that the run's flags hold. A caller passes
-// the game the observation is read against (acts.ts `gameAt`).
+// (the act's last fight, or the later fight by its name), and the bar counts every hard room the run walked past, this act's
+// and the earlier acts'. A caller passes the game the observation is read against (acts.ts `gameAt`).
 //
 // The front gate reads them by its queue (A4, 2026-12-19; mechanics/cage/data.ts `CaseData.queue`, `queueOf`): a room
 // that queues reads every Hard room's flag, and lets each thing in from the line, so it reads a flag as a slot that
@@ -41,8 +40,6 @@ export type Behind = {
   readonly where: Readonly<Record<string, string>>;
   /** The hard rooms walked past in earlier acts that left something a fight reads or the game names: their flags held. */
   readonly earlier: number;
-  /** The act's last fight and the enemies that wait there by what was left, by name; null when none waits. */
-  readonly waits: { readonly stop: string; readonly enemies: readonly string[] } | null;
 };
 
 /** The act's last fight, where a thing walked past waits (`Behind.where`). */
@@ -65,7 +62,7 @@ export function byFlags(g: Game, c: CaseDef, flags: ReadonlySet<string>): string
   return [...slots, ...queue];
 }
 
-const NONE: Behind = { left: [], why: {}, where: {}, earlier: 0, waits: null };
+const NONE: Behind = { left: [], why: {}, where: {}, earlier: 0 };
 
 /** What is read of a page to know its run's last fights: one with no `bosses` (a test's) is dealt the first of each act. */
 type Dealt = { readonly run: { readonly act: number; readonly flags: readonly string[] }; readonly bosses?: readonly string[] };
@@ -120,10 +117,7 @@ export function behindOf(g: Game, o: (Observation & Dealt) | null): Behind {
   // The earlier acts' hard rooms walked past: a flag of theirs the run holds, read by a fight or named for the player.
   const earlierCases = new Set(cases.filter((c) => c.act < o.run.act).map((c) => c.id as string));
   const earlier = Object.entries(passed).filter(([c, f]) => earlierCases.has(c) && held.has(f) && (named[f] !== undefined || readers(f).length > 0)).length;
-  // Every thing the last fight brings by a flag the run holds, this act's and the earlier acts'.
-  const stop = map.stops.find((s) => s.kind === LAST_STOP && s.been !== "taken");
-  const enemies = last === undefined ? [] : byFlags(g, last, held);
-  return { left, why, where, earlier, waits: stop === undefined || enemies.length === 0 ? null : { stop: stop.id, enemies } };
+  return { left, why, where, earlier };
 }
 
 /** Names in a list a person would say: "A", "A and B", "A, B and C". */
@@ -156,7 +150,10 @@ export function behindHisDoors(g: Game, o: Dealt | null): readonly string[] {
 /** The plans of runs at whose end nobody waits for having been walked past (`comesAlone`): their Hard rooms leave nothing. */
 const LEAVE_NOTHING = new WeakSet<MapFacts>();
 
-/** The run's map with what its route left behind said on its stops (page.ts `MapStopFacts.left`, `.waits`). */
+/**
+ * The run's map with what its route left behind said on its stops (page.ts `MapStopFacts.left`). The front gate named everybody
+ * who waits there until 2026-12-25: the plan gives no sign that somebody is met again (BRIEF 5.161).
+ */
 export function mapWithBehind(g: Game, map: MapFacts, o: Observation | null): MapFacts {
   if (o !== null && comesAlone(g, o)) {
     const plan = { ...map };
@@ -164,15 +161,11 @@ export function mapWithBehind(g: Game, map: MapFacts, o: Observation | null): Ma
     return plan;
   }
   const b = behindOf(g, o);
-  if (b.left.length === 0 && b.waits === null) return map;
+  if (b.left.length === 0) return map;
   const last = (map.kinds[LAST_STOP] ?? "last fight").toLowerCase();
   return {
     ...map,
-    stops: map.stops.map((s) => ({
-      ...s,
-      ...(b.why[s.id] === undefined ? {} : { left: { says: leftSays(b.where[s.id] ?? null, last) } }),
-      ...(b.waits?.stop === s.id ? { waits: { n: b.waits.enemies.length, says: `Waiting here too: ${listOf(b.waits.enemies)}.` } } : {}),
-    })),
+    stops: map.stops.map((s) => (b.why[s.id] === undefined ? s : { ...s, left: { says: leftSays(b.where[s.id] ?? null, last) } })),
   };
 }
 
