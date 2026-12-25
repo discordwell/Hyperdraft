@@ -144,8 +144,8 @@ const SONG: readonly (readonly [Form | "ends", Way])[] = [
   ["calls", ["Cm", "Gm", "Am", "Gm"]], ["calls", ["Cm", "GmBb", "Am", "Gm"]], ["runs", ["D", "Gm", "D", "Gm"]], ["runs", ["D", "GmD", "D", "Gm"]],
   ["goes", ["Gm", "F", "Eb", "Ds"]], ["answers", ["Gm", "Gm", "Eb", "F"]], ["goes", ["Gm", "Dm", "Eb", "Ds"]], ["ends", ["Gm", "Gm", "Gm", "Gm"]], ["none", ["Gm", "Gm", "Gm", "Gm"]],
 ];
-/** He sits on the clock, so the clock has the four notes first, as a rhythm. */
-const LEADS = [0, 1, 1.5, 2] as const;
+/** He sits on the clock, so the clock has the four notes first: when they fall, and how they go down. */
+const LEADS = [0, 1, 1.5, 2] as const, FALLS = [63, 62, 63, 60] as const;
 /**
  * The song is heard once in full, here. The box, a string and a motor are there from the start and go with the limit, as ever; the tune is not.
  * Each present that is given back brings a voice, whoever's it was, and that one stays, whatever is left of the limit. After the last bar the
@@ -155,7 +155,7 @@ function last({ bar, round, gone }: Where): Told[] {
   const { lights, turn, foes, wide, gives, back } = tonight, at = gone % (SONG.length * 4), [form, way] = SONG[Math.floor(at / 4)]!, in4 = at % 4, chord = CHORDS[way[in4]!], [low, a, b, c] = chord;
   const out: Told[] = [], alone = at >= (SONG.length - 1) * 4, keys = [keyOf(a), keyOf(b), keyOf(c)] as const, soft = foes ? 0.72 : 1, opens = wide && bar < 8, has = (v: number): boolean => back >= v && !alone;
 
-  for (const [i, t] of LEADS.entries()) out.push(n(i % 2 === 0 ? "tick" : "tock", t, 57, i === 0 ? 1 : 0.8));
+  for (const [i, t] of LEADS.entries()) out.push(n("works", t, FALLS[i]!, (i === 0 ? 0.72 : 0.56) * (alone || back === 0 ? 1.25 : 1)));
   if (foes && turn === 3) for (const t of [0.5, 2.5]) out.push(n("tick", t, 62, 0.7));
   if (!wide) for (let i = 0; i < 3; i++) if (bar * 3 + i < gives) out.push(n("bell", i, "G3", bar + i === 0 ? 0.95 : 0.7), ...(bar + i === 0 ? [n("bell", i, "G2", 0.7)] : []));
   if (alone) return out;

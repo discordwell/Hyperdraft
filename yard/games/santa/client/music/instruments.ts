@@ -3,7 +3,7 @@
 
 import { mulberry32 } from "../../../../packages/shell/src/audio/synth.ts";
 
-export type Name = "box" | "celesta" | "bell" | "spring" | "bass" | "piano" | "tick" | "tock" | "floor" | "far" | "machine" | "relay" | "chain" | "pluck" | "fan" | "pager" | "pulse" | "drone";
+export type Name = "box" | "celesta" | "bell" | "spring" | "bass" | "piano" | "tick" | "tock" | "floor" | "far" | "machine" | "relay" | "chain" | "pluck" | "fan" | "pager" | "pulse" | "drone" | "works";
 
 /** A partial: how many times the note, how loud, and how long to a thousandth, s. */
 type Partial3 = readonly [ratio: number, amp: number, falls: number];
@@ -102,6 +102,12 @@ const KINDS: Readonly<Record<Name, Kind>> = {
   tock: { rate: 32_000, seconds: 0.14, every: 99, loud: -23, side: 0.45, room: 0.25, draw: (x, rate, _, rng) => {
     rings(x, rate, 1640, [[1, 0.7, 0.04], [1.83, 0.36, 0.024], [2.7, 0.2, 0.012], [0.33, 0.6, 0.06]]);
     knocks(x, rate, rng, 0.6, 7000, 0.0016, 1000);
+  } },
+  // The clock he sits on: as high as a house, and one hears its wheels.
+  works: { rate: 24_000, seconds: 0.5, every: 99, loud: -10, side: 0, room: 0.6, draw: (x, rate, _, rng) => {
+    rings(x, rate, 196, [[1, 1, 0.13], [1.63, 0.5, 0.08], [2.42, 0.4, 0.1], [5.9, 0.26, 0.05], [9.3, 0.16, 0.03]]);
+    knocks(x, rate, rng, 0.7, 2600, 0.004, 300);
+    rings(x, rate, 1130, [[1, 0.12, 0.04], [1.9, 0.07, 0.02]], Math.round(0.07 * rate));
   } },
   // A board that gives under a heavy foot, and comes back.
   floor: { rate: 24_000, seconds: 0.5, every: 99, loud: -13, side: 0.1, room: 0.35, draw: (x, rate, _, rng) => {
