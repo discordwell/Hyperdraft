@@ -19,7 +19,7 @@ function Then({ at, u }: { readonly at: Later; readonly u: number }) {
   return (
     <span {...tip} data-region="then" role="img" aria-label={`${at.when}: ${at.says}`} className="display" style={box(u)}>
       {chips.length === 0 && <i style={{ width: 9, height: 3, background: "currentColor", opacity: 0.7 }} />}
-      {chips.slice(0, 4).map((c, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(c.glyph === "hit" ? { color: "var(--game-red-dark)" } : {}) }}><Glyph name={c.glyph} size={15 * u} />{c.n === null ? "" : c.times > 1 ? `${c.times}×${c.n}` : c.n}</span>)}
+      {chips.slice(0, 4).map((c, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(c.glyph === "hit" ? { color: "var(--game-red-dark)" } : {}), ...(c.idle === true ? { opacity: 0.45 } : {}) }}><Glyph name={c.glyph} size={15 * u} />{c.n === null ? "" : c.times > 1 ? `${c.times}×${c.n}` : c.n}</span>)}
     </span>
   );
 }

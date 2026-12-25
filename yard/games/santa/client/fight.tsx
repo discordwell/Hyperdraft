@@ -49,7 +49,7 @@ import { NIGHT } from "./skin.tsx";
 import { type Placed, sleeperAt } from "./stand.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
-import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, outOfReach, layoutOf, moveSaid, presentedHand } from "./table.tsx";
+import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, outOfReach, layoutOf, moveSaid, neverSaid, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -240,7 +240,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const sleeper = (o as Tried).lives?.[o.run.map?.at ?? ""] ?? null;
   useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper, held: l.held }));
   useLayoutEffect(() => setTall(new Map(l.figures.map((f) => [f.id, f.height]))));
-  const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null, also = t.also[uid]; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: does?.nothing === "falls" ? null : intentOf(does, false, also), says: does?.nothing === "falls" ? "Beaten before it comes to that." : does === null ? (uid in t.foes ? "Does nothing." : "It is gone by then.") : `${does.parts.length === 0 ? "Does nothing" : moveSaid(does)}${also === undefined ? "" : `, then ${moveSaid(also)}`}.` }; });
+  const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null, also = t.also[uid], never = does === null ? null : neverSaid(does); return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: intentOf(does, false, also), says: never !== null ? `${never}.` : does === null ? (uid in t.foes ? "Does nothing." : "It is gone by then.") : `${does.parts.length === 0 ? "Does nothing" : moveSaid(does)}${also === undefined ? "" : `, then ${moveSaid(also)}`}.` }; });
   // Whoever is away stands beside the hand: it gives up that much of its row where its cards would lie there. Seven or more need all of it to show their text, and then they stand over the piles.
   const away = (o as Tried).away ?? [], over = !phone && cards.length > 6, gives0 = !phone && !over && away.length > 0 && cards.length > 5 ? BESIDE.from + BESIDE.w + 10 - (l.hand.x - l.window.x) : 0, row = { ...l.hand, x: l.hand.x + gives0, w: l.hand.w - gives0 };
   return (

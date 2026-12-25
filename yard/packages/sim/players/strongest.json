@@ -7,7 +7,9 @@
       "wins": {"won": 19, "of": 30},
       "flags": "--ahead 4,4,600",
       "tried": [
-        {"laid": "--ahead 4,4,600", "on": "strongest", "build": "c5669bca4490cc225a06b435695bb26f74a5c5b1", "pairs": 30, "own": 11, "with": 19, "points": 26.7, "interval": [8.0, 45.3], "p": 0.021}
+        {"laid": "--ahead 4,4,600", "on": "strongest", "build": "c5669bca4490cc225a06b435695bb26f74a5c5b1", "pairs": 30, "own": 11, "with": 19, "points": 26.7, "interval": [8.0, 45.3], "p": 0.021},
+        {"laid": "--ahead 4,4,300,8", "on": "strongest --bot p4 --draft trials", "build": "93da6247f6a47b0d2ea298be0775902c3b6e8d50", "pairs": 40, "own": 12, "with": 26, "points": 35.0, "interval": [18.7, 51.3], "p": 0.0005},
+        {"laid": "--max-steps 5000 --ahead 4,4,300,8", "on": "strongest --bot p4 --draft trials", "build": "93da6247f6a47b0d2ea298be0775902c3b6e8d50", "pairs": 40, "own": 12, "with": 23, "points": 27.5, "interval": [10.5, 44.5], "p": 0.007}
       ]
     },
     "delve": {
@@ -93,7 +95,8 @@
         {"laid": "--draft deck", "on": "strongest --bot t2 --max-steps 5000", "build": "a4530e9e2134a2ca25c58a46f1836cfb8d3f49c0", "pairs": 60, "own": 27, "with": 36, "points": 15.0, "interval": [-1.5, 31.5], "p": 0.122},
         {"laid": "--ahead 4,4,600", "on": "strongest --bot t2 --max-steps 5000", "build": "97090fa6adb99e7cc35022e6d1e716af057dda85", "pairs": 30, "own": 19, "with": 25, "points": 20.0, "interval": [0.6, 39.4], "p": 0.109},
         {"laid": "--draft deck", "on": "strongest --bot t2 --max-steps 5000 --ahead 4,4,600", "build": "97090fa6adb99e7cc35022e6d1e716af057dda85", "pairs": 18, "own": 15, "with": 13, "points": -11.1, "interval": [-32.3, 10.1], "p": 0.625},
-        {"laid": "--route bold", "on": "strongest --bot t2 --max-steps 5000", "build": "8053f23db7f00d7a7bf789393f311389f07c06c4", "pairs": 30, "own": 20, "with": 28, "points": 26.7, "interval": [6.1, 47.2], "p": 0.039}
+        {"laid": "--route bold", "on": "strongest --bot t2 --max-steps 5000", "build": "8053f23db7f00d7a7bf789393f311389f07c06c4", "pairs": 30, "own": 20, "with": 28, "points": 26.7, "interval": [6.1, 47.2], "p": 0.039},
+        {"laid": "--ahead 4,4,600", "on": "strongest --bot t2 --max-steps 5000 --route bold", "build": "96d8616de26ba8fd10457bb6160c74ea89c23bda", "pairs": 40, "own": 12, "with": 19, "points": 17.5, "interval": [0.7, 34.3], "p": 0.092}
       ]
     }
   }

@@ -1,6 +1,6 @@
 // A fight as the page holds it (page.ts `Fight`), out of core's view of it.
 
-import type { AnswerView, CardFaceView, CardView, ChassisPart, EncounterView, EnemyView, IfClearedView, IntentView, MovesView, Observation, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, Words } from "@yard/core";
+import type { AnswerView, CardFaceView, CardView, ChassisPart, EncounterView, EnemyView, IfClearedView, IntentView, MovesView, Observation, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, TellView, Words } from "@yard/core";
 import { andList, answerThing, beatWord, blockWord, cagedWord, capitalize, cardLabel, healthWord, heroHealthWord, midSentence, ruleCited, secondWhen, statusNameIn, sumSaid } from "@yard/core";
 import type { PageOptions } from "./page-of.ts";
 import type { Ask, Beat, Card, Fight, Foe, HandCard, Incoming, Move, Moves, Status, Step } from "./page.ts";
@@ -269,6 +269,9 @@ function toBeat(ft: NonNullable<EncounterView["fightThrough"]>, w: Words): strin
   return `${beatWord(w)} the ${standing} standing${too} to ${w.pass} the ${w.fight}${before}`;
 }
 
+/** Who comes in at the end of the enemy turn: the told wave, or whoever comes because the last of them leaves of himself (core `scene.emptied`). */
+const tellOf = (v: EncounterView): TellView | null => v.scene.tell ?? v.scene.emptied ?? null;
+
 /**
  * Whether the wave the tell announces is the one that clearing the room brings: one wave, told in one line. Regression
  * (a test player of Everybody Back In, 2026-12-25): "At the end of the enemy turn, 1 SCP-610 comes in." and "Clear the
@@ -276,7 +279,7 @@ function toBeat(ft: NonNullable<EncounterView["fightThrough"]>, w: Words): strin
  */
 function sameWave(v: EncounterView): boolean {
   const said = (xs: readonly { readonly said: string }[]): string => xs.map((x) => x.said).join();
-  const [c, tell] = [v.ifCleared, v.scene.tell];
+  const [c, tell] = [v.ifCleared, tellOf(v)];
   return c?.wave !== undefined && tell !== null && c.wave.i === tell.wave && said(c.comes) === said(tell.arrivals);
 }
 
@@ -363,8 +366,14 @@ function incomingOf(v: EncounterView, w: Words, plainEnd: string | null): Incomi
     const m = e.moves, next = m === undefined || m.next === undefined ? undefined : [...m.opener, ...(m.then.kind === "cycle" ? m.then.order : [])][m.next];
     return next === undefined ? [] : [`${foeName(e, v.enemies, w)} will ${midSentence(next)}`];
   });
-  if (allHidden && v.enemies.length > 0 && named.length === 0) return { unknown: "enemy intents are hidden" };
-  const { lost, total, afterBlock, unknown, gold, fromHand = [] } = v.incoming;
+  const { lost, total, afterBlock, unknown, least, gold, fromHand = [] } = v.incoming;
+  // What is known to be lost beside the hits that are `said`: a price of the turn, Bleeding, less what heals.
+  const beside = (said: number): readonly string[] =>
+    plainEnd !== null ? [] : [
+      ...(gold === undefined ? [] : [`${sumSaid(w, gold)} goes in place of ${heroHealthWord(w)}`]),
+      ...(lost === said || lost < 0 ? [] : [`${least === true ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn${unknown.length > 0 && least !== true ? ", as far as you can see" : ""}`]),
+    ];
+  if (allHidden && v.enemies.length > 0 && named.length === 0) return only<Incoming>({ unknown: "enemy intents are hidden", also: some(beside(0)) });
   return only<Exclude<Incoming, { unknown: string }>>({
     damage: total,
     fromHand: some(fromHand.map((x) => ({ card: v.hand.find((c) => c.uid === x.card)?.name ?? "card", damage: x.total }))),
@@ -373,8 +382,7 @@ function incomingOf(v: EncounterView, w: Words, plainEnd: string | null): Incomi
     hidden: some(named),
     and: hidden.length > named.length ? "what the hidden intents bring" : undefined,
     also: some([
-      ...(plainEnd !== null || gold === undefined ? [] : [`${sumSaid(w, gold)} goes in place of ${heroHealthWord(w)}`]),
-      ...(plainEnd !== null || lost === afterBlock || lost < 0 ? [] : [`${unknown.length > 0 ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn`]),
+      ...beside(afterBlock),
       ...(v.lastSwings === undefined || total === 0 ? [] : [v.lastSwings === "land" ? "closing the case does not stop a swing that is coming" : "closing the case stops every swing"]),
     ]),
   });
@@ -462,7 +470,7 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
   const card = (c: CardFaceView): Card => cardOf(c, { told: o.known?.has(cardTextKey(c)) === true });
   // X4b: a part of the chassis's that the game does not use is not shown (core chassis.ts unusedParts).
   const uses = (p: ChassisPart): boolean => !(v.unused ?? []).includes(p);
-  const everyone = [...v.enemies, ...(v.caged ?? []), ...(v.down ?? [])], { tell } = v.scene;
+  const everyone = [...v.enemies, ...(v.caged ?? []), ...(v.down ?? [])], tell = tellOf(v);
   const comes = tell === null
     ? undefined
     : only<NonNullable<Fight["comes"]>>({

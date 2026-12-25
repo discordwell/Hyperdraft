@@ -579,7 +579,7 @@ export type EncounterView = {
    * Rule 49: the room. `at`: where in the picture it acts (SceneDef.at), where its chips stand; null for nowhere in
    * particular. `next`: what a room that hurts you will do in your second turn, on your first, which it sits out.
    */
-  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly next?: IntentView; readonly tell: TellView | null; readonly at: Mark | null };
+  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly next?: IntentView; readonly tell: TellView | null; /** Who comes in because the enemies' own turn leaves nobody standing, if you end yours now (plan.ts `EndTurnPlan.tell`). Absent when nobody does. */ readonly emptied?: TellView; readonly at: Mark | null };
   /** Rules 175, 184: the picture and who is in it. */
   readonly stage: StageView;
   /** Rules 180 to 182, for the aim preview: what a blow that clears the room brings; null in a case with no enemies (lint 19). */
@@ -686,7 +686,7 @@ export type EncounterView = {
   readonly incoming: {
     /**
      * The health END TURN costs, whatever takes it (engine/forecast.ts `TurnForecast.lost`): what the button says, with
-     * "at least" where `unknown` holds anything. Below 0 where she ends up with more. Where the module has an end of the
+     * "at least" where `least` is set. Below 0 where she ends up with more. Where the module has an end of the
      * turn ready (mechanic.ts `EndTurnPayloads.ready`), it is that one's; `total` and the rest are of a turn ended with
      * nothing chosen.
      */
@@ -703,6 +703,8 @@ export type EncounterView = {
     readonly gold?: number;
     /** What of it cannot be known, and why (plan.ts): a hidden intent (V34f), a card you have not seen met at the end of your turn, a pick not yet rolled. Empty: the numbers are what lands. */
     readonly unknown: readonly PlanUnknown[];
+    /** What is not known only adds to `lost` (plan.ts `EndTurnPlan.least`): "at least". Absent, with something unknown, where it can come out lower too. */
+    readonly least?: true;
   };
 };
 
@@ -1846,7 +1848,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     enemies,
     ...((caged) => (caged.length === 0 ? {} : { caged }))(cagedView(es)),
     ...((down) => (down.length === 0 ? {} : { down }))(downView(es)),
-    scene: { name: kase.scene.name, intent: scene, ...(sceneNext === undefined ? {} : { next: sceneNext }), tell: tellView(es, fc.comes), at: sceneMark(kase, open) },
+    scene: { name: kase.scene.name, intent: scene, ...(sceneNext === undefined ? {} : { next: sceneNext }), tell: tellView(es, fc.comes), ...(plan.tell === null ? {} : { emptied: plan.tell }), at: sceneMark(kase, open) },
     stage: stageView(es),
     ifCleared: cleared,
     // The X4c check: where a module's say brings someone as the room would end (mechanic.ts `cleared`), beating those
@@ -1907,6 +1909,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }),
       ...(fc.gold === 0 ? {} : { gold: fc.gold }),
       unknown: plan.unknown,
+      ...(plan.least ? { least: true as const } : {}),
     },
   };
 }

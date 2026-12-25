@@ -15,10 +15,8 @@ import { PICTURES, type Picture } from "./painted.ts";
 const ROOM: Readonly<Record<string, string>> = {
   first: "living", clock: "hall", puddle: "kitchen", cellar: "cellar", pantry: "kitchen", door: "hall", both: "kitchen", table: "living", parlour: "living", porch: "porch", landing: "hall",
   mat: "hall", hall: "hall", attic: "loft", web: "workshop", eaves: "loft", yard: "porch", kennel: "porch", boiler: "cellar", fireplace: "gable", window: "gable", legacy: "gable",
-  mailbox: "veranda", slats: "stilts", bins: "stilts", veranda: "veranda", stilts: "stilts", boathouse: "boathouse", drawer: "galley", steps: "veranda", galley: "galley", river: "boathouse", backdoor: "galley", school: "school", lounge: "lounge", patio: "patio",
-  fir: "lounge", roof: "patio", snow: "lounge", mooring: "boathouse", toys: "school", cloud: "market", lights: "market", queen: "market",
-  corridor: "corridor", socket: "office", racks: "servers", shutter: "corridor", boardroom: "boardroom", jacket: "office", cuckoo: "control", lobby: "lobby", copyshop: "corridor", minutes: "boardroom", office: "office", training: "boardroom", reception: "lobby",
-  sill: "control", lift: "deck", foyer: "lobby", gate: "deck", wrapping: "lobby", debt: "atrium", bottleneck: "atrium", consensus: "atrium",
+  mailbox: "suburb-street", cloud: "suburb-street", lights: "suburb-street", queen: "suburb-street", slats: "suburb-sunroom", bins: "suburb-garden", patio: "suburb-garden", roof: "suburb-garden", veranda: "suburb-garage", boathouse: "suburb-garage", mooring: "suburb-garage", stilts: "suburb-basement", river: "suburb-basement", drawer: "suburb-kitchen", galley: "suburb-kitchen", backdoor: "suburb-kitchen", steps: "suburb-living", lounge: "suburb-living", fir: "suburb-living", snow: "suburb-living", toys: "suburb-living", school: "suburb-school",
+  corridor: "city-hallway", shutter: "city-hallway", copyshop: "city-hallway", socket: "city-laundry", jacket: "city-loft", office: "city-loft", training: "city-loft", boardroom: "city-boardroom", minutes: "city-boardroom", cuckoo: "city-diner", sill: "city-diner", lobby: "city-lobby", reception: "city-lobby", foyer: "city-lobby", wrapping: "city-lobby", lift: "city-dock", gate: "city-dock", debt: "city-square", bottleneck: "city-square", consensus: "city-square", racks: "servers",
 };
 /**
  * `stands`: the row of a painted room that everybody stands on, as a share of its height, in front of all that stands at its wall. `pane`: the
@@ -31,18 +29,24 @@ const PAINTED: Readonly<Record<string, PaintedRoom>> = {
   hall: { stands: 0.775, pane: [[302, 171], [400, 190], [398, 474], [302, 466]], glass: true },
   cellar: { stands: 0.775, pane: [[88, 232], [110, 112], [138, 90], [180, 86], [228, 104], [268, 142], [284, 190], [281, 262], [204, 268]], glass: true },
   gable: { stands: 0.84, pane: [[390, 362], [390, 223], [697, 59], [965, 59], [1278, 223], [1278, 362]], glass: true }, workshop: { stands: 0.82, pane: [[599, 91], [1421, 91], [1421, 275], [599, 275]], glass: true },
-  porch: { stands: 0.82, pane: [[313, 164], [1080, 164], [1080, 420], [313, 420]], glass: true },
-  stilts: { stands: 0.79, pane: [[518, 207], [1137, 207], [1137, 423], [518, 423]], glass: true }, boathouse: { stands: 0.8, pane: [[0, 60], [290, 200], [360, 250], [240, 330], [240, 420], [0, 420]], glass: true },
-  galley: { stands: 0.84, pane: [[1480, 110], [1672, 60], [1672, 400], [1480, 380]], glass: true }, school: { stands: 0.8, pane: [[368, 273], [1438, 273], [1438, 360], [368, 360]], glass: true },
-  lounge: { stands: 0.82, pane: [[40, 200], [250, 210], [250, 500], [40, 520]], glass: true }, patio: { stands: 0.8, pane: [[620, 292], [1254, 292], [1254, 490], [620, 490]], glass: true },
-  market: { stands: 0.8, pane: [[0, 170], [1180, 240], [1400, 240], [1400, 430], [0, 430]], glass: true },
-  veranda: { stands: 0.85, pane: [[0, 174], [1330, 174], [1330, 522], [0, 522]], glass: true },
-  lobby: { stands: 0.86, pane: [[111, 202], [1498, 202], [1498, 617], [111, 617]], glass: true },
-  corridor: { stands: 0.87, pane: [[330, 0], [1672, 0], [1672, 265], [330, 265]], glass: true }, boardroom: { stands: 0.85, pane: [[260, 208], [1410, 208], [1410, 540], [260, 540]], glass: true },
-  atrium: { stands: 0.89, pane: [[400, 198], [1304, 198], [1304, 770], [400, 770]], glass: true }, control: { stands: 0.85 },
-  deck: { stands: 0.86, pane: [[400, 376], [712, 376], [712, 640], [786, 640], [786, 376], [1421, 376], [1421, 640], [400, 640]], glass: true },
-  office: { stands: 0.86, pane: [[190, 235], [1566, 235], [1566, 440], [190, 440]], glass: true }, servers: { stands: 0.86, pane: [[0, 40], [270, 170], [270, 560], [0, 640]], glass: true },
+  porch: { stands: 0.82, pane: [[313, 164], [1080, 164], [1080, 420], [313, 420]], glass: true }, servers: { stands: 0.86, pane: [[0, 40], [270, 170], [270, 560], [0, 640]], glass: true },
   loft: { stands: 0.755, pane: [[258, 101], [344, 138], [213, 327], [190, 324], [150, 312], [110, 300], [74, 291]] },
+  "suburb-basement": { stands: 0.84, pane: [[490, 205], [1050, 205], [1050, 305], [490, 305]], glass: true },
+  "suburb-garage": { stands: 0.84, pane: [[1250, 280], [1545, 160], [1545, 690], [1250, 600]], glass: true },
+  "suburb-garden": { stands: 0.84, pane: [[415, 140], [1365, 140], [1365, 555], [415, 555]], glass: true },
+  "suburb-kitchen": { stands: 0.85, pane: [[355, 115], [1050, 115], [1050, 420], [355, 420]], glass: true },
+  "suburb-living": { stands: 0.83, pane: [[210, 110], [1090, 110], [1090, 410], [210, 410]], glass: true },
+  "suburb-school": { stands: 0.84, pane: [[165, 110], [1310, 110], [1310, 440], [165, 440]], glass: true },
+  "suburb-street": { stands: 0.84, pane: [[245, 115], [1330, 115], [1330, 500], [245, 500]], glass: true },
+  "suburb-sunroom": { stands: 0.86, pane: [[0, 0], [1330, 0], [1330, 620], [0, 700]], glass: true },
+  "city-boardroom": { stands: 0.83, pane: [[100, 80], [1500, 80], [1500, 470], [100, 470]], glass: true },
+  "city-diner": { stands: 0.86, pane: [[285, 135], [1480, 135], [1480, 440], [285, 440]], glass: true },
+  "city-dock": { stands: 0.84, pane: [[420, 0], [1170, 0], [1170, 190], [700, 190]], glass: true },
+  "city-hallway": { stands: 0.86, pane: [[325, 75], [500, 110], [500, 470], [325, 470]], glass: true },
+  "city-laundry": { stands: 0.86, pane: [[490, 150], [1380, 150], [1380, 330], [490, 330]], glass: true },
+  "city-lobby": { stands: 0.86, pane: [[0, 0], [610, 0], [610, 570], [0, 700]], glass: true },
+  "city-loft": { stands: 0.84, pane: [[440, 180], [1245, 180], [1245, 550], [440, 550]], glass: true },
+  "city-square": { stands: 0.8, pane: [[430, 0], [1480, 0], [1480, 480], [430, 480]], glass: true },
 };
 
 /** The room a fight is in, by its backdrop. */

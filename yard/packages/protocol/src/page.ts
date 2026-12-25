@@ -295,7 +295,7 @@ export type Moves = {
 };
 
 export type Incoming =
-  | { readonly unknown: string }
+  | { readonly unknown: string; readonly also?: readonly string[] }
   | {
       readonly damage: number;
       /** How much of it your own cards do, as the turn ends. */

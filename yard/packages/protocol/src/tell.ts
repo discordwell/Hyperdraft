@@ -78,9 +78,10 @@ function foe(e: Foe, { block, foeHealth }: Page["calls"]): string[] {
 }
 
 function incoming(i: Incoming): string {
-  if ("unknown" in i) return `Incoming: unknown, ${i.unknown}`;
+  const also = of(i.also).map((x) => `; ${x}`).join("");
+  if ("unknown" in i) return `Incoming: unknown, ${i.unknown}${also}`;
   const own = of(i.fromHand).map((x) => `${x.damage} from the ${x.card} in your hand`).join(", ");
-  return `Incoming: ${i.damage}${own === "" ? "" : ` (${own})`}, ${i.past} ${[i.after, ...of(i.hidden)].join("; ")}${i.and === undefined ? "" : `, and ${i.and}`}${of(i.also).map((x) => `; ${x}`).join("")}`;
+  return `Incoming: ${i.damage}${own === "" ? "" : ` (${own})`}, ${i.past} ${[i.after, ...of(i.hidden)].join("; ")}${i.and === undefined ? "" : `, and ${i.and}`}${also}`;
 }
 
 /**

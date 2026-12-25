@@ -215,8 +215,8 @@ export const PATCHES = {
   "globe.strikes": fx(620, 0, (s) => { swung(s, 0, 0.11, 700, 2600, 0.7); snow(s, 0.1, 1); wood(s, 0.1, 170, 0.7, 0.12); thump(s, 0.1, 114, 48, 0.17, 1); rustle(s, 0.18, 0.24, 8, 1800, 4200, -9); }),
   "globe.struck": fx(1500, -1, (s) => { glass(s, 0, 466, 1.1, 0.9); clack(s, 0, 1700, 0.5); thump(s, 0, 128, 62, 0.11, 0.6); rustle(s, 0.05, 0.4, 9, 2600, 6000, -14); }),
   // Water, all of it at once.
-  "cloud.strikes": fx(1500, 1, (s) => { s.burst({ at: 0, dur: 0.03, type: "highpass", freq: 1500, attack: 0.0006, peak: 0.8 }); s.burst({ at: 0, dur: 1.2, type: "lowpass", freq: 620, to: 130, q: 0.7, attack: 0.02, peak: 1.4 }); thump(s, 0.02, 92, 34, 0.4, 0.9); rustle(s, 0.05, 0.7, 60, 1200, 5200, -5); drops(s, 0.2, 0.5, 7, 0.16); }),
-  "cloud.struck": fx(560, -1, (s) => { s.burst({ at: 0, dur: 0.24, type: "bandpass", freq: 1100, to: 360, q: 0.7, attack: 0.006, peak: 1.2 }); thump(s, 0, 112, 60, 0.13, 0.7); drops(s, 0.05, 0.3, 7); }),
+  "cloud.strikes": fx(1500, 1, (s) => { s.burst({ at: 0, dur: 0.03, type: "highpass", freq: 1500, attack: 0.0006, peak: 0.8 }); s.burst({ at: 0, dur: 1.2, type: "lowpass", freq: 620, to: 130, q: 0.7, attack: 0.02, peak: 1.4 }); thump(s, 0.02, 92, 34, 0.4, 0.9); rustle(s, 0.05, 0.7, 60, 1200, 5200, -5); rustle(s, 0.3, 0.9, 40, 2600, 7600, -9); }),
+  "cloud.struck": fx(560, -1, (s) => { s.burst({ at: 0, dur: 0.24, type: "bandpass", freq: 1100, to: 360, q: 0.7, attack: 0.006, peak: 1.2 }); thump(s, 0, 112, 60, 0.13, 0.7); rustle(s, 0.05, 0.4, 24, 1800, 6000, -8); }),
   // The front of a house, three cables and their lamps.
   "lights.strikes": fx(900, 0, (s) => { swung(s, 0, 0.1, 600, 2200, 0.5); wood(s, 0.09, 128, 1, 0.18); thump(s, 0.09, 104, 44, 0.2, 1); for (let i = 0; i < 6; i++) glass(s, 0.1 + i * 0.045 + s.rng() * 0.02, s.between(1700, 2900), 0.12, 0.24); }),
   "lights.struck": fx(480, -1, (s) => { s.burst({ at: 0, dur: 0.02, type: "highpass", freq: 2000, attack: 0.0005, peak: 0.6 }); glass(s, 0, 2100, 0.12, 0.5); wood(s, 0, 210, 0.8, 0.1); thump(s, 0, 134, 66, 0.1, 0.7); rustle(s, 0.04, 0.2, 8, 3000, 6400, -8); }),

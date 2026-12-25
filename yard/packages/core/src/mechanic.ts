@@ -86,8 +86,10 @@ export type WordHit = { readonly n: number; readonly now: boolean; readonly says
  * `counting`: its hits are counted up as the player plays, so the intent says what each would be while there are none yet.
  * `landed`: the foe has struck already this turn, before its move's place in it, and `amount` is what each hit came to, its
  * statuses in it: the intent says that number, whatever has befallen the foe since.
+ * `more`: what the player's own turn may still add to `amount`, in words ("6 for each card you lay"), so that a blow of the
+ * turn after is told as the least of it.
  */
-export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[]; readonly counting?: true; readonly landed?: true };
+export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[]; readonly counting?: true; readonly landed?: true; readonly more?: string };
 
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
 /** `n`: its number, drawn beside its mark (steps off, cards come back). */

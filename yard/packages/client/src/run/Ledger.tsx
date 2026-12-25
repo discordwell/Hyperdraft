@@ -19,9 +19,6 @@ export const LEDGER_PAGES = {
 
 export type LedgerPageId = keyof typeof LEDGER_PAGES;
 
-/** The words key a front page's words are checked under (the picture sheet's, set-words.spec). */
-export const ledgerKey = (page: LedgerPageId): string => `panel/ledger@${page}`;
-
 /**
  * The painting's two blank bands (panel.ledger, 1672 x 941), measured on the final painting (Her Mark 4b, 2026-12-10):
  * each band's cream between the stacked pages' edges and the rules round it, its top and bottom edges falling about 3.8
@@ -55,5 +52,5 @@ function ledgerWords(page: LedgerPage): { readonly set: PictureWords; readonly n
 
 export function LedgerType(props: { readonly page: LedgerPageId }) {
   const { set, names } = ledgerWords(LEDGER_PAGES[props.page]);
-  return <WordsOn set={set} id={ledgerKey(props.page)} fit="fill" names={names} attr="ledger" />;
+  return <WordsOn set={set} id={`panel/ledger@${props.page}`} fit="fill" names={names} attr="ledger" />;
 }

@@ -1,6 +1,6 @@
 // Resizing as the player sees it (the owner, 2026-12-06, BRIEF 5.13: "it'd be nice to handle resizing much more
-// gracefully because right now it just kind of awkwardly pops in"). Shared by the graphics loop's resize sweep
-// (gfx/input/resize.spec.ts) and the capture tool that films it (gfx/resize-capture.ts).
+// gracefully because right now it just kind of awkwardly pops in"). Shared by gfx/input/resize.spec.ts
+// and the capture tool that films it (gfx/resize-capture.ts).
 //
 // A recorder installed before the page's own scripts reads, once per frame after layout and before paint (a
 // ResizeObserver on a sentinel the recorder nudges every animation frame), what that frame shows: the window, the
@@ -367,7 +367,7 @@ export const SCREENS: readonly { readonly name: string; readonly open: (page: Pa
   { name: "office", open: async (page) => void (await loadFrame(page, ["screen:office", "act:1"])) },
   { name: "map", open: (page) => placeFrame(page, ["screen:map"]) },
   { name: "district", open: (page) => placeFrame(page, ["screen:district"]) },
-  { name: "fight", open: async (page) => void (await loadFrame(page, ["turn-start", "enemies:3"])) },
+  { name: "fight", open: async (page) => void (await loadFrame(page, ["case:", "enemies:3"])) },
   { name: "scry", open: async (page) => void (await loadFrame(page, ["choice:scryPlace"])) },
   { name: "reward", open: async (page) => void (await loadFrame(page, ["screen:reward"])) },
   { name: "fence", open: async (page) => void (await loadFrame(page, ["screen:shop"])) },
