@@ -123,7 +123,7 @@ body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidde
 .hf-go.hf-next:not(:disabled)::before { opacity: 1; transition: opacity .9s .15s; } .hf-go.hf-next:not(:disabled) { animation: hf-warms .9s .15s ease-in-out; } .hf-go.hf-next:hover:not(:disabled)::before { filter: brightness(1.1); } @keyframes hf-warms { 45% { transform: scale(1.045); } }
 .hf .hf-plain, .hf .hf-undo { color: var(--game-ink); background: linear-gradient(174deg, var(--game-chalk), var(--game-linen)); box-shadow: inset 0 1px 0 var(--game-white), 0 4px 12px ${T("abyss", 42)}; }
 /* No stronger than the button itself: where a page draws it dark, its light words stood on this and could not be read as it was pointed at (seen 2026-12-24). */ .hf .hf-plain:where(:hover:not(:disabled)) { background: linear-gradient(174deg, var(--game-white), #e6ddd0); }
-.hf-dims { display: grid; line-height: 1.12; } .hf-dims small { font-family: var(--font-body); font-weight: 400; font-size: .68em; }
+.hf-bleeds { display: inline-flex; align-items: center; gap: 4px; color: #ffc9bd; } .hf-dims { display: grid; line-height: 1.12; } .hf-dims small { font-family: var(--font-body); font-weight: 400; font-size: .68em; }
 .hf .hf-undo { position: absolute; z-index: 6; left: 38px; bottom: 20px; display: grid; grid-template-columns: 18px 1fr; justify-content: start; justify-items: start; gap: 4px 9px; background: none; box-shadow: none; color: var(--on); padding: 4px 14px 6px; }
 .hf .hf-undo:hover:not(:disabled) { background: ${T("chalk", 16)}; }
 .hf .hf-undo:disabled { opacity: 1; } .hf-undo:disabled > :is(svg, b) { opacity: .42; }

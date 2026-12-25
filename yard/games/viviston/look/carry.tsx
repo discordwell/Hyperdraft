@@ -91,6 +91,8 @@ export function useCarry<G extends string>(places: Places<G>) {
   };
   return {
     carried, at, root, back,
+    /** It is put, and nothing is held any more. */
+    rests: (): void => carry(null),
     /** For what she holds: a button. */
     thing: (id: string) => ({
       onPointerDown: onPointerDown(id),

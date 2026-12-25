@@ -49,6 +49,8 @@ export type Board = {
   readonly hits?: number;
   /** What the ships' hull is multiplied by. */
   readonly hulls?: number;
+  /** The ships are as they are on Hard. */
+  readonly hard?: true;
   readonly city?: number;
   readonly turn?: number;
   readonly seed?: number;
@@ -60,7 +62,7 @@ export function board(o: Board): State {
   const cards = said.map(([x = ""]) => { const [id = "", way] = x.split("+"); return { uid: null, id, way: (way ?? null) as Way | "both" | null }; });
   const f = new Fight(K, lay({
     seed: o.seed ?? 1, group: "", act: 1, rank: "fight", foes: [], deck: cards, people: (o.people ?? []).map((id) => ({ id, counts: {} })), places: o.places ?? ["plain", "plain", "plain", "plain", "plain"],
-    blood: o.blood ?? 70, max: 70, containers: o.crates ?? 0, lights: o.lights ?? 40, city: o.city ?? 0, hits: o.hits ?? 1, hulls: o.hulls ?? 1, begins: [], carry: o.carry ?? {}, ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }),
+    blood: o.blood ?? 70, max: 70, containers: o.crates ?? 0, lights: o.lights ?? 40, city: o.city ?? 0, hits: o.hits ?? 1, hulls: o.hulls ?? 1, hard: o.hard === true, begins: [], carry: o.carry ?? {}, ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }),
   }));
   const { s } = f;
   s.turn = o.turn ?? 1;

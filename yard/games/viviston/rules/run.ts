@@ -6,11 +6,11 @@
 // While an ask waits, it is the page; when none does, the place is.
 
 import type { Book } from "./book.ts";
-import { drawChart, journeys, lastOf, stopOf } from "./chart.ts";
+import { drawChart, journeys, lastOf, secondOf, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import { type FightAct, type FightResult, TAKE_BACK } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
+import { asked, behindIt, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
 import { comeBack, promised } from "./returns.ts";
 import { gripOf, type Hands, lastTaken, strongest } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layGrown, layLifeboat, layPort, layWhole, layWrecks, mayRefuse, prisoner, show, shownAt, somebodies, somebody } from "./stock.ts";
@@ -156,7 +156,7 @@ export function runOf(book: Book): Run {
       const { start } = numbers;
       const deck = [...book.starter, ...(other === null ? [] : (book.starts[other]?.parts ?? []))].map((id, i): CardInDeck => ({ uid: `c${i + 1}`, id, level: 0, way: null, from: "start" }));
       const w = new Work(book, {
-        difficulty, ...(other === null ? {} : { start: other }), dice: newDice(seed), last: lastOf(seed, book), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
+        difficulty, ...(other === null ? {} : { start: other }), dice: newDice(seed), last: lastOf(seed, book), ...(difficulty === "hard" ? { second: secondOf(seed, book) } : {}), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
         blood: start.blood, bloodMax: start.blood, racks: start.racks, containers: start.containers,
         deck, people: [], arms: Array.from({ length: start.arms }, () => "plain"),
         begins: [], carry: {}, cost: {}, told: { ports: {}, graveyards: {}, lifeboats: {} }, awaits: [], promises: [], returns: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [], salvage: [] }, story: [], nextUid: deck.length + 1, tally: newTally(),
@@ -445,7 +445,11 @@ class Work {
     this.tell({ what: "won", id: group, rank });
     if (rank === "boss" && s.act === book.numbers.acts) {
       this.say(dark);
-      return this.end(true, []);
+      const behind = behindIt(book, s, rank, group);
+      if (behind === null) return this.end(true, []);
+      // The one behind it comes at once: no dock, no part, and nobody aboard does what they do after a fight.
+      s.place = { at: "fight", rank, group: behind, then: [], fight: null };
+      return;
     }
 
     s.place = { at: rank === "boss" ? "seam" : "chart" };

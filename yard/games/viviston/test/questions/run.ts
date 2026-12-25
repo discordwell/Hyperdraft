@@ -237,11 +237,11 @@ export const PROOFS: Proofs = {
     },
   },
   "arrive-with-none": {
-    says: "no", shows: "The last stop with no container and with five: both are won when the ship breaks, and the five light five lights. Each light takes 1 off it a turn.",
+    says: "no", shows: "The last stop with no container and with five: both are won when the ships there break, and the five light five lights. Each light takes 1 off it a turn.",
     run: () => {
       const s = begin(3), boss = s.chart.stops.find((x) => x.kind === "boss")!.id, last = (containers: number): RunState => quickly({ ...s, act: book.numbers.acts, lights: 20, containers, been: s.chart.stops.filter((x) => x.id !== boss).map((x) => x.id) }, `go:${boss}`);
       expect(last(5).lights - last(0).lights).toBe(5 * book.numbers.relights);
-      for (const n of [0, 5]) expect(quickly(last(n), "f:slip").place).toMatchObject({ at: "end", won: true });
+      for (const n of [0, 5]) expect(quickly(last(n), "f:slip", "f:slip").place).toMatchObject({ at: "end", won: true });
       const burnt = (city: number): number => { const f = on({ hand: ["palm"], foes: ["everythingInItsPlace"], city }); return hull(f) - hull(end(f)); };
       expect([burnt(0), burnt(1), burnt(12)]).toEqual([0, 1, 12]);
     },

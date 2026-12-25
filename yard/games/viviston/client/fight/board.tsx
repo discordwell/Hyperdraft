@@ -24,7 +24,7 @@ import { lasts } from "./play.ts";
 import { rules } from "./rules.ts";
 import type { Ev, Fight } from "./seam.ts";
 import { handsOn } from "./seam.ts";
-import type { Goes, Living, Shown } from "./stage.ts";
+import type { Falls, Goes, Living, Shown } from "./stage.ts";
 import { torn } from "./shows.ts";
 import { awaitsShips } from "../settled.ts";
 import { voice } from "./voice.ts";
@@ -39,6 +39,8 @@ export type Rest = { readonly obs: Observation | null; readonly containers: numb
 export type { Goes, Living };
 
 let laid: Mounted | null = null;
+/** What the board that was just put away hands on to the one that is put up in the same moment. */
+let falls: Falls | null = null;
 /** The board that is on the page now. */
 export const stageNow = (): Mounted["stage"] | null => laid?.stage ?? null;
 awaitsShips(() => stageNow()?.awaits === true);
@@ -52,15 +54,15 @@ export function Board(p: BoardProps & Rest) {
   const { box } = p, bar = barOf(box) * box.scale + box.offset.y, phone = isPhone(box);
   useLayoutEffect(() => {
     const it = mount(p.under(), at.current as HTMLElement, {
-      rules, calm: calm(), settles, jumps, brief: quick, pace: paced, longer, say: heard.say, city: cityOnBoard(() => now.current.obs), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
+      ...(falls === null ? {} : { falls }), rules, calm: calm(), settles, jumps, brief: quick, pace: paced, longer, say: heard.say, city: cityOnBoard(() => now.current.obs), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
       her: {
         place: placeOf, coming: () => her()?.coming() ?? isOnHerWay(), under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, falls: () => her()?.falls() ?? (isOnHerWay() ? 0 : Infinity), arms: body.arms, ...(body.grasps === true ? { grasps: true } : {}), ...(body.rests === true ? { rests: true } : {}), ...(body.stacks === true ? { stacks: true, pick: (x: number, y: number) => her()?.pick(x, y) ?? null } : {}), ...(body.loosens === undefined ? {} : { loosens: (won: boolean) => { const { obs, box } = now.current; return obs === null ? null : body.loosens!(obs, isPhone(box), won); } }), ...(body.tool === undefined ? {} : { tool: body.tool }), ...(body.shard === undefined ? {} : { shard: body.shard }), tell: (what) => void her()?.tell(what),
         boxes: () => Array.from({ length: body.stacks === true ? now.current.containers : Math.min(SLOTS, now.current.containers) }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
       },
     });
-    up.current = laid = it;
+    up.current = laid = it; falls = null;
     (globalThis as { fight?: Mounted }).fight = it;
-    return () => { it.dispose(); up.current = null; if (laid === it) laid = null; };
+    return () => { if ((now.current.played?.step.events as readonly Ev[] | undefined)?.some((e) => e.next === true) === true) falls = it.handsOver(); else it.dispose(); up.current = null; if (laid === it) laid = null; };
   }, []);
   // Her own arms hang under her while she fights with these; she has them back, and is whole, on every other page; where she lies dead, `Her` opens her wounds again at once.
   useEffect(() => {

@@ -115,6 +115,8 @@ export const CHART = {
   helps: (n: number): string => (n <= 0 ? "None is left to help in the last fight." : n === 1 ? "It helps in the last fight." : "Every light left helps in the last fight."),
   // The dark shape before the city, whose name is not said before it is met (asked for so, 2026-12-24).
   before: { title: "The last ship before the city", line: "It puts out a light each day." },
+  /** On Hard: these words (asked for so, 2026-12-24). */
+  behind: { title: "Another behind it", line: "It comes when the first one breaks." },
   /** Two of the same are two: the second is for the fight after the next (asked for so, 2026-12-24). */
   times: { title: (n: number): string => `The next ${n} fights`, line: (n: number): string => (n === 2 ? "You have this twice: the fight after the next begins so too." : `You have this ${n} times: each of the next ${n} fights begins so.`) },
   first: (name: string): string => `The way there passes ${name}. You stop there first.`,
@@ -275,7 +277,7 @@ export const FIGHT = { end: { title: "End the turn", line: "Then the ships do wh
   take: { title: "Take what you hold", line: "What your hands hold comes along. The rest is lost." },
   /** Under a button that says what comes next, where nothing she holds pays. */
   none: "Nothing is left to take.",
-  in: { title: "Go in", line: "The last ship is broken." }, lost: { title: "This kills you", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." } } as const;
+  in: { title: "Go in", line: "The last ship is broken." }, /** On the button of a turn that wins: what still bleeds comes first (reported 2026-12-24). */ bleeds: (n: number): string => `Your wounds bleed ${n} first.`, lost: { title: "This kills you", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." } } as const;
 export const SAID = {
   blood: (n: number): string => (n > 0 ? `${n} blood back` : `${-n} blood lost`),
   behind: (n: number): string => `${boxes(n)} found no cubicle and ${n === 1 ? "was" : "were"} left behind.`,

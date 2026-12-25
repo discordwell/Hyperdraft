@@ -1,4 +1,4 @@
-// Appeal, asked for so on 2026-12-23: the three ships that took most blood from her in the run come back, the worst one last.
+// Appeal, asked for so on 2026-12-23: ships of this run come back. The three that took most blood from her, the worst one last; on Hard, since 2026-12-24 (asked for so), every one with a name that she broke.
 
 import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
@@ -19,8 +19,8 @@ vi.mock("../look/art.ts", () => ({ picture: () => Promise.resolve({ naturalWidth
 
 const group = book.groups["appeal"]!;
 /** The fight against it, for whom these ships cost so much. Her hands are strong enough for anything, and hold nothing yet. */
-const meet = (cost: Record<string, number>): State => {
-  const s = start(K, { ...meetingOf(book, { ...begin(3), act: 3, cost }, "boss", "appeal"), city: 0, blood: 20, places: ["plain", "plain", "plain", "plain", "plain"], deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], hits: 0, hulls: 1, carry: {} } as unknown as Parameters<typeof start>[1]);
+const meet = (cost: Record<string, number>, story: RunState["story"] = []): State => {
+  const s = start(K, { ...meetingOf(book, { ...begin(3), act: 3, cost, story }, "boss", "appeal"), city: 0, blood: 20, places: ["plain", "plain", "plain", "plain", "plain"], deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], hits: 0, hulls: 1, carry: {} } as unknown as Parameters<typeof start>[1]);
   return { ...s, max: 999 };
 };
 const holds = (s: State, ...on: readonly string[]): State => ({ ...s, arms: s.arms.map((a, i) => (on[i] === undefined ? a : { ...a, on: on[i]!, grip: 99 })) });
@@ -122,4 +122,18 @@ it("its wall is drawn in every picture, from whole to the last slab, whichever s
 
 it("a ship whose blow doubles until it is caught does not come back where nothing can be caught at first", () => {
   expect(comesBack(book, { ...begin(3), cost: { kettle: 90, picket: 14, cutter: 21, greaser: 3 } }, group).map((x) => x.kind)).toEqual(["greaser", "picket", "cutter"]);
+});
+
+/** She has won these fights, in this order. */
+const won = (...groups: readonly string[]): RunState["story"] => groups.map((id) => ({ act: 1, day: 1, what: "won", id, rank: book.groups[id]!.rank }) as const);
+it("on Hard every ship with a name that she broke in this run comes back, in the order in which she broke them; where they are fewer than three, before them those that took most", () => {
+  const back = (cost: Record<string, number>, ...groups: readonly string[]): string[] => comesBack(book, { ...begin(3), cost, story: won(...groups) }, group).map((x) => x.kind);
+  const cost = { picket: 14, cutter: 21, greaser: 3, leastSaid: 9 };
+  expect(back(cost, "lanesTurnAbout", "leastSaid", "usualChannels")).toEqual(["picket", "cutter", "leastSaid"]);
+  expect(comesBack(book, { ...begin(3, "regular"), cost, story: won("leastSaid") }, group).map((x) => x.kind)).toEqual(["leastSaid", "picket", "cutter"]);
+  expect(back(cost, "wipeYourFeet", "handsToYourself", "leastSaid")).toEqual(["wipeYourFeet", "handsToYourself", "leastSaid"]);
+  // One that cost her nothing comes all the same, one that never comes back does not, and there is room for five.
+  const all = ["seenAndNotHeard", "ifEveryoneDidThat", "handsToYourself", "knowYourStation", "leastSaid", "wipeYourFeet", "lightsOutAtNine"];
+  expect(back({}, ...all)).toEqual(["ifEveryoneDidThat", "handsToYourself", "leastSaid", "wipeYourFeet", "lightsOutAtNine"]);
+  const s = meet({}, won(...all)); expect([named(s, "appeal").hull, named(s, "appeal").max, kinds(s).length - 1 + (s.comes?.length ?? 0)]).toEqual([5, 5, 5]);
 });

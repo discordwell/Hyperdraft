@@ -181,11 +181,16 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     if (before) { g.beginPath(); g.moveTo(0, 0); g.lineTo(x0, 0); g.lineTo(x0, y0); g.lineTo(x1, y1); g.lineTo(x1, low); g.lineTo(0, low); g.closePath(); g.clip(); }
     g.drawImage(it.picture, 0, 0); g.restore();
   }
+  /** All of the window that is over her back or under her belly, for this picture: laid anew for each arm it was the dearest thing of a fight on a phone (2026-12-24). */
+  let round: Path2D | null = null;
+  function roundHer(): Path2D {
+    const path = new Path2D();
+    for (const [low, far, into] of [[false, 0, 3], [true, h, -3]] as const) { path.moveTo(0, far); for (let x = 0; x <= w + 8; x += 8) { const y = low ? herBack.belly(x) : herBack.at(x); path.lineTo(x, y === null ? h / 2 : y + into); } path.lineTo(w + 8, far); path.closePath(); }
+    return path;
+  }
   /** What of her bays is open shows what is behind her: in a fight no arm is seen there. */
   function outside(g: CanvasRenderingContext2D, draws: () => void): void {
-    g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.beginPath();
-    for (const [low, far, into] of [[false, 0, 3], [true, h, -3]] as const) { g.moveTo(0, far); for (let x = 0; x <= w + 8; x += 8) { const y = low ? herBack.belly(x) : herBack.at(x); g.lineTo(x, y === null ? h / 2 : y + into); } g.lineTo(w + 8, far); g.closePath(); }
-    g.clip(); draws(); g.restore();
+    g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.clip(round ??= roundHer()); draws(); g.restore();
   }
   /** An arm: it stands behind her, and only what comes back down before her is on the sheet before her. At every moment a hand has one, whole and up to the hand: none draws back or grows by itself, for that is a stick that ends in nothing (asked for so, 2026-12-24). */
   function arm(r: Reach, p: Pose): void {
@@ -238,7 +243,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     draw(arms, now, calm) {
       if (w === 0) return; for (const id of was.keys()) if (!arms.some((r) => r.id === id)) was.delete(id);
       const given = arms.flatMap((r) => (r.cuff === undefined ? [] : [{ r, cuff: r.cuff }])), posing = arms.filter((r) => r.cuff === undefined).map((r) => ({ r, p: sunk(r, posed(r, now, calm)) })), /* one under what lies on her is not seen at all */ all = posing.filter(({ r }) => r.seen !== 0);
-      const key = [...given.map(({ r, cuff: q }) => [q.past, q.dim.toFixed(2), place(r.root), place(q.begins), place(q.whole), q.half[1].toFixed(1)].join()), ...posing.map(({ r, p }) => [p.hand, r.on?.hull ?? r.on?.is, place(p.line[0]!), place(p.palm), p.s.toFixed(3), p.aim.toFixed(2), p.flip.toFixed(2), p.lit.toFixed(1), p.spent.toFixed(1), p.seen.toFixed(2), (r.comes ?? 1).toFixed(3), r.bare].join())].join(';'); if (key === drawn) return; drawn = key;
+      const key = [...given.map(({ r, cuff: q }) => [q.past, q.dim.toFixed(2), place(r.root), place(q.begins), place(q.whole), q.half[1].toFixed(1)].join()), ...posing.map(({ r, p }) => [p.hand, r.on?.hull ?? r.on?.is, place(p.line[0]!), place(p.palm), p.s.toFixed(3), p.aim.toFixed(2), p.flip.toFixed(2), p.lit.toFixed(1), p.spent.toFixed(1), p.seen.toFixed(2), (r.comes ?? 1).toFixed(3), r.bare].join())].join(';'); if (key === drawn) return; drawn = key; round = null;
       reach.clear(); figures.clear(); signs.clear(); webs.clear(); lines.clear(); poses.clear();
       for (const { r, p } of posing) { reach.set(r.id, { foot: { x: r.root.x, y: r.root.y }, elbow: p.line[Math.round(p.bend)]!, hand: p.palm }); const its = figure(r, p); figures.set(r.id, its); signs.set(r.id, across(p, its)); lines.set(r.id, p.line); if (r.seen !== 0 && r.bare !== true) poses.set(r.id, p); if (p.hand === 'hand-hold') webs.set(r.id, { ...onHand(p, WEB[0], WEB[1]), turn: Math.abs(p.aim) > Math.PI / 2 ? p.aim - Math.sign(p.aim) * Math.PI : p.aim }); }
       if (held || all.length + given.length > 0) { clear(back); clear(hid); clear(fore); } held = all.length + given.length > 0;

@@ -679,8 +679,10 @@ describe("what an offer says before the press is what comes of it", () => {
 test("lights that went out in the last fight are out on the last page, lost or won", () => {
   const door: typeof quickDoor = { ...quickDoor, result: (f) => ({ ...quickDoor.result(f), earned: [{ v: "lights", n: -4 }] }) };
   const four = runOf({ ...book, door });
-  const s = find(isAt("fight")), last: RunState = { ...s, act: book.numbers.acts, place: { ...at(s, "fight"), rank: "boss" } };
-  for (const [from, key, ends] of [[s, "f:lose", "lost"], [last, "f:lose", "lost"], [last, "f:slip", "won"]] as const) {
+  const s = find(isAt("fight")), last: RunState = { ...s, act: book.numbers.acts, place: { ...at(s, "fight"), rank: "boss", group: s.second as string } };
+  // The first of the two before the city: they stay out in the fight with the second (2026-12-24).
+  const first: RunState = { ...last, place: { ...at(last, "fight"), group: s.last as string } };
+  for (const [from, key, ends] of [[s, "f:lose", "lost"], [last, "f:lose", "lost"], [first, "f:slip", null], [last, "f:slip", "won"]] as const) {
     const r = four.step(from, key);
     expect(r.ok && [four.ended(r.state), r.state.lights], `${ends}, act ${from.act}`).toEqual([ends, from.lights - 4]);
   }
