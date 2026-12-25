@@ -391,7 +391,7 @@ function nextIn(now: EncSim, s: LineState, landing: Landing | null = null, found
   const i = es.enc.waves.findIndex((w) => w.came === 0);
   const slots = waveSlots(es, i);
   const own = slots.length === 0 ? null : swingsHere(es, s, landing);
-  const comes = slots.length === 0 ? null : spotComes(es, s, slots.length);
+  const comes = slots.length === 0 ? null : spotComes(es, s, slots.length, landsFree(es, s));
   const swing = slots.length === 0 ? 0 : own === null ? stepsIn(es, i, slots.map((x) => x.enemy)) : own.n * slots.length;
   // What the landing itself pays them (`paid`) is settled as it comes down, out of the purse it finds: `found`.
   const asks = slots.length === 0 ? null : arrivesHere(es, s, landing), does = asks?.paid === true ? arrivesHere(found, s, landing) : asks;
