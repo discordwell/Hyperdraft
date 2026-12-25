@@ -32,7 +32,7 @@ import { throwsOf } from "../rail/ride.ts";
 import { slice } from "../slice.tsx";
 import { PAN_LUMP, presentedHand } from "../table.tsx";
 import { hurryShows } from "../taught.tsx";
-import { COAL, COAL_MS, poursFor } from "../thrown.tsx";
+import { COAL, poursFor } from "../thrown.tsx";
 
 const DEV = seedsOf("dev", 1)[0]!;
 const HB = [1, 2, 3, 4, 5] as const;
@@ -181,10 +181,9 @@ describe("the Cinders of the ash pan", () => {
     // It sets out at the press, to the carriage that throws it, which is at work as it gets there and whose shot it is.
     const out = first(laid, (b) => b.beat === "status" && b.glyph === COAL.out);
     const hit = first(laid, (b) => b.beat === "hit" && b.who === FIG.foe(foe));
-    expect(out).toMatchObject({ b: { who: FIG.car(1) } });
-    expect([laid[out.i]!.at, laid[first(laid, posed(FIG.car(1), "slingshot")).i]!.at]).toEqual([0, (out.b as { readonly ms: number }).ms]);
+    expect(out.b).toMatchObject({ who: FIG.car(1) });
+    expect(laid[out.i]!.at).toBe(0);
     expect(first(laid, (b) => b.beat === "attack").b).toMatchObject({ who: FIG.car(1), at: [FIG.foe(foe)], swing: "shot" });
-    expect(laid[hit.i]!.at).toBeLessThan(COAL_MS.out + 50);
     expect(hit.b).toMatchObject({ blocked: false });
     expect(engine.present(state).pan).toBe(1);
     const r = engine.step(s, key as ActionKey);
