@@ -7,7 +7,7 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
 
 ## Real bugs
 
-- **B1** The number over each foe before Work is what he then has: his health as the next turn starts, his lost move, his flight, his Cracks, what his own rule does. Each boss's own numbers too (Adder, Badger, Geode, Gas Toad, the King's house, the King in gold). (2026-12-19, 12-22, 12-23, 12-24)
+- **B1** The number over each foe before Work is what he then has: his health as the next turn starts, his lost move, his flight, his Cracks and what Splitting Wedges take with them, what his own rule does. Each boss's own numbers too (Adder, Badger, Geode, Gas Toad, the King's house, the King in gold). (2026-12-19, 12-22, 12-23, 12-24, 12-25)
   Shown by `preview-is-the-fight` "each foe is as his tag said, she is as hers said". Before: 137 tests in 18 files.
 - **B2** Who comes in later is told before: who, in how many turns, with what health, and whose fall brings him. (2026-12-12 (G2), 12-22, 12-24)
   Shown by `preview-is-the-fight` "whoever comes in stood on the page before" and "whoever comes in later stands on the page the turn before". Before: 10 tests in 4 files.
@@ -17,7 +17,7 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `shown-is-got` "at every event: what a choice sells", "at every event: how much", "at every place one digs", "after a fight and as a run begins" and "at the stall". Before: 5 tests in 2 files.
 - **B5** The price on a forge tile is what its press takes, whatever ore and keepsakes she holds. (2026-12-12 (G2), 12-22, 12-23)
   Shown by `shown-is-got` "a raise costs what its tile says". Before: 9 tests in 2 files.
-- **B6** A card that will hit nobody or change nothing says so, in the hand and laid. (2026-12-22, 12-23, 12-24)
+- **B6** A card that will hit nobody or change nothing says so, in the hand and laid, read off the Work without it. (2026-12-22, 12-23, 12-24, 12-25)
   Shown by `preview-is-the-fight` "says so where the card finds nothing to do". Before: 11 tests in 6 files.
 - **B7** What a foe stops of a card is struck through on the card, in the air and laid. (2026-12-24)
   Shown by `preview-is-the-fight` "keeps what a foe stops of it, struck through". Before: 14 tests in 3 files.
@@ -49,7 +49,7 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `gave` "no tile of the forge moves under the hand". Before: 11 tests in 4 files.
 - **B21** What cannot be done says why: a block that refuses a card, a card no forge raises, a trade, a choice too dear. (2026-12-12, 12-19, 12-23, 12-24 (two; LN443))
   Shown by `pages` "says why, truly". Before: 22 tests in 8 files.
-- **B22** The run's last page names who felled her and where, and leads on. (2026-12-12 (G2, three))
+- **B22** The run's last page names who felled her and where, in her own Work too, and leads on. (2026-12-12 (G2, three), 12-25)
   Shown by `ending` "names who felled her" and "leads on". Before: 10 tests in 3 files.
 - **B23** No hand, no page and no reload stops the game. (2026-12-21 (a blank page), 12-24 (fifteen cards in a hand; a card taken up at the rest))
   Shown by `things` "are 16 px or more", `never-pays` "a card taken up at the rest stops nothing". Before: 5 tests in 3 files.
@@ -125,7 +125,7 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
 
 ## Promises
 
-- **P1** What a laid card says is what the Work then does: each hit, each fire, each Guard, over the whole pool and every keepsake. (LN445, LN446, LN457, LN107; 2026-12-18, 12-22)
+- **P1** What a laid card says is what the Work then does: each hit, each fire, each Guard, over the whole pool and every keepsake. (LN445, LN446, LN457, LN107; 2026-12-18, 12-22, 12-25)
   Shown by `preview-is-the-fight` "over the whole pool". Before: 61 tests in 11 files.
 - **P2** Her tag is her health as her next turn starts, and the dark is named where it may take more. (2026-12-20, 12-23, 12-24)
   Shown by `preview-is-the-fight` "she is as hers said where no dark acts". Before: 64 tests in 2 files.
