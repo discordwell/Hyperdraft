@@ -944,8 +944,8 @@ export type LineView = {
   readonly cards: readonly { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly framed?: number; /** How much of itself it counts for, where that is less than the whole (`line/stale.ts`). */ readonly stale?: number; /** What it has put on the bar, by its print and by its words, a kind it put none of left out. */ readonly put: Symbols }[];
   /** What a landing counts, a framed trick's points left out. */
   readonly points: { readonly tricks: number; readonly plain: number };
-  /** What her tricks are multiplied by as the bar stands, and what that is made of beside the 1 it starts at. It may wait over an empty line. */
-  readonly times: { readonly n: number; readonly parts: readonly TimesPart[] };
+  /** What her tricks are multiplied by as the bar stands, and what that is made of beside the 1 it starts at. It may wait over an empty line. `was`: what it was made of before each card of the line (`line/landing.ts` `timesWas`). */
+  readonly times: { readonly n: number; readonly parts: readonly TimesPart[]; readonly was: readonly (readonly TimesPart[])[] };
   readonly bar: BarRead;
   /** The kinds that have their four as the bar is counted: landed, each is an Ultimate, the spins' a 720 (`line/landing.ts` `foursOf`). */
   readonly stars: readonly Kind[];

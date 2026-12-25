@@ -1,0 +1,58 @@
+// The multiplier and its pieces. The multiplier stands at the line's end in ink on the gold of the points it takes. What a
+// card would bring to it, or brought, is a piece: ink on the light the page tells everything in that a card would change
+// (num.tsx `WOULD_INK`), so that on a card it is in neither ink of the card's own number (signs.tsx: gold for a trick's,
+// bone for a plain card's), and a × after it, for that is the number it goes to. The more it is the larger it is. The one
+// that makes four of a kind has those four signs over it: they are why it is so large. A piece that takes from the
+// multiplier is on the red of whatever gets worse.
+
+import type { CSSProperties, ReactNode, Ref } from "react";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { WORSE_INK, WOULD_INK } from "./num.tsx";
+import type { Kind } from "./shape.tsx";
+import { kindGlyph } from "./shape.tsx";
+import { figure } from "./sum.tsx";
+import { u } from "./unit.ts";
+
+/** How large a piece is written, in px of the page as drawn. */
+export const piecePx = (adds: number): number => Math.min(52, 13 + 15 * Math.abs(adds) ** 0.62);
+/** How large the multiplier is: a great one is more than twice a small one. */
+export const timesPx = (n: number): number => Math.min(62, 23 + 5.5 * Math.max(0, n - 1) ** 0.8);
+
+/** The ground at both ends of the letters, together, and one letter, in shares of their size. */
+const ENDS = 0.3, LETTER = 0.41, POINT = 0.2;
+/** How wide this is on its ground, and how high, in shares of its size. */
+export const groundWide = (says: string): number => [...says].reduce((w, c) => w + (c === "." ? POINT : LETTER), ENDS);
+const HIGH = 1.02;
+/** The four signs over the number, each and what is between two of them, in shares of its size. */
+const FOUR = { sign: 0.4, gap: 0.05, under: 0.03 } as const;
+const fourWide = ENDS + 4 * FOUR.sign + 3 * FOUR.gap;
+
+export const pieceSays = (adds: number): string => `${adds < 0 ? "\u2212" : "+"}${figure(Math.abs(adds))}\u00d7`;
+/** How large a piece is in shares of its letters' size, with the four signs of each kind it brings to its four. */
+export const pieceBox = (adds: number, four: readonly Kind[]): { readonly w: number; readonly h: number } => ({ w: Math.max(adds === 0 ? 0 : groundWide(pieceSays(adds)), four.length === 0 ? 0 : fourWide), h: (adds === 0 ? 0 : HIGH) + four.length * (FOUR.sign + FOUR.under) + (four.length > 0 ? 0.1 : 0) });
+
+const GROUND: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", borderRadius: "0.12em", color: "var(--game-ink)", lineHeight: 1, whiteSpace: "nowrap", textShadow: "none", letterSpacing: 0, boxShadow: "0 0.09em 0 rgba(9,11,16,.75), inset 0 0 0 0.05em rgba(255,255,255,.28)" };
+
+/** The whole multiplier. */
+export function TimesPlate(props: { readonly says: ReactNode; readonly px: number; readonly plate?: Ref<HTMLSpanElement>; readonly style?: CSSProperties; readonly attrs?: object }) {
+  return (
+    <span ref={props.plate} className="display" {...props.attrs} style={{ ...GROUND, height: `${HIGH}em`, padding: `0 ${ENDS / 2}em`, background: "var(--game-spin)", fontSize: u(props.px), ...props.style }}>
+      {props.says}
+    </span>
+  );
+}
+
+/** One piece. `px`: how large its letters are, in px of the page as drawn, or as the page has it. `anew`: it is what it would be with the card she looks at played first, and is underlined as every number is that is not so yet. */
+export function PieceMark(props: { readonly adds: number; readonly four?: readonly Kind[]; readonly px: number | string; readonly anew?: boolean; readonly piece?: Ref<HTMLSpanElement>; readonly style?: CSSProperties; readonly attrs?: object }) {
+  const { adds, four = [] } = props, box = pieceBox(adds, four);
+  return (
+    <span ref={props.piece} className="display" {...props.attrs} style={{ ...GROUND, flexDirection: "column", width: `${box.w}em`, height: `${box.h}em`, background: adds < 0 ? WORSE_INK : WOULD_INK, fontSize: typeof props.px === "number" ? u(props.px) : props.px, ...props.style }}>
+      {four.map((k) => (
+        <span key={k} data-four={k} style={{ display: "inline-flex", gap: `${FOUR.gap}em`, height: `${FOUR.sign}em`, marginBottom: `${FOUR.under}em` }}>
+          {[0, 1, 2, 3].map((i) => <Glyph key={i} name={kindGlyph(k)} style={{ width: `${FOUR.sign}em`, height: `${FOUR.sign}em` }} />)}
+        </span>
+      ))}
+      {adds !== 0 && <span style={{ lineHeight: 0.92, ...(props.anew === true ? { boxShadow: "0 0.06em 0 currentColor" } : {}) }}>{pieceSays(adds)}</span>}
+    </span>
+  );
+}

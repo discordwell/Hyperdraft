@@ -78,33 +78,50 @@ export function heldPuts(s: LineState): Bar[] {
   }).reverse();
 }
 
+/** The bar as each card of the line went onto it, and as the last left it: first what lies there and no card of the line put there (a landing left it, a blessing brought it). */
+function barsOf(s: LineState): readonly Bar[] {
+  const bar = { ...s.bar }, puts = heldPuts(s);
+  for (const put of puts) for (const k of KINDS) bar[k] -= put[k];
+  return [{ ...bar }, ...puts.map((put) => {
+    for (const k of KINDS) bar[k] += put[k];
+    return { ...bar };
+  })];
+}
+
+/** What the multiplier is made of with this on the bar and the first `n` cards of the line in it. */
+function partsWith(es: EncSim, s: LineState, bar: Bar, n: number): readonly TimesPart[] {
+  const read = barCounted(es, bar), spins = spinsCounted(es, s, read);
+  return timesParts(lineTuning(es.game), read, spins, spotPays(s, "spin"), timesMore(es, s, read, spins, s.cards.slice(0, n)));
+}
+
 /**
  * The line put together again a card at a time, for the landing's play-back: what the points and the multiplier stood at
- * once each card was in it (`heldPuts`); what is on the bar and
- * no card of the line put there (a landing left it, a blessing) is there from the first. The last step is the landing's
- * own points and parts.
+ * once each card was in it (`barsOf`); what no card of the line put on the bar is there from the first. The last step is
+ * the landing's own points and parts.
  */
 export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], line: Counted): readonly TallyStep[] {
-  const t = lineTuning(es.game);
-  const spot = spotPays(s, "spin");
-  const bar = { ...s.bar };
-  const puts = heldPuts(s);
-  for (const put of puts) for (const k of KINDS) bar[k] -= put[k];
+  const bars = barsOf(s);
   let tricks = 0;
   let plain = 0;
   const all = plainCounts(es, s);
   return s.cards.map((c, i) => {
-    for (const k of KINDS) bar[k] += puts[i]![k];
     if (c.plain) {
       plain += all ? 0 : c.points - (c.into ?? 0);
       tricks += all ? c.points : (c.into ?? 0);
     } else tricks += c.points * line.times(c);
-    const last = i === s.cards.length - 1;
-    const read = barCounted(es, bar);
-    const spins = spinsCounted(es, s, read);
-    const parts = last ? whole : timesParts(t, read, spins, spot, timesMore(es, s, read, spins, s.cards.slice(0, i + 1)));
+    const last = i === s.cards.length - 1, parts = last ? whole : partsWith(es, s, bars[i + 1]!, i + 1);
     return { uid: c.uid, key: c.key, points: last ? line.tricks : tricks, times: timesOf(parts), parts, plain: last ? line.plain : plain };
   });
+}
+
+/**
+ * What the multiplier was made of before each card of the line, as everything but the line stands now: from one to the next,
+ * and from the last to the whole (`whole`), is what a card brought to it. The hour is the place's and no card's, so it is
+ * there from the first.
+ */
+export function timesWas(es: EncSim, s: LineState, whole: readonly TimesPart[]): readonly (readonly TimesPart[])[] {
+  const bars = barsOf(s), place = whole.filter((p) => p.what === "hour");
+  return s.cards.map((_, i) => [...partsWith(es, s, bars[i]!, i), ...place]);
 }
 
 /** What the line's multiplier is made of as the bar stands, its line empty or not. */
