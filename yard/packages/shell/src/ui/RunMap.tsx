@@ -9,7 +9,11 @@
 // is drawn solid and the stops it walked past fade. A stop's tooltip says its kind and what it holds and pays, so a
 // harder fight says what it pays before it is chosen. A stop walked past that left something a later fight reads is
 // marked as such, and the stop where it waits shows how many (`MapStopFacts.left`, `.waits`). Any stop ahead can be pressed to plot a course through it, which
-// is drawn over the paths (BRIEF 5.27: "plot your way out"); a course is the player's own and changes nothing of the run.
+// is drawn over the paths (BRIEF 5.27: "plot your way out"); a course is the player's own and changes nothing of the run. A
+// stop open now goes there on a press, and is marked by a right click (`marking`).
+//
+// Pointed at, a stop shows the ways that lead there and all that can still be reached from it, and the rest steps back
+// (map-reach.ts; the owner, 2026-12-25).
 //
 // Its look is the game's: a picture of the place under it (`backdrop`, an art key: the act's place drawn as a thing of
 // the game's world, its floor plan or its chart), the stops' glyphs from the game's table by kind, the skin's colours.
@@ -28,7 +32,10 @@ import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
 import { Art } from "./Art.tsx";
 import { ActionButton, UiButton } from "./Button.tsx";
 import { Glyph } from "./Glyph.tsx";
-import { useTip } from "./Tip.tsx";
+import type { Lies } from "./map-reach.ts";
+import { mapReach, usePointed } from "./map-reach.ts";
+import type { TipProps, TipWords } from "./Tip.tsx";
+import { TAKES_RIGHT_CLICK, useTip } from "./Tip.tsx";
 
 export type RunMapProps = {
   readonly map: MapFacts;
@@ -92,6 +99,8 @@ export type RunMapProps = {
   readonly walked?: boolean;
   /** Who waits at a stop, by stop id, where the game shows it before the stop is chosen. Absent: its kind's glyph and words. */
   readonly who?: Readonly<Record<string, StopWho>>;
+  /** The stop pointed at, where the game's own page has the pointing (map-reach.ts `usePointed`) and draws part of the map by it. Absent: the map's own. */
+  readonly pointed?: string | null;
   readonly style?: CSSProperties;
 };
 
@@ -101,7 +110,8 @@ export type MapDrawn = {
   readonly size: number;
   /** The glyph's size, of the sign's. */
   readonly glyph: number;
-  readonly look: (stop: MapStopFacts, how: { readonly open: boolean; readonly planned: boolean }) => CSSProperties;
+  /** `lies`: where the stop lies for the one pointed at, "off" for one on no way through it; null while none is. */
+  readonly look: (stop: MapStopFacts, how: { readonly open: boolean; readonly planned: boolean; readonly lies: Lies | "off" | null }) => CSSProperties;
   /** What else of the picture answers as the stop's sign does, pointed at or pressed: whoever stands beside it. */
   readonly reach?: (stop: MapStopFacts) => { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | undefined;
   /** The page a stop leads to, for a game whose words for its stops are not the names of what stands there. Absent: `useStopPage`. */
@@ -243,12 +253,21 @@ export function keyKinds(map: MapFacts): readonly string[] {
   return [...glyphOf.entries()].sort(([a], [b]) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0)).map(([, k]) => k);
 }
 
+/** How much is left of what lies on no way through the stop pointed at, and how it goes and comes back. */
+const OFF = 0.25;
+const FADES: CSSProperties = { transition: "opacity 120ms linear" };
+const Fades = (props: { readonly off: boolean; readonly children: ReactNode }) => <div style={{ ...FADES, opacity: props.off ? OFF : 1 }}>{props.children}</div>;
+
 export function RunMap(props: RunMapProps) {
   const { map, w, h } = props;
   const geo = mapGeometry(map, { w, h }, props);
   const { keyH, mapH } = geo;
   const { drawn } = props, stop = drawn?.size ?? geo.stop, px = drawn?.at ?? geo.at;
   const [marked, toggle] = useCourse(map), course = props.walked === true ? [] : marked;
+  const [own, points] = usePointed(), reach = props.walked === true ? null : mapReach(map, props.pointed === undefined ? own : props.pointed, Object.keys(props.open));
+  const liesOf = (id: string): Lies | "off" | null => (reach === null ? null : (reach.stop(id) ?? "off"));
+  // What is pointed at lies over the rest, the ways there over those that go on.
+  const over = ([a, b]: readonly [string, string]): number => ({ to: 2, from: 1, off: 0 })[reach?.way(a, b) ?? "off"];
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const taken = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
   const shut = new Set((map.shut ?? []).map((r) => `${r.from}>${r.to}`));
@@ -260,7 +279,7 @@ export function RunMap(props: RunMapProps) {
   const across = props.direction === "across";
   const cornered = geo.under < UNDER_H;
   return (
-    <div data-region="map" style={{ position: "relative", width: w, height: h, ...props.style }}>
+    <div data-region="map" {...(props.pointed === undefined ? points : {})} style={{ position: "relative", width: w, height: h, ...props.style }}>
       {props.backdrop !== undefined && (
         <div style={{ position: "absolute", left: 0, top: 0, width: w, height: mapH, borderRadius: "var(--radius)", overflow: "hidden" }}>
           <Art artKey={props.backdrop} w={w} h={mapH} />
@@ -269,7 +288,7 @@ export function RunMap(props: RunMapProps) {
         </div>
       )}
       <svg width={w} height={mapH} viewBox={`0 0 ${w} ${mapH}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
-        {map.paths.map(([a, b]) => {
+        {[...map.paths].sort((p, q) => over(p) - over(q)).map(([a, b]) => {
           const p = px(a);
           const q = px(b);
           // A road closed, or one into or out of a stop taken off the map, is drawn as one behind: no route takes it.
@@ -277,7 +296,12 @@ export function RunMap(props: RunMapProps) {
           const walked = taken.has(a) && taken.has(b);
           const onNow = a === map.at && next.has(b);
           const behind = closed || byId.get(a)?.been === "passed" || byId.get(b)?.been === "passed" || (byId.get(b)?.been === "taken" && !walked);
-          const look = walked
+          const lies = reach === null ? null : (reach.way(a, b) ?? "off");
+          const look = lies === "to"
+            ? { stroke: ink.open, width: 8, dash: undefined, opacity: 1 }
+            : lies === "from"
+            ? { stroke: ink.ahead, width: 5, dash: undefined, opacity: 1 }
+            : walked
             ? { stroke: ink.taken, width: 6, dash: undefined, opacity: 1 }
             : onNow
               ? { stroke: ink.open, width: 5, dash: "10 6", opacity: 1 }
@@ -285,7 +309,7 @@ export function RunMap(props: RunMapProps) {
                 ? { stroke: ink.shut, width: 2, dash: "3 6", opacity: 0.45 }
                 : { stroke: ink.ahead, width: 3, dash: undefined, opacity: 0.8 };
           return (
-            <g key={`${a}>${b}`}>
+            <g key={`${a}>${b}`} opacity={lies === "off" ? OFF : 1} style={FADES}>
               <line data-path={`${a}>${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={drawn === undefined ? look.stroke : "transparent"} strokeWidth={look.width * unit} strokeDasharray={look.dash} strokeLinecap="round" opacity={look.opacity} />
               {onCourse(a, b) && !walked && !closed && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={ink.course} strokeWidth={4 * unit} strokeLinecap="round" opacity={0.9} />}
             </g>
@@ -294,22 +318,24 @@ export function RunMap(props: RunMapProps) {
       </svg>
       {map.stops.map((s) => {
         const p = px(s.id);
-        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.walked === true ? null : (props.here ?? "You")} hereOver={across} planned={course.includes(s.id)} plot={props.walked === true ? null : toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} who={props.who?.[s.id]} ink={ink} drawn={drawn} />;
+        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.walked === true ? null : (props.here ?? "You")} hereOver={across} planned={course.includes(s.id)} plot={props.walked === true ? null : toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} who={props.who?.[s.id]} ink={ink} drawn={drawn} lies={liesOf(s.id)} />;
       })}
       {/* A road closed: its word drawn across the middle of it, which says what it means when pointed at. */}
       {(map.shut ?? []).map((r) => {
         const p = px(r.from);
         const q = px(r.to);
-        return <ShutMark key={`${r.from}>${r.to}`} road={r} x={(p.x + q.x) / 2} y={(p.y + q.y) / 2} turn={Math.atan2(q.y - p.y, q.x - p.x)} size={stop} />;
+        return <Fades key={`${r.from}>${r.to}`} off={reach !== null}><ShutMark road={r} x={(p.x + q.x) / 2} y={(p.y + q.y) / 2} turn={Math.atan2(q.y - p.y, q.x - p.x)} size={stop} /></Fades>;
       })}
       {/* What a route left behind, drawn beside the stops, never faded with a stop walked past (BRIEF 5.27). */}
-      {map.stops.flatMap((s) => {
+      {map.stops.filter((s) => s.left !== undefined || s.waits !== undefined).map((s) => {
         const p = px(s.id);
         const marks = props.marks ?? { left: "left", waits: "waits" };
-        return [
-          ...(s.left === undefined ? [] : [<StopMark key={`${s.id}:left`} stop={s.id} mark="left" glyph={marks.left} n={null} says={s.left.says} x={p.x} y={p.y} size={stop} />]),
-          ...(s.waits === undefined ? [] : [<StopMark key={`${s.id}:waits`} stop={s.id} mark="waits" glyph={marks.waits} n={s.waits.n} says={s.waits.says} x={p.x} y={p.y} size={stop} />]),
-        ];
+        return (
+          <Fades key={s.id} off={liesOf(s.id) === "off"}>
+            {s.left !== undefined && <StopMark stop={s.id} mark="left" glyph={marks.left} n={null} says={s.left.says} x={p.x} y={p.y} size={stop} />}
+            {s.waits !== undefined && <StopMark stop={s.id} mark="waits" glyph={marks.waits} n={s.waits.n} says={s.waits.says} x={p.x} y={p.y} size={stop} />}
+          </Fades>
+        );
       })}
       {props.under !== undefined &&
         map.stops.flatMap((s) => {
@@ -319,7 +345,7 @@ export function RunMap(props: RunMapProps) {
           // A stop with none over or under it has its whole column: its mark stays under it on a map however short.
           const alone = map.stops.every((t) => t.id === s.id || Math.abs(px(t.id).x - p.x) > stop);
           return [
-            <div key={`${s.id}:under`} data-under-of={s.id} style={{ position: "absolute", ...(cornered && !alone ? { left: p.x + stop * 0.18, top: p.y + stop * 0.2, display: "flex" } : { left: p.x - stop, width: stop * 2, top: p.y + stop * 0.62, display: "flex", justifyContent: "center" }), pointerEvents: "none" }}>
+            <div key={`${s.id}:under`} data-under-of={s.id} style={{ position: "absolute", ...(cornered && !alone ? { left: p.x + stop * 0.18, top: p.y + stop * 0.2, display: "flex" } : { left: p.x - stop, width: stop * 2, top: p.y + stop * 0.62, display: "flex", justifyContent: "center" }), pointerEvents: "none", ...FADES, opacity: liesOf(s.id) === "off" ? OFF : 1 }}>
               {node}
             </div>,
           ];
@@ -453,6 +479,30 @@ export function useStopPage(stop: Pick<MapStopFacts, "kind" | "name" | "case">, 
 /** What a stop ahead says of a press on it: it marks the stop on the way the player plans, or takes it off; and of one marked where no press does. */
 export const PLOT_LINE = { mark: "Press to mark it on the way you plan.", marked: "Marked on the way you plan. Press to take it off.", planned: "Marked on the way you plan." } as const;
 
+/**
+ * How a stop open now is marked, for a press goes there: by a right click, and where a finger or the keys hold its words, by
+ * the control in them (a finger holds a stop to read it, and must not mark each one it reads). `line` and `words` are the
+ * tooltip's, `on` its handlers with the right click taken; `mark` puts the mark on or takes it off, null where the stop is
+ * not open or takes no mark. The owner, 2026-12-25 (BRIEF 5.178): "marking a house clicks it".
+ */
+export function marking(marked: boolean, mark: (() => void) | null): { readonly line: string; readonly words: Pick<TipWords, "opens" | "more">; readonly on: (tip: TipProps) => TipProps } {
+  if (mark === null) return { line: "", words: {}, on: (tip) => tip };
+  return {
+    line: marked ? PLOT_LINE.planned : "",
+    words: { opens: marked ? "Right-click to take the mark off." : "Right-click to mark it.", more: { label: marked ? "Take the mark off" : "Mark it", go: mark } },
+    on: (tip) => ({
+      ...tip,
+      ...TAKES_RIGHT_CLICK,
+      onContextMenu: (e) => {
+        // A finger held there sends one too on some phones.
+        if (e.button !== 2 && !e.ctrlKey) return tip.onContextMenu(e);
+        e.preventDefault();
+        mark();
+      },
+    }),
+  };
+}
+
 function Stop(props: {
   readonly stop: MapStopFacts;
   readonly map: MapFacts;
@@ -470,6 +520,7 @@ function Stop(props: {
   readonly who: StopWho | undefined;
   readonly ink: MapInks;
   readonly drawn: MapDrawn | undefined;
+  readonly lies: Lies | "off" | null;
 }) {
   const s = props.stop, { plot } = props;
   const word = props.map.kinds[s.kind] ?? s.kind;
@@ -487,8 +538,9 @@ function Stop(props: {
   const { name: _, ...unnamed } = s;
   // One whose words are its kind's alone says what such a stop is, as the key does.
   const kind = useKindTerm(word), short = ahead || open ? (says === "" && who === undefined && s.name === undefined ? kind?.short ?? "" : "") : "";
-  const line = [short, who === undefined ? stopLine(s) : `${what}. ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
-  const tip = useTip({ title: who?.name ?? what, line }, { page: who?.page ?? page });
+  const marks = marking(props.planned, open && plot !== null ? () => plot(s.id) : null);
+  const line = [short, who === undefined ? stopLine(s) : `${what}. ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : marks.line].filter((x) => x !== "").join(" ");
+  const tip = marks.on(useTip({ title: who?.name ?? what, line, ...marks.words }, { page: who?.page ?? page }));
   const label = who === undefined ? word : `${who.name}, ${word}`;
   const size = open ? props.size * 1.12 : props.size;
   const look: CSSProperties = {
@@ -508,8 +560,9 @@ function Stop(props: {
     color: open ? "var(--on-hot)" : s.been === "taken" ? "var(--paper)" : "var(--on-paper)",
     border: `${props.here ? 4 : 2}px solid ${props.here ? props.ink.here : "var(--line)"}`,
     boxShadow: props.planned ? `0 0 0 4px ${props.ink.course}` : undefined,
-    opacity: s.been === "passed" ? 0.45 : 1,
-    ...props.drawn?.look(s, { open, planned: props.planned }),
+    ...FADES,
+    opacity: props.lies === "off" ? OFF : s.been === "passed" ? 0.45 : 1,
+    ...props.drawn?.look(s, { open, planned: props.planned, lies: props.lies }),
   };
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
   // On a map the game draws, who waits stands in his room, not on its sign.
