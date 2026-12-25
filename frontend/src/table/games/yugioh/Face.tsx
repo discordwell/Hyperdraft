@@ -1,6 +1,6 @@
 /** One card as a slab in the hand, in a panel, or held up to be read. */
 import type { FaceProps } from '../../module';
-import { artWidth } from './paintings';
+import { artWidth } from './first';
 import { Sign } from './signs';
 import { Chip, Top, Waits, toneOf, useCourt } from './Slab';
 import type { Card } from './types';

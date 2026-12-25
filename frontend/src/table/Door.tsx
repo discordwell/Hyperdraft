@@ -1,5 +1,5 @@
 /** `/draft/<game>`: a game's door. The even first match is picked already, or the decks played last, so one press plays. */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { late } from '../anew';
 import { DRAFT, playOf, wikiOf } from '../routes';
@@ -13,6 +13,7 @@ import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
 import { levelFor } from './record';
 import type { Deck, GameOnTable, Level, Who } from './types';
+import { PRESS_MS } from './reading';
 import { Painting } from './kit/face';
 import { BookSign } from './kit/icons';
 import { Ways } from './Ways';
@@ -43,7 +44,8 @@ export default function DoorPage() {
   return <Dressed game={loaded.game} page="door"><Door key={id} game={loaded.game} served={served} /></Dressed>;
 }
 
-function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
+/** `ahead`: put up where nobody sees it (rehearse.tsx). */
+export function Door({ game, served, ahead = false }: { game: GameModule; served: GameOnTable; ahead?: boolean }) {
   const [was] = useState(() => {
     const last = lastPicked(game.id);
     const there = (deck: string) => served.decks.some((d) => d.id === deck);
@@ -84,7 +86,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   return (
     <main className="t-door" ref={page}>
       <div className="t-door-picture" aria-hidden>
-        {Picture ? <Picture you={you} foe={foe} going={busy !== null && !come} picks={ready} decks={served.decks} /> : <Painting art={decks.get(you)?.art} width={1280} />}
+        {Picture ? <Picture you={you} foe={foe} going={busy !== null && !come} picks={ready} decks={served.decks} ahead={ahead} /> : <Painting art={decks.get(you)?.art} width={1280} />}
       </div>
       <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link className="t-button t-door-wiki" to={wikiOf(game.id)}><BookSign /> Wiki</Link>}</nav>
       <header className="t-door-head">
@@ -122,12 +124,35 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   );
 }
 
+const RESTS_MS = 140; // a mouse on its way to a deck passes others
+
+/** The deck a mouse rests on, or a finger holds: for as long as it does. A finger that has held one has read it, and picks nothing. */
+function usePointed(on = false) {
+  const [pointed, setPointed] = useState<Deck | null>(null), timer = useRef<ReturnType<typeof setTimeout>>(), held = useRef(false);
+  const soon = (to: Deck | null, ms: number) => { clearTimeout(timer.current); timer.current = setTimeout(() => setPointed(to), ms); };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const lets = (e: PointerEvent) => e.pointerType !== 'mouse' && soon(null, 0);
+  return {
+    pointed,
+    /** What a small picture of a deck listens to. `pick`: it was pressed, and not held. */
+    of: (deck: Deck, pick: () => void) => (on ? {
+      onPointerEnter: (e: PointerEvent) => e.pointerType === 'mouse' && soon(deck, pointed ? 0 : RESTS_MS),
+      onPointerLeave: (e: PointerEvent) => (e.pointerType === 'mouse' ? soon(null, RESTS_MS) : lets(e)),
+      onPointerDown: (e: PointerEvent) => { held.current = false; if (e.pointerType !== 'mouse') { clearTimeout(timer.current); timer.current = setTimeout(() => { held.current = true; setPointed(deck); }, PRESS_MS); } },
+      onPointerUp: lets, onPointerCancel: lets,
+      onContextMenu: (e: MouseEvent) => held.current && e.preventDefault(),
+      onClick: () => { if (!held.current) pick(); held.current = false; },
+    } : { onClick: pick }),
+  };
+}
+
 function Seat({ title, decks, chosen, onPick, game, yours = false }: {
   title: string; decks: Deck[]; chosen: string; onPick: (deck: string) => void; game: GameModule; yours?: boolean;
 }) {
   const deck = decks.find((d) => d.id === chosen), { DeckStands } = game;
   const row = useRef<HTMLDivElement>(null), face = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<Deck | null>(null);
+  const { pointed, of } = usePointed(game.tellsPointed), told = pointed ?? deck;
   /** What is in a deck is seen while a mouse is on it, and after a tap on the large one until the next tap. */
   const shows = (d: Deck | undefined) => (DeckStands && d ? {
     onPointerEnter: (e: PointerEvent) => e.pointerType === 'mouse' && setShown(d),
@@ -147,11 +172,11 @@ function Seat({ title, decks, chosen, onPick, game, yours = false }: {
     <div className="t-seat" role="radiogroup" aria-label={title}>
       <div className="t-seat-now">
         <div className="t-seat-face" ref={face} {...shows(deck)}>{deck && (DeckStands ? <DeckStands deck={deck} shown={shown} yours={yours} /> : <DeckPicture deck={deck} game={game} width={420} />)}</div>
-        <div className="t-seat-words"><small>{title}</small><strong>{deck?.name}</strong>{deck?.line && <p>{deck.line}</p>}</div>
+        <div className="t-seat-words" data-pointed={told === deck ? undefined : ''}><small>{title}</small><strong>{told?.name}</strong>{told?.line && <p>{told.line}</p>}</div>
       </div>
       <div className="t-seat-decks" ref={row}>
         {decks.map((d) => (
-          <button key={d.id} type="button" role="radio" aria-checked={d.id === chosen} aria-label={d.name} title={d.name} className="t-seat-deck" onClick={() => { setShown(null); onPick(d.id); }} {...shows(d)}>
+          <button key={d.id} type="button" role="radio" aria-checked={d.id === chosen} aria-label={d.name} title={game.tellsPointed ? undefined : d.name} className="t-seat-deck" {...of(d, () => { setShown(null); onPick(d.id); })} {...shows(d)}>
             <DeckPicture deck={d} game={game} width={160} />
             {yours && <WonWith game={game.id} deck={d.id} />}
             <span>{d.name}</span>

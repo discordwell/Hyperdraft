@@ -58,7 +58,7 @@ export function leaders(decks: Record<Side, { id: string }> | undefined): { fall
     goes.forEach((a) => a.cancel());
   };
   const fall = (court: Court) => {
-    if (!court.relief) return away();
+    if (!court.relief || made.some(({ img }) => !img.complete)) return away(); // his painting has not come: his shadow alone would fall
     PRESSES.forEach((press) => document.addEventListener(press, away));
     for (const { side, img, shade } of made) {
       const b = court.relief[side], to = flat(court, b), wide = to[2][0] - to[3][0], [cx, cy] = [(to[0][0] + to[2][0]) / 2, (to[0][1] + to[2][1]) / 2], high = b.w * (side === 'you' ? 1 : 1.6), at = LATER[side];
@@ -76,7 +76,7 @@ export function leaders(decks: Record<Side, { id: string }> | undefined): { fall
         into.dataset.hews = side === 'you' ? 'foe' : 'none'; // before it is asked how he lies there: until now he was not to be seen
         if (stone) goes.push(stone.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: getComputedStyle(stone).opacity }], { duration: 700, easing: 'ease-out' }));
         say('slam', { gain: side === 'you' ? -5 : -9, pan: panOf(court, cx) });
-        dust(foot, side === 'you' ? 1 : 0.7, 0, true);
+        dust(foot, side === 'you' ? 1 : 0.7);
         for (const way of [-1, 1]) chips(cx + way * wide * 0.4, to[2][1] - 20 * court.s, [way, -0.3], 0.5, FLOOR[side]);
         jolt([0, 1], side === 'you' ? 9 : 5);
       }, STANDS + FALLS + at));

@@ -4,7 +4,8 @@ import { Table } from './Board';
 import { LOOT } from './House';
 import { Ending } from './Ending';
 import { Back, Face } from './Face';
-import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
+import { DeckPicture, DoorPicture, paintsFront } from './Front';
+import { BreakScreen, HouseScreen } from './Screens';
 import { Story } from './Story';
 import { Curtained } from './Suspects';
 import { beat, goesOn, lands, leaves } from './sent-ways';
@@ -15,6 +16,7 @@ import { elsewhere, leads, moves } from './leads';
 import type { Card, Scp } from './types';
 import lesson from './lesson.json';
 import './scp.css';
+import './door.css';
 import './read.css';
 import './lesson.css';
 
@@ -49,7 +51,9 @@ export default defineGame<Scp>({
   Story,
   Ending,
   Picture: DoorPicture,
+  paints: paintsFront,
   DeckFace: DeckPicture,
+  tellsPointed: true,
   terms: TERMS,
   says: (_card, where) => (where === 'hand' ? ['name'] : []),
   plain: ['heat', 'lie', 'burn', 'burns', 'laid', 'locked up', 'lock it up', 'closed', 'wrecked', 'office'], // what the two pages are about, and what the house shows

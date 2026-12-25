@@ -6,7 +6,7 @@ import { still } from '../../kit/motion';
 import { COMES } from './element';
 import { dust, footOf, jolt } from './grit';
 import { hollow, laid, flat, type Block } from './layout';
-import { artWidth } from './paintings';
+import { artWidth } from './first';
 import { isHeld, pointsOut, worksThere } from './held';
 import { useLifted, useLifts, type Lifted } from './Rises';
 import { Sign } from './signs';

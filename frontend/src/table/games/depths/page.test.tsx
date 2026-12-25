@@ -198,21 +198,45 @@ it('says over the finger what a shot comes to and what it may cost, and leaves t
   expect(sent).toEqual([]);
 });
 
-// On 2026-12-23 a Sea Scout let go at the Surface asked for her target without a sign: the shapes still wore the price of a look, which this one costs nobody.
-it('opens an eye on every shape that a launch may find, in place of the price of a look', async () => {
-  const id = dealt.you.hand[0], shape = { name: 'Contact 9', kind: 'dark', depth: 3, seen: false, known: false, contact: 9, look: 3, paid: [1, 0] } as Card;
-  const sea = { ...dealt, foe: { ...dealt.foe, boats: [...dealt.foe.boats, 't9'] }, cards: { ...dealt.cards, t9: shape, [id]: { ...dealt.cards[id], name: 'Sea Scout', kind: 'boat', art: 'sea_wolf_scout', price: [1, 0], top: 0, floor: 3 } as Card } };
-  open(sea, [0, 1].map((depth) => ({ ...move('launch', id, 'Launch Sea Scout', `depth_${depth}`), id: `launch:${id}:${depth}`, targets: ['t9'] as never[] })));
+/** A Sea Scout in the hand, at the Surface or at Deep, and so many shapes at Deep that she may find; touched or taken up. */
+async function scout(shapes: string[]) {
+  const id = dealt.you.hand[0], cards = Object.fromEntries(shapes.map((t, i) => [t, { name: `Contact ${8 + i}`, kind: 'dark', depth: 3, seen: false, known: false, contact: 8 + i, look: 3, paid: [1, 0] } as Card]));
+  const sea = { ...dealt, foe: { ...dealt.foe, boats: [...dealt.foe.boats, ...shapes] }, cards: { ...dealt.cards, ...cards, [id]: { ...dealt.cards[id], name: 'Sea Scout', kind: 'boat', art: 'sea_wolf_scout', price: [1, 0], top: 0, floor: 3 } as Card } };
+  const sent = open(sea, [0, 3].flatMap((depth) => shapes.map((t) => ({ ...move('launch', id, 'Launch Sea Scout', `depth_${depth}`), id: `launch:${depth}:${t}`, targets: [t] as never[] }))));
   const card = await waitFor(() => { const el = document.querySelector<HTMLElement>(`.t-hand-card[data-thing="${id}"]`)!; expect(el.dataset.can).toBe('use'); return el; });
-  const on = () => document.querySelector('[data-thing=t9]')!;
-  expect(on().querySelector('.dp-look')).not.toBeNull();
+  const on = (t: string) => document.querySelector<HTMLElement>(`[data-thing=${t}]`)!, open_ = (t: string) => on(t).querySelector('.dp-eye[data-open]') !== null;
+  shapes.forEach((t, i) => { const left = 180 + 90 * i, top = height(3) - 20; on(t).getBoundingClientRect = () => ({ left, top, width: 60, height: 40, right: left + 60, bottom: top + 40 }) as DOMRect; });
   await act(async () => tap(card, 100, 700));
   const water = document.querySelector('.dp')!;
-  await act(async () => tap(water, 200, height(0)));
-  expect(on().querySelector('.dp-look')).not.toBeNull(); // it is not in the water yet
-  await act(async () => tap(water, 200, height(0)));
-  expect(on().querySelector('.dp-eye[data-open]')).not.toBeNull();
-  expect(on().querySelector('.dp-look')).toBeNull();
+  return { sent, open: open_, on, touch: (x: number, depth: number) => act(async () => tap(water, x, height(depth))) };
+}
+
+// On 2026-12-23 a Sea Scout let go at the Surface asked for her target without a sign: the shapes still wore the price of a look, which this one costs nobody.
+it('opens an eye on every shape that a launch may find, in place of the price of a look', async () => {
+  const { touch, open, on, sent } = await scout(['t8', 't9']);
+  await touch(100, 0);
+  expect(on('t9').querySelector('.dp-look')).not.toBeNull(); // it is not in the water yet
+  await touch(100, 0);
+  expect([open('t8'), open('t9')]).toEqual([true, true]);
+  expect(on('t9').querySelector('.dp-look')).toBeNull();
+  expect(sent).toEqual([]);
+});
+
+// On 2026-12-24 the critic touched their Flagship to have her found, and was asked "Find which?", though she was the only one there was to find.
+it('a Sea Scout finds the boat that was touched, or the only one there is, once its eye has opened', async () => {
+  let at = await scout(['t8', 't9']);
+  await at.touch(300, 3); // on the second of them
+  expect([at.open('t8'), at.open('t9')]).toEqual([false, true]);
+  expect(at.sent).toEqual([]);
+  await at.touch(300, 3);
+  await waitFor(() => expect(at.sent).toEqual(['launch:3:t9']));
+  cleanup();
+  at = await scout(['t8']);
+  await at.touch(100, 0); // open water: there is no other
+  expect(at.open('t8')).toBe(true);
+  expect(at.sent).toEqual([]);
+  await at.touch(100, 0);
+  await waitFor(() => expect(at.sent).toEqual(['launch:0:t8']));
 });
 
 // On 2026-12-24 a player on a phone touched the large glass that had come over a shadow, in its middle, and it went home with nothing spent: it
@@ -403,6 +427,26 @@ it('a hull that cannot be fired at gives way to a depth the held boat can go to,
   tap(await flagship(), 100, height(2));
   expect(document.querySelector('[data-place=depth_1] .dp-step')).not.toBeNull();
   expect(document.querySelector('[data-thing=f1] .dp-shape')).not.toBeNull();
+});
+
+// On 2026-12-24 a touch in the middle of a Flagship lit the shadow 33.8 px from it instead, as the boats rocked, and the dive that was to follow went
+// into open water. Shown its depth, she slides under the finger, and the same touch once more is still the dive.
+it('a finger on a boat takes up that boat, however near a shadow lies, and two touches on a depth send it there', async () => {
+  const shape = { name: 'Contact 9', kind: 'dark', depth: 2, seen: false, known: false, contact: 9, look: 1, paid: [1, 0] } as Card;
+  const sent = open({ ...dealt, foe: { ...dealt.foe, boats: [...dealt.foe.boats, 't9'] }, cards: { ...dealt.cards, t9: shape } }, [dive, rise, { ...move('look', null, 'Look at Contact 9'), id: 'look:t9', targets: ['t9'] as never[] }]);
+  const boat = await flagship(), y = height(2), box = (el: Element, left: number, top: number, width: number, tall: number) => { el.getBoundingClientRect = () => ({ left, top, width, height: tall, right: left + width, bottom: top + tall }) as DOMRect; };
+  box(boat, 62, y - 23, 134, 46);
+  box(document.querySelector('[data-thing=t9]')!, 100, y - 60, 140, 40);
+  document.elementFromPoint = () => boat;
+  await act(async () => tap(boat, 128, y));
+  expect(boat.dataset.held).toBe('tap');
+  document.elementFromPoint = under;
+  await act(async () => tap(under(97, height(3)), 97, height(3)));
+  expect(document.querySelector('[data-place=depth_3] .dp-again')).not.toBeNull();
+  expect(sent).toEqual([]);
+  document.elementFromPoint = () => boat;
+  await act(async () => tap(boat, 97, height(3)));
+  await waitFor(() => expect(sent).toEqual(['dive:f0']));
 });
 
 // On 2026-12-24 a silent shot took three touches: the pull, "Stay dark", and "Tap again".

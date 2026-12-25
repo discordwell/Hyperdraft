@@ -8,7 +8,7 @@ import { useFight } from './Field';
 import { useLoss } from './Fight';
 import { jolt } from './grit';
 import { flat, laid, solid, type Block, type Court, type Rect } from './layout';
-import { artWidth } from './paintings';
+import { artWidth } from './first';
 import { fallen } from './Ruin';
 import { MOMENTS, Sign, Spiral, inOrder } from './signs';
 import { Chip, Stone, Top, boxStyle, useCourt } from './Slab';
