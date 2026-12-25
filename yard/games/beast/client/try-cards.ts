@@ -2,14 +2,18 @@
 // hand"): the page of `?start=try-hold-it-in` opens on a fight of Act 1 with that card among the first five, and
 // `-better` after it on the better one. One of the shell's starts (`Engine.starts`), so it is saved and counted nowhere,
 // and the run he has under way stays as he left it. A card nothing offers yet can be tried here too.
+//
+// And a way to look at a room (2026-12-24, asked for so): `?start=room-small-arms` opens on that room's fight with the deck
+// he starts with, `room-a2-lunch` on one of Act 2, each by its key in content/act1 to act3. The bosses have pages of their own (gate.ts).
 
-import type { GameState } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, createLog, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
+import type { CaseId, GameState } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, createLog, ensureMap, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import { fightId } from "../content/keys.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
+import { gameOf } from "./acts.ts";
 
 /** A card's page: the fight it opens on, the other four of the first hand, what else is in the deck, and his prize money. */
 type Try = { readonly room: string; readonly beside: readonly KindKey[]; readonly deck: readonly KindKey[]; readonly gold: number };
@@ -41,5 +45,23 @@ function firstHand(n: number, k: keyof typeof TRIES, better: boolean): GameState
   return state;
 }
 
-/** The game's starts for a look at a card, by the names the page's address says. */
-export const TRY_STARTS: Readonly<Record<string, (n: number) => GameState>> = Object.fromEntries(KEYS.flatMap((k) => [false, true].map((better) => [nameOf(k, better), (n: number) => firstHand(n, k, better)])));
+const ROOMS = Object.values(game.content.cases).filter((c) => c.tier !== "boss");
+
+/** A run that stands at the start of the room's act and is in that room. */
+function inRoom(n: number, room: CaseId): GameState {
+  const { act } = game.content.cases[room]!, state = newRun(game, { seed: seed(n >>> 0), difficulty: "regular", profile: NEW_PROFILE });
+  if (act !== state.run.act) {
+    state.run.act = act;
+    delete state.run.map;
+  }
+  const sim = { game: gameOf(state), state, log: createLog(false) }, map = ensureMap(sim);
+  delete map.scenes;
+  startEncounter(sim, { caseId: room, soured: false, street: null });
+  return state;
+}
+
+/** The game's starts for a look at a card or a room, by the names the page's address says. */
+export const TRY_STARTS: Readonly<Record<string, (n: number) => GameState>> = Object.fromEntries([
+  ...KEYS.flatMap((k) => [false, true].map((better) => [nameOf(k, better), (n: number) => firstHand(n, k, better)] as const)),
+  ...ROOMS.map(({ id }) => [`room-${id.replace(/^beast_/, "").replaceAll("_", "-")}`, (n: number) => inRoom(n, id)] as const),
+]);
