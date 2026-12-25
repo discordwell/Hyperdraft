@@ -268,9 +268,23 @@ ${ENDS} [data-control="to-title"] { ${BARE}; margin-left: 10px; font-size: ${got
 [data-form="phone"] ${PLATES}:has(> small) { font-size: ${gothic(24)}; }
 [data-form="phone"] ${ENDS} small { font-size: 11px; }
 [data-form="phone"] ${ENDS} [data-control="to-title"] { min-height: 44px; margin-left: 2px; font-size: ${gothic(20)}; }
-${KEEPS} button { ${BARE}; white-space: nowrap; font-size: ${gothic(30)} !important; text-shadow: 0 0 6px var(--game-night), 0 1px 2px var(--game-night); }
-[data-form="phone"] ${KEEPS} button { font-size: ${gothic(20)} !important; }
-${KEEPS} p { flex: 0 1 auto; line-height: 1.15; text-shadow: 0 0 6px var(--game-night), 0 1px 2px var(--game-night); }
+/* The quiet one: a plate's thin outline and letters as dim as TITLE's. */
+${KEEPS} button { ${OUTLINE}; box-shadow: inset 0 0 0 1px var(--game-bone-dim); color: var(--game-bone-dim); flex: none; min-height: 0; height: 32px; margin: 0; padding: 0 12px; font-size: ${gothic(26)}; line-height: 1.2; white-space: nowrap; }
+@media (hover: hover) { ${KEEPS} button:hover { color: var(--game-bone); box-shadow: inset 0 0 0 1px var(--game-bone); } }
+[data-form="phone"] ${KEEPS} button { padding: 0 6px; font-size: ${gothic(17)}; }
+/* At the page's top it ends over the title; a finger has more of it. */
+${KEEPS}[data-on="top"] button { position: relative; }
+[data-form="phone"] ${KEEPS}[data-on="top"] button { height: 28px; }
+[data-form="phone"] ${KEEPS}[data-on="top"] button::before { content: ""; position: absolute; inset: -5px -8px -11px; }
+${KEEPS}[data-on="kerb"] { position: relative; flex: none; height: 74px; }
+${KEEPS}:empty { display: none; }
+[data-form="phone"] ${KEEPS}[data-on="kerb"] { height: 44px; }
+${KEEPS}[data-on="kerb"] button { height: 100%; min-width: 100px; white-space: pre-line; }
+[data-form="phone"] ${KEEPS}[data-on="kerb"] button { min-width: 75px; }
+${KEEPS} [data-region="keep-refused"] { flex-direction: row !important; height: 100%; }
+/* What it says of a browser with no room lies over the kerb, or beside the button at the page's top. */
+${KEEPS} p { width: max-content; max-width: 24em !important; line-height: 1.2; padding: 6px 10px; background: var(--ink); color: var(--game-bone); }
+${KEEPS}[data-on="kerb"] p { position: absolute; right: 0; bottom: calc(100% + 14px); text-align: right; }
 `;
 
 /** The way on between fights (way-on.tsx), which is the whole of the tail, and what else can be pressed there, on strips of paper over it. */
