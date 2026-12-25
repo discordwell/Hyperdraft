@@ -1,14 +1,14 @@
 {
- "commit": "c1902155ce0b80246b8485c04e26ed30194fa700",
+ "commit": "ab24a82c54180b0add71d1f3d856d02a73ee6080",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-25T01:19:32Z",
+ "moved": "2026-12-25T01:47:27Z",
  "news": {
-  "said": "Seven of the Foundation's people have new bodies: the guards, the D-Class, the Researcher, Nine-Tailed Fox and the Red Right Hand.",
-  "at": "2026-12-25T01:19:32Z"
+  "said": "The bosses strike him",
+  "at": "2026-12-25T01:47:27Z"
  }
 }
