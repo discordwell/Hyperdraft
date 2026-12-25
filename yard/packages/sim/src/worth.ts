@@ -1,13 +1,14 @@
 // WHAT AN ANSWER BETWEEN TWO FIGHTS IS WORTH TO THE RUN: a card taken, bought, made better or put out. Every answer leaves a
 // deck, and the decks fight the same fights on the same luck as the deck that stays as it is, those plainly behind stopping early.
 //
-// Three things make such a fight speak:
+// Two things make such a fight speak:
 //
 //   the deck    is the one the run is becoming by then, with the cards it would take beside this one (becoming.ts)
 //   the foe     is made as big as that deck can just match (`Sizes`), so that the fight could go either way: in Delve!'s
 //               first rewards 57 of 100 trials of trial-draft.ts were lost whatever was taken (2026-12-25)
-//   the change  is made three times over where it can be, and counts for a third: one card more moves a fight by a tenth of
-//               full health, and luck by six
+//
+// A card is tried as one copy. Three of it speak louder, but of a card that makes others stronger the second says nothing: at
+// Delve!'s rewards three copies agreed less with 72 fights of the whole search than one did.
 //
 // A kit file (kit.ts).
 
@@ -15,8 +16,9 @@ import type { Action, ActNo, CardId, CardInstance, Game, GameState, RunState } f
 import { createCard, legalActions, step } from "@yard/core";
 import type { BotOptions } from "../src/bots.ts";
 import { mix, mixString, publicModel, unit } from "../src/model.ts";
-import type { Pilot, TrialResult } from "../src/trials.ts";
+import type { Bigger, Pilot, Trial, TrialResult } from "../src/trials.ts";
 import { runTrials, t2Pilot, trialsOf } from "../src/trials.ts";
+import type { Growth } from "./becoming.ts";
 import { grown, growthTo } from "./becoming.ts";
 import { madeBigger } from "./bigger.ts";
 import { dealtAs } from "./contest.ts";
@@ -109,14 +111,59 @@ export class Sizes {
   }
 }
 
+/** Where in its act a fight of each rank stands: a boss at its end. */
+export const PART: Readonly<Record<Tier, number>> = { normal: 0.5, elite: 0.5, boss: 1 };
+export const steps = (size: number): Bigger => ({ health: STEP ** size, blows: STEP ** size });
+
+/** Where these fights are fought: each deck grown until then, and the foe made as big as is asked. */
+export class Ring {
+  readonly game: Game;
+  private readonly faces: Faces;
+  private readonly o: BotOptions;
+  private readonly numbers: Parameters<typeof t2Pilot>[2];
+  private readonly sized = new Map<string, { readonly game: Game; readonly pilot: Pilot; readonly counted: Counted }>();
+
+  constructor(game: Game, faces: Faces, o: BotOptions, pilot: Parameters<typeof t2Pilot>[2]) {
+    this.game = game;
+    this.faces = faces;
+    this.o = o;
+    this.numbers = pilot;
+  }
+
+  /** The work of its fights so far, in search steps. */
+  get work(): number {
+    let n = 0;
+    for (const { counted } of this.sized.values()) n += counted.work;
+    return n;
+  }
+
+  /** What the run's deck goes through before a fight `part` of the way through the act `acts` after this one. */
+  growth(run: RunState, acts: number, part: number): Growth { return growthTo(this.game, run, paceOf(this.game, run.difficulty, this.o), acts, part); }
+
+  /** The `k`th fight of each deck in `trial`, all of them grown and dealt alike by `key`. */
+  fight(decks: readonly GameState[], trial: Trial, key: number, k: number): readonly TrialResult[] {
+    const { game, pilot } = this.at(trial.bigger ?? steps(0)), its = trialsOf(game, { act: decks[0]!.run.act, key, trials: [] }, pilot, { cache: null });
+    return decks.map((deck) => runTrials(its, trial.grows === undefined ? deck : grown(this.game, this.faces, deck, trial.grows, key), null, k, [trial])[0]!);
+  }
+
+  /** The game with its foes so much bigger, and who plays it. */
+  private at(by: Bigger): { readonly game: Game; readonly pilot: Pilot; readonly counted: Counted } {
+    const id = `${by.health} ${by.blows}`;
+    let its = this.sized.get(id);
+    if (its === undefined) {
+      const game = madeBigger(this.game, by), { key, bot } = t2Pilot(game, this.o, this.numbers), counted = new Counted(bot);
+      this.sized.set(id, (its = { game, pilot: { key, bot: counted }, counted }));
+    }
+    return its;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // The contest
 
 export type WorthNumbers = {
   /** Who plays the fights. */
   readonly pilot: Parameters<typeof t2Pilot>[2];
-  /** A change is made so many times over, where the deck lets it. */
-  readonly times: number;
   /** The rounds before any answer is put out. */
   readonly least: number;
   /** An answer this many standard errors behind the best one fights no more. */
@@ -132,7 +179,6 @@ export type WorthNumbers = {
 
 export const WORTH: WorthNumbers = {
   pilot: { beam: 4, maxNodes: 40, chanceSamples: 0, probes: false, habitSamples: 1, maxSteps: 2000 },
-  times: 3,
   least: 3,
   behind: 1.5,
   guess: 15,
@@ -146,53 +192,49 @@ export const WORTH: WorthNumbers = {
  * guessed to be worth, and what it pays beside its fights, both as a share of full health a fight.
  */
 export type Rival = { readonly name: string; readonly after: GameState; readonly guess: number; readonly pays: number };
+export type Question = { readonly most: number; readonly times: number };
 /** What the contest says of it: its worth, a share of full health a fight over the deck as it stands, and its bouts, each against that deck. */
 export type Said<R extends Rival> = { readonly rival: R; readonly worth: number; readonly bouts: readonly number[] };
 
 /** The variance of the difference between two decks in one bout: at a reward they lay 0.6 of full health apart from bout to bout. */
 const LUCK = 0.36;
-/** Where in its act a fight of each rank stands: a boss at its end. */
-const PART: Readonly<Record<Tier, number>> = { normal: 0.5, elite: 0.5, boss: 1 };
-
 /** Bouts against the deck as it stands: the sum of what they said of a change, and how many bouts of the change made once they are worth. */
 type Known = { readonly sum: number; readonly n: number };
 type Entry<R> = { readonly rival: R; readonly state: GameState; readonly times: number; readonly was: Known; sum: number; n: number; readonly bouts: number[] };
 
 export class Contest {
   private readonly game: Game;
-  private readonly faces: Faces;
-  private readonly o: BotOptions;
+  private readonly ring: Ring;
   private readonly n: WorthNumbers;
   private sizes = new Sizes();
   /** What the questions so far said of each change. */
   private said = new Map<string, Known>();
-  private readonly sized = new Map<number, { readonly game: Game; readonly pilot: Pilot; readonly counted: Counted }>();
-  /** The work of its fights so far, in search steps, and how many rounds the game broke off by a fault of its own. */
-  work = 0;
+  /** How many rounds the game broke off by a fault of its own. */
   broken = 0;
 
   constructor(game: Game, faces: Faces, o: BotOptions, n: WorthNumbers = WORTH) {
     this.game = game;
-    this.faces = faces;
-    this.o = o;
+    this.ring = new Ring(game, faces, o, n.pilot);
     this.n = n;
   }
+
+  /** The work of its fights so far, in search steps. */
+  get work(): number { return this.ring.work; }
 
   reset(): void {
     this.sizes = new Sizes();
     this.said = new Map();
-    this.work = 0;
     this.broken = 0;
   }
 
   /**
    * What the answers on `state` are worth, the best first. Each fights beside the deck as it stands until it is plainly
-   * behind; all of it ends when one answer is left, or after `most` fights.
+   * behind; all of it ends when one answer is left, or after `most` fights. `times`: a change is made so often over, where the deck lets it.
    */
-  fight<R extends Rival>(state: GameState, rivals: readonly R[], key: number, most: number): readonly Said<R>[] {
+  fight<R extends Rival>(state: GameState, rivals: readonly R[], key: number, { most, times }: Question): readonly Said<R>[] {
     const { n } = this, { run } = state, now = run.act, over = actIsOver(this.game, run), stays = between(this.game, state, state);
     const foes = foesAhead(this.game, run).filter((f) => this.wanted(f, now) > 0 && !(over && f.act === now));
-    const its = rivals.map((rival): Entry<R> => ({ rival, ...again(between(this.game, rival.after, state), run, n.times), was: this.said.get(rival.name) ?? { sum: 0, n: 0 }, sum: 0, n: 0, bouts: [] }));
+    const its = rivals.map((rival): Entry<R> => ({ rival, ...again(between(this.game, rival.after, state), run, times), was: this.said.get(rival.name) ?? { sum: 0, n: 0 }, sum: 0, n: 0, bouts: [] }));
     // An answer that leaves the deck as it is needs no fight: it is worth what it pays.
     const same = new Set(its.filter((e) => standOf(e.state) === standOf(stays)));
     const count = (e: Entry<R>): number => e.n + e.was.n + n.guess;
@@ -237,33 +279,16 @@ export class Contest {
     return its[Math.floor(unit(mix(key, FOE)) * its.length)]!;
   }
 
-  /** What one fight comes to for each deck, grown alike until then; the first is the deck as it stands, and the foe is sized by it. */
+  /** What one fight comes to for each deck; the first is the deck as it stands, and the foe is sized by it. */
   private round({ run }: GameState, decks: readonly GameState[], foe: Foe, key: number, k: number): readonly number[] | null {
-    const its = this.at(this.sizes.of(foe, run.act)), growth = growthTo(this.game, run, paceOf(this.game, run.difficulty, this.o), foe.act - run.act, PART[foe.tier]);
-    const before = its.counted.work;
     try {
-      const got = decks.map((deck) => {
-        const [t] = runTrials(trialsOf(its.game, { act: foe.act, key, trials: [] }, its.pilot, { cache: null }), grown(this.game, this.faces, deck, growth, key), null, k, [{ role: "ready", caseId: foe.case }]) as [TrialResult];
-        return scoreOf(t);
-      });
+      const got = this.ring.fight(decks, { role: "ready", caseId: foe.case, bigger: steps(this.sizes.of(foe, run.act)), grows: this.ring.growth(run, foe.act - run.act, PART[foe.tier]) }, key, k).map(scoreOf);
       this.sizes.learn(foe, run.act, got[0]!);
       return got;
     } catch {
       this.broken++;
       return null;
-    } finally {
-      this.work += its.counted.work - before;
     }
-  }
-
-  /** The game with its foes so many steps bigger, and who plays it. */
-  private at(size: number): { readonly game: Game; readonly pilot: Pilot; readonly counted: Counted } {
-    let its = this.sized.get(size);
-    if (its === undefined) {
-      const game = madeBigger(this.game, { health: STEP ** size, blows: STEP ** size }), { key, bot } = t2Pilot(game, this.o, this.n.pilot), counted = new Counted(bot);
-      this.sized.set(size, (its = { game, pilot: { key, bot: counted }, counted }));
-    }
-    return its;
   }
 }
 const FOE = mixString("worth/foe");

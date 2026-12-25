@@ -14,7 +14,7 @@ import type { PublicModel } from "../src/model.ts";
 import { mix, mixString } from "../src/model.ts";
 import { Faces } from "./faces.ts";
 import { Mind } from "./genre.ts";
-import type { Rival, Said, WorthNumbers } from "./worth.ts";
+import type { Question, Rival, Said, WorthNumbers } from "./worth.ts";
 import { Contest, WORTH, between } from "./worth.ts";
 
 export type WeighDraftNumbers = {
@@ -23,13 +23,14 @@ export type WeighDraftNumbers = {
   readonly many: number;
   /** What one point of the reading, an ordinary card, is as a share of full health a fight. */
   readonly point: number;
-  /** The most fights a question gets: which card to take, to buy or to put out, and which one to make better, where the answers lie closer and come up again. */
-  readonly fights: { readonly cards: number; readonly raises: number };
+  /** The most fights for which card to take, to buy or to put out; and for which one to make better, where the answers lie closer and come up again, and several like it are made better at once. */
+  readonly cards: Question;
+  readonly raises: Question;
   /** A coin is worth this part of a full health bar, spread over so many fights. */
   readonly coin: number;
   readonly spread: number;
 };
-export const WEIGH_DRAFT: WeighDraftNumbers = { worth: WORTH, many: 8, point: 0.05, fights: { cards: 96, raises: 32 }, coin: 1 / 400, spread: 6 };
+export const WEIGH_DRAFT: WeighDraftNumbers = { worth: WORTH, many: 8, point: 0.05, cards: { most: 96, times: 1 }, raises: { most: 32, times: 3 }, coin: 1 / 400, spread: 6 };
 
 export type Asked = Rival & { readonly key: ActionKey };
 /** What a question came to, for a tool that wants to see it. */
@@ -71,9 +72,9 @@ export class WeighDraftBot implements Bot {
     if (obs.screen.view === "encounter") return own;
     const state = model.sample(0), asked = this.asked(obs, state, own.key);
     if (asked.length < 2) return own;
-    const from = this.contest.work, { fights } = this.n;
+    const from = this.contest.work;
     const raises = own.key.startsWith("mech:") || own.key.startsWith("upgrade");
-    const said = this.contest.fight(state, asked, mix(mixString("weigh-draft"), model.key), raises ? fights.raises : fights.cards);
+    const said = this.contest.fight(state, asked, mix(mixString("weigh-draft"), model.key), raises ? this.n.raises : this.n.cards);
     this.onWeighed?.({ act: state.run.act, own: own.key, work: this.contest.work - from, broken: this.contest.broken, said });
     return { key: said[0]!.rival.key, steps: 0, search: null };
   }
