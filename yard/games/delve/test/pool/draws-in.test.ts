@@ -141,7 +141,8 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
     let s = chipped();
     for (let t = 1; t <= 6; t++) s = work(s, "", HELD);
     // The Mender sits the first turn out, and his Cracks with him.
-    expect(fightOf(s).enemies.slice(0, 2).map((e) => e.maxHp - e.hp), "each wears down").toEqual([24, 20]);
+    // By who they are: the Gate sends whoever strikes it to the back, and on Hard one more has come in (2026-12-24).
+    expect([300, 500].map((whole) => fightOf(s).enemies.filter((e) => e.maxHp === whole).map((e) => e.maxHp - e.hp)), "each wears down").toEqual([[24], [20]]);
     expect(s.run.hp, "nothing has reached her: only the dark can fell her").toBe(70);
     for (let t = 7; t <= 25 && s.screen.screen === "encounter"; t++) s = work(s, "", HELD);
     expect(s.screen.screen === "encounter" ? "still fighting" : s.run.lastEncounter?.result).toBe("loss");
