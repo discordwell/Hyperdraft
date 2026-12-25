@@ -46,6 +46,13 @@ describe("what a page says", () => {
     expect(l.join("\n")).not.toContain("someone");
   });
 
+  // 2026-12-22: a game one of the players is not made for was told as a broken build.
+  it("calls a build broken where no player can play it, and not where one is not made for it", () => {
+    const refused = [{ who: "habits", why: "it needs a map" }] as const;
+    expect(lines(read([], { refused }))[0]).toContain("BROKEN");
+    expect(lines(read(plain("strongest", 5, 5), { refused })).join("\n")).not.toContain("BROKEN");
+  });
+
   // 2026-12-22: runs a machine gave up on were told as broken, and the long ones, most of them wins, were missing from the count unsaid.
   it("runs given up for the time they took are never called broken, and are owned up to beside the wins once they are more than one in twenty", () => {
     const slowWins = plain("strongest", 10, 30).map((p) => ({ ...p, row: { ...p.row, seconds: p.row.result === "won" ? 90 : 10 } }));
