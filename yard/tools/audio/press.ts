@@ -5,12 +5,12 @@
 import type { AudioSound, GameAudio, GameShape, SoundAsk } from "../../packages/shell/src/game.ts";
 import { RATE, dbToGain, levelled } from "../../packages/shell/src/audio/level.ts";
 import type { EarlySounds } from "../../packages/shell/src/app/early-sound.ts";
-import { EARLY_RATE } from "../../packages/shell/src/app/early-sound.ts";
+import { EARLY_RATE, sampleOf } from "../../packages/shell/src/app/early-sound.ts";
 import { mixOf } from "../../packages/shell/src/audio/pick.ts";
 import { OfflineAudioContext } from "../../packages/client/tools/audio/render-sfx.ts";
 
 /** What is quieter than so much of its peak at a sound's end is left out: nobody hears it. */
-const GONE = 0.004;
+const GONE = 0.01;
 /** Every other sample is kept, for the file comes over the line that the game's script does. How far to either side of one what lies too high for that is weighed out. */
 const REACH = 24;
 const WEIGHTS = Array.from({ length: 2 * REACH + 1 }, (_, i) => ((n) => (n === 0 ? 0.46 : Math.sin(0.46 * Math.PI * n) / (Math.PI * n)) * (0.42 + 0.5 * Math.cos((Math.PI * n) / REACH) + 0.08 * Math.cos((2 * Math.PI * n) / REACH)))(i - REACH));
@@ -30,19 +30,27 @@ async function take(s: AudioSound, a: SoundAsk, audio: GameAudio<GameShape>): Pr
   return heard.slice(0, heard.findLastIndex((v) => Math.abs(v) > peak * GONE) + 1);
 }
 
-/** Whole numbers of 16 bits behind a WAV's head. */
+/** Every byte by what it says (`sampleOf`), the lowest first. */
+const BYTES = Array.from({ length: 256 }, (_, byte) => ({ byte, says: sampleOf(byte) })).sort((a, b) => a.says - b.says);
+/** The byte that says the nearest to it. */
+function byteOf(v: number): number {
+  const over = BYTES.findIndex(({ says }) => says >= v), [low, high] = [BYTES[Math.max(0, over - 1)]!, BYTES.at(over)!];
+  return v - low.says < high.says - v ? low.byte : high.byte;
+}
+
+/** A byte each behind a WAV's head. */
 function wav(x: Float32Array): Uint8Array {
-  const file = Buffer.alloc(44 + 2 * x.length);
+  const file = Buffer.alloc(44 + x.length);
   file.write("RIFF", 0);
-  file.writeUInt32LE(36 + 2 * x.length, 4);
+  file.writeUInt32LE(36 + x.length, 4);
   file.write("WAVEfmt ", 8);
   file.writeUInt32LE(16, 16);
-  for (const [value, at] of [[1, 20], [1, 22], [2, 32], [16, 34]] as const) file.writeUInt16LE(value, at);
+  for (const [value, at] of [[7, 20], [1, 22], [1, 32], [8, 34]] as const) file.writeUInt16LE(value, at);
   file.writeUInt32LE(EARLY_RATE, 24);
-  file.writeUInt32LE(2 * EARLY_RATE, 28);
+  file.writeUInt32LE(EARLY_RATE, 28);
   file.write("data", 36);
-  file.writeUInt32LE(2 * x.length, 40);
-  x.forEach((v, i) => file.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32_767), 44 + 2 * i));
+  file.writeUInt32LE(x.length, 40);
+  x.forEach((v, i) => file.writeUInt8(byteOf(v), 44 + i));
   return file;
 }
 

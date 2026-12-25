@@ -14,6 +14,11 @@ export type EarlySounds = { readonly src: string; readonly clips: readonly (read
 /** The file's samples a second, half of what the page's own sounds have, and the bytes that stand before the first. */
 export const EARLY_RATE = 24_000;
 const HEAD = 44;
+/** What a byte of the file says, by G.711's mu-law, which keeps a quiet sample as true as a loud one: at two bytes each two games' files held their story up by a third of a second (2026-12-25). */
+export function sampleOf(byte: number): number {
+  const b = ~byte & 255, v = ((((b & 15) << 3) + 132) << ((b >> 4) & 7)) - 132;
+  return ((b & 128) !== 0 ? -v : v) / 32_768;
+}
 /** A machine that takes longer than this to begin has missed the press, ms. */
 const LATE_MS = 200;
 
@@ -69,9 +74,9 @@ export function pressesHeard(s: EarlySounds, page: HTMLElement, loud: number, li
       void (async () => {
         const answer = await fetch(new URL(s.src, document.baseURI), { priority: "low" });
         if (!answer.ok) return;
-        const file = new Int16Array(await answer.arrayBuffer(), HEAD), x = new AudioBuffer({ length: file.length, sampleRate: EARLY_RATE });
+        const file = new Uint8Array(await answer.arrayBuffer(), HEAD), x = new AudioBuffer({ length: file.length, sampleRate: EARLY_RATE });
         const samples = x.getChannelData(0);
-        file.forEach((v, i) => (samples[i] = v / 32_767));
+        file.forEach((byte, i) => (samples[i] = sampleOf(byte)));
         wave = x;
         // The browser asks the machine for its sound as a context is made, and the page stands still meanwhile: made before the press, asleep, where the browser lets it be.
         const { getAutoplayPolicy } = navigator as { getAutoplayPolicy?: (kind: "audiocontext") => string };
