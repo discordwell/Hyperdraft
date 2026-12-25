@@ -245,7 +245,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "easier-on-regular",
       q: "What is easier on Regular?",
-      a: "Foes have about two thirds of the health they have on Hard and hit about half as hard. And there's no Pebble in your deck.",
+      a: "Foes have about two thirds of the health they have on Hard and hit about half as hard. You get back more health when an act ends, and there's no Pebble in your deck.",
       also: ["Do they have less health on Regular?", "Should a beginner play Hard?", "Is Regular easier?", "Should I start on Regular or Hard?"],
     },
     {
