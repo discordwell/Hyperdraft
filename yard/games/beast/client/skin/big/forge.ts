@@ -333,12 +333,12 @@ class Row<T extends Float32Array | Uint32Array | Uint16Array | Uint8Array> {
 
 /**
  * How a figure of iron is drawn that the stage has `x` by `y` of its size: the stage squeezes a figure flatter by a part and six tenths of that broader (packages/shell/src/stage/rig.ts `sx`, `sy`), and what is
- * left without it is how large it is on its way (`size`). `foot`: how far under its middle it stands, in its heights; `up`: what keeps it on the floor, for the stage has its middle over
+ * left without it is how large it is on its way: what makes good the rest is `wide` and `tall`. `foot`: how far under its middle it stands, in its heights; `up`: what keeps it on the floor, for the stage has its middle over
  * its feet by so much of its height (stage.tsx `UNIT`, `MIDDLE`).
  */
-export function unsqueezed(x: number, y: number, foot = -.5): { readonly size: number; readonly wide: number; readonly tall: number; readonly up: number } {
+export function unsqueezed(x: number, y: number, foot = -.5): { readonly wide: number; readonly tall: number; readonly up: number } {
   const size = (x + .6 * y) / 1.6;
-  return { size, wide: size / x, tall: size / y, up: (size / y - 1) * (.53 / .92 + foot) };
+  return { wide: size / x, tall: size / y, up: (size / y - 1) * (.53 / .92 + foot) };
 }
 
 export class Forge {
@@ -395,8 +395,8 @@ export class Forge {
       body.rotation.x = 0;
       body.rotation.z = -(stage?.rotation.z ?? 0);
       if (rig !== null && x > 0 && y > 0) {
-        const { size, wide, tall, up } = unsqueezed(x / z, y / z, rig.position.y);
-        body.scale.set(wide, tall, size); body.position.y = up / (rig.scale.y || 1);
+        const { wide, tall, up } = unsqueezed(x / z, y / z, rig.position.y);
+        body.scale.set(wide, tall, 1); body.position.y = up / (rig.scale.y || 1);
       }
       update.call(body, force);
     };

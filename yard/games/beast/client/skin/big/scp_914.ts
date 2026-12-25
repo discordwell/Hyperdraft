@@ -378,7 +378,7 @@ export const clockworks: Build = kit => {
     if (blow < .04) { cuts = saws > .1 || kit.wears('fine', time) + kit.wears('veryFine', time) > .4; }
     const { grasps } = mood, winds = thrust.landed ? 0 : step(0, .1, blow) * (1 - step(.1, .25, blow)), alone = thrust.at(grasps === null ? blow : 0, dt), far = grasps === null ? alone : grasps.arms[0] ?? 0;
     // On the stage it goes just as far as he stands away, and with nobody there a rod's length out of its side.
-    const rig = kit.body.parent!.scale.x || 1, reach = grasps === null ? 92 : max(20, -grasps.to.across / rig / cos(TURN) - 60 - .07 * grasps.to.tall / rig);
+    const rig = kit.body.parent!.scale.x || 1, reach = grasps === null ? 92 : max(20, -grasps.to.across / rig / cos(TURN) - 60 + (cuts ? .02 : .12) * grasps.to.tall / rig);
     // Before it strikes the ram stands out of the side by a hand's breadth, and trembles.
     ram.position.x = -60 + 3.5 * winds - reach * far - 9 * ready * (1 - max(0, far)) - .35 * ready * sin(time * 53) - 6 * push - .5 * abs(knock);
     rod.scale.x = min(1, max(.44, (28 - ram.position.x) / LONG));
@@ -394,11 +394,12 @@ export const clockworks: Build = kit => {
     struck = hit > .5; fell += dt;
     soot.forEach((bit, k) => {
       const t = fell - .012 * (k % 7), x = [-42, 41, -20, 8, 24][k % 5]! + 13 * sin(k * 5.3), top = k % 5 < 2 ? 57 : 78, y = top - 150 * t * t - 8 * t;
-      bit.scale.setScalar(t > 0 && y > .5 ? 1 : .001); bit.position.set(x + 5 * t * sin(k * 9.1), max(0, y), 16.5 + 5 * t); bit.rotation.set(k + 9 * t, 7 * t, k);
+      const falls = t > 0 && y > .5; bit.scale.setScalar(falls ? 1 : .001); bit.position.set(falls ? x + 5 * t * sin(k * 9.1) : 0, falls ? y : 30, falls ? 16.5 + 5 * t : 0); bit.rotation.set(k + 9 * t, 7 * t, k);
     });
     sparks.forEach((spark, k) => {
       const u = (time * 3.4 + k * .37) % 1, way = runs >= out ? 1 : -1, x = [-54, -27, 0, 26, 52][k % 5]!, up = 26 + 16 * sin(k * 7.7), vy = up - 92 * u;
       spark.scale.setScalar(pushed > .3 ? (1 - u) * 1.1 : .001);
+      if (pushed <= .3) { spark.position.set(0, 30, 0); return; }
       spark.position.set(x + way * (6 + (34 + 14 * sin(k * 3.1)) * u), max(.3, 1 + up * u - 46 * u * u), 17 + 6 * u);
       spark.rotation.z = atan2(vy, way * 48);
     });

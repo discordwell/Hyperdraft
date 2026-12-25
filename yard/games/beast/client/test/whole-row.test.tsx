@@ -24,7 +24,7 @@ import { ringAround } from "../fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAST_DRAWN } from "../skin/cast-drawn.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { DOORMAN_READY, COMMANDS, COMMANDS_ALL, GRASPS, LEAPS, POUNCES, POURS, READY, SLAMS, stanced } from "../skin/foe-acts.ts";
+import { DOORMAN_READY, COMMANDS, COMMANDS_ALL, DRIVES, GRASPS, LEAPS, POUNCES, POURS, READY, SLAMS, stanced } from "../skin/foe-acts.ts";
 import { SIDE_DOOR } from "../skin/names.ts";
 import { CAST_RIGHT } from "../skin/reach.ts";
 import { inFight } from "../skin/theatre.tsx";
@@ -209,6 +209,22 @@ describe("the way the Doorman strikes him", () => {
         }
         expect(nearest(1, 0.5), `${name}: between the two`).toBeGreaterThan(nearest(1, 0) + 0.12 * him.height);
       }
+    }
+  });
+});
+
+// Regression (filmed, 2026-12-25): with each blow the whole machine, several tons of it, rose off the floor and slid at him.
+describe("the way SCP-914 strikes him", () => {
+  it("has its rod on him as each blow lands, half home between two, and stands where it stood", () => {
+    const m = modelOf(foeFight(["scp_914"], ["duck"]).s), who = thingFigure(standing(m)[0]!.uid as unknown as number);
+    for (const { size, box } of BOXES) {
+      const { him, nearest, farthest } = striking(m, who, box, DRIVES, 2);
+      for (const k of [1, 2]) {
+        expect(nearest(k, 0), `${size}: blow ${k}`).toBeLessThan(him.feet.x - ON_HIM.from * him.height);
+        expect(nearest(k, 0), `${size}: blow ${k}, not past him`).toBeGreaterThan(him.feet.x - ON_HIM.to * him.height);
+        expect(Math.abs(farthest(k, 0) - farthest(0, 0)), `${size}: it stays`).toBeLessThan(0.02 * him.height);
+      }
+      expect(nearest(1, 0.45), `${size}: between the two`).toBeGreaterThan(nearest(1, 0) + 0.3 * him.height);
     }
   });
 });

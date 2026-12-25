@@ -54,7 +54,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_scp_106": 0.34,
   "enemy/beast_a2_scp_1471": 0.376,
   "enemy/beast_a2_scp_3199": 0.335,
-  "enemy/beast_a2_scp_914": 0.807,
+  "enemy/beast_a2_scp_914": 0.604,
   "enemy/beast_a2_security": 0.314,
   "enemy/beast_a2_snake": 0.717,
   "enemy/beast_a2_specimen": 0.241,
@@ -113,7 +113,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/fence_walker": 0.197,
   "enemy/kennel_dog": 0.499,
   "enemy/runner": 0.466,
-  "enemy/scp_3125": 0.463,
+  "enemy/scp_3125": 0.458,
   "enemy/villain": 0.263,
 };
 
@@ -163,7 +163,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a2_scp_106": 0.46,
   "enemy/beast_a2_scp_1471": 0.38,
   "enemy/beast_a2_scp_3199": 0.51,
-  "enemy/beast_a2_scp_914": 0.84,
+  "enemy/beast_a2_scp_914": 0.59,
   "enemy/beast_a2_security": 0.23,
   "enemy/beast_a2_snake": 0.76,
   "enemy/beast_a2_specimen": 0.26,
@@ -225,6 +225,6 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/fence_walker": 0.28,
   "enemy/kennel_dog": 0.67,
   "enemy/runner": 0.47,
-  "enemy/scp_3125": 0.47,
+  "enemy/scp_3125": 0.46,
   "enemy/villain": 0.37,
 };
