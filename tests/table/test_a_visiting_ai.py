@@ -95,6 +95,18 @@ def test_a_card_that_breaks_in_a_hand_is_not_named_to_the_other_side(taken_back,
     assert name not in told[reader] and (taken_back or name in told[mover])
 
 
+# What a move turned up may change the plan: the rest of a guest's line waits until it has looked again.
+@pytest.mark.parametrize("game", ["kindling", "pokemon"])
+def test_a_line_stops_where_it_turned_something_up(game):
+    match, rng = seat_two(game, 1), random.Random(1)
+    chair, stopped = chair_in(match), None
+    while not (match.turned_up and chair.mine):
+        move = rng.choice(moves_of(match)).id
+        stopped = chair.make([move, "no such move"])[1] if chair.mine else match.act(move, match.mover)
+        assert match.ended is None
+    assert "look again" in stopped
+
+
 # 22: a preview with chance in it told a guest that a whole row was "out of sight".
 def test_news_of_a_row_the_deals_do_not_agree_on_says_who_may_leave_it():
     cards = {i: {"name": i.title()} for i in ("imp", "cub", "owl")}
