@@ -1334,7 +1334,11 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // there itself what it takes ("Dig 2"), and the face has none (2026-12-23, as asked: "where the card says it, the older tag goes").
   const face = course.blocks.find((b) => b.face && course.seam.ore > 0 && under.has(b.at)) ?? null, faceSays = isPhone(l) || dig === null;
   // What lies on each block, and what will: over a card, a thing and a phone's block it is the first of the row's marks.
-  const onBlock = new Map(course.blocks.map((b) => [b.at, lyingOn(b, fired === 0 ? shownTurn?.after.blocks[b.at] : undefined)] as const).filter(([, x]) => x.length > 0));
+  // A stone that falls in the foes' turn where a card of hers lay is among it: the card covers its outline (signs.tsx
+  // `SignGround`), and only the block's words told it (2026-12-25, the Hod-carriers of The Low Gallery on Hard).
+  const told = signsOf(m), falls = new Set(told.flatMap((s) => (s.kind === "stone" && "block" in s.on && under.has(s.on.block) ? [s.on.block] : [])));
+  const willLie = (at: number) => { const after = fired === 0 ? shownTurn?.after.blocks[at] : undefined; return after !== undefined && falls.has(at) ? { ...after, stone: true as const } : after; };
+  const onBlock = new Map(course.blocks.map((b) => [b.at, lyingOn(b, willLie(b.at))] as const).filter(([, x]) => x.length > 0));
   const lyingOver = (at: number): boolean => onBlock.has(at) && (isPhone(l) || under.has(at) || course.blocks[at]!.stands !== null);
   // On a phone, the face a thing stands on: the seam's chip stands in the row of marks over its block, as a laid card's
   // face's does. Regression (delve-merge verify-r1, fell-face-wall at 750, 800 and 844): in a phone's block, a finger
@@ -1372,7 +1376,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // An empty block's own mark (2026-12-22; left.tsx): counted by Leave a Gap.
   const counts = (uid: number): string => labelOf(o.inner, uid) ?? "A card";
   const empties = new Map(fired === 0 ? course.blocks.map((b) => [b.at, emptyChips(shownTurn, b.at, counts)] as const).filter(([, c]) => c.length > 0) : []);
-  const told = signsOf(m), signs = signsOn(told), digs = seamTaken(signs, course.len - 1);
+  const signs = signsOn(told), digs = seamTaken(signs, course.len - 1);
   const crawlers = isPhone(l) ? overStanding(course, under, told) : NO_CRAWLERS;
   const rowAt = [...new Set([...[...onBlock.keys()].filter(lyingOver), ...digsBy.keys(), ...crawlers.keys(), ...empties.keys(), ...marks.keys(), ...idle.map((x) => x.at), ...(face === null || (!faceSays && digs === 0) ? [] : [face.at]), ...(seamOver === null ? [] : [seamOver.at]), ...walls.keys(), ...scaled.keys(), ...notes.keys(), ...(loosed === null ? [] : [loosed.at])])].sort((a, b) => a - b);
   const unfiredAt = (at: number): boolean => idle.some((x) => x.why === "unfired" && x.at <= at && at < x.at + (shownTurn?.widths[x.uid] ?? 1));
