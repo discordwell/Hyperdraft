@@ -386,6 +386,7 @@ describe("the Rail Gang's hit on her, with a carriage that meets it", () => {
     const own = gameWith({ cowhand: { coupled } }, {}, game);
     const s = structuredClone(fightStart(own, { caseId: fightId("a2_gang"), deck: Array.from({ length: 5 }, () => ({ card: card("cowhand"), tier: 0 as const })), relics: [], hp: 80, maxHp: 80, flatcars: 5, seed: 3 })) as GameState;
     if (s.screen.screen !== "encounter") throw new Error("no fight");
+    s.screen.enc.enemies.splice(1);
     const r = step(own, s, { t: "endTurn", payload: `${s.screen.enc.piles.hand[0]!.uid}@1` });
     if (!r.ok) throw new Error(r.rejected.reason);
     const seen = (x: GameState) => ({ inner: observe(own, x) }) as Parameters<typeof client.engine.shown>[1];
