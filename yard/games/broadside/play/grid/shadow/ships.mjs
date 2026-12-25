@@ -113,7 +113,7 @@ function leaves(s, b) {
   }
 }
 /** A torpedo or a mine is on its way, still at her side, `at`. */
-function freed(s, id, at, face, bay) {
+export function freed(s, id, at, face, bay) {
   const K = CARDS[id], p = { id: s.next++, kind: K.mine ? 'mine' : 'torpedo', x: at[0], y: at[1], face, mine: 1, card: id, n: K.hits + (K.torp && has(s, 'magazine') ? PARTS.magazine.hits : 0), run: K.run ?? 0, turns: (K.turns ?? 0) + (K.torp && has(s, 'magazine') ? PARTS.magazine.turns : 0), hull: K.hull ?? 1 }
   s.torps.push(p); say({ t: 'new', piece: smallOf(p), bay }); return p
 }

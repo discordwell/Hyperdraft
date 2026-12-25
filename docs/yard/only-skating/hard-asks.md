@@ -534,6 +534,10 @@ turn 2 on takes strong decks from 14.0 to 25.2 and middling ones from 22.3 to 25
 For somebody who doesn't know this game. No rule changes, and nobody has a line more to read. (The mark for cards that
 whoever comes next shuts out is being built already.)
 
+**All three stand on the page.** At Private View the tags took the place of the sign's number (the kind ahead, and by how
+many) and of its total for the room, which stands on LAND. Without the coin for one, the hand tricks' tag has 8 health
+beside the 25 coin. The number over whoever has just stepped in is drawn at 60 per cent, beside his struck-out hit.
+
 1. **At Private View the three prices hang there as tags.** The sign shows only what this line would pay with, so the
    other two are found out by paying. From now on three tags stand beside the `cloth`: the signs of spins and grinds
    with `health` −8, the sign of hand tricks with `coin` 25, the sign of flips with `short` 1. The one this line would

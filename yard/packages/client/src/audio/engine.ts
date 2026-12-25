@@ -5,6 +5,8 @@
 // the tune giving way) are mixer.ts's. It never feeds anything back into the game.
 
 import type { Settings, Volumes } from "../shared/session/save.ts";
+import { hasWhole, leanFirst } from "../../../shell/src/art/lean.ts";
+import { untilTold } from "../shared/app/opening-first.ts";
 import { spare } from "../shared/app/spare.ts";
 import { ahead } from "../shared/assets/ahead.ts";
 import { AGAIN_MS, again, bytes } from "../shared/assets/retry.ts";
@@ -12,9 +14,10 @@ import type { Delivered } from "../shared/timeline/cue.ts";
 import type { AirId } from "./airs.ts";
 import type { BedId, Beds } from "./beds.ts";
 import type { Heard, Sound, SoundCtx, SoundId } from "./cues.ts";
-import { busOf, markSounds, soundsFor } from "./cues.ts";
+import { ON_ITS_HEELS, busOf, markSounds, soundsFor } from "./cues.ts";
 import type { AudioFile, AudioIndex, BedFormat } from "./files.ts";
 import { BED_TYPES, audioIndex, bedUrl } from "./files.ts";
+import { LEANS, leanUrl } from "./lean.ts";
 import { AUDIO_MANIFEST } from "./manifest.gen.ts";
 import { MIX } from "./mix.ts";
 import type { Dip, Voice } from "./mixer.ts";
@@ -93,14 +96,19 @@ function ceilingCurve(): Float32Array<ArrayBuffer> {
   return out;
 }
 
+/** The press that starts the sound is most often the one that leaves the page: its tune is not asked for before this long after it, ms. */
+const STAYS_MS = 400;
+/** A media element's `readyState` from which on it plays. */
+const PLAYS = 3;
+
 /** One bed bus: the bed playing, the ones parked for later, and their crossfades. */
 class BedLayer {
   private readonly engine: AudioEngine;
   readonly out: AudioNode;
   /** How long one goes over into the next, s. */
   private readonly fade: number;
-  private current: { readonly id: BedId | AirId; readonly gain: GainNode; el: HTMLAudioElement | null; src: AudioBufferSourceNode | null; error: string | null } | null = null;
-  private readonly parked = new Map<BedId | AirId, { readonly gain: GainNode; readonly el: HTMLAudioElement }>();
+  private current: { readonly id: BedId | AirId; readonly gain: GainNode; el: HTMLAudioElement | null; /** The whole of a tune that plays in its lean copy, on its way for the next time. */ whole: HTMLAudioElement | null; src: AudioBufferSourceNode | null; error: string | null } | null = null;
+  private readonly parked = new Map<BedId | AirId, { readonly gain: GainNode; readonly el: HTMLAudioElement; readonly whole: HTMLAudioElement | null }>();
   private cents = 0;
   private stopped = false;
 
@@ -136,7 +144,7 @@ class BedLayer {
       }
       const el = old.el;
       if (el !== null) {
-        this.parked.set(old.id, { gain: old.gain, el });
+        this.parked.set(old.id, { gain: old.gain, el, whole: old.whole });
         setTimeout(() => {
           if (this.current?.el !== el) el.pause();
         }, (fade + 0.1) * 1000);
@@ -146,7 +154,7 @@ class BedLayer {
     if (id === null) return;
     const file = isAir(id) ? null : this.engine.fileFor(id);
     if (file === null && !isAir(id)) {
-      this.current = { id, gain: ctx.createGain(), el: null, src: null, error: "no file" };
+      this.current = { id, gain: ctx.createGain(), el: null, whole: null, src: null, error: "no file" };
       this.engine.noteBedError(id, "no file");
       return;
     }
@@ -156,7 +164,7 @@ class BedLayer {
       gain.gain.value = 0;
       gain.connect(this.out);
     }
-    const cur = { id, gain, el: null as HTMLAudioElement | null, src: null as AudioBufferSourceNode | null, error: null as string | null };
+    const cur = { id, gain, el: null as HTMLAudioElement | null, whole: parked?.whole ?? null, src: null as AudioBufferSourceNode | null, error: null as string | null };
     this.current = cur;
     const fadeIn = (at: number) => {
       gain.gain.cancelScheduledValues(at);
@@ -200,10 +208,8 @@ class BedLayer {
           },
         );
       };
-      if (parked !== undefined) start(parked.el);
-      else void ahead.settled().then(() => {
-        if (this.current !== cur || this.stopped) return;
-        const el = this.engine.mediaElement(file.url);
+      const made = (url: string): HTMLAudioElement => {
+        const el = this.engine.mediaElement(url);
         el.loop = true;
         el.preload = "auto";
         el.preservesPitch = false;
@@ -212,7 +218,7 @@ class BedLayer {
           const ms = AGAIN_MS[times++];
           if (ms !== undefined) {
             setTimeout(() => {
-              if (this.current === cur && !this.stopped) start(el);
+              if (this.current === cur && cur.el === el && !this.stopped) start(el);
             }, ms);
             return;
           }
@@ -220,7 +226,22 @@ class BedLayer {
           this.engine.noteBedError(id, cur.error);
         });
         ctx.createMediaElementSource(el).connect(gain);
-        start(el);
+        return el;
+      };
+      const wanted = () => this.current === cur && !this.stopped;
+      if (parked !== undefined) {
+        if (cur.whole === null || cur.whole.readyState < PLAYS) return start(parked.el);
+        hasWhole(file.url);
+        start(cur.whole);
+        cur.whole = null;
+        return;
+      }
+      const lean = this.engine.leanOf(id as BedId, file.url);
+      if (lean !== null) void new Promise((go) => setTimeout(go, STAYS_MS)).then(untilTold).then(() => { if (wanted()) start(made(lean)); });
+      void ahead.settled().then(() => {
+        if (!wanted()) return;
+        if (lean === null) start(made(file.url));
+        else cur.whole = made(file.url);
       });
     } else {
       void ahead.settled().then(() => (this.current === cur && !this.stopped ? this.engine.load(file.url) : null)).then((l) => {
@@ -286,6 +307,8 @@ export class AudioEngine {
   private lastSnapReplay = -1;
   /** The moment of the replay being told, and how many events of each kind it has had. */
   private moment = { at: Number.NaN, seen: new Map<string, number>() };
+  /** The last event of each kind that is heard in a row, and how many came on each other's heels before it. */
+  private readonly rows = new Map<string, { readonly replay: number; readonly at: number; readonly row: number }>();
   private readonly entries: SoundLog[] = [];
   private readonly faults: string[] = [];
   private meterPeak = 0;
@@ -318,18 +341,24 @@ export class AudioEngine {
    * sound as the first one is made, and the page stands still until the answer comes. Regression (2026-12-24, measured on a
    * person's own kind of machine): made in the first press, it held the first card he lifted for 117 to 233 ms. The press
    * only wakes it, and nothing is started on it before that.
+   *
+   * The first press may have been made already, on the title that stands before the script. Regression (a first visit on a
+   * line of 90 KB a second, 2026-12-24): nothing here had heard that press, and the first eleven seconds after it were silent.
    */
   async wait(): Promise<void> {
-    if (typeof AudioContext === "undefined" || !mayWait()) return;
-    await spare();
-    if (this.ctx !== null || this.made !== null) return;
-    try {
-      this.made = this.build();
-      // Where the browser lets a page sound before any press, it would run from here on.
-      void this.made.suspend();
-    } catch {
-      // The press makes it, and says what is wrong.
+    if (typeof AudioContext === "undefined") return;
+    if (mayWait()) {
+      await spare();
+      if (this.ctx !== null || this.made !== null) return;
+      try {
+        this.made = this.build();
+        // Where the browser lets a page sound before any press, it would run from here on.
+        void this.made.suspend();
+      } catch {
+        // The press makes it, and says what is wrong.
+      }
     }
+    if (navigator.userActivation?.hasBeenActive === true) this.unlock();
   }
 
   /** The context, and all that every sound goes through on its way out. */
@@ -384,8 +413,8 @@ export class AudioEngine {
     const ctx = this.made ?? this.build();
     this.ctx = ctx;
     this.applySession();
-    // One element per streamed bed, unlocked now, inside the press.
-    for (let i = 0; i < AUDIO_MANIFEST.filter((f) => f.play === "element").length; i++) {
+    // One element per streamed bed and per lean copy of one, unlocked now, inside the press.
+    for (let i = 0; i < AUDIO_MANIFEST.filter((f) => f.play === "element").length + LEANS; i++) {
       const el = new Audio();
       el.load();
       this.elements.push(el);
@@ -496,6 +525,12 @@ export class AudioEngine {
     return { url: bedUrl(meta.file, format), meta };
   }
 
+  /** The copy of a tune to hear first where the line is slow and this browser has not had the whole one; else null. */
+  leanOf(id: BedId, whole: string): string | null {
+    const url = leanUrl(id, this.format);
+    return url !== null && leanFirst(whole) ? url : null;
+  }
+
   noteBedError(id: BedId | AirId, error: string): void {
     this.noteError(`${id}: ${error}`);
   }
@@ -527,7 +562,7 @@ export class AudioEngine {
    * already run past the cue when the frame delivered it; `factor` its speed; the drunk level is read from the presented
    * View. `ahead`: what the cue lets be heard before the cues to come, a blow's swing (swings.ts).
    */
-  onCue(d: Delivered, c: Omit<SoundCtx, "nth" | "within" | "actor" | "blow">, lateMs: number, factor: number, swings: readonly Ask[] = []): void {
+  onCue(d: Delivered, c: Omit<SoundCtx, "nth" | "row" | "flash" | "within" | "actor" | "blow">, lateMs: number, factor: number, swings: readonly Ask[] = []): void {
     if (d.view.encounter !== null) this.setDrunk(d.view.encounter.drunk);
     if (d.snap && d.replay !== this.lastSnapReplay) {
       this.lastSnapReplay = d.replay;
@@ -547,7 +582,10 @@ export class AudioEngine {
     if (d.at !== this.moment.at) this.moment = { at: d.at, seen: new Map() };
     const kind = event.e === "cardMoved" ? `${event.from}>${event.to}` : event.e, nth = this.moment.seen.get(kind) ?? 0;
     this.moment.seen.set(kind, nth + 1);
-    told(event.e, soundsFor(event, { ...c, within, actor, nth, ...(blow === undefined ? {} : { blow }) }).map(({ delay, ...a }) => ({ ...a, inMs: (delay ?? 0) * factor })));
+    // What is given and what is taken are two rows.
+    const given = "delta" in event && event.delta < 0 ? `${kind}-` : kind, last = this.rows.get(given), row = last?.replay === d.replay && d.at - last.at <= ON_ITS_HEELS ? last.row + 1 : 0;
+    this.rows.set(given, { replay: d.replay, at: d.at, row });
+    told(event.e, soundsFor(event, { ...c, within, actor, nth, row, ...(blow === undefined ? {} : { blow }), ...(d.flash === undefined ? {} : { flash: d.flash }) }).map(({ delay, ...a }) => ({ ...a, inMs: (delay ?? 0) * factor })));
   }
 
   /** A sound of the page or of a picture, not of an event: `what` names it in the log. */

@@ -249,6 +249,13 @@ export function newcomer(enemy: string, cast: string | null, before: readonly Se
   return { figure, coat: before.filter((k) => pictureOf(k) === drawn).length };
 }
 
+/** Whom the next of a kind is drawn as with `n` of it before him, under no name (`newcomer`): the wiki's rows of a fight. Null for the first, and for one drawn as his own kind. */
+export function nthOf(enemy: string, n: number): string | null {
+  const before: Seen[] = [];
+  while (before.length < n) before.push({ enemy, figure: newcomer(enemy, null, before, []).figure });
+  return n === 0 ? null : newcomer(enemy, null, before, []).figure;
+}
+
 /** Whether an enemy kind is drawn as the people it is cast as (the manifest lists figures for it): its own face is no one's. */
 export function castsFigures(enemy: string): boolean {
   return manifest?.casts[enemy] !== undefined;

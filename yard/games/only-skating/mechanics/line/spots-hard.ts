@@ -10,7 +10,7 @@ import type { EnemyUid } from "../../../../packages/core/src/index.ts";
 import { capitalize, enemyByUid, enemyDef, enemyMaxHp, pushEffect } from "../../../../packages/core/src/index.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
-import type { Bar, Kind, Landing, SpotMark } from "../types.ts";
+import type { Bar, Kind, Landing, SpotMark, SpotTag } from "../types.ts";
 import { KINDS, barSize } from "../types.ts";
 import { cantPay, cuts, mostKind, takesBlock } from "./arrives.ts";
 import { deckTricks } from "./crowd.ts";
@@ -53,14 +53,14 @@ const head = (hard: boolean): { readonly health: number; readonly coin: number }
 /** Who stands there, and how many of them are paid for by a landing: all it fells, where it leaves nobody and somebody is still to come. */
 const heads = (es: SpotAt["es"]): number => es.enc.enemies.filter((e) => e.hp > 0).length;
 const paidFor = (es: SpotAt["es"], landing: Landing | null): number => (landing === null || lotsLeft(es) === 0 || !empties(es, landing) ? 0 : heads(es));
-/** What `n` of them come to with the bar and the purse as they are: what the landing takes, and what the sign, LAND, the row of who is next and the words all say. */
+/** What `n` of them come to with the bar and the purse as they are: what the landing takes, and what LAND, the row of who is next and the words all say. */
 type Price = { readonly health: number; readonly coin: number; readonly cards: number; /** Of those paid for in coin, how many she has none for. */ readonly short: number };
 function priceOf({ es, s }: Pick<SpotAt, "es" | "s">, n: number): Price {
   const kind = mostKind(s), { health, coin } = head(isHard(es));
   if (kind === "flip") return { health: 0, coin: 0, cards: n, short: 0 };
   return kind === "hands" ? { ...paysFor(es, coin, n), cards: 0 } : { health: n * health, coin: 0, cards: 0, short: 0 };
 }
-/** The same as the pictures on the sign. */
+/** The same as the pictures on the button and beside who is next. */
 const inMarks = ({ health, coin, cards }: Price): readonly SpotMark[] => [...(coin > 0 ? [{ does: "coin", n: `${coin}` } as const] : []), ...(cards > 0 ? [{ does: "short", n: `${cards}` } as const] : []), ...(health > 0 ? [costs(health)] : [])];
 /** The sentence as it is true for her now: by the kind her bar has most of, and what her purse can pay of it. */
 function clearingCosts(at: SpotAt): string {
@@ -69,15 +69,21 @@ function clearingCosts(at: SpotAt): string {
   if (coin === 0) return forEach(`${each.health} health`);
   return short === 0 ? forEach(`${each.coin} coin`) : `The landing that clears this room costs you ${coin} coin and ${health} health.`;
 }
-/** And under it what the bar would make of it with most of another kind. */
-function otherWays(hard: boolean, kind: Kind | null): string {
-  const { coin, health } = head(hard);
-  const ways = [
-    ...(kind === "hands" ? [] : [`most hand tricks on the bar it's ${coin} coin each, if you can pay`]),
-    ...(kind === "flip" ? [] : ["most flips you draw one card fewer next turn for each"]),
-    ...(kind === "hands" || kind === "flip" ? [`most spins or grinds it's ${health} health each`] : []),
+/** And under it what the three prices beside the cloth go by. */
+const BY_KIND = "It goes by the kind your bar has most of. Coin you can't pay costs health instead, and the landing that wins is free.";
+/**
+ * The three prices of the Private View as they hang beside the cloth, each for one she fells: the health for two kinds level
+ * too. Regression (2026-12-24, somebody new): the sign had only what her line would pay with, so the other two were found out by paying.
+ */
+function priceTags(hard: boolean, at: SpotAt | null): readonly SpotTag[] {
+  const { health, coin } = head(hard), kind = at === null ? null : mostKind(at.s), lies = at !== null && barSize(at.s.bar) > 0;
+  const lit = (on: boolean): Pick<SpotTag, "lit"> => (lies && on ? { lit: true } : {});
+  const one = at === null ? null : paysFor(at.es, coin, 1), broke = one !== null && one.coin === 0;
+  return [
+    { kinds: ["spin", "grind"], mark: costs(health), says: `Mostly spins or grinds: ${health} health for each of them.`, ...lit(kind !== "hands" && kind !== "flip") },
+    { kinds: ["hands"], mark: broke ? costs(one.health) : { does: "coin", n: `${coin}` }, says: broke ? `Mostly hand tricks: ${coin} coin for each of them, and you can't pay, so ${one.health} health.` : `Mostly hand tricks: ${coin} coin for each of them.`, ...lit(kind === "hands") },
+    { kinds: ["flip"], mark: { does: "short", n: "1" }, says: "Mostly flips: one card less in your next hand for each of them.", ...lit(kind === "flip") },
   ];
-  return `With ${ways.join("; with ")}. The landing that wins is free.`;
 }
 const forEach = (what: string): string => `The landing that clears a room costs you ${what} for each one it fells.`;
 
@@ -233,15 +239,12 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a3-private": {
     says: (h) => `The landing that clears a room costs you ${head(h).health} health for each one it fells.`,
     rule: (h) => `The place does this by itself, all fight. A landing that leaves nobody up costs you something for each one it fells, and what it costs goes by the kind your bar has most of. Spins, grinds, or two kinds level: ${head(h).health} health each, which Block doesn't stop. Hand tricks: ${head(h).coin} coin each as far as your coin goes, and ${head(h).health} health for each one you can't pay in full. Flips: for each one you draw one card fewer next turn, but never less than one. Those who step in take the coin and the cards. Fell one now and the other next turn, and you pay for one. A landing that leaves somebody up costs nothing. Nor does the one that wins the fight.`,
-    more: (h) => otherWays(h, null),
-    now: (at) => ({ says: clearingCosts(at), rule: otherWays(isHard(at.es), mostKind(at.s)) }),
+    more: BY_KIND,
+    now: (at) => ({ says: clearingCosts(at), rule: BY_KIND }),
     name: "The mirror",
     thing: "cloth",
-    // The kind that is ahead and by how many, and what clearing this room would cost with the bar as it is.
-    sign: (h, at) => {
-      const kind = at === null ? null : mostKind(at.s);
-      return figure(at === null || kind === null ? null : ahead(at.s.bar), at === null ? [costs(OPENS * head(h).health)] : inMarks(priceOf(at, heads(at.es))), { ...(kind === null ? {} : { kind }), bad: at !== null && paidFor(at.es, landsNow(at.es, at.s)) > 0, rests: at !== null && lotsLeft(at.es) === 0 });
-    },
+    // What one of them costs, by the kind she lands most of; what clearing this room comes to stands on LAND.
+    sign: (h, at) => figure(null, [], { tags: priceTags(h, at), bad: at !== null && paidFor(at.es, landsNow(at.es, at.s)) > 0, rests: at !== null && lotsLeft(at.es) === 0 }),
     pays: [],
     place: true,
     hard: true,
@@ -265,10 +268,3 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   },
 };
 
-/** How many stand there as it opens. */
-const OPENS = 2;
-/** How many more the bar has of its first kind than of its second. */
-function ahead(bar: Bar): number {
-  const [first, second] = KINDS.map((k) => bar[k]).sort((a, b) => b - a);
-  return first! - second!;
-}

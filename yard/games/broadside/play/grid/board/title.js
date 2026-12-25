@@ -26,7 +26,7 @@ export function title({ R, cam, space, ship, calm, her, him }, { shows = () => {
     gone: false, get still() { return true }, // a machine that draws slowly may leave a picture out: nothing here waits for one
     /** A picture for a card is taken meanwhile. */
     apart(f) { put(true); try { return f() } finally { put(false) } },
-    frame(dt, clock) { if (!made) return; put(false); stand(); if (seen) ice?.frame(dt); ship.frame(cam, clock); space.render(cam); if (!seen) { seen = true; shows() } },
+    frame(dt, clock) { if (!made) return; put(false); stand(); if (seen) ice?.frame(Math.min(dt, 0.1) /* a slow machine sees him begin later, and never already on his way */); ship.frame(cam, clock); space.render(cam); if (!seen) { seen = true; shows() } },
     leave() { self.gone = true; ice?.leave(); put(true); delete cam.disc; Object.assign(cam, was); if (him) ship.pose(him, lay); leaves() },
   }
   return self

@@ -38,8 +38,8 @@ describe("a place's sign", () => {
         expect(1 + figure.marks.length + (pays.some((p) => p.pays !== "here" || p.mark !== undefined) ? 1 : 0), key).toBeLessThanOrEqual(4);
         expect(new Set(figure.marks.map((m) => m.does)).size, key).toBe(figure.marks.length);
         expect((figure.n ?? "").length, key).toBeLessThanOrEqual(8);
-        // A sign that is its thing alone pays something, or the thing is all there is to say.
-        expect(figure.n !== undefined || figure.marks.length > 0 || pays.length > 0, key).toBe(true);
+        // A sign that is its thing alone pays something, or has its prices on tags, or the thing is all there is to say.
+        expect(figure.n !== undefined || figure.marks.length > 0 || figure.tags !== undefined || pays.length > 0, key).toBe(true);
       }
   });
 
@@ -72,7 +72,7 @@ describe("a place's sign", () => {
   // The price on the sign is the landing's: a place's price that hangs on the line moves with every card.
   it("shows what a landing here costs her, whatever is on the line", () => {
     const line = (n: number, kind: Kind): readonly (readonly [number, Kind])[] => Array.from({ length: n }, () => [3, kind] as const);
-    for (const key of ["a3-ledges", "a3-seen", "a3-private", "a3-famous", "a2-seal", "a3-blind", "a2-first-scouts"])
+    for (const key of ["a3-ledges", "a3-seen", "a3-famous", "a2-seal", "a3-blind", "a2-first-scouts"])
       for (const n of [1, 3, 5, 6, 8])
         for (const kind of KINDS) {
           const s = tricksFor(unhurt(spotFight(key)), line(n, kind));

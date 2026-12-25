@@ -11,7 +11,7 @@
 import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Json, TurnEnd } from "../../../../packages/core/src/index.ts";
 import { addBlock, capitalize, cloneState, createLog, defeatEnemies, emitMech, encSim, enemyByUid, enemyDef, gainGold } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
-import { featsOn, settle } from "../feats.ts";
+import { featsOn, nearer, settle } from "../feats.ts";
 import { blessingWorks, blessingsHeld, debtsOwed, featsInput, lineOf } from "../state.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState, LineView } from "../types.ts";
@@ -401,6 +401,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
   s.landings += 1;
   s.biggest = Math.max(s.biggest ?? 0, landing.deals);
+  s.near = nearer(s.near, bar);
   if (es.enc.outcome === null) {
     const ultimates = KINDS.filter((k) => bar[k] >= 4).length;
     if (ultimates > 0 && holds(es, "marble_bearings")) partBlock(es, "marble_bearings", ultimates * t.parts.marbleBearings);

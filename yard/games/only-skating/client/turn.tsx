@@ -410,7 +410,8 @@ export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */
 export function godsIn(g: Game, state: GameState, obs: Observation): Gods {
-  return mechOf(obs)?.debt ?? godsOfRun(g, state.run.act, debtRunOf(state.run));
+  const near = lineRunOf(state.run)?.record?.near;
+  return mechOf(obs)?.debt ?? { ...godsOfRun(g, state.run.act, debtRunOf(state.run)), ...(near === undefined ? {} : { near }) };
 }
 
 /** The run's gods of a state. Reads the state; writes nothing. */

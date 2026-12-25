@@ -80,8 +80,7 @@ function foe(act: ActNo, key: string, name: string, role: Role, written: number,
   return id;
 }
 
-// `line` stands beside the keeper from the start. Regression (a newcomer on Hard, 2026-12-24): that the last boss has three shapes stood behind a small sign.
-const returns = (line: string, says: string, ...then: readonly Rise[]) => ({ is: "returns", then, says, line }) as const;
+const returns = (says: string, ...then: readonly Rise[]) => ({ is: "returns", then, says }) as const;
 
 // ---- Act 1, Glass Harbour: one plain question each ----
 
@@ -148,12 +147,12 @@ const bell = foe(2, "bell", "The Great Bell", "boss", 190, [{ is: "swells", n: 2
 // A keeper who comes back grows while you wait, or fills your deck: felling the first shape is your choice, and Flame comes
 // to you every quiet turn, so without it the safe way was to sit still for good (a reading, 2026-12-22: a hundred turns).
 const mother = foe(2, "boss", "Mother of Bells", "boss", 140, [
-  { is: "answers" }, returns("3 Choristers come next", "When it falls, 3 Choristers rise. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
+  { is: "answers" }, returns("When it falls, 3 Choristers rise. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
   { after: ["Refrain", hit(7, 2)], attack: ["Toll", hit(17)] }, { after: ["Undersong", block(12), flame(1), hit(9)], attack: ["Final chord", hit(22)] });
 const organist = foe(2, "organist", "The Organist", "boss", 185, [{ is: "dial" }], ["Bass", hit(24)], ["Rest", block(10), hit(5)], ["Trill", hit(6, 3)]);
 const eel = foe(2, "pipe", "Pipe Eel", "boss", 38, [{ is: "shoal", n: 2 }], ["Blast", hit(5)], ["Wheeze", hit(3), on("shaken", 1)]);
 const organ = foe(2, "organ", "The Drowned Organ", "boss", 145, [
-  { is: "counts", every: 5, hit: 8 }, returns("3 Pipe Eels come next", "When it falls, 3 Pipe Eels swim free. When they fall, the Organist.", [eel, eel, eel], [organist])],
+  { is: "counts", every: 5, hit: 8 }, returns("When it falls, 3 Pipe Eels swim free. When they fall, the Organist.", [eel, eel, eel], [organist])],
   ["Prelude", hit(16)], ["Stops out", hit(7, 2)], ["Swell", block(10), flame(2), hit(12)]);
 // Two who sing by turns: while one strikes hard the other catches breath, so whom to fell first is a question of whose blows you would rather keep.
 const ebb = foe(2, "ebb", "Brother Ebb", "boss", 125, [{ is: "calls", n: 3 }], ["Long note", hit(13)], ["Undertone", on("shaken", 1), hit(5)], ["Breathe out", block(9), flame(1), hit(4)]);
@@ -189,7 +188,7 @@ const last = foe(3, "last", "The Last Dark", "boss", 240, [{ is: "dims" }], ["Ni
 const ring = foe(3, "ring", "The Diamond Ring", "boss", 185, [{ is: "spines", n: 2 }], ["Glitter", hit(6, 4)], ["Flare", hit(26)]);
 const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], ["Black noon", hit(30)], ["Cold wind", hit(12, 2)]);
 const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 215, [
-  returns("First of three shapes", "When it falls, the Diamond Ring (spines) comes if you have energy left, Totality (a hide) if you have none. Then the Last Dark, who puts out Flame.", { held: [ring], spent: [total] }, [last])],
+  returns("When it falls, the Diamond Ring (spines) comes if you have energy left, Totality (a hide) if you have none. Then the Last Dark, who puts out Flame.", { held: [ring], spent: [total] }, [last])],
   ["Black tide", hit(22), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
 // It struck for a third more than the last shapes of the other two, and cost twice the health (test players, 2026-12-24).
 const lit = foe(3, "lit", "The Ring of Fire", "boss", 250, [{ is: "drinks", n: 8 }], ["Beam", hit(28)], ["Sweep", hit(14, 2)]);
@@ -197,7 +196,7 @@ const lit = foe(3, "lit", "The Ring of Fire", "boss", 250, [{ is: "drinks", n: 8
 // and the other two 9 of 27 (the strongest test player on the bold road, 2026-12-24).
 const keeper = foe(3, "keeper", "The Keeper", "boss", 190, [{ is: "cornered" }], ["Bare claw", hit(13)], ["Scrabble", hit(7, 2)]);
 const lighthouse = foe(3, "light", "The Walking Eclipse", "boss", 195, [
-  { is: "crust", n: 10 }, returns("First of three shapes", "When it falls, the Keeper leaves the shell. When the Keeper falls, the Ring of Fire comes.", [keeper], [lit])],
+  { is: "crust", n: 10 }, returns("When it falls, the Keeper leaves the shell. When the Keeper falls, the Ring of Fire comes.", [keeper], [lit])],
   ["Slam", hit(22)], ["Grind", hit(11, 2), shadow], ["Dig in", block(16), hit(16)]);
 
 const rib = foe(3, "rib", "Rib", "boss", 80, [], ["Press", hit(10)], ["Splinters", hit(4, 3)], ["Close up", block(10), hit(6)]);
@@ -205,7 +204,7 @@ const heart = foe(3, "heart", "The Swallowed Eclipse", "boss", 300, [{ is: "cage
   ["Beat", hit(7)], ["Flutter", on("shaken", 1), hit(4, 2)], ["Quicken", block(14), flame(1), hit(6)]);
 const whale = foe(3, "whale", "The Eclipse's Whale", "boss", 440, [
   { is: "swallows", n: 2, every: 80, hits: 3 },
-  { ...returns("Swallows you when it falls", "When it falls, it swallows you. The Swallowed Eclipse is inside, behind 3 Ribs. The cards the whale still holds cost you nothing there.", [rib, rib, rib, heart]), apart: true }],
+  { ...returns("When it falls, it swallows you. The Swallowed Eclipse is inside, behind 3 Ribs. The cards the whale still holds cost you nothing there.", [rib, rib, rib, heart]), apart: true }],
   ["Fluke", hit(5, 3)], ["Come down", hit(26)], ["Old song", on("exposed"), hit(13)], ["Draw breath", block(20), flame(2), hit(13)]);
 
 // ---- The hard rooms that had only the act's ordinary foes in them (2026-12-23) ----

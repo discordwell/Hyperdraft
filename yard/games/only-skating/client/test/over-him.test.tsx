@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EnemyView, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
-import { gameForRun, legalActions, step } from "../../../../packages/core/src/index.ts";
+import { gameForRun, legalActions, playerView, step } from "../../../../packages/core/src/index.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
@@ -17,7 +17,7 @@ import { game } from "../../content/index.ts";
 import { CARD_KEYS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
 import { LINE_EV } from "../../mechanics/types.ts";
 import { edit, endTurn, fightOf, flat } from "../../test/helpers/fight.ts";
-import { lineFor } from "../../test/helpers/spots.ts";
+import { lineFor, spotFight } from "../../test/helpers/spots.ts";
 import { OverHim, overSays, overWide } from "../does.tsx";
 import { engine } from "../engine.tsx";
 import { endsOn, overHead } from "../fight.tsx";
@@ -26,7 +26,7 @@ import { overRows } from "../phone/fight.tsx";
 import { foesPart, phoneLayoutOf } from "../phone/table.ts";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { END } from "../shape.tsx";
-import { encounterOf } from "../table.tsx";
+import { ON_HIS_WAY, encounterOf, laidFoes, layoutFor, placeOf, sceneOf } from "../table.tsx";
 
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
 /** Whose blow comes on which turn, and how hard. */
@@ -142,6 +142,38 @@ describe("what stands over a foe", () => {
       expect(said.length, f).toBeGreaterThan(1);
       expect(came, f).toEqual(said.filter((x) => x.turn <= gods.length));
     }
+  });
+
+  // Regression (2026-12-24, somebody new to it): one who had just stepped in stood there as they all do, and only a mark over
+  // his head said that he does nothing until her next turn.
+  it("has whoever has just stepped in half a pace behind his place and in shade, until her next turn begins", () => {
+    type M = Parameters<typeof sceneOf>[0];
+    /** Of each who stands there, how far behind his place he is, in his own height, and how much light is on him. */
+    const stood = (m: M) => [boxFor({ w: 1728, h: 934 }), boxFor({ w: 844, h: 390 }, "phone")].map((fits) => {
+      if (!fits.ok) throw new Error("no page this large");
+      const { box } = fits;
+      const l = layoutFor(box, encounterOf(m.shown ?? m.obs)!), at = laidFoes(m)!;
+      return sceneOf(m, box)!.figures.slice(1).map((f, i) => ({ back: Math.round((100 * (f.feet.x + l.stage.x - placeOf(layoutFor(box, at), at.enemies[i]!.uid as number).feet.x)) / f.height) / 100, light: f.value ?? 1 }));
+    });
+    const seen = (s: GameState, shown = s, view = playerView(s)): M => ({ obs: engine.observe(s), shown: engine.observe(shown), view }) as unknown as M;
+    const [shade, light] = [{ back: ON_HIS_WAY.back, light: ON_HIS_WAY.value }, { back: 0, light: 1 }];
+    // Her turn goes on over the landing that brings them in.
+    const before = edit(game, spotFight("a2-first-swarm"), (es) => void es.run.relics.push("double_set" as (typeof es.run.relics)[number]));
+    const all = (s: GameState) => edit(game, s, (es) => es.enc.enemies.forEach((e) => void (e.hp = 1)));
+    const land = (s: GameState) => { const at = lineFor(all(s), 4000); return endTurn(game, at, legalActions(gameForRun(game, at.run), at).map((l) => l.key as string).find((k) => k.startsWith("endTurn:land:"))!.slice("endTurn:".length)).state; };
+    const came = land(before), o = engine.observe(came) as SkateObs, enc = encounterOf(o)!;
+    expect(enc.turn).toBe(1);
+    expect(enc.enemies.length).toBeGreaterThan(0);
+    for (const e of enc.enemies) expect(e.justIn).toBe(true);
+    for (const row of [...stood(seen(before)), ...stood(seen(endTurn(game, came).state))]) expect(row).toEqual(row.map(() => light));
+    for (const row of stood(seen(came))) expect(row).toEqual(row.map(() => shade));
+    // What he will hit for is not among this turn's hits.
+    expect(o.turn!.ends.find((e) => e.key === END.ride)!.bill.blows).toEqual([]);
+    // Where that landing ends her turn, they stand so while the others have theirs, and step up as hers begins.
+    const next = land(spotFight("a2-first-swarm")), now = playerView(next);
+    expect(encounterOf(engine.observe(next) as SkateObs)!.turn).toBe(2);
+    for (const row of stood(seen(next, before, { ...now, encounter: { ...now.encounter!, turn: 1 } }))) expect(row).toEqual(row.map(() => shade));
+    for (const row of stood(seen(next, before, now))) expect(row).toEqual(row.map(() => light));
   });
 
   // Regression (2026-12-24, the Last Park on a phone with three debts owed): what stood over six of them lay over each other and ran out of the
