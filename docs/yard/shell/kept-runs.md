@@ -69,6 +69,13 @@ every action, and its `story(last)` gives what is stored: plain data with the na
 other cards draws it too. `Page` draws that under the shell's head, in the room it is given (`KeptOwnProps`). HOLD FAST does it
 (`games/viviston/client/kept/`).
 
+**A run that travels on no map of stops** has a stop for each day. `kept: { stop: (obs, key) => ... }` says what one is: where it
+is, on which day, what it is called and where else one could have gone. It is asked as he comes to a stop and at each step there.
+
+**A client of a game's own** (Harrow's, `packages/client`) has the same shelf, story and file and draws them itself:
+`src/shared/session/kept.ts` gives the shell's `Keeps` (the shelf, and what a run is told by), `src/run/kept/` is the button, the row
+and the page.
+
 **A rule of yours over every drawer** (`[data-region^="drawer-"]`) leaves this page out: `:not([data-spread])`. It fills the window and has
 measures of its own, and one game's rule for a drawer at the side stretched it.
 

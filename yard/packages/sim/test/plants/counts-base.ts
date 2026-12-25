@@ -1,8 +1,6 @@
-// The fixture the checks of counts are planted on (rows LN172, LN174, LN177; harness unit HV-b): the scaffold's pack with
-// a risk module, the watch, that keeps one count, heat. Six cards raise it (Stoke, of six kinds, each a card of its own
-// with the watch's word `heat`), and as each turn starts every foe loses as much health as there is heat: a count a card
-// makes and a turn shows. Its sentence says so, and play shows it, so the checks of counts pass it; each plant adds the
-// defect it is about.
+// A small game with a count of its own: a pack with a risk module, the watch, that keeps the counts it is given. Cards
+// raise them (Stoke, a card of its own for each kind), and as each turn starts every foe loses as much health as the
+// counts named to burn stand at.
 
 import type { ActionCardDef, CardFace, CountDef, EncSim, Game, Json, Mechanic, Op } from "../../../core/src/index.ts";
 import { cardId, loseHp } from "../../../core/src/index.ts";
@@ -24,9 +22,6 @@ export function watchCount(id: string, says: string, claims: CountDef["claims"],
     ...(mechanic === undefined ? {} : { mechanic }),
   };
 }
-
-/** Heat, as the fixture states it: cards raise it, and each turn's start takes as much from every foe. */
-export const HEAT = watchCount("heat", "As each turn starts, every foe loses as much health as there is heat.", { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "turn-start" }] }, "heat");
 
 /** What the watch does as a turn starts, for each count named: every foe loses that much health. */
 export type Burn = readonly string[];
@@ -82,6 +77,3 @@ export function withWatch(game: Game, counts: readonly CountDef[], burn: Burn, c
   const content = { ...game.content, cards: { ...game.content.cards, ...pool }, starterDeck: [...game.content.starterDeck, ...cards.map((c) => c.id)] };
   return { ...game, content, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, risk: watchModule(counts, burn, tick) } } } as Game;
 }
-
-/** The fixture: heat, raised by six stokers and taken from every foe as each turn starts. */
-export const heatGame = (game: Game): Game => withWatch(game, [HEAT], ["heat"], stokers("heat"));

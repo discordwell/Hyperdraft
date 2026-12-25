@@ -11,6 +11,8 @@ import { beatOf } from "../app/seam.ts";
 import type { EncounterLayout } from "../layout/encounter.ts";
 import { encounterLayout } from "../layout/encounter.ts";
 import { undoAtEnd } from "../layout/end.ts";
+import { PHONE } from "../layout/phone.ts";
+import { RUN_PHONE } from "../layout/run-phone.ts";
 import type { Frame, Rect } from "../layout/screens.ts";
 import { STANDS } from "../session/lines.ts";
 import { words } from "../theme/symbols.ts";
@@ -49,11 +51,29 @@ function besideEnd({ endTurn, u, phone }: Beside): Rect {
 /** A fight with nobody in it: where END TURN stands is the same in every one. */
 const ANY_FIGHT = { heights: [1], tallest: 1, hand: 5, spendSlots: 2, augie: 0.2 } as const;
 
-/** Its place on every page of a run: what a page has at its foot keeps clear of it. */
+/** Its place on every page of a run but a phone's lists (`besideList`): what a page has at its foot keeps clear of it. */
 export const undoPlace = (frame: Frame): Rect => besideEnd(encounterLayout(frame, ANY_FIGHT));
 
+/**
+ * A phone's list of cards takes the page's whole height, and its presses stand in a column beside it: UNDO stands there too,
+ * over the way on, or over BACK where a card is taken out in the shop. Null on every other page. Regression (2026-12-25): at
+ * its place left of END TURN it lay over the third card of every row.
+ */
+function besideList(frame: Frame, s: Pick<Snapshot, "screen" | "ask" | "removal" | "shown">): Rect | null {
+  const page = s.screen === "board" ? s.ask : s.screen;
+  if (frame.form !== "phone" || (page !== "study" && page !== "fence")) return null;
+  const { beside, pad, foot, rosa, side } = RUN_PHONE;
+  /** `presses`: what the column's presses take of the page's foot. */
+  const at = (middle: number, presses: number): Rect => ({ x: middle - PHONE.tap / 2, y: frame.size.h - presses - pad - PHONE.tap, w: PHONE.tap, h: PHONE.tap });
+  const wayOn = foot + pad;
+  if (page === "fence") return s.removal === null ? at(beside + pad + rosa / 2, wayOn) : at(frame.size.w - 2 * pad - side / 2, wayOn + PHONE.tap + 2 * pad);
+  // A full kit's pieces are no list.
+  return s.shown?.screen.view === "study" && s.shown.screen.pieces !== undefined ? null : at(frame.size.w - side / 2, wayOn);
+}
+
 /** Its place on the page he is on: where a run was lost the way on is not END TURN's. */
-export const undoAt = (frame: Frame, screen: Snapshot["screen"]): Rect => (screen === "room9" || screen === "over" ? undoAtEnd(frame) : undoPlace(frame));
+export const undoAt = (frame: Frame, s: Pick<Snapshot, "screen" | "ask" | "removal" | "shown">): Rect =>
+  s.screen === "room9" || s.screen === "over" ? undoAtEnd(frame) : (besideList(frame, s) ?? undoPlace(frame));
 
 /** How long a press lies on UNDO before the way back opens (WayBack.tsx), and how far it may stray meanwhile. */
 const HOLD_MS = 350;
@@ -142,5 +162,5 @@ export const UndoPress = (props: { readonly layout: Beside; readonly reduced: bo
 /** It, over any page between two cases. */
 export function Undo(props: { readonly frame: Frame }) {
   const snap = useSnap();
-  return undoThere(snap) ? <Press at={undoAt(props.frame, snap.screen)} zIndex="calc(var(--z-flight) + 1)" /> : null;
+  return undoThere(snap) ? <Press at={undoAt(props.frame, snap)} zIndex="calc(var(--z-flight) + 1)" /> : null;
 }

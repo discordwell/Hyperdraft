@@ -5,13 +5,13 @@
 // words are Harrow's.
 
 import type { Difficulty } from "@yard/core";
-import type { Past, RunEnd, Streak } from "../../../../shell/src/session/past.ts";
+import type { Past, PastRun, RunEnd, Streak } from "../../../../shell/src/session/past.ts";
 import { DIFFICULTIES, DIFFICULTY_NAME, NO_PAST, runKeptOf, withRun, withoutRun } from "../../../../shell/src/session/past.ts";
 import { firstPast as firstPastOf, storedPast as storedPastOf, writePast as writePastOf } from "../../../../shell/src/session/save.ts";
 import { namespaceOf } from "../../../../shell/src/game.ts";
 import type { KeyValueStore } from "../../../../shell/src/session/save.ts";
 
-export type { Past, RunEnd, Streak };
+export type { Past, PastRun, RunEnd, Streak };
 export { DIFFICULTIES, DIFFICULTY_NAME, NO_PAST, withRun, withoutRun };
 
 /** This game's name in the browser's storage: its keys are `yard.noir.*` (keys.ts STORAGE_PREFIX). */
@@ -25,6 +25,13 @@ export const writePast = (store: KeyValueStore | null, past: Past): void => writ
 
 /** What a save says its run's end did to the count, or null: one not ended, not counted, or unreadable. */
 export const savedEnd = (difficulty: Difficulty, end: unknown): RunEnd | null => runKeptOf({ difficulty, end })?.end ?? null;
+
+/** How far a run got, as the runs of the past keep it (`PastRun.where`), and read again. */
+export const whereSaid = (run: { readonly act: number; readonly day: number }): string => `on day ${run.day} of Act ${run.act}`;
+export function whereOf(said: string | null): { readonly act: number; readonly day: number } | null {
+  const m = /^on day (\d+) of Act (\d+)$/.exec(said ?? "");
+  return m === null ? null : { day: Number(m[1]), act: Number(m[2]) };
+}
 
 const wins = (n: number): string => `${n} ${n === 1 ? "win" : "wins"}`;
 

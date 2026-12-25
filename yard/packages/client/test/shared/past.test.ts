@@ -3,21 +3,21 @@
 // earlier runs count, and a test's page counts nothing.
 
 import { describe, expect, it } from "vitest";
-import type { Difficulty } from "@yard/core";
+import type { Difficulty, EnemyId } from "@yard/core";
 import { parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import type { Past } from "../../src/shared/session/past.ts";
-import { endWords, storedPast, streakWords } from "../../src/shared/session/past.ts";
-import { HISTORY_KEY } from "../../src/shared/session/runlog.ts";
+import { endWords, storedPast, streakWords, whereOf } from "../../src/shared/session/past.ts";
+import { RunLogBox } from "../../src/shared/session/runlog.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { undoThere } from "../../src/shared/ui/Undo.tsx";
 
 const clocks = new WeakMap<Store, ManualClock>();
-function open(storage: KeyValueStore | null, more: { readonly uncounted?: boolean } = {}): Store {
+function open(storage: KeyValueStore | null, more: { readonly uncounted?: boolean; readonly runlog?: RunLogBox } = {}): Store {
   const clock = new ManualClock();
   const store = new Store({ game: noir, clock, storage, strict: true, randomSeed: () => 1, ...more });
   store.setSettings({ speed: "instant" });
@@ -106,10 +106,21 @@ describe("wins in a row", () => {
     expect(storedPast(storage)!.last[0]).toMatchObject({ won: false, left: true, difficulty: "regular" });
   });
 
+  it("leaves a mark that names the run, how far it got and who beat him", () => {
+    const storage = memoryStore();
+    const store = open(storage, { runlog: new RunLogBox({ storage, url: null, transport: null, commit: null, now: () => 0, randomId: () => "0000-past-0001", enabled: true }) });
+    store.newRun("regular");
+    lose(store);
+    const { run } = store.getSnapshot().obs!, by = store.getSnapshot().profile.beatenBy!;
+    const mark = storedPast(storage)!.last[0]!;
+    expect(mark).toMatchObject({ won: false, run: store.endedRun()!.run.runId, by: by.cast ?? noir.content.enemies[by.enemy as EnemyId]!.name, foe: expect.any(String) });
+    expect(whereOf(mark.where)).toEqual({ act: run.act, day: run.day });
+  });
+
   it("counts the runs this browser kept from before", () => {
     const storage = memoryStore();
     const kept = (result: string, difficulty: Difficulty) => ({ runId: result + difficulty, result, difficulty, endedAt: "2026-12-10T00:00:00.000Z" });
-    storage.setItem(HISTORY_KEY, JSON.stringify([kept("lost", "regular"), kept("won", "regular"), kept("abandoned", "regular"), kept("won", "regular"), kept("won", "hard")]));
+    storage.setItem("yard.noir.runs", JSON.stringify([kept("lost", "regular"), kept("won", "regular"), kept("abandoned", "regular"), kept("won", "regular"), kept("won", "hard")]));
     expect(open(storage).getSnapshot().past.streaks).toMatchObject({ regular: { now: 2, best: 2, runs: 3 }, hard: { now: 1 } });
   });
 

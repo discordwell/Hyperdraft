@@ -35,7 +35,7 @@ describe("what a blow comes to", () => {
 
   it("lets a man fall under the next blow of the same deed, and holds for his fall after the last", () => {
     const ctx = (blow: Blow) => ({ prev: null, afterHit: false, within: ["play"] as const, blow });
-    expect(eventTiming(down(1), ctx({ fells: "foe", nth: 0, of: 3 })).gap).toBe(60);
-    expect(eventTiming(down(1), ctx({ fells: "foe", nth: 2, of: 3 })).gap).toBe(340);
+    expect(eventTiming(down(1), ctx({ fells: "foe", by: "you", nth: 0, of: 3 })).gap).toBe(60);
+    expect(eventTiming(down(1), ctx({ fells: "foe", by: "you", nth: 2, of: 3 })).gap).toBe(340);
   });
 });

@@ -59,9 +59,8 @@ import { godsOfRun } from "../turn.tsx";
 import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, owing as owingRun, tricksOf } from "./pack.tsx";
 import { saidAt } from "../slice.tsx";
 import { HITS } from "../foe-signs.ts";
-import { JUST_IN, WAITS_CHIP, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
+import { WAITS_CHIP, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
 import { viewsOf } from "../laid.tsx";
-import { Once } from "../once.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
 import { lossLine } from "../end.tsx";
 import { DESK_PAGES } from "../views.tsx";
@@ -310,10 +309,10 @@ describe("a foe's intent", () => {
     expect(first).toEqual(WAITS_CHIP);
     expect(client.glyphs[WAITS_CHIP.glyph]).toBeDefined();
     expect(rest.length).toBe(base().intent!.parts.length);
-    for (const c of rest) expect(c.tip.startsWith(HITS.has(c.glyph) ? `Next turn it hits for ${c.n}.` : JUST_IN), c.tip).toBe(true);
+    for (const c of rest) expect(c.tip.startsWith(HITS.has(c.glyph) ? `Next turn it hits for ${c.n}` : "Next turn: "), c.tip).toBe(true);
     for (const c of intentOf(base(), { intentsHidden: false })!.chips) {
       expect(c.glyph).not.toBe(WAITS_CHIP.glyph);
-      expect(c.tip.startsWith(JUST_IN)).toBe(false);
+      expect(c.tip.startsWith("Next turn")).toBe(false);
     }
   });
   it("says at once how he stands in the place, just in or not", () => {
@@ -460,12 +459,10 @@ describe("the pages between fights", () => {
     if (!phoneBox.ok) throw new Error("no phone box");
     const props = (b: typeof box1024) => ({ model: m, send: () => undefined, box: b });
     const at = (v: ComponentType<ViewProps<Shape>>, b: typeof box1024) => wrap(store, createElement(v, props(b)));
-    // As the game lays a page (laid.tsx): its moves are each made once.
-    const paged = (v: ComponentType<ViewProps<Shape>>, b: typeof box1024) => wrap(store, createElement(Once, null, createElement(v, props(b))));
     for (const name of ["reward", "rest"] as const) {
       const laid = viewsOf(null)[name] as ComponentType<ViewProps<Shape>>;
-      expect(at(laid, phoneBox.box), name).toBe(paged(PHONE_PAGES[name] as ComponentType<ViewProps<Shape>>, phoneBox.box));
-      expect(at(laid, box1024), name).toBe(paged(DESK_PAGES[name] as ComponentType<ViewProps<Shape>>, box1024));
+      expect(at(laid, phoneBox.box), name).toBe(at(PHONE_PAGES[name] as ComponentType<ViewProps<Shape>>, phoneBox.box));
+      expect(at(laid, box1024), name).toBe(at(DESK_PAGES[name] as ComponentType<ViewProps<Shape>>, box1024));
       expect(at(laid, box1024), name).not.toBe(at(laid, phoneBox.box));
     }
   });

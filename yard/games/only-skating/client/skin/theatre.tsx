@@ -3,6 +3,7 @@ import type { Cast, Cinema } from '../../../../packages/shell/src/cinema/scene.t
 import { makeStage } from '../../../../packages/shell/src/cinema/stage.tsx';
 import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
 import { isParty } from './parties.ts';
+import { posed } from './burns.ts';
 import { makeCast } from './cast.ts';
 import { byItself, goes, onLegs, wayOf } from './goes.ts';
 import { goldenHand } from './golden.ts';
@@ -199,6 +200,7 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
       if (!act) met = null;
       golden(met?.five ?? null, met?.at ?? 0, time);
       rig.pose('roll', time, attack, hit, stance ?? (rides === ROLL ? null : rides));
+      posed(rig.root);
       const tap = !stance && rides === ROLL && !act && attack === 0 && hit === 0 && time > 0 ? smallAt() : null;
       const tilt = tap?.what === 'tail' ? TAP.tilt*tapped(tap.at) : 0;
       // Over her back truck: the nose comes up as far as the tail goes down.

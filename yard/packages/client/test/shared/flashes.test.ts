@@ -12,7 +12,7 @@ import { noir } from "@yard/content-noir";
 import { plainCtx, soundsFor } from "../../src/audio/cues.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import type { TimedCue } from "../../src/shared/timeline/cue.ts";
-import { FLASH } from "../../src/shared/timeline/durations.ts";
+import { CLOSED_AT, CLOSED_HOLD, FLASH } from "../../src/shared/timeline/durations.ts";
 import { layoutReplay } from "../../src/shared/timeline/timeline.ts";
 
 const view = playerView(firstTurnState(noir, "the_powder_shed"));
@@ -72,5 +72,17 @@ describe("a turn's end and a turn's start", () => {
 
   it("wait with the first blow of his until he is there", () => {
     for (const block of ["endTurn", "turnStart", "play"]) expect(of(laid([deed(block, habit(4), ...struck(one!))], 400).cues, "hit")[0]!.at, block).toBeGreaterThanOrEqual(400);
+  });
+});
+
+describe("the last press of a run", () => {
+  // Regression (2026-12-25): two men came down the stairs after the last boss had fallen, only to have their lamps put out, and
+  // the paper with the ending lay over CASE CLOSED as soon as that had come down.
+  it("brings nobody in any more after its last blow, and lets the stamp stand before the ending is told", () => {
+    const won = ev({ e: "encounterEnded", result: "victory", way: "cracked", turn: 6 });
+    const comes = [ev({ e: "waveIn", wave: 0, why: "again", from: null }), ev({ e: "arrived", enemy: 77, def: "goon", name: "Goon", hp: 9, cast: null, from: null })];
+    const { cues } = laid([deed("play", ...struck(one!), ...comes), deed("encounterEnd", won, deed("reward"), ev({ e: "ending", panels: [] }))]);
+    expect([...of(cues, "waveIn"), ...of(cues, "arrived")]).toEqual([]);
+    expect(of(cues, "ending")[0]!.at - of(cues, "encounterEnded")[0]!.at).toBeGreaterThanOrEqual(CLOSED_AT + CLOSED_HOLD);
   });
 });

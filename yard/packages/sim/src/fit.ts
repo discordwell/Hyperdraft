@@ -117,7 +117,7 @@ export type Raced = { readonly values: number[][]; readonly at: number[][] };
  * option still in plays the next sample. A half whose options are alike on every sample so far stops at once (a choice
  * with no consequence). `value(i, k)` plays option i on sample k.
  */
-export function raceOptions(n: number, first: number, race: Race | null, value: (i: number, k: number) => number): Raced {
+function raceOptions(n: number, first: number, race: Race | null, value: (i: number, k: number) => number): Raced {
   if (race === null) {
     const at = Array.from({ length: n }, () => Array.from({ length: first }, (_, k) => k));
     return { values: at.map((ks, i) => ks.map((k) => value(i, k))), at };
@@ -422,7 +422,7 @@ export type CensusSums = {
   loss: Record<string, number[]>;
 };
 
-export function newSums(): CensusSums {
+function newSums(): CensusSums {
   return { encounters: 0, turns: 0, plays: 0, hooks: {}, counts: {}, cond: {}, reach: [], loss: {} };
 }
 
@@ -498,7 +498,7 @@ function spentShares(game: Game, state: GameState, cards: readonly CardUid[], su
  * The cards left in hand as a turn ends, and the Paired ones among them: the hand less the cards spent (the endTurn
  * payload's uids, "4,9" or "4,9:opt"). What a static that keeps cards at the turn's end keeps (policy.ts endOfTurnKeep).
  */
-export function heldAtEnd(game: Game, state: GameState, payload: string, sums: CensusSums): void {
+function heldAtEnd(game: Game, state: GameState, payload: string, sums: CensusSums): void {
   const spent = new Set(payload.split(":")[0]!.split(",").filter((u) => u.length > 0).map(Number));
   const held = simIn(game, state).enc.piles.hand.filter((h) => !spent.has(h.uid as number));
   mean(sums.counts, "heldAtTurnEnd", held.length);
@@ -686,7 +686,7 @@ const avg = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(
  * T2 expert did best on the act and no worse on the T2-played bench at 0, which bin/fit.ts makes the default; the
  * bench then judges the fitted table. A death costs the act's label 100 and the HP going in, and the bench every fight.
  */
-export function labelValues(o: LabelOption, benchActs: number): number[] {
+function labelValues(o: LabelOption, benchActs: number): number[] {
   return o.values.map((v, k) => (benchActs === 0 || o.bench === undefined ? v : v + benchActs * BENCH_ACT_FIGHTS * o.bench[k]!));
 }
 
@@ -865,7 +865,7 @@ function separation(rows: readonly Row[], best: number): number {
  * decision by decision; the spread of one lambda's losses over decisions (how much each decision can lose at all) kept
  * every lambda within one SE and the largest won every refit before.
  */
-export function chooseLambda(tried: readonly { readonly lambda: number; readonly losses: readonly number[] }[]): number {
+function chooseLambda(tried: readonly { readonly lambda: number; readonly losses: readonly number[] }[]): number {
   const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
   const least = tried.reduce((a, b) => (mean(b.losses) < mean(a.losses) - 1e-9 ? b : a));
   const within = tried.filter((t) => {
