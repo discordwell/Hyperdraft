@@ -25,7 +25,7 @@ import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
 import { foeFight, type FoeFight, lineOf, playIn, press } from "../../test/helpers/foe-fight.ts";
 import { BOSSES_LATER, gameOf } from "../acts.ts";
 import { cues } from "../beats.tsx";
-import { bossOf } from "../boss-says.ts";
+import { bossOf } from "../../mechanics/cage/last-fight.ts";
 import { CageBars, useStanding } from "../door.tsx";
 import { DRESS } from "../dress.tsx";
 import { counted, engine } from "../engine.tsx";

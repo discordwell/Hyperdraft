@@ -53,7 +53,7 @@ import { game } from "../content/index.ts";
 import { figureReach, look } from "./art.tsx";
 import { WALK_PAST, behindCount, behindHisDoors, behindTip, lastCaseOf, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
 import { gameAt, studyCount } from "./acts.ts";
-import { bossOf, bossSays, wayIn } from "./boss-says.ts";
+import { bossOf, bossSays, wayIn } from "../mechanics/cage/last-fight.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import type { Lit } from "./lights-up.tsx";
@@ -336,7 +336,7 @@ function onItsPage(figure: string, at: { readonly w: number; readonly picture: n
 /**
  * The boss's page as it hangs there: paper a little askew under a drawing pin, the boss's name for a title, and under it the
  * 3D figure the player will meet, its outline until that is drawn (skin/outline.ts). Pointed at, it says who it is and
- * how he plays (boss-says.ts); the rest is on his wiki page, a press away. Regression (seen on the pages, 2026-12-22):
+ * how he plays (mechanics/cage/last-fight.ts); the rest is on his wiki page, a press away. Regression (seen on the pages, 2026-12-22):
  * O5's page and the Grey Man's showed a plain shape with two eyes, long after both were drawn as figures.
  */
 export function BossSlip(props: { readonly map: MapFacts; readonly sheet: Sheet; readonly g: Game; /** The act's last fight. */ readonly kase: CaseDef | undefined; /** The plan is read whole by one press, and the page tells nothing of itself. */ readonly whole?: boolean }) {
@@ -630,7 +630,7 @@ const CoursePin = (props: { readonly of: string; readonly box: Rect; readonly un
 );
 
 /** One room: its kind's mark in the guards' pencil; a control where it is open now (taken by its action) or ahead (plotted). `dim`: it is out of the way of the room pointed at. */
-function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; /** What the run's last fight says of itself, title and all (boss-says.ts). */ readonly says?: TipWords | null; readonly who?: string | null; readonly page?: string | null; readonly past?: number; readonly pastWord?: string; readonly leaves?: boolean; readonly planned: boolean; readonly dim: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly unit: number; /** Where the sheet ends below. */ readonly foot: number }) {
+function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; /** What the run's last fight says of itself, title and all (last-fight.ts). */ readonly says?: TipWords | null; readonly who?: string | null; readonly page?: string | null; readonly past?: number; readonly pastWord?: string; readonly leaves?: boolean; readonly planned: boolean; readonly dim: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly unit: number; /** Where the sheet ends below. */ readonly foot: number }) {
   const s = props.stop;
   const word = props.map.kinds[s.kind] ?? s.kind;
   // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen; a room

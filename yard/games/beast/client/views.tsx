@@ -78,7 +78,7 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import { KEPT_WHY } from "../mechanics/cage/kept-words.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, lastActOf, lastCaseOf, moreAhead } from "./behind.ts";
-import { bossOf } from "./boss-says.ts";
+import { bossOf } from "../mechanics/cage/last-fight.ts";
 import { namesOf } from "./cage.tsx";
 import { sentencesOf, speakerName } from "./dress.tsx";
 import { AfterTheDoorman } from "./after.tsx";
