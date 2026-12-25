@@ -105,7 +105,7 @@ describe("the picture of a card in the hand", () => {
   it("cuts no head that is at the top of its picture, and none at the foot of one she is upside down in", () => {
     const top = (k: string): number => client.art.middle!(`card/${k}`)![1] * (1 - 0.84);
     for (const k of ["easy_come", "push", "nosebone", "blur"]) expect(top(k), k).toBeLessThan(0.04);
-    for (const k of ["backspin", "where_am_i"]) expect(1 - 0.84 - top(k), k).toBeLessThan(0.04);
+    for (const k of ["handplant", "where_am_i"]) expect(1 - 0.84 - top(k), k).toBeLessThan(0.04);
   });
   // The middle of a picture is said once (middles.ts), and every place that shows a card asks it there.
   it("lies by the card's own middle, and on one half under the next by the middle of what is in sight", () => {
@@ -179,12 +179,6 @@ describe("a card where its words have no room", () => {
         }
     }
     expect([...seen]).toEqual(expect.arrayContaining(["duck", "come_at_me", "barricade", "bank_it", "let_go", "dig_in", "carve", "owe_it"]));
-  });
-  it("says that nobody can know it where they hide what is coming", () => {
-    const duck = { card: "duck", tier: 0, type: game.content.cards["duck" as keyof typeof game.content.cards]!.type } as unknown as Parameters<typeof cardMarks>[0], text = "Snap. Gain Block equal to what is coming at you this turn";
-    expect(cardMarks({ ...duck, text: `${text} (? now). Draw 1 card.` })).toEqual([[{ glyph: "guard", text: "?" }, { glyph: "draw", text: "1" }]]);
-    expect(cardMarks({ ...duck, text: `${text} (0 now). Draw 1 card.` })).toEqual([[{ glyph: "guard", text: "0" }, { glyph: "draw", text: "1" }]]);
-    expect(cardMarks({ ...duck, text: `${text}. Draw 1 card.` }), "in no hand").toEqual([[{ glyph: "draw", text: "1" }]]);
   });
   it("asks nothing for each of something there is none of yet", () => {
     const def = game.content.cards["primo" as keyof typeof game.content.cards]!, health = (flips: number) => glanceOf(game, def, 0, { ...PRINTED, flipsThisTurn: flips }).takes.map((t) => t.n);

@@ -74,13 +74,13 @@ const set: SpotSet = {
     const edge = k.pin(1.0, .5, 1.2) as Group; plate(edge, P.shadow, [[-70, -20], [-30, 34], [40, 52], [260, 60], [260, -260], [60, -220], [0, -120]], -120, 160, 0); for (let i = 0; i<5; i++) cord(edge, P.hide, [[-40+i*14, -10-i*24, 40], [-96+i*12, -30-i*30, 44], [-110+i*18, -80-i*30, 40]], 4); for (const c of [60, 170]) box(edge, P.chalk, c, 50, 44, 60, 5, 4, 0, .08);
     const post = k.pin(.985, .3, 1.3) as Group; rod(post, P.nickel, [20, -240, 0], [6, 60, 0], 7); plate(post, P.sulphur, [[6, 130], [76, 60], [6, -10], [-64, 60]], 6, 5, 1); box(post, P.deep, 6, 78, 13, 12, 52, 3); egg(post, P.deep, 6, 32, 13, 7);
 
-    // Half asleep, till there is noise up there: a trick opens them a little further, and at the last of them they stare.
-    let next = 2.2, shut = -1, heard = 0;
-    return { play: { eyes(t) { heard = t; } }, idle(time) {
+    // Half asleep, whatever goes on up there.
+    let next = 2.2, shut = -1;
+    return { idle(time) {
       clock.value = time; push(glow, 1); push(breath, 1); if (time === 0) { next = 2.2; shut = -1; }
       if (time>next) { shut = next; next = time+3.4+(Math.sin(time*7.3)+1)*2.4; }
       const since = time-shut, down = shut<0 ? 0 : since<.14 ? since/.14 : since<.3 ? 1 : Math.max(0, 1-(since-.3)/.2);
-      eyes.forEach((e) => push(e, Math.max(down, .5*(1-heard))));
+      eyes.forEach((e) => push(e, Math.max(down, .5)));
       crowd.forEach((g, i) => { g.visible = time === 0 || Math.sin(time*(.7+i*.13)+i*2.1)<.94; });
     } };
   },

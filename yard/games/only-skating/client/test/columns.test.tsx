@@ -19,10 +19,14 @@ import { endsOn, overHead, pricesWorn, roomBeside } from "../fight.tsx";
 import { Scrape } from "../land.tsx";
 import { cornerSizes } from "../margins.ts";
 import { nextAt } from "../next-in.tsx";
-import { overRows } from "../phone/fight.tsx";
+import { MARK_H, marksWide } from "../marks.tsx";
+import { marksStand } from "../kerb-fight.tsx";
+import { onItsHead } from "../on-head.ts";
+import { marksOver, overRows, roomBefore } from "../phone/fight.tsx";
+import { phoneCard } from "../phone/table.ts";
 import type { FightLayout, SkateObs } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, FORMS_LAID, mechOf } from "../shape.tsx";
-import { crestOf, encounterOf, foesLaid, layoutFor, overTo, placeIn } from "../table.tsx";
+import { crestOf, encounterOf, foePlate, foesLaid, layoutFor, overTo, placeIn } from "../table.tsx";
 
 const SIZES = [[844, 390], [750, 340], [932, 430]] as const;
 const GODS = ["spin", "flip", "hands", "grind"] as const;
@@ -57,6 +61,14 @@ function drawn(l: FightLayout, o: SkateObs, enc: Enc, W: number) {
 const meet = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
 
 describe("a foe's column on a phone", () => {
+  // Regression (2026-12-25): at The Teeming, Grown a landing reaches one end of the beam, and on a phone all of them stood as far from each other.
+  it.each(SIZES)("has clear ground between those at the two ends of a beam at %d by %d", (w, h) => {
+    for (const { enc } of turns("a2-road", 0)) {
+      const at = layoutFor(boxAt(w, h), enc).foes.map((f) => f.feet.x), far = foesLaid(enc).findIndex((f) => f.apart === true), steps = at.slice(1).map((x, i) => x - at[i]!);
+      expect(steps[far - 1], `turn ${enc.turn}: ${at.join(" ")}`).toBeGreaterThan(1.3 * Math.max(...steps.filter((_, i) => i !== far - 1)));
+    }
+  });
+
   it.each(SIZES)("has all that is his, and nothing of another's, in every fight at %d by %d", { timeout: 120_000 }, (w, h) => {
     const box = boxAt(w, h), wrong = new Set<string>();
     let crowds = 0;
@@ -76,6 +88,33 @@ describe("a foe's column on a phone", () => {
     }
     expect([...wrong].slice(0, 20)).toEqual([]);
     expect(crowds).toBeGreaterThan(100);
+  });
+
+  // Regression (2026-12-24, by thumb, somebody new): on the plank and in the Bell Tower what the second Bailiff had grown by stood
+  // nearer the man before him; and with a card held it went up with his health onto his head and over what he will do.
+  it("has what is stuck on him nearer to him than to anybody, and off what they will do while a card is up, at every size", { timeout: 120_000 }, () => {
+    const wrong = new Set<string>();
+    let stuck = 0, raised = 0;
+    for (const [w, h] of SIZES) for (const key of FIGHT_KEYS) for (const owed of [0, 2, 4]) for (const { o, enc } of turns(key, owed)) {
+      const box = boxAt(w, h), l = layoutFor(box, enc), all = drawn(l, o, enc, box.size.w), mech = mechOf(o)!, card = phoneCard(box);
+      // The card that is up reaches the kerb's iron at the most.
+      const top = l.hand.y + card.h - Math.min(Math.round(card.h * 1.5), l.hand.y + card.h - l.kerb.y - l.kerb.iron - 2);
+      for (const [i, a] of all.entries()) {
+        const marks = foePlate(enc.enemies.find((e) => (e.uid as number) === a.f.uid)!, enc, null, mech, o.gods, o.seized, true).statuses;
+        if (marks.length === 0) continue;
+        const before = roomBefore(l, a.f), { of, aside } = marksStand(marks, true, l.u, a.f.plate.w, before), high = MARK_H.phone * of, wide = marksWide(marks, high) * l.u, who = `${w}: ${key}, ${owed} owed, turn ${enc.turn}, ${all.length} standing: ${a.name} ${i + 1}`;
+        const middle = aside ? a.f.plate.x + before!.to - wide / 2 : a.f.feet.x;
+        stuck++;
+        for (const [j, b] of all.entries()) if (j !== i && Math.abs(middle - b.f.feet.x) <= Math.abs(middle - a.f.feet.x)) wrong.add(`${who}'s stand ${Math.round(middle - a.f.feet.x)} from him and ${Math.round(middle - b.f.feet.x)} from ${b.name} ${j + 1}`);
+        const hop = onItsHead({ x: a.f.plate.x, y: top, w: a.f.plate.w, h: 200 }, { x: a.f.plate.x, w: a.f.plate.w, foot: a.f.plate.y + a.f.plate.h }), foot = a.f.plate.y - hop - marksOver(l, hop);
+        if (all.length < 4 || hop === 0) continue;
+        raised++;
+        const up = { x: middle - wide / 2, y: foot - high * l.u, w: wide, h: high * l.u };
+        for (const b of all) if (b.sign.w > 0 && meet(up, b.sign)) wrong.add(`${who}'s lie on what ${b.name} will do, by ${Math.round(b.sign.y + b.sign.h - up.y)}`);
+      }
+    }
+    expect([...wrong].slice(0, 20)).toEqual([]);
+    expect([stuck > 1000, raised > 500]).toEqual([true, true]);
   });
 
   // Regression (2026-12-24, the same fight at 750 by 340): what a landing would leave a Bailiff ran past the end of his bar and over the next one's health.

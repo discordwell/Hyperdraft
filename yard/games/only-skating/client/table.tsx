@@ -281,9 +281,11 @@ const coversOf = (f: Pick<LaidFoe, "enemy" | "apart">): Reach => {
 };
 /** What a place has standing on a foe it sets apart from the others (mechanics/line/spots2.ts). */
 const SET_APART = "across";
+/** And on each of those who hold the far end of it (mechanics/line/spots-hard.ts). */
+const FAR_END = "right_end";
 const has = (e: Pick<EnemyView, "traits"> | undefined, trait: string): boolean => (e?.traits ?? []).some((t) => t.id === trait);
-/** Whether clear ground lies before him, the `i`th of the row: across a gap from the others, or where those the place's rule holds for stand next to one it passes over, whichever of the two comes first. */
-const clearOf = (row: readonly Pick<EnemyView, "traits">[], i: number): boolean => has(row[i], SET_APART) || (i > 0 && has(row[i], NO_PART) !== has(row[i - 1], NO_PART));
+/** Whether clear ground lies before him, the `i`th of the row: across a gap from the others, or first of those at the far end, or where those the place's rule holds for stand next to one it passes over, whichever of the two comes first. */
+const clearOf = (row: readonly Pick<EnemyView, "traits">[], i: number): boolean => has(row[i], SET_APART) || (i > 0 && [NO_PART, FAR_END].some((t) => has(row[i], t) !== has(row[i - 1], t)));
 
 /**
  * A fight too small to read draws every figure larger, its tallest up to this share of the box's height (a little over
@@ -1497,7 +1499,7 @@ export const LOST_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "It
 /** One who does nothing this turn by the place's own rule has lost none: the same sign, with the sentence of the place. */
 function stilledBy(e: Pick<EnemyView, "enemy">, enc: Pick<EncounterView, "mech">): IntentChip | null {
   const trick = (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick, whom: readonly string[] = trick?.state === "open" ? (rowOf(trick.key)?.stills ?? []) : [];
-  return trick == null || !whom.includes(e.enemy as string) ? null : { ...LOST_CHIP, tip: trick.says };
+  return trick == null || !whom.includes(e.enemy as string) ? null : { ...LOST_CHIP, tip: rowOf(trick.key)!.stillSays ?? trick.says };
 }
 
 /** The mark a just-in foe's intent opens with: it waits this turn. */
