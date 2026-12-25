@@ -31,7 +31,7 @@ const has = (state: GameState, enc: EncounterState, card: string, pile: "hand" |
   return uid;
 };
 
-type Struck = { readonly on: number; readonly t: number; readonly by: unknown; readonly pose: string; readonly far: number; readonly fells: boolean };
+type Struck = { readonly on: number; readonly t: number; readonly by: unknown; readonly pose: string; readonly thing: string | null; readonly far: number };
 
 /** Plays out what has been pressed: every blow on a foe, whose it was and how far from him he stood; and his widest step in a frame between them. */
 function strikes(m: Mounted): { readonly blows: readonly Struck[]; readonly step: number } {
@@ -48,7 +48,7 @@ function strikes(m: Mounted): { readonly blows: readonly Struck[]; readonly step
       if (c.cue.t !== "event" || c.cue.event.e !== "hit" || c.cue.event.target.unit !== "enemy") continue;
       hit = true;
       const v = d.rigs.get(c.cue.event.target.uid)!;
-      blows.push({ on: c.cue.event.target.uid, t, by: v.took?.by, pose: a.pose, far: Math.abs(v.slot.at(m.now()) - a.x) / v.height, fells: v.took?.fells === true });
+      blows.push({ on: c.cue.event.target.uid, t, by: v.took?.by, pose: a.pose, thing: a.holds?.thing ?? null, far: Math.abs(v.slot.at(m.now()) - a.x) / v.height });
     }
     if (was !== null && !hit) step = Math.max(step, Math.abs(a.x - was));
     was = a.x;
@@ -92,6 +92,34 @@ describe("his own blows", () => {
     expect(blows.length).toBeGreaterThanOrEqual(2 * men.length);
     expect(new Set(blows.map((b) => b.by))).toEqual(new Set(["augie"]));
     for (const b of blows) expect(b.far).toBeLessThan(1);
+    expect(step).toBeLessThan(230);
+  });
+
+  // Regression (2026-12-25): Throw the Book at Him asks which cards; the book was gone from his hand while he was asked, and
+  // the blows came with his bare fist, he in the punch in one picture and back at his place in the next.
+  it("are the rest of the play after a question: with the book he took out, and he stays until the last", () => {
+    let card = 0;
+    const m = fight(THREE, {}, (enc, state) => {
+      for (const e of enc.enemies) e.hp = e.maxHp = 90;
+      enc.player.energy = 3;
+      card = has(state, enc, "throw_the_book", "hand");
+      for (let i = 0; i < 3; i++) has(state, enc, "jab", "hand");
+    });
+    const press = (kind: Parameters<typeof legalOf>[1], own?: (l: { readonly action: object }) => boolean): void => {
+      const l = legalOf(m.store.getSnapshot().obs, kind).find((x) => own?.(x) ?? true);
+      expect(l === undefined ? kind : m.store.press(l.key)).toBeNull();
+      m.settle();
+    };
+    press("play", (l) => (l.action as { readonly card?: number }).card === card);
+    m.run(1000);
+    expect(m.driver()!.director.rigs.get("augie")!.holds?.thing).toBe("book");
+    press("chooseCard");
+    press("chooseCard");
+    expect(m.store.press(legalOf(m.store.getSnapshot().obs, "doneChoosing")[0]!.key)).toBeNull();
+    const { blows, step } = strikes(m);
+    expect(blows.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(blows.map((b) => b.thing))).toEqual(new Set(["book"]));
+    for (const b of blows) expect(b.far).toBeLessThan(1.2);
     expect(step).toBeLessThan(230);
   });
 
