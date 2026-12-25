@@ -265,7 +265,7 @@ export const hints: Hints = {
     guy_merrill: "Leave him for last. Spend the card he reads out, for he only stops you playing it: on the step, or with lips on the Lamplighter. With him beaten two are read, and with all three down at once the case is over. On Hard each step opens the turn after the one before it, and what is over is lost: fill one, and give the rest of the turn to the men.",
     tall_man_in_gray_gloves: "Hit both every turn if you mean to keep Lund: a man you hit swings at you and comes no nearer. Do nothing, and you are paid too.",
     caspar_lund: "Let him pour, his drink is energy. On a turn you hit anybody he gives both men Block, so make it a big hit or none.",
-    the_man_at_the_gate: "Block early and pay later: his blow grows every turn, his price only when you pay. Or play your dearest card first and give him a cheap one.",
+    the_man_at_the_gate: "Block early and pay later: his blow grows every turn, his price only when you pay. On Hard he wants the best card you begin the turn with, so pay him in money on a turn you need it. On Regular play your dearest card first, and give him a cheap one.",
     old_tuesday: "Your Block covers him, not you. When it runs short, hit a Lamplighter, and that one swings at you instead.",
     lamplighter_for_the_name: "He has come for the name on the air. A card with lips sends him looking elsewhere for the turn. While the open step wants lips, count what one is worth to you there. While it is the tower, they are his.",
     lamplighter_after_tuesday: "Hit only the ones your Block can't cover. A man you have hit swings at you and not at Tuesday, and your Block doesn't cover you.",

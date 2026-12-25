@@ -60,7 +60,7 @@ describe("previews", () => {
       const plays = obs.legal.filter((l) => l.action.t === "play");
       return [
         ...obs.screen.hand.map((c) => `${c.name}: ${JSON.stringify([c.text, c])}`),
-        ...plays.map((l) => `${l.text}: ${JSON.stringify([session.previewPlay(l.key), session.planAfter(l.key, [], false)])}`),
+        ...plays.map((l) => `${l.key}: ${JSON.stringify([session.previewPlay(l.key), session.planAfter(l.key, [], false)])}`),
         `the room: ${JSON.stringify([session.plan([], false), obs.screen.enemies.map((e) => session.pattern({ of: "enemy", uid: e.uid })), { ...obs, screen: { ...obs.screen, hand: [] } }])}`,
       ];
     };
