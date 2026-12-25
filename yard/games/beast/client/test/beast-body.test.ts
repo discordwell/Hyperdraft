@@ -217,6 +217,13 @@ describe("his body", () => {
     expect(behind.z).toBeLessThan(0);
   });
 
+  it("roars at what stands far up the floor from where he is", () => {
+    // Regression (filmed, 2026-12-25): he stood full size before SCP-1471 with seven steps to go, and it hung on his hoodie like a key fob.
+    const at = (up: number, tall: number): number => placeFor("behind", { ...act("beast_surprise", 0.5, 1, 1), to: { across: 2.6, up, tall, who: "dog" } }, { cage: [0.5, 1.3], end: 3.9, wide: 5, others: [{ from: 2.5, to: 2.7, tall, who: "dog" }] }, false).x;
+    expect(at(0.43, 0.3)).toBe(0);
+    expect(at(0.14, 1.07)).toBeGreaterThan(1);
+  });
+
   it("stands in a lamp of his own, his skin and his shoes too", () => {
     // Regression (2026-12-24): the shell writes the lamps' part of a figure's surface out by itself, so a word put in where that part is named changed nothing, and nobody was told.
     const { one } = him(), { physical } = THREE.ShaderLib, seen: string[] = [];

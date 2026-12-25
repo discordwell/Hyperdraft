@@ -31,7 +31,7 @@ const OF = { upper: 0, fore: 1, bend: 2, wrist: 3, hand: 4, threads: 5, finger: 
 /** What one kind of them is: how long and how thick its forearm is, whether the wound is in its back, and the room it is measured by. */
 export type Kind = { readonly name: string; readonly fore: number; readonly thick: number; readonly wound: boolean; readonly low: V3; readonly high: V3 };
 
-const FINGER: readonly Girth[] = [[0, .5, .5], [.02, 2.0, 1.9], [.07, 2.5, 2.45], [.16, 1.75, 1.85], [.3, 1.42, 1.5], [.4, 1.7, 1.75], [.45, 2.12, 2.0], [.5, 1.72, 1.7], [.62, 1.2, 1.28], [.71, 1.42, 1.4], [.76, 1.72, 1.55], [.81, 1.36, 1.3], [.9, 1.12, 1.02], [.96, 1.06, .86], [1, .5, .4]];
+const FINGER: readonly Girth[] = [[0, .5, .5], [.02, 1.9, 1.8], [.07, 2.15, 2.1], [.16, 1.72, 1.8], [.3, 1.40, 1.48], [.4, 1.58, 1.62], [.45, 1.80, 1.74], [.5, 1.58, 1.56], [.62, 1.2, 1.28], [.71, 1.34, 1.32], [.76, 1.52, 1.40], [.81, 1.30, 1.24], [.9, 1.12, 1.02], [.96, 1.06, .86], [1, .5, .4]];
 
 function finger(cut: Cut, k: number, wide: number): void {
   const { long, thick } = DIGITS[k]!, all = long[0] + long[1] + long[2], one = long[0], two = long[0] + long[1], b = OF.finger + k * OF.each;
@@ -54,7 +54,7 @@ function finger(cut: Cut, k: number, wide: number): void {
 /** Where on the hand's back the wound is, and how large. */
 const WOUND = { down: 18, r: 7.2 } as const;
 function palm(cut: Cut, { wound, thick }: Kind): void {
-  const girth = [[-4, 4.6, 4.0], [0, 5.8, 4.6], [5.4, 7.8, 5.0], [12, 10.6, 5.0], [20, 12.8, 4.8], [27, 13.8, 4.4], [31.6, 13, 3.9], [34.3, 8.6, 2.1]] as const, here: number[] = [];
+  const girth = [[-4, 3.4, 2.7], [-1.5, 4.6, 3.7], [1, 5.9, 4.6], [5.4, 7.8, 5.0], [12, 10.6, 5.0], [20, 12.8, 4.8], [27, 13.8, 4.4], [31.6, 13, 3.9], [34.3, 8.6, 2.1]] as const, here: number[] = [];
   const knuckles = DIGITS.slice(1).map((d) => d.at[0]);
   cut.sheet(26, 34, (u, v) => {
     const t = clamp((u * 26 - 1) / 24), end = u === 0 || u === 1, down = mix(-4, 34.3, t), a = v * 2 * PI, s = sin(a), c = cos(a);
@@ -87,6 +87,15 @@ function cutAll(cut: Cut, kind: Kind): void {
   limb(cut, kind.fore, [[0, 2.4 * w, 2.4 * w], [2, 6.0 * w, 5.6 * w], [7, 6.3 * w, 5.9 * w], [kind.fore * .22, 4.7 * w, 4.9 * w], [kind.fore * .5, 3.75 * w, 4.0 * w], [kind.fore * .78, 3.5 * w, 3.55 * w], [kind.fore - 5, 4.6 * w, 3.9 * w], [kind.fore - 1, 5.1 * w, 4.1 * w], [kind.fore + 2.4, 4.2 * w, 3.5 * w]], [5, kind.fore - 2], (down) => { const k = step(kind.fore - 7, kind.fore + 1, down); return [[OF.fore, 1 - k], [OF.bend, k]]; }, { rows: 58, cols: 18, bow: 1.1, salt: 11, uv: [.3, .4, 1, .46] });
   palm(cut, kind);
   for (let k = 0; k < 5; k++) finger(cut, k, w ** .5);
+  // Strands run down off its arm over the bend of its wrist and out over its back, round the wound, each to a knuckle: there is no seam where one goes over into the other.
+  const roots = DIGITS.map((d) => d.at[0]);
+  for (let n = 0; n < 17; n++) {
+    const d = (s: number): number => dice(n + 300, s), a = (n / 16 * 2 - 1) * 1.45, k = 1 + Math.min(3, Math.floor(d(1) * 4)), torn = n % 4 === 3, side = Math.sign(a) || 1, r = (.34 + .34 * d(2)) * w ** .5;
+    const on = (down: number, x: number): V3 => { const t = clamp(down / 20), half = mix(5.9, 12.4, t); return [x * w, -down, (mix(4.7, 5.1, t) * Math.sqrt(Math.max(.04, 1 - (x / half) ** 2)) + .25) * w]; };
+    const past = kind.wound ? side * (WOUND.r * 1.22 + 1.6 * d(3)) : roots[k]! * .8, knuckle = kind.wound && Math.sign(roots[k]!) !== side ? side * Math.abs(roots[k]!) : roots[k]!;
+    const line: V3[] = [[Math.sin(a) * 3.9 * w, 19 + 9 * d(4), Math.cos(a) * 3.7 * w], [Math.sin(a) * 4.6 * w, 9, Math.cos(a) * 4.4 * w], [Math.sin(a) * 5.6 * w, 1.5, Math.cos(a) * 4.9 * w], on(6, Math.sin(a) * 6.6), on(13, mix(Math.sin(a) * 8, past, .8)), on(19, past), ...(torn ? [[past * .7 * w, -23, 8.4 * w] as V3] : [on(26, mix(past, knuckle, .7)), on(31, knuckle)])];
+    cut.cord(line.map(([x, y, z], i) => [x, y, z, r * (i === 0 || i === line.length - 1 ? .25 : 1)] as const), 26, 5, (u): Hangs => { const s = step(.34, .56, u); return [[OF.wrist, 1 - s], [OF.hand, s]]; }, { uv: [d(7), .5, .06, .3], coat: BONE, tint: (u) => .80 - .10 * u });
+  }
   // Threads: along the arm for a while and then loose, each ending in nothing, as if it came undone.
   for (let n = 0; n < 11; n++) {
     const d = (s: number): number => dice(n + 90, s), low = n % 5 > 1, bone = low ? OF.fore : OF.upper, free = OF.threads + (low ? 2 : 0) + n % 2, all = low ? kind.fore : UPPER;
@@ -102,11 +111,11 @@ const N = 11;
 /** One way each of the five has of its own, and what it does when nobody does anything. */
 export type Own = { readonly pace: number; readonly rest: Stand; /** The finger that feels ahead while the others stand. */ readonly feels: number };
 
-/** Drawn back over its fingers; out at him, all five open; round him; against the bars; in a fist on the floor; thrown open by a blow. */
+/** Drawn back over its fingers; out at him, all five open; round him; flat against the bars, a finger to each of five; in a fist on the floor; thrown open by a blow. */
 const WINDS: Stand = [14, 86, -4, -30 * D, .7, 0, .35, 0, .1, 1.25, 0];
 const STRIKES: Stand = [14, 70, 6, -74 * D, .12, 0, .5, 0, .16, 1.3, 0];
 const GRIPS: Stand = [10, 68, 6, -74 * D, .42, 0, .5, 0, .98, .9, 0];
-const HOLDS: Stand = [2, 68, 2, -34 * D, 1.06, 0, .1, 0, .7, 1.05, 0];
+const HOLDS: Stand = [2, 80, 8, -6 * D, .95, 0, .1, 0, .38, 1.55, 0];
 const FIST: Stand = [-10, 34, 0, -30 * D, .5, .25, .42, 0, 1.18, .55, 0];
 const THROWN: Stand = [10, 78, -4, -10 * D, .5, .1, .3, 0, -.12, 1.5, 0];
 const FALLS: Stand = [0, 86, 0, -24 * D, 1.3, 0, .1, 0, .06, 1.35, 0];
@@ -269,7 +278,7 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
     // It burns through its back: higher as it winds up, white hot for a moment as it strikes, and shut with the hand.
     if (red !== null) {
       const flares = max(struck, far, .7 * wound, hurts < .22 ? 1 : 0), open = mood.comes !== null ? 1 : 1;
-      red.at(open * (1 - .82 * fist) * (1 + .1 * flares), (.85 + .2 * breath + .8 * flares) * (1 - .6 * fist) * (1 - .4 * asleep), still ? .12 : .12 + .08 * sin(t * .6) + .4 * wound, still ? .35 : t * .24 + 1.3 * struck);
+      red.at(open * (1 - .82 * fist) * (1 + .1 * flares), (.52 + .14 * breath + 1.1 * flares) * (1 - .6 * fist) * (1 - .4 * asleep), still ? .12 : .12 + .08 * sin(t * .6) + .4 * wound, still ? .35 : t * .24 + 1.3 * struck);
     }
     // What is left of its picture on the last turn, by fits, and as it goes.
     const fits = max(0, sin(time * 7.3) * sin(time * 2.9)) ** 2;

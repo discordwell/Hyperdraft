@@ -13,6 +13,7 @@ import type { Stands } from "../../../../../packages/shell/src/cinema/figure/lim
 import { meshesOf, settle, type Figure } from "../../../../../packages/shell/src/cinema/figure/read.ts";
 import { BONES as LIKE, type Man } from "../man.ts";
 import { ridesOn, type Fits, type Worn } from "./foes.ts";
+import { COATS, type Coat } from "./coats.ts";
 import { ownBones } from "./own-bones.ts";
 
 export { readFigure } from "../../../../../packages/shell/src/cinema/figure/read.ts";
@@ -70,7 +71,7 @@ const SLIDES = 0.7;
 export function worn(him: Man, figure: Figure, fits: Fits, who: number): Worn {
   const { unit } = fits, own = `man${who + 1}`;
   const model = copyOf(figure, { without: Array.from({ length: fits.men ?? 0 }, (_, k) => `man${k + 1}`).filter((name) => name !== own) });
-  const uniforms = skins(model, fits.edge ?? 1);
+  const uniforms = skins(model, fits.edge ?? 1, fits.coat);
   settle(model);
   const bones = new Map<string, THREE.Bone>();
   for (const mesh of meshesOf(model)) if (mesh instanceof THREE.SkinnedMesh) {
@@ -254,7 +255,8 @@ export function worn(him: Man, figure: Figure, fits: Fits, who: number): Worn {
 // ---- what the game does to his skin and his cloth -------------------------------------------------------------------------
 
 /** Has every surface of him go white in a blow, shine by itself no brighter than the light he stands in, but for a blow of his, and have a cool light along his edge as whoever is drawn in code has (kit.ts `gloss`): dark cloth before a dark wall is seen by that. */
-function skins(model: THREE.Object3D, edge: number) {
+function skins(model: THREE.Object3D, edge: number, wears?: Coat) {
+  const coat = wears === undefined ? { own: "", shine: "", lit: "" } : COATS[wears];
   const uniforms = { skinPale: { value: 0 }, skinCharge: { value: 0 } };
   for (const material of new Set(meshesOf(model).flatMap((mesh) => mesh.material))) {
     const before = material.onBeforeCompile, key = material.customProgramCacheKey();
@@ -263,9 +265,10 @@ function skins(model: THREE.Object3D, edge: number) {
       Object.assign(shader.uniforms, uniforms);
       shader.fragmentShader = `uniform float skinPale, skinCharge;\n${shader.fragmentShader
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= diffuse * (1. + .5 * skinCharge);")
-        .replace("#include <opaque_fragment>", `float skinEdge = pow(1. - saturate(dot(normal, geometryViewDir)), 2.5);\n\toutgoingLight += diffuse * vec3(.30, .62, .68) * skinEdge * ${edge.toFixed(2)} * (.26 + .22 * normal.y);\n\toutgoingLight = mix(outgoingLight, vec3(1.3, 1.26, 1.15) * diffuse, skinPale);\n\t#include <opaque_fragment>`)}`;
+        .replace("#include <roughnessmap_fragment>", `${coat.own}\n\t#include <roughnessmap_fragment>\n\t${coat.shine}`)
+        .replace("#include <opaque_fragment>", `float skinEdge = pow(1. - saturate(dot(normal, geometryViewDir)), 2.5);\n#ifdef USE_AOMAP\n\tskinEdge *= smoothstep(.05, .4, ambientOcclusion);\n#endif\n\t\n\toutgoingLight += diffuse * vec3(.30, .62, .68) * skinEdge * ${edge.toFixed(2)} * (.26 + .22 * normal.y);\n\t${coat.lit}\n\toutgoingLight = mix(outgoingLight, vec3(1.3, 1.26, 1.15) * diffuse, skinPale);\n\t#include <opaque_fragment>`)}`;
     };
-    material.customProgramCacheKey = () => `${key} soldier ${edge}`;
+    material.customProgramCacheKey = () => `${key} soldier ${edge} ${wears ?? ""}`;
   }
   return uniforms;
 }
