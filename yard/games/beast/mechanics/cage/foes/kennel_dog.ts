@@ -1,5 +1,6 @@
 // The Foxhound (2026-12-22): it barks along with his noise, so everything that hears him takes more of it while it is about,
 // and the last of a pack stays out for the night.
+// No room deals it since 2026-12-24 (SCP-3097 stands there with a rule of its own); it is here for the runs saved with it in them.
 
 import type { ThingView } from "../../types.ts";
 import type { Foe, FoeSelf } from "./foe.ts";

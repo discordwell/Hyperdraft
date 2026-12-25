@@ -701,7 +701,7 @@ export type CageState = {
   letIn?: readonly number[];
   /** Dares taken this fight (Crowd Pleaser), told by each dare card's own `dared` operation. */
   dares: number;
-  /** Trophies that act once a fight, each true once spent: The Old Padlock's first door, The Padded Cage's first burst. */
+  /** Trophies that act once a fight, each true once spent: The Perfect Lock's first door, The Padded Cage's first burst. */
   spent: { padlock: boolean; padded: boolean };
   /** The things the fight writes, counted as it starts, the case's call list included: `progress`'s denominator. */
   written: number;
@@ -942,6 +942,8 @@ export type CagePort = {
   readonly deck: () => readonly CardInfo[];
   /** A thing takes a card of his: it is in no pile of his until the thing gives it back (box.ts `held`; cage/foes). */
   readonly take: (card: number) => void;
+  /** A card a thing held goes to his discard pile, and not to his hand. */
+  readonly letGo: (card: number) => void;
   /**
    * A thing, or a card of his own (Just a Rehearsal), makes something else of a card of his for this fight (cage/made.ts), and it goes to his discard pile, or for
    * `gone` where his used-up cards go; false, with nothing done, for `better` on a card upgraded no further.
@@ -1066,6 +1068,8 @@ export type FoeState = {
   with?: number;
   /** The last card he aimed at it this turn, by uid, for one whose rule works on that card (cage/foes/scp_914.ts). */
   card?: number;
+  /** How many Wrong Copies have come out of it in this fight (cage/foes/scp_914.ts). */
+  copies?: number;
   /** The push it has gathered in this fight, more than its own number; gone once it gets out (rules.ts `pushOf`). */
   gathered?: number;
   /** How its own rule has taken the move it shows: he looks at it, and it has it back once he looks away (cage/foes/scp_173.ts), it fell off whoever ran in, and that move is gone (scp_035.ts), he writes a full slip down, and it is gone too (scp_049.ts), or it was asked to wait, and waits (penguin.ts). */
@@ -1112,6 +1116,7 @@ export const OUT_KINDS = [
   "stepsOut",
   "letOut",
   "walksOut",
+  "wearsDoor",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
 
@@ -1177,6 +1182,11 @@ export const ACT_KINDS = [
   "brings",
   "overIt",
   "strips",
+  // SCP-2303, at a card he keeps (2026-12-24).
+  "blanks",
+  // A net that is full (security.ts).
+  "drops",
+  "fetches",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 
@@ -1276,7 +1286,7 @@ export type CageTuning = {
   readonly doorPrice: number;
   /** Fork door-price's third arm: "none" offers no held door. */
   readonly door: "held" | "none";
-  /** Fork cell-bars: a cell takes every bar, or only the bars it needs (Scaffolding and The Old Padlock are this arm, for a door or a fight). */
+  /** Fork cell-bars: a cell takes every bar, or only the bars it needs (Scaffolding and The Perfect Lock are this arm, for a door or a fight). */
   readonly cellBars: "every" | "needed";
   /** Fork hype-rule: Hype read by named cards only, or every aimed card frightens its target by his Hype too. */
   readonly hypeRule: "none" | "aimed";
@@ -1298,7 +1308,7 @@ export type CageTuning = {
   readonly bigLoud: number;
   /** The first hand holds a quiet Block card when the deck has one (2.2, promise 13). */
   readonly firstHandBlock: boolean;
-  /** The Biscuit Tin's Hype at a fight's start; The Bullhorn's Loud more; The Stick of Chalk's Fright; Ring Light's Hype; Crowd Pleaser's Hype; Doorstop's door price (3.1, 3.2, 8.4). */
+  /** The Tickle Monster's Hype at a fight's start; The Bullhorn's Loud more; The Stick of Chalk's Fright; Ring Light's Hype; Crowd Pleaser's Hype; Many-Armed Coat's door price (3.1, 3.2, 8.4). */
   readonly tin: number;
   readonly bullhorn: number;
   readonly chalk: number;

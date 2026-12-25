@@ -117,7 +117,7 @@ const SCALES_SAID = {
   "Hype a card gives": /\beach Hype a card gives\b|\bcards that give Hype give \d+ more and are \d+ louder for each\b/i,
   "your Block": /(?:\bhalf|¾ of|⅓ of|¼ of|\ball) your Block\b|\byour Block holds the door\b|\bGain \d+ Block, then half as much as you have\b/i,
   "cards that put up bars": /\bcards put up (?:half again|twice) as many bars\b/i,
-  // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Gift Bag and The Prize Wheel say.
+  // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Patchwork Bear and The Prize Wheel say.
   "cards used up this fight": /\bfor each card used up\b|\beach card used up\b/i,
   // 2026-12-22, the cards round's 2a (ops/turn.ts).
   "turns before this one": "for each turn before this one",
@@ -171,7 +171,7 @@ export const WAITING = {
  * Wall of Sound, Brace Yourself, Ringing Ears, Boo!, Mixed Company, Behind the Bars, Bars on the House and Double Dare on
  * 2026-12-24, as easy to use with no partner in the deck); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 81 scalers (2026-12-24: Stage Dive and Reaction Shot read no count now, and Free Samples and Lost Episodes pick a card, and You Won a House! and Group Photo count nothing any more; Tug of War, Brace Yourself, Foot in the Door's better face, Stampede, Hold It In, Just a Rehearsal and FREE PIZZA!'s better face, and, with shorter faces, Take
+ * The Loud Hawk, judge-bold B19, and Everything Must Go, its referee's G2); 81 scalers (2026-12-24: Stage Dive and Reaction Shot read no count now, and Free Samples and Lost Episodes pick a card, and You Won a House! and Group Photo count nothing any more; Tug of War, Brace Yourself, Foot in the Door's better face, Stampede, Hold It In, Just a Rehearsal and FREE PIZZA!'s better face, and, with shorter faces, Take
  * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Seeing Double read no count now; 2026-12-23: Nightmare Fuel doubles
  * Creeped Out, and so does Look Behind You; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
@@ -223,13 +223,16 @@ export const plan: Plan = {
     // 2026-12-24: and SCP-939 and SCP-2006, the other bosses of Act 1; SCP-1471 and SCP-3199, the others of Act 2; the Doorman with the chains and with the fire, and SCP-2317, in Act 3.
     // 2026-12-24: and the Fox Captain, in Act 1.
     // 2026-12-24, the small fry: ten numbers and SCP-6409's pins, and their twelve rooms.
-    enemies: 8 + 10 + 16 + 18 + 2 + 2 + 3 + 1 + 11,
+    // 2026-12-24: and fourteen numbers more, one in Act 1, seven in Act 2 and six in Act 3.
+    // 2026-12-24: and the Researcher, the Fox Breacher and SCP-4743 at Act 2's size, and three of Nine-Tailed Fox at Act 3's.
+    enemies: 8 + 10 + 16 + 18 + 2 + 2 + 3 + 1 + 11 + 14 + 6,
     // 2026-12-22: Act 1's 30, a run's first fight being one small thing at a time (two rooms more).
     // 2026-12-22: and the rooms one hand long (content/one-hand.ts): two with a case an act, Room for One More in two acts, the lift in two and the
     // Copy Room in one.
     // 2026-12-24: and the bosses an act has besides its first: SCP-939 and SCP-2006 in Act 1, SCP-1471 and SCP-3199 in Act 2, the front gate's two other ways in Act 3.
     // 2026-12-25: and SCP-3125's two fights, which were one with the Doorman's.
-    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 2 + 2 + 2 + 12 + 2,
+    // 2026-12-24: and the three no map deals, where the wiki's examples are played.
+    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 2 + 2 + 2 + 12 + 3 + 2,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.
@@ -250,7 +253,7 @@ export const plan: Plan = {
   hub: ["the bunk room", "the tray lift's hatch", "the block and Cell One"],
   promises: [...PROMISES],
   // A3 r1's integrator (2026-12-17; the fire census at run/lab/coverage.json): the boss trophies (nine, and A3 r2's
-  // Feedback Loop) never fired in a whole run of the one-act pack. A4 (2026-12-19, G2-boss-trophies): Act 1's and Act
+  // The Loud Hawk) never fired in a whole run of the one-act pack. A4 (2026-12-19, G2-boss-trophies): Act 1's and Act
   // 2's bosses each offer three of the ten, so a census run meets one only past a boss, and three at a time.
   unfired: {
     ...Object.fromEntries(

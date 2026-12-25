@@ -11,6 +11,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
+import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { endGate, endKeyStale, endKeyTaken } from "../cage.tsx";
 import type { Shape } from "../shape.tsx";
 import client from "../index.tsx";
@@ -18,7 +19,7 @@ import client from "../index.tsx";
 /** The moths' room with ten Surprises, his health full. */
 function moths(): GameState {
   const deck = Array.from({ length: 10 }, () => ({ card: kindId("surprise"), upgraded: false }));
-  return encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
+  return encounterState(asItWas(game), { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
 }
 
 function storeAt(state: GameState): Store<Shape> {

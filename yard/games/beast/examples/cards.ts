@@ -97,7 +97,7 @@ const handFive: ModuleExample = {
   id: "hand-five",
   title: "You draw five, play all five for nothing, and draw five again next turn; a card you have played cannot be played again that turn",
   teaches: [],
-  setup: room("guards", STARTER, { G1: 1, G2: 2 }, {
+  setup: room("two_guards", STARTER, { G1: 1, G2: 2 }, {
     shuffles: [order("Surprise1", "Bars1", "Duck1", "Surprise2", "Hello", "Surprise3", "Bars2", "Duck2", "Surprise4", "Bars3")],
   }),
   script: [
@@ -123,7 +123,7 @@ const playedStaysOut: ModuleExample = {
   id: "played-stays-out",
   title: "Your draw pile runs out in the middle of a turn: Give It Away shuffles in only the cards of earlier turns, and the two you played this turn stay out",
   teaches: [],
-  setup: room("guards", [S(1), S(2), S(3), B(1), B(2), B(3), D(1), D(2), HELLO, card("Give", "give_away")], { G1: 1, G2: 2 }, {
+  setup: room("two_guards", [S(1), S(2), S(3), B(1), B(2), B(3), D(1), D(2), HELLO, card("Give", "give_away")], { G1: 1, G2: 2 }, {
     shuffles: [
       order("Surprise1", "Bars1", "Duck1", "Surprise2", "Hello", "Surprise3", "Bars2", "Duck2", "Bars3", "Give"),
       order("Hello", "Duck1", "Surprise1", "Surprise2", "Bars1"),
@@ -155,7 +155,7 @@ const keptAlone: ModuleExample = {
   teaches: [],
   // The Tenant's one D-Class (nerve 8, push 4; content/act1). A4 r1 (the integrator, 2026-12-19): the probe's Padded
   // Cell held one Fox Shield, and the act's Padded Cell now holds SCP-650 its story names.
-  setup: room("tenant", [HELLO, B(1), D(1)], { M: 1 }, {
+  setup: room("one_prisoner", [HELLO, B(1), D(1)], { M: 1 }, {
     shuffles: [order("Hello", "Bars1", "Duck1"), order("Hello", "Bars1", "Duck1")],
   }),
   script: [
@@ -184,7 +184,7 @@ const firstHand: ModuleExample = {
   id: "first-hand",
   title: "The shuffle puts no Duck in the top five: the first Duck below them moves up to be the hand's fifth card, and every card between moves down one",
   teaches: [],
-  setup: room("tenant", STARTER, { M: 1 }, {
+  setup: room("one_prisoner", STARTER, { M: 1 }, {
     shuffles: [order("Surprise1", "Surprise2", "Hello", "Bars1", "Surprise3", "Bars2", "Duck1", "Surprise4", "Bars3", "Duck2")],
   }),
   script: [expect(hand("Surprise1", "Surprise2", "Hello", "Bars1", "Duck1"), pile("draw", "Surprise3", "Bars2", "Surprise4", "Bars3", "Duck2"))],
@@ -194,7 +194,7 @@ const firstHandShuffle: ModuleExample = {
   id: "first-hand-shuffle",
   title: "Only the fight's first hand is given a Duck: the third turn's hand, from the next shuffle, holds none",
   teaches: [],
-  setup: room("tenant", STARTER, { M: 1 }, {
+  setup: room("one_prisoner", STARTER, { M: 1 }, {
     shuffles: [
       order("Surprise1", "Surprise2", "Hello", "Bars1", "Surprise3", "Bars2", "Duck1", "Surprise4", "Bars3", "Duck2"),
       order("Surprise1", "Surprise2", "Surprise3", "Hello", "Bars1", "Duck1", "Bars2", "Surprise4", "Bars3", "Duck2"),
@@ -217,7 +217,7 @@ const putBack: ModuleExample = {
   id: "put-back",
   title: "Give It Away draws two, and you put Hello, Everybody! back: it is the top of your draw pile, and the first card of your next hand",
   teaches: [],
-  setup: room("guards", [card("Give", "give_away"), S(1), B(1), D(1), S(2), HELLO, S(3), B(2), D(2), B(3)], { G1: 1, G2: 2 }, {
+  setup: room("two_guards", [card("Give", "give_away"), S(1), B(1), D(1), S(2), HELLO, S(3), B(2), D(2), B(3)], { G1: 1, G2: 2 }, {
     shuffles: [
       order("Give", "Surprise1", "Bars1", "Duck1", "Surprise2", "Hello", "Surprise3", "Bars2", "Duck2", "Bars3"),
       order("Give", "Surprise1", "Surprise3", "Bars1", "Duck1"),
@@ -245,7 +245,7 @@ const putBackTwice: ModuleExample = {
   id: "put-back-twice",
   title: "Two Give It Away in one turn: each draws two new cards, the card the second puts back goes on top of the first one's, and the next hand opens on both",
   teaches: [],
-  setup: room("guards", [card("Give1", "give_away"), card("Give2", "give_away"), S(1), B(1), D(1), HELLO, S(2), S(3), B(2), D(2)], { G1: 1, G2: 2 }, {
+  setup: room("two_guards", [card("Give1", "give_away"), card("Give2", "give_away"), S(1), B(1), D(1), HELLO, S(2), S(3), B(2), D(2)], { G1: 1, G2: 2 }, {
     shuffles: [
       order("Give1", "Give2", "Surprise1", "Bars1", "Duck1", "Hello", "Surprise2", "Surprise3", "Bars2", "Duck2"),
       order("Surprise2", "Surprise3", "Duck1", "Give1", "Give2"),
@@ -279,7 +279,7 @@ const hypeHolds: ModuleExample = {
   id: "hype-holds",
   title: `Two Trendings make Hype ${3 * UP}: Surprise! still frightens 6, and the Hype is still ${3 * UP} after two of the guards' turns`,
   teaches: [],
-  setup: room("guards", [R(1), R(2), S(1), B(1), D(1), S(2), S(3), B(2), D(2), card("Unboxing", "unboxing")], { G1: 1, G2: 2 }),
+  setup: room("two_guards", [R(1), R(2), S(1), B(1), D(1), S(2), S(3), B(2), D(2), card("Unboxing", "unboxing")], { G1: 1, G2: 2 }),
   script: [
     expect(shown("hype", 0)),
     play("Up1"),
@@ -304,7 +304,7 @@ const megaphoneTurn: ModuleExample = {
   title: `Star Power at Hype ${UP}: Surprise! on a guard frightens it ${UP} more and Put Up Bars nothing more; next turn Surprise! is 6 again, and Star Power is in the discard pile, not used up`,
   teaches: [],
   // A3 r1: Star Power draws a card (its floor, the fixer's F2), Bars1; the discard's shuffle into the next hand stated.
-  setup: room("guards", [R(1), R(2), card("Star Power", "megaphone"), S(1), D(1), B(1), S(2), D(2), B(2), S(3)], { G1: 1, G2: 2 }, {
+  setup: room("two_guards", [R(1), R(2), card("Star Power", "megaphone"), S(1), D(1), B(1), S(2), D(2), B(2), S(3)], { G1: 1, G2: 2 }, {
     shuffles: [order("Up1", "Up2", "Star Power", "Surprise1", "Duck1", "Bars1", "Surprise2", "Duck2", "Bars2", "Surprise3"), order("Bars1", "Up1", "Up2", "Star Power", "Surprise1", "Duck1")],
   }),
   script: [
@@ -433,24 +433,24 @@ const LO = (n: number): DeckEntry => card(`LightsOut${n}`, "lights_out");
 
 const hundredDays: ModuleExample = {
   id: "hundred-days",
-  title: "Two Researchers and Site Security in a cage 5 bars short: A Hundred Days shuts Site Security, the hardest pusher, in a cell of its own for a hundred days, and the 6 bars stay up",
+  title: "SCP-3092 and two SCP-3198 in a cage 10 bars short: A Hundred Days shuts SCP-3092, the hardest pusher, in a cell of its own for a hundred days, and the 6 bars stay up",
   teaches: [],
-  setup: room("chairs", [LO(1), LO(2), card("Hundred", "hundred_days"), B(1), S(1), S(2), S(3), B(2), B(3)], { C1: 1, C2: 2, G: 3 }),
+  setup: room("barricade", [LO(1), LO(2), card("Hundred", "hundred_days"), B(1), S(1), S(2), S(3), B(2), B(3)], { Gorilla: 1, Squad1: 2, Squad2: 3 }),
   script: [
-    // Loud 5 twice: each chair takes 8 of its 10, and the 4 they roll on bring the guard to 14 of 14 (foes/chair.ts).
+    // Loud 5 twice: each squad takes 10 and breaks at 8, and the gorilla is at 10 of its 14. Then 5 more and a Loud of 1 for all three.
     play("LightsOut1"),
     play("LightsOut2"),
-    // The guard is in there with them, so his hand is off the door.
+    play("Surprise1", "Gorilla"),
     play("Bars1"),
     expect(shown("things.0.inCage", true), shown("things.1.inCage", true), shown("things.2.inCage", true)),
-    expect(shown("push", 11), shown("bars", 6), shown("picks.lockOne", 3)),
+    expect(shown("push", 16), shown("bars", 6), shown("picks.lockOne", 1)),
     play("Hundred"),
     expect(
       said("locked:100/Hundred"),
-      { check: "enemies", are: ["C1", "C2"] },
+      { check: "enemies", are: ["Squad1", "Squad2"] },
       shown("cells", 1),
       shown("bars", 6),
-      shown("push", 6),
+      shown("push", 10),
       pile("exhausted", "Hundred"),
     ),
   ],
@@ -473,20 +473,20 @@ const hundredEmpty: ModuleExample = {
 
 const lastOneIn: ModuleExample = {
   id: "last-one-in",
-  title: "Surprise! can go on any loose thing; Last One In cannot be played until a thing has half the Fright it breaks at, and then it takes the one of those that breaks last: the guard, not the chairs",
+  title: "Surprise! can go on any loose thing; Last One In cannot be played until a thing has half the Fright it breaks at, and then it takes the one of those that breaks last: the guard, not the bears",
   teaches: [],
-  setup: room("chairs", [card("Last", "last_one"), LO(1), S(1), B(1), D(1), S(2), S(3), B(2), D(2), B(3)], { C1: 1, C2: 2, G: 3 }),
+  setup: room("chairs", [card("Last", "last_one"), LO(1), S(1), B(1), D(1), S(2), S(3), B(2), D(2), B(3)], { Bear1: 1, Guard: 2, Bear2: 3 }),
   script: [
-    expect(canPlay("Surprise1", "C1", true), canPlay("Surprise1", "C2", true), canPlay("Surprise1", "G", true), canPlay("Last", null, false), shown("picks.runNow", null)),
-    // Loud 5: each chair 5 of 8, past half; the guard 5 of 14, short of half.
+    expect(canPlay("Surprise1", "Bear1", true), canPlay("Surprise1", "Bear2", true), canPlay("Surprise1", "Guard", true), canPlay("Last", null, false), shown("picks.runNow", null)),
+    // Loud 5: each bear 5 of 8, past half; the guard 5 of 14, short of half.
     play("LightsOut1"),
     expect(canPlay("Last", null, true), shown("picks.runNow", 1)),
     // 5 and its Loud 1: the guard 11 of 14, and it has the most nerve of the three.
-    play("Surprise1", "G"),
-    expect(shown("picks.runNow", 3)),
-    // Quiet: it runs in at exactly its nerve, and the chairs hear nothing.
+    play("Surprise1", "Guard"),
+    expect(shown("picks.runNow", 2)),
+    // Quiet: it runs in at exactly its nerve, and the bears hear nothing.
     play("Last"),
-    expect(shown("things.2.inCage", true), shown("things.2.panic", 0), shown("things.0.inCage", false), shown("things.1.inCage", false), left("C1", 2), left("C2", 2)),
+    expect(shown("things.1.inCage", true), shown("things.1.panic", 0), shown("things.0.inCage", false), shown("things.2.inCage", false), left("Bear1", 2), left("Bear2", 2)),
   ],
 };
 
@@ -494,20 +494,20 @@ const lastOneIn: ModuleExample = {
 
 const hiderFound: ModuleExample = {
   id: "hider-found",
-  title: "The coat rack hides among the coats: the Loud of Surprise! on it does not find it, Selfie aimed at it shows its intent, and it stays shown",
+  title: "SCP-7566 stands in the Radio Room as its door: the Loud of Surprise! does not find it, Selfie aimed at it shows its intent, and it stays shown",
   teaches: [],
-  // The rack's chair stands behind the coats' two moths (content/act1), so it comes onto the board third.
-  setup: room("coat_rack", [S(1), card("Selfie", "selfie"), B(1), D(1), S(2), S(3), B(2), D(2), S(4), B(3)], { M1: 1, M2: 2, C: 3 }),
+  // Behind the Fox Captain (content/act3), so it comes onto the board second.
+  setup: room("a3_radio", [S(1), card("Selfie", "selfie"), B(1), D(1), S(2), S(3), B(2), D(2), S(4), B(3)], { Captain: 1, Door: 2 }, { act: 3 }),
   script: [
-    expect({ check: "intent", actor: "C", is: "none" }, { check: "intent", actor: "M1", is: "Shove 4" }),
-    play("Surprise1", "M1"),
-    expect(left("C", 7), { check: "intent", actor: "C", is: "none" }),
-    play("Selfie", "C"),
-    expect(said("found:0/Selfie"), left("C", 3), { check: "intent", actor: "C", is: "Find the Right Page: winds up, and hits for 3 next turn" }),
+    expect({ check: "intent", actor: "Door", is: "none" }, { check: "intent", actor: "Captain", is: "Sidearm 8" }),
+    play("Surprise1", "Captain"),
+    expect(left("Door", 15), { check: "intent", actor: "Door", is: "none" }),
+    play("Selfie", "Door"),
+    expect(said("found:0/Selfie"), left("Door", 11), { check: "intent", actor: "Door", is: "Tongue 3" }),
     play("Duck1"),
     end(),
-    // A3 r1 (B6): Selfie's Starstruck lasts until the rack is caged, so its next move is a quarter softer.
-    expect({ check: "turn", is: 2 }, { check: "intent", actor: "C", is: "Throw the Files 3" }),
+    // A3 r1 (B6): Selfie's Starstruck lasts until it is caged, so its next move is a quarter softer too.
+    expect({ check: "turn", is: 2 }, { check: "intent", actor: "Door", is: "Knock, Knock 3x2" }),
   ],
 };
 
@@ -515,7 +515,7 @@ const windsUp: ModuleExample = {
   id: "winds-up",
   title: "Of three D-Class one hits on turn one and two wind up for 10 each: that turn they hit nobody, and the next they hit for the 10 they said",
   teaches: [],
-  setup: room("moths", [D(1), B(1), D(2), B(2), D(3), S(1), S(2), S(3), S(4), B(3)], { M1: 1, M2: 2, M3: 3 }),
+  setup: room("three_prisoners", [D(1), B(1), D(2), B(2), D(3), S(1), S(2), S(3), S(4), B(3)], { M1: 1, M2: 2, M3: 3 }),
   script: [
     expect({ check: "intent", actor: "M1", is: "Shove 4" }, { check: "intent", actor: "M2", is: "Look for the Exit: winds up, and hits for 10 next turn" }, { check: "incoming", is: 4 }),
     end(),
@@ -651,7 +651,7 @@ const bagChecked: ModuleExample = {
 
 const slipsOut: ModuleExample = {
   id: "slips-out",
-  title: "A Mole Rat slips out of a door with 9 bars to spare: it is loose at half the Fright it breaks at, with no extra push and no harder hits, and makes its move with the others",
+  title: "SCP-7566 leaves in a door with 9 bars to spare: it is loose at half the Fright it breaks at, with no extra push and no harder hits, and makes its move with the others",
   teaches: [],
   setup: room("a3_dock", [card("Jump", "jump_scare"), S(1), B(1), B(2), B(3), S(2), S(3), S(4), HELLO, S(5)], { C1: 1, C2: 2, C3: 3 }, { act: 3 }),
   script: [

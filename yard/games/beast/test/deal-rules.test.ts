@@ -14,6 +14,7 @@ import { blockOf } from "../mechanics/cage/index.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import { cageCardText } from "../mechanics/cage/words.ts";
+import { asItWas } from "./helpers/as-it-was.ts";
 import { act, cageEvents, cageIn, deckOf, edit, endTurn, handKinds, inHand, play, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
 
 const DEALT = ["enormous-trousers", "same-again-porridge", "back-to-front-earmuffs", "one-more-crisp", "a-cell-for-two", "shush-storage"] as const;
@@ -25,7 +26,7 @@ function runOf(deal: Deal, more: readonly KindKey[] = []): { readonly dealt: Gam
   let next = Math.max(...Object.keys(state.run.deck).map(Number));
   for (const k of more) state.run.deck[(next += 1) as CardUid] = { ...Object.values(state.run.deck)[0]!, uid: next as CardUid, card: kindId(k), tier: 0 };
   state.run.nextCardUid = next + 1;
-  return { dealt: gameForRun(game, state.run), state };
+  return { dealt: asItWas(gameForRun(game, state.run), ["moths"]), state };
 }
 
 /** The run's next fight, in Act 1's room of this key. */

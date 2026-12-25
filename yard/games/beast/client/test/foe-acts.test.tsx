@@ -320,7 +320,9 @@ describe("how a thing stands while its rule holds it so", () => {
 
     it.each(rooms)("%s: each sleeps, none stands ready, and the one a card frightens is up on the beat its Fright lands", (_, f) => {
       const m = modelOf(f), all = f.asleep.map((yes) => (yes ? "sleeps" : null));
-      expect([stance(f, m), ready(f, m)]).toEqual([all, all.map(() => null)]);
+      // One with a body of its own sits in the open cage as it does behind bars.
+      const penned = stance(f, m).map((so) => (so === "penned" ? null : so));
+      expect([penned, ready(f, m)]).toEqual([all, all.map(() => null)]);
       // The last in the row, too much for one card: it is awake, and the noise wakes none of the rest.
       const last = f.things.at(-1)!;
       const plays = observe(game, f.s).legal.flatMap((l) => {
@@ -335,7 +337,7 @@ describe("how a thing stands while its rule holds it so", () => {
       expect(slept(ready(f, after)).slice(0, -1).every((so) => so === null)).toBe(true);
       // The step played on the page: until its Fright lands the thing sleeps, though the step's own end is known.
       const replaying = { ...after, shown: m.obs, view: m.view };
-      expect(stance(f, replaying)).toEqual(all);
+      expect(stance(f, replaying).map((so) => (so === "penned" ? null : so))).toEqual(all);
       const enc = m.view!.encounter!, left = after.view!.encounter!.enemies.at(-1)!.hp;
       const lands = { ...replaying, view: { ...m.view!, encounter: { ...enc, enemies: enc.enemies.map((e, i) => (i === all.length - 1 ? { ...e, hp: left } : e)) } } };
       const asleep = (x: typeof m): readonly boolean[] => stance(f, x).map((so) => so === "sleeps");
@@ -349,7 +351,7 @@ describe("how a thing stands while its rule holds it so", () => {
         f.root.traverse((x) => void (x.name === "shut" && out.push(x.visible)));
         return out;
       };
-      const EYELESS = ["tapper", "copy", "white", "fence_walker", "security"];
+      const EYELESS = ["hut", "tapper", "copy", "white", "fence_walker", "security", "ink", "hider", "robot", "squid"];
       for (const [id, room] of rooms) {
         const arts = drawn(room).map((x) => unstanced(x.art)[0]);
         for (const [i, key] of room.keys.entries()) {
@@ -389,9 +391,9 @@ describe("how a thing stands while its rule holds it so", () => {
   it("starts where the figure stood, and is the figure's own in every other way", () => {
     // SCP-1471 never moves: its two hands alone do (skin/big/scp_1471.ts). SCP-3199's egg, its hands on the cage's rim and its hat are what its own figure makes of them (skin/scp_3199.ts), SCP-939 hears and lies in its own limbs (skin/scp_939.ts),
     // and SCP-2006's arms, lids and knees are its own (skin/big/scp_2006.ts). The men and the dogs stand on their own bones (skin/drill.ts).
-    const OWN_PARTS: readonly Stance[] = ["lays", "lays_by", "egg", "peers", "tiny", "hears", "curls", "boos", "gathers", "seen_it", "huddles", "braced", "braced_2", "braced_3", "penned", "popped", "holds", "snaps", "order", "listens", "lowers", "rears_up", "knits", "coiled", "ajar", "gapes", "fine", "veryFine", "rough", "coarse"];
-    // One built behind a shut door is down from the first (foe-bodies.test.tsx).
-    for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so) && !isKey(so) && !OWN_PARTS.includes(so))) {
+    const OWN_PARTS: readonly Stance[] = ["lays", "lays_by", "egg", "peers", "tiny", "hears", "curls", "boos", "gathers", "seen_it", "huddles", "braced", "braced_2", "braced_3", "penned", "popped", "holds", "snaps", "order", "listens", "puddle", "lowers", "rears_up", "knits", "coiled", "ajar", "gapes", "even", "fine", "veryFine", "rough", "coarse"];
+    // One built behind a shut door is down from the first (foe-bodies.test.tsx), and one built asleep sleeps (sits-there.test.tsx).
+    for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so) && so !== "sleeps" && !isKey(so) && !OWN_PARTS.includes(so))) {
       const [plain, held] = ["enemy/beast_a2_copy", stanced("enemy/beast_a2_copy", name)].map((key) => makeCast(key));
       expect(held!.root.position.toArray(), name).toEqual(plain!.root.position.toArray());
       held!.animate(8, 0, 0);

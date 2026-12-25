@@ -5,8 +5,8 @@
 // since every other thing of the first rooms has a rule that would need a word of its own, and theirs does nothing among
 // bears (mechanics/cage/foes/bear.ts).
 
-import type { CardId, CaseDef, Game } from "../../../packages/core/src/index.ts";
-import { createLog, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
+import type { CardId, CardUid, CaseDef, Game } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encounterKey, newRun, rngKeys, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import type { Coached, TutorialSeen } from "../../../packages/shell/src/game.ts";
 import { actOneThingId } from "../content/act1/things.ts";
 import { pieceCaseId } from "../content/fights.ts";
@@ -45,24 +45,26 @@ export function doorAt(m: Model): string {
 /** Both turns' cards. */
 const HAND: readonly KindKey[] = ["surprise", "surprise", "hello", "put_up_bars", "put_up_bars"];
 const BEARS = 3;
+/** Three come in and he is dealt his cards in no more time than a run's first thing and his cards take (as asked, 2026-12-25). */
+const COMES = 1.3;
 
-/** The first turn: the bears stand in the first room, and the first five cards are in his hand. */
-export function firstTurn(): BeastState {
+/** The first turn, and how it is come to: the bears come into the first room, and the first five cards are dealt him. */
+function opening() {
   const room = game.content.cases[pieceCaseId({ key: "catcher" })]!;
   const bear = { enemy: actOneThingId("bear"), cast: null, ownStep: null };
   const bears: CaseDef = { ...room, enemies: Array.from({ length: BEARS }, () => bear), waves: [] };
   const played: Game = { ...game, content: { ...game.content, cases: { ...game.content.cases, [room.id]: bears } } };
-  const state = newRun(played, { seed: seed(1), difficulty: "regular", profile: engine.profiles.fresh, deck: [...HAND, ...HAND].map((k) => ({ card: kindId(k) as CardId, upgraded: false, tier: 0 })) });
+  const deck = [...HAND, ...HAND];
+  // A deck's cards are numbered from 1 as they are listed, and its first shuffle leaves them so.
+  const forced = { [rngKeys.shuffle(encounterKey(room.id, null), 1)]: { forced: "order", uids: deck.map((_, i) => (i + 1) as CardUid) } } as const;
+  const state = newRun(played, { seed: seed(1), difficulty: "regular", profile: engine.profiles.fresh, forced, deck: deck.map((k) => ({ card: kindId(k) as CardId, upgraded: false, tier: 0 })) });
   if (state.run.map !== undefined) delete state.run.map.scenes;
-  startEncounter({ game: played, state, log: createLog(false) }, { caseId: room.id, soured: false, street: null });
-  if (state.screen.screen !== "encounter") throw new Error("the lesson's fight does not open");
-  const { piles } = state.screen.enc;
-  const cards = [...piles.hand.map((h) => h.uid), ...piles.window, ...piles.unseen].sort((a, b) => a - b);
-  piles.hand = cards.slice(0, HAND.length).map((uid) => ({ uid, paired: false }));
-  piles.window = [];
-  piles.unseen = cards.slice(HAND.length);
-  return state;
+  state.screen = { screen: "board" };
+  const before = cloneState(state, played), log = createLog(true);
+  startEncounter({ game: played, state, log }, { caseId: room.id, soured: false, street: null });
+  return { state, before, log: log.take(), rate: COMES };
 }
+export const firstTurn = (): BeastState => opening().state;
 
 const isKind = (c: { readonly card: unknown }, k: KindKey): boolean => c.card === kindId(k);
 
@@ -111,6 +113,7 @@ export const coached: Coached<Shape> = {
     {
       id: "aim",
       begins: firstTurn,
+      comes: opening,
       says: (s) => (s.model.aim === null ? `${by(s, { touch: "Tap", mouse: "Click", keys: "Pick" })} a card.` : held(s, "surprise") ? "Now the thing to frighten." : held(s, "put_up_bars") ? CAGE_NEXT : "Now the room."),
       // With the card up the page outlines what it can go to.
       at: (s) => (s.model.aim === null ? AIMED_CARD : ""),

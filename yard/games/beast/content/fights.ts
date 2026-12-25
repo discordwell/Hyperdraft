@@ -74,7 +74,7 @@ export const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.assign({}, ...ACTS
 /** Each pool room's own row, counted from 0 as the core counts (map.ts `PLAN.caseRows`): the bible's day less one. */
 export const OWN_ROWS: Readonly<Record<CaseId, number>> = Object.assign({}, ...ACTS.map((a) => a.caseRows));
 
-/** A follow-up and the case it follows (map.ts `PLAN.follows`): The Last One from Lab Four. */
+/** A follow-up and the case it follows (map.ts `PLAN.follows`): none since 2026-12-24. */
 export const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.assign({}, ...ACTS.map((a) => a.follows));
 
 /** Each map kind's pool, the three acts' rooms of it (map.ts `PLAN.kinds`); core deals a stop from its own act's alone. */

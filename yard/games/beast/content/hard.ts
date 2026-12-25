@@ -25,18 +25,23 @@ export const HARD_PUSH = [0, 1, 1] as const;
  * the whole of it the strongest won 9 runs of 30, about the one in four asked for, so only the three ordinary rooms that cost
  * more than their act's Hard rooms gave about a quarter back.
  */
-const HARD_BLOW = { 2: { room: 8, hard: 0, boss: 5 }, 3: { room: 10, hard: 3, boss: 3 } } as const;
+const HARD_BLOW = { 2: { room: 8, hard: 0, boss: 5 }, 3: { room: 10, hard: 3, boss: 5 } } as const;
 /**
  * The rooms with a blow of their own. None: the rooms Act 2 starts with, which bring a middling player to Act 3, and the
  * ordinary rooms that cost the strongest 14 to 20 as they were. Less: those that cost it 25 to 31 with the whole of it.
  */
 const OWN_BLOW: Readonly<Record<string, number>> = {
-  a2_nets: 0, a2_rats: 0, a2_typing: 0, a2_filing: 0, a2_meeting: 0, a2_late: 0, a3_dock: 0, a3_watchtower: 0,
-  a2_overtime: 6, a2_lab: 6, a3_fence: 8,
-  // The small fry's (2026-12-24): four gulls would each have it, and three of the scrap.
-  a2_lunch: 4, a2_casual: 2, a3_parts: 6, a3_assembly: 0,
+  // Act 2's own (2026-12-24, with more of the wiki in its rooms): none in its first three rows, where a middling player's run ends or goes on.
+  // From its middle on more than its rooms' 8: with 8 to 10 there and 5 to 8 at its end it let two runs of three through, where it had let through one of two.
+  // With 12 in the White Room and 9 from SCP-1471 that room ended nobody and he twelve of the 32 who met him.
+  a2_nets: 0, a2_rats: 0, a2_typing: 0, a2_filing: 0, a2_meeting: 0, a2_overtime: 0, a2_lab: 0, a2_department: 0, a2_lunch: 2, a2_casual: 4,
+  a2_mid: 13, a2_white_room: 15, a2_quiet_room: 12, a2_late: 8, a2_desk: 9, a2_burned: 3, a2_lab_last: 17, a2_boss: 11, a2_boss_1471: 7,
+  // Act 3's own, the same day: three of a kind in a room would each have the whole of it, and the goat's needs none. Played on from the 55 runs of
+  // 90 that came to it, the act let 26 through; with the rooms that cost least hitting 1 to 4 harder 22, and with a fifth more nerve besides (below) 17.
+  a3_dogs: 4, a3_dock: 4, a3_fence: 11, a3_parts: 6, a3_radio: 11, a3_floodlights: 5, a3_assembly: 0, a3_kennels: 8, a3_storm_drains: 9, a3_machine_room: 5,
+  a3_first_out: 8, a3_pole: 12, a3_watchtower: 6, a3_mask: 6, a3_reptile: 9, a3_queue: 16, a3_gatehouse: 18, a3_extra_dog: 13,
   // Eight of them peck in one turn, each that much harder.
-  a2_boss_3199: 2,
+  a2_boss_3199: 3,
 };
 /** The rooms where a thing's push grows on Hard by its own number and not its act's: SCP-3199's halves three times, and what Hard adds with it. */
 const OWN_PUSH: Readonly<Record<string, number>> = { a2_boss_3199: 8 };
@@ -55,7 +60,7 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
  * What each hit of the Doorman's second form grows by on Hard, in the ways he comes that have a number of their own; his
  * first form has the room's in all three (`HARD_BLOW`). 2026-12-24: at the chains a strong deck blocked his first hit, his
  * door swung back, and he was shut in before his second. The others took two to five hits, and in nearly every fight the bars
- * held to the end. So it is his hits that grow, and not his nerve or SCP-2317's push: 6 each, where the room's is 3. At 8
+ * held to the end. So it is his hits that grow, and not his nerve or SCP-2317's push: 6 each, where the room's was 3. At 8
  * he ended four more of the same twenty decks. At the fire (2026-12-24) it is the same: he hits once in two turns, small
  * while only small cards have burned, and a strong deck shuts him in after one hit or two.
  */
@@ -66,14 +71,15 @@ export const risenBlowOf = (way: GateWay): Pick<DoormanGate, "blow"> => (RISEN_B
 /**
  * How much more nerve a thing has on Hard, in hundredths, before core's tenth more for the big ones. 2026-12-23: the
  * strongest test player took all the nerve of an ordinary room of the Yard on the turn it stood there, so no blow of its
- * was ever met. None here is met in the rooms Act 2 starts with, or in One to One. SCP-076-2 is counted in
- * cards (mechanics/cage/foes/pole.ts), and stays as it is. So does the One from
- * the Vents, who took 52 health from the strongest with half again and a guard at its door. SCP-3199 halves three times, and
- * has 240 with core's tenth.
+ * was ever met. Of the things in the rooms Act 2 starts with only the brass cats have more, for a middling player's run ends
+ * or goes on there. SCP-076-2 is counted in cards (mechanics/cage/foes/pole.ts), and stays as it is. The One from the Vents
+ * has a quarter more: it took 52 health from the strongest with half again and a guard at its door. SCP-3199 halves three
+ * times, and has 240 with core's tenth. 2026-12-24: the SCPs of Act 3 and the Mobile Task Forces beside them have four
+ * fifths more, and its two smallest, the squid and SCP-1661, a fifth.
  */
 const HARD_NERVE = {
-  2: { specimen: 50, masked: 50, quiet: 50, white: 50, director: 25, scp_1471: 25, scp_3199: 24 },
-  3: { kennel_dog: 50, fence_walker: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, extra_dog: 50, runner: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25, gate_chains: 25, gate_fire: 25 },
+  2: { brass: 50, snake: 50, third_chair: 40, copy: 40, vents: 25, specimen: 50, masked: 50, quiet: 50, white: 50, director: 25, scp_1471: 25, scp_3199: 24 },
+  3: { squid: 20, scrap: 20, corgi: 80, goat: 80, gator: 80, truck: 80, crab: 80, hands: 80, third_chair: 80, captain: 80, fence_walker: 80, extra_dog: 80, runner: 80, kennel_dog: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25, gate_chains: 25, gate_fire: 25 },
 } as const;
 
 /** The nerve a thing of an act starts with on Hard, for its core record; nothing where it is Regular's. */

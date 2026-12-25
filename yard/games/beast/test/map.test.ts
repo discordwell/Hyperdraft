@@ -12,9 +12,9 @@ import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 import { leastChoice, strandedStops, unmetRules } from "../../../packages/lint/src/map-made.ts";
 import { story } from "../bible/story.ts";
-import type { ThingKey } from "../content/keys.ts";
-import { FIGHT_KEYS, FIGHT_TIERS, fightId, thingId } from "../content/keys.ts";
-import { ACT_ONE, SHUT_IN } from "../content/act1/index.ts";
+import { FIGHT_KEYS, FIGHT_TIERS, fightId } from "../content/keys.ts";
+import type { Foe } from "../content/act1/index.ts";
+import { ACT_ONE, SHUT_IN, foeId } from "../content/act1/index.ts";
 import { RUTH_HELD, SHUT_IN as SHUT_IN_TWO } from "../content/act2/index.ts";
 import { CASES, FLAGS, FOLLOWS, HARD, HOST, LOOSE, ONE_HAND, OWN_ROWS, PIECES, hidersOf, pieceCaseId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
@@ -275,12 +275,12 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
 
   // A4 r3: Side by Side is a plain fight (the Hard rooms are famous SCPs, LN703), and the probe's two Hard fights are
   // no pool's.
-  it("deals the pool's sixteen Fight and ten Unknown pieces as he enters, each no lower than the bible's row for it", () => {
+  it("deals the pool's seventeen Fight and nine Unknown pieces as he enters, each no lower than the bible's row for it", () => {
     expect(pools.get("fight")!.map((c) => caseOf(c).name).sort()).toEqual(
-      ["The Coat Rack", "The Laundry", "Two Guards", "D Block", "Behind the Shields", "The Escort", "The Showers", "Side by Side", "The Gym", "Party Leftovers", "New Neighbours", "Loose Change", "League Night", "Is Now a Good Time?", "Small Arms", "Hold These for Me"].sort(),
+      ["The Coat Rack", "The Laundry", "House Arrest", "D Block", "Behind the Shields", "The Escort", "The Showers", "Side by Side", "The Gym", "Party Leftovers", "New Neighbours", "Loose Change", "League Night", "Is Now a Good Time?", "Small Arms", "Hold These for Me", "One Wish"].sort(),
     );
     expect(pools.get("odd")!.map((c) => caseOf(c).name).sort()).toEqual(
-      ["The Tenant", "The Prize Cupboard", "The Room With No Door", "The Padded Cell", "The Mirror", "One Wish", "Feeding Time", "Lost Property", "Room for One More", "The Service Lift"].sort(),
+      ["The Tenant", "The Prize Cupboard", "The Room With No Door", "The Padded Cell", "The Mirror", "Feeding Time", "Lost Property", "Room for One More", "The Service Lift"].sort(),
     );
     expect([PLAN.kinds["fight"]!.dealt, PLAN.kinds["odd"]!.dealt, PLAN.kinds["hard"]!.dealt]).toEqual(["entered", "beside", undefined]);
     // Every pool piece of the bible stands from its own row (the bible's row less one), and no other piece has one.
@@ -295,15 +295,17 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
   });
 
   // 2026-12-23: every way runs through these two rows, and each was one fight in every run.
-  it.each([1, 2, 3] as const)("stands one of three rooms on the middle row and on the last guard post's of Act %i, each met by about a third of the runs, and none of them anywhere else", (at) => {
+  // 2026-12-24: Heart to Heart is a fourth last guard post of Act 2, where it had followed Lab Four.
+  it.each([1, 2, 3] as const)("stands one of three rooms on the middle row and one of three or four on the last guard post's of Act %i, each met by its share of the runs, and none of them anywhere else", (at) => {
     const maps = MAPS.filter(([, , act]) => act === at).map(([, m]) => m);
     const pools = kindPools(game, at, PLAN);
     for (const [row, kind] of [[5, "middle"], [9, "post"]] as const) {
-      expect(pools.get(kind)!).toHaveLength(3);
+      const rooms = pools.get(kind)!;
+      expect(rooms).toHaveLength(at === 2 && kind === "post" ? 4 : 3);
       const met = maps.map((m) => rowOf(m, row)[0]!.case!);
-      for (const c of pools.get(kind)!) expect(met.filter((x) => x === c).length / maps.length, c).toBeGreaterThan(0.2);
+      for (const c of rooms) expect(met.filter((x) => x === c).length / maps.length, c).toBeGreaterThan(0.6 / rooms.length);
       const elsewhere = new Set(maps.flatMap((m) => m.stops.filter((s) => s.row !== row).map((s) => s.case)));
-      for (const c of pools.get(kind)!) expect(elsewhere.has(c), c).toBe(false);
+      for (const c of rooms) expect(elsewhere.has(c), c).toBe(false);
     }
   });
 
@@ -333,14 +335,15 @@ describe("the acts' cases", () => {
   });
 
   it("hold the eight measured fights under keys.ts' ids, with the things and tiers keys.ts writes for them", () => {
-    const want: Readonly<Record<string, readonly ThingKey[]>> = {
-      moths: ["moth", "moth", "moth"], guards: ["guard", "guard"], drain: ["hands", "hands", "moth"], chairs: ["chair", "chair", "guard"],
-      drains: ["chair", "guard"], eyes: ["eyes", "moth"], monitor: ["monitor", "guard"], boss: ["grey"],
+    // Four of them hold numbers of the wiki in the place of people since 2026-12-24 (content/act1).
+    const want: Readonly<Record<string, readonly Foe[]>> = {
+      moths: ["shoes", "moth", "shoes"], guards: ["hut", "guard"], drain: ["hands", "hands", "moth"], chairs: ["bear", "guard", "bear"],
+      drains: ["lizard", "guard"], eyes: ["eyes", "moth"], monitor: ["monitor", "guard"], boss: ["grey"],
     };
     for (const k of FIGHT_KEYS) {
       const c = caseOf(fightId(k));
       expect(c, k).toBeDefined();
-      expect([...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((e) => e.enemy), k).toEqual(want[k]!.map(thingId));
+      expect([...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((e) => e.enemy), k).toEqual(want[k]!.map(foeId));
       expect(c.tier, k).toBe(FIGHT_TIERS[k]);
     }
   });
@@ -365,9 +368,9 @@ describe("the acts' cases", () => {
     expect(said).toHaveLength(2);
   });
 
-  it("say which of their things hide where the bible hides one: the coat rack, and a thing among a thousand crates", () => {
+  it("say which of their things hide where the bible hides one: two among a thousand crates", () => {
     const hiding = CASES.filter((c) => c.act === 1 && hidersOf(c).length > 0);
-    expect(hiding.map((c) => c.name)).toEqual(["The Coat Rack", "A Thousand Crates"]);
+    expect(hiding.map((c) => c.name)).toEqual(["A Thousand Crates"]);
     for (const c of hiding) for (const e of hidersOf(c)) expect(c.enemies.map((x) => x.enemy), c.id).toContain(e);
     expect(hidersOf(caseOf(fightId("moths")))).toEqual([]);
   });

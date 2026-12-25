@@ -183,7 +183,7 @@ describe("what an end of the turn costs", () => {
   });
 
   it("says a hidden move may add to it", () => {
-    const s = given(room("coat_rack", "regular"), {});
+    const s = given(room("a3_radio", "regular"), {});
     const o = pressed(s)[0]!;
     expect(o.hits.unknown).toBe(true);
     for (const [w, h] of [[1728, 934], [750, 340]] as const) expect(row(page(s, w, h), "press").text).toBe(o.costs === 0 ? "−?HEALTH" : `−${o.costs}+?HEALTH`);

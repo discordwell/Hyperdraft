@@ -547,7 +547,7 @@ function relicPage(model: Model, r: RelicFacts, plan?: RunPlan): string {
   const termDefs = r.terms.map((t) => `<dt>${termChip(model, from, t)}</dt><dd>${rich(t.short, ro(model, from, t.id))}</dd>`).join("");
   const body = `<div class="hero hero-figure">${picture(r.art, r.def.name, "pic-relic pic-big")}<div class="hero-side"><p class="big-text">${rich(r.text, roPlay(model, from))}</p>
 <dl class="facts"><dt>Rarity</dt><dd>${a(from, `relics/index.html?rarity=${r.def.rarity}`, esc(cap(relicRarity(r.def.rarity))))}</dd></dl>
-${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div></div>${askedOf(model, from, pageOf({ kind: "trophy", id: r.def.id }), `r:${r.slug}`, "Questions")}
+${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div></div>${askedOf(model, from, pageOf({ kind: "trophy", id: r.def.id }), `r:${r.slug}`, "Questions")}${r.def.line === undefined ? "" : `\n<p>${esc(r.def.line)}</p>`}${basedOnLine(from, r.def.id)}
 ${comesFrom(model, plan, from, `r:${r.def.id}`) ?? (kin.length === 0 ? "" : `<h2>More ${esc(relicRarity(r.def.rarity))} ${esc(relicsWord(model))}</h2><ul class="strip">${kin.map((k) => `<li>${a(from, relicPath(k), `${picture(k.art, "", "pic-thumb pic-relic")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="r:${esc(k.slug)}"`)}</li>`).join("")}</ul>`)}`;
   return page({ path: from, title: r.def.name, kind: `${cap(relicRarity(r.def.rarity))} ${relicOne(model)}`, crumbs: [["index.html", "Wiki"], ["relics/index.html", Relics(model)]], body });
 }

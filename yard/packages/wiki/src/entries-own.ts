@@ -28,6 +28,9 @@ export type OwnFoe = {
   readonly from?: { readonly says: string; readonly page: string };
 };
 
+/** A relic with a story of its own: what is told of it, and the work it is taken from with that work's page outside the game. */
+export type OwnRelic = { readonly told?: readonly string[]; readonly source?: { readonly says: string; readonly page: string } };
+
 export type OwnEntries = {
   readonly say?: Say;
   readonly sections?: Readonly<Partial<Record<SectionId, Section>>>;
@@ -86,6 +89,7 @@ export type OwnEntries = {
   readonly beside?: Readonly<Partial<Record<Address, string>>>;
 
   readonly foes?: Readonly<Record<string, OwnFoe>>;
+  readonly relics?: Readonly<Record<string, OwnRelic>>;
   /** What foes have their eye on, by id: "your front carriage". */
   readonly aims?: Readonly<Record<string, string>>;
   /** What a sign over a foe has its eye on, by an id of `aims`; read from each of its turns. */

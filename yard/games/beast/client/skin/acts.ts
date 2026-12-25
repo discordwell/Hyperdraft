@@ -36,8 +36,8 @@ export type CardAct = {
 /** How long a whole act runs, and how far in its blow lands, the moment the card's first effect shows (ms at Normal). */
 export const ACT_MS = 640;
 export const ACT_LEAD = 320;
-/** How long he chases what ran in, home behind it: its own run (at most 900, the shell's `walkMs`), and he is home with it. */
-export const CHASE_MS = 900;
+/** How long he goes after what ran in, as far as the cage's door, sees it in there and walks home (as asked, 2026-12-25). It holds up nothing: his next card has him from where he is. */
+export const CHASE_MS = 2000;
 
 /** A card's own act, by its key (mechanics/cage/pool). */
 export const ACTS: Readonly<Record<string, CardAct>> = {
@@ -225,7 +225,7 @@ const FAMILY: Readonly<Record<string, CardAct>> = {
   variety: { motion: "wave", stand: "home" },
 };
 
-/** Acts that are no card's: he chases what ran in, home behind it, he throws the cage's door shut, the run's last blow lays him out, and a fight won has his thumb up. */
+/** Acts that are no card's: he goes after what ran in as far as the cage's door and walks home round it, he throws the cage's door shut, the run's last blow lays him out, and a fight won has his thumb up. */
 const OWN: Readonly<Record<string, CardAct>> = {
   "act:chase": { motion: "chase", stand: "home", fly: "none" },
   "act:door": { motion: "slam", hand: "door", stand: "door", fly: "bang" },

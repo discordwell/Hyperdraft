@@ -49,9 +49,9 @@ export type FoeFightOpts = {
   readonly before?: (es: EncSim, c: CageState) => void;
 };
 
-/** The kind a key names, whichever act's it is. */
+/** The kind a key names, whichever act's it is: the first where two acts have one of it, and by its whole id for the second. */
 export function thingId(key: string, game: Game = pack): EnemyId {
-  const id = (Object.keys(game.content.enemies) as EnemyId[]).find((x) => keyOf(x) === key);
+  const ids = Object.keys(game.content.enemies) as EnemyId[], id = ids.find((x) => x === key) ?? ids.find((x) => keyOf(x) === key);
   if (id === undefined) throw new Error(`no thing has the key ${key}`);
   return id;
 }
@@ -84,7 +84,10 @@ export function ownMoves(e: EnemyState): void {
   e.intent = { action: [...opener, ...then.order][0]!, hesitate: false };
 }
 
-/** A room of the Yard where the D-Class slips a door, and one where SCP-1048 does (content/act3 `hardDoor`). */
+/**
+ * A room of the Yard where the D-Class slips a door, and one where SCP-1048 does (content/act3 `hardDoor`). No room has had a D-Class at
+ * its door since 2026-12-24: a run saved with one there has it on the man himself, so `foeFight` puts it there.
+ */
 export const MOTH_SLIPS = "a3_pole";
 export const BEARS_LET_OUT = "a3_extra_dog";
 
@@ -146,6 +149,7 @@ export function foeFight(row: readonly ThingPut[], hand: readonly Entry[] = [], 
       const point = pointOf(es, c);
       // The things take up their rules as the fight opens, and then his hand is dealt.
       foesEnter(point);
+      if (opts.room === MOTH_SLIPS) for (const uid of Object.keys(c.foes ?? {})) if (c.foes![uid as never]!.ask === "moth") c.foes![uid as never]!.slips = true;
       p.hand = cards.slice(0, hand.length).map((uid) => ({ uid, paired: false }));
       points.afterDraw({ ...point, turn: 1 });
     },

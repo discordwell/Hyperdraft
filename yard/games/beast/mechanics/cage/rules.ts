@@ -19,8 +19,8 @@
 // A3 r1, P-rules (the synthesis's sections 2 and 3, its fixer's F1, F4 and F10): no power and no trophy of the probe's is
 // a switch or once a turn or a fight. Make Some Noise!, Louder!, Star Power and Scaffolding count their copies (B2 to B5);
 // Jumpy stacks (B7); Party Popper draws on every big card (B8); Everybody Back In's echo of 33 is exactly a third
-// (B12); The Bullhorn lifts every big card and an aimed card after one (B14); The Old Padlock keeps half of every door's
-// surplus, The Stick of Chalk grows with the heads past the first, and Mixed Bag pays once more for each class past the
+// (B12); The Bullhorn lifts every big card and an aimed card after one (B14); The Perfect Lock keeps half of every door's
+// surplus, The Stick of Chalk grows with the heads past the first, and Party Box pays once more for each class past the
 // first (index.ts).
 
 import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
@@ -42,7 +42,7 @@ import { cameFree, isLetIn } from "./let-in.ts";
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
 
-/** A fight's cage as it starts (13.1 `init`): no bars, no one in it, Hype at `hype` (The Biscuit Tin), nothing down; `written` things in the fight. */
+/** A fight's cage as it starts (13.1 `init`): no bars, no one in it, Hype at `hype` (The Tickle Monster), nothing down; `written` things in the fight. */
 export function emptyCage(written: number, hype: number): CageState {
   return {
     bars: 0,
@@ -163,13 +163,13 @@ export function headsIn(s: CageState, port: CagePort, ctx: RuleCtx): number {
 /** The heads a card finds in the cage: those asleep in it too (deals.ts, Shush Storage), and what is in there for good. A door, a dare and a cell count only what is shut in (`headsIn`). */
 const headsThere = (s: CageState, port: CagePort, ctx: RuleCtx): number => headsIn(s, port, ctx) + asleepIn(s) + staying(s).length;
 
-/** The heads in the cage as a card counts them: the families' `headsRead` point folded in (Tally Counter). */
+/** The heads in the cage as a card counts them: the families' `headsRead` point folded in (Platypus Accountant). */
 const headsRead = (s: CageState, port: CagePort, ctx: RuleCtx): number => {
   const n = headsThere(s, port, ctx);
   return acts("headsRead") ? at.headsRead({ s, ctx }, n) : n;
 };
 
-/** A card counts the heads in the cage: with none to count it says so (T5 r8), and what Tally Counter adds is named. */
+/** A card counts the heads in the cage: with none to count it says so (T5 r8), and what Platypus Accountant adds is named. */
 export function countHeads(s: CageState, port: CagePort, ctx: RuleCtx): number {
   const n = headsRead(s, port, ctx);
   const more = n - headsThere(s, port, ctx);
@@ -259,7 +259,7 @@ export function hypeHeld(s: CageState, port: CagePort, ctx: RuleCtx): { readonly
   return { hype, bars: Math.min(bars, hype * each) };
 }
 
-/** The health holding the door costs now (2.6): the door's price a bar short that no Hype holds, Doorstop's where he holds it. */
+/** The health holding the door costs now (2.6): the door's price a bar short that no Hype holds, Many-Armed Coat's where he holds it. */
 export function holdPrice(s: CageState, port: CagePort, ctx: RuleCtx): number {
   const bars = short(s, port, ctx) - hypeHeld(s, port, ctx).bars;
   const price = bars * (ctx.r.spare_key ? ctx.t.spareKey : ctx.t.doorPrice);
@@ -287,7 +287,7 @@ export const canHold = (s: CageState, port: CagePort, ctx: RuleCtx): boolean => 
 
 /**
  * The share, in percent, of the bars a door did not need that it leaves standing: all of them under `cellBars: "needed"`
- * or Scaffolding, half under The Old Padlock (A3 r1: every door, no first), none otherwise.
+ * or Scaffolding, half under The Perfect Lock (A3 r1: every door, no first), none otherwise.
  */
 export function spareShare(s: CageState, ctx: RuleCtx): number {
   if (ctx.t.cellBars === "needed" || s.powers.scaffold > 0) return 100;
@@ -579,7 +579,7 @@ export const ownLoud = (s: CageState, printed: number): number => Math.max(print
  * Loud 3 or more (B2), and once more for each count of Louder! this turn (B3: "for the rest of this turn"), its own
  * card's Loud among them, on the one thing that hears it then (`CageState.ear`, 2026-12-24). The counts add and never multiply (2026-12-22, the cards round's critic: two Louder!+ made a
  * Scream in the Dark+ land 63 and an Echo+ after it 318). It lands on everything not shut in, once more on a Jumpy thing for each Jumpy on it wherever it stands
- * (B7), once more in the cage under Feedback Loop, and not in the cage under Earplugs. Every loud card adds the number on its
+ * (B7), once more in the cage under The Loud Hawk, and not in the cage under Earplugs. Every loud card adds the number on its
  * speaker to the turn's Loud, once however often it lands (2026-12-24: only a Loud of 3 or more did, as it landed).
  * Party Popper draws on every card whose Loud is `popperLoud` or more (B8: no first; promise 25: no rule fires on a count
  * reaching a number, so `popperNth` and `popperCount` are read no more, and the integrator drops them from types.ts).
@@ -619,7 +619,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): { r
 
 /**
  * A noise lands on everything not shut in: once more on a Jumpy thing for each Jumpy on it, once more in the cage
- * under Feedback Loop (its price), not in a cage that does not hear it (`cageHears`), a card's own only on what hears his cards
+ * under The Loud Hawk (its price), not in a cage that does not hear it (`cageHears`), a card's own only on what hears his cards
  * this turn (this-turn.ts `hearsCards`), and as each thing's own rule hears it (cage/foes; 2026-12-22). `rough`: the part of it that may panic a thing;
  * the rest frightens it as far as its nerve; what its own rule or another's adds as it hears it is of the same kind. `each`: the Loud it lands with each time. `stray`: it is no card's own. `but`: who does not hear it, the one that makes it. Returns who heard it, by uid.
  */
@@ -790,7 +790,7 @@ export function handAtDoor(s: CageState, port: CagePort): number {
 /**
  * A door shuts on `who` (every thing in the cage, or A Hundred Days' one): its mark first, then the bars the cell takes,
  * the cell, the chassis's one `cage`, and what a door pays. A cell takes every bar, only those it needs under
- * `cellBars: "needed"` or Scaffolding, all but half the surplus under The Old Padlock (`barsLeftBy`), and none for A
+ * `cellBars: "needed"` or Scaffolding, all but half the surplus under The Perfect Lock (`barsLeftBy`), and none for A
  * Hundred Days (LN249); a held door has used every bar. Scaffolding's copies put up their bars as such a door shuts (B5,
  * ops/build.ts `doorBars`). Ring Light and The Crowd Goes Wild pay on every door; every door readies The
  * Stick of Chalk's Fright for each head it shut in for his next card.
@@ -811,6 +811,9 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   // Every door but A Hundred Days' shuts on the whole cage, so its push is the cage's.
   const push = how.own !== null ? 0 : cagePush(s, port, ctx);
   const beside = how.own !== null ? 0 : besideBars(s, port, ctx);
+  // What The Architect had them push less, and the bars The Perfect Lock leaves: each works at a door alone, so the door tells it.
+  const less = how.own === null && ctx.r.clown_car ? cagePush(s, port, { ...ctx, r: { ...ctx.r, clown_car: false } }) - push : 0;
+  const stays = how.own === null && !how.held && ctx.r.padlock && spareShare(s, ctx) < 100 ? shareFloor(Math.max(0, s.bars - Math.max(0, push - beside)), spareShare(s, ctx)) : 0;
   const panic = panicIn(s);
   for (const { uid, kind } of slipped) getOut(s, port, ctx, uid, { foe: uid, kind });
   if (who.length === 0) {
@@ -843,6 +846,8 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   else port.emit("shut", views.length);
   // The cell takes its bars, said where it takes them (T5 r7, looker-first-timer F1: the bars were gone with no line).
   if (before > s.bars) port.emit("taken", before - s.bars);
+  if (less > 0) port.emit("trophies:clown_car", less);
+  if (stays > 0) port.emit("trophies:padlock", stays);
   if (how.own === null && s.powers.scaffold > 0) addBars(s, port, ctx, doorBars(s));
   // The Hard tuning (2026-12-22): what the Doorman Unlocked let in is part of him, so each one shut in frightens him. Those
   // loose are read before the chassis cages anyone: the Doorman's own first cell brings his second form in.
@@ -1388,7 +1393,7 @@ function prize(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
 /**
  * The end of the turn (2.5, 2.6; 13.1 `hooks.turnEnd`): fork left's rule on the things left loose; then an empty cage
  * keeps its bars; bars that cover the push shut the door (one cell, the bars it takes under `cellBars`, Scaffolding and
- * The Old Padlock; Ring Light, The Crowd Goes Wild and The Stick of Chalk); a short cage under `hold` is held for its
+ * The Perfect Lock; Ring Light, The Crowd Goes Wild and The Stick of Chalk); a short cage under `hold` is held for its
  * price, past Block, and shuts; under `press` it bursts (everything out at `burstBps` of its nerve with no panic,
  * Cornered once more, each breaking the bars still up with its hits on the things' turn: `burst`, `breakBars`). Its mark is appended to `s.marks` before anyone is caged.
  * What runs in as the turn ends runs in before the bars are counted (cage/foes), so nothing is in the cage over the
@@ -1433,7 +1438,7 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
     // The hold first, then the health it costs, told once by the chassis's line (T5 r7, looker-screen S4: the price was
     // told twice, the loss before the hold).
     const paid = holdPrice(s, port, ctx);
-    // Doorstop names itself where it sets the price (T5 r9, looker-screen S5).
+    // Many-Armed Coat names itself where it sets the price (T5 r9, looker-screen S5).
     if (ctx.r.spare_key && paid > 0) port.emit("spareKey", ctx.t.spareKey);
     const { hype } = hypeHeld(s, port, ctx);
     s.hype -= hype;
@@ -1455,14 +1460,14 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
  * stacks sized again from its new intent.
  */
 export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn: number): void {
-  // The Biscuit Tin's Hype, set as the fight starts, is said as its first turn starts (T5 r7, looker-screen S2).
+  // The Tickle Monster's Hype, set as the fight starts, is said as its first turn starts (T5 r7, looker-screen S2).
   if (turn === 1 && ctx.r.biscuit && s.hype > 0) port.emit("tinHype", s.hype);
   s.noise = 0;
   s.louder = 0;
   delete s.ear;
   delete s.leftAlone;
   s.megaphone = 0;
-  // Clipboard's cards come before the first deal. Regression (2026-12-24): Extra! Extra! did not count them.
+  // The Eye Pods's cards come before the first deal. Regression (2026-12-24): Extra! Extra! did not count them.
   s.drawn = turn === 1 ? port.handSize() : 0;
   delete s.tookNow;
   s.popperCount = 0;

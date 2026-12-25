@@ -30,14 +30,20 @@ const FEEDING: OneHand = {
   ],
 };
 
+/** Act 1's four, 13 of push together since 2026-12-24 where it was 15: the bars that stand hold the first two and some, as in the Yard. */
+const DINNER: OneHand = { ...FEEDING, bars: 8 };
+
 /**
  * The Canteen, Act 2's. Its smallest asks 9 Fright, and one careful hand in seven had not so much and left with nothing, so
- * it comes in with 2 on it. At the back is D-9341, soon frightened and the hardest push of the four:
- * with seven bars up, all four in one cage is the daring player's step. Counted over 96 dealt hands (2026-12-22): one, two,
- * three and four in 90, 54, 29 and 9 of a hundred for a careful player, and 93, 61, 39 and 21 for a daring one, who pays 15
- * health for the fourth where he pays. With a guard at the back and ten bars it was 85, 57, 29 and 15, and 85, 58, 33 and 18.
+ * it comes in with 2 on it. At the back is the one that takes most to frighten and pushes hardest: with seven bars up, all four in
+ * one cage is the daring player's step. Counted on 40 dealt hands of real Hard runs (2026-12-24), of every way to play them: one,
+ * two, three and four can be had in 98, 68, 30 and 10 of a hundred behind a door that shuts by itself, and in 98, 78, 53 and 30 by
+ * one who holds the door for up to 15 health. With the people who slept there before it was 98, 68, 30 and 5, and 98, 75, 55 and 18.
  */
 const CANTEEN: OneHand = { ...FEEDING, bars: 7, dreams: 2 };
+
+/** Four Bowls, Act 3's: the door at the front dreams badly, so one hand in Hard's Yard, where they all have more nerve, still has two in as often as one (2026-12-24). */
+const BOWLS: OneHand = { ...FEEDING, dreams: 8 };
 
 /**
  * Three asleep on what they found, each on another prize, and the trophy under the one that takes the best hand. With a
@@ -45,13 +51,13 @@ const CANTEEN: OneHand = { ...FEEDING, bars: 7, dreams: 2 };
  * which is a gift (counted 2026-12-22).
  */
 const LOST: readonly RungPay[] = [{ pays: "money", n: PURSE }, { pays: "off" }, { pays: "trophy", of: 1 }];
-/** The bars that stand there hold what sleeps on the purse, and no more. */
-const lost = (on: readonly EnemyId[]): OneHand => ({ bars: 4, rungs: LOST.map((pays, i) => ({ at: on[i]!, pays })) });
+/** The bars that stand there hold what sleeps on the purse, on Hard too, and no more: Act 2's is a gull, which pushes 5. */
+const lost = (on: readonly EnemyId[], act: ActNo): OneHand => ({ bars: act === 2 ? 6 : 4, rungs: LOST.map((pays, i) => ({ at: on[i]!, pays })) });
 
-/** Each kind's cage data, by its things. In Lost Property the two big ones keep the question they ask anywhere, and what sleeps on the purse asks none; in the Copy Room the Wrong Copy alone keeps its own; in the others only nerve and push count. */
+/** Each kind's cage data, by its things. In Lost Property the two big ones keep the question they ask anywhere, and what sleeps on the purse asks none, and in the Yard none of them does: a parked truck would lean on the bars in its sleep, and the dog would fetch (2026-12-24). In the Copy Room the Wrong Copy alone keeps its own; in the others only nerve and push count. */
 const ROOMS: Readonly<Record<OneHandRoom, (things: readonly EnemyId[], act: ActNo) => Pick<CaseData, "oneHand" | "plain">>> = {
-  feeding: (things, act) => ({ oneHand: act === 2 ? CANTEEN : FEEDING, plain: things }),
-  lost: (things) => ({ oneHand: lost(things), plain: things.slice(0, 1) }),
+  feeding: (things, act) => ({ oneHand: act === 1 ? DINNER : act === 2 ? CANTEEN : BOWLS, plain: things }),
+  lost: (things, act) => ({ oneHand: lost(things, act), plain: act === 3 ? things : things.slice(0, 1) }),
   more: (things) => ({ oneHand: ONE_MORE, plain: things }),
   copies: (things) => ({ oneHand: copyRoom(things), plain: things.slice(0, 2) }),
   lift: (things, act) => ({ oneHand: act === 1 ? SERVICE_LIFT : GOODS_LIFT, plain: things }),

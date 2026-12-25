@@ -38,6 +38,7 @@ import { ownMoves } from "../../test/helpers/foe-fight.ts";
 import { events, stops } from "../../wiki/events.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { T, terms } from "../../wiki/terms.ts";
+import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { bagTip } from "../bag.tsx";
 import { likes, watching } from "../dress.tsx";
 import { lastCaseOf } from "../behind.ts";
@@ -57,7 +58,7 @@ const compiled = compileTerms(terms, client.words.title);
 /** The moths' room with a starter-like hand, his health full. */
 function moths(): GameState {
   const deck = ["surprise", "surprise", "surprise", "put_up_bars", "duck", "hello", "surprise", "put_up_bars", "duck", "surprise"].map((k) => ({ card: kindId(k as never), upgraded: false }));
-  return encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
+  return encounterState(asItWas(game), { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
 }
 
 function page(state: GameState, size: { readonly w: number; readonly h: number }, form?: "phone"): string {
@@ -248,7 +249,7 @@ describe("a thing's wiki page", () => {
 
 /** A room's fight with these cards in hand, and with these played. */
 function roomWith(key: string, deck: readonly KindKey[], plays: readonly (readonly [KindKey, number | null])[] = []): GameState {
-  let s = encounterState(game, { caseId: pieceCaseId({ key }), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, 1);
+  let s = encounterState(asItWas(game), { caseId: pieceCaseId({ key }), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, 1);
   for (const [k, at] of plays) {
     const hand = s.screen.screen === "encounter" ? s.screen.enc.piles.hand : [];
     const legal = legalActions(game, s).find((l) => l.action.t === "play" && l.action.target === at && hand.some((h) => h.uid === (l.action as Extract<Action, { t: "play" }>).card && s.run.deck[h.uid]!.card === kindId(k)));

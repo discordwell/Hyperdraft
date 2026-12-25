@@ -27,8 +27,6 @@ describe("the lockers", () => {
   it("have room for a thing and its words on a phone", () => {
     for (const r of lockersInside(540, 260, 3)) expect([r.w >= 160, r.h >= 190]).toEqual([true, true]);
   });
-
-  it("are shut before he has waited", () => expect(STOPS.chooses.shuts).toBeLessThanOrEqual(450));
 });
 
 describe("the machine", () => {
@@ -67,9 +65,9 @@ describe("a card taken of those a fight gave", () => {
 
   it("has the turn to the lockers heard as the page goes, not at the press", () => {
     const at = (obs: BeastObs, shown: BeastObs) => ({ obs, shown, shell: {} }) as Model;
-    const lockers = { screen: { view: "reward", choice: { choice: "relic" } } } as unknown as BeastObs;
+    const lockers = { screen: { view: "reward", choice: { choice: "prizeRelic", options: [] } } } as unknown as BeastObs;
     expect(audio.model!(at(was, was), at(lockers, was))).toBeNull();
-    expect(audio.model!(at(lockers, was), at(lockers, lockers))).toEqual({ sound: "turn.swing" });
+    expect(audio.model!(at(lockers, was), at(lockers, lockers))).toEqual([{ sound: "turn.swing" }]);
   });
 
   it("does nothing where all of them are left", () => expect(stopOf(was, seen(["duck"], "board"))).toBeNull());

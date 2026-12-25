@@ -73,7 +73,8 @@ describe.each(["regular", "hard"] as const)("turn one in Act 1 on %s", (difficul
       const said = signs(first);
       expect(first.run.hp - endTurn(first).run.hp, p.key).toBe(said.reduce((n, x) => n + x.hits, 0));
       const second = signs(endTurn(first));
-      for (const [i, x] of said.entries()) if (x.winds !== null) expect([p.key, second[i]!.hits, second[i]!.winds]).toEqual([p.key, x.winds, null]);
+      // SCP-650 is in the cage and out of it again by then, for no card made a sound, and hits harder (test/got-out.test.ts).
+      for (const [i, x] of said.entries()) if (x.winds !== null && p.things[i] !== "tapper") expect([p.key, second[i]!.hits, second[i]!.winds]).toEqual([p.key, x.winds, null]);
     }
   });
 });
@@ -96,22 +97,22 @@ describe.each(["regular", "hard"] as const)("a plain room of Act 1's first four 
   });
 });
 
-// 2026-12-22: both hands of Cell Nine wound up on turn one and struck together on turn two, for 26, or 38 after a burst
-// cage, and took 28 of a hurt man's 34.
-describe.each(["regular", "hard"] as const)("Cell Nine on %s", (difficulty) => {
-  it("has its two hands strike one after the other, each when its sign says", () => {
+// 2026-12-22: the first two of a last guard post wound up on turn one and struck together on turn two, for 26, or 38 after a burst
+// cage, and took 28 of a hurt man's 34. It was Cell Nine's; the two at the ends of the block in Knock, Knock wind up so now.
+describe.each(["regular", "hard"] as const)("Knock, Knock on %s", (difficulty) => {
+  it("has the two of them strike one after the other, each when its sign says", () => {
     const texts: string[][] = [];
     const coming: number[] = [];
-    let s = enter("cell_nine", difficulty);
+    let s = enter("third_chair", difficulty);
     for (let t = 0; t < 3; t++) {
       texts.push(view(s).enemies.map((e) => e.intent!.text));
       coming.push(view(s).incoming.total);
       s = endTurn(s);
     }
-    const blow = signs(enter("cell_nine", difficulty))[0]!.winds!;
-    expect(texts[0]).toEqual([`Brace the Shield: winds up, and hits for ${blow} next turn`, `Brace the Shield: winds up, and hits for ${blow} the turn after next`]);
-    expect(texts[1]).toEqual([`Bash and Shoot ${blow}`, `Brace the Shield: winds up, and hits for ${blow} next turn`]);
-    expect(texts[2]![1]).toBe(`Bash and Shoot ${blow}`);
+    const blow = signs(enter("third_chair", difficulty))[0]!.winds!;
+    expect(texts[0]).toEqual([`Look Round the Door: winds up, and hits for ${blow} next turn`, `Look Round the Door: winds up, and hits for ${blow} the turn after next`]);
+    expect(texts[1]).toEqual([`Out of Both Doorways ${blow}`, `Look Round the Door: winds up, and hits for ${blow} next turn`]);
+    expect(texts[2]![1]).toBe(`Out of Both Doorways ${blow}`);
     expect(coming.slice(0, 2)).toEqual([0, blow]);
     expect(coming[2]).toBeLessThanOrEqual(20);
   });
@@ -132,11 +133,11 @@ describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficul
   });
 });
 
-// 2026-12-22: two rooms where a run lost most of its health on turn two, as everything in them struck together.
+// 2026-12-22: rooms where a run lost most of its health on turn two, as everything in them struck together.
 describe.each(["regular", "hard"] as const)("one after the other on %s", (difficulty) => {
   it.each([
-    ["barricade", [0, 15, 21]],
-    ["a3_storm_drains", [6, 17, 20]],
+    ["showers", [4, 21, 20]],
+    ["chairs", [3, 20, 17]],
   ] as const)("%s has one more thing strike each turn", (key, hits) => {
     const came: number[] = [];
     let s = noDoor(enter(key, difficulty));
@@ -148,28 +149,28 @@ describe.each(["regular", "hard"] as const)("one after the other on %s", (diffic
   });
 });
 
-// 2026-12-22: a moth and a walker hit for 15 there on turn one. Now the crawler alone does, for what a Duck stops, and the
-// SCP-4975 says its blow two turns ahead, so both are for the wall that has to stand by the third.
-describe.each(["regular", "hard"] as const)("The Old Watchtower on %s", (difficulty) => {
-  it("has the crawler hit for 5 on turn one, and the old one say from then on the blow it lands on turn three", () => {
-    const first = enter("a3_watchtower", difficulty);
-    const second = endTurn(first);
-    const third = endTurn(second);
-    expect(signs(first).map((x) => x.hits).slice(0, 2)).toEqual([0, 5]);
-    const blow = signs(third)[0]!.hits;
-    expect(blow).toBeGreaterThan(10);
-    expect([first, second, third].map((s) => view(s).enemies[0]!.intent!.text)).toEqual([
-      `Click, Click: winds up, and hits for ${blow} the turn after next`,
-      `Click, Click: winds up, and hits for ${blow} next turn`,
-      `The Clicking Stops ${blow}`,
-    ]);
+// 2026-12-22: a moth and a walker hit for 15 there on turn one, and all at once in the drains. Since 2026-12-24 one of SCP-1568 and the
+// door at the tower's foot does, for what a Duck stops, one of the three out of the puddle, and Nine-Tailed Fox one after the other.
+describe.each(["regular", "hard"] as const)("what hits on turn one in Act 3's other rooms on %s", (difficulty) => {
+  it.each([
+    ["a3_watchtower", [[0, 8], [5, null]]],
+    ["a3_storm_drains", [[7, null], [0, 7], [0, 7]]],
+    ["a3_floodlights", [[6, null], [0, 6], [0, 6]]],
+    ["a3_pole", [[8, null], [0, 12]]],
+    ["a3_gatehouse", [[8, null], [0, 10], [0, 8]]],
+    ["a3_kennels", [[5, null], [0, 10], [5, null]]],
+  ] as const)("%s", (key, want) => {
+    const first = enter(key, difficulty);
+    expect(signs(first, true).map((x) => [x.hits, x.winds])).toEqual(want);
+    // And what a sign said a turn ahead is what comes.
+    for (const [i, x] of signs(first).entries()) if (x.winds !== null) expect(signs(endTurn(first))[i]!.hits).toBe(x.winds);
   });
 });
 
-// Regression (the players' runs, 2026-12-22): on First One Out's second turn the big one rolled over as the moth dived, 25
+// Regression (the players' runs, 2026-12-22): on First One Out's second turn the big one rolled over as the one beside it hit, 25
 // at once with no more warning than any move has. The room cost 18 health and ended 12 of the 113 runs that met it.
 describe.each(["regular", "hard"] as const)("First One Out on %s", (difficulty) => {
-  it("has SCP-2662 say its roll a whole turn before it, in a turn only the moth hits in", () => {
+  it("has SCP-2662 say its roll a whole turn before it, in a turn only the truck hits in", () => {
     const seen: (readonly [string, number, number | null])[] = [];
     let s = enter("a3_first_out", difficulty);
     for (let t = 0; t < 3; t++) {
@@ -183,25 +184,25 @@ describe.each(["regular", "hard"] as const)("First One Out on %s", (difficulty) 
 
 describe("a thing that winds up", () => {
   it("says so as it does it, once each, for what it will hit for", () => {
-    const s = enter("guards", "regular");
+    const s = enter("third_chair", "regular");
     const said = flat(act(s, "endTurn:press", game).events).flatMap((e) => signIn(e) ?? []);
-    expect(said.map((x) => [x.foe, x.kind, x.n])).toEqual(view(s).enemies.map((e, i) => [e.uid, i === 0 ? "winds" : "windsLong", 15]));
+    expect(said.map((x) => [x.foe, x.kind, x.n])).toEqual(view(s).enemies.map((e, i) => [e.uid, i === 0 ? "winds" : "windsLong", 12]));
   });
 
   it("goes round its own order from the start once the blow is done, and says the wind-up on the screen", () => {
-    let s = enter("guards", "regular");
-    expect(view(s).enemies.map((e) => e.intent!.text)).toEqual(["next turn", "the turn after next"].map((when) => `Shake Out the Net: winds up, and hits for 15 ${when}`));
+    let s = enter("third_chair", "regular");
+    expect(view(s).enemies.map((e) => e.intent!.text)).toEqual(["next turn", "the turn after next"].map((when) => `Look Round the Door: winds up, and hits for 12 ${when}`));
     expect(view(s).incoming).toMatchObject({ total: 0 });
     const names: string[] = [];
     for (let t = 0; t < 4; t++) {
       s = endTurn(s);
       if (s.screen.screen === "encounter") names.push(view(s).enemies[0]!.intent!.name);
     }
-    expect(names).toEqual(["Baton and Net", "Baton", "Throw the Net", "Baton"]);
+    expect(names).toEqual(["Out of Both Doorways", "Step Out", "Both Doorways", "Lean Through"]);
   });
 });
 
-// 2026-12-22: all three dogs, and all three crawlers, hit on the act's first turn, for 15 and 21, and test players' Hard runs
+// 2026-12-22: all three that stood in each hit on the act's first turn, for 15 and 21, and test players' Hard runs
 // lost 20 and 24 health in those rooms.
 describe.each(["regular", "hard"] as const)("Act 3's first room on %s", (difficulty) => {
   it("has one thing hit on turn one, for what a Duck stops, and the others hit next turn for just what their signs said", () => {
@@ -220,27 +221,14 @@ describe.each(["regular", "hard"] as const)("Act 3's first room on %s", (difficu
 
 // 2026-12-23: Law's Left Hand was the only thing in it, and no deck lost more than a health or two to him.
 describe.each(["regular", "hard"] as const)("No Such Department on %s", (difficulty) => {
-  it("has Law's Left Hand alone hit on turn one, and both swarms next turn for just what their signs said", () => {
+  it("has the Researcher alone hit on turn one, and both swarms next turn for just what their signs said", () => {
     const first = enter("a2_department", difficulty);
-    expect(signs(first, true).map((x) => [x.hits, x.winds])).toEqual([[0, 9], [4, null], [0, 9]]);
-    expect(signs(endTurn(first), true).slice(0, 3).map((x) => x.hits)).toEqual([9, 4, 9]);
+    expect(signs(first, true).map((x) => [x.hits, x.winds])).toEqual([[0, 9], [6, null], [0, 9]]);
+    expect(signs(endTurn(first), true).slice(0, 3).map((x) => x.hits)).toEqual([9, 7, 9]);
   });
 });
 
-// 2026-12-22: the second pair both bit the turn they came in, on top of the last bites of the first.
-describe.each(["regular", "hard"] as const)("The Kennels on %s", (difficulty) => {
-  it("has one of the second pair bite as it comes in, and the other growl for just what it then snaps for", () => {
-    const s = edit(noDoor(enter("a3_kennels", difficulty)), (es, cage) => {
-      for (const e of es.enc.enemies) putIn(es, cage, e.uid);
-      cage.bars = 40;
-    }, game);
-    const second = endTurn(s);
-    expect(signs(second, true)).toEqual([{ name: "Show Its Teeth", hits: 5, winds: null }, { name: "Growl Low", hits: 0, winds: 12 }]);
-    expect(signs(endTurn(second), true).map((x) => x.hits)).toEqual([12, 12]);
-  });
-});
-
-// 2026-12-22: SCP-079 and SCP-682 each opened on 20 with their two crawlers, in the rooms that ended eleven of the
+// 2026-12-22: SCP-079 and SCP-682 each opened on 20 with the two beside them, in the rooms that ended eleven of the
 // twenty-five test runs that entered them.
 describe.each(["regular", "hard"] as const)("SCP-079's room and SCP-682's on %s", (difficulty) => {
   it("have two things hit on turn one, for 10 together, and the third hit next turn for just what its sign said", () => {

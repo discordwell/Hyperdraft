@@ -194,12 +194,14 @@ describe("a fight's own room", () => {
     makeWorld(place, false);
     return made.find(({ canvas }) => canvas.width > 2000)!.done.join("\n");
   };
-  it("is a place of its own for every fight told in one, each with a wall like no other's", () => {
+  /** The wall and what moves before it: two rooms may be one corner of the block, with somebody else's shadow running there. */
+  const paintedOf = (place: string): string => { wallOf(place); return made.map(({ done }) => done.join("\n")).join("\n"); };
+  it("is a place of its own for every fight told in one, each painted like no other", () => {
     const hall = wallOf(look.backdrop("beast_monitor" as CaseId));
     expect(hall).toContain("DEEP CELLS");
     const cases = Object.keys(ROOMS) as CaseId[];
     expect(cases.filter((c) => roomNamed(look.backdrop(c)) === null)).toEqual([]);
-    const walls = new Map(cases.map((c) => [ROOMS[c]!, wallOf(look.backdrop(c))] as const));
+    const walls = new Map(cases.map((c) => [ROOMS[c]!, paintedOf(look.backdrop(c))] as const));
     for (const [room, wall] of walls) expect(wall, room).not.toContain("DEEP CELLS");
     expect(new Set(walls.values()).size).toBe(walls.size);
   });

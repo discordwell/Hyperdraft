@@ -1,18 +1,20 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
-import { swing, type Part } from "../moves.ts";
+import { bounces, seldom, swing, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { dusk } from "./strokes.ts";
+import { ball, disc, dusk } from "./strokes.ts";
 
-// The gym (2026-12-23): bars up every wall, ropes from the ceiling, a floor with lines on it, and a hoop with a left shoe
-// stuck in its net. The rest of the shoes are down here, still hopping.
+// The gym (2026-12-24, asked for so): bars up every wall, ropes from the ceiling, a floor with lines on it, and a hoop whose
+// net hangs in strips. Under its lamp a ball bounces, with nobody there.
 
 const { deep, light, signal } = ROOM_INKS.gym;
 
 /** The hoop: its ring's middle, and its board. */
-const RING = { x: -560, y: 300 } as const;
+const RING = { x: -330, y: 300 } as const;
 const BOARD = { x: RING.x - 165, y: 78, w: 330, h: 206 } as const;
 /** The ropes that hang free, how long each is, and when in its swing each is. */
-const ROPES = [{ x: -160, long: 330, late: 0 }, { x: 830, long: 372, late: 0.3 }] as const;
+const ROPES = [{ x: 398, long: 330, late: 0 }, { x: 868, long: 372, late: 0.3 }] as const;
+/** The ball: where it lies, right of the cage and short of the first figure on a desk and on a phone. */
+const BALL = { x: -262, r: 40 } as const;
 const WOOD = ["#f6cf8a", "#d9a254", "#a86f30", "#6b421b"] as const;
 
 /** Bars up the wall between two posts. */
@@ -48,24 +50,23 @@ function hoop(b: Brush, pen: Pen): void {
   pen.strokeStyle = signal;
   pen.lineWidth = 11;
   pen.strokeRect(RING.x - 56, y + 74, 112, 92);
-  // The shoe, stuck heel up, and the net round it.
-  b.round(RING.x - 30, y + h - 20, 60, 34, 6, "#c9442a");
-  pen.save();
-  pen.translate(RING.x + 2, RING.y + 40);
-  pen.rotate(-0.95);
-  b.form("#2459c4", "M-48 -8C-52 -24 -36 -30 -16 -34C-4 -38 2 -48 10 -54L38 -50C42 -34 42 -18 40 -8Z", 0, 14, 1.7);
-  b.form("#ffffff50", "M-43 -14C-44 -24 -32 -27 -14 -30L-8 -26C-20 -20 -36 -22 -43 -14Z", 0, 14, 1.7);
-  b.form("#fff8e8", "M-51 -10H42V0H-48C-52 -2 -53 -6 -51 -10Z", 0, 14, 1.7);
-  for (const [lx, ly] of [[-8, -35], [0, -41], [7, -48]] as const) b.stroke("#fff8e8", 6, [(lx - 5) * 1.7, 14 + (ly - 2) * 1.7], [(lx + 9) * 1.7, 14 + (ly + 7) * 1.7]);
-  pen.restore();
-  const { x: cx, y: cy } = RING, foot = cy + 132;
-  for (let k = 0; k <= 8; k++) {
-    const u = k / 4 - 1, v = Math.min(1, Math.max(-1, u + 0.25)), q = Math.min(1, Math.max(-1, u - 0.25));
-    b.stroke("#fffdf2d0", 3.4, [cx + u * 82, cy + 8], [cx + v * 66, cy + 50], [cx + u * 54, cy + 90], [cx + v * 46, foot]);
-    b.stroke("#fffdf2d0", 3.4, [cx + u * 82, cy + 8], [cx + q * 66, cy + 50], [cx + u * 54, cy + 90], [cx + q * 46, foot]);
+  // The net: strips of its mesh, each cut off at its own length, apart from one another.
+  const { x: cx, y: cy } = RING;
+  for (const [u, long, off] of [[-0.82, 4, -26], [-0.42, 2, 8], [-0.04, 5, -12], [0.36, 1, 4], [0.76, 4, 22]] as const) {
+    const at = (k: number, side: number): readonly [number, number] => [cx + u * (84 - k * 3) + off * (k / long) ** 2 + (k % 2 === 1 ? side * 15 : 0), cy + 8 + k * 21];
+    for (const [ink, w] of [["#2b4638", 9], ["#fffdf2", 5]] as const) for (const side of [-1, 1]) b.stroke(ink, w, ...Array.from({ length: 2 * long + 1 + (side > 0 ? 1 : 0) }, (_, k) => at(k, side)));
   }
   pen.lineWidth = 13;
   for (const [ink, off] of [["#8c2412", 5], ["#ff6b35", 0]] as const) { pen.strokeStyle = ink; pen.beginPath(); pen.ellipse(cx, cy + off, 88, 17, 0, 0, 7); pen.stroke(); }
+}
+
+/** The ball, about its middle. */
+function round(b: Brush, pen: Pen): void {
+  const { r } = BALL;
+  disc(pen, 0, 0, r, ball(pen, 0, 0, r, "#ffc27a", "#f07a2c", "#a8421a", "#5a2010"));
+  b.within(new Path2D(`M${-r} 0A${r} ${r} 0 1 1 ${r} 0A${r} ${r} 0 1 1 ${-r} 0Z`), () => {
+    for (const d of [`M${-r} 5Q0 17 ${r} 1`, `M-5 ${-r}Q8 0 -3 ${r}`, `M-30 ${-r}Q-2 4 -31 ${r}`, `M30 ${-r}Q10 0 33 ${r}`]) b.form("#0000", d, 0, 0, 1, ["#4a1c12", 4]);
+  });
 }
 
 function wall(pen: Pen): void {
@@ -76,7 +77,7 @@ function wall(pen: Pen): void {
   b.rect(-1920, 330, 3840, 378, b.shade(330, FLOOR, "#3f9468", "#256446"));
   b.rect(-1920, 322, 3840, 14, "#f0c14a");
   for (let k = 0; k < 60; k++) { const y = 340 + random() * 340, x = -1900 + random() * 3800; b.stroke("#1f553c60", 4, [x, y], [x + 20 + random() * 50, y - 4 + random() * 8]); }
-  for (const x of [-1860, -1380, -230, 270, 960, 1440]) bars(b, x, 430);
+  for (const x of [-1900, -1430, -960, -60, 430, 900, 1370]) bars(b, x, 430);
   dusk(pen, "11 24 20", { x: RING.x, y: 250, w: 500, h: 340 }, { top: 0.4, low: 0.42, side: 0.26, most: 0.86 });
   hoop(b, pen);
   // A lamp in a cage over it.
@@ -84,6 +85,9 @@ function wall(pen: Pen): void {
   b.oval(RING.x, 20, 62, 12, "#fffbe0");
   b.glow(RING.x, 60, 560, 330, `${light}2a`);
   b.rect(-1920, 600, 3840, 120, b.shade(600, FLOOR, `${deep}00`, `${deep}90`));
+  // Under the lamp it is light down to the boards, for the ball; its shadow stays.
+  b.shape(b.shade(20, FLOOR, `${light}48`, `${light}20`), [RING.x - 62, 20], [RING.x + 62, 20], [RING.x + 250, FLOOR], [RING.x - 190, FLOOR]);
+  b.oval(BALL.x, FLOOR - 4, 40, 6, "#0c1a14b0");
 }
 
 export const gym: Room = {
@@ -94,16 +98,17 @@ export const gym: Room = {
     float row = pos.y*2.6, lane = floor(row), along = pos.x*.3 + fract(lane*.43)*5.;
     float seam = smoothstep(0.,1.4,(.5-abs(fract(row)-.5))/fwidth(row));
     vec3 color = mix(gap, board*(.78+.44*fract(lane*.39+floor(along)*.31)), .4+.6*seam);
-    vec2 key = vec2(pos.x + 5.6, pos.y + 6.);
+    vec2 key = vec2(pos.x + 3.3, pos.y + 6.);
     color = mix(color, white, .8*line(length(key*vec2(1.,1.3)) - 4.3, .06));
     color = mix(color, blue, .8*line(length(vec2(pos.x - 3.4, (pos.y + 2.6)*1.3)) - 2.2, .06));
     color = mix(color, white, .8*line(pos.y + 1.5, .045));
-    float over = length(vec2(pos.x + 5.2, (pos.y + 4.4)*1.3));
+    float over = length(vec2(pos.x + 3., (pos.y + 4.4)*1.3));
     color *= .1 + .08*near + .24*exp(-over*over*.07);
     color += shine(pos, vec2(.004,.05)) * (.14 + .18*near);
     return color * (.95+.1*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   moves: [
     ...ROPES.map(({ x, long, late }): Part => ({ w: 80, h: long + 70, at: [x, 0], hold: [40, 0], color: "#b9bda6", does: swing({ by: 0.06, every: 6, late }), paint(pen) { pen.translate(40, 0); rope(pen, long); } })),
+    { w: 2 * BALL.r, h: 2 * BALL.r, at: [BALL.x, FLOOR - 4], hold: [BALL.r, 2 * BALL.r], fine: 1.4, falls: true, does: seldom(20, bounces({ high: 170, times: 6 })), paint(pen) { pen.translate(BALL.r, BALL.r); round(brush(pen, ROOM_INKS.gym), pen); } },
   ],
 };
