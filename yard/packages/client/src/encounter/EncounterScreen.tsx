@@ -30,7 +30,7 @@ import { Lessons } from "./Lessons.tsx";
 import { dragOf, under } from "./drag.ts";
 import type { Held } from "./places.ts";
 import { SLOT, placesOf, stopsHim, thenOf } from "./places.ts";
-import { AimLayer } from "./AimLayer.tsx";
+import { AimLayer, FirstLayer } from "./AimLayer.tsx";
 import { Along } from "./Along.tsx";
 import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
@@ -52,7 +52,7 @@ import { currentModel, encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
 import { PlayerPlate } from "./PlayerPlate.tsx";
 import type { ScreenPlan } from "./plan.ts";
-import { asLetGo, fireAsEnds, heartOf, hookAsEnds, idleOf, overHisBox } from "./plan.ts";
+import { asLetGo, fireAsEnds, firstOf, heartOf, hookAsEnds, idleOf, overHisBox } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
 import { Tune } from "./Tune.tsx";
@@ -185,6 +185,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const falls = fallsNow(m, snap, shown, clears, all);
   // Over the box that stops him his own move is struck out as it is, not gone (IntentChips.tsx).
   const moves = plan !== null && shown !== null && held !== null && stopsHim(held.zone) && held.target !== null ? overHisBox(plan, shown, held.target) : swung;
+  const first = moves === null ? [] : firstOf(moves.plan);
   return (
     <div data-region="encounter" data-ends={ending ?? undefined} data-comes={reducedMotion ? undefined : (boss ?? table ?? undefined)} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
@@ -206,9 +207,10 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       </Leaves>
       {/* Under the plates and chips, so the line never hides a number it crosses. */}
       {m.live && previewUid !== null && <AimLayer m={m} options={options} aim={aim} held={held} carried={dragging !== null} swing={swing} />}
+      {first.length > 0 && <FirstLayer m={m} first={first} />}
       <Leaves by="top">
       <SceneChips m={m} plan={shown} reduced={reducedMotion} />
-      <EnemyHits m={m} aim={aim} reduced={reducedMotion} />
+      <EnemyHits m={m} aim={aim} plan={moves} reduced={reducedMotion} />
       {settled && dragging === null && <RoomTake m={m} />}
       <Enemies m={m} aim={aim} held={shownOptions.some((o) => o.target !== null)} cut={cuts} either={either} pins={pins} off={off} ghostChips={ghosts} clears={clears} plan={moves} laidThen={laidThen} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
@@ -216,7 +218,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       </Leaves>
       <Along uids={m.pv.enemies.map((e) => e.uid)} lying={m.lying.map((d) => d.uid)} reduced={reducedMotion} />
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(swung?.plan ?? ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
-      <LineBubble m={m} />
+      <LineBubble m={m} quiet={first.length > 0 && m.layout.phone === true} />
       <Leaves by="top">
         <Tune m={m} reduced={reducedMotion} />
       </Leaves>

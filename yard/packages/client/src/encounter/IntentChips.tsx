@@ -34,7 +34,7 @@ import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import { along } from "./Along.tsx";
 import type { Chip } from "./chips.ts";
-import { HIDDEN_CHIP, countFirst, intentChips, justInTip, nextTurnChips, passes, pinChip, waitsInLine } from "./chips.ts";
+import { HIDDEN_CHIP, countFirst, goesFirstChip, intentChips, justInTip, nextTurnChips, passes, pinChip, waitsInLine } from "./chips.ts";
 import type { Deed } from "./fx/fx.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
@@ -43,19 +43,21 @@ import type { Aim } from "./targeting.ts";
 import { raisedPlayOn } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
 import type { ComingMove } from "./band.ts";
-import { boardActor, plannedIntent } from "./plan.ts";
+import { boardActor, firstOf, plannedIntent } from "./plan.ts";
 import { patternTip } from "./Pattern.tsx";
 import { AnswerSlot, BribeSlot, StopLater, Stopped, stoppedTip } from "./AnswerSlot.tsx";
 import { SecondMove } from "./SecondMove.tsx";
 import { answerFor, bribeFor, keepsHim } from "./answer.ts";
 import { dragOf } from "./drag.ts";
-import { AHEAD, APART, payRect } from "./ways.ts";
+import { AHEAD, payRect } from "./ways.ts";
 
 /** The chips' gap in a row, at u = 1. */
 const GAP = 6;
 /** The smallest a row is drawn to fit its stretch: a move's number is 12 px high then on a phone. The first man's one line stops at `SPILLS`: past that it runs out over the clear stage before him. */
 const MIN_FIT = 0.45;
 export const SPILLS = 0.6;
+/** What stays clear in a stretch beside a row of chips with a tail, at u = 1, so that it is not read as one with the next man's; where one line leaves less, they stand in two. */
+const APART = 24;
 
 /** A row as it is measured at its full size: what he does now, what follows it (the slot of what stops him, his other move, the turn after), how high it is in one line, and how high the two stand over one another. `loose`: nothing follows, and the tail is the last of what he does now. */
 export type RowSize = { readonly own: number; readonly tail: number; readonly line: number; readonly high: number; readonly loose?: boolean };
@@ -235,7 +237,8 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const idles = props.plan !== null && intent === null && him !== undefined && him.intentHidden !== true && pattern !== null && ([...pattern.opener, ...pattern.then.moves].some((x) => x.parts.length > 0) || keptWaiting(store.game.content, him.enemy));
   const pinned = props.pin ?? him?.pinned;
   const moves: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent !== null ? intentChips(intent, ctx) : idles ? [passes(null, ctx.inLine)] : []).map(stopped ? strike(m.enemyName(uid), justIn) : (c) => c).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
-  const chips = pinned === undefined ? moves : [pinChip(pinned, props.pin !== undefined), ...moves];
+  const nth = props.plan === null ? 0 : firstOf(props.plan.plan).indexOf(uid) + 1;
+  const chips = [...(nth === 0 ? [] : [goesFirstChip(nth)]), ...(pinned === undefined ? [] : [pinChip(pinned, props.pin !== undefined)]), ...moves];
   const ahead = m.enc.intentsHidden || justIn ? null : next;
   if (chips.length === 0 && ahead === null) return null;
   const stops = !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : justIn && intent?.stop !== undefined ? <Later m={m} uid={uid} move={intent} u={m.layout.u * AHEAD} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : null;

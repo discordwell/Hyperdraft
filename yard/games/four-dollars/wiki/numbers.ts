@@ -34,8 +34,10 @@ export const HARD_HP = pct(eco.hard.eliteBossHp - 10000);
 /** The act from which, on Hard, whoever shows a blow as an ordinary case closes lands it first. */
 export const LAST_BLOWS = Math.min(...Object.values(noir.content.cases).filter((c) => c.lastBlows === true).map((c) => c.act));
 
-/** How much of a man's health a symbol put on him is worth, where any goes on him in the end. */
-export const ON_HIM = has(noir.content.cases[caseId("captain_royce")]?.beats.flatMap((b) => b.steps).flatMap((s) => s.goals).flatMap((g) => (g.goal === "defeat" && g.symbolWorth !== undefined ? [g.symbolWorth] : []))[0], "worth of a symbol on the man himself");
+/** What a symbol put on somebody is worth in health, where any goes on them in the end: in Acts 1 and 2, and in Act 3. */
+const onThem = (id: string): number => has(noir.content.cases[caseId(id)]?.beats.flatMap((b) => b.steps).flatMap((s) => s.goals).flatMap((g) => (g.goal === "defeat" && g.symbolWorth !== undefined ? [g.symbolWorth] : []))[0], `worth of a symbol in ${id}`);
+export const ON_HIM = onThem("captain_royce");
+export const ON_HIM_IN_ACT_3 = onThem("the_quiet_house");
 
 /** The Drunk at which an Attack starts to miss, and at which symbols start to die. */
 export const MISS_FROM = tune.missByDrunk.findIndex((x) => x > 0);

@@ -47,7 +47,7 @@ import type { Spot } from "./places.ts";
 import { SLOT, nowKey, saidOf, useInHand } from "./places.ts";
 import { PaysNow } from "./PaysList.tsx";
 import { GoneNow, LastSwings, goneNow } from "./Says.tsx";
-import { currentModel } from "./model.ts";
+import { currentModel, laidCards, slotsShown } from "./model.ts";
 import { at } from "./place.ts";
 import { slideIn } from "./slide.ts";
 import type { PlayAfter } from "./targeting.ts";
@@ -203,7 +203,7 @@ function givesWords(face: CardFaceView): string {
  * A staged card in its slot: its picture over its symbols, the lost ones struck; its name and what pressing does in its
  * tooltip. `waste`: it comes to nothing, and why.
  */
-function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; readonly r: Rect; readonly i: number; readonly struck: ReadonlySet<number> | undefined; /** Those that earn a wild. */ readonly earns: ReadonlySet<number> | undefined; readonly waste: string | null; readonly hidden: boolean; readonly reduced: boolean; /** A card is raised that can be spent: a press here is meant for the place it lies on. */ readonly yields?: boolean }) {
+function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; readonly r: Rect; readonly i: number; /** It lies past the limit: one of them goes first for it. */ readonly past: boolean; readonly struck: ReadonlySet<number> | undefined; /** Those that earn a wild. */ readonly earns: ReadonlySet<number> | undefined; readonly waste: string | null; readonly hidden: boolean; readonly reduced: boolean; /** A card is raised that can be spent: a press here is meant for the place it lies on. */ readonly yields?: boolean }) {
   const store = useStore();
   const drag = dragOf(store);
   const { m, uid, r } = props;
@@ -225,6 +225,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       data-card-uid={uid}
       data-staged="true"
       data-slot={props.i}
+      data-past={props.past ? "true" : undefined}
       data-waste={props.waste === null ? undefined : "true"}
       aria-label={`${cardName(face)} is in a spend slot (${face.symbols.join(" ")}). ${props.waste === null ? "" : `${why} `}Press to take it back.`}
       onClick={() => {
@@ -261,7 +262,7 @@ function useToSpend(): CardUid | null {
  * a plus. Its words begin with what it costs. Regression (2026-12-24, a first player): "SPEND 2" over the second one was
  * read as a price of 2 energy.
  */
-function EmptySlot(props: { /** Its sign is drawn on it elsewhere. */ readonly bare?: boolean; readonly i: number; readonly r: Rect; readonly closes: boolean; readonly opens: boolean; /** It takes the card he has in hand, which lies in it now (`hot`), and does much there (`strong`). */ readonly lit: { readonly hot: boolean; readonly strong: boolean } | null; /** What a press does where an open choice puts a card on the case at once. */ readonly now?: () => void; /** You mean to sleep on it, and the first card spent costs you that. */ readonly wakes: boolean; readonly u: number; readonly reduced: boolean }) {
+function EmptySlot(props: { /** Its sign is drawn on it elsewhere. */ readonly bare?: boolean; readonly i: number; readonly r: Rect; readonly closes: boolean; readonly opens: boolean; /** It is past the limit: one of them goes first for a card put here. */ readonly past?: boolean; /** It takes the card he has in hand, which lies in it now (`hot`), and does much there (`strong`). */ readonly lit: { readonly hot: boolean; readonly strong: boolean } | null; /** What a press does where an open choice puts a card on the case at once. */ readonly now?: () => void; /** You mean to sleep on it, and the first card spent costs you that. */ readonly wakes: boolean; readonly u: number; readonly reduced: boolean }) {
   const store = useStore();
   const selected = useToSpend();
   const can = selected !== null;
@@ -272,6 +273,7 @@ function EmptySlot(props: { /** Its sign is drawn on it elsewhere. */ readonly b
     ? { page: "t:spend-limit", title: "Closed if you play this card", line: "Play it and you can spend one card fewer this turn." }
     : props.opens
       ? { page: "t:spend-limit", title: "Opened if you play this card", line: "Play it and you can spend one more card this turn." }
+      : props.past === true ? { page: "t:spend-limit", title: "Past your limit", line: "Put a card here, and one of them moves before your cards land." }
       : props.wakes && props.now === undefined ? { page: "t:spend", title: "Free", line: `${COSTS_TOMORROW}${can ? " Press to put the selected card here." : ""}` }
       : { page: "t:spend", title: "Free", line: can ? `${base.line} Press to put the selected card here.` : base.line };
   const tip = useTip(w, { reduced: props.reduced });
@@ -283,6 +285,7 @@ function EmptySlot(props: { /** Its sign is drawn on it elsewhere. */ readonly b
       className="enc-clip-slot"
       data-slot={props.i}
       data-cracked={props.closes ? "true" : undefined}
+      data-past={props.past === true && !props.opens && props.now === undefined ? "true" : undefined}
       data-lit={props.lit !== null ? "true" : undefined}
       data-strong={props.lit?.strong === true ? "true" : undefined}
       data-hot={props.lit?.hot === true ? "true" : undefined}
@@ -299,7 +302,7 @@ function EmptySlot(props: { /** Its sign is drawn on it elsewhere. */ readonly b
           <path d={`M${r.w * 0.2} 0L${r.w * 0.42} ${r.h * 0.45}L${r.w * 0.33} ${r.h * 0.55}L${r.w * 0.6} ${r.h}`} style={{ fill: "none", stroke: "var(--paper)", strokeWidth: 2.5 }} />
         </svg>
       ) : (
-        props.bare !== true && <Sym name={props.opens ? "plus" : "spend"} size={Math.max(12, 22 * props.u)} style={{ opacity: 0.8 }} />
+        props.bare !== true && <Sym name={props.opens ? "plus" : props.past === true ? "goesFirst" : "spend"} size={Math.max(12, 22 * props.u)} style={{ opacity: 0.8 }} />
       )}
       {props.wakes && props.lit !== null && props.now === undefined && <CostsTomorrow u={props.u} />}
       {props.i === 0 && (
@@ -318,28 +321,29 @@ const COUNTED = 6;
  * The clip where he can spend more cards than lie side by side: one place to let go on, and what is spent lies in it as
  * slips of its symbols, each taken back with a press. Its free places are dashes on it while they count.
  */
-function Slips(props: { readonly m: EncounterModel; readonly place: Rect; readonly limit: number; readonly staged: readonly CardUid[]; readonly dragged: number | null; readonly spot: Spot | undefined; readonly over: boolean; readonly cracked: number; readonly opens: number; /** What a press does where an open choice puts a card on the case at once. */ readonly now?: () => void; readonly struck: Struck["on"]; readonly earns: Struck["on"]; readonly waste: (uid: CardUid) => string | null; readonly wakes: boolean; readonly reduced: boolean }) {
+function Slips(props: { readonly m: EncounterModel; readonly place: Rect; readonly limit: number; readonly staged: readonly CardUid[]; readonly dragged: number | null; readonly spot: Spot | undefined; readonly over: boolean; readonly cracked: number; /** How many are drawn, one past the limit among them where it can be passed (model.ts `slotsShown`). */ readonly places: number; readonly opens: number; /** What a press does where an open choice puts a card on the case at once. */ readonly now?: () => void; readonly struck: Struck["on"]; readonly earns: Struck["on"]; readonly waste: (uid: CardUid) => string | null; readonly wakes: boolean; readonly reduced: boolean }) {
   const { m, place, limit, staged, spot } = props;
   const { u } = m.layout;
   const toSpend = useToSpend();
   const counted = limit <= COUNTED;
   // One free place stands behind those that are taken, or each where they count, with those a card he is about to play would open.
-  const places = Math.max(staged.length + (staged.length < limit ? 1 : 0), counted ? limit + props.opens : 0);
+  const places = Math.max(staged.length + (staged.length < limit ? 1 : 0), counted ? limit + props.opens : 0, staged.length < limit ? 0 : props.places);
   const cells = slipRects(place, places, limit);
   const drawn = counted || staged.length > 0;
   return (
     <>
-      <EmptySlot i={staged.length} r={place} closes={false} opens={false} lit={spot !== undefined ? { hot: props.over, strong: spot.strong } : null} wakes={props.wakes} u={u} reduced={props.reduced} bare={drawn} {...(props.now === undefined ? {} : { now: props.now })} />
+      <EmptySlot i={staged.length} r={place} closes={false} opens={false} past={staged.length >= limit} lit={spot !== undefined ? { hot: props.over, strong: spot.strong } : null} wakes={props.wakes} u={u} reduced={props.reduced} bare={drawn} {...(props.now === undefined ? {} : { now: props.now })} />
       {drawn &&
         cells.slice(staged.length).map((r, k) => {
           const i = staged.length + k;
+          const past = i >= limit + props.opens;
           return (
-            <span key={`place${i}`} className="enc-clip-place" data-place={i} data-cracked={i >= limit - props.cracked && i < limit ? "true" : undefined} data-opens={i >= limit ? "true" : undefined} aria-hidden="true" style={at(r, { zIndex: 2 })}>
-              <Sym name={i >= limit ? "plus" : "spend"} size={Math.min(16, r.h - 4)} />
+            <span key={`place${i}`} className="enc-clip-place" data-place={i} data-cracked={i >= limit - props.cracked && i < limit ? "true" : undefined} data-opens={i >= limit && !past ? "true" : undefined} data-past={past ? "true" : undefined} aria-hidden="true" style={at(r, { zIndex: 2 })}>
+              <Sym name={past ? "goesFirst" : i >= limit ? "plus" : "spend"} size={Math.min(16, r.h - 4)} />
             </span>
           );
         })}
-      {staged.map((uid, i) => (m.faceOf(uid) === null ? null : <SlotCard key={uid} m={m} uid={uid} r={cells[i]!} i={i} struck={props.struck.get(uid)} earns={props.earns.get(uid)} waste={props.waste(uid)} hidden={props.dragged === uid} reduced={props.reduced} yields={toSpend !== null} />))}
+      {staged.map((uid, i) => (m.faceOf(uid) === null ? null : <SlotCard key={uid} m={m} uid={uid} r={cells[i]!} i={i} past={i >= limit} struck={props.struck.get(uid)} earns={props.earns.get(uid)} waste={props.waste(uid)} hidden={props.dragged === uid} reduced={props.reduced} yields={toSpend !== null} />))}
     </>
   );
 }
@@ -371,7 +375,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const { enc, layout } = m;
   const u = layout.u;
   const pending = m.live && enc.pending !== null;
-  const staged = snap.staging.spend;
+  const staged = laidCards(snap);
   const spent = props.spend;
   const hand = useInHand(m);
   const spot = hand?.places.get(SLOT);
@@ -382,7 +386,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const more = spot?.goes.zone === "now";
   const takes = more ? limit : hand !== null && staged.includes(hand.uid) ? staged.indexOf(hand.uid) : staged.length;
   const putNow = () => void store.press(nowKey(hand!.uid, null));
-  const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0, more ? limit + 1 : 0);
+  const nSlots = Math.max(slotsShown(enc, staged.length), after?.spendLimit ?? 0, more ? limit + 1 : 0);
   const slips = layout.slips;
   const slots = slips !== undefined ? [] : (layout.phone === true ? phoneSlotRects : spendSlotRects)(layout.clip, layout.spendSlot, nSlots);
   const kinds = new Set<SymId>(kindsOf(m, spent));
@@ -465,14 +469,14 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
     <>
       {/* A press beside its slots is meant for them. */}
       <div data-region="clip" className="enc-file" onClick={() => (more ? putNow() : toSpend !== null && store.stage(toSpend))} style={at(layout.phone === true ? { x: layout.clip.x - 3, y: layout.clip.y - 5, w: layout.clip.w + 6, h: layout.clip.h + 10 } : layout.clip, { outline: over ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
-      {slips !== undefined && <Slips m={m} place={slips} limit={limit} staged={staged} dragged={dragging?.uid ?? null} spot={spot} over={over} cracked={cracked} opens={Math.max(0, (after?.spendLimit ?? 0) - limit, more ? 1 : 0)} {...(more ? { now: putNow } : {})} struck={onlyLost} earns={earns} waste={(uid) => (s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null)} wakes={wakes} reduced={reduced} />}
+      {slips !== undefined && <Slips m={m} place={slips} limit={limit} staged={staged} dragged={dragging?.uid ?? null} spot={spot} over={over} cracked={cracked} places={slotsShown(enc, staged.length)} opens={Math.max(0, (after?.spendLimit ?? 0) - limit, more ? 1 : 0)} {...(more ? { now: putNow } : {})} struck={onlyLost} earns={earns} waste={(uid) => (s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null)} wakes={wakes} reduced={reduced} />}
       {slots.flatMap((r, i) => {
         const uid = staged[i];
-        const slot = <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} lit={spot !== undefined && i === takes ? { hot: over, strong: spot.strong } : null} {...(more && i === takes ? { now: putNow } : {})} wakes={wakes} u={u} reduced={reduced} />;
+        const slot = <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit && (more || i < (after?.spendLimit ?? 0))} past={i >= limit} lit={spot !== undefined && i === takes ? { hot: over, strong: spot.strong } : null} {...(more && i === takes ? { now: putNow } : {})} wakes={wakes} u={u} reduced={reduced} />;
         if (uid === undefined || m.faceOf(uid) === null) return [slot];
         const lifted = dragging?.uid === uid;
         return [
-          <SlotCard key={uid} m={m} uid={uid} r={r} i={i} struck={onlyLost.get(uid)} earns={earns.get(uid)} waste={s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null} hidden={lifted} reduced={reduced} />,
+          <SlotCard key={uid} m={m} uid={uid} r={r} i={i} past={i >= limit} struck={onlyLost.get(uid)} earns={earns.get(uid)} waste={s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null} hidden={lifted} reduced={reduced} />,
           ...(lifted ? [slot] : []),
         ];
       })}

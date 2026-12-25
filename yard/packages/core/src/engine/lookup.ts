@@ -3,7 +3,7 @@
 // and throws.
 
 import type { CardDef, CardFace, CaseDef, Content, EnemyDef, LeadDef, RelicDef } from "../content.ts";
-import type { Brand, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyUid, LeadId, RelicId } from "../ids.ts";
+import type { Brand, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, LeadId, RelicId } from "../ids.ts";
 import { cardUid } from "../ids.ts";
 import { mechFoeReach } from "../mechanic.ts";
 import type { CardInstance, CardLifetime, EncounterState, EnemyState, GameState, RunState } from "../state.ts";
@@ -62,6 +62,9 @@ export function encSim(sim: Sim, stack: EncSim["stack"] = []): EncSim {
 
 /** Rule 129: where a card is gained (gainPlace), part of its origin. */
 export type GainPlace = Brand<string, "GainPlace">;
+
+/** Whether somebody of this origin stood there as the case opened (engine/encounter.ts `startEncounter`): not come in with a wave, nor called in. */
+export const openedWith = (origin: EnemyOrigin): boolean => /^(s\d+|joined|sent)$/.test(origin);
 
 /** Rule 129: a moment of the encounter, the turn and whose part of it, for naming what arrives or is gained in it. */
 export function momentOf(enc: EncounterState): string {
