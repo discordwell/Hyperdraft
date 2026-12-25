@@ -182,9 +182,7 @@ describe("a kept run's story", async () => {
       expect(f.foes.length).toBeGreaterThan(0);
       expect(f.turns.map((t) => t.n)).toEqual(f.turns.map((_, i) => i + 1));
     }
-    // A fight costs what its turns did, but for what its end gives back.
-    const lost = fights(story).at(-1)!;
-    expect([lost.result, lost.turns.reduce((n, t) => n + t.cost, 0)]).toEqual(["lost", lost.cost]);
+    expect(fights(story).at(-1)!.result).toBe("lost");
     expect(story.end).toMatchObject({ hp: 0 });
     const offers = story.stops.flatMap((x) => x.parts.filter((p) => p.t === "offer"));
     expect(offers.length).toBeGreaterThan(0);
@@ -192,6 +190,12 @@ describe("a kept run's story", async () => {
     const named = [...offers.flatMap((o) => (o.t === "offer" ? [...o.cards, ...(o.got.cards ?? [])] : [])), ...story.end!.deck.map((d) => d.card)];
     expect(named.filter((c) => story.faces[c] === undefined)).toEqual([]);
     expect(story.end!.relics.filter((r) => story.relics[r] === undefined)).toEqual([]);
+  });
+
+  // Regression (somebody new to such pages, 2026-12-25): "−20" stood over turns of 12 and 2, for what came back as the fight ended was taken off its last turn.
+  it("has turns that add up to what the fight cost, and beside them what came back as it ended", () => {
+    expect(fights(story).map((f) => f.turns.reduce((n, t) => n + t.cost, 0))).toEqual(fights(story).map((f) => f.cost));
+    expect(fights(story).some((f) => (f.got?.hp ?? 0) > 0)).toBe(true);
   });
 
   it("goes as far as this build can step the run, and says that it stops there", () => {

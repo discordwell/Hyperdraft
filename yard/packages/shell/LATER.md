@@ -21,3 +21,6 @@ finished, and nothing new is begun because there is room for it.) Whoever takes 
 
 **The first seconds**
 - A title's stills at 560 px wide in place of 200: 10 KB more, and sharper for the first moment (Moult's lead, ADDENDUM-644).
+
+**Code that can go**
+- The new-run page a game could draw itself (`Views.newRun`): no game has one any more. It is `askedNow` and `askedName` in `src/app/early.ts`, `newRunOf` in `early-draw.tsx`, `ASKED` in `node/early.ts`, and what the store, `App.tsx` and `starts.ts` have for it.

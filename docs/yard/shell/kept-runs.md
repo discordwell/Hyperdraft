@@ -11,8 +11,9 @@ The owner, 2026-12-24: "we should store run histories locally but only on demand
   begin with its date. The mark of a kept run is a button and opens its page. Kept runs that have no mark any more stand before
   the row as one button, `+3`.
 - **The page of a kept run** lies over whatever stands. It has the map with the way the run took and beside it every stop: what was
-  offered and what was taken, each fight with its turns and the health each of them cost. Then the deck, the relics, health and
-  gold at the end, and WHY DID I LOSE? for a lost run. SAVE AS A FILE and DELETE are on it; DELETE asks once, in its own place.
+  offered and what was taken, each fight with its turns and the health each of them cost, and beside that what the fight gave and
+  took: money, cards, health that came as it ended. Then the deck, the relics, health and gold at the end, and WHY DID I LOSE?
+  for a lost run. SAVE AS A FILE and DELETE are on it; DELETE asks once, in its own place.
 - **Nothing is taken away to make room.** Where the browser has no room for one more run, the button says so and offers the file.
   What an older build of the game stored by itself counts as kept.
 - **It stays in his browser.** RECORD RUNS in Settings says only whether runs are sent to us. With it off he can keep runs all the same.
@@ -48,7 +49,12 @@ shell would say "It beat you in act 2.", on the ending and in the mark's words.
 **The page needs nothing of you** on `packages/core`: the run is stepped once more by the build that played it, and read from what the
 page already knows (the map, rewards, shops, your names for what a button does). Fights come from the engine's `marks` and `opening`.
 A map that runs down in your game runs down there too with `kept: { map: "down" }` in `defineGame`.
-Health and gold are called there what your signs for them are called (`glyphs.health.title`): a ship's page says hull.
+Health and gold are called there what your signs for them are called (`glyphs.health.title`): a ship's page says hull. The most
+health one can have is your sign for health, small, in the outline of a large one.
+What was done at a stop is told as done ("Fixed Ollie"), in the words UNDO has for the step (`Engine.did`, else the button's own).
+
+**The buttons of that page** are quiet, in the page's own ink, and no style of the shell's stands in the way of yours: write a rule for
+`[data-region="drawer-kept"] button` in your sheet and they look as your others do.
 
 **A game with an observation of its own** has its fights there, each with its number of turns, and no map, offers or deck, till it says
 what a state of its run shows: `kept: { look: (obs) => ({ act, map, hp, most, gold, deck, relics, fight, offers }) }`. The shape is
