@@ -221,7 +221,7 @@ Two that stand and only have to get shorter: `client/encounter/announced` for wh
 - `games/four-dollars/bible/told.test.ts` is in no project of `vitest.config.ts`, so no run of the suite takes it in.
 - `games/four-dollars/art/art.test.ts` (1,605 lines) and `asks.test.ts` run only when asked for by their own config. They hold how pictures were ordered in the first week of December.
 - `noir/summons` (R6), the word scans (R31), `noir/odds`, and the figures of health and damage in `noir/content` and `noir/verify-4a/enemies` hold numbers that are tuned.
-- `client/shared/facts`, `client/stage/resolution`, `turn-length`, `title-night` hold how something was built.
+- `client/stage/resolution`, `turn-length`, `title-night` hold how something was built. (`client/shared/facts`, `client/shared/reference` and the tests of the painting tools are gone.)
 
 ## 7. Red as it stands
 
