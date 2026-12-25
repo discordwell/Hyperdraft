@@ -50,6 +50,10 @@ def main():
             url = lambda file: f'new URL("./town/{area}/{file}.webp", import.meta.url).href'
             lines.append(f'    {name}: {{ kind: "{f["kind"]}", w: {f["w"]}, h: {f["h"]}, foot: {f["foot"]}{f", window: {window}" if window else ""}, lit: {url(name)}, dark: {url(f"{name}.dark")} }},')
         lines.append("  },")
+    # One stands before every hard house (the painter's, 2026-12-25), in the pieces' own pixels.
+    men = json.loads((RUN / "plain/snowman/snowman.json").read_text())
+    for a in men: shutil.copyfile(RUN / f"plain/snowman/{a}.webp", OUT / a / "snowman.webp")
+    snowmen = "".join(f'  {a}: {{ w: {m["w"]}, h: {m["h"]}, foot: {m["foot"]}, url: new URL("./town/{a}/snowman.webp", import.meta.url).href }},\n' for a, m in men.items())
     grounds = "".join(f'  {a}: new URL("./town/{a}/ground.webp", import.meta.url).href,\n' for a in ("village", "suburb", "city"))
     (OUT.parent / "town.ts").write_text(
         "// Written by yard/games/santa/art/town.py: every painted piece of the three towns, by area and name. Its size in its own pixels (two to one of the\n"
@@ -57,6 +61,7 @@ def main():
         'export type Area = "village" | "suburb" | "city";\n'
         'export type Piece = { readonly kind: "low" | "tall" | "office" | "skylight" | "machine" | "last" | "thing" | "lamp" | "station"; readonly w: number; readonly h: number; readonly foot: number; readonly window?: readonly [number, number, number, number]; readonly lit: string; readonly dark: string };\n\n'
         f"export const GROUND: Readonly<Record<Area, string>> = {{\n{grounds}}};\n\n"
+        f"/** The one that stands before every hard house. */\nexport const SNOWMAN: Readonly<Record<Area, {{ readonly w: number; readonly h: number; readonly foot: number; readonly url: string }}>> = {{\n{snowmen}}};\n\n"
         "export const TOWN: Readonly<Record<Area, Readonly<Record<string, Piece>>>> = {\n" + "\n".join(lines) + "\n};\n")
     print(sum(f.stat().st_size for f in OUT.rglob("*.webp")) // 1024, "KB")
 

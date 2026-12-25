@@ -10,6 +10,13 @@ export const GROUND: Readonly<Record<Area, string>> = {
   city: new URL("./town/city/ground.webp", import.meta.url).href,
 };
 
+/** The one that stands before every hard house. */
+export const SNOWMAN: Readonly<Record<Area, { readonly w: number; readonly h: number; readonly foot: number; readonly url: string }>> = {
+  village: { w: 141, h: 220, foot: 214, url: new URL("./town/village/snowman.webp", import.meta.url).href },
+  suburb: { w: 168, h: 220, foot: 214, url: new URL("./town/suburb/snowman.webp", import.meta.url).href },
+  city: { w: 142, h: 220, foot: 214, url: new URL("./town/city/snowman.webp", import.meta.url).href },
+};
+
 export const TOWN: Readonly<Record<Area, Readonly<Record<string, Piece>>>> = {
   village: {
     cabin: { kind: "low", w: 392, h: 285, foot: 274, window: [181, 166, 83, 62], lit: new URL("./town/village/cabin.webp", import.meta.url).href, dark: new URL("./town/village/cabin.dark.webp", import.meta.url).href },
