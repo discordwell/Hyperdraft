@@ -198,7 +198,7 @@ MANUAL = (
         *magic_asks.CARDS,
         ("Why did my creature get bigger?", "Its card says when, or another card gave it something. With evolve it gets a counter each time a larger creature comes to your side. Counters "
          "stay, and what lasts until end of turn does not.",
-         "my creature grew by itself", "my creature got bigger when i played another one", "why does it have a plus one now"),
+         "my creature grew by itself", "my creature got bigger when i played another one", "my creature got bigger when i put another one down", "why does it have a plus one now"),
     ), "test_where_cards_go_as_the_wiki_tells_it"),
     ("winning", "Winning", (
         "Bring the other side from {LIFE} life to {ZERO}. Whoever has to draw a card and has none left loses too.",

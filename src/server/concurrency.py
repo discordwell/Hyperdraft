@@ -86,11 +86,3 @@ async def training_semaphore() -> AsyncIterator[None]:
     sem = _get_training_sem()
     async with sem:
         yield
-
-
-def reset_for_testing() -> None:
-    """Test hook: drop the cached semaphores so the next acquire re-reads env."""
-    global _ultra_sem, _repair_sem, _training_sem
-    _ultra_sem = None
-    _repair_sem = None
-    _training_sem = None

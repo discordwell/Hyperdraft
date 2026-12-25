@@ -811,10 +811,6 @@ class CombatManager:
         """Check if a creature is blocking."""
         return any(b.blocker_id == creature_id for b in self.combat_state.blockers)
 
-    def is_blocked(self, attacker_id: str) -> bool:
-        """Check if an attacker is blocked."""
-        return attacker_id in self.combat_state.blocked_attackers
-
     def get_blockers_of(self, attacker_id: str) -> list[str]:
         """Get all blockers blocking a specific attacker."""
         return [

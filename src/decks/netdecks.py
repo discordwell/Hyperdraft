@@ -435,8 +435,8 @@ _DECKS: list[_NetdeckMeta] = [
 
 # Cards cut from a served deck because only an engine change can carry them
 # (MTG-6): {deck id: [(card cut, {replacement: copies}), ...]}. Each cut keeps
-# the deck at 60 cards and its plan; every replacement carries out its text
-# (tests/test_mtg_deck_census.py). The reason for each is in its commit.
+# the deck at 60 cards and its plan; every replacement carries out its text.
+# The reason for each is in its commit.
 _CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
     # Deceit's enters triggers ask which colours paid its hybrid cost; the cast
     # path records no colours spent (src/engine/priority.py, mana.py).

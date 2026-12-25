@@ -30,7 +30,7 @@ export const SET_CODE_TO_FOLDER: Record<string, { type: 'mtg' | 'custom'; folder
 /**
  * Convert a card name to the snake_case filename format.
  */
-export function cardNameToFilename(name: string): string {
+function cardNameToFilename(name: string): string {
   return name
     .toLowerCase()
     .replace(/[',:()!."]/g, '')
@@ -145,7 +145,7 @@ export function getDepthsArtPaths(cardName: string): string[] {
  * (apostrophes, commas, colons, parens, dots, bangs), normalises whitespace
  * and hyphens to underscores, then collapses runs.
  */
-export function minecraftCardNameToFilename(name: string): string {
+function minecraftCardNameToFilename(name: string): string {
   return name
     .toLowerCase()
     .replace(/['",:().!]/g, '')

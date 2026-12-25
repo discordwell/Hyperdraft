@@ -1397,17 +1397,6 @@ class ManaSystem:
             for unit in option
         ))
 
-    def _parse_mana_abilities_from_text(self, text: str) -> list[ManaType]:
-        """The colours the mana abilities written in ``text`` can make, read
-        without a game: no "Activate only if" clause is checked, and an amount
-        that depends on the game (Bloom Tender, Pit of Offerings) adds none."""
-        produces: dict[ManaType, None] = {}
-        for ability in parse_text_abilities(text or ''):
-            read = _read_mana_text(ability.text, '')
-            for option in read.options if read else ():
-                produces.update(dict.fromkeys(option))
-        return list(produces)
-
     def get_available_mana(self, player_id: str) -> dict[ManaType, int]:
         """The most of each colour the untapped sources could make (not the
         pool): each source counts the most of that colour one tap makes, so
@@ -1992,11 +1981,6 @@ class ManaSystem:
 def parse_cost(cost_string: str) -> ManaCost:
     """Parse a mana cost string."""
     return ManaCost.parse(cost_string)
-
-
-def color_identity(cost_string: str) -> set[Color]:
-    """Get color identity from a mana cost string."""
-    return ManaCost.parse(cost_string).colors
 
 
 # ----------------------------------------------------------------------

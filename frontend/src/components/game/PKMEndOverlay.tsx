@@ -20,7 +20,7 @@ export type PKMEndCause = 'prizes' | 'no_pokemon' | 'deck_out';
  * last Prize or the loser's last Pokémon leaves play, so either of those, when
  * true, is the cause; a deck-out ends the game only at the loser's draw.
  */
-export function pkmEndCause(state: GameState): PKMEndCause | null {
+function pkmEndCause(state: GameState): PKMEndCause | null {
   const winner = state.winner;
   if (!winner) return null;
   if (state.players[winner]?.prizes_remaining === 0) return 'prizes';
@@ -37,7 +37,7 @@ export function pkmEndCause(state: GameState): PKMEndCause | null {
 }
 
 /** The cause as one sentence from `playerId`'s seat, or null when unknown. */
-export function pkmEndLine(state: GameState, playerId: string): string | null {
+function pkmEndLine(state: GameState, playerId: string): string | null {
   const cause = pkmEndCause(state);
   if (!cause) return null;
   const iWon = state.winner === playerId;

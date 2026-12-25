@@ -60,4 +60,4 @@ export const CARD_GAMES: readonly CardGame[] = [...GAMES].sort((a, b) => place(a
   .map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));
 
 /** The games whose board stands (`table/games/<id>/`): each has its box by that alone. */
-export const boxes = (drawn: (id: string) => boolean = hasModule): CardGame[] => CARD_GAMES.filter((g) => drawn(g.id));
+export const boxes = (): CardGame[] => CARD_GAMES.filter((g) => hasModule(g.id));

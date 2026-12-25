@@ -5,8 +5,6 @@
 > further down are now resolved. See **Status snapshot 2026-05-02** for
 > the current state.
 
-> The gaps of every card in the Magic decks the Draft door serves are listed in `KNOWN_GAPS` of `tests/test_mtg_deck_census.py`, each with the unit that fixes it; that test fails when one is missing or gone.
-
 ## Strict noop audit — 2026-05-16
 
 The earlier "604 bare `return []` stubs" / "573 noop" numbers cited in this
@@ -273,8 +271,6 @@ WATERY_GRAVE.
 
 ECL cards (5): BLOOD_CRYPT, HALLOWED_FOUNTAIN, OVERGROWN_TOMB, STEAM_VENTS,
 TEMPLE_GARDEN.
-
-Coverage: ``tests/test_phase5b_shockland.py`` (15 tests).
 
 ### activated land with sacrifice cost (5 cards)
 

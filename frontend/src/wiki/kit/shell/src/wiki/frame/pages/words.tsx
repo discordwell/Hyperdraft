@@ -5,8 +5,8 @@ import { useEffect, useRef } from "react";
 import type { WordEntry } from "../../../../../wiki/src/entries.ts";
 import { bare, signAt } from "../../../../../wiki/src/entries.ts";
 import { Cards, Copy, Exact, Gl, Head, Plain, SmallAsks, Things, To, cls, unsaid } from "../bits.tsx";
-import { cap, entry, headOf, once, untold } from "../made.ts";
-import { useFrame } from "../state.ts";
+import { cap, entry, headOf, once, signTold, untold } from "../made.ts";
+import { useFrame, useReading } from "../state.ts";
 
 const plainly = (x: WordEntry): string => x.plain ?? bare(x.short);
 /** Where a game's signs stand, where it says nothing else of one (entries.ts `SignEntry.under`) and has no word of its own for it (`Say.over`). */
@@ -14,8 +14,8 @@ const OVER_A_FOE = "Over a foe";
 
 /** `asked`: the place of the sign that led here, which stands lit and in sight with what it means. */
 export function WordsPage(props: { readonly asked?: string | null }) {
-  const { w, form, reached } = useFrame();
-  const { signs, wordGroups } = w.e, over = w.e.say.over ?? OVER_A_FOE;
+  const { w, form, reached } = useFrame(), { opened } = useReading();
+  const { wordGroups } = w.e, signs = w.e.signs.filter((s) => signTold(w, s, reached, opened)), over = w.e.say.over ?? OVER_A_FOE;
   const words = w.e.words.filter((x) => !untold(w.at.get(`t:${x.id}`), reached));
   const first = words.filter((x) => x.first !== undefined).sort((a, b) => a.first! - b.first!);
   const groups = [...wordGroups.map((g) => ({ ...g, words: words.filter((x) => x.group === g.id) })), { id: "", name: wordGroups.length === 0 ? "" : "Others", words: words.filter((x) => !wordGroups.some((g) => g.id === x.group)) }].filter((g) => g.words.length > 0);

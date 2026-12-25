@@ -1,6 +1,7 @@
 export type LitKind = "card" | "foe" | "thing" | "sign";
 export type LitThing = {
     readonly to: string;
+    readonly way?: string;
     readonly kind: LitKind;
     readonly parts: readonly (readonly Element[])[];
     readonly title: string;
@@ -13,6 +14,7 @@ export type LitThing = {
     };
     readonly zone?: string;
     readonly who?: string;
+    readonly stop?: true;
     readonly under?: string;
     readonly meant?: true;
 };
