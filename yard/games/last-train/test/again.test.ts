@@ -1,4 +1,5 @@
-// Look, No Hooves, which gives up the hand for more passes, and does it again each turn with a Déjà Moo coupled.
+// Look, No Hooves, which gives up the hand for more passes, and does it again each turn with a Déjà Moo coupled; and a
+// carriage that activates every other time beside one that sets it off.
 
 import { expect, it } from "vitest";
 import { turnAhead } from "../mechanics/train/forecast.ts";
@@ -21,4 +22,16 @@ it("the card held, the card played and the turn ahead say the same of the next t
     const won = scene({ hand: ["look_no_hooves"], cars, foes: [idle(1)] }).play("look_no_hooves");
     expect(turnAhead(won.game, won.s, "")).toMatchObject({ won: true, starts: { passes: starts.passes } });
   }
+});
+
+// 25 December 2026, a careful reader: Double Shift set the Gun off in the pass it sat out, and it never had a turn of its own again.
+it("a Buffalo Gun with Double Shift behind it still has every other turn of its own", () => {
+  const hit = 13;
+  let s = scene({ cars: ["buffalo_gun", "double_shift"], foes: [idle(200)] });
+  const dealt = [1, 2, 3, 4].map(() => {
+    const was = s.foes[0]!;
+    s = s.end();
+    return was - s.foes[0]!;
+  });
+  expect(dealt).toEqual([2 * hit, hit, 2 * hit, hit]);
 });

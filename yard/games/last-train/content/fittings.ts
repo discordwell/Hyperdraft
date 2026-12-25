@@ -114,7 +114,7 @@ export const FITTINGS = {
   fireproof_paint: {
     name: "Fireproof Paint", rarity: "rare",
     rules: [{ do: "while", what: "fireproof", who: "front" }, { do: "on", hears: "turnStart", nth: [2], inFight: true, then: [{ do: "light", who: "front" }] }],
-    says: "As your {on.nth|nth} turn starts, set your front carriage alight. It never burns up: when it would, its fire goes out.",
+    says: "As your {on.nth|nth} turn starts, set your front carriage alight. Your front carriage never burns up: when it would, its fire goes out.",
   },
   open_gate: { name: "Open Gate", rarity: "rare", from: 2, rules: [{ do: "on", hears: "pass", then: [{ do: "cows", who: "rear", n: 1 }] }], says: "Each time your train activates, a cow climbs aboard your back carriage." },
   fourth_stomach: { name: "Fourth Stomach", rarity: "rare", rules: [{ do: "while", what: "lastStand", n: 25 }] },

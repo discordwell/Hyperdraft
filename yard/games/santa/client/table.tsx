@@ -9,12 +9,13 @@ import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Poi
 import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
+import { NOTHING } from "../content/foe.ts";
 import { game } from "../content/index.ts";
 import { art } from "./art.tsx";
 import type { Count } from "./engine.tsx";
 import { glyphs, markOf, wordGlyph } from "./glyphs.tsx";
 import type { Body, Placed } from "./stand.ts";
-import { standing } from "./stand.ts";
+import { hangs, sleeperAt, standing } from "./stand.ts";
 import { glyphOf, spokenText, terms } from "./pack.tsx";
 
 export const HERO: FigureId = "player";
@@ -60,7 +61,7 @@ const MARKS: readonly MarkRule[] = [
 export const BAR_H = 36;
 
 /** The sizes of the fight on a desk and on a phone on its side, where the limit is in the bar and all is closer. */
-const DESK = { bar: BAR_H, cards: { h: 194, w: 158, whole: 140 }, foot: 12, left: 118, right: 226, plate: 70, plateW: 216, name: 20, top: 120, limit: 54, him: 340, hero: 0.235, least: 330, sack: 184, signs: 1.6, pile: 50, reach: 150 } as const;
+const DESK = { bar: BAR_H, cards: { h: 194, w: 158, whole: 140 }, foot: 12, left: 118, right: 226, plate: 70, plateW: 216, name: 20, top: 120, limit: 54, him: 340, hero: 0.235, least: 330, sack: 184, signs: 1.6, pile: 50, reach: 124 } as const;
 const PHONE = { bar: 48, cards: { h: 122, w: 104, whole: 140, raised: 0 }, foot: 6, left: 92, right: 148, plate: 32, plateW: 150, name: 16, top: 36, limit: 40, him: 150, hero: 0.23, least: 170, sack: 112, signs: 1, pile: 46, reach: 74 } as const;
 
 /**
@@ -77,7 +78,7 @@ export function layoutOf(box: DesignBox, enemies: readonly Body[], framed: { rea
   const plateY = bandTop - D.plate - 4;
   const floor = plateY - D.name - 4;
   const room = floor - win.y - D.top;
-  const heroX = win.x + Math.max(D.least, w * D.hero), heroH = Math.min(D.him, room);
+  const heroX = win.x + Math.max(D.least, w * D.hero), heroH = Math.min(D.him, room), krampus = enemies.some((e) => e.enemy.startsWith("krampus_")), wide = w * 0.86;
   const hero: Placed = { id: HERO, art: "hero", feet: { x: heroX, y: floor }, height: heroH, width: heroH * 0.64, left: heroX - heroH * 0.32, plate: { x: Math.round(heroX - D.plateW / 2), y: plateY, w: D.plateW, h: D.plate }, intent: { x: heroX, y: floor - heroH - 12 } };
   return {
     bar,
@@ -87,8 +88,8 @@ export function layoutOf(box: DesignBox, enemies: readonly Body[], framed: { rea
     hand,
     cards: D.cards,
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
-    // Whoever is alone leaves the desk behind him in sight (room.tsx).
-    figures: [hero, ...standing(enemies, { from: enemies.some((e) => e.enemy.startsWith("krampus_")) ? win.x + w * 0.56 : heroX + D.reach, to: win.x + w - (enemies.length > 2 ? 16 : 0.14 * w), floor, room, ceiling: win.y + D.top, plateY, plateH: D.plate, u: D.him / DESK.him })],
+    // They end where the place of whoever sleeps there begins, behind them at the right (stand.ts `sleeperAt`): one sees who one has come for. What hangs over somebody hides nobody, and Krampus has the last roof to himself.
+    figures: [hero, ...standing(enemies, { from: krampus ? win.x + w * 0.56 : heroX + D.reach, to: win.x + (krampus || hangs(enemies.at(-1)?.enemy) ? wide : Math.min(wide, sleeperAt(w, floor, heroH / DESK.him).x)), edge: win.x + w - 16, floor, room, ceiling: win.y + D.top, plateY, plateH: D.plate, u: D.him / DESK.him })],
     limit: phone ? { x: w * 0.36, y: 4, h: D.limit } : { x: win.x + w / 2, y: win.y + 8, h: D.limit },
     sack: { x: win.x + (phone ? 6 : 14), foot: floor + (phone ? 10 : 24), w: D.sack },
     held: phone ? { x: heroX + 34, y: win.y + 6, w: 140 } : { x: heroX + 50, y: win.y + 80, w: 210 },
@@ -105,7 +106,7 @@ export function encounterOf(o: Observation | null): EncounterView | null {
 }
 
 /** A card in the hand as the page draws it: its face, and whether it can be played now. */
-type HandFace = CardFaceView & { readonly uid: number; readonly playable: boolean };
+type HandFace = CardFaceView & { readonly uid: number; readonly playable: boolean; /** Why it cannot be played now, by the module. */ readonly why?: string | null };
 
 /**
  * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand when its discard
@@ -174,11 +175,24 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
 const markChips = (e: EnemyView): StatusChip[] => (e.traits ?? []).flatMap((t) => { const m = markOf(t); return m === null ? [] : [{ glyph: m.glyph, n: m.n ?? 1, title: t.name, tip: t.says, ...(m.n === null ? { shown: "none" as const } : {}) }]; });
 const alwaysOf = (e: EnemyView): string => (e.traits ?? []).filter((t) => markOf(t) === null).map((t) => ` ${t.name}: ${t.says}`).join("");
 
+/** What a part says of which nothing comes now, with what joins it to the rest. */
+const BARE = new RegExp(`(,? and |, )${NOTHING}`);
 /** A foe's move in words. The engine writes a bare hit as the sign shows it ("Fails 13", "Snaps 4x5"). */
-export const moveSaid = (i: IntentView): string => (i.parts.length === 0 ? "nothing" : i.text.replace(/ (\d+)(?:x(\d+))?$/, (_, n: string, times?: string) => (times === undefined ? `: ${n} damage` : `: ${times} hits of ${n}`)));
+export const moveSaid = (i: IntentView): string => (i.parts.length === 0 ? "nothing" : i.parts.length === 1 && (i.parts[0]!.part === "call" || i.parts[0]!.part === "arrives") ? comersOf(i.parts[0]!.arrivals) : i.text.replace(BARE, "").replace(/ (\d+)(?:x(\d+))?$/, (_, n: string, times?: string) => (times === undefined ? `: ${n} damage` : `: ${times} hits of ${n}`)));
 
 /** A status's name for a tooltip. */
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
+
+/** Why no blow gets at a foe now, for a press on it. */
+export const outOfReach = (e: EnemyView, all: readonly EnemyView[], hidden: readonly number[]): string | undefined =>
+  e.enemy === "basket" ? "Shut till next turn"
+    : hidden.includes(e.uid) ? "Gone till next turn"
+      : e.enemy !== "cookie" && all.some((o) => o.enemy === "cookie") ? "Behind the banner" : undefined;
+
+/** Who comes in: "One more Shoot". */
+const comersOf = (all: readonly { readonly name: string; readonly count: number }[]): string => all.map((a, i) => `${a.count === 1 ? (i === 0 ? "One" : "one") : a.count} more ${a.name}`).join(", ");
+/** The parts of a move something comes of now: one for whoever stands beside it is left out while nobody does. */
+export const partsShown = (i: IntentView): readonly PartView[] => i.parts.filter((p) => !(p.part === "mech" && p.text === NOTHING));
 
 /** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'. */
 function chipOf(p: PartView, i: IntentView): IntentChip {
@@ -192,7 +206,7 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
       return { glyph: p.status, n: p.stacks, times: 1, tip: said(`${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every enemy"}`) };
     case "arrives":
     case "call":
-      return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: said(p.arrivals.length === 1 ? "one more comes in" : `${p.arrivals.length} more come in`) };
+      return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: `${comersOf(p.arrivals)}.` };
     case "flees":
       return { glyph: "flee", n: null, times: 1, tip: said("walks out") };
     case "heal":
@@ -217,10 +231,10 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
  * the whole intent, "HIT / Brace: 3 damage and gains 4 Block" over the Block chip too); the unread stamp when intents
  * are hidden.
  */
-export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, also?: IntentView): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  return { chips: i.parts.map((p) => chipOf(p, i)), unread: false };
+  return { chips: [i, ...(also === undefined ? [] : [also])].flatMap((x) => partsShown(x).map((p) => chipOf(p, x))), unread: false };
 }
 
 /** The presented numbers of a figure, else the observation's. */
@@ -238,11 +252,11 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
  * A foe's plate: its numbers, and its tooltip's line in the game's words, its health and its next move (ask
  * T7-plate-tip: a plate's tooltip said its health alone, where the foe's own hover said its moves).
  */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = []): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = [], also?: IntentView): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
-  const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next, ${moveSaid(e.intent)}.`;
-  return { figure: enemyId(e.uid), page: `e:${e.enemy}`, hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...markChips(e), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}${alwaysOf(e)}` };
+  const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next, ${moveSaid(e.intent)}${also === undefined ? "" : `, then ${moveSaid(also)}`}.`;
+  return { figure: enemyId(e.uid), page: `e:${e.enemy}`, hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...markChips(e), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden, also), tip: `Health ${hp} of ${e.maxHp}.${next}${alwaysOf(e)}` };
 }
 
 /**

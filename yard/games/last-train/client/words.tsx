@@ -136,4 +136,4 @@ export const SIGHT_LESSON = { mouse: "Press a foe to aim your carriages at it.",
 /** The way to move the sight, on a foe it can be moved to. */
 export const AIM_HERE = { mouse: "Press it to aim your carriages at it.", touch: "Tap it to aim your carriages at it.", keys: "Press it to aim your carriages at it." } as const;
 /** What the sight says on the foe it is on; the rule whole is the wiki's (mechanics/train/words.ts `train.aim`). */
-export const SIGHT_LINE = { mouse: "Press another foe to move the sight there, for nothing.", touch: "Tap another foe to move the sight there, for nothing." } as const;
+export const SIGHT_LINE = { mouse: "Press another foe to move the sight there, for nothing. Unless you set it, it goes to the foe with the least health.", touch: "Tap another foe to move the sight there, for nothing. Unless you set it, it goes to the foe with the least health." } as const;

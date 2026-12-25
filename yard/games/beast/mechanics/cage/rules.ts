@@ -1,7 +1,6 @@
 // The cage's rules as pure functions on a port (synthesis 20.1, item 2): every card word's act, the run-in, the end of
-// the turn (shut, hold or burst), the turn's start. They read and write the fight only through `CagePort`, so the rules
-// unit proves every promise of the cage on a fake room (test/helpers/fake-room.ts) before the module wires them to the
-// engine (`cage/index.ts`, `cage/port.ts`). Owned by the T4 unit "rules".
+// the turn (shut, hold or burst), the turn's start. They read and write the fight only through `CagePort`; the module
+// wires them to the engine (`cage/index.ts`, `cage/port.ts`).
 //
 // Where the synthesis leaves a case open, these follow `synthesis/sim.py`: Rattle the Bars, Everybody Back In and Cornered
 // round down; a burst leaves a thing at half its nerve rounded down. Peer Pressure rounds down as every other share does,
@@ -24,6 +23,7 @@
 // first (index.ts).
 
 import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
+import { copyState } from "../../../../packages/core/src/index.ts";
 import { IDLE_WHY, cageHears, key } from "../types.ts";
 import { keepsReach } from "./progress.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
@@ -202,7 +202,7 @@ function pushesIn(s: CageState, port: CagePort, ctx: RuleCtx): readonly Pushing[
 
 /**
  * What everything here but `uid` pushes with (Peer Pressure; as asked, 2026-12-24): what is on the bars, and each loose
- * thing by the push on its plate, each once. What is shut away pushes no more, one asleep under Shush Storage not yet, and
+ * thing by its push as it stands out there, each once. What is shut away pushes no more, one asleep under Shush Storage not yet, and
  * under Traffic Jam the cage has its one push.
  */
 export function pushOfRest(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): number {
@@ -516,6 +516,17 @@ function goIn(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, sure = fa
 }
 
 /**
+ * The cage as it would stand had a loose thing run in now, on a copy, all that hears a run-in having heard it: what that one
+ * would push with in there (`pushOf`) is read here. `dry`: a port that changes nothing. A reader, 2026-12-25: 49 stood on the
+ * Doorman, and he pushed 24, for Velvet Rope halves whoever runs in first.
+ */
+export function onceIn(s: CageState, dry: CagePort, ctx: RuleCtx, uid: number): CageState {
+  const then = copyState(s);
+  goIn(then, dry, ctx, uid, true);
+  return then;
+}
+
+/**
  * Every loose thing at its nerve runs in, then Everybody Back In's Fright lands for each one that ran, and again until
  * no one else runs (2.4). The echo is a share of each runner's own nerve, rounded down (`sim.py` `runIn`). A thing kept
  * waiting stays loose, and is asked again as its turn in the row comes, so one held by the thing in front of it runs in
@@ -741,7 +752,7 @@ function stepBack(s: CageState, port: CagePort, ctx: RuleCtx): readonly number[]
     const stays = c.kinds.map((_, i) => !back.some((x) => x.place === from + i));
     const of = <T>(all: readonly T[]): readonly T[] => all.filter((_, i) => stays[i]);
     // Only a boss stays, and no boss comes for a pizza.
-    return stays.every((x) => x) ? [c] : stays.some((x) => x) ? [{ ...c, heads: of(c.kinds).length, kinds: of(c.kinds), classes: of(c.classes) }] : [];
+    return stays.every((x) => x) ? [c] : stays.some((x) => x) ? [{ ...c, heads: of(c.kinds).length, kinds: of(c.kinds), classes: of(c.classes), ...(c.came === undefined ? {} : { came: of(c.came) }) }] : [];
   });
   const uids = back.map((x) => x.uid);
   s.inCage.push(...uids);
@@ -831,7 +842,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   }
   const free = views.filter((th) => isLetIn(s, th.uid));
   const cell: Cell = {
-    heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred,
+    heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred, came: views.map((th) => port.came(th.uid)),
     ...(free.length === 0 ? {} : { letIn: { at: free.map((th) => views.indexOf(th)), heads: free.reduce((n, th) => n + headsOf(s, th, ctx), 0) } }),
   };
   s.cells.push(cell);
@@ -904,7 +915,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   }
   s.inCage = [...staying(s)];
   if (out.length > 0 || s.inCage.length === 0) port.emit("burst", out.length);
-  if (stuns) for (const th of out) if (takeMove(s, port, th.uid)) port.emit("stunned", 1, th.uid);
+  if (stuns) for (const th of out) if (port.hesitate(th.uid)) port.emit("stunned", 1, th.uid);
   if (acts("burstOver")) at.burstOver({ ...pointCtx(s, port, ctx), push, out: out.map((th) => th.uid) });
   // What stays in there comes at him through the bars as they give, and they take the first of it (`breakBars`).
   foesBreakIn(pointCtx(s, port, ctx));
@@ -943,7 +954,7 @@ export function breakBars(s: CageState, port: CagePort, by: number, amount: numb
  * this list and the families' (`statusNames`: Jittery, On Camera, Creeped Out, Special Guest), and the word's tip names
  * them from it (wiki/terms.ts; TT-0.4). 2026-12-22: the owner's round made "mark" the word for all eight.
  */
-export const STATUS_LIST: readonly { readonly name: string; readonly on: (s: CageState, th: ThingView) => boolean }[] = [
+const STATUS_LIST: readonly { readonly name: string; readonly on: (s: CageState, th: ThingView) => boolean }[] = [
   { name: "harder hits", on: (s, th) => (s.cornered[key(th.uid)] ?? 0) > 0 },
   { name: "Jumpy", on: (s, th) => s.spooked.includes(th.uid) },
   { name: "Starstruck", on: (_s, th) => th.stars > 0 },
@@ -1123,7 +1134,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
       aimAt(s, port, ctx, th);
     },
     prize: (uid) => prize(s, port, ctx, uid),
-    stop: (uid) => void takeMove(s, port, uid),
+    stop: (uid) => void port.hesitate(uid),
     marksOn: (th) => statusesOn(s, th),
     idle: (why) => idle(port, why),
   };
@@ -1372,17 +1383,9 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
   }
 }
 
-/** A thing loses its next move for good, one that only his look held back too (cage/foes/scp_173.ts); false when it had none to lose. */
-function takeMove(s: CageState, port: CagePort, uid: number): boolean {
-  const me = s.foes?.[uid];
-  if (me?.lostBy !== "watched") return port.hesitate(uid);
-  delete me.lostBy;
-  return true;
-}
-
 /** A prize (8.5): the thing loses its next move; the cage marks it for the chip and Never Seen Anything Like It. */
 function prize(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
-  if (!takeMove(s, port, uid)) return;
+  if (!port.hesitate(uid)) return;
   if (!s.prized.includes(uid)) s.prized.push(uid);
   port.emit("prized", 0, uid);
   if (acts("prized")) at.prized({ ...pointCtx(s, port, ctx), uid });
@@ -1496,5 +1499,6 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
     const times = s.cornered[key(th.uid)] ?? 0;
     if (times > 0) port.corner(th.uid, corneredStacks(th, times, ctx));
   }
+  if (acts("newTurn")) at.newTurn(pointCtx(s, port, ctx));
   if (acts("turnStart")) at.turnStart({ ...pointCtx(s, port, ctx), turn });
 }

@@ -17,6 +17,7 @@ import { fightId } from "../../content/fights.ts";
 import { kinKey } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import { KIN, MET, hunterOf } from "../../content/keys.ts";
+import { withMore } from "../../content/more.ts";
 import { OWN_PAGES } from "../../content/own-pages.ts";
 import { idOf, wholeCost } from "../../mechanics/fall/data.ts";
 import { foe, ruleSaid, wayOf } from "../../wiki/foes.ts";
@@ -152,7 +153,7 @@ export const bossWith = ({ place }: RelicDef) => (place?.at === "case" ? MET.fin
 function KeepsakeCell(props: { readonly relic: RelicDef }) {
   const { relic } = props;
   const page = THING.relic(relic.id);
-  const tip = useTip({ title: relic.name, line: relicText({ game, combat: null }, relic) }, { page, acts: true });
+  const tip = useTip({ title: relic.name, line: withMore(page, relicText({ game, combat: null }, relic)) }, { page, acts: true });
   return <Cell kind="keepsake" name={relic.name} page={page} tip={tip}><span aria-hidden="true" data-lore-figure=""><Art artKey={ART.relic(relic.id)} w={84} h={84} fit="contain" /></span></Cell>;
 }
 

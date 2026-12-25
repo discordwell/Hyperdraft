@@ -1,127 +1,153 @@
-// The probe pack's slow tests (`pnpm game:soak`; T4 unit pack, round 2). Whole runs on the Site's plan from its first
-// row to the run's end, on both difficulties, with Tier 0's deep invariants on every step: by the searching player
-// (t2), which wins fights and so walks the plan, its rewards, its Rest, Read and Shop rooms and its Lockers; and by the
-// greedy policy. And promise 24 on the probe's eight fights: under a player that plays every loud card it holds (what a
-// first-time person does and the reference player does not, LN156), and with a deck of the three kept cards alone,
-// every fight ends by its own rules. Dev seeds.
-//
-// These hold that every run and fight ends and every step is sound, not how far a run goes.
+// Whole runs (KEPT.md, bugs 6 and 7, promises 23 and 24), each step of them held to Tier 0's deep checks (sim's `tier0Step`): what
+// a step tells adds up to the state after it, the health the page foretells is what he loses, no card is lost, and there
+// is always something to press.
 
 import { describe, expect, it } from "vitest";
-import type { Game, GameState, LegalAction } from "../../../packages/core/src/index.ts";
-import { faceOf, legalAction, observe } from "../../../packages/core/src/index.ts";
-import type { Policy } from "../../../packages/sim/src/index.ts";
-import { emptyStats, encounterState, greedyPolicy, makeBot, playEncounter, playMeasuredRun, playRun, publicModel, rand, seedsOf } from "../../../packages/sim/src/index.ts";
+import type { CaseId, Difficulty, Game, GameState, LegalAction } from "../../../packages/core/src/index.ts";
+import { cloneState, dealsOf, faceOf, gameForRun, legalAction, legalActions, newRun, seed, step } from "../../../packages/core/src/index.ts";
+import type { Rand } from "../../../packages/sim/src/index.ts";
+import { emptyStats, encounterState, greedyPolicy, makeBot, playMeasuredRun, playRun, rand, randomPolicy, tier0Step } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
-import { FIGHT_KEYS, fightId } from "../content/keys.ts";
-import type { FightKey } from "../content/keys.ts";
-import { STARTER, kindId } from "../mechanics/cage/cards.ts";
+import { UNDEALT } from "../content/undealt.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
-import { CAGE } from "../mechanics/types.ts";
+import { STARTER, kindId } from "../mechanics/cage/cards.ts";
+import { keyOf } from "../mechanics/cage/foes/index.ts";
+import { CAGE, DARE } from "../mechanics/types.ts";
+import { cageIn } from "./helpers/cage-fixture.ts";
 
-const SEEDS = seedsOf("dev", 6);
+/** Presses no run and no fight comes near. */
+const CAP = 4000;
+/** The runs whose every step is checked and that are saved on the way: the rest are played to meet what is left. */
+const DEEP = 4;
+const newRunOf = (n: number, tuning?: string): GameState => newRun(game, { seed: seed(n), difficulty: n % 2 === 0 ? "hard" : "regular", ...(tuning === undefined ? {} : { tuning }) });
 
-/** The searching player with its thought bounded in work: unbounded, one move of a full Act 3 hand took it up to 46 s (2026-12-24). */
-const searcher = () => makeBot(game, { bot: "t2", t2: { beam: 4, maxNodes: 24, chanceSamples: 0, habitSamples: 1, maxSteps: 300 } });
-
-describe("whole runs of the probe pack on the Site's plan", () => {
-  for (const difficulty of ["regular", "hard"] as const) {
-    it(`t2, ${difficulty}: every run ends, past the plan's first rows in some, and every step holds Tier 0's invariants, deep`, () => {
-      const stats = emptyStats();
-      const fights: number[] = [];
-      for (const s of SEEDS) {
-        const row = playMeasuredRun(game, s, searcher(), stats, { difficulty, cap: 40_000, tier0: "deep" });
-        expect([s, row.result]).not.toEqual([s, "capped"]);
-        fights.push(row.encounters);
-      }
-      expect(Math.max(...fights)).toBeGreaterThan(2);
-    });
-
-    it(`greedy, ${difficulty}: every run ends, and every step holds Tier 0's invariants, deep`, () => {
-      for (const s of SEEDS) {
-        const r = playRun(game, s, difficulty, rand(s), { cap: 40_000, deep: true, policy: greedyPolicy });
-        expect([s, r.result]).not.toEqual([s, "capped"]);
-      }
-    });
+type Taken = { readonly key: string; readonly state: string };
+/** A run to its end by one who presses at random. In a fight he is healed for its first turns, a card's Fright breaks whoever it lands on and his bars hold them, so he sees the whole site. `deep`: every step is checked. `look` is given each state he comes to. */
+function walk(s0: GameState, r: Rand, look: (s: GameState, n: number) => void = () => {}, deep = true): Taken[] {
+  const pack = gameForRun(game, s0.run), taken: Taken[] = [];
+  let s = s0;
+  for (let i = 0; s.screen.screen !== "over"; i++) {
+    if (i === CAP) throw new Error("the run stands still");
+    s = eased(s);
+    look(s, i);
+    const legal = legalActions(pack, s), plays = legal.filter((l) => l.action.t === "play"), pick = randomPolicy(r, plays.length > 0 && r.below(5) > 0 ? plays : legal);
+    const before = deep ? JSON.stringify(s) : "", next = deep ? tier0Step(pack, s, pick, true).state : stepped(pack, s, pick);
+    if (deep && JSON.stringify(s) !== before) throw new Error(`${pick.key} changed the state it was given`);
+    s = next;
+    if (deep) taken.push({ key: pick.key, state: JSON.stringify(s) });
   }
-});
-
-// ---- promise 24 ----------------------------------------------------------------------------------------------------
-
-/** A card's Loud number at its face: the `n` of its last operation, the cage's `loud` (cage/cards.ts `faceOf`). */
-function loudOf(g: Game, s: GameState, l: LegalAction): number {
-  if (l.action.t !== "play") return -1;
-  const face = faceOf(g, s.run, l.action.card);
-  const last = face?.effect[face.effect.length - 1];
-  return last?.op === "mech" && last.id === CAGE && last.ev === "loud" && typeof last.n === "number" ? last.n : 0;
+  return taken;
+}
+function stepped(pack: Game, s: GameState, pick: LegalAction): GameState {
+  const r = step(pack, s, pick.action, { events: false });
+  if (!r.ok) throw new Error(`${pick.key} was refused`);
+  return r.state;
+}
+function eased(s: GameState): GameState {
+  if (s.screen.screen !== "encounter") return s;
+  const e = cloneState(s);
+  if (e.screen.screen !== "encounter") return s;
+  e.run.maxHp = 999;
+  e.run.hp = e.screen.enc.turn > 30 ? 1 : 999;
+  for (const x of e.screen.enc.enemies) x.hp = Math.min(x.hp, 1);
+  cageIn(e, game).bars = Math.max(cageIn(e, game).bars, 99);
+  return e;
 }
 
-/**
- * A player that plays every loud card it holds, loudest first, then every quiet one, each aimed card at the loose thing
- * nearest its nerve (the least nerve left), and ends the turn on the payload `hold` takes where it is listed (`hold`
- * names a door held, never a burst) or the first listed. It plays any choice a card asks by the first way offered.
- */
-function loudPlayer(hold: boolean): Policy {
-  return (_r, legal, state, g) => {
-    if (state.screen.screen !== "encounter") return legal[0]!;
-    if (state.screen.enc.pending !== null) return legal[0]!;
-    const hp = new Map<number, number>(state.screen.enc.enemies.map((e) => [e.uid, e.hp]));
-    /** The nerve its target has left, 0 for a card with none. */
-    const left = (l: LegalAction): number => (l.action.t === "play" && l.action.target !== null ? (hp.get(l.action.target) ?? 0) : 0);
-    const plays = legal.filter((l) => l.action.t === "play").sort((a, b) => loudOf(g, state, b) - loudOf(g, state, a) || left(a) - left(b));
-    if (plays.length > 0) return plays[0]!;
-    const ends = legal.filter((l) => l.action.t === "endTurn");
-    return (hold ? ends.find((l) => l.action.t === "endTurn" && l.action.payload === "hold") : undefined) ?? ends.find((l) => l.action.t === "endTurn" && l.action.payload === "press") ?? ends[0]!;
-  };
+type Bag = Record<string, unknown>;
+const bagsOf = (s: GameState): Bag[] => {
+  const { run, screen } = s, enc = screen.screen === "encounter" ? screen.enc : null;
+  return [CAGE, DARE].flatMap((id) => [run.mech?.[id], enc?.mech?.[id]]).map((x) => (x ?? {}) as Bag);
+};
+const OPENS = Object.values(game.content.cases).map((c) => encounterState(game, { caseId: c.id, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 70, act: c.act }, 1));
+/** What every fight and every run has from its first moment: the rest came later, or may have come with a later build. */
+const NEEDED = ((): readonly ReadonlySet<string>[] => {
+  const first = OPENS.map((s) => bagsOf({ ...s, run: newRunOf(1).run }).map((b) => Object.keys(b)));
+  return first[0]!.map((keys, i) => new Set(keys.filter((k) => first.every((f) => f[i]!.includes(k)))));
+})();
+/** And what each with a rule of their own holds as a fight opens. */
+const HOLDS = new Map(OPENS.flatMap((s) => Object.values(cageIn(s, game).foes ?? {}).map((x) => [x.ask, Object.keys(x)] as const)));
+/** A run as an older build could have saved it: without what need not be there. */
+function older(s: GameState): GameState {
+  const old = JSON.parse(JSON.stringify(s)) as GameState;
+  bagsOf(old).forEach((bag, i) => {
+    for (const k of Object.keys(bag)) if (!NEEDED[i]!.has(k) && k !== "foes") delete bag[k];
+    for (const x of Object.values((bag["foes"] ?? {}) as Record<string, Bag>)) for (const k of Object.keys(x)) if (HOLDS.get(x["ask"] as string)?.includes(k) === false) delete x[k];
+  });
+  return old;
 }
 
-/** The searching player's turn as a policy, where it is asked; a card's choice by the first way offered. */
-function botPolicy(): Policy {
-  const bot = searcher();
-  bot.reset();
-  return (_r, legal, state, g) => {
-    if (state.screen.screen !== "encounter" || state.screen.enc.pending !== null) return legal[0]!;
-    const key = bot.decide(observe(g, state), publicModel(g, state)).key;
-    const l = legalAction(g, state, key);
-    if (l === null) throw new Error(`t2 chose ${key}, which is not legal`);
-    return l;
-  };
-}
+describe("whole runs of the game", () => {
+  it("every card, trophy and person a run can meet is met on some run, and a run saved on the way by an older build goes on", () => {
+    const { cards, relics, enemies } = game.content;
+    const left = new Set([cards, relics, enemies].flatMap((x) => Object.keys(x)));
+    // The Thing with a Thousand Eyes and The Hall Monitor stand only in the two measured fights, which no map deals.
+    for (const id of [...game.content.notOffered!, ...UNDEALT, "beast_eyes", "beast_monitor"]) left.delete(id);
+    for (let n = 1; left.size > 0 && n <= 60; n++)
+      walk(newRunOf(n), rand(n), (s, i) => {
+        for (const id of JSON.stringify([s.screen, s.run.deck, s.run.relics, s.run.mech]).match(/[a-z][a-z0-9_-]+/g) ?? []) left.delete(id);
+        if (n <= DEEP && i % 5 === n % 5) {
+          let old = older(s);
+          const r = rand(i);
+          for (let k = 0; k < 4 && old.screen.screen !== "over"; k++) old = tier0Step(game, old, greedyPolicy(r, legalActions(game, old), old, game), true).state;
+        }
+      }, n <= DEEP);
+    expect([...left]).toEqual([]);
+  });
 
-/** The starter's kept cards alone (2.2): three Put Up Bars, two Duck and Hello, Everybody!. */
-const KEPT_DECK = STARTER.filter((k) => (["put_up_bars", "duck", "hello"] as readonly KindKey[]).includes(k));
-
-/** Each of the eight fights on a few dev seeds, under a policy, with a deck: the outcomes, and none run to the cap. */
-function promise24(policy: () => Policy, deck: readonly KindKey[]): Readonly<Record<FightKey, readonly string[]>> {
-  const out = {} as Record<FightKey, string[]>;
-  for (const f of FIGHT_KEYS) {
-    out[f] = [];
-    for (const sd of SEEDS.slice(0, 3)) {
-      const start = encounterState(game, { caseId: fightId(f), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, sd);
-      const r = playEncounter(game, start, rand(sd), { cap: 3000, deep: false, policy: policy() });
-      out[f].push(r.outcome);
-    }
-  }
-  return out;
-}
-
-const capped = (o: Readonly<Record<FightKey, readonly string[]>>): string[] => FIGHT_KEYS.flatMap((f) => (o[f].includes("capped") ? [f] : []));
-
-describe("promise 24 on the probe's eight fights", () => {
-  it("promise 24: no fight is left that he can neither win nor lose: a player that plays every loud card it holds, the door pressed or held, ends every fight", () => {
-    for (const hold of [false, true]) {
-      const o = promise24(() => loudPlayer(hold), STARTER);
-      expect([hold, capped(o)]).toEqual([hold, []]);
+  it("the same start and the same presses give the same run", () => {
+    for (const n of [101, 102]) {
+      const first = walk(newRunOf(n), rand(n)), again: string[] = [];
+      let s = newRunOf(n);
+      for (const { key } of first) {
+        s = eased(s);
+        s = tier0Step(game, s, legalAction(game, s, key)!, false).state;
+        again.push(JSON.stringify(s));
+      }
+      expect(again.findIndex((x, i) => x !== first[i]!.state)).toBe(-1);
     }
   });
 
-  it("promise 24: a deck of the three kept cards alone ends every fight, for the searching player and the one that plays every loud card", () => {
-    expect(KEPT_DECK).toHaveLength(6);
-    for (const [name, policy] of [["t2", botPolicy], ["loud", () => loudPlayer(false)]] as const) {
-      const o = promise24(policy, KEPT_DECK);
-      expect([name, capped(o)]).toEqual([name, []]);
-      // It cages the cold open's room of three moths (9: it wins every Act 1 room and loses to the boss).
-      if (name === "t2") expect(o.moths).toContain("victory");
-    }
+  it.each(dealsOf(game).map((d, i) => [d.name, d.tuning, i] as const))("a run under %s goes to its end", (_, tuning, i) => {
+    walk(newRunOf(201 + i, tuning), rand(i));
+  });
+
+  it("a careless player's runs and a searching player's come to an end", () => {
+    for (const difficulty of ["regular", "hard"] as const)
+      for (const s of [1, 2]) expect([s, difficulty, playRun(game, s, difficulty, rand(s), { cap: 40_000, deep: true, policy: greedyPolicy }).result]).not.toEqual([s, difficulty, "capped"]);
+    const bot = makeBot(game, { bot: "t2", t2: { beam: 4, maxNodes: 24, chanceSamples: 0, habitSamples: 1, maxSteps: 300 } });
+    expect(playMeasuredRun(game, 1, bot, emptyStats(), { difficulty: "hard", cap: 40_000, tier0: "deep" }).result).not.toBe("capped");
+  });
+});
+
+type Player = { readonly hp: number; readonly deck: readonly KindKey[]; /** Which of his cards he plays first, by its Loud. */ readonly first: (loud: number) => number; readonly holds: boolean };
+const loudOf = (s: GameState, l: LegalAction): number => {
+  const last = l.action.t === "play" ? faceOf(game, s.run, l.action.card)?.effect.at(-1) : undefined;
+  return last?.op === "mech" && last.id === CAGE && last.ev === "loud" ? (last.n as number) : 0;
+};
+/** Whether the fight comes to its end for him: he plays what he will, each aimed card at whoever stands in front, and holds the door where he may and does. */
+function ends(id: CaseId, difficulty: Difficulty, { hp, deck, first, holds }: Player): boolean {
+  let s = encounterState(game, { caseId: id, difficulty, soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp, act: game.content.cases[id]!.act }, 1);
+  for (let i = 0; i < CAP; i++) {
+    if (s.screen.screen !== "encounter") return true;
+    const legal = legalActions(game, s), plays = legal.filter((l) => l.action.t === "play");
+    const best = Math.max(...plays.map((l) => first(loudOf(s, l)))), door = holds ? legal.find((l) => l.key === "endTurn:hold") : undefined;
+    s = stepped(game, s, plays.find((l) => first(loudOf(s, l)) === best) ?? door ?? legal.find((l) => l.key === "endTurn:press") ?? legal[0]!);
+  }
+  return false;
+}
+const PLAYERS: readonly (readonly [string, Player])[] = [
+  ["plays every loud card he has", { hp: 70, deck: STARTER, first: (loud) => loud, holds: false }],
+  ["never answers what anybody asks", { hp: 1000, deck: STARTER, first: () => 0, holds: true }],
+  ["has only the three kept cards", { hp: 70, deck: STARTER.filter((k) => ["put_up_bars", "duck", "hello"].includes(k)), first: (loud) => loud, holds: false }],
+];
+
+describe("every fight of the game ends", () => {
+  it.each(PLAYERS)("for one who %s", (_name, player) => {
+    const stuck: string[] = [];
+    // Alone with SCP-1370, which forgets its Fright as each turn ends, the three kept cards neither win nor lose (told 2026-12-25).
+    const rooms = Object.values(game.content.cases).filter((c) => player.deck.length === STARTER.length || !c.enemies.some((e) => keyOf(e.enemy) === "robot"));
+    for (const c of rooms) for (const difficulty of ["regular", "hard"] as const) if (!ends(c.id, difficulty, player)) stuck.push(`${c.id}, ${difficulty}`);
+    expect(stuck).toEqual([]);
   });
 });

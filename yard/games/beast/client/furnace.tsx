@@ -7,7 +7,7 @@
 // his hand is here. Where the page has no 3D all three are drawn here too, him as a dark cut-out in his fire.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -19,7 +19,7 @@ import { usePace } from "./door.tsx";
 import type { CageView, FoeSign, Model } from "./shape.tsx";
 import { ZONE, thingFigure } from "./shape.tsx";
 import type { SignsProps } from "./signs.tsx";
-import { ARCH, HAND, eaten } from "./skin/fire-now.ts";
+import { ARCH, HAND, burnsInHand, eaten } from "./skin/fire-now.ts";
 import { MIDDLE_LAMP } from "./skin/last-lights.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { furnaceNow, inForGood, lineOf } from "./table.tsx";
@@ -166,7 +166,11 @@ export function burnsTip(name: string, n: number, played: boolean): TipWords {
   return { title: `${name} burns as your turn ends`, line: `${played ? "It is the last card you played: play another and that one burns." : "You have played none, so he takes the one with the biggest number from your hand."} ${does}` };
 }
 
-function InHand(props: { readonly sign: FoeSign; readonly faint: boolean; readonly played: boolean; /** It has burned, and he has only the flame of it until the next is lit. */ readonly gone: boolean; /** He hits, and what he held is gone with it: never over his face (asked for so, 2026-12-24). The card is out of it at once. Regression (filmed that day): as he struck it stood in the flame whole again for one picture. */ readonly away: boolean; readonly still: boolean; readonly at: { readonly x: number; readonly y: number; readonly w: number }; readonly small: SignsProps["small"]; readonly u: number }): ReactNode {
+function InHand(props: { readonly sign: FoeSign; readonly faint: boolean; readonly played: boolean; /** It has burned, and he has only the flame of it until the next is lit. */ readonly gone: boolean; /** He hits, and what he held is gone with it: never over his face (asked for so, 2026-12-24). The card is out of it at once. Regression (filmed that day): as he struck it stood in the flame whole again for one picture. */ readonly away: boolean; readonly still: boolean; /** The page has no 3D, so its fire is drawn here. */ readonly drawn: boolean; readonly at: { readonly x: number; readonly y: number; readonly w: number }; readonly small: SignsProps["small"]; readonly u: number }): ReactNode {
+  useLayoutEffect(() => {
+    burnsInHand(!props.away);
+    return () => burnsInHand(false);
+  }, [props.away]);
   const { sign, faint, at, u } = props, n = sign.n ?? 0;
   const uid = "card" in sign.on ? sign.on.card : null;
   const card = uid === null ? null : props.small(uid, { w: Math.round(at.w) });
@@ -174,10 +178,11 @@ function InHand(props: { readonly sign: FoeSign; readonly faint: boolean; readon
   if (card === null || uid === null) return null;
   return (
     <span {...tip} role="img" aria-label={`${burnsTip(card.name, n, props.played).title}. ${burnsTip(card.name, n, props.played).line}`} data-burns={String(uid)} data-burns-n={String(n)} {...(faint ? { "data-preview": "" } : {})} style={{ position: "absolute", left: at.x - card.w / 2, top: at.y - card.h, width: card.w, height: card.h, zIndex: "var(--z-live)", transform: `rotate(${TURNED}deg)`, transformOrigin: "50% 100%", opacity: props.away ? 0 : 1, ...(props.still || !props.away ? {} : { transition: "opacity 80ms" }) }}>
-      <svg aria-hidden="true" width={card.w * 1.5} height={card.h * 1.42} viewBox="0 0 150 142" preserveAspectRatio="none" style={{ position: "absolute", left: -card.w * 0.25, top: -card.h * 0.37, overflow: "visible" }}>
+      {/* On the stage it is the figure's own fire the card has caught (skin/scp_457.ts). */}
+      {props.drawn && <svg aria-hidden="true" width={card.w * 1.5} height={card.h * 1.42} viewBox="0 0 150 142" preserveAspectRatio="none" style={{ position: "absolute", left: -card.w * 0.25, top: -card.h * 0.37, overflow: "visible" }}>
         <path d="M14 142V92Q4 70 20 52Q20 66 30 64Q26 38 46 22Q44 40 56 42Q56 16 78 0Q74 24 92 36Q100 30 98 16Q118 34 116 58Q126 58 128 46Q144 66 136 92V142Z" fill={ORANGE} stroke={PALETTE.ink} strokeWidth={2.5} strokeLinejoin="round" />
         <path d="M24 142V98Q22 82 34 74Q38 82 46 76Q44 56 60 46Q62 60 74 56Q76 40 84 32Q90 52 104 62Q110 72 120 70Q130 84 126 98V142Z" fill={PALETTE.lemon} />
-      </svg>
+      </svg>}
       <span aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", borderRadius: 5, ...(faint ? { outline: `2px dashed ${PALETTE.pink}`, outlineOffset: 2 } : {}) }}>{!props.gone && !props.away && card.drawn}</span>
       <span aria-hidden="true" className="display" style={{ position: "absolute", left: "50%", bottom: -15 * u, transform: `translateX(-50%) rotate(${-TURNED}deg)`, display: "inline-flex", alignItems: "center", gap: 3 * u, height: 26 * u, padding: `0 ${8 * u}px`, borderRadius: 4, whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: faint ? `2px dashed ${PALETTE.pink}` : `2px solid ${PALETTE.ink}`, fontSize: 19 * u }}>
         <Glyph name="hit" size={17 * u} />+{n}
@@ -203,7 +208,7 @@ function Furnace(props: FurnaceProps) {
         {props.drawn && <FurnaceDrawn w={at.w} h={at.h} fed={fire?.fed ?? null} still={still} opens={props.opens} dark={props.dark} />}
       </span>
       <span data-zone={ZONE.furnace} aria-hidden="true" style={{ position: "absolute", left: hand.x - hand.w / 2, top: hand.y - hand.w * 1.4, width: hand.w, height: hand.w * 1.4, pointerEvents: "none" }} />
-      {!props.opens && fire !== null && sign !== null && uid !== null && <InHand sign={sign} faint={faint} played={faint || props.played.includes(uid)} gone={gone} away={props.strikes || (gone && spent.current === uid)} still={still} at={hand} small={props.small} u={u} />}
+      {!props.opens && fire !== null && sign !== null && uid !== null && <InHand sign={sign} faint={faint} played={faint || props.played.includes(uid)} gone={gone} away={props.strikes || (gone && spent.current === uid)} still={still} drawn={props.drawn} at={hand} small={props.small} u={u} />}
     </div>
   );
 }

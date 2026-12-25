@@ -36,9 +36,10 @@ const strikeOf = (b: Board, ref: StrikeRef): { readonly lane: Lane; readonly lan
  * What a follower does, by its card's own words, with what they count as it stands now; of a young one, what it waits for.
  * Regression (the player of 2026-12-22): on the floor its tooltip had its numbers and its strike, and never what it does.
  */
-function cardSaid(f: Pick<FollowerView, "text" | "young" | "counts" | "holds">): string {
+function cardSaid(f: Pick<FollowerView, "text" | "young" | "counts" | "holds" | "eats">): string {
   if (f.young !== null) return `It is young: it has its full body and words once it has eaten ${f.young} more food.`;
-  if (f.text === "") return "";
+  // A ghost: a careful reader learned it when the order to eat was refused (2026-12-25).
+  if (f.text === "") return f.eats ? "" : "It guards like any other, but it never eats.";
   const text = `${/[.!?)]$/.test(f.text) ? f.text : `${f.text}.`}${f.holds.length === 0 ? "" : ` It holds ${andList(f.holds)}.`}`;
   return f.counts.length === 0 ? text : `${text} (${f.counts.map((c) => `${c.n} ${c.says}`).join(", ")})`;
 }

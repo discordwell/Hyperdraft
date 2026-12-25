@@ -324,7 +324,7 @@ describe("the cage's parts on a fight", () => {
     const { markup, t } = parts(play(calmed, "there_there"));
     const x = t.cage.things.find((y) => y.uid === moth)!;
     expect(x.push).toBe(2);
-    expect(pushOfLine(x)).toMatch(/^He pushes on the bars with 2\. He pushes half as hard this turn\./);
+    expect(pushOfLine(x)).toMatch(/^He pushes on the bars with 2: he pushes half as hard this turn\./);
     expect(walk(markup).texts.find((y) => y.path.some((a) => a["data-mark"] === "halved") && y.text === "½")).toBeDefined();
 
     const cut = fightWithHand([["surprise", 5], ["cut_to_black", 5]], { surprise: 2, cut_to_black: 1 });

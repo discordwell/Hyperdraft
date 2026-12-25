@@ -402,7 +402,8 @@ describe("the cover", () => {
       const html = cover(store, w, h);
       const [most, share] = /data-region="cover-words"[^>]*width:min\((\d+)px, (\d+)%\)/.exec(html)!.slice(1).map(Number);
       const column = Math.min(most!, (share! / 100) * w);
-      const size = Number(/<h1[^>]*font-size:(\d+)px/.exec(html)![1]);
+      // The least of the sizes it may have at the most: on a desk they stand in a `min()` (cover.tsx `nameSizes`).
+      const size = Math.min(...[.../<h1[^>]*font-size:(?:min\()?((?:\d+px(?:, )?)+)/.exec(html)![1]!.matchAll(/\d+/g)].map(Number));
       expect(widthOf("Everybody", size, "loud")).toBeLessThanOrEqual(column);
     }
   });

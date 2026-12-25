@@ -4,7 +4,11 @@
 // nothing of the Ear Tag, and a Hard deck holds 11 cards to Regular's 10. It says what the card does and not its name: "an
 // Ear Tag card" read as a gift to somebody who had never met one (a stranger's look, 2026-12-24).
 
-import type { Economy } from "../../../packages/core/src/index.ts";
+import type { Difficulty, Economy } from "../../../packages/core/src/index.ts";
+
+/** What a won fight heals, and what the way from one act to the next does, on her setting. */
+export const healsAfterFight = (e: Economy, on: Difficulty): string => `Daisy heals ${e.healAfterCase[on]} after each fight`;
+export const healsBetweenActs = (e: Economy, on: Difficulty): string => `Daisy heals ${e.bossHealMissing[on] === 10000 ? "all" : `${e.bossHealMissing[on] / 100}% of`} the health she has lost`;
 
 export function hardLine(e: Pick<Economy, "healAfterCase" | "bossHealMissing">, junk: boolean): string {
   const less = e.healAfterCase.hard < e.healAfterCase.regular || e.bossHealMissing.hard < e.bossHealMissing.regular;

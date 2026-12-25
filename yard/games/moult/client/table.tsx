@@ -17,7 +17,7 @@ import type { EndCost } from "../mechanics/ends.ts";
 import type { BeastsView, Dragging } from "../mechanics/beasts.ts";
 import { FALL, OVER, PAST, beastsIn } from "../mechanics/beasts.ts";
 import type { LaterBlow, NextBlow, Resting } from "../mechanics/beasts/own.ts";
-import { counted } from "../mechanics/beasts/own.ts";
+import { counted, pastSays } from "../mechanics/beasts/own.ts";
 import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import type { ThingView } from "../mechanics/things.ts";
@@ -362,7 +362,7 @@ export const signOfRule = (id: string): string => ((of) => (of in glyphs ? of : 
 /** What she counts at the foot of the page. */
 export const COUNTERS = {
   energy: { title: "Energy", line: "Pays for the cards you play this turn." },
-  draw: { title: "Draw pile", line: "Cards still to draw." },
+  draw: { title: "Draw pile", line: `Cards still to draw. Your hand holds ${game.content.economy.handCap} at most.` },
   discard: { title: "Discard pile", line: "Played and spent cards." },
 } as const;
 
@@ -389,10 +389,10 @@ export function traitChips(e: Pick<EnemyView, "traits">): Mark[] {
   });
 }
 
-/** The shell Perkin Loy gets into next, with each rule he has in it: all but that he wears it, which he does in every one. */
-export function aheadOf(shell: string | null | undefined): Ahead | null {
-  const def = game.content.enemies[shell as keyof typeof game.content.enemies];
-  return def === undefined ? null : { name: def.name, own: traitChips({ traits: (def.traits ?? []).filter((t) => t.id !== "wears") }).map(tellsOf) };
+/** The shell Perkin Loy gets into next, with each rule he has in it (mechanics/beasts.ts `rulesNext`). */
+export function aheadOf(enc: EncounterView | null): Ahead | null {
+  const loy = beastsIn(enc)?.loy, def = game.content.enemies[loy?.next as keyof typeof game.content.enemies];
+  return loy === undefined || def === undefined ? null : { name: def.name, own: traitChips({ traits: loy.rules }).map(tellsOf) };
 }
 
 /** A status's name for a tooltip. */
@@ -449,7 +449,7 @@ const nextOf = (traits: EnemyView["traits"]): Pick<NextBlow, "what" | "hits"> =>
  * That one is drawn back, on one sign and without a number: a pale 10 over the Watchman in the first turn of all was read as this turn's blow, and
  * two Plates were laid against it (the sixth newcomer, 2026-12-24). How hard is told where it is pointed at, each blow as this turn's are: 26 three times, and not 78.
  */
-const nextChips = (traits: EnemyView["traits"]): readonly IntentChip[] => (({ what, hits }) => (hits.length === 0 ? [] : [{ glyph: "winds", n: null, times: 1, tip: `Next turn: ${what}: ${hits.map(({ n, times }) => blowOf(n, times)).join(" and ")}.` }]))(nextOf(traits));
+const nextChips = (traits: EnemyView["traits"]): readonly IntentChip[] => (({ what, hits }) => (hits.length === 0 ? [] : [{ glyph: "winds", n: null, times: 1, tip: `Next turn: ${what}: ${hits.map((hit) => `${blowOf(hit.n, hit.times)}${pastSays(hit)}`).join(" and ")}.` }]))(nextOf(traits));
 /** Whether that part of a move is such a blow, and its number all of it. */
 export const isNext = (p: PartView, traits: EnemyView["traits"]): boolean => p.part === "mech" && p.n > 0 && deedGlyph(p.ev, p.by, p.n) === "winds" && nextOf(traits).hits.length > 0;
 /** What comes a turn later, where a rule of its own tells it and its move does not: the blow it only puts off, the door's behind which it stands; or that none comes, for he runs. One that only looks says so at its feet (`COUNTS_OF`). */
@@ -611,7 +611,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   // Loy out of his shells: what is on his plate is the next one's.
   const runs = (e.enemy as string) === OPEN ? beastsIn(enc)?.loy.runsFor ?? null : null, keeps = runs === null ? beastsIn(enc)?.floors[e.uid] : undefined;
   const long = beastsIn(enc)?.drags[e.uid];
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} ahead={aheadOf(runs.shell)!} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 22, lineHeight: 1 }}><Glyph name={SHELL} size={SUIT_SIGN} style={{ filter: CUT_OUT }} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses).map((c) => (long === undefined || c.glyph !== MIGHT ? c : { ...c, tip: `${c.tip} ${dragsSays(long)}` })), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc)), ...underLeg(beastsIn(enc)?.under, e.uid as unknown as number), ...worstHurt(beastsIn(enc)?.cuts, e.uid as unknown as number)], intent: lands, tip: next };
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} ahead={aheadOf(enc)!} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 22, lineHeight: 1 }}><Glyph name={SHELL} size={SUIT_SIGN} style={{ filter: CUT_OUT }} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses).map((c) => (long === undefined || c.glyph !== MIGHT ? c : { ...c, tip: `${c.tip} ${dragsSays(long)}` })), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc)), ...underLeg(beastsIn(enc)?.under, e.uid as unknown as number), ...worstHurt(beastsIn(enc)?.cuts, e.uid as unknown as number)], intent: lands, tip: next };
 }
 
 /** The plate of a foe as the page shows it: as the replay has told it, and while the moult is pointed at as it will be after that. The Second in the Queue stood at 51 of 74, and is whole then (a player, 2026-12-24). */

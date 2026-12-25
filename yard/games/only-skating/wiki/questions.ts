@@ -1496,6 +1496,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "e:receiver": [
     {
+      id: "what-to-give",
+      q: "What do I give it when it gets up?",
+      a: `On Hard you give it each of the four things once, so all you choose is when. The price by the trick is small after a short line, and the quarter is small once you have little health. If you give it its hit, it makes no move that turn, but the hit grows each turn you wait. On Regular it asks for nothing.`,
+      also: ["What does it want from me?", "What should I give the last boss?", "Which of the four things should I give it first?", "It asks for my health each time it gets up", "Can I get out of giving it anything?"],
+    },
+    {
       id: "block-at-the-last",
       q: "Does it help to pile up Block against the last boss?",
       a: "Only against the hit that's coming. It takes whatever Block you have left after that and wears it, and hits you harder by half as much.",
@@ -1877,7 +1883,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "bailiff-starts-small",
       q: "Does the Bailiff's hit start small again in the next fight?",
-      a: `Yes. In every fight he waits out turn 1 and starts over. His hit doubles each turn he stands, up to ${most[0]} in the first two acts and ${most[1]} in the last two; ${gods.spin.name}'s goes half as high again.`,
+      a: `Yes. In every fight he waits out turn 1 and starts over. His hit doubles each turn he stands, up to ${most[0]} in the first two acts and ${most[1]} in the last two.`,
       also: ["How big can his hit get?", "Does he ever stop doubling?", "What is the most a Bailiff hits for?", "Is there a limit to the Bailiff's hit?"],
     },
     {

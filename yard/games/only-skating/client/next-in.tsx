@@ -1,5 +1,5 @@
 // Who steps in once the room is cleared, at a fight's top right: NEXT on ink and their heads on paper (docs/yard/only-skating/frame.md;
-// the owner's sheet, 2026-12-24). A landing carries nothing on to them, so she knows of them before she spends a huge one
+// the owner's sheet, 2026-12-24: "NEXT: the heads of the next foes."). A landing carries nothing on to them, so she knows of them before she spends a huge one
 // on what stands now. One head for each of them; beside them what they do as they step in, a splash for what they take
 // from her and ink for the rest; then, behind a line, who comes after those: how long the road is. Every head is of one size,
 // and the splash is as large as a price's in the place's sign, which hangs in the same row (spot-sign.tsx). Their names and
@@ -44,6 +44,8 @@ const deedOf = ({ nextDoes: d }: NextLine): SpotArrival | null => (d?.does === "
 
 /** Whether an end of the turn that is pointed at brings them in: into the room it clears, where they do something as they come, or beside the one it leaves. */
 export const letsIn = (end: Pick<End, "arrives" | "beside"> | null | undefined): boolean => end?.arrives !== undefined || end?.beside !== undefined;
+/** What NEXT says while an end of the turn is pointed at that clears the room: what they do then goes by what she has once that end is through (On Guard's Block with it), as the end's own words do. */
+export const nextAs = (line: NextLine, end: Pick<End, "arrives" | "goesOn"> | null | undefined): NextLine => (end?.arrives === undefined || end.goesOn === true ? line : { ...line, nextDoes: end.arrives });
 /** When they come, where that is with one of them still standing. */
 const AT_ONE = "at 1 left";
 
@@ -71,7 +73,7 @@ export function nextWide(l: NextLine, shown: NextShown, phone: boolean): number 
     + (rest === 0 ? 0 : n.gap + digits(`+${rest}`));
 }
 /** What of them is drawn in `room` px of the page as drawn: each of them, and as many of the lots after them as there is room for. */
-export function nextShown(l: NextLine, room: number, phone: boolean): NextShown {
+function nextShown(l: NextLine, room: number, phone: boolean): NextShown {
   for (const each of [true, false]) for (let lots = l.nextThen.length; lots >= 0; lots--) if (nextWide(l, { each, lots }, phone) <= room) return { each, lots };
   return { each: false, lots: 0 };
 }

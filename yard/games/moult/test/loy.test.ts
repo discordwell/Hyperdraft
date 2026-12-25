@@ -60,6 +60,21 @@ it("out in the open he runs for the best old shell she has, and the sign says wh
   }
 });
 
+// 25: "Loy gets into it as this turn ends, with 304 Shell in it", and the Shell Soup Pot had boiled that shell before Loy moved.
+it("the sign for the shell Loy runs to reckons with what her own relics do to it as her turns end", () => {
+  for (const relic of ["kettle", "lodger"]) {
+    const falls = go(king(1, "cut wait", { relics: [relic], hp: 9000 }), "cut");
+    for (const [open, turns] of [[end(falls), 1], [falls, 2], [go(falls, "wait"), 3]] as const) for (const n of [8, 30, 500]) for (const stands of [false, true]) {
+      const lies = moult(wears(open, n)), s = stands ? go(holding(lies, "stand"), "stand") : lies;
+      let then = s;
+      for (let k = 0; k < turns; k++) then = end(then);
+      const has = is(then) === "loy_cast" ? loy(then).hp : undefined, what = `${relic}, ${n} Shell, ${stands ? "standing" : "lying"}, ${turns} turns`;
+      expect(mark(s, "loy_open", "toCast"), what).toBe(has);
+      if (turns === 1) expect(JSON.stringify(page(s).enemies[0]!.intent).includes("your old shell"), what).toBe(has !== undefined);
+    }
+  }
+});
+
 // 24: five of five players beat him unhurt behind a miss, a limb or a cast. 24: and shut in a cast he hit her out of it. 25: on Hard three of his hits
 // come through, where one left misses to live by.
 it.each([[false, FINDS.regular], [true, FINDS.hard]] as const)("his first hits each turn come to her past a miss, a limb and a cast, and the page counts and says them; shut in, he hits nobody: Hard %s, %i", (hard, n) => {
@@ -105,6 +120,19 @@ it("every shell of his but the King's has its turn, whatever she does; her own i
     const s = go(wears(third(card, { relics: ["couple"] }), 0, HEAVY), card), after = beats(end(beats(s)));
     expect([is(s), loy(s).hp, is(after), loy(after).hp], card).toEqual([SHELLS.hers, loy(s).maxHp, SHELLS.hers, Math.ceil(loy(s).maxHp / 4)]);
     expect(is(beats(end(after)))).toBe("loy");
+  }
+});
+
+// 25: her old shell in front took every hit of a shell that came down on her with Loy out in the open, and with Loy in her old shell three went past it.
+it("an old shell in front takes all of a shell that comes down, whatever Loy is in by then, and Loy is not said to know her that turn", () => {
+  for (const s of [beats(end(beats(loyIn("loy_wallfish", "", { hard: true })))), go(third("cut", { hard: true }), "cut")]) {
+    const now = structuredClone(wears(s, 0));
+    her(now).stand = { hp: 900 } as never;
+    expect(page(now).enemies[0]!.intent!.action, is(now)).toMatch(/^tumbles/);
+    expect([mark(now, is(now), "knows"), costs(now)], is(now)).toEqual([undefined, 0]);
+    // Nor in a turn in which she keeps Loy from moving: the shell still comes first.
+    const waits = go(holding(now, "wait"), "wait");
+    expect([mark(waits, is(waits), "knows"), costs(end(waits))], is(now)).toEqual([undefined, 0]);
   }
 });
 

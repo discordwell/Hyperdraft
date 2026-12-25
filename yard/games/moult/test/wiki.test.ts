@@ -3,9 +3,11 @@
 // the end of a turn and then the moult, never the moult alone. Every number in it is read from the pack (wiki/reads.ts).
 
 import { expect, it } from "vitest";
+import { describeEnemy } from "../../../packages/wiki/src/behaviour.ts";
 import { game } from "../content/index.ts";
 import { hints } from "../wiki/hints.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
+import { called } from "../wiki/when.ts";
 import { PROOFS as AGAINST } from "./questions/against.ts";
 import { PROOFS as FIRST } from "./questions/first.ts";
 import { PROOFS as TOGETHER } from "./questions/together.ts";
@@ -28,4 +30,10 @@ it.each(asked.map((q) => [q.id, q] as const))("%s", async (id, { q, a }) => {
 it("what a hint names is in the game", () => {
   const { cards, relics, enemies } = game.content;
   expect([...hints.ways.flatMap((w) => [...w.cards.filter((id) => !(id in cards)), ...w.relics.filter((id) => !(id in relics))]), ...Object.keys(hints.helps).filter((id) => !(id in enemies))]).toEqual([]);
+});
+
+// 25 December 2026: 58 pages of the wiki said "When the fight calls for it, instead: Hooks at you", which tells nobody when.
+it("a move that a foe's own rule puts in is told with what brings it on", () => {
+  const enemies = Object.values(game.content.enemies);
+  expect(enemies.flatMap((e) => describeEnemy(game, e).setByFight.filter((move) => called(e.id, move) === undefined).map((move) => `${e.id}: ${move}`))).toEqual([]);
 });

@@ -11,7 +11,7 @@ import { type Bead, type Flat, Forge, type Hold, TAU, V, type Vec, bar, box, dic
 // one thin line, and under it the three places of its memory (mechanics/cage/foes/scp_079.ts): the rule is what one sees.
 const { sin, cos, abs, max, min, PI, sqrt, floor } = Math;
 
-const RUBBER = 0, PLASTIC = 1, KEYS = 2, SCREEN = 3, IRON = 4, COPPER = 5, DARK = 6, STEEL = 7;
+const RUBBER = 0, PLASTIC = 1, KEYS = 2, SCREEN = 3, IRON = 4, COPPER = 5, DARK = 6, STEEL = 7, LAMP = 8;
 
 const MADE = `
   float up = 0.;
@@ -20,13 +20,13 @@ const MADE = `
     float braid = sin(6.2832 * (w.x * 7. + w.y * 1.1)) * sin(6.2832 * (w.x * 7. - w.y * 1.1)) * (1. - smoothstep(.12, .4, px)) * step(.62, id);
     float bands = smoothstep(.96, .99, sin(w.y * (.18 + .1 * id) + id * 40.)) * step(id, .5);
     m.c *= (.30 + .62 * dirt + .25 * (fine - .5) + braid * .10);
-    m.c = mix(m.c, vec3(.120, .066, .034), smoothstep(.50, .80, dirt) * .75);
+    m.c = mix(m.c, vec3(.060, .036, .022), smoothstep(.56, .82, dirt) * .55);
     m.c = mix(m.c, m.c * .35, bands * .8);
     // The wear on the side one sees from above.
-    m.c += vec3(.050, .040, .032) * smoothstep(.2, 1., faces.y) * (.3 + fine);
-    m.rough = .27 + .36 * dirt - .06 * braid;
-    m.high = braid * .045 + fine * .10 - bands * .16;
-    m.rim = .55;
+    m.c += vec3(.016, .014, .013) * smoothstep(.2, 1., faces.y) * (.3 + fine);
+    m.rough = .17 + .26 * dirt - .05 * braid;
+    m.high = braid * .045 + fine * .07 - bands * .16;
+    m.rim = .8;
   } else if (kind == ${PLASTIC}) {
     float dirt = lumps(p * .11 + 3., px * .11), fine = lumps(p * .9, px * .9), grain = lumps(p * 5., px * 5.);
     float low = smoothstep(6., -26., w.y), split = veins(p * .085 + 1.7, px * .085, .012) * smoothstep(.40, .62, lumps(p * .05 + 9., px * .05));
@@ -36,14 +36,15 @@ const MADE = `
     if (abs(w.x) > 26. && w.y < -21.5 && w.y > -28.5 && w.z > -19. && w.z < 3.) slits = smoothstep(.2, .34, abs(fract(w.z / 3.1) - .5));
     float hole = 1. - slits; hole = (slits > 0. || (abs(w.x) > 22. && w.y > -13. && w.y < 13. && w.z > -9.5 && w.z < -0.5) || (abs(w.x) > 26. && w.y < -21.5 && w.y > -28.5 && w.z > -19. && w.z < 3.)) ? hole : 0.;
     float runs = lumps(vec3(p.x * .55, p.y * .05, p.z * .55), px * .5), top = smoothstep(.3, .95, faces.y) * step(-15., w.y);
-    m.c *= .74 + .46 * dirt;
-    m.c = mix(m.c, vec3(.230, .105, .035), smoothstep(.40, .68, dirt * .60 + low * .20 + runs * .32 + top * .20) * .9);
-    m.c = mix(m.c, vec3(.062, .032, .018), smoothstep(.50, .74, dirt * .42 + low * .26 + fine * .22 + runs * .26 + top * .26) * .94);
+    m.c *= .86 + .30 * dirt;
+    m.c = mix(m.c, vec3(.340, .150, .042), smoothstep(.45, .70, dirt * .60 + low * .20 + runs * .32 + top * .14) * .85);
+    m.c = mix(m.c, vec3(.075, .034, .016), smoothstep(.55, .76, dirt * .42 + low * .26 + fine * .22 + runs * .26 + top * .20) * .9);
     m.c = mix(m.c, vec3(.030, .018, .012), (1. - smoothstep(.20, .80, sunk.x)) * .8);
     m.c *= (1. - .85 * split) * (1. - .93 * hole);
     m.rough = .52 + .3 * dirt + .1 * grain;
     m.high = grain * .05 + fine * .12 - split * .35 - hole * .9;
-    m.rim = .55;
+    // The one pale thing on it, so that one finds its face at once.
+    m.rim = .12; m.lit = m.c * vec3(1., .86, .58) * .16 * sunk.x;
   } else if (kind == ${KEYS}) {
     float worn = lumps(p * .8, px * .8), dirt = lumps(p * .2, px * .2);
     m.c *= .7 + .7 * dirt; m.c = mix(m.c, vec3(.16,.11,.07), smoothstep(.55, .8, worn) * .5);
@@ -92,6 +93,8 @@ const MADE = `
   } else if (kind == ${STEEL}) {
     float dull = lumps(p * .7, px * .7);
     m.c *= .55 + .7 * dull; m.metal = .9; m.rough = .3 + .35 * dull; m.high = dull * .08; m.rim = .6;
+  } else if (kind == ${LAMP}) {
+    m.c = vec3(.10, .006, .004); m.rough = .2; m.lit = vec3(1.9, .10, .04) * (.45 + .75 * max(0., seen.z)); m.rim = .2;
   } else {
     m.c *= .3 + .5 * lumps(p * .4, px * .4); m.rough = 1.; m.rim = -1.;
   }`;
@@ -116,7 +119,7 @@ const ARM = 6;
 /** What holds the ropes: the heap, the case, and three bones to a limb. */
 type Bones = { readonly heap: THREE.Bone; readonly head: THREE.Bone; /** What hangs out under the case. */ readonly loops: THREE.Bone; readonly limbs: readonly (readonly [upper: THREE.Bone, lower: THREE.Bone, foot: THREE.Bone])[] };
 
-const CHARCOAL = [0x35302d, 0x2a2827, 0x403a35, 0x33291f, 0x454445, 0x26262a, 0x4b3d33] as const;
+const CHARCOAL = [0x1f1e20, 0x17171a, 0x2a2726, 0x231c17, 0x2e2e33, 0x141519, 0x33291f] as const;
 
 /** The cables of one limb: they come over the heap, wind down round one another through the clamps, and come apart at the floor. */
 function bundle(it: Forge, bones: Bones, n: number): void {
@@ -129,7 +132,7 @@ function bundle(it: Forge, bones: Bones, n: number): void {
   const wide = [8.6, 8.2, 7.5, 7.8, 6.9, 6.2, 5.6, 5.4].map(r => r * thick), down = way[7]!;
   const start = V((hip.x - HEAP.x) / HALF.x, (hip.y - HEAP.y) / HALF.y, (hip.z - HEAP.z) / HALF.z).normalize(), q = new THREE.Quaternion(), turn = new THREE.Quaternion();
   for (let j = 0; j < many; j++) {
-    const a0 = j * 2.39996 + throwOf(), far = sqrt((j + .6) / many), winds = 2.1 + .9 * throwOf(), r = (j < 5 ? 1.9 : j < 10 ? 1.5 : .8 + .55 * throwOf()) * (.8 + .2 * thick), color = CHARCOAL[floor(throwOf() * CHARCOAL.length)]!, id = throwOf();
+    const a0 = j * 2.39996 + throwOf(), far = sqrt((j + .6) / many), winds = 2.1 + .9 * throwOf(), r = (j < 4 ? 2.75 : j < 10 ? 1.5 : .62 + .22 * throwOf()) * (.8 + .2 * thick), color = CHARCOAL[floor(throwOf() * CHARCOAL.length)]!, id = throwOf();
     const beads: Bead[] = [], end = from.clone().add(V(throwOf() - .5, (throwOf() - .5) * .5, throwOf() - .5).multiplyScalar(.75)).normalize();
     q.setFromUnitVectors(start, end);
     // Over the heap beside its neighbours, a little closer or further off, and in under the others at the far end.
@@ -182,7 +185,7 @@ function plug(it: Forge, on: THREE.Bone, at: Point, turn: number, size = 1): voi
 
 /** The case: a picture tube and a keyboard in one, of a plastic that was white once. */
 function casework(it: Forge, on: THREE.Bone): void {
-  const COVER = 0xe0c795, KEY = 0x2c2119;
+  const COVER = 0xf6dc9c, KEY = 0x2c2119;
   it.put(on, PLASTIC, COVER, hull([[9, 0, 1, 38, 27, 3.5], [14.6, 0, 1, 41.5, 30.5, 5], [16, 0, 1, 43.5, 32.5, 5.6], [16, 0, .6, 47, 36.4, 6], [15.4, 0, .5, 49, 38.2, 6.6], [13.8, 0, .4, 50, 39.2, 7], [4.6, 0, .4, 50, 39.2, 7], [4, 0, .4, 49, 38.2, 6.6], [3.2, 0, .4, 49, 38.2, 6.6], [2.6, 0, .4, 49.8, 39, 7], [-10, 0, .2, 48.6, 37.8, 7], [-12.4, 0, 0, 46.6, 35.8, 7.6], [-24, 0, -1.8, 39, 29, 8.6], [-26.6, 0, -2, 35.6, 25.6, 8.6], [-27.4, 0, -2, 31, 21, 7]], 5));
   it.put(on, PLASTIC, 0x7a6748, set(box(30, 20, 1, .4), [0, -2, -27]));
   // The glass, bowed out of its frame. Its places are told from -1 to 1 for the picture on it.
@@ -207,23 +210,27 @@ function casework(it: Forge, on: THREE.Bone): void {
   for (const [x, y] of [[-21.4, 16.4], [21.4, 16.4], [21.4, -15], [-21.4, -15]] as const) it.put(on, STEEL, 0x8a7f70, set(rivet(.9), [x, y, 15.8]));
 }
 
-/** The lock of a cell, torn out of its door with what held it. It looks along +z, and is held from behind. */
+/** The lock of a cell, torn out of its door with its bolt still out. It stands upright, looks along +z, and is held from behind: its wires hang down behind it. */
 function cellLock(it: Forge, on: THREE.Bone, way: Vec): void {
-  const up = V(0, 1, 0).addScaledVector(way, -way.y).normalize(), at = new THREE.Matrix4().makeBasis(up.clone().cross(way), up, way).setPosition(way.clone().multiplyScalar(12));
+  const up = V(0, 1, 0).addScaledVector(way, -way.y).normalize(), at = new THREE.Matrix4().makeBasis(up.clone().cross(way), up, way).setPosition(way.clone().multiplyScalar(11));
   const put = (kind: number, color: number, g: THREE.BufferGeometry): void => it.put(on, kind, color, g.applyMatrix4(at));
   const hole = (x: number, y: number, r: number): Flat => Array.from({ length: 10 }, (_, k) => [x + r * cos(k / 10 * TAU), y + r * sin(k / 10 * TAU)] as const);
-  put(IRON, 0xffffff, set(plate([[-4.6, 19], [-4.6, -13], [-2.8, -14.8], [.4, -13.6], [2.2, -15.4], [4.6, -13.4], [4.6, 19]], 2, .35, [hole(0, 16, 1.1), hole(0, -10.6, 1.1)]), [0, 0, 0]));
-  put(IRON, 0xffffff, set(box(13.5, 15.5, 7.5, 1.4), [1.4, 2.6, -4.2]));
-  put(STEEL, 0xb8afa2, set(turned([[0, 2.4], [2.9, 2.4], [3.3, 2], [3.3, 1.2], [4.9, 1.2], [5.3, .8], [5.3, 0]], 22, .3).rotateX(PI / 2), [0, 2.6, .9]));
-  put(DARK, 0x070605, set(box(.8, 3.2, .4, .15), [0, 2.2, 3.35]));
-  put(DARK, 0x070605, set(turned([[0, .3], [.85, .3], [.85, 0]], 10).rotateX(PI / 2), [0, 3.6, 3.2]));
-  put(STEEL, 0xaaa196, set(box(3.6, 5, 4.4, .6), [0, -6.8, 1.6]));
-  for (const y of [13, 9.6, -3.2]) put(STEEL, 0x8a8178, set(nut(1), [2.6, y, 1]));
+  // A slab of iron, bent where it was pulled off, and the case of the lock on it.
+  put(IRON, 0xffffff, plate([[-10, 21], [-10.4, 6], [-9.6, -9], [-10.4, -20], [-6, -22.4], [-1.5, -20.6], [3.5, -23], [9.6, -20.4], [10.2, 2], [9.8, 21.6], [3, 22.4], [-3, 20.8]], 2.6, .5, [hole(-6.6, 17, 1.4), hole(6.6, 17.2, 1.4), hole(-6.8, -16.6, 1.4), hole(6.6, -16.8, 1.4)]));
+  put(STEEL, 0x8f877b, set(box(14.5, 22, 4.6, 1.2), [0, .5, 2.6]));
+  put(STEEL, 0x6d665c, set(box(11, 5.2, 1, .4), [0, 7.4, 5]));
+  // Its lamp burns on, red as on a door that is locked.
+  put(DARK, 0x100c0a, set(turned([[0, 1.2], [3, 1.2], [3.5, .6], [3.5, 0]], 18, .3).rotateX(PI / 2), [2.6, 7.4, 5.2]));
+  put(LAMP, 0xffffff, set(new THREE.SphereGeometry(2.1, 14, 8).scale(1, 1, .6), [2.6, 7.4, 6.2]));
+  // The bolt, out to the side he stands on, and what it runs in.
+  put(IRON, 0xffffff, set(box(5, 9, 5.4, .8), [-8.6, -3.4, 2.8]));
+  put(STEEL, 0xe2d9cb, set(box(17, 5.4, 3.4, .7), [-16.5, -3.4, 2.8]));
+  put(STEEL, 0x9c9488, set(box(2.2, 7, 2.6, .5), [1.6, -4.6, 5.6]));
+  for (const [x, y] of [[-5, -8.4], [5, -8.4], [5, 9.8], [-5.2, 10.2]] as const) put(STEEL, 0x8a8178, set(nut(1.1), [x, y, 5]));
   const throwOf = dice(77);
-  // What it hung by in its door: torn wire at both its ends.
-  for (let k = 0; k < 11; k++) {
-    const y = k < 6 ? -13.5 - throwOf() : 18, a = throwOf() * TAU, x = (throwOf() - .5) * 7, l = 3.5 + 5 * throwOf(), s = y < 0 ? -1 : 1, spot = (g: Vec): Vec => g.applyMatrix4(at).add(on.position);
-    it.rope(k % 3 === 0 ? COPPER : RUBBER, 0x3a2f28, [{ at: spot(V(x, y + 2 * -s, -.6)), r: .62, on: [[on, 1]] }, { at: spot(V(x + cos(a), y + s * l * .5, sin(a) - .5)), r: .55, on: [[on, 1]] }, { at: spot(V(x + 2.4 * cos(a), y + s * l, 2.2 * sin(a))), r: .3, on: [[on, 1]] }], 5, 2, throwOf());
+  for (let k = 0; k < 9; k++) {
+    const x = (throwOf() - .5) * 11, l = 9 + 9 * throwOf(), spot = (g: Vec): Vec => g.applyMatrix4(at).add(on.position), r = k % 3 === 0 ? .9 : .5;
+    it.rope(k % 3 === 0 ? RUBBER : COPPER, 0x18171a, [{ at: spot(V(x * .6, -12, -2.4)), r, on: [[on, 1]] }, { at: spot(V(x * .8, -19 - l * .3, -4 - 2 * throwOf())), r, on: [[on, 1]] }, { at: spot(V(x + 3 * (throwOf() - .5), -21 - l, -2.6 - 3 * throwOf())), r: r * .7, on: [[on, 1]] }], 5, 3, throwOf());
   }
 }
 
@@ -242,12 +249,12 @@ function shapes(it: Forge, bones: Bones): void {
   // The thick ones that hold it together, from one shoulder over to the other flank.
   for (const [k, [ax, ay, az, bx, by, bz]] of ([[.75, .3, .7, -.7, .35, -.6], [-.6, .2, .8, .75, .4, -.5], [.95, .1, .2, -.45, .5, .75], [-.95, .15, .1, .6, .55, .6], [.5, .2, .85, .25, .3, -.95], [-.3, .35, .9, -.6, .2, -.8], [.9, .2, -.4, -.8, .3, .5]] as const).entries()) {
     const q = new THREE.Quaternion().setFromUnitVectors(V(ax, ay, az).normalize(), V(bx, by, bz).normalize()), t = new THREE.Quaternion(), beads: Bead[] = [];
-    for (let s = 0; s <= 8; s++) beads.push({ at: onHeap(V(ax, ay, az).normalize().applyQuaternion(t.identity().slerp(q, s / 8)), s === 0 || s === 8 ? .72 : 1.05 + .05 * sin(s * 1.7 + k)), r: 2.5 + .35 * sin(k * 2.2), on: [[heap, 1]] });
+    for (let s = 0; s <= 8; s++) beads.push({ at: onHeap(V(ax, ay, az).normalize().applyQuaternion(t.identity().slerp(q, s / 8)), s === 0 || s === 8 ? .72 : 1.05 + .05 * sin(s * 1.7 + k)), r: 3.5 + .4 * sin(k * 2.2), on: [[heap, 1]] });
     it.rope(RUBBER, CHARCOAL[k % 3]!, beads, 9, 3, .05 + .07 * k);
   }
   // Thin ones that lie over all of it anyhow, some of them well off it.
   for (let k = 0; k < 46; k++) {
-    const a = throwOf() * TAU, d = V(cos(a), -.25 + .6 * throwOf(), sin(a)).normalize(), to = V(-d.x + (throwOf() - .5) * 1.7, .2 + .5 * throwOf(), -d.z + (throwOf() - .5) * 1.7).normalize(), thin = .5 + .75 * throwOf(), out = (k % 5 === 0 ? 1.12 : 1.03) + .06 * throwOf(), beads: Bead[] = [];
+    const a = throwOf() * TAU, d = V(cos(a), -.25 + .6 * throwOf(), sin(a)).normalize(), to = V(-d.x + (throwOf() - .5) * 1.7, .2 + .5 * throwOf(), -d.z + (throwOf() - .5) * 1.7).normalize(), thin = k % 4 === 0 ? 1.7 : .48 + .2 * throwOf(), out = (k % 5 === 0 ? 1.12 : 1.03) + .06 * throwOf(), beads: Bead[] = [];
     const q = new THREE.Quaternion().setFromUnitVectors(d, to), t = new THREE.Quaternion(), long = .55 + .45 * throwOf(), bows = .3 * (throwOf() - .5), across = V().crossVectors(d, to).normalize();
     for (let s = 0; s <= 8; s++) { const u = s / 8, e = d.clone().applyQuaternion(t.identity().slerp(q, u * long)).addScaledVector(across, bows * sin(u * PI) + .07 * sin(u * 9 + k)).normalize(); beads.push({ at: onHeap(e, s === 0 || s === 8 ? .75 : s === 1 || s === 7 ? .98 : out + .03 * sin(s * 2 + k)), r: thin, on: [[heap, 1]] }); }
     it.rope(RUBBER, CHARCOAL[k % CHARCOAL.length]!, beads, thin > 1 ? 6 : 5, 3, throwOf());
@@ -261,7 +268,7 @@ function shapes(it: Forge, bones: Bones): void {
   casework(it, head);
   // What the case hangs by: thick ones out of its back and over it into the heap, as a neck.
   for (let k = 0; k < 15; k++) {
-    const a = -.35 + k / 14 * (PI + .7), r = k % 3 === 0 ? 2.5 : 1.5 + throwOf(), c = V(cos(a) * 17, sin(a) * 12 - 2, -25), p = head.localToWorld(c.clone()), over = onHeap(V(cos(a) * .75, .55 + .4 * sin(a), .55).normalize(), 1.03);
+    const a = -.35 + k / 14 * (PI + .7), r = k % 3 === 0 ? 3.1 : k % 3 === 1 ? 1.7 : .8, c = V(cos(a) * 17, sin(a) * 12 - 2, -25), p = head.localToWorld(c.clone()), over = onHeap(V(cos(a) * .75, .55 + .4 * sin(a), .55).normalize(), 1.03);
     it.rope(RUBBER, CHARCOAL[k % CHARCOAL.length]!, [{ at: p.clone().add(V(0, -1, 4)), r, on: [[head, 1]] }, { at: p.clone().add(V(cos(a) * 3, sin(a) * 5, -6)), r, on: [[head, .8], [heap, .2]] }, { at: p.clone().lerp(over, .55).add(V(cos(a) * 5, 7 * max(0, sin(a)), 0)), r, on: [[head, .35], [heap, .65]] }, { at: over, r, on: [[heap, 1]] }, { at: onHeap(V(cos(a) * .8, .7, -.1).normalize(), .95), r, on: [[heap, 1]] }, { at: onHeap(V(cos(a) * .5, .5, -.6).normalize(), .75), r, on: [[heap, 1]] }], 8, 3, throwOf());
   }
   LIMBS.forEach(({ hip, knee, ankle, thick, arm }, n) => {
@@ -326,7 +333,7 @@ export const oldAI: Build = kit => {
   /** Which of its three moves it stands ready for, and whether that blow has landed. */
   let which = 1, seen = 0;
   const thrust = new Thrust();
-  const RIGHT = V(cos(TURN), 0, -sin(TURN));
+  const RIGHT = V(cos(TURN), 0, -sin(TURN)), LEVEL = new THREE.Euler();
   kit.move((time, attack, hit) => {
     const dt = tick(time), { mood } = kit, down = max(mood.down, kit.stands('penned', time)), own = max(0, mood.own), runs = max(0, mood.flees), leaps = max(0, -mood.flees), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), push = shoves * heave(time * 1000);
     const blow = min(1.1, max(0, attack)) * (1 - shoves), ready = [kit.stands('braced', time), kit.stands('braced_2', time), kit.stands('braced_3', time)] as const;
@@ -385,6 +392,8 @@ export const oldAI: Build = kit => {
     hand.lerp(out.set(-172, 58, 78), far);
     hand.x += 9 * hit; hand.y += 6 * hit + 4 * shakes;
     bends[ARM]!.lay(hip, hand, 1, out.set(-.2, -.5 * (1 - far) - .5 * down, .2));
+    // Whatever the arm does, the lock stands upright in it, and its bolt goes first as it strikes.
+    limbs[ARM]![2].quaternion.setFromEuler(LEVEL.set(.10 * sin(time * 1.1) * wakes - .5 * sleeps, .30 * far + .12 * sin(time * .7) * wakes, .05 * sin(time * .9) + .22 * winds - .10 * far + .10 * shakes));
 
     // Its picture tube: the places of its memory, and with all three full the whole of it turns.
     const places = ([1, 2, 3] as const).map((n, k) => shows[k]!.to(kit.wears(`mem_${n}`, time), dt, 16, .5));

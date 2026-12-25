@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
-import { AFTER_FIVE, ASKED, CLOSING, FIGHT_TURNS, PREPARES, SCRIPT, TYPED } from "../../content/act3/script.ts";
+import { AFTER_FIVE, ASKED, CLOSING, FIGHT_TURNS, PREPARES, RUTH_COMES, SCRIPT, TYPED } from "../../content/act3/script.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { Timed } from "../script-lines.ts";
 import { CLOSE, CLOSES_ON, STANDS, closePart, lettersAt, linesAt, readsIn, sceneAt, sceneHold, timed } from "../script-lines.ts";
@@ -67,10 +67,11 @@ describe("the last room's lines", () => {
     expect([asks, answers, adds].map((x) => x!.place)).toEqual(["her", "him", "him"]);
   });
 
-  it("all stand at once with nothing moving, for as long as they take to read", () => {
+  it("stand at once with nothing moving, for as long as they take to read: what is typed together, and what is said once that is read", () => {
     for (const t of TURNS) {
       const at = timed(SCRIPT[t]!, true);
-      expect(drawn(at, 0).map((d) => d.text).sort()).toEqual(SCRIPT[t]!.map((l) => l.text).sort());
+      for (const { at: from, place } of at) expect(drawn(at, from).map((d) => d.text).sort()).toEqual(at.filter((x) => x.at === from && (x.place === "machine") === (place === "machine")).map((x) => x.line.text).sort());
+      expect(at.map((x) => x.line)).toEqual(SCRIPT[t]);
       expect(at[0]!.upto).toBeGreaterThanOrEqual(readsIn(SCRIPT[t]![0]!.text));
     }
   });
@@ -145,7 +146,9 @@ describe("the last room's lines", () => {
     const stage = { x: 10, y: 66, w: 1708, h: 510 };
     const model = (line: number, speed: "normal" | "instant" = "normal"): Model => told({ turn: 6, line, at: 0 }, speed);
     const cuts = AFTER_FIVE.map((_l, i) => cutOf(model(i), stage, DESK.him, DESK.her)!);
-    expect(cuts.map((c) => c.shot.who)).toEqual([["hero"], ["e9"]]);
+    expect(cuts.map((c) => c.shot.who)).toEqual([["hero"], ["e9", "ruth"]]);
+    // As she comes in they talk across the room, over both their heads (BRIEF 5.168, 2026-12-25): no camera is cut to either.
+    for (const line of RUTH_COMES.keys()) expect(cutOf(told({ turn: PREPARES, line, at: 0 }), stage, DESK.him, DESK.her)).toBeNull();
     cuts.forEach((cut, i) => {
       const { part } = cut.shot;
       expect(part.w / part.h).toBeCloseTo(stage.w / stage.h);

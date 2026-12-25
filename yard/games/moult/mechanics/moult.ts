@@ -395,7 +395,7 @@ function climbs(es: EncSim, ev: Does, n = 1): void {
 const oftens = (es: EncSim): number[] => [...rules(es, "often"), ...inHandSides(es).flatMap((side) => side.splits ?? [])];
 /** The turn's own moults she has left, and what the next one costs her: energy, and health once those are gone. Without a
  *  price a turn need not end: Already Split beside Spare Shell (2026-12-23, test/endless.test.ts). */
-const ownMoults = (es: EncSim, s: Fight): number => Math.max(0, 1 + sum(es, "moults") - s.own);
+export const ownMoults = (es: EncSim, s: Fight): number => Math.max(0, 1 + sum(es, "moults") - s.own);
 export const moultCost = (es: EncSim): number => (holdsRule(es, "freeMoult") || oftens(es).length > 0 ? 0 : Math.max(TUNING.cost, ...rules(es, "dear")));
 /** What another moult in the same turn asks in health, for its energy as well. */
 const agains = (es: EncSim): number[] => (oftens(es).length > 0 ? [] : [...rules(es, "again")]);
@@ -765,7 +765,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   jabAll: (es, _s, n, ctx) => foes(es).forEach((uid) => blow(es, ctx, uid, n)),
   smell: (es, s) => turn(es, s, turners(es), "goes for you."),
   again: (_es, s, n) => void (s.again += n),
-  anyAgain: (_es, s) => void (s.anyAgain = 1),
+  anyAgain: (_es, s) => void (s.anyAgain += 1),
   size: (_es, s, n) => void (s.size = n),
   twice: (_es, s, n) => void (s.twice += n),
   mightGone: (es) => changeStacks(es, PLAYER, "grit", -es.enc.player.statuses.grit),
@@ -1185,7 +1185,7 @@ const mechanic: Mechanic<Fight & Json> = {
     // With nobody she can touch, none of them is asked: a card that needs one has the engine's word for it, and every other can be played.
     const all = foes(es), nobody = (will: typeof takesIt): boolean => all.length > 0 && !all.some((foe) => will(es, s, card, foe));
     if (nobody(takesIt)) return all.every((foe) => sated(s, foe)) ? (all.length > 1 ? "They ate last turn." : "It ate last turn.") : "A boss wants two limbs.";
-    if (nobody(willDo)) return atBlow === true ? "Nothing is about to hit you." : sideOf(es, card).moves === true ? "Nobody here has a move to make." : "First it must strike.";
+    if (nobody(willDo)) return atBlow === true ? (es.enc.enemies.some((e) => !all.includes(e.uid) && blowOf(es, e.uid) > 0) ? "You cannot reach whoever is about to hit you." : "Nothing is about to hit you.") : sideOf(es, card).moves === true ? "Nobody here has a move to make." : "First it must strike.";
     if (onlyShell(face.effect) && !answered(es, "over") && !answered(es, "skill")) {
       if (holdsRule(es, "noShell")) return "You gain no more Shell.";
       if (es.enc.player.block - shellPrice(es, card) >= holdsNow(s)) return "Your shell is full.";

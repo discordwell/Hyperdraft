@@ -121,11 +121,14 @@ const spend = (on: PlainUse["on"], p: PointCtx): void => {
 };
 
 const at: Points = {
+  // A reader, 2026-12-25: cleared among the turn starts, the marks still stood as Echo Chamber's Loud had the turn's first thing run in.
+  newTurn: ({ s }) => {
+    const st = peek(s);
+    if (st !== undefined && st.turn.length > 0) st.turn = [];
+  },
   turnStart: (p) => {
     const { s, port, ctx, kit, turn } = p;
     if (turn === 1 && heldOn(ctx.r, "unhurt").length > 0) famOf(s, "plain").health = port.health();
-    const st = peek(s);
-    if (st !== undefined && st.turn.length > 0) st.turn = [];
     if (turn === 1) giveAll("fight", p);
     if (turn === 2) giveAll("second", p);
     // What a fight's start frightened out of its last nerve runs in at once, as it does after a card.

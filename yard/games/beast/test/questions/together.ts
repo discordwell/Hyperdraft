@@ -3,7 +3,7 @@
 // (`says`, `faceOf`), and the rest are the fight's own.
 //
 // Rooms: The Thing with a Thousand Eyes and a D-Class (`EYES`: nerve 29 and 8, push 11 and 4), one D-Class (`MOTH`),
-// three that run in together (`MOTHS`), SCP-303 twice (`PAIR`: nerve 18, push 7), SCP-650 (`WALL`:
+// three that run in together (`MOTHS`), two SCP-3008-2 (`PAIR`, with nerve enough for anything here), SCP-650 (`WALL`:
 // nerve 36), two Researchers (`CHAIRS`: nerve 8, push 3), SCP-096 and two Site Security (`SOBBING`: 34 and 14).
 
 import { expect } from "vitest";
@@ -34,7 +34,7 @@ const EYES = (deck: readonly DeckEntry[], more: Partial<ExampleSetup> = {}): Exa
 const MOTHS = (deck: readonly DeckEntry[], more: Partial<ExampleSetup> = {}): ExampleSetup => fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, deck, more);
 const MOTH = inRoom("tenant", { Moth: 1 });
 const WALL = inRoom("padded", { Wall: 1 });
-const PAIR = inRoom("pair", { A: 1, B: 2 });
+const PAIR = inRoom("a3_fence", { A: 1, B: 2 });
 const CHAIRS = inRoom("wheels", { A: 1, B: 2 });
 const SOBBING = inRoom("room_096", { Sob: 1, G1: 2, G2: 3 });
 const held = (...ks: TrophyKey[]): Partial<ExampleSetup> => ({ relics: ks.map(trophyId) });
@@ -358,7 +358,7 @@ export const PROOFS: Proofs = {
     ],
   },
   "forfeit-block": {
-    says: "fact",
+    says: "yes",
     shows: "A dare lost with nobody left to hit him. Duck's 5 Block stands as the turn ends and all 7 health goes. Take Cover's 7 is there as the next turn starts, and takes it.",
     plays: [
       { setup: EYES([...LOST_DARE, card("Duck", "duck"), ...rest(4)]), script: [...plays("Dare", "Surprise>Moth", "Hello", "Prize>Eyes", "Duck"), now(block(5)), end(), now(hp(HP - dare.forfeit), block(0))] },
@@ -424,10 +424,10 @@ export const PROOFS: Proofs = {
   },
   "conga-loud": {
     says: "no",
-    shows: "With the moth at 6, the first 5 runs it in, so the other thing takes 5 again and then the Loud 3 once: 13 more, and this turn's Loud goes up by 3. With the moth at none nothing runs in on the 5, and it takes 5 and 3.",
+    shows: "With the moth at 6, the first 5 runs it in, so the other thing takes 5 again and then the Loud 3 once: 13 more, and this turn's Loud goes up by 3. With the moth at none its 5 and then its Loud 3 run it in, and that sends the 5 round again: the other thing takes 5, 3 and 5.",
     plays: [
       { setup: EYES([card("Surprise", "surprise"), card("Conga", "conga_line"), card("Echo", "air_horn"), ...rest(3)]), script: [...plays("Surprise>Moth"), now(...fright(1, 6), seen("noise", 1)), ...plays("Conga"), now(...thing(0, { fright: 1 + 2 * says("conga_line", "scareRun") + loud("conga_line") }), ...thing(1, { inCage: true }), seen("noise", 1 + loud("conga_line")))] },
-      { setup: EYES([card("Conga", "conga_line"), ...rest(4)]), script: [...plays("Conga"), now(...thing(0, { fright: says("conga_line", "scareRun") + loud("conga_line") }))] },
+      { setup: EYES([card("Conga", "conga_line"), ...rest(4)]), script: [...plays("Conga"), now(...thing(0, { fright: 2 * says("conga_line", "scareRun") + loud("conga_line") }), ...thing(1, { inCage: true }))] },
     ],
   },
   "deluxe-double": {
@@ -501,7 +501,7 @@ export const PROOFS: Proofs = {
     says: "no",
     shows: "4 Chills and Lights Flicker first: 12 Fright and its Loud 1. With a Duck first the Chills frighten 4, and then Lights Flicker the 12 and 1.",
     plays: [
-      { setup: PAIR([card("Bed", "under_bed"), ...rest(4), card("Flicker", "flicker"), ...rest(4, "More")]), script: [...plays("Bed>A"), end(), ...plays("Flicker"), now(...fright(6 + (4 * says("flicker", "tickNow")) / 100 + 1, 1), events("dread:cashed:12/Flicker", "panicked:1/Flicker", "ran:1/Flicker"))] },
+      { setup: PAIR([card("Bed", "under_bed"), ...rest(4), card("Flicker", "flicker"), ...rest(4, "More")]), script: [...plays("Bed>A"), end(), ...plays("Flicker"), now(...fright(6 + (4 * says("flicker", "tickNow")) / 100 + 1, 1), events("dread:cashed:12/Flicker"))] },
       { setup: PAIR([card("Bed", "under_bed"), ...rest(4), card("Flicker", "flicker"), ...rest(4, "More")]), script: [...plays("Bed>A"), end(), ...plays("More1"), now(...fright(6 + 4, 0)), ...plays("Flicker"), now(...fright(10 + 12 + 1, 1))] },
     ],
   },
@@ -536,8 +536,8 @@ export const PROOFS: Proofs = {
       const { creeped: was, ...marks } = guard(before).family;
       const { creeped: is, ...still } = guard(after).family;
       expect([was, is]).toEqual([2, 1]);
-      expect(Object.keys(marks).sort()).toEqual(["guest", "jittery", "onCamera"]);
-      expect(still).toEqual(marks);
+      // What Nowhere to Hide gives is for whatever is loose, so it shows on him again as he is out.
+      expect([Object.keys(marks).sort(), still]).toEqual([["guest", "onCamera"], { ...marks, jittery: 3 }]);
     },
   },
 

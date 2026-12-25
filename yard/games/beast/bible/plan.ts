@@ -20,9 +20,8 @@
 //
 // Counts are what the plan itself promises. A3 r1's synthesis (2026-12-17; the run's results/A3/r1/p0/synthesis.md)
 // wrote the pool's: its cards, trophies, marks, routes, scalers and growth systems, every one a draft number, while
-// things and encounters are the acts' A4 wrote (21, "What a check counts"). test/plan.test.ts holds the
-// pack within the pool while A3's authors write it, and equal to it once the pool is in (LN246, LN247: the probe's 53
-// kinds and 15 trophies are the floor, not the game's pool). The harness's content plan is the target `content.counts`
+// things and encounters are the acts' A4 wrote (21, "What a check counts"). The
+// probe's 53 kinds and 15 trophies are the floor, not the game's pool (LN246, LN247). The harness's content plan is the target `content.counts`
 // in `yard/harness/targets.ts`, and no number of a target is copied here.
 //
 // A3 r1's fixer (2026-12-17; the run's results/A3/r1/p0/fixer.md, the referee's F6): three cards and four trophies of
@@ -232,7 +231,8 @@ export const plan: Plan = {
     // 2026-12-24: and the bosses an act has besides its first: SCP-939 and SCP-2006 in Act 1, SCP-1471 and SCP-3199 in Act 2, the front gate's two other ways in Act 3.
     // 2026-12-25: and SCP-3125's two fights, which were one with the Doorman's.
     // 2026-12-24: and the three no map deals, where the wiki's examples are played.
-    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 2 + 2 + 2 + 12 + 3 + 2,
+    // 2026-12-25: and ten more of whom there are several, six in Act 2 and four in Act 3, and the rooms of the nine who got out, one in each act from their own on.
+    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 2 + 2 + 2 + 12 + 3 + 2 + 10 + 18,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.

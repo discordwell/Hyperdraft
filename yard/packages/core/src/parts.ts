@@ -373,7 +373,11 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       const n = mechEnemyOpNow(es, op, evalAmount(es, op.n, ctx), by);
       const actor = actorStatuses(es, ctx);
       const hit = by !== null && actor !== null ? mechEnemyOpHit(es, op, n, by) : null;
-      if (hit === null) return { part: "mech", by: op.id, ev: op.ev, n, text: mechEnemyOpText(es.game, op, { n }) };
+      if (hit === null) {
+        // A word that comes to nothing as things stand is worded empty, and is no part of the move (Mechanic.enemyOp).
+        const text = mechEnemyOpText(es.game, op, { n });
+        return text === "" ? null : { part: "mech", by: op.id, ev: op.ev, n, text };
+      }
       const lands = landing(at, foeDeals(es, ctx.source, hit.n), hit.n > 0 ? 1 : 0, actor, true);
       const text = mechEnemyOpText(es.game, op, { n, lands: lands.perHit, ...(hit.says === undefined ? {} : { says: hit.says }) });
       return hit.now ? { ...lands, text } : { part: "mech", by: op.id, ev: op.ev, n: lands.perHit, text };

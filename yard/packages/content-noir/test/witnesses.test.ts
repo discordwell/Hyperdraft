@@ -35,7 +35,7 @@ const offered = (game: Game, s: GameState) => { const v = observe(game, s).scree
 it("a run under a witness, saved by an earlier build, goes on under him", () => {
   for (const { id, tuning } of dealsOf(shipped)) {
     const s = opened(id);
-    expect([s.run.tuning, continueRetired(shipped, s), continueRetired(shipped, { ...s, contentHash: "of-yesterday" })]).toEqual([tuning, null, s]);
+    expect([s.run.tuning, continueRetired(shipped, s), continueRetired(shipped, { ...s, contentHash: "of-yesterday" })]).toEqual([tuning, s, s]);
   }
 });
 

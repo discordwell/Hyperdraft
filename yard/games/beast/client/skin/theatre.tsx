@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ComponentProps } from "react";
-import { DirectionalLight, Group, HemisphereLight, type Light, type Matrix4, type Object3D } from "three";
+import { Color, DirectionalLight, Group, HemisphereLight, type Light, type Matrix4, type Object3D } from "three";
 import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
@@ -28,6 +28,8 @@ import { LastLights } from "./last-lights.tsx";
 import { inItsTime } from "./own-time.ts";
 import { GIVES, withPrize } from "./prize-box.ts";
 import { makeWorld } from "./world.ts";
+import { lampsOf } from "./brush.ts";
+import { DUSK_OVER, duskBehind, floorUnder } from "./ground.ts";
 import { wantBody } from "./body/files.ts";
 import { bodyNow, hasBody, onBody, type Heeds } from "./body/man.ts";
 import { aimed, startled, startles, winks, type Place as Spotted } from "./body/aims.ts";
@@ -65,9 +67,9 @@ const TITLE_ACROSS = .389;
 export const LAMPS = { rim: 0x84ffff, key: 0xffdcc8 } as const;
 
 const show = {
-  makeWorld, makeCast: (key: string) => cast(key), ...LAMPS, accent: 0xff526c,
+  makeWorld, makeCast: (key: string) => cast(key), ...LAMPS, accent: 0xff526c, hisLamp: true as const,
   // The floor goes on under the hand by itself (fight.tsx `FloorOn`), and white sneakers stay white down to their soles.
-  dusk: "linear-gradient(to top,#071529a0,transparent 2%),radial-gradient(ellipse at center,transparent 57%,#01071666)",
+  dusk: DUSK_OVER,
   // He goes about behind the row (places.ts), where his own red glow lay over him: his hoodie went pale in every blow (2026-12-24).
   glows: 1.7 - BACK,
   titleHeight: 2.75, titleX: .42, titleAcross: TITLE_ACROSS, titleY: -.18, turn: -.32, float: 0, blow: .4,
@@ -75,7 +77,7 @@ const show = {
 };
 
 /** How much of his rig's size the Beast is drawn at in a fight, and how far in from where he stands, in his heights; `struck`: how much further in as a blow leans him back, or it would lean his head out of the window. */
-const IN_A_FIGHT = { size: 0.93, right: 0.165, struck: 0.1 };
+export const IN_A_FIGHT = { size: 0.93, right: 0.165, struck: 0.1 };
 
 /**
  * The Beast as a fight draws him: a little smaller, further in, and his raised hand by his head. Regression (seen on the
@@ -92,12 +94,12 @@ export function inFight(key: string) {
     one.root.userData["hangs"] = true;
     return notThere(hops(inItsTime(withPrize(key, one, () => heroTall, () => giving)), key), key);
   }
-  const { root: him, animate, plays, fears, wins, watches, heeds, stale, comes, planted } = makeCast(key, true);
+  const { root: him, animate, plays, fears, wins, watches, heeds, stale, comes, planted, lit, shoes } = makeCast(key, true);
   him.scale.setScalar(IN_A_FIGHT.size);
   him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
-  const root = new Group();
+  const root = new Group(), { size, right } = IN_A_FIGHT, ground = shoes === undefined ? null : floorUnder(-0.5);
   root.add(him);
-  const { size, right } = IN_A_FIGHT;
+  if (ground !== null) root.add(ground.root);
   const mine = (across: number): number => (across - right) / size;
   let landed: number | null = null;
   return {
@@ -125,6 +127,12 @@ export function inFight(key: string) {
       standsAt = root.matrixWorld;
       litThere(root);
       const [across, up] = animate(time, attack, hit, his, told, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size, others: (stands.others ?? []).map((b) => ({ ...b, from: mine(b.from), to: mine(b.to), tall: b.tall / size })) }) ?? [0, 0];
+      lit?.(edge);
+      if (ground !== null) {
+        root.updateWorldMatrix(true, false);
+        const soles = shoes!().map((at) => root.worldToLocal(at));
+        ground.lies(soles.map((at) => ({ x: at.x, up: at.y + 0.5, wide: SHOE * size })), right + across * size, soles.reduce((far, at) => Math.min(far, at.z), Infinity), size);
+      }
       return [across * size, up * size];
     },
   };
@@ -177,6 +185,16 @@ function litThere(on: Object3D): void {
     light.position.fromArray(there && to !== null ? [...to[2]] : [...from]);
   }
 }
+/** How wide one of his shoes is seen, in his heights. */
+const SHOE = 0.21;
+/** The light of the room that edges him (body/lamp.ts), by its backdrop: its lamps' own colour, no paler than a colour is, and how strong. */
+const EDGE = { pale: 0.7, much: 0.85 } as const;
+const edge = new Color(0);
+const hsl = { h: 0, s: 0, l: 0 };
+export function edgeOf(backdrop: string, into: Color): Color {
+  into.set(lampsOf(backdrop)).getHSL(hsl);
+  return into.setHSL(hsl.h, hsl.s, Math.min(EDGE.pale, hsl.l)).multiplyScalar(EDGE.much);
+}
 /** Where he stands on the stage, as he was drawn last. */
 let standsAt: Matrix4 | null = null;
 /** A thing near him hops as he lands: one that stands by itself, and not one in a move of its own or on its way. */
@@ -204,11 +222,11 @@ export function Broadcast(props: ComponentProps<typeof Title>) {
   return here ? <Title {...props} /> : null;
 }
 void wantBody();
-const Stage = makeStage({ ...show, makeCast: inFight, makeAhead: eachFly, makeShots: makeFireThrown, front: { on: frontNow, not: "hero" } });
+const Stage = makeStage({ ...show, makeWorld: (backdrop, title) => { const place = makeWorld(backdrop, title); place.root.add(duskBehind()); return place; }, makeCast: inFight, makeAhead: eachFly, makeShots: makeFireThrown, front: { on: frontNow, not: "hero" } });
 
 /** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). `won`: what he does for having won, from when it is told on and behind the page of what it paid (../room-behind.tsx).
  * Regression (2026-12-23): it was a stance in his key, so the page built another Beast, of another size and place than the fight's, who then stood in every fight after it. */
-export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low"; readonly won?: Won | typeof SITS; /** What each door shut in this fight pays: after one that pays much he winks. */ readonly doors?: readonly number[]; /** His eyes stay on what stands still while he looks at it. */ readonly gaze?: true; /** How SCP-2317 stands in the open cage (skin/scp_2317.ts). */ readonly chains?: Chains2317; /** How SCP-457 stands in the Doorman's furnace (skin/scp_457.ts). */ readonly fire?: Fire457 };
+export type CagedScene = StageScene & { /** Which of its kind each figure is (table.tsx `nthsOf`), for those of whom there are several (prisoners.ts). */ readonly nths?: ReadonlyMap<string, number>; readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low"; readonly won?: Won | typeof SITS; /** What each door shut in this fight pays: after one that pays much he winks. */ readonly doors?: readonly number[]; /** His eyes stay on what stands still while he looks at it. */ readonly gaze?: true; /** How SCP-2317 stands in the open cage (skin/scp_2317.ts). */ readonly chains?: Chains2317; /** How SCP-457 stands in the Doorman's furnace (skin/scp_457.ts). */ readonly fire?: Fire457 };
 /** Where the cage stands in the fight on the page, for the acts he plays at it (hero.ts): one stage is drawn at a time. */
 let room: Room = ROOM;
 /** How tall he is drawn on it, in the stage's own measure (five high). */
@@ -235,13 +253,14 @@ export function roomOf(scene: CagedScene): Room {
 export function Theatre(props: StageProps) {
   room = roomOf(props.scene);
   heroTall = 5 * (props.scene.figures.find((f) => f.id === "hero")?.height ?? 0) * 0.92 / props.scene.rect.h || heroTall;
+  edgeOf(props.scene.backdrop, edge);
   won = (props.scene as CagedScene).won ?? null;
   gaze = (props.scene as CagedScene).gaze === true;
   if (!props.scene.figures.some((f) => f.id === RUTH_FIGURE)) hatchIs(0);
   chainsAre((props.scene as CagedScene).chains ?? null);
   fireIs((props.scene as CagedScene).fire ?? null);
   // Its D-class each with his own face and number.
-  const who = useRef(casting()), scene = useMemo(() => ({ ...props.scene, figures: who.current(props.scene.figures) }), [props.scene]);
+  const who = useRef(casting()), scene = useMemo(() => ({ ...props.scene, figures: who.current(props.scene.figures, (props.scene as CagedScene).nths) }), [props.scene]);
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
   const { onApi } = props;
   const seen = useRef<Seen | null>(null);

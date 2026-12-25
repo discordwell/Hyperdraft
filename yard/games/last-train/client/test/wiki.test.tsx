@@ -132,7 +132,7 @@ function namedAt(inner: GameState) {
   const obs = pageObs(modelOf(pageAt(inner, "desk", SIZES[0][1]).store))!;
   const map = mapOf(obs.inner)!;
   return map.stops.flatMap((x) => {
-    const { named } = stopSaid(map, inner.run.act, x.id, "ahead", { marked: false, leaves: 0, taught: false }, undefined, { known: obs.road!.known, hp: inner.run.hp });
+    const { named } = stopSaid(map, inner.run.act, x.id, "ahead", { marked: false, leaves: 0, taught: false }, undefined, { known: obs.road!.known, hp: inner.run.hp, difficulty: inner.run.difficulty });
     return named === undefined ? [] : [{ id: x.id, named }];
   });
 }

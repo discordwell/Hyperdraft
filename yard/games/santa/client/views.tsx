@@ -27,7 +27,7 @@ import type { Model, Shape } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { DEVELOPERS } from "../content/developers.ts";
-import { DeskPage, deskOf, firstOf, sleeperOf } from "./desk.tsx";
+import { DeskPage, TakeIt, deskOf, firstOf, sleeperOf } from "./desk.tsx";
 import { EventPage, eventOf } from "./event.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { BehindItem, layerOf, stopsOpen } from "./grid.tsx";
@@ -115,7 +115,7 @@ const placeAt = (p: Props) => ({ size: p.box.size, phone: p.box.form === "phone"
 /** The road: the hut on the pass while the run rests at one, and else the roofs. */
 function Run(props: Dressed) {
   const o = pageObs(props.model), off = (what: string) => props.model.legal.find((l) => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
-  if (o?.screen.view === "board" && (off("rest") !== null || off("study") !== null)) return <><PassPage {...placeAt(props)} rest={off("rest")} study={off("study")} heals={o.screen.restHeals} /><Bar {...props} /></>;
+  if (o?.screen.view === "board" && (off("rest") !== null || off("study") !== null)) return <><PassPage {...placeAt(props)} rest={off("rest")} study={off("study")} heals={o.screen.restHeals} all={o.run.hp + o.screen.restHeals >= o.run.maxHp} /><Bar {...props} /></>;
   return (
     <>
       {o !== null && <Layer {...props} />}
@@ -129,7 +129,7 @@ function Layer(props: Dressed) {
   const layer = layerOf(props.model);
   if (layer.map === undefined) return null;
   const o = pageObs(props.model);
-  return <Roofs map={layer.map} open={stopsOpen(props.model.legal)} size={props.box.size} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} />;
+  return <Roofs map={layer.map} open={stopsOpen(props.model.legal)} size={props.box.size} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} back={props.model.back} />;
 }
 
 /** The act's map, opened over any page and whole (`Views.full`): looked at, nothing taken from it. */
@@ -160,7 +160,7 @@ function Reward(props: Dressed) {
   const keep = (relic: string) => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   const relics = choice === null ? [] : relicsOffered(choice);
-  if (isStable(relics)) return <><StablePage {...placeAt(props)} moves={moves(levelOf(props.model.shell.settings.motion))} of={relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) }))} none={legal.find((l) => l.action.t === "leaveRelic")?.key ?? null} again={nightOf(o).pulls !== null} /><Bar {...props} /></>;
+  if (isStable(relics)) return <><StablePage {...placeAt(props)} moves={moves(levelOf(props.model.shell.settings.motion))} of={relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) }))} none={legal.find((l) => l.action.t === "leaveRelic")?.key ?? null} again={nightOf(o).pulls.length > 0} /><Bar {...props} /></>;
   const now = sleeperOf(props.model), here = o?.run.map?.at ?? null, lit = now === null, after = here === null ? null : nightOf(o).at(here);
   const at = now ?? (after === null ? null : { who: after, sack: 0 }), skip = legal.find((l) => l.action.t === "skipCard" || l.action.t === "leaveRelic")?.key ?? null;
   if (at !== null && choice !== null && (choice.choice === "card" || relics.length > 0))
@@ -175,11 +175,11 @@ function Reward(props: Dressed) {
     <>
       <TablePage {...placeAt(props)} region="reward">
         <div className="col" style={{ alignItems: "center", gap: props.box.form === "phone" ? 8 : 24 }}>
-          <Heading>{choice?.choice === "card" ? "Take a card" : "Take one"}</Heading>
+          <Heading>{choice?.choice === "card" ? "Take a card" : relics.length === 1 ? "You found this" : "Take one"}</Heading>
           {choice?.choice === "card" && <Offered w={props.box.form === "phone" ? 134 : 200} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
           {relics.length > 0 && (
             <div data-region="options" className="row" style={{ gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
-              {relics.map((r) => <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keep(r.relic)} width={offerWidth(relics.length)} take={{ title: `Take ${r.name}`, line: "It works for the rest of the night." }} moveOn="relic" />)}
+              {relics.map((r) => <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keep(r.relic)} width={offerWidth(relics.length)} take={{ title: `Take ${r.name}`, line: "It works for the rest of the night." }} moveOn="relic" under={<TakeIt />} />)}
             </div>
           )}
           <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />

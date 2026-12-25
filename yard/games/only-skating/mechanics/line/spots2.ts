@@ -203,7 +203,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     arrives: takesHold,
   },
   "a2-first-swarm": {
-    says: "Land on a Crawler and its hole caves in: no more come out of that one.",
+    says: "The hole your landing stops in caves in: no more come out of that one.",
     rule: (h) => `There are three holes. The one your landing stops in caves in, and the Crawler in it is gone, whatever it had left: nothing comes up there again. An empty hole stops a landing as well. One big enough to run past all of them shuts none, but the last hole left stops anything. Once those in front are gone, one more comes up out of each hole still open, and bites you for ${nip(h)} as it does. When all three are shut, the fight is over.`,
     more: (h) => `Run past them all and none caves in. Once the front ones are down each open hole lets one more out, who bites you for ${nip(h)}; shut all three and you win.`,
     name: "A hole caves in",

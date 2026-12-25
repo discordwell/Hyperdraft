@@ -109,8 +109,10 @@ function partChips(p: PartView): Chip[] {
 function intentChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
   const own = moveChips(x, turn);
   // The steps one still has to go stand beside what it hits for (from-far.ts `withSteps`).
-  const steps = own === null || own.unread ? null : stepsOf(turn?.cage.things.find((t) => t.uid === uidOf(x.uid)) ?? null);
+  const it = turn?.cage.things.find((t) => t.uid === uidOf(x.uid)) ?? null, steps = own === null || own.unread ? null : stepsOf(it);
   if (steps !== null) return { unread: false, chips: [...own!.chips, { glyph: "steps", n: steps, times: 1 }] };
+  // The cards SCP-173 still lets pass, or its blow in their place (its-eye.ts `withEye`).
+  if (it?.foe?.lets !== undefined && it.foe.snaps !== undefined) return { unread: false, chips: [...(own?.chips ?? []), it.foe.lets > 0 ? { glyph: "lets", n: it.foe.lets, times: 1 } : { glyph: "hit", n: it.foe.snaps, times: 1 }] };
   // An antimemetic field's price of the next card stands beside its move (table.tsx `withTaken`).
   if (turn?.field?.by !== uidOf(x.uid)) return own;
   return { unread: own?.unread ?? false, chips: [...(own?.chips ?? []), turn.field.next > 0 ? { glyph: "takes", n: turn.field.next, times: 1 } : { glyph: "takesNone", n: null, times: 1 }] };
@@ -127,7 +129,8 @@ function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] 
   if (still !== null) return { unread: false, chips: [{ glyph: still, n: null, times: 1 }] };
   const i = x.intent;
   if (i === null) return null;
-  if (i.hesitate) return { unread: false, chips: [{ glyph: "lost", n: null, times: 1 }] };
+  const comes = turn?.cage.things.find((t) => t.uid === uid)?.still;
+  if (i.hesitate) return { unread: false, chips: [comes === undefined ? { glyph: "lost", n: null, times: 1 } : { glyph: "winds", n: comes.n, times: 1 }] };
   return { unread: false, chips: i.parts.flatMap(partChips) };
 }
 
@@ -305,7 +308,7 @@ export const FRAME_TAKE_OUT = "shop-take-out";
  * show and never whether the script reaches them (T7 r11: round 10's script named each card of each turn, the trunk's
  * tuning stopped it in its first turn, and 8 of this client's tests had no frame of the example to read).
  */
-export const EXAMPLE_SEED = 4181;
+export const EXAMPLE_SEED = 4182;
 /** The finds of synthesis 11's deck, on top of the starter. */
 export const EXAMPLE_FINDS: readonly KindKey[] = ["found_you", "steel_bars", "turn_it_up", "unboxing"];
 /** The seed of the opening's frames and of the fights entered one by one. */
@@ -325,8 +328,6 @@ export const PLAN_SEEDS: readonly number[] = [2, 8, 13, 3, 6, 9, 10, 11, 12, 14,
  * costs the frames a seed and never a screen.
  */
 export const LATER_SEEDS: readonly number[] = [2, RUN_SEED, 1, 3, 4, 5, 6, 8];
-/** The cold open's moments are played from this seed's: The Moth Catcher's moth, and two Surprise!, two Put Up Bars and Duck in the first hand. */
-export const OPENING_SEED = 4;
 
 /** A step the script asked for and the engine refused, or a moment the play never reached. */
 class Missed extends Error {}
@@ -441,12 +442,14 @@ function playBy(s: S, enough: (s: S) => boolean = () => false): S {
       if (l.action.t !== "play") continue;
       const r = step(g, s, l.action, { events: false });
       if (!r.ok) continue;
+      if (r.state.screen.screen === "over") continue;
       if (r.state.screen.screen !== "encounter") {
         pick = l.key;
         break;
       }
       if (r.state.screen.enc.pending !== null) continue;
-      const w = bestEnd(r.state).worth;
+      // What the card itself brings down on him (SCP-173) is dearer than a hit at the turn's end.
+      const w = bestEnd(r.state).worth - 40 * Math.max(0, s.run.hp - r.state.run.hp);
       if (w > best) {
         best = w;
         pick = l.key;
@@ -1109,8 +1112,8 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fight-discard", f.save as S, [`drawer:${DRAWER.discard}`]);
   });
 
-  // The cold open's cage, from `OPENING_SEED`'s first hand: Surprise! twice, Put Up Bars twice and Duck, with one moth out.
-  const opening = () => pastScenes(newRunOf(OPENING_SEED));
+  // A first cage: Surprise! twice, Put Up Bars twice and Duck in his hand, with one moth out.
+  const opening = () => enterHolding(fight("catcher"), { variant, deck: STARTER }, ["Surprise!", "Surprise!", "Put Up Bars", "Put Up Bars", "Duck"]);
   // A moth run into the cage in the middle of the turn, its push over the bars: both ends offered (2.6).
   moment("a moth in the cage", () => {
     let s = opening();
@@ -1208,16 +1211,16 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("hype-noise", t);
   });
 
-  // The cage's marks and Starstruck (8.5; ask T4-cage-marks): the coat rack's chair hiding among the coats, a thing
+  // The cage's marks and Starstruck (8.5; ask T4-cage-marks): two that hide in the Quiet Room, a thing
   // Jumpy by Creepy Mask, one holding Prize Nobody Asked For, one Starstruck by Selfie. Each card by its name as the
   // pool gives it (ask A3-card-renames: A Prize Nobody Asked For is Prize Nobody Asked For since A3 r1).
   moment("the marks", () => {
     const deck: KindKey[] = ["creepy_mask", "prize", "selfie", "duck", "put_up_bars", "surprise"];
     const [mask, prize, selfie] = (["creepy_mask", "prize", "selfie"] as const).map((k) => KINDS[k].name);
-    let s = enterHolding(fight("a3_radio"), { variant, deck }, [mask!, prize!, selfie!]);
+    let s = enterHolding(fight("a2_quiet_room"), { variant, deck }, [mask!, prize!, selfie!]);
     const shown = (cageIn(s)?.things ?? []).filter((x) => !x.marks.some((m) => m.id === "hiding")).map((x) => x.uid);
     const [a, b, c] = [shown[0], shown[1] ?? shown[0], shown[2] ?? shown[1] ?? shown[0]];
-    if (a === undefined) throw new Missed("every thing in the Radio Room hides");
+    if (a === undefined) throw new Missed("every thing in the Quiet Room hides");
     // The prize first: a thing Jumpy hears its noise twice, and the first in may bring another.
     s = play(play(play(s, prize!, b!), mask!, a), selfie!, c!);
     const marks = new Set((cageIn(s)?.things ?? []).flatMap((x) => x.marks.map((m) => m.id)));

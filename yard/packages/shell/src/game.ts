@@ -1181,6 +1181,8 @@ export type StageFigure = {
    * scene while others are on their way is there with them. A scene that says it no more has it there at once. With motion off it stands there from the first. Absent: it walks in.
    */
   readonly comes?: number;
+  /** The how manieth line it stands in behind the foremost of a crowd (a full cage): all of it is drawn behind whoever stands in one before it. Absent: 0. */
+  readonly line?: number;
   /** How bright a fighter is drawn, 1 (absent) as its picture is: less for one out of the turn's work (a car that sits out). */
   readonly value?: number;
   /**
@@ -1751,6 +1753,8 @@ export type IntentChip = {
   readonly tip: string;
   /** It comes a turn after this one: its chip is dashed, as all is that is not yet. */
   readonly later?: true;
+  /** How many turns off it is, where that is more than one: so many small arrows, each a turn, stand after its number. */
+  readonly turns?: number;
   /** The glyph of what its `times` count up (a boss that hits once for each loud card): both are drawn from none on, "7 ×(glyph)0", and it is faint while there are none. */
   readonly per?: string;
   /** A second glyph after its number, where two things are one sign. */
@@ -2089,9 +2093,10 @@ export type GameWords = {
   readonly terms?: GameTerms;
   /**
    * The plate's shield (ui/plate/Plate.tsx): the game's word for Block and its tooltip's line (ask T7-plate-guard: delve's
-   * is Guard on every screen). Absent: "Block", "Taken off a hit before health."
+   * is Guard on every screen). Absent: "Block", "Taken off a hit before health." `foe`: the line on a foe's plate, where
+   * its Block goes at another time than yours.
    */
-  readonly block?: { readonly word: string; readonly line: string };
+  readonly block?: { readonly word: string; readonly line: string; readonly foe?: string };
   /**
    * What each kind of card means, by the kind's word as a face shows it ("Skill"): the tooltip of a face's kind tag (ask
    * T7-kind-tip: it said the card's name again under the kind). A kind with no line draws its tag with no tooltip.
@@ -2810,9 +2815,10 @@ export type WikiParts<G extends GameShape = GameShape> = {
   cardFace?(id: string): CardFace | null;
   /**
    * A card's picture as its face wears it, `w` cells by `h`, for the built wiki of a game whose client draws its cards in
-   * code: each cell's ink ("#rrggbb"), row by row from the top. Absent, or null for a card, the wiki shows its face's glyph.
+   * code: each cell's ink ("#rrggbb"), row by row from the top. Or a picture taken in the game itself: what an SVG of that
+   * size has in it (`image`). Absent, or null for a card, the wiki shows its face's glyph.
    */
-  cardPicture?(id: string, w: number, h: number): { readonly w: number; readonly h: number; readonly pixels: readonly string[] } | null;
+  cardPicture?(id: string, w: number, h: number): { readonly w: number; readonly h: number; readonly pixels: readonly string[] } | { readonly w: number; readonly h: number; readonly image: string } | null;
   /** The fight's state for a refused action's Why: the hand's names, the table, in the game's words; null for none. */
   why?(model: ModelOf<G>): WhyState | null;
   /**

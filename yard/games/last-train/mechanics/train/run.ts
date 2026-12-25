@@ -6,7 +6,8 @@
 //   its own: one that is `twice` for the locomotive (`LOCOMOTIVE`, Cowbell's), and any car alight (`FIRE`). A car a swap
 //   moved behind the pass after its turn has no second turn. A highball ignores Drag and leaves it 0.
 // - `sitsOut`: a standing boarder is on the car, or, in the turn's own pass, it is one of the rearmost `drag` cars. A
-//   highball, a coupling's first fire, a played card's fire and a loss outside a pass (`hand`) ignore Drag.
+//   highball, a coupling's first fire, a played card's fire and a loss outside a pass (`hand`) ignore Drag. Between the
+//   draw and the pass (`start`) nothing sets such a car off, and it hears what happens (hear.ts).
 // - A chain is what one car's own fire, one played card, one loss or one answer sets off, and its root is that card. In a
 //   chain a card sets a given car firing at most once: `claim` asks that once for an act, however many times the act then
 //   fires the car. Under `chain: "none"` a fire made by an activation activates nothing; under `"loop"` it does, and
@@ -35,8 +36,8 @@ export { dataOfCard, tierOf } from "./side.ts";
 export { standing } from "./strike.ts";
 export { carAt, coupledFlatcars, flatcarOf } from "./who.ts";
 
-/** Where a fire stands to Drag: the turn's run (Drag holds), a highball, or anything outside a run (a coupling's first fire, a played card, a loss). */
-export type Pace = "run" | "highball" | "hand";
+/** Where a fire stands to Drag: between the draw and the turn's run, or in that run (Drag holds), a highball, or anything outside a run (a coupling's first fire, a played card, a loss). */
+export type Pace = "start" | "run" | "highball" | "hand";
 
 /**
  * What one call's fires share, from a run's start to its end, or for one played card or one loss outside a run. It
@@ -44,10 +45,10 @@ export type Pace = "run" | "highball" | "hand";
  * - `pairs`: "root>card>car" for each activation made (`claim`). `deaf`: the listeners whose answer is under way.
  * - `coupled`: the cards that have activated as they coupled (couple.ts `settleIn`), the answers' chains with it.
  * - `pass`: what a pass and all it sets off share: the cars (card uids) that fired, those whose own turn in it has come
- *   (`had`), whether no car has made Heat in it yet (`cold`: a `firstHeat` is still to come; never outside a pass), and the
+ *   (`had`), those that missed it for having been told to (`missed`), whether no car has made Heat in it yet (`cold`: a `firstHeat` is still to come; never outside a pass), and the
  *   cars that sit out the pass after it (`rest`; null outside a pass, where the next one is the one to miss).
  */
-export type Chain = { readonly pairs: Set<string>; readonly deaf: ReadonlySet<string>; readonly coupled: Set<number>; readonly how: Pace; readonly pass: { readonly cars: Set<number>; readonly had: Set<number>; cold: boolean; readonly rest: Set<number> | null } };
+export type Chain = { readonly pairs: Set<string>; readonly deaf: ReadonlySet<string>; readonly coupled: Set<number>; readonly how: Pace; readonly pass: { readonly cars: Set<number>; readonly had: Set<number>; readonly missed: Set<number>; cold: boolean; readonly rest: Set<number> | null } };
 
 /** What stands where a fire names the card that set it off, when no card did: the locomotive (Cowbell's second fire), and the fire on an alight car (its own second). */
 export const LOCOMOTIVE = -1;
@@ -67,11 +68,9 @@ export const LIT_BY_FOE = 1;
 export const COWS_MOST = 99;
 
 export function newChain(how: Pace): Chain {
-  return { pairs: new Set(), deaf: new Set(), coupled: new Set(), how, pass: { cars: new Set(), had: new Set(), cold: how !== "hand", rest: how === "hand" ? null : new Set() } };
+  const inPass = how === "run" || how === "highball";
+  return { pairs: new Set(), deaf: new Set(), coupled: new Set(), how, pass: { cars: new Set(), had: new Set(), missed: new Set(), cold: inPass, rest: inPass ? new Set() : null } };
 }
-
-/** What happens between the draw and the turn's pass is heard as the pass hears it: a car that will sit it out does not. */
-export const startChain = (): Chain => ({ ...newChain("run"), pass: { cars: new Set(), had: new Set(), cold: false, rest: null } });
 
 export function freshRun(): RunTally {
   return { fired: {}, heatBy: {}, damage: {}, blockBy: {} };
@@ -116,14 +115,18 @@ export function runTrain(ctx: TrainCtx, how: "run" | "highball"): number {
   if (!port.over()) happens(ctx, "pass", {}, chain);
   if (!port.over()) s.heat += holding(ctx, "cinderHeat", 0) * coupledFlatcars(ctx).filter((f) => port.card(s.cars[at(f)]!).cinder).length;
   // The cars, each in its turn.
-  const { had } = chain.pass;
+  const { had, missed } = chain.pass;
   let nth = 0;
   for (let f = 1; f <= lastFlatcar(ctx); f++) {
     if (port.over()) break;
     const uid = s.cars[at(f)];
     if (uid === undefined || had.has(uid)) continue;
     had.add(uid);
-    if (rests(ctx, uid, f) || !fireCar(ctx, f, { activated: false, by: null, how }, chain)) continue;
+    if (rests(ctx, uid, f)) {
+      missed.add(uid);
+      continue;
+    }
+    if (!fireCar(ctx, f, { activated: false, by: null, how }, chain)) continue;
     nth += 1;
     if (goesTwice(ctx, uid, nth)) again(ctx, uid, LOCOMOTIVE, 1, chain);
     if (s.alight[String(uid)] !== undefined) again(ctx, uid, FIRE, holding(ctx, "alightTimes", 2) - 1, chain);
@@ -171,13 +174,13 @@ function again(ctx: TrainCtx, uid: number, root: typeof LOCOMOTIVE | typeof FIRE
   }
 }
 
-/** Whether the car on this flatcar sits out now: a boarder on it, or Drag in the turn's run. False for a free flatcar. */
+/** Whether the car on this flatcar sits out now: a boarder on it, or Drag as the turn starts and in its run. False for a free flatcar. */
 export function sitsOut(ctx: TrainCtx, flatcar: number, how: Pace): boolean {
   const s = ctx.s;
   if (s.cars[at(flatcar)] === undefined) return false;
   const boarder = s.boarders[at(flatcar)];
   if (boarder !== undefined && standing(ctx, boarder) && !holdsNow(ctx, "worksBoarded")) return true;
-  if (how !== "run" || s.drag <= 0) return false;
+  if ((how !== "run" && how !== "start") || s.drag <= 0) return false;
   return coupledFlatcars(ctx).slice(-s.drag).includes(flatcar);
 }
 

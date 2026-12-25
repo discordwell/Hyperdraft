@@ -2,7 +2,7 @@
 
 import { thingId } from "../content/keys.ts";
 import type { Model } from "./shape.tsx";
-import { ALL_ALONG, LAYS, LIT_AT_LEAST } from "./skin/room-acts.ts";
+import { ALL_ALONG, LAYS, LIT_AT_LEAST, SNAPS } from "./skin/room-acts.ts";
 
 export const GREY_MAN = thingId("grey") as string;
 /** The sign over the wall's door in his fight, in the place of the block's. */
@@ -26,3 +26,5 @@ export function darkAt(ms: number): number {
 
 /** How dark it is `ms` into his first blow (his-lights.tsx): out at once, on with his palm on the Beast, and out once more while he is put back. */
 export const laysDark = (ms: number): number => (ms < LAYS.on || (ms >= LAYS.off && ms < LAYS.ends) ? DARK : 0);
+/** The same as SCP-173 moves: one blink to him, and one back. */
+export const snapsDark = (ms: number): number => (ms < SNAPS.on || (ms >= SNAPS.off && ms < SNAPS.ends) ? DARK : 0);

@@ -1,11 +1,17 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, Words, ThingView } from "@yard/core";
-import { andList, answerThing, beatWord, behindLine, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healsFromHere, hardFight, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
+import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IfClearedView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, Words, ThingView } from "@yard/core";
+import { andList, answerThing, beatWord, behindLine, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, hardFight, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
+import * as core from "@yard/core";
+import { flagsSaid } from "./flags.ts";
 import { actionNames, foeName, hubName, settingLine, useUpVerb, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
+import { marksLines, saidInViews, traitsSaid } from "./views.ts";
 import type { NamedAction } from "./names.ts";
+
+// Laid over the build of a live game (players screen.ts), whose core may be older: Pelagic's has no such line.
+const { healsFromHere }: Partial<Pick<typeof core, "healsFromHere">> = core;
 
 export type RenderOptions = {
   /**
@@ -20,6 +26,16 @@ export type RenderOptions = {
    * are exactly every set of 1 to k of some cards; otherwise lists each.
    */
   readonly compactSpends?: boolean;
+  /** The reader is told every word of the game once, beside the screen (players words.ts): the statuses' notes stay out. */
+  readonly wordsTold?: boolean;
+  /** What each move of a foe's order does, by the foe's uid (core `movesSaid`). */
+  readonly moves?: ReadonlyMap<number, readonly string[]>;
+  /** For a reader who has these lines and no page: the sentences that the modules' views hold and no line has (views.ts), and no id of a flag or a picture, nor a rule's number. */
+  readonly viewsSaid?: boolean;
+  /** What a foe has of its own this turn and no trait of core's says, by its uid (players foe-book.ts). */
+  readonly foesOwn?: ReadonlyMap<number, readonly string[]>;
+  /** What clearing the room brings with the foes felled in the other order, where that is something else (core `clearedOtherwise`). */
+  readonly clearedOtherwise?: IfClearedView | null | undefined;
 };
 
 /** A card's identity for the brief form: its name and its text as now rendered. */
@@ -125,18 +141,24 @@ function sentence(s: string): string {
   return s.endsWith(".") ? s : `${s}.`;
 }
 
-/** "Jab #1 (1) [boot]", or a module's head in place of the energy cost ("Whisk #8 (1 Glow, 1/1 follower)"); an offered card has no uid yet. */
-function cardHead(c: CardFaceView | CardView): string {
+/**
+ * "Jab #1 (1) [boot]", or a module's head in place of the energy cost ("Whisk #8 (1 Glow, 1/1 follower)"); an offered card
+ * has no uid yet. With the game's words, one that stays in play says so by its kind, as its face does ("Night Watch (1),
+ * Power"). Regression (test players of Mothlight's, 2026-12-25): three were passed over or played late as if spent at once.
+ */
+function cardHead(c: CardFaceView | CardView, w?: Words): string {
   const name = `${cardLabel(c)}${"uid" in c ? ` #${c.uid}` : ""}`;
   const cost = c.head !== undefined ? ` (${c.head})` : c.cost === null ? "" : ` (${c.cost})`;
   const symbols = c.symbols.length === 0 ? "" : ` [${c.symbols.join(", ")}]`;
-  return `${name}${cost}${symbols}`;
+  return `${name}${cost}${symbols}${w === undefined || c.type !== "habit" ? "" : `, ${w.power}`}`;
 }
+
+/** A card that is offered: its head, its rarity and its text. */
+export const offeredCard = (c: CardFaceView, w?: Words): string => `${cardHead(c, w)}${rarityOf(c)}: ${c.text}`;
 
 /** A card with its text, or its head alone when the brief form already showed that text. */
 type CardLine = (c: CardView) => string;
 
-const fullCard: CardLine = (c) => `${cardHead(c)}: ${c.text}`;
 
 function cardList(label: string, cards: readonly CardView[], card: CardLine): string[] {
   if (cards.length === 0) return [`${label}: empty`];
@@ -149,11 +171,18 @@ function nothing(why: NonNullable<IntentView["nothing"]>, w: Words): string {
     case "falls":
       return w.outFirst ?? "it will not live to act";
     case "closes":
-      return `the ${w.fight} closes first`;
+      return `the ${w.fight} closes first if you end the turn now`;
     case "noEffect":
       return "it would change nothing";
   }
 }
+
+/**
+ * A foe's move in core's words, with what a page draws apart kept apart. Regression (test players of Harrow and Mothlight,
+ * 2026-12-25): "no Miners arrive" stood as a whole move and said no reason, where as many stood as may, and the Bellows'
+ * "gains 5 Block and 5 damage" was read as something it gains.
+ */
+export const moveSaid = (text: string): string => text.replace(/\bno ([A-Z][^,:;]*?) arrives?\b/g, "no more $1 can come now").replace(/(, | and )(\d+ damage)\b/g, "$1deals $2");
 
 /** Rule 47: the statuses a hit counts that differ from the screen's ("its Grit 2", "your Exposed 0"). */
 function byThen(i: IntentView, table: StatusTable, w: Pick<Words, "statusCounts"> = {}): string[] {
@@ -173,7 +202,7 @@ function stoppedBy(stop: StopView | undefined, now: AnswerView | undefined, w: W
   const thing = answerThing(a, w), cannot = now === undefined || now.open ? "" : ", and you cannot now";
   if (a.symbol !== null && a.does !== undefined) return ` (${thing}: ${a.does.name.toLowerCase()}${cannot})`;
   const orCard = now !== undefined && now.symbol === null && now.cards.length > 0 ? `${now.afford ? "" : ", which you have not got"}; so does the card he wants, for him to keep` : null;
-  return ` (${thing}${a.symbol === null ? "" : " given to him"} ${a.symbol === "lips" ? "stop" : "stops"} it${orCard ?? cannot})`;
+  return ` (${thing}${a.symbol === null ? "" : " given to him as one of your spends"} ${a.symbol === "lips" ? "stop" : "stops"} it${orCard ?? cannot})`;
 }
 
 /**
@@ -191,10 +220,10 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
   // Ask delve T5-chassis-words-r6: a move a held piece stops is named, with what stops it, never quoted whole.
   if (i.heldBy !== undefined) return `${i.name} does nothing now: ${i.heldBy}${ruleCited(names.words, "rule 155")}`;
   // Where the turn can end more than one way, a move that changes nothing on the plain end says so (Words.plainEnd).
-  if (i.nothing !== null) return `“${i.text}” does nothing now${i.nothing === "noEffect" && plainEnd !== null ? ` ${plainEnd}` : ""}: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
+  if (i.nothing !== null) return `“${moveSaid(i.text)}” does nothing now${i.nothing === "noEffect" && plainEnd !== null ? ` ${plainEnd}` : ""}: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses, names.words);
-  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${i.answered === true ? " (you have stopped it)" : stoppedBy(i.stop, answer, names.words)}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step, i.second.but)} and it is ${midSentence(i.second.text)} instead`}`;
+  return `intends ${midSentence(moveSaid(i.text))}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${i.answered === true ? " (you have stopped it)" : stoppedBy(i.stop, answer, names.words)}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step, i.second.but)} and it is ${midSentence(i.second.text)} instead`}`;
 }
 
 function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
@@ -213,8 +242,11 @@ function step(s: StepView | OptionalStepView, n: string, open: boolean): string 
   const piece = "piece" in s && s.piece !== undefined ? `, with ${s.piece.name} (${s.piece.kind})` : "";
   const started = "startedBy" in s && s.startedBy !== undefined ? `. Started by: ${s.startedBy.join("; ")}` : "";
   // Whose life the step is: what filling it takes off him, and how near he is to spending it.
-  const lives = life === undefined || s.filled ? "" : `. Filled, ${life.name} loses ${life.each} health for good${life.left === null ? "" : `; the next ${life.left} dealt him first, and ${life.risen} gets up as his`}`;
-  return `  ${mark} ${n}${s.name}: ${s.text}${progress}${piece}${started}${lives}${onFill}`;
+  const lives = life === undefined || s.filled ? "" : `. Filled, ${life.name} loses ${life.each} health for good${life.left === null ? "" : `. Deal him ${life.left} more first, and ${life.risen} gets up as his`}`;
+  // The last one's own step, before any symbol goes on him: a page says from the start that spare ones will.
+  const him = s.goals.find((g) => g.goal === "defeat");
+  const later = s.filled || onHim || him?.goal !== "defeat" || him.symbolWorth === undefined ? "" : `. Once every other step is full, any symbol goes here too, each worth ${him.symbolWorth} health`;
+  return `  ${mark} ${n}${s.name}: ${s.text}${progress}${piece}${started}${lives}${later}${onFill}`;
 }
 
 /**
@@ -231,11 +263,22 @@ function toBeat(ft: NonNullable<EncounterView["fightThrough"]>, w: Words): strin
 }
 
 /**
+ * Whether the wave the tell announces is the one that clearing the room brings: one wave, told in one line. Regression
+ * (a test player of Everybody Back In, 2026-12-25): "At the end of the enemy turn, 1 SCP-610 comes in." and "Clear the
+ * room and 1 SCP-610 comes in." were read as two of them.
+ */
+function sameWave(v: EncounterView): boolean {
+  const said = (xs: readonly { readonly said: string }[]): string => xs.map((x) => x.said).join();
+  const [c, tell] = [v.ifCleared, v.scene.tell];
+  return c?.wave !== undefined && tell !== null && c.wave.i === tell.wave && said(c.comes) === said(tell.arrivals);
+}
+
+/**
  * Rules 175, 181, 184 in a few words: the line said, who stands in the picture
  * and is not in the fight, who waits to come in, what clearing the room would
  * bring, and the way through by fighting once it is open.
  */
-function stageLines(v: EncounterView, w: Words): string[] {
+function stageLines(v: EncounterView, w: Words, otherwise?: IfClearedView | null): string[] {
   const out: string[] = [];
   const st = v.stage;
   // The hero's name leads the line with a capital, as a scene line's does (ask beast T5-wayin-case: "the Beast: ...").
@@ -251,13 +294,21 @@ function stageLines(v: EncounterView, w: Words): string[] {
     out.push(`${capital(beatWord(w))} ${andList(fell)} to ${w.pass} the ${w.fight}.`);
     return out;
   }
+  if (v.wonWhen !== undefined && c !== null && c.then === "passed") {
+    out.push(`${v.wonWhen}.`);
+    return out;
+  }
   // One goal line where clearing the room is the only way to win (Words.goal "one"; ask beast T5-clear-line), alike at
   // every tier: those standing, by the game's verb, and who a module told is still to come.
   if (w.goal === "one" && c !== null && c.then === "passed") {
     out.push(`${capital(toBeat(ft ?? { standing: v.enemies.length }, w))}.`);
     return out;
   }
-  if (c !== null) out.push(`Clear the room and ${c.text}${rule(w, c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180)}.`);
+  if (otherwise !== undefined) {
+    const brings = (x: IfClearedView | null): string => x?.text ?? "nobody comes";
+    out.push(`What clearing the room brings hangs on who falls first. In the order listed, ${brings(c)}; in the other, ${brings(otherwise)}.`);
+  } else if (c !== null && c.then === "up") out.push(`Clear the room and ${c.text}: the ${w.fight} goes on.`);
+  else if (c !== null && !sameWave(v)) out.push(`Clear the room and ${c.text}${rule(w, c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180)}.`);
   // HG (ask T5-chassis-text 1): with an arrival a module told still to come, the last of them are not in.
   if (ft !== null) out.push(ft.coming === undefined && ft.onFall === undefined ? `The last of them are in: ${toBeat(ft, w)}${rule(w, 181)}.` : `${capital(toBeat(ft, w))}.`);
   return out;
@@ -299,17 +350,22 @@ function marks(h: HandCardView, v: EncounterView): string {
 /**
  * A foe's moves in order (core observe.ts `MovesView`; ask T3-text-moves), lit or not: "Moves: Swing, then Brace,
  * Bite over and over; next: Brace". While its intent is unread the order is printed and which is next is not.
+ * `says`: what each does, in the same order (core `movesSaid`), as the page's row of signs has it; the next one's stands
+ * in its intent already, where that is not `unread`. Regression (a test player of Delve!, 2026-12-25): "Moves: Lean,
+ * Topple" told nothing of a blow that strikes walls twice as hard, and he had counted on his walls.
  */
-export function movesLine(m: MovesView): string {
-  const listed = [...m.opener, ...(m.then.kind === "cycle" ? m.then.order : [])];
-  const mark = (name: string, i: number) => (m.next === i ? `${name} (next)` : name);
-  const opener = m.opener.map(mark);
-  const rest =
-    m.then.kind === "pick"
-      ? `picks at random from ${m.then.options.join(", ")}`
-      : `${m.then.order.map((n, i) => mark(n, m.opener.length + i)).join(", ")}${m.then.order.length === 1 ? " every turn" : " over and over"}`;
-  const tail = m.instead !== undefined ? `; this turn ${m.instead} instead` : m.then.kind === "pick" || listed.length === 0 ? "" : m.next === undefined ? "; which is next is not seen" : "";
-  return `Moves: ${opener.length === 0 ? "" : `${opener.join(", ")} once, then `}${rest}${tail}`;
+export function movesLine(m: MovesView, says?: readonly string[], unread = true): string {
+  const names = [...m.opener, ...(m.then.kind === "cycle" ? m.then.order : m.then.options)];
+  const moves = names.map((name, i) => {
+    const move = says === undefined || (m.next === i && !unread) ? name : (says[i] ?? name);
+    return m.next === i ? `${move} (next)` : move;
+  });
+  // What a move does has commas of its own.
+  const [between, before] = says === undefined ? [", ", " "] : ["; ", ", "];
+  const opener = moves.slice(0, m.opener.length).join(between), rest = moves.slice(m.opener.length);
+  const round = m.then.kind === "pick" ? `picks at random from ${rest.join(between)}` : `${rest.join(between)}${before}${rest.length === 1 ? "every turn" : "over and over"}`;
+  const tail = m.instead !== undefined ? `; this turn ${m.instead} instead` : m.then.kind === "pick" || names.length === 0 ? "" : m.next === undefined ? "; which is next is not seen" : "";
+  return `Moves: ${opener === "" ? "" : `${opener}${before}once${says === undefined ? ", " : "; "}then `}${round}${tail}`;
 }
 
 /** What your next turn finds gone, where it is not the hits past Block alone: Bleeding a move lays on you, a price of the turn, less what heals you (Mothlight's lead, 2026-12-23: 32 said, 34 lost). */
@@ -325,11 +381,13 @@ function fromHand(v: EncounterView): string {
   return from.length === 0 ? "" : ` (${from.map((x) => `${x.total} from the ${v.hand.find((c) => c.uid === x.card)?.name ?? "card"} in your hand`).join(", ")})`;
 }
 
-function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, known: ReadonlySet<string> | undefined, names: Vocabulary, ends = 1): string[] {
+function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, { known, wordsTold, moves, foesOwn, clearedOtherwise, viewsSaid }: RenderOptions, names: Vocabulary, ends = 1): string[] {
   const w = names.words;
   // The forecast is read for the turn's plain end; where it can end more than one way, the game's words say so.
   const plainEnd = ends > 1 && w.plainEnd !== undefined ? w.plainEnd : null;
-  const card: CardLine = known === undefined ? fullCard : (c) => (known.has(cardTextKey(c)) ? cardHead(c) : fullCard(c));
+  const card: CardLine = (c) => (known?.has(cardTextKey(c)) === true ? cardHead(c, w) : `${cardHead(c, w)}: ${c.text}`);
+  // Under "Powers in play" the kind is said by the heading.
+  const inPlay: CardLine = (c) => (known?.has(cardTextKey(c)) === true ? cardHead(c) : `${cardHead(c)}: ${c.text}`);
   // Rule 13: the energy you have over the energy each turn starts with, as the screen's "3/3" shows it.
   // Rules 81, 172: the drinks in you and the refusal at the cap. Its chances are the next hand's, and the line for the next
   // turn has them: beside the drinks they were read as this hand's (a player on Hard, 2026-12-24, over five Attacks that could not miss).
@@ -366,7 +424,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const everyone = [...v.enemies, ...(v.caged ?? []), ...(v.down ?? [])];
   for (const e of v.enemies) {
     // Rule 188: its traits beside its statuses, each with what it means, no count.
-    const st = [statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers, w), ...(e.traits ?? []).map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`)].filter((x) => x !== "").join(", ");
+    const st = [statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers, w), ...traitsSaid(v, e)].filter((x) => x !== "").join(", ");
     // Told apart from the caged too, so a foe keeps its name through the fight (ask beast T5-foe-names).
     const who = foeName(e, everyone, w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
@@ -379,10 +437,12 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const body = e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`;
     const life = e.untouchable === true ? "" : uses("block") && (e.body === undefined || e.block > 0) ? `${body}, ${blockWord(w)} ${e.block}` : body;
     lines.push(`  ${who}: ${[life, st].filter((x) => x !== "").join(", ")}; ${move}`);
+    const own = foesOwn?.get(e.uid) ?? [];
+    if (own.length > 0) lines.push(`    ${own.join(" ")}`);
     if (e.bribe !== undefined) lines.push(`    Any card spent on it makes it Hesitate (${e.bribe.left} left${e.bribe.open ? "" : ", and you cannot now"})`);
     if (e.pinned !== undefined) lines.push(`    Pinned on it: Fill ${e.pinned} when it is defeated or you make it flee`);
     if (e.holds !== undefined) lines.push(`    Holds of yours: ${e.holds.map(cardLabel).join(", ")}`);
-    if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
+    if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves, moves?.get(e.uid), v.intentsHidden || e.intentHidden === true)}`);
   }
   // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").
   for (const c of v.caged ?? []) lines.push(`  ${foeName(c, [...v.enemies, ...(v.caged ?? [])], w)} ${cagedWord(w)}.`);
@@ -391,12 +451,13 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   // What one of them comes in to do is said with it, where it is a move told ahead.
   const comesTo = (v.scene.tell?.arrivals ?? []).map((a) => (a.first === undefined ? "" : `; next turn ${a.name}: ${intent(a.first, false, names)}`)).join("");
-  const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}${comesTo}`;
+  const sooner = sameWave(v) ? ", or as soon as you clear the room" : "";
+  const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${sooner}${rule(w, 179)}${comesTo}`;
   // HG (ask T5-chassis-text 3): a game none of whose Scenes act prints no Scene, only what comes in (chassis.ts unusedParts).
   if (uses("scene")) lines.push(`Scene: ${v.scene.name}; ${v.scene.next === undefined ? intent(v.scene.intent, false, names, plainEnd) : `does nothing this turn; next turn: ${intent(v.scene.next, false, names, plainEnd)}`}${tell}`);
-  else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn, ${midSentence(v.scene.tell.text)}${rule(w, 179)}${comesTo}.`);
-  lines.push(...stageLines(v, w));
-  for (const d of statusesNoted(v, names.statuses, w)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d, w)}`);
+  else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn, ${midSentence(v.scene.tell.text)}${sooner}${rule(w, 179)}${comesTo}.`);
+  lines.push(...stageLines(v, w, clearedOtherwise));
+  for (const d of wordsTold === true ? [] : statusesNoted(v, names.statuses, w)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d, w)}`);
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line. A module that
   // hides every enemy's intent one by one (delve's Noon Hall glare) hides them all too: "Incoming: 0" was printed while
   // three hidden hits of 14 came (T5 r2 looker-screen S2).
@@ -412,9 +473,18 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   });
   const unnamed = hidden.length > named.length ? ", and what the hidden intents bring" : "";
   // Without Block the sum of the foes' numbers is nobody's: the module's lines say what will reach the hero.
-  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}${v.lastSwings === undefined || v.incoming.total === 0 ? "" : v.lastSwings === "land" ? "; closing the case does not stop a swing that is coming" : "; closing the case stops every swing"}`);
+  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? `after ${blockWord(w)}`}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}${v.lastSwings === undefined || v.incoming.total === 0 ? "" : v.lastSwings === "land" ? "; closing the case does not stop a swing that is coming" : "; closing the case stops every swing"}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
-  for (const l of v.mechLines ?? []) lines.push(l);
+  const marked = marksLines(v);
+  for (const l of v.mechLines ?? []) if (!marked.has(l)) lines.push(l);
+  if (viewsSaid === true) {
+    const { stands } = saidInViews(v, lines.join("\n")), arrivals = v.scene.tell?.arrivals ?? [];
+    // Who comes in is told once: where a module says it, with the blow it comes with, the plain line goes.
+    if (arrivals.length > 0 && stands.some((l) => arrivals.every((x) => l.includes(x.name)))) lines.splice(0, lines.length, ...lines.filter((l) => !l.startsWith("At the end of the enemy turn, ")));
+    // On the page they stand in the box of what is told above: "10 health, whatever you do." by itself read as a price paid now.
+    if (stands.length > 1) lines.push("What the page says of that when pointed at:");
+    lines.push(...stands.map((l) => `  ${l}`));
+  }
   if (v.paying !== undefined) lines.push(v.paying.ways.length === 1 ? `Closed now, it pays ${v.paying.now.text}.` : `Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
@@ -426,7 +496,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // reason (delve's Rubble) still says its own. A hand that holds a card that can be played hoists nothing: a reason two
   // cards share heads the hand as if no card could be played (beast T5 r2, S2 and L7).
   const shared = uses("energy") || v.hand.some((h) => h.why === null) ? null : sharedReason(v.hand.map((h) => h.why));
-  lines.push(shared === null ? "Hand:" : `Hand (${shared}):`);
+  // Regression (a test player of Everybody Back In, 2026-12-25): in a game with no energy nothing said that every card is free.
+  const free = !uses("energy") && v.plays === null && v.hand.some((h) => h.why === null && h.cost === null);
+  lines.push(shared !== null ? `Hand (${shared}):` : free ? "Hand (a card costs nothing to play, and you can play them all):" : "Hand:");
   if (v.hand.length === 0) lines.push("  empty");
   for (const h of v.hand) lines.push(`  ${card(h)}${h.rule === undefined ? "" : ` [${h.rule}]`}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
   // Said while a draw or two would reach it. Regression (a test player of Mothlight's, 2026-12-23): nothing said that a full hand takes no more.
@@ -434,7 +506,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.rack !== undefined) lines.push("Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...v.rack.map(({ card: f }) => `  ${f.name} [${f.symbols.join(" ")}]: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
   // X4c: a game with no card that scries has no window to show.
   if (uses("window")) lines.push(...cardList("Window", v.window, card));
-  if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, (h) => `${card(h)}${v.habits.some((x) => x.uid === h.uid && x.twice === true) ? " [happens twice]" : ""}`));
+  if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, (h) => `${inPlay(h)}${v.habits.some((x) => x.uid === h.uid && x.twice === true) ? " [happens twice]" : ""}`));
   // What a module says stands on its board is not spent (core mechanic.ts `standing`): counted apart, by the game's
   // word for it (Words.standingPile; ask last-train T5-standing-word).
   const standing = v.standing?.length ?? 0;
@@ -446,7 +518,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.hand.some((h) => h.twice === "next")) lines.push("The next card you play this turn happens twice.");
   if (v.sleepsOn !== undefined) lines.push(`Use none of your spend limit this turn, and next turn ${twiceSaid(v.sleepsOn === "all")}.`);
   if (v.twice !== undefined) lines.push(`This turn ${twiceSaid(v.twice === "all")}.`);
-  if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
+  if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map((c) => cardHead(c)).join(", ")}.`);
   const at = v.beats.findIndex((b) => b.state === "open");
   const open = v.beats[at]?.steps.filter((s) => !s.filled) ?? [];
   if (open.length > 0 && open.every((s) => s.size === null)) {
@@ -482,7 +554,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
       p.list.cards.forEach((c, i) => lines.push(`  ${i + 1}. ${card(c.card)}${c.why === null ? "" : ` [not now: ${c.why}]`}`));
     }
     else if (p.tears !== undefined) lines.push(`Take symbols off the case, one at a time: ${p.tears.from.map((x) => `up to ${x.n} off ${v.beats.flatMap((b) => b.steps).find((s) => s.key === x.step)?.name ?? x.step}`).join(", ")}.`);
-    else if (p.choice === "topdeck") lines.push(`Choose ${p.remaining === 1 ? "a card" : `${p.remaining} cards`} of your hand to put on top of your draw pile.`);
+    else if (p.choice === "topdeck") lines.push(`Choose ${p.remaining === 1 ? "a card" : `${p.remaining} cards`} of your hand to put on top of your draw pile. What lies there is drawn first: next turn, unless a card draws before that.`);
     else lines.push(`Choose ${p.must === true ? "" : "up to "}${p.remaining === 1 ? "1 card" : `${p.remaining} cards`} of your hand to ${p.own?.what ?? p.own?.pick ?? (w.exhaust === undefined ? "Exhaust" : useUpVerb(w))}.`);
   }
   return lines;
@@ -517,8 +589,25 @@ function hubLines(hub: BoardView["hub"], before: string, deck: Deck): string[] {
  * whose ways a module lists), they are what to choose from. Regression (a test player of Mothlight's, 2026-12-22): its
  * cove said "Before the next stop you can also: A warm bed", which read as a bed beside the rest.
  */
-function mapHubLines(hub: BoardView["hub"], named: readonly NamedAction[], deck: Deck): string[] {
+function mapHubLines(hub: BoardView["hub"], named: readonly NamedAction[], deck: Deck, m: MapView): string[] {
   if (hub === undefined) return [];
+  return [...openHere(hub, named, deck), ...shutHere(hub, m)];
+}
+
+/**
+ * The answers of the stop stood on that its page still draws, faint, because she cannot take them: they are the lines of
+ * what the map says of the stop (`MapStopView.says`) that nothing on offer answers. Regression (a test player of
+ * Mothlight's, 2026-12-25): the way he had planned his road on, for two lights, was gone from the list without a word.
+ */
+function shutHere(hub: readonly HubView[], m: MapView): string[] {
+  const stop = m.stops.find((s) => s.id === m.at);
+  const told = (stop?.says ?? "").split("\n").filter((l) => l.includes(": "));
+  // An offer may lead with the stop's name: "The Harbour Cat: Take the feather".
+  const open = (l: string): boolean => ((answer) => hub.some((h) => [answer, `${stop?.name}: ${answer}`].some((x) => h.name.startsWith(x))))(l.slice(0, l.indexOf(": ")));
+  return told.some(open) ? told.filter((l) => !open(l)).map((l) => `  Not open to you now: ${l}`) : [];
+}
+
+function openHere(hub: readonly HubView[], named: readonly NamedAction[], deck: Deck): string[] {
   const own = named.filter((n) => !hub.some((h) => h.key === n.legal.key)).map((n) => n.name);
   if (own.length === 0) return ["Before you go on, choose:", ...offered(hub, deck)];
   const choices = hub.filter((h) => h.instead === true);
@@ -631,7 +720,7 @@ function callerLines(v: BoardView): string[] {
     `${v.caller.name}, in your office${v.caller.says === undefined ? "." : `: "${v.caller.says}"`} Answer before you pick a lead:`,
     ...v.caller.ways.map((way) => {
       const offer = v.hub?.find((h) => h.key === way.key);
-      return offer === undefined ? `  ${way.label}, for ${way.pays}: you can't.` : `  ${hubName(offer)}${offer.gives === undefined ? "" : `: ${offer.gives}`}`;
+      return offer === undefined ? `  ${way.label}${way.pays === "" ? "" : `, for ${way.pays}`}${way.gets === "" ? "" : `: ${way.gets}`}. You can't now.` : `  ${hubName(offer)}${offer.gives === undefined ? "" : `: ${offer.gives}`}`;
     }),
   ];
 }
@@ -644,7 +733,7 @@ function board(v: BoardView, w: Words, deck: Deck): string[] {
   const door = v.door === undefined ? [] : [`${v.door.name}, at the office door today:${v.door.says === undefined ? "" : ` "${v.door.says}"`} ${v.door.gets} for ${sumSaid(w, v.door.price)}${v.door.card === undefined ? "" : ` (${v.door.card.text})`}${v.door.key === null ? ", more than you have" : ""}.`];
   const lines = [...callerLines(v), ...door, v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyUsable} ${w.daysOff} left${loses}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
-  if (v.heals !== undefined) lines.unshift(...healsFromHere(v.heals, w));
+  if (v.heals !== undefined && healsFromHere !== undefined) lines.unshift(...healsFromHere(v.heals, w));
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
   if (v.offDutyUsable > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);
   // What lies ahead in the act, where the game words it (HU check, not held 4): the days to come whose fight the rules
@@ -711,34 +800,46 @@ function reward(v: RewardView, w: Words, deck: Deck): string[] {
   // (Words.relic; ask beast T4-relic-words: its trophies were offered as "Choose a relic:").
   const relic = relicWord(w);
   // A card that comes with a partner (content `FirstChoice.partners`): the partner under it, and what the two do together.
-  const cardLine = (c: CardFaceView): string => `${cardHead(c)}${rarityOf(c)}: ${c.text}`;
-  const offer = (c: OfferedFaceView): string[] => [`  ${cardLine(c)}`, ...(c.partner === undefined ? [] : [`    with ${cardLine(c.partner)}`]), ...(c.says === undefined ? [] : [`    ${c.says}`])];
+  const offer = (c: OfferedFaceView): string[] => [`  ${offeredCard(c, w)}`, ...(c.partner === undefined ? [] : [`    with ${offeredCard(c.partner, w)}`]), ...(c.says === undefined ? [] : [`    ${c.says}`])];
   const choose = v.choice.choice === "card" && v.choice.options.some((c) => c.partner !== undefined) ? "choose a card, and the card with it comes too" : "choose a card";
   const choice =
     v.choice.choice === "card"
       ? [`${v.choice.take === null ? capital(choose) : `${v.choice.take}: ${choose}`}${v.choice.picks === undefined ? "" : ` (${v.choice.picks} of them go in your deck)`}:`, ...v.choice.options.flatMap(offer)]
       : v.choice.choice === "thing"
         ? ["Choose one:", ...v.choice.options.flatMap((o) => (o.gives === "card" ? offer(o.card) : o.gives === "gold" || o.gives === "deck" ? [`  ${capital(thingSaid(o, w))}`] : [`  ${thingOffered(o)}`]))]
-        : [v.choice.choice === "prizeRelic" ? (v.choice.options.length === 1 ? "Take it, or leave it:" : `Take a ${relic}, or leave them:`) : `Choose a ${relic}:`, ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
+        : [v.choice.options.length === 1 ? "Take it, or leave it:" : v.choice.choice === "prizeRelic" ? `Take a ${relic}, or leave them:` : `Choose a ${relic}:`, ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
   // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
   return [...choice, ...hubLines(v.hub, "Before you choose", deck), ...settingLines(v.settings)];
 }
 
-function fence(v: FenceView, w: Words, deck: Deck): string[] {
+/**
+ * The cards of the deck that cannot be taken out, and why, where the rest can: `may`, the uids of those. Regression (test
+ * players of Delve! and Everybody Back In, 2026-12-25): one learned after paying that Rubble never goes, the other found
+ * Buffering missing from the list with no word on it.
+ */
+function neverOut(deck: Deck, may: ReadonlySet<number>, kept: readonly string[], w: Words): string[] {
+  const never = may.size === 0 ? [] : [...new Set(deck.filter((c) => !may.has(c.uid)).map((c) => c.name))].filter((n) => !kept.includes(n) && !deck.some((c) => c.name === n && may.has(c.uid)));
+  return [
+    // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).
+    ...(kept.length === 0 ? [] : [`  Never your last ${orList(kept)}${w.keptWhy === undefined ? "" : `: ${w.keptWhy}`}.`]),
+    ...(never.length === 0 ? [] : [`  ${andList(never)} cannot be taken out.`]),
+  ];
+}
+
+function fence(v: FenceView, w: Words, deck: Deck, named: readonly NamedAction[]): string[] {
   // The second shelf's cards (core `cardsForSale`, LN538) after the first's, each marked as sold only here.
   // A first shelf that is traded for (core `FenceView.trade`) names no price: a card's rarity is what pays for it.
-  const card = (c: FenceCardView, only: string, trade: boolean) => `  ${cardHead(c.card)}${rarityOf(c.card)}${only}, ${c.sold ? (trade ? "traded" : "sold") : trade ? "for a card of yours" : sumSaid(w, c.price)}: ${c.card.text}`;
+  const card = (c: FenceCardView, only: string, trade: boolean) => `  ${cardHead(c.card, w)}${rarityOf(c.card)}${only}, ${c.sold ? (trade ? "traded" : "sold") : trade ? "for a card of yours" : sumSaid(w, c.price)}: ${c.card.text}`;
   const { trade } = v;
   // The card on the same tray, which comes with it (content `FenceDef.trays`).
-  const beside = (c: { readonly with?: CardFaceView }): string[] => (c.with === undefined ? [] : [`    with ${cardHead(c.with)}${rarityOf(c.with)}: ${c.with.text}`]);
+  const beside = (c: { readonly with?: CardFaceView }): string[] => (c.with === undefined ? [] : [`    with ${offeredCard(c.with, w)}`]);
   return [
     `${w.dayOffName.fence}:`,
     ...(trade === undefined ? [] : [`  Give a card of yours for one of the same rarity. A starting card and ${sumSaid(w, trade.starter)} pay for a common. What you get is as well made as the card you give.`]),
     ...cardsForSale(v).flatMap((c) => [card(c.slot, c.shelf === "second" ? ", sold only here" : "", trade !== undefined && c.shelf === "first"), ...beside(c.slot)]),
     ...v.relics.flatMap((r) => [`  ${r.name}, ${r.sold ? "sold" : sumSaid(w, r.price)}: ${r.text}`, ...beside(r)]),
-    ...(v.noRemoval === true ? [] : [`  Remove a card: ${v.removalUsed ? "done this visit" : sumSaid(w, v.removalPrice)}`]),
-    // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).
-    ...(v.kept === undefined || v.kept.length === 0 ? [] : [`  Never your last ${orList(v.kept)}${w.keptWhy === undefined ? "" : `: ${w.keptWhy}`}.`]),
+    ...(v.noRemoval === true ? [] : [`  Remove a card, one a visit: ${v.removalUsed ? "done this visit" : sumSaid(w, v.removalPrice)}`]),
+    ...neverOut(deck, new Set(named.flatMap((n) => (n.legal.action.t === "removeCard" ? [n.legal.action.card as number] : []))), v.kept ?? [], w),
     // The acts of the modules listed here (core HubActs.atFence; ask T3-button-screens) and their settings.
     ...hubLines(v.hub, "Before you leave", deck),
     ...settingLines(v.settings),
@@ -751,10 +852,10 @@ const orList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? ""
 const WORK: Readonly<Record<"upgrade" | "remove" | "copy", string>> = { upgrade: "a card to make better", remove: "a card to throw out", copy: "a card to have a second of" };
 
 /** Work on the deck a case paid, which of those who owe you one goes when a fourth does, or which piece a full kit leaves behind. */
-function paidWork(s: Extract<Observation["screen"], { view: "study" }>, favors: NonNullable<Observation["run"]["favors"]>, w: Words): string[] {
+function paidWork(s: Extract<Observation["screen"], { view: "study" }>, favors: NonNullable<Observation["run"]["favors"]>, w: Words, deck: Deck): string[] {
   if (s.does === "leavePiece") return ["Your kit is full. Pick which one stays behind:", ...(s.pieces ?? []).map((p) => `  ${p.name} (${p.symbol})${p.pays === undefined ? "" : ", new"}: ${p.says}`)];
   if (s.does === "letGo") return ["Only so many people can owe you at once. Pick who no longer does:", ...favors.map((f) => `  ${f.name}: ${f.text}`)];
-  return [`${s.costs === undefined ? "Your pay: pick" : "You can pick"} ${WORK[s.does ?? "upgrade"]}${s.costs === undefined ? "" : `, for ${sumSaid(w, s.costs)}`}${s.left === 1 ? "" : `, ${s.left} times`}.`, ...s.upgrades.map((c) => `  ${cardHead(c)}: ${c.text}`)];
+  return [`${s.costs === undefined ? "Your pay: pick" : "You can pick"} ${WORK[s.does ?? "upgrade"]}${s.costs === undefined ? "" : `, for ${sumSaid(w, s.costs)}`}${s.left === 1 ? "" : `, ${s.left} times`}.`, ...s.upgrades.map((c) => `  ${cardHead(c, w)}: ${c.text}`), ...(s.does === "remove" ? neverOut(deck, new Set(s.upgrades.map((c) => c.uid as number)), s.kept ?? [], w) : [])];
 }
 
 /**
@@ -785,11 +886,11 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   for (const x of r.map?.scenes ?? []) for (const p of x.panels) for (const l of p.lines) lines.push(sceneLine(l));
   switch (s.view) {
     case "encounter":
-      lines.push(...encounter(s, r.flagMeanings, opts.known, names, obs.legal.filter((l) => l.action.t === "endTurn").length));
+      lines.push(...encounter(s, r.flagMeanings, opts, names, obs.legal.filter((l) => l.action.t === "endTurn").length));
       break;
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).
-      lines.push(...(r.map === undefined ? board(s, w, r.deck) : [...mapLines(r.map, w), ...mapHubLines(s.hub, named, r.deck), ...settingLines(s.settings)]));
+      lines.push(...(r.map === undefined ? board(s, w, r.deck) : [...mapLines(r.map, w), ...mapHubLines(s.hub, named, r.deck, r.map), ...settingLines(s.settings)]));
       break;
     case "reward":
       // The run's own first choice is titled in the game's words, apart from a fight's reward (HT-a, content firstChoice).
@@ -797,26 +898,35 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       lines.push(...reward(s, w, r.deck));
       break;
     case "fence":
-      lines.push(...fence(s, w, r.deck));
+      lines.push(...fence(s, w, r.deck, named));
       break;
     case "study":
       if (s.paid === true) {
-        lines.push(...paidWork(s, r.favors ?? [], w));
+        lines.push(...paidWork(s, r.favors ?? [], w, r.deck));
         break;
       }
       // Four players batched "finish studying" after the last upgrade, which had already ended it (tier 2 pilot 1, missing information 10).
       // At a stop of one thing or another, finishing before a card is fixed goes back to its choices (StudyView.back).
       lines.push(`${w.dayOffName.study}: ${s.left} ${w.upgrade === undefined ? "upgrade" : "card"}${s.left === 1 ? "" : "s"} left. ${w.dayOffName.study} ends by itself after the last one${s.back === true ? `; until one is made, "${studyBackWord(w)}" keeps the other choice` : `, or now with "${w.finishUpgrades}"`}. ${w.upgrade?.done ?? "Upgraded"}, they read:`);
-      for (const c of s.upgrades) lines.push(`  ${cardHead(c)}: ${c.text}`);
+      for (const c of s.upgrades) lines.push(`  ${cardHead(c, w)}: ${c.text}`);
       break;
     case "over":
       lines.push(s.result === "won" ? "The run is won." : "The run is lost.");
       // Run-whole.md R9: the ending's pictures, each by its painted name, with the words it says.
-      for (const p of s.ending) lines.push(`  [${p.panel}]${p.lines.map(endingLine).join("")}`);
+      for (const p of s.ending) {
+        const said = p.lines.map(endingLine).join("");
+        if (opts.viewsSaid !== true) lines.push(`  [${p.panel}]${said}`);
+        else if (said !== "") lines.push(`  ${said.trimStart()}`);
+      }
       break;
   }
-  if (named.length > 0) lines.push("Actions:", ...(s.view !== "encounter" ? choiceLines(named, r.deck) : opts.compactSpends === true ? compactActions(named) : named.map((n, i) => `  ${i + 1}. ${n.name}`)));
-  return lines.join("\n");
+  // What an answer takes stands beside it, and is no part of its name.
+  const { answers } = s.view === "encounter" && opts.viewsSaid === true ? saidInViews(s, "") : { answers: new Map<string, string>() };
+  const listed = answers.size === 0 ? named : named.map((n) => ({ ...n, name: `${n.name}${answers.get(n.legal.key) ?? ""}` }));
+  if (named.length > 0) lines.push("Actions:", ...(s.view !== "encounter" ? choiceLines(named, r.deck) : opts.compactSpends === true ? compactActions(listed) : listed.map((n, i) => `  ${i + 1}. ${n.name}`)));
+  const text = lines.join("\n");
+  // Such a reader has no rule book to look a number up in, and the page cites none (test players of Harrow, 2026-12-25).
+  return opts.viewsSaid === true ? flagsSaid(text.replace(/ \(rules? \d+(?:, \d+)*\)|, rules? \d+(?=\))/g, ""), r.flagMeanings, r.flagNames) : text;
 }
 
 function choose(n: number, k: number): number {

@@ -1051,12 +1051,11 @@ describe("the pages between fights", () => {
     owing.run.mech = { ...(owing.run.mech ?? {}), [DARE]: { owed: [7] } };
     expect(renderPage(owing)).toContain('aria-label="Forfeit owed: 7 health"');
     expect(renderPage(board)).not.toContain("Forfeit owed");
-    // Regression (the looker-rules and the first-timer, T7 r5, 2026-12-12): the Stunt Mat takes the first to land at the
-    // next fight, and the won ending's bar kept "Forfeit owed: 7 health" for a fight that never comes.
+    // Regression (T7 r5, 2026-12-12): the won ending's bar kept "Forfeit owed: 7 health" for a fight that never comes. And
+    // 2026-12-25: with the Stunt Mat, which halves a forfeit as its dare is taken, it said the mat takes the first whole.
     const owes = (owed: number[], relics: readonly string[] = []) => ({ ...obsOf(board), owed, run: { ...obsOf(board).run, relics: relics.map((r) => ({ relic: r, name: r, text: "" })) } }) as unknown as BeastObs;
-    expect(owedNow(owes([7]))).toEqual({ n: 7, line: "A dare was lost as the room cleared. You take 7 at the start of your next fight's first turn." });
-    expect(owedNow(owes([7], [trophyId("stunt_mat") as string]))?.n).toBe(0);
-    expect(owedNow(owes([7, 9], [trophyId("stunt_mat") as string]))?.n).toBe(9);
+    expect(owedNow(owes([7]))?.n).toBe(7);
+    expect(owedNow(owes([3, 5], [trophyId("stunt_mat") as string]))?.n).toBe(8);
     expect(owedNow({ ...owes([7]), screen: { view: "over", result: "won", ending: [] } } as never)).toBeNull();
   });
 

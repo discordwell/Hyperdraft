@@ -30,7 +30,7 @@ export type Stage = ReturnType<typeof stage>;
 // One lineup unit always projects to 810 pixels. Derive one window
 // from the union of an id's poses. Neither the pivot nor the ground follows
 // a swinging weapon, a falling body or an airborne deck.
-export const portraitDensity = 810;
+const portraitDensity = 810;
 type Window = { width: number; height: number; x: number; baseline: number };
 const windows = new Map<string, Window>();
 function seat(model: T.Group) {

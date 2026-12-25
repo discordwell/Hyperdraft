@@ -20,11 +20,12 @@ export function dressedAs(key: string, n: number): string {
 /**
  * Has everybody on a stage keep who he is for as long as he is on it, and no two of a kind there be one man while there are
  * others to be: whoever comes in is the first of them that nobody else there is. Regression (seen in the Showers,
- * 2026-12-24): by the numbers of the fight alone the prisoner who waited at the door was the one who stood in the room.
+ * 2026-12-24): by the numbers of the fight alone the prisoner who waited at the door was the one who stood in the room. `nths`: which of its kind each is in
+ * the fight, where the page knows: the same as on his cell afterwards.
  */
-export function casting(): <F extends { readonly id: string; readonly art: string }>(figures: readonly F[]) => readonly F[] {
+export function casting(): <F extends { readonly id: string; readonly art: string }>(figures: readonly F[], nths?: ReadonlyMap<string, number>) => readonly F[] {
   const is = new Map<string, number>();
-  return (figures) => {
+  return (figures, nths) => {
     const there = new Set(figures.map((f) => f.id));
     for (const id of is.keys()) if (!there.has(id)) is.delete(id);
     const kindOf = (art: string): string => art.split("+")[0]!;
@@ -34,7 +35,8 @@ export function casting(): <F extends { readonly id: string; readonly art: strin
       let who = is.get(f.id);
       if (who === undefined) {
         const others = new Set(figures.filter((o) => o.id !== f.id && kindOf(o.art) === kind).map((o) => is.get(o.id)));
-        who = Array.from({ length: many }, (_, k) => k).find((k) => !others.has(k)) ?? nthOf(f.id) % many;
+        const nth = nths?.get(f.id);
+        who = nth !== undefined ? nth % many : Array.from({ length: many }, (_, k) => k).find((k) => !others.has(k)) ?? nthOf(f.id) % many;
         is.set(f.id, who);
       }
       return { ...f, art: dressedAs(f.art, who) };

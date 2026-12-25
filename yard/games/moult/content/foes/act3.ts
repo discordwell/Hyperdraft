@@ -44,9 +44,11 @@ export const beasts3: EnemyDef[] = [
     moves: [move("hooks", "Hooks", "hook", strikes(7))],
     rules: [{ is: "drinks", might: 2 }],
   }),
+  // Until 2026-12-25 it had 140 health and ran for 8 a blow. Two of them and three Gentlemen are the first two stops, and took 45 of the 56 health a first
+  // run on Hard comes in with (players). The decks of those runs, set before them again, lose half as often to these.
   beast("courser", "Courser", {
-    acts, hp: 140,
-    moves: [move("looks", "Stops and looks", "bite", does("looks"), aside(8)), move("runs", "Runs you down", "bite", strikes(8, 3)), move("runs_on", "Runs you down", "bite", strikes(8, 3))],
+    acts, hp: 115,
+    moves: [move("looks", "Stops and looks", "bite", does("looks"), aside(8)), move("runs", "Runs you down", "bite", strikes(6, 3)), move("runs_on", "Runs you down", "bite", strikes(6, 3))],
     rules: [{ is: "courses", on: "looks", under: 15, least: 20 }, { is: "strikesFirst", name: TURN, deed: "it has run you down", till: ["runs", "runs_on"], last: true }],
   }),
   // 39 as three knocks, and open as she walks in (the fights below). 2026-12-23: it stood shut on turn 1, and from turn 2 on every hit of a late deck is one of 20, which shuts it for nothing; one Miss took all of the 39.
@@ -257,7 +259,7 @@ export const beasts3: EnemyDef[] = [
       move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(40)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(37), strikes(20), plates(18)),
     ],
     put: COMES_DOWN,
-    rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "knows" }, { is: "strikesFirst", but: ["tumbles", "tumbles_king"] }],
+    rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "knows", but: ["tumbles", "tumbles_king"] }, { is: "strikesFirst", but: ["tumbles", "tumbles_king"] }],
   }),
   beast("loy_cast", "Loy in your old shell", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }, { is: "knows" }], grows: { pokes: 4 } }),
   beast("loy_open", "Perkin Loy", {

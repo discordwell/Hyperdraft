@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { Piece, coat } from './kit.ts';
-import { LINK, limb, linkShape, slab } from './scp_2317.ts';
+import { LINK, linkShape } from './scp_2317.ts';
 import { coatOf, forged } from './big/forge.ts';
-import { IRON, LIMB, NAIL, STONE } from './big/scp_2317.ts';
+import { IRON, STONE } from './big/scp_2317.ts';
 import type { Trophy } from './trophies.ts';
 
 // What holds SCP-2317 in the open cage, where it stands fixed to the cage and so over its bars (2026-12-24, after the
 // painter's pictures; ../chained.tsx puts each in its place): a lock on the rail for every chain, shut, the next one to
-// go, or sprung; the links of the slack under them; and its fingers round the two front posts. Each is a small picture out
+// go, or sprung; and the links of the slack under them. Each is a small picture out
 // of the same shapes and the same light as the stage's figures (trophies.ts).
 
 const iron = coat(0x5d5450, .5, .03), loose = coat(0xd9cbc0, .3, .16), hole = coat(0x1a1110, 0, 0), pink = coat(0xff38ad, .06, .42), bow = coat(0x9b8a86, .55, .04);
@@ -36,24 +36,9 @@ const loop = (p: Piece): void => {
   }
 };
 
-/** Three of its fingers round a post, from the side `from` it comes round: rock with cracks in it, a joint each, a blunt nail of grey stone. */
-const grip = (from: -1 | 1) => (p: Piece): void => {
-  const { material } = coatOf('scp_2317', STONE), all: THREE.BufferGeometry[] = [], on = (g: THREE.BufferGeometry, kind: number): void => { forged(g, kind).getAttribute('shade').array.fill(kind === LIMB ? 176 : 235); all.push(g); };
-  for (const [k, y] of [24, 0, -24].entries()) {
-    const s = [.94, 1, .9][k]!, turned = [.05, 0, -.06][k]!;
-    on(limb(false, [from * 21, y, -9, 10.5 * s], [from * 15, y + .6, 2, 12.4 * s], [from * 5, y, 5, 10.9 * s], [-from * 5, y - .5, 4.6, 11.6 * s], [-from * 14, y - .6, -2, 10 * s]).rotateZ(from * turned), LIMB);
-    on(slab().scale(.74, .74, .7).rotateY(-from * .5).rotateZ(from * turned).translate(-from * 11.8, y - .4, 12.6 * s), NAIL);
-  }
-  // As high as the page has room for them (../chained.tsx `PICTURES`), their middle at 0.
-  const whole = all.reduce((box, g) => { g.computeBoundingBox(); return box.union(g.boundingBox!); }, new THREE.Box3()), size = 73.2 / (whole.max.y - whole.min.y), up = (whole.max.y + whole.min.y) / 2;
-  for (const g of all) p.add(new THREE.Mesh(g.translate(0, -up, 0).scale(size, size, size), material));
-};
-
 export const CAGE_THINGS = {
   'chain/lock': [padlock(iron, bow, false), 0, 0],
   'chain/next': [padlock(pink, bow, false), 0, 0],
   'chain/open': [padlock(loose, loose, true), 0, 0],
   'chain/loop': [loop, 0, 0],
-  'chain/left': [grip(-1), 0, 0],
-  'chain/right': [grip(1), 0, 0],
 } as const satisfies Readonly<Record<string, Trophy>>;

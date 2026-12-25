@@ -1,6 +1,5 @@
 // The starter's four kinds (synthesis 5.0: unchanged): P-rules's cards (A3 r1's contract, 2026-12-17; the run's
-// results/A3/r1/p1/contract.md). The part writes here every card content/pool/skeleton.ts gives this file, at the shape
-// it names (group, route, role, rarity, kind, each face's operations in order), with its numbers from the synthesis
+// results/A3/r1/p1/contract.md). Every card has its numbers from the synthesis
 // (results/A3/r1/p0/synthesis.md, as its fixer amended them). The probe's kinds below came from cards.ts unchanged, each
 // with its comments; cards.ts joins this file's kinds into the pack's in the probe's order, then the pool's.
 

@@ -34,11 +34,11 @@ const range = (g: number | { readonly min: number; readonly max: number }): stri
 const HOW: OwnEntries["how"] = {
   turn: [
     { head: "Look what is coming", text: "The signs over a foe say what it does when you end your turn, and how hard it hits.", shows: ["e:moth_1_seal", "glyph:hit", "glyph:guard"] },
-    { head: "Play your cards", text: `You have ${tuning.draw} cards and ${eco.energy} [[t:energy|energy]]. Drag a card onto a foe to hit it. The cards you don't play are gone when your turn ends, and new ones come.`, shows: [`c:${cardKey("beam")}`, `c:${cardKey("wake")}`, "glyph:energy"] },
+    { head: "Play your cards", text: `You have ${tuning.draw} cards and ${eco.energy} [[t:energy|energy]]. Drag a card onto a foe to hit it. The cards you don't play are gone when your turn ends, and new ones come.`, shows: [`c:${cardKey("beam")}`, `c:${cardKey("wake")}`] },
     { head: "Block the hits", text: "[[t:block|Block]] stops damage before it gets to you. What is left of it is gone when your next turn starts.", shows: [`c:${cardKey("fold")}`, "glyph:guard"] },
-    { head: "Keep one energy", text: `End your turn with exactly 1 energy left and you gain ${spark} [[t:grit|Flame]]. From then on every hit you land does ${spark} more damage, until the fight is over.`, shows: ["glyph:energy", "glyph:grit"] },
-    { head: "Or play one more card", text: "You ask yourself this every turn. If the foe won't fall and its hit is blocked already, keep the energy.", shows: ["glyph:energy", "glyph:hit"] },
-    { head: "Win on one, too", text: `Win a fight with exactly 1 energy left and your [[t:lantern|lantern]] stays lit. Then you start the next fight with ${flameOf(1)} Flame.`, shows: ["glyph:lantern", "glyph:grit"] },
+    { head: "Keep one energy", text: `End your turn with exactly 1 energy left and you gain ${spark} [[t:grit|Flame]]. From then on every hit you land does ${spark} more damage, until the fight is over.`, scene: "how/keep-one" },
+    { head: "Or play one more card", text: "You ask yourself this every turn. If the foe won't fall and its hit is blocked already, keep the energy.", scene: "how/one-more" },
+    { head: "Win on one, too", text: `Win a fight with exactly 1 energy left and your [[t:lantern|lantern]] stays lit. Then you start the next fight with ${flameOf(1)} Flame.`, scene: "how/win-on-one" },
   ],
   hard: [
     { head: "Nearly every foe has a rule", text: "One hits harder for each energy you keep, another takes the first card you aim. The sign at a foe's feet says which.", shows: ["e:moth_1_snuff", "e:moth_1_post"] },
@@ -46,9 +46,9 @@ const HOW: OwnEntries["how"] = {
     { head: "The dark costs you", text: "From Act 2 on, a dark lantern takes a card from your first hand, and every foe starts with Flame.", shows: ["glyph:lantern-out"] },
   ],
   run: [
-    { head: "Choose your way", text: "You see every stop of an act from the start, and which boss waits at the end. Dark water hides what it holds, unless your lantern is lit.", shows: ["s:fight", "s:cove", "s:shop", "s:dark"] },
-    { head: "Win, and take a card", text: `You get ${MONEY} and one of ${eco.offerSize} cards, or none. The health you lost stays lost until you rest.`, shows: ["glyph:gold", "glyph:deck"] },
-    { head: "Light three beacons", text: `A boss waits at each one. When it falls you heal ${eco.bossHealMissing.regular === 10000 ? "all" : percent(eco.bossHealMissing.regular)} you have lost, or ${percent(eco.bossHealMissing.hard)} of it on Hard. Light the third, and you have won.`, shows: ["s:beacon"] },
+    { head: "Choose your way", text: "You see every stop of an act from the start, and which boss waits at the end. Dark water hides what it holds, unless your lantern is lit.", scene: "how/the-way" },
+    { head: "Win, and take a card", text: `You get ${MONEY} and one of ${eco.offerSize} cards, or none. The health you lost stays lost until you rest.`, scene: "how/take-a-card" },
+    { head: "Light three beacons", text: `A boss waits at each one. When it falls you heal ${eco.bossHealMissing.regular === 10000 ? "all" : percent(eco.bossHealMissing.regular)} you have lost, or ${percent(eco.bossHealMissing.hard)} of it on Hard. Light the third, and you have won.`, scene: "how/three-beacons" },
   ],
 };
 

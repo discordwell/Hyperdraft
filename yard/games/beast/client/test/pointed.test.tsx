@@ -31,11 +31,11 @@ const says = (o: BeastObs, f: FoeFight, k: KindKey): number => Number(/\d+/.exec
 const fright = (o: BeastObs, uid: number): number => ((t) => t.fright + t.panic)(cageOf(o)!.things.find((t) => t.uid === uid)!);
 
 describe("the numbers on the cards of the hand", () => {
-  it("while a thing is pointed at are what lands on that thing, and go back when it is left", () => {
+  it("while a thing is pointed at are what lands on that thing, on the cards he can aim there, and go back when it is left", () => {
     const f = fight(), s = f.s as BeastState, o = engine.observe(s), on = f.things[1] as unknown as number, bare = f.things[0] as unknown as number;
     const at = pointedAt(o, on);
     expect([says(o, f, "surprise"), says(at, f, "surprise")]).toEqual([6, 9]);
-    for (const k of ["surprise", "selfie", "hello"] as const) {
+    for (const k of ["surprise", "selfie"] as const) {
       const key = o.legal.map((l) => l.key as string).find((x) => x.startsWith(`play:${cardAt(o, f, k).uid}`) && (x.endsWith(`:e${on}`) || !x.includes(":e")))!;
       const after = engine.step(s, key as ActionKey);
       if (!after.ok) throw new Error(after.reason);
@@ -47,6 +47,15 @@ describe("the numbers on the cards of the hand", () => {
     expect(pointedAt(o, null)).toBe(o);
     // Nor is he a thing of the room: with the pointer on himself the hand reads as it did.
     expect(pointedAt(o, HIM)).toBe(o);
+  });
+
+  // Regression (two players by mouse, 2026-12-25): a card for the whole room is let go over the cage, and there it said "Frighten every loose thing 2" where it landed 4.
+  it("of a card for every loose thing are the same wherever he points", () => {
+    const f = foeFight([{ key: "monitor", in: true }, "monitor", "monitor"], ["hello", "conga_line", "surprise"], { bars: 40 }), g = { ...f, s: edit(f.s, (_es, c) => void (famOf(c, "dread").creep[String(f.things[2])] = { "-1": 3 }), f.game) };
+    const o = engine.observe(g.s as BeastState), words = (x: BeastObs) => encounterOf(x)!.hand.slice(0, 2).map((c) => c.text);
+    for (const on of [...f.things.map(Number), HIM]) expect(words(pointedAt(o, on)), String(on)).toEqual(words(o));
+    // The one in the cage can't be aimed at, so an aimed card says nothing of it either.
+    expect(encounterOf(pointedAt(o, Number(f.things[0])))!.hand[2]!.text).toBe(encounterOf(o)!.hand[2]!.text);
   });
 
   it("puts nothing else on the page: the pointed page is the same but for the hand's words and numbers", () => {

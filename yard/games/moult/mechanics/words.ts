@@ -101,7 +101,7 @@ function behind(words: string, effect: Effect, blow: number, { happens, hits }: 
   if (blow >= 0 && n > 1) {
     const counts = out.search(HITS) >= 0, all = counts || ITSELF.test(out);
     if (!all) out = out.replace(NUMBER, (_all, first: string | undefined, bracket: string | undefined) => (first !== undefined ? `${first} ${times(n)}` : `${bracket}, ${times(n)})`));
-    if (happens > 1 && effect.some((_op, j) => j !== blow && !adds(effect, blow, j))) out = inBlow(out, (sentence) => `${sentence.slice(0, -1)}, the rest ${hits === 1 && !counts ? "too" : times(happens)}.`);
+    if (happens > 1 && effect.some((_op, j) => j !== blow && !adds(effect, blow, j))) out = inBlow(out, (sentence) => `${sentence.slice(0, -1)}, and the rest of this card ${hits === 1 && !counts ? "too" : times(happens)}.`);
   }
   const might = blow < 0 ? 1 : mightIn(effect[blow]!, at(blow)!);
   if (might > 1) out = inBlow(out, (sentence) => `${sentence} (Might${NB}×${might})`);

@@ -203,7 +203,7 @@ function crowdNoise(loud: number, roar: boolean): AudioSound {
 }
 
 const CROWD_LEVELS = Array.from({ length: LOUDEST }, (_, i) => i + 1);
-export const CROWD_SOUNDS: Readonly<Record<string, AudioSound>> = Object.fromEntries(CROWD_LEVELS.flatMap((n) => [[`crowd.cheer.${n}`, crowdNoise(n, false)], [`crowd.roar.${n}`, crowdNoise(n, true)]]));
+const CROWD_SOUNDS: Readonly<Record<string, AudioSound>> = Object.fromEntries(CROWD_LEVELS.flatMap((n) => [[`crowd.cheer.${n}`, crowdNoise(n, false)], [`crowd.roar.${n}`, crowdNoise(n, true)]]));
 
 /** The crowd's sound for an event of the last fight, louder with each trick of the kind she called; null for any other. Her answer itself gets a shout from half of them. */
 export function crowdSound(e: EventOf<Shape>): string | null {

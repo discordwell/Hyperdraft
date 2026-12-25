@@ -209,7 +209,7 @@ export function kinFell(ctx: TrainCtx): void {
     if (own?.mad !== undefined) for (const f of foes) if (f.key === kind) port.strength(f.uid, own.mad);
     if (own?.herd !== undefined) {
       port.emit("stampede", own.herd.stampede, { foe: uid });
-      port.loseHp(own.herd.stampede, null);
+      port.loseHp(own.herd.stampede, { foe: uid });
     }
   }
   if (foes.length === 0 || port.over() || foes.some((f) => f.role !== "herd")) return;

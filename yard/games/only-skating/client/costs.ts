@@ -50,7 +50,7 @@ export type Costs = {
 };
 
 /** The order parts are read in: as they come. */
-const ORDER: readonly PartWhy[] = ["blow", "hits", "bares", "block", "place", "strikes", "enters", "asks", "closes", "falls", "learns", "grip", "hangs", "line", "mends", "energy"];
+const ORDER: readonly PartWhy[] = ["blow", "hits", "bares", "block", "place", "strikes", "enters", "asks", "closes", "falls", "learns", "grip", "hangs", "line", "mends", "wants", "energy"];
 const inOrder = (a: SeenPart, b: SeenPart): number => ORDER.indexOf(a.part.why) - ORDER.indexOf(b.part.why);
 
 const NO_BILL: Bill = { blows: [], parts: [] };

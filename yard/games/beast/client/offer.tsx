@@ -91,6 +91,11 @@ export function shutInOf(o: BeastObs | null): readonly (readonly string[])[] {
   if (o === null || o.paid === undefined || o.paid.cells.length === 0 || o.screen.view !== "reward" || o.screen.choice.choice !== "card") return [];
   return o.block.slice(-o.paid.cells.length).map((c) => c.kinds);
 }
+/** Which of its kind each of them is, cell by cell, by the look it had in the fight; null for a fight saved before the cells said so. */
+export const cameOf = (o: BeastObs | null): readonly (readonly number[])[] | null => {
+  const cells = o?.paid === undefined ? [] : o.block.slice(-o.paid.cells.length).map((c) => c.came);
+  return cells.length === 0 || cells.includes(undefined) ? null : (cells as readonly (readonly number[])[]);
+};
 
 /**
  * How a cell stands, `w` wide: the size its things are drawn at, `tall` at most, and where its bars stand, from the
@@ -121,7 +126,8 @@ export function cellRow(n: number, w: number, tall: number, post: number): { rea
 
 /**
  * How many of its kind were shut in before it, so that several of one kind are as many pictures as there were things in the room. Regression (played,
- * 2026-12-24): a tiger, an elephant and a seal of balloons were shut in, and the page showed the seal three times.
+ * 2026-12-24): a tiger, an elephant and a seal of balloons were shut in, and the page showed the seal three times. In the order of the cells they were
+ * the wrong ones (played, 2026-12-25: the elephant shut in, the tiger shown), so a cell says which each was (`Cell.came`), and this is for older saves.
  */
 export const nthOfKind = (shut: readonly (readonly string[])[], cell: number, i: number): number => [...shut.slice(0, cell).flat(), ...shut[cell]!.slice(0, i)].filter((k) => k === shut[cell]![i]).length;
 
@@ -138,7 +144,7 @@ export function cellsRow(cells: readonly number[], w: number, tall: number, post
 const LIT_WALL = "radial-gradient(ellipse 60% 75% at 50% 0, #4af3ff66, transparent), linear-gradient(#2f6a82, #245069 45%, #0b2232)";
 
 /** The cells he filled, over the cards they gave and as wide as their row, each thing he shut in whole behind the bars. */
-export function CardsCell(props: { readonly shut: readonly (readonly string[])[]; readonly cards: number; readonly w: number; readonly h: number; readonly style?: CSSProperties }) {
+export function CardsCell(props: { readonly shut: readonly (readonly string[])[]; /** Which of its kind each of them was in the fight (`cameOf`). */ readonly came?: readonly (readonly number[])[] | null; readonly cards: number; readonly w: number; readonly h: number; readonly style?: CSSProperties }) {
   const tip = useTip(offerTip(props.cards), { focusable: false });
   const rail = Math.max(5, Math.round(props.h * 0.1));
   const post = Math.max(4, Math.round(props.h * 0.08));
@@ -150,7 +156,7 @@ export function CardsCell(props: { readonly shut: readonly (readonly string[])[]
         <span key={k} style={{ position: "relative", display: "block", width: c.w, height: props.h, flex: "none", background: LIT_WALL, borderRadius: 3, boxShadow: "0 0 0 2px #04101b, 0 6px 14px #00000080" }}>
           <span style={{ position: "absolute", left: post / 2, right: post / 2, top: rail, bottom: rail, display: "flex", justifyContent: "space-around", alignItems: "flex-end" }}>
             {props.shut[k]!.map((kind, i) => (
-              <ThingPicture key={i} enemy={kind} who={nthOfKind(props.shut, k, i)} size={c.size} />
+              <ThingPicture key={i} enemy={kind} who={props.came?.[k]?.[i] ?? nthOfKind(props.shut, k, i)} size={c.size} />
             ))}
           </span>
           {c.bars.map((left, i) => bar({ left, top: rail / 2, bottom: rail / 2, width: post, background: "linear-gradient(90deg, #16384c, #a5d2e0 32%, #4b8299 56%, #0b1f2e)" }, i))}

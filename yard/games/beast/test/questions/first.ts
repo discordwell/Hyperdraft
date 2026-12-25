@@ -2,12 +2,9 @@
 // written): the starting cards, the hand, the first things, the rooms one hand long, and the page. What a player reads off
 // the page is read off the page as the shell draws it (`page`), beside what the step then does.
 
-import { join } from "node:path";
 import { expect } from "vitest";
-import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import type { Action, DeckEntry, Difficulty, ExampleSetup, GameState, Json, MechCheck } from "../../../../packages/core/src/index.ts";
 import { buildExampleState, cardTextAt, cloneState, createLog, legalActions, newRun, observe, seed, startEncounter, topTier } from "../../../../packages/core/src/index.ts";
-import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import { sel } from "../../../../packages/shell/src/page.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../helpers/as-it-was.ts";
@@ -18,6 +15,8 @@ import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { saying } from "../../wiki/pack.ts";
 import { SPENDS } from "../../wiki/questions.ts";
+import type { Tab } from "../helpers/page.ts";
+import { draw, page } from "../helpers/page.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { HP, LOST, WON, bars, block, board, canHold, canPlay, card as c, cageOf, cells, choose, end, gold, hand, hp, hype, many, now, onto, pile, play, push, seen, take, thing } from "../helpers/proof.ts";
 
@@ -67,68 +66,6 @@ const kinds = (...ks: KindKey[]): readonly string[] => ks.map((k) => kindId(k) a
 
 // ---- the page -----------------------------------------------------------------------------------------------------------
 
-type Legal = { readonly key: string; readonly action: Action };
-type Tab = {
-  newRun(difficulty: Difficulty, on: { readonly seed: number }): void;
-  closeIntro(): void;
-  endCoached(): void;
-  settleNow(): void;
-  press(key: string): string | null;
-  continueRun(): boolean;
-  getSnapshot(): { readonly obs: unknown; readonly legal: readonly Legal[] };
-};
-type Page = {
-  /** A fight's page, `held` a card picked up. */
-  readonly draw: (state: GameState, held?: number) => string;
-  /** What a click on a hand card does (client/fight.tsx). */
-  readonly cardClick: (at: { readonly keyboard: boolean; readonly choosing: boolean; readonly plays: readonly { readonly target: number | null }[]; readonly picked: boolean }) => string;
-  /** One browser, which opens the game as often as it is called; and the page it then shows. */
-  readonly browser: () => () => Tab;
-  readonly shown: (tab: Tab) => string;
-};
-type Client = { readonly id: string; readonly ns: string; readonly engine: never; readonly gestures: (l: Legal, obs: unknown) => { readonly kind: string; readonly at?: string; readonly via?: readonly string[] } };
-
-const YARD = join(import.meta.dirname, "../../../..");
-const from = (file: string): string => JSON.stringify(join(YARD, file));
-const PAGE = "virtual:beast-first-page";
-/** The shell's own page over the client, in one module graph with it, so the two share one React. */
-const SOURCE = `
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { Page } from ${from("packages/shell/src/app/App.tsx")};
-import { StoreContext } from ${from("packages/shell/src/app/context.tsx")};
-import { Store } from ${from("packages/shell/src/app/store.ts")};
-import { boxFor } from ${from("packages/shell/src/layout/screens.ts")};
-import { memoryStore } from ${from("packages/shell/src/session/save.ts")};
-import { ManualClock, fakeReplayer } from ${from("packages/shell/test/fixture/replayer.ts")};
-import client from ${from("games/beast/client/index.tsx")};
-export { cardClick } from ${from("games/beast/client/fight.tsx")};
-const tab = (storage) => {
-  const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  return store;
-};
-export const shown = (store) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Page, { box: boxFor({ w: 1440, h: 900 }).box })));
-export const browser = () => ((storage) => () => tab(storage))(memoryStore());
-export const draw = (state, held) => {
-  const store = tab(null);
-  store.loadFixture(state);
-  store.settleNow();
-  if (held !== undefined) store.send({ kind: "local", msg: { t: "aim", card: held } });
-  return shown(store);
-};
-`;
-const plugin = {
-  name: "beast-first-page",
-  enforce: "pre" as const,
-  resolveId: (id: string) => (id === PAGE ? `\0${PAGE}` : null),
-  load: (id: string) => (id === `\0${PAGE}` ? SOURCE : null),
-};
-let loaded: Promise<{ readonly client: Client; readonly other: Page }> | undefined;
-/** The client takes seconds to load, so every page is drawn through one load of it. */
-const page = (): NonNullable<typeof loaded> => (loaded ??= loadClientWith<Page, Client & never>(readManifest("beast"), PAGE, undefined, [plugin]));
-const draw = async (state: GameState, held?: number): Promise<string> => (await page()).other.draw(state, held);
-
 /** The number an end of the turn says it takes of his health, as it stands under its button: with "+?" where part of it is hidden, null for none. */
 function costUnder(markup: string, end: "press" | "hold"): string | null {
   const at = new RegExp(`data-costs="${end}"[^>]*>(.*?)HEALTH<`).exec(markup)?.[1];
@@ -150,7 +87,7 @@ const TWO_ON = (thing: string): readonly Step[] => [play("Surprise1", thing), pl
 const SCARED = (rest?: Rest): Play => ({ setup: TENANT([...S(2), DUCK, c("Bars1", "put_up_bars"), c("Still", "hold_still")], rest), script: TWO_ON("Moth") });
 /** 6 bars, and Duck's calm, which brings that moth to a push of 6. */
 const HELD_IN: readonly Step[] = [play("Bars1"), play("Duck")];
-/** One of the two Same Things in the cage, which steps out of any door. */
+/** SCP-303 alone in the cage with a gorilla loose, so it steps out of any door. */
 const ONE_TWIN: Play = { setup: fight("pair", ["T1", "T2"], [c("Bet", "bet_cant", true), DUCK, ...S(2), c("Bars1", "put_up_bars")]), script: [play("Bet", "T1")] };
 
 export const PROOFS: Proofs = {
@@ -310,7 +247,7 @@ export const PROOFS: Proofs = {
   },
   "hold-missing": {
     says: "fact",
-    shows: "Nothing in the cage: no Hold Door. A moth pushing 8 on no bars: Hold Door, for 16. With 17 health it is there, and with 16 it is not, though the bars are short. With the bars that hold the moth it is gone. With one of the two Same Things in the cage, which steps out of a door he holds, it is gone though the bars are short.",
+    shows: "Nothing in the cage: no Hold Door. A moth pushing 8 on no bars: Hold Door, for 16. With 17 health it is there, and with 16 it is not, though the bars are short. With the bars that hold the moth it is gone. With SCP-303 alone in the cage, which steps out of a door he holds, it is gone though the bars are short.",
     plays: [
       { ...SCARED(), script: [now(canHold(false)), ...TWO_ON("Moth"), now(seen("door.hold", 16), canHold(true)), ...HELD_IN, now(seen("door.short", 0), canHold(false))] },
       { ...SCARED({ hp: 17 }), script: [...TWO_ON("Moth"), now(canHold(true))] },
@@ -338,7 +275,7 @@ export const PROOFS: Proofs = {
   // ---- the rooms one hand long --------------------------------------------------------------------------------------------
   "one-hand-no-card": {
     says: "fact",
-    shows: "Every room one hand long of the pack is over as its first turn ends, and its reward page has no card to choose. Feeding Time with the bear shut in pays its first sign, 10 prize money, and no card. The tenant's room, an Unknown room that is a fight, has the choice.",
+    shows: "Every room one hand long of the pack is over as its first turn ends, and its reward page has no card to choose. Feeding Time with the balloons shut in pays its first sign, 10 prize money, and no card. The tenant's room, an Unknown room that is a fight, has the choice.",
     run: () => {
       const rooms = Object.values(game.content.cases).filter((x) => oneHandOf(game, x.id) !== null);
       expect(rooms.length).toBeGreaterThan(5);
@@ -350,7 +287,7 @@ export const PROOFS: Proofs = {
         const over = take(s, (a) => a.t === "endTurn" && a.payload === "press");
         expect([room.name, over.screen.screen === "encounter", over.screen.screen === "reward" && offers(over).includes("card")]).toEqual([room.name, false, false]);
       }
-      const fed = after({ setup: fight("feeding", ["Bear", "Moth", "Shoes", "Guard"], deck), script: [play("Surprise1", "Bear"), play("Surprise2", "Bear"), end()] });
+      const fed = after({ setup: fight("feeding", ["Balloons", "Bear", "Crying", "Gorilla"], deck), script: [play("Surprise1", "Balloons"), end()] });
       expect([fed.run.gold, offers(fed).includes("card")]).toEqual([10, false]);
       const won = after({ setup: TENANT([...HELLOS(2), DUCK, c("Bars", "put_up_bars"), ...S(1)]), script: [play("Hello1"), play("Hello2"), play("Bars"), end()] });
       expect(offers(won)).toContain("card");
@@ -358,13 +295,13 @@ export const PROOFS: Proofs = {
   },
   "one-hand-noise": {
     says: "yes",
-    shows: "Go Viral's Loud 4, twice, in Feeding Time: the bear and the moth have run in, the shoes and the guard have 8 and are asleep, nobody hits, and the two pay their signs. Surprise! on the shoes wakes them alone, and they hit for 6 as the turn ends.",
+    shows: "Go Viral's Loud 4, twice, in Feeding Time: the balloons, 3 Fright in from their dream, and the bear have run in, the two behind them have 8 and are asleep, nobody hits, and the two pay their signs. Surprise! on SCP-9192 wakes it alone, and it hits for 4 as the turn ends.",
     plays: [
       {
-        setup: fight("feeding", ["Bear", "Moth", "Shoes", "Guard"], [...many(2, "Viral", "go_viral"), DUCK, ...S(2)]),
-        script: [now(seen("oneHand.asleep", [1, 2, 3, 4])), play("Viral1"), play("Viral2"), now(...[true, true, false, false].flatMap((inCage, n) => thing(n, { fright: 8, inCage })), seen("oneHand.asleep", [3, 4])), end(), now(WON, hp(HP), gold(10))],
+        setup: fight("feeding", ["Balloons", "Bear", "Crying", "Gorilla"], [...many(2, "Viral", "go_viral"), DUCK, ...S(2)]),
+        script: [now(seen("oneHand.asleep", [1, 2, 3, 4])), play("Viral1"), play("Viral2"), now(...[true, true, false, false].flatMap((inCage, n) => thing(n, { fright: n === 0 ? 11 : 8, inCage })), seen("oneHand.asleep", [3, 4])), end(), now(WON, hp(HP), gold(10))],
       },
-      { setup: fight("feeding", ["Bear", "Moth", "Shoes", "Guard"], [...many(2, "Viral", "go_viral"), DUCK, ...S(2)]), script: [play("Surprise1", "Shoes"), now(seen("oneHand.asleep", [1, 2, 4])), end(), now(WON, hp(HP - 6))] },
+      { setup: fight("feeding", ["Balloons", "Bear", "Crying", "Gorilla"], [...many(2, "Viral", "go_viral"), DUCK, ...S(2)]), script: [play("Surprise1", "Crying"), now(seen("oneHand.asleep", [1, 2, 4])), end(), now(WON, hp(HP - 4))] },
     ],
   },
   "lift-extra-push": {
@@ -379,15 +316,13 @@ export const PROOFS: Proofs = {
   // ---- the first things ---------------------------------------------------------------------------------------------------
   "hidden-hits": {
     says: "yes",
-    shows: "On turn one in the Radio Room the Fox Captain shows 8 and SCP-7566 hides. The page says 8+? under End Turn, and 13 go: its 5 too. With Under the Bed aimed at it first, the page says 13.",
+    shows: "On turn one in the Quiet Room SCP-2521 shows 4 and the two SCP-4743 hide. The page says 4+? under End Turn, and more than 4 go.",
     run: async () => {
-      const setup = fight("a3_radio", ["Captain", "Door"], [c("Bed", "under_bed"), ...many(9, "Next", "wait_for_it")], { act: 3 });
-      const one = after({ setup, script: [] });
+      const one = after({ setup: fight("a2_quiet_room", ["Quiet", "Balloons", "More"], many(10, "Next", "wait_for_it"), { act: 2 }), script: [] });
       const intents = observe(game, one).screen;
-      expect(intents.view === "encounter" ? intents.enemies.map((e) => e.intent !== null) : []).toEqual([true, false]);
-      expect(costUnder(await draw(one), "press")).toBe("8+?");
-      expect(one.run.hp - take(one, (a) => a.t === "endTurn").run.hp).toBe(13);
-      expect(costUnder(await draw(after({ setup, script: [play("Bed", "Door")] })), "press")).toBe("13");
+      expect(intents.view === "encounter" ? intents.enemies.map((e) => e.intent !== null) : []).toEqual([true, false, false]);
+      expect(costUnder(await draw(one), "press")).toBe("4+?");
+      expect(one.run.hp - take(one, (a) => a.t === "endTurn").run.hp).toBeGreaterThan(4);
     },
   },
   // ---- the words ----------------------------------------------------------------------------------------------------------

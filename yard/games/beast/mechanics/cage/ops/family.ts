@@ -1,8 +1,8 @@
 // The pool's families (A3 r1's contract, 2026-12-17; the run's results/A3/r1/p1/contract.md): what each family's file
 // gives the cage so the pool's parts write side by side and share no file. A family is the pool's new card words of one
 // kind (types.ts `POOL_WORDS`) with their acts, words, worth, counts and what they grow with, the state they keep, the
-// points of the cage's rules they act at, and the trophies whose rule acts on their state. Each family's file is one
-// part's (`FAMILY_PART`); this file and ops/index.ts are the contract's, and no part writes them.
+// points of the cage's rules they act at, and the trophies whose rule acts on their state. This file and
+// ops/index.ts join them.
 //
 // How a family reaches each reader (the contract wired each call; the part fills the family):
 //   - a card's word: rules.ts `applyCardEv` hands every pool word to its family's `apply`, with the cage's own rules as
@@ -26,21 +26,6 @@ import type { Said, Who } from "../words.ts";
 /** The parts of A3 r1's author round (results/A3/r1/p1/contract.md, "The split"), as a word's or a trophy's builder names them. */
 export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-clean" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies" | "P-turn" | "P-aims" | "P-picks" | "P-foes";
 export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-clean", "P-build", "P-giveaway", "P-dares", "P-trophies", "P-turn", "P-aims", "P-picks", "P-foes"];
-
-/** Who builds each family of words. */
-export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
-  marks: "P-marks",
-  show: "P-show",
-  volume: "P-volume",
-  dread: "P-dread",
-  crowd: "P-crowd",
-  clean: "P-clean",
-  build: "P-build",
-  giveaway: "P-giveaway",
-  turn: "P-turn",
-  aims: "P-aims",
-  picks: "P-picks",
-};
 
 /** A family's id: a word family, or the trophies' (P-trophies), the dares' cage side (P-dares) and the things' own rules (cage/foes), which build no word. */
 export type FamilyName = FamilyId | "trophies" | "plain" | "dares" | "foes";
@@ -193,6 +178,11 @@ export type PushTold = (by: TrophyKey | "cage_match" | "rule", n: number) => voi
 export type Points = {
   /** A fight starts (the cage's `init`, after its empty cage): Josie the Half-Cat, Complete Multitool, Eric's Toy, The Tally Wall, Studio Audience. `block`: the run's cells before this fight. */
   readonly init?: (p: PointCtx & { readonly block: readonly Cell[] }) => void;
+  /**
+   * A turn begins, before any family's `turnStart`, one of which may have things run in (Echo Chamber): what is given once a
+   * turn can be given again. A family that is asked for it by a run-in clears it here.
+   */
+  readonly newTurn?: (p: PointCtx) => void;
   /** A turn starts (rules.ts `turnStartRules`, after the cage's own): the turn's counters back to none, Teleprompter, Echo Chamber, Live Stream, Night Shift. */
   readonly turnStart?: (p: PointCtx & { readonly turn: number }) => void;
   /**
@@ -220,6 +210,8 @@ export type Points = {
   readonly ranIn?: (p: PointCtx) => void;
   /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). `landed`: its Loud as it landed, 0 for a card that made no noise. `hushed`: the Loud a hush took off it, every lift in it. */
   readonly played?: (p: PointCtx & { readonly card: CardInfo | null; readonly landed: number; readonly hushed: number }) => void;
+  /** A thing has done what its own rule says before its move, and again after it, and may have burned a card of his there (cage/foes `remake`): the Giveaway. */
+  readonly acted?: (p: PointCtx) => void;
   /**
    * A card is aimed at a loose thing (after Star Power's Fright): Jittery, The Seeker's Lamp, Prop Box. Called for each hit
    * of a card that hits more than once; `th` is the thing as it stood before the look took its move.
@@ -301,10 +293,9 @@ export type Points = {
  * is the fight as the word starts, were its card played now with no target: its state, a port for the card, the rules'
  * context and kit, so the word reads what its `apply` reads. Null where the card is not in the hand: a count of the
  * fight's says no number there. `run`, `cells` (every cell of the run, the fight's under way among them) and `shut` (how
- * many of them are this fight's) stand on every page of the run. `may`: the cards of his hand its card may use up
- * before the word (box.ts `mayUse`), none of them used up in `fight`.
+ * many of them are this fight's) stand on every page of the run. A card its play may use up first is still his in `fight`.
  */
-export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly shut: number; readonly fight: PointCtx | null; readonly may: number };
+export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly shut: number; readonly fight: PointCtx | null };
 
 // ---- a family -------------------------------------------------------------------------------------------------------
 
@@ -342,7 +333,7 @@ export type Family = {
   /** Its state's worth at a search's leaf, in health (value.ts `cageValue`): its powers down, its stacks still to land. */
   readonly value: (es: EncSim, s: CageState, ctx: RuleCtx) => number;
   readonly at: Points;
-  /** The trophies whose rule it builds (content/pool/skeleton.ts names each one's builder). */
+  /** The trophies whose rule it builds. */
   readonly trophies: Partial<Readonly<Record<TrophyKey, TrophyRule>>>;
   // A3 r1's parts asked for these four (their reports); each is read through the registry (`poolRefusal`, `poolShown`,
   // `poolMarkNames`, `poolMarksOn`, `poolMarkTip`, `poolHypeWorth`), and the readers' calls in index.ts, words.ts, rules.ts and value.ts

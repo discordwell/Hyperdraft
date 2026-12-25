@@ -228,7 +228,6 @@ export const ROOM_THINGS = {
     p.box(white, -37, 41, 0, 27, 13, 43, .16); p.ball(cream, -36, 47.4, 2, 9, 2.4, 13, .16);
     p.box(emerald, 21, 36, 0, 71, 12, 55); p.box(emerald, 21, 25, 27.6, 71, 27, 5); p.box(chalk, -12, 38, 0, 12, 12, 56); p.box(chalk, -12, 26, 28, 12, 28, 6);
     p.box(lilac, 34, 24, 30.6, 17, 15, 2, .2); for (const [x, y] of [[-7, 5], [7, 5], [-7, -5], [7, -5]] as const) p.box(grape, 34 + x, 24 + y, 32, 5, 1.4, 1, x * y > 0 ? .7 : -.7);
-    p.ball(cream, -33, 56, 8, 7, 9, 6.4); for (const side of sides) { p.ball(lemon, -33 + side * 13, 58, 5, 11, 8.6, 2.6, side * .4); p.ball(pool, -33 + side * 14, 59, 7.4, 4.4, 4, 1.4); p.ball(ink, -33 + side * 3, 59, 13.6, 1.9); p.cord(ink, .8, [-33 + side * 2, 64, 8], [-33 + side * 5, 71, 9], [-33 + side * 9, 73, 9]); }
     for (const side of sides) { p.ball(grape, 12 + side * 11, 5, 50, 8.6, 5.6, 14); p.ball(ink, 12 + side * 11, 8.6, 46, 6, 3, 8); p.ball(chalk, 12 + side * 11, 10.4, 58, 3.8); }
   }, -.42, .3],
   "room/table": [(p) => {

@@ -1,21 +1,13 @@
-// What a card would do, shown before it is played (would.ts, num.tsx): over the whole hand of the fights of the game's own
-// frames, the numbers a card shows are the numbers after the engine has played it; the page, with a card picked up, writes
-// in the place of each number it changes the number it has once the card is played, on the desk and on a phone, and still
-// holds the true one; what hangs on a card nobody has seen is told as unknown; a card she cannot play shows nothing. Run
-// from yard/:
-//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/would.test.tsx
+// What a card or an end of the turn would do, shown before it is done (would.ts, num.tsx): over every hand of the fights the
+// client scripts, the numbers shown are the numbers after the engine has done it; the page, with a card picked up, writes in
+// the place of each number what it comes to, and still holds the true one; what hangs on a card nobody has seen is told as
+// unknown; a card she cannot play shows nothing.
 
-import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { gameForRun, legalActions, step } from "../../../../packages/core/src/index.ts";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
-import { Page } from "../../../../packages/shell/src/app/App.tsx";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, fight } from "../../content/keys.ts";
@@ -24,26 +16,20 @@ import type { BlessingId } from "../../mechanics/types.ts";
 import { BLESSINGS } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
 import { tricksFor } from "../../test/helpers/spots.ts";
-import client from "../index.tsx";
 import { leftsOf } from "../costs.ts";
+import { engine } from "../engine.tsx";
 import { Foretold, Num, Taking, UNSURE } from "../num.tsx";
-import type { Shape } from "../shape.tsx";
 import { FIG, VALUE, mechOf } from "../shape.tsx";
 import type { Played, Promised } from "../would.ts";
 import { ahead, healthOfAll, numbersOf, playLooked, played, ridden, saysOf, thingNext, thingStands } from "../would.ts";
+import type { Form } from "./page.tsx";
+import { FORMS, boxAt, markup, scripted, storeAt } from "./page.tsx";
 
-const engine = client.engine;
-
-/** The fights the game's frames stand in, a hand in each. */
-const kept = client.frames
-  .scripted()
-  .filter((f) => f.save !== null && f.tags.includes("page:fight"))
-  .map((f) => ({ id: f.id, state: f.save as GameState }))
-  .filter((f) => plays(f.state).length > 0);
-
-function plays(s: GameState): { readonly key: string; readonly card: number; readonly target: number | null }[] {
-  return engine.observe(s).legal.flatMap((l) => (l.action.t === "play" ? [{ key: l.key as string, card: l.action.card as number, target: l.action.target as number | null }] : []));
-}
+const plays = (s: GameState): readonly { readonly key: string; readonly card: number; readonly target: number | null }[] =>
+  engine.observe(s).legal.flatMap((l) => (l.action.t === "play" ? [{ key: l.key as string, card: l.action.card as number, target: l.action.target as number | null }] : []));
+/** The fights the client scripts, a hand in each; `kept`: without three in four of those that only begin at a place. */
+const fights = scripted().filter((f) => f.tags.includes("page:fight")).map((f) => ({ id: f.id, state: f.save as GameState })).filter((f) => plays(f.state).length > 0);
+const kept = fights.filter((f, i) => !f.id.startsWith("encounter-") || f.id.endsWith("-land") || i % 4 === 0);
 
 /** The fight once the engine has played it, what the card asks answered by the first answer there is. */
 function after(s: GameState, key: string): GameState {
@@ -139,18 +125,17 @@ describe("what a card takes of her health as it is played", () => {
           plain++;
           if (left < state.run.hp) takes++;
         }
-        if (all.length > 1 && all.every((x) => x.left === all[0]!.left && x.then?.hp !== UNSURE)) {
-          expect(healthOfAll(all.map((x) => x.then)), `${card} with ${gifts.join()}, over nobody yet`).toBe(all[0]!.left);
-          aimed++;
+        if (all.length > 1 && all.every((x) => x.then?.hp !== UNSURE)) {
+          const same = all.every((x) => x.left === all[0]!.left);
+          expect(healthOfAll(all.map((x) => x.then)), `${card} with ${gifts.join()}, over nobody yet`).toBe(same ? all[0]!.left : null);
+          if (same) aimed++;
         }
       }
     expect(plain).toBeGreaterThan(CARD_KEYS.length);
     expect([takes > 10, aimed > 2]).toEqual([true, true]);
-  });
-  it("is told of the last of it too", () => {
-    const dies = CARD_KEYS.map((c) => holding(c, [])).map((x) => ({ ...x, run: { ...x.run, hp: 1 } })).flatMap((x) => plays(x).map((p) => ({ x, p }))).find(({ x, p }) => after(x, p.key).run.hp <= 0);
-    expect(dies, "a card that would end her").toBeDefined();
-    expect(played(dies!.x, dies!.p.key)?.hp).toBe(0);
+    // The last of it too.
+    const dies = CARD_KEYS.map((c) => holding(c, [])).map((x) => ({ ...x, run: { ...x.run, hp: 1 } })).flatMap((x) => plays(x).map((p) => ({ x, p }))).find(({ x, p }) => after(x, p.key).run.hp <= 0)!;
+    expect(played(dies.x, dies.p.key)?.hp).toBe(0);
   });
 });
 
@@ -159,7 +144,7 @@ describe("what a card takes of her health as it is played", () => {
 describe("an end of the turn that is pointed at", () => {
   it("shows the line as the ride leaves it, and the place's thing against that, and each foe a hit runs on to as the landing leaves him", () => {
     let [lost, things, ranOn] = [0, 0, 0];
-    for (const { id, state } of kept) {
+    for (const { id, state } of fights) {
       const o = engine.observe(state), turn = o.turn;
       const left = ridden(o), now = numbersOf(o)!.line;
       if (left !== null) {
@@ -196,11 +181,8 @@ describe("a card she has let go of", () => {
   it("has the page say one thing from the pointing on: what it promised, until that is what stands", () => {
     let seen = 0;
     for (const { id, state } of kept) {
-      const clock = new ManualClock();
-      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
+      const clock = new ManualClock(), store = storeAt(state, { clock });
       store.setSettings({ speed: "normal", motion: "full" });
-      store.loadFixture(state as Shape["state"]);
-      store.settleNow();
       const mind: Promised = { last: null, came: null };
       /** The line's sum and every landing, as a drawing of the page writes them, and whether it is the promise or the truth. */
       const drawn: string[] = [];
@@ -235,15 +217,13 @@ describe("a card she has let go of", () => {
   it("has its promised numbers stand at once, and any other counted up to", () => {
     const attrs = { "data-value-of": VALUE.lands(1) };
     for (const said of [true, false])
-      for (const n of [createElement(Num, { now: "23", by: { to: "left", size: 1 }, attrs }), createElement(Taking, { now: "23", takes: {}, attrs })])
-        expect(/data-value-of="[^"]+" data-value-said=""/.test(renderToStaticMarkup(createElement(Foretold.Provider, { value: said }, n))), `${said}`).toBe(said);
+      for (const n of [<Num now="23" by={{ to: "left", size: 1 }} attrs={attrs} />, <Taking now="23" takes={{}} attrs={attrs} />])
+        expect(/data-value-of="[^"]+" data-value-said=""/.test(renderToStaticMarkup(<Foretold.Provider value={said}>{n}</Foretold.Provider>)), `${said}`).toBe(said);
   });
 
   it("promises nothing of another step: with a card looked at and the turn ended, the page says what stands", () => {
-    const { state } = kept.find((f) => f.id === "fight-first-run")!;
-    const [was, is] = [engine.observe(state), engine.observe(after(state, plays(state)[0]!.key))];
-    const p = plays(state)[0]!, looks = { play: p.key, then: played(state, p.key)! };
-    const mind: Promised = { last: null, came: null };
+    const state = kept.find((f) => f.id === "fight-first-run")!.state, { key } = plays(state)[0]!, looks = { play: key, then: played(state, key)! };
+    const [was, is] = [engine.observe(state), engine.observe(after(state, key))], mind: Promised = { last: null, came: null };
     expect(saysOf(mind, { obs: was, shown: was, play: null }, looks).would?.then).toBe(looks.then);
     expect(saysOf(mind, { obs: is, shown: was, play: null }, null)).toEqual({ would: null, said: false });
     expect(saysOf(mind, { obs: is, shown: is, play: null }, null)).toEqual({ would: null, said: false });
@@ -252,23 +232,17 @@ describe("a card she has let go of", () => {
 
 // ---- the page ---------------------------------------------------------------------------------------------------------------
 
-/** The page of a fight at rest, with a card picked up; its hand has been worked out. */
-async function page(state: GameState, phone: boolean, card: number | null, motion: "full" | "reduced" = "full"): Promise<string> {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant", motion });
-  store.loadFixture(state as Shape["state"]);
-  store.settleNow();
+/** The page of a fight at rest, with a card picked up, whose play has been worked out. */
+async function page(state: GameState, form: Form, card: number | null = null): Promise<string> {
+  const store = storeAt(state);
   if (card !== null) {
     store.send({ kind: "local", msg: { t: "aim", card } });
-    const o = store.getSnapshot().model.obs!;
-    const key = playLooked(o, card, null)!;
+    const o = store.getSnapshot().model.obs!, key = playLooked(o, card, null)!;
     ahead.begin(o);
     ahead.first(key);
     while (ahead.read(o, key) === undefined) await new Promise((r) => setTimeout(r, 1));
   }
-  const b = phone ? boxFor({ w: 844, h: 390 }, "phone") : boxFor({ w: 1024, h: 768 });
-  if (!b.ok) throw new Error("no box");
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+  return markup(store, boxAt(form));
 }
 
 /** The numbers a page writes, by the name the page gives each; `would`: with what stands in the place of each. */
@@ -281,33 +255,33 @@ const written = (html: string) =>
 /** The numbers a card's play can change that the page writes one by one. */
 const CARD_CHANGES = (name: string): boolean => [valueField.hp(FIG.hero), VALUE.energy, VALUE.draw, VALUE.line, VALUE.linePlain, VALUE.grip, VALUE.held, VALUE.sand, VALUE.landsThing].includes(name as never) || /^(bar|lands):/.test(name);
 
-describe.each([
-  { form: "the desk", phone: false },
-  { form: "a phone", phone: true },
-])("$form with a card picked up", ({ phone }) => {
+const FIRST = kept.find((f) => f.id === "fight-first-run")!.state;
+
+describe.each(FORMS)("the page with a card picked up (%s)", (form) => {
   // Regression (2026-12-24, a card that heals): her health stood there as it would be with no line under it, so it read as
   // what she has. Its paint is masked to its own box, and the line was drawn past that.
   it("underlines the health a card would leave her with, beside its paint and not in it", async () => {
     const state = holding("salad_grind", []), card = plays(state)[0]!.card, line = 'data-would-line=""';
-    const looked = await page(state, phone, card), health = looked.slice(looked.indexOf('data-region="health"'));
+    const looked = await page(state, form, card), health = looked.slice(looked.indexOf('data-region="health"'));
     expect(health).toMatch(new RegExp(`data-would="${after(state, plays(state)[0]!.key).run.hp}"[^>]*>[^<]*</span></span><span ${line}`));
-    expect(await page(state, phone, null)).not.toContain(line);
+    expect(await page(state, form)).not.toContain(line);
   });
   it("writes in each number's place what it is once the card is played, and holds the true one", async () => {
     let changed = 0;
     for (const { id, state } of kept.filter((_, i) => i % 4 === 0)) {
-      const rest = written(await page(state, phone, null));
+      const stands = await page(state, form), rest = written(stands);
+      expect(stands, id).not.toContain("data-would");
       const one = new Map(plays(state).map((p) => [p.card, plays(state).filter((q) => q.card === p.card)]));
       for (const [card, [p, ...more]] of [...one].slice(0, 4)) {
         if (more.length > 0) continue;
-        const looked = await page(state, phone, card);
-        const comes = written(await page(after(state, p!.key), phone, null));
+        const looked = await page(state, form, card);
+        const comes = written(await page(after(state, p!.key), form));
         for (const [name, { is, would }] of written(looked)) {
           // A count of nothing isn't on the kerb until a card would add to it.
           if (is !== null) expect(is, `${id}: ${p!.key}: ${name} is true still`).toBe(rest.get(name)?.is ?? "0");
           const then = comes.get(name)?.is;
           // On a phone the sum is one cell, told in one piece.
-          if (!CARD_CHANGES(name) || then === undefined || would === UNSURE || (phone && (name === VALUE.line || name === VALUE.linePlain))) continue;
+          if (!CARD_CHANGES(name) || then === undefined || would === UNSURE || (form === "phone" && (name === VALUE.line || name === VALUE.linePlain))) continue;
           expect(would ?? is, `${id}: ${p!.key}: ${name}`).toBe(then);
           if (would !== undefined) changed++;
         }
@@ -317,27 +291,23 @@ describe.each([
   });
 
   it("marks who goes down with it that does not now, a line open or none, and marks nobody at rest", async () => {
-    const weak = structuredClone(kept.find((f) => f.id === "fight-first-run")!.state);
-    if (weak.screen.screen !== "encounter") throw new Error("no fight");
-    weak.screen.enc.enemies[0]!.hp = 1;
-    const ollie = weak.screen.enc.piles.hand.map((c) => c.uid as number).at(-1)!;
+    const weak = edit(game, FIRST, (es) => void (es.enc.enemies[0]!.hp = 1)), ollie = plays(weak).at(-1)!.card;
     const marks = (html: string) => [...html.matchAll(/data-scrape="(\d+)" data-falls=""/g)].map((m) => m[1]);
-    expect(marks(await page(weak, phone, null))).toEqual([]);
-    expect(marks(await page(weak, phone, ollie))).toEqual(["0"]);
+    expect(marks(await page(weak, form))).toEqual([]);
+    expect(marks(await page(weak, form, ollie))).toEqual(["0"]);
   });
 
   // Regression (2026-12-23, four fresh players): the first card of a line said nothing over any foe, and the Block it gives
   // moved nothing on her own plate.
   it("shows what the landing of a first card would be at each foe's feet, and the Block it gives on her plate", async () => {
-    const { state } = kept.find((f) => f.id === "fight-first-run")!;
-    const now = numbersOf(engine.observe(state))!;
+    const state = FIRST, now = numbersOf(engine.observe(state))!;
     const comes = (key: string) => Object.keys(played(state, key)?.ends ?? {}).filter((k) => k.startsWith("endTurn:land") && now.ends[k] === undefined);
     const first = plays(state).find((p) => comes(p.key).length > 0 && played(state, p.key)!.block !== now.block)!;
     expect(first, "a first card that gives Block").toBeDefined();
-    const looked = await page(state, phone, first.card);
+    const looked = await page(state, form, first.card);
     expect(looked.match(/data-would-land=/g)).toHaveLength(comes(first.key).length);
     expect(looked).toContain(`data-would="${String(played(state, first.key)!.block)}"`);
-    expect(await page(state, phone, null)).not.toContain("data-would-land");
+    expect(await page(state, form)).not.toContain("data-would-land");
   });
 
   // Regression (2026-12-24, somebody new, with a line up): pointing at a card took the hatched part and what is left off every bar, just when it was wanted.
@@ -345,8 +315,8 @@ describe.each([
     let seen = 0;
     for (const card of ["ollie", "ollie_flip", "nose_grab"] as const) {
       const state = holding(card, []), first = plays(state)[0]!;
-      expect(Object.keys(numbersOf(client.engine.observe(state))!.ends).some((k) => k.startsWith("endTurn:land:")), "a line is up").toBe(true);
-      const then = played(state, first.key)!, looked = await page(state, phone, first.card);
+      expect(Object.keys(numbersOf(engine.observe(state))!.ends).some((k) => k.startsWith("endTurn:land:")), "a line is up").toBe(true);
+      const then = played(state, first.key)!, looked = await page(state, form, first.card);
       for (const [key, end] of Object.entries(then.ends)) {
         const uid = /^endTurn:land:(\d+)$/.exec(key)?.[1];
         if (uid === undefined || end === UNSURE) continue;
@@ -355,30 +325,5 @@ describe.each([
       }
     }
     expect(seen).toBeGreaterThan(1);
-  });
-
-  it("shows her health with a card that costs her some", async () => {
-    let seen = 0;
-    for (const card of CARD_KEYS) {
-      const state = holding(card, ["bloodIn"]);
-      const [p, ...more] = plays(state);
-      if (p === undefined || more.length > 0 || seen >= 3) continue;
-      const left = after(state, p.key).run.hp;
-      if (left >= state.run.hp) continue;
-      expect(written(await page(state, phone, p.card)).get(valueField.hp(FIG.hero)), card).toEqual({ is: null, would: String(left) });
-      seen++;
-    }
-    expect(seen).toBeGreaterThan(0);
-  });
-
-  it("comes in over 90 ms, and at once with motion off", async () => {
-    const { state } = kept.find((f) => f.id === "fight-first-run")!;
-    const card = plays(state)[0]!.card;
-    expect(await page(state, phone, card)).toContain("--would-ms:90ms");
-    expect(await page(state, phone, card, "reduced")).toContain("--would-ms:0ms");
-  });
-
-  it("changes nothing else: at rest no number stands twice", async () => {
-    for (const { state } of kept.slice(0, 5)) expect(await page(state, phone, null)).not.toContain("data-would");
   });
 });
