@@ -1,9 +1,12 @@
 // A session on disk, one folder per run:
-//   session.json   the seed, difficulty and content hash (SessionMeta)
-//   state.json     the current GameState, plain JSON
+//   session.json   the game, the difficulty, and the name of the place where the rest is kept (kept.ts)
 //   log.jsonl      one LogLine per applied action
 //   rejects.jsonl  one Rejection per refused command (not replayed)
 //   shown.json     card texts already shown this encounter, for --brief
+// and apart from it, for its player must not see them:
+//   session.json   the seed, difficulty and content hash (SessionMeta)
+//   state.json     the current GameState, plain JSON
+//   runlog.jsonl   the run as a run log, which names the seed
 // The log is written before the state, so a crash between the two leaves a
 // state behind its log, which `load` rebuilds by replay.
 
@@ -14,6 +17,7 @@ import type { Game, GameState } from "@yard/core";
 import type { Who } from "@yard/protocol";
 import { linesOf, runLogFromActions } from "@yard/protocol";
 import { stateHash } from "./hash.ts";
+import { keepAway, keptOf } from "./kept.ts";
 import { replay } from "./session.ts";
 import type { LogLine, Rejection, SessionMeta } from "./session.ts";
 
@@ -60,9 +64,12 @@ function readJsonl(path: string): unknown[] {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
+/** Where a run's hidden files lie. */
+export const hiddenIn = (dir: string): string => keptOf(dir, FILES.meta);
+
 export function readMeta(dir: string): SessionMeta {
-  const path = join(dir, FILES.meta);
-  if (!existsSync(path)) throw new StoreError(`${dir} holds no session (no ${FILES.meta}); start one with "new --dir ${dir} --seed N"`);
+  const path = join(hiddenIn(dir), FILES.meta);
+  if (!existsSync(join(dir, FILES.meta))) throw new StoreError(`${dir} holds no session (no ${FILES.meta}); start one with "new --dir ${dir} --seed N"`);
   const m = readJson(path);
   if (!isObject(m) || m["schema"] !== 1 || typeof m["seed"] !== "number" || (m["difficulty"] !== "regular" && m["difficulty"] !== "hard") || typeof m["start"] !== "string" || typeof m["contentHash"] !== "string" || typeof m["coldOpen"] !== "string" || (m["tuning"] !== undefined && typeof m["tuning"] !== "string"))
     throw new StoreError(`${path} is not a session file`);
@@ -84,8 +91,10 @@ export function readRejections(dir: string): Rejection[] {
 export function createStore(dir: string, meta: SessionMeta, state: GameState): void {
   if (existsSync(join(dir, FILES.meta))) throw new StoreError(`${dir} already holds a session; "show --dir ${dir}" prints its screen`);
   mkdirSync(dir, { recursive: true });
-  writeAtomic(join(dir, FILES.meta), `${JSON.stringify(meta, null, 2)}\n`);
-  writeAtomic(join(dir, FILES.state), JSON.stringify(state));
+  const { kept, at } = keepAway();
+  writeAtomic(join(at, FILES.meta), `${JSON.stringify(meta, null, 2)}\n`);
+  writeAtomic(join(at, FILES.state), JSON.stringify(state));
+  writeAtomic(join(dir, FILES.meta), `${JSON.stringify({ game: meta.game, difficulty: meta.difficulty, ...(meta.knows === undefined ? {} : { knows: meta.knows }), kept })}\n`);
   writeFileSync(join(dir, FILES.log), "");
 }
 
@@ -102,7 +111,7 @@ export function load(game: Game, dir: string): Loaded {
   const meta = readMeta(dir);
   const lines = readLog(dir);
   const want = lines.length === 0 ? meta.start : lines[lines.length - 1]!.after;
-  const path = join(dir, FILES.state);
+  const path = join(hiddenIn(dir), FILES.state);
   const onDisk = existsSync(path) ? (readJson(path) as GameState) : null;
   if (onDisk !== null && stateHash(onDisk) === want) return { meta, lines, state: onDisk, rebuilt: null };
   const state = replay(game, meta, lines);
@@ -113,7 +122,7 @@ export function load(game: Game, dir: string): Loaded {
 /** Appends the batch's lines, then writes the new state. */
 export function record(dir: string, lines: readonly LogLine[], state: GameState): void {
   if (lines.length > 0) appendFileSync(join(dir, FILES.log), lines.map((l) => `${JSON.stringify(l)}\n`).join(""));
-  writeAtomic(join(dir, FILES.state), JSON.stringify(state));
+  writeAtomic(join(hiddenIn(dir), FILES.state), JSON.stringify(state));
 }
 
 export function recordRejection(dir: string, r: Rejection): void {
@@ -163,7 +172,7 @@ export function writeSessionRunLog(game: Game, dir: string, meta: SessionMeta, l
     lines.map((l) => ({ key: l.key })),
   );
   if (!built.ok) return;
-  writeAtomic(join(dir, FILES.runlog), linesOf(built.log).map((l) => `${JSON.stringify(l)}\n`).join(""));
+  writeAtomic(join(hiddenIn(dir), FILES.runlog), linesOf(built.log).map((l) => `${JSON.stringify(l)}\n`).join(""));
 }
 
 /** This checkout's commit, "-dirty" with tracked changes; null outside git: the build a session's run log names. */

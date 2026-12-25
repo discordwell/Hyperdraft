@@ -32,9 +32,9 @@ const actsOn = (s: LineState): number => (tricksOf(s).length <= ACTS && eachItsO
 const AGAIN = 2;
 
 /** The health each trick she keeps in her hand costs her as her turn ends, and the turn from which it does. */
-export const keptAt = (hard: boolean): number => (hard ? 5 : 3);
+export const KEPT_AT = 3;
 export const KEPT_FROM = 2;
-const keptCosts = (es: EncSim, n: number): number => (es.enc.turn < KEPT_FROM ? 0 : n * keptAt(isHard(es)));
+const keptCosts = (es: EncSim, n: number): number => (es.enc.turn < KEPT_FROM ? 0 : n * KEPT_AT);
 
 
 /** They have come to see her fall off: the health it costs her to land with any Grip left. */
@@ -50,6 +50,13 @@ const ledge = (hard: boolean): number => (hard ? 2 : 1);
 /** The trick of a turn the Masks have seen coming, and the health it costs her. */
 const THIRD = 3;
 const third = (hard: boolean): number => (hard ? 4 : 3);
+
+/**
+ * On Hard The Stairs of Old and Bad News can have a price tag too (priced.ts), in the place of what a landing costs there: one
+ * price in a room. Off. It goes on if our strongest player still wins more than 35 of 100 runs (docs/yard/only-skating/hard-round-3.md).
+ */
+const TWO_MORE: boolean = false;
+const tagged = (hard: boolean): boolean => TWO_MORE && hard;
 
 /** Twelve steps down cost her so much health, until she has landed more than she ever did. */
 const steps = (hard: boolean): number => (hard ? 6 : 4);
@@ -121,20 +128,23 @@ const number = (n: number): string => n.toLocaleString("en-US");
 
 export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   "a3-first-brooms": {
-    says: (h) => `Tricks you don't play stay in your hand. After turn ${KEPT_FROM - 1}, each costs ${keptAt(h)} health.`,
-    rule: (h) => `Every trick still in your hand as your turn ends stays there for your next turn, and you draw your new cards on top of it, up to ten. From turn ${KEPT_FROM} on each of them costs you ${keptAt(h)} health as the turn ends, and Block doesn't stop it. Plain cards don't stay and cost nothing. The landing that wins the fight costs nothing.`,
-    more: "You pay as your turn ends, and Block doesn't stop it. The landing that wins costs nothing.",
+    // On Hard its price tag alone hangs here, in the place of its own rule (docs/yard/only-skating/hard-round-3.md).
+    priced: "grind",
+    says: (h) => (h ? "" : `Tricks you don't play stay in your hand. After turn ${KEPT_FROM - 1}, each costs ${KEPT_AT} health.`),
+    rule: (h) => (h ? "" : `Every trick still in your hand as your turn ends stays there for your next turn, and you draw your new cards on top of it, up to ten. From turn ${KEPT_FROM} on each of them costs you ${KEPT_AT} health as the turn ends, and Block doesn't stop it. Plain cards don't stay and cost nothing. The landing that wins the fight costs nothing.`),
+    more: (h) => (h ? "" : "You pay as your turn ends, and Block doesn't stop it. The landing that wins costs nothing."),
     name: "On show",
     thing: "case",
     // Those in her hand now, and what they would come to: on the turn that is free the number stands alone.
     sign: (h, at) => {
-      if (at === null) return figure(null, [costs(keptAt(h))]);
+      if (h) return figure(null);
+      if (at === null) return figure(null, [costs(KEPT_AT)]);
       const n = tricksHeld(at.es, at.s).length, takes = keptCosts(at.es, n);
       return figure(n, at.es.enc.turn < KEPT_FROM ? [] : [costs(takes)], { bad: takes > 0 });
     },
     pays: [],
     place: true,
-    stays: ({ es, s }) => tricksHeld(es, s),
+    stays: ({ es, s }) => (isHard(es) ? [] : tricksHeld(es, s)),
     // LAND and RIDE ON say what the copy that prices them heard, so what either of them still puts in her hand is counted.
     hears: (_, heard) => {
       const left = heard.find((h) => h.ev === LINE_EV.spotMoved && h.at === "end");
@@ -144,7 +154,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     // The landing that wins costs nothing.
     ended: ({ es, now }, _, wins) => void (now.on = wins ? [es.enc.turn] : []),
     turnEnds: (at) => {
-      if (at.now.on[0] === at.es.enc.turn) return;
+      if (isHard(at.es) || at.now.on[0] === at.es.enc.turn) return;
       const n = tricksHeld(at.es, at.s).length, takes = keptCosts(at.es, n);
       at.now.n = n;
       if (n === 0) return;
@@ -158,6 +168,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     things: ({ now }) => ({ kept: now.n / 10 }),
   },
   "a3-first-play": {
+    priced: "flip",
     says: "Land exactly three tricks of three kinds: the one you don't land on leaves.",
     rule: `Once, while both of them stand: land a line of three tricks, each of another kind, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, nobody else comes. Else whoever steps in does your landing over again: you lose 1 health for every ${numberWord(AGAIN)} tricks on it.`,
     more: `Do it once, while both of them stand; plain cards don't count. The next one in does your landing over again: 1 health for every ${numberWord(AGAIN)} tricks on it.`,
@@ -311,6 +322,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     things: (at) => ({ level: Math.min(1, holdsAfter(at, landsNow(at.es, at.s)) / ditch(isHard(at.es))) }),
   },
   "a3-review": {
+    priced: "spin",
     says: (h) => `Your first landing pays ${STAR.coin} coin at ${star(h)}, ${STAR.coin * 2} at ${star(h) * 2}, ${STAR.coin * 3} at ${number(star(h) * 4)}, and so on.`,
     rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each pays you ${STAR.coin} coin, and the next Critic to step in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
     more: `Each ${STAR.coin} coin is a star. The next Critic to step in cuts a card out of your next hand for each star, and leaves you one card.`,
@@ -340,6 +352,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a3-hook": {
+    priced: "grind",
     says: "Ride on while both stand: he frames your best trick, and on him it doubles.",
     rule: "Whoever steps in hangs the best trick you landed with on the wall, and you have it back when he falls. Once, while the first two stand: ride on as the Picture Framer is about to frame, and your best trick goes in his frame, where it scores only in a landing on him. That landing counts its points twice, and the card has as many points more for the rest of the run.",
     more: "He does it once. That trick then scores only on him, twice over there, and is as many points better for the rest of the run.",
@@ -364,12 +377,13 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     worth: ({ es, s }) => (kindOf(es, "framer").some((uid) => framedBy(s, uid) !== undefined) ? 0.5 : 0),
   },
   "a3-blind": {
-    says: (h) => `Landing costs ${foretold(h)} health. Ride on without getting hurt: the Long Mask leaves.`,
-    rule: (h) => `He says you'll get hurt, and while he stands each landing costs you ${foretold(h)} health, unless it wins the fight. Prove him wrong: end your turn on a ride, and if none of their hits takes your health, he is out of the fight as your next turn begins. He reads at the back: no landing reaches him while a Footsore Trooper stands, nor runs on to him from one.`,
+    ...(TWO_MORE ? { priced: "grind" as const } : {}),
+    says: (h) => `${tagged(h) ? "" : `Landing costs ${foretold(h)} health. `}Ride on without getting hurt: the Long Mask leaves.`,
+    rule: (h) => `He says you'll get hurt${tagged(h) ? "" : `, and while he stands each landing costs you ${foretold(h)} health, unless it wins the fight`}. Prove him wrong: end your turn on a ride, and if none of their hits takes your health, he is out of the fight as your next turn begins. He reads at the back: no landing reaches him while a Footsore Trooper stands, nor runs on to him from one.`,
     more: "It counts when none of their hits takes your health. No landing reaches him while a Footsore Trooper stands.",
     name: "He gives up",
     thing: "letter",
-    sign: (h) => figure(null, [{ does: "out", n: "1" }, costs(foretold(h))]),
+    sign: (h) => figure(null, [{ does: "out", n: "1" }, ...(tagged(h) ? [] : [costs(foretold(h))])]),
     pays: [],
     allFight: true,
     turnStarts: ({ es, s }) => {
@@ -380,7 +394,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     gone: (at) => {
       if (kindOf(at.es, "seer").length === 0) lost(at);
     },
-    landCosts: ({ es }) => (kindOf(es, "seer").length === 0 ? null : { n: foretold(isHard(es)), says: `He said so: you lose ${foretold(isHard(es))} health.` }),
+    landCosts: ({ es }) => (tagged(isHard(es)) || kindOf(es, "seer").length === 0 ? null : { n: foretold(isHard(es)), says: `He said so: you lose ${foretold(isHard(es))} health.` }),
     out: ({ es }, uid) => kindOf(es, "deep_trooper").length > 0 && kindOf(es, "seer").includes(uid),
     stands: ({ es }, uid) => (kindOf(es, "seer").includes(uid) ? [...(kindOf(es, "deep_trooper").length > 0 ? [{ id: "at_back", name: "At the back", says: "No landing reaches him while a Footsore Trooper stands." }] : []), { id: "says_hurt", name: "Says you'll get hurt", says: "Ride on, and if none of their hits takes your health, he is out of the fight." }] : []),
     who: ({ es }) => kindOf(es, "seer").slice(0, 1),
@@ -523,6 +537,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     did: ({ es }) => walkOff(es),
   },
   "a3-lost": {
+    priced: "hands",
     says: (h) => "Ride on with one of the first three left: he goes home, and you win.",
     rule: (h) => `While the first three are here: end your turn on a ride with exactly one of them left standing. He goes home, and those still to come go with him. With nobody to turn them round they have come all this way, and each of them takes ${longWay(h)} coin as he steps in, or ${inHealth(longWay(h))} health if you can't pay him.`,
     more: (h) => `Nobody else comes then. Otherwise each one who steps in after them takes ${longWay(h)} coin, or ${inHealth(longWay(h))} health if you can't pay.`,
@@ -544,17 +559,18 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     worth: ({ es }) => (theirs(es).length === 1 ? 0.6 : 0),
   },
   "a3-famous": {
-    says: (h) => `Beat your best landing at a plain fight. Until then landing costs ${steps(h)} health.`,
-    rule: (h) => `Once in the fight, land for more than your biggest landing at any ordinary fight of this run. It pays a Fix, for one of the cards you did it with. It is twelve steps down: until you have, each landing costs you ${steps(h)} health, unless it wins the fight. Whoever steps in has seen it all before: in your next turn a trick of the same kind as the one before it scores nothing.`,
-    more: "It has to beat your biggest landing at any ordinary fight, and Fixes one of the cards you did it with. A landing that wins the fight costs nothing.",
+    ...(TWO_MORE ? { priced: "hands" as const } : {}),
+    says: (h) => (tagged(h) ? "Beat your best landing at a plain fight, and one of its cards is Fixed." : `Beat your best landing at a plain fight. Until then landing costs ${steps(h)} health.`),
+    rule: (h) => `Once in the fight, land for more than your biggest landing at any ordinary fight of this run. It pays a Fix, for one of the cards you did it with. ${tagged(h) ? "" : `It is twelve steps down: until you have, each landing costs you ${steps(h)} health, unless it wins the fight. `}Whoever steps in has seen it all before: in your next turn a trick of the same kind as the one before it scores nothing.`,
+    more: (h) => (tagged(h) ? "It has to beat your biggest landing at any ordinary fight of this run." : "It has to beat your biggest landing at any ordinary fight, and Fixes one of the cards you did it with. A landing that wins the fight costs nothing."),
     name: "A new number",
     thing: "wall",
-    sign: (h, at) => figure(at === null || at.now.n === 0 ? null : `>${number(at.now.n)}`, [costs(steps(h))]),
+    sign: (h, at) => figure(at === null || at.now.n === 0 ? null : `>${number(at.now.n)}`, tagged(h) ? [] : [costs(steps(h))]),
     pays: [{ pays: "fix" }],
     allFight: true,
     arrives: seenBefore,
     opens: ({ s, now }) => void (now.n = s.record?.best ?? 0),
-    landCosts: ({ es, now }, landing) => (now.state === "open" && landing.deals <= now.n ? { n: steps(isHard(es)), says: `Twelve steps down: you lose ${steps(isHard(es))} health.` } : null),
+    landCosts: ({ es, now }, landing) => (!tagged(isHard(es)) && now.state === "open" && landing.deals <= now.n ? { n: steps(isHard(es)), says: `Twelve steps down: you lose ${steps(isHard(es))} health.` } : null),
     does: ({ es, s, now }, end) => {
       if (end.t !== "land" || end.landing.deals <= now.n) return null;
       const fixable = new Set(upgradable(es.game, es.run).map((c) => c.uid as number));

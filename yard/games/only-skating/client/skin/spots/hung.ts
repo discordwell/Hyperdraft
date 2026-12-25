@@ -1,15 +1,16 @@
 // The Deep End with his collection hung over it: four pieces of the park she lost, one for each kind of trick, each on a
-// chain from the dome's crane. One comes off its rail and rides over her head; it comes down on her, goes over the edge,
-// and lies in the pool from then on, where it can be skated.
+// chain from the dome's crane. One comes off its rail and rides over her head; it comes down on her and on the coping, goes
+// over the edge there, and lies in the pool at its foot from then on, where it can be skated.
 
 import { both, box, cord, egg, group, loft, plate, ring, rod, type XY } from '../materials.ts';
+import type { Share } from '../../shape.tsx';
 import { P } from '../palette.ts';
 import { follows, type Kit, type Move, type SpotSet } from '../spot.ts';
 import { HAULS } from '../../../mechanics/line/spots-bosses.ts';
 import { KINDS, type Kind } from '../../../mechanics/types.ts';
-import { ASIDE, COMES_DOWN, FALL, FLOOR, HAUL, HAULS_MS, PIECES, SWINGS_ON, TALL, overHer, overScale, pieceIs, type PieceIs } from '../../hung-at.ts';
+import { ASIDE, FALL, HAUL, HAULS_MS, PIECES, SWINGS_ON, TALL, overHer, overScale, pieceIs, type PieceIs } from '../../hung-at.ts';
 import { halo, push, sheet } from '../front-parts.ts';
-import pool from './pool.ts';
+import pool, { BROW, TOE } from './pool.ts';
 
 type Group = ReturnType<Kit['pin']>;
 
@@ -82,12 +83,12 @@ const along = (ms: number, from: number, to: number): number => Math.min(1, Math
 const MID = .16, HALF = TALL-MID, WIDE = .135;
 /** How high its middle is over the ground it lies on, turned so far: on its foot, on a corner, on its side. */
 const middle = (turn: number): number => Math.abs(Math.cos(turn))*HALF+Math.abs(Math.sin(turn))*WIDE;
-/** Stood on its corner it is as likely to go one way as the other: from there on it falls. */
-const CORNER = Math.atan2(WIDE, HALF);
-/** ms of a fall: how long it is drawn up before its chain lets it go, and how long it lies on her before it slides off. */
-const LETS = 600, ON_HER = 70;
-/** How high her head is over the coping; how far up it is drawn first, and how it leans as it slides off her. */
-const HEAD = .2, DRAWN = .04, LEANS = -.3;
+/** ms of a fall: how long it is drawn up, along the rail to right over her, before its chain lets it go; and how long it hangs over the edge before it goes. */
+const LETS = 600, TEETERS = 50;
+/** How high her head is over the coping; how far up it is drawn first; where on the coping it comes down, half over its edge; and how it leans there, and as its corner meets the bottom of the pool. */
+const HEAD = .2, DRAWN = .075, EDGE = .225, LEANS = -.32, MEETS = -.5;
+/** How deep the wall under the coping has gone down as far across as `x`, of the whole way (pool.ts): from its brow to its toe, a quarter round. */
+const wall = (x: number): number => Math.sqrt(1-Math.min(1, Math.max(0, (TOE-x)/(TOE-BROW)))**2);
 /** How fast the four make room, or have it again: the whole way in so much of a second. */
 const MAKES_ROOM = 2;
 
@@ -111,7 +112,7 @@ const set: SpotSet = {
       // Every second link seen edge on.
       for (let y = 22, n = 0; y<560; y += 15, n++) { if (n%2) rod(chain, P.iron, [0, y-9, 0], [0, y+9, 0], 2.7, 2.7, 5); else ring(chain, P.scrap, 0, y, 0, 7, 2.4); }
       cord(chain, P.iron, [[0, 14, 0], [0, -2, 0], [9, -10, 0], [4, -19, 0], [-6, -17, 0]], 3.6, false);
-      const dust = sheet(k.pin(at.stands, FLOOR, 3.62), 860, 230, [0, 100, 0], { value: i*7 }, false, DUST);
+      const dust = sheet(k.pin(at.over, .7, 3.62), 860, 230, [0, 100, 0], { value: i*7 }, false, DUST);
       // Over her head it hangs before the dome's ribs, as dark as it is: a light goes there with it.
       const lamp = halo(k.pin(at.hangs.x, at.hangs.y, 3.2), 230, [0, 0, 0], '.62,.58,.42', { value: 0 });
       push(dust, 0); push(lamp, 0);
@@ -135,33 +136,30 @@ const set: SpotSet = {
       return { x: between(hangs.x, over, goes), y: between(hangs.y+.03*jerk, overHer(aspect)-TALL*there, goes), turn: swings+wind*(loose>0 ? 1.7 : 1), grown: between(size, there, goes) };
     };
     /**
-     * So many ms into its fall: drawn up a little, creaking; let go, and down on her head faster and faster; there it lies
-     * till she gives under it or throws it off; over the edge, turning as it drops; and down on a corner with all its
-     * weight. From there it falls flat, or goes over once and then flat, and rocks till it lies.
+     * So many ms into its fall: drawn up, creaking, till it is right over her; let go, and down on her head faster and faster,
+     * and with her down on the coping with all its weight; there it hangs over the edge a moment, slides over it and down the
+     * wall on to a corner in the pool, and from there on to its foot, and rocks till it lies.
      */
     const fallen = (b: Hung, ms: number): Piece => {
-      const from = hangs(b, 1), { comes, stands, floor, stood } = places[b.kind], { lands, flat, over } = COMES_DOWN[b.kind], size = from.grown;
-      const drawn = DRAWN*ease(along(ms, 0, LETS*.8));
-      if (ms<=LETS) return { ...from, y: from.y-drawn, turn: from.turn+.04*Math.sin(ms*.045)*along(ms, 0, 200) };
-      const lean = from.turn, y0 = from.y-DRAWN+MID*size, her = { x: k.hero.x+.012, y: k.hero.y-HEAD-HALF*size*.8 };
-      if (ms<=FALL.strikes) { const t = along(ms, LETS, FALL.strikes)**2; return about(between(from.x, her.x, t), between(y0, her.y, t), between(lean, -.06, t), size); }
-      const slides = FALL.strikes+ON_HER, sinks = .035;
-      if (ms<=slides) { const t = along(ms, FALL.strikes, slides); return about(her.x+.004*t, her.y+sinks*ease(t), between(-.06, LEANS, t*t), size); }
-      const end = over ? -2*Math.PI : 0, meets = over ? -1.25 : -.5;
+      const from = hangs(b, 1), { stands, floor, stood } = places[b.kind], { strikes, down, lands, flat } = FALL, size = from.grown;
+      const drawn = DRAWN*ease(along(ms, 0, LETS*.9)), goes = ease(along(ms, 40, LETS*.9));
+      const over = { x: between(from.x, k.hero.x, goes), y: from.y-drawn, turn: from.turn*(1-goes)+.04*Math.sin(ms*.045)*along(ms, 0, 200)*(1-along(ms, LETS*.8, LETS)), grown: size };
+      if (ms<=LETS) return over;
+      const y0 = from.y-DRAWN+MID*size, head = k.hero.y-HEAD-HALF*size*.8, lies = k.hero.y-middle(LEANS)*size;
+      if (ms<=strikes) return about(k.hero.x, between(y0, head, along(ms, LETS, strikes)**2), 0, size);
+      if (ms<=down) { const t = along(ms, strikes, down); return about(between(k.hero.x, EDGE, t), between(head, lies, t**1.4), LEANS*t, size); }
       if (ms<=lands) {
-        const t = along(ms, slides, lands), grown = between(size, stood, t);
-        return about(between(her.x+.004, comes, t), between(her.y+sinks, floor-middle(meets)*stood, .25*t+.75*t*t), between(LEANS, meets, t), grown);
+        const t = along(ms, down+TEETERS, lands);
+        const x = between(EDGE, stands-.012, t**1.5), drops = wall(x)/wall(stands-.012), turn = between(LEANS, MEETS, drops), grown = between(size, stood, t);
+        return about(x, between(k.hero.y, floor, drops)-middle(turn)*grown, turn, grown);
       }
-      // On the ground: how far it has turned says how high its middle is, so that it is always on a corner or its foot.
-      const tips = end+(over ? CORNER : 0), t = along(ms, lands, flat);
-      const turn = over ? (t<.68 ? between(meets, tips, 1-(1-t/.68)**1.8) : between(tips, end, ((t-.68)/.32)**2)) : between(meets, end, t*t);
-      const after = Math.max(0, ms-flat)/(FALL.ms-flat), rocks = ms<=flat ? 0 : .07*Math.sin(after*Math.PI*3)*(1-after)**2;
-      return about(between(comes, stands, 1-(1-along(ms, lands, flat+60))**2), floor-middle(turn+rocks)*stood, turn+rocks, stood);
+      const t = along(ms, lands, flat), after = along(ms, flat, FALL.ms), turn = MEETS*(1-t*t)+.07*Math.sin(after*Math.PI*3)*(1-after)**2*Number(ms>flat);
+      return about(between(stands-.012, stands, t), floor-middle(turn)*stood, turn, stood);
     };
-    /** Its dust, so many ms into its fall: where it first comes down, and again where it falls flat. */
-    const dusty = (b: Hung, ms: number): { readonly x: number; readonly t: number } => {
-      const { lands, flat, over } = COMES_DOWN[b.kind], { comes, stands } = places[b.kind];
-      return over && ms>=flat ? { x: stands, t: along(ms, flat, FALL.ms+260) } : { x: between(comes, stands, .3), t: along(ms, lands, over ? flat : FALL.ms) };
+    /** Its dust, so many ms into its fall: where it comes down on the coping, and again at the bottom of the pool. */
+    const dusty = (b: Hung, ms: number): Share & { readonly t: number } => {
+      const { stands, floor } = places[b.kind];
+      return ms<FALL.lands ? { x: EDGE-.02, y: k.hero.y, t: along(ms, FALL.down-20, FALL.lands) } : { x: stands, y: floor, t: along(ms, FALL.lands, FALL.ms) };
     };
     /** What stood in the pool as he got up (`rises`) on its way back up (`HAULS`), in ms: what he lets go of meanwhile comes down past it. */
     let hauls = 0;
@@ -180,20 +178,20 @@ const set: SpotSet = {
     };
     const pose = (b: Hung): void => {
       const ms = b.falls*FALL.ms, down = b.falls>0, home = hangs(b, 0);
-      let piece = down ? fallen(b, ms) : hangs(b, b.loose), chain: Spot = { ...piece, turn: 0 }, dust = down ? dusty(b, ms) : { x: places[b.kind].stands, t: 0 };
+      let piece = down ? fallen(b, ms) : hangs(b, b.loose), chain: Spot = { ...piece, turn: 0 }, dust = down ? dusty(b, ms) : { x: places[b.kind].stands, y: places[b.kind].floor, t: 0 };
       if (down && ms>LETS) {
         // It lets go, whips and goes up out of the picture.
-        const held = hangs(b, 1), t = along(ms, LETS, FALL.ms);
-        chain = { x: held.x, y: held.y-DRAWN-.07*Math.min(1, t*9)-.5*ease(along(t, .25, 1)), turn: .34*Math.sin(t*26)*(1-t)**2 };
+        const held = fallen(b, LETS), t = along(ms, LETS, FALL.ms);
+        chain = { x: held.x, y: held.y-.07*Math.min(1, t*9)-.5*ease(along(t, .25, 1)), turn: .34*Math.sin(t*26)*(1-t)**2 };
       }
-      if (hauls>0 && b.rises) { ({ piece, chain } = hauled(b, home)); dust = { x: piece.x, t: along(hauls-HAUL.apart*b.i, HAUL.lifts-40, HAUL.lifts+700)*.9 }; }
+      if (hauls>0 && b.rises) { ({ piece, chain } = hauled(b, home)); dust = { x: piece.x, y: places[b.kind].floor, t: along(hauls-HAUL.apart*b.i, HAUL.lifts-40, HAUL.lifts+700)*.9 }; }
       b.rig.visible = !down || ms<=LETS || (b.rises && hauls-HAUL.apart*b.i>=HAUL.hooks);
       k.move(b.chain, chain); b.chain.rotation.z = chain.turn;
       k.move(b.pin, piece); b.pin.scale.setScalar((5-3.3)*.001*piece.grown);
       b.body.rotation.z = piece.turn;
       const lit = down ? 1-along(ms, LETS, FALL.strikes) : ease(along(b.loose, .3, .9));
       k.move(b.lamp.parent as Group, { x: piece.x, y: piece.y+MID*piece.grown }); b.lamp.visible = lit>0; push(b.lamp, lit*.9);
-      k.move(b.dust.parent as Group, { x: dust.x, y: places[b.kind].floor }); b.dust.visible = dust.t>0 && dust.t<1; push(b.dust, dust.t);
+      k.move(b.dust.parent as Group, dust); b.dust.visible = dust.t>0 && dust.t<1; push(b.dust, dust.t);
     };
     const room = follows(MAKES_ROOM, (t) => { aside = t; placed(); for (const b of hung) pose(b); });
     const moves = (set: (b: typeof hung[number], t: number) => void) => (i: number): Move => (t) => { set(hung[i]!, t); pose(hung[i]!); };

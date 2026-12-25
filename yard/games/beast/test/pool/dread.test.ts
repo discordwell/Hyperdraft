@@ -19,7 +19,7 @@ import { PLAIN } from "../../content/relics.ts";
 import type { CagePort, CageState, TrophyKey } from "../../mechanics/types.ts";
 import { key } from "../../mechanics/types.ts";
 import { trophyId } from "../../content/keys.ts";
-import { game } from "../../content/index.ts";
+import { game } from "../helpers/as-it-was.ts";
 import type { CardFace, EncSim } from "../../../../packages/core/src/index.ts";
 import { cardTextAt } from "../../../../packages/core/src/index.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
@@ -361,7 +361,7 @@ describe("P-dread: the landing (synthesis 9.1)", () => {
 describe("P-dread: its trophies", () => {
   const room = (held: readonly TrophyKey[], specs: readonly ThingSpec[] = [BIG, BIG]): Room => fakeRoom(specs, { ctx: ctxOf({}, held) });
 
-  it("Creepy Doll: every thing starts the fight Creeped Out 2, which lands with the first card of turn 1", () => {
+  it("Josie the Half-Cat: every thing starts the fight Creeped Out 2, which lands with the first card of turn 1", () => {
     const r = room(["creepy_doll"]);
     at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: kitOf(r.s, r.port, r.ctx), block: [] });
     expect([creepOf(r.s, 1), creepOf(r.s, 2)]).toEqual([DREAD_TROPHY.doll, DREAD_TROPHY.doll]);
@@ -378,14 +378,14 @@ describe("P-dread: its trophies", () => {
     expect(r.said("dread:bedtime")).toHaveLength(3);
   });
 
-  it("Ice Pack: the first thing he aims at this fight gets 4, and none after it", () => {
+  it("Matchbox of Winter: the first thing he aims at this fight gets 4, and none after it", () => {
     const r = room(["glow_stick"]);
     creep(r, 1, 5);
     creep(r, 2, 5);
     expect([creepOf(r.s, 1), creepOf(r.s, 2)]).toEqual([5 + PLAIN.glow_stick.creep, 5]);
   });
 
-  it("Night Light: each turn's first thing to run in is calmed, and the next keeps its panic", () => {
+  it("Devil's Nightlight: each turn's first thing to run in is calmed, and the next keeps its panic", () => {
     const r = room(["night_light"], [{ nerve: 6, push: 2, fright: 4 }, { nerve: 6, push: 2, fright: 4 }]);
     turnStartRules(r.s, r.port, r.ctx, 1);
     for (const uid of [1, 2]) {

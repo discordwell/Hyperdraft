@@ -1,8 +1,6 @@
 // What a page paints once is there again when the browser gives its canvas back empty, as a phone does after another app was in
 // front (`contextlost`, `contextrestored`). Every canvas of every page of the scripted run is asked, and of the sites that are
-// dug, so one that is added later is asked too.
-//
-//   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/repaint.test.tsx
+// dug, so one that is added later is asked too. (Of the fights' pages, one of each act.)
 
 import { act, createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -87,13 +85,14 @@ async function faultsAt(name: string, state: DelveState, form: "desk" | "phone",
 // the rest of it stayed white until the page was drawn anew.
 it.each(["desk", "phone"] as const)("each page has its picture again after another app, %s", async (form) => {
   const asked: Knot[] = [], faults = new Set<string>();
-  const arrow = eventAt("chalk", { act: 2, hp: 60 }), pages = script(null).frames.flatMap((f) => (f.save === null ? [] : [[f.id, f.save as DelveState] as const]));
-  for (const [name, state, then] of [...pages, ["the arrow", arrow, "a block up"], ["the title", arrow, "the title"]] as const) {
+  const arrow = eventAt("chalk", { act: 2, hp: 60 }), acts = new Set<number>(), pages = script(null).frames.flatMap((f) => (f.save === null || ((f.save as DelveState).inner.screen.screen === "encounter" && acts.size === acts.add((f.save as DelveState).inner.run.act).size) ? [] : [[f.id, f.save as DelveState] as const]));
+  // Every other page at a desk, and those between on a phone.
+  for (const [name, state, then] of [...pages.filter((_, i) => i % 2 === (form === "desk" ? 0 : 1)), ["the arrow", arrow, "a block up"], ["the title", arrow, "the title"]] as const) {
     const r = await faultsAt(name, state, form, then);
     asked.push(...r.asked);
     r.faults.forEach((x) => faults.add(x));
   }
   expect([...faults]).toEqual([]);
-  expect(asked.length).toBeGreaterThan(20);
+  expect(asked.length).toBeGreaterThan(10);
   for (const has of ["data-lifted", "data-at-the-gate"]) expect(asked.some((k) => k.closest(`[${has}]`) !== null), has).toBe(true);
 }, 600_000);

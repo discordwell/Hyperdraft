@@ -29,8 +29,6 @@ export type Part = { readonly alone: false; readonly clause: string } | { readon
 export type ActRow<K extends ActKind> = {
   /** Does it once. It never asks whether the fight is over: the interpreter does, before each act. */
   readonly does: (ctx: TrainCtx, act: ActOf<K>, d: Doing) => void;
-  /** It is done though the hit before it has just won the fight, for what it gives is the run's: a card that pays for a foe's fall pays for the last one's. */
-  readonly outlives?: true;
   /** Its words on a face. `prev`: the act before it there. */
   readonly says: (act: ActOf<K>, w: Saying, prev: Act | null) => Part;
   /** Its words on a carriage where it stands, for an act that reaches a carriage by its place, naming it by its number. Null: as `says`. */

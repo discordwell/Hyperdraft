@@ -82,13 +82,8 @@ export const marksSide = (at: number, len: number): MarksSide => (at === len - 1
 export const anchorOf = (side: MarksSide): { readonly justifyContent: string; readonly transformOrigin: string } =>
   side === "right" ? { justifyContent: "flex-end", transformOrigin: "right center" } : side === "left" ? { justifyContent: "flex-start", transformOrigin: "left center" } : { justifyContent: "center", transformOrigin: "center center" };
 
-/** `anchorOf` the side a row over block `at` of `len` takes before `phoneMarksScales` moves it. */
-export function marksAnchor(at: number, len: number): { readonly justifyContent: string; readonly transformOrigin: string } {
-  return anchorOf(marksSide(at, len));
-}
-
 /** A phone's row of marks as `phoneMarksScales` stands it: its scale and the side it stands from. */
-export type MarksRow = { readonly scale: number; readonly side: MarksSide };
+type MarksRow = { readonly scale: number; readonly side: MarksSide };
 
 /**
  * The scale of each row of marks over the course on a phone, by its block (`at`) and its width unscaled (`w`): whole

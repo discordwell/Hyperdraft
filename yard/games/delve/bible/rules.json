@@ -804,7 +804,7 @@
       "text": "On the first morning Keld offers three pairs and Wren takes one: three of the six roads' scalers (Drive Home, Ring Wall, Temper, Light the Room, Burst the Vein, Crack It Open), each with one of the three cards that feed it, all drawn by the run.",
       "rules": [],
       "examples": [],
-      "test": "test/pack.test.ts: promise 31"
+      "test": "test/promises.test.ts: promise 31"
     },
     {
       "n": 32,
@@ -838,56 +838,56 @@
       "text": "A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it.",
       "rules": [],
       "examples": [],
-      "test": "test/pack.test.ts: promise 34"
+      "test": "test/promises.test.ts: promise 34"
     },
     {
       "n": 35,
       "text": "Cracks never fall by themselves: each foe loses its Cracks in health as its turn starts, and its Guard does not stop it.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/quarry.test.ts: promise 35: a Wedge's Cracks take the foe's health as its turn starts, past its Guard, and stay for the next turn (they never fall)"
+      "test": "test/promises.test.ts: promise 35"
     },
     {
       "n": 36,
       "text": "A light counts where it stands, on the course or beside it, in the one count of lights lit, which every card that makes or reads a light uses and the fight page shows.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/counts.test.ts: promise 36: light counts every light set this fight, on the course and beside it (S10)"
+      "test": "test/questions/rules.ts: how-many-lights (promise 36)"
     },
     {
       "n": 37,
       "text": "A thing that counts two counts two.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/given.test.ts: promise 37: a Heaped Cairn with a card on it counts as two Cairns, in the same Work: a Drive Home to its right hits as with two"
+      "test": "test/questions/asked.ts: heaped-what (promise 37)"
     },
     {
       "n": 38,
       "text": "Landslide throws every Cairn standing down to the discard pile and frees their blocks.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/cairn.test.ts: promise 38: S23 cairnfall: two Cairns thrown down to the discard pile, their blocks free, and every foe takes rise(2) separate hits of 2M"
+      "test": "test/promises.test.ts: promise 38"
     },
     {
       "n": 39,
       "text": "No reward offer holds a card of the starter's kinds.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/rules.test.ts: promise 39: LN77: no offer of any fight holds a starter kind, over many rolls"
+      "test": "test/promises.test.ts: promise 39"
     },
     {
       "n": 40,
       "text": "A boss offers rare cards only, and each common shown raises the next card's chance of a rare until one is shown.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/rules.test.ts: promise 40: B5.14-rarity-boss: a boss offers rares only"
+      "test": "test/promises.test.ts: promise 40"
     },
     {
       "n": 41,
       "text": "The course has no top: a prop always adds its blocks.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/roads.test.ts: promise 41: cap 5: every Fold standing counts (foldCopies), and cap 1: the course has no top"
+      "test": "test/promises.test.ts: promise 41"
     }
   ]
 }

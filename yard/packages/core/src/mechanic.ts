@@ -166,9 +166,10 @@ export type LandedOnYou = IncomingHit & { readonly absorbed?: number; readonly l
  * no step after it is asked and no `afterHit` hears it.
  * `amount`, where the step made the hit itself another (a strike halved): the log says that one, and at 0 there was none.
  * `gold`: the run's money the step took for the part it kept from you (Harrow's Dips on the Trolley).
+ * `stops`: the most of it Block stops, where some of it gets past any Block; Block that meets none of it is kept.
  * `half`: each 2 of your Block stop 1 of it (Harrow's Soldier Dace on Hard).
  */
-export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid; readonly amount?: number; readonly gold?: number; readonly half?: true };
+export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly stops?: number; readonly half?: true; readonly to?: EnemyUid; readonly amount?: number; readonly gold?: number };
 
 /** A status put on a figure (`Mechanic.hooks.statusApplied`): `n` is what came, after any cap. */
 export type StatusPut = { readonly unit: UnitRef; readonly status: StatusId; readonly n: number; readonly by: EffectSource };
@@ -953,6 +954,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly endTurn?: EndTurnPayloads;
   /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
   readonly beforeBlock?: (es: EncSim, s: S, hit: IncomingHit) => HitAnswer;
+  /** Its events that only mark for the page where something begins or ends, and do nothing: an example's list of events passes them over. */
+  readonly marks?: ReadonlySet<string>;
   /**
    * After a hit on the player its `beforeBlock` met has landed (its `hit`, `block` and `hp` events said), before the
    * fight settles: what the step decided that the hit caused, said after the hit (only-skating T5 r2, looker-screen S2:
@@ -1274,13 +1277,9 @@ const NO_MODULES: readonly Mechanic[] = [];
 /** The game asked about last: a search asks one game, some hundreds of times for each card it plays. */
 let asked: { readonly of: Mechanics; readonly modules: readonly Mechanic[] } | null = null;
 
-/**
- * The modules in the order of a turn's end, a hit and a draw: the defining module, then the risk module. None for a game
- * built by hand without them (the engine's own rule tests).
- */
+/** The modules in the order of a turn's end, a hit and a draw: the defining module, then the risk module. */
 export function modulesOf(game: Game): readonly Mechanic[] {
-  const of = (game.rules as { readonly mechanics?: Mechanics }).mechanics;
-  if (of === undefined) return NO_MODULES;
+  const of = game.rules.mechanics;
   if (asked === null || asked.of !== of) asked = { of, modules: of.risk === undefined ? [of.defining] : [of.defining, of.risk] };
   return asked.modules;
 }
@@ -1558,8 +1557,6 @@ export function runShuffled(es: EncSim): void {
 
 /** Just before the discard pile becomes the draw pile (`hooks.shuffling`): each module's, defining then risk, the risk module's under the L62 comparison. */
 export function runShuffling(es: EncSim): void {
-  // The engine's own rule tests shuffle on a game built by hand with no modules (packages/core/test/zones.test.ts).
-  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return;
   for (const m of modulesOf(es.game)) {
     const hook = m.hooks.shuffling;
     if (hook !== undefined) ask(es, m, "shuffling", hook);
@@ -1728,14 +1725,14 @@ export function mechTurnsLeft(es: EncSim): number {
 
 /** The cost on this hand card before anything comes off it (`costs`), or its face's. */
 export function mechCosts(es: EncSim, card: CardUid, face: CardFace): number {
-  const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
-  return m?.costs?.(es, mechState(es, m), card, face) ?? face.cost;
+  const m = es.game.rules.mechanics.defining;
+  return m.costs?.(es, mechState(es, m), card, face) ?? face.cost;
 }
 
 /** The health a hand card takes for the energy she is `short` of (`shortOf`), or null where she cannot pay for it. */
 export function mechShort(es: EncSim, short: number): number | null {
-  const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
-  const health = m?.shortOf?.health(es, mechState(es, m), short) ?? null;
+  const m = es.game.rules.mechanics.defining;
+  const health = m.shortOf?.health(es, mechState(es, m), short) ?? null;
   return health === null || health >= es.run.hp ? null : health;
 }
 
@@ -1747,8 +1744,8 @@ export function payShort(es: EncSim, health: number): void {
 
 /** Whether the defining module keeps her up at 0 health (`keepsUp`), whatever took the health: a risk module's hook may have. */
 export function mechKeepsUp(es: EncSim): boolean {
-  const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
-  if (m?.keepsUp === undefined) return false;
+  const m = es.game.rules.mechanics.defining;
+  if (m.keepsUp === undefined) return false;
   let kept = false;
   ownWrite(es.game, es.run, es.enc, () => void (kept = m.keepsUp!(es, mechState(es, m))));
   return kept && es.run.hp > 0;
@@ -1756,14 +1753,14 @@ export function mechKeepsUp(es: EncSim): boolean {
 
 /** What the defining module's run adds to a run number (`economy`). */
 export function mechEconomy(game: Game, run: RunState, field: EconomyField): number {
-  const m = (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
-  return m?.economy?.(game, run, field) ?? 0;
+  const m = game.rules.mechanics.defining;
+  return m.economy?.(game, run, field) ?? 0;
 }
 
 /** The defining module hears that the run earned money (`earned`). */
 export function mechEarned(sim: Sim, n: number): void {
-  const m = (sim.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
-  if (m?.earned === undefined) return;
+  const m = sim.game.rules.mechanics.defining;
+  if (m.earned === undefined) return;
   const next = m.earned(sim, mechRunState(sim.state.run, m), n);
   sim.state.run.mech = { ...(sim.state.run.mech ?? {}), [m.id]: next };
 }
@@ -1779,18 +1776,18 @@ export function hubStarts(game: Game, run: RunState): CaseId | null {
 
 /** Whether the defining module lets a run be offered this relic (`offersRelic`). */
 export function mechOffersRelic(game: Game, run: RunState, relic: RelicId): boolean {
-  return (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.offersRelic?.(game, run, relic) ?? true;
+  return game.rules.mechanics.defining.offersRelic?.(game, run, relic) ?? true;
 }
 
 /** Which relics suit the run as it stands (`relicSuits`), or null where the module looks for none. */
-export const mechRelicSuits = (game: Game, run: RunState): ((relic: RelicId) => boolean) | null => (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.relicSuits?.(game, run) ?? null;
+export const mechRelicSuits = (game: Game, run: RunState): ((relic: RelicId) => boolean) | null => game.rules.mechanics.defining.relicSuits?.(game, run) ?? null;
 
 /** How many times as likely a relic, or a card on a shop's shelf, is to be drawn for the run as it stands (`likelier`). */
-export const mechLikelier = (game: Game, run: RunState, thing: CardId | RelicId): number => (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.likelier?.(game, run, thing) ?? 1;
+export const mechLikelier = (game: Game, run: RunState, thing: CardId | RelicId): number => game.rules.mechanics.defining.likelier?.(game, run, thing) ?? 1;
 
 /** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none. */
 export function mechOfferCards<C extends { readonly id: CardId }>(game: Game, run: RunState, pool: readonly C[], laid: readonly CardId[] = []): readonly C[] {
-  const offers = (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.offersCard;
+  const offers = game.rules.mechanics.defining.offersCard;
   const may = offers === undefined ? pool : pool.filter((c) => offers(game, run, c.id, laid));
   return may.length > 0 ? may : pool;
 }
@@ -1807,9 +1804,8 @@ export function mechCostLess(es: EncSim, card: CardUid, face: CardFace): number 
 
 /** The face the defining module gives a hand card that has none (`junkFace`), or null. */
 export function mechJunkFace(es: EncSim, card: CardUid): CardFace | null {
-  // The engine's own rule tests play on a game built by hand with no modules.
-  const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
-  return m?.junkFace?.(es, mechState(es, m), card) ?? null;
+  const m = es.game.rules.mechanics.defining;
+  return m.junkFace?.(es, mechState(es, m), card) ?? null;
 }
 
 /** A hand card's words with what each module's count in them comes to now (`amountNow`): "for each spin on the bar (9 now)". */
@@ -1840,6 +1836,7 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
   let block = true;
   let { amount } = hit;
   let gold = 0;
+  let stops = Infinity;
   let half = false;
   for (const m of modulesOf(es.game)) {
     const step = m.beforeBlock;
@@ -1850,9 +1847,10 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     block &&= a.block;
     amount = a.amount ?? amount;
     gold += a.gold ?? 0;
+    stops = Math.min(stops, a.stops ?? Infinity);
     half ||= a.half === true;
   }
-  return { pass, block, amount, ...(gold === 0 ? {} : { gold }), ...(half ? { half } : {}) };
+  return { pass, block, amount, ...(gold === 0 ? {} : { gold }), ...(stops === Infinity ? {} : { stops }), ...(half ? { half } : {}) };
 }
 
 /** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. What the defining one says in public there is heard by the risk module at once, but for a hit inside something it hears already. */
@@ -2333,15 +2331,14 @@ export function mechAct(es: EncSim, id: MechanicId, payload: string): void {
 
 /** Where the defining module sends the card whose play is finishing (`playedTo`), or null for where its face does. */
 export function mechPlayedTo(es: EncSim, card: CardUid): PlayedTo | null {
-  // The engine's own rule tests play on a game built by hand with no modules.
-  const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
-  return m?.playedTo?.(es, mechState(es, m), card) ?? null;
+  const m = es.game.rules.mechanics.defining;
+  return m.playedTo?.(es, mechState(es, m), card) ?? null;
 }
 
 /** The cards of the run's deck that sit this fight out (`sitsOut`). */
 export function mechSitsOut(game: Game, run: RunState): ReadonlySet<CardUid> {
-  const m = (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
-  return new Set(m?.sitsOut?.(run, mechRunState(run, m)) ?? []);
+  const m = game.rules.mechanics.defining;
+  return new Set(m.sitsOut?.(run, mechRunState(run, m)) ?? []);
 }
 
 /** The module whose word asked for cards of the hand, with its `handChoice`; throws for one that takes none. */

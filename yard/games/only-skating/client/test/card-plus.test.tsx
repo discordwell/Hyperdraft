@@ -77,7 +77,7 @@ const escaped = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /**
  * A name that stands with no + behind it; a + with a number after it is what the card gives, a card a foe hands her comes as it is,
  * and "an Ollie" and "a plain Ollie" are any. */
-const BARE = new RegExp(`(?<![\\w']|hands you |An |A plain )(?=(${NAMES.map((n) => escaped(n).replace(/ /g, `[\\s${GAP}]+`)).join("|")}))\\1(?![\\w'])(?!${GAP}*\\+(?!\\d))`, "g");
+const BARE = new RegExp(`(?<![\\w']|[Hh]ands you |An |A plain )(?=(${NAMES.map((n) => escaped(n).replace(/ /g, `[\\s${GAP}]+`)).join("|")}))\\1(?![\\w'])(?!${GAP}*\\+(?!\\d))`, "g");
 
 /** The card names a page says bare, each with the words round it. */
 function bareNames(html: string): readonly string[] {

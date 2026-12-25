@@ -6,7 +6,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { cardId, relicId } from "../../../packages/core/src/index.ts";
+import { relicId } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { cornerKey } from "../../../packages/shell/src/app/corner.ts";
 import { LIES_OVER } from "../../../packages/shell/src/app/held.ts";
@@ -20,7 +20,7 @@ import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { game } from "../content/index.ts";
 import { READS_KINDS, rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import type { SpotFigure, SpotMark, SpotPay, SpotTag, SpotTrickView } from "../mechanics/types.ts";
+import type { PriceTag, SpotFigure, SpotMark, SpotPay, SpotTag, SpotTrickView } from "../mechanics/types.ts";
 import { farOf, onPlay } from "./spot-play.ts";
 import { Or } from "./asks.tsx";
 import { fellBetween } from "../../../packages/shell/src/ui/kept-press.ts";
@@ -79,7 +79,9 @@ const HEAD = { over: 0.05, side: 0.32 } as const;
 /** How far a foe's row reaches over its foot, and to a side where a deed stands beside his blow, in the same px. */
 const FOE_ROW = { desk: { h: 74, half: 86 }, phone: { h: 46, half: 52 } } as const;
 
-type Rule = Pick<SpotTrickView, "key" | "says"> & { readonly sign: Pick<SpotFigure, "n"> };
+type Rule = Pick<SpotTrickView, "key" | "says"> & { readonly sign: Pick<SpotFigure, "n" | "priced"> };
+/** Its rule as it is said whole: the place's own sentence, and then its price tag's, where one hangs here. */
+export const wholeRule = ({ says, sign }: Pick<Rule, "says" | "sign">): string => [says, sign.priced?.rule ?? ""].filter((x) => x !== "").join(" ");
 /** How the whole rule is said on a page: its letters in the drawn page's px, its lines, how high the sign is with it, where that ends across and down the page in design px, and where it stands in a box of its own. */
 export type Said = { readonly px: number; readonly lines: readonly string[]; readonly tall: number; readonly end: number; readonly foot: number; readonly beside: number | null; /** How far across the page there is room, in design px. */ readonly to: number };
 
@@ -100,7 +102,7 @@ export function saidOn(trick: Rule, box: DesignBox, l: Pick<FightLayout, "hero" 
   const chalked = chalkedRects(trick.key, l, box.form).filter((r) => r.y < foot && r.x > from * k).map((r) => (r.x - PHONE.gap) / k);
   const to = Math.min((phone ? cornerSizes(box.size.w, true).x : nextFrom(box)) / k, ...chalked, ...l.foes.filter((f) => f.intent.y / k - row.h < z.y + w.h).map((f) => f.intent.x / k - row.half));
   const fits = (lines: readonly string[]): number => Math.min(w.words, (w.h - 6) / (lines.length * LEAD), (to - from - w.pad[0] - w.pad[1]) / (Math.max(...lines.map((x) => x.length)) * LETTER.line));
-  const two = linesOf(trick.says, 2), three = linesOf(trick.says, 3), lines = fits(two) >= WORDS_LEAST[phone ? "phone" : "desk"] || fits(two) >= fits(three) ? two : three, px = Math.floor(fits(lines) * 2) / 2;
+  const said = wholeRule(trick), two = linesOf(said, 2), three = linesOf(said, 3), lines = fits(two) >= WORDS_LEAST[phone ? "phone" : "desk"] || fits(two) >= fits(three) ? two : three, px = Math.floor(fits(lines) * 2) / 2;
   return { px, lines, tall: w.h, end: (from + w.pad[0] + w.pad[1] + Math.max(...lines.map((x) => x.length)) * px * LETTER.line) * k, foot, beside, to: to * k };
 }
 /**
@@ -129,14 +131,16 @@ function signHas(line: LineView) {
   const over = trick === null || !gone || trick.still ? null : trick.state === "done" ? ("done" as const) : ("lost" as const);
   /** What of the place still counts: all of it, what outlives its trick, or nothing. */
   const says = trick === null || (gone && !trick.still) ? null : trick;
-  return { gone, over, says, kinds: spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [], pays: says === null || gone ? [] : says.pays, /** What it would have paid, struck out. */ lost: trick?.state === "gone" ? trick.pays : [] };
+  return { gone, over, says, priced: trick?.sign.priced, kinds: spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [], pays: says === null || gone ? [] : says.pays, /** What it would have paid, struck out. */ lost: trick?.state === "gone" ? trick.pays : [] };
 }
 /** The place has nothing to say, and hangs no sign. */
-const bare = ({ says, over, kinds }: ReturnType<typeof signHas>): boolean => says === null && over === null && kinds.length === 0;
+const bare = ({ says, over, kinds, priced }: ReturnType<typeof signHas>): boolean => says === null && over === null && kinds.length === 0 && priced === undefined;
 /** How wide a figure of the sign is, of its size. */
 const FIGURE = 0.44;
 /** How wide a tag is, in the drawn page's px. */
 const tagWide = (t: SpotTag, z: Size["tag"]): number => z.pad[0] + z.pad[1] + t.kinds.length * (z.kind + z.gap) + (t.mark.does === "costs" ? z.price * 1.55 : z.kind + z.gap + (t.mark.n ?? "").length * FIGURE * z.n);
+/** The same of the room's price tag. */
+const priceWide = (z: Size["tag"]): number => z.pad[0] + z.pad[1] + z.kind + 2 * z.gap + 2 + z.price * 1.55;
 /** How wide the plate is on which so many kinds that count for more hang beside a rule's sign, and how far from its edge they are, in the drawn page's px. */
 const favoursWide = (kinds: number, z: Size): number => 2 * favoursPad(z) + kinds * z.mark + (kinds - 1) * z.gap;
 const favoursPad = (z: Size): number => z.pad * 0.75;
@@ -146,10 +150,10 @@ const favoursPad = (z: Size): number => z.pad * 0.75;
  * the coin a landing costs in the Private View.
  */
 export function signEnd(line: LineView, price: Seen | null, box: Pick<DesignBox, "form">): number {
-  const z = sizeOf(box), has = signHas(line), { says, over, kinds, pays, lost } = has, sign = says?.sign, marks = (sign?.marks ?? []).filter(onSign);
+  const z = sizeOf(box), has = signHas(line), { says, over, kinds, pays, lost, priced } = has, sign = says?.sign, marks = (sign?.marks ?? []).filter(onSign);
   if (bare(has)) return z.x;
   const wide = (n: string | undefined, px: number): number => (n === undefined ? 0 : n.length * FIGURE * px);
-  const costs = price !== null || marks.some((m) => m.does === "costs") ? [z.price * 1.65] : [], hung = (sign?.tags ?? []).reduce((n, t) => n + z.near + tagWide(t, z.tag), 0);
+  const costs = price !== null || marks.some((m) => m.does === "costs") ? [z.price * 1.65] : [], hung = (sign?.tags ?? []).reduce((n, t) => n + z.near + tagWide(t, z.tag), priced === undefined ? 0 : z.near + priceWide(z.tag));
   const does = [...costs, ...marks.filter((m) => m.does !== "costs").map((m) => z.mark + (m.n === undefined ? 0 : z.gap / 2 + wide(m.n, z.markN)))];
   const paid = [...pays, ...lost].map(payMark).filter((x) => x.glyphs.length > 0).map((x) => x.glyphs.length * (z.pay + z.gap / 2) + wide(`${x.n}`, z.payN));
   const more = kinds.map(() => z.mark), apart = more.length > 0 && !(says === null && over === null);
@@ -260,23 +264,39 @@ function Tags(props: { readonly tags: readonly SpotTag[]; readonly size: Size; r
 const TAG_LIES = [-1.2, 0.9, -0.6] as const;
 function Tag(props: { readonly tag: SpotTag; readonly z: Size["tag"]; readonly lies: number; readonly lit: boolean; readonly would: boolean }) {
   const { tag: t, z, lit, would } = props;
-  const tip = useTip({ title: t.kinds.map((k) => KIND_NAME[k].title).join(", "), line: t.says }, { focusable: false, acts: false });
   return (
-    <span {...tip} data-tag={t.kinds.join(" ")} {...(lit ? { "data-tag-lit": "" } : {})} {...(would ? { "data-would": t.mark.n ?? "" } : {})} role="img" aria-label={t.says} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: u(z.gap), flex: "none", height: u(z.h), padding: `0 ${u(z.pad[1])} 0 ${u(z.pad[0])}`, rotate: `${props.lies}deg`, fontSize: u(z.n), color: COSTS.ink, opacity: lit ? 1 : 0.58, transition: "opacity var(--would-ms, 0ms)" }}>
+    <TagPaper title={t.kinds.map((k) => KIND_NAME[k].title).join(", ")} says={t.says} z={z} lies={props.lies} lit={lit} attrs={{ "data-tag": t.kinds.join(" "), ...(lit ? { "data-tag-lit": "" } : {}), ...(would ? { "data-would": t.mark.n ?? "" } : {}) }}>
+      {t.kinds.map((k) => <Glyph key={k} name={kindGlyph(k)} style={square(z.kind)} />)}
+      {t.mark.does === "costs" ? <Price comes={{ n: Number((t.mark.n ?? "").replace(/^\u2212/, "")), fatal: false }} h={z.price} star={3} would={would} /> : (
+        <>
+          <Glyph name={markGlyph(t.mark)} style={square(z.kind)} />
+          <span style={would ? NOT_YET : undefined}>{t.mark.n}</span>
+        </>
+      )}
+    </TagPaper>
+  );
+}
+/** The paper of a tag, with the hole it hangs by, and its words under the pointer; pale where it costs nothing now. */
+function TagPaper(props: { readonly title: string; readonly says: string; readonly z: Size["tag"]; readonly lies: number; readonly lit: boolean; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const { z } = props, tip = useTip({ title: props.title, line: props.says }, { focusable: false, acts: false });
+  return (
+    <span {...tip} {...props.attrs} role="img" aria-label={props.says} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: u(z.gap), flex: "none", height: u(z.h), padding: `0 ${u(z.pad[1])} 0 ${u(z.pad[0])}`, rotate: `${props.lies}deg`, fontSize: u(z.n), color: COSTS.ink, opacity: props.lit ? 1 : 0.58, transition: "opacity var(--would-ms, 0ms)" }}>
       <span aria-hidden="true" style={{ position: "absolute", inset: 0, background: COSTS.sheet, clipPath: tagCut(z.h) }} />
       <span aria-hidden="true" style={{ position: "absolute", left: u(z.h * 0.13), top: "50%", width: u(z.h * 0.17), height: u(z.h * 0.17), marginTop: u(z.h * -0.085), borderRadius: "50%", background: COSTS.ink }} />
-      <span data-on-paper="" style={{ position: "relative", ...inRow(z.gap) }}>
-        {t.kinds.map((k) => <Glyph key={k} name={kindGlyph(k)} style={square(z.kind)} />)}
-        {t.mark.does === "costs" ? <Price comes={{ n: Number((t.mark.n ?? "").replace(/^\u2212/, "")), fatal: false }} h={z.price} star={3} would={would} /> : (
-          <>
-            <Glyph name={markGlyph(t.mark)} style={square(z.kind)} />
-            <span style={would ? NOT_YET : undefined}>{t.mark.n}</span>
-          </>
-        )}
-      </span>
+      <span data-on-paper="" style={{ position: "relative", ...inRow(z.gap) }}>{props.children}</span>
     </span>
   );
 }
+
+/** The room's price tag (mechanics/line/priced.ts): the kind that costs nothing here, or so much health; pale once she has paid for every other kind this turn. */
+const PriceOf = (props: { readonly tag: PriceTag; readonly size: Size }) => (
+  <TagPaper title={PRICE_TAG} says={`${props.tag.rule} ${props.tag.says}`} z={props.size.tag} lies={TAG_LIES[0]} lit={props.tag.due} attrs={{ "data-price-tag": props.tag.own }}>
+    <Glyph name={kindGlyph(props.tag.own)} style={square(props.size.tag.kind)} />
+    <Or h={props.size.tag.kind} />
+    <Price comes={{ n: props.tag.costs, fatal: false }} h={props.size.tag.price} star={3} />
+  </TagPaper>
+);
+const PRICE_TAG = "Price tag";
 
 /** What it pays. */
 function Pays(props: { readonly pays: readonly SpotPay[]; readonly either: boolean; readonly size: Size; /** What it paid is on its way (spot-board.tsx `Flight`), from where this stood. */ readonly off?: boolean; /** It can't be had any more. */ readonly struck?: boolean }) {
@@ -310,8 +330,8 @@ const Ticked = (props: { readonly px: number }) => (
 );
 const Stroke = (props: { readonly size: Size }) => <span aria-hidden="true" style={{ width: 1.5, height: u(props.size.h * 0.55), background: "currentColor", opacity: 0.28, flex: "none" }} />;
 
-/** What of hers goes by the kinds a place favours, by name. */
-const READER = { part: game.content.relics[relicId(READS_KINDS.part)]!.name, card: game.content.cards[cardId(READS_KINDS.card)]!.name } as const;
+/** The part that goes by the kinds a place favours, by name. */
+const READER = game.content.relics[relicId(READS_KINDS.part)]!.name;
 /**
  * What a kind this place favours is good for: what the place gives for it, and what of hers goes by it, by its name.
  * Regression (2026-12-24, a fresh player): "which something of yours looks for" named nothing. (2026-12-25, by thumb) "The sign
@@ -321,7 +341,7 @@ export function favourLine({ bonus, kinds, readBy }: LineView["spot"], k: Kind):
   const first = kinds[0] === k, many = KIND_NAME[k].many;
   return [
     ...(bonus ? [GIVES[k]] : []),
-    ...(readBy.part && first ? [`Your plain cards are ${many} here: that's ${READER.part}.`] : readBy.card ? [`${READER.card} puts ${many} on the bar here.`] : readBy.part && !bonus ? [`This place favours ${many} too. ${READER.part} goes by the first.`] : []),
+    ...(readBy.part && first ? [`Your plain cards are ${many} here: that's ${READER}.`] : readBy.card !== null ? [`${readBy.card} puts ${many} on the bar here.`] : readBy.part && !bonus ? [`This place favours ${many} too. ${READER} goes by the first.`] : []),
   ].join(" ");
 }
 
@@ -342,7 +362,7 @@ export function PlaceFace(props: { readonly thing: string; readonly figure: Spot
   const z = props.phone ? TOUCH : DESK, { marks } = props.figure, pays = props.pays.some((p) => payMark(p).glyphs.length > 0);
   return (
     <span data-place-face={props.thing} style={{ ...unit(0.86), display: "inline-flex" }}>
-      <Strip h={z.h} f={z.n} endPad={`0 ${u(z.end[1])} 0 ${u(z.end[0])}`} pad={`0 ${u(z.pad)}`} end={<span style={inRow(z.near)}><Thing thing={props.thing} figure={props.figure} thingPx={z.thing} px={z.n} /><Tags tags={props.figure.tags ?? []} size={z} /></span>}>
+      <Strip h={z.h} f={z.n} endPad={`0 ${u(z.end[1])} 0 ${u(z.end[0])}`} pad={`0 ${u(z.pad)}`} end={<span style={inRow(z.near)}><Thing thing={props.thing} figure={props.figure} thingPx={z.thing} px={z.n} /><Tags tags={props.figure.tags ?? []} size={z} />{props.figure.priced !== undefined && <PriceOf tag={props.figure.priced} size={z} />}</span>}>
         {marks.length > 0 || pays ? (
           <>
             <Costs marks={marks} size={z} price={null} />
@@ -382,7 +402,7 @@ export function signMeans(figure: SpotFigure, pays: readonly SpotPay[], either: 
 /** Worn by whatever brings the sentence back while it is pointed at: the sign, and the ring on the place's thing. */
 export const SAYS_PLACE = "data-says-place";
 /** What on the sign has words of its own, which lie by it: the sentence would come back over that very thing. */
-const OWN_WORDS = "[data-tag], [data-favours]";
+const OWN_WORDS = "[data-tag], [data-price-tag], [data-favours]";
 const placeAsked = (): boolean => ((el) => el?.closest(`[${SAYS_PLACE}]`) != null && el.closest(OWN_WORDS) === null)(tips.get()?.el);
 
 /** What else lies over a fight than a drawer or the wiki. */
@@ -444,7 +464,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const { line, paid, box } = props, spot = line.spot, trick = spot.trick;
   const p = box.form === "phone", z = sizeOf(box), w = z.said;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
-  const row = trick === null ? null : rowOf(trick.key), has = signHas(line), { gone, over, says, kinds, pays, lost } = has;
+  const row = trick === null ? null : rowOf(trick.key), has = signHas(line), { gone, over, says, kinds, pays, lost, priced } = has;
   const goes = paid !== null && paid.to === null && row?.again !== true;
   const then = props.then ?? null;
   const first = useFirstPress(props.fresh && trick !== null);
@@ -472,7 +492,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const end = `0 ${u(z.end[1])} 0 ${u(z.end[0])}`;
   return (
     <div data-region="place-sign" {...{ [SAYS_PLACE]: "" }} {...(trick === null ? {} : { "data-spot-trick": trick.key, "data-trick-state": trick.state })} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: u(z.x), top: u(z.y), zIndex: open ? OVER_HELD : "var(--z-live)", pointerEvents: "none", opacity: says?.sign.rests === true && !spoilt ? 0.5 : 1, transition: "opacity var(--would-ms, 0ms)" }}>
-      <div {...tip} role="note" aria-label={says === null ? `${props.place}. ${spotLine(spot)}` : `${props.place}. ${says.says}`} style={{ position: "relative", display: "inline-flex", pointerEvents: "auto", ...(p ? { margin: `${u(-REACH.up)} 0 0 ${u(-z.x)}`, padding: `${u(REACH.up)} 0 ${u(REACH.down)} ${u(z.x)}` } : {}) }}>
+      <div {...tip} role="note" aria-label={says === null ? `${props.place}. ${priced?.rule ?? spotLine(spot)}` : `${props.place}. ${wholeRule(says)}`} style={{ position: "relative", display: "inline-flex", pointerEvents: "auto", ...(p ? { margin: `${u(-REACH.up)} 0 0 ${u(-z.x)}`, padding: `${u(REACH.up)} 0 ${u(REACH.down)} ${u(z.x)}` } : {}) }}>
         {!still && (over === "lost" || lost.length > 0 || spoilt) && <style>{STRUCK_FRAMES}</style>}
         <span data-sign="" style={{ position: "relative", display: "inline-flex" }}>
           <Strip h={z.h} f={z.n} endPad={end} pad={`0 ${u(z.pad)}`} end={thing === null && over === null && paper ? undefined : (
@@ -490,6 +510,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
                   {over === "lost" ? <StruckOut there /> : <Ticked px={z.thing} />}
                 </span>
               )}
+              {priced !== undefined && !short && <PriceOf tag={priced} size={z} />}
             </>
           )}>
             {paper ? (

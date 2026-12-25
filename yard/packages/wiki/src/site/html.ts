@@ -13,6 +13,13 @@ export function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/**
+ * A page with every name that is struck out in it ("█████ O5"; the shell's ui/struck-out.tsx) as a black box, with a voice's
+ * word for it. A tag, a script and the tab's title keep their letters: plain ones are all that can stand there. site.js does
+ * the same to what it writes itself.
+ */
+export const struckOut = (html: string): string => html.replace(/(<(script|style|title)\b[\s\S]*?<\/\2>|<[^>]*>)|█+/g, (boxes: string, kept?: string) => kept ?? `<span class="struck-out" role="img" aria-label="redacted,">${boxes}</span>`);
+
 /** A game's hook as its title page shows it (shell app/Title.tsx): each `*word*` emphasised, the rest as written. */
 export function hookHtml(hook: string): string {
   return hook
@@ -252,7 +259,7 @@ export function page(site: Site, p: PageSpec): string {
     p.crumbs.length === 0
       ? ""
       : `<nav class="crumbs" aria-label="Breadcrumbs">${p.crumbs.map(([to, label]) => a(p.path, to, esc(label))).join('<span aria-hidden="true"> / </span>')}</nav>`;
-  return `<!doctype html>
+  return struckOut(`<!doctype html>
 <html lang="en" data-root="${esc(root)}">
 <head>
 <meta charset="utf-8">
@@ -285,7 +292,7 @@ ${p.body}${site.foot === undefined ? "" : `\n<footer class="foot"><p><small>${es
 <div id="tip" class="tip" role="tooltip" hidden></div>
 </body>
 </html>
-`;
+`);
 }
 
 /** A sortable table. `rows` cells are HTML; a cell may carry a sort key as [html, key]. */

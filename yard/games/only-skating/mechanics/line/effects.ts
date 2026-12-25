@@ -362,6 +362,17 @@ export function addPoints(s: LineState, mine: LineCard | null, n: number): void 
 /** "one more spin", "two more spins". */
 const more = (n: number, k: Kind): string => (n === 1 ? `one more ${KIND_WORD[k].one}` : `${numberWord(n)} more ${KIND_WORD[k].many}`);
 const some = (n: number, k: Kind): string => (n === 1 ? `a ${KIND_WORD[k].one}` : `${numberWord(n)} ${KIND_WORD[k].many}`);
+/** Symbols on the bar have become others: the cards of the line that laid them are told so (`LineCard.also`), so that each still has its own. */
+function turned(s: LineState, from: readonly Kind[], to: Kind): void {
+  for (const c of s.cards) for (const k of from) {
+    const n = c.put[k] + (c.also?.[k] ?? 0);
+    if (n === 0 || k === to) continue;
+    c.also ??= emptyBar();
+    c.also[k] -= n;
+    c.also[to] += n;
+  }
+}
+
 /** Moments whose cards and energy come in the turn they happen in, or in the draw right after. */
 const NOW: ReadonlySet<Moment> = new Set(["play", "third", "first", "turn", "gripSpent", "wipeOut", "shuffle"]);
 /** What is not hers until the draw of her next turn, where the moment is no part of this one: said once, at the clause's end. */
@@ -511,7 +522,11 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     terms: ["block"],
   },
   grip: {
-    apply: (at, n) => ((at.s.grip += n), true),
+    apply: (at, n) => {
+      at.s.grip += n;
+      if (at.mine !== null) at.mine.grips = (at.mine.grips ?? 0) + n;
+      return true;
+    },
     say: (n, by) => `gain ${figure(n)} Grip${by}`,
     worth: (n, p) => n * p.grip,
     terms: ["grip"],
@@ -699,6 +714,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       const flips = at.s.bar.flip;
       at.s.bar.flip = 0;
       at.s.bar.spin += flips;
+      turned(at.s, ["flip"], "spin");
       return flips > 0;
     },
     say: () => "turn every flip on the bar into a spin",
@@ -864,6 +880,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       const all = barSize(at.s.bar);
       if (all === at.s.bar[d.kind!]) return false;
       for (const k of KINDS) at.s.bar[k] = k === d.kind ? all : 0;
+      turned(at.s, KINDS, d.kind!);
       return true;
     },
     say: (_n, _by, d) => `turn the bar into ${KIND_WORD[d.kind!].many}`,
@@ -1371,14 +1388,12 @@ const plainOf = (es: EncSim, c: LineCard): boolean => {
 };
 
 /** What cards in the line and in play, and her parts, add to the multiplier with this bar, each as its own part of the sum (`bar.ts` `timesParts`). */
-export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number, cards: readonly LineCard[] = s.cards): readonly TimesPart[] {
+export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number, hour = spotAdds(es, s)): readonly TimesPart[] {
   const t = lineTuning(es.game), { hand, habits } = es.enc.piles;
   const ofPart = (key: PartKey, adds: number): Pick<TimesPart, "adds" | "from"> => (adds === 0 ? { adds } : { adds, from: givers(es, [[key, adds]]) });
   const near = standing(es, s, "closingTimes") > 0 ? closesFor(es, s) : 0;
-  // The place's comes with the last of the line: a landing played back card by card has it once every trick is in.
-  const hour = cards.length < s.cards.length ? 0 : spotAdds(es, s);
   const plainAdds = Math.min(1, standing(es, s, "plainAdds"));
-  const plain = plainAdds === 0 ? 0 : cards.filter((c) => plainOf(es, c) && counts(c)).length;
+  const plain = plainAdds === 0 ? 0 : s.cards.filter((c) => plainOf(es, c) && counts(c)).length;
   const more: readonly TimesPart[] = [
     { what: "spin", n: spins, ...addedBy(es, s, "pastTwo", Math.max(0, spins - 2)) },
     { what: "grip", n: s.grip, ...addedBy(es, s, "gripTimes", s.grip) },
@@ -1394,7 +1409,7 @@ export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number,
     { what: "kinds", n: 2, ...ofPart("two_tone_deck", twoToned(es, bar) ? t.parts.twoTone : 0) },
     // Training Wheels: she gets better at it each time round.
     { what: "rides", n: ridesOf(s), ...ofPart("training_wheels", holds(es, "training_wheels") ? t.parts.wheelsRide * ridesOf(s) : 0) },
-    ...crowdPart(t, s, cards),
+    ...crowdPart(t, s),
     { what: "hour", n: hour, adds: hour },
   ];
   // Training Wheels' limit is on the whole of it, so it comes last; each ride on the line lifts it.

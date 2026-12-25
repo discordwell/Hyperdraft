@@ -144,6 +144,8 @@ const floorSays = (hard: boolean, her: number): string => `Each trick marks his 
 export const CLOCK = { opens: 1, from: 2, per: { hard: 1, regular: 0.5 } } as const;
 /** The hour after this one: past twelve it is one again. */
 export const nextHour = (h: number): number => (h % 12) + 1;
+/** The hour it was so many tricks before this one. */
+const hourAgo = (h: number, tricks: number): number => ((((h - 1 - tricks) % 12) + 12) % 12) + 1;
 /** What it costs her as her turn ends at this hour. */
 const strikeAt = (h: number, hard: boolean): number => Math.ceil(h * (hard ? CLOCK.per.hard : CLOCK.per.regular));
 const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 : strikeAt(now.n, isHard(es)));
@@ -185,11 +187,11 @@ export const writtenFrom = (at: number): number => Math.round(at / (1 - at));
 // ---- the Prizefighter ----------------------------------------------------------------------------------------------------
 
 /**
- * His one blow a turn, on Regular and on Hard: what it is while he is whole, and how much health is 1 more in it: what she
+ * His one blow a turn, the same on both settings (content/level.ts `REGULAR`): what it is while he is whole, and how much health is 1 more in it: what she
  * has taken off him and what her line would take if she landed it on him now. So gathering hides nothing from him: before
  * that half the strong decks rode on until one landing had him down, and his blow had never grown (docs/yard/only-skating/bosses.md).
  */
-export const PUNCH = { whole: [4, 8], each: [80, 70] } as const;
+export const PUNCH = { whole: 8, each: 70 } as const;
 /** His rule as it stands on him, by its trait's name. */
 export const HITS_BACK = "hits_back";
 const fighterOf = ({ es }: Pick<SpotAt, "es">): EnemyInFight | null => {
@@ -204,19 +206,19 @@ const takes = (he: EnemyInFight, landing: Landing): number => (landing.fells.inc
 const waits = ({ es, s }: SpotAt, he: EnemyInFight): number => (s.cards.length === 0 ? 0 : takes(he, landingOf(es, s, he.uid)));
 /** The points his blow is made of as things stand, or once `landing` is over and nothing waits; and the blow. */
 const counted = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => lost(he) + (landing === undefined ? waits(at, he) : takes(he, landing));
-const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH.whole[+isHard(at.es)]! + Math.floor(counted(at, he, landing) / PUNCH.each[+isHard(at.es)]!);
+const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH.whole + Math.floor(counted(at, he, landing) / PUNCH.each);
 /** The number over his head: his blow with whatever halves it. */
 const blow = (at: SpotAt, he: EnemyInFight): number => blowsOf(at.es, he)[0] ?? punch(at, he);
 
 // ---- the Two Brothers ----------------------------------------------------------------------------------------------------
 
 /**
- * Two of one size on the two ends of a plank over a barrel, and one blow a turn between them, on Regular and on Hard: who
+ * Two of one size on the two ends of a plank over a barrel, and one blow a turn between them, the same on both settings (content/level.ts `REGULAR`): who
  * has more health left stands on the ground, and he is the one who hits; for `level` while they are level, and 1 more for
  * each so many health he has more than the other. A landing stops at the one it is on, so the great one that fells the first of
  * them leaves the other whole, and he hits for 42 on Hard. `each` is the one to turn for a harder or a kinder fight.
  */
-export const PLANK = { level: [6, 12], each: [50, 40] } as const;
+export const PLANK = { level: 12, each: 40 } as const;
 type Swing = { readonly uid: number; readonly n: number };
 /** What each of them has left, left to right, as things stand or once `landing` is over; one who is down has none and is not among them. */
 const brothersLeft = ({ es }: Pick<SpotAt, "es">, landing?: Landing): readonly { readonly uid: number; readonly hp: number }[] =>
@@ -226,8 +228,8 @@ const swing = (at: SpotAt, landing?: Landing): Swing | null => {
   const up = brothersLeft(at, landing), settled = at.now.n;
   const he = settled === 0 ? up.reduce<(typeof up)[number] | undefined>((most, b) => (most === undefined || b.hp > most.hp ? b : most), undefined) : up.find((b) => b.uid === settled);
   if (he === undefined) return null;
-  const h = +isHard(at.es), other = up.find((b) => b.uid !== he.uid)?.hp ?? 0;
-  return { uid: he.uid, n: PLANK.level[h]! + Math.floor(Math.max(0, he.hp - other) / PLANK.each[h]!) };
+  const other = up.find((b) => b.uid !== he.uid)?.hp ?? 0;
+  return { uid: he.uid, n: PLANK.level + Math.floor(Math.max(0, he.hp - other) / PLANK.each) };
 };
 /** How the plank lies with so much health on its left end and on its right: 0 with the left end on the ground, a half level, 1 with the right one. A small lead shows already; all the way down is only where the other end is empty. */
 export const tilts = (left: number, right: number, whole: number): number => (left <= 0 ? 1 : right <= 0 ? 0 : 0.5 + (Math.sign(right - left) * Math.sqrt(Math.min(1, Math.abs(right - left) / whole))) / 2);
@@ -245,7 +247,7 @@ const plankLies = ({ es, now }: SpotAt): number => {
  * up once more, so no one landing ends it, however large. What she had brought loose by then comes down on her all the same.
  * The second is the larger: the first a good line fells on her second turn, and after it she needs his pieces again.
  */
-export const COLLECTION = { hp: [3000, 4200], own: { hard: 12, regular: 8 }, piece: { hard: 20, regular: 10 }, past: { hard: 5, regular: 2 }, counts: 2 } as const;
+export const COLLECTION = { hp: [3000, 4200], own: 12, piece: { hard: 20, regular: 10 }, past: { hard: 5, regular: 2 }, counts: 2 } as const;
 /** What a piece costs her in all, and what of that no Block stops. */
 export const pieceHits = (hard: boolean): number => COLLECTION.piece[hard ? "hard" : "regular"];
 export const piecePast = (hard: boolean): number => COLLECTION.past[hard ? "hard" : "regular"];
@@ -351,7 +353,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     boss: "town_clock",
     opens: ({ now }) => void (now.n = CLOCK.opens),
     joined: ({ now }) => void (now.n = nextHour(now.n)),
-    adds: ({ now }) => now.n,
+    adds: ({ now }, ago) => hourAgo(now.n, ago),
     // A landing uses the hour up, one in the middle of her turn too: once it has struck, the hand drops.
     ended: ({ now }, end) => {
       if (end.t !== "ride") now.on = [1];
@@ -488,7 +490,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     // What riding on under the pot costs her is heard from the dip itself, on the copy that prices the ride.
     hears: (_, heard) => {
       const dip = heard.find((h) => h.ev === LINE_EV.spotMoved && h.thing === DIPPED && h.at === "end");
-      return dip === undefined ? null : { n: dip.n, later: true, says: dip.told, mark: costs(dip.n) };
+      return dip === undefined ? null : { n: dip.n, later: true, says: dip.told, where: "in his pot", mark: costs(dip.n) };
     },
     attack: (at, uid, as) => (uid === cookOf(at) && noPots(at) && showing(at.es, uid) === CLEAVER ? { ...as, times: 2 } : null),
     acted: ({ es, now }, uid) => {
@@ -513,12 +515,12 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // in was a street until somebody bought it: it hangs by four chains, and the chains are his ropes.
   "a2-ring": {
     says: "The more you've landed on him, or have waiting to land, the harder he hits.",
-    rule: (hard) => `As your turn ends he hits you once: for ${PUNCH.whole[+hard]}, and 1 more for each ${PUNCH.each[+hard]} health he has lost or would lose if you landed now. Block stops it.`,
-    more: (hard) => `${PUNCH.whole[+hard]}, and 1 more for each ${PUNCH.each[+hard]} health he has lost or would lose if you landed now. Block stops it.`,
+    rule: () => `As your turn ends he hits you once: for ${PUNCH.whole}, and 1 more for each ${PUNCH.each} health he has lost or would lose if you landed now. Block stops it.`,
+    more: () => `${PUNCH.whole}, and 1 more for each ${PUNCH.each} health he has lost or would lose if you landed now. Block stops it.`,
     name: "He hits back",
     thing: "fists",
     // What he hits her for stands over him.
-    sign: (h, at) => figure(at === null ? PUNCH.whole[+h]! : null),
+    sign: (_, at) => figure(at === null ? PUNCH.whole : null),
     pays: [],
     place: true,
     allFight: true,
@@ -539,7 +541,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     // He stands as the number over his head is, from the least to the most it can be, and how hurt he is shows on him beside that.
     at: (at) => {
       const he = fighterOf(at);
-      return he === null ? 1 : Math.min(1, Math.max(0, (blow(at, he) - PUNCH.whole[+isHard(at.es)]!) / Math.floor(he.maxHp / PUNCH.each[+isHard(at.es)]!)));
+      return he === null ? 1 : Math.min(1, Math.max(0, (blow(at, he) - PUNCH.whole) / Math.floor(he.maxHp / PUNCH.each)));
     },
     things: (at) => {
       const he = fighterOf(at);
@@ -548,21 +550,21 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     stands: (at, uid) => {
       const he = fighterOf(at);
       if (he === null || he.uid !== uid) return [];
-      const hard = +isHard(at.es), n = counted(at, he);
-      return [{ id: HITS_BACK, name: "He hits back", says: `${PUNCH.whole[hard]}, and 1 more for each ${PUNCH.each[hard]} you have landed on him or have waiting to land${n === 0 ? "" : `, ${n} so far`}.` }];
+      const n = counted(at, he);
+      return [{ id: HITS_BACK, name: "He hits back", says: `${PUNCH.whole}, and 1 more for each ${PUNCH.each} you have landed on him or have waiting to land${n === 0 ? "" : `, ${n} so far`}.` }];
     },
   },
   // One of them is always up in the air and can't get down, and whoever is on the ground sees to her. The road to the dome
   // goes under their plank. Their two places are the fight's own first two, so it is known which end is empty.
   "a2-plank": {
-    says: (hard) => `Whoever has more health left hits you: ${PLANK.level[+hard]}, plus 1 for each ${PLANK.each[+hard]} he has more.`,
-    rule: (hard) => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level[+hard]}. What is left of a landing never goes on into a brother, only into whoever else is there. When one is down, the other hits you for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has left. Block stops it. It is over when both are down.`,
+    says: () => `Whoever has more health left hits you: ${PLANK.level}, plus 1 for each ${PLANK.each} he has more.`,
+    rule: () => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level}, and 1 more for each ${PLANK.each} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level}. What is left of a landing never goes on into a brother, only into whoever else is there. When one is down, the other hits you for ${PLANK.level}, and 1 more for each ${PLANK.each} health he has left. Block stops it. It is over when both are down.`,
     // The number for when one is down is in a sentence of its own: "with one of them down all the other has left is more" had to be read twice (2026-12-24, somebody new).
-    more: (hard) => `When one is down, the other hits you for ${PLANK.level[+hard]}, plus 1 for each ${PLANK.each[+hard]} health he has left. Block stops it, and what's left of a landing never goes on into a brother.`,
+    more: () => `When one is down, the other hits you for ${PLANK.level}, plus 1 for each ${PLANK.each} health he has left. Block stops it, and what's left of a landing never goes on into a brother.`,
     name: "Level them",
     thing: "plank",
     // The blow stands over whoever strikes it.
-    sign: (h, at) => figure(at === null ? PLANK.level[+h]! : null),
+    sign: (_, at) => figure(at === null ? PLANK.level : null),
     pays: [],
     place: true,
     // Never from the one into the other, nor from a Bailiff into either: only into whoever is no brother.

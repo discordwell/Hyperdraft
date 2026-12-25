@@ -3,12 +3,12 @@
 // spec played one run from a random seed by a progress rule that takes any action that moves the game on, and on that
 // game such a player loses the first fight, so its runs ended with no reward and no run page on most seeds.
 //
-// The rule. Seeds from 1 on, SEEDS at the most, are played on the game's engine alone, in Node, by the sim's expert (T2's turn search
-// with the fitted run policy, as `pnpm full` plays: loops/whole.ts), on Regular, the default variant and a fresh
-// profile: what the page plays with `?seed=N` from a fresh browser. A seed is listed when its run wins its first fight
+// The rule. Seeds from 1 on, SEEDS at the most, are played on the game's engine alone, in Node, by the sim's quick player, on
+// Regular, the default variant and a fresh profile: what the page plays with `?seed=N` from a fresh browser. The spec is there
+// for the pages and not for the play, and the strong player was at it for ten minutes in one game and for twenty in another
+// without one run listed (2026-12-25). A seed is listed when its run wins its first fight
 // (the pack's screen leaves that fight for one that is not the run's end) and ends within CAP actions, won or lost, so
-// it passes a fight, a reward, the run layer and an ending. It ends once RUNS are listed (all twenty took more than twenty
-// minutes of one core on a game with long fights), fewest actions first, each with
+// it passes a fight, a reward, the run layer and an ending. It ends once RUNS are listed, fewest actions first, each with
 // the engine's keys for every action of its run; the spec makes each by its gesture and plays the next listed seed when
 // a run ends before every page kind was seen.
 //
@@ -87,8 +87,8 @@ if (import.meta.main) {
   if (needClient(m, "the play plan").kind !== "shell") throw new Error(`${m.id}'s client has a build of its own: its play is its own e2e`);
   const client = (await loadShellClient(m)) as { readonly engine: Engine<GameShape> };
   const pack: Game = await loadGame(gameRefOf(m));
-  const spec = parseFlags(["--skill", "expert", "--game", m.id]).spec;
-  const plan = planOf(m.id, client.engine, () => enginePlayer(client.engine, pack, makeBot(pack, spec)), "the sim's expert (--skill expert)");
+  const spec = parseFlags(["--skill", "greedy", "--game", m.id]).spec;
+  const plan = planOf(m.id, client.engine, () => enginePlayer(client.engine, pack, makeBot(pack, spec)), "the sim's quick player (--skill greedy)");
   if (out === undefined) process.stdout.write(`${JSON.stringify(plan)}\n`);
   else {
     mkdirSync(dirname(out), { recursive: true });

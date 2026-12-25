@@ -17,9 +17,10 @@
 // page's UNDO, wherever that stands, whatever turned the page and whatever plays there that it can take back. Regressions
 // (2026-12-24): pressed half a second after a card was taken, as the page turned, it took nothing back; and of six quick
 // presses over one change of page five took a step back. They are counted, and each is given to the page the one before led to.
-// Where that page has its UNDO elsewhere, he presses on where it stood: made as quickly as the second of two is, that is UNDO's
-// too, and nothing there hears it. Regression (2026-12-24, in a browser): of six quick presses, back from a reward into its
-// fight, one took a step back.
+// Where the page has its UNDO elsewhere by then, he presses on where it stood: made soon after the last (`UNDO_AGAIN_MS`), that
+// is UNDO's too, and nothing there hears it. Regressions: (2026-12-24, in a browser) of six quick presses, back from a reward
+// into its fight, one took a step back; (2026-12-25, a player's look by finger) the UNDO on a held card's sheet went with the
+// sheet, and a second tap there a third of a second later opened the map, whose sign had been under it.
 //
 // While the page that comes is made whole under the picture of the one that goes (app/turn.ts `holds`) that picture stands as
 // if nothing had been pressed, and the browser does not say what of it a press came down on: only one made just after the
@@ -42,6 +43,8 @@ import { clickFor, swallowReleaseClick } from "./click.ts";
 const TURNS_MS = 600;
 /** For how long after the press that turned the page one on the picture of it is meant for the next. */
 const SOON_MS = 800;
+/** For how long after a press on UNDO one where it stood is UNDO's: somebody who takes back step after step looks at the table and not at his finger, and taps slower than a double click. */
+const UNDO_AGAIN_MS = 800;
 /** How far a press moves, in the window's pixels, before it is a drag. */
 const STEADY = 8;
 
@@ -147,7 +150,7 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
       kept = { id: e.pointerId, at, on: UNDO, sign: false, times: last?.on === UNDO && last.up ? last.times + 1 : 1, up: false };
     };
     if (on?.closest(UNDO_AT) != null) undone = at;
-    else if (before !== null && isAgain(before, at) && !isOn(world.undo(), before)) {
+    else if (before !== null && isAgain(before, at, before.at, UNDO_AGAIN_MS) && !isOn(world.undo(), before)) {
       e.stopImmediatePropagation();
       swallowReleaseClick(win, isKept);
       return undo();

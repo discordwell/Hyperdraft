@@ -7,9 +7,10 @@ import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { foeId } from "../content/act3/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
+import { PREPARES } from "../content/act3/script.ts";
 import { CLOSES_ON, heldAt, linesAt, sceneAt, turnHold } from "./script-lines.ts";
 import type { BeastObs, ClosePart, Model } from "./shape.tsx";
-import { HERO } from "./shape.tsx";
+import { HERO, RUTH_FIGURE } from "./shape.tsx";
 
 /** Where the script stands on the page: the turn whose lines are on, and the line of a scene the replay waits on, or null; `waits`: it waits on the turn's own line, the machine's or what is typed on it (script-lines.ts `turnHold`). */
 export type ScriptNow = { readonly turn: number | null; readonly held: { readonly turn: number; readonly line: number; readonly part: ClosePart } | null; readonly waits: boolean };
@@ -24,7 +25,8 @@ export function scriptTurn(o: BeastObs | null): number | null {
 export function scriptNow(m: Pick<Model, "obs" | "shown" | "told"> & { readonly shell: Pick<Model["shell"], "replayKind"> }): ScriptNow | null {
   const turn = scriptTurn(m.shown ?? m.obs);
   const told = m.told?.script;
-  if (told === undefined) return turn === null ? null : { turn: m.shell.replayKind === "other" ? null : turn, held: null, waits: false };
+  // The lines of the turn to prepare come as it ends.
+  if (told === undefined) return turn === null ? null : { turn: m.shell.replayKind === "other" || turn === PREPARES ? null : turn, held: null, waits: false };
   const inScene = told.line < heldAt(told.turn);
   if (told.over !== true && inScene) return { turn: null, held: { turn: told.turn, line: told.line, part: told.part ?? "still" }, waits: false };
   return { turn: inScene && linesAt(told.turn, true).length > 0 ? null : told.turn, held: null, waits: told.over !== true && turnHold(told.turn, told.line, false) > 0 };
@@ -39,7 +41,7 @@ export const closing = (m: Pick<Model, "obs" | "shown" | "told" | "shell">): Clo
   return held?.turn === CLOSES_ON ? held.part : null;
 };
 
-/** The laptop with Ruth at it, as the pack names it. */
+/** The computer Ruth sits down at, as the pack names it. */
 export const AT_LAPTOP: string = foeId("terminal");
 
 /** A cut, and where its line stands in it, on the page, right of who says it; null for her finger on the key, which nobody says a word of. */
@@ -66,6 +68,8 @@ export function cutOf(m: Pick<Model, "obs" | "shown" | "told" | "shell">, stage:
   const held = heldNow(m);
   if (held === null) return null;
   if (held.turn === CLOSES_ON) return held.part === "still" || held.part === "asks" ? null : { shot: { part: { x: stage.w * 2, y: -stage.h * 0.07, w: stage.w, h: stage.h }, who: [ENTER_KEY.id] }, line: null };
+  // As she comes in they talk across the room: both are seen, and what hangs over them (2026-12-25).
+  if (held.turn === PREPARES) return null;
   const by = sceneAt(held.turn)[held.line]?.by;
   const line = (left: number, right: number): Rect => ({ x: stage.x + stage.w * left, y: stage.y + stage.h * 0.1, w: stage.w * (right - left), h: stage.h * 0.8 });
   if (by === "player" && him !== undefined) {
@@ -74,8 +78,8 @@ export function cutOf(m: Pick<Model, "obs" | "shown" | "told" | "shell">, stage:
   }
   if (by === "keeper" && her !== undefined) {
     // The line stands behind her, off the lid: beside the lid it would be the machine that speaks.
-    const face = { x: her.feet.x + her.height * 0.12, y: her.feet.y - her.height * 0.72 };
-    return { shot: { part: partOf(stage, face, her.height * 0.78, 0.4, 0.48), who: [her.id] }, line: line(0.54, 0.95) };
+    const face = { x: her.feet.x + her.height * 0.2, y: her.feet.y - her.height * 0.6 };
+    return { shot: { part: partOf(stage, face, her.height * 0.78, 0.4, 0.48), who: [her.id, RUTH_FIGURE] }, line: line(0.58, 0.95) };
   }
   return null;
 }

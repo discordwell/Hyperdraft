@@ -122,7 +122,7 @@ export function courseData(game: Game, card: string): CourseCardData | undefined
 }
 
 /** A card's width on the course, as its words say it (mechanics/course/data.ts `cardWidth`). */
-export function widthOn(game: Game, t: CourseTuning, card: string): number {
+function widthOn(game: Game, t: CourseTuning, card: string): number {
   const def = game.content.cards[card as CardId];
   return def !== undefined && def.type !== "habit" ? cardWidth(def, courseData(game, card) ?? null, t) : 1;
 }
@@ -189,7 +189,7 @@ export function fightStart(game: Game, f: FightSetup): GameState {
  * The enemies that arrived inside a turn's start in these events: the noise's arrivals. Nothing else brings an enemy
  * in at a turn's start (a call comes in the foes' turn, a wave at its end, a case's enemies at its start).
  */
-export function arrivalsIn(entries: readonly LogEntry[], inTurnStart = false): number[] {
+function arrivalsIn(entries: readonly LogEntry[], inTurnStart = false): number[] {
   const out: number[] = [];
   for (const x of entries) {
     if ("block" in x) out.push(...arrivalsIn(x.children, inTurnStart || x.block === "turnStart"));
@@ -207,7 +207,7 @@ function endedIn(events: readonly EventBlock[]): "victory" | "loss" | null {
 // ---- the order of a row's cards --------------------------------------------------------------------------------------
 
 /** A laid card as the order probe reads it: its uid and first block, and its key (the same card at the same tier is one). */
-export type OrderCard = Laid & { readonly key: string; readonly width: number };
+type OrderCard = Laid & { readonly key: string; readonly width: number };
 
 /**
  * Every distinct order of the row's cards laid left to right into the row's own starting blocks (sim.ts `probeOrder`):
@@ -330,7 +330,7 @@ export function rowFacts(game: Game, es: EncSim, payload: string): {
  * "nothing standing on the course", T5 r2 looker-rules F1); a wall stands; blocks are under rime this turn (the
  * rightmost `rime.n` free blocks, through turn `rime.until`).
  */
-export function courseFacts(c: CourseState, turn: number, data: (card: string) => CourseCardData | undefined): { readonly standing: boolean; readonly wallStands: boolean; readonly rime: boolean } {
+function courseFacts(c: CourseState, turn: number, data: (card: string) => CourseCardData | undefined): { readonly standing: boolean; readonly wallStands: boolean; readonly rime: boolean } {
   const onCourse = c.built.filter((b) => b.at >= 0 && !b.flat);
   return {
     standing: onCourse.length > 0,

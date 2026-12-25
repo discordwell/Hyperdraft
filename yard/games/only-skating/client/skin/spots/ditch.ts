@@ -10,6 +10,8 @@ import { DECK, follows, type SpotSet } from '../spot.ts';
 
 /** What comes down a drain. */
 const BROWN = 0x7a5c3c, FOAM = 0xd2c6aa;
+/** It at its height, seen by the lamp: its own colour is as dark as the wall behind it there. */
+const WAVE = 0x5d5036;
 /** The same standing: darker than the concrete round it, with the lamp on its edge and its ripples. */
 const MURK = 0x2b2e25, DEEP = 0x211f18, LIT = 0xb3a988, RIPPLE = 0x77765f;
 
@@ -78,8 +80,8 @@ const set: SpotSet = {
     loft(spout, BROWN, [[-196, 190, 60, 20, 90], [-150, 146, 54, 8, 86], [-60, 128, 46, 0, 60], [30, 122, 30, 0, 20], [70, 96, 12, 0, -10]], .9, .05, 0, 10);
     for (let i = 0; i<6; i++) cord(spout, FOAM, [[-100+i*40, 58-i%2*20, 30+i%3*6], [-104+i*42, -40, 104], [-120+i*50, -180, 146]], 3.4, false);
     const crestOf = (dx: number, lift: number): XY[] => [[-1500, -260], ...Array.from({ length: 44 }, (_, i): XY => [-1500+i*70+dx, lift+15*Math.sin(i*.9)+13*Math.sin(i*.41)]), [1500, -260]];
-    plate(flood, BROWN, crestOf(0, 0), 0, 6, 0); plate(flood, FOAM, crestOf(0, 9), -4, 3, 0);
-    plate(froth, P.stain, crestOf(31, -26), 0, 6, 0); plate(froth, FOAM, crestOf(31, -22), -4, 3, 0);
+    plate(flood, plain(WAVE), crestOf(0, 0), 0, 6, 0); plate(flood, plain(FOAM), crestOf(0, 15), -4, 3, 0);
+    plate(froth, plain(DEEP), crestOf(31, -46), 0, 6, 0); plate(froth, plain(LIT), crestOf(31, -38), -4, 3, 0);
     for (let i = 0; i<14; i++) box(froth, i%2 ? P.bark : P.wood, -900+i*150+r()*60, -30+r()*16, 9, 24+r()*50, 7, 7, 0, (r()-.5)*.6);
     // One of his Attendants, going by with the post he had hold of.
     rod(him, P.brass, [16, -60, 0], [34, 96, 0], 4.4); egg(him, P.brass, 35, 100, 0, 9); rod(him, P.shadow, [-22, 4, 0], [24, 56, 6], 8, 6); egg(him, P.wax, 25, 58, 8, 7);
@@ -99,11 +101,11 @@ const set: SpotSet = {
 
     const at = { t: 0 };
     const pose = (time: number) => {
-      // It comes with a roar, stands as high as a man's belt, and is gone, with everything that was in it.
+      // It comes with a roar, stands over what lay there already as high as a man's head, and is gone, with everything that was in it.
       const t = at.t, up = t<.3 ? (t/.3)**1.6 : t<.72 ? 1 : 1-((t-.72)/.28)**1.4, on = t>0 && t<1;
       spout.visible = flood.visible = froth.visible = on; him.visible = t>.3 && t<.86;
       spout.scale.set(.6+.4*up, .3+.7*up, .4+.6*up);
-      const h = foot-70+148*up+(time === 0 ? 0 : 3*Math.sin(time*5));
+      const h = foot-70+215*up+(time === 0 ? 0 : 3*Math.sin(time*5));
       flood.position.set(-120*t+40*Math.sin(t*19), h, 0); froth.position.set(260*t, h-16+8*Math.sin(t*31), 0);
       him.position.set(1500*(t-.36), 58*up-20+12*Math.sin(t*40), 0); him.rotation.z = .3*Math.sin(t*26);
     };

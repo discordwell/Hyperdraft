@@ -18,7 +18,7 @@ type Bursts = NonNullable<FoeData["bursts"]>;
 const NOTE = { fed: (foe: number): string => `fed:${foe}`, burst: (foe: number): string => `burst:${foe}` } as const;
 
 /** How it bursts now: at more Cinders each time it has. */
-export const burstsNow = (own: Bursts, notes: Readonly<Record<string, number>>, foe: number): Bursts => ({ ...own, at: own.at + own.step * (notes[NOTE.burst(foe)] ?? 0) });
+const burstsNow = (own: Bursts, notes: Readonly<Record<string, number>>, foe: number): Bursts => ({ ...own, at: own.at + own.step * (notes[NOTE.burst(foe)] ?? 0) });
 
 /** The foe that has burst in this fight, by its notes, or null. */
 export const burstIn = (foes: readonly number[], notes: Readonly<Record<string, number>>): number | null => foes.find((foe) => (notes[NOTE.burst(foe)] ?? 0) > 0) ?? null;

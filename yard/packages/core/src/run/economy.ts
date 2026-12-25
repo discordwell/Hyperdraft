@@ -79,6 +79,7 @@ export function economyValue(game: Game, run: RunState, field: Exclude<EconomyFi
     case "anyStop":
     case "fenceRelics":
     case "fenceLess":
+    case "fenceFirst":
     case "restAndStudy":
       return adjusted(game, run, field, 0);
     // So many times what a fight pays in money.

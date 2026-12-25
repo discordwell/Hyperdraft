@@ -93,6 +93,13 @@ describe("a run that has ended", () => {
     expect(again.past.last.map((r) => r.run)).toEqual([expect.not.stringContaining(run.runId), run.runId]);
   });
 
+  // 2026-12-25, from the lead of a game that cannot look back: lost on Hard, it was gone once the page was loaded anew.
+  it("can be kept after a reload too: the title still leads to its ending", () => {
+    const storage = memoryStore(), ended = played(storage).store.endedRun()!, again = testStore({ storage, runlog: box(tiny.ns, storage).box }).store;
+    again.send({ kind: "continue" });
+    expect(again.endedRun()).toEqual(ended);
+  });
+
   it("can be kept with the switch off, and nothing of it is ever queued or sent, though the switch goes on again", async () => {
     const storage = memoryStore(), { store, runlog, sent } = played(storage, false);
     const { run, lines: all } = store.endedRun()!;

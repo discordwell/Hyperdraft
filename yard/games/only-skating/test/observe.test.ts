@@ -404,7 +404,7 @@ describe("the view carries the line as the screen shows it", () => {
     expect(v.grip).toBe(t.grip);
     expect(v.closing).toEqual({ turns: 1, next: 4, anyway: false });
     expect(v.held).toBe(2);
-    expect(v.spot).toEqual({ shape: "floor", kinds: ["spin"], ultimate: false, bonus: true, bare: false, counts: true, readBy: { part: false, card: false }, trick: null });
+    expect(v.spot).toEqual({ shape: "floor", kinds: ["spin"], ultimate: false, bonus: true, bare: false, counts: true, readBy: { part: false, card: null }, trick: null });
     // T7-penance-sum: the view carries the tricks she has played this turn.
     expect(v.tricksThisTurn).toBe(2);
     expect(v.skate).toBeNull();
