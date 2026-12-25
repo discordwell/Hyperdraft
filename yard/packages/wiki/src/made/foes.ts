@@ -8,6 +8,7 @@ import { foeHealth, foeRules, healthIn, healthMet, movesOf } from "../behaviour.
 import type { Address, Course, FightEntry, FightRow, FoeEntry, TurnSign, Waits } from "../entries.ts";
 import { signsIn } from "../entries.ts";
 import type { OwnEntries } from "../entries-own.ts";
+import { standsIn } from "../entries-own.ts";
 import type { WikiOwn } from "../own.ts";
 import { placed } from "../own.ts";
 import { foeMoves } from "../said.ts";
@@ -131,7 +132,7 @@ export function foesOf(from: FoesFrom, fights: readonly FightEntry[], m: Marker)
   const { game, own } = from;
   const common = shared(game);
   const unsaid = Object.values(game.content.enemies).filter((d) => foeWaits(from, d)?.unsaid === true);
-  return Object.values(game.content.enemies).filter((d) => own.without?.[`e:${d.id}` as Address] === undefined).map((def): FoeEntry => {
+  return Object.values(game.content.enemies).filter((d) => standsIn(own, `e:${d.id}`)).map((def): FoeEntry => {
     const to = `e:${def.id}` as Address;
     const said = own.foes?.[def.id] ?? {};
     const act = firstMet(def);

@@ -10,7 +10,7 @@ import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, 
 import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, drawnBossesOf, enemiesOfCase, everyBeat, enemyCount, favorDef, fightHeal, hardFight, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
-import { aboutPercent, describePattern, healthIn, pickOdds } from "./behaviour.ts";
+import { aboutPercent, describePattern, hardSaid, healthIn, pickOdds } from "./behaviour.ts";
 import { slugOf } from "./glossary.ts";
 import { flagsSaid } from "./flag-words.ts";
 import { healsBetween } from "./heals.ts";
@@ -207,6 +207,7 @@ function describeScene(game: Game, pattern: PatternDef, kase?: CaseDef): Behavio
       for (const st of b.steps) said(`Once the step “${st.name}” has filled, `, st.onFill);
     });
   }
+  sentences.push(...hardSaid(game, pattern.actions, "scene"));
   return { ...base, sentences, swapsBack: [...base.swapsBack, ...caseSwaps], ...(caseSwaps.length === 0 ? {} : { caseSwaps }) };
 }
 

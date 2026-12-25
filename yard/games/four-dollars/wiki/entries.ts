@@ -448,10 +448,10 @@ function stepLines({ def, steps }: CaseFacts): readonly string[] {
   return [...lines, ...(more.length === 0 ? [] : [`On Hard there is more to do after that: ${listed(more)}.`]), ...(waits ? ["On Hard a step opens only the turn after the one before it is full."] : []), ...(steps.some((s) => DEALT.test(s.text)) ? ["Which symbol each of them asks for is dealt as the fight begins."] : [])];
 }
 
-/** What the room itself does: each sentence with what it does, and no word of the turns it does nothing. */
+/** What the room itself does: each sentence with what it does, and no word of the turns it does nothing. Hard's numbers go in the sentence of the move itself. */
 function sceneLines({ scene }: CaseFacts): readonly string[] {
   if (scene.behaviour === null) return [];
-  const all = scene.behaviour.sentences.map((s) => s.map((p) => (typeof p === "string" ? p.replace(/: $/, ", ") : p.intent.replace(`${p.name}: `, ""))).join("")).filter((s) => !/^On other turns|it does nothing\.$/.test(s));
+  const all = scene.behaviour.sentences.map((s) => s.map((p) => (typeof p === "string" ? p.replace(/: $/, ", ") : p.intent.replace(`${p.name}: `, ""))).join("")).filter((s) => !/^On other turns|^On Hard, |it does nothing\.$/.test(s));
   return all.map((s) => {
     const swap = /^Once the step (“[^”]+”) has filled, (.*) in place of /.exec(s);
     if (swap !== null) return swap[2] === "it does nothing" ? `When ${swap[1]!} is full, that stops.` : `When ${swap[1]!} is full, ${swap[2]!.replace(/^(\d+) damage to you$/, `the ${scene.name.replace(/^The /, "")} hits you for $1`)} instead.`;
