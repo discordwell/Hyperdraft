@@ -8,8 +8,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { EXPLAIN_DEPTH, IN_GRACE_MS, IN_HOVER_MS } from "../../../shell/src/ui/explain.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
-import type { Held, Press, TipWords } from "../../src/shared/ui/Tip.tsx";
-import { TIP_LATER_MS, TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
+import type { Held, Press, TipOpts, TipProps, TipWords } from "../../src/shared/ui/Tip.tsx";
+import { TIP_LATER_MS, TIP_PRESS_MS, Tips, pageOf, tips as pageTips, useTip } from "../../src/shared/ui/Tip.tsx";
 import type { Row } from "../../src/shared/ui/TipLayer.tsx";
 import { TipLayer, placeBeside, placeByOffers, placeByRow, placeInRoom, placeTip, placeUnderBars } from "../../src/shared/ui/TipLayer.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
@@ -175,13 +175,13 @@ describe("a held explanation", () => {
     expect(tips.chain()).toHaveLength(0);
   });
 
-  // Regression (a stranger, 2026-12-24): a click on a sign holds its words; the next thing he pressed must not cost a press.
-  it("lets a mouse's press go on to a card of the hand, which it lifts, and to another sign, whose words it holds", () => {
-    for (const next of ["[data-hand-uid]", "[data-tip]"]) {
+  // Regression (a stranger, 2026-12-24): with a sign's words held, the card he pressed next must not cost him a press.
+  it("lets a mouse's press go on to a card of the hand, which it lifts; on another sign it only closes them, and a finger's tap goes on to it", () => {
+    for (const [next, by, goesOn] of [["[data-hand-uid]", "mouse", true], ["[data-tip]", "mouse", false], ["[data-tip]", "touch", true]] as const) {
       const { tips, doc } = page();
       const other = el();
       tips.hold(held(tips, "Hunch"), "mouse");
-      expect(press(doc, (sel) => (sel === next ? other : null), "mouse").defaultPrevented, next).toBe(false);
+      expect(press(doc, (sel) => (sel === next ? other : null), by).defaultPrevented, `${by} on ${next}`).toBe(!goesOn);
       expect(tips.chain()).toHaveLength(0);
     }
   });
@@ -323,6 +323,41 @@ describe("a card in a row of many", () => {
     };
     expect(rest({ only: ["paired"] })).toEqual(["Take Pick the Lock"]);
     expect([rest({ only: [] }), rest({ only: null }), rest({})]).toEqual([[], [], []]);
+  });
+});
+
+describe("a mouse's click on a sign", () => {
+  /** The sign's click, as the page sends it: down on it, then the click. What it opened, and what it holds after. */
+  const click = (words: TipWords, opts: TipOpts = {}) => {
+    const g = globalThis as { Element?: unknown };
+    const was = g.Element;
+    class El {}
+    g.Element = El;
+    const opened: string[] = [];
+    pageTips.setWiki((p) => void opened.push(p));
+    try {
+      let tip: TipProps | null = null;
+      const Sign = () => ((tip = useTip(words, opts)), null);
+      renderToStaticMarkup(createElement(Sign));
+      const at = Object.assign(new El(), { ...el(), closest: (sel: string): unknown => (sel === "[data-tip]" ? at : null), contains: () => true }) as unknown as HTMLElement;
+      const e = { currentTarget: at, target: at, pointerType: "mouse", button: 0, detail: 1, clientX: 5, clientY: 5, pointerId: 1, timeStamp: 0, preventDefault: () => undefined, stopPropagation: () => undefined, nativeEvent: {} };
+      tip!.onPointerDown(e as never);
+      tip!.onClickCapture(e as never);
+      return { opened, holds: pageTips.chain().filter((o) => o.pinned).map((o) => o.words.title) };
+    } finally {
+      pageTips.clear();
+      g.Element = was;
+    }
+  };
+
+  // The owner, 2026-12-19: "hovering over something should bring up a tooltip and clicking should bring up the wiki."
+  // Regression (2026-12-24): a wish about one sign, the wild under the slots, made the wiki the second press on every sign.
+  it("opens its page of the wiki; only one that asks for it, and one with no page, holds its words", () => {
+    const hunch = { title: "+1 wild", line: "Four different symbols give you 1 wild.", page: "t:hunch" };
+    expect(click(hunch)).toEqual({ opened: ["t:hunch"], holds: [] });
+    expect(click(hunch, { word: true })).toEqual({ opened: ["t:hunch"], holds: [] });
+    expect(click(hunch, { clickHolds: true })).toEqual({ opened: [], holds: ["+1 wild"] });
+    expect(click({ ...hunch, page: null })).toEqual({ opened: [], holds: ["+1 wild"] });
   });
 });
 
