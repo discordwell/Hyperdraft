@@ -3,7 +3,7 @@
  * Out of stdin a line for each game, `{"entries": …, "asks": ["how do i win", …]}`; into stdout a line for each, for every question
  * what is found, in the order it stands on the page: the id of a question, or the address of an entry (`t:taunt`).
  *
- * `tests/wiki/test_asked.py` holds the wikis of all twelve games against what people ask them.
+ * `tests/wiki/test_what_a_wiki_answers.py` holds the wikis of all twelve games against what people ask them.
  */
 import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';

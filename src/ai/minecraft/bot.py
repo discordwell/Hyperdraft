@@ -306,17 +306,22 @@ class Level:
     finals: int = 0  # how many of the best lines are then played on
     plays: int = 0   # plays in all, over the finals
     wins: int = 0    # moves tried in the search for a win this turn
-    dies: int = 0    # and for theirs, after each line that is weighed
+    dies: int = 0    # and for theirs, after each line that is weighed: with what lies open,
+    held: int = 0    # and with a hand they may hold
     far: int = 8     # quick turns a line is played on, both sides' counted
 
 
-LEVELS = {"hard": Level(12, 12, 4, 6, 180, 6000, 300), "regular": Level(3, 0, 0)}
+LEVELS = {"hard": Level(12, 12, 4, 6, 180, 6000, 300, 1000), "regular": Level(3, 0, 0)}
 
 
 SECONDS = {"hard": 3.0, "regular": 1.0}  # at the table, where a person waits
 SCALE = 12.0  # a position worth this much more than the other side's is won about three times in four
 WIDER = (1, 4)  # while every line loses the match to the answer, it looks again, so many times as wide
 SAFE = 3.0    # and then a line counts for so much more with every health the other side still lacks to win at once
+SURE = 6000   # so many moves it tries for their win where they seem to lack nothing to it: in 116 of 147 such turns there was one, and a short look missed 14
+NEAR = 4.0    # with a card out of their hand they win from so far: 78 of 111 times, in one look of eight; beyond it in one of thirty
+RISKS = 2     # in so many times as many deals it looks for that, for no more than
+RISKY = 0.3   # so much of what is left of its time
 TRUST = 4.0   # plays that the look at an answer counts for
 LOOKS = 60_000  # positions one beam may come to: it keeps every one of them until it is done
 WIDEST = 64   # so many times as wide, in lines and in deals, the help for a visiting AI may grow
@@ -365,7 +370,7 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Cal
             break
     weighed.sort(key=lambda t: -t[0])
     if level.finals > 1 and len(weighed) > 1:
-        weighed = played_on(weighed[:level.finals], seat, level, rng, spent) + weighed[level.finals:]
+        weighed = played_on(weighed[:level.finals], seat, level, rng, seeds, spent) + weighed[level.finals:]
     return [list(line) for _, line, _ in weighed]
 
 
@@ -378,6 +383,16 @@ def _answered(w: World, seat: int, seeds: list[int]) -> tuple[float, int]:
         total += value(c, seat)
         lost += c.over == 1 - seat
     return total / len(seeds), lost
+
+
+def _they_win(w: World, nodes: int) -> bool:
+    """Whether whoever begins their turn here wins in it with the hand they were dealt. ``answer`` and ``quick`` do not look for one: of 111
+    they came upon 14, and Hard believed that nobody would find the others (it walked out to die, critic 14i, 2026-12-25)."""
+    if w.over is not None or not nodes:
+        return False
+    sight = seen(w, w.me)
+    lack = far(sight, w.me)
+    return lack < NEAR and winning(sight, max(nodes, SURE) if lack <= 0 else nodes) is not None
 
 
 def _left_to_them(w: World, seat: int) -> float:
@@ -397,7 +412,7 @@ def falls(w: World, seat: int, nodes: int, kills: list[tuple]) -> bool:
     sight = seen(c, seat)
     if any([wins_by(sight, line) for line in kills]):
         return True
-    line = winning(sight, nodes) if nodes else None
+    line = winning(sight, max(nodes, SURE) if far(sight, 1 - seat) <= 0 else nodes) if nodes else None
     if line is not None:
         kills.append(line)
     return line is not None
@@ -464,9 +479,11 @@ def _next_turn(w: World, seat: int, seed: int) -> World:
     return c
 
 
-def played_on(lines: list[tuple[float, tuple, World]], seat: int, level: Level, rng: random.Random,
+def played_on(lines: list[tuple[float, tuple, World]], seat: int, level: Level, rng: random.Random, seeds: list[int],
               spent: Callable[[], float]) -> list[tuple[float, tuple, World]]:
-    """The lines, each played on by the quick player of both sides in the same deals. Each round the worse half drops out."""
+    """The lines, each played on by the quick player of both sides in the same deals. Each round the worse half drops out.
+    That the other side may hold the card to win with at once, which the quick player does not see, is counted before."""
+    lives = _lives([w for _, _, w in lines], seat, level, seeds, spent)
     began, won, tries = spent(), [TRUST * _chance(v) for v, _, _ in lines], TRUST
     alive = list(range(len(lines)))
     out: list[tuple[float, tuple, World]] = []
@@ -480,11 +497,25 @@ def played_on(lines: list[tuple[float, tuple, World]], seat: int, level: Level, 
             tries += 1
             if spent() >= until:
                 break
-        alive.sort(key=lambda i: -won[i])
+        alive.sort(key=lambda i: -won[i] * lives[i])
         half = (len(alive) + 1) // 2 if r < rounds else 0
-        out = [(won[i] / tries, *lines[i][1:]) for i in alive[half:]] + out
+        out = [(won[i] * lives[i] / tries, *lines[i][1:]) for i in alive[half:]] + out
         alive = alive[:half]
     return out
+
+
+def _lives(ends: list[World], seat: int, level: Level, seeds: list[int], spent: Callable[[], float]) -> list[float]:
+    """In what part of the deals ``seat`` is still there after the other side's next turn, for each of these ends of its own;
+    never none, for they may not see it."""
+    now = spent()
+    until, fell, deals = now + RISKY * (1.0 - now), [0] * len(ends), 0
+    for deal in [s + n for n in range(RISKS) for s in seeds]:
+        if spent() >= until:
+            break
+        deals += 1
+        for i, w in enumerate(ends):
+            fell[i] += _they_win(_next_turn(w, seat, deal), level.held)
+    return [(deals - n + 1) / (deals + 1) for n in fell]
 
 
 def _chance(v: float) -> float:

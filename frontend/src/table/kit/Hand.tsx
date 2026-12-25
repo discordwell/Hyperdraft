@@ -28,11 +28,13 @@ export interface HandProps {
   fan?: number;
   /** It lies elsewhere for now: other cards are to be chosen from where it lies (`useAside`). */
   aside?: boolean;
+  /** Cards of it that stand elsewhere for now: raised to answer a question, say. The others close up. */
+  without?: readonly string[];
   /** What is drawn on each card. Default: the game's `Face`. */
   children?: (card: Shown) => ReactNode;
 }
 
-export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = false, children }: HandProps) {
+export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = false, without, children }: HandProps) {
   const play = usePlay();
   const box = useRef<HTMLDivElement | null>(null);
   const { bind } = play;
@@ -55,7 +57,7 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = fals
     return () => watch.disconnect();
   }, []);
   useAside(box, aside);
-  const cards = play.zone(zone);
+  const all = play.zone(zone), cards = without?.length ? all.filter((c) => !without.includes(c.id)) : all;
   const { hold, raised, carried } = play;
   const n = cards.length;
   const spread = n > 1 ? Math.min(fan, n * 3.2) : 0;

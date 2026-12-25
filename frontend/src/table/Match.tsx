@@ -191,6 +191,7 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
       strip={(
         <>
           <Strip
+            begins={dealing}
             table={table} game={game} tell={tell} panel={panel} setPanel={show}
             onEnd={ended === 'aside' ? () => {
               table.revisit(null);
@@ -211,7 +212,9 @@ const ASKED: ReadonlySet<string> = new Set(['choice', 'target']); // a question 
 /** The step whose words a further part of it ("part", which has none) goes on under. */
 const begunBy = (steps: readonly Step[], step: Step): Step => (step.kind === 'part' && step.n > 0 ? begunBy(steps, steps[step.n - 1]) : step);
 /** The frame's one line: what game, whose turn, what is happening; the log and the menu. Looking back, it is the way through the steps. */
-function Strip({ table, game, tell, panel, setPanel, onEnd }: {
+function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
+  /** The first hand is not dealt yet: it is nobody's turn. */
+  begins: boolean;
   table: Table; game: GameModule; tell: ReturnType<typeof teller>; panel: Panel; setPanel: (p: Panel) => void; onEnd?: () => void;
 }) {
   const { page, step, steps, coming, board } = table, wiki = useWikiHere();
@@ -264,7 +267,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const quiet = !!guest?.name && !guest.here && page!.moving === guest.side && table.thinking;
   const calls = quiet && callOf(page!) !== null;
   const goesOn = own && turnOf(board!, game) === 'you'; // an answer that the table gives by itself comes: their name stood there meanwhile
-  const whose = table.over || guest?.name === null ? null : table.yours || table.busy || table.answers || mine || goesOn ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
+  const whose = table.over || begins || guest?.name === null ? null : table.yours || table.busy || table.answers || mine || goesOn ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
     : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
   const turn = turnIn(game, board!);
   return (
@@ -417,7 +420,7 @@ function YourTurn({ table, game, opens, covered }: { table: Table; game: GameMod
       called = true;
       const known = calls.current[say] ?? 0;
       calls.current[say] = known + 1;
-      setCall({ words: say, brief: known >= KNOWN }); // each a call of its own: the same words twice are said twice
+      if (say) setCall({ words: say, brief: known >= KNOWN }); // each a call of its own: the same words twice are said twice
       if (table.step?.n && !first.current) hear('turn'); // the first of all begins with the match
       first.current = false;
     }, Math.max(table.rests(), Math.min(LIES_MS, table.pace * 0.3, comesDown())));

@@ -2,8 +2,7 @@
 
 `build()` reads the core (`src/engine/pokemon_core.py`), the printed cards and the decks (`src/cards/pokemon/printed/`).
 Every number comes through a `{NAME}` slot out of `constants()`. The sentences of `GLOSSARY` are the ones the board
-shows on hover (`frontend/src/table/games/pokemon/terms.ts`); `tests/cards/pokemon/test_pokemon_wiki.py` holds the two
-together.
+shows on hover (`frontend/src/table/games/pokemon/terms.ts`).
 """
 
 from __future__ import annotations
@@ -217,7 +216,7 @@ MANUAL = (
          "how it came to be.", "attack number changed", "why does it do more damage than the card says", "why does my attack do less"),
         ("What are the round signs by my hand?", "What you may do once a turn: give an Energy, play a Supporter, play a Stadium, retreat. A grey one is done, or cannot be done now.",
          "round buttons bottom right with a person", "the flag and the arrows by my hand", "the four little signs"),
-    ), "test_the_signs_as_the_wiki_tells_it"),
+    ), "test_weakness_doubles_the_active_and_never_the_bench"),
     ("decks", "The decks", (
         "A deck has {DECK} cards, and no more than {COPIES} of one name, except basic Energy. It holds one ACE SPEC card and at most one Radiant Pokémon.",
     ), (), "test_every_deck_is_legal"),

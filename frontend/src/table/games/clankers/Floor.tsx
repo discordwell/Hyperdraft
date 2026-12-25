@@ -267,6 +267,9 @@ function useLoss(left: number): { n: number; nth: number }[] {
 
 /** Where the `i`th machine of a side stands: the middle of its foot. */
 export const standsAt = (hall: Hall, who: Who, i: number) => ({ x: across(hall, who, hall.phone ? 76 - i * 36 : (520 - i * 128) * hall.k), y: hall.phone ? hall.wall + 6 : 322 });
+/** Where its sign hangs: before its upper half, where hardly a head and no number of a robot comes (the 5 of a baffle lay under a drone's sign while
+ * the floor before it was empty; critic-14j, 2026-12-25). `x`: from its middle; a third one's lies beside the hook that hangs there at rest. */
+const signOf = (hall: Hall, who: Who, i: number): { x: number; y: number } => ({ x: i > 1 && !hall.phone ? across(hall, who, 34) - hall.mid : 0, y: hall.phone ? hall.wall - 47 : 212 });
 export function machineSize(card: Card, phone: boolean): { w: number; h: number } {
   const cut = cutOf(card) ?? { w: 1, h: 1 }, w = Math.min(((phone ? 58 : 176) * cut.w) / cut.h, phone ? 60 : 190);
   return { w, h: (w * cut.h) / cut.w };
@@ -275,11 +278,11 @@ export function MachineAt({ id, i, who, board, hall, next }: { id: string; i: nu
   const card = board.cards[id], cut = card && cutOf(card);
   if (!card || !cut) return null;
   const { s, phone } = hall, { w, h: high } = machineSize(card, phone);
-  const { x, y } = standsAt(hall, who, i);
+  const { x, y } = standsAt(hall, who, i), sign = signOf(hall, who, i);
   return (
-    <Thing id={id} className="clk-machine" style={{ left: (x - w / 2) * s, top: (y - high) * s, width: w * s, height: high * s, '--row': 290 - i } as CSSProperties}>
+    <Thing id={id} className="clk-machine" style={{ left: (x - w / 2) * s, top: (y - high) * s, width: w * s, height: high * s, '--row': (phone ? 100 : 290) - i /* behind the row at the wall */ } as CSSProperties}>
       <Cutout card={card} shade className="clk-cast" /><Cutout card={card} />
-      <span className="clk-marks" style={{ fontSize: Math.max(9, (phone ? 9 : 17) * s) }}><Left card={card} next={next} /></span>
+      <span className="clk-marks" style={{ left: sign.x * s, top: (sign.y - y + high) * s, right: 'auto', width: '100%', fontSize: Math.max(9, (phone ? 9 : 17) * s) }}><Left card={card} next={next} /></span>
     </Thing>
   );
 }
@@ -347,7 +350,8 @@ export function Programs({ who, board, hall, taken }: { who: Who; board: Clanker
   // One that can be run again lies in the pile, however deep, until the machine that runs it is taken up.
   const again = new Set(table.moves.flatMap((m) => m.targets));
   const last = run.filter((id, i) => i >= run.length - 3 || again.has(id));
-  const x = phone ? across(hall, who, 78) : across(hall, who, 566 * hall.k), y = phone ? (who === 'you' ? 60 : 84) : who === 'you' ? 150 : 232;
+  const beside = board[who].machines.length > 0; // its sign hangs there
+  const x = phone ? across(hall, who, 78) : across(hall, who, (beside ? 592 : 566) * hall.k), y = phone ? (who === 'you' ? 60 : beside ? 74 : 84) : who === 'you' ? 150 : 232;
   return (
     <div ref={bind(`zone:${who}.programs_run`)} className="clk-run" style={{ left: x * s, top: y * s, fontSize: (phone ? 0.36 : 1) * s }}>
       {last.map((id, i) => <span key={id} ref={bind(`thing:${id}`)} data-look={id} style={{ opacity: id === taken ? 0 : undefined, transform: `rotate(${(i % 3 - 1) * 7 + 2}deg) translate(${(i - (last.length - 1) / 2) * (last.length > 4 ? 6 : 12)}em, 0)` }}><Photo card={board.cards[id]} small /></span>)}
