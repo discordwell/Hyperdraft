@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
-import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { PLOT_LINE, stopLine, stopSays, useCourse, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Developer } from "../content/developers.ts";

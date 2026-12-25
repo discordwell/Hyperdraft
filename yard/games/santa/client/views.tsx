@@ -1,8 +1,6 @@
-// The template's pages (packages/shell/src/game.ts `Views`) on the chassis's screens: the run layer between fights (a
-// grid dug down through, grid.tsx, or the act's map), the fight (fight.tsx, over the stage), the reward, a rest, the
-// services (the Fence, Study and an event, event.tsx), the ending, the deck and map drawers, and a scene the run plays over any of them.
-// Plain pages from the shell's parts: a game replaces each with its own, one at a time. Every legal action has one
-// control on its page.
+// Which page stands when (packages/shell/src/game.ts `Views`), and what each is told of the run: the map (roofs.tsx), the fight (fight.tsx, over the
+// stage), the desk and what follows it (desk.tsx), the stable (stable.tsx), a rest, the shop and the lists (places.tsx), an event (event.tsx), the
+// end (dawn.tsx), the drawers of cards, and a scene the run plays over any of them. Every legal action has one control on its page.
 
 import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
@@ -15,15 +13,14 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
-import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { ListedCard } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { CardsBeside } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { Corner } from "../../../packages/shell/src/ui/Corner.tsx";
 import { fullDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Model, Shape } from "./engine.tsx";
@@ -33,7 +30,7 @@ import { DEVELOPERS } from "../content/developers.ts";
 import { DeskPage, deskOf, firstOf, sleeperOf } from "./desk.tsx";
 import { EventPage, eventOf } from "./event.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
-import { AheadRow, BehindItem, DigGrid, layerOf, stopsOpen } from "./grid.tsx";
+import { BehindItem, layerOf, stopsOpen } from "./grid.tsx";
 import { DawnPage } from "./dawn.tsx";
 import { moves } from "./ink.tsx";
 import { nightOf } from "./people.ts";
@@ -45,16 +42,16 @@ import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from ".
 
 type Props = ViewProps<Shape>;
 
-const CARD = { w: 200, h: 279 } as const;
-const SMALL = { w: 120, h: 167 } as const;
-
 /** The page's observation: the one presented (a step's first, until a cut). */
 const pageObs = (m: Model) => m.shown ?? m.obs;
 
 /** A page's dress, where its game has one: the views below read it through `viewsOf`. */
 type Dressed = Props & { readonly dress: Dress | null };
 
-/** The run bar on a page between fights: health, gold, what the run holds. */
+/** A clock for the minutes of the night he has left: a heart is what foes have. */
+const CLOCK = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.6" /><path d="M12 7v5.4l3.6 2" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+
+/** The run bar on a page between fights: what is left of the night, the cookies, what the run holds. */
 export function Bar(props: Dressed) {
   const o = pageObs(props.model);
   if (o === null) return null;
@@ -64,10 +61,10 @@ export function Bar(props: Dressed) {
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: framedOf(dress, props.box, o)?.bar ?? BAR_H }}
       {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
-      left={<BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
+      left={<BarItem glyph="health" sign={CLOCK} n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`${hp} of ${o.run.maxHp} minutes`} tip={{ title: `${hp} of ${o.run.maxHp} minutes`, line: "What is left of your night. At 0 it is dawn, and the run is over." }} />}
       right={
         <>
-          <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
+          <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`${o.run.gold} cookies`} tip={{ title: `${o.run.gold} cookies`, line: "You lift them off the plates. Vending machines take nothing else." }} />
           <Held o={o} />
           <BehindItem o={o} />
         </>
@@ -83,16 +80,6 @@ export function RunCorner(props: Props) {
   return <Corner {...(o === null ? {} : { deck: { n: o.run.deck.length } })} map={o?.run.map === undefined ? null : {}} />;
 }
 
-/** A page's body under the bar: the whole page under it, or the frame's window. */
-export function Body(props: { readonly region: string; readonly children: ReactNode; readonly window?: Rect | null }) {
-  const w = props.window ?? null;
-  return (
-    <div data-region={props.region} className="col" style={{ position: "absolute", ...(w === null ? { left: 0, right: 0, top: 36, bottom: 0 } : { left: w.x, top: w.y, width: w.w, height: w.h }), alignItems: "center", justifyContent: "center", gap: 20, padding: 24 }}>
-      {props.children}
-    </div>
-  );
-}
-
 /** What a page is for, in a few words, and a line under it. */
 function Heading(props: { readonly children: ReactNode; readonly line?: ReactNode }) {
   return (
@@ -106,75 +93,18 @@ function Heading(props: { readonly children: ReactNode; readonly line?: ReactNod
 /** The frame's window for a page of the run, or null with no dress. */
 const windowOf = (props: Dressed): Rect | null => (props.dress === null ? null : props.dress.frame.window(props.box));
 
-/** Every legal action the page draws no card for, as a button with its name. */
-export function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly except?: (l: Legal<Shape>) => boolean; readonly moveOn?: (l: Legal<Shape>) => string | undefined }) {
-  return (
-    <div className="row" style={{ justifyContent: "center", gap: 10 }}>
-      {props.legal
-        .filter((l) => props.except?.(l) !== true)
-        .map((l) => (
-          <ActionButton key={l.key} actionKey={l.key} moveOn={props.moveOn?.(l)}>
-            <ActionName k={l.key} />
-          </ActionButton>
-        ))}
-    </div>
-  );
-}
-
-/** An action's name as the engine says it (the button's own label). */
-function ActionName(props: { readonly k: ActionKey }) {
-  return <span data-action-label={props.k}>{nameOf(props.k)}</span>;
-}
-
-/** A short label for a chassis action key: what it does, in a word or two. */
-function nameOf(k: string): string {
-  const [t, arg] = k.split(":");
-  switch (t) {
-    case "follow":
-      return "FOLLOW";
-    case "walkBeat":
-      return "WALK";
-    case "offDuty":
-      return (arg ?? "").toUpperCase();
-    case "skipCard":
-      return "SKIP";
-    case "leaveFence":
-    case "leaveRelic":
-      return "LEAVE";
-    case "finishStudy":
-      return "DONE";
-    case "removeCard":
-      return "REMOVE";
-    default:
-      return (t ?? k).toUpperCase();
-  }
-}
+/** What is left to do on a page that draws no control for it. */
+const Actions = (props: { readonly legal: readonly Legal<Shape>[]; readonly except: (l: Legal<Shape>) => boolean; readonly moveOn: (l: Legal<Shape>) => string | undefined }) => (
+  <div className="row" style={{ justifyContent: "center", gap: 10 }}>
+    {props.legal.filter((l) => !props.except(l)).map((l) => <ActionButton key={l.key} actionKey={l.key} className="i-press" attrs={{ "data-quiet": "" }} moveOn={props.moveOn(l)}><span data-action-label={l.key}>{l.action.t === "skipCard" || l.action.t === "leaveRelic" ? "Leave it" : l.key}</span></ActionButton>)}
+  </div>
+);
 
 /** Offered cards, each a button that takes it, drawn as the hand draws them. */
-export function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number | undefined; readonly sold?: boolean; readonly was?: CardFaceView }[]; readonly zone: string; readonly small?: boolean }) {
-  // A few cards are drawn large; a whole deck small, in rows of a fixed width, so the page's controls stay on screen
-  // and a new window size never moves a card to another row.
-  const small = props.small === true || props.cards.length > 5;
-  const size = small ? SMALL : CARD;
-  return (
-    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: small ? 10 : 18, width: small ? (SMALL.w + 10) * 8 : undefined }}>
-      {props.cards.map((c) => (
-        <span key={c.uid} className="col" style={{ alignItems: "center", gap: 6, opacity: c.sold === true ? 0.35 : 1 }}>
-          <ActionButton actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
-            <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} zone={props.zone} tips />
-          </ActionButton>
-          {c.price !== undefined && <Tag price={c.price} full={c.full} sold={c.sold === true} can={c.key !== null} />}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/** What a thing for sale costs, under it; at half price, after what it would cost, struck out. */
-const Tag = (props: { readonly price: number; readonly full?: number | undefined; readonly sold: boolean; readonly can: boolean }) => (
-  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", opacity: props.sold || props.can ? 1 : 0.5 }}>
-    {props.sold ? "SOLD" : <><Glyph name="gold" size={20} />{props.full !== undefined && <s aria-label={`was ${props.full}`} style={{ opacity: 0.6, fontSize: "var(--fs-lg)" }}>{props.full}</s>}<span style={props.full === undefined ? undefined : { color: "var(--focus)" }}>{props.price}</span></>}
-  </span>
+const Offered = (props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number }[]; readonly w: number }) => (
+  <div className="row" data-zone="reward" data-glide="" style={{ justifyContent: "center", gap: 18 }}>
+    {props.cards.map((c) => <ActionButton key={c.uid} actionKey={c.key} className="i-bare"><Card face={faceOf(c.face, c.uid)} w={props.w} h={Math.round((props.w * 279) / 200)} zone="reward" tips /></ActionButton>)}
+  </div>
 );
 
 const placeAt = (p: Props) => ({ size: p.box.size, phone: p.box.form === "phone", act: pageObs(p.model)?.run.act ?? 1 });
@@ -185,25 +115,16 @@ function Run(props: Dressed) {
   if (o?.screen.view === "board" && (off("rest") !== null || off("study") !== null)) return <><PassPage {...placeAt(props)} rest={off("rest")} study={off("study")} heals={o.screen.restHeals} /><Bar {...props} /></>;
   return (
     <>
-      {o !== null && (o.run.map === undefined ? <Body region="run" window={windowOf(props)}><Layer {...props} /></Body> : <Layer {...props} />)}
+      {o !== null && <Layer {...props} />}
       <Bar {...props} />
     </>
   );
 }
 
-/**
- * The run layer: the act's map where the run is travelled on one (the shell's RunMap, over the picture of the act's
- * place, `map/act<n>` in the art table), else the grid dug down through.
- */
+/** The act's map. */
 function Layer(props: Dressed) {
   const layer = layerOf(props.model);
-  if (layer.map === undefined)
-    return (
-      <div className="col" style={{ gap: 12, alignItems: "center" }}>
-        {layer.ahead !== undefined && <AheadRow ahead={layer.ahead} />}
-        <DigGrid layer={layer} />
-      </div>
-    );
+  if (layer.map === undefined) return null;
   const o = pageObs(props.model);
   return <Roofs map={layer.map} open={stopsOpen(props.model.legal)} size={props.box.size} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} />;
 }
@@ -246,22 +167,22 @@ function Reward(props: Dressed) {
         <Bar {...props} />
       </>
     );
+  // Where nobody sleeps, a boss's house: what is found there lies on a table.
   return (
     <>
+      <TablePage {...placeAt(props)} region="reward">
+        <div className="col" style={{ alignItems: "center", gap: props.box.form === "phone" ? 8 : 24 }}>
+          <Heading>{choice?.choice === "card" ? "Take a card" : "Take one"}</Heading>
+          {choice?.choice === "card" && <Offered w={props.box.form === "phone" ? 134 : 200} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
+          {relics.length > 0 && (
+            <div data-region="options" className="row" style={{ gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
+              {relics.map((r) => <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keep(r.relic)} width={offerWidth(relics.length)} take={{ title: `Take ${r.name}`, line: "It works for the rest of the night." }} moveOn="relic" />)}
+            </div>
+          )}
+          <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
+        </div>
+      </TablePage>
       <Bar {...props} />
-      <Body region="reward" window={windowOf(props)}>
-        <Heading>{choice?.choice === "card" ? "Take a card" : "Take one"}</Heading>
-        {choice?.choice === "card" && <Offered zone="reward" cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
-        {/* A relic offered (a harder fight's, a boss's, a prize's): its picture, name and what it does, the button that takes it. */}
-        {relics.length > 0 && (
-          <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
-            {relics.map((r) => (
-              <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keep(r.relic)} width={offerWidth(relics.length)} take={{ title: `Take ${r.name}`, line: "It works for the rest of the run." }} moveOn="relic" />
-            ))}
-          </div>
-        )}
-        <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
-      </Body>
     </>
   );
 }
@@ -323,21 +244,6 @@ function Fence(props: Dressed) {
 export function tileOf(deck: readonly { readonly uid: unknown; readonly name: string; readonly text: string }[], uid: number): number {
   const c = deck.find((x) => x.uid === uid);
   return (deck.find((x) => x.name === c?.name && x.text === c?.text)?.uid as number | undefined) ?? uid;
-}
-
-/** What a removal costs: the gold glyph and the number, and, where it leaves nothing to pay for, that it ends the visit. */
-export function Price(props: { readonly n: number; readonly ends: boolean }) {
-  const tip = useTip({ title: `Remove a card: ${props.n} gold`, line: props.ends ? "Pick a card of your deck to take it out. Then nothing here is left that you can pay for, so your visit ends." : "Pick a card of your deck to take it out." });
-  return (
-    <span className="col" style={{ alignItems: "center", gap: 2 }}>
-      <span {...tip} role="img" aria-label={`Remove a card for ${props.n} gold`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)" }}>
-        <Glyph name="junk" size={22} />
-        <Glyph name="gold" size={22} />
-        <span>{props.n}</span>
-      </span>
-      {props.ends && <span data-removal-ends="true">Ends your visit</span>}
-    </span>
-  );
 }
 
 /** What is done to a card of the deck at a table: improved, taken out, or doubled. */
