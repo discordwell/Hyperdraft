@@ -12,6 +12,7 @@ import { FIRST_TRAITS, FIRST_WORDS } from "./first.ts";
 import { HIT_WORDS, HURT_TRAITS } from "./hurt.ts";
 import { MOON_TRAITS } from "./moon.ts";
 import { MOVE_WORDS } from "./move.ts";
+import { ROUND_TRAITS } from "./round.ts";
 import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow } from "./rows.ts";
 import { TOLL_WORDS } from "./toll.ts";
 import { WRECK_TRAITS, WRECK_WORDS } from "./wreck.ts";
@@ -29,10 +30,11 @@ const families = () => ({
   bets: { foe: BET_WORDS },
   bottles: { foe: BOTTLE_WORDS },
   moon: { trait: MOON_TRAITS },
+  round: { trait: ROUND_TRAITS },
 });
 
 let joined: { readonly words: Readonly<Record<FoeWord, FoeWordRow>>; readonly traits: Readonly<Record<FoeTrait, FoeTraitRow>> } | null = null;
-const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...COPY_WORDS, ...BESIDE_WORDS, ...BET_WORDS, ...BOTTLE_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS, ...BESIDE_TRAITS, ...MOON_TRAITS } });
+const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...COPY_WORDS, ...BESIDE_WORDS, ...BET_WORDS, ...BOTTLE_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS, ...BESIDE_TRAITS, ...MOON_TRAITS, ...ROUND_TRAITS } });
 
 export const foeWordRow = (word: FoeWord): FoeWordRow => table().words[word];
 
@@ -56,7 +58,9 @@ export function asNow(ctx: TrainCtx, kind: string, foe: number): FoeData | null 
 }
 
 /** The rules of a foe's own, a sentence or two each: its badges' words. */
-export const foeTraitsSay = (data: FoeData, nameOf: (foe: string) => string): string[] => traitsOf(data).map((t) => table().traits[t].says(data, nameOf));
+export const foeTraitsSay = (data: FoeData, nameOf: (foe: string) => string): string[] => traitsOf(data).map((t) => foeTraitSays(data, t, nameOf));
+/** One of them alone. */
+export const foeTraitSays = (data: FoeData, t: FoeTrait, nameOf: (foe: string) => string): string => table().traits[t].says(data, nameOf);
 
 /** The same as its wiki page has them, each with the rest of its rule; where the badge says it in two lines, two of them. */
 export const foeTraitsTell = (data: FoeData, nameOf: (foe: string) => string): string[] =>

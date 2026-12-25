@@ -285,7 +285,7 @@ export function WillHit(props: { readonly layout: FightLayout; readonly wide: nu
 }
 
 /** A landing counted: `at` is beside her (the count's left, and the middle of its number), `unit` its size against a desk's, `on` whom she lands on, by uid: where its number stands on him, and `wide` the page. `thing`: where the place's own thing is, for a landing on that. */
-type Counted = { readonly landed: Landed | null; readonly obs: SkateObs; readonly at: Point; /** The Town Clock's dial, where it stands. */ readonly dial?: Point | null; readonly unit?: number; readonly on: (uid: number) => Point | null; readonly thing?: Point | null; readonly wide: number };
+type Counted = { readonly landed: Landed | null; readonly obs: SkateObs; readonly at: Point; /** The Town Clock's dial, where it stands. */ readonly dial?: Point | null; readonly unit?: number; readonly on: (uid: number) => Point | null; readonly thing?: Point | null; readonly wide: number; /** Where the first of them stands: what the multiplier is made of goes on in a second row before him. */ readonly until: number };
 
 /** The landing being counted, how it is played back and how far that is; null with none. */
 function useCount(props: Pick<Counted, "landed" | "obs">): { readonly p: Playback; readonly t: number; readonly level: Parameters<typeof playbackOf>[1] } | null {
@@ -296,14 +296,14 @@ function useCount(props: Pick<Counted, "landed" | "obs">): { readonly p: Playbac
   return landing === null || landing.tally.length === 0 ? null : { p: playbackOf(landing, level), t, level };
 }
 
-/** What a phone keeps where the count climbs: it is gone from her first trick until the blow. */
+/** What a phone keeps where the count climbs: it is gone from her first trick until the blow, or until the sum is gone from the thing it has landed on. */
 export function MakesRoom(props: Pick<Counted, "landed" | "obs"> & { readonly children: ReactNode }) {
-  const c = useCount(props), away = c !== null && c.t >= 0 && c.t < c.p.hit;
+  const c = useCount(props), away = c !== null && c.t >= 0 && c.t < c.p.hit + (props.landed!.thing === true ? ON_THING + GOES_OFF : 0);
   return <div data-makes-room={away ? "gone" : ""} style={{ transition: "opacity 120ms linear", ...(away ? { opacity: 0 } : {}) }}>{props.children}</div>;
 }
 
-/** How long the whole sum stands on a thing of the place it has landed on, ms at Normal: read, and gone before the first of what comes out of that. */
-const ON_THING = 340;
+/** How long the whole sum stands on a thing of the place it has landed on, ms at Normal: read, and gone before the first of what comes out of that; and how long it takes to go. */
+const ON_THING = 340, GOES_OFF = 160;
 
 /**
  * The count beside her. Nothing of it takes a press: a press anywhere skips to the blow.
@@ -315,14 +315,14 @@ export function LandingCount(props: Counted) {
   // On whom she hits, the shell draws it from the blow's own frame on. On a thing of the place it stands there a moment, all
   // she made, before that gives what it has; and one a card lands on them all goes off.
   const thing = props.landed.thing === true ? (props.thing ?? null) : null, on = level === "off" ? null : props.landed.foe === null ? thing : props.on(props.landed.foe);
-  const stays = on !== null && on === thing ? ON_THING : 0, goes = level === "off" || (on !== null && on !== thing) ? 0 : 160, gone = goes === 0 ? 0 : clamp01((t - p.hit - stays) / goes);
+  const stays = on !== null && on === thing ? ON_THING : 0, goes = level === "off" || (on !== null && on !== thing) ? 0 : GOES_OFF, gone = goes === 0 ? 0 : clamp01((t - p.hit - stays) / goes);
   if (t < 0 || t >= p.hit + stays + goes) return null;
   const u = props.unit ?? 1;
   const i = stepAt(p, t);
   const hour = p.steps.find((s) => s.hour !== undefined), far = hour === undefined ? 0 : (t - hour.at) / HOUR.flies + 1;
   return (
     <div data-landing-count="" aria-hidden="true" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", pointerEvents: "none", color: "var(--paper)", textShadow: INK_EDGE, whiteSpace: "nowrap", opacity: 1 - gone, transform: gone === 0 ? undefined : on === null ? `translateX(${Math.round(60 * gone * u)}px)` : `translateY(${Math.round(-30 * gone * u)}px)` }}>
-      {i === null ? <Whole p={p} t={t} u={u} wide={props.wide} at={props.at} on={on} still={level === "off"} /> : <Climb p={p} i={i} t={t} u={u} name={nameOf(props.obs, p.steps[i]!)} />}
+      {i === null ? <Whole p={p} t={t} u={u} room={props.until - props.at.x} wide={props.wide} at={props.at} on={on} still={level === "off"} /> : <Climb p={p} i={i} t={t} u={u} room={props.until - props.at.x} name={nameOf(props.obs, p.steps[i]!)} />}
       {hour !== undefined && props.dial != null && far > 0 && far < 1 && <HourFlies says={`${hour.hour}`} from={{ x: props.dial.x - props.at.x, y: props.dial.y - props.at.y }} to={{ x: 90 * u, y: 40 * u }} far={far} size={84 * u} ink="var(--game-spin)" />}
     </div>
   );
@@ -393,7 +393,7 @@ function Sum(props: { readonly s: SumSoFar; readonly px: number; readonly pop?: 
 }
 
 /** The count at one trick: its name and what it puts in, the sum so far, and what the multiplier is made of so far. */
-function Climb(props: { readonly p: Playback; readonly i: number; readonly t: number; readonly u: number; readonly name: string }) {
+function Climb(props: { readonly p: Playback; readonly i: number; readonly t: number; readonly u: number; /** How wide what the multiplier is made of may be. */ readonly room: number; readonly name: string }) {
   const { p, i, u } = props;
   const s = p.steps[i]!;
   const from = i > 0 ? p.steps[i - 1]! : p.landing.tally.length > p.steps.length ? p.landing.tally[p.landing.tally.length - p.steps.length - 1]! : { points: 0, times: 1, plain: 0 };
@@ -402,7 +402,7 @@ function Climb(props: { readonly p: Playback; readonly i: number; readonly t: nu
     <>
       {/* All of it over the sum, as over the whole one: under it lie the ring and the number of the place's own thing. */}
       <div className="display" style={{ position: "absolute", left: 0, bottom: 34 * u, display: "flex", flexDirection: "column", gap: 8 * u, fontSize: 20 * u, lineHeight: 1 }}>
-        {s.mark === undefined && s.parts.length > 0 && <SumParts parts={s.parts} glyph={18 * u} style={{ fontSize: 18 * u }} />}
+        {s.mark === undefined && s.parts.length > 0 && <SumParts parts={s.parts} glyph={18 * u} style={{ fontSize: 18 * u, flexWrap: "wrap", width: "max-content", maxWidth: props.room }} />}
         <div style={{ display: "flex", gap: 10 * u, alignItems: "baseline" }}>
           <span style={{ textTransform: "uppercase", letterSpacing: "0.04em" }}>{props.name}</span>
           {put > 0 && <span style={MULTIPLIED}>+{figure(put)}</span>}
@@ -435,7 +435,7 @@ function sumAt(p: Playback, t: number, o: { readonly u: number; readonly wide: n
  * The whole sum: the number she lands, the bigger the landing the bigger. Over a big one stands what it was made of. A small one is the number alone,
  * before her in the way she flies, and stays ahead of her. It ends on whom she hits.
  */
-function Whole(props: { readonly p: Playback; readonly t: number; readonly u: number; readonly wide: number; readonly at: Point; readonly on: Point | null; readonly still: boolean }) {
+function Whole(props: { readonly p: Playback; readonly t: number; readonly u: number; readonly wide: number; readonly room: number; readonly at: Point; readonly on: Point | null; readonly still: boolean }) {
   const { p, u, still } = props;
   const l = p.landing, made = madeOf(l);
   const last = l.tally.at(-1)!;
@@ -449,13 +449,13 @@ function Whole(props: { readonly p: Playback; readonly t: number; readonly u: nu
       {!phone && (big || still) && (
         <div style={{ position: "absolute", left: 0, bottom: px * 0.52, ...goes, display: "flex", flexDirection: "column", gap: 6 * u }}>
           {later.length > 0 && <span style={{ fontSize: 16 * u, lineHeight: 1 }}>{later.map((x) => x.words).join("  ")}</span>}
-          {last.parts.length > 0 && <SumParts parts={last.parts} glyph={18 * u} style={{ fontSize: 18 * u }} />}
+          {last.parts.length > 0 && <SumParts parts={last.parts} glyph={18 * u} style={{ fontSize: 18 * u, flexWrap: "wrap", width: "max-content", maxWidth: props.room }} />}
           {sum}
         </div>
       )}
       <div data-landing-sum={made} className="display" style={{ position: "absolute", left, top, fontSize: px, lineHeight: 1, transform: `translateX(${-50 * way}%) scale(${still ? 1 : slam(props.t - p.sum, 1.5) * grow})`, transformOrigin: `${50 * way}% 50%`, color: big ? "var(--game-spin)" : "var(--paper)" }}>
         {whole(made)}
-        {phone && (big || still) && sum !== false && <div style={{ position: "absolute", right: 0, bottom: "92%", ...goes }}>{sum}</div>}
+        {phone && (big || still) && sum !== false && <div style={{ position: "absolute", right: 0, bottom: "99%", ...goes }}>{sum}</div>}
       </div>
     </>
   );

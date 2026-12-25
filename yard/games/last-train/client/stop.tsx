@@ -126,7 +126,7 @@ export function stopPicture(o: LtObs, id: string): Staging | null {
   return picture === null ? null : painted(picture);
 }
 
-/** The Devil takes what is his (Act 3's opening): the carriages with his bills on let go by themselves and roll away behind the train, and he rides past, far off and dark against the sky: he wears his long black coat from here on, and no figure of him on his horse has it on. */
+/** The Devil takes what is his (Act 3's opening): the carriages with his bills on let go by themselves and roll away behind the train, and he rides past, far off and dark against the sky, in the long black coat he wears from here on. */
 export function collecting(o: LtObs): Staging | null {
   const was = o.road?.collected;
   if (was === undefined) return null;
@@ -143,7 +143,7 @@ export function collecting(o: LtObs): Staging | null {
   return {
     picture: backdropOf(3), low: 0.2, focus: 0.5,
     stood: [
-      { art: "enemy/devil_rider", x: 0.66, feet: 0.33, h: 0.08, dusk: 0.85 },
+      { art: "enemy/devil", x: 0.66, feet: 0.33, h: 0.08, dusk: 0.85 },
       ...train.map((f) => ({ ...f, x: f.x + back })),
       ...loose.map((f, i): Stood => ({ ...f, x: 0.72 + (f.x - from) * 1.2, tilt: (f.tilt ?? 0) + (i % 2 === 0 ? 2 : -2), goes: "loose" })),
     ],
@@ -512,6 +512,9 @@ export const givenUid = (it: string): number => (/^\d+$/.test(it) ? Number(it) :
 /** Said of a card with one of his bills on it, as it is about to leave the deck. */
 export const HIS_BILL = "The Devil's bill of sale goes on another card.";
 
+/** What the page has shown already once the card is picked, and would say as if it were done (mechanics/road/ask.ts `repent`). */
+const LEAVES = /^[^.]+ leaves your deck\./;
+
 /** On the button that gives the one picked: what is sold stands over it, and pays what the button says beside. */
 const takeWord = (name: string): string => (name.startsWith("Sell ") ? "Sell it" : name);
 
@@ -524,6 +527,8 @@ export function givenLaid(o: LtObs, given: readonly Given[]): readonly Laid[] {
     const asked = askedMark(g.way.asks);
     const pays = marks.find((m) => m.glyph === "gold")?.text;
     const billed = bills.includes(uid);
+    // A bill whose card leaves the deck goes on another (mechanics/road/bills.ts `rehang`).
+    const comes = [text, billed ? HIS_BILL : ""].filter((x) => x !== "").join(" ");
     return {
       uid,
       n,
@@ -532,8 +537,7 @@ export function givenLaid(o: LtObs, given: readonly Given[]): readonly Laid[] {
       berth,
       billed,
       ...(pays === undefined ? {} : { foot: <PaysTag text={pays} /> }),
-      // A bill whose card leaves the deck goes on another (mechanics/road/bills.ts `rehang`).
-      take: { word: takeWord(g.way.name), gone: [text, billed ? HIS_BILL : ""].filter((x) => x !== "").join(" "), price: [...(asked === null ? [] : [asked]), ...marks].map((m) => <MarkSaid key={m.glyph + m.text} mark={m} px={18} />) },
+      take: { word: takeWord(g.way.name), gone: comes, also: comes.replace(LEAVES, "").trim(), price: [...(asked === null ? [] : [asked]), ...marks].map((m) => <MarkSaid key={m.glyph + m.text} mark={m} px={18} />) },
     };
   };
   const deck = o.inner.run.deck.map((c) => c.uid as unknown as number);

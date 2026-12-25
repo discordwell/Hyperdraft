@@ -79,10 +79,11 @@ function lastBlow(shown: readonly (GameEvent | Block<GameEvent>)[]): Blow | null
   return blow;
 }
 
-/** All of them together, as they close in: said on a run lost to it, before "beat you" and by itself. */
-const CLOSING = "The foes closing in";
-/** What took her last health where it was no foe's own act, by what the line said as it fell. */
-const BLOWS: Readonly<Record<string, string>> = { [LINE_EV.rode]: CLOSING, [LINE_EV.closedIn]: CLOSING, [LINE_EV.heldLanded]: "Dead Hang", [LINE_EV.wipedOut]: "The pavement" };
+/** What took her last health where it was no foe's own act, by what the line said as it fell: its name, and the sentence for a run it ended. */
+type NoFoe = { readonly name: string; readonly says: string };
+/** All of them together, as they close in. */
+const CLOSING: NoFoe = { name: "The foes closing in", says: "They closed in." };
+const BLOWS: Readonly<Record<string, NoFoe>> = { [LINE_EV.rode]: CLOSING, [LINE_EV.closedIn]: CLOSING, [LINE_EV.heldLanded]: { name: "Dead Hang", says: "What was hanging landed on you." }, [LINE_EV.wipedOut]: { name: "The pavement", says: "You wiped out." } };
 
 type Foes = Extract<SkateObs["screen"], { readonly view: "encounter" }>["enemies"];
 /** The biggest of those who stand: he stands for the lot where they close in together. */
@@ -115,8 +116,10 @@ function endSaid(o: SkateObs, end: Committed<Shape> | null): Pick<RunSaid, "wher
   }
   const biggest = front(b.enemies);
   const own = blow.by?.src === "card" ? o.run.deck.find((c) => c.uid === (blow.by as { readonly card: unknown }).card) : undefined;
-  const name = own !== undefined ? cardLabel(own) : blow.by?.src === "relic" ? relics[blow.by.relic as keyof typeof relics]?.name : BLOWS[blow.said ?? ""];
-  return { where, by: name === undefined ? null : { name, foe: name === CLOSING && biggest !== undefined ? String(biggest.enemy) : null } };
+  const name = own !== undefined ? cardLabel(own) : blow.by?.src === "relic" ? relics[blow.by.relic as keyof typeof relics]?.name : undefined;
+  if (name !== undefined) return { where, by: { name, foe: null } };
+  const nobody = BLOWS[blow.said ?? ""];
+  return { where, by: nobody === undefined ? null : { ...nobody, foe: nobody === CLOSING && biggest !== undefined ? String(biggest.enemy) : null } };
 }
 
 /** The line she fell with, where it was worth something: one that wins it says so, and a small one is left out. */

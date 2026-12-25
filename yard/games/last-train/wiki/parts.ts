@@ -19,10 +19,11 @@ import type { FightKind } from "../content/fights/rows.ts";
 import { fight } from "../content/keys.ts";
 import { LEAN } from "../content/lean.ts";
 import { CHART } from "../content/map.ts";
-import { foeTraitsTell } from "../mechanics/train/foe-words/table.ts";
+import type { FoeTrait } from "../mechanics/train/foe-words/rows.ts";
+import { foeTraitSays, foeTraitsTell, traitsOf } from "../mechanics/train/foe-words/table.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/say.ts";
-import type { CaseData, Trouble } from "../mechanics/types.ts";
+import type { CaseData, FoeData, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 
 /**
@@ -64,10 +65,26 @@ const onBoth = (regular: string, hard: string): string => {
     return h === undefined || h === n ? n : `${n} (${h} on Hard)`;
   });
 };
+/** A sentence of what is so on Hard alone. */
+const onHardAlone = (x: string): string => `On Hard, ${x.charAt(0).toLowerCase()}${x.slice(1)}`;
+/** The rule of a thing a foe has of its own, as its badge says it in the first line, with Hard's numbers beside Regular's. */
+export const traitOnBoth = (foe: FoeKey, t: FoeTrait): string => {
+  const [regular, hard] = [FOES, HARD].map((all) => foeTraitSays(all[foe].data, t, (k) => one(FOES[k as FoeKey].name)).split("\n")[0]!) as [string, string];
+  return traitsOf(FOES[foe].data).includes(t) ? onBoth(regular, hard) : onHardAlone(hard);
+};
 /** What a foe's place does to the train, and a boss's own way with it. */
 export function foeParts(id: string): OwnPart[] {
-  const [regular, hard] = [FOES, HARD].map((all) => partsOf(id, all)) as [OwnPart[], OwnPart[]];
-  return regular.map((p, i) => ({ ...p, lines: p.lines.map((x, j) => onBoth(x, hard[i]!.lines[j]!)) }));
+  const both = FOES[id as FoeKey]?.data;
+  if (both === undefined) return [];
+  const [shared, alone] = split(HARD[id as FoeKey].data, both);
+  const [regular, hard] = [partsOf(id, FOES), partsOf(id, { ...HARD, [id]: { ...HARD[id as FoeKey], data: shared } })];
+  const onHard = foeTraitsTell({ at: both.at, ...alone }, String).map(onHardAlone);
+  return regular.map((p, i) => ({ ...p, lines: [...p.lines.map((x, j) => onBoth(x, hard[i]!.lines[j]!)), ...(i === 0 ? onHard : [])] }));
+}
+/** What a foe has of its own on Hard: what Regular's has too, and what it has there alone. */
+function split(hard: FoeData, regular: FoeData): readonly [FoeData, Partial<FoeData>] {
+  const parted = (alone: boolean) => Object.fromEntries(Object.entries(hard).filter(([k]) => Object.hasOwn(regular, k) !== alone));
+  return [parted(false) as FoeData, parted(true)];
 }
 function partsOf(id: string, FOES: Readonly<Record<FoeKey, Foe>>): OwnPart[] {
   const foe = FOES[id as FoeKey];
@@ -105,7 +122,7 @@ function partsOf(id: string, FOES: Readonly<Record<FoeKey, Foe>>): OwnPart[] {
   if (before !== undefined) lines.push(`It comes when ${inside(before.name)} falls, and the fight goes on.`);
   if (d.role === "hangman") {
     const hook = FOES.hook_car.name;
-    lines.push(`${foe.name} takes your back carriage late in Act ${foe.act}. Beat it, and that carriage comes home.`);
+    lines.push(`${foe.name} takes your back carriage as you come to day ${rowOf("a1-late")} of Act ${foe.act}, and the map shows where. Beat it, and that carriage comes home.`);
     lines.push(`Each carriage the ${hook} takes off your train gives ${inside(foe.name)} ${t.hangmanStep} Strength, until you beat the ${hook}.`);
   }
   return [{ title: "On the line", lines }];
@@ -219,7 +236,7 @@ export function runParts(): OwnPart[] {
         `The first day is always a fight. The last before the boss is always a station.`,
         `Each act has ${counted("pickup")} Pick-ups. ${HARD_ACTS.length === 3 ? "Every act has" : `Acts ${and(HARD_ACTS.map(String))} have`} ${counted("hard")} hard fights${HARD_ACTS.length === 3 ? "" : " each"}.`,
         `On day ${rowOf("a1-switch")} of Act 1, before your first fight, Buck climbs aboard with a carriage of his own. He brings three cards, and you may keep one. You start that fight with it in your hand.`,
-        `${bossNames(1).length > 1 ? `If ${inside(FOES.hangman.name)} is Act 1's boss, it takes your back carriage on day ${rowOf("a1-late")}.` : `On day ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage.`} Your train is one carriage short until you beat it.`,
+        `${bossNames(1).length > 1 ? `If ${inside(FOES.hangman.name)} is Act 1's boss, it takes your back carriage on day ${rowOf("a1-late")}, where the map has a sign for it.` : `On day ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage, where the map has a sign for it.`} Your train is one carriage short until you beat it.`,
       ],
     },
     {
