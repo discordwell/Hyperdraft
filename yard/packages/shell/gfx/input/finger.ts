@@ -185,15 +185,6 @@ export async function fightWhere<T>(page: Page, found: () => T | null, never?: (
   throw new Error("no scripted frame draws the fight at rest the spec needs");
 }
 
-/**
- * Whether the page draws the hand as name tabs, as a game does on a phone: no card in it says a word of its text, on this
- * frame or another (`fightWhere`'s `never`).
- */
-export const handOfTabs = (): boolean => {
-  const cards = [...document.querySelectorAll('[data-card-zone="hand"]')];
-  return cards.length > 0 && cards.every((c) => c.querySelector('[data-words="rules"]') === null);
-};
-
 /** The tag of a frame that shows a hand card picked up, with the card's uid behind it. */
 export const AIMED = "aim:";
 /** Whether a press on a card of this hand plays it at once, and picks none of them up (`fightWhere`'s `never`): a card answers a press, not to a question, and none has an aim control. */
@@ -249,7 +240,7 @@ export const skipPoint = (page: Page): Promise<Point> =>
 export const nowhere = (page: Page): Promise<Point | null> =>
   page.evaluate(() => {
     const takes = "a, button, input, select, summary, [role=button], [data-control], [data-action-key], [data-tip], [data-pick], [data-explain], [data-hand-card]";
-    for (const y of [0.03, 0.5, 0.25, 0.75, 0.97])
+    for (const y of [0.5, 0.25, 0.75, 0.97, 0.03])
       for (let x = 0.98; x > 0; x -= 0.04) {
         const at = document.elementFromPoint(x * innerWidth, y * innerHeight);
         if (at !== null && at.closest(takes) === null) return { x: x * innerWidth, y: y * innerHeight };

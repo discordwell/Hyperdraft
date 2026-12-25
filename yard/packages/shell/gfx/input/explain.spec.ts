@@ -3,7 +3,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { explainSpots, faultLines, hoverShows, nestedToWiki, rightClickHolds } from "../explain.ts";
+import { explainSpots, faultLines, hoverShows, keysHold, nestedToWiki, rightClickHolds } from "../explain.ts";
 import type { Point, Win } from "./finger.ts";
 import { ACT_MS, busy, fightWhere, moveOn, opened, pressable, revision, skipPoint } from "./finger.ts";
 import { ATTR } from "../../src/page.ts";
@@ -42,7 +42,7 @@ const centreOf = async (page: Page, sel: string): Promise<Point> => {
   return p;
 };
 
-test("every word, thing and card on a fight keeps the rules: shown on a hover, held by a right click, gone in, to the wiki", async ({ page }) => {
+test("every word, thing and card on a fight keeps the rules: shown on a hover, held by a right click and by the keys, gone in, to the wiki", async ({ page }) => {
   test.setTimeout(240_000);
   await opened(page);
   await anyFight(page);
@@ -50,7 +50,7 @@ test("every word, thing and card on a fight keeps the rules: shown on a hover, h
   // walk. The fixtures that mark are walked by name below (a trophy three deep, a word in a hand card).
   const spots = await explainSpots(page);
   test.skip(spots.thing + spots.word === 0, "nothing on this game's fight is marked: its client passes no terms and names no pages");
-  const faults = [...(await hoverShows(page)), ...(await rightClickHolds(page)), ...(await nestedToWiki(page))];
+  const faults = [...(await hoverShows(page)), ...(await rightClickHolds(page)), ...(await nestedToWiki(page)), ...(await keysHold(page))];
   expect(faultLines(faults)).toEqual([]);
 });
 
