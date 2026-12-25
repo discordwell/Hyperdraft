@@ -138,7 +138,8 @@ describe("what Hard adds in Acts 2 and 3", () => {
   it("is a harder blow on the page of each thing whose moves have one, and of no other", () => {
     const blow = (id: string): string[] => enemyParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each of its moves"));
     const says = (id: string): string => /hits ((?:up to )?\d+) harder(?: in Acts? [\d and]+)? from turn two on/.exec(blow(id)[0] ?? "")?.[1] ?? "nothing";
-    expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a2_director", "beast_a2_security", "beast_moth"].map(says)).toEqual(["3", ...GATE_WAYS.map((w) => String(risenBlowOf(w).blow ?? 3)), String(hardBlowOf(2, { key: "a2_boss", kind: "boss" }).blow), `up to ${hardBlowOf(2, { key: "a2_mid", kind: "middle" }).blow}`, "nothing"]);
+    const gate = hardBlowOf(3, { key: "a3_gate", kind: "boss" }).blow!;
+    expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a2_director", "beast_a2_security", "beast_moth"].map(says)).toEqual([String(gate), ...GATE_WAYS.map((w) => String(risenBlowOf(w).blow ?? gate)), String(hardBlowOf(2, { key: "a2_boss", kind: "boss" }).blow), `up to ${hardBlowOf(2, { key: "a2_mid", kind: "middle" }).blow}`, "nothing"]);
     // The ones who come in later too, those only Hard brings and those another calls.
     const met = (id: string) => cases.filter((c) => caseDataOf(game, c.id).oneHand === undefined && [...caseSlots(c).map((e) => e.enemy as string), ...(caseDataOf(game, c.id).calls ?? [])].includes(id));
     for (const e of Object.values(game.content.enemies)) if (met(e.id).length > 0) expect(blow(e.id).length, e.name).toBe(met(e.id).some((c) => sizeIn(game, c.id, e.id)?.asIs !== true && hardBlowIn(game, c, e.id, 1, 2) > 0) ? 1 : 0);
@@ -163,7 +164,7 @@ describe("what Hard adds in Acts 2 and 3", () => {
     const blows = (id: string) => caseParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each move"));
     expect(blows("beast_a2_desk")).toEqual([expect.stringContaining(`hits ${hardBlowOf(2, { key: "a2_desk", kind: "post" }).blow} harder from turn two on`)]);
     expect(blows("beast_a2_nets")).toEqual([]);
-    for (const way of ["chains", "fire"] as const) expect(blows(`beast_a3_gate_${way}`)).toEqual([`On Hard, each move of the Doorman's that hits you here hits 3 harder from turn two on, shared out over its hits, and ${risenBlowOf(way).blow} harder once he has come back.`]);
+    for (const way of ["chains", "fire"] as const) expect(blows(`beast_a3_gate_${way}`)).toEqual([`On Hard, each move of the Doorman's that hits you here hits ${hardBlowOf(3, { key: `a3_gate_${way}`, kind: "boss" }).blow} harder from turn two on, shared out over its hits, and ${risenBlowOf(way).blow} harder once he has come back.`]);
   });
 });
 
