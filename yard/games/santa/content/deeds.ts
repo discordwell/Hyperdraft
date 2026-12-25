@@ -299,9 +299,11 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
   playsHome: (es, _, { card }) => playsAtHome(es, card),
   refund: (es) => {
     const back = its(es).back, last = back.at(-1);
+    // Worked twice, or pasted: there is only so much to take back.
+    if (last === undefined) return;
     put(es, { back: back.slice(0, -1) });
     if (last === HALF) { put(es, { halves: its(es).halves + 1 }); return lends(es, HALF, 0); }
-    set(es, last == null ? { sack: now(es).sack + 1 } : { back: (now(es).back ?? []).filter((id) => id !== last) });
+    set(es, last === null ? { sack: now(es).sack + 1 } : { back: (now(es).back ?? []).filter((id) => id !== last) });
   },
   plug: (es, n, { target }) => { if (target !== null) hesitate(es, target); set(es, { more: now(es).more - n }); },
   stopAll: (es) => { for (const e of [...es.enc.enemies]) hesitate(es, e.uid); },

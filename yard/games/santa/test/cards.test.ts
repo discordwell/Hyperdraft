@@ -291,6 +291,12 @@ describe("a card of the second half", () => {
     }
   });
 
+  // Regression (an agent at the last house, 25 December 2026): worked twice, it put a present into the sack that nobody had opened.
+  it("puts back what was opened, and nothing more", () => {
+    const s = after(into("legacy", fill(5, "refund"), ["opus"]), OPEN), sack = (x: GameState): number => fightOf(x)!.sack;
+    expect(sack(play(s, "refund"))).toBe(sack(s) + 1);
+  });
+
   it("is taken out of the discard pile once a turn", () => {
     const s = play(into("clock", fill(5, "cherry", "cherry", "check")), "check"), first = play(s, "cherry"), took = after(first, { t: "chooseCard", card: enc(first).piles.discard[0]! } as Action);
     const again = play(play(took, "check"), "cherry");
