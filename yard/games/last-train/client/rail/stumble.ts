@@ -31,13 +31,13 @@ type Bears = { readonly nose?: Track; readonly trips?: Track; readonly sinks?: T
 /**
  * How far one blow sends it back and how far it is ever sent, shares of its height; how long it is on its way there, how
  * long until it has its feet again, and how long it then takes to be back; and the ways it has of taking it, one after
- * another.
+ * another. `under`: which of them is its way down, under what comes from over it.
  */
-type Way = { readonly back: number; readonly most: number; readonly drops: number; readonly stays: number; readonly regains: number; readonly bears: readonly Bears[] };
+type Way = { readonly back: number; readonly most: number; readonly drops: number; readonly stays: number; readonly regains: number; readonly under: number; readonly bears: readonly Bears[] };
 
 const WAYS: Readonly<Record<Stumbler, Way>> = {
   dog: {
-    back: 0.19, most: 0.36, drops: 90, stays: 290, regains: 700,
+    back: 0.19, most: 0.36, drops: 90, stays: 290, regains: 700, under: 0,
     bears: [
       // Its forelegs fold, its chest goes down on them, and it is up with a bound.
       { trips: [[0, 0.1], [70, 0.28, "out"], [170, 0.26], [310, 0, "in"], [380, -0.06, "out"], [480, 0, "in"]], down: [[0, 0], [270, 0], [370, -0.07, "out"], [490, 0, "in"]] },
@@ -48,7 +48,7 @@ const WAYS: Readonly<Record<Stumbler, Way>> = {
     ],
   },
   runner: {
-    back: 0.13, most: 0.26, drops: 90, stays: 270, regains: 700,
+    back: 0.13, most: 0.26, drops: 90, stays: 270, regains: 700, under: 0,
     bears: [
       // It catches him in the back of the knee, and he pitches forward over it.
       { nose: [[0, 4 * DEG], [50, 5 * DEG], [160, -14 * DEG, "out"], [230, -13 * DEG], [410, 2.5 * DEG, "out"], [520, 0]], sinks: [[0, 0.02], [160, 0.1, "out"], [340, 0]] },
@@ -57,7 +57,7 @@ const WAYS: Readonly<Record<Stumbler, Way>> = {
     ],
   },
   rider: {
-    back: 0.13, most: 0.25, drops: 110, stays: 290, regains: 740,
+    back: 0.13, most: 0.25, drops: 110, stays: 290, regains: 740, under: 1,
     bears: [
       // It goes up before and comes down hard.
       { nose: [[0, 5 * DEG], [120, 15 * DEG, "out"], [185, 14 * DEG], [310, -3 * DEG, "in"], [410, 0]], down: [[0, 0], [120, -0.03, "out"], [300, 0.02, "in"], [400, 0]] },
@@ -66,7 +66,7 @@ const WAYS: Readonly<Record<Stumbler, Way>> = {
     ],
   },
   man: {
-    back: 0.15, most: 0.26, drops: 130, stays: 250, regains: 800,
+    back: 0.15, most: 0.26, drops: 130, stays: 250, regains: 800, under: 1,
     bears: [
       // Back on his heels, forward past them, and he stands.
       { nose: [[0, 6 * DEG], [90, 15 * DEG, "out"], [150, 14 * DEG], [330, -6 * DEG, "even"], [470, 2 * DEG], [580, 0]], sinks: [[0, 0.01], [100, 0.04, "out"], [250, 0]] },
@@ -75,7 +75,7 @@ const WAYS: Readonly<Record<Stumbler, Way>> = {
     ],
   },
   machine: {
-    back: 0.11, most: 0.2, drops: 170, stays: 260, regains: 800,
+    back: 0.11, most: 0.2, drops: 170, stays: 260, regains: 800, under: 1,
     bears: [
       // Its nose goes up as it is thrown on its hind springs, and it nods itself still.
       { sinks: [[0, 0.035], [55, 0.085, "out"], [165, -0.028, "even"], [270, 0.03, "even"], [370, -0.01], [460, 0]], nose: [[0, 1.5 * DEG], [75, 3.5 * DEG, "out"], [220, -2 * DEG], [360, 1 * DEG], [480, -0.35 * DEG], [580, 0]] },
@@ -84,14 +84,14 @@ const WAYS: Readonly<Record<Stumbler, Way>> = {
     ],
   },
   boat: {
-    back: 0.04, most: 0.08, drops: 260, stays: 340, regains: 1300,
+    back: 0.04, most: 0.08, drops: 260, stays: 340, regains: 1300, under: 1,
     bears: [
       { nose: [[0, 0.7 * DEG], [160, 2.6 * DEG, "out"], [520, -1.5 * DEG], [900, 0.6 * DEG], [1250, 0]], down: [[0, 0.006], [190, 0.03, "out"], [560, -0.016], [950, 0]] },
       { nose: [[0, -0.5 * DEG], [180, -2.1 * DEG, "out"], [560, 1.4 * DEG], [980, 0]], down: [[0, 0.008], [150, 0.036, "out"], [500, -0.016], [860, 0]] },
     ],
   },
   flier: {
-    back: 0.14, most: 0.26, drops: 110, stays: 270, regains: 760,
+    back: 0.14, most: 0.26, drops: 110, stays: 270, regains: 760, under: 1,
     bears: [
       { down: [[0, 0.03], [120, 0.18, "out"], [190, 0.18], [470, -0.05, "even"], [620, 0]], nose: [[0, 4 * DEG], [110, 14 * DEG, "out"], [330, -6 * DEG], [520, 0]] },
       { down: [[0, 0.03], [140, 0.14, "out"], [420, -0.06, "even"], [600, 0]], nose: [[0, -5 * DEG], [120, -14 * DEG, "out"], [340, 6 * DEG], [540, 0]] },
@@ -134,8 +134,8 @@ const REACH = 1400;
 export class Stumbles {
   private readonly struck = new Map<FigureId, Struck>();
 
-  /** `amount` has got through to `f` at `t`. */
-  hit(f: Pick<StageFigure, "id" | "art" | "weight" | "rides">, amount: number, t: number): void {
+  /** `amount` has got through to `f` at `t`; `above`: from over it (rail/flies.ts). */
+  hit(f: Pick<StageFigure, "id" | "art" | "weight" | "rides">, amount: number, t: number, above = false): void {
     const aboard = f.rides !== undefined;
     const kind = stumblerOf(f.art, aboard);
     if (kind === null) return;
@@ -149,8 +149,10 @@ export class Stumbles {
     const most = way.most * (aboard ? ABOARD : 1);
     // The further back he is, the less of the next one he gives.
     s.to = s.from + way.back * (aboard ? ABOARD : 1) * hard * (0.82 + 0.36 * by(3)) * Math.max(0, 1 - s.from / most);
-    // Two of a kind begin with ways of their own, and nobody takes two running the same way.
-    const bears = way.bears[(Math.floor(hash01(f.id, 7) * way.bears.length) + n) % way.bears.length]!;
+    // Two of a kind begin with ways of their own, what comes from over one has it go down, and nobody takes two running the same way.
+    const [under, before] = [way.bears[way.under]!, s.knocks.at(-1)?.bears];
+    const turns = way.bears[(Math.floor(hash01(f.id, 7) * way.bears.length) + n) % way.bears.length]!;
+    const bears = above && before !== under ? under : turns !== before ? turns : way.bears[(way.bears.indexOf(turns) + 1) % way.bears.length]!;
     s.knocks = [...s.knocks.filter((k) => t - k.at < REACH).slice(-3), { at: t, hard: hard * (0.88 + 0.24 * by(4)), bears, slow: 0.88 + 0.28 * by(5) }];
     s.gathers = Number.POSITIVE_INFINITY;
     this.struck.set(f.id, s);
