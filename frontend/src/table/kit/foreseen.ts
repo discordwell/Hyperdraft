@@ -88,19 +88,13 @@ export function useArrival<T, F>(value: T, then: F | null, late: number | null):
   if (h.told !== says(then)) h.told = null; // another forecast, or none
   h.then = h.told === null ? then : null;
   while (h.due.length > 1 && h.due[1].at <= t) h.old = h.due.shift()!.value;
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const next = () => {
-      const { due } = held.current, now = performance.now(), counts = due.some(({ at }) => at <= now && now < at + WENT_MS), waits = due.find(({ at }) => at > now);
-      if (!counts && !waits) return;
-      timer = setTimeout(() => {
-        look();
-        next();
-      }, counts ? COUNTS_MS / COUNTS : waits!.at - now + 1);
-    };
-    next();
+  useEffect(() => { // after every picture, by what that one shows, another until one shows it at rest: on a slow machine the count was over before
+    // the clock for it began, and the purse with 3 of 4 paid stood at its first step, 3 (2026-12-24, SCP)
+    const next = h.due.find(({ at }) => t < at + WENT_MS);
+    if (!next) return;
+    const timer = setTimeout(look, next.at <= t ? COUNTS_MS / COUNTS : next.at - performance.now() + 1);
     return () => clearTimeout(timer);
-  }, [value]);
+  });
   const [first, more] = h.due, since = first ? t - first.at : Infinity, ahead = more ? null : h.then;
   if (since < 0) return { now: h.old, then: first.was, went: null, came: false };
   if (since >= WENT_MS) return { now: first && more ? first.value : value, then: ahead, went: null, came: false };

@@ -6,13 +6,14 @@ import { introSeen, markIntro } from '../../memory';
 import type { BoardProps } from '../../module';
 import type { Beat, Who } from '../../types';
 import { benchOf, hallOf } from './art';
+import { Begin, begins } from './Begin';
 import { Bench } from './Bench';
 import { Clock, Crane, isLifted, liftsMs, Plate, useLoad } from './Crane';
-import { BeforeHand, Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
+import { BeforeHand, Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, type Torn } from './Floor';
 import { isBlow, setsOut, strikesAs, timesOf, type Blow, type Clock as Times } from './beat';
 import { WhoBlocks } from './does';
 import { foresee, NOTHING } from './foresee';
-import { grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Homes, type Meets, type Spot } from './layout';
+import { coreAt, grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Homes, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { fetchForMatch, fetchPhotographs } from './pictures';
 import { Smash } from './Smash';
@@ -124,7 +125,7 @@ function useLasting<T extends { id: string }>(order: T | null, gives: boolean): 
 export function Board({ board: now, table }: BoardProps<Clankers>) {
   const play = usePlay<Clankers>();
   const { board, struck, there } = useStanding(now, table);
-  const [ref, hall] = useHall();
+  const [ref, hall] = useHall(), [opens, setOpens] = useState(() => begins(now, table));
   useCrowd(table);
   const { zone, hold, by, preview, bind } = play;
   const happening = !!table.beat || (!!table.coming && table.beats.length > 0);
@@ -253,6 +254,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <TheirStore board={board} hall={hall} />
       <Clock board={board} hall={hall} />
       <Smash board={board} hall={hall} places={places} cores={cores} struck={struck} met={met} />
+      {opens && <Begin board={board} hall={hall} onDone={() => setOpens(false)} />}
       <Plate hall={hall} words={words} tells={guards ? GUARD : words ? null : { name: board.active === 'you' ? 'Your turn' : 'Their turn' }} eyes={eyes} shop={shops[order ? 'foe' : board.active]} order={order} />
       <Crane board={board} hall={hall} places={places} homes={homes} aside={!!words || !!order} load={load} />
       <Bench board={board} hall={hall} />

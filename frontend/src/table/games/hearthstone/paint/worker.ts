@@ -5,6 +5,7 @@ import outlines from '../glass/outlines.json';
 import { cracks, disc, frost } from './over';
 import { blind, figure, leaded, lifted, type Edge, type Outline, type Shape } from './pane';
 import { carve, field, kiln, trough, type Opening } from './room';
+import { sourceOf } from './source';
 import { plain, words, type Mood } from './words';
 
 export type Job =
@@ -35,7 +36,7 @@ const paintings = new Map<string, Promise<Sheet>>();
 function painting(art: string): Promise<Sheet> {
   let there = paintings.get(art);
   if (!there) {
-    there = fetch(`${art}${art.includes('?') ? '&' : '?'}w=640`).then((r) => {
+    there = fetch(sourceOf(art)).then((r) => {
       if (!r.ok) throw new Error(`no picture: ${art}`);
       return r.blob();
     }).then((b) => createImageBitmap(b)).then(lifted);

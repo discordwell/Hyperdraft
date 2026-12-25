@@ -10,7 +10,9 @@
 /* whoever leads the deck, hewn into the floor behind that life (Relief.tsx): only light and shade, on whatever stone lies there */
 .yg-relief { position: absolute; left: 0; top: 0; z-index: -4; transform-origin: 0 0; pointer-events: none; user-select: none; max-width: none; opacity: .72; mask: linear-gradient(#000 calc(var(--foot) - 16%), transparent var(--foot)); }
 .yg-court[data-hews=''] .yg-relief, .yg-court[data-hews=foe] .yg-relief[data-side=foe] { opacity: 0; } /* they are still on their way (sinks.ts) */
+.yg-relief[data-late] { animation: yg-in .7s; } /* it was not there yet when the match was opened */
 .yg-leader { position: absolute; left: 0; top: 0; z-index: -2; max-width: none; transform-origin: 0 0; pointer-events: none; }
+.yg-leader-shade { opacity: 0; background: rgb(24 28 58 / .42); } /* he falls: his shadow runs to meet him */
 .yg-scars { position: absolute; inset: 0; z-index: -4; width: 100%; height: 100%; pointer-events: none; }
 .yg-scars path { fill: rgb(24 22 40 / .72); }
 .yg-scars[data-seen] g { animation: yg-scar .24s cubic-bezier(.1, .7, .3, 1); } /* it runs out from where the blow fell */
@@ -161,7 +163,7 @@
 .yg-grit[data-of=dust] { z-index: -1; }
 .yg-grit[data-of=chips] { z-index: 11; }
 .yg-grit i { position: absolute; will-change: transform, opacity; }
-.yg-puff { border-radius: 50%; background: radial-gradient(closest-side at 44% 36%, #fffaf0 0 30%, #f0e3c8 62%, transparent) , radial-gradient(closest-side, rgb(190 166 126 / .9) 60%, transparent); }
+.yg-puff { background: center / 100% 100% no-repeat; }
 .yg-ray { border-radius: 9px; background: linear-gradient(transparent, #fff8d8 30%, #ffd873 80%, transparent); }
 /* one of 2500 and more comes down (towers.ts) */
 .yg-nightfall { position: absolute; inset: 0; z-index: -3; background: rgb(22 18 56 / .5); pointer-events: none; }

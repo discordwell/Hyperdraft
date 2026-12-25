@@ -8,17 +8,18 @@ import { LARGE, PEOPLE_FILES, SMALL } from './Face';
 import decks from './decks.json';
 import { known, type Scp } from './types';
 
-const asked = new Set<string>();
-function fetchAhead(src: string) {
-  if (asked.has(src)) return;
-  asked.add(src);
-  const img = new Image();
-  img.src = src;
-  img.decode?.().catch(() => undefined);
+const asked = new Set<string>(), fetched = new Map<string, Promise<unknown>>();
+export function fetchAhead(src: string): Promise<unknown> {
+  const img = fetched.has(src) ? null : new Image();
+  if (img) {
+    img.src = src;
+    fetched.set(src, img.decode?.().catch(() => undefined) ?? Promise.resolve());
+  }
+  return fetched.get(src)!;
 }
 
 /** A painting as `Painting` will ask for it, at this width. */
-export const paintingAhead = (art: string, width: number) => fetchAhead(pic(art, width * (window.devicePixelRatio >= 1.5 ? 2 : 1)));
+export const paintingAhead = (art: string, width: number) => void fetchAhead(pic(art, width * (window.devicePixelRatio >= 1.5 ? 2 : 1)));
 
 /** How wide what lies in a cell is painted. */
 export const laidWidth = () => (window.innerWidth < 700 ? 240 : 270);

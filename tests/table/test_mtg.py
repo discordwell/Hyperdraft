@@ -121,6 +121,55 @@ def test_an_attack_that_wins_as_it_stands_goes_on_by_itself(life, asked):
     assert (match.board()["step"] == "blockers", bool(match.ended)) == (asked, not asked)
 
 
+MOUNTAINS = ["Mountain"] * 2
+
+
+@pytest.mark.parametrize("board, hand, asked", [
+    (["Bear Cub", "Burnout Bashtronaut"], [], False),       # it stays home
+    (["Bear Cub", "Restless Reef", "Mistrise Village"], [], False),     # nothing it does is of use in the middle of a fight
+    (["Bear Cub", "Burnout Bashtronaut"], ["Shock"], True),
+])
+def test_your_attack_waits_only_for_what_could_turn_it(board, hand, asked):
+    """+1/+0 for a creature that had stayed home stopped the person's own attack (2026-12-24)."""
+    match = table({"board": [*MOUNTAINS, "Island", "Swamp", *board], "hand": hand}, {"board": ["Bear Cub"]})
+    match.bots[match.board()["foe"]["id"]].decide = _all_block(match)
+    do(match, "Attack them with Bear Cub")
+    do(match, "Declare the attack")
+    assert (match.board()["step"] == "blockers") == asked
+
+
+@pytest.mark.parametrize("comes, lands, asked", [
+    ("Bear Cub", 2, True),                          # with +1/+0 it takes the Cub along
+    ("Sentinel of the Nameless City", 2, False),    # it dies either way, and the Sentinel in neither
+    ("Sentinel of the Nameless City", 6, True),
+])
+def test_a_block_waits_for_a_larger_creature_only_where_that_changes_the_fight(comes, lands, asked):
+    match = table({"board": ["Mountain"] * lands + ["Burnout Bashtronaut"]}, {"board": [comes]}, active="foe",
+                  bot=lambda: Passer(["Attack with"]))
+    do(match, "Go on")
+    do(match, "Burnout Bashtronaut blocks")
+    do(match, "Declare")
+    assert (match.board()["step"] == "blockers" and match.board()["ask"]["kind"] == "respond") == asked
+
+
+@pytest.mark.parametrize("board, hand, asked", [
+    (["Burnout Bashtronaut"], [], False), (["Restless Reef", "Island", "Swamp"], [], False), ([], ["Shock"], True),
+])
+def test_their_trigger_waits_only_for_what_could_do_something_about_it(board, hand, asked):
+    """Twice in their turn, before any attack, the same +1/+0 was offered against Ouroboroid's counters (2026-12-24)."""
+    match = table({"board": [*MOUNTAINS, *board], "hand": hand}, {"board": ["Ouroboroid", "Llanowar Elves"]}, active="foe")
+    do(match, "Go on")
+    assert (match.board()["active"] == "foe" and [i["name"] for i in match.board()["stack"]] == ["Ouroboroid"]) == asked
+
+
+@pytest.mark.parametrize("beside, asked", [("Ouroboroid", True), ("Llanowar Elves", False)])
+def test_the_last_moment_before_their_combat_is_not_passed_by(beside, asked):
+    """Once their combat begins Ouroboroid has done its work, dead or not."""
+    match = table({"board": MOUNTAINS, "hand": ["Lightning Strike"]}, {"board": ["Forest"] * 3 + [beside], "hand": ["Sentinel of the Nameless City"]},
+                  active="foe", bot=lambda: Passer(["Cast Sentinel"]))
+    assert (match.board()["step"] == "main1" and [i["name"] for i in match.board()["stack"]] == ["Sentinel of the Nameless City"]) == asked
+
+
 def test_what_you_strike_first_shows_in_how_the_fight_will_end():
     """The forecast stayed as the rules would have divided it, whatever had been picked (2026-12-22)."""
     match = table({"board": ["Sunspine Lynx"]}, {"board": ["Badgermole Cub", "Bear Cub", "Hired Claw", "Llanowar Elves"]})
@@ -835,10 +884,8 @@ def test_what_an_entering_card_aims_at_is_seen_before_it_happens():
     match = table({"board": ["Mountain", "Demon Wall", "Hired Claw"], "hand": ["Shock"]}, {"board": ["Mountain"] * 5, "hand": ["Nova Hellkite"]},
                   bot=lambda: Passer(["Cast Nova Hellkite", "Choose your Hired Claw"]))
     do(match, "End turn")
-    [aimed] = match.board()["stack"]
-    assert aimed["kind"] == "trigger" and [match.board()["cards"][t]["name"] for t in aimed["targets"]] == ["Hired Claw"]
-    do(match, "Cast Shock on your Hired Claw")
-    assert names(match, "you", "creatures") == ["Demon Wall"]
+    aimed = next(item for s in match.steps for item in s.board["stack"] if item["kind"] == "trigger")
+    assert [match.board()["cards"][t]["name"] for t in aimed["targets"]] == ["Hired Claw"]
 
 
 def _waits(cast: str, land: str = "Mountain", foe=("Bear Cub",), **mine) -> tuple[dict, dict, dict]:

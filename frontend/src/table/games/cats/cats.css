@@ -32,6 +32,7 @@
 .cats-thing { position: absolute; border-radius: 40%; }
 .cats-thing::after { display: none; }
 .cats[data-asking] .cats-thing[data-where=house] { pointer-events: none; }
+.cats-thing[data-crowd] { border-radius: 0; } /* the places of a crowd lie side by side, up to their corners */
 .cats-thing > * { pointer-events: none; } /* a cat is touched on its own box: its tail lies over its neighbour */
 .cats-upright { position: absolute; left: 0; top: 0; }
 .cats-act { position: absolute; width: 0; height: 0; transition: transform .16s cubic-bezier(.2, .8, .25, 1), translate .2s cubic-bezier(.2, .8, .25, 1), rotate .2s cubic-bezier(.2, .8, .25, 1); }
@@ -123,6 +124,7 @@
 .cats-sign[data-dim] .cats-tickets { opacity: 0; }
 .cats-sign[data-over] .cats-tickets { left: 0; top: calc(var(--up) * -1px); translate: -50% 0; scale: 1.25; } /* at the upper edge of the place: the cat that is carried hangs down over the sign */
 .cats[data-phone] .cats-sign[data-who=you][data-place-sign][data-aside] .cats-tickets { left: var(--aside); right: auto; translate: -50% 0; } /* clear of the cat that hangs from the finger */
+.cats[data-phone] .cats-sign[data-who=you][data-place-sign=bowl][data-aside] .cats-tickets { top: calc(var(--h) * -3.3); } /* and by her ear: beside her body there is less room there than "0 … +8" is wide */
 .cats-tickets { transition: opacity .14s; }
 .cats-score .cats-ticket { font-size: calc(var(--h) * .44); }
 .cats-score > :is(.cats-ticket, .cats-torn) { position: absolute; right: calc(var(--h) * -1.36); bottom: calc(var(--h) * .58); }
@@ -193,7 +195,7 @@
 .cats-patches { position: absolute; inset: 0; pointer-events: none; }
 .cats-patch-of { position: absolute; width: 0; height: 0; display: grid; place-items: center; place-content: center; animation: t-in .14s; transition: left .24s, top .24s; }
 .cats-patch-of[data-ghost] { opacity: .58; }
-.cats:not([data-asking]) .cats-patch-of .cats-patch { pointer-events: auto; }
+.cats:not([data-asking]) .cats-patch-of:not([data-crowd]) .cats-patch { pointer-events: auto; }
 .cats-patch[data-idle] { opacity: .5; }
 .cats:not([data-asking]) .cats-thing[data-where=house] .cats-patch { pointer-events: auto; } /* a cat that lies has it at its chest, half outside of its box: it is that cat's, and not the floor's */
 .cats-token { position: relative; flex: none; display: grid; place-items: center; filter: drop-shadow(0 4px 4px rgb(40 50 20 / .35)); animation: t-pop .2s; }

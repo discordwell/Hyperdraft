@@ -156,6 +156,8 @@ export interface Page<B extends Board = Board> {
   refused?: string | null;
   /** The move was made against an older step; look again. */
   late?: boolean;
+  /** The move was not made: it would lose you the match. Sent again as it is, it is made. */
+  loses?: boolean;
 }
 
 export type Preview<B extends Board = Board> = { ok: true; sure: boolean; board: B } | { ok: false; reason: string };

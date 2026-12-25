@@ -1,6 +1,6 @@
 /** A Pokémon in play: its card, standing up, with what is on it as it is now. The Active's attacks are pressed, or pulled at the other side, on the card itself. */
 import { createPortal } from 'react-dom';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
 import { Arrow, Painting, Thing, useArrival, usePlay } from '../../kit';
 import { isUnsure, type Move, type Who } from '../../types';
 import { stoodWith } from './beat';
@@ -28,7 +28,7 @@ export function Scan({ card, width, className = '' }: { card: Card; width: numbe
     e.currentTarget.style.backgroundImage = layers(painted(card.art, width))!; // a copy of this card takes it along
   };
   return (
-    <div className={`pk-scan ${className}`} style={{ '--kind': colour, backgroundImage: layers(here) } as CSSProperties} onLoadCapture={keep}>
+    <div className={`pk-scan ${className}`} data-rim={card.art?.startsWith('pokemon/swsh') ? 'yellow' : undefined} style={{ '--kind': colour, backgroundImage: layers(here) } as CSSProperties} onLoadCapture={keep}>
       {!here.length && <span className="pk-scan-plain"><b>{card.name}</b><i>{card.type ? <Glyph type={card.type} /> : card.kind === 'Supporter' ? <PersonSign /> : card.kind === 'Stadium' && <FlagSign />}</i><small>{card.stage ?? card.kind}</small></span>}
       <Painting art={card.art} width={width} alt="" />
     </div>
@@ -70,6 +70,7 @@ function Hp({ id, card, left }: { id: string; card: Card; left: number }) {
   return (
     <div className="pk-hp" data-health={health(now, hp)} data-change={!will ? undefined : will.sure > now ? 'good' : 'bad'} data-came={came ? '' : undefined} aria-label={`${now} of ${hp} HP${then ? `, would be ${says}` : ''}`}>
       <b ref={bind(`hp:${id}`)}>{now}</b>
+      {now < hp && !will && <small aria-hidden>/{hp}</small>}
       {will && <em data-went={then ? undefined : ''} data-last={will.sure === 0 ? '' : undefined}>{says}</em>}
       <span className="pk-hp-bar">
         <i data-cut="" style={{ width: `${share(now, hp)}%` }} />
@@ -318,8 +319,9 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
  * shows, and the big button uses it, or a second press here. One that only `finds` something is used by the first click: a mouse has read it. It is never used by a pull: that pulls the Pokémon.
  */
 function AbilityPlate({ move, by, label, says, finds, children, ...state }: { move: Move; by: string; label: string; says: string; finds?: boolean; children: ReactNode; className: string }) {
-  const { rest, make, bind, el, note, table: { moves } } = usePlay<PokemonBoard>(), { chosen, at: since, choose } = useChosen();
-  const own = useRef<HTMLDivElement | null>(null);
+  const { rest, make, bind, el, note, hold, table: { moves } } = usePlay<PokemonBoard>(), { chosen, at: since, choose } = useChosen();
+  const own = useRef<HTMLDivElement | null>(null), rose = useRef(-Infinity);
+  useLayoutEffect(() => { if (hold) rose.current = performance.now(); }, [hold]); // its Pokémon was taken up, and the box may have come under the pointer by that
   const from = useRef<Press | null>(null);
   const off = move.why_not !== null, pointed = chosen === move;
   const last = useRef(move);
@@ -356,7 +358,7 @@ function AbilityPlate({ move, by, label, says, finds, children, ...state }: { mo
           if (f.touch && moves.some((m) => m.source === by && m.why_not === null)) onPokemon(el(`thing:${by}`), f, e, 'tap');
           refuse();
         } else if (!pointed && (f.touch || !finds)) point();
-        else if (!pointed || performance.now() - since > AGAIN_MS) make(move);
+        else if (performance.now() - (pointed ? since : rose.current) > AGAIN_MS) make(move);
       }}
       onPointerCancel={() => { from.current = null; }}
       onKeyDown={(e) => {
@@ -456,6 +458,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
         {(card.under ?? []).map((_, i) => <span key={i} className="pk-under" style={{ '--under': (card.under?.length ?? 0) - i } as CSSProperties} />)}
         <Scan card={card} width={active ? FRONT : 150} />
         {instead && <Scan card={instead} width={active ? FRONT : 150} className="pk-becomes" />}
+        {active && <b className="pk-title" style={{ '--n': (instead ?? card).name.length } as CSSProperties} aria-hidden>{(instead ?? card).name}</b>}
         {tool && <span className="pk-tool" data-ghost={card.tool ? undefined : ''} {...(active && card.tool ? told(tool.name, tool.text) : undefined)}><Painting art={tool.art} width={150} /></span>}
         {active ? <Strikes id={id} card={card} whose={evolves && !evolves.open ? 'foe' : whose} /> : <AbilityTag id={id} card={card} active={false} />}
         {active && evolves && !evolves.open && <div hidden><Strikes id={id} card={evolves.is} whose={whose} /></div>} {/* what it can do from now on has its place already: the frame asks for what lies nowhere */}

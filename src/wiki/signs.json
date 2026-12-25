@@ -81,7 +81,7 @@
   "mtg": {
     "under": {"Beside it stands what an attack, or the card you hold, will leave of it": "Beside a player’s life: what will be left"},
     "signs": {
-      "{open}": ["Open: it has mana for you"], "{closed}": ["Closed: it is tapped"], "{plate:3/3:grown}": ["Green: more than printed"], "{plate:2/1:hurt}": ["Red: less, or damage it has taken"], "{after:3/1}": ["Above it: what it will be"],
+      "{open}": ["Open: it has mana for you"], "{closed}": ["Closed: it is tapped"], "{fetches}": ["With an arrow: it gives no mana"], "{plate:3/3:grown}": ["Green: more than printed"], "{plate:2/1:hurt}": ["Red: less, or damage it has taken"], "{after:3/1}": ["Above it: what it will be"],
       "{falls}": ["It will die"], "{doesCounter}": ["It is countered and does not happen"], "{doesAim}": ["It does something else"], "{dawn}": ["The turn begins"], "{dusk}": ["The turn ends"], "{mine}": ["Red flag: the match stops there in your turn"],
       "{theirs}": ["Blue flag: it stops there in theirs"], "{staff}": ["Opens the steps of a turn"]
     },

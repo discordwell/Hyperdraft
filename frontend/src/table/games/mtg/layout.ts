@@ -224,14 +224,16 @@ export function rows(list: Body[], row: Row, step: number): [string, Spot][] {
 /** Where one more finds a place among those who stand, and nobody moves for it: at the free end, where somebody has gone, before two larger ones a little
  *  smaller, or behind them; what is least in the way, and nothing written ever lies on what is written. Null: there is none. */
 export function joins(b: Body, stood: readonly (readonly [Body, Spot])[], row: Row): Spot | null {
-  const isFar = (s: Spot) => row.rise > 0 && s.y < row.y - row.rise / 2, crowded = stood.some(([, s]) => s.close), gap = Math.max(0, ...stood.map(([, s]) => (s.close && s.room) || 0)) || (row.x1 - row.x0) / 5;
+  const isFar = (s: Spot) => row.rise > 0 && s.y < row.y - row.rise / 2, crowded = stood.some(([, s]) => s.close);
+  // Over a row that is no crowd there is room for one as large as the largest in it (2026-12-24: on a phone a dragon was half as large as the goblin it flew over).
+  const gap = Math.max(0, ...stood.map(([, s]) => (s.close && s.room) || 0)) || Math.max((row.x1 - row.x0) / 5, ...stood.map(([o, s]) => o.w * s.k));
   const air = b.air ?? 0, k0 = Math.max(...stood.map(([, s]) => s.k)), end = Math.max(...stood.map(([o, s]) => s.x + (o.w * s.k) / 2)), numbers = (o: Body, s: Spot) => (s.bare ? o.bare : o.tag);
   let best: { cost: number; spot: Spot } | null = null;
   for (const far of row.rise > 0 ? [false, true] : [false]) {
     const same = stood.filter(([, s]) => isFar(s) === far), other = stood.filter(([, s]) => isFar(s) !== far);
     const full: Spot = far || crowded ? inRank(b, 0, far, row, gap) : { x: 0, y: row.y, k: Math.min(k0, Math.max(Math.min(k0, row.k), (row.tall ?? row.y) / b.h), (row.y - air - HEM) / (b.h - air)), z: 16 };
     for (const part of far ? [1, 0.8] : [1, 0.9, 0.8, 0.7, 0.6]) for (const bare of b.bare < b.tag ? [false, true] : [false]) {
-      const k = full.k * part, w = b.w * k, own = bare ? b.bare : b.tag, half = Math.max(own, w * 0.86) / 2;
+      const k = full.k * part, w = b.w * k, own = bare ? b.bare : b.tag, half = Math.max(own, w * 0.86, w - 12) / 2; // on a phone the board ends 6 behind the row
       for (let x = row.x0 + half; x <= row.x1 - half + 1; x += 6) {
         let cost = (1 - part) * 1.2 + (bare ? 0.2 : 0) + (crowded ? (far !== !!b.air ? 0.15 : 0) : Math.abs(x - w / 2 - end) * 0.0004 + (far ? 0.5 : 0)), room = 2 * Math.min(x - row.x0, row.x1 - x) + own;
         const over = (o: Body, s: Spot) => Math.max(0, ((w + o.w * s.k) / 2) * 0.92 - Math.abs(x - s.x)) / Math.min(w, o.w * s.k);

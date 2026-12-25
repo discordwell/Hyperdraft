@@ -1131,8 +1131,9 @@ def on_chain(d: Duel, seat: int, cid: str, picks: tuple) -> None:
 
 def aim(d: Duel, seat: int, cid: str, what: str, options: list, then: str, *, may: bool = False) -> None:
     """A monster's effect picks a card and is on the chain with it, so that a card about to be hit can still answer.
-    ``then(d, seat, cid, picks)`` does it."""
-    choose(d, seat, cid, what, options, "aimed", seat, cid, then, may=may)
+    ``then(d, seat, cid, picks)`` does it. Where only cards of ``seat``'s own are left to hit, it may let it be: Raiza put
+    his player's own card on the deck, and nobody had been asked (the owner's critic, 2026-12-25)."""
+    choose(d, seat, cid, what, options, "aimed", seat, cid, then, may=may or all(d.side(o) == seat for o in options))
 
 
 @step

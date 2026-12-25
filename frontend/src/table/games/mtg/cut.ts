@@ -37,10 +37,10 @@ export const championOf = (deck: string): { name: string; looks: 'left' | 'right
   return name && looks ? { name, looks, flies: !!CUTS[name]?.airy } : null;
 };
 
-/** The colours of mana a land makes; none for one that makes only colourless, or none at all. */
+/** The mana a land makes: its colours, 'C' where it is of none, and nothing for a land that makes none and is only given up for another one. */
 export function manaOf(card: Card | undefined): Dye[] {
-  const own = landColour(card?.name);
-  if (own) return [own];
-  const says = [...(card?.text ?? '').matchAll(/\bAdd ([^.]*)/g)].map((m) => m[1]).join(' ');
-  return (['W', 'U', 'B', 'R', 'G'] as const).filter((c) => says.includes(`{${c}}`));
+  const own = [...(card?.line ?? '').split(' '), card?.name].flatMap((word) => landColour(word) ?? []); // a Passage is of the type that was chosen for it
+  if (own.length) return [...new Set(own)];
+  const says = [...(card?.text ?? '').matchAll(/\bAdd ([^.]*)/g)].map((m) => m[1]).join(' '), dyes = (['W', 'U', 'B', 'R', 'G'] as const).filter((c) => says.includes(`{${c}}`));
+  return dyes.length || (card?.text && !says) ? dyes : ['C'];
 }
