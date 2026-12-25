@@ -360,10 +360,10 @@ const still = () => quiet(() => (store.passing || store.waits || store.turning =
 // seconds later than it could.
 const clear = taken.then(() => Promise.race([still().then(() => ahead.first(() => storyAhead(store))), goneOn]));
 holdUntil(clear);
+// Before the pictures of the pages after it their small copies, which stand in for each until it is here.
+keepSmall(game.art.small, clear);
 void taken.then(() => {
   if (game.wiki?.frame !== undefined) followAddress((place) => wiki.open(place));
-  // Before the pictures of the pages after it their small copies, which stand in for each until it is here.
-  void clear.then(() => keepSmall(game.art.small));
   const pages = (soon: boolean): void => {
     wantPages();
     if (soon) game.wiki?.near?.();

@@ -496,14 +496,16 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
  * template, which asks for nothing until that script puts them in the page: the title's own pictures come before them.
  * `next`: what is asked for as soon as the title stands, before both: its letters, which would share the line with it from
  * the head. Each link says what its file weighs, for whoever tells how far they have come. `besides`: what a run's first page
- * needs that is no part of the script (node/first-files.ts), behind them.
+ * needs that is no part of the script (node/first-files.ts), behind them; and before those what the page has such a link for
+ * already (node/small.ts).
  */
 export function withStart(html: string, script: string, next: readonly string[] = [], kbOf: NonNullable<Built["kbOf"]> = () => 0, besides: readonly FirstFile[] = []): string {
-  const scripts: string[] = [];
+  const scripts: string[] = [], links: string[] = [];
   const weighed = (link: string): string => link.replace(/ href="([^"]+)"/, (at, url: string) => `${at} ${WEIGHS}="${Math.round(kbOf(url))}"`);
   const bare = html.replace(/\s*<(?:script type="module" crossorigin src="([^"]+)"><\/script>|link rel="modulepreload"[^>]*>)/g, (tag: string, start?: string) => (scripts.push(weighed(start === undefined ? tag.trim() : `<link rel="modulepreload" crossorigin ${LATER} href="${start}">`)), ""));
+  const own = bare.replace(new RegExp(`\\s*<link [^>]*${BESIDES}[^>]*>`, "g"), (link) => (links.push(weighed(link.trim())), ""));
   const behind = besides.map(({ url, part }) => weighed(`<link rel=${part ? '"modulepreload" crossorigin' : '"preload" as="script"'} ${BESIDES} href="${url}">`));
-  return bare.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${next.join("")}<template ${LATER}>${scripts.join("")}${behind.join("")}</template>\n  </body>`);
+  return own.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${next.join("")}<template ${LATER}>${scripts.join("")}${links.join("")}${behind.join("")}</template>\n  </body>`);
 }
 
 /** The script that stands them, whole in itself, as an inline script may hold it. Null: a page that waits without a title. */

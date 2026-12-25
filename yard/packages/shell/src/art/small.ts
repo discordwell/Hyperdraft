@@ -50,27 +50,27 @@ function tell(): void {
 }
 
 /**
- * Takes the game's small copies, those it chose or else the ones the build made: asks for the first sheet now, and for each
- * other once the page waits for no picture, or for one of its copies.
+ * Takes the game's small copies, those it chose or else the ones the build made: asks for the first sheet now (a built page
+ * has it already, node/small.ts), and for each other after `then`, once the page waits for no picture, or for one of its copies.
  */
-export function keepSmall(small?: Small): void {
+export function keepSmall(small?: Small, then: Promise<unknown> = Promise.resolve()): void {
   chosen = small !== undefined;
-  if (small !== undefined) take(small);
+  if (small !== undefined) take(small, then);
   else if (typeof document !== "undefined") {
     const list = document.querySelector<HTMLMetaElement>(`meta[name="${SMALL_LIST}"]`)?.content;
     // Beside this script, which may come from another place than the page.
-    if (list !== undefined) void fetchList(new URL(list, import.meta.url).href);
+    if (list !== undefined) void fetchList(new URL(list, import.meta.url).href, then);
   }
 }
 
 /** The build's own list. One that does not come is not asked for again: every painting comes without it too. */
-async function fetchList(url: string): Promise<void> {
+async function fetchList(url: string, then: Promise<unknown>): Promise<void> {
   const over = askFor(url, false);
   try {
     const got = await fetch(url);
     if (!got.ok) return;
     const list = (await got.json()) as readonly SmallSheet[];
-    take({ sheets: list.map((s) => ({ ...s, url: new URL(s.url, url).href })), address: (key) => key });
+    take({ sheets: list.map((s) => ({ ...s, url: new URL(s.url, url).href })), address: (key) => key }, then);
   } catch {
     // The line is down, or the build is gone from there.
   } finally {
@@ -78,7 +78,7 @@ async function fetchList(url: string): Promise<void> {
   }
 }
 
-function take(small: Small): void {
+function take(small: Small, then: Promise<unknown>): void {
   sheets = small.sheets.map((s) => s.url);
   small.sheets.forEach((s, sheet) => {
     for (const one of s.of.split(";")) {
@@ -87,7 +87,7 @@ function take(small: Small): void {
       if (url !== null) places.set(url, { sheet, at: at.map(Number) as unknown as Place["at"] });
     }
     if (typeof Image === "undefined") return;
-    void (sheet === 0 ? Promise.resolve() : quiet()).then(() => ask(sheet));
+    void (sheet === 0 ? Promise.resolve() : then.then(() => quiet())).then(() => ask(sheet));
   });
 }
 
