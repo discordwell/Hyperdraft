@@ -14,16 +14,17 @@ import { OpensWith } from "../src/opening.ts";
 import { testDir } from "../../tmp/src/test.ts";
 import { game } from "../../../games/stub-map/content/index.ts";
 import { fixture } from "./contract/fixture.ts";
+import { gifted } from "./habits-cases.ts";
 import { ownLock } from "./own-lock.ts";
 
 ownLock();
 
 const flags = (f: string) => parseFlags(splitFlags(`--game stub-map ${f}`));
 const untimed = ({ seconds: _s, botSeconds: _b, ...row }: RunRow) => row;
-/** Three runs of the player `f` names. */
-const rows = (g: Game, f: string) => {
+/** Runs of the player `f` names. */
+const rows = (g: Game, f: string, seeds: readonly number[] = [1, 2, 3]) => {
   const { spec, overrides } = flags(f);
-  const task: Task = { game: gameRefOf(manifestOf("stub-map")), spec, seeds: [1, 2, 3], difficulty: "hard", overrides };
+  const task: Task = { game: gameRefOf(manifestOf("stub-map")), spec, seeds, difficulty: "hard", overrides };
   return runTaskWith(g, task).rows.map(untimed);
 };
 const kit = async (player: string, laid: Laid = {}) => {
@@ -32,8 +33,9 @@ const kit = async (player: string, laid: Laid = {}) => {
 };
 
 describe("the same start gives the same run", () => {
-  it("whoever is asked, and on the workers as on one thread", async () => {
-    for (const f of ["--bot greedy --habits full", "--bot t2 --beam 2 --max-nodes 4"]) expect(rows(game, f)).toEqual(rows(game, f));
+  it("whatever was played before it, and on the workers as on one thread", async () => {
+    // The gifted game's gift is remembered by the player with habits, for that run alone.
+    for (const [g, f] of [[gifted, "--bot greedy --habits full"], [game, "--bot t2 --beam 2 --max-nodes 4"]] as const) expect(rows(g, f)).toEqual([1, 2, 3].flatMap((n) => rows(g, f, [n])));
     const task: Task = { game: gameRefOf(manifestOf("stub-map")), spec: { bot: "greedy" }, seeds: [1, 2, 3], difficulty: "hard", overrides: flags("").overrides };
     const pooled = await runPool([task, { ...task, seeds: [4, 5] }], 2);
     expect(pooled.map((r) => r!.rows.map(untimed))).toEqual([task, { ...task, seeds: [4, 5] }].map((t) => runTaskWith(game, t).rows.map(untimed)));
@@ -76,10 +78,12 @@ describe("what is asked for reaches the runs", () => {
     expect(["scaffold_heavy", "scaffold_brace", "scaffold_strike"].map(opened)).toEqual(["takeCard:scaffold_heavy", "takeCard:scaffold_brace", "skipCard"]);
   });
 
-  it("a player without what another has: the blind one, one held to a choice, one with a habit less", async () => {
+  it("a player that differs from another by its name, or by what is laid on it", async () => {
+    const cards = join(testDir("yard-as-asked-"), "cards.json");
+    writeFileSync(cards, JSON.stringify({ v: 1, game: game.content.name, runs: 400, none: 1, worth: {} }));
     const went = async (player: string, laid?: Laid) => (await kit(player, laid)).map((r) => [r.day, r.fights.map((f) => [f.case, f.turns, f.hpOut])]);
     const greedy = await went("--bot greedy");
-    for (const [player, laid] of [["blind", {}], ["--bot greedy", { habits: "full" }], ["--bot greedy", { turned: "never go to fight" }]] as const) expect(await went(player, laid), JSON.stringify([player, laid])).not.toEqual(greedy);
+    for (const [player, laid] of [["blind", {}], ["--bot t2 --beam 2 --max-nodes 4", {}], ["--bot greedy", { cards }], ["--bot greedy", { habits: "full" }], ["--bot greedy", { turned: "never go to fight" }]] as const) expect(await went(player, laid), JSON.stringify([player, laid])).not.toEqual(greedy);
   });
 });
 

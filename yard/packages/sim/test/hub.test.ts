@@ -2,11 +2,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, HubOffer, Mechanic, RunState, Sim } from "@yard/core";
-import { cloneState, legalAction, newRun, observe, seed, step } from "@yard/core";
+import { choosingAt, cloneState, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { BotSpec } from "../src/index.ts";
 import { makeBot, publicModel } from "../src/index.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { MASON, fixture } from "./contract/fixture.ts";
+import { eitherRest, onMap, pick, withModule } from "./habits-cases.ts";
 
 /** The scaffold with a god who offers a curse that leaves the hero on 1 health, worth so much by the module's own word, and a raise beside it. */
 const offering = (worth: number): Game => {
@@ -70,4 +71,17 @@ it("a module's act is taken at a card reward too", () => {
   s.run.mech = { ...s.run.mech, cairn: { act: s.run.act, stones: 2 * MASON } };
   const { legal } = observe(fixture, s);
   expect(takes(fixture, s, { bot: "greedy" })).toBe(legal.find((l) => l.action.t === "mech")!.key);
+});
+
+// 22 December 2026, Mothlight's warm bed: weighed as a rest that betters cards, it lost to every heal, and no run slept in one.
+it("a better bed beside a rest is paid for by a player who is hurt, and by no other", () => {
+  const inn = withModule(eitherRest, {
+    id: "inn",
+    hub: {
+      menu: (g: Game, run: RunState): HubOffer[] => (choosingAt(g, run) === null ? [] : [{ payload: "bed", name: "A warm bed", price: "70 gold", gives: "all your health", instead: true, heals: { hp: run.maxHp - run.hp, gold: 70 } }]),
+      apply: () => null,
+    },
+  } as unknown as Partial<Mechanic> & { readonly id: string });
+  const at = (share: number) => pick(inn, onMap(inn, "rest", ["fight"], share), "--bot greedy") === "mech:inn:bed";
+  expect([at(0.2), at(1)]).toEqual([true, false]);
 });

@@ -49,14 +49,15 @@ describe("the whole habits", () => {
   });
 
   // 23 December 2026, Last Train's auctions: each "Sell" gave money and could be left, so card after card went as a gift.
-  it("take a gift, and no trade for one", () => {
+  // 22 December 2026: a gift that stays on offer was taken again at every stop.
+  it("take a gift once, and no trade for one", () => {
     const sale = withModule({ ...stubMap, content: { ...stubMap.content, relics: { cup: { id: relicId("cup"), name: "Cup", rarity: "common", passives: { triggers: [], statics: [] } } } } } as unknown as Game, {
       id: "sale",
       hub: {
         menu: (_g: Game, run: RunState): HubOffer[] => [
           ...Object.keys(run.deck).map((uid) => ({ payload: `card:${uid}`, name: `Sell card ${uid}`, price: "20 gold", gives: "20 gold" })),
           ...run.relics.map((id) => ({ payload: `relic:${id}`, name: `Sell ${id}`, price: "50 gold", gives: "50 gold" })),
-          ...(run.gold < 1000 ? [{ payload: "purse", name: "A Purse", price: "all but 1 health", gives: "1000 gold" }] : []),
+          { payload: "purse", name: "A Purse", price: "all but 1 health", gives: "1000 gold" },
         ],
         apply: ({ state: { run } }: Sim, _s: unknown, payload: string) => {
           const [what, id] = payload.split(":");
@@ -70,24 +71,26 @@ describe("the whole habits", () => {
     } as unknown as Partial<Mechanic> & { readonly id: string });
     const onward: Bot = { name: "onward", reset: () => {}, decide: (obs) => ({ key: (obs.legal.find((l) => l.action.t === "travel") ?? obs.legal[0]!).key, steps: 0, search: null }) };
     const at = onMap(sale, "fight", ["fight", "rest"], 1);
+    const bot = new HabitBot(sale, onward, "full", { make: () => onward });
     const goes = (gold: number): string => {
       const s = { ...at, run: { ...at.run, gold, relics: [relicId("cup")] } };
-      return new HabitBot(sale, onward, "full", { make: () => onward }).decide(observe(sale, s), publicModel(sale, s)).key;
+      return bot.decide(observe(sale, s), publicModel(sale, s)).key;
     };
     expect([goes(0), goes(1000)]).toEqual(["mech:sale:purse", expect.stringMatching(/^travel:/)]);
   });
 
   /** Guards played in a run's first fight and after it, against foes whose hits go past Block by a rule in their data. */
-  const guards = (module: string, says: boolean): readonly [boolean, number] => {
+  const guards = (module: string, says: "nothing" | "a trait" | "a mark"): readonly [boolean, number] => {
     const [id, dummy] = Object.entries(stubMap.content.enemies)[0]! as [string, EnemyDef];
-    const swing = { ...dummy.pattern.actions[0], effect: [{ op: "attack" as const, amount: 9, times: 1 }] };
-    const foe = { ...dummy, pattern: { ...dummy.pattern, actions: [swing], then: { kind: "cycle", order: [swing.id] } }, mech: { [module]: { sly: true } }, ...(says ? { traits: [{ id: "sly", name: "Sly", says: "Its hits go past Block." }] } : {}) } as EnemyDef;
+    const swing = { ...dummy.pattern.actions[0], effect: [{ op: "attack" as const, amount: 9, times: 1, ...(says === "a mark" ? { flags: ["sly"] } : {}) }] };
+    const foe = { ...dummy, pattern: { ...dummy.pattern, actions: [swing], then: { kind: "cycle", order: [swing.id] } }, mech: { [module]: says === "a mark" ? { own: { word: "sly" } } : { sly: true } }, ...(says === "a trait" ? { traits: [{ id: "sly", name: "Sly", says: "Its hits go past Block." }] } : {}) } as EnemyDef;
     const other: EnemyDef = { ...dummy, id: "scaffold_other" as EnemyDef["id"], mech: { [module]: {} } };
     const game = withModule({ ...stubMap, content: { ...stubMap.content, enemies: { [id]: foe, [other.id]: other } } } as Game, {
       id: module,
+      hitWords: (_g, flag) => (flag === "sly" ? "Sly" : null),
       beforeBlock: (es, _s, hit) => {
         const from = hit.source.src === "enemy" ? es.enc.enemies.find((e) => hit.source.src === "enemy" && e.uid === hit.source.enemy) : undefined;
-        return { pass: hit.amount, block: from === undefined || (enemyDef(es.game.content, from.enemy).mech?.[module] as { sly?: true }).sly !== true };
+        return { pass: hit.amount, block: from === undefined || (!hit.flags.includes("sly") && (enemyDef(es.game.content, from.enemy).mech?.[module] as { sly?: true }).sly !== true) };
       },
     });
     const n = [0, 0];
@@ -100,7 +103,20 @@ describe("the whole habits", () => {
 
   // The promise that a player goes by what the page shows, 23 December 2026: a rule the page does not say is met first.
   // 24 December 2026, Last Train: its badges said what a foe brings, and the player walked into it for a whole fight.
+  // 23 December 2026, Pelagic: a rule that looked for its mark in a foe's moves, shown to the player without it, never ended.
   it("do not know a foe's rule the page does not tell till a fight with it is over, and know one it tells", () => {
-    expect([guards("sea", false), guards("sea", true), guards("train", false)]).toEqual([[true, 0], [false, 0], [false, 0]]);
+    expect([guards("sea", "nothing"), guards("sea", "a trait"), guards("train", "nothing"), guards("sea", "a mark")]).toEqual([[true, 0], [false, 0], [false, 0], [false, 0]]);
+  });
+
+  // 22 December 2026: the game refused a card aimed at a foe no card can be aimed at, which the page does not say, and the
+  // run stopped with an error.
+  it("find a rule out from a play the game refuses, and play on", () => {
+    const [id, dummy] = Object.entries(stubMap.content.enemies)[0]! as [string, EnemyDef];
+    const shy: EnemyDef = { ...dummy, id: "scaffold_shy" as EnemyDef["id"], hp: 6, mech: { sea: { shy: true } } };
+    const cases = Object.fromEntries(Object.entries(stubMap.content.cases).map(([k, c]) => [k, { ...c, enemies: [{ ...c.enemies[0]!, enemy: shy.id }, ...c.enemies] }]));
+    const { mechanics } = stubMap.rules;
+    const aimable: Mechanic["aimable"] = (es, _s, uid) => (enemyDef(es.game.content, es.enc.enemies.find((e) => e.uid === uid)!.enemy).mech?.["sea"] as { shy?: true } | undefined)?.shy !== true;
+    const game = { ...stubMap, content: { ...stubMap.content, cases, enemies: { [id]: dummy, [shy.id]: shy } }, rules: { ...stubMap.rules, mechanics: { ...mechanics, defining: { ...mechanics.defining, aimable } } } } as Game;
+    play(game, player(game, "--bot t2 --habits full"), 1, () => {});
   });
 });

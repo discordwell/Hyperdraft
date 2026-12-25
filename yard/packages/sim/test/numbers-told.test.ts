@@ -38,6 +38,19 @@ it("a run's log books each card offered and taken, and every play", () => {
   expect(told.fights.reduce((n, f) => n + f.play.plays, 0)).toBe(plays.length);
 });
 
+// 11 December 2026: an offer was counted once more for each act of the game's module taken on its screen.
+it("a card offered is counted once, whatever else is done on its screen", () => {
+  const stats = newStats();
+  let [offered, acts] = [0, 0];
+  playMeasuredRun(fixture, 3, makeBot(fixture, { bot: "greedy" }), stats, { ...RUN_DEFAULTS, onStep: ({ before: { screen }, action }) => {
+    if (screen.screen !== "reward" || screen.queue[0]?.choice !== "card") return;
+    if (action.t === "mech") acts++;
+    else offered += screen.queue[0].options.length;
+  } });
+  expect(acts).toBeGreaterThan(0);
+  expect(Object.values(stats.cards).reduce((n, c) => n + c.offered, 0)).toBe(offered);
+});
+
 // 22 December 2026, Delve!: of an offer of two cards at once a run was counted as taking one.
 it("a pair of cards taken at once is counted as two", () => {
   const [look, heavy] = ["look", "heavy"].map((c) => cardId(`scaffold_${c}`)) as [ReturnType<typeof cardId>, ReturnType<typeof cardId>];

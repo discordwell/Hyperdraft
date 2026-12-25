@@ -14,6 +14,14 @@ import { draftTakenUp, flagsTakenUp, measuredAs, routeTakenUp, wonMore } from ".
 const YARD = join(import.meta.dirname, "../../..");
 const read = (file: string): string => readFileSync(join(YARD, "packages/sim/players", file), "utf8");
 
+/** A checkout that knows one game, "toy", and its strongest player. */
+function yardOf(its: Pick<Strongest, "player" | "tried">): string {
+  const yard = testDir("yard-strongest-");
+  mkdirSync(join(yard, "packages/sim/players"), { recursive: true });
+  writeFileSync(join(yard, "packages/sim/players/strongest.json"), JSON.stringify({ games: { toy: { build: "abc", wins: { won: 34, of: 60 }, ...its } } }));
+  return yard;
+}
+
 // 23 December 2026, Delve!: a trial was written down on another name than the player's, and what it won was laid on nobody.
 it("each game's trials are of the player it has now, and the numbers they were won by are kept", () => {
   for (const [id, s] of Object.entries((JSON.parse(read("strongest.json")) as { games: Record<string, Strongest> }).games)) {
@@ -32,18 +40,17 @@ it("each game's trials are of the player it has now, and the numbers they were w
 
 // 23 December 2026, Last Train: beside a person's run stood nobody, for by its bare name no player there ended a run.
 it("a player set beside a person's run is played as it was measured on that game", () => {
-  expect(["strongest", "expert"].map((n) => measuredAs(YARD, "last-train", n))).toEqual(["strongest --bot t2 --max-steps 5000", "expert"]);
-  expect(measuredAs(YARD, "no-such-game", "strongest")).toBe("strongest");
+  const yard = yardOf({ player: "strongest --bot t2" });
+  expect(["strongest", "habits", "expert"].map((n) => measuredAs(yard, "toy", n))).toEqual(["strongest --bot t2", "habits --bot t2", "expert"]);
+  expect(measuredAs(yard, "another", "strongest")).toBe("strongest");
 });
 
 it("a road or a draft is laid on the player that won more by it, on that game, and on no other nor by an unsure trial", () => {
-  const yard = testDir("yard-strongest-");
-  mkdirSync(join(yard, "packages/sim/players"), { recursive: true });
   const won: Tried = { laid: "--draft trials", on: "strongest --bot t2", build: "abc", pairs: 60, own: 21, with: 34, points: 21.7, interval: [8.4, 34.9], p: 0.004 };
   const priced: Tried = { ...won, laid: "--route priced-rests", numbers: "route/toy.json" };
   const unsure = { points: 8, interval: [-5, 21] as const, p: 0.3 };
   const laid = (tried: readonly Tried[], { player = "strongest --bot t2", game = "toy", build = "abc" } = {}) => {
-    writeFileSync(join(yard, "packages/sim/players/strongest.json"), JSON.stringify({ games: { toy: { player: "strongest", build: "abc", wins: { won: 34, of: 60 }, tried } } }));
+    const yard = yardOf({ player: "strongest", tried });
     return [draftTakenUp(yard, game, player), routeTakenUp(yard, game, { player, build })?.name ?? null];
   };
   expect(laid([won, priced])).toEqual(["trials", "priced-rests"]);

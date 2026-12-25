@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, EnemyDef, EnemyId, FlagId, Game, GameState, Mechanic } from "@yard/core";
-import { addEnemy, caseId, cloneState, defeatEnemy, legalAction, loseForRun, loseHp, observe, settle, step } from "@yard/core";
-import type { BotSpec } from "../src/index.ts";
-import { EVAL_WEIGHTS, encounterState, evaluate, makeBot, publicModel, simIn } from "../src/index.ts";
+import { addEnemy, caseId, cloneState, defeatEnemy, legalAction, loseForRun, loseHp, newRun, observe, seed, settle, step } from "@yard/core";
+import type { Bot, BotSpec } from "../src/index.ts";
+import { EVAL_WEIGHTS, LOOKAHEAD_DEFAULTS, encounterState, evaluate, makeBot, optionValues, publicModel, simIn } from "../src/index.ts";
 import { ORDINARY } from "../src/clock.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
@@ -129,5 +129,14 @@ describe("a fight that need not be lost is lived through", () => {
     const game = { ...chips, content: { ...chips.content, acts } } as unknown as Game;
     const s = fight(game, { foe: 13, deck: [...ten("heavy").slice(0, 1), ...ten("strike").slice(0, 4)] });
     expect(played(game, s, 1).cards.slice(0, 2)).toEqual(["strike", "heavy"]);
+    // Nor does a fight tried ahead come out as if the card were still there.
+    const first: Bot = { name: "first", reset: () => {}, decide: (obs) => ({ key: obs.legal[0]!.key, steps: 0, search: null }) };
+    const ahead = (g: Game) => {
+      const at = { ...newRun(g, { seed: seed(5), difficulty: "regular" }), screen: { screen: "board" } } as GameState;
+      return optionValues(g, publicModel(g, at), [observe(g, at).legal.find((l) => l.action.t === "walkBeat")!.action], first, { ...LOOKAHEAD_DEFAULTS, samples: 1, horizon: 0, boss: false })[0]!.mean;
+    };
+    const { defining } = game.rules.mechanics;
+    const kept = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: { ...defining, playedTo: (es: EncSim) => (es.enc.piles.exhausted.length > 0 ? null : "exhausted") } } } } as Game;
+    expect(ahead(game)).toBeLessThan(ahead(kept));
   });
 });

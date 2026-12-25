@@ -7,6 +7,7 @@ import { noir } from "@yard/content-noir";
 import type { Bot, BotSpec } from "../src/index.ts";
 import { BOT_DEFAULTS, LOOKAHEAD_DEFAULTS, T2_DEFAULTS, encounterState, makeBot, optionValues, publicModel, rolloutBot, searchTurn, tier0Step } from "../src/index.ts";
 import type { RunSearchBot } from "../src/run-search.ts";
+import { TrialDraftBot } from "../src/trial-draft.ts";
 import { game as map } from "../../../games/stub-map/content/plan.ts";
 import { cairn, fixture } from "./contract/fixture.ts";
 import { BIG, CALL, GUARD, LOOK, PEEK, PICK, SWING, smithyGame, smithyTurn } from "./ways-game.ts";
@@ -106,4 +107,17 @@ it("the road is priced past fights met before and past a module's own stop", () 
   bot.reset();
   bot.decide(observe(game, at), publicModel(game, at));
   expect(bot.last!.ways.map(({ key, w }) => [key, Number.isFinite(w)])).toEqual([["travel:1a", true], ["travel:1b", true]]);
+});
+
+// 22 December 2026: a fight tried for a card on offer broke off with an error of the game's own, and took the run with it.
+it("a trial fight the game breaks off says nothing of a card, and the run goes on", () => {
+  const cases = Object.fromEntries(Object.entries(map.content.cases).map(([id, c]) => [id, { ...c, enemies: ["nobody"] }]));
+  const faulty = { ...map, content: { ...map.content, cases } } as unknown as Game;
+  const card = { choice: "card", options: Object.keys(map.content.cards).filter((c) => c.endsWith("heavy")).map((c) => ({ card: c, tier: 0 })) };
+  const s = { ...between(map), screen: { screen: "reward", queue: [card], later: [], followUps: [], bossClosed: false } } as unknown as GameState;
+  const own = makeBot(faulty, { bot: "greedy" });
+  const trials = new TrialDraftBot(faulty, own, BOT_DEFAULTS);
+  trials.reset();
+  const [obs, model] = [observe(faulty, s), publicModel(faulty, s)];
+  expect(trials.decide(obs, model).key).toBe(own.decide(obs, model).key);
 });
