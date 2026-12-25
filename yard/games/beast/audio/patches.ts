@@ -1042,6 +1042,12 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 700, to: 160, q: 0.7, attack: 0.001, peak: 0.6 });
     for (let i = 0; i < 3; i++) steel(s, 0.05 + i * s.vary(0.07, 0.1), 150 + i * 62, 0.7 - i * 0.1, 0.2 - i * 0.04);
   }, 2),
+  // All of his own weight on the floor, where he lands or slams: low, soft and short, and nothing rings.
+  "floor.thud": fx(420, -5, (s) => {
+    thump(s, 0, s.vary(54, 0.05), 0.2, 0.9);
+    s.burst({ at: 0, dur: 0.13, type: "lowpass", freq: 260, to: 90, q: 0.7, attack: 0.003, peak: 0.5 });
+    rumble(s, 0.03, 0.3, 62, 40, 0.3);
+  }, 2),
   // Block up: he ducks, a quick whoosh down.
   "block.up": fx(220, -5, (s) => {
     s.burst({ at: 0, dur: 0.16, type: "bandpass", freq: 2400, to: 500, q: 1.4, attack: 0.004 });

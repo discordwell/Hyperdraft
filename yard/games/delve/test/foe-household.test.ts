@@ -13,6 +13,7 @@ import { hasOf } from "../mechanics/course/foes/index.ts";
 import { KEEP, keepsakeId } from "../mechanics/course/keepsakes.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
+import { NOISE } from "../mechanics/types.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, press, stateOfFoe } from "./helpers/foe-fight.ts";
@@ -104,6 +105,19 @@ describe("the King's Miner lays his pick on her course", () => {
         const f = foeFight([MINER], [], { hard: on, len: 6, before: (es) => void changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, rise) });
         const n = Math.min(30, from + rise), t = asShown(f);
         expect([headOf(f)?.text, picks(t), t.lost], `Rise ${rise}`).toEqual([`Pick ${n}`, [[4, n]], n]);
+      }
+  });
+
+  // Regression (2026-12-24): nine cards that make walls and Guard held 30 a turn, and the fight at The Miners had no end on Regular.
+  it("on Regular the most it can be grows by the dark's own steps once it has drawn in, and on Hard it stays", () => {
+    for (const [still, most] of [[5, 30], [6, 31], [7, 33], [8, 37], [9, 45]] as const)
+      for (const hard of [false, true]) {
+        const f = foeFight([MINER], [], { hard, len: 6, before: (es) => {
+          (es.enc.mech![NOISE] as { still?: number }).still = still;
+          changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, 255);
+        } });
+        const n = hard ? 30 : most, t = asShown(f);
+        expect([headOf(f)?.text, picks(t), t.lost], `${still} Works`).toEqual([`Pick ${n}`, [[4, n]], n]);
       }
   });
 

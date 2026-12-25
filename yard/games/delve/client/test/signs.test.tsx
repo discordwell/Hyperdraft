@@ -55,7 +55,8 @@ describe("the signs on the page", () => {
 
   it("hold what a foe does in the Work and in its turn, with the number that will happen", () => {
     const { f, lays, at } = pageOf({
-      fired: (x, b) => void (b.block === 0 && (x.sign("spear", { card: b.card! }, 12), x.strike(12, ["reach"]))),
+      beside: { n: [12, 12], flags: ["reach"] },
+      fired: (x, b) => void (b.block === 0 && x.strike("spear", { card: b.card! })),
       after: (x) => x.sign("comes", { block: 1 }),
     }, ["pick"]);
     expect(signsOf(at(lays))).toEqual([{ foe: f.foes[0], kind: "spear", on: { card: lays[0]!.uid }, n: 12 }, { foe: f.foes[0], kind: "comes", on: { block: 1 } }]);
