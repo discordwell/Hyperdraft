@@ -78,7 +78,7 @@ export const ROOM_INKS = {
   brass_lift: { deep: "#0f0b12", steel: "#a8906c", light: "#fff0cc", signal: "#ffb070" },
   curtain: { deep: "#160916", steel: "#b05868", light: "#ffe8b8", signal: "#ffb878" },
   shadow_board: { deep: "#1e0b0a", steel: "#c87850", light: "#fff0c8", signal: "#ffc080" },
-  rat_hole: { deep: "#18140a", steel: "#b8b070", light: "#ffe8a8", signal: "#ffa848" },
+  name_plate: { deep: "#18140a", steel: "#b8b070", light: "#ffe8a8", signal: "#ffa848" },
   copier: { deep: "#0c122c", steel: "#6a84d0", light: "#e8fff0", signal: "#8cffc0" },
   night_shift: { deep: "#180e0e", steel: "#a87a54", light: "#fff0cc", signal: "#ffc880" },
   spare_room: { deep: "#0e1624", steel: "#8cacc4", light: "#fff0dc", signal: "#ffa898" },

@@ -4,14 +4,15 @@ import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 
 // The Post Room (2026-12-23): pigeonholes over a red wall, the chute from upstairs that nobody has stopped, and what came down
-// it. Under the lamp stands the one parcel that has not been called for. It has holes to breathe by, and a tail.
+// it. Under the lamp stands the one parcel that has not been called for: brown paper and string, in the exact shape of a small
+// robot (2026-12-24). Now and then it tries its arm.
 
 const { deep, light, signal } = ROOM_INKS.post_room;
 
-/** The parcel under the lamp: the middle of its foot, its half width, how tall; the bench it stands on. */
-const BOX = { x: -546, foot: 598, half: 168, tall: 250 } as const, LAMP = { x: -546, y: 178 } as const;
-/** Where the tail comes out, and how long a piece of it is. */
-const TAIL = { x: BOX.x + 128, y: BOX.foot - 150 } as const;
+/** The parcel under the lamp: the middle of its foot, its half width; the bench it stands on. */
+const BOX = { x: -546, foot: 598, half: 168 } as const, LAMP = { x: -546, y: 178 } as const;
+/** The shoulder of the arm it tries. */
+const SHOULDER = { x: BOX.x + 74, y: BOX.foot - 158 } as const;
 
 /** A parcel: kraft paper, its near side, its top, tape or string, a stamp without a picture. */
 function parcel(b: Brush, x: number, foot: number, w: number, h: number, paper: readonly [string, string, string], tied: "tape" | "string", stamp: string): void {
@@ -54,29 +55,39 @@ function heaps(b: Brush, pen: Pen, random: () => number): void {
   ] as const) placed(pen, x, foot, a, 1, () => parcel(b, 0, 0, w, h, KRAFT[k], random() > 0.5 ? "tape" : "string", STAMPS[Math.floor(random() * 4)]!));
 }
 
-/** The one under the lamp. */
+/** Kraft paper pulled tight round a part of it: the paper, its lit side, a fold or two. */
+function wrapped(b: Brush, way: string, x: number, y: number, folds: readonly (readonly [number, number, number, number])[] = []): void {
+  b.form(b.across(-90, 90, "#f2c484", "#d09450", "#8f5830"), way, x, y, 1, ["#1c0a0c", 7]);
+  for (const [ax, ay, bx, by] of folds) { b.stroke("#8a5430", 4, [x + ax, y + ay], [x + bx, y + by]); b.stroke("#ffdca4", 2, [x + ax + 3, y + ay + 2], [x + bx + 3, y + by + 2]); }
+}
+/** String, tied tight. */
+function tied(b: Brush, ...points: readonly (readonly [number, number])[]): void { b.stroke("#5a1c18", 8, ...points); b.stroke("#e85a48", 4, ...points); }
+/** An arm of it from the shoulder at 0,0, held out and up, and the pincer at its end, every bit of it wrapped. */
+function arm(b: Brush): void {
+  wrapped(b, "M-6 -14L62 -46L74 -20L6 16Z", 0, 0, [[18, -14, 40, -30]]);
+  wrapped(b, "M58 -30C52 -58 66 -84 94 -92L104 -78C92 -72 86 -62 88 -52C98 -52 106 -58 110 -70L124 -62C122 -34 100 -14 74 -12Z", 0, 0, [[72, -30, 82, -44]]);
+  tied(b, [54, -46], [70, -12]);
+}
+
+/** The one under the lamp: a head like a box, set on crooked, a body like a bigger one, two short legs. Nobody has asked what is in it. */
 function box(b: Brush, pen: Pen): void {
-  const { x, foot, half, tall } = BOX, top = foot - tall;
+  const { x, foot, half } = BOX;
   b.rect(x - 330, foot, 660, 24, "#1c0a0c"); b.rect(x - 326, foot + 3, 652, 16, b.shade(foot, foot + 20, "#e0a070", "#8a4c34"));
   for (const dx of [-300, 276]) b.rect(x + dx, foot + 22, 24, FLOOR - foot - 22, "#5a2c22");
-  b.oval(x + 10, foot + 6, half + 34, 9, "#1c0a0c90");
-  parcel(b, x, foot, half * 2, tall, ["#f0c080", "#d09450", "#8a5430"], "tape", "#5aa0a8");
-  // The holes were made from outside; the long tears beside them were not.
-  for (const [dx, dy] of [[-122, 158], [-92, 176], [-104, 134], [-74, 150], [-118, 192]] as const) { b.oval(x + dx, top + dy, 9, 9, "#2a1008"); b.oval(x + dx + 1, top + dy + 2, 7, 6, "#080304"); }
-  pen.lineCap = "round";
-  for (const [dx, dy] of [[-24, 128], [2, 118], [28, 124]] as const) { b.shape("#2a1008", [x + dx, top + dy], [x + dx + 7, top + dy + 34], [x + dx + 2, top + dy + 74], [x + dx - 5, top + dy + 32]); b.stroke("#ffe0a8", 2, [x + dx + 6, top + dy + 12], [x + dx + 8, top + dy + 36], [x + dx + 4, top + dy + 66]); }
-  // String round it twice, and once more to be sure.
-  for (const [ax, ay, bx, by] of [[-half, 96, half, 84], [-half, 214, half, 222]] as const) { b.stroke("#5a1c18", 8, [x + ax, top + ay], [x + bx, top + by]); b.stroke("#e85a48", 4, [x + ax, top + ay - 1], [x + bx, top + by - 1]); }
-  b.oval(TAIL.x, TAIL.y, 24, 21, "#2a1008"); b.oval(TAIL.x + 1, TAIL.y + 2, 20, 17, "#080304");
-}
-/** The tail, from its root at 0,0 out to the right and down: rings, and a tuft at its end. */
-function tail(b: Brush, pen: Pen): void {
-  const way = "M0 0C40 -34 92 -20 98 26C104 72 70 96 96 128C110 146 140 142 150 122", path = new Path2D(way);
-  pen.lineCap = "round";
-  for (const [c, w] of [["#160a14", 32], ["#6a9a8c", 23]] as const) { pen.strokeStyle = c; pen.lineWidth = w; pen.stroke(path); }
-  pen.save(); pen.setLineDash([13, 17]); pen.lineCap = "butt"; pen.strokeStyle = "#2c4c54"; pen.lineWidth = 23; pen.stroke(path); pen.restore();
-  pen.strokeStyle = "#d0f0d870"; pen.lineWidth = 5; pen.save(); pen.translate(-3, -6); pen.stroke(path); pen.restore();
-  b.form("#e8764a", "M-16 8C-26 -12 -12 -34 8 -46C6 -30 16 -30 24 -40C26 -20 20 4 2 14Z", 152, 122, 1, ["#160a14", 6]);
+  b.oval(x + 6, foot + 6, half - 20, 9, "#1c0a0c90");
+  wrapped(b, "M-26 -58H26L30 -4C30 2 44 0 46 6H-32Z", x - 44, foot - 2, [[-10, -40, -4, -14]]);
+  wrapped(b, "M-26 -58H26L30 -4C30 2 50 -2 54 6H-32Z", x + 44, foot - 2, [[4, -44, 8, -18]]);
+  placed(pen, x - 78, foot - 150, 0.5, 1, () => { pen.scale(-1, 1); arm(b); });
+  wrapped(b, "M-84 -76C-40 -84 40 -84 84 -74L78 62C40 72 -40 72 -78 64Z", x, foot - 118, [[-60, -56, -34, -40], [58, 40, 34, 24], [-66, 44, -40, 34]]);
+  // Its chest: something round is under the paper there.
+  pen.strokeStyle = "#a86c38"; pen.lineWidth = 5; pen.beginPath(); pen.arc(x, foot - 118, 34, 0, Math.PI * 2); pen.stroke();
+  tied(b, [x - 82, foot - 120], [x - 34, foot - 112], [x + 34, foot - 116], [x + 81, foot - 124]); tied(b, [x - 2, foot - 196], [x + 3, foot - 118], [x, foot - 50]);
+  b.oval(x + 1, foot - 116, 9, 8, "#e85a48"); tied(b, [x + 2, foot - 118], [x + 22, foot - 138], [x + 32, foot - 126], [x + 4, foot - 116]); tied(b, [x, foot - 118], [x - 20, foot - 140], [x - 30, foot - 126], [x - 2, foot - 116]);
+  placed(pen, x + 8, foot - 196, 0.12, 1, () => {
+    wrapped(b, "M-14 -16H14V10H-14Z", 0, 0);
+    wrapped(b, "M-62 -92C-20 -98 24 -98 62 -92L60 -16C24 -10 -24 -10 -58 -16Z", 0, 0, [[-46, -78, -26, -64], [46, -30, 28, -40]]);
+    b.rect(18, -84, 32, 38, "#5aa0a8"); b.rect(22, -80, 24, 30, "#c8e8e4");
+  });
 }
 
 function wall(pen: Pen): void {
@@ -114,7 +125,7 @@ export const post_room: Room = {
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   moves: [
-    { w: 220, h: 210, at: [TAIL.x, TAIL.y], hold: [24, 52], does: twitch({ turn: 0.13, every: 7, times: 3, about: true }), paint: (pen) => placed(pen, 24, 52, 0, 1, () => tail(brush(pen, ROOM_INKS.post_room), pen)) },
+    { w: 160, h: 150, at: [SHOULDER.x, SHOULDER.y], hold: [20, 120], does: twitch({ turn: 0.16, every: 7, times: 3, about: true }), paint: (pen) => placed(pen, 20, 120, 0, 1, () => arm(brush(pen, ROOM_INKS.post_room))) },
     { w: 760, h: 620, at: [BOX.x, 400], color: signal, lit: true, does: shines({ seen: 0.09, by: 0.012, every: 4.5 }) },
   ],
 };
