@@ -6,7 +6,7 @@ import type { CardUid, EncSim, EnemyUid, FoeTrait, IntentView, Json } from "../.
 import { ahead } from "./ahead.ts";
 import { away, comes, paying } from "./deeds.ts";
 import { livesAt } from "./houses.ts";
-import { lastClock, lastSeen, lastSack, nameOf, onHisList, sackSays, stillOut, thingIs, windowSays, type LastSeen } from "./last.ts";
+import { lastClock, lastSeen, onHisList, stillOut, thingIs, type LastSeen } from "./last.ts";
 import { TURN_WORDS, nightOf, now, turnNow } from "./night.ts";
 import { ASLEEP, atStake, clockIs, halvesOut, homeOf, inAll, laterOf, limitIs, moveSaid, outOf, partsShown, paysFor, presentsIn, said, stands, whySays } from "./signs.ts";
 import { fullOf, has } from "./things.ts";
@@ -17,11 +17,9 @@ type Mark = { readonly id: string; readonly title: string; readonly n: number | 
 
 const all = (names: readonly string[]): string => names.join(", ");
 
-function lastLines(last: LastSeen, gave: readonly string[], name: (card: number) => string): string[] {
-  const lit = gave.filter((id) => !last.back.includes(id)), [top, ...under] = [...last.things].reverse();
+function lastLines(last: LastSeen, name: (card: number) => string): string[] {
+  const [top, ...under] = [...last.things].reverse();
   return [
-    ...(lit.length === 0 ? [] : [`In the sack from ${all(lit.map(nameOf))}: ${windowSays(last.called ? "called" : "lit", last.full)}`]),
-    ...(last.back.length === 0 ? [] : [`${all(last.back.map(nameOf))}: ${windowSays("spent")}`]),
     // What a name on it does stands with him, and what the things do with the basket.
     ...(last.has.includes("list") ? [`${onHisList(last).title}${last.names.length === 0 ? "" : `: ${all(last.names.map(name))}`}.${last.struck.length === 0 ? "" : ` Struck off: ${all(last.struck.slice(-3).map(name))}.`}`] : []),
     ...(top === undefined ? [] : [`In the basket, from the top: ${said(thingIs(top, name, stillOut(last) > 0))}${under.length === 0 ? "" : ` Under it: ${all(under.map((t) => thingIs(t, name, false).title))}.`}`]),
@@ -38,11 +36,11 @@ function lines(es: EncSim): string[] {
     // Two of a card that cost the same for the same reason are told once.
     ...new Set(es.enc.piles.hand.flatMap(({ uid }) => { const c = paid.cards[uid]; return c === undefined || c.why.length === 0 ? [] : [`${name(uid)}: ${c.why.map(whySays).join(" ")}`]; })),
     ...stands(deeds).map(said),
-    said(last === null ? presentsIn(sack) : sackSays(lastSack(last, nightOf(es.run)?.gave ?? [], sack))),
+    said(presentsIn(sack)),
     ...(deeds.stake > 0 ? [said(atStake(deeds.stake))] : []),
     ...(deeds.halves > 0 ? [said(halvesOut(deeds.halves))] : []),
     ...outOf(away(es.game, es.state)).map((a) => said(homeOf(a))),
-    ...(last === null ? [] : lastLines(last, nightOf(es.run)?.gave ?? [], name)),
+    ...(last === null ? [] : lastLines(last, name)),
   ];
 }
 

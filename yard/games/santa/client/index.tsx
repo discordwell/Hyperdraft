@@ -32,6 +32,7 @@ import { heardIn } from "./music/heard.ts";
 import { numbers } from "./numbers.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { UprightNight } from "./upright.tsx";
 import { tileOf, viewsOf } from "./views.tsx";
 import { cardFace, cardPicture, terms, upgradesOf } from "./pack.tsx";
 import { nightsWon } from "./won.tsx";
@@ -77,6 +78,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // His list grows by a line with each night won, and each line is one rule harder.
   startsUnder: (past, difficulty) => tuningAfter(difficulty === "hard" ? nightsWon(past) : 0),
   forms: ["desk", "phone"],
+  cover: { scene: UprightNight, early: true },
   upgradesOf,
   wiki: { cardFace, cardPicture, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   coached,

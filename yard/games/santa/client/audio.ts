@@ -76,8 +76,6 @@ export const passes = (i: number): void => say({ sound: "light.on", rate: 2 ** (
 
 /** In which hand an act is played; the last house has the first one's. */
 const handOf = (act: number | null): Act => (act === 2 || act === 3 ? act : 1);
-/** How many will have given theirs back once what is being played is over. */
-let back = 0;
 
 /** Which page it is where its kind does not say. */
 function placeIn(obs: ObsOf<Shape>, model?: ModelOf<Shape>): string | undefined {
@@ -92,10 +90,9 @@ function placeIn(obs: ObsOf<Shape>, model?: ModelOf<Shape>): string | undefined 
 function at(obs: ObsOf<Shape>, model?: ModelOf<Shape>): BedAt {
   const enc = encounterOf(obs), boss = enc !== null && enc.enemies.some((e) => weightOf(e.enemy) === "boss"), who = placeIn(obs, model);
   comes(who === "story" ? who : model != null && model.left !== null ? "left" : null);
-  back = lastIn(model?.obs ?? obs)?.back.length ?? 0;
   // While a replay plays, its cues say how things stand (`event`, `beat`), and what the page has is from before.
   const left = (obs as { readonly counts?: readonly { readonly id: string; readonly n: unknown }[] }).counts?.find((c) => c.id === "resets")?.n;
-  if (enc !== null && model?.shell.busy !== true) stands({ lights: enc.energy, turn: turnOf(typeof left === "number" ? left : WINDOW), foes: false, back });
+  if (enc !== null && model?.shell.busy !== true) stands({ lights: enc.energy, turn: turnOf(typeof left === "number" ? left : WINDOW), foes: false, rounds: Math.floor((enc.turn - 1) / WINDOW) });
   // A desk keeps its two bars until one is out of it, whatever day it is by then.
   if (who !== "desk") Object.assign(tonight, { desk: obs.run.day, act: handOf(obs.run.act) });
   return { act: obs.run.act, boss, ...(who === undefined ? {} : { who }) };
@@ -103,13 +100,13 @@ function at(obs: ObsOf<Shape>, model?: ModelOf<Shape>): BedAt {
 
 /** Each cue of a fight as it is heard. */
 function follows(e: EventOf<Shape>): void {
-  if (e.e === "encounterStarted") Object.assign(tonight, { lights: LIMIT, turn: 1, foes: false, wide: false, gives: LIMIT, back: 0 });
+  if (e.e === "encounterStarted") Object.assign(tonight, { lights: LIMIT, turn: 1, foes: false, wide: false, gives: LIMIT, rounds: -1 });
   else if (e.e === "turnStarted") stands({ turn: e.turn === 1 ? 1 : ((tonight.turn % WINDOW) + 1) as 1 | 2 | 3, foes: false });
   else if (e.e === "energy") stands({ lights: e.after });
   else if (e.e === "mech" && e.by === "limit" && (e.ev === "reset" || e.ev === "opened")) {
     // As a fight begins it is whole: that is no reset.
     const first = e.ev === "reset" && !tonight.foes && tonight.lights === LIMIT && !tonight.wide;
-    Object.assign(tonight, { lights: e.n, wide: e.ev === "opened", foes: false, ...(e.ev === "reset" ? { turn: 1, gives: e.n } : { back }) });
+    Object.assign(tonight, { lights: e.n, wide: e.ev === "opened", foes: false, ...(e.ev === "reset" ? { turn: 1, gives: e.n, rounds: tonight.rounds + 1 } : {}) });
     if (!first) anew();
   }
 }
@@ -151,8 +148,7 @@ export const audio: GameAudio<Shape> = {
     if (what !== "press") return null;
     if (on.id === "present" || on.id.endsWith("desk:leave")) return { sound: "parcel.up" };
     if (on.id === "mech:limit:open") return { sound: "button" };
-    // Somebody who got one gives it back.
-    return { sound: on.id.startsWith("mech:limit:light:") ? "window.lit" : "press" };
+    return { sound: "press" };
   },
   early: true,
 };

@@ -1,11 +1,10 @@
-// The last fight. Krampus sits on the clock, so each clock reset gives fewer tokens than the one before; a present still gives all of them,
-// out of the sack or given back by whoever got it. He has one of three things with him, and in each of them there is another way to
+// The last fight. Krampus sits on the clock, so each clock reset gives fewer tokens than the one before; a present out of the sack still gives all of
+// them, and everybody who got one sends a token as the fight opens. He has one of three things with him, and in each of them there is another way to
 // get at what the clock keeps back: the list, the basket, the chain. On Hard he has two of them, one after the other, and a bar of health for
 // each (the Mac for the owner, 2026-12-25: ten turns are fine, ten turns against the same thing are not). His moves and his health are in foes.ts.
 
 import type { CardUid, EncSim, EnemyState, FoeTrait, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
 import { bossCase, changeEnergy, changeStacks, createLog, defeatEnemy, encSim, enemyDef, enemyId, faceOf, hesitate, showMove, shuffled, staticsOf, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
-import { DEVELOPERS } from "./developers.ts";
 import { ahead } from "./ahead.ts";
 import { LIMIT, fightOf, nightOf, now, passedBy, set, turnNow, type Also, type Fight, type InBasket, type Last } from "./night.ts";
 import { TWO } from "./levels.ts";
@@ -55,7 +54,7 @@ function nextThree(es: EncSim, more: number): readonly [number, number, number] 
 }
 /** What a reset gives less with Scale Up in play. */
 export const scaled = (es: EncSim): number => 3 * staticsOf(es, "mech").filter((m) => m.id === "limit" && m.of === "scale").length;
-/** What a present gives now, whoever's it was. */
+/** What a present gives now. */
 export const presentGives = (es: EncSim): number => Math.max(0, fullOf(es.run) - scaled(es));
 /** What a clock reset of `n` tokens comes to, with that and with the Extension Cord. */
 export const comesTo = (es: EncSim, n: number): number => lengthened(es, Math.max(0, n - scaled(es)));
@@ -114,19 +113,9 @@ function takesUpNext(es: EncSim, foe: EnemyState): void {
   hesitate(es, foe.uid);
 }
 
-// ---- who got one gives it back ----
+// ---- the presents ----
 
-/** Everybody who got one and has not given it back yet. */
-export const lit = (es: EncSim): readonly string[] => (isLast(es) ? (nightOf(es.run)?.gave ?? []).filter((id) => !(now(es).back ?? []).includes(id)) : []);
-export const light = {
-  // One a turn: they are asleep, and somebody has to wake them.
-  menu: (es: EncSim): string[] => (now(es).called === es.enc.turn ? [] : lit(es).map((id) => `light:${id}`)),
-  problem: (es: EncSim, payload: string): string | null => (light.menu(es).includes(payload) ? null : lit(es).some((id) => payload === `light:${id}`) ? "You can open one of these a turn, and you have." : "Nobody has one for you there."),
-  name: (payload: string): string => `${DEVELOPERS.find((d) => `light:${d.id}` === payload)?.name ?? "Somebody"} gives it back`,
-  /** It is given; what a present does then is limit.ts's. */
-  apply: (es: EncSim, payload: string): void => set(es, { called: es.enc.turn, back: [...(now(es).back ?? []), payload.slice("light:".length)] }),
-};
-/** A present, whoever's it was, breaks every link. */
+/** A present breaks every link. */
 export const opened = (es: EncSim): void => { const chain = lastIs(es, "chain"); if (chain !== null) put(es, { ...chain, links: 0 }); };
 
 const costOf = (es: EncSim) => (uid: CardUid): number => faceOf(es.game, es.run, uid)?.cost ?? 0;
@@ -157,7 +146,8 @@ function knockOut(es: EncSim): void {
   if (basket === null || top === undefined) return;
   put(es, { ...basket, things: basket.things.slice(0, -1), out: basket.out + 1 });
   if ("card" in top) toHandOrDiscard(es, top.card);
-  else changeEnergy(es, "limit" in top ? top.limit : 1);
+  // In a fight saved before 25 December 2026, 23:00 UTC, a developer lies in it by name.
+  else changeEnergy(es, top.limit ?? 1);
 }
 /** Nothing comes out of it now: three have this turn, or there is nothing in it. */
 const isShut = (es: EncSim): boolean => { const basket = lastIs(es, "basket"); return basket === null || basket.things.length === 0 || basket.out >= MOST; };
@@ -176,12 +166,17 @@ const pieces = (n: number): readonly InBasket[] => Array.from({ length: Math.cei
 /** One of the three as the fight begins. */
 function brings(es: EncSim, way: Last["way"]): Last {
   const night = nightOf(es.run), passed = night === null ? [] : passedBy(night);
-  return way === "list" ? { way, names: [], struck: [], paid: 0, ...(es.enc.turn > 1 ? { on: true } : {}) } : way === "basket" ? { way, things: passed.map((light) => ({ light })), out: 0 } : { way, links: links(Math.max(0, now(es).resets - 1))[0] };
+  return way === "list" ? { way, names: [], struck: [], paid: 0, ...(es.enc.turn > 1 ? { on: true } : {}) } : way === "basket" ? { way, things: passed.map(() => ({ limit: 1 })), out: 0 } : { way, links: links(Math.max(0, now(es).resets - 1))[0] };
 }
 /** As your turn begins: what the clock reset has settled, and what he does with what it did not give. */
 function begins(es: EncSim, foe: EnemyState, fresh: boolean): void {
   const { resets, last, also } = now(es), way = WAY[foe.enemy]!;
-  if (last === undefined) return set(es, { last: brings(es, way), ...(es.run.tuning === TWO && !inHalves(es.run) ? { also: brings(es, SECOND[way]) as Also } : {}) });
+  if (last === undefined) {
+    // (the owner, 2026-12-25: with the presents back at the end it was "*way* too powerful") Whoever got one sends 1 token, once, and the present stays given away.
+    const { gave } = nightOf(es.run)!;
+    if (gave.length > 0) changeEnergy(es, gave.length);
+    return set(es, { last: brings(es, way), ...(es.run.tuning === TWO && !inHalves(es.run) ? { also: brings(es, SECOND[way]) as Also } : {}) });
+  }
   if (fresh && inHalves(es.run)) changeStacks(es, { unit: "enemy", uid: foe.uid }, "grit", angerOf(es, foe));
   if (last.way === "basket") put(es, { ...last, out: 0, things: fresh ? [...last.things, ...pieces(LIMIT - gives(resets - 1))] : last.things });
   if (fresh) for (const x of [last, also]) if (x?.way === "list") put(es, { ...x, paid: 0 }); else if (x?.way === "chain") put(es, { ...x, links: links(resets - 1)[0] });

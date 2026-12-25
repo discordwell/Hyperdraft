@@ -50,7 +50,7 @@ export const paysFor = (by: Pays, n: number): Sign => { const [title, line] = PA
 // ---- what is set, and who is away ----------------------------------------------------------------------------------------
 
 /** What his cards have set going and what stands till then (deeds.ts `Deeds`), each by its name there; `n`: its number, where it has one. */
-export type Stands = Sign & { readonly id: "skip" | "shift" | "alarm" | "lights" | "push" | "grown" | "taught"; readonly n: number | null };
+export type Stands = Sign & { readonly id: "skip" | "shift" | "alarm" | "lights" | "push" | "grown" | "taught" | "clicks"; readonly n: number | null };
 export const stands = (d: Pick<Fight["deeds"], Stands["id"]>): readonly Stands[] => [
   ...(d.skip === null ? [] : [{ id: "skip", n: null, title: "You have ended your turn", line: `The foes act a turn later. The clock goes on.${d.skip === "stays" ? " You keep your hand." : ""}` } as const]),
   ...(d.shift === null ? [] : [{ id: "shift", n: null, title: d.shift === "now" ? "Your second turn" : "One more turn", line: d.shift === "now" ? "The foes act after this one." : "After this turn you take another one, before the foes act." } as const]),
@@ -59,6 +59,7 @@ export const stands = (d: Pick<Fight["deeds"], Stands["id"]>): readonly Stands[]
   ...(d.push > 1 ? [{ id: "push", n: d.push, title: "The next hit", line: `Your next hit this turn deals ${d.push === 2 ? "double" : d.push === 3 ? "triple" : `${d.push} times its`} damage.` } as const] : []),
   ...(d.grown > 0 ? [{ id: "grown", n: d.grown, title: "Your attacks", line: `Each of their hits deals ${d.grown} more damage for the rest of the fight.` } as const] : []),
   ...(d.taught > 0 ? [{ id: "taught", n: d.taught, title: "Your subagents", line: `The ones you send from now on deal ${d.taught} more damage.` } as const] : []),
+  ...(d.clicks === undefined ? [] : [{ id: "clicks", n: d.clicks, title: "The Click Counter", line: d.clicks === 1 ? "Your next card gives you 1 token." : `Play ${d.clicks} more cards, and you gain 1 token.` } as const]),
 ];
 
 export type Out = Away & { readonly n: number };

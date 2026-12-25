@@ -14,7 +14,6 @@ import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../.
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { doors } from "../content/doors.ts";
 import { game } from "../content/index.ts";
-import { lastSack } from "../content/last.ts";
 import { lastOf } from "./last.ts";
 import { HAND, ahead, away, brought, cardsMore, comes, fightOf, fullOf, livesHere, nightOf, passedBy, sackOnMap, paying, presses, type Away, type Fight, type Pays } from "../content/limit.ts";
 
@@ -121,15 +120,9 @@ function countsOf(state: GameState): readonly Count[] {
   return modulesOf(es.game).flatMap((m) => (m.counts ?? []).map((c) => ({ id: c.id, name: c.name, says: c.says, of: c.of ?? null, n: c.read(es, mechState(es, m)) })));
 }
 
-/** Whose present the next press on the sack opens, in the last fight; null where it is one of his own. */
-function nextOf(state: GameState): string | null {
-  const { last } = lastOf(state);
-  return last === undefined ? null : lastSack(last, nightOf(state.run)?.gave ?? [], fightOf(state)?.sack ?? 0).next;
-}
-
 function toldOf(state: GameState): Pick<Tried, "told"> {
   if (state.screen.screen !== "encounter") return {};
-  const g = played(state), es = encSim({ game: g, state, log: createLog(false) }), { cards, marks } = paying(es), from = nextOf(state), open = observe(g, state).legal.find((l) => l.action.t === "mech" && l.action.payload === (from === null ? "open" : `light:${from}`));
+  const g = played(state), es = encSim({ game: g, state, log: createLog(false) }), { cards, marks } = paying(es), open = observe(g, state).legal.find((l) => l.action.t === "mech" && l.action.payload === "open");
   const r = open === undefined ? null : step(g, state, open.action), then = r?.ok === true && r.state.screen.screen === "encounter" ? r.state.screen.enc : null, held = state.screen.enc.piles.hand;
   return { told: { full: fullOf(state.run), back: comes(es), costs: cards, marks, present: open === undefined ? null : { gives: then?.player.energy ?? fullOf(state.run), cards: HAND + cardsMore(es, true), stays: then !== null && held.length > 0 && held.every((h) => then.piles.hand.some((x) => x.uid === h.uid)) } } };
 }

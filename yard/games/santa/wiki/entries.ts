@@ -27,7 +27,7 @@ const HOW: OwnEntries["how"] = {
     { head: `Every ${WINDOW === 3 ? "third" : `${WINDOW}th`} turn you have ${LIMIT} again`, text: "The clock beside them counts the turns: full, middle, dry. What is left when the dry turn ends is gone, so spend it.", shows: [LIGHTS, CLOCK] },
     { head: "Keep some for the hit", text: "[t:block] stops that much damage, until your next turn starts. If the hit comes on the dry turn, keep some tokens for it.", shows: ["c:check", "glyph:guard"] },
     { head: "Or open a present", text: `You have ${LIMIT} tokens at once, and ${HAND} new cards. You carry ${SACK} for a whole act, and you cannot get more.`, shows: [PARCEL] },
-    { head: "Or give it away", text: "After a fight you have won, somebody is asleep at a desk. Give them a present, and you get what the note says. In the last fight they give it back.", shows: [sleeper("ingrid")] },
+    { head: "Or give it away", text: "After a fight you have won, somebody is asleep at a desk. Give them a present, and you get what the note says. In the last fight, they send you 1 token.", shows: [sleeper("ingrid")] },
   ],
   hard: [
     { head: "The night runs out", text: `A hit costs you health, and you start with ${eco.maxHp}. It does not come back after the fight. At 0 you lose.`, shows: ["glyph:health"] },

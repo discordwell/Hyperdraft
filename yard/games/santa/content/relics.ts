@@ -22,6 +22,8 @@ const kept = (rarity: RelicDef["rarity"], id: string, name: string, worth: numbe
 /** What only the developer of that id gives. */
 const theirs = (id: string, name: string, worth: number, says: string | null, passives: Passives = none, more: Partial<RelicDef> = {}): Kept => kept("uncommon", id, name, worth, says, passives, { place: { at: "caller" }, ...more });
 
+const RARE = ["candle", "bell", "timer", "plant"].map(relicId);
+
 const ALL: readonly Kept[] = [
   theirs("tomasz", "Open Umbrella", 5, "You start each fight with 10 Block.", each("encounterStart", block(10))),
   theirs("haruka", "Second Screen", 3, "When you open a present, you keep your hand and draw 5 more cards."),
@@ -41,6 +43,13 @@ const ALL: readonly Kept[] = [
   theirs("mateo", "Rubber Stamp", 4, "After each of {next}, you take every card you are offered, or none at all.", none, { fights: 3 }),
   theirs("zeynep", "Finished Jigsaw", 4, "In your next hard fight in a hacker house, every foe starts with 1 health, but you win no artifact.", none, { fights: 1, against: "elite", noRelic: true }),
 
+  theirs("madison", "Sticking Plaster", 4, "When a hit costs you health, you start your next turn with 2 more tokens."),
+  theirs("klaus", "Wall Planner", 5, "After a turn in which you play no attack, your first hit deals double damage."),
+  theirs("priya", "Name Badges", 5, "Each turn, the first subagent that comes back brings you 1 token."),
+  theirs("wei", "Click Counter", 5, "In each fight, every 5th card you play gives you 1 token."),
+  theirs("yuki", "Cracked Tablet", 4, "Each time you give a foe Faults, it gets 1 more."),
+  theirs("luca", "Half a Bookshelf", 5, "When you have won {next}, you choose a rare artifact.", { triggers: [{ on: "caseClosed", when: { cond: "compare", of: { count: "mech", id: "limit", of: "shelf is done" }, atLeast: 1 }, effect: [{ op: "reward", grant: { grant: "relicOf", relics: RARE } }] }], statics: [] }, { fights: 3 }),
+
   // What the skylights give (events.ts).
   theirs("tape", "A Lot of Tape", 5, "In each fight, the first hit that would cost you health costs you none."),
   theirs("wifi", "Somebody Else's Wireless", 5, "In {next}, each reset gives you 2 more tokens.", none, { fights: 3 }),
@@ -49,7 +58,8 @@ const ALL: readonly Kept[] = [
   // Who goes in front: one from the first step of the night, one more after each boss.
   kept("boss", "haiku", "Haiku", 9, "Each turn, the first 2 cards you play with a normal cost of 1 cost 0."),
   kept("boss", "sonnet", "Sonnet", 9, "If you have tokens left at a reset, you keep them as well as the new ones, and gain 3 more."),
-  kept("boss", "opus", "Opus", 9, "After each clock reset, the first card you pay 3 or more tokens for works a second time, at half strength."),
+  // (the owner, 2026-12-25) The second time is whole, not at half strength.
+  kept("boss", "opus", "Opus", 9, "After each clock reset, the first card you pay 3 or more tokens for works a second time."),
   kept("boss", "fable", "Fable", 9, "At the end of each turn, you can keep one card in your hand. It costs 1 less next turn."),
 
   kept("common", "mug", "Cold Coffee", 3, "You start each fight with 2 more cards."),

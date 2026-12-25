@@ -13,8 +13,8 @@ const summon = (enemy: string, upTo: number): Op => ({ op: "summon", enemy: enem
 
 /** What the maximum of the buoy drops by each time it swings upright; and what a step does that breaks under it. */
 const WORN = 12, STEP = 12;
-/** So many forks the drawer holds. */
-const FORKS = 6;
+/** So many forks there is room for at once, and so many come after those that were there: without an end to them one left standing was six again in three turns, for ever. */
+const FORKS = 6, NEW = 6;
 /** One hit for so much throws the train off its rails. */
 const DERAILS = 18;
 /** The hit that breaks the globe, how much less it takes with each crack, and what a hit does that does not break it. */
@@ -38,7 +38,7 @@ export const FOES: readonly EnemyDef[] = [
   foe("recursion_small", "Recursion, Smaller Still", "regular", 22, [], move("gulp", "Snaps", "bite", strikes(3, 3))),
   foe("recursion_last", "Recursion, the Last", "regular", 8, [], move("gulp", "Snaps", "bite", strikes(2, 4))),
   foe("rollback", "Rollback", "regular", 110, [], move("roll", "Rolls over you", "club", strikes(8))),
-  foe("fork", "Fork", "regular", 10, [trait("fork", "Each one becomes two", `Each Fork becomes two after its move. There are never more than ${FORKS}.`)], move("prick", "Pricks", "knife", strikes(3), limit("splits", 2))),
+  foe("fork", "Fork", "regular", 10, [trait("fork", "Each one becomes two", `Each Fork becomes two after its move, until ${NEW} new ones have come. There are never more than ${FORKS} at once.`)], move("prick", "Pricks", "knife", strikes(3), limit("splits", 2))),
   byTheClock("stairs", "Off by One", "regular", 140, [], move("slip", "Slips", "club", strikes(9)), move("stumble", "Gives under you", "club", strikes(11)), move("fall", "Throws you down", "club", strikes(16))),
 
   foe("loop", "Infinite Loop", "elite", 215, [], move("round", "Comes round", "club", strikes(4, each(0, 1, "carriage")), limit("couples", 1))),
@@ -99,6 +99,8 @@ const toad: Way = {
 };
 
 const cracked = (glass: number): number => Math.max(DULL + 1, glass - CRACK);
+/** How many new forks can still come, at the end of this turn and in the whole fight. */
+const forksLeft = (es: EncSim): number => NEW - (now(es).forks ?? 0), forksNow = (es: EncSim): number => Math.min(FORKS - here(es, "fork").length, forksLeft(es));
 const road = (es: EncSim): number => here(es, "ant").reduce((n, e) => n + Math.ceil(e.hp / ANT), 0);
 
 export const WAYS: Readonly<Record<string, Way>> = {
@@ -132,7 +134,13 @@ export const WAYS: Readonly<Record<string, Way>> = {
   },
   fork: {
     // Only what has pricked becomes two: none that was kept from it.
-    after: (es) => { for (const e of here(es, "fork")) if ((now(es).kept[e.uid]?.moved ?? 0) > 0 && here(es, "fork").length < FORKS) comesIn(es, e.enemy, es.enc.enemies.findIndex((x) => x.uid === e.uid) + 1, { hp: e.maxHp }); },
+    after: (es) => {
+      for (const e of here(es, "fork")) if ((now(es).kept[e.uid]?.moved ?? 0) > 0 && forksNow(es) > 0) {
+        comesIn(es, e.enemy, es.enc.enemies.findIndex((x) => x.uid === e.uid) + 1, { hp: e.maxHp });
+        set(es, { forks: (now(es).forks ?? 0) + 1 });
+      }
+    },
+    traits: (es) => { const n = forksLeft(es); return [{ id: "forks", name: "New ones", says: n === 0 ? "No new Fork comes any more." : `${n} more can come in this fight.` }]; },
   },
   stairs: {
     turn: (es, fresh) => {
@@ -196,7 +204,7 @@ const coming = (es: EncSim, n: number): number => n + Math.max(0, now(es).resets
 export const WORDS: Readonly<Record<string, Word>> = {
   passes: { does: (es, n) => loseHp(es, YOU, n, BY), says: (n) => `you lose ${n} health, and Block does not help` },
   // Each does so once they have all made their move (`fork.after`): the word is only for its sign.
-  splits: { does: () => undefined, now: (es, n, by) => (here(es, "fork").findIndex((e) => e.uid === by) < FORKS - here(es, "fork").length ? n : 0), says: (n) => (n === 0 ? NOTHING : "then it becomes two") },
+  splits: { does: () => undefined, now: (es, n, by) => (here(es, "fork").findIndex((e) => e.uid === by) < forksNow(es) ? n : 0), says: (n) => (n === 0 ? NOTHING : "then it becomes two") },
   couples: { does: (es, n) => set(es, { carriages: (now(es).carriages ?? 2) + n }), says: (n) => `then ${n} more ${n === 1 ? "carriage" : "carriages"}` },
   // What goes up has gone as his turn ended; what comes down does so once everybody is done.
   lifts: { does: () => undefined, says: () => "takes the most expensive card in your hand if you gave it none" },
