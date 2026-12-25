@@ -260,7 +260,7 @@ export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: str
           // Frame facts: one JSON file a frame at each size of the grid, held to the live checks. After the frames pass,
           // not beside it: both serve on YARD_GFX_PORT, and the frames pass refreshes the client frames facts reads.
           { ...facts, needsFrames: true },
-          // The states a hook draws with no save behind them: the card and lead galleries, the symbol sheet, the screens.
+          // The states a hook draws with no save behind them: the leads', the cases' and the relics' words at each size.
           ...(only ? [] : [{ label: "drawn", cmd: "pnpm", args: ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project", "drawn"] }]),
         ],
       ],
