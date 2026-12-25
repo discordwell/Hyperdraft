@@ -1,6 +1,10 @@
-// The owner's eight cards, coupled: each does what his words say (promise 14; words.test.ts holds the words themselves).
+// The owner's eight cards, coupled: each has his words on it, and does what they say.
 
 import { describe, expect, it } from "vitest";
+import { cardTextAt } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { card } from "../content/keys.ts";
+import type { CardKey } from "../content/keys.ts";
 import { OWNER_WORDS } from "../mechanics/train/cards.ts";
 import type { Held, Setting } from "./helpers/scene.ts";
 import { scene } from "./helpers/scene.ts";
@@ -26,7 +30,8 @@ const DOES: Readonly<Record<string, () => readonly [seen: unknown, his: unknown]
 
 // A promise, 14: rules.json names it by this file and title.
 describe("promise 14: each of the owner's eight does what his words say when coupled", () => {
-  it.each(Object.entries(OWNER_WORDS))("%s: %s", (key) => {
+  it.each(Object.entries(OWNER_WORDS))("%s: %s", (key, words) => {
+    expect(cardTextAt({ game, combat: null }, game.content.cards[card(key as CardKey)]!, 0)).toMatch(new RegExp(`ouple(?: for \\d)?: ${words}$`));
     const [seen, his] = DOES[key]!();
     expect(seen).toEqual(his);
   });

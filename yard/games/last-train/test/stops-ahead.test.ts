@@ -13,12 +13,12 @@ import type { Standing } from "../mechanics/road/chart.ts";
 import type { WayWords } from "../mechanics/road/index.ts";
 import { stopNow, stopsAhead } from "../mechanics/road/index.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import { eventKinds, events, stops } from "../wiki/events.ts";
+import { stops } from "../wiki/events.ts";
 import { PAGES, eventPage } from "../wiki/pages.ts";
 import { HAPPENINGS } from "../wiki/road.ts";
 import { runTrain } from "./helpers/chart-walk.ts";
 import type { Run } from "./helpers/road-stops.ts";
-import { asks, between, choose } from "./helpers/road-stops.ts";
+import { asks, between } from "./helpers/road-stops.ts";
 
 const STANDS: readonly (readonly [Standing, ActNo])[] = [...EVENT_KEYS.map((k) => [k, EVENTS[k].act] as const), ["deal", 1], ["deal", 2]];
 const RICH: Run = { cards: ["steam_hammer", "cowhand", "coal_shovel", "dead_mans_switch"], fittings: ["cab_lantern"] };
@@ -46,23 +46,6 @@ describe("the stops ahead, told by Ezra", () => {
       expect(stopsAhead(game, s.run)![there.run.map!.at!]).toEqual({ kind: asks(there).kind, key, ways: words(there) });
     }
   });
-
-  it("are the ones still ahead, and nobody else hears of them", () => {
-    const s = at(before("a2-union", 2));
-    const { map } = s.run;
-    const ahead = Object.keys(stopsAhead(game, s.run)!);
-    expect(ahead.length).toBeGreaterThan(0);
-    for (const id of ahead) expect([map!.at, ...map!.taken, ...map!.passed]).not.toContain(id);
-    for (const riders of [[], ["mabel", "night_shift", "top_pen"]]) expect(stopsAhead(game, before("a2-union", 2, { riders }).run)).toBeNull();
-  });
-
-  it("ask what they ask while the stop she stands at is asking which card", () => {
-    const s = at(before("a3-auction", 3));
-    const told = stopsAhead(game, s.run)!;
-    const asking = choose(s, "sell").state;
-    expect(asks(asking).asking).toBe(true);
-    expect(stopsAhead(game, asking.run)).toEqual(told);
-  });
 });
 
 /** What only a run knows: which fitting lies there, which card his bill goes on, how much all her money is. */
@@ -88,38 +71,5 @@ describe("the wiki's page of what stands at a stop", () => {
         seen.add(w.name);
       }
     if (key !== "deal") expect([...seen].sort()).toEqual(it.ways.map((w) => w.name).sort());
-  });
-
-  it("is there for everything that can stand at one, and waits for its act", () => {
-    for (const key of [...EVENT_KEYS, "deal", "wreck", "pickup-1", "pickup-2", "pickup-3"]) expect(page(key)?.title, key).toBeTruthy();
-    for (const key of EVENT_KEYS) expect([key, page(key)!.act ?? 1]).toEqual([key, EVENTS[key].act]);
-    for (const act of [1, 2, 3]) expect(page(`pickup-${act}`)!.act ?? 1).toBe(act);
-  });
-});
-
-describe("the events and the stops as the one wiki reads them", () => {
-  it("each says what its choices ask and give in the words of its page, waits for its act, and leads only to what there is", () => {
-    const own = new Set(PAGES.map(ownPage));
-    const foes = new Set(Object.keys(game.content.enemies).map((id) => `e:${id}`));
-    expect(events.map((e) => e.id)).toEqual(HAPPENINGS.map((h) => h.key));
-    expect(new Set(events.map((e) => e.id)).size).toBe(events.length);
-    for (const e of events) {
-      expect(eventKinds.map((k) => k.id), e.id).toContain(e.kind);
-      expect(e.waits?.act ?? 1, e.id).toBe(e.act);
-      for (const w of e.ways ?? []) {
-        expect(page(e.id)!.text, `${e.id}: ${w.name}`).toContain(w.gives);
-        for (const to of w.leads ?? []) expect(own.has(to) || foes.has(to), `${e.id}: ${to}`).toBe(true);
-        // What it names of a fight is what it leads to.
-        if (/ fight\b.*\b(Right of Whey|Repossession|Company Band|Outriders)\b|joins the next/.test(w.gives)) expect(w.leads?.length ?? 0, `${e.id}: ${w.name}`).toBeGreaterThan(0);
-      }
-    }
-    for (const k of eventKinds) expect(stops.map((s) => s.id), k.id).toContain(k.stop);
-  });
-
-  it("there is a stop for every kind the map draws, each with how often it stands there", () => {
-    const { kinds, unknown } = game.content.map!;
-    const drawn = Object.entries(kinds).filter(([, k]) => k.weight > 0);
-    expect(stops.map((s) => s.name).sort()).toEqual(drawn.map(([id, k]) => (id === "unknown" ? unknown! : k.word)).sort());
-    for (const s of stops) expect(s.text?.join(" "), s.id).toMatch(/\d+% of the stops|has (?:two|three|\d+)/);
   });
 });

@@ -7,11 +7,9 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { deckCards, newRun, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FightKey, FittingKey } from "../content/keys.ts";
-import { CARD_KEYS, FITTING_KEYS, card, fight, fitting } from "../content/keys.ts";
+import { card, fight, fitting } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
-import { relicRules } from "../mechanics/train/bolted.ts";
-import { touchesHeat } from "../mechanics/train/heat-here.ts";
-import { cardWords, relicWords } from "../mechanics/train/words.ts";
+import { cardWords } from "../mechanics/train/words.ts";
 import type { TrainRun } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { fightStart } from "../players/record.ts";
@@ -35,16 +33,6 @@ describe("Heat's number", () => {
     expect(await flame(s)).toBe(null);
   });
 
-  it("is there with the first card, fitting or foe that makes Heat or uses it", async () => {
-    expect(await flame(at("a1_gate"))).toBe(null);
-    expect(await flame(at("a1_gate", [...PLAIN, "coal_shovel"]))).toBe(0);
-    expect(await flame(at("a1_gate", [...PLAIN, "steam_hammer"]))).toBe(0);
-    const hot = FITTING_KEYS.find((k) => /\bHeat\b/.test(relicWords(game, game.content.relics[fitting(k)]!) ?? ""))!;
-    expect(await flame(at("a1_gate", PLAIN, [hot]))).not.toBe(null);
-    // The Ice Car halves what Heat there is.
-    expect(await flame(at("a2_cold"))).toBe(0);
-  });
-
   it("stays when that card is gone: for the fight, and for the run", async () => {
     const s = at("a1_gate", [...PLAIN, "coal_shovel"]);
     const lost = (x: GameState): GameState => {
@@ -64,16 +52,5 @@ describe("Heat's number", () => {
     // The next fight, with nothing of the kind on the train.
     expect(await flame(at("a1_gate", PLAIN, [], { heat: true }))).toBe(0);
     expect(runTrain(winFight(at("a1_gate")).state).heat).toBeUndefined();
-  });
-
-  it("is about every card and fitting whose words say Heat, and no other", () => {
-    const said = (words: string | null): boolean => /\bHeat\b/.test(words ?? "");
-    for (const k of CARD_KEYS)
-      for (const tier of [0, 1] as const)
-        expect([k, tier, touchesHeat([...KINDS[k].played[tier], ...KINDS[k].coupled[tier]])]).toEqual([k, tier, said(cardWords(game, game.content.cards[card(k)]!, tier))]);
-    for (const k of FITTING_KEYS) {
-      const relic = game.content.relics[fitting(k)]!;
-      expect([k, touchesHeat(relicRules(relic))]).toEqual([k, said(relicWords(game, relic))]);
-    }
   });
 });

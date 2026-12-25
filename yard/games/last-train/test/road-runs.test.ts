@@ -2,7 +2,7 @@
 // roll and wins every fight at once; what stands at the Unknown stops of a chart; and the lines a run could make false.
 
 import { describe, expect, it } from "vitest";
-import type { Action, GameState } from "../../../packages/core/src/index.ts";
+import type { Action, CardUid, GameState } from "../../../packages/core/src/index.ts";
 import { cloneState, dayScenes, deckCards, encSim, createLog, initialRun, legalActions, makeMap, mapView, newRun, observe, seed, standOnStop, step, stopAt } from "../../../packages/core/src/index.ts";
 import { BOT_DEFAULTS, LOOKAHEAD_DEFAULTS, LookaheadBot, publicModel, rand, runChoice, runKind } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
@@ -13,12 +13,14 @@ import { MOST_DEALS } from "../content/events/offers.ts";
 import { BILLED } from "../content/flags.ts";
 import { game } from "../content/index.ts";
 import { STOP_SCENES } from "../content/seams.ts";
+import type { StartId } from "../content/starts.ts";
+import { STARTS, starts } from "../content/starts.ts";
 import type { Standing } from "../mechanics/road/chart.ts";
 import { dealt, rowOfScene } from "../mechanics/road/chart.ts";
 import { stopNow, stopsAhead } from "../mechanics/road/index.ts";
 import { moneyWorth, shopsAhead } from "../mechanics/road/worth.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import { runTrain } from "./helpers/chart-walk.ts";
+import { fightTrain, runTrain } from "./helpers/chart-walk.ts";
 import { between, standing } from "./helpers/road-stops.ts";
 
 const act = (s: GameState, a: Action): GameState => {
@@ -85,6 +87,18 @@ describe("a hundred whole runs by a quick player", () => {
     expect(won).toBeGreaterThan(90);
     expect([...met].sort()).toEqual([...EVENT_KEYS, "deal", "pickup", "wreck"].sort());
   });
+});
+
+// A start that throws, or opens on another hand, is a dead end behind the title's button.
+it.each(Object.keys(STARTS) as StartId[])("%s, a fight the title opens by itself, opens on turn 1 with its cards", (id) => {
+  for (const difficulty of ["regular", "hard"] as const) {
+    const s = starts[id](game, 7, difficulty);
+    if (s.screen.screen !== "encounter") throw new Error(`no fight on ${s.screen.screen}`);
+    const { turn, piles } = s.screen.enc;
+    // Carry On has coupled the first of them.
+    const out = [...piles.hand.map((h) => h.uid), ...Object.values(fightTrain(s).cars)].map((uid) => s.run.deck[uid as CardUid]!.card);
+    expect([turn, STARTS[id].hand.map(card).filter((c) => !out.includes(c))]).toEqual([1, []]);
+  }
 });
 
 describe("the sim's players answer every stop by what each choice is worth to the run", () => {

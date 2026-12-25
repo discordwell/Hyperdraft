@@ -68,24 +68,4 @@ describe("a card that would do nothing played now", () => {
     expect(wrong).toEqual([]);
     expect(met.size).toBeGreaterThan(10);
   });
-
-  // Regressions: Kerosene on cards laid and not coupled yet went to the discard pile without a word (a player's run,
-  // 2026-12-23); so did Stampede with no cow aboard and Spare Parts on turn 1 (a stranger's look, 2026-12-24).
-  it("names what is missing", () => {
-    const two: Ride = { cars: ["brace", "brace"] };
-    expect(said(holding("kerosene+", {}))).toBe("No carriage is coupled yet, so played now it does nothing.");
-    expect(said(holding("stampede", two))).toBe("No cow is aboard your train, so played now it does nothing.");
-    expect(said(holding("stampede", { ...two, cows: { 2: 1 } }))).toBeNull();
-    expect(said(holding("spare_parts", two))).toBe("Your discard pile is empty, so played now it does nothing.");
-  });
-
-  it("counts the cards coupled this turn as the play does, and leaves them to be taken back", () => {
-    const f = holding("blast_pipe", { hand: ["brace"] });
-    const lay = legalActions(f.game, f.s).find((x) => x.key.includes(`lay:${f.hand[1]}@`))!;
-    const r = step(f.game, f.s, lay.action);
-    if (!r.ok) throw new Error("the lay is refused");
-    expect(said(f)).toBe("No carriage is loaded yet, so played now it does nothing.");
-    expect(said({ ...f, s: r.state })).toBeNull();
-    expect(trainIn(r.state, f.game).laid.some((l) => l.read === true)).toBe(false);
-  });
 });

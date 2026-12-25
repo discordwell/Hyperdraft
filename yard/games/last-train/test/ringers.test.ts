@@ -233,6 +233,13 @@ describe("a carriage that sits out", () => {
     expect(last(scene({ cars: ["coal_shovel", "cowpower"], drag: 1 }))).toBe("Sits out: Drag. This still works: Cows on the carriage ahead add to Heat and cards too.");
   });
 
+  // 24 December, a stranger: a card laid where a foe then climbed on was said to activate as the turn ends.
+  it("is told so of a card laid this turn with a foe on it, which stays", () => {
+    const s = scene({ cars: ["brace"], hand: ["headbutt"], foes: [idle(), idle()], aboard: { 2: 1 }, flatcars: 2 }).lay("headbutt", 2);
+    expect(viewOf(s).flatcars.map((f) => f.sits)).toEqual([null, "boarder"]);
+    expect(s.end().train).toEqual(["brace", "headbutt"]);
+  });
+
   it("goes on hearing outside the pass under Drag, and says so; with a foe on it it hears nothing", () => {
     const held = scene({ cars: ["kitchen_car"], hand: ["brace"], drag: 1 });
     expect(last(held)).toBe("Sits out: Drag. Except while your train activates, this still works: Whenever you play a card, deal 4 damage.");
