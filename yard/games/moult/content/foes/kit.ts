@@ -38,7 +38,7 @@ export const move = (id: string, name: string, how: ActionDef["how"] | null, ...
 type Order = { readonly opener?: readonly string[]; readonly cycle: readonly string[] };
 type Beast = {
   readonly hp: number;
-  /** An ordinary one's health on Regular, where that is not 85 in 100 of Hard's. */
+  /** An ordinary one's health on Regular, where that is not the act's share of Hard's (`REGULAR`). */
   readonly regular?: number;
   readonly moves: readonly ActionDef[];
   /** The order they come round in; absent, every move in turn. */
@@ -71,10 +71,14 @@ function lungeOf(id: string, b: Beast): readonly ActionDef[] {
   return [{ ...b.lunge, id: actionId("lunge"), effect: [...b.lunge.effect, ...(draws.length > 0 ? [winds()] : [])] }];
 }
 
-/** On Regular an ordinary foe has 85 in 100 of the health it has on Hard. */
-const REGULAR = 0.85;
 /**
- * A beast: its health is Hard's. The hard fights and the bosses keep all of it on Regular, too: a newcomer had the Ant-lion down before it bit and
+ * How much of its health on Hard a foe has on Regular, by the act it is first met in: an ordinary one, and a hard one or a boss. 2026-12-25: with 85 in
+ * 100 for the ordinary ones of every act and all of it for the great ones, 6 of 98 first runs by somebody who knows such games were won on Regular (the
+ * aim is about 30), and 49 ended in the second act.
+ */
+const REGULAR = { ordinary: { 1: 0.85, 2: 0.85, 3: 0.75 }, great: { 1: 1, 2: 0.85, 3: 0.85 } } as const;
+/**
+ * A beast: its health is Hard's. The hard fights and the bosses of the first act keep all of it on Regular, too: a newcomer had the Ant-lion down before it bit and
  * the Stag before it threw, and saw nothing of what they are there for (2026-12-24). The ordinary ones had
  * troubled nobody; at whole health too they left 11 of 28 runs of a player that hardly moults to come out of the wood, where it had been 18.
  */
@@ -89,7 +93,7 @@ export function beast(id: string, name: string, b: Beast): EnemyDef {
   const rules = b.rules ?? [], traits = [...traitsOf(rules), ...nose(b)];
   const data: BeastData = { rules, grows: b.grows ?? {}, blind: b.blind ?? [] };
   return {
-    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.regular ?? (b.role === undefined ? Math.round(b.hp * REGULAR) : b.hp), hardBaseHp: b.hp, triggers: [], pattern,
+    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.regular ?? Math.round(b.hp * REGULAR[b.role === undefined ? "ordinary" : "great"][(b.acts ?? [1])[0] as 1 | 2 | 3]), hardBaseHp: b.hp, triggers: [], pattern,
     mech: { [MOULT]: data as unknown as Json }, ...(traits.length === 0 ? {} : { traits }),
   };
 }
