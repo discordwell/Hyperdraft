@@ -86,6 +86,9 @@ describe("what the ropes say, pointed at, held or come to by the keys", () => {
         if (x.been === "taken") expect([title, line], name).toEqual(["Shut", went.find((y) => y.id === x.id)!.detour === true ? "There's no way back in the undercity." : "Lord Alabaster has this place now."]);
         else expect(`${title} ${line}`, name).toMatch(/^[A-Z][a-z ]+ Walked past/);
         expect(keys, name).toBe(true);
+        // A box may cover what is behind her: kept off it, the rope's own words opened 300 px from the rope (by thumb, 2026-12-25).
+        const tag = new RegExp(`<[^>]* data-stop="${x.id}"[^>]*>`).exec(html)![0];
+        expect(/data-tip-(spare|clear)/.test(tag), name).toBe(false);
       }
       expect(said(html, "aria-label", "Lord Alabaster&#x27;s Attendant")).toEqual({ title: "Lord Alabaster's Attendant", line: "He comes behind you and ropes off what you've skated.", keys: true });
     }
