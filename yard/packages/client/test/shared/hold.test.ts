@@ -43,7 +43,7 @@ describe("a page he goes to", () => {
     expect(p.shown()).toBe("study");
   });
 
-  it("comes after five seconds with what there is", async () => {
+  it("comes after a while with what there is", async () => {
     const p = stage({ map: ["wall"] });
     p.goes("map");
     await p.late();

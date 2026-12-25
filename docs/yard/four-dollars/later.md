@@ -13,10 +13,17 @@ player stumbles over it. One line each, the most-met first.
 - The Water Tower's third turn swings between 37 and 53; on a phone six people stand there, one plate over another.
 - The dashed box in The Dance is not explained.
 - The stoker has no body of his own.
+- On a slow line the study's room is a blur for six seconds behind its cards, and the wiki's own pictures come up to nine
+  seconds after it: small copies of them.
+- On a slow line the title's tune shares the way with CONTINUE, two and a half seconds of its twenty-two.
 - In Down Number Nine, laying the cards that fill two steps shows the two men who will come, and the cage's tile still asks
   what it asks now: a pencil on it with how many more.
 - Sleep on It, the plain one, gives nothing by itself: it could double all that goes on the case (a Fill, a Hunch) and the better
   one keep the hand as well.
 - On a phone the row of the last runs lies over his shoes in the title's painting: the menu beside it has no room for the row.
+- A page loaded again in the middle of a card's question forgets what he had taken out: after Throw the Book's cards he strikes with
+  his fist.
+- At a turn's start a keepsake that strikes several men at once is one blow of his, and the others reel with it: something that
+  goes from him to each of them.
 - At Visiting Hours the sign under the ward's step still counts the cards that make them stand still, beside a sentence that is about the step.
 - Dot's first slip is nine lines on a desk: her catch in fewer words.

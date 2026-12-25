@@ -324,7 +324,7 @@ const RULES: Proofs = {
   },
   "first-turn": {
     says: "no",
-    shows: "On Ninth Street nobody lands a blow as turn 1 ends, and the Mugger and the Pickpocket land 10 as turn 2 does. On Tar Street the fire waits the same turn. Of all the cases there are, turn 1 ended with nothing done costs HP in the ones the answer names and in no other.",
+    shows: "On Ninth Street nobody lands a blow as turn 1 ends, and the Mugger and the Pickpocket land 10 as turn 2 does. On Tar Street the fire waits the same turn. Of all the cases there are, turn 1 ended with nothing spent, or with one card, costs HP in the ones the answer names and in no other.",
     plays: [
       { setup: starts(ninth([...jabs(5)], { shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 60 })] },
       { setup: starts(inCase("smoke_over_tar_street", { deck: jabs(5), shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 66 })] },
@@ -333,11 +333,14 @@ const RULES: Proofs = {
     pack: () => {
       const costs = cases.filter((c) => [2, 9].some((day) => {
         const s = buildRunExampleState(noir, starts(inCase(String(c.id), { act: c.act, day, deck: jabs(5), shuffles: [] }))).state;
-        return s.screen.screen === "encounter" && taken(s, spendAction([])).run.hp < s.run.hp;
+        return s.screen.screen === "encounter" && [[], s.screen.enc.piles.hand.slice(0, 1).map((h) => h.uid)].some((spent) => {
+          const r = step(noir, s, spendAction(spent));
+          return r.ok && r.state.run.hp < s.run.hp;
+        });
       }));
-      const [both, hard] = ["The Powder Shed", "The Reading Room"];
-      expect(costs.map((c) => c.name).sort()).toEqual(level.now === "hard" ? [both, hard] : [both]);
-      expect(Object.values(QUESTIONS).flat().find((x) => x.id === "first-turn")!.a).toContain(`Only ${both} and, on Hard, ${hard} can take HP on turn 1.`);
+      const [both, ...hard] = ["The Powder Shed", "The Reading Room", "Yes or No, Mr. Sloane"];
+      expect(costs.map((c) => c.name).sort()).toEqual(level.now === "hard" ? [both, ...hard] : [both]);
+      expect(Object.values(QUESTIONS).flat().find((x) => x.id === "first-turn")!.a).toContain(`Only ${both} and, on Hard, ${hard.join(" and ")} can take HP on turn 1.`);
     },
   },
   "justin-acts": {
