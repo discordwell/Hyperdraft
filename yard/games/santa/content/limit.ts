@@ -29,7 +29,7 @@ export { away, comes, paying, type Away, type Pays } from "./deeds.ts";
 export { livesAt, livesHere } from "./houses.ts";
 export { presses } from "./red.ts";
 export { cardsMore, fullOf } from "./things.ts";
-export { tonight } from "./krampus.ts";
+export { brought } from "./krampus.ts";
 export { HAND, LIMIT, SACK, TURNS, WINDOW, fightOf, nightOf, sackOnMap, turnNow, type Fight, type Night, type Turn } from "./night.ts";
 
 /** The limit is whole again: by the clock, less what was borrowed from it; or out of a present, which knows of no debt, and of which there may be `half`. */
@@ -182,7 +182,7 @@ export const own: Mechanic<Fight, Night> = {
     close: (es, s, r) => {
       const { map } = es.run, at = map === undefined ? null : stopAt(map), desk = at === null ? null : (livesAt(es.run, at.id)?.id ?? null);
       const been = desk === null ? r.been : [...r.been, desk], sack = s === null ? r.sack : s.sack + deeds.mended(es);
-      const { all: _, ...rest } = r, won: Night = { ...rest, sack, desk, been, ...(things.allCards(es.run) ? { all: true as const } : {}), ...(es.enc.caseId === FIRST && s?.ended !== undefined ? { bested: s.ended } : {}) };
+      const { all: _, ...rest } = r, won: Night = { ...rest, sack, desk, been, ...(things.allCards(es.run) ? { all: true as const } : {}), ...(es.enc.caseId === FIRST ? { halves: true as const, ...(s?.ended !== undefined ? { bested: s.ended } : {}) } : {}) };
       if (es.enc.tier !== "boss") return won;
       // A new act: the sack is as full as at the start, but not for the last house, where there is only what he kept. A present left at this act's
       // last desk is still out of this act's sack (the owner, 2026-12-25: "it should count as the current act").

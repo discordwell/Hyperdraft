@@ -70,6 +70,8 @@ export type Fight = {
   readonly red?: Red; readonly gained?: number; readonly ended?: CardUid;
   /** The last fight's alone: what he has, who has given a present back by now (developers.ts, by id), and the turn the last of them did. */
   readonly last?: Last; readonly also?: Also;
+  /** On Hard his health is so many bars, and he has yet to take up these things, one with each bar after this one. */
+  readonly bars?: { readonly of: number; readonly then: readonly Last["way"][] };
   readonly back?: readonly string[]; readonly called?: number;
 };
 /**
@@ -81,6 +83,8 @@ export type Night = {
   readonly met: readonly { readonly act: number; readonly stop: string; readonly event: string }[];
   readonly sack: number; readonly gave: readonly string[]; readonly desk: string | null; readonly been: readonly string[]; readonly before: readonly string[];
   readonly first?: CardUid | "choose"; readonly all?: true; readonly bested?: CardUid; readonly moved?: true; readonly fills?: true;
+  /** The first house was won when Krampus had a bar for each of his things already (krampus.ts `inHalves`). */
+  readonly halves?: true;
 };
 
 export const now = (es: EncSim): Fight => es.enc.mech!["limit"] as Fight;
