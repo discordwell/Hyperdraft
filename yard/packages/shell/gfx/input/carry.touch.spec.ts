@@ -185,12 +185,23 @@ for (const by of ["mouse", "finger"] as const)
     });
   });
 
+/** The point of the open table that is furthest from the card's other places: a game's train or board may stand in the middle of the page. */
+const openTable = (page: Page): Promise<Point> =>
+  page.evaluate(() => {
+    const rects = (what: string) => [...document.querySelectorAll<HTMLElement>(what)].map((e) => e.getBoundingClientRect());
+    const [table, others] = [rects('[data-spot][data-control="play-here"]')[0]!, rects('[data-spot][data-control="aim-at"]')];
+    const off = (x: number, y: number): number => Math.min(Infinity, ...others.map((r) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))));
+    const all = Array.from({ length: 11 * 7 }, (_, i) => ({ x: table.left + (table.width * ((i % 11) + 1)) / 12, y: table.top + (table.height * (Math.floor(i / 11) + 1)) / 8 }));
+    return all.filter((at) => document.elementFromPoint(at.x, at.y)?.closest('[data-control="play-here"]') != null).reduce((far, at) => (off(at.x, at.y) > off(far.x, far.y) ? at : far));
+  });
+
 // From the Beast's own hand (2026-12-24): the card that goes with the mouse lay over END TURN and what it says the turn costs.
 test("a card that goes with the mouse is seen through over a control of the page, and whole over the table", async ({ page }) => {
   await fight(page);
   test.skip(!(await forTheTable(page, async (at) => (await page.mouse.move(at.x, at.y, { steps: 4 }), page.mouse.click(at.x, at.y)))), "no card of this hand is played on the open table");
   const seen = () => page.evaluate(() => Number(getComputedStyle(document.querySelector("[data-drag-ghost]")!).opacity)), all = await controls(page);
-  await page.mouse.move(720, 300, { steps: 4 });
+  const table = await openTable(page);
+  await page.mouse.move(table.x, table.y, { steps: 4 });
   await expect.poll(seen, "over the table").toBe(1);
   for (const c of all) {
     await page.mouse.move(c.x, c.y, { steps: 4 });
