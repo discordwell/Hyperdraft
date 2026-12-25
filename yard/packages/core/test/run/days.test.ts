@@ -50,14 +50,37 @@ it.each(["regular", "hard"] as const)("a day off that is shown as left can be ta
     }
 });
 
-// 2026-12-11: one driver came on two days of an act with the same words.
+// 2026-12-04, ruling 22: "Days off are earned, not taken up front." And a lead pays a card or a keepsake where it says so and nowhere
+// else: one gone sour pays no card (rule 118).
+it("no day off comes before an act's first lead, and a lead pays the card and the keepsakes it says, gone sour too", () => {
+  const met = new Set<string>();
+  for (const n of SEEDS.slice(0, 8)) {
+    const s = home(start(game, n)), rests = (x: GameState) => keys(game, x).some((k) => k.startsWith("offDuty"));
+    expect([rests(s), board(s).offDutyLeft > 0], `seed ${n}`).toEqual([false, true]);
+    for (const soured of [false, true])
+      for (const lead of [...act(1).pool, ...act(1).elites].filter((l) => game.content.leads[l]!.target.kind === "case")) {
+        const on = changed(s, (x) => void (x.run.leads = [{ lead, lastDay: 9, soured }])), [pays] = board(on).leads[0]!.pays;
+        if (pays!.says !== undefined) continue; // it pays by how it ends
+        const { screen } = won(press(game, on, `follow:${lead}`).s), got = screen.screen === "reward" ? [...screen.queue, ...screen.later] : [];
+        expect(["eliteRelic", "card"].map((what) => got.some((c) => c.choice === what)), `${lead} ${soured}`).toEqual([pays!.relic, pays!.card || pays!.takes.length > 0]);
+        met.add(`${pays!.relic} ${pays!.card}`);
+      }
+  }
+  expect(met.size).toBeGreaterThan(2);
+});
+
+// 2026-12-11: one driver came on two days of an act with the same words, one that had gone cold came as the new lead of the same
+// morning, and whoever walked the street met him too.
 it("a lead that tells one event does not come again while others are left", () => {
   const street = act(3).street.filter((l) => game.content.leads[l] !== undefined);
   const caseOf = (l: LeadId): CaseDef => { const { target } = game.content.leads[l]!; return game.content.cases[target.kind === "case" ? target.case : target.routes[0].case]!; };
   const once = street.filter((l) => caseOf(l).once === true);
   expect(once.length).toBeGreaterThan(1);
-  const came = (told: readonly LeadId[]): Set<LeadId> => new Set(SEEDS.flatMap((n) => toDay(at(n, 3, 6, (run) => Object.assign(run, { closed: told.map((l) => caseOf(l).id), offered: [...act(3).pool, ...act(3).elites, act(3).midpoint] }))).run.leads.map((l) => l.lead)));
-  expect([...came([once[0]!])]).not.toContain(once[0]);
+  const came = (told: readonly LeadId[], cold: readonly LeadId[] = []): Set<LeadId> => new Set(SEEDS.flatMap((n) => toDay(at(n, 3, 6, (run) => Object.assign(run, { closed: told.map((l) => caseOf(l).id), offered: [...act(3).pool, ...act(3).elites, act(3).midpoint, ...cold] }))).run.leads.map((l) => l.lead)));
+  expect([...came([once[0]!]), ...came([], [once[0]!])]).not.toContain(once[0]);
+  const beats = SEEDS.map((n) => at(n, 3, 6, (run) => Object.assign(run, { offDutyLeft: 0, closed: [caseOf(once[0]!).id] }))).filter((s) => keys(game, s).includes("walkBeat"));
+  const met = new Set(beats.map((s) => (press(game, s, "walkBeat").s.screen as { enc: { caseId: CaseId } }).enc.caseId));
+  expect([met.has(caseOf(once[0]!).id), met.size > 1]).toEqual([false, true]);
   expect(came([]).size).toBeGreaterThan(1);
   expect(came(once).size).toBeGreaterThan(0);
 });

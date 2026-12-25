@@ -11,12 +11,12 @@ import { noir } from "../../content-noir/src/index.ts";
 import { game as onMap } from "../../../games/stub-map/content/index.ts";
 import { changed, first, withModule } from "./play.ts";
 
-/** Cards whose Bleeding is theirs, and cards that stay out once played: what a copy once shared with its state. */
+/** Cards whose Bleeding is theirs, cards that stay out once played, and a shop with a second shelf: what a copy once shared with its state. */
 function everyTuning(): Game {
   const face = (n: number): CardFace => ({ cost: 0, keywords: [], effect: [{ op: "applyStatus", status: "bleeding", stacks: n, target: { sel: "chosen" } } as Op] });
   const cuts = [1, 2, 1, 2].map((n, i): ActionCardDef => ({ id: cardId(`scaffold_cut_${i}`), name: `Cut ${i}`, rarity: "common", archetype: "neutral", type: "skill", symbols: [], base: face(n), upgraded: face(n) }));
-  const c = onMap.content;
-  return { ...onMap, content: { ...c, tuning: { ...c.tuning, tickCredit: "stacks", playedStaysOut: true }, cards: { ...c.cards, ...Object.fromEntries(cuts.map((k) => [k.id, k])) }, starterDeck: [...c.starterDeck, ...cuts.map((k) => k.id)] } };
+  const c = onMap.content, sold = cuts.map((k): ActionCardDef => ({ ...k, id: cardId(`${k.id}_sold`), fenceOnly: true }));
+  return { ...onMap, content: { ...c, economy: { ...c.economy, fence: { ...c.economy.fence, secondShelf: { cards: 2 } } }, tuning: { ...c.tuning, tickCredit: "stacks", playedStaysOut: true }, cards: { ...c.cards, ...Object.fromEntries([...cuts, ...sold].map((k) => [k.id, k])) }, starterDeck: [...c.starterDeck, ...cuts.map((k) => k.id)] } };
 }
 
 /** With health and money enough that presses at random see more than the first fight. */

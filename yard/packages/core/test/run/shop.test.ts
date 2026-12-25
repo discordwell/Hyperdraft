@@ -64,6 +64,12 @@ describe("the shop", () => {
     for (let n = copies; n > 1; n--) s = changed(press(g, s, `removeCard:${holds(s)[0]!.uid}`).s, (x) => void (x.screen.screen === "fence" && (x.screen.stock.removalUsed = false)));
     expect([holds(s).length, keys(g, s).includes(`removeCard:${holds(s)[0]!.uid}`)]).toEqual([1, false]);
   });
+  // 2026-12-04, rule 126: a deck that can hit nobody can win no fight.
+  it("takes the last card that hits out of no deck", () => {
+    const hits = (s: GameState) => deckCards(s.run).filter((c) => def(game, c.card).type === "attack");
+    const left = [1, 2].map((n) => changed(inside(game, 1), (x) => hits(x).slice(n).forEach((c) => delete x.run.deck[c.uid])));
+    expect(left.map((s) => hits(s).map((c) => keys(game, s).includes(`removeCard:${c.uid}`)))).toEqual([[false], [true, true]]);
+  });
 
   // LN318: a page whose one way on is to leave was one press for nothing. A game may keep its shop open all the same.
   it("is left by a buy after which nothing can be paid for, but where its game keeps it open", () => {

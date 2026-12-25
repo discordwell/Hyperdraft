@@ -54,6 +54,13 @@ describe("who comes in while the hand's hits still run", () => {
   });
 });
 
+// 2026-12-23, for Pelagic: what a module does once the foes have moved is told by END TURN, and whoever comes for the next turn is not in it.
+it("who comes for the next turn is met by nothing that follows the foes' moves in this one", () => {
+  const { defining } = noir.rules.mechanics;
+  const g = game([{ turn: 2 }], { ...defining, hooks: { ...defining.hooks, foesDone: (es) => { for (const e of [...es.enc.enemies]) dealHit(es, { src: "case" }, null, { unit: "enemy", uid: e.uid }, 1, false); } } });
+  expect(standing(press(g, fight(g), "endTurn:").s).map((e) => e.hp < e.maxHp)).toEqual([true, false, false]);
+});
+
 // 2026-12-09: a deck that could only fight cleared one room for four hours.
 it("a fight ends for a deck that can only fight: its last wave comes back a few times and no more", () => {
   const g = game([]);
