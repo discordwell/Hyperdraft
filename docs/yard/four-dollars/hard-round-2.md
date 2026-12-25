@@ -416,6 +416,10 @@ First runs are where they should be: forty runs cannot tell 10 of 100 from the 8
 
 Two in three of the strong and middling decks lost 5 or less in these rooms before. One in five does now. With Benny's steps at 1.2 times, he ended 10 of the 90 first runs' meetings and took 27.3. That is why they ask what they ask on Regular.
 
+**Counted after it landed** (the players, 7ccb603140, from the same starts, 2026-12-25): the strongest won 13 of 32, and 13 of the same 32 before, four other runs each way. The rooms take what they should where they stand: Benny's Envelope 21.8 health where it took 7.8, The Last Rally 13.6 where it took 3.0, The Undertaker 28.5 where it took 9.1 (only eight starts met him now). Each ended one run. So three rooms with a question cost the strongest health and so far no runs. Act 2 ended 14 of the 32 (12 before), Act 3 five (7 before). The one with a person's habits and the first runs are still being counted.
+
+**The two rooms in reserve wait.** By the table above they would come now. They don't, for two reasons: the number that counts is the first runs' (4 of 40 before, inside the 2 to 8 of 100 asked for as far as forty runs can tell), and the owner has been asked what Hard shall be for somebody who reads everything and wins three runs of three on it. Nobody makes Hard harder before the answer. Their forms stand in commit 77ab35793a, and what they ask in [later.md](later.md).
+
 ## Left out, and why
 
 - **Half Block as a law for every hard case.** Every card with Block on it would be worth half in a third of the fights. As the way of two men it is theirs. At Every Death in Harrow and the Croupier it took 13 to 15 from middling decks and little from strong ones.
