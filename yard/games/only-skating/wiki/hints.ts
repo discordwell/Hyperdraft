@@ -92,7 +92,7 @@ export const hints: Hints = {
     privateer: "Land on the turn he shows Collect the Fee. If you ride with no coin, it costs you health.",
     front_trooper: "What gets past your Block when he shows Snatch the Bag costs you as much coin as health. Block that one whole. Each one you fell makes the rest hit softer.",
     crater_attendant: "After Rope It Off you can't play grinds for a turn. Have Block from other cards, and if you ride into his Polish, play your poorest trick last.",
-    huntsman: "His Trophy Knife misses if you take enough health off him that turn, and the move says how much. It comes on turns 2, 5 and 8, so have a landing ready.",
+    huntsman: "His Trophy Knife misses if you take enough health off him that turn, and the move says how much. It comes on turns 2, 5 and 8, so have a landing ready. He nets the kind of trick you do most, so do another kind next turn.",
     swarm_mother: "Land on this one before the small ones. It calls more Crawlers as long as it stands.",
     cook: "Land on the pot as soon as your line reaches its heat. Or ride on once under the first one, which is the cheapest to be dipped in, and tip several at once: what is over after the last goes into him. Tipping a pot also gets you out of a grab. After the last pot have Block ready and finish him fast.",
     prizefighter: "Play Block in the same turn as points, enough for the number over his head. Every turn he stands costs you that number, so bring him down in as few as you can.",

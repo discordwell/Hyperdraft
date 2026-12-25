@@ -177,7 +177,6 @@ const FOE_EV_ROLES: Readonly<Record<string, readonly RoleOf[]>> = {
   "line:rope": [{ term: "roped", role: "makes", on: "you", way: "puts" }, reads("grind")],
   "line:grab": [{ term: "grabbed", role: "makes", on: "you", way: "puts" }, reads("ride")],
   "line:whistle": [{ term: "whistled", role: "makes", on: "you", way: "puts" }, reads("ride")],
-  "line:net": [reads("grip"), reads("ride")],
   "line:fee": [reads("ride")],
   "line:sand": [{ term: "sand", role: "makes", on: "you", way: "adds" }, reads("land")],
   "line:eat": [reads("spot")],

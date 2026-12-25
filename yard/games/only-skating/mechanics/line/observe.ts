@@ -508,7 +508,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const wipes = falls.filter((h) => h !== fell), wiped = wipes.length > 0, more = wipes.reduce((n, h) => n + h.n, 0);
   // What isn't taken off her in their turn, her own tricks have spent: as they ride, or as one lands in the middle of it (Kick Out).
   const gone = Math.max(0, s.grip - (torn?.n ?? 0) - mid.grip);
-  const taken = Math.min(gone, c.heard.filter((h) => h.ev === FOE_EV.netted || (h.ev === LINE_EV.grip && h.at === "foes")).length), tricks = gone - taken;
+  const taken = Math.min(gone, c.heard.filter((h) => h.ev === LINE_EV.grip && h.at === "foes").length), tricks = gone - taken;
   // What a loss puts on the bar as her turn starts comes before Decay does, so the bar's own difference would not say it (Seeing Stars).
   const decay = c.heard.find((h) => h.off !== undefined)?.off ?? emptyBar();
   const held = mid.held;

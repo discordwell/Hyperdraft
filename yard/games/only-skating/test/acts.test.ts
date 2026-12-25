@@ -77,7 +77,7 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
   swarm: { asks: "fell them before more come", holds: (d) => has(d, (o) => o.op === "summon") && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "attack" && o.times !== 1)) },
   debtors: { asks: "land on them first", holds: (d) => has(d, says(LINE, "mark")) },
   privateers: { asks: "land each turn, or pay", holds: (d) => has(d, says(LINE, "fee")) },
-  hunter: { asks: "stay under his mark, or land", holds: (d) => has(d, says(LINE, "net")) },
+  hunter: { asks: "hurt him before the knife", holds: (d) => has(d, says(LINE, "aim")) },
   troupe: { asks: "Grip and Block, or land", holds: (d) => has(d, flagged("cue")) },
   turncoats: { asks: "come owing nothing", holds: (d) => has(d, says(DEBT, "sign"), flagged("oath")) },
   // Their hiding is the line's, read by their party (mechanics/line/foes.ts `lineIntentHidden`).
@@ -439,17 +439,6 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const him = read(game, after).enc.enemies.find((e) => (e.uid as number) === uid)!;
     expect(him.block).toBeGreaterThan(60);
     expect(read(game, after).enc.player.block).toBe(0);
-  });
-
-  it("the Huntsman: his net takes 1 Grip off a riding line of 25 or more, and keeps the line (a2-hunt)", () => {
-    const s0 = start("a2-hunt");
-    const [hunter] = foesOn(s0);
-    const s = setGrip(next(s0, hunter!, says(LINE, "net")), 2);
-    const big = endTurn(game, setPlayer(tricks(setPlayer(s, 99, 5), 5), 99), "ride").state;
-    expect(lineIn(game, big).grip).toBe(1);
-    expect(lineIn(game, big).cards).toHaveLength(5);
-    const small = endTurn(game, setPlayer(tricks(s, 3), 99), "ride").state;
-    expect(lineIn(game, small).grip).toBe(2);
   });
 
   it("the Mummers: the cue hits twice as hard on a riding line (a3-rewrite)", () => {

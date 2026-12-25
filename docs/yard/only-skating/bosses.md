@@ -10,7 +10,8 @@ Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard a
 already in; Regular's stand beside them.
 
 **In the game:** the Pay Wagon, the Town Clock, the Giant at the Gate, Suet, the Prizefighter, the Two Brothers, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
-**Not yet:** the Huntsman, whose section is still a plan.
+**Not built:** the Huntsman's section below. He has another idea now, his net over the kind of trick she does most
+(`hard-asks.md`, 1).
 
 Beside a number stands where it comes from. **Counted:** 28 whole runs of the careful player on Hard. **Tried:** the
 rule laid over the engine in a throwaway script, and decks out of whole runs fought again from the boss's door, with the
@@ -904,8 +905,6 @@ the map and the wiki say the same numbers from the same row.
 - **Whoever steps into a cleared room of Act 3 swings as he comes in** (`acts.md`, its first change), and so in four
   rooms of Act 2. That is the same cure for the other fights. No boss here has a room to step into any more, so none
   needs it; the second room `acts.md` asks for the Huntsman is his dogs, and the Wagon's is its doors.
-- **A Huntsman with a net.** His moves are the net and the knife the story took away; his gun does nothing in the game
-  today.
 
 ## What I am least sure of
 
