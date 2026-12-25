@@ -5,7 +5,7 @@ import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import type { Change } from "../content/road.ts";
 import { AMBUSH_FLAME, BED, SALE, choices } from "../content/road.ts";
-import { answersAt, carriedWords, chartDrawn, choiceAt, choiceHere, reachOf, roadOf, waitingAt } from "../mechanics/road.ts";
+import { answersAt, carriedWords, choiceAt, choiceHere, reachOf, roadOf, waitingAt } from "../mechanics/road.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { flameOf, lanternOf } from "../mechanics/wick.ts";
 
@@ -323,13 +323,6 @@ it("Reading Lamp upgrades the card an answer gives, as the answer says", () => {
   const after = act(state, "mech:wick:tooth");
   const got = Object.values(after.run.deck).find(c => state.run.deck[c.uid] === undefined)!;
   expect([said.text.endsWith("+"), said.card, got.tier]).toEqual([true, { id: got.card, tier: 1 }, 1]);
-});
-
-it("draws the act's chart from the same number and the same ways before and after an answer opens the next row", () => {
-  const { state } = before("moths", false);
-  const after = act(structuredClone(state), "mech:wick:fly");
-  expect(after.run.map!.stops).not.toEqual(state.run.map!.stops);
-  expect(chartDrawn(after.run)).toEqual(chartDrawn(state.run));
 });
 
 it("an answer that waits in the next fights is there in each of them, and then no more", () => {

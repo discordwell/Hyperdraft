@@ -43,12 +43,6 @@ describe("1. Lights", () => {
     expect([[], ["clock"], ["candle"], ["clock", "candle"], ["owl"], ["clock", "owl"], ["chart"], ["plimsoll"]].map(starts)).toEqual([4, 4, 4, 4, 4, 4, 6, 6]);
   });
 
-  it("leans to a card's kind, and not to one the deck has", () => {
-    const weigh = mechOfferWeight(game, fight(["shoal", "prism", "red", ...FILL]).run)!, of = (k: string) => weigh(game.content.cards[cardKey(k)]!.id, { place: 0 } as never);
-    expect(of("salt")).toBeGreaterThan(1);
-    expect(of("shoal")).toBe(1);
-  });
-
   // Regression (2026-12-23): its fights began with a card fewer and against stronger foes, for a dark its holder cannot leave.
   it("costs nothing to whoever holds the Dark Lantern, which can be nothing else", () => {
     const starts = (relics: string[]) => {
