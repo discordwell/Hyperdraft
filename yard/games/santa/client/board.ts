@@ -33,7 +33,7 @@ const piecesOf = (area: Area, kind: Piece["kind"]): readonly Piece[] => Object.v
 // (the owner, 2026-12-25: "the roads are confusing and a bit too small") In each gap allow room for a fork and a join *between* two
 // turns. If two unrelated streets climb through the same heights, the upper one must turn first. Going downhill the lower one turns first.
 type Turn = { readonly a: string; readonly b: string; readonly from: number; readonly to: number };
-// (the owner, 2026-12-25: "where a way passes a mouth it does not serve, it must pass it with snow between")
+// Where a way passes a mouth it does not serve, snow lies between the two.
 // Even two lanes to one door stay apart on the climb. They meet only on the level, outside the door.
 function turns(ways: readonly Turn[], space: number): number[] {
   const side = ways.map(() => 0);
@@ -150,7 +150,7 @@ function street(p: Turn, x: number, start: number, end: number, area: Area, u: n
   return lane ? { a, b, d, bank } : { a, b, d };
 }
 
-// (the owner, 2026-12-25: "Size each house by the room it really has")
+// Each house is as large as its own plot allows.
 // Try the normal setback first. An inside corner often opens up a little farther back from the street.
 function fit(piece: Piece, front: number, streetY: number, above: number, width: number, left: number, right: number, u: number, curb: number, streets: readonly Box[]) {
   const pad = 15.5 * u, hard = piece.kind === "tall";

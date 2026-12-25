@@ -57,7 +57,7 @@ function Roads({ board, roads, paint, overlay }: { readonly board: Board; readon
   const line = (ink: string, wide: number) => <path d={d} stroke={ink} strokeWidth={wide * u} />;
   return <g strokeLinecap="round" strokeLinejoin="round" fill="none">
     {area === "village" && paint === "ahead" && <>
-      {/* (the owner, 2026-12-25: "A trodden lane has no road paint.") Windrows of snow caught along the banks. */}
+      {/* A trodden lane has no road paint. Windrows of snow caught along the banks. */}
       <path d={d} transform={`translate(${-1.3 * u} ${-1.8 * u})`} stroke="#a2bce7" strokeWidth={22 * u} />
     </>}
     {area === "city" && paint === "ahead" && <>
