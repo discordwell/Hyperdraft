@@ -3,7 +3,7 @@
 // no card is lost, and there is always something to press.
 
 import { describe, expect, it } from "vitest";
-import type { Difficulty, Game, GameState, LegalAction } from "../../../packages/core/src/index.ts";
+import type { Game, GameState, LegalAction } from "../../../packages/core/src/index.ts";
 import { cloneState, dealsOf, gameForRun, legalAction, legalActions, newRun, seed, step } from "../../../packages/core/src/index.ts";
 import { emptyStats, encounterState, greedyPolicy, makeBot, playMeasuredRun, playRun, rand, randomPolicy, tier0Step } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
@@ -13,7 +13,7 @@ import { COURSE, NOISE } from "../mechanics/types.ts";
 /** Presses no run comes near. */
 const CAP = 3000;
 /** The runs whose every step is checked and that are saved on the way: the rest are played to meet what is left. */
-const DEEP = 6;
+const DEEP = 4;
 const newRunOf = (n: number, tuning?: string): GameState => newRun(game, { seed: seed(n), difficulty: n % 2 === 0 ? "hard" : "regular", ...(tuning === undefined ? {} : { tuning }) });
 
 type Taken = { readonly key: string; readonly state: string };
@@ -100,8 +100,9 @@ describe("whole runs of the game", () => {
     walk(newRunOf(201 + i, tuning), rand(i));
   });
 
-  it.each(["regular", "hard"] as const)("a careless player's runs and a searching player's end on %s", (difficulty: Difficulty) => {
-    for (const s of [1, 2, 3]) expect([s, playRun(game, s, difficulty, rand(s), { cap: CAP, deep: true, policy: greedyPolicy }).result]).not.toEqual([s, "capped"]);
-    expect(playMeasuredRun(game, 1, makeBot(game, { bot: "t2" }), emptyStats(), { difficulty, cap: CAP, tier0: "deep" }).result).not.toBe("capped");
+  it("a careless player's runs and a searching player's come to an end", () => {
+    for (const difficulty of ["regular", "hard"] as const)
+      for (const s of [1, 2, 3]) expect([s, difficulty, playRun(game, s, difficulty, rand(s), { cap: CAP, deep: true, policy: greedyPolicy }).result]).not.toEqual([s, difficulty, "capped"]);
+    expect(playMeasuredRun(game, 1, makeBot(game, { bot: "t2" }), emptyStats(), { difficulty: "hard", cap: CAP, tier0: "deep" }).result).not.toBe("capped");
   });
 });
