@@ -45,7 +45,7 @@ export const FOES = {
   // The big ones (2026-12-24): each rests as its own builder says (big/), with measures of its own.
   scp_096: { unit: 0.018, shown: "sobs", coat: "chalk" },
   director: { unit: 0.018101, edge: 0.4 },
-  a2_scp_106: { unit: 0.018 },
+  a2_scp_106: { unit: 0.018, coat: "tar" },
   a3_gate_one: { unit: 0.018 },
   a3_scp_035: { unit: 0.018 },
 } as const satisfies Readonly<Record<string, Fits>>;

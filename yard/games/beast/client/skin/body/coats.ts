@@ -10,5 +10,12 @@ export const COATS = {
     shine: "",
     lit: `{ float seen = dot(outgoingLight, vec3(.3, .59, .11)); outgoingLight = mix(seen * mix(vec3(.80, .97, 1.20), vec3(.98, 1., 1.02), smoothstep(.10, .55, seen)), outgoingLight, .16); }`,
   },
+  // SCP-106: his tar black and wet, his coat nearly as black and dry, and his skin ash, so that his skull is the lightest thing about him. In his room
+  // of brown shelves all of him was the brown of them.
+  tar: {
+    own: `float tone = dot(diffuseColor.rgb, vec3(.3, .59, .11)), ash = smoothstep(.13, .30, tone), wet = 1. - smoothstep(.012, .045, tone); diffuseColor.rgb = mix(tone * vec3(.23, .245, .29), (tone * 1.05 + .03) * vec3(.94, 1., 1.05), ash);`,
+    shine: `roughnessFactor = mix(mix(.78, .52, ash), .20, wet);`,
+    lit: `{ float seen = dot(outgoingLight, vec3(.3, .59, .11)); outgoingLight = mix(seen * mix(vec3(.84, .97, 1.14), vec3(.98, 1., 1.02), smoothstep(.10, .50, seen)), outgoingLight, .22); }`,
+  },
 } as const satisfies Readonly<Record<string, Turns>>;
 export type Coat = keyof typeof COATS;
