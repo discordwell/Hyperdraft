@@ -421,10 +421,10 @@ function FollowButton(props: { readonly actionKey: string; readonly first: () =>
 
 /**
  * One route of a split lead (rule 147): its hint and FOLLOW under its picture, its name the tooltip. `ways`: where the two
- * don't pay alike, what this one does; then the button has the route's name and what it pays all the way, and what it
- * pays short of that is under the pointer.
+ * don't pay alike, what this one does; then the button has the route's name and what it pays all the way but for what the
+ * other pays too in kind (`alike`), and the whole of it is under the pointer.
  */
-function RouteButton(props: { readonly name: string; readonly other: string; readonly hint: Sym | null; readonly ways: readonly LeadPay[] | undefined; readonly elite: boolean; readonly phone: boolean; readonly actionKey: string | null; readonly first: () => Needs; readonly onPressed: () => void }) {
+function RouteButton(props: { readonly name: string; readonly other: string; readonly hint: Sym | null; readonly ways: readonly LeadPay[] | undefined; /** What every route gives, which decides nothing between them. */ readonly alike: readonly string[]; readonly elite: boolean; readonly phone: boolean; readonly actionKey: string | null; readonly first: () => Needs; readonly onPressed: () => void }) {
   // The other route's name, which following this one closes (BUILD-WORDS W1: the table's line names it).
   const { other, ways } = props;
   const line = props.hint === null ? `If you follow this one, ${other} is gone.` : `Its case asks most for ${props.hint}. If you follow this one, ${other} is gone.`;
@@ -435,7 +435,7 @@ function RouteButton(props: { readonly name: string; readonly other: string; rea
       {ways !== undefined ? (
         <>
           <span className="lead-route">{props.name}</span>
-          <PayMarks pay={ways[0]!} elite={props.elite} phone={props.phone} onButton />
+          <PayMarks pay={{ ...ways[0]!, gives: ways[0]!.gives?.filter((g) => !props.alike.includes(g)) ?? [] }} elite={props.elite} phone={props.phone} onButton />
         </>
       ) : (
         <>
@@ -518,6 +518,8 @@ export function LeadCard(props: LeadCardProps) {
   const act = obs.run.act;
   const def = props.content.leads[l.lead];
   const cases = def === undefined ? [] : leadCases(def);
+  const best = (l.routePays ?? []).map((ways) => ways[0]?.gives ?? []);
+  const alike = (best[0] ?? []).filter((g) => best.every((x) => x.includes(g)));
   // Two routes in one place are one picture.
   const plateAt = (c: CaseId) => props.content.cases[c]?.place.plate;
   const places = cases.filter((c, i) => i === cases.findIndex((x) => plateAt(x) === plateAt(c)));
@@ -606,7 +608,7 @@ export function LeadCard(props: LeadCardProps) {
               {!split ? (
                 <FollowButton actionKey={go[0]!.key} first={fight(0)} onPressed={props.onFollow} />
               ) : (
-                go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} ways={l.routePays?.[g.i]} elite={l.redPencil} phone={phone} actionKey={g.key} first={fight(g.i)} onPressed={props.onFollow} />)
+                go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} ways={l.routePays?.[g.i]} alike={alike} elite={l.redPencil} phone={phone} actionKey={g.key} first={fight(g.i)} onPressed={props.onFollow} />)
               )}
             </div>
           )}

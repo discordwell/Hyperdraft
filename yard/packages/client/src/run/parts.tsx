@@ -6,7 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardSymbol, CardView, JobView, LeadPay } from "@yard/core";
 import { dollars, goldBounds } from "@yard/core";
-import { useSnap } from "../shared/app/context.tsx";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { HisThings, favorLine } from "../shared/ui/His.tsx";
 import { artManifest, plateKeyOf, plateOf } from "../shared/assets/resolve.ts";
@@ -120,7 +120,10 @@ export const sentence = (t: string): string => `${t.charAt(0).toUpperCase()}${t.
 
 /** One of those things as its picture; whatever has none of its own is a thing you keep. */
 export function Given(props: { readonly said: string; readonly size: number }) {
-  const [, sym, n] = GIVES.find(([is]) => is.test(props.said)) ?? [null, null, undefined];
+  const { game } = useStore();
+  // An exhibit goes into the Casebook, and has its sign wherever else it is given.
+  const exhibit = Object.values(game.content.flags).some((f) => f.name === props.said);
+  const [, sym, n] = exhibit ? [null, "casebook" as const, undefined] : GIVES.find(([is]) => is.test(props.said)) ?? [null, null, undefined];
   const count = n?.(props.said) ?? "";
   const sign = sym !== null ? { sym, ...(count === "" ? {} : { n: count }) } : /\bcards?\b/.test(props.said) ? pickFact(Number(/^\d+/.exec(props.said)?.[0] ?? 1)) : { sym: "relic" as const };
   return <Fact {...sign} size={props.size} focusable={false} tip={{ title: sentence(props.said), line: "Yours as the case closes." }} />;
