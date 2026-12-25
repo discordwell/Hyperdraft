@@ -26,7 +26,7 @@ import { CONTROL, DROP, ZONE } from "./shape.tsx";
 import { likeOf } from "./table.tsx";
 
 /** A hand card's selector: the card drawn in the hand, not its copy in a drawer, the peek or the drag's ghost. */
-export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
+const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
 
 /** Equal cards stand once in a list (list.tsx), and a press on it takes the first of them: that one's place, for any of them. */
 export function firstLike(o: Pick<BeastObs, "run">, uid: number): number {

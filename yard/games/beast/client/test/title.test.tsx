@@ -4,7 +4,7 @@
 
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEALS_OFFERED, type GameEvent, type GameState, NEW_PROFILE, newRun, seed, stateUnder } from "../../../../packages/core/src/index.ts";
+import { DEALS_OFFERED, type GameEvent, NEW_PROFILE, newRun, seed, stateUnder } from "../../../../packages/core/src/index.ts";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { useStarts } from "../../../../packages/shell/src/app/Starts.tsx";

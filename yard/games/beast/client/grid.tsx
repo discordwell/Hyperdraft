@@ -195,7 +195,7 @@ export function unknownSays(g: Game = game): string {
  * trophy and a card on top of what your cage pays"). A stop taken or walked past says only its kind; its name,
  * where the map gives one, says the rest.
  */
-export function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): string {
+function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): string {
   if (s.been !== undefined) return "";
   if (s.kind === UNKNOWN_STOP) return unknownSays(g);
   if (s.kind === OPENED.asleep) return ASLEEP_SAYS;
@@ -241,7 +241,7 @@ function doesSays(o: Observation, does: "rest" | "study" | "fence", g: Game = ga
  * " and " for "or", which is the one inside "sleep, and heal" ("sleep, or heal up to 21 and make one of your cards
  * better"); its rooms had never been of either kind.
  */
-export function eitherSays(o: Observation, of: readonly ("rest" | "study" | "fence")[], g: Game = gameAt(o)): string {
+function eitherSays(o: Observation, of: readonly ("rest" | "study" | "fence")[], g: Game = gameAt(o)): string {
   const each = of.map((x) => doesSays(o, x, g));
   return each.length <= 1 ? (each[0] ?? "") : `${each.slice(0, -1).join(", ")}, or ${each[each.length - 1]!}`;
 }
@@ -501,7 +501,7 @@ export function roadsOf(map: Pick<MapFacts, "stops" | "paths" | "at">, id: strin
 /** How a room is drawn: open now, ahead, stood on, or shut (walked past, or out of reach). */
 export type RoomState = "open" | "ahead" | "taken" | "shut";
 
-export function roomState(s: MapStopFacts, open: ReadonlySet<string>, reach: ReadonlySet<string>): RoomState {
+function roomState(s: MapStopFacts, open: ReadonlySet<string>, reach: ReadonlySet<string>): RoomState {
   if (open.has(s.id)) return "open";
   if (s.been === "taken") return "taken";
   if (s.been === "passed" || !reach.has(s.id)) return "shut";
@@ -596,7 +596,7 @@ const TOLD = { px: { desk: LOUD_FS.sm, phone: 15 }, h: 1.24 } as const;
  * no other room (on a phone's plan the next column's rooms stand half a room lower). Level with the room's own side near
  * the sheet's edges, else about its middle, else whichever way is clear. The room it lies across is a Fight's, whose name says more than its sign does.
  */
-export function toldAt(name: string, room: Room, rooms: readonly Room[], sheet: Rect, px: number): Rect {
+function toldAt(name: string, room: Room, rooms: readonly Room[], sheet: Rect, px: number): Rect {
   const { box: b, cx, cy } = room;
   const w = Math.round(widthOf(name, px, "loud", 0) * SPARE) + 10, h = Math.round(px * TOLD.h);
   const third = (cx - sheet.x) / sheet.w;
@@ -628,7 +628,7 @@ function ToldName(props: { readonly name: string; readonly room: Room; readonly 
  * click does to the course (`plot`). `titled`: its name is in the tip's title already. Regression (the lookers, T7 r5, 2026-12-12): "Win a card.
  * The Night Shift's Lockers Click to plot your course through it."
  */
-export function roomLine(s: MapStopFacts, plot: string, choosing = false, titled = false): string {
+function roomLine(s: MapStopFacts, plot: string, choosing = false, titled = false): string {
   const says = s.says === undefined || s.says === "" ? "" : `${s.says.charAt(0).toUpperCase()}${s.says.slice(1)}.`;
   const named = s.name === undefined || titled ? "" : /[.!?]$/.test(s.name) ? s.name : `${s.name}.`;
   // The room he stands in while its choice is open is not done: it waits on him. Regression (G2 r1 p1, the looker-rules,
@@ -641,7 +641,7 @@ export function roomLine(s: MapStopFacts, plot: string, choosing = false, titled
 export const OUT_OF_REACH = "You can't get there any more.";
 
 /** What the room he stands in says while it waits on his choice. */
-export const CHOOSING_LINE = "You're here: pick what to do here first.";
+const CHOOSING_LINE = "You're here: pick what to do here first.";
 
 /** One room: its kind's mark in the guards' pencil; a control where it is open now (taken by its action) or ahead (plotted). */
 function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; /** What the run's last fight says of itself, title and all (boss-says.ts). */ readonly says?: TipWords | null; readonly who?: string | null; readonly page?: string | null; readonly past?: number; readonly pastWord?: string; readonly leaves?: boolean; readonly planned: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly unit: number; /** Where the sheet ends below. */ readonly foot: number }) {
@@ -856,7 +856,7 @@ const CELL_PAD = 10;
 const DAYS_H = 16;
 const BLOCK_HEAD = 34;
 /** The most days drawn as his chalk tally: more stand as a number beside the days glyph (a hundred marks read as hatching). */
-export const TALLY_MOST = 10;
+const TALLY_MOST = 10;
 
 /** How many cells stand on the card in a row, and how many rows fit in `h`: the rest are counted on its last chip. */
 export function blockFit(n: number, h: number): { readonly perRow: number; readonly shown: number } {
@@ -958,7 +958,7 @@ const DAYS_SAID = "A door gets one day for each row of the plan you climb.";
 const CELLS_LISTED = 12;
 
 /** Every cell by who is in it and the days on its door, as the count's words list them; past `CELLS_LISTED`, how many more. */
-export function cellRows(block: readonly BlockCell[], g: Game = game): readonly Listed[] {
+function cellRows(block: readonly BlockCell[], g: Game = game): readonly Listed[] {
   const shown = block.length <= CELLS_LISTED ? block.length : CELLS_LISTED - 1;
   const rows = block.slice(0, shown).map((c): Listed => ({ title: cellTip(c, g).title, line: `${c.days} ${c.days === 1 ? "day" : "days"}` }));
   return shown === block.length ? rows : [...rows, moreCells(block.length - shown)];

@@ -195,7 +195,7 @@ export const cancel = (l: Local): Local | null => (l.aim !== null ? { ...l, aim:
  * on from a stop with one way on, the fight it came to in the same step (ask beast T7-rest-seen: the heal happened off
  * screen, the page opening on the next fight).
  */
-export function healedBefore(shown: Log<GameEvent>): number | null {
+function healedBefore(shown: Log<GameEvent>): number | null {
   let heal = 0;
   const walk = (xs: readonly (GameEvent | Block<GameEvent>)[]): boolean => {
     for (const x of xs) {
@@ -221,7 +221,7 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
  * Regression (LN674, 2026-12-20): every heal off a fight was the Rest room's, so after Fetch it a blanket the page said
  * "YOU SLEPT.", and after an act's boss room the heal between acts stood over the seam as a sleep.
  */
-export function healedOf(step: Pick<Committed<Shape>, "key" | "action" | "before" | "after" | "shown">): Healed | null {
+function healedOf(step: Pick<Committed<Shape>, "key" | "action" | "before" | "after" | "shown">): Healed | null {
   if (step.action.t === "offDuty" && step.action.what === "rest") return { heal: step.after.run.hp - step.before.run.hp, by: "rest" };
   if (step.before.screen.view === "encounter") return null;
   const heal = healedBefore(step.shown);
@@ -241,7 +241,7 @@ export const OVER_THE_ROOM: ReadonlySet<BeastObs["screen"]["view"]> = new Set(["
  * Regression (seen on film, 2026-12-24): it went at the press that took the card, so the room behind the offer was black
  * and the cards sprang to the page's middle before the one taken had left it.
  */
-export function wonAfter(step: Pick<Committed<Shape>, "before" | "after" | "shown">, won: WonRoom | undefined): WonRoom | undefined {
+function wonAfter(step: Pick<Committed<Shape>, "before" | "after" | "shown">, won: WonRoom | undefined): WonRoom | undefined {
   const paid = OVER_THE_ROOM.has(step.after.screen.view);
   if (step.before.screen.view !== "encounter") return paid || won === undefined ? won : { ...won, leaves: true };
   return paid ? { shown: step.before, obs: step.after, view: null, told: null, ...(paidBonus(step.shown) ? { bonus: true as const } : {}) } : undefined;

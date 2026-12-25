@@ -3,7 +3,7 @@
 // the page is read off the page as the shell draws it (`page`), beside what the step then does.
 
 import { expect } from "vitest";
-import type { Action, DeckEntry, Difficulty, ExampleSetup, GameState, Json, MechCheck } from "../../../../packages/core/src/index.ts";
+import type { DeckEntry, ExampleSetup, GameState, Json, MechCheck } from "../../../../packages/core/src/index.ts";
 import { buildExampleState, cardTextAt, cloneState, createLog, legalActions, newRun, observe, seed, startEncounter, topTier } from "../../../../packages/core/src/index.ts";
 import { sel } from "../../../../packages/shell/src/page.ts";
 import { pieceCaseId } from "../../content/fights.ts";
@@ -94,7 +94,7 @@ export const PROOFS: Proofs = {
   // ---- the starting cards -------------------------------------------------------------------------------------------------
   "card-picked-up": {
     says: "fact",
-    shows: "Put Up Bars and Duck, clicked: the click picks the card up and plays nothing, the room lights up as the place it goes to, and a second click on the card puts it back. Played there, the one puts up 6 bars and the other gives 5 Block. A click in the lit room is pressed in client/test/aim.test.tsx.",
+    shows: "Put Up Bars and Duck, clicked: the click picks the card up and plays nothing, the room lights up as the place it goes to, and a second click on the card puts it back. Played there, the one puts up 6 bars and the other gives 5 Block. A click in the lit room is pressed in client/test/hand.test.tsx.",
     plays: [{ setup: TENANT([c("Bars", "put_up_bars"), DUCK, ...S(2), c("Hello1", "hello")]), script: [play("Bars"), now(bars(6)), play("Duck"), now(block(5))] }],
     run: async () => {
       const { cardClick } = (await page()).other;

@@ -6,7 +6,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Action, bossesOf, caseSlots, foldEvents, type GameEvent, type GameState, NEW_PROFILE, newRun, playerEvents, playerView, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";

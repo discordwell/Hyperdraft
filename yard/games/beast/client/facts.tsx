@@ -18,7 +18,7 @@
 // and the client's test fails on any.
 //
 // G2 (the frames unit, 2026-12-17; run/results/G2/r1/p0/architect.md): the script opens every screen of the screen list
-// (parity.ts `PARITY`, bible/screens.json). The pack's later acts (A4, 2026-12-19) are walked from their starts (acts.ts
+// (bible/screens.json). The pack's later acts (A4, 2026-12-19) are walked from their starts (acts.ts
 // `atAct`): Act 1's boss room of the run on the plan offers its trophies and ends the act; Act 2 is walked to the
 // Director and its end, Act 3 to the front gate and Day One; the cover's past videos and book show a device that played
 // the frames' own finished runs. Every page reads content through the run's own game (acts.ts `gameOf`, `gameAt`).
@@ -286,19 +286,19 @@ export const facts: FactsTable<Shape> = {
 // ---- the frames: how a moment is reached ---------------------------------------------------------------------------
 
 /** `scene-past:<k>`: a frame of a scene the run plays, with k of its pictures gone on from (views.tsx `over`). */
-export const SCENE_PAST_TAG = "scene-past";
+const SCENE_PAST_TAG = "scene-past";
 /** `rest:<n>`: the rest page a Rest stop that healed n opens (slice.tsx `rested`). */
-export const REST_TAG = "rest";
+const REST_TAG = "rest";
 /** `aim:<uid>`: a hand card picked up, waiting for its thing or its drop, as a click on it does. */
-export const AIM_TAG = "aim";
+const AIM_TAG = "aim";
 /** The tag of the worked example's frames (synthesis 11). */
-export const EXAMPLE_TAG = "example:11";
+const EXAMPLE_TAG = "example:11";
 /** The tag of a fight frame whose room holds fallen staff (LN203 to LN208). */
-export const FALLEN_TAG = "fallen";
+const FALLEN_TAG = "fallen";
 /** `removing`: his deck opened over the Shop, as a press on its take-out offer opens it (LN539, slice.tsx `removing`). */
-export const REMOVING_TAG = "removing";
+const REMOVING_TAG = "removing";
 /** The frame of his deck opened over the Shop. */
-export const FRAME_TAKE_OUT = "shop-take-out";
+const FRAME_TAKE_OUT = "shop-take-out";
 
 /**
  * The frames' long fight on the real module: SCP-173 and two D-Class, Regular, with synthesis 11's deck, the starter
@@ -1571,7 +1571,7 @@ const WINNING_DECK: readonly KindKey[] = [...STARTER, "steel_bars", "steel_bars"
  * A state whose fight's hand holds `n` cards: the deck's, in its order, every other pile empty (the client template's
  * `withHand`). A frame of a hand larger than a turn deals.
  */
-export function withHand(s: S, n: number): S {
+function withHand(s: S, n: number): S {
   const out = structuredClone(s);
   if (out.screen.screen !== "encounter") return out;
   const deck = Object.values(out.run.deck as unknown as Record<number, { readonly uid: number }>);
@@ -1668,7 +1668,7 @@ const made = new Map<string | null, ReturnType<typeof script>>();
 /** The variant whose frames the page asked for last: the frames it places are of it (the page plays one variant). */
 let asked: string | null = null;
 
-export function madeFor(variant: string | null): ReturnType<typeof script> {
+function madeFor(variant: string | null): ReturnType<typeof script> {
   const have = made.get(variant);
   if (have !== undefined) return have;
   const s = script(variant);

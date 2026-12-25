@@ -3,7 +3,7 @@
 // first game's pack: the cards shown in draw order, any order of them as the answer, a pile shorter than the look, an
 // empty one, a reshuffle, a card that draws after its look, the look saved and loaded while it waits, and the same seed
 // giving the same result. The shell's screen for it is packages/shell/src/ui/Sort.tsx; Beast's Sneak Peek through it is
-// games/beast/client/test/sort.test.tsx.
+// games/beast/client/test/stops.test.tsx.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";

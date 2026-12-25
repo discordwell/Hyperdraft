@@ -32,7 +32,7 @@ export function hisDark(from: HisLamps | null, now: HisLamps | null, ms: number)
   return from === "sunk" ? between(DUSK, LIT, ease(ms, 0, WIPES.up)) : LIT;
 }
 /** How much of the dark is off his hand and the Beast's face `ms` into Wipe It Clean, 0 to 1: a little as it comes, most as it lands, and none again before the lamps are back. Pure. */
-export const handLit = (ms: number): number => 0.62 * ease(ms, WIPES.hand, WIPES.on) * (1 - ease(ms, WIPES.off, WIPES.gone)) + 0.3 * swell(ms, WIPES.hit - 60, WIPES.hit, WIPES.off);
+const handLit = (ms: number): number => 0.62 * ease(ms, WIPES.hand, WIPES.on) * (1 - ease(ms, WIPES.off, WIPES.gone)) + 0.3 * swell(ms, WIPES.hit - 60, WIPES.hit, WIPES.off);
 /** Where that is: from the Beast's feet toward him, up from them, how far it reaches, and how far it goes off with his face as that is hit, in the Beast's heights. */
 const FACE = { right: 0.03, up: 0.72, wide: 0.37, tall: 0.36, after: 0.14 } as const;
 /** When each has come to stay as it is, in ms at Normal. */

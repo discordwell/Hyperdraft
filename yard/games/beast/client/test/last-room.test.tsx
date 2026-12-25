@@ -12,7 +12,7 @@ import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { soundOf } from "../../audio/cues.ts";
 import { RISEN } from "../../content/act3/index.ts";
-import { AFTER_FIVE, CLOSING, FIGHT_TURNS, PREPARES, RUTH_COMES, SCRIPT, type ScriptLine } from "../../content/act3/script.ts";
+import { AFTER_FIVE, CLOSING, FIGHT_TURNS, ON_ENTER, PREPARES, RUTH_COMES, SCRIPT, type ScriptLine } from "../../content/act3/script.ts";
 import { DRAWN, WAYS } from "../../content/act3/ways.ts";
 import { GATE_DECKS } from "../../content/gate-decks.ts";
 import { game } from "../../content/index.ts";
@@ -164,6 +164,9 @@ it("the script, played through, has each line of the machine's read before its l
     expect(heard.filter((x) => x.at > read && x.at < lands), `T${turn}`).toEqual([]);
     expect([dealt.length > 0, dealt[0]!.at > lands], `T${turn}: and the cards after that`).toEqual([true, true]);
   }
+
+  // As asked, 2026-12-23: what is only done at the close is seen, and never a line.
+  expect(first.shown.flatMap((x) => x.says).join("\n")).not.toContain(ON_ENTER);
 
   // Regression (2026-12-23): played a second time without a reload, the laptop opened on the camera's dialog, the last page of the script before.
   expect(first.lid).toEqual(lidOf(0));

@@ -1,5 +1,5 @@
 // The dark outline of a figure of the 3D cast, seen from the front as the stage stands it: what skin/outlines.ts holds, and
-// what test/tables.test.ts holds it against. No browser: the figure's triangles are filled on a grid here.
+// what test/figures.test.tsx holds it against. No browser: the figure's triangles are filled on a grid here.
 
 import * as THREE from "three";
 import type { Figure } from "../skin/cast.ts";

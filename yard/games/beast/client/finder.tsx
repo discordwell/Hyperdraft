@@ -129,7 +129,7 @@ export const DECK_COUNT = "data-deck-count";
 type DeckThen = { readonly from: number; readonly to: string };
 
 /** His deck: a stack of tapes, how many written on the label of the one on top. A press opens it. */
-export function Tapes(props: { /** The deck's sign on a phone; on a desk the corner has one (run-corner.tsx). */ readonly control: typeof CONTROL.deck | typeof CONTROL.tapes; /** The size of its count. */ readonly px?: number; /** How far over and under it a finger may press it too. */ readonly reach?: number; readonly count: string; /** While a card is pointed at: what is in it now, and what the count comes to with it (bag.tsx `useDeckSays`). */ readonly then?: DeckThen | undefined; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
+function Tapes(props: { /** The deck's sign on a phone; on a desk the corner has one (run-corner.tsx). */ readonly control: typeof CONTROL.deck | typeof CONTROL.tapes; /** The size of its count. */ readonly px?: number; /** How far over and under it a finger may press it too. */ readonly reach?: number; readonly count: string; /** While a card is pointed at: what is in it now, and what the count comes to with it (bag.tsx `useDeckSays`). */ readonly then?: DeckThen | undefined; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
   const tip = useTip(props.tip);
   const { rect } = props;
   const reach = props.reach ?? 0;
@@ -164,7 +164,7 @@ export function Tapes(props: { /** The deck's sign on a phone; on a desk the cor
 }
 
 /** The way through the act: the tape's running line along the picture's lower edge, from corner to corner. */
-export function RouteLine(props: { readonly word: string; readonly parts: readonly number[]; readonly rect: Rect }) {
+function RouteLine(props: { readonly word: string; readonly parts: readonly number[]; readonly rect: Rect }) {
   const share = (x: number): number => Math.min(1, Math.max(0, x));
   // Of a run that is won every part is full, and he stands at the end of the last.
   const on = props.parts.findIndex((x) => x < 1), now = on < 0 ? props.parts.length - 1 : on;

@@ -29,7 +29,7 @@ import client from "../index.tsx";
 import { LIST } from "../list.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import { heldWords } from "../phone/trophies.tsx";
-import { type BeastObs, type BeastState, DRAWER, FRAME, type Model, type Shape, VALUE } from "../shape.tsx";
+import { type BeastState, DRAWER, FRAME, type Model, type Shape, VALUE } from "../shape.tsx";
 import { stopNow } from "../stop-moves.ts";
 import { deckGroups, endingPagesOf, keptWhy, overOf, paidTitle, rewardParts, route, shopParts } from "../views.tsx";
 import { boxAt, FORMS, frame, inPage, pageOf, plain, storeAt, tagged, wholeOf, words } from "./page.tsx";

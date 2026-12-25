@@ -4,7 +4,7 @@
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/saves.test.tsx
 
 import { createElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { type CardId, cloneState, createLog, dealOnEntry, dealsOf, ensureMap, finishEndedEncounters, flagId, type GameEvent, type GameState, LAST_STOP, NEW_PROFILE, newRun, seed, type StopId } from "../../../../packages/core/src/index.ts";
 import { startOf, turnsOf } from "../../../../packages/lookback/src/fight.ts";
 import { lostBeforeAnUpdate, lostOnPurpose } from "../../../../packages/lookback/test/lost-on-purpose.ts";

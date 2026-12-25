@@ -54,7 +54,7 @@ export const UNDER_FEET = 6;
 /** A hand tab's height at the smallest and largest phone height: a name in two lines and its marks' row. */
 export const TAB_H = { short: 56, tall: 64 } as const;
 /** The ends' column at the narrowest and widest phone: END TURN's disc and words in a row, its forecast's chips under. */
-export const ENDS_W = { narrow: 120, wide: 140 } as const;
+const ENDS_W = { narrow: 120, wide: 140 } as const;
 /** The lines said over the stage: two lines at 13 px (11 at the least for the longest beat), and the band's room. */
 export const CAPTION_PX = 13;
 export const CAPTION_LINES = 2;
@@ -454,9 +454,9 @@ export const TAB_PAD = 1, TAB_TOP = 3;
 /** What a tab's border and padding take of its width. */
 export const TAB_IN = 2 * (TAB_PAD + 2);
 /** What of its width a tab has for its name, which may stand half a px into the padding at each side: so the starter's ten cards stand at once on the shortest phone. */
-export const tabNameRoom = (w: number): number => w - TAB_IN + 1;
+const tabNameRoom = (w: number): number => w - TAB_IN + 1;
 /** Between two tabs. */
-export const TAB_GAP = 4;
+const TAB_GAP = 4;
 /** The row of a tab's marks at its foot, 11 px high. */
 const TAB_MARKS_H = 13;
 /** The widest a tab is, and the narrowest that says what its card does: a narrower one shows its name, his face and its noise (2026-12-23). */

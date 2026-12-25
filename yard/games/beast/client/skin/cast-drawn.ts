@@ -2,7 +2,7 @@
 // right, and up from its feet; at rest, and as its next move, its own rule or its sleep has it stand (skin/foe-acts.ts). Two
 // at once have a line of their own where that is more than both, or much less. The ring round it and every press on it go by
 // these (aim.ts `bodies`). The cast itself comes behind the title (site.tsx), so they are written down here;
-// test/tables.test.ts writes them anew. A figure with no line goes by its size at rest: the
+// test/tables.ts writes them anew. A figure with no line goes by its size at rest: the
 // ordinary things' bodies are being made anew, and get their lines after that (2026-12-24).
 
 export type Round = readonly [left: number, right: number, up: number];

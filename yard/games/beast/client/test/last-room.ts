@@ -29,7 +29,7 @@ export function asked(): BeastState {
 export const caughtPart = (): BeastState => caught(press(asked(), "mech:cage:enter"));
 
 /** Every limb still loose is in the cage, behind so many bars. */
-export const limbsIn = (s: BeastState, bars: number): BeastState => edit(s, (es, c) => { for (const x of es.enc.enemies) if (x.enemy === BOSSES_LATER.enemies.spider) putIn(es, c, x.uid); c.bars = bars; }, game) as BeastState;
+const limbsIn = (s: BeastState, bars: number): BeastState => edit(s, (es, c) => { for (const x of es.enc.enemies) if (x.enemy === BOSSES_LATER.enemies.spider) putIn(es, c, x.uid); c.bars = bars; }, game) as BeastState;
 
 /** The script's seventh turn, with every limb in a cage that will not hold them. */
 export function cageBursts(from: BeastState): BeastState {

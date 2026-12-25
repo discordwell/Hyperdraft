@@ -50,7 +50,7 @@ export function idleSign(room: RoomNow | undefined, uid: number, then: Room | un
 }
 
 /** A sign's words: what to do for it and what it pays, and each trophy's own. */
-export function rungTip(r: Rung, name: string | null): TipWords {
+function rungTip(r: Rung, name: string | null): TipWords {
   const pays = rungPays(r);
   const of = r.trophies ?? [];
   // Regression (a player, 2026-12-22): two trophies stood one after the other, and nothing said he gets one of them.

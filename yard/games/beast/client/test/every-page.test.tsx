@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Gesture } from "../../../../packages/shell/src/page.ts";
-import { ATTR, firstControl } from "../../../../packages/shell/src/page.ts";
+import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { aloud } from "../../../../packages/shell/src/ui/struck-out.tsx";
 import { WikiFrameView } from "../../../../packages/shell/src/wiki/frame/Frame.tsx";
 import type { WikiState } from "../../../../packages/shell/src/wiki/store.ts";
