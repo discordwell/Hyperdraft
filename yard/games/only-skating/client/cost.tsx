@@ -201,7 +201,7 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
   if (why === "grip") return <span {...attrs} style={box}><Glyph name="grip" style={look} />−{says}</span>;
   if (why === "line") return <span {...attrs} style={box}><Glyph name="line" style={look} /><span style={p.would ? WOULD_LINE : undefined}>−{says}</span></span>;
   // In bone, as on LAND: what somebody does, and not yet what she loses by it.
-  if (why === "blow") return <span {...attrs} style={box}><Glyph name={thing === null ? "hit" : thingGlyph(thing)} style={look} />{props.all !== true && <span style={p.would ? WOULD_LINE : undefined}>{says}</span>}</span>;
+  if (why === "blow" || p.part.says !== undefined) return <span {...attrs} style={box}><Glyph name={thing === null || why === "strikes" ? "hit" : thingGlyph(thing)} style={look} />{props.all !== true && <span style={p.would ? WOULD_LINE : undefined}>{says}</span>}</span>;
   if (why === "learns") return <span {...attrs} style={{ ...box, color: COSTS.hers }}>{art !== undefined && <span style={{ ...look, borderRadius: "50%", overflow: "hidden" }}><Art artKey={art} w={Math.round(g)} h={Math.round(g)} fit="cover" /></span>}+{says}</span>;
   // The clock is her next turn, as on a card: the bolt alone was read as what this end asks of her energy.
   if (why === "energy") return <span {...attrs} style={box}>{props.bolt !== true && <Glyph name="turns" style={look} />}<Glyph name="energy" style={props.bolt === true ? { ...look, marginRight: u(-h * BOLT) } : look} /><span style={p.would ? WOULD_LINE : undefined}>{says}</span></span>;

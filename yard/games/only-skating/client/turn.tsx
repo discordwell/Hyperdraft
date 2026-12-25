@@ -317,6 +317,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const fell = withFall(withGrip(bill, spends), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
   const learns = end.t !== "ride" || hidden ? [] : (line?.ride.better ?? []).map(({ uid, n }): BillPart => ({ why: "learns", n, ...asker(g, state, { src: "card", card: uid as CardUid, attack: false }) }));
   const beside = (end.t === "ride" ? line?.ride : (land ?? thing))?.beside;
+  const hook = land?.hook === true ? land.costs : undefined, parts = [...fell.parts, ...learns].map((p): BillPart => (hook === undefined || p.why !== "strikes" ? p : { ...p, says: hook }));
   return {
     key: l.key as string as ActionKey,
     kind: end.t,
@@ -350,7 +351,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     after: hidden ? null : known,
     ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? [], ...(line.ride.onLine === undefined ? {} : { onLine: line.ride.onLine }), ...(line.ride.decays === undefined ? {} : { decays: line.ride.decays }) } }),
     ...(hidden && r.own > 0 ? { own: r.own } : {}),
-    bill: withEnergy({ ...fell, parts: [...fell.parts, ...learns] }, beginsWith(state, done.state, usual, hidden) ?? usual, usual),
+    bill: withEnergy({ ...fell, parts }, beginsWith(state, done.state, usual, hidden) ?? usual, usual),
     ...(r.hers > 0 && !hidden ? { gains: r.hers } : {}),
   };
 }
