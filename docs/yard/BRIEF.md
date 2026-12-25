@@ -6306,3 +6306,10 @@ the private copy of his words and in no file of this repository.)
 - Delegate is called Set a Goal. A new card, Until It's Done, does what `/goal` does: a subagent goes back to one foe
   every turn until it is dead.
 - Where a card's name comes from Claude Code, its page in the wiki says which command it is.
+
+### 5.189 Santa Claude: what follows an act's boss (2026-12-25)
+
+> also with the present issue--you really should pick the card, then the present, then the act rollover (you pick your reindeer at the start of the new act)! A minor thing
+
+- After a boss: the card, the present, then the new act, and in it, first of all, the reindeer.
+- **All games:** an act is finished before anything of the next is seen or chosen.
