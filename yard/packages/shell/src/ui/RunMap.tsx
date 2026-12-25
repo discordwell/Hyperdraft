@@ -479,17 +479,20 @@ export function useStopPage(stop: Pick<MapStopFacts, "kind" | "name" | "case">, 
 /** What a stop ahead says of a press on it: it marks the stop on the way the player plans, or takes it off; and of one marked where no press does. */
 export const PLOT_LINE = { mark: "Press to mark it on the way you plan.", marked: "Marked on the way you plan. Press to take it off.", planned: "Marked on the way you plan." } as const;
 
+/** What says so: of the right click, not marked yet and marked, and on the control a finger or the keys have for it. */
+const MARKING: { readonly mark: string; readonly off: string; readonly marks: string; readonly takes: string } = { mark: "Right-click to mark it.", off: "Right-click to take the mark off.", marks: "Mark it", takes: "Take the mark off" };
+
 /**
  * How a stop open now is marked, for a press goes there: by a right click, and where a finger or the keys hold its words, by
  * the control in them (a finger holds a stop to read it, and must not mark each one it reads). `line` and `words` are the
  * tooltip's, `on` its handlers with the right click taken; `mark` puts the mark on or takes it off, null where the stop is
- * not open or takes no mark. The owner, 2026-12-25 (BRIEF 5.178): "marking a house clicks it".
+ * not open or takes no mark; `says`: a game's own words for it. The owner, 2026-12-25 (BRIEF 5.178): "marking a house clicks it".
  */
-export function marking(marked: boolean, mark: (() => void) | null): { readonly line: string; readonly words: Pick<TipWords, "opens" | "more">; readonly on: (tip: TipProps) => TipProps } {
+export function marking(marked: boolean, mark: (() => void) | null, says: typeof MARKING = MARKING): { readonly line: string; readonly words: Pick<TipWords, "opens" | "more">; readonly on: (tip: TipProps) => TipProps } {
   if (mark === null) return { line: "", words: {}, on: (tip) => tip };
   return {
     line: marked ? PLOT_LINE.planned : "",
-    words: { opens: marked ? "Right-click to take the mark off." : "Right-click to mark it.", more: { label: marked ? "Take the mark off" : "Mark it", go: mark } },
+    words: { opens: marked ? says.off : says.mark, more: { label: marked ? says.takes : says.marks, go: mark } },
     on: (tip) => ({
       ...tip,
       ...TAKES_RIGHT_CLICK,
@@ -559,7 +562,8 @@ function Stop(props: {
     background: open ? "var(--hot)" : s.been === "taken" ? "var(--ink)" : props.ink.stop,
     color: open ? "var(--on-hot)" : s.been === "taken" ? "var(--paper)" : "var(--on-paper)",
     border: `${props.here ? 4 : 2}px solid ${props.here ? props.ink.here : "var(--line)"}`,
-    boxShadow: props.planned ? `0 0 0 4px ${props.ink.course}` : undefined,
+    // Clear of an open stop's own ground, which may be of the same ink.
+    boxShadow: !props.planned ? undefined : open ? `0 0 0 3px var(--ink), 0 0 0 7px ${props.ink.course}` : `0 0 0 4px ${props.ink.course}`,
     ...FADES,
     opacity: props.lies === "off" ? OFF : s.been === "passed" ? 0.45 : 1,
     ...props.drawn?.look(s, { open, planned: props.planned, lies: props.lies }),

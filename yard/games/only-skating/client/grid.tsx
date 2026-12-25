@@ -26,7 +26,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
-import { PLOT_LINE, mapLayout, stopLine, stopSays, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { PLOT_LINE, mapLayout, marking, stopLine, stopSays, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { reachedNow } from "../../../packages/shell/src/wiki/pages.ts";
 import { healsBetween } from "../../../packages/wiki/src/heals.ts";
 import { pageOf } from "../../../packages/wiki/src/registry.ts";
@@ -658,13 +658,13 @@ const UP = (how: string, where = ""): string => `${where}[data-region="map"] [da
  * Whoever stands at a stop past the ones she may go to next, until it is pointed at or she plans by it: whole, with less of
  * his colour and his light, a little less so on a phone, where he is half as large. His base keeps all of its red. A stop pointed at is picked up off the paper. One she has
  * left behind is print: whoever stood there is on the paper and no longer on it. One she has marked has her marker round it
- * (`Planned`) and no edge as a chosen control has: that one is in the colour of the ring she stands in.
+ * (`Planned`).
  */
 const QUIET = `[data-region="map"] [data-far] img { filter: saturate(.5) brightness(.85) } [data-form="phone"] [data-region="map"] [data-far] img { filter: saturate(.7) brightness(.95) }
 [data-region="map"] :is([data-stop], [data-trick-of], [data-region=at-the-end], g) { transition: opacity .15s ease-out, translate .12s ease-out }
 [data-region="map"] [data-pale]:not([aria-current]) { opacity: .3 } [data-region="map"] [data-led][data-led] img { filter: none } [data-region="map"] g[data-led] line[data-road="ahead"] { stroke: ${MAP.open} }
 ${UP(":is(:active, :focus-visible)")} @media (hover: hover) { ${UP(":hover", `${WENT_THERE} `)} }
-[data-region="map"] button[data-selected="true"]:not(:focus-visible) { outline: none } [data-region="map"] [data-off] { opacity: .45 } [data-region="map"] [data-stop-been="passed"] img { filter: grayscale(1) contrast(1.1) !important; opacity: .3 !important } [data-region="map"] [data-below][data-stop-been="passed"] img { opacity: .45 !important }`;
+[data-region="map"] [data-off] { opacity: .45 } [data-region="map"] [data-stop-been="passed"] img { filter: grayscale(1) contrast(1.1) !important; opacity: .3 !important } [data-region="map"] [data-below][data-stop-been="passed"] img { opacity: .45 !important }`;
 
 /** Whether a stop is on the ways that lead on from the one pointed at, or off them. */
 type Shade = { readonly "data-led"?: ""; readonly "data-pale"?: "" };
@@ -1089,10 +1089,12 @@ function ZineStop(props: {
   // The page of whoever the map says stands there, else its kind's: a click on a stop behind her opens it, and a held
   // stop's explanation carries the way there (a stop open now or ahead takes its own click).
   const { page, ...words } = useStopWords(s, props.word, props.reads, props.here), end = s.kind === LAST_STOP;
-  const line = [props.here ? "Scuff is here." : "", words.line, ahead && !end ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
+  // One open now goes there on a press, so a right click marks it (the owner, 2026-12-25).
+  const marks = marking(props.planned, open ? () => props.plot(s.id) : null);
+  const line = [props.here ? "Scuff is here." : "", words.line, ahead && !end ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : marks.line].filter((x) => x !== "").join(" ");
   const lifts = props.finger === "down" && (open || ahead);
   const sign = s.been === undefined && !end ? stopSign(s, props.reads, props.finger === null ? null : props.beside) : undefined;
-  const tip = useTip({ title: words.title, line, ...(sign === undefined ? {} : { extra: sign }) }, { page, ...(lifts ? { acts: false } : {}) });
+  const tip = marks.on(useTip({ title: words.title, line, ...marks.words, ...(sign === undefined ? {} : { extra: sign }) }, { page, ...(lifts ? { acts: false } : {}) }));
   const size = props.size;
   const hole = isHole(s) && s.been === undefined;
   const far = ahead && !props.near && !props.planned && !hole;

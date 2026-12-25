@@ -2,8 +2,8 @@
 // over it as real track, a picture standing on it for each stop, her engine at the stop she is at, and whoever waits at
 // the end of the line. Drawn from the game's own observation of the map (core run/map.ts `MapView`).
 //
-// - A stop she can go to now stands lit on its lit way and is the page's action (a `travel`); a stop a way still leads to
-//   can be marked on the way she plans, which is pencilled from her to it; a stop taken stands dark on the dark track
+// - A stop she can go to now stands lit on its lit way and is the page's action (a `travel`), and a right click marks it (the
+//   owner, 2026-12-25); a stop a way still leads to can be marked on the way she plans, which is pencilled from her to it; a stop taken stands dark on the dark track
 //   behind her; one no way leads to is part of the land, its rails lifted.
 // - Resting on a stop says its words. On one ahead it lights every way that still leads there; on one she can go to now it
 //   lights every way on from there, and all that going there would close stands closed. The arrow keys follow the chart:
@@ -23,6 +23,7 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import type { PressAt } from "../../../../packages/shell/src/ui/again.ts";
 import { isAgain } from "../../../../packages/shell/src/ui/again.ts";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { marking } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { closes } from "../../../../packages/shell/src/ui/click.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at as placed } from "../../../../packages/shell/src/ui/place.ts";
@@ -534,7 +535,8 @@ function Stop(props: {
   const { id, state, said, over } = props;
   const pressed = props.action !== undefined || (state === "ahead" && props.mark !== null);
   const finger = useRef(false);
-  const rests = restsOn(useTip(said.tip, { focusable: pressed || (props.look && (state === "ahead" || state === "open")), page: said.page ?? null }), id, over, finger);
+  const marks = marking(props.marked, props.action === undefined || props.mark === null ? null : () => props.mark!(id, false));
+  const rests = restsOn(useTip({ ...said.tip, ...marks.words }, { focusable: pressed || (props.look && (state === "ahead" || state === "open")), page: said.page ?? null }), id, over, finger);
   const last = useRef<PressAt | null>(null);
   const style = { ...placed(props.box), ...CLEAR, borderRadius: props.round ? "50%" : 12, ...(state === "open" ? { zIndex: 1 } : {}) } as const;
   // A tooltip keeps off her and off every stop she can go to, and hides the least it can of those ahead: they are what
@@ -544,7 +546,7 @@ function Stop(props: {
   const whole = props.picture === null ? null : <span data-picture="" style={{ position: "absolute", left: n1(props.picture.x), top: n1(props.picture.y), width: n1(props.picture.w), height: n1(props.picture.h), zIndex: -1 }} />;
   if (props.action !== undefined)
     return (
-      <ActionButton actionKey={props.action} tip={rests} label={said.label} control={`stop-${id}`} attrs={attrs} style={style}>
+      <ActionButton actionKey={props.action} tip={marks.on(rests)} label={said.label} control={`stop-${id}`} attrs={attrs} style={style}>
         {whole}
       </ActionButton>
     );

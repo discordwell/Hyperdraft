@@ -10,6 +10,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MapFacts } from "../page.ts";
 import { ATTR } from "../page.ts";
 import { TIP_PRESS_MS, TIP_SLOP, holdPress } from "./hold.ts";
+import { EXPLANATION } from "./explain.ts";
+import { actsOf, tips } from "./Tip.tsx";
 
 /** Where a stop or a way lies for the stop pointed at: on a way that leads there, the stop itself among them, or on one that goes on from it. */
 export type Lies = "to" | "from";
@@ -54,7 +56,7 @@ export type Points = Pick<DOMAttributes<HTMLElement>, "onPointerMove" | "onPoint
 
 /**
  * The stop of a map that is pointed at, by the mouse, by the keys that stand on it or by a finger that holds it, and the
- * handlers that say so. A finger's stays, as the words it opened do, until the next touch. A mouse that lies still where a page
+ * handlers that say so. A finger's stays as long as the words it opened there, else until the next touch. A mouse that lies still where a page
  * comes up under it points at nothing yet. `also`: attributes that name a stop on what hangs beside one (its pay, a mark).
  */
 export function usePointed(also: readonly string[] = []): readonly [string | null, Points] {
@@ -69,10 +71,8 @@ export function usePointed(also: readonly string[] = []): readonly [string | nul
   }, []);
   useEffect(() => () => (clearTimeout(leaves.current), hold.current()), []);
   const points = useMemo((): Points => {
-    const all = names.split(" "), stopAt = (e: { readonly target: EventTarget }): string | null => {
-      const on = (e.target as Element).closest?.(all.map((n) => `[${n}]`).join(", "));
-      return on == null ? null : (all.map((n) => on.getAttribute(n)).find((id) => id !== null) ?? null);
-    };
+    const all = names.split(" "), stopOf = (e: { readonly target: EventTarget }): Element | null => (e.target as Element).closest?.(all.map((n) => `[${n}]`).join(", ")) ?? null;
+    const idOf = (on: Element | null): string | null => (on === null ? null : (all.map((n) => on.getAttribute(n)).find((id) => id !== null) ?? null)), stopAt = (e: { readonly target: EventTarget }): string | null => idOf(stopOf(e));
     const mouse = (then: (e: PointerEvent) => void) => (e: PointerEvent): void => void (e.pointerType === "mouse" && then(e));
     return {
       onPointerMove: mouse((e) => void ((e.movementX !== 0 || e.movementY !== 0) && go(stopAt(e)))),
@@ -80,14 +80,17 @@ export function usePointed(also: readonly string[] = []): readonly [string | nul
       // A finger's comes over a stop before it presses it, and is heard here though the press is taken: with one stop's words
       // open, the press on the next one is the words' (Tip.tsx `tapWhilePinned`), and held it reads that one all the same.
       onPointerOver: (e) => {
-        const id = stopAt(e);
-        if (e.pointerType === "mouse" || id === null) return;
+        const on = stopOf(e), id = idOf(on);
+        if (e.pointerType === "mouse" || on === null || id === null) return;
         hold.current();
-        hold.current = holdPress(window, e, TIP_SLOP, TIP_PRESS_MS, () => {
+        // One that no press does anything on says its words at a tap.
+        hold.current = holdPress(window, e, TIP_SLOP, actsOf(on) ? TIP_PRESS_MS : 0, () => {
           go(id);
-          const over = (): void => (window.removeEventListener("pointerdown", over, { capture: true }), set(null));
-          window.addEventListener("pointerdown", over, { capture: true });
-          hold.current = over;
+          const end = (): void => (window.removeEventListener("pointerdown", next, { capture: true }), words(), set(null));
+          const next = (e: Event): void => void ((e.target as Element).closest?.(EXPLANATION) == null && end());
+          const words = tips.subscribe(() => void (tips.get() === null && end()));
+          window.addEventListener("pointerdown", next, { capture: true });
+          hold.current = end;
         });
       },
       onFocus: (e: FocusEvent) => void (e.target.matches(":focus-visible") && go(stopAt(e))),
