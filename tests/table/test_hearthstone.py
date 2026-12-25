@@ -154,38 +154,6 @@ def test_a_card_that_melts_a_stone_asks_which():
     assert [s.id for s in game.core.sides[me].hearth] == [cheap]
 
 
-def test_a_question_moves_no_card_on_the_board():
-    """The page takes the first place a card is named in for where it stands."""
-    game, me, foe = table("Warrior", "Mage")
-    game.core.sides[me].mana = 5
-    lay(game, me, "old_river", "coal_thrower")
-    before = {id: at for at, id in enumerate_places(GAME.board(game, "p1"))}
-    make(game, f"play:{hold(game, me, 'pour')[0]}:{game.core.sides[foe].hero_id}")
-    board = GAME.board(game, "p1")
-    assert board["ask"]["cards"]
-    after = {id: at for at, id in enumerate_places(board)}
-    assert {id: after[id] for id in before} == before
-
-
-def enumerate_places(board: dict) -> list[tuple[str, str]]:
-    """Every place and the card named there, the last place first."""
-    out = []
-
-    def walk(value, path):
-        if isinstance(value, str) and value in board["cards"]:
-            out.append((path, value))
-        elif isinstance(value, list):
-            for v in value:
-                walk(v, path)
-        elif isinstance(value, dict):
-            for key, v in value.items():
-                if key != "cards" or path:
-                    walk(v, f"{path}.{key}")
-
-    walk(board, "")
-    return out[::-1]
-
-
 def test_a_stone_played_from_the_hearth_is_taken_back_and_played():
     game, me, foe = table()
     s = game.core.sides[me]

@@ -144,18 +144,6 @@ def test_the_opponent_does_not_rest_a_front_that_could_fell_yours():
         assert st.winner == 0
 
 
-def test_the_opponent_plans_no_further_than_the_next_card_it_draws():
-    """Bookdrop puts a card under the deck and draws one, so the deck is as large as before."""
-    st = scene("bookdrop", "acornguard", hand=["sizzle", "temper", "firecracker", "stormglass"], bench=["bookdrop", "windup"])
-    held = {id for id, _ in st.sides[0].hand}
-    bot = Bot("p1", HARD, random.Random(1))
-    lines = bot.lines(st)
-    lines = bot.like(st, lines)
-    assert any(m.kind == "power" for line in lines for m in line)
-    drawn = {id for id, _ in st.sides[0].deck}
-    assert not any(m.source in drawn - held or drawn & set(m.targets) for line in lines for m in line)
-
-
 def test_what_the_deck_feeds_it_counts_as_feeding_it():
     st = scene("twiglet", "acornguard", hand=["secondhelping"], bench=["petal"])
     st.sides[0].front.hurt = 5

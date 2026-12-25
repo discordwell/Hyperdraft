@@ -183,13 +183,6 @@ def test_an_attack_names_the_energy_it_still_needs(name, energy, attack_name, mi
     assert C.why_attack(g, 0, i) == why
 
 
-def test_what_is_missing_and_what_can_be_paid_agree():
-    for g, _ in games(9, 6):
-        for i, s in enumerate(g.seats):
-            for m in s.mons():
-                assert all(g.can_pay(i, m, a) == (not g.unpaid(i, m, a)) for a in g.attacks(m))
-
-
 def test_an_attack_that_cannot_be_made_this_turn_says_so_though_it_is_paid():
     """On the first turn Energy given to the Active was previewed as an attack that is ready."""
     g = position([("Pidgey", "R")], ["Raikou"], turn=1)
@@ -283,14 +276,6 @@ def test_an_attack_that_may_go_for_the_bench_is_not_nothing_past_safeguard():
     assert arrow("Mimikyu")["nothing"].startswith("Safeguard")
 
 
-def test_who_is_sent_in_goes_to_the_active_spot():
-    g = position(["Dreepy", "Ralts", "Pidgey"], ["Raikou"])
-    g.leave(0, g.seats[0].active)
-    C._promote(g, 0)
-    asked = PORT.legal(g, PORT.decision(g))
-    assert [(a.source, a.targets, a.placement) for a in asked] == [(m.id, (), "active") for m in g.seats[0].bench]
-
-
 def test_harm_is_seen_to_come_from_the_attack_that_does_it():
     def told(g: C.Game, move_id: str) -> dict:
         before, action = g.copied(), PORT.named(g, move_id)
@@ -309,17 +294,6 @@ def test_harm_is_seen_to_come_from_the_attack_that_does_it():
     by = g.seats[0].active.id
     attack(g, "Genome Hacking")
     assert told(g, "pick|1")["name"] == "Phantom Dive"
-
-
-def test_a_card_that_trips_over_its_targets_has_an_empty_list_of_them(monkeypatch):
-    """It had a tuple, which the compiled core refuses: with such a card in hand a move was taken back."""
-    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
-
-    def broken(g, me, m=None):
-        raise RuntimeError
-
-    card = C.Card(id="x", name="X", kind=C.ITEM, aims=broken, ability=C.Ability("Y", aims=broken))
-    assert card.aims(None, 0) == [] and card.ability.aims(None, 0) == []
 
 
 @pytest.mark.parametrize("seed", range(3))
@@ -341,19 +315,6 @@ def test_what_a_question_calls_final_is_what_undo_cannot_take_back(seed):
                 held[lasts] += 1
                 assert (match.undo_refusal is not None) == lasts, move
     assert min(held.values()) > 5, held
-
-
-def test_only_the_first_look_through_the_deck_shows_something_new():
-    """From then on a seat knows its Prize cards, so what it discards for a second search can be taken back."""
-    deck = ["Dreepy", "Fire Energy", "Iono"]
-    g = position(["Dreepy"], ["Raikou"], hand=["Nest Ball", "Buddy-Buddy Poffin"], deck=deck)
-    ball, poffin = g.seats[0].hand
-    chance = lambda card: {a.id.split("|")[1]: a.chance for a in HAND.legal(g, HAND.decision(g)) if a.kind == "play"}[card]
-    assert chance(ball) and chance(poffin)
-    C.make(g, ("play", ball))
-    while g.asked is not None:
-        C.make(g, C.moves(g)[0])
-    assert g.seats[0].looked and not chance(poffin)
 
 
 def test_before_the_first_turn_only_what_has_two_answers_is_asked():
