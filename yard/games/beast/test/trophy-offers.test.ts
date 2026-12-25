@@ -41,10 +41,11 @@ describe("a trophy offered and left", () => {
     }
   });
 
-  it("comes again once every other has been left, so a choice is never short", () => {
+  it("comes again once every other has been left, so a choice is never short, but for one that is an SCP (2026-12-25, once.test.ts)", () => {
     const { offers, state } = leavesAll(1, 40);
     expect(offers.slice(0, 40).every((o) => o.length === 2)).toBe(true);
-    expect(new Set(offers.slice(0, 40).flat())).toEqual(new Set(relicPool(game, state.run, ["common", "uncommon", "rare"])));
+    const again = offers.slice(0, 40).flat().filter((r) => game.content.relics[r]!.is === undefined);
+    expect(new Set(again)).toEqual(new Set(relicPool(game, state.run, ["common", "uncommon", "rare"])));
   });
 
   it("is on no sign of a room one hand long either", () => {

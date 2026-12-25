@@ -45,6 +45,8 @@ function signs(s: GameState, own = false): readonly { readonly name: string; rea
     return { name: move.name, hits: hit?.op === "attack" ? ((hit.amount as number) + more(hit.times as number)) * (hit.times as number) : 0, winds: wind?.op === "mech" ? (told === undefined ? (wind.n as number) : Number(told)) : null };
   });
 }
+/** What a sign says is wound up for, however far ahead. */
+const windsFor = (text: string): number => Number(/ hits for (\d+) /.exec(text)![1]);
 function endTurn(s: GameState): GameState {
   const r = step(game, s, { t: "endTurn", payload: "press" });
   if (!r.ok) throw new Error(r.rejected.reason);
@@ -109,11 +111,11 @@ describe.each(["regular", "hard"] as const)("Knock, Knock on %s", (difficulty) =
       coming.push(view(s).incoming.total);
       s = endTurn(s);
     }
-    const blow = signs(enter("third_chair", difficulty))[0]!.winds!;
-    expect(texts[0]).toEqual([`Look Round the Door: winds up, and hits for ${blow} next turn`, `Look Round the Door: winds up, and hits for ${blow} the turn after next`]);
-    expect(texts[1]).toEqual([`Out of Both Doorways ${blow}`, `Look Round the Door: winds up, and hits for ${blow} next turn`]);
-    expect(texts[2]![1]).toBe(`Out of Both Doorways ${blow}`);
-    expect(coming.slice(0, 2)).toEqual([0, blow]);
+    const [first, second] = texts[0]!.map(windsFor);
+    expect(texts[0]!.map((t) => t.replace(/^.*: /, ""))).toEqual([`winds up, and hits for ${first} next turn`, `winds up, and hits for ${second} the turn after next`]);
+    expect(texts[1]).toEqual([expect.stringMatching(new RegExp(` ${first}$`)), expect.stringMatching(new RegExp(`hits for ${second} next turn$`))]);
+    expect(texts[2]![1]).toMatch(new RegExp(` ${second}$`));
+    expect(coming.slice(0, 2)).toEqual([0, first]);
     expect(coming[2]).toBeLessThanOrEqual(20);
   });
 });
@@ -186,19 +188,22 @@ describe("a thing that winds up", () => {
   it("says so as it does it, once each, for what it will hit for", () => {
     const s = enter("third_chair", "regular");
     const said = flat(act(s, "endTurn:press", game).events).flatMap((e) => signIn(e) ?? []);
-    expect(said.map((x) => [x.foe, x.kind, x.n])).toEqual(view(s).enemies.map((e, i) => [e.uid, i === 0 ? "winds" : "windsLong", 12]));
+    expect(said.map((x) => [x.foe, x.kind, x.n])).toEqual(view(s).enemies.map((e, i) => [e.uid, i === 0 ? "winds" : "windsLong", windsFor(e.intent!.text)]));
   });
 
   it("goes round its own order from the start once the blow is done, and says the wind-up on the screen", () => {
     let s = enter("third_chair", "regular");
-    expect(view(s).enemies.map((e) => e.intent!.text)).toEqual(["next turn", "the turn after next"].map((when) => `Look Round the Door: winds up, and hits for 12 ${when}`));
+    const own = kindOf(view(s).enemies[0]!.enemy).pattern;
+    const name = (id: string): string => own.actions.find((a) => a.id === id)!.name;
+    const [, blow] = game.content.cases[pieceCaseId({ key: "third_chair" })]!.enemies[0]!.opensWith!;
     expect(view(s).incoming).toMatchObject({ total: 0 });
     const names: string[] = [];
     for (let t = 0; t < 4; t++) {
       s = endTurn(s);
       if (s.screen.screen === "encounter") names.push(view(s).enemies[0]!.intent!.name);
     }
-    expect(names).toEqual(["Out of Both Doorways", "Step Out", "Both Doorways", "Lean Through"]);
+    const round = own.then.kind === "cycle" ? own.then.order.map(name) : [];
+    expect(names).toEqual([name(blow!), ...round, ...round].slice(0, 4));
   });
 });
 

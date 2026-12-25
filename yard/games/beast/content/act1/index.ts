@@ -248,9 +248,9 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "room_096", scene: "a1-sobbing", kind: "hard", things: ["scp_096", "guard", "guard"], people: [RUTH_BEHIND] },
   // After it: SCP-1048 in the toy store, a bear it built beside it, two more to come.
   { key: "room_1048", scene: "a1-bears", kind: "hard", things: ["scp_1048", "bear"], calls: ["bear", "bear"], people: [RUTH_BEHIND] },
-  // Side by Side, both behind one door, or it steps back out of the other doorway. Two of the same thing stood here until 2026-12-25,
-  // and there is only one of it.
-  { key: "pair", scene: "a1-pair", kind: "fight", things: ["bear", "twin", "bear"], people: [RUTH_BEHIND] },
+  // Side by Side, who keeps it company: shut in alone it steps back out of the other doorway, and a gorilla that hurts him walks in by
+  // itself. Two of the same thing stood here until 2026-12-25, and there is only one of it.
+  { key: "pair", scene: "a1-pair", kind: "fight", things: ["twin", "gorilla"], inTurn: true, people: [RUTH_BEHIND] },
   { key: "gym", scene: "a1-gym", kind: "fight", things: ["guard", "shoes", "shoes"], people: [RUTH_BEHIND] },
   // Who got out (2026-12-25, the owner, BRIEF 5.161: "you *can* encouter that elite as a normal enemy later (scale for difficulty
   // appropriate) as long as you don't fight it; this is because if you don't cage it back up it just might try escaping"). Each is a
@@ -266,8 +266,8 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // the Grey Man's empty cell, in order: those two, then one more out of the wall behind them.
   { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hut", "rats"], then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
   // Knock, Knock, the guard first or both with one card: he shuts the door the moment anything runs in, and shut in alone what
-  // knocks steps back out of the other doorway. In order: those two, then a Fox Shield who has come to see who it is.
-  { key: "third_chair", scene: "a1-third-chair", kind: "post", things: ["guard", "twin"], inTurn: true, then: { things: ["hands"], via: POST_DOOR }, people: [RUTH_BEHIND] },
+  // knocks steps back out of the other doorway. In order: those two, then a Fox Shield who has come to see who it is, and the prisoner behind him.
+  { key: "third_chair", scene: "a1-third-chair", kind: "post", things: ["guard", "twin"], inTurn: true, then: { things: ["hands", "moth"], via: POST_DOOR }, people: [RUTH_BEHIND] },
   // Click, Click, a wall a day ahead: only bars that stood before this turn hold the thing in the old wing. It takes two turns to
   // uncurl, so the wall he puts up on the first can stand before it hits him. In order: the thing, then two that come in only
   // tomorrow, and between them a house that eats some of what is up.

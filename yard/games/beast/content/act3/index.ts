@@ -216,15 +216,16 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // The Storm Drains, bars for all of them at once: one card lands on all three, so all three break together.
   { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["gator", "gator", "gator"], hitFirst: 1, hardDoor: ["gator"], people: [RUTH_BEHIND] },
 
-  // 2026-12-25: four more, of whom there are several, for a run meets each of the others once (content/canon.ts).
+  // 2026-12-25: four more, of whom there are several, for a run meets each of the others once (content/canon.ts), and two of them for
+  // the Unknown rooms, of which there were four and a run may come to more.
   // Visitor Parking, all the bars before a scare: the statue smashes what he adds once anything is in, and the house eats what is up.
-  { key: "a3_parking", scene: "a3-parking", kind: "fight", things: ["hut", "goat"], hitFirst: 1, hardDoor: ["hut"], people: [RUTH_BEHIND] },
+  { key: "a3_parking", scene: "a3-parking", kind: "odd", things: ["hut", "goat"], hitFirst: 1, hardDoor: ["hut"], people: [RUTH_BEHIND] },
   // The Marquee, whom to aim at: each heap that pops frightens the rest, and the dog fetches every card that is not for it.
-  { key: "a3_marquee", scene: "a3-marquee", kind: "fight", things: ["balloons", "corgi", "balloons"], hitFirst: 1, hardDoor: ["corgi"], people: [RUTH_BEHIND] },
+  { key: "a3_marquee", scene: "a3-marquee", kind: "fight", things: ["balloons", "corgi", "balloons"], hitFirst: 1, hardDoor: ["corgi", "scrap"], people: [RUTH_BEHIND] },
   // The Cash Machine, what flies first or the lizards: they get heavier every turn, and it takes half of the bars for them.
   { key: "a3_cash", scene: "a3-cash", kind: "fight", things: ["lizard", "lizard", "scrap"], hitFirst: 1, hardDoor: ["scrap"], people: [RUTH_BEHIND] },
   // It's Been Raining, two doors in two turns: the alligators break together, and the puddle runs in with tomorrow's first card.
-  { key: "a3_raining", scene: "a3-raining", kind: "fight", things: ["gator", "squonk", "gator"], hitFirst: 1, hardDoor: ["squonk"], people: [RUTH_BEHIND] },
+  { key: "a3_raining", scene: "a3-raining", kind: "odd", things: ["gator", "squonk", "gator"], hitFirst: 1, people: [RUTH_BEHIND] },
   // Who got out (2026-12-25), as act one's. Nobody is at their doors on Hard.
   // Not Where I Left It, whom to look at: what flies takes half of his bars, and it moves while he sees to that.
   { key: "a3_out_173", scene: "a3-out-173", kind: "out", of: "room_173", things: ["scrap", "scp_173", "scrap"], hitFirst: 1, people: [RUTH_BEHIND] },
@@ -277,7 +278,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "post", things: ["hands", "third_chair", "captain"], waits: [0, 1, 1], people: [RUTH_BEHIND] },
   // The Extra Dog, whom to leave loose: it sits while it has company and gets up when it is alone. One that wants to play with it
   // stands there too (2026-12-22, `LIGHTER`: two before). It followed the Kennels until 2026-12-23.
-  { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "post", things: ["extra_dog", "corgi"], hardDoor: ["goat", "squid"], people: [RUTH_BEHIND] },
+  { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "post", things: ["extra_dog", "corgi"], hardDoor: ["goat", "scrap"], people: [RUTH_BEHIND] },
 
   // Row 12: the front gate. The Doorman alone (LN696); his second form lets the queue through, the Fox Captain and a walker of
   // the yard at its end; then the door of SCP-3125's room (`GATE_CHAIN`; mechanics/cage/gate.ts).

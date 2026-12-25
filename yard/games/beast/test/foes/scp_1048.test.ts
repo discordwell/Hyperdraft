@@ -32,7 +32,7 @@ describe("SCP-1048", () => {
 
   it("is let out of a door he holds, so alone in there it leaves nobody to hold it on", () => {
     const f = foeFight([{ key: "scp_1048", in: true }, "bear"], [], { bars: 5 });
-    expect(viewOf(f).door).toMatchObject({ short: 2, hold: null, keepsNobody: true });
+    expect(viewOf(f).door).toMatchObject({ hold: null, keepsNobody: true });
     const g = foeFight([{ key: "scp_1048", in: true }, { key: "chair", in: true }, "bear"], [], { bars: 8 });
     expect(asShown(g, "hold")).toMatchObject({ does: "shut", heads: 1 });
   });

@@ -181,16 +181,16 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // Petty Cash, how long to let them eat: the lizards get heavier every turn, and the doctor passes on what he can't take.
   { key: "a2_cash", scene: "a2-cash", kind: "fight", things: ["lizard", "chair", "lizard"], waits: [0, 0, 1] },
   // Somebody's Birthday, which two now: each heap that pops frightens the rest, and the cats go in by twos.
-  { key: "a2_birthday", scene: "a2-birthday", kind: "fight", things: ["balloons", "brass", "brass", "balloons"], waits: [0, 0, 1, 1] },
+  { key: "a2_birthday", scene: "a2-birthday", kind: "fight", things: ["balloons", "brass", "brass"], waits: [0, 0, 1] },
   // Front Desk, whom to leave alone: the squads shoot the copy for him, and every card he aims at them makes it push harder.
   { key: "a2_front_desk", scene: "a2-front-desk", kind: "fight", things: ["copy", "scout", "scout"], waits: [0, 0, 1] },
   // The Waiting Room, just enough and no more: in the cage a patient pushes with its panic alone, and every second card misses the one
   // between them.
   { key: "a2_waiting", scene: "a2-waiting", kind: "fight", things: ["patient", "shoes", "patient"], waits: [0, 1, 0] },
-  // Hot Desk, few cards and good ones: never two aimed in a row, and once the house is in each card costs a bar.
-  { key: "a2_hot_desk", scene: "a2-hot-desk", kind: "fight", things: ["hut", "hider"], waits: [0, 1] },
+  // Hot Desk (an Unknown room), few cards and good ones: never two aimed in a row, and once a house is in each card costs a bar.
+  { key: "a2_hot_desk", scene: "a2-hot-desk", kind: "odd", things: ["hut", "hut", "hider"], waits: [0, 1, 1], sizes: { hut: { nerve: 11, push: 3, blow: 2 } } },
   // Sign In, Please, whether to let one hit him: it walks in by itself, and he has four cards while the net is loose.
-  { key: "a2_sign_in", scene: "a2-sign-in", kind: "fight", things: ["gorilla", "security", "gorilla"], waits: [0, 1, 1] },
+  { key: "a2_sign_in", scene: "a2-sign-in", kind: "fight", things: ["gorilla", "security"], waits: [0, 1] },
   // Who got out (2026-12-25), as act one's: of its Hard rooms, and of this act's.
   // Stocktaking, how to find the cats and keep an eye on it: only noise finds them, and noise is no look.
   { key: "a2_out_173", scene: "a2-out-173", kind: "out", of: "room_173", things: ["suit", "scp_173", "suit"], waits: [0, 0, 1] },

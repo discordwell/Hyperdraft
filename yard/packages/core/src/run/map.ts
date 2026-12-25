@@ -816,7 +816,8 @@ function ofItsList(run: RunState, rules: MapRules, map: MapState, s: MapStop, po
   const does = rules.kinds[s.kind]?.does;
   const cases = does?.does === "fight" ? (does.cases ?? []) : [];
   const last = before === undefined ? run.closed.filter((c) => cases.includes(c)).at(-1) : map.dealt?.[before];
-  const owed = some.apart === true && (last === undefined || !listed.includes(last));
+  // With `meetsOnce` the rest may hold nobody the run could still meet, and then the stop holds a listed one.
+  const owed = (some.apart === true && (last === undefined || !listed.includes(last))) || (rules.meetsOnce !== undefined && !rest.some((c) => !out(c) && (rules.caseRows?.[c] ?? 0) <= s.row));
   if (!owed && rollBelow(run.seed, rngKeys.mapCases(map.act, `${s.kind}/${s.id}`), 0, 10000) >= some.bps) return rest;
   return fresh.length > 0 ? fresh : here;
 }

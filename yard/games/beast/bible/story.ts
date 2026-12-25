@@ -214,7 +214,7 @@ const act1: Scene[] = [
   // `cell_nine`; ask T7-cell-nine-line). Its walls are his old guards' tally of the times they forgot him (A4 r3, LN701),
   // so the drawing's tally marks stand.
   post("a1-late", 1, "Cell Nine", host("Cell Nine's open, and every wall is covered in tally marks, one for each time somebody forgot him. A house has moved in, and something red has moved in with it."), host("Everything in Cell Nine is shut in, and it's gone very quiet out there.")),
-  post("a1-third-chair", 1, "Knock, Knock", host("Somebody's knocking at both ends of this block, and it's the same somebody. The guard won't open either door."), host("They're all shut in, and one of them's still knocking.")),
+  post("a1-third-chair", 1, "Knock, Knock", host("Somebody's knocking at both ends of this block, and it's the same somebody. The guard won't open either door, and a soldier with a shield's sent a prisoner to look."), host("They're all shut in, and one of them's still knocking.")),
   post("a1-years", 1, "Click, Click", host("Something at the back of the old wing is clicking. It's as tall as the ceiling, and it's turning its neck one bone at a time. Somebody behind it is crying."), host("It's folded itself up in its cell, and it's stopped clicking."),
     { meets: meet(["dread-3", "player"]),
       lines: [say("dread-3", "I have waited in the dark for ten thousand years."), host("Then a hundred days will fly by!")],
@@ -319,7 +319,7 @@ const act1: Scene[] = [
   fight("a1-three-prisoners", 1, 2, "Three Prisoners", host("There are three prisoners on my block, and as soon as one of them runs, they all run."), host("All three of them are shut in, sitting down with their hands on their heads.")),
   fight("a1-two-guards", 1, 2, "Two Guards", host("Two guards have come round the corner with nets, and they want me back in my cell."), host("Both guards are shut in, and one of them wants his net back.")),
   // A4 r3: a plain fight now; the Hard rooms are famous SCPs (LN703).
-  fight("a1-pair", 1, 7, "Side by Side", host("Two cells next to each other, both open, and the same thing's standing outside both of them. It's holding a little bear's paw at each."), host("They're all shut in, and they seem happier.")),
+  fight("a1-pair", 1, 7, "Side by Side", host("Two cells next to each other, both open, and the same thing's standing outside both of them. It's got a stuffed gorilla by the hand."), host("They're all shut in, and they seem happier.")),
   // Who got out of a Hard room he walked past (2026-12-25, BRIEF 5.161). A Fight like any other: nobody says that it was seen before.
   fight("a1-out-173", 1, 5, "Eyes Front", host("SCP-173 is standing next to the snack machine, and two lizards have got the back off it."), host("They're all shut in, and I've turned it to face the wall.")),
   fight("a1-out-096", 1, 8, "The Surprise Party", host("SCP-096 is sitting in the corner with its face in its hands, and somebody's tied balloons to the chairs."), host("They're all shut in. I don't think it likes parties.")),
@@ -460,11 +460,11 @@ const act2: Scene[] = [
   fight("a2-casual", 2, 3, "Casual Friday", host("There are two men in suits in here, and neither of them can take his eyes off the hawk. On my camera they're a lot shorter than that, and they've got tails."), host("They're all shut in, and one of the suits is asleep on the radiator.")),
   // 2026-12-25: six more, for a run meets each SCP once now, but for those of whom there are several (content/canon.ts).
   fight("a2-cash", 2, 2, "Petty Cash", host("They've put a doctor in charge of the petty cash. He's writing down everything the two lizards eat."), host("They're all shut in, and we're four pounds up.")),
-  fight("a2-birthday", 2, 2, "Somebody's Birthday", host("There are balloons on the chairs and two brass cats under the banner, and nobody's touched the cake."), host("They're all shut in, and I've blown the candles out.")),
+  fight("a2-birthday", 2, 2, "Somebody's Birthday", host("There are balloons tied to the cake, and two brass cats who weren't invited."), host("They're all shut in, and I've blown the candles out.")),
   fight("a2-front-desk", 2, 2, "Front Desk", host("There's a copy of me on reception with its hands up. Whoever's holding it up comes to about my ankle."), host("They're all shut in, and I've signed myself out.")),
   fight("a2-waiting", 2, 3, "The Waiting Room", host("Two patients are waiting to be seen again, and there's somebody between them that only my camera can see."), host("They've all been seen, and they're all shut in.")),
-  fight("a2-hot-desk", 2, 3, "Hot Desk", host("A house on two legs has sat down at somebody's desk, and what's behind it thinks I can't see it."), host("They're both shut in, and there's still an egg on the chair.")),
-  fight("a2-sign-in", 2, 3, "Sign In, Please", host("A man in black with a net is signing two stuffed gorillas in at the side door, and they've both got a bucket."), host("They're all shut in, and he's got glitter on him for life.")),
+  find("a2-hot-desk", 2, 3, "Hot Desk", host("There's a house on two legs at each of the desks in here, and what's behind them thinks I can't see it."), host("They're all shut in, and there's still an egg on the chair.")),
+  fight("a2-sign-in", 2, 3, "Sign In, Please", host("A man in black with a net is signing a stuffed gorilla in at the side door, and it's brought a bucket."), host("They're both shut in, and he's got glitter on him for life.")),
   // Who got out (2026-12-25), as Act 1's.
   fight("a2-out-173", 2, 2, "Stocktaking", host("SCP-173 is standing in the stationery cupboard, and two men in suits are counting it."), host("They're all shut in. There's one of it, for the record.")),
   fight("a2-out-096", 2, 2, "Exit Interview", host("Two doctors have sat SCP-096 down at a desk, and they're asking it what it'd change about working here."), host("They're all shut in, and nobody's looked up from the form.")),
@@ -628,10 +628,10 @@ const act3: Scene[] = [
   fight("a3-kennels", 3, 3, "The Kennels", host("There's a soldier in the kennels with a battering ram, and two dogs the size of vans who'd like him to throw it."), host("I've counted them all back in, and I've kept the ram."),
     { optional: { name: "Read the kennel chart", pays: [{ kind: "tip" }] } }),
   // 2026-12-25: four more, of whom there are several.
-  fight("a3-parking", 3, 2, "Visitor Parking", host("A house on two legs has parked across two spaces, and there's a statue with a goat's skull standing in the third."), host("They're all shut in, and I've left a ticket on the house.")),
+  find("a3-parking", 3, 2, "Visitor Parking", host("A house on two legs has parked across two spaces, and there's a statue with a goat's skull standing in the third."), host("They're all shut in, and I've left a ticket on the house.")),
   fight("a3-marquee", 3, 2, "The Marquee", host("They've put a tent up on the grass for somebody's leaving do. There are balloons on it, and a dog the size of a van's got the rope."), host("They're all shut in, and nobody's leaving.")),
   fight("a3-cash", 3, 3, "The Cash Machine", host("There's a cash machine in the wall by the gate. Two lizards have got the front off, and something's flying away with the screws."), host("They're all shut in, and it's still asking me if I want a receipt.")),
-  fight("a3-raining", 3, 3, "It's Been Raining", host("There's a puddle by the fence with two alligators in it, and a pig's crying it deeper."), host("They're all shut in, and I've put a sign up about the floor.")),
+  find("a3-raining", 3, 3, "It's Been Raining", host("There's a puddle by the fence with two alligators in it, and a pig's crying it deeper."), host("They're all shut in, and I've put a sign up about the floor.")),
   // Who got out (2026-12-25), as Act 1's.
   fight("a3-out-173", 3, 2, "Not Where I Left It", host("SCP-173 is standing on the helicopter pad, and there are bits of helicopter flying round it."), host("They're all shut in, and I've drawn round its feet.")),
   fight("a3-out-096", 3, 2, "No Photographs", host("A soldier with a shield is standing in front of SCP-096, and he's been told not to turn round."), host("They're both shut in, and he still hasn't turned round.")),
@@ -738,26 +738,26 @@ export const story: Bible = {
     { path: "credits/entries/antimemetics-division-hub", text: "\"There Is No Antimemetics Division\" by qntm, from the SCP Wiki, page antimemetics-division-hub, licensed under CC BY-SA 3.0. The Grey Man, Act 1's boss, and SCP-3125, in Act 3, are based on it.", story: false },
     // 2026-12-23: the Shop is a vending machine in the corridor, after this entry's (its name as the wiki's list has it).
     { path: "credits/entries/scp-261", text: "\"SCP-261\" (\"Pan-Dimensional Vending\") by Dr Gears, from the SCP Wiki, page scp-261, licensed under CC BY-SA 3.0. The Shop is based on it.", story: false },
-    { path: "credits/entries/scp-173", text: "\"SCP-173\" (\"The Sculpture - The Original\") by Moto42, from the SCP Wiki, page scp-173, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
-    { path: "credits/entries/scp-096", text: "\"SCP-096\" (\"The Shy Guy\") by Dr Dan, from the SCP Wiki, page scp-096, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
+    { path: "credits/entries/scp-173", text: "\"SCP-173\" (\"The Sculpture - The Original\") by Moto42, from the SCP Wiki, page scp-173, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.", story: false },
+    { path: "credits/entries/scp-096", text: "\"SCP-096\" (\"The Shy Guy\") by Dr Dan, from the SCP Wiki, page scp-096, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.", story: false },
     { path: "credits/entries/scp-939", text: "\"SCP-939\" (\"With Many Voices\") by Adam Smascher and EchoFourDelta, from the SCP Wiki, page scp-939, licensed under CC BY-SA 3.0. A boss of Act 1 is based on it.", story: false },
     { path: "credits/entries/scp-2006", text: "\"SCP-2006\" (\"Too Spooky\") by weizhong, from the SCP Wiki, page scp-2006, licensed under CC BY-SA 3.0. A boss of Act 1 is based on it.", story: false },
-    { path: "credits/entries/scp-1048", text: "\"SCP-1048\" (\"Builder Bear\") by trennerdios, from the SCP Wiki, page scp-1048, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
+    { path: "credits/entries/scp-1048", text: "\"SCP-1048\" (\"Builder Bear\") by trennerdios, from the SCP Wiki, page scp-1048, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.", story: false },
     // 2026-12-21, LN709: each famous SCP the game takes is credited as SCP-3125 is, its authors as the research read them
     // (docs/yard/beast/research/entries/entries.json). Act 2's Hard rooms (LN703).
-    { path: "credits/entries/scp-914", text: "\"SCP-914\" (\"The Clockworks\") by Dr Gears, from the SCP Wiki, page scp-914, licensed under CC BY-SA 3.0. A Hard fight of Act 2 is based on it.", story: false },
-    { path: "credits/entries/scp-049", text: "\"SCP-049\" (\"Plague Doctor\") by Gabriel Jade, rewritten by djkaktus and Gabriel Jade, from the SCP Wiki, page scp-049, licensed under CC BY-SA 3.0. A Hard fight of Act 2 is based on it.", story: false },
-    { path: "credits/entries/scp-106", text: "\"SCP-106\" (\"The Old Man\") by Dr Gears, from the SCP Wiki, page scp-106, licensed under CC BY-SA 3.0. A Hard fight of Act 2 is based on it.", story: false },
+    { path: "credits/entries/scp-914", text: "\"SCP-914\" (\"The Clockworks\") by Dr Gears, from the SCP Wiki, page scp-914, licensed under CC BY-SA 3.0. Fights of Acts 2 and 3 are based on it.", story: false },
+    { path: "credits/entries/scp-049", text: "\"SCP-049\" (\"Plague Doctor\") by Gabriel Jade, rewritten by djkaktus and Gabriel Jade, from the SCP Wiki, page scp-049, licensed under CC BY-SA 3.0. Fights of Acts 2 and 3 are based on it.", story: false },
+    { path: "credits/entries/scp-106", text: "\"SCP-106\" (\"The Old Man\") by Dr Gears, from the SCP Wiki, page scp-106, licensed under CC BY-SA 3.0. Fights of Acts 2 and 3 are based on it.", story: false },
     { path: "credits/entries/scp-1471", text: "\"SCP-1471\" (\"MalO ver1.0.0\") by LurkD, from the SCP Wiki, page scp-1471, licensed under CC BY-SA 3.0. A boss of Act 2 is based on it.", story: false },
     { path: "credits/entries/scp-3199", text: "\"SCP-3199\" (\"Humans, Refuted\") by bittermixin, from the SCP Wiki, page scp-3199, licensed under CC BY-SA 3.0. A boss of Act 2 is based on it.", story: false },
     // A4 r3, the act-three author (2026-12-21, LN709): Act 3's Hard rooms (LN703, LN738), authors as the research read them.
-    { path: "credits/entries/scp-079", text: "\"SCP-079\" (\"Old AI\") by Unknown author, from the SCP Wiki, page scp-079, licensed under CC BY-SA 3.0. A Hard fight of Act 3 is based on it.", story: false },
-    { path: "credits/entries/scp-035", text: "\"SCP-035\" (\"Possessive Mask\") by Kain Pathos Crow, from the SCP Wiki, page scp-035, licensed under CC BY-SA 3.0. A Hard fight of Act 3 is based on it.", story: false },
-    { path: "credits/entries/scp-682", text: "\"SCP-682\" (\"Hard-to-Destroy Reptile\") by Dr Gears and Epic Phail Spy, from the SCP Wiki, page scp-682, licensed under CC BY-SA 3.0. A Hard fight of Act 3 is based on it.", story: false },
+    { path: "credits/entries/scp-079", text: "\"SCP-079\" (\"Old AI\") by Unknown author, from the SCP Wiki, page scp-079, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.", story: false },
+    { path: "credits/entries/scp-035", text: "\"SCP-035\" (\"Possessive Mask\") by Kain Pathos Crow, from the SCP Wiki, page scp-035, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.", story: false },
+    { path: "credits/entries/scp-682", text: "\"SCP-682\" (\"Hard-to-Destroy Reptile\") by Dr Gears and Epic Phail Spy, from the SCP Wiki, page scp-682, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.", story: false },
     // 2026-12-24: one of the three ways the Doorman fights at the end (content/act3/ways.ts).
     { path: "credits/entries/scp-2317", text: "\"SCP-2317\" (\"A Door to Another World\") by DrClef, from the SCP Wiki, page scp-2317, licensed under CC BY-SA 3.0. One of the three ways the boss of Act 3 fights is based on it.", story: false },
     // 2026-12-24: the numbers that took the places of Act 1 to 3's odd creatures, the soldiers' units, Dr. Gears and D-9341.
-    { path: "credits/entries/scp-966", text: "\"SCP-966\" (\"Sleep Killer\") by Enma Ai, from the SCP Wiki, page scp-966, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
+    { path: "credits/entries/scp-966", text: "\"SCP-966\" (\"Sleep Killer\") by Enma Ai, from the SCP Wiki, page scp-966, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.", story: false },
     { path: "credits/entries/scp-650", text: "\"SCP-650\" (\"Startling Statue\") by Dr Talson, from the SCP Wiki, page scp-650, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
     { path: "credits/entries/scp-610", text: "\"SCP-610\" (\"The Flesh that Hates\") by NekoChris, from the SCP Wiki, page scp-610, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.", story: false },
     { path: "credits/entries/scp-738", text: "\"SCP-738\" (\"The Devil's Deal\") by Le Blue Dude, from the SCP Wiki, page scp-738, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
@@ -771,19 +771,19 @@ export const story: Bible = {
     { path: "credits/entries/scp-2662", text: "\"SCP-2662\" (\"cthulhu f'UCK OFF!\") by SoullessSingularity, from the SCP Wiki, page scp-2662, licensed under CC BY-SA 3.0. A fight of Act 3 is based on it.", story: false },
     // 2026-12-24: the small fry of the first hallways. Titles as the wiki's own list has them; the page of SCP-6409 names no
     // authors, and the wiki's list of authors names these two.
-    { path: "credits/entries/scp-4743", text: "\"SCP-4743\" (\"A Proud Product of Vandelay Industries\") by DrChandra, from the SCP Wiki, page scp-4743, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.", story: false },
-    { path: "credits/entries/scp-3168", text: "\"SCP-3168\" (\"House Chickens\") by Voct, from the SCP Wiki, page scp-3168, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
-    { path: "credits/entries/scp-3092", text: "\"SCP-3092\" (\"Gorilla Warfare\") by HunkyChunky, from the SCP Wiki, page scp-3092, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
+    { path: "credits/entries/scp-4743", text: "\"SCP-4743\" (\"A Proud Product of Vandelay Industries\") by DrChandra, from the SCP Wiki, page scp-4743, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.", story: false },
+    { path: "credits/entries/scp-3168", text: "\"SCP-3168\" (\"House Chickens\") by Voct, from the SCP Wiki, page scp-3168, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.", story: false },
+    { path: "credits/entries/scp-3092", text: "\"SCP-3092\" (\"Gorilla Warfare\") by HunkyChunky, from the SCP Wiki, page scp-3092, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.", story: false },
     { path: "credits/entries/scp-6409", text: "\"SCP-6409\" (\"Sovereign Reign, Memory Lane\") by Boogey_Man23 and Nickthebrick1, from the SCP Wiki, page scp-6409, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.", story: false },
-    { path: "credits/entries/scp-1779", text: "\"SCP-1779\" (\"Dime Consumers\") by Dexanote, from the SCP Wiki, page scp-1779, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
+    { path: "credits/entries/scp-1779", text: "\"SCP-1779\" (\"Dime Consumers\") by Dexanote, from the SCP Wiki, page scp-1779, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.", story: false },
     { path: "credits/entries/scp-7598", text: "\"SCP-7598\" (\"Splodey the Penguin\") by daveyoufool, from the SCP Wiki, page scp-7598, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
-    { path: "credits/entries/scp-3198", text: "\"SCP-3198\" (\"Miniature Task Force\") by ChrisAKAPiefish, from the SCP Wiki, page scp-3198, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
+    { path: "credits/entries/scp-3198", text: "\"SCP-3198\" (\"Miniature Task Force\") by ChrisAKAPiefish, from the SCP Wiki, page scp-3198, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.", story: false },
     { path: "credits/entries/scp-3586", text: "\"SCP-3586\" (\"Gourmet Gull\") by IAmTheOoga, from the SCP Wiki, page scp-3586, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.", story: false },
     { path: "credits/entries/scp-4723", text: "\"SCP-4723\" (\"Reservoir Cats\") by JackalRelated, from the SCP Wiki, page scp-4723, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.", story: false },
     { path: "credits/entries/scp-1661", text: "\"SCP-1661\" (\"Gremlins\") by Adam Henderson, rewritten by S D Locke, from the SCP Wiki, page scp-1661, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.", story: false },
     // 2026-12-24: fourteen more, for more of the wiki in the rooms. Titles as the wiki's own list has them; the page of SCP-1568 names
     // no author, and the wiki's list of authors names this one.
-    { path: "credits/entries/scp-9192", text: "\"SCP-9192\" (\"A Squonk Hunt\") by UnstableStrafe, from the SCP Wiki, page scp-9192, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
+    { path: "credits/entries/scp-9192", text: "\"SCP-9192\" (\"A Squonk Hunt\") by UnstableStrafe, from the SCP Wiki, page scp-9192, licensed under CC BY-SA 3.0. Fights of Acts 1 and 3 are based on it.", story: false },
     { path: "credits/entries/scp-1370", text: "\"SCP-1370\" (\"Pesterbot\") by Sorts, from the SCP Wiki, page scp-1370, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.", story: false },
     { path: "credits/entries/scp-531", text: "\"SCP-531\" (\"Paired Brass Guard Cats\") by BeeDee, from the SCP Wiki, page scp-531, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.", story: false },
     { path: "credits/entries/scp-2303", text: "\"SCP-2303\" (\"Inkblot\") by TheDesk, from the SCP Wiki, page scp-2303, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.", story: false },

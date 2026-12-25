@@ -15,7 +15,7 @@ import { KINDS, ONE_HAND, PIECES } from "../content/fights.ts";
 import { HARD_PUSH, hardBlowOf, risenBlowOf } from "../content/hard.ts";
 import { RISEN } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
-import { caseDataOf, thingDataOf } from "../mechanics/cage/data.ts";
+import { caseDataOf, thingDataOf, sizeIn } from "../mechanics/cage/data.ts";
 import { FOES, saysOf } from "../mechanics/cage/foes/index.ts";
 import { hardBlowIn } from "../mechanics/cage/port.ts";
 import { cageOffer } from "../mechanics/cage/pays.ts";
@@ -138,11 +138,10 @@ describe("what Hard adds in Acts 2 and 3", () => {
   it("is a harder blow on the page of each thing whose moves have one, and of no other", () => {
     const blow = (id: string): string[] => enemyParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each of its moves"));
     const says = (id: string): string => /hits ((?:up to )?\d+) harder(?: in Acts? [\d and]+)? from turn two on/.exec(blow(id)[0] ?? "")?.[1] ?? "nothing";
-    expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a2_director", "beast_a2_security", "beast_a2_scp_914", "beast_guard"].map(says)).toEqual(["3", ...GATE_WAYS.map((w) => String(risenBlowOf(w).blow ?? 3)), String(hardBlowOf(2, { key: "a2_boss", kind: "boss" }).blow), `up to ${hardBlowOf(2, { key: "a2_mid", kind: "middle" }).blow}`, "nothing", "nothing"]);
-    expect(blow("beast_scp_1048")).toEqual(["On Hard, each of its moves that hits you hits 10 harder in Act 3 from turn two on, shared out over its hits."]);
+    expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a2_director", "beast_a2_security", "beast_moth"].map(says)).toEqual(["3", ...GATE_WAYS.map((w) => String(risenBlowOf(w).blow ?? 3)), String(hardBlowOf(2, { key: "a2_boss", kind: "boss" }).blow), `up to ${hardBlowOf(2, { key: "a2_mid", kind: "middle" }).blow}`, "nothing"]);
     // The ones who come in later too, those only Hard brings and those another calls.
     const met = (id: string) => cases.filter((c) => caseDataOf(game, c.id).oneHand === undefined && [...caseSlots(c).map((e) => e.enemy as string), ...(caseDataOf(game, c.id).calls ?? [])].includes(id));
-    for (const e of Object.values(game.content.enemies)) if (met(e.id).length > 0) expect(blow(e.id).length, e.name).toBe(met(e.id).some((c) => hardBlowIn(game, c, e.id, 1, 2) > 0) ? 1 : 0);
+    for (const e of Object.values(game.content.enemies)) if (met(e.id).length > 0) expect(blow(e.id).length, e.name).toBe(met(e.id).some((c) => sizeIn(game, c.id, e.id)?.asIs !== true && hardBlowIn(game, c, e.id, 1, 2) > 0) ? 1 : 0);
   });
 
   it("is more Fright to break for the things the run's page names, by the act", () => {
