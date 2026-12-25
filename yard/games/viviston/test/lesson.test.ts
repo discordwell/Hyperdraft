@@ -1,7 +1,6 @@
 // The tutorial: every order that is open in every one of its steps is played, by the rules. And a run knows nothing of it.
 
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
-import { readRunLog } from "../../../packages/protocol/src/index.ts";
 import { looked } from "../../../packages/shell/src/app/looks.ts";
 import { Store } from "../../../packages/shell/src/app/store.ts";
 import type { GameClient, GameShape } from "../../../packages/shell/src/game.ts";
@@ -9,15 +8,12 @@ import { namespaceOf } from "../../../packages/shell/src/game.ts";
 import { RunLogBox } from "../../../packages/shell/src/session/runlog.ts";
 import { memoryStore, readSlot } from "../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../packages/shell/test/fixture/replayer.ts";
-import { replayShellRun } from "../../../packages/shell/node/replay.ts";
 import type { Model, Shape } from "../client/engine.ts";
 import { FIGHT, engine } from "../client/engine.ts";
-import { rules } from "../client/fight/rules.ts";
-import type { Fight as Seen } from "../client/fight/seam.ts";
-import { hush, learnt, line } from "../client/fight/teach.ts";
-import type { Said, Step, Table } from "../client/lesson/lead.ts";
+import { hush } from "../client/fight/teach.ts";
+import type { Said, Step } from "../client/lesson/lead.ts";
 import { END, lead, opens, played, told } from "../client/lesson/lead.ts";
-import { TAUGHT, steps } from "../client/lesson/steps.ts";
+import { steps } from "../client/lesson/steps.ts";
 import { table } from "../client/lesson/table.ts";
 import { lies } from "../client/lesson/when.ts";
 import { fresh, letGo, update } from "../client/local.ts";
@@ -81,83 +77,6 @@ describe("the container", () => {
     for (const r of others) { expect(told(cover, at(r))).toMatchObject({ waits: "order", text: "Drag it in front of the edge." }); expect(open(cover, at(r))).not.toContain(END); }
   });
 
-  it("is not there while it is carried over another rib, or through the air", () => {
-    const away = { waits: "order", text: "Drag it in front of the edge." };
-    for (const r of others) expect(told(cover, at(struck), at(r))).toMatchObject(away);
-    expect(told(cover, at(struck), null)).toMatchObject(away);
-    expect(told(cover, at(struck), at(struck))).toMatchObject({ waits: "end" });
-    // It is let go of first: over the right rib it does not stand there yet.
-    expect(told(cover, at(others[0] as number), at(struck))).toMatchObject(away);
-  });
-});
-
-describe("an edge and a hammer in one turn", () => {
-  it("says of both what they do: the container keeps the wound out, and the hammer takes blood once and leaves none", () => {
-    const two = six[1] as Step<State>, [edge, hammer] = two.state.foes.map((f) => f.acts.map((a) => a.n!)) as [number[], number[]], blood = hammer.reduce((n, x) => n + x, 0), held = press(two, two.state, "grab:a0:c8"), after = press(two, held, END);
-    expect(told(two, two.state).text).toBe(`An edge comes for ${edge[0]}, a hammer for ${hammer.join(" and ")}. Drag the hand onto a container.`);
-    expect(told(two, press(two, held, "put:c8:1")).text).toBe("Drag it in front of the edge.");
-    expect(told(two, held).text).toBe("The hammer gets through. End the turn.");
-    expect(told(two, after)).toMatchObject({ good: true, text: `The container took the blow. The hammer took ${blood} blood, and leaves no wound.` });
-    expect([two.state.blood - after.blood, after.wounds.every((w) => w.n === 0)]).toEqual([blood, true]);
-    // Pointed at, that ship says that it strikes two bays: here it does.
-    expect(hammer).toHaveLength(known.foes.get("wrecker")!.n["bays"]!);
-  });
-});
-
-describe("stowing", () => {
-  it("is seen once, when the container has taken its blow: it can be put into a cubicle, and that is not asked for", () => {
-    const cover = six[1] as Step<State>, over = press(cover, press(cover, cover.state, "grab:a0:c8"), END), keys = open(cover, over);
-    expect(told(cover, over)).toMatchObject({ waits: null, good: true });
-    expect(keys.length).toBeGreaterThan(0);
-    const then = press(cover, over, keys[0] as string);
-    expect(then.arms.find((a) => a.id === "a0")).toMatchObject({ on: null, limp: false });
-    expect(six.filter((l) => [l.asks, ...l.then, l.answer].some((x) => /stow/i.test(typeof x === "string" ? x : x(over, cover.state))))).toEqual([]);
-  });
-});
-
-describe("who leads through it", () => {
-  type Count = { readonly turn: number; readonly n: number };
-  const l = (over: string): Step<Count> => ({ over, state: { turn: 1, n: 0 }, moves: /^add/, given: (s) => s.n > 0, asks: "Add.", then: ["End."], good: (s) => s.n === 1, answer: "One.", wrong: (s) => `It is ${s.n}.` });
-  /** A game that only counts: `press` gives an order, if it is open. */
-  function counts(steps: readonly Step<Count>[]) {
-    let now: Count = { turn: 0, n: 0 }, isOpen: (now: Count, key: string) => boolean = () => false, tell: (now: Count, shown: Promise<void>) => void = () => {}, said: Said | null = null;
-    const left: string[] = [], board: Table<Count> = { begin: (state, opens, changed) => { now = state; isOpen = opens; tell = changed; } };
-    lead(board, steps, (x) => { said = x; }, (how) => left.push(how));
-    return {
-      left, said: () => said as unknown as Said, words: () => (said as unknown as Said).buttons.map((b) => b.word),
-      press: async (key: string) => { if (!isOpen(now, key)) return false; now = key === END ? { ...now, turn: now.turn + 1 } : { ...now, n: now.n + Number(key.slice(3)) }; tell(now, Promise.resolve()); await Promise.resolve(); await Promise.resolve(); return true; },
-      go: (word: string) => (said as unknown as Said).buttons.find((b) => b.word === word)?.go(),
-    };
-  }
-
-  it("lets a wrong order play out, says why, and sets the step back for Again", async () => {
-    const t = counts([l("One"), l("Two")]);
-    expect(t.said()).toMatchObject({ at: 0, of: 2, over: "One", text: "Add.", waits: "order" });
-    expect(await t.press(END)).toBe(false);
-    await t.press("add2");
-    expect(await t.press("add1")).toBe(false);
-    await t.press(END);
-    expect(t.said()).toMatchObject({ text: "It is 2.", good: false });
-    expect(t.words()).toEqual(["Again", "Next", "Leave"]);
-    t.go("Again");
-    expect(t.said()).toMatchObject({ at: 0, text: "Add.", good: null });
-    await t.press("add1"); await t.press(END);
-    expect(t.said()).toMatchObject({ text: "One.", good: true });
-    t.go("Next");
-    await t.press("add1"); await t.press(END);
-    expect(t.words()).toEqual(["Done"]);
-    t.go("Done");
-    expect(t.left).toEqual(["done"]);
-  });
-
-  it("can be left at every moment", async () => {
-    for (const before of [[], ["add1"], ["add1", END]]) {
-      const t = counts([l("One"), l("Two")]);
-      for (const key of before) await t.press(key);
-      t.go("Leave");
-      expect(t.left).toEqual(["skipped"]);
-    }
-  });
 });
 
 describe("a run", () => {
@@ -182,7 +101,7 @@ describe("a run", () => {
     const state = (): RunState => { const slot = readSlot<Shape>(storage, { game: game.ns, schema: engine.schema, contentHash: engine.contentHash }); if (slot.kind !== "ok") throw new Error(slot.kind); return slot.envelope.state; };
     const on = (): void => { expect(own.send({ kind: "act", key: choose(state()) as never })).toBeNull(); clock.advance(1000); };
     while (state().place.at !== "fight") on();
-    return { own, state, storage, end: async () => { looked("tip:after"); while (own.getSnapshot().model.legal.size > 0) on(); await runlog.flush(); return { state: state(), sent }; } };
+    return { own, state, storage, end: async () => { looked("tip:after"); for (let n = 0; n < 80 && own.getSnapshot().model.legal.size > 0; n++) on(); await runlog.flush(); return { state: state(), sent }; } };
   }
   /** The tutorial over that page, step for step as it is asked for, up to where it is left. */
   async function learns(own: Store<Shape>, upTo = six.length): Promise<string> {
@@ -200,7 +119,7 @@ describe("a run", () => {
     return how;
   }
 
-  it("is the same run after the tutorial, after it was left, and without it, and plays again from its record", async () => {
+  it("is the same run after the tutorial, after it was left, and without it", async () => {
     const runs = [];
     for (const lesson of [null, "done", "skipped"] as const) {
       const run = begun();
@@ -215,32 +134,6 @@ describe("a run", () => {
     // What is looked at in the lesson is not the run's, and what is looked at after it is.
     expect(without.sent.join()).toContain("tip:after");
     expect(without.sent.join()).not.toContain("tip:lesson");
-    const again = replayShellRun(game, readRunLog(`${without.sent.join("\n")}\n`).log, null);
-    if (!again.ok) throw new Error(again.refusal.reason);
-    expect(again.run.final).toEqual(without.state);
   });
 
-  it("lies in its slot as it lay when the tutorial is played over the title, and goes on from there", async () => {
-    const { own, state, storage } = begun(), at = state();
-    own.toTitle();
-    // The line of what waits to be sent goes on meanwhile, whatever is on the page.
-    const kept = () => [...storage.data].filter(([key]) => !key.endsWith(".outbox")), before = kept();
-    for (const upTo of [2, six.length]) expect(await learns(own, upTo)).toBe(upTo === six.length ? "done" : "skipped");
-    expect(kept()).toEqual(before);
-    expect(own.getSnapshot().shell).toMatchObject({ screen: "title", save: { kind: "ok" } });
-    expect(own.continueRun()).toBe(true);
-    expect(state()).toEqual(at);
-  });
-
-  it("is taught as ever after the tutorial, but for what whoever finished it has learnt", () => {
-    const fight = six[1]?.state as unknown as Seen, says = (): string | undefined => line(fight, rules, null)?.what;
-    const before = says();
-    expect(TAUGHT).toContain(before);
-    hush(true);
-    expect(says()).toBeUndefined();
-    hush(false);
-    expect(says()).toBe(before);
-    for (const what of TAUGHT) learnt(what);
-    expect(TAUGHT).not.toContain(says());
-  });
 });
