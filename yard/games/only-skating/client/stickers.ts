@@ -189,7 +189,8 @@ ${LINED} > div > :is(.card-text, [data-card-marks]) { flex: none !important; box
 ${LINED} > div > .card-text:has(> div:empty) { height: auto !important; }
 /* In her hand the words take what they need of that room, and the picture has the rest of it. */
 ${OWN} > div > .card-text { height: auto !important; max-height: calc(var(--words) - var(--in)); }
-${OWN} > div > .card-text:not(:has(> div:empty)) { min-height: calc(var(--own, 0px) - var(--in)) !important; }
+/* No more than the most there is now: what they had while the card was another height is still said as they are fitted again, and they hung out at its foot (2026-12-25). */
+${OWN} > div > .card-text:not(:has(> div:empty)) { min-height: calc(min(var(--own, 0px), var(--words)) - var(--in)) !important; }
 ${LINED} > [data-card-points] { font-size: min(calc(var(--strip) * 0.76), 20cqw) !important; }
 /* Where a card is as narrow as a phone's beside the map (map-offers.tsx), its name has the strip to itself, and the number stands on that over the cost. */
 [data-name-alone] > ${CARD} .card-bar { padding-right: 3cqw !important; }
