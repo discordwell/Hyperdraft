@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>The lever: a regulator, three notches</title>
+<style>
+/* The inks are the skin's own (given/skin.tsx INK), by their names there; every shade is one of them at part strength. */
+:root{--plum:#4A2C63;--plum-deep:#3F2955;--plum-light:#6E4C8C;--bone:#F2EBDB;--bone-dim:#D8CDB6;--wash:#C9BCD6;--slate:#4D5B78;--slate-deep:#3C4865;--steel:#A9B8CB;--lemon:#F4EC5A;--white:#FBF9EE;--brim:#9ED6F2;--raspberry:#D63C7E;
+--display:"Avenir Next Condensed","Arial Narrow","Liberation Sans Narrow","Helvetica Neue",Arial,sans-serif;--body:"Avenir Next","Avenir","Segoe UI","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--slate-deep);overflow:hidden}
+#ground{position:absolute;left:0;top:0}
+.lever{position:absolute;overflow:visible;font-family:var(--display);font-weight:700;-webkit-user-select:none;user-select:none}
+.lever text{text-anchor:middle;fill:var(--plum)}
+.lever .price text{text-anchor:start}
+/* ---- the casting ---- */
+.iron{fill:var(--slate);stroke:var(--plum);stroke-width:2;stroke-linejoin:round}
+.rim{fill:var(--steel);stroke:var(--plum);stroke-width:3;stroke-linejoin:round}
+.hollow,.hollow-line{fill:none;stroke-linecap:round;stroke:var(--plum);stroke-width:17}.hollow{stroke:var(--slate-deep);stroke-width:12}
+.rivet{fill:var(--steel);stroke:var(--plum);stroke-width:2.2}
+.edge{fill:none;stroke:var(--plum);stroke-width:2.6}.shine-dot{fill:var(--white)}
+.steel{fill:var(--steel);stroke:var(--plum);stroke-width:2.6;stroke-linejoin:round}
+.shine{fill:none;stroke:var(--white);stroke-width:2.6;stroke-linecap:round;opacity:.8}
+.groove{fill:none;stroke:var(--slate);stroke-width:3.4;stroke-linecap:round;opacity:.65}
+.boss{fill:var(--slate);stroke:var(--plum);stroke-width:2.6}.slot{stroke:var(--steel);stroke-width:2.4;stroke-linecap:round}
+/* ---- the notches ---- */
+.notch{cursor:pointer;outline:none}
+.hit{fill:transparent}
+.face{fill:var(--bone);stroke:var(--plum);stroke-width:2.6;transition:fill .09s}
+.gloss{fill:none;stroke:var(--white);stroke-width:5;stroke-linecap:round;opacity:.95}
+.gauge circle,.gauge path{fill:none;stroke:var(--plum);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.gauge .dot{fill:var(--plum);stroke:none}
+.notch{transition:transform .09s ease-out}
+[data-notch=wide] .face{fill:var(--brim)}
+.f-line{fill:var(--plum);stroke:var(--plum);stroke-width:5;stroke-linejoin:round}.lined{stroke:var(--plum);stroke-width:2.4;stroke-linejoin:round}.f-blue{fill:var(--brim)}.f-lemon{fill:var(--lemon)}.f-white{fill:var(--white)}
+.blaze,.crest,.way,.bar,.tags>g,.hearth .high{display:none}
+.lit-wide .crest,.lit-wide .hearth .high,.burning .hearth .high{display:block}.lit-wide .hearth .low,.burning .hearth .low,.burning .crest{display:none}
+.blaze>g{animation:lick .42s steps(3) infinite alternate}.blaze>g:nth-child(2){animation-duration:.33s}.blaze>g:nth-child(3){animation-duration:.5s}
+@keyframes lick{from{transform:none}to{transform:rotate(.9deg) scale(1.018)}}
+.sparks circle{fill:var(--lemon);stroke:var(--plum);stroke-width:1.6}
+.way{fill:none;stroke:var(--lemon);stroke-width:6;stroke-linecap:round}
+.bar rect{fill:var(--steel);stroke:var(--plum);stroke-width:2.6}.bar .bolt{fill:var(--slate);stroke:var(--plum);stroke-width:2}
+.lever .tag rect{fill:var(--plum-deep);stroke:var(--bone);stroke-width:1.6}.lever .tag text{fill:var(--bone)}
+/* ---- the handle ---- */
+.handle{pointer-events:none}
+.grip{fill:var(--raspberry);stroke:var(--plum);stroke-width:3;stroke-linejoin:round}
+.grip-shade{fill:var(--plum);opacity:.28}.grip-shine{fill:none;stroke:var(--white);stroke-width:4.2;stroke-linecap:round;opacity:.75}
+.latch{transition:transform .1s ease-out;transform-origin:-98px -6px}
+/* ---- a notch lit: its face white, a lemon ring, stood out along its own line; the way the arm will go, lemon on the arc ---- */
+.lit-end [data-notch=end],.lit-highball [data-notch=highball],.lit-wide [data-notch=wide]{--on:1}
+.lit-end [data-notch=end] .face,.lit-highball [data-notch=highball] .face,.lit-wide [data-notch=wide] .face{stroke:var(--lemon);stroke-width:5;paint-order:stroke;fill:var(--white)}
+.lit-end [data-notch=end]{transform:translate(-3px,-1px)}.lit-highball [data-notch=highball]{transform:translate(-2.4px,-2.4px)}.lit-wide [data-notch=wide]{transform:translate(-1px,-3px)}
+.lit-wide [data-notch=wide] .face{fill:var(--lemon)}.lit-wide [data-notch=wide] .edge{stroke:none}
+.lit-end .way-end,.lit-highball .way-highball,.lit-wide .way-wide{display:block}
+.lit-end .latch,.lit-highball .latch,.lit-wide .latch,.pulled .latch{transform:rotate(-6deg)}
+.warn-end .tag-end,.warn-highball .tag-highball,.warn-wide .tag-wide{display:block}
+.warn-wide .hearth{display:none}
+/* ---- a notch that can't be paid ---- */
+.no-highball [data-notch=highball],.no-wide [data-notch=wide]{cursor:not-allowed}
+.no-highball [data-notch=highball] .face,.no-wide [data-notch=wide] .face{fill:var(--slate-deep);stroke:var(--plum)}
+.no-highball [data-notch=highball] .gloss,.no-wide [data-notch=wide] .gloss,.no-wide .hearth{display:none}
+.no-highball [data-notch=highball] text.name,.no-wide [data-notch=wide] text.name{fill:var(--steel)}
+.no-highball [data-notch=highball] .price text,.no-wide [data-notch=wide] .price text{fill:var(--bone)}
+.no-highball [data-notch=highball] .gauge *,.no-wide [data-notch=wide] .gauge *{stroke:var(--bone)}
+.no-highball .bar-highball{display:block}.no-wide:not(.no-highball) .bar-wide{display:block}
+/* ---- pulled ---- */
+.pulled [data-notch=end] .face,.past-end [data-notch=end] .face,.past-highball [data-notch=highball] .face{fill:var(--lemon)}
+.burning .blaze{display:block}
+.burning [data-notch=end] .face,.burning [data-notch=highball] .face{fill:var(--lemon)}
+.burning [data-notch=wide] .face{fill:var(--lemon)}
+.no-press .notch{pointer-events:none}
+/* ---- UNDO and the first time's line ---- */
+.undo{position:absolute;display:flex;align-items:center;justify-content:center;gap:4px;font:700 14px/1 var(--display);color:var(--bone);background:var(--plum-deep);border:2px solid var(--plum-light);border-radius:8px;padding:0;cursor:pointer}
+.undo svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.undo[disabled]{background:var(--slate-deep);border-style:dashed;color:var(--steel);cursor:default}
+.first{position:absolute;background:var(--bone);color:var(--plum);border:2px solid var(--plum);border-radius:8px;padding:9px 11px;font:600 15px/1.28 var(--body);text-wrap:balance}
+.first i{position:absolute;width:14px;height:14px;background:var(--bone);border:solid var(--plum);border-width:2px 2px 0 0}
+@media (prefers-reduced-motion:reduce){.notch,.latch{transition:none}.blaze>g{animation:none}}
+</style></head><body>
+<canvas id="ground"></canvas>
+<svg id="desk" class="lever" viewBox="-201 -260 227 284" role="group" aria-label="The regulator">
+  <defs><clipPath id="desk-window"><path d="M-41.6 -82.1L-90.3 -171.7Q-94.1 -178.7 -86.9 -182.3A202 202 0 0 1 -17.6 -201.2Q-9.6 -201.8 -9.4 -193.8L-5.8 -91.8Q-5.5 -83.8 -13.5 -82.9A84 84 0 0 0 -30.5 -78.3Q-37.8 -75 -41.6 -82.1Z"/></clipPath></defs>
+  <g id="desk-fire" class="blaze">
+    <g class="blaze-end"><path class="f-line" d="M-185.7 -21.7C-200.7 -20.7 -202.5 -30.8 -209.5 -38.3C-204.7 -36.4 -199 -43.9 -183.4 -36.8ZM-166.1 -86C-181.5 -90.5 -179.4 -102 -184.2 -112.9C-179.6 -108.9 -170.4 -114.3 -157.5 -100.8ZM-179.9 -50.9C-200 -52.7 -201.6 -67.6 -213.1 -81C-204.6 -76.4 -193 -84.6 -173.1 -70.7Z"/><path class="f-blue" d="M-185.7 -21.7C-200.7 -20.7 -202.5 -30.8 -209.5 -38.3C-204.7 -36.4 -199 -43.9 -183.4 -36.8ZM-166.1 -86C-181.5 -90.5 -179.4 -102 -184.2 -112.9C-179.6 -108.9 -170.4 -114.3 -157.5 -100.8ZM-179.9 -50.9C-200 -52.7 -201.6 -67.6 -213.1 -81C-204.6 -76.4 -193 -84.6 -173.1 -70.7Z"/><path class="f-lemon" d="M-185.6 -23C-198.9 -22.3 -200 -30.7 -205 -36.6C-201.5 -35.2 -197.3 -41.5 -183.6 -35.5ZM-165.4 -87.2C-178.9 -91.4 -176.8 -100.7 -179.8 -109.2C-176.6 -106.2 -169.5 -111.1 -158.3 -99.6ZM-179.5 -52.6C-196.5 -54.3 -197.1 -66.4 -205.1 -76.8C-199 -73.4 -190.3 -80.5 -173.8 -69.1Z"/><path class="f-white" d="M-185.4 -24.4C-196.8 -24.1 -197.2 -30.4 -199.8 -34.8C-197.9 -33.9 -195.3 -38.8 -183.9 -34.1ZM-164.6 -88.7C-175.9 -92.5 -173.8 -99.3 -174.9 -105C-173.2 -103.2 -168.4 -107.3 -159.1 -98.2ZM-178.9 -54.5C-192.3 -56.1 -192 -65 -196 -72.1C-192.6 -70 -187.1 -75.8 -174.5 -67.2Z"/></g>
+    <g class="blaze-highball"><path class="f-line" d="M-155.5 -116.8C-172 -124.5 -167.3 -138.2 -171.2 -152.8C-166.2 -146.7 -153.6 -151.1 -142 -132.9ZM-116.9 -155.5C-134.2 -170.7 -124 -186.9 -124.8 -209.1C-120 -198 -101.8 -197.2 -94.5 -170ZM-138.6 -136.5C-160.3 -151.4 -153.7 -170.4 -160.8 -196C-152.5 -183.4 -132.7 -183.5 -118.6 -154.2Z"/><path class="f-blue" d="M-155.5 -116.8C-172 -124.5 -167.3 -138.2 -171.2 -152.8C-166.2 -146.7 -153.6 -151.1 -142 -132.9ZM-116.9 -155.5C-134.2 -170.7 -124 -186.9 -124.8 -209.1C-120 -198 -101.8 -197.2 -94.5 -170ZM-138.6 -136.5C-160.3 -151.4 -153.7 -170.4 -160.8 -196C-152.5 -183.4 -132.7 -183.5 -118.6 -154.2Z"/><path class="f-lemon" d="M-154.5 -118.2C-168.5 -125 -164.2 -136 -166.5 -147.2C-163 -142.7 -153.1 -146.8 -143.2 -131.6ZM-115.1 -156.8C-129.4 -169.6 -120.5 -182.2 -120.2 -198.8C-116.8 -190.7 -102.5 -191 -96.4 -168.9ZM-137 -138.1C-154.7 -150.4 -148.6 -165.2 -152.9 -184.3C-147 -175.2 -131.7 -176.3 -120.3 -152.8Z"/><path class="f-white" d="M-153.2 -119.8C-164.6 -125.6 -160.7 -133.5 -161 -140.8C-159.2 -138.1 -152.5 -141.9 -144.6 -130.1ZM-113 -158.3C-123.9 -168.2 -116.5 -176.9 -114.8 -187.1C-113.2 -182.4 -103.1 -183.9 -98.6 -167.6ZM-135.2 -139.9C-148.3 -149.1 -142.8 -159.3 -143.8 -171.1C-140.8 -165.8 -130.3 -168.1 -122.3 -151.2Z"/></g>
+    <g class="blaze-wide"><path class="f-line" d="M-101.9 -174.4C-117.3 -191.5 -105.4 -206.5 -103.7 -228.6C-100.2 -217 -82.3 -214.1 -77.9 -186.4ZM-6.4 -201.9C-11.7 -227.7 6 -236.9 18.5 -260.3C15.9 -245.5 30.3 -232 20.4 -201ZM-83.5 -183.9C-102.3 -209.8 -82.9 -230.9 -77 -266.1C-73.6 -246.4 -47.5 -236.6 -47.4 -196.4ZM-48.8 -196C-64.7 -232.1 -39.4 -253.7 -26 -297.9C-26 -271.4 1.1 -251.5 -7.1 -201.9Z"/><path class="f-blue" d="M-101.9 -174.4C-117.3 -191.5 -105.4 -206.5 -103.7 -228.6C-100.2 -217 -82.3 -214.1 -77.9 -186.4ZM-6.4 -201.9C-11.7 -227.7 6 -236.9 18.5 -260.3C15.9 -245.5 30.3 -232 20.4 -201ZM-83.5 -183.9C-102.3 -209.8 -82.9 -230.9 -77 -266.1C-73.6 -246.4 -47.5 -236.6 -47.4 -196.4ZM-48.8 -196C-64.7 -232.1 -39.4 -253.7 -26 -297.9C-26 -271.4 1.1 -251.5 -7.1 -201.9Z"/><path class="f-lemon" d="M-100 -175.5C-112.7 -189.9 -102.4 -201.4 -100.3 -217.8C-97.9 -209.4 -83.6 -208.1 -80 -185.5ZM-4.1 -202C-8.4 -223.1 6.2 -229.6 16.2 -246.5C14.2 -235.8 26.1 -226.1 18.2 -201.2ZM-80.6 -185.2C-95.6 -206 -79.2 -222 -73.6 -247.8C-71.3 -233.6 -50.5 -227.3 -50.5 -195.6ZM-45.3 -196.8C-57.9 -225.2 -36.9 -241.1 -25.7 -273.2C-25.9 -254 -4.1 -240.1 -10.7 -201.7Z"/><path class="f-white" d="M-97.7 -176.8C-107.4 -187.9 -99.1 -195.7 -96.3 -205.6C-95.2 -200.8 -85 -201.1 -82.4 -184.4ZM-1.5 -202C-4.7 -217.7 6.3 -221.3 13.7 -230.6C12.3 -224.7 21.4 -219.2 15.6 -201.4ZM-77.2 -186.7C-88.1 -201.6 -75 -211.8 -69.5 -227C-68.6 -219 -53.7 -216.6 -54.1 -194.6ZM-41.4 -197.7C-50.3 -217.2 -34.1 -226.8 -25.2 -244.9C-25.7 -234.2 -9.7 -227 -14.7 -201.5Z"/></g>
+    <g class="sparks"><circle cx="-172" cy="-160" r="3"/><circle cx="-124" cy="-218" r="4"/><circle cx="-206" cy="-104" r="2.6"/><circle cx="-66" cy="-268" r="3.4"/><circle cx="-150" cy="-196" r="2.2"/><circle cx="6" cy="-284" r="3"/></g>
+  </g>
+  <g class="crest"><path class="f-line" d="M-94.5 -178.5C-102.6 -188.6 -96 -194.3 -93.4 -201.4C-92.8 -198 -85 -198.6 -82.5 -184.4ZM-13.7 -201.5C-17 -214.1 -8.6 -216.5 -3.4 -222C-4.2 -218.7 3.1 -216 -0.3 -202ZM-73.8 -188C-81.9 -200 -72.5 -206.4 -68.3 -215.4C-67.9 -210.8 -57.8 -210.1 -57.6 -193.6ZM-44.5 -197C-51.1 -211 -39.8 -216.7 -33.6 -226.5C-33.9 -221 -22.9 -218.1 -25.6 -200.4Z"/><path class="f-blue" d="M-94.5 -178.5C-102.6 -188.6 -96 -194.3 -93.4 -201.4C-92.8 -198 -85 -198.6 -82.5 -184.4ZM-13.7 -201.5C-17 -214.1 -8.6 -216.5 -3.4 -222C-4.2 -218.7 3.1 -216 -0.3 -202ZM-73.8 -188C-81.9 -200 -72.5 -206.4 -68.3 -215.4C-67.9 -210.8 -57.8 -210.1 -57.6 -193.6ZM-44.5 -197C-51.1 -211 -39.8 -216.7 -33.6 -226.5C-33.9 -221 -22.9 -218.1 -25.6 -200.4Z"/><path class="f-lemon" d="M-93.5 -179C-100.7 -188.5 -95.1 -193 -92.8 -198.3C-92.4 -195.9 -86.1 -196.6 -83.5 -183.9ZM-12.6 -201.6C-15.4 -213.1 -8.4 -215 -4.1 -218.9C-4.7 -216.5 1.3 -214.6 -1.5 -202ZM-72.5 -188.5C-79.5 -199.4 -71.6 -204.4 -67.8 -211.2C-67.7 -207.8 -59.5 -207.6 -58.9 -193.2ZM-42.9 -197.4C-48.5 -209.9 -39.1 -214.2 -33.8 -221.4C-34.2 -217.4 -25.1 -215.5 -27.2 -200.2Z"/><path class="f-white" d="M-92.4 -179.6C-98.6 -188.3 -94.1 -191.4 -92 -194.8C-91.9 -193.4 -87.3 -194.3 -84.7 -183.4ZM-11.3 -201.7C-13.5 -212.1 -8.1 -213.1 -4.8 -215.3C-5.3 -214 -0.7 -213 -2.8 -202ZM-71 -189.1C-76.7 -198.8 -70.5 -202.2 -67.3 -206.3C-67.4 -204.4 -61.3 -204.8 -60.5 -192.7ZM-41.1 -197.8C-45.6 -208.5 -38.2 -211.3 -34 -215.5C-34.4 -213.3 -27.6 -212.5 -29 -199.9Z"/></g>
+  <g id="desk-plate" class="plate">
+    <path class="rim" d="M-198 12L-198 -3.5A198 198 0 0 1 -159.4 -117.5L-164.3 -123.4A205.5 205.5 0 0 1 -96.8 -181.3L-98.7 -188.8A213 213 0 0 1 0 -213L14 -213Q24 -213 24 -203L24 12Q24 22 14 22L-188 22Q-198 22 -198 12Z"/><path class="iron" d="M-192.5 9.25L-192.5 -3.4A192.5 192.5 0 0 1 -151.7 -118.5L-156.6 -124.4A200 200 0 0 1 -89.3 -178.9L-91 -186.5A207.5 207.5 0 0 1 0 -207.5L11.25 -207.5Q18.5 -207.5 18.5 -200.25L18.5 9.25Q18.5 16.5 11.25 16.5L-185.25 16.5Q-192.5 16.5 -192.5 9.25Z"/>
+    <path class="hollow-line" d="M-36.5 -16.3A40 40 0 0 1 -9.7 -38.8"/><path class="hollow" d="M-36.5 -16.3A40 40 0 0 1 -9.7 -38.8"/><circle class="rivet" cx="10" cy="-196" r="4"/><circle class="rivet" cx="10" cy="-92" r="4"/>
+  </g>
+  <g id="desk-notch-end" class="notch" data-notch="end" role="button" tabindex="0" aria-label="End turn">
+    <path class="hit" d="M-201 24L-201 0A201 201 0 0 1 -162.6 -118.1L-66.3 -48.2A82 82 0 0 1 25.3 -78L26 24Z"/>
+    <path class="face" d="M-91.5 -9.8L-178.2 -16.6Q-186.2 -17.3 -185.3 -25.2A187 187 0 0 1 -157.3 -101.2Q-152.8 -107.8 -146.3 -103.1L-75.9 -52Q-69.5 -47.2 -73.6 -40.4A84 84 0 0 0 -82.2 -17.1Q-83.5 -9.2 -91.5 -9.8Z"/><path class="gloss" d="M-171.7 -55.8A180.5 180.5 0 0 1 -156.3 -90.2"/>
+    <g class="price"><g class="gauge" transform="translate(-152.9 -78.8) scale(0.75)"><circle cx="12" cy="13" r="8.5"/><path d="M12 13l4.5-5.5M7 4.5l-1.5-2M17 4.5l1.5-2"/><circle cx="12" cy="13" r="1.8" class="dot"/></g><text x="-132" y="-65" font-size="16">0</text></g><text class="name" x="-128" y="-37.5" font-size="23" textLength="95" lengthAdjust="spacingAndGlyphs">END TURN</text>
+  </g>
+  <g id="desk-notch-highball" class="notch" data-notch="highball" role="button" tabindex="0" aria-label="Highball: 2 energy">
+    <path class="hit" d="M-66.3 -48.2L-166.7 -121.1A206 206 0 0 1 -98.3 -181L-39.1 -72.1Z"/>
+    <path class="face" d="M-72.9 -56.2L-149.3 -111.7Q-155.8 -116.4 -150.9 -122.7A194.5 194.5 0 0 1 -102 -165.6Q-95.1 -169.7 -91.3 -162.6L-46.2 -79.6Q-42.3 -72.5 -49.1 -68.2A84 84 0 0 0 -61.2 -57.5Q-66.4 -51.5 -72.9 -56.2Z"/><path class="gloss" d="M-143.6 -120.5A187.5 187.5 0 0 1 -127.9 -137.1"/>
+    <g class="price"><g class="gauge" transform="translate(-123.9 -147.8) scale(0.75)"><circle cx="12" cy="13" r="8.5"/><path d="M12 13l4.5-5.5M7 4.5l-1.5-2M17 4.5l1.5-2"/><circle cx="12" cy="13" r="1.8" class="dot"/></g><text x="-103" y="-134" font-size="16">2</text></g><text class="name" x="-106" y="-111" font-size="17" textLength="72" lengthAdjust="spacingAndGlyphs">HIGHBALL</text>
+  </g>
+  <g id="desk-notch-wide" class="notch" data-notch="wide" role="button" tabindex="0" aria-label="Wide open: 3 energy">
+    <path class="hit" d="M-39.1 -72.1L-107.8 -198.6A226 226 0 0 1 0 -226L26 -226L26 -78L0 -82Z"/>
+    <path class="face" d="M-41.6 -82.1L-90.3 -171.7Q-94.1 -178.7 -86.9 -182.3A202 202 0 0 1 -17.6 -201.2Q-9.6 -201.8 -9.4 -193.8L-5.8 -91.8Q-5.5 -83.8 -13.5 -82.9A84 84 0 0 0 -30.5 -78.3Q-37.8 -75 -41.6 -82.1Z"/>
+    <g class="hearth" clip-path="url(#desk-window)"><g class="low"><path class="f-lemon lined" d="M-44 -80C-51 -94 -46 -103 -43 -112C-38 -108 -36 -104 -35 -99C-35 -111 -31 -120 -21 -129C-23 -117 -17 -113 -14 -104C-12 -107 -11 -111 -11 -116C-3 -106 -2 -92 -8 -78Q-26 -86 -44 -80Z" transform="translate(-28 -75) scale(0.8 0.95) translate(27 80)"/><path class="f-white" d="M-44 -80C-51 -94 -46 -103 -43 -112C-38 -108 -36 -104 -35 -99C-35 -111 -31 -120 -21 -129C-23 -117 -17 -113 -14 -104C-12 -107 -11 -111 -11 -116C-3 -106 -2 -92 -8 -78Q-26 -86 -44 -80Z" transform="translate(-28 -75) scale(0.5 0.55) translate(27 80)"/></g><g class="high"><path class="f-white lined" d="M-44 -80C-51 -94 -46 -103 -43 -112C-38 -108 -36 -104 -35 -99C-35 -111 -31 -120 -21 -129C-23 -117 -17 -113 -14 -104C-12 -107 -11 -111 -11 -116C-3 -106 -2 -92 -8 -78Q-26 -86 -44 -80Z" transform="translate(-28 -75) scale(0.88 1.02) translate(27 80)"/></g></g>
+    <path class="edge" d="M-41.6 -82.1L-90.3 -171.7Q-94.1 -178.7 -86.9 -182.3A202 202 0 0 1 -17.6 -201.2Q-9.6 -201.8 -9.4 -193.8L-5.8 -91.8Q-5.5 -83.8 -13.5 -82.9A84 84 0 0 0 -30.5 -78.3Q-37.8 -75 -41.6 -82.1Z"/>
+    <path class="gloss" d="M-80.9 -177.4A195 195 0 0 1 -61.9 -184.9"/>
+    <g class="price"><g class="gauge" transform="translate(-59.9 -187.8) scale(0.75)"><circle cx="12" cy="13" r="8.5"/><path d="M12 13l4.5-5.5M7 4.5l-1.5-2M17 4.5l1.5-2"/><circle cx="12" cy="13" r="1.8" class="dot"/></g><text x="-39" y="-174" font-size="16">3</text></g><text class="name" x="-43" y="-153" font-size="20" textLength="45" lengthAdjust="spacingAndGlyphs">WIDE</text><text class="name" x="-38.5" y="-133.5" font-size="20" textLength="48" lengthAdjust="spacingAndGlyphs">OPEN</text>
+  </g>
+  <g id="desk-quadrant" class="quadrant">
+    <path class="steel" d="M-57.4 8.1L-75.3 10.6A76 76 0 0 1 -75.8 6.1L-69.4 3.9L-69.4 -3.9L-75.8 -6.1A76 76 0 0 1 -64.9 -39.6L-58.4 -37.6L-53.8 -43.9L-57.7 -49.5A76 76 0 0 1 -41.5 -63.7L-36.5 -59.1L-29.7 -62.8L-30.8 -69.5A76 76 0 0 1 -0.8 -76L0.9 -69.5L8.7 -68.9L11.4 -75.1A76 76 0 0 1 13.2 -74.8L10.1 -57.1A58 58 0 0 0 -57.4 8.1Z"/>
+    <path class="way way-end" d="M-63.5 -2.2A63.5 63.5 0 0 1 -53.3 -34.6"/><path class="way way-highball" d="M-63.5 -2.2A63.5 63.5 0 0 1 -33.2 -54.1"/><path class="way way-wide" d="M-63.5 -2.2A63.5 63.5 0 0 1 1.1 -63.5"/>
+  </g>
+  <g class="bar bar-highball" transform="rotate(36) translate(0 1)"><rect x="-204" y="-6.5" width="98" height="13" rx="4"/><path class="shine" d="M-185 -3H-128"/><circle class="bolt" cx="-195" cy="0" r="4"/><circle class="bolt" cx="-115" cy="0" r="4"/></g>
+  <g class="bar bar-wide" transform="rotate(61.5) translate(0 -3)"><rect x="-211.5" y="-6.5" width="105.5" height="13" rx="4"/><path class="shine" d="M-192.5 -3H-128"/><circle class="bolt" cx="-202.5" cy="0" r="4"/><circle class="bolt" cx="-115" cy="0" r="4"/></g>
+  <g class="tags"><g class="tag-end"><g class="tag"><rect x="-174" y="-81" width="84" height="20" rx="7.7"/><text x="-132" y="-66.2" font-size="14">burns you 6</text></g></g><g class="tag-highball"><g class="tag"><rect x="-104" y="-101.5" width="48" height="35" rx="7"/><text x="-80" y="-86.5" font-size="14">burns</text><text x="-80" y="-72.2" font-size="14">you 6</text></g></g><g class="tag-wide"><g class="tag"><rect x="-56" y="-121.5" width="48" height="35" rx="7"/><text x="-32" y="-106.5" font-size="14">burns</text><text x="-32" y="-92.2" font-size="14">you 6</text></g></g></g>
+  <g id="desk-handle" class="handle">
+    <g class="latch"><path class="steel" d="M-90 -5L-99 -15Q-112 -21.5 -132 -21.5L-166 -22.5Q-171.5 -22.5 -171.5 -18.5Q-171.5 -15.2 -166 -15.2L-134 -14.5Q-116 -13.5 -106 -3Z"/></g>
+    <path class="steel" d="M0 -18Q-28 -14.5 -50 -7.5Q-84 -4 -114 -5L-114 13Q-84 13 -50 10.5Q-28 15 0 18Z"/>
+    <path class="groove" d="M-34 1Q-66 3 -98 4"/>
+    <path class="shine" d="M-26 -10.2Q-56 -3.6 -96 -1.4"/>
+    <circle class="steel" cx="-191" cy="4" r="9"/><circle class="shine-dot" cx="-193.5" cy="1" r="2.6"/>
+    <path class="grip" d="M-108 -7Q-124 -8 -142 -10.5Q-170 -14 -182 -9Q-187 4 -182 17Q-170 22 -142 18.5Q-124 16 -108 15Z"/>
+    <path class="grip-shade" d="M-109 13.6Q-124 14.6 -142 17Q-169 20.3 -181 15.7Q-184 9 -184.3 5Q-146 13 -109 8.5Z"/>
+    <path class="grip-shine" d="M-173 -5.2Q-148 -6.2 -124 -2.8"/>
+    <rect class="steel" x="-116" y="-9.5" width="11" height="27" rx="4"/>
+    <circle class="steel" cx="0" cy="0" r="20.5"/><path class="shine" d="M-13.5 -5A14.4 14.4 0 0 1 4 -13.8"/><circle class="boss" cx="0" cy="0" r="9.5"/><path class="slot" d="M-4 0H4"/>
+  </g>
+</svg>
+<svg id="phone" class="lever" viewBox="-201 -260 227 284" role="group" aria-label="The regulator">
+  <defs><clipPath id="phone-window"><path d="M-41.6 -82.1L-90.3 -171.7Q-94.1 -178.7 -86.9 -182.3A202 202 0 0 1 -17.6 -201.2Q-9.6 -201.8 -9.4 -193.8L-5.8 -91.8Q-5.5 -83.8 -13.5 -82.9A84 84 0 0 0 -30.5 -78.3Q-37.8 -75 -41.6 -82.1Z"/></clipPath></defs>
+  <g id="phone-fire" class="blaze">
+    <g class="blaze-end"><path class="f-line" d="M-185.7 -21.7C-200.7 -20.7 -202.5 -30.8 -209.5 -38.3C-204.7 -36.4 -199 -43.9 -183.4 -36.8ZM-166.1 -86C-181.5 -90.5 -179.4 -102 -184.2 -112.9C-179.6 -108.9 -170.4 -114.3 -157.5 -100.8ZM-179.9 -50.9C-200 -52.7 -201.6 -67.6 -213.1 -81C-204.6 -76.4 -193 -84.6 -173.1 -70.7Z"/><path class="f-blue" d="M-185.7 -21.7C-200.7 -20.7 -202.5 -30.8 -209.5 -38.3C-204.7 -36.4 -199 -43.9 -183.4 -36.8ZM-166.1 -86C-181.5 -90.5 -179.4 -102 -184.2 -112.9C-179.6 -108.9 -170.4 -114.3 -157.5 -100.8ZM-179.9 -50.9C-200 -52.7 -201.6 -67.6 -213.1 -81C-204.6 -76.4 -193 -84.6 -173.1 -70.7Z"/><path class="f-lemon" d="M-185.6 -23C-198.9 -22.3 -200 -30.7 -205 -36.6C-201.5 -35.2 -197.3 -41.5 -183.6 -35.5ZM-165.4 -87.2C-178.9 -91.4 -176.8 -100.7 -179.8 -109.2C-176.6 -106.2 -169.5 -111.1 -158.3 -99.6ZM-179.5 -52.6C-196.5 -54.3 -197.1 -66.4 -205.1 -76.8C-199 -73.4 -190.3 -80.5 -173.8 -69.1Z"/><path class="f-white" d="M-185.4 -24.4C-196.8 -24.1 -197.2 -30.4 -199.8 -34.8C-197.9 -33.9 -195.3 -38.8 -183.9 -34.1ZM-164.6 -88.7C-175.9 -92.5 -173.8 -99.3 -174.9 -105C-173.2 -103.2 -168.4 -107.3 -159.1 -98.2ZM-178.9 -54.5C-192.3 -56.1 -192 -65 -196 -72.1C-192.6 -70 -187.1 -75.8 -174.5 -67.2Z"/></g>
+    <g class="blaze-highball"><path class="f-line" d="M-155.5 -116.8C-172 -124.5 -167.3 -138.2 -171.2 -152.8C-166.2 -146.7 -153.6 -151.1 -142 -132.9ZM-116.9 -155.5C-134.2 -170.7 -124 -186.9 -124.8 -209.1C-120 -198 -101.8 -197.2 -94.5 -170ZM-138.6 -136.5C-160.3 -151.4 -153.7 -170.4 -160.8 -196C-152.5 -183.4 -132.7 -183.5 -118.6 -154.2Z"/><path class="f-blue" d="M-155.5 -116.8C-172 -124.5 -167.3 -138.2 -171.2 -152.8C-166.2 -146.7 -153.6 -151.1 -142 -132.9ZM-116.9 -155.5C-134.2 -170.7 -124 -186.9 -124.8 -209.1C-120 -198 -101.8 -197.2 -94.5 -170ZM-138.6 -136.5C-160.3 -151.4 -153.7 -170.4 -160.8 -196C-152.5 -183.4 -132.7 -183.5 -118.6 -154.2Z"/><path class="f-lemon" d="M-154.5 -118.2C-168.5 -125 -164.2 -136 -166.5 -147.2C-163 -142.7 -153.1 -146.8 -143.2 -131.6ZM-115.1 -156.8C-129.4 -169.6 -120.5 -182.2 -120.2 -198.8C-116.8 -190.7 -102.5 -191 -96.4 -168.9ZM-137 -138.1C-154.7 -150.4 -148.6 -165.2 -152.9 -184.3C-147 -175.2 -131.7 -176.3 -120.3 -152.8Z"/><path class="f-white" d="M-153.2 -119.8C-164.6 -125.6 -160.7 -133.5 -161 -140.8C-159.2 -138.1 -152.5 -141.9 -144.6 -130.1ZM-113 -158.3C-123.9 -168.2 -116.5 -176.9 -114.8 -187.1C-113.2 -182.4 -103.1 -183.9 -98.6 -167.6ZM-135.2 -139.9C-148.3 -149.1 -142.8 -159.3 -143.8 -171.1C-140.8 -165.8 -130.3 -168.1 -122.3 -151.2Z"/></g>
+    <g class="blaze-wide"><path class="f-line" d="M-101.9 -174.4C-117.3 -191.5 -105.4 -206.5 -103.7 -228.6C-100.2 -217 -82.3 -214.1 -77.9 -186.4ZM-6.4 -201.9C-11.7 -227.7 6 -236.9 18.5 -260.3C15.9 -245.5 30.3 -232 20.4 -201ZM-83.5 -183.9C-102.3 -209.8 -82.9 -230.9 -77 -266.1C-73.6 -246.4 -47.5 -236.6 -47.4 -196.4ZM-48.8 -196C-64.7 -232.1 -39.4 -253.7 -26 -297.9C-26 -271.4 1.1 -251.5 -7.1 -201.9Z"/><path class="f-blue" d="M-101.9 -174.4C-117.3 -191.5 -105.4 -206.5 -103.7 -228.6C-100.2 -217 -82.3 -214.1 -77.9 -186.4ZM-6.4 -201.9C-11.7 -227.7 6 -236.9 18.5 -260.3C15.9 -245.5 30.3 -232 20.4 -201ZM-83.5 -183.9C-102.3 -209.8 -82.9 -230.9 -77 -266.1C-73.6 -246.4 -47.5 -236.6 -47.4 -196.4ZM-48.8 -196C-64.7 -232.1 -39.4 -253.7 -26 -297.9C-26 -271.4 1.1 -251.5 -7.1 -201.9Z"/><path class="f-lemon" d="M-100 -175.5C-112.7 -189.9 -102.4 -201.4 -100.3 -217.8C-97.9 -209.4 -83.6 -208.1 -80 -185.5ZM-4.1 -202C-8.4 -223.1 6.2 -229.6 16.2 -246.5C14.2 -235.8 26.1 -226.1 18.2 -201.2ZM-80.6 -185.2C-95.6 -206 -79.2 -222 -73.6 -247.8C-71.3 -233.6 -50.5 -227.3 -50.5 -195.6ZM-45.3 -196.8C-57.9 -225.2 -36.9 -241.1 -25.7 -273.2C-25.9 -254 -4.1 -240.1 -10.7 -201.7Z"/><path class="f-white" d="M-97.7 -176.8C-107.4 -187.9 -99.1 -195.7 -96.3 -205.6C-95.2 -200.8 -85 -201.1 -82.4 -184.4ZM-1.5 -202C-4.7 -217.7 6.3 -221.3 13.7 -230.6C12.3 -224.7 21.4 -219.2 15.6 -201.4ZM-77.2 -186.7C-88.1 -201.6 -75 -211.8 -69.5 -227C-68.6 -219 -53.7 -216.6 -54.1 -194.6ZM-41.4 -197.7C-50.3 -217.2 -34.1 -226.8 -25.2 -244.9C-25.7 -234.2 -9.7 -227 -14.7 -201.5Z"/></g>
+    <g class="sparks"><circle cx="-172" cy="-160" r="3"/><circle cx="-124" cy="-218" r="4"/><circle cx="-206" cy="-104" r="2.6"/><circle cx="-66" cy="-268" r="3.4"/><circle cx="-150" cy="-196" r="2.2"/><circle cx="6" cy="-284" r="3"/></g>
+  </g>
+  <g class="crest"><path class="f-line" d="M-94.5 -178.5C-102.6 -188.6 -96 -194.3 -93.4 -201.4C-92.8 -198 -85 -198.6 -82.5 -184.4ZM-13.7 -201.5C-17 -214.1 -8.6 -216.5 -3.4 -222C-4.2 -218.7 3.1 -216 -0.3 -202ZM-73.8 -188C-81.9 -200 -72.5 -206.4 -68.3 -215.4C-67.9 -210.8 -57.8 -210.1 -57.6 -193.6ZM-44.5 -197C-51.1 -211 -39.8 -216.7 -33.6 -226.5C-33.9 -221 -22.9 -218.1 -25.6 -200.4Z"/><path class="f-blue" d="M-94.5 -178.5C-102.6 -188.6 -96 -194.3 -93.4 -201.4C-92.8 -198 -85 -198.6 -82.5 -184.4ZM-13.7 -201.5C-17 -214.1 -8.6 -216.5 -3.4 -222C-4.2 -218.7 3.1 -216 -0.3 -202ZM-73.8 -188C-81.9 -200 -72.5 -206.4 -68.3 -215.4C-67.9 -210.8 -57.8 -210.1 -57.6 -193.6ZM-44.5 -197C-51.1 -211 -39.8 -216.7 -33.6 -226.5C-33.9 -221 -22.9 -218.1 -25.6 -200.4Z"/><path class="f-lemon" d="M-93.5 -179C-100.7 -188.5 -95.1 -193 -92.8 -198.3C-92.4 -195.9 -86.1 -196.6 -83.5 -183.9ZM-12.6 -201.6C-15.4 -213.1 -8.4 -215 -4.1 -218.9C-4.7 -216.5 1.3 -214.6 -1.5 -202ZM-72.5 -188.5C-79.5 -199.4 -71.6 -204.4 -67.8 -211.2C-67.7 -207.8 -59.5 -207.6 -58.9 -193.2ZM-42.9 -197.4C-48.5 -209.9 -39.1 -214.2 -33.8 -221.4C-34.2 -217.4 -25.1 -215.5 -27.2 -200.2Z"/><path class="f-white" d="M-92.4 -179.6C-98.6 -188.3 -94.1 -191.4 -92 -194.8C-91.9 -193.4 -87.3 -194.3 -84.7 -183.4ZM-11.3 -201.7C-13.5 -212.1 -8.1 -213.1 -4.8 -215.3C-5.3 -214 -0.7 -213 -2.8 -202ZM-71 -189.1C-76.7 -198.8 -70.5 -202.2 -67.3 -206.3C-67.4 -204.4 -61.3 -204.8 -60.5 -192.7ZM-41.1 -197.8C-45.6 -208.5 -38.2 -211.3 -34 -215.5C-34.4 -213.3 -27.6 -212.5 -29 -199.9Z"/></g>
+  <g id="phone-plate" class="plate">
+    <path class="rim" d="M-198 12L-198 -3.5A198 198 0 0 1 -159.4 -117.5L-164.3 -123.4A205.5 205.5 0 0 1 -96.8 -181.3L-98.7 -188.8A213 213 0 0 1 0 -213L14 -213Q24 -213 24 -203L24 12Q24 22 14 22L-188 22Q-198 22 -198 12Z"/><path class="iron" d="M-192.5 9.25L-192.5 -3.4A192.5 192.5 0 0 1 -151.7 -118.5L-156.6 -124.4A200 200 0 0 1 -89.3 -178.9L-91 -186.5A207.5 207.5 0 0 1 0 -207.5L11.25 -207.5Q18.5 -207.5 18.5 -200.25L18.5 9.25Q18.5 16.5 11.25 16.5L-185.25 16.5Q-192.5 16.5 -192.5 9.25Z"/>
+    <path class="hollow-line" d="M-36.5 -16.3A40 40 0 0 1 -9.7 -38.8"/><path class="hollow" d="M-36.5 -16.3A40 40 0 0 1 -9.7 -38.8"/><circle class="rivet" cx="10" cy="-196" r="4"/><circle class="rivet" cx="10" cy="-92" r="4"/>
+  </g>
+  <g id="phone-notch-end" class="notch" data-notch="end" role="button" tabindex="0" aria-label="End turn">
+    <path class="hit" d="M-201 24L-201 -146L0 0L26 -60L26 24Z"/>
+    <path class="face" d="M-91.5 -9.8L-178.2 -16.6Q-186.2 -17.3 -185.3 -25.2A187 187 0 0 1 -157.3 -101.2Q-152.8 -107.8 -146.3 -103.1L-75.9 -52Q-69.5 -47.2 -73.6 -40.4A84 84 0 0 0 -82.2 -17.1Q-83.5 -9.2 -91.5 -9.8Z"/><path class="gloss" d="M-171.7 -55.8A180.5 180.5 0 0 1 -156.3 -90.2"/>
+    <g class="price"><g class="gauge" transform="translate(-156.3 -81.3) scale(0.89)"><circle cx="12" cy="13" r="8.5"/><path d="M12 13l4.5-5.5M7 4.5l-1.5-2M17 4.5l1.5-2"/><circle cx="12" cy="13" r="1.8" class="dot"/></g><text x="-132" y="-65" font-size="19">0</text></g><text class="name" x="-128" y="-37" font-size="24" textLength="95" lengthAdjust="spacingAndGlyphs">END TURN</text>
+  </g>
+  <g id="phone-notch-highball" class="notch" data-notch="highball" role="button" tabindex="0" aria-label="Highball: 2 energy">
+    <path class="hit" d="M-56.6 -41.1L-182 -132.3L-150 -190L-107.4 -197.7L-33.4 -61.5Z"/>
+    <path class="face" d="M-72.9 -56.2L-149.3 -111.7Q-155.8 -116.4 -150.9 -122.7A194.5 194.5 0 0 1 -102 -165.6Q-95.1 -169.7 -91.3 -162.6L-46.2 -79.6Q-42.3 -72.5 -49.1 -68.2A84 84 0 0 0 -61.2 -57.5Q-66.4 -51.5 -72.9 -56.2Z"/><path class="gloss" d="M-143.6 -120.5A187.5 187.5 0 0 1 -127.9 -137.1"/>
+    <g class="price"><g class="gauge" transform="translate(-126.3 -149.3) scale(0.89)"><circle cx="12" cy="13" r="8.5"/><path d="M12 13l4.5-5.5M7 4.5l-1.5-2M17 4.5l1.5-2"/><circle cx="12" cy="13" r="1.8" class="dot"/></g><text x="-102" y="-133" font-size="19">2</text></g><text class="name" x="-106" y="-109" font-size="18.2" textLength="72" lengthAdjust="spacingAndGlyphs">HIGHBALL</text>
+  </g>
+  <g id="phone-notch-wide" class="notch" data-notch="wide" role="button" tabindex="0" aria-label="Wide open: 3 energy">
+    <path class="hit" d="M-39.1 -72.1L-107.8 -198.6A226 226 0 0 1 0 -226L26 -226L26 -78L0 -82Z"/>
+    <path class="face" d="M-41.6 -82.1L-90.3 -171.7Q-94.1 -178.7 -86.9 -182.3A202 202 0 0 1 -17.6 -201.2Q-9.6 -201.8 -9.4 -193.8L-5.8 -91.8Q-5.5 -83.8 -13.5 -82.9A84 84 0 0 0 -30.5 -78.3Q-37.8 -75 -41.6 -82.1Z"/>
+    <g class="hearth" clip-path="url(#phone-window)"><g class="low"><path class="f-lemon lined" d="M-44 -80C-51 -94 -46 -103 -43 -112C-38 -108 -36 -104 -35 -99C-35 -111 -31 -120 -21 -129C-23 -117 -17 -113 -14 -104C-12 -107 -11 -111 -11 -116C-3 -106 -2 -92 -8 -78Q-26 -86 -44 -80Z" transform="translate(-28 -75) scale(0.8 0.95) translate(27 80)"/><path class="f-white" d="M-44 -80C-51 -94 -46 -103 -43 -112C-38 -108 -36 -104 -35 -99C-35 -111 -31 -120 -21 -129C-23 -117 -17 -113 -14 -104C-12 -107 -11 -111 -11 -116C-3 -106 -2 -92 -8 -78Q-26 -86 -44 -80Z" transform="translate(-28 -75) scale(0.5 0.55) translate(27 80)"/></g><g class="high"><path class="f-white lined" d="M-44 -80C-51 -94 -46 -103 -43 -112C-38 -108 -36 -104 -35 -99C-35 -111 -31 -120 -21 -129C-23 -117 -17 -113 -14 -104C-12 -107 -11 -111 -11 -116C-3 -106 -2 -92 -8 -78Q-26 -86 -44 -80Z" transform="translate(-28 -75) scale(0.88 1.02) translate(27 80)"/></g></g>
+    <path class="edge" d="M-41.6 -82.1L-90.3 -171.7Q-94.1 -178.7 -86.9 -182.3A202 202 0 0 1 -17.6 -201.2Q-9.6 -201.8 -9.4 -193.8L-5.8 -91.8Q-5.5 -83.8 -13.5 -82.9A84 84 0 0 0 -30.5 -78.3Q-37.8 -75 -41.6 -82.1Z"/>
+    <path class="gloss" d="M-80.9 -177.4A195 195 0 0 1 -61.9 -184.9"/>
+    <g class="price"><g class="gauge" transform="translate(-62.3 -190.3) scale(0.89)"><circle cx="12" cy="13" r="8.5"/><path d="M12 13l4.5-5.5M7 4.5l-1.5-2M17 4.5l1.5-2"/><circle cx="12" cy="13" r="1.8" class="dot"/></g><text x="-38" y="-174" font-size="19">3</text></g><text class="name" x="-43" y="-152" font-size="20.5" textLength="47" lengthAdjust="spacingAndGlyphs">WIDE</text><text class="name" x="-38.5" y="-132" font-size="20.5" textLength="50" lengthAdjust="spacingAndGlyphs">OPEN</text>
+  </g>
+  <g id="phone-quadrant" class="quadrant">
+    <path class="steel" d="M-57.4 8.1L-75.3 10.6A76 76 0 0 1 -75.8 6.1L-69.4 3.9L-69.4 -3.9L-75.8 -6.1A76 76 0 0 1 -64.9 -39.6L-58.4 -37.6L-53.8 -43.9L-57.7 -49.5A76 76 0 0 1 -41.5 -63.7L-36.5 -59.1L-29.7 -62.8L-30.8 -69.5A76 76 0 0 1 -0.8 -76L0.9 -69.5L8.7 -68.9L11.4 -75.1A76 76 0 0 1 13.2 -74.8L10.1 -57.1A58 58 0 0 0 -57.4 8.1Z"/>
+    <path class="way way-end" d="M-63.5 -2.2A63.5 63.5 0 0 1 -53.3 -34.6"/><path class="way way-highball" d="M-63.5 -2.2A63.5 63.5 0 0 1 -33.2 -54.1"/><path class="way way-wide" d="M-63.5 -2.2A63.5 63.5 0 0 1 1.1 -63.5"/>
+  </g>
+  <g class="bar bar-highball" transform="rotate(36) translate(0 1)"><rect x="-204" y="-6.5" width="98" height="13" rx="4"/><path class="shine" d="M-185 -3H-128"/><circle class="bolt" cx="-195" cy="0" r="4"/><circle class="bolt" cx="-115" cy="0" r="4"/></g>
+  <g class="bar bar-wide" transform="rotate(61.5) translate(0 -3)"><rect x="-211.5" y="-6.5" width="105.5" height="13" rx="4"/><path class="shine" d="M-192.5 -3H-128"/><circle class="bolt" cx="-202.5" cy="0" r="4"/><circle class="bolt" cx="-115" cy="0" r="4"/></g>
+  <g class="tags"><g class="tag-end"><g class="tag"><rect x="-180" y="-82" width="96" height="24" rx="9.2"/><text x="-132" y="-63.7" font-size="18.5">burns you 6</text></g></g><g class="tag-highball"><g class="tag"><rect x="-108" y="-101.5" width="56" height="43" rx="7"/><text x="-80" y="-83.3" font-size="18.5">burns</text><text x="-80" y="-64.5" font-size="18.5">you 6</text></g></g><g class="tag-wide"><g class="tag"><rect x="-60" y="-122.5" width="56" height="43" rx="7"/><text x="-32" y="-104.3" font-size="18.5">burns</text><text x="-32" y="-85.5" font-size="18.5">you 6</text></g></g></g>
+  <g id="phone-handle" class="handle">
+    <g class="latch"><path class="steel" d="M-90 -5L-99 -15Q-112 -21.5 -132 -21.5L-166 -22.5Q-171.5 -22.5 -171.5 -18.5Q-171.5 -15.2 -166 -15.2L-134 -14.5Q-116 -13.5 -106 -3Z"/></g>
+    <path class="steel" d="M0 -18Q-28 -14.5 -50 -7.5Q-84 -4 -114 -5L-114 13Q-84 13 -50 10.5Q-28 15 0 18Z"/>
+    <path class="groove" d="M-34 1Q-66 3 -98 4"/>
+    <path class="shine" d="M-26 -10.2Q-56 -3.6 -96 -1.4"/>
+    <circle class="steel" cx="-191" cy="4" r="9"/><circle class="shine-dot" cx="-193.5" cy="1" r="2.6"/>
+    <path class="grip" d="M-108 -7Q-124 -8 -142 -10.5Q-170 -14 -182 -9Q-187 4 -182 17Q-170 22 -142 18.5Q-124 16 -108 15Z"/>
+    <path class="grip-shade" d="M-109 13.6Q-124 14.6 -142 17Q-169 20.3 -181 15.7Q-184 9 -184.3 5Q-146 13 -109 8.5Z"/>
+    <path class="grip-shine" d="M-173 -5.2Q-148 -6.2 -124 -2.8"/>
+    <rect class="steel" x="-116" y="-9.5" width="11" height="27" rx="4"/>
+    <circle class="steel" cx="0" cy="0" r="20.5"/><path class="shine" d="M-13.5 -5A14.4 14.4 0 0 1 4 -13.8"/><circle class="boss" cx="0" cy="0" r="9.5"/><path class="slot" d="M-4 0H4"/>
+  </g>
+</svg>
+<button id="undo" class="undo"><svg viewBox="0 0 24 24"><path d="M8 4L3.5 9L8 14M4 9H15a5.5 5.5 0 0 1 0 11H9"/></svg>UNDO</button>
+<div id="first" class="first" hidden>Pull it further for one more pass. All the way sets the train on fire.<i></i></div>
+<script>
+const q = new URLSearchParams(location.search), state = q.get("state") || "rest", form = q.get("form") === "phone" ? "phone" : "desk";
+const W = form === "phone" ? 844 : innerWidth, H = form === "phone" ? 390 : innerHeight;
+const el = (id) => document.getElementById(id);
+const lever = el(form), handle = el(form + "-handle"), undo = el("undo"), first = el("first");
+el(form === "phone" ? "desk" : "phone").remove();
+
+// ---- the page under it ----
+const canvas = el("ground"), g = canvas.getContext("2d");
+canvas.width = W; canvas.height = H;
+const band = "#3C4865", steel = "#A9B8CB";
+const small = W < 1200, k = form === "phone" ? 0.66 : small ? 1 : 1.0375;
+const box = form === "phone" ? { right: 838, foot: 384 } : small ? { right: 1023.9, foot: 760 } : { right: 1716, foot: 924 };
+if (form === "phone") { g.fillStyle = "#8FA67E"; g.fillRect(0, 0, W, H); g.fillStyle = band; g.fillRect(0, 252, W, 138); g.fillStyle = steel; g.fillRect(0, 251, W, 1); }
+else { const img = new Image(); img.onload = () => {
+  if (!small) { g.drawImage(img, 0, 0); g.fillStyle = band; g.fillRect(1478, 716, 250, 218); }
+  else { const top = H - 214, z = top / 712; g.drawImage(img, 1728 - W / z, 0, W / z, 712, 0, 0, W, top); g.fillStyle = band; g.fillRect(0, top, W, 214); g.fillStyle = steel; g.fillRect(0, top, W, 1);
+    g.drawImage(img, 0, 716, 128, 218, 0, top + 4, 124, 210); for (let i = 0; i < 5; i++) g.drawImage(img, 370 + 183.7 * i, 719, 174, 205, 150 + 130 * i, top + 8, 126, 196); }
+  document.body.dataset.ready = "1"; }; img.src = "../given/desk-at-rest.png"; }
+if (form === "phone") document.body.dataset.ready = "1";
+
+// ---- where it stands ----
+const hub = { x: box.right - 25.5 * k, y: box.foot - 23.5 * k };
+Object.assign(lever.style, { width: 227 * k + "px", height: 284 * k + "px", left: hub.x - 201 * k + "px", top: hub.y - 260 * k + "px" });
+Object.assign(undo.style, form === "phone" ? { left: "686px", top: "238px", width: "44px", height: "30px", fontSize: "12px", gap: "1px" } : { left: hub.x - 201 * k + "px", top: hub.y - 176 * k + "px", width: 58 * k + "px", height: 27 * k + "px" });
+const tip = form === "phone" ? { left: 640, top: 150, width: 198 } : small ? { left: 800, top: 440, width: 216 } : { left: 1288, top: 820, width: 186 };
+Object.assign(first.style, { left: tip.left + "px", top: tip.top + "px", width: tip.width + "px", fontSize: form === "phone" ? "13px" : "14px" });
+Object.assign(first.lastChild.style, form === "phone" || small ? { bottom: "-9px", right: "34px", transform: "rotate(135deg)" } : { right: "-9px", bottom: "18px", transform: "rotate(45deg)" });
+
+// ---- the movement: [at ms, degrees, how it gets there] ----
+const LEAN = { end: 3, highball: 4.2, wide: 5.4 };
+const out = (x) => 1 - (1 - x) ** 3, inn = (x) => x * x, both = (x) => (x < 0.5 ? 2 * x * x : 1 - 2 * (1 - x) ** 2);
+const PULL = {
+  end: [[0, 0], [150, 40, both], [200, 34.5, both], [250, 36, both]],
+  highball: [[0, 0], [90, 36, inn], [185, 66, out], [220, 60, both], [250, 61.5, both]],
+  wide: [[0, 0], [90, -3, out], [230, 36, inn], [300, 41, out], [420, 61.5, both], [500, 64, out], [660, 99, inn], [730, 91, out], [790, 95, both], [850, 94, both]],
+};
+const HOME = [[0, 1], [300, 0, inn], [360, 0.05, out], [420, 0, inn]];
+const at = (keys, t) => { for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const [t0, a] = keys[i - 1], [t1, b, e] = keys[i]; return a + (b - a) * e((t - t0) / (t1 - t0)); } return keys.at(-1)[1]; };
+let angle = 0, busy = false, run = 0;
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const energy = Number(q.get("energy") || (state === "poor" ? 1 : 3)), can = { end: true, highball: energy >= 2, wide: energy >= 3 };
+const turn = (a) => { angle = a; handle.setAttribute("transform", `rotate(${a.toFixed(2)})`); };
+const light = (n) => { for (const x of ["end", "highball", "wide"]) lever.classList.toggle("lit-" + x, x === n && can[x]); };
+function frameOf(n, t) {
+  const a = at(PULL[n], t); turn(a);
+  lever.classList.add("pulled", "no-press");
+  lever.classList.toggle("past-end", a > 30); lever.classList.toggle("past-highball", a > 54);
+  lever.classList.toggle("burning", n === "wide" && t >= 640);
+  if (n === "wide") el(form + "-fire").setAttribute("transform", `scale(${(0.84 + 0.16 * out(Math.min(1, Math.max(0, (t - 640) / 160)))).toFixed(3)})`);
+}
+let from = 0;
+function lean(to) { cancelAnimationFrame(run); const a0 = angle, t0 = performance.now(); const go = (now) => { const x = still ? 1 : Math.min(1, (now - t0) / 110); turn(a0 + (to - a0) * out(x)); if (x < 1) run = requestAnimationFrame(go); }; run = requestAnimationFrame(go); }
+function pull(n) {
+  if (busy) return;
+  cancelAnimationFrame(run);
+  if (!can[n]) { const t0 = performance.now(), stop = can.highball ? 53 : 27, knock = [[0, angle], [90, stop, inn], [140, stop - 7, out], [180, stop - 2, inn], [320, 0, both]]; const go = (now) => { const t = now - t0; turn(at(knock, t)); if (t < 320) run = requestAnimationFrame(go); }; run = requestAnimationFrame(go); return; }
+  busy = true; light(null); lever.className.baseVal = lever.className.baseVal.replace(/ ?warn-\w+/g, "");
+  const end = PULL[n].at(-1)[0], t0 = performance.now(), start = angle;
+  const go = (now) => { const t = still ? end : now - t0; frameOf(n, t); if (t < 60) turn(Math.max(angle, start * (1 - t / 60))); if (t < end) requestAnimationFrame(go); else setTimeout(home, n === "wide" ? 1600 : 700); };
+  requestAnimationFrame(go);
+}
+/** Home again as the next turn opens: it falls by its own weight. */
+function home() { const a = angle, t0 = performance.now(); const go = (now) => { const t = still ? 420 : now - t0; turn(a * at(HOME, t)); lever.classList.remove("burning", "past-highball", "past-end", "pulled"); if (t < 420) requestAnimationFrame(go); else { turn(0); busy = false; lever.classList.remove("no-press"); const under = lever.querySelector(".notch:hover"); if (under) under.onpointerenter(); } }; requestAnimationFrame(go); }
+for (const n of lever.querySelectorAll(".notch")) {
+  const id = n.dataset.notch;
+  n.onpointerenter = () => { if (!busy) { light(id); lean(can[id] ? LEAN[id] : 2); } };
+  n.onpointerleave = () => { if (!busy) { light(null); lean(0); } };
+  n.onfocus = () => { if (n.matches(":focus-visible")) n.onpointerenter(); };
+  n.onblur = n.onpointerleave;
+  n.onclick = () => pull(id);
+  n.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") pull(id); };
+}
+
+// ---- the pictures ----
+undo.disabled = energy === 3;
+if (state === "rest-highball") { light("highball"); turn(LEAN.highball); }
+if (state === "rest-wide") { light("wide"); turn(LEAN.wide); lever.classList.add("warn-wide"); }
+if (state === "rest-end") { light("end"); turn(LEAN.end); }
+for (const n of ["highball", "wide"]) if (!can[n]) lever.classList.add("no-" + n);
+if (state === "first") first.hidden = false;
+if (state === "pulled-wide") frameOf("wide", 850);
+if (q.get("warn")) lever.classList.add("warn-" + q.get("warn"));
+if (q.get("play")) frameOf(q.get("play"), Number(q.get("t") || 0));
+</script></body></html>
