@@ -42,7 +42,7 @@ export async function start(root: Root, script: string, pressed: () => { readonl
   }
   const storage = browserStore();
   // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting; sent
-  // nowhere, the browser still keeps its history (session/records.ts `runlogAt`, `recordsRuns`).
+  // nowhere, he may still keep a run in his browser (session/records.ts `runlogAt`, `recordsRuns`).
   const runlogUrl = runlogAt();
   const runlog = !recordsRuns(params)
     ? null
