@@ -15,6 +15,9 @@ import { cutAt } from "./stickers.ts";
 /** How large it is of what its number asks for, the least its letters are, and how far inside the card's edge it stands. */
 const SIZE = { desk: { k: 1.1, least: 17, in: 5 }, phone: { k: 0.72, least: 11, in: 2 } } as const;
 
+/** The four signs with no number under them (nobody can know it, or it is none): the letters they are a share of, so that they are as large as a piece. */
+const ALONE = 44;
+
 type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 /**
  * Where it lies on a card: from the corner under the cut (`right`, `top`), as large as it may be without going over the
@@ -45,7 +48,7 @@ const words = (b: Bring): string =>
 export function Brings(props: { readonly bring: Bring | undefined; readonly w: number; readonly inSight?: number | undefined; readonly top: number; readonly cut: readonly Kind[]; readonly phone?: boolean }) {
   const b = props.bring ?? { piece: null, four: [] }, adds = b.piece?.adds ?? 0, says = pieceSays(adds), box = pieceBox(adds, b.four);
   const at = SIZE[props.phone === true ? "phone" : "desk"], right = Math.min(props.w, props.inSight ?? props.w) - at.in;
-  const px = Math.min(piecePx(adds === 0 ? 1 : adds) * at.k, (right - at.in) / Math.max(box.w, 0.1)), wide = box.w * px;
+  const px = Math.min((adds === 0 ? ALONE : piecePx(adds)) * at.k, (right - at.in) / Math.max(box.w, 0.1)), wide = box.w * px;
   // Under the cut, where its edge comes down furthest over it.
   const top = props.top + Math.max(...[0, 0.25, 0.5, 0.75, 1].map((s) => cutAt(props.cut, (right - wide * s) / props.w))) * props.w + at.in;
   const tip = useCardPart({ title: adds === 0 ? "Four of a kind" : says, line: words(b) });

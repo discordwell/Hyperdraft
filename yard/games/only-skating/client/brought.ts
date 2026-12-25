@@ -30,7 +30,7 @@ function newOf(what: TimesPart["what"], was: number, n: number): string {
   if (what === "spin") return was < LEAPS && n >= LEAPS ? "for your fourth spin" : more === 1 ? "for the spin" : `for ${numberWord(more)} spins`;
   // One kind alone adds nothing for that, and is no part of the sum.
   if (what === "kinds") return n - Math.max(1, was) === 1 ? `for your ${NTH[n]} kind` : `for ${numberWord(n)} kinds`;
-  return what === "crowd" ? "for the crowd" : "for the place";
+  return what === "crowd" ? "for the crowd" : what === "hour" ? "for the hour" : "for the place";
 }
 
 /** The piece between two makings of the multiplier. */
