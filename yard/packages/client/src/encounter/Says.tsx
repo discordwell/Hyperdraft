@@ -9,8 +9,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { EncounterModel } from "./model.ts";
 import { Fact } from "../run/parts.tsx";
-import { STEP_LINE } from "../run/hub/notes.ts";
-import { demoOwed, slipTells } from "../run/hub/teaching.ts";
+import { RELICS_LINE, STEP_LINE } from "../run/hub/notes.ts";
+import { demoOwed, slipFirst } from "../run/hub/teaching.ts";
 import { overThePage } from "../shared/ui/Beside.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -204,7 +204,7 @@ type Words = "rule" | "telling" | "opens";
  * In the first fight of a run somebody else tells, what is different their way lies on it first (telling.tsx); that press
  * sends it back, and the case's own rule, if it has one, comes out in its place until the next.
  */
-function useSlip(m: EncounterModel): { readonly line: string; readonly words: Words; /** A first player is told on it what the steps are for. */ readonly tells: boolean; readonly out: boolean; readonly there: boolean; readonly waits: boolean; /** It goes back under the file to come out with the case's own rule. */ readonly turns: boolean; readonly fold: () => void } | null {
+function useSlip(m: EncounterModel): { readonly line: string; readonly words: Words; /** What it tells him over the rule, the first time that counts: what the steps are for, or where his relics' symbols go. */ readonly tells: string | null; readonly out: boolean; readonly there: boolean; readonly waits: boolean; /** It goes back under the file to come out with the case's own rule. */ readonly turns: boolean; readonly fold: () => void } | null {
   const opens = useOpens(m);
   const store = useStore();
   const snap = useSnap();
@@ -218,7 +218,7 @@ function useSlip(m: EncounterModel): { readonly line: string; readonly words: Wo
   const rule = saysOf(m)?.line ?? null;
   const his = first && telling !== "told" ? m.telling : null;
   const words: Words = opens.line !== null ? "opens" : his !== null ? "telling" : "rule";
-  const said = { line: opens.line ?? his?.line ?? rule, words, tells: words === "rule" && slipTells(snap) };
+  const said = { line: opens.line ?? his?.line ?? rule, words, tells: words === "rule" ? slipFirst(snap) : null };
   const [dealt, setDealt] = useState(() => m.hand.length > 0);
   if (first && !dealt && m.hand.length > 0) setDealt(true);
   // The case his press folded it in, until its first turn is over.
@@ -237,7 +237,7 @@ function useSlip(m: EncounterModel): { readonly line: string; readonly words: Wo
   // Regression (2026-12-24, by finger from the title): the press that took the hook's black page away folded the rule under it.
   const seen = m.live && !behindPictures(snap);
   const fold = () => {
-    if (said.tells) store.markTaught("step");
+    if (said.tells !== null) store.markTaught(said.tells);
     opens.fold();
     if (words === "telling") setTelling("turns");
     else if (first) setFolded(m.enc.case.id);
@@ -326,7 +326,8 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   // Once out it stays where it lies, whoever moves, and goes back from there.
   const kept = useRef<{ readonly key: string; readonly out: boolean; readonly at: Slip } | null>(null);
   const lines = slip === null ? "" : slip.words === "rule" ? ruleWords(viewOf(m), slip.line) : slip.words === "telling" ? tellerWords(slip.line) : slip.line;
-  const says = `${slip?.tells === true ? `${STEP_LINE}\n` : ""}${lines}`;
+  const head = slip === null || slip.tells === null ? null : slip.tells === "step" ? STEP_LINE : RELICS_LINE;
+  const says = `${head === null ? "" : `${head}\n`}${lines}`;
   const key = [slip?.line, slip?.tells, JSON.stringify(drawn?.file), drawn?.w, drawn?.h, u, sizes[0], m.layout.backdrop.w].join();
   const was = kept.current?.out === true;
   const store = useStore();
@@ -352,7 +353,7 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   const paper = at === null || at.beside ? undefined : { paddingTop: at.top };
   const said = slip === null || at === null ? null : (
     <>
-      {slip.tells && <span className="enc-says-first">{STEP_LINE}</span>}
+      {head !== null && <span className="enc-says-first">{head}</span>}
       {slip.words === "rule" && <SignHead m={m} size={at.size} />}
       {slip.words === "telling" && m.telling !== null && <TellerHead telling={m.telling} act={m.act} size={at.size} />}
       {slip.line}
