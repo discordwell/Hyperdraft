@@ -17,7 +17,7 @@ export const SIGN_LOOKS: Looks = {
   reach: "two bare branches, claws", hatchet: "a small axe", water: "a big wave, water", earth: "falling rocks",
   shield: "a plain shield", grit: "a strong man, a strongman, big muscles", exposed: "a target, bullseye, an arrow", shaken: "a scared face", bleeding: "a drop of blood",
   drunk: "a spiral over a head", miss: "an arrow over a ring", sweep: "an arrow over three people", dead: "a card half crossed out", refused: "a glass crossed out",
-  arrive: "an arrow into a door", again: "two arrows in a circle", flee: "a running man", energy: "a spiky star", tag: "a price tag", cuff: "a pair of handcuffs", owed: "a banknote, a ticket",
+  arrive: "an arrow into a door", rises: "a man down, an arrow", again: "two arrows in a circle", flee: "a running man", energy: "a spiky star", tag: "a price tag", cuff: "a pair of handcuffs", owed: "a banknote, a ticket",
   junk: "a card with an X", gift: "a card with a sparkle", pour: "a glass with a plus", hesitate: "two bars, a pause sign", hidden: "a question mark", clock: "a stopwatch, a clock",
   justIn: "a man on a chair", advance: "an arrow to a flag", rewrite: "a pencil on a line", emptied: "one full circle, one empty", swap: "arrows left and right", stove: "a fire in a pot", mover: "a box with an arrow", saw: "a hand saw", wheel: "a car tipping over",
   ko: "a man knocked down", tick: "a check mark", chevron: "an arrowhead pointing right", plus: "a plus sign", or: "a slash", hat: "a head and shoulders", folder: "a folder with a tick", rout: "two men lying down", meter: "four small squares",

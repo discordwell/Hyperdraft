@@ -383,7 +383,7 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
   // While aiming, a finger's tap on a chip plays on its enemy, as its row's click does; its words open on a hold.
   const tip = useTip(c.tip, { reduced: props.reduced, holderClicks: props.presses === true, ...(props.acts === true ? { acts: true } : {}) });
   // Who comes in is shown by the face he will come in with.
-  const comes = c.sym === "arrive" || c.sym === "again";
+  const comes = c.sym === "arrive" || c.sym === "again" || c.sym === "rises";
   const said = `${c.sym} ${c.times ?? ""} ${c.n ?? ""}`;
   const [shows, setShows] = useState({ said, sym: c.sym, changed: 0 });
   if (shows.said !== said) setShows({ said, sym: c.sym, changed: shows.sym === c.sym ? shows.changed + 1 : 0 });

@@ -591,6 +591,7 @@ const signs: readonly SignEntry[] = [
   { sign: "justIn", name: "Just in", line: "Somebody who has only just come in does nothing yet.", to: "t:just-in" },
   { sign: "goesFirst", name: "Moves early", line: "He makes his move before your cards land.", to: "t:spend-limit" },
   { sign: "arrive", name: "Comes in", line: "Somebody else walks in.", to: "t:arrives" },
+  { sign: "rises", name: "Gets up", line: "He gets up from under his towel, and is the man whose face it shows.", to: "t:arrives" },
   { sign: "flee", name: "Leaves", line: "Somebody walks out. That counts as beaten.", to: "t:flee" },
   { sign: "heal", name: "Heal", line: "It gets back that much health, or gives it to another." },
   { sign: "advance", name: "Advance", line: "It fills more of the red track beside the case.", to: "t:rival" },

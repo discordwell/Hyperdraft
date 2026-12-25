@@ -301,9 +301,15 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
           break;
         }
         const names = and(p.arrivals.filter((a) => a.count > 0).map((a) => a.said));
+        const faces = [...new Set(p.arrivals.map((a) => a.enemy))];
+        if (p.part === "arrives" && p.himself === true) {
+          const he = words("rises", { names });
+          out.push({ ...plain("board", null, { title: `${i.name} · ${he.title}`, line: he.line }), faces });
+          break;
+        }
         // Regression (a player's first run, 2026-12-24): one rat put down made one that comes in two, and nothing said why.
         const most = p.arrivals.flatMap((a) => (a.most === undefined ? [] : [` Only ${a.most} of them can be here at once, so one you beat makes room for another.`])).join("");
-        out.push({ ...plain("board", howMany(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: `${words("arrive", { names }).line}${most}` }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
+        out.push({ ...plain("board", howMany(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: `${words("arrive", { names }).line}${most}` }), faces });
         break;
       }
       case "cuff":
