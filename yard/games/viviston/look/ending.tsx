@@ -26,6 +26,7 @@ import { Node } from '../client/node.tsx';
 import type { Props } from '../client/parts.tsx';
 import { Page, Tile, Undo, isPhone } from '../client/parts.tsx';
 import { undoStands } from '../../../packages/shell/src/ui/UndoButton.tsx';
+import { KeepRun } from '../../../packages/shell/src/kept/Keep.tsx';
 import { passed } from '../client/road.ts';
 import { bledOf } from '../client/say.ts';
 import { Signed } from '../client/signed.tsx';
@@ -40,6 +41,7 @@ import { SITS } from './flank.ts';
 import { floating } from './floats.ts';
 import { type Ends, handWith } from './high-arms.ts';
 import { type Float, type Limbs, bareOf, keptBy, lies, limbsNow, middleOf } from './limbs.ts';
+import { on, roomy } from './named.ts';
 import { shine } from './shine.ts';
 
 type At = readonly [x: number, y: number];
@@ -93,6 +95,8 @@ function Road({ obs, box, won }: { readonly obs: Observation; readonly box: Desi
   );
 }
 
+/** How high the signs along her way stand, at an x of the page. */
+const signsAt = (box: DesignBox, won: boolean) => (x: number): number => { const { road: [[ax, ay], [bx, by]], bow, stop } = layOf(box, won), { w, h } = box.size, t = Math.min(1, Math.max(0, (x / w - ax) / (bx - ax))); return (ay + (by - ay) * t - 4 * bow * t * (1 - t)) * h - stop; };
 /** Where a hand and its thing are seen on the page, and where the name of that stands: by its middle, over a hand that is up and under one that hangs, for its arm comes from the other side (asked for so, 2026-12-23). */
 type Seat = { readonly at: Spot; readonly left: number; readonly top: number; readonly wide: number; readonly high: number; readonly name: string; mid: number; readonly half: number; readonly hangs: boolean; line: number; readonly rim: readonly Spot[] };
 function seatOf(float: Float, hand: Ends, { card, n }: Pile, stand: Stand, tilt: number, phone: boolean): Seat {
@@ -103,14 +107,11 @@ function seatOf(float: Float, hand: Ends, { card, n }: Pile, stand: Stand, tilt:
 }
 /** Close by what it names, and not off the tip of a blade beside it. */
 const edgeBy = ({ rim, half, hangs }: Omit<Seat, 'line'>, mid: number, phone: boolean): number => { const by = rim.filter((q) => Math.abs(q.x - mid) < half).map((q) => q.y), gap = phone ? 2 : 5; return hangs ? Math.max(...by) + gap : Math.min(...by) - gap; };
-const within = (rim: readonly Spot[], x: number, y: number): boolean => rim.reduce((is, a, i) => { const b = rim.at(i - 1)!; return a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x ? !is : is; }, false);
 /** A name that would stand on what the next hand has goes aside, as far as its own hand reaches and no farther than it must. */
 function aside(seats: readonly (Seat | null)[], tall: number, phone: boolean): readonly (Seat | null)[] {
   for (const q of seats) if (q !== null) {
-    // How much of it lies on another's, in points along its two edges.
-    const on = ([mid, line]: At): number => [-0.85, -0.6, -0.3, 0, 0.3, 0.6, 0.85].flatMap((u) => [0.1, 0.8].map((v) => [mid + u * q.half, line + (q.hangs ? v : -v) * tall] as const)).filter(([x, y]) => seats.some((p) => p !== null && p !== q && within(p.rim, x, y))).length;
     const places = Array.from({ length: 17 }, (_, i): At => { const mid = Math.min(Math.max(q.left, q.mid + ((i % 2 === 1 ? 1 : -1) * Math.ceil(i / 2) * q.wide) / 16), q.left + q.wide); return [mid, edgeBy(q, mid, phone)]; });
-    [q.mid, q.line] = places.reduce((best, at) => (on(at) < on(best) ? at : best));
+    [q.mid, q.line] = places.reduce((best, at) => (on(q, at, tall, seats) < on(q, best, tall, seats) ? at : best));
   }
   return seats;
 }
@@ -126,7 +127,7 @@ function apart(seats: readonly (Seat | null)[], line: number): readonly (Seat | 
 function Held({ seat, pile, props, now }: { readonly seat: Seat; readonly pile: Pile; readonly props: Props; /** Where the thing is now. */ readonly now: () => Spot | null }) {
   const el = useRef<HTMLSpanElement>(null), { box: { scale, offset }, send } = props, { at: was, left, top, wide, high, name, mid, hangs, line } = seat;
   useEffect(() => { let frame = 0; const draw = (): void => { frame = requestAnimationFrame(draw); const at = now(); if (at !== null && el.current !== null) el.current.style.transform = `translate(${((at.x - offset.x) / scale - was.x).toFixed(1)}px, ${((at.y - offset.y) / scale - was.y).toFixed(1)}px)`; }; draw(); return () => cancelAnimationFrame(frame); }, [now, scale, offset, was.x, was.y]);
-  return <span ref={el} className="lk-loose" style={{ left, top, width: wide, height: high }}><Tile card={pile.card} send={send}><i /></Tile><b data-hangs={hangs || undefined} style={{ left: mid - left, top: line - top }}><Signed>{name}</Signed></b></span>;
+  return <span ref={el} className="lk-loose" style={{ left, top, width: wide, height: high }}><Tile card={pile.card} send={send}><i /></Tile>{name !== '' && <b data-hangs={hangs || undefined} style={{ left: mid - left, top: line - top }}><Signed>{name}</Signed></b>}</span>;
 }
 /** The outline of the hand and its thing, without the forearm: in dots of the picture, where the arm comes from the left. */
 const edges = new Map<Ends['c'], readonly At[]>();
@@ -160,6 +161,8 @@ function Arrived({ obs, box, at: { x, y, w } }: { readonly obs: Observation; rea
   return createPortal(<Quarters s={s} near="near" of={obs.lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': q < obs.lights, style: { '--nth': q } as CSSProperties })} style={{ left: x * box.size.w * box.scale + box.offset.x - s * 500, top: y * box.size.h * box.scale + box.offset.y - s * 500 * CITY }} />, host);
 }
 
+/** Where it says that the browser has no room for this run, with the button that saves it as a file: in the foot, in its place among the buttons. */
+const REFUSED: CSSProperties = { flexDirection: 'row', gap: 12, fontSize: 16 };
 /** The page of a run that has ended. */
 export function LastPage(props: Props) {
   const { obs } = props.model; return obs !== null && 'at' in obs.page && obs.page.at === 'end' ? <Ended {...props} obs={obs} won={obs.page.won} many={obs.page.won ? obs.page.arrived : obs.containers} /> : null;
@@ -181,9 +184,9 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
   useEffect(() => limbs.current?.tell(arms.map((a) => a.float)), [arms]);
   const hidden = useMemo(() => inTurn(many).slice(0, out).map(boxPart), [many, out]);
   const how = (won ? [] : [obs.tally.lostTo === null ? '' : END.lostLine(groupSaid(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== ''), { city, lights, cargo } = lay, wide = city.w * w, hard = obs.difficulty === 'hard';
-  const tilt = won || calm() ? 0 : (TILT * Math.PI) / 180, tall = phone ? 13 : 19, seats = apart(aside(arms.map(({ float, pile }) => { const hand = hands.get(float.part); return pile !== null && hand !== undefined ? seatOf(float, hand, pile, stand, tilt, phone) : null; }), tall, phone), tall);
+  const tilt = won || calm() ? 0 : (TILT * Math.PI) / 180, tall = phone ? 13 : 19, set = apart(aside(arms.map(({ float, pile }) => { const hand = hands.get(float.part); return pile !== null && hand !== undefined ? seatOf(float, hand, pile, stand, tilt, phone) : null; }), tall, phone), tall), seats = phone ? roomy(set, tall, signsAt(box, won)) : set;
   return (
-    <Page {...props} at="end" dead={!won} place="end" last stand={stand} preview={false} hidden={hidden} foot={<>{/* a lost run can be gone back into on Regular, and the shell puts a button of its own over the settings where the game has none (2026-12-24) */ undoStands(model) && <Undo />}<button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{won ? END.again(hard) : END.fresh(hard)}<Mark name="go" size={18} /></button></>}>
+    <Page {...props} at="end" dead={!won} place="end" last stand={stand} preview={false} hidden={hidden} foot={<>{/* a lost run can be gone back into on Regular, and the shell puts a button of its own over the settings where the game has none (2026-12-24) */ undoStands(model) && <Undo />}<KeepRun labels={END.keep} className="hf-plain lk-quiet" box={REFUSED} /><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{won ? END.again(hard) : END.fresh(hard)}<Mark name="go" size={18} /></button></>}>
       {won && <Arrived obs={obs} box={box} at={city} />}
       <div className="lk-end" data-won={won}>
         <div className="lk-words"><h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} most={won ? 6 : 3} rows={won ? 1 : 2} wide={phone ? 66 : won ? 138 : 104} /></div>

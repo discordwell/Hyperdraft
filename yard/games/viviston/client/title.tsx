@@ -10,6 +10,7 @@ import { readSlot } from "../../../packages/shell/src/session/save.ts";
 import { expectOf } from "../../../packages/shell/src/session/session.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { swallowAgain } from "../../../packages/shell/src/ui/click.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
@@ -139,6 +140,8 @@ export function Title({ box, model, send }: Props) {
         {save.kind === "stale" && kept === null && <SaveRefused save={save} />}
         {notice && <p className="hf-notice">{RECORD_NOTICE}</p>}
       </div>
+      {/* The runs he has ended, over against the signs; one he kept opens from here (asked for so, 2026-12-24). The build knows of none, and nothing moves as they come. */}
+      {!import.meta.env.SSR && <span className="hf-lasts"><LastRuns /></span>}
       <span className="hf-corner"><SoundSwitch model={model} send={send} /><WikiSign /><Opener words={TITLE_WORDS.settings} mark="settings" control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })} /></span>
     </div>
   );
