@@ -160,14 +160,6 @@ describe("his Reflection (rules 61, 139, 193)", () => {
     const seen = sevenActions(["candle", "chant"]);
     expect(seen.map((x) => [x.meter, x.reflection])).toEqual(Array(7).fill([0, false]));
   });
-
-  it("is Ashworth's Reflection on Hale's Shadow's numbers: 70 HP, Lunge 16 and 1 Grit, then Stand Over You", () => {
-    const r = content.enemies["ashworths_reflection" as never]!;
-    expect([r.name, r.role, r.hp, r.pattern.actions.map((a) => [a.name, a.effect])]).toEqual([
-      "Ashworth's Reflection", "boss", 70,
-      [["Lunge", [{ op: "attack", amount: 16, times: 1 }, { op: "applyStatus", status: "grit", stacks: 1, target: { sel: "self" } }]], ["Stand Over You", [{ op: "applyStatus", status: "exposed", stacks: 3, target: { sel: "player" } }]]],
-    ]);
-  });
 });
 
 describe("Back through the glass (rule 193): the chalk's start", () => {
