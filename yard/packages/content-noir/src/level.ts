@@ -39,7 +39,11 @@ export const GROWS: Readonly<Record<2 | 3, Readonly<Partial<Record<Who, Growth>>
   3: { ordinary: { days: [2, 9], healthBps: [10000, 14000] }, hard: { days: [2, 9], healthBps: [10000, 14000] } },
 };
 
-export const HARD: Economy["hard"] = { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 9, largestStepExtra: 0, waveEarlier: 1 };
+/**
+ * 2026-12-25 (docs/yard/four-dollars/hard-round-2.md, 1): a Rest heals 45 of 100 on Hard where Regular's heals 30, in every
+ * act, for from Act 2 on a closed case heals nothing there (`healAfterCase` in act2/act.ts and act3/act.ts).
+ */
+export const HARD: Economy["hard"] = { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 9, largestStepExtra: 0, waveEarlier: 1, restHeal: 4500 };
 
 /** A hard case has no free turn in it on Hard: he pours, prays or puts his guard up, and hits for this much with it. A move that brings somebody, and one that is a rest, stays what it is. */
 const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 6, 3: 12 };

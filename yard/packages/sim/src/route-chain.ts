@@ -218,19 +218,25 @@ export function routeChain(inputs: ChainInputs): RouteChain {
 /** What a won fight of an act heals. An engine from before an act could state its own (23 December 2026) lacks the name, and there every act heals the economy's. */
 const fightHeal: typeof core.fightHeal = (core as { readonly fightHeal?: typeof core.fightHeal }).fightHeal ?? ((content) => content.economy.healAfterCase);
 
+/** The share of max HP a Rest heals on a setting. An engine from before Hard could have its own (25 December 2026) lacks the name, and there both settings' is the economy's. */
+const restOn: typeof core.restOn = (core as { readonly restOn?: typeof core.restOn }).restOn ?? ((eco) => eco.restHeal);
+
+/** What a Rest heals of max HP at most, with these relics. */
+export const restOf = (game: Game, relics: readonly string[], difficulty: Observation["run"]["difficulty"], maxHp: number): number =>
+  mulBps(maxHp, withRelics(game, relics, "restHeal", restOn(game.content.economy, difficulty)));
+
 /** The economy's numbers the chain reads, for the run the observation shows. */
 export function chainEconomy(game: Game, obs: Observation): Pick<ChainInputs, "maxHp" | "restHeal" | "healAfterFight"> {
-  const eco = game.content.economy;
   const relics = obs.run.relics.map((r) => r.relic);
-  return { maxHp: obs.run.maxHp, restHeal: mulBps(obs.run.maxHp, eco.restHeal), healAfterFight: withRelics(game, relics, "healAfterCase", fightHeal(game.content, obs.run.act)[obs.run.difficulty]) };
+  return { maxHp: obs.run.maxHp, restHeal: restOf(game, relics, obs.run.difficulty, obs.run.maxHp), healAfterFight: withRelics(game, relics, "healAfterCase", fightHeal(game.content, obs.run.act)[obs.run.difficulty]) };
 }
 
 /** An economy number with the owned relics' changes, as core's `adjusted` reads them off the run state the observation does not carry. */
-function withRelics(game: Game, relics: readonly RelicId[], field: EconomyField, base: number): number {
+function withRelics(game: Game, relics: readonly string[], field: EconomyField, base: number): number {
   let value = base;
   let set: number | null = null;
   for (const r of relics)
-    for (const s of game.content.relics[r]?.passives.statics ?? []) {
+    for (const s of game.content.relics[r as RelicId]?.passives.statics ?? []) {
       if (s.mod !== "economy" || s.field !== field) continue;
       value += s.delta ?? 0;
       if (s.set !== undefined) set = s.set;

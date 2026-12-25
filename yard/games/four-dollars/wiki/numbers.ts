@@ -1,8 +1,9 @@
 // The numbers and names the terms, their questions and their proofs say, read from the pack (content-noir's economy and
 // tuning) and the engine, so none is typed twice.
 
-import { RACK, RULE_FACTORS, cardId, caseId, dollars, goldRange } from "../../../packages/core/src/index.ts";
+import { RACK, RULE_FACTORS, cardId, caseId, dollars, goldRange, restOn } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
+import { fightHealSaid } from "../../../packages/wiki/src/heals.ts";
 
 export { noir };
 
@@ -29,6 +30,11 @@ export const MORE = pct(RULE_FACTORS.exposed - 10000);
 export const LESS = Math.round((10000 - RULE_FACTORS.shaken) / 100) === 33 ? "a third" : pct(10000 - RULE_FACTORS.shaken);
 export const REST = pct(eco.restHeal);
 export const REST_HP = Math.floor((eco.maxHp * eco.restHeal) / 10000);
+const onHard = restOn(eco, "hard");
+export const REST_ON_HARD = pct(onHard);
+export const REST_HP_ON_HARD = Math.floor((eco.maxHp * onHard) / 10000);
+/** What a closed case heals on Hard, act by act: "3 in Act 1 and nothing from Act 2 on". */
+export const HEALS_ON_HARD = fightHealSaid(noir, "hard", "nothing");
 export const HARD_BETWEEN = pct(eco.bossHealMissing.hard);
 export const HARD_HP = pct(eco.hard.eliteBossHp - 10000);
 /** The act from which, on Hard, whoever shows a blow as an ordinary case closes lands it first. */
