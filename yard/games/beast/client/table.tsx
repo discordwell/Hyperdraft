@@ -165,7 +165,7 @@ export function hisLamps(m: Pick<Model, "obs" | "shown" | "view" | "told">): His
   if (m.told?.wipes === true) return "out";
   if (m.told?.lays === true) return "lays";
   if (m.told?.snaps === true) return "snaps";
-  if (m.told?.ran.some((uid) => lineNow(m, uid)?.foe?.lets !== undefined) === true) return "blinks";
+  if (m.told?.ran?.some((uid) => lineNow(m, uid)?.foe?.lets !== undefined) === true) return "blinks";
   const him = standing(m).find((e) => (e.enemy as string) === GREY_MAN);
   if (him === undefined || him.intentHidden === true || him.intent?.name !== WIPE_IT_CLEAN || him.intent.hesitate) return null;
   const uid = him.uid as unknown as number;
@@ -2266,7 +2266,8 @@ function intentSays(e: Parameters<typeof intentOf>[0], caught: ReturnType<typeof
  */
 export function movesLine(enemy: string, g: Game = game, next: ActionId | null = null): string | null {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
-  return def === undefined ? null : asWho(def.name, foeOrder(g, def, calledWhen, true, next));
+  // One that does nothing on its own turn has no order to tell (SCP-173).
+  return def === undefined || def.pattern.actions.every((a) => a.effect.length === 0) ? null : asWho(def.name, foeOrder(g, def, calledWhen, true, next));
 }
 
 /**

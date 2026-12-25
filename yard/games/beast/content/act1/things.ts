@@ -77,7 +77,10 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   // Long arms, then grey fingers: 6, 9. Alone in its room.
   old_wing: { name: "SCP-4975", role: "regular", nerve: 24, push: 8, cls: "keter", moves: [move("Long Arms", "reach", 6), move("Peck, Peck, Peck", "reach", 3, 3)], winds: ["Click, Click", "The Clicking Stops"], long: true },
   // SCP-173 (LN703, LN716): nothing on its own turn. Its one blow comes in the middle of his (mechanics/cage/foes/scp_173.ts, 2026-12-25).
-  scp_173: { name: "SCP-173", role: "elite", nerve: 26, push: 10, cls: "euclid", moves: [move(STANDS, "reach", 0)] },
+  // Its nerve was 26: it broke in two turns, with the three D-Class behind it, before the bars for all of them could stand, and what
+  // that cost was the room's whole price. Counted on Hard with decks of real runs, in health, for a quick player and for the strongest:
+  // 16.5 and 15.1 at 26, 12.5 and 11.0 at 34, where SCP-096's room costs 13.4 and 15.1 and SCP-1048's 9.5 and 8.3.
+  scp_173: { name: "SCP-173", role: "elite", nerve: 34, push: 10, cls: "euclid", moves: [move(STANDS, "reach", 0)] },
   // SCP-096 (LN703): it sobs into its hands, from turn two, and runs at whoever looked (mechanics/cage/foes/scp_096.ts;
   // 2026-12-22). 4, 7, 12 before, and 2 more for every look.
   scp_096: { name: "SCP-096", role: "elite", nerve: 34, push: 13, cls: "euclid", moves: [move("Sob", "reach", SOBS)], besides: [move(RUNS.move, "reach", RUNS.hit)], waits: "Hide Its Face", late: true },

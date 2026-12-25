@@ -439,12 +439,14 @@ function playBy(s: S, enough: (s: S) => boolean = () => false): S {
       if (l.action.t !== "play") continue;
       const r = step(g, s, l.action, { events: false });
       if (!r.ok) continue;
+      if (r.state.screen.screen === "over") continue;
       if (r.state.screen.screen !== "encounter") {
         pick = l.key;
         break;
       }
       if (r.state.screen.enc.pending !== null) continue;
-      const w = bestEnd(r.state).worth;
+      // What the card itself brings down on him (SCP-173) is dearer than a hit at the turn's end.
+      const w = bestEnd(r.state).worth - 40 * Math.max(0, s.run.hp - r.state.run.hp);
       if (w > best) {
         best = w;
         pick = l.key;
