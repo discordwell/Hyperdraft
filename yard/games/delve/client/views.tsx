@@ -1110,7 +1110,7 @@ function KeepBlock(props: { readonly quiet: CSSProperties; readonly no: string }
 /** The letters of the ways on, in px, and smaller where a window is too narrow for a row of them. */
 const WAYS_PX = { desk: [20, 18, 16, 14, 12], phone: [14, 13, 12, 11, 10], dealt: [12, 11, 10] } as const;
 /** The two lines that say there is no room for a run stand over the ways on, which go down for them; on a phone where the page's words did, which come back with the run kept: in the sky, or on one line at the slab's top. */
-const NO_ROOM = { over: "left: 0; right: 0; bottom: calc(100% + 3px); width: fit-content; margin: 0 auto !important;", slab: "left: 0; right: 0; top: 8px; width: fit-content; margin: 0 auto !important; font-size: 14px !important; white-space: nowrap;" } as const;
+const NO_ROOM = { over: "left: 0; right: 0; bottom: calc(100% + 3px); width: fit-content; margin: 0 auto !important;", slab: "left: 0; right: 0; top: 6px; width: fit-content; margin: 0 auto !important;" } as const;
 const NO_ROOM_CSS = {
   desk: `[data-ending]:not([data-low], [data-ending="credits"]) [data-region="ways"]:has([data-region="keep-refused"]) { top: 11px; }`,
   phone: `[data-ending]:has([data-region="keep-refused"]) [data-region="ending-words"], [data-ending="credits"]:has([data-region="keep-refused"]) > :is(h1, p) { visibility: hidden; }`,
@@ -1174,7 +1174,7 @@ function Ending(props: Props) {
       {words}
     </h1>
   );
-  const slab: CSSProperties = { ...ON_SLAB, padding: phone ? (offer ? "4px 10px" : 10) : "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? (offer ? 4 : 8) : 24, maxWidth: "min(100%, 1040px)", boxSizing: "border-box", position: "relative" };
+  const slab: CSSProperties = { ...ON_SLAB, padding: phone ? 10 : "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 8 : 24, maxWidth: "min(100%, 1040px)", boxSizing: "border-box", position: "relative" };
   // A phone's stones and its gauge reach further into the page than the slab ends before them.
   const onSlab: CSSProperties = { alignSelf: "stretch", ...(phone ? { marginRight: STONE.phone.w - WALL.phone } : {}) };
   // The run is over, so nobody's health stands on its last pages.
