@@ -6,6 +6,7 @@ import type { CardUid, EncSim, EnemyState, FoeTrait, Game, GameState, RunState }
 import { bossCase, changeEnergy, faceOf, healEnemy, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS } from "./developers.ts";
 import { LIMIT, WINDOW, fightOf, nightOf, now, set, type Fight, type InBasket, type Last } from "./night.ts";
+import { fullOf } from "./things.ts";
 import type { Way } from "./ways.ts";
 
 /** What the clock gives with him on it, reset by reset; the last of them from then on. */
@@ -31,14 +32,15 @@ function gives(n: number, last?: Last): number {
   return last?.way === "chain" ? Math.max(0, LIMIT - last.links) : plain;
 }
 /** The reset that is there now: whole in every fight but this one. */
-export const clockGives = (es: EncSim): number => (isLast(es) ? gives(now(es).resets, now(es).last) : LIMIT);
+export const clockGives = (es: EncSim): number => (isLast(es) ? gives(now(es).resets, now(es).last) + fullOf(es.run) - LIMIT : fullOf(es.run));
 /** What the next three give, if nothing more is struck off or broken: the links he still adds before the first of them are counted. */
-function nextThree({ resets, left, last }: Fight): readonly [number, number, number] {
+function nextThree(run: Pick<RunState, "relics">, { resets, left, last }: Fight): readonly [number, number, number] {
   const more = last?.way === "chain" ? links(resets - 1).slice(1 + WINDOW - left).reduce<number>((a, b) => a + b, 0) : 0;
-  return [Math.max(0, gives(resets, last) - more), gives(resets + 1), gives(resets + 2)];
+  const own = fullOf(run) - LIMIT;
+  return [Math.max(0, gives(resets, last) - more) + own, gives(resets + 1) + own, gives(resets + 2) + own];
 }
 /** The same for the page; null where he is not. */
-export const clockAhead = (state: GameState): readonly [number, number, number] | null => { const s = fightOf(state); return s?.last === undefined ? null : nextThree(s); };
+export const clockAhead = (state: GameState): readonly [number, number, number] | null => { const s = fightOf(state); return s?.last === undefined ? null : nextThree(state.run, s); };
 
 /** Which of the three he has with him tonight, from the first map on; null in a game without the last house. */
 export function tonight(game: Game, run: RunState): Last["way"] | null {
@@ -106,7 +108,7 @@ function begins(es: EncSim, foe: EnemyState, fresh: boolean): void {
   if (last.way === "list") set(es, { last: { ...last, paid: 0 } });
   if (last.way === "chain") set(es, { last: { ...last, links: links(resets - 1)[0] } });
 }
-const clock = (es: EncSim): FoeTrait => { const next = nextThree(now(es)); return { id: "clock", name: "Sitting on the clock", says: `Each reset gives less than the one before. The next three: ${next.join(", ")}. A present is a full ${LIMIT} every time.`, n: next[0] }; };
+const clock = (es: EncSim): FoeTrait => { const next = nextThree(es.run, now(es)); return { id: "clock", name: "Sitting on the clock", says: `Each reset gives less than the one before. The next three: ${next.join(", ")}. A present is a full ${fullOf(es.run)} every time.`, n: next[0] }; };
 const him = (more: Way): Way => ({ ...more, traits: (es, foe) => [clock(es), ...(more.traits?.(es, foe) ?? [])] });
 const each = (es: EncSim, f: (foe: EnemyState) => void): void => { for (const e of es.enc.enemies) if (WAY[e.enemy] !== undefined) f(e); };
 const turn = (es: EncSim, fresh: boolean): void => each(es, (e) => begins(es, e, fresh));
