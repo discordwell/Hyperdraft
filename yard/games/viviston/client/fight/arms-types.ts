@@ -58,6 +58,8 @@ export type Reach = {
   readonly tired: number;
   /** It has let go and hangs, 0 to 1. */
   readonly limp: number;
+  /** What it holds has it shut in: it can do nothing, and is as grey as the hands under her that are done (asked for so, 2026-12-25). */
+  readonly shutIn?: true;
   /** Pointed at, or picked up, 0 to 1. */
   readonly lit: number;
   /** How plainly it is seen, 0 to 1: it steps back while something is read where it is. 0: not at all. */

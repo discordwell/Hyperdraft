@@ -154,6 +154,8 @@ export const everythingInItsPlace = foe({
       // What is marked is what is shut in.
       look: (c, f, n) => {
         SHUTTERS.look(c, f, n);
+        // One that was made to let go is no longer in it.
+        for (const a of c.s.arms) if (a.stuck === f.id && a.on !== f.id) c.stick(a, null);
         const best = c.holders(f.id).filter((a) => a.stuck === null && a.out <= 0).sort((a, b) => b.grip - a.grip);
         names(c, f, "shutsIn", best, true);
       },
