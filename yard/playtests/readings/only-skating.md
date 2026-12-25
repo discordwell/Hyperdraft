@@ -1,4 +1,4 @@
-# Only Skating: first runs on Regular (live, af03501f4), read by 09:17 UTC on 25 December 2026, and whole runs on Hard on an older build (e381be605)
+# Only Skating: first runs on Regular (live, af03501f4), read by 09:14 UTC on 25 December 2026, and whole runs on Hard on an older build (e381be605)
 
 - **On Regular a first run is won far too often.** Somebody who knows such games and has never seen this one won 29 of 40. Nobody lost in Acts 1 and 2, six lost in Act 3 and five in the last fight, The Last Park. An act boss takes 3 health in Act 1, 9 in Act 2 and 14 in Act 3; The Last Park takes 30.
 - **A strong human should win more than half of the runs on Hard.** The player that chooses as people do won 11 of 20, our strongest 14 of 20 on the build before.
