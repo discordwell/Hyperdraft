@@ -24,7 +24,8 @@ const DEALT: Readonly<Record<string, Group>> = {
   // Three plain corvettes, for the trial of the new look alone (asked for so, 2026-12-23): of no act, so no chart draws it.
   lookThree: fight(0, "picket", "picket", "picket"),
   // One fires while the other loads: the same hand can't sleep on either. It costs who knows nothing the most and who knows how a ship is caught nothing: never the first (asked for so, 2026-12-24).
-  lanesTurnAbout: { ...soft(1, "picket", "picket"), late: 1 },
+  // On Hard a Bailiff comes on turn 2 and takes what holds one of them (asked for so, 2026-12-25).
+  lanesTurnAbout: { ...onHard(soft(1, "picket", "picket"), ["picket", "picket", "bailiff"], [2, 2]), late: 1 },
   // Two that must be hit, and one who keeps what is thrown until a hand is on it.
   // With a find from one wreck the quick player (fight/players.ts) still loses it more than one time in three (asked for so, 2026-12-23).
   lanesSaucepans: { ...fight(1, "bumboat", "greaser", "greaser"), late: 2 },
@@ -49,7 +50,8 @@ const DEALT: Readonly<Record<string, Group>> = {
   lanesNothingToday: later(soft(1, "bumboat", "picket", "tagalong"), 2, 3),
   // What holds the Picket still is what the Bailiff takes, and the Greaser can't be held at all. Never the first: with the Picket late a beginner loses it, and with the
   // Greaser late it cost little blood and most of her containers, and the prison ship after it killed whoever knew the game (asked for so, 2026-12-25).
-  lanesInventory: { ...later(soft(1, "bailiff", "greaser", "picket"), 2, 3), late: 1 },
+  // On Hard a second Picket comes on turn 5, for whoever has let the others stand. On turn 3 or 4 it ended one first run in seven that met it (asked for so, 2026-12-25).
+  lanesInventory: { ...onHard(later(soft(1, "bailiff", "greaser", "picket"), 2, 3), ["bailiff", "greaser", "picket", "picket"], [2, 3], [3, 5]), late: 1 },
 
   seenAndNotHeard: hard(1, "seenAndNotHeard"),
   ifEveryoneDidThat: hard(1, "ifEveryoneDidThat"),
