@@ -38,14 +38,14 @@ const House = ({ on, size }: { readonly on: boolean; readonly size: number }) =>
 
 const at = ({ x, y, c: s }: Lit): CSSProperties => ({ position: "absolute", left: x, top: y, width: s, height: s });
 function Window(props: { readonly who: string; readonly at: Lit; readonly actionKey: ActionKey | null; readonly spent: boolean }) {
-  const name = nameOf(props.who), tip = useTip({ title: name, line: props.spent ? "Gave it back." : `Gives it back, once: your limit is whole, and you get a new hand of ${HAND}.` });
+  const name = nameOf(props.who), tip = useTip({ title: name, line: props.spent ? "Gave it back." : props.actionKey === null ? "One a turn. The next one is awake next turn." : `Gives it back, once: your limit is whole, and you get a new hand of ${HAND}.` });
   if (props.spent) return <span {...tip} data-window="spent" role="img" aria-label={`${name} gave it back`} style={at(props.at)}><House on={false} size={props.at.c} /></span>;
   return <ActionButton actionKey={props.actionKey} className="last-house" tip={tip} label={`${name} gives it back`} attrs={{ "data-window": "lit" }} style={{ ...at(props.at), opacity: 1 }}><House on size={props.at.c} /></ActionButton>;
 }
 
 /** How many windows are lit still, as the number on the sack says how many presents he has. */
 function Count({ n, x, y }: { readonly n: number; readonly x: number; readonly y: number }) {
-  const tip = useTip({ title: `${n} ${n === 1 ? "window" : "windows"} lit`, line: n === 0 ? "Nobody has one for you." : "Everybody who got a present tonight. Press a window: they give it back, and your limit is whole." });
+  const tip = useTip({ title: `${n} ${n === 1 ? "window" : "windows"} lit`, line: n === 0 ? "Nobody has one for you." : "Everybody who got a present tonight. Press a window, one a turn: they give it back, and your limit is whole." });
   return <span {...tip} data-region="windows-lit" role="img" aria-label={`${n} windows lit`} className="display" style={{ position: "absolute", left: x, top: y, display: "inline-flex", alignItems: "center", gap: 8, height: 54, padding: "0 12px 0 8px", background: c("ink"), color: n === 0 ? c("snow") : c("light"), fontSize: 50, lineHeight: 1 }}><House on={n > 0} size={44} />{n}</span>;
 }
 
