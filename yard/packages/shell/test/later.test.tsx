@@ -237,7 +237,7 @@ describe("a fight he comes to before its stage", () => {
   it("stays behind the introduction's last picture while it waits for what it needs, however often the page is drawn meanwhile", () => {
     const html = page((store) => {
       store.newRun("regular", { seed: 1 });
-      installTurns(store, { frozen: () => false, stand: () => () => {} }, null, () => {});
+      installTurns(store, { frozen: () => false, stand: () => () => {} }, null);
       store.page.subscribe(() => {});
       store.closeIntro();
       expect(store.waits).toBe(true);

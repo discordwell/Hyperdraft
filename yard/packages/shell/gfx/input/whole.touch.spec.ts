@@ -127,20 +127,24 @@ test("the title before the script stays, the button he pressed filling, until th
   await expect.poll(async () => await now(page)).toMatchObject({ waits: false, presses: 1 });
 });
 
-// Regression (the owner's line, 2026-12-24): on a page of the script the control he pressed stood sunk for seconds, as if nothing went on.
-test("the page he leaves is alive until what the next one cannot be drawn without is here, the button he pressed filling", async ({ page }) => {
-  const { come, asked } = await up(page);
-  await page.evaluate(() => (window as unknown as Win).Whole.leadsTo("needs"));
-  await page.touchscreen.tap(200, 50);
-  await expect.poll(async () => await now(page)).toMatchObject({ page: "title", waits: true, turning: "goes", presses: 1, turned: 1 });
-  await expect.poll(async () => await ends(page), { timeout: 2000 }).toEqual([BRIGHT, PALER]);
-  expect([asked(), await seen(page)]).toEqual([["needs"], "the title"]);
-  await come();
-  await expect.poll(async () => (await now(page)).turning).toBeNull();
-  await expect.poll(() => seen(page)).toBe("the picture");
-  expect(await page.locator(`[${FILLS}], [data-down]`).count()).toBe(0);
-  expect(await ends(page)).toEqual([BRIGHT, BRIGHT]);
-});
+// Regression (the owner's line, 2026-12-24): on a page of the script the control he pressed stood sunk for seconds, as if
+// nothing went on; and (every press of two games filmed on a slow line, 2026-12-25) once the browser had its picture of that
+// page nothing on it filled, HARD after an end stood grey, and the other buttons were as lit as his.
+for (const [to, how, on] of [["needs", "is alive until what the next one cannot be drawn without", "title"], ["shows", "stands until the picture on the next one", "shows"]] as const)
+  test(`the page he leaves ${how} is here, the button he pressed filling and the other dim`, async ({ page }) => {
+    const { come, asked } = await up(page);
+    await page.evaluate((to) => (window as unknown as Win).Whole.leadsTo(to), to);
+    await page.touchscreen.tap(200, 50);
+    await expect.poll(async () => await now(page)).toMatchObject({ page: on, waits: true, presses: 1 });
+    await expect.poll(async () => await ends(page), { timeout: 2000 }).toEqual([BRIGHT, PALER]);
+    await expect.poll(async () => (await glass(page, 600, 30))[1]!, { timeout: 2000 }).toBeLessThan(PALER + 10);
+    expect([asked(), await seen(page)]).toEqual([[to], "the title"]);
+    await come();
+    await expect.poll(async () => (await now(page)).turning).toBeNull();
+    await expect.poll(() => seen(page)).toBe("the picture");
+    expect(await page.locator(`[${FILLS}], [data-down]`).count()).toBe(0);
+    expect(await ends(page)).toEqual([BRIGHT, BRIGHT]);
+  });
 
 test("a title nobody has pressed on gives way to the script's own at once", async ({ page }) => {
   await up(page, true, true);
