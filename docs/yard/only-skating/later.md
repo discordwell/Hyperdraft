@@ -70,3 +70,6 @@ The rest, one line each:
 - On a phone with three foes up at the Last Park, LAND has no room for the clock with what the Receiver wants, which the desk shows: the held slip says it.
 - The hourglass of Finders Keepers gives way to any other stamp on the same card.
 - At the Last Park LAND's slip on the Receiver can be nine lines long on the desk, when it takes cards out of the hand and Block as well.
+- The slip of the Receiver's own hit says that each of its hits grows by 4 every turn. Its next move can be two smaller hits: after a 14 came
+  a 14 again (7 twice) and then a 19, where a reader had reckoned with 18. The slip could give the sum of its next move if she waits; the page
+  has that number only once it no longer asks.
