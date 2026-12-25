@@ -126,6 +126,7 @@ class Beast implements At {
   }
   brings(): number { return brings(this.es); }
   after(id: string): readonly Coming[] { return comingAfter(this.es, this.s, { ...this.e, enemy: id as EnemyId }); }
+  grows(move: string): number { return dataOf(this.es, this.e.enemy).grows[move] ?? 0; }
   blowOf(e: EnemyState): number { const move = shows(e); return move === null ? 0 : hitsOf(this.es, this.s, e, move).n; }
 }
 type Hits = { readonly n: number; readonly times: number; readonly all: number; readonly each: readonly Blow[] };
@@ -189,11 +190,11 @@ function walksIn(es: EncSim): void {
   for (const e of [...es.enc.enemies]) if (e.justIn && e.intent !== null) rouse(es, e.uid, e.intent.action);
 }
 /** Whoever comes in and strikes at once, and what it will hit her for as she stands now, with so much of Cracked left on her by then. `k`: how many come before it. */
-function strikesIn(es: EncSim, s: S, { enemy, opensOn }: EnemySlot, k: number, cracked: number): { readonly comer: Comer; readonly blows: readonly (Blow & { readonly past: boolean })[] } {
+function strikesIn(es: EncSim, s: S, { enemy, opensOn }: EnemySlot, k: number, cracked: number): { readonly comer: Comer; readonly blows: readonly Blow[] } {
   const def = enemyDef(es.game.content, enemy), hp = enemyMaxHp(es.game, es.run, def, caseDef(es.game.content, es.enc.caseId)), none = Object.fromEntries(Object.keys(es.enc.player.statuses).map((k) => [k, 0])) as unknown as EnemyState["statuses"];
   const e = { uid: 0 as EnemyUid, enemy, hp, maxHp: hp, block: 0, statuses: none, cursor: { taken: 1, lastPick: null, prevPick: null }, intent: null } as unknown as EnemyState;
-  const move = put(seen(es, s, e, cracked), (opensOn as string | undefined) ?? ordered(def.pattern, e, 0)), past = def.pattern.actions.find((x) => (x.id as string) === move)!.effect.some((o) => o.op === "attack" && o.flags?.includes(PAST) === true);
-  return { comer: { uid: enemyUid(es.enc.arrived.length + 1 + k), enemy, name: def.name, hp, move }, blows: hitsOf(es, s, e, move, cracked).each.map((b) => ({ ...b, past })) };
+  const move = put(seen(es, s, e, cracked), (opensOn as string | undefined) ?? ordered(def.pattern, e, 0));
+  return { comer: { uid: enemyUid(es.enc.arrived.length + 1 + k), enemy, name: def.name, hp, move }, blows: hitsOf(es, s, e, move, cracked).each };
 }
 /** Who is still to come in, for the sign at the picture's edge: how many, at the end of which turn, what they strike for as they come, and that in words. */
 function moreOnTheWay(es: EncSim, s: S): BeastsView["more"] {
@@ -278,7 +279,7 @@ function hitsMore({ es, e }: At, move: string, { flags, times }: Pick<FoeAttack,
 }
 /** What one hit of this move comes to by the beast's own rules in this turn of the fight, before statuses. */
 function sized(a: At, move: string, as: FoeAttack, turn = a.es.enc.turn): number {
-  let n = as.amount + (dataOf(a.es, a.e.enemy).grows[move] ?? 0) * (a.mine.made[move] ?? 0);
+  let n = as.amount + a.grows(move) * (a.mine.made[move] ?? 0);
   ask(a, (rule, r) => void (n = rule.size?.(a, r, move, n, as) ?? n));
   return as.times === 1 && hitsMore(a, move, as, turn) > 0 ? Math.round((2 * n) / 3) : n;
 }
@@ -304,7 +305,7 @@ function hitsOf(es: EncSim, s: S, e: EnemyState, move: string, cracked = es.enc.
   const land = (o: FoeAttack): number => computeHit(sized(by, move, o, turn), e.statuses, { ...es.enc.player.statuses, exposed: cracked }, true, undefined, es.game.statuses), often = (o: FoeAttack): number => again(by, move, o, turn);
   const [first] = ops;
   // The rest is worked out only when asked for: what follows a first hit may hang on it.
-  return { n: first === undefined ? 0 : land(first), times: first === undefined ? 0 : often(first), get all() { return ops.reduce((sum, o) => sum + land(o) * often(o), 0); }, get each() { return ops.map((o) => ({ n: land(o), times: often(o) })); } };
+  return { n: first === undefined ? 0 : land(first), times: first === undefined ? 0 : often(first), get all() { return ops.reduce((sum, o) => sum + land(o) * often(o), 0); }, get each() { return ops.map((o) => ({ n: land(o), times: often(o), ...(o.flags.includes(PAST) || o.flags.includes(FALL) ? { past: true as const } : {}) })); } };
 }
 
 /** What a deed comes to now, for its intent. */

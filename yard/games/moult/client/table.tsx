@@ -17,7 +17,7 @@ import type { EndCost } from "../mechanics/ends.ts";
 import type { BeastsView, Dragging } from "../mechanics/beasts.ts";
 import { FALL, OVER, PAST, beastsIn } from "../mechanics/beasts.ts";
 import type { LaterBlow, NextBlow, Resting } from "../mechanics/beasts/own.ts";
-import { counted } from "../mechanics/beasts/own.ts";
+import { counted, pastSays } from "../mechanics/beasts/own.ts";
 import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import type { ThingView } from "../mechanics/things.ts";
@@ -449,7 +449,7 @@ const nextOf = (traits: EnemyView["traits"]): Pick<NextBlow, "what" | "hits"> =>
  * That one is drawn back, on one sign and without a number: a pale 10 over the Watchman in the first turn of all was read as this turn's blow, and
  * two Plates were laid against it (the sixth newcomer, 2026-12-24). How hard is told where it is pointed at, each blow as this turn's are: 26 three times, and not 78.
  */
-const nextChips = (traits: EnemyView["traits"]): readonly IntentChip[] => (({ what, hits }) => (hits.length === 0 ? [] : [{ glyph: "winds", n: null, times: 1, tip: `Next turn: ${what}: ${hits.map(({ n, times }) => blowOf(n, times)).join(" and ")}.` }]))(nextOf(traits));
+const nextChips = (traits: EnemyView["traits"]): readonly IntentChip[] => (({ what, hits }) => (hits.length === 0 ? [] : [{ glyph: "winds", n: null, times: 1, tip: `Next turn: ${what}: ${hits.map((hit) => `${blowOf(hit.n, hit.times)}${pastSays(hit)}`).join(" and ")}.` }]))(nextOf(traits));
 /** Whether that part of a move is such a blow, and its number all of it. */
 export const isNext = (p: PartView, traits: EnemyView["traits"]): boolean => p.part === "mech" && p.n > 0 && deedGlyph(p.ev, p.by, p.n) === "winds" && nextOf(traits).hits.length > 0;
 /** What comes a turn later, where a rule of its own tells it and its move does not: the blow it only puts off, the door's behind which it stands; or that none comes, for he runs. One that only looks says so at its feet (`COUNTS_OF`). */

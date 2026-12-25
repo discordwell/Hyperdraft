@@ -163,3 +163,7 @@ that went red; where more than one did, the one that names the fault.
 | 24 | The Thumb-splitter's arm comes down at a moult that called its meal off | `mechanics/beasts/hasp.ts` | foes: a moult that calls the Thumb-splitter off its food |
 | 24 | A copy of the fight has other orders of the King's Tongue than the page | `mechanics/beasts/king.ts` | foretold: in every room |
 | 25 | On Hard the boathook strikes twice as Loy takes the cast | `mechanics/beasts.ts` | loy: out in the open he runs for the best old shell she has |
+| 25 | With the Tin Funnel, Twice-Ground Pepper does no more than without | `mechanics/moult.ts` | cards: with the Tin Funnel, Twice-Ground Pepper works twice |
+| 25 | With the Chained Collars, hits cut to nothing on a foe that still stands strike another | `mechanics/things.ts` | cards: with the Chained Collars nothing goes on |
+| 25 | "It makes no move this turn" at the Lord at the Claw, and the claw falls | `mechanics/beasts/king.ts` | foes: a lord on its knees that is marked to make no move |
+| 25 | A shell that comes down goes past an old shell in front, once Loy is in hers | `content/foes/act3.ts` | loy: an old shell in front takes all of a shell that comes down |
