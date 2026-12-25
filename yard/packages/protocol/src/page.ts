@@ -145,6 +145,27 @@ export type Act = {
   readonly does?: readonly string[];
 };
 
+/**
+ * The page of a game with an engine of its own, and so with a session of its own (HOLD FAST, Put It Down, PONDEROUS): the same
+ * parts by the same names, so that whoever reads one page reads all of them. `R`, `At` and `M` are its run, its places and its
+ * map: what they share with the types here has the same name and means the same, and what no game on our core has are parts of
+ * their own. Those stand with that game's session (players/src/hold/page.ts, and so on). `calls` has the names the game needs.
+ */
+export type OwnPage<R extends Pick<Run, "act" | "difficulty">, At extends { readonly place: string }, M = never> = Omit<Page, "calls" | "run" | "at" | "acts" | "map"> & {
+  readonly calls: Partial<Calls>;
+  readonly run: R;
+  readonly at: At;
+  readonly acts: readonly OwnAct[];
+  readonly map?: M;
+};
+
+export type OwnAct = Act & {
+  /** It takes back the last thing done, and that is what it was. */
+  readonly undoes?: string;
+  /** It does what another act of the list does, with another thing that is just like it: the text lists that one alone. */
+  readonly alike?: true;
+};
+
 export type Place = Fight | Road | Board | Reward | Shop | Work | Over;
 
 // ---------------------------------------------------------------------------
