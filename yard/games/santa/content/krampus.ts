@@ -61,7 +61,7 @@ export function tonight(game: Game, run: RunState): Last["way"] | null {
 // ---- who got one gives it back ----
 
 /** Everybody who got one tonight and has not given it back yet. */
-const lit = (es: EncSim): readonly string[] => (isLast(es) ? (nightOf(es.run)?.gave ?? []).filter((id) => !(now(es).back ?? []).includes(id)) : []);
+export const lit = (es: EncSim): readonly string[] => (isLast(es) ? (nightOf(es.run)?.gave ?? []).filter((id) => !(now(es).back ?? []).includes(id)) : []);
 export const light = {
   menu: (es: EncSim): string[] => lit(es).map((id) => `light:${id}`),
   problem: (es: EncSim, payload: string): string | null => (light.menu(es).includes(payload) ? null : "Nobody has one for you there."),
