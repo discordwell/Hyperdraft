@@ -6298,3 +6298,11 @@ the private copy of his words and in no file of this repository.)
 > what's the Claude way of triggering something at a particular time? we cna rename set an alarm
 
 - In Claude Code it is `/schedule`. The card is called Schedule a Task; Reschedule, which would sound like it, Put It Off.
+
+### 5.188 Santa Claude: cards for /goal (2026-12-25)
+
+> Very nice! Yes that's correct. There's some cards that would do well with a /goal reference as well!
+
+- Delegate is called Set a Goal. A new card, Until It's Done, does what `/goal` does: a subagent goes back to one foe
+  every turn until it is dead.
+- Where a card's name comes from Claude Code, its page in the wiki says which command it is.
