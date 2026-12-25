@@ -1,6 +1,7 @@
 // The stops of the map and what stands under a skylight, as the wiki lists them (packages/wiki/src/entries.ts). Every price, prize and count
 // is read from the game.
 
+import { goldRange } from "../../../packages/core/src/index.ts";
 import type { EventEntry, EventKind, StopEntry, Way } from "../../../packages/wiki/src/entries.ts";
 import type { EventChoice, EventCost, EventGain } from "../../../packages/mechanics/src/index.ts";
 import { EVENTS } from "../content/events.ts";
@@ -8,6 +9,7 @@ import { game } from "../content/index.ts";
 import { SACK } from "../content/night.ts";
 
 const { economy: eco, cards, relics, map, acts } = game.content;
+const pays = (tier: "normal" | "elite"): string => { const { lo, hi } = goldRange(eco, tier); return `${lo} to ${hi} cookies`; };
 const heals = (bps: number): number => Math.floor((eco.maxHp * bps) / 10000);
 
 const of = (x: EventCost | EventGain): string =>
@@ -26,8 +28,8 @@ export const events: readonly EventEntry[] = EVENTS.map((e) => ({ id: e.id, name
 const word = (kind: string): string => map!.kinds[kind]!.word;
 const boss = heals(eco.bossHealMissing.regular) > 0 ? `${eco.bossHealMissing.regular / 100} of every 100 minutes that are gone come back (${eco.bossHealMissing.hard / 100} on Hard)` : "";
 export const stops: readonly StopEntry[] = [
-  { id: "fight", name: word("fight"), pic: "glyph:hit", line: "Something stands in the way, and behind it somebody is asleep at a desk.", text: [`It pays ${eco.gold.normal.min} to ${eco.gold.normal.max} cookies and one of three cards. Then you can leave a [[t:present|present]] for whoever sleeps there.`, "Point at the house on the map: it says who that is and what you would get."], asks: ["fight", "house", "chimney"] },
-  { id: "hard", name: word("hard"), pic: "glyph:elite", line: "Something worse stands in the way, and there is a drawer to open behind it.", text: [`It pays ${eco.gold.elite.min} to ${eco.gold.elite.max} cookies, one of three cards that are rarer, and an artifact out of the drawer. Somebody sleeps here as well.`], asks: ["elite", "hard fight"] },
+  { id: "fight", name: word("fight"), pic: "glyph:hit", line: "Something stands in the way, and behind it somebody is asleep at a desk.", text: [`It pays ${pays("normal")} and one of three cards. Then you can leave a [[t:present|present]] for whoever sleeps there.`, "Point at the house on the map: it says who that is and what you would get."], asks: ["fight", "house", "chimney"] },
+  { id: "hard", name: word("hard"), pic: "glyph:elite", line: "Something worse stands in the way, and there is a drawer to open behind it.", text: [`It pays ${pays("elite")}, one of three cards that are rarer, and an artifact out of the drawer. Somebody sleeps here as well.`], asks: ["elite", "hard fight"] },
   { id: "rest", name: word("rest"), pic: "glyph:rest", line: "It is an hour earlier on the other side. One of two things, not both.", text: [`Go on, and ${heals(eco.restHeal)} [[t:minutes|minutes]] of the night come back.`, `Or stay a moment and improve ${eco.studyUpgrades === 1 ? "a card" : `${eco.studyUpgrades} cards`}.`], asks: ["rest", "heal", "campfire", "upgrade a card", "improve"] },
   { id: "shop", name: word("shop"), pic: "glyph:gold", line: "It takes cookies and nothing else.", text: [`${eco.fence.cards} cards: ${eco.cardPrice.common}, ${eco.cardPrice.uncommon} or ${eco.cardPrice.rare} cookies by how rare they are, one of them at half price.`, `The flap at the bottom takes a card out of your deck for ${eco.removal.base} cookies, and ${eco.removal.step} more each time after that.`], asks: ["shop", "store", "buy", "sell", "remove a card", "take a card out"] },
   { id: "event", name: word("event"), pic: "glyph:event", line: "It stands open. Nobody to fight, and something to choose.", asks: ["event", "unknown", "question mark"] },

@@ -1,8 +1,8 @@
-// The words RULES lists, each marked wherever a card or a page says it. Three come by themselves: each status
-// (content/index.ts `statuses`, by its `note`), each count of the game's own rule (its `counts` and `rules`), and out of
-// the list below only the words that a card, a relic or a foe's move says.
+// The words RULES lists, each marked wherever a card or a page says it. Each status comes by itself (content/index.ts `statuses`, by its `note`),
+// and out of the list below only the words that a card, a relic or a foe's move says. The two counts of the rule are told with the words they
+// count, the reset and the present.
 import type { CardDef, EnemyDef, RelicDef } from "../../../packages/core/src/index.ts";
-import { actionText, cardTextAt, modulesOf, relicText } from "../../../packages/core/src/index.ts";
+import { actionText, cardTextAt, relicText } from "../../../packages/core/src/index.ts";
 import type { GameTerm, GameTerms } from "../../../packages/wiki/src/registry.ts";
 import type { RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
@@ -35,7 +35,6 @@ const said = [
   ...Object.values<RelicDef>(relics).map((r) => relicText(at, r)),
   ...Object.values<EnemyDef>(enemies).flatMap((e) => e.pattern.actions.map((a) => actionText(at, a, "enemy"))),
 ].join(" ");
-const counts = modulesOf(game).flatMap((m) => (m.counts ?? []).map((c) => word(c.id, c.name, c.says, m.rules.map((r) => r.text))));
 
 /** What a player would type for a page before they know the game's own word for it. */
 const ASKS: GameTerms["asks"] = {
@@ -49,4 +48,4 @@ const ASKS: GameTerms["asks"] = {
   "t:exhaust": ["exhaust"],
 };
 
-export const terms: GameTerms = { game: "santa", asks: ASKS, terms: [...counts, ...WORDS.filter((w) => (w.forms ?? [w.name]).some((f) => new RegExp(`\\b(?:${f})\\b`).test(said)))] };
+export const terms: GameTerms = { game: "santa", asks: ASKS, terms: WORDS.filter((w) => (w.forms ?? [w.name]).some((f) => new RegExp(`\\b(?:${f})\\b`).test(said))) };

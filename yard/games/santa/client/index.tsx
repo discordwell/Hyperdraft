@@ -7,6 +7,7 @@
 
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import type { Dress } from "./dress.tsx";
@@ -71,7 +72,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   fillsWindow: true,
   forms: ["desk", "phone"],
   upgradesOf,
-  wiki: { cardFace, meant: meantBy },
+  wiki: { cardFace, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   coached,
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
