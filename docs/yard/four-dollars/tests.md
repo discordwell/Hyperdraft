@@ -30,7 +30,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 - **R3.** 5.4: "you can pass just by fighting"; "more or harder enemies show up". `noir/verify/case`, `noir/lints` (lint 25).
 - **R4.** 5.8: "when you defeat the current enemy and new enemies come in, they should not attack right away." `noir/verify/waves`, `protocol/truth/just-in`.
 - **R5.** 5.10: "Why not just let Mean Drunk scale indefinitely?" No cap that is there only for safety. `noir/cards-bruiser-grifter` (Mean Drunk), `noir/relics-a` (Lead Pipe), `client/encounter/teeth`, `noir/content-plan` (a spend that lasts comes only from what is rare).
-- **R6.** 5.13, on one man who calls two: "it doesn't have to be a test-enforced rule". So `noir/summons` can go.
+- **R6.** 5.13, on one man who calls two: "it doesn't have to be a test-enforced rule". So its test is gone.
 - **R7.** 5.50: "Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well." `noir/verify/reaim-70`.
 - **R8.** 5.160: nothing that is kept past a fight gets better by staying in a fight that is won. "this leads to optimal play being unfun where people cycle through their decks to pick the right card." `noir/staying`.
 - **R9.** 5.111: a pair that breaks the game stays as strong as it is, and its halves are met far apart. `noir/relics-later`.
@@ -39,7 +39,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 
 **Drinking and scry**
 
-- **R12.** 5.3: 20 in 100 to miss from 3 drinks on, dead symbols from 4, and so on by turns; "You refuse to drink any more once you've hit ten." Play now, pay later. `noir/verify/tuning`, `noir/drunk`, `client/encounter/drink-truth`.
+- **R12.** 5.3: 20 in 100 to miss from 3 drinks on, dead symbols from 4, and so on by turns; "You refuse to drink any more once you've hit ten." Play now, pay later. `noir/drunk`, `client/encounter/drink-truth`.
 - **R13.** 5.12: scry stacks. "scry 3, take 2 of them, rearrange them, and put 1 into the discard, and then I scry 3 again, then I should actually see 5 cards". A pile that is too small forces a shuffle. Cards laid to be spent stay where they lie. `noir/verify/drink-scry-pairs`, `client/encounter/scry-panel`, `client/shared/staging-choices`.
 - **R14.** 5.68: "show the next X cards and let you sort them". `noir/verify/look-shared`.
 - **R15.** 5.57: "an artifact that makes it so that every time you drink you scry 2". `noir/relics-a` (Corner Booth), `client/shared/preview-drink-scry`.
@@ -64,7 +64,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 - **R28.** 5.14: rarity shows on the card's border. `client/shared/theme`, `client/shared/contrast`.
 - **R29.** 5.1: "It doesn't need to say 'The CASE'"; "I like the more stylised End Turn banner and 3/3". `client/encounter/skin-b`.
 - **R30.** 5.63: the title is "Harrow, 1931", and 1931 is the only year spoken; the hook is told in every run in one line. `game/title`, `client/run/hook`, `client/run/her-mark`, `client/run/intro-version`.
-- **R31.** 5.65: "I don't think we need a test for spoken line dates; this seems a bit like unproductive harness creep." So no test counts or bans words: most of `noir/vocab-text` and the word budgets of `noir/story`, `noir/seams` and `client/run/set-words` can go.
+- **R31.** 5.65: "I don't think we need a test for spoken line dates; this seems a bit like unproductive harness creep." So no test counts or bans words: the word bans are gone, and the word budgets of `noir/story`, `noir/seams` and `client/run/set-words` can go.
 - **R32.** 24 December: three sizes of text in Settings, and at the largest nothing lies over a number. That it is his **stands only in `client/shared/text` and `client/encounter/rule-slip`**; it goes into the code with its date.
 - **R33.** 24 December: a sign is found in the wiki by how it looks. `client/shared/wiki-looks`. The words also stand in `games/four-dollars/wiki/looks.ts`.
 
@@ -103,7 +103,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 - **B10.** 24 Dec. The button said END TURN while Mrs. Abernathy's hatchet was about to take the last man. `client/encounter/closes-then`.
 - **B11.** 23 to 25 Dec. Men came in with no sign at a door, came at once where "at the end of the enemy turn" was said, or stood under two signs and were counted twice. `client/encounter/announced` is the test for the class; `comes-now` and one case of `noir/act1-b2-cases` beside it.
 - **B12.** 25 Dec. With Smoked Glasses, which hide every move, an upgraded Telegraphed told the coming blow ("Gain 14 Block"). Six cards did. `noir/hidden-moves` is the test for the class.
-- **B13.** 20 to 24 Dec. A card in the hand said another number than it did: 3 three times and 4, 1, 1 landed; "Fill -2". `protocol/truth/properties`, `noir/any-symbol-on-him`, `noir/verify/pool-forms`. C3.
+- **B13.** 20 to 24 Dec. A card in the hand said another number than it did: 3 three times and 4, 1, 1 landed; "Fill -2". `protocol/truth/properties`, `noir/any-symbol-on-him`. C3.
 - **B14.** 23 and 24 Dec. What the page counts while it plays a turn ended elsewhere than the rules did (drunk from the start, crates one too high). `client/shared/folds`; the class is in `sim/tier0`.
 - **B15.** 4 Dec. An enemy nobody had seen was called "Enemy 3", and held symbols did not fly. `client/encounter/waves-held`.
 - **B16.** 3 Dec. After a Rest the board already showed the next day. `client/run/rest-tile`, `client/shared/replay-screens`.

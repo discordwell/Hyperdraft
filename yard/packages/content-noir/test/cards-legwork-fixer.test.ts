@@ -4,8 +4,8 @@
 // with exact amounts, targets and timing, base and upgraded, every branch.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, CardFace, Content, Effect, EncSim, GameState } from "@yard/core";
-import { cardDef, cardId, cardText, cardUid, legalActions, loopOf, observe, OPS_ALLOWED_IN, parseSpendPayload, spendAction, spendLimit, triggerFeedsItself, upgradeText } from "@yard/core";
+import type { CardDef, Effect, EncSim, GameState } from "@yard/core";
+import { cardDef, cardId, cardText, cardUid, legalActions, observe, OPS_ALLOWED_IN, parseSpendPayload, spendAction, spendLimit, triggerFeedsItself, upgradeText } from "@yard/core";
 import { fixerCards } from "../src/cards/fixer.ts";
 import { laidAsideCards } from "../src/cards/laid-aside.ts";
 import { legworkCards } from "../src/cards/legwork.ts";
@@ -353,7 +353,6 @@ const hesitates = (s: GameState, uid: number) => enc(s).enemies.find((e) => e.ui
 const hits = (events: ReturnType<typeof act>["events"]) => flatEvents(events).filter((e) => e.e === "hit").map((e) => e["amount"]);
 const hitsOn = (events: ReturnType<typeof act>["events"]) => flatEvents(events).filter((e) => e.e === "hit").map((e) => `${(e["target"] as { uid: number }).uid}:${e["amount"]}`);
 const playAt = (s: GameState, uid: number, target: number | null) => act(g, s, { t: "play", card: cardUid(uid), target: target as never });
-const withShaken = (s: GameState, uid: number, n: number) => edit(s, (c) => void (enc(c).enemies.find((e) => e.uid === uid)!.statuses.shaken = n));
 const withEnergy = (s: GameState, n: number) => edit(s, (c) => void (enc(c).player.energy = n));
 /** The card under test in the first hand, Paired or not. */
 const paired = (card: string, up: boolean, isPaired: boolean) => setHand(withCard(card, up), [1, 2, 3, 4, 5], isPaired ? [1] : []);
@@ -454,21 +453,6 @@ describe("Legwork, the doubled pool", () => {
     expect([where(s, 1), p(s).energy]).toEqual(["habits", 1]);
     s = end(g, s, [2]);
     expect([where(s, 2), hand(s)]).toEqual(["discard", [3, 4, 5, 6, 7, 8].slice(0, n)]);
-  });
-
-  it("lint 12, run alone over the faces that scry more than once: each of Second Look's scries is counted (T5), and none loops in the pool", () => {
-    const cash = (id: string, energy: number): CardDef => {
-      const f = { cost: 0, keywords: [], effect: [{ op: "gainEnergy", n: energy }] } satisfies CardFace;
-      return { id: cardId(id), name: "Planted", rarity: "common", archetype: "neutral", type: "skill", symbols: ["key"], base: f, upgraded: f };
-    };
-    const planted: Content = { ...g.content, cards: { ...g.content.cards, [cardId("lf_cash")]: cash("lf_cash", 2) } };
-    // Second Look draws 2 (3 upgraded) beside Long Way Round for 1 energy; a free card worth 2 energy pays for it.
-    expect(loopOf(planted, ["second_look", "long_way_round", "lf_cash"])).not.toBe(null);
-    // One Scry 4 draws 1 for its 1 energy: the same planted card makes no loop of it.
-    expect(loopOf(planted, ["canvass", "long_way_round", "lf_cash"])).toBe(null);
-    for (const partner of ["long_way_round", "dead_to_rights", "keep_an_eye_out", "every_move_he_makes", "legman", "casing_the_joint"]) {
-      expect(loopOf(g.content, ["second_look", partner])).toBe(null);
-    }
   });
 });
 

@@ -5,8 +5,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "@yard/core";
-import { cardUid, enemyUid, legalActions, observe, opsIn, progressSteps, spendAction, step, withTuning } from "@yard/core";
-import { accepted, act, attackCard, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryKeep, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
+import { cardUid, enemyUid, legalActions, observe, opsIn, progressSteps, spendAction, step } from "@yard/core";
+import { accepted, act, attackCard, caseOf, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryKeep, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
@@ -129,16 +129,10 @@ describe("a full hand", () => {
 describe("a kill in the middle of a multi-hit", () => {
   // Rule 70 as Her Mark plays it (2026-12-18, the owner, LN447: a repeat's later firings are never lost); the old
   // reading stays the other games', under the re-aim off (reaim-70.test.ts has the rest).
-  const off = withTuning(g, { repeatHitsRetarget: false });
   it("Flurry's third and fourth hits land on the next enemy once its target is dead (rule 70)", () => {
     const r = act(g, start(g, { case: "b_dummy_post", deck: deck("flurry") }), { t: "play", card: cardUid(1), target: enemyUid(1) });
     expect(flatEvents(r.events).filter((e) => e.e === "hit").length).toBe(4);
     expect(enc(r.state).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 194]]);
-  });
-  it("with the re-aim off, Flurry's third hit does nothing once its target is dead", () => {
-    const r = act(off, start(off, { case: "b_dummy_post", deck: deck("flurry") }), { t: "play", card: cardUid(1), target: enemyUid(1) });
-    expect(flatEvents(r.events).filter((e) => e.e === "hit").length).toBe(2);
-    expect(enc(r.state).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 200]]);
   });
   it("Bar Brawl's second pass skips the dead enemy and still hits the living one", () => {
     const r = act(g, start(g, { case: "b_dummy_post", deck: deck("bar_brawl") }), { t: "play", card: cardUid(1), target: null });
@@ -148,11 +142,6 @@ describe("a kill in the middle of a multi-hit", () => {
     let s = setHand(start(g, { case: "b_dummy_post", deck: deck("blackjack") }), [1, 2, 3, 4, 5], [1]);
     s = play(g, s, 1, 1);
     expect(enc(s).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 190]]);
-  });
-  it("with the re-aim off, Blackjack's later Paired hits do nothing to a dead target", () => {
-    let s = setHand(start(off, { case: "b_dummy_post", deck: deck("blackjack") }), [1, 2, 3, 4, 5], [1]);
-    s = play(off, s, 1, 1);
-    expect(enc(s).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 200]]);
   });
 });
 

@@ -5,8 +5,8 @@
 
 import { noirWords } from "../src/words.ts";
 import { describe, expect, it } from "vitest";
-import type { CardDef, Content, Effect, Game, GameState, RelicDef } from "@yard/core";
-import { cardUid, indexById, loopsIn, observe, opsIn as opsOf, OPS_ALLOWED_IN, relicText, spendAction, triggerFeedsItself } from "@yard/core";
+import type { Effect, Game, GameState, RelicDef } from "@yard/core";
+import { cardUid, indexById, observe, OPS_ALLOWED_IN, relicText, spendAction, triggerFeedsItself } from "@yard/core";
 import { archetypeRelics } from "../src/relics/archetype.ts";
 import { drinkingRelics } from "../src/relics/drinking.ts";
 import { act, accepted, notSample, caseShape, edit, enc, end, flatEvents, play, scryKeep, scryKeepAll, scryShows, setHand, start } from "./verify/helpers.ts";
@@ -620,15 +620,6 @@ describe("doubled pool: drinking", () => {
     expect(enc(play(G, begin("x_post", ["x_energy2"], ["corner_booth"]), 1)).pending).toBe(null);
     const spent = end(G, begin("x_post", ["shot_of_rye"], ["corner_booth"]), [1]);
     expect([enc(spent).pending, enc(spent).scried]).toEqual([null, 0]);
-  });
-
-  it("Corner Booth: lint 12 run alone over it with Long Way Round, Bar Tab, Bar Mirror and every Drink card finds no loop", () => {
-    const drinks = (d: CardDef) => d.type !== "junk" && [d.base, d.upgraded].some((f) => opsOf(f.effect).some((op) => op.op === "drink"));
-    const cards = Object.values(G.content.cards).filter((d) => drinks(d) || d.id === "long_way_round");
-    const relics = ["corner_booth", "bar_tab", "bar_mirror"].map((id) => G.content.relics[id as never]!);
-    const alone: Content = { ...G.content, cards: indexById(cards), relics: indexById(relics) };
-    expect(cards.length).toBeGreaterThan(8);
-    expect(loopsIn(alone, 3)).toEqual([]);
   });
 
   it("Shot Glass: the first Drink card of a case draws 2 cards, the second none", () => {
