@@ -298,7 +298,7 @@ export const sundayBest = part({
 const cuts = (c: C, a: Hand): number => (a.memo["cut"] === c.s.turn ? Number(a.memo["cuts"]) : 0);
 export const goodSilver = part({
   id: "goodSilver", name: "Flaying Edge", family: "taken", rarity: "uncommon", looks: "claw", grip: 2, places: 1, n: { x: 2, more: 3, pull: 1 },
-  text: "Each hurt to the ship it holds takes {x} more hull for each hand on it.",
+  text: "Each hurt to the ship it holds takes {x} more hull for each hand on it. All squeezes as the turn ends are one hurt.",
   job: "pays for how often, not how hard",
   on: { hurts: (c, _a, n, x, f) => (x > 0 ? x + n.x * c.holders(f.id).length : x) },
   own: {

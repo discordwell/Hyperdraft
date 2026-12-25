@@ -23,7 +23,7 @@ export const sentence = foe({
   hard: {
     pieces: 7, n: { blocks: 14, block: 26 },
     // These words (asked for so, 2026-12-24).
-    text: "It falls on you on the {once:nth} turn, and again {after:word} turns later, each time with a {share:nth} of the hull it has left. The second fall breaks it. Until then it breaks in {pieces:word} pieces, one a turn at most. Blocks come loose that you can throw back.",
+    text: "It falls on you on the {once:nth} turn, and again {after:word} turns later, each time with a {share:nth} of the hull it has left. The second fall breaks it. Until then a turn breaks at most one of the {pieces:word} pieces of its hull. Blocks come loose that you can throw back.",
   },
   plan: (f, turn, _roll, n): readonly Act[] => {
     // The second counts from the first: put off, that one came two turns before it, and that ended whoever had put it off (counted 2026-12-24).

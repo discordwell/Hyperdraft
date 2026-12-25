@@ -152,7 +152,7 @@ export const everythingInItsPlace = foe({
     pieces: 5,
     n: { both: 2, most: 3, shuts: 2, turns: 2 },
     // These words (asked for so, 2026-12-24); what it shuts in, that a broken one strikes and that there are always so many, 2026-12-25.
-    text: "The {lit:word} open shutters strike, even if you break them. Then the next ones open, but never one a hand holds shut. If fewer than {most:word} are left, others come as the turn ends. It breaks in {pieces:word} pieces, one a turn at most. As the turn ends, it shuts in the {shuts:word} strongest hands on it: for {turns:word} turns they stay there and do nothing. Nothing shoves it.",
+    text: "The {lit:word} open shutters strike, even if you break them. Then the next ones open, but never one a hand holds shut. If fewer than {most:word} are left, others come as the turn ends. Its hull is {pieces:word} pieces, and a turn breaks one at most. As the turn ends, it shuts in the {shuts:word} strongest hands on it: for {turns:word} turns they stay there and do nothing. Nothing shoves it.",
     plan: (_f, _turn, _roll, n): readonly Act[] => Array.from({ length: n.shuts }, (): Act => ({ t: "shutsIn", always: true })),
     // Which of your best hands do you leave on it? Its wall loses one block a turn, whatever is on it (asked for so, 2026-12-25).
     does: { shutsIn: { text: "Shuts in the strongest hands on it.", run: (c, f, n, act) => { const a = c.hand(act.id ?? null); if (a?.on === f.id && a.stuck === null) { c.stick(a, f); c.out(a, n.turns + 1); } } } },

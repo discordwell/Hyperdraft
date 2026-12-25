@@ -20,8 +20,8 @@ export const asItComes = (f: SeenFoe, turn: number, roll: Roll, n: { readonly ba
   (turn === (f.since ?? 1) ? row(roll, n.bays, n.hit).map((a): Act => ({ ...a, always: true })) : row(roll, 1, n.hit)).map((a) => ({ ...a, blunt: true }));
 /** Wording asked for so, 2026-12-25. */
 export const AS_IT_COMES = "As it comes it strikes {bays:word} bays side by side, caught or not. After that it strikes one.";
-/** For a ship with `pieces`. */
-export const IN_PIECES = "It breaks in {pieces:word} pieces, one a turn at most.";
+/** For a ship with `pieces`. "It breaks in five pieces" was read as something that falls off it (found 2026-12-25). */
+export const IN_PIECES = "Its hull is {pieces:word} pieces, and a turn breaks one at most.";
 
 /** An act that goes on though the ship is caught where `goes` is 1: on Hard (asked for so, 2026-12-24). */
 export const goesOn = (n: { readonly goes: number }, a: Act): Act => (n.goes === 1 ? { ...a, always: true } : a);

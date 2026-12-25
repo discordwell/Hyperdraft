@@ -298,7 +298,7 @@ const lance = (c: C, a: Hand, n: { readonly x: number; readonly more: number; re
 export const looseOne = part({
   id: "looseOne", name: "Twin Lance", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { x: 2, more: 3, half: 2 },
   // Harder for each hand on that ship, where every grab was the same small hit: hands belong on one ship (asked for so, 2026-12-24).
-  text: "Each time another hand grabs a ship, this one hits that ship for {x}, and for {more} more for each hand that was on it already.",
+  text: "Empty or not, each time another hand grabs a ship, this one hits that ship for {x}, and for {more} more for each hand that was on it already.",
   job: "moves when the others do, and hardest where they gather",
   on: { otherGrab: (c, a, n, b, id) => { const f = c.foe(id); if (f && !a.limp) c.hurt(f, lance(c, a, n, c.holders(id).filter((h) => h.id !== b.id).length), a); } },
   own: { name: "Half Release", grip: 3, text: "It hits harder by half the number of a container, wreck or missile it holds." },

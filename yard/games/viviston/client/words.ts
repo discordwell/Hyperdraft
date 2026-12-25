@@ -115,8 +115,8 @@ export const CHART = {
   helps: (n: number): string => (n <= 0 ? "None is left to help in the last fight." : n === 1 ? "It helps in the last fight." : "Every light left helps in the last fight."),
   // The dark shape before the city, whose name is not said before it is met (asked for so, 2026-12-24).
   before: { title: "The last ship before the city", line: "It puts out a light each day." },
-  /** On Hard: these words (asked for so, 2026-12-24). */
-  behind: { title: "Another behind it", line: "It comes when the first one breaks." },
+  /** On Hard. Read as one that joins the same fight, and hands and wrecks were saved up for it (found 2026-12-25). */
+  behind: { title: "Another behind it", line: "When the first one breaks, a new fight begins with this one. All your hands are back in the deck, and wrecks you held are gone." },
   /** Two of the same are two: the second is for the fight after the next (asked for so, 2026-12-24). */
   times: { title: (n: number): string => `The next ${n} fights`, line: (n: number): string => (n === 2 ? "You have this twice: the fight after the next begins so too." : `You have this ${n} times: each of the next ${n} fights begins so.`) },
   first: (name: string): string => `The way there passes ${name}. You stop there first.`,
@@ -230,7 +230,7 @@ export const PORT = {
 } as const;
 export const QUIET = {
   title: "The drift", costs: (d: number): string => `takes ${days(d)}`,
-  heal: { title: "Lie still", gives: (n: number): string => `+${n} blood` }, further: { title: "Make a part better", line: "One part, in one of two ways." }, grow: { title: "Grow a new part", line: (n: number): string => `One of ${n} of your own, better already.` }, leave: "Go on",
+  heal: { title: "Lie still", gives: (n: number): string => `+${n} blood` }, further: { title: "Make a part better", line: "One part, in one of two ways." }, grow: { title: "Grow a new part", line: (n: number): string => `One of ${n} of your own, better already. You see them once the time is spent.` }, leave: "Go on",
 } as const;
 export const GRAVES = {
   title: "A wreck field", held: (held: number, all: number): string => `${held} of ${all} hands full`, done: "Take them", /** What is taken hangs in her hands already (asked for so, 2026-12-23). */ on: "Go on", nothing: "Take nothing", lift: "Lift", down: "Put down",
