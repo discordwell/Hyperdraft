@@ -505,11 +505,12 @@ def guards_main(s: Site, r: Any, p: dict) -> tuple:
         guard = _site(s, spot)
         full = len(laid)
         bonus = 1 - s.lay_cost()
-        come = p.get("warm", 0.0) * (len(s.won[THIEVES]) if any(cards[x].key == "ward" for x in s.table[GUARDS]) else 0)
+        # behind The Aftercare Ward a card comes in with this much heat, and Hard's guards know that each saves them an action (2026-12-24)
+        warm = len(s.won[THIEVES]) if "warm" in p and any(cards[x].key == "ward" for x in s.table[GUARDS]) else 0
         for c in monsters:
             card = cards[c]
             offer(p["moncell"] - p["wide"] * full + .35 * min(guard, 4) - p["bare"] * (guard < 1) * card.worth * .5
-                  - .15 * card.need + min(come, p.get("warm", 0.0) * card.need) + bonus, ("lay", c, spot))
+                  - .15 * card.need + (p["warm"] * min(warm, card.need) if warm else 0.0) + bonus, ("lay", c, spot))
         if rnd() < p["lie"]:
             lies = [c for c in hand if cards[c].kind != MONSTER]
             if lies:
