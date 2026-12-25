@@ -45,6 +45,11 @@ it("leaves a number clear of the stamp that comes down with it, on a thing out o
   const marks = (m: string, of: string) => [...m.matchAll(new RegExp(`${of}="e1"[^>]*style="([^"]*)"`, "g"))].map(([, s]) => ({ y: px(s!, "top"), h: px(s!, "height") }));
   // The shell's stamp: its size by the mark it comes down on, and its foot 6 px over that (packages/shell/src/stage/fx/fx.ts).
   const stamp = (m: { readonly y: number; readonly h: number }) => ({ foot: m.y - 6, head: m.y - 6 - Math.max(28, Math.min(48, m.h * 1.4)) });
+  // Nor on its next move's sign, which stands 4 px over its head. Regression (filmed on a phone, 2026-12-23).
+  for (const tall of [60, 80, 100, 130, 200, 300]) {
+    const [by] = marks(renderToStaticMarkup(createElement(NumbersOf, { figure: "e1", box: { x: 400, y: 200, w: 120, h: tall } })), "data-numbers-of");
+    expect(stamp(by!).head, `${tall} tall`).toBeGreaterThanOrEqual(200);
+  }
   const burst = numberPx("heal", 63, 300), size = { w: 90, h: burst * 0.9 };
   for (const tall of [130, 200, 300]) {
     const m = renderToStaticMarkup(createElement(NumbersOf, { figure: "e1", box: { x: 400, y: 200, w: 120, h: tall } }));
