@@ -4,7 +4,7 @@ import { played } from '../../beats';
 import { fatesOf } from '../../kit/compare';
 import { insideOf } from '../../Log';
 import { tellingOf } from '../../pace';
-import type { Move, Step } from '../../types';
+import type { Beat, Move, Step } from '../../types';
 import { armored, soonOf } from './beats';
 import type { Side } from './board';
 import minecraft from './index';
@@ -13,6 +13,8 @@ import sound from './sound';
 import type { McBoard } from './board';
 
 type Told = Record<string, unknown>;
+/** What the world alone says of a moment (beats.ts, for World.tsx). */
+type Moment = Beat & { bed?: object | null; breaks?: boolean; last?: boolean; card?: string; block?: string; lands?: string };
 const HILLS = 1;
 const step = (board: McBoard, by: 'you' | 'foe', beats: Told[], more: object = {}) => ({ ...page.steps[0], n: 1, by, kind: 'strike', board, beats, ...more }) as unknown as Step<McBoard>;
 /** The moments of the step that leads from `before` to `after`: what each is, what is heard in it, and the board as it stands then. */
@@ -22,7 +24,7 @@ function told(before: McBoard, beats: Told[], more: { by?: 'you' | 'foe'; after?
   return played(all, before, minecraft.beat as never).map(({ beat, board }) => {
     const heard = (sound.hears({ is: 'beat', step: all, beat, before: was, after: board as McBoard, theirs: by === 'foe', usual: [] }) ?? []).map((c) => c.voice);
     const now = was = board as McBoard;
-    return { ...beat, heard, board: now, mobs: [now.lanes[HILLS].you.mobs, now.lanes[HILLS].foe.mobs], left: (id: string) => now.cards[id].health };
+    return { ...(beat as Moment), heard, board: now, mobs: [now.lanes[HILLS].you.mobs, now.lanes[HILLS].foe.mobs], left: (id: string) => now.cards[id].health };
   });
 }
 /** How long the moments of a step of theirs last after so much of their turn has been waited for, in ms at the common pace. */
