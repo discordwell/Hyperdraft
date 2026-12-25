@@ -1,10 +1,12 @@
 // The session driver: `pnpm play:session <command> --dir D ...`. A model
 // player plays a whole run through it, one shell call per batch of actions.
 //
-//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM]   start a run in D
+//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM] [--knows page|all]   start a run in D
+//                                       (whoever plays it must not see this command: its seed says what comes)
 //                                       (the game by its manifest, default four-dollars; NAME: one of the game's
 //                                       tunings, default its own; --arm: an arm of a fork of the game's bible/forks.json,
-//                                       its content paths set, so a player seat plays every arm, ask beast T5-armplay)
+//                                       its content paths set, so a player seat plays every arm, ask beast T5-armplay; --knows: what look and weigh go by,
+//                                       only what the pages of this run have shown, or the wiki too, which is the default)
 //   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
 //   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles)
 //   story   --dir D                     reprint the last day's story (office-and-city.md §9.3)
@@ -52,6 +54,7 @@ import {
   record,
   recordRejection,
   gitCommit,
+  hiddenIn,
   writeSessionRunLog,
   replay,
   replayKeys,
@@ -127,7 +130,7 @@ function withArm(p: Played, a: Args): Played {
 }
 
 const USAGE = `usage:
-  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM]
+  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM] [--knows page|all]
   session act     --dir D [--brief] "<command>; <command>; ..."
   session show    --dir D [--brief] [--all]
   session story   --dir D
@@ -160,7 +163,7 @@ function parseArgs(argv: readonly string[]): Args {
   const rest: string[] = [];
   for (let i = 0; i < tail.length; i++) {
     const a = tail[i]!;
-    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--game" || a === "--tuning" || a === "--fights" || a === "--arm") {
+    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--game" || a === "--tuning" || a === "--fights" || a === "--arm" || a === "--knows") {
       const v = tail[++i];
       if (v === undefined) throw new UsageError(`${a} needs a value`);
       values.set(a, v);
@@ -202,11 +205,12 @@ function printScreen(game: Game, dir: string, state: GameState, line: number, br
 
 function cmdNew(a: Args, p: Played): void {
   const runSeed = integer(a.values.get("--seed"), "--seed", 0xffffffff);
-  const tuning = a.values.get("--tuning");
+  const tuning = a.values.get("--tuning"), knows = a.values.get("--knows") ?? "all";
+  if (knows !== "page" && knows !== "all") throw new UsageError(`--knows takes page or all: "${knows}"`);
   const { meta, state } = newSession(p.game, p.id, runSeed, a.flags.has("--hard") ? "hard" : "regular", tuning);
-  createStore(a.dir, meta, state);
+  createStore(a.dir, knows === "all" ? meta : { ...meta, knows }, state);
   const game = gameOf(p, meta);
-  out(`New run: seed ${runSeed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${namedTuningOf(game)?.title.toLowerCase() ?? meta.tuning}`}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
+  out(`New run: ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${namedTuningOf(game)?.title.toLowerCase() ?? meta.tuning}`}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
   out("");
   // The run opens on the pack's introduction, as the text game's and the shell's do, so a seat never meets the story cold.
   const intro = renderIntro(game.content.intro);
@@ -330,7 +334,7 @@ const whereText = (w: Where): string => `act ${w.act} day ${w.day}, HP ${w.hp}, 
 
 function cmdReplayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[]): void {
   const r = replayKeys(game, meta, lines);
-  out(`Replayed lines 1 to ${r.replayed} of ${lines.length} from seed ${meta.seed} by their keys alone, with no hash checked.`);
+  out(`Replayed lines 1 to ${r.replayed} of ${lines.length} by their keys alone, with no hash checked.`);
   out(r.drift === null ? "The rebuilt run stood where the log did before every line." : `Before line ${r.drift.line} the run stands elsewhere: logged ${whereText(r.drift.logged)}; now ${whereText(r.drift.now)}.`);
   if (r.stop !== null) out(`Stopped at ${r.stop}.`);
   out("");
@@ -344,9 +348,9 @@ function cmdReplay(a: Args, p: Played): void {
   if (a.flags.has("--keys")) return cmdReplayKeys(game, meta, lines);
   const to = a.values.has("--to") ? integer(a.values.get("--to"), "--to", lines.length) : lines.length;
   const state = replay(game, meta, lines, { to });
-  out(`Replayed lines 1 to ${to} of ${lines.length} from seed ${meta.seed}: every hash matches.`);
+  out(`Replayed lines 1 to ${to} of ${lines.length} from the start: every hash matches.`);
   if (to === lines.length) {
-    const path = join(a.dir, FILES.state);
+    const path = join(hiddenIn(a.dir), FILES.state);
     const onDisk = existsSync(path) ? stateHash(JSON.parse(readFileSync(path, "utf8")) as GameState) : "missing";
     if (onDisk !== stateHash(state)) throw new ReplayError(`${FILES.state} (${onDisk}) does not match the replayed state (${stateHash(state)})`);
     out(`${FILES.state} matches the replayed state (${stateHash(state)}).`);
@@ -360,13 +364,15 @@ function cmdTurns(a: Args, p: Played): void {
   const fights = a.values.get("--fights");
   const tiers = fights === undefined ? undefined : new Set(fights.split(",").filter((t) => t !== ""));
   const lines = readLog(a.dir);
-  out(`Run ${meta.seed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${meta.tuning}`}: ${lines.length} actions, replayed with every hash checked.`);
+  out(`Run on ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${meta.tuning}`}: ${lines.length} actions, replayed with every hash checked.`);
   for (const l of turnRecord(p.game, meta, lines, tiers === undefined ? {} : { tiers })) out(l);
 }
 
 function cmdSummary(a: Args, p: Played): void {
   const meta = readMeta(a.dir);
-  out(JSON.stringify(summarize(gameOf(p, meta), meta, readLog(a.dir), readRejections(a.dir).length), null, 2));
+  const { seed, ...rest } = summarize(gameOf(p, meta), meta, readLog(a.dir), readRejections(a.dir).length);
+  // Whoever still plays could begin the same run again beside it and see what comes.
+  out(JSON.stringify(rest.result === "in progress" ? rest : { seed, ...rest }, null, 2));
 }
 
 function cmdCheck(a: Args, p: Played): boolean {
