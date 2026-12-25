@@ -60,6 +60,7 @@ export class StageDriver {
         this.director.nextOn = this.nextOn(d, c.event.target);
         this.director.nextBlow = next.his;
       }
+      if (c.t === "event" && c.event.e === "arrived") this.director.nextOn = this.nextOn(d, { unit: "enemy", uid: c.event.enemy });
       this.director.asks = this.open !== null;
       cue(this.director, t, dur);
     }

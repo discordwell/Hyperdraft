@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import type { CardId, CardUid, EncounterState, GameState } from "@yard/core";
+import type { CardId, CardUid, EncounterState, GameState, StepKey } from "@yard/core";
 import { createCard, parseSpendPayload } from "@yard/core";
 import { firstTurnState, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
@@ -124,11 +124,46 @@ describe("his own blows", () => {
     expect(step).toBeLessThan(0.25);
   });
 
+  // Regression (2026-12-25): the Duchess goes for whoever comes in, and struck them at the picture's edge, black shapes yet on
+  // their way, with their number on his own chest.
+  it("wait for whoever comes in until he stands in his place and in his light", () => {
+    const m = fight("the_mayors_special", { relics: ["duchess"] }, (enc, state) => {
+      enc.progress.first = "through_the_gun_car" as StepKey;
+      enc.piles.hand = [];
+      for (let i = 0; i < 3; i++) has(state, enc, "jab", "hand");
+      state.run.hp = state.run.maxHp = 900;
+    });
+    const d = m.driver()!.director;
+    let struck = 0;
+    for (let turn = 0; turn < 6 && struck === 0; turn++) {
+      const ends = legalOf(m.store.getSnapshot().obs, "endTurn");
+      expect(m.store.press([...ends].sort((a, b) => parseSpendPayload(b.action.payload)!.spend.length - parseSpendPayload(a.action.payload)!.spend.length)[0]!.key)).toBeNull();
+      const came = new Set<number>(), was = new Map<number, number>();
+      let seen = m.cues.length;
+      for (let i = 0; i < 1500 && m.store.getSnapshot().busy; i++) {
+        m.run(16);
+        for (; seen < m.cues.length; seen++) {
+          const { cue } = m.cues[seen]!.d;
+          if (cue.t !== "event") continue;
+          if (cue.event.e === "arrived") came.add(cue.event.enemy);
+          if (cue.event.e !== "hit" || cue.blow?.by !== "you" || cue.event.target.unit !== "enemy" || !came.has(cue.event.target.uid)) continue;
+          struck++;
+          const { uid } = cue.event.target;
+          expect(d.rigs.get(uid)!.slot.at(m.now())).toBeCloseTo(was.get(uid)!, 0);
+          expect(m.look(uid, m.now())).toMatchObject({ value: 1, alpha: 1 });
+        }
+        for (const uid of came) if (d.rigs.has(uid)) was.set(uid, d.rigs.get(uid)!.slot.at(m.now()));
+      }
+      m.settle();
+    }
+    expect(struck).toBeGreaterThan(0);
+  });
+
   // Regression (2026-12-25): a step worked with his Boot, which is painted as his fist, had him run to the nearest man and lay it
   // in his chest, with no sound, no number and nobody hurt; and one done to a thing he punched.
   it.each([["the_mayors_special", "through_the_gun_car"], ["ring_the_bell", "ring_the_bell"]])("are all his fist is for: what he spends on a step of %s, he does without it", (id, step) => {
     const m = fight(id, {}, (enc, state) => {
-      enc.progress.first = step as typeof enc.progress.first;
+      enc.progress.first = step as StepKey;
       enc.piles.hand = [];
       for (let i = 0; i < 2; i++) has(state, enc, "jab", "hand");
     });

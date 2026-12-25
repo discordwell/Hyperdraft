@@ -71,6 +71,12 @@ export const LAST_CONTACT = 540;
  * the picture as the first one's back touched the floor.
  */
 export const LIES_SEEN = FALL_LANDS_MS + 620;
+/**
+ * Whoever comes in is struck by nothing of yours sooner than this after he sets out: he is in his place and in his light
+ * first (stage/director.ts `walkIn`). Regression (2026-12-25): men were struck at the picture's edge, black shapes yet, with
+ * their number on the detective's own chest.
+ */
+export const COMES_FIRST = 500;
 
 /**
  * `dur`: how long the event's motion runs. `gap`: how long until the next cue
