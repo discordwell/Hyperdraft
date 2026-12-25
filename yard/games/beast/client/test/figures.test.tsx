@@ -7,7 +7,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import * as THREE from "three";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
@@ -15,6 +15,7 @@ import { open } from "../../../../packages/shell/node/figures.ts";
 import { figureOf as readFigure, type Figure } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
+import { act } from "../../../../packages/shell/test/acted.ts";
 import { Knot } from "../../../../packages/shell/test/mounted.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { RISEN } from "../../content/act3/index.ts";
@@ -27,7 +28,6 @@ import { bodies, landsAt, roomOf } from "../aim.ts";
 import { cagedLines } from "../shares.ts";
 import { ROOMS, figureDrawn, figureScale, look } from "../art.tsx";
 import { DRESS } from "../dress.tsx";
-import { counted } from "../engine.tsx";
 import { ringAround } from "../fight.tsx";
 import client from "../index.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
@@ -60,7 +60,7 @@ import { wearBodies } from "./body-files.ts";
 import { MIDDLE, UNIT, drawnOf, pointsOf } from "./drawn.ts";
 import { caughtPart, press } from "./rooms.ts";
 import { FINE, alike, covered, maskOf } from "./outline-of.ts";
-import { boxAt, storeAt } from "./page.tsx";
+import { boxAt, plainly, storeAt } from "./page.tsx";
 import { BY_RULE, COMMAND, KEYS, writeTables } from "./tables.ts";
 
 const WRITES = process.env["TABLES"] === "write";
@@ -416,8 +416,6 @@ describe.skipIf(WRITES)("the figures", () => {
 describe.skipIf(WRITES)("where a fight stands them", () => {
   const BOXES = ([["desk", 1728, 934], ["desk", 1440, 900], ["phone", 844, 390], ["phone", 667, 331]] as const).map(([form, w, h]) => ({ size: `${w}x${h}`, box: boxAt(form, { w, h }) }));
   const TWO = [BOXES[0]!, BOXES[2]!];
-  /** The page's state with no word of what each card would do: nobody stands otherwise for it. */
-  const plainly = { ...client, engine: { ...client.engine, observe: counted } } as unknown as typeof client;
   const modelOf = (state: unknown): Model => storeAt(state, plainly).getSnapshot().model as unknown as Model;
   const enemiesOf = (m: Model): ReadonlyMap<number, string> => new Map([...encounterOf(m.obs)!.enemies.map((e) => [e.uid as unknown as number, e.enemy as string] as const), ...comingOf(m).map((c) => [c.uid, c.enemy] as const)]);
   /** As many as any room holds, each of another role. */
@@ -428,9 +426,12 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
     return { name: `${id} on ${difficulty}`, m, at: difficulty === "regular" ? [BOXES[0]!, BOXES[3]!] : [BOXES[1]!, BOXES[2]!] };
   }));
 
+  /** A fight as it stands at one size: what is on the stage, and where everything is. */
+  const stood = (m: Model, box: DesignBox) => ({ m, scene: sceneWith(DRESS)(m, box)!, l: fightLayout(DRESS, m, box)! });
+  type Stood = ReturnType<typeof stood>;
   /** Who is drawn past an edge of the picture, by how many px, and whose plate or next move is not at its feet and inside it. */
-  function cut(m: Model, box: DesignBox): readonly string[] {
-    const scene = sceneWith(DRESS)(m, box)!, l = fightLayout(DRESS, m, box)!, { w } = scene.rect;
+  function cut({ scene, l }: Stood): readonly string[] {
+    const { w } = scene.rect;
     // The side door as it swings open too, for whoever waits at it.
     const off = scene.figures.filter((f) => !l.fallen.some((x) => x.figure === f.id)).flatMap((f) => (f.art === SIDE_DOOR ? [f.art, stanced(f.art, "let_in")] : [f.art]).flatMap((art) => {
       const { left, right, up } = drawnOf(art), past = Math.max(left * f.height - f.feet.x, f.feet.x + right * f.height - w, up * f.height - f.feet.y);
@@ -443,8 +444,8 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
     return [...off, ...signs];
   }
   /** Whatever of a boss is drawn outside the ring round it, by more than a px. */
-  function outOfRing(m: Model, box: DesignBox): readonly string[] {
-    const scene = sceneWith(DRESS)(m, box)!, l = fightLayout(DRESS, m, box)!, enemies = enemiesOf(m), body_ = bodies(l, scene, (uid) => enemies.get(uid) ?? "", game), phone = (l as Partial<PhoneFightLayout>).phone;
+  function outOfRing({ m, scene, l }: Stood): readonly string[] {
+    const enemies = enemiesOf(m), body_ = bodies(l, scene, (uid) => enemies.get(uid) ?? "", game), phone = (l as Partial<PhoneFightLayout>).phone;
     return scene.figures.flatMap((f) => {
       const t = l.things.find((x) => x.figure === f.id), own = body_.get(f.id);
       if (own === undefined || t?.stand !== "loose" || figureDrawn(f.art) === null) return [];
@@ -455,7 +456,7 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
   }
   const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   /** Whoever of those on the floor is off it or lies across somebody who stands: each thing as far right as it leans before a blow (nobody at the side door does) and in the cell it would be shut in too, and the cage. */
-  function across(m: Model, l: FightLayout): readonly string[] {
+  function across({ m, l }: Stood): readonly string[] {
     const enemies = enemiesOf(m), enemy = (uid: number): string => enemies.get(uid) ?? "", out = l.things.filter((t) => t.stand !== "cage");
     const upright: readonly (readonly [string, Rect])[] = [
       ["he", l.hero.box], ["the cage", l.cage], ...l.things.map((t) => [t.figure, t.box] as const),
@@ -477,9 +478,9 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
     for (const { name, m: of, at } of FIGHTS) {
       const m = of();
       for (const { size, box } of at) {
-        const l = fightLayout(DRESS, m, box)!;
-        if (l.fallen.length > 0) lain.set(size, (lain.get(size) ?? 0) + 1);
-        wrong.push(...[...cut(m, box), ...outOfRing(m, box), ...across(m, l)].map((x) => `${name}, ${size}: ${x}`));
+        const at = stood(m, box);
+        if (at.l.fallen.length > 0) lain.set(size, (lain.get(size) ?? 0) + 1);
+        wrong.push(...[...cut(at), ...outOfRing(at), ...across(at)].map((x) => `${name}, ${size}: ${x}`));
       }
     }
     expect(wrong.slice(0, 20), String(wrong.length)).toEqual([]);
@@ -492,7 +493,7 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
     for (const key of Object.keys(THINGS)) {
       const three = modelOf(foeFight([key, key, key], ["duck"]).s), m = modelOf(foeFight([key], ["duck"]).s), enemies = enemiesOf(m);
       for (const { size, box } of TWO) {
-        wrong.push(...outOfRing(three, box).map((x) => `3 of ${key}, ${size}: ${x}`));
+        wrong.push(...outOfRing(stood(three, box)).map((x) => `3 of ${key}, ${size}: ${x}`));
         const scene = sceneWith(DRESS)(m, box)!, l = fightLayout(DRESS, m, box)! as PhoneFightLayout, t = l.things.find((x) => x.stand === "loose"), f = scene.figures.find((x) => x.id === t?.figure);
         if (t === undefined || f === undefined || figureDrawn(f.art) === null) continue;
         const room = roomOf(l, box.form === "phone" ? l.hand.y : l.bandTop, bodies(l, scene, (uid) => enemies.get(uid) ?? "", game)), { right, up } = drawnOf(f.art);

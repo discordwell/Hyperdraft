@@ -4,7 +4,7 @@
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
-import { createLog, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { createLog, makeMap, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
@@ -30,7 +30,13 @@ import { FORMS, boxAt, local, pageOf, storeAt, tagged, words } from "./page.tsx"
 import { stand } from "./stand.tsx";
 
 const DUCKS = Array.from({ length: 6 }, () => ({ card: kindId("duck"), upgraded: false, tier: 0 as const }));
-const room = (id: CaseId, difficulty: "regular" | "hard" = "hard", n = 1): GameState => encounterState(pack, { caseId: id, difficulty, soured: false, deck: DUCKS, relics: [], flags: [], hp: 70 } as never, n);
+const plans = new Map<number, GameState["run"]["map"]>();
+const room = (id: CaseId, difficulty: "regular" | "hard" = "hard", n = 1): GameState => {
+  const s = encounterState(pack, { caseId: id, difficulty, soured: false, deck: DUCKS, relics: [], flags: [], hp: 70 } as never, n), { act } = s.run;
+  // One plan for each act: a fight that is won draws up its own where the run has none, and most of the time went on that.
+  s.run.map = plans.get(act) ?? plans.set(act, makeMap(pack, s.run, act)).get(act)!;
+  return s;
+};
 type Setup = { readonly block?: number; readonly bars?: number; readonly hp?: number; /** The first so many of those who can be put in the cage. */ readonly caged?: number; readonly nerve?: number };
 const given = (s: GameState, x: Setup): GameState => edit(s, (es, cage) => {
   es.run.hp = x.hp ?? 900;
@@ -45,8 +51,9 @@ const end = (s: GameState, payload = "press"): GameState => {
   if (!r.ok) throw new Error("refused");
   return r.state;
 };
+const turns = new WeakMap<GameState, CageTurn>();
 /** The turn as the page has it, but for what each card would do. */
-const turn = (s: GameState): CageTurn => turnFrom(pack, s, observe(pack, s), false)!;
+const turn = (s: GameState): CageTurn => turns.get(s) ?? turns.set(s, turnFrom(pack, s, observe(pack, s), false)!).get(s)!;
 /** What stands under one end's key, in words. */
 const under = (page: string, payload: string): string => {
   const from = page.indexOf(`<span data-end-under="${payload}"`);

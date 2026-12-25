@@ -5,7 +5,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Action, bossesOf, caseSlots, foldEvents, type GameEvent, type GameState, NEW_PROFILE, newRun, playerEvents, playerView, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";
@@ -14,6 +14,7 @@ import type { ActionKey, Beat, Block, GameShape, Log, MotionLevel, Replayer, Rep
 import { createReplayer, type Laid, layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
 import { TIP_PRESS_MS } from "../../../../packages/shell/src/ui/hold.ts";
+import { act } from "../../../../packages/shell/test/acted.ts";
 import { fakeReplayer, ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { type Knot, mounted } from "../../../../packages/shell/test/mounted.ts";
 import { fallenIn } from "../../art/fallen.ts";
@@ -276,11 +277,12 @@ describe("the page he leaves", () => {
   }
   const kindOf = (o: BeastObs, a: Action): string => `${o.screen.view === "reward" ? o.screen.choice.choice : o.screen.view === "study" ? (o.screen.does ?? "upgrade") : o.screen.view}: ${a.t === "offDuty" ? a.what : a.t}`;
   /** Every kind of step off a page between fights, in runs that shut each fight's things in as they stand and choose at random: the first state it is taken from. */
+  const KINDS = ["board: travel", "board: rest", "board: study", "upgrade: upgrade", "upgrade: finishStudy", "remove: removeCard", "remove: finishStudy", "card: takeCard", "card: skipCard", "card: mech", "fence: buyCard", "fence: buyRelic", "fence: removeCard", "fence: leaveFence", ...["prizeRelic", "eliteRelic", "bossRelic"].flatMap((page) => [`${page}: takeRelic`, `${page}: leaveRelic`])];
   const STEPS = ((): ReadonlyMap<string, { readonly state: GameState; readonly key: ActionKey }> => {
     const found = new Map<string, { readonly state: GameState; readonly key: ActionKey }>();
-    for (let n = 1; n <= 8; n++) {
+    for (let n = 1; n <= 8 && KINDS.some((k) => !found.has(k)); n++) {
       let x = n * 7919, s: BeastState = engine.newRun({ seed: n * 1009 + 17, difficulty: "regular", variant: null }, engine.profiles.fresh);
-      for (let i = 0; i < 400 && s.screen.screen !== "over"; i++) {
+      for (let i = 0; i < 400 && s.screen.screen !== "over" && KINDS.some((k) => !found.has(k)); i++) {
         if (s.screen.screen === "encounter") {
           s = edit(s, (es, c) => { es.run.hp = es.run.maxHp; c.bars = 200; for (const e of es.enc.enemies) putIn(es, c, e.uid); }, gameOf(s)) as BeastState;
           s = step(s, "endTurn:press").state as BeastState;
@@ -298,8 +300,7 @@ describe("the page he leaves", () => {
   })();
 
   it("is left by every kind of step there is off a page between fights", () => {
-    const kinds = ["board: travel", "board: rest", "board: study", "upgrade: upgrade", "upgrade: finishStudy", "remove: removeCard", "remove: finishStudy", "card: takeCard", "card: skipCard", "card: mech", "fence: buyCard", "fence: buyRelic", "fence: removeCard", "fence: leaveFence"];
-    expect([...STEPS.keys()]).toEqual(expect.arrayContaining([...kinds, ...["prizeRelic", "eliteRelic", "bossRelic"].flatMap((page) => [`${page}: takeRelic`, `${page}: leaveRelic`])]));
+    expect([...STEPS.keys()]).toEqual(expect.arrayContaining(KINDS));
   });
 
   it.each([...STEPS])("keeps its own controls and is drawn whole, %s", (_, { state, key }) => {

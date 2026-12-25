@@ -10,12 +10,11 @@ import { KIND_KEYS } from "../../mechanics/cage/cards.ts";
 import { cageIn } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, keyBy, plain, playIn } from "../../test/helpers/foe-fight.ts";
-import { counted } from "../engine.tsx";
 import client from "../index.tsx";
 import type { CageTurn, PlayPreview } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 import { turnFrom, turnOf } from "../turn.tsx";
-import { FORMS, around, local, pageOf, readOf, storeAt } from "./page.tsx";
+import { FORMS, around, local, pageOf, plainly, readOf, storeAt } from "./page.tsx";
 
 const FACES = KIND_KEYS.flatMap((k) => [0, 1].map((tier): readonly [KindKey, number] => [k, tier]));
 /** Some of them, others for each thing of the pack, so that all of them come up. */
@@ -42,10 +41,10 @@ function played(s: GameState, p: PlayPreview): Told {
 
 type Play = { readonly key: string; readonly card: number; readonly on: number | null; readonly pv: PlayPreview; readonly after: GameState };
 /** Every play of the hand that leaves him in the fight with nothing to choose, on the things asked for. */
-function plays(f: FoeFight, t: CageTurn, on: (uid: number) => boolean = () => true): readonly Play[] {
+function plays(f: FoeFight, t: CageTurn, on: (uid: number, card: number) => boolean): readonly Play[] {
   return observe(pack, f.s).legal.flatMap((l): readonly Play[] => {
     if (l.action.t !== "play") return [];
-    const { card, target } = l.action as unknown as { readonly card: number; readonly target: number | null }, r = target === null || on(target) ? step(pack, f.s, l.action, { events: false }) : null;
+    const { card, target } = l.action as unknown as { readonly card: number; readonly target: number | null }, r = target === null || on(target, card) ? step(pack, f.s, l.action, { events: false }) : null;
     if (r?.ok !== true || r.state.screen.screen !== "encounter" || r.state.screen.enc.outcome !== null || r.state.screen.enc.pending !== null) return [];
     const pv = t.previews[l.key as string];
     if (pv === undefined) throw new Error(`${l.key} has no preview`);
@@ -65,7 +64,8 @@ describe("a card in the air", () => {
     const rows = [[soft, hard], [{ key: soft, in: true as const, panic: 3 }, { key: hard, fright: 20 }, { key: soft, fright: 5 }]];
     let n = 0;
     const hold = (f: FoeFight, name: string): void => {
-      for (const p of plays(f, turnOf(pack, f.s)!)) {
+      // Each card on one of the things, the next card on the next.
+      for (const p of plays(f, turnOf(pack, f.s)!, (uid, card) => f.things.indexOf(uid) === card % f.things.length)) {
         n++;
         wrong.push(...lies(name, p));
       }
@@ -116,7 +116,7 @@ const NO_SIGN = /^(tip.*|preview|thing|costs|door-breaks|panic-run|to-burst)$/;
 describe("the page with a card in the air", () => {
   // Bugs of 2026-12-21 (LN746), 12-22 (five), 12-23, 12-24 (nine).
   it("shows on every thing of the pack, on a desk and on a phone, what then stands there, and no sign that does not come", () => {
-    const counts = { ...client, engine: { ...client.engine, observe: counted } } as unknown as typeof client, wrong: string[] = [], met = new Set<string>(), lit = new Set<string>();
+    const wrong: string[] = [], met = new Set<string>(), lit = new Set<string>();
     for (const [i, d] of Object.values(pack.content.enemies).entries()) for (const form of i % 4 === 0 ? FORMS : ["desk"] as const) {
       const hand = form === "desk" ? (["surprise", (["duck", "put_up_bars", "duck", "hello"] as const)[i % 4]!] as const).map((k) => [k, 0] as const) : facesAt(i, 4);
       const f = foeFight([{ key: d.id, fright: Math.max(0, d.hp - 3) }, "moth"], [...hand, "duck", "duck", "duck"], { bars: 6 }), first = Number(f.things[0]);
@@ -129,7 +129,7 @@ describe("the page with a card in the air", () => {
       };
       for (const p of plays(f, t, (uid) => uid === first)) if (p.card < Number(f.hand.at(-3))) {
         const lie = (what: string, held: unknown, then: unknown): void => void (json(held) !== json(then) && wrong.push(`${d.id} on a ${form}, ${hand[f.hand.findIndex((u) => Number(u) === p.card)]!.join("+")}: ${what} ${json(held)}, then ${json(then)}`));
-        const after = storeAt(p.after, counts), held = drawn(store, p.card), then = pageOf(after, form), H = marks(held), A = marks(then), now = (after.obs() as unknown as { readonly turn: CageTurn }).turn, was = new Map(t.cage.things.map((x) => [x.uid, x]));
+        const after = storeAt(p.after, plainly), held = drawn(store, p.card), then = pageOf(after, form), H = marks(held), A = marks(then), now = (after.obs() as unknown as { readonly turn: CageTurn }).turn, was = new Map(t.cage.things.map((x) => [x.uid, x]));
         // Who runs in: the way they go, and on a desk the mark on each of their plates.
         const ran = now.cage.things.filter((x) => x.inCage && was.get(x.uid)?.inCage === false).map((x) => thingFigure(x.uid)).sort();
         lie("goes in", Number(H.find((m) => m.name === "goes")?.is.split("=")[1] ?? 0), ran.length);

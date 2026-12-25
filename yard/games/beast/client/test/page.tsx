@@ -14,6 +14,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
 import { Drawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { counted } from "../engine.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { script } from "./scripted.ts";
@@ -28,6 +29,8 @@ export function boxAt(form: Form, size: Size = SIZE[form]): DesignBox {
 }
 
 type Game = ConstructorParameters<typeof Store<Shape>>[0]["game"];
+/** The game with no word of what each card would do, which costs the most of a page: for what does not read it. */
+export const plainly = { ...client, engine: { ...client.engine, observe: counted } } as unknown as Game;
 /** A store that stands at a state (null: the title), with nothing still moving. */
 export function storeAt(s: unknown, game: Game = client): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game, clock: new ManualClock(), storage: null, replayer: fakeReplayer });

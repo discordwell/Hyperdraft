@@ -356,8 +356,11 @@ function press(s: S, key: ActionKey): S {
 /** The hand of a fight; empty off a fight. */
 const handOf = (s: S) => fightOf(packObs(s))?.hand ?? [];
 
-/** The cage's view of a fight, or null. */
-const cageIn = (s: S): CageView | null => (fightOf(packObs(s))?.mech?.[CAGE] as CageView | undefined) ?? null;
+/** The names of a hand's cards. A search over many seeds reads them here: the whole page made for each was a fifth of the frames' time (2026-12-25). */
+const namesOf = (s: S): readonly string[] => (s.screen.screen === "encounter" ? s.screen.enc.piles.hand.map((h) => game.content.cards[s.run.deck[h.uid]!.card]!.name) : []);
+
+/** The cage's view of a fight, or null: made alone, for the page round it takes as long again. */
+const cageIn = (s: S): CageView | null => (s.screen.screen === "encounter" ? ((observeMech(encSim({ game: played(s), state: s, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined) ?? null) : null);
 
 /** The things of a fight by uid, in board order. */
 const thingsIn = (s: S): readonly number[] => (cageIn(s)?.things ?? []).map((x) => x.uid);
@@ -418,7 +421,7 @@ function endWorth(g: Game, s: GameState, cage: CageView | null, payload: "press"
  */
 function bestEnd(s: GameState): { readonly payload: "press" | "hold"; readonly worth: number } {
   const g = played(s);
-  const cage = s.screen.screen === "encounter" ? ((observeMech(encSim({ game: g, state: s, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined) ?? null) : null;
+  const cage = cageIn(s as S);
   let best: { payload: "press" | "hold"; worth: number } = { payload: "press", worth: -Infinity };
   const offered = new Set(legalActions(g, s).map((l) => l.key as string));
   for (const p of ["press", "hold"] as const) {
@@ -438,8 +441,13 @@ function playBy(s: S, enough: (s: S) => boolean = () => false): S {
     const g = played(s);
     let pick: string | null = null;
     let best = bestEnd(s).worth;
+    // One of each card at each thing: two of a kind in the hand do the same.
+    const tried = new Set<string>();
     for (const l of legalActions(g, s)) {
       if (l.action.t !== "play") continue;
+      const { card, tier } = s.run.deck[l.action.card]!, does = `${card} ${tier} ${l.action.target}`;
+      if (tried.has(does)) continue;
+      tried.add(does);
       const r = step(g, s, l.action, { events: false });
       if (!r.ok) continue;
       if (r.state.screen.screen === "over") continue;
@@ -578,7 +586,7 @@ function enterLater(c: CaseDef, variant: string | null): S {
 function enterHolding(c: CaseDef, setup: Omit<Setup, "seed">, want: readonly string[], from = 1): S {
   for (let n = from; n < from + 400; n++) {
     const s = enter(c, { ...setup, seed: n });
-    const hand = handOf(s).map((h) => h.name);
+    const hand = namesOf(s);
     if (want.every((w) => hand.filter((h) => h === w).length >= want.filter((x) => x === w).length)) return s;
   }
   throw new Missed(`no seed from ${from} deals ${want.join(", ")} in ${c.id}'s first hand`);
@@ -1282,7 +1290,7 @@ export function script(variant: string | null = null): { readonly frames: readon
   const DOORS = [["foot_in_the_door", "card-foot-in-the-door", 1, 2], ["traffic_jam", "card-traffic-jam", 2, 1], ["stampede", "card-stampede", 1, 0]] as const;
   for (const [key, id, inside, walls] of DOORS)
     moment(KINDS[key].name, () => {
-      const name = KINDS[key].name, hello = KINDS["hello"].name, holds = (s: S, n: string) => handOf(s).filter((h) => h.name === n).length;
+      const name = KINDS[key].name, hello = KINDS["hello"].name, holds = (s: S, n: string) => namesOf(s).filter((h) => h === n).length;
       for (let n = 1; n < 400; n++) {
         let s = enter(fight("room_1048"), { variant, seed: n, deck: doorThree });
         if (holds(s, name) > 0 || holds(s, "Put Up Bars") < walls) continue;
@@ -1309,7 +1317,7 @@ export function script(variant: string | null = null): { readonly frames: readon
       let s = enter(fight("showers"), { variant, seed: n, deck });
       for (let t = 0; t < 6 && inFight(s); t++) {
         // Where nobody has the door in his hand: they are in the cage once it is down, and push.
-        const inHand = handOf(s).find((h) => h.name === photo)?.uid, then = engine.observe(s).turn?.previews[`play:${inHand}`];
+        const then = namesOf(s).includes(photo) ? engine.observe(s).turn?.previews[`play:${cardIn(s, photo)}`] : undefined;
         if ((then?.returns?.length ?? 0) > 1 && then!.push > 0 && (cageIn(s)?.pays.shut.length ?? 0) > 1 && cageIn(s)!.things.some((x) => !x.inCage)) return push("card-group-photo", s);
         s = turnBy(s);
       }

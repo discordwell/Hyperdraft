@@ -3,7 +3,7 @@
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/hand.test.tsx
 
 import type { ComponentProps, ReactElement } from "react";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardId, GameState } from "../../../../packages/core/src/index.ts";
 import { enemyDef } from "../../../../packages/core/src/index.ts";
@@ -16,6 +16,7 @@ import { ghostTop } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { TAKES_CLICKS, against } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { cancelDrags, drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { refusals } from "../../../../packages/shell/src/ui/refused.ts";
+import { act } from "../../../../packages/shell/test/acted.ts";
 import { Knot } from "../../../../packages/shell/test/mounted.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
@@ -51,7 +52,7 @@ import { cageOf, encounterOf, expectedFigure, fightLayout, framedOf, intentOf, l
 import { rewardParts } from "../views.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
 import type { El, Form } from "./page.tsx";
-import { FORMS, around, boxAt, inPage, local, pageOf, plain, readOf, storeAt } from "./page.tsx";
+import { FORMS, around, boxAt, inPage, local, pageOf, plain, plainly, readOf, storeAt } from "./page.tsx";
 import type { At } from "./stand.tsx";
 import { finger, layOut, mouse, stand } from "./stand.tsx";
 
@@ -563,7 +564,7 @@ describe("the numbers on a card", () => {
   it("at the largest step of TEXT the wordiest card of every hand stands whole", () => {
     const cards = (Object.keys(game.content.cards) as CardId[]).filter((id) => cardFace(id) !== null), n = 5;
     const handAt = (of: readonly CardId[], text: TextSize) => {
-      const store = storeAt(encounterState(game, { caseId: pieceCaseId({ key: "drain" }), difficulty: "regular", soured: false, deck: of.map((card) => ({ card, upgraded: true, tier: 1 })), relics: [], flags: [], hp: 70 }, 1));
+      const store = storeAt(encounterState(game, { caseId: pieceCaseId({ key: "drain" }), difficulty: "regular", soured: false, deck: of.map((card) => ({ card, upgraded: true, tier: 1 })), relics: [], flags: [], hp: 70 }, 1), plainly);
       store.setSettings({ text });
       drawn.length = 0;
       pageOf(store, "desk", BOX.desk);

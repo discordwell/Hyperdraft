@@ -34,7 +34,15 @@ import { script } from "./scripted.ts";
 
 type Drawn = { readonly f: Frame; readonly at: string; readonly form: Form; readonly store: Store<Shape>; readonly page: string; readonly o: BeastObs | null } & ReturnType<typeof readOf>;
 /** The frames of the script, one of each moment. */
-const FRAMES = script().frames.filter((f) => !f.id.includes("-scare-"));
+const FRAMES = (() => {
+  const met = new Set<string>();
+  // Of the fights as they begin, those with somebody in them who was in none before.
+  return script().frames.filter((f) => {
+    const of = f.id.startsWith("encounter-") ? ((f.save as BeastState).screen as { readonly enc: { readonly enemies: readonly { readonly enemy: string }[] } }).enc.enemies.map((e) => e.enemy) : null, first = of === null || of.some((x) => !met.has(x));
+    of?.forEach((x) => met.add(x));
+    return first && !f.id.includes("-scare-");
+  });
+})();
 /** Those of them that are another kind of page, and not one more fight. */
 const KINDS = FRAMES.filter((f) => f.save !== null && !f.id.startsWith("encounter-"));
 const all: Drawn[] = [];

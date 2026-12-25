@@ -43,8 +43,10 @@ it("nobody is there before he comes or again once he is gone, and every number g
       const before = obs(), eats = before.turn?.cage.things.some((x) => x.name.startsWith("SCP-3168")) === true, was = truth(before), say = (what: string): void => void wrong.push(`${id} on a ${form}, ${l.key}${l.action.t === "play" ? ` (${deck[Number(l.action.card) - 1]!.card})` : ""}: ${what}`);
       store.send({ kind: "act", key: l.key } as never);
       const is = truth(obs()), won = obs().screen.view !== "encounter", nerve = new Map(obs().turn?.cage.things.map((x) => [`fright:${thingFigure(x.uid)}`, x.nerve])), counts = new Map<string, number[]>(), there = new Map<string, boolean[]>();
-      for (let t = 0; t < 400 && store.getSnapshot().shell.busy; t++) {
+      for (let t = 0, last: unknown; t < 400 && store.getSnapshot().shell.busy; t++, clock.advance(100)) {
         const model = store.getSnapshot().model as unknown as Model;
+        if (model === last) continue;
+        last = model;
         if (model.shown?.screen.view !== "encounter") break;
         const figures = new Set((sceneWith(DRESS)(model, box)?.figures ?? []).map((f) => f.id as string).filter((x) => !x.startsWith("pizza:")));
         for (const f of new Set([...there.keys(), ...figures])) {
@@ -55,7 +57,6 @@ it("nobody is there before he comes or again once he is gone, and every number g
           const seen = counts.get(k) ?? counts.set(k, []).get(k)!;
           if (seen[seen.length - 1] !== v) seen.push(v);
         }
-        clock.advance(100);
       }
       for (const [f, seen] of there) {
         if (seen.length > 2) say(`${f} comes and goes: ${seen.join()}`);

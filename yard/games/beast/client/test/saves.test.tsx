@@ -29,7 +29,7 @@ import { comesInDark } from "../all-along.ts";
 import { look } from "../art.tsx";
 import { lastCaseOf } from "../behind.ts";
 import { DRESS } from "../dress.tsx";
-import { counted, engine, goesOn } from "../engine.tsx";
+import { engine, goesOn } from "../engine.tsx";
 import { historyOf, readHistory } from "../history.tsx";
 import client, { clientWith } from "../index.tsx";
 import { rules } from "../lookback.worker.ts";
@@ -38,7 +38,7 @@ import { tapeTimes } from "../run-tape.ts";
 import { type BeastObs, type BeastState, type CageView, HERO, type Shape } from "../shape.tsx";
 import { endingLines, route } from "../views.tsx";
 import oneLastFight from "./one-last-fight.json";
-import { boxAt, FORMS, inPage, local, pageOf, storeAt, tagged } from "./page.tsx";
+import { boxAt, FORMS, inPage, local, pageOf, plainly, storeAt, tagged } from "./page.tsx";
 import { inRoom } from "./rooms.ts";
 import { finished } from "./scripted.ts";
 import { stand } from "./stand.tsx";
@@ -67,8 +67,6 @@ const dice = (n: number) => {
 // Asked for so, 2026-12-24 (BRIEF 5.145): whatever he chose at a stop goes back until he sets out for the next one, but for a choice that showed him
 // something new; on Regular the shell goes on back from there, to where the last act's boss fell.
 describe("UNDO", () => {
-  /** The game without what each card of a hand would do, which no stop asks after. */
-  const plainly = { ...client, engine: { ...engine, observe: counted } } as unknown as typeof client;
   const at = (state: BeastState): Session<Shape> => Session.fixture<Shape>(plainly, state, engine.profiles.fresh);
   const stateOf = (s: Session<Shape>): BeastState => s["now"].state;
   const hash = (s: Session<Shape>): string => stateHash(stateOf(s));

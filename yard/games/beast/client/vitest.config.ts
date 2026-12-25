@@ -11,13 +11,10 @@ import { tmpTest } from "../../../packages/tmp/src/vitest.ts";
 const SHELL = join(import.meta.dirname, "../../../packages/shell/node_modules");
 
 // The files share a worker, which loads the game, the shell and the pictures once for all of them: a file leaves nothing
-// behind it. Those that press a page have the other half of React (react-half.ts), so another worker. One that mocks a
-// module, or stands a page of its own under React, has a worker to itself (as in yard/vitest.config.ts).
+// behind it. One that mocks a module, stands a page of its own under React or needs React's development half (react-half.ts)
+// has a worker to itself (as in yard/vitest.config.ts).
 const FILES = globSync("test/**/*.test.{ts,tsx}", { cwd: import.meta.dirname }).sort();
-const groupOf = (f: string): "alone" | "pressed" | "drawn" => {
-  const file = join(import.meta.dirname, f);
-  return /\bvi\.mock\(|Object\.assign\(globalThis\b/.test(readFileSync(file, "utf8")) ? "alone" : acts(file) ? "pressed" : "drawn";
-};
+const isAlone = (f: string): boolean => ((file) => /\bvi\.mock\(|Object\.assign\(globalThis\b/.test(readFileSync(file, "utf8")) || acts(file))(join(import.meta.dirname, f));
 
 export default defineConfig({
   root: import.meta.dirname,
@@ -34,6 +31,6 @@ export default defineConfig({
     testTimeout: 600_000,
     // Room for what a page leaves behind it: a twentieth of the time went on clearing it away.
     execArgv: ["--max-semi-space-size=64"],
-    projects: (["alone", "drawn", "pressed"] as const).map((name) => ({ extends: true, test: { name, include: FILES.filter((f) => groupOf(f) === name), isolate: name === "alone" } })),
+    projects: [true, false].map((isolate) => ({ extends: true, test: { name: isolate ? "alone" : "shared", include: FILES.filter((f) => isAlone(f) === isolate), isolate } })),
   },
 });

@@ -3,9 +3,9 @@
 // with their attributes, each as large as its own style says and no larger. What needs real sizes is a gfx spec.
 
 import type { ReactNode } from "react";
-import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, vi } from "vitest";
+import { act } from "./acted.ts";
 
 /** What the page's elements ask of it: what was given the focus last. */
 type Page = { readonly body: Knot; readonly held: { by: Knot | null } };
