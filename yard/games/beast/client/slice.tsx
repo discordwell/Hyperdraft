@@ -327,6 +327,8 @@ export const slice: Slice<Shape> = {
         return local.told === null || (local.told.film === undefined) === msg.on ? local : { ...local, told: msg.on ? filmed(local.told) : { ...local.told, film: "off" } };
       case "named":
         return local.told?.quiet === undefined ? local : { ...local, told: { ...local.told, quiet: "named" } };
+      case "said":
+        return { ...local, history: withScenes(local.history ?? NO_HISTORY, [msg.id]) };
       case "after":
         return local.after === "hum" ? local : { ...local, after: msg.part };
       case "counted":

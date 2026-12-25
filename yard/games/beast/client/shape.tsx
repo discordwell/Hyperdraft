@@ -621,6 +621,8 @@ export type Msg =
   | { readonly t: "counted" }
   /** The music of the scene after the Doorman is cut off, or the room's hum is there (after.tsx). */
   | { readonly t: "after"; readonly part: "cut" | "hum" }
+  /** An exchange of a room is being said: not again on this device (room-says.tsx). */
+  | { readonly t: "said"; readonly id: string }
   /** Something on the page is to be heard. */
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */

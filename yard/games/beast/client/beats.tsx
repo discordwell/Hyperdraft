@@ -70,6 +70,7 @@ import { RISE_MS } from "./chained.tsx";
 import { CLOSES_ON } from "./script-lines.ts";
 import { COINS_HOME } from "./coins.tsx";
 import { scriptBeats } from "./script-stage.tsx";
+import { wonTalk } from "./room-says.tsx";
 import { stopBeats, LEAVES_THEM } from "./stops.ts";
 import { bigFire, throwsFire } from "./skin/fire-now.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_AFTER, FALLS_MS, FLOOR_AFTER, FROM_INSIDE, WON, actNamed, atHome, goesTo, staying } from "./skin/acts.ts";
@@ -934,13 +935,15 @@ function noneLater(cue: EventCue, is: (e: BeastEvent) => boolean): boolean {
  * ending comes with its own sound. No page pays for that fight, so no till and no coin is heard, and no win before the run's.
  */
 const wonRun = (cue: EventCue): boolean => cue.within.some((b) => b.block === "encounterEnd" && flat(b).some((e) => e.e === "runEnded" && e.result === "won"));
+/** What is said as the last door shuts waits to be read, and a press goes on (room-says.tsx). */
+const saidOnTop = (at: At): readonly Beat[] => ((ms) => (ms === 0 ? [] : [{ beat: "hold", ms, press: "over" } as const]))(wonTalk(at.before ?? null));
 /** The fight is won, and the stillness after its last door over: he turns to the lens and does what the fight gave him to do, and the win is heard with it (last-door.ts `wonAct`). */
 function wonBeats(at: At): readonly Beat[] {
   const last = lastFor(at);
-  if (last === null) return [];
-  if (at.level === "off") return [{ beat: "sound", sound: "fight.won" }, hold(0, at)];
+  if (last === null) return saidOnTop(at);
+  if (at.level === "off") return [{ beat: "sound", sound: "fight.won" }, hold(0, at), ...saidOnTop(at)];
   const act = wonAct(last, at.obs), own = WON_SOUND[act];
-  return [{ beat: "pose", who: HERO, pose: WON[act], as: "play", ms: THUMB_MS }, { beat: "sound", sound: "fight.won", after: THUMB_AT }, ...(own === null ? [] : [{ beat: "sound", ...own } as const]), hold(LAST_DOOR[last].won, at)];
+  return [{ beat: "pose", who: HERO, pose: WON[act], as: "play", ms: THUMB_MS }, { beat: "sound", sound: "fight.won", after: THUMB_AT }, ...(own === null ? [] : [{ beat: "sound", ...own } as const]), hold(LAST_DOOR[last].won, at), ...saidOnTop(at)];
 }
 
 const healOf = (e: BeastEvent): e is Of<"hp"> & { readonly unit: OnThing } => e.e === "hp" && e.cause === "heal" && e.delta > 0 && e.unit.unit === "enemy";
