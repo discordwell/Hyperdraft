@@ -275,26 +275,35 @@ function kindsUnseen(s: GameState, kind: UnseenKind): { readonly unseen: readonl
   return { unseen: kindsOf(s, unseen, kind), spent: unseen.length > NEAR_THE_END ? [] : kindsOf(s, discard, kind) };
 }
 
-/** How many ways `redrawOtherwise` can deal the unseen cards: with each kind of them on top once, and never fewer than three. */
+/** How many ways `redrawOtherwise` can deal the unseen cards: once mixed and once with all of each kind on top, and never fewer than three. */
 export function waysUnseen(s: GameState, kind: UnseenKind = byCard): number {
   const { unseen, spent } = kindsUnseen(s, kind);
-  return Math.max(3, unseen.length, spent.length);
-}
-
-/** The `way`th of these kinds first, then one of each kind after it in turn. With one kind alone the cards themselves take turns on top. */
-function laid(kinds: readonly (readonly CardUid[])[], way: number): CardUid[] {
-  const n = kinds.reduce((sum, k) => sum + k.length, 0);
-  const out: CardUid[] = [];
-  for (let k = 0; out.length < n; k++) for (let i = 0; i < kinds.length; i++) out.push(...kinds[(way + i) % kinds.length]!.slice(k, k + 1));
-  return kinds.length > 1 || n === 0 ? out : [...out.slice(way % n), ...out.slice(0, way % n)];
+  return Math.max(3, unseen.length + 1, spent.length + 1);
 }
 
 /**
- * `redrawPiles`, with the unseen cards as unlike the other ways as they can lie: the `way`th kind of them on top, then one
- * of each kind after it in turn; and the spent ones so too, where they may be dealt again before the turn is over. What comes
+ * These cards in way 0 mixed, one of each kind in turn; in every other way all of one kind first, and the rest so after them.
+ * The mixed one begins with the last kind, so as many ways as there are kinds have each of them on top once. With one kind
+ * alone the cards themselves take turns on top.
+ */
+function laid(kinds: readonly (readonly CardUid[])[], way: number): CardUid[] {
+  if (kinds.length < 2) {
+    const [only = []] = kinds, top = way % Math.max(1, only.length);
+    return [...only.slice(top), ...only.slice(0, top)];
+  }
+  const all = way % (kinds.length + 1);
+  const inTurn = kinds.map((_, i) => kinds[(all + kinds.length - 1 + i) % kinds.length]!);
+  const first = all === 0 ? [] : inTurn.shift()!;
+  return [...first, ...Array.from({ length: Math.max(...inTurn.map((k) => k.length)) }, (_, i) => inTurn.flatMap((k) => k.slice(i, i + 1))).flat()];
+}
+
+/**
+ * `redrawPiles`, with the unseen cards as unlike the other ways as they can lie (`laid`): mixed, and with all of each kind on
+ * top; and the spent ones so too, where they may be dealt again before the turn is over. What comes
  * the same in every way does not hang on a card nobody has seen, so it may be told; what a seeded shuffle or two have in
  * common may only be likely. Regression (2026-12-24): with two cards spent and none to draw, three seeds dealt the same one
  * first, and the page said what The Other Mr. Sloane would do with it; and the Croupier's bill hangs on the card after it.
+ * Regression (2026-12-25): mixed in every way, a draw of two from two kinds left was one of each each time, and told as sure.
  */
 export function redrawOtherwise(s: GameState, way: number, kind: UnseenKind = byCard): void {
   const { unseen, spent } = kindsUnseen(s, kind);
