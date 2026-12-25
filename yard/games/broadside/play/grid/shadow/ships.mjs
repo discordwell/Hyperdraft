@@ -1,7 +1,7 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
 // A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, back: where it was as the turn began, stays: the id of whom it is with again by itself, last: { id, at } whom it worked on, or was sent to while it rests, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, prey: the torpedo it is sent for, boarded: turns with that foe, gun: the card of the gun that a Loose Cannon is }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, bears, berth, blocked, breaks, cell, clone, count, course, farOf, free, gone, grid, her, hitHer, inMass, pace, inRubble, lying, longOf, onwards, parries, parry, reach, say, smallOf, struck, sleeps, sunk, under, wake, watches, wreck } from './core.mjs'
+import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, bears, berth, blocked, breaks, cell, count, course, farOf, free, gone, grid, her, hitHer, inMass, pace, inRubble, lying, longOf, onwards, parries, parry, reach, say, smallOf, struck, sleeps, sunk, under, wake, watches, wreck } from './core.mjs'
 import { FOES, LOOT, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 import { them } from './duel.mjs'
 import { rule } from './ends/index.mjs'
@@ -168,7 +168,7 @@ function against(s, p, good, f) {
 }
 /** One of hers that lies at q and stays with it goes over to another place at it, and leaves its own to ship p, for which none is free: [that ship, where it goes], or null. q: { f, good }, as whom() gives it. (A newcomer, 23 December: "To his stern" took one of three places, and the next ship had none it could reach.) */
 export function yields(s, p, q) {
-  if (p.held) return null
+  if (p.held || (!p.back?.tow && !s.ships.some((r) => r.on === q.f.id && r.id !== p.id))) return null // nobody of hers is with that one
   const from = recalled(s, p), me = from.ships.find((r) => r.id === p.id)
   for (const r of from.ships) if (r.id !== p.id && r.on === q.f.id && !r.held && !CARDS[r.card].shoves /* from where it shoves is what counts */ && q.good(r.x, r.y) && ways({ ...from, ships: from.ships.filter((o) => o !== r) }, me).has(r.y * W + r.x)) {
     const c = recalled(from, r), it = c.ships.find((o) => o.id === r.id), good = (x, y) => q.good(x, y) && (x !== r.x || y !== r.y), at = nearest(it, good, ways(c, it), against(c, it, good, q.f)); if (at) return [r, at]
@@ -232,7 +232,11 @@ function recall(s, p) {
   return () => { moved.forEach((r, i) => Object.assign(r, now[i])); Object.assign(s, { rubble, wrecks }); if (p.tied) p.tied = 0 }
 }
 /** The state in which it is told where ship p can be sent: the same one, unless p has gone somewhere this turn. */
-export function recalled(s, p) { if (!p.back || p.back.by) return s; const c = clone(s); recall(c, c.ships.find((q) => q.id === p.id)); return c }
+export function recalled(s, p) {
+  if (!p.back || p.back.by) return s
+  const own = (q) => ({ ...q }), c = { ...s, ships: s.ships.map(own), torps: s.torps.map(own), ...(s.him && { him: { ...s.him, ships: s.him.ships.map(own) } }) } // a copy of all that goes back, and no more: it is asked for every ship of a turn
+  recall(c, c.ships.find((q) => q.id === p.id)); return c
+}
 const placeOf = (p) => ({ x: p.x, y: p.y, face: p.face, on: p.on, at: p.at ?? null, keep: p.keep, boarded: p.boarded, left: p.left ?? null, ward: p.ward ?? null, over: p.over ?? null })
 /** to: 'c<x>,<y>' in places on the board itself, a foe 'f7', a torpedo 's9', or a bay 'b3'. For nothing, and as often as she likes. */
 export function send(s, id, to, how) {
