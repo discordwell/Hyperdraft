@@ -24,14 +24,9 @@ const HAND = 19;
 export const SIGN = 60;
 const SWINGS = [[0, 0], [8, 9], [24, -7], [40, 5.5], [56, -4], [72, 2.4], [87, -1.1], [100, 0]] as const;
 /** How high he is as he reaches for the nail, and as he goes. */
-const REACHES = 214, WALKS = 164;
+const REACHES = 214;
 /** His four steps into the lift, each at its share of the way: how far to the right and up, how much smaller, and how he leans. */
 const STEPS = [[0, 34, 0, 0.96, 0], [25, 22, -7, 0.935, -2.5], [50, 8, -3, 0.91, 1.5], [75, -4, -12, 0.875, -2], [100, -14, -11, 0.855, 0]] as const;
-/** In the painting: the lowest the sign comes, and the highest the top of his head, which is so far down his picture. */
-export const CLEARS = ((lowest, highest) => ({ sign: lowest, head: highest }))(
-  STREET.nail[1] + Math.max(...SWINGS.map(([, d]) => ((a) => SIGN * (1.19 - NAIL[1]) * Math.cos(a) + SIGN * Math.max(NAIL[0], 1 - NAIL[0]) * Math.sin(a))((Math.abs(d) * Math.PI) / 180))),
-  Math.min(...STEPS.map(([, , up, k]) => STREET.ground + up - WALKS * k * (1 - 0.03))),
-);
 /** What of the picture of the open lift is its cabin: from the left, from the top, how wide and how high, in shares. */
 const CABIN = { x: 0.1, y: 0.075, w: 0.697, h: 0.88 } as const;
 /** What he does at the lift, each from when to when, in ms: the sign goes up on its nail, the doors open, he goes in, they shut. */

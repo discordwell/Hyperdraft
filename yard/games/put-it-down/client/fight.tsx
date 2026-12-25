@@ -29,7 +29,6 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
-import { whole } from "./art.tsx";
 import { Stairs } from "../fight/lift.tsx";
 import { FIGHT, endsAt, pitched, placed } from "./engine.ts";
 import { Key } from "./key.tsx";

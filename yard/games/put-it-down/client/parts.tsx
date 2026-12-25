@@ -20,7 +20,7 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { MORNING, TURN_MINUTES, book } from "../content/index.ts";
 import { LIP, UNDO, floorOf, leftOn, minutes, tillNoon } from "../content/says.ts";
 import { WAY, rungs, words } from "../content/words.ts";
-import { ENDS, type End, type Ev, isThing } from "../fight/beam.ts";
+import { type End, type Ev, isThing } from "../fight/beam.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
 import { PRESS } from "../fight/times.ts";
 import { Grand } from "./building.tsx";

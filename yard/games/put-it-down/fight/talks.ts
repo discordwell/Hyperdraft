@@ -146,9 +146,9 @@ function crossed(w: Says, x: number, foot: number, o: Placed): boolean {
 // The numbers that fall off them in the lift. There is no room over a tall one's head there: over it hang the lamps, which are read as well.
 
 /** One whom a blow took so much off: where he stands and where his head ends. `sum`: under it stands how many places, times what each took. */
-export type Fell = { readonly uid: string; readonly x: number; readonly head: number; readonly n: number; readonly sum: string | null };
+type Fell = { readonly uid: string; readonly x: number; readonly head: number; readonly n: number; readonly sum: string | null };
 /** Where the number stands: its middle, its upper edge, how large its digits are, and those of its sum. */
-export type FellAt = { readonly x: number; readonly top: number; readonly size: number; readonly small: number };
+type FellAt = { readonly x: number; readonly top: number; readonly size: number; readonly small: number };
 /** How large the sum under a number is, and how much room it takes; the pale line round a number; and from the top of a head to under its chin. */
 export const SUM = { size: 24, high: 26 } as const;
 const LINE = 7, FACE = 52;

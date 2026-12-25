@@ -2,7 +2,7 @@
 // flies through the air in it for a moment: a number that falls, a rung that breaks, a weight that presses, dust. And the small
 // movement of everybody who is left alone. With the motion setting off only the numbers come and go.
 
-import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, inLift, isThing } from "../fight/beam.ts";
+import { type Body, ENDS, type End, type Fight, PLACES, type Shown, inLift, isThing } from "../fight/beam.ts";
 import { BACK, boardAt, standing } from "../fight/lid.tsx";
 import { BODY, CABIN, type Grip, LEGS_UP, type Lay, type Pose, THICK, type Two, type Hangs, cabinIn, deep, goesHome, hisIn, isStuck, SQUARE, leaps, meets, movesOf, strikes, tilt, yOf } from "../fight/moves.ts";
 import { SUM, type Stood, fallIn, goesUp, long, standClear, wide } from "../fight/talks.ts";
@@ -143,9 +143,9 @@ export function settle(): void {
 export type Playing = { readonly root: HTMLElement; readonly air: HTMLElement; readonly l: Lay; readonly was: Fight; /** How high the ends were drawn till now. */ readonly drawn: Two; readonly shown: Shown; /** 1 at Normal, less where all goes faster. */ readonly pace: number; /** How many times as fast a press has made the replay. */ readonly quick: number; /** How much larger than the landing what is read on it is drawn (phone.ts `Fit`). */ readonly q: number; readonly glides: boolean; /** How far down the bar comes. */ readonly bar: number; /** Where it says that all have gone home, or will as soon as this has been seen: nothing that falls may stand there. */ readonly notice: Stood | null };
 
 /** For how long a number that fell can still be read, in ms. */
-export const staysFor = (el: HTMLElement): number => Math.max(0, ...el.getAnimations().map((a) => (Number(a.effect?.getComputedTiming().endTime ?? 0) - Number(a.currentTime ?? 0)) / (a.playbackRate || 1)));
+const staysFor = (el: HTMLElement): number => Math.max(0, ...el.getAnimations().map((a) => (Number(a.effect?.getComputedTiming().endTime ?? 0) - Number(a.currentTime ?? 0)) / (a.playbackRate || 1)));
 /** Whether it keeps its place from those that land in `lands` ms: what has less than a third of its time left then has been read. */
-export const keepsPlace = (el: HTMLElement, lands: number): boolean => staysFor(el) > lands + 0.3 * READ;
+const keepsPlace = (el: HTMLElement, lands: number): boolean => staysFor(el) > lands + 0.3 * READ;
 /** Where the words of each stand, in the board's own px. */
 function saidIn(root: HTMLElement): readonly Stood[] {
   const page = root.getBoundingClientRect(), k = page.width / (root.offsetWidth || 1);

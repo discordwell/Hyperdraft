@@ -3,7 +3,7 @@
 // one, since its cabin is cut out of that picture (../art/lift.py). Pure.
 
 /** The pictures by their keys, and the last floor each stands on. A new one is cut in with `python3 games/put-it-down/art/take_in.py SHEET.png bg.fight.low --whole`. */
-export const LANDINGS = { low: { key: "bg/fight/low", to: 4 }, middle: { key: "bg/fight", to: 8 }, high: { key: "bg/fight/high", to: Infinity }, whole: { key: "bg/fight/whole", to: 0 } } as const;
+const LANDINGS = { low: { key: "bg/fight/low", to: 4 }, middle: { key: "bg/fight", to: 8 }, high: { key: "bg/fight/high", to: Infinity }, whole: { key: "bg/fight/whole", to: 0 } } as const;
 
 /** The picture's key. `kind`: what the stop is on the map. `painted`: whether a picture is there; the middle one stands in for one that is not. */
 export function landingOf(at: { readonly floor: number; readonly kind: string | undefined }, painted: (key: string) => boolean): string {

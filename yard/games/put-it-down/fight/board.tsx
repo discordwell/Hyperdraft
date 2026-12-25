@@ -43,7 +43,7 @@ const saidAt = (p: Pose): { readonly x: number; readonly y: number } => p.said ?
 const signAt = (w: Body, at: { readonly y: number }): number => (w.place >= 0 ? at.y + 36 : at.y - 0.7 * BODY);
 /** How wide such a sign is with one head, in px, and where the one stands of whoever hands it on, `x` under the one he sends: clear of the signs of those who are hit. */
 const SIGN = 74;
-export const handAt = (x: number, dir: -1 | 1, hits: readonly number[], q: number): number => hits.reduce((at, h) => ((h - at) * dir >= 0 && (h - at) * dir < SIGN * q + 4 ? h - dir * (SIGN * q + 4) : at), x);
+const handAt = (x: number, dir: -1 | 1, hits: readonly number[], q: number): number => hits.reduce((at, h) => ((h - at) * dir >= 0 && (h - at) * dir < SIGN * q + 4 ? h - dir * (SIGN * q + 4) : at), x);
 /** A crate on the lid stands before the number of whoever hangs under it, so his words go clear of it ("344" was seen as "4", 12-24). None while nobody hangs. */
 export const cratesOver = (l: Lay, f: Pick<Fight, "lift"> & { readonly h: Two }, who: readonly Body[]): readonly Box[] =>
   (who.some((w) => w.hung === true) ? who.filter((w) => isThing(w) && w.place >= 0) : []).map((w) => { const at = saidAt(poseOf(l, { ...f, who: [...who] }, w)), half = (looks(w, null).at(-1)?.p.w ?? BODY) / 2; return [at.x - half, at.y - BODY - over(w, null), at.x + half, at.y]; });

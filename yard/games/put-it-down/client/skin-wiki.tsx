@@ -50,7 +50,7 @@ const CSS = `
 /** How the piano hangs when he slides: his end so many rungs lower than the other, each of them lit. */
 const RUNG = 11, TOP = 16, RUNGS = 6, LEFT = 22, RIGHT = 298;
 /** `aims` holds the one it is about (../wiki/book.ts). */
-export function Eyes({ aims }: { readonly aims: readonly string[] }) {
+function Eyes({ aims }: { readonly aims: readonly string[] }) {
   const k = KINDS[aims[0] ?? ""];
   if (k === undefined || k.way === "lift") return null;
   const low = TOP + k.grip * RUNG, at = 0.42, x = LEFT + (RIGHT - LEFT) * at, y = low + (TOP - low) * at, turn = (Math.atan2(TOP - low, RIGHT - LEFT) * 180) / Math.PI;

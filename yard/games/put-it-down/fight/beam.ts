@@ -743,7 +743,7 @@ export const lowBy = (f: Fight, e: End): number => (f.just[e === 0 ? "full0" : "
 /** How many rungs so much weight breaks that nobody carries. */
 export const breaksOf = (f: Fight, short: number): number => (f.just.soft > 0 ? Math.floor(short / 2) : short);
 /** How low a hand can pull an end: to its last rung, and hers no further than the cage, where it is under it. */
-export const LOWEST = 1;
+const LOWEST = 1;
 /** With NOBODY SAW THAT it can stand on the floor, but for hers where the cage hangs under it. */
 export const lowest = (f: Pick<Fight, "cage" | "just" | "turn">, e: End): number => (e === 1 && f.cage !== undefined ? START - stopAt(f) : f.just.floor > 0 ? 0 : LOWEST);
 const lies = (f: Fight): string => JSON.stringify([f.lid, f.who.map((w) => [w.uid, w.place, w.side, w.want])]);

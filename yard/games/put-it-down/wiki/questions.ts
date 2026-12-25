@@ -27,13 +27,13 @@ export const HAND = 9;
 // ---- the numbers, as the rules have them ---------------------------------------------------------------------------------------------------------------
 
 /** A number in a key's words: of the verb that does it, by its name there. */
-export function num(id: string, v: string, of = "n", level = 0): number {
+function num(id: string, v: string, of = "n", level = 0): number {
   const n = (words.face(id, level).does as readonly { readonly v: string; readonly [k: string]: unknown }[]).find((u) => u.v === v)?.[of];
   if (typeof n !== "number") throw new Error(`wiki/questions.ts: ${id} has no ${of} of ${v}`);
   return n;
 }
 /** The number of a thing on the lid. */
-export function lidNum(id: keyof typeof ARTIFACTS): number {
+function lidNum(id: keyof typeof ARTIFACTS): number {
   const [use] = (ARTIFACTS[id] as { readonly always?: readonly { readonly n?: number }[] }).always ?? [];
   if (use?.n === undefined) throw new Error(`wiki/questions.ts: ${id} has no number`);
   return use.n;

@@ -239,7 +239,7 @@ const KEY_OF: ReadonlyMap<string, number> = (() => {
   return keys;
 })();
 /** The note a card is: clean once it is tuned, a little sour before. */
-export function noteOf(id: string, level: number): { readonly sound: string; readonly rate: number } {
+function noteOf(id: string, level: number): { readonly sound: string; readonly rate: number } {
   const midi = KEY_OF.get(id);
   if (midi === undefined) return { sound: "stuck", rate: 1 };
   return keyAt(midi, level);

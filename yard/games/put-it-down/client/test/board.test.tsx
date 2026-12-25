@@ -1,6 +1,5 @@
 // The page of a fight: what is on it is there to be seen, and what one presses does what one meant.
 
-import { createElement } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { forgetComing, hasLanded } from "../../../../packages/shell/src/art/coming.ts";
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";

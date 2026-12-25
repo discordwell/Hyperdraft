@@ -30,7 +30,7 @@ import { ENDINGS, PICKS, SHUT, STOPS, WAY, words } from "../content/words.ts";
 import type { Fight } from "../fight/door.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
 import { Skateboard, Things } from "../fight/lid.tsx";
-import { BODY, LEG, LEGS, THICK, layIn } from "../fight/moves.ts";
+import { LEG, LEGS, THICK, layIn } from "../fight/moves.ts";
 import { Alive } from "./alive.tsx";
 import { Begins, useBegins } from "./begins.tsx";
 import { figureOf, whole } from "./art.tsx";
@@ -243,9 +243,9 @@ function Landed(props: { readonly model: Model; readonly size: Size; /** The gro
 /** The picture where something is offered, and how far to the right its people reach: to the raised hand of the man on the stairs, and the wave of it. */
 const OFFER = { w: 1920, h: 640 }, HAND = 1062;
 /** What there is beside that hand, up to where the things stand. */
-export const besideHand = (size: Size, keys: "found" | "cards", phone: boolean): number => size.w - (phone ? STANDS_PHONE : STANDS) - seenAt(HAND, OFFER, pictureOf(size, phone, phone ? PHONE_BAR : BAR_H, keys));
+const besideHand = (size: Size, keys: "found" | "cards", phone: boolean): number => size.w - (phone ? STANDS_PHONE : STANDS) - seenAt(HAND, OFFER, pictureOf(size, phone, phone ? PHONE_BAR : BAR_H, keys));
 /** How large a thing stands on the piano: as high as the picture over the board leaves it room, and as wide, with its paper (`Standing`: 380, or 300 beside one of 240 and less; on a phone 236), as `room` is. */
-export const standsHigh = ({ w, h }: Size, keys: "found" | "cards", n: number, phone: boolean, room = w - (phone ? 40 : 72)): number => {
+const standsHigh = ({ w, h }: Size, keys: "found" | "cards", n: number, phone: boolean, room = w - (phone ? 40 : 72)): number => {
   const cut = cutOf(h, phone, keys), each = (room - (n - 1) * (phone ? 14 : 36)) / n;
   if (phone) return keys === "cards" ? cut.board - 8 - 0.03 * h : Math.min(150, h - PHONE_BAR - cut.keys - cut.board - 8, each - 242);
   return Math.min(h - BAR_H - cut.keys - cut.board - 24, each >= 300 + 392 && n === 1 ? 300 : Math.min(n === 1 && each > 240 + 392 ? each - 392 : 240, Math.max(each - 312, 0)));

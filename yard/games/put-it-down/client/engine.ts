@@ -66,7 +66,7 @@ export type Model = {
 /** A piano that was put down for good: the floor, the people who got it (their group's id), and which of the player's runs that was, from 1. */
 export type Stays = { readonly floor: number; readonly group: string; readonly run: number };
 /** What the player keeps from run to run: how many he has played to an end, and the last pianos he lost, the newest first. */
-export type Profile = { readonly runs: number; readonly stays: readonly Stays[] };
+type Profile = { readonly runs: number; readonly stays: readonly Stays[] };
 /** So many of them are to be seen in the house. */
 export const SEEN = BOOK.lies;
 const isStays = (x: unknown): x is Stays => ((s) => typeof s?.floor === "number" && typeof s.group === "string" && typeof s.run === "number")(x as Partial<Stays> | null);
