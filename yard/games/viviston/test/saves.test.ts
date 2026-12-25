@@ -64,6 +64,13 @@ test("a run saved in the middle of a dock goes on, and what went home before is 
 type Old = Omit<RunState, "place" | "asks"> & { place: unknown; asks: unknown[] };
 const inTheSlot = (s: Old): RunState => { const slot = opened(s as RunState); if (slot.kind !== "ok") throw new Error(slot.kind); return slot.envelope.state; };
 
+test("whoever sat in a lifeboat, or was to come back, in a run of an older build is still there", () => {
+  const boat = old.saves["3 lifeboat"] as unknown as Old & { place: { readonly who: string; readonly behind: number } }, [ask] = inTheSlot(boat).asks;
+  if (ask?.ask !== "aboard") throw new Error("nobody asks"); expect([ask.who[0], new Set(ask.who).size, ask.who.filter((id) => boat.people.some((p) => p.id === id))]).toEqual([boat.place.who, 1 + boat.place.behind, []]);
+  const all = ["493ad4aca", "59d0d7c13"].flatMap((commit) => Object.values(kept(commit).saves)).filter((s) => s.promises.length > 0), ids = (of: readonly { readonly id: string }[]): string[] => of.map((p) => p.id).toSorted(); expect(all.length).toBeGreaterThan(0);
+  const now = all.map((s) => inTheSlot(s as unknown as Old)); expect(now.map((s) => ids([...s.returns, ...s.promises]))).toEqual(all.map((s) => ids(s.promises))); expect(now.some((s) => s.returns.length > 0)).toBe(true);
+});
+
 // 2026-12-23: from the second act on every ship may strike harder than it did until then, and have more hull.
 test("a fight saved while its ships still burned her goes on: only the two that burn now still do, and every other act stands", () => {
   const { hash, saves } = kept("59d0d7c13"), was = (saves["2 fight"]!.place as any).fight;

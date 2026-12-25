@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import type { Hull } from "../client/fight/hulls-types.ts";
 import { createCovers } from "../ship-painted/covers.ts";
+import { withCorvettes } from "../look/index.ts";
 import { createHulls } from "../ship-painted/hulls.ts";
 
 // A graphics card makes a program ready when it is drawn for the first time: the first "End the turn" of a fight stood still for three quarters of a second when the first gun fired (found on the owner's kind of machine, 2026-12-22).
@@ -32,3 +33,12 @@ test.each([["the ships", createHulls], ["the shields", createCovers]] as const)(
   it.size(400, 300, 1); it.draw([], 2, true); expect(grew).toBe(2);
 });
 
+// A mark for something else had the same name as this one, and the fight came out of the dark without its ships (found 2026-12-24).
+test("the sheet of the ships says that they are there when they are, or when they will not come, and not before", async () => {
+  const sheet = { dataset: {} as Record<string, string>, style: {}, getContext: () => null }; vi.stubGlobal("document", { createElement: () => sheet }); const warns = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  try {
+    const ships = withCorvettes({ append: () => undefined } as unknown as HTMLElement, { draw: () => undefined } as unknown as Parameters<typeof withCorvettes>[1]);
+    await new Promise((r) => setTimeout(r, 0)); expect(sheet.dataset["ships"]).toBeUndefined();
+    ships.draw([], 1, true); await vi.waitFor(() => expect(sheet.dataset["ships"]).toBe("there"), { timeout: 120_000 });
+  } finally { warns.mockRestore(); vi.unstubAllGlobals(); }
+});

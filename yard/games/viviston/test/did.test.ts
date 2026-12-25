@@ -56,7 +56,13 @@ test("a second click where the first wreck's part was, 100 to 700 ms later, take
 test("once what stands there now has been seen, the word is gone and the place takes a press", () => {
   takes(); lasts(did.SEEN + 60); expect(plates.at(-1)?.there).toBe(false); expect(press(HERE)).toBe(true);
 });
+// On a slow machine the second click came to the page seconds after it was made, or before what it was made for stood there.
+test("a second click takes nothing either where the page hears of it late, or the next thing is late to come", () => {
+  takes(); const made = now + 600; lasts(did.SEEN + 400); expect(press(HERE, "mouse", 1, made)).toBe(false); expect(press(HERE)).toBe(true); lasts(20_000);
+  takes(); coming = true; lasts(1500); coming = false; lasts(did.SEEN / 2); expect(press(HERE)).toBe(false); lasts(did.SEEN); expect(press(HERE)).toBe(true);
+});
 test("another place takes a press at once", () => { takes(); lasts(40); expect(press(THERE)).toBe(true); });
-test("a second press of the key takes nothing either, until the player goes elsewhere with it", () => {
+test("a second press of the key takes nothing either, until the player goes elsewhere with it, and a key held down is one press", () => {
+  const held = Object.defineProperties(new Event("keydown", { cancelable: true }), { key: { value: "Enter" }, repeat: { value: true }, target: { value: HERE } }); page.dispatchEvent(held); expect(held.defaultPrevented).toBe(true);
   takes("key"); lasts(300); expect(press(HERE, "key")).toBe(false); page.dispatchEvent(Object.defineProperties(new Event("keydown"), { key: { value: "Tab" }, target: { value: HERE } })); expect(press(THERE, "key")).toBe(true);
 });
