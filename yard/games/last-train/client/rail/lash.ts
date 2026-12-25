@@ -15,7 +15,7 @@ export const lashes = (art: string): boolean => gaitOf(art) === "hooves" && !isB
 /** How long it is on its way, lies there and is drawn in, ms at Normal. */
 const GOES = { out: 95, lies: 45, home: 120 } as const;
 /** The hand he stretches out as he strikes, as shares of his painting's width and height. */
-const HAND = [0.055, 0.3] as const;
+const HAND = [0.069, 0.45] as const;
 /** How thick it is at his hand, px at the train's largest, how thin at its end, as a share of that, and its barb. */
 const THICK = 13;
 const THIN = 0.4;

@@ -52,7 +52,9 @@ export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] 
  * 1): beside a game's cost badge as wide as half a narrow shop face, "Final Round" stood 38 px in a 27 px line,
  * tightened, and lost its last letter. Regression (2026-12-22): "Headbutt+" on a 92 px face broke beside its cost, on
  * three lines, before its tracking or the row under the cost was tried. Regression (2026-12-23): a `least` of 16 on a
- * card under 136 px wide left one step, and the card took the whole page down with it.
+ * card under 136 px wide left one step, and the card took the whole page down with it. Regression (Mothlight, 2026-12-25):
+ * 16 on a card over 136 left only steps of one line, and "Drink the Lamp Dry" in a hand of eight lost its last two letters:
+ * after those come two lines beside the cost, and last a word broken.
  */
 export function phoneNameSteps(narrow: boolean, words: boolean, least: number): readonly NameStep[] {
   const over = nameSteps(narrow, words).filter((n) => n.px >= least && n.track === undefined);
@@ -61,7 +63,9 @@ export function phoneNameSteps(narrow: boolean, words: boolean, least: number): 
   const tighter = (s: NameStep): readonly NameStep[] => [s, { ...s, track: "0em" }, { ...s, track: "-0.05em" }];
   const own = (s: readonly NameStep[]): readonly NameStep[] => s.map((n) => ({ ...n, own: true as const }));
   const [whole, broken] = [tighter(steps.at(-2)!), tighter(steps.at(-1)!)];
-  return [...steps.slice(0, -2), ...whole, ...own(whole), ...own(broken)];
+  const two = steps.some((s) => s.wrap) ? [] : tighter({ px: least, wrap: true });
+  const last = steps.at(-1)!.syllables === true ? [] : own(tighter({ px: least, wrap: true, three: true, syllables: true }));
+  return [...steps.slice(0, -2), ...whole, ...own(whole), ...own(broken), ...two, ...last];
 }
 
 /**
@@ -124,6 +128,8 @@ export function nameBox(step: NameStep): CSSProperties {
     // One alignment whatever its line count: a title of two lines was centred by a button round the card and one of one
     // line was not, so a hand mixed the two (ask T7-title-align).
     textAlign: "left",
+    // A broken word's lines are as even as they can be: LIGHT-KEEPER, and not LIGHTKEE-PER.
+    ...(step.syllables === true ? { textWrap: "balance" as const } : {}),
     ...(step.track === undefined ? {} : { letterSpacing: step.track }),
   };
 }
@@ -143,7 +149,8 @@ const ONSET = /^(s[cklmnptw]|[bcdfgkpt][lr]|[cstw]h)$/i;
 /**
  * A word with a soft hyphen at each syllable break a line may take: before a consonant that opens a syllable (a vowel,
  * then one consonant and a vowel: EVE-RY, BO-DY), between two consonants between vowels (BAR-RIER), and after the first
- * of three where the other two open a word (MOON-STONE), never leaving fewer than three letters on either side. A word of six letters or fewer is left whole.
+ * of three where the other two open a word (MOON-STONE), and of a longer row before the last, or the last two where they open
+ * a word (LIGHT-KEEPER, GROUND-SWELL), never leaving fewer than three letters on either side. A word of six letters or fewer is left whole.
  */
 export function syllables(word: string): string {
   const letters = [...word];
@@ -154,8 +161,10 @@ export function syllables(word: string): string {
   const total = before(letters.length);
   const breaks = new Set<number>();
   for (let i = 1; i < letters.length; i++) {
-    const opens = isC(i) && isV(i + 1) && (isV(i - 1) || (isC(i - 1) && isV(i - 2)));
-    const opensTwo = isC(i) && isV(i + 2) && isC(i - 1) && isV(i - 2) && ONSET.test(letters.slice(i, i + 2).join(""));
+    // Regression (Mothlight, 2026-12-25): no break stood in a row of four consonants, and "Groundswell" lost its last letters in a full hand.
+    const closed = isC(i - 1) && letters.slice(0, i).some((c) => VOWEL.test(c)), two = (n: number) => ONSET.test(letters.slice(n, n + 2).join(""));
+    const opens = isC(i) && isV(i + 1) && (isV(i - 1) || (closed && (isV(i - 2) || !two(i - 1))));
+    const opensTwo = isC(i) && isV(i + 2) && closed && two(i);
     if ((opens || opensTwo) && before(i) >= 3 && total - before(i) >= 3) breaks.add(i);
   }
   return letters.map((c, i) => (breaks.has(i) ? SOFT_HYPHEN + c : c)).join("");

@@ -10,7 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import type { CardFace } from "../src/game.ts";
 import type { Held, TipWords } from "../src/ui/Tip.tsx";
+import { BoxContext } from "../src/app/box.ts";
 import { setInputKind } from "../src/app/input.ts";
+import { boxOf } from "../src/layout/screens.ts";
 import { ACTING, TAKES_CLICKS, TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
 import { GFX_ACTING, GFX_HOLD_KEY } from "../gfx/explain.ts";
 import { wordTapped } from "../src/ui/Words.tsx";
@@ -20,6 +22,12 @@ import { setCardFace } from "../src/ui/card/faces.ts";
 import { CardPage } from "../src/ui/card/page.tsx";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
+
+const PHONE = (() => {
+  const r = boxOf({ w: 844, h: 390 }, ["desk", "phone"]);
+  if (!r.ok) throw new Error("no box for a phone");
+  return r.box;
+})();
 
 type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
 
@@ -421,6 +429,21 @@ describe("a held card's explanation (rule 7)", () => {
     expect(m).toContain("Deal 6 damage.");
     expect(tagsWith(m, { "data-tip-wiki": "c:strike" })).toHaveLength(1);
     expect(tagsWith(m, { "data-held-mark": "" })).toHaveLength(1);
+  });
+
+  // Regressions (by finger at 844 by 390, 2026-12-24): the one upgrade stood under the words, cut at the explanation's foot,
+  // with room at its right; and the row of them took a finger sideways alone, so a swipe begun on it scrolled nothing.
+  it("has the one upgrade beside the words on a phone, and a row of more under them, and either lets a finger scroll the words", () => {
+    const up = face("Strike", true, "Deal 9 damage.");
+    for (const [ups, by, beside] of [[[up], "touch", 1], [[up, { ...up, tier: 2 }], "touch", 0], [[up], "mouse", 0]] as const) {
+      const { store } = testStore({ game: { ...tiny, upgradesOf: () => ups } });
+      holdCard(face("Strike", false, "Deal 6 damage."), by);
+      const m = render(store, by === "touch" ? createElement(BoxContext.Provider, { value: PHONE }, createElement(TipLayer)) : createElement(TipLayer));
+      expect(tagsWith(m, { "data-tip-aside": "" })).toHaveLength(beside);
+      const row = tagsWith(m, { "data-upgrade-faces": "" })[0];
+      expect(row).toContain("touch-action:pan-x pan-y");
+      expect(row, "scrolls sideways alone, so the swipe goes on to the words").toContain("overflow:auto hidden");
+    }
   });
 
   it("marks on each upgrade of a card offered what is new against the card before it, and marks nothing on a hand card's", () => {

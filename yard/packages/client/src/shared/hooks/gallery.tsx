@@ -12,6 +12,8 @@ import type { GameState } from "@yard/core";
 import { newRun, observe, seed } from "@yard/core";
 import type { Store } from "../app/store.ts";
 import { StoreContext } from "../app/context.tsx";
+import { FrameContext } from "../layout/phone.ts";
+import { frameOf } from "../layout/screens.ts";
 import { Card, wordsStand } from "../ui/card/Card.tsx";
 import { LeadCard } from "../../run/LeadCard.tsx";
 
@@ -39,30 +41,36 @@ export async function mountGallery(store: Store, sizes: readonly GallerySize[], 
   const host = document.createElement("div");
   host.id = "yard-gallery";
   host.style.cssText = "position:fixed;inset:0;overflow:auto;z-index:1000;background:var(--ink);padding:8px";
+  // In the page's own form: a phone's cards are laid out and sized as a phone's.
+  const fit = frameOf({ w: window.innerWidth, h: window.innerHeight });
+  const frame = fit.ok ? fit.frame : null;
+  host.dataset["form"] = frame?.form ?? "desk";
   document.body.appendChild(host);
   createRoot(host).render(
-    <StoreContext.Provider value={store}>
-      {sizes.map((s) => (
-        <div key={`${s.w}x${s.h}`} data-gallery={`${s.w}x${s.h}`} style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
-          {[false, true].flatMap((paired) =>
-            faces.map((f) => (
-              <div key={`${f.uid}${paired ? "p" : ""}`} data-gallery-card={`${f.card}${f.upgraded ? "+" : ""}`} data-gallery-paired={paired} style={{ position: "relative", width: s.w, height: s.h }}>
-                <Card face={f} act={1} w={s.w} h={s.h} paired={paired} wordless={!wordsStand(s.w, s.h)} />
+    <FrameContext.Provider value={frame}>
+      <StoreContext.Provider value={store}>
+        {sizes.map((s) => (
+          <div key={`${s.w}x${s.h}`} data-gallery={`${s.w}x${s.h}`} style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
+            {[false, true].flatMap((paired) =>
+              faces.map((f) => (
+                <div key={`${f.uid}${paired ? "p" : ""}`} data-gallery-card={`${f.card}${f.upgraded ? "+" : ""}`} data-gallery-paired={paired} style={{ position: "relative", width: s.w, height: s.h }}>
+                  <Card face={f} act={1} w={s.w} h={s.h} paired={paired} wordless={!wordsStand(s.w, s.h)} />
+                </div>
+              )),
+            )}
+          </div>
+        ))}
+        {leadSizes.map((s) => (
+          <div key={`lead${s.w}x${s.h}`} data-gallery-leads={`${s.w}x${s.h}`} style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+            {boardLeads.map((l, i) => (
+              <div key={i} data-gallery-lead={`${l.lead}${l.soured ? "-soured" : ""}`} style={{ position: "relative", width: s.w, height: s.h }}>
+                <LeadCard lead={l} obs={obs} content={game.content} must={false} follow={true} arrived={false} lifting={false} onFollow={() => {}} style={{ left: 0, top: 0, width: s.w, height: s.h }} />
               </div>
-            )),
-          )}
-        </div>
-      ))}
-      {leadSizes.map((s) => (
-        <div key={`lead${s.w}x${s.h}`} data-gallery-leads={`${s.w}x${s.h}`} style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
-          {boardLeads.map((l, i) => (
-            <div key={i} data-gallery-lead={`${l.lead}${l.soured ? "-soured" : ""}`} style={{ position: "relative", width: s.w, height: s.h }}>
-              <LeadCard lead={l} obs={obs} content={game.content} must={false} follow={true} arrived={false} lifting={false} onFollow={() => {}} style={{ left: 0, top: 0, width: s.w, height: s.h }} />
-            </div>
-          ))}
-        </div>
-      ))}
-    </StoreContext.Provider>,
+            ))}
+          </div>
+        ))}
+      </StoreContext.Provider>
+    </FrameContext.Provider>,
   );
   for (let i = 0; i < 20; i++) await new Promise<void>((r) => requestAnimationFrame(() => r()));
 }

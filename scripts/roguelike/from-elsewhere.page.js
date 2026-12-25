@@ -3,7 +3,7 @@
 //
 // there: the other place's address, "https://<project>/". moved: which of a build's files lie there, by their names. probe: the
 // file that is asked for first, one the page needs anyway. scripts: the page's own module scripts, which begin once it is known
-// where they come from.
+// where they come from. sheets: the links of the style sheets whose words stand in the page itself.
 //
 // Every file is asked for there, and comes from the page's own server instead
 //   - all of them, where the other place does not answer: at once where it refuses, after `patience` where it says nothing (a
@@ -18,7 +18,7 @@
 // What another address than the page's own would break is mended here, for every build, whatever it knows of this: a picture or
 // a sound without `crossorigin` cannot go into a texture, a canvas or the sound's context, a picture fetched ahead without it is
 // fetched twice, and no worker may begin from there.
-(function (there, moved, probe, scripts, patience, silent) {
+(function (there, moved, probe, scripts, sheets, patience, silent) {
   "use strict";
   const here = new URL("./", document.baseURI).href;
   const KEPT = "yard.elsewhere.silent";
@@ -92,10 +92,12 @@
   // Chromium a track comes from the page's own server, which sends parts. No page waits for one.
   given(HTMLMediaElement, /^Google/.test(navigator.vendor) ? shown : (el, url, set) => set(nameIn(url) === null ? url : own(nameIn(url))));
   // What is fetched ahead for one of them is asked for as it will be.
+  const sought = new WeakSet();
   given(HTMLLinkElement, (el, url, set) => {
     const name = nameIn(url);
     if (name === null) return set(url);
     if (el.crossOrigin === null) el.crossOrigin = "anonymous";
+    if (answers !== false) sought.add(el);
     set(asked(name));
   }, "href");
   const decode = HTMLImageElement.prototype.decode;
@@ -189,21 +191,27 @@ begin(${JSON.stringify(first)}).catch(() => begin(${JSON.stringify(second)})).th
     else if (el instanceof HTMLScriptElement && whole(el.src).startsWith(there)) {
       e.stopImmediatePropagation();
       anew(el);
-    } else if (el instanceof HTMLLinkElement && el.rel === "stylesheet" && whole(el.href).startsWith(there)) {
+    } else if (el instanceof HTMLLinkElement && el.rel === "stylesheet" && sought.delete(el)) {
+      // The word of it can come when the place has been given up meanwhile and the link names this one already.
       e.stopImmediatePropagation();
+      const theirs = whole(el.href).startsWith(there);
       href.set.call(el, own(nameIn(el.href)));
-      missed();
+      if (theirs) missed();
     }
   }, true);
   // What the bundler's own loader says where a later part of the script did not come.
   addEventListener("vite:preloadError", () => answered(false));
   const ready = new Promise((on) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", on, { once: true }) : on()));
-  for (const how of scripts)
-    void ready.then(() => {
-      const el = document.createElement("script");
-      for (const [name, value] of Object.entries(how)) el.setAttribute(name, value);
-      document.head.append(el);
-    });
+  const put = (tag, how) => {
+    const el = document.createElement(tag);
+    for (const [name, value] of Object.entries(how)) el.setAttribute(name, value);
+    document.head.append(el);
+  };
+  // The bundler's loader looks for a sheet by its link, and links it once more, behind the script's own, where it finds none. The
+  // one for a sheet that stands in the page is switched off, and made here: out of the page's words a browser that reads ahead
+  // may ask for it all the same (Chromium's, 2026-12-24).
+  for (const how of sheets) put("link", { disabled: "", ...how });
+  for (const how of scripts) void ready.then(() => put("script", how));
 
   // What the page's own markup and its sheets name there, where it does not answer.
   const back = (el) => {

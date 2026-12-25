@@ -14,6 +14,9 @@ import { HEAD_WORN, LETTERED, PAIRED, buildProp, type PropName } from './props.t
 import { LIT_Z, isDark, makeFlies } from './flies.ts';
 import { mouthOf } from './saying.ts';
 import { STEPS_FAR } from '../room-door.ts';
+import { SIGNS, marks, type Built, type Drawn } from './body/pose.ts';
+import type { Heeds, Man } from './body/man.ts';
+import { since, type Place as Spotted } from './body/aims.ts';
 
 // The Beast: Codex's figure of beast-v0.5 (LN367) as he stood in cast.ts, with legs that step and hair that swings
 // (2026-12-22), and the acts he plays for his cards (acts.ts has the table, motions.ts the motions). At rest he is the
@@ -86,6 +89,10 @@ const HOME: Placed = { x: 0, up: 0, z: 0, squash: 0, roll: 0, pitch: 0 };
 
 /** The arm's two lengths and how they lie at rest (his build below): shoulder to elbow, elbow to palm. */
 const UPPER = new THREE.Vector3(21, -7, 4), FORE = new THREE.Vector3(0, 24, 3);
+/** What he wears was built round the drawn one's head, which is half as large again as his body's: what covers all of his is larger than what sits on it. */
+const COVERS: Readonly<Partial<Record<PropName, number>>> = { ghost: 1.6, bed_sheet: 1.5, blanket: 1.5, pumpkin: 1.35, mask: 1.2, nightcap: 1.15, headband: 1.12 };
+/** What is all box and has no handle: his own paw, as thick as the drawn one's was flat, would come out through the side of it, so it is held before his palm, by so much of his height. */
+const BEFORE: Readonly<Partial<Record<PropName, number>>> = { camera: .13 };
 /** How large his hands are against the kit's. */
 const HAND = 1.14;
 const UPPER_LONG = UPPER.length(), FORE_LONG = FORE.length();
@@ -94,7 +101,7 @@ export type Hero = {
   /** As he stands between cards, and as the shell's own blow and a hit lean him. */
   readonly rest: Move;
   /** Plays an act over it, or with none walks him home; how far he is from his place then, across and up. */
-  readonly act: (time: number, act: Act | null, room?: Room) => readonly [number, number];
+  readonly act: (time: number, act: Act | null, room?: Room, shell?: Shell) => readonly [number, number];
   /** Whether he has an act of his own for this one. */
   readonly plays: (act: Act | null) => boolean;
   /** How far the act he plays has his eyes in the lens (motions.ts `lens`), 0 to 1. */
@@ -104,7 +111,12 @@ export type Hero = {
    * animated. `palms`: how each hand is turned on its arm, the one to the right first, where the stance's `curl` does not do.
    */
   readonly poses: (stance: Stance, held?: Held, palms?: readonly [Spot, Spot]) => void;
+  /** Has his body out of the file go where these joints say from here on, and what is drawn of them unseen (body/man.ts). */
+  readonly dress: (man: Man, built: Built) => void;
 };
+/** What the shell does to him besides: how far a blow on him has him out of his stance, 0 to 1. */
+export type Shell = { readonly hit: number };
+const ALONE: Shell = { hit: 0 };
 export type Held = { readonly name: PropName; readonly size?: number; readonly grip?: Motion['grip'] };
 /** The shell's question: `goes` for every act of his, for each carries him there and back by itself. */
 export const actGoes = (name: string): false | 'goes' => (actNamed(name) === null ? false : 'goes');
@@ -113,9 +125,12 @@ export const actGoes = (name: string): false | 'goes' => (actNamed(name) === nul
  * Builds him on `kit`: `root` holds what flies and what he has let go of, `mover` carries him about, `close` keeps his
  * raised hand in by his head. `finish` closes a piece's shape in his own gloss.
  */
-export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly eyes: (...at: Parameters<Kit['eyes']>) => Piece; readonly root: THREE.Group; readonly mover: THREE.Group; readonly close: boolean; readonly finish: (piece: Piece) => void; /** What he sees now. */ readonly sight: () => Sight; /** How afraid he is, 0 to 1. */ readonly fear?: () => number; /** How far his eyes are on what he keeps still, and how far he looks away from it, each 0 to 1. */ readonly gaze?: () => number; readonly away?: () => number }): Hero {
+export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly eyes: (...at: Parameters<Kit['eyes']>) => Piece; readonly root: THREE.Group; readonly mover: THREE.Group; readonly close: boolean; readonly finish: (piece: Piece) => void; /** What he sees now. */ readonly sight: () => Sight; /** What the page tells his face. */ readonly heeds?: () => Heeds | null; /** How afraid he is, 0 to 1. */ readonly fear?: () => number; /** How far his eyes are on what he keeps still, and how far he looks away from it, each 0 to 1. */ readonly gaze?: () => number; readonly away?: () => number }): Hero {
   const { body, joint, hand, root, mover, close } = kit;
   const legs: Piece[] = [], feet: Piece[] = [];
+  // What the joints below do not say of a pose, for the body that stands by them (body/pose.ts): it goes from one to the next as they do.
+  const says = marks();
+  let man: Man | null = null, built: Built = { unit: 1, across: 0 }, shell = ALONE;
   for (const side of sides) {
     const leg = joint(body, 15 * side, -22, 0);
     leg.ball(grape, 0, -12, 0, 11, 13, 11);
@@ -203,6 +218,10 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       palm.rotation.set(.95 * attack, 0, (wave ? .33 * sin(time * 5) : .27) * (1 - attack));
       arm.position.y = 9;
     }
+    says.stands.position.set(1, 0, 0);
+    says.face.position.set(.3, .1 + mouthOf('him', time), 1);
+    // The hand he waves with is up on the title alone: in a fight he has better to do with it, and only an arm of the drawn one's is so short that nobody minds.
+    says.hands.position.set(max(attack, .7 * hit, close ? 0 : 1), max(attack, .7 * hit), 0);
     // Under a quarter of his health (asked for so, 2026-12-23): "his mouth shuts, his shoulders sink, he breathes fast"; and he trembles.
     const f = (kit.fear?.() ?? 0) * (1 - attack);
     const no = saysNo(performance.now()) * (1 - attack);
@@ -213,6 +232,11 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     look(kit.sight(), time);
     watches(kit.gaze?.() ?? 0, kit.away?.() ?? 0);
     if (no > 0) refuses(no);
+    for (const key of ['x', 'y'] as const) says.hands.position[key] = max(says.hands.position[key], no);
+    says.fear.position.set(f * (1 - no), no, 0);
+    says.face.position.y = mix(says.face.position.y, -1, max(f, no));
+    // His body blinks by itself (body/faces.ts).
+    says.face.position.z = 1 + .2 * f;
   };
   /** On what stands still while he looks at it: his head goes out to it and is still too (`on`), and turns off it (`off`). */
   function watches(on: number, off: number): void {
@@ -268,6 +292,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     palm.scale.set(HAND * (1 - .34 * points), HAND * (1 + .12 * points), HAND);
     const w = max(points * points * (3 - 2 * points), min(1, taps));
     if (w === 0) return;
+    says.hands.position.x = max(says.hands.position.x, w);
+    says.hands.position.z = taps;
     const was = [arm, elbow, palm].map((j) => j.quaternion.clone());
     if (taps > 0) {
       // Flat against the glass. The stage has no nearer and farther, so a hand there is a larger one, and larger still as it
@@ -283,6 +309,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     reach(0, [way.x, way.y, way.z], 0);
     [arm, elbow, palm].forEach((j, k) => { j.quaternion.slerp(was[k]!, 1 - w); });
   }
+
+  const hisOwn = (name: PropName | undefined): boolean => man !== null && name !== undefined && SIGNS[name] !== undefined;
 
   // ---- what he holds, and what flies ------------------------------------------------------------------------------------
   const holder = new THREE.Group();
@@ -313,7 +341,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   }
 
   // ---- a stance on his joints -------------------------------------------------------------------------------------------
-  const joints: readonly THREE.Group[] = [body, suit, head, jaw, grin, lips, eyes, ruff, fringe, ...legs, ...feet, ...arms.flatMap((a) => [a.arm, a.elbow, a.palm])];
+  const joints: readonly THREE.Group[] = [body, suit, head, jaw, grin, lips, eyes, ruff, fringe, ...legs, ...feet, ...arms.flatMap((a) => [a.arm, a.elbow, a.palm]), says.stands, says.face, says.hands, says.fear];
   type Still = { readonly p: THREE.Vector3; readonly q: THREE.Quaternion; readonly s: THREE.Vector3 }[];
   const still = (): Still => joints.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() }));
   const last = still(), from = still(), idle = still();
@@ -361,6 +389,10 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     });
     reach(1, s.near, s.curl);
     reach(0, s.far, s.curl);
+    says.stands.position.set(0, s.crouch, s.wide);
+    says.face.position.set(s.curl, s.jaw, s.eyes);
+    says.hands.position.set(1, 1, 0);
+    says.fear.position.set(0, 0, 0);
     at.squash = .13 * s.crouch;
     at.up += s.up;
     at.roll = s.roll;
@@ -372,6 +404,41 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     mover.scale.set(1 + at.squash * .5, 1 - at.squash, 1 + at.squash * .5);
     mover.rotation.set(at.pitch, 0, at.roll);
   }
+
+  // ---- the body that stands by them ----------------------------------------------------------------------------------------
+  /** What each hand of his has hold of, and how far it has. */
+  type Has = { name: PropName | undefined; grip: Motion['grip']; much: number };
+  /** Where what stands still for his eyes is, more or less: to his right, as high as they are. */
+  const AT_IT: Spotted = { across: 1.6, up: .75 };
+  const NOTHING_HELD: Has = { name: undefined, grip: 'near', much: 0 };
+  function mans(time: number, at: Placed, face: 1 | -1, has: Has, plays: Drawn['plays'], act: Act | null = null, held = false): void {
+    if (man === null) return;
+    const near = face > 0 ? 1 : 0, name = has.name !== undefined && !HEAD_WORN.has(has.name) && has.much > 0 ? has.name : null;
+    const heeds = held || time === 0 ? null : kit.heeds?.() ?? null;
+    const away = kit.away?.() ?? 0, sight = kit.sight(), stares = act === null && (kit.gaze?.() ?? 0) > .5;
+    const both = name !== null && (has.grip === 'both' || PAIRED.has(name)), one = has.grip === 'far' ? 1 - near : near;
+    man.stands({ body, suit, head, arms, legs, marks: says, spot: at, plays, face, holds: [both || one === 0 ? name : null, both || one === 1 ? name : null], grips: has.much, time }, built, { time, hit: shell.hit, no: held ? 0 : saysNo(performance.now()), at: aims(act) ?? (stares ? AT_IT : null), sight: away > 0 ? { ...sight, away: max(sight.away, away) } : sight, stares, held, aim: heeds?.aim ?? null, startled: ago(heeds?.starts?.at, time), start: heeds?.starts?.where ?? null, winks: ago(heeds?.winks, time) });
+    // What he holds is held from here on where his own palms are.
+    suit.updateWorldMatrix(true, false);
+    for (const k of [0, 1] as const) suit.worldToLocal(man.palm(k, palms[k]!));
+  }
+  /** What of what he acts on he looks at: the middle of a thing's face, or of what he does where he stands. */
+  const aims = (act: Act | null): Spotted | null => {
+    if (act === null || playing === null) return null;
+    const stand = playing.row.stand ?? playing.motion.stand;
+    if (act.to !== null && (goesTo(playing.row) || playing.row.motion === 'chase')) return { across: act.to.across, up: act.to.tall * .72 };
+    return stand === 'cage' || stand === 'door' ? { across: goal.x, up: .55 } : null;
+  };
+  /** When something befell him, on the clock he is drawn by. */
+  const ago = (at: number | null | undefined, time: number): number | null => {
+    const s = since(at ?? null, performance.now());
+    return s === null ? null : time - s;
+  };
+  const dress: Hero['dress'] = (it, as) => {
+    [man, built] = [it, as];
+    body.traverse((node) => { if (node instanceof THREE.Mesh) node.visible = false; });
+    mans(0, { ...HOME }, 1, NOTHING_HELD, null);
+  };
 
   // ---- an act -------------------------------------------------------------------------------------------------------------
   const spot = { ...HOME }, left = { ...HOME };
@@ -398,7 +465,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     return true;
   }
 
-  function play(act: Act, room: Room): void {
+  function play(act: Act, room: Room, time: number): void {
     const { row, motion } = playing!;
     const t = throughOf(act, room), o = clamp((t - .5) * 2), waits = stays(act.name);
     const chases = row.motion === 'chase', lets = row.lets ?? motion.lets;
@@ -478,6 +545,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     toward(from, fresh);
     for (const key of ['up', 'squash', 'roll', 'pitch'] as const) spot[key] = mix(mix(spot[key], 0, rested), left[key], fresh);
     carry(spot);
+    const has: Has = { name: let_go || (row.lets ?? motion.lets) !== undefined && t >= .5 ? undefined : row.hand, grip: motion.grip, much: out(.02, .14, t) * (1 - over(.62, .82, waits || motion.lies === true ? 0 : o)) };
+    mans(time, spot, place.face, has, { motion: row.motion, at: t }, act);
     hold(act, t, o, s, place, motion, row, room);
   }
 
@@ -493,14 +562,20 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   /** What he holds, `size` large: in his hand and turned as the stance turns it, or on his head. */
   function grasp(name: PropName | undefined, grip: Motion['grip'], face: 1 | -1, s: Loose, size: number): void {
     const near = face > 0 ? 1 : 0, worn = name !== undefined && HEAD_WORN.has(name);
-    if (worn) { if (holder.parent !== head) head.add(holder); holder.position.set(0, 0, 0); holder.quaternion.identity(); }
+    const skull = man?.hat ?? head;
+    if (worn) { if (holder.parent !== skull) skull.add(holder); holder.position.set(0, 0, 0); holder.quaternion.identity(); }
     else {
       if (grip === 'both' && !twin.visible) holder.position.copy(palms[0]!).add(palms[1]!).multiplyScalar(.5);
       else holder.position.copy(palms[grip === 'far' ? 1 - near : near]!);
+      if (man !== null && name !== undefined) holder.position.z += (BEFORE[name] ?? 0) / built.unit;
       // Turned in the picture: what his body and his suit turn it by is taken off again.
       turned.copy(body.quaternion).multiply(suit.quaternion).invert();
       holder.quaternion.copy(turned).multiply(back.setFromEuler(euler.set(s.held[0], s.held[1] * face, s.held[2] * face)));
     }
+    // His own hand, which the drawn one holds up as a thing, his body makes with its own fingers.
+    if (hisOwn(name)) size = 0;
+    else if (man !== null && worn) size *= COVERS[name!] ?? 1;
+    else if (man !== null && name === 'hanky') size *= .55;
     holder.scale.set(max(.001, size) * (worn || (name !== undefined && LETTERED.has(name)) ? 1 : face), max(.001, size), max(.001, size));
     if (twin.visible) {
       twin.position.copy(palms[grip === 'far' ? near : 1 - near]!);
@@ -546,18 +621,19 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       holder.scale.copy(kept).multiplyScalar(max(.001, shown));
     }
     // From his mouth or from what he holds, to what he aims at.
-    if (holder.visible && !worn) holder.getWorldPosition(mouth); else head.getWorldPosition(mouth);
+    if (holder.visible && !worn && !hisOwn(row.hand)) holder.getWorldPosition(mouth); else if (man !== null) man.mouth(mouth); else head.getWorldPosition(mouth);
     root.worldToLocal(mouth);
     aimed(act, place, row, motion, room);
     flies.show(row.fly ?? motion.fly, t, mouth, goal, spot, place.face);
   }
   const kept = new THREE.Vector3();
 
-  const act: Hero['act'] = (time, act, room = ROOM) => {
+  const act: Hero['act'] = (time, act, room = ROOM, so = ALONE) => {
+    shell = so;
     if (act !== null && (playing === null || playing.name !== act.name || playing.began !== act.began) && !begin(act)) act = null;
     if (act !== null) {
       keep(idle);
-      play(act, room);
+      play(act, room, time);
       away = true;
     } else {
       if (playing !== null) { playing = null; take(undefined); suit.add(holder); flies.none(); keepLast(); seen = time; }
@@ -569,6 +645,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
         carry(spot);
         away = w < 1;
       }
+      mans(time, away ? spot : HOME, 1, NOTHING_HELD, null);
     }
     keep(last);
     return [spot.x, spot.up];
@@ -587,9 +664,10 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     stand(s, at);
     if (turns !== undefined) turns.forEach((turn, k) => arms[1 - k]!.palm.rotation.set(...turn));
     carry(at);
+    mans(1, at, 1, { name: held?.name, grip: held?.grip ?? 'near', much: 1 }, null, null, true);
     if (held !== undefined) grasp(held.name, held.grip ?? 'near', 1, s, held.size ?? 1);
     // The next act or none finds him somewhere he did not walk to, and brings him home at once.
     away = true;
   };
-  return { rest, act, poses, lens: () => (playing?.motion.lens === true ? 1 : 0), plays: (one) => one !== null && actNamed(one.name) !== null };
+  return { rest, act, poses, dress, lens: () => (playing?.motion.lens === true ? 1 : 0), plays: (one) => one !== null && actNamed(one.name) !== null };
 }

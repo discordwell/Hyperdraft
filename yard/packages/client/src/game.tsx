@@ -7,26 +7,31 @@ import { knownVariant } from "@yard/core";
 import { App } from "./shared/app/App.tsx";
 import { StoreContext } from "./shared/app/context.tsx";
 import { installFetchAhead } from "./shared/app/fetch-ahead.ts";
+import { onFirstBeat } from "./shared/app/first-beat.ts";
 import { beginLeft, harrowNewest, looksAhead } from "./shared/app/newest.ts";
 import { PICTURES, WIKI } from "./shared/app/parts.ts";
 import { holding } from "./shared/app/spare.ts";
 import { Store } from "./shared/app/store.ts";
+import { ahead } from "./shared/assets/ahead.ts";
 import { initAssets } from "./shared/assets/resolve.ts";
 import { recordsRuns, runlogAt } from "./shared/session/records.ts";
 import { browserStore, readSettings } from "./shared/session/save.ts";
 import { RunLogBox, browserTransport } from "./shared/session/runlog.ts";
+import { tellOfManifest } from "../../shell/src/app/home-screen.ts";
 import { followAddress } from "../../shell/src/wiki/address.ts";
 import { followActs } from "./shared/wiki/reached.ts";
 import { wiki } from "./shared/wiki/store.ts";
 import { keepRun } from "./shared/session/lifecycle.ts";
 import { BrowserClock } from "./shared/timeline/clock.ts";
 import { installAudio } from "./audio/install.ts";
+import { fills } from "./run/fills.ts";
+import type { Fills } from "./run/fills.ts";
 import type { Press } from "./run/TitlePage.tsx";
 import { pressTitle } from "./run/Title.tsx";
 import { BUILD_COMMIT } from "./run/variant.ts";
 
-/** Puts the game in the title's place, and does what was `pressed` on the title before it came. `script`: the page's first script, which says which build it is. */
-export async function start(root: Root, script: string, pressed: () => Press | null): Promise<void> {
+/** Puts the game in the title's place, and does what was `pressed` on the title before it came, whose button is `filling`. `script`: the page's first script, which says which build it is. */
+export async function start(root: Root, script: string, pressed: () => { readonly what: Press; readonly filling: Fills } | null): Promise<void> {
   const clock = new BrowserClock();
   const params = new URLSearchParams(location.search);
   // A frozen page (the graphics loop): time held from the start, so nothing moves until a test steps the clock, and
@@ -56,6 +61,13 @@ export async function start(root: Root, script: string, pressed: () => Press | n
   const variant = knownVariant(noir, params.get("variant")) ?? knownVariant(noir, import.meta.env["VITE_YARD_TUNING"] as string | undefined);
   // A page under test hooks is the build it was opened on.
   const newest = params.has("hooks") ? null : harrowNewest(() => store, { script, commit: BUILD_COMMIT }, wiki.isOpen);
+  /** The button pressed before the game came, until a run it began has it. */
+  let filling: Fills | null = null;
+  const fillsOn = (): Fills => {
+    const it = filling ?? fills(() => 1);
+    filling = null;
+    return it;
+  };
   const store: Store = new Store({
     game: noir,
     variant,
@@ -77,7 +89,7 @@ export async function start(root: Root, script: string, pressed: () => Press | n
     runlog,
     uncounted: params.has("hooks"),
     wikiOpen: wiki.isOpen,
-    ...(newest === null ? {} : { newest: newest.begin }),
+    ...(newest === null ? {} : { newest: onFirstBeat(newest.begin, () => store.getSnapshot().profile, fillsOn) }),
   });
   followActs(store, storage);
   followAddress((place) => wiki.open(place));
@@ -114,10 +126,13 @@ export async function start(root: Root, script: string, pressed: () => Press | n
   if (hooked) (await import("./shared/hooks/test-hooks.ts")).installHooks(store, clock, ready);
   await ready;
   const early = pressed();
+  filling = early?.filling ?? null;
   // `?start=NAME`: the page opens at a boss's door, and on the title for a name that is none of theirs.
   const start = params.get("start");
   const opened = beginLeft(store) || (start !== null && (await import("./run/boss-doors.ts")).openAt(store, start));
-  if (!opened && early !== null) pressTitle(store, early);
+  if (!opened && early !== null) pressTitle(store, early.what);
+  filling?.ends();
+  filling = null;
   root.render(
     <StoreContext.Provider value={store}>
       <App />
@@ -126,5 +141,6 @@ export async function start(root: Root, script: string, pressed: () => Press | n
   // The page stands, and nothing on it moves yet.
   holding(sound.wait());
   installFetchAhead(store);
+  void ahead.settled().then(() => tellOfManifest());
   if (newest !== null) looksAhead(store, newest, window, document);
 }

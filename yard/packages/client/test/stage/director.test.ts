@@ -189,6 +189,63 @@ describe("the director", () => {
     expect(near.value.final()).toBe(1);
   });
 
+  // "Defeat Captain Royce" was struck in the air, four paces from him.
+  it("goes to the man his step is done to and strikes him there, and strikes nobody where he cannot be there in time", () => {
+    for (const [lands, strikes] of [[[600, 690, 780], true], [[200], false]] as const) {
+      const d = new Director(env);
+      const at = scene([1]);
+      d.place({ ...at, augie: { ...at.augie, pose: "boot", to: { who: [1] } } }, 0);
+      const stood = look(d, "augie", 0).x;
+      d.placed(lands, lands.length);
+      const seen = Array.from({ length: 300 }, (_, i) => {
+        d.work(i * 10);
+        return look(d, "augie", i * 10);
+      });
+      const blows = seen.filter((s, i) => s.pose === "boot" && seen[i - 1]?.pose !== "boot");
+      expect(blows.length > 0).toBe(strikes);
+      for (const b of blows) expect(d.rigs.get(1)!.slot.at(0) - b.x).toBeLessThan(260);
+      expect(seen.at(-1)).toMatchObject({ pose: "look" });
+      expect(seen.at(-1)!.x).toBeCloseTo(stood, 0);
+    }
+  });
+
+  // Where a case closed on "Down the stairs" he beat the doorway with his fists and stood there under the folder.
+  it("goes to the way out as its symbols come home, and through it as the stamp closes the case; back to his place if the turn goes on", () => {
+    const sill = { x: 130, y: 330, scale: 1 };
+    const walks = (): Director => {
+      const d = new Director(env);
+      const at = scene([1]);
+      d.place({ ...at, augie: { ...at.augie, to: { out: sill, need: 2 } } }, 0);
+      d.placed([500, 900], 2);
+      for (let t = 0; t <= 960; t += 16) d.work(t);
+      return d;
+    };
+    const d = walks();
+    const stood = look(d, "augie", 0).x;
+    expect(look(d, "augie", 450).stride).toBeTruthy();
+    expect(new Set(Array.from({ length: 60 }, (_, i) => look(d, "augie", i * 16).pose))).toEqual(new Set(["idle"]));
+    expect(look(d, "augie", 900)).toMatchObject({ mirrored: true, alpha: 1 });
+    expect(look(d, "augie", 900).x).toBeCloseTo(sill.x, 0);
+    expect(d.leaves(0).length).toBeGreaterThan(1);
+    d.closes = { how: "won", goes: new Set() };
+    d.stamped(1100);
+    expect(look(d, "augie", 1200).alpha).toBe(1);
+    expect(look(d, "augie", 1500).alpha).toBe(0);
+    // He is heard on the other side of it, less and less.
+    const heard = d.leaves(1100);
+    expect(heard.at(-1)!.ms).toBeGreaterThan(400);
+    expect(heard.map((s) => s.less)).toEqual([...heard.map((s) => s.less)].sort((x, y) => x - y));
+    expect(d.leaves(1100)).toEqual([]);
+    d.encounterEnded("victory", 1600);
+    expect(look(d, "augie", 2500).alpha).toBe(0);
+
+    const on = walks();
+    on.stamped(1100);
+    on.enemyTurn(1200);
+    expect(look(on, "augie", 3000)).toMatchObject({ mirrored: false, alpha: 1, pose: "idle" });
+    expect(look(on, "augie", 3000).x).toBeCloseTo(stood, 0);
+  });
+
   // Regression (2026-12-23): where the last symbol closed the case, the men stood in full light with their clubs up for 0.7 s
   // after the stamp had fallen.
   it("puts out the lamps from the stamp that closes the case, one man after another, his arms down; not over one who leaves", () => {

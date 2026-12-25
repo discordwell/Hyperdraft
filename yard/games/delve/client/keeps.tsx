@@ -73,12 +73,12 @@ export function giftBeats(relic: string, { list, i }: { readonly list: Log<Delve
 /** The keepsake `relic` does something with nothing to give: it is seen to stir. */
 const stirBeat = (relic: string): Beat => ({ beat: "hold", ms: 0, gift: { relic, sign: null, to: [], ms: 0, each: 0 } }) as GiftBeat;
 
-/** What the log tells of the event's place in it: a foe's own act, and whether its move reaches past walls; else whether block 1 has fired just once before in this Work. */
-export type Within = { readonly theirs: true; readonly past: boolean } | { readonly theirs: false; readonly again: boolean };
+/** What the log tells of the event's place in it: a foe's own act, or else whether block 1 has fired just once before in this Work; and of a hit on her that is a foe's blow and no snap, whether it goes past her walls. */
+export type Within = ({ readonly theirs: true } | { readonly theirs: false; readonly again: boolean }) & { readonly blow: { readonly past: boolean } | null };
 
 /**
  * The keepsakes that have a part in what the event tells and give nothing by themselves: the one its rule names, those
- * that change a blow on her as it lands (one outside a foe's own act is a snap), a card as it fires, and what the dark
+ * that change a blow or a snap on her as it lands, a card as it fires, and what the dark
  * sends or hears.
  */
 export function partBeats(e: DelveEvent, at: { readonly view: DelveView; readonly before?: DelveObs | null; readonly level?: MotionLevel }, within: Within): readonly Beat[] {
@@ -86,8 +86,8 @@ export function partBeats(e: DelveEvent, at: { readonly view: DelveView; readonl
   const has = (key: KeepsakeKey): boolean => at.before!.inner.run.relics.some((r) => r.relic === keepsakeId(key));
   const parts = ((): readonly KeepsakeKey[] => {
     if (e.e === "hit" && e.attack && e.target.unit === "player") {
-      if (!within.theirs) return ["apron"];
-      return ["hardhat", ...(turnIn(at.view) <= KEEP.pocketmirror.turns ? (["pocketmirror"] as const) : []), ...(within.past ? (["apron"] as const) : [])];
+      if (within.blow === null) return ["apron"];
+      return ["hardhat", ...(turnIn(at.view) <= KEEP.pocketmirror.turns ? (["pocketmirror"] as const) : []), ...(within.blow.past ? (["apron"] as const) : [])];
     }
     if (e.e !== "mech") return [];
     if (e.by === COURSE) return e.ev === "fired" && e.about?.block === 0 ? ["plumb", ...(!within.theirs && within.again ? (["doublehook"] as const) : [])] : [];

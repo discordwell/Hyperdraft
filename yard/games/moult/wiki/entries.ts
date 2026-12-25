@@ -116,7 +116,7 @@ const RULES: Readonly<Record<string, string>> = {
   grub: "Weak and hungry. Three of them come up where a Sexton has buried somebody.",
   annis: "She shows two blows each turn. One falls if you end your turn in Shell, the other if you end it Soft.",
   wallfish: "It rasps the Shell off you and puts it on. At half its health it shuts itself in and shoots.",
-  hornet: "Its bites take your limbs. When you have none to spare, it carries you off.",
+  hornet: "Its bites take your limbs. When you have none to spare, its Sting carries you off.",
   earwig_young: "Weak and hungry. They come out of the Earwig's eggs all together.",
   stinger: "Bet Hannaway fights with one of these in each fist. While she holds one, your hits on her do half.",
   lord_left: "It pours vinegar on you before the others strike, and that takes Shell off you.",
@@ -204,9 +204,9 @@ const SHOWS: OwnEntries["shows"] = {
 /** Who comes into a fight later does so only on Hard, and most of them only from one stop of the act on (content/foes/kit.ts `late`). */
 const when: OwnEntries["when"] = (fight, foe) => {
   const room = content.cases[fight as never] as CaseDef, late = (room.mech?.[MOULT] as unknown as RoomData | undefined)?.late, [wave] = room.hardWaves ?? [];
-  const slots = (wave?.enemies ?? []).flatMap((e, i) => (e.enemy === foe ? [i] : [])), n = slots.length;
+  const n = (wave?.enemies ?? []).filter((e) => e.enemy === foe).length;
   if (n === 0 || late === undefined || wave === undefined) return undefined;
-  return `Only on Hard${slots.some((i) => i < (late.soon ?? 0)) ? "" : `, from stop ${late.from} of the act on`}, as your turn ${(wave.turn as number) - 1} ends${n > 1 ? `: ${n} of them` : ""}`;
+  return `Only on Hard${late.from === 1 ? "" : `, from stop ${late.from} of the act on`}, as your turn ${(wave.turn as number) - 1} ends${n > 1 ? `: ${n} of them` : ""}`;
 };
 
 export const entries: OwnEntries = {

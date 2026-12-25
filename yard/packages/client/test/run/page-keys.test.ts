@@ -77,7 +77,7 @@ describe("a key over a page", () => {
     expect(enc(store).turn).toBe(turn - 1);
   });
 
-  it("puts a lead's card on the map back first, and then the map", { timeout: 60_000 }, async () => {
+  it("puts a lead's card on the map back first, and then the map", async () => {
     const { store } = testStore();
     const at = [...frameSessions((o) => o.screen.view === "reward" && o.run.day > 1)].find(({ session }) => (session.city(false)?.obs.screen as { leads?: readonly unknown[] }).leads?.length)!;
     store.load(at.session);

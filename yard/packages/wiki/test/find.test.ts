@@ -126,6 +126,26 @@ describe("what a player types", () => {
     expect(find(at, "does block stay for the next turn")!.hits.map((h) => h.doc.to)).not.toContain(slow);
   });
 
+  // Regression (a stranger at Last Train's wiki, 2026-12-24): "two arrows in a circle", the sign's own words, was answered with
+  // "What does the arrow pointing at a carriage mean?", for a line of four words was taken for a question.
+  it("answers a line that says how a thing looks with that thing, before any question that has a word of it", () => {
+    const asks = [{ id: "arrow", on: "t:drag" as const, q: "What does the arrow pointing at a carriage mean?", a: "It goes for it." }, { id: "hammer", on: "c:hammer" as const, q: "What if I hold the hammer by the arrow?", a: "Nothing." }];
+    const at = indexOf({ ...wiki, asks, signs: [{ sign: "turn", name: "Turns round", line: "Your back carriage is your front one.", looks: "two arrows in a circle, a wheel" }, { sign: "rob", name: "Takes money", line: "It takes money.", looks: "a blue card, arrow down" }] });
+    const to = (line: string) => { const s = shownOf(find(at, line)!); return s.asksFirst ? s.asks[0]!.ask.id : s.groups[0]?.hits[0]?.doc.to; };
+    const [turn, rob] = ["/words?sign=turns-round-turn", "/words?sign=takes-money-rob"];
+    expect(["two arrows in a circle", "circle of arrows", "wheel", "what does the wheel mean", "arrow down", "a blue card, arrow down", "what do two arrows in a circle mean"].map(to)).toEqual([turn, turn, turn, turn, rob, rob, turn]);
+    // One word of it alone may be anything's, and a name that has it comes first.
+    expect(["arrow", "chain", "hammer"].map(to)).toEqual(["arrow", "c:hammer", "c:hammer"]);
+  });
+
+  // Regression (Pelagic's lead, 2026-12-25): "looks up" was answered as "looks" is, and an arrow up and one down as one thing.
+  it("tells what goes up from what goes down, and either word is no more than half of what is asked", () => {
+    const at = indexOf({ ...wiki, signs: [{ sign: "less", name: "Shrinks", line: "Less each turn.", looks: "an arrow pointing down" }, { sign: "more", name: "Swells", line: "More each turn.", looks: "an arrow pointing up" }] });
+    const to = (line: string) => find(at, line)?.hits[0]?.doc.to, [less, more] = ["/words?sign=shrinks-less", "/words?sign=swells-more"];
+    expect(["arrow up", "arrow down", "pointing up", "a sign with an arrow pointing down"].map(to)).toEqual([more, less, more, less]);
+    expect(["how do I pick up the hammer", "do I put the hammer down"].map(to)).toEqual(["c:hammer", "c:hammer"]);
+  });
+
   // The card games' lead, 2026-12-24: "what does the snail mean" led to "What does it mean to counter a spell?".
   it("takes the words a sign is asked after with for no part of what is meant, unless there are no others", () => {
     const ask = (id: string, q: string) => ({ id, on: "t:drag" as const, q, a: "It is." }), at = indexOf({ ...wiki, asks: [ask("counter", "What does it mean to counter a spell here?"), ask("sign", "What is this sign?")] });

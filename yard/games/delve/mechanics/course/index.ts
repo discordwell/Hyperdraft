@@ -30,7 +30,7 @@ import { edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { FOE_RULES, asItStrikes, askOf, countsRow, foeLit, foesCount, foesEnter, foesReady, hasOf, hearsCracks, keptOff, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksRun, shockWords } from "./foes/eel.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { trodden } from "./foes/steps.ts";
@@ -126,11 +126,6 @@ function lightStands(es: EncSim, c: CourseState): boolean {
   return isLit(c, dataFn(es.game));
 }
 
-/** Whether a foe is lit now (2.11): every foe is, while a light stands or the fight is lit; on the meadow (`fell`) whoever stands in the light of Wren's lamp is. */
-function foeLit(es: EncSim, c: CourseState, foe: EnemyUid): boolean {
-  return lit(c, dataFn(es.game)) || (c.place === "fell" && inLamplight(es, foe));
-}
-
 /**
  * The meadow's light (2.11, sim.ts `shy`): a set-down light falls on each foe once. A night thing behind the front then
  * shies and loses its next move; the front foe and the King's people do not, and none shies again. So a second light shies
@@ -168,8 +163,9 @@ function ravenous(es: EncSim, c: CourseState, t: CourseTuning): void {
 const foeAttack: NonNullable<FoeRules["attack"]> = (es, s, foe, as) => {
   const c = st(s);
   const own = FOE_RULES.attack!(es, s, foe, as);
+  if (own?.landed === true) return own;
   const { amount } = own ?? as;
-  const left = atPoint("foeSize", { es, c, n: amount, unlit: !foeLit(es, c, foe), past: as.flags.includes("reach") && !behindWalls(c) });
+  const left = keptOff(es, asItStrikes(es, c, foe), foe, amount, as.flags);
   return left === amount ? own : { ...(own ?? as), amount: left };
 };
 
@@ -281,7 +277,9 @@ function init(es: EncSim): Json {
     const d = cardData(es.game, es.run.deck[u]!.card);
     return d !== null && (d.kind === "stands" || (d.kind === "spike" && d.wall !== undefined)) && !lightsNothing(d) && !morning.includes(u);
   });
-  const first = [...morning, ...stood].slice(0, Math.max(morning.length, t.firstHand));
+  // As asked, 2026-12-24: Keld's Favour beside those, in every fight. Drawn late, it had a won fight go on until it came.
+  const always = pile.filter((u) => cardData(es.game, es.run.deck[u]!.card)?.firstHand === true && !morning.includes(u));
+  const first = [...[...morning, ...stood].slice(0, Math.max(morning.length, t.firstHand)), ...always];
   es.enc.piles.unseen = [...first, ...pile.filter((u) => !first.includes(u))];
   const c: CourseState = {
     place,
@@ -632,7 +630,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.found-draw", text: foundDrawRule() },
   // Round 6 (2.12, promise 20). T5 r9 (looker-first-timer F3): no light that lights nothing. 2026-12-23: and no spike first.
   // A1 (text.rule-sentence): its middle sentence, 62 words, said as five.
-  { id: "course.first-hand", text: "A fight's first hand holds up to two of Wren's cards that stand, the first two in the shuffle's order, Ring Wall among them as a wall. Temper, Light the Room and Struck Lode come as any other card. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. In the run's first fight the two cards the first morning gave come first instead." },
+  { id: "course.first-hand", text: "A fight's first hand holds up to two of Wren's cards that stand, the first two in the shuffle's order, Ring Wall among them as a wall. Temper, Light the Room and Struck Lode come as any other card. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. In the run's first fight the two cards the first morning gave come first instead. A card that says In your first hand is always there as well." },
   { id: "course.used-up", text: "A card that says Once a fight leaves the fight when it activates." },
   // The cards round (2026-12-22): what the cards left in the hand and the blocks left empty do.
   { id: "course.hand-stays", text: "A card left in the hand goes to the discard pile as the turn ends, unless something says it stays. A card that stays is there next turn beside the turn's whole draw. Rubble never stays." },

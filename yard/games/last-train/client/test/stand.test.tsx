@@ -13,6 +13,8 @@ import { turnsAbout } from "../../../../packages/shell/src/stage/drawing.ts";
 import type { StageTokens } from "../../../../packages/shell/src/stage/light.ts";
 import type { Sample } from "../../../../packages/shell/src/stage/rig.ts";
 import { game } from "../../content/index.ts";
+import { FOES } from "../../content/foes.ts";
+import type { FoeKey } from "../../content/keys.ts";
 import { drawnAs } from "../../content/keys.ts";
 import type { FoeData } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
@@ -21,7 +23,7 @@ import { trainLayout } from "../layout.tsx";
 import { phoneTrainLayout } from "../phone/fight.tsx";
 import { Bearing } from "../rail/bearing.ts";
 import { Handcars } from "../rail/handcar.ts";
-import { trackUnder } from "../rail/land.ts";
+import { sideTrack, trackUnder } from "../rail/land.ts";
 import type { Going } from "../rail/parts.ts";
 import { gaitOf, Ride } from "../rail/ride.ts";
 import { Travel } from "../rail/travel.ts";
@@ -123,6 +125,24 @@ describe("the handcar of a man on the line", () => {
     expect(stood().step(place)).toEqual({ x: 704, y: 520, dip: 0, alpha: 1 });
   });
 
+  // Regression (a stranger's look, 2026-12-24): its deck lay where its wheels belong, and every man on the line stood 11 px
+  // over it all fight, with his shadow in the gap.
+  it("stands on the rail with its wheels, under his boots, wherever his place says only the row of the ground", () => {
+    const ground = { ...place, row: 520, y: 509 };
+    const parts = { plank: Texture.WHITE, lamp: Texture.WHITE, flange: Texture.WHITE, silver: Texture.WHITE };
+    const lift = new Ride(new Travel()).foe("e1", place.art, place.h, 0.3)!.dy;
+    const cars = new Handcars(parts);
+    const g = { moving: true, dt: MS, clock: MS, way: 6, speed: 0.4, pace: 1, scale: 1, rail: 330, page: "fight", view: { left: 0, right: 1728, height: 934 }, standing: [ground] } as unknown as Going;
+    cars.under(g, ground, { x: 700, y: 520 + lift, ...boots });
+    const car = cars.root.children[0]!;
+    // He dips and sways a px or two on it.
+    expect(Math.abs(520 + lift - car.y)).toBeLessThan(2.5);
+    const rim = car.children[1]!;
+    expect(car.y + rim.y + rim.height / 2).toBeCloseTo(trackUnder({ standing: [ground], rail: 330 }), 0);
+    // A machine beside him runs on the same rail.
+    expect(trackUnder({ standing: [{ ...ground, art: "enemy/turntable" }], rail: 330 })).toBe(trackUnder({ standing: [ground], rail: 330 }));
+  });
+
   it("stays on its rail as he leaps, going down 6 px and up again, and goes down again as he is back", () => {
     const { step } = stood();
     const off = step({ x: 640, y: 440 })!;
@@ -155,11 +175,48 @@ describe("the handcar of a man on the line", () => {
     expect(home.dip).toBe(0);
   });
 
+  // Regression (a stranger's look, 2026-12-24): it faded within half a second where it stood in the grass beside him, and the
+  // rail it had run on melted out of the ground after it.
+  it("is left behind with the land without him, whole, until it is off the page, and its rail with it", () => {
+    const parts = { plank: Texture.WHITE, lamp: Texture.WHITE, flange: Texture.WHITE, silver: Texture.WHITE };
+    for (const stops of [false, true]) {
+      const cars = new Handcars(parts);
+      const track = { mesh: { alpha: 0, visible: false }, height: 30, draw: () => {} };
+      const lay = sideTrack(track as unknown as Parameters<typeof sideTrack>[0]);
+      let [clock, way, last] = [0, 0, 0];
+      const run = (ms: number, man: typeof place | null, pace: number, page = "fight") => {
+        for (let t = 0; t < ms; t += MS) {
+          clock += MS;
+          way += 0.4 * pace * MS;
+          const g = { moving: true, dt: MS, clock, way, speed: 0.4 * pace, rush: 0, pace, scale: 1, rail: 330, page, falls: false, unlaid: 0, view: { left: 0, right: 1728, height: 934 }, standing: man === null ? [] : [{ ...man, row: 520 }] } as unknown as Going;
+          cars.draw(g);
+          if (man !== null) cars.under(g, man, { ...man, ...boots });
+          lay(g);
+          const car = cars.root.children[0];
+          if (car === undefined) return null;
+          expect(car.x, "never back").toBeGreaterThanOrEqual(last - 0.01);
+          [last] = [car.x];
+        }
+        return { x: last, alpha: cars.root.children[0]!.alpha, rail: track.mesh.alpha };
+      };
+      run(1200, place, 1);
+      const gone = run(900, null, stops ? 0.4 : 1)!;
+      expect(gone.x).toBeGreaterThan(stops ? 760 : 900);
+      expect(gone.alpha).toBe(1);
+      expect(gone.rail).toBeCloseTo(0.9, 2);
+      // She stands: it rests in the grass with all the rest of the ground. Else it is gone past the page's edge.
+      const later = run(6000, null, stops ? 0 : 1);
+      if (stops) expect(later).toEqual({ ...gone, rail: expect.closeTo(0.9, 2) });
+      else expect([later, last > 1728]).toEqual([null, true]);
+      if (!stops) expect(run(1500, null, 1)).toBeNull();
+    }
+  });
+
   // Regression (films, 2026-12-24): the rail rose under the Devil as he leapt from it onto the train, and stood in the air.
   it("runs on a rail that stays on the ground, whatever lifts him off it", () => {
     const stands = { ...place, art: "enemy/devil_aboard", row: 520 };
     const on = trackUnder({ standing: [stands], rail: 330 });
-    expect(on).toBeGreaterThan(520);
+    expect(on).toBe(520);
     expect(trackUnder({ standing: [{ ...stands, y: 470 }], rail: 330 })).toBe(on);
     // On his way up to her train he has no place on the ground any more, and no rail is laid under him.
     const { row: _, ...leaps } = { ...stands, y: 380 };
@@ -174,17 +231,6 @@ describe("the handcar of a man on the line", () => {
     step({ x: 700, y: 520, behind: 300 }, 480);
     const here = step(place)!;
     expect([here.x, here.dip > 0]).toEqual([704, true]);
-  });
-
-  it("rolls on empty once he has fallen, back with the land, and is gone in half a second", () => {
-    const { step } = stood();
-    const soon = step(null, 240)!;
-    expect(soon.x).toBeGreaterThan(706);
-    expect(soon.y).toBe(520);
-    const later = step(null, 240)!;
-    expect(later.x).toBeGreaterThan(soon.x + 40);
-    expect(later.alpha).toBeLessThan(0.3);
-    expect(step(null, 64)).toBeNull();
   });
 });
 
@@ -420,13 +466,14 @@ describe("the first foe on the line, struck", () => {
 // Regression (a player's look, 2026-12-23): the Yard Bull slid 60 px along beside his handcar before he rose at the engine,
 // came down 45 px past its end and glided back onto it: his way there and back was laid as steps, and his leap within it.
 describe("a man on a handcar, striking", () => {
-  const MEN = AHEAD.filter((k) => stage.looks(`enemy/${drawnAs(k)}`).leaps === "springs");
+  // Not the Fence, which strikes nobody.
+  const MEN = AHEAD.filter((k) => stage.looks(`enemy/${drawnAs(k)}`).leaps === "springs" && FOES[k as FoeKey].cycle?.some((m) => m.how !== undefined));
   const swing = (hits: number): Beat => ({ beat: "attack", who: "e1", at: ["hero"], hits, swing: "blow", weight: "heavy" });
   const lands: Beat = { beat: "hit", who: "hero", amount: 9, blocked: false, by: null };
   const LANDS_AT = 900;
   const film = (kind: string, size: readonly [number, number]) => filmed(kind, size, [{ beat: swing(1), t: 400, ms: LANDS_AT - 400 }, { beat: lands, t: LANDS_AT, ms: 300 }], 2200);
 
-  it("is every one the game stands on a handcar", () => {
+  it("is every one the game stands on a handcar who strikes", () => {
     expect(MEN.length).toBeGreaterThan(5);
   });
 

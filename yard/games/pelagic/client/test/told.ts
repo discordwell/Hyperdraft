@@ -52,7 +52,8 @@ export function tell(t: Told, speed: number, each: (s: Scene, b: Board) => void 
   const shown = (view: Model["view"]): Board => boardOf({ ...m, obs: after, shown: before, view, shell: { ...m.shell, replayKind: "own" } })!;
   s.set(shown(engine.present(t.before)));
   let next = 0;
-  for (let at = 0; at <= total; at += 16 * speed) {
+  // To the last beat, as the page goes: one that falls on the very end is told in the frame after it.
+  for (let at = 0; at <= total || next < laid.length; at += 16 * speed) {
     for (; next < laid.length && laid[next]!.at <= at; next++) {
       s.set(shown(laid[next]!.view));
       for (const b of laid[next]!.beats) {

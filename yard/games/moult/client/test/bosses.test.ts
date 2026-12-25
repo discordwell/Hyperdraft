@@ -20,6 +20,8 @@ function facing(fight: string, card = "cut", more: Partial<GameState["run"]> = {
   const state = newRun(game, { seed: seed(3), difficulty: "hard", relics: [], deck: Array.from({ length: 10 }, () => ({ card, upgraded: false })) } as never);
   Object.assign(state.run, { act: Number(fight[1]), hp: 900, maxHp: 900, relics: [], ...more });
   startEncounter({ game, state, log: createLog(false) }, { caseId: fight as never, soured: false, street: null });
+  // The boss alone, without who comes in on Hard.
+  Object.assign(enc(state), { waves: [] });
   // Every fight begins in some Shell; what the blows take is counted off her health.
   enc(state).player.block = 0;
   return state;
@@ -106,7 +108,7 @@ describe("Forty-legs", () => {
 
   it.each([["a pinch", 0], ["a great blow", 60]])("%s takes off one pair, and the card says how many are left", (_, might) => {
     let state = strong(facing("a1_forty"), might);
-    for (let n = 14; n > 11; n--) {
+    for (let n = 11; n > 8; n--) {
       const key = keyOf(state, "play");
       expect(page(state).heeds![key as string]).toMatchObject({ sign: "pairs", n });
       state = does(state, key);

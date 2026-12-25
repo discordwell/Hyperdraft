@@ -39,9 +39,9 @@ export type RoomData = {
   readonly or?: readonly Begins[];
   /**
    * What the room is on Hard from this stop of the act on: `opens`, by its place, where a foe begins whichever way the room opens,
-   * and who comes in later (`CaseDef.hardWaves`). Met before that stop, it has neither, but for the first `soon` of those who come in; and nobody comes in on the first stop of a run.
+   * and who comes in later (`CaseDef.hardWaves`). Met before that stop, it has neither.
    */
-  readonly late?: { readonly from: number; readonly soon?: number; readonly strikes?: true; readonly opens?: Readonly<Record<number, Begins>> };
+  readonly late?: { readonly from: number; readonly strikes?: true; readonly opens?: Readonly<Record<number, Begins>> };
 };
 const roomOf = (es: EncSim): RoomData => (caseDef(es.game.content, es.enc.caseId).mech?.[MOULT] ?? {}) as unknown as RoomData;
 
@@ -110,10 +110,11 @@ class Beast implements At {
   of(now: EnemyState): At { return new Beast(this.es, this.s, now, this.mine, this.cracked); }
   show(): void { show(this.es, this.s); }
   order(ahead = 0): string { return ordered(this.def.pattern, this.e, ahead); }
+  next(): string { const to = this.order(1); return dataOf(this.es, this.e.enemy).rules.reduce<string | null>((move, r) => move ?? answers(r).ahead?.(this, r, to) ?? null, null) ?? to; }
   drew(ago = 0): boolean { const { def, e } = this; return e.cursor.taken > ago && def.pattern.actions.some((x) => (x.id as string) === ordered(def.pattern, e, -ago) && drawsBack(x)); }
   anew(now: EnemyState): At { return about(this.es, this.s, now, (this.s.beasts.foes[now.uid] = fresh(this.es, now))); }
   hits(move: string): Hits { return hitsOf(this.es, this.s, this.e, move, this.cracked); }
-  hitsNext(): Hits { const { es, s, e } = this; return hitsOf(es, s, { ...e, statuses: byNextTurn(es, e) }, ordered(this.def.pattern, e, 1), crackedNext(es)); }
+  hitsNext(): Hits { const { es, s, e } = this; return hitsOf(es, s, { ...e, statuses: byNextTurn(es, e) }, this.next(), crackedNext(es)); }
   opens(id: string, move?: string, kept?: Partial<Own>): { readonly name: string; readonly n: number; readonly times: number; readonly each: readonly Blow[] } {
     const { es, s, e } = this, def = enemyDef(es.game.content, id as EnemyId), first = move ?? ordered(def.pattern, { ...e, cursor: { ...e.cursor, taken: 1 } }, 0);
     const { n, times, each } = hitsOf(es, s, { ...e, enemy: def.id, statuses: byNextTurn(es, e) }, first, crackedNext(es), kept);
@@ -170,19 +171,13 @@ function beginsOn(es: EncSim, e: EnemyState, begins: Begins): Own {
 
 // ---- a room deep in the act, on Hard ---------------------------------------------------------------------------------
 
-/**
- * The first two stops of a run. Who plays one card at a time lost 32 and 28 health there with company and 16 and 17 without, one who knows the game
- * 2 and 1 on either (80 runs each by the players of players/run.ts, 2026-12-24).
- */
-function isEarly(es: EncSim): boolean {
-  const { map, act } = es.run;
-  return act === 1 && map !== undefined && (stopAt(map)?.row ?? 9) <= 1;
-}
 /** She has got as far as the stop from which the room is another (`RoomData.late`). */
 function isLate(es: EncSim): boolean {
-  const { map, difficulty } = es.run, from = roomOf(es).late?.from;
-  return from !== undefined && difficulty === "hard" && ((map === undefined ? null : stopAt(map))?.row ?? 0) + 1 >= from;
+  const from = roomOf(es).late?.from;
+  return from !== undefined && es.run.difficulty === "hard" && stopOf(es) >= from;
 }
+/** The stop of the act she stands at, the first being 1. */
+const stopOf = ({ run: { map } }: EncSim): number => ((map === undefined ? null : stopAt(map))?.row ?? 0) + 1;
 /**
  * Where they strike as they come (`late.strikes`), they come as her turn ends and make their first move with the others. Hand players,
  * 2026-12-24: six rooms of the third act had somebody come in, and all together cost them 1 health: whoever came was dead before it had had a turn.
@@ -259,15 +254,29 @@ function shown(es: EncSim, s: S): void {
   }
 }
 
-/** What one hit of this move comes to by the beast's own rules, before statuses. */
-function sized(a: At, move: string, amount: number, as: FoeAttack | null): number {
-  let n = amount + (dataOf(a.es, a.e.enemy).grows[move] ?? 0) * (a.mine.made[move] ?? 0);
-  ask(a, (rule, r) => void (n = rule.size?.(a, r, move, n, as) ?? n));
-  return n;
+/**
+ * From these stops of the last act on, every plain attack of a foe hits once more on Hard, and once more again; one that hits once hits for two
+ * thirds as much then. 2026-12-24: a good deck lost nothing in most rooms of that act, with its foes half as strong again too. What it answers
+ * with (Here It Comes, Rather the Arm, Oiled Silk) is an answer to one blow, however hard. From its first stop on it was a wall at the door: 13
+ * of the 21 runs of the strongest player that ended there ended at the first four stops, and from the tenth on a fight cost it 4 (players, 2026-12-25).
+ * Loy does it once: twice he ended 47 of 60 decks of a player who goes by habit, where it had been 36.
+ */
+export const HITS_MORE = { act: 3, from: [5, 10] } as const;
+/** Loy reaches once for the shell he runs for: a second stroke would be on that one. */
+const REACHES_ONCE = "takes_cast";
+function hitsMore({ es, e }: At, move: string, { flags }: Pick<FoeAttack, "flags">): number {
+  if (es.run.difficulty !== "hard" || es.run.act < HITS_MORE.act || flags.length > 0 || move === REACHES_ONCE) return 0;
+  return Math.min(HITS_MORE.from.filter((stop) => stopOf(es) >= stop).length, enemyDef(es.game.content, e.enemy).role === "boss" ? 1 : HITS_MORE.from.length);
 }
-/** How many times a move of it hits. */
-function again(a: At, move: string, times: number): number {
-  let n = times;
+/** What one hit of this move comes to by the beast's own rules, before statuses. */
+function sized(a: At, move: string, as: FoeAttack): number {
+  let n = as.amount + (dataOf(a.es, a.e.enemy).grows[move] ?? 0) * (a.mine.made[move] ?? 0);
+  ask(a, (rule, r) => void (n = rule.size?.(a, r, move, n, as) ?? n));
+  return as.times === 1 && hitsMore(a, move, as) > 0 ? Math.round((2 * n) / 3) : n;
+}
+/** How many times a move of it hits. What comes beside a blow, or past her Shell, comes as often as it did. */
+function again(a: At, move: string, as: FoeAttack): number {
+  let n = as.times + hitsMore(a, move, as);
   ask(a, (rule, r) => void (n = rule.again?.(a, r, move, n) ?? n));
   return n;
 }
@@ -281,11 +290,11 @@ function byNextTurn(es: EncSim, e: EnemyState): EnemyState["statuses"] {
 /** The hits of a move as they would land now, statuses and all: the first and how many of it, and all of them together; 0 for a move that does not strike. */
 function hitsOf(es: EncSim, s: S, e: EnemyState, move: string, cracked = es.enc.player.statuses.exposed, kept?: Partial<Own>): { readonly n: number; readonly times: number; readonly all: number; readonly each: readonly Blow[] } {
   const a = seen(es, s, e, cracked), by = kept === undefined ? a : about(es, s, e, { ...a.mine, ...kept }, cracked);
-  const ops = enemyDef(es.game.content, e.enemy).pattern.actions.filter((x) => (x.id as string) === move).flatMap((x) => opsIn(x.effect)).flatMap((o) => (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? [{ amount: o.amount, times: again(by, move, o.times), flags: o.flags ?? [] }] : []));
-  const land = (o: FoeAttack): number => computeHit(sized(by, move, o.amount, o), e.statuses, { ...es.enc.player.statuses, exposed: cracked }, true, undefined, es.game.statuses);
+  const ops = enemyDef(es.game.content, e.enemy).pattern.actions.filter((x) => (x.id as string) === move).flatMap((x) => opsIn(x.effect)).flatMap((o) => (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? [{ amount: o.amount, times: o.times, flags: o.flags ?? [] }] : []));
+  const land = (o: FoeAttack): number => computeHit(sized(by, move, o), e.statuses, { ...es.enc.player.statuses, exposed: cracked }, true, undefined, es.game.statuses), often = (o: FoeAttack): number => again(by, move, o);
   const [first] = ops;
   // The rest is worked out only when asked for: what follows a first hit may hang on it.
-  return { n: first === undefined ? 0 : land(first), times: first?.times ?? 0, get all() { return ops.reduce((sum, o) => sum + land(o) * o.times, 0); }, get each() { return ops.map((o) => ({ n: land(o), times: o.times })); } };
+  return { n: first === undefined ? 0 : land(first), times: first === undefined ? 0 : often(first), get all() { return ops.reduce((sum, o) => sum + land(o) * often(o), 0); }, get each() { return ops.map((o) => ({ n: land(o), times: often(o) })); } };
 }
 
 /** What a deed comes to now, for its intent. */
@@ -405,9 +414,16 @@ export function biteOf(spent: EncSim, grub: CardUid): number {
 
 // ---- what stands on it now ------------------------------------------------------------------------------------------
 
-/** From which turn a fight drags on, a boss's later than another, and the Might every foe gains then as each turn starts, by the act. */
-export const DRAGS = { from: 6, boss: 13, might: [2, 3, 4] } as const;
-const drags = (es: EncSim): { readonly from: number; readonly n: number } => ({ from: es.game.content.cases[es.enc.caseId]?.tier === "boss" ? DRAGS.boss : DRAGS.from, n: DRAGS.might[es.run.act - 1] ?? DRAGS.might[2] });
+/**
+ * From which turn a fight drags on, a boss's later than another, and the Might every foe gains then as each turn starts, by the act. On Hard an ordinary or a
+ * hard one of the last act does sooner: 2026-12-24, whoever plays well sat behind Shell for seven turns there and came out with all her health, where others
+ * were done in four. A turn sooner in the second act ended slow decks and cost good ones nothing.
+ */
+export const DRAGS = { from: 6, boss: 13, might: [2, 3, 4], hard: [6, 6, 4] } as const;
+const drags = (es: EncSim): { readonly from: number; readonly n: number } => {
+  const k = Math.min(3, es.run.act) - 1;
+  return { from: es.game.content.cases[es.enc.caseId]?.tier === "boss" ? DRAGS.boss : es.run.difficulty === "hard" ? DRAGS.hard[k]! : DRAGS.from, n: DRAGS.might[k]! };
+};
 
 /** One that gains nothing as a fight drags on. */
 const young = (es: EncSim, e: EnemyState): boolean => dataOf(es, e.enemy).rules.some((r) => r.is === "young");
@@ -433,7 +449,7 @@ function marks(a: At): FoeTrait[] {
   const def = enemyDef(a.es.game.content, a.e.enemy), move = def.pattern.actions.find((x) => (x.id as string) === shows(a.e));
   if (a.s.unwound?.includes(a.e.uid) === true) return out.filter((t) => t.id !== "next");
   if (move === undefined || !opsIn(move.effect).some((o) => o.op === "mech" && isDeed(o.ev) && deedOf(o.ev).next === true)) return out;
-  const { each, all } = a.hitsNext(), after = a.order(1);
+  const { each, all } = a.hitsNext(), after = a.next();
   // What comes this turn too is no blow of the next.
   return all === 0 || a.s.both?.some((b) => b.foe === a.e.uid) === true ? out : [...out.filter((t) => t.id !== "next"), comesNext(def.pattern.actions.find((x) => (x.id as string) === after)!.name, each)];
 }
@@ -504,14 +520,9 @@ export function withBeasts(moult: Mechanic): Mechanic {
   const mechanic: Mechanic<S & Json> = {
     ...m,
     writes: [...m.writes, "enemies", "arrivals", "hand"],
-    rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight the foes gain Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}. A Young Earwig gains none.` }],
+    rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight the foes gain Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}. On Hard all but the bosses do from turn ${DRAGS.hard[1]} in the second act and ${DRAGS.hard[2]} in the third. A Young Earwig gains none.` }],
     init(es, run) {
-      const { late } = roomOf(es);
-      if (late !== undefined && !isLate(es)) {
-        if (late.soon === undefined || isEarly(es)) es.enc.waves = [];
-        // The slots a wave brings, fixed before its sign shows.
-        else for (const w of es.enc.waves) w.brings = Array.from({ length: late.soon }, (_, i) => i);
-      }
+      if (roomOf(es).late !== undefined && !isLate(es)) es.enc.waves = [];
       const porter = takenAtTheDoor(es), foes = opensEither(es);
       if (porter !== null) foes[porter.uid] = { ...(foes[porter.uid] ?? fresh(es, porter)), in: true };
       return { ...(m.init!(es, run) as unknown as Fight), beasts: { foes, fell: 0, missed: false, fewer: 0, found: 0, glued: [], undone: 0, last: null, sham: null, eaten: null, loy: null } satisfies Beasts } as unknown as S & Json;
@@ -549,7 +560,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
     foes: {
       ...m.foes,
       move: (es, s, uid, picked) => { const e = foeAt(es, uid); return e === null ? picked : turned(at(es, s, e), picked); },
-      attack: (es, s, uid, as: FoeAttack) => { const e = foeAt(es, uid); if (e === null || shows(e) === null) return null; const a = seen(es, s, e), move = shows(e)!; return { amount: sized(a, move, as.amount, as), times: again(a, move, as.times) }; },
+      attack: (es, s, uid, as: FoeAttack) => { const e = foeAt(es, uid); if (e === null || shows(e) === null) return null; const a = seen(es, s, e), move = shows(e)!; return { amount: sized(a, move, as), times: again(a, move, as) }; },
       acts: (es, s, uid) => { const e = foeAt(es, uid); if (e !== null) { const a = at(es, s, e); a.mine.moving = true; a.mine.found = false; ask(a, (rule, r) => rule.acts?.(a, r)); } return m.foes?.acts?.(es, s, uid) ?? false; },
       gone: (es, s, uid, was) => {
         m.foes?.gone?.(es, s, uid, was);

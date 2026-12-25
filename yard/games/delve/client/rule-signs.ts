@@ -13,7 +13,6 @@ import { BREATH } from "../content/act2/foes.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
 import { SPLITS } from "../mechanics/course/foes/stone.ts";
-import { SPEAR } from "../mechanics/course/foes/watch.ts";
 import { NOISE_TUNING, noiseNumber } from "../mechanics/noise/tuning.ts";
 import type { CourseView, GlyphName } from "./shape.tsx";
 import type { Mark } from "./table.tsx";
@@ -81,7 +80,7 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   maren: () => ({ glyph: "pushed", title: "Pushes" }),
   ringstone: (f, at) => (f.front && at.ring > 1 ? { glyph: "turned", title: "The ring turns" } : null),
   serpent: (f, at) => (f.n === undefined ? null : ((n) => ({ glyph: "coil" as const, n, title: `One card, ${n} at most` }))(toCoilsEnd(at.hp, f.n))),
-  shell: () => ({ glyph: "gets-in", n: 1, title: "One card gets in" }),
+  shell: (f) => (f.closed === true ? { glyph: "gets-in", n: 0, title: "No card gets in this turn" } : { glyph: "gets-in", n: 1, title: "One card gets in" }),
   // As asked, 2026-12-24, after a stranger who read "0/3" and "split it" as two foes to come: what 3/3 is, in a picture.
   stone: (f) => ({ glyph: "halves", n: f.n ?? 0, said: `${f.n ?? 0}/${SPLITS}`, title: "Cards stick in it" }),
   stowe: () => ({ glyph: "claim", title: "Takes a card" }),
@@ -93,7 +92,7 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   // What waiting costs her a turn. What the blast does stands at the two flames (gas.tsx), and how far the gas has come on her blocks.
   toad: (_f, at) => ((n) => ({ glyph: "gas" as const, n, title: `Breath, ${n} a block` }))(BREATH[at.hard ? 1 : 0]),
   toll: () => ({ glyph: "tolls", title: "Takes from your hand" }),
-  watch: (_f, at) => ((n) => ({ glyph: "spear" as const, n, title: `Spear ${n}` }))(SPEAR[at.hard ? 1 : 0]),
+  watch: ({ beside }) => (beside === undefined ? null : { glyph: "spear", n: beside, title: `Spear ${beside}` }),
 };
 
 /** The foes whose rule has no sign, and why: what each does is seen on something else, or changes nothing she lays. */

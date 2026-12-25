@@ -35,7 +35,7 @@ export type FightTold = {
   /** The hero's health as it began, where that is known, and what the fight cost of it (less than nothing: it gave some). */
   readonly from?: number;
   readonly cost: number;
-  /** How many turns it took, and what was done in each, where the run could be stepped. */
+  /** How many turns it took, 0 where nothing says it; and what was done in each, where the run could be stepped and says its turns. */
   readonly took: number;
   readonly result: "won" | "lost" | "away" | null;
   readonly turns: readonly TurnTold[];
@@ -65,8 +65,12 @@ export type KeptStory = {
   readonly end: { readonly hp: number; readonly most: number; readonly gold: number; readonly deck: readonly { readonly card: CardKey; readonly n: number }[]; readonly relics: readonly string[] } | null;
   /** The story goes to the run's end; false where this build could step only the first part of it. */
   readonly whole: boolean;
+  /** No step of it could be told, for it was begun on another build than it ended on: it has what the run's last page showed and what its last line says. */
+  readonly summed?: true;
   /** The answer to "Why did I lose?", in its lines, once it was asked. */
   readonly why?: readonly string[];
+  /** The run as the game itself wrote it down, for the game's own page (game.ts `KeptOwn`): the rest of the story is empty then. */
+  readonly own?: unknown;
 };
 
 /** Whether a step gave or took anything. */

@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, slate, steel, teal } from './kit.ts';
+import { hasBody } from './body/man.ts';
+import { handsOf } from './hands.ts';
+import { Paws, Things } from './paws.ts';
+import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, slate, steel, teal, white } from './kit.ts';
 
 // What stands about in a card's picture that he does not hold (staged.ts): built from the kit's shapes in the cast's own
 // gloss, in his build's units (about a hundred and fifteen to his height), each round its own middle with its face to us.
@@ -384,7 +387,9 @@ const BUILDS = {
     for (const [x, y, r] of [[0, 0, 34], [-28, 10, 22], [27, 12, 23], [-20, -20, 24], [22, -20, 24], [0, 26, 24], [-2, -30, 20]] as const) p.ball(paper, x, y, 0, r, r, r * .7);
     for (const [x, y, a] of [[-10, 8, 0], [14, -8, 2]] as const) p.shape(sheet, new THREE.TorusGeometry(11, 1.8, 8, 24, 4.4).rotateZ(a), x, y, 27);
     p.cord(plum, 10, [-26, 18, 4], [-46, 34, 16], [-54, 44, 24]); p.ball(red, -60, 52, 28, 17, 16, 15); p.ball(red, -46, 57, 32, 7, 8, 7); p.ring(paper, -50, 40, 22, 9, 4);
-    p.cord(teal, 12, [24, -24, 2], [44, -38, 14]); p.ball(plum, 56, -46, 24, 18, 11, 20); for (let k = -1; k <= 1; k++) p.ball(lilac, 58 + k * 9, -44, 42, 5);
+    // His leg out of the dust: in fur and a white shoe, or the drawn one's.
+    if (hasBody()) { p.cord(plum, 12, [44, -38, 14], [20, -22, 2]); p.ball(white, 56, -45, 20, 21, 12, 13, -.5); p.ball(white, 64, -52, 24, 13, 8, 13, -.5); p.cord(steel, 1.6, [50, -36, 30], [57, -39, 33], [63, -45, 33]); } else p.cord(teal, 12, [24, -24, 2], [44, -38, 14]);
+    if (!hasBody()) p.ball(plum, 56, -46, 24, 18, 11, 20); if (!hasBody()) for (let k = -1; k <= 1; k++) p.ball(lilac, 58 + k * 9, -44, 42, 5);
     for (const [x, y, a] of [[38, 36, -.7], [52, 24, -1.1]] as const) p.ball(0xeee96b, x + 6, y + 6, 6, 13, 24, 3, a); p.cord(navy, 2.4, [6, 40, 6], [12, 56, 8], [24, 64, 8]); p.cord(navy, 2.4, [-6, 40, 6], [-10, 58, 8], [-20, 66, 8]);
   },
   /** A cage of gold with a dome on it, a cushion, and a ring to hang it by. */
@@ -465,8 +470,16 @@ export type SceneryName = keyof typeof BUILDS;
 export const SCENERY_NAMES = Object.keys(BUILDS) as readonly SceneryName[];
 export const isScenery = (name: string): name is SceneryName => Object.hasOwn(BUILDS, name);
 
+/** What of these is a hand of his by itself, or an arm. */
+const HIS: ReadonlySet<string> = new Set(['grip', 'pinch', 'clasp', 'phone_up', 'wave', 'cupped', 'taps', 'grab', 'shove', 'sleeve', 'curtain_gap', 'salver', 'heart_hands', 'big_mug', 'let_go', 'pouring', 'fray', 'lump'] satisfies readonly SceneryName[]);
+
+/** Whether a piece holds his own paws, which have bones: such a one is built anew for each place it stands in. */
+export const isHeld = (piece: THREE.Object3D): boolean => piece.userData['held'] === true;
+/** With his own paws where they are his: cut out of his body once that is here (hands.ts), or drawn (paws.ts), in a build that has it. */
 export function buildScenery(name: SceneryName): Piece {
-  const piece = new Piece();
+  const hands = HIS.has(name) ? handsOf(name) : null, piece = hands !== null ? new Things() : hasBody() && HIS.has(name) ? new Paws() : new Piece();
   BUILDS[name](piece);
+  if (hands !== null) piece.add(...hands);
+  piece.userData['held'] = hands !== null;
   return piece;
 }

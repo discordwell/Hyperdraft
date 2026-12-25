@@ -1,5 +1,5 @@
 // The two caves of Act 1 that no mouth opens to the night (under.ts `cavern`; 2026-12-23, as asked: one shape and one light
-// each there too): the foot of a well with its pail, and a red seam with a pick in it for the fights whose names tell of digging.
+// each there too): the foot of a well with the board one is let down on, and a red seam with a pick in it for the fights whose names tell of digging.
 
 import { IDS } from "../../../content/act1/index.ts";
 import type { Cave } from "../../plan.ts";
@@ -30,18 +30,20 @@ const well: PlaceArt = {
   light(r) {
     const at = r.w*WELL+4;
     shine(r, I.cloud, (x, up) => .5*beam([at, ends(r)], [at-3, 6], [2*HALF-16, 74], .55)(x, up)+.16*glow([at, 18], 70, 2.2)(x, up));
-    r.moves({ what: "hangs", holds: Math.round((ends(r)-48)/2) }, () => pail(r));
+    r.moves({ what: "hangs", holds: Math.round((ends(r)-48)/2) }, () => seat(r));
   },
 };
-/** The pail on its rope, dry, a hand over the floor. */
-function pail(r: Raster) {
-  const { x, z } = groundAt(r, r.w*WELL, 24, 1), low = 11;
-  for (let y = low+15; y < ends(r)-22; y += 4) r.box(x+4, y, z+4, 1, 4, 1, I.oak, "weave", -4, y);
-  for (const a of [0, 9]) r.box(x+a, low+8, z+4, 1, 6, 1, I.peat, "steel", -4);
-  r.box(x, low+14, z+4, 10, 1, 1, I.peat, "steel", -4);
-  r.box(x, low, z, 10, 9, 9, I.oak, "grain", -5, 2);
-  for (const y of [1, 6]) r.box(x-.5, low+y, z-.5, 11, 1, 10, I.peat, "steel", -4);
-  r.box(x+1, low+8.5, z+1, 8, 1, 7, I.soot, "hide", -3);
+/** The board a digger sits on to be let down, on its rope, a hand over the floor (2026-12-24, as asked: no pail there). */
+function seat(r: Raster) {
+  const { x, z } = groundAt(r, r.w*WELL, 24, 1), low = 11, knot = low+20;
+  for (let y = knot; y < ends(r)-22; y += 4) r.box(x+4, y, z+4, 1, 4, 1, I.oak, "weave", -4, y);
+  r.box(x+3, knot-1, z+3, 3, 3, 3, I.oak, "weave", -3);
+  // Its two ropes come down apart, and go through the board.
+  for (let y = low-2; y < knot; y += 2) {
+    const out = Math.round(8*Math.min(1, (knot-y)/14));
+    for (const s of [-1, 1]) r.box(x+4+s*out, y, z+4, 1, 2, 1, I.oak, "weave", -3, y);
+  }
+  r.box(x-6, low, z+1, 21, 2, 7, I.wood, "grain", -4, 2);
 }
 
 /**

@@ -194,6 +194,8 @@ export type Next = {
   readonly act: number | null;
   /** The health the act's end gives back before it (T7 r9 p1 fixer, 2026-12-11, looker-first-timer F6: it went from 41 to 62 with no word). */
   readonly heal?: number;
+  /** How much that is of the health she has lost, in words, where the act gives back a share of its own and not all of it (2026-12-24, content/index.ts `HARD_BOSS_HEALS`). */
+  readonly share?: string;
 };
 
 /**

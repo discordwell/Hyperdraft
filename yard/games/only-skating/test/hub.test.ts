@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { ActNo, Game, GameState, HubActs, Json, MapState, MapStop, Mechanic, RunState, StopKind } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, SCHEMA, cardId, caseId, contentHash, hubOffers, initialRun, legalAction, makeMap, newRun, observe, rowOf, seed, step, stopId } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel, runChoice } from "../../../packages/sim/src/index.ts";
+import { gods } from "../bible/story.ts";
 import { FIRST_OFFER_SCENE, STARTER } from "../content/keys.ts";
 import { blessingDef, blessingsOf } from "../mechanics/debt/blessings.ts";
 import type { Answer } from "../mechanics/debt/hub.ts";
@@ -145,7 +146,7 @@ function offerStandsOnlyThere(game: Game): void {
       expect(o.name).toBe(def.name);
       // The price is on it: the feat his god asks here, and the Bailiff who comes until it is landed.
       expect(o.price).toContain(askWords(def.god, 1));
-      expect(o.price).toContain("Until then his Bailiff is in every fight");
+      expect(o.price).toContain(`Until then ${gods[def.god].name}'s Bailiff is in every fight`);
       expect(o.gives).toBe(def.says);
     }
   }

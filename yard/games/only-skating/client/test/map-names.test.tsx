@@ -16,7 +16,7 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { ENTRIES } from "../../../../packages/shell/src/wiki/entries.ts";
-import { forgetPages, reachAct, setFramed } from "../../../../packages/shell/src/wiki/pages.ts";
+import { forgetPages, reachAct, setFramed, setGameTerms } from "../../../../packages/shell/src/wiki/pages.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { entriesFrom } from "../../../../packages/wiki/bin/entries.ts";
 import { buildEntries } from "../../../../packages/wiki/src/build-entries.ts";
@@ -56,7 +56,7 @@ function drawn(state: GameState) {
   const map = layerOf(store.getSnapshot().model).map!, act = state.run.act;
   const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(ZineMap, { map, open: {}, act, w: 1728, h: 820 }))));
   const leads = (attr: string, is: string): string => /data-thing="([^"]*)"/.exec(html.match(new RegExp(`<[a-z]+ [^>]*${attr}="${is}"[^>]*>`))?.[0] ?? "")?.[1] ?? "nowhere";
-  return { map, stops: map.stops.map((s) => ({ s, to: leads(ATTR.stop, s.id) })), lord: leads("data-region", "at-the-dome") };
+  return { map, stops: map.stops.map((s) => ({ s, to: leads(ATTR.stop, s.id) })), lord: leads("data-region", "at-the-dome"), sign: leads("data-does", "[^\"]*") };
 }
 /** Everybody who comes in a fight. */
 const comers = (kase: string): string[] => {
@@ -82,6 +82,16 @@ it.each([1, 2, 3, 4])("leads from each name on the map of Act %i to whoever stan
     else expect(named.get(to), `${s.kind} ${to}`).toBe(word);
   }
   if (act === 1) expect(all.flatMap(({ s, to }) => (/^(door|under)/.test(s.kind) ? [to] : [])).filter((to, i, on) => on.indexOf(to) === i).length).toBe(3);
+});
+
+// Regression (2026-12-24, somebody new, on the map of the second act): the seesaw under the Two Brothers led to the word Boss,
+// and so did every boss and his sign until the wiki's entries were here, which come behind the title.
+it("leads from each boss, and from the sign under him, to his own page before the wiki is here", () => {
+  forgetPages();
+  setGameTerms(client.words.terms, client.words.title);
+  const ends = MAPS.map(drawn).flatMap(({ stops, sign }) => stops.flatMap(({ s, to }) => (s.kind !== LAST_STOP || s.case === undefined ? [] : [{ to, sign, boss: `e:${bossFoe(s.case)}` }])));
+  expect(ends.length).toBeGreaterThan(5);
+  for (const { to, sign, boss } of ends) expect([to, sign]).toEqual([boss, boss]);
 });
 
 it("leads from Lord Alabaster before his dome to the way he fights this time once his act was reached, and till then to the page of all three", () => {
