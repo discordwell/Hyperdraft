@@ -480,8 +480,9 @@ function shownOps(game: Game, { effect }: CardFace, said: Said): readonly Op[] {
   return effect.map((op, i) => (i === at ? ({ ...op, n: whole } as Op) : rises !== null && i === at + 1 ? ({ ...op, n: rises.leaves } as Op) : ["scareLoose", "scareClass"].includes(evAt(effect, i)) ? ({ ...op, n: numberAt(effect, i) + noise } as Op) : op));
 }
 
-/** Whether what a face says it frightens a thing by has its noise in it (`shownOps`). */
-export const holdsNoise = (face: CardFace): boolean => landsAt(face.effect) >= 0;
+/** Whose number on a face has its noise in it (`shownOps`): that of the `one` it frightens, or the `others`' too, where it gives them one; null for none. */
+export const holdsNoise = (face: CardFace): "one" | "others" | null =>
+  landsAt(face.effect) < 0 ? null : face.effect.some((_, i) => ["scareLoose", "scareClass"].includes(evAt(face.effect, i))) ? "others" : "one";
 
 /** A card's face with the numbers its words say, for the signs of a narrow face. */
 export const shownFace = (game: Game, face: CardFace, held?: readonly string[]): CardFace => ({ ...face, effect: shownOps(game, face, saidIn(game, held)) });

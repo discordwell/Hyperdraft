@@ -111,7 +111,9 @@ const WAY = { enter: "#ffb45c", leave: "#54d6c0" } as const;
 
 /** The two ways on, equally large. A press on one marks it, and one on it again, half a second later or more, goes it. */
 function Choice(props: { readonly phone: boolean; readonly facts: AfterFacts; readonly moves: boolean; readonly asking: Asking<"enter" | "leave"> | null; readonly ask: (a: Asking<"enter" | "leave"> | null) => void; readonly box: RefObject<HTMLDivElement | null> }) {
-  const { phone, facts, asking, ask } = props, held = useHeldKey(), says = WAYS(facts), inThere = useTip({ title: "SCP-3125", line: facts.inThere });
+  const { phone, facts, asking, ask } = props, held = useHeldKey(), says = WAYS(facts);
+  /** The way in has the keys as the two come, so its words open for them once he has moved off it and back: they would lie over what Ruth says. */
+  const [left, setLeft] = useState(false), inThere = useTip({ title: "SCP-3125", line: facts.inThere }, { focusOpens: left });
   /** Presses meant for the picture before are over by then. */
   const came = useRef(performance.now());
   const press = (on: "enter" | "leave") => (e: MouseEvent): void => {
@@ -172,7 +174,7 @@ function Choice(props: { readonly phone: boolean; readonly facts: AfterFacts; re
     );
   };
   return (
-    <div ref={props.box} data-region="after-choice" role="group" aria-label="What now" style={{ display: "flex", alignItems: "stretch", gap: phone ? 10 : 24, width: "100%", maxWidth: 1360, margin: "0 auto" }}>
+    <div ref={props.box} data-region="after-choice" role="group" aria-label="What now" onBlur={() => setLeft(true)} style={{ display: "flex", alignItems: "stretch", gap: phone ? 10 : 24, width: "100%", maxWidth: 1360, margin: "0 auto" }}>
       <style>{SHEET}</style>
       {way("enter", ENTER_WITH_RUTH, facts.enter)}
       {way("leave", TAKE_THE_W, facts.leave)}
