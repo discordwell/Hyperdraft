@@ -65,7 +65,7 @@ export function hookAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView
   return { ...enc, enemies, mech: { ...enc.mech, case: { ...view, says } as unknown as Json } };
 }
 
-/** What the fire does with your hand as the turn ends (mechanics case/rooms/act3/fire.ts): the card it burns for good, a book, or nothing where nobody is left to feed it or the case closes first. */
+/** What the fire does with your hand as the turn ends (mechanics case/rooms/act3/fire.ts): the card it burns, a book, or nothing where nobody is left to feed it or the case closes first. */
 const onFire = (plan: EndTurnPlan): { readonly card: CardUid | null } | null => {
   const e = plan.mech?.find((x) => x.by === "case" && (x.ev === "burns" || x.ev === "book"));
   return e === undefined ? null : { card: e.about?.card ?? null };
@@ -299,9 +299,9 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   // In a deal where what is thrown away is out of the deck for good, that is what the row says (the panel's "The hatchet takes 1").
   if (h.discards.length > 0) rows.push(["HAND", `${h.discards.join(", ")} ${enc.goneAtEnd === undefined ? "to the discard pile" : "to the hatchet"}`]);
   if (h.keeps.length > 0) rows.push(["KEEP", h.keeps.join(", ")]);
-  // What burns is out of the deck and not in the discard pile, and what lands as the turn ends has its line before their moves.
+  // What burns is out of the case and not in the discard pile, and what lands as the turn ends has its line before their moves.
   const fed = onFire(plan);
-  if (fed !== null) rows.push(["FIRE", fed.card === null ? "a book" : `${enc.hand.filter((c) => c.uid === fed.card).map(cardName)[0] ?? "a card"}, gone for good`]);
+  if (fed !== null) rows.push(["FIRE", fed.card === null ? "a book" : `${enc.hand.filter((c) => c.uid === fed.card).map(cardName)[0] ?? "a card"}, back when the case is closed`]);
   const early = plan.early === undefined ? [] : [`as your turn ends: ${plan.early.total} damage`];
   const threats = [...early, ...doing(plan).map((a) => `${actorName(a, enc, enemyName)}: ${countFirst(a.intent.text)}`)];
   rows.push(["THEN", threats.length === 0 ? "no shown threats" : threats.join("; ")]);
