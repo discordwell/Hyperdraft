@@ -1615,8 +1615,8 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "With 3 places beside him as turn 2 starts, ending it loses her the Headbutt on carriage 2, and a Highball the one on carriage 3.",
     plays: [
-      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)]), script: [end("{Two}@2,{Three}@3:hb"), end(), now(car(2, null), car(3, "headbutt"))] },
-      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)]), script: [end("{Two}@2,{Three}@3:hb"), end(":hb"), now(car(2, "headbutt"), car(3, null))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)], { hp: 900 }), script: [end("{Two}@2,{Three}@3:hb"), end(), now(car(2, null), car(3, "headbutt"))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)], { hp: 900 }), script: [end("{Two}@2,{Three}@3:hb"), end(":hb"), now(car(2, "headbutt"), car(3, null))] },
     ],
   },
   "table-half": {

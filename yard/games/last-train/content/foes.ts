@@ -1,6 +1,6 @@
 // The game's foes, made of their rows (foes/, one file for each act). The rows hold every number as Hard plays it;
 // Regular's are made from them here (`regularOf`): 15% less health, and on each hit 1 less in Act 1, 10% less in Act 2 and
-// 15% less in Act 3. The bosses of Acts 2 and 3 have shares of their own (`REGULAR.boss`). What a foe has of its own on Hard
+// 13% less in Act 3. The bosses of Acts 2 and 3 have shares of their own (`REGULAR.boss`). What a foe has of its own on Hard
 // alone (`HARDS`) Regular's is without. A foe's definition carries both, so the core plays the difficulty's (`hardBaseHp`,
 // `hardEffect`; the train's data.ts `foeDataOf`).
 //
@@ -55,7 +55,7 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = FOE_ROWS;
  * 2026-12-23). At the Devil's share the Company Town cost less than the hard fights before it, and a boss is never lighter
  * than those: it has half of what that share took off it back (24 runs: 15 health where it cost 7, and none ended there).
  */
-const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8500 }, boss: { 2: { hpBps: 8750, hitBps: 8500 }, 3: { hpBps: 7500, hitBps: 7000 } } } as const;
+const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8700 }, boss: { 2: { hpBps: 8750, hitBps: 8500 }, 3: { hpBps: 9000, hitBps: 8700 } } } as const;
 
 /** What Regular takes of a foe's numbers: its act's shares, or a boss's for the bosses of Acts 2 and 3 and what the Town builds and throws. */
 type Share = { readonly hpBps: number; readonly hitBps: number };
