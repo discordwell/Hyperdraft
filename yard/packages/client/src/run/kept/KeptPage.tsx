@@ -6,9 +6,9 @@
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ActNo, CardFaceView } from "@yard/core";
+import type { ActNo, CardFaceView, CaseId, RelicId } from "@yard/core";
 import type { CityDistrict } from "@yard/content-noir";
-import { DISTRICT_IDS, noirCity } from "@yard/content-noir";
+import { DISTRICT_IDS, noir, noirCity, whereOf } from "@yard/content-noir";
 import { SURE_MS } from "../../../../shell/src/app/starts.ts";
 import { fileName, saveFile } from "../../../../shell/src/kept/file.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold } from "../../../../shell/src/kept/story.ts";
@@ -26,6 +26,7 @@ import { EnemyFace } from "../../shared/ui/Face.tsx";
 import { RelicEmblem } from "../../shared/ui/RelicTile.tsx";
 import { ScrollMore } from "../../shared/ui/ScrollMore.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
+import { printedCard } from "../../shared/wiki/pages.ts";
 import { Plus } from "../../shared/ui/card/Name.tsx";
 import { cardName, cardWords } from "../../shared/ui/card/words.ts";
 import type { TipWords } from "../../shared/ui/Tip.tsx";
@@ -67,11 +68,17 @@ function Book({ run, runs, phone }: { readonly run: KeptRun; readonly runs: read
   const note = told === undefined ? null : told === null ? KEPT.told.noLines : told.from === "summed" ? KEPT.told.old : told.story.whole ? null : KEPT.told.part;
   const [at, point] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
-  const days = story?.stops.filter((s) => s.act === act) ?? [];
+  const days = story?.stops.filter((s) => s.act === act).map(placed) ?? [];
   // A lost run is read from its end.
   useLayoutEffect(() => {
-    const el = list.current;
-    if (el !== null) el.scrollTop = run.result === "lost" && act === acts.at(-1) ? el.scrollHeight : 0;
+    const lay = (): void => {
+      const el = list.current;
+      if (el !== null) el.scrollTop = run.result === "lost" && act === acts.at(-1) ? el.scrollHeight : 0;
+    };
+    lay();
+    // Once more when the strip under the list has taken its room from it.
+    const next = requestAnimationFrame(lay);
+    return () => cancelAnimationFrame(next);
   }, [act, story === null]);
   const goTo = (i: number): void => list.current?.querySelector(`[data-kept-day="${i}"]`)?.scrollIntoView({ block: "start" });
   const ends = story?.end == null ? null : <Ends story={story} act={(acts.at(-1) ?? 1) as ActNo} />;
@@ -95,7 +102,7 @@ function Book({ run, runs, phone }: { readonly run: KeptRun; readonly runs: read
                 </button>
               ))}
             </div>
-            <Way act={act as ActNo} days={days} at={at} press={goTo} lost={run.result === "lost" && act === acts.at(-1)} />
+            <Way act={act as ActNo} days={days} pin={PIN[phone ? "phone" : "desk"]} at={at} press={goTo} lost={run.result === "lost" && act === acts.at(-1)} />
             {!phone && ends}
           </div>
           <div className="kept-side">
@@ -185,27 +192,37 @@ function Head({ run, runs, phone }: { readonly run: KeptRun; readonly runs: read
 
 /** The map's picture, in the way's own units: as it is painted, 1.6 to 1. */
 const MAP = { w: 1600, h: 1000 } as const;
-/** How far beside a pin the next one stands that is stuck in the same place. */
-const BESIDE = 58;
+/** The room one pin takes up on it, in those units. */
+const PIN = { desk: { w: 84, h: 94 }, phone: { w: 112, h: 122 } } as const;
+type PinRoom = { readonly w: number; readonly h: number };
+/** Where a pin may stand whose place is taken: half a pin away or more, the nearest first, and never far from it. */
+const ASIDE = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].flatMap((x) => [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((y) => [x / 2, y / 2] as const)).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+
+/** A stop with its place: of a run an older build played only its cases are known, and where each of them is. */
+function placed(stop: StopTold): StopTold {
+  const id = stop.spot !== undefined ? null : stop.parts.find((p): p is FightTold => p.t === "fight")?.id, where = id == null ? null : whereOf(id as CaseId);
+  return where === null ? stop : { ...stop, at: where.district, spot: where.spot };
+}
 
 type Pinned = { readonly i: number; readonly stop: StopTold; readonly x: number; readonly y: number };
 
-/** Where each day's pin is stuck: one after another in the same place stand side by side. */
-export function pinned(days: readonly StopTold[]): readonly Pinned[] {
+/** Where each day's pin is stuck: at its place, or as near to it as it covers no other. */
+function pinned(days: readonly StopTold[], pin: PinRoom): readonly Pinned[] {
   const out: Pinned[] = [];
+  const inside = (v: number, half: number, all: number): number => Math.max(half, Math.min(all - half, v));
   days.forEach((stop, i) => {
     if (stop.spot === undefined) return;
-    const x = Math.max(40, Math.min(MAP.w - 40, stop.spot[0] * MAP.w)), y = Math.max(70, Math.min(MAP.h - 20, stop.spot[1] * MAP.h));
-    let at = x;
-    for (let n = 1; out.some((p) => Math.abs(p.x - at) < BESIDE - 4 && Math.abs(p.y - y) < BESIDE); n++) at = x + (n % 2 === 1 ? 1 : -1) * Math.ceil(n / 2) * BESIDE;
-    out.push({ i, stop, x: at, y });
+    const [x, y] = [stop.spot[0] * MAP.w, stop.spot[1] * MAP.h];
+    const places = ASIDE.map(([dx, dy]) => ({ x: inside(x + dx * pin.w, pin.w / 2, MAP.w), y: inside(y + dy * pin.h, pin.h / 2, MAP.h) }));
+    const free = places.find((at) => !out.some((p) => Math.abs(p.x - at.x) < pin.w - 1 && Math.abs(p.y - at.y) < pin.h - 1));
+    out.push({ i, stop, ...(free ?? places[0]!) });
   });
   return out;
 }
 
 /** The city as that act's nights lit it, and the way he went in red pencil from one day's pin to the next. */
-function Way(props: { readonly act: ActNo; readonly days: readonly StopTold[]; readonly at: number | null; readonly press: (i: number) => void; readonly lost: boolean }) {
-  const pins = pinned(props.days);
+function Way(props: { readonly act: ActNo; readonly days: readonly StopTold[]; readonly pin: PinRoom; readonly at: number | null; readonly press: (i: number) => void; readonly lost: boolean }) {
+  const pins = pinned(props.days, props.pin);
   return (
     <div className="kept-map" data-region="kept-map">
       <MapGround act={props.act} />
@@ -223,7 +240,7 @@ const districtOf = (at: string | null): string | null => (DISTRICT_IDS.includes(
 
 function DayPin(props: { readonly pin: Pinned; readonly on: boolean; readonly last: boolean; readonly press: () => void }) {
   const { stop, x, y } = props.pin;
-  const tip = useTip({ title: `Day ${stop.day ?? props.pin.i + 1}`, line: `${stop.name ?? ""}.`, page: null });
+  const tip = useTip({ title: stop.day === undefined ? nameOf(stop) : `Day ${stop.day}`, line: stop.day === undefined ? "" : `${nameOf(stop)}.`, page: null });
   return (
     <button type="button" {...tip} className="kept-pin num" data-on={props.on || undefined} data-last={props.last || undefined} style={{ left: `${(x / MAP.w) * 100}%`, top: `${(y / MAP.h) * 100}%` }} onClick={props.press}>
       {stop.day ?? props.pin.i + 1}
@@ -234,12 +251,14 @@ function DayPin(props: { readonly pin: Pinned; readonly on: boolean; readonly la
 // ---------------------------------------------------------------------------
 // The days
 
+const nameOf = (stop: StopTold): string => stop.name ?? stop.parts.find((p): p is FightTold => p.t === "fight")?.name ?? "";
+
 const KIND: Readonly<Record<string, string>> = { elite: "Elite", boss: "Boss" };
 
 function Day(props: { readonly nth: number; readonly stop: StopTold; readonly story: KeptStory; readonly point: (i: number | null) => void }) {
   const { stop, story, nth } = props;
   const fight = stop.parts.find((p): p is FightTold => p.t === "fight");
-  const name = stop.name ?? fight?.name ?? "";
+  const name = nameOf(stop);
   const place = districtOf(stop.at), kind = stop.kind === null ? undefined : KIND[stop.kind];
   return (
     <section data-kept-day={nth} className="kept-day" onPointerEnter={() => props.point(nth)} onPointerLeave={() => props.point(null)}>
@@ -320,7 +339,7 @@ function Turn({ turn }: { readonly turn: FightTold["turns"][number] }) {
   return (
     <span {...tip} className="kept-turn num" data-kept-turn={turn.n}>
       <small>{turn.n}</small>
-      <b>{turn.cost === 0 ? "" : signed(-turn.cost)}</b>
+      <b data-got={turn.cost < 0 || undefined}>{turn.cost === 0 ? "" : signed(-turn.cost)}</b>
     </span>
   );
 }
@@ -352,7 +371,13 @@ function Case({ fight, story, act }: { readonly fight: FightTold } & Of) {
   );
 }
 
-const faceOf = (story: KeptStory, c: CardKey): CardFaceView | null => (story.faces[c] as { readonly own?: CardFaceView } | undefined)?.own ?? null;
+/** A card as it was drawn in the run; of a run an older build played, which left its id alone, as it is printed now. Null for one there is no more. */
+function faceOf(story: KeptStory, c: CardKey): CardFaceView | null {
+  const face: (KeptStory["faces"][CardKey] & { readonly own?: CardFaceView }) | undefined = story.faces[c];
+  if (face === undefined || face.own !== undefined) return face?.own ?? null;
+  const now = printedCard(face.id ?? ""), tier = face.tier ?? 0, to = now?.upgrade?.to;
+  return now === null || tier === 0 || to === undefined ? now : { ...now, ...to, upgraded: true, tier: 1, tierMark: { word: null, plus: 1 }, upgrade: null };
+}
 
 /** A card by its picture; where one points at it, all it says. */
 function CardPicture(props: { readonly face: CardFaceView; readonly act: number; readonly n?: number; readonly as?: "taken" | "left" }) {
@@ -375,9 +400,9 @@ const Ring = () => (
   </svg>
 );
 
-const Relic = ({ id, story, act, as }: { readonly id: string; readonly as?: "taken" | "left" } & Of) => (
+const Relic = ({ id, story, act, as, size = 52 }: { readonly id: string; readonly as?: "taken" | "left"; readonly size?: number } & Of) => (
   <span className="kept-relic" data-kept-relic={id} data-kept-card={as ?? ""}>
-    <RelicEmblem relic={id} name={story.relics[id]?.name ?? id} text={story.relics[id]?.text ?? ""} act={act} size={52} />
+    <RelicEmblem relic={id} name={noir.content.relics[id as RelicId]?.name ?? story.relics[id]?.name ?? id} text={story.relics[id]?.text ?? ""} act={act} size={size} />
     {as === "taken" && <Ring />}
   </span>
 );
@@ -401,7 +426,7 @@ function Gains({ got, story, act, shown }: { readonly got: Got; readonly shown?:
       {got.most !== undefined && <Change of="maxHp" n={got.most} line={`The most HP you can have ${got.most < 0 ? "fell" : "rose"} by ${Math.abs(got.most)}.`} />}
       {row("", got.cards?.filter((c) => shown?.cards.includes(c) !== true), got.relics?.filter((r) => shown?.relics.includes(r) !== true))}
       {row("Better", got.better)}
-      {row("Out", got.gone, got.lost)}
+      {row("Gone", got.gone, got.lost)}
     </>
   );
 }
@@ -443,13 +468,11 @@ function Ends({ story, act }: { readonly story: KeptStory; readonly act: ActNo }
           <Sym name="deck" size={22} />
           {n}
         </span>
-      </div>
-      <div className="kept-row kept-relics">
         {end.relics.map((r) => (
-          <Relic key={r} id={r} story={story} act={act} />
+          <Relic key={r} id={r} story={story} act={act} size={44} />
         ))}
       </div>
-      <div className="kept-deck">{end.deck.map(({ card, n }) => ((face) => face !== null && <CardPicture key={card} face={face} act={act} n={n} />)(faceOf(story, card)))}</div>
+      <div className="kept-deck" data-many={end.deck.length > 30 ? "most" : end.deck.length > 16 ? "more" : undefined}>{end.deck.map(({ card, n }) => ((face) => face !== null && <CardPicture key={card} face={face} act={act} n={n} />)(faceOf(story, card)))}</div>
     </section>
   );
 }

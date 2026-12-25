@@ -225,7 +225,8 @@ export function usePhoneTitleSize(facts: Pick<TitleFacts, "run" | "note" | "reco
 
 export function TitlePage(props: TitleFacts & { readonly still: boolean; readonly behind: ReactNode }) {
   const size = usePhoneTitleSize(props);
-  // At a desk they lie in the strip under the menu; on a phone, whose menu has no room, over the picture beside it.
+  // At a desk they lie in the strip under the menu, unless what is said of recording stands there; on a phone, whose menu has
+  // no room, over the picture beside it.
   const frame = useFrameNow(), phone = frame?.form === "phone", past = frame?.past ?? NO_INSETS;
   const beside = (
     <>
@@ -238,7 +239,7 @@ export function TitlePage(props: TitleFacts & { readonly still: boolean; readonl
   return (
     <TitleBackdrop still={props.still} behind={phone ? beside : props.behind} size={size}>
       <TitleMenu {...props} />
-      {!phone && props.runs}
+      {!phone && !props.records && props.runs}
     </TitleBackdrop>
   );
 }
