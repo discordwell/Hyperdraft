@@ -203,7 +203,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | The Plaza | `ledges` | 3/6: tricks on the line | exactly six | **health** −6, counted from the line | a rare card |
 | More Attendants | `rope` | 2: last tricks they would take | a line up, so she can ride on | **takes a trick**; (**does not hit**) |  |
 | The Forewarned | `shadow` | 2/3: tricks this turn | a fourth trick: then ×2 stands in the marks' place | **not here** 0; **health** −4 |  |
-| The Ditch | `water` | 168/500: what is in the ditch once this line is landed | it would flood | **out**; **health** −20 |  |
+| The Ditch | `water` | 168/500: what is in the ditch once this line is landed | it would flood | **out**; **health** −15 |  |
 | First Night | `stars` | 2: stars the line would get, landed now | one star or more | none: it only pays | 20 coin a star |
 | One for the Wall | `frame` | ×2: what the trick he has framed scores, landed on him | he has one up, and the line lands on him | **takes a trick**, until he has one |  |
 | Bad News | `letter` | none | a ride on which nothing will hurt her | **out** 1; **health** −3, on a landing |  |

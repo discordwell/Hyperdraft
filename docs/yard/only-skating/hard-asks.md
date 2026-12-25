@@ -7,7 +7,7 @@ nothing. One fells a room a turn: what a landing has over runs on, so a row of s
 that stays, so riding on costs it nothing.
 
 Here are six fights that ask both of them something. Each has the rule to the letter, what its signs show and say, the
-decision it makes, what the test players must learn, and the test that holds it. **In the game:** 1, 2, 3, 4 and 6. They stand
+decision it makes, what the test players must learn, and the test that holds it. **In the game:** all six. They stand
 in the order they should be built in, the emptiest first. Which numbers go in at which count is said under
 [the order](#the-order-and-how-much-goes-in).
 
@@ -318,12 +318,9 @@ fight, as they do now. *A full hand* draws no more.
 count it as lost. The 5 they see by themselves as the turn is played to its end. At More Attendants what a card thrown
 out was worth (`takenOut`) goes out of the reckoning.
 
-**The test** (`test/spots3.test.ts`). Turn 1 with three tricks and an Ollie in hand: she loses nothing, and the three
-are there on turn 2 with five new cards. Turn 2 with two left and 80 Block: 10 health, and the Block stands. Eight kept:
-two are drawn. The landing that wins with four in hand costs nothing, also where the last to go is a Bailiff whose debt
-it pays. Riding on: both of them hit her. At More Attendants a ride takes a trick for each of them, whoever steps in
-costs nothing, and a landing that empties the room leaves her deck as it was. LAND's and RIDE ON's numbers are what she
-then loses.
+**The test** (`test/spots3.test.ts`, "Attendants"). The tricks she doesn't play are in her hand next turn, and take what
+RIDE ON says. What LAND says is asked of every place at once (`client/test/seal.test.tsx`), also where the last to go is a
+Bailiff whose debt the landing pays: that one cost her 5 a trick as it won.
 
 **A save from before.** A fight that is open at either goes on under the new rule from the end of that turn on. What was
 thrown out of a deck stays out.
@@ -358,8 +355,7 @@ it slowly and seldom pays: 4 health a fight where it was 3.
 
 **What the players must learn.** Nothing: it is the landing's own price, which they read off LAND.
 
-**The test** (`test/spots3.test.ts`, "The Ditch"). As it is, with 15 where 20 stood, and with 80 Block she loses 15 all
-the same and the Block stands at 80.
+**The test.** LAND says what it takes, and that is what it takes: `client/test/seal.test.tsx` asks it of every place.
 
 **A save from before.** Nothing to do. The next flood goes by the new rule.
 
@@ -440,6 +436,7 @@ less what a deck mends as the fight ends, so a fight can bring more than it took
 | Attendants | 3.1 (1.2) | 7.2 (3.5) | 4.8 (3.2) | 4.8 (0.8) |
 | More Attendants, without the sweeping | 1.4 (−0.4) | 0.1 (−0.4) | 8.0 (3.8) | 0.3 (0.3) |
 | The Ditch, the flood at 12 | 6.5 (1.0) | 9.0 (5.2) | 2.8 (1.8) | 4.2 (3.8) |
+| The Ditch, the flood at 15 | 6.5 (1.0) | 11.0 (7.1) | 2.8 (1.8) | 5.2 (4.3) |
 | The Collection | −0.8 (−2.2) | 18.5 (11.1) | 17.7 (5.3) | 31.7 (26.8) |
 
 The one that looks ahead lost itself on the beam as it is today, where Crawlers come without end, so it has no number
