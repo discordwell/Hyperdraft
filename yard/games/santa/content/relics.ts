@@ -36,26 +36,26 @@ const ALL: readonly Kept[] = [
   theirs("leila", "Eye Drops", 3, "You choose from 4 cards instead of 3.", run("offerSize", { delta: 1 })),
   theirs("emeka", "Nine Clocks", 6, "Every full turn begins with 9 damage to every foe.", on("full", everybody(9))),
   theirs("jorge", "Packed Suitcase", 5, "In your next 3 fights the first 8 cards of the first turn cost 0. The fight after that begins with 5 of your limit.", none, { fights: 4 }),
-  theirs("freya", "Key on a Nail", -1, "There are no cookies for your next 2 fights.", run("goldTimes", { set: 0 }), { fights: 2 }),
-  theirs("mateo", "Rubber Stamp", 4, "After your next 3 fights you get every card you are shown, not just one.", none, { fights: 3 }),
-  theirs("zeynep", "Finished Jigsaw", 4, "In your next hard fight every foe has 1 health left as you come in. That house has no artifact for you.", none, { fights: 1, against: "elite" }),
+  theirs("freya", "Key on a Nail", -1, "There are no cookies for {next}.", run("goldTimes", { set: 0 }), { fights: 2 }),
+  theirs("mateo", "Rubber Stamp", 4, "After {next} you get every card you are shown, not just one.", none, { fights: 3 }),
+  theirs("zeynep", "Finished Jigsaw", 4, "In your next hard fight every foe has 1 health left as you come in. That house has no artifact for you.", none, { fights: 1, against: "elite", noRelic: true }),
 
   // What the skylights give (events.ts).
   theirs("tape", "A Lot of Tape", 5, "In every fight the first hit that would cost you minutes costs you none."),
-  theirs("wifi", "Somebody Else's Wireless", 5, "In your next 3 fights every reset gives 2 more of your limit.", none, { fights: 3 }),
+  theirs("wifi", "Somebody Else's Wireless", 5, "In {next} every reset gives 2 more of your limit.", none, { fights: 3 }),
   theirs("dark", "Pulled Plug", 6, "In your next fight no foe does anything on the first turn.", none, { fights: 1 }),
 
   // Who goes in front: one from the first step of the night, one more after each boss.
   kept("boss", "haiku", "Haiku", 9, "Quick and light. Each turn the first 2 cards that cost 1 cost 0."),
   kept("boss", "sonnet", "Sonnet", 9, "Wastes nothing. If any of your limit is left at a reset, it is added to the new one, with 3 on top."),
-  kept("boss", "opus", "Opus", 9, "Strong and hungry. After each reset the first card you pay 3 or more for works twice."),
+  kept("boss", "opus", "Opus", 9, "Strong and hungry. After each reset by the clock the first card you pay 3 or more for works twice."),
   kept("boss", "fable", "Fable", 9, "Knows how it goes on. At the end of each turn one card you choose stays in your hand, and costs 1 less next turn."),
 
-  kept("common", "mug", "Cold Coffee", 3, "You start each fight with 2 more cards.", each("encounterStart", [{ op: "draw", n: 2 }])),
+  kept("common", "mug", "Cold Coffee", 3, "You start each fight with 2 more cards."),
   kept("common", "lanyard", "Old Lanyard", 3, "You have 8 more minutes, and your most is 8 higher.", none, { maxHp: 8 }),
-  kept("common", "duck", "Rubber Duck", 4, "Every foe starts each fight with 2 Exposed.", each("encounterStart", [{ op: "applyStatus", status: "exposed", stacks: 2, target: { sel: "allEnemies" } }])),
+  kept("common", "duck", "Rubber Duck", 4, "Every foe starts each fight with 2 Exposed."),
   kept("common", "socks", "Spare Socks", 4, "Each time the clock resets your limit you gain 6 Block.", when(block(6), "reset")),
-  kept("common", "jar", "Swear Jar", 2, "8 more cookies after every fight.", { triggers: [{ on: "caseClosed", when: null, effect: [{ op: "reward", grant: { grant: "gold", amount: 8 } }] }], statics: [] }),
+  kept("common", "jar", "Swear Jar", 2, "8 more cookies after every fight.", { triggers: [{ on: "caseClosed", when: { cond: "compare", of: { count: "mech", id: "limit", of: "cookies are paid" }, atLeast: 1 }, effect: [{ op: "reward", grant: { grant: "gold", amount: 8 } }] }], statics: [] }),
   kept("common", "wedge", "Door Wedge", 3, "Up to 5 of your Block stays as a turn ends."),
   kept("common", "walkie", "Walkie-Talkie", 4, "At each reset you send a subagent: next turn 10 damage to the weakest foe.", when([{ op: "delay", effect: [limit("home", 1), limit("weakest", 10)], fixed: "now" }], "reset", "opened")),
   kept("common", "blanket", "Grey Blanket", 4, "Each time you leave a present at a desk, 8 minutes of the night come back."),
@@ -73,6 +73,9 @@ const ALL: readonly Kept[] = [
   kept("rare", "timer", "Wind-Up Timer", 7, "In each fight the first reset by the clock comes a turn early, after two turns."),
   kept("rare", "plant", "Plant Nobody Waters", 6, "On every dry turn 1 of your limit comes back, and you gain 5 Block.", on("dry", [limit("back", 1), ...block(5)])),
 ];
+
+/** What the suitcase still does, in the fights it has left; the last of them is the one it is paid for with. */
+export const suitcaseSays = (left: number): string => (left <= 1 ? "Your next fight begins with 5 of your limit." : `In your next ${left === 2 ? "fight" : `${left - 1} fights`} the first 8 cards of the first turn cost 0. The fight after that begins with 5 of your limit.`);
 
 /** The four that pull the sleigh. */
 export const REINDEER = ALL.filter((r) => r.rarity === "boss").map((r) => r.id);

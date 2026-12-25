@@ -130,7 +130,8 @@ export const WAYS: Readonly<Record<string, Way>> = {
     traits: (es) => [{ id: "upright", name: "Swings upright", says: `At the reset by the clock it has its health back, all but ${WORN}. A present you open is no reset to it.`, n: now(es).left }],
   },
   fork: {
-    after: (es) => { for (const e of here(es, "fork")) if (here(es, "fork").length < FORKS) comesIn(es, e.enemy, es.enc.enemies.findIndex((x) => x.uid === e.uid) + 1, { hp: e.maxHp }); },
+    // Only what has pricked becomes two: none that was kept from it.
+    after: (es) => { for (const e of here(es, "fork")) if ((now(es).kept[e.uid]?.moved ?? 0) > 0 && here(es, "fork").length < FORKS) comesIn(es, e.enemy, es.enc.enemies.findIndex((x) => x.uid === e.uid) + 1, { hp: e.maxHp }); },
   },
   stairs: {
     turn: (es, fresh) => {

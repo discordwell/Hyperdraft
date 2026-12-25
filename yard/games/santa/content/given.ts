@@ -19,6 +19,6 @@ export const GIVEN: readonly CardDef[] = [
 ];
 
 /** Putri's: every rare card once more, as one that stays as it is and stays in the deck. */
-const FOR_NOW = "_fornow";
+export const FOR_NOW = "_fornow";
 export const forNow = (cards: readonly CardDef[]): CardDef[] => cards.filter((c) => c.rarity === "rare").map((c) => ({ ...c, id: cardId(`${c.id}${FOR_NOW}`), rarity: "special", kept: "every", oneForm: true }) as CardDef);
 export const isForNow = (id: string): boolean => id.endsWith(FOR_NOW);

@@ -43,8 +43,11 @@ import { ASLEEP, laterOf, wholeIn } from "../content/signs.ts";
 import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
 import { Hint } from "./hints.tsx";
+import { inAll, lastSack } from "../content/last.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { moves } from "./ink.tsx";
 import { lastIn } from "./last.ts";
-import { LastClock, LastParts } from "./last.tsx";
+import { LastClock, LastParts, useComing } from "./last.tsx";
 import { Sack, TakenUp, useTaken } from "./presents.tsx";
 import { NIGHT } from "./skin.tsx";
 import { type Placed, sleeperAt } from "./stand.ts";
@@ -229,17 +232,19 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   // The presented turn runs on before the page's own observation does (a turn's end is played while the page still stands in it).
   const turn = v?.turn ?? enc.turn, counted = countOf(o, "resets") ?? 3, resetsIn = turn <= enc.turn ? counted : ((((counted - 1 - (turn - enc.turn)) % 3) + 3) % 3) + 1;
   const left = v === null || v.turn === 0 ? null : v.energy, read = held.hand.find((h) => h.uid === pointed);
-  const sack = countOf(o, "sack") ?? 0, open = choice === null ? mech("open") : null;
+  // Before the last house everything he gave away is in the sack again, and one press there opens one: whose is known.
+  const last = lastIn(o), kept = countOf(o, "sack") ?? 0, back = last === null ? null : lastSack(last, last.gave, kept), sack = back === null ? kept : inAll(back), from = back?.next ?? null;
+  const coming = useComing(last?.gave.length ?? 0, last !== null && enc.turn === 1 && last.back.length === 0 && moves(levelOf(m.shell.settings.motion)), dealt), missing = last === null ? 0 : last.gave.length - coming;
+  const open = choice === null ? mech(from === null ? "open" : `light:${from}`) : null;
   const [up, setUp] = useTaken(open);
   // One that is pressed open is out of the sack at once: the page's own count goes on only as the step is over.
-  const [had, setHad] = useState<number | null>(null), inSack = had === sack ? sack - 1 : sack;
+  const [had, setHad] = useState<number | null>(null), inSack = (had === sack ? sack - 1 : sack) - missing, seen = back === null ? null : { ...back, given: back.given.slice(0, Math.max(0, back.given.length - missing)) };
   useEffect(() => setHad(null), [sack]);
   useEffect(() => setAsked(null), [enc.turn, rule?.holds]);
   // One press sends one card up; the dog is fed until it has enough.
   useEffect(() => setAsked((a) => (a === "up" ? null : a)), [held.hand.length]);
-  const last = lastIn(o);
   const sleeper = (o as Tried).lives?.[o.run.map?.at ?? ""] ?? null;
-  useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper, held: l.held }));
+  useLayoutEffect(() => setNight({ night: hp / o.run.maxHp, sleeper, held: l.held }));
   useLayoutEffect(() => setTall(new Map(l.figures.map((f) => [f.id, f.height]))));
   const thenOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid], also = t.also[uid], is = laterOf(i + 1, does, also); return { when: is.title, intent: intentOf(does ?? null, false, also), says: is.line }; });
   // Whoever is away stands beside the hand: it gives up that much of its row where its cards would lie there. Seven or more need all of it to show their text, and then they stand over the piles.
@@ -260,7 +265,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         variant={null}
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + (last !== null && !phone ? 68 : 16), maxWidth: l.stage.w / 2 }} />
-      {last !== null && <LastParts o={o} l={l} enemies={enemies} mech={choice === null ? mech : () => null} phone={phone} />}
+      {last !== null && <LastParts lit={coming} o={o} l={l} enemies={enemies} mech={choice === null ? mech : () => null} phone={phone} />}
       <PlateAt plate={((p) => ({ ...p, statuses: [...p.statuses, ...deedChips(deeds)] }))(heroPlate(o, enc, v, hp, choice === null && end !== null))} name="Santa Claude" rect={hero.plate} phone={phone} />
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line={ASLEEP} page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
@@ -279,7 +284,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
             {e.enemy === "lights" && rule?.lamps !== undefined && <LampsOn strings={enemies} lamps={rule.lamps} f={f} />}
             {e.enemy === "deadline" && <FloorOn floor={e.traits?.find((t) => t.id === "floor")?.n ?? 0} f={f} />}
             {rule?.hidden.includes(e.uid) === true && <span className="tip" style={{ position: "absolute", left: f.left + f.width * 0.76, top: f.feet.y - f.height * 0.5, transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none" }}>Gone till next turn</span>}
-            {e.enemy === "basket" && last !== null && last.out >= 3 && <span className="tip" style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.42, transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none" }}>Shut till next turn</span>}
+            {e.enemy === "basket" && last !== null && last.out >= 3 && <span className="tip" style={{ position: "absolute", left: f.plate.x, top: f.plate.y, width: f.plate.w, height: 32, boxSizing: "border-box", display: "grid", placeItems: "center", padding: 0, fontWeight: 700, whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "none" }}>{phone ? "Shut" : "Shut till next turn"}</span>}
             {e.enemy === "cookie" && <span style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.34, transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(`accept:${e.uid}`)} control="accept" reason="Not enough cookies" style={phone ? { width: f.width * 0.8, minHeight: 44, lineHeight: 1.05 } : { whiteSpace: "nowrap", minHeight: 48 }}>ACCEPT: 12 COOKIES</ActionButton></span>}
             {FLAPS.map(({ foe, does, says }) => e.enemy === foe && rule !== undefined && mech(does) !== null && <span key={does} style={{ position: "absolute", left: phone ? Math.min(f.left + f.width + 66, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(does)} control={does} style={{ whiteSpace: "nowrap", minHeight: phone ? 44 : 48 }}>{says(rule.presses[does], phone)}</ActionButton></span>)}
             {e.enemy === "watchdog" && gives.feed && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="feed" selected={asks === "feed"} onClick={() => setAsked(asks === "feed" ? null : "feed")} style={{ whiteSpace: "nowrap" }}>{asks === "feed" ? "KEEP THEM" : "GIVE IT A CARD"}</UiButton></span>}
@@ -289,18 +294,19 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
               if (onNow && w.key !== lit) return null;
               const after = tries?.[w.key as string]?.[e.uid], shut = e.enemy === "firewall" && after === e.hp && held.hand.find((h) => h.uid === heldUid)?.type === "attack";
               if (shut) return <PlaySays key={w.key as string} says="Its door is shut" x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />;
-              if (e.enemy === "basket" && w.at === enemyId(e.uid)) { const n = (o as Tried).knocks?.[w.key as string] ?? 0; return <PlaySays key={w.key as string} says={n === 0 ? "Nothing falls out" : `${n} ${n === 1 ? "falls" : "fall"} out`} x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />; }
+              const falls1 = e.enemy !== "basket" || (!onNow && w.at !== TABLE && w.at !== enemyId(e.uid)) ? 0 : ((o as Tried).knocks?.[w.key as string] ?? 0);
+              if (falls1 > 0) { return <PlaySays key={w.key as string} says={`${falls1} ${falls1 === 1 ? "falls" : "fall"} out`} x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />; }
               return after === undefined || after === e.hp || (!onNow && w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} says={after <= 0 ? falls(e, tries?.[w.key as string]) : <>{plate.hp} &rarr; {after}</>} x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />;
             })}
           </div>
         );
       })}
       {dealt && !phone && enemies[0]?.enemy === "legacy" && <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: placed(enemyId(enemies[0].uid)).whole ?? 0, top: hero.feet.y + 14, transform: "translateX(-50%)", padding: "0 9px", height: 26, lineHeight: "26px", fontSize: 22, whiteSpace: "nowrap", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{enemies[0].name}</span>}
-      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={inSack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /><OnTheSack stake={deeds?.stake ?? 0} halves={deeds?.halves ?? 0} w={l.sack.w} phone={phone} /></div>
+      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack last={seen} n={inSack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /><OnTheSack last={seen} stake={deeds?.stake ?? 0} halves={deeds?.halves ?? 0} w={l.sack.w} phone={phone} /></div>
       <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in` : waysUp[0]?.is === "gives" ? "Whose present?" : null} />
-      {up && open !== null && <TakenUp open={open} gives={(o as Tried).told?.present ?? null} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
+      {up && open !== null && <TakenUp {...(last === null ? {} : { from })} open={open} gives={(o as Tried).told?.present ?? null} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
       <div style={{ position: "absolute", ...(phone && dealt && (told?.marks.length ?? 0) > 0 ? { left: 66 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y, zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
-        <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} marks={dealt ? (told?.marks ?? []) : []} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} phone={phone} />} />
+        <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} marks={dealt ? (told?.marks ?? []) : []} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} phone={phone} />} />
       </div>
       {/* Told once, and only while he can act (hints.tsx). */}
       <Hint id="out" now={end !== null && choice === null && enc.turn > 1 && resetsIn < 3 && left !== null && left > 0 && left < (told?.full ?? LIMIT)} whole={wholeIn(resetsIn)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />

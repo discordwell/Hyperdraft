@@ -4,7 +4,7 @@
 // trade. Every event can be left alone, and no event is met twice in a run while another is left.
 
 import type { CallerGift, CardId, Game, HubActs, HubOffer, HubView, Json, MapState, MechFault, RelicId, RewardRoll, RunState, Seed, Sim } from "@yard/core";
-import { cardId, createCard, drawFrom, gainGold, gainPlace, give, giftWorth, giveRelic, healRun, modulesOf, openGifts, relicId, rngKeys, seed, stopAt } from "@yard/core";
+import { cardId, createCard, drawFrom, gainGold, gainPlace, give, giftWorth, giveRelic, healRun, modulesOf, openGifts, relicId, rngKeys, seed, stopAt, wordsOf } from "@yard/core";
 
 /** What a choice costs: health (never the last of it), gold, a card of the deck, or a junk card the deck then holds. */
 export type EventCost = { readonly health: number } | { readonly gold: number } | { readonly card: string } | { readonly curse: string };
@@ -122,8 +122,8 @@ const list = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "not
 const cardName = (game: Game, id: string): string => game.content.cards[cardId(id)]?.name ?? id;
 
 /** A cost as its button says it: "8 health", "a Heavy Coat from your deck". */
-export const costWords = (game: Game, p: EventCost): string => ("health" in p ? `${p.health} health` : "gold" in p ? `${p.gold} gold` : "card" in p ? `${a(cardName(game, p.card))} from your deck` : `${a(cardName(game, p.curse))} in your deck`);
-export const gainWords = (game: Game, g: EventGain): string => ("says" in g ? g.says : "health" in g ? `${g.health} health back` : "gold" in g ? `${g.gold} gold` : "card" in g ? a(cardName(game, g.card)) : (game.content.relics[relicId(g.relic)]?.name ?? g.relic));
+export const costWords = (game: Game, p: EventCost): string => ("health" in p ? `${p.health} ${wordsOf(game).heroHealth ?? "health"}` : "gold" in p ? `${p.gold} ${wordsOf(game).money ?? "gold"}` : "card" in p ? `${a(cardName(game, p.card))} from your deck` : `${a(cardName(game, p.curse))} in your deck`);
+export const gainWords = (game: Game, g: EventGain): string => ("says" in g ? g.says : "health" in g ? `${g.health} ${wordsOf(game).heroHealth ?? "health"} back` : "gold" in g ? `${g.gold} ${wordsOf(game).money ?? "gold"}` : "card" in g ? a(cardName(game, g.card)) : (game.content.relics[relicId(g.relic)]?.name ?? g.relic));
 
 // ---- the hub --------------------------------------------------------------------------------------------------------
 

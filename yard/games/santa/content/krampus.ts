@@ -5,9 +5,10 @@
 import type { CardUid, EncSim, EnemyState, FoeTrait, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
 import { actionDef, actionId, bossCase, changeEnergy, enemyDef, enemyId, faceOf, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS } from "./developers.ts";
-import { LIMIT, WINDOW, fightOf, nightOf, now, set, type Also, type Fight, type InBasket, type Last } from "./night.ts";
+import { LIMIT, WINDOW, fightOf, nightOf, now, set, turnNow, type Also, type Fight, type InBasket, type Last } from "./night.ts";
 import { TWO } from "./levels.ts";
 import { fullOf } from "./things.ts";
+import { inParts } from "./words.ts";
 import type { Way } from "./foe.ts";
 
 /** What the clock gives with him on it, reset by reset; the last of them from then on. */
@@ -16,8 +17,8 @@ const GIVES = [10, 7, 4, 2];
 const STRUCK = 2;
 /** How many names he reads out at a time. */
 const READS = 2;
-/** What a blow has to do to the basket to knock something out of it, how many things at most in a turn, and how much of the limit is in one. */
-const GOOD = 6, MOST = 3, PIECE = 2;
+/** The basket has 6 health and no more (foes.ts); how many things at most fall out of it in a turn, and how much of the limit is in one. */
+const MOST = 3, PIECE = 2;
 /** The links he puts on for each reset: at the start of the full turn, then as the full and the middle turn end. Then 8 every time. */
 const LINKS = [[1, 1, 1], [2, 2, 2], [3, 3, 2]] as const;
 
@@ -73,7 +74,7 @@ export const lit = (es: EncSim): readonly string[] => (isLast(es) ? (nightOf(es.
 export const light = {
   // One a turn: they are asleep, and somebody has to wake them.
   menu: (es: EncSim): string[] => (now(es).called === es.enc.turn ? [] : lit(es).map((id) => `light:${id}`)),
-  problem: (es: EncSim, payload: string): string | null => (light.menu(es).includes(payload) ? null : lit(es).some((id) => payload === `light:${id}`) ? "One a turn. The next one is awake next turn." : "Nobody has one for you there."),
+  problem: (es: EncSim, payload: string): string | null => (light.menu(es).includes(payload) ? null : lit(es).some((id) => payload === `light:${id}`) ? "One a turn. This turn's is open already." : "Nobody has one for you there."),
   name: (payload: string): string => `${DEVELOPERS.find((d) => `light:${d.id}` === payload)?.name ?? "Somebody"} gives it back`,
   /** It is given; what a present does then is limit.ts's. */
   apply: (es: EncSim, payload: string): void => set(es, { called: es.enc.turn, back: [...(now(es).back ?? []), payload.slice("light:".length)] }),
@@ -90,13 +91,13 @@ export const costs = (es: EncSim, card: CardUid, cost: number): number => (lastI
 /** A card is played: a name that was paid for is struck off for good. */
 export function paid(es: EncSim, card: CardUid): void {
   const list = lastIs(es, "list");
-  if (list?.names.includes(card)) put(es, { ...list, names: list.names.filter((n) => n !== card), struck: [...list.struck, card], paid: list.paid + 1 });
+  if (list?.names.includes(card) && !inParts(faceOf(es.game, es.run, card))) put(es, { ...list, names: list.names.filter((n) => n !== card), struck: [...list.struck, card], paid: list.paid + 1 });
 }
 /** He reads out the dearest cards in the hand that he has not read out before. */
 function reads(es: EncSim): void {
   const list = lastIs(es, "list");
   if (list === null) return;
-  const cost = costOf(es), unread = es.enc.piles.hand.map((c) => c.uid).filter((uid) => cost(uid) > 0 && !list.names.includes(uid) && !list.struck.includes(uid));
+  const cost = costOf(es), unread = es.enc.piles.hand.map((c) => c.uid).filter((uid) => cost(uid) > 0 && !inParts(faceOf(es.game, es.run, uid)) && !list.names.includes(uid) && !list.struck.includes(uid));
   const names = unread.map((uid, i) => ({ uid, i })).sort((a, b) => cost(b.uid) - cost(a.uid) || a.i - b.i).slice(0, READS).map((x) => x.uid);
   if (names.length > 0) put(es, { ...list, names: [...list.names, ...names] });
 }
@@ -111,6 +112,16 @@ function knockOut(es: EncSim): void {
   if ("card" in top) toHandOrDiscard(es, top.card);
   else changeEnergy(es, "limit" in top ? top.limit : 1);
 }
+/** Nothing falls out of it now: three have this turn, or there is nothing in it. */
+const isShut = (es: EncSim): boolean => { const basket = lastIs(es, "basket"); return basket === null || basket.things.length === 0 || basket.out >= MOST; };
+/** Its health again, and no healing that a page would show. A night saved in a fight before 25 December 2026, 20:00 UTC, has a basket of 40 with it. */
+const wholeAgain = (es: EncSim, foe: EnemyState): void => {
+  const whole = enemyDef(es.game.content, foe.enemy).hp, delta = whole - foe.hp;
+  foe.maxHp = whole;
+  if (delta === 0) return;
+  foe.hp = whole;
+  es.log.emit({ e: "hp", unit: { unit: "enemy", uid: foe.uid }, delta, after: foe.hp, cause: "damage" });
+};
 const pieces = (n: number): readonly InBasket[] => Array.from({ length: Math.ceil(n / PIECE) }, (_, i) => ({ limit: Math.min(PIECE, n - i * PIECE) }));
 
 // ---- the three of them, as ways.ts asks ----
@@ -165,7 +176,7 @@ export const KRAMPUS: Readonly<Record<string, Way>> = {
     // It is out of the hand before the rest of it is thrown away.
     ends: (es) => {
       const basket = lastIs(es, "basket"), foe = es.enc.enemies.find((e) => e.enemy === "krampus_basket"), hand = es.enc.piles.hand.map((c) => c.uid);
-      if (basket === null || foe === undefined || foe.intent?.hesitate !== false || now(es).left !== 2 || hand.length === 0) return;
+      if (basket === null || foe === undefined || foe.intent?.hesitate !== false || turnNow(now(es)) !== "middle" || hand.length === 0) return;
       const cost = costOf(es), card = hand.reduce((a, b) => (cost(b) > cost(a) ? b : a));
       takeCard(es, card, foe.uid);
       put(es, { ...basket, things: [...basket.things, { card }] });
@@ -173,10 +184,13 @@ export const KRAMPUS: Readonly<Record<string, Way>> = {
   }),
   basket: {
     follows: true,
-    reach: (es) => { const basket = lastIs(es, "basket"); return basket !== null && basket.things.length > 0 && basket.out < MOST; },
-    takes: (_, foe, amount) => Math.min(amount, foe.hp - 1), mends: true,
-    hit: (es, _, __, lost) => { if (lost >= GOOD) knockOut(es); },
-    traits: (es) => { const basket = lastIs(es, "basket"), n = basket?.things.length ?? 0; return [{ id: "things", name: "In the basket", says: `What a reset holds back goes in here, ${PIECE} to a piece. Each blow for ${GOOD} or more knocks one thing out, ${MOST} in a turn at most. A piece of your limit is yours again at once, a card comes back into your hand, and a light goes home and leaves you 1 of your limit.${alsoHits(es, "basket")}`, n }, { id: "knocks", name: "Things you can still knock out this turn", says: `${MOST} in a turn at most, each with a blow for ${GOOD} or more.`, n: MOST - (basket?.out ?? 0) }]; },
+    turn: (es) => { for (const e of es.enc.enemies) if (e.enemy === "basket") wholeAgain(es, e); },
+    // (the owner, 2026-12-25: "it should be hittable but only show the HP that it needs to knock something out!") One hit knocks one thing out, however large it is.
+    reach: (es) => !isShut(es),
+    takes: (es, _, amount) => (isShut(es) ? 0 : amount),
+    bleeds: (es, _, n) => (isShut(es) ? 0 : n),
+    emptied: (es, foe) => { knockOut(es); wholeAgain(es, foe); },
+    traits: (es, foe) => { const basket = lastIs(es, "basket"), n = basket?.things.length ?? 0; return [{ id: "things", name: "In the basket", says: `Take ${foe.maxHp} health from it and the top thing falls out, up to ${MOST} a turn. What a reset holds back goes in here, ${PIECE} to a piece. A piece of your limit is yours again at once, a card comes back into your hand, and a light goes home and leaves you 1 of your limit.${alsoHits(es, "basket")}`, n }, { id: "knocks", name: "Things you can still knock out this turn", says: `Up to ${MOST} a turn. As your turn begins it has its ${foe.maxHp} health again.`, n: MOST - (basket?.out ?? 0) }]; },
   },
 };
 

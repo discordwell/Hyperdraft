@@ -2,14 +2,15 @@
 // Krampus has with him, large: his list and its strokes on the cards of the hand, what is in his basket, his chain round the clock; and that clock.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { EnemyView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { type LastSeen, type Thing, inBasket, lastClock, nameOf, onHisList, stillOut, thingIs, windowSays, windowsLit } from "../content/last.ts";
+import { type LastSeen, type Thing, inBasket, lastClock, nameOf, onHisList, stillOut, thingIs, windowSays } from "../content/last.ts";
 import { wholeIn } from "../content/signs.ts";
 import { type Lit, PANE, lastIn, setRoof, windowsOf } from "./last.ts";
+import { say } from "./audio.ts";
 import { Clock, LimitStrip } from "./light.tsx";
 import type { Placed } from "./stand.ts";
 import type { Layout } from "./table.tsx";
@@ -38,16 +39,28 @@ const House = ({ on, size, bright = on }: { readonly on: boolean; readonly size:
 );
 
 const at = ({ x, y, c: s }: Lit): CSSProperties => ({ position: "absolute", left: x, top: y, width: s, height: s });
-function Window(props: { readonly who: string; readonly at: Lit; readonly actionKey: ActionKey | null; readonly spent: boolean; readonly called: boolean }) {
+function Window(props: { /** The fight has just begun and it is not on yet. */ readonly dark: boolean; readonly who: string; readonly at: Lit; readonly actionKey: ActionKey | null; readonly spent: boolean; readonly called: boolean }) {
   const name = nameOf(props.who), tip = useTip({ title: name, line: windowSays(props.spent ? "spent" : props.called ? "called" : "lit") });
+  if (props.dark) return <span aria-hidden="true" data-window="dark" style={at(props.at)}><House on={false} size={props.at.c} /></span>;
   if (props.spent) return <span {...tip} data-window="spent" role="img" aria-label={`${name} gave it back`} style={at(props.at)}><House on={false} size={props.at.c} /></span>;
   return <ActionButton actionKey={props.actionKey} className="last-house" tip={tip} label={`${name} gives it back`} attrs={{ "data-window": "lit" }} style={{ ...at(props.at), opacity: 1 }}><House on bright={!props.called} size={props.at.c} /></ActionButton>;
 }
 
-/** How many windows are lit still, as the number on the sack says how many presents he has. */
-function Count({ n, x, y }: { readonly n: number; readonly x: number; readonly y: number }) {
-  const tip = useTip(windowsLit(n));
-  return <span {...tip} data-region="windows-lit" role="img" aria-label={`${n} windows lit`} className="display" style={{ position: "absolute", left: x, top: y, display: "inline-flex", alignItems: "center", gap: 8, height: 54, padding: "0 12px 0 8px", background: c("ink"), color: n === 0 ? c("snow") : c("light"), fontSize: 50, lineHeight: 1 }}><House on={n > 0} size={44} />{n}</span>;
+/**
+ * As the last fight opens the windows go on one after another, and with each its present is in the sack: how many of the `n` are there by now. `plays`:
+ * the fight begins now, and is not looked at in the middle; all of it at once where nothing moves. `dealt`: everybody is in and the hand is there.
+ */
+export function useComing(n: number, plays: boolean, dealt: boolean): number {
+  const [k, setK] = useState(() => (plays ? 0 : n)), began = useRef(plays);
+  // The page can be there before the fight is.
+  useEffect(() => { if (plays && !began.current) { began.current = true; setK(0); } }, [plays]);
+  const on = began.current ? Math.min(k, n) : n;
+  useEffect(() => {
+    if (on >= n || !dealt) return;
+    const next = setTimeout(() => { setK(on + 1); say({ sound: "window.lit", gain: -6, rate: 0.9 + 0.35 * (on / Math.max(1, n - 1)) }); }, on === 0 ? 500 : Math.min(260, 2600 / n));
+    return () => clearTimeout(next);
+  }, [on, n, dealt]);
+  return on;
 }
 
 // ---- the list ------------------------------------------------------------------------------------------------------------
@@ -109,9 +122,9 @@ function Links({ n, r }: { readonly n: number; readonly r: number }) {
 }
 
 /** In the row of the limit, in place of the clock that makes it whole: with the chain round it, and what it gives the next three times. */
-export function LastClock({ last, turn, resetsIn, h, phone }: { readonly last: LastSeen; readonly turn: number; readonly resetsIn: number; readonly h: number; readonly phone: boolean }) {
+export function LastClock({ last, turn, resetsIn, h, phone, saves }: { readonly saves: boolean; readonly last: LastSeen; readonly turn: number; readonly resetsIn: number; readonly h: number; readonly phone: boolean }) {
   const [next, then, after] = last.gives, when = wholeIn(resetsIn), chain = last.has.includes("chain"), size = h * (chain ? 0.98 : 0.94);
-  const tip = useTip(lastClock(last, resetsIn));
+  const tip = useTip(lastClock(last, resetsIn, saves));
   const bar = <i aria-hidden="true" style={{ width: 3, height: h * (phone ? 0.44 : 0.56), flex: "none", background: c("mid") }} />;
   return (
     <span {...tip} data-region="last-clock" role="img" aria-label={`The clock gives ${next} ${when}, then ${then}, then ${after}`} className="row" style={{ gap: h * 0.2, alignItems: "center", flexWrap: "nowrap", color: c("snow"), ...(chain ? { marginLeft: h * 0.3 } : {}) }}>
@@ -133,7 +146,7 @@ export function LastClock({ last, turn, resetsIn, h, phone }: { readonly last: L
 // ---- all of it -----------------------------------------------------------------------------------------------------------
 
 /** What stands on the page of the last fight besides what every fight has: under the plates and the signs, over the stage. */
-export function LastParts(props: { readonly o: Observation; readonly l: Layout; readonly enemies: readonly EnemyView[]; readonly mech: (payload: string) => ActionKey | null; readonly phone: boolean }) {
+export function LastParts(props: { /** So many of the windows are on by now (`useComing`). */ readonly lit: number; readonly o: Observation; readonly l: Layout; readonly enemies: readonly EnemyView[]; readonly mech: (payload: string) => ActionKey | null; readonly phone: boolean }) {
   const { o, l, enemies, mech, phone } = props, last = lastIn(o)!, placed = (e: EnemyView | undefined): Placed | undefined => l.figures.find((f) => f.id === `e${e?.uid}`);
   const him = placed(enemies.find((e) => e.enemy.startsWith("krampus_"))), basket = placed(enemies.find((e) => e.enemy === "basket")), hero = l.figures[0]!;
   const names = useMemo(() => new Map(o.run.deck.map((x) => [x.uid as unknown as number, x.name])), [o.run.deck]), name = (uid: number): string => names.get(uid) ?? "A card";
@@ -145,8 +158,7 @@ export function LastParts(props: { readonly o: Observation; readonly l: Layout; 
   return (
     <>
       <style>{CSS}{last.names.length > 0 ? struckOn(last.names) : ""}</style>
-      {last.gave.map((id, i) => lights[i] !== undefined && <Window key={id} who={id} at={lights[i]} actionKey={mech(`light:${id}`)} spent={last.back.includes(id)} called={last.called} />)}
-      {!phone && <Count n={last.gave.length - last.back.length} x={l.window.x + 14} y={l.window.y + 8} />}
+      {last.gave.map((id, i) => lights[i] !== undefined && <Window key={id} who={id} at={lights[i]} actionKey={mech(`light:${id}`)} dark={i >= props.lit} spent={last.back.includes(id)} called={last.called} />)}
       {last.has.includes("list") && <List last={last} name={name} box={paper} phone={phone} most={phone ? 2 : last.has.includes("basket") ? 4 : 8} />}
       {basket !== undefined && <Heap last={last} name={name} x={mid + wide / 2 + (phone ? 6 : 18)} foot={basket.feet.y - (last.has.includes("list") ? (phone ? 4 : 24) : phone ? 64 : 190)} phone={phone} />}
     </>

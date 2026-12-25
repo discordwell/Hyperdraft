@@ -1,5 +1,5 @@
 // The night in ink (packages/shell/src/game.ts `Skin`): black line, flat colour, one hard shadow, no gradient. Blue and white night, fir green, one
-// red, and yellow only where there is limit: windows, screens, the lamp on his forehead, the seams of a present, Krampus's basket. Every colour of
+// red, and yellow only where there is limit: windows, screens, Krampus's basket. Every colour of
 // the client lives here.
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
@@ -83,7 +83,6 @@ button:has(> .card), button:has(> * > .card) { border-radius: var(--radius-card)
 @keyframes santa-in { from { opacity: 0; transform: translateX(-14px); } }
 @keyframes santa-taken { from { translate: 0 0; scale: 1; } 99% { opacity: 1; } to { translate: var(--to); scale: .3; opacity: 0; } }
 @keyframes santa-burst { 0% { opacity: 1; transform: scale(0); } 38% { transform: scale(1.25) rotate(4deg); } 74% { opacity: 1; transform: scale(1.12) rotate(7deg); } 100% { opacity: 1; transform: scale(0) rotate(14deg); } }
-@keyframes santa-wave { 0% { opacity: 1; clip-path: circle(0 at var(--at)); } 55% { opacity: 1; clip-path: circle(130% at var(--at)); } 100% { opacity: 0; clip-path: circle(130% at var(--at)); } }
 `;
 
 export const plain: Skin = {

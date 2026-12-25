@@ -100,9 +100,6 @@ function Asleep(props: { readonly id: string }) {
   );
 }
 
-/** Where the light of their screen falls once it is on, in the picture. */
-const FALLS = [[560, 562], [1112, 562], [1300, 803], [330, 803]] as const;
-
 /** The desk as drawn until somebody's own is painted. */
 function DrawnDesk(props: { readonly who: Developer }) {
   const krampus = painted("krampus.small");
@@ -133,7 +130,7 @@ function DrawnDesk(props: { readonly who: Developer }) {
   );
 }
 
-/** Somebody's room and desk, from over the empty chair. Lit: the light of their screen lies on the desk, flat, and everything in it is yellow and black. */
+/** Somebody's room and desk, from over the empty chair. Lit: the limit on their screen is whole. */
 function Room(props: { readonly size: Size; readonly l: typeof DESK | typeof PHONE; readonly who: Developer; readonly lit: boolean; readonly runs: boolean }) {
   const { l, who, lit, runs } = props, { k, left, top } = coverOf(props.size, l), url = painted(`desk.${who.id}`), [sx, sy, sw, sh] = PICTURE.screen;
   const [on10, setOn] = useState(lit && !runs);
@@ -142,12 +139,6 @@ function Room(props: { readonly size: Size; readonly l: typeof DESK | typeof PHO
   return (
     <div aria-hidden="true" style={{ position: "absolute", left, top, width: PICTURE.w * k, height: PICTURE.h * k }}>
       {picture}
-      {lit && (
-        <div style={{ position: "absolute", inset: 0, isolation: "isolate", clipPath: `polygon(${FALLS.map(([x, y]) => `${(x / PICTURE.w) * 100}% ${(y / PICTURE.h) * 100}%`).join(",")})`, ...(runs ? on(T.light) : {}) }}>
-          <div style={{ position: "absolute", inset: 0, filter: "grayscale(1) brightness(2.9) contrast(1.5)" }}>{picture}</div>
-          <div style={{ position: "absolute", inset: 0, background: "var(--glow)", mixBlendMode: "multiply" }} />
-        </div>
-      )}
       <div style={{ position: "absolute", left: sx * k, top: sy * k, width: sw * k, height: sh * k, display: "grid", alignContent: "center", justifyItems: "start", gap: l.light * 0.36, paddingLeft: sw * k * 0.055, boxSizing: "border-box" }}>
         <span className="display" style={{ color: "var(--sheet)", fontSize: l.light * 0.72, lineHeight: 1 }}>{on10 ? "Limit reset." : l === PHONE ? <>Limit reached.<br />Resets at 3:00.</> : "Limit reached. Resets at 3:00."}</span>
         <LimitStrip left={on10 ? LIMIT : 0} h={l.light} style={{ background: "none", padding: 0 }} />
