@@ -345,7 +345,7 @@ export const PROOFS: Proofs = {
       const done = lands(lined(stair, 1, { spin: 1 }));
       expect([on(done), trickOf(done).state, done.run.gold]).toEqual([true, "done", stair.run.gold]);
       expect(pagesOf(wins(done))).toEqual(["card", "card"]);
-      expect(pagesOf(lands(lined(stair, HUGE)))).toEqual(["card", "card"]);
+      expect(pagesOf(lands(lined(stair, HUGE, { spin: 1 })))).toEqual(["card", "card"]);
       expect(pagesOf(lands(edit(game, three(stair), (es) => es.enc.enemies.forEach((e) => (e.hp = 1)))))).toEqual(["card"]);
       // A plain card stays up through their polish.
       const up = lands(rides(rides(plays(later(room("a2-bowl")), ["ollie"]))));
