@@ -19,9 +19,9 @@ let there: There = ROOM;
 export const thereIs = (now: There | null): void => { there = now ?? ROOM; };
 export const thereNow = (): There => there;
 
-/** What the fight's page says of the room: whether he sees the whole of it by now (the second fight), and where his head is, in the stage's own measure. */
-export type Room3125 = { readonly seen: boolean; readonly him: { readonly x: number; readonly y: number; readonly h: number }; /** Where the hatch is in the side wall, its middle and half its width and height: behind the computer, for Ruth to come in by. */ readonly hatch: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null };
-let room: Room3125 = { seen: false, him: { x: -4.6, y: 0.4, h: 2.6 }, hatch: null };
+/** What the fight's page says of the room: whether he sees the whole of it (the second fight, until it is beaten), which of its two fights it is, and where his head is, in the stage's own measure. */
+export type Room3125 = { readonly seen: boolean; readonly again: boolean; readonly him: { readonly x: number; readonly y: number; readonly h: number }; /** Where the hatch is in the side wall, its middle and half its width and height: behind the computer, for Ruth to come in by. */ readonly hatch: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null };
+let room: Room3125 = { seen: false, again: false, him: { x: -4.6, y: 0.4, h: 2.6 }, hatch: null };
 export const roomIs = (now: Room3125): void => { room = now; };
 export const roomNow = (): Room3125 => room;
 
@@ -42,7 +42,7 @@ export const hatchIs = (open: number): void => { hatch = open; };
 export const hatchNow = (): number => hatch;
 
 /** Which of its two fights it is, for the sleeping computer (computer.ts); and whether the little window on it is in the corner of its screen this moment, for the page to hear. */
-export const lastFight = (): 0 | 1 => (room.seen ? 1 : 0);
+export const lastFight = (): 0 | 1 => (room.again ? 1 : 0);
 let inCorner = false;
 export const corners = (is: boolean): void => { inCorner = is; };
 export const cornerNow = (): boolean => inCorner;

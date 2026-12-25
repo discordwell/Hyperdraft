@@ -15,13 +15,13 @@ const SIZES: Readonly<Record<string, Partial<Readonly<Record<ActNo, RoomSize>>>>
   // dealing with him first is fine!"
   beast_scp_173: { 2: { asIs: true }, 3: { asIs: true } },
   // The others who got out.
-  beast_scp_096: { 1: { nerve: 24, push: 8 }, 2: { nerve: 30, hard: 36, push: 10 }, 3: { nerve: 36, hard: 60, push: 12 } },
-  beast_scp_1048: { 1: { nerve: 18, push: 6 }, 2: { nerve: 26, hard: 32, push: 9, blow: 1 }, 3: { nerve: 34, hard: 58, push: 11, blow: 3 } },
-  beast_a2_scp_914: { 2: { nerve: 32, hard: 38, push: 8 }, 3: { nerve: 50, hard: 84, push: 14, blow: 2 } },
-  beast_a2_scp_049: { 2: { nerve: 36, hard: 44, push: 11, blow: -3 }, 3: { nerve: 48, hard: 88, push: 14 } },
-  beast_a2_scp_106: { 2: { nerve: 34, hard: 40, push: 9, blow: -5 }, 3: { nerve: 48, hard: 78, push: 13, blow: -2 } },
-  beast_a3_scp_079: { 3: { nerve: 60, hard: 98, push: 13 } },
-  beast_a3_scp_035: { 3: { nerve: 42, hard: 62, push: 12 } },
+  beast_scp_096: { 1: { nerve: 24, push: 8 }, 2: { nerve: 30, hard: 36, push: 7 }, 3: { nerve: 36, hard: 84, push: 14 } },
+  beast_scp_1048: { 1: { nerve: 18, push: 6 }, 2: { nerve: 26, hard: 32, push: 9, blow: 1 }, 3: { nerve: 34, hard: 78, push: 12, blow: 3 } },
+  beast_a2_scp_914: { 2: { nerve: 32, hard: 38, push: 8 }, 3: { nerve: 50, hard: 96, push: 14, blow: 2 } },
+  beast_a2_scp_049: { 2: { nerve: 36, hard: 44, push: 11, blow: -3 }, 3: { nerve: 48, hard: 104, push: 15 } },
+  beast_a2_scp_106: { 2: { nerve: 34, hard: 40, push: 7, blow: -5 }, 3: { nerve: 48, hard: 102, push: 14, blow: -2 } },
+  beast_a3_scp_079: { 3: { nerve: 60, hard: 106, push: 13 } },
+  beast_a3_scp_035: { 3: { nerve: 42, hard: 70, push: 12 } },
   beast_a3_scp_682: { 3: { nerve: 54, hard: 90, push: 14 } },
   // Act 1's small numbers, and who comes with them.
   beast_hut: { 2: { nerve: 12, push: 4, blow: 2 }, 3: { nerve: 16, hard: 28, push: 5, blow: 4 } },
