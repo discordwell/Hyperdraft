@@ -178,6 +178,8 @@ game's code, and a test of that line went red. The rules have a list of their ow
   Shown by `title` "the credits are reached from there", `signs` "says in the credits on a share-alike source's own line". Before: 2 tests in 2 files.
 - **R49** The map says nothing at the front gate of who waits there, however many Hard rooms he walked past. (BRIEF 5.161)
   Shown by `plan` "says nothing at the front gate of who waits there". Newer than that commit.
+- **R50** A room pointed at, by a mouse or a finger, lights the ways there and all it still leads to, and nothing else. A press on one ahead marks it with a pin, draws no box round it and goes nowhere. (BRIEF 5.178, 2026-12-25)
+  Shown by `plan` "lights at a room he points at". Newer than that commit.
 
 ## Promises
 

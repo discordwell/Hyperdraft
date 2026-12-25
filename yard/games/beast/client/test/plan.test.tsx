@@ -5,7 +5,7 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { bossesOf, caseDef, cloneState, createLog, dealBeside, encSim, finishEncounter, type GameState, goldBounds, LAST_STOP, legalActions, nextStops, seed, step, stopAt, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
-import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
+import { aheadOf, waysThrough } from "../../../../packages/shell/gfx/page-reads.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
 import type { ActionKey, Rect } from "../../../../packages/shell/src/game.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
@@ -26,6 +26,7 @@ import { phonePlanGeometry, phonePlanOver } from "../phone/pages.tsx";
 import { bossPageOf, deskPlanGeometry, sheetOf, stripPlanGeometry } from "../plan-lies.ts";
 import { ART, type BeastObs, type BeastState, DRAWER, type Model } from "../shape.tsx";
 import { boxAt, type Form, FORMS, inPage, plain, storeAt, tagged, wholeOf } from "./page.tsx";
+import { finger, mouse, stand } from "./stand.tsx";
 
 /** The page of a run on its plan, the scenes it plays now drawn through. */
 function drawn(state: GameState, form: Form = "desk"): string {
@@ -235,6 +236,30 @@ describe("the plan", () => {
       }
     }
   });
+});
+
+// BRIEF 5.178 (the owner, 2026-12-25): which room leads where is seen, and one he marks is never gone into and has no "white box around it".
+it.each(FORMS)("lights at a room he points at the ways there and all it still leads to, and a press marks it with a pin and goes nowhere, on a %s", async (form) => {
+  for (const board of boards) {
+    const s = cloneState(board);
+    delete (s.run.map as { scenes?: unknown }).scenes;
+    const store = storeAt(s), map = layerOf(store.getSnapshot().model as Model).map!, page = await stand(store, boxAt(form)), how = form === "phone" ? finger({ x: 0, y: 0 }) : mouse({ x: 0, y: 0 });
+    const roads = (is: string) => page.having("data-lit", is).map((k) => k.attrs.get("data-corridor")).sort(), pins = () => page.having("data-planned").map((k) => k.attrs.get("data-planned"));
+    const ahead = map.stops.filter((x) => page.having("data-control", `plot-${x.id}`).length > 0);
+    expect(ahead.length, `act ${board.run.act}`).toBeGreaterThan(4);
+    for (const { id } of ahead) {
+      await page.point("data-stop", id, how);
+      const { there, on } = waysThrough(map, id);
+      expect([roads("there"), roads("on")], id).toEqual([there, on]);
+      await page.point("nowhere", "", how);
+    }
+    const { id } = ahead.findLast((x) => !pins().includes(x.id))!, was = JSON.stringify(store.getSnapshot().model!.obs);
+    await page.pressOn(page.having("data-control", `plot-${id}`)[0]!, form === "phone" ? "touch" : "mouse");
+    expect(pins(), id).toContain(id);
+    expect(page.having("data-stop", id)[0]!.attrs.has("data-selected"), id).toBe(false);
+    expect(JSON.stringify(store.getSnapshot().model!.obs)).toBe(was);
+    await page.away();
+  }
 });
 
 // LN22, LN23. Regressions (all 2026-12-12).

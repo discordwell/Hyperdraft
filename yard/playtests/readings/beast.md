@@ -1,4 +1,4 @@
-# Everybody Back In on Hard (live 72f3b09dc), read by 19:55 UTC on 25 December 2026
+# Everybody Back In on Hard (live 980cf3cf39; its rules are those of 72f3b09dc, only the map shows more), read by 19:55 UTC on 25 December 2026
 
 - **For a first run Hard is a little kinder than it should be.** Somebody who knows such games and has never seen this one won 4 of 40; 2 to 8 of 100 is the aim. 2 ended in Act 1, 24 in Act 2 and 10 in Act 3.
 - **For a very strong player Hard is far too easy:** our strongest program won 26 of 40, where 20 to 30 of 100 is the aim. Until today it won 12 on the same forty starts. It now thinks a fight through to its end, and no longer wins at once when winning a turn later costs less health. One that plays by habit won 4 of 40, where 10 to 20 of 100 is the aim.
