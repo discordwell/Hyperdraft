@@ -62,7 +62,7 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
     return { four, hangs, box, px, left: right - wide, top: props.top + Math.max(...[0, 0.25, 0.5, 0.75, 1].map((s) => cutAt(props.cut, (right - wide * s) / props.w))) * props.w + at.in };
   };
   const { four, hangs, px, left, top } = lay(bare);
-  const tip = useCardPart({ title: adds === 0 ? "Four of a kind" : says, line: words(b) });
+  const { ref: tipAt, ...tip } = useCardPart({ title: adds === 0 ? "Four of a kind" : says, line: words(b) });
   const mark = useRef<HTMLSpanElement>(null), shows = adds !== 0 || b.four.length > 0;
   // A slim card lays its name on two lines once it has measured it, and its picture is lower then.
   const [, again] = useState(0);
@@ -93,13 +93,13 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
   if (!shows) return null;
   return (
     <PieceMark
-      piece={(el) => (tip.ref(el), void (mark.current = el))}
+      piece={(el) => (tipAt(el), void (mark.current = el))}
       adds={adds}
       four={four}
       bare={bare}
       px={`${px}px`}
       anew={b.anew === true}
-      attrs={{ ...tip, ref: undefined, role: "img", "aria-label": `${adds === 0 ? "" : `${says}. `}${words(b)}`, "data-brings": adds, ...(b.four.length > 0 ? { "data-leap": b.four.join(" ") } : {}), ...(b.anew === true ? { "data-anew": "" } : {}) }}
+      attrs={{ ...tip, role: "img", "aria-label": `${adds === 0 ? "" : `${says}. `}${words(b)}`, "data-brings": adds, ...(b.four.length > 0 ? { "data-leap": b.four.join(" ") } : {}), ...(b.anew === true ? { "data-anew": "" } : {}) }}
       style={{ position: "absolute", left, top, zIndex: 2, boxShadow: OUTLINE }}
       hangs={hangs ? { boxShadow: OUTLINE } : undefined}
     />

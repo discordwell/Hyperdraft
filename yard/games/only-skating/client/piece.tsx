@@ -57,7 +57,7 @@ export function PieceMark(props: { readonly adds: number; readonly four?: readon
   const { adds, bare = false, hangs } = props, four = props.four ?? [], box = pieceBox(adds, hangs === undefined ? four : [], bare), ground = adds < 0 ? WORSE_INK : WOULD_INK;
   const sign = (k: Kind, i: number, px: number): ReactNode => <Glyph key={i} name={kindGlyph(k)} style={{ width: `${px}em`, height: `${px}em`, filter: "brightness(0)" }} />;
   return (
-    <span ref={props.piece} className="display" {...props.attrs} style={{ ...GROUND, flexDirection: "column", width: `${box.w}em`, height: `${box.h}em`, background: ground, fontSize: sized(props.px), ...props.style }}>
+    <span className="display" {...props.attrs} ref={props.piece} style={{ ...GROUND, flexDirection: "column", width: `${box.w}em`, height: `${box.h}em`, background: ground, fontSize: sized(props.px), ...props.style }}>
       {four.map((k) => hangs === undefined ? (
         <span key={k} data-four={k} style={{ display: "inline-flex", gap: `${FOUR.gap}em`, height: `${FOUR.sign}em`, marginBottom: `${FOUR.under}em` }}>{[0, 1, 2, 3].map((i) => sign(k, i, FOUR.sign))}</span>
       ) : (
