@@ -56,7 +56,7 @@ const struckOn = (names: readonly number[]): string => `${names.map((uid) => `[d
 
 function List({ last, name, box, phone, most }: { readonly last: Last; readonly name: (uid: number) => string; readonly box: Rect; readonly phone: boolean; readonly most: number }) {
   const off = most < 8 ? [] : last.struck.slice(-3), on = last.names.slice(off.length - most), more = last.names.length - on.length, shown = [...off.map((uid) => ({ uid, struck: true })), ...on.map((uid) => ({ uid, struck: false }))];
-  const tip = useTip({ title: `${last.names.length} on his list`, line: `They use twice as much of your limit. Play one all the same and it is struck off for good, and the next reset gives 2 more. On the dry turn he hits once for every name still on it.${phone && last.names.length > 0 ? ` ${last.names.map(name).join(", ")}.` : ""}` });
+  const tip = useTip({ title: `${last.names.length} on his list`, line: `They use twice as much of your limit. Play one all the same and it is struck off for good, and the next reset gives 2 more.${last.has[0] === "list" ? ` On the dry turn each name still on it hits you for ${last.hits} more.` : ""}${phone && last.names.length > 0 ? ` ${last.names.map(name).join(", ")}.` : ""}` });
   return (
     <div {...tip} data-region="his-list" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, boxSizing: "border-box", padding: phone ? "2px 6px 5px" : "8px 12px 14px", background: c("snow"), color: c("ink"), border: `3px solid ${c("ink")}`, borderTopWidth: 6, boxShadow: `4px 5px 0 ${c("ink")}`, transform: "rotate(-1.4deg)" }}>
       <div className="display" style={{ display: "flex", justifyContent: "space-between", fontSize: phone ? 17 : 27, lineHeight: 1 }}><span>NAUGHTY</span><span style={{ color: c("red") }}>{last.names.length}</span></div>
@@ -86,7 +86,7 @@ function InIt({ of, name, next, size }: { readonly of: Thing; readonly name: (ui
 /** Beside him, the last thing in on top: what falls out next is the one in the white frame. */
 function Heap({ last, name, x, foot, phone }: { readonly last: Last; readonly name: (uid: number) => string; readonly x: number; readonly foot: number; readonly phone: boolean }) {
   const n = last.things.length, size = phone ? 15 : n > 18 ? 22 : 28, across = phone ? 6 : 6, left = Math.max(0, 3 - last.out);
-  const tip = useTip({ title: `${n} in the basket`, line: `A blow for 6 or more on the basket knocks the top one out, ${left === 3 ? "3 a turn at most" : left === 0 ? "but no more this turn" : `${left} more this turn`}. On the dry turn he hits 2 harder for each.` });
+  const tip = useTip({ title: `${n} in the basket`, line: `A blow for 6 or more on the basket knocks the top one out, ${left === 3 ? "3 a turn at most" : left === 0 ? "but no more this turn" : `${left} more this turn`}. On the dry turn he hits ${last.hits} harder for each.` });
   return (
     <div data-region="in-basket" style={{ position: "absolute", left: x, top: foot, transform: "translateY(-100%)", display: "flex", alignItems: "flex-end", gap: phone ? 4 : 8 }}>
       <div style={{ boxSizing: "content-box", display: "flex", flexWrap: "wrap-reverse", gap: phone ? 2 : 4, width: Math.min(across, Math.max(1, n)) * (size + (phone ? 2 : 4)), padding: 4, background: n === 0 ? "none" : c("ink") }}>{last.things.map((t, i) => <InIt key={`${i}${JSON.stringify(t)}`} of={t} name={name} next={i === n - 1 && left > 0} size={size} />)}</div>
@@ -112,7 +112,7 @@ function Links({ n, r }: { readonly n: number; readonly r: number }) {
 /** In the row of the limit, in place of the clock that makes it whole: with the chain round it, and what it gives the next three times. */
 export function LastClock({ last, turn, resetsIn, h }: { readonly last: Last; readonly turn: number; readonly resetsIn: number; readonly h: number }) {
   const [next, then, after] = last.gives, when = resetsIn <= 1 ? "next turn" : `in ${resetsIn} turns`, chain = last.has.includes("chain"), size = h * (chain ? 0.98 : 0.94);
-  const tip = useTip({ title: `The clock gives ${next} ${when}`, line: `He is sitting on it. After that it gives ${then}, then ${after}.${chain ? ` ${last.links} ${last.links === 1 ? "link holds" : "links hold"} back 1 each: every blow that hits him breaks one, and a present breaks them all.` : ""} A present is whole every time.` });
+  const tip = useTip({ title: `The clock gives ${next} ${when}`, line: `He is sitting on it. After that it gives ${then}, then ${after}.${chain ? ` ${last.links} ${last.links === 1 ? "link holds" : "links hold"} back 1 each: every blow that hits him breaks one, and a present breaks them all.${last.has[0] === "chain" ? ` On the dry turn each still there hits you for ${last.hits} more.` : ""}` : ""} A present is whole every time.` });
   return (
     <span {...tip} data-region="last-clock" role="img" aria-label={`The clock gives ${next} ${when}, then ${then}, then ${after}`} className="row" style={{ gap: h * 0.2, alignItems: "center", flexWrap: "nowrap", color: c("snow"), ...(chain ? { marginLeft: h * 0.3 } : {}) }}>
       <span style={{ position: "relative", width: size, height: size, flex: "none", ...(chain ? { marginRight: h * 0.3 } : {}) }}>
