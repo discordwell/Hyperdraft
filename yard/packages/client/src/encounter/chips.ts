@@ -73,6 +73,8 @@ export type IntentContext = {
   readonly hp?: number;
   /** He stands in a line behind the one who hits (`waitsInLine`). */
   readonly inLine?: boolean;
+  /** Your Block only half stops him (`halfStops`). */
+  readonly half?: boolean;
 };
 
 /**
@@ -131,8 +133,9 @@ function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): str
   // Rule 75: a third less, as Shaken's own tooltip says (the words build's cold look, 2026-12-09: this said 25%).
   if (shaken.stacks > 0) out.push(`its Shaken ${shaken.stacks}${by(shaken.later)} (a third less)`);
   // A status the screen shows now that will be gone when the hit lands, so it does not count.
-  for (const b of p.byThen) if (b.stacks === 0) out.push(`not ${b.on === "you" ? "your" : "its"} ${STATUS_NAME[b.status]}, gone by then`);
-  return out.length === 0 ? null : `These numbers count ${and(out)}.`;
+  const gone = p.byThen.filter((b) => b.stacks === 0).map((b) => `${b.on === "you" ? "your" : "its"} ${STATUS_NAME[b.status]}`);
+  if (gone.length === 0) return out.length === 0 ? null : `These numbers count ${and(out)}.`;
+  return `These numbers ${out.length === 0 ? "" : `count ${and(out)}, and `}leave out ${and(gone)}, gone by then.`;
 }
 
 /** What stands on a hit's chip: its number; or, where that is worked out with what your next turn makes anew, the least it can be and a plus, or a question mark where that is nothing. */
@@ -141,20 +144,23 @@ export const hitNumber = (p: Extract<PartView, { part: "hit" }>): string => (p.m
 /** A move in the rules' own words ("Two Swings 10x2"), its hits counted first as its chip has them ("Two Swings 2×10"). */
 export const countFirst = (text: string): string => text.replace(/(\d+)x(\d+)/g, "$2×$1");
 
+/** What your Block takes off a blow, in words. Regression (played on Hard, 2026-12-25): over the Bailiff, whose sign says your Block counts half, his blow said "less your Block". */
+const lessBlock = (ctx: IntentContext): string => (ctx.half === true ? "less half your Block" : "less your Block");
+
 /** The hit's per-hit number in words: "Punch 5", "Two Swings 2×10". */
 function hitTitle(name: string, p: Extract<PartView, { part: "hit" }>): string {
   return `${name} ${p.hits > 1 ? `${p.hits}×${hitNumber(p)}` : hitNumber(p)}`;
 }
 
-function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]): string {
+function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[], less: string): string {
   const room = ROOM_HOWS.has(p.how);
-  if (p.more !== undefined) return `${p.more.least > 0 ? `${p.more.least} damage to you, less your Block, and ${p.more.each}` : `Damage to you, less your Block: ${p.more.each}`} then.`;
+  if (p.more !== undefined) return `${p.more.least > 0 ? `${p.more.least} damage to you, ${less}, and ${p.more.each}` : `Damage to you, ${less}: ${p.more.each}`} then.`;
   const base =
     p.hits > 1
-      ? `Hits you ${p.hits} times, ${p.perHit} damage each, less your Block.`
+      ? `Hits you ${p.hits} times, ${p.perHit} damage each, ${less}.`
       : room
         ? words(partSymbol(p), { n: p.perHit }).line
-        : `${p.perHit} damage to you, less your Block.`;
+        : `${p.perHit} damage to you, ${less}.`;
   if (riders.length === 0) return base;
   return `${base} It also puts ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
 }
@@ -163,7 +169,8 @@ function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]
 function nothingLine(i: IntentView): string {
   switch (i.nothing) {
     case "falls":
-      return "It will not live to act. Nothing this turn.";
+      // Beaten, or gone home with a step that sends him: the clappers and the Sleepers were said to die (2026-12-25).
+      return "It's gone before it can act. Nothing this turn.";
     case "closes":
       return "The case closes before it acts. Nothing this turn.";
     default: {
@@ -192,6 +199,9 @@ export const passes = (name: string | null, inLine = false): Chip => {
   return pause({ ...rest, title: name ?? title, line: inLine ? "He waits in line, and hits once he stands in front." : line });
 };
 
+/** Whether your Block only half stops him (mechanics case/rooms/half-block.ts). */
+export const halfStops = (enc: Pick<EncounterView, "enemies">, uid: number): boolean => enc.enemies.some((e) => e.uid === uid && e.traits?.some((t) => t.id === "half_block") === true);
+
 /**
  * Whether he waits behind a man who alone reaches you (mechanics case/rooms/act1/stairs.ts). Regression (somebody new,
  * 2026-12-24): over the men on the stairs it said they do nothing this turn, and nowhere that each hits as he comes to the front.
@@ -219,7 +229,7 @@ function hisChips(name: string, parts: readonly His[], ctx: IntentContext): Chip
   const n = unseen ? (sum > 0 ? `${sum}+` : "?") : String(sum);
   const chip = (family: ChipFamily, sym: SymbolName, much: string, tip: TipWords): Chip => ({ family, sym, times: null, n: much, byThen: null, nothing: false, riders: [], faces: [], tip, hit: null });
   return [
-    ...(hits.length > 0 ? [{ ...chip("harm", "fist", n, { title: `${name} ${n}`, line: `${line} ${unseen ? "Damage" : `${sum} damage`} to you, less your Block.`, math, page: "t:attack" }), hit: { perHit: sum, hits: 1 } }] : []),
+    ...(hits.length > 0 ? [{ ...chip("harm", "fist", n, { title: `${name} ${n}`, line: `${line} ${unseen ? "Damage" : `${sum} damage`} to you, ${lessBlock(ctx)}.`, math, page: "t:attack" }), hit: { perHit: sum, hits: 1 } }] : []),
     ...(covers > 0 || hits.length === 0 ? [chip("self", "shield", String(covers), { title: `${name} · Block ${covers}`, line: hits.length > 0 ? `He gains ${covers} Block.` : `${line} He gains ${covers} Block.`, page: SYMBOL_PAGE.shield })] : []),
   ];
 }
@@ -262,7 +272,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
           nothing: false,
           riders,
           faces: [],
-          tip: { title, line: hitLine(p, riders), math: hitMath(p, ctx), page },
+          tip: { title, line: hitLine(p, riders, lessBlock(ctx)), math: hitMath(p, ctx), page },
           hit: { perHit: p.perHit, hits: p.hits },
         });
         break;
@@ -503,7 +513,7 @@ export function fallChips(c: IfClearedView, last: string | null): Chip[] {
 export const pinChip = (n: number, now: boolean): Chip => ({ family: "case", sym: "wild", times: null, n: `+${n}`, byThen: null, nothing: false, riders: [], faces: [], stays: true, ...(now ? { now: true as const } : {}), tip: { title: `${n} for the case`, line: "When he falls, or you make him flee, this many wilds go on the case.", page: "c:pin_it_on_him" }, hit: null });
 
 /** Over whoever moves before your cards land, for a card laid past your limit (core `PlanActor.first`): where in their order he comes. */
-export const goesFirstChip = (nth: number): Chip => ({ family: "harm", sym: "goesFirst", times: null, n: String(nth), byThen: null, nothing: false, riders: [], faces: [], tip: { title: "He moves early", line: "You're past your limit.", page: "t:spend-limit" }, hit: null });
+export const goesFirstChip = (nth: number): Chip => ({ family: "harm", sym: "goesFirst", times: null, n: String(nth), byThen: null, nothing: false, riders: [], faces: [], tip: { title: "He moves early", line: "You're past your limit. He won't move again this turn.", page: "t:spend-limit" }, hit: null });
 
 /** What somebody has once you have changed places with him (core plan.ts `trade`): the health the swings leave you. */
 export const swapChip = (had: number): Chip => ({ family: "board", sym: "swap", times: null, n: String(had), byThen: null, nothing: false, riders: [], faces: [], tip: { title: `He has ${had} next turn`, line: "You change places when everyone has swung: your health is his." }, hit: null });
@@ -527,8 +537,15 @@ export const setsLine = (meanings: readonly string[]): string => `In the caseboo
 /** The chip shown for an enemy whose intent the Smoked Glasses hide (V34f). */
 export const HIDDEN_CHIP: Chip = { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hidden"), hit: null };
 
-/** Rule 54: the words of the pause of one just in (IntentChips.tsx ChipRow); `first`, as the case opens, when nobody acts. */
-export const justInTip = (first: boolean): TipWords => (first ? { ...words("justIn"), title: "Does nothing this turn", line: "Nobody does on your first turn. What it does next turn stands behind this, small." } : words("justIn"));
+/**
+ * Rule 54: the words of the pause of one just in (IntentChips.tsx ChipRow); `first`, as the case opens, when nobody acts;
+ * `comes`, of one the end of this turn brings, who is not here yet. Regression (somebody who had won, 2026-12-25, Down
+ * Number Nine): "It came in during your turn" stood over an empty place on turn 1, and he took the blow behind it for Nell's.
+ */
+export const justInTip = (when: "first" | "comes" | "in"): TipWords =>
+  when === "first" ? { ...words("justIn"), title: "Does nothing this turn", line: "Nobody does on your first turn. What it does next turn stands behind this, small." }
+  : when === "comes" ? { ...words("justIn"), title: "Comes in as this turn ends", line: "It does nothing this turn. What it does next turn stands behind this, small." }
+  : words("justIn");
 
 /** The chips of one just in (rule 54): his move in the turn after the coming one, each tooltip saying so. */
 export function nextTurnChips(chips: readonly Chip[]): Chip[] {

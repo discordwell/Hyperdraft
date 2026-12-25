@@ -355,7 +355,7 @@ function whyNot(s: string, obs: Observation): string | null {
     const cards = spend[1]!.split(" + ");
     const missing = cards.find((c) => inHand(c) === undefined);
     if (missing !== undefined) return `${missing} is not a card in your hand`;
-    if (cards.length > v.spendLimit && v.pastLimit !== true) return `your spend limit is ${v.spendLimit} this turn${ruleCited(vocabularyOf(obs).words, "rules 22, 23")}`;
+    if (cards.length > v.spendLimit && v.pastLimit === undefined) return `your spend limit is ${v.spendLimit} this turn${ruleCited(vocabularyOf(obs).words, "rules 22, 23")}`;
     if (spend[2] !== undefined && v.optional === null) return "there is no optional step";
     return null;
   }
@@ -373,7 +373,9 @@ function playByName(s: string, obs: Observation, named: readonly NamedAction[]):
   const play = /^play (.+?)(?: -> (.+))?$/i.exec(s.replace(/\s+/g, " ").trim());
   if (play === null) return null;
   const copies = v.hand.filter((h) => cardLabel(h).toLowerCase() === play[1]!.trim().toLowerCase());
-  if (copies.length !== 1) return null;
+  // Of several that differ in nothing but their number it is the first (a language model at Mothlight, 2026-12-25).
+  const but = (h: (typeof copies)[number]): string => JSON.stringify({ ...h, uid: 0 });
+  if (copies.length === 0 || copies.some((h) => but(h) !== but(copies[0]!))) return null;
   const card = copies[0]!;
   const want = `play ${cardLabel(card)} #${card.uid}${play[2] === undefined ? "" : ` -> ${play[2]}`}`.toLowerCase();
   const hits = named.filter((n) => n.legal.action.t === "play" && n.legal.action.card === card.uid && n.name.toLowerCase() === want);
@@ -601,10 +603,10 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   }
   const hub = hubShort(s, named);
   if (hub !== null) return hub;
-  // "end" where every end listed says more than that is the first of them, where the module says the screen has it ready.
-  if (game?.rules.mechanics.defining.endTurn?.ready === true && /^end( turn)?$/i.test(s)) {
-    const shown = named.find((n) => n.legal.action.t === "endTurn");
-    if (shown !== undefined) return { ok: true, legal: shown.legal };
+  // "end" where every end listed says more than that is the first of them, where it is the only one or the module says the screen has it ready.
+  if (/^end( turn)?$/i.test(s)) {
+    const ends = named.filter((n) => n.legal.action.t === "endTurn");
+    if (ends.length === 1 || (ends.length > 1 && game?.rules.mechanics.defining.endTurn?.ready === true)) return { ok: true, legal: ends[0]!.legal };
   }
   // A turn of several cards typed in the action list's words (T5 r1 finding F6): `step` checks it, and a row it refuses
   // says why in the module's words.

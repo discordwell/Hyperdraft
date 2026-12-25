@@ -1,7 +1,7 @@
 // The commands a model plays a run by, each a process of its own.
 
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -9,10 +9,12 @@ import { applyOverrides, contentHash } from "@yard/core";
 import { parseRunLog, replayRunLog, stateHash } from "@yard/protocol";
 import { game as beast } from "../../../games/beast/content/index.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
-import { load } from "../src/index.ts";
+import { hiddenIn, load } from "../src/index.ts";
 import { testDir } from "../../tmp/src/test.ts";
+import { keepApart } from "./apart.ts";
 
 const root = testDir("yard-cli-");
+keepApart();
 /** `pnpm play:session` with `args`: how it ended, and what it said. */
 function session(command: string, run: string, ...args: string[]): { readonly ok: boolean; readonly said: string } {
   const r = spawnSync("node", [fileURLToPath(new URL("../bin/session.ts", import.meta.url)), command, "--dir", join(root, run), ...args], { encoding: "utf8" });
@@ -25,7 +27,7 @@ describe("pnpm play:session", () => {
     expect(session("new", "a", "--seed", "3", "--game", "stub").ok).toBe(true);
     expect(session("act", "a", "end turn").ok).toBe(true);
     expect(session("act", "a", "end turn").said).toContain("== Screen after log line 2 ==");
-    const log = parseRunLog(readFileSync(join(root, "a", "runlog.jsonl"), "utf8"));
+    const log = parseRunLog(readFileSync(join(hiddenIn(join(root, "a")), "runlog.jsonl"), "utf8"));
     const again = replayRunLog(scaffold, log);
     expect(log.header.who.kind).toBe("model");
     expect(again.ok && stateHash(again.state)).toBe(stateHash(load(scaffold, join(root, "a")).state));
@@ -35,11 +37,21 @@ describe("pnpm play:session", () => {
     expect(session("replay", "a")).toMatchObject({ ok: false, said: expect.stringContaining("line 1") });
   }, 60_000);
 
+  // The seed and the state, the pile in its order, lay in the player's own folder, which its brief lets it read, and `new` and
+  // `summary` said the seed (SEARCH.md 5, 2026-12-25): with it anybody can begin the same run beside it and see what comes.
+  it("leaves nothing in the player's folder, and says nothing, that tells what comes", () => {
+    const said = [["new", "--seed", "424242", "--game", "stub"], ["act", "end turn"], ["show", "--all"], ["summary"], ["turns"], ["replay"]].map(([verb, ...rest]) => session(verb!, "e", ...rest));
+    expect(said.map((x) => x.ok)).toEqual(said.map(() => true));
+    const dir = join(root, "e"), files = readdirSync(dir);
+    expect(files.sort()).toEqual(["log.jsonl", "session.json", "shown.json"]);
+    for (const text of [...said.map((x) => x.said), ...files.map((f) => readFileSync(join(dir, f), "utf8"))]) expect(text).not.toMatch(/424242|unseen"/);
+  }, 60_000);
+
   // Promise: a run of a named choice is played as that choice in every call (2026-12-11), and one it cannot play is refused in words (2026-12-13).
   it("plays the arm of a fork it is told to, and refuses one the fork has not or a run cannot play", () => {
     expect(session("new", "b", "--seed", "3", "--game", "beast", "--arm", "door-price:one-a-bar").ok).toBe(true);
     const armed = applyOverrides(beast, { tuning: [], content: [{ path: ["tuning", "mech", "cage", "doorPrice"], value: 1 }] });
-    expect((JSON.parse(readFileSync(join(root, "b", "state.json"), "utf8")) as { contentHash: string }).contentHash).toBe(contentHash(armed.content));
+    expect((JSON.parse(readFileSync(join(hiddenIn(join(root, "b")), "state.json"), "utf8")) as { contentHash: string }).contentHash).toBe(contentHash(armed.content));
     expect(session("replay", "b").ok).toBe(true);
     expect(session("new", "c", "--seed", "3", "--game", "beast", "--arm", "door-price:nope")).toMatchObject({ ok: false, said: expect.stringContaining("one-a-bar") });
     expect(session("new", "d", "--seed", "3", "--game", "beast", "--arm", "gate:boss-as-rooms")).toMatchObject({ ok: false, said: expect.stringContaining("sizes") });

@@ -23,7 +23,7 @@ import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { PLATE, SINKS } from "./cardwords.ts";
 import type { PlaysIn } from "./ahead.tsx";
 import type { Gives, Sign } from "./gives.ts";
-import { givesOf, only } from "./gives.ts";
+import { deckGives, givesOf, only } from "./gives.ts";
 import { Count } from "./kit.tsx";
 import { Needs } from "./needs.tsx";
 import { textW } from "./phone/rect.tsx";
@@ -48,10 +48,10 @@ export const cutOf = (w: number, phone: boolean): Cut => (phone ? PHONE_CUT : CU
 /** The holes along the line it tears at: how far apart, and half of one. */
 const HOLES = { desk: { apart: 7.7, r: 1.85 }, phone: { apart: 5, r: 1.15 } } as const;
 /** In the hand on a desk its foot stands behind the rack's lip: no word is written there. */
-export const FOOT = 15;
+const FOOT = 15;
 
 /** The least size a card's words are read at, in design px: 16 on a window 1728 wide, 11 on a phone. Under it they stand only where nothing else holds them whole. */
-export const WORDS_READ = { desk: 15.5, phone: 11 } as const;
+const WORDS_READ = { desk: 15.5, phone: 11 } as const;
 type Sizes = { readonly read: readonly number[]; readonly under: readonly number[] };
 /** The words' sizes in the order tried, on a face `w` by `h`: a large one, to be chosen, is read at arm's length. `drawn`: how large the window draws a px of a phone's page. `larger`: the player has asked for larger words (Settings, TEXT). */
 export function wordSizes(w: number, h: number, phone: boolean, drawn = 1, larger = false): Sizes {
@@ -68,7 +68,7 @@ export function wordSizes(w: number, h: number, phone: boolean, drawn = 1, large
  * 2026-12-24): at Largest the shop's fittings took their room from the cards over them, whose words fell from 12 px to 11.
  */
 export const PICTURE = 0.34;
-export const PICTURE_LARGER = 0.2;
+const PICTURE_LARGER = 0.2;
 const pictureLeast = (cut: Cut): number => cut.disc + 5;
 /** The room a name `lines` lines high at `px` leaves the words of a ticket `all` high (its foot not counted), its painting over them. */
 export const wordsMost = (cut: Cut, all: number, name: { readonly name: number; readonly lines: number }): number => all - Math.max(pictureLeast(cut), name.lines * name.name * NAME_LINE + 12);
@@ -170,7 +170,7 @@ const ringLine = (px: number): number => Math.max(1.25, px * 0.08);
 const RING_PAD = 0.2;
 export const ringOf = (px: number): CSSProperties => ({ border: `${ringLine(px)}px dashed currentColor`, borderRadius: px * 0.42, marginBlock: -ringLine(px) });
 /** The room `signs` take side by side; an arrow is as wide as two figures. */
-const signsWide = (signs: readonly Sign[], px: number): number => signs.reduce((w, s) => w + (s.glyph === undefined ? 0 : px * 0.92) + (s.of === undefined ? 0 : px * 0.92) + textW(s.text?.replace("→", "··").length ?? 0, px, "digits") + (s.waits === true ? 2 * (ringLine(px) + px * RING_PAD) : 0), Math.max(0, signs.length - 1) * px * 0.36);
+export const signsWide = (signs: readonly Sign[], px: number): number => signs.reduce((w, s) => w + (s.glyph === undefined ? 0 : px * 0.92) + (s.of === undefined ? 0 : px * 0.92) + textW(s.text?.replace("→", "··").length ?? 0, px, "digits") + (s.waits === true ? 2 * (ringLine(px) + px * RING_PAD) : 0), Math.max(0, signs.length - 1) * px * 0.36);
 /** The room the first sign of a half needs, at `px`. */
 export const firstWide = (half: Gives, px: number): number => signsWide(half.signs.slice(0, 1), px);
 /** What stands whole in `room` of what a half gives, `before` it what else stands on its line: its signs, the first of them, or none. What is left out is told by its fold. */
@@ -190,6 +190,21 @@ export function Signs(props: { readonly signs: readonly Sign[]; readonly px: num
           {s.of !== undefined && <Glyph name={s.of} size={px * 0.8} />}
         </span>
       ))}
+    </span>
+  );
+}
+
+/** What stands round the signs a card has by being in the deck: at its ends, and over and under it. */
+const DECK_PAD = { x: 5, y: 2 } as const;
+/** The room `DeckSign` takes across. */
+export const deckWide = (signs: readonly Sign[], px: number): number => 2 * DECK_PAD.x + px * 1.16 + signsWide(signs, px);
+/** What a card does by being in the deck, in a hand: the deck's sign and what it gives, on a label of its own, apart from what she can do with the card. */
+export function DeckSign(props: { readonly signs: readonly Sign[]; readonly px: number; readonly style?: CSSProperties }) {
+  const { px } = props;
+  return (
+    <span data-deck-sign="" aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: px * 0.3, boxSizing: "border-box", padding: `${DECK_PAD.y}px ${DECK_PAD.x}px`, borderRadius: 4, background: "var(--game-ink-plum-deep)", color: "var(--game-ink-bone)", boxShadow: "0 0 0 1px var(--game-ink-bone-dim)", fontSize: px, lineHeight: 1, ...props.style }}>
+      <Glyph name="deck" size={px * 0.86} />
+      <Signs signs={props.signs} px={px} />
     </span>
   );
 }
@@ -275,6 +290,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const quiet = narrow || plate;
   const parts = cardSides(face.text);
   const one = parts === null || parts.length < 2;
+  const deck = deckGives(face.text), deckPx = phone ? 12 : 17;
   const burnt = face.id === "cinder";
   const inHand = props.zone === "hand" && !phone;
   const foot = inHand ? FOOT : 0;
@@ -436,6 +452,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
       {many > 1 && <Count n={many} data-many="" style={{ position: "absolute", right: phone ? -4 : -6, top: now.foot - (phone ? 20 : 33) }} />}
       {!narrow && <Needs foot={now.foot} phone={phone} />}
       {face.also !== undefined && <CardAlso mark={face.also} left={phone ? 5 : 7} top={disc + (phone ? 6 : 10)} />}
+      {quiet && deck.length > 0 && deckWide(deck, deckPx) <= seen - 4 && <DeckSign signs={deck} px={deckPx} style={{ position: "absolute", left: phone ? 4 : 7, top: disc + (phone ? 6 : 12) + (face.also === undefined ? 0 : 24) }} />}
       {face.pinned !== undefined && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: seen, pointerEvents: "none" }}>{slots?.pinned?.(face.pinned, h)}</span>}
       {/* The sentences its signs stand for are read aloud whole. */}
       <span className="sr-only">{[...(narrow ? [title] : []), ...(quiet ? [face.text] : [])].join(" ")}</span>

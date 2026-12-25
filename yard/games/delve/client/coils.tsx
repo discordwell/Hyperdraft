@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { INK } from "./skin.tsx";
 
 /** Where the coil it is in ends, in health: what one card can take it down to. A whole coil's end is the next one's start. */
-export const coilEnd = (hp: number, coil: number): number => Math.max(0, Math.ceil(hp / coil) - 1) * coil;
+const coilEnd = (hp: number, coil: number): number => Math.max(0, Math.ceil(hp / coil) - 1) * coil;
 
 const CSS = `[data-coils] [data-hp-bar]::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--coils);background:${INK.coal};opacity:.42}`;
 

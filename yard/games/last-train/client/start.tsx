@@ -24,7 +24,7 @@ import { drawnAt } from "./front.ts";
 import { CutTitle, OVER } from "./kit.tsx";
 import { castName } from "./said.ts";
 import type { LtObs, Model, Shape, Started } from "./shape.tsx";
-import { ART, cardKind, openKey, pageObs } from "./shape.tsx";
+import { ART, PAGED, cardKind, openKey, pageObs } from "./shape.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -32,7 +32,7 @@ type Props = ViewProps<Shape>;
 export const startName = (id: StartId): string => game.content.cases[fight(STARTS[id].fight)]!.name;
 
 // 2026-12-24: the line on the title, the words asked for in place of the first ones, which did not say what it is: keep them.
-export const START_LINK = "One fight with a finished train";
+const START_LINK = "One fight with a finished train";
 
 // ---- the title's quiet line --------------------------------------------------------------------------------------------
 
@@ -62,7 +62,7 @@ export function StartLink(props: { readonly send: Props["send"]; readonly style?
 /** Whether the page is one of a start's own (it waits at its fight, or is past it), and which; null in its fight and in a run. */
 export function startPage(m: Pick<Model, "obs" | "shown">): Started | null {
   const s = pageObs(m)?.start;
-  return s === undefined || s.at === "fight" ? null : s;
+  return s === undefined || s.at === "fight" || (s.at === "door" && s.id !== PAGED) ? null : s;
 }
 
 /** The start's train as its pages show it: what it was given, or what rode at its fight's last whistle. */

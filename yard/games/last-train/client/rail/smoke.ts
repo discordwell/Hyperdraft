@@ -33,7 +33,7 @@ const PUFFS = 16;
  * her only as far as that has gone since. Regression (a player's look, 2026-12-24): it all went by the land, and stood in
  * the air as she did.
  */
-export class Flow {
+class Flow {
   at = 0;
   private way = 0;
   /** Where the land was as each puff left. */

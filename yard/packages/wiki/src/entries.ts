@@ -248,6 +248,9 @@ export type RelicEntry = Entry & {
   readonly goes?: readonly Row[];
   readonly seen?: readonly number[];
   readonly exact?: readonly Marked[];
+  /** What is told of it, and the work it is taken from with that work's page outside the game. */
+  readonly told?: readonly Marked[];
+  readonly source?: { readonly says: string; readonly page: string };
 };
 
 /** One way through an event: what it asks, what it gives, and where it leads (whom one then fights, what follows from it later). */

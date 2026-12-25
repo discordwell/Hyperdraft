@@ -127,6 +127,10 @@ for (const level of ["off", "light"] as const)
     for (const f of fight) if (f.stage) expect(f.backdrop, `the backdrop at ${Math.round(f.t)} ms`).toBe(true);
     expect(fight[0]!.stage, "the stage from the fight's first frame").toBe(true);
 
+    // Who stands there from the first frame on (she rides a train that grows longer under her): nobody waits for him.
+    const [one, two] = fight.filter((f) => (f.probe?.figures.length ?? 0) > 0);
+    const there = new Set((one?.probe?.figures ?? []).filter((x) => x.x > 0 && x.x < 1440 && Math.abs((two?.probe?.figures.find((y) => y.id === x.id)?.x ?? Infinity) - x.x) < 2).map((x) => x.id));
+
     // A figure's parts wait for it: first seen once it stands (or, at off, in the page's own drawing), and not between two frames of one way, however few a slow machine draws. They go with it from there on.
     const seenOf = new Set<string>();
     for (const [i, f] of fight.entries())
@@ -134,7 +138,7 @@ for (const level of ["off", "light"] as const)
         if (seenOf.has(`${p.what} ${p.of}`)) continue;
         seenOf.add(`${p.what} ${p.of}`);
         const [before, now, next] = [i - 1, i, i + 1].map((n) => fight[n]?.probe?.figures.find((x) => x.id === p.of));
-        const goes = now !== undefined && next !== undefined && Math.abs(next.x - now.x) >= 2 && (before === undefined || (next.x - now.x) * (now.x - before.x) > 0);
+        const goes = !there.has(p.of) && now !== undefined && next !== undefined && Math.abs(next.x - now.x) >= 2 && (before === undefined || (next.x - now.x) * (now.x - before.x) > 0);
         expect((now !== undefined && now.alpha > 0.9 && !goes) || f.underFigures.includes(p.of), `${p.of}'s ${p.what} at ${Math.round(f.t)} ms, its figure ${now === undefined ? "not drawn" : `at x ${before?.x}, ${now.x}, ${next?.x}, alpha ${now.alpha.toFixed(2)}`}`).toBe(true);
       }
 
@@ -153,7 +157,7 @@ for (const level of ["off", "light"] as const)
       expect(drawn(fight[0]!).size, "a figure on the first frame").toBeGreaterThan(0);
       for (const f of fight)
         for (const id of drawn(f)) if (plated.has(id)) expect(f.parts.some((p) => p.of === id && p.what === "plate"), `${id}'s plate with its figure at ${Math.round(f.t)} ms`).toBe(true);
-    } else {
+    } else if (!there.has(heroId)) {
       // The hero walks in from the left.
       const firstDrawn = fight.map(hero).find((x) => x !== undefined);
       expect(firstDrawn, "the hero is drawn").toBeDefined();

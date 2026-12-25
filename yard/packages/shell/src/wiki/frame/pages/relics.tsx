@@ -97,6 +97,22 @@ export function RelicPage(props: { readonly id: string; readonly ask: string | n
           <SmallAsks on={`r:${r.id}`} asked={props.ask} />
           <Exact lines={r.exact} />
         </div>
+        {(r.told !== undefined || r.source !== undefined) && (
+          <section className="wk-told">
+            {(r.told ?? []).map((line, i) => (
+              <p key={i}>
+                <Txt text={line} />
+              </p>
+            ))}
+            {r.source !== undefined && (
+              <p>
+                <a className="wk-k" href={r.source.page} target="_blank" rel="noreferrer" data-wk-from="">
+                  {r.source.says}
+                </a>
+              </p>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

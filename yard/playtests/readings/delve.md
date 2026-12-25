@@ -1,16 +1,9 @@
-# Delve!: ten rooms made harder (3a9182a9d, live until 01:03), read by 01:34 UTC on 25 December 2026
+# Delve!: first runs on Hard and on Regular (9aa85a4b8; aa992c158, live since 06:58, plays the same), read by 07:46 UTC on 25 December 2026
 
-- **It is still easier than Hard is meant to be, but the step is a real one.** The strongest test player won 18 of 40 runs, and the one that chooses as people do 13 of 40; before it was 12 of 20 each. A beginner won none of 40.
-- **Act 1 is right.** It ends nobody who thinks a turn ahead, and 11 of 40 beginners.
-- **Act 2 is where most of the strongest's runs end now, 12 of 22.** The Foreman asks the most: he takes 24 health and ended 7 of the 38 runs that met him. Bad Air, the last fight of the act one time in three, still ends nobody.
-- **The King in Gold is all or nothing.** Of 16 strong packs 8 paid him not one health and 8 fell. Nobody got through hurt.
-- **The Lamp-thief ended 5 of the 30 runs that met him,** though he takes only 13 health on average.
-- **The Flooded Stair, The Low Gallery and the Miner with Hound and Mender** ask the least of a good pack: about 9 or 10 health, and they ended one run of 78 meetings.
-- **What to change first:** let The King in Gold ask something in his first three turns, before he has grown.
-- How: forty whole runs on Hard by each of three players. The ten changed rooms were also fought by twenty packs each on this build and on the one before. The players see only what a player sees.
-
-## Before the next count: the pool beside the harder rooms (24 December 2026)
-
-- **Is That All? makes any wall hold a foot of The King in His House,** however heavy the step. On Hard a wall of 10 health on block 1 held the foot of 30 on turn one, and she lost nothing; without the card she lost 20. The house fell over, so on turn two one foot kicked, for 54 after a Brace, where two feet took all 70 without the card. It stays so: one card stops one foot in one turn. If packs with it beat this King much more often than others do, this is why.
-- **See You Downstairs clears a room with one foe in it,** the Shell-Beast's for one, and he stands in front in her next fight. A fight won so costs nothing where it is won. Count what the next one costs too.
-- **No card of the pool is dead by a harder room's own rule.** How: each offered card but three was laid between a wall and a Mattock in fourteen rooms on Hard, for up to three turns; the three are Capstone, Elbow Grease and One Last Job, which that row had no place for. No runs were counted.
+- **On Hard a first run ends in Act 2.** Somebody who knows such games and has never seen this one won 1 of 40; three ended in Act 1, 34 in Act 2, two in Act 3.
+- **The plain rooms of Act 2 stop him.** One takes 30 health of him, 15 of the strongest player and 16 of the one that chooses as people do; they ended 21 of his runs. Out of the Lake, Watch on the Shelf and The Flooded Stair take 36 to 41.
+- **On Regular the same rooms take 2.5 health of him,** and he won 24 of 40. About 30 of 100 is the aim there.
+- **For a good player Hard is a little too kind.** The strongest won 15 of 40 and the one that chooses as people do 13. The Shield-bearer, The Foreman and The Geode end the most of their runs.
+- **The Low Gallery does its work now:** 18 health, and it ended 6 of 25 good runs that met it. Bad Air takes 19 and ends nobody.
+- **What to change first:** the plain rooms of Act 2 on Hard a little kinder, Bad Air harder.
+- How: forty whole runs by each player, the good ones on Hard only. A beginner won 1 of 40 on Hard, and 13 ended in Act 1. The players see only what a player sees.

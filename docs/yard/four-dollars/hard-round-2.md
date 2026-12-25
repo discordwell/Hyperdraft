@@ -115,6 +115,15 @@ With 70 health a Rest is 31 on Hard where it was 21.
 
 Five Chairs, the quick player: ten strong boards 6.4 health before and 8.8 after, nine middling ones 18.6 and 15.2, and nobody fell. Of the middling ones six paid 4 to 11 more, and one went from 88 to 21. Free for seven of the ten strong ones before and for four after. With nobody touched the room's worst hands swing 39, 62, 70, 69 and 67 on turns 2 to 6, where it was 33, 54, 60, 76 and 77. At 16 and 8 for the razor the strong ones paid 12.3 and the middling ones 30.6, and one of nine fell, in the act's first room. The careful player on eight strong boards paid 0.5 before and 1.5 even then. So the razor is for whoever has no Block, and it is not what makes this room ask a strong deck something.
 
+**Built** on 2026-12-25 as it stands above, the two holes first. The proof that a Rest with Head Start is Regular's stands in `rest-heals.test.ts`, beside the board it is read off. Counted on the build, the quick player on the same boards of Five Chairs:
+
+| | Boards | Before | With the bishop and the razor | With the whole rule | Free (5 or less) |
+| --- | --- | --- | --- | --- | --- |
+| Strong | 10 | 6.4 | 10.0 | 12.2 | 7, now 4 |
+| Middling | 9 | 18.6 | 17.7 | 19.3 | 3, now 1 |
+
+Nobody fell. The last step is the 3 a closed case gave back. Three strong boards stood in the room for eight to twelve turns and left it 4 healthier than they came. They stand there as long today, and pay 9 to 13. Whole runs are still to be played.
+
 **The next number.** See the end of the page.
 
 ## 2. Two men your Block only half stops
@@ -156,7 +165,7 @@ At the Bailiff it stands in the place of the heavier blow. A deck with no Block 
 **Words.**
 
 - On him, "Through your guard": "Against him your Block counts half: 10 Block stops 5."
-- In both rooms on Hard `line` and `short` are today's, and `more` is: "Against him your Block counts half."
+- In both rooms on Hard `short` is today's, and `line` is today's with one sentence more: "Against him your Block counts half." (It stood in `more` until somebody who played both, 2026-12-25, found that the sentence said large as the fight begins left it out.)
 
 **The test players.** Nothing to learn. They play his turn out, and the number is in it.
 
@@ -227,7 +236,8 @@ The Toll is a third thing. The man at the gate takes the dearest card in your ha
 **Words, on Hard.**
 
 - The Night Exchange, `line`: "Three lines light each turn. Fill one to take the call. From turn 2, each one you leave ringing hits you for 12." `short`: "12 for each line left ringing".
-- The Toll, `line`: "Every gate has a toll. Take the hit, pay the money, or give him your best card, and he keeps it." `more`: "He wants the best one you begin the turn with: play it, and he takes no other. Spending opens one gate a turn, and Fill opens more." `short` as today.
+- The Toll, `line`: "Every gate has a toll. Take the hit, pay the money, or give him your best card, and he keeps it." `more`: "He wants the best one you begin the turn with: play it, and he takes no other. His toll grows by 5 each turn, and his price by $6 each time you pay it. Spending opens one gate a turn, and Fill opens more." The sentence on the toll and the price is `more` on Regular too. `short` as today.
+- Section Four says on turn 1 what its roof does as turn 2 ends, small behind the pause, as the people in a room do; so does every room that hurts you.
 
 **The test players.** They know the worth of a card gone for good (`gates.ts`, `value`). Nothing new.
 

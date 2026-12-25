@@ -3,8 +3,9 @@ import { light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, disc, dusk } from "./strokes.ts";
 
-// Two Guards (2026-12-23): where the block goes round a corner. The alarm is going, for he is out; and in its light, large on
-// the wall, one sees who comes for him next, at a run: two caps, two nets.
+// Where the block goes round a corner (2026-12-23). The alarm is going, for he is out; and in its light, large on the wall, one
+// sees who comes next, at a run. In House Arrest it is a house on its two legs, and a guard after it with his net up; in Hold
+// These for Me a guard with a bunch of balloons, and the one that got away from him (2026-12-24).
 
 const { deep, light, signal } = ROOM_INKS.corner;
 
@@ -18,7 +19,7 @@ const ALARM = { x: EDGE - 40, y: 118 } as const, BEAT = 2.9;
  * out before him or `over` his head. `stride`: which of the two steps of his run. Regression (the coordinator, 2026-12-23):
  * they stood upright, the second a head shorter with the pole at his arm, and read as a grown-up and a child hand in hand.
  */
-function guard(b: Brush, pen: Pen, tall: number, over: boolean, stride: 0 | 1): void {
+function guard(b: Brush, pen: Pen, tall: number, over: boolean, stride: 0 | 1, bunch = false): void {
   const k = tall / 100, ink = "#2a0716";
   const limb = (width: number, ...points: readonly (readonly [number, number])[]): void => b.stroke(ink, width * k, ...points.map(([x, y]) => [x * k, y * k] as const));
   // One leg reaches and the other pushes off; or one takes his weight and the other is folded up behind.
@@ -31,11 +32,41 @@ function guard(b: Brush, pen: Pen, tall: number, over: boolean, stride: 0 | 1): 
   b.form(ink, "M-29 -89C-30 -99 -21 -104 -13 -101C-6 -99 -4 -93 -6 -88L-27 -86L-37 -84C-39 -86 -36 -89 -29 -89Z", 0, 0, k);
   // His free arm is behind him, bent.
   limb(7, [0, -73], [15, -65], [20, -53]);
-  // The other has the net.
+  // The other has the balloons, or the net.
+  if (bunch) {
+    limb(7, [-13, -74], [-26, -62], [-33, -74]);
+    for (const [x, y] of BUNCH) { limb(0.9, [-33, -74], [x * 0.5 - 14, (y - 70) * 0.5 - 2], [x, y + 13]); balloon(b, x * k, y * k, k); }
+    return;
+  }
   const [hx, hy, u, v, a] = over ? [-25, -109, -13, -132, 0.95] : [-37, -66, -64, -83, 0.62];
   limb(7, [-13, -74], over ? [-29, -92] : [-24, -58], [hx, hy]);
   limb(2.6, over ? [-31, -97] : [-12, -50], [hx, hy], [u, v]);
   net(b, pen, u * k, v * k, k, a);
+}
+/** Where the balloons are that he has by their strings, streaming back over him. */
+const BUNCH = [[16, -112], [40, -104], [2, -128], [30, -128], [54, -122]] as const;
+/** One balloon's shadow about its middle, `k` a hundredth of his height, with the light through it at one side. */
+function balloon(b: Brush, x: number, y: number, k: number): void {
+  b.form("#2a0716", "M0 -14C10 -14 13 -5 11 2C9 9 3 12 0 13C-3 12 -9 9 -11 2C-13 -5 -10 -14 0 -14ZM-3 13H3L4 17H-4Z", x, y, k);
+  b.form("#ff8a5c70", "M-6 -9C-3 -11 0 -11 1 -10C-3 -8 -6 -4 -7 0C-9 -3 -9 -6 -6 -9Z", x, y, k);
+}
+/** The house's shadow at a run, a hen's two legs under it, its feet at 0, 0; light through its one window. */
+function house(b: Brush, pen: Pen, tall: number): void {
+  const k = tall / 100, ink = "#2a0716";
+  const limb = (width: number, ...points: readonly (readonly [number, number])[]): void => b.stroke(ink, width * k, ...points.map(([x, y]) => [x * k, y * k] as const));
+  // One leg is out before it, the other pushes off behind; a hen's knee bends the way ours does not.
+  limb(8, [-10, -42], [-24, -32]); limb(4.6, [-24, -32], [-20, -17], [-38, -7]); limb(3.4, [-52, -9], [-38, -7], [-50, 0]); limb(3.4, [-38, -7], [-30, -3]);
+  limb(8, [12, -42], [20, -30]); limb(4.6, [20, -30], [38, -22], [31, -3]); limb(3.4, [18, 0], [31, -3], [22, -9]); limb(3.4, [31, -3], [40, 1]);
+  pen.save();
+  pen.scale(k, k);
+  pen.rotate(-0.13);
+  pen.fillStyle = ink;
+  pen.fill(new Path2D("M-31 -40V-78H-46L0 -122L15 -108V-126H27V-96L46 -78H31V-40C20 -34 -20 -34 -31 -40ZM-19 -72V-54H-2V-72Z"), "evenodd");
+  pen.fillRect(-12, -73, 3, 20);
+  pen.fillRect(-20, -64.5, 19, 3);
+  pen.restore();
+  // What its chimney leaves behind it.
+  for (const [x, y, r] of [[22, -138, 6], [36, -146, 8], [54, -150, 10]] as const) b.oval(x * k, y * k, r * 1.2 * k, r * 0.8 * k, `${ink}90`);
 }
 /** What is on the pole's end: a hoop, and the net that trails back from it by `a`. */
 function net(b: Brush, pen: Pen, x: number, y: number, k: number, a: number): void {
@@ -114,7 +145,8 @@ function alarm(b: Brush): void {
   for (const y of [-24, 6]) b.stroke("#2a3448", 4, [-33, y], [33, y]);
 }
 
-export const corner: Room = {
+/** The corner, and whose shadows run there. */
+const round = (shadows: (b: Brush, at: (x: number, draw: () => void) => void, pen: Pen) => void): Room => ({
   wall,
   tints: { stone: "#41526c", joint: "#0c1220", lamp: "#ff6a48" },
   // Slabs, and the red lying out from round the corner in one long piece, ended by the corner's own shadow.
@@ -132,10 +164,13 @@ export const corner: Room = {
     // Their shadows, before the light they run before, which throws them a little on and a little back.
     {
       w: LIT.x1 - LIT.x0, h: 640, at: [(LIT.x0 + LIT.x1) / 2, 360], does: shines({ seen: 0.86, by: 0, every: BEAT * 2, sways: 9 }),
-      paint(pen) { const b = brush(pen, ROOM_INKS.corner); for (const [x, over] of [[500, false], [718, true]] as const) { pen.save(); pen.translate(x, 632); guard(b, pen, 404, over, over ? 1 : 0); pen.restore(); } },
+      paint(pen) { shadows(brush(pen, ROOM_INKS.corner), (x, draw) => { pen.save(); pen.translate(x, 632); draw(); pen.restore(); }, pen); },
     },
     { w: 1240, h: 900, at: [ALARM.x, ALARM.y + 30], color: signal, lit: true, does: shines({ seen: 0.22, by: 0.06, every: BEAT }) },
     { w: 160, h: 180, at: [ALARM.x, ALARM.y], paint(pen) { pen.translate(80, 90); alarm(brush(pen, ROOM_INKS.corner)); } },
     { w: 220, h: 220, at: [ALARM.x, ALARM.y], color: light, lit: true, does: shines({ seen: 0.57, by: 0.2, every: BEAT }) },
   ],
-};
+});
+
+export const corner = round((b, at, pen) => { at(452, () => house(b, pen, 300)); at(716, () => guard(b, pen, 392, true, 0)); });
+export const corner_balloons = round((b, at, pen) => { at(620, () => guard(b, pen, 352, false, 1, true)); at(300, () => { b.stroke("#2a0716", 3, [0, -330], [-8, -270], [6, -210], [-4, -160]); balloon(b, 0, -372, 3.4); }); });

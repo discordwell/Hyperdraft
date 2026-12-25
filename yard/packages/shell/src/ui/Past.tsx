@@ -17,6 +17,7 @@ import { DIFFICULTIES, endLine, givesUpLine, PAST_RUNS, pastRunWords, streakLine
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "./Button.tsx";
 import { FoePicture } from "./Foe.tsx";
+import { struck } from "./struck-out.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 
@@ -49,8 +50,11 @@ const NEWEST_PX = { side: 26, sign: 19 } as const;
 /** How many marks stand in a line on a phone, each a finger wide. */
 const PHONE_MARKS = 5;
 
+/** What marks the one that is open among several, over any sheet of a game's: one took the shell's mark from its buttons, and no tab of a kept run showed which act he read (2026-12-25). */
+export const OPEN: CSSProperties = { outline: "2px solid var(--focus)", outlineOffset: -2 };
+
 /** A mark a press opens: framed, so that it looks it, and all of its box takes the press. */
-const pressed = (side: number, at: boolean): CSSProperties => ({ width: side, height: side, minWidth: 0, minHeight: 0, padding: 0, flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", ...(at ? { outline: "2px solid var(--focus)", outlineOffset: -2 } : {}) });
+const pressed = (side: number, at: boolean): CSSProperties => ({ width: side, height: side, minWidth: 0, minHeight: 0, padding: 0, flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", ...(at ? OPEN : {}) });
 
 /** A run as a tick or a cross: with `onClick` a button (a run he kept: it opens), `at` the one that is open. */
 export function RunMark(props: { readonly won: boolean; readonly words: TipWords; readonly side: number; readonly sign?: number; readonly at?: boolean; readonly control?: string; readonly onClick?: () => void }) {
@@ -153,7 +157,7 @@ export function BeatBy(props: { readonly size?: number; readonly style?: CSSProp
   return (
     <span {...tip} role="img" aria-label={by.says ?? `${by.name} beat you`} data-region="beat-by" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", ...(phone ? { minHeight: PHONE.tap } : {}), ...props.style }}>
       {by.foe !== null && <FoePicture foe={by.foe} px={px} />}
-      <span>{by.name}</span>
+      <span>{struck(by.name)}</span>
     </span>
   );
 }

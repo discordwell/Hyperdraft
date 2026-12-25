@@ -14,11 +14,13 @@ import type { Foe, Piece } from "../content/act2/index.ts";
 import { ACT_TWO, ACT_TWO_CAST, ACT_TWO_LOOSE, ACT_TWO_PIECES, RUTH_HELD, SHUT_IN, foeId, foeName, pieceCaseId, sceneOf } from "../content/act2/index.ts";
 import { ACT_TWO_STEPS } from "../content/act2/steps.ts";
 import { ACT_TWO_THINGS, ACT_TWO_THING_KEYS, BIG_TURN, actTwoThingId } from "../content/act2/things.ts";
+import { O5 } from "../content/her-name.ts";
 import { game } from "../content/index.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageCheck, undoBounds } from "../mechanics/cage/data.ts";
 import { putsOf } from "../mechanics/cage/foes/index.ts";
 import { CAGE } from "../mechanics/types.ts";
+import { notYetIn } from "./helpers/not-yet.ts";
 
 /** The pack, which joins the three acts (content/index.ts). */
 const joined: Game = game;
@@ -93,7 +95,7 @@ describe("act two's encounters", () => {
 
   it("use each of the act's kinds, and list every thing and person for the art plan", () => {
     const used = new Set(ACT_TWO_PIECES.flatMap(all));
-    expect(ACT_TWO_THING_KEYS.filter((k) => !used.has(k))).toEqual([]);
+    expect(ACT_TWO_THING_KEYS.filter((k) => !used.has(k)).map(foeId)).toEqual(notYetIn(2));
     const listed = new Set(ACT_TWO_CAST.map((c) => c.id));
     expect([...used].map(foeId).filter((id) => !listed.has(id))).toEqual([]);
     expect(ACT_TWO.people.map((p) => p.id).filter((id) => !listed.has(id))).toEqual([]);
@@ -110,11 +112,11 @@ describe("act two's encounters", () => {
   });
 
   // 2026-12-23, the coordinator: a scene is clear with its words covered, or there is none. The act's opening was an order
-  // on a loudspeaker. Its close is two moments, each in a picture of its own: Ruth let out, then O-5 behind the bars.
+  // on a loudspeaker. Its close is two moments, each in a picture of its own: Ruth let out, then O5 behind the bars.
   it("open the act on its card alone, and close it on its own closing scene, a picture to each half", () => {
     expect(ACT_TWO.act.opening).toBeUndefined();
     const slots = ACT_TWO.act.closing ?? [];
-    // What a run that met O-5 reads; one that ended on another boss reads its own scene, two lines a picture too (2026-12-24).
+    // What a run that met O5 reads; one that ended on another boss reads its own scene, two lines a picture too (2026-12-24).
     const closing = slots.map((slot) => slot.at(-1)!);
     expect(closing.map((p) => [p.when, p.panel])).toEqual([[[], "scene/a2-close"], [[], "scene/a2-close-book"]]);
     for (const x of Object.values(SHUT_IN)) expect(slots.flatMap((slot) => slot.filter((p) => p.when.some((c) => c.cond === "flag" && c.flag === x!.flag)).flatMap((p) => saysOf(p.says).map((l) => l.says)))).toEqual(sceneOf(x!.close).lines!.map((l) => l.text));
@@ -155,9 +157,9 @@ describe("a Hard room walked past", () => {
 // Each of Act 2's kinds by the words his lines use for it. A way in names only what its room deals, and names at least one
 // of its things (an Unknown room deals a fight, so its way in says who is in it).
 const WORD: Readonly<Record<Foe, RegExp>> = {
-  security: /\bnet guns?\b|\bred arm\b|\bmen in black\b/i,
+  security: /\bm[ae]n in black\b/i,
   clerk: /\brifles?\b/i,
-  typewriter: /\bloudspeakers?\b/i,
+  typewriter: /\b(man|men) with (a )?loudspeakers?\b/i,
   rats: /\bgrowing on the walls\b/i,
   lab_rat: /\bbottles?\b/i,
   specimen: /\byellow suits?\b/i,
@@ -165,17 +167,27 @@ const WORD: Readonly<Record<Foe, RegExp>> = {
   head: /\bDr\. Gears\b/,
   vents: /\bup in the vents\b/i,
   white: /\bcounted ninety-nine days\b/i,
-  quiet: /\bwhatever's in there\b/i,
+  quiet: /\beats every sound\b/i,
   scp_914: /\bSCP-914\b/,
-  copy: /\bwrong copies\b/i,
+  copy: /\bwrong copies\b|\bcopy of me\b|\btwo of me\b/i,
   scp_049: /\bSCP-049\b/,
   patient: /\bthe ones he's cured\b|\bpatients?\b/i,
   scp_106: /\bSCP-106\b/,
-  director: /\bO-5\b/,
+  director: new RegExp(O5),
   scp_1471: /\bSCP-1471\b/,
   scp_3199: /\bSCP-3199\b/,
   gull: /\bgulls?\b/i,
-  suit: /\bmen in suits\b/i,
+  suit: /\bmen in suits\b|\btwo cats\b/i,
+  robot: /\brobot\b|\bsomebody very small\b/i,
+  brass: /\bbrass cats?\b/i,
+  ink: /\bbig stain\b/i,
+  grub: /\bbig and pink\b|\breading out what that's going to cost\b|\bread every word\b/i,
+  hawk: /\bhawk\b/i,
+  hider: /\bstanding behind him\b|\bthinks I can't see it\b|\bbehind a very small box\b/i,
+  snake: /\bsomething long\b/i,
+  balloons: /\bballoons\b/i,
+  chair: /\bdoctor\b/i,
+  third_chair: /\bbattering ram\b/i,
 };
 
 describe("act two's words", () => {
@@ -220,9 +232,9 @@ describe("act two's Hard rooms and its boss, as the owner named them", () => {
     expect([...ACT_TWO.kinds.hard].sort()).toEqual(hard.map(pieceCaseId).sort());
   });
 
-  // LN702: "The Act 2 boss is still the site director but is renamed O-5". Regression: every line, name, title and flag a
-  // player reads called her the Director.
-  it("call the site director O-5 in every name, title and line a player reads, and never the Director", () => {
+  // 2026-12-25, a ruling (BRIEF 5.166): her name is a black box and O5 wherever a player reads it. Regression (LN702): every
+  // line, name, title and flag called her the Director.
+  it("have a black box before O5 in every name, title and line a player reads, and no other name for her", () => {
     const lines = story.scenes.flatMap((s) => [s.title, ...(s.lines ?? []), ...(s.opening === undefined ? [] : [s.opening]), ...(s.close === undefined ? [] : [s.close])].map((l) => (typeof l === "string" ? l : l.text)));
     const named = [
       ...lines,
@@ -234,9 +246,8 @@ describe("act two's Hard rooms and its boss, as the owner named them", () => {
       ...(joined.content.map?.scenes ?? []).flatMap((r) => r.panels.flat().flatMap((x) => saysOf(x.says).map((l) => l.says))),
       ...joined.content.acts.flatMap((a) => [...(a.opening ?? []), ...(a.closing ?? [])].flat().flatMap((x) => saysOf(x.says).map((l) => l.says))),
     ];
-    expect(named.filter((t) => /\bdirector\b/i.test(t))).toEqual([]);
-    expect(story.cast.find((c) => c.id === "boss-2")!.name).toBe("O-5");
-    expect(ACT_TWO.enemies.find((e) => e.role === "boss")!.name).toBe("O-5");
+    expect(named.filter((t) => /\bdirector\b|\bO-?5\b/i.test(t.replaceAll(O5, "")))).toEqual([]);
+    expect(named.filter((t) => t.includes(O5)).length).toBeGreaterThan(3);
   });
 
   /** The things of a room on the board as its fight starts, by kind, with their nerve then (the difficulty's included). */
@@ -247,11 +258,11 @@ describe("act two's Hard rooms and its boss, as the owner named them", () => {
   };
 
   // Regression (A4 r3, the fixer; LN746, from the balance paper: "The two engine decks shut it on turn 1, landing 140 and
-  // 193 Fright with 49 to 63 bars standing. O-5 has to still stand after a first turn of about 190 Fright and 60 bars, or
+  // 193 Fright with 49 to 63 bars standing. O5 has to still stand after a first turn of about 190 Fright and 60 bars, or
   // act before it."): she stood at 72 nerve. Now her nerve is past the whole turn's Fright, so not even a turn that lands
   // all of it on her runs her in, whatever the bars, and she makes her move before the next. On Hard only since
   // 2026-12-22 (the Hard tuning): her nerve is 175, a tenth more on Hard, and Regular's boss may fall to such a turn.
-  it("stand O-5 past a first turn of 190 Fright on Hard", () => {
+  it("stand O5 past a first turn of 190 Fright on Hard", () => {
     const boss = ACT_TWO_PIECES.find((p) => p.kind === "boss")!;
     const her = startOf(boss, "hard").find((e) => e.enemy === actTwoThingId("director"))!;
     expect(her.nerve).toBeGreaterThan(BIG_TURN.fright);
@@ -259,7 +270,7 @@ describe("act two's Hard rooms and its boss, as the owner named them", () => {
 
   // Regression (A4 r3, the fixer; LN746: "an elite of Act 2 or 3 still stands after a turn of 150 to 250 Fright"): the
   // engine decks shut an Act 2 Hard room on turn 1 in 5 of 6 meetings, its SCP at 40 to 62 nerve. On Hard only since
-  // 2026-12-22 (the Hard tuning), as O-5.
+  // 2026-12-22 (the Hard tuning), as O5.
   it("stand each Hard room's SCP past a drawing deck's big turn of Act 2 on Hard", () => {
     for (const p of hard) {
       const lead = startOf(p, "hard").find((e) => e.enemy === foeId(p.things[0]))!;

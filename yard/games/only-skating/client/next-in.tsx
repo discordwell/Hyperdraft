@@ -21,6 +21,8 @@ import { deedGlyph } from "./shut-out.tsx";
 import { COSTS } from "./skin/palette.ts";
 
 export type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes" | "nextAtOne" | "nextComes">;
+/** Of a line, what NEXT says. */
+export const nextLine = ({ next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextAtOne, nextComes }: NextLine): NextLine => ({ next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextAtOne, nextComes });
 
 /** How many they are, all these lots together. */
 const heads = (lots: readonly Lot[]): number => lots.flat().reduce((n, x) => n + x.n, 0);
@@ -34,6 +36,9 @@ function doesMuch({ next, nextDoes: d }: NextLine): string | null {
   const n = d === null ? 0 : (d.mark?.n ?? (COUNTED_DEEDS.has(d.does) ? d.n * (EACH_DEEDS.has(d.does) && d.paid !== true ? heads([next]) : 1) : 0));
   return n === 0 ? null : String(n);
 }
+
+/** What they do as they step in, as far as it is drawn: a rope for no kind yet is not. Its ring over a board is a card's sign that it doesn't count here. */
+const deedOf = ({ nextDoes: d }: NextLine): SpotArrival | null => (d?.does === "rope" && d.kind === undefined ? null : d);
 
 /** Whether an end of the turn that is pointed at brings them in: into the room it clears, where they do something as they come, or beside the one it leaves. */
 export const letsIn = (end: Pick<End, "arrives" | "beside"> | null | undefined): boolean => end?.arrives !== undefined || end?.beside !== undefined;
@@ -59,7 +64,7 @@ export function nextWide(l: NextLine, shown: NextShown, phone: boolean): number 
   const much = doesMuch(l), rest = heads(l.nextThen.slice(shown.lots));
   return n.end + 2 * n.pad + (l.nextAtOne ? digits(AT_ONE) + n.gap : 0) + lot(l.next, n.head, shown.each)
     + (l.nextSwing > 0 ? n.gap + splashOf(n.hit, l).w + 2 * splashOf(n.hit, l).air : 0)
-    + (l.nextDoes === null ? 0 : n.gap + n.deed * 1.2 + (much === null ? 0 : 5 + digits(much)))
+    + (deedOf(l) === null ? 0 : n.gap + n.deed * 1.2 + (much === null ? 0 : 5 + digits(much)))
     + l.nextThen.slice(0, shown.lots).reduce((w, x) => w + 2 * n.gap + 1.5 + lot(x, n.head, true), 0)
     + (rest === 0 ? 0 : n.gap + digits(`+${rest}`));
 }
@@ -149,7 +154,7 @@ export function NextIn(props: { readonly line: NextLine; readonly at: CSSPropert
   const now = nextDoes === null ? comes : `${comes} ${nextDoes.asks}`;
   const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${lotNames(next)}`, line: `${stays}${nextComes ?? "Clear the room and they step in."} Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(lotNames).join("; then ")}.`}` }));
   if (next.length === 0) return null;
-  const shown = nextShown(props.line, props.room, phone), rest = heads(nextThen.slice(shown.lots)), much = doesMuch(props.line);
+  const shown = nextShown(props.line, props.room, phone), rest = heads(nextThen.slice(shown.lots)), much = doesMuch(props.line), deed = deedOf(props.line);
   const row: CSSProperties = { display: "inline-flex", alignItems: "center", gap: u(z.gap) };
   const lot = (l: Lot, size: number, each: boolean): ReactNode =>
     l.map((x) => (
@@ -167,10 +172,10 @@ export function NextIn(props: { readonly line: NextLine; readonly at: CSSPropert
             {nextAtOne && <span data-next-at-one={props.comes === true && out === 0 ? "comes" : ""} style={{ whiteSpace: "nowrap", ...(props.comes === true && out === 0 ? { color: COSTS.theirs } : {}) }}>{AT_ONE}</span>}
             {lot(next, z.head, shown.each)}
             {nextSwing > 0 && <span style={{ display: "inline-flex", padding: `0 ${u(hit.air)}` }}><Splash w={hit.w} h={hit.h} f={hit.f} attrs={{ "data-next-hits": hit.says }}>{hit.says}</Splash></span>}
-            {nextDoes !== null && (
+            {deed !== null && (
               // Pale while the line as it stands gives him nothing to do.
-              <Deed h={z.deed} {...(props.comes === true && out === 0 ? { on: COSTS.theirs } : {})} attrs={{ "data-next-does": nextDoes.does, "data-n": much ?? "", ...(props.comes === true && out === 0 ? { "data-comes": "" } : {}) }} style={{ opacity: nextDoes.n === 0 ? 0.45 : 1 }}>
-                <Glyph name={nextDoes.mark !== undefined ? markGlyph(nextDoes.mark) : deedGlyph(nextDoes)} style={{ width: "1em", height: "1em" }} />
+              <Deed h={z.deed} {...(props.comes === true && out === 0 ? { on: COSTS.theirs } : {})} attrs={{ "data-next-does": deed.does, "data-n": much ?? "", ...(props.comes === true && out === 0 ? { "data-comes": "" } : {}) }} style={{ opacity: deed.n === 0 ? 0.45 : 1 }}>
+                <Glyph name={deed.mark !== undefined ? markGlyph(deed.mark) : deedGlyph(deed)} style={{ width: "1em", height: "1em" }} />
                 {much}
               </Deed>
             )}

@@ -27,7 +27,7 @@ import { ASH_TUNING, ashTuning } from "./tuning.ts";
  */
 export const FOE_HP = 0.6;
 /** A point of Block, in health: a Brace's 5 meets a shown hit whole (section 9's foe hits for 6 to 10), so each point saves one. */
-export const BLOCK_HP = 1;
+const BLOCK_HP = 1;
 
 /** A Play's worth in health, by its hits and its Block: the starter's acts (any other act is priced at nothing). */
 function playWorth(acts: readonly Act[]): number {
@@ -45,7 +45,7 @@ function playWorth(acts: readonly Act[]): number {
  * (3.6 + 5) / 2 = 4.3. A Cinder that is drawn takes one card of the hand's five, and the starter's mean card
  * is what a player knows his next hand holds before he has built anything better. Sized from the rules, never fitted.
  */
-export const CARD_WORTH = STARTER.reduce((sum, k) => sum + playWorth(KINDS[k].played[0]), 0) / STARTER.length;
+const CARD_WORTH = STARTER.reduce((sum, k) => sum + playWorth(KINDS[k].played[0]), 0) / STARTER.length;
 
 /** The health one Cinder burns for now: `burn`, or less with a fitting that softens it. */
 export function burnOf(es: EncSim, t: AshTuning = ashTuning(es.game)): number {
@@ -57,7 +57,7 @@ export function burnOf(es: EncSim, t: AshTuning = ashTuning(es.game)): number {
  * first, or a card uses them up. Counted, never fitted to a win rate: of the 652 a greedy player dropped in twelve runs
  * on Hard, 172 were drawn.
  */
-export const DRAWN_SHARE = 0.25;
+const DRAWN_SHARE = 0.25;
 
 /**
  * What the ash's state is worth where a search stops, in the leaf's unit, one point of Daisy's health. A Cinder the next
@@ -65,7 +65,7 @@ export const DRAWN_SHARE = 0.25;
  * costs that and its burn, at the share that is ever drawn (`DRAWN_SHARE`). At a won leaf it is nothing: no next start
  * comes. The ash carries nothing into the run, so `runWorth` multiplies nothing. It writes nothing.
  */
-export function ashValue(es: EncSim, s: AshState): number {
+function ashValue(es: EncSim, s: AshState): number {
   if (es.enc.outcome === "victory") return 0;
   const p = es.enc.piles;
   const all = s.pan + [...p.window, ...p.unseen, ...p.discard, ...p.hand.map((h) => h.uid)].filter((uid) => isCinder(es, uid)).length;
@@ -77,7 +77,7 @@ export function ashValue(es: EncSim, s: AshState): number {
 // ---- the count -------------------------------------------------------------------------------------------------------
 
 /** The ash's one count on a fight's screen (12.4; BRIEF 5.33, LN172): the Cinders in the pan. Set higher, more drop in. */
-export const ASH_COUNTS: readonly CountDef<AshState>[] = [
+const ASH_COUNTS: readonly CountDef<AshState>[] = [
   {
     id: "cinders",
     name: "Ash pan",
@@ -139,7 +139,7 @@ export type AshView = { readonly pan: number; readonly held: number; readonly ti
 const cinders = (n: number): string => `${n} ${n === 1 ? "Cinder" : "Cinders"}`;
 
 /** The text game's lines for the ash's view. */
-export function ashNarrate(view: Json): readonly string[] {
+function ashNarrate(view: Json): readonly string[] {
   const v = view as unknown as AshView;
   return [
     ...(v.pan > 0 ? [`Your ash pan: ${cinders(v.pan)}. ${v.tips ? `Your next draw shuffles, and brings ${v.pan === 1 ? "it" : "them"} back.` : `${v.pan === 1 ? "It comes" : "They come"} back when you shuffle.`}`] : []),
@@ -156,7 +156,7 @@ const TELLS: Readonly<Record<AshEvent, (n: number) => string>> = {
 };
 
 /** The ash's line for one of its events. */
-export function ashTell(ev: MechEvent, _words?: Words): string | null {
+function ashTell(ev: MechEvent, _words?: Words): string | null {
   return ev.by === ASH && ev.ev in TELLS ? TELLS[ev.ev as AshEvent](ev.n) : null;
 }
 

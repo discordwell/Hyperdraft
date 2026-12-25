@@ -180,7 +180,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     plays(seconds, each, end) { play = { seconds, each, end, t0: null } }, stops() { play = null },
     /** What this stop has is seen beyond her, and the eye is there with her: whom she has just beaten (alongside.js), or the place she has come to (there.js). key: which one, what: as those have it. from: how the fight has shown both, for the eye that comes from there; or 'map', and it comes down from the whole of that; or null, and it is there. Null for a key, and all of it is gone. Gives alongside() back. */
     moors(key, at, lane, what, from = null) {
-      if (moor && moor.key !== key) { for (const o of moor.side.objects) hers.delete(o); moor.side.leave(); moor = null } stale = true; if (!key) return null; if (moor) return moor.side; const near = from === 'map' ? null : from, high = from === 'map' && !calm
+      if (moor && moor.key !== key) { for (const o of moor.side.objects) hers.delete(o); moor.side.leave(); moor = null } stale = true; her.near = !!key /* one looks at her from close by, and her wounds are drawn fine (../her/scars.js) */; if (!key) return null; if (moor) return moor.side; const near = from === 'map' ? null : from, high = from === 'map' && !calm
       self.now(); const side = makes(key, at, lane, what, near?.him), { x, z, turn } = moor.she; moor.k = high ? 0 : 1
       dives([at, lane], near ?? { turn, low: () => side.spec }); if (near && !calm) { put(x, z, near.turn ?? turn); comes(1); moor.opens = { t0: null, turn: near.turn ?? turn, own: beside(stands(cam), { x, z, turn: near.turn ?? turn }) } } else put(x, z, turn); dive.near = { turn, low: () => side.spec }; return side
     },

@@ -47,7 +47,7 @@ export type Cord = "nothing" | "next" | "you" | "limit";
  * `left`: turns until the clock resets the limit, this one counted; `fresh`: it did as this turn began; `resets`: how often it has.
  * `sack`: presents he can open now; `opened`: how many he has, here. `used`: of the limit, this turn; `owed`: so much less at the next
  * reset; `again`: cards that cost nothing until then. `kept`: by foe. `done`: what an artifact does once a turn, once a reset or once a
- * fight and has done ("turn:haiku", "reset:opus", "fight:bao"). `more`: cards the next hand has more. `later`: the move a foe was
+ * fight and has done ("turn:haiku:1", "reset:opus", "fight:bao"). `more`: cards the next hand has more. `later`: the move a foe was
  * talked out of, and the turn it makes it in beside that turn's own. `holds`: the card that stays in the hand as this turn ends; `stayed`: the one that did as the last ended.
  * `deeds`: what the cards keep (deeds.ts).
  */

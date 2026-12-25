@@ -7,7 +7,6 @@
 
 import type { Stand } from "./acts.ts";
 import type { FlyName } from "./flies.ts";
-import { WALKS_FAR, WALKS_OFF } from "../room-door.ts";
 
 export type Spot = readonly [x: number, y: number, z: number];
 
@@ -84,8 +83,6 @@ export type Motion = {
   readonly front?: boolean;
   /** Whether he stays as it leaves him, and never goes home from it. */
   readonly lies?: boolean;
-  /** He walks out of the picture to his left and does not come back: how far he is by `t`, in his heights. */
-  readonly off?: (t: number) => number;
   /** Whether his face is to the lens, however his body is turned; its nod and its tilt stay. */
   readonly lens?: boolean;
   /** How much further to the right he stands than his place (places.ts), in his heights. */
@@ -94,9 +91,6 @@ export type Motion = {
 };
 
 const { sin, cos, PI, abs, max } = Math;
-
-/** His head and his eyes on the open door across the yard, his arms down (`walksOff`). */
-const LOOKS = st({ yaw: 0.75, lean: 0.03, nod: -0.1, turn: 0.25, jaw: 0.05, eyes: 1.15, near: [34, -26, 16], far: [-34, -26, 14], curl: 0.5 });
 
 /** Turned to his camera on the floor at his left, his thumb up to it, beside his face and never before it (`thumb`). */
 const PROUD = st({ yaw: -0.42, lean: -0.05, bow: -0.1, nod: -0.06, tilt: -0.1, jaw: 0.75, eyes: 1.12, crouch: -0.12, near: [43, -3, 20], far: [-38, -12, 12], curl: 1.5, wide: 0.3 });
@@ -123,7 +117,7 @@ const hopOf = (m: Moment): number => { const u = (m.t - 0.15) / 0.18; return u >
 export type MotionName =
   | "pounce" | "shout" | "wave" | "pop" | "gift" | "bars" | "duck" | "selfie" | "tiptoe" | "weld"
   | "hug" | "slam" | "point" | "stomp" | "read" | "lights" | "dance" | "bang" | "hush" | "dare" | "chase" | "falls" | "thumb" | "rears"
-  | "leans" | "over_there" | "wipes" | "so_tall" | "counts" | "walksOff" | "sits" | "empty";
+  | "leans" | "over_there" | "wipes" | "so_tall" | "counts" | "sits" | "empty";
 
 export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   // Pounce, bars, duck and weld are the second hand's (Codex, 2026-12-22), kept as the better of two of each.
@@ -345,11 +339,6 @@ export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
       const hop = hopOf(m);
       s.up += 0.05 * hop; s.near[1] += 7 * hop; s.near[2] += 4 * hop; s.jaw += 0.2 * hop;
     },
-  },
-  // One more look at the open door, and he turns his back on it and walks, heavy, out of the picture.
-  walksOff: {
-    go: "run", stand: "home", fly: "none", grip: "near", lies: true, wind: LOOKS, hit: LOOKS, hold: LOOKS,
-    off: (t) => WALKS_FAR * max(0, (t * WALKS_OFF.ms - WALKS_OFF.turns) / (WALKS_OFF.out - WALKS_OFF.turns)),
   },
   leans: { go: "run", stand: "cage", by: 0.16, fly: "none", grip: "near", lies: true, lens: true, wind: EASY, hit: EASY, hold: EASY, more: (s, m) => { s.lean -= 0.05 * hopOf(m); } },
   // His finger jabs twice at them.

@@ -1,19 +1,8 @@
-// The Fire Eater (2026-12-22): once a fight, his next move burns open the last cell shut.
+// The Fire Eater (2026-12-22): once a fight, his next move burns open the last cell shut. No room deals him since 2026-12-24 (SCP-8647
+// has his rule); he is here for the runs saved with him in them.
 
-import type { Foe, FoeCtx } from "./foe.ts";
-
-const BURN = "Burn It Open";
-
-/** Whether his next move is the burning: he has gas, and a cell is left for him once each loose one in front of him who has a move to make has burned one. */
-function burns(x: FoeCtx): boolean {
-  if (x.me.spent === true) return false;
-  const row = x.port.things();
-  const before = row.slice(0, row.findIndex((th) => th.uid === x.uid)).filter((th) => {
-    const me = x.s.foes?.[th.uid];
-    return me?.ask === x.me.ask && me.spent !== true && !x.s.inCage.includes(th.uid) && th.move !== undefined && th.justIn !== true;
-  });
-  return x.s.cells.length > before.length;
-}
+import type { Foe } from "./foe.ts";
+import { opensLastCell } from "./snake.ts";
 
 export const masked: Foe = {
   says: () => "While he's loose, his next move burns open the last cell you shut, and he has gas for one.",
@@ -23,11 +12,5 @@ export const masked: Foe = {
     "A cell burned open pays nothing and counts for no step. What was in it is loose at half the Fright it breaks at, with no extra push and no marks, and makes no move that turn.",
     "Two of them burn the last cell, then the one before it. One that comes out of a cell has no gas.",
   ],
-  enters: (x) => {
-    if (x.s.opening === true) x.me.spent = true;
-  },
-  puts: { move: BURN, when: burns },
-  after: (x) => {
-    if (x.move === BURN) x.me.spent = true;
-  },
+  ...opensLastCell("Burn It Open"),
 };

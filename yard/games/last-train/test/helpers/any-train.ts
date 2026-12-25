@@ -10,6 +10,7 @@
 
 import type { Game, GameState, Json, LogEntry } from "../../../../packages/core/src/index.ts";
 import { cloneState, createCard, createLog, encSim, gainPlace, legalAction, legalActions, observe, relicId, step } from "../../../../packages/core/src/index.ts";
+import { flat } from "../../../../packages/sim/src/index.ts";
 import { game as pack } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
 import { CINDER, FIGHT_KEYS, card, fight } from "../../content/keys.ts";
@@ -25,7 +26,7 @@ import { trainValue } from "../../mechanics/train/value.ts";
 import type { Act, ActKind, AshState, ByTier, Count, Hears, Rule, StandingName, Tally, Who, WhoName } from "../../mechanics/types.ts";
 import { ASH, HOLDS_ACTS, PAINTS, TRAIN, at } from "../../mechanics/types.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { done, encOf, flat, hold, holdFire, holdNow, keeps } from "./ahead.ts";
+import { done, encOf, hold, holdFire, holdNow, keeps } from "./ahead.ts";
 
 // ---- a roll ----------------------------------------------------------------------------------------------------------
 
@@ -112,12 +113,12 @@ const ACTS: Readonly<Record<ActKind, (y: By) => Fields>> = {
   light: (y) => ({ who: who(y) }),
   putOut: () => ({}),
   tune: (y) => ({ who: who(y) }),
-  carry: (y) => ({ who: who(y) }),
   change: (y) => may(y.roll, 2, () => ({ less: some(y.roll, 2) })),
   copy: (y) => ({ who: who(y), n: some(y.roll, 2) }),
   throw: (y) => ({ n: some(y.roll, 2), ...may(y.roll, 2, () => ({ to: "hand" })) }),
   drawTo: (y) => ({ n: some(y.roll, 7) }),
   shuffle: () => ({}),
+  // `self` is only for what a card does by being in the deck (shape.ts `inDeckProblem`), so no side says it.
   couple: (y) => (y.roll(5) === 0 ? { from: "cinder", n: some(y.roll, 3) } : { from: one(y.roll, ["draw", "discard", "lost", "hand"]), n: one(y.roll, ["all", 1, 2]), ...may(y.roll, 4, () => ({ times: some(y.roll, 2) })) }),
   return: ({ roll }) => ({ who: one(roll, ["self", "heard"]), to: one(roll, ["hand", "train"]), ...may(roll, 4, () => ({ free: one(roll, ["couple", "both"]) })) }),
   next: (y) => (y.roll(5) === 0 ? { what: one(y.roll, ["noPass", "noHand"]) } : { ...count(y, 3), what: one(y.roll, ["draw", "energy", "block", "passes"]) }),
@@ -139,7 +140,7 @@ const whom = (y: By): Fields => ({ who: who(y) });
 const HOLDS: Readonly<Record<StandingName, (y: By) => Fields>> = {
   moreHeat: n(3), firstHeat: n(3), cinderHeat: n(2), boilerEvery: n(8), moreBlock: n(3), blockToHeat: n(2), keepBlock: (y) => may(y.roll, 2, () => ({ n: some(y.roll, 9) })),
   noHits: bare, decoy: bare, worksBoarded: bare, softer: n(4), holds: n(12), carHolds: n(12), takesAll: (y) => may(y.roll, 2, () => ({ to: "hand" })), saves: (y) => may(y.roll, 2, () => ({ rest: true })),
-  safe: whom, tuned: whom, twice: whom, fireproof: whom, keepHand: bare, sharedHerd: bare, deadMirror: (y) => may(y.roll, 2, () => ({ better: true })), cowsGive: (y) => (y.face === "coupled" ? may(y.roll, 2, () => ({ who: "ahead" })) : {}), swingLay: (y) => may(y.roll, 2, () => ({ less: one(y.roll, [1, 2, "all"]) })), carriesOn: ({ roll }) => ({ who: one(roll, ["ahead", "allAhead"]) }), noWideOpen: bare, seeTwo: bare, noSmoke: bare, freeLays: bare, freeBack: bare, noHand: bare, startPasses: ({ roll }) => ({ n: 2 + roll(3) }),
+  safe: whom, tuned: whom, twice: whom, fireproof: whom, keepHand: bare, sharedHerd: bare, deadMirror: (y) => may(y.roll, 2, () => ({ better: true })), cowsGive: (y) => (y.face === "coupled" ? may(y.roll, 2, () => ({ who: "ahead" })) : {}), swingLay: (y) => may(y.roll, 2, () => ({ less: one(y.roll, [1, 2, "all"]) })), keepEnergy: bare, noWideOpen: bare, seeTwo: bare, noSmoke: bare, freeLays: bare, freeBack: bare, noHand: bare, startPasses: ({ roll }) => ({ n: 2 + roll(3) }),
   handBack: n(2), oweHealth: n(3), playCinders: n(4), cheaper: n(1), comesBack: ({ roll }) => ({ n: roll(2) }), laidTimes: n(3), bothLines: n(2), moves: (y) => may(y.roll, 2, () => ({ activate: true })), alightTimes: n(4), burnLate: n(2), spareFires: n(2), morePasses: n(1), mirror: n(2), hitsMore: n(3), cowsCount: n(3), dragSlips: n(2),
   moreCars: (y) => ({ n: signed(y) }), boxcars: n(2), highballCost: ({ roll }) => ({ n: roll(3) }), fewerCinders: n(2), softCinders: ({ roll }) => ({ n: roll(3) }),
   moreDraw: (y) => ({ n: signed(y), ...may(y.roll, 3, () => ({ from: some(y.roll, 3) })) }), moreEnergy: (y) => ({ n: signed(y), ...may(y.roll, 3, () => ({ from: some(y.roll, 3) })) }),
@@ -160,7 +161,7 @@ function anyAct(y: By): Act {
 }
 
 /** Acts that may stand on a side of a card, or as a fitting's rules. */
-function anySide(roll: Roll, face: Said, most: number): readonly Act[] {
+function anySide(roll: Roll, face: Exclude<Said, "inDeck">, most: number): readonly Act[] {
   const problem = (acts: readonly Act[]): string | null => (face === "bolted" ? rulesProblem(acts) : sideProblem(acts, face));
   const out: Act[] = [];
   for (let k = some(roll, most); k > 0; k--)

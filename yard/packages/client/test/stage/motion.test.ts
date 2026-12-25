@@ -615,10 +615,11 @@ describe("a hit taken", () => {
       const hs = stopOf(12, "medium");
       d.hit(c.uid, 12, 0, 9, 500, 220 + hs);
       const want = CLASS[v.weight].knock;
-      expect(v.knock.at(500), c.id).toBeCloseTo(want, 3);
-      expect(v.knock.at(500 + hs - 1), c.id).toBeCloseTo(want, 3);
+      // Away from him who struck, who stands on their right.
+      expect(-v.knock.at(500), c.id).toBeCloseTo(want, 3);
+      expect(-v.knock.at(500 + hs - 1), c.id).toBeCloseTo(want, 3);
       expect(Math.abs(look(d, c.uid, 500).x - v.slot.final()), c.id).toBeGreaterThan(want - CLASS[v.weight].shake - 0.5);
-      expect(v.knock.at(500 + hs + CLASS[v.weight].recover + 20), c.id).toBeLessThan(1);
+      expect(Math.abs(v.knock.at(500 + hs + CLASS[v.weight].recover + 20)), c.id).toBeLessThan(1);
       expect(look(d, c.uid, 500).pose, c.id).toBe("hit");
       expect(look(d, c.uid, 500 + hs + CLASS[v.weight].hold - 1).pose, c.id).toBe("hit");
       expect(look(d, c.uid, 500 + hs + CLASS[v.weight].hold).pose, c.id).toBe("idle");
@@ -774,7 +775,7 @@ describe("a hit taken", () => {
     const d = stage([{ uid: 1, id: "goon" }, { uid: 9, id: "goon", x: 1400 }]);
     d.hit(1, 12, 0, 9, 500, 300);
     d.hp(1, "damage", 0, 500);
-    expect(rig(d, 1).knock.at(500)).toBeCloseTo(CLASS.medium.knock * 1.5, 3);
+    expect(-rig(d, 1).knock.at(500)).toBeCloseTo(CLASS.medium.knock * 1.5, 3);
     expect(d.fx.find((f) => f.kind === "impact")).toMatchObject({ kill: true });
     d.defeat(1, "killed", 1000);
     const r = rig(d, 1);

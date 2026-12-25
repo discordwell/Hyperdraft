@@ -9,19 +9,21 @@ import { caseSlots, orList } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { pageRules } from "../content/act3/things.ts";
 import { WAYS } from "../content/act3/ways.ts";
-import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
+import { BEAST_MODE_SAYS } from "../mechanics/cage/beast-mode.ts";
+import { caseDataOf, hidersIn, risenIn, thingDataOf } from "../mechanics/cage/data.ts";
+import { FIELD_NAME, roomsFieldSays } from "../mechanics/cage/field-words.ts";
 import { aboutOf, asksNothingIn, onHardOf, ruleOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
-import type { OneHand, Rung } from "../mechanics/types.ts";
+import type { OneHand, Rung, WholeGate } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
 import { nickOf, unitOf } from "../content/units.ts";
 import { bossHeals, hardMore, hardNerve, share } from "./pack.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-/** Names that stand by themselves: a number, a person, and a unit or a team called by its own. The rest are kinds of people or things. */
-const BY_ITSELF = /^(The |SCP-|D-\d|Dr\. |O-5|●|(Site Security|Law's Left Hand|Hammer Down|Little Bear)$)/;
+/** Names that stand by themselves: a number, a person, a name that is struck out, and a unit or a team called by its own. The rest are kinds of people or things. */
+const BY_ITSELF = /^(The |SCP-|D-\d|Dr\. |█|●|(Site Security|Law's Left Hand|Hammer Down|Little Bear)$)/;
 /** A name after "a", by its sound: "an Angle Grinder", "a Red Right Hand" (W1 r2, looker-rules F13), but "SCP-610". */
 const aName = (name: string): string => (BY_ITSELF.test(name) ? name : `${/^[AEIOU]/i.test(name) ? "an" : "a"} ${name}`);
 /** A name as a sentence says it: "the Researcher", "SCP-650", "The Grey Man", "Law's Left Hand". */
@@ -132,7 +134,7 @@ export const letIn = (game: Game): string =>
 /** What the last boss comes back with once he is shut in, on the page of each way he fights (content/act3/ways.ts). */
 function comesBack(game: Game, caseId: string): string[] {
   const gate = caseDataOf(game, caseId).gate;
-  if (gate?.comes === undefined) return [];
+  if (gate?.fight !== "doorman") return [];
   const name = (id: string): string => enemyOf(game, id)?.name ?? id;
   return [`${WAYS[gate.comes].says} He comes back as ${name(gate.risen)}${gate.with === undefined ? "" : `, and ${name(gate.with)} sits in your cage`}.`];
 }
@@ -165,7 +167,9 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
       ...(last.length === 0 ? [] : [`Behind them in the line ${last.length === 1 ? "stands" : "stand"} ${and(last)}, and nothing has frightened them yet.`]),
     );
   }
-  if (data.blow !== undefined) room.push(`On Hard, each move of ${data.gate === undefined ? "a thing's" : "the Doorman's"} that hits you here hits ${data.blow} harder from turn two on, shared out over its hits${data.gate?.blow === undefined ? "" : `, and ${data.gate.blow} harder once he has come back`}.`);
+  const his = data.gate?.fight === "doorman" ? data.gate : undefined;
+  if (data.blow !== undefined) room.push(`On Hard, each move of ${his === undefined ? "a thing's" : "the Doorman's"} that hits you here hits ${data.blow} harder from turn two on, shared out over its hits${his?.blow === undefined ? "" : `, and ${his.blow} harder once he has come back`}.`);
+  if (data.gate?.fight === "whole") room.push(...lastRoom(data.gate));
   if (room.length > 0) out.push({ title: "In the room", lines: room });
   return out;
 }
@@ -203,16 +207,24 @@ function hardBlowSaid(game: Game, id: string): string | null {
   return `On Hard, each of its moves that hits you hits ${there.every((b) => b.n === most) ? "" : "up to "}${most} harder${where} from turn two on, shared out over its hits.`;
 }
 
-/** The Fright each of those that come through SCP-3125's portal takes to break, first to last (mechanics/types.ts `GateData.nerves`), on the page of the thing they are, which gives the first one's alone. Null for any other thing. */
+/** SCP-3125's second fight, on its page: what is the room's and on nobody who stands there, and what he has for it. */
+const lastRoom = (g: WholeGate): string[] => [
+  "It begins at once as SCP-3125 is shut in the first time, with your whole deck, full health and nothing left of the fight before.",
+  `${FIELD_NAME}: ${roomsFieldSays(g.takes, g.block)} It fills the room, and nothing ends it before the last turn.`,
+  BEAST_MODE_SAYS,
+  "The first turn nobody is there but the portal. Then five turns: one of its limbs comes through as each begins, and every one that is loose hits you as each ends. Come through those, and the last turn is yours.",
+];
+
+/** The Fright each of those that come through SCP-3125's portal takes to break, first to last (mechanics/types.ts `WholeGate.nerves`), on the page of the thing they are, which gives the first one's alone. Null for any other thing. */
 function nervesSaid(game: Game, id: string): string | null {
-  const nerves = Object.values(game.content.cases).map((c) => caseDataOf(game, c.id).gate).find((g) => g?.spider === id)?.nerves;
+  const nerves = Object.values(game.content.cases).flatMap((c) => caseDataOf(game, c.id).gate ?? []).flatMap((g) => (g.fight === "whole" && g.limb === id ? [g.nerves] : []))[0];
   if (nerves === undefined) return null;
   const [regular, hard] = [nerves.regular, nerves.hard].map((all) => and(all.map(String)));
   return `Each one that comes through takes more Fright to break than the one before it: ${regular}${hard === regular ? "" : `, and on Hard ${hard}`}.`;
 }
 
 /** The fights a thing is met in, the one it rises in when another falls among them. */
-const fightsOf = (game: Game, id: string): CaseDef[] => Object.values(game.content.cases).filter((c) => caseDataOf(game, c.id).gate?.risen === id || roomOf(game, c).includes(id));
+const fightsOf = (game: Game, id: string): CaseDef[] => Object.values(game.content.cases).filter((c) => risenIn(game, c.id) === id || roomOf(game, c).includes(id));
 
 /** Whether no run meets it: every fight it is in is a Hard one that no stop of a map deals, kept for the worked examples (content/map.ts `KINDS.hard`). */
 function neverMet(game: Game, id: string): boolean {

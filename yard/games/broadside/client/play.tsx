@@ -149,7 +149,7 @@ export function Game(props: ViewProps<Shape>) {
         if (now === "open") return store.openKept(run.runId);
         if (now !== "keep") return saveFile(fileName(store.game.id, run), textOfRun(lines));
         const is = store.shelf.keep(lines);
-        if (is === "kept") void tellKept(store as never, run.runId, run.endedAt);
+        if (is === "kept") void tellKept(store as never, run.runId, run.endedAt, store.getSnapshot().obs);
         else refused = { of: run.runId, why: is };
       },
       stands: () => setStands(true),

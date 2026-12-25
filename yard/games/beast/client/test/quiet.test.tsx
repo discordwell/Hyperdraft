@@ -7,12 +7,13 @@ import type { Beat, CueTable, Delivered } from "../../../../packages/shell/src/g
 import { PATCHES } from "../../audio/patches.ts";
 import { touchSound } from "../../audio/cues.ts";
 import { bossesOf, caseSlots } from "../../../../packages/core/src/index.ts";
+import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { bossOf } from "../boss-says.ts";
 import { audio } from "../audio.ts";
 import { cues } from "../beats.tsx";
-import { QUIETS, awaited, inQuiet, nameOver } from "../quiet.ts";
+import { QUIETS, awaited, byTheDoor, inQuiet, nameOver } from "../quiet.ts";
 import { thingFigure } from "../shape.tsx";
 import type { BeastEvent, CageTold, Model, Shape } from "../shape.tsx";
 import { NO_MS, onRefused, refuse, refusedBy, saysNo } from "../skin/no.ts";
@@ -26,10 +27,11 @@ describe("the quiet before a boss", () => {
   it("leaves the tape alone to be heard, stops it, and waits, for each of them another while", () => {
     for (const kase of Object.keys(QUIETS)) {
       const q = QUIETS[kase]!, beats = beatsAt(kase);
-      expect(beats.filter((b) => b.beat === "sound").map((b) => b.sound)).toEqual([q.sound]);
+      // The great door is heard as it stirs under the tape (as asked, 2026-12-25).
+      expect(beats.filter((b) => b.beat === "sound").map((b) => b.sound)).toEqual([q.sound, ...(byTheDoor(kase) ? ["door.opens"] : [])]);
       // A press is over it at once; and the tape is laid from its end, so a faster replay plays none of it over his name.
       expect(beats.filter((b) => b.beat === "hold").map((b) => [b.ms, b.press])).toEqual([[q.tape + q.still, "over"]]);
-      expect(beats.filter((b) => b.beat === "sound").map((b) => b.lands)).toEqual([q.tape + q.still]);
+      expect(beats.flatMap((b) => (b.beat === "sound" && b.sound === q.sound ? [b.lands] : []))).toEqual([q.tape + q.still]);
       expect(Math.abs(PATCHES[q.sound].ms - q.tape), "it stops as the name comes").toBeLessThan(60);
     }
     const stills = [...new Map(Object.values(QUIETS).map((q) => [q.name, q.still])).values()];
@@ -58,10 +60,10 @@ describe("the quiet before a boss", () => {
     const runs = toldAfter(null, { cue: starts(kase), beats: beatsAt(kase), at: 0 });
     expect([inQuiet(m(runs)), nameOver(m(runs), kase, [])]).toEqual([true, null]);
     const named = { ...runs!, quiet: "named" as const };
-    expect([inQuiet(m(named)), nameOver(m(named), kase, [])]).toEqual([true, "O-5"]);
+    expect([inQuiet(m(named)), nameOver(m(named), kase, [])]).toEqual([true, O5]);
     const comes = { t: "event", event: { e: "arrived", enemy: 1, def: BOSSES_LATER.enemies.director }, within: [] } as unknown as Delivered<BeastEvent>["cue"];
     const over = toldAfter(named, { cue: comes, beats: [], at: 1820 });
-    expect([inQuiet(m(over)), nameOver(m(over), kase, [BOSSES_LATER.enemies.director as string])]).toEqual([false, "O-5"]);
+    expect([inQuiet(m(over)), nameOver(m(over), kase, [BOSSES_LATER.enemies.director as string])]).toEqual([false, O5]);
     expect(nameOver(m(null), "beast_moths", ["beast_moth"])).toBeNull();
   });
 });

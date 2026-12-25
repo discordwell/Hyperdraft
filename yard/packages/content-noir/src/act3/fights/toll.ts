@@ -20,16 +20,17 @@ const DEARER = 6;
 /** What a gate asks. */
 const GATE = 2;
 
+const GROWS = `His toll grows by ${RISES} each turn, and his price by $${DEARER} each time you pay it.`;
 const ONE_A_TURN = { short: "Spending opens one gate a turn", sign: { pic: "gate", n: 1 } } as const;
 const RULE: CaseRules = {
-  says: { line: "Every gate has a toll. Take the hit, pay the money, or give him your dearest card, and he keeps it. Spending opens one gate a turn. Fill opens more.", ...ONE_A_TURN },
+  says: { line: "Every gate has a toll. Take the hit, pay the money, or give him your dearest card, and he keeps it. Spending opens one gate a turn. Fill opens more.", more: GROWS, ...ONE_A_TURN },
   rule: { id: "gates" },
 };
 /** On Hard no cheap card will do for him once the best of the hand is played. */
 const RULE_ON_HARD: CaseRules = {
   says: {
     line: "Every gate has a toll. Take the hit, pay the money, or give him your best card, and he keeps it.",
-    more: "He wants the best one you begin the turn with: play it, and he takes no other. Spending opens one gate a turn, and Fill opens more.",
+    more: `He wants the best one you begin the turn with: play it, and he takes no other. ${GROWS} Spending opens one gate a turn, and Fill opens more.`,
     ...ONE_A_TURN,
   },
   rule: { id: "gates", best: true },

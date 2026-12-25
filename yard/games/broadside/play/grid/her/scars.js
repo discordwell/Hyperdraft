@@ -7,8 +7,10 @@ import { clamp, SUN } from './look.js'
 /** so many are drawn */
 export const MOST = 40
 const LONG = 188
+/** how large one is that took n of her hull, or has that much of it left to mend */
+export const sized = (n) => 7.5 + 4.2 * Math.sqrt(n)
 /** One that took n of her hull at x0, z0 in her own frame, k others being there already: beside them, on her hull, and how large. line: how wide she is where */
-export function torn(x0, z0, n, k, line) { const a = k * 2.4 + 0.7, far = k ? 15 * Math.sqrt(k) : 0, r = 7.5 + 4.2 * Math.sqrt(n), x = clamp(x0 + Math.cos(a) * far * 1.5, -LONG + r, LONG - r), wide = Math.max(6, line(x) - r * 0.6); return { x, z: clamp(z0 + Math.sin(a) * far * 0.9, -wide, wide), r } }
+export function torn(x0, z0, n, k, line) { const a = k * 2.4 + 0.7, far = k ? 15 * Math.sqrt(k) : 0, r = sized(n), x = clamp(x0 + Math.cos(a) * far * 1.5, -LONG + r, LONG - r), wide = Math.max(6, line(x) - r * 0.6); return { x, z: clamp(z0 + Math.sin(a) * far * 0.9, -wide, wide), r } }
 /** Where on her, in her own frame, each of them is, and how large: list as ../shadow/wounds.mjs gives it: [{ n, at: [ahead, beside] in cells, bay }]. Several at one place lie beside each other. */
 export function placed(list, line) {
   const had = new Map()
@@ -22,8 +24,8 @@ export function openFrom(list, missing) { let i = list.length; for (let n = 0; i
 /** what the paint asks for. uScars: how many, and from where the light comes over her, along her and across; uScar: of each where it is (x, z), how large, and a number of its own, with 64 more for one that burns and 128 for one that is mended. In a fight uScars says how many below 0, and what a number has behind the point is how hot that one still is */
 export const own = () => ({ uScars: { value: new T.Vector3() }, uScar: { value: new Float32Array(MOST * 4) } })
 const light = (turn) => { const c = Math.cos(turn), n = Math.sin(turn), l = Math.hypot(SUN.x, SUN.z); return [(SUN.x * c + SUN.z * n) / l, (SUN.z * c - SUN.x * n) / l] }
-/** in a fight: holes: [{ x, z, r, hot: 0 to 1 }] */
-export function fresh(uni, holes, turn) { const all = holes.slice(-MOST); uni.uScars.value.set(-all.length, ...light(turn)); all.forEach(({ x, z, r, hot }, i) => uni.uScar.value.set([x, z, r, i + 1 + 0.98 * hot], i * 4)) }
+/** in a fight: holes: [{ x, z, r, hot: 0 to 1 }]. near: 0 to 1, she lies under the crane and one looks at her from close by: there they are drawn fine, as on the last page, and are smaller; what tells at the size of a fight was a coat of patches there (the lead, 2026-12-25) */
+export function fresh(uni, holes, turn, near = 0) { const all = holes.slice(-MOST), k = 1 - 0.4 * near; uni.uScars.value.set(near ? all.length : -all.length, ...light(turn)); all.forEach(({ x, z, r, hot }, i) => uni.uScar.value.set([x, z, r * k, i + 1 + 0.98 * hot], i * 4)) }
 export function put(uni, places, { open = 0, burns = -1 } = {}, turn = 0) { const from = Math.max(0, places.length - MOST); uni.uScars.value.set(places.length - from, ...light(turn)); places.slice(from).forEach(({ x, z, r }, i) => uni.uScar.value.set([x, z, r, i + 1 + (i + from === burns ? 64 : i + from < open ? 128 : 0)], i * 4)) }
 export const GLSL = /* glsl */`uniform vec3 uScars; uniform vec4 uScar[${MOST}];
   /** how far out of a hole this lies: 1 at its edge, which has eight straight sides, each corner at a distance of its own */

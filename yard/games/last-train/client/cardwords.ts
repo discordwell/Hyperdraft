@@ -11,7 +11,7 @@ export const SINKS = 15;
 export const PLATE = { over: 5, under: 6 } as const;
 
 /** The disc a price stands in, in the hand: it can be paid now, it can't, and before the turn is hers. */
-export const PRICE = {
+const PRICE = {
   can: { disc: "var(--game-ink-lemon)", figure: "var(--game-ink-plum)", ring: "var(--game-ink-lemon)" },
   no: { disc: DEEP, figure: "var(--game-ink-steel)", ring: "color-mix(in srgb, var(--game-ink-steel) 40%, var(--game-ink-slate))" },
   rest: { disc: DEEP, figure: "var(--game-ink-bone)", ring: "var(--game-ink-bone-dim)" },
@@ -37,6 +37,8 @@ export const CARD_CSS = `
 [data-ticket] .card-text { line-height: 1.17; font-stretch: ${WORDS_WIDE.ticket}; }
 [data-ticket] [data-side] { box-sizing: border-box; padding: .42em var(--side) .48em; text-wrap: pretty; background: var(--ground); color: var(--on-card); }
 [data-ticket] [data-side="0"] { border-top: 2.5px solid ${DEEP}; }
+/* What the card does by being in the deck lies above both parts on the dark of their edges, with no name to it: nothing there is played. */
+[data-ticket] [data-side="above"] { background: ${DEEP}; color: var(--game-ink-bone); padding-block: .44em .4em; }
 [data-ticket] :is([data-side="1"], [data-side="one"]) { background: var(--stub); color: ${DEEP}; padding-block: .56em; font-weight: 500; }
 [data-ticket="one"] [data-side="one"] { border-top: 2.5px solid ${DEEP}; }
 /* Signs for the sentences. In a desk's hand PLAY's stand on a plate over the painting's corner, its foot on the tear, and the carriage's have their wheels under them. */
@@ -72,11 +74,12 @@ export const CARD_CSS = `
 /* What the card held over a foe leaves it. */
 [data-aimed] [data-after-of] { color: var(--game-ink-lemon); }
 /* A card's words outside a ticket (a phone's sheet): one part under the other. */
-[data-side="0"] + [data-side="1"] { margin-top: .3em; padding-top: .3em; }
+[data-side="0"] + [data-side="1"], [data-side="above"] + [data-side="0"] { margin-top: .3em; padding-top: .3em; }
 /* On a phone's sheet, as low as it can be over what a card is held to strike, the two run on. */
 [data-sheet-line] [data-side] { display: inline; }
 [data-ticket] [data-tab-name] { font-stretch: ${CUT_WIDE.least}; text-transform: uppercase; }
 [data-ticket] [data-side="0"] + [data-side="1"] { margin-top: 0; padding-top: .56em; }
+[data-ticket] [data-side="above"] + [data-side="0"] { margin-top: 0; padding-top: .42em; }
 [data-side-name] { font-family: ${FAMILY.cut}; font-style: italic; font-weight: 800; font-stretch: ${CUT_WIDE.most}; text-transform: uppercase; letter-spacing: .02em; word-spacing: .08em; margin-right: .3em; }
 /* A number the page counts keeps its figures one width: what stands beside it stays where it is. */
 /* The line a question is typed on is the game's too: its letters, on bone. */

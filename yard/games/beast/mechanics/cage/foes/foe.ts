@@ -28,6 +28,8 @@ export type FoeCtx = PointCtx &
     readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number, to?: FoeSign["to"]) => void;
     /** It takes cards of his hand, by uid: in no pile of his, on its line in the page (`me.holds`), and his again as it is shut in or gets out. Said as a count of cards, or as each card sinks out of his hand by name. */
     readonly take: (cards: readonly number[], as?: "takes" | "sinks") => void;
+    /** It lets go of cards it holds, to his discard pile. */
+    readonly drop: (cards: readonly number[]) => void;
     /** It gives back what it holds, or those named: to his hand, and past a full hand to his discard pile. */
     readonly giveBack: (cards?: readonly number[]) => void;
     /** It hits him now for just this, the number its sentence says: Block stops it, and neither Cornered nor Starstruck changes it. */
@@ -78,7 +80,7 @@ export type Foe = {
   /** It asks this only in such a room, and nothing anywhere else. */
   readonly onlySlips?: true;
   /** What it does today, by the move it shows, a sentence its hover adds to `says`; null for a move that says no more. */
-  readonly today?: (move: string) => string | null;
+  readonly today?: (move: string, me?: FoeSelf["me"]) => string | null;
   /** What its hover says in place of `says` as it stands now, by the move it shows (null: it has lost it); null for `says`. */
   readonly stands?: (me: FoeSelf["me"], move: string | null) => string | null;
   /** What its hover says in place of `says` once its rule is done for the fight (`me.spent`). */

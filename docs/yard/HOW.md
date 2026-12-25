@@ -166,6 +166,10 @@ side, page by page. Moult's gold was gone for six minutes and no test saw it.
 game has, points along them, and says in about ten lines what is covered, cut, too small or jumps, with one sheet of pictures.
 It is advice and holds nothing back.
 
+**Every page is looked at for how it lies:** `pnpm yard playable --game X` says of each page its run comes to, and of each the
+client scripts for its checks, at 1728x934, 1280x720 and 844x390, which words lie over words, what lies over a word or a button, and
+what runs off the page, each with a picture. It is advice. No game keeps a test that reckons this with boxes.
+
 **The first minute is measured on the owner's line,** 350 ms there and back and 130 KB a second: `pnpm yard slow --game X` says the
 seconds until the title can be pressed and from the press to the first whole page, and what they waited for. The goal is three and
 five, and nothing seen half. `pnpm yard playable` says the same line. On our own machines everything comes at once and nobody sees it.

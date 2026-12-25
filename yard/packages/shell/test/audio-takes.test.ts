@@ -3,7 +3,10 @@
 
 import { expect, it, vi } from "vitest";
 import { RecordingWorld } from "../node/audio-world.ts";
+import { evened } from "../src/audio/level.ts";
+import { mixOf } from "../src/audio/pick.ts";
 import { spread } from "../src/audio/spread.ts";
+import { Takes } from "../src/audio/takes.ts";
 import type { AudioSound } from "../src/game.ts";
 import type { Spared } from "../src/ui/spare.ts";
 import { sparing } from "../src/ui/spare.ts";
@@ -25,6 +28,25 @@ it("they are drawn one by one, each as the page has a moment to spare, and one t
   await flush();
   expect(drawn.at(-1)).toBe(sounds.coin);
   expect(p.when(sounds.coin)).toHaveLength(1);
+});
+
+// Last Train's lead, 2026-12-23: one take in three of a sound came 5 dB softer, and the others were heard as harder blows.
+it("no take of a sound is heard as a harder blow than its others, and takes that are alike are left alone", () => {
+  const all = [-14, -14.2, -19], heard = all.map((loud) => loud + evened(loud, all));
+  expect(Math.max(...heard) - Math.min(...heard)).toBeLessThan(2.5);
+  expect(evened(-14, [-14, -14])).toBe(0);
+});
+
+// Two games' runs, 2026-12-24: every take stood in the page as it is played for the page's life, 25 and 39 MB of them.
+it("only the takes played last are kept laid out", async () => {
+  const laid: AudioSound[] = [], sounds = Array.from({ length: 60 }, () => tone());
+  class Laying extends RecordingWorld {
+    override empty(...of: Parameters<RecordingWorld["empty"]>) { laid.push(of[0]); return super.empty(...of); }
+  }
+  const takes = new Takes(Object.fromEntries(sounds.map((s, i) => [`s${i}`, s])), new Laying(), mixOf(undefined), (why) => expect.unreachable(why));
+  await takes.drawn();
+  for (const id of [0, 0, ...sounds.keys(), 0]) takes.next(`s${id}`);
+  expect(laid).toEqual([...sounds, sounds[0]]);
 });
 
 it("a moment to spare never comes under a finger", async () => {

@@ -64,10 +64,11 @@ export type HandProps = {
   readonly spots: readonly HandSpot[];
   /**
    * For a game whose cards keep their places until the turn is over (places.ts `seated`): the place among `spots` each card
-   * stands in, from left to right, and the how manieth laying of the hand this is. A place none of them has is empty: it
-   * answers nobody, and its number key does nothing. Absent: the cards take the spots in order, and close up.
+   * stands in, from left to right; the number each of the spots has for the turn, from 0, by which its key goes; and the
+   * how manieth laying of the hand this is. A place none of the cards has is empty: it answers nobody, and its number key
+   * does nothing. Absent: the cards take the spots in order, and close up.
    */
-  readonly keeps?: { readonly nth: number; readonly at: readonly number[] };
+  readonly keeps?: { readonly nth: number; readonly order: readonly number[]; readonly at: readonly number[] };
   /** How far a card that is up stands out of its row, in px, where something of the game's is nearer over the row than the usual `LIFT`. */
   readonly lift?: number;
   /** How far over its top edge a card takes a press all the same, in px, for a low row played by finger. What the game has there keeps its presses by standing over the hand. Absent: not at all. */
@@ -491,12 +492,12 @@ export function Hand(props: HandProps) {
   const room: Room = { left: 0, right: props.until ?? Math.max(row.w, span), ...(props.tight === undefined ? {} : { tight: props.tight }) };
   // A face of the game's own may have no room to be covered.
   const { keeps: seats } = props;
-  const uids = cards.map((c) => c.uid), ids = seats === undefined ? uids : placeIds(seats.nth, props.spots.length);
+  const uids = cards.map((c) => c.uid), ids = seats === undefined ? uids : placeIds(seats.nth, seats.order);
   const inFlight = useInFlight(uids);
-  const rests = useRow(ids, props.spots, { room, wide: beside ? Math.max(0, ...props.spots.map((s) => sizeOf(s).w)) : 0, ...(props.draw === undefined ? {} : { gives: 1 }) });
+  const rests = useRow(ids, props.spots, { room, wide: beside ? Math.max(0, ...props.spots.map((s) => sizeOf(s).w)) : 0, ...(props.draw === undefined ? {} : { gives: 1 }) }, seats !== undefined);
   const kept = seats === undefined ? rests : byPlace(rests, ids, uids, seats.at);
-  /** Which place of the row a card stands in, by its number in the hand. */
-  const placeOf = (i: number): number => seats?.at[i] ?? i;
+  /** Which place a card has, by its number in the hand: its key's. */
+  const placeOf = (i: number): number => (seats === undefined ? i : (seats.order[seats.at[i]!] ?? i));
   const cardAt = (uid: number | null): HandCard | null => (uid === null ? null : (cards.find((c) => c.uid === uid) ?? null));
   /** The card that is aimed now: held, and still in its place. */
   const aimed = drag !== null && aims(cardAt(drag)) ? drag : null;
@@ -711,7 +712,7 @@ export function Hand(props: HandProps) {
     key: (e: HandKey): boolean => {
       const n = e.key.length === 1 && props.digits !== false ? HAND_KEYS.indexOf(e.key) : -1;
       if (n >= 0) {
-        const card = cards[seats === undefined ? n : seats.at.indexOf(n)];
+        const card = cards.find((_, i) => placeOf(i) === n);
         if (card === undefined) return false;
         kept.left();
         if (props.up === card.uid) {
@@ -1047,7 +1048,8 @@ export function Hand(props: HandProps) {
   const carried = (face: CardFace, w: number, h: number): ReactNode => {
     const card = cardAt(face.uid), own = card === null ? null : (props.carries?.(card, w, h) ?? null);
     if (own !== null) return own;
-    if ((w < HELD_WHOLE && stand.every((s) => w < s.w)) || stand.some((s) => s.narrow) || props.draw !== undefined) return <NarrowFace face={face} w={w} h={h} inSight={w} playable />;
+    const covered = seats === undefined || card === null ? stand.some((s) => s.narrow) : stand[cards.indexOf(card)]!.narrow;
+    if ((w < HELD_WHOLE && stand.every((s) => w < s.w)) || covered || props.draw !== undefined) return <NarrowFace face={face} w={w} h={h} inSight={w} playable />;
     return <Card face={face} w={w} h={h} kindWord={false} textLeast={least} nameLeast={least} />;
   };
 

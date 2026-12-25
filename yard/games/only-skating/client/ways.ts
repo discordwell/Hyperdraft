@@ -29,8 +29,18 @@ const toGate = (at: At): boolean => {
   return to !== null && at.obs?.run.map?.stops.find((s) => s.id === to)?.kind === LAST_STOP;
 };
 
+/** What a step gives her for her press, where no fight is on, or null: read from the two pages it lies between. */
+export function givesHer(was: SkateObs | null, is: SkateObs | null): "card" | "part" | null {
+  if (was === null || is === null || was === is || was.screen.view === "encounter") return null;
+  if (is.run.relics.length > was.run.relics.length) return "part";
+  return is.run.deck.length > was.run.deck.length ? "card" : null;
+}
+
+/** Told before what a step gives her, and by itself nothing: a replay can stand still only between two cues (standing.ts). */
+const GIVES = "gives";
+
 /** What is told before a step's events. */
-export const waysPanels: CueTable<Shape>["panels"] = (step) => (step.action.t === "travel" && offTo(step.before, step.after) !== null ? [RIDE] : []);
+export const waysPanels: CueTable<Shape>["panels"] = (step) => (step.action.t === "travel" && offTo(step.before, step.after) !== null ? [RIDE] : givesHer(step.before, step.after) !== null ? [GIVES] : []);
 
 /** What she stands still for with motion off, ms: she is there at once, and it is seen that she is; nothing else moves, so nothing is waited for. */
 const STILL = { ride: PACE.way, gate: PACE.way, card: 0, part: 0 } as const;

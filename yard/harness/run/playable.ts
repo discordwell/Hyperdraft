@@ -9,7 +9,9 @@
 //           itself builds, that is said and its own build is played
 //   pages   the first pages of the page sweep draw (first-pages.ts); with them, as advice, what the game's words, credits
 //           lack (page-advice.ts)
-//   run     one run is played in a browser to an ending (loops/page-run.ts)
+//   run     one run is played in a browser to an ending (loops/page-run.ts); beside it every page it comes to, and those the
+//           client scripts, is looked at in three sizes, and as advice the lines say what lies over what and what runs off
+//           the page (loops/laid.ts)
 //   touch   each card is played once in a browser, and what it asks is answered (loops/touch.ts --asks): a run meets a
 //           few of a game's cards, and one whose question the page never draws ends the game of whoever plays it
 //   sound   when asked (`sound`), one line of advice: how loud the game is, the longest hole in its music, and the pages that

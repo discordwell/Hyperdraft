@@ -16,6 +16,7 @@ import { paceOf, usePaceVars } from "./pace.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, PLATE, TITLE_STILL } from "./shape.tsx";
 import { SPRAYED, SprayedName } from "./sprayed.tsx";
+import { OpeningBehind } from "./story-page.tsx";
 import { CoverPicture } from "./skin/site.tsx";
 import type { RidesOut } from "./title.tsx";
 import { Boards, TitleWords } from "./title.tsx";
@@ -105,7 +106,8 @@ export function Cover(props: ViewProps<Shape>) {
   const side = { w: tall * TITLE_STILL.wide, h: tall * TITLE_STILL.high };
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, isolation: "isolate", pointerEvents: "none" }}>
+        {(up || unavailable()) && <OpeningBehind box={props.box} />}
         <Art artKey={PLATE.home} w={w} h={h} fit="cover" />
         {/* She stands where the live picture will have her, and is gone before it comes: two of her are never seen through each other. */}
         <div data-cover-still="" style={{ position: "absolute", left: w * at.x - side.w * TITLE_STILL.x, top: h * at.wheels - side.h * TITLE_STILL.wheels, width: side.w, height: side.h, opacity: up ? 0 : 1 }}>

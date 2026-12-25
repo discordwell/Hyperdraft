@@ -16,10 +16,11 @@ const stages = new Set<() => void>();
  * picture away as well while another app is in front (`contextlost`, `contextrestored`). `paint` finds the pen as new
  * each time, its transform too, and paints the whole of it. A stage may have drawn itself from the empty canvas by then, so it is drawn again.
  * Regression (filmed 2026-12-23): a page's lockers went white and then stayed away. Returns what ends it, for a canvas that
- * is drawn from something else next; one that is let go needs none.
+ * is drawn from something else next; one that is let go needs none. `read`: the page reads its pixels, so it is painted in
+ * the page's own memory and not on the graphics card.
  */
-export function keepPainted(canvas: HTMLCanvasElement, paint: (pen: CanvasRenderingContext2D) => void): () => void {
-  const pen = canvas.getContext("2d");
+export function keepPainted(canvas: HTMLCanvasElement, paint: (pen: CanvasRenderingContext2D) => void, read = false): () => void {
+  const pen = canvas.getContext("2d", { willReadFrequently: read });
   if (pen === null) return () => {};
   const again = (): void => {
     paint(pen);
