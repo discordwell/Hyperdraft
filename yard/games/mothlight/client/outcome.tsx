@@ -6,6 +6,7 @@ import type { EncounterView, EnemyId, GameEvent, GameState, IntentView } from ".
 import { legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { useBesideArrow } from "../../../packages/shell/src/ui/AimLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { FoesView } from "../mechanics/foes.ts";
 import type { WickView } from "../mechanics/wick.ts";
 import { wickOf } from "../mechanics/wick.ts";
 import type { Placed } from "./table.tsx";
@@ -27,6 +28,8 @@ export type Outcome = {
   readonly foes: Readonly<Record<number, Taken>>;
   /** Each foe's move as the play leaves it, by uid. */
   readonly next: Readonly<Record<number, IntentView | null>>;
+  /** The signs of each foe's own rules as the play leaves them, by uid. */
+  readonly marks: FoesView["foes"];
   /** How many of each foe's hits would then miss, by its uid. */
   readonly missing: WickView["missing"];
   /** It wins the fight. */
@@ -114,7 +117,7 @@ function tried(state: GameState, key: string): Outcome | null {
   const again = righted(r.state).find((id) => !righted(state).includes(id)), risen = page.view === "encounter" ? page.enemies.find((e) => e.enemy === again) : undefined;
   const fell = state.screen.screen === "encounter" ? state.screen.enc.enemies.find((e) => e.enemy === again)?.uid : undefined;
   if (risen !== undefined && fell !== undefined && foes[fell]?.falls === true) Object.assign(foes[fell], { falls: false, up: risen.hp });
-  return { you, gets: listed(mine), foes: Object.fromEntries(Object.entries(foes).map(([uid, f]) => [uid, { ...f, gets: listed(f.gets) }])), next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {}, missing: (page.view === "encounter" ? wickOf(page)?.missing : undefined) ?? {}, wins, won: wins ? leftBy(r.state) : null };
+  return { you, gets: listed(mine), foes: Object.fromEntries(Object.entries(foes).map(([uid, f]) => [uid, { ...f, gets: listed(f.gets) }])), next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {}, marks: (page.view === "encounter" ? (page.mech?.["foes"] as unknown as FoesView | undefined)?.foes : undefined) ?? {}, missing: (page.view === "encounter" ? wickOf(page)?.missing : undefined) ?? {}, wins, won: wins ? leftBy(r.state) : null };
 }
 
 /** The turn's end as a play would leave it: what it would cost, and the fight as it would stand. */

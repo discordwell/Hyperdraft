@@ -11,14 +11,21 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { Size } from "../../../../packages/shell/src/game.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
+import { HandSeats } from "../seats.ts";
 import type { LtState, Model } from "../shape.tsx";
 import { laysOf, playsOf, presentedHand } from "../table.tsx";
-import { phoneHandTabs } from "../phone/fight.tsx";
 import { drawnAt, frameOf } from "./page-at.tsx";
 
 afterEach(() => vi.unstubAllGlobals());
 
 const FORMS: readonly (readonly [Form, Size])[] = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }], ["phone", { w: 800, h: 360 }]];
+
+/** Where across its row each card of the hand is seen: from its left edge as far as the next one's, or its own. */
+function seen(page: Awaited<ReturnType<typeof mounted>>): ReadonlyMap<string, { readonly x: number; readonly w: number }> {
+  const uids = page.of("div").flatMap((d) => d["data-hand-card"] ?? []), px = (v: unknown): number => Number.parseFloat(String(v));
+  const at = page.styles("data-hand-card").map((s) => ({ x: px(s["left"]), w: px(s["width"]) }));
+  return new Map(at.map(({ x, w }, i) => [uids[i]!, { x, w: Math.min(w, (at[i + 1]?.x ?? Number.POSITIVE_INFINITY) - x) }]));
+}
 
 /** A fight's page kept as a browser keeps it: where each card of the hand stands across its row, and what is pressed there. `first`: what the first cards of its hand are. */
 async function fightAt(id: string, form: Form, size: Size, first: readonly string[] = []) {
@@ -34,10 +41,9 @@ async function fightAt(id: string, form: Form, size: Size, first: readonly strin
   const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
   const model = (): Model => store.getSnapshot().model as unknown as Model;
   return {
-    stands: (): ReadonlyMap<string, number> => {
-      const uids = page.of("div").flatMap((d) => d["data-hand-card"] ?? []);
-      return new Map(page.styles("data-hand-card").map((s, i) => [uids[i]!, Number.parseFloat(String(s["left"]))]));
-    },
+    stands: (): ReadonlyMap<string, number> => new Map([...seen(page)].map(([uid, { x }]) => [uid, x])),
+    /** And how wide each is seen there. */
+    seen: () => seen(page),
     model,
     /** How a card of the hand is played, by its key. */
     play: (uid: string): string => playsOf(model().legal, Number(uid))[0]!.key,
@@ -98,6 +104,29 @@ describe("the hand in a fight", () => {
     await fight.away();
   });
 
+  // Regression (a stranger's look, 2026-12-24): On the Fly was played first and draws two, the second had a place at the end of
+  // the row, and the whole hand went aside for it: the pointer where Brace had stood was on Headbutt.
+  it.each(FORMS)("has every card where one reaches for it as the first one played draws two or three, whichever that is, on a %s", async (form, size) => {
+    for (const draws of ["on_the_fly", "mail_car"]) {
+      for (const at of [0, 1, 2, 3, 4]) {
+        const fight = await fightAt("fight", form, size, ["brace", "headbutt", "brace", "headbutt", "brace"].with(at, draws));
+        const was = fight.seen(), played = [...was.keys()][at]!;
+        await fight.press(fight.play(played));
+        const now = fight.seen(), says = `${draws} at ${at}: ${JSON.stringify([[...was], [...now]])}`;
+        expect(now.size, says).toBeGreaterThan(5);
+        for (const [uid, { x, w }] of was) {
+          if (uid === played) continue;
+          const on = [...now].find(([, s]) => s.x <= x + w / 2 && x + w / 2 < s.x + s.w)?.[0];
+          expect(on, says).toBe(uid);
+          if (form === "desk") expect(now.get(uid)!.x, says).toBe(x);
+        }
+        await fight.undo();
+        expect(fight.seen(), says).toEqual(was);
+        await fight.away();
+      }
+    }
+  });
+
   it("lies close again with the next turn", async () => {
     const fight = await fightAt("fight-2", "desk", { w: 1728, h: 934 });
     await fight.press(fight.next()!);
@@ -110,11 +139,33 @@ describe("the hand in a fight", () => {
 });
 
 describe("a phone's names", () => {
-  it("stay where they are while a new one has room in the place it takes, and are laid anew where it has none", () => {
-    const row = { w: 700, h: 50 }, names = ["Headbutt", "Brace", "Rivet Gun", "Mail Car"];
-    const was = phoneHandTabs(row, names);
-    expect(phoneHandTabs(row, ["Headbutt", "Graze", "Rivet Gun", "Mail Car"], [], was)).toBe(was);
-    const long = phoneHandTabs({ w: 330, h: 50 }, names);
-    expect(phoneHandTabs({ w: 330, h: 50 }, ["Headbutt", "Circle the Wagons", "Rivet Gun", "Mail Car"], [], long)).not.toBe(long);
+  const card = (uid: number, name = "Headbutt") => ({ uid, name });
+  const tabs = (w: number) => {
+    const seats = new HandSeats<ReturnType<typeof card>>();
+    return (hand: readonly ReturnType<typeof card>[]) => seats.at("a turn", hand, { w, h: 50 }, ({ name }) => ({ name, sign: 14 }));
+  };
+  const hand = ["Headbutt", "Brace", "Rivet Gun", "Mail Car"].map((name, i) => card(i + 1, name));
+
+  it("stay where they are while a new one has room in the place it takes, and make room for a longer one", () => {
+    for (const [w, name, stays] of [[700, "Graze", true], [420, "Circle the Wagons", false]] as const) {
+      const at = tabs(w), was = at(hand).spots;
+      at(hand.toSpliced(1, 1));
+      const now = at([...hand.toSpliced(1, 1), card(9, name)]);
+      expect(now.cards.map((c) => c.name)).toEqual(["Headbutt", name, "Rivet Gun", "Mail Car"]);
+      if (stays) expect(now.spots).toEqual(was);
+      else expect(now.spots[1]!.w).toBeGreaterThan(was[1]!.w);
+      for (const i of [0, 2, 3]) {
+        const middle = was[i]!.x + was[i]!.w / 2;
+        expect([now.spots[i]!.x < middle, now.spots[i]!.x + now.spots[i]!.w > middle]).toEqual([true, true]);
+      }
+    }
+  });
+
+  it("stay where they are when one more than the row holds is drawn, which stands past its end", () => {
+    const at = tabs(400), was = at(hand).spots;
+    at(hand.slice(1));
+    const now = at([...hand.slice(1), card(90), card(91)]);
+    expect(now.spots.slice(0, -1)).toEqual(was);
+    expect([now.cards.at(-1)!.uid, now.spots.at(-1)!.x]).toEqual([91, was.at(-1)!.x + was.at(-1)!.w + 3]);
   });
 });

@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { cardTextAt } from "../../../packages/core/src/index.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
-import { cardSides } from "../client/sides.ts";
+import { cardParts, cardSides, deckLine } from "../client/sides.ts";
 import { game } from "../content/index.ts";
 import { terms } from "../wiki/terms.ts";
 
@@ -44,7 +44,7 @@ export const CHECKS = [
 ] as const;
 
 /** A ticket's words round their lines (client/cardwords.ts `CARD_CSS`), as shares of their size: a line, what stands over and under each part, and after a part's name; and the line drawn over the first, in px. */
-const TICKET = { line: 1.17, play: 0.42 + 0.48, stub: 2 * 0.56, name: 0.3, rule: 2.5 } as const;
+const TICKET = { line: 1.17, above: 0.44 + 0.4, play: 0.42 + 0.48, stub: 2 * 0.56, name: 0.3, rule: 2.5 } as const;
 
 export type FaceWords = {
   readonly card: string;
@@ -94,25 +94,32 @@ function advance(m: FaceMetrics, table: readonly number[], ch: string): number {
 
 /**
  * How tall a card's words stand at `px` in `w`, both parts and the room round them: each wrapped as a browser wraps it,
- * at its spaces (a hyphen is taken for no break, which can only add a line), its name before it and each mark heavier.
+ * at its spaces (a hyphen is taken for no break, which can only add a line), its name before it, over as many lines as it takes, and each mark heavier.
  * Infinity where a word is wider than its line.
  */
 export function wordsHigh(m: FaceMetrics, { text, marks }: Pick<FaceWords, "text" | "marks">, w: number, px: number): number {
   const kw = new Array<boolean>(text.length).fill(false);
   for (const [start, end] of marks) kw.fill(true, start, end);
-  const sides = cardSides(text);
+  const sides = cardParts(text);
   const width = w / px;
   const space = advance(m, m.text, " ");
   let lines = 0;
   let at = 0;
   for (const p of sides ?? [{ name: "", mark: "", text }]) {
     let line = -1;
-    if (p.name !== "") {
-      line = TICKET.name - space;
-      for (const ch of p.name.toUpperCase()) line += advance(m, m.name, ch);
-    }
-    at += p.name.length + p.mark.length;
     lines += 1;
+    if (p.name !== "") {
+      const wide = (name: string): number => [...name].reduce((n, ch) => n + advance(m, m.name, ch), 0);
+      for (const word of p.name.toUpperCase().split(" ")) {
+        const long = wide(word), on = line < 0 ? long : line + wide(" ") + long;
+        if (on > width) lines += 1;
+        line = on > width ? long : on;
+      }
+      line += TICKET.name - space;
+    }
+    // The deck's sign and the room behind it (Card.tsx `RulesText`).
+    if (p.glyph !== undefined) line = 1.44 - space;
+    at += p.name.length + p.mark.length;
     for (const word of p.text.trimEnd().split(" ")) {
       let long = 0;
       for (let i = 0; i < word.length; i++) long += advance(m, kw[at + i] === true ? m.keyword : m.text, word[i]!);
@@ -133,7 +140,7 @@ export function wordsHigh(m: FaceMetrics, { text, marks }: Pick<FaceWords, "text
 /** The room round a card's parts, a share of its words' size. */
 function roundOf(text: string): number {
   const sides = cardSides(text);
-  return sides === null ? TICKET.stub : TICKET.play + (sides.length > 1 ? TICKET.stub : 0);
+  return sides === null ? TICKET.stub : (deckLine(text) === "" ? 0 : TICKET.above) + TICKET.play + (sides.length > 1 ? TICKET.stub : 0);
 }
 
 /** The lines a card's words take, both parts together, that stand `high` at `px`. */
@@ -158,7 +165,7 @@ async function main(): Promise<void> {
     await page.goto(values.url);
     await page.waitForSelector("[data-region=app]", { timeout: 120_000 });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    const faces = faceTexts().map((f) => ({ ...f, sides: cardSides(f.text) }));
+    const faces = faceTexts().map((f) => ({ ...f, sides: cardParts(f.text) }));
     const chars = metricChars(faces);
     const measured = await page.evaluate(
       ({ faces, checks, chars }) => {
@@ -196,9 +203,11 @@ async function main(): Promise<void> {
         const out = faces.map(({ sides, ...f }) => {
           let html = "";
           let from = 0;
+          const unnamed = (sides ?? []).filter((s) => s.name === "").length;
           for (const [i, s] of (sides ?? []).entries()) {
             const [name, rest] = [from + s.name.length, from + s.name.length + s.mark.length];
-            html += `<div data-side="${i}"><span data-side-name>${run(f, from, name)}</span><span style="font-size:0">${esc(s.mark)}</span>${run(f, rest, rest + s.text.length)}</div>`;
+            const sign = s.glyph === undefined ? "" : '<span style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;margin-right:0.34em"></span>';
+            html += `<div data-side="${s.name === "" ? "above" : i - unnamed}">${sign}<span data-side-name>${run(f, from, name)}</span><span style="font-size:0">${esc(s.mark)}</span>${run(f, rest, rest + s.text.length)}</div>`;
             from = rest + s.text.length;
           }
           words.innerHTML = sides === null ? `<div data-side="one">${run(f, 0, f.text.length)}</div>` : html;

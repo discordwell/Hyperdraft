@@ -184,7 +184,7 @@ describe("where one that lies is drawn", () => {
     expect(seen("right")).toEqual([true, false]);
   });
 
-  // Regression (a film, 2026-12-24): the boot was painted up to the top of the dog's drawing, and a sliver of the rim round it
+  // Regression (a film, 2026-12-24): the boot was drawn up to the top of the dog's drawing, and a sliver of the rim round it
   // stayed in the air over him: what was left out ended where the drawing does, and the rim is outside of that.
   it("has nothing left of what struck it at the edge of its drawing, and the rim of all the rest there", () => {
     const d = fight();

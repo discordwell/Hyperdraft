@@ -35,7 +35,7 @@ export type FightTold = {
   /** The hero's health as it began, where that is known, and what the fight cost of it (less than nothing: it gave some). */
   readonly from?: number;
   readonly cost: number;
-  /** How many turns it took, and what was done in each, where the run could be stepped. */
+  /** How many turns it took, 0 where nothing says it; and what was done in each, where the run could be stepped and says its turns. */
   readonly took: number;
   readonly result: "won" | "lost" | "away" | null;
   readonly turns: readonly TurnTold[];

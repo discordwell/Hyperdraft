@@ -97,6 +97,36 @@ describe("the train's check, each fault on a planted definition", () => {
     expect(face("coupled", [{ do: "if", when: { count: "drag" }, then: [] }])).toEqual(["train.card-data"]);
   });
 
+  // The owner's rule of 24 December 2026: nothing kept past a fight gets better by staying in one that is won. So a side of a
+  // card, or a pass, gives no money and no health, and what a fight won gives counts nothing.
+  it("break: money or health a longer fight would give more of, caught by train.check", () => {
+    const upgraded = [{ do: "block", n: 8 }];
+    const face = (which: "played" | "coupled" | "inDeck", acts: readonly unknown[], better: readonly unknown[] = upgraded): string[] => codes(withData("brace", (d) => ({ ...d, [which]: [acts, better] })));
+    const rules = (...acts: readonly unknown[]): string[] => {
+      const id = fitting("cab_lantern");
+      return codes(withContent((c) => ({ ...c, relics: { ...c.relics, [id]: { ...c.relics[id]!, mech: { rules: acts } as unknown as Json } } })));
+    };
+    const won = (more: object = {}, then: object = { do: "scrip", n: 1 }) => ({ do: "on", hears: "won", then: [then], ...more });
+    for (const gives of [{ do: "scrip", n: 1 }, { do: "heal", n: 1 }]) {
+      for (const side of ["played", "coupled"] as const) expect(face(side, [gives])).toEqual(["train.card-data"]);
+      expect(face("coupled", [{ do: "on", hears: "felled", then: [gives] }])).toEqual(["train.card-data"]);
+      expect(rules({ do: "on", hears: "pass", then: [gives] })).toEqual(["train.fitting-rules"]);
+      expect([rules(won({}, gives)), face("inDeck", [won({}, gives)], [won({}, gives)])]).toEqual([[], []]);
+    }
+    for (const longer of [won({}, { do: "heal", n: 1, per: "heat" }), won({ when: { count: "cars", least: 5 } }), won({ atLeast: 2 }), won({ first: 1 })]) {
+      expect(rules(longer), JSON.stringify(longer)).toEqual(["train.fitting-rules"]);
+      expect(face("inDeck", [longer], [longer]), JSON.stringify(longer)).toEqual(["train.card-data"]);
+    }
+  });
+
+  it("break: a card in the deck that does something in the middle of a fight, or a side that couples itself, caught by train.check", () => {
+    const deck = (rule: object): string[] => codes(withData("brace", (d) => ({ ...d, inDeck: [[rule], [rule]] })));
+    const rides = { do: "couple", from: "self", n: 1 };
+    expect(deck({ do: "on", hears: "fight", then: [rides] })).toEqual([]);
+    for (const wrong of [{ do: "on", hears: "pass", then: [{ do: "heat", n: 1 }] }, { do: "while", what: "keepHand" }, { do: "on", hears: "won", then: [rides] }]) expect(deck(wrong)).toEqual(["train.card-data"]);
+    expect(codes(withData("brace", (d) => ({ ...d, played: [[rides], [{ do: "block", n: 8 }]] })))).toEqual(["train.card-data"]);
+  });
+
   it("break: a rule that doesn't say how long it lasts, or says it where it can't, caught by train.check", () => {
     const face = (which: "played" | "coupled", rule: Record<string, unknown>): string[] => codes(withData("brace", (d) => ({ ...d, [which]: [[rule], [{ do: "block", n: 8 }]] })));
     const kept = { do: "while", what: "keepBlock" };

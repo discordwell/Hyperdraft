@@ -61,8 +61,8 @@ export const FITTINGS = {
   cab_lantern: { name: "Cab Lantern", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "energy", n: 1 }] }], says: "Gain {next} more energy on your first turn." },
   breakfast_shovel: {
     name: "Breakfast Shovel", rarity: "common",
-    rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 1 }] }, { do: "on", hears: "won", when: { count: "heat", least: 5 }, then: [{ do: "heal", n: 5 }] }],
-    says: "Each time your train activates, first generate {heat} Heat. After each fight, heal {heal} if you have {on#2.least} Heat or more.",
+    rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 1 }] }, { do: "on", hears: "won", then: [{ do: "heal", n: 3 }] }],
+    says: "Each time your train activates, first generate {heat} Heat. Heal {heal} more after each fight.",
   },
   // Uncommon.
   // LN211 (2026-12-13, the T4 fixer): a cow pun for a name, "Brass Bell" before.

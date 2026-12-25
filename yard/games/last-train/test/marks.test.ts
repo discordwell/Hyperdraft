@@ -79,7 +79,7 @@ function didBy(f: Fight, key: string): Marks {
 }
 
 /** Whether a side names carriages it leaves as they are: it copies one, or holds of some. No event tells of those: their own tests are below. */
-const onlyNames = (side: readonly Act[]): boolean => flatActs(side).some((a) => a.do === "copy" || a.do === "carry" || a.do === "sitOut" || (a.do === "couple" && a.from === "cinder") || (a.do === "while" && ("who" in a || a.what === "mirror" || a.what === "deadMirror" || a.what === "cowsGive")));
+const onlyNames = (side: readonly Act[]): boolean => flatActs(side).some((a) => a.do === "copy" || a.do === "sitOut" || (a.do === "couple" && a.from === "cinder") || (a.do === "while" && ("who" in a || a.what === "mirror" || a.what === "deadMirror" || a.what === "cowsGive")));
 
 /** Each way a held card can be let go: over a foe or the open ground, and on the first, the last and a middle one of the empty carriages. */
 function* waysOf(f: Fight): Generator<{ readonly key: string; readonly said: Marks; readonly side: "played" | "coupled"; readonly foe: number | null }> {
@@ -166,12 +166,5 @@ describe("what the player asked to see", () => {
     const m = over(f, null);
     expect(m.carriages).toEqual([1, 2]);
     expect(m.goes).toEqual([1, 2, 3].map((flatcar) => ({ card: cardAt(f, flatcar), flatcar })));
-  });
-  it("Carry On marks the front carriage, and over a place those that would stay with it: none that is alight", () => {
-    expect(carriages("carry_on", all("brace", 2, 3), null)).toEqual([2]);
-    expect(carriages("carry_on+", all("brace", 2, 3, 4), null)).toEqual([2, 3]);
-    expect(carriages("carry_on", five, 6)).toEqual([5]);
-    expect(carriages("carry_on+", five, 6)).toEqual([1, 2, 3, 4, 5]);
-    expect(over(train("carry_on+", five, { alight: { 2: 2 } }), 6).carriages).toEqual([1, 3, 4, 5]);
   });
 });

@@ -6,6 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { CardFace } from "../../game.ts";
+import { asText } from "../../theme/text.ts";
 import { cardPage, hasPage, pagesNow, subscribePages } from "../../wiki/pages.ts";
 import { openWiki } from "../../wiki/store.ts";
 import { setCardFace } from "./faces.ts";
@@ -33,7 +34,7 @@ export function CardPage(props: { readonly face: CardFace; readonly style?: CSSP
   const page = cardPage(props.face);
   if (!hasPage(page)) return null;
   return (
-    <button type="button" data-control="card-page" data-wiki-link={page} aria-label={`${props.face.title}: wiki`} onClick={() => openWiki(page)} style={{ minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 14, lineHeight: 1, ...props.style }}>
+    <button type="button" data-control="card-page" data-wiki-link={page} aria-label={`${props.face.title}: wiki`} onClick={() => openWiki(page)} style={{ minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: asText(14), lineHeight: 1, ...props.style }}>
       WIKI
     </button>
   );

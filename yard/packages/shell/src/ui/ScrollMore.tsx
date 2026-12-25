@@ -70,9 +70,11 @@ const SHOWS = 0.7;
  * below the fold. `whole`: what is never cut, by its selector; without it every control on a phone, which may be cut as long as a
  * tap of it is in sight. Regression (shell-mend, 2026-12-20; the phone verifiers): the settings' Names buttons showed
  * 33 to 37 px above the strip at 932x430, Motion's last 10 to 14 px at 750x340, each pressed there only on that part
- * until the list was scrolled. In two columns whose rows stand by halves beside one another each control let go cuts one of
- * the other column's, so it ends where the list would show less than `SHOWS` of its room. Regression (a settings list at
- * 712x300, 2026-12-24): it went on up to the first row, and the board under that stood empty.
+ * until the list was scrolled. In two columns whose rows stand by halves beside one another each control let go may cut one
+ * of the other column's. A list that would show less than `SHOWS` of its room to cut none stands where it cuts least, and
+ * leaves least empty. Regressions: it went on up to the first row, and the board under that stood empty (a settings list at
+ * 712x300, 2026-12-24); and it stopped on the way there, where 14 px of a row's buttons were left, and the arrow to go on by
+ * stood where the rest of LARGEST would be (a stranger's phone, 844x390, 2026-12-24).
  *
  * The room is in the page's own pixels, and a rectangle in the window's, where a small phone's page is drawn smaller
  * (`k`). Regression (a settings list at 667x375, 2026-12-23): the two were added as one, so the foot moved with the
@@ -85,23 +87,20 @@ function footRoom(el: HTMLElement, given: number, whole?: string, by = 0): numbe
   const box = el.getBoundingClientRect();
   if (box.height === 0) return 0;
   const k = box.height / el.offsetHeight;
-  const full = box.bottom + given * k;
+  const full = box.bottom + given * k, least = box.top + SHOWS * (full - box.top);
   const most = whole === undefined ? box.height : full - box.top;
-  let foot = full;
-  for (let pass = 0; pass < 4; pass++) {
-    let next = foot;
-    for (const c of el.querySelectorAll<HTMLElement>(whole ?? PRESSED)) {
-      const r = c.getBoundingClientRect();
-      const laid = c.offsetHeight * k; // a whole number of the page's px, so no measure where it is drawn as it is laid out
-      const h = laid > r.height + 1 ? laid : r.height;
-      const [top, bottom] = [(r.top + r.bottom - h) / 2 - by * k, (r.top + r.bottom + h) / 2 - by * k];
-      if (r.height < 1 || h > most) continue;
-      if (top < next && bottom > next && next - top < (whole === undefined ? Math.min(PHONE.tap * k, h) : h) - 0.5) next = top;
-    }
-    if (next === foot || (whole === undefined && next - box.top < SHOWS * (full - box.top))) break;
-    foot = next;
-  }
-  if (whole !== undefined && foot - box.top < SHOWS * most) return 0;
+  const lie = [...el.querySelectorAll<HTMLElement>(whole ?? PRESSED)].flatMap((c) => {
+    const r = c.getBoundingClientRect();
+    const laid = c.offsetHeight * k; // a whole number of the page's px, so no measure where it is drawn as it is laid out
+    const h = laid > r.height + 1 ? laid : r.height;
+    if (r.height < 1 || h > most) return [];
+    return [{ top: (r.top + r.bottom - h) / 2 - by * k, bottom: (r.top + r.bottom + h) / 2 - by * k, needs: (whole === undefined ? Math.min(PHONE.tap * k, h) : h) - 0.5 }];
+  });
+  // How much of what it has to show the worst cut one lacks, with the foot there.
+  const lacks = (foot: number): number => Math.max(0, ...lie.map((c) => (c.top < foot && c.bottom > foot ? c.needs - (foot - c.top) : 0)));
+  const feet = [full, ...lie.map((c) => c.top).filter((top) => top < full && top >= least).sort((a, b) => b - a)];
+  const cost = (foot: number): number => lacks(foot) + (full - foot) / 4;
+  const foot = feet.find((f) => lacks(f) === 0) ?? (whole === undefined ? feet.reduce((a, b) => (cost(b) < cost(a) ? b : a)) : full);
   // Less than a layout's step (1/64 px) over a whole number is the drawing's rounding, not a pixel more.
   return Math.max(0, Math.ceil((full - foot) / k - 1 / 128));
 }

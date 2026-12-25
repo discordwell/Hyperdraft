@@ -5,7 +5,7 @@
 
 import type { ActOf, Foes, TrainCtx } from "../types.ts";
 import type { Doing } from "./acts.ts";
-import { aboutOf, amount, capped, cowsOf, doAll, roundsOf, shareOf } from "./acts.ts";
+import { aboutOf, amount, byOf, capped, cowsOf, doAll, roundsOf, shareOf } from "./acts.ts";
 import { aimOf, foesThere } from "./aim.ts";
 import { copyDealt } from "./foe-words/copies.ts";
 import { lightOn, putsOut, toHalf } from "./foe-words/moon.ts";
@@ -112,7 +112,7 @@ export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number, only = f
   const lands = car !== null ? n + holding(ctx, "hitsMore", 0) : own?.air === true && byHand ? Math.floor(n / 2) : n;
   const light = lightOn(ctx, foe, own);
   const half = toHalf(ctx, foe, own);
-  const by = d.at.face === "bolted" ? d.at.key : d.at.card;
+  const by = byOf(d);
   movesBeforeItFalls(ctx, foe, lands * light, by, half);
   if (ctx.port.over() || !standing(ctx, foe)) return 0;
   const took = ctx.port.hit(foe, lands * light, by, true, half);
