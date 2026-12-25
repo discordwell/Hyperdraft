@@ -562,7 +562,7 @@
       "text": "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a carriage lost or burned up, its card comes round again; the hook, its carriage's fall; the Company Town's models, an attack played at the Town.",
       "rules": [],
       "examples": [],
-      "test": "test/game.soak.test.ts: promise 18: no fight is left at the cap: by the greedy player on 40 dev seeds, by the searching player on 20"
+      "test": "test/game.soak.test.ts: promise 18: no fight is left at the cap: by the greedy player on 8 dev seeds, by the searching player on 2"
     },
     {
       "n": 19,

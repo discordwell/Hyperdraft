@@ -9,7 +9,7 @@
 import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { legalActions, step } from "../../../packages/core/src/index.ts";
-import { CARD_KEYS, FIGHT_KEYS, FITTING_KEYS, STARTER, card, fight, fitting } from "../content/keys.ts";
+import { CARD_KEYS, CINDER, FIGHT_KEYS, FITTING_KEYS, STARTER, card, fight, fitting } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import { aimAhead, givenBy, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
@@ -17,7 +17,7 @@ import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { fightStart, trainOf } from "../players/record.ts";
 import { drag } from "../content/foes/rows.ts";
-import { done, encOf, endsAsSaid, hold, holdFire, holdNow } from "./helpers/ahead.ts";
+import { done, encOf, endsAsSaid, flat, hold, holdFire, holdNow } from "./helpers/ahead.ts";
 import { foe, scene } from "./helpers/scene.ts";
 import { edit } from "./helpers/train-fixture.ts";
 
@@ -176,4 +176,22 @@ it("a Model the Town builds is said to come with the health it has, and to be le
   const [model] = next.said!.arrives;
   const it = encOf(next.s)!.enemies.find((e) => (e.uid as number) === model!.foe)!;
   expect([model!.came, model!.hp, model!.hp < model!.came]).toEqual([it.maxHp, it.hp, true]);
+});
+
+// 22 December, the random trains: a Highball's one Cinder went into a big draw pile, few of the draws tried brought it up,
+// and what burning it does was said as sure.
+it("an end of the turn after which one Cinder of a big draw pile may come up is not said as sure", () => {
+  let burned = 0;
+  for (let n = 1; n <= 40; n++) {
+    const s = fightStart(game, { caseId: fight("a1_gate"), deck: [card("ash_hopper"), CINDER, ...Array.from({ length: 22 }, () => card("brace"))].map((c) => ({ card: c, tier: 0 })), hp: 80, maxHp: 80, flatcars: 6, seed: n });
+    const held = encOf(s)!.piles.hand.map((h) => h.uid).filter((uid) => s.run.deck[uid]!.card !== card("brace"));
+    if (held.length !== 1 || s.run.deck[held[0]!]!.card === CINDER) continue;
+    const payload = `${held[0]}@1`;
+    const d = done(game, s, payload);
+    const sure = hold(`seed ${n}`, turnAhead(game, s, payload)!, d);
+    if (!flat(d.events).some((e) => e.e === "mech" && e.ev === "burned")) continue;
+    expect([n, sure]).toEqual([n, false]);
+    burned++;
+  }
+  expect(burned).toBeGreaterThan(0);
 });

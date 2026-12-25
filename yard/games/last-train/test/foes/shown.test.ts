@@ -64,7 +64,7 @@ function lands(start: GameState, kind: Train, but: readonly string[]): number {
       landed += acts.flatMap((a) => a.hits).length;
     }
     // Once a carriage has gone, the foes after go for the next one.
-    let gone = kind === "burning";
+    let gone = false;
     for (const a of said.acts) {
       for (const f of [a.takes ?? a.boards, ...a.hits.map((h) => h.cars[0]?.flatcar ?? null)]) if (f !== null && !gone) expect(named, `turn ${turn}, carriage ${f}`).toContain(f);
       gone ||= a.loses.length > 0 || a.takes !== null;

@@ -3,18 +3,20 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
-import { cardDef, createCard, deckCards, mapView, observe, relicPool, relicText, starterTier } from "../../../packages/core/src/index.ts";
+import { cardDef, cloneState, createCard, deckCards, mapView, observe, relicPool, relicText, starterTier } from "../../../packages/core/src/index.ts";
 import { EVENTS, EVENT_KEYS } from "../content/events/index.ts";
 import { OFFER_KEYS } from "../content/events/offers.ts";
 import type { OfferKey } from "../content/events/offers.ts";
-import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
+import type { ActNo, FightKey } from "../content/keys.ts";
+import { CINDER, FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
 import { game } from "../content/index.ts";
-import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
+import { OWED, RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import type { Way } from "../mechanics/road/index.ts";
 import { turnHard } from "../mechanics/road/chart.ts";
-import { runTrain, take } from "./helpers/chart-walk.ts";
+import type { TrainRun } from "../mechanics/types.ts";
+import { beatBoss, fightTrain, runTrain, take, toNextAct, winFight } from "./helpers/chart-walk.ts";
 import type { Has, Run } from "./helpers/road-stops.ts";
-import { DIFFICULTIES, asks, changed, choose, firstRun, has, standing, wayOf } from "./helpers/road-stops.ts";
+import { DIFFICULTIES, asks, between, changed, choose, firstRun, has, inFight, standing, wayOf } from "./helpers/road-stops.ts";
 /** The money, fittings and cards a stop may ask for. */
 const RICH: Run = { money: 40, cards: ["steam_hammer", "cowhand", "coal_shovel", "dead_mans_switch"], fittings: ["cab_lantern"] };
 const owes = (s: GameState): readonly string[] => mapView(game, s.run)?.owes ?? [];
@@ -102,7 +104,7 @@ function keepsItsWord(before: GameState, choice: string): GameState {
 function told(said: string, before: GameState, after: GameState): void {
   const rider = RIDER_KEYS.find((k) => !(runTrain(before).riders ?? []).includes(k) && (runTrain(after).riders ?? []).includes(k));
   if (rider !== undefined) return void expect(said.length).toBeGreaterThan(0);
-  // A bill, his own words; a fight won is its own test; the tab, the asked-for fight and a jumped row are too.
+  // What is still to come has its own tests, below.
   if (/^He takes .+ as Act 3 starts$/.test(said)) return void expect(owes(after).some((o) => o.startsWith("The Devil has a bill of sale"))).toBe(true);
   if (/^(Win, and |It pays you both|If you still owe|Skip a row)/.test(said) || /is put on the line ahead on every track$/.test(said)) return;
   if (/^You owe \d+ money/.test(said)) return void expect(owes(after)).toContain(`${said.replace("You owe", "You owe the Company Store")}.`);
@@ -183,6 +185,118 @@ function dealWith(key: OfferKey, x: Run = {}): GameState {
     return asks(s).ways.some((w) => w.payload === `road:${key}`) ? s : null;
   });
 }
+
+// ---- what a choice says of the road ahead, held to that road
+
+/** The fights an act may bring one after the other: a plain one, a hard one, two more plain ones, the boss; and one of the act after. */
+const AHEAD: Readonly<Record<ActNo, readonly FightKey[]>> = {
+  1: ["a1_gate", "a1_inspector", "a1_gate", "a1_gate", "a1_queen", "a2_gang"],
+  2: ["a2_gang", "a2_table", "a2_gang", "a2_gang", "a2_town", "a3_birds"],
+  3: ["a3_birds", "a3_drovers", "a3_birds", "a3_birds", "a3_devil"],
+};
+/** Which of those a sentence names. */
+const NAMES: readonly (readonly [RegExp, readonly number[]])[] = [
+  [/the next fight/i, [0]],
+  [/the next hard fight/i, [1]],
+  [/each of the next 3 fights/i, [0, 1, 2]],
+  [/every hard fight left in this act/i, [1]],
+  [/(every fight|the fights) left in this act/i, [0, 1, 2, 3, 4]],
+  [/^The Company Town/, [4]],
+  [/every fight from here on|every foe you meet/i, [0, 1, 2, 3, 4, 5]],
+];
+
+/** What a player sees of each of these fights, met by a run that owes this and nothing else: as it opens and two turns on, and what it pays. */
+function met(act: ActNo, owed: TrainRun["owed"]): readonly { readonly looks: string; readonly pays: string }[] {
+  let owing = owed;
+  return AHEAD[act].map((key) => {
+    const s = inFight(standing("find", { act: FIGHTS[key].act, train: owing === undefined ? {} : { owed: owing } }), key);
+    const looks = (x: GameState): unknown => {
+      if (x.screen.screen !== "encounter") return x.screen.screen;
+      const { player, enemies, piles } = x.screen.enc;
+      const { heat, drag, cab } = fightTrain(x);
+      return [player.energy, player.block, heat, drag, cab, piles.hand.filter((h) => x.run.deck[h.uid]!.card === CINDER).length, enemies.map((e) => [e.enemy, e.hp, e.statuses])];
+    };
+    const later = take(take(s, "endTurn:").state, "endTurn:").state;
+    const won = winFight(s).state;
+    owing = runTrain(won).owed;
+    const { money, fittings } = changed(s, won);
+    return { looks: JSON.stringify([looks(s), looks(later)]), pays: JSON.stringify([money, fittings]) };
+  });
+}
+
+// A promise: what a choice says of the fights to come is so in the fights it names, and in no other.
+it("what a choice has her owe, or be owed, comes in the fights it names and in no other", () => {
+  const taken = [dealWith("fire"), ...EVENT_KEYS.flatMap((key) => EVENTS[key].choices.map((c) => [key, c] as const)).filter(([, c]) => /"owe"/.test(JSON.stringify(c.steps))).map(([key]) => standing("unknown", { ...RICH, act: EVENTS[key].act, stands: key }))];
+  const debts = new Map<string, [ActNo, TrainRun["owed"]]>();
+  for (const s of taken)
+    for (const w of asks(s).ways.slice(0, -1)) {
+      const { state } = choose(s, w.payload.replace("road:", ""));
+      // One that is fought for is owed once that is won.
+      for (const [key, term] of Object.entries(runTrain(state.screen.screen === "encounter" ? winFight(state).state : state).owed ?? {})) debts.set(key, [s.run.act as ActNo, { [key]: term }]);
+    }
+  // Death's is met as she falls, and is the rule of a fitting.
+  expect([...debts.keys()].sort()).toEqual(Object.keys(OWED).filter((k) => k !== "deaths_favour").sort());
+  for (const [key, [act, owed]] of debts) {
+    const [said] = owes(standing("find", { act, train: { owed: owed! } }));
+    const plain = met(act, undefined);
+    const names = NAMES.find(([re]) => re.test(said!))![1].filter((i) => i < plain.length);
+    const others = (what: "looks" | "pays") => met(act, owed).flatMap((x, i) => (x[what] === plain[i]![what] ? [] : [i]));
+    // The money is all that "pay you no money" speaks of.
+    expect([key, others("looks"), others("pays")]).toEqual([key, / pay you no /.test(said!) ? [] : names, / pays? /.test(said!) ? names : []]);
+  }
+});
+
+// 23 December, a player: the last station had turned into a fight, and nothing said whose or why.
+it("the Store's tab takes what she earns first, and where any is left the act's last station is the Store's men, by name and with their reason", () => {
+  const s = choose(standing("unknown", { act: 2, stands: "a2-store", money: 0 }), "tab").state;
+  const tab = runTrain(s).road!.tab!;
+  const won = winFight(inFight(take(s, legalKeys(s)[0]!).state, "a2_gang")).state;
+  const left = runTrain(won).road!.tab!;
+  expect([won.run.gold, left < tab]).toEqual([0, true]);
+  /** The stops of the act's last row, as the train comes to it owing so much. */
+  const last = (owing: number): unknown[] => {
+    let x = between({ act: 2, train: { road: { tab: owing } } });
+    const at = x.run.map!.stops.find((y) => y.row === 9)!.id;
+    x.run.map = { ...x.run.map!, at, taken: [at] };
+    x.run.day = 10;
+    x = winFight(inFight(x, "a2_gang")).state;
+    for (let i = 0; i < 6 && x.run.day === 10; i++) x = take(x, legalKeys(x).find((k) => /^(skip|leave)/.test(k)) ?? legalKeys(x)[0]!).state;
+    return mapView(game, x.run)!.stops.filter((z) => z.row === 10).map((z) => [z.kind, z.name ?? null]);
+  };
+  expect(last(1000)).toEqual([["fight", expect.stringMatching(/Repossession men.*Company Store/)]]);
+  expect(last(1)).toEqual([["water", null]]);
+});
+
+// A promise: a bill of sale is collected as it says.
+it("the Devil takes the card his bill names, and a carriage, as Act 3 starts, and nothing before", () => {
+  const s = choose(dealWith("fire", { act: 2 }), "fire").state;
+  const [name] = bills(s);
+  const names = (x: GameState): string[] => deckCards(x.run).map((c) => game.content.cards[c.card]!.name);
+  const beaten = beatBoss(s).state;
+  const then = toNextAct(beaten);
+  expect([then.run.act, names(beaten).includes(name!), names(then).includes(name!), has(then).carriages - has(beaten).carriages, bills(then)]).toEqual([3, true, false, -1, []]);
+});
+
+// A promise: a fight that a stop starts or puts on the line, and a row that it skips.
+it("a fight won for a stop pays what the stop said, one asked for stands on every track and pays both its fittings, and a row jumped is behind her", () => {
+  const horses = winFight(choose(standing("unknown", { act: 3, stands: "a3-camp" }), "horses").state).state;
+  expect(horses.screen.screen === "reward" && horses.screen.later.flatMap((c) => (c.choice === "relicOf" ? [c.relics.length] : []))).toEqual([2]);
+
+  const asked = choose(standing("unknown", { act: 1, stands: "a1-desk" }), "ask").state;
+  const { stops, at } = asked.run.map!;
+  const onward = (id: string): readonly string[] => stops.find((x) => x.id === id)!.to;
+  const laid = stops.filter((x) => x.kind === "hard" && x.case === fight("a1_crossing")).map((x) => x.id);
+  const meets = (id: string): boolean => laid.some((x) => x === id) || (onward(id).length > 0 && onward(id).every(meets));
+  expect(onward(at!).every(meets)).toBe(true);
+  const there = cloneState(asked);
+  there.run.map = { ...there.run.map!, at: laid[0]!, taken: [...there.run.map!.taken, laid[0]!] };
+  expect(changed(there, winFight(inFight(there, "a1_crossing")).state).fittings).toBe(2);
+
+  const moon = standing("unknown", { act: 3, stands: "a3-moon" });
+  const rowOf = (x: GameState, id: string | null): number => x.run.map!.stops.find((y) => y.id === id)!.row;
+  const over = choose(moon, "jump").state;
+  expect(new Set(mapView(game, over.run)!.next.map((id) => rowOf(over, id)))).toEqual(new Set([rowOf(moon, moon.run.map!.at) + 2]));
+});
 
 // A stop walked past unanswered is a stop lost.
 it("nothing else is on the board until the stop is answered: no way on, no Berth", () => {

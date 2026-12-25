@@ -2,6 +2,7 @@
 
 import { expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
+import { legalAction } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import type { Act } from "../mechanics/types.ts";
 import { fightWith, gameWith } from "./helpers/own-cards.ts";
@@ -38,4 +39,25 @@ it.each<readonly [string, Game, readonly CardKey[], number, (s: GameState, hand:
   expect(trainIn(after, game).cars["1"]).toBe(hand[0]);
   expect(Object.keys(trainIn(after, game).cars).length).toBeGreaterThanOrEqual(loaded);
   expect(read(after, game).enc.piles.discard).not.toContain(cars[0]);
+});
+
+// 22 December, the random trains: a card laid over a carriage that can't be destroyed took its place, and that one was then
+// on no carriage and in no pile.
+it("no card takes the place of a carriage that can't be destroyed: none can be laid there, and one laid with the card that keeps it is discarded", () => {
+  const keeps = gameWith({ dining_car: { coupled: [{ do: "while", what: "safe", who: "all" }] } });
+  const fight = (cars: readonly CardKey[], hand: readonly CardKey[]) => fightWith(keeps, { hand, cars, fittings: ["swing_coupling"], energy: 9 });
+  for (const [cars, open] of [[["brace", "cowlossus"], [true, false]], [["brace", "sacred_cow"], [false, true]]] as const) {
+    const { s, hand } = fight(cars, ["headbutt"]);
+    expect([cars, [1, 2].map((on) => legalAction(keeps, s, `mech:train:lay:${hand[0]}@${on}`) !== null)]).toEqual([cars, open]);
+  }
+  const { s, hand, cars } = fight(["brace", "headbutt"], ["dining_car", "rivet_gun"]);
+  const after = act(s, `endTurn:${hand[0]}@1,${hand[1]}@2`, keeps).state;
+  expect([astray(after, keeps), trainIn(after, keeps).cars]).toEqual([[], { "1": hand[0], "2": cars[1] }]);
+});
+
+// 24 December, a played run: the ones laid after it were free by a card that the first had taken off the train.
+it("over the carriage that makes two lays free, the first of an end of the turn is free, and the one after it is paid for", () => {
+  const s = scene({ hand: ["headbutt", "brace"], cars: ["axle_grease+"], fittings: ["swing_coupling"], energy: 0, flatcars: 3 });
+  const [a, b] = read(s.s, s.game).enc.piles.hand.map((h) => h.uid);
+  expect([`${a}@2,${b}@3`, `${a}@1`, `${a}@1,${b}@2`].map((lays) => legalAction(s.game, s.s, `endTurn:${lays}`) !== null)).toEqual([true, true, false]);
 });

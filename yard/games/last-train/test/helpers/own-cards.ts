@@ -7,6 +7,7 @@ import { createCard, gainPlace, observe } from "../../../../packages/core/src/in
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { CARDS, CINDER, card, fight, fitting } from "../../content/keys.ts";
 import { KINDS, cardOf } from "../../mechanics/train/cards.ts";
+import { cardData } from "../../mechanics/train/data.ts";
 import type { Act, ByTier, Rule } from "../../mechanics/types.ts";
 import { at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
@@ -22,13 +23,16 @@ const both = (acts: readonly Act[]): ByTier<readonly Act[]> => [acts, acts];
 function ownCardDef(key: CardKey, o: Sides): CardDef {
   const { own, ...row } = CARDS[key];
   const kept = Object.fromEntries(Object.entries(own ?? {}).filter(([side]) => o[side as keyof typeof own] === undefined));
-  return cardOf(key, {
+  const def = cardOf(key, {
     ...row,
     ...(o.cost === undefined ? {} : { cost: [o.cost, o.cost] }),
     ...(o.played === undefined ? {} : { played: both(o.played) }),
     ...(o.coupled === undefined ? {} : { coupled: both(o.coupled) }),
     ...(Object.keys(kept).length === 0 ? {} : { own: kept }),
   });
+  // A card whose words the language refuses (train/shape.ts) does nothing in a fight, and a test of it would pass.
+  if (cardData(def) === null) throw new Error(`a test's own ${key} says what no card can say`);
+  return def;
 }
 
 /** The game with these kinds' sides and these fittings' rules in place of its own. */

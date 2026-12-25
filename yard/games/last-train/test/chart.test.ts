@@ -7,8 +7,8 @@ import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { fitting } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
-import { flatActs } from "../mechanics/types.ts";
-import { beatBoss, runTrain, take, toNextAct, walkTo, winFight } from "./helpers/chart-walk.ts";
+import { TRAIN, flatActs } from "../mechanics/types.ts";
+import { beatBoss, fightTrain, runTrain, take, toNextAct, walkTo, winFight } from "./helpers/chart-walk.ts";
 import { between, inFight } from "./helpers/road-stops.ts";
 
 /** The run as it opens, at the first switch: Buck's cards held out, no fight met yet. */
@@ -75,4 +75,15 @@ it("the Berth asks for its card on the chart and beside a card reward, never whi
   expect([paid.screen.queue.length, asks(run), asks(paid)]).toEqual([1, true, true]);
   for (const choice of ["bossRelic", "eliteRelic", "prizeRelic"] as const)
     expect(asks({ ...won, screen: { ...won.screen, queue: [{ choice, options: [fitting("ash_pan"), fitting("spark_arrestor")] }] } }), choice).toBe(false);
+});
+
+// 23 December, a whole run of the measuring player: the cows a run brings stood in the cab and nothing told of them, so the
+// page, which goes by what it is told, had them only once the turn was over.
+it("the cows a run brings to a fight, and those its fittings add, are told as it opens", () => {
+  for (const fittings of [[], ["salt_lick"]] as const) {
+    const s = between({ fittings, train: { cows: 2 } });
+    const { state, events } = take(s, keysOf(s).find((k) => k.startsWith("travel:"))!);
+    const told = events.reduce((n, e) => n + (e.e === "mech" && e.by === TRAIN && e.ev === "cab" ? e.n : 0), 0);
+    expect([told >= 2, told]).toEqual([true, fightTrain(state).cab]);
+  }
 });

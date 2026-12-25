@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { linesOf } from "../../../packages/lint/src/story/index.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
+import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string; readonly hook?: string };
 const ownerWords = JSON.parse(readFileSync(new URL("../bible/owner-words.json", import.meta.url), "utf8")) as readonly { readonly text: string; readonly said: string }[];
@@ -58,4 +59,14 @@ describe("the bosses", () => {
     expect(own.map((b) => story.scenes.find((s) => s.key === b.scene)!.title)).toEqual(["The Hangman Express", "The Company Town", "The Devil Himself"]);
     expect(new Set(story.spine.bosses.filter((b) => b.act === 3).map((b) => b.boss))).toEqual(new Set([story.spine.villain]));
   });
+});
+
+// The owner, LN304, LN308, LN310 and LN313: CowTrain is the railway and CowTrans has the roads and rails, and both are named
+// in play, not on the title alone: CowTrans by the first fight every run meets.
+it("CowTrain and CowTrans are each named in Act 1, and CowTrans as the first fight opens", () => {
+  const act1 = story.scenes.filter((s) => s.act === 1).flatMap((s) => linesOf(s).map((l) => l.text)).join("\n");
+  expect(act1).toMatch(/\bCowTrain\b/);
+  expect(act1).toMatch(/\bCowTrans\b/);
+  const first = FIGHT_KEYS.find((k) => fight(k) === game.content.acts[0].coldOpens[0])!;
+  expect(story.scenes.find((s) => s.key === FIGHTS[first].scene)!.opening!.text).toMatch(/\bCowTrans\b/);
 });
