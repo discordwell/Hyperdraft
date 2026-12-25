@@ -22,7 +22,7 @@ import type { CardGroup, CageCardEv, DareCardEv, Route, RouteRole, ScalesCount, 
 import type { Part } from "../../mechanics/cage/ops/family.ts";
 
 /** A word on a kind's face: a cage word (not `aimed`, which an aimed card leads with, nor `loud`, its last), core's `block`, `topdeck`, `scry` or a give-away, or one of the dare's bets. */
-export type OpWord = Exclude<CageCardEv, "aimed" | "loud"> | "block" | "topdeck" | "scry" | "giveAway" | DareCardEv;
+type OpWord = Exclude<CageCardEv, "aimed" | "loud"> | "block" | "topdeck" | "scry" | "giveAway" | DareCardEv;
 
 /** The pool file a card is written in (mechanics/cage/pool/<file>.ts). */
 export type PoolFile = "starter" | "plain" | "marks" | "show" | "volume" | "dread" | "crowd" | "build" | "giveaway" | "dares" | "nan";
@@ -369,19 +369,6 @@ export const SPIKES = {
 export type PartSkel = { readonly paths: readonly string[]; readonly builds: string };
 
 const G = "yard/games/beast";
-
-export const CONTRACT_PATHS: readonly string[] = [
-  `${G}/mechanics/types.ts`,
-  `${G}/mechanics/cage/kind.ts`,
-  `${G}/mechanics/cage/cards.ts`,
-  `${G}/mechanics/cage/ops/family.ts`,
-  `${G}/mechanics/cage/ops/index.ts`,
-  `${G}/content/pool/skeleton.ts`,
-  `${G}/test/pool/contract.test.ts`,
-  `${G}/test/pool/kit.ts`,
-];
-
-export const INTEGRATOR_PATHS: readonly string[] = [`${G}/bible/**`, `${G}/game.json`, `${G}/tsconfig.json`, `${G}/test/plan.test.ts`, `${G}/test/promises.test.ts`, `${G}/test/rules-file.test.ts`, `${G}/test/story.test.ts`];
 
 const family = (f: string, file: PoolFile): readonly string[] => [`${G}/mechanics/cage/pool/${file}.ts`, `${G}/mechanics/cage/ops/${f}.ts`, `${G}/test/pool/${f}.test.ts`];
 

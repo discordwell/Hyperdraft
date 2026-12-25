@@ -329,7 +329,7 @@ export type BuiltCardEv =
   | "barsByPush" | "drawByHeads" | "barsByClasses"
   | "runNow" | "shutNow" | "lockOne" | "dared";
 /** The probe's words, which rules.ts, words.ts and value.ts say case by case (the part P-rules'). */
-export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
+const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
   "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
   "loud", "scareLoose", "bars", "hype", "draw", "calm", "barsByCalm", "drawByCalm",
   "scaffold", "echo", "wild", "amp", "megaphone", "louder",
@@ -864,8 +864,7 @@ export type CardInfo = { readonly uid: number; readonly kind: string; /** Its na
 
 /**
  * The rules' port onto the fight: the one way `cage/rules.ts` reads and writes the encounter. `cage/port.ts` gives the
- * real port over core's verbs, made for one card (the source of its Fright) or for none; the rules' tests give a fake
- * room (test/helpers/fake-room.ts).
+ * real port over core's verbs, made for one card (the source of its Fright) or for none.
  */
 export type CagePort = {
   /** The things on the board, loose and in the cage alike, in board order. */

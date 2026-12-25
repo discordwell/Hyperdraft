@@ -1,7 +1,7 @@
 // Brings bible/rules.json's sentences back to what the game says (A1), over core's `syncRules`: each module rule's
 // sentence as the game's tuning plays it, and each promise's as the plan says it. A rule's kind, examples and edge, and
 // which rules and examples keep a promise, are the file's own. It writes nothing and exits 1 on any of `syncRules`'
-// faults. test/rules-file.test.ts holds the file equal to what this writes.
+// faults. test/rules.test.ts holds the file equal to what this writes.
 //
 //   node games/beast/bible/sync-rules.ts           rewrite the file
 //   node games/beast/bible/sync-rules.ts --check   exit 1 if the file would change, writing nothing

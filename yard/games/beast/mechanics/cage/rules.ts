@@ -1,7 +1,6 @@
 // The cage's rules as pure functions on a port (synthesis 20.1, item 2): every card word's act, the run-in, the end of
-// the turn (shut, hold or burst), the turn's start. They read and write the fight only through `CagePort`, so the rules
-// unit proves every promise of the cage on a fake room (test/helpers/fake-room.ts) before the module wires them to the
-// engine (`cage/index.ts`, `cage/port.ts`). Owned by the T4 unit "rules".
+// the turn (shut, hold or burst), the turn's start. They read and write the fight only through `CagePort`; the module
+// wires them to the engine (`cage/index.ts`, `cage/port.ts`).
 //
 // Where the synthesis leaves a case open, these follow `synthesis/sim.py`: Rattle the Bars, Everybody Back In and Cornered
 // round down; a burst leaves a thing at half its nerve rounded down. Peer Pressure rounds down as every other share does,
@@ -943,7 +942,7 @@ export function breakBars(s: CageState, port: CagePort, by: number, amount: numb
  * this list and the families' (`statusNames`: Jittery, On Camera, Creeped Out, Special Guest), and the word's tip names
  * them from it (wiki/terms.ts; TT-0.4). 2026-12-22: the owner's round made "mark" the word for all eight.
  */
-export const STATUS_LIST: readonly { readonly name: string; readonly on: (s: CageState, th: ThingView) => boolean }[] = [
+const STATUS_LIST: readonly { readonly name: string; readonly on: (s: CageState, th: ThingView) => boolean }[] = [
   { name: "harder hits", on: (s, th) => (s.cornered[key(th.uid)] ?? 0) > 0 },
   { name: "Jumpy", on: (s, th) => s.spooked.includes(th.uid) },
   { name: "Starstruck", on: (_s, th) => th.stars > 0 },

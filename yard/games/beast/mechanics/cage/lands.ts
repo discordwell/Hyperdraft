@@ -1,6 +1,6 @@
 // What a card of the hand lands on a thing, were it played now (as asked, 2026-12-24): the card played whole on a copy by the engine itself, and all the Fright that thing gets of it, its Loud and
 // what waited for the card (Chills, chalk, a trophy) among it. The card's words (words.ts) say this number, so a face
-// and the fight cannot differ; test/lands.test.ts holds every card of the pool to it.
+// and the fight cannot differ; test/cards.test.ts holds every card of the pool to it.
 
 import type { CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, chooseCard, cloneState, doneChoosing, encSim, faceNow, needsTarget, playCard, redrawPiles, targetsOf } from "../../../../packages/core/src/index.ts";

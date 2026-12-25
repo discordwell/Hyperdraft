@@ -57,7 +57,7 @@ import { PREFIX } from "../keys.ts";
 import { hitOf, waitOf } from "../things.ts";
 
 /** Act 2's kinds, by key: the enemy id is `beast_a2_<key>`. */
-export const ACT_TWO_THING_KEYS = [
+const ACT_TWO_THING_KEYS = [
   "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "vents", "white", "quiet", "scp_914", "copy", "scp_049", "patient", "scp_106", "director", "scp_1471", "scp_3199", "gull", "suit",
   "robot", "brass", "ink", "grub", "hawk", "hider", "snake", "balloons", "chair", "third_chair",
 ] as const;

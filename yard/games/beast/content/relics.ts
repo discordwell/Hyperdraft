@@ -33,7 +33,7 @@ export type Trophy = { readonly name: string; readonly rarity: RelicRarity; read
 /**
  * The second half of a pair that breaks the game (2026-12-23, the coordinator: such a pair stays as strong as it is, and
  * "the two halves are met in different acts"). Act 1 has the first halves: Funhouse Mirror, Double or Nothing, Whistle and The
- * Padded Cage, Broken Heater, Patchwork Bear and Duct Tape. test/trophy-plain.test.ts keeps the pairs apart.
+ * Padded Cage, Broken Heater, Patchwork Bear and Duct Tape.
  */
 const FROM_ACT_2: readonly ActNo[] = [2, 3];
 /** Only what the Deep Cells' boss leaves (2026-12-25): the hawk is met loose in the Offices, and whom a run has met is offered to it no more. */
@@ -306,7 +306,7 @@ export const RELICS: readonly RelicDef[] = TROPHY_KEYS.map(relicDefOf);
  * The storeroom's ten (synthesis 6; LN125, LN364): the trophies the run's first choice draws `LOCKER_DRAWS` of (core
  * `FirstChoice.drawRelics`; A3 r2). 2026-12-23, the coordinator: here only what does something with the
  * cards he starts with, for a player whose three held Icicles found it "does nothing at all with starting
- * cards" (test/nan-first.test.ts plays each of the ten with the starting deck). The same day: plain, useful things,
+ * cards" (test/trophies.test.ts plays each of the ten with the starting deck). The same day: plain, useful things,
  * "none of them half of a pair". Funhouse Mirror and Folding Fence, which make more of every other head, left it for the
  * Tickle Monster and the Stunt Mat.
  */

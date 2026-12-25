@@ -1,8 +1,7 @@
 // The registry of the pool's families (A3 r1's contract, 2026-12-17; the run's results/A3/r1/p1/contract.md): every
 // family in the order the cage calls them, which family builds each pool word, each family's fight state, and each point
 // of the cage's rules folded through every family. The contract's file: no part writes it (ops/family.ts says how a
-// family reaches each reader). test/pool/contract.test.ts holds the registry whole: every pool word has one family, and
-// it is the family `POOL_WORDS` names.
+// family reaches each reader).
 
 import type { CountDef, EncSim, Game, RunState } from "../../../../../packages/core/src/index.ts";
 import type { CagePort, CageState, FamStates, PoolCardEv, RuleCtx, ScalesCount, ThingView, Trophies, TrophyKey } from "../../types.ts";
@@ -26,7 +25,7 @@ import { volume } from "./volume.ts";
 
 // The registry is read when it is first used, never as it loads: a family imports it (famOf, at, acts), so where a reader
 // imports a family first, this file loads while that family is still loading, and a list made here then would hold
-// nothing in that family's place (test/pool/contract.test.ts, "the registry's load order").
+// nothing in that family's place.
 let all: readonly Family[] | undefined;
 let byWord: ReadonlyMap<string, Family> | undefined;
 

@@ -2,7 +2,7 @@
 // something and what each would give, all of it, were its card played now; a family's words are its own (ops/family.ts
 // `Family.now`). A card's Fright is not counted here: the engine plays it (lands.ts). words.ts says the numbers on the
 // face and hands them to the page for a narrow face's chips (`CageView.now`). Each reads the fight as its word starts
-// (core `partsNow`), through the rules' kit, as its act reads it (rules.ts `applyCardEv`); test/now.test.ts holds every
+// (core `partsNow`), through the rules' kit, as its act reads it (rules.ts `applyCardEv`); test/cards.test.ts holds every
 // card's number to what playing it gives.
 
 import type { CardFace, CardNow, EncSim, EnemyUid, Op } from "../../../../packages/core/src/index.ts";

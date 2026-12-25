@@ -234,7 +234,7 @@ function cardFaults(def: CardDef): MechFault[] {
  * The search reads it after the turn's end and the things' turn, with the cage empty (core `Mechanic.value`; LN354): T5
  * r7 took out the half of an open dare's forfeit it forgave while the cage held as many as its bet, a cage no leaf sees.
  */
-export function dareValue(es: EncSim, d: DareState, runWorth = 1): number {
+function dareValue(es: EncSim, d: DareState, runWorth = 1): number {
   const marks = turnMarks(es);
   const free = es.enc.outcome === "victory" && lastFight(es);
   let v = free ? 0 : -d.due.reduce((a, n) => a + n, 0);
@@ -253,7 +253,7 @@ const TIGHT_SHARE = 0.35;
  * looker-rules finding 6): the Stunt Mat the half of each lost dare's forfeit it spares, Prize Budget its price (less than
  * nothing: its draw is the cage's half, cage-side.ts). 0 for any other relic.
  */
-export function dareRelicWorth(game: Game, relic: RelicId): number {
+function dareRelicWorth(game: Game, relic: RelicId): number {
   const t = dareTuning(game);
   const lost = DARES_A_FIGHT * (1 - WON_SHARE);
   if (relic === trophyId("stunt_mat")) return Math.round((t.forfeit - Math.floor(t.forfeit / 2)) * lost * 10) / 10;
@@ -304,7 +304,7 @@ function setOpen(es: EncSim, d: DareState, n: number): void {
  * forfeit. A dare card raises it; the door that judges a dare, at the turn's end, lowers it; taken away, the forfeits it
  * would have billed do not land at the next turn's start. It is no core mechanic's (the dare is the risk module).
  */
-export const DARE_COUNTS: readonly CountDef[] = [
+const DARE_COUNTS: readonly CountDef[] = [
   {
     id: "dares",
     name: "open dares",
@@ -445,7 +445,7 @@ const LANDS_SAID: Readonly<Record<NonNullable<DareView["lands"]>, string>> = {
 };
 
 /** The text game's lines for the dare's view. */
-export function dareNarrate(view: Json, words: Words): readonly string[] {
+function dareNarrate(view: Json, words: Words): readonly string[] {
   const v = view as unknown as DareView;
   const money = moneyWord(words);
   const lines: string[] = [];
@@ -473,12 +473,12 @@ const TELLS: Readonly<Record<DareEvent, (n: number) => string>> = {
 };
 
 /** The dare's line for one of its events. */
-export function dareTell(ev: MechEvent): string | null {
+function dareTell(ev: MechEvent): string | null {
   return ev.by === DARE && ev.ev in TELLS ? TELLS[ev.ev as DareEvent](ev.n) : null;
 }
 
 /** What the run owes, as the run line says it: "owes a forfeit: 7"; null for nothing. */
-export function owedText(r: DareRun | null): string | null {
+function owedText(r: DareRun | null): string | null {
   const owed = r?.owed ?? [];
   if (owed.length === 0) return null;
   if (owed.length === 1) return `owes a forfeit: ${owed[0]}`;
@@ -500,7 +500,7 @@ export function owedText(r: DareRun | null): string | null {
  * up and Loud say 26) holds within `cards.words`. The step every dare follows is the rule `dare.step`'s and the open
  * dare's chip's, not the card's (the check's own fix: a rule every card of its kind follows belongs in the rules).
  */
-export function betText(ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt): string {
+function betText(ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt): string {
   // A word the dare does not hear is `check`'s fault to report; its clause names it as it is.
   if (!isBet(ev)) return `say "${ev}" to the dare`;
   const t = at === undefined ? DARE_TUNING : dareTuning(at.game);
@@ -512,7 +512,7 @@ export function betText(ev: string, n: Amount, said: (noun: (n: number) => strin
 }
 
 /** The Stunt Mat's words, from the rule it reads (TT-0.3); Prize Budget's are its cage half's (cage-side.ts). */
-export function dareRelicText(_game: Game, relic: Pick<RelicDef, "id">): string | null {
+function dareRelicText(_game: Game, relic: Pick<RelicDef, "id">): string | null {
   if (relic.id === trophyId("stunt_mat")) return `${plainSaid("stunt_mat")} A lost dare costs half as much health.`;
   return null;
 }

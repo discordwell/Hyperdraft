@@ -1,6 +1,6 @@
 // Act 3's things (A4, the acts rough, the act-three author, 2026-12-19): every kind the Yard's story shows (story 7.3;
 // bible/story.ts `act3`), its last boss among them (LN196, LN197). None of the probe's eight stands in the Yard: each
-// room's things are its own, each a figure of its own for the art plan (`ACT_THREE_CAST` in act3/index.ts).
+// room's things are its own, each a figure of its own.
 //
 // Numbers are drafts (A6 tunes them), at Act 3's size (synthesis 12.5; players/sizes.ts `ACT_SIZES[3]`): a thing's nerve
 // and push 1.7 times the Act 1 thing it is drawn from, its hits three tenths harder, rounded. Each line's comment names
@@ -79,7 +79,7 @@ import { ringSays } from "../../mechanics/cage/ring.ts";
 import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
 
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
-export const ACT_THREE_THING_KEYS = [
+const ACT_THREE_THING_KEYS = [
   "kennel_dog", "crawler", "fence_walker", "big_moth", "storm_arm", "gate_guard", "extra_dog", "pole", "runner",
   "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "gate_chains", "gate_fire", "scp_2317", "scp_3125", "spider", "terminal", "portal", "scrap",
   "squid", "corgi", "goat", "gator", "truck", "crab",
@@ -172,13 +172,13 @@ export const ELITE_TURN = 250;
  * shuts him in: in 63 of those fights he stood at 1 nerve on 35 turns, each asking for one more scare and nothing else.
  */
 export const DOOR_SWINGS = 65;
-export const ALL_ONE = 75;
+const ALL_ONE = 75;
 /**
  * How much harder each door in his coat the Doorman Unlocked reaches through makes his hits than the one before (mechanics/cage/ring.ts): 4, 8, 12
  * and so on. 2026-12-22, in the place of his nerve in three parts: 19 of 22 fights at 45 health or more were won without the
  * parts and 17 with them, for about 3 health less, and nobody ran out of a part in one turn.
  */
-export const KEY_STEP = 4;
+const KEY_STEP = 4;
 /**
  * What a burst does to him, in either form (2026-12-22; the coordinator: "each time he is out of a cage again he is worse,
  * for good" and "what comes back is less each time"). A deck with few bars ran him in, burst the cage and met him at half
