@@ -875,10 +875,10 @@ describe("Act 3's rooms", () => {
     const razor = (x: GameState) => seen(x).enemies.find((e) => e.name === "The Barber")!.intent?.text;
     const lifted = (x: GameState, shoes: string) => act(x, legalActions(game, x).find((l) => l.action.t === "answer" && l.key.includes(`e${seen(x).enemies.find((e) => e.name === shoes)!.uid}`))!.key);
 
-    it("the razor takes 5 more for each of his friends who is up, and less once you've beaten one; the bishop and Ashworth are none", () => {
+    it("the razor takes 5 more for each of his friends who is up, and less once you've beaten one; Ashworth is none, and the bishop takes 5 off it", () => {
       const s = start("five_chairs", PUNCH);
       const [judge, bishop] = [lifted(s, "Buckled Shoes"), lifted(s, "Red Sandals")];
-      expect([razor(s), razor(judge), razor(bishop), razor(lifted(s, "Gray Spats"))]).toEqual(["A Close Shave 10", "A Close Shave 15", "A Close Shave 10", "A Close Shave 10"]);
+      expect([razor(s), razor(judge), razor(bishop), razor(lifted(s, "Gray Spats"))]).toEqual(["A Close Shave 10", "A Close Shave 15", "A Close Shave 5", "A Close Shave 10"]);
       let t = act(lifted(judge, "Crocodile Shoes"), "endTurn:");
       const up = Object.values(UNDER).slice(0, 3).filter((n) => names(t).includes(n));
       expect(razor(t)).toBe(`A Close Shave ${10 + 5 * up.length}`);
@@ -902,19 +902,9 @@ describe("Act 3's rooms", () => {
       }
     });
 
-    it("the bishop forgives you after the razor, and the screen says so while you still have a choice", () => {
-      let s = start("five_chairs", SWEEP, [], 60);
-      const chair = seen(s).enemies.find((e) => e.name === "Red Sandals")!.uid;
-      s = act(act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.key.includes(`e${chair}`))!.key), "endTurn:");
-      const shown = seen(s);
-      const bishop = shown.enemies.find((e) => e.name === "Bishop Carrow")!;
-      expect([bishop.intent?.text, bishop.intent?.nothing]).toEqual(["Forgives You: heals 5", null]);
-      expect(act(s, "endTurn:").run.hp).toBe(s.run.hp - shown.incoming.afterBlock + 5);
-    });
-
-    // Nothing gets better by staying in a fight that is won (the owner, 2026-12-24, ADDENDUM-487): on Hard he heals nobody.
-    it("on Hard, with the bishop up, every head shows a lighter blow, that is what lands, and nobody is healed", () => {
-      const s = start("five_chairs", SWEEP, [], 60, [], "hard");
+    // Nothing gets better by staying in a fight that is won (the owner, 2026-12-24, ADDENDUM-487): he heals nobody.
+    it.each(["regular", "hard"] as const)("with the bishop up, every head shows a lighter blow, that is what lands, and nobody is healed: %s", (difficulty) => {
+      const s = start("five_chairs", SWEEP, [], 60, [], difficulty);
       // Both with one towel lifted, so that the same men get up: his, or Ashworth's.
       const [without, withHim] = [lifted(s, "Gray Spats"), lifted(s, "Red Sandals")];
       expect(Number(/\d+/.exec(razor(withHim)!)![0])).toBeLessThan(Number(/\d+/.exec(razor(without)!)![0]));
