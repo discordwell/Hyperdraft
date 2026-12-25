@@ -41,6 +41,10 @@ export const TOWN: Readonly<Record<Area, Readonly<Record<string, Piece>>>> = {
     schoolhouse: { kind: "low", w: 460, h: 323, foot: 312, window: [284, 215, 89, 58], lit: new URL("./town/village/schoolhouse.webp", import.meta.url).href, dark: new URL("./town/village/schoolhouse.dark.webp", import.meta.url).href },
     rock: { kind: "low", w: 485, h: 256, foot: 245, window: [219, 144, 89, 59], lit: new URL("./town/village/rock.webp", import.meta.url).href, dark: new URL("./town/village/rock.dark.webp", import.meta.url).href },
     barn: { kind: "low", w: 518, h: 236, foot: 225, window: [107, 145, 81, 55], lit: new URL("./town/village/barn.webp", import.meta.url).href, dark: new URL("./town/village/barn.dark.webp", import.meta.url).href },
+    bakery: { kind: "tall", w: 403, h: 334, foot: 323, window: [186, 222, 65, 44], lit: new URL("./town/village/bakery.webp", import.meta.url).href, dark: new URL("./town/village/bakery.dark.webp", import.meta.url).href },
+    bridgehouse: { kind: "tall", w: 472, h: 332, foot: 320, window: [95, 224, 65, 42], lit: new URL("./town/village/bridgehouse.webp", import.meta.url).href, dark: new URL("./town/village/bridgehouse.dark.webp", import.meta.url).href },
+    jutting: { kind: "tall", w: 399, h: 341, foot: 330, window: [144, 234, 66, 43], lit: new URL("./town/village/jutting.webp", import.meta.url).href, dark: new URL("./town/village/jutting.dark.webp", import.meta.url).href },
+    loftmill: { kind: "tall", w: 426, h: 354, foot: 342, window: [186, 249, 63, 42], lit: new URL("./town/village/loftmill.webp", import.meta.url).href, dark: new URL("./town/village/loftmill.dark.webp", import.meta.url).href },
   },
   suburb: {
     ranch: { kind: "low", w: 490, h: 196, foot: 184, window: [308, 96, 95, 43], lit: new URL("./town/suburb/ranch.webp", import.meta.url).href, dark: new URL("./town/suburb/ranch.dark.webp", import.meta.url).href },
@@ -72,6 +76,10 @@ export const TOWN: Readonly<Record<Area, Readonly<Record<string, Piece>>>> = {
     porthole: { kind: "low", w: 485, h: 199, foot: 188, window: [243, 82, 120, 69], lit: new URL("./town/suburb/porthole.webp", import.meta.url).href, dark: new URL("./town/suburb/porthole.dark.webp", import.meta.url).href },
     twobox: { kind: "low", w: 487, h: 200, foot: 189, window: [297, 84, 85, 75], lit: new URL("./town/suburb/twobox.webp", import.meta.url).href, dark: new URL("./town/suburb/twobox.dark.webp", import.meta.url).href },
     chimney: { kind: "low", w: 490, h: 243, foot: 232, window: [295, 139, 104, 59], lit: new URL("./town/suburb/chimney.webp", import.meta.url).href, dark: new URL("./town/suburb/chimney.dark.webp", import.meta.url).href },
+    balcony: { kind: "tall", w: 422, h: 298, foot: 287, window: [126, 189, 103, 47], lit: new URL("./town/suburb/balcony.webp", import.meta.url).href, dark: new URL("./town/suburb/balcony.dark.webp", import.meta.url).href },
+    outstairs: { kind: "tall", w: 415, h: 316, foot: 305, window: [102, 207, 86, 48], lit: new URL("./town/suburb/outstairs.webp", import.meta.url).href, dark: new URL("./town/suburb/outstairs.dark.webp", import.meta.url).href },
+    joined: { kind: "tall", w: 449, h: 306, foot: 294, window: [320, 194, 61, 38], lit: new URL("./town/suburb/joined.webp", import.meta.url).href, dark: new URL("./town/suburb/joined.dark.webp", import.meta.url).href },
+    windows: { kind: "tall", w: 445, h: 319, foot: 307, window: [105, 207, 111, 49], lit: new URL("./town/suburb/windows.webp", import.meta.url).href, dark: new URL("./town/suburb/windows.dark.webp", import.meta.url).href },
   },
   city: {
     corner: { kind: "low", w: 446, h: 261, foot: 250, window: [233, 122, 99, 79], lit: new URL("./town/city/corner.webp", import.meta.url).href, dark: new URL("./town/city/corner.dark.webp", import.meta.url).href },
@@ -106,5 +114,9 @@ export const TOWN: Readonly<Record<Area, Readonly<Record<string, Piece>>>> = {
     noodles: { kind: "low", w: 484, h: 346, foot: 334, window: [247, 222, 122, 73], lit: new URL("./town/city/noodles.webp", import.meta.url).href, dark: new URL("./town/city/noodles.dark.webp", import.meta.url).href },
     container: { kind: "low", w: 472, h: 259, foot: 248, window: [256, 120, 117, 78], lit: new URL("./town/city/container.webp", import.meta.url).href, dark: new URL("./town/city/container.dark.webp", import.meta.url).href },
     barber: { kind: "low", w: 456, h: 277, foot: 266, window: [248, 138, 126, 77], lit: new URL("./town/city/barber.webp", import.meta.url).href, dark: new URL("./town/city/barber.dark.webp", import.meta.url).href },
+    firestation: { kind: "tall", w: 361, h: 331, foot: 320, window: [209, 237, 70, 49], lit: new URL("./town/city/firestation.webp", import.meta.url).href, dark: new URL("./town/city/firestation.dark.webp", import.meta.url).href },
+    bay: { kind: "tall", w: 323, h: 324, foot: 312, window: [150, 222, 96, 52], lit: new URL("./town/city/bay.webp", import.meta.url).href, dark: new URL("./town/city/bay.dark.webp", import.meta.url).href },
+    cinema: { kind: "tall", w: 360, h: 314, foot: 302, window: [125, 222, 114, 55], lit: new URL("./town/city/cinema.webp", import.meta.url).href, dark: new URL("./town/city/cinema.dark.webp", import.meta.url).href },
+    printing: { kind: "tall", w: 377, h: 338, foot: 327, window: [84, 243, 133, 55], lit: new URL("./town/city/printing.webp", import.meta.url).href, dark: new URL("./town/city/printing.dark.webp", import.meta.url).href },
   },
 };
