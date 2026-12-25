@@ -7,7 +7,7 @@
 //   as good as it is, and a poor card costs her a good one;
 // - Finders Keepers (Lost Property) holds the dearest card left in her hand each turn of a fight until she plays it. From then
 //   on it is back in her hand every turn of that fight, at what it costs, and goes off once more for every turn it waited, five
-//   at most; coin and health it pays once. It lets go with the fight, so nobody winds a card up in one that is won for the next;
+//   at most; coin, health and a Fix it gives once. It lets go with the fight, so nobody winds a card up in one that is won for the next;
 // - the Stamp of Approval (the Inspector) makes over the line of a fight's first turn as that turn ends, whether she lands it
 //   or rides on with it: its first two cards are copies of its last trick from then on, in her next hand, and the last five he
 //   made are free. A deck of the same size, more and more of it the one trick, so the cards to begin on are the ones to be rid
@@ -117,11 +117,13 @@ export function takesLeft(es: EncSim, s: LineState): void {
   if (turns !== same?.turns) partDid(es, "finders_keepers", turns);
 }
 
-/** What a card does as it is played: all of it once more for each turn it waited. A Bailiff it calls is called once, and words of its own that only pay coin or health (`pays`) do that once: a card wound up in a won fight paid as many times over for nothing. */
-export function waited(s: LineState, card: CardUid, effect: Effect, pays: boolean): Effect {
+/** The word a card joins the line by for each turn it waited. */
+export const WAITED = "waited";
+/** What a card does as it is played: all of it once more for each turn it waited. A Bailiff it calls is called once, and it joins the line as one that waited (`LineCard.waited`), which gives no coin, health or Fix again: a card wound up in a won fight paid as many times over for nothing. */
+export function waited(s: LineState, card: CardUid, effect: Effect): Effect {
   const w = s.company.waits ?? null;
   if (w === null || w.uid !== (card as number)) return effect;
-  const more = effect.filter((op) => !(op.op === "mech" && (op.id === DEBT || (pays && op.ev === "fx"))));
+  const more = effect.filter((op) => !(op.op === "mech" && op.id === DEBT)).map((op) => (op.op === "mech" && op.ev === "trick" ? { ...op, ev: WAITED } : op));
   return [...effect, ...Array.from({ length: w.turns }, () => more).flat()];
 }
 
