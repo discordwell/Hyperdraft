@@ -43,7 +43,7 @@ import { BARE, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, readsOf, stopsOpen } from "./grid.tsx";
 import { GODS_SLIP, offerHigh, Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
 import type { Beaten, Kind, Model, PagesBetween, PlacePaid, Shape, SkateObs } from "./shape.tsx";
-import { PRINTS, isDown } from "./fall.tsx";
+import { fallPicture, isDown } from "./fall.tsx";
 import { DROP, TERM, ZONE, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { ShelfCard, ShopRead, Size } from "./shop.tsx";
 import type { Owned } from "./her-board.tsx";
@@ -393,9 +393,9 @@ const NO_CUT: readonly Kind[] = [];
 
 /** How large a beaten boss lies beside its name on a desk's page. A phone's has room for his name alone: his picture was a page of its own a moment ago (fall.tsx). */
 const FELLED = 240;
-/** One painted as he lies (`felled.<foe>`, fetched with the rest of a run's pictures): how high, as a share of that, over the edges of his room. */
+/** One painted as he lies, cut out (fall.tsx `fallPicture`): how high, as a share of that, over the edges of his room. */
 const PAINTED = 0.62;
-/** One painted with all that is round it hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. */
+/** One painted with all that is round him hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. */
 const PRINT = { tall: 0.84, up: 0.13 } as const;
 
 /**
@@ -404,10 +404,10 @@ const PRINT = { tall: 0.84, up: 0.13 } as const;
  * fetching here. Whoever has no standing pose either is knocked off his feet as he is cut out for the map.
  */
 function Felled(props: { readonly enemy: string }) {
-  // By the figure he is, whichever way he fought.
-  const who = looksLike(props.enemy), px = FELLED, { picture } = useStore().game.art, painted = picture(`felled/${who}`);
+  // Who has no painting of it lies there by the figure he is, whichever way he fought.
+  const who = looksLike(props.enemy), px = FELLED, { art } = useStore().game, { picture } = art, fell = fallPicture(art, props.enemy), painted = fell === null ? null : picture(fell.key);
   const standing = `char/${who}/idle`, stands = picture(standing);
-  if (painted !== null && PRINTS.has(who)) {
+  if (painted !== null && fell!.as !== "cut") {
     const tall = Math.round(px * PRINT.tall), over = (tall - px * 0.44) / 2, up = tall * PRINT.up;
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, marginRight: px * 0.05 }}>

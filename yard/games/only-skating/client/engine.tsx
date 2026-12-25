@@ -65,17 +65,22 @@ const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name
 
 const runOf = (setup: { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null }, profile: Profile): RunSetup => ({ seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
 
-const nameOf = (obs: Shape["obs"], key: ActionKey): string => obs.endTurnNames?.[key] ?? spokenName(obs, key as string);
+/**
+ * What an action is called. What the gods offer goes by its name alone: its price is a sentence or two, which no "for" goes before.
+ * Regression (2026-12-25): the page of a kept run said "Regrowth, for Land 4 grinds in one line".
+ */
+const nameOf = (obs: Shape["obs"], key: ActionKey): string => obs.endTurnNames?.[key] ?? offeredName(obs, key) ?? spokenName(obs, key as string);
+const offeredName = ({ screen }: Shape["obs"], key: ActionKey): string | null => ("hub" in screen ? (screen.hub?.find((h) => (h.key as string) === (key as string))?.name ?? null) : null);
 
 const told = (does: string, did = does): Did => ({ do: does, did, done: did });
 /** The ways out of a choice, and the last skate, which are no orders the shell can turn. */
 const TOLD: Readonly<Record<string, Did>> = { "Done fixing": told("finish fixing", "finished fixing"), "That is all": told("put no more on top"), "Skate with her": told("skate with her", "skated with her") };
 
-/** What she did by a step, for UNDO's words, where its name does not turn into that by itself (packages/shell/src/session/did.ts): a god's gift is named with its price, a card sent up is "On top Ollie", and a scry names every card it kept. */
+/** What she did by a step, for UNDO's words, where its name does not turn into that by itself (packages/shell/src/session/did.ts): a card sent up is "On top Ollie", and a scry names every card it kept. */
 export function did(obs: Shape["obs"], key: ActionKey): Did | null {
   const hub = readHub(key as string), name = nameOf(obs, key);
   if (hub?.t === "walk") return told("walk on", "walked on");
-  if (hub?.t === "take") return ((gift) => ({ do: `take ${gift}`, did: `took ${gift}`, done: `taken ${gift}` }))(name.split(", for ")[0]!);
+  if (hub?.t === "take") return { do: `take ${name}`, did: `took ${name}`, done: `taken ${name}` };
   if ((key as string).startsWith("scryPlace")) return told("scry", "scried");
   return name.startsWith("On top ") ? told(`put ${name.slice("On top ".length)} on top`) : (TOLD[name] ?? null);
 }

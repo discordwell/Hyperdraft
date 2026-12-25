@@ -159,7 +159,7 @@ export const art: ArtTable = {
   },
   // A page is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
   // A card says where its own is (middles.ts).
-  middle: (key) => (/^(scene|panel)\//.test(key) ? sceneMiddle(key) : key.startsWith("card/") ? cardMiddle(key) : null),
+  middle: (key) => (/^(scene|panel|felled)\//.test(key) ? sceneMiddle(key) : key.startsWith("card/") ? cardMiddle(key) : null),
 };
 
 /**

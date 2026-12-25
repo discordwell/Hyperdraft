@@ -106,12 +106,14 @@ it("a card the page gives the focus back to comes up for the keys, and not for o
   expect(lies.at).toBe(0);
 });
 
-// Regression (a machine that fidgets, 2026-12-24): a card pressed while three more came was still on its way aside for them, and
-// the one that was to stand there was picked up in its place, and played.
-it("a mouse that comes onto the hand is on the card it sees there, though that one is on its way to another place", async () => {
+// Regression (a machine that fidgets, 2026-12-24; somebody's first run won, 2026-12-25): Powerslide+ was pressed in a hand of ten and
+// Body Armour+ beside it was played. The row was still on its way, for cards that came or for the one the mouse had just left, and
+// the press went to the card that was to stand there.
+it("a mouse picks up the card it presses, at its middle and at both edges in sight, while the others go aside or come", async () => {
   let on!: ReturnType<typeof useHandOn>, lies!: HandLies, holds!: (cards: readonly number[]) => void;
+  const ten = Array.from({ length: 10 }, (_, i) => i + 1);
   const Hand = () => {
-    const [cards, setCards] = useState<readonly number[]>([1, 2, 3]);
+    const [cards, setCards] = useState<readonly number[]>(ten);
     holds = setCards;
     on = useHandOn();
     on.zone.ref.current = ZONE;
@@ -119,20 +121,46 @@ it("a mouse that comes onto the hand is on the card it sees there, though that o
     return null;
   };
   await mounted(<Hand />);
-  const { x, w } = lies.row.spots[2]!;
-  await act(async () => holds([1, 2, 3, 4, 5, 6]));
   class Place {
+    readonly uid: number;
+    constructor(uid: number) {
+      this.uid = uid;
+    }
     closest = () => this;
-    getAttribute = () => "3";
+    getAttribute = () => String(this.uid);
   }
   vi.stubGlobal("Element", Place);
-  const mouse = (target: unknown) => ({ pointerType: "mouse", clientX: x + w * 0.7, target }) as unknown as PointerEvent;
-  // Where the third was, another is to stand.
-  expect(lies.under(mouse(null), false)).toBeGreaterThan(3);
-  expect(lies.under(mouse(new Place()), false)).toBe(3);
-  await act(async () => (on.zone.onPointerEnter(mouse(new Place())), on.zone.onPointerMove(mouse(new Place()))));
-  expect(lies.row.uids[lies.at]).toBe(3);
-  expect(lies.under(mouse(new Place()), false)).toBe(3);
+  type Drawn = ReadonlyMap<number, { readonly x: number; readonly w: number }>;
+  const drawn = (): Drawn => new Map(lies.row.uids.map((uid, i) => [uid, i === lies.at ? lies.way! : { x: lies.row.spots[i]!.x + (lies.way?.by[i] ?? 0), w: lies.row.spots[i]!.w }]));
+  /** The row as the page draws it `share` of the way from one to the next, the card `up` over the others, and which is seen at `x`. */
+  const between = (a: Drawn, b: Drawn, share: number): Drawn => new Map([...a].map(([uid, p]) => [uid, { x: p.x + (b.get(uid)!.x - p.x) * share, w: p.w + (b.get(uid)!.w - p.w) * share }]));
+  const seen = (row: Drawn, up: number | null, x: number) => [...row].filter(([, p]) => x >= p.x && x < p.x + p.w).map(([uid]) => uid).reduce<number | null>((top, uid) => (top !== null && top === up ? top : uid), null);
+  const mouse = (row: Drawn, up: number | null, x: number) => ((uid) => ({ pointerType: "mouse", clientX: x, target: uid === null ? null : new Place(uid) }) as unknown as PointerEvent)(seen(row, up, x));
+  /** Presses each card where it is seen, the hand trembling as it comes down, and tells what was picked up. */
+  const presses = async (row: Drawn, up: number | null, again: () => Promise<void>) => {
+    for (const uid of row.keys()) {
+      const xs = Array.from({ length: ROOM }, (_, x) => x).filter((x) => seen(row, up, x) === uid);
+      if (uid !== up) for (const [x, to] of [[xs[1]!, -2], [xs[xs.length >> 1]!, 2], [xs.at(-2)!, 2]] as const) {
+        await again();
+        await act(async () => (on.zone.onPointerEnter(mouse(row, up, x)), on.zone.onPointerMove(mouse(row, up, x))));
+        await act(async () => on.zone.onPointerMove(mouse(row, up, x + to)));
+        expect(lies.under(mouse(row, up, x + to), false), `${uid} pressed at ${x}, ${up ?? "none"} left`).toBe(uid);
+      }
+    }
+  };
+  const off = () => act(async () => on.zone.onPointerLeave({ pointerType: "mouse" } as unknown as PointerEvent));
+  const rest = drawn();
+  for (const from of [1, 5, 10]) for (const share of [0, 0.5, 1]) {
+    const onto = async () => (await off(), await act(async () => on.zone.onPointerMove(mouse(rest, null, rest.get(from)!.x + 40))));
+    await onto();
+    await presses(between(rest, drawn(), share), from, onto);
+  }
+  // Four come to a hand of six, and those stand where they stood.
+  await off();
+  await act(async () => holds(ten.slice(0, 6)));
+  const six = drawn();
+  await act(async () => holds(ten));
+  await presses(six, null, off);
 });
 
 // Regression (played by thumb at 844 by 390, 2026-12-24): each card played had the others spread anew at once, and the thumb
