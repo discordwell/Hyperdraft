@@ -42,8 +42,15 @@ export type WeighDraftNumbers = {
   /** Only which card is made better is asked, and all else is the player's own. */
   readonly raisesOnly?: true;
 };
+/**
+ * In whole runs on Hard no better than `--draft trials`, on the same twenty starts each (2026-12-25): Delve! 4 won for 5, the
+ * Beast 9 for 7, at seven and two and a half times the time.
+ */
 export const WEIGH_DRAFT: WeighDraftNumbers = { worth: WORTH, many: 8, point: 0.05, comes: 30, stays: 300, most: 48, coin: 1 / 1000, spread: 6 };
-/** By the reading alone, with no fight: what is at stake in one card made better is less than so few fights can say. */
+/**
+ * By the reading alone, with no fight: what is at stake in one card made better is less than so few fights can say. Against
+ * `--draft trials` on Hard (2026-12-25): Delve! 15 won for 9 of the same forty starts (p 0.15: open), the Beast 7 for 7 of twenty.
+ */
 export const RAISE_BY_READING: WeighDraftNumbers = { ...WEIGH_DRAFT, most: 0, raisesOnly: true };
 
 export type Asked = Rival & { readonly key: ActionKey };
