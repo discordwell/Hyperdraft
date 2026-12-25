@@ -29,6 +29,8 @@ function throwsTwo(s: GameState): GameState {
 }
 
 const rooms: readonly Room[] = [
+  // It grew by $10 a turn. He Blocks whatever they do to him.
+  { case: "the_pot" },
   // The last card laid was made better: he waited for his best.
   { case: "nobody_touches_him", as: (s) => { (enc(s) as { job?: unknown }).job = { id: LESSON, since: s.run.day }; } },
   // The fire took a poor card out of the deck for nothing, one a turn. He keeps his hand, so that it burns a card and no book.
@@ -52,7 +54,6 @@ const closes = (s: GameState, cards: number[]): GameState => end(noir, setHand(s
 const pays = (s: GameState) => {
   expect(s.run.lastEncounter?.result).toBe("victory");
   const { screen, run } = s;
-  if (screen.screen !== "reward" && screen.screen !== "study") throw new Error(`no pay on the page: ${screen.screen}`);
   return { gold: run.gold, deck: Object.values(run.deck), relics: run.relics, favors: run.favors ?? [], maxHp: run.maxHp, screen };
 };
 

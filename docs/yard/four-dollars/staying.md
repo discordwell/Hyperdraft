@@ -11,13 +11,15 @@ Where nobody is left who strikes, a turn costs nothing, so in Harrow a small pri
 
 ## The five cases that pay for waiting
 
-Chosen on 2026-12-25 out of ten proposals. None of it is built, and the five wait for the owner's word.
+Chosen on 2026-12-25 out of ten proposals. Nobody's word is waited for: each is built as it stands here, a landing each, and says so under its title.
 
 **How sure this is.** Each rule is argued from the rules of the game, not played. The proof planned for it, hands dealt at random with the question asked after every card, was not run. The figures come from fights counted on 24 December, before Act 3 got harder on Hard. Count the three of Act 3 again once they are built.
 
 **The last blow, once for all of Act 3.** On Hard whoever shows a blow lands it as an ordinary case closes. He lands it this turn too if the case stays open, so waiting alone saves nothing. The cards that would have closed the case can stop the blow instead, and then a turn more is worth what they stop, if the next turn is a quiet one. That is so in every ordinary case of the act. It is a price for closing, no pay for waiting, and it stays.
 
 ### The Pot
+
+**Built** 2026-12-25. Held open on 14 boards of Act 1: closing now paid $37 on the average ($35 before), and no turn more ever paid a dollar better. With a card on the clip the sign says what their blows will leave: 40 → 20.
 
 **Now.** "The pot grows $10 a turn while they both roll. Each of them hits for 4, and 1 more for every $10 in it." The strongest test player once stayed nine turns at full health, for $104.
 

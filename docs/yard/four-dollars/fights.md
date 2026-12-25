@@ -339,14 +339,14 @@ The man who would have to pay has sent two fellows with a saw.
 #### 19. The Pot
 A dice game behind the fish market · plate `act/2`
 
-*The bigger the pot, the harder they hit, and you can leave whenever you like.*
+*All of it lies there as you walk in. The question is how much of it is left at the corner.*
 
-- **Says:** "The pot grows 10 gold a turn while they both roll. Each of them hits for 4, and 1 more for every 10 in it."
-- **Who:** Nickels, 22, and the Butcher, 30. The pot starts at 10 and grows to 100. From T2 both swing. It takes two to roll: put one of them down and the pot stays as it is.
-- **Asks:** *Take the pot and go*, boot or key 6, whenever you like. Optional *Switch his dice*, lens or lips 3: 20 more in the pot, at once.
+- **Says:** "There's 40 gold in the pot. Every blow that hurts you knocks 10 out of it."
+- **Who:** Nickels, 22, who hits for 5, and the Butcher, 30, who hits for 7, on both settings. From T2 both swing. A blow your Block stops whole takes nothing, and nothing puts anything back.
+- **Asks:** *Take the pot and go*, boot or key 6, whenever you like.
 - **Pays:** the pot, and no card. What it holds stands beside END TURN.
-- **Rewards:** Block, and knowing when you have enough.
-- **Best:** fill the way out to 5 of 6, then stay one turn longer than feels right. **Wrong:** knock one down early and find you are fighting for 20 gold.
+- **Rewards:** being quick, and Block while you are not.
+- **Best:** all your cards on the way out, and Block for one of the two. **Wrong:** a fight to the end over an empty pot.
 - **Cost** as much as you like · its own pay · Built (rule `the_pot`, `PayWay.counts`)
 - **Built** 2026-12-22. At 3 to leave, and hits of 2, everybody was out on turn 2 with 32 gold and not a scratch, so leaving asks 6 now. On Hard, days 2 to 11: 2.4 played carefully (16), 3.3 on a person's decks (18), 3.3 blind (42), out on turn 3 with 28 to 34 gold. Made to stay until turn 5 or 6, careful hands come out with 51 gold and 15.6 health down.
 
