@@ -27,7 +27,8 @@ import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { atAct, endsOn, packRun, gameOf } from "../acts.ts";
+import { atAct, endsOn, packRun, gameAt, gameOf } from "../acts.ts";
+import { behindHisDoors } from "../behind.ts";
 import { bossOf } from "../boss-says.ts";
 import { GATE_ACT, SitePlan, layerOf, planOf } from "../grid.tsx";
 import { deskPlanGeometry } from "../plan-lies.ts";
@@ -180,6 +181,18 @@ describe("the plan on each of the three acts", () => {
       expect(tagsWith(phone, "data-boss-page", name).map((t) => attrOf(t, "aria-label"))).toEqual([`Boss: ${name}`]);
       for (const x of other) for (const page of [markup, phone]) expect(page, x).not.toContain(x);
       for (const act of ([2, 3] as const).filter((x) => x > own)) for (const x of [name, ...other]) for (const [w, h] of [[1024, 768], [844, 390]] as const) expect(renderPage(atAct(s, act), w, h), `${x} on act ${act} at ${w}`).not.toContain(x);
+    }
+  });
+
+  // BRIEF 5.161 (2026-12-25), on whoever got out of a room he walked past: "no sign on the plan". The front gate had a mark for each of them, and named them.
+  it("says nothing at the front gate of who waits there, however many Hard rooms he walked past", () => {
+    const board = boardWithWays(atAct(start, 3, 4)), o = obsOf(board), gate = planOf(o)!.stops.find((s) => s.kind === LAST_STOP)!;
+    const names = behindHisDoors(gameAt(o), o);
+    expect(names).toHaveLength(4);
+    for (const [w, h] of [[1024, 768], [844, 390]] as const) {
+      const markup = renderPage(board, w, h), told = [...tagsWith(markup, "data-stop", gate.id), ...tagsWith(markup, "data-mark-of", gate.id)].join(" ");
+      expect(told).toContain("Doorman");
+      expect(names.filter((name) => told.includes(name)), `at ${w}`).toEqual([]);
     }
   });
 

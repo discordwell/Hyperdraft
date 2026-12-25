@@ -131,7 +131,7 @@ describe("the sign over a thing", () => {
   it("counts SCP-939's bites for his breath before he plays a card, and says which they are", () => {
     const over = (f: FoeFight) => intentOf(enemiesOf(f)[0]!)!.chips.map(({ n, times, per, tip }) => [times, per, tip.endsWith(`${times === 1 ? "once" : "twice"} at least, for it hears you breathe: ${n! * times} so far.`)]);
     let f = foeFight(["scp_939"], ["hello"], { hp: 500 });
-    for (let turn = 0; turn < QUIET_FOR; turn++) f = press(f).after;
+    for (let turn = 0; turn < QUIET_FOR.regular; turn++) f = press(f).after;
     expect(over(f)).toEqual([[1, "loud", true]]);
     expect(over(press(f).after)).toEqual([[2, "loud", true]]);
   });

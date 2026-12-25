@@ -16,8 +16,8 @@ import { GAME, openHold } from "../src/hold/game.ts";
 import type { Hold, RunState } from "../src/hold/game.ts";
 import { play, splitCommands, summarize } from "../src/hold/play.ts";
 import { rulesText, screenOf } from "../src/hold/screen.ts";
-import { costsOf, create, load, metaOf, logOf, record, refuse } from "../src/hold/store.ts";
-import type { Knows, Meta } from "../src/hold/store.ts";
+import { costsOf, create, load, metaOf, logOf, record, refuse, undoable } from "../src/hold/store.ts";
+import type { Knows, Line, Meta } from "../src/hold/store.ts";
 import { FILES, StoreError } from "../src/store.ts";
 
 const USAGE = `usage:
@@ -27,7 +27,8 @@ const USAGE = `usage:
   hold-session summary --dir D
   hold-session look    --dir D ["<command>; <command>; ..." ...]
   hold-session weigh   --dir D
-A command is a line of the screen's list in its words, as in "Palm a4: take hold of Raider f2; end the turn". The first one of a call may be its number.`;
+A command is a line of the screen's list in its words, as in "Palm a4: take hold of Raider f2; end the turn". The first one of a call may be its number.
+"undo" takes back what was done last, unless it showed something that was hidden.`;
 class UsageError extends Error {}
 
 const VERBS = ["new", "act", "show", "summary", "look", "weigh"] as const;
@@ -61,10 +62,12 @@ process.stdout.on("error", (e: NodeJS.ErrnoException) => {
 });
 
 /** The screen. The first one of a run has the rules before it: whoever plays did not see the run begin. */
-function print(h: Hold, dir: string, state: RunState, line: number, all: boolean): void {
+function print(h: Hold, dir: string, state: RunState, lines: readonly Line[], all: boolean): void {
+  const line = lines.length, last = undoable(lines);
   if (line === 0 && !all) out(`${rulesText(h).join("\n")}\n(show --all prints these again, with every part, person and stop in full.)\n`);
   out(`After line ${line} of the log.`);
   out(screenOf(h, state, all, costsOf(h, dir)));
+  if (last !== null) out(`\n"undo" takes back "${last.words}".`);
 }
 
 function cmdNew(a: Args, h: Hold): void {
@@ -74,13 +77,13 @@ function cmdNew(a: Args, h: Hold): void {
   const state = h.run.newRun({ seed, difficulty });
   create(a.dir, { game: GAME, seed, difficulty, knows }, state);
   out(`New run on ${difficulty}. Its log is ${join(a.dir, FILES.log)}.\n`);
-  print(h, a.dir, state, 0, false);
+  print(h, a.dir, state, [], false);
 }
 
 function cmdAct(a: Args, h: Hold): void {
   const commands = splitCommands(a.rest.join(";"));
   if (commands.length === 0) throw new UsageError('act needs commands, as in act --dir D "Palm a4: take hold of Raider f2; end the turn"');
-  const { lines, state } = load(h, a.dir), done = play(h, state, commands, lines.length + 1), last = lines.length + done.lines.length;
+  const run = load(h, a.dir), done = play(h, run, commands), lines = [...run.lines, ...done.lines];
   record(a.dir, done.lines, done.state);
   for (const l of done.lines) {
     out(`[${l.line}] ${l.words}`);
@@ -88,11 +91,11 @@ function cmdAct(a: Args, h: Hold): void {
   }
   const rest = done.left.map((c) => `"${c}"`).join(", ");
   if (done.stop?.refused === true) {
-    refuse(a.dir, { afterLine: last, command: done.stop.command, reason: done.stop.why });
+    refuse(a.dir, { afterLine: lines.length, command: done.stop.command, reason: done.stop.why });
     out(`Not done, "${done.stop.command}": ${done.stop.why}.${rest === "" ? "" : ` Nor was what came after it: ${rest}.`} What can be done stands at the end of the screen below.`);
   } else if (done.stop !== null) out(`Stopped after "${done.stop.command}": ${done.stop.why}. Not done: ${rest}. Read the screen below and send them again if they still fit.`);
   out("");
-  print(h, a.dir, done.state, last, false);
+  print(h, a.dir, done.state, lines, false);
 }
 
 function cmdSummary(a: Args, h: Hold): void {
@@ -121,7 +124,7 @@ async function main(argv: readonly string[]): Promise<number> {
     const a = parseArgs(argv), h = await openHold();
     if (a.verb === "new") cmdNew(a, h);
     else if (a.verb === "act") cmdAct(a, h);
-    else if (a.verb === "show") { const { lines, state } = load(h, a.dir); print(h, a.dir, state, lines.length, a.flags.has("--all")); }
+    else if (a.verb === "show") { const { lines, state } = load(h, a.dir); print(h, a.dir, state, lines, a.flags.has("--all")); }
     else if (a.verb === "summary") cmdSummary(a, h);
     else if (a.verb === "look") await cmdLook(a, h);
     else await cmdWeigh(a, h);

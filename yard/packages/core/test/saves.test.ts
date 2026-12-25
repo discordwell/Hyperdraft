@@ -36,6 +36,13 @@ describe("a run of an earlier build", () => {
     expect(press(g, saved(fight, 1), key).s).toEqual(saved(after, 2));
   });
 
+  // 2026-12-25: refused, where the foe had lost its move and its kind had that move no more (SCP-173 of the Beast got another rule: 22 of 217 such saves).
+  it.each([["about to make it", false], ["that had lost it", true]])("goes on with a foe whose move is gone since, %s: it shows the one it has now", (_, hesitate) => {
+    const shown = ({ screen }: GameState) => (screen.screen === "encounter" ? screen.enc.enemies[0]!.intent! : null);
+    const on = continueRetired(g, earlier((s) => void Object.assign(shown(s)!, { action: "gone", hesitate })));
+    expect(on && shown(on)).toEqual({ ...shown(fight), hesitate });
+  });
+
   // 2026-12-08: one held a keepsake that had a new name since, was opened, and broke as it was shown. 2026-12-22: and a fight ahead that was gone.
   it("is not opened where it holds what is gone", () => {
     expect(continueRetired(g, earlier(() => {}))).not.toBeNull();
