@@ -11,6 +11,7 @@ import { legalActions, step } from "@yard/core";
 import { defaultsFor } from "./bots.ts";
 import { publicModel } from "./model.ts";
 import type { Trial, TrialResult } from "./trials.ts";
+import type { T2Params } from "./turn-search.ts";
 import { runTrials, t2Pilot, trialScore, trialSet, trialsOf } from "./trials.ts";
 
 export type Weighing = {
@@ -64,8 +65,12 @@ export function weigh(count: number, play: (which: number, round: number) => num
   return scores.map((its, i) => ({ verdict: left.includes(i) || cut.has(i) ? verdictOf(i) : "less", fights: its.length, score: mean(its), ...apart(scores[best]!, its) }));
 }
 
-/** The quick player of these fights. */
-const PILOT = { beam: 1, maxNodes: 10, chanceSamples: 0, probes: false, habitSamples: 1, maxSteps: 300 } as const;
+/**
+ * Who plays these fights. The quickest (a beam of 1, 10 nodes) did not see what cards do for one another, and lost so many fights that its
+ * luck hid the rest: at one offer of Mothlight's act 2 it was sure to 8 of 100 health, this one to 3 for 27% more fights and 65% more
+ * time, and the whole turn search to 3 for twice the time (2026-12-25).
+ */
+const PILOT = { beam: 4, maxNodes: 40, chanceSamples: 0, probes: false, habitSamples: 1, maxSteps: 2000, finish: 0.6 } as const;
 /** How often a fight of each kind is fought before all come again: what can end a run is asked most. */
 const TIMES: Readonly<Record<Trial["role"], number>> = { plain: 1, hard: 2, boss: 4, ready: 1 };
 
@@ -96,9 +101,9 @@ export function answersOn(game: Game, state: GameState): { readonly answer: Answ
 }
 
 /** Every answer on a run's screen, tried against what is to come. */
-export function weighChoice(game: Game, state: GameState, ask: Partial<Weighing> = {}): readonly Tried[] {
+export function weighChoice(game: Game, state: GameState, ask: Partial<Weighing> = {}, pilot: Partial<T2Params> = {}): readonly Tried[] {
   if (state.screen.screen === "encounter") throw new Error("in a fight there is nothing to weigh: look ahead instead (ahead.ts)");
-  const set = trialSet(game, state), t = trialsOf(game, set, t2Pilot(game, defaultsFor(game), PILOT)), answers = answersOn(game, state);
+  const set = trialSet(game, state), t = trialsOf(game, set, t2Pilot(game, defaultsFor(game), { ...PILOT, ...pilot })), answers = answersOn(game, state);
   // One of each first: what is soon settled was still settled over all of them.
   const fights = Array.from({ length: Math.max(...Object.values(TIMES)) }, (_, i) => i).flatMap((i) => set.trials.filter((x) => TIMES[x.role] > i).map((trial) => ({ trial, i })));
   const seen: TrialResult[][] = answers.map(() => []), at = (round: number) => fights[round % fights.length]!;
