@@ -510,7 +510,7 @@ export function openingFlags(game: Game, c: CaseDef): FlagId[] {
 }
 
 /** What the step of a man any symbol goes on in the end says of it on its case's page (rule 197). */
-const onHimToo = ({ goals: [goal] }: StepDef): string => (goal.goal === "defeat" && goal.symbolWorth !== undefined ? `Once every other step is full, any symbol goes here too, each worth ${goal.symbolWorth} of his health.` : "");
+const onHimToo = ({ goals: [goal] }: StepDef): string => (goal.goal === "defeat" && goal.symbolWorth !== undefined ? `Once every other step is full, any symbol goes here too, each worth ${goal.symbolWorth} health.` : "");
 
 /** Whether the room deals its steps' symbols (its rule's own `symbolsDealt`), so the ones the case is written with are nobody's. */
 const symbolsDealt = (c: CaseDef): boolean => (c.mech?.["case"] as { readonly rule?: { readonly symbolsDealt?: unknown } } | undefined)?.rule?.symbolsDealt === true;

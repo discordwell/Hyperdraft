@@ -55,7 +55,7 @@ import type { TurnForecast } from "./engine/forecast.ts";
 import { caseSlots, caseSteps, endsWith, faceSymbols, firstStep, onHimself, openBeatIndex, openSteps, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
-import { endTurn, energyCarryCap, spendLimit, spentNone } from "./engine/turn.ts";
+import { endTurn, energyCarryCap, pastLimit, spendLimit, spentNone } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import type { TextAgainst } from "./text/hand.ts";
 import { handCardText } from "./text/hand.ts";
@@ -507,6 +507,9 @@ export type CagedView = { readonly uid: EnemyUid; readonly enemy: EnemyId; reado
 /** Somebody lying beaten who will get up (engine/down.ts): who, the turn he stands on, and the health he stands with. */
 export type DownView = { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly name: string; readonly cast: string | null; readonly up: number; readonly hp: number; readonly maxHp: number; /** What has him up with your next turn, in words that end a sentence, whether it does as things are now, and the turn he stands on without it; absent, he keeps his own time. */ readonly soon?: { readonly when: string; readonly now: boolean; readonly else: number } };
 
+/** Whether one card more can be spent beside so many, as the limit goes: it is not reached, or can be passed (`pastLimit`). */
+export const takesMore = (enc: Pick<EncounterView, "spendLimit" | "pastLimit">, staged: number): boolean => staged < enc.spendLimit || enc.pastLimit === true;
+
 export type EncounterView = {
   readonly view: "encounter";
   readonly case: { readonly id: CaseId; readonly name: string };
@@ -531,6 +534,8 @@ export type EncounterView = {
   /** Rules 81, 165-172: what your Drunk does: its chances, the debuff, the refusal at the cap, and the next turn's. */
   readonly drinking: DrinkingView;
   readonly spendLimit: number;
+  /** You may spend more than that: for each card more the first of them who has not moved goes first (content `DealRules` oneGoesFirst, engine/turn.ts `pastLimit`). Absent where you may not. */
+  readonly pastLimit?: true;
   readonly block: number;
   readonly statuses: Statuses;
   readonly hand: readonly HandCardView[];
@@ -632,8 +637,6 @@ export type EncounterView = {
    * way it can. `byDeed`: which it will be is settled by what closes it, so `now` says nothing yet.
    */
   readonly paying?: { readonly now: PayingView; readonly ways: readonly PayingView[]; readonly byDeed?: true };
-  /** The kind of lead that brought you here, where it says something of how the fight ends. */
-  readonly job?: JobView;
   /** What each module shows of its state (mechanic.ts observe), by module id; absent when none shows anything. */
   readonly mech?: Readonly<Record<string, Json>>;
   /** Each module's lines for the text game (mechanic.ts narrate of its view), in the modules' order; absent when none has any. */
@@ -701,6 +704,8 @@ export type LeadView = {
   readonly reward: string;
   /** `reward` as data (rules 100, 118): one entry per different pay of its routes, for the board's coin, card and relic. */
   readonly pays: readonly LeadPay[];
+  /** What each of its `routes` pays, in their order, the best way first, where they don't pay alike (`LeadInfo.routePays`). */
+  readonly routePays?: LeadInfo["routePays"];
   readonly cold: string;
   /** `cold` as data (rules 115, 118, 120): never, vanishes, sours, or its consequence and the later cases that read it. */
   readonly goesCold: LeadCold;
@@ -1737,6 +1742,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     drunk: enc.player.drunk,
     drinking: drinkingView(es, fc, hidden),
     spendLimit: spendLimit(es),
+    ...(pastLimit(es) ? { pastLimit: true as const } : {}),
     block: enc.player.block,
     statuses: { ...enc.player.statuses },
     hand: enc.piles.hand.map((h) => {
@@ -1810,7 +1816,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
             : { choice: pending.choice.choice, remaining: pending.choice.remaining, ...ownChoice(es, pending, pending.choice) },
     intentsHidden: hidden,
     ...payingView(es),
-    ...(enc.job !== undefined && jobDef(game, enc.job.id).closer === true ? { job: jobViewOf(game, es.run, enc.job.id, enc.job) } : {}),
     ...mechView(es),
     ...unusedView(game),
     // V11: they happen next turn, so a count in them prints as its rule.
@@ -1951,6 +1956,7 @@ function leadViewOf(game: Game, state: GameState, open: OpenLead): LeadView {
     ...(info.behind.length === 0 ? {} : { behind: info.behind }),
     reward: info.reward,
     pays: info.pays,
+    ...(info.routePays === undefined ? {} : { routePays: info.routePays }),
     cold: info.cold,
     goesCold: info.goesCold,
     redPencil: info.redPencil,

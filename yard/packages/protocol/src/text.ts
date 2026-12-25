@@ -172,7 +172,7 @@ function stoppedBy(stop: StopView | undefined, now: AnswerView | undefined, w: W
   if (a === undefined) return "";
   const thing = answerThing(a, w), cannot = now === undefined || now.open ? "" : ", and you cannot now";
   if (a.symbol !== null && a.does !== undefined) return ` (${thing}: ${a.does.name.toLowerCase()}${cannot})`;
-  const orCard = now !== undefined && now.symbol === null && now.cards.length > 0 ? `${now.afford ? "" : ", which you have not got"}; so does the dearest card in your hand, for him to keep` : null;
+  const orCard = now !== undefined && now.symbol === null && now.cards.length > 0 ? `${now.afford ? "" : ", which you have not got"}; so does the card he wants, for him to keep` : null;
   return ` (${thing}${a.symbol === null ? "" : " given to him"} ${a.symbol === "lips" ? "stop" : "stops"} it${orCard ?? cannot})`;
 }
 
@@ -340,7 +340,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     ...(uses("energy") ? [v.oneStore === true ? `Energy ${v.energy}, and a turn adds ${v.energyPerTurn === 0 ? "none" : v.energyPerTurn}` : `Energy ${v.energy}/${v.energyPerTurn}`] : []),
     ...(uses("block") ? [`${blockWord(w)} ${v.block}`] : []),
     ...(uses("drunk") ? [`${drunk}${v.drinking.refuses ? ` (you refuse another drink${w.ruleNumbers ? ", rule 81" : ""})` : ""}`] : []),
-    ...(uses("spendLimit") ? [`Spend limit ${v.spendLimit}`] : []),
+    ...(uses("spendLimit") ? [`Spend limit ${v.spendLimit}${v.pastLimit === true ? " (you can go past it: for each card more, the first of them who hasn't moved goes first)" : ""}`] : []),
   ];
   const st = statusText(v.statuses, names.statuses, false, true, w);
   if (st !== "") you.push(st);
@@ -415,7 +415,6 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}${v.lastSwings === undefined || v.incoming.total === 0 ? "" : v.lastSwings === "land" ? "; closing the case does not stop a swing that is coming" : "; closing the case stops every swing"}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
-  if (v.job !== undefined) lines.push(`${v.job.name}. ${v.job.says}`);
   if (v.paying !== undefined) lines.push(v.paying.ways.length === 1 ? `Closed now, it pays ${v.paying.now.text}.` : `Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.

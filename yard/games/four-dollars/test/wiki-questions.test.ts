@@ -131,7 +131,7 @@ const RULES: Proofs = {
     shows: "On Ninth Street nothing of two cards that don't fit is there a turn later. In Visiting Hours a Snoop the case has no use for goes on what Frankie saw. At the Count's, with only the doorman left to get past, a boot and a key are saved for the last step.",
     plays: [
       { setup: ninth([card("D1", "duck"), card("CrossRef", "cross_reference"), ...jabs(3)], { shuffles: [["D1", "CrossRef", "J1", "J2", "J3"], ["D1", "CrossRef", "J1", "J2", "J3"]] }), script: [endTurn("D1", "CrossRef"), after({ check: "case", steps: [[1, 2], [0, 5]] }), endTurn(), after({ check: "case", steps: [[1, 2], [0, 5]] })], saved: [] },
-      { setup: ward, script: [endTurn("Snoop"), after({ check: "case", steps: [[0, 8]] }), check({ check: "optional", is: [1, 3] })] },
+      { setup: ward, script: [endTurn("Snoop"), after({ check: "case", steps: [[0, 14]] }), check({ check: "optional", is: [1, 3] })] },
       {
         setup: inCase("mrs_abernathy_goes_in", { deck: [card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), card("Duck", "duck"), ...jabs(2)], shuffles: again(["CrossRef", "IndexCards", "Duck", "J1", "J2"]) }),
         script: [endTurn("CrossRef", "IndexCards"), check({ check: "case", steps: ["open", "done", [0, 3]] }), endTurn("Duck", "J1"), after({ check: "case", steps: ["open", "done", [0, 3]] })],
@@ -193,7 +193,7 @@ const RULES: Proofs = {
     says: "yes",
     shows: "A Snoop in Visiting Hours, where the case takes no lens, is on the optional step unpressed. On the water tower both take a book: it goes to the case, and with the notebook pressed first it goes there. In the lighthouse the lamp takes no spare lens until it is pressed. Most optional steps take spares, and a few wait.",
     plays: [
-      { setup: ward, script: [endTurn("Snoop"), after({ check: "case", steps: [[0, 8]] }), check({ check: "optional", is: [1, 3] })] },
+      { setup: ward, script: [endTurn("Snoop"), after({ check: "case", steps: [[0, 14]] }), check({ check: "optional", is: [1, 3] })] },
       ...[false, true].map((first): Play => ({
         setup: inCase("chalk_on_the_water_tower", { deck: [card("CaseFile", "case_file"), card("CrossRef", "cross_reference"), ...jabs(3)], shuffles: [["CaseFile", "CrossRef", "J1", "J2", "J3"]], enemies: { Bull: 1, Ragpicker: 2 } }),
         script: [act({ do: "endTurn", spend: ["CaseFile"], optionalFirst: first }), after({ check: "case", steps: [[first ? 1 : 2, 5], [0, 3]] }), check({ check: "optional", is: first ? "done" : [0, 1] })],
@@ -324,7 +324,7 @@ const RULES: Proofs = {
   },
   "first-turn": {
     says: "no",
-    shows: "On Ninth Street nobody lands a blow as turn 1 ends, and the Mugger and the Pickpocket land 10 as turn 2 does. On Tar Street the fire waits the same turn. Of all the cases there are, turn 1 ended with nothing done costs HP in the ones the answer names and in no other.",
+    shows: "On Ninth Street nobody lands a blow as turn 1 ends, and the Mugger and the Pickpocket land 10 as turn 2 does. On Tar Street the fire waits the same turn. Of all the cases there are, turn 1 ended with nothing spent, or with one card, costs HP in the ones the answer names and in no other.",
     plays: [
       { setup: starts(ninth([...jabs(5)], { shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 60 })] },
       { setup: starts(inCase("smoke_over_tar_street", { deck: jabs(5), shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 66 })] },
@@ -333,11 +333,14 @@ const RULES: Proofs = {
     pack: () => {
       const costs = cases.filter((c) => [2, 9].some((day) => {
         const s = buildRunExampleState(noir, starts(inCase(String(c.id), { act: c.act, day, deck: jabs(5), shuffles: [] }))).state;
-        return s.screen.screen === "encounter" && taken(s, spendAction([])).run.hp < s.run.hp;
+        return s.screen.screen === "encounter" && [[], s.screen.enc.piles.hand.slice(0, 1).map((h) => h.uid)].some((spent) => {
+          const r = step(noir, s, spendAction(spent));
+          return r.ok && r.state.run.hp < s.run.hp;
+        });
       }));
-      const [both, hard] = ["The Powder Shed", "The Reading Room"];
-      expect(costs.map((c) => c.name).sort()).toEqual(level.now === "hard" ? [both, hard] : [both]);
-      expect(Object.values(QUESTIONS).flat().find((x) => x.id === "first-turn")!.a).toContain(`Only ${both} and, on Hard, ${hard} can take HP on turn 1.`);
+      const [both, ...hard] = ["The Powder Shed", "The Reading Room", "Yes or No, Mr. Sloane"];
+      expect(costs.map((c) => c.name).sort()).toEqual(level.now === "hard" ? [both, ...hard] : [both]);
+      expect(Object.values(QUESTIONS).flat().find((x) => x.id === "first-turn")!.a).toContain(`Only ${both} and, on Hard, ${hard.join(" and ")} can take HP on turn 1.`);
     },
   },
   "justin-acts": {

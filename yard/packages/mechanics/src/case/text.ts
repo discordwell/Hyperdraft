@@ -21,6 +21,6 @@ export function describeGoal(game: Game, goal: Goal): string {
  */
 export function describeStep(game: Game, def: StepDef, placed?: number): string {
   const on = onHimself(def);
-  if (on !== null) return `${describeGoal(game, def.goals[0])}, or any symbol, each worth ${on.worth} of his health${placed === undefined ? "" : `: ${placed} here, ${Math.max(0, on.count - placed)} to go`}`;
+  if (on !== null) return `${describeGoal(game, def.goals[0])}, or any symbol, each worth ${on.worth} health${placed === undefined ? "" : `: ${placed} here, ${Math.max(0, on.count - placed)} to go`}`;
   return def.goals.map((g) => describeGoal(game, g)).join(", or ");
 }

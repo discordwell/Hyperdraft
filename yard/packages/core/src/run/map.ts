@@ -683,7 +683,7 @@ export function choosingAt(game: Game, run: RunState): readonly EitherDoes[] | n
 
 /** What a stop of one thing or another offers this run: a relic that keeps it from resting (`Economy` "noRest"), or a game whose rest heals nothing, takes the rest out, where the stop has anything else. */
 function eitherOf(game: Game, run: RunState, of: readonly EitherDoes[]): readonly EitherDoes[] {
-  const left = economyValue(game, run, "noRest") > 0 || game.content.economy.restHeal === 0 ? of.filter((x) => x !== "rest") : of;
+  const left = economyValue(game, run, "noRest") > 0 || economyValue(game, run, "restHeal") === 0 ? of.filter((x) => x !== "rest") : of;
   return left.length > 0 ? left : of;
 }
 
@@ -1193,7 +1193,7 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
     }
     case "rest":
       // What a rest heals from empty: what it heals is no more than is missing when it is reached (rule 110).
-      return { says: `heal ${mulBps(run.maxHp, game.content.economy.restHeal)} at most` };
+      return { says: `heal ${mulBps(run.maxHp, economyValue(game, run, "restHeal"))} at most` };
     case "study":
     case "fence":
       return { says: doesSays(game, run, d.does.does) };
@@ -1232,7 +1232,7 @@ export function shopAhead(game: Game, run: RunState): boolean {
 
 /** What a rest, a study or a shop offers, in the map's words (saysOf's), for a stop of one or the other. */
 function doesSays(game: Game, run: RunState, does: EitherDoes): string {
-  if (does === "rest") return `heal ${mulBps(run.maxHp, game.content.economy.restHeal)} at most`;
+  if (does === "rest") return `heal ${mulBps(run.maxHp, economyValue(game, run, "restHeal"))} at most`;
   if (does === "study") {
     const n = economyValue(game, run, "studyUpgrades");
     return `make ${n} ${n === 1 ? "card" : "cards"} better`;

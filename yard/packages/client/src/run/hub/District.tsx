@@ -87,7 +87,7 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
   const hook = leadHooks[l.lead] ?? l.title;
   const store = useStore();
   const tip = useTip({ title: l.title, line: hook, story: true, page: l.redPencil ? "t:elite" : "t:lead" });
-  const pay = l.pays[0];
+  const pay = l.routePays?.[props.pin.route ?? 0]?.[0] ?? l.pays[0];
   const doorH = props.w * DOOR_ASPECT;
   const figure = figureOf(props.pin.contact);
   return (

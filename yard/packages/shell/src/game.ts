@@ -26,6 +26,7 @@ import type { TipExtra } from "./ui/tip-extra.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
 import type { RunLook } from "./kept/look.ts";
+import type { StopSaid } from "./kept/story.ts";
 import type { NumberLook, StampLook } from "./stage/fx/numbers.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
@@ -2584,9 +2585,11 @@ export type GameClient<G extends GameShape> = {
    * desk, as on the game's own: up where this says nothing; a phone's goes across. `look`: what a state of the run shows, for a
    * game whose observation is its own; without it that page has its fights and no more, and a game on packages/core needs none.
    * `own`: a part of the game's script that writes the run down and draws the page itself, for a run that `RunLook` has no words
-   * for; it is fetched as the first run is kept or opened, and `map` and `look` are not asked.
+   * for; it is fetched as the first run is kept or opened, and `map`, `look` and `stop` are not asked.
+   * `stop`: for a run that travels on no map of stops, what the stop he stands at is, by what he does there (`key`) or as he comes
+   * to it (null); null where that says nothing of it.
    */
-  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>> };
+  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null };
   /**
    * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
    * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right

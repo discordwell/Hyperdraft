@@ -153,9 +153,9 @@ const signsOf = (says: string): { readonly says: string; readonly x: number; rea
 };
 
 /**
- * The first press on each sign of the page as it stands, but for those in `asked`: whatever leaves for the wiki, and
- * whatever says nothing.
- * Regression (a stranger, 2026-12-24): a click on the "+1" under a step's slots threw him out of the fight into the wiki.
+ * A click on each sign of the page as it stands, but for those in `asked`: whatever says nothing, for it opens its page of
+ * the wiki (the owner, 2026-12-19: "clicking should bring up the wiki") or holds its words. The wild under the slots holds
+ * them. Regression (a stranger, 2026-12-24): a click on that "+1" threw him out of the fight into the wiki.
  */
 async function pressed(page: Page, asked: Set<string>): Promise<string[]> {
   const out: string[] = [];
@@ -166,8 +166,8 @@ async function pressed(page: Page, asked: Set<string>): Promise<string[]> {
     await page.mouse.move(sign.x, sign.y);
     await page.mouse.click(sign.x, sign.y);
     const [away, says] = await page.evaluate(() => [document.querySelector("[data-region=wiki]") !== null, document.querySelector("[data-explain][data-pinned], [data-region=inspect]") !== null] as const);
-    if (away) out.push(`a press on "${sign.says}" leaves for the wiki`);
-    else if (!says) out.push(`a press on "${sign.says}" says nothing`);
+    if (away && /^\+\d+ wild$|for a wild$|from a wild$/.test(sign.says)) out.push(`a press on "${sign.says}" leaves for the wiki`);
+    else if (!away && !says) out.push(`a press on "${sign.says}" says nothing`);
     for (let i = 0; i < 3 && (await page.locator("[data-region=wiki], [data-region=inspect], [data-explain][data-pinned]").count()) > 0; i++) await page.keyboard.press("Escape");
   }
   return out;
@@ -177,7 +177,7 @@ async function pressed(page: Page, asked: Set<string>): Promise<string[]> {
 const HANDS = [0, 1, 2, 3, 4, 5, 6, 7];
 
 for (const hand of HANDS)
-  test(`nothing lies under anything else at any window, and the first press on a sign says what it is there: pages ${hand + 1} of ${HANDS.length}`, async ({ page }) => {
+  test(`nothing lies under anything else at any window, and a press on a sign says what it is: pages ${hand + 1} of ${HANDS.length}`, async ({ page }) => {
     test.setTimeout(480_000);
     const asked = new Set<string>();
     await page.goto("index.html?hooks=1&sharp=0.4");
@@ -199,13 +199,13 @@ for (const hand of HANDS)
     }
   });
 
-test("a press on what a sign says opens its page of the wiki", async ({ page }) => {
+test("a press on what the wild under the slots says opens its page of the wiki", async ({ page }) => {
   await page.setViewportSize({ width: 1728, height: 934 });
   await page.goto("index.html?hooks=1&sharp=0.4");
   await hooks(page, (y) => y.setSpeed("instant"));
   await openAt(page, PAGES.find((s) => s.view === "encounter")!);
   await waitIdle(page);
-  const sign = (await page.evaluate(signsOf, SAYS))[0]!;
+  const sign = (await page.evaluate(signsOf, SAYS)).find((s) => s.says.endsWith("wild"))!;
   await page.mouse.move(sign.x, sign.y);
   await page.mouse.click(sign.x, sign.y);
   await page.locator("[data-explain][data-pinned] [data-tip-wiki]").click();

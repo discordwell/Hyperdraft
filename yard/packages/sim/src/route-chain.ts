@@ -9,7 +9,7 @@
 // days, from the observation and the game's public content (each kind of stop's `does`, the hidden kinds, the kinds'
 // pools, the flags a walked-past case sets, the economy), never from a game's own module.
 
-import type { CaseId, CaseTier, Economy, EconomyField, EitherDoes, Game, LeadId, LeadPay, MapStopView, Observation, RelicId, StopDoes, StopKind } from "@yard/core";
+import type { CaseId, CaseTier, Economy, EconomyField, EitherDoes, Game, LeadId, LeadPay, LeadView, MapStopView, Observation, RelicId, StopDoes, StopKind } from "@yard/core";
 import * as core from "@yard/core";
 import { LAST_STOP, UNKNOWN_STOP, actionKey, caseDef, kindPools, leadDef, mulBps } from "@yard/core";
 
@@ -385,10 +385,11 @@ export function boardWalk(game: Game, obs: Observation, menu: BoardMenu): Walk |
   const lateDay = late === undefined ? null : bossDay - 1;
   const afterLead = eco.offDutyWhen === "afterLead";
 
-  const fightOf = (lead: LeadId, route: 0 | 1 | null, pays: readonly LeadPay[]): Step => {
+  const fightOf = (lead: LeadId, route: 0 | 1 | null, view: Pick<LeadView, "pays" | "routePays">): Step => {
     const def = leadDef(game.content, lead);
     const kase = def.target.kind === "case" ? def.target.case : def.target.routes[route ?? 0]!.case;
-    const pay = pays[route ?? 0] ?? pays[0];
+    // A route with ways of its own pays its first, as a lead with one case does: all the way down. An older build has one list for both routes.
+    const pay = view.routePays?.[route ?? 0]?.[0] ?? view.pays[route ?? 0] ?? view.pays[0];
     const tier = wayTier(caseDef(game.content, kase).tier);
     return { t: "fight", fight: { tier, kind: "lead", case: kase }, pays: pay === undefined ? tierPay(game, tier) : payOf(pay) };
   };
@@ -405,7 +406,7 @@ export function boardWalk(game: Game, obs: Observation, menu: BoardMenu): Walk |
       bit,
       by: l.pushedOutNext ? today : l.lastDay,
       must: l.goesCold.cold === "never",
-      routes: routesOf(l.lead).map((route) => ({ key: actionKey({ t: "follow", lead: l.lead, route }), step: fightOf(l.lead, route, l.pays) })),
+      routes: routesOf(l.lead).map((route) => ({ key: actionKey({ t: "follow", lead: l.lead, route }), step: fightOf(l.lead, route, l) })),
     }));
   const keptBit = (lead: LeadId): number => {
     const k = kept.find((x) => x.lead === lead);
@@ -453,7 +454,7 @@ export function boardWalk(game: Game, obs: Observation, menu: BoardMenu): Walk |
     switch (a.t) {
       case "follow": {
         const view = s.leads.find((x) => x.lead === a.lead);
-        return view === undefined ? [] : [{ key: l.key, step: fightOf(a.lead, a.route, view.pays), then: dayAt(today + 1, off, false, keptBit(a.lead)) }];
+        return view === undefined ? [] : [{ key: l.key, step: fightOf(a.lead, a.route, view), then: dayAt(today + 1, off, false, keptBit(a.lead)) }];
       }
       case "offDuty":
         return [{ key: l.key, step: { t: a.what }, then: dayAt(today + 1, off - 1, true, 0) }];

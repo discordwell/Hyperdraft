@@ -36,7 +36,7 @@ export function NameLabel(props: { readonly who: string; readonly name: string; 
       className="name-under display"
       data-name-under={props.who}
       data-thing={props.page}
-      style={{ fontSize: asText(props.size ?? 13), lineHeight: 1.1, letterSpacing: "var(--track-display)", whiteSpace: "nowrap", padding: "1px 6px", background: "var(--paper)", color: "var(--on-paper)", boxShadow: "var(--shadow-hard)", pointerEvents: "none", ...props.style }}
+      style={{ fontSize: asText(props.size ?? 13), lineHeight: 1.1, letterSpacing: "var(--track-display)", whiteSpace: "nowrap", padding: "1px 6px", background: "var(--paper)", color: "var(--on-paper)", textShadow: "none", boxShadow: "var(--shadow-hard)", pointerEvents: "none", ...props.style }}
     >
       {props.name}
     </span>

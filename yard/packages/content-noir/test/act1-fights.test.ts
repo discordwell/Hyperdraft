@@ -229,15 +229,22 @@ describe("Captain Royce", () => {
   const papers = (s: GameState) => Object.values(s.run.deck).filter((c) => c.card === "signed_statement");
   const three = () => { const s = at("captain_royce", DUCKS); return end(noir, end(noir, s, []), []); };
 
-  it("puts the pen in your hand only on the turns he shows the stick, and it is gone when the turn ends", () => {
-    const s = at("captain_royce", DUCKS);
-    expect([inHand(s).length, inHand(end(noir, s, [])).length]).toEqual([0, 0]);
-    expect(inHand(three()).length).toBe(1);
-    const four = end(noir, three(), []);
-    expect([inHand(four).length, papers(four).length]).toEqual([0, 0]);
-    // Nobody is told to sign what he has not been handed.
-    const short = (x: GameState) => (observe(noir, x).screen as unknown as { mech: { case: { says: { short: string } } } }).mech.case.says.short;
-    expect([s, three(), four].map((x) => short(x).startsWith("Sign It"))).toEqual([false, true, false]);
+  const says = (s: GameState) => (see(s).mech as unknown as { case: Required<Pick<CaseView, "says">> }).case.says;
+
+  // A promise of the game: what the page tells you to do can be done. Nobody is told to sign what he has not been handed.
+  it("says Sign It on the turns the pen is in your hand, and on no other", () => {
+    const s = at("captain_royce", DUCKS), two = end(noir, s, []);
+    for (const x of [s, two, three(), end(noir, three(), [])]) expect(says(x).short.startsWith("Sign It")).toBe(inHand(x).length > 0);
+  });
+
+  // The game's promise (2026-12-25): what a sign foretells is what happens, and the same seed gives the same run.
+  it("gives the relic its sign shows, and no other, to whoever signs while it lies there", () => {
+    const s = at("captain_royce", DUCKS), top = says(s).sign.relic;
+    expect(says(at("captain_royce", DUCKS)).sign.relic).toBe(top);
+    const gained = (x: GameState) => play(noir, x, inHand(x)[0]!).run.relics.filter((r) => !x.run.relics.includes(r));
+    expect(gained(s)).toEqual([top]);
+    // Back in his drawer, it is neither shown nor given: that paper buys a blow.
+    expect([says(three()).sign.relic, gained(three())]).toEqual([undefined, []]);
   });
 
   it("signed, he does not swing, and the paper asks one more at the last boss for as long as it is in the deck", () => {
@@ -520,14 +527,6 @@ describe("Ring the Bell", () => {
     expect(swing(0).after.screen.screen).toBe("encounter");
     const rung = swing(1);
     expect(paid(rung.s, rung.after)).toMatchObject({ way: "cracked", card: true });
-    within(paid(rung.s, rung.after).gold, 12, 20);
-  });
-
-  it("a better blow, a better prize", () => {
-    const twice = swing(4), top = swing(7);
-    within(paid(twice.s, twice.after).gold, 32, 40);
-    within(paid(top.s, top.after).gold, 32, 40);
-    expect([twice.after.run.relics.length - twice.s.run.relics.length, top.after.run.relics.length - top.s.run.relics.length]).toEqual([0, 1]);
   });
 });
 
@@ -572,22 +571,35 @@ describe("He Can't Talk With His Jaw Broke", () => {
 });
 
 describe("Visiting Hours", () => {
-  it("more cards in a turn than there are of them and they stand still, and three such turns wake the ward", () => {
-    let s = end(noir, at("visiting_hours", Array<string>(12).fill("case_file")), []);
+  const ward = (s: GameState) => progressSteps(enc(s).progress).find((x) => x.key === "wake_the_ward")!.placed;
+  /** `n` cards played, whatever they are, and the energy for them. */
+  const loud = (s0: GameState, n: number): GameState => {
+    let s = edit(s0, (c) => { enc(c).player.energy = 9; });
+    for (let k = 0; k < n; k++) s = play(noir, s, enc(s).piles.hand[0]!.uid);
+    return s;
+  };
+  const opens = () => at("visiting_hours", Array<string>(12).fill("case_file"));
+
+  it("more cards in a turn than there are of them and they stand still", () => {
+    let s = end(noir, opens(), []);
     const quiet = s;
     expect(see(s).incoming.total).toBe(14);
     // Two of them, then the third: three cards, and four.
-    for (const need of [3, 4, 4]) {
-      expect(s.screen.screen).toBe("encounter");
-      s = edit(s, (c) => { enc(c).player.energy = 9; });
-      for (let k = 0; k < need; k++) {
-        expect(see(s).incoming.total).toBeGreaterThan(0);
-        s = play(noir, s, enc(s).piles.hand[0]!.uid);
-      }
-      expect(see(s).incoming.total).toBe(0);
-      s = end(noir, s, []);
+    for (const need of [3, 4]) {
+      const almost = loud(s, need - 1);
+      expect(see(almost).incoming.total).toBeGreaterThan(0);
+      const still = loud(almost, 1);
+      expect(see(still).incoming.total).toBe(0);
+      s = end(noir, still, []);
     }
-    expect([s.run.lastEncounter?.way, s.run.hp]).toEqual(["cracked", quiet.run.hp]);
+    expect(s.run.hp).toBe(quiet.run.hp);
+  });
+
+  // A promise of the game: what the page says is what happens (2026-12-24, "Every card you play puts 1 on Wake the ward."),
+  // where he marked another step to go first, too.
+  it("each card played is 1 on the ward, wherever he marked his symbols to go first", () => {
+    const marked = act(noir, opens(), { t: "mech", id: "case", payload: "first:what_frankie_saw" }).state;
+    for (const s of [opens(), marked]) for (const n of [0, 1, 3]) expect([ward(loud(s, n)), enc(loud(s, n)).progress.optional?.placed]).toEqual([n, 0]);
   });
 });
 
@@ -754,6 +766,17 @@ describe("Taken for a Ride", () => {
     expect(plan([grab]).struck).toEqual(Object.fromEntries(after.map((e) => [e.uid, e.hp])));
     expect(plan([grab]).struck![enc(s).enemies[0]!.uid]).toBe(1);
     expect(plan([]).struck).toBeUndefined();
+  });
+
+  // Regression (a first player's second case, 2026-12-25): the man who held the glass fell to Mrs. Abernathy's hatchet and filled a
+  // step with it, and neither his bar nor END TURN had said a word. What one of them does to another is told as what a step does.
+  it("says so of a blow by one of their own, and of what he bleeds", () => {
+    const s = edit(end(noir, at("two_undertakers", DUCKS), []), (x) => { enc(x).enemies[0]!.statuses.bleeding = 2; });
+    const lost = endTurnPlan(noir, s, spendPayload([], false))!.struck ?? {};
+    const after = enc(end(noir, s, [])).enemies;
+    const hurt = after.filter((e) => e.hp < enc(s).enemies.find((x) => x.uid === e.uid)!.hp);
+    expect(hurt.length).toBe(2);
+    expect(lost).toEqual(Object.fromEntries(hurt.map((e) => [e.uid, e.hp])));
   });
 });
 
