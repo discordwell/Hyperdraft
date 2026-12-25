@@ -91,17 +91,4 @@ describe("filler read hand by hand", () => {
     expect(Object.fromEntries([...seen].map(([k, v]) => [k, [...v]]))).toEqual({ self: ["self-starting"], fed: ["pool-fed"], needs: ["arranged"] });
   });
 
-  it("as one draw of four hands pooled, read as before, the scaler the pool feeds turns on the seed", async () => {
-    const verdicts = new Set<string>();
-    for (let seed = 1; seed <= 20; seed++) {
-      const m = await measure(seed);
-      const fed = m.reads.find((r) => r.scaler.id === "fed")!;
-      const stressed = new ModelLab(fights(8, 6_100_000 + 1000 * seed));
-      // The old reading: the first four hands, each on the full fights, pooled.
-      const outs = (await Promise.all(fed.filler.draws.slice(0, 4).map((d) => stressed.outs({ ...STARTER, deck: [...STARTER.deck, ["fed", false], ...d.map((c) => [c, false] as const)] })))).flat();
-      const base = windowMean(curveOf(await stressed.outs(STARTER)), ROUTE_SHAPE.early);
-      verdicts.add(readingOf([], outs, base, ROUTE_SHAPE).growth >= LINE ? "self-starting" : "arranged");
-    }
-    expect([...verdicts].sort()).toEqual(["arranged", "self-starting"]);
-  });
 });

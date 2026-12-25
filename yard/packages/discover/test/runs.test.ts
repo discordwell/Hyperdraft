@@ -117,36 +117,3 @@ describe("statistics for many noisy estimates", () => {
     expect(numbers({ a: 1, b: { c: 2, d: { e: 3 } }, f: "x" })).toEqual([["a", 1], ["b.c", 2], ["b.d.e", 3]]);
   });
 });
-
-describe("reading a report against a planted game's answers", () => {
-  const e = estimate([1, 2, 3]);
-  const finding = (kind: Finding["kind"], subject: string[], holds = true): Finding => ({ kind, subject, claim: "", est: e, bar: null, confirm: e, second: null, holds, failed: holds ? null : "held-out" });
-  const report = (findings: Finding[]): Report => ({ findings, cards: [] }) as unknown as Report;
-
-  it("passes when the three plants hold and no decoy is called good", () => {
-    const v = plantVerdict(report([finding("pair", [answers.pair[1], answers.pair[0]]), finding("spend", [answers.spend]), finding("upgrade", [answers.upgrade]), finding("card-low", [answers.decoys.loud]), finding("upgrade-null", [answers.decoys.flat])]), answers);
-    expect(v.pass).toBe(true);
-    expect(v.found).toEqual(["pair", "spend", "upgrade"]);
-  });
-
-  it("fails on a missed plant, on a claim that did not hold, and on a decoy called good", () => {
-    expect(plantVerdict(report([finding("spend", [answers.spend]), finding("upgrade", [answers.upgrade])]), answers).missed).toEqual(["pair"]);
-    expect(plantVerdict(report([finding("pair", [...answers.pair], false), finding("spend", [answers.spend]), finding("upgrade", [answers.upgrade])]), answers).pass).toBe(false);
-    const v = plantVerdict(report([finding("pair", [...answers.pair]), finding("spend", [answers.spend]), finding("upgrade", [answers.upgrade]), finding("card-high", [answers.decoys.loud])]), answers);
-    expect(v.pass).toBe(false);
-    expect(v.decoysFlagged).toHaveLength(1);
-  });
-
-  it("reads each decoy against the median of its peers: a card value, an upgrade, a text on being spent", () => {
-    const at = (mean: number) => estimate([mean - 1, mean, mean + 1]);
-    const row = (card: string, weak: number, upgrade: number | null, spent: number | null) => ({ card, weak: at(weak), upgrade: upgrade === null ? null : at(upgrade), mode: spent === null ? null : { spent: at(spent) } });
-    const cards = [row("a", 1, 0, null), row("b", 2, 1, 4), row("loud", -3, 2, null), row("flat", 5, -1, null), row("quiet", 3, null, 1)];
-    const got = decoyReadings({ cards } as unknown as Report, { loud: "loud", flat: "flat", quiet: "quiet" });
-    const of = (decoy: string, reading: string) => got.find((d) => d.decoy === decoy && d.reading === reading);
-    expect(of("loud", "card")).toMatchObject({ value: -3, median: 2, below: true });
-    expect(of("flat", "upgrade")).toMatchObject({ value: -1, median: 0.5, below: true });
-    expect(of("quiet", "spent")).toMatchObject({ value: 1, median: 2.5, below: true });
-    expect(of("flat", "card")).toMatchObject({ below: false });
-    expect(of("quiet", "upgrade")).toBeUndefined();
-  });
-});

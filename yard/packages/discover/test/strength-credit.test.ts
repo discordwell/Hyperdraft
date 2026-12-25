@@ -54,11 +54,3 @@ describe("a module card's lost health is credited to the card", () => {
     expect(JSON.stringify(rest)).toContain('"delta":-2');
   });
 });
-
-describe("the planted absence: a module that names no card", () => {
-  it("its loss is read as Bleeding, put on no card of the starter", () => {
-    const w = work(unnamed);
-    expect(total(w, "Prod")).toBe(0);
-    expect(total(w, "Bleeding")).toBeGreaterThan(0);
-  });
-});

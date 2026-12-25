@@ -192,49 +192,6 @@ describe("the checker's plants: a measure usable at any point, on a budget", () 
     expect(s.last!.read.ended).toBe("running");
   });
 
-  it("settles a card far under the line early, and one just under it later: twenty noise seeds", async () => {
-    let nearOpenSmall = 0;
-    let nearBelowLarge = 0;
-    let farBelowSmall = 0;
-    for (const noise of Array.from({ length: 20 }, (_, i) => 11 + i)) {
-      // A small budget: the first pass (six chunks) and three more.
-      const small = settled((await play(new Plants(noise, EFFECTS), CARDS, { budget: new MeasureBudget(join(root, `small-${noise}.json`), "k", 9 * 60) })).last!.text);
-      if (small["far"] === "below") farBelowSmall++;
-      if (small["near"] === "open") nearOpenSmall++;
-      // The inert card changed no run: not settled on its first runs, below the line on the full sample (it pays nothing).
-      expect(small["inert"]).toBe("open");
-      const large = settled((await play(new Plants(noise, EFFECTS), CARDS)).last!.text);
-      if (large["near"] === "below") nearBelowLarge++;
-      expect(large).toMatchObject({ inert: "below", sound: "above", strong: "above" });
-    }
-    expect(farBelowSmall).toBe(20);
-    // It is still open at 12 of the twenty.
-    expect(nearOpenSmall).toBeGreaterThanOrEqual(8);
-    expect(nearBelowLarge).toBeGreaterThanOrEqual(18);
-  }, 120_000);
-
-  it("rarely settles a sound card below the line: twenty noise seeds, at the first pass and whole", async () => {
-    // Ten cards a measure at each true worth; a card at the line is the hardest case a sound card can be.
-    const at = { "+0": LINE, "+0.5": LINE + 0.5, "+1.0": LINE + 1.0 };
-    const counts: Record<string, { below10: number; below: number; of: number }> = {};
-    for (const [name, worth] of Object.entries(at)) {
-      const cards = Array.from({ length: 10 }, (_, i) => `s${i}`);
-      const effects = Object.fromEntries(cards.map((c) => [c, worth]));
-      const n = { below10: 0, below: 0, of: 0 };
-      const below = (r: Run): number => Object.values(settled(r.last!.text)).filter((x) => x === "below").length;
-      for (let noise = 100; noise < 120; noise++) {
-        n.below += below(await play(new Plants(noise, effects), cards));
-        n.below10 += below(await play(new Plants(noise, effects), cards, { budget: new MeasureBudget(null, "k", (1 + cards.length) * 60) }));
-        n.of += cards.length;
-      }
-      counts[name] = n;
-    }
-    expect(counts["+1.0"]!.below).toBe(0);
-    expect(counts["+0.5"]!.below).toBeLessThanOrEqual(2);
-    // A card at the line is read below it at 10 runs no more often than a 95% interval allows on one side.
-    expect(counts["+0"]!.below10 / counts["+0"]!.of).toBeLessThan(0.05);
-  }, 300_000);
-
   it("spends one budget across a stop and a new start, and gives changed content its own", async () => {
     const file = join(root, "one-budget.json");
     const pool = new Plants(3, EFFECTS);

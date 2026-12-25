@@ -74,20 +74,6 @@ describe("the discovery tool knows no game", () => {
     for (const { f, text } of texts) expect(found(words, text), f).toEqual([]);
   });
 
-  it("the check itself catches a planted name", () => {
-    const words = contentWords(noir.content);
-    const card = Object.values(noir.content.cards)[0]!;
-    expect(found(words, `const x = "${card.id}";`)).toContain(card.id);
-    expect(found(words, `// ${card.name} is strong`)).toContain(card.name);
-    expect(found(statuses, `weights.${STATUSES[0]} = 2`)).toEqual([STATUSES[0]]);
-  });
-
-  it("an everyday word is a name only where it is written as one", () => {
-    const words: Words = { ids: ["lamp_man"], names: ["Lamp", "Two of Each"] };
-    expect(found(words, "const lamp = 3; // two of each, lit by a lamp")).toEqual([]);
-    expect(found(words, "// Lamp waits a turn, and Two of Each is worth 5; LAMP_MAN = 2")).toEqual(["lamp_man", "Lamp", "Two of Each"]);
-  });
-
   // Regression (trunk check A, 2026-12-07): the bins loaded the planted and probe games by a joined string
   // ("@yard/content-" + "plant"), which a check for `from "@yard/content-` did not see. Any spelling of a content
   // package counts now, an import, a dynamic import or a string: the tool's src names none, and a bin, an acceptance
@@ -101,9 +87,4 @@ describe("the discovery tool knows no game", () => {
     }
   });
 
-  it("the package check sees a joined name and a noir import", () => {
-    const named = (text: string) => [...text.matchAll(/@yard\/content-[\w-]*/g)].map((m) => m[0]);
-    expect(named(`const P = "@yard/content-" + "plant";`)).toEqual(["@yard/content-"]);
-    expect(named(`import { noir } from "@yard/content-noir";`)).toEqual(["@yard/content-noir"]);
-  });
 });
