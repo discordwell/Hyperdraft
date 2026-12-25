@@ -522,6 +522,14 @@ describe("The Bought", () => {
     expect(trickNow(after)!.n).toBe(1);
     expect(hpOf(after, him)).toBe(112);
   });
+  // Regression (played by hand, 2026-12-25): a line that ended on his kind took its price all the same where he fell by it, and said "Not his trick", while his own sign had just let it go.
+  it("takes nothing for a landing that ends on his kind, though he falls by it", () => {
+    const him = first(S), still = edit(game, S, (es) => es.enc.enemies.forEach((e) => (e.intent!.hesitate = true)));
+    const ending = (on: number): GameState => edit(game, tricksFor(still, [[500, KINDS[on]!]]), (es) => void (lineIn(game, es.state).tricksThisTurn = 1));
+    const his = trickNow(S)!.on[0]!, lost = (s: GameState): number => s.run.hp - endTurn(game, s, `land:${him}`).state.run.hp;
+    expect(lost(ending(his))).toBeLessThan(lost(ending((his + 1) % KINDS.length)));
+    expect(landing(ending(his), him).words).not.toContain("you lose");
+  });
   it("is out of the fight at the third, for 40 coin where she owes nothing", () => {
     let s = S;
     for (let i = 0; i < 2; i++) s = endTurn(game, same(s), "ride").state;

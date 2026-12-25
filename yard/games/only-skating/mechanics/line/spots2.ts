@@ -366,7 +366,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       if (oldest !== undefined && debt !== null) letGo(es, debt, oldest.id, "a game of tricks");
       goes(es, did.foe!);
     },
-    landCosts: (at, landing) => (at.now.on[0] === undefined || front(at) === null || landing.trick !== undefined ? null : { n: letter(isHard(at.es)), says: `Not his trick: you lose ${letter(isHard(at.es))} health.` }),
+    // A landing that ends on his kind and fells him scores nothing off him, and it was his kind: it costs nothing.
+    landCosts: (at, landing) => (at.now.on[0] === undefined || front(at) === null || landing.trick !== undefined || likeHis(at) ? null : { n: letter(isHard(at.es)), says: `Not his trick: you lose ${letter(isHard(at.es))} health.` }),
     ended: (at, end) => {
       if (end.t === "ride" && at.now.on[0] !== undefined && front(at) !== null) placeCostsHer(at, letter(isHard(at.es)));
     },
