@@ -79,9 +79,11 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 @keyframes enc-tick-odd { from, 25% { scale: var(--tick, 1.2); } }
 @keyframes enc-tick-even { from, 25% { scale: var(--tick, 1.2); } }
 button.enc-block { --tick: 1.05; }
-/* What a scry turned up comes in as one stack, face down, and is turned over card by card (ScryPanel.tsx). */
+/* What a scry turned up comes in as one stack, face down, and is turned over card by card (ScryPanel.tsx). A card takes a
+   press from where it stands, face down too: only what is drawn on that place turns. Regression (2026-12-25): the place
+   itself had no width until its face was up, and a quick finger's first tap was lost. */
 .enc-scry-new { animation: enc-scry-in calc(${TURNED.in}ms * var(--pace)) var(--ease-out); }
-.enc-scry-new > * { animation: enc-scry-up calc(${TURNED.turn / 2}ms * var(--pace)) var(--ease-out) calc((${TURNED.in + TURNED.turn / 2}ms + ${TURNED.apart}ms * var(--nth)) * var(--pace)) both; }
+.enc-scry-new > :not([data-tip-acts]), .enc-scry-new > [data-tip-acts] > * { animation: enc-scry-up calc(${TURNED.turn / 2}ms * var(--pace)) var(--ease-out) calc((${TURNED.in + TURNED.turn / 2}ms + ${TURNED.apart}ms * var(--nth)) * var(--pace)) both; }
 .enc-scry-new > .enc-scry-back { animation: enc-scry-off calc(${TURNED.turn / 2}ms * var(--pace)) ease-in calc((${TURNED.in}ms + ${TURNED.apart}ms * var(--nth)) * var(--pace)) both; }
 @keyframes enc-scry-in { from { translate: var(--from) 0; } }
 @keyframes enc-scry-up { from { scale: 0 1; } }

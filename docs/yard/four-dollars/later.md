@@ -62,8 +62,13 @@ The rest, one line each:
   (Strand and his guest, the Bailiff and his Mover).
 - On a desk the line of somebody who speaks in the middle of a turn goes over to his other side as the row closes up behind a man who
   runs off (the Mayor's, as his own man goes).
-- In Tar Street, in the turn in which Lottie's door goes in, the fire's sign says 4 and 8 comes off him: seen once, not looked into.
 - An elite who strikes from far off still crosses the room in one picture (the Conductor's walk is seen, his last step is not); a boss is
   seen to come.
 - Down Number Nine pays for a turn more: the last wave's two men, due on turn 4, ride up for 2 max health each (staying.md). If only whoever
   was there with the steps, or came out of the dark, were worth it, nobody would wait for them.
+- Rooms that still threaten much in the first turns: Ninth Street with a man more 35 (43 on Hard), the Anchor as Cash Up Front 33 (43), the
+  wine cellar with nobody more 45, the rats in the coal cellar 50 (never dealt in the first four days in 120 runs), and of the late ones
+  The Ice House and the Ragman 52 on Hard.
+- END TURN is lit about 160 ms after a new hand lies and takes a press from 300 ms on. Whoever is quicker presses for nothing: light it
+  when it hears.
+- On a phone the slip of a room's rule lies over the third favor until the first press; at 667 wide the fifth prize wants a swipe.
