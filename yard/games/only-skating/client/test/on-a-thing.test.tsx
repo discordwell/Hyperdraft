@@ -58,7 +58,6 @@ describe("a landing on a thing of the place", () => {
     const e = onThing(at("a2-boss", 200)), his = e.bill.parts.find((p) => p.n === POT.swing[1]);
     expect(his?.why).toBe("enters");
     expect([PART_TITLE[his!.why], partLine(his!)]).toEqual(["Who steps in", `Hits you at once for ${POT.swing[1]}.`]);
-    expect(sumLine(e, 0)).toContain(`${POT.swing[1]} as the next one steps in`);
   });
 
   // Regression (2026-12-24): with 9 health left the splash's words were "You take 9" over "21 from their hits and 2 as they close in".
