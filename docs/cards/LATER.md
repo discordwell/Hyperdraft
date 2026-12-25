@@ -28,8 +28,23 @@ Wins of 100, the computer against itself, unless it says otherwise; about 5 to 7
 - Minecraft: without a graphics card the tutorial's land takes 3 to 7 s to stand (0.4 to 1 s on Hard). The "1 more card" tab does not show that the card behind it can be played. On a phone, what a mob in front of the Bed would become is written behind the Bed's health.
 - Nine Fires: 1.2 to 1.9 s lie between the board being there and the page turning, and nothing in the page asks for that wait.
 - SCP: with the guard at the left, the right half of the lit cell is empty. On phones of 360 by 640 and less the thief stands half behind the ways to begin until one scrolls.
+- All games: "That did not work. Try it again." is put away at once when the match had moved on without the move, as after an update; only the strip then says that the game was updated.
+- Clankers: that a repair mends a robot's outermost layer first stands only in the code; neither a card nor the wiki says it.
 
 ## In the code
 - `Ctx._one_by_one` in `src/engine/draft_core.py` serves drafts that were begun before 24 December 2026; it can go after 30 December.
 - The answers with status 422 name the fields the server expected.
 - After traffic the server had not stopped 8 seconds after SIGTERM, in build 98 as before it; a deploy may have to end it by force. The cause was not looked for. An old Pokémon match given up in the computer's first turn keeps its loop waiting for up to five minutes.
+- Read by nothing: `_SHOWING` in `src/ai/mtg/port.py`, `OTHER_MINE` in `src/cards/cube/kit.py`, `HURT` in `src/wiki/about/scp.py`, `BREED_SHORT` in `src/cards/cats/house.py`, `LeaveSign` in `frontend/src/table/kit/icons.tsx`.
+- A build's run with the rules compiled takes about 7 minutes on a busy machine, and only 70 seconds of them are tests; the rest is copying and compiling.
+
+## What the tests do not see
+Thinned out on 25 December 2026: what is left holds bugs a player met, what was ruled and what a game promises.
+- Magic and the draft: one card drawn or one counter too many that hides behind something else in the same moment, and a cost reduction. Nine of 40 wrong figures planted at random stayed green. 56 cards of `tests/mtg_small_cards.py` are used by no test.
+- How things look, where they stand and how long they last: pictures and films show it, and nobody looks at them at every build. In Cats 42 of 45 faults planted at random on the page stayed green before the second reading.
+- SCP: most of the wiki's answers (`src/wiki/about/scp.py`) are not played, so one that a new card makes untrue would stand.
+- Minecraft: crowded lanes on a phone on its side and on the smallest phone.
+- Yu-Gi-Oh!: Cards of Consonance at its exact limit of 1000 Attack.
+- All games: numbers that come at once where the system asks for less motion, and a card focused by the keys before any mouse had moved.
+- `C.do` in Clankers' tests makes a move without asking whether it is offered; `play` in `tests/table/test_depths_cards.py` asks first.
+- Some tests of `frontend/src/table/magic/board.test.tsx` wait up to a second in real time; the clock in `frontend/src/test/table.tsx` could take that away.
