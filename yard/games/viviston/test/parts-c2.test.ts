@@ -295,24 +295,39 @@ describe("Flaying Edge", () => {
   });
 });
 describe("Breaker's Saw", () => {
-  const wrecks = (s: State): readonly (readonly [number, boolean])[] => s.things.filter((x) => x.kind === "wreck").map((x) => [x.n, x.home !== null] as const);
-  const at = (hand: readonly string[], more: Partial<Omit<Board, "foes">> = {}): State => board({ hand, foes: [{ hull: 90 }], things: [{ kind: "wreck", n: 7, in: "a0" }, { kind: "wreck", n: 8, in: "a1" }], cubicles: [0, 1, 2], ...more });
-  it("cuts the wreck it holds in two halves as the turn ends, and the other half is in a cubicle", () => {
-    const s = end(at(["fishSlice", "greatArm:9"]));
-    expect(wrecks(s).filter(([n]) => n === 3 || n === 4)).toEqual([[4, false], [3, true]]);
+  /** Every wreck: its number, and the hand that has it, a cubicle, or nobody. */
+  const wrecks = (s: State): readonly (readonly [number, string])[] => s.things.filter((x) => x.kind === "wreck").map((x) => [x.n, s.arms.find((a) => a.on === x.id)?.id ?? (x.home !== null ? "cubicle" : "nobody")] as const);
+  const two = [{ hull: 8 }, { hull: 90 }];
+  it("comes as the first ship breaks, from the deck or the spent, and has one half; the hand that broke it has the other", () => {
+    for (const lies of ["deck", "gone"] as const) {
+      const s = press(board({ hand: ["palm:9"], [lies]: ["fishSlice"], foes: two }), "grab:a0:f1", "end");
+      expect([lies, wrecks(s)]).toEqual([lies, [[3, "a0"], [3, "a1"]]]);
+    }
   });
-  it("once a fight", () => {
-    const s = end(at(["fishSlice", "palm"], { things: [{ kind: "wreck", n: 40, in: "a0" }] }));
-    expect(wrecks(end(s)).map(([n]) => n)).toEqual([20, 20]);
+  it("in the moment a throw breaks it, too: then the other half is in a cubicle, or drifts if none is free", () => {
+    const at = (cubicles: number[]) => wrecks(press(board({ hand: ["sling"], deck: ["fishSlice"], foes: [{ hull: 4 }, { hull: 90 }], crates: 1, cubicles, on: { a0: "c0" } }), "throw:c0:f1"));
+    expect(at([0, 1])).toEqual([[3, "a1"], [3, "cubicle"]]);
+    expect(at([]).map(([, where]) => where).sort()).toEqual(["a1", "nobody"]);
   });
-  it("pays for two if the fight ends with a wreck in it, and for one when its wreck is a half", () => {
-    const won = (hand: readonly string[]): State => press(board({ hand, foes: [{ hull: 4 }, { hull: 3 }] }), "grab:a0:f1", "grab:a1:f2", "end");
-    expect([paid(won(["fishSlice", "palm"])), won(["fishSlice", "palm"]).earned]).toEqual([2 + 1, []]);
-    const cut = press(end(board({ hand: ["fishSlice", "palm:9"], foes: [{ hull: 13 }], things: [{ kind: "wreck", n: 40, in: "a0" }], on: { a1: "f1" }, cubicles: [0, 1] })), "end");
-    expect([cut.over, paid(cut)]).toEqual(["won", 3]);
+  it("if it is out it takes the half, and if it is out and full that half goes to a cubicle", () => {
+    expect(wrecks(press(board({ hand: ["palm:9", "fishSlice"], foes: two }), "grab:a0:f1", "end"))).toEqual([[3, "a0"], [3, "a1"]]);
+    const full = press(board({ hand: ["palm:9", "fishSlice"], foes: two, crates: 1, cubicles: [0, 1], on: { a1: "c0" } }), "grab:a0:f1", "end");
+    expect([wrecks(full), arm(full, "a1")?.on]).toEqual([[[3, "a0"], [3, "cubicle"]], "c0"]);
+    expect(wrecks(press(board({ hand: ["fishSlice:9"], foes: two, cubicles: [0, 1] }), "grab:a0:f1", "end"))).toEqual([[3, "a0"], [3, "cubicle"]]);
   });
-  it("Full Strip: each wreck that another hand holds, too", () => {
-    expect(wrecks(end(at(["fishSlice+own", "palm"]))).length).toBe(4);
+  it("both halves pay, also of the last ship", () => {
+    const s = press(board({ hand: ["palm:9"], deck: ["fishSlice"], foes: [{ hull: 8 }] }), "grab:a0:f1", "end");
+    expect([s.over, paid(s)]).toEqual(["won", 2]);
+  });
+  it("once a fight, and Full Strip at every ship", () => {
+    const both = (way: string) => wrecks(press(board({ hand: ["palm:9", "palm:9"], deck: [`fishSlice${way}`], foes: [{ hull: 8 }, { hull: 14 }, { hull: 90 }], cubicles: [0, 1, 2] }), "grab:a0:f1", "grab:a1:f2", "end", "end"));
+    expect(both("").map(([n]) => n)).toEqual([3, 3, 6]);
+    expect(both("+own").map(([n]) => n)).toEqual([3, 3, 3, 3]);
+  });
+  it("a second one comes for the next ship, and a half is not cut again", () => {
+    const s = press(board({ hand: ["palm:9", "palm:9"], deck: ["fishSlice", "fishSlice"], foes: [{ hull: 8 }, { hull: 14 }, { hull: 90 }], cubicles: [0, 1, 2] }), "grab:a0:f1", "grab:a1:f2", "end");
+    expect(wrecks(s).map(([n]) => n)).toEqual([3, 3]);
+    expect(wrecks(press(s, "end")).map(([n]) => n)).toEqual([3, 3, 3, 3]);
   });
   it("Loose Plate: what it squeezes off drifts as a shell", () => {
     const s = press(board({ hand: ["fishSlice+metal:4", "palm"], foes: [{}] }), "grab:a0:f1", "end");

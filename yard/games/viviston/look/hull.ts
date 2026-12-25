@@ -280,3 +280,20 @@ export const deepOf = (art: Art, s: Ship): number => {
 export function paintWreck(g: G, art: Art, s: Ship, long: number): void {
   g.save(); if (typeof s.left === 'string' || isBeaten(s.left)) { const im = art(typeof s.left === 'string' ? s.left : s.left.bow), k = long / im.width; g.scale(k, k); g.drawImage(im, -im.width / 2, -im.height / 2); } else { const { mid, w } = leftOf(s), k = long / w; g.scale(k, k); g.translate(-mid[0], -mid[1]); paintHalf(g, art, s, s.left, 'bow'); } g.restore();
 }
+/** Which half of a wreck that was sawn through: 1 has its bow, 2 the end where it tore off its ship. */
+export type Side = 1 | 2;
+/** Each half is painted once: so many dots for the whole of it, how many teeth the saw left in the cut, how deep, and how far in the bare metal is seen there, in shares of the whole. */
+const SAWN = { dots: 760, teeth: 17, deep: 0.012, bare: 0.016 }, sawn = new WeakMap<Ship, Partial<Record<Side, HTMLCanvasElement>>>();
+/** The same sawn through its middle: one half of it, as large as it was in the whole, about its own middle (asked for so, 2026-12-24). */
+export function paintSawn(g: G, art: Art, s: Ship, long: number, side: Side): void {
+  const all = sawn.get(s) ?? {}, { dots, teeth, deep, bare } = SAWN; sawn.set(s, all);
+  if (all[side] === undefined) {
+    const it = (all[side] = Object.assign(document.createElement('canvas'), { width: 1.1 * dots, height: 1.1 * dots })), c = it.getContext('2d')!, way = side === 1 ? 1 : -1;
+    // Along the cut from above to below, and back round what is beyond `far` of it.
+    const beyond = (from: number, far: number): void => { c.beginPath(); for (let i = 0; i <= 2 * teeth; i++) c.lineTo((from + (i % 2 === 0 ? 0 : deep)) * dots, (i / (2 * teeth) - 0.5) * 1.1 * dots); c.lineTo(far * dots, 0.55 * dots); c.lineTo(far * dots, -0.55 * dots); c.fill(); };
+    c.imageSmoothingQuality = 'high'; c.translate(0.55 * dots, 0.55 * dots); paintWreck(c, art, s, dots);
+    c.globalCompositeOperation = 'destination-out'; beyond(0, 0.55 * way);
+    c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(232,222,205,.78)'; beyond(-bare * way, 0.55 * way);
+  }
+  const k = long / dots; g.save(); g.translate(side === 1 ? long / 4 : -long / 4, 0); g.scale(k, k); g.drawImage(all[side], -0.55 * dots, -0.55 * dots); g.restore();
+}
