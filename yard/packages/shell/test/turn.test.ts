@@ -3,6 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameAudio, GameClient, Route, ShellState } from "../src/game.ts";
+import { keepBox } from "../src/app/box.ts";
 import { ASKS_MS, HOLD_MS, LATEST_MS, TURN_MS, installTurns, isNew, standing, turnOf } from "../src/app/turn.ts";
 import type { TurnWorld } from "../src/app/turn-world.ts";
 import type { Lacks } from "../src/app/whole.ts";
@@ -631,6 +632,19 @@ describe("what the page he goes to cannot be drawn without", () => {
     void whole.then(() => (over = true));
     await t.pass(16);
     expect(over).toBe(true);
+  });
+
+  // One game tells its openings by its model, another a picture's size by the form (their leads, 2026-12-24).
+  it("is asked for with the page's model and the box it is drawn in, once one has stood", async () => {
+    const given: Parameters<NonNullable<GameClient<TinyShape>["needs"]>>[] = [];
+    const t = turning({ needs: (...all) => (given.push(all), null) }), box = boxAt(1440, 900);
+    t.store.openNewRun();
+    await t.picture();
+    await t.gone();
+    keepBox(t.store, box);
+    t.store.newRun("regular", { seed: 1 });
+    expect(given.map(([page, , at]) => [page, at.box])).toEqual([["newRun", null], [expect.any(String), box]]);
+    expect(given.at(-1)![2].model).toBe(t.store.getSnapshot().model);
   });
 
   it("is asked for by the name of what lies over the page too, and not for a drawer or a page he had seen under one", async () => {

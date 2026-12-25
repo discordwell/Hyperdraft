@@ -16,7 +16,7 @@ import type { Proofs } from "../helpers/proof.ts";
 
 type Encounter = Extract<GameState["screen"], { readonly screen: "encounter" }>["enc"];
 type Given = {
-  readonly hard?: boolean; readonly hp?: number; readonly act?: 1 | 2 | 3;
+  readonly hard?: boolean; readonly hp?: number; readonly act?: 1 | 2 | 3; /** Which stop of the act it is met at. */ readonly stop?: number;
   /** What she has on her. She has the Bit of Fence here only where a proof gives it to her. */
   readonly relics?: readonly string[]; readonly jars?: readonly string[];
   /** The moves the foes begin on, for a room that opens in two ways. */
@@ -36,6 +36,7 @@ export class Play {
     for (let n = 1; n < 40; n++) {
       const state = newRun(game, { seed: seed(n), difficulty: given.hard === true ? "hard" : "regular", deck: dealt, forced: { [first]: { forced: "order", uids: dealt.map((_, i) => i + 1) } } as never, ...(given.hp === undefined ? {} : { hp: given.hp }) });
       Object.assign(state.run, { relics, act: given.act ?? 1 }, given.jars === undefined ? {} : { favors: given.jars.map((j) => favorId(j)) });
+      if (given.stop !== undefined) state.run.map!.at = state.run.map!.stops.find((s) => s.row === given.stop! - 1)!.id;
       startEncounter({ game, state, log: createLog(false) }, { caseId: room as never, soured: false, street: null });
       const play = new Play(state);
       if (given.shows !== undefined && play.enc.enemies.map((e) => e.intent!.action as string).join() !== given.shows.join()) continue;
@@ -736,22 +737,24 @@ export const PROOFS: Proofs = {
     },
   },
   "long-fight": {
-    says: "fact", shows: "Sixteen turns in a fight of each act and against a boss, the foe's Might read at the start of each: none before the turn it says, and then as much more every turn.",
+    says: "fact", shows: "Sixteen turns in a fight of each act and against a boss, and on Hard as well, the foe's Might read at the start of each: none before the turn it says, and then as much more every turn.",
     run() {
-      const might = (room: string, act: 1 | 2 | 3): readonly number[] => { const p = Play.at(room, FULL, { hp: 9000, act }); return Array.from({ length: 16 }, () => { const n = p.enc.enemies[0]!.statuses.grit; p.end(); return n; }); };
+      const might = (room: string, act: 1 | 2 | 3, hard = false): readonly number[] => { const p = Play.at(room, FULL, { hp: 9000, act, hard }); return Array.from({ length: 16 }, () => { const n = p.enc.enemies[0]!.statuses.grit; p.end(); return n; }); };
       const grows = (from: number, by: number) => Array.from({ length: 16 }, (_, k) => Math.max(0, k + 1 - (from - 1)) * by);
       expect(might("a1_trapjaw", 1)).toEqual(grows(DRAGS.from, DRAGS.might[0]));
       expect(might("a2_men", 2)).toEqual(grows(DRAGS.from, DRAGS.might[1]));
       expect(might("a3_seam", 3)).toEqual(grows(DRAGS.from, DRAGS.might[2]));
       expect(might("a1_stag", 1)).toEqual(grows(DRAGS.boss, DRAGS.might[0]));
+      for (const [act, room] of [[1, "a1_trapjaw"], [2, "a2_beetles"], [3, "a3_seam"]] as const) expect(might(room, act, true), room).toEqual(grows(DRAGS.hard[act - 1]!, DRAGS.might[act - 1]!));
+      expect(might("a2_upholsterer", 2, true)).toEqual(grows(DRAGS.boss, DRAGS.might[1]));
     },
   },
   "more-to-come": {
-    says: "fact", shows: "A run on Hard comes to a fight with more on the way: everybody is dead on turn 1, the fight stays open, and as many as the sign said come in when the turn it named ends. So in each later act. On Regular no fight of a run has any.",
+    says: "fact", shows: "A run on Hard comes to a fight with more on the way: everybody is dead on turn 1, the fight stays open, and as many as the sign said come in when the turn it named ends. So in both later acts. On Regular no fight of a run has any.",
     run() {
-      for (const act of [1, 2, 3]) {
-        const waits = (p: Play) => p.fighting && p.state.run.act === act && p.beasts.more !== null && p.enc.enemies.length > 0;
-        const p = [1, 2, 3].map((n) => Play.walked(n, "hard", waits)).find((x) => x !== null)!, { more } = p.beasts, { turn } = more!;
+      for (const act of [2, 3]) {
+        const waits = (p: Play) => p.fighting && p.state.run.act === act && p.beasts.more !== null && p.enc.enemies.length > 0 && game.content.cases[p.enc.caseId]!.tier === "normal" && !p.enc.enemies.some((e) => ["blackbeetle", "chinch", "courser"].includes(e.enemy));
+        const p = [1, 2, 3, 4, 5, 6].map((n) => Play.walked(n, "hard", waits)).find((x) => x !== null)!, { more } = p.beasts, { turn } = more!;
         // Everybody who stands there is killed on turn 1, by Cuts put into her hand for it.
         for (const { uid } of p.enc.piles.hand) p.state.run.deck[uid] = { ...p.state.run.deck[uid]!, card: cardId("cut") };
         while (p.enc.enemies.length > 0) { p.enc.player.energy = N.energy; const { enemy } = p.enc.enemies[0]!; p.weak(enemy).play("cut", enemy); }
@@ -783,6 +786,12 @@ export const PROOFS: Proofs = {
       expect(second[1]).toBeLessThan(second[0]!);
       const starts = (difficulty: "regular" | "hard") => Object.values(newRun(game, { seed: seed(1), difficulty }).run.deck).filter((c) => c.card === "grit_in").length;
       expect([starts("regular"), starts("hard")]).toEqual([0, 1]);
+      // Once more from stop 5 of the third act on, and twice more from stop 10, Loy once; not before, and not in the second.
+      const run = (act: 2 | 3, room: string, foe: string, ...stops: number[]) => [Play.at(room, FULL, { act }), ...stops.map((stop) => Play.at(room, FULL, { hard: true, act, stop }))].map((p) => p.seen(foe).intent!.text);
+      expect(run(3, "a3_seam", "seam_louse", 4, 5, 9, 10)).toEqual(["Hooks 11", "Hooks 11", "Hooks 7x2", "Hooks 7x2", "Hooks 7x3"]);
+      expect(new Set(run(2, "a2_men", "victuallers_man", 10)).size).toBe(1);
+      expect(new Set(run(3, "a3_boxer", "bet_hannaway", 5, 10)).size).toBe(3);
+      expect(run(3, "a3_loy_you", "loy_you", 15)).toEqual(["Card for card: 17 damage twice and gains 0 Shell", "Card for card: 17 damage 3 times and gains 0 Shell"]);
       const more = (p: Play) => p.fighting && p.beasts.more !== null;
       expect(Play.walked(1, "hard", more)).not.toBe(null);
       expect(Play.walked(1, "regular", more)).toBe(null);

@@ -36,6 +36,8 @@ describe("what a boss heals", () => {
     expect(lines).toContain("Before Act 2 you heal all of the health you have lost (nine tenths on Hard), before Act 3 four tenths of it (three tenths on Hard).");
     expect(lines.join(" ")).not.toContain("Heals all the health");
     expect(lines).toContain("Heals 2 health (none on Hard).");
+    // All of it on Regular, and by the act on Hard alone.
+    expect(planned(healing(ALL!, undefined, { regular: 10000, hard: 5000 }))).toContain("Heals all the health you have lost (nine tenths of it before Act 2 and half of it before Act 3 on Hard).");
   });
 
   it("is each boss's own on its page", () => {

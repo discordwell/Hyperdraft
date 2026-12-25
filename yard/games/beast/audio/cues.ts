@@ -70,7 +70,7 @@ export const SOUNDS = [
   // Prize money and dares
   "cash.register", "cash.double", "coins.in", "coins.out", "dare.drumroll", "dare.won", "dare.lost", "dare.snaps", "dare.forfeit", "dare.mat",
   // His body
-  "hit.beast", "hit.blocked", "blow.deep", "block.breaks", "block.up", "heal",
+  "hit.beast", "hit.blocked", "blow.deep", "floor.thud", "block.breaks", "block.up", "heal",
   // The run
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",

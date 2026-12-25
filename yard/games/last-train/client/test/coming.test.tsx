@@ -11,6 +11,7 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
 import { chipNumber } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import type { TipOpts, TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -20,11 +21,11 @@ import { game } from "../../content/index.ts";
 import { layPayload } from "../../mechanics/train/lays.ts";
 import { fightStart } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
-import { comingExtra } from "../coming.tsx";
+import { comingExtra, orderOf } from "../coming.tsx";
 import { client } from "../index.tsx";
 import type { FightObs, Shape } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
-import { encounterOf, enemyPlate, strengthOf } from "../table.tsx";
+import { encounterOf, enemyPlate, holdsFor, strengthOf } from "../table.tsx";
 import { PHONES, boxAt, drawnAt } from "./page-at.tsx";
 
 /** Every card a pointer can open on the page as it is drawn. */
@@ -46,6 +47,11 @@ function told(e: EnemyView, f: FightObs): { readonly once: readonly Move[]; read
   const [once, round] = html.split("data-coming-round") as [string, string];
   return { once: moves(once), round: moves(round), said: /aria-label="([^"]*)"/.exec(html)![1]! };
 }
+/** What each sign of a foe's moves to come says, a list a move, in their order. */
+const says = (e: EnemyView, f: FightObs): readonly (readonly string[])[] => {
+  const o = orderOf(e, f.coming[String(e.uid)], true);
+  return [...(o?.once ?? []), ...(o?.round ?? [])].map((m) => m.map((x) => x.says));
+};
 /** The signs over a foe's head. */
 const over = (e: EnemyView): Move => enemyPlate(e, null, false).intent!.chips.map((c) => [c.glyph, chipNumber(c)] as const);
 /** A sign's number less the Strength in it. */
@@ -92,7 +98,7 @@ describe("a foe's moves to come", () => {
           // One with one move says so; no name of a move stands on a card whose row shows it.
           if (row === null) words.push(line.split("\n")[1]!);
           else expect(line, `${key}: ${e.name}`).toMatch(/^Health \d+ of \d+\.$/);
-          const own = now.fight.foes[String(e.enemy)];
+          const own = now.fight.foes[String(e.enemy)], said = says(e, now.fight);
           for (const [i, move] of [...(row?.once ?? []), ...(row?.round ?? [])].filter((_, n) => own?.twice !== true || n % 2 === 0).entries()) {
             const then = turns[t + 1 + i + (e.justIn ? 1 : 0)]?.foes.find((x) => x.uid === e.uid);
             // What it calls in stands there by then, and it hits in the place of the call.
@@ -101,13 +107,37 @@ describe("a foe's moves to come", () => {
             expect(move.map(([glyph]) => glyph), at).toEqual(came.map(([glyph]) => glyph));
             // How much for each of what it counts is no number of the whole, nor does anybody know what the bottles left will give him, or the Cinders in the pan.
             const known = own?.bursts === undefined && !move.some(([glyph]) => glyph === "bottle");
-            for (const [k, sign] of move.entries()) if (known && /^[\d×]*$/.test(sign[1])) expect(sign, at).toEqual(came[k]);
+            const tipsThen = enemyPlate(then, null, false, [], null, holdsFor(String(then.enemy))).intent!.chips.map((c) => c.tip);
+            for (const [k, sign] of move.entries())
+              if (known && /^[\d×]*$/.test(sign[1])) {
+                expect(sign, at).toEqual(came[k]);
+                expect(tipsThen[k], at).toContain(said[i * (own?.twice === true ? 2 : 1)]![k]);
+              }
             held++;
           }
         }
     }
     expect(held).toBeGreaterThan(900);
     for (const w of new Set(words)) expect(w).toMatch(/^(It does the same every turn\.|When (this|your next) turn ends you run into it, )/);
+  });
+
+  // Regression (a stranger's look at Model Two, 2026-12-24): the hit on a carriage two turns on said nothing of which one it
+  // is, and pointing at its sign on the held card told nothing.
+  it("each open their own words on a card that is held, as over its head", () => {
+    const { foes, fight: f } = seen(started("a2_second"))!;
+    const { node } = comingExtra(foes[0]!, f.coming[String(foes[0]!.uid)], true)!;
+    const drawn = (held: boolean): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: boxAt({ w: 1728, h: 934 }, "desk") }, createElement(ExplainContext.Provider, { value: { depth: 1, held } }, node))));
+    const count = (html: string, what: string): number => html.split(what).length - 1;
+    const signs = count(drawn(true), "data-coming-sign");
+    expect(signs).toBeGreaterThan(4);
+    expect([count(drawn(true), "data-in-word"), count(drawn(false), "data-in-word")]).toEqual([signs, 0]);
+    expect(says(foes[0]!, f).flat().filter((x) => x.includes("carriage"))).toEqual([expect.stringMatching(/^Roll Out: \d+ damage to your front carriage\./)]);
+  });
+
+  it("say of what counts something how much it is for each, and nothing of how many there are now", () => {
+    const sulfur = seen(started("a1_show"))!, moon = seen(started("a3_devil_moon"))!;
+    expect(says(sulfur.foes[0]!, sulfur.fight).flat().filter((x) => x.includes("bottle"))).toEqual(Array.from({ length: 3 }, () => expect.stringMatching(/: drinks the bottles you leave, for 1 Strength each\.$/)));
+    expect(says(moon.foes[0]!, moon.fight)[0]![0]).toMatch(/: 27 damage\.\nHe hits 4 harder for each card you keep\.$/);
   });
 
   it("count nothing that a foe would give the others once this turn has felled it", () => {
@@ -141,7 +171,9 @@ describe("a foe's moves to come", () => {
         for (const e of encounterOf(o)!.enemies) {
           const cards = tips.filter((w) => w.title === e.name && /\bHealth \d+ of \d+/.test(w.line));
           expect(cards.length, `${form}, ${e.name}: its body and its bar`).toBeGreaterThan(1);
-          expect(new Set(cards.map((w) => w.extra?.key)), `${form}, ${e.name}`).toEqual(new Set([comingExtra(e, o.fight!.coming[String(e.uid)], o.inner.run.difficulty === "hard")?.key]));
+          // Two of one name can have the same signs for other moves.
+          const named = encounterOf(o)!.enemies.filter((x) => x.name === e.name);
+          expect(new Set(cards.map((w) => w.extra?.key)), `${form}, ${e.name}`).toEqual(new Set(named.map((x) => comingExtra(x, o.fight!.coming[String(x.uid)], o.inner.run.difficulty === "hard")?.key)));
         }
       }
   });

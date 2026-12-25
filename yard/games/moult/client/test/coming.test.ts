@@ -1,5 +1,5 @@
-// From the middle of an act on, in the King from its fourth stop on, on Hard, somebody more comes into an ordinary room, as turn 2 ends or as turn 1 does. A stranger with a
-// deck killed whole rooms on turn one and wrote that Hard gets too easy from there (2026-12-23). The sign at the edge says how many and when.
+// On Hard, in Hasp and in the King, somebody more comes into a room, as turn 2 ends or as turn 1 does: into an ordinary one from some stop of the act on, into a hard one
+// always. A stranger with a deck killed whole rooms on turn one and wrote that Hard gets too easy from there (2026-12-23). The sign at the edge says how many and when.
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
@@ -16,6 +16,8 @@ const rooms = Object.values(game.content.cases).filter((c) => c.hardWaves !== un
 /** The stop from which it is another. */
 const from = (room: string): number => (game.content.cases[room as never]!.mech![MOULT] as RoomData).late!.from;
 const late = rooms.map((c) => [c.name, c.id, Number(c.hardWaves![0]!.turn) - 1] as const);
+/** No blow empties these: a flat Chinch takes 4 of it, and one of the hard ones, a boss or the second Courser is held at a quarter until it has struck. */
+const ways = (room: string): readonly boolean[] => (game.content.cases[room as never]!.tier === "normal" && !["a2_clutch", "a3_coursers"].includes(room) ? [false, true] : [false]);
 const enc = (state: GameState) => {
   if (state.screen.screen !== "encounter") throw new Error("the fight is over");
   return state.screen.enc;
@@ -61,14 +63,14 @@ const isOver = (state: GameState): boolean => {
 
 describe.each(late)("%s, deep in its act", (_, room, last) => {
   it("the sign says how many come and at the end of which turn, and so many do, dead or alive the rest", () => {
-    for (const kills of [false, true]) {
+    for (const kills of ways(room)) {
       let state = met(room, from(room));
       const { n } = sign(state)!;
       for (let turn = 1; turn <= last; turn++) {
         expect(sign(state)).toMatchObject({ n, turn: last, says: expect.stringContaining(turn === last ? "when this turn ends" : turn === last - 1 ? "when your next turn ends" : `when turn ${last} ends`) });
         if (kills) state = clears(state);
         // Nobody stands there, and the turns between are hers.
-        expect(kinds(state).filter((k) => k !== "blackbeetle").length === 0).toBe(kills);
+        expect(kinds(state).filter((k) => k !== "blackbeetle").length === 0).toBe(kills || room === "a2_beetles");
         const before = enc(state).enemies.map((e) => e.uid);
         state = does(state, "endTurn");
         // Grubs come up out of a grave by another rule, and have a sign of their own.
@@ -80,28 +82,20 @@ describe.each(late)("%s, deep in its act", (_, room, last) => {
     }
   });
 
-  it("at a stop before that nobody comes, or the first of them alone, and on Regular nobody: the room is over when it is empty", () => {
-    const { soon = 0 } = (game.content.cases[room as never]!.mech![MOULT] as RoomData).late!, regular = met(room, 12, "regular");
-    expect(sign(regular)).toBeNull();
-    expect(isOver(regular)).toBe(true);
-    let early = met(room, from(room) - 1);
-    expect(sign(early)?.n ?? 0).toBe(soon);
-    if (soon > 0) {
-      const waits = clears(early);
-      expect(waits.screen.screen).toBe("encounter");
-      early = waits;
-      for (let turn = 1; turn <= last; turn++) early = does(early, "endTurn");
-      expect(kinds(early).filter((k) => k !== "grub")).toHaveLength(soon);
-      expect(sign(early)).toBeNull();
+  it("at a stop before that nobody comes, and on Regular nobody: the room is over when it is empty", () => {
+    for (const plain of [met(room, 12, "regular"), ...(from(room) > 1 ? [met(room, from(room) - 1)] : [])]) {
+      expect(sign(plain)).toBeNull();
+      if (ways(room).includes(true)) expect(isOver(plain)).toBe(true);
     }
-    expect(isOver(early)).toBe(true);
   });
 
   it("who strikes as they come is told with the blow a turn before, dead or alive the rest", () => {
-    for (const kills of [false, true]) {
+    for (const kills of ways(room)) {
       let state = met(room, from(room));
       for (let turn = 1; turn < last; turn++) state = does(state, "endTurn");
       if (kills) state = clears(state);
+      // The first turn she ends Soft halves all that comes, which no foe's own sign says.
+      enc(state).player.block = 60;
       const { blows } = sign(state)!, before = enc(state).enemies.map((e) => e.uid), { incoming } = engine.observe(state).screen as unknown as { incoming: { bySource: readonly { actor: number | null; total: number }[] } };
       const theirs = incoming.bySource.filter((x) => x.actor !== null && !before.includes(x.actor as never)).reduce((n, x) => n + x.total, 0);
       expect(blows.reduce((n, b) => n + b.n * b.times, 0)).toBe(theirs);
@@ -111,13 +105,15 @@ describe.each(late)("%s, deep in its act", (_, room, last) => {
 
   it("who strikes as they come stands there as they do it, and the blow is seen to be theirs", () => {
     // The Headsman was seen to make the Courser's blow: the Courser walked on once the turn had been told (filmed 2026-12-24).
-    const state = met(room, from(room)), { comers } = sign(state)!, before = engine.observe(state), then = step(game, state, can(state, "endTurn")!.action);
+    let state = met(room, from(room));
+    for (let turn = 1; turn < last; turn++) state = does(state, "endTurn");
+    const { comers } = sign(state)!, before = engine.observe(state), then = step(game, state, can(state, "endTurn")!.action);
     if (!then.ok || before.screen.view !== "encounter") throw new Error("refused");
     const turn = then.events.flatMap((x): readonly (EventBlock | GameEvent)[] => ("children" in x ? [x, ...x.children] : [])).find((x): x is EventBlock => "children" in x && x.block === "enemyTurn")!, acts = turn.children.filter((x): x is EventBlock => "children" in x && x.block === "enemyAct");
     const row = [...before.screen.enemies, ...comers].map((e) => ({ uid: e.uid }));
     expect(standing(before.screen, { enemies: row } as never).map((e) => e.uid)).toEqual(row.map((e) => e.uid));
-    for (const [k, comer] of comers.entries()) {
-      const beats = cues.beats({ t: "block", edge: "start", block: acts[before.screen.enemies.length + k]!, within: [turn] } as never, { before, obs: engine.observe(then.state), level: "full", view: { encounter: { enemies: row } } } as never);
+    for (const comer of comers) {
+      const beats = cues.beats({ t: "block", edge: "start", block: acts.filter((x) => x.label === comer.name).at(-1)!, within: [turn] } as never, { before, obs: engine.observe(then.state), level: "full", view: { encounter: { enemies: row } } } as never);
       expect(beats).toEqual([{ beat: "turn", who: enemyId(comer.uid) }, expect.objectContaining({ beat: "own", who: enemyId(comer.uid), move: expect.stringContaining(`act:${comer.enemy}/${comer.move}/`) })]);
     }
   });
@@ -137,26 +133,5 @@ describe("A room that opens otherwise deep in its act", () => {
     const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
     expect(new Set(seeds.map((n) => shown(from(room), n)))).toEqual(new Set([move]));
     expect(new Set(seeds.map((n) => shown(from(room) - 1, n)))).not.toEqual(new Set([move]));
-  });
-
-  // What the first Ked shows over its head and the marks it wears, as she walks in.
-  const first = (state: GameState) => {
-    const { screen } = engine.observe(state);
-    if (screen.view !== "encounter") throw new Error("the fight is over");
-    const [foe] = screen.enemies;
-    return { move: foe!.intent?.name, marks: (foe!.traits ?? []).filter((t) => t.n !== undefined).map((t) => [t.name, t.n]) };
-  };
-  it("Squire and three Keds: one has her as she walks in and drinks past Shell until she moults", () => {
-    let state = met("a1_keds", 7);
-    expect(first(state)).toEqual({ move: "Drinks", marks: [["On you", 4]] });
-    const { hp } = state.run;
-    enc(state).player.block = 30;
-    expect(does(state, "endTurn").run.hp).toBe(hp - 4);
-    state = engine.legal(engine.observe(state)).filter((l) => l.action.t === "mech").map((l) => engine.step(state, l.key)).flatMap((r) => (r.ok ? [r.state] : []))[0]!;
-    expect(kinds(state).filter((k) => k === "ked")).toHaveLength(2);
-  });
-
-  it("before that stop, and on Regular, none has", () => {
-    for (const early of [met("a1_keds", 6), met("a1_keds", 12, "regular")]) expect(first(early)).toEqual({ move: "Bite", marks: [] });
   });
 });

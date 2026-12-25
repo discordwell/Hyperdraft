@@ -7,7 +7,7 @@ import type { GlyphName } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
-import { along, clamp, lerp, letter, lifeBox, lifeLeft, plateH, plateWide, smooth, stagesAt } from "./measure.ts";
+import { along, clamp, lerp, letter, lifeBox, lifeLeft, plateH, plateWide, rowFoot, smooth, stagesAt } from "./measure.ts";
 import type { Rest } from "./stand.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Tip } from "./cast.ts";
@@ -88,7 +88,7 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
     if (c !== null && b.hunter.own?.count?.what === "health to go") {
       const q = lamp(c);
       // On a phone her rule is written along the top of the water (stand.ts `folds`), and this under it.
-      out.set("lamp", { x: q.x - 34, y: Math.max(m.phone ? 35 / m.k : 22, q.y + 2), fade: c.fade });
+      out.set("lamp", { x: q.x - 34, y: Math.max(m.phone ? (rowFoot(m) + 12) / m.k : 22, q.y + 2), fade: c.fade });
     }
     // Before whom he will eat, on the way his arm takes to it: what it puts on his strikes. Of his own, whose numbers stand
     // close by on that way, before its head instead, where its strike would have gone.

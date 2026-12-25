@@ -22,8 +22,8 @@ import { ART, FIG, atStation, cardKind, pageObs } from "./shape.tsx";
 import type { Coming } from "./arrival.ts";
 import { SETTLES_MS, comingIn } from "./arrival.ts";
 import { BOARDS, DROPS_BACK_MS } from "./blow.ts";
-import { BOSSES } from "./said.ts";
-import { encounterOf, foeRole, holdsFor, hookedBy, isUp, layoutInputOf, weightOf } from "./table.tsx";
+import { BOSSES, HARD } from "./said.ts";
+import { encounterOf, foeRole, holdsFor, hookedBy, isDark, isUp, layoutInputOf, weightOf } from "./table.tsx";
 import { LEVER, MOON, RAIL, bareTrain, goesUnder, inMoon, leverPlace, runsBeside, stepsTo, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
@@ -37,9 +37,10 @@ import type { Night } from "./front.ts";
 import { BOARD_ART, INK_OF, goesOnWith, titleLayout } from "./front.ts";
 import { landLay, landModel, lastFoe, lostUnder } from "./land.tsx";
 import LIES from "./rail/lies.json" with { type: "json" };
+import { cutOf } from "./rail/loose.ts";
 import { nearOf, overCards, shedLay } from "./near.ts";
 import { GOES, staysFor } from "./going.ts";
-import { offerUnder } from "./offer.ts";
+import { offerClear, offerLay, offerUnder } from "./offer.ts";
 import { outOver } from "./outs.tsx";
 import { workOver } from "./shed.tsx";
 import { wonLayout } from "./ends.ts";
@@ -79,7 +80,7 @@ export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: Reado
   const artOf = (f: FoeSpot): string => (isPainted(now(f).slice("enemy/".length)) ? now(f) : f.art);
   return [
     figure(l.engine, "heavy"),
-    // A car that sits the next run out is drawn in the dark on the train itself (Drag, a foe on it), not only on its chip
+    // A car that is stopped as it sits the next run out is drawn in the dark on the train itself (Drag, a foe on it), not only on its chip
     // (T7 r1 p1, looker-screen 6, first-timer 7): by its own value, so the shade rides with it.
     ...l.cars.map((c) => ({ ...figure(c, "medium"), width: c.box.w, ...(sits.has(c.flatcar) ? { value: SITS } : c.flatcar > beside ? { value: UNLIT } : {}) })),
     figure(l.caboose, "medium"),
@@ -91,7 +92,7 @@ export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: Reado
   ];
 }
 
-/** How bright a car that sits out is drawn. */
+/** How bright a car that sits out is drawn, where that stops it (table.tsx `isDark`). */
 const SITS = 0.48;
 /** And one that is past the train of a foe beside hers, out of the light of its windows: it runs as ever, and can't hit him. */
 const UNLIT = 0.68;
@@ -171,7 +172,7 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const rect = box.form === "desk" && l.moon !== undefined ? { ...l.stage, h: stageHigh(l.stage.w, l.rail) } : l.stage;
   const works = Object.entries(m.view.cars).flatMap(([f, card]) => { const foe = ((m.obs ?? o).fight?.train ?? o.fight!.train).hired[String(card)]?.key; return foe === undefined ? [] : [{ flatcar: Number(f), foe }]; });
   const { aboard, hung } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
-  return { rect, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...hiredOn(works, l, aspect, formOf(box)), ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && (m.view?.cars[String(f.flatcar)] !== undefined || m.view?.lays.some((x) => x.flatcar === f.flatcar) === true) ? [f.flatcar] : []))), m.view, input.beside).map((f) => (/^e\d+$/.test(f.id) ? { ...f, ...brought } : f)), ...hung], acting: null, bandTop: l.bandTop, scenery };
+  return { rect, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...hiredOn(works, l, aspect, formOf(box)), ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (isDark(f) && (m.view?.cars[String(f.flatcar)] !== undefined || m.view?.lays.some((x) => x.flatcar === f.flatcar) === true) ? [f.flatcar] : []))), m.view, input.beside).map((f) => (/^e\d+$/.test(f.id) ? { ...f, ...brought } : f)), ...hung], acting: null, bandTop: l.bandTop, scenery };
 }
 
 /** Where the house on its way will stand (`Running.house`), or nothing. */
@@ -313,8 +314,22 @@ export function stripScene(o: LtObs, box: DesignBox, high: number, to: LtObs | n
   return high === 0 ? { ...whole, hidden: true } : whole;
 }
 
-/** Where who fell last lies, over the lever: from the page's right side and from the lever's top, how wide at most and how tall it would stand at most; in px of the page as drawn, 934 and 390 high. */
-const LIES_AT = { desk: { of: 934, right: 183, over: 44, wide: 320, tall: 240 }, phone: { of: 390, right: 104, over: 5, wide: 156, tall: 66 } } as const;
+/** Where who fell last lies, over the lever: from the page's right side and from the lever's top, how wide beside three fittings and how tall it would stand at most; in px of the page as drawn, 934 and 390 high. `side`: the least to the page's side, px. */
+const LIES_AT = { desk: { of: 934, right: 183, over: 44, wide: 320, tall: 240 }, phone: { of: 390, right: 104, over: 5, wide: 156, tall: 66 }, side: 8 } as const;
+
+/**
+ * How wide who fell last may lie. A hard fight pays fittings first, whose row leaves `least`; any other pays tickets, and
+ * he has all the ground from the last of those to the page's side. Regression (a stranger's film, 2026-12-24): the Gun Van
+ * and the Mail Engine went to half their size as they turned over, by the room there is beside fittings.
+ */
+function lyingRoom(m: Model, box: DesignBox, least: number): number {
+  const at = m.land?.obs.inner.screen;
+  if (at?.view === "encounter" && HARD.has(at.case.id as string)) return least;
+  const paid = [m.shown, m.obs, m.before].map((o) => o?.inner.screen).find((s) => s?.view === "reward");
+  const tickets = paid?.view === "reward" && paid.choice.choice === "card" ? paid.choice.options.length : 3;
+  const last = offerLay(box, 0, { tickets }).tickets.at(-1);
+  return last === undefined ? least : Math.max(least, box.size.w - LIES_AT.side - last.x - last.w - offerClear(box));
+}
 
 /**
  * Who fell last, lying beside what the fight paid: its struck painting turned over on the free ground over the lever, no
@@ -327,16 +342,17 @@ function fallenOn(m: Model, box: DesignBox): StageFigure | null {
   const { foe, hero, kind } = lastFoe(m, box);
   const row = foe === null ? undefined : (LIES as Readonly<Record<string, readonly number[]>>)[figureId(foe.art) ?? ""];
   if (foe === null || row === undefined) return null;
-  const [turn, foot, from, to, tall, cut = 0, nearer = 0] = row as [number, number, number, number, number, number?, number?];
+  const [turn, foot, from, to, tall, nearer = 0] = row as [number, number, number, number, number, number?];
+  const cut = cutOf(figureId(foe.art)!);
   const phone = box.form === "phone";
   const lies = LIES_AT[phone ? "phone" : "desk"];
   const s = box.size.h / lies.of;
   const { hub, k } = phone ? phoneLeverPlace(box.size) : leverPlace(box.size);
-  const height = Math.min(foe.height, lies.tall * s, (lies.wide * s) / ((to - from) * tall));
+  const height = Math.min(foe.height, lies.tall * s, lyingRoom(m, box, lies.wide * s) / ((to - from) * tall));
   const wide = (to - from) * tall * height;
   const faces = facesOf(foe, hero);
   // Where its painting's middle comes to be: the ground only ever brings it farther back.
-  const x = Math.min(Math.max(box.size.w - lies.right * s, foe.feet.x), box.size.w - 8 - wide / 2) - ((faces === "left" ? 1 : -1) * ((from + to) / 2) * tall * height);
+  const x = Math.min(Math.max(box.size.w - lies.right * s, foe.feet.x), box.size.w - LIES_AT.side - wide / 2) - ((faces === "left" ? 1 : -1) * ((from + to) / 2) * tall * height);
   return {
     id: FIG.foe(foe.uid),
     art: foe.art,
@@ -347,7 +363,7 @@ function fallenOn(m: Model, box: DesignBox): StageFigure | null {
     weight: weightOf(kind),
     kind: "down",
     dark: false,
-    lies: { turn: (turn * Math.PI) / 180, foot, from, to, ...(cut === 0 ? {} : { cut }), ...(nearer === 0 ? {} : { nearer }) },
+    lies: { turn: (turn * Math.PI) / 180, foot, from, to, dust: false, ...(cut === undefined ? {} : { cut }), ...(nearer === 0 ? {} : { nearer }) },
   };
 }
 
@@ -359,12 +375,14 @@ function fallenOn(m: Model, box: DesignBox): StageFigure | null {
 export function landScene(m: Model, box: DesignBox, under: number, stands = true): StageScene | null {
   const o = pageObs(m);
   if (o === null) return null;
+  // The page may be the next act's already.
+  const at = m.land?.obs ?? o;
   const { l, input, up, rail } = landLay(m, box, under);
   const fought = landModel(m);
   const stood = fought === null ? null : sceneOf({ ...fought, ...(m.land === undefined ? {} : { land: m.land }) }, box, aspectOf);
   const { aboard, hung } = onBoard(trainWon(o, m.won), l);
-  const running: Running = { page: "run", act: actOf(o), rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: 0, fight: 0 };
-  const land: StageScene = (stood === null ? null : { ...stood, figures: [...stood.figures, ...hung.filter((f) => f.art === LABEL)] }) ?? { rect: l.stage, backdrop: backdropOf(o.inner.run.act), figures: [...aboard, ...figuresOf(l, []), ...hung], acting: null, bandTop: null, scenery: running };
+  const running: Running = { page: "run", act: actOf(at), rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: 0, fight: 0 };
+  const land: StageScene = (stood === null ? null : { ...stood, figures: [...stood.figures, ...hung.filter((f) => f.art === LABEL)] }) ?? { rect: l.stage, backdrop: backdropOf(at.inner.run.act), figures: [...aboard, ...figuresOf(l, []), ...hung], acting: null, bandTop: null, scenery: running };
   const raised = (land.raised ?? 0) + up;
   const fell = fallenOn(m, box);
   const pays = GOES.after * speedFactor[m.shell.settings.speed];
@@ -445,12 +463,13 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   const past = startPage(m);
   if (o !== null && past !== null) return startScene(o, m, box);
   if (page === "reward") return landScene(m, box, offerUnder(box));
-  // A phone's chart has no train of its own on the stage: it opens over the land, which goes once it is covered.
-  if (page === "run" && box.form === "phone" && m.land !== undefined && m.before !== undefined) return landScene(m, box, offerUnder(box), false);
+  // A phone's chart has no train of its own on the stage: it opens over the land, which goes once it is covered. So does the
+  // land a painting comes over, before the chart it uncovers (going.ts `useOpens`).
+  if (page === "run" && (box.form === "phone" || picturesOver(m).length > 0) && m.land !== undefined && m.before !== undefined) return landScene(m, box, offerUnder(box), false);
   // A run lost ends where it was lost: her train still on its line, and those who beat it gone on.
   if (page === "ending" && o?.inner.screen.view === "over" && o.inner.screen.result === "lost") {
     const land = landScene(m, box, lostUnder(box), false);
-    const foes = new Set((m.land?.view.inner.encounter?.enemies ?? []).map((e) => FIG.foe(e.uid as number)));
+    const foes = new Set((m.land?.view?.inner.encounter?.enemies ?? []).map((e) => FIG.foe(e.uid as number)));
     // Come back to later, with no fight seen to end here, she stands on it all the same.
     // On a phone she is the larger beside her engine: a little back in the cab, or its first post stands before her face.
     const back = box.form === "phone" ? 0.028 * landLay(m, box, lostUnder(box)).l.engine.box.w : 0;

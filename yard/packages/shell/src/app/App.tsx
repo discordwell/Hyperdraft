@@ -21,7 +21,7 @@ import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } fro
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
-import { swallowReleaseClick, useOpenedByPress } from "../ui/click.ts";
+import { swallowReleaseClick, useOpenedByPress, useStepsOnce } from "../ui/click.ts";
 import { isKept } from "../ui/kept-press.ts";
 import { Settling, clickSettled, keySettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
 import { useFinished } from "./finished.ts";
@@ -56,7 +56,7 @@ import { pagesNow } from "../wiki/pages.ts";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
 import { needsStage } from "./turn.ts";
-import { BoxContext } from "./box.ts";
+import { BoxContext, boxNow, keepBox } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
 import { onTheWay, routeKey, spendsOnSpace } from "./keys.ts";
@@ -93,14 +93,6 @@ function useBox(forms: readonly Form[], fills: Fills, bleeds: boolean): BoxResul
 
 /** Why no box fits now (layout/screens.ts `BoxResult`). */
 export type Ask = Extract<BoxResult, { readonly ok: false }>["reason"];
-
-/**
- * The last box that fitted, by the page's store: while the window asks (a phone turned upright, a window made too
- * small), the page stays drawn in it under the ask, and comes back as it was the moment the window fits again.
- * Regression (the YARD kit, 2026-12-19): the ask was drawn in place of the whole page, so a phone turned upright
- * mid-fight unmounted the page, its open drawer and the stage, and turned back the fighters walked in again.
- */
-const lastBox = new WeakMap<object, DesignBox>();
 
 /**
  * The box the page is drawn in now, and the ask over it: the last box that fitted while the window asks, or none before
@@ -553,8 +545,8 @@ export function App() {
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
   const fills = store.game.fillsWindow === true;
   const fit = useBox(store.game.forms ?? DESK_ONLY, snap.shell.screen === "game" ? fills : (store.game.titleFills ?? fills), store.game.bleeds === true);
-  if (fit.ok) lastBox.set(store, fit.box);
-  const { box: fits, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
+  if (fit.ok) keepBox(store, fit.box);
+  const { box: fits, ask } = framing(fit, boxNow(store), fingerCanTouch());
   const bleeds = store.game.stage.bleeds === true;
   const { w: windowW } = useViewport();
   const f = useMemo(() => (fits === null || !bleeds ? fits : withBleed(fits, windowW)), [fits, bleeds, windowW]);
@@ -626,6 +618,7 @@ export function App() {
 
   useNextPictures(store, snap.obs, intro);
   useFinished(s.jump ?? 0);
+  useStepsOnce(store.lastTaken(), () => store.interceptsInput());
 
   // What the fights are drawn with comes behind the title and the introduction's pictures (main.tsx), and at once when he
   // goes on to the run. A fight he comes to first says it is on its way, in place of a page with nobody on it; a page of the
@@ -782,7 +775,7 @@ export function App() {
       <LiveRegion lines={over?.says ?? s.announce} status={s.status} />
     </BoxContext.Provider>
   );
-  // The ask is drawn over the page, never in its place (AskLayer; `lastBox`).
+  // The ask is drawn over the page, never in its place (AskLayer; box.ts `boxNow`).
   return (
     <>
     <div

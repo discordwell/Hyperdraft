@@ -20,9 +20,9 @@ const act = (state: GameState, t: "play" | "mech" | "endTurn"): GameState => {
   if (!done.ok) throw new Error(`refused: ${t}`);
   return done.state;
 };
-/** The fight with Loy, her hand all attacks, energy enough, and Loy's health at `hp`. */
+/** The fight with Loy, her hand all attacks, energy enough, and Loy's health at `hp`. On Regular: on Hard each move of Loy's hits once more. */
 function facing(hp: number, relics: readonly string[] = [], jars: readonly string[] = []): GameState {
-  const state = newRun(game, { seed: seed(5), difficulty: "hard", relics, deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
+  const state = newRun(game, { seed: seed(5), difficulty: "regular", relics, deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
   Object.assign(state.run, { act: 3, favors: jars });
   startEncounter({ game, state, log: createLog(false) }, { caseId: "a3_loy" as never, soured: false, street: null });
   enc(state).player.energy = 9;
@@ -154,7 +154,8 @@ describe("a cast that stands in front of her", () => {
     expect(enc(next).enemies[0]!.enemy).toBe("loy_king");
     expect(casts(next).stand).not.toBeNull();
   });
-  it.each([[0, 20], [0, 60], [0, 90], [0, 200], [1, 60], [1, 130], [1, 131], [1, 260]])("meets the shell that comes down first, and the sign has counted it: shell %i, %i Shell", (at, shell) => {
+  // On Hard the boathook struck twice as Loy took it, and the second stroke was on it: 60 on the sign, and 40 in it a turn later (2026-12-25).
+  it.each((["regular", "hard"] as const).flatMap((difficulty) => ([[0, 20], [0, 60], [0, 90], [0, 200], [1, 60], [1, 130], [1, 131], [1, 260]] as const).map(([at, shell]) => [at, shell, difficulty] as const)))("meets the shell that comes down first, and the sign has counted it: shell %i, %i Shell, %s", (at, shell, difficulty) => {
     let state = facing(1);
     Object.assign(state.run, { hp: 9000, maxHp: 9000 });
     if (at === 1) {
@@ -163,6 +164,7 @@ describe("a cast that stands in front of her", () => {
       const enemy = casts(state).beasts.loy.shells[at]!;
       Object.assign(enc(state).enemies[0]!, { enemy, intent: { action: enemyDef(game.content, enemy as never).pattern.actions.at(-1)!.id, hesitate: false } });
     }
+    Object.assign(state.run, { difficulty });
     allOf(state, "cut");
     state = behind(shell, act(state, "play"));
     const says = told(state), [here] = enc(state).enemies;

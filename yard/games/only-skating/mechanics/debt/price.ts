@@ -5,6 +5,7 @@
 // his size. At the pump room the gods may want health there and then in place of a debt (`healthFor`).
 
 import type { Game } from "../../../../packages/core/src/index.ts";
+import { gods } from "../../bible/story.ts";
 import type { Way } from "../feats.ts";
 import { KIND_WORD, askWords, waysToPay } from "../feats.ts";
 import type { DebtTuning, Kind, Seen } from "../types.ts";
@@ -55,7 +56,7 @@ export const PAID_NOW = "No Bailiff comes for it.";
 /** What a blessing costs, as words. */
 export const giftWords = (p: GiftPrice): string => ("hp" in p ? `${p.hp} health, now. ${PAID_NOW}` : priceWords(p));
 
-/** A debt's price as words: what pays it, who comes until then and in what manner. */
+/** A debt's price as words: what pays it, who comes until then, whose he is, and in what manner. */
 export function priceWords(p: DebtPrice): string {
-  return `${p.asks} Until then his Bailiff is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${hisWords(p)}`;
+  return `${p.asks} Until then ${gods[p.god].name}'s Bailiff is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${hisWords(p)}`;
 }

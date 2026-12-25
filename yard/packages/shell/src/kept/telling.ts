@@ -4,6 +4,7 @@
 import { readRunLog } from "../../../protocol/src/runlog/format.ts";
 import type { RunLog } from "@yard/protocol";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import type { Later } from "../app/later.ts";
 import { later } from "../app/later.ts";
 import type { Store } from "../app/store.ts";
 import type { GameShape } from "../game.ts";
@@ -23,11 +24,16 @@ export type Told = { readonly story: KeptStory; readonly from: "whole" | "summed
 
 const tellings = new WeakMap<object, Map<string, Promise<Told>>>();
 
-/** Tells a kept run, once for a page however often it is asked, and lays its story on the shelf. */
-export function tellKept(store: Store<GameShape>, runId: string, endedAt: string | null): Promise<Told> {
+/**
+ * Tells a kept run, once for a page however often it is asked, and lays its story on the shelf. `last`: what its last page
+ * shows, while that stands: a run that was begun on an older build than it ended on can be told by nothing else.
+ */
+export function tellKept(store: Store<GameShape>, runId: string, endedAt: string | null, last: unknown = null): Promise<Told> {
   const of = tellings.get(store) ?? new Map<string, Promise<Told>>(), id = `${runId} ${endedAt}`;
   tellings.set(store, of);
-  const now = of.get(id) ?? tell(store, runId);
+  void TELL.want();
+  void store.game.kept?.own?.want();
+  const now = of.get(id) ?? tell(store, runId, last);
   of.set(id, now);
   return now;
 }
@@ -42,22 +48,41 @@ export function logOf(store: Store<GameShape>, runId: string): RunLog | null {
   }
 }
 
-async function tell(store: Store<GameShape>, runId: string): Promise<Told> {
+/**
+ * What tells a run, the shell's part and a game's own, once it is here. A fetch that was given up on is made again by whoever asks for a story next (`tellKept`).
+ * Regression (found by reading, HOLD FAST's lead, 2026-12-25): kept while the line was down, a run stayed untold until the
+ * page was loaded anew, and its page said that the browser had had no room for its steps.
+ */
+const here = <T,>(part: Later<T>): Promise<T> =>
+  new Promise((ok) => {
+    const look = (): void => {
+      const { it } = part.now();
+      if (it === null) return;
+      stop();
+      ok(it);
+    };
+    const stop = part.subscribe(look);
+    look();
+  });
+
+async function tell(store: Store<GameShape>, runId: string, last: unknown): Promise<Told> {
   const log = logOf(store, runId);
-  if (log === null || !(await TELL.want())) return null;
-  const { tellRun, summed } = TELL.now().it!, model = store.getSnapshot().model;
-  const steps = tellRun(store.game, log, model);
+  if (log === null) return null;
+  const part = store.game.kept?.own, { tellRun, summed, closed } = await here(TELL), own = part === undefined ? null : await here(part), model = store.getSnapshot().model;
+  const steps = tellRun(store.game, log, model, own);
   let at = steps.next();
   for (let from = performance.now(); at.done !== true; at = steps.next()) {
     if (performance.now() - from < SLICE_MS[waiting > 0 ? "waited" : "beside"]) continue;
     await new Promise((r) => setTimeout(r));
     from = performance.now();
   }
-  if (at.value === null) return { story: summed(store.game, log, model), from: "summed", lost: null };
-  const { story, fights } = at.value;
-  store.shelf.tell(runId, story);
-  return { story, from: "whole", lost: fights?.now?.lost === true ? fights.now : null };
+  const told = at.value?.story ?? summed(store.game, log, model), story = told.whole || last === null ? told : closed(told, store.game, last, model);
+  // What the run's last line alone says is read off it again each time.
+  if (story.summed !== true || last !== null) store.shelf.tell(runId, story);
+  return { story, from: fromOf(story), lost: at.value?.fights?.now?.lost === true ? at.value.fights.now : null };
 }
+
+const fromOf = (story: KeptStory): "whole" | "summed" => (story.summed === true ? "summed" : "whole");
 
 /** A kept run's story for the page to draw: the one on the shelf, or the one told now. Undefined until there is one. */
 export function useTold(store: Store<GameShape>, runId: string, endedAt: string | null): Told | undefined {
@@ -75,6 +100,6 @@ export function useTold(store: Store<GameShape>, runId: string, endedAt: string 
       waiting--;
     };
   }, [store, runId, endedAt, runs]);
-  if (kept !== null) return { story: kept, from: "whole", lost: null };
+  if (kept !== null) return { story: kept, from: fromOf(kept), lost: null };
   return told?.of === runId ? told.told : undefined;
 }

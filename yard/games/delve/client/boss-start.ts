@@ -77,30 +77,39 @@ function wayOf(map: Pick<MapState, "stops">, fought: ReadonlySet<string>): reado
   return better(map.stops.filter((s) => s.row === first).map((s) => best.get(s.id)!)).way;
 }
 
-/** Hard, his act, the bunk behind her and him the one way on, with this pack. */
-export function beforeBoss(n: number, b: BossPage, d: BossDeck): DelveState {
+/** What she comes to a fight with, and the fights that lie behind her where the act's map has them. */
+export type Came = Pick<BossDeck, "cards" | "keepsakes" | "kit" | "fought" | "gold" | "health">;
+
+/** On Hard, before this fight of the act on the map this seed deals, everything on the way to it behind her; null where the map has no such fight. A boss is always there. */
+export function standsBefore(n: number, name: string, act: ActNo, fight: CaseId, d: Came): DelveState | null {
   const deck = d.cards.map(cardOf).map((c) => ({ card: cardId(c.id), upgraded: false, tier: c.tier }));
-  const began = newRun(game, { seed: seed(n >>> 0), difficulty: "hard", profile: NEW_PROFILE, deck, relics: d.keepsakes.map((k) => relicId(`delve_${k}`)), flags: [markOf(startName(b, d)), ...d.kit.map((p) => KIT[p])] });
-  const inner: GameState = { ...began, run: { ...began.run, deal: { last: [], ...began.run.deal, places: { ...began.run.deal?.places, [b.act]: { ...began.run.deal?.places[b.act], boss: b.fight } } } } };
+  const began = newRun(game, { seed: seed(n >>> 0), difficulty: "hard", profile: NEW_PROFILE, deck, relics: d.keepsakes.map((k) => relicId(`delve_${k}`)), flags: [markOf(name), ...d.kit.map((p) => KIT[p])] });
+  const boss = game.content.cases[fight]!.tier === "boss";
+  const inner: GameState = !boss ? began : { ...began, run: { ...began.run, deal: { last: [], ...began.run.deal, places: { ...began.run.deal?.places, [act]: { ...began.run.deal?.places[act], boss: fight } } } } };
   const run = inner.run;
-  run.act = b.act;
+  run.act = act;
   run.hp = d.health;
   run.gold = d.gold;
   delete run.map;
   const map = ensureMap({ game, state: inner, log: createLog(false) });
-  const way = wayOf(map, new Set(d.fought));
-  const last = way.at(-1)!;
-  if (last.kind !== LAST_STOP) throw new Error(`boss-start.ts: the way through the act ends on ${last.id}, a ${last.kind}`);
-  for (const s of way.slice(0, -1)) {
+  const way = wayOf(map, new Set([...d.fought, ...(boss ? [] : [fight])]));
+  const at = boss ? way.length - 1 : way.findIndex((s) => s.case === fight);
+  if (at < 0) return null;
+  const stop = way[at]!;
+  if (boss && stop.kind !== LAST_STOP) throw new Error(`boss-start.ts: the way through the act ends on ${stop.id}, a ${stop.kind}`);
+  for (const s of way.slice(0, at)) {
     map.at = s.id;
     map.taken.push(s.id);
     if (game.content.map!.kinds[s.kind]?.dealt === "entered" && s.case === null) map.dealt = { ...map.dealt, [s.id]: dealOnEntry(game, run, map, s)! };
     for (const o of map.stops) if (o.row === s.row && o.id !== s.id) map.passed.push(o.id);
   }
-  run.day = last.row + 1;
+  run.day = stop.row + 1;
   inner.screen = { screen: "board" };
   return { inner, row: [] };
 }
+
+/** Hard, his act, the bunk behind her and him the one way on, with this pack. */
+export const beforeBoss = (n: number, b: BossPage, d: BossDeck): DelveState => standsBefore(n, startName(b, d), b.act, b.fight, d)!;
 
 /** The game's starts at a boss, by the names the page's address says (`?start=king-walls`). */
 export const BOSS_STARTS: Readonly<Record<string, (n: number) => DelveState>> = Object.fromEntries(STARTS.map(({ name, boss, deck }) => [name, (n: number) => beforeBoss(n, boss, deck)]));

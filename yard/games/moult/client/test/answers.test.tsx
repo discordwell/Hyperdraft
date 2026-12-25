@@ -156,7 +156,7 @@ it("a card held under the Thumb-splitter's arm says what of the blow gets throug
 });
 
 // A moult is no card: it leaves her bare, and the arm where it is (2026-12-23).
-it("the Moult button says that the Thumb-splitter's arm comes down on a bare body with the next card, and only once it is folded back", () => {
+it("the Moult button says that the Thumb-splitter's arm comes down with the next card, and only once it is folded back", () => {
   const start = newRun(game, { seed: seed(4), difficulty: "hard", relics: [], deck: ["cut", "plate", "plate"].map((card) => ({ card, upgraded: false })) } as never);
   startEncounter({ game, state: start, log: createLog(false) }, { caseId: "a2_thumb" as CaseId, soured: false, street: null });
   const says = (state: typeof start): string => {
@@ -168,7 +168,7 @@ it("the Moult button says that the Thumb-splitter's arm comes down on a bare bod
   expect(says(start)).not.toContain("arm");
   const turn = engine.step(start, engine.legal(engine.observe(start)).find((l) => l.action.t === "endTurn")!.key);
   if (!turn.ok) throw new Error("no second turn");
-  expect(says(turn.state)).toContain("Your next card brings the Thumb-splitter's arm down on a bare body.");
+  expect(says(turn.state)).toContain("Your next card brings the arm down.");
 });
 
 // Whom the Headsman cuts is no word in his sign: the hatchet and its number lie with whoever it is (2026-12-23).

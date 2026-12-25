@@ -36,3 +36,7 @@ export function lyingAt(lies: Lies & { readonly over: number }, side: 1 | -1, dr
     shadow: { x: across * drawn.h, y: (nearer / 2 - SHADOW.behind * SHADOW.deep) * drawn.h, wide: ((lies.to - lies.from) / 2 - SHADOW.in) * drawn.h, deep: ((SHADOW.deep + nearer) / 2) * drawn.h },
   };
 }
+
+/** The outline of what one that lies is drawn without (`Lies.cut`), corner by corner in shares of its drawing, on the side it faces. */
+export const cutOf = (cut: readonly number[], side: 1 | -1): readonly (readonly [x: number, y: number])[] =>
+  Array.from({ length: cut.length / 2 }, (_, i) => [side === 1 ? 1 - cut[2 * i]! : cut[2 * i]!, cut[2 * i + 1]!] as const);

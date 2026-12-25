@@ -124,6 +124,22 @@ export function hitOn(es: EncSim, attacker: UnitRef | null, target: UnitRef, amo
   return attacker?.unit === "player" && target.unit === "enemy" ? mechFoeTakes(es, target.uid, amount, source) : amount;
 }
 
+/** What a hit of `base` comes to on a unit before a module's `foeHit` and its Block: `computeHit` with what the fight's rules and modules make of it, and no more than `most`. It writes nothing. */
+function comesTo(es: EncSim, source: EffectSource, attacker: UnitRef | null, target: UnitRef, base: number, attack: boolean, most: number): number {
+  const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
+  const e = enemyOrNull(es, target);
+  const more = e !== null && attack ? mechHitBonus(es, e.uid, source) : 0;
+  return Math.min(most, hitOn(es, attacker, target, computeHit(base + more, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game)), source));
+}
+
+/** Whether your hit of `base` (as `dealHit` takes it) would fell an enemy as it stands, past its Block: what a module asks before it deals one. A `foeHit` that lets less of it land is not asked. */
+export function wouldFell(es: EncSim, source: EffectSource, uid: EnemyUid, base: number, attack: boolean, most = Infinity): boolean {
+  const e = enemyByUid(es, uid);
+  const unit: UnitRef = { unit: "enemy", uid };
+  if (e === null || e.hp <= 0 || (yourDoing(source) && inFrontOf(es, unit) !== unit)) return false;
+  return comesTo(es, source, { unit: "player" }, unit, base, attack, most) >= e.hp + e.block;
+}
+
 /**
  * One hit: computeHit; on the player, each module's step before Block
  * (mechanic.ts runBeforeBlock, ask T3-contract 1), which may take part of it,
@@ -138,11 +154,9 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const target = attacker?.unit === "player" && yourDoing(source) ? inFrontOf(es, aim) : aim;
   // Rule 70: a target that is gone takes nothing.
   if (isGone(es, target)) return 0;
-  const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
   const yours = attacker?.unit === "player" && target.unit === "enemy";
   const e = enemyOrNull(es, target);
-  const more = e !== null && attack ? mechHitBonus(es, e.uid, source) : 0;
-  const thrown = Math.min(most, hitOn(es, attacker, target, computeHit(base + more, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game)), source));
+  const thrown = comesTo(es, source, attacker, target, base, attack, most);
   const foe = e === null || thrown <= 0 ? null : { foe: e.uid, attack, source };
   const amount = foe === null ? thrown : runFoeHit(es, { ...foe, amount: thrown });
   if (e === null && amount > 0) firstHit(es);

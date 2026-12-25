@@ -29,7 +29,7 @@ import { dirname, join, resolve } from "node:path";
 import type { Game } from "../packages/core/src/index.ts";
 import { withBrowser } from "../packages/lock/src/index.ts";
 import { launch } from "../packages/shell/gfx/browser.ts";
-import { perform, seenPoint, still } from "../packages/shell/gfx/drive.ts";
+import { free, perform, seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { LATER } from "../packages/shell/src/app/early.ts";
 import { MOTION_TAG } from "../packages/shell/src/page.ts";
 import { holding } from "../packages/shell/gfx/holding.ts";
@@ -334,7 +334,7 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
       let to = await next();
       if (to !== null) {
         for (let i = 0; to !== null && i < HAND_MOST; i++, to = await next()) {
-          if ("press" in to) await page.mouse.click(...to.press);
+          if ("press" in to) await free(page, { x: to.press[0], y: to.press[1] }), await page.mouse.click(...to.press);
           else {
             await page.mouse.move(...to.drag[0]);
             await page.mouse.down();
@@ -351,6 +351,7 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
         for (let i = 0; i <= (g.via ?? []).length; i++) {
           const at = await seenPoint(page, g.at);
           if (at === null) break;
+          await free(page, at);
           await page.mouse.click(at.x, at.y);
           if (await settled()) return null;
         }

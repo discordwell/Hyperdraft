@@ -7,7 +7,7 @@ import type { IntentActor } from "../rng-keys.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
 import { aboutToAttack, aboutToSwing, actionDef, patternOf, showEnemyIntent, showIntents } from "./intents.ts";
-import { drive, runEffect } from "./interpreter.ts";
+import { runEffect, runPushed } from "./interpreter.ts";
 import { fireHook } from "./triggers.ts";
 import { wavesOnTheirTurn } from "./waves.ts";
 import { runFoeActed, runFoeActs, runFoeAgain, runFoesDone } from "../mechanic.ts";
@@ -27,7 +27,7 @@ export type ActWatch = (es: EncSim, actor: IntentActor, at: "comes" | "runs" | "
 /**
  * Rule 51, in order: each enemy on the board when the turn began acts left to
  * right (rule 52: Block removed, Bleeding, then its intent, Hesitate doing
- * nothing), but one just in (rule 54); then the Scene acts; then the wave whose turn is the next one
+ * nothing), but one just in (rule 54) and one that has moved in your turn (`movesNow`); then the Scene acts; then the wave whose turn is the next one
  * comes in (rule 177, engine/waves.ts). Then rule 53: every enemy's Exposed
  * and Shaken drop by 1, and every enemy and the Scene show their next
  * intents, one just in keeping its own (intents.ts showIntents). In a case that closes once the last blows have landed
@@ -62,12 +62,10 @@ function act(es: EncSim, uid: EnemyUid, watch: ActWatch | undefined): void {
   const goesOn = (): boolean => enc.outcome === null && enemyByUid(es, uid) !== null;
   const moves = seen && !instead && goesOn();
   if (moves) runEffect(es, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
-  if (goesOn()) runFoeActed(es, uid);
+  if (goesOn()) runPushed(es, () => runFoeActed(es, uid));
   if (seen) watch?.(es, actor, instead ? "instead" : "ran");
-  if (moves && attacks && enc.outcome === null) {
-    fireHook(es, { on: "enemyAttacked", enemy: uid });
-    drive(es);
-  }
+  // Here and above, what it sets off alone: a card that has it move in your turn (`movesNow`) is not done yet.
+  if (moves && attacks && enc.outcome === null) runPushed(es, () => fireHook(es, { on: "enemyAttacked", enemy: uid }));
   // Made anew and not deleted from: V8 turns a record that loses a member into a hash table, slow to read and to copy.
   const { tookFromYou: _took, ...turn } = enc.turnState;
   enc.turnState = turn;
@@ -90,44 +88,64 @@ export function blowsToCome(es: EncSim): boolean {
   return es.enc.closing === true || (es.enc.phase === "player" && es.enc.enemies.some((e) => aboutToSwing(es, e)));
 }
 
-function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
+/** One enemy's part of the enemy turn: its Block goes and it bleeds, then its move, and the next one too where a module has it move again. */
+function takesTurn(es: EncSim, uid: EnemyUid, watch: ActWatch | undefined): void {
   const { enc, log } = es;
-  // Rule 54: an enemy that arrives during this turn first acts on the next one, and one just in (it came in during your
-  // turn) takes no part in this one: its Block stays, it does not bleed and it does not act (rules 51, 72, 77).
-  for (const uid of enc.enemies.filter((e) => !e.justIn).map((e) => e.uid)) {
-    const e = enemyByUid(es, uid);
-    if (e === null) continue;
-    const actor: IntentActor = { actor: "enemy", uid };
-    // Whoever shows no blow as the case closes has his block all the same, empty: the page and the logs tell who acts by its place in the row.
-    if (enc.closing === true && !aboutToSwing(es, e)) {
-      log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
-      log.close();
-      continue;
-    }
-    watch?.(es, actor, "comes");
+  const e = enemyByUid(es, uid);
+  if (e === null) return;
+  const actor: IntentActor = { actor: "enemy", uid };
+  // Whoever shows no blow as the case closes has his block all the same, empty: the page and the logs tell who acts by its place in the row.
+  if (enc.closing === true && !aboutToSwing(es, e)) {
     log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
-    // Rule 52 / 72: its Block is removed when it acts, unless a module keeps it.
-    if (e.block > 0 && !mechFoesKeepBlock(es, uid)) {
-      const removed = e.block;
-      e.block = 0;
-      log.emit({ e: "block", unit: { unit: "enemy", uid }, delta: -removed, after: 0 });
-    }
-    // Rule 77.
-    bleed(es, { unit: "enemy", uid });
+    log.close();
+    return;
+  }
+  watch?.(es, actor, "comes");
+  log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
+  // Rule 52 / 72: its Block is removed when it acts, unless a module keeps it.
+  if (e.block > 0 && !mechFoesKeepBlock(es, uid)) {
+    const removed = e.block;
+    e.block = 0;
+    log.emit({ e: "block", unit: { unit: "enemy", uid }, delta: -removed, after: 0 });
+  }
+  // Rule 77.
+  bleed(es, { unit: "enemy", uid });
+  act(es, uid, watch);
+  log.close();
+  if (enc.outcome !== null) return;
+  // One that a module has move again makes its order's next move, as a turn of its own to whoever listens.
+  while (enemyByUid(es, uid) !== null && runFoeAgain(es, uid)) {
+    const unseen = e.intent?.unseen;
+    showEnemyIntent(es, uid, enc.turn + 1);
+    // What a forecast could not see of its first move it cannot see of the next.
+    if (unseen === true && e.intent !== null) e.intent.unseen = true;
+    log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
     act(es, uid, watch);
     log.close();
     if (enc.outcome !== null) return;
-    // One that a module has move again makes its order's next move, as a turn of its own to whoever listens.
-    while (enemyByUid(es, uid) !== null && runFoeAgain(es, uid)) {
-      const unseen = e.intent?.unseen;
-      showEnemyIntent(es, uid, enc.turn + 1);
-      // What a forecast could not see of its first move it cannot see of the next.
-      if (unseen === true && e.intent !== null) e.intent.unseen = true;
-      log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
-      act(es, uid, watch);
-      log.close();
-      if (enc.outcome !== null) return;
-    }
+  }
+}
+
+/**
+ * An enemy makes its move while it is still your turn, for a module that has it answer something you do: all of its part of
+ * the enemy turn, which it then takes no part in (`EnemyState.moved`). Nothing for one that has moved or is just in.
+ */
+export function movesNow(es: EncSim, uid: EnemyUid): void {
+  const e = enemyByUid(es, uid);
+  if (e === null || e.justIn || e.moved === true || es.enc.outcome !== null) return;
+  takesTurn(es, uid, undefined);
+  e.intent = null;
+  e.moved = true;
+}
+
+function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
+  const { enc, log } = es;
+  // Rule 54: an enemy that arrives during this turn first acts on the next one, and one just in (it came in during your
+  // turn) takes no part in this one: its Block stays, it does not bleed and it does not act (rules 51, 72, 77). So does one
+  // that has made its move already.
+  for (const uid of enc.enemies.filter((e) => !e.justIn && e.moved !== true).map((e) => e.uid)) {
+    takesTurn(es, uid, watch);
+    if (enc.outcome !== null) return;
   }
 
   if (enc.closing === true) {

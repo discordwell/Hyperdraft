@@ -10,6 +10,7 @@ import type { CardFace } from "../../game.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph } from "../Glyph.tsx";
+import { largerNames } from "./larger.ts";
 import type { NameStep } from "./name.ts";
 import { nameBox, plusesOf, syllables, titleOf } from "./name.ts";
 
@@ -31,17 +32,18 @@ export const BRIEF_NAMES: Readonly<Record<"low" | "tall", readonly NameStep[]>> 
 /** The words of a name, a long one with the breaks a line may take (name.ts `syllables`). */
 const said = (title: string, s: NameStep): string => (s.syllables === true ? title.split(" ").map(syllables).join(" ") : title);
 
-export function BriefFace(props: { readonly face: CardFace; readonly w: number; readonly h: number; readonly cost: ReactNode; readonly foot: ReactNode }) {
-  const { face: f, w, h, foot } = props;
+/** `grow`: how many times the normal size its name is tried at first (larger.ts). */
+export function BriefFace(props: { readonly face: CardFace; readonly w: number; readonly h: number; readonly grow: number; readonly cost: ReactNode; readonly foot: ReactNode }) {
+  const { face: f, w, h, grow, foot } = props;
   const low = h < LOW;
   const edge = low ? 3 : 4;
   const fonts = useFontsIn();
-  const key = `${titleOf(f)}|${w}|${h}|${fonts}`;
+  const key = `${titleOf(f)}|${w}|${h}|${grow}|${fonts}`;
   const [fit, setFit] = useState({ key: "", step: 0 });
   const now = fit.key === key ? fit.step : 0;
   const name = useRef<HTMLSpanElement>(null);
   const tight = low && w < ABREAST;
-  const s = BRIEF_NAMES[low ? "low" : "tall"][now];
+  const s = largerNames(BRIEF_NAMES[low ? "low" : "tall"], grow)[now];
   // The name comes first, then the cost: on a narrow low face a name of two lines leaves the picture's corner too low for
   // the foot as well, and the foot waits for the tap that shows the card whole.
   const footed = foot !== null && !(tight && s?.wrap === true);
@@ -63,7 +65,7 @@ export function BriefFace(props: { readonly face: CardFace; readonly w: number; 
           {low && footed && <span style={{ position: "absolute", right: 0, ...(tight ? { bottom: 0 } : { top: 0 }), display: "inline-flex" }}>{foot}</span>}
         </div>
         {s !== undefined && (
-          <span ref={name} className="display" data-card-name="true" data-fit-name={now} style={{ flex: "none", ...line }}>
+          <span ref={name} className="display" data-card-name="true" data-fit-name={s.at} style={{ flex: "none", ...line }}>
             {said(f.title, s)}
             {plusesOf(f)}
           </span>

@@ -6,11 +6,12 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { GameClient, GameShape } from "../src/game.ts";
+import type { CardLook, RelicLook, RunLook } from "../src/kept/look.ts";
 import { KEY, storageKey } from "../src/game.ts";
 import { SAVE_ROOM, Shelf, textOfRun } from "../src/kept/shelf.ts";
 import type { FightTold, KeptStory } from "../src/kept/story.ts";
 import { storyOf } from "../src/kept/story.ts";
-import { sameBuild, summed, tellRun } from "../src/kept/tell.ts";
+import { closed, sameBuild, summed, tellRun } from "../src/kept/tell.ts";
 import type { RecordLine } from "../src/session/record.ts";
 import type { Transport } from "../src/session/runlog.ts";
 import { RunLogBox } from "../src/session/runlog.ts";
@@ -160,9 +161,9 @@ describe("a kept run's story", async () => {
       expect(s.act(of[Math.floor(r() * of.length)]!.key).ok).toBe(true);
     }
     expect(s.over()).toBe(true);
-    return { lost: !s.isWon(), text: textOfRun(s.recordLines()!) };
+    return { lost: !s.isWon(), text: textOfRun(s.recordLines()!), last: s.obs() };
   };
-  const { text } = [1, 2, 3, 4, 5, 6, 7, 8].map(run).find((r) => r.lost)!, story = told(text)!;
+  const { text, last } = [1, 2, 3, 4, 5, 6, 7, 8].map(run).find((r) => r.lost)!, story = told(text)!;
   const fights = (st: KeptStory): readonly FightTold[] => st.stops.flatMap((x) => x.parts.filter((p): p is FightTold => p.t === "fight"));
 
   it("tells each fight with its turns and what it cost, what was offered and taken, and what the run ended with", () => {
@@ -192,6 +193,59 @@ describe("a kept run's story", async () => {
     const part = told(torn)!;
     expect(part.whole).toBe(false);
     expect(part.stops.length).toBeLessThanOrEqual(story.stops.length);
+  });
+
+  type Core = { run: { act: number; day: number; hp: number; maxHp: number; gold: number; deck: CardLook[]; relics: RelicLook[]; map?: NonNullable<RunLook["map"]> }; screen: { view: string; turn: number; enemies: { enemy: string; name: string }[]; choice: { options: (CardLook | RelicLook | { card: CardLook })[] }; cards: { card: CardLook; sold?: boolean }[]; relics: (RelicLook & { sold?: boolean })[] } };
+  /** The template's states as a game with an observation of its own says them. */
+  const look = (numbered: boolean) => (obs: unknown): RunLook => {
+    const { run: { maxHp: most, deck, ...run }, screen } = obs as Core, card = ({ uid, ...c }: CardLook): CardLook => (numbered && uid !== undefined ? { ...c, uid } : c);
+    const of = screen.view === "reward" ? screen.choice.options.map((o) => ("card" in o && typeof o.card === "object" ? o.card : o)) : [];
+    const offers = screen.view === "fence" ? { shop: true, cards: screen.cards.filter((c) => c.sold !== true).map((c) => card(c.card)), relics: screen.relics.filter((r) => r.sold !== true) } : { shop: false, cards: of.filter((o): o is CardLook => "card" in o).map(card), relics: of.filter((o): o is RelicLook => "relic" in o) };
+    return { ...run, most, deck: deck.map(card), ...(screen.view === "encounter" ? { fight: { turn: screen.turn, foes: screen.enemies.map((e) => ({ foe: e.enemy, name: e.name })) } } : {}), ...(["fence", "reward"].includes(screen.view) ? { offers } : {}) };
+  };
+  // Another shape than the shell knows, as a game's own observation is.
+  const strange: GameClient<GameShape> = { ...template, sort: { ...(typeof template.sort === "object" ? template.sort : {}), observation: () => ({}) } };
+
+  it("is told as whole for a game with an observation of its own that says what its states show, whether its cards have numbers or not", () => {
+    for (const numbered of [true, false]) expect(told(text, { ...strange, kept: { look: look(numbered) } })).toEqual(story);
+    // A card made better, one bought and one taken out, by a deck that is only counted.
+    const c = (card: string, tier = 0): CardLook => ({ card, name: card, text: "", type: "Attack", rarity: "common", cost: 1, tier }), decks = [[c("a"), c("a"), c("b")], [c("a"), c("a", 1), c("b")], [c("a"), c("a", 1), c("b"), c("c")], [c("a"), c("a", 1), c("c")]];
+    let at = -1;
+    const between = told(text, { ...strange, sort: "own", engine: { ...engine, marks: () => [], opening: () => null }, kept: { look: () => ((at = Math.min(at + 1, 6)), { act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck: decks[Math.floor(at / 2)]! }) } })!;
+    expect(between.stops.flatMap((s) => s.parts.map((p) => (p.t === "deed" ? p.got : p.t)))).toEqual([{ better: ["a+1"] }, { cards: ["c"] }, { gone: ["b"] }]);
+  });
+
+  // Regression (one game's lead, 2026-12-24): a fight of many turns stood there with one empty box, "1".
+  it("says how many turns a fight took, and tells none of them, where the game's states are not known", () => {
+    const own = fights(told(text, strange)!), all = fights(story);
+    expect(own.map((f) => [f.name, f.cost, f.result, f.turns])).toEqual(all.map((f) => [f.name, f.cost, f.result, []]));
+    expect(own.map((f) => f.took)).toEqual(all.map((f) => f.turns.at(-1)!.n));
+  });
+
+  it("is told by the game itself where it has a telling of its own, which is stored with the rest and handed back to it", () => {
+    const own = { tells: (first: unknown) => { const keys: string[] = []; return { step: (key: string) => void keys.push(key), story: (last: unknown) => ({ keys, began: first !== null, ended: last !== null }) }; }, Page: () => null };
+    const steps = tellRun(template, readRunLog(text).log, null, own);
+    let at = steps.next();
+    while (at.done !== true) at = steps.next();
+    const by = at.value!.story, played = readRunLog(text).log.actions.map((x) => x.key);
+    expect(by).toMatchObject({ whole: true, stops: [], end: null, own: { began: true, ended: true } });
+    expect((by.own as { keys: string[] }).keys).toEqual(played);
+    expect(storyOf(JSON.stringify(by))).toEqual(by);
+  });
+
+  // One game's lead, 2026-12-25: with several builds a day most long runs were begun on another than they ended on, and all that stood there was that they can't be told.
+  it("has at least what the run's last page showed where none of its steps can be told, or not all of them", () => {
+    const later: GameClient<GameShape> = { ...template, engine: { ...engine, contentHash: () => "another" } }, { log } = readRunLog(text);
+    const said = summed(later, log, null), end = closed(said, later, last, null);
+    expect(end).toMatchObject({ whole: false, summed: true, stops: said.stops, end: story.end });
+    expect(end.acts).toEqual(story.acts.slice(-1));
+    expect([...end.end!.deck.map((d) => d.card), ...end.end!.relics].filter((k) => end.faces[k] === undefined && end.relics[k] === undefined)).toEqual([]);
+    expect(storyOf(JSON.stringify(end))).toEqual(end);
+    // Torn in the middle, it ended with what it had at its end and not with what it had there.
+    const torn = told(text.replace(/("t":"act","n":12,"key":")[^"]*/, "$1no-such-key"))!;
+    expect(closed(torn, template, last, null)).toMatchObject({ stops: torn.stops, end: story.end });
+    // A game that does not say what its states show leaves it at that.
+    expect(closed(said, strange, last, null)).toBe(said);
   });
 
   it("is not told by a build with other content, which says what the run's last line does", () => {

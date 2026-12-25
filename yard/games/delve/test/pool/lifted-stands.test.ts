@@ -10,6 +10,7 @@ import type { Game } from "../../../../packages/core/src/index.ts";
 import { game as PACK } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { cardDefOf, KINDS, kindId } from "../../mechanics/course/kinds.ts";
+import { rollOf } from "../../mechanics/course/ops/roll.ts";
 import { idleAt, isTable, ridesDigs, sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import type { CourseView } from "../../mechanics/course/words.ts";
@@ -22,7 +23,8 @@ import type { Card, Fight, Setup } from "../helpers/pack-fight.ts";
 /** The metals a card is lifted from: a table of counts climbs past its last, so none from the last. */
 const OWN = [0, 1, 2, 3] as const;
 const M = (tier: number): number => sizeAt(COURSE_TUNING, { m: 1, plus: 0 }, tier);
-const STANDS = (Object.keys(KINDS) as KindKey[]).filter((k) => ["stands", "spike"].includes(KINDS[k].course.kind));
+/** All but what rolls off the block this row leaves it (Runaway Cart: runaway.test.ts lifts it). */
+const STANDS = (Object.keys(KINDS) as KindKey[]).filter((k) => ["stands", "spike"].includes(KINDS[k].course.kind) && rollOf(KINDS[k].course) === undefined);
 
 /** The pack with each of the kind's counts by metal (`Steps`) the same at every metal, as it is at `own`, but those that add to every dig; an op whose count is 0 there is left out. */
 function countsOf(key: KindKey, own: number): Game {
