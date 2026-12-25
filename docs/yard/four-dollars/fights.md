@@ -123,7 +123,7 @@ A boarding house, suppertime · a room of its own, `case/ma_mulcahys_table`
 
 *Nobody fights at Ma's table, and Ma says when it's supper.*
 
-- **Says:** "Every other turn is supper: hit one then, and all three get up with 2 Grit." Pointed at: "Left alone at supper they mend 8." On Hard: "They're at supper: hit one, and all three get up with 2 Grit." and "Left alone they mend 8, and they came hungry. Every other turn they sit down again."
+- **Says:** "Every other turn is supper: hit one then, and all three get up with 2 Grit." Pointed at: "Only a card's blow gets them up. Left alone at supper they mend 8." On Hard: "They're at supper: hit one, and all three get up with 2 Grit." and "Only a card's blow gets them up; left alone they mend 8. Every other turn they sit down again."
 - **On Hard** they are at supper as you walk in, on T1, each 8 short of his health. Left alone they have it back; hit one, and none of them ever does. So a deck that turns the table over on T1 pays 2 Grit for it and has 24 less to beat. A relic or a Habit that hits by itself spoils no supper, there or anywhere: only what you do does.
 - **Who:** her three boys, from the left: Francis, 26: 4 and 2 Exposed. Little Pat, 42: 5 twice. Big Pat, 52: 10. They swing on T2, sit down on T3, and so on; hit one at supper and nobody mends. Francis goes first, so his brothers hit half as hard again: 32 on T2, or 20 with Francis on the floor. A hard case's boys, all three: half ready on day 5, all of them by day 9. Ma stands by the sideboard with her hands folded. Nobody hits Ma.
 - **Asks:** *Ask Ma about the girl*, lips or lens 6, or put Little Pat on the floor: either way she sends the two younger boys to bed. Beat Big Pat.

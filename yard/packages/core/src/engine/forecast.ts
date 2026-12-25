@@ -361,7 +361,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (isFoundOut(e)) foundOut = true;
         if ((e.e === "stepFilled" || e.e === "defeated") && !enemyTurn) changed = true;
-        if (e.e === "hp" && e.unit.unit === "enemy" && (e.delta < 0 || struck[e.unit.uid] !== undefined)) struck[e.unit.uid] = e.after;
+        // Regression (somebody at Ma Mulcahy's Table on Hard, 2026-12-25): a relic's 3 to each of them was in no bar beforehand, for supper mended 8 after it.
+        if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0) struck[e.unit.uid] = e.after;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === toldNow;
         else if (e.e === "arrived" && wave) comes = [...comes, { uid: e.enemy, enemy: e.def }];
