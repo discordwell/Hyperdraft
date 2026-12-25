@@ -377,8 +377,8 @@ function standsOver(root: HTMLElement): Over {
 
 /** How far a thing may lie from where the page before the script has it, px: no eye sees it. */
 const NEAR_PX = 0.5;
-/** In how many frames more it is looked for where it is not at once. */
-const LOOKS_AGAIN = 3;
+/** In how many frames more it is looked for where it is not at once: two seconds of them. */
+const LOOKS_AGAIN = 120;
 /** Whether everything one sees of the story's page lies where the one before the script has it, and what is laid in it by an address too. What nobody sees may be there or not: a game had its next picture ready in it, unseen (2026-12-25). */
 function liesAs(mine: HTMLElement, its: HTMLElement): boolean {
   const [a, b] = [mine, its].map((page) =>
@@ -402,6 +402,8 @@ function offUnseen(root: HTMLElement, over: Over): void {
   const heard = new AbortController(), off = () => (heard.abort(), over.off());
   for (const kind of ["click", "keydown", "resize"]) addEventListener(kind, off, { signal: heard.signal });
   // What moves a browser may have where it painted it last, and it has not painted the script's yet (WebKit, 2026-12-25): painted together the two lie alike.
+  // And what comes and goes on the script's page alone is out of sight by and by. Regression (2026-12-25): a cow that chews once
+  // the script is there had her mouth open in the four frames this looked for, every other time, and never chewed until he went on.
   let looks = LOOKS_AGAIN;
   const again = (): unknown => (heard.signal.aborted || looks-- === 0 ? undefined : unseen() ? off() : requestAnimationFrame(again));
   requestAnimationFrame(again);
