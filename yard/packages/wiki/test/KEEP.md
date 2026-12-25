@@ -23,6 +23,8 @@ The file itself: `entries.test.ts`
 - Every entry has a web address that leads back to it; one that has moved leads on (2026-12-24, a sign led to a page that was gone)
 - What waits opens by the act reached or by who has stood there, a secret by neither
 - A name a card and a foe share leads to the foe in his own fight (2026-12-24, Harrow)
+- A name of somebody still ahead is no link (ruling 5.143)
+- What a turn takes counts every blow of it (ruling 5.95)
 - A line said of one card is not read as said of its neighbour (2026-12-24, "It counts the Hype you have")
 - A file that leads nowhere says so, a line for each fault; so do a game's hints
 - A fight told as an event, and a foe whose blows hang on what is played, have no table of turns
@@ -96,7 +98,7 @@ Ruling 5.103: every card with its upgrades, what each stop gives and how often, 
 - It says what Hard changes, and no chance on Regular alone (2026-12-22 and 23): `hard.test.ts`
 - What a boss heals is the act's own (2026-12-22): `hard.test.ts`
 - Who waits in an act that is held back, a stop the map hides, a surprise: behind a press, and in the script not at all: `plan-page.test.ts`
-- The list does not change its order before his eyes (2026-12-22), and the page answers while its script works (2026-12-23 and 24, up to 23 seconds): `plan-page.test.ts`
+- The list does not change its order before his eyes (2026-12-22), and the page answers while its script works (2026-12-23 and 24, up to 23 seconds), in a browser that lets no worker begin too: `plan-page.test.ts`
 - Every number can be read on its ground, in every game's colours (2026-12-22, 2.2 to 1): `plan-page.test.ts`
 - A stop the game keeps apart is one (2026-12-23), a stop hidden by the map may be any of what it is: `plan.test.ts`
 
@@ -124,7 +126,7 @@ Its pages: `wiki-pages.test.tsx`
 - What one searches for stands apart from its namesakes (2026-12-24, three rows said "Squid"); what is on the lit page comes first, and what the page says of it now before the rule
 - Nothing that is still ahead is named by the page of the words, a list or the search (2026-12-24, two games)
 - BACK leads back to the lit page (2026-12-24, somebody new), and an Unknown stop to the events that can stand there (2026-12-24)
-- An event's ways stand on its page (2026-12-24), a game's own cards and pictures in every page
+- An event's ways stand on its page, a price told from a gain (2026-12-24, "30 gold" was both), a game's own cards and pictures in every page
 - A foe's next turns are those of the fight it stands in (2026-12-24, 23 told as 3), all of them (2026-12-24, one turn was told), and what a turn takes counts a blow that is luck and nobody who is not there yet (2026-12-24, three foes)
 - What is said in a list is whole sentences or nothing (`docs/yard/HIS-WORDS.md`); a word's rule is told once (2026-12-24)
 - The page a run is planned on can be read on its ground (2026-12-24)
@@ -135,6 +137,7 @@ A game that has a page of its own by copying the frame: `frame-alone.test.ts`
 
 ## The wiki of a game without the frame
 - Its panel has a page's picture and its makers, one place at a time (2026-12-22, a page opened out of sight under an answer), the reason an action was refused, and the first fight's guide points at what its words ask for now (2026-12-22, a fresh player on Hard): `wiki.test.tsx`
+- A foe's page says the numbers of the run that is played (2026-12-23, 16 beside a foe about to hit for 18): `wiki.test.tsx`
 - A question goes to the site's model only on the site's pages, and a lost answer or a lost file leaves what the wiki itself says: `wiki.test.tsx`
 - A question in a player's words finds its page: a name before a word inside it (2026-12-20, Break Guard gave Guard), "how does it work" no term Work (2026-12-21, 189 pages of 190), who gives and who gets (2026-12-20 and 21), and what no page says is told as that (2026-12-22, 13 of 15): `search.test.ts`
 - What waits for a later act is told by its act alone and opens as the run comes there or its foe stands in a fight (asked for 2026-12-22; "how much health does the drowned queen have" was told what health is): `wiki-held.test.ts`
