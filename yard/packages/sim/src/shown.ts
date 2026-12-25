@@ -13,11 +13,9 @@
 import type { Amount, CaseId, Effect, EnemyDef, Game, GameState, Op, PatternDef } from "@yard/core";
 import { caseDef, observe } from "@yard/core";
 import { Meetings } from "./first-meeting.ts";
+import { ORDER_TOLD } from "./looks.ts";
 import { mix, mixString } from "./model.ts";
 import type { Bigger, Trial } from "./trials.ts";
-
-/** The games whose page tells a foe's moves in their order. In the others only the wiki does. */
-const ORDER_TOLD: ReadonlySet<string> = new Set(["last-train", "delve", "beast"]);
 
 /** How much bigger a fight is that nobody has met yet, from a plain one of its act; the starting numbers of BALANCE.md. */
 const HARD: Bigger = { health: 1.3, blows: 1.2 }, BOSS: Bigger = { health: 3, blows: 1.2 }, NEXT_ACT: Bigger = { health: 2.2, blows: 1.5 };

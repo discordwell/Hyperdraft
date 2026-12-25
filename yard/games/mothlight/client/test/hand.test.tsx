@@ -76,10 +76,14 @@ it("says of every card that can't be played why not", () => {
   expect(refused).toBeGreaterThan(CARDS.length);
 });
 
-// KEEP 44 (2026-12-22): with seven cards and more the hand was only names.
+// KEEP 44 (2026-12-22): with seven cards and more the hand was only names; and (2026-12-25) with nine, for the place of one lost to the dark.
 it("shows every card of a hand up to ten with its words, the longest too", () => {
   const long = [...CARDS].sort((a, b) => page(handOf([b], 3)).hand[0]!.text.length - page(handOf([a], 3)).hand[0]!.text.length).slice(0, CAP);
-  for (let n = 1; n <= CAP; n++) expect(onPage(handOf(long.slice(0, n), 3)).html("desk").match(/data-words="rules"/g), `${n} cards`).toHaveLength(n);
+  for (const dreads of [false, true]) for (let n = 1; n <= CAP; n++) {
+    const hand = handOf(long.slice(0, n), 3);
+    Object.assign(enc(hand).mech!["wick" as never] as object, { dreads });
+    expect(onPage(hand).html("desk").match(/data-words="rules"/g), `${n} cards${dreads ? " in the dark" : ""}`).toHaveLength(n);
+  }
 });
 
 // KEEP 44 (2026-12-24): a card in the dark sinks, its words float up, and those of a full hand lay on its name and its cost.

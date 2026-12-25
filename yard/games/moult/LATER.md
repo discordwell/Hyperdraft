@@ -8,8 +8,10 @@ Shell in place of 55. It still ended 18. So its numbers are not the reason. Watc
 anything else about it is changed.
 
 **On Hard no first run is won yet.** The aim is about 4 of 100. On 2026-12-25 it was 0 of 98 in each of six counts, with softer rooms, a softer Loy and
-once with 3 health back after every won fight, while the strongest player went from 19 of 96 to 30 of the first 84. So less of everything is not the way: it helps
-who does not need it. The point below is the likelier one.
+once with 3 health back after every won fight, while the strongest player went from 19 of 96 to 34. So less of everything is not the way: it helps who
+does not need it. Nor is Loy's strength: 65 decks of such runs were set before Loy on Hard, played by the same player. As it is they won 0. With
+the health he has on Regular they won 5, with one sure hit in place of three 6, and with no hit gained by the turn none of the first 15. The
+point below is the likelier one.
 
 **A first run goes round shell and shed half as often as the strongest player.** Both moult first on the same turn. Then the first run moults 2.0
 times in 4.0 turns and loses 4.6 health in a fight of Act 1, the strongest 4.4 times in 5.8 turns and loses 1.7 (players, 2026-12-25). Something among

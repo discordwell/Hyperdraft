@@ -67,11 +67,13 @@ export function ofCore({ run, screen }: GameState, does: () => string): string {
 
 type Win = { __yard: { loadSave(s: unknown): Promise<void>; place(tags: readonly string[]): Promise<void>; settled(): Promise<void>; frames?(): readonly { readonly id: string; readonly tags: readonly string[]; readonly save: unknown }[] } };
 
+/** What a client says of a page with a card taken up, in its tags. */
+const TAKEN_UP = /^(?:aim|pick(?:ed)?):/;
 /** The pages the client scripts, but one held in the middle of a step and one with a card taken up. */
 const scripted = (page: Page): Promise<readonly Opened[]> =>
   page
     .evaluate(() => (window as unknown as Win).__yard.frames?.().map(({ id, tags, save }) => ({ name: id, tags, state: save })) ?? [])
-    .then((all) => all.filter(({ tags }) => !tags.some((t) => t.startsWith(`${MOMENT_TAG}:`) || t.startsWith("aim:"))));
+    .then((all) => all.filter(({ tags }) => !tags.some((t) => t.startsWith(`${MOMENT_TAG}:`) || TAKEN_UP.test(t))));
 
 type Said = { readonly what: string; readonly on: Map<string, Set<string>>; readonly picture: string };
 
@@ -88,12 +90,10 @@ export function beginLooks(browser: Browser, url: string, o: { readonly flat: bo
   let over = false, looked = 0, left = 0;
 
   const read = async (page: Page, name: string, size: string): Promise<void> => {
-    const look = async (): Promise<readonly Laid[]> => {
-      const all: Laid[] = [];
-      // Ponderous has a page of its own in the shell's.
-      for (const f of page.frames()) all.push(...(await f.evaluate(laidWrong).catch(() => [])));
-      return all;
-    };
+    // Ponderous has a page of its own in the shell's.
+    const look = async (): Promise<readonly Laid[]> => (await Promise.all(page.frames().map((f) => f.evaluate(laidWrong).catch(() => [])))).flat();
+    // A page opened without a pointer gives a card the keys' focus, and it stands up as for whoever plays by them.
+    await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
     let wrong = await look();
     // What comes over a page while it opens is gone a moment later, as Last Train's ring is: only what still stands is said.
     if (wrong.length > 0) {

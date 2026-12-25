@@ -69,7 +69,8 @@ function lungeOf(id: string, b: Beast): readonly ActionDef[] {
   if (b.lunge === undefined) return [];
   const quiet = b.moves.filter((m) => !m.effect.some((o) => o.op === "attack" && o.flags?.includes(ASIDE) !== true) && b.blind?.includes(m.id) !== true), draws = quiet.filter(drawsBack);
   if (draws.length > 0 && draws.length < quiet.length) throw new Error(`${id}: one that winds up has no other quiet move`);
-  return [{ ...b.lunge, id: actionId("lunge"), effect: [...b.lunge.effect, ...(draws.length > 0 ? [winds()] : [])] }];
+  const whole = (effect: ActionDef["effect"]): ActionDef["effect"] => [...effect, ...(draws.length > 0 ? [winds()] : [])];
+  return [{ ...b.lunge, id: actionId("lunge"), effect: whole(b.lunge.effect), ...(b.lunge.hardEffect === undefined ? {} : { hardEffect: whole(b.lunge.hardEffect) }) }];
 }
 
 /**
@@ -80,11 +81,22 @@ function lungeOf(id: string, b: Beast): readonly ActionDef[] {
  */
 const REGULAR = { ordinary: { 1: 0.85, 2: 0.85, 3: 0.75 }, great: { 1: 1, 2: 0.85, 3: 0.85 }, loy: 0.6 } as const;
 /**
+ * And how hard Loy hits there. With a third less health and the same blows Loy still ended 24 of the 42 first runs of 98 that got there, and 18 were won
+ * (2026-12-25; the players' twenty said the same). Their decks, set before Loy again, won twice as often at 70 in 100. What goes past Shell stays as it
+ * is: its number is told in words.
+ */
+const LOY_HITS = 0.7;
+const eased = (m: ActionDef): ActionDef => {
+  const effect = m.effect.map((o): Op => (o.op === "attack" && typeof o.amount === "number" && o.flags?.includes(PAST) !== true ? { ...o, amount: Math.round(o.amount * LOY_HITS) } : o));
+  return { ...m, effect, hardEffect: m.effect };
+};
+/**
  * A beast: its health is Hard's. The hard fights and the bosses of the first act keep all of it on Regular, too: a newcomer had the Ant-lion down before it bit and
  * the Stag before it threw, and saw nothing of what they are there for (2026-12-24). The ordinary ones had
  * troubled nobody; at whole health too they left 11 of 28 runs of a player that hardly moults to come out of the wood, where it had been 18.
  */
-export function beast(id: string, name: string, b: Beast): EnemyDef {
+export function beast(id: string, name: string, hard: Beast): EnemyDef {
+  const b: Beast = !isLoy(id) ? hard : { ...hard, moves: hard.moves.map(eased), ...(hard.put === undefined ? {} : { put: hard.put.map(eased) }), ...(hard.lunge === undefined ? {} : { lunge: eased(hard.lunge) }) };
   const order: Order = b.order ?? { cycle: b.moves.map((m) => m.id) };
   const pattern: PatternDef = {
     actions: [...b.moves, ...(b.put ?? []), ...lungeOf(id, b)] as unknown as PatternDef["actions"],
