@@ -510,7 +510,9 @@ def test_man_eater_bug():
     s = Scene(mine=["Luster Dragon", "Vorse Raider"], theirs=["Man-Eater Bug/set"]).do("attack", "Luster Dragon", "their Man-Eater Bug")
     assert s.asked == (1, "choice") and s.at("their Man-Eater Bug") == "grave" and s.options == {"Luster Dragon", "Vorse Raider"}
     s = Scene(mine=["Man-Eater Bug/set"]).do("flip", "Man-Eater Bug")
-    assert s.at("Man-Eater Bug") == "grave"  # nobody else was there
+    assert s.asked == (0, "choice") and s.pick("Man-Eater Bug").at("Man-Eater Bug") == "grave"  # nobody else was there
+    s = Scene(mine=["Man-Eater Bug/set"]).do("flip", "Man-Eater Bug")
+    assert s.pick().at("Man-Eater Bug") == "field"  # and it may be let be (2026-12-25)
     assert Scene(hand=["Man-Eater Bug"], theirs=["Luster Dragon"]).do("summon", "Man-Eater Bug").at("their Luster Dragon") == "their field"
 
 
