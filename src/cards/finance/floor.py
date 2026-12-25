@@ -1,7 +1,7 @@
 """The cards of Finance as it is served, for ``src/engine/finance_core.py``: Wall Street's own animals.
 
 Each card is one record: its numbers, its words, and what it does at the moments it names. The words are what the
-function does, checked card by card in ``tests/finance/test_cards.py``.
+function does, checked card by card in ``tests/table/test_finance_rules.py``.
 """
 from __future__ import annotations
 
