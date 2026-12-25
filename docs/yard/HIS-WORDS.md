@@ -64,6 +64,9 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
   one learns what a creature does only by pointing at it "is fine because it's expected for new players". (12-23)
 - A complex card is slop when it is "trying to describe everything but also be concise [...] it should make sense to a human. This is where keywords are useful because they let you compress complexity."
   A few, "around key mechanics", each explained carefully in the wiki, and "you should be able to explain a keyword without referencing other keywords". (12-25)
+- A map has to be "visually much more clear [about] which houses go to which ones while not losing the 'this actually looks like a town'". A harder stop has one sign "players can see quickly", and no word
+  explains it. (12-25)
+- What cannot be destroyed shows no health bar, "only [...] the HP that it needs to knock something out". (12-25)
 - "Every game should have a wiki button and help", next to the menu, the same in all: how to play, lists of cards and events, a search. "If it provides
   gameplay hints I think that's actually good." (12-24)
 - "You should always have a map button that you can pull up because sometimes when you're taking a card, you have to decide on the map." On every page of a
