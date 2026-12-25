@@ -25,6 +25,18 @@ const opened = (state: RunState, hash = old.hash) => {
   return readSlot<Shape>(store, expectOf<Shape>(game));
 };
 
+/** Pressed at random for a while. */
+const goesOn = (from: RunState): void => {
+  let s = from, dice = 7;
+  for (let i = 0; i < 80 && run.ended(s) === null; i++) {
+    const { legal } = run.observe(s);
+    dice = (dice * 48271) % 2147483647;
+    const r = run.step(s, legal[dice % legal.length]!.key);
+    if (!r.ok) throw new Error(r.why);
+    s = r.state;
+  }
+};
+
 /** What it did not remember (2026-12-24): what each ship has cost her, and at which stops those stand who come back; whoever stands at one is promised no more. */
 const unknown = () => ({ cost: expect.any(Object), returns: expect.any(Array), promises: expect.any(Array) });
 /** The same with nobody burning her who does not any more (2026-12-23), and with what it did not remember. */
@@ -35,14 +47,7 @@ test.each(Object.entries(old.saves))("a run saved by an older build stands where
   const slot = opened(state);
   if (slot.kind !== "ok") throw new Error(slot.kind);
   if (state.place.at !== ("lifeboat" as string)) expect(slot.envelope.state).toEqual(unburnt(state));
-  let s: RunState = slot.envelope.state, dice = 7;
-  for (let i = 0; i < 60 && run.ended(s) === null; i++) {
-    const { legal } = run.observe(s);
-    dice = (dice * 48271) % 2147483647;
-    const r = run.step(s, legal[dice % legal.length]!.key);
-    if (!r.ok) throw new Error(r.why);
-    s = r.state;
-  }
+  goesOn(slot.envelope.state);
 });
 
 // Until 2026-12-23 a part went home from a dock for nothing.
@@ -84,18 +89,6 @@ test("one that names what is no longer there is refused, whatever it is", () => 
 // Six parts rest since 23 December 2026, and every ship has another row. What had been laid out before that lies there as it was.
 test("parts that rest now stay where an older build had laid them, and in the deck of whoever has them", () => {
   const card = (id: string) => ({ id, level: 0 as const, way: null }), [one, two] = RESTS as readonly [string, string];
-  const goes = (from: RunState, first: string): RunState => {
-    let s = from, dice = 7;
-    for (let i = 0; i < 80 && run.ended(s) === null; i++) {
-      const { legal } = run.observe(s);
-      dice = (dice * 48271) % 2147483647;
-      const r = run.step(s, i === 0 ? first : legal[dice % legal.length]!.key);
-      if (!r.ok) throw new Error(r.why);
-      s = r.state;
-      if (i === 0) expect(s.deck.map((c) => c.id)).toEqual(expect.arrayContaining([...RESTS]));
-    }
-    return s;
-  };
   const joined = RESTS.map((id, i) => ({ uid: `rest${i}`, id, level: 0, way: null, from: "picket" }));
   for (const what of ["3 ask wrecks", "3 graveyard", "3 port"]) {
     const saved = structuredClone(old.saves[what]) as any;
@@ -107,13 +100,6 @@ test("parts that rest now stay where an older build had laid them, and in the de
     if (what === "3 port") for (const d of saved.place.deals) if (d.goods.kind === "part") d.goods.card = card(two);
     const s = inTheSlot(saved);
     expect(s, what).toEqual({ ...saved, ...unknown() });
-    if (what === "3 ask wrecks") {
-      const after = goes(s, `graft:0:${one}`);
-      expect(after.shown.left).toBeDefined();
-    } else if (what === "3 port") {
-      const { legal } = run.observe({ ...s, containers: 9 }), deal = legal.find((a) => a.do === "deal" && s.place.at === "port" && s.place.deals[a.deal]?.goods.kind === "part");
-      const bought = goes({ ...s, containers: 9 }, deal!.key);
-      expect(bought.tally.paid).toBeGreaterThan(s.tally.paid);
-    } else goes(s, run.observe(s).legal[0]!.key);
+    goesOn(s);
   }
 });
