@@ -23,7 +23,7 @@ SCALE = 0.5
 # What a pose must be drawn at to be as large as the same figure at rest: a wide sheet holds it smaller than a tall one does. Measured on the sheets.
 # The painter says it for some (cut/fit/<who>.json, all poses of one on one scale, FIT of the sheet at rest).
 FIT = 0.6
-SAME = {f"{w}.{p}": 1.4 for w in ("list", "basket", "chain") for p in ("rest", "blow", "hit")} | {"printer.blow": 1.42, "balancer.blow": 1.35, "turnstile.blow": 1.1}
+SAME = {f"{w}.{p}": 1.4 for w in ("list", "basket", "chain") for p in ("rest", "blow", "hit")} | {"printer.blow": 1.42, "balancer.blow": 1.35, "turnstile.blow": 1.1, "pointer.blow": 1.45, "regression.blow": 1.5, "deadline.blow": 1.4, "meeting.blow": 1.2, "mock.blow": 1.2}
 
 # Whole places by their name in the client. The first desk painted stands for Ingrid's till hers comes; the small Krampus walks on the map.
 PLACES = {"ridge": "asks/key/ridge.webp", "desk.ingrid": "key/desk.webp"}
@@ -38,7 +38,7 @@ def place(stem):
 STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "flaky.blow": 0.64, "flaky.hit": 0.49, "cron.blow": 0.6, "cron.hit": 0.4, "zombie.blow": 0.51,
     "leak.blow": 0.57, "leak.hit": 0.56, "legacy.blow": 0.73, "legacy.hit": 0.51,
     "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651, "list.rest": 0.712, "basket.rest": 0.497, "chain.rest": 0.533,
-    "phish.rest": 0.525, "phish.blow": 0.6, "phish.hit": 0.5, "garbage.hit": 0.44, "deadlock.hit": 0.43, "queen.hit": 0.25, "cloud.hit": 0.49, "globe.blow": 0.57, "lights.blow": 0.44, "pager.rest": 0.5, "carriage.hit": 0.535, "race.blow": 0.56, "turnstile.blow": 0.6,
+    "phish.rest": 0.525, "phish.blow": 0.6, "phish.hit": 0.5, "garbage.hit": 0.44, "deadlock.hit": 0.43, "queen.hit": 0.25, "cloud.hit": 0.49, "globe.blow": 0.57, "lights.blow": 0.44, "pager.rest": 0.5, "carriage.hit": 0.535, "race.blow": 0.56, "turnstile.blow": 0.6, "pager.blow": 0.515, "pager.hit": 0.5, "regression.hit": 0.46, "deadline.hit": 0.537, "mock.blow": 0.953,
     "list.blow": 0.722, "list.hit": 0.573, "basket.blow": 0.645, "basket.hit": 0.524, "chain.blow": 0.651, "chain.hit": 0.501}
 
 # The floor under Krampus on his sheets, in their pixels.
