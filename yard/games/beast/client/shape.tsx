@@ -1076,7 +1076,7 @@ export const SCENE_TAG = "scene";
 export const COMPOSED = ["cells", "eyes", "caged", "boss", "run"] as const;
 export type Composed = (typeof COMPOSED)[number];
 export const composeTag = (name: Composed): string => `${COMPOSE_TAG}:${name}`;
-export const SCENES_SHOWN = ["intro-1", "intro-2", "intro-3", "act1-close"] as const;
+export const SCENES_SHOWN = ["intro-1", "intro-2", "intro-3", "intro-4", "act1-close"] as const;
 export type SceneShown = (typeof SCENES_SHOWN)[number];
 export const sceneTag = (name: SceneShown): string => `${SCENE_TAG}:${name}`;
 

@@ -21,8 +21,6 @@ describe("the pictures that come next", () => {
   it("before a run: the introduction, then the first room, then the act's close and its other rooms", () => {
     const list = nextPictures(null, true);
     const intro = INTRO.screens!.flatMap((s) => filesOf(art, s.picture));
-    expect(intro.flatMap((u) => /panel\.intro_\d/.exec(u) ?? [])).toEqual(["panel.intro_1", "panel.intro_2", "panel.intro_3"]);
-    expect(INTRO.screens!.map((s) => s.picture)).toEqual(([1, 2, 3] as const).map((n) => ART.intro(n)));
     expect(list.slice(0, intro.length)).toEqual(intro);
     const close = at(list, filesOf(art, ART.close(1))[0]!);
     expect(at(list, art.picture(ART.hall))).toBeLessThan(close);

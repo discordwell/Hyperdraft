@@ -16,6 +16,10 @@ const { screens, ...said } = PACK;
 const PAGES: readonly FilmPage[] = screens.map((s) => ({ picture: s.picture, lines: s.lines.map(introLine) }));
 
 /** One component for all of it, so that its film goes on from screen to screen. */
-const Opening = ({ screen, box, skip, go }: IntroDrawn) => <FilmPages box={box} pages={PAGES} n={Math.max(0, screens.indexOf(screen))} aside={skip} go={go} />;
+function Opening({ screen, box, skip, go }: IntroDrawn) {
+  // THE STORY goes on from the opening through whatever was seen since (`GameClient.storySince`), a screen at a time.
+  const n = screens.indexOf(screen);
+  return <FilmPages box={box} pages={n < 0 ? [{ picture: screen.picture, lines: screen.lines.map(introLine) }] : PAGES} n={Math.max(0, n)} aside={skip} go={go} />;
+}
 
 export const INTRO: Intro = { ...said, screens, draw: (drawn) => <Opening {...drawn} /> };

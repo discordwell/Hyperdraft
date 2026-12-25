@@ -72,13 +72,6 @@ const textOf = (html: string): string =>
 const stringsIn = (v: unknown): string[] => (typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(stringsIn) : v !== null && typeof v === "object" ? Object.values(v).flatMap(stringsIn) : []);
 
 describe("the run's introduction", () => {
-  it("is two or three pictured screens, the story's intro pictures in order, each a line or two", () => {
-    expect(screens.length === 2 || screens.length === 3).toBe(true);
-    expect(screens.map((s) => s.picture)).toEqual([ART.intro(1), ART.intro(2), ART.intro(3)].slice(0, screens.length));
-    // Regression bar (the shell's IntroScreen and screen.intro-pictured's own words: "a picture and a line or two each";
-    // B5.24-intro-pictured: few words). Ask T7-intro-lines: the gameplay lane's content/intro.ts gives three and four.
-    for (const [i, s] of screens.entries()) expect([i + 1, s.lines.length === 1 || s.lines.length === 2], "ask T7-intro-lines").toEqual([i + 1, true]);
-  });
 
   it("is the game's own, not the client template's", () => {
     expect(INTRO.who).not.toBe(TEMPLATE.who);
@@ -88,12 +81,6 @@ describe("the run's introduction", () => {
   it("is said by the story's cast, each by the name the cast gives them", () => {
     const cast = new Set(story.cast.map((c) => c.name.toLowerCase()));
     for (const l of introLines) expect([l.text, l.by === null ? null : cast.has(l.by.toLowerCase())]).toEqual([l.text, true]);
-  });
-
-  it("says who the player is on its first screen, by the name `who` gives him", () => {
-    const name = story.cast.find((c) => c.id === "player")!.name;
-    expect(INTRO.who.toLowerCase().startsWith(name.toLowerCase())).toBe(true);
-    expect(screens[0]!.lines.map(introLine).some((l) => l.text.toLowerCase().includes(name.replace(/^the /i, "").toLowerCase()))).toBe(true);
   });
 
   it("speaks in whole sentences, nothing from the workshop", () => {

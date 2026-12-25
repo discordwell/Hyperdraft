@@ -193,7 +193,7 @@ describe("the finals", () => {
     ];
     expect(named.length).toBeGreaterThan(40);
     expect(named.filter((n) => !KEPT.includes(n))).toEqual([]);
-    for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.beast_hands.idle", "char.beast_eyes.attack", "char.beast_guard.defeat", "panel.intro_2"]) expect(KEPT, n).toContain(n);
+    for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.beast_hands.idle", "char.beast_eyes.attack", "char.beast_guard.defeat", "panel.intro_1"]) expect(KEPT, n).toContain(n);
   });
 
   it("draws the Beast as the art run's player and every thing of the pack by its art id or its content id", () => {

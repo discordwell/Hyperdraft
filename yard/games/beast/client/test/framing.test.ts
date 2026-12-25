@@ -127,6 +127,6 @@ describe("what a story page names stays in its picture", () => {
     }
     expect(carried).toBeGreaterThan(0);
     // A frame of the painting's own shape shows the page as it is.
-    expect(art.standIn("scene/a3-end-gate")(PLATE)).not.toContain("data-carried-on");
+    expect(art.standIn("scene/a3-end-page")(PLATE)).not.toContain("data-carried-on");
   });
 });
