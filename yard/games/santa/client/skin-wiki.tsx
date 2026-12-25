@@ -25,7 +25,8 @@ const CSS = `
 const Pic: NonNullable<WikiFrame["Pic"]> = ({ pic, w, h, otherwise }) => {
   if (!pic.startsWith("santa/")) return otherwise;
   const what = pic.slice("santa/".length), box = { width: w, height: h };
-  if (what === "limit") { const n = w < 90 ? 3 : LIMIT, high = Math.min(h * 0.62, (w * 0.9) / (n * 0.92)); return <span className="santa-wk" style={box}><LimitStrip left={Math.ceil(n * 0.6)} of={n} h={high} /></span>; }
+  // On the shelf three lights are as many as can be told apart; larger all ten, in two rows.
+  if (what === "limit") return w < 90 ? <span className="santa-wk" style={box}><LimitStrip left={2} of={3} h={Math.min(h * 0.62, w * 0.33)} /></span> : <span className="santa-wk" style={{ ...box, alignContent: "center" }}>{[LIMIT / 2, 1].map((left, i) => <LimitStrip key={i} left={left} of={LIMIT / 2} h={Math.min(h * 0.36, w * 0.2)} />)}</span>;
   if (what === "clock") return <span className="santa-wk" style={box}><Clock turn={2} left={2} size={Math.min(w, h) * 0.86} /></span>;
   if (what === "present") return <span className="santa-wk" style={box}><Parcel w={Math.min(w * 0.92, h * 1.05)} /></span>;
   const who = what.slice("asleep/".length), url = painted(`asleep.${who}`);

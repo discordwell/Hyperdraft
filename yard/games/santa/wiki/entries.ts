@@ -171,7 +171,7 @@ export const entries: OwnEntries = {
   },
   sections: {
     how: { pic: LIGHTS }, cards: { pic: "c:refactor" }, foes: { pic: "e:flaky" }, relics: { name: "Artifacts", pic: "r:haiku", line: "They work by themselves, for the rest of the night." }, events: { name: "Stops", pic: "glyph:map" }, words: { pic: CLOCK },
-    hints: { pic: PARCEL }, plan: { pic: "glyph:map" },
+    hints: { pic: PARCEL, line: "A deck that is about one of these is better than one about all of them." }, plan: { pic: "glyph:map" },
   },
   drawn: [LIGHTS, CLOCK, PARCEL, ...DEVELOPERS.map((d) => sleeper(d.id))],
   how: HOW,
