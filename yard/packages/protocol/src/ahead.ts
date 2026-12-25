@@ -9,7 +9,7 @@
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
 import { SCREEN_SEED, inCommon, legalActions, observe, publicSample, redrawOtherwise, step, waysUnseen } from "@yard/core";
 import { actionNames, nameActions, parseCommand } from "./names.ts";
-import { narrate } from "./narrate.ts";
+import { foundOutLater, narrate } from "./narrate.ts";
 
 /** The events short of a new turn. */
 function thisTurn(blocks: readonly EventBlock[]): readonly EventBlock[] {
@@ -27,8 +27,11 @@ function thisTurn(blocks: readonly EventBlock[]): readonly EventBlock[] {
 /** The cards of a pile shuffled in a step: nobody knows any more how they lie. */
 const shuffledIn = (xs: readonly LogEntry[]): readonly number[] => xs.flatMap((x): readonly number[] => ("children" in x ? shuffledIn(x.children) : x.e === "shuffled" ? x.order : []));
 
-/** One way it could go: its lines, no card named that nobody has seen, and whether a foe acted whose move is hidden; or why the engine refuses it. */
-type Way = { readonly lines: readonly string[]; readonly hiddenActs: boolean };
+/** Whether something in it is found out only by doing it. */
+const findsOut = (xs: readonly LogEntry[]): boolean => xs.some((x) => ("children" in x ? findsOut(x.children) : foundOutLater(x)));
+
+/** One way it could go: its lines, no card named that nobody has seen, whether a foe acted whose move is hidden, and whether it finds something out; or why the engine refuses it. */
+type Way = { readonly lines: readonly string[]; readonly hiddenActs: boolean; readonly finds: boolean };
 
 function wayOf(game: Game, state: GameState, obs: Observation, action: Action, way: number): Way | { readonly refused: string } {
   const unseen = state.screen.screen === "encounter" ? new Set(state.screen.enc.piles.unseen.map(Number)) : new Set<number>();
@@ -36,7 +39,7 @@ function wayOf(game: Game, state: GameState, obs: Observation, action: Action, w
   const sample = publicSample(game, state, SCREEN_SEED);
   redrawOtherwise(sample, way);
   const out: string[] = [];
-  let hiddenActs = false;
+  let [hiddenActs, finds] = [false, false];
   let [at, before, next]: [GameState, Observation, Action | undefined] = [sample, obs, action];
   while (next !== undefined) {
     const r = step(game, at, next, { events: true, betweenTurns: (es) => es.enc.enemies.forEach((e) => {
@@ -46,6 +49,7 @@ function wayOf(game: Game, state: GameState, obs: Observation, action: Action, w
     }) });
     if (!r.ok) return { refused: r.rejected.reason === "illegal" ? (r.rejected.why ?? "illegal") : r.rejected.reason };
     const after = observe(game, r.state);
+    finds ||= findsOut(thisTurn(r.events));
     out.push(...narrate(thisTurn(r.events), before, after, { unseen, content: game.content, asListed: true }));
     for (const uid of shuffledIn(r.events)) unseen.add(uid);
     [at, before] = [r.state, after];
@@ -53,7 +57,7 @@ function wayOf(game: Game, state: GameState, obs: Observation, action: Action, w
     const looks = at.screen.screen === "encounter" && at.screen.enc.pending?.choice.choice === "scryPlace" ? legalActions(game, at) : [];
     next = looks[way % Math.max(1, looks.length)]?.action;
   }
-  return { lines: out, hiddenActs };
+  return { lines: out, hiddenActs, finds };
 }
 
 export function aheadText(game: Game, state: GameState, typed: string): string[] {
@@ -75,6 +79,8 @@ export function aheadText(game: Game, state: GameState, typed: string): string[]
     `It would go so (nothing has changed): ${name}`,
     ...(sure.length === 0 ? [ways.every((w) => w.length === 0) ? "Nothing would change." : "All of it turns on cards you have not seen."] : sure).map((l) => `  ${l}`),
     ...(sure.length > 0 && ways.some((w) => w.length > sure.length) ? ["  What else comes turns on cards you have not seen."] : []),
+    // Regression (a test player of Harrow, 2026-12-25): "Case: foundOut 0."
+    ...(all.some((w) => w.finds) ? ["  You find out more as you do it, and it can change this."] : []),
     ...(all.some((w) => w.hiddenActs) ? ["  A foe whose intent is hidden acts too, and what it does is not told here."] : []),
   ];
 }
