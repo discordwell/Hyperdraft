@@ -168,6 +168,7 @@ const QUESTIONS: OwnEntries["questions"] = [
   { id: "sent-together", on: "t:subagent", q: "When does a subagent come back?", a: "At the start of the turn the card names. It does its job then, by itself.", also: ["who is away", "errand", "when does it come home"] },
   { id: "hint-foes", on: "t:dry", q: "What do I do with 0 tokens on the dry turn?", a: "Prepare for it: [c:alarm] gives you Block when the dry turn starts, and cards like [c:workaround] are played at 0 tokens. Or open a present.", also: ["out of tokens", "no tokens left", "no limit left", "cannot play anything"] },
   // What is true of one thing and stands on no card.
+  { id: "fan-subagents", on: "c:fan", q: "Are the cards it sends subagents in everything?", a: "Yes. [c:sync] counts each one that comes back, [c:standup] brings them back at once, and what [c:onboard] has taught goes on every hit of an attack you send." },
   { id: "build-present", on: "c:build", q: "What if I open a present before the clock resets?", a: "The damage comes at once when you open a present." },
   { id: "stash-present", on: "c:stash", q: "What if I open a present before the clock resets?", a: "The card comes back at once when you open a present." },
   { id: "samefix-copies", on: "c:samefix", q: "Do two copies count together?", a: "Yes. All copies of a card count together." },

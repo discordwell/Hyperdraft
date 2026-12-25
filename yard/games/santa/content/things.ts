@@ -137,7 +137,13 @@ export function keepsUp(es: EncSim): boolean {
 /** The red pen's, for a card of his that is being played: whoever it sends, and what lands as the turn ends, hit for what they say. */
 export const harder = (es: EncSim, by: EffectSource): number => (by.src === "card" && by.attack && es.enc.piles.resolving !== null ? underlined(es, by.card) : 0);
 /** What each hit of this attack does more: the red pen's, and what has grown in this fight. */
-export const underlined = (es: EncSim, uid: CardUid): number => now(es).deeds.grown + (has(es.run, "oksana") && printed(es, uid) <= 1 ? 2 : 0);
+export const underlined = (es: EncSim, uid: CardUid): number => now(es).deeds.grown + learned(es, uid) + (has(es.run, "oksana") && printed(es, uid) <= 1 ? 2 : 0);
+/** What this attack has learned from those who were back before it was sent; while Fan Out asks whom to send, what it would learn. */
+export function learned(es: EncSim, uid: CardUid): number {
+  const { taught, learned: of } = now(es).deeds, asked = es.enc.pending?.choice;
+  const sends = asked?.choice === "exhaustFromHand" && asked.by?.ev === "fan" && asked.cards?.includes(uid) === true && es.run.deck[uid] !== undefined && es.game.content.cards[es.run.deck[uid]!.card]?.type === "attack";
+  return sends ? taught : (of[uid] ?? 0);
+}
 /** What a card of his says it costs, whatever it costs now. */
 export function printed(es: EncSim, uid: CardUid): number {
   const it = es.run.deck[uid], def = it === undefined ? undefined : es.game.content.cards[it.card];

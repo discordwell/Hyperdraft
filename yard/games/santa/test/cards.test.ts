@@ -32,6 +32,22 @@ describe("whoever is sent", () => {
     expect(health(after(s, END, END))).toBe(health(s));
   });
 
+  // Regression (the owner, 2026-12-25: "Fan Out really should be treated as subagents"): what Fan Out sent learned nothing from Onboarding.
+  it.each([
+    ["delegate", (s: GameState) => play(s, "delegate", "1"), 1],
+    ["night", (s: GameState) => play(s, "night"), 2],
+    ["allhands", (s: GameState) => { enc(s).player.energy = 3; return play(s, "allhands"); }, 3],
+    ["fan", (s: GameState) => after(choose(choose(play(s, "fan"), "fix"), "fix"), { t: "doneChoosing" } as Action), 2],
+    ["review", (s: GameState) => play(s, "review"), 0],
+    ["walkie", (s: GameState) => after(s, OPEN), 1],
+  ] as const)("whoever is sent is a subagent for all that speaks of them: %s", (card, sends, hits) => {
+    const alone = (learned: number): GameState => { const s = structuredClone(into("clock", [card === "walkie" ? "fix" : card, "standup", "fix", "fix", "fix"], card === "walkie" ? [card] : [])); enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 900; enc(s).player.energy = 10; (fightOf(s)!.deeds as { taught: number }).taught = learned; return sends(s); };
+    const deals = (s: GameState): number => { (enc(s).player as { energy: number }).energy = 5; return health(s) - health(play(s, "standup")); };
+    expect(deals(alone(2)) - deals(alone(0))).toBe(2 * hits);
+    const told = (s: GameState): string => away(game, s).map((a) => a.says).join(" ");
+    if (hits > 0) expect(told(alone(2))).not.toBe(told(alone(0)));
+  });
+
   it("brings the card back played, for nothing", () => {
     const s = choose(play(into("clock", fill(5, "fan", "think")), "fan"), "think"), home = after(s, { t: "doneChoosing" } as Action, END);
     expect(health(home)).toBeLessThan(health(s));
