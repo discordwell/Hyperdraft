@@ -376,19 +376,16 @@ function liesAs(mine: HTMLElement, its: HTMLElement): boolean {
 }
 
 /**
- * The page before the script, which goes off the glass once nothing is seen of that. It was drawn at some sizes and is read
+ * The page before the script goes off the glass, once nothing is seen of that. It was drawn at some sizes and is read
  * between them (node/early-story.ts), and a game that lays a page out in steps has a thing some px elsewhere in a window of a
  * size between: there this one stands on, over the script's, until he goes on or takes to the keys. A press on it goes to
  * the script's page (early-story.ts), and what that brings is another page.
  */
-const unseen = (root: HTMLElement, over: Over): Over => ({
-  ...over,
-  off: (ms) => {
-    if (document.documentElement.dataset["input"] === "keys" || liesAs(root, over.page)) return over.off(ms);
-    const heard = new AbortController();
-    for (const kind of ["click", "keydown", "resize"]) addEventListener(kind, () => (heard.abort(), over.off()), { signal: heard.signal });
-  },
-});
+function offUnseen(root: HTMLElement, over: Over): void {
+  if (document.documentElement.dataset["input"] === "keys" || liesAs(root, over.page)) return over.off();
+  const heard = new AbortController();
+  for (const kind of ["click", "keydown", "resize"]) addEventListener(kind, () => (heard.abort(), over.off()), { signal: heard.signal });
+}
 
 /**
  * The script takes the page over: `draw` draws its own under the one that stood before it. Where he asked for a page there, or
@@ -412,7 +409,7 @@ export async function giveOver(root: HTMLElement, first: AtOnce["first"], goesOn
     tells(story);
     if (story.goes) return first(() => draw(over.page), over);
     const { kept } = story;
-    return first(() => draw(over.page), unseen(root, over), { busy, moves: () => goOnMoving(root, early!.moves()), stands: () => kept !== null && root.querySelector<HTMLElement>(kept)?.click() });
+    return first(() => draw(over.page), over, { busy, moves: () => goOnMoving(root, early!.moves()), off: () => offUnseen(root, over), stands: () => kept !== null && root.querySelector<HTMLElement>(kept)?.click() });
   }
   if (goesOn() || leaves(pressedSoFar())) return first(() => draw(over.page), over);
   try {

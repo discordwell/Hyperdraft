@@ -160,8 +160,8 @@ export type AtOnce = ((change: () => void) => void) & {
    */
   readonly first: (draw: () => void, over: Over, same?: Same) => void;
 };
-/** For a page that takes the place of one that looks the same. `busy`: a press is under way on that one, and is let end; `moves`: this one's moves go on from where that one's are; `stands`: it is on the glass now. */
-export type Same = { readonly busy: () => Promise<unknown> | null; readonly moves: () => void; readonly stands: () => void };
+/** For a page that takes the place of one that looks the same. `busy`: a press is under way on that one, and is let end; `moves`: this one's moves go on from where that one's are; `off`: that one goes, once nothing is seen of it; `stands`: it is on the glass now. */
+export type Same = { readonly busy: () => Promise<unknown> | null; readonly moves: () => void; readonly off: () => void; readonly stands: () => void };
 
 /** Turns the store's pages (`Store.page`) by what the browser lends; with nothing lent each page still waits for what it needs. */
 export function installTurns<G extends GameShape>(store: Store<G>, clock: Standing, lent: TurnWorld | null = browserTurns((change) => flushSync(change), lastPress), waits: Marks = markWaits(), looks: Looks = LOOKS): AtOnce {
@@ -408,20 +408,21 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       seen();
     };
     /** The page under it is on the glass, and it goes off that at once, or fades for so many ms. */
-    const cut = (ms = 0): void => {
-      over.off(ms);
+    const cut = (ms = 0, off = over.off): void => {
+      off(ms);
       store.turning = null;
       free();
     };
-    /** The very page he is on: it goes on there, as he left it. */
+    /** The very page he is on: it goes on there, as he left it. Where he has pressed on from there meanwhile, the one that came does. */
     const goesOnThere = (): void => {
       const busy = same!.busy();
       if (busy !== null) return void busy.then(goesOnThere);
+      const there = nameOf(shown) === at;
       held().forEach((a) => a.play());
-      same!.moves();
-      cut();
+      if (there) same!.moves();
+      cut(0, there ? same!.off : over.off);
       began();
-      same!.stands();
+      if (there) same!.stands();
     };
     const gives = (): void => {
       if (same !== undefined) return goesOnThere();
@@ -447,10 +448,15 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       began();
       throw error;
     }
-    /** What the page he is on lacks. One he has gone on from there meanwhile is waited for no more: that press was made on it. */
-    const its = looks.lacks(store, looks.slow()), at = nameOf(shown);
-    const lacks = same === undefined ? lacksFrom(from) : () => (nameOf(shown) === at ? its() : LACKS_NOTHING);
-    const here = nobody() ? null : untilWhole(lacks, { ...looks, until: () => (goes || same !== undefined ? Infinity : until), told: ({ files, made }) => (still(), over.lacks(files.length + Number(made))) });
+    /** The very page he is on is waited for however long it takes: he has all of it. One he goes on to from there meanwhile has its five seconds from then on. */
+    const at = nameOf(shown);
+    let past: number | null = null, its = looks.lacks(store, looks.slow());
+    const lacks = same === undefined ? lacksFrom(from) : () => {
+      if (goes) return { files: ["the page itself"], made: false };
+      if (past === null && nameOf(shown) !== at) [past, its] = [looks.now() + LONGEST_MS, looks.lacks(store, looks.slow())];
+      return its();
+    };
+    const here = nobody() ? null : untilWhole(lacks, { ...looks, until: () => (goes ? Infinity : same === undefined ? until : (past ?? Infinity)), told: ({ files, made }) => (still(), over.lacks(files.length + Number(made))) });
     if (here === null) return gives();
     // The very page he is on he may press on, and what it still lacks has the line: nothing waits for it to stand.
     if (same === undefined) stand(true);

@@ -3,7 +3,7 @@
 // gfx/input/story-planted.touch.spec.ts and gfx/input/story-ways.ts.
 
 import { createElement } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import { readPage, shapesOf, storyOf } from "../node/early-story.ts";
 import type { Built, Client } from "../node/early.ts";
@@ -12,7 +12,7 @@ import { shellGameIds } from "../node/load.ts";
 import * as drawing from "../src/app/early-draw.tsx";
 import type { StoryData } from "../src/app/early-story.ts";
 import { asName, drawingFor, storyMarkup } from "../src/app/early-story.ts";
-import { rounded } from "../src/app/early.ts";
+import { rounded, startScript } from "../src/app/early.ts";
 import type { DesignBox, GameClient, GameShape } from "../src/game.ts";
 import { boxOf, withBleed } from "../src/layout/screens.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -154,4 +154,61 @@ it("a sheet's drawing keeps what its parts name of one another", () => {
   const put = sheetFor({ id: "own", css, at: "head" }, () => null);
   expect(put).toContain("url(%23w)");
   expect(put).toContain(".b{background:none}");
+});
+
+// Regressions, all measured on the owner's line as this was made (2026-12-25): with every file asked for at once the story's
+// first page came after the script; one at a time the line stood empty between two; and whoever took the tutorial waited two
+// seconds longer than before for files that went on coming one by one.
+describe("the script's files, on a slow line with a story to read", () => {
+  afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers(), vi.restoreAllMocks()));
+
+  /** A title that stands, its script's files by their KB (`0.js` the first), and its story: what of it comes, and that he goes on to the run. `title`: the KB of the title's own pictures. */
+  async function line(kb: readonly number[], o: { readonly slow: boolean; readonly title: number }) {
+    vi.useFakeTimers();
+    vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ requestStart: 5, responseStart: o.slow ? 355 : 25, responseEnd: o.slow ? 747 : 35, encodedBodySize: 51 * 1024, transferSize: 52 * 1024 } as unknown as PerformanceEntry]);
+    const asked: string[] = [];
+    const links = kb.map((k, n) => ({ src: `${n}.js`, href: "script", relList: { supports: () => true }, getAttribute: () => String(k), hasAttribute: () => false, remove: () => {}, onload: () => {}, onerror: () => {} }));
+    const files = { src: "all files", querySelector: (what: string) => (what.includes("importmap") ? null : links[0]), querySelectorAll: () => links };
+    let [here, goes, over] = [() => {}, () => {}, false];
+    const gone = new Promise<void>((on) => (goes = () => ((over = true), on())));
+    let coming: Promise<void> | null = null;
+    const fetches = () => void (coming = new Promise<void>((on) => (here = () => ((coming = null), on()))));
+    const story = { ask: () => (asked.push("story"), fetches()), coming: () => (over ? null : coming === null ? null : Promise.race([coming, gone])), over: gone, isOver: () => over, stands: () => null };
+    vi.stubGlobal("yardEarly", { story, pictures: { ask: () => void asked.push("the title's pictures"), kb: () => o.title, settled: () => Promise.resolve() } });
+    vi.stubGlobal("yardBuild", undefined);
+    vi.stubGlobal("fetch", () => Promise.resolve());
+    vi.stubGlobal("addEventListener", () => {});
+    vi.stubGlobal("PerformanceObserver", class { observe() {} });
+    vi.stubGlobal("document", { fonts: [], baseURI: "https://a.example/", hidden: false, readyState: "interactive", querySelector: () => ({ content: files }), createElement: () => ({}), head: { append: (f: { src: string }) => void asked.push(f.src) } });
+    startScript({ hasAttribute: () => true } as unknown as HTMLElement);
+    const now = async (does: () => void = () => {}) => (does(), await vi.advanceTimersByTimeAsync(0), asked.splice(0));
+    return { now, here: () => now(() => here()), next: () => now(fetches), goes: () => now(() => goes()), file: (n: number) => now(() => links[n]!.onload()) };
+  }
+
+  it("wait for what he sees next of it, and are few at a time, two or more", async () => {
+    const at = await line([4, 60, 160, 200, 130, 60], { slow: true, title: 150 });
+    expect(await at.now()).toEqual(["story"]);
+    expect(await at.here()).toEqual(["0.js", "1.js", "2.js"]);
+    expect(await at.file(0)).toEqual([]);
+    // One alone is on its way: the next is asked for while it comes.
+    expect(await at.file(1)).toEqual(["3.js"]);
+    // The next page's picture is on its way, and nothing more is asked for beside it.
+    await at.next();
+    expect(await at.file(2)).toEqual([]);
+    expect(await at.here()).toEqual(["4.js"]);
+  });
+
+  it("are all asked for at once as he goes on to the run or to the tutorial, whatever of the story is on its way", async () => {
+    const at = await line([4, 60, 160, 200, 130, 60], { slow: true, title: 150 });
+    await at.here();
+    await at.next();
+    expect((await at.goes()).filter((f) => /^\d/.test(f))).toEqual(["3.js", "4.js", "5.js"]);
+  });
+
+  // One game's title has no picture: its line was taken for a good one, and its story came after 700 KB of script.
+  it("come after it where the title has no picture of its own too, and as ever on a good line", async () => {
+    expect(await (await line([100, 100], { slow: true, title: 0 })).now()).toEqual(["the title's pictures", "story"]);
+    const good = await line([100, 100], { slow: false, title: 100 });
+    expect((await good.now()).slice(0, 3)).toEqual(["the title's pictures", "story", "all files"]);
+  });
 });

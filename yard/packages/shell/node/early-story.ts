@@ -26,7 +26,7 @@ const SHAPES = [0.3, 2] as const;
 /** A place as wide as this, px, so that a height in whole px (ui/Frame.tsx) says its shape finely. */
 const PLACE_W = 100_000;
 /** How far a drawing between two of its shapes may lie off what is read there, in its own px, and how near two shapes are at the nearest. */
-const OFF = 0.2, NEAR = 0.002;
+const OFF = 0.05, NEAR = 0.002;
 /**
  * How far a page's numbers may lie off: nothing is to be seen of the change to the script's page. What a title's may (node/early.ts)
  * is too far for one that others are counted from, as the length by which a whole page is drawn larger.
@@ -62,13 +62,17 @@ const LONG = 80;
 const PIECE = /(?<!\ue000\d*)[^<\ue000]{80,}(?=<)/g;
 export function readPage(html: string, pictureAt: (url: string) => number, bitAt: (address: string) => number): Read {
   const waits = new Set<number>(), drawings: string[] = [], bits: number[] = [];
-  /** What lies written in the page itself: a drawing in SVG without the size of its place, which that gives it again. */
-  const bit = (address: string): string => {
-    const svg = svgIn(unescaped(address)), it = svg === null ? address : svgUrl(sizeless(svg));
+  /** What lies written in the page itself. */
+  const bit = (it: string): string => {
     if (it.length < LONG) return it;
     bits.push(bitAt(it));
     return drawingMark(BITS + bits.at(-1)!);
   };
+  /**
+   * A drawing in SVG as an image has it, without the size of its place, which that gives it again. One a rule lays keeps its
+   * own: it may lie at that (seen 2026-12-25: a page's border, laid in tiles, had seams and another line until the script came).
+   */
+  const imaged = (address: string): string => ((svg) => (svg === null ? address : svgUrl(sizeless(svg))))(svgIn(address));
   const mark = (url: string): string => {
     // A picture's small copy that lies under it in the page: nobody sees it there, and where the picture has not come its place has one.
     if (/\?still$/.test(url)) return EMPTY;
@@ -83,7 +87,7 @@ export function readPage(html: string, pictureAt: (url: string) => number, bitAt
       const put = (address: string) => img.replace(/\ssrc="[^"]*"/, () => ` src="${address}"`).replace(/\ssrc[sS]et="[^"]*"/, "");
       if (!src.startsWith("data:") && src !== "") return put(/\sfetch[pP]riority="low"/.test(img) ? drawingMark(pictureAt(src)) : mark(src));
       const svg = svgIn(src);
-      if (svg === null || !svg.includes("yard-held:")) return img;
+      if (svg === null || !svg.includes("yard-held:")) return src === "" ? img : put(imaged(src).replace(/&/g, "&amp;"));
       for (const [, url] of svg.matchAll(HELD)) waits.add(pictureAt(decodeURIComponent(url!)));
       return put(drawingMark(DRAWS + drawings.push(svg.replace(HELD, (_, url: string) => `yard-held:${pictureAt(decodeURIComponent(url))}`)) - 1));
     })

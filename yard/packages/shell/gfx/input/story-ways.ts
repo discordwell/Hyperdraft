@@ -35,7 +35,7 @@ async function held(page: Page): Promise<() => Promise<void>> {
 /** The story's screen on the glass, from 1, or null, and whether the page before the script still stands. */
 const screen = (page: Page) => page.evaluate((early) => ((el) => (el === null ? null : Number(el.dataset["introScreen"])))(document.querySelector<HTMLElement>(`${document.querySelector("[data-early]") === null ? "" : `${early} `}[data-intro-screen]`)), EARLY);
 
-/** The page with every move that ends at its end, and each that goes on for good held at one moment: two pages alike are then alike to the pixel. One that is over is left alone, for a browser draws the letters of a thing it holds in a move a little softer. */
+/** The page with every move that ends at its end, and each that goes on for good at its beginning, as one the script begins only then is as it comes: two pages alike are then alike to the pixel. One that is over is left alone, for a browser draws the letters of a thing it holds in a move a little softer. */
 const holdMoves = (page: Page) =>
   page.evaluate(async () => {
     for (const a of document.getAnimations()) {
@@ -43,16 +43,18 @@ const holdMoves = (page: Page) =>
       if (a.effect!.getComputedTiming().endTime !== Infinity) a.finish();
       else {
         a.pause();
-        a.currentTime = 4000;
+        a.currentTime = 0;
       }
     }
     await new Promise((on) => requestAnimationFrame(() => requestAnimationFrame(on)));
   });
 
+/** So few pixels along the edges of what lies askew are rounded another way from one drawing of a page to the next; a line that moves by one has hundreds. */
+const ROUNDED = 40;
 /** How many pixels of two pictures of the page differ by more than a rounding, and where. */
 const differs = (page: Page, a: Buffer, b: Buffer) =>
   page.evaluate(
-    async (two) => {
+    async ([rounded, ...two]) => {
       const [x, y] = await Promise.all(
         two.map(async (png) => {
           const img = new Image();
@@ -71,9 +73,9 @@ const differs = (page: Page, a: Buffer, b: Buffer) =>
         n++;
         [box[0], box[1], box[2], box[3]] = [Math.min(box[0], px), Math.min(box[1], py), Math.max(box[2], px), Math.max(box[3], py)];
       }
-      return n === 0 ? "nothing" : `${n} pixels in ${box.join()}`;
+      return n <= Number(rounded) ? "nothing" : `${n} pixels in ${box.join()}`;
     },
-    [a.toString("base64"), b.toString("base64")],
+    [String(ROUNDED), a.toString("base64"), b.toString("base64")],
   );
 
 export function tells(press: Press): void {
