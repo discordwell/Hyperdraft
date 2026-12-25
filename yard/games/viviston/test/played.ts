@@ -3,14 +3,9 @@ import { expect, it } from "vitest";
 import type { Spot } from "../client/fight/arms-types.ts";
 import { rules } from "../client/fight/rules.ts";
 import type { Hand, Move } from "../client/fight/seam.ts";
-import { ARMS } from "../content/arms.ts";
-import { PARTS } from "../content/cards.ts";
-import { GROUPS } from "../content/groups.ts";
-import { PEOPLE } from "../content/people.ts";
-import { step } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
-import { board, K } from "./board.ts";
-import { acts, type Board, draw, page } from "./page.ts";
+import { acts, FIGHTS } from "./boards.ts";
+import { type Board, draw, page } from "./page.ts";
 
 /** Where this is taken hold of: at its middle, and a hand at work also by its wrist or its arm. */
 const grips = (stage: Board, s: State, id: string): Spot[] => [stage.p(id), ...by(stage, s, id)].filter((q) => stage.under(q) === id).map(({ x, y }) => ({ x, y }));
@@ -37,15 +32,6 @@ function brings(stage: Board, s: State, id: string, m: Move, pull: boolean): boo
   }
   return false;
 }
-/** So many acts are played, picked by the number. */
-const on = (s: State, seed: number, many: number): State => { let at = s; for (let i = 0; i < many && at.over === null; i++) { const all = acts(at); if (all.length === 0) break; at = step(K, at, all[(seed * 613 + i * 7907) % all.length]!).state; } return at; };
-const some = <T extends object>(of: T, from: number, many: number): string[] => Object.keys(of).flatMap((_, i, all) => (i < many ? [all[(from + i) % all.length]!] : []));
-/** One fight for every group, five hands and somebody aboard each, so that every ship, part, place and person comes; a third of them at its beginning, a third after three acts, a third in the next turn. */
-const FIGHTS = Object.entries(GROUPS).map(([group, { foes }], i) => {
-  const s = board({ hand: some(PARTS, 5 * i, 5), foes, people: some(PEOPLE, i, 1), places: some(ARMS, i, 5), crates: 4, wounds: { [i % 5]: 6 }, things: [{ kind: "wreck" }], hard: i % 2 === 1, seed: i + 1, turn: 2 }), later = on(s, i, 3), next = i % 3 === 0 ? s : i % 3 === 1 ? later : on(step(K, later, "end").state, i + 5, 3);
-  return { group, s: next.over === null ? next : s, phone: i % 2 === 1 };
-});
-
 /** What this test found on 2026-12-25 and the game cannot do yet. Whoever mends one takes its line out, and from then on the test holds it. */
 const NOT_YET: readonly { readonly what: string; readonly by: readonly ("hand" | "key")[]; is(key: string, s: State): boolean }[] = [
   { what: "a finger meets a hand that lies on Everything in its place: the strip for it is five points wide", by: ["hand"], is: (key, s) => /^grab:\w+:a/.test(key) && s.foes.some((f) => f.kind === "everythingInItsPlace") },
