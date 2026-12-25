@@ -208,8 +208,8 @@ export type DeedOf = {
   /** Its number is the blow of the turn after, all of it (`At.hitsNext`). */
   readonly next?: true;
 };
-/** What a move that draws its blow back shows of it. */
-export const NEXT: DeedOf = { says: (n) => `${n} next turn`, now: (a) => a.hitsNext().all, next: true };
+/** What a move that draws its blow back shows of it; without a number where nobody stands in a fight yet, as on a page of the wiki. */
+export const NEXT: DeedOf = { says: (n) => (n > 0 ? `${n} next turn` : "winds up"), now: (a) => a.hitsNext().all, next: true };
 
 export const SELF: EffectCtx = { source: { src: "module", id: MOULT }, target: null, subject: null, paired: false };
 export const PLAYER: UnitRef = { unit: "player" };
