@@ -120,6 +120,7 @@ a.kw-symbol:not(.chip) svg.g, .sym svg.g { width: 0.95em; height: 0.95em; vertic
 /* Tooltip. It stands in the page, so a held one stays by its word as the page scrolls (W1 r2, looker-screen 7). The
    first, until it is held, lets the pointer through to the words under it (looker-screen 5: a rule word on the next line
    could not be hovered); a right click on its word holds it, and then the pointer can move into it (LN536). */
+.struck-out { display: inline-block; width: 2.6em; height: 0.74em; overflow: hidden; white-space: nowrap; background: #000; color: #000; text-shadow: none; box-shadow: 0 0 0 1px #dcf0f2; }
 .tip { position: absolute; z-index: 50; max-width: min(320px, calc(100vw - 24px)); background: var(--paper); color: var(--ink); border: 2px solid var(--charcoal); box-shadow: 5px 5px 0 var(--charcoal); padding: 10px 12px; font: 15px/1.4 var(--serif); }
 .tip.held { border-color: var(--red); box-shadow: 5px 5px 0 var(--red); }
 #tip:not(.held) { pointer-events: none; }
@@ -471,6 +472,8 @@ ul.narration { margin: 0; color: var(--muted); font-size: 15px; }
 export const JS = `
 (function () {
   var root = document.documentElement.getAttribute("data-root") || "";
+  // A name that is struck out, as html.ts draws it on the page.
+  function struckOut(html) { return html.replace(/(<[^>]*>)|█+/g, function (boxes, tag) { return tag || '<span class="struck-out" role="img" aria-label="redacted,">' + boxes + "</span>"; }); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   // Pictures: an image that fails to load is dropped, and its frame's drawn ground shows.
@@ -639,7 +642,7 @@ export const JS = `
     var g = t.g && glyphs[t.g] ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + glyphs[t.g] + "</svg>" : "";
     // The page's sprite holds the glyphs of its own words, and may hold none of a tip's.
     var said = t.h ? t.h.replace(/<use href="#g-([\\w-]+)"><\\/use>/g, function (_, name) { return glyphs[name] || ""; }) : esc(t.d);
-    box.innerHTML = '<span class="tip-k">' + esc(t.k) + '</span><span class="tip-n">' + g + esc(t.n) + "</span><p>" + said + "</p>" + (t.f ? '<p class="tip-f">' + esc(t.f) + "</p>" : "");
+    box.innerHTML = struckOut('<span class="tip-k">' + esc(t.k) + '</span><span class="tip-n">' + g + esc(t.n) + "</span><p>" + said + "</p>" + (t.f ? '<p class="tip-f">' + esc(t.f) + "</p>" : ""));
     // The table's links are from the site's root; this page may sit deeper.
     box.querySelectorAll("a[href]").forEach(function (a) { a.setAttribute("href", root + a.getAttribute("href")); });
     box.hidden = false;
@@ -756,11 +759,11 @@ export const JS = `
     var hits = index.map(function (it) { return { it: it, s: score(it, terms) }; }).filter(function (h) { return h.s > 0; });
     hits.sort(function (a, b) { return b.s - a.s || a.it.e.t.localeCompare(b.it.e.t); });
     hits = hits.slice(0, 14);
-    list.innerHTML = hits.length === 0 ? '<li class="r-none">Nothing found.</li>' : hits.map(function (h) {
+    list.innerHTML = hits.length === 0 ? '<li class="r-none">Nothing found.</li>' : struckOut(hits.map(function (h) {
       var e = h.it.e;
       var snip = e.x.length > 140 ? e.x.slice(0, 137) + "…" : e.x;
       return '<li><a href="' + esc(root + e.u) + '"><span class="r-kind">' + esc(e.k) + "</span>" + esc(e.t) + (snip ? '<span class="r-snip">' + esc(snip) + "</span>" : "") + "</a></li>";
-    }).join("");
+    }).join(""));
     list.hidden = false;
   }
   function move(d) {
