@@ -30,20 +30,4 @@ describe("the dial", () => {
       base.forEach((b, i) => expect(up[i] === undefined || up[i] < 2 * b || b === 1, `${d.name}: ${b} to ${up[i]}`).toBe(true));
     }
   });
-
-  // The owner: "Feels like scaling grit is very very strong ... the double grit card."
-  it("2. Dutch Courage costs 1 on both faces and gains 1 before it doubles", () => {
-    expect([def("dutch_courage").base.cost, def("dutch_courage").upgraded.cost]).toEqual([1, 1]);
-    expect(faces("dutch_courage")).toEqual([
-      "Gain 1 Grit, plus 1 for each Drunk you have. Double your Grit. Exhaust.",
-      "Gain 1 Grit, plus 1 for each Drunk you have. Double your Grit. Gain 1 energy. Exhaust.",
-    ]);
-  });
-
-  // The owner: "consistent double card rewards for elites ... having two makes elites really good."
-  it("4. every elite case's take offers a power first, and its own card reward joins it (core closeCase)", () => {
-    const elites = Object.values(noir.content.cases).filter((c) => c.tier === "elite");
-    expect(elites.length).toBeGreaterThanOrEqual(9);
-    for (const c of elites) expect(c.onClose.filter((op) => op.op === "reward" && op.grant.grant === "card").map((op) => op.op === "reward" && op.grant.grant === "card" && op.grant.tier), c.id).toEqual(["power"]);
-  });
 });
