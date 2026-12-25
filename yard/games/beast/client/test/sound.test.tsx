@@ -26,8 +26,6 @@ import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { FOE_LEAD } from "../skin/foe-acts.ts";
 import { script } from "./scripted.ts";
 
-// The client's sound as the shell plays it (audio.ts; L47, LN202): a table the shell can play, every sound of the cue
-// table drawn, and the beds chosen where the run stands on the client's own frames, the later acts among them.
 describe("the music", () => {
   /** The observation of each scripted frame tagged as the fight of `caseId`. */
   const fightsOf = (caseId: string): readonly BeastObs[] =>
@@ -36,34 +34,29 @@ describe("the music", () => {
       .map((f) => client.engine.observe(f.save as never))
       .filter((o) => o.screen.view === "encounter");
 
-  describe("the client's sound", () => {
-    // Regression (2026-12-24): the Yard's bed played already under the picture that closes the Offices.
-    it("keeps an act's bed under its closing, and has the next act's from that act's own first page", () => {
-      const o = fightsOf(BOSSES_LATER.cases.gate)[0]!, picture = { picture: "scene/a2-close", lines: [] };
-      const seam = { ended: 2, began: 3, name: "The Yard", closing: 2, pictures: [picture, picture, picture] };
-      expect([0, 1, 2, 3].map((scene) => audio.at!(o, { seam, scene } as never).act)).toEqual([2, 2, 3, 3]);
-    });
-
-    // The quiet after a boss, as Delve!'s has it (2026-12-24, as asked): the fight's music ends with the door that shuts on him and is
-    // not back while his fight stands there. After any other fight the hall's hum comes back, low, as he turns to the lens.
-    it("ends a boss's music with the door that wins, and has none of it back while his fight stands there", () => {
-      const hushed = (before: BeastObs, won: boolean) => {
-        const m = { shell: { settings: { speed: "normal" } }, told: won ? { won } : null, obs: null, shown: null, won: { shown: before }, view: { encounter: { caged: [{ uid: 1 }] } } } as unknown as Model;
-        return audio.hush!("fight", null, m);
-      };
-      const inCase = (caseId: string) => fightsOf(caseId).filter((o) => o.screen.view === "encounter" && (o.screen.caged ?? []).length === 0);
-      const of = [game.content.acts[0].boss.fallback as string, BOSSES_LATER.cases.director as string].flatMap(inCase);
-      expect(of.length).toBeGreaterThan(1);
-      for (const o of of) expect([hushed(o, false), hushed(o, true)]).toEqual([80, 80]);
-      const [moths] = inCase("beast_moths");
-      expect([hushed(moths!, false), hushed(moths!, true)]).toEqual([20, 6]);
-    });
+  // Regression (2026-12-24): the Yard's bed played already under the picture that closes the Offices.
+  it("keeps an act's bed under its closing, and has the next act's from that act's own first page", () => {
+    const o = fightsOf(BOSSES_LATER.cases.gate)[0]!, picture = { picture: "scene/a2-close", lines: [] };
+    const seam = { ended: 2, began: 3, name: "The Yard", closing: 2, pictures: [picture, picture, picture] };
+    expect([0, 1, 2, 3].map((scene) => audio.at!(o, { seam, scene } as never).act)).toEqual([2, 2, 3, 3]);
   });
 
-  // LN673 (the Mac's browser check of the hosted build, 2026-12-20): the first press downloaded all seven beds, about
-  // 15 MB. The shell makes every file bed's element on the press that unlocks sound unless the game's beds load as they
-  // are wanted (`GameAudio.loads`, block world's since ADDENDUM-15 item 2), and a browser fetches a bed's file as its
-  // element is made. Each bed's file is asked for here as the shell's recording world makes its element.
+  // The quiet after a boss, as Delve!'s has it (2026-12-24, as asked): the fight's music ends with the door that shuts on him and is
+  // not back while his fight stands there. After any other fight the hall's hum comes back, low, as he turns to the lens.
+  it("ends a boss's music with the door that wins, and has none of it back while his fight stands there", () => {
+    const hushed = (before: BeastObs, won: boolean) => {
+      const m = { shell: { settings: { speed: "normal" } }, told: won ? { won } : null, obs: null, shown: null, won: { shown: before }, view: { encounter: { caged: [{ uid: 1 }] } } } as unknown as Model;
+      return audio.hush!("fight", null, m);
+    };
+    const inCase = (caseId: string) => fightsOf(caseId).filter((o) => o.screen.view === "encounter" && (o.screen.caged ?? []).length === 0);
+    const of = [game.content.acts[0].boss.fallback as string, BOSSES_LATER.cases.director as string].flatMap(inCase);
+    expect(of.length).toBeGreaterThan(1);
+    for (const o of of) expect([hushed(o, false), hushed(o, true)]).toEqual([80, 80]);
+    const [moths] = inCase("beast_moths");
+    expect([hushed(moths!, false), hushed(moths!, true)]).toEqual([20, 6]);
+  });
+
+  // Regression (LN673, 2026-12-20): the first press downloaded all seven beds, about 15 MB. A browser fetches a bed's file as its element is made (`GameAudio.loads`).
   describe("the beds the Beast asks the browser for", () => {
     const BUILT = Object.fromEntries(BEDS.flatMap((b) => [`../audio/built/${b.file}.webm`, `../audio/built/${b.file}.m4a`].map((p) => [p, `/assets/${p.slice(p.lastIndexOf("/") + 1)}`])));
     const heard = { ...client, audio: audioOf(bedsOf(BUILT)) };
@@ -110,18 +103,14 @@ describe("the music", () => {
   });
 });
 
-// The open cage's bars, each a rod (the people who filmed the steel cage, 2026-12-23): it looked alike with 0 and with 12 up,
-// the number jumped only once the card was over, and the guard's pole hung in the air with nobody at its end.
 describe("the bars' sound", () => {
-  describe("the open cage's bars", () => {
-    // Regression (the last fight, 2026-12-23): 862 bars went up at one scare, and each was heard, all inside 0.64 s.
-    it("lets each of a few be heard, a step higher than the last, and of hundreds no more than sixteen", () => {
-      const heard = (many: number): number[] => Array.from({ length: many }, (_, k) => rodHeard(k, many)).filter((x) => x !== null);
-      expect(heard(6)).toEqual([0, 1, 2, 3, 4, 5]);
-      expect(heard(16)).toHaveLength(16);
-      expect(heard(17).length).toBeLessThanOrEqual(16);
-      expect(heard(862)).toEqual(Array.from({ length: 16 }, (_, k) => k));
-    });
+  // Regression (the last fight, 2026-12-23): 862 bars went up at one scare, and each was heard, all inside 0.64 s.
+  it("lets each of a few be heard, a step higher than the last, and of hundreds no more than sixteen", () => {
+    const heard = (many: number): number[] => Array.from({ length: many }, (_, k) => rodHeard(k, many)).filter((x) => x !== null);
+    expect(heard(6)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(heard(16)).toHaveLength(16);
+    expect(heard(17).length).toBeLessThanOrEqual(16);
+    expect(heard(862)).toEqual(Array.from({ length: 16 }, (_, k) => k));
   });
 });
 
@@ -129,7 +118,8 @@ describe("the bars' sound", () => {
 // reward, the map, a shop, a boss and the end, played once on the page and kept as the calls its sound was given
 // (audio/session.json). 2026-12-23, as asked: "One loudness for all games: a whole session at -20 LUFS, give or take 1.5,
 // its peak under -1 dB". What moves it is the master gain (client/audio.ts `mix`).
-describe("how loud it is", () => {
+// All at once: the sounds are drawn beside the page, and each test would wait for its own.
+describe.concurrent("how loud it is", () => {
   const PLAYED = JSON.parse(readFileSync(join(import.meta.dirname, "../../audio/session.json"), "utf8")) as Session & { readonly settings: Settings };
 
   const AUDIO = audioOf(Object.fromEntries(BEDS.map((b) => [b.id, { files: [b.id] }])));

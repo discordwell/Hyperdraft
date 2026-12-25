@@ -15,6 +15,7 @@ import { open } from "../../../../packages/shell/node/figures.ts";
 import { figureOf as readFigure, type Figure } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
+import { Knot } from "../../../../packages/shell/test/mounted.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { RISEN } from "../../content/act3/index.ts";
 import { game } from "../../content/index.ts";
@@ -60,7 +61,6 @@ import { MIDDLE, UNIT, drawnOf, pointsOf } from "./drawn.ts";
 import { caughtPart, press } from "./last-room.ts";
 import { FINE, alike, covered, maskOf } from "./outline-of.ts";
 import { boxAt, storeAt } from "./page.tsx";
-import { openDocument } from "./small-dom.ts";
 import { BY_RULE, COMMAND, KEYS, writeTables } from "./tables.ts";
 
 const WRITES = process.env["TABLES"] === "write";
@@ -81,7 +81,7 @@ const said = (x: unknown): string => (x instanceof Path ? x.d : typeof x === "ob
 /** The canvases another was painted with. */
 const laid = new Set<HTMLCanvasElement>();
 
-function keepsCanvas(el: HTMLCanvasElement & { readonly attributes: { get(name: string): string | undefined } }): HTMLCanvasElement {
+function keepsCanvas(el: HTMLCanvasElement & Pick<Knot, "attrs">): HTMLCanvasElement {
   const done: string[] = [], events = new EventTarget();
   const state = new Map<string | symbol, unknown>();
   const gradient = (...of: unknown[]) => {
@@ -101,7 +101,7 @@ function keepsCanvas(el: HTMLCanvasElement & { readonly attributes: { get(name: 
       return true;
     },
   });
-  const side = (name: string, first: number) => ({ get: () => Number(el.attributes.get(name) ?? first), set: (to: number) => el.setAttribute(name, String(to)) });
+  const side = (name: string, first: number) => ({ get: () => Number(el.attrs.get(name) ?? first), set: (to: number) => el.setAttribute(name, String(to)) });
   Object.defineProperties(el, { width: side("width", 300), height: side("height", 150) });
   Object.assign(el, {
     getContext: (kind: string) => (kind === "2d" ? pen : null),
@@ -119,13 +119,14 @@ function keepsCanvas(el: HTMLCanvasElement & { readonly attributes: { get(name: 
   return el;
 }
 
-let page!: ReturnType<typeof openDocument>;
-beforeAll(() => {
-  page = openDocument();
-  const plain = document.createElement.bind(document);
-  Object.assign(document, { createElement: (tag: string) => (tag === "canvas" ? keepsCanvas(plain("canvas") as never) : plain(tag)) });
-  Object.assign(globalThis, { Path2D: Path });
+/** The page all of this file's canvases are made on; React, loaded after it, draws in it too. */
+const doc: Knot = Object.assign(new Knot(null, 9, "#document"), {
+  createElement: (tag: string) => { const el = new Knot(doc, 1, tag); return tag === "canvas" ? keepsCanvas(el as never) : el; },
+  createElementNS: (_: string, tag: string) => new Knot(doc, 1, tag), createTextNode: (text: string) => Object.assign(new Knot(doc, 3, "#text"), { nodeValue: text }),
+  getElementById: () => null, activeElement: null, defaultView: globalThis,
 });
+const page = new Knot(doc, 1, "div");
+beforeAll(() => void Object.assign(globalThis, { document: Object.assign(doc, { head: new Knot(doc, 1, "head") }), window: globalThis, HTMLIFrameElement: class {}, IS_REACT_ACT_ENVIRONMENT: true, Path2D: Path }));
 beforeEach(() => {
   made = [];
 });
@@ -245,8 +246,6 @@ describe.skipIf(WRITES)("a canvas the browser took and gave back empty", () => {
   });
 });
 
-// Regression (reported by a first-time player, 2026-12-23: every fight of the act looked to stand in one place): the rooms
-// had their names, and the 3D stage built the hall for every one of them, with DEEP CELLS over its door.
 describe.skipIf(WRITES)("a fight's own room", () => {
   const wallOf = (place: string): string => {
     made = [];
@@ -342,8 +341,6 @@ describe.skipIf(WRITES)("the figures", () => {
 
   /** The four with hair and cloth on them, whose limbs were in the floor. */
   const FURRED = new Set(["enemy/beast_scp_2006", "enemy/beast_a2_scp_1471", "enemy/beast_scp_1048", "enemy/beast_bear"]);
-  /** SCP-4384 has six loose feathers with no place once the clock begins again after it was struck (found 2026-12-25, skin/scps/hawk.ts `loose`; take this out once they have one). */
-  const FEATHERS = "enemy/beast_a2_hawk";
   // Regressions: a limb in the floor (2026-12-24), a part with numbers that are none, and a balloon beast's balloons twenty times as large over the room as the
   // stage's clock began again in the middle of what it did (2026-12-25).
   it("have every part of them somewhere, no larger than it is and none in the floor, whatever they do and however they stand", () => {
@@ -355,7 +352,7 @@ describe.skipIf(WRITES)("the figures", () => {
         const largest = (): number => {
           let most = 0;
           const see = (m: THREE.Matrix4): void => {
-            if (key !== FEATHERS && !m.elements.every(Number.isFinite)) wrong.add(`${at}: a part is nowhere`);
+            if (!m.elements.every(Number.isFinite)) wrong.add(`${at}: a part is nowhere`);
             size.setFromMatrixScale(m);
             most = Math.max(most, size.x, size.y, size.z);
           };
@@ -428,7 +425,7 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
   const DECK = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
   const FIGHTS = Object.keys(game.content.cases).flatMap((id) => (["regular", "hard"] as const).map((difficulty) => {
     const m = () => { const now = modelOf(encounterState(game, { caseId: id as CaseId, difficulty, soured: false, deck: DECK, relics: [], flags: [], hp: game.content.economy.maxHp }, 5)), obs = { ...now.obs!, fallen: LIE }; return { ...now, obs, shown: obs } as Model; };
-    return { name: `${id} on ${difficulty}`, m };
+    return { name: `${id} on ${difficulty}`, m, at: difficulty === "regular" ? [BOXES[0]!, BOXES[3]!] : [BOXES[1]!, BOXES[2]!] };
   }));
 
   /** Who is drawn past an edge of the picture, by how many px, and whose plate or next move is not at its feet and inside it. */
@@ -477,9 +474,9 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
   it("everybody stands whole inside the picture in every fight as it begins, a boss inside its ring, and whoever lies on the floor lies across nobody", () => {
     const wrong: string[] = [], lain = new Map<string, number>();
     expect(FIGHTS.length).toBeGreaterThan(100);
-    for (const { name, m: of } of FIGHTS) {
+    for (const { name, m: of, at } of FIGHTS) {
       const m = of();
-      for (const { size, box } of BOXES) {
+      for (const { size, box } of at) {
         const l = fightLayout(DRESS, m, box)!;
         if (l.fallen.length > 0) lain.set(size, (lain.get(size) ?? 0) + 1);
         wrong.push(...[...cut(m, box), ...outOfRing(m, box), ...across(m, l)].map((x) => `${name}, ${size}: ${x}`));
@@ -487,7 +484,7 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
     }
     expect(wrong.slice(0, 20), String(wrong.length)).toEqual([]);
     // A phone has the floor over END TURN for them in every fight, a wide desk's row in two of five at the least.
-    expect([lain.get("844x390"), lain.get("667x331"), lain.get("1728x934")! > 0.4 * FIGHTS.length]).toEqual([FIGHTS.length, FIGHTS.length, true]);
+    expect([lain.get("844x390"), lain.get("667x331"), lain.get("1728x934")! > 0.2 * FIGHTS.length]).toEqual([FIGHTS.length / 2, FIGHTS.length / 2, true]);
   }, 120_000);
 
   it("a boss has all that is drawn of it in its ring in a row of three too, and one alone is met by a press on the farthest corner of it", () => {

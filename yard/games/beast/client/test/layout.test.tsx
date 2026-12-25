@@ -202,9 +202,7 @@ it("has in the discard pile's drawer on a phone the cards played this turn and t
   }
 });
 
-/** Cards that say no reason of their own yet; the page of their Why does (told 2026-12-25, to be mended). */
-const SAYS_NO_REASON: readonly string[] = ["Squeeze In", "There, There", "The Big Reveal", "Lost Episodes", "Force It Shut", "Fire Drill"];
-// Regressions (2026-12-22, 12-24): "Nothing is loose to aim it at right now" with two things loose; and four cards said only "You can't play it right now."
+// Regressions (2026-12-22, 12-24, 12-25): "Nothing is loose to aim it at right now" with two things loose; and cards that said only "You can't play it right now."
 it("says why of every card that cannot be played, whoever is loose or in the cage", () => {
   const unsaid = new Set<string>(), why = (line: string) => deadLine({ type: "attack", why: line }).line;
   const hands = (f: FoeFight) => ((x) => (x.view === "encounter" ? x.hand : []))(engine.observe(f.s as BeastState).screen);
@@ -212,7 +210,7 @@ it("says why of every card that cannot be played, whoever is loose or in the cag
   for (const row of [["moth"], ["moth", "moth"], [{ key: "moth", in: true }], [{ key: "moth", in: true }, "moth"], ["grey"]] as const) for (let i = 0; i < KIND_KEYS.length; i += 9) {
     const loose = row.some((x) => typeof x === "string");
     for (const h of hands(foeFight(row, KIND_KEYS.slice(i, i + 9)))) {
-      if (h.why === null || SAYS_NO_REASON.includes(h.name)) continue;
+      if (h.why === null) continue;
       const { line } = deadLine(h);
       dead++;
       if (!/^[A-Z].*\.$/.test(line) || line === why("") || (loose && line.startsWith("Nothing is loose to aim"))) unsaid.add(`${h.name}, ${JSON.stringify(row)}: ${line}`);
