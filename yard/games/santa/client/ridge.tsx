@@ -69,9 +69,9 @@ function Ridge(props: { readonly box: DesignBox; readonly lit: readonly ("going"
 }
 
 const COVER = { w: 1586, h: 992 } as const;
-/** The title's picture: he stands at its right, so it is the left that is cut where the page is narrower. */
-function Cover({ w, h }: DesignBox["size"]) {
-  const url = painted("cover"), k = Math.max(w / COVER.w, h / COVER.h);
+/** The title's picture: he stands at its right, so it is the left that is cut where the page is narrower. A phone's buttons lie over Krampus, so its picture is without him. */
+function Cover({ w, h, phone }: DesignBox["size"] & { readonly phone: boolean }) {
+  const url = painted(phone ? "cover.phone" : "cover"), k = Math.max(w / COVER.w, h / COVER.h);
   return url === null ? null : <img aria-hidden="true" src={url} alt="" draggable={false} style={{ position: "absolute", left: w - COVER.w * k, top: (h - COVER.h * k) * 0.12, width: COVER.w * k, height: COVER.h * k }} />;
 }
 
@@ -82,7 +82,7 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
   return (
     <Page act={1} region="title">
       <style>{CSS}</style>
-      <Cover w={w} h={h} />
+      <Cover w={w} h={h} phone={phone} />
       <Snow size={box.size} n={phone ? 40 : 90} falls={moves(props.level)} />
       <div style={{ position: "absolute", left: w * 0.045, top: h * (phone ? 0.05 : 0.075), width: w * (phone ? 0.5 : 0.36) }}>
         <h1 className="r-name" style={{ fontSize: Math.min(w * 0.09, h * 0.18), whiteSpace: "nowrap" }}>{words.title}</h1>

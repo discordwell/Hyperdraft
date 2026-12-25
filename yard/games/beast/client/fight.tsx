@@ -958,7 +958,9 @@ export function cageNow(m: Pick<Model, "obs" | "shown" | "view" | "told">): Cage
 function cageSoFar(m: Pick<Model, "obs" | "shown" | "view" | "told">): CageTurn["cage"] | null {
   const page = cageOf(pageObs(m));
   const newest = cageOf(m.obs);
-  if (m.told?.burst === true) return newest ?? page;
+  // After a burst, and once the picture has changed over, the newest view holds all of it, and nothing told goes on top. Regressions (2026-12-25): as a fight opened, the bars that
+  // Complete Multitool puts up were there from the first and counted once more as they were told; and SCP-3125's second fight opened with what the first had left on top of its own.
+  if (m.told?.burst === true || page === newest) return newest ?? page;
   const taken = m.told?.shut;
   // What went up before the door shut is there for its cell to take.
   const stood = page === null || m.told == null ? page : countedSoFar(page, m.told, newest);
@@ -984,9 +986,10 @@ function countedSoFar(c: CageTurn["cage"], told: CageTold, newest: CageTurn["cag
   const chains = (told.loosened ?? 0) * (c.things.find((x) => x.inCage && x.foe?.chains !== undefined)?.foe?.chains?.each ?? 0);
   if (came.length + went.length + chains === 0 && (told.bars ?? 0) === 0 && (told.hype ?? 0) === 0) return c;
   const sum = (uids: readonly number[]): number => uids.reduce((n, uid) => n + pushes(uid), 0);
-  const up = told.bars ?? 0;
-  const bars = Math.max(0, c.bars + up);
-  const counted = c.counted === undefined ? undefined : { ...c.counted, bars: Math.max(0, c.counted.bars + up) };
+  const bars = Math.max(0, c.bars + (told.bars ?? 0));
+  // For SCP-4975 no bar counts that went up today, and the newest view says it of the first. Regression (a reader, 2026-12-25): six new bars were counted as they went up, and none of them as the step ended.
+  const old = c.counted ?? newest?.counted;
+  const counted = old === undefined ? undefined : { ...old, bars: Math.min(old.bars, bars), inside: old.inside || (came.length > 0 && newest?.counted?.inside === true) };
   const push = Math.max(0, c.push + sum(came) - sum(went) + chains);
   return {
     ...c, bars, push, ...(counted === undefined ? {} : { counted }),
