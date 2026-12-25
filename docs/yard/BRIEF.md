@@ -5949,6 +5949,11 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 - The difficulty is the attention it takes from the others in the room. So it is a good second foe in
   a late room as well.
 
+> Peanut it's fine to have him stay the same stats and damage-wise. You will have bettter tools and maybe dealing with him first is fine!
+
+- So SCP-173 is the same in every act: 40, and the same nerve and push. The 50 and 60 of an earlier
+  order are out. (The others who got out are as strong as an ordinary foe of their act, 5.161.)
+
 ### 5.163 Fewer and better tests; no work for its own sake (2026-12-25)
 
 > If you've been writing a lot of slop tests for these games then it's probably worth cleaning them.
