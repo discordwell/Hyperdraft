@@ -225,7 +225,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const shot = () => { if (guest?.shot) guest.shot(); else if (guest) guest.frame(0, clock); else space.render(cam); const q = document.createElement('canvas'); q.width = R.domElement.width; q.height = R.domElement.height; q.getContext('2d').drawImage(R.domElement, 0, 0); return q }
   let airy = 1, aims1 = null // how much farther than the nearest the camera stands; and what it holds: all, or, where that is too much, only who must be seen
   function nears(s) {
-    const to = nearest(aims1 ?? wants, wants.filter((w) => w.own)), room = S * frustum().k / least(); to.far = Math.max(to.far, Math.min(to.far * airy, room)); const now = goes?.to ?? eye; if (s && Math.abs(to.far / now.far - 1) < 0.004 && Math.hypot(to.u - now.u, to.v - now.v, to.mx - now.mx, to.my - now.my) < 1) return
+    const must = wants.filter((w) => w.must), own = wants.filter((w) => w.own), all = nearest(aims1 ?? wants, own), to = !aims1 || holds(all, must) ? all : wider(nearest(must, own), must).view /* whoever must be seen comes before the others */, room = S * frustum().k / least(); to.far = Math.max(to.far, Math.min(to.far * airy, room)); const now = goes?.to ?? eye; if (s && Math.abs(to.far / now.far - 1) < 0.004 && Math.hypot(to.u - now.u, to.v - now.v, to.mx - now.mx, to.my - now.my) < 1) return
     goesTo(to, s)
   }
   function goesTo({ far, u, v, mx, my }, s) { const to = { far, u, v, mx, my }; if (!s) { goes = null; dip = 0; Object.assign(eye, to); lens(); return sky() } goes = { from: { ...eye, dip }, to, t0: clock, t1: clock + s } }

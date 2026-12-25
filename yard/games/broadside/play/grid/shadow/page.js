@@ -237,7 +237,7 @@ function apart(t) {
   if (him) for (const e of t.root.querySelectorAll('.tag.line')) { const c = e.dataset.of === 'bow' ? him.tube : him.bays[e.dataset.of]; leads(e, box(e), c && px(flat(c.at), UP), 0) }
 }
 /** Last of all: no words lie on other words, under a panel or outside the picture. Who comes later in this order gives way, by as little as it takes. (Letters 8 and 14, 2026-12-23: "labels of two things must not lie on each other"; "Chaser" stood half beyond the left edge.) */
-const FIRST = ['less', 'next', 'chip', 'able', 'then', 'needs', 'work', 'own', 'line', 'armor', 'fullside'], rank = (e) => { const i = FIRST.findIndex((c) => e.classList.contains(c)); return i < 0 ? 99 : i || (/^(me|him)$/.test(e.dataset.of) ? 0 : 0.5) }, firm = (e) => e.matches('.less:not(.small,.spent)') // the number of a part of a great ship stands on that part and gives way to nothing; that of a small ship stands over it, and what is hollow gives way first
+const FIRST = ['less', 'next', 'chip', 'able', 'then', 'needs', 'work', 'own', 'line', 'armor', 'fullside'], rank = (e) => { if (e.matches('.spent')) return 1.7 /* after what is hollow */; const i = FIRST.findIndex((c) => e.classList.contains(c)); return i < 0 ? 99 : i || (/^(me|him)$/.test(e.dataset.of) ? 0 : 0.5) }, firm = (e) => e.matches('.less:not(.small,.spent)') // the number of a part of a great ship stands on that part and gives way to nothing; that of a small ship stands over it, and what is hollow gives way first
 let stood = null // where each button on the board stood while nobody pointed at it: { state, at: key -> [x, y] }
 /** Where the mouse is, and where it was when it came upon the one it points at. */
 let mouse = null, came = null; addEventListener('pointermove', (e) => { mouse = e.pointerType === 'touch' ? null : [e.clientX, e.clientY] }, true)
@@ -251,7 +251,7 @@ function clear(t) {
   const seek = (r, far, more = [], only = null, cost = (x, y) => Math.hypot(x, y)) => { const there = only ?? (more.length ? [...stand, ...more] : stand)
     const wide = r.right - r.left, high = r.bottom - r.top, rail = 3, inside = ([x, y]) => [Math.max(room.left - r.left, Math.min(room.right - r.right, x)), Math.max(room.top - r.top, Math.min(room.bottom - r.bottom, y))]
     let [x, y] = inside([0, 0]), open = [], best = null; const been = new Set()
-    for (let n = 0; n < 60; n++) {
+    for (let n = 0; n < 160; n++) {
       const on = there.filter((q) => Math.min(q.right, r.right + x) - Math.max(q.left, r.left + x) > rail && Math.min(q.bottom, r.bottom + y) - Math.max(q.top, r.top + y) > rail), bad = on.reduce((k, q) => k + (Math.min(q.right, r.right + x) - Math.max(q.left, r.left + x)) * (Math.min(q.bottom, r.bottom + y) - Math.max(q.top, r.top + y)), 0) / (wide * high)
       if (!best || bad < best.bad - 0.05) best = { bad, x, y }; if (!on.length) break; const q = on[0]
       for (const to of [[x, q.top - r.bottom - 1], [x, q.bottom - r.top + 1], [q.left - r.right - 1, y], [q.right - r.left + 1, y]].map(inside)) { const k = to.map(Math.round).join(); if (!been.has(k) && Math.hypot(...to) < far) { been.add(k); open.push(to) } }
@@ -267,7 +267,7 @@ function clear(t) {
   const me = t.seen.me, along = me.at && me.facing ? ((a, b) => { const x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || 1; return [x / d, y / d] })(px(t.scene.flat(me.at)), px(t.scene.flat([me.at[0] + me.facing[0], me.at[1] + me.facing[1]]))) : [1, 0], hers = (x, y) => Math.hypot((x * along[0] + y * along[1]) * 0.6, (y * along[0] - x * along[1]) * 1.6) // a hollow number on her gives way along her, and does not come to stand at her other side
   const numbers = [] // the solid ones give way to nothing but each other: two bays that lie across from one another were both hit, and one number stood on the other
   boxes.forEach((r, i) => {
-    if (r.right < r.left) return; const solid = firm(all[i]), best = solid ? seek(r, phone ? 60 : 90, [], numbers) : seek(r, all[i].matches('.next') ? 90 : phone ? 110 : 170, all[i].classList.contains('line') ? [...hulls, ...shut] : all[i].matches('.less,.work,.able,.then,.stuck') ? small : [], null, all[i].matches('.next') ? hers : undefined)
+    if (r.right < r.left) return; const solid = firm(all[i]), best = solid ? seek(r, phone ? 60 : 90, [], numbers) : seek(r, all[i].matches('.next') ? 130 : phone ? 110 : 170, all[i].classList.contains('line') ? [...hulls, ...shut] : all[i].matches('.less,.work,.able,.then,.stuck') ? small : [], null, all[i].matches('.next') ? hers : undefined)
     if (best.x || best.y) moves.push([all[i], best.x, best.y]); const at = { left: r.left + best.x, right: r.right + best.x, top: r.top + best.y, bottom: r.bottom + best.y }; stand.push(at); if (solid) numbers.push(at)
   })
   for (const [e, x, y] of moves) { e.style.left = `${x.toFixed(0)}px`; e.style.top = `${y.toFixed(0)}px` }
@@ -587,7 +587,7 @@ function forecast(t, f) {
   if (!f?.turns.length) return null; const { q, was } = sees(t, f), over = f.over, has = f.seen.me.hull, left = over === 'lost' ? 0 : q.left, show = (n, off = false) => ({ html: hollowed(n, off), from: n.from, to: n.to, lost: !!n.lost, off })
   return { has, of: f.seen.me.hullMax, left, next: over ? null : q.top.to > 0 ? show({ ...q.top, sure: q.top.from >= left }) : was?.top.to > 0 ? show(was.top, true) : null, late: !over && !(q.top.to > 0) && q.after.length ? { html: dated(2, `−${q.after.reduce((n, m) => n + m.n, 0)}`) } : null, can: over ? 0 : Math.min(left, q.top.to), saves: over === 'lost' && !t.peeked && live?.state === t.state && live.all.length > 0 }
 }
-const hollowed = (n, off) => (n.lost ? `<small>${when(1)}</small><span class="ends${off ? ' off' : ''}">${n.sure ? 'she breaks' : 'can break her'}</span>` : hollow(n, { off })) /* what would be her end is said in words: how much of it lands where stands on the board */
+const hollowed = (n, off) => (n.lost ? `<small>${when(1)}</small><span class="ends${off ? ' off' : ''}">${n.sure ? 'she breaks' : 'can break<i> her</i>'}</span>` : hollow(n, { off })) /* what would be her end is said in words: how much of it lands where stands on the board */
 /** A shot that was told ahead, where it comes down: filled with this End turn where it meets her or hers; a rim the turn after, thinner and paler the later it comes; a thin line of his where she will not lie. (Letter 53.) */
 function strip(t, c, k, meets = true) {
   const { low, poly, unit } = t.scene; if (!meets) return t.outline(low, c.cells, THEIRS, 0.55 * k, { w: 1.2 * unit, y: 0.82 }); const now = c.in === 1
