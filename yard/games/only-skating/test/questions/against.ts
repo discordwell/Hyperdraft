@@ -672,7 +672,7 @@ export const PROOFS: Proofs = {
   },
   "bailiff-starts-small": {
     says: "yes",
-    shows: "in every act a Bailiff alone with her: nothing on turn 1, then twice as much each turn until the answer's most, the Carver's half as much again; and in the next fight nothing and then the small hit again",
+    shows: "in every act a Bailiff alone with her: nothing on turn 1, then twice as much each turn until the answer's most, the Carver's too; and in the next fight nothing and then the small hit again",
     run: (a) => {
       const [early, late] = /up to (\d+) in the first two acts and (\d+) in the last two/.exec(a)!.slice(1).map(Number) as [number, number];
       const blows = (s0: GameState, turns: number): { readonly hits: readonly number[]; readonly s: GameState } => {
@@ -687,7 +687,7 @@ export const PROOFS: Proofs = {
       };
       for (const actNo of [1, 2, 3, 4] as const)
         for (const god of ["hands", "spin"] as const) {
-          const top = (actNo < 3 ? early : late) * (god === "spin" ? 1.5 : 1);
+          const top = actNo < 3 ? early : late;
           const { hits, s } = blows(room("a1-first-boots", { act: actNo, debt: owes([GIFT[god]]) }), 9);
           expect(hits[0], `act ${actNo} ${god}`).toBe(0);
           expect(hits[1]).toBeGreaterThan(0);

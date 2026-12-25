@@ -27,10 +27,10 @@ function blows(events: readonly EventBlock[]): readonly { readonly by: number; r
 
 // Regression (whole runs, 2026-12-22 and 23): a debt's man hit for 54 to 72 on turn 1 at Lord Alabaster, two and three of them at once on turn 2,
 // and one for 150 in a plain fight of Act 3, for whoever held many gifts; and three soldiers of a plain fight came to 90 on turn 1, with
-// nothing owed. The Carver's hits half as hard again and comes to 90 in the end, so he is not asked here.
+// nothing owed. And the Carver's, who hits half as hard again, came to 90 in Acts 3 and 4 (2026-12-25): he is asked by himself.
 it("nobody with all her health falls to one blow, whoever stands there; a debt's man hits from turn 2 on, one of them a turn", { timeout: 60_000 }, () => {
-  const most = game.content.economy.maxHp, held = BLESSINGS.filter((id) => blessingDef(id).god !== "spin" && id !== "loophole").slice(0, 8);
-  for (const key of Object.keys(FIGHTS)) {
+  const most = game.content.economy.maxHp, others = BLESSINGS.filter((id) => blessingDef(id).god !== "spin" && id !== "loophole").slice(0, 8);
+  for (const [key, held] of [...Object.keys(FIGHTS).map((k) => [k, others] as const), ["a3-first-play", [giftOf("spin")]] as const]) {
     let s = spotFight(key, { debt: holding(held, 4) });
     for (let turn = 1; turn <= 4 && s.screen.screen === "encounter"; turn++) {
       s = edit(game, unhurt(s), (es) => (void (es.enc.player.block = 0), void (lineIn(game, es.state).grip = 9)));
