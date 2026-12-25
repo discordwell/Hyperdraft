@@ -48,11 +48,15 @@ it("has a stranger's 9 buttons in the fight they left, goes on, and has them sti
   expect(standsAt(p)).toMatchObject({ run: { gold: 9, hp: state.run.hp, day: state.run.day }, screen: { view: "encounter" } });
   for (const on of FORMS) expect(p.html(on)).toContain('data-region="fight"');
   p.press("endTurn:");
-  storage.setItem(SLOT, byAnotherBuild(storage.data.get(SLOT)!, (s) => { if (s.screen.screen === "encounter") for (const e of s.screen.enc.enemies) Object.assign(e, { hp: 1, block: 0 }); }));
+  storage.setItem(SLOT, byAnotherBuild(storage.data.get(SLOT)!, (s) => {
+    // More than anybody took for buttons: only the run's own mark tells them from gold.
+    s.run.gold = 99;
+    if (s.screen.screen === "encounter") for (const e of s.screen.enc.enemies) Object.assign(e, { hp: 1, block: 0 });
+  }));
   const won = opened(storage)!;
   while (won.store.obs()!.screen.view === "encounter") won.press(/^play:\d+:e|^endTurn/);
   const left = standsAt(won);
-  expect(left.run.gold).toBeGreaterThanOrEqual(9);
+  expect(left.run.gold).toBeGreaterThanOrEqual(99);
   for (let n = 0; n < 2; n++) {
     storage.setItem(SLOT, byAnotherBuild(storage.data.get(SLOT)!));
     expect(standsAt(opened(storage)!)).toEqual(left);

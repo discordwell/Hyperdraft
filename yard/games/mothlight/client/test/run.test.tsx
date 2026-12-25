@@ -151,5 +151,8 @@ it("names a card that would have won to one who only ended turns", async () => {
   let ms = 0;
   await lookBack(rules, lost, { now: () => ms, tell: (t) => told.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => ((ms += job.t === "play" ? 900 : 0), answer(rules, turns, job))) });
   expect(told.at(-1)!.end).toBe("found");
-  expect([...deck].some((name) => told.at(-1)!.lines.slice(0, 2).join(" ").includes(name))).toBe(true);
+  // Another line says what would have carried Pip through the last turn: that is not yet the fight won.
+  const { lines } = told.at(-1)!, turn = lines.find((line) => /^Turns? \d/.test(line)) ?? "";
+  expect([...deck].some((name) => turn.includes(name))).toBe(true);
+  expect(Number(/the other way (\d+)/.exec(lines.join(" "))?.[1])).toBeGreaterThan(0);
 });
