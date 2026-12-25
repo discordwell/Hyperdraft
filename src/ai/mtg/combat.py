@@ -76,7 +76,7 @@ creatures whose combat shows such a thing.
 
 The solvers
 -----------
-``best_blocks`` (the defender's reply) tries the assignments ``check_blocks``
+``plan_blocks`` (the defender's reply) tries the assignments ``check_blocks``
 accepts, double blocks and no block included, each scored by
 ``score(resolve(...), defender)``; the best wins, ties to fewer blockers, then
 to the earlier in the enumeration order, which comes from the snapshot's order
@@ -104,16 +104,16 @@ survivor does not count, since it is gone at end of turn):
   and harmless, the defender given all the life its blockers could gain)
   scores below the best found.
 
-``best_attack`` tries each subset of the creatures that can attack (past 8, the
+``plan_attack`` tries each subset of the creatures that can attack (past 8, the
 8 with the most power; the rest stay home), each at the player or at one of
 the defender's planeswalkers, at most 4,096 assignments: fewer attackers at a
 planeswalker first, then fewer attackers. For each, the defender replies with
-``best_blocks``, and the result is scored for the attacker. Then the
+``plan_blocks``, and the result is scored for the attacker. Then the
 crack-back: the defender's next attack, with every creature it has left that
 can attack on its own turn (untapped by then, damage gone), at the attacker or
 at its planeswalkers (at most ``CRACK_AT_WALKERS`` creatures at planeswalkers),
 into the attacker's creatures still untapped (those that stayed home, and
-attackers with vigilance), which block by ``best_blocks``. The defender
+attackers with vigilance), which block by ``plan_blocks``. The defender
 picks the crack-back that scores best for it; the attack's value is its score,
 and what attacking brings beside the fight (``Unit.gift``), less what the
 crack-back loses it, and no further turn is looked at. Ties go to
@@ -629,12 +629,8 @@ class _Group:
     stopper: bool = False       # a creature in it stops life gain
 
 
-def best_blocks(snapshot: Snapshot, attacks: Attack, score: Score = default_score) -> Blocks:
-    """The defender's best block assignment against ``attacks`` (module docstring, "The solvers")."""
-    return plan_blocks(snapshot, attacks, score).blocks
-
-
 def plan_blocks(snapshot: Snapshot, attacks: Attack, score: Score = default_score) -> BlockPlan:
+    """The defender's best block assignment against ``attacks`` (module docstring, "The solvers")."""
     return _BlockSolver(snapshot, score).plan(attacks)
 
 
@@ -983,13 +979,8 @@ and a planeswalker against 6 blockers) answered within PLAN §1.4's 1 s at p95 o
 for a slower thread: see MTG-11's report, step 2."""
 
 
-def best_attack(snapshot: Snapshot, score: Score = default_score, work: Optional[int] = WORK) -> Attack:
-    """The attacker's best attack (module docstring, "The solvers")."""
-    return plan_attack(snapshot, score, work).attacks
-
-
 def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional[int] = WORK) -> AttackPlan:
-    """``best_attack`` with what it found.
+    """The attacker's best attack (module docstring, "The solvers"), with what it found.
 
     The search is minimax with alpha-beta cutoffs, which needs a zero-sum score
     (``score(o, attacker) == -score(o, defender)``, as ``default_score`` is). An attack is dropped,
