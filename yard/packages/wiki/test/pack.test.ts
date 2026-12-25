@@ -4,7 +4,7 @@
 
 import { Script } from "node:vm";
 import { expect, it } from "vitest";
-import type { CaseDef, EnemyDef, ExampleSetup, FlagDef, Game, ModuleExample } from "@yard/core";
+import type { ActNo, CaseDef, EnemyDef, ExampleSetup, FlagDef, Game, ModuleExample } from "@yard/core";
 import { CHASSIS_WORDS, cardId, caseId, enemyId } from "@yard/core";
 import { creditOf } from "@yard/protocol";
 import { readManifest } from "../../core/node/manifest.ts";
@@ -25,9 +25,9 @@ import { visibleText } from "../src/site/html.ts";
 
 const c = fixture.content, act = c.acts[0]!;
 const dummy = c.enemies[enemyId("scaffold_dummy")]!, first = c.cases[caseId("scaffold_first")]!, STRIKE = cardId("scaffold_strike");
-const foe = (id: string, name: string, met: number): EnemyDef => ({ ...dummy, id: enemyId(id), name, acts: [met], pattern: { ...dummy.pattern, actions: dummy.pattern.actions.map((a) => ({ ...a, name: `${a.name} the Grave` })) as unknown as EnemyDef["pattern"]["actions"] } });
+const foe = (id: string, name: string, met: ActNo): EnemyDef => ({ ...dummy, id: enemyId(id), name, acts: [met], pattern: { ...dummy.pattern, actions: dummy.pattern.actions.map((a) => ({ ...a, name: `${a.name} the Grave` })) as unknown as EnemyDef["pattern"]["actions"] } });
 const keeper = foe("grave_keeper", "The Grave Keeper", 2), digger = foe("digger", "Digger", 3);
-const fight = (id: string, name: string, met: number, its: EnemyDef): CaseDef => ({ ...first, id: caseId(id), name, act: met, enemies: [{ ...first.enemies[0]!, enemy: its.id }] });
+const fight = (id: string, name: string, met: ActNo, its: EnemyDef): CaseDef => ({ ...first, id: caseId(id), name, act: met, enemies: [{ ...first.enemies[0]!, enemy: its.id }] });
 const barrow = fight("barrow", "The Long Barrow", 2, keeper), dusk = fight("dusk", "Diggers at Dusk", 3, digger);
 const by = <T extends { readonly id: string }>(...xs: readonly T[]): Record<string, T> => Object.fromEntries(xs.map((x) => [x.id, x]));
 /** The fixture with an act for each of three foes, under words of its own. */
@@ -127,7 +127,7 @@ it("names nothing of a last act that is left out, tells an example fought there 
 // boss relics" in a game that has none, and "15 gold" where a fight pays 10 to 20.
 it("says what a fight pays as the game pays it", () => {
   const eco = { ...c.economy, gold: { normal: 15, elite: 30, boss: 100 }, goldSpread: { normal: 5, elite: 0, boss: 0 }, eliteRelicOffer: 1 }, paying = withContent({ economy: eco as Game["content"]["economy"] });
-  const pays = (tier: CaseDef["tier"], n: number, of = paying) => paysText(of, { ...first, tier, act: n });
+  const pays = (tier: CaseDef["tier"], n: ActNo, of = paying) => paysText(of, { ...first, tier, act: n });
   expect(pays("normal", 1)).toMatch(/^10 to 20 prize money; /);
   expect(pays("elite", 1)).toMatch(/^30 prize money; .*; 1 relic; /);
   expect(pays("boss", 1)).toMatch(/^100 prize money; .* rare cards; then /);

@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
-import type { EnemyDef, Game } from "@yard/core";
+import type { ActNo, EnemyDef, Game } from "@yard/core";
 import { wordsOf } from "@yard/core";
 import { terms } from "../../../harness/scaffold/wiki/terms.ts";
 import { readManifest } from "../../core/node/manifest.ts";
@@ -18,7 +18,7 @@ import { OTHER_WORDS, pagesAt } from "../src/registry.ts";
 import { moveDoes } from "../src/said.ts";
 
 const stub = readManifest("stub"), pack = await packGame(stub), [dummyId, dummy] = Object.entries(pack.content.enemies)[0]!;
-const foe = (id: string, name: string, act: number, more: Partial<EnemyDef> = {}): EnemyDef => ({ ...dummy, id: id as EnemyDef["id"], name, acts: [act], ...more });
+const foe = (id: string, name: string, act: ActNo, more: Partial<EnemyDef> = {}): EnemyDef => ({ ...dummy, id: id as EnemyDef["id"], name, acts: [act], ...more });
 const withFoes = (...foes: readonly EnemyDef[]): typeof pack => ({ ...pack, content: { ...pack.content, acts: [1, 2, 3].map((act) => ({ ...pack.content.acts[0], act })) as unknown as Game["content"]["acts"], enemies: { ...pack.content.enemies, ...Object.fromEntries(foes.map((f) => [f.id, f])) } } });
 const file = (g: typeof pack = pack, its: GameTerms = terms, more: Parameters<typeof shellAskFile>[4] = {}): AskFile => shellAskFile(g, "stub", stub.title, its, more);
 const page = (f: AskFile, id: string) => [...f.pages, ...(f.later ?? [])].find((p) => p.id === id)!;

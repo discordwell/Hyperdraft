@@ -41,7 +41,7 @@ export function met(def: EnemyDef, ...fights: readonly Met[]): Game {
   const slot = (s: Slot): EnemySlot => ({ enemy: def.id, cast: null, ownStep: null, ...s });
   const cases = fights.map(({ first, later = [], onHard }, i): CaseDef => {
     const waves = later.length === 0 ? [] : [{ enemies: some(later.map(slot)), turn: 2 }];
-    return { ...own, id: caseId(`planted_${i}`), enemies: first.map(slot), ...(onHard ? { hardWaves: waves } : { waves }) };
+    return { ...own, id: caseId(`planted_${i}`), enemies: first.map(slot), ...(onHard === true ? { waves: [], hardWaves: some(waves) } : { waves }) };
   });
   return { ...noir, content: { ...noir.content, enemies: { ...noir.content.enemies, [def.id]: def }, cases: { ...noir.content.cases, ...Object.fromEntries(cases.map((k) => [k.id, k])) } } };
 }

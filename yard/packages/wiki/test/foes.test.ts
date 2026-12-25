@@ -76,7 +76,7 @@ it("gives a foe the health he is met with, from the least to the most, on Regula
 });
 
 it("says what is another on Hard: a trait's words, or that it is the same there", () => {
-  const trait = { id: "bites", name: "Bites", says: "It bites for 2" }, still = foe(pattern("", "A"), { hardBaseHp: undefined, traits: [trait] } as Partial<EnemyDef>);
+  const trait = { id: "bites", name: "Bites", says: "It bites for 2" }, still = foe(pattern("", "A"), { hardBaseHp: undefined, traits: [trait] } as unknown as Partial<EnemyDef>);
   expect(traitLines(noir, { ...still, traits: [{ ...trait, hardSays: "It bites for 3" }] }).join()).toContain(" On Hard: It bites for 3");
   expect(traitLines(noir, still).join()).not.toContain("On Hard");
   expect(sameOnHard(noir, still)).toMatch(/^(?:It is the same on Hard|On Hard only its health changes)\.$/);
@@ -110,7 +110,7 @@ it("names a fight's foes in a line with their health, those who come later and t
   const slot = (e: EnemyDef) => ({ enemy: e.id, cast: null, ownStep: null }), hp = (e: EnemyDef, difficulty: "regular" | "hard") => enemyMaxHp(noir, { difficulty, day: 1 }, e, room);
   const room: CaseDef = { ...base, name: "A Room", enemies: [slot(one!), slot(two!), slot(one!)], waves: [], scene: { ...base.scene, pattern: null } };
   const line = (more: Partial<CaseDef>) => foesSaid("A Room", foesOf(noir, { ...room, ...more }), { health: "HP", named: (f) => f.name });
-  const later = [{ ...base.waves[0]!, turn: 2, enemies: some([slot(two!)]) }];
+  const later = some([{ ...base.waves[0]!, turn: 2, enemies: some([slot(two!)]) }]);
   const [rat, man, hard] = [hp(one!, "regular"), hp(two!, "regular"), hp(two!, "hard")];
   expect(line({})).toBe(`${one!.name} ×2 (${rat} each), ${two!.name} (${man}, on Hard ${hard}).`);
   expect(line({ enemies: [slot(one!)], waves: later })).toMatch(new RegExp(` On turn 2, .*: ${two!.name} \\(${man}, on Hard ${hard}\\)\\.$`));
