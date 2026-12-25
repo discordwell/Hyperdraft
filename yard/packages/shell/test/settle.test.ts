@@ -3,7 +3,7 @@
 // pressing DONE, and the press ended his turn: 22 health.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Settling, type Standing, watchKeys, watchSettling } from "../src/ui/settle.ts";
+import { Settling, type Standing, pressSettled, watchKeys, watchSettling } from "../src/ui/settle.ts";
 
 const MS = 500;
 const inside = (parentElement: Standing | null): Standing => ({ parentElement });
@@ -141,6 +141,22 @@ describe("a control that has just come up", () => {
     s.came(end, 1900);
     expect(s.clicks(end, 2000)).toBe(false);
     expect(s.clicks(end, 2400)).toBe(true);
+  });
+
+  // Regression (by finger, 2026-12-24): a card laid on a carriage and held at once said nothing, however long the finger
+  // stayed: the press that goes nowhere went to nobody. Held, it reads (ui/Tip.tsx `onlyReads`).
+  it("tells of a press that goes nowhere, and of none that goes where it landed", () => {
+    vi.stubGlobal("Element", class {});
+    const s = new Settling(MS), heard = vi.fn(), stop = s.whenRefused(heard);
+    const card = Object.assign(new (globalThis.Element as unknown as new () => object)(), { parentElement: null, hasAttribute: () => true, getAttribute: () => null, matches: () => false, getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 100 }) });
+    Object.assign(card, { closest: (what: string) => (what.includes("data-action-key") ? card : null) });
+    s.came(card, 1000);
+    const presses = (when: number) => pressSettled(s, card as unknown as EventTarget, when, null);
+    expect([presses(1200), heard.mock.calls.length]).toEqual([false, 1]);
+    expect([presses(1000 + MS), heard.mock.calls.length]).toEqual([true, 1]);
+    stop();
+    s.came(card, 3000);
+    expect([presses(3100), heard.mock.calls.length]).toEqual([false, 1]);
   });
 
   // Regression (2026-12-24, by mouse in a first fight): a card played, then the map opened and put away by its key, and a

@@ -2,10 +2,11 @@
 // ahead of it does, that one's side as well. Every reader of a carriage's acts, of what it hears and of what it holds
 // comes here, so a tuned carriage, a Copycow and a Cinder among Dead Ringers are one thing to all of them.
 
-import type { Act, CardData, HoldOf, StandingName, TrainCtx } from "../types.ts";
-import { at } from "../types.ts";
+import type { Act, CardData, Hears, HoldOf, StandingName, TrainCtx } from "../types.ts";
+import { at, hearsOf } from "../types.ts";
 import { BOXCAR } from "../../content/keys.ts";
 import { carAt, carriages, coupledFlatcars, flatcarOf } from "./who.ts";
+import type { Sits } from "./view.ts";
 
 /** A card's tier as its data indexes it. */
 export const tierOf = (tier: number): 0 | 1 => (tier > 0 ? 1 : 0);
@@ -100,6 +101,23 @@ export const worksAtNow = (ctx: TrainCtx, card: number): 0 | 1 => worksAt(ctx, c
  * off the draw pile, or drawn first, in a reading of the turn ahead does nothing (types.ts `blind`): nobody knows which it will be.
  */
 export const sideOf = (ctx: TrainCtx, card: number): readonly Act[] | null => sideAt(ctx, card, (uid, printed) => worksAt(ctx, uid, printed));
+
+/** What is heard only in the pass a turn starts with, which is the one Drag holds. */
+const IN_THE_PASS: ReadonlySet<Hears> = new Set(["turnStart", "pass"]);
+
+/**
+ * Whether an act of a carriage that sits out goes on all the same (language.ts "What holds", "A listener"): `on`, as if it did
+ * not sit out; `outside`, but for the pass it sits out; or null, it stops. What activating it does stops. What it holds goes on,
+ * and so does what it does as it is destroyed. The rest of what it hears a foe aboard keeps from it, Drag in the pass alone, and
+ * being told to miss one turn of its own not at all.
+ */
+export function goesOn(a: Act, sits: Sits): "on" | "outside" | null {
+  if (a.do === "while") return isMirror(a) ? null : "on";
+  if (a.do !== "on") return null;
+  const hears = hearsOf(a);
+  if (sits === "rest" || (a.who === "self" && hears.every((h) => h === "lost"))) return "on";
+  return sits === "boarder" || hears.every((h) => IN_THE_PASS.has(h)) ? null : "outside";
+}
 
 /** Whose Couple side a carriage does now, at which tier and how many times: its own, or, for one that does what the one ahead of it does, that one's (or the one's that that one copies). */
 export type Works = { readonly of: number; readonly tier: 0 | 1; readonly times: number };

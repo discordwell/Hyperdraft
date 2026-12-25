@@ -30,10 +30,12 @@ function Dial(props: { readonly f: FightLayout["foes"][number]; readonly hour: n
   );
 }
 
+/** How far off the middle of the head his body holds up the one in his flat picture is, in shares of it: to the right, and down. */
+const OFF = { x: 0.09, y: 0.07 } as const;
 /** What a hammer takes, on its head. */
 function Weight(props: { readonly on: Rect; readonly takes: number }) {
   const { x, y, w, h } = props.on, head = (h * 2 * HEAD.high) / (2 * HEAD.high + HEAD.up);
-  return <span className="display" data-written={props.takes} style={{ position: "absolute", left: x, top: y + h - head, width: w, height: head, display: "grid", placeItems: "center", fontSize: head * 0.8, lineHeight: 1, color: INKS.bone }}>{props.takes}</span>;
+  return <span className="display" data-written={props.takes} style={{ position: "absolute", left: x + w * OFF.x, top: y + h - head * (1 - OFF.y), width: w, height: head, display: "grid", placeItems: "center", fontSize: head * 0.8, lineHeight: 1, color: INKS.bone }}>{props.takes}</span>;
 }
 
 export function Written(props: { readonly f: FightLayout["foes"][number]; readonly enemy: string; readonly trick: Pick<SpotTrickView, "n" | "things"> | null }) {

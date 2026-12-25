@@ -18,6 +18,7 @@ import { NamedIn, useNamed } from "./named.tsx";
 import { Claim, ENDS_THROUGH, LAND, RIDE_ON, claimsOf } from "./line.tsx";
 import type { End, GlyphName, LineTurn } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
+import { SignTold } from "./sign-told.tsx";
 import { PartTold, PriceTold } from "./told.tsx";
 import { u } from "./unit.ts";
 
@@ -116,6 +117,8 @@ type RideOnProps = {
   readonly offSign: GlyphName | null;
   /** A card waits for her to choose, and what she is asked; `done`: it takes no more. */
   readonly choosing: { readonly says: string; readonly left: number; readonly done: ActionKey | null } | null;
+  /** She has no Grip, and nobody has hold of her: whatever throws her off a ride does it for that. */
+  readonly noGrip: boolean;
   /** Somebody waits for her answer. */
   readonly asked: boolean;
   /** The fight is over. */
@@ -161,18 +164,21 @@ export function RideOn(props: RideOnProps) {
     );
   const priced = quiet ? null : end, price = priced === null ? undefined : props.price;
   return (
-    <ActionButton actionKey={key} tip={tip} reason={off ?? undefined} moveOn="end-turn" control={CONTROL.endTurn} attrs={{ "data-tail": "", "data-goes": "", "data-own-touch": "", ...(off === null ? { [TAP_WHOLE]: "", ...ENDS_THROUGH } : {}), ...(off === null || props.offSign === null ? {} : { "aria-describedby": whyId }) }} style={look}>
-      <TailFace form={props.form} word={RIDE_ON} cannot={quiet || off !== null || priced === null} comes={price?.comes ?? null} of={priced} block={props.block} would={price?.would === true} parts={props.parts} thing={props.thing} {...(off === null ? {} : { why: (
-        props.offSign === null ? null : (
-          <span id={whyId} data-off-sign={props.offSign} role="img" aria-label={off} style={{ ...centred({ x: z.price.x, w: z.price.w, y: z.why.y }) }}>
-            <Deed h={z.why.h}><Glyph name={props.offSign} style={{ width: "1.1em", height: "1.1em" }} /></Deed>
-          </span>
-        )
-      ) })}>
-        {priced !== null && <span data-ride-takes={priced.after?.takes ?? "unknown"} hidden />}
-        {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
-      </TailFace>
-    </ActionButton>
+    <>
+      <ActionButton actionKey={key} tip={tip} reason={off ?? undefined} moveOn="end-turn" control={CONTROL.endTurn} attrs={{ "data-tail": "", "data-goes": "", "data-own-touch": "", ...(off === null ? { [TAP_WHOLE]: "", ...ENDS_THROUGH } : {}), ...(off === null || props.offSign === null ? {} : { "aria-describedby": whyId }) }} style={look}>
+        <TailFace form={props.form} word={RIDE_ON} cannot={quiet || off !== null || priced === null} comes={price?.comes ?? null} of={priced} block={props.block} would={price?.would === true} parts={props.parts} thing={props.thing} {...(off === null ? {} : { why: (
+          props.offSign === null ? null : (
+            <span id={whyId} data-off-sign={props.offSign} role="img" aria-label={off} style={{ ...centred({ x: z.price.x, w: z.price.w, y: z.why.y }) }}>
+              <Deed h={z.why.h}><Glyph name={props.offSign} style={{ width: "1.1em", height: "1.1em" }} /></Deed>
+            </span>
+          )
+        ) })}>
+          {priced !== null && <span data-ride-takes={priced.after?.takes ?? "unknown"} hidden />}
+          {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
+        </TailFace>
+      </ActionButton>
+      <SignTold form={props.form} parts={priced?.bill.parts ?? null} noGrip={props.noGrip} />
+    </>
   );
 }
 

@@ -76,9 +76,10 @@ export const ACT3_FOES = {
   // They circle before they come down, so the first of them has a carriage to take. Each carries off the one that gained the
   // most Block, so that the great blow of the move after meets a train without it, and holds it till it falls, every bird 1
   // stronger for each held. One a turn takes and one a turn strikes hard, the first time beside a Starter and not beside
-  // the knives: that turn the Block has just gone. grown: 66; 5 twice, 8, 11
+  // the knives: that turn the Block has just gone. Each moves before it falls, or a train that can fell all three the turn
+  // they come down would never meet what they do: whose fall costs least is what this room asks. grown: 66; 5 twice, 8, 11
   vulture: {
-    name: "Vulture", role: "regular", hp: 118, data: { at: "alongside", air: true, keeps: "vulture" },
+    name: "Vulture", role: "regular", hp: 106, regular: { hp: 100 }, data: { at: "alongside", air: true, keeps: "vulture", parting: true },
     first: move("Circle", null, [block(6)]),
     cycle: [move("Knife and Fork", "knife", [hit(8, 2)]), move("Starter", "bite", [hit(9)], 1), move("Doggy Bag", null, [word("hook:blocker")]), move("Main Course", "bite", [hit(28)], 2)],
   },
@@ -108,11 +109,14 @@ export const ACT3_FOES = {
   // grown: 185; 18, 15, 25
   trestle_foreman: {
     name: "The Foreman", role: "elite", hp: 260, data: { at: "ahead" },
-    cycle: [move("Charge the Sawhorse", "club", [hit(19)], 3), move("Measure Twice", "club", [drag(1), hit(14)], 3), move("Cut Once", "knife", [hit(25)], 3)],
+    cycle: [move("Rough Cut", "club", [hit(19)], 3), move("Measure Twice", "club", [drag(1), hit(14)], 3), move("Cut Once", "knife", [hit(25)], 3)],
   },
-  // The two move together, so a Highball every other turn is enough to keep the back carriage. grown: 80; 9
+  // The saw is for a train that goes round twice in a turn: one that Highballs over the trestle leaves its back carriage
+  // there. The two take turns, so while both stand every Highball costs a carriage, and with one down only a Highball on
+  // the turn the other saws. Until 2026-12-24 a Highball was what saved the carriage, which asked nothing of a train that
+  // meant to throw one anyway. grown: 80; 9
   sawyer: {
-    name: "Sawyer", role: "regular", hp: 102, data: { at: "ahead" }, apart: 0,
+    name: "Sawyer", role: "regular", hp: 102, data: { at: "ahead" },
     cycle: [move("Timber", null, [word("cut")]), move("Tail Slap", "club", [hit(10)], 1)],
   },
   // grown: 225; 18, 14, 24
