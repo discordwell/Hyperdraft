@@ -17,7 +17,7 @@ export type View = {
 };
 
 /** From the page to the plane, Corrigan in its middle, in the page's own pixels. */
-export function toPlane({ focus, tilt, roll, depth }: View, { x, y }: At): At {
+function toPlane({ focus, tilt, roll, depth }: View, { x, y }: At): At {
   const [c, s, dx, dy] = [Math.cos(roll), Math.sin(roll), x - focus.x, y - focus.y];
   const [u, v] = [dx * c + dy * s, dy * c - dx * s];
   const far = v / (tilt + depth * v);

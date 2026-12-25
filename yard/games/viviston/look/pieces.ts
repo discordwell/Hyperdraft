@@ -81,7 +81,7 @@ export function piece(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, p
 /** A painted machine: its picture over her strip and the one under it, and whether they are seen in a mirror. */
 export type Machine = { readonly above: string; readonly below: string; readonly mirrored: boolean };
 /** Each people has two. The first bay of theirs from her tail on has the first and the next the second; a third one has the first again, mirrored (asked for so, 2026-12-23). `nth`: how many bays of theirs come before it. */
-export const machineIn = (whose: People, nth: number): Machine => { const name = `machine-${whose}-${(nth % 2) + 1}`; return { above: `${name}-above`, below: `${name}-below`, mirrored: nth % 4 > 1 }; };
+const machineIn = (whose: People, nth: number): Machine => { const name = `machine-${whose}-${(nth % 2) + 1}`; return { above: `${name}-above`, below: `${name}-below`, mirrored: nth % 4 > 1 }; };
 /** A half of a bay that is a machine: which parts woke it, by their place among all that have a seat, whose it is, and its picture. */
 export type Woken = { readonly bay: number; readonly low: boolean; readonly parts: readonly number[]; readonly whose: People; readonly picture: string; readonly mirrored: boolean };
 /** All of them, from her tail to her bow, the upper half of each bay first. `finds`: what her parts are, by their seats. */

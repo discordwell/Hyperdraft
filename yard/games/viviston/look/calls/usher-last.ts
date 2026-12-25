@@ -14,7 +14,7 @@ const FAILS = { from: AT.there, next: 170, ms: 260 } as const;
 /** When each of them is drawn taut again after the hand has the first, ms. */
 const DRAWN = { from: 60, next: 130, ms: 180 } as const;
 /** How many lights the city has, so long after the hand has the first mirror: one more with each that is taut, and never more than there are. */
-export const litBy = ({ lit, of }: Room['lights'], done: number): number => Math.min(of, lit + MIRRORS.filter((_, i) => done >= DRAWN.from + DRAWN.next * i + DRAWN.ms).length);
+const litBy = ({ lit, of }: Room['lights'], done: number): number => Math.min(of, lit + MIRRORS.filter((_, i) => done >= DRAWN.from + DRAWN.next * i + DRAWN.ms).length);
 let city: CityCanvas | null = null;
 export const usherLast: Call = {
   /* and that of the city, which stands in the bar of every page */ pictures: () => MIRROR,
