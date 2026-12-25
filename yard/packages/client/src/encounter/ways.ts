@@ -257,7 +257,7 @@ export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: re
     slot = offDrawn(m, slot, [...drawn, ...(s.heads ?? [])], [...file, ...(pay === null ? [] : [pay]), ...placed.map(lies), ...(s.heads === undefined ? [] : rowsAt(m))]);
     // Stacked over a row about the same spot (the drain's arrivals and the tell at the drain), it shares that row's tail.
     const shared = placed.some((p) => p.tail && Math.abs(p.over - slot.over) < 2 && Math.hypot(p.spot.x - slot.spot.x, p.spot.y - slot.spot.y) < 4);
-    placed.push(shared ? { ...slot, tail: false } : slot);
+    placed.push(shared || onAMan(m, slot.spot) ? { ...slot, tail: false } : slot);
   }
   return placed;
 }
@@ -271,6 +271,16 @@ function offDrawn(m: EncounterModel, slot: WaySlot, drawn: readonly Rect[], othe
   const at = (over: number): Rect => rowRect({ ...slot, over }, u);
   if (!drawn.some((r) => overlaps(at(slot.over), r))) return slot;
   const men = l.enemySlots.map((s, i): Rect => ({ x: s.x, y: l.enemyFeet[i]!.y - (l.enemyDrawn[i] ?? 0), w: s.w, h: l.enemyDrawn[i] ?? 0 }));
+/**
+ * Whether one of the men stands where a line back to `to` would end: it would point at him. Regression (somebody new by
+ * thumb, 2026-12-25): in the rats' cellar the chain from the chute's sign ended at Al's shoes.
+ */
+const onAMan = (m: EncounterModel, to: { readonly x: number; readonly y: number }): boolean =>
+  m.layout.enemyFeet.some((f, i) => {
+    const h = m.layout.enemyDrawn[i] ?? 0;
+    return Math.abs(to.x - f.x) <= 0.3 * h && to.y >= f.y - h && to.y <= f.y + GAP * m.layout.u;
+  });
+
   const augie: Rect = { x: l.augie.feet.x - l.augie.height * 0.2, y: l.augie.feet.y - l.augie.height, w: l.augie.height * 0.4, h: l.augie.height };
   const all = [...drawn, ...others, ...men, augie, l.runBar, ...l.favors, ...(l.phone !== true ? habitsAt(m) : l.health !== undefined ? [l.health] : [])];
   const places = all.flatMap((r) => [r.x - gap - w / 2, r.x + r.w + gap + w / 2]).filter((x) => x - w / 2 >= 4 && x + w / 2 <= l.backdrop.w - 4);
