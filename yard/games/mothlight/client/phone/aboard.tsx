@@ -23,15 +23,15 @@ const LEAST = 150 / card.w, EDGE = 6;
 
 /**
  * How large she is drawn, where her upper left corner lies, and how far she reaches, in px of the window; how far along she
- * is swiped (`along`) to have all of her hold in it; where the line is longer than the window, its first card begins clear of Pip's boat; and whether the window is so `low` that the foot of a cloth is under
- * the page's buttons.
+ * is swiped (`along`) to have all of her hold in it; where the line is longer than the window, its first card begins clear of Pip's boat; whether the window is so `low` that the foot of a cloth is under
+ * the page's buttons; and how far down she is swiped until the things in her hold stand `clear` of those buttons.
  */
-export function aboard(box: DesignBox): { readonly scale: number; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly along: number; readonly low: boolean } {
+export function aboard(box: DesignBox): { readonly scale: number; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly along: number; readonly low: boolean; readonly clear: number } {
   const all = windowIn(box), left = -all.x, scale = Math.min(0.8, Math.max(LEAST, (box.size.w - 2 * EDGE) / (ROW.to - ROW.from))), row = (ROW.to - ROW.from) * scale;
   const fits = row <= box.size.w + 1, from = fits ? left + (box.size.w - row) / 2 : left + berthOf(box, false).w + EDGE;
   const highest = Math.min(...PEGS.map((p) => p.y)) - 4 + hem, y = Math.min(0, -all.y + topOf(box) + Math.min(12, Math.max(4, (box.size.h - 340) / 4)) - highest * scale);
-  const x = from - ROW.from * scale, lowest = y + (Math.max(...PEGS.map((p) => p.y)) - 4 + hem + card.h + foot) * scale;
-  return { scale, x, y, along: Math.max(0, x + (HOLDS.at(-1)!.x + 156) * scale - (all.w - (all.w - box.size.w - left))), low: lowest > box.size.h - all.y - 48, w: fits ? all.w : from + row + EDGE + (all.w - box.size.w - left), h: Math.max(all.h, BOAT.h * scale + y) };
+  const x = from - ROW.from * scale, lowest = y + (Math.max(...PEGS.map((p) => p.y)) - 4 + hem + card.h + foot) * scale, buttons = box.size.h - all.y - 48;
+  return { scale, x, y, along: Math.max(0, x + (HOLDS.at(-1)!.x + 156) * scale - (all.w - (all.w - box.size.w - left))), low: lowest > buttons, clear: y + Math.max(...HOLDS.map((p) => p.y)) * scale - buttons, w: fits ? all.w : from + row + EDGE + (all.w - box.size.w - left), h: Math.max(all.h, BOAT.h * scale + y) };
 }
 
 /** The painting, or the dark in its place; where it begins within the window, it comes up out of the dark there. */
@@ -50,11 +50,13 @@ export function Aboard(props: { readonly box: DesignBox; readonly act: number; r
     const says = (): void => {
       if (open) it.style.transform = `translate(${-el.scrollLeft}px, ${-el.scrollTop}px)`;
       lies(box, { scale: at.scale, x: at.x - el.scrollLeft, y: at.y - el.scrollTop });
+      // Half behind the buttons they looked cut, and a press on the hidden half was the button's (2026-12-25).
+      el.toggleAttribute("data-hold-under", el.scrollTop < at.clear);
     };
     says();
     el.addEventListener("scroll", says, { passive: true });
     return () => { el.removeEventListener("scroll", says); it.style.transform = ""; };
-  }, [open, at.scale, at.x, at.y, w, h]);
+  }, [open, at.scale, at.x, at.y, at.clear, w, h]);
   return (
     <>
       <div ref={scrolls} className="ph-aboard" data-scrolls="" style={{ ...ROAD, ...overWindow(box) }}>
