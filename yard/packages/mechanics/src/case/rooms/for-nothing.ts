@@ -1,5 +1,5 @@
-// What a card that costs nothing brings down on you, in the rooms on Hard where nobody gives anything away (act2/two-sides.ts,
-// act3/boxed.ts). A favor somebody owes you is no card, and spending a card is not playing it.
+// What a card that costs nothing brings down on you, in a room on Hard where nobody gives anything away (act3/boxed.ts).
+// A favor somebody owes you is no card, and spending a card is not playing it.
 
 import type { CardUid, EncSim } from "@yard/core";
 import { dealHit, faceOf, isFavor, playCost } from "@yard/core";

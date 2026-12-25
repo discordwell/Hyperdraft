@@ -6,7 +6,6 @@
 import type { ActionId, EncSim, EnemyId, EnemyState, StepKey } from "@yard/core";
 import { enemyByUid, lying, progressSteps, showMove } from "@yard/core";
 import { closeNow } from "../../steps.ts";
-import { chargeForNothing } from "../for-nothing.ts";
 import { roomOf } from "../rule.ts";
 import type { RoomRule, RuleSign } from "../rule.ts";
 
@@ -33,21 +32,11 @@ type Third = { readonly until: StepKey; readonly short: string; readonly sign: R
 const thirdOf = (es: EncSim): Third => (roomOf(es).rule as unknown as { readonly third: Third }).third;
 const comesOn = (es: EncSim): boolean => progressSteps(es.enc.progress).some((x) => x.key === thirdOf(es).until && !x.filled);
 
-/** What a card that costs nothing draws on Hard, as soon as it is done: a stone for so much. */
-const stoneOf = (es: EncSim): number | undefined => (roomOf(es).rule as unknown as { readonly stone?: number }).stone;
-
 export const twoSidesRule: RoomRule = {
   id: "two_sides",
-  observe: (es) => {
-    const stone = stoneOf(es);
-    if (stone !== undefined) return { sign: { n: `−${stone}` } };
-    return comesOn(es) ? { short: thirdOf(es).short, sign: thirdOf(es).sign } : null;
-  },
+  observe: (es) => (comesOn(es) ? { short: thirdOf(es).short, sign: thirdOf(es).sign } : null),
   // They show their first moves before anybody asks the room (../../module.ts), so the first turn asks again.
-  hooks: {
-    turnStart: (es) => { if (es.enc.turn === 1) for (const e of es.enc.enemies) showMove(es, e.uid, swingOf(es, e) ?? e.intent!.action); },
-    cardDone: (es, _s, card) => chargeForNothing(es, card, stoneOf(es)),
-  },
+  hooks: { turnStart: (es) => { if (es.enc.turn === 1) for (const e of es.enc.enemies) showMove(es, e.uid, swingOf(es, e) ?? e.intent!.action); } },
   foes: {
     move: (es, _s, foe, picked) => swingOf(es, enemyByUid(es, foe)!) ?? picked,
     gone: (es) => {

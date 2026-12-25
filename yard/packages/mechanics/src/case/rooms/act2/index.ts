@@ -13,7 +13,6 @@ import { clappedRule } from "./clapped.ts";
 import { coatRule } from "./coat.ts";
 import { craneRule } from "./crane.ts";
 import { farOffRule } from "./far-off.ts";
-import { handsFullRule } from "./hands-full.ts";
 import { heardRule } from "./heard.ts";
 import { inFrontRule } from "./in-front.ts";
 import { knocksRule } from "./knocks.ts";
@@ -33,4 +32,4 @@ import { votesRule } from "./votes.ts";
 import { weightRule } from "./weight.ts";
 import { yesOrNoRule } from "./yes-or-no.ts";
 
-export const act2Rooms: readonly RoomRule[] = [learnsRule as RoomRule, oneBlowRule as RoomRule, beamRule as RoomRule, heardRule as RoomRule, knocksRule, yesOrNoRule as RoomRule, pinsRule as RoomRule, reelRule as RoomRule, tankRule as RoomRule, lastWordRule as RoomRule, linesRule as RoomRule, twoSidesRule, byTheDrunkRule, breadRule, weightRule, blameRule as RoomRule, farOffRule, burningRule as RoomRule, nickelsRule as RoomRule, bagsRule as RoomRule, potRule as RoomRule, coatRule, cageRule, roundsRule, votesRule, craneRule, boughtRule as RoomRule, clappedRule, inFrontRule, handsFullRule, theFloorRule];
+export const act2Rooms: readonly RoomRule[] = [learnsRule as RoomRule, oneBlowRule as RoomRule, beamRule as RoomRule, heardRule as RoomRule, knocksRule, yesOrNoRule as RoomRule, pinsRule as RoomRule, reelRule as RoomRule, tankRule as RoomRule, lastWordRule as RoomRule, linesRule as RoomRule, twoSidesRule, byTheDrunkRule, breadRule, weightRule, blameRule as RoomRule, farOffRule, burningRule as RoomRule, nickelsRule as RoomRule, bagsRule as RoomRule, potRule as RoomRule, coatRule, cageRule, roundsRule, votesRule, craneRule, boughtRule as RoomRule, clappedRule, inFrontRule, theFloorRule];
