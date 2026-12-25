@@ -449,6 +449,8 @@ class Work {
       if (behind === null) return this.end(true, []);
       // The one behind it comes at once: no dock, no part, and nobody aboard does what they do after a fight.
       s.place = { at: "fight", rank, group: behind, then: [], fight: null };
+      // On the last page she met the two one after the other: lost at this one, she was shown lost at the first (found 2026-12-25).
+      (s.road ??= []).push({ act: s.act, kind: "boss", group: behind });
       return;
     }
 
