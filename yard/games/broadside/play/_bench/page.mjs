@@ -32,6 +32,12 @@ export async function opened({ finger = false, calm = true, painted = false, at 
     /** This fight lies on the board. */
     begin: async (s) => { await page.evaluate((s) => window.table.begin(s), s); await hand.stands() },
     state: () => page.evaluate(() => JSON.stringify(window.table.state)),
+    /** An order is given as the page says a hand goes for it (../grid/board/reach.js); what stands there then, or null when it gives none. of: `run` for one of a run. */
+    gives: async (key, of) => { const read = of === 'run' ? hand.run : hand.state, was = await read(), way = () => page.evaluate((k) => window.table.hand(k), key).then(JSON.stringify)
+      for (let i = 0; i < 6; i++) { let does = null; for (let n = 0; n < 20; n++) { const is = await way(); if (is === does) break; does = is } if (does === 'null') return null
+        const { press, drag } = JSON.parse(does); if (drag) { await hand.carry(...drag); await hand.up() } else await hand.press(press)
+        for (let n = 0; n < 15; n++) { await hand.drawn(); const is = await read(); if (is !== was) return is; if (await way() !== does) break } } return null },
+    run: () => page.evaluate(() => JSON.stringify(window.table.road.state)),
     /** Where these spaces and things lie on the glass. */
     at: (...cells) => page.evaluate((cells) => { const { scene: sc, seen: V } = window.table; return cells.map((c) => (typeof c === 'string' ? sc.px(sc.flat([...V.ships, ...V.foes].find((q) => q.id === c)?.cell ?? V.foes.find((q) => q.id === c).at)) : sc.px(sc.flat(c), c[2] ? sc.UP : 0))) }, cells),
     close: () => browser.close(),

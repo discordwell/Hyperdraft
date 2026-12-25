@@ -1,4 +1,4 @@
-// moments.mjs: the game as it stands in the middle of fights and at the stops of a run, brought there by the repository's own players. For whoever looks at the page or goes over it: words.mjs, ../grid/board/icons.check.mjs.
+// moments.mjs: the game as it stands in the middle of fights and at the stops of a run, brought there by the repository's own players. For whoever looks at the page or goes over it: words.mjs, ../grid/board/*.check.mjs.
 import { captain } from '../grid/players/captain.mjs'
 import { REGULAR } from '../grid/players/match.mjs'
 import { player } from '../grid/players/who.mjs'

@@ -24,14 +24,6 @@ const missed = (() => { const s = newFight(1, [[0, 'monitor', 3, 8, 2]], { deck:
 const right = (l, s = l.state) => { s = answered(s); const open = legal(s).filter((k) => opens(l, s, k)); if (!open.length) return l.good(s, l.state) ? [] : null; for (const k of open) { const rest = right(l, duel.step(s, k).state); if (rest) return [k, ...rest] } return null }
 const kinds = (s) => [...new Map(legal(s).map((k) => [k.replace(/\d+/g, '#'), k])).values()]
 
-/** The order is given as the page says a hand goes for it (reach.js); what then stands there, or null. */
-async function gives(hand, key, was) {
-  for (let i = 0; i < 6; i++) { let does = null
-    for (let n = 0; n < 20; n++) { const is = await hand.page.evaluate((k) => window.table.hand(k), key); if (JSON.stringify(is) === JSON.stringify(does)) break; does = is }
-    if (!does) return null; if (does.drag) { await hand.carry(...does.drag); await hand.up() } else await hand.press(does.press)
-    for (let n = 0; n < 15; n++) { await hand.drawn(); const is = await hand.state(); if (is !== was) return is; if (JSON.stringify(await hand.page.evaluate((k) => window.table.hand(k), key)) !== JSON.stringify(does)) break }
-  } return null
-}
 /** Each case twice: with a mouse on a desk, with a finger on a phone. */
 const both = (name, does, how) => [false, true].map((finger) => [`${finger ? 'a finger' : 'the mouse'}: ${name}`, [{ finger, ...how }, does]])
 
@@ -52,7 +44,7 @@ const CASES = Object.fromEntries([
   // 23 December, a player on a phone: "'Swing to starboard now' is wholly off the screen". The same day, by hand: the press that sent a ship took the ×2 that came up under it. 24 December: his Guard Flight stood before her guns, and Fire refused.
   ...[['a ship with everything on it', whole, kinds(whole)], ['a match with many out', match, kinds(match).filter((k) => /^(send|twice)/.test(k))]].flatMap(([what, s, keys]) => both(`${what}: an order of every kind goes where the page says, and nothing more is given with it`, async (hand) => { const wrong = []; let n = 0
     for (const key of keys) {
-      if (key === 'end') continue; await hand.begin(s); const is = await gives(hand, key, JSON.stringify(s)); if (is) n++
+      if (key === 'end') continue; await hand.begin(s); const is = await hand.gives(key); if (is) n++
       if (!is && /:c-?\d+,/.test(key)) continue // a space outside the picture is in nobody's reach
       if (is !== then(s, key)) wrong.push(`${key}: ${is ? `${legal(s).find((k) => then(s, k) === is) ?? 'more'} was given` : 'none was'}`)
     } return !wrong.length && n > 1 || `${n} given; ${wrong.join('; ')}` })),
@@ -127,6 +119,6 @@ const CASES = Object.fromEntries([
     return bad.length ? bad.slice(0, 4).join('; ') : Object.values(met).every(Boolean) || `too little was met: ${JSON.stringify(met)}` }]],
   // 23 December, a stranger: "The hand rearranges when a flight comes home. Twice I laid the wrong card."
   ['a flight that comes home moves no other card', [{}, async (hand) => { const q = duel.see(small).ships.find((q) => q.card === 'fighters'), s = { ...small, hand: ['gun', 'aboard', 'torpedo', 'corvette'].map((id, i) => ({ uid: `h${i}`, id })) }, key = legal(s).find((k) => k.startsWith('card:h1')); if (!q || !key) return 'nobody is out who could come home'
-    await hand.begin(s); const row = () => hand.page.evaluate(() => [...document.querySelector('.tb-hand').children].map((e) => e.dataset.uid ?? e.querySelector('[data-uid]')?.dataset.uid ?? '')), was = await row(); await gives(hand, key, await hand.state()); await hand.stands(); const now = await row(); return was.every((id, i) => id === 'h1' || now[i] === id) || `the hand was ${was}, and is ${now}` }]],
+    await hand.begin(s); const row = () => hand.page.evaluate(() => [...document.querySelector('.tb-hand').children].map((e) => e.dataset.uid ?? e.querySelector('[data-uid]')?.dataset.uid ?? '')), was = await row(); await hand.gives(key); await hand.stands(); const now = await row(); return was.every((id, i) => id === 'h1' || now[i] === id) || `the hand was ${was}, and is ${now}` }]],
 ])
 await holds(CASES, process.argv[2])
