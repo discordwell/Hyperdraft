@@ -19,11 +19,11 @@ export const KIND_ENTERS = ["enters.paws", "enters.heap", "enters.stone", "enter
 export type EntersSound = (typeof KIND_ENTERS)[number];
 
 export const ENTERS_SOUND: Readonly<Partial<Record<BodyKind, EntersSound>>> = {
-  paws: "enters.paws", heap: "enters.heap", stone: "enters.stone", person: "enters.person", trained: "enters.person",
+  paws: "enters.paws", heap: "enters.heap", stone: "enters.stone", trained: "enters.person",
 };
 
 export const LANDS_SOUND: Readonly<Partial<Record<BodyKind, LandsSound>>> = {
-  paws: "lands.paws", heap: "lands.heap", stone: "lands.stone", person: "lands.person", trained: "lands.person",
+  paws: "lands.paws", heap: "lands.heap", stone: "lands.stone", trained: "lands.person",
 };
 
 const on = (ms: number, level: number, draw: (s: Synth) => void): Patch => ({ ms, variants: 3, level, draw });

@@ -131,6 +131,7 @@ import type { Row } from "../../../packages/shell/src/ui/hand/row.ts";
 import { goAside, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
 import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { blowOf, blowOn, withSteps } from "./from-far.ts";
+import { snapsNow, staysFor, withEye } from "./its-eye.ts";
 import type { BeastFace, CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
 import { faceDef, INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, fightLayout, framedOf, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownWayOut, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W, inForGood, sprungNow, offFilm, endPaid, hisLamps, signGoes, overCage, type HisLamps, sceneWith, strikesNow } from "./table.tsx";
 import { ChipNumber } from "./phone/marks.tsx";
@@ -141,7 +142,7 @@ import { GivesWay } from "./gives-way.tsx";
 import { HisLights } from "./his-lights.tsx";
 import { Films } from "./filming.tsx";
 import { lastSignsAt } from "./last-opens.ts";
-import { LastOpens, LastSigns, roomGoes } from "./last-signs.tsx";
+import { LastOpens, LastSigns, roomGoes, signsStand } from "./last-signs.tsx";
 import { Lamps } from "./lamps.tsx";
 import { Palm } from "./palm.tsx";
 import { TheFurnace } from "./furnace.tsx";
@@ -2558,7 +2559,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {/* Its own hover keeps off its sign (`data-tip-clear`), which a card held changes as he points at it. */}
             {t.stand !== "cage" && uid !== he && (
               <div data-tip-clear="" {...signGoes(m, t.figure)} {...(lifted === null ? {} : OVER_IT_ATTRS)} style={{ position: "absolute", left: s.intent.x, top: s.intent.y + (sleeps(room, uid) ? s.height * 0.18 : 0), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
-                <IntentRow figure={t.figure} intent={blowOn(x, m.told) !== null ? null : idleSign(room, uid, preview?.oneHand, aimedAt(uid)?.move) ?? withSteps(withHarder(withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview), ends, uid), t.stand === "loose" ? x : null, aimedAt(uid))} u={1} style={sign.style} />
+                <IntentRow figure={t.figure} intent={blowOn(x, m.told) !== null || snapsNow(x, m.told) ? null : idleSign(room, uid, preview?.oneHand, aimedAt(uid)?.move) ?? withEye(withSteps(withHarder(withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview), ends, uid), t.stand === "loose" ? x : null, aimedAt(uid)), t.stand === "loose" ? x : null, aimedAt(uid), preview)} u={1} style={sign.style} />
               </div>
             )}
             {thing !== null && <ThingLine thing={thing} rises={uid === he} onBody={wornBy(thing)} turn={v?.turn ?? enc.turn} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} own={early === null ? null : (upPlays.find((k) => k.target === uid)?.pv?.things[String(uid)] ?? null)} gives={givesTo(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
@@ -2567,7 +2568,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      {dealt && l.gapAt !== undefined && <LastSigns cage={cage} turn={shownTurn} preview={preview} l={l} u={1} />}
+      {dealt && l.gapAt !== undefined && signsStand(m) && <LastSigns cage={cage} turn={shownTurn} preview={preview} l={l} u={1} />}
       <Signs things={signed} held={lifted !== null} atDoor={atTheDoor(cage, m)} door={cage?.door ?? null} cage={l.cage} stage={l.stage} preview={preview} typed={typed} alone={alone} sure={sureOf(heldPlays)} fates={early} ends={ends} endsNow={signsNow} back={outOfCells} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} told={m.told ?? null} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
       <SmallFry things={signed} does={preview?.does ?? sureOf(heldPlays)} ends={ends} endsNow={signsNow} runs={(preview ?? shownTurn)?.runs ?? []} runsNow={shownTurn?.runs ?? []} over={early?.over ?? []} cage={l.cage} stage={l.stage} u={1} />
       <Prices things={signed} asked={asked} stage={l.stage} u={1} />
@@ -2634,8 +2635,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const says = choice === null ? playSays(h, plays, enc, nowTurn) : choiceSays(h.uid, chosen);
             // What it costs him, and what it gives SCP-2303, if it is still here as the turn ends (signs.tsx `CutStamp`, `BlankSheet`), and what it is costing him now.
             const cut = cutOf(ends, h.uid), blank = cutOf(ends, h.uid, "blanks");
-            // SCP-1471's last step: what each card would bring down on him, less what his Block takes, as asked (2026-12-24).
-            const blow = blowOf(plays.map((k) => nowTurn?.previews[k.key] ?? null));
+            // SCP-1471's last step, and SCP-173 where the card can't be aimed at it: what each card would bring down on him, less what his Block takes, as asked (2026-12-24).
+            const blow = card !== h.uid && staysFor(nowTurn?.cage ?? null, preview) ? null : blowOf(plays.map((k) => nowTurn?.previews[k.key] ?? null));
             const spared = cut === null && clerksCaught && card !== h.uid && !deadLine(h).never;
             const wasCut = m.cuts?.find((x) => x.card === h.uid);
             const wish = wishOf(sureOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null)), h.uid);
@@ -2752,7 +2753,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   {keeper !== null && keeps.includes(h.uid) && <StaysNote by={keeper} w={seen} size={28} />}
                   {wasCut !== undefined ? (
                     <CutStamp key="was" n={wasCut.n} w={seen} h={size.h} spine={covered} was={levelOf(m.shell.settings.motion) === "off" ? "lies" : "comes"} />
-                  ) : (cut !== null || spared || blow !== null) && <CutStamp n={cut?.n ?? blow ?? 0} who={whoMinds(cage, "price")} beside={blank !== null} w={seen} h={size.h} spine={covered} brings={blow !== null} />}
+                  ) : (cut !== null || spared || blow !== null) && <CutStamp n={blow?.left ?? cut?.n ?? 0} who={whoMinds(cage, "price")} beside={blank !== null} w={seen} h={size.h} spine={covered} brings={blow?.kind} />}
                   {blank !== null && wasCut === undefined && <BlankSheet n={blank.n ?? 0} who={whoMinds(cage, "blank")} w={seen} h={size.h} spine={covered} beside={cut !== null || spared || blow !== null} />}
                   {input === "keys" && i < HAND_KEYS.length && <KeyOf n={HAND_KEYS[i]!} at={seen / 2} />}
                 </div>

@@ -5,7 +5,7 @@ import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Gam
 import { caseSlots, fact, rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { LIMBS } from "../../content/act3/script.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
-import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey, WholeGate } from "../types.ts";
+import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, RoomSize, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey, WholeGate } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, GATE_WAYS, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
@@ -84,6 +84,10 @@ export function readCard(raw: Json | undefined): CardData | string {
   };
 }
 
+/** Whether this says how big a thing is in a room (types.ts `RoomSize`): counts, its blow a whole number that may be below 0. */
+const isSize = (x: Json): boolean =>
+  isObj(x) && extra(x, ["nerve", "hard", "push", "blow", "asIs"]) === null && ["nerve", "hard", "push"].every((k) => x[k] === undefined || isCount(x[k])) && (x["blow"] === undefined || Number.isInteger(x["blow"])) && (x["asIs"] === undefined || x["asIs"] === true);
+
 /**
  * A case's `mech.cage`, or why it does not parse: `hides` and `calls`, each a list of enemy ids, `queue` (the front
  * gate's, A4) true and `waited` its percent, `plain` and `slips`, enemy ids too (2026-12-22, 2026-12-23), `blow` and `push` counts, `step` its optional step (A4 r1, the fixer), and nothing else. Absent: an empty record.
@@ -91,13 +95,14 @@ export function readCard(raw: Json | undefined): CardData | string {
 export function readCase(raw: Json | undefined): CaseData | string {
   if (raw === undefined) return {};
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, ["oneHand", "plain", "slips", "blow", "push", "hides", "calls", "again", "queue", "waited", "step", "gate"]);
+  const bad = extra(raw, ["oneHand", "plain", "slips", "blow", "push", "sizes", "hides", "calls", "again", "queue", "waited", "step", "gate"]);
   if (bad !== null) return bad;
   for (const k of ["plain", "slips", "hides", "calls"] as const) if (raw[k] !== undefined && !isIds(raw[k])) return `says ${k} with something other than a list of enemy ids`;
   for (const more of ["blow", "push"]) if (raw[more] !== undefined && !isCount(raw[more])) return `says ${more} with something other than a count`;
   if (raw["again"] !== undefined && (raw["again"] !== true || raw["calls"] === undefined || raw["queue"] === true)) return "says again with something other than true, or where nothing is called in";
   if (raw["queue"] !== undefined && raw["queue"] !== true) return "says queue with something other than true";
   if (raw["waited"] !== undefined && (!isCount(raw["waited"]) || (raw["waited"] as number) > 99 || raw["queue"] !== true)) return "says waited with something other than a percent under 100 of a queue's";
+  if (raw["sizes"] !== undefined && (!isObj(raw["sizes"]) || !Object.values(raw["sizes"]).every(isSize))) return "says sizes with something other than a nerve, a push and a blow, by enemy id";
   const step = raw["step"] === undefined ? undefined : readStep(raw["step"]);
   if (typeof step === "string") return `has a step that ${step}`;
   const oneHand = raw["oneHand"] === undefined ? undefined : readOneHand(raw["oneHand"]);
@@ -110,6 +115,7 @@ export function readCase(raw: Json | undefined): CaseData | string {
     ...(raw["slips"] === undefined ? {} : { slips: raw["slips"] as readonly string[] }),
     ...(raw["blow"] === undefined ? {} : { blow: raw["blow"] as number }),
     ...(raw["push"] === undefined ? {} : { push: raw["push"] as number }),
+    ...(raw["sizes"] === undefined ? {} : { sizes: raw["sizes"] as unknown as NonNullable<CaseData["sizes"]> }),
     ...(raw["hides"] === undefined ? {} : { hides: raw["hides"] as readonly string[] }),
     ...(raw["calls"] === undefined ? {} : { calls: raw["calls"] as readonly string[] }),
     ...(raw["again"] === true ? { again: true as const } : {}),
@@ -231,6 +237,9 @@ export function caseDataOf(game: Game, caseId: CaseId | string): CaseData {
   const c = casesOf(game)[caseId];
   return (c === undefined ? null : parseCase(c.mech?.[CAGE])) ?? NO_CASE;
 }
+
+/** How big a thing is in a room (types.ts `RoomSize`); null where it is its kind's size. */
+export const sizeIn = (game: Game, caseId: CaseId | string, enemy: string): RoomSize | null => caseDataOf(game, caseId).sizes?.[enemy] ?? null;
 
 /** How much harder each door in the Doorman's coat makes his hits than the one before (types.ts `ThingData.ring`), in a room where he has one; 0 in any other. */
 export function keyStepIn(game: Game, caseId: CaseId | string): number {

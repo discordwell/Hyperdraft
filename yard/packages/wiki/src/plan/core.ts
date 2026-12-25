@@ -7,7 +7,7 @@
 // (core-deal.ts) deals runs by core's own functions, and the game's test holds the plan against ten thousand of them.
 
 import * as core from "@yard/core";
-import type { ActNo, CaseDef, CaseId, CaseTier, Game, ModulePay, PayWay, PlayableCardDef, RelicDef, RunState, StopKind, StopKindDef, StopPay } from "@yard/core";
+import type { ActNo, CaseDef, CaseId, CaseTier, Game, ModulePay, PayWay, PlayableCardDef, RelicDef, RelicId, RunState, StopKind, StopKindDef, StopPay } from "@yard/core";
 import {
   LAST_STOP,
   UNKNOWN_STOP,
@@ -568,11 +568,13 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
   const relics = Object.values(game.content.relics);
   const waits = waitsFor(game, own.late?.(run) ?? run, apartOf(own));
   const leaves = game.content.economy.leftLast === true ? "left" : "owned";
+  // One that is offered once a run (core `RelicDef.is`), wherever it stands.
+  const unique = (id: RelicId): { readonly unique?: true } => (game.content.relics[id]?.is === undefined ? {} : { unique: true });
   const poolOf = (from: readonly RelicDef[]): Pool => ({
     leaves,
     holds: from.map((d) => {
       const atLast = waits(d.id);
-      return { id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }) };
+      return { id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }), ...unique(d.id) };
     }),
   });
   // One with a place of its own is dealt there alone, unless it says it is dealt anywhere `too` (core `relicPool`).
@@ -607,8 +609,8 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
     ...Object.fromEntries(placed.map((id) => [ofCase(id), poolOf(relics.filter((d) => d.place?.at === "case" && d.place.cases.includes(id)))])),
     [POOL.firstCards]: ofCards((firstChoice?.cards ?? []).map((id) => ({ id }))),
     [POOL.firstPartners]: partnerPool(game),
-    [POOL.firstRelics]: { leaves: "owned", holds: (firstChoice?.relics ?? []).map((id) => ({ id: relicId(id) })) },
-    [POOL.sureRelics]: { leaves: "owned", holds: (firstChoice?.sureRelics ?? []).map((id) => ({ id: relicId(id) })) },
+    [POOL.firstRelics]: { leaves: "owned", holds: (firstChoice?.relics ?? []).map((id) => ({ id: relicId(id), ...unique(id) })) },
+    [POOL.sureRelics]: { leaves: "owned", holds: (firstChoice?.sureRelics ?? []).map((id) => ({ id: relicId(id), ...unique(id) })) },
     ...own.pools,
   };
   const rarity = new Map<string, Rarity>([

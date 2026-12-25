@@ -15,16 +15,16 @@ import { BODIES, FLINCH, GIVES, NEXT_DOWN, SETTLES, bodyKind, flinchOf, slamOf }
 import { engine } from "../engine.tsx";
 import type { BeastState, Model } from "../shape.tsx";
 
-/** Every kind but stone, which takes no notice of anything, a person, who does all but one thing as what stands does, and the men and the small fry, whose own parts do it (drill.ts, held below; fodder/). */
-const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => k !== "stone" && k !== "person" && k !== "trained" && k !== "small");
+/** Every kind but stone, which takes no notice of anything, and those whose own parts do it: the men, those out of paintings and the small fry (drill.ts, held below; big/, fodder/). */
+const THEIR_OWN: readonly BodyKind[] = ["stone", "trained", "upright", "polite", "tar", "small", "limbed"];
+const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => !THEIR_OWN.includes(k));
 const kindOf = (key: string): BodyKind => bodyKind(castKind(look.figureArt(thingId(key)))!);
 
 describe("the kinds of body", () => {
-  it("are the things' own: four feet, a heap, all ears, two feet, stone, O5's, and the men's", () => {
+  it("are the things' own: four feet, a heap, all ears, two feet, stone and the men's", () => {
     const by = Object.fromEntries(KINDS.map((k) => [k, Object.keys(READY).filter((key) => kindOf(key) === k)]));
     for (const k of KINDS) expect(by[k], k).not.toEqual([]);
     expect([kindOf("vents"), kindOf("kennel_dog"), kindOf("rats"), kindOf("tapper"), kindOf("scp_939"), kindOf("copy")]).toEqual(["paws", "paws", "heap", "stone", "ears", "stands"]);
-    expect(Object.keys(READY).filter((key) => kindOf(key) === "person")).toEqual(["director"]);
     for (const key of ["moth", "chair", "guard", "hands", "third_chair", "captain", "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "white", "patient", "crawler", "big_moth", "storm_arm", "gate_guard"]) expect(kindOf(key), key).toBe("trained");
   });
 });
@@ -133,8 +133,7 @@ describe("behind the door as it slams", () => {
     }
   });
 
-  // 2026-12-22: a thing sat down on its behind there and sulked.
-  it("a thing is still from then on, as tall as it was, near the bars and turned to him, each kind of body its own way, and only one of the staff sits down and sulks", () => {
+  it("a thing is still from then on, as tall as it was, near the bars and turned to him, each kind of body its own way", () => {
     const stays = KINDS.map((k) => {
       const [p, later]: readonly FoePose[] = [BODIES[k].shut(700, 0), BODIES[k].shut(5000, 0)];
       expect(later, k).toEqual(p);
@@ -143,8 +142,6 @@ describe("behind the door as it slams", () => {
       return [p!.tall, p!.wide, p!.tip, p!.across].map((x) => (x ?? 0).toFixed(2)).join(" ");
     });
     expect(new Set(stays).size).toBe(KINDS.length);
-    const person = BODIES.person.shut(700, 0);
-    expect([person.tall! < 0.85, person.eyes! < 0.7]).toEqual([true, true]);
   });
 
   it("nothing of a thing moves in there but to strike, and it goes on moving once it is out", () => {

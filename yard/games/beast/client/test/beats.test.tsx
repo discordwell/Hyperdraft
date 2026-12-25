@@ -37,7 +37,7 @@ import { BURSTS, FLEES, FOE_LEAD, RUNS_OFF, RUNS_OFF_MS, foeActOf } from "../ski
 import { GOES_DOWN, slamOf } from "../skin/foe-bodies.ts";
 import { LANDS } from "../skin/motions.ts";
 import { OPENS } from "../last-opens.ts";
-import { ROOM_ACTS, SITS_FROM, ruthAt } from "../skin/room-acts.ts";
+import { ROOM_ACTS, SITS_FROM, ruthAt, ruthWorks } from "../skin/room-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { CHANGES, FURNACE_OPENS } from "../unlocks.ts";
 import { standing } from "../table.tsx";
@@ -308,7 +308,9 @@ describe("beast's cue table on the cage", () => {
     expect([sits!.b.who, sits!.b.pose]).toEqual([RUTH_FIGURE, "sitsDown"]);
     expect(sits!.c.at).toBeGreaterThan(speaks.at);
     // She ends where the talk has her stand, and at the keys.
-    expect([ruthAt(ROOM_ACTS.comesIn.ms).up, ruthAt("talks").up, ruthAt(SITS_FROM + ROOM_ACTS.sitsDown.ms).up]).toEqual([1, 1, 0]);
+    const [comes_, talks, sat] = [ruthAt(ROOM_ACTS.comesIn.ms), ruthAt("talks"), ruthAt(SITS_FROM + ROOM_ACTS.sitsDown.ms)], place = ({ x, y, size }: typeof talks) => [x, y, size];
+    expect(place(comes_)).toEqual(place(talks));
+    expect([sat.does, place(sat)]).toEqual(["types", place(ruthWorks(0, 0))]);
   });
 
   // The card SCP-3125's field takes is seen going to it (and the Grey Man's into his palm: grey-man.test.tsx).
@@ -441,7 +443,7 @@ describe("beast's cue table on the cage", () => {
       }
       throw new Error(`${key} never hit him`);
     };
-    const kinds = { moth: "person", vents: "paws", rats: "heap", scp_173: "stone", guard: "person" } as const;
+    const kinds = { moth: "person", vents: "paws", rats: "heap", tapper: "stone", guard: "person" } as const;
     for (const [key, kind] of Object.entries(kinds)) expect(heard(key), key).toEqual([`comes.${kind}`, "hit.beast", `lands.${kind}`]);
     expect(heard("bear")).toEqual(["thing.lunge", "hit.beast"]);
     // A boss sets out with his own sound before that (2026-12-24, as asked), and lands as ever.

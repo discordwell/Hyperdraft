@@ -78,6 +78,8 @@ export type Held = {
    * any other it has that weight from the start (absent, every act).
    */
   readonly leans?: { readonly once: string; readonly weight: number; readonly beside?: true; readonly acts?: readonly number[] };
+  /** Shown once a run, wherever that is, whatever its pool lets go of (core `RelicDef.is`; the Beast's trophies that are SCPs, 2026-12-25). */
+  readonly unique?: true;
 };
 
 /** One thing drawn. Its rarity is rolled by `odds`, then one of that rarity by weight; with no `odds`, any of the pool. */

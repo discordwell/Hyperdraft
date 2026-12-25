@@ -167,12 +167,17 @@ describe("a thing's hover", () => {
       if (thing === undefined || staysIn(d.id)) continue;
       seen += 1;
       for (const a of d.pattern.actions) {
-        const says = hoverSays({ enemy: d.id as string, stands: figureLine("loose", thing), asks: asksOf(thing) !== "", next: { intent: { ...enemy.intent!, action: a.id } } });
+        const says = hoverSays({ enemy: d.id as string, stands: figureLine("loose", thing), asks: asksOf(thing) !== "", next: { intent: enemy.intent === null ? null : { ...enemy.intent, action: a.id } } });
         expect(wrap(says, 14, 286).lines + 2, `${d.name}, ${a.name}: ${says}`).toBeLessThanOrEqual(10);
       }
       const says = hoverSays({ enemy: d.id as string, stands: figureLine("loose", thing), asks: asksOf(thing) !== "", next: enemy });
       // In the turns it opens with, the sign over its head has its move, and the hover goes on from the one after.
-      const [now, then] = movesAhead(game, d, enemy.intent!.action, 2);
+      // One that does nothing on its own turn has none to tell of (SCP-173).
+      if (enemy.intent === null) {
+        expect(says, d.name).not.toContain("Next: ");
+        continue;
+      }
+      const [now, then] = movesAhead(game, d, enemy.intent.action, 2);
       if (untold.includes(d.name)) expect(says, d.name).not.toMatch(/Next: |After this move|in order/);
       else if (!says.includes("After this move")) expect(says, d.name).toContain(now);
       else if (then !== undefined) expect(says, d.name).toContain(then);

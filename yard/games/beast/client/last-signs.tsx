@@ -12,13 +12,16 @@ import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { BEAST_MODE_SAYS } from "../mechanics/cage/beast-mode.ts";
 import { runInStep, useMoves } from "./door.tsx";
 import { FIELD_LARGER, OPENS, type Opens, lastSignsAt, opensAt } from "./last-opens.ts";
-import type { CageTurn, CageView, PlayPreview } from "./shape.tsx";
+import type { CageTurn, CageView, Model, PlayPreview } from "./shape.tsx";
 import { ease, swell } from "./skin/foe-pose.ts";
 import { fieldChips } from "./table.tsx";
 
 /** What is said of Beast Mode, less its name, which its sign's title has. */
 const SAYS = BEAST_MODE_SAYS.slice(BEAST_MODE_SAYS.indexOf(": ") + 2);
 const BEAST: IntentChip = { glyph: "beastMode", n: null, times: 1, tip: SAYS };
+
+/** Whether the fight has come so far that they stand there by themselves: before its first turn only the camera shows them (`LastOpens`), the number still a 1. */
+export const signsStand = (m: Pick<Model, "view">): boolean => (m.view?.encounter?.turn ?? 1) > 0;
 
 export function LastSigns(props: { readonly cage: CageView | null; readonly turn: Pick<CageTurn, "field"> | null; readonly preview: Pick<PlayPreview, "takes"> | null; readonly l: Parameters<typeof lastSignsAt>[0]; readonly u: number }) {
   const { cage, turn, l, u } = props, at = lastSignsAt(l, u);
@@ -41,7 +44,10 @@ export function LastSigns(props: { readonly cage: CageView | null; readonly turn
 
 /** What lies over the stage goes while the camera is near, and comes again as it draws back: said by the page's room, for its parts have styles of their own. */
 export const roomGoes = (which: Opens | undefined): { readonly "data-while-near"?: "away" | "back" } => (which === undefined ? {} : { "data-while-near": which === "back" ? "back" : "away" });
-const GOES = `[data-while-near="away"] > :not([data-region="last-opens"]) { opacity: 0 !important; transition: opacity 260ms } [data-while-near="back"] > :not([data-region="last-opens"]) { transition: opacity 200ms 300ms } [data-while-near="back"] > [data-sign] { opacity: 0 !important; transition: none !important }`;
+/** What of it goes: on a desk all that is in the page's room; on a phone, which has no such, what comes after its head and is no part of the hand or the turn's end. */
+const PARTS = ['[data-room][data-while-near="NEAR"] > :not([data-region="last-opens"])', '[data-form-phone][data-while-near="NEAR"] > [data-head-shade] ~ :not([data-region]):not([data-zone]):not([data-at-once])'];
+const parts = (near: "away" | "back"): string => PARTS.map((x) => x.replace("NEAR", near)).join(", ");
+const GOES = `${parts("away")} { opacity: 0 !important; transition: opacity 260ms } ${parts("back")} { transition: opacity 200ms 300ms } [data-while-near] [data-sign] { opacity: 0 !important; transition: none !important }`;
 
 /** Five sides, a unit from the middle. */
 const FIVE = Array.from({ length: 5 }, (_, k) => `${Math.sin((k * 2 * Math.PI) / 5).toFixed(4)},${(-Math.cos((k * 2 * Math.PI) / 5)).toFixed(4)}`).join(" ");

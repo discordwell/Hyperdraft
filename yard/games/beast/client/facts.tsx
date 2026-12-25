@@ -109,8 +109,10 @@ function partChips(p: PartView): Chip[] {
 function intentChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
   const own = moveChips(x, turn);
   // The steps one still has to go stand beside what it hits for (from-far.ts `withSteps`).
-  const steps = own === null || own.unread ? null : stepsOf(turn?.cage.things.find((t) => t.uid === uidOf(x.uid)) ?? null);
+  const it = turn?.cage.things.find((t) => t.uid === uidOf(x.uid)) ?? null, steps = own === null || own.unread ? null : stepsOf(it);
   if (steps !== null) return { unread: false, chips: [...own!.chips, { glyph: "steps", n: steps, times: 1 }] };
+  // The cards SCP-173 still lets pass, or its blow in their place (its-eye.ts `withEye`).
+  if (it?.foe?.lets !== undefined && it.foe.snaps !== undefined) return { unread: false, chips: [...(own?.chips ?? []), it.foe.lets > 0 ? { glyph: "lets", n: it.foe.lets, times: 1 } : { glyph: "hit", n: it.foe.snaps, times: 1 }] };
   // An antimemetic field's price of the next card stands beside its move (table.tsx `withTaken`).
   if (turn?.field?.by !== uidOf(x.uid)) return own;
   return { unread: own?.unread ?? false, chips: [...(own?.chips ?? []), turn.field.next > 0 ? { glyph: "takes", n: turn.field.next, times: 1 } : { glyph: "takesNone", n: null, times: 1 }] };
@@ -305,7 +307,7 @@ export const FRAME_TAKE_OUT = "shop-take-out";
  * show and never whether the script reaches them (T7 r11: round 10's script named each card of each turn, the trunk's
  * tuning stopped it in its first turn, and 8 of this client's tests had no frame of the example to read).
  */
-export const EXAMPLE_SEED = 4181;
+export const EXAMPLE_SEED = 4182;
 /** The finds of synthesis 11's deck, on top of the starter. */
 export const EXAMPLE_FINDS: readonly KindKey[] = ["found_you", "steel_bars", "turn_it_up", "unboxing"];
 /** The seed of the opening's frames and of the fights entered one by one. */
@@ -441,12 +443,14 @@ function playBy(s: S, enough: (s: S) => boolean = () => false): S {
       if (l.action.t !== "play") continue;
       const r = step(g, s, l.action, { events: false });
       if (!r.ok) continue;
+      if (r.state.screen.screen === "over") continue;
       if (r.state.screen.screen !== "encounter") {
         pick = l.key;
         break;
       }
       if (r.state.screen.enc.pending !== null) continue;
-      const w = bestEnd(r.state).worth;
+      // What the card itself brings down on him (SCP-173) is dearer than a hit at the turn's end.
+      const w = bestEnd(r.state).worth - 40 * Math.max(0, s.run.hp - r.state.run.hp);
       if (w > best) {
         best = w;
         pick = l.key;

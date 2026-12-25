@@ -62,11 +62,11 @@ function palm(cut: Cut, { wound, thick }: Kind): void {
     const x = s * here[0]! * thick, fan = step(4, 23, down);
     // Four long bones stand out on its back with hollows between them, and the thumb's own at its side.
     let ribs = 0;
-    for (const at of knuckles) ribs = max(ribs, exp(-(((x / thick - at * mix(.42, 1, step(-2, PALM, down))) / 1.45) ** 2)));
-    const back = max(0, c), hole = wound ? (Math.hypot(x / thick, (down - WOUND.down)) / (WOUND.r * 1.5)) ** 2 : 9;
-    const dents = wound && c > 0 ? -2.2 * exp(-hole * 2.2) + 1.0 * exp(-((hole - 1) ** 2) * 4) : 0;
-    const k = end ? 0 : 1;
-    return [k * (x + 2.2 * thick * step(3, 12, down) * (1 - step(16, 27, down)) * max(0, s)), -down, k * (c * here[1]! * thick * (c < 0 ? .85 : 1) + back * (fan * (2.1 * ribs - 1.05) + dents))];
+    for (const at of knuckles) ribs = max(ribs, exp(-(((x / thick - at * mix(.42, 1, step(-2, PALM, down))) / 1.35) ** 2)));
+    const back = max(0, c), hole = wound ? (Math.hypot(x / thick, (down - WOUND.down)) / (WOUND.r * 1.16)) ** 2 : 9;
+    const dents = wound && c > 0 ? -7.4 * step(1.0, .5, hole) + 1.1 * exp(-((hole - 1.25) ** 2) * 5) : 0;
+    const k = end ? 0 : 1, web = 3.4 * step(24, 33, down) * (1 - ribs);
+    return [k * (x + 2.2 * thick * step(3, 12, down) * (1 - step(16, 27, down)) * max(0, s)), -down + web, k * (c * here[1]! * thick * (c < 0 ? .85 : 1) + back * (fan * (3.0 * ribs - 1.5) + dents))];
   }, (_u, _v, p) => { const k = step(5, -3, -p[1]); return [[OF.hand, 1 - k], [OF.wrist, k]]; }, {
     uv: [0, .86, 1, .08], coat: BONE,
     tint: (_u, v, p) => {
@@ -150,17 +150,18 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
       f.root.updateMatrix();
       f.root.matrixWorld.multiplyMatrices(f.root.parent!.matrixWorld, f.root.matrix);
       R.set(x, y, on.getWorldPosition(q).z - .35).applyMatrix4(basis.copy(f.root.matrixWorld).invert());
-    } else R.set(kind.low[0] * -.35, kind.high[1] * 1.9, -12);
+    } else R.set(0, kind.high[1] * 1.9, 0);
     // Shut in, it is let go of: the hand and what is under the elbow stay, and the rest is drawn up.
     lean.set(now[6]!, 1, now[7]!).normalize();
     q.subVectors(R, W).normalize();
     lean.multiplyScalar(1 - .42 * (1 - let_go)).addScaledVector(q, .42 * (1 - let_go)).normalize();
-    // As it is measured, all of it that goes out of its own room is left out.
-    E.copy(W).addScaledVector(lean, fresh ? min(kind.fore, (kind.high[1] - 8 - W.y) / lean.y) : kind.fore);
+    // As it is measured, and in a small picture of it, it ends where its own room does.
+    const small = fresh || on === null;
+    E.copy(W).addScaledVector(lean, small ? min(kind.fore, (kind.high[1] - 8 - W.y) / lean.y) : kind.fore);
     side.set(1, 0, 0);
     lay(fore, E, W, side, kind.fore);
     for (const b of [bend, wrist]) { b.position.copy(W); b.quaternion.copy(fore.quaternion).slerp(hand.quaternion, .5); }
-    if (fresh || let_go >= 1) { upper.position.copy(W); upper.scale.setScalar(.001); return; }
+    if (small || let_go >= 1) { upper.position.copy(W); upper.scale.setScalar(.001); return; }
     // The arm bows out a little on its way up, away from the middle of the room.
     q.copy(E).lerp(R, let_go);
     q.y += 14 * sin(PI * let_go);
@@ -231,7 +232,7 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
     const knuckle = bent.copy(W).addScaledVector(H, PALM * .9), drums = still ? 0 : calm * step(.42, .5, turn - n) * (1 - step(.86, .94, turn - n)) * (dice(n, 77 + own.feels) > .35 ? 1 : 0);
     DIGITS.forEach((g, k) => {
       const j = joints[k]!, thumb = k === 0, [one, two, three] = g.long, own_ = goal?.fingers[k] ?? 0, fan = g.turn * (thumb ? 1 : spread) + (thumb ? .22 * (spread - 1) : 0);
-      const root = j[0]!.copy(W).addScaledVector(side, g.at[0] * kind.thick).addScaledVector(H, -g.at[1] * kind.thick).addScaledVector(back, .4);
+      const root = j[0]!.copy(W).addScaledVector(side, g.at[0] * kind.thick).addScaledVector(H, -g.at[1]).addScaledVector(back, .2);
       const wave = still ? .1 * sin(k * 1.7) : .10 * sin(t * 1.9 - k * .8) * (1 - fist), curl = mix(shut + wave * (1 - fist), goal === null ? 0 : mix(.62, .12, own_), far) - .35 * draws;
       // As it hangs in the air: out along the hand, and shut toward its palm bone by bone.
       let a = (thumb ? .5 : .16) + curl * (thumb ? .75 : 1.12) + (goal === null ? 0 : -.25 * own_ * far), fromp = root;
