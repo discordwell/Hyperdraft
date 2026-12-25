@@ -15,3 +15,5 @@ player stumbles over it. One line each, the most-met first.
   Most are being painted anew one by one.
 - Without 3D the last pages are weak (she stands small, a fist over her face).
 - The wiki's planner for a run does not know that the first card offer shows only what the first fight has shown.
+- The small words that stand under RIDE ON the first times lie over the last card of a full hand.
+- In a phone's full hand the price or the star lies over her on about eleven cards; the counter 3/5 lies over its tile's picture.
