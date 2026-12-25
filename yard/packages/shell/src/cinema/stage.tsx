@@ -43,6 +43,8 @@ const LIES = {up:.22, narrow:.05, far:1.2, lands:.3};
 const ROLLS = 260;
 /** Whoever stands further right in the row stands nearer to the one who plays, by this much of the way between them, so that of two who stand close one is all before the other. */
 const ROW = .25;
+/** How far each line of a crowd (`StageFigure.line`) stands behind the one before it: more than one of them is deep. */
+const LINE = 1.4;
 
 /** Which figure the mouse is on, or null. A finger points at none: what it tapped last stays under it for the browser. */
 const pointedAt = ():string | null => matchMedia("(hover: hover)").matches ? document.querySelector(`[${ATTR.points}]:hover`)?.getAttribute(ATTR.points) ?? null : null;
@@ -224,7 +226,7 @@ export function makeStage(style:Cinema) {
         const does = director.toldOf(rig,stamp);
         const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? (now+rig.seed.phase*OWN_TIME)/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,(rig.dark ? .18 : pose.value)*(1-BEHIND.dark*past),act,director.awayAt(rig,stamp),force,does,blow.bend,director.heads(rig,stamp));
         if (style.clears) {
-          group.position.z = past > 0 ? -BEHIND.far : BEFORE*Math.max(does?.over ?? 0,rig.rolls === null ? Math.min(1,group.position.z*4) : 1) + ROW*Math.max(0,rig.slot.final()-width/2)*unit - LIES.far*(lies?.down ?? 0);
+          group.position.z = past > 0 ? -BEHIND.far : BEFORE*Math.max(does?.over ?? 0,rig.rolls === null ? Math.min(1,group.position.z*4) : 1) + ROW*Math.max(0,rig.slot.final()-width/2)*unit - LIES.far*(lies?.down ?? 0) - LINE*rig.line;
           group.position.y += BEHIND.up*past-NEARER.down*before;
           group.scale.multiplyScalar(1-BEHIND.small*past+NEARER.large*before);
         }

@@ -1120,7 +1120,7 @@ export type Layout = {
   readonly cage: Rect;
   readonly plate: Rect;
   /** `back`: it stands in the back rank of the spiders (shares.ts `inRanks`). */
-  readonly things: readonly (Placed & { readonly uid: number; readonly stand: ThingStand; readonly back?: true })[];
+  readonly things: readonly (Placed & { readonly uid: number; readonly stand: ThingStand; readonly back?: true; /** In the cage: its line in the crowd, the foremost 0 (shares.ts `cagedLines`). */ readonly line?: number })[];
   readonly fallen: readonly Placed[];
   /** The hand's band, the ends of the turn, the piles. */
   readonly hand: Rect;

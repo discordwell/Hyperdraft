@@ -1176,6 +1176,8 @@ export type StageFigure = {
    * scene while others are on their way is there with them. A scene that says it no more has it there at once. With motion off it stands there from the first. Absent: it walks in.
    */
   readonly comes?: number;
+  /** The how manieth line it stands in behind the foremost of a crowd (a full cage): all of it is drawn behind whoever stands in one before it. Absent: 0. */
+  readonly line?: number;
   /** How bright a fighter is drawn, 1 (absent) as its picture is: less for one out of the turn's work (a car that sits out). */
   readonly value?: number;
   /**

@@ -461,6 +461,8 @@ export type Rig = {
   art: string;
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   dark: boolean;
+  /** Its line in a crowd, the foremost 0 (`StageFigure.line`). */
+  line: number;
   /** With no keyline round it (`StageFigure.bare`). */
   bare: boolean;
   /** What it will strike with next (StageFigure.ready), or null; and the blow it had given last as that was said, for it stands ready only until it has struck, unless it has no other way to stand (`staysReady`). */
@@ -734,6 +736,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     kind,
     art: "",
     dark: false,
+    line: 0,
     bare: false,
     ready: null,
     staysReady: false,
@@ -1109,6 +1112,7 @@ export class Director {
     r.side = f.faces === "right" ? 1 : -1;
     r.dark = f.dark;
     r.bare = f.bare === true;
+    r.line = f.line ?? 0;
     if (r.ready !== (f.ready ?? null)) r.readyFrom = r.swung;
     r.ready = f.ready ?? null;
     r.staysReady = f.staysReady === true;
