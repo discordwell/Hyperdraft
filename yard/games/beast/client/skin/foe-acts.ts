@@ -251,31 +251,34 @@ const goesOver: FoeAct = { ms: GOES_OVER_MS, aim: "on", at: (t) => ({ own: min(1
 
 /**
  * SCP-939 comes for him through the air (2026-12-24): one spring over the cage, and a bite for each Loud card he played, and each lands by
- * itself. It comes down on its hind feet before him, both forepaws on his chest, and its jaws shut on his arm; it holds him so, throws
- * itself back off him, and goes the rest of the way low on all four, its head to him. From one blow to the next it only draws its head
+ * itself. It comes down with its hind feet on the top of the cage, for its way must not pass through the cage's front (asked for so,
+ * 2026-12-24), both forepaws on his chest, and its jaws shut on his arm; it holds him so, throws itself back off the cage, and goes the
+ * rest of the way low on all four, its head to him. From one blow to the next it only draws its head
  * back. Its limbs go by `own` (big/scp_939.ts): 0 to .5 there, .5 to 1 home. Regression (filmed, 2026-12-25): it hung in the air in one
  * stretched pose, there and back.
  */
 export const LEAPS = "leaps";
 const ARC = 0.34, REACHES = 0.72;
 /** How far short of his middle its own is with its paws on him, how high it springs, and how much of the way home it is thrown back before it is on its feet. */
-const ON_HIM = 0.62, SPRINGS_UP = 0.33, THROWN = 0.5;
+const ON_HIM = 0.62, SPRINGS_UP = 0.12, THROWN = 0.62;
+/** How high the top of the open cage is, which it stands on to get at him, in its heights. */
+const ON_CAGE = 0.285;
 /** How long after its last blow it is down on all four again, thrown back off him, in ms (at a desk the way home is 1010 of them, on a phone 910); from there it only goes backwards. */
-export const LEAPT_HOME = 460;
+export const LEAPT_HOME = 600;
 const leapsAt: FoeAct = {
   ms: 1000, aim: "him",
   at: (t, to, blows = { landed: 0, of: 1, next: 0 }) => {
     const there = to === null ? -2 : min(0, to.across + ON_HIM);
     if (t < 500) {
       const u = max(0, t / 500 - 0.26) / 0.74;
-      return { across: 0.05 * ease(t, 0, 120) * (1 - u) + there * u, up: leap(u, 0, 1, SPRINGS_UP), attack: ease(u, 0, 0.4), own: max(0.001, t / 1000) };
+      return { across: 0.05 * ease(t, 0, 120) * (1 - u) + there * u, up: ON_CAGE * ease(u, 0, 0.6) + leap(u, 0, 1, SPRINGS_UP), attack: ease(u, 0, 0.4), own: max(0.001, t / 1000) };
     }
     if (blows.landed < blows.of) {
       const back = swell(blows.next, 0.12, 0.5, 1);
-      return { across: there + 0.08 * back, attack: 1 - 0.4 * back, own: 0.5 - 0.085 * back };
+      return { across: there + 0.08 * back, up: ON_CAGE, attack: 1 - 0.4 * back, own: 0.5 - 0.085 * back };
     }
-    const off = ease(t, 560, 700), rest = ease(t, 720, 1000);
-    return { across: there * (1 - THROWN * off - (1 - THROWN) * rest), up: leap(t, 560, 730, 0.16), attack: 1 - ease(t, 560, 760), own: min(0.999, t / 1000) };
+    const off = ease(t, 555, 745), rest = ease(t, 800, 1000);
+    return { across: there * (1 - THROWN * off - (1 - THROWN) * rest), up: ON_CAGE * (1 - ease(t, 725, 800)) + leap(t, 560, 760, 0.05), attack: 1 - ease(t, 560, 760), own: min(0.999, t / 1000) };
   },
 };
 

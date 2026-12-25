@@ -326,11 +326,11 @@ const LEAPS: Way = {
   feet: [[-63, 45, 13, -.95, .15], [-56, 60, -13, -1.1, .1], [97, 47, 11, 1.4, 2], [88, 34, -11, 1.15, 1.7]],
   shoulders: [9, 10], tail: [.95, .2, 0, -.1, -.1], ears: [[1.2, .3, .3], [1.05, .36, .34]], shut: .25, grips: 0, round: 0,
 };
-/** On him: its hind feet on the floor before him, both forepaws on his chest, its jaws at his arm. */
+/** On him: its hind feet on the top of the cage, all of it leaning over to him, both forepaws on his chest and its jaws at his arm. */
 const ON_HIM: Way = {
-  hips: [2, -10, .80], loin: .1, back: .1, neck: -.04, nape: -.34, head: -.46, jaw: .72,
-  feet: [[-66, 92, 13, -1.15, .5], [-62, 80, -14, -1.15, .5], [44, 4.6, 13, .15, 0], [18, 4.6, -13, -.15, 0]],
-  shoulders: [9, 10], tail: [.9, .5, .4, .2, .1], ears: [[1.12, .42, .24], [.98, .5, .3]], shut: .2, grips: 0, round: 0,
+  hips: [6, -27, -.06], loin: -.05, back: .05, neck: .12, nape: .02, head: -.04, jaw: .8,
+  feet: [[-66, 19, 13, -1.05, .4], [-61, 10, -14, -1.05, .4], [49, 4.6, 13, .3, 0], [20, 4.6, -13, 0, 0]],
+  shoulders: [9, 10], tail: [1.15, .3, .1, 0, 0], ears: [[.86, .42, .26], [.74, .5, .32]], shut: .1, grips: 0, round: 0,
 };
 /** Off him again: it throws itself back with its legs under it, its jaws at him. */
 const SHOVES_OFF: Way = {
@@ -390,11 +390,11 @@ export const hunter: Build = kit => {
     toward(w, WAYS.faces, faces); toward(w, WAYS.hears, max(hears, min(1, 4 * springs * (1 - springs)))); toward(w, WAYS.springs, springs); // Its leap at him from the crouch to the floor again (foe-acts.ts `LEAPS`), or only how far it is into a blow.
     const o = mood.own, bitten = o > 0 ? ease(o, .455, .495) : 0;
     if (o > 0) {
-      toward(w, WAYS.springs, trip(o, 0, .06, .12, .2)); toward(w, WAYS.leaps, trip(o, .1, .2, .34, .46)); toward(w, WAYS.on, trip(o, .32, .46, .555, .62)); toward(w, WAYS.shoves, trip(o, .55, .62, .68, .76)); toward(w, WAYS.backs, trip(o, .68, .76, .92, 1));
+      toward(w, WAYS.springs, trip(o, 0, .06, .12, .2)); toward(w, WAYS.leaps, trip(o, .1, .2, .34, .46)); toward(w, WAYS.on, trip(o, .32, .46, .555, .62)); toward(w, WAYS.shoves, trip(o, .55, .61, .74, .81)); toward(w, WAYS.backs, trip(o, .74, .81, .93, 1));
       // Its jaws shut on him as the blow lands, and hold.
       if (o > .32 && o < .62) w[I.jaw]! *= 1 - .96 * bitten * (1 - ease(o, .55, .6));
       // Its paws press into him with its weight, and its head wrenches once.
-      const holds = bitten * (1 - ease(o, .55, .6)); w[I.head]! -= .10 * holds * sin(PI * min(1, (o - .495) / .055)); w[1]! -= 4 * holds;
+      const holds = bitten * (1 - ease(o, .55, .6)); w[I.head]! -= .10 * holds * sin(PI * min(1, (o - .495) / .055)); w[1]! -= 3 * holds;
     } else toward(w, WAYS.leaps, ease(blow, 0, .8)); toward(w, WAYS.lies, curls); toward(w, WAYS.shuts, fright);
     for (let i = I.ears; i < I.ears + 6; i++) w[i]! += (WAYS.faces[i]! - w[i]!) * heard;
     const calm = (1 - fright) * (1 - blow), idle = calm * (1 - mood.down), breath = sin(time * 1.7);
@@ -405,7 +405,7 @@ export const hunter: Build = kit => {
     go.put(B.pelvis, REST[0]![0] + w[0]!, REST[0]![1] + w[1]! + .5 * bob, 0, up(2));
     go.hang(B.loin, B.pelvis, up(I.loin)); go.hang(B.back, B.loin, up(I.back) - .012 * bob); go.hang(B.chest, B.back, 0);
     go.hang(B.neck, B.chest, up(I.neck) - .1 * abs(seeks), turns); go.hang(B.nape, B.neck, up(I.nape), turns); go.hang(B.head, B.nape, up(I.head) + .05 * sleeps, turns, .12 * seeks);
-    const bites = o > 0 ? 0 : blow * (1 - blow) * 4, backs = o > 0 ? trip(o, .70, .76, .96, 1) : 0;
+    const bites = o > 0 ? 0 : blow * (1 - blow) * 4, backs = o > 0 ? trip(o, .79, .83, .96, 1) : 0;
     // Going back low it steps: a foot that is down stays where it is.
     const walked = (foot: number): readonly [number, number] => { const c = ((mood.across * 1.9 + (foot === 0 || foot === 3 ? 0 : .5)) % 1 + 1) % 1; return c < .6 ? [19.5 * (1 - c / .3), 0] : [19.5 * ((c - .6) / .2 - 1), 13 * sin(PI * (c - .6) / .4)]; };
     const opens = w[I.jaw]! + .5 * bites + idle * .03 * (1 + breath) * (1 - sleeps) - .1 * sleeps + .06 * fright * sin(time * 31);

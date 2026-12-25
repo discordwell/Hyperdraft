@@ -54,12 +54,14 @@ function gashShapes(): NonNullable<typeof made> {
   made = { void_, rim };
   return made;
 }
+/** Out of the picture, and no larger than a point for whatever measures him. */
+const shuts = (hole: THREE.Object3D): void => { hole.visible = false; hole.scale.setScalar(1e-5); hole.position.set(0, 0, 0); };
 /** It stands on its own middle, its near edge to him, sized 0 until it opens. */
 function gash(): THREE.Group {
   const { void_, rim } = gashShapes(), all = new THREE.Group();
   const black = new THREE.Mesh(void_, new THREE.MeshBasicMaterial({ color: 0x010102, side: THREE.DoubleSide })), wet = new THREE.Mesh(rim, new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: .18, metalness: .1, side: THREE.DoubleSide }));
   all.add(black, wet);
-  all.visible = false;
+  shuts(all);
   return all;
 }
 
@@ -126,8 +128,8 @@ export function slick({ him, model, bones, rest, now, tall }: Wearing): OwnBones
       at.value.copy(p.at); up.value.set(0, Math.cos(POOL.leans), Math.sin(POOL.leans)).applyQuaternion(back); wide.value = POOL.wide * u * size;
       // ---- the hole: a slit first, then as wide as a card. It looks between him and us.
       const tall_ = soft((own.wall - .02) / .5), wide_ = soft((own.wall - .28) / .6);
-      hole.visible = own.wall > .03;
-      if (!hole.visible) return;
+      if (own.wall <= .03) { shuts(hole); return; }
+      hole.visible = true;
       hole.quaternion.copy(back).multiply(turn.setFromAxisAngle(UPWARD, GASH.turned));
       hole.scale.set(u * max(.04, wide_), u * max(.05, tall_) * (1 + .008 * sin(t * 1.7)), u);
       hole.position.set(-GASH.wide * wide_, 0, 0).applyAxisAngle(UPWARD, GASH.turned).add(EDGE.set(...GASH.at)).multiplyScalar(u).applyQuaternion(back).add(N("fist-1").at);

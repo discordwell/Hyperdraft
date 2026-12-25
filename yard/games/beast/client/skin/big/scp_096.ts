@@ -104,9 +104,9 @@ function round(p: Pose, by: number): Pose {
 /** How far round it sits: its back to the Beast, its side to us, and the turn the stage has in that (foe-acts.ts `sobs`). */
 const BACK = .58, SPUN = 2.35;
 /** How far the middle of it is from its hips then, to the right. */
-const ASIDE = -3;
+const ASIDE = 9;
 /** Where its head is as it sits, across and up from its place in the picture, and how many rings a sob sends out. */
-const HEAD = [6, 42] as const, SOBS = 4;
+const HEAD = [-6, 42] as const, SOBS = 4;
 /** How a sob goes through it, -1 to 1: three short ones and a long breath. */
 const sobbing = (t: number): number => { const r = (t % 3.4) / 3.4; return r < .62 ? sin(r / .62 * 6 * PI) * (1 - r) : -.5 * sin((r - .62) / .38 * PI); };
 
@@ -153,7 +153,7 @@ export const starved: Build = kit => {
     if (attack <= .02) [began, bounds, waits, lands] = [time, false, false, 0];
     else if (sobs < .5) {
       if (!bounds && goes < -.1) [bounds, lands] = [true, 0];
-      waits ||= bounds && attack > .95 && goes > -2.5;
+      waits ||= bounds && time - began > .28 && attack > .95 && goes > -2.5;
       if (!bounds) lands = 1;
       else if (lands > 0 || (waits && goes < -3) || time - began > .5) lands = min(1, lands + dt / .06);
       p = toward(toward(p, DRAWS, bounds ? min(1, attack * 1.5) : 0), STRIKES, lands * min(1.06, attack));
