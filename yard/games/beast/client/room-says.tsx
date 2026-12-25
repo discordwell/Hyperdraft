@@ -192,14 +192,15 @@ export function TalkAt(props: { readonly lines: readonly Said[]; readonly room: 
   const spots = scriptSpots({ him, her: null, room, clear: [], phone }), { px } = spots;
   const pair = props.lines.filter((x) => x.line.by === "player" || x.line.by === "keeper");
   const tall = pair.reduce((a, x) => a + sizeOf(x.line.text, px, spots.him.w).h + 10, 0);
-  const column: Rect = { ...spots.him, h: tall };
   const there = [...standing(m), ...cagedOf(m)], her = ruthIsThere(pageObs(m)) ? ruthStand(him) : null;
+  // Where Ruth stands beside him they end over her head. Regression (looked at 2026-12-25): on a phone her own line lay over her face.
+  const column: Rect = { ...spots.him, y: her === null ? spots.him.y : Math.max(room.y + 4, Math.min(spots.him.y, her.feet.y - her.height - tall)), h: tall };
   const bubble = (x: Said, from: SpotOf["from"] | "over" | "none", more: { readonly tail?: number; readonly name?: string } = {}): ReactNode => (
     <Bubble key={x.line.text} line={{ by: typeof x.line.by === "string" ? x.line.by : "thing", text: x.line.text }} since={x.since} px={px} from={from} {...more} onPress={props.onPress} />
   );
   return (
     <>
-      <div className="col" style={{ position: "absolute", left: spots.him.x, top: spots.him.y, width: spots.him.w, alignItems: "flex-start", gap: phone ? 4 : 8 }}>
+      <div className="col" style={{ position: "absolute", left: column.x, top: column.y, width: column.w, alignItems: "flex-start", gap: phone ? 4 : 8 }}>
         {pair.map((x, i) => (x.line.by === "player" ? bubble(x, "left") : bubble(x, her !== null && i === pair.length - 1 ? "over" : "none", { name: speakerName("keeper"), tail: her === null ? 0 : Math.max(10, her.feet.x - spots.him.x - 5) })))}
       </div>
       {props.lines.flatMap((x) => {
