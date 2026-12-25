@@ -38,14 +38,17 @@ function gives(n: number, last?: Last, also?: Also): number {
 }
 /** The reset that is there now: whole in every fight but this one. */
 export const clockGives = (es: EncSim): number => (isLast(es) ? gives(now(es).resets, now(es).last, now(es).also) + fullOf(es.run) - LIMIT : fullOf(es.run));
+/** The links he still adds before the next reset. */
+const toCome = ({ resets, left, last }: Fight): number => (last?.way === "chain" ? links(resets - 1).slice(1 + WINDOW - left).reduce<number>((a, b) => a + b, 0) : 0);
 /** What the next three give, if nothing more is struck off or broken: the links he still adds before the first of them are counted, and what was borrowed from it. */
-function nextThree(run: Pick<RunState, "relics">, { resets, left, last, also, owed }: Fight): readonly [number, number, number] {
-  const more = last?.way === "chain" ? links(resets - 1).slice(1 + WINDOW - left).reduce<number>((a, b) => a + b, 0) : 0;
+function nextThree(run: Pick<RunState, "relics">, s: Fight): readonly [number, number, number] {
+  const { resets, last, also, owed } = s, more = toCome(s);
   const own = fullOf(run) - LIMIT;
   return [Math.max(0, Math.max(0, gives(resets, last, also) - more) + own - owed), gives(resets + 1) + own, gives(resets + 2) + own];
 }
 /** The same for the page; null where he is not. */
 export const clockAhead = (state: GameState): readonly [number, number, number] | null => { const s = fightOf(state); return s?.last === undefined ? null : nextThree(state.run, s); };
+export const linksAhead = (state: GameState): number => { const s = fightOf(state); return s === null ? 0 : toCome(s); };
 
 /** As the last fight begins: whoever had to look for his basket is a tenth weaker for it. */
 export function opens(es: EncSim): void {
@@ -173,7 +176,7 @@ export const KRAMPUS: Readonly<Record<string, Way>> = {
     reach: (es) => { const basket = lastIs(es, "basket"); return basket !== null && basket.things.length > 0 && basket.out < MOST; },
     takes: (_, foe, amount) => Math.min(amount, foe.hp - 1),
     hit: (es, foe, _, lost) => { healEnemy(es, foe.uid, lost); if (lost >= GOOD) knockOut(es); },
-    traits: (es) => { const basket = lastIs(es, "basket"), n = basket?.things.length ?? 0; return [{ id: "things", name: "In the basket", says: `What a reset holds back goes in here, ${PIECE} to a piece. Each blow for ${GOOD} or more knocks one thing out, ${MOST} in a turn at most. A piece of your limit is yours again at once, a card comes back into your hand, and a light goes home and leaves you 1 of your limit.${alsoHits(es, "basket")}`, n }]; },
+    traits: (es) => { const basket = lastIs(es, "basket"), n = basket?.things.length ?? 0; return [{ id: "things", name: "In the basket", says: `What a reset holds back goes in here, ${PIECE} to a piece. Each blow for ${GOOD} or more knocks one thing out, ${MOST} in a turn at most. A piece of your limit is yours again at once, a card comes back into your hand, and a light goes home and leaves you 1 of your limit.${alsoHits(es, "basket")}`, n }, { id: "knocks", name: "Things you can still knock out this turn", says: `${MOST} in a turn at most, each with a blow for ${GOOD} or more.`, n: MOST - (basket?.out ?? 0) }]; },
   },
 };
 

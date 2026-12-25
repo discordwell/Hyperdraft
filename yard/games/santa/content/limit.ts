@@ -26,7 +26,7 @@ export { away, comes, paying, type Away, type Pays } from "./deeds.ts";
 export { livesAt, livesHere } from "./houses.ts";
 export { presses } from "./red.ts";
 export { cardsMore, fullOf } from "./things.ts";
-export { clockAhead, eachHits, tonight } from "./krampus.ts";
+export { clockAhead, eachHits, linksAhead, tonight } from "./krampus.ts";
 export { HAND, LIMIT, NAMED, SACK, TURNS, TURN_WORDS, WINDOW, fightOf, nightOf, turnNow, type Fight, type Night, type Turn } from "./night.ts";
 
 /** The limit is whole again: by the clock, less what was borrowed from it; or out of a present, which knows of no debt, and of which there may be `half`. */
