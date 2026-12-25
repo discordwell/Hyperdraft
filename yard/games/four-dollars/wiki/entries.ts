@@ -334,7 +334,7 @@ const RULES: Readonly<Record<string, string>> = {
   big_sal_masked: "You have met him before, without the mask. He gets up again after you have beaten him.",
   man_at_the_fire: "He looks like somebody you know. He answers for Old Tuesday, and the step asks for more.",
   the_wrong_one: "He looks like Janos Sabo, and what lands on one of them lands on both.",
-  ezra_lott: "Every turn he ties a tag on one of your relics, and it does nothing for the rest of the fight.",
+  ezra_lott: "As each turn ends he ties a tag on your newest relic, and it does nothing for the rest of the fight.",
   the_bailiffs_mover: "He came along to carry you out.",
   dedrick_loom: "He hits harder for each of your Exhausted cards that comes back to your hand.",
   night_sorter: "He gets up again when you have beaten him.",
