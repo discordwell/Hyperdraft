@@ -61,7 +61,8 @@ const act3 = {
     vice: { foes: [[0, K, 10, 4], [2, K, 10, 4]], mass: [6, -6], // a second Breaker comes behind the first: round the mass she swings at once and is away from both
       hard: { foes: [shell(0, K, 6, 6), shell(0, K, 6, -7), shell(3, K, 9, 4), shell(3, K, 9, -5)], mass: [9, 0] } }, // one on each side strikes in the same turn, twice, and the mass shuts the way ahead: one can be broken, and she turns from the other
   }, {
-    curtain: { foes: [[0, R, 9, -8], [1, R, 9, 7], [2, S, 9, 5]], mass: [8, 1] }, // her way ahead is shut and two lines are told across it: which way round?
+    curtain: { foes: [[0, R, 9, -8], [1, R, 9, 7], [2, S, 9, 5]], mass: [8, 1], // her way ahead is shut and two lines are told across it: which way round?
+      hard: { foes: [shell(0, R, 9, -8), [0, S, 7, -5], shell(1, R, 9, 7), shell(2, K, 9, 4), shell(4, C, -4, 0, 0)] } }, // and a Breaker, then a Chaser, wait on the way round
   }],
 }
 /** The three kinds of short fight. A short fight has no other name: what the map calls it is what the last page calls it (the lead, 23 December: it was Escorts here and Vanguard there). */
