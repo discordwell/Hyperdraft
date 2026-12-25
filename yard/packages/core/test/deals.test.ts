@@ -1,11 +1,11 @@
 // Deals (KEPT.md, ruling 16): when they are laid out, which three, and what is kept of them.
 
 import { describe, expect, it } from "vitest";
-import type { DealBook, Game, GameState, Profile } from "../src/index.ts";
+import type { DealBook, Game, GameState, Profile, Tunings } from "../src/index.ts";
 import { NEW_PROFILE, NO_DEALS, dealTable, parseDealBook, profileAfterRun, withDeals } from "../src/index.ts";
 
 const FIVE = Object.fromEntries(["a", "b", "c", "d", "e"].map((id) => [id, { name: id.toUpperCase(), face: `The gift of ${id}. Its catch.`, sets: {} }]));
-const base = { base: {} as never, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }] };
+const base: Tunings = { base: {} as never, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }] };
 const plain = { tunings: withDeals(base, FIVE) } as unknown as Game;
 /** A game that lays one out for a run lost in Act 3 on Hard. */
 const asks = { tunings: withDeals(base, FIVE, { lostIn: 3 }) } as unknown as Game;

@@ -1,13 +1,13 @@
 // Between two fights (KEPT.md): what a stop or a day off gives, what can be looked at, left and taken back.
 
 import { describe, expect, it } from "vitest";
-import type { BoardView, CardUid, CaseId, Game, GameState, HubOffer, Json, LeadDef, MapRules, RowScene } from "../../src/index.ts";
+import type { BoardView, CardUid, CaseId, Game, GameEvent, GameState, HubOffer, Json, LeadDef, MapRules, RowScene } from "../../src/index.ts";
 import { createCard, deckCards, legalActions, loseForRun, observe, step, takesBack } from "../../src/index.ts";
 import { lookClosedOffDuty, lookOffDuty } from "../../src/run/look.ts";
 import { noir } from "../../../content-noir/src/index.ts";
 import { game as onMap } from "../../../../games/stub-map/content/index.ts";
 import { game as scaffold } from "../../../../harness/scaffold/content/index.ts";
-import { changed, first, flat, keys, kindAt, press, start, withEconomy, withMap, withModule } from "../play.ts";
+import { changed, first, keys, kindAt, press, start, withEconomy, withMap, withModule } from "../play.ts";
 
 const game = noir as unknown as Game;
 const MAP = onMap.content.map!;
@@ -137,11 +137,11 @@ describe("what a fight leaves on the run", () => {
   // LN360: a card lost as the fight closed stayed in the deck. Rule 144: a card made for a fight is there for it alone.
   it("holds no card that was lost for the run as it closed, and none that was made for the fight", () => {
     const g = withModule(scaffold as unknown as Game, { run: { init: () => null, close: (es, _s, r) => (loseForRun(es, 1 as CardUid), r) } });
-    let told = flat([]), made = 0;
+    let told: readonly GameEvent[] = [], made = 0;
     let s = changed(start(g, 3), (x) => {
       if (x.screen.screen !== "encounter") throw new Error("no fight");
       x.screen.enc.enemies.forEach((e) => (e.hp = 1));
-      x.screen.enc.piles.discard.push((made = createCard(x.run, x.run.deck[1]!.card, 0, "encounter", "start")));
+      x.screen.enc.piles.discard.push((made = createCard(x.run, x.run.deck[1 as CardUid]!.card, 0, "encounter", "start")));
     });
     while (s.screen.screen === "encounter") ({ s, told } = press(g, s, keys(g, s).find((k) => k.startsWith("play")) ?? "endTurn"));
     for (const card of [1, made]) expect([s.run.deck[card as CardUid], told.filter((e) => e.e === "cardRemoved" && e.card === card).length]).toEqual([undefined, 1]);

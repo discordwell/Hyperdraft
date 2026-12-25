@@ -1,7 +1,7 @@
 // What the map tells before one goes (KEPT.md): what a stop pays, who waits at the end, what is still hidden, and when the run stands on it.
 
 import { describe, expect, it } from "vitest";
-import type { CaseDef, CaseId, Condition, Game, GameState, MapRules, MapStop, Profile, RunState } from "../../src/index.ts";
+import type { CaseDef, CaseId, Game, GameState, MapRules, MapStop, Profile, RowScene, RunState } from "../../src/index.ts";
 import { LAST_STOP, legalActions, makeMap, mapView, newRun, seed } from "../../src/index.ts";
 import { waitsAt } from "../../src/run/map.ts";
 import { game as onMap } from "../../../../games/stub-map/content/index.ts";
@@ -68,7 +68,7 @@ describe("what a stop pays is said before it is chosen", () => {
 
 // 2026-12-24: one could not prepare for a boss one had not met.
 describe("a map that tells who waits at its end", () => {
-  const scene = (id: string, is: boolean) => ({ id, act: 1 as const, row: 0, panels: [[{ when: [{ cond: "boss", case: WALL.id, is }] as readonly Condition[], panel: id, says: null }]] });
+  const scene = (id: string, is: boolean): RowScene => ({ id, act: 1, row: 0, panels: [[{ when: [{ cond: "boss", case: WALL.id, is }], panel: id, says: null }]] });
   const map: Partial<MapRules> = { last: { ...MAP.last, told: { ahead: [2] } }, scenes: [scene("his", true), scene("another's", false)] };
   const g = twoActs(map);
 
@@ -116,7 +116,7 @@ it("a map counts the hidden stops still ahead, not those on ways left behind", (
 
 // LN676: with one way on, a run walked into the next room and the map was not seen. 2026-12-19: so it did into the last fight, and into a rest
 // that mended nothing. 2026-12-23: a run that opens in a later act, on a fight of its own, was held on its map with no fight on the page.
-it.each<[string, MapRules["waits"], Partial<RunState>, string | null, Record<string, boolean>]>([
+it.each<[string, NonNullable<MapRules["waits"]>, Partial<RunState>, string | null, Record<string, boolean>]>([
   ["at every room but the act's first", ["rooms"], {}, "1a", { [LAST_STOP]: true, rest: true, fight: true, shop: true }],
   ["not at the act's first", ["rooms"], {}, null, { [LAST_STOP]: false, fight: false }],
   ["at the last fight, and at a rest with nothing to mend", ["last", "idle"], { hp: 50 }, "1a", { [LAST_STOP]: true, rest: true, fight: false, shop: false }],

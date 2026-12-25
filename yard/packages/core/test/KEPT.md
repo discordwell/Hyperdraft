@@ -48,6 +48,7 @@
 | 31 | What a card or a foe's move is said to do is what it does: no "Deal 0 damage", no "up to" where all is taken, and what a condition stops is said apart. | 2026-12-06, 12-12 to 12-19 | `words`, all |
 | 32 | One choice moves no roll that has nothing to do with it. | 2026-12-03 | `unrelated-rolls`, all |
 | 33 | A game whose folder names a client that is not there is refused by name. | 2026-12-08 | `manifest` "with %s is refused by name" |
+| 34 | What a module makes likelier for a run, a card or a keepsake, comes that much more often. | 2026-12-23 | `run/offered` "a thing its module makes likelier" |
 
 ## Rulings
 

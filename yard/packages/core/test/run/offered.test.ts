@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionCardDef, CardDef, CardId, Game, GameState, RelicDef, RelicId, RunState } from "../../src/index.ts";
-import { cardId, createCard, economyFaults, observe, rngKeys, rollCardOffer, rollFenceStock } from "../../src/index.ts";
+import { cardId, createCard, economyFaults, observe, rngKeys, rollCardOffer, rollFenceStock, rollRelics } from "../../src/index.ts";
 import { noir } from "../../../content-noir/src/index.ts";
 import { game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 import { changed, press, rewards, start, withEconomy, withModule } from "../play.ts";
@@ -63,8 +63,8 @@ describe("a keepsake", () => {
   });
   // 2026-12-22: the observation showed such a one with no words at all.
   it("with no words of its own is shown in those its module makes", () => {
-    const { text: _none, ...bare } = game.content.relics[RELICS[0]!]!;
-    const g = withModule({ ...game, content: { ...game.content, relics: { ...game.content.relics, [RELICS[0]!]: bare as RelicDef } } }, { relicText: () => "Its module's words." });
+    const { says: _none, ...bare } = game.content.relics[RELICS[0]!]!;
+    const g = withModule({ ...game, content: { ...game.content, relics: { ...game.content.relics, [RELICS[0]!]: bare } } }, { relicText: () => "Its module's words." });
     const o = observe(g, rewards(g, 1, [{ choice: "eliteRelic", options: RELICS.slice(0, 2) }])).screen;
     expect(o.view === "reward" && "options" in o.choice && JSON.stringify(o.choice.options[0])).toContain("Its module's words.");
   });
@@ -128,6 +128,24 @@ describe("a card", () => {
     const first = rewards(g, 2, [{ ...card, opening: true }], (run) => void (run.hp = run.maxHp - short));
     expect([said(first), paid(first, press(g, first, "skipCard").s)]).toEqual([undefined, { health: 0, gold: 0 }]);
   });
+});
+
+// 2026-12-23: nobody ever met both halves of a pair, for the second was one of forty. What leans an offer toward the deck:
+// a reward's card (`offerWeight`), and a keepsake or a card of the shop (`likelier`).
+it("a thing its module makes likelier comes that much more often, and where all weigh the same the run is offered what it was", () => {
+  const cards = Object.values(game.content.cards).filter((c) => c.type !== "junk" && c.rarity === "common").map((c) => c.id), [card] = cards, [relic] = BOSSES;
+  const leans = (n: number): Game => withModule(game, { offerWeight: (_g, _run, c) => (c === card ? n : 1), likelier: (_g, _run, thing) => (thing === card || thing === relic ? n : 1) });
+  const offers = (g: Game, n: number) => {
+    const { run } = start(g, n);
+    return { reward: rollCardOffer(g, structuredClone(run), rngKeys.offer("x" as never), "normal").map((o) => o.card), shop: rollFenceStock(g, run).cards.map((c) => c.offer.card), relics: rollRelics(g, run, rngKeys.bossRelics(1), [...BOSSES], 1, 0) };
+  };
+  const often = (g: Game): number[] => {
+    const all = Array.from({ length: 400 }, (_, n) => offers(g, n + 1));
+    return [all.filter((o) => o.reward.includes(card!)).length, all.filter((o) => o.shop.includes(card!)).length, all.filter((o) => o.relics.includes(relic!)).length];
+  };
+  const plain = often(game);
+  often(leans(5)).forEach((n, i) => expect(n, `${i}: ${plain[i]}`).toBeGreaterThan(plain[i]! * 2));
+  for (const n of SEEDS) expect(offers(leans(1), n)).toEqual(offers(game, n));
 });
 
 // 2026-12-22: things unlike one another, of which one is taken: work on the deck can be looked at and left.

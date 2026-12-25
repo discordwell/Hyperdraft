@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action, ActionCardDef, CardFace, Difficulty, Game, GameState, Op, RelicDef } from "../src/index.ts";
 import { cardId, legalActions, migrateSave, newRun, relicId, rollBelow, seed, step } from "../src/index.ts";
-import type { RngKey } from "../src/rng.ts";
+import type { RngKey } from "../src/rng-keys.ts";
 import { fixture } from "../../sim/test/contract/fixture.ts";
 import { noir } from "../../content-noir/src/index.ts";
 import { game as onMap } from "../../../games/stub-map/content/index.ts";
