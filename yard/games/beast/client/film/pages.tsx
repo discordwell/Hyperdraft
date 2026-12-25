@@ -109,6 +109,7 @@ export function FilmPages(props: {
             setLate(said);
             // The one before is gone, and what comes comes in over the blurred copy of itself.
             f?.draw([]);
+            if (over.current !== null) over.current.style.visibility = "hidden";
             began.current = { ...began.current, was: null };
           }
           return true;
