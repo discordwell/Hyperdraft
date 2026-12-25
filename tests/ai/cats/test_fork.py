@@ -25,15 +25,38 @@ from src.ai.cats.bot import Bot
 from src.ai.cats.port import PORT, CatsGame
 from src.ai.core.fork import fork, fork_for_seat, state_digest
 from src.engine import cats_core as C
-from src.server.models import CreateMatchRequest
+from src.server.models import CreateMatchRequest, PlayerActionRequest
 from src.server.modes import cats as cats_mode
 from src.server.routes.match import create_match
 from src.server.session import GameSession, session_manager
 from tests.ai.cats.seeded import game
-from tests.test_cats_softlock import _human_moves
 from tests.time_bounds import assert_fork_is_cheap, fork_cost
 
 MUTABLE = (list, dict, set, bytearray, CatsGame)
+PILES = ("pile_territory", "pile_nap", "pile_snack", "pile_attention")
+
+
+def _human_requests(cats: dict, human: str) -> list[PlayerActionRequest]:
+    """The human's candidate requests, in the order it tries them; none when it owes no move."""
+    if cats["game_over"]:
+        return []
+    if cats["phase"] == "claim":
+        if cats["current_trick"]["winner"] != "me":
+            return []
+        return [PlayerActionRequest(action_type="CATS_CHOOSE_PILE", player_id=human, pile_name=p) for p in PILES]
+    if (cats["phase"] == "pounce") != (cats["lead_player"] == "opponent"):
+        return []
+    return [PlayerActionRequest(action_type="CATS_PLAY_CARD", player_id=human, card_id=c["id"])
+            for c in cats["player"]["hand"]]
+
+
+async def _human_moves(session, human: str) -> bool:
+    """The human makes its move; False when it owes none or the server takes none of its requests."""
+    for request in _human_requests(session.get_client_state(human).cats, human):
+        ok, _ = await session.handle_action(request)
+        if ok:
+            return True
+    return False
 
 
 def after(i: int, decisions: int) -> CatsGame:

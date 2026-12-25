@@ -5,7 +5,7 @@ has the words).
 A card is asked for all the ways it can be cast. Of several the one that the least stands in the way of is told, the card
 as printed before any other; of what stands in its way, the first that a person would name: when, then the mana, then what
 else it costs, then what it would be aimed at. What the engine offers is never looked at here, and a test holds the two
-against each other (``tests/table/test_why_not.py``)."""
+against each other (``tests/table/test_what_is_told.py``)."""
 from __future__ import annotations
 
 import re
