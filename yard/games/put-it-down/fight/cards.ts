@@ -83,7 +83,7 @@ export const FIGHT_VERBS = {
   full: verb<W, Piano>({ run: (c, p) => c.full(p.e), words: (p) => `This turn ${of(p.e, (e) => `${his(e)} end`, "it")} is taken up again for nothing, however low it hangs`, worth: () => 10 }),
   letgo: verb<N, Piano>({ run: (c, p) => c.just("down", p.n), words: (p) => `This turn an end can hang ${p.n} rungs low for nothing`, worth: (p) => p.n * 3 }),
   more: verb<N, Piano>({ run: (c, p) => c.tips(p.n), words: () => "It is level again for nothing, and you may throw once more", worth: () => 8, makes: ["tip"] }),
-  push: verb<N & { readonly push: number }, Piano>({ aims: "foe", run: (c, p) => c.push(p.n, p.push), words: (p) => `Push one of them ${p.n} places inwards. Each place takes ${p.push} off him and off whoever he runs into`, worth: (p) => p.n * p.push * 0.4 }),
+  push: verb<N & { readonly push: number }, Piano>({ aims: "foe", run: (c, p) => c.push(p.n, p.push), words: (p) => `Push one of them: he slides ${places(p.n)} inwards. Each takes ${p.push} off him and off whoever he runs into`, worth: (p) => p.n * p.push * 0.4 }),
   boo: verb<N, Piano>({ aims: "foe", run: (c, p) => c.boo(p.n), words: (p) => `One of them lets go: this turn he slides at any slope, and each slide of his counts ${places(p.n)} more`, worth: (p) => 3 + p.n * 0.7 }),
   shake: verb<N, Piano>({ run: (c, p) => c.shake(p.n), words: (p) => `Everybody on it wants it ${p.n} less and lets go: this turn they slide at any slope`, worth: (p) => 2 + p.n * 0.7 }),
   soap: verb<N, Piano>({ run: (c, p) => c.just("soap", p.n), words: (p) => `This turn every slide counts ${places(p.n)} more`, worth: (p) => p.n * 1.6 }),

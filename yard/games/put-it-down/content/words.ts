@@ -34,7 +34,7 @@ export const VERBS = {
   spare: bends("spare", (n) => `Some keys break rungs of yours. After each fight up to ${n === 1 ? "1 of those is" : `${n} of those are`} whole again`, 4),
   beats: bends("beat", (n) => `A key that counts the times there was music in this fight counts each as ${n + 1}`, 6),
   brings: bends("brings", (n) => `A fight begins with ${n === 1 ? "a crate" : `${n} crates`} at each end`, 8),
-  rides: bends("skate", (n) => `It lies at one end. Whoever slides away from there rides it to the other end, and that counts ${n} places more`, 4),
+  rides: bends("skate", (n) => `It lies at one end. The next slide or push away from the last two places there, a crate's too, takes it to the other end and counts ${n} places more`, 4),
 };
 
 /**

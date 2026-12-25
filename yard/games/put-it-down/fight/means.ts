@@ -30,7 +30,7 @@ export function meansOf(f: Fight, uid: string): Means | null {
   // In the middle he weighs on neither end, whatever he does there.
   const his = halfOf(w.place) === null, end = towards(w);
   switch (w.plan.do) {
-    case "on": return w.fell === true && w.plan.end !== w.side && f.stay.across > 0 ? sign("walksround", w.weight, w.plan.end === 0) : kindOf(w).way === "jump" ? sign("runs", w.weight, w.plan.end === 0) : sign("geton", w.weight, w.plan.end === 1);
+    case "on": return w.fell === true && w.plan.end !== w.side && f.stay.across > 0 ? sign("walksround", w.weight, w.plan.end === 0) : kindOf(w).way === "jump" && w.plan.end !== w.side ? sign("runs", w.weight, w.plan.end === 0) : sign("geton", w.weight, w.plan.end === 1);
     case "play": return { ...sign("plays"), more: PLAYS };
     case "put": return sign("crate", KINDS["crate"]!.weight);
     case "tug": return sign("tugs", 1 + (his ? w.weight : 0));
@@ -48,13 +48,14 @@ const WILL = {
 } as const;
 /** How some of them get on again who fell off. */
 const BACK: Partial<Record<Way, string>> = {
+  play: "When the turn ends she gets on.",
   jump: "Runs round, and gets on at the other end when the turn ends.", put: "Gets on again here when the turn ends, and puts a crate on at the other end.",
 };
 /** What they are like while it tips. */
 const like = (f: Fight, w: Body): string => {
   if (hops(f, w)) return " Run somebody or a crate into him, or throw twice: he jumps the first throw of a turn, while somebody who is no boy sits here too.";
   if (kindOf(w).way === "rope" && w.place >= 0 && !letGo(f, w)) return ` Where it slopes more than ${CLINGS} he holds on by his rope.`;
-  if (asleep(f, w)) return " He is asleep: his own slide takes nothing off him, everything else does. Left alone he wakes.";
+  if (asleep(f, w)) return " He is asleep: no slide of his takes anything off him, nor does a push. Everything else does. Left alone he wakes.";
   return "";
 };
 export function willOf(f: Fight, uid: string): string {
@@ -70,6 +71,7 @@ function does(f: Fight, uid: string): string {
   if (w.hung === true) return "Hangs from this end and pulls. Pull the other one down and he is pulled up onto the lid; throw somebody off here and he is hit.";
   if (kindOf(w).way === "sleep" && w.plan.do === "walk") return "Goes three places towards the middle seat, and lies down on it.";
   if (w.fell === true && f.stay.across > 0 && w.plan.do === "on" && w.plan.end !== w.side) return `Walks round, and gets on at the other end ${f.stay.across > 1 ? "as soon as the piano is level" : "when the turn ends"}${kindOf(w).way === "put" ? ". When the turn ends she puts a crate on here too" : ""}.`;
-  if (w.place < 0 && w.plan.do === "on") return BACK[kindOf(w).way] ?? WILL.on;
+  // A boy who got out of the lift gets on where he stands.
+  if (w.place < 0 && w.plan.do === "on" && (kindOf(w).way !== "jump" || w.plan.end !== w.side)) return BACK[kindOf(w).way] ?? WILL.on;
   return settled(w) ? "Sits, and is as heavy as he gets." : WILL[w.plan.do];
 }

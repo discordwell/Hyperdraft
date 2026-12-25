@@ -229,7 +229,7 @@ export function Bar(props: Props & { readonly clear?: boolean }) {
       left={
         <>
           <BarItem glyph="health" n={`${whole}/${v.healthMax}`} valueOf="health" label={`Rungs: ${v.health} of ${v.healthMax}`} tip={{ title: `${v.health} of ${rungs(v.healthMax)}`, line: "How high both ends can still be lifted. A weight that nobody holds breaks one." }} />
-          <span data-runs={left === v.gold ? undefined : ""} style={{ display: "inline-flex", color: left === v.gold ? undefined : INK.lamp, transition: "color 160ms" }}><BarItem glyph="gold" n={clock(left)} valueOf={undefined} label={`${clock(v.gold)}, ${v.gold} minutes till noon`} tip={{ title: `${v.gold} minutes till noon`, line: `Each turn of a fight takes ${TURN_MINUTES}. At noon people come home, and every floor has one more of them.` }} /></span>
+          <span data-runs={left === v.gold ? undefined : ""} style={{ display: "inline-flex", color: left === v.gold ? undefined : INK.lamp, transition: "color 160ms" }}><BarItem glyph="gold" n={clock(left)} valueOf={undefined} label={`${clock(v.gold)}, ${v.gold} minutes till noon`} tip={{ title: `${v.gold} minutes till noon`, line: `Each turn of a fight takes ${TURN_MINUTES}. At noon people come home, and every floor after this one has one more of them.` }} /></span>
           {/* A cut-out is seen whole in its ring; the shell fills the ring with the middle of it. */}
           <style>{`[data-held] img { object-fit: contain !important; box-sizing: border-box; padding: 3px; }`}</style>
           {o.artifacts.map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}

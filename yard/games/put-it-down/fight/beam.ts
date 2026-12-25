@@ -346,6 +346,9 @@ export const strengthOf = (f: Pick<Fight, "stay" | "arms" | "hold">, e: End): nu
 export const SEAT = 4;
 export const timesFrom = (f: Pick<Fight, "stay">, place: number): number => (Math.abs(place - MID) < f.stay.seat ? SEAT : 1);
 
+/** Whether a slide that begins there takes the skateboard along: from the last two places of the end it lies at, away from it. */
+export const ridesFrom = (f: Pick<Fight, "skate">, place: number, dir: -1 | 1): boolean => (dir > 0 ? f.skate === 0 && place <= 1 : f.skate === 1 && place >= PLACES - 2);
+
 /** OTHER SIDE, PLEASE holds, and he fell off: he walks round. Whoever has got out of the lift did not fall. */
 const goesRound = (f: Fight, w: Body): boolean => f.stay.across > 0 && w.fell === true;
 /** Who fell off, and what he does about it when the turn ends: the caretaker hangs from that end and pulls, the boy runs round to the other one, and the rest get on where they fell. */
@@ -362,8 +365,7 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
   const end: End = dir < 0 ? 0 : 1;
   const lost: Record<string, number> = {};
   let far = 0;
-  // Whoever stands on the last two places of the end where the skateboard lies goes off on it.
-  const rides = f.skate === other(end) && (end === 1 ? w.place <= 1 : w.place >= PLACES - 2);
+  const rides = ridesFrom(f, w.place, dir);
   const further = furtherNow(f) + w.slick + (rides ? f.rules["skate"]! : 0);
   const each = Math.max(least, Math.abs(slope(f))), times = timesFrom(f, w.place) * (f.h[end] === 0 ? Math.max(1, f.just.floor) : 1), blow = blowOf(f, w), halved: Record<string, number> = {};
   /** Rounded up, so that nobody goes home by it alone. */

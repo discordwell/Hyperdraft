@@ -276,7 +276,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "lift-late", q: "Does it matter at the lift if I am late?", a: "Yes. If your minutes are used up, the lift begins with one more of them on the piano too. With a minute left it doesn't, and what is left over at the end is worth nothing.", also: ["should I save minutes for the lift", "is time left over good for anything at the end", "does noon make the last fight harder"] },
   ],
   "e:cage": [
-    { id: "cage-nobody", q: "Do I have to throw somebody to light squares at the cage?", a: "No. Each rung her end hangs low lights a square when the piano is level again, whether anybody slid or not.", also: ["can I just pull her end down if nobody slides", "does an empty pull count at the broken lift", "do squares light up when nobody falls off"] },
+    { id: "cage-nobody", q: "Do I have to throw somebody to light squares at the cage?", a: "No. Each rung her end hangs low lights a square when the piano is level again, whether anybody slid or not. But if you pull his end down while hers still hangs low, that takes hers up, and its rungs light none.", also: ["can I just pull her end down if nobody slides", "does an empty pull count at the broken lift", "do squares light up when nobody falls off"] },
   ],
 
   // ---- the way up ------------------------------------------------------------------------------------------------------------------------------------

@@ -4,7 +4,7 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, milder, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, slope, strengthOf, strike, tell, timesFrom, turnOver, wantIn } from "./beam.ts";
+import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, asleep, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, milder, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, ridesFrom, signOf, sing, slope, strengthOf, strike, tell, timesFrom, turnOver, wantIn } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
 import { CAGE, KINDS, MILD_TILL, STEEPER, TRIPS, behind, upper } from "./foes.ts";
 
@@ -124,6 +124,11 @@ export function comesTo(id: string, level: number, deck: readonly { readonly id:
   return null;
 }
 
+/** For how many places a push of `n` counts at most: from where the one stands who goes, with the skateboard where it takes him. One who is asleep loses nothing by it. */
+const mostPlaces = (f: Fight, uid: string, n: number): number => {
+  const all = targets(f, uid).map((w) => { const one = pushed(f, w)!; return asleep(f, one) ? 0 : (n + furtherNow(f) + one.slick + (ridesFrom(f, one.place, inward(w)) ? f.rules["skate"]! : 0)) * timesFrom(f, one.place); });
+  return all.length === 0 ? n + furtherNow(f) : Math.max(...all);
+};
 /** What a key of the hand comes to now: its sign and its number, for the key itself, and the same in words for whoever points at it. */
 export type Now = { readonly glyph: string; readonly n: number; readonly says: string };
 /**
@@ -134,7 +139,7 @@ export function nowOf(f: Fight, uid: string): Now | null {
   const { id, level } = cardOf(f, uid), paid = comesTo(id, level, f.cards);
   if (paid !== null) return { glyph: PAID[id] ?? "far", n: paid, says: `That is ${paid} now.` };
   for (const u of faceOf(f, uid).does as readonly { readonly v: string; readonly n: number; readonly push?: number; readonly per?: Per; readonly each?: number }[]) {
-    if (u.v === "push") return ((n) => ({ glyph: "hitBy", n, says: `That is up to ${n} now.` }))((u.n + furtherNow(f)) * Math.max(u.push!, Math.abs(slope(f))) * Math.max(1, ...targets(f, uid).map((w) => timesFrom(f, pushed(f, w)!.place))));
+    if (u.v === "push") return ((n) => ({ glyph: "hitBy", n, says: `That is up to ${n} now.` }))(Math.max(u.push!, Math.abs(slope(f))) * mostPlaces(f, uid, u.n));
     if (u.v === "heft") return ((n) => ({ glyph: "far", n, says: `That is ${n} places now.` }))(u.n * strengthOf(f, 0));
     if (u.v === "racket") return ((n) => ({ glyph: "note", n, says: `The next crate that falls off takes ${n}.` }))((f.stay.racket + u.n) * (f.made.music + 1 + f.rules["beat"]!));
     if (u.v === "heavy") return ((n) => ({ glyph: "heavy", n, says: `A hit by the heaviest of them counts ${n} times.` }))(Math.max(0, ...people(f).filter((w) => w.inside === undefined).map((w) => w.weight + u.n - 1)));

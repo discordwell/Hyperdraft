@@ -44,6 +44,13 @@ test("the number on a key is what it takes, whatever was played before it", () =
   expect(nowOf(f, "c3")!.n).toBe(400 - wants(act(f, "play:c3@w1"), "w1"));
 });
 
+// It said up to 12 where the boy would have lost 28: the skateboard was left out (a careful first reader, 12-25).
+test("and with the skateboard under him", () => {
+  const f = landing([7, 7], [["boy", 0, 400]], ["shove"]), on = { ...f, breath: [9, 9], skate: 0, rules: { ...f.rules, skate: 4 } } as Fight;
+  expect(nowOf(on, "c1")!.n).toBe(400 - wants(act(on, "play:c1@w1"), "w1"));
+  expect(nowOf(on, "c1")!.n).toBeGreaterThan(nowOf({ ...on, skate: 1 } as Fight, "c1")!.n);
+});
+
 test("whoever slides in a pull is one whose sign says that he does at that slope", () => {
   for (const { says, f, next } of played(5)) {
     if (!(next ?? "").startsWith("lift:")) continue;
