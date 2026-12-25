@@ -186,7 +186,7 @@ export function NextIn(props: { readonly line: NextLine; readonly at: CSSPropert
               <Kept out={out > i + 1} style={row}>{lot(l, z.head, true)}</Kept>
             </span>
           ))}
-          {rest > 0 && <span data-next-rest={rest}>+{rest}</span>}
+          {rest > 0 && <Kept out={out > nextThen.length} style={row}><span data-next-rest={rest}>+{rest}</span></Kept>}
         </span>
       </Strip>
     </span>

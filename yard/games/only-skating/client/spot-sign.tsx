@@ -6,7 +6,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { cardId, relicId } from "../../../packages/core/src/index.ts";
+import { relicId } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { cornerKey } from "../../../packages/shell/src/app/corner.ts";
 import { LIES_OVER } from "../../../packages/shell/src/app/held.ts";
@@ -330,8 +330,8 @@ const Ticked = (props: { readonly px: number }) => (
 );
 const Stroke = (props: { readonly size: Size }) => <span aria-hidden="true" style={{ width: 1.5, height: u(props.size.h * 0.55), background: "currentColor", opacity: 0.28, flex: "none" }} />;
 
-/** What of hers goes by the kinds a place favours, by name. */
-const READER = { part: game.content.relics[relicId(READS_KINDS.part)]!.name, card: game.content.cards[cardId(READS_KINDS.card)]!.name } as const;
+/** The part that goes by the kinds a place favours, by name. */
+const READER = game.content.relics[relicId(READS_KINDS.part)]!.name;
 /**
  * What a kind this place favours is good for: what the place gives for it, and what of hers goes by it, by its name.
  * Regression (2026-12-24, a fresh player): "which something of yours looks for" named nothing. (2026-12-25, by thumb) "The sign
@@ -341,7 +341,7 @@ export function favourLine({ bonus, kinds, readBy }: LineView["spot"], k: Kind):
   const first = kinds[0] === k, many = KIND_NAME[k].many;
   return [
     ...(bonus ? [GIVES[k]] : []),
-    ...(readBy.part && first ? [`Your plain cards are ${many} here: that's ${READER.part}.`] : readBy.card ? [`${READER.card} puts ${many} on the bar here.`] : readBy.part && !bonus ? [`This place favours ${many} too. ${READER.part} goes by the first.`] : []),
+    ...(readBy.part && first ? [`Your plain cards are ${many} here: that's ${READER}.`] : readBy.card !== null ? [`${readBy.card} puts ${many} on the bar here.`] : readBy.part && !bonus ? [`This place favours ${many} too. ${READER} goes by the first.`] : []),
   ].join(" ");
 }
 

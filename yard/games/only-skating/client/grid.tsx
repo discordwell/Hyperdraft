@@ -36,6 +36,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { parties } from "../bible/story.ts";
+import { BESIDE2 } from "../content/act2.ts";
 import { UNDER_PAYS } from "../content/act1.ts";
 import { game } from "../content/index.ts";
 import { wayOf } from "../content/keys.ts";
@@ -254,12 +255,14 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   const trick = key === null ? null : spotSays(key, reads.hard);
   const kinds = trick === null ? spotKindsOf(s, game, reads) : [];
   const helps = trick !== null ? trick.says : kinds.length === 0 ? null : `The spot helps ${kinds.map((k) => KIND_SAID[k]).join(" and ")} tricks: ${kinds.map((k) => `${KIND_SAID[k]} for ${KIND_GIVES[k]}`).join(", ")}.`;
+  // Where on Hard the next ones don't wait for the room to be empty: what no other room does to her is known before she goes in.
+  const beside = reads.hard && key !== null && rowOf(key)?.beside === true ? `With only one left, whoever is next steps in and hits you for ${BESIDE2}.` : "";
   const held = s.holds === undefined ? null : quitterOf(s.holds);
   const long = says.length > IN_TITLE;
   // A dark figure (stop-figure.tsx): a fight dealt only as she comes to it.
   const unmet = who === null && s.been === undefined && s.kind !== LAST_STOP && standsAt(s, mapGlyphs()[s.kind] ?? "")?.dark === true ? UNMET : "";
   const { name: _, been: __, ...marks } = s;
-  const line = [long ? `${capitalize(says)}.` : "", stopLine(one ? marks : s), who ?? unmet, held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, helps ?? "", ...left].filter((x) => x !== "").join(" ");
+  const line = [long ? `${capitalize(says)}.` : "", stopLine(one ? marks : s), who ?? unmet, held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, helps ?? "", beside, ...left].filter((x) => x !== "").join(" ");
   return { title: says === "" || long ? word : `${word}: ${says}`, line };
 }
 

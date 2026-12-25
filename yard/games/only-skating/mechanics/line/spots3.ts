@@ -51,6 +51,13 @@ const ledge = (hard: boolean): number => (hard ? 2 : 1);
 const THIRD = 3;
 const third = (hard: boolean): number => (hard ? 4 : 3);
 
+/**
+ * On Hard The Stairs of Old and Bad News can have a price tag too (priced.ts), in the place of what a landing costs there: one
+ * price in a room. Off. It goes on if our strongest player still wins more than 35 of 100 runs (docs/yard/only-skating/hard-round-3.md).
+ */
+const TWO_MORE: boolean = false;
+const tagged = (hard: boolean): boolean => TWO_MORE && hard;
+
 /** Twelve steps down cost her so much health, until she has landed more than she ever did. */
 const steps = (hard: boolean): number => (hard ? 6 : 4);
 
@@ -370,12 +377,13 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     worth: ({ es, s }) => (kindOf(es, "framer").some((uid) => framedBy(s, uid) !== undefined) ? 0.5 : 0),
   },
   "a3-blind": {
-    says: (h) => `Landing costs ${foretold(h)} health. Ride on without getting hurt: the Long Mask leaves.`,
-    rule: (h) => `He says you'll get hurt, and while he stands each landing costs you ${foretold(h)} health, unless it wins the fight. Prove him wrong: end your turn on a ride, and if none of their hits takes your health, he is out of the fight as your next turn begins. He reads at the back: no landing reaches him while a Footsore Trooper stands, nor runs on to him from one.`,
+    ...(TWO_MORE ? { priced: "grind" as const } : {}),
+    says: (h) => `${tagged(h) ? "" : `Landing costs ${foretold(h)} health. `}Ride on without getting hurt: the Long Mask leaves.`,
+    rule: (h) => `He says you'll get hurt${tagged(h) ? "" : `, and while he stands each landing costs you ${foretold(h)} health, unless it wins the fight`}. Prove him wrong: end your turn on a ride, and if none of their hits takes your health, he is out of the fight as your next turn begins. He reads at the back: no landing reaches him while a Footsore Trooper stands, nor runs on to him from one.`,
     more: "It counts when none of their hits takes your health. No landing reaches him while a Footsore Trooper stands.",
     name: "He gives up",
     thing: "letter",
-    sign: (h) => figure(null, [{ does: "out", n: "1" }, costs(foretold(h))]),
+    sign: (h) => figure(null, [{ does: "out", n: "1" }, ...(tagged(h) ? [] : [costs(foretold(h))])]),
     pays: [],
     allFight: true,
     turnStarts: ({ es, s }) => {
@@ -386,7 +394,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     gone: (at) => {
       if (kindOf(at.es, "seer").length === 0) lost(at);
     },
-    landCosts: ({ es }) => (kindOf(es, "seer").length === 0 ? null : { n: foretold(isHard(es)), says: `He said so: you lose ${foretold(isHard(es))} health.` }),
+    landCosts: ({ es }) => (tagged(isHard(es)) || kindOf(es, "seer").length === 0 ? null : { n: foretold(isHard(es)), says: `He said so: you lose ${foretold(isHard(es))} health.` }),
     out: ({ es }, uid) => kindOf(es, "deep_trooper").length > 0 && kindOf(es, "seer").includes(uid),
     stands: ({ es }, uid) => (kindOf(es, "seer").includes(uid) ? [...(kindOf(es, "deep_trooper").length > 0 ? [{ id: "at_back", name: "At the back", says: "No landing reaches him while a Footsore Trooper stands." }] : []), { id: "says_hurt", name: "Says you'll get hurt", says: "Ride on, and if none of their hits takes your health, he is out of the fight." }] : []),
     who: ({ es }) => kindOf(es, "seer").slice(0, 1),
@@ -551,17 +559,18 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     worth: ({ es }) => (theirs(es).length === 1 ? 0.6 : 0),
   },
   "a3-famous": {
-    says: (h) => `Beat your best landing at a plain fight. Until then landing costs ${steps(h)} health.`,
-    rule: (h) => `Once in the fight, land for more than your biggest landing at any ordinary fight of this run. It pays a Fix, for one of the cards you did it with. It is twelve steps down: until you have, each landing costs you ${steps(h)} health, unless it wins the fight. Whoever steps in has seen it all before: in your next turn a trick of the same kind as the one before it scores nothing.`,
-    more: "It has to beat your biggest landing at any ordinary fight, and Fixes one of the cards you did it with. A landing that wins the fight costs nothing.",
+    ...(TWO_MORE ? { priced: "hands" as const } : {}),
+    says: (h) => (tagged(h) ? "Beat your best landing at a plain fight, and one of its cards is Fixed." : `Beat your best landing at a plain fight. Until then landing costs ${steps(h)} health.`),
+    rule: (h) => `Once in the fight, land for more than your biggest landing at any ordinary fight of this run. It pays a Fix, for one of the cards you did it with. ${tagged(h) ? "" : `It is twelve steps down: until you have, each landing costs you ${steps(h)} health, unless it wins the fight. `}Whoever steps in has seen it all before: in your next turn a trick of the same kind as the one before it scores nothing.`,
+    more: (h) => (tagged(h) ? "It has to beat your biggest landing at any ordinary fight of this run." : "It has to beat your biggest landing at any ordinary fight, and Fixes one of the cards you did it with. A landing that wins the fight costs nothing."),
     name: "A new number",
     thing: "wall",
-    sign: (h, at) => figure(at === null || at.now.n === 0 ? null : `>${number(at.now.n)}`, [costs(steps(h))]),
+    sign: (h, at) => figure(at === null || at.now.n === 0 ? null : `>${number(at.now.n)}`, tagged(h) ? [] : [costs(steps(h))]),
     pays: [{ pays: "fix" }],
     allFight: true,
     arrives: seenBefore,
     opens: ({ s, now }) => void (now.n = s.record?.best ?? 0),
-    landCosts: ({ es, now }, landing) => (now.state === "open" && landing.deals <= now.n ? { n: steps(isHard(es)), says: `Twelve steps down: you lose ${steps(isHard(es))} health.` } : null),
+    landCosts: ({ es, now }, landing) => (!tagged(isHard(es)) && now.state === "open" && landing.deals <= now.n ? { n: steps(isHard(es)), says: `Twelve steps down: you lose ${steps(isHard(es))} health.` } : null),
     does: ({ es, s, now }, end) => {
       if (end.t !== "land" || end.landing.deals <= now.n) return null;
       const fixable = new Set(upgradable(es.game, es.run).map((c) => c.uid as number));

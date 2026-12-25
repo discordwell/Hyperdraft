@@ -119,8 +119,9 @@ export function swingsHere(es: EncSim, s: LineState, landing: Landing | null): S
 export const spotBeside = (es: EncSim, s: LineState): boolean => isHard(es) && here(es, s)?.row.beside === true;
 /** So many come at once, as a sentence goes on: "the next steps in", "the next two step in". */
 export const stepIn = (n: number): string => (n === 1 ? "the next steps in" : `the next ${numberWord(n)} step in`);
-/** How whoever is next, `n` of them, comes in, where the place has its own way, or null for as the room is cleared. */
-export const spotComes = (es: EncSim, s: LineState, n: number): string | null => (spotBeside(es, s) ? `With only one of them left, or none, ${stepIn(n)} as your turn ends.` : (here(es, s)?.row.comes ?? null));
+/** How whoever is next, `n` of them, comes in, where the place has its own way, or null for as the room is cleared. `goesOn`: her turn goes on after the landing (Double Set), and one that clears the room lets them in there and then. */
+export const spotComes = (es: EncSim, s: LineState, n: number, goesOn: boolean): string | null =>
+  spotBeside(es, s) ? (goesOn ? `With none of them left ${stepIn(n)} at once, and with only one left as your turn ends.` : `With only one of them left, or none, ${stepIn(n)} as your turn ends.`) : (here(es, s)?.row.comes ?? null);
 /** Whether what he then does goes by his place among them. */
 export const spotByPlace = (es: EncSim, s: LineState): boolean => here(es, s)?.row.byPlace === true;
 
@@ -370,10 +371,10 @@ export function spotMultiplies(es: EncSim, s: LineState): { readonly n: number; 
   return m === null || m.n === 1 ? null : m;
 }
 
-/** What the place adds to the line's multiplier here. */
-export function spotAdds(es: EncSim, s: LineState): number {
+/** What the place adds to the line's multiplier here, or did before the last `ago` tricks of the line. */
+export function spotAdds(es: EncSim, s: LineState, ago = 0): number {
   const at = openAt(es, s);
-  return at?.row.adds?.(at) ?? 0;
+  return at?.row.adds?.(at, ago) ?? 0;
 }
 
 /** Whether nobody closes in on a ride from here, and whether he is out of a landing's reach. */

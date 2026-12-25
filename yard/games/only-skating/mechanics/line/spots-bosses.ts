@@ -144,6 +144,8 @@ const floorSays = (hard: boolean, her: number): string => `Each trick marks his 
 export const CLOCK = { opens: 1, from: 2, per: { hard: 1, regular: 0.5 } } as const;
 /** The hour after this one: past twelve it is one again. */
 export const nextHour = (h: number): number => (h % 12) + 1;
+/** The hour it was so many tricks before this one. */
+const hourAgo = (h: number, tricks: number): number => ((((h - 1 - tricks) % 12) + 12) % 12) + 1;
 /** What it costs her as her turn ends at this hour. */
 const strikeAt = (h: number, hard: boolean): number => Math.ceil(h * (hard ? CLOCK.per.hard : CLOCK.per.regular));
 const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 : strikeAt(now.n, isHard(es)));
@@ -351,7 +353,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     boss: "town_clock",
     opens: ({ now }) => void (now.n = CLOCK.opens),
     joined: ({ now }) => void (now.n = nextHour(now.n)),
-    adds: ({ now }) => now.n,
+    adds: ({ now }, ago) => hourAgo(now.n, ago),
     // A landing uses the hour up, one in the middle of her turn too: once it has struck, the hand drops.
     ended: ({ now }, end) => {
       if (end.t !== "ride") now.on = [1];
@@ -488,7 +490,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     // What riding on under the pot costs her is heard from the dip itself, on the copy that prices the ride.
     hears: (_, heard) => {
       const dip = heard.find((h) => h.ev === LINE_EV.spotMoved && h.thing === DIPPED && h.at === "end");
-      return dip === undefined ? null : { n: dip.n, later: true, says: dip.told, mark: costs(dip.n) };
+      return dip === undefined ? null : { n: dip.n, later: true, says: dip.told, where: "in his pot", mark: costs(dip.n) };
     },
     attack: (at, uid, as) => (uid === cookOf(at) && noPots(at) && showing(at.es, uid) === CLEAVER ? { ...as, times: 2 } : null),
     acted: ({ es, now }, uid) => {

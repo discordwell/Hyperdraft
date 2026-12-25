@@ -9,7 +9,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { COLLECTION, DOWN, HAULS, LOOSE, PAST, PIECE, UP, bringsDown, doublesAll, falls, pieceHits, piecePast } from "../mechanics/line/spots-bosses.ts";
 import type { Bar, Kind, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
-import { PIECES, STANDS, STANDS_TALL, TALL, besideHim, overHer, pieceIs } from "./hung-at.ts";
+import { PIECES, STANDS_TALL, TALL, besideHim, overHer, pieceIs } from "./hung-at.ts";
 import { BOSS_COMES } from "./beats.tsx";
 import { Deed } from "./cost.tsx";
 import type { Stamp } from "./line.tsx";
@@ -77,7 +77,7 @@ export function Hung(props: { readonly trick: SpotTrickView; readonly then: Numb
 
 function Label(props: { readonly kind: Kind; readonly n: number; readonly past: number; readonly now: number; readonly comes: boolean; readonly l: Pick<FightLayout, "stage" | "foes">; readonly named: boolean; readonly phone: boolean }) {
   const { kind, n, now, comes, l, phone: p } = props, { stage } = l, is = pieceIs(kind, stage.w / stage.h, +besideHim(l));
-  const to = now === UP ? footOf(kind, l) : now === DOWN ? { x: is.stands, y: is.floor - (STANDS_TALL / STANDS) * is.stood } : { x: PIECES[kind].over, y: overHer(stage.w / stage.h) };
+  const to = now === UP ? footOf(kind, l) : now === DOWN ? { x: is.stands, y: is.floor - STANDS_TALL * is.stood } : { x: PIECES[kind].over, y: overHer(stage.w / stage.h) };
   const many = PIECE[kind].endsWith("s"), words = now === UP ? `Your first ${KIND_NAME[kind].one} brings ${many ? "them" : "it"} down on you ${falls(n, props.past, kind)}` : now === DOWN ? `${capitalize(doublesAll(kind))}.` : `${many ? "They come" : "It comes"} down on you ${falls(n, props.past, kind)}`;
   const tip = useTip({ title: `The ${PIECE[kind]}`, line: words }, { focusable: false });
   // His splash has the piece's hit in it already (cost.tsx): red on the piece says that it is one of those it is made of.

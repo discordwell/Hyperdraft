@@ -1856,6 +1856,8 @@ export class Director {
     if (r.wakes !== null) this.getUp(r, t);
     // It stands beside whom it strikes since the blow before.
     const there = b.there === true && !this.reduced && r.approach > 0 && r.lunge.at(t) > 0;
+    // What it swung is held out still, for this one to come of.
+    const out = b.there === true && b.swing === "sweep" && !this.reduced && r.swung?.shown !== undefined && t < r.swung.shown ? r.swung : null;
     r.hits = 0;
     r.coil = null;
     r.swung = null;
@@ -1887,7 +1889,7 @@ export class Director {
       if (this.reduced) return;
       if (r.using !== null && (this.byItself(r) || this.manned(r))) {
         const goes = t + (b.raises ?? 0) + beat.windUp / 2, lands = goes + beat.windUp / 2;
-        r.swung = { from: t, up: t + (goes - t) * (b.raises === undefined ? 1 : 0.7), goes, blow: lands, on: false, shown: lands + SHOWN_MS };
+        r.swung = { from: t, up: t + (goes - t) * (b.raises === undefined ? 1 : 0.7), goes, blow: lands, on: false, shown: lands + (b.holds ?? SHOWN_MS) };
         if (this.byItself(r)) return;
       }
       r.lunge.to(t, beat.windUp, 12 * this.scale(), ease.out);
@@ -1896,12 +1898,13 @@ export class Director {
     }
     const own = this.steps(r) || this.manned(r);
     if (r.throws === "sweep") {
-      this.sweepWindUp(r, t);
+      if (out === null) this.sweepWindUp(r, t);
       const at = Math.max(t, blow);
       const v = this.victim(r);
       const falls = b.flies === undefined ? null : Math.min(b.flies, (at - t) * SENT.share);
       if (b.sends !== undefined && v !== undefined && !this.reduced) this.fx.push({ kind: "sent", who: r.who, to: v.who, what: b.sends, ...(falls === null ? { t0: at - Math.min(SENT.ms, (at - t) * SENT.share), t1: at + SENT.stays } : { falls, t0: t, t1: at + SENT.lies }), lands: at });
-      if (own && !this.reduced && falls !== null) this.sendsOff(r, t, at - falls, STRIKES_MS, at);
+      if (out !== null) r.swung = { ...out, shown: at };
+      else if (own && !this.reduced && falls !== null) this.sendsOff(r, t, at - falls, STRIKES_MS, at);
       else if (own && !this.reduced) r.swung = { from: t, up: t + (at - t) / 2, goes: Math.max(t + (at - t) / 2, at - STRIKES_MS), blow: at, on: false };
       return;
     }
@@ -2283,6 +2286,8 @@ export class Director {
     // What it had of a way home is off.
     r.walk = null;
     r.homing = r.homeFrom = Number.NEGATIVE_INFINITY;
+    // What it held out for a blow still to come (`holds`) goes down as it sets out.
+    if (r.swung?.shown !== undefined) r.swung = { ...r.swung, shown: Math.min(r.swung.shown, t) };
     const from = r.lunge.at(t), lies = v.slot.final() - v.side * v.knock.final();
     const to = (lies + v.side * far * r.height - r.slot.final()) * r.side, stride = this.strideMs(r);
     // As many steps as so far takes, two at the least: with one more he trod on the spot, his feet across each other (filmed, 2026-12-24).
