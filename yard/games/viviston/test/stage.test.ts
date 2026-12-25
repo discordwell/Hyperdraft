@@ -3,6 +3,7 @@
 import { expect, test, vi } from "vitest";
 import { fightKeys } from "../client/engine.ts";
 import { rules } from "../client/fight/rules.ts";
+import type { Ev } from "../client/fight/seam.ts";
 import { PARTS } from "../content/cards.ts";
 import { step } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
@@ -49,6 +50,13 @@ test("while an act waits, only what can be done in the fight that is shown is of
   const s = board({ hand: ["longNose", "palm"], foes: ["picket"], crates: 3, turn: 1 }), after = step(K, s, "grab:a0:c0").state, as = (of: State) => keysOf(of).map((key) => ({ key: `f:${key}` }));
   const offered = fightKeys({ obs: { legal: as(s) }, legal: new Set(as(after).map((q) => q.key)) } as unknown as Parameters<typeof fightKeys>[0]);
   expect(offered.size).toBeGreaterThan(0); expect(keysOf(after).some((k) => !offered.has(k)), "something can be done only after it").toBe(true); for (const key of offered) expect(() => rules.tries(seen(s), key), key).not.toThrow();
+});
+
+// Regression (2026-12-24): the board gave up a turn that it held back itself, and it went by without a picture.
+test("a turn that waits for the ships of a new fight is played once they are there, however long that takes", async () => {
+  let falls = 0, at: number | null = null; const s = board({ hand: ["palm"], foes: ["picket"], wounds: { 2: 5 }, turn: 1 }), { stage, shows } = await page(s, { calm: false, falls: () => falls }), { state, events } = step(K, s, "end");
+  shows(s, { next: seen(state), played: { n: 1, key: "end", events: events as readonly Ev[] }, clock: () => at, legal: new Set() }); draw(150); expect([stage.awaits, stage.view?.turn]).toEqual([true, 1]);
+  falls = 9; draw(50); at = 0; draw(2); expect([stage.awaits, stage.busy, stage.view?.turn], "it is played").toEqual([false, true, 1]); stage.dispose();
 });
 
 // Regression (2026-12-23), every turn: a ship sinks as it is caught, and the next hand was let go of where it had just been. "There is nothing to hold here."

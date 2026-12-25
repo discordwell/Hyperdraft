@@ -152,6 +152,8 @@ beforeAll(() => {
     frozen(s);
     const r = step(K, s, key);
     if (events(r.events, "fuse")) fault("a turn that does not end", how());
+    // The players in fight/players.ts try their acts with nobody listening. A Throwing Iron never grew for them: the ships it hit were counted out of the events (found 2026-12-25).
+    if (text(step(K, s, key, true).state) !== text(r.state)) fault("an act nobody hears does something else", how());
     // Saved here and opened by another build, it is the same fight, and the same act does the same in it. Clearance on Hard lost "No hand can grab it this turn" by that, and a Lyrebird that came back its hull (found 2026-12-25).
     const opened = broughtUpFight(KINDS, JSON.parse(text(s)) as State);
     for (const f of s.foes) for (const { t } of f.acts) saved.add(`${f.kind} ${formIn(s, f)} ${t}`);
@@ -209,7 +211,7 @@ beforeAll(() => {
 describe("any fight", () => {
   for (const [kind, what] of Object.entries({
     "it throws": "no act that is offered throws, whoever plays it", "it is not sound": "nothing is there twice, held and not there, or less than nothing", "a turn that does not end": "no act sets off hooks without end",
-    "a saved fight opens as another": "a fight saved in the middle opens as it was", "the same act does something else": "the same state and act give the same fight, saved in between or not", "what she sees cannot be done": "every act can be tried on what she sees", "what she sees comes out differently": "an act that shows nothing comes to the same on what she sees",
+    "a saved fight opens as another": "a fight saved in the middle opens as it was", "the same act does something else": "the same state and act give the same fight, saved in between or not", "an act nobody hears does something else": "an act that a player only tries comes to the same as one that is done", "what she sees cannot be done": "every act can be tried on what she sees", "what she sees comes out differently": "an act that shows nothing comes to the same on what she sees",
     "a foe acts that does nothing this turn": "what does nothing this turn does nothing at all, not even what a caught one still does",
     "a caught foe acts": "what is caught when the turn is ended does not act that turn, but for what its own line says it does all the same",
     "the end of the turn is not as foretold": "the end of a turn is what was foretold", "the turn takes what was not foretold": "what the end of a turn takes from her was in the forecast", "the end of the fight is not as foretold": "a fight foretold as over is over", "a won fight does not pay what was foretold": "a won fight pays what was foretold, whichever way it was left", "the forecast hangs on hidden dice": "a forecast that says so of nothing hangs on nothing hidden",

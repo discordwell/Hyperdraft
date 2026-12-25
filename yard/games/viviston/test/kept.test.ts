@@ -28,6 +28,9 @@ describe("on the map", () => {
     // Whoever is locked up in it is still freed.
     expect(ahead(before("seenAndNotHeard", [WITH])).pays?.person).toEqual({ is: "person", id: "tam" });
   });
+  test("where more than one wreck can be left it is not said to pay nothing", () => {
+    for (const [group, people] of [["usualChannels", [WITH]], ["seenAndNotHeard", [WITH, "wiebke"]]] as const) expect(kept(group, people), group).toEqual({ by: WITH, all: false });
+  });
 });
 
 describe("how many parts a wreck shows", () => {
@@ -44,5 +47,10 @@ describe("after the fight", () => {
     const won = (people: readonly string[]): RunState => press(fighting("seenAndNotHeard", people, { hand: ["palm"], foes: [LAST], on: { a0: "f1" } }), "f:end");
     expect(won([]).asks.map((a) => a.ask)).toEqual(["wrecks", "aboard"]);
     expect(won([WITH]).asks.map((a) => a.ask)).toEqual(["aboard"]);
+  });
+  // Reported 2026-12-24: which wreck was not paid was not to be seen.
+  test("of two wrecks the larger pays, and the page is told of the smaller, and whose it is", () => {
+    const [ask] = press(fighting("seenAndNotHeard", [WITH], { hand: ["palm", "palm"], foes: [LAST], on: { a0: "f1" }, things: [{ kind: "wreck", n: 3, of: "greaser", in: "a1" }] }), "f:end").asks;
+    expect(ask).toMatchObject({ ask: "wrecks", wrecks: [{ foe: "seenAndNotHeard" }], kept: [{ foe: "greaser", by: WITH }] });
   });
 });

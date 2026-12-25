@@ -33,3 +33,14 @@ it.each([
   page.dark = false; covers(); travels.stands(TITLE); travels.turns(FIGHT, true); travels.stands(FIGHT); goes(3000);
   expect([travels.goes, travels.drawn]).toEqual([true, TITLE]); ends(); goes(2000); expect([travels.goes, travels.drawn]).toEqual([false, FIGHT]);
 });
+
+// Asked for so, 2026-12-24: a page that one goes back to stands finished, and nobody comes in again; Undo pressed once more than there is something to undo changes nothing in that.
+it("by a step a page plays as it comes; gone back to it stands, until something other than Undo is pressed there", async () => {
+  const presses: ((e: object) => void)[] = []; vi.stubGlobal("window", globalThis); vi.stubGlobal("location", { search: "" }); vi.stubGlobal("localStorage", { getItem: () => null }); vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("Element", El); vi.stubGlobal("addEventListener", (_: string, f: (e: object) => void) => presses.push(f)); vi.resetModules();
+  const { cameBy, opening, stands } = await import("../move/pace.ts"), press = (key: string): void => { for (const f of presses) f({ key }); }, plays = (): readonly boolean[] => [opening() > 0, !stands()];
+  cameBy({ back: false, jump: 0 }); expect(plays()).toEqual([true, true]);
+  cameBy({ back: true, jump: 1 }); press("z"); expect(plays()).toEqual([false, false]);
+  press("Enter"); cameBy({ back: true, jump: 1 }); expect(plays(), "the same page drawn again").toEqual([true, true]);
+  cameBy({ back: true, jump: 2 }); expect(plays()).toEqual([false, false]);
+});
