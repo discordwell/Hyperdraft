@@ -29,6 +29,8 @@ const LIT: CSSProperties = { boxShadow: "0 2px 0 var(--hot)" };
 const NOT_YET: CSSProperties = { opacity: 0.7 };
 const ON_STAMP: CSSProperties = { filter: "brightness(0)" };
 
+/** Under a kind, each trick of it that is asked. */
+const PIP = { w: 4, gap: 1 } as const;
 /** One feat: every trick it asks for, in his kind's order. */
 function Way(props: { readonly way: AskWay; readonly then: WayThen | undefined; readonly px: number }) {
   const { way, then, px } = props;
@@ -55,9 +57,9 @@ function Way(props: { readonly way: AskWay; readonly then: WayThen | undefined; 
                 <span style={{ display: "inline-flex", ...(way.pays ? ON_STAMP : all ? LIT : NOT_YET) }}>
                   <Glyph name={kindGlyph(k)} size={px} />
                 </span>
-                <span style={{ display: "flex", gap: 1 }}>
+                <span style={{ display: "flex", gap: PIP.gap }}>
                   {his.map((t, i) => (
-                    <span key={i} data-had={t.has} style={{ width: 4, height: 4, borderRadius: "50%", boxSizing: "border-box", border: "1px solid currentColor", ...(t.has || t.comes ? { background: "currentColor" } : {}), ...(t.comes ? wouldCome() : t.goes ? { opacity: 0.35 } : {}) }} />
+                    <span key={i} data-had={t.has} style={{ width: PIP.w, height: PIP.w, borderRadius: "50%", boxSizing: "border-box", border: "1px solid currentColor", ...(t.has || t.comes ? { background: "currentColor" } : {}), ...(t.comes ? wouldCome() : t.goes ? { opacity: 0.35 } : {}) }} />
                   ))}
                 </span>
               </span>
@@ -101,11 +103,15 @@ export function Asks(props: { readonly debt: Pick<FightMech["debt"]["owed"][numb
 /** The debt a Bailiff on the stage stands for, by his uid, or null. */
 export const debtOn = (mech: Pick<FightMech, "debt"> | null, uid: number): FightMech["debt"]["owed"][number] | null => mech?.debt.owed.find((d) => d.stands === uid) ?? null;
 
-/** How wide a debt's price stands with its signs `px` large, and how high. */
+/**
+ * How wide a debt's price stands with its signs `px` large, and how high. Regression (2026-12-25, Lord Alabaster with two
+ * Bailiffs on a phone): the four pips under a small sign are wider than it is, and the end of one price lay on the next.
+ */
 export function asksSize(debt: Pick<FightMech["debt"]["owed"][number], "ways">, px: number): Size {
-  const paying = debt.ways.filter((w) => w.pays), ways = (paying.length > 0 ? paying : debt.ways).map((w) => w.tricks.length), pips = (n: number): boolean => n > DRAWN_MOST;
-  const wide = (n: number): number => (pips(n) ? KINDS.length * px + (KINDS.length - 1) * Math.round(px / 3) : n * px + (n - 1) * 2) + 8;
-  return { w: ways.reduce((all, n) => all + wide(n) + 8, -8), h: px + 4 + (ways.some(pips) ? 5 : 0) };
+  const paying = debt.ways.filter((w) => w.pays), ways = (paying.length > 0 ? paying : debt.ways).map((w) => w.tricks), pips = (all: readonly unknown[]): boolean => all.length > DRAWN_MOST;
+  const under = (n: number): number => Math.max(px, n * (PIP.w + PIP.gap) - PIP.gap);
+  const wide = (all: (typeof ways)[number]): number => (pips(all) ? KINDS.reduce((w, k) => w + under(all.filter((t) => t.kind === k).length), (KINDS.length - 1) * Math.round(px / 3)) : all.length * px + (all.length - 1) * 2) + 8;
+  return { w: ways.reduce((all, way) => all + wide(way) + 8, -8), h: px + 4 + (ways.some(pips) ? 5 : 0) };
 }
 
 /** A Bailiff on the stage: the middle and the top of what he will do, and what his debt asks. */

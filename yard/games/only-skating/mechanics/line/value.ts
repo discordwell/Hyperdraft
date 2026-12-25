@@ -41,7 +41,7 @@ import { PART_ROWS, partKey } from "./parts.ts";
 import { partsAfter, receiverOf, velvetOf } from "./park.ts";
 import { landable, thingInReach } from "./payload.ts";
 import { closingHit, fallTakes, lineKeepsBlock, rideTakes } from "./ride.ts";
-import { spotBrings, spotNet, spotWorth } from "./spots.ts";
+import { spotBrings, spotNet, spotStays, spotWorth } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a foe's health (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
@@ -251,11 +251,19 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   v += takenOut(es, s);
   v += COIN_HP * spotWorth(es, s);
   v += callWorth(es, s, handFresh);
+  v += CARD_HP * staysNext(es, s);
   // A landing on her at 1 brings it out, and reads as no loss: without this a player who can live there rides for ever.
   v -= FOE_HP * inVelvet(es);
   // The same of one that falls and gets back up, and of whoever the place has still to bring in: Suet's next pot comes with a man.
   v -= FOE_HP * (toRise(es, s) + spotBrings(es, s));
   return Number.isFinite(v) ? v : 0;
+}
+
+/** The tricks the place has left in her hand, read once her turn is over: each a card more for the next, as far as a hand has room beside its draw. The one that waits for her is counted with that hand (`withWaiting`). */
+function staysNext(es: EncSim, s: LineState): number {
+  if (es.enc.phase === "player") return 0;
+  const { economy, tuning } = es.game.content;
+  return Math.min(economy.handCap - tuning.draw, spotStays(es, s).filter((uid) => uid !== s.company.waits?.uid).length);
 }
 
 /** What one card's clauses for a moment are worth as it comes, in foe health. */
@@ -276,18 +284,12 @@ function companyGives(es: EncSim, s: LineState): number {
   return companyWorth(es, s, before, w, fightsAhead(es)) + waitsWorth(es, s, w);
 }
 
-/** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper, the worms and whoever threw one out did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
+/** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper and the worms did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
 function takenOut(es: EncSim, s: LineState): number {
   const coin = (s.paid === 0 ? 0 : -COIN_HP * s.paid) + (noCompany(s.company) ? 0 : companyGives(es, s));
   if ((s.lost ?? []).length === 0) return coin;
   const left = Object.values(es.run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0 }));
-  // A card that only lost its Fix is in the deck still: it was there Fixed.
-  const had = [...left];
-  for (const x of s.lost) {
-    if (x.stays === true) had.splice(had.findIndex((c) => c.card === x.card && !c.upgraded), 1);
-    had.push(x);
-  }
-  return coin + fightsAhead(es) * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, had));
+  return coin + fightsAhead(es) * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, [...left, ...s.lost]));
 }
 
 // ---- progress ---------------------------------------------------------------------------------------------------------
