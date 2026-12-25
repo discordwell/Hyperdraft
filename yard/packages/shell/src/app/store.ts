@@ -1405,7 +1405,7 @@ export class Store<G extends GameShape> {
   }
 
   /** The tuning a run with no deal plays: the new-run page's choice. */
-  withoutDeal(difficulty: Difficulty): string | null {
+  withoutDeal(difficulty: Difficulty = "hard"): string | null {
     return this.grown(difficulty) ?? this.oldChoice();
   }
 
