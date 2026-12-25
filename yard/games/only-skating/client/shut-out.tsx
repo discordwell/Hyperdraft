@@ -44,7 +44,7 @@ export type PileShuts = { readonly glyph: GlyphName; readonly n: number; readonl
 export function PileTag(props: { readonly of: PileShuts; readonly f: number; readonly low?: boolean }) {
   const { of, f } = props, size: CSSProperties = { width: u(f), height: u(f) };
   return (
-    <span data-shuts={of.n} {...(of.sure ? { "data-sure": "" } : {})} aria-hidden="true" className="display" style={{ position: "absolute", left: "50%", top: props.low === true ? "100%" : 0, transform: `translate(-50%, ${props.low === true ? -14 : -62}%) rotate(-4deg)${of.sure ? " scale(1.18)" : ""}`, display: "inline-flex", alignItems: "center", gap: u(f * 0.12), padding: `${u(1)} ${u(f * 0.24)}`, fontSize: u(f), lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 1, ...notYet(of.sure ? "will" : "may") }}>
+    <span data-shuts={of.n} {...(of.sure ? { "data-sure": "" } : {})} aria-hidden="true" className="display" style={{ position: "absolute", left: "50%", top: props.low === true ? "100%" : 0, transform: `translate(-50%, ${props.low === true ? -14 : -62}%) rotate(-4deg)${of.sure ? " scale(1.18)" : ""}`, display: "inline-flex", alignItems: "center", gap: u(f * 0.12), padding: `${u(1)} ${u(f * 0.24)}`, fontSize: u(f), lineHeight: 1, whiteSpace: "nowrap", zIndex: 1, ...notYet(of.sure ? "will" : "may") }}>
       <Glyph name="turns" style={{ ...size, opacity: 0.8 }} />
       <Glyph name={of.glyph} style={size} />
       {of.n}

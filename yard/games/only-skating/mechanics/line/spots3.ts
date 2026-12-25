@@ -195,7 +195,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     thing: "ledges",
     sign: (h, at) => {
       const n = at === null ? 0 : tricksOf(at.s).length;
-      const off = n === 0 ? 1 : Math.abs(n - LEDGES);
+      // With nothing in the line, what each one is; plain cards alone are a line too, and six short.
+      const off = at === null || at.s.cards.length === 0 ? 1 : Math.abs(n - LEDGES);
       return figure(`${n}/${LEDGES}`, off === 0 ? [] : [costs(off * ledge(h))], { bad: n > LEDGES });
     },
     skips: noTrick,
