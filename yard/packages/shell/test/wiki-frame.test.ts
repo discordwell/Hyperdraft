@@ -1,6 +1,7 @@
 // The parts of the wiki's frame that decide something: where a name and an answer stand, what a foe's next turns are, what is
 // lit on a page and as what, and where the page itself stands meanwhile.
 
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardEntry, Entries, FightRow, FoeEntry, TurnSign } from "../../wiki/src/entries.ts";
@@ -14,12 +15,13 @@ import { costOf, pageWide } from "../src/wiki/frame/pages/cards.tsx";
 import { unstopped } from "../src/wiki/frame/pages/foes.tsx";
 import { namedAs, namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
 import { ENTRIES } from "../src/wiki/entries.ts";
-import type { LitThing } from "../src/wiki/lit.ts";
+import type { LitKind, LitThing } from "../src/wiki/lit.ts";
 import { cardsIn, moreLit, pilesIn, standsAt, standsIn, together } from "../src/wiki/lit.ts";
-import { readOn } from "../src/wiki/lit-read.ts";
+import { kindOf, readOn } from "../src/wiki/lit-read.ts";
 import { reading } from "../src/wiki/frame/state.ts";
 import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
-import { ROOM, holeOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
+import { textFactor } from "../src/theme/text.ts";
+import { ROOM, holeOf, railOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
 import type { WikiState } from "../src/wiki/store.ts";
 import { planSheet } from "../src/wiki/Planned.tsx";
 import { overShelf } from "../src/wiki/frame/Root.tsx";
@@ -268,6 +270,19 @@ describe("the page under the wiki", () => {
     expect(desk.w * small.k).toBeCloseTo(104);
   });
 
+  // Regression (a stranger on a phone, 2026-12-24): the names on the shelf stayed small at Largest, for the longest of them filled it.
+  it.each([["desk", { w: 1440, h: 900 }], ["phone", { w: 844, h: 390 }]] as const)("has a shelf as much wider as the words are larger, the page beside it and its hole in the middle, on a %s", (form, box) => {
+    const at = (text: string | null) => (vi.stubGlobal("document", { documentElement: { getAttribute: () => text } }), { rail: railOf(form), table: stoodBack("table", box, form), hole: stoodBack("rail", box, form) });
+    const [normal, largest] = [at(null), at("largest")];
+    vi.unstubAllGlobals();
+    expect([normal.rail, largest.rail / normal.rail]).toEqual([ROOM[form].rail, expect.closeTo(textFactor("largest"))]);
+    for (const { rail, table, hole } of [normal, largest]) {
+      const wide = box.w * hole.k;
+      expect([table.x >= rail, table.x + box.w * table.k <= box.w, Math.abs(hole.x - (rail - hole.x - wide)) < 0.01]).toEqual([true, true, true]);
+    }
+    expect(largest.hole.k).toBe(normal.hole.k);
+  });
+
   const el = (x: number, y: number, w: number, h: number, isConnected = true) => ({ isConnected, getBoundingClientRect: () => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h }) }) as unknown as Element;
   const page = { left: 100, top: 50, width: 800 };
 
@@ -310,6 +325,36 @@ describe("the page under the wiki", () => {
     expect(together(edges(0, 0, 200, 200), edges(20, 210, 160, 40), 24)).toBe(true);
     expect(together(edges(0, 0, 200, 200), edges(20, 260, 160, 40), 24)).toBe(false);
     expect(together(edges(0, 0, 200, 200), edges(210, 0, 200, 200), 24)).toBe(false);
+  });
+});
+
+describe("the run's map under the wiki", () => {
+  /** Where it leads, its name, the stop it is, what it is where it is none, what can be read on it, its box and how large its name is written. */
+  type Row = readonly [to: string, name: string, stop: string, kind: LitKind, says: string, x: number, y: number, w: number, h: number, tagW: number, tagH: number];
+  type Map_ = { readonly game: string; readonly form: "desk" | "phone" | "small"; readonly k: number; readonly room: readonly [number, number]; readonly things: readonly Row[] };
+  // Both games' maps in Act 1 as they were lit on 2026-12-24, in px as drawn: a desk of 1728 by 934, phones of 844 by 390 and 667 by 331.
+  const MAPS = JSON.parse(readFileSync(new URL("./fixture/lit-maps.json", import.meta.url), "utf8")) as readonly Map_[];
+
+  // Regression (the coordinator, 2026-12-24, both games' maps): on a phone every stop was lit and none but the foes' said what it is,
+  // one of those three times; and on the desk STARVING WOLF lay over the sign of the Stall under it.
+  it.each(MAPS.map((m) => [`${m.game}, ${m.form}`, m] as const))("has no stop and nobody by it without a name, and no name over a stop's sign or another name: %s", (_, { form, k, room, things }) => {
+    const seen = new Set<string>();
+    const all = things.map(([to, name, stop, was, says, x, y, w, h, tagW, tagH], i) => {
+      const kind = stop === "" && !to.startsWith("e:") ? was : kindOf({ to, w: w / k, h: h / k, face: false, stop: stop !== "", fights: false }, form === "desk" ? "desk" : "phone"), as = namedAs({ to, kind }, i);
+      const tag = tagOf({ to, kind, wears: says }, name, seen.has(as), undefined);
+      seen.add(as);
+      return { name, stop, kind, says, of: box(x, y, w, h), tag, size: { w: tagW, h: tagH } };
+    });
+    const tags = all.filter((t) => t.tag !== null).sort((a, b) => Number(b.kind === "foe") - Number(a.kind === "foe")), stops = all.filter((t) => t.stop !== ""), named = all.filter((t) => t.stop !== "" || t.kind === "foe");
+    expect(stops.length).toBeGreaterThan(10);
+    expect(named.filter((t) => !t.says.includes(t.name) && !tags.some((n) => n.tag === t.name)).map((t) => t.name)).toEqual([]);
+    expect(tags.map((t) => t.tag)).toEqual([...new Set(tags.map((t) => t.tag))]);
+    const signs = all.filter((t) => t.tag === null && t.kind !== "thing").map((t) => t.of);
+    const at = namesAt(tags.map((t) => ({ ...t.size, of: t.of, foe: t.kind === "foe", ...(t.stop === "" ? {} : { stop: true as const }) })), signs, { w: room[0], h: room[1] }, stops.map((t) => t.of)).map((p, i) => ({ ...p, ...tags[i]!.size }));
+    // Where the stops stand close their edges are all the room there is: a sign is the middle of its stop.
+    const signOf = ({ x, y, w, h }: (typeof stops)[number]["of"]) => box(x + 0.15 * w, y + 0.15 * h, 0.7 * w, 0.7 * h);
+    expect(at.flatMap((name, i) => stops.filter((t) => meets(name, signOf(t.of))).map((t) => `${tags[i]!.tag} over ${t.name} ${t.stop}`))).toEqual([]);
+    expect(at.flatMap((name, i) => at.flatMap((other, j) => (j > i && meets(name, other) ? [`${tags[i]!.tag} on ${tags[j]!.tag}`] : [])))).toEqual([]);
   });
 });
 

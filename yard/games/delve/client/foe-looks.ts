@@ -190,6 +190,12 @@ export const JOB_DONE = "job-done";
 /** The blow that fells the last foe of a fight, and that he is down and the fight won, `n` ms on (2026-12-23). */
 export const LAST_BLOW = "last-blow";
 export const FIGHT_WON = "fight-won";
+/**
+ * How a board of the lesson is won, ms at Normal: the first of the next board sets out so long after the last blow, as whom it
+ * felled comes down on the ground (skin/stage.ts `callsNext`), each other so much after him; and the mark at the top fills so
+ * long after the chime, so that the next board opens as he stands.
+ */
+export const NEXT_COMES = { after: 290, apart: 90, seen: 160 } as const;
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
 /**
@@ -217,6 +223,12 @@ export const KING_CRASHES = "king-crashes";
  * it is open, his staff is down on the sill, he sets out, and he is in his place (ms after his cue starts), a step of his in between every `step`.
  */
 export const KING_COMES = "king-comes";
+/**
+ * The Adder comes up at the left end of her row and over it to its place (skin/adder-comes.ts): its head is there, it turns to
+ * her between two times, and it is still (ms after its cue starts). The turn goes on after `waits` of it, as while any foe walks in.
+ */
+export const ADDER_COMES = "adder-comes";
+export const SLIDES = { there: 620, turns: [540, 720], ms: 800, waits: 350 } as const;
 /**
  * What goes before a boss (2026-12-23, as asked: "Find your own length"; under the ground quiet is no silence, it is a drip and
  * grit that trickles, and then even that stops): the act's music goes, water drips, small stones run down where he will stand, the last

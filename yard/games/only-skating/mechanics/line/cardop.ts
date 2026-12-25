@@ -13,7 +13,7 @@
 import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, addBlock, cloneState, createLog, defOf, emitMech, encSim, faceOf, loseForRun, playCard, pushEffect, redrawPiles, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { bailiffsCalled, blessingWorks } from "../state.ts";
-import type { ActKey, CardLine, Clause, Idle, Kind, LineState, LineView, Reader } from "../types.ts";
+import type { ActKey, Bar, CardLine, Clause, Idle, Kind, LineState, LineView, Reader } from "../types.ts";
 import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
@@ -51,6 +51,9 @@ function dataOf(es: EncSim, uid: CardUid): { readonly d: CardLine; readonly tier
   const d = cardLineOf(es.game, defOf(es.game, es.run, uid));
   return d === null ? null : { d, tier: es.run.deck[uid]!.tier };
 }
+
+/** What a card puts on the bar where she skates now, or null for one that is no card of the line. What is roped off goes by it (`lineCanPlay`), and what will be (`shuts.ts`). */
+export const putsHere = (es: EncSim, s: LineState, uid: CardUid): Bar | null => ((at) => (at === null ? null : symbolsHere(es, s, at.d, at.tier)))(dataOf(es, uid));
 
 /** The kind of trick that scores nothing now: one the place has stopped up (`spotStops`), or on a heckled turn the last trick's in the line; null where nothing is stale. */
 export function staleKind(es: EncSim, s: LineState): Kind | null {
@@ -313,7 +316,7 @@ export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardF
   const at = dataOf(es, card);
   if (at === null) return es.run.deck[card] === undefined || defOf(es.game, es.run, card).type === "habit" ? null : idle(es, s, card, face);
   const off = s.ropedOff ?? "grind";
-  if (s.roped && symbolsHere(es, s, at.d, at.tier)[off] > 0) return `Roped: no ${KIND_WORD[off].many} this turn.`;
+  if (s.roped && putsHere(es, s, card)![off] > 0) return `Roped: no ${KIND_WORD[off].many} this turn.`;
   if (isPony(es.game) && s.tricksThisTurn > 0 && printsNow(es, s, card)) return ONE_A_TURN;
   if (skinned(es) && printsNow(es, s, card)) return NO_SKIN;
   return null;

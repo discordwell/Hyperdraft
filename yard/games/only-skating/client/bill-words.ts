@@ -35,6 +35,13 @@ export function partLine(p: BillPart): string {
   }
 }
 
+/** A fall and what it costs, with why: one hit while she rides takes a Grip, and she has none. */
+export function fallLine(parts: readonly BillPart[]): string {
+  const falls = parts.find((p) => p.why === "falls")?.n ?? 0, energy = parts.find((p) => p.why === "energy"), less = energy?.usual === undefined ? 0 : energy.usual - energy.n;
+  const costs = [...(falls > 0 ? [`${falls} health`] : []), ...(less > 0 ? [less === 1 ? "an energy" : `${less} energy`] : [])];
+  return `With no Grip, a hit while you ride throws you off${costs.length === 0 ? "" : `: ${andList(costs)}`}. Hand tricks give Grip.`;
+}
+
 // ---- what it does to them ----------------------------------------------------------------------------------------------------
 
 type Names = (uid: number) => string;
@@ -98,14 +105,18 @@ function asked(m: SpotMark | undefined): readonly string[] {
  *
  * Regression (2026-12-24, somebody new in the Deep Pool): Decay stood among the things a ride does besides, of which RIDE ON
  * says one, so it was left out wherever the ride did anything else.
+ * Regression (2026-12-24, somebody new, five fights with the Two Brothers): LAND said what she takes and not from whom, and
+ * who comes back after it is all that fight is about: 12 stood under the words of a landing after which 21 came.
  */
 export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "gains" | "goesOn" | "trick" | "rides">>, hp: number | null = null, ends = false): string {
   const a = end.after, decays = end.rides?.decays === undefined ? "." : `, and ${end.rides.decays}`;
   if (a === null) return `${ends ? "You end your turn, and their" : "Their"} next moves are hidden, so you can't know what you take${end.rides?.decays === undefined ? "." : `, only that ${end.rides.decays}`}`;
+  // Whose blow comes back, and it is hers to take: what kills her before that, or a turn of theirs that hasn't come, leaves it unsaid.
+  const back = end.trick?.then, comes = back !== undefined && ends && end.bill?.blows.some((b) => (b.n ?? 0) > 0) === true ? `You end your turn, ${back}, and ` : null;
   // Regression (2026-12-23, a fresh player): the sticker said "−0" of a ride that would have killed her, for what is left after Bail Money has paid.
-  if (a.bail !== undefined) return `That takes all your health: Bail Money pays all your coin, ${a.coin}, and you stand up at ${a.bail}${decays}`;
+  if (a.bail !== undefined) return `${comes === null ? "That" : `${comes}that`} takes all your health: Bail Money pays all your coin, ${a.coin}, and you stand up at ${a.bail}${decays}`;
   // An end that takes all her health ends the run, and says so (T7 r2, first-timer 8).
-  if (hp !== null && a.takes >= hp && hp > 0) return `That takes ${a.takes} of your health, all you have left: you go down, and the run is over.`;
+  if (hp !== null && a.takes >= hp && hp > 0) return `${comes === null ? `That takes ${a.takes} of your health,` : `${comes}that takes`} all you have left: you go down, and the run is over.`;
   const energy = end.bill?.parts.find((p) => p.why === "energy");
   const costs = [
     ...(ends ? ["end your turn"] : []),
@@ -119,6 +130,8 @@ export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "
   ];
   const on = end.goesOn === true;
   if (ends && costs.length === 1) costs.push("take nothing");
+  if (comes !== null) return `${comes}you ${andList(costs.slice(1))}${decays}`;
+  if (back !== undefined && on && costs.length === 0) return `Your turn goes on, and at the end of it ${back}.`;
   return costs.length === 0 ? (on ? "Your turn goes on." : `You take nothing${decays}`) : `You ${andList(costs)}${on ? ", and your turn goes on" : ""}${decays}`;
 }
 
@@ -135,14 +148,17 @@ function doorLine({ door }: End): string {
 /** What a landing says: what it does to them and for her cards, and what it costs her, her turn first unless that goes on or the fight is won by it. `his`: the health of the one it is on, null on the place's thing. */
 export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => {
   const does = andSo(e.brings ? "What's in her comes out." : doesLine(e, name, his), doorLine(e));
-  return both(andSo(does, e.fixes === undefined ? "" : `${does === "" ? "" : "and "}${e.fixes.says}`), afterLine(e, hp, e.goesOn !== true && !e.wins));
+  const after = afterLine(e, hp, e.goesOn !== true && !e.wins), last = hp !== null && e.after !== null && e.after.takes >= hp;
+  return both(andSo(does, e.fixes === undefined ? "" : `${does === "" ? "" : "and "}${e.fixes.says}`), last ? after : andSo(after, comesLine(e)));
 };
-/** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words, else, with nothing for Decay to take, `covers`), and what it costs her. */
-export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null, covers: string | null = null): string {
+/** What whoever it lets in does as they come, where the landing's strip has no picture of it. */
+const comesLine = ({ arrives, trick }: End): string => (arrives === undefined || trick !== undefined ? "" : `and ${arrives.says.replace(/^Who /, "whoever ").replace(/^(Each|Those) /, (w) => w.toLowerCase())}`);
+/** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words), and what it costs her. */
+export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null): string {
   const does = doesLine({ ...e, foe: null }, name, null), off = e.bill.parts.find((p) => p.why === "line")?.n ?? 0;
   // What goes off her line is said whatever else the ride does: no number of health holds it (Crumple Zone).
   const line = off === 0 ? "" : `Their hits take ${off} ${off === 1 ? "point" : "points"} off your line.`;
-  return both(does || (e.after === null || off > 0 ? "" : (e.rides?.more[0] ?? (e.rides?.decays === undefined ? covers : null) ?? "")), line, afterLine(e, hp));
+  return both(does || (e.after === null || off > 0 ? "" : (e.rides?.more[0] ?? "")), line, afterLine(e, hp));
 }
 
 /** What each cause is in the sum: after its number. */

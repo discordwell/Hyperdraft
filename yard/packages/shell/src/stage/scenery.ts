@@ -26,9 +26,12 @@ export type SceneryFrame = {
   readonly level: MotionLevel;
   /** False at motion off and on a frozen page: draw the scenery at rest. */
   readonly moving: boolean;
-  /** Where a figure's feet stand this frame and how tall it is drawn, on its way to its place too; null for one not on the stage. */
-  readonly where: (who: FigureId) => { readonly x: number; readonly y: number; readonly height: number } | null;
+  /** Where a figure is this frame; null for one not on the stage. */
+  readonly where: (who: FigureId) => Whereabouts | null;
 };
+
+/** Where a figure's feet stand and how tall it is drawn, on its way to its place too; and of one that falls (StageFigure.lies), where it went over, when, and when it comes down, in the stage's time. */
+export type Whereabouts = { readonly x: number; readonly y: number; readonly height: number; readonly falls?: { readonly x: number; readonly at: number; readonly lands: number } };
 
 /** How a figure rides this frame, on top of every move the shell gives it. */
 export type Carry = {

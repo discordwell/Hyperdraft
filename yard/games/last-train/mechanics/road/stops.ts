@@ -27,6 +27,7 @@ import type { At } from "./steps.ts";
 import { asksWords, billOf, canTake, givesWords, shortWords, stepsWorth, takeSteps } from "./steps.ts";
 import { earn, offRoad, onRoad, roadOf, trainRunOf } from "./state.ts";
 import { boltedHolds, boltedOf } from "../train/bolted.ts";
+import { asSheComes } from "../train/runstate.ts";
 import { AS_IT_IS, weighed } from "./worth.ts";
 
 /** The payloads begin so. */
@@ -118,7 +119,7 @@ function wayWords(at: At, c: Pick<Choice, "name" | "steps">): WayWords {
 export const seesUnknown = (game: Game, run: RunState, _r: TrainRun | null, stop: MapStop): boolean => stop.kind === "unknown" && boltedHolds(boltedOf(game, run), "knowsUnknown", 0) > 0;
 
 /**
- * What each Unknown stop the run sees would ask if she stood there now, with all she has now, by its stop: every choice in the very words
+ * What each Unknown stop the run sees would ask if she stood there now, with all she has now but what the Hangman takes on the way there, by its stop: every choice in the very words
  * the stop's own page says it in. Null for a run that sees none of them, and none that is behind her.
  */
 export function stopsAhead(game: Game, run: RunState): Readonly<Record<string, StopAhead>> | null {
@@ -132,8 +133,9 @@ export function stopsAhead(game: Game, run: RunState): Readonly<Record<string, S
   return Object.fromEntries(
     ahead.map((stop): [string, StopAhead] => {
       const there: RunState = { ...run, day: stop.row + 1, map: { ...map, at: stop.id } };
-      const { kind, key, choices } = choicesAt(game, there, r, stop);
-      return [stop.id, { kind, key, ways: choices.map((c) => wayWords({ game, run: there, r, stop: stop.id, choice: c.key }, c)) }];
+      const then = asSheComes(game, run, r, stop.row);
+      const { kind, key, choices } = choicesAt(game, there, then, stop);
+      return [stop.id, { kind, key, ways: choices.map((c) => wayWords({ game, run: there, r: then, stop: stop.id, choice: c.key }, c)) }];
     }),
   );
 }

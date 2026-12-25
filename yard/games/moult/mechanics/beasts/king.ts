@@ -96,22 +96,23 @@ const ORDERS = [
 ] as const;
 const [STRIKES, WEARS, CASTS, THREE, ARMOUR] = [0, 1, 2, 3, 4];
 /**
- * Its orders up to the next turn's: each of them once before any comes again. Never "Nobody strikes" as the first of a fight. Those the page
- * has told are kept: drawn anew from the seed each time, a test player that thinks on copies of another seed played under other orders (2026-12-24).
+ * Its orders up to this turn's: each of them once before any comes again, and none twice running. Never "Nobody strikes" as the first of a fight.
+ * Those the page has told are kept: drawn anew from the seed each time, a test player that thinks on copies of another seed played under other orders (2026-12-24).
  */
 function gives(a: At): readonly number[] {
   const all = [...(a.mine.gave ?? [])];
-  while (all.length <= a.es.enc.turn) {
+  while (all.length < a.es.enc.turn) {
     const k = all.length % ORDERS.length, round = (all.length - k) / ORDERS.length, given = all.slice(all.length - k);
-    all.push(pick(a.es, `order/${round}/${k}`, ORDERS.map((_, i) => i).filter((i) => !given.includes(i) && (i !== STRIKES || all.length > 0))));
+    all.push(pick(a.es, `order/${round}/${k}`, ORDERS.map((_, i) => i).filter((i) => !given.includes(i) && i !== all.at(-1) && (i !== STRIKES || all.length > 0))));
   }
   return all;
 }
-const orderOf = (a: At, turn: number): number => gives(a)[turn - 1]!;
+/** The orders that hold this turn, the new one first. 2026-12-24: one at a time, and told a turn ahead, a good hand kept them all and lost nothing. */
+const inForce = (a: At): readonly number[] => gives(a).slice(Math.max(0, a.es.enc.turn - 2), a.es.enc.turn).reverse();
 type Orders = Extract<KingRule, { readonly is: "orders" }>;
 /** She breaks it, once a turn, and the guards are on her before anything else happens. */
 function breaks(a: At, r: Orders, order: number): void {
-  if (a.mine.flat || !a.mine.done || orderOf(a, a.es.enc.turn) !== order) return;
+  if (a.mine.flat || !a.mine.done || !inForce(a).includes(order)) return;
   const n = r.guards + r.more * a.mine.more;
   a.mine.more += 1;
   broken(a, n);
@@ -123,7 +124,7 @@ function broken(a: At, n: number): void {
   say(a, "disobeys", n, "The guards saw that.");
 }
 
-/** The one order that ending the turn breaks: she has Shell on where nobody may, and the guards come with its move. */
+/** The one order that ending the turn breaks, where it holds: she has Shell on where nobody may, and the guards come with its move. */
 const guardsCome = (a: At): boolean => a.mine.in && (a.mine.flat || !soft(a.es));
 
 const alone = (a: At): boolean => a.es.enc.enemies.every((e) => e.uid === a.e.uid || e.hp <= 0);
@@ -431,12 +432,12 @@ export const KING: Table<KingRule> = {
   // came to her by itself as it opened broke nothing; in: this turn nobody may sit there in armour. That one is broken by
   // ending the turn, so the forecast works it out, and a forecast is never told what a seed will say: it is settled as the turn starts.
   orders: {
-    words: { name: "Gives orders", says: (r) => `It gives an order each turn. Break it and the guards hit you there and then, in your own turn: ${r.guards}, and ${r.more} more each time.` },
+    words: { name: "Gives orders", says: (r) => `It gives an order each turn, and each holds for two turns. Break one and the guards hit you at once: ${r.guards}, and ${r.more} more each time.` },
     live: true,
     put: (a, _r, picked) => (guardsCome(a) ? picked + WITH_GUARDS : null),
     lunges: (a) => (guardsCome(a) ? (LUNGE as string) + WITH_GUARDS : null),
     size: (a, r, _move, n, as) => (as?.flags.includes(GUARDS) ? n + r.more * a.mine.more : n + r.grows * Math.floor(a.mine.n / 4)),
-    turn: (a) => void Object.assign(a.mine, { gave: gives(a), flat: false, in: orderOf(a, a.es.enc.turn) === ARMOUR }),
+    turn: (a) => void Object.assign(a.mine, { gave: gives(a), flat: false, in: inForce(a).includes(ARMOUR) }),
     begun: (a) => void (a.mine.done = true),
     plays(a, r, card) {
       if (defOf(a.es.game, a.es.run, card).type === "attack") breaks(a, r, STRIKES);
@@ -455,11 +456,10 @@ export const KING: Table<KingRule> = {
       Object.assign(a.mine, { flat: false, in: false });
     },
     marks(a) {
-      const now = ORDERS[orderOf(a, a.es.enc.turn)]!, next = ORDERS[orderOf(a, a.es.enc.turn + 1)]!;
-      return [
-        { id: "order", name: now.name, says: a.mine.flat ? "Broken: the guards have come." : `${now.by} and you break it.` },
-        { id: "orderNext", name: `Next turn: ${next.name.toLowerCase()}`, says: `${next.by} then and you break it.` },
-      ];
+      return inForce(a).map((k, i) => {
+        const { name, by } = ORDERS[k]!;
+        return { id: i === 0 ? "order" : "orderStill", name, says: a.mine.flat ? "Broken: the guards have come." : `${by} and you break it. ${i === 0 ? "It holds next turn too." : "It is the last turn of this one."}` };
+      });
     },
   },
   // flat: it is stepping out.

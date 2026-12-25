@@ -22,6 +22,7 @@ import { GOD_TRICK_OF, KINDS, LINE_EV } from "../../mechanics/types.ts";
 import type { FightOpts } from "../../test/helpers/fight.ts";
 import { act, edit, endTurn, fightOf, firstLanding, lineIn, mechEvents } from "../../test/helpers/fight.ts";
 import client from "../index.tsx";
+import { starLies } from "../leap.tsx";
 import type { Shape } from "../shape.tsx";
 import { ahead, leapsAfter, leapsNow, played } from "../would.ts";
 import { handUid, lay, owing, plantHand } from "./pack.tsx";
@@ -92,6 +93,24 @@ describe("the star on a card", () => {
       while (at.done !== true) at = r.next();
       expect([at.value?.get(b!), at.value?.get(c!)], k).toEqual([[k], []]);
     }
+  });
+});
+
+describe("on a slim card", () => {
+  const wheel = { left: 4, top: 27, right: 26, bottom: 49 }, over = { left: 4, top: 9, right: 41, bottom: 26 }, beside = { left: 28, top: 30, right: 44, bottom: 47 };
+  const on = { right: 43, top: 6, px: 24, least: 15, foot: 50, wheel };
+  it("stands in the picture's upper corner, and ends with the picture", () => {
+    expect(starLies({ ...on, takes: [] })).toEqual({ left: 19, top: 6, px: 24 });
+    expect(starLies({ ...on, takes: [beside] })).toEqual({ left: 19, top: 6, px: 24 });
+    expect(starLies({ ...on, foot: 24, takes: [] })).toEqual({ left: 25, top: 6, px: 18 });
+  });
+  // Regression (all cards side by side, 2026-12-24): in a phone's full hand it lay on the cards that Blindside takes.
+  it("goes beside the wheel where what the card takes stands over that", () => {
+    const at = starLies({ ...on, takes: [over] });
+    expect(at.top).toBeGreaterThanOrEqual(over.bottom);
+    expect(at.left).toBeGreaterThanOrEqual(wheel.right);
+    expect(at.top + at.px).toBeLessThanOrEqual(on.foot);
+    expect(at.px).toBeGreaterThanOrEqual(on.least);
   });
 });
 
