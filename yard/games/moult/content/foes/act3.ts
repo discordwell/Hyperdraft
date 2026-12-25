@@ -27,9 +27,11 @@ const COMES_DOWN = [move("tumbles_king", "The King's shell comes down", "earth",
 export const beasts3: EnemyDef[] = [
   // ---- ordinary ----
   // It sprays with its tail over its back, and that comes down behind whatever stands in front of her. 2026-12-23: a standing cast of 77 to 103 Shell answered everything that came late.
+  // With 205 health, a spray of 15 and claws of 13 it and the Taster ended 6 of 36 who go by habit at the act's second stop, and 1 of 40 strongest
+  // (2026-12-25).
   beast("vinegaroon", "Vinegaroon", {
-    acts, hp: 205,
-    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", over(15, 3)), move("claws", "Claws", "hook", strikes(13, 3))],
+    acts, hp: 180,
+    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", over(13, 3)), move("claws", "Claws", "hook", strikes(11, 3))],
     lunge: move("lunge", "Claws", "hook", strikes(11, 3)),
     rules: [{ is: "squirts", on: "lifts" }], grows: { sprays: 2 },
   }),
@@ -336,8 +338,9 @@ export const fights3: CaseDef[] = [
   // The claws and the runs each want an answer in the turn they come, and the Gentleman drinks what she has made meanwhile. (The Barber-Surgeon until
   // 2026-12-25: 10 of 11 decks played by habit ended.)
   late(or(fight(3, "a3_kennels", "Courser and Vinegaroon", "normal", "courser", "vinegaroon@claws"), "courser", "vinegaroon"), DEEP, { comes: ["seam_louse"], after: 1, strikes: true }),
-  // Company at the hard fights, as in act2.ts. It sprays off what she wears against the sword.
-  late(fight(3, "a3_aubrey", "Sir Aubrey, Brooding", "elite", "sir_aubrey", "sac"), 1, { comes: ["vinegaroon@claws"], after: 1, strikes: true }),
+  // Company at the hard fights, as in act2.ts, but as turn 3 ends: as turn 1 did, those with Sir Aubrey, the Dowager and the King at Nineteen ended 13
+  // of 38 by habit and 9 of 57 strongest (2026-12-25). This one sprays off what she wears against the sword.
+  late(fight(3, "a3_aubrey", "Sir Aubrey, Brooding", "elite", "sir_aubrey", "sac"), 1, { comes: ["vinegaroon@claws"], after: 3, strikes: true }),
   // Her second. He takes the limbs she would have both Stingers down with. As turn 2 ended she and he ended 4 of 9 by habit and none of 13 strongest
   // (players, 2026-12-25); as turn 3 does, none of 5, and it cost them 12 health.
   late(fight(3, "a3_boxer", "Bet Hannaway, the King's Boxer", "elite", "bet_hannaway", "stinger", "stinger"), 1, { comes: ["barber_surgeon"], after: 3, strikes: true }),
@@ -346,9 +349,9 @@ export const fights3: CaseDef[] = [
   // It gives its orders two at a time.
   fight(3, "a3_tongue", "The King's Tongue", "elite", "kings_tongue"),
   // Three sizes to break, and her Taster eats the first card of every turn.
-  late(fight(3, "a3_dowager", "The Dowager", "elite", "dowager_1"), 1, { comes: ["taster@fork"], after: 1, strikes: true }),
+  late(fight(3, "a3_dowager", "The Dowager", "elite", "dowager_1"), 1, { comes: ["taster@fork"], after: 3, strikes: true }),
   // A moult a turn kept the suit on its knees, and it brings the Petitioner on to her arm.
-  late(fight(3, "a3_nineteen", "The King at Nineteen", "elite", "king_at_nineteen", "lord_claw", "lord_legs", "lord_head"), 1, { comes: ["petitioner"], after: 1, strikes: true }),
+  late(fight(3, "a3_nineteen", "The King at Nineteen", "elite", "king_at_nineteen", "lord_claw", "lord_legs", "lord_head"), 1, { comes: ["petitioner"], after: 3, strikes: true }),
   // A run draws one of these for its end. On the map it goes by its name, so each has its own.
   fight(3, "a3_loy", "Loy, in four shells", "boss", "loy_king"),
   fight(3, "a3_loy_you", "Loy, card for card", "boss", "loy_you"),
