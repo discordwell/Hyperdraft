@@ -1987,6 +1987,12 @@ export type IntroDrawn = {
   readonly dots: ReactNode;
   /** CONTINUE, which holds the focus. */
   readonly go: ReactNode;
+  /**
+   * True: he was on this screen before the script came, which goes on with it as it stood: a game that asks how long a screen
+   * has been seen before a press goes on from it has its answer. Regression (filmed on a phone, 2026-12-25): a press on CONTINUE
+   * made just as the script came did nothing, for by the game's own count the painting he had read had only just come.
+   */
+  readonly stood?: boolean;
 };
 
 /**
@@ -2588,9 +2594,9 @@ export type GameClient<G extends GameShape> = {
    * `own`: a part of the game's script that writes the run down and draws the page itself, for a run that `RunLook` has no words
    * for; it is fetched as the first run is kept or opened, and `map`, `look` and `stop` are not asked.
    * `stop`: for a run that travels on no map of stops, what the stop he stands at is, by what he does there (`key`) or as he comes
-   * to it (null); null where that says nothing of it.
+   * to it (null); null where that says nothing of it. `answers`: whether a step answers somebody, which is told though it changed no number.
    */
-  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null };
+  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null; readonly answers?: (obs: ObsOf<G>, key: ActionKey) => boolean };
   /**
    * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
    * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right

@@ -36,6 +36,12 @@ export function signWords(m: EncounterModel): TipWords | null {
   return { page, title, line: wholeRule(says) };
 }
 
+/** What the large slip leaves out (`Says.more`), for whoever points at it; null where it says all there is. */
+export function moreWords(m: EncounterModel): TipWords | null {
+  const more = viewOf(m)?.says?.more, words = signWords(m);
+  return more === undefined || words === null ? null : { ...words, line: more };
+}
+
 /** What you hold against the dealer's number if the turn ends with this pitch, and what comes of it. */
 function potNow(m: EncounterModel): { readonly number: number; readonly yours: number; readonly comes: number } | null {
   const pot = (viewOf(m)?.now as Now | null | undefined)?.pot;

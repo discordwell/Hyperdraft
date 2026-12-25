@@ -39,14 +39,14 @@ export type FightTold = {
   readonly took: number;
   readonly result: "won" | "lost" | "away" | null;
   readonly turns: readonly TurnTold[];
-  /** What its end itself gave and took beside health: the money of a case that pays as it closes. Absent: nothing. */
+  /** What it gave and took beside what it cost: money, cards and relics from its first turn to its end, and health that came as it ended. Absent: nothing. */
   readonly got?: Got;
 };
 
 /** A page that laid things out to take: a reward, a shop's shelf. */
 export type OfferTold = { readonly t: "offer"; readonly shop: boolean; readonly cards: readonly CardKey[]; readonly relics: readonly string[]; readonly got: Got };
 
-/** Something else done at a stop. `of`: what else could have been done there, where it was a choice. `name`: "" where the stop is named by it. */
+/** Something else done at a stop, told as done ("Fixed Ollie"). `of`: what else could have been done there, where it was a choice. `name`: "" where the stop is named by it. */
 export type DeedTold = { readonly t: "deed"; readonly name: string; readonly of: readonly string[]; readonly got: Got };
 
 export type PartTold = FightTold | OfferTold | DeedTold;

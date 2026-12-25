@@ -5,6 +5,7 @@
 // View is all it needs.
 
 import type { CardId, CardSymbol, CardUid, EnemyUid, RelicId, StepKey, UnitRef } from "@yard/core";
+import { weighs } from "../shared/timeline/blows.ts";
 import type { EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
 
 export type FxRequest =
@@ -39,7 +40,7 @@ export type FxRequest =
   /** The case is closed: its file comes to the middle and is stamped with these words. */
   | { readonly fx: "closed"; readonly words: string }
   /** What somebody loses, at his chest, as large as it is much; `blocked`: what his Block took of a blow it stopped whole. `nth`: which of a row. */
-  | { readonly fx: "loss"; readonly unit: UnitRef; readonly n: number; readonly blocked: boolean; readonly nth: number }
+  | { readonly fx: "loss"; readonly unit: UnitRef; readonly n: number; readonly blocked: boolean; readonly nth: number; /** As large as one of so many points. */ readonly as?: number }
   /** Block goes from one of you to the other. */
   | { readonly fx: "shield"; readonly from: UnitRef; readonly to: UnitRef; readonly n: number }
   /** What it pays flies into the purse. */
@@ -81,7 +82,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
     const through = Math.max(0, e.amount - e.absorbed);
     return { fx: "loss", unit: e.target, n: through > 0 ? through : e.absorbed, blocked: through === 0, nth: d.cue.t === "event" ? (d.cue.blow?.nth ?? 0) : 0 };
   },
-  hp: (e) => (e.cause === "heal" ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta}`, dir: "up" } : e.cause === "damage" ? null : { fx: "loss", unit: e.unit, n: -e.delta, blocked: false, nth: 0 }),
+  hp: (e, d) => (e.cause === "heal" ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta}`, dir: "up" } : e.cause === "damage" ? null : { fx: "loss", unit: e.unit, n: -e.delta, blocked: false, nth: 0, ...(d.cue.t === "event" && d.cue.blow !== undefined ? { as: weighs(e) } : {}) }),
   // The shield falls on his plate as a stamp (PlateParts.tsx `BlockShield`); one that covers somebody else flies there first.
   block: (e) => (e.from === undefined || e.delta <= 0 ? null : { fx: "shield", from: e.from, to: e.unit, n: e.delta }),
   status: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} ${e.status.toUpperCase()}`, dir: "up" } : null),

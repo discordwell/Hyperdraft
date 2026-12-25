@@ -33,6 +33,16 @@ describe("a control that has just come up", () => {
     expect(s.settled(take, 2000, false), "drawn late on a busy page").toBe(true);
   });
 
+  // Regression (2026-12-23): the trophies came 533 ms after the press that took the card, and a press on one was lost for another 0.6 s.
+  it("however late his press brings it up, while he has pressed nothing else since", () => {
+    const s = new Settling(MS), trophy = inside(inside(null));
+    s.pressed(1000, false);
+    s.came(trophy.parentElement!, 1580, 1573);
+    expect([s.settled(trophy, 1600, false), s.settled(trophy, 1600, true)], "beside the card he took, and under that press").toEqual([true, false]);
+    s.pressed(1590, false);
+    expect(s.settled(trophy, 1600, false)).toBe(false);
+  });
+
   // Regression (2026-12-24, the published Beast on a phone): GO ON, a page over the whole window that is only read, came up
   // under the press on CONTINUE before it, and every press in the half second after it was drawn was lost.
   it("but one that only puts away what is read takes any press once it is drawn, but for his last made twice", () => {

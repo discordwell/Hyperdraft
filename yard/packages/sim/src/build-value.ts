@@ -50,7 +50,7 @@ function sharesOf(game: Game, build: BenchBuild): Record<Sym, number> {
 }
 
 /** The deck's features: the sum of its cards' run-policy features, and its upgraded cards. */
-export function buildFeatures(game: Game, build: BenchBuild, rates: PlayRates): Features {
+function buildFeatures(game: Game, build: BenchBuild, rates: PlayRates): Features {
   const shares = sharesOf(game, build);
   const x: Features = { upgraded: 0 };
   for (const [card, upgraded] of build.deck) {

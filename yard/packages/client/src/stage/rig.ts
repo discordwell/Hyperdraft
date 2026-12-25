@@ -177,7 +177,7 @@ export type Sample = {
   readonly lie: number;
   /** While it walks: how many strides in it is, of how many. */
   readonly stride?: Stride | null;
-  /** Turned round to run: the way he faces is the other one, and how far he is still turned out of it (radians). */
+  /** Turned round, to run or to strike: the way he faces is the other one, and how far he is still turned out of it (radians). */
   readonly mirrored?: boolean;
   readonly yaw?: number;
   /** How deep he crouches, 0 to 1. */
@@ -298,7 +298,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const pose = r.pose.at(t);
   if (o.reduced || o.level === "off") {
     // No idles and no walks: everyone is where they end, as they end (ui-v2 section 9).
-    return { x: r.slot.final(), y: r.feetY, ground: r.feetY, rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), flash: false, drain: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final(), lie: r.lie.final(), holds: holding(r.holds, t, true) };
+    return { x: r.slot.final(), y: r.feetY, ground: r.feetY, mirrored: turned(r, t).mirrored, rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), flash: false, drain: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final(), lie: r.lie.final(), holds: holding(r.holds, t, true) };
   }
   const scale = o.scale ?? 1;
   const lively = o.level === "lively";

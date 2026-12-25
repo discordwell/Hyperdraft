@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, it } from "vitest";
-import { skinVars } from "../src/theme/css.ts";
+import { skinCss, skinVars } from "../src/theme/css.ts";
 import { tinySkin } from "./fixture/game.tsx";
 
 const YARD = join(import.meta.dirname, "../../.."), SHELL = "packages/shell/src";
@@ -27,4 +27,10 @@ it("no part of a page calls a hook after a return, which blanks the page", () =>
 it("the shell reads no colour, size or face that no skin sets", () => {
   const files = read(SHELL), set = new Set([...Object.keys(skinVars(tinySkin)), ...files.flatMap(({ text }) => [...text.matchAll(/["'`\s{;(](--[a-z0-9-]+)["']?\s*:/g)].map((m) => m[1]!))]);
   expect(files.flatMap(({ file, text }) => [...text.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]!).filter((v) => !set.has(v) && !/^--(hp|rarity|game)-/.test(v)).map((v) => `${file}: ${v}`))).toEqual([]);
+});
+
+// Bug (ask T7-undo-look, 2026-12-11): UNDO with nothing to take back looked as if it could be pressed.
+it("a control that cannot be pressed is drawn fainter than one that can", () => {
+  const faint = [...skinCss(tinySkin).matchAll(/^button:disabled[^{]*\{[^}]*opacity: ([\d.]+)/gm)].map((m) => Number(m[1]));
+  expect(Math.min(...faint)).toBeLessThan(1);
 });

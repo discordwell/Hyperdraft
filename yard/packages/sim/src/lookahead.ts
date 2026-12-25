@@ -97,7 +97,7 @@ const ROLLOUT_CAP = 20_000;
  * at a time: one decision between fights ran for more than five hours and held the stage's gate (2026-12-13). The run
  * census cuts a fight at the same count (discover's CENSUS_FIGHT_TURNS).
  */
-export const ROLLOUT_FIGHT_TURNS = 100;
+const ROLLOUT_FIGHT_TURNS = 100;
 
 export function runKind(obs: Observation): RunKind | null {
   const s = obs.screen;
@@ -152,7 +152,7 @@ function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => 
  * The act's boss case played from a state between encounters; the HP left, or -death. It starts as the run's own step
  * into the boss's stop starts it (core run/map.ts `travel`), and a fight that ends as it starts is closed as `step`
  * closes one (core `finishEndedEncounters`): the beast's dare lands a forfeit the last fight booked at the boss's first
- * turn, which can fell him there (boss-probe-ends-at-start.test.ts).
+ * turn, which can fell him there (runs-that-broke.test.ts).
  */
 function bossProbe(game: Game, from: GameState, bot: Bot, p: LookaheadParams): number {
   const state = cloneState(from, game);

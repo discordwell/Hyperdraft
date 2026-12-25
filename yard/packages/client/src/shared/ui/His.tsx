@@ -21,6 +21,7 @@ import { useLaid } from "./Laid.tsx";
 import { RelicEmblem } from "./RelicTile.tsx";
 import { DAYS_PER_ACT, useSwell, VariantMark } from "./RunBar.tsx";
 import { Sym } from "./Sym.tsx";
+import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 import { photoOnPhone } from "./photo.ts";
 import LEAF from "./his/leaf.webp";
@@ -134,13 +135,16 @@ export function Clip(props: { readonly className?: string; readonly style?: CSSP
   );
 }
 
-/** What asking a favor does, and what it is worth on a case: in the office as in a fight. */
-export const favorLine = (text: string, symbols: readonly string[]): string => `${text} Once, any time on your turn, for nothing. Or spend the favor on the case: ${symbols.length} ${symbols[0] ?? ""}.`;
+/** What asking a favor does, and what it is worth on a case: at the door, in the office and in a fight. */
+export const favorLine = (text: string, symbols: readonly string[]): string => `${text} Once, any time on your turn, for nothing. Or in a spend slot: ${symbols.length} ${symbols[0] ?? ""}.`;
+
+/** The words of a tip on whoever owes you one, or will. */
+export const favorTip = (f: FavorView): TipWords => ({ page: `c:${f.card.card}`, title: `${f.name} owes you one`, line: favorLine(f.text, f.card.symbols) });
 
 /** Somebody who owes you one: his calling card, half under the leaf. */
 function OwesYou(props: { readonly f: FavorView }) {
   const { f } = props;
-  const tip = useTip({ page: `c:${f.card.card}`, title: `${f.name} owes you one`, line: favorLine(f.text, f.card.symbols) });
+  const tip = useTip(favorTip(f));
   return (
     <span {...tip} className="leaf-card display" data-owes={f.favor} role="img" aria-label={`${f.name} owes you one. ${f.text}`}>
       {f.name.toUpperCase()}
@@ -215,6 +219,11 @@ export function HisLeaf(props: { readonly obs?: Observation | undefined; readonl
   );
 }
 
+/** Said where the run is no longer saved, by what the browser answered: a full one is not one that lets the game store nothing. */
+function Unsaved({ why }: { readonly why: string | null }) {
+  return why === null ? null : <span className="his-unsaved small" role="status">{/quota/i.test(why) ? "Not saving: this browser has no room left." : "Not saving: this browser blocked storage."}</span>;
+}
+
 /** His things on a page. `home`: in the office, where the wall and the desk have them. `obs`: a page that shows another moment than the one on the screen; `day`: another day's leaf. */
 export function HisThings(props: { readonly home?: boolean; readonly obs?: Observation; readonly day?: number | undefined }) {
   const snap = useSnap();
@@ -242,7 +251,7 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
           </div>
         </>
       )}
-      {snap.saveError !== null && <span className="his-unsaved small">Not saving: this browser blocked storage.</span>}
+      <Unsaved why={snap.saveError} />
     </div>
   );
 }
@@ -276,7 +285,7 @@ export function HisInFight(props: { readonly purse: boolean; readonly u: number;
         <VariantMark fight />
         <Kept run={run} size={size} sign={phone} style={two ? { display: "grid", gridTemplateRows: "auto auto", gridAutoFlow: "column", gap: `4px ${KEPT.gap}px` } : kept} />
       </div>
-      {snap.saveError !== null && <span className="his-unsaved small">Not saving: this browser blocked storage.</span>}
+      <Unsaved why={snap.saveError} />
     </div>
   );
 }

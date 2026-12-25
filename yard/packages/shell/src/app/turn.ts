@@ -47,7 +47,7 @@ import { wayThere } from "../ui/press-fill.ts";
 import { seenFirst } from "../ui/seen-first.ts";
 import { boxNow } from "./box.ts";
 import type { Over } from "./early.ts";
-import { PICTURE_KB } from "./early.ts";
+import { GOES, PICTURE_KB } from "./early.ts";
 import type { HisPress } from "./his-press.ts";
 import { hisPress } from "./his-press.ts";
 import type { Snapshot, Store } from "./store.ts";
@@ -92,7 +92,7 @@ export function turnOf(game: Pick<GameClient<GameShape>, "turn">, from: Stands, 
  * The turn to a page one goes back to (game.ts `ShellState.jump`): a short plain fade, which no game's sheet dresses. A door
  * that opens or a train that leaves is what the step did, and the step is taken back. Within a page, as from turn to turn, it is a cut.
  */
-export const backTurn = (game: Pick<GameClient<GameShape>, "turn">, from: Stands, to: Stands, speed: Speed): ReturnType<typeof turnOf> => {
+const backTurn = (game: Pick<GameClient<GameShape>, "turn">, from: Stands, to: Stands, speed: Speed): ReturnType<typeof turnOf> => {
   const ms = TURN_MS.over * speedFactor[speed];
   return game.turn === false || from.page === to.page || ms === 0 ? null : { from: "back", to: "back", ms };
 };
@@ -423,8 +423,13 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     const nobody = (): boolean => clock.frozen() || (world?.hidden() ?? false);
     // What changes on the page under it is no turn, and its moves stand at their first instant: nobody sees any of it.
     const mine = (unseen = under = ++turns), moves = new Set<Animation>();
+    /**
+     * Whether it moves on the page before the script, or on one of that page's own which gives way to it. Regression (filmed on a
+     * slow line, 2026-12-25): the script came just as the story's next page did, and the one before stood still over it for five seconds.
+     */
+    const isOver = (on: Element | null): boolean => over.page.contains(on) || (on?.closest?.(`[${GOES}]`) ?? null) !== null;
     const still = (): void => {
-      for (const a of looks.moves()) if (!over.page.contains((a.effect as KeyframeEffect | null)?.target ?? null)) moves.add(a);
+      for (const a of looks.moves()) if (!isOver((a.effect as KeyframeEffect | null)?.target ?? null)) moves.add(a);
       for (const a of moves) if (a.playState === "running") a.pause();
     };
     const held = (): readonly Animation[] => [...moves].filter((a) => a.playState !== "idle");

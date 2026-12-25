@@ -37,7 +37,7 @@ const BEFORE_REGEX = new Set(["return", "typeof", "instanceof", "in", "of", "new
  * one; strings, templates and regular expressions kept as written. Throws where the text does not lex (an unclosed
  * string, template, comment or expression), so a caller falls back to the text as it is.
  */
-export function withoutComments(src: string): string {
+function withoutComments(src: string): string {
   const out: string[] = [];
   let i = 0;
   const n = src.length;
@@ -165,7 +165,7 @@ export function withoutComments(src: string): string {
 }
 
 /** A file as a run reads it: a TypeScript file without its types and comments (as it is, where it does not lex); data as it is. */
-export function runtimeText(path: string, text: string): string {
+function runtimeText(path: string, text: string): string {
   if (!path.endsWith(".ts")) return text;
   try {
     return withoutComments(stripTypeScriptTypes(text, { mode: "strip" }));

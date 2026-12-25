@@ -20,6 +20,8 @@ import { REACH, ceilingCurve, evenGain } from "./ceiling.ts";
 import type { Take } from "./takes.ts";
 import { Takes } from "./takes.ts";
 import { sparing } from "../ui/spare.ts";
+import { wakeSound } from "./awake.ts";
+import { playThroughRinger } from "./ringer.ts";
 import { spread } from "./spread.ts";
 
 /** A bed drawn in the page. */
@@ -34,6 +36,8 @@ type FileBed = Extract<AudioBed, { readonly files: readonly string[] }>;
 export type AudioWorld = {
   /** A new context: on the first press, or before it for a game that draws early. */
   context(): AudioContext;
+  /** Has the machine asked for its sound beforehand, so that the page does not stand still for the context. Absent: nothing to ask. */
+  wakes?(): Promise<unknown>;
   /** Whether a context made before any press may wait for one with nothing said of it. Absent: it may. */
   waits?(): boolean;
   /** Whether the page was pressed before anything here could hear it: on the title that stands before the script. Absent: it was not. */
@@ -87,26 +91,14 @@ export const roundOf = (drawn: AudioBuffer, seconds: number): number => Math.min
 /** A file's media type by its extension, for `canPlayType`. */
 const TYPES: Readonly<Record<string, string>> = { webm: 'audio/webm; codecs="opus"', m4a: 'audio/mp4; codecs="mp4a.40.2"', mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav" };
 
-/**
- * Sound plays as the page's media, not as a ringtone: on iOS (Safari's `navigator.audioSession`, 16.4 and later) the
- * ringer switch then does not mute the game, its beds included (they play through the context). Elsewhere a no-op.
- */
-function playThroughRinger(): void {
-  const session = (globalThis.navigator as { audioSession?: { type: string } | null } | undefined)?.audioSession;
-  if (session === undefined || session === null) return;
-  try {
-    session.type = "playback";
-  } catch {
-    // A browser that names the session and refuses the type plays as it did.
-  }
-}
-
-export function browserWorld(): AudioWorld {
+/** `left`: the context the page before the script was heard by, if it was (app/early-sound.ts): he pressed for it, and a second one would stand the page still again. */
+export function browserWorld(left: () => AudioContext | null = () => null): AudioWorld {
   return {
     context: () => {
       playThroughRinger();
-      return new AudioContext({ latencyHint: "interactive" });
+      return left() ?? new AudioContext({ latencyHint: "interactive" });
     },
+    wakes: wakeSound,
     // The browser that tells beforehand what it lets sound (Firefox) is the one that warns of a context made too early.
     waits: () => (navigator as { getAutoplayPolicy?: (kind: "audiocontext") => string }).getAutoplayPolicy?.("audiocontext") !== "disallowed",
     pressed: () => navigator.userActivation?.hasBeenActive === true,
@@ -447,6 +439,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
    */
   private async drawEarly(): Promise<void> {
     if (this.audio.early === false || !this.settings.sound) return;
+    // Before the page has all its pictures: he may press sooner, and the press makes the context itself then.
+    await this.world.wakes?.();
     await this.world.calm?.();
     await this.world.spare?.();
     if (this.ctx === null && this.made === null && this.world.waits?.() !== false)

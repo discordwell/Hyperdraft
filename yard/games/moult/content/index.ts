@@ -47,7 +47,7 @@ const OPENERS: Openers = {
   },
   3: {
     first: [caseId("a3_seam"), caseId("a3_coursers")], second: [caseId("a3_seam"), caseId("a3_coursers")],
-    hard: { second: [caseId("a3_seam"), caseId("a3_coursers"), caseId("a3_vinegar"), caseId("a3_petitions"), caseId("a3_stall")] },
+    hard: { second: [caseId("a3_seam"), caseId("a3_coursers"), caseId("a3_vinegar"), caseId("a3_petitions")] },
     only: [caseId("a3_seam"), caseId("a3_coursers")],
   },
 };

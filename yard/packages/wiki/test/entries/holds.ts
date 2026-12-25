@@ -52,10 +52,12 @@ export const wikiHolds = (id: string, left: readonly Address[] = [], { plain = f
   });
 
   it("has every card, relic and foe once, but for those named here", () => {
-    const { cards, relics, enemies } = from.game.content;
+    const { cards, relics, enemies, notOffered = [] } = from.game.content;
+    // 2026-12-25: twenty-five cards that no run is offered any more stood in two games' wikis.
+    const gone = new Set(notOffered.filter((x) => Object.hasOwn(cards, x)).map((x) => `c:${x}`)), named = left.filter((x) => !gone.has(x));
     const all = [...Object.keys(cards).map((x) => `c:${x}`), ...Object.keys(relics).map((x) => `r:${x}`), ...Object.keys(enemies).map((x) => `e:${x}`)];
-    expect(Object.keys(from.own.without ?? {}).sort()).toEqual([...left].sort());
-    expect(allEntries(e).flatMap((x) => (["c", "r", "e"].includes(x.kind) ? [x.to as string] : [])).sort()).toEqual(all.filter((x) => !left.includes(x as Address)).sort());
+    expect(Object.keys(from.own.without ?? {}).filter((x) => !gone.has(x)).sort()).toEqual([...named].sort());
+    expect(allEntries(e).flatMap((x) => (["c", "r", "e"].includes(x.kind) ? [x.to as string] : [])).sort()).toEqual(all.filter((x) => !named.includes(x as Address) && !gone.has(x)).sort());
   });
 
   // Last Train, 2026-12-24: the search found The Steakhouse twice, as an event and as a page under "How to play".
