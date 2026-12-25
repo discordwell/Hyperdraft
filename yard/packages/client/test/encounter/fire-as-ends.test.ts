@@ -23,7 +23,7 @@ const told = (s: GameState) => {
   const { wants } = (fireAsEnds(v, plan).mech!["case"] as unknown as { now: { wants: { cards: number[]; hits: number } | null } }).now;
   return { wants, rows: new Map(receiptRows(plan, v, [], [], (u) => `Enemy ${u}`)) };
 };
-/** What the fire has had by then: it is out of the fight at once, and out of the deck as the case closes. */
+/** What the fire has had by then: it is out of the fight at once. */
 const burntBy = (s: GameState): number[] => seen(s).exhausted.map((c) => c.uid);
 
 describe("the fire, with the turn as it stands", () => {
@@ -34,8 +34,6 @@ describe("the fire, with the turn as it stands", () => {
     const gone = burntBy(next);
     expect(wants!.cards).toEqual(gone);
     expect(wants!.hits * (seen(s).hand.length - 1)).toBe(s.run.hp - next.run.hp);
-    const name = seen(s).hand.find((c) => c.uid === gone[0])!.name;
-    expect(rows.get("FIRE")).toBe(`${name}, gone for good`);
     expect(rows.get("HAND")!.split(", ").length).toBe(seen(s).hand.length - 1);
     expect(rows.get("THEN")).toContain(`as your turn ends: ${s.run.hp - next.run.hp} damage`);
     expect(told(room("regular")).wants!.hits).toBe(0);

@@ -63,9 +63,10 @@ export function evenOf(act: 1 | 2 | 3): Readonly<Record<Difficulty, number>> | n
 /**
  * The share of that health and of those hits a foe has again on Regular, where his fight asks more of a small deck than the
  * others' do: the Giant hits every turn, harder the longer he stands, and two of twelve fell to him; the Pay Wagon fires every turn, at somebody with next to no Block who is there for the first time. The
- * Prizefighter with the whole of it would be larger than the Receiver is there (LN601).
+ * Prizefighter with the whole of it would be larger than the Receiver is there (LN601). In The Collection it is his
+ * pieces that cost her on Hard, so his own hit is small there, and 8 on Regular (mechanics/line/spots-bosses.ts `COLLECTION`).
  */
-const GENTLER: Readonly<Record<string, Partial<Pick<ActLevel, "hp" | "hit">>>> = { giant: { hp: 0.62 }, pay_wagon: { hp: 0.916 }, prizefighter: { hp: 0.9 } };
+const APART: Readonly<Record<string, Partial<Pick<ActLevel, "hp" | "hit">>>> = { giant: { hp: 0.62 }, pay_wagon: { hp: 0.916 }, prizefighter: { hp: 0.9 }, lord_collection: { hit: 4 / 3 } };
 
 const times = (n: number, k: number): number => (n <= 0 ? n : Math.max(1, Math.round(n * k)));
 
@@ -141,7 +142,7 @@ export function levelled(def: EnemyDef, act: 1 | 2 | 3, opens: ReadonlySet<strin
   const later = own.later === undefined ? [] : def.pattern.actions.map((x) => x.id).filter((id) => id !== first && !opens.has(id));
   const at = (hp: number, hit: number, after: number | undefined, block: number): EnemyDef => scaled(def, { hp, hit, later: after ?? hit, block: rankOf(def) === "boss" ? block : 1 }, later);
   const hard = at(own.hp, own.hit, own.later?.hard, 1);
-  const less = { hp: REGULAR.hp * (GENTLER[def.id]?.hp ?? 1), hit: REGULAR.hit * (GENTLER[def.id]?.hit ?? 1) };
+  const less = { hp: REGULAR.hp * (APART[def.id]?.hp ?? 1), hit: REGULAR.hit * (APART[def.id]?.hit ?? 1) };
   const regular = at(own.hp * less.hp, own.hit * less.hit, own.later?.regular, less.hp);
   const same = (x: unknown, y: unknown): boolean => JSON.stringify(x) === JSON.stringify(y);
   return {

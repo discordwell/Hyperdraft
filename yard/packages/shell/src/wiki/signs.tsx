@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 const line = { fill: "none", stroke: "currentColor", strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
-export const FRAME_SIGNS = {
+const FRAME_SIGNS = {
   book: (
     <>
       <path d="M12 5.6C9.6 3.9 6.2 3.4 2.8 3.9v13.7c3.4-.5 6.8 0 9.2 1.7 2.4-1.7 5.8-2.2 9.2-1.7V3.9c-3.4-.5-6.8 0-9.2 1.7Z" {...line} strokeWidth={2.2} />

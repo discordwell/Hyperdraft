@@ -19,8 +19,8 @@ import { game } from "../../content/index.ts";
 import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
-import { spotFight, tricksFor, unhurt, viewOf } from "../../test/helpers/spots.ts";
-import { Fight } from "../fight.tsx";
+import { lineFor, spotFight, tricksFor, unhurt, viewOf } from "../../test/helpers/spots.ts";
+import { Fight, handNote, stampOf } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { hangsHere } from "../hung.tsx";
 import client from "../index.tsx";
@@ -72,8 +72,8 @@ function pieces(markup: string): readonly { readonly tag?: string; readonly text
   return out;
 }
 const said = (markup: string) => pieces(markup).flatMap((x) => (x.text === undefined || x.text === "" ? [] : [{ text: x.text, inside: x.inside }]));
-/** What may speak on a fight's page: a card, what somebody says, and the place's own sentence. */
-const SPEAKS = /data-zone="hand"|data-card|data-card-uid|data-spoken|data-said|data-sentence="stands"|data-region="crowd"|^<style/;
+/** What may speak on a fight's page: a card, what somebody says, the place's own sentence, and the one said once of a small sign under RIDE ON (sign-told.tsx). */
+const SPEAKS = /data-sign-told|data-zone="hand"|data-card|data-card-uid|data-spoken|data-said|data-sentence="stands"|data-region="crowd"|^<style/;
 const sentences = (markup: string): readonly string[] => said(markup).filter((x) => x.text.split(/\s+/).length >= 4 && !x.inside.some((t) => SPEAKS.test(t) || /visibility:hidden/.test(t))).map((x) => x.text);
 
 // Regression (2026-12-23, seen on the page at 844 by 390): the Bell Tower's 1, 2 and 3 lay over what each man was about to do.
@@ -162,23 +162,22 @@ describe("the sign on a desk", () => {
   });
 });
 
-// Regression (2026-12-24, a fresh player): "which something of yours looks for. The sign is no trick of yours, so it pays no debt"
-// stood under a kind before anything had been said of a debt, and named neither the part nor what it did with the kind.
+// Regression (2026-12-24, a fresh player): "which something of yours looks for" under a kind named neither the part nor what it
+// did with the kind.
 describe("the words under a kind a place favours", () => {
   const spotOf = (key: string, opts: Parameters<typeof fightOf>[3] = {}) => mechOf(client.engine.observe(fightOf(game, fight(key as never), STARTER, opts) as Shape["state"]))!.line.spot;
-  it("name what of hers goes by it, and speak of a debt to one who owes alone", () => {
+  it("name what of hers goes by it", () => {
     let named = 0, pays = 0;
     for (const key of Object.keys(FIGHTS)) {
       const bare = spotOf(key), hers = spotOf(key, { parts: ["locals_only"] });
       expect(hers.readBy).toEqual({ part: true, card: false });
       for (const k of hers.kinds) {
-        const line = favourLine(hers, k, false);
+        const line = favourLine(hers, k);
         expect(line, `${key}: ${k}`).not.toMatch(/debt|something of yours/);
         if (hers.kinds[0] === k) expect(line, `${key}: ${k}`).toContain("Locals Only");
         named += line.includes("Your plain cards are") ? 1 : 0;
-        expect(favourLine(hers, k, true)).toMatch(/pays no debt\.$/);
         if (!bare.counts) continue;
-        expect(favourLine(bare, k, false), `${key}: ${k}`).toMatch(/ here(,.*| when you ride)?\.$/);
+        expect(favourLine(bare, k), `${key}: ${k}`).toMatch(/ here(,.*| when you ride)?\.$/);
         pays++;
       }
     }
@@ -245,6 +244,16 @@ describe("a place's rule", () => {
         expect([later.includes('data-sentence="stands"'), later.includes('data-sentence="folded"')]).toEqual([false, true]);
       }
   });
+
+  // Regression (2026-12-24, somebody new at the Bell Tower): a landing rings one bell, and all three numbers were lit for it.
+  it("lights the number of the bell a landing would ring, and no other", () => {
+    for (const at of PAGES)
+      for (const n of [1, 2, 3]) {
+        const page = drawn(tricksFor(spotFight("a1-bells"), Array.from({ length: n }, () => [1, "flip"] as const)), at);
+        const numbers = [...page.matchAll(/data-chalked="(\d)"[^>]*? style="([^"]*)"/g)].map(([, bell, style]) => ({ bell: Number(bell), lit: style!.includes("color:var(--hot)") }));
+        expect(numbers).toEqual([1, 2, 3].map((bell) => ({ bell, lit: bell === n })));
+      }
+  });
 });
 
 // Regression (2026-12-24): the map, the deck, the menu or the wiki opened over a fight that had just begun folded its rule, unread.
@@ -293,6 +302,24 @@ describe.each(PAGES)("a place's rule, on a page $box.size.w wide", ({ box, page 
     const g = await fight();
     await g.key("1");
     expect(g.stands()).toBe(false);
+  });
+});
+
+// Regression (2026-12-24, somebody new to it): the sign of Private View had only what her line would pay with, so the other
+// two prices were found out by paying.
+describe("the three prices at Private View", () => {
+  const S = unhurt(spotFight("a3-private"));
+  /** The tags on the page, in the order they hang: the kinds each goes by, and whether it is lit. */
+  const tags = (s: GameState, at: (typeof PAGES)[number]) => [...drawn(s, at).matchAll(/<span[^>]*data-tag="([^"]*)"[^>]*>/g)].map(([tag, kinds]) => ({ kinds, lit: tag!.includes("data-tag-lit") }));
+  it("hang there as tags, and the one her line would pay is lit", () => {
+    for (const at of PAGES) {
+      // The rule stands over them until something is done: a turn on, with nothing on the line yet.
+      const none = tags(endTurn(game, S).state, at);
+      expect(none.map((t) => [t.kinds, t.lit])).toEqual([["spin grind", false], ["hands", false], ["flip", false]]);
+      const lit = (...tricks: readonly (readonly [number, "spin" | "grind" | "hands" | "flip"])[]) => tags(tricksFor(S, tricks), at).filter((t) => t.lit).map((t) => t.kinds);
+      expect(lit([20, "hands"], [20, "hands"])).toEqual(["hands"]);
+      expect(lit([20, "hands"], [20, "flip"])).toEqual(["spin grind"]);
+    }
   });
 });
 
@@ -346,6 +373,16 @@ describe("a trick that can't be done any more", () => {
   });
 });
 
+// Regression (somebody new to it, 2026-12-24): an Ollie laid at the Floating Man's was counted for one of the four tricks, and is none.
+it("marks each card in the hand that the place would not count, and says why under the pointer", () => {
+  const s = tricksFor(spotFight("a2-air"), [[1, "flip"], [6, "spin"]]), { skipped } = viewOf(s), hand = encounterOf(client.engine.observe(s as Shape["state"]))!.hand;
+  expect(Object.keys(skipped).length).toBeGreaterThan(0);
+  const mech = mechOf(client.engine.observe(s as Shape["state"]));
+  for (const h of hand) expect(stampOf(h, mech)).toEqual(skipped[String(h.uid)] === undefined ? null : { glyph: "no-trick", says: null, line: skipped[String(h.uid)] });
+  for (const h of hand) expect(handNote(h, mech, stampOf(h, mech))).toBe(skipped[String(h.uid)]);
+  for (const at of PAGES) expect(drawn(s, at).match(/data-stale=""[^>]*>(?:<[^>]*>)?<[^>]*data-glyph="no-trick"/g)).toHaveLength(Object.keys(skipped).length);
+});
+
 describe("a page of a fight", () => {
   /** Every place's fight in each of those moments, on both pages: drawn once for all that is asked of them. */
   const all = PAGES.flatMap((at) => spotKeys().map((key) => ({ key, pages: momentsOf(key).map((s) => drawn(s, at)) })));
@@ -354,12 +391,23 @@ describe("a page of a fight", () => {
     for (const { key, pages } of all) for (const page of pages.slice(1)) expect([key, sentences(page)]).toEqual([key, []]);
   });
 
+  // Regression (2026-12-25): the dip that RIDE ON costs her counted as the pot tipped, so the sign and the pot were lit from the first moment, with nothing in the line.
+  it("lights the sign of a thing she lands on when the line would tip it, and not before", () => {
+    const opens = fightOf(game, fight("a2-boss"), STARTER, { difficulty: "hard", hp: 60, act: 2 }), heat = viewOf(opens).wants!;
+    for (const p of PAGES) for (const [s, lit] of [[opens, false], [lineFor(opens, 1), false], [lineFor(opens, heat), true]] as const) {
+      const sign = /<div data-region="place-sign"[^>]*>/.exec(drawn(s, p))![0];
+      expect(sign.includes('data-lit="true"')).toBe(lit);
+    }
+  });
+
   // A finger reaches what a pointer does: the shell opens the same words for both, on whatever has them (`data-tip`).
   it("has an explanation on every picture of it, at a desk and on a phone", () => {
     /** The stamp on a card of her hand: the card's own words say what it means (line.tsx `Stamp.line`). */
     const BY_ITS_CARD = /data-stale/;
+    /** The sentence it stands beside, the once that is said. */
+    const BY_ITS_SENTENCE = /data-sign-told/;
     for (const { key, pages } of all) {
-      const bare = pages.flatMap((page) => pieces(page).filter((x) => x.tag?.includes("data-glyph=") === true && !x.inside.some((t) => t.includes(" data-tip=") || BY_ITS_CARD.test(t))).map((x) => /data-glyph="([^"]+)"/.exec(x.tag!)![1]));
+      const bare = pages.flatMap((page) => pieces(page).filter((x) => x.tag?.includes("data-glyph=") === true && !x.inside.some((t) => t.includes(" data-tip=") || BY_ITS_CARD.test(t) || BY_ITS_SENTENCE.test(t))).map((x) => /data-glyph="([^"]+)"/.exec(x.tag!)![1]));
       expect([key, bare]).toEqual([key, []]);
     }
   });

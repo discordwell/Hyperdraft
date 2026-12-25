@@ -35,7 +35,7 @@ function isExample(x: unknown): x is AnyExample {
 }
 
 /** Every example exported by content-noir's index, singly or in arrays, in export order, without repeats. */
-export function contentExamples(index: Record<string, unknown>): AnyExample[] {
+function contentExamples(index: Record<string, unknown>): AnyExample[] {
   const out: AnyExample[] = [];
   const seen = new Set<string>();
   const add = (e: AnyExample) => {

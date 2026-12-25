@@ -20,6 +20,7 @@ import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { story } from "../bible/story.ts";
 import { KIND_WORD } from "../mechanics/line/words.ts";
+import { Splash, splashIn } from "./cost.tsx";
 import { figure, whole } from "./sum.tsx";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
@@ -27,6 +28,7 @@ import { markGlyph } from "./place-marks.ts";
 import type { End, GlyphName, Kind, LineTurn, LineView, Took } from "./shape.tsx";
 import { DROP, FIG, KINDS, VALUE, foeOfFigure } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
+import { unit } from "./unit.ts";
 
 /** The uid the line's drag carries: no card of a run has it (core numbers cards from 1). */
 export const LINE_UID = 0;
@@ -169,7 +171,7 @@ export function sumWords(v: Pick<LineView, "times" | "points" | "lands" | "comes
   return deals.length !== 1 || String(deals[0]) === written ? written : `${written} = ${whole(deals[0]!)}`;
 }
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true; /** Its kind counts for nothing where she stands: its picture is out. */ readonly out?: true; /** It is so from her next turn on, if a landing lets in who stands next (shut-out.tsx); `will`: such a landing is pointed at. */ readonly next?: "may" | "will" };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** The health it costs her that is on the stamp. */ readonly takes?: number; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true; /** Its kind counts for nothing where she stands: its picture is out. */ readonly out?: true; /** What else is so of it, with a picture of its own. */ readonly also?: Pick<Stamp, "glyph" | "says">; /** It is so from her next turn on, if a landing lets in who stands next (shut-out.tsx); `will`: such a landing is pointed at. */ readonly next?: "may" | "will" };
 
 /** What is not so yet has loose edges, what is has whole ones, and what the landing pointed at makes so has them in their red. */
 export const notYet = (next: "may" | "will" | undefined): CSSProperties => ({ background: "var(--ink)", color: "var(--paper)", border: next === "may" ? "2px dashed var(--paper)" : `2px solid ${next === "will" ? COSTS.theirs : "var(--hot)"}` });
@@ -179,17 +181,33 @@ export const NOTHING = "0";
 /** On a card's place in the hand: its picture goes out (stickers.ts) for the turn she cannot play it in, and where its kind counts for nothing. */
 export const darkened = (s: Stamp | null): Readonly<Record<string, string>> => (s?.barred === true ? { "data-roped": "" } : s?.out === true ? { "data-kind-out": "" } : {});
 export const scoresNothing = (s: Stamp | null): boolean => s?.says === NOTHING || s?.nothing === true;
+/** How large a stamp is, px: its picture, on a wide card and on a narrow one; and what it has her hit for, a splash as all that takes health of her is. */
+const STAMP = { sign: { wide: 18, brief: 14 }, hit: { wide: 36, brief: 26 } } as const;
 /**
- * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: on a
- * narrow card its number alone, but for one that takes something from her, which says what, and one that scores nothing,
- * whose sign says why: the 0 stands where its points do (signs.tsx `scoringNothing`), and never over what it costs.
+ * Over a card in hand: what it has her hit for, or that it scores nothing now, or that it hurts to play, or it is what is
+ * eaten if she keeps it. `brief`: on a narrow card a word stands alone and every number has its picture, and one that scores
+ * nothing has that alone, whose sign says why: the 0 stands where its points do (signs.tsx `scoringNothing`), and never over
+ * what it costs. Regression (2026-12-24, a first-time player): on a narrow card "+20" of a piece that comes down on her stood without
+ * its splash and looked like a gain, and the "×2" of a card that goes twice without its board like that of a piece in the pool.
  */
 export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number; readonly brief?: boolean }) {
+  const { stamp, brief = false } = props, { also } = stamp, size = brief ? "brief" : "wide", h = STAMP.hit[size];
   return (
-    <span data-stale="" {...(props.stamp.next === undefined ? {} : { "data-next-turn": props.stamp.next })} aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", ...notYet(props.stamp.next), fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
-      {props.stamp.next !== undefined && <Glyph name="turns" size={props.brief === true ? 12 : 16} />}
-      {(props.brief !== true || props.stamp.says === null || props.stamp.says === NOTHING || props.stamp.says.startsWith("\u2212")) && <Glyph name={props.stamp.glyph} size={props.brief === true ? 14 : 18} />}
-      {props.brief === true && props.stamp.says === NOTHING ? null : props.stamp.says}
+    <span data-stale="" {...(stamp.next === undefined ? {} : { "data-next-turn": stamp.next })} aria-hidden="true" className="display" style={{ ...unit(1), position: "absolute", left: props.left, top: props.top, display: "grid", justifyItems: "start", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
+      {/* What the card brings to the multiplier leaves room for either (brings.tsx). */}
+      {stamp.glyph === "hit" ? <Splash {...splashIn(h, stamp.says ?? "")} attrs={{ "data-stamp": "" }}>{stamp.says}</Splash> : <Board {...stamp} size={size} />}
+      {also !== undefined && <Board {...also} size={size} under />}
+    </span>
+  );
+}
+/** A picture and what it says, on a little board. */
+function Board(props: Pick<Stamp, "glyph" | "says" | "next"> & { readonly size: "wide" | "brief"; /** Close under the splash: off the price, where three lines of words leave the picture low. */ readonly under?: boolean }) {
+  const { glyph, says, size } = props, brief = size === "brief";
+  return (
+    <span data-stamp="" style={{ display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", ...(props.under === true ? { marginTop: -4 } : {}), ...notYet(props.next) }}>
+      {props.next !== undefined && <Glyph name="turns" size={brief ? 12 : 16} />}
+      {!(brief && says !== null && !/\d/.test(says)) && <Glyph name={glyph} size={STAMP.sign[size]} />}
+      {brief && says === NOTHING ? null : says}
     </span>
   );
 }

@@ -32,8 +32,9 @@ import { cardFxOf, cardLineOf, isPlain, lineHeld } from "./data.ts";
 import { ACTS, COUNTS, MOMENTS, clauseWords, countSaid, perSaid, plainCounts, shareOf } from "./effects.ts";
 import { GREETING } from "./hand.ts";
 import { partKey, partWords } from "./parts.ts";
-import { GOD_TRICK_NAME, KIND_WORD, figure, numberWord, symbolWords } from "./say.ts";
-import { shareNext, stepsSaid, wornFx, wornOps } from "./stale.ts";
+import { GOD_TRICK_NAME, KIND_WORD, figure, medalSaid, numberWord, symbolWords } from "./say.ts";
+import type { Often } from "./stale.ts";
+import { oftenOps, shareNext, stepsSaid, wornFx } from "./stale.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 
 export { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord, symbolWords } from "./say.ts";
@@ -89,10 +90,10 @@ function plusOf(fx: readonly Clause[], points: number): { readonly plus: Do | nu
   return { plus: d, fx: left.length === 0 ? rest : [{ ...c, do: left }, ...rest] };
 }
 
-/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap; `more`: the points one of them adds to it; `share`: how much of itself it counts for now, `d` at that share already; `lined`: her line multiplies her plain cards' damage too, so it goes "to the line"; `trick`: whether it is one, where no symbol of it is left in `d`). */
-export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false, more = 0, share = 1, lined = false, trick = !isPlain(d, tier)): string {
+/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap; `more`: the points one of them adds to it; `share`: how much of itself it counts for now, `d` at that share already; `lined`: her line multiplies her plain cards' damage too, so it goes "to the line"; `trick`: whether it is one, where no symbol of it is left in `d`; `often`: how often it goes off as she plays it now, and what that comes to). */
+export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false, more = 0, share = 1, lined = false, trick = !isPlain(d, tier), often?: Often): string {
   const whole = tier > 0 ? card.upgraded : card.base;
-  const face = share === 1 ? whole : { ...whole, effect: wornOps(whole.effect, share) };
+  const face = share === 1 && often?.now === undefined ? whole : { ...whole, effect: oftenOps(whole.effect, share, often) };
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
   const out: string[] = [];
   const plain = !trick && !lined;
@@ -152,16 +153,17 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   const s = now?.fight == null || now.inHand === undefined || now.card === undefined ? null : lineOf(now.fight);
   const share = s === null ? 1 : shareNext(now!.fight!, s, now!.card!);
   // The ground she skates it on, and what the fight makes of it, are known only in a fight.
-  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(share === 1 ? {} : { worn: { [now!.card!]: share } }), ...(s === null ? {} : { brings: { [now!.card!]: bringsNow(now!.fight!, s, now!.card!) } }) }, now?.card);
-  const d = her !== null ? her.d : own === null ? (share === 1 ? null : { kind: null, symbols: [{}, {}] as const }) : { ...own, symbols: [{}, {}] as const, ...(share === 1 ? {} : { fx: wornFx(own.fx, share) }) };
-  return d === null ? null : withMedal(dataWords(game, card, d, tier, held, snaps, her?.more, share, s !== null && plainCounts(now!.fight!, s), her?.trick), held);
+  const brings = s === null ? undefined : bringsNow(now!.fight!, s, now!.card!);
+  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(share === 1 ? {} : { worn: { [now!.card!]: share } }), ...(brings === undefined ? {} : { brings: { [now!.card!]: brings } }) }, now?.card);
+  const d = her !== null ? her.d : own === null ? (share === 1 && brings?.now === undefined ? null : { kind: null, symbols: [{}, {}] as const }) : { ...own, symbols: [{}, {}] as const, ...(share === 1 && brings?.now === undefined ? {} : { fx: wornFx(own.fx, share, brings) }) };
+  return d === null ? null : withMedal(dataWords(game, card, d, tier, held, snaps, her?.more, share, s !== null && plainCounts(now!.fight!, s), her?.trick, brings), held);
 }
 
 /**
  * The Best Trick Medal changes what the words mean, so it changes the words, on every card that does a trick again.
  * Regression (2026-12-24, somebody's whole evening): Stunt Double, a Style, went on saying "the last trick in your line".
  */
-const withMedal = (words: string, held?: readonly string[]): string => (held?.includes("best_trick_medal") === true ? words.replaceAll("the trick before it", "the biggest trick in the line").replaceAll("the last trick in your line", "the biggest trick in your line") : words);
+const withMedal = (words: string, held?: readonly string[]): string => (held?.includes("best_trick_medal") === true ? medalSaid(words) : words);
 
 /** Where what a Style puts up on her Block gives Block itself (Organ Trucks, Brass Kicktail, a grind spot), its circle ends after one more round (effects.ts `answering`), and it says so. */
 function endsAt(fx: readonly Clause[], held?: readonly string[], now?: CardNow): readonly string[] {

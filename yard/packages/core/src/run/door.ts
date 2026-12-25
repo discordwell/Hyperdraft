@@ -7,13 +7,14 @@ import type { CallerGift, DoorDef } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { HubActs } from "../mechanic.ts";
 import { mechLikelier } from "../mechanic.ts";
+import type { RelicId } from "../ids.ts";
 import type { RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, drawWeighted, rollBelow } from "../rng.ts";
 import { mulBps } from "../math.ts";
 import { deckCards, relicDef } from "../engine/lookup.ts";
 import { favorsOf, rackOf } from "../engine/favors.ts";
-import { callerNow, callersHub, give, giftWords, giftWorth } from "./callers.ts";
+import { GOLD_A_HEALTH, callerNow, callersHub, give, giftWords, giftWorth } from "./callers.ts";
 import { removable, removalPrice } from "./fence.ts";
 import { lastOpenDay } from "./leads.ts";
 import { upgradable } from "./off-duty.ts";
@@ -22,6 +23,9 @@ import { sumSaid, wordsOf } from "../text/words.ts";
 
 /** About what a relic does for a run, beside a common card's 48 (run/callers.ts giftWorth): a test player's reckoning. */
 const RELIC = { common: 100, uncommon: 140, rare: 170 } as const;
+const relicGold = (game: Game, relic: RelicId): number => RELIC[relicDef(game.content, relic).rarity as keyof typeof RELIC];
+/** The same in health, where one is to be had in the middle of a fight. */
+export const relicInHealth = (game: Game, relic: RelicId): number => Math.round(relicGold(game, relic) / GOLD_A_HEALTH);
 
 /** What he has and what he wants for it. */
 type Offer = { readonly gift: CallerGift; readonly price: number };
@@ -51,7 +55,7 @@ function relicFor(game: Game, run: RunState): Offer | null {
   const relic = drawWeighted(run.seed, rngKeys.door(run.act, run.day), ROLL.relic, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r, (r) => mechLikelier(game, run, r));
   if (relic === undefined) return null;
   const rarity = relicDef(game.content, relic).rarity as "common" | "uncommon" | "rare";
-  return { gift: { relic, worth: RELIC[rarity] }, price: game.content.economy.relicPrice[rarity] };
+  return { gift: { relic, worth: relicGold(game, relic) }, price: game.content.economy.relicPrice[rarity] };
 }
 
 /** Whether what he has is any use this morning: nobody sells a night's work on a deck with nothing left to better. */
