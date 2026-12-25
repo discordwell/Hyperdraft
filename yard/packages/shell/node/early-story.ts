@@ -107,18 +107,22 @@ export function readPage(html: string, pictureAt: (url: string) => number, bitAt
   return { text, waits: [...waits], drawings, bits };
 }
 
-/** A drawing at every shape its place may have, as few as say it. `draws`: its markup for a place so high for its width; `written`: that for one of the size it comes out at, which steps by whole px. */
-export function shapesOf(draws: (shape: number) => string, written = draws): StoryDrawing {
+/**
+ * A drawing at every shape its place may have, as few as say it. `draws`: its markup for a place so high for its width; `written`:
+ * that for one `w` px wide, as it comes out at. That one is a whole number of px high, so only shapes it can have are written: read
+ * for another, one game's painting was taller by a part of a px until the script came (seen 2026-12-25).
+ */
+export function shapesOf(draws: (shape: number) => string, written = draws, w = PLACE_W): StoryDrawing {
   const at = new Map<number, string>();
   const drawn = (shape: number) => at.get(shape) ?? (at.set(shape, draws(shape)), at.get(shape)!);
   const said = (svg: string) => ({ as: svg.replace(NUMBER, "\0"), numbers: (svg.match(NUMBER) ?? []).map(Number) });
   const between = (a: number, b: number): void => {
-    const mid = Number(((a + b) / 2).toFixed(4)), [x, y, m] = [a, b, mid].map((s) => said(drawn(s))) as [ReturnType<typeof said>, ReturnType<typeof said>, ReturnType<typeof said>];
-    const straight = x.as === y.as && m.as === x.as && m.numbers.every((n, i) => Math.abs(n - (x.numbers[i]! + y.numbers[i]!) / 2) <= OFF);
+    const mid = Math.round(((a + b) / 2) * w) / w, [x, y, m] = [a, b, mid].map((s) => said(drawn(s))) as [ReturnType<typeof said>, ReturnType<typeof said>, ReturnType<typeof said>];
+    const part = (mid - a) / (b - a), straight = x.as === y.as && m.as === x.as && m.numbers.every((n, i) => Math.abs(n - (x.numbers[i]! + (y.numbers[i]! - x.numbers[i]!) * part)) <= OFF);
     // One look half way may fall where a bend is as far off one side as the other: a quarter tells.
     const q = said(draws(a + (b - a) / 4));
     if (straight && q.as === x.as && q.numbers.every((n, i) => Math.abs(n - (x.numbers[i]! * 3 + y.numbers[i]!) / 4) <= OFF)) return void at.delete(mid);
-    if (b - a <= NEAR) return;
+    if (b - a <= NEAR || mid === a || mid === b) return;
     between(a, mid);
     between(mid, b);
   };
@@ -156,7 +160,7 @@ function formOf(form: Form, fills: Fills, draws: readonly StoryDrawn[], bleeds: 
       const bare = (s: string) => s.replace(/^<svg[^>]*>/, (root) => root.replace(/\s(?:width|height)="[^"]*"/g, ""));
       if (bare(read(boxes[0]!, { w: place.w / 2, h: place.h / 2 }).drawings[i]!) !== bare(svg)) throw new Error("a drawing of it follows more than the shape of its place");
       const [draws, written] = [PLACE_W, REAL_W[form]].map((w) => (shape: number) => bare(read(boxes[0]!, { w, h: w * shape }).drawings[i]!)) as [(shape: number) => string, (shape: number) => string];
-      return DRAWS + drawingAt(shapesOf(draws, written));
+      return DRAWS + drawingAt(shapesOf(draws, written, REAL_W[form]));
     });
     const page = pageOf(reads.map(({ text }) => text.replace(/\ue001(\d+)\ue002/g, (_, k: string) => drawingMark(marks[Number(k) - DRAWS] ?? Number(k)))), rowAt, FINE);
     if (page.text.slice(boxes.length).some((t, k) => t !== page.text[k < tries.length ? boxes.length - 1 : others[(k - tries.length) >> 1]!])) throw new Error("it is laid out another way where the window reaches past it");

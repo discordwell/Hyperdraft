@@ -143,11 +143,13 @@ describe("what a page of it shows", () => {
 
   it("has a drawing made for its place at every shape that may have, from as few as say it", () => {
     const draws = (shape: number) => `<svg viewBox="0 0 1000 ${1000 * shape}"><path d="M${Math.max(300, 700 * shape)} ${200 / shape}"/></svg>`;
-    const d = shapesOf(draws);
-    expect(d.shapes.length).toBeLessThan(200);
-    for (const shape of [0.31, 0.4401, 0.52, 0.777, 1.2, 1.9]) {
-      const [a, b] = [drawingFor(d, shape), draws(shape)].map((s) => s.match(NUMBER)!.map((n) => rounded(Number(n)))) as [number[], number[]];
-      expect(Math.max(...a.map((x, i) => Math.abs(x - b[i]!))), String(shape)).toBeLessThan(0.1);
+    // The second as it comes out in a place 370 px wide, a whole number of px high.
+    for (const d of [shapesOf(draws), shapesOf(draws, (shape) => draws(Math.round(370 * shape) / 370), 370)]) {
+      expect(d.shapes.length).toBeLessThan(200);
+      for (const shape of [0.31, 0.4401, 0.52, 0.777, 1.2, 1.9]) {
+        const [a, b] = [drawingFor(d, shape), draws(shape)].map((s) => s.match(NUMBER)!.map((n) => rounded(Number(n)))) as [number[], number[]];
+        expect(Math.max(...a.map((x, i) => Math.abs(x - b[i]!))), String(shape)).toBeLessThan(0.1);
+      }
     }
   });
 
