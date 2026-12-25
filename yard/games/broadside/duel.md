@@ -136,7 +136,7 @@ On decks of one plan, 36 matches a plan, before that last change: flights 5.4, t
 
 More hull gave Long Fuse, Ambush and Held Fire nothing (12 to 14, 13 to 15, 13 to 15). What did: a part that brings his own trick to her, and where he begins. Full Side's guns go off within three spaces, five from middle to middle; from ten away he never came there, and two or three loaded guns stayed silent the whole match. At six they go off in turn one at whoever does nothing, so he begins at seven.
 
-**On Hard a captain can have one thing more** (25 December): `hard` in `captains.mjs`, dealt on Hard only; Regular and act 1 stay. It is to ask something of whoever looks ahead, and is never more hull. Costs of 12 for the strongest player / for one who sees this turn only, 40 matches each on decks of whole runs; what was tried and left out is in `COUNTS.md`.
+**On Hard a captain can have one thing more** (25 December): `hard` in `captains.mjs`, dealt on Hard only; Regular and act 1 stay. It is to ask something of whoever looks ahead, and is never more hull. Costs of 12 for the strongest player / for one who sees this turn only, 40 matches each (Headlong 36 to 39) on decks of whole runs; what was tried and left out is in `COUNTS.md`.
 
 | Captain | New on Hard | What it asks | Costs her | Before |
 |---|---|---|---|---|
