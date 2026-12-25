@@ -88,6 +88,8 @@ const turns = (on: boolean) => {
 };
 /** A page that is put up under the picture of another needs no cover of its own. */
 export const isTurning = (): boolean => turning;
+/** Nobody sees the page yet: what comes into it now is simply there and does not fade in. */
+export const isUnseen = (): boolean => turning || document.querySelector('.t-cover:not([data-goes])') !== null;
 const looks = (look: () => void) => {
   lookers.add(look);
   return () => void lookers.delete(look);
