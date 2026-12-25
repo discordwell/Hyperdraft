@@ -302,7 +302,7 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
     });
   };
   const looks = a.rest.length === 0 ? findLines(door, state, { deals: 16 }) : lookAhead(door, state, a.rest.map(keysOf));
-  out("Nothing has changed. Health in the middle of the deals, and from the tenth lowest to the tenth highest of a hundred:");
+  out("Nothing has changed. Health in the middle of the deals, and from the tenth lowest to the tenth highest of a hundred. What a win itself heals is counted; what else it leaves you (money, a lit lantern) is not:");
   // In the words a player types, for the next command.
   const typed = (at: GameState, key: string): string => actionNames(observe(game, at)).find((n) => n.legal.key === key)?.name ?? door.says(at, key);
   for (const l of tellLook(door, state, looks, typed)) out(l);
@@ -319,7 +319,7 @@ async function cmdWeigh(a: Args, p: Played): Promise<void> {
     out("No answer on this screen changes the deck or the relics.");
     return;
   }
-  out("Nothing has changed. Each answer fought the same fights that can still come, with the same luck, from full health (what a rest gives is not in it):");
+  out("Nothing has changed. Each answer fought the same fights that can still come, with the same luck, from full health (what a rest gives is not in it, nor what two answers would do together):");
   for (const l of tellWeighed(tried, (key) => named.find((n) => n.legal.key === key)?.name ?? key)) out(`  ${l}`);
 }
 

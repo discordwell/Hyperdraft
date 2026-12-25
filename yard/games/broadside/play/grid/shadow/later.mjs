@@ -53,12 +53,12 @@ function plays(from) {
 
 const ROWS = [[1, 0, 2], [0, 1, 2], [2, 1, 0], [4, 3, 5], [3, 4, 5], [5, 4, 3], ['bow'], ['stern']], RANK = { card: 0, load: 1, fire: 2, x2: 3 }
 const kindOf = (act) => act.split(' ')[0], sorted = (acts) => acts.toSorted((a, b) => RANK[kindOf(a)] - RANK[kindOf(b)] || (a < b ? -1 : 1))
-/** One thing an order of his is spent on, done to a state in his chair: false where it cannot be. `fire`, `load <bay>`, `x2 <ship>`, `card <id> <bay, bow or me> [part of her, or what brings() gives]`: a ship that goes out at once is sent there, and a Hauler that is out comes aboard first and goes out again. */
+/** One thing an order of his is spent on, done to a state in his chair: false where it cannot be. `fire`, `load <bay>`, `x2 <ship>`, `card <id> <bay, bow or me> [part of her, or what brings() gives]`: a ship that goes out at once is sent there, and a Hauler that is out comes aboard first and goes out again; with `x2` at the end it does all it does twice, for one order more. */
 function does(s, act) {
   const [what, a, at, to, how] = act.split(' '); if (what !== 'card') return what === 'fire' ? fire(s) : what === 'load' ? reload(s, +a) : twice(s, a)
   const held = () => s.hand.findIndex((c) => c.id === a); if (CARDS[a].hauls && held() < 0) { const p = s.ships.find((q) => q.card === a); if (!p || ![0, 1, 2, 3, 4, 5].some((b) => send(s, sid(p), `b${b}`))) return false }
   const i = held(), had = s.next; if (i < 0 || !lay(s, i, at === 'me' || at === 'bow' ? -1 : +at, at)) return false
-  if (to !== undefined) for (const p of s.ships.filter((q) => q.id >= had)) send(s, sid(p), ...(how ? [to, how] : ['him', to]))
+  if (to !== undefined) for (const p of s.ships.filter((q) => q.id >= had)) { send(s, sid(p), ...(how && how !== 'x2' ? [to, how] : ['him', to])); if (how === 'x2' && !twice(s, sid(p))) return false }
   return true
 }
 /** What his Hauler p can take along and set down where it costs her something, `thing place` as send() takes it: a torpedo from where it runs into her, the nearest place for each space of hers it meets, or comes to lie on her way; a mine or a block of rubble on her way; a ship that works right beside her, one place at each part of her.
@@ -108,6 +108,7 @@ function* worst(s) {
     const works = !p.rests && !!(K.hits || K.boards || K.shoves || K.sends), torpedo = works && K.sends && p.age % K.sends === 0
     can.set(id, { works, torpedo, boards: works && K.boards > 1, good: works ? able(id, PARTS_OF.map((at) => `him ${at}`)) : K.lays && !p.rests ? leaves(id) : K.hauls ? them(s, () => brings(s, s.ships.find((q) => sid(q) === id))) : [], more: works ? [...able(id, s.ships.map(sid)), ...(torpedo ? places(id) : [])] : [] }) // good: worth a thought in every plan. more: only where it has shown that it changes something, and at the end
   }
+  const hitsOf = (id) => CARDS[him.ships.find((p) => sid(p) === id).card].hits ?? 0
   const ids = [...can.keys()], acts = [...(him.bays.some((c) => c?.what === 'gun') ? ['fire'] : []), ...him.guns.flatMap((c, b) => (c && !him.shut[b] ? [`load ${b}`] : [])), ...ids.filter((id) => can.get(id).works).map((id) => `x2 ${id}`)]
   const does1 = (t, plan) => them(t, () => { for (const id of ids) if (plan.to[id]) sent(t, id, plan.to[id]); return sorted(plan.acts).every((a) => does(t, a)) })
   const play = (plan) => {
@@ -121,6 +122,7 @@ function* worst(s) {
       still = true
       const take = function* (list) { let q = now; for (const plan of list) { const r = play(plan); yield; if (r?.v > q.v) q = r } if (q !== now) { now = q; still = false } }
       yield* take(acts.filter((a) => !now.acts.includes(a)).flatMap((a) => [[...now.acts, a], ...(!now.acts.includes('fire') && (kindOf(a) === 'load' || CARDS[a.split(' ')[1]]?.gun) ? [[...now.acts, a, 'fire']] : []), ...now.acts.map((b) => [...now.acts.filter((c) => c !== b), a])]).map((acts) => ({ to: now.to, acts })))
+      yield* take(now.acts.filter((a) => /^card \S+ \d (\d|bow|stern)$/.test(a)).map((a) => ({ to: now.to, acts: now.acts.map((b) => (b === a ? `${a} x2` : b)) }))) // a ship just laid, twice
       for (const id of ids) yield* take([undefined, ...to(id)].filter((to) => to !== now.to[id]).flatMap((to) => [now.acts, ...((to?.[0] === 's' || (to && can.get(id).boards)) /* a Pod that works twice takes the bay in one turn */ && !now.acts.includes(`x2 ${id}`) ? [[...now.acts, `x2 ${id}`]] : [])].map((acts) => ({ to: { ...now.to, [id]: to }, acts }))))
     }
     return now
@@ -131,7 +133,10 @@ function* worst(s) {
     q.more.push(...able(id, lanes)) // it stands in the way of a torpedo that would silence a gun of his
     for (const to of q.more) for (const spent of [[], ...(q.torpedo || q.boards ? [[`x2 ${id}`]] : []), ...(lanes.includes(to) && acts.includes('fire') ? [['fire']] : [])]) { const r = play({ to: { [id]: to }, acts: spent }); yield; if (r?.v > bare.v) { q.good.push(to); if (spent.length) starts.set(`${id} ${to}`, r) } }
   }
-  for (const row of ROWS) { const to = {}; for (const id of ids) { const at = row.map((at) => `him ${at}`).find((at) => can.get(id).good.includes(at)); if (at) to[id] = at } const r = play({ to, acts: [] }); yield; if (r) starts.set(JSON.stringify(to), r) }
+  /** Her Guard Flights, and the two of his that lose least by going for one of them first: with only one of his ships changed at a time nothing came of that. (Until 25 December 2026: "up to 2", and his Drones took the Guard Flight and his Bombers behind them 3. A player.) */
+  const wards = s.ships.filter((p) => CARDS[p.card].guards).map((p) => [sid(p), ids.filter((id) => can.get(id).works && can.get(id).more.includes(sid(p))).sort((a, b) => hitsOf(a) - hitsOf(b)).slice(0, 2)]); for (const [h, able] of wards) for (const id of able) can.get(id).good.push(h)
+  const filled = (row, not) => { const to = {}, free = row.map((at) => `him ${at}`); for (const id of ids.filter((id) => id !== not).sort((a, b) => hitsOf(b) - hitsOf(a))) { const i = free.findIndex((at) => can.get(id).good.includes(at)); if (i >= 0) [to[id]] = free.splice(i, 1) } return to } // one place for each, and the hardest blow has the first
+  for (const row of ROWS) { const to = {}; for (const id of ids) { const at = row.map((at) => `him ${at}`).find((at) => can.get(id).good.includes(at)); if (at) to[id] = at } for (const plan of [to, filled(row), ...wards.flatMap(([h, able]) => able.map((id) => ({ ...filled(row, id), [id]: h })))]) { const r = play({ to: plan, acts: [] }); yield; if (r) starts.set(JSON.stringify(plan), r) } }
   const clears = [bare]; if (shoots) for (const shot of [[], ['fire'], ...acts.filter((a) => kindOf(a) === 'load').map((a) => [a, 'fire'])]) { const r = play({ to: cleared, acts: shot }); yield; if (r) clears.push(r) }
   const apart = clears.reduce((a, b) => (b.v > a.v ? b : a)); starts.set('apart', apart) // all of them out of the way of his guns
   /** Those of hers without whom this plan would do more: they lie before a gun, guard, or strike whoever strikes. Each of his that can get at them has them for a target. true: there is one. */
@@ -156,7 +161,9 @@ function* worst(s) {
     for (const last of [[], ['fire']]) for (const kept of [from.acts.filter((a) => a !== 'fire'), []]) { for (const to of [from.to, ...(apart === bare ? [] : [{ ...from.to, ...cleared }])]) { const r = play({ to, acts: [...kept, ...laid, ...last] }); yield; if (r) sides.push(r) } }
   }
   const [side] = sides.sort((a, b) => b.v - a.v); if (side) { const there = [...new Set(side.lanes.map(([x, y]) => key(x, y)))]; for (const id of ids) can.get(id).good.push(...able(id, there).filter((to) => !can.get(id).good.includes(to))); yield* hinder(side) }
-  for (const r of new Set([from, ...ends, ...(side ? [side] : [])])) yield* climb(r, good, [...new Set(['fire', ...acts, ...cards])], 'Cards')
+  // two things that come to nothing one at a time: a card that lets torpedoes run twice, with a torpedo that only then arrives, laid or sent; and a gun laid behind a ship of his that has gone aside for it, which is `clears` (25 December 2026: 0 told and 10 came)
+  const pairs = [], rerun = cards.find((a) => plain(a.split(' ')[1]) === 'rerun'); if (rerun) for (const plan of [...cards.filter((a) => CARDS[a.split(' ')[1]].torp).map((a) => ({ to: from.to, acts: [rerun, a] })), ...ids.filter((id) => can.get(id).torpedo).flatMap((id) => places(id).map((to) => ({ to: { ...from.to, [id]: to }, acts: [rerun] })))]) { const r = play(plan); yield; if (r?.v > from.v) pairs.push(r) }
+  for (const r of new Set([from, ...ends, ...clears.slice(1, 2), ...pairs.sort((a, b) => b.v - a.v).slice(0, 2), ...(side ? [side] : [])])) yield* climb(r, good, [...new Set(['fire', ...acts, ...cards])], 'Cards')
   return best
 }
 /** all: every place where he can lie then, [{ by, go, needs, cells, state: the board as that turn of his begins }]. Gives them back with `most`, `who` and `laid`, as the head of this file tells it. */

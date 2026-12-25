@@ -1,10 +1,10 @@
-// ridges.js: rubble: blocks of ice that lie together on a cell of the board, as large as a bay is wide. It stands exactly where the rules say so, and nothing that looks like it stands anywhere else (../her/sky.js has the rocks far below).
+// ridges.js: rubble: blocks of ice that lie together on a cell of the board, as large as a bay is wide. It stands exactly where the rules say so, and nothing that looks like it stands anywhere else.
 // It stops a shot. A great ship goes through it: then every block bursts where her bow meets it, and what is left flies out to both sides of her, turns, and is gone. There is room for a small ship between the blocks.
 // Rubble that moves (act 2) shows it while it lies there: every block rolls the way it goes, slowly, and behind each rock hangs a tail of small stones and dust that it leaves.
 // A flight that has run dry is a block of it too: its engines go out one after another, and its craft drift together into one dark heap that is still theirs (the lead, 2026-12-23).
 // Where a piece is now follows from the seconds since it was hit; nothing is remembered from picture to picture.
 import * as T from 'three'
-import { boatOf, CELL, clamp, dead, lerp, rnd, SIZE, smooth, SUN, torn } from './hulls.js'
+import { boatOf, clamp, dead, lerp, rnd, scaleOf, smooth, SUN, torn } from './hulls.js'
 import { hullOf } from './models.js'
 import { FLAT, INK, vec } from './palette.js'
 import { rock } from './rock.js'
@@ -37,13 +37,16 @@ function flight([x, z], { kind, mine }) {
   const side = mine ? 'you' : 'them', own = hullOf(kind, side), it = own && boatOf(own, side); if (!it?.swarm) return null; const r = (n) => rnd(x * 0.0137 + n * 1.7, z * 0.0211 + n * 0.31), turn = r(1) * 6.28, w = it.swarm
   const tone = [0, 1].map((i) => { const k = `plate ${side} ${i}`; if (!craft.has(k)) { const g = torn(it, i, MOST_CRAFT); craft.set(k, g); scene.add(g) } return k })
   const plates = TORN.map(([far, a, size, y], i) => ({ k: tone[i % 2], x: x + Math.cos(a + turn) * far, z: z + Math.sin(a + turn) * far, y, s: size * (0.85 + 0.3 * r(i + 100)), r: 6, t: 0, seed: r(i + 90), q: new T.Quaternion().setFromEuler(E.set((r(i + 110) - 0.5) * 1.1, r(i + 120) * 6.28, (r(i + 130) - 0.5) * 1.1)), hit: null }))
-  return { at: [x, z], hit: null, it, list: [...w.at.map((_, i) => { const [far, a, y] = LIE[i % LIE.length], of = i || !w.lead ? w.of : w.lead, k = `${of} ${side}`; if (!craft.has(k)) { const g = dead(of, it, MOST_CRAFT); craft.set(k, g); scene.add(g) } return { k, x: x + Math.cos(a + turn) * far, z: z + Math.sin(a + turn) * far, y, s: Math.min(SIZE, CELL / Math.max(it.long, it.wide)), r: 12, t: 0, seed: r(i + 50), q: new T.Quaternion().setFromEuler(E.set((r(i + 60) - 0.5) * 1.1, r(i + 70) * 6.28, (r(i + 80) - 0.5) * 0.8)), hit: null } }), ...plates] }
+  return { at: [x, z], hit: null, it, list: [...w.at.map((_, i) => { const [far, a, y] = LIE[i % LIE.length], of = i || !w.lead ? w.of : w.lead, k = `${of} ${side}`; if (!craft.has(k)) { const g = dead(of, it, MOST_CRAFT); craft.set(k, g); scene.add(g) } return { k, x: x + Math.cos(a + turn) * far, z: z + Math.sin(a + turn) * far, y, s: scaleOf(it), r: 12, t: 0, seed: r(i + 50), q: new T.Quaternion().setFromEuler(E.set((r(i + 60) - 0.5) * 1.1, r(i + 70) * 6.28, (r(i + 80) - 0.5) * 0.8)), hit: null } }), ...plates] }
 }
 /** A flight runs dry on this cell. from: where each of its craft is, [x, y, z, heading] */
 export function dry(pt, is, from) { const c = flight(pt, is); if (!c) return; cells.set(name(pt), c); stale = true; if (still) return; c.born = clock; c.list.forEach((s, i) => { s.from = from[i] ?? pt }); last = Math.max(last, clock + TOGETHER - GONE) }
+/** The blocks as they will lie on these cells when the turn is over, for their pale bodies (pale.js): [{ geo, M }]. One that moves there is the same block, a cell further on */
+export const will = (pts) => pts.flatMap((p) => { const c = way && cells.get(name([p[0] - way[0] * 50, p[1] - way[1] * 50])), q = c && c.hit === null && !c.it ? c : blocks(p), [dx, dz] = [p[0] - q.at[0], p[1] - q.at[1]]; return q.list.map((s) => ({ geo: shapes[s.k].geometry, M: new T.Matrix4().compose(P.set(s.x + dx, s.y, s.z + dz), s.q, S.setScalar(s.s)) })) })
 /** Which cells of it are flights: [{ at, kind, mine }]. Told before `stand`. */
 export const flights = (list) => { whose = new Map(list.map((w) => [name(w.at), w])) }
-function heap([x, z]) { const w = whose.get(name([x, z])), f = w && flight([x, z], w); if (f) return f; const r = (n) => rnd(x * 0.0137 + n * 1.7, z * 0.0211 + n * 0.31), turn = r(1) * 6.28; return { at: [x, z], hit: null, list: BLOCKS.map(([far, a, size, y], i) => ({ x: x + Math.cos(a + turn) * far, z: z + Math.sin(a + turn) * far, y: y + 5 * (r(i + 10) - 0.5), s: size * (0.88 + 0.24 * r(i + 20)), k: Math.floor(r(i + 30) * 3), t: r(i + 40), seed: r(i + 50), q: new T.Quaternion().setFromEuler(E.set(r(i + 60) * 6, r(i + 70) * 6, r(i + 80) * 6)), hit: null })) } }
+const heap = (p) => { const w = whose.get(name(p)); return (w && flight(p, w)) || blocks(p) }
+function blocks([x, z]) { const r = (n) => rnd(x * 0.0137 + n * 1.7, z * 0.0211 + n * 0.31), turn = r(1) * 6.28; return { at: [x, z], hit: null, list: BLOCKS.map(([far, a, size, y], i) => ({ x: x + Math.cos(a + turn) * far, z: z + Math.sin(a + turn) * far, y: y + 5 * (r(i + 10) - 0.5), s: size * (0.88 + 0.24 * r(i + 20)), k: Math.floor(r(i + 30) * 3), t: r(i + 40), seed: r(i + 50), q: new T.Quaternion().setFromEuler(E.set(r(i + 60) * 6, r(i + 70) * 6, r(i + 80) * 6)), hit: null })) } }
 /** pts: the middles of the cells on which it stands; left: those on which it still stands when this turn is over. What is not named any more, and has not been broken, breaks now. goes: which way it moves at the end of every turn */
 export function stand(pts, left, goes) {
   if (goes && !still) way = goes
@@ -88,7 +91,7 @@ export function comes(pts, [x, z], seconds) {
   for (const p of pts) { if (cells.get(name(p))?.hit === null) continue; const c = heap(p); c.slide = [(p[0] - x) * 0.6, (p[1] - z) * 0.6, clock, seconds]; cells.set(name(p), c) }
   drifts.until = Math.max(drifts.until, clock + (still ? 0 : seconds)); stale = true
 }
-export const clear = () => { cells = new Map(); doomed = new Set(); whose = new Map(); stale = true; drifts = { on: false, until: -99, from: '' }; told = ''; way = null }
+export const clear = () => { cells = new Map(); guests = []; doomed = new Set(); whose = new Map(); stale = true; drifts = { on: false, until: -99, from: '' }; told = ''; way = null }
 /** All of it as it stands now, down to the blocks that have burst already, and all of it so again: a turn is shown before it is ended, and goes back (../board/scene.js, backs). While the ships glide back over it, for so many seconds, nothing breaks. */
 export const keeps = () => ({ cells: [...cells].map(([k, c]) => [k, { ...c, list: c.list.map((s) => ({ ...s })) }]), doomed: [...doomed], told, way, drifts: { ...drifts } })
 export const restores = (q, seconds) => { cells = new Map(q.cells); doomed = new Set(q.doomed); ({ told, way } = q); drifts = { ...q.drifts }; stale = true; spared = clock + seconds }
@@ -120,7 +123,9 @@ function drawn(c, s, light, put) {
 }
 const ASIDE = 28 // so far from the middle the blocks lie when somebody is among them
 /** Somebody small comes into this cell: the blocks move apart, lie lower and close again behind it. A flight that waited there was not to be seen at all: only its arrow came out of the rock. (Act 1 by hand, 2026-12-23.) */
-function parts(small) { for (const c of cells.values()) { if (c.hit !== null || c.held) continue; let o = 0; for (const p of small) o = Math.max(o, 1 - smooth(18, 48, Math.hypot(p.position.x - c.at[0], p.position.z - c.at[1]))); if (Math.abs(o - (c.open ?? 0)) > 0.002) { c.open = o < 0.002 ? 0 : o; stale = true } } }
+let guests = []; /** And for the pale body of one that comes to lie there with this turn: [{ position }]. It lay under the rock, and its way ended there in nothing. (24 December 2026) */
+export const opens = (list) => { guests = list }
+function parts(small) { for (const c of cells.values()) { if (c.hit !== null || c.held) continue; let o = 0; for (const p of [...small, ...guests]) o = Math.max(o, 1 - smooth(18, 48, Math.hypot(p.position.x - c.at[0], p.position.z - c.at[1]))); if (Math.abs(o - (c.open ?? 0)) > 0.002) { c.open = o < 0.002 ? 0 : o; stale = true } } }
 const aside = (c, s) => { const o = c.open; if (!o) return; const x = s.x - c.at[0], z = s.z - c.at[1], d = Math.hypot(x, z) || 1, k = o * Math.max(0, ASIDE / d - 1); P.x += x * k; P.z += z * k; P.y -= 7 * o; S.multiplyScalar(1 - 0.4 * o) }
 /** ships: the great ships that are there; small: everybody else who is no torpedo */
 export function frame(seconds, { she, ships = she ? [she] : [], small = [], light = null }) {

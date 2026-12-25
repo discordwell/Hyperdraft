@@ -1,7 +1,7 @@
 // Trying a choice (src/weigh.ts, BRIEF 5.172), on fights whose worth is known.
 
 import { expect, it } from "vitest";
-import { weigh } from "../src/weigh.ts";
+import { tellWeighed, type Tried, weigh } from "../src/weigh.ts";
 
 /** Luck of a fight, the same for whoever fights it: from -0.5 to 0.5. */
 const luck = (round: number): number => ((Math.imul(round + 1, 2654435761) >>> 0) / 4294967296) - 0.5;
@@ -16,8 +16,27 @@ it("stops with what is plainly worse, and says where two come to the same", () =
   expect(weigh(2, (_, round) => luck(round)).map((x) => [x.verdict, x.fights])).toEqual([["best", 12], ["same", 12]]);
 });
 
+it("fights no more than the better half of a shop's twenty answers to the end", () => {
+  // Each a little better than the one before, and each with some luck of its own.
+  const its = weigh(20, (which, round) => luck(round) + which / 50 + luck(977 * which + round) / 2);
+  expect(its.filter((x) => x.fights > 12).length).toBeLessThanOrEqual(10);
+  expect(its.filter((x) => x.fights > 24).length).toBeLessThanOrEqual(5);
+  expect(its.findIndex((x) => x.verdict === "best")).toBeGreaterThan(13);
+});
+
 it("does not call a winner where luck alone decides", () => {
   let called = 0;
   for (let n = 0; n < 200; n++) called += weigh(2, (which, round) => luck(1000 * n + 77 * which + round)).some((x) => x.verdict === "less") ? 1 : 0;
   expect(called).toBeLessThan(20);
+});
+
+it("says what the mean hides: a fight where it is otherwise, and a card that was hardly played", () => {
+  const one = (key: string | null, of: Partial<Tried>): Tried => ({ key, also: [], verdict: "open", fights: 72, score: 0.5, behind: 0.02, sure: 0.02, apart: [], played: null, ...of });
+  const its = [one(null, {}), one("shield", { apart: [{ role: "boss", behind: -0.1, sure: 0.03 }], played: 1.4 }), one("whistle", { verdict: "less", behind: 0.09, played: 0.2 }), one("sword", { verdict: "best", behind: 0, played: 2 })];
+  expect(tellWeighed(its, (key) => key)).toEqual([
+    "sword: the best; 72 fights",
+    "as it is now: not to be told from the best (2 of 100 health a fight behind the best, give or take 4); 72 fights",
+    "shield: not to be told from the best (2 of 100 health a fight behind the best, give or take 4); 72 fights; against the boss alone 10 ahead, give or take 6",
+    "whistle: 9 of 100 health a fight behind the best, give or take 4; 72 fights; the card was played 0.2 times a fight, so this says little of it",
+  ]);
 });
