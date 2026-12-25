@@ -9,7 +9,7 @@ import { type Far, Hide, Planted, along, carved, cut, egg, hollows, limb, melt, 
 // cracked under it. All of them are alike to the last scratch. Nobody has seen one move: the film jumps as at a cut, and it
 // sits somewhere else, or another way, with a gouge across the floor behind it. So each way it is has a shape of its own
 // here, and between two of them there is no picture; and while the stage takes it across the room it is seen where it was.
-const { sin, cos, abs, max, min, exp, hypot, PI } = Math;
+const { sin, cos, abs, max, min, exp, hypot, sqrt, PI } = Math;
 
 const BRASS = 0xe4a845, KOHL = 0x1c1209, STONE = 0xffffff, HOLE = 0x05070a, RIM = 0x59616b, RINGS = 0xffd98a;
 /** Where its neck stands in its shoulders as it sits, as it crouches and as it lies. */
@@ -33,7 +33,7 @@ const THROAT: Far = limb([-.1, -5, 0], [-.3, 12, 0], 8.2, 6.2);
 const BODY: Far = (() => {
   // Its neck and its breast are one column, and its shoulders lie over that like a cape: the edge between them runs from the nape down to its legs.
   const slim = (f: Far, k: number): Far => (x, y, z) => f(x, y, z * k) / k, back = melt(8, slim(limb([5.4, 18, 0], [3.4, 38, 0], 11.4, 8.6), 1.14), egg([5.8, 20, 0], [10.8, 17, 8.4])), breast = melt(4, (x, y, z) => THROAT(x - NECK[0], y - NECK[1], z), egg([-3.8, 30, 0], [6.6, 14, 6.6]));
-  const fore = twice(limb([-4.4, 35, 3], [-9.3, 6, 3.5], 4.1, 2.45)), hind = twice(melt(1, egg([4.4, 15.6, 7.8], [9.8, 12.4, 4.5], [.1, 0, -.12]), limb([4, 7.2, 9.4], [-5, 5.6, 9.2], 3, 2.2))), ring: Far = (x, y, z) => { const a = hypot(x / 14.4, z / 13.2) || 1e-3, r = hypot(x, z) * (1 - 1 / a); return hypot(r, (y - 2.5) * 1.06) - 2.65; };
+  const fore = twice(limb([-4.4, 35, 3], [-9.3, 6, 3.5], 4.1, 2.45)), hind = twice(melt(1, egg([4.4, 15.6, 7.8], [9.8, 12.4, 4.5], [.1, 0, -.12]), limb([4, 7.2, 9.4], [-5, 5.6, 9.2], 3, 2.2))), ring: Far = (x, y, z) => { const u = x / 14.4, v = z / 13.2, r = sqrt(x * x + z * z) * (1 - 1 / (sqrt(u * u + v * v) || 1e-3)), h = (y - 2.5) * 1.06; return sqrt(r * r + h * h) - 2.65; };
   return melt(.4, ring, melt(.9, melt(3, melt(.25, back, breast), fore), hind));
 })();
 /** A paw with its four toes, its heel at 0. */

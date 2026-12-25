@@ -3,7 +3,7 @@ import type { Build, Point } from '../kit.ts';
 import { sides } from '../kit.ts';
 import { ease, heave, trip } from '../foe-pose.ts';
 import { block, flat, loft } from '../man.ts';
-import { chance, lumps, scratches, step as rise } from '../fodder/coats.ts';
+import { lumps, scratches, step as rise } from '../fodder/coats.ts';
 import { dice, hide, type Rib } from '../fodder/timber.ts';
 import { type Far, Hide, blend, carved, drawn, egg, hollows, limb, melt, metal, once, pearl, plain, sheen, wet, winds } from './carve.ts';
 
@@ -69,9 +69,9 @@ export const squid: Build = kit => {
   const body = [0, 1, 2, 3].map(k => p.bone(([[4, 64, -14], [16, 58, -28], [28, 52, -43], [40, 43, -52]] as Point[])[k], all)), thighs = sides.map(side => p.bone([side * 12, 38, -18], all)), feet = sides.map(side => p.bone([side * 27, 0, 2], all));
   const arms = HOLDS.map((_, n) => Array.from({ length: BEADS }, (_, k) => p.bone([200 + k * ARM / (BEADS - 1), n * 30, 0], door))), lick = Array.from({ length: LICKS }, (_, k) => p.bone([200 + k * LICK / (LICKS - 1), -30, 0], door)), claws = [-1, 0, 1].map(k => p.bone([1.6, 0, k * 1.6], lick.at(-1)!));
 
+  // The door is each one's own; what is behind it is the same on all of them, and shaped once.
   p.skin(`squid ${who}`, put => {
-    const roll = dice(7566 + who), cloud = (x: number, y: number, z: number): number => sin(x * .21 + 1.7 * sin(y * .13 + z * .1)) * sin(z * .19 + y * .17 + 2 * sin(x * .08));
-    const flesh = (dark: number, c: number): readonly [number, number, number] => { const l = dark * (.94 + .1 * c); return [l, l * (.93 - .05 * c + .07 * dark), l * (.92 - .02 * c + .08 * dark)]; };
+    const roll = dice(7566 + who);
     // ---- the leaf
     const face = (x: number, y: number): readonly [number, number] => [min(.995, max(.005, x / WIDE)), min(.995, max(.005, y / HIGH))];
     put.rigid(leaf, PAINTS[who]!, plain(who === 0 ? .3 : -.05, .03), block(WIDE, HIGH, 3.6, .5), { at: [WIDE / 2, HIGH / 2, 0], lies: (x, y) => face(x, y) });
@@ -105,11 +105,19 @@ export const squid: Build = kit => {
     const stones = [[-1, 88, 0, 5.6], [-1, 93, -9, 4], [-1, 91, 5, 3.4], [-1, 80, 3, 4.4], [-1, 82, -4, 3.4], [-1, 73, 1, 3], [-1, 66, -2, 2.4], [-1, 2, 1, 4.8], [-1, 10, 2, 3.4], [-1, -4, -3, 3], [-1, 17, -1, 2.4]] as const;
     for (const [s, y, dx, r] of stones) put.rigid(glued, RUBBLE[who]!, plain(-.9, .02), lump(roll, r * (.85 + .3 * roll())), { at: [s * (WIDE / 2 + 5.4 + dx * .7), y, -3 + 2 * roll()], shade: () => .7 + .34 * roll() });
     if (who !== 1) for (const [x, y, a] of [[-32, 84, 1.9], [-31, 90, 1.2], [-31, 8, 2]] as const) put.rigid(glued, REBAR, plain(-.3, .02), new THREE.CylinderGeometry(.55, .55, 13, 6).rotateZ(a), { at: [x, y, -3] });
+  });
+  p.skin('squid', put => {
+    const roll = dice(7566), cloud = (x: number, y: number, z: number): number => sin(x * .21 + 1.7 * sin(y * .13 + z * .1)) * sin(z * .19 + y * .17 + 2 * sin(x * .08));
+    const flesh = (dark: number, c: number): readonly [number, number, number] => { const l = dark * (.94 + .1 * c); return [l, l * (.93 - .05 * c + .07 * dark), l * (.92 - .02 * c + .08 * dark)]; };
     // The ink it is glued on with: a rope of it all round, that has run.
-    const rope: Far[] = [], W = WIDE / 2 + 2.6, corner: readonly Point[] = [[-W, -1, -2], [W, -1, -2], [W, HIGH + 1, -2], [-W, HIGH + 1, -2]];
-    for (let k = 0; k < 4; k++) { const a = corner[k]!, b = corner[(k + 1) % 4]!, n = k % 2 ? 11 : 7; let last: Point = a; for (let i = 1; i <= n; i++) { const u = i / n, at: Point = i === n ? b : [a[0] + (b[0] - a[0]) * u + (k % 2 ? 1.6 : 0) * (roll() - .5), a[1] + (b[1] - a[1]) * u + (k % 2 ? 0 : 2) * (roll() - .5), -1.6 + 2 * roll()]; rope.push(limb(last, at, 1.5 + 1 * roll(), 1.5 + 1 * roll())); last = at; } }
-    for (let k = 0; k < 15; k++) { const top = k < 7, x = top ? -W + 4 + k * 7.4 + 3 * roll() : sides[k % 2]! * W, y = top ? HIGH + 1 : 8 + (k - 7) * 9 + 5 * roll(), l = (top ? 5 : 4) + 9 * roll() ** 2; rope.push(limb([x, y, .6], [x + (roll() - .5), y - l, 2.4], 1.3, .55), egg([x, y - l, 2.4], [.95, 1.4, .95])); if (k > 10) rope.push(limb([-W + 6 + (k - 11) * 12, -1, .4], [-W + 6 + (k - 11) * 12, -5 - 6 * roll(), .8], 1.2, .5)); }
-    put.rigid(glued, INK, wet(.96, .01), carved(melt(1.6, ...rope), [-32, -15, -6], [32, 89, 6], 1.3));
+    const W = WIDE / 2 + 2.6, corner: readonly Point[] = [[-W, -1, -2], [W, -1, -2], [W, HIGH + 1, -2], [-W, HIGH + 1, -2]];
+    for (let k = 0; k < 4; k++) {
+      const a = corner[k]!, b = corner[(k + 1) % 4]!, n = k % 2 ? 11 : 7, rope: Far[] = []; let last: Point = a;
+      for (let i = 1; i <= n; i++) { const u = i / n, at: Point = i === n ? b : [a[0] + (b[0] - a[0]) * u + (k % 2 ? 1.6 : 0) * (roll() - .5), a[1] + (b[1] - a[1]) * u + (k % 2 ? 0 : 2) * (roll() - .5), -1.6 + 2 * roll()]; rope.push(limb(last, at, 1.5 + 1 * roll(), 1.5 + 1 * roll())); last = at; }
+      for (let i = 0; i < (k === 2 ? 7 : k === 0 ? 5 : 4); i++) { const x = k === 2 ? -W + 4 + i * 7.4 + 3 * roll() : k === 0 ? -W + 6 + i * 11 : a[0], y = k === 2 ? HIGH + 1 : k === 0 ? -1 : 8 + i * 19 + 8 * roll(), l = k === 0 ? 4 + 6 * roll() : (k === 2 ? 5 : 4) + 9 * roll() ** 2; rope.push(limb([x, y, .6], [x + (roll() - .5), y - l, 2.4], 1.3, .55), egg([x, y - l, 2.4], [.95, 1.4, .95])); }
+      const [lx, hx, ly, hy] = [min(a[0], b[0]) - 5, max(a[0], b[0]) + 5, min(a[1], b[1]) - (k % 2 ? 5 : 16), max(a[1], b[1]) + 5];
+      put.rigid(glued, INK, wet(.96, .01), carved(melt(1.6, ...rope), [lx, ly, -6], [hx, hy, 6], 1.4));
+    }
 
     // ---- the squid
     const near = (x: number, z: number): Hang => { const u = min(2.999, max(0, (-14 - z) / 26 + (x - 8) / 38)), k = floor(u), f = u - k; return [[body[k]!, 1 - f], [body[k + 1]!, f]]; }, dim = hollows(SACK, 6, .55);

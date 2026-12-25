@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Build, Piece, Point } from '../kit.ts';
 import { coat, sides } from '../kit.ts';
 import { ease, heave, trip } from '../foe-pose.ts';
-import { block, loft } from '../man.ts';
+import { block } from '../man.ts';
 import { Outset } from '../fodder/nap.ts';
 import { lumps } from '../fodder/coats.ts';
 import { dice, feather, hide, scaled } from '../fodder/timber.ts';
@@ -139,7 +139,7 @@ export const hawk: Build = kit => {
   for (const s of sides) { const [x, y, z] = [EYE[0], EYE[1], s * EYE[2]]; open.ball(coat(IRIS, 0, .4), x, y, z, 1.62, 1.62, .95); open.ball(PUPIL, x - .2, y, z + s * .56, .92, .92, .58); open.ball(0xffffff, x - .7, y + .6, z + s * 1.08, .26); shut.ball(BROWN, x, y, z, 1.8, 1.75, 1.1); kit.line(shut, DARK, [x, y - .3, z + s * 1.2], 3.2, .2); }
   kit.lids(open, shut); kit.face(head as unknown as Piece, 1.25);
 
-  const outset = new Outset(), planted = new Planted(kit), stand = new THREE.Quaternion(), e = new THREE.Euler(), hip = new THREE.Vector3(), toe = new THREE.Vector3(), knee_ = new THREE.Vector3(), out_ = new THREE.Vector3(), front = new THREE.Vector3(-1, 0, 0);
+  const outset = new Outset(), planted = new Planted(kit), stand = new THREE.Quaternion(), e = new THREE.Euler(), hip = new THREE.Vector3(), toe = new THREE.Vector3(), knee_ = new THREE.Vector3(), front = new THREE.Vector3(-1, 0, 0);
   let was = 0, struck = -9, thunder = false, lands = 0, home: number | null = null, holds = 0, before = 0, gives = -9;
 
   kit.move((time, attack, hit) => {

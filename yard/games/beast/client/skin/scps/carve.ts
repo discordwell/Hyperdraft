@@ -16,14 +16,14 @@ export type Far = (x: number, y: number, z: number) => number;
 
 /** An egg about a point, `r` half as long as it is each way, turned about x, then y, then z. */
 export function egg([cx, cy, cz]: Point, [a, b, c]: Point, turned?: Point): Far {
-  if (turned === undefined) return (x, y, z) => { const p = (x - cx) / a, q = (y - cy) / b, r = (z - cz) / c, k = sqrt(p * p + q * q + r * r), l = sqrt((p / a) ** 2 + (q / b) ** 2 + (r / c) ** 2); return l < 1e-9 ? -min(a, b, c) : k * (k - 1) / l; };
+  if (turned === undefined) return (x, y, z) => { const p = (x - cx) / a, q = (y - cy) / b, r = (z - cz) / c, k = sqrt(p * p + q * q + r * r), u = p / a, v = q / b, w = r / c, l = sqrt(u * u + v * v + w * w); return l < 1e-9 ? -min(a, b, c) : k * (k - 1) / l; };
   const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...turned, 'ZYX')).invert().elements, own = egg([0, 0, 0], [a, b, c]);
   return (x, y, z) => { const p = x - cx, q = y - cy, r = z - cz; return own(m[0]! * p + m[4]! * q + m[8]! * r, m[1]! * p + m[5]! * q + m[9]! * r, m[2]! * p + m[6]! * q + m[10]! * r); };
 }
 /** A limb from one point to another, as thick as `ra` and `rb` at its ends. */
 export function limb([ax, ay, az]: Point, [bx, by, bz]: Point, ra: number, rb = ra): Far {
   const dx = bx - ax, dy = by - ay, dz = bz - az, l2 = dx * dx + dy * dy + dz * dz;
-  return (x, y, z) => { const px = x - ax, py = y - ay, pz = z - az, u = min(1, max(0, (px * dx + py * dy + pz * dz) / l2)); return hypot(px - dx * u, py - dy * u, pz - dz * u) - (ra + (rb - ra) * u); };
+  return (x, y, z) => { const px = x - ax, py = y - ay, pz = z - az, u = min(1, max(0, (px * dx + py * dy + pz * dz) / l2)); const qx = px - dx * u, qy = py - dy * u, qz = pz - dz * u; return sqrt(qx * qx + qy * qy + qz * qz) - (ra + (rb - ra) * u); };
 }
 /** Both at once, run into one another as far as `soft`. */
 export const melt = (soft: number, ...all: readonly Far[]): Far => (x, y, z) => {
@@ -42,12 +42,12 @@ export const twice = (one: Far): Far => (x, y, z) => one(x, y, abs(z));
  */
 export function carved(far: Far, [lx, ly, lz]: Point, [hx, hy, hz]: Point, size: number): THREE.BufferGeometry {
   const S = 4, nx = ceil((hx - lx) / size / S) * S, ny = ceil((hy - ly) / size / S) * S, nz = ceil((hz - lz) / size / S) * S, X = nx + 1, Y = ny + 1;
-  const d = new Float32Array(X * Y * (nz + 1)).fill(9), near = size * S * .9;
+  const d = new Float32Array(X * Y * (nz + 1)), known = new Uint8Array(d.length), near = size * S * .9;
   for (let k = 0; k < nz; k += S) for (let j = 0; j < ny; j += S) for (let i = 0; i < nx; i += S) {
     const c = far(lx + (i + S / 2) * size, ly + (j + S / 2) * size, lz + (k + S / 2) * size), close = abs(c) < near * 1.25;
-    for (let r = 0; r <= S; r++) for (let q = 0; q <= S; q++) for (let p = 0; p <= S; p++) { const at = i + p + X * (j + q + Y * (k + r)); if (d[at] === 9 || close) d[at] = close ? far(lx + (i + p) * size, ly + (j + q) * size, lz + (k + r) * size) : c < 0 ? -8 : 8; }
+    for (let r = 0; r <= S; r++) for (let q = 0; q <= S; q++) for (let p = 0; p <= S; p++) { const at = i + p + X * (j + q + Y * (k + r)); if (known[at] === 1) continue; if (close) { d[at] = far(lx + (i + p) * size, ly + (j + q) * size, lz + (k + r) * size); known[at] = 1; } else d[at] = c < 0 ? -8 : 8; }
   }
-  const points: number[] = [], normals: number[] = [], index: number[] = [], spot = new Int32Array(d.length).fill(-1), e = size * .3;
+  const points: number[] = [], normals: number[] = [], index: number[] = [], spot = new Int32Array(d.length).fill(-1), e = size * .2;
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const at = i + X * (j + Y * k);
     let inside = 0, n = 0, x = 0, y = 0, z = 0;
@@ -63,9 +63,11 @@ export function carved(far: Far, [lx, ly, lz]: Point, [hx, hy, hz]: Point, size:
     x = lx + (i + x / n) * size; y = ly + (j + y / n) * size; z = lz + (k + z / n) * size;
     let gx = 0, gy = 0, gz = 0;
     for (let turn = 0; turn < 2; turn++) {
-      gx = far(x + e, y, z) - far(x - e, y, z); gy = far(x, y + e, z) - far(x, y - e, z); gz = far(x, y, z + e) - far(x, y, z - e);
-      const l = hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l;
-      if (turn === 0) { const off = max(-size * .7, min(size * .7, far(x, y, z))); x -= gx * off; y -= gy * off; z -= gz * off; }
+      // Four places round it say which way it faces, and between them how far off the skin it is.
+      const a = far(x + e, y - e, z - e), b = far(x - e, y - e, z + e), c = far(x - e, y + e, z - e), g = far(x + e, y + e, z + e);
+      gx = a - b - c + g; gy = c - a - b + g; gz = b - a - c + g;
+      const l = sqrt(gx * gx + gy * gy + gz * gz) || 1; gx /= l; gy /= l; gz /= l;
+      if (turn === 0) { const off = max(-size * .7, min(size * .7, (a + b + c + g) / 4)); x -= gx * off; y -= gy * off; z -= gz * off; }
     }
     spot[at] = points.length / 3; points.push(x, y, z); normals.push(gx, gy, gz);
   }
@@ -382,6 +384,3 @@ export class Planted {
   /** The film jumps: it is where the stage has it. */
   cuts(): void { this.seen = this.was; }
 }
-export const TURN = 2 * PI;
-export const swing = (time: number, every: number, late = 0): number => sin((time / every + late) * TURN);
-export const round = (a: number, r: number): readonly [number, number] => [cos(a) * r, sin(a) * r];

@@ -134,8 +134,8 @@ export const gator: Build = kit => {
   kit.lids(kit.joint(head as unknown as Piece), shut);
   kit.face(head as unknown as Piece, 1.2);
 
-  const hip = new THREE.Vector3(), toe = new THREE.Vector3(), kneeAt = new THREE.Vector3(), out = new THREE.Vector3(), ahead = new THREE.Vector3(1, 0, 0), upward = (_at: THREE.Vector3, to: THREE.Vector3): THREE.Vector3 => to.set(0, 1, roll_ === 0 ? 0 : 0), q = new THREE.Quaternion(), e = new THREE.Euler(), X = new THREE.Vector3(1, 0, 0);
-  let last = 0, was = 0, since = -9, splashed = -9, roll_ = 0, rolls = false, before = 0;
+  const hip = new THREE.Vector3(), toe = new THREE.Vector3(), kneeAt = new THREE.Vector3(), out = new THREE.Vector3(), ahead = new THREE.Vector3(1, 0, 0), upward = (_at: THREE.Vector3, to: THREE.Vector3): THREE.Vector3 => to.set(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler(), X = new THREE.Vector3(1, 0, 0);
+  let last = 0, splashed = -9, roll_ = 0, rolls = false, before = 0;
 
   kit.move((time, attack, hit) => {
     const { down, flees, eyes, across } = kit.mood, still = time === 0, dt = still ? 0 : max(0, min(1, time - last)); last = time;
@@ -149,7 +149,6 @@ export const gator: Build = kit => {
     if (bites > .02) { herd.snap = bites; herd.by = id; } else if (herd.by === id) herd.snap = 0;
     const rising = blow > before + .001; before = blow;
     const echo = herd.by !== id && gapes > .5 ? herd.snap : 0, snaps = max(bites, echo);
-    if (hit > .05 && was <= .05 && !still) since = time; was = hit;
     if ((blow > .5 && rising && time - splashed > .5 || hit > .5 && time - splashed > .5) && !still) splashed = time;
     roll_ = turns > .05 && !still ? roll_ + dt * 17 : roll_ + (Math.ceil(roll_ / (2 * PI) - .02) * 2 * PI - roll_) * min(1, dt * 9); if (turns <= .05 && abs(roll_ % (2 * PI)) < .03) roll_ = 0;
 
@@ -168,7 +167,7 @@ export const gator: Build = kit => {
     // They blink all at once.
     const blink = still ? 0 : max(trip(at % 4.7, 3.2, 3.27, 3.31, 3.42), shut.visible ? 1 : 0, .92 * ease(hit, .2, .6)); lids.forEach(b => { b.scale.setScalar(blink > .5 ? 1.04 : .0001); });
 
-    legs.forEach(({ side, upper, lower, foot }, k) => {
+    legs.forEach(({ side, upper, lower, foot }) => {
       const near = side > 0, bone = spine[2]!, phase = stride + (near ? 0 : PI), lift = walk * max(0, cos(phase));
       hip.set(-1, -2.6, side * 9.6).applyQuaternion(bone.quaternion).add(bone.position);
       // The one away from us is held up in the middle of a step, as on all of them.
@@ -176,7 +175,7 @@ export const gator: Build = kit => {
       toe.set((near ? 2 : -13) - 9 * walk * sin(phase) - 7 * gapes * (near ? .3 : -.6) - 28 * bites + 4 * twists + 8 * sleeps - 5 * penned, 1.6 + 6 * paws * (1 + .14 * breath) + 5 * lift - 6 * sleeps, side * (near ? 21 : 18));
       if (free > .05 && turns > .05) { ahead.set(-.3, -.6, side * 1).applyQuaternion(bone.quaternion).multiplyScalar(17); toe.copy(hip).add(ahead); toe.y = max(1.6, toe.y); } else if (bites > .05) { toe.y += 8 * bites; }
       out.set(.55, .5, side * .9); if (turns > .05) out.applyQuaternion(bone.quaternion); knee(hip, toe, UPPER, LOWER, out, kneeAt); ahead.set(1, 0, 0); points(upper, hip, kneeAt, ahead); points(lower, kneeAt, toe, ahead);
-      foot.position.copy(toe); foot.quaternion.setFromEuler(e.set(0, side * -.3 + (near ? -.1 : .1), .75 * max(paws, lift, bites * .8) + .3 * hit, 'YXZ')); if (turns > .05) foot.quaternion.premultiply(bone.quaternion); void k;
+      foot.position.copy(toe); foot.quaternion.setFromEuler(e.set(0, side * -.3 + (near ? -.1 : .1), .75 * max(paws, lift, bites * .8) + .3 * hit, 'YXZ')); if (turns > .05) foot.quaternion.premultiply(bone.quaternion);
     });
 
     // The water: rings that go out from where it comes up, drops off its jaw, and a wave before it as it runs.
@@ -191,4 +190,3 @@ export const gator: Build = kit => {
     it.rotation.set(.36, .6 + (flees < 0 ? PI * .8 : 0) * runs - .24 * runs * (flees > 0 ? 1 : 0), 0); it.position.set(0, 0, 0);
   });
 };
-void sqrt;
