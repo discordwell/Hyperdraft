@@ -423,7 +423,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a1-statue": {
-    says: `Land on the knight for ${TAP} or less: a falling statue takes the other out.`,
+    says: `Land ${TAP} or less on the knight: a statue falls on Lord Alabaster's man.`,
     rule: `Once, while both of them stand: land on the knight for ${TAP} or less, before his Block. He trips backwards into the statue and loses the move he shows, and it falls on the Attendant, who is out of the fight.`,
     more: "Do it while both of them stand. The knight loses the move he shows, and the other one is out of the fight.",
     name: "Just a tap",

@@ -11,7 +11,7 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { layerOf, readsOf, stopWords } from "../grid.tsx";
 import type { Model } from "../shape.tsx";
-import { ROPED, sweeperOf, sweptOf } from "../roped.tsx";
+import { ROPED, behindWords, sweeperOf, sweptOf } from "../roped.tsx";
 import { cutOut } from "../art.tsx";
 import { endsOnTheCook } from "../stop-figure.tsx";
 import { whoHeIs } from "../table.tsx";
@@ -66,6 +66,35 @@ describe("what she has skated", () => {
     const html = renderState(client, s, [1440, 900]);
     expect(html.match(/data-sweeps/g)).toHaveLength(1);
     expect(/data-sweeps[\s\S]*?data-stands="([^"]*)"/.exec(html)![1]).toBe(cutOut(sweeperOf(1)));
+  });
+});
+
+// Regression (played by somebody new, 2026-12-24): a finger on the rope, the hand or the grey man was answered with the fight
+// that had stood there, its coin and its card, as if it could still be fought.
+describe("what the ropes say, pointed at, held or come to by the keys", () => {
+  const plain = (x: string): string => x.replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
+  const said = (html: string, attr: string, is: string): { readonly title: string; readonly line: string; readonly keys: boolean } => {
+    const tag = [...html.matchAll(/<[a-z]+ [^>]*>/g)].map((x) => x[0]).find((x) => x.includes(` ${attr}="${is}"`) && x.includes(" data-tip="))!, of = (a: string) => plain(new RegExp(` ${a}="([^"]*)"`).exec(tag)?.[1] ?? "");
+    return { title: of("data-tip"), line: of("data-tip-line"), keys: tag.includes('tabindex="0"') };
+  };
+  it("is that a place she has skated is shut and who has it, on a desk and on a phone; and that she went past one she did", () => {
+    for (const { s, went } of [walked(6, false), walked(6, true)]) for (const [size, form] of [[[1440, 900], undefined], [[844, 390], "phone"]] as const) {
+      const html = renderState(client, s, size, form), here = went.at(-1)!.id;
+      for (const x of mapOf(s).stops) {
+        if (x.been === undefined || x.id === here) continue;
+        const { title, line, keys } = said(html, "data-stop", x.id), name = `${x.id} at ${size[0]}`;
+        if (x.been === "taken") expect([title, line], name).toEqual(["Shut", went.find((y) => y.id === x.id)!.detour === true ? "There's no way back in the undercity." : "Lord Alabaster has this place now."]);
+        else expect(`${title} ${line}`, name).toMatch(/^[A-Z][a-z ]+ Walked past/);
+        expect(keys, name).toBe(true);
+      }
+      expect(said(html, "aria-label", "Lord Alabaster&#x27;s Attendant")).toEqual({ title: "Lord Alabaster's Attendant", line: "He comes behind you and ropes off what you've skated.", keys: true });
+    }
+  });
+
+  it("is what its trick paid her too, where hers came off", () => {
+    const stop = { id: "x", kind: "fight", x: 0, y: 0, been: "taken" } as Parameters<typeof behindWords>[0];
+    expect(behindWords(stop, "Fight", "a1-marble").line).toBe("Lord Alabaster has this place now. Its trick paid a Double.");
+    expect(behindWords(stop, "Fight", "a1-statue").line).toMatch(/^Lord Alabaster has this place now\. (Its trick paid .*|You did its trick)\.$/);
   });
 });
 

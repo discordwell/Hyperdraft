@@ -64,6 +64,12 @@ describe("what the signs look like", () => {
     expect(Object.keys(said).map((line) => [line, answer(line)])).toEqual(Object.entries(said).map(([line, sign]) => [line, sign === "aim" ? "t:aim" : placeOf(sign)]));
   });
 
+  // Regression (a stranger's look, 2026-12-25): "fuel can" was answered with a question on Heat, "gas can" with the Brass
+  // Boiler and "petrol" with nothing, though a can of it is what Kerosene shows.
+  it("answers what somebody calls the can on Kerosene's carriage with Kerosene", () => {
+    expect(["fuel can", "gas can", "petrol can", "petrol", "jerrycan"].map((line) => [line, answer(line)])).toEqual(["fuel can", "gas can", "petrol can", "petrol", "jerrycan"].map((line) => [line, "c:kerosene"]));
+  });
+
   it("has every sign the fight draws, by the name its drawing has there", () => {
     const has = new Set([...e.signs, ...e.words].map((s) => s.sign));
     expect([...Object.keys(SIGN_SAYS), ...Object.values(TRAIT_SIGNS).map((s) => s.glyph)].filter((sign) => !has.has(sign))).toEqual([]);
@@ -254,7 +260,7 @@ describe("what a person wrote of the foes", () => {
     expect(step("fire")).toMatch(/^For 3 energy/);
     expect(rules("highball")).toContain("one Cinder for every carriage that activated");
     expect([rules("cinder").includes("costs you 2 health"), plain("cinder").includes("burns you for 2")]).toEqual([true, true]);
-    expect([rules("energy").includes("back to 3"), rules("draw-pile").includes("five cards"), rules("wide-open").includes("costs 3 energy")]).toEqual([true, true, true]);
+    expect([rules("energy").includes("get 3 each turn"), rules("draw-pile").includes("five cards"), rules("wide-open").includes("costs 3 energy")]).toEqual([true, true, true]);
     expect(["energy", "start-of-turn", "wide-open"].map((w) => /\b3\b/.test(plain(w)))).toEqual([true, true, true]);
     expect(card("handful_of_coal").tiers[0].cost).toBe("0");
     expect([card("headbutt").starts, card("brace").starts]).toEqual([5, 5]);

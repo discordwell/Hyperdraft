@@ -126,11 +126,11 @@ it("a mouse that comes onto the hand is on the card it sees there, though that o
     getAttribute = () => "3";
   }
   vi.stubGlobal("Element", Place);
-  const mouse = (target: unknown) => ({ pointerType: "mouse", clientX: x + w / 2, target }) as unknown as PointerEvent;
-  // Between two cards it is on the one whose place is nearest.
+  const mouse = (target: unknown) => ({ pointerType: "mouse", clientX: x + w * 0.7, target }) as unknown as PointerEvent;
+  // Where the third was, another is to stand.
   expect(lies.under(mouse(null), false)).toBeGreaterThan(3);
   expect(lies.under(mouse(new Place()), false)).toBe(3);
-  await act(async () => on.zone.onPointerEnter(mouse(new Place())));
+  await act(async () => (on.zone.onPointerEnter(mouse(new Place())), on.zone.onPointerMove(mouse(new Place()))));
   expect(lies.row.uids[lies.at]).toBe(3);
   expect(lies.under(mouse(new Place()), false)).toBe(3);
 });

@@ -69,8 +69,8 @@ const onBoth = (regular: string, hard: string): string => {
 const onHardAlone = (x: string): string => `On Hard, ${x.charAt(0).toLowerCase()}${x.slice(1)}`;
 /** The rule of a thing a foe has of its own, as its badge says it in the first line, with Hard's numbers beside Regular's. */
 export const traitOnBoth = (foe: FoeKey, t: FoeTrait): string => {
-  const [regular, hard] = [FOES, HARD].map((all) => foeTraitSays(all[foe].data, t, (k) => one(FOES[k as FoeKey].name)).split("\n")[0]!) as [string, string];
-  return traitsOf(FOES[foe].data).includes(t) ? onBoth(regular, hard) : onHardAlone(hard);
+  const says = (all: typeof HARD): string => foeTraitSays(all[foe].data, t, (k) => one(FOES[k as FoeKey].name)).split("\n")[0]!;
+  return traitsOf(FOES[foe].data).includes(t) ? onBoth(says(FOES), says(HARD)) : onHardAlone(says(HARD));
 };
 /** What a foe's place does to the train, and a boss's own way with it. */
 export function foeParts(id: string): OwnPart[] {
