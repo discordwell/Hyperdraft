@@ -3,7 +3,7 @@
 // logs have (core actions.ts `ActionKey`), so a line played here can be played there.
 
 import type { Action, ActionId, Difficulty, EncounterState, EncSim, EnemyState, EnemyUid, EnemyView, Game, GameState, Json, PatternCursor, Seed, StepDef } from "@yard/core";
-import { actionDef, actionText, blowsToCome, cardUid, clearLine, cloneState, createLog, dealBeside, effectiveAction, encSim, endTurn, enemyDef, enemyUid, finishEndedEncounters, hash32, intentHidden, legalAction, legalActions, mechFoeTraits, newRun, observe, passRowScenes, payloadsOf, redrawPiles, rngKeys, rollBelow, seed, settle, step, stepKey, uncompared } from "@yard/core";
+import { actionDef, actionText, blowsToCome, cardUid, clearLine, cloneState, createLog, dealBeside, effectiveAction, encSim, endTurn, enemyDef, enemyUid, finishEndedEncounters, hash32, intentHidden, legalAction, legalActions, mechFoeMove, mechFoeTraits, newRun, observe, opensWithOf, passRowScenes, payloadsOf, redrawPiles, rngKeys, rollBelow, seed, settle, step, stepKey, uncompared } from "@yard/core";
 import { renderObservation, spokenName } from "@yard/protocol";
 import type { Bot } from "../bots.ts";
 import type { Doorway, Opened } from "../doors.ts";
@@ -86,20 +86,62 @@ function untold(es: EncSim, e: EnemyState): "place" | "pick" | null {
 }
 
 /**
- * Every way he may stand by his box alone, each as one or more that differ in nothing but how often he has been round. What
- * he did the turn before is not on the page either, so no pick is ruled out by it.
+ * The moves some fight has his kind make before its order (content `EnemySlot.opensWith`): its page says that it can open on
+ * them. None for one who has been here longer than they last.
+ */
+function openingsOf(es: EncSim, e: EnemyState): readonly (readonly ActionId[])[] {
+  const { cases, tuning } = es.game.content;
+  const been = e.justIn ? 0 : es.enc.turn - (tuning.firstInWait === true ? 1 : 0);
+  const slots = Object.values(cases).flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]).filter((x) => x.enemy === e.enemy);
+  const all = slots.map((x) => opensWithOf(es.run, x).opensWith ?? []).filter((moves) => moves.length > 0 && moves.length >= been);
+  return [...new Map(all.map((moves) => [moves.join(), moves])).values()];
+}
+
+/** A place in a foe's order, and what he may be about to do there: first the move his own rule makes of the one his order has. */
+type Place = { readonly moves: readonly ActionId[]; readonly cursor: PatternCursor };
+
+/**
+ * Every way he may stand by his box alone, each as one or more that differ in nothing the page would tell, of which the first
+ * that it allows is taken. His order is walked from its top, for his own rule may ask what he did before (delve's Lamp-thief)
+ * or change what comes (its Hall Miner "only Closes Ranks" while he carries something). Once something has been played this
+ * turn, he may still show what he took up before a rule changed, or have turned to his second move (core `SecondMove`):
+ * the page does not say which, so each is a way of its own. What he did the turn before is not on the page either: no
+ * pick is ruled out by it, and a move he was made to do again (core `showsNext`) is not carried over.
  */
 function standsOf(es: EncSim, e: EnemyState, what: "place" | "pick"): readonly (readonly Stand[])[] {
   const { pattern } = enemyDef(es.game.content, e.enemy);
   const { opener, then } = pattern;
-  const stand = (id: ActionId, taken: number, lastPick: ActionId | null, weight: number): Stand => ({ action: effectiveAction(es, { actor: "enemy", uid: e.uid }, id), cursor: { ...e.cursor, taken, lastPick, prevPick: null }, weight });
-  if (pattern.ruled === true) return pattern.actions.map(({ id }) => [{ ...stand(id, 1, null, 1), action: id }]);
-  const opens = what === "pick" ? [] : opener.map((id, i) => [stand(id, i + 1, null, 1)]);
-  if (then.kind !== "cycle") return [...opens, ...then.options.map((o) => [stand(o.action, opener.length + 1, o.action, o.weight)])];
-  const at = opener.length + 1, round = then.order.length;
-  return [...opens, ...then.order.map((id, i) => [stand(id, at + i, null, 1), stand(id, at + round + i, null, 1)])];
+  const actor = { actor: "enemy", uid: e.uid } as const;
+  const { first: _queue, ...told } = e.cursor;
+  const cursor = (taken: number, lastPick: ActionId | null, first: readonly ActionId[] = []): PatternCursor => ({ ...told, taken, lastPick, prevPick: null, ...(first.length === 0 ? {} : { first }) });
+  if (pattern.ruled === true) return pattern.actions.map(({ id }) => [{ action: id, cursor: cursor(1, null), weight: 1 }]);
+  const { played, acts = 0 } = es.enc.turnState;
+  const begun = played + acts > 0;
+  const place = (id: ActionId, at: PatternCursor, before: ActionId | null): Place => {
+    const was: EnemyState = { ...e, cursor: at, intent: before === null ? null : { action: before, hesitate: false } };
+    const plain = effectiveAction(es, actor, id);
+    const own = [mechFoeMove(fightOf(es.game, withFoe(es.state as Encounter, e, was)), e.uid, plain), plain];
+    const second = begun && !e.justIn ? own.flatMap((x) => actionDef(pattern, x, es.run.difficulty).second?.to ?? []) : [];
+    return { moves: [...new Set([...own, ...second])], cursor: at };
+  };
+  const ways = (alike: readonly Place[], weight = 1): readonly (readonly Stand[])[] => {
+    const nth = alike[0]!.moves.map((_, i) => alike.flatMap(({ moves, cursor }) => (moves[i] === undefined ? [] : [{ action: moves[i], cursor, weight }])));
+    return begun ? nth : [nth.flat()];
+  };
+  const picks = (): readonly (readonly Stand[])[] => (then.kind === "cycle" ? [] : then.options.flatMap((o) => ways([place(o.action, cursor(opener.length + 1, o.action), null)], o.weight)));
+  if (what === "pick") return picks();
+  const places: Place[] = [];
+  const walk = (id: ActionId): void => void places.push(place(id, cursor(places.length + 1, null), places.at(-1)?.moves[0] ?? null));
+  opener.forEach(walk);
+  const opens = [...openingsOf(es, e).flatMap((moves) => moves.map((id, i) => place(id, cursor(told.from ?? 0, null, moves.slice(i + 1)), moves[i - 1] ?? null))), ...places].flatMap((x) => ways([x]));
+  if (then.kind !== "cycle") return [...opens, ...picks()];
+  const from = places.length, round = then.order.length;
+  for (let i = 0; i < 2 * round; i++) walk(then.order[i % round]!);
+  return [...opens, ...then.order.flatMap((_, i) => ways([places[from + i]!, places[from + round + i]!]))];
 }
 
+/** The fight with `e` standing as `is`. */
+const withFoe = (s: Encounter, e: EnemyState, is: EnemyState): Encounter => ({ ...s, screen: { ...s.screen, enc: { ...s.screen.enc, enemies: s.screen.enc.enemies.map((x) => (x === e ? is : x)) } } });
 const stands = (e: EnemyState, { action, cursor }: Stand): EnemyState => ({ ...e, cursor: { ...cursor }, intent: { ...e.intent!, action } });
 
 /** What has to be known of a position before it can be dealt, whatever the seed. */
@@ -119,10 +161,16 @@ function dealsOf(game: Game, s: Encounter): Deals {
   const hid = enc.enemies.flatMap((e) => ((what) => (what === null ? [] : [{ e, what }]))(untold(es, e)));
   const told = toldOf(es);
   if (hid.length === 0) return { foes: [], waits: false, told };
-  const page = JSON.stringify(observe(game, s));
-  const fits = (e: EnemyState, way: Stand): boolean =>
-    JSON.stringify(observe(game, { ...s, screen: { ...s.screen, enc: { ...enc, enemies: enc.enemies.map((x) => (x === e ? stands(x, way) : x)) } } })) === page;
-  return { foes: hid.map(({ e, what }) => ({ uid: e.uid, ways: standsOf(es, e, what).flatMap((way) => way.find((x) => fits(e, x)) ?? []) })), waits: blowsToCome(es), told };
+  const waits = blowsToCome(es), page = JSON.stringify(observe(game, s));
+  const all = hid.map(({ e, what }) => ({ e, ways: standsOf(es, e, what) }));
+  // A case that waits for a blow stays open for any one of them, so what one may be about to do does not hang on what the others truly are.
+  const beside = (e: EnemyState): readonly Encounter[] => [s, ...(waits ? all.flatMap((o) => (o.e === e ? [] : o.ways.flat().map((way) => withFoe(s, o.e, stands(o.e, way))))) : [])];
+  const foes = all.map(({ e, ways }) => {
+    const at = beside(e);
+    const fits = (way: Stand): boolean => at.some((x) => JSON.stringify(observe(game, withFoe(x, e, stands(e, way)))) === page);
+    return { uid: e.uid, ways: ways.flatMap((way) => way.find(fits) ?? []) };
+  });
+  return { foes, waits, told };
 }
 
 /** The further tries of a deal that would not look like its page. The rarest it has to hit is one in three. */

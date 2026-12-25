@@ -2,7 +2,7 @@
 // What it promises is said where it is made (src/fight-door.ts; BRIEF 5.172, 2026-12-25).
 
 import type { CaseId, Game, GameState, RelicDef } from "@yard/core";
-import { cloneState, createLog, encSim, enemyDef, legalAction, moveFor, observe, seed, step } from "@yard/core";
+import { cloneState, createLog, encSim, enemyDef, legalAction, moveFor, observe, seed, showsNext, step } from "@yard/core";
 import { describe, expect, it } from "vitest";
 import { encounterState } from "../src/bot.ts";
 import { gameRefOf, manifestOf } from "../src/cli.ts";
@@ -54,7 +54,10 @@ const hiding = (s: GameState, game: Game): number[] => {
 };
 const movesOf = (s: GameState): string[] => encOf(s).enemies.map((e) => `${e.uid} ${e.intent?.action}`);
 
-/** The same page over another truth: other luck, the pile in another order, and somebody who hides his move further on in his order; null where nobody can be. */
+/**
+ * The same page over another truth: other luck, the pile in another order, and somebody who hides his move further on in his
+ * order and made to do that move again; null where nobody can be.
+ */
 function twinOf(game: Game, s: GameState): GameState | null {
   const page = pageOf(game, s);
   for (const uid of hiding(s, game)) for (const further of [1, 2, 3]) {
@@ -63,6 +66,7 @@ function twinOf(game: Game, s: GameState): GameState | null {
     piles.unseen.reverse();
     const es = encSim({ game, state: twin, log: createLog(false) });
     for (let i = 0; i < further; i++) e.intent!.action = moveFor(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, turn + i);
+    showsNext(es, e.uid, [e.intent!.action], 1);
     if (movesOf(twin).join() !== movesOf(s).join() && pageOf(game, twin) === page) return twin;
   }
   return null;
@@ -71,8 +75,10 @@ function twinOf(game: Game, s: GameState): GameState | null {
 const DEALS = Array.from({ length: 24 }, (_, n) => n);
 
 describe("a deal", () => {
-  // Core's own guess at what is hidden (publicSample) left a foe in the smoke or the dark where he truly stood.
-  it.each([["last-train", "a3_drovers"], ["delve", "delve_a1_mid_bear"], ["delve", "delve_fight_1"], ["beast", "beast_a2_filing"], ["four-dollars", "big_sals_back_office"]])("%s, %s: hangs on the page and its number alone, and whoever hides his move may make any that the page allows", async (id, kase) => {
+  // Core's own guess at what is hidden (publicSample) left a foe in the smoke or the dark where he truly stood. Found
+  // 2026-12-25 in the door's own deal: a move he was made to do again showed through, and a move he opens on in some
+  // fights (the Coat Rack's), or that his own rule makes of his order's (the Hall Miners before the King), never came.
+  it.each([["last-train", "a3_drovers"], ["delve", "delve_a1_mid_bear"], ["delve", "delve_fight_1"], ["delve", "delve_fight_20"], ["beast", "beast_a2_filing"], ["beast", "beast_coat_rack"], ["four-dollars", "big_sals_back_office"]])("%s, %s: hangs on the page and its number alone, and whoever hides his move may make any that the page allows", async (id, kase) => {
     const at = await gameOf(id), { game, door } = at;
     const s = until(at, opened(game, kase, 0), (x) => encOf(x).piles.unseen.length > 2 && twinOf(game, x) !== null)!;
     const twin = twinOf(game, s)!;
@@ -82,6 +88,27 @@ describe("a deal", () => {
     const dealt = new Set(deals.flatMap(movesOf));
     for (const move of [...movesOf(s), ...movesOf(twin)]) expect(dealt).toContain(move);
     expect(new Set(deals.map((d) => encOf(d).piles.unseen.join())).size).toBeGreaterThan(1);
+  });
+
+  // Found 2026-12-25: a fight that is done but for a last blow stays open for any one man's, and a deal said whose.
+  it("Harrow's last blow: nobody is told who is about to strike", async () => {
+    const { game, door } = await gameOf("four-dollars");
+    // Two men who take turns to strike and to do something else; the place of each in his order, 0 for the blow.
+    const at = (places: readonly number[], from: number): GameState => {
+      const s = opened(game, "down_number_nine", from), { enemies, progress } = encOf(s);
+      for (const step of progress.beats.flatMap((b) => b.steps)) step.filled = true;
+      enemies.forEach((e, i) => {
+        e.intent!.action = enemyDef(game.content, e.enemy).pattern.actions[places[i]!]!.id;
+        e.cursor.taken = places[i]! + 1;
+        e.justIn = false;
+      });
+      return s;
+    };
+    // A hand by which the page says that somebody is about to.
+    const from = Array.from({ length: 200 }, (_, n) => n).find((n) => pageOf(game, at([0, 1], n)) !== pageOf(game, at([1, 1], n)))!;
+    const one = at([0, 1], from), other = at([1, 0], from);
+    expect(pageOf(game, other)).toBe(pageOf(game, one));
+    expect(DEALS.map((n) => door.might(other, n))).toEqual(DEALS.map((n) => door.might(one, n)));
   });
 
   // Found 2026-12-25: who of the three has the money hangs on the seed, so a deal gave it to another after the page had said who.
