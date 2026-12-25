@@ -7,14 +7,17 @@ this list.
 
 ## The suite as it stands
 
-At `d4b6292e13`, on a rented machine of 8 cores that others used too (load 2 to 10), four at a time, one part after the other:
+At `d4b6292e13`, on a rented machine of 8 cores that others used too (load 2 to 10), four files at a time, one part after the other. What counts for
+the goal of two minutes is the third row:
 
 | part | files | tests as run | lines | minutes | minutes of one core |
 |---|---|---|---|---|---|
 | the page (`client/test`) | 131 | 1,635 | 23,294 | 23.4 | 84 |
 | the rules (`test`, without the sweeps) | 88 | 1,815 | 21,868 | 5.3 | 15 |
 | both | 219 | 3,450 | 45,162 | 28.7 | 99 |
-| the soaks and sweeps (tagged, run by themselves) | 7 | | | still running as this was written | |
+| the sweeps, run by themselves (`game.soak`, one in `hub`) | 1 more | 34 | in the above | 15.4 | 21 |
+| `art/spans`, which are tools | 3 | 3 | 94 | 0.3 | 1 |
+| all of it | 223 | 3,487 | 45,256 | 44.4 | 121 |
 | helpers, questions, the truth harness | 22 | | 6,273 | | |
 
 Twenty files take three fifths of the time. Seconds of one core, with the longest test of each:
@@ -45,7 +48,7 @@ Twenty files take three fifths of the time. Seconds of one core, with the longes
 Three files spend theirs before their first test: `c/pages` (221 s, for 3 tests), `c/last-stand` (183 s), `c/phone` (88 s). They play or draw at the
 top of the file.
 
-Red as it was measured, ten tests:
+Red as it was measured, ten tests of the 3,450:
 
 - `c/terms` (3) and `c/words` (1) hold an older sentence of the wiki's on the 720 ("×4"); it was mended that morning (39ea245d55) and now says what
   the fourth spin brings. The game's words again: step 3
@@ -55,6 +58,10 @@ Red as it was measured, ten tests:
 - `card-plus` (1) is right: client/spot-sign.tsx names When in Rome by its bare name where hers is a fixed one. A small real fault, and more than one
   line: the sign has to know which card is hers
 - `c/bodies` (1 of 33) measures the angle of Lord Alabaster's rod, which is looked at and not measured: step 5
+
+And in the sweeps four, none of which found a fault of the game: `game.soak` asks for a move the Crawler no longer has, plants a break that no longer
+breaks, and plays its big one past its own ten minutes (so whether a fight is left at the turn cap was not answered here; `yard playable` and the
+counting ask it); `hub` finished no whole run in its four minutes. They ask the clock, not the game: step 5
 
 ## Promises
 
@@ -360,7 +367,9 @@ takes one out reads it first, for a planted case may hide in it.
 - **Rows of the game's own tables, said again**: `foes`, `pack`, `level`, `later-moves`, `late-cards`, `comes-in`, `deep-pool`, `undercity`,
   `c/shape`, `c/wheels`, `c/sign-told`, `c/shut-out`
 - **Of the graphics loop's frames**: `c/facts`, `c/frame-claims`, `c/frames`, `c/pages`, `c/unclaimed`
-- **How it looks and sounds**: `c/fixer-r5p1`, `c/heard`, `c/pictures`, `art/spans` (3 files)
+- **How it looks and sounds**: `c/fixer-r5p1`, `c/heard`, `c/pictures`
+- **Tools that wear a test's name**: `art/spans` (3 files) writes what each body reaches, the outlines and the drawings to files, for `measure.mjs`,
+  which runs them. They stay
 - **Mostly one of these, with a case above that stays**: `acts` (1 case), `c/vigil` (1,362 lines), `c/looked` (2 of 24), `c/hand` (1), `c/fixer-r6`
   (1), `c/terms`, `c/first-fight`
 - `c/addresses` (9 lines) is the shell's rule asked of this game (ADDENDUM-470): it stays with the shell's own
@@ -380,6 +389,10 @@ From the night of 24 to 25 December until 07:14, each with a mend of its own. Al
   `c/fits`, `c/offer`, `c/corner` (a story skipped), `c/story-page` (a boss falls), `c/moved-parts`, `c/last-stand`, `bosses` (the Collection),
   `no-kettles`
 - A slow start: `c/under`, `c/held`, `c/next`
+
+- While this list was written, until 08:00: `c/brings` (what a card brings stays what it was as the line goes on; a card that turns the whole bar),
+  `c/strip` (the blow of whoever steps in before a smaller part), `c/place-sign` (nobody still to come once the trick is done after which nobody
+  comes), `c/truth` (a card that asks twice asks for all of it at once)
 
 What the open work still lands comes on top, a test or two each, and is read again when the cleaning begins.
 
