@@ -117,9 +117,11 @@ export const ACT3_FOES = {
   },
   // ---- the hard fights ----
   // In the smoke: what they mean to do is hidden until something hits them. The third move goes for the middle carriage, which
-  // no other foe of the act does. grown: 370; 26, 20, 34. small: 250; 16, 11, 19
+  // no other foe of the act does. On Hard a train that rides them down in one turn from over half their health meets the move
+  // the smoke hides as they fall: it pays to hit them once and see which that is (2026-12-25). grown: 370; 26, 20, 34.
+  // small: 250; 16, 11, 19
   drover: {
-    name: "The Drovers", role: "elite", hp: 620, data: { at: "alongside", smoke: true },
+    name: "The Drovers", role: "elite", hp: 620, data: { at: "alongside", smoke: true, parting: true },
     cycle: [move("Stampede", "club", [hit(28)], 3), move("Turn the Herd", "club", [drag(1), hit(21)], 3), move("Cut One Out", "reach", [onCar(34, "car:middle")], 3)],
   },
   // On Hard his Strength gets past Block, as the Devil's does: here she meets it once before him. grown: 185; 18, 15, 25
@@ -135,9 +137,10 @@ export const ACT3_FOES = {
     name: "Sawyer", role: "regular", hp: 102, data: { at: "ahead" },
     cycle: [move("Timber", null, [word("cut")]), move("Tail Slap", "club", [hit(10)], 1)],
   },
-  // grown: 225; 18, 14, 24
+  // On Hard she has the last word: felled in one turn from over half her health, she makes her move first. A good train had her
+  // down before Till Death ever came and paid nothing in most of its fights with her (2026-12-25). grown: 225; 18, 14, 24
   hangmans_widow: {
-    name: "The Widow", role: "elite", hp: 330, data: { at: "alongside" }, regular: { hitBps: 6070 },
+    name: "The Widow", role: "elite", hp: 330, data: { at: "alongside", parting: true }, regular: { hitBps: 6070 },
     cycle: [move("In Full Mourning", "club", [hit(27)], 3), move("Dab a Dry Eye", "club", [block(12), hit(23)], 3), move("Till Death", "club", [hit(38)], 3)],
   },
   // grown: 60; 9
