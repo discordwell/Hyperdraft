@@ -1,6 +1,6 @@
 # How hard is Hard
 
-Whole runs on Hard, 25 December 2026, 09:08 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 25 December 2026, 09:13 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and a first run by somebody who knows such games about 4 (2 to 8). Act 1 is not made harder for it: it changes only where more than 40 of 100 first runs end there, and then it becomes kinder. On Regular about 30 of 100 first runs are won (25 to 45 is near enough). No single foe ends more than a quarter of all runs.
 
@@ -39,6 +39,7 @@ Whole runs on Hard, 25 December 2026, 09:08 UTC. Renewed whenever a game is coun
 | Harrow | 24 of 40 (1 / 6 / 9) | 4 of 40 (3 / 23 / 10) | `f7918c032` |
 | Pelagic | 13 of 20 (0 / 1 / 6) | 7 of 40 (0 / 13 / 20) | `dde6eab09` |
 | Mothlight | 18 of 40 (0 / 6 / 16) | 7 of 40 (0 / 19 / 14) | `6d988b6c3` |
+| Only Skating | 29 of 40 (0 / 0 / 6 / 5) | not yet | `af03501f4` |
 | Delve! | 24 of 40 (2 / 6 / 8) | 1 of 40 (3 / 34 / 2) | `9aa85a4b8` |
 | PONDEROUS | 60 of 200 (33 / 64 / 43) \* | 26 of 200 (70 / 76 / 28) \* | `d750b09e9` |
 | Put It Down | 92 of 200 (floors 9 to 11: 77, floor 13: 31) | 12 of 200 (floors 6 and 7: 12, floors 9 to 11: 113, floor 13: 63) | `d6a683698` |
