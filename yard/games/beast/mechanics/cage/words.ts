@@ -27,7 +27,7 @@ import { PLAIN, TROPHIES, TROPHY_NUMBERS } from "../../content/relics.ts";
 import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
 import { story } from "../../bible/story.ts";
-import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
+import { usedTimes } from "./ops/giveaway.ts";
 import { cageOps, caseDataOf, keyStepIn, queueOf, ruleCtx, trophiesOf } from "./data.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import type { Behind } from "./foes/words.ts";
@@ -173,8 +173,7 @@ export const spendWords = (said: Said): string => (said.held.has("confetti") ? "
 /** What a card that reads a count reads it times under the run's trophies: Second Camera's Hype, Everything Must Go's cards used up. */
 function readTimes(ev: string, said: Said): number {
   if (said.held.has("second_camera") && (ev === "scareByHype" || ev === "cooldown" || ev === "premiere")) return TROPHY_NUMBERS.second_camera.times;
-  if (said.held.has("must_go") && (ev === "barsByUsed" || ev === "scareByUsed" || ev === "blockByUsed")) return GIVEAWAY_TROPHIES.must_go.times;
-  return 1;
+  return ev === "barsByUsed" || ev === "scareByUsed" || ev === "blockByUsed" ? usedTimes(said) : 1;
 }
 
 /**
@@ -647,7 +646,8 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       // "with each": "for each card used up" is the readers' phrase, for a count of the whole fight (judge-true-text TT-2). "all
       // loose things": Bump in the Night and Hello, Everybody!, which stay, open on "every loose thing" (B5.29-look-alike).
       last.text = `frighten all loose things ${numberAt(shown, last.op)}`;
-      body.push({ ev: op.ev, text: `this fight, ${q(() => "")} more with each card used up`, op: i, floor: null });
+      const times = usedTimes(said);
+      body.push({ ev: op.ev, text: `this fight, ${times === 1 ? q(() => "") : k * times} more with each card used up`, op: i, floor: null });
       continue;
     }
     // Live Stream's better face and Superfan's (2026-12-22): the power's two halves, one sentence.
@@ -747,6 +747,8 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
   if (now.fight === null || now.inHand === null) return body.flatMap(counts);
   const printed = printedOps(game, card, tier);
   const put = (op: number, n: number | null, says = numberAt(shown, op), was = numberAt(printed, op)): readonly AmountNow[] => (n === null || (n === was && n === says) ? [] : [{ op, floor: null, n, was }]);
+  // Where a count finds nothing its floor is all the card gives, so what lifts that stands in its number as in a plain clause's.
+  const floorNow = (c: ClauseAt): readonly AmountNow[] => (c.floor === null || !PLAIN_NOW.has(evAt(effect, c.floor)) ? [] : put(c.floor, read({ op: c.floor, floor: null })?.n ?? null));
   const frightens = (b: Clause): boolean => b.sum !== undefined || FRIGHTENS.has(evAt(effect, b.op)) || (b.floor !== null && FRIGHTENS.has(evAt(effect, b.floor)));
   const main = landsAt(effect);
   const { it, other, known } = body.some(frightens) ? landsNow(now.fight, now.inHand, on, body.some((b) => b.op !== main && (b.ev === "scareLoose" || b.ev === "scareClass"))) : { it: null, other: null, known: false };
@@ -761,7 +763,7 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
   return [
     ...others,
     ...body.flatMap((b): readonly AmountNow[] => {
-      if (!frightens(b)) return [b, ...(b.also ?? [])].flatMap((c) => (plain(c) ? put(c.op, read(c)?.n ?? null) : (read(c) ?? [])));
+      if (!frightens(b)) return [b, ...(b.also ?? [])].flatMap((c) => (plain(c) ? put(c.op, read(c)?.n ?? null) : (read(c) ?? floorNow(c))));
       if (b.ev === "scareClass") return [...put(main, it), ...put(b.op, other)];
       if (b.op === main) return put(main, it);
       if (b.ev === "scareLoose") return put(b.op, other);
@@ -950,7 +952,7 @@ export function cageRulesAt(game: Game): readonly MechRule[] {
     said.set("cage.first-hand", null);
   }
   if (pairsOff(game)) said.set("cage.push", `Heads in the cage pair off in the order they run in, and a pair pushes the bars with its extra push alone. Whoever is left over pushes twice as hard, extra push too, until the next one runs in. A thing shows what it pushes with now, or what it would once it is in there. Some push harder or softer for what you do or for who is in there with them, and it says how on them. ${PUSH_HALVED}`);
-  if (keepsSleepers(game)) said.set("cage.push", `${CAGE_RULES.find((r) => r.id === "cage.push")!.text} The intern and those you shut in last fight sleep in there all fight, and your cards count each of them. ${STORED_SAID} No door, dare or prize money counts them.`);
+  if (keepsSleepers(game)) said.set("cage.push", `${CAGE_RULES.find((r) => r.id === "cage.push")!.text} The intern and those you shut in last fight sleep in there all fight, and a card that counts everything in the cage counts each of them. ${STORED_SAID} No door, dare or prize money counts them.`);
   if (!firstBlockIsQuiet(game)) said.set("cage.first-hand", "The first hand of a fight holds a Block card when your deck has one.");
   const keeps = keptByDuck(game.content.cards[kindId("duck")]!);
   if (keeps !== keptByDuck(cardDefOf("duck"))) said.set("cage.panic", CAGE_RULES.find((r) => r.id === "cage.panic")!.text.replace("half its extra push", shareOf(keeps, "its extra push")));
