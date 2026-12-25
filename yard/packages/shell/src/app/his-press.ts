@@ -16,7 +16,7 @@ export const WAITS = "data-waits";
 const CARD = `[${ATTR.card}]`;
 
 /** The control he pressed on the page that stands, for its filling; none that is a good part of the page itself. */
-export function pressedNow(): HTMLElement | null {
+function pressedNow(): HTMLElement | null {
   const it = document.querySelector(`[data-region="app"] [${DOWN}]`);
   if (!(it instanceof HTMLElement) || it.matches(CARD) || it.querySelector(CARD) !== null) return null;
   const { width, height } = it.getBoundingClientRect();
