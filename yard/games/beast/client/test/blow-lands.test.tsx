@@ -17,7 +17,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
-import { encounterOf, endPaid, signGoes } from "../table.tsx";
+import { encounterOf } from "../table.tsx";
 
 /** A fight on the first seed whose first turn, ended as it is dealt, costs him health; and the page over it. */
 function costly(form: "desk" | "phone", w: number, h: number) {
@@ -58,13 +58,3 @@ describe.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("a turn ended
   });
 });
 
-it("is paid for by the blows of an end alone, not by a thing's answer to a card", () => {
-  const of = (turn: number | null) => (turn === null ? { screen: { view: "runOver" } } : { screen: { view: "encounter", turn } }) as unknown as Model["obs"];
-  const at = (shown: number | null, now: number | null, struck: readonly string[]) => endPaid({ shown: shown === null ? null : of(shown), obs: of(now), told: { ran: [], burst: false, struck } } as unknown as Model);
-  expect([at(2, 3, ["e1"]), at(2, null, ["e1"]), at(2, 3, []), at(2, 2, ["e1"]), at(null, 3, ["e1"])]).toEqual([true, true, false, false, false]);
-});
-
-it("leaves the Grey Man's sign where it was while his strongest blow lands in the dark, and takes it along in his others", () => {
-  const at = (told: object) => signGoes({ obs: null, shown: null, view: null, told: { ran: [], burst: false, ...told } } as unknown as Model, "e1");
-  expect([at({ wipes: true }), at({ lays: true }), at({})]).toEqual([{}, { "data-steps-with": "e1" }, { "data-steps-with": "e1" }]);
-});

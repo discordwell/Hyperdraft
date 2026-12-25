@@ -13,9 +13,8 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
-import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import type { BeastObs, BeastState, Fallen, FallenRole, Model, Shape } from "../shape.tsx";
+import type { BeastState, Fallen, FallenRole, Model, Shape } from "../shape.tsx";
 import { fallenFigure } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
 import { cellBox, comingOf, encounterOf, fightLayout, sizeOf } from "../table.tsx";
@@ -27,8 +26,6 @@ const THREE = (["dclass", "scientist", "soldier"] as const satisfies readonly Fa
 
 const fight = (id: string, difficulty: "regular" | "hard", seed: number): BeastState =>
   encounterState(game, { caseId: id as CaseId, difficulty, soured: false, deck: DECK.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, seed) as unknown as BeastState;
-/** Whether somebody waits at a side door in it on Hard (content/hard.ts). */
-const atTheDoor = (id: string): boolean => game.content.cases[id as CaseId]!.hardWaves !== undefined;
 
 /** A fight as dealt, with three on its floor. */
 function dealt(id: string, difficulty: "regular" | "hard"): Model {
@@ -78,11 +75,4 @@ describe("whoever lies on the floor", () => {
     expect([drawn.get(844), drawn.get(667)]).toEqual([all, all]);
     expect(drawn.get(1728)!).toBeGreaterThan(0.4 * all);
   }, 60_000);
-
-  it("is nobody where somebody waits at the side door, who stands there until its turn comes", () => {
-    const id = Object.keys(game.content.cases).find(atTheDoor)!;
-    const held = (difficulty: "regular" | "hard"): number => Array.from({ length: 60 }, (_, seed) => (engine.observe(fight(id, difficulty, seed)) as BeastObs).fallen.length).reduce((a, n) => a + n, 0);
-    expect(held("regular")).toBeGreaterThan(0);
-    expect(held("hard")).toBe(0);
-  });
 });

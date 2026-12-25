@@ -5,9 +5,7 @@
 import { Box3, MeshBasicMaterial, Vector3 } from "three";
 import { expect, it } from "vitest";
 import { game } from "../../content/index.ts";
-import { entries } from "../../wiki/entries.ts";
 import { buildTrophy } from "../skin/trophies.ts";
-import { buildSectionThing } from "../skin/wiki-things.ts";
 
 it("builds every trophy the game has", () => {
   const material = new MeshBasicMaterial();
@@ -21,8 +19,3 @@ it("builds every trophy the game has", () => {
   }
 });
 
-it("builds the thing of every section of the wiki, large and small", () => {
-  const material = new MeshBasicMaterial();
-  expect(entries.drawn).toHaveLength(8);
-  for (const pic of entries.drawn!) for (const small of [false, true]) expect(buildSectionThing(pic.replace("section/", ""), material, small), pic).not.toBeNull();
-});

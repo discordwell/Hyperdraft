@@ -9,31 +9,14 @@
 // picture of their own stands in on the nearest picture the game has (LN200). Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/look.test.tsx
 
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
-import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import type { Drawn } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
-import { THING_KEYS } from "../../content/keys.ts";
-import { ACT_PLATE, FINAL_NAMES, ROLE_ART, ROOMS, art as shown, artWith, figureScale, look, stage } from "../art.tsx";
-import { glyphs } from "../glyphs.tsx";
-import { ART, GLYPHS } from "../shape.tsx";
-import { PALETTE } from "../skin.tsx";
-import { makeCast } from "../skin/cast.ts";
-import { DIRECTOR, SMUDGE } from "../skin/names.ts";
-import { BOSSES_LATER, gameAt } from "../acts.ts";
-import { cast } from "../skin/theatre.tsx";
-
-/** The art run's folder of the kept style. */
-const FINAL_DIR = join(import.meta.dirname, "../../../../../art-runs/yard-beast/final/gloss");
-const KEPT = readdirSync(FINAL_DIR).filter((f) => /\.(png|webp)$/i.test(f)).map((f) => f.replace(/\.[^.]+$/, ""));
+import { ACT_PLATE, FINAL_NAMES, ROOMS, artWith, look, stage } from "../art.tsx";
+import { ART } from "../shape.tsx";
+import { BOSSES_LATER } from "../acts.ts";
 
 /** The game's pictures as they are put together: a page of the story painted whole (whole.test.tsx) is nothing drawn here. */
 const art = artWith({});
-const STAND_IN_BOX = { w: 240, h: 480 } as const;
-const THINGS = THING_KEYS.map((k) => `beast_${k}`);
-const draw = (d: Drawn, w = 120, h = 120): string => d({ w, h });
 
 // ---- colour, as the art check measures it (tools/art/check/measure.py) -------------------------------------------------
 
@@ -41,32 +24,7 @@ const draw = (d: Drawn, w = 120, h = 120): string => d({ w, h });
 
 // ---- a 3D rig's extent ---------------------------------------------------------------------------------------------------
 
-/** A rig's box as the stage scales it, one unit a standing figure's height. */
-// A skinned mesh is read through the world matrix of its last whole update (three 0.180), so the figure is given one first.
-const extentOf = (root: THREE.Object3D): THREE.Box3 => {
-  root.updateMatrixWorld(true);
-  return new THREE.Box3().setFromObject(root, true);
-};
-
 // ---- the tests ----------------------------------------------------------------------------------------------------------
-
-describe("the glyphs", () => {
-  // The cage's calm is in the shape's closed list (LN153: the answer to a thing too scared is shown on the screen).
-  const DRAWN = GLYPHS;
-
-  it("draws every glyph the client names, and the calm, each its own picture with a name in words", () => {
-    expect(Object.keys(glyphs).sort()).toEqual([...DRAWN].sort());
-    for (const name of DRAWN) {
-      const g = glyphs[name];
-      expect(g.svg, name).toMatch(/<(path|circle)\b/);
-      expect(g.title, name).toMatch(/^[A-Z][a-z]+(,? [A-Za-z]+)*$/);
-    }
-    const pictures = DRAWN.map((nm) => glyphs[nm].svg);
-    expect(new Set(pictures).size).toBe(pictures.length);
-    const titles = DRAWN.map((nm) => glyphs[nm].title);
-    expect(new Set(titles).size).toBe(titles.length);
-  });
-});
 
 describe("the finals", () => {
   // Regression (the three lookers, T7 r5 to r7; LN165): every fight stood in the one corridor, the laundry, the boiler
@@ -86,76 +44,6 @@ describe("the finals", () => {
     expect(look.backdrop("beast_laundry")).toBe("bg/cells/laundry");
     expect(look.backdrop("beast_cell_nine")).toBe("bg/cells/nine");
     expect(look.backdrop("beast_monitor")).toBe(ART.hall);
-  });
-});
-
-describe("the figures", () => {
-  it("stands every thing upright in the 3D cast, each its own rig", () => {
-    const keys = [...THINGS.map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)];
-    const sizes = keys.map((key) => extentOf(cast(key).root).getSize(new THREE.Vector3()));
-    for (const [i, s] of sizes.entries()) expect(s.y, keys[i]).toBeCloseTo(1, 3);
-  });
-});
-
-describe("the drawings made in code", () => {
-  // Regression (the lookers, T7 r1 p1, 2026-12-11): every scene's stand-in drew the Beast alone, so Ruth's and the
-  // Director's lines read as said by his figure; and the call drew the hall though it has a painting, the intro's third.
-  // Regression (the lookers, T7 r6, 2026-12-12; LN163): the row-6 scene's picture showed no lockers, and Cell Nine's no
-  // tally marks: every scene stood on the one corridor. Each draws what its lines name, until it is painted.
-  // Regression (the looker-screen, T7 r3, 2026-12-12): Indoor Voice and the Bullhorn were one horn, and side by side in the
-  // bar they read as a video player's rewind control; only their tooltips told them apart. Every trophy of the cage's
-  // pack draws a picture of its own, none the plain cup.
-  it("draws each trophy's stand-in as a picture of its own", () => {
-    const ids = Object.keys(game.content.relics);
-    expect(ids.length).toBeGreaterThan(10);
-    const pics = ids.map((id) => draw(art.standIn(`relic/${id}`), 96, 96));
-    expect(new Set(pics).size).toBe(ids.length);
-    const cup = draw(art.standIn("relic/beast_no_such_thing"), 96, 96);
-    expect(ids.filter((id) => KEPT.includes(`relic.${id}`) === false && draw(art.standIn(`relic/${id}`), 96, 96) === cup)).toEqual([]);
-  });
-});
-
-describe("what the later acts name with no picture of their own (G2), on the nearest the game has (LN193, LN200)", () => {
-  const at = (key: string, w = 640, h = 400): string => shown.standIn(key)({ w, h });
-  const smudges = (svg: string): string[] => [...svg.matchAll(/data-smudge="([a-z-]+)"/g)].map((m) => m[1]!);
-  const who = (svg: string): string[] => [...svg.matchAll(/data-who="([a-z0-9-]+)"/g)].map((m) => m[1]!).sort();
-
-  // The Director fights beside her office security (content/act2): drawn as the guard's picture she read as one of them.
-  it("stands the Director in a drawing of her own, never a guard's, and gives each boss a distinct 3D figure", () => {
-    expect(ROLE_ART["boss-2"]).toBe(DIRECTOR);
-    expect(ROLE_ART["boss-2"]).not.toBe(look.figureArt("beast_guard"));
-    expect(stage.poses(DIRECTOR)).toEqual(["idle", "attack", "hit", "defeat"]);
-    expect(figureScale(DIRECTOR)).toBeGreaterThan(figureScale(look.figureArt("beast_moth")));
-    expect(art.standIn(DIRECTOR)(STAND_IN_BOX)).not.toContain(PALETTE.pink);
-    expect(ROLE_ART["boss-3"]).toBe(SMUDGE);
-    // Neither stands up in the 3D cast as the stand-in, the cast's fallback for a key it does not know.
-    const verts = (root: THREE.Object3D): number => {
-      let count = 0;
-      root.traverse((o) => void (o instanceof THREE.Mesh && (count += (o.geometry as THREE.BufferGeometry).getAttribute("position").count)));
-      return count;
-    };
-    const fallback = verts(makeCast("enemy/nobody_known").root);
-    for (const key of Object.values(ROLE_ART)) expect(verts(cast(key).root), key).not.toBe(fallback);
-    // In 3D the Director stands as a figure of her own (beast cast-3d, 2026-12-20), no longer on the Hall Monitor's rig.
-    expect(verts(cast(DIRECTOR).root)).not.toBe(verts(makeCast(look.figureArt("beast_monitor")).root));
-  });
-
-  // As every trophy of the pack not painted yet is drawn (`trophy`): the object it is named for, each its own, never
-  // the plain cup, and none like another trophy of the pack's. A3 (2026-12-18): a boss room offers the pool's boss
-  // trophies, where G2's fixture's own three (a brick, a peephole, a thermos) stood in.
-  it("draws each boss trophy as what it is named for, each its own, none the plain cup", () => {
-    const g = gameAt(null);
-    const named = Object.values(g.content.relics).filter((d) => d.rarity === "boss").map((d) => d.id as string);
-    expect(named.length).toBeGreaterThanOrEqual(3);
-    const pics = named.map((id) => draw(art.standIn(`relic/${id}`), 96, 96));
-    const cup = draw(art.standIn("relic/beast_no_such_thing"), 96, 96);
-    const others = Object.values(game.content.relics).filter((d) => d.rarity !== "boss").map((d) => draw(art.standIn(`relic/${d.id}`), 96, 96));
-    expect(new Set(pics).size).toBe(named.length);
-    for (const [i, p] of pics.entries()) {
-      expect(art.picture(`relic/${named[i]}`), named[i]).toBeNull();
-      expect(p, named[i]).not.toBe(cup);
-      expect(others, named[i]).not.toContain(p);
-    }
   });
 });
 

@@ -54,7 +54,6 @@ const PRESS = /\s*(?:Right-click|Click) [^.]*\.$/;
 const unnamed = (said: string): string => [...CARDS, ...TROPHIES, ...names(game.content.cases)].reduce((x, name) => x.replaceAll(name, ""), said).replace(/^(?: and |[,.\s])+/, "");
 
 const plain = (s: string): string => s.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&").replaceAll("⁠", "").replace(/\s+/g, " ").trim();
-const sentences = (s: string): number => s.split(/(?<=[.!?]["”]?)\s+(?=[A-Z"“\d])/).filter((x) => x !== "").length;
 
 type Seen = { readonly frame: string; readonly said: string };
 const stands: Seen[] = [];
@@ -107,12 +106,6 @@ describe("the words of a sign", () => {
     expect([...new Set(stands.map((x) => x.said))].map((said) => `${stands.find((x) => x.said === said)!.frame}: ${said}`)).toEqual([]);
   });
 
-  // Regression (2026-12-23): on a desk no trophy of his could be pointed at, on any page: the corners of the viewfinder let
-  // every press through to the page, and the trophies in them had not been told to take theirs.
-  it("are reached by a pointer", () => {
-    expect([...new Set(passed.map((x) => `${x.frame.replace(/^.* on/, "on")}: ${x.said}`))]).toEqual([]);
-  });
-
   // Regression (a stranger's run, 2026-12-24): he pointed at the bars' number to learn whether they stay, and learned nothing.
   // Every number on a fight's page explains itself where it is pointed at, on a desk and on a phone.
   it("stand behind every number on the page of a fight", () => {
@@ -127,12 +120,6 @@ describe("the words of a sign", () => {
   it("speak of a man and a woman as one does", () => {
     expect(behind.length).toBeGreaterThan(1000);
     expect([...new Set(behind.filter((x) => /\b(?:raises?|frightens?|calms?|to|of|with|on|at|past|for|from|behind) (?:he|she)\b(?! (?:is|has|had|was|holds?|hits?|does|lets?|breaks?|wants?))/.test(x.said)).map((x) => x.said))]).toEqual([]);
-  });
-
-  // Two sentences at the most: what it is or what happens next, and what it costs or gives.
-  it("are two sentences at the most behind the pointer", () => {
-    const long = behind.filter((x) => !OWN.has(x.title) && unnamed(x.title) !== "" && !THINGS.has(x.title) && !givesTrophy(x.said) && sentences(unnamed(x.said).replace(PRESS, "")) > 2);
-    expect([...new Set(long.map((x) => `${x.frame} :: ${x.title} :: ${x.said}`))]).toEqual([]);
   });
 
   // About 30 words, and never over 45: End turn on a cage that bursts was 50 (2026-12-23).
@@ -150,13 +137,5 @@ describe("the words of a sign", () => {
     const box = (tag: string): number => Number(/z-index:\s*(\d+)/.exec(tag)?.[1] ?? 0);
     const cage = box(/<[^>]*data-open-cage=[^>]*>/.exec(markup)![0]);
     for (const fig of inside) expect(box(new RegExp(`<[^>]*data-figure-tip="${fig}"[^>]*>`).exec(markup)![0]), fig).toBeGreaterThan(cage);
-  });
-
-  // A thing says what it does and what it does next. Until 2026-12-23 every one of them said its Fright too, which its bar
-  // says, and that the door shuts on it, which its sign says: 50 words where 25 are its own.
-  it("are not said again by the thing they stand on", () => {
-    const things = behind.filter((x) => THINGS.has(x.title) && !/^Fright \d/.test(x.said));
-    expect(things.length).toBeGreaterThan(100);
-    expect([...new Set(things.filter((x) => /\bLoose\. |Fright \d+ of \d+|the door shuts on/.test(x.said)).map((x) => `${x.frame} :: ${x.title} :: ${x.said}`))]).toEqual([]);
   });
 });

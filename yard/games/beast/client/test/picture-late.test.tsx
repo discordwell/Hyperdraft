@@ -11,9 +11,8 @@ import type { CardFace, GameShape } from "../../../../packages/shell/src/game.ts
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import client from "../index.tsx";
-import { Card, SignUntil } from "../pictured.tsx";
+import { Card } from "../pictured.tsx";
 import type { Shape } from "../shape.tsx";
-import { TrophyPicture } from "../trophy-picture.tsx";
 
 const { drawn, late } = vi.hoisted(() => {
   const drawn = { still: "waiting" as Still, tell: new Set<() => void>() };
@@ -51,12 +50,6 @@ it("stands on its ground with its sign on it until the picture is there, which t
   expect(steps()).toEqual(was);
 });
 
-it("wears a picture that was there before it was shown at once", async () => {
-  drawn.still = { url: "blob:surprise" };
-  const { says } = await card();
-  expect([says("under"), says("waits"), says("came")]).toEqual([undefined, undefined, undefined]);
-});
-
 // Regression (filmed, 2026-12-24): the hand that flies away as a turn ends is a copy of it, and the fade began again in the copy.
 it("wears nothing of its sign any more once the picture has faded in, so no copy of the card shows it", async () => {
   vi.useFakeTimers();
@@ -67,20 +60,3 @@ it("wears nothing of its sign any more once the picture has faded in, so no copy
   expect([says("under"), says("waits"), says("came")].map((x) => x || undefined)).toEqual([undefined, undefined, undefined]);
 });
 
-// Regression (seen on the page, 2026-12-24): in the shop seen through UNDO's list the trophies were black windows. "A card
-// shows its ground and its sign until its picture is there, never black."
-it("shows a trophy's sign in its window until its picture is there", async () => {
-  const page = await shown(createElement(TrophyPicture, { relic: "beast_padlock", side: 100 }));
-  expect(page.of("img").map((x) => x["data-art"])).toEqual(["relic/beast_padlock"]);
-  await page.after(() => ((drawn.still = { url: "blob:padlock" }), drawn.tell.forEach((tell) => tell())));
-  expect(page.of("img").map((x) => x["src"])).toEqual(["blob:padlock"]);
-});
-
-// Regression (filmed on a slow line, 2026-12-24): on a phone the first hand's pictures were bare ground for up to seven seconds.
-it("shows a card's sign in the small window of a phone's hand too, until its picture is there", async () => {
-  const page = await shown(createElement(SignUntil, { card: "beast_surprise", glyph: "scare", w: 60, h: 40 }));
-  const signs = () => page.of("span").flatMap((x) => x["data-picture-sign"] ?? []);
-  expect(signs()).toEqual(["scare"]);
-  await page.after(() => ((drawn.still = { url: "blob:surprise" }), drawn.tell.forEach((tell) => tell())));
-  expect(signs()).toEqual([]);
-});

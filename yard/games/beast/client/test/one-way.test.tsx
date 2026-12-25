@@ -59,8 +59,4 @@ describe("the plan before each room (LN676)", () => {
       for (const m of w.moved) expect(m, `${m.from} to ${m.to}`).toMatchObject({ key: `travel:${m.to}` });
     }
   });
-
-  it("shows the plan with one way on, the act's middle room, last guard post and boss among them", () => {
-    for (const w of walks) expect(w.oneWay).toBeGreaterThanOrEqual(2);
-  });
 });

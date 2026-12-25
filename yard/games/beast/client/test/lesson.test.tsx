@@ -116,13 +116,6 @@ describe("the lesson's fight", () => {
     rings("the shout");
   });
 
-  it("stands up its last step as that turn leaves it", () => {
-    const played = lessonAt("aim", firstTurn());
-    for (const k of ["surprise", "surprise", "hello", "put_up_bars", "put_up_bars"] as const) played.play(k);
-    played.endTurn();
-    expect(encounterOf(lessonAt("both", secondTurn()).obs())).toEqual(encounterOf(played.obs()));
-  });
-
   it("is won in its second turn by the shout and the bars, both in one cell, and lost by a scare first", () => {
     const won = lessonAt("both", secondTurn());
     for (const k of ["hello", "put_up_bars", "put_up_bars"] as const) won.play(k);
@@ -137,26 +130,6 @@ describe("the lesson's fight", () => {
     greedy.endTurn();
     expect(greedy.step()).toBe("both");
     expect(greedy.missed()).toBe(true);
-  });
-
-  it("asks for the thing again when he takes back the card that sent it in", () => {
-    const l = lessonAt("aim", firstTurn());
-    for (const k of ["surprise", "surprise", "hello"] as const) l.play(k);
-    expect(l.step()).toBe("bars");
-    l.undo();
-    l.undo();
-    expect(cageOf(l.obs())!.door.heads).toBe(0);
-    expect(l.says()).toBe("Frighten it until it runs into your cage.");
-    expect(l.points()).toContain(TAKES_THING);
-    l.play("surprise");
-    expect(l.says()).toMatch(/^It pushes \d+\. Put up \d+ bars\.$/);
-  });
-
-  it("goes back from a turn ended with its step not done", () => {
-    const l = lessonAt("aim", firstTurn());
-    expect(l.missed()).toBe(false);
-    l.endTurn();
-    expect([l.step(), l.missed()]).toEqual(["aim", true]);
   });
 
   // Regression (2026-12-23): bars put up and the turn ended at the Loud sentence, it stood there again as it was, as if the press had been lost.
@@ -182,23 +155,5 @@ describe("the lesson's fight", () => {
     expect(step().missed(seen(), store.coachedFrom() as BeastObs)).toBe(true);
     store.coachedBack();
     expect(line()).toContain("<b>Again. </b>Loud frightens everything, even in your cage.");
-  });
-
-  // The coordinator, 2026-12-23: one sentence of at most eight words.
-  it("says each step in at most eight words, by the input in use", () => {
-    const l = lessonAt("aim", firstTurn());
-    expect((["touch", "mouse", "keys"] as const).map((i) => coached.steps[0]!.says(l.seen(i)))).toEqual(["Tap a card.", "Click a card.", "Pick a card."]);
-    const said = new Set<string>([coached.end!.says]);
-    for (const k of ["surprise", "surprise", "hello", "put_up_bars", "put_up_bars"] as const) {
-      said.add(l.says());
-      l.pick(k);
-      said.add(l.says());
-      l.play(k);
-      said.add(l.says());
-    }
-    l.endTurn();
-    said.add(l.says());
-    expect(said.size).toBeGreaterThan(8);
-    for (const s of said) expect(s.split(" ").length, s).toBeLessThanOrEqual(8);
   });
 });

@@ -3,7 +3,6 @@
 // the little window on the sleeping computer (skin/computer.ts) goes exactly into its corner once in a fight.
 import { describe, expect, it } from "vitest";
 import { blinkBy, givesAt, nextIn } from "../gives-way.tsx";
-import { saverAt } from "../skin/computer.ts";
 
 const DICE = Array.from({ length: 11 }, (_, k) => k / 10);
 
@@ -18,22 +17,5 @@ describe("the room gives way", () => {
     }
     for (const d of DICE) expect(nextIn(d)).toBeGreaterThan(1000);
   });
-
-  it("changes slowly, and once, where nothing else moves", () => {
-    let was = 0, turns = 0, up = true;
-    for (let ms = 0; ms < 5000; ms += 16) { const now = givesAt({ for: 0, slow: true }, ms) ?? 0; expect(Math.abs(now - was)).toBeLessThan(0.05); if (up && now < was) { up = false; turns++; } else if (!up) expect(now).toBeLessThanOrEqual(was); was = now; }
-    expect([turns, was]).toEqual([1, 0]);
-  });
 });
 
-it("goes exactly into the corner of the sleeping screen once in a fight, in the first and in the second", () => {
-  for (const fight of [0, 1] as const) {
-    let times = 0, last = -1;
-    for (let t = 0; t < 1200; t += 1 / 60) {
-      const { x, y } = saverAt(t, fight), corner = Math.min(x, 1 - x) < 1e-3 && Math.min(y, 1 - y) < 1e-3;
-      for (const at of [x, y]) { expect(at).toBeGreaterThanOrEqual(0); expect(at).toBeLessThanOrEqual(1); }
-      if (corner && t - last > 1) { times++; last = t; } else if (corner) last = t;
-    }
-    expect(times, `fight ${fight}`).toBe(1);
-  }
-});

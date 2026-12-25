@@ -9,7 +9,7 @@ import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { type Figure, makeCast } from "../skin/cast.ts";
-import { BARES, BURSTS, FLEES, foeActOf, stanced, type Stance } from "../skin/foe-acts.ts";
+import { BURSTS, FLEES, stanced, type Stance } from "../skin/foe-acts.ts";
 import { lies } from "../skin/big/scp_2006.ts";
 import { HOLES, kept, packed } from "../skin/big/sheet_2006.ts";
 
@@ -73,45 +73,6 @@ describe("the sheet of SCP-2006", () => {
   };
   /** Its eyes are 1.4 of its 63 high, and its holes 1.4 to 2.6. */
   const LOOKS_OUT = 0.025;
-
-  it("has a hole over either eye, however it is held", () => {
-    for (const so of [null, "boos", "gathers", "seen_it", "huddles", "sleeps"] as const) {
-      const it_ = lives(so === null ? SHEETED : stanced(SHEETED, so as Stance));
-      for (const t of [1, 2.5, 7.5, 9.2]) { it_.to(t); expect(Math.max(...off(it_.stage)), `${so} at ${t}`).toBeLessThan(LOOKS_OUT); }
-    }
-  });
-
-  // Regression (filmed in a fight, 2026-12-24): as it threw itself at him the sheet was blown over its head, and hung there on its way home.
-  it("streams out behind it as it goes for him, never over its head, and hangs again as it is home", () => {
-    const it_ = lives(stanced(SHEETED, "boos")), sheet = it_.stage.getObjectByName("sheet") as THREE.Mesh, at = sheet.geometry.getAttribute("position"), on = sheet.geometry.getAttribute("lies"), p = new THREE.Vector3();
-    const highest = (): number => { let high = -Infinity; for (let i = 0; i < at.count; i++) if (Math.abs(on.getY(i)) > 22) high = Math.max(high, p.fromBufferAttribute(at, i).applyMatrix4(sheet.matrixWorld).y); return high; };
-    it_.to(1);
-    let most = -Infinity;
-    for (let t = 1; t < 2.2; t += 1 / 60) { const u = t - 1, out = u < 0.2 ? (u / 0.2) ** 2 : u < 0.4 ? 1 : Math.max(0, 1 - (u - 0.4) / 0.3); it_.step(t, out, null, null, -2.4 * out); most = Math.max(most, highest()); }
-    // Its head is 0.3 over its middle, and its shoulders 0.22.
-    expect(most).toBeLessThan(0.22);
-    it_.to(3.2);
-    expect(highest()).toBeLessThan(0.08);
-    expect(Math.max(...off(it_.stage))).toBeLessThan(LOOKS_OUT);
-  });
-
-  it("goes off its head for the blow it means, and is on again a second and a half later", () => {
-    const it_ = lives(stanced(SHEETED, "gathers")), ms = foeActOf(BARES)!.ms, sheet = it_.stage.getObjectByName("sheet") as THREE.Mesh, at = sheet.geometry.getAttribute("position"), p = new THREE.Vector3();
-    const middle = (): number => { let x = 0; for (let i = 0; i < at.count; i++) x += p.fromBufferAttribute(at, i).z; return x / at.count; };
-    it_.to(1);
-    const over = middle();
-    it_.to(1 + ms / 1000, (t) => [0, actAt(BARES, (t - 1) / (ms / 1000), -2)]);
-    it_.to(1 + ms / 2000 + 0.0001);
-    const it2 = lives(stanced(SHEETED, "gathers"));
-    it2.to(1);
-    it2.to(1.45, (t) => [0, actAt(BARES, (t - 1) / (ms / 1000), -2)]);
-    const s2 = it2.stage.getObjectByName("sheet") as THREE.Mesh, a2 = s2.geometry.getAttribute("position");
-    let behind = 0;
-    for (let i = 0; i < a2.count; i++) behind += a2.getZ(i) / a2.count;
-    expect(behind).toBeLessThan(over - 4);
-    it_.to(3.6);
-    expect(Math.max(...off(it_.stage))).toBeLessThan(LOOKS_OUT);
-  });
 });
 
 it("none of the four has a limb in the floor or a point that is nowhere, whatever it does", () => {

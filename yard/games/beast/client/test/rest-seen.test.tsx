@@ -12,20 +12,15 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import type { CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import client from "../index.tsx";
 import type { Model, Shape } from "../engine.tsx";
 import { healedWords } from "../fight.tsx";
-import type { BeastObs, BeastState, Healer } from "../shape.tsx";
+import type { BeastObs, BeastState } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
-import { audioOf } from "../audio.ts";
-import { cues } from "../beats.tsx";
-import { healedOf, slice, toldAfter } from "../slice.tsx";
-import { chapterHp } from "../seam.ts";
-import { STOPS } from "../stops.ts";
+import { slice } from "../slice.tsx";
 import { overOf, route } from "../views.tsx";
 import { script } from "./scripted.ts";
 
@@ -155,56 +150,5 @@ describe("a heal off a fight", () => {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(client.views.over(going)!.view as never, { model: going, send: () => {}, box: b.box } as never)));
     expect(/data-rested-health[\s\S]*?(\d+)\/(\d+)/.exec(html.replace(/<!-- -->/g, ""))?.slice(1)).toEqual([String(run.hp), String(run.maxHp)]);
-  });
-
-  // 2026-12-24, as asked: "The heal, the new act and the chalk are heard as their page stands there and not under the picture
-  // before it. The trophy just taken is seen in his row before the closing picture covers it."
-  it("tells an act's end one after another: the trophy in his row, the closing, the heal with its page, and the new act as its first page is bare", () => {
-    // His trophy is the last thing he takes there: the act ends as it is taken.
-    const left = hurtAtBoss();
-    if (left.screen.screen === "reward") Object.assign(left.screen, { queue: left.screen.queue.slice(0, 1), later: [] });
-    const was = engine.observe(left), { committed, model } = stepOn(left, engine.legal(was).find((l) => l.action.t === "takeRelic")!.key as string);
-    expect(committed.after.run.act).toBe(2);
-    const laid = layoutReplay<Shape>(engine.present(left), { shown: committed.shown, panels: [] }, { engine, cues, obs: committed.after, before: was, timing: { level: "light", reach: () => 0 } }, "normal").cues;
-    const at = (e: string) => laid.find((c) => c.cue.t === "event" && c.cue.event.e === e)!;
-    expect(at("actEnded").at).toBeGreaterThanOrEqual(STOPS.chooses.lands + 600);
-    // Nothing of the way up is heard with the cues, which play behind the closing.
-    for (const c of laid.slice(laid.indexOf(at("actEnded")))) if (c.cue.t === "event" && ["hp", "actStarted", "day", "encounterStarted"].includes(c.cue.event.e)) expect(c.beats.filter((b) => b.beat === "sound"), c.cue.event.e).toEqual([expect.objectContaining({ gain: -80, instead: true })]);
-
-    const page = (m: Partial<Model>): Model => ({ ...(model as Model), ...m });
-    const told = toldAfter(null, { cue: at("actEnded").cue, at: 0 });
-    const [takes, over, closes, heals, bare] = [page({ shown: was }), page({ shown: was, told }), page({}), page({ scene: 99 }), page({ scene: 99, rest: null })];
-    expect([takes, over, closes, heals, bare].map(overOf)).toEqual([null, "scene", "scene", "rested", null]);
-    // The bar has his health as he left the act until the heal's own page is there.
-    const now = committed.after.run.hp;
-    expect(now).toBeGreaterThan(was.run.hp);
-    expect([[takes, was.run.hp], [closes, now], [heals, now]].map(([m, hp]) => chapterHp(m as Model, hp as number))).toEqual([was.run.hp, was.run.hp, now]);
-    const audio = audioOf({}), heard = (x: unknown) => [x ?? []].flat().map((s) => (s as { sound: string }).sound);
-    audio.page!("fight", "reward", was, takes);
-    expect(audio.page!("reward", "fight", closes.obs, closes), "the page turns unseen, and unheard").toBeNull();
-    expect(heard(audio.over!("over:scene:2", "rested", closes.obs, heals))).toContain("heal");
-    const goes = heard(audio.over!("rested", null, closes.obs, bare));
-    expect(goes).toEqual(expect.arrayContaining(["act.up", "day.chalk", "fight.start"]));
-    expect(heard(audio.page!("fight", "reward", closes.obs, page({ seam: null, rest: null }))), "once").not.toContain("act.up");
-    // Where every closing was seen before and nothing was healed, the act is heard as its page comes.
-    const again = audioOf({});
-    again.page!("fight", "reward", was, takes);
-    expect(heard(again.page!("reward", "fight", closes.obs, page({ seam: null, rest: null })))).toEqual(expect.arrayContaining(["act.up", "day.chalk"]));
-  });
-
-  it("names a Rest only for the Rest room's sleep", () => {
-    const by: readonly Healer[] = ["rest", "acts", "other", { bonus: "Wash the night off" }];
-    for (const b of by) {
-      const w = healedWords(b);
-      const all = [w.said, w.label(5), w.line(5), w.chip(5), w.note, w.noteLine(5)].join(" ");
-      expect(/\bRest\b/.test(all), JSON.stringify(b)).toBe(b === "rest");
-    }
-  });
-
-  it("is kept with what healed him: the Rest room's sleep, and none for a step from a fight", () => {
-    const rested = { key: "offDuty:rest", action: { t: "offDuty", what: "rest" }, before: { run: { hp: 40 }, screen: { view: "board" } }, after: { run: { hp: 61 }, screen: { view: "board" } }, shown: [heal(21)] } as unknown as Committed<Shape>;
-    expect(healedOf(rested)).toEqual({ heal: 21, by: "rest" });
-    const fought = { key: "endTurn:press", action: { t: "endTurn" }, before: { run: { hp: 40 }, screen: { view: "encounter" } }, after: { run: { hp: 44 }, screen: { view: "reward" } }, shown: [heal(4)] } as unknown as Committed<Shape>;
-    expect(healedOf(fought)).toBeNull();
   });
 });

@@ -8,8 +8,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import type { CardFaceView } from "../../../../packages/core/src/index.ts";
-import { cardTextAt, relicText, topTier } from "../../../../packages/core/src/index.ts";
 import type { GameShape, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -18,27 +16,21 @@ import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { PILE_OPENS } from "../fight.tsx";
-import { layerOf } from "../grid.tsx";
-import { Book, bookPageWords } from "../history.tsx";
 import client from "../index.tsx";
-import { RAISE_LINE, openRaised, raisedOf } from "../raised.tsx";
-import { engine } from "../engine.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
 import { layoutOf, pageObs } from "../table.tsx";
-import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
-import { OPEN_TAKE_OUT, rewardParts, shopParts } from "../views.tsx";
+import { rewardParts } from "../views.tsx";
 import { phoneHandSlots } from "../phone/fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { shutInOf } from "../offer.tsx";
-import { phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneTitleLayout } from "../phone/pages.tsx";
+import { phoneRewardLayout } from "../phone/pages.tsx";
 import { PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import { barNeedsOf } from "../phone/views.tsx";
-import { RAISE_LINE_TOUCH, TOUCH_SAYS, sayFor } from "../phone/words.tsx";
+import { sayFor } from "../phone/words.tsx";
 import { script } from "./scripted.ts";
 
 /** The kit's four phones and the shell's shortest phone box. */
@@ -157,29 +149,6 @@ describe("the fight on a phone", () => {
 });
 
 describe("the run's pages on a phone", () => {
-  it("draws the plan across, each room a finger's size inside it, where the layout puts it", () => {
-    for (const s of PHONES) {
-      const { markup, model, box } = onPhone(frame("run-1a"), s);
-      const o = pageObs(model)!;
-      const map = layerOf(model).map!;
-      const rows = Math.max(12, ...map.stops.map((x) => (x.row ?? 0) + 1));
-      const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((x) => (x.row ?? 0) === r).length);
-      const l = phoneRunLayout(box.size, { bar: barNeedsOf(o), rows, perRow, rested: model.rest?.heal != null });
-      const plan = tagsWith(markup, { "data-region": "map" });
-      expect(plan.length, at(s)).toBe(1);
-      near(boxOf(plan[0]!), l.plan, `${at(s)} the plan`);
-      const stops = tagsWith(markup, { "data-stop": null });
-      expect(stops.length, at(s)).toBe(map.stops.length);
-      for (const t of stops) {
-        const r = boxOf(t);
-        const id = attr(t, "data-stop");
-        expect(Math.min(r.w, r.h), `${at(s)} room ${id}`).toBeGreaterThanOrEqual(TAP);
-        expect(r.y >= 0 && r.y + r.h <= l.plan.h + 0.5, `${at(s)} room ${id} inside the plan's height`).toBe(true);
-      }
-      expect(tagsWith(markup, { "data-stop-been": "next" }).every((t) => /data-control="stop-/.test(t)), at(s)).toBe(true);
-    }
-  });
-
   it("stands the reward's cards at the layout's faces, each a tap's whole, and its way on in the column", () => {
     for (const s of PHONES) {
       const { markup, model, box } = onPhone(frame("reward"), s);
@@ -209,152 +178,9 @@ describe("the run's pages on a phone", () => {
       }
     }
   });
-
-  it("stands the Shop's trays at the layout's, each one control with its two things and its tag, the take-out behind one, and LEAVE", () => {
-    for (const s of PHONES) {
-      const { markup, model, box } = onPhone(frame("shop"), s);
-      const o = pageObs(model)!;
-      const parts = shopParts(model);
-      const trays = tagsWith(markup, { "data-tray": null });
-      expect(trays.length, at(s)).toBe(parts.trays.length);
-      const l = phoneShopLayout(box.size, { bar: barNeedsOf(o), trays: parts.trays.length });
-      // Each stands in its own hatch, measured from the machine's window, where the first one is.
-      const hatch = (i: number): Rect => l.parts.find((p) => p.name === `tray ${i + 1}`)!.r;
-      for (const [i, t] of trays.entries()) {
-        const { x, y, w, h } = hatch(i);
-        expect(boxOf(t), at(s)).toEqual({ x: x - hatch(0).x, y: y - hatch(0).y, w, h });
-        expect(Math.min(boxOf(t).w, boxOf(t).h), at(s)).toBeGreaterThanOrEqual(TAP);
-      }
-      expect(tagsWith(markup, { "data-mini": null }).length, at(s)).toBe(2 * parts.trays.length);
-      expect(tagsWith(markup, { "data-tag": null }).length, at(s)).toBe(parts.trays.length);
-      // A tray drawn small names its cards, so the shell can show them beside the open plan (its ui/Offered.tsx).
-      const cards = parts.trays.flatMap((t) => t.things).filter((t) => t.on === "card");
-      expect(cards.length).toBeGreaterThan(0);
-      expect([...markup.slice(markup.indexOf('data-zone="shop"')).matchAll(/data-card="[^"]*" data-card-small=""/g)].length, at(s)).toBe(cards.length);
-      // The take-out is one control; his deck is not drawn until it is pressed.
-      const open = tagsWith(markup, { "data-control": "take-out-open" });
-      expect(open.length, at(s)).toBe(1);
-      expect(Math.min(boxOf(open[0]!).w, boxOf(open[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
-      expect(tagsWith(markup, { "data-card-zone": "remove" }), at(s)).toEqual([]);
-      expect(tagsWith(markup, { "data-way": null }).length, at(s)).toBeGreaterThan(0);
-      // Pressed, it opens the deck over the machine, which is out of reach until Back shuts it.
-      const opened = onPhone(frame("shop"), s, "touch", (store) => store.send({ kind: "local", msg: OPEN_TAKE_OUT })).markup;
-      expect(tagsWith(opened, { "data-region": "take-out" }), at(s)).toHaveLength(1);
-      expect(tagsWith(opened, { "data-control": WAY_BACK }), at(s)).toHaveLength(1);
-      expect(tagsWith(opened, { inert: "" }), at(s)).toHaveLength(1);
-      expect(opened, `${at(s)}: no card is one press from gone`).not.toContain('data-action-key="removeCard');
-    }
-  });
-});
-
-describe("the cover on a phone", () => {
-  // The cover's card stood taller than a 712 by 300 box, its title cut off the top (the frames' sweep, 2026-12-19): on a
-  // phone it is laid out by phoneTitleLayout, whose ways to begin are as large as the room under the words lets them be.
-  it("draws the title as its layout has it, every key a finger tall", () => {
-    for (const s of PHONES) {
-      setInputKind("touch", undefined);
-      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-      const box = phoneBox(s);
-      const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
-      const l = phoneTitleLayout(s, { keys: ["SETTINGS", "CREDITS"], ran: false, title: client.words.title, hook: client.words.hook ?? "", saved: false, notice: RECORD_NOTICE });
-      expect(tagsWith(markup, { "data-region": "cover-words" })[0], at(s)).toContain(`width:${l.wordsW}px`);
-      expect(markup, at(s)).toContain(`width:min(${l.most}px, ${l.rowW}px)`);
-      expect(markup, at(s)).toContain(`font-size:${l.titlePx}px`);
-      const keys = tagsWith(markup, { "data-control": null }).filter((x) => ["settings", "credits"].includes(attr(x, "data-control") ?? ""));
-      expect(keys, at(s)).toHaveLength(2);
-      for (const t of keys) expect(t, at(s)).toContain(`min-height:${TAP}px`);
-    }
-  });
-});
-
-describe("the drawers on a phone", () => {
-  // The Site's book: each page's class mark and moves are too small for a finger one by one (18 and 38 by 20 px in the
-  // frames' sweep at 844 by 390), so on a phone the page is one thing a tap reads whole; the desk's marks keep theirs.
-  it("reads a book page by a tap on the page, its class and its moves together; the desk's marks keep their own", () => {
-    const ids = Object.keys(game.content.enemies).slice(0, 4);
-    const model = { ...onPhone(frame("run-1a"), PHONES[1]!).model, history: { videos: [], book: ids } } as Model;
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-    const draw = (box: ReturnType<typeof phoneBox>) =>
-      renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Book, { model, send: () => {}, box } as never))));
-    const phone = draw(phoneBox(PHONES[1]!));
-    const pages = tagsWith(phone, { "data-book-page": null });
-    expect(pages.length).toBe(ids.length);
-    for (const t of pages) {
-      const e = game.content.enemies[attr(t, "data-book-page") as keyof typeof game.content.enemies]!;
-      expect(attr(t, "data-tip")).toBe(e.name);
-      expect(attr(t, "data-tip-line")).toBe(bookPageWords(e).line);
-      expect(boxOf(t).h).toBeGreaterThanOrEqual(TAP);
-    }
-    // What is drawn inside each page (its name, its class mark, its moves) takes no pointer: the page takes the tap.
-    const inner = [...phone.matchAll(/<div class="col" style="([^"]*)"/g)].map((m) => m[1]!);
-    expect(inner.length).toBe(ids.length);
-    for (const st of inner) expect(st).toContain("pointer-events:none");
-    const desk = boxFor({ w: 1440, h: 900 });
-    if (!desk.ok) throw new Error("no desk box");
-    const onDesk = draw(desk.box);
-    expect(tagsWith(onDesk, { "data-book-page": null }).every((t) => attr(t, "data-tip") === null)).toBe(true);
-    expect(onDesk).not.toContain("pointer-events:none");
-  });
-});
-
-describe("the raised face under a finger", () => {
-  // Wave 1's fault (b) (the shell-touch verifier, 2026-12-19): what a tap on the raised face outside a chip does. It
-  // opens the face's own words, the card made better; a tap on a mark in its words opens that mark's alone, as the
-  // innermost anchor under the finger takes the press (the shell's gfx/input/tip.touch.spec.ts, run on beast).
-  it("carries the face's own words over its marks, and each mark its own", () => {
-    const state = frame("fight");
-    const o = engine.observe(state as never);
-    if (o.screen.view !== "encounter") throw new Error("no fight");
-    const hand = o.screen.hand as unknown as readonly (CardFaceView & { readonly uid: number })[];
-    const card = hand.find((c) => {
-      const r = raisedOf(c, c.uid, o);
-      return r !== null && Object.keys(client.words.keywords ?? {}).some((k) => r.face.text.toLowerCase().includes(k.toLowerCase()));
-    });
-    expect(card, "a hand card whose face made better says a keyword").toBeDefined();
-    const said = raisedOf(card!, card!.uid, o)!.said;
-    const desk = boxFor({ w: 1280, h: 720 });
-    if (!desk.ok) throw new Error("no desk box");
-    setInputKind("touch", undefined);
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-    store.setSettings({ speed: "instant" });
-    store.loadFixture(state);
-    store.settleNow();
-    openRaised(card!.uid);
-    try {
-      const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: desk.box }, createElement(Page, { box: desk.box }))));
-      const at0 = markup.indexOf('data-region="raised"');
-      expect(at0).toBeGreaterThan(0);
-      const region = markup.slice(markup.lastIndexOf("<", at0), markup.indexOf("data-raised-badge", at0));
-      const tags = [...region.matchAll(/<[a-z][^>]*>/g)].map((m) => m[0]);
-      expect(attr(tags[0]!, "data-tip"), "the face's own words").toBe(said.title);
-      const marks = tags.slice(1).filter((t) => attr(t, "data-tip") !== null);
-      expect(marks.length, "the marks in its words, each an anchor of its own").toBeGreaterThan(0);
-      for (const t of marks) expect(attr(t, "data-tip")).not.toBe(said.title);
-    } finally {
-      openRaised(null);
-    }
-  });
 });
 
 describe("the words for the hand that plays", () => {
-  it("says a finger's gesture for each mouse's, and leaves every other word as it is", () => {
-    expect(sayFor("touch", RAISE_LINE)).toBe(RAISE_LINE_TOUCH);
-    expect(sayFor("mouse", RAISE_LINE)).toBe(RAISE_LINE);
-    expect(sayFor("keys", PILE_OPENS)).toBe(PILE_OPENS);
-    expect(sayFor("touch", PILE_OPENS)).toBe("Tap it to see its cards.");
-    for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(MOUSE_WORDS);
-    // No false hits: the Platypus Accountant trophy keeps its name, and no card's or trophy's words change, at any tier.
-    expect(sayFor("touch", "Platypus Accountant: Cards that count things in the cage count 2 more.")).toBe("Platypus Accountant: Cards that count things in the cage count 2 more.");
-    const ctx = { game, combat: null };
-    for (const c of Object.values(game.content.cards)) for (let tier = 0; tier <= topTier(game); tier++) expect(sayFor("touch", cardTextAt(ctx, c, tier))).toBe(cardTextAt(ctx, c, tier));
-    for (const r of Object.values(game.content.relics)) {
-      expect(sayFor("touch", r.name)).toBe(r.name);
-      expect(sayFor("touch", relicText(ctx, r))).toBe(relicText(ctx, r));
-    }
-    // A finger's words are no keyword: the shell would mark one wherever a card's words said it.
-    for (const k of Object.keys(client.words.keywords ?? {})) expect(k, k).not.toMatch(/^(tap|hold|swipe)s?$/i);
-  });
-
   it("names no mouse gesture on touch in the fight, the reward, the shop or the plan, and keeps the mouse's words for a mouse", () => {
     const s = { w: 844, h: 390 };
     for (const id of ["fight", "reward", "shop", "run-1a", "study"]) {

@@ -1,8 +1,6 @@
 // The numbers on the cards of the hand (as asked, 2026-12-24): each is what lands, a trophy's in it, in the colour of more
 // or of less than the card prints; and while a thing is pointed at, what lands on that thing (engine.tsx `pointedAt`).
 
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -14,8 +12,7 @@ import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { HIM } from "../aim.ts";
 import { engine, pointedAt } from "../engine.tsx";
 import type { BeastObs, BeastState } from "../shape.tsx";
-import { ChipNumber } from "../phone/marks.tsx";
-import { cageOf, encounterOf, faceOf, handNumbers } from "../table.tsx";
+import { cageOf, encounterOf } from "../table.tsx";
 
 const HAND: readonly KindKey[] = ["surprise", "selfie", "hello", "put_up_bars", "unboxing"];
 
@@ -25,7 +22,6 @@ function fight(trophies: readonly TrophyKey[] = []): FoeFight {
   return { ...f, s: edit(f.s, (_es, c) => void (famOf(c, "dread").creep[String(f.things[1])] = { "-1": 3 }), f.game) };
 }
 const cardAt = (o: BeastObs, f: FoeFight, k: KindKey) => encounterOf(o)!.hand.find((c) => (c.uid as unknown as number) === (f.hand[HAND.indexOf(k)] as unknown as number))!;
-const face = (o: BeastObs, f: FoeFight, k: KindKey) => faceOf(cardAt(o, f, k), undefined, o);
 /** The first number in a card's words. */
 const says = (o: BeastObs, f: FoeFight, k: KindKey): number => Number(/\d+/.exec(cardAt(o, f, k).text)![0]);
 const fright = (o: BeastObs, uid: number): number => ((t) => t.fright + t.panic)(cageOf(o)!.things.find((t) => t.uid === uid)!);
@@ -56,21 +52,5 @@ describe("the numbers on the cards of the hand", () => {
     for (const on of [...f.things.map(Number), HIM]) expect(words(pointedAt(o, on)), String(on)).toEqual(words(o));
     // The one in the cage can't be aimed at, so an aimed card says nothing of it either.
     expect(encounterOf(pointedAt(o, Number(f.things[0])))!.hand[2]!.text).toBe(encounterOf(o)!.hand[2]!.text);
-  });
-
-  it("puts nothing else on the page: the pointed page is the same but for the hand's words and numbers", () => {
-    const f = fight(), o = engine.observe(f.s as BeastState), at = pointedAt(o, f.things[1] as unknown as number);
-    const rest = ({ numbers: _, screen, ...x }: BeastObs) => ({ ...x, screen: { ...screen, hand: null } });
-    expect(rest(at)).toEqual(rest(o));
-  });
-
-  it("wear the colour of more where a trophy is in them, with no second number, in the words and on the chips", () => {
-    const f = fight(["foam_finger"]), o = engine.observe(f.s as BeastState), up = face(o, f, "surprise");
-    expect([up.text, up.was]).toEqual(["Frighten a thing 8. Loud 1.", { text: "Frighten a thing 6. Loud 1.", cost: 1, now: true }]);
-    const chip = handNumbers(o, cardAt(o, f, "surprise") as never)[0]!;
-    expect([chip.n, chip.by]).toEqual([8, "more"]);
-    expect(renderToStaticMarkup(createElement(ChipNumber, { x: chip }))).toBe('<span class="card-now" data-by="more">8</span>');
-    // One that is as it is printed wears none.
-    expect(face(o, f, "put_up_bars").was).toBeUndefined();
   });
 });

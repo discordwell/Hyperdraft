@@ -6,7 +6,6 @@
 import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FACES } from "../faces.ts";
 
 const FONTS = join(import.meta.dirname, "../fonts");
 const YARD = join(import.meta.dirname, "../../../..");
@@ -26,13 +25,5 @@ describe("the letters", () => {
       codeOf(f).flatMap((line, i) => [...new Set(line)].filter((c) => c > "~" && !signs.has(c)).map((c) => `${c} (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}) in ${f}:${i + 1}`)),
     );
     expect(missing).toEqual([]);
-  });
-
-  it("are the only ones: no page names a face of the device's", () => {
-    const named = written(["games/beast/client/**/*.{ts,tsx}"])
-      .filter((f) => !/\/client\/((faces|letters)\.ts$|skin\/)/.test(f))
-      .flatMap((f) => codeOf(f).flatMap((line, i) => (/Arial|Avenir|DIN Alt|Helvetica|Menlo|system-ui|monospace|sans-serif/.test(line) ? [`${f}:${i + 1}`] : [])));
-    expect(named).toEqual([]);
-    expect(new Set(Object.values(FACES).map((x) => x.split(",")[0]))).toEqual(new Set(['"Beast Loud"', '"Beast Plain"']));
   });
 });

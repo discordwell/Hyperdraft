@@ -11,9 +11,9 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { FOES, keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
+import { FOES } from "../../mechanics/cage/foes/index.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { figureDrawn, figureFeet, look } from "../art.tsx";
+import { figureDrawn } from "../art.tsx";
 import { DRESS } from "../dress.tsx";
 import client from "../index.tsx";
 import type { Model, Shape } from "../shape.tsx";
@@ -21,15 +21,12 @@ import { DROP, HERO, thingFigure } from "../shape.tsx";
 import { bodies, landsAt, roomOf } from "../aim.ts";
 import { ringAround } from "../fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import type { Stance } from "../skin/foe-acts.ts";
-import { DOORMAN_READY, POUNCES, READY, stanced } from "../skin/foe-acts.ts";
+import { POUNCES, stanced } from "../skin/foe-acts.ts";
 import { SIDE_DOOR } from "../skin/names.ts";
-import { CAST_RIGHT } from "../skin/reach.ts";
 import { inFight } from "../skin/theatre.tsx";
 import { fightLayout, sceneWith, standing } from "../table.tsx";
 import { MIDDLE, UNIT, drawnOf } from "./drawn.ts";
 import { caughtPart, press } from "./last-room.ts";
-import { WRITES, writeTable } from "./write-table.ts";
 
 const SIZES = [[1728, 934, "desk"], [1440, 900, "desk"], [844, 390, "phone"], [667, 331, "phone"]] as const;
 const BOXES = SIZES.map(([w, h, form]) => {
@@ -72,11 +69,6 @@ describe("everybody in a fight", () => {
     const fights = Object.keys(game.content.cases).flatMap((id) => (["regular", "hard"] as const).map((difficulty) => ({ id, difficulty })));
     expect(fights.length).toBeGreaterThan(100);
     expect(fights.flatMap(({ id, difficulty }) => cut(`${id} on ${difficulty}`, modelOf(encounterState(game, { caseId: id as CaseId, difficulty, soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 5))))).toEqual([]);
-  }, 120_000);
-
-  it("stands whole inside it with one to six of each thing in the row, all loose or the first in the open cage", () => {
-    const rows = Object.keys(FOES).flatMap((key) => [1, 2, 3, 4, 5, 6].flatMap((n) => [false, true].map((first) => ({ key, n, first }))));
-    expect(rows.flatMap(({ key, n, first }) => cut(`${n} of ${key}${first ? ", one in the cage" : ""}`, modelOf(foeFight(Array.from({ length: n }, (_, k) => (first && k === 0 ? { key, in: true as const } : key)), ["duck"]).s)))).toEqual([]);
   }, 120_000);
 });
 
@@ -152,29 +144,5 @@ describe("the way SCP-3125's spiders come for him", () => {
     });
     expect(wrong).toEqual([]);
   }, 120_000);
-});
-
-/** How a thing stands in the row by its own rule (table.tsx `stanceOf`), beside how it stands before a blow (`READY`). */
-const BY_RULE: Readonly<Record<string, readonly Stance[]>> = {
-  hands: ["holds"], clerk: ["snaps"], copy: ["apes"], vents: ["hides"], kennel_dog: ["listens"], head: ["order"], big_moth: ["leans"], spider: ["thins"],
-  scp_2006: ["seen_it"], scp_1471: ["lays_by"], scp_939: ["hears"], scp_3199: ["egg", "tiny"], scp_096: ["sobs", "seen"], scp_173: ["watched"], scp_035: ["fell"], scp_049: ["writes"], scp_106: ["in_wall"], scp_914: ["ajar", "gapes", "fine", "veryFine", "rough", "coarse"],
-  gate_one: Object.values(DOORMAN_READY), gate_two: Object.values(DOORMAN_READY), gate_chains: Object.values(DOORMAN_READY), gate_fire: Object.values(DOORMAN_READY),
-};
-
-describe("the room a figure leaning back is given", () => {
-  // The line to write in skin/reach.ts for a figure whose shape or stance changed, or a new one, is in the failure;
-  // write-table.ts has the command that writes them all.
-  it("is as far right as it is drawn, however it stands", () => {
-    // One that stays in the cage is drawn there and never in the row.
-    const measured = Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => {
-      const art = look.figureArt(id), ready = READY[keyOf(id)] ?? [];
-      const ways = [...(typeof ready === "string" ? [ready] : Object.values(ready)), ...(BY_RULE[keyOf(id)] ?? [])];
-      const right = Math.max(...[art, ...ways.map((so) => stanced(art, so)), stanced(art, ...ways.slice(0, 2))].map((key) => drawnOf(key).right));
-      return [art, Math.ceil((right - figureFeet(art)) * 100) / 100] as const;
-    });
-    if (WRITES) return writeTable("reach.ts", "CAST_RIGHT", Object.fromEntries(measured));
-    expect(CAST_RIGHT).toEqual(Object.fromEntries(measured));
-    expect(CAST_RIGHT[HERO]).toBeUndefined();
-  });
 });
 

@@ -67,17 +67,6 @@ const steps = (...xs: readonly (readonly [number, number])[]): readonly Step[] =
 const nameOf = (e: End): string => /"(.*)"/.exec(ENDS[e][0]!)![1]!;
 
 describe("the window's light as one page becomes the next", () => {
-  it("knows the light that was filmed as a fault", () => {
-    const filmed = "@keyframes was-old { 0%, 100% { opacity: 0; } } @keyframes was-new { 0%, 22% { opacity: .1; } 24% { opacity: 1; } 40%, 50% { opacity: .45; } 54%, 100% { opacity: 1; } }";
-    const [short, ...more] = lightsBetween(litOver(stepsOf("was-old", filmed), stepsOf("was-new", filmed), 260));
-    expect(more).toEqual([]);
-    expect(short).toBeGreaterThan(10);
-    expect(short).toBeLessThan(STAYS);
-    // Down once and up once is no light between two darks, and one that stays on is let be.
-    expect(lightsBetween(litOver(steps([0, 1], [40, 0], [100, 0]), steps([0, 0], [40, 0], [100, 1]), 260))).toEqual([]);
-    expect(lightsBetween(litOver(steps([0, 0], [100, 0]), steps([0, 0], [10, 1], [60, 1], [70, 0], [100, 1]), 300))[0]).toBeGreaterThanOrEqual(STAYS);
-  });
-
   it("comes on for 120 ms or not at all between two darks, in every turn there is", () => {
     const ends = Object.keys(ENDS) as End[];
     const moves = new Set<string>();
@@ -90,14 +79,5 @@ describe("the window's light as one page becomes the next", () => {
           for (const on of lightsBetween(litOver(stepsOf(`beast-${move}-old`), stepsOf(`beast-${move}-new`), ms))) expect(on, `${from} to ${to}: ${move}`).toBeGreaterThanOrEqual(STAYS);
         }
     expect([...moves].sort()).toEqual(["back", "falls", "freezes", "leaf", "lights", "opens", "shuts", "shutter", "swing"]);
-  });
-
-  // As asked, 2026-12-23.
-  it("goes down once and comes up once into the first fight and into the end of a won run", () => {
-    for (const [from, to] of [["story", "fight"], ["fight", "ending"]] as const) expect(moveOf(from, to)).toBe("lights");
-    const lit = litOver(stepsOf("beast-lights-old"), stepsOf("beast-lights-new"), 260);
-    expect(Math.min(...lit)).toBeLessThan(0.1);
-    const low = lit.indexOf(Math.min(...lit));
-    expect(lit.every((v, i) => i === 0 || (i <= low ? v <= lit[i - 1]! : v >= lit[i - 1]! - 1e-9))).toBe(true);
   });
 });

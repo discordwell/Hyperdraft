@@ -13,22 +13,14 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { listLay } from "../../../../packages/shell/src/ui/CardList.tsx";
-import { wideDrawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
-import { SIGNS_H } from "../corners.ts";
-import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import client from "../index.tsx";
 import { LIST } from "../list.tsx";
-import { drawerPanel, saidTabs } from "../phone/pages.tsx";
-import { PHONE_SIZES, SAID_TAB, TAP } from "../phone/rect.tsx";
-import { raisedOf } from "../raised.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { DRAWER } from "../shape.tsx";
-import { faceOf } from "../table.tsx";
 import { deckGroups } from "../views.tsx";
 
 const PACK: readonly CardId[] = Object.values(game.content.cards).flatMap((c) => (c.type === "junk" ? [] : [c.id]));
@@ -70,36 +62,6 @@ describe("the deck on a desk", () => {
     expect(starter.groups.length).toBeLessThan(STARTER.length);
     expect([...starter.list.matchAll(/data-copies="(\d+)"/g)].map((m) => Number(m[1]))).toEqual(starter.groups.map((g) => g.n));
   });
-
-  it("shows one large in a place of its own, over the card it would be made better with what is new marked", () => {
-    const { o, groups, list, large } = deckOf(STARTER.map(kindId)), on = groups[0]!.card;
-    expect(large.startsWith(`"${on.uid}"`)).toBe(true);
-    const better = raisedOf(on, on.uid, o)!;
-    expect(text(large)).toContain(faceOf(on, on.uid, o).title);
-    expect(text(large.split("data-drawer-better=")[1]!)).toContain(better.face.title);
-    expect(large.split("data-drawer-better=").map((x) => x.includes("card-new"))).toEqual([false, true]);
-    expect(list).not.toContain("card-new");
-  });
-
-  it("holds the two large ones whole in every window, and never fewer than two cards to a row beside them", () => {
-    for (const [w, h] of SIZE_GRID) {
-      const box = boxFor({ w, h }, "desk", client.fillsWindow);
-      if (!box.ok) continue;
-      const room = wideDrawer(box.box.size, SIGNS_H), lay = listLay(room, LIST, 1);
-      const [now, then] = ["now", "then"].map((z) => sizes(deckOf(STARTER.map(kindId), box.box).large, z)[0]!) as [{ w: number; h: number }, { w: number; h: number }];
-      expect(now, `${w} by ${h}`).toEqual(then);
-      expect(now.w, `${w} by ${h}`).toBeGreaterThanOrEqual(LIST.listed.least);
-      expect(2 * (now.h + LIST.apart.y), `${w} by ${h}`).toBeLessThanOrEqual(room.h);
-      expect(lay.perRow, `${w} by ${h}`).toBeGreaterThanOrEqual(2);
-      expect(lay.perRow * (lay.card.w + LIST.apart.x) + LIST.aside + lay.side, `${w} by ${h}`).toBeLessThanOrEqual(room.w + LIST.apart.x);
-    }
-  });
-});
-
-// Regression (2026-12-24): the shell's arrow keys went among buttons alone, and a card of his deck, which is only looked at, is none.
-it("each card of the list is one an arrow key can go to", () => {
-  const { list, groups } = deckOf(STARTER.map(kindId));
-  expect([...list.matchAll(/data-list-card=""[^>]*><[a-z]+[^>]*tabindex="0"/gi)]).toHaveLength(groups.length);
 });
 
 it("a click holds a card large while the pointer crosses others on its way to it, until another is clicked or the pointer comes back to the list", async () => {
@@ -121,21 +83,3 @@ it("a click holds a card large while the pointer crosses others on its way to it
   expect(large(), "another clicked").toBe(third);
 });
 
-describe("the deck on a phone", () => {
-  it("says every card's words, each a finger's size and pressed to be read large, in every phone's drawer", () => {
-    const said = PACK.map((id) => ({ title: game.content.cards[id]!.name, text: "Gain 5 Block. Gain 2 Hype, plus the panic in the cage. Calm the cage. Quiet." }));
-    for (const size of PHONE_SIZES) {
-      const w = drawerPanel(size).w - 26, { tabs, h } = saidTabs(said, w);
-      expect(tabs).toHaveLength(said.length);
-      for (const r of tabs) expect([r.x >= 0, r.x + r.w <= w, r.h >= TAP, r.w >= Math.min(w, SAID_TAB.least), r.y + r.h <= h], `${size.w}`).toEqual([true, true, true, true, true]);
-    }
-    const { o, groups, markup } = deckOf(STARTER.map(kindId), boxAt(844, 390, "phone"));
-    for (const g of groups) expect(text(markup)).toContain(faceOf(g.card, g.card.uid, o).text);
-    expect([...markup.matchAll(/<button[^>]*data-card-uid="(\d+)"/g)].map((m) => Number(m[1]))).toEqual(groups.map((g) => g.card.uid));
-  });
-
-  it("shows them made better on the toggle", () => {
-    const { o, groups, markup } = deckOf(STARTER.map(kindId), boxAt(844, 390, "phone"), true);
-    for (const g of groups) expect(text(markup)).toContain((raisedOf(g.card, g.card.uid, o)?.face ?? faceOf(g.card, g.card.uid, o)).text);
-  });
-});

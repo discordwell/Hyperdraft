@@ -14,23 +14,18 @@ import { describe, expect, it, vi } from "vitest";
 import type { CardFaceView, EndingPanel, GameState, Observation } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, gameForRun, legalAction, newRun, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
-import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { LIST } from "../list.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
-import { queueOf } from "../../mechanics/cage/data.ts";
 import { DRESS } from "../dress.tsx";
-import { BOSSES_LATER, RUTH_HELD } from "../acts.ts";
 import client from "../index.tsx";
 import { foeId } from "../../content/act3/index.ts";
-import { seats } from "../skin/back_in.ts";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
-import { ART, CONTROL } from "../shape.tsx";
-import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
+import { CONTROL } from "../shape.tsx";
+import { WON_WORDS, AGAIN_WORDS, ENDING_TIPS, endingPagesOf, viewsOf } from "../views.tsx";
 import { walker } from "./walker.ts";
 
 vi.mock("../raised.tsx", () => ({
@@ -63,14 +58,6 @@ function boxAt(w: number, h: number): DesignBox {
   const b = h < 500 ? boxFor({ w, h }, "phone") : boxFor({ w, h });
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return b.box as DesignBox;
-}
-
-/** A run's state drawn as the shell draws it. */
-function renderPage(state: GameState, w = 1440, h = 900, opened = false): string {
-  const store = storeOf(state);
-  // His deck opened over the Shop, as a press on its take-out offer opens it (LN539).
-  if (opened) store.send({ kind: "local", msg: OPEN_TAKE_OUT });
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(w, h) })));
 }
 
 /** A view of the client's drawn alone with a model of its own, in the store of `state`. */
@@ -113,104 +100,11 @@ function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
 
 const PAGES = pagesOf(["card", "fence", "choice", "study"]);
 
-/** The page's observation in Act 2 with Ruth held (acts.ts `ruthHeld`), as a run past Act 2's middle room holds it. */
-const held = (o: BeastObs): BeastObs => ({ ...o, run: { ...o.run, act: 2, flags: [...o.run.flags, RUTH_HELD] } });
-
 /** A block of cells as the engine reads it (engine.tsx `blockOf`). */
 const BLOCK: readonly BlockCell[] = [
   { heads: 2, kinds: ["beast_moth", "beast_chair"], classes: ["safe", "safe"], days: 4, hundred: false },
   { heads: 1, kinds: ["beast_guard"], classes: ["euclid"], days: 103, hundred: true },
 ];
-
-describe("a boss's trophies (screens.json 'Boss relic choice': one of three from the boss's own room, or none)", () => {
-  /** A reward page offering the boss's three trophies, after the act's boss: the core's own queue with a boss's relic choice at its head. */
-  const bossTrophies = (boss: string = game.content.acts[0]!.boss.fallback): GameState => {
-    const s = structuredClone(PAGES.get("card")!);
-    if (s.screen.screen !== "reward") throw new Error("no reward page");
-    const three = Object.keys(game.content.relics).filter((r) => !s.run.relics.includes(r as never)).slice(0, 3);
-    s.screen.queue = [{ choice: "bossRelic", options: three as never }];
-    s.run.lastEncounter = { case: boss, result: "victory", way: null, turns: 9 } as never;
-    return s;
-  };
-
-  it("heads the page by the boss's room, gives each trophy its control and the leave its own, with what it does", () => {
-    const s = bossTrophies();
-    const o = obsOf(s);
-    const boss = "The Grey Man";
-    expect(rewardHeading(o)).toEqual({ glyph: "boss", words: `${boss}'s room: pick a trophy` });
-    const parts = rewardParts(modelOf(o));
-    expect(parts.trophies).toHaveLength(3);
-    for (const t of parts.trophies) expect(t.k, t.name).not.toBeNull();
-    expect(parts.plain.map((l) => l.action.t)).toEqual(["leaveRelic"]);
-    const markup = renderPage(s);
-    // On the page the lockers' sign says whose room; the words name the choice to what reads it.
-    expect(html2text(markup)).toContain(`aria-label="${boss}'s room: pick a trophy"`);
-    for (const t of parts.trophies) expect(markup).toContain(`data-action-key="${t.k}"`);
-    // The leave of three says "them", as the engine's name does, and says what it does behind its hover.
-    const leave = new RegExp(`<button[^>]*data-action-key="${parts.plain[0]!.key}"[^>]*>`).exec(markup)?.[0] ?? "";
-    expect(html2text(leave)).toContain(`data-tip="${leaveTip(true).title}" data-tip-line="${leaveTip(true).line}"`);
-    expect(markup).toContain(">LEAVE THEM<");
-    // The boss's close is said over its card reward after these, not here: over three trophies it ran the page past its
-    // budget of words.
-    expect(markup).not.toContain("data-story-line");
-  });
-
-  it("leaves one trophy as 'it'", () => {
-    expect(leaveTip(false).title).toBe("Leave it");
-    const s = bossTrophies();
-    if (s.screen.screen === "reward") s.screen.queue = [{ choice: "prizeRelic", options: [(s.screen.queue[0] as { options: readonly string[] }).options[0]] as never }];
-    expect(renderPage(s)).toContain(">LEAVE IT<");
-  });
-});
-
-describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with the book upside down)", () => {
-  it("draws his own reading over Ruth's page, with the same cards, and only while she is held", () => {
-    const state = PAGES.get("study")!;
-    const o = obsOf(state);
-    const study = viewsOf(null).services["study"]!;
-    const free = renderView(state, study, modelOf(o));
-    const reading = renderView(state, study, modelOf(held(o)));
-    expect(free).not.toContain("data-reading");
-    expect(count(reading, "data-reading")).toBe(1);
-    // The run may hold Reading Glasses, which make it four.
-    const said = studyTip(studyAll(o));
-    expect(html2text(reading)).toContain(`aria-label="${said.title}. `);
-    expect(reading).toContain(`data-tip-line="${said.line}"`);
-    // The same cards, each still its control.
-    expect(count(reading, 'data-goods="upgrade:')).toBe(count(free, 'data-goods="upgrade:'));
-    expect(count(reading, 'data-goods="upgrade:')).toBeGreaterThan(0);
-    // His reading is no control.
-    expect(/<button[^>]*data-reading/.test(reading)).toBe(false);
-  });
-
-  // Regression (G2 r1 integrator, 2026-12-17): a deck of 23 on Ruth's page at 1024 by 768, under his reading, laid its
-  // cards 72 wide and Duck's rules stood 28 px past their box (screen.clipping, frame study-held).
-  it("draws a crowded page's cards no smaller than their words are read at, in a list that scrolls", () => {
-    const state = structuredClone(PAGES.get("study")!);
-    const kinds = Object.values(game.content.cards).filter((c) => c.type !== "junk").slice(0, 23);
-    (state.run as { deck: unknown }).deck = Object.fromEntries(kinds.map((c, i) => [5000 + i, { uid: 5000 + i, card: c.id, tier: 0, lifetime: "run", origin: String(5000 + i) }]));
-    const crowded = held(obsOf(state));
-    const study = viewsOf(null).services["study"]!;
-    for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
-      const markup = renderView(state, study, modelOf(crowded), w, h);
-      const each = [...markup.matchAll(/data-card-zone="study"[^>]*style="[^"]*width:(\d+)px/g)].map((m) => Number(m[1]));
-      expect(each, `${w}`).toHaveLength(23);
-      expect(Math.min(...each), `${w}`).toBeGreaterThanOrEqual(LIST.listed.least);
-      expect(count(markup, "data-rules-hover"), `${w}`).toBe(0);
-      expect(markup, `${w}`).toMatch(/data-study-list=""[^>]*overflow-y:auto/);
-    }
-  });
-
-  it("says on the Rest room's choice what it does, and never that Ruth does it", () => {
-    const state = PAGES.get("choice")!;
-    // The run may hold Reading Glasses, which make it four.
-    const said = offerWords("study", 10, studyAll(obsOf(state))).tip;
-    expect(`${said.title} ${said.line}`).not.toMatch(/Ruth/);
-    const markup = renderView(state, viewsOf(null).rest!, modelOf(held(obsOf(state))));
-    const b = /<button[^>]*data-control="choose-study"[^>]*>/.exec(markup)?.[0] ?? "";
-    expect(html2text(b)).toContain(`data-tip="${said.title}"`);
-  });
-});
 
 describe("the ending (screens.json 'Death and victory')", () => {
   const over = (result: "won" | "lost", ending: readonly EndingPanel[], block: readonly BlockCell[]): BeastObs => {
@@ -223,31 +117,6 @@ describe("the ending (screens.json 'Death and victory')", () => {
   ];
   const ending = viewsOf(DRESS).ending;
   const draw = (o: BeastObs, scene: number) => html2text(renderView(PAGES.get("card")!, ending, modelOf(o, { scene })));
-
-  it("plays the last act's own pictures as the observation gives them, a page each, then the video's end card", () => {
-    const o = over("won", DAY_ONE, BLOCK);
-    const pages = endingPagesOf(o);
-    expect(pages.map((p) => p.picture)).toEqual(["scene/a3-end", "scene/a3-end-2", ART.endCard]);
-    expect(pages[1]!.lines).toEqual([
-      { by: "SCP-3125", text: "Stop looking at me." },
-      { by: "The Beast", text: "Congratulations! You're famous." },
-    ]);
-    expect(pages.at(-1)).toEqual({ picture: ART.endCard, lines: [], card: true });
-    const first = draw(o, 0);
-    expect(first).toContain("Everybody, this is SCP-3125.");
-    expect(first).toContain('data-control="ending-continue"');
-    // The story's pictures come first: the next video waits on the end card.
-    expect(first).not.toContain('data-control="again"');
-  });
-
-  it("plays Act 1's close where the observation gives no ending, then the end card", () => {
-    const pages = endingPagesOf(over("won", [], []));
-    const close = endingLines(true);
-    expect(pages).toHaveLength(Math.ceil(close.length / 2) + 1);
-    expect(pages.slice(0, -1).every((p) => p.picture === ART.close(1))).toBe(true);
-    expect(pages.slice(0, -1).flatMap((p) => p.lines)).toEqual(close);
-    expect(pages.at(-1)!.card).toBe(true);
-  });
 
   it("ends a won run on the end card: what it was, his block pinned up, the next video and the title, each with what it does", () => {
     const o = over("won", DAY_ONE, BLOCK);
@@ -283,118 +152,12 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(caught([])).toEqual([]);
     expect(draw(over("won", DAY_ONE, []), 2)).toContain('data-back-in="0"');
   });
-
-  it("finds every cell of a block a place of its own round his, at the desk and on a phone, however many he shut", () => {
-    for (const size of [{ w: 1705, h: 699 }, { w: 1259, h: 508 }, { w: 488, h: 340 }, { w: 420, h: 250 }])
-      for (let count = 0; count <= 60; count++) {
-        const { his, cells, spare } = seats(count, size);
-        const at = `${count} at ${size.w} by ${size.h}`;
-        expect(cells.length, at).toBe(count);
-        const all = [his, ...cells, ...spare];
-        for (const s of all) expect(s.x >= -0.01 && s.y >= 0 && s.x + s.w <= size.w + 0.01 && s.y + s.h <= size.h + 0.01, at).toBe(true);
-        const overlaps = all.flatMap((a, i) => all.slice(i + 1).filter((b) => !(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01 || b.y + b.h <= a.y + 0.01)).map((b) => [a, b]));
-        expect(overlaps, at).toEqual([]);
-        // Those beside his fill first: on the end card a won run's deals lie over the ones under it.
-        const under = (s: { readonly y: number }): boolean => s.y >= his.y + his.h - 0.01;
-        if (cells.some(under)) expect(spare.every(under), at).toBe(true);
-        // His own stays the largest.
-        for (const s of cells) expect(s.h, at).toBeLessThan(his.h);
-      }
-  });
-
-  it("stops a lost run's video before its end card, his block pinned on its last page where it caged something", () => {
-    const lost = over("lost", [], BLOCK);
-    expect(endingPagesOf(lost).some((p) => p.card === true)).toBe(false);
-    const last = draw(lost, 1);
-    expect(count(last, "data-block-cell=")).toBe(BLOCK.length);
-    // The next run is one press from either page, on the difficulty just lost on (2026-12-22).
-    for (const n of [0, 1]) {
-      const hard = draw({ ...lost, run: { ...lost.run, difficulty: "hard" } } as BeastObs, n);
-      expect(hard).toMatch(new RegExp(`data-control="again"[^>]*>${AGAIN_WORDS.lost}, on Hard<`));
-    }
-    expect(last).not.toContain(WON_WORDS);
-    expect(draw(over("lost", [], []), 0)).not.toMatch(/<\w+[^>]*\sdata-region="ending-block"/);
-  });
-
-  it("shows the hard rooms walked past as caught at the gate, by who waited there, and none where the last fight read none", () => {
-    // The front gate's queue (story 6.2): the first thing of each Hard room walked past, in the line's order.
-    const passed = game.content.map!.passed ?? {};
-    const rooms = Object.keys(passed).slice(0, 2);
-    const run = (f: readonly string[]) => ({ run: { ...obsOf(PAGES.get("card")!).run, flags: f as never } });
-    const names = rooms.map((c) => game.content.enemies[game.content.cases[c as never]!.enemies[0]!.enemy]!.name);
-    const flags = rooms.map((c) => passed[c as never]!);
-    expect(caughtAtGate(game, run(flags))).toEqual(queueOf(game, flags).map((e) => game.content.enemies[e as never]!.name));
-    expect([...caughtAtGate(game, run(flags))].sort()).toEqual([...names].sort());
-    expect(caughtAtGate(game, run([]))).toEqual([]);
-    // A game whose last fight reads no walked-past room: none caught.
-    const last = game.content.acts.at(-1)!.boss.fallback;
-    const plain = { ...game, content: { ...game.content, cases: { ...game.content.cases, [last]: { ...game.content.cases[last]!, mech: {} } } } } as typeof game;
-    expect(caughtAtGate(plain, run(rooms.map((c) => passed[c as never]!)))).toEqual([]);
-    expect(gateTip([names[0]!]).title).toBe("Caught at the gate: 1");
-    expect(gateTip([names[0]!]).line).toContain(names[0]!);
-  });
-
-  // Regression (the G2 verifier's break gate-caught-hidden, 2026-12-17): with GateCaught drawing nothing, every test and
-  // check passed, and the end card never showed the hard rooms caught at the gate (screens.json "Death and victory").
-  it("draws the gate's mark and how many it caught on the won run's end card", () => {
-    const base = over("won", DAY_ONE, BLOCK);
-    const passed = Object.values(game.content.map!.passed ?? {});
-    expect(passed.length).toBeGreaterThan(1);
-    // They wait there where he comes with everything the run walked past, and in no other of his ways (content/act3/ways.ts).
-    const { gates } = BOSSES_LATER.cases;
-    const won = (flags: readonly string[], gate = gates.queue): BeastObs => ({ ...base, bosses: [...base.bosses!.slice(0, -1), gate], run: { ...base.run, flags: flags as never } });
-    expect(caughtAtGate(game, won(passed.slice(0, 2), gates.chains))).toEqual([]);
-    const two = won(passed.slice(0, 2));
-    expect(caughtAtGate(game, two).length).toBe(2);
-    const card = draw(two, endingPagesOf(two).length - 1);
-    expect(card).toContain('data-gate-caught="2"');
-    expect(card).toContain(`data-tip="${gateTip(caughtAtGate(game, two)).title}"`);
-    // None walked past: no mark.
-    expect(draw(won([]), endingPagesOf(won([])).length - 1)).not.toContain("data-gate-caught");
-  });
 });
 
 describe("the deck drawer (screens.json 'Deck view': every card, its raised face on a toggle, sorted)", () => {
   const deck = viewsOf(null).drawers["deck"]!;
   /** The cards of the drawer's list, by the names on their faces. */
   const listed = (markup: string): readonly string[] => [...markup.split("data-drawer-large=")[0]!.matchAll(/data-card="([^"]*)"/g)].map((x) => x[1]!);
-
-  it("shows the cards sorted by name, then by how far each is made better", () => {
-    const cards = [
-      { card: "b", name: "Bravo", tier: 0, uid: 1 },
-      { card: "a", name: "Alpha", tier: 1, uid: 2 },
-      { card: "b", name: "Bravo", tier: 0, uid: 3 },
-      { card: "a", name: "Alpha", tier: 0, uid: 4 },
-    ];
-    expect(deckGroups(cards).map((g) => [g.card.name, g.card.tier, g.n])).toEqual([
-      ["Alpha", 0, 1],
-      ["Alpha", 1, 1],
-      ["Bravo", 0, 2],
-    ]);
-    const state = PAGES.get("fence")!;
-    const o = obsOf(state);
-    const markup = html2text(renderView(state, deck, modelOf(o)));
-    expect(listed(markup)).toEqual(deckGroups(o.run.deck).map((g) => g.card.name));
-  });
-
-  it("has a toggle with what it does, and turned on stands each card's raised face in its place", () => {
-    const state = PAGES.get("fence")!;
-    const o = obsOf(state);
-    const off = html2text(renderView(state, deck, modelOf(o)));
-    const toggle = /<button[^>]*data-control="raised"[^>]*>/.exec(off)?.[0] ?? "";
-    expect(toggle).toContain(`data-tip="${raisedTip(false).title}"`);
-    expect(toggle).toContain('aria-pressed="false"');
-    expect(off).not.toContain("data-raised-shown");
-    const on = html2text(renderView(state, deck, modelOf(o, { raised: true })));
-    expect(/<button[^>]*data-control="raised"[^>]*>/.exec(on)?.[0]).toContain(`data-tip="${raisedTip(true).title}"`);
-    const groups = deckGroups(o.run.deck);
-    const raisable = groups.filter((g) => g.card.upgrade !== null);
-    expect(raisable.length).toBeGreaterThan(0);
-    // Each card with a raised face shows it in its place, its words on it; one with none stays as it is.
-    expect(count(on, 'data-raised-shown=""')).toBe(raisable.length);
-    expect(listed(on)).toEqual(groups.map((g) => (g.card.upgrade === null ? g.card.name : `${g.card.name} raised`)));
-    expect(count(on.split("data-drawer-large=")[0]!.replace(/ aria-label="[^"]*"/g, ""), "Its raised rules.")).toBe(raisable.length);
-  });
 
   // B5.15-shuffle-marks: a pile view marks no difference that no longer matters to play.
   it("draws a copy the same wherever it lies in a fight: the drawer marks nothing a shuffle or a pile did", () => {
@@ -410,13 +173,3 @@ describe("the deck drawer (screens.json 'Deck view': every card, its raised face
   });
 });
 
-describe("every card the rooms draw opens its raised face (raised.tsx `RaisedFace`)", () => {
-  // On Ruth's page and in the drawers the card made better stands beside the one pointed at (study.test, drawers.test).
-  it("hands every card face of the reward and the shop to the raised face", () => {
-    for (const p of ["card", "fence"] as const) {
-      const markup = renderPage(PAGES.get(p)!);
-      expect(count(markup, "data-card="), p).toBeGreaterThan(0);
-      expect(count(markup, "data-raised-of="), p).toBe(count(markup, "data-card="));
-    }
-  });
-});

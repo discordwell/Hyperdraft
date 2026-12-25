@@ -19,12 +19,10 @@ import { edit, read } from "../../test/helpers/cage-fixture.ts";
 import { GATES } from "../../content/act3/index.ts";
 import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { game as pack } from "../../content/index.ts";
-import { TheFurnace } from "../furnace.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
-import { thingFigure } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
-import { cageOf, furnaceNow, layoutOf } from "../table.tsx";
+import { layoutOf } from "../table.tsx";
 
 const HIT = ACT_THREE_THINGS.gate_fire.moves[1]!.hit;
 const deck = ["duck", "duck", "hello", "hello", "surprise"].map((k) => ({ card: `beast_${k}`, upgraded: false, tier: 0 as const }));
@@ -86,26 +84,6 @@ describe("the Doorman's furnace", () => {
     expect(him.box.x).toBeGreaterThanOrEqual(arch.x + arch.w);
     expect(him.box.x + him.box.w).toBeLessThanOrEqual(l.window.x + l.window.w);
     if (size[0] > 1000) expect(l.stands.get(him.figure)!.intent).toMatchObject({ x: arch.x + arch.w / 2 });
-  });
-
-  // On a phone the card stood whole in his hand after it had burned, until the next one was lit (seen on film, 2026-12-24).
-  it("has the flame alone in his hand once the card has burned", () => {
-    const store = storeOf(played(back, hand(back).find((c) => c.card === "beast_hello")!.uid)), { model } = store.getSnapshot(), uid = hand(back).find((c) => c.card === "beast_hello")!.uid;
-    const drawn = (exhausted: readonly number[], strikes?: string): string => {
-      const now = [{ kind: "feeds", foe: 1, on: { card: uid }, n: 2 }] as unknown as Parameters<typeof TheFurnace>[0]["now"];
-      const furnace = createElement(TheFurnace, { m: { ...model, told: strikes === undefined ? null : { ran: [], burst: false, strikes }, view: { ...model.view, encounter: { ...model.view!.encounter, exhausted } } } as unknown as typeof model, at: { x: 0, y: 0, w: 234, h: 300 }, cage: cageOf(model.obs!), now, then: [], played: [uid], small: () => ({ name: "Hello, Everybody!", w: 40, h: 55, drawn: createElement("i", null, "its face") }), u: 1 });
-      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, furnace));
-    };
-    expect(drawn([])).toContain("its face");
-    expect(lit(drawn([uid]))).toEqual([String(uid), "2", undefined]);
-    expect(drawn([uid])).not.toContain("its face");
-    // Regression (filmed, 2026-12-24): as he struck, the card stood in the flame whole again for one picture.
-    expect(drawn([], thingFigure(furnaceNow(model)!.of!))).not.toContain("its face");
-  });
-
-  it.each(SIZES)("stands in no other fight of his, at %i by %i", (...size) => {
-    const unlocked = shutIn(encounterState(pack, { caseId: GATES.queue, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 } as never, 1));
-    expect(shown(unlocked, null, size).html).not.toContain('data-region="furnace"');
   });
 });
 

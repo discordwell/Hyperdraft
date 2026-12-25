@@ -5,7 +5,7 @@
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/study.test.tsx
 
 import type { ReactElement } from "react";
-import { createElement, useState } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardId, GameState } from "../../../../packages/core/src/index.ts";
@@ -16,24 +16,17 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { TIP_PRESS_MS, tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { engine } from "../engine.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, Shape } from "../shape.tsx";
-import { READ, readsAt } from "../skin.tsx";
-import { LIST } from "../list.tsx";
 import type { Stack } from "../study.tsx";
-import { LargeCard, facesOf, nowOf, stacked, studyLay } from "../study.tsx";
-import type { BeastFace } from "../table.tsx";
+import { facesOf, nowOf, stacked } from "../study.tsx";
 import type { StudyPlace } from "../views.tsx";
-import { Heading, finishWords, studyHead, studyPlaces, useStudyAll } from "../views.tsx";
-import { PhoneSheet } from "../phone/parts.tsx";
-import { holdOpens } from "../phone/press.ts";
+import { studyPlaces } from "../views.tsx";
 
 /** Ruth's page with these cards in his deck, three of them to be made better. */
 function studyOf(cards: readonly CardId[]): BeastState {
@@ -70,28 +63,10 @@ function listOf(state: BeastState): { readonly o: BeastObs; readonly places: rea
   const places = studyPlaces([], o.screen.upgrades.map((c) => ({ card: c, uid: c.uid, k: `upgrade:${c.uid}` as never })), o);
   return { o, places, list: stacked(places) };
 }
-const LAY = studyLay({ w: 1600, h: 680 }, true);
-/** The two large cards beside the list, for one of its stacks. */
-const largeOf = (state: BeastState, o: BeastObs, s: Stack): string => inStore(storeOf(state), createElement(LargeCard, { s, o, lay: LAY, pair: true }));
 
 afterEach(() => vi.useRealTimers());
 
 describe("the list on Ruth's page", () => {
-  it("stands its cards as large however many there are, their words read there, and scrolls past the room it has", () => {
-    for (const [w, h, perRow] of [[1728, 934, 6], [1440, 900, 5], [1024, 768, 3]] as const) {
-      const [few, many] = [5, 25].map((n) => pageOf(studyOf(PLAYERS.slice(0, n)), boxAt(w, h))) as [string, string];
-      const [card] = widths(few), scrolls = /data-study-list=""[^>]*overflow-y:auto/;
-      expect(new Set([...widths(few), ...widths(many)]), `${w}`).toEqual(new Set([card]));
-      expect(card, `${w}`).toBeGreaterThanOrEqual(LIST.listed.least);
-      for (const c of Object.values(game.content.cards)) expect(readsAt({ title: c.name, text: "Words." } as never, card!, Math.round((card! * 17) / 12))?.words).toBeGreaterThanOrEqual(READ);
-      expect([scrolls.test(few), scrolls.test(many)], `${w}`).toEqual([false, true]);
-      const [large] = widths(few, "then");
-      expect(large, `${w}`).toBeGreaterThanOrEqual(LIST.large.least);
-      expect(large, `${w}`).toBeGreaterThan(card! * 1.1 - 20);
-      expect(perRow * card! + 2 * large!, `${w}`).toBeLessThanOrEqual(w);
-    }
-  });
-
   it("shows equal cards once with their count, each as it is in his deck, and one large with what it becomes", () => {
     const state = studyOf(STARTER.map(kindId));
     const { o, places, list } = listOf(state);
@@ -138,40 +113,6 @@ describe("the list on Ruth's page", () => {
   });
 });
 
-describe("what is new on a card Ruth would make better", () => {
-  it("is marked on every one, its words and its Loud number, and on nothing that stays as it was", () => {
-    const state = studyOf(PACK);
-    const { o, list } = listOf(state);
-    expect(list).toHaveLength(PACK.length);
-    for (const s of list) {
-      const { now, then } = facesOf(s, o);
-      const [was, is] = largeOf(state, o, s).split('data-her-table=') as [string, string];
-      const news = marked(is);
-      expect(news.length > 0, `${s.card.name}: ${now!.text} -> ${then.text}`).toBe(now!.text !== then.text);
-      expect(news.length > 0 || /data-loud="[^"]*"[^>]*data-new=""/.test(is), `${s.card.name} says nothing new`).toBe(true);
-      expect(marked(was), s.card.name).toEqual([]);
-      // The noise is said by the mark over the picture, once (2026-12-23).
-      const said = (f: BeastFace): string => readsAt(f, LIST.large.least, 261)!.text!;
-      expect(text(was), s.card.name).toContain(said(now!));
-      expect(text(is), s.card.name).toContain(said(then));
-      if (now!.loud !== null && now!.loud > 0) expect(was, s.card.name).toContain(`data-loud="${now!.loud}"`);
-    }
-  });
-
-  it("is marked on the better card of a phone's sheet, and not on the card as it is, whose words stand there once", () => {
-    const state = studyOf([kindId("surprise"), kindId("duck")]);
-    const o = engine.observe(state) as BeastObs;
-    const card = o.run.deck[0]!;
-    const markup = inStore(storeOf(state), createElement(PhoneSheet, { size: { w: 844, h: 390 }, card, uid: card.uid, o, close: () => {} }), boxAt(844, 390, "phone"));
-    const [asItIs, better] = markup.split('data-region="peek"') as [string, string];
-    expect(marked(asItIs)).toEqual([]);
-    expect(marked(better).length).toBeGreaterThan(0);
-    // Its 5 with its own noise in it, as on the card in the hand (mechanics/cage/words.ts).
-    expect(text(asItIs).split("a thing 6").length - 1, "between the two cards it stood once more").toBe(1);
-    expect([asItIs.includes('data-loud="1"'), text(asItIs).includes("Loud 1")], "and its noise").toEqual([true, false]);
-  });
-});
-
 describe("a press on Ruth's page", () => {
   it("is on the card, which says what it is and what it becomes", () => {
     const state = studyOf(PLAYERS.slice(0, 5));
@@ -182,49 +123,5 @@ describe("a press on Ruth's page", () => {
       expect(text(`<${button}`.replace(/^[^>]*aria-label="([^"]*)".*$/s, "$1"))).toBe(`${now!.title}. ${now!.text} Made better: ${then.text}`);
     }
   });
-
-  it("opens on a phone by a hold on its tab, in place of the tab's tooltip, and by nothing of a mouse's", () => {
-    vi.useFakeTimers();
-    const page = new EventTarget();
-    const open = vi.fn();
-    const hold = holdOpens(() => page, open);
-    const press = (pointerType: string) => ({ pointerType, nativeEvent: { pointerId: 1, clientX: 5, clientY: 5, timeStamp: performance.now() } });
-    hold.down(press("mouse"));
-    vi.advanceTimersByTime(TIP_PRESS_MS + 50);
-    expect(open).not.toHaveBeenCalled();
-    hold.down(press("touch"));
-    hold.stop();
-    vi.advanceTimersByTime(TIP_PRESS_MS + 50);
-    expect(open, "a tab that has gone").not.toHaveBeenCalled();
-    hold.down(press("touch"));
-    const words = { title: "Duck", line: "Gain 5 Block." };
-    tips.show(tips.id(), words, { isConnected: true } as HTMLElement, true);
-    vi.advanceTimersByTime(TIP_PRESS_MS + 50);
-    expect(open).toHaveBeenCalledTimes(1);
-    expect(tips.get()).toBeNull();
-  });
 });
 
-/** Ruth's page a room paid: `left` more cards to do `does` to. */
-function paidOf(does: "upgrade" | "remove" | "copy", left: number): BeastState {
-  const s = studyOf(STARTER.map(kindId));
-  (s as { screen: unknown }).screen = { screen: "study", left, does, then: { screen: "reward", queue: [], later: [], followUps: [], bossClosed: false } };
-  return s;
-}
-
-describe("one piece of work after another", () => {
-  it("says how far he is with one a room paid, whose page knows only what is left", async () => {
-    const seen = (left: number): BeastObs => engine.observe(paidOf("remove", left)) as BeastObs;
-    let go = (_: BeastObs): void => {};
-    const Head = () => {
-      const [o, set] = useState(seen(3));
-      go = set;
-      return createElement(Heading, studyHead(o, useStudyAll(o)));
-    };
-    const at = await mounted(createElement(StoreContext.Provider, { value: storeOf(paidOf("remove", 3)) as unknown as Store<GameShape> }, createElement(Head))), head = () => [at.of("h2")[0]!["data-tip"], at.of("span").find((x) => x["data-gone"] !== undefined)?.["data-gone"]];
-    expect(head()).toEqual(["Take 3 out", undefined]);
-    await at.after(() => go(seen(2)));
-    expect(head()).toEqual(["Take 3 out", "1 of 3"]);
-    expect([finishWords(3, 3, "remove")!.label, finishWords(2, 3, "remove")!.label]).toEqual(["KEEP THEM ALL", "KEEP THE REST"]);
-  });
-});

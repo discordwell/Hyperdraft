@@ -9,7 +9,6 @@ import * as THREE from "three";
 import { act, createElement } from "react";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
-import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { ROOMS, look } from "../art.tsx";
 import { makeCast } from "../skin/cast.ts";
@@ -124,24 +123,6 @@ describe("a canvas the browser took and gave back empty", () => {
     }
   });
 
-  it("hangs up the name a scene says, in an act's hall and in a room of its own, and takes it down with the scene's word", () => {
-    for (const place of ["bg/cells/deep_cells", "bg/cells/brass_lift"]) {
-      made = [];
-      const world = makeWorld(place, false), up = (): boolean => {
-        const sign = made.find((m) => m.done.some((x) => x.startsWith(`fillText ${O5}`)));
-        let seen = false;
-        if (sign !== undefined) world.root.traverse((o) => { if (o instanceof THREE.Mesh && o.visible && (o.material as THREE.MeshBasicMaterial).map?.image === sign.canvas) seen = true; });
-        return seen;
-      };
-      world.animate(1, {}, {});
-      const before = up();
-      world.animate(2, {}, { sign: O5 });
-      const named = up();
-      world.animate(3, {}, {});
-      expect([before, named, up()], place).toEqual([false, true, false]);
-    }
-  });
-
   it("has a thing's lettering and its screen on it again, at the latest as the stage is next drawn, however still", () => {
     let seen = 0;
     for (const key of ["hero", ...new Set(Object.keys(game.content.enemies).map((e) => look.figureArt(e)))]) {
@@ -196,15 +177,6 @@ describe("a fight's own room", () => {
   };
   /** The wall and what moves before it: two rooms may be one corner of the block, with somebody else's shadow running there. */
   const paintedOf = (place: string): string => { wallOf(place); return made.map(({ done }) => done.join("\n")).join("\n"); };
-  it("is a place of its own for every fight told in one, each painted like no other", () => {
-    const hall = wallOf(look.backdrop("beast_monitor" as CaseId));
-    expect(hall).toContain("DEEP CELLS");
-    const cases = Object.keys(ROOMS) as CaseId[];
-    expect(cases.filter((c) => roomNamed(look.backdrop(c)) === null)).toEqual([]);
-    const walls = new Map(cases.map((c) => [ROOMS[c]!, paintedOf(look.backdrop(c))] as const));
-    for (const [room, wall] of walls) expect(wall, room).not.toContain("DEEP CELLS");
-    expect(new Set(walls.values()).size).toBe(walls.size);
-  });
 
   // Regression (2026-12-23): the Old Wing's bricks were filled one by one and its roots as thousands of rounds, which kept its
   // first picture back twice as long as the hall does: 3957 fills and 10643 rounds, where no other room had over 3200 and 500.

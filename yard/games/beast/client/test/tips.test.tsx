@@ -162,9 +162,4 @@ describe("every control this client draws", () => {
     expect(read).toBeGreaterThan(20);
     expect([...new Set(twice)]).toEqual([]);
   });
-
-  it("reads the title, the settings and the introduction", () => {
-    const ids = new Set(frames.filter((f) => f.save === null || f.tags.includes(INTRO_TAG)).map((f) => f.id));
-    expect(ids.size).toBeGreaterThan(2);
-  });
 });

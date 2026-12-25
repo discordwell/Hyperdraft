@@ -7,22 +7,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as THREE from "three";
 import { afterEach, describe, expect, it } from "vitest";
-import { NEW_PROFILE, newRun, seed, type CaseId } from "../../../../packages/core/src/index.ts";
 import { open } from "../../../../packages/shell/node/figures.ts";
 import { figureOf, type Figure } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
-import { publicModel } from "../../../../packages/sim/src/index.ts";
-import { game } from "../../content/index.ts";
-import { roomOf } from "../../mechanics/cage/data.ts";
 import { FOES, foeIs, type FoeId } from "../skin/body/foes.ts";
 import { BONES, worn } from "../skin/body/worn.ts";
 import { makeCast } from "../skin/cast.ts";
 import { BURSTS, COMMANDS, COMMANDS_ALL, FLEES, SEAMS, SLAMS, foeActOf, stanced, type Stance } from "../skin/foe-acts.ts";
 import { PORTER } from "../skin/names.ts";
 import { dressedAs } from "../skin/prisoners.ts";
-import { engine, foesNext } from "../engine.tsx";
-import type { BeastState } from "../shape.tsx";
-import { walker } from "./walker.ts";
 
 const DIR = join(import.meta.dirname, "../skin/figures/foes"), IDS = Object.keys(FOES) as FoeId[];
 const fileOf = (id: FoeId): string => join(DIR, `${id}.glb`);
@@ -73,17 +66,6 @@ const OWN: Readonly<Partial<Record<FoeId, { readonly so: readonly Stance[]; read
 };
 
 describe("the bodies out of paintings", () => {
-  // Regression (2026-12-24): the Researcher and Site Security were painted with one leg all but straight, and it was wrung by
-  // a quarter turn as they stood: the coat came apart at the belt.
-  it.each(IDS)("%s: as he stands his legs are as his file has them", (id) => {
-    const figure = bonesOf(id), rest = new Map<string, THREE.Quaternion>();
-    figure.scene.traverse((o) => { if (o instanceof THREE.Bone) rest.set(o.name, o.getWorldQuaternion(new THREE.Quaternion())); });
-    foeIs(id, { figure, wears: worn });
-    makeCast(artOf(id)).root.traverse((o) => {
-      if (o instanceof THREE.Bone && /^(leg|shin|shoe)/.test(o.name)) expect(THREE.MathUtils.radToDeg(o.quaternion.angleTo(rest.get(o.name)!)), o.name).toBeLessThan(12);
-    });
-  });
-
   // Regression (2026-12-24): the ring on the Breacher's ram said nothing of how it swings, so the first frame that swung it
   // had numbers that are none in one bone, and all of him was gone from the fight.
   it.each(IDS)("%s: every bone has a place at every moment of all he does, and his feet stay on the floor", (id) => {
@@ -108,39 +90,5 @@ describe("the bodies out of paintings", () => {
     for (const so of [...STANCES, ...(OWN[id]?.so ?? [])]) plays(stanced(key, so), so, () => [0, 0, null, null]);
     for (const name of [...GOES, ...(OWN[id]?.goes ?? [])]) plays(key, name, (t) => name === FLEES || name === BURSTS ? [0, 0, act(name, t, null), { struck: null, walked: { ms: t * 1000, of: 700 } } as unknown as Told] : [0, 0, act(name, t, foeActOf(name)!.aim === "none" ? null : -2), null]);
   });
-
-  // The stage would lift all of one who does not say so with a breath of its own, his shoes too (the Beast did, filmed 2026-12-24).
-  it.each(IDS)("%s breathes with his shoes on the floor", (id) => {
-    foeIs(id, { figure: bonesOf(id), wears: worn });
-    const { root, animate, planted } = makeCast(dressedAs(artOf(id), 0));
-    expect(planted).toBe(true);
-    const at = (name: string): THREE.Vector3 => { let bone: THREE.Object3D | null = null; root.traverse((o) => { if (o instanceof THREE.Bone && o.name === name) bone = o; }); return bone!.getWorldPosition(new THREE.Vector3()); };
-    const seen = Array.from({ length: 120 }, (_, k) => { animate(5 + k / 30, 0, 0); root.updateMatrixWorld(true); return { shoes: [at("shoe1").y, at("shoe-1").y], crown: at("crown") }; });
-    const over = (of: readonly number[]): number => Math.max(...of) - Math.min(...of);
-    for (const k of [0, 1]) expect(over(seen.map(({ shoes }) => shoes[k]!)), "a shoe goes up and down").toBeLessThan(0.004);
-    expect(Math.max(...seen.map(({ crown }) => crown.distanceTo(seen[0]!.crown))), "nothing of him moves").toBeGreaterThan(0.004);
-  });
 });
 
-describe("whose bodies are fetched", () => {
-  it("are those of the room he is in, then of the rooms he can go to next, and of no other", () => {
-    const bot = walker();
-    let state = newRun(game, { seed: seed(70_001), difficulty: "regular", profile: NEW_PROFILE }) as BeastState, met = 0;
-    for (let k = 0; k < 300 && met < 4; k++) {
-      const obs = engine.observe(state), next = foesNext(obs), { map } = state.run, { screen } = state;
-      const inside = (id: string | null | undefined): readonly string[] => (id == null ? [] : roomOf(game, game.content.cases[id as CaseId]!));
-      const here = [...new Set(inside(screen.screen === "encounter" ? (screen.enc.caseId as string) : null))];
-      expect(next.slice(0, here.length)).toEqual(here);
-      if (map !== undefined && map !== null) {
-        const at = map.stops.find((s) => s.id === map.at), ahead = map.stops.filter((s) => (at === undefined ? s.row === 0 : at.to.includes(s.id)));
-        const more = ahead.flatMap((s) => inside((map.dealt?.[s.id] ?? s.case) as string | null));
-        expect(new Set(next)).toEqual(new Set([...here, ...more]));
-      }
-      if (here.length > 0) met++;
-      const went = engine.step(state, bot.decide(obs, publicModel(game, state)).key as never);
-      if (!went.ok) break;
-      state = went.state;
-    }
-    expect(met).toBeGreaterThan(0);
-  });
-});

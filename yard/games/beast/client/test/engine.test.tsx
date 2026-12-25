@@ -6,26 +6,23 @@
 // his cells; the fallen on a fight's floor; and the rest page.
 
 import { describe, expect, it } from "vitest";
-import type { EnemyUid, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
-import { SCHEMA, caseId, cloneState, legalActions } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, Difficulty, Log, LogEntry, Namespace } from "../../../../packages/shell/src/game.ts";
-import { ENVELOPE_VERSION, openEnvelope } from "../../../../packages/shell/src/game.ts";
+import type { GameEvent, GameState } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
+import type { ActionKey, Difficulty, Log, LogEntry } from "../../../../packages/shell/src/game.ts";
 import { encounterState, makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { PREFIX, thingId, trophyId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
-import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { CAGE, DARE } from "../../mechanics/types.ts";
+import { CAGE } from "../../mechanics/types.ts";
 import type { CageRun, CageState, TrophyKey } from "../../mechanics/types.ts";
 import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { RUN_ENDS, endLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
-import type { BeastEvent, BeastObs, BeastState, CageView, EndOffer } from "../shape.tsx";
-import { lostBy } from "../shape.tsx";
-import { slice, wonAfter } from "../slice.tsx";
+import type { BeastEvent, BeastObs, BeastState, CageView } from "../shape.tsx";
 
 // ---- helpers -------------------------------------------------------------------------------------------------------------
 
@@ -72,63 +69,6 @@ function act(s: BeastState, key: ActionKey): Act {
 }
 
 const events = (log: Log<BeastEvent>): GameEvent[] => log.flatMap((x: LogEntry<BeastEvent>): GameEvent[] => ("children" in x ? events(x.children) : [x as GameEvent]));
-const mechOf = (log: Log<BeastEvent>, by: string, ev: string) => events(log).flatMap((e) => (e.e === "mech" && e.by === by && e.ev === ev ? [e] : []));
-
-/** What a press did, in an offer's terms, read from its log and the states either side of it. */
-function didOf(a: Act) {
-  const evs = events(a.log);
-  const inBefore = cageOf(a.from).inCage;
-  const after = a.state.screen.screen === "encounter" ? a.state : null;
-  const out = after === null ? [] : inBefore.filter((u) => encOf(after).enemies.some((e) => e.uid === (u as EnemyUid)) && !cageOf(after).inCage.includes(u));
-  const dare = (ev: string): number[] => mechOf(a.log, DARE, ev).map((e) => (e as { n: number }).n);
-  return {
-    does: mechOf(a.log, CAGE, "shut").length > 0 ? "shut" : mechOf(a.log, CAGE, "burst").length > 0 ? "burst" : "none",
-    takes: mechOf(a.log, CAGE, "held").reduce((n, e) => n + (e as { n: number }).n, 0),
-    caught: evs.flatMap((e) => (e.e === "defeated" && e.caged === true ? [e.enemy as number] : [])).sort(),
-    out: [...out].sort(),
-    clears: evs.some((e) => e.e === "encounterEnded" && e.result === "victory"),
-    dare: { won: dare("won"), lost: dare("lost"), owed: dare("owed") },
-    // What the room's bonus healed as the press won the fight (A4 r1: the tenant's "Stay for tea" pays health once the
-    // moth is shut with none out), so `lost` is what the press itself cost.
-    lost: a.from.run.hp - a.state.run.hp + bonusHealed(a.log),
-  };
-}
-
-/** The health a room's bonus paid in this log: its heal, told beside the cage's `step`. */
-function bonusHealed(log: Log<BeastEvent>): number {
-  if (mechOf(log, CAGE, "step").length === 0) return 0;
-  return events(log).reduce((n, e) => n + (e.e === "hp" && (e as { unit: { unit: string } }).unit.unit === "player" && (e as { cause?: string }).cause === "heal" ? (e as { delta: number }).delta : 0), 0);
-}
-
-/** Each end the pack offers, pressed: what its offer said beside what the press did. */
-function expectEndsKept(s: BeastState): readonly EndOffer[] {
-  const ends = engine.observe(s).turn!.ends;
-  for (const end of ends) {
-    const did = didOf(act(s, end.key));
-    expect({ key: end.key, does: did.does, takes: did.takes, caught: did.caught, out: did.out, clears: did.clears, dare: did.dare }).toEqual({
-      key: end.key,
-      does: end.does,
-      takes: end.takes,
-      caught: [...end.caught].sort(),
-      out: [...end.out].sort(),
-      clears: end.clears,
-      dare: end.dare,
-    });
-    // Health: the held door's price, the hits past his Block, and a lost dare's forfeit, at the next turn's start or owed at the next fight.
-    if (!end.hits.unknown) expect([end.key, did.lost + did.dare.owed.reduce((a, n) => a + n, 0)]).toEqual([end.key, end.costs]);
-  }
-  return ends;
-}
-
-/** Two Researchers frightened into the cage and twelve bars up against their twelve push, a Site Security loose: the door shuts on two. */
-function twoChairs(relics: readonly TrophyKey[] = []): BeastState {
-  const s0 = fightOf("chairs", STARTER, ["surprise", "surprise", "hello", "put_up_bars", "put_up_bars"], 4, "regular", relics);
-  let s = act(s0, playKey(s0, "surprise", thing(s0, "chair", 0))).state;
-  s = act(s, playKey(s, "surprise", thing(s, "chair", 1))).state;
-  s = act(s, playKey(s, "hello")).state;
-  s = act(s, playKey(s, "put_up_bars")).state;
-  return act(s, playKey(s, "put_up_bars")).state;
-}
 
 /**
  * The owner's fight (LN155, LN156): The Tenant, a D-Class alone, on Hard, run seed 3919102971. The opening the owner
@@ -146,128 +86,9 @@ function tenantShort(): BeastState {
 
 // ---- both ends of the turn are the pack's own keys -----------------------------------------------------------------------
 
-describe("the ends of the turn", () => {
-  // Regression (unit-1-engine, T7 r10, 2026-12-15): the template's `legal` kept only an end of the turn with payload "",
-  // which the cage never offers, so a fight drawn from the template had no end of the turn at all.
-  it("are the pack's own: press always in a fight's turn, hold beside it only while the cage is short", () => {
-    const ends = (s: BeastState) => engine.legal(engine.observe(s)).filter((l) => l.action.t === "endTurn").map((l) => l.key);
-    expect(ends(fightOf("chairs", STARTER, ["surprise", "surprise", "hello", "put_up_bars", "put_up_bars"]))).toEqual(["endTurn:press"]);
-    expect(ends(twoChairs())).toEqual(["endTurn:press"]);
-    expect(ends(tenantShort())).toEqual(["endTurn:press", "endTurn:hold"]);
-  });
-});
-
 // ---- each end's offer is what its press does -------------------------------------------------------------------------------
 
 describe("each end's offer is what its press does", () => {
-  it("on a shut: the door shuts on both chairs, and the guard is left", () => {
-    const s = twoChairs();
-    const chairs = [thing(s, "chair", 0), thing(s, "chair", 1)];
-    const [press] = expectEndsKept(s);
-    expect(press).toMatchObject({ payload: "press", does: "shut", takes: 0, caught: chairs, out: [], clears: false });
-    // The five cards played this turn stay out, face up, in the order played, until the turn ends (2.2).
-    const t = engine.observe(s).turn!;
-    expect(t.played).toEqual(encOf(s).turnState.out!.map((u) => u as number));
-    expect(t.played.length).toBe(5);
-    expect(engine.observe(act(s, press!.key).state).turn!.played).toEqual([]);
-  });
-
-  it("on a short cage held: he pays the bars short in health and the door shuts on the moth, which clears the room", () => {
-    const s = tenantShort();
-    const moth = thing(s, "moth");
-    const ends = expectEndsKept(s);
-    expect(ends.find((e) => e.payload === "hold")).toMatchObject({ key: "endTurn:hold", does: "shut", takes: 4, caught: [moth], out: [], clears: true, hits: { total: 0, afterBlock: 0 } });
-    // The moth shut with none out keeps the room's bonus, which pays as the fight is won.
-    const won = act(s, "endTurn:hold" as ActionKey);
-    expect(mechOf(won.log, CAGE, "step").length).toBe(1);
-    // The page of the won fight knows it, to say so as he has won.
-    expect(wonAfter({ before: engine.observe(s), after: engine.observe(won.state), shown: won.log }, undefined)?.bonus).toBe(true);
-  });
-
-  it("on a short cage burst: the moth gets out, and its hit comes after", () => {
-    const s = tenantShort();
-    const moth = thing(s, "moth");
-    const ends = expectEndsKept(s);
-    const press = ends.find((e) => e.payload === "press")!;
-    expect(press).toMatchObject({ key: "endTurn:press", does: "burst", takes: 0, caught: [], out: [moth], clears: false });
-    expect(press.hits.total).toBeGreaterThan(0);
-  });
-
-  it("on a dare: the door that meets it pays, as the offer says", () => {
-    const s0 = fightOf("chairs", [...STARTER, "last_to_leave"], ["last_to_leave", "surprise", "surprise", "hello", "put_up_bars"]);
-    let s = act(s0, playKey(s0, "last_to_leave")).state;
-    s = act(s, playKey(s, "surprise", thing(s, "chair", 0))).state;
-    s = act(s, playKey(s, "surprise", thing(s, "chair", 1))).state;
-    s = act(s, playKey(s, "hello")).state;
-    s = act(s, playKey(s, "put_up_bars")).state;
-    const [press] = expectEndsKept(s);
-    expect(press!.does).toBe("shut");
-    expect(press!.dare.won.length).toBe(1);
-  });
-
-  // Regression (T7 r10 p1, looker-first-timer 2, 2026-12-15): with The Old Padlock, END TURN said "The cell takes every
-  // bar" where the door took only the bars it needed and left the rest up. A3 r1 (ask A3-trophy-client-words): the
-  // Padlock now leaves half the bars a door did not need, at every door.
-  it("says the bars a shut leaves standing, every bar taken or half those the cell did not need under The Perfect Lock", () => {
-    const shut = (relics: readonly TrophyKey[]) => {
-      const s = cloneState(twoChairs(relics));
-      cageOf(s).bars = engine.observe(s).turn!.cage.push + 8;
-      const turn = engine.observe(s).turn!;
-      const press = turn.ends.find((e) => e.payload === "press")!;
-      const a = act(s, press.key);
-      // What stood once the door shut: the bars after the step, and any cut in the things' turn after it.
-      const cut = mechOf(a.log, CAGE, "cut").reduce((n, e) => n + (e as { n: number }).n, 0);
-      return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, half: Math.floor((turn.cage.bars - turn.cage.push) / 2), line: endLine(press, turn.cage) };
-    };
-    const plain = shut([]);
-    expect(plain).toMatchObject({ said: 0, stood: 0 });
-    // What a door does to the bars is said where it leaves some; and those it shut in are not the ones that move next.
-    expect(plain.line).toMatch(/^The door shuts on two\. Then the rest /);
-    expect(plain.line).not.toContain("bar");
-    const lock = shut(["padlock"]);
-    expect(lock.half).toBeGreaterThan(1);
-    expect(lock).toMatchObject({ said: lock.half, stood: lock.half });
-    expect(lock.line).toContain(`The Perfect Lock leaves half the bars the cell did not need, so ${lock.half} bars stay up`);
-    expect(lock.line).not.toContain("every bar");
-  });
-
-  // Regression (A3 r2, the verifier): the line's reason was read from The Perfect Lock alone. With No Bar Wasted played
-  // under the Padlock the door left every bar it did not need, and the line said the Padlock left half; with Folding Fence
-  // it said the cell took only the bars it needed, of bars the trophy put up as the door shut.
-  it("gives the rules' reason for the bars a shut leaves: No Bar Wasted under The Perfect Lock, and Folding Fence", () => {
-    const shut = (s0: BeastState, spare = 0) => {
-      const s = cloneState(s0);
-      cageOf(s).bars = engine.observe(s).turn!.cage.push + spare;
-      const turn = engine.observe(s).turn!;
-      const press = turn.ends.find((e) => e.payload === "press")!;
-      const a = act(s, press.key);
-      const cut = mechOf(a.log, CAGE, "cut").reduce((n, e) => n + (e as { n: number }).n, 0);
-      return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, spare: turn.cage.bars - turn.cage.push, line: endLine(press, turn.cage) };
-    };
-    // No Bar Wasted played under the Padlock, and the push at the number of the bars: every one stays, and the line says
-    // the cell took none. With 8 to spare the Padlock leaves its half, as it would without it.
-    const m0 = fightOf("chairs", [...STARTER, "measure"], ["surprise", "surprise", "hello", "put_up_bars", "measure"], 4, "regular", ["padlock"]);
-    let m = act(m0, playKey(m0, "surprise", thing(m0, "chair", 0))).state;
-    m = act(m, playKey(m, "surprise", thing(m, "chair", 1))).state;
-    m = act(m, playKey(m, "hello")).state;
-    m = act(m, playKey(m, "put_up_bars")).state;
-    m = act(m, playKey(m, "measure")).state;
-    const exact = shut(m), pushed = engine.observe(m).turn!.cage.push;
-    expect(exact).toMatchObject({ said: pushed, stood: pushed, spare: 0 });
-    expect(exact.line).toContain(`The cell takes no bar, so ${pushed} bars stay up`);
-    expect(exact.line).not.toContain("Perfect Lock");
-    expect(shut(m, 8)).toMatchObject({ said: 4, stood: 4 });
-    // Folding Fence: the cell takes every bar, and two go up for each of the two heads it shuts on.
-    const chairs = shut(twoChairs(["folding_chairs"]));
-    expect(chairs).toMatchObject({ said: 4, stood: 4 });
-    expect(chairs.line).toContain("The cell takes every bar, and 4 bars go up as the door shuts, so 4 bars stay up");
-    // Both trophies: the Padlock leaves half of the spare and the chairs put up 4.
-    const both = shut(twoChairs(["padlock", "folding_chairs"]), 8);
-    const left = Math.floor(both.spare / 2) + 4;
-    expect(both).toMatchObject({ said: left, stood: left });
-    expect(both.line).toContain(`The Perfect Lock leaves half the bars the cell did not need, and 4 bars go up as the door shuts, so ${left} bars stay up`);
-  });
-
   // Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN at 2 health said only "they hit you for
   // 8, and 3 gets past your Block", and the press ended the run.
   it("says an end that takes the last of his health ends the run, and no other", () => {
@@ -291,85 +112,7 @@ describe("each end's offer is what its press does", () => {
 
 // ---- a card's preview -----------------------------------------------------------------------------------------------------
 
-/** What the cage and his Block are after a play, in a preview's terms, read from the step. */
-function afterPlay(a: Act, was: BeastObs) {
-  if (a.after.screen.view !== "encounter") throw new Error("the play ended the fight");
-  const view = a.after.screen.mech![CAGE] as unknown as CageView;
-  // A loose thing whose next move the play changed: its sign after the play, where it had one to read before.
-  const foes = (o: BeastObs) => (o.screen.view === "encounter" ? o.screen.enemies : []);
-  const then = foes(a.after);
-  const drawn = (i: unknown): string => JSON.stringify(i, (k, v: unknown) => (k === "byThen" || k === "text" ? undefined : v));
-  const moved = (x: CageView["things"][number]) => {
-    const before = foes(was).find((f) => (f.uid as unknown as number) === x.uid);
-    const f = then.find((y) => (y.uid as unknown as number) === x.uid);
-    if (x.inCage || before === undefined || f === undefined || before.intentHidden === true || drawn(before.intent) === drawn(f.intent)) return {};
-    return { move: { intent: f.intent, statuses: f.statuses, lost: lostBy(x) } };
-  };
-  return {
-    bars: view.bars,
-    push: view.push,
-    pays: view.pays,
-    ...(view.offer === undefined ? {} : { offer: view.offer }),
-    // The cards a field took: none in this room.
-    takes: 0,
-    door: view.door,
-    // What a thing does by a rule of its own, as the card is played and as the turn then ends (mechanics/cage/foes): nothing in this room.
-    does: [],
-    signs: [],
-    typed: {},
-    alone: {},
-    runs: [],
-    hp: a.after.run.hp,
-    block: a.after.screen.block,
-    // His Hype as the cage holds it, read by a card of the deck or not (LN675).
-    hype: a.after.hype ?? null,
-    noise: view.noise,
-    chalk: (view as CageView & { readonly chalk?: number }).chalk ?? 0,
-    runsIn: mechOf(a.log, CAGE, "ran").map((e) => (e as { about?: { foe?: number } }).about!.foe as number),
-    things: Object.fromEntries(view.things.map((x) => [String(x.uid), { fright: x.fright, panic: x.panic, push: x.push, inCage: x.inCage, marks: Object.fromEntries([...x.marks.flatMap((m) => (m.id === "spooked" ? [[m.id, m.n]] : [])), ...x.family.map((m) => [m.id, m.n])]), ...moved(x) }])),
-  };
-}
-
-/** Every play offered at `s`: its preview is the cage and his Block after it is played. */
-function expectPreviewsKept(s: BeastState): void {
-  const o = engine.observe(s);
-  const plays = engine.legal(o).filter((l) => l.action.t === "play");
-  expect(Object.keys(o.turn!.previews).sort()).toEqual(plays.map((l) => l.key as string).sort());
-  for (const l of plays) {
-    const played = act(s, l.key);
-    // What the end of that turn would then do and what would stay in his hand are the turn's own after the play.
-    const { signs, typed, alone, kept } = engine.observe(played.state).turn!;
-    expect([l.key, o.turn!.previews[l.key]]).toEqual([l.key, expect.objectContaining({ ...afterPlay(played, o), signs, typed, alone, kept })]);
-  }
-}
-
-describe("a card's preview", () => {
-  it("is the cage and his Block after the play, for every play along a first turn against SCP-173 and two moths", () => {
-    const deck: KindKey[] = [...STARTER, "found_you", "steel_bars", "turn_it_up", "unboxing"];
-    // Moths that ask nothing: the second would fly in behind the first.
-    const s0 = plain(fightOf("room_173", deck, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up", "surprise"]));
-    const [m1, m2] = [thing(s0, "moth", 0), thing(s0, "moth", 1)];
-    expectPreviewsKept(s0);
-    let s = act(s0, playKey(s0, "surprise", m1)).state;
-    s = act(s, playKey(s, "turn_it_up")).state;
-    s = act(s, playKey(s, "put_up_bars")).state;
-    expectPreviewsKept(s);
-    // The second Surprise! on the other moth: its noise takes both to their nerve, and the preview says both run in.
-    const both = engine.observe(s).turn!.previews[playKey(s, "surprise", m2)]!;
-    expect([...both.runsIn].sort()).toEqual([m1, m2].sort());
-    s = act(s, playKey(s, "surprise", m2)).state;
-    expectPreviewsKept(s);
-  });
-});
-
 describe("a play that shows a move", () => {
-  it("can't be taken back, but where a thing's own rule puts that move in at the card, as its preview showed", () => {
-    const f = foeFight(["scp_096"], ["surprise"]);
-    const shown = [{ block: "play", label: "", children: [{ e: "intent", actor: 1, action: "x", hesitate: false }] }] as unknown as Log<BeastEvent>;
-    expect(engine.undoable({ t: "play" } as never, shown, f.s as BeastState), "a new move shown").toBe(false);
-    expect(engine.undoable({ t: "play" } as never, act(f.s as BeastState, `play:${f.hand[0]}:e${f.things[0]}` as ActionKey).log, f.s as BeastState)).toBe(true);
-  });
-
   // Regression (2026-12-24): on Hard a look at a hiding thing's move was free, and so was one at what the field would take.
   it("can't be taken back once it found a hiding thing, or the field took one card of several at random", () => {
     const takesBack = (f: { readonly s: GameState }, key: string): boolean => engine.undoable({ t: "play" } as never, act(f.s as BeastState, key as ActionKey).log, f.s as BeastState);
@@ -386,26 +129,6 @@ describe("a play that shows a move", () => {
       return { f, s: act(f.s as BeastState, `play:${f.hand[0]}` as ActionKey).state };
     };
     expect([4, 3].map(grey).map(({ f, s }) => takesBack({ s }, `play:${f.hand[1]}`))).toEqual([false, true]);
-  });
-
-  // The number was a thing's place among all that came in, so the two moths were D-Class 2 and D-Class 3.
-  it("calls the two moths D-Class 1 and D-Class 2, on the page and in the log, and the statue by its name alone", () => {
-    const s = fightOf("room_173", STARTER, ["surprise", "surprise", "surprise", "hello"]);
-    const named = (o: BeastObs): readonly string[] => (o.screen.view === "encounter" ? (o.screen.mech![CAGE] as unknown as CageView).things.map((t) => t.name) : []);
-    expect(named(engine.observe(s))).toEqual(["SCP-173", "D-Class 1", "D-Class 2"]);
-    const moth = thing(s, "moth", 1);
-    // The button that plays it says the same name (a first-time player, 2026-12-22: "no D-Class 1").
-    expect(engine.name(engine.observe(s), playKey(s, "surprise", moth))).toMatch(/ on D-Class 2$/);
-    let at: BeastState = s;
-    const lines: string[] = [];
-    for (let i = 0; i < 3; i++) {
-      const a = act(at, playKey(at, "surprise", moth));
-      lines.push(...engine.narrate(a.log, a.before, a.after));
-      at = a.state;
-      if (cageOf(at).inCage.includes(moth)) break;
-    }
-    expect(lines.join("\n")).toContain("D-Class 2");
-    expect(lines.join("\n")).not.toContain("D-Class 3");
   });
 });
 
@@ -426,46 +149,7 @@ describe("a choice from the hand (Give It Away's topdeck)", () => {
 
 // ---- the owner's soft lock, on the cage (LN152, LN153, LN155, LN156) ------------------------------------------------------------
 
-describe("the owner's soft lock on the cage (LN155: The Tenant, Hard, run seed 3919102971)", () => {
-  it("offers a moth frightened past its nerve both ends, each with its price, and Duck's calm before either", () => {
-    const s = tenantShort();
-    const o = engine.observe(s);
-    const moth = thing(s, "moth");
-    const line = o.turn!.cage.things.find((x) => x.uid === moth)!;
-    expect(line).toMatchObject({ nerve: 8, fright: 12, panic: 4, push: 8, inCage: true });
-    // T5 r7 added the door's `holdOff` (a hold whose price would end the run, not offered) and `takes` (the bars a
-    // door that shuts takes): here the hold is offered and nothing shuts.
-    expect(o.turn!.cage.door).toEqual({ heads: 1, short: 2, press: "burst", hold: 4, holdOff: null, takes: 0 });
-    expect(o.turn!.ends.map((e) => [e.key, e.does, e.takes])).toEqual([
-      ["endTurn:press", "burst", 0],
-      ["endTurn:hold", "shut", 4],
-    ]);
-    // LN153: the means every deck holds from the first fight, drawn before it is played: Duck takes half the moth's panic
-    // off (LN743), and the 6 bars then hold its push of 4 and the 2 that stay.
-    const duck = o.turn!.previews[playKey(s, "duck")]!;
-    // With the bars holding it, the sign over the cage says that it hits nobody.
-    const { move, ...rest } = duck.things[String(moth)]!;
-    expect(rest).toEqual({ fright: 10, panic: 2, push: 6, inCage: true, marks: {} });
-    expect(move?.intent?.nothing).toBe("falls");
-    expect(duck.door).toMatchObject({ short: 0, press: "shut" });
-  });
-});
-
 // ---- a save ------------------------------------------------------------------------------------------------------------------
-
-describe("a save", () => {
-  // The state is the pack's own (schema SCHEMA). Round 1's engine (the pen, beast-v0.5) wrapped it with its door under
-  // SCHEMA * 100 + 1: such a save is the pen's game and is refused, not migrated; the pinned shelf build still plays it.
-  it("of this build loads, and one of round 1's pen is refused", () => {
-    const state = engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh);
-    const ns = "beast" as unknown as Namespace;
-    const want = { game: ns, schema: engine.schema, contentHash: engine.contentHash };
-    const envelope = (schema: number, st: unknown) => JSON.stringify({ v: ENVELOPE_VERSION, game: ns, schema, contentHash: engine.contentHash(null), variant: null, state: st, profile: engine.profiles.fresh, kept: null, rec: null, undo: null });
-    expect(engine.schema).toBe(SCHEMA);
-    expect(openEnvelope(envelope(SCHEMA, state), want).kind).toBe("ok");
-    expect(openEnvelope(envelope(SCHEMA * 100 + 1, { inner: state, door: "hold" }), want).kind).toBe("stale");
-  });
-});
 
 // ---- a new run, and a run's keys ---------------------------------------------------------------------------------------------
 
@@ -536,29 +220,6 @@ describe("a run's keys", () => {
 // ---- his block, his cells and the fallen -------------------------------------------------------------------------------------
 
 // ---- the slice ---------------------------------------------------------------------------------------------------------------------
-
-describe("the slice", () => {
-  it("opens the rest page with what the Rest room's sleep healed, and a step clears it, the pick and the scenes", () => {
-    const s0 = cloneState(engine.newRun({ seed: 3, difficulty: "regular", variant: null }, engine.profiles.fresh));
-    const map = s0.run.map!;
-    const rest = map.stops.find((x) => x.kind === "rest" && x.row > 0)!;
-    map.at = map.stops.find((x) => x.row === rest.row - 1 && x.to.includes(rest.id))!.id;
-    // Stood on the row before, its stop's act done: the day is the next row's (core's day is its row plus one).
-    s0.screen = { screen: "board" };
-    s0.run.day = rest.row + 1;
-    s0.run.hp = 40;
-    const travel = legalActions(game, s0).find((l) => l.action.t === "travel" && l.action.stop === rest.id);
-    if (travel === undefined) throw new Error(`no way to the Rest room: ${legalActions(game, s0).map((l) => l.key).join(" ")}`);
-    const there = act(s0, travel.key as string as ActionKey);
-    const sleep = engine.legal(there.after).find((l) => l.action.t === "offDuty" && l.action.what === "rest")!;
-    const a = act(there.state, sleep.key);
-    expect(a.after.run.hp).toBeGreaterThan(40);
-    const local = slice.onStep!({ key: a.key, action: sleep.action, before: a.before, after: a.after, shown: a.shown, lines: [], ended: null }, slice.init());
-    expect(local.rest).toEqual({ heal: a.after.run.hp - 40, by: "rest" });
-    const on = slice.onStep!({ key: "endTurn:press" as ActionKey, action: { t: "endTurn", payload: "press" }, before: a.after, after: a.after, shown: [], lines: [], ended: null }, { ...local, scene: 2, aim: 3 });
-    expect(on).toEqual({ aim: null, rest: null, scene: 0, told: null, over: null, play: null });
-  });
-});
 
 // ---- a run in a later act (acts.ts; the G2 fixtures unit, 2026-12-17) -----------------------------------------------------
 

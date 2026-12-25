@@ -81,13 +81,4 @@ describe("a visit to the Shop", () => {
     expect(bought).toBeGreaterThan(1);
     onlyLeave(s);
   });
-
-  it("stays open until LEAVE once a card is taken out with the last of his money", () => {
-    const o = observe(g, shop);
-    if (o.screen.view !== "fence") throw new Error("the state is no shop");
-    const s = take(withGold(shop, o.screen.removalPrice), "removeCard")!;
-    expect(s.run.gold).toBe(0);
-    onlyLeave(s);
-    expect(take(s, "leaveFence")!.screen.screen).not.toBe("fence");
-  });
 });

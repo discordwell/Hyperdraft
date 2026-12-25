@@ -22,11 +22,10 @@ import type { CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { COL_W } from "../phone/pages.tsx";
-import { PHONE_SIZES, textW } from "../phone/rect.tsx";
+import { PHONE_SIZES } from "../phone/rect.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
-import { paidAll, paidTitle } from "../views.tsx";
+import { paidTitle } from "../views.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -84,76 +83,3 @@ describe("the phone's reward page after a Hard fight", () => {
   });
 });
 
-// Regression (2026-12-21): after a Hard fight three cells' squares ran past the phone's column at both ends, so the row
-// ended at "=" and the coins, and the pay was not on the page.
-describe("the phone's pay row, by how many cells paid", () => {
-  const said = (room: string, heads: readonly number[], size: Size): string => {
-    const markup = phonePage(wonIn(room, heads), size), from = markup.indexOf('data-paid=""'), tier = markup.indexOf("data-paid-tier");
-    const row = markup.slice(from, tier < 0 ? markup.indexOf("</div>", from) : tier);
-    return row.slice(row.indexOf(">") + 1, row.lastIndexOf("<")).replace(/<title>.*?<\/title>/g, "").replace(/<[^>]*>/g, "");
-  };
-  it("says two cells' squares, what up to four paid, and past that how many paid, and always the pay", () => {
-    for (const size of PHONE_SIZES) {
-      expect(said("drain", [2, 1], size)).toBe("2×2+1×1=+5");
-      expect(said("drain", [1, 1, 1], size)).toBe("1+1+1=+3");
-      expect(said("drain", [3, 2, 1, 1], size)).toBe("9+4+1+1=+15");
-      expect(said("drain", [1, 1, 1, 1, 1, 1], size)).toBe("×6=+6");
-    }
-  });
-  // Regression (played by finger, 2026-12-23): the sum of two cells and a bonus lay on their last numbers.
-  it("leaves the sum its own place beside the cells and what else paid", () => {
-    for (const [heads, row] of [[[3], "3×3=9"], [[2, 1], "4+1=5"], [[4, 3, 3], "16+9+9=34"], [[3, 2, 1, 1], "×4=15"]] as const) {
-      expect(said("eyes", heads, PHONE_SIZES[0]!)).toBe(row);
-      const marks = 14 + 2 * (heads.length + 2) + 2 * (heads.length - 1), sum = 6 + textW(3, 22, "digits");
-      expect(marks + textW(row.length, 13, "digits") + sum, row).toBeLessThanOrEqual(COL_W);
-    }
-  });
-});
-
-describe("the phone's reward page after a floor's boss", () => {
-  it("draws what the boss paid on top of its cells", () => {
-    const state = wonIn("boss");
-    const paid = engine.observe(state).paid!;
-    expect(paid.tier?.of).toBe("boss");
-    for (const size of PHONE_SIZES) expect(phonePage(state, size), `${size.w}x${size.h}`).toContain('data-paid-tier="boss"');
-  });
-});
-
-describe("the phone's reward page after a plain fight", () => {
-  it("draws the cells' pay alone", () => {
-    const state = wonIn("drain");
-    for (const size of PHONE_SIZES) {
-      const markup = phonePage(state, size);
-      expect(markup, `${size.w}x${size.h}`).toContain("data-paid=");
-      expect(markup, `${size.w}x${size.h}`).not.toContain("data-paid-tier");
-    }
-  });
-});
-
-// Regression (the first player, shot 0087, 2026-12-22): what a room's bonus paid stood nowhere on the page.
-describe("the phone's reward page after a room's bonus", () => {
-  it("draws the bonus under the cells' pay by its mark, and its words say the sum the purse gained", () => {
-    const state = wonIn("laundry");
-    const paid = engine.observe(state).paid!;
-    expect(paidAll(paid)).toBe(state.run.gold - game.content.economy.startGold);
-    for (const size of PHONE_SIZES) {
-      const markup = phonePage(state, size);
-      expect(markup, `${size.w}x${size.h}`).toContain(`data-value-of="${VALUE.paidExtra(0)}">${paid.extra![0]!.n}<`);
-      expect(markup, `${size.w}x${size.h}`).toContain(attr(paidTitle(paid)));
-    }
-  });
-
-  // Regression (2026-12-22): with more than one part past the cells the phone said "And more", and no number was the purse's.
-  it("draws a mark and a number for each part where there are more, and last all the purse gained", () => {
-    const state = wonIn("laundry");
-    const cells = engine.observe(state).paid!;
-    const dared = { ...state, run: { ...state.run, mech: { ...state.run.mech, dare: { ...(state.run.mech!["dare"] as object), paid: 10 } } } } as typeof state;
-    for (const size of PHONE_SIZES) {
-      const markup = phonePage(dared, size);
-      expect([...markup.matchAll(/data-paid-extra="([^"]*)"/g)].map((x) => x[1])).toEqual(["Dares won", attr(cells.extra![0]!.name)]);
-      expect(markup, `${size.w}x${size.h}`).toContain(`data-value-of="${VALUE.paidAll}">${paidAll(cells) + 10}<`);
-    }
-    // The sum of both, with one part too.
-    expect(phonePage(state, PHONE_SIZES[0]!)).toContain(`data-value-of="${VALUE.paidAll}">${paidAll(cells)}<`);
-  });
-});

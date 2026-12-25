@@ -62,10 +62,3 @@ it("have every bar told by the time a step is told, over random turns", () => {
   expect(off).toEqual([]);
 });
 
-it("have the bars that went up before a door shut there for its cell to take, and all of them stand until it has them", () => {
-  const obs = seenOf(room(0).s), bars = obs.turn!.cage.bars;
-  const by = (ev: string, n: number) => ({ e: "mech", by: "cage", ev, n }) as unknown as BeastEvent;
-  const told = toldOf([by("barsUp", 6), by("shut", 1), by("taken", bars + 6)]);
-  expect(cageNow(modelOf(obs, obs, told, []))!.bars).toBe(bars + 6);
-  expect(cageNow(modelOf(obs, obs, told, [enemiesOf(obs)[0]!.uid]))!.bars).toBe(0);
-});

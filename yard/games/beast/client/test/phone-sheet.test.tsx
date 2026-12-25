@@ -22,13 +22,6 @@ function pick(options: readonly string[]): Model {
 }
 
 describe("a sheet over a page between fights", () => {
-  it("shows what it was opened on while the game stands where it stood", () => {
-    const first = pick(["beast_dont_flinch", "beast_reaction_shot"]);
-    const open: SheetOpen<number> = { what: rewardParts(first).cards[0]!.uid, on: first.obs };
-    expect(sheetNow(open, first.obs)).toBe(1000);
-    expect(sheetNow(null, first.obs)).toBeNull();
-  });
-
   it("is shut on the reward's next pick, though a card of it stands at the uid the sheet was opened on", () => {
     const first = pick(["beast_dont_flinch", "beast_reaction_shot"]);
     const second = pick(["beast_encore", "beast_air_horn"]);

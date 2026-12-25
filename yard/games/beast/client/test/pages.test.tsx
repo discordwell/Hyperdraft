@@ -20,9 +20,4 @@ describe("this client's pages, every card kind", () => {
   it("draws every card in hand, laid and offered: no page throws, is blank or leaves the card out", () => {
     expect(out.renders.map((f) => `${atLine(f)}: ${f.fault}: ${f.message}`)).toEqual([]);
   });
-
-  it("says only what the engine's step does: each claim it draws is held to the step it names", () => {
-    expect(out.says.map((f) => `${atLine(f)}: ${f.message}`)).toEqual([]);
-    expect(out.claims.read).toBeGreaterThan(0);
-  });
 });

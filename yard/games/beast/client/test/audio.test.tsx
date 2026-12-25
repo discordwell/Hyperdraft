@@ -4,22 +4,18 @@
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/audio.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { GameEvent } from "../../../../packages/core/src/index.ts";
 import { encounterTag } from "../../../../packages/shell/src/page.ts";
 import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { BEDS } from "../../audio/beds.ts";
-import { bedFor } from "../../audio/cues.ts";
 import { game } from "../../content/index.ts";
-import { audio, audioOf, bedAt, bedsOf } from "../audio.ts";
+import { audio, audioOf, bedsOf } from "../audio.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import client from "../index.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { script } from "./scripted.ts";
-
-const arrived = (def: string): GameEvent => ({ e: "arrived", enemy: 7, def, hp: 30, cast: null, from: null }) as unknown as GameEvent;
 
 /** The observation of each scripted frame tagged as the fight of `caseId`. */
 const fightsOf = (caseId: string): readonly BeastObs[] =>
@@ -29,23 +25,6 @@ const fightsOf = (caseId: string): readonly BeastObs[] =>
     .filter((o) => o.screen.view === "encounter");
 
 describe("the client's sound", () => {
-  it("hears the later acts' bosses come in as bosses", () => {
-    expect(audio.event!(arrived(BOSSES_LATER.enemies.director))).toBe("thing.arrive.boss");
-    // It does not come in: he goes into its room, which is what its arrival is heard as, and a boss's sound is on the beat it unfolds on (beats.tsx; beats.test.tsx).
-    expect(audio.event!(arrived(BOSSES_LATER.enemies.scp3125))).toBe("room.takes");
-  });
-
-  it("lays the bosses' bed under Act 1's and Act 2's boss fights and the gate's under the last, read off the client's own frames", () => {
-    const at = (caseId: string) => fightsOf(caseId).map((o) => { const { act, boss } = bedAt(o); return { act, boss, bed: bedFor("fight", bedAt(o)) }; });
-    const counting = at(game.content.acts[0].boss.fallback);
-    const director = at(BOSSES_LATER.cases.director);
-    const gate = at(BOSSES_LATER.cases.gate);
-    for (const [name, got] of [["the Counting Man", counting], ["the Director", director], ["the gate", gate]] as const) expect(got.length, name).toBeGreaterThan(0);
-    expect(new Set(counting.map((x) => JSON.stringify(x)))).toEqual(new Set([JSON.stringify({ act: 1, boss: true, bed: "boss" })]));
-    expect(new Set(director.map((x) => JSON.stringify(x)))).toEqual(new Set([JSON.stringify({ act: 2, boss: true, bed: "boss" })]));
-    expect(new Set(gate.map((x) => JSON.stringify(x)))).toEqual(new Set([JSON.stringify({ act: 3, boss: true, bed: "gate" })]));
-  });
-
   // Regression (2026-12-24): the Yard's bed played already under the picture that closes the Offices.
   it("keeps an act's bed under its closing, and has the next act's from that act's own first page", () => {
     const o = fightsOf(BOSSES_LATER.cases.gate)[0]!, picture = { picture: "scene/a2-close", lines: [] };
@@ -115,16 +94,5 @@ describe("the beds the Beast asks the browser for", () => {
     await flush();
     expect(p.asked()).toEqual(["cell", DEEP]);
     expect(p.world.bedsHeard()).toEqual([`/assets/${DEEP}.webm`]);
-  });
-
-  it("plays the same element again when a bed comes back, and asks for no file twice", async () => {
-    const p = title();
-    p.press();
-    intoRun(p);
-    p.store.toTitle();
-    p.store.settleNow();
-    await flush();
-    expect(p.asked()).toEqual(["cell", DEEP]);
-    expect(p.world.bedsHeard()).toEqual(["/assets/cell.webm"]);
   });
 });

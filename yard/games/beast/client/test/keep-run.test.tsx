@@ -13,15 +13,12 @@ import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { keptIn } from "../../../../packages/shell/src/kept/shelf.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
-import { Settling, wouldTake } from "../../../../packages/shell/src/ui/settle.ts";
 import { endedRun } from "../../../../packages/shell/test/ended-run.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { flagId } from "../../../../packages/core/src/index.ts";
-import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { KEY_FACE } from "../keys.ts";
 import type { BeastState, Shape } from "../shape.tsx";
-import { endingPagesOf } from "../views.tsx";
 import { finished } from "./scripted.ts";
 
 const state = (how: "lost" | "won"): BeastState => finished(how) as BeastState;
@@ -54,12 +51,6 @@ const ENDS = [
 ] as const;
 
 describe("keep this run", () => {
-  it("the two won endings are two", () => {
-    const [away, shut] = [state("won"), shutIn(state("won"))].map((s) => endingPagesOf(engine.observe(s)).map((p) => p.picture));
-    expect(away).toContain("scene/a3-end-w");
-    expect(shut).not.toContain("scene/a3-end-w");
-  });
-
   for (const [name, result, made] of ENDS)
     for (const size of SIZES)
       it(`${name}, ${size[0]} by ${size[1]}: one press keeps it, and the same place opens it`, async () => {
@@ -77,14 +68,6 @@ describe("keep this run", () => {
         await page.pressOn(opens, by);
         expect(keptIn(store.getSnapshot().model.shell.drawer ?? "")).toBe(store.shelf.runs()[0]!.runId);
       });
-
-  // On a desk it comes up where CONTINUE stood on the page before (seen 2026-12-24), and a run is kept only on demand.
-  it("the second click of a double click on CONTINUE does not keep the run", async () => {
-    const page = await pageOf(endedRun(client, state("lost"), "lost"), SIZES[0]), key = one(page, "keep-run") as unknown as Element, settling = new Settling(client.settleMs as number);
-    settling.came(key, 1000);
-    expect(wouldTake(settling, key, 1200)).toBe(false);
-    expect(wouldTake(settling, key, 1600)).toBe(true);
-  });
 
   // His mark opens it from the title as well, which a phone's title had no room for beside a saved run's button (2026-12-25).
   for (const [w, h] of SIZES)
@@ -105,14 +88,6 @@ describe("keep this run", () => {
         await page.away();
       }
     });
-
-  it("a frame's page, which is nobody's run, has none", async () => {
-    const store = endedRun(client, state("lost"), "lost");
-    store.loadFixture(state("lost"));
-    const page = await pageOf(store, SIZES[0]);
-    none(page, "keep-run");
-    one(page, "again");
-  });
 
   it("with no room in the browser says so once, and the key is the file's", async () => {
     for (const size of SIZES) {

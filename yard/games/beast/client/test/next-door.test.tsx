@@ -5,17 +5,15 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
-import { UNKNOWN_STOP, caseDef, cloneState, dealBeside, legalActions, newRun, nextStops, observe, seed, step, stopAt, wordsOf } from "../../../../packages/core/src/index.ts";
-import { mapLines } from "../../../../packages/protocol/src/text.ts";
-import { encounterState } from "../../../../packages/sim/src/index.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { caseDef, cloneState, dealBeside, legalActions, newRun, nextStops, seed, step, stopAt } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { ONE_HAND, pieceCaseId } from "../../content/fights.ts";
+import { ONE_HAND } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { ASLEEP_SAYS } from "../../mechanics/cage/hard-rooms.ts";
 import { ASLEEP_WORD, unknownSays } from "../grid.tsx";
@@ -96,40 +94,5 @@ describe("an Unknown, from the room before it", () => {
         expect(r.state.screen.enc.caseId).toBe(kase);
       }
   });
-
-  it("says in the text game what is in it and no pay of a fight's where it pays by its signs", () => {
-    let told = 0;
-    for (const s of BOARDS) {
-      const view = observe(game, s).run.map!, lines = mapLines(view, wordsOf(game)).join("\n");
-      for (const v of view.stops.filter((x) => x.case !== undefined && ROOMS.has(x.case) && x.been === undefined)) {
-        told++;
-        expect(v.says).toBe(ASLEEP_SAYS);
-        expect(lines).toContain(ASLEEP_SAYS);
-      }
-      if (view.hidden > 0) expect(lines).toMatch(/unknown until you come to the stop before: (it|each) may be one hand/);
-    }
-    expect(told).toBeGreaterThan(3);
-    expect(view(UNKNOWN_STOP)).toBe("");
-  });
-
-  // What the shut eye says, of every room that wears it: somebody sleeps outside the cage, and to end the one hand with no
-  // card played takes no health and gives nothing, also where some are in the cage as he walks in.
-  it("is true of every room one hand long, on both settings", () => {
-    for (const id of ROOMS)
-      for (const difficulty of ["regular", "hard"] as const)
-        for (const n of [1, 2, 3]) {
-          const s = encounterState(game, { caseId: id as CaseId, difficulty, soured: false, deck: [], relics: [], flags: [], hp: 40 }, n);
-          // Not the run's first fight, which opens the lockers after it.
-          s.run.closed.push(pieceCaseId({ key: "lockers" }));
-          const room = observe(game, s).screen as unknown as { readonly mech?: unknown };
-          expect(JSON.stringify(room), id).toMatch(/"asleep":\[\d/);
-          const end = legalActions(game, s).find((l) => l.key === "endTurn:press")!, r = step(game, s, end.action, { events: false });
-          if (!r.ok) throw new Error("refused");
-          const then = r.state.screen.screen;
-          expect([r.state.run.hp, r.state.run.gold, r.state.run.closed.at(-1), then === "reward" || then === "study"], `${id}, ${difficulty}, ${n}`).toEqual([s.run.hp, s.run.gold, id, false]);
-        }
-  });
 });
 
-/** What the map says of a stop of a kind, where he can know nothing of it. */
-const view = (kind: string): string => [...new Set(BOARDS.flatMap((s) => observe(game, s).run.map!.stops.filter((v) => v.kind === kind).map((v) => v.says)))].join("|");

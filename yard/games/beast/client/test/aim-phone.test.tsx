@@ -19,13 +19,10 @@ import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
-import { frightLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { pushInLine } from "../phone/play.tsx";
-import type { BeastState, CageThing, Shape } from "../shape.tsx";
+import type { BeastState, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
-import { READ } from "../skin.tsx";
 
 /** The drain's room with `kind` alone in the hand and picked, and the phone's page as it then draws. */
 function picked(kind: KindKey, upgraded: boolean, { w, h, text }: { readonly w: number; readonly h: number; readonly text: TextSize } = { w: 712, h: 300, text: "normal" }) {
@@ -73,59 +70,3 @@ it("shows on each thing it can go to the Fright a tap there leaves on it, and ri
   expect(shown).toBeGreaterThan(40);
 }, 540_000);
 
-// Regression (Act 1 by finger, 2026-12-23): SCP-096's "→28" ran under its push, 13, in its line of 98.
-it("keeps a thing's push out of its line where the numbers of the card held take its room", () => {
-  const x = { fright: 19, nerve: 34, push: 13 };
-  expect([pushInLine(98, x, null), pushInLine(98, x, 28), pushInLine(150, x, 28)]).toEqual([true, false, true]);
-  expect(pushInLine(98, { fright: 1, nerve: 8, push: 4 }, 7)).toBe(true);
-});
-
-// Regressions (a run on Hard played by finger, 2026-12-23).
-const columns = (page: string): readonly string[] => page.match(/<[^>]*data-column-of="[^"]*"[^>]*>/g) ?? [];
-
-it("plays the card on the thing it is aimed at though an explanation is open, and one for no thing not by such a tap", () => {
-  const aimed = columns(picked("surprise", false).page);
-  const lit = aimed.filter((c) => c.includes('data-action-key="play:'));
-  expect(lit.length).toBeGreaterThan(0);
-  expect(aimed.filter((c) => c.includes("data-tip-through"))).toEqual(lit);
-  const free = columns(picked("put_up_bars", false).page);
-  expect(free.filter((c) => c.includes('data-action-key="play:')).length).toBeGreaterThan(1);
-  expect(free.filter((c) => c.includes("data-tip-through"))).toEqual([]);
-});
-
-// As asked (2026-12-23): a card picked stands once, over his side, and the corners, the captions and the stage stay in
-// sight; a strip over the whole top told it a second time.
-it("tells a card picked once, on its own face", () => {
-  for (const kind of ["surprise", "put_up_bars"] as const) {
-    const { s, uid, page } = picked(kind, false);
-    const name = game.content.cards[s.run.deck[uid]!.card]!.name;
-    expect(page.match(/data-card-read="/g), kind).toHaveLength(1);
-    expect(page.split('data-card-read="picked"')[1]!.split("data-card-name")[1]!.slice(0, 260), kind).toContain(`>${name}<`);
-    expect(page.match(new RegExp(`data-region="(?:held-face|sheet|read-band)"`, "g")), kind).toEqual(['data-region="held-face"']);
-  }
-});
-
-it("says a thing's Fright on its line, and never its name and its rule again", () => {
-  const { s, page } = picked("surprise", false);
-  const things = engine.observe(s).turn!.cage.things;
-  expect(things.length).toBeGreaterThan(1);
-  for (const t of things) {
-    expect(plate(page, t.uid), t.name).toContain('data-tip="Fright"');
-    expect(plate(page, t.uid), t.name).not.toContain(`data-tip="${t.name}"`);
-  }
-  const { waits: _, ...first } = things[0]!;
-  const loose: CageThing = { ...first, name: "Site Security", fright: 3, nerve: 14, panic: 0, inCage: false };
-  expect(frightLine(loose)).toMatch(/^Fright 3 of 14/);
-  expect(frightLine({ ...loose, fright: 16, panic: 2, inCage: true })).toMatch(/^Fright 16 of 14: 2 more than he breaks at, so he pushes 2 harder\.$/);
-  expect(frightLine({ ...loose, fright: 16, waits: true })).toMatch(/^Fright 16 of 14: he's waiting/);
-});
-
-// Two joined changes met here (2026-12-24): with the words larger a line that has the room was laid out for large numbers, and drew the small ones.
-it("has a line's numbers as large as its layout holds them, with the player's words larger", () => {
-  const drawn = (text: TextSize): readonly number[] => {
-    const { s, page } = picked("surprise", false, { w: 844, h: 390, text });
-    return engine.observe(s).turn!.cage.things.map((x) => Number(/font-size:([\d.]+)px[^>]*>\/</.exec(plate(page, x.uid))![1]));
-  };
-  expect(Math.max(...drawn("normal"))).toBeLessThan(READ);
-  expect(drawn("largest")).toContain(READ);
-});

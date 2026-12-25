@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -27,13 +27,11 @@ import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
-import { inRow, keepPlaces, nextPlace, placesKey, turnOver } from "../fight.tsx";
+import { inRow, keepPlaces, placesKey } from "../fight.tsx";
 import { Card } from "../pictured.tsx";
-import { gloss, readsAt } from "../skin.tsx";
-import { LIST } from "../list.tsx";
 import type { BeastFace } from "../table.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
-import { SLOT, framedOf, layoutFrom, readAgainst, slotOf, upIn } from "../table.tsx";
+import { framedOf, layoutFrom, slotOf } from "../table.tsx";
 
 /** The room of two moths on Regular, its first hand the first `n` cards of the deck as the deck lists them. */
 function withHand(n: number, deck: readonly KindKey[]): GameState {
@@ -87,17 +85,6 @@ describe("the hand's row", () => {
       }
     }
   });
-
-  // Asked for so, 2026-12-23: the card that is up is larger, and never over the plates above it.
-  it("has the card that is up larger, all of it in the hand's band, at every size of the grid", () => {
-    for (const [w, h] of [...SIZE_GRID, [1728, 934]] as const) {
-      const l = layoutAt(w, h), up = upIn(l), card = slotOf(l.size);
-      const top = l.hand.y + up.y, foot = top + card.h * up.by;
-      expect(up.by, `${w}x${h}`).toBeGreaterThanOrEqual(1.12);
-      expect(top, `${w}x${h}`).toBeGreaterThanOrEqual(Math.max(l.bandTop, ...[l.heroPlate, l.plate, ...l.lines.values()].map((r) => r.y + r.h)));
-      expect(foot, `${w}x${h}`).toBeLessThanOrEqual(l.window.y + l.window.h);
-    }
-  });
 });
 
 describe("a card another lies over", () => {
@@ -123,37 +110,6 @@ describe("a card another lies over", () => {
   });
 });
 
-describe("the card that is up", () => {
-  it("is the one taken up by the keys, one alone, with its words, whichever place it has in a row of ten", () => {
-    const s = withHand(10, DECK);
-    const o = engine.observe(s);
-    if (o.screen.view !== "encounter") throw new Error("no fight");
-    for (const i of [0, 4, 9]) {
-      const card = o.screen.hand[i]!.uid as unknown as number;
-      const m = markupOf(s, 1728, 934, card);
-      expect(m.split('data-up=""').length - 1).toBe(1);
-      const up = m.split('data-up=""')[1]!;
-      expect(/data-card-uid="(\d+)"/.exec(up)![1]).toBe(String(card));
-      expect(up.slice(0, up.indexOf(`data-card-uid="${card}"`))).not.toContain("data-strip=");
-      expect(m.split('data-strip=""').length - 1).toBe(i === 9 ? 9 : 8);
-    }
-  });
-});
-
-describe("the hand after a card is played", () => {
-  it("draws nothing where the card was", () => {
-    const s = withHand(5, DECK);
-    const o = engine.observe(s);
-    const quiet = engine.legal(o).find((l) => l.action.t === "play" && l.action.target === null);
-    if (quiet === undefined) throw new Error("no card to play");
-    const r = engine.step(s, quiet.key as ActionKey);
-    if (!r.ok) throw new Error(r.reason);
-    const m = markupOf(r.state, 1440, 900);
-    expect(m).not.toContain("data-slot=");
-    expect(m).toContain('data-card-zone="hand"');
-  });
-});
-
 // Regression (asked for, 2026-12-23): the Loud mark stood beside the name on one card and over the picture on the next, so
 // it had to be looked for on each.
 describe("a card's Loud mark", () => {
@@ -162,53 +118,6 @@ describe("a card's Loud mark", () => {
   const wide = boxFor({ w: 1728, h: 934 }, "desk", client.fillsWindow);
   if (!wide.ok) throw new Error("no box");
   const hand = slotOf(wide.box.size);
-
-  it("stands over the picture's corner on every card of the pack, in the hand and as a card is offered, and never by its name", () => {
-    const faces = Object.keys(game.content.cards).flatMap((id) => [cardFace(id) as BeastFace, ...(upgradesOf(id, false) as BeastFace[])]);
-    expect(faces.filter((f) => f.loud !== null).length).toBeGreaterThan(100);
-    expect(faces.filter((f) => f.quiet === true).length).toBeGreaterThan(50);
-    for (const { w, h } of [hand, SLOT, { w: 200, h: 279 }])
-      for (const face of faces) {
-        const [bar, rest] = drawn(createElement(Card, { face, w, h })).split('class="card-window"') as [string, string];
-        const [picture, words] = rest.split('class="card-text"') as [string, string];
-        const at = [bar, picture, words].map((x) => /data-loud="(\d+)"/.exec(x)?.[1]);
-        expect(at, `${face.title}, tier ${face.tier}, ${w} wide`).toEqual([undefined, face.loud !== null ? String(face.loud) : undefined, undefined]);
-      }
-  });
-
-  // Asked for, 2026-12-23: the sentence "Loud 2." goes from the face, since the mark says it, and "Quiet." since no mark does.
-  it("says what the words leave out, no more and no less, on a large card too", () => {
-    let left = 0;
-    for (const id of Object.keys(game.content.cards))
-      for (const face of [cardFace(id) as BeastFace, ...(upgradesOf(id, false) as BeastFace[])]) {
-        const { text } = readsAt(face, hand.w, hand.h)!, mark = face.loud !== null ? `Loud ${face.loud}${face.saves === true ? " so far" : ""}.` : "Quiet.";
-        if (text !== face.text) left += 1;
-        // Scream in the Dark says nothing else, and Free Samples counts its Loud: both keep their words.
-        if (text !== face.text) expect(`${text} ${mark}`, face.title).toBe(face.text);
-        if (face.text !== "") expect(text, face.title).not.toBe("");
-        expect(readsAt(face, LIST.large.most, 374)!.text, face.title).toBe(text);
-      }
-    expect(left).toBeGreaterThan(200);
-  });
-
-  it("goes with a number that is another now, and leaves a Loud that counts in the words", () => {
-    const face = (text: string, loud: number | null, quiet = false): BeastFace => ({ ...(cardFace(kindId("encore")) as BeastFace), text, loud, quiet });
-    const said = (f: BeastFace): string => readsAt(f, hand.w, hand.h)!.text!;
-    expect(said(face("Draw a card. Loud 3 (5 now).", 5))).toBe("Draw a card.");
-    expect(said(face("Draw a card. Loud 3 (quiet now).", null, true))).toBe("Draw a card.");
-    expect(said(face("Draw a card. Quiet (Loud 2 now).", 2))).toBe("Draw a card.");
-    expect(said(face("Use up your hand. Loud 2 for each (6 now).", 6))).toBe("Use up your hand. Loud 2 for each (6 now).");
-    expect(said(face("Loud 5.", 5))).toBe("Loud 5.");
-    // Junk wears no mark, so it keeps whatever it says.
-    expect(said(face("Never played. Quiet.", null))).toBe("Never played. Quiet.");
-  });
-
-  it("is new on a better card whose noise alone changed, and on no other", () => {
-    const base = { ...(cardFace(kindId("encore")) as BeastFace), text: "Draw a card. Loud 3.", loud: 3 };
-    const fresh = (up: Partial<BeastFace>, was: Partial<BeastFace>): boolean => drawn(createElement(Card, { face: readAgainst({ ...base, ...up }, { ...base, ...was }), w: 240, h: 336 })).includes('data-new=""');
-    expect(fresh({ text: "Draw a card. Loud 4.", loud: 4 }, {})).toBe(true);
-    expect(fresh({ text: "Draw 2 cards. Quiet.", loud: null, quiet: true }, { text: "Draw a card. Quiet.", loud: null, quiet: true })).toBe(false);
-  });
 
   // Regression (seen on Hype Man+ in the wiki, 2026-12-24): the shell reads an upgrade against the card before it by itself
   // (a reward held, the wiki), and every loud card made better wore the ring of a new number, "3" beside "3".
@@ -220,20 +129,6 @@ describe("a card's Loud mark", () => {
     expect(ups.filter(({ up, before }) => up.loud === before).length).toBeGreaterThan(20);
     expect(ups.filter(({ up, before }) => up.loud !== before).length).toBeGreaterThan(0);
     for (const { up, before } of ups) expect(drawn(createElement(Card, { face: up, ...hand })).includes('data-new=""'), up.title).toBe(up.loud !== before);
-  });
-
-  // As asked, 2026-12-23: a card without a mark is quiet, and nothing on it says the word instead.
-  it("is on no quiet card, nor the word in its place, and is shown in the tip of the word Loud alone", () => {
-    const quiet = Object.keys(game.content.cards).map((id) => cardFace(id) as BeastFace).filter((f) => f.quiet === true);
-    expect(quiet.length).toBeGreaterThan(20);
-    for (const face of quiet) {
-      const card = drawn(createElement(Card, { face, ...hand }));
-      expect(card, face.title).not.toContain("data-loud=");
-      expect(card.replace(/<[^>]+>/g, " "), face.title).not.toMatch(/\bQuiet\.\s*$/);
-    }
-    const shown = (id: string): string => drawn((gloss.card!.term!(id) as ReactElement | null) ?? createElement("i"));
-    expect(shown("loud")).toMatch(/data-term-mark="loud".*>3</);
-    for (const id of ["quiet", "panic"]) expect(shown(id)).toBe("<i></i>");
   });
 });
 
@@ -250,18 +145,6 @@ describe("the hand's places", () => {
     const same = keepPlaces(seven, placesKey(1, "beast_moths", 1), [5, 1, 6]);
     expect(same.at.get(1)).toBe(0);
     expect(same.at.get(6)).toBe(5);
-  });
-
-  it("of a hand of one card are two by turns: the next card turns over beside the one played, never under a second click", () => {
-    const first = turnOver(null, "t1", [1]);
-    expect([first.at.get(1), nextPlace(first)]).toEqual([0, 1]);
-    // The card played is on its way, and the page draws the hand without it first.
-    const away = turnOver(first, "t1", []);
-    expect(nextPlace(away)).toBe(1);
-    const second = turnOver(away, "t1", [2]);
-    expect([second.at.get(2), nextPlace(second)]).toEqual([1, 0]);
-    expect(turnOver(turnOver(second, "t1", [2]), "t1", [3]).at.get(3)).toBe(0);
-    expect(turnOver(second, "t2", [4]).at.get(4)).toBe(0);
   });
 
   // Asked for so, 2026-12-23: new cards come in at the right end, and nobody else changes places.

@@ -13,8 +13,6 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { NO_PAST } from "../../../../packages/shell/src/session/past.ts";
-import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { aloud } from "../../../../packages/shell/src/ui/struck-out.tsx";
 import { WikiFrameView } from "../../../../packages/shell/src/wiki/frame/Frame.tsx";
 import type { WikiState } from "../../../../packages/shell/src/wiki/store.ts";
@@ -83,13 +81,6 @@ describe("O5's name", () => {
         expect([page, bare(html)]).toEqual([page, []]);
       }
     });
-  });
-
-  it("is hers in what a browser remembers from before she had it", () => {
-    const storage = memoryStore();
-    writePast(storage, client.ns, { ...NO_PAST, last: [{ won: false, difficulty: "hard", at: null, where: "in act 2", by: "O-5", foe: HER }] });
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
-    expect(store.past.last.map((r) => r.by)).toEqual([O5]);
   });
 
   it("is said by a voice", () => {

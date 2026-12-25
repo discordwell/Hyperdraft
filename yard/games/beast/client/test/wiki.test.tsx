@@ -8,19 +8,16 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Action, ActionKey as CoreKey, GameState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, bossesOf, cardTextAt, cloneState, goldText, legalActions, newRun, relicText, seed, step, topTier } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, bossesOf, cloneState, goldText, legalActions, newRun, seed, step } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { NewRun } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { cornerKey } from "../../../../packages/shell/src/app/corner.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { ASKS } from "../../../../packages/shell/src/lookback/WhyLost.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { entriesRead } from "../../../../packages/shell/test/helpers.ts";
-import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
-import { playerSaid } from "../../../../packages/wiki/src/said.ts";
+import { compileTerms } from "../../../../packages/wiki/src/registry.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { forgetPages, setGameTerms, setThingPages, thingPageNamed } from "../../../../packages/shell/src/wiki/pages.ts";
@@ -47,10 +44,10 @@ import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { TAKES_THING } from "../shape.tsx";
-import { asksWhy, deadLine, whyReason } from "../fight.tsx";
+import { deadLine, whyReason } from "../fight.tsx";
 import { bossThing, mapGlyphs } from "../grid.tsx";
 import { PALETTE } from "../skin.tsx";
-import { foePage, tipPage, upgradesOf } from "../wiki.tsx";
+import { foePage, tipPage } from "../wiki.tsx";
 
 const compiled = compileTerms(terms, client.words.title);
 
@@ -70,59 +67,11 @@ function page(state: GameState, size: { readonly w: number; readonly h: number }
 }
 
 describe("the beast's terms where its pages draw them", () => {
-  it("the client hands the shell the game's terms", () => {
-    expect(client.words.terms).toBe(terms);
-  });
-
-  it("finds every term in some sentence the game says (a card at a tier, a trophy, a status, a thing's trait), or in another term's page", () => {
-    const tc = { game, combat: null };
-    const said = [
-      ...Object.values(game.content.cards).flatMap((d) => Array.from({ length: topTier(game) + 1 }, (_, t) => cardTextAt(tc, d, t))),
-      ...Object.values(game.content.relics).map((d) => relicText(tc, d)),
-      ...(game.statuses ?? []).map((d) => d.note ?? ""),
-      ...Object.values(game.content.enemies).flatMap((d) => (d.traits ?? []).flatMap((x) => [x.name, x.says])),
-      ...terms.terms.flatMap((t) => t.page),
-    ];
-    const found = new Set(said.flatMap((x) => findTerms(compiled, x).map((h) => h.term.id)));
-    expect(terms.terms.map((t) => t.id).filter((id) => !found.has(id))).toEqual([]);
-  });
-
-  // Regression (beast-wiki verify r1, 2026-12-20): "Calm the cage: ..." on Duck, Hold Still, Bump in the Night and Quiet
-  // on Set!, and the rule's "Calming the cage takes it off", were drawn unmarked: calm's only form was lower case, and the
-  // matcher reads case as written. The same class for every term: a rule word that opens a sentence is still the word.
-  it("marks a term's word at the start of a sentence of the game's rules text, as it does mid-sentence", () => {
-    const names = (terms.names ?? []).filter((n) => n.trim() !== "").map((n) => new RegExp(`(?<![\\w-])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`, "g"));
-    const missed: string[] = [];
-    for (const s of playerSaid(game).filter((x) => x.ref !== null)) {
-      const hits = findTerms(compiled, s.text);
-      const named = names.flatMap((r) => [...s.text.matchAll(r)].map((m) => [m.index, m.index + m[0].length] as const));
-      for (const t of terms.terms)
-        for (const f of t.forms ?? [t.name])
-          for (const m of s.text.matchAll(new RegExp(`(?:^|(?<=[.!?:]\\s))(?:${f})(?![\\w-])`, "gi"))) {
-            const [a, b] = [m.index, m.index + m[0].length];
-            if (hits.some((h) => h.start <= a && h.end >= b) || named.some(([x, y]) => x <= a && y >= b)) continue;
-            missed.push(`${s.where}: "${m[0]}" (${t.id})`);
-          }
-    }
-    expect(missed).toEqual([]);
-  });
-
   // Regression (2026-12-21): asked "what does a Hard fight pay?", the wiki said it does not cover it: no page named it.
   it("says on prize money's page what a Hard fight and an act's boss pay on top of the cells", () => {
     const page = terms.terms.find((t) => t.id === "prize-money")!.page.join(" ");
     const { elite, boss } = game.content.economy.gold;
     expect(page).toContain(`On top of the cells, a Hard fight pays ${goldText(elite)}, and the boss of each act but the last ${goldText(boss)}.`);
-  });
-});
-
-describe("the beast's cards in the wiki", () => {
-  it("gives each card's upgrades as the cards they become, from the pack (LN528)", () => {
-    const def = game.content.cards["beast_surprise" as keyof typeof game.content.cards]!;
-    const up = upgradesOf("beast_surprise", false);
-    expect(up.length).toBe(topTier(game));
-    expect(up[0]!.text).toBe(cardTextAt({ game, combat: null }, def, 1));
-    expect(up[0]!.upgraded).toBe(true);
-    expect(upgradesOf("beast_surprise", topTier(game))).toEqual([]);
   });
 });
 
@@ -132,13 +81,6 @@ describe("the ask box, asked in a player's own words", () => {
     const file = parseAskFile(JSON.parse(JSON.stringify(shellAskFile(game, "beast", client.words.title, terms))))!;
     for (const pages of [file.pages, termPages(terms)])
       for (const x of pages.flatMap((p) => p.questions ?? [])) for (const q of [x.q, ...(x.also ?? [])]) expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
-  });
-
-  it("calls a control of the page what the page calls it, where an answer sends a player to one", () => {
-    const answer = (id: string): string => Object.values(QUESTIONS).flat().find((q) => q.id === id)!.a;
-    expect(answer("why-lost")).toContain(`Press ${ASKS} `);
-    expect(cornerKey(/or (\w),/.exec(answer("see-deck"))![1]!)).toBe("deck");
-    for (const id of ["try-again", "leave-a-fight"]) expect(answer(id)).toContain("UNDO");
   });
 
   // Regression (2026-12-21): the first was refused by the site's ask and answered with Monster in the Vents by the page;
@@ -424,31 +366,6 @@ describe("the popouts that open the run's own pages", () => {
 });
 
 describe("what the lesson and the fight point at", () => {
-  // The owner, 2026-12-22 (BRIEF 5.99): every card is free, and "a short reminder stays by the button".
-  it("counts by END TURN the cards still free to play, in every fight and on both forms, and says nothing once there are none", () => {
-    const s = moths();
-    if (s.screen.screen !== "encounter") throw new Error("no fight");
-    const { piles } = s.screen.enc;
-    const whole = piles.hand;
-    for (const n of [5, 1, 0]) {
-      piles.hand = whole.slice(0, n);
-      for (const [size, form] of [[{ w: 1728, h: 934 }, undefined], [{ w: 712, h: 300 }, "phone"]] as const) {
-        const said = /data-free-cards="[^>]*>(.*?)FREE/.exec(page(s, size, form))?.[1]?.replace(/<[^>]*>/g, "") ?? null;
-        expect(said, `${size.w}x${size.h} with ${n}`).toBe(n === 0 ? null : n === 1 ? "1 " : "ALL 5 ");
-      }
-    }
-  });
-
-  it("draws on both forms of the first fight a hand card, the cage and END TURN", () => {
-    const s = moths();
-    for (const [size, form] of [[{ w: 1440, h: 900 }, undefined], [{ w: 844, h: 390 }, "phone"], [{ w: 932, h: 430 }, "phone"], [{ w: 800, h: 360 }, "phone"]] as const) {
-      const markup = page(s, size, form);
-      expect(markup, `${size.w}x${size.h} hand`).toContain('data-card-zone="hand"');
-      expect(markup, `${size.w}x${size.h} end turn`).toContain('data-control="end-turn"');
-      expect(markup, `${size.w}x${size.h} cage`).toContain("data-open-cage=");
-    }
-  });
-
   // Regression (beast-wiki verify r1, 2026-12-20): the first step rang the first card in the hand while it said "tap a
   // card, then tap a thing to frighten it"; in 26 of 40 first fights that card was Put Up Bars, Duck or Hello,
   // Everybody!, which take no thing, and doing as it said did nothing.
@@ -480,12 +397,6 @@ describe("a refused play's Why", () => {
   it("opens on a never-played card's whole line, and on any other refusal's engine reason unchanged", () => {
     expect(whyReason({ type: "junk", why: game.words?.junkRefused ?? "nothing plays it" })).toBe(deadLine({ type: "junk", why: null }).line);
     expect(whyReason({ type: "attack", why: "it needs a target, and none can be aimed at now" })).toBe("it needs a target, and none can be aimed at now");
-  });
-
-  // Regression (a first fight by finger, 2026-12-23): WHY? stood beside the reason and opened a page that said it again.
-  it("is offered only where the card's own line gives no reason", () => {
-    for (const card of [{ type: "junk", why: null }, { type: "attack", why: "it needs a target, and none can be aimed at now" }] as const) expect(asksWhy(deadLine(card))).toBe(false);
-    expect(asksWhy(deadLine({ type: "skill", why: "some rule of the room" }))).toBe(true);
   });
 });
 

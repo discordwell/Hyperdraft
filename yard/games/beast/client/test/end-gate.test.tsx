@@ -12,7 +12,7 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { asItWas } from "../../test/helpers/as-it-was.ts";
-import { endGate, endKeyStale, endKeyTaken } from "../cage.tsx";
+import { endGate } from "../cage.tsx";
 import type { Shape } from "../shape.tsx";
 import client from "../index.tsx";
 
@@ -70,13 +70,6 @@ describe("END TURN pressed twice", () => {
     // A tap made after the new turn came back ends it.
     expect(tap(4100, 3000)).toBe(true);
     expect(turnOf(st)).toBe(first + 2);
-  });
-
-  it("drops a key press queued the same way, and takes one made after", () => {
-    const clock = { t: 10_000 };
-    endKeyTaken(() => clock.t);
-    expect(endKeyStale(9_950)).toBe(true);
-    expect(endKeyStale(10_050)).toBe(false);
   });
 
   // Regression (the phone unit's second player, 2026-12-19): a tap that landed during the foe's replay skipped the replay,

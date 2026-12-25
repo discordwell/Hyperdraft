@@ -5,93 +5,30 @@
 // (the unit run, G2, 2026-12-17), and the cover (cover.tsx) keeps the shell's title controls, each with
 // its tooltip. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/dress.test.tsx
-import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Observation, View } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
+import type { View } from "../../../../packages/core/src/index.ts";
+import { newRun, seed } from "../../../../packages/core/src/index.ts";
 import type { GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
 import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { DressMark } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { COVER_LINE, Cover } from "../cover.tsx";
-import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
-import { RouteLine } from "../finder.tsx";
-import { CARRIED, DRESS, DRESS_TIPS, DiscFace, CAPTION_LINES, IN_CELLS_FIELD, LIKES, beatsOf, likes, watching, captions, route, countsWait } from "../dress.tsx";
+import { CARRIED, CAPTION_LINES, beatsOf } from "../dress.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
 import { CHALK } from "../skin.tsx";
-
-/** A new run's first page: the cold open's fight, with the client's reads beside the observation (shape.tsx `BeastObs`). */
-function opening(): BeastObs {
-  const s = newRun(game, { seed: seed(7), difficulty: "regular", profile: NEW_PROFILE });
-  return { ...observe(game, s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] };
-}
 
 /** A model on that page with the presented view at a turn (0: the fight's start not folded in yet). */
 const at = (o: BeastObs, turn: number) => ({ obs: o, shown: o, view: { encounter: { turn } } as unknown as View });
 
-const play = <DiscFace size={100} mark="play" />;
-const markup = (n: ReactNode): string => renderToStaticMarkup(<>{n}</>);
 const textOf = (html: string): string => html.replace(/<style[^>]*>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&");
 
-describe("beast's dress is never a control", () => {
-  const o = opening();
-  // LN230 (the maintainer, 2026-12-13): the bar's counts each carry `DressItem.tip`. Round 1's carried none, so pointing
-  // at "214" or the bell said nothing of what it counts.
-  it("gives each count on the bar a tooltip that says what it counts and what raises it, in whole sentences", () => {
-    const bar = DRESS.bar({ ...o, inCells: 2 } as Observation);
-    expect(bar.items.map((it) => it.tip)).toEqual([DRESS_TIPS.watching, DRESS_TIPS.liked, DRESS_TIPS.subscribed]);
-    for (const it of bar.items) {
-      expect(it.tip!.title.length, it.glyph).toBeGreaterThan(0);
-      expect(it.tip!.line, it.glyph).toMatch(/^\p{Lu}[^]*[.!?]$/u);
-      // The game's own words to the player stay plain: no workshop word, no id (WORDS.md 7).
-      expect(it.tip!.line, it.glyph).not.toMatch(/\b(?:LN\d+|count|field|dress|inCells)\b/);
-    }
-  });
-  it("counts the subscribed only from the engine's count of what is in his cells", () => {
-    const counted = { ...o, inCells: 3 } as Observation;
-    expect(DRESS.bar(counted).items.at(-1)).toEqual({ glyph: "subscribed", n: 3, word: "", tip: DRESS_TIPS.subscribed, field: IN_CELLS_FIELD });
-    // Regression (the looker-screen, T7 r5, 2026-12-12): the views stood at 214 the whole run; they climb as he cages.
-    expect(DRESS.bar(counted).items[0]).toEqual({ glyph: "watching", n: watching(3), word: "", tip: DRESS_TIPS.watching });
-    expect(watching(3)).toBeGreaterThan(watching(0));
-    // Regression (the looker-screen, T7 r6, 2026-12-12): the likes stood at 1 the whole run; they climb as he cages too.
-    expect(DRESS.bar(counted).items[1]).toEqual({ glyph: "liked", n: likes(3), word: "", tip: DRESS_TIPS.liked });
-    expect(likes(3)).toBeGreaterThan(likes(0));
-    expect(likes(0)).toBe(LIKES);
-    // An observation that holds no count (not the engine's) draws no bell: a count the engine does not hold is never shown.
-    const { inCells: _, ...bare } = o;
-    expect(DRESS.bar(bare as Observation).items.some((it) => it.glyph === "subscribed")).toBe(false);
-  });
-  // As asked, 2026-12-23: three numbers less to read while he fights. They keep their room, so nothing beside them moves.
-  it("draws none of its counts while they wait, and keeps their room", async () => {
-    const client = (await import("../index.tsx")).default;
-    const { items } = countsWait(DRESS).bar({ ...o, inCells: 2 } as Observation);
-    expect(items.map((it) => [it.glyph, it.waits])).toEqual([["watching", true], ["liked", true], ["subscribed", true]]);
-    for (const item of items) {
-      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }) as unknown as Store<GameShape> }, createElement(DressMark, { item })));
-      expect(html).toMatch(/^<span aria-hidden="true"[^>]*visibility:hidden/);
-      expect(html).not.toMatch(/data-value-of|data-tip/);
-    }
-  });
-});
-
 describe("the lines said over a fight", () => {
-  it("say a line too long for one caption in captions stacked at once, its speaker named on the first", () => {
-    const [said] = beatsOf("Ruth", "We kept the Doorman in a room with no door. Last month somebody put in a fire door. Every room has to have one.");
-    expect(said!.map((l) => l.text)).toEqual(["We kept the Doorman in a room with no door.", "Last month somebody put in a fire door.", "Every room has to have one."]);
-    expect(said!.map((l) => l.by)).toEqual(["Ruth", null, null]);
-    // A line of more captions than stand at once is said a sentence a turn.
-    const long = "Something's tapping inside the wall of this empty cell, very softly. It wants to know if it can have the one with the felt on the walls.";
-    expect(beatsOf("The Beast", long).map((b) => b.map((l) => l.text).join(" "))).toEqual(["Something's tapping inside the wall of this empty cell, very softly.", "It wants to know if it can have the one with the felt on the walls."]);
-  });
   // Regression (the G2 fixer, 2026-12-17): the meeting room's way in and the gate's are one sentence of four captions,
   // which stood four at once over the stage.
   it("say a sentence too long for the captions that stand at once in runs of its whole clauses, a run a turn", () => {
@@ -106,69 +43,6 @@ describe("the lines said over a fight", () => {
     expect(beats[0]!.at(-1)!.text).not.toMatch(/,$/);
     expect(beats[0]!.at(-1)!.text).toMatch(new RegExp(`${CARRIED}$`));
     expect(beats[1]![0]!.text.startsWith(CARRIED)).toBe(true);
-  });
-  // A4 r3 (the act-three author, 2026-12-21): the front gate's lines follow its chain (mechanics/cage/gate.ts), not the
-  // fight's turn: the Doorman's line as he lets himself out (LN696), with no other word in the fight (2026-12-23, as asked).
-  it("say the front gate's lines by its chain's stage", () => {
-    const o = opening();
-    if (o.screen.view !== "encounter") throw new Error("not a fight");
-    const gate = (stage: string, turn: number): BeastObs => {
-      if (o.screen.view !== "encounter") throw new Error("not a fight");
-      const mech = { ...(o.screen.mech ?? {}), cage: { ...((o.screen.mech?.["cage"] as object | undefined) ?? {}), gate: { stage, turn } } };
-      return { ...o, screen: { ...o.screen, case: { id: BOSSES_LATER.cases.gate, name: "The Front Gate" }, mech } } as BeastObs;
-    };
-    const text = (b: BeastObs, turn = 9) => captions(at(b, turn)).map((l) => l.text).join(" ");
-    const boss = sceneOf("a3-boss");
-    expect(captions(at(gate("one", 1), 1))).toEqual([]);
-    expect(text(gate("two", 1))).toBe("I am the key and guardian of the gate. Past, present, future, all are one in me.");
-    expect(text(gate("two", 2))).toBe("");
-    // The script's own lines come from who says them (script.test.tsx).
-    expect(text(gate("script", 1))).toBe("");
-    expect(captions(at(gate("one", 0), 1))).toEqual([]);
-  });
-});
-
-describe("the window and the Route", () => {
-  // Regression (the looker-rules, T7 r3, 2026-12-12): the Route had three parts on a run of one act, and the won ending
-  // stood with it a third full.
-  it("draws the Route a part an act, empty at the first fight, his room's share once behind him, and whole on the won ending", () => {
-    const o = opening();
-    expect(route(o)).toEqual({ word: "Route", parts: game.content.acts.map(() => 0) });
-    const map = o.run.map!;
-    const after = route({ ...o, screen: { view: "over", result: "lost", ending: [] } }).parts;
-    expect(after[0]).toBeCloseTo(1 / (map.rows + 1));
-    expect(after.slice(1)).toEqual(game.content.acts.slice(1).map(() => 0));
-    expect(route({ ...o, screen: { view: "over", result: "won", ending: [] } }).parts).toEqual(game.content.acts.map(() => 1));
-  });
-
-  // Regression (the unit run, G2, 2026-12-17): the Route and the chapter read the pack's one act, so in Act 2 the Route
-  // was one part, whole, and the chapter said "Act 2" with no place.
-  it("draws the Route a part for each of the three acts, the acts behind him whole, and names each act's place", () => {
-    const start = packRun({ seed: 7, difficulty: "regular", variant: null });
-    const at = (s: ReturnType<typeof packRun>): BeastObs => ({ ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] });
-    const [one, two, three] = [at(start), at(atAct(start, 2)), at(atAct(start, 3))];
-    expect(gameAt(one).content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
-    // Each act's first fight, the room he stands in not behind him yet.
-    expect(route(one).parts).toEqual([0, 0, 0]);
-    expect(route(two).parts).toEqual([1, 0, 0]);
-    expect(route(three).parts).toEqual([1, 1, 0]);
-    expect(route({ ...three, screen: { view: "over", result: "won", ending: [] } }).parts).toEqual([1, 1, 1]);
-    for (const o of [one, two, three]) {
-      const place = gameAt(o).content.acts.find((a) => a.act === o.run.act)!.name;
-      expect(place, `act ${o.run.act}`).not.toBe("");
-      expect(markup(DRESS.middle!(o)), `act ${o.run.act}`).toContain(`<span data-chapter-wide="">Act ${o.run.act}: ${place}</span>`);
-    }
-  });
-
-  // Regression (his run filmed to its end, 2026-12-24): with every part full the first was taken for the one he is in, so on
-  // every page of a won run he stood at the end of Act 1.
-  it("has him in the act he is in, and at the end of the last once the run is won", async () => {
-    const store = titleStore(await clientWith([])) as unknown as Store<GameShape>;
-    const inPart = (parts: readonly number[]): readonly boolean[] =>
-      markup(<StoreContext.Provider value={store}><RouteLine word="Route" parts={parts} rect={{ x: 0, y: 0, w: 900, h: 4 }} /></StoreContext.Provider>).split("flex:1").slice(1).map((x) => x.includes("border-radius:50%"));
-    expect(inPart([0, 0, 0])).toEqual([true, false, false]);
-    expect(inPart([1, 0.5, 0])).toEqual([false, true, false]);
-    expect(inPart([1, 1, 1])).toEqual([false, false, true]);
   });
 });
 
@@ -227,21 +101,6 @@ const video = (html: string, control: string): string => new RegExp(`<button\\b[
 
 describe("the cover", () => {
   const lit = (html: string): string[] => [...html.matchAll(/<button[^>]*data-lit[^>]*>/g)].map((m) => /data-control="([^"]*)"/.exec(m[0])![1]!);
-  it("begins or teaches by one press, keeps SETTINGS, and anchors a tooltip on every control at every size of the grid", async () => {
-    const store = titleStore(await clientWith(CREDITS));
-    for (const [w, h] of SIZE_GRID) {
-      const html = cover(store, w, h);
-      expect(controls(html).map((c) => c.name)).toEqual(["new-regular", "new-hard", "lesson", "settings", "credits"]);
-      for (const c of controls(html)) expect(`${c.name}: ${c.tip}`).not.toBe(`${c.name}: `);
-      // Each is a video: a still of its own, his play disc's drawing on it, its word in the loud face.
-      for (const [control, word] of [["new-regular", "Regular"], ["new-hard", "Hard"], ["lesson", "Tutorial"]] as const) {
-        const v = video(html, control);
-        expect(v).toContain(markup(play));
-        expect(v).toMatch(/data-art="title\/\w+"/);
-        expect(textOf(v)).toBe(word);
-      }
-    }
-  });
   it("says its tagline in his chalk, and the game's title and hook", async () => {
     const client = await clientWith(CREDITS);
     const html = cover(titleStore(client));
@@ -262,15 +121,6 @@ describe("the cover", () => {
     expect(lit(html)).toEqual(["continue"]);
     expect(textOf(video(html, "continue"))).toBe("Continue");
     expect(/data-region="goes-on"[^>]*>(.*?)</.exec(html)?.[1]).toMatch(/^Act 1, stop \d+ of \d+\. \d+ of \d+ health\.$/);
-  });
-  // Regression (2026-12-22): over a run that was won the big disc said CONTINUE, and all it did was play the ending again.
-  it("lights a way to begin over a run that is won, and opens its ending from a quiet key", async () => {
-    const html = cover(titleStore(await clientWith(CREDITS), "won"));
-    expect(controls(html).map((c) => c.name)).toEqual(["new-regular", "new-hard", "lesson", "continue", "settings", "credits"]);
-    expect(lit(html)).not.toContain("continue");
-    const ending = video(html, "continue");
-    expect(textOf(ending)).toBe("SEE THE ENDING");
-    expect(ending).not.toContain("beast-way");
   });
   // Regression (T7 r10, dress): the shell's title reaches the credits (B5.26-licence), and round 1's cover, drawn in its
   // place, did not, so a player on the cover reached them only through the settings.

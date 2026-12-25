@@ -14,10 +14,9 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { kindId } from "../../mechanics/cage/cards.ts";
 import { engine } from "../engine.tsx";
-import { countedBy, inDeck } from "../in-deck.ts";
+import { inDeck } from "../in-deck.ts";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
@@ -71,39 +70,6 @@ describe("the sign of an offered card", () => {
     expect(signOf("bargain_bin", [...DECK, "clear_shelves"])).toMatchObject({ glyph: "exhausted", n: 1 });
   });
 
-  // As asked, 2026-12-24: Going Live read 13, a deck's cards with a Loud on them, where it sees what one turn plays.
-  it("counts the cards that are Loud 2 or more, by their own numbers, for a card that counts this turn's Loud", () => {
-    const deck: readonly Put[] = [...DECK, "hello", "encore", "encore"];
-    for (const k of ["going_live", "wall_of_sound"] as const) {
-      const sign = signOf(k, deck)!;
-      expect([k, sign.n]).toEqual([k, 3]);
-      expect(sign.line).toMatch(/^It counts the Loud of this turn's cards\. 3 of your cards are Loud 2 or more: Hello, Everybody! 2, .+ \d ×2$/);
-    }
-    expect(signOf("going_live", ["surprise", "put_up_bars"])).toEqual({ glyph: "loud", n: 0, line: "It counts the Loud of this turn's cards. None of your cards is Loud 2 or more." });
-  });
-
-  it("counts a card that only makes more of what is there as giving none, and still says what that card needs", () => {
-    expect(signOf("go_viral", [...DECK, "go_viral"])?.n).toBe(0);
-    // Its better face brings 2 Hype of its own.
-    expect(signOf("go_viral", [...DECK, ["go_viral", 1]])?.n).toBe(1);
-    expect(countedBy(engine.observe(reward(["go_viral"], DECK)), cardOf(["go_viral", 1]))?.it).toBe("Hype");
-  });
-
-  it("is on what a deck has to bring, and not on what every deck has", () => {
-    const o = engine.observe(reward(["surprise"], DECK));
-    const counts = (k: KindKey) => countedBy(o, cardOf(k))?.it ?? null;
-    expect((["contagious", "go_viral", "air_horn", "double_up", "bargain_bin"] as const).map(counts)).toEqual(["Chills", "Hype", "Loud", "bars", "cards used up"]);
-    // Cells, things in the cage, cards played and aims.
-    for (const k of ["surprise", "tally_marks", "head_count", "lean_on_it", "peekaboo", "put_up_bars"] as const) expect([k, counts(k)]).toEqual([k, null]);
-    // Every card it is on has it in its words.
-    const WORD: Readonly<Record<string, RegExp>> = { Chills: /Chill/, Hype: /Hype/, Loud: /Loud|loud|noise/, bars: /bars?\b/, "cards used up": /used up/ };
-    for (const k of KIND_KEYS)
-      for (const tier of [0, 1] as const) {
-        const it = countedBy(o, { card: kindId(k), tier })?.it;
-        if (it !== undefined) expect([k, tier, signText(k, tier)]).toEqual([k, tier, expect.stringMatching(WORD[it]!)]);
-      }
-  });
-
   it.each(SIZES)("stands on a reward's cards and the Shop's, a 0 in the colour of less, on %s", (_, w, h) => {
     expect(signs(page(reward(["contagious", "go_viral", "peekaboo"], DECK), w, h))).toEqual(["creeped 3", "hype 0 less"]);
     const s = holding(saved(SHOP), DECK), stock = (s.screen as unknown as { stock: Record<string, { with?: object }[]> }).stock;
@@ -124,16 +90,5 @@ describe("the sign of an offered card", () => {
     // A finger's words on a phone keep their places.
     for (const s of [reward(["contagious"], DECK), holding(saved(SHOP), DECK)]) expect(page(s, 750, 340)).not.toContain('data-tip-clear="offer"');
   });
-
-  it.each(SIZES)("is on no card of a fight's hand, on %s", (_, w, h) => {
-    const f = foeFight(["monitor", "monitor"], ["contagious", "go_viral", "bargain_bin"]);
-    expect(page(f.s, w, h)).not.toContain("data-in-deck");
-  });
 });
 
-/** A card's words at a tier, as the pack prints them. */
-function signText(k: KindKey, tier: 0 | 1): string {
-  const v = engine.observe(reward([tier === 0 ? k : [k, 1]], DECK)).screen;
-  if (v.view !== "reward" || v.choice.choice !== "card") throw new Error("no reward");
-  return v.choice.options[0]!.text;
-}

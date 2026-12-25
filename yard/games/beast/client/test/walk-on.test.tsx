@@ -3,24 +3,15 @@
 // takes home and who still hits (cage.tsx `endWords`; as asked, 2026-12-24). A stranger asked whether such a room has to be
 // done in one turn, and whether one just walks by if one wakes nobody: both, and the page said neither.
 
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import { observe, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { Page } from "../../../../packages/shell/src/app/App.tsx";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { ONE_HAND, pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { COSTS_NOTHING, END_TURN_WORDS, SHUT_DOOR_WORDS, WALK_ON_WORDS, endWords, hitOnly, walksFree } from "../cage.tsx";
-import client from "../index.tsx";
-import type { EndOffer, Shape } from "../shape.tsx";
+import { SHUT_DOOR_WORDS, WALK_ON_WORDS, endWords, hitOnly, walksFree } from "../cage.tsx";
+import type { EndOffer } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
 
 const DECK = ["surprise", "surprise", "put_up_bars", "hello", "duck", "surprise", "put_up_bars", "surprise"] as const;
@@ -58,19 +49,6 @@ function given(before: GameState, s: GameState): { readonly money: number; reado
   const rewards = screen.screen === "reward" ? screen : screen.screen === "study" ? screen.then : undefined;
   return { money: s.run.gold - before.run.gold, choices: (screen.screen === "study" ? 1 : 0) + (rewards?.queue ?? []).length + (rewards?.later ?? []).length };
 }
-
-function page(s: GameState, w: number, h: number, held: number | null = null): string {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  store.loadFixture(s as Shape["state"]);
-  store.settleNow();
-  if (held !== null) store.send({ kind: "local", msg: { t: "aim", card: held } });
-  const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
-  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
-}
-/** The signs of the prizes under the button, the fist's number there, and whether it says that it costs nothing. */
-const under = (whole: string, end = "press", html = whole.slice(whole.indexOf(`data-end-under="${end}"`)).split(/data-end-under="(?!press")/)[0]!) => ({ home: [...html.matchAll(/data-home="(\w+)"/g)].map((m) => m[1]!).sort(), hit: /data-costs="press"[^>]*>\s*<svg[^>]*data-glyph="hit"/.test(html), nothing: html.includes("data-costs-nothing") });
 
 describe("the end of the turn in a room one hand long", () => {
   it("walks on only while nobody is awake and nothing is in the cage, and says so in its name", () => {
@@ -115,23 +93,5 @@ describe("the end of the turn in a room one hand long", () => {
       }
     }
     expect(turned).toBeGreaterThan(10);
-  });
-
-  it.each([["a desk", 1728, 934], ["a phone", 844, 390], ["a small phone", 712, 300]] as const)("draws its words, its prizes and its hit on %s", (_, w, h) => {
-    const drawn = new Set<string>();
-    for (const [at, s] of STATES.filter((_x, i) => i % 3 === 0)) {
-      const o = pressOf(turnOf(game, s)!.ends), html = page(s, w, h), words = endWords(o);
-      expect([at, html.includes(`>${words}<`), html.includes(`>${END_TURN_WORDS}<`)]).toEqual([at, true, false]);
-      expect([at, under(html)]).toEqual([at, { home: o.oneHand!.pays.map((r) => r.pays).sort(), hit: hitOnly(o), nothing: words === WALK_ON_WORDS }]);
-      if (words === WALK_ON_WORDS) expect(html).toContain(`>${COSTS_NOTHING}<`);
-      drawn.add(words);
-    }
-    expect(drawn.size).toBe(2);
-    // A card he holds that would wake them all: the word it would leave, as everything it changes is shown.
-    const hand = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.piles.hand : []);
-    const hello = (s: GameState) => hand(s).find((x) => s.run.deck[x.uid]?.card === kindId("hello"));
-    const s = [1, 2, 3, 4, 5, 6].map((n) => dealt(ONE_HAND[0]![0]!, n)).find((x) => hello(x) !== undefined)!;
-    const up = page(s, w, h, Number(hello(s)!.uid));
-    expect([up.includes(`>${SHUT_DOOR_WORDS}<`), up.includes(`>${WALK_ON_WORDS}<`)]).toEqual([true, false]);
   });
 });

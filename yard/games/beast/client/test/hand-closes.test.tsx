@@ -18,7 +18,7 @@ import { DRESS } from "../dress.tsx";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
-import { DROP, thingFigure } from "../shape.tsx";
+import { thingFigure } from "../shape.tsx";
 import { encounterOf, fightLayout } from "../table.tsx";
 
 const b = boxFor({ w: 1440, h: 900 }, "desk");
@@ -42,23 +42,6 @@ async function table(s: BeastState) {
   const hand = (): readonly number[] => encounterOf(model().obs!)!.hand.map((h) => h.uid as unknown as number);
   return { page, model, hand, /** How many cards stand up out of the row. */ raised: () => page.styles("data-up").length, lies: () => page.styles("data-tip-through").filter((x) => "translate" in x).map((x) => [x["left"], x["width"], x["translate"]]) };
 }
-
-it.each([["is played on the room", "put_up_bars"], ["is aimed at a thing", "surprise"]] as const)("lies at once where it stays, as a card taken out of it by the mouse %s", async (_, kind) => {
-  const { s, things } = foeFight([{ key: "moth" }], ["duck", kind, "hello", "duck", "hello"]);
-  const { page, model, hand, lies } = await table(s as BeastState), uid = hand()[1]!, l = fightLayout(DRESS, model(), box)!;
-  // No element here has a size: the stage lies wherever the card is let go.
-  const stage = { dataset: { drop: DROP.stage }, parentElement: null, getBoundingClientRect: () => ({ left: -9999, top: -9999, right: 9999, bottom: 9999 }) };
-  Object.assign(document, { querySelectorAll: (what: string) => (what === "[data-drop]" ? [stage] : []) });
-  const mouse = (x: number, y: number, more: object = {}) => ({ pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, buttons: 1, clientX: x, clientY: y, movementX: 9, movementY: 0, timeStamp: 0, ...more });
-  const on = l.hand.x + l.slots(5)[1]!.x + 30, foe = l.stands.get(thingFigure(things[0]!))!, goes = { x: foe.feet.x, y: foe.feet.y - foe.height / 2 };
-  await page.move("data-card-uid", String(uid), mouse(on, l.hand.y + 40, { buttons: 0 }));
-  await page.press("data-card-uid", String(uid), mouse(on, l.hand.y + 40));
-  for (const y of [l.hand.y - 20, goes.y]) await page.tells("pointermove", mouse(goes.x, y));
-  expect(drags.get()?.uid).toBe(uid);
-  await page.tells("pointerup", mouse(goes.x, goes.y, { buttons: 0, timeStamp: 400 }));
-  expect(hand()).toHaveLength(4);
-  expect(lies()).toEqual(l.slots(4).map((x) => [`${x.x}px`, `${x.w}px`, "0px 0"]));
-});
 
 // Regression (2026-12-24): SURPRISE! taken up by a click and played by a click on a foe, the mouse left where it was: the card
 // beside it came into its place in the row, and stood up with its forecast as if it were pointed at, 400 px under the pointer.

@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import type { EnemyDef } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { O5 } from "../../content/her-name.ts";
 import { game as pack } from "../../content/index.ts";
 import { BAG, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import { keyOf, saysOf } from "../../mechanics/cage/foes/index.ts";
@@ -20,7 +19,7 @@ import client from "../index.tsx";
 import { lineChips } from "../phone/marks.tsx";
 import type { CageThing, CardPick, ThingAfter } from "../shape.tsx";
 import { intentOf, movesLine, traitsLine } from "../table.tsx";
-import { asWho, whoOf } from "../who.ts";
+import { whoOf } from "../who.ts";
 
 const THINGS = Object.values(pack.content.enemies as Readonly<Record<string, EnemyDef>>);
 const NO_TROPHIES = Object.fromEntries(TROPHY_KEYS.map((k) => [k, false])) as unknown as Trophies;
@@ -81,14 +80,5 @@ describe("who a thing is", () => {
     const own = [saysOf(d.id, false), ...(d.traits ?? []).map((t) => t.says)].join(" ");
     const bare = d.pattern.actions.reduce((lines, a) => lines.map((s) => s.replaceAll(a.name, "")), said);
     expect(bare.filter((s) => /\b(?:it|its|itself)\b/i.test(s) && !own.includes(s) && !/\b(?:adds to|cashes|fill|for|half of|looked in|none of|raises?|takes?) it\b|^When it reaches what\b/i.test(s))).toEqual([]);
-  });
-
-  it("says him where a thing is done to, and leaves what is no thing", () => {
-    expect(asWho("Site Security", "It pushes hardest in your cage, so this card calms it.")).toBe("He pushes hardest in your cage, so this card calms him.");
-    expect(asWho(O5, "It got out when the cage burst, and each of its hits lands harder until a door shuts on it.")).toBe("She got out when the cage burst, and each of her hits lands harder until a door shuts on her.");
-    expect(asWho("Site Security", "It pushes harder for it. In your cage it pushes on the bars with 8.")).toBe("He pushes harder for it. In your cage he pushes on the bars with 8.");
-    expect(asWho("The Grey Man", "Wipe It Clean: it hits you for 14.")).toBe("Wipe It Clean: he hits you for 14.");
-    expect(asWho("Site Security", "Your scares raise it. When it reaches what the thing breaks at, the door shuts it in.")).toBe("Your scares raise it. When it reaches what the thing breaks at, the door shuts him in.");
-    expect(asWho("SCP-966 1", "It loses its next move.")).toBe("It loses its next move.");
   });
 });

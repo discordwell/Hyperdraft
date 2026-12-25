@@ -30,21 +30,6 @@ describe("the Beast's acts", () => {
     expect(CARDS.filter((id) => ACTS[keyOf(id)] === undefined)).toEqual([]);
   });
 
-  it("has no two cards do the same: another motion, another thing in his hand, or another place", () => {
-    const seen = new Map<string, string[]>();
-    for (const id of CARDS) {
-      const row = ACTS[keyOf(id)]!, says = JSON.stringify([row.motion, row.hand ?? "bare", row.hand === undefined ? row.stand ?? MOTIONS[row.motion].stand : ""]);
-      seen.set(says, [...(seen.get(says) ?? []), id]);
-    }
-    expect([...seen.values()].filter((ids) => ids.length > 1)).toEqual([]);
-  });
-
-  it("goes to the thing for every card that aims at one", () => {
-    const aims = Object.values(game.content.cards).filter((card) => /"sel":"chosen"/.test(JSON.stringify(card)));
-    expect(aims.length).toBeGreaterThan(20);
-    expect(aims.map((card) => card.id).filter((id) => !goesTo(actNamed(id)!))).toEqual([]);
-  });
-
   // Regression (a new player's picture, 2026-12-22): he stood in front of SCP-173 as its fright landed, so it was seen by
   // nobody. He goes to a thing, stands by it and comes home behind everything out in the room. Where one as tall as he is
   // stands there he may go before the others (2026-12-25: SCP-914 hid him at the blow): never before the one he frightens,

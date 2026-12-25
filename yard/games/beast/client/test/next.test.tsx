@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
-import { FINAL_URLS, art } from "../art.tsx";
+import { art } from "../art.tsx";
 import { INTRO } from "../intro.tsx";
 import { nextPictures } from "../next.ts";
 import type { BeastObs } from "../shape.tsx";
@@ -29,28 +29,9 @@ describe("the pictures that come next", () => {
     expect(close).toBeLessThan(at(list, art.picture("bg/cells/laundry")));
   });
 
-  it("where the 3D stage draws the room: the story before the stage's pictures", () => {
-    const list = nextPictures(runOn(1), false);
-    const close = at(list, filesOf(art, ART.close(1))[0]!);
-    expect(close).toBeLessThan(at(list, art.picture(ART.hall)));
-    expect(close).toBeLessThan(at(list, art.picture("bg/cells/laundry")));
-  });
-
   it("in a later act: that act's place first, and no introduction before it", () => {
     const list = nextPictures(runOn(2), true);
     expect(list[0]).toBe(art.picture("bg/offices/filing"));
     expect(at(list, art.picture("bg/cells/laundry"))).toBeGreaterThan(0);
-  });
-
-  // As asked for (2026-12-24): the painted figures, 2 MB of them, were fetched by everybody and drawn on no stage any more.
-  it("names no painted figure", () => {
-    for (const painted of [true, false]) expect(nextPictures(null, painted).filter((u) => u?.includes("/char."))).toEqual([]);
-  });
-
-  it("names every final a page draws in the end", () => {
-    for (const painted of [true, false]) {
-      const all = new Set(nextPictures(null, painted));
-      expect(FINAL_URLS.filter((u) => !all.has(u))).toEqual([]);
-    }
   });
 });

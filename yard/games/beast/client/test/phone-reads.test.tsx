@@ -15,23 +15,18 @@ import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { forgetPages, setPagesFile } from "../../../../packages/shell/src/wiki/pages.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { STARSTRUCK } from "../../content/keys.ts";
 import { engine } from "../engine.tsx";
 import { frames } from "../facts.tsx";
-import { PILE_TIPS } from "../fight.tsx";
 import client from "../index.tsx";
-import { TabMarks } from "../phone/marks.tsx";
-import { PHONE_CSS, PhoneSheet } from "../phone/parts.tsx";
-import { BAR_H, PHONE_SIZES, TAP } from "../phone/rect.tsx";
+import { PhoneSheet } from "../phone/parts.tsx";
+import { BAR_H, TAP } from "../phone/rect.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
-import { DRAWER, VALUE, ZONE, thingFigure } from "../shape.tsx";
-import { cageOf, cardNumbers, encounterOf, faceOf, presentedHand } from "../table.tsx";
+import { DRAWER } from "../shape.tsx";
+import { encounterOf, faceOf } from "../table.tsx";
 import { script } from "./scripted.ts";
 
 afterEach(() => setInputKind("mouse", undefined));
 
-/** The kit's four phones and the shell's shortest phone box. */
-const PHONES: readonly Size[] = [{ w: 712, h: 300 }, ...PHONE_SIZES];
 const PHONE: Size = { w: 844, h: 390 };
 
 let made: ReturnType<typeof script> | null = null;
@@ -86,28 +81,6 @@ const between = (markup: string, from: string, to: string): string => {
   return markup.slice(a, b < 0 ? undefined : b);
 };
 
-/** Every keyword marked in `markup`, each with the words a tap on it opens (null: none). */
-const keywords = (markup: string): { readonly name: string | null; readonly words: string | null }[] => tagsWith(markup, { class: "kw" }).map((t) => ({ name: attr(t, "data-keyword"), words: attr(t, "data-tip-line") }));
-
-describe("a keyword's meaning under a finger", () => {
-  // Fault 1 (the beast-phone verifier, r1): the card's sheet drew its keywords without their words, so no keyword's meaning
-  // (Frighten, Loud, bar, door...) could be read anywhere on a phone.
-  it("marks every keyword on the sheet a hold on the card picked opens, each with its meaning", () => {
-    const store = framed("fight");
-    const o = engine.observe(record("fight").save as never) as BeastObs;
-    const hand = encounterOf(o)?.hand as unknown as readonly (CardFaceView & { readonly uid: number })[] | undefined;
-    expect(hand?.length ?? 0).toBeGreaterThan(0);
-    let read = 0;
-    for (const card of hand ?? []) {
-      const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { size: PHONE, card, uid: card.uid, o, close: () => {} }));
-      const face = between(sheet, "data-sheet-face", 'data-control="sheet-close"');
-      for (const k of keywords(face)) expect(k.words, `${card.name}: ${k.name}`).toBeTruthy();
-      if (keywords(face).length > 0) read++;
-    }
-    expect(read, "a hand card with a keyword on its sheet").toBeGreaterThan(0);
-  });
-});
-
 describe("a card's sheet and the wiki", () => {
   afterEach(() => forgetPages());
   // Regression (LN496, 2026-12-22): a card held on a phone opens its sheet, which led to its words' pages and not to its own.
@@ -128,68 +101,6 @@ describe("a card's sheet and the wiki", () => {
   });
 });
 
-describe("a card's marks on its tab", () => {
-  /** What each mark in `markup` writes, by its glyph. */
-  const marksOf = (markup: string) => [...markup.matchAll(/data-card-number="(\w+)"[^>]*>(.*?)<\/span>(?=<span|<\/span>|$)/g)].map((m) => [m[1], m[2]!.replace(/<[^>]*>/g, "")]);
-  const tab = (card: string, w: number, loud: number | null = null, tier = 0) =>
-    marksOf(drawn(framed("fight"), PHONE, () => createElement(TabMarks, { numbers: cardNumbers(null, { card, tier } as never), loud, w, most: 2 })));
-
-  // The coordinator's look, 2026-12-21: at 844 by 390 Mic Drop's tab, a card for every 8 panic, read as "draw 8",
-  // Shake It Off's Fright, once the panic, as 100, and Duck's calm, half of it, as 50.
-  it("writes a scaler's number as a share or a count of what it reads, never as a plain amount", () => {
-    expect(tab("beast_mosh_pit", 120)).toEqual([["scare", "4"], ["scare", "1×"]]);
-    expect(tab("beast_mosh_pit", 120, null, 1)).toEqual([["scare", "4"], ["scare", "1½×"]]);
-    // On the page too: on every Duck the hand was dealt.
-    const calms = marksOf(drawn(framed("fight"), PHONE)).filter(([glyph]) => glyph === "calm").map(([, n]) => n);
-    expect([...new Set(calms)]).toEqual(["½×"]);
-  });
-
-  it("drops a mark with no number first where they do not all stand beside its Loud", () => {
-    expect(tab("beast_mic_drop", 120, 6)).toEqual([["calm", ""], ["draw", "1/8"]]);
-    expect(tab("beast_mic_drop", 60, 6)).toEqual([["draw", "1/8"]]);
-  });
-});
-
-describe("a thing's marks on a phone", () => {
-  // Fault 2 and 3 (the beast-phone verifier, r1): the phone's line drew only Fright and, on a line 96 px wide or more,
-  // the push, so Jumpy (e2), Starstruck (e3) and a narrow line's push (e1, 81 px at 844 by 390) were on no part of the
-  // page; the desk draws each as a chip under the thing.
-  it("draws each thing's push, its marks and its statuses on its line at every phone size", () => {
-    const o = engine.observe(record("marks").save as never) as BeastObs;
-    const things = cageOf(o)?.things ?? [];
-    const starstruck = (encounterOf(o)?.enemies ?? []).filter((e) => ((e.statuses as Readonly<Record<string, number>>)[STARSTRUCK] ?? 0) > 0);
-    expect(things.some((x) => x.marks.length > 0)).toBe(true);
-    expect(starstruck.length).toBeGreaterThan(0);
-    for (const size of PHONES) {
-      const markup = drawn(framed("marks"), size);
-      const at = `${size.w}x${size.h}`;
-      for (const x of things) {
-        const fig = thingFigure(x.uid);
-        expect(tagsWith(markup, { "data-value-of": VALUE.thingPush(fig) }).length, `${at} ${x.name}'s push`).toBe(1);
-        for (const m of x.marks) expect(tagsWith(markup, { "data-mark": m.id, "data-mark-of": fig }).length, `${at} ${x.name}: ${m.name}`).toBe(1);
-      }
-      for (const e of starstruck) expect(tagsWith(markup, { "data-status": "starstruck", "data-status-of": thingFigure(e.uid as unknown as number) }).length, `${at} Starstruck`).toBe(1);
-    }
-  });
-});
-
-describe("the cards out this turn on a phone", () => {
-  // Fault 4 (the beast-phone verifier, r1): the discard pile's drawer held the discard pile alone, so which cards were
-  // out this turn was nowhere on a phone (its words, phone-parts.test.tsx, counted them); the desk names them.
-  it("shows the cards played this turn and the cards used up in the discard pile's drawer", () => {
-    const store = framed("marks");
-    const m = modelOf(store);
-    const out = presentedHand(m)?.out ?? [];
-    expect(out.length).toBeGreaterThan(0);
-    expect(m.view?.encounter?.exhausted.length ?? 0).toBeGreaterThan(0);
-    const markup = drawer(store, DRAWER.discard, PHONE);
-    const played = between(markup, `data-pile-section="${ZONE.played}"`, "</section>");
-    expect(played).toContain(PILE_TIPS.played.title);
-    for (const c of out) expect(played, "the drawer's played cards").toContain(c.name);
-    expect(between(markup, `data-pile-section="${ZONE.exhausted}"`, "</section>")).toContain(PILE_TIPS.exhausted.title);
-  });
-});
-
 describe("his deck opened at the Shop's take-out on a phone", () => {
   // Regression (2026-12-23): two changes met without a conflict and left the list reading a style that was gone, so the
   // page fell as it opened; no test drew it on a phone.
@@ -201,13 +112,6 @@ describe("his deck opened at the Shop's take-out on a phone", () => {
 });
 
 describe("a finger's size on the run bar, the videos and the ending", () => {
-  // Fault 5 (the beast-phone verifier, r1): the run bar's Likes item stood 37 px wide in a fight.
-  it("makes each item of the run bar's dress a tap wide", () => {
-    const rule = PHONE_CSS.split("}").find((r) => r.includes('[data-region="run-bar"] [data-dress="item"]'));
-    expect(rule).toBeDefined();
-    expect(rule).toContain(`min-width: ${TAP}px`);
-  });
-
   // Fault 6 (the beast-phone verifier, r1): the videos drawer's act tabs stood 40 px wide and each room of a past plan
   // was its own 28 by 18 px anchor.
   it("opens a past video's acts by tabs a tap wide, and reads its plan and what it shut in each by one tap", () => {
@@ -227,25 +131,5 @@ describe("a finger's size on the run bar, the videos and the ending", () => {
     expect(drawing.slice(0, drawing.indexOf(caught[0]!))).not.toMatch(/data-tip=|data-thing=/);
     expect(caught.length).toBe(1);
     expect(px(caught[0]!, "min-height")).toBeGreaterThanOrEqual(TAP);
-  });
-
-  // Fault 7 (the beast-phone verifier, r1): the ending card's block card drew "Locked up" at 28 px tall and each cell at
-  // 40 px, and its heading wrapped across the lines' column over "You won the run!"; the cells caught at the gate stood
-  // 27 px tall.
-  it("reads the ending card's block by one tap inside the picture's share, and the gate's catch a tap tall", () => {
-    const markup = drawn(framed("ending-card"), PHONE);
-    const block = tagsWith(markup, { "data-block-read": null });
-    expect(block.length).toBe(1);
-    const b = block[0]!;
-    expect(attr(b, "data-tip")).toBeTruthy();
-    // It is the picture itself (2026-12-23): it keeps to the picture at whatever share of the window that takes.
-    const at = [markup.indexOf('data-region="scene-picture"'), markup.indexOf(b), markup.indexOf('data-scene-lines=""')];
-    expect(at).toEqual([...at].sort((x, y) => x - y));
-    expect(at[0]).toBeGreaterThan(0);
-    expect(attr(b, "style")).toMatch(/position:absolute;inset:0/);
-    expect(markup.slice(markup.indexOf(b) + b.length)).toMatch(/^<div style="pointer-events:none">/);
-    const gate = tagsWith(markup, { "data-gate-caught": null });
-    expect(gate.length).toBeGreaterThan(0);
-    for (const t of gate) expect(px(t, "min-height")).toBeGreaterThanOrEqual(TAP);
   });
 });

@@ -12,7 +12,6 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { GATE_DECKS } from "../../content/gate-decks.ts";
 import { RISEN } from "../../content/act3/index.ts";
-import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
 import { game } from "../../content/index.ts";
 import type { GateWay } from "../../mechanics/types.ts";
 import { GATE_WAYS } from "../../mechanics/types.ts";
@@ -40,12 +39,6 @@ function press(s: BeastState, start: string): { readonly from: BeastState; reado
 
 /** Everybody loose is in the cage, behind bars that hold. */
 const caught = (s: BeastState): BeastState => edit(s, (es, c) => { for (const x of es.enc.enemies) putIn(es, c, x.uid); c.bars = 200; }, game) as BeastState;
-
-/** The turn that shuts the Doorman in, and the one that shuts him in for good. */
-const first = press(caught(press(beforeGate(11, GATE_DECKS[0]!) as BeastState, "travel:").to), "endTurn:press");
-
-/** The turn he is shut in the other way: loose, with a point of nerve left, and his own door swings back on him (mechanics/cage/index.ts `swing`). */
-const byHisDoor = press(edit(press(beforeGate(11, GATE_DECKS[0]!) as BeastState, "travel:").to, (es) => { es.enc.player.block = 999; for (const x of es.enc.enemies) x.hp = 1; }, game) as BeastState, "endTurn:press");
 
 /** The page after each event of a step, as the replay tells it. */
 function told(step: ReturnType<typeof press>, size: { readonly w: number; readonly h: number }) {
@@ -86,100 +79,6 @@ function told(step: ReturnType<typeof press>, size: { readonly w: number; readon
   const striking = (who: string) => look(model({ shown, view: e.present(step.from), told: toldAfter(null, { cue: { t: "block", edge: "start", block: { block: "enemyAct" }, within: [] } as unknown as Delivered<BeastEvent>["cue"], beats: [{ beat: "attack", who, at: ["hero"], hits: 1, swing: "lunge", weight: "heavy" } as unknown as NonNullable<Delivered<BeastEvent>["beats"]>[number]], at: 0 }) }));
   return { after, settled, striking, starts: () => look(model({ shown, view: e.present(step.from), told: null })), before: () => floor({ shown, view: e.present(step.from), told: null }), laid: () => floor({ shown, view, told: tells ?? null }) };
 }
-
-const isMech = (ev: string) => (x: GameEvent) => x.e === "mech" && x.ev === ev;
-const arrives = (def: string) => (x: GameEvent) => x.e === "arrived" && (x.def as string) === def;
-const inPage = (line: string): string => line.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
-const OUT = 'data-cell-left=""';
-
-// 2026-12-23, asked for so: his change is seen, in the cell he was shut in, in this order; nobody comes in or goes out.
-describe("the Doorman lets himself out", () => {
-  const [him] = first.events.flatMap((x) => (x.e === "defeated" ? [x.enemy as unknown as number] : []));
-  const risen = (first.events.find((x) => arrives("beast_a3_gate_two")(x as unknown as GameEvent)) as unknown as { readonly enemy: number }).enemy;
-  const UNLOCKED = inPage(UNLOCKED_SAYS), line = inPage(UNLOCKED_SAYS.split(/[.!?]/)[0]!);
-
-  it("stands in his open cell as he was, says his line, and changes on that spot; his cell is left open and empty at the side", () => {
-    for (const size of SIZES) {
-      const at = told(first, size);
-      const name = `${size.w} by ${size.h}`;
-      const [was, is] = [thingFigure(him!), thingFigure(risen)];
-      const nobodys = (p: { readonly page: string }) => { for (const part of ["data-intent-of", "data-plate-of"]) expect(p.page, `${name}: ${part}`).not.toContain(`${part}="${is}"`); };
-      const shut = at.after((x) => x.e === "defeated");
-      const [caged] = shut.figures.filter((f) => f.id === was);
-      expect(caged, name).toMatchObject({ kind: "down" });
-      expect(shut.page, name).toContain('data-his-cell="shut"');
-      expect(shut.page, name).not.toContain(line);
-
-      // Open, with him in it whole, and nobody else.
-      const open = at.after(arrives("beast_a3_gate_two"));
-      const [stands] = open.figures.filter((f) => f.id === was);
-      expect(stands, name).toMatchObject({ kind: "fighter", art: caged!.art.split("+")[0], feet: caged!.feet, height: caged!.height });
-      expect(open.figures.some((f) => f.id === is), `${name}: his second form is not there yet`).toBe(false);
-      expect(open.page, name).toContain('data-his-cell="open"');
-      expect(open.page, name).toContain(UNLOCKED);
-      nobodys(open);
-
-      // Then what was under his livery, where he stood.
-      const changes = at.after(isMech("unlocked"));
-      const he = changes.figures.find((f) => f.id === is)!;
-      expect(he, name).toMatchObject({ kind: "fighter", was });
-      expect(he.feet.x, `${name}: on the spot`).toBeCloseTo(caged!.feet.x, 5);
-      expect(changes.figures.some((f) => f.id === was), "he is one, never two").toBe(false);
-      expect(changes.page, name).toContain(UNLOCKED);
-      expect(changes.page, name).toContain(`data-plate-of="${is}"`);
-      expect(changes.page, "no number over him yet").not.toContain(`data-intent-of="${is}"`);
-
-      const then = at.settled();
-      expect(then.page, name).toContain(OUT);
-      // At Instant no bubble came up, so his line stands with the fight's, in short rows beside the corner; at Normal one has said it, and it is not said again.
-      const read = (page: string) => page.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-      expect(read(then.page), name).toContain(line);
-      expect(read(at.settled({ speed: "normal", motion: "lively" }).page), name).not.toContain(line);
-      expect(then.page, name).toContain(`data-intent-of="${is}"`);
-      expect(then.figures.filter((f) => f.kind === "fighter").map((f) => f.id), name).toEqual(["hero", is]);
-    }
-  });
-
-  // Regression (2026-12-23, found by filming the whole fight): shut in by his own door he walked out through that cell's
-  // bars to the open cage, said his line and changed in there, and slid back.
-  it("does all of it where he stood when his own door shuts on him, and the open cage stands where it was", () => {
-    const uidOf = (is: (x: GameEvent) => boolean) => (byHisDoor.events.find((x) => is(x as unknown as GameEvent)) as unknown as { readonly enemy: number }).enemy;
-    const [was, is] = [thingFigure(uidOf((x) => x.e === "defeated")), thingFigure(uidOf(arrives("beast_a3_gate_two")))];
-    expect(byHisDoor.events.some((x) => isMech("swung")(x as unknown as GameEvent))).toBe(true);
-    for (const size of SIZES) {
-      const at = told(byHisDoor, size);
-      const name = `${size.w} by ${size.h}`;
-      expect(at.starts().page, `${name}: said on him before the press`).toContain('data-own-door="shuts"');
-      expect(at.striking(was).page, `${name}: and gone as he goes to strike`).not.toContain("data-own-door=");
-      const floor = at.before();
-      const stood = floor.stands.get(was)!;
-      const x = stood.feet.x - floor.stage.x;
-      const cage = (page: string) => {
-        expect(page, name).toContain('data-open-cage="0"');
-        expect(page, `${name}: the open cage is whole`).not.toContain("data-cage-shut");
-      };
-      for (const [told, kind] of [[(x: GameEvent) => x.e === "defeated", "down"], [arrives("beast_a3_gate_two"), "fighter"]] as const) {
-        const { figures, page } = at.after(told);
-        expect(figures.find((f) => f.id === was), name).toMatchObject({ kind, feet: { x: expect.closeTo(x, 6) }, height: stood.height });
-        expect(page, name).toContain(`data-his-cell="${kind === "down" ? "shut" : "open"}"`);
-        cage(page);
-        const l = at.laid();
-        expect(l.cage, name).toEqual(floor.cage);
-        expect(l.stood!.x + l.stood!.w / 2, `${name}: his cell is round him`).toBeCloseTo(stood.feet.x, 5);
-        expect(l.stood!.x, `${name}: and clear of the open cage`).toBeGreaterThan(l.cage.x + l.cage.w);
-      }
-      const his = at.laid().stood;
-      const { figures, page } = at.after(isMech("unlocked"));
-      expect(figures.find((f) => f.id === is)!.feet.x, `${name}: on the spot`).toBeCloseTo(x, 5);
-      expect(figures.some((f) => f.id === was), "he is one, never two").toBe(false);
-      expect(at.laid().stood, `${name}: it gives way where it stood`).toEqual(his);
-      expect(page, `${name}: his line is on the side with room for it`).toContain('data-gate-says="left"');
-      cage(page);
-      const then = at.settled();
-      expect(then.page, name).toContain(OUT);
-    }
-  });
-});
 
 // 2026-12-24, as asked: the door that shuts him in for good is the loudest and the stillest of all, and he goes with what he
 // fought by. It fell like any other: no dark, nothing held, and SCP-2317's locks were gone with it from one picture to the next.

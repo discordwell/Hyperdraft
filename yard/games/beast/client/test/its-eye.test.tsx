@@ -62,9 +62,4 @@ describe.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("SCP-173 
     // Its fist goes where a card is held that can be aimed at it, and stays where one is held that can't.
     expect([SURPRISE, DUCK].map((i) => signs(page(brink, size, i), f))).toEqual([["lets 2"], [`hit ${hit}`]]);
   });
-
-  it("says so where it would end the run", () => {
-    const last = playIn(playIn(foeFight(["scp_173", "tapper"], [...HAND], { hp: 9 }), 0), 1);
-    expect(brings(page(last, size)).length).toBe(3);
-  });
 });

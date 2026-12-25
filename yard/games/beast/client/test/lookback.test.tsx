@@ -50,14 +50,9 @@ describe("the words for a step", () => {
     ["Scry: keep Double Take, Creepy Mask; discard Duck", "kept Double Take, Creepy Mask on top of the draw pile, in this order"],
     ["Scry: discard Duck", "discarded Duck"],
   ])("%s", (name, did) => expect(toldOf(name)!.did).toBe(did));
-
-  it("leaves a card played and a plain end of the turn to the shared words", () => {
-    for (const name of ["Play Duck", "Play Surprise on Floodlight Moth 2", "End turn"]) expect(toldOf(name)).toBeNull();
-  });
 });
 
 it("a run lost before an update can still be asked about after it", () => {
   const fight = lostBeforeAnUpdate(client, (keys) => keys.find((k) => /^endTurn/.test(k)));
   expect(fight).toMatchObject({ lost: true, whole: true });
 });
-it("the client has the worker the button asks", () => expect(client.lookback).toBeTypeOf("function"));

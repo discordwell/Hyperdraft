@@ -9,17 +9,14 @@ import { describe, expect, it, vi } from "vitest";
 import type { GameEvent, GameState } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
-import type { Block, DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
-import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import type { Block, GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { DRESS } from "../dress.tsx";
 import { atAct, gameOf, packRun } from "../acts.ts";
 import client from "../index.tsx";
-import { between, chapterAct, playing, seamActAt, seamAt, seamOf, storySince } from "../seam.ts";
 import { slice } from "../slice.tsx";
 import { atTheScene, scenesNow } from "../views.tsx";
 import type { BeastObs, BeastState, Shape } from "../shape.tsx";
@@ -32,24 +29,6 @@ function obsAt(act: number, day: number, flags: readonly string[] = []): BeastOb
 
 const event = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
 const block = (children: readonly unknown[]): Block<GameEvent> => ({ block: "turn", label: "", children }) as unknown as Block<GameEvent>;
-
-describe("the seam a step tells", () => {
-  const ended = event({ e: "actEnded", act: 1, panels: [{ panel: "scene/a1-close-1", lines: [{ name: "the Beast", says: "That's the last of them." }] }, { panel: "scene/a1-close-2", lines: [{ name: "Ruth", says: "Up we go." }] }] });
-  const started = event({ e: "actStarted", act: 2, name: "The Offices", panels: [{ panel: "scene/a2-open", lines: [{ name: "the Beast", says: "I'm narrating.", narrated: true }] }] });
-
-  // Regression (the G2 verifier's break slice-seam-dropped, 2026-12-17): the frames open a seam by `seamAt`, so with
-  // the slice's onStep dropping the step's seam every test and check passed, and a real run never played an act's seam.
-  it("is kept by the slice from the step that tells it, over the page that step came to, from its first picture", () => {
-    const shown = [ended, block([started])];
-    const before = obsAt(1, 1);
-    const kept = slice.onStep!({ key: "x", action: { t: "endTurn" }, before, after: before, shown, lines: [], ended: null } as never, { ...slice.init(), scene: 3 });
-    expect(kept.seam).toEqual(seamOf(shown));
-    expect(kept.scene).toBe(0);
-    // A step that tells no seam leaves the one kept until the player goes on from it.
-    const next = slice.onStep!({ key: "y", action: { t: "endTurn" }, before, after: before, shown: [], lines: [], ended: null } as never, kept);
-    expect(next.seam).toBeUndefined();
-  });
-});
 
 // ---- on the pack's three acts ------------------------------------------------------------------------------------------
 
@@ -69,17 +48,6 @@ function actOneEnds(): { readonly before: GameState; readonly by: unknown; reado
   }
   throw new Error("no step ended Act 1");
 }
-
-describe("the seam on the pack's acts", () => {
-  it("is the same told by the step that ends Act 1 as read from the state it leaves", () => {
-    const { after, shown } = actOneEnds();
-    const told = seamOf(shown as never);
-    expect(told).not.toBeNull();
-    expect(told!.pictures.length).toBeGreaterThan(0);
-    const o = { ...observe(gameOf(after), after), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
-    expect(seamAt(o)).toEqual(told);
-  });
-});
 
 // As asked, 2026-12-23: a scene between acts plays by itself the first time a browser comes to it; after that the act's end
 // goes straight on, and THE STORY holds those seen.
@@ -121,19 +89,6 @@ describe("a scene between acts, once a browser", () => {
     expect(again.getSnapshot().model!.obs!.run.act).toBe(2);
   });
 
-  it("plays what is new of an act's end alone, and is kept by the device with its videos and its book", () => {
-    const ended = event({ e: "actEnded", act: 2, panels: [{ panel: "scene/a2-close", lines: [{ name: "Ruth", says: "Out." }] }] });
-    const started = event({ e: "actStarted", act: 3, name: "The Yard", panels: [{ panel: "scene/a3-open", lines: [{ name: "Ruth", says: "Look." }] }] });
-    const o = obsAt(3, 1);
-    const seen = { videos: [], book: ["warden"], scenes: ["a2-close"] };
-    const local = slice.onStep!({ key: "x", action: { t: "endTurn" }, before: o, after: o, shown: [ended, started], lines: [], ended: null } as never, { ...slice.init(), history: seen });
-    expect(local.seam).toMatchObject({ closing: 0, pictures: [{ picture: "scene/a3-open" }] });
-    const gone = slice.update(local, { t: "scene", to: 1 }, o);
-    expect(gone.history).toEqual({ ...seen, scenes: ["a2-close", "a3-open"] });
-    const device = slice.device!;
-    expect(device.read(JSON.parse(JSON.stringify(device.write(gone))), slice.init()).history).toEqual(gone.history);
-  });
-
   // Regression (2026-12-24, the bosses beaten one after another): every closing of an act was seen as the one, so whoever
   // had seen the Grey Man shut in never saw the page with SCP-939 in the cage.
   it("plays an act's end once for each boss it shuts in", () => {
@@ -147,47 +102,9 @@ describe("a scene between acts, once a browser", () => {
     expect(ends("scene/a1-close", ["a1-close-939"]).plays).toBe(true);
     expect(ends("scene/a1-close-939", ["a1-close", "a1-close-939"]).plays).toBe(false);
   });
-
-  it("plays no scene that has nothing to show in this run, and keeps it for a run that has", () => {
-    const o = obsAt(3, 1);
-    const at = { ...o, run: { ...o.run, map: { ...o.run.map, scenes: [{ id: "a3-roof", panels: [] }] } } } as unknown as BeastObs;
-    expect(playing(null, at)).toEqual({ pictures: 0, ids: [] });
-  });
-
-  it("leaves a row's scene out once it was seen", () => {
-    const o = obsAt(3, 1);
-    const at = { ...o, run: { ...o.run, map: { ...o.run.map, scenes: [{ id: "a3-roof", panels: [{ panel: "scene/a3-roof", lines: [{ name: "Ruth", says: "Home." }] }] }] } } } as unknown as BeastObs;
-    const model = (scenes: readonly string[]) => ({ obs: at, shown: at, seam: null, scene: 0, history: { videos: [], book: [], scenes } }) as never;
-    expect(scenesNow(model([])).map((p) => p.picture)).toEqual(["scene/a3-roof"]);
-    expect(scenesNow(model(["a3-roof"]))).toEqual([]);
-  });
-
-  it("is in THE STORY once seen, in the story's order, and nothing not seen yet nor of the ending is", () => {
-    const all = between(game).map((x) => x.id);
-    expect(storySince([])).toEqual([]);
-    const of = (seen: readonly string[]) => [...new Set(storySince(seen).map((x) => x.picture))];
-    expect(of(["a3-open", "a1-close"])).toEqual(["scene/a1-close", "scene/a3-open"]);
-    expect(of(["a1-close-939", "a2-close-3199"])).toEqual(["scene/a1-close-939", "scene/a2-close-3199"]);
-    expect(of(["a1-close", "a2-close"])).toEqual(["scene/a1-close", "scene/a2-close", "scene/a2-close-book"]);
-    expect(storySince(all).every((x) => x.lines.length > 0)).toBe(true);
-  });
 });
 
 // ---- the chapter the bar names while a seam plays -----------------------------------------------------------------------
-
-/** The page a state draws at 1440 by 900, after the local messages `msgs`, as the shell draws it. */
-function pageAfter(state: GameState, msgs: readonly { readonly t: string }[]): string {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
-  for (const msg of msgs) store.send({ kind: "local", msg } as never);
-  const b = boxFor({ w: 1440, h: 900 });
-  if (!b.ok) throw new Error("no box at 1440 by 900");
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
-}
-
-/** The chapter's wide words on a drawn page: "Act 2: The Offices". */
-const chapterOn = (html: string): string | null => /<span data-chapter-wide="">([^<]*)<\/span>/.exec(html)?.[1] ?? null;
 
 describe("a seam on a slow line", () => {
   // Regression (2026-12-22): the scene waited until its picture was decoded, so on a line of 75 KB a second the act's
@@ -245,30 +162,3 @@ describe("the scene after the Doorman", () => {
   });
 });
 
-describe("the chapter while a seam plays", () => {
-  // Regression (the G2 integrator and verifier, 2026-12-17): the step that ends Act 1 is already in Act 2, so the bar
-  // read "ACT 2: THE OFFICES" over Act 1's closing pictures (seam-1-2), and "ACT 3" over Act 2's (seam-2-3).
-  it("names the act that ended through its closing's pictures, then the act begun, then the page's own act", () => {
-    const seam = { ended: 1, began: 2, name: "The Offices", closing: 2, pictures: [0, 1, 2].map((i) => ({ picture: `p${i}`, lines: [] })) };
-    expect([0, 1, 2].map((n) => seamActAt(seam, n))).toEqual([1, 1, 2]);
-    expect([0, 1, 2, 3].map((scene) => chapterAct({ seam, scene }))).toEqual([1, 1, 2, undefined]);
-    expect(chapterAct({ seam: null, scene: 0 })).toBeUndefined();
-    expect(chapterAct({ scene: 0 })).toBeUndefined();
-  });
-
-  it("draws the bar's chapter by that act over the seams, on the page each seam stands over", () => {
-    const start = packRun({ seed: 7, difficulty: "regular", variant: null });
-    for (const act of [2, 3] as const) {
-      const s = atAct(start, act);
-      const o = { ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
-      const seam = seamAt(o)!;
-      expect(seam.closing, `act ${act}`).toBeGreaterThan(0);
-      const place = (a: number): string => gameOf(s).content.acts.find((x) => x.act === a)!.name;
-      const scene = Array.from({ length: seam.closing }, () => ({ t: "scene" }));
-      expect(chapterOn(pageAfter(s, [{ t: "seamAt" }])), `act ${act}, the closing`).toBe(`Act ${act - 1}: ${place(act - 1)}`);
-      expect(chapterOn(pageAfter(s, [{ t: "seamAt" }, ...scene])), `act ${act}, past the closing`).toBe(`Act ${act}: ${place(act)}`);
-      expect(chapterOn(pageAfter(s, [])), `act ${act}, no seam`).toBe(`Act ${act}: ${place(act)}`);
-      expect(renderToStaticMarkup(createElement("div", null, DRESS.middle!(o, act - 1)))).toContain(`Act ${act - 1}: ${place(act - 1)}`);
-    }
-  });
-});

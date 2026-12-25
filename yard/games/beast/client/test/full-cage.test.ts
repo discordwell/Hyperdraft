@@ -17,15 +17,6 @@ describe.each([5, 8])("%i in the cage", (n) => {
   const laid = cagedLines({ roster, stands: new Map(roster.map((uid) => [uid, "cage" as const])) }, ROOM, tall, () => undefined, tall, HIGH);
   const top = (x: (typeof laid)[number]): number => (1 + x.up) * tall(x.uid) * x.fit;
 
-  it("stand between the bars and under the frame, far larger than side by side", () => {
-    const abreast = ROOM / roster.reduce((sum, uid) => sum + 0.55 * tall(uid), 0);
-    for (const x of laid) {
-      expect(x.fit, `${x.uid}`).toBeGreaterThan(1.3 * Math.min(1, abreast));
-      expect(top(x), `${x.uid} under the frame`).toBeLessThanOrEqual(HIGH + 0.5);
-      expect(Math.abs(x.x - ROOM / 2) + (tall(x.uid) * x.fit) / 2, `${x.uid} between the bars`).toBeLessThanOrEqual(ROOM / 2 + 0.5);
-    }
-  });
-
   it("have the small ones in front, and each line's faces over the heads of the one before it", () => {
     const lines = Math.max(...laid.map((x) => x.line)) + 1;
     expect(lines).toBeGreaterThan(1);

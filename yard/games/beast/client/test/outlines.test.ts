@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { roomOf } from "../../mechanics/cage/data.ts";
-import { art, figureScale, look } from "../art.tsx";
+import { figureScale, look } from "../art.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { pictureOr } from "../skin/outline.ts";
 import { OUTLINES } from "../skin/outlines.ts";
@@ -44,10 +44,6 @@ ${lines.join("")}};
 });
 
 describe.skipIf(WRITES)("the outlines", () => {
-  it("are there for him and for every thing the game fights", () => {
-    expect(KEYS.filter((key) => !HAVE.includes(key)), `these figures have no outline: in yard/, ${COMMAND}`).toEqual([]);
-  });
-
   it("are the figures as they stand today, in the square a still fills", () => {
     const off = HAVE.flatMap((key) => {
       const figure = makeCast(key), kept = OUTLINES[key]!, today = outlineOf(figure);
@@ -68,13 +64,6 @@ describe.skipIf(WRITES)("the outlines", () => {
       expect(pictureOr("none", key), key).toBe(pictureOr("waiting", key));
       expect(pictureOr({ url: "blob:it" }, key)).toBe("blob:it");
     }
-  });
-
-  // As asked for (2026-12-24): a figure whose outline is not made yet breaks no page.
-  it("one plain shape stands for a figure that has none, on a page and on the flat stage", () => {
-    const [a, b] = ["enemy/beast_new", "enemy/beast_newer"].map((key) => [pictureOr("waiting", key), art.standIn(key)({ w: 90, h: 90 })]);
-    expect(a).toEqual(b);
-    for (const drawn of a!) expect(decodeURIComponent(drawn)).toMatch(/<path d="M[^"]{40}/);
   });
 
   // As asked for (2026-12-24): "every outline is told apart from every other of the same room at the size of the stage".

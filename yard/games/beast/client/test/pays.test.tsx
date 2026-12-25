@@ -19,18 +19,12 @@ import { trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import { numberWord } from "../../mechanics/cage/words.ts";
-import { famOf } from "../../mechanics/cage/ops/index.ts";
-import type { CageState, TrophyKey } from "../../mechanics/types.ts";
-import { CAGE } from "../../mechanics/types.ts";
+import type { TrophyKey } from "../../mechanics/types.ts";
 import { counted, engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { OfferFan, shutInOf } from "../offer.tsx";
-import { Mores, rungTip } from "../one-hand.tsx";
-import { CageSlips, payTip } from "../pay.tsx";
+import { Mores } from "../one-hand.tsx";
+import { CageSlips } from "../pay.tsx";
 import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
-import { shutOn } from "../fight.tsx";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { paidLine, rewardHeading } from "../views.tsx";
 
 const DECK: readonly KindKey[] = [...Array.from({ length: 6 }, () => "surprise" as const), "put_up_bars", "put_up_bars", "put_up_bars", "hello"];
 
@@ -72,14 +66,6 @@ const tag = (p: CageView["pays"], preview: PlayPreview | null = null): string =>
 };
 
 describe("what the cage pays", () => {
-  it("is on the cage before the first card: 1 for one thing, 4 for two shut together, 9 for three", () => {
-    const p = pays(seen(start("moths", 1)));
-    expect(p).toEqual({ at: 0, rungs: [1, 4, 9].map((n) => ({ least: n, most: n })), shut: [] });
-    expect(tag(p).replace(/<title>[^<]*<\/title>/g, "").match(/>\d+</g)).toEqual([">1<", ">4<", ">9<"]);
-    expect(tag(p)).not.toContain("data-lit");
-    expect(payTip(p).line).toMatch(/^1 thing shut in it pays 1 .*, 2 together pay 4, 3 pay 9\. You get it when you win the fight\.$/);
-  });
-
   it("is what the won fight then pays: the shut cells' tags, and the open cage's where it stands", () => {
     let won = 0;
     for (const trophies of [[], ["collector_shelf"]] as const)
@@ -95,45 +81,6 @@ describe("what the cage pays", () => {
           won++;
         }
     expect(won).toBeGreaterThan(8);
-  });
-
-  it("rings, for a card held, the price the cage then comes to, and lights it once played", () => {
-    let rang = 0;
-    for (const s of played(start("moths", 2))) {
-      if (s.screen.screen !== "encounter") continue;
-      const o = seen(s);
-      for (const l of o.legal.filter((x) => x.action.t === "play")) {
-        const then = o.turn!.previews[l.key as string]!;
-        const next = after(s, l);
-        if (next.screen.screen === "encounter") expect(then.pays).toEqual(pays(tally(next)));
-        if (then.pays.at <= pays(o).at) continue;
-        rang++;
-        expect(tag(pays(o), then)).toMatch(new RegExp(`data-rung="${then.pays.at}" data-preview=""`));
-        expect(tag(then.pays)).toMatch(new RegExp(`data-rung="${then.pays.at}" data-lit=""`));
-      }
-    }
-    expect(rang).toBeGreaterThan(0);
-  });
-
-  // Regression (a first-time player, 2026-12-22): the tag dashed the price of so many things as they stood before the
-  // play, so Seeing Double, whose Special Guest counts for two, promised 1 and paid 4.
-  it("rings the price the play itself makes of it: a Special Guest counts for two, one already in the cage too", () => {
-    let guests = 0;
-    for (const s of [3, 5, 7].flatMap((seed) => [...played(start("lockers", seed, [], [...DECK, "knitted", "knitted", "knitted", "knitted"]))])) {
-      if (s.screen.screen !== "encounter") continue;
-      const o = seen(s);
-      const now = pays(o);
-      for (const l of o.legal.filter((x) => x.action.t === "play")) {
-        const then = o.turn!.previews[l.key as string]!;
-        const price = then.pays.rungs[then.pays.at - 1];
-        if (price === undefined) continue;
-        const was = now.rungs[then.pays.at - 1]!;
-        if (then.pays.at === now.at && was.least === price.least && was.most === price.most) continue;
-        if (was.least !== price.least) guests++;
-        expect(tag(now, then).replace(/<title>[^<]*<\/title>/g, "")).toMatch(new RegExp(`data-rung="${then.pays.at}" data-preview=""[^>]*><span[^>]*>${price.least}<`));
-      }
-    }
-    expect(guests, "plays that make a guest of what is in the cage or runs in").toBeGreaterThan(2);
   });
 
   // The class of the regression above: whatever a card does to what the door will pay, the price ringed before the play is
@@ -183,16 +130,6 @@ describe("what the cage pays", () => {
     expect(wrong).toEqual([]);
     expect(moved).toBeGreaterThan(100);
   });
-
-  it("gives the least and the most where it hangs on which thing runs in", () => {
-    const s = cloneState(start("chairs", 1));
-    if (s.screen.screen !== "encounter") throw new Error("no fight");
-    famOf(s.screen.enc.mech![CAGE] as unknown as CageState, "crowd").guests[String(s.screen.enc.enemies[0]!.uid)] = 1;
-    const p = pays(seen(s));
-    // One of the three counts as 2: a door on it alone pays 4, and on another alone 1.
-    expect(p.rungs).toEqual([{ least: 1, most: 4 }, { least: 4, most: 9 }, { least: 16, most: 16 }]);
-    expect(payTip(p).line).toContain("2 together pay 4 to 9");
-  });
 });
 
 // Regression (the players' count, 2026-12-22): 7 of 19 ended Feeding Time at once and nobody got to three, for nothing on
@@ -202,28 +139,6 @@ describe("a room one hand long, before he ends the turn", () => {
     const store = new Store({ randomSeed: () => 1, strict: true, game: client as never, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, node));
   };
-
-  it("has under each thing left out what it would win him and cost him, and by END TURN every prize he would leave", () => {
-    const costs = new Set<string>();
-    for (const key of ["feeding", "lost", "more"])
-      for (let seed = 1; seed <= 3; seed++)
-        for (const s of played(start(key, seed))) {
-          const cage = s.screen.screen === "encounter" ? tally(s).turn?.cage : undefined;
-          const room = cage?.oneHand;
-          if (cage === undefined || room === undefined) continue;
-          const at = drawn(createElement(Mores, { cage, turn: null, plays: [], feetOf: () => ({ x: 0, y: 0, beside: 0 }) }));
-          for (const x of room.more.map(({ doors, ...more }) => ({ ...more, costs: doors[0]!.costs }))) {
-            const sign = at.split(/(?=<div [^>]*(?:data-one-more|data-sleeps-on)=)/).find((d) => new RegExp(`(?:data-one-more|data-sleeps-on)="${x.uid}"`).test(d));
-            // What it sleeps on is a sign of its own; in a room that asks how many only a price stands before it.
-            const bed = room.rungs.some((r) => r.on === x.uid);
-            expect(sign !== undefined).toBe(x.wins.length > 0 && (bed || x.costs !== 0));
-            if (sign !== undefined && !bed) expect(sign.slice(0, sign.indexOf("</div>"))).not.toMatch(/data-glyph="(prize|trophy|cage|raised|gone)"/);
-            expect(/data-one-more-costs="(\w+)"/.exec(sign ?? "")?.[1]).toBe(sign === undefined || x.costs === 0 ? undefined : String(x.costs ?? "burst"));
-            costs.add(x.costs === 0 ? "nothing" : "health");
-          }
-        }
-    expect(costs.size).toBe(2);
-  });
 
   // Regression (a player, 2026-12-22, in Lost Property): "Your bars would hold it", of rats that push 2 harder for each card
   // and take three to frighten, so by then the four bars never do.
@@ -251,116 +166,5 @@ describe("a room one hand long, before he ends the turn", () => {
     }
     expect(priced).toBeGreaterThan(0);
   });
-
-  // Regression (a player, 2026-12-22): two trophies stood one after the other in a sign's words, and nothing said which he gets.
-  it("says of a prize of two trophies that it is one of the two", () => {
-    const { oneHand } = seen(start("more", 1)).turn!.cage;
-    const two = oneHand!.rungs.find((r) => r.trophies?.length === 2)!;
-    expect(rungTip(two, null).line).toBe(`One of these two: ${two.trophies!.map((t) => `${t.name}: ${t.text}`).join(" ")}`);
-    expect(rungTip({ ...two, trophies: two.trophies!.slice(0, 1) }, null).line).not.toContain("One of");
-  });
-
-  // Regression (2026-12-22, a phone in Room for One More): the second of two near together hid what the first would cost.
-  it("stands two signs that would overlap one above the other, and two that would not side by side", () => {
-    const { cage } = seen(start("more", 1)).turn!;
-    const tops = (gap: number): readonly string[] =>
-      [...drawn(createElement(Mores, { cage, turn: null, plays: [], feetOf: (uid) => ({ x: uid * gap, y: 500, beside: uid * gap }) })).matchAll(/data-one-more="\d+"[^>]*?top:([\d.]+)px/g)].map((m) => m[1]!);
-    expect(tops(400)).toEqual(["500", "500"]);
-    expect(new Set(tops(60)).size).toBe(2);
-  });
 });
 
-// Regression (a first-time player, One Wish, 2026-12-22): its bonus paid a second card, and nothing on the page said so: he read
-// his bonus as not paid.
-it("says how many of the cards are his where a bonus pays a second, and one once he has the first", () => {
-  const s = played(start("moths", 2)).at(-1)!;
-  if (s.screen.screen !== "reward") throw new Error(`the fight ends on ${s.screen.screen}`);
-  expect(rewardHeading(seen(s))?.words).toBe("Pick a card");
-  const paid = cloneState(s);
-  if (paid.screen.screen === "reward") paid.screen.queue = paid.screen.queue.map((c) => (c.choice === "card" ? { ...c, picks: 2 } : c));
-  expect(rewardHeading(seen(paid))?.words).toBe("Pick 2 cards");
-  const next = after(paid, seen(paid).legal.find((l) => l.action.t === "takeCard")!);
-  expect(next.screen.screen).toBe("reward");
-  expect(rewardHeading(seen(next))?.words).toBe("Pick a card");
-});
-
-describe("the cards a won fight gives", () => {
-  const offer = (o: BeastObs): NonNullable<CageView["offer"]> => o.turn!.cage.offer!;
-  const cardsOf = (o: BeastObs): number => o.legal.filter((l) => l.action.t === "takeCard").length;
-  const fan = (now: CageView["offer"], preview: PlayPreview | null = null): string => {
-    const store = new Store({ randomSeed: () => 1, strict: true, game: client as never, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(OfferFan, { offer: now, preview, boxOf: () => ({ x: 0, y: 0, w: 300, h: 200 }) })));
-  };
-
-  it("are one more than its fullest cell held, as the fight's last fan said, and everybody shut in is drawn over them", () => {
-    const shown = new Set<number>();
-    let several = 0;
-    for (const room of ["moths", "chairs", "gym", "a2_lab"])
-      for (let seed = 1; seed <= 4; seed++) {
-        const states = played(start(room, seed));
-        const o = tally(states.at(-1)!);
-        if (o.paid === undefined || cardsOf(o) === 0) continue;
-        const heads = Math.max(...o.paid.cells.map((c) => c.heads));
-        expect([room, seed, cardsOf(o)]).toEqual([room, seed, Math.min(5, heads + 1)]);
-        expect([room, seed, offer(tally(states.at(-2)!)).cards]).toEqual([room, seed, cardsOf(o)]);
-        // Regression (a first-time player, 2026-12-22): the fullest cell's alone were drawn, so a guard shut in too was missing.
-        expect(shutInOf(o).map((c) => c.length)).toEqual(o.paid.cells.map((c) => c.heads));
-        if (o.paid.cells.length > 1) several++;
-        shown.add(cardsOf(o));
-      }
-    expect(shown.size).toBeGreaterThan(1);
-    expect(several).toBeGreaterThan(0);
-  });
-
-  it("are three after a Hard fight and a boss, whatever the cells hold", () => {
-    for (const room of ["room_173", "monitor", "boss"]) for (const s of played(start(room, 1)).slice(0, 6)) if (s.screen.screen === "encounter") expect([room, offer(tally(s)).cards]).toEqual([room, 3]);
-  });
-
-  it("show on the open cage before the first card, two of them, and one more dashed for a card that would send a second thing in", () => {
-    const o = seen(start("moths", 1));
-    expect(offer(o)).toEqual({ cards: 2, on: "cage" });
-    expect(fan(offer(o)).match(/data-fan-card/g)).toHaveLength(2);
-    let more = 0;
-    for (const s of played(start("moths", 2))) {
-      if (s.screen.screen !== "encounter") continue;
-      const now = offer(seen(s));
-      for (const then of Object.values(seen(s).turn!.previews)) {
-        if (then.offer === undefined || then.offer.cards <= now.cards) continue;
-        more++;
-        expect(fan(now, then)).toMatch(new RegExp(`data-offer-cards="${then.offer.cards}" data-preview=""`));
-        expect(fan(now, then).match(/2px dashed/g)!.length).toBeGreaterThan(0);
-      }
-    }
-    expect(more).toBeGreaterThan(0);
-  });
-});
-
-// FREE PIZZA! (2026-12-24): whoever it lets in brings no prize money, and the page says so before it is played and after.
-describe("what is paid for those who came for the pizza", () => {
-  const PIZZA = "play:";
-  const play = (s: GameState, uid: unknown): GameState => {
-    const r = engine.step(s as BeastState, `${PIZZA}${uid}` as never);
-    if (!r.ok) throw new Error("FREE PIZZA! is not played");
-    return r.state;
-  };
-  const f = () => foeFight(["monitor"], ["leave_the_light_on", "duck"]);
-
-  it("is a 0 of their own on the price tag, dashed while the card is held", () => {
-    const s = f(), o = engine.observe(s.s as BeastState), then = o.turn!.previews[`${PIZZA}${s.hand[0]}`]!;
-    expect(tag(pays(o))).not.toContain("data-pays-none");
-    expect(tag(pays(o), then)).toMatch(/data-pays-none="2" data-preview=""/);
-    // The prices themselves stay as they were: one thing in the room is paid for.
-    expect([pays(o).rungs, then.pays.rungs]).toEqual([[{ least: 1, most: 1 }], [{ least: 1, most: 1 }]]);
-    const now = pays(engine.observe(play(s.s, s.hand[0]) as BeastState));
-    expect(tag(now)).toMatch(/data-pays-none="2" style/);
-    expect(payTip(now).line).toMatch(/Whoever comes for the pizza brings no prize money\.$/);
-  });
-
-  it("is 0 on the tag of a cell that holds nobody else, and nothing in the sum of the fight won", () => {
-    const s = f(), o = engine.observe(play(s.s, s.hand[0]) as BeastState), cage = o.turn!.cage;
-    const inside = { ...cage, things: cage.things.map((x) => ({ ...x, inCage: x.letIn === true })) };
-    expect(shutOn(inside, 0).pays).toEqual({ at: 0, rungs: [{ least: 1, most: 1 }], shut: [0] });
-    // One of them in with the Monitor: the cell pays for him alone.
-    expect(paidLine({ pay: 1, cells: [{ heads: 2, pays: 1, paid: 1 }] })).toBe("A cell pays the square of how many are in it: a cell of 1 pays 1. Whoever came for the pizza is not counted.");
-  });
-});

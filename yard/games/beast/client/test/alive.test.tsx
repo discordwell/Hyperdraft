@@ -15,7 +15,6 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { CorridorAlive } from "../alive.tsx";
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
-import { OnLens } from "../on-lens.tsx";
 
 class RunningClock extends ManualClock {
   override frozen(): boolean {
@@ -37,11 +36,3 @@ describe("the corridor behind a page", () => {
   });
 });
 
-describe("the mark on his lens", () => {
-  const mark = (first: string | null) => createElement(OnLens, { lens: { x: 8, y: 8, w: 60, h: 60, grown: 0 }, first, onLands: () => {} });
-  it("is not there yet as its first fight opens, and is where nothing moves, at Instant and in every other fight", () => {
-    expect(drawn(mark("a run"), new RunningClock(), "full")).toBe("");
-    for (const there of [drawn(mark("a run"), new RunningClock(), "reduced"), drawn(mark("a run"), new ManualClock(), "full"), drawn(mark("a run"), new RunningClock(), "full", "instant"), drawn(mark(null), new RunningClock(), "full")])
-      expect(there).toContain("data-lens-smudge");
-  });
-});

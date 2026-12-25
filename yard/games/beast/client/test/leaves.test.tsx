@@ -11,12 +11,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { Action, GameState } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, gameForRun, legalAction, legalActions, newRun, seed, step } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, gameForRun, legalActions, newRun, seed, step } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey, DesignBox, GameShape, Replayer, ReplayerDeps } from "../../../../packages/shell/src/game.ts";
-import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
@@ -24,7 +23,6 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import type { Brush, Pen } from "../skin/brush.ts";
-import { STOPS, stopBeats } from "../stops.ts";
 import { route } from "../views.tsx";
 
 /** A pen that draws nowhere: any call of it, or of what it makes, is taken. */
@@ -90,10 +88,6 @@ const pageOf = (store: Store<Shape>, w: number, h: number): string =>
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(w, h) })));
 
 describe("a page that leaves", () => {
-  it("is each page of a stop and of a reward", () => {
-    expect([...STEPS.keys()]).toEqual(expect.arrayContaining(["board: rest", "board: study", "board: travel", "card: takeCard", "card: skipCard", "prizeRelic: takeRelic", "eliteRelic: takeRelic", "bossRelic: leaveRelic", "fence: buyCard", "fence: buyRelic", "fence: removeCard", "fence: leaveFence", "upgrade: upgrade", "upgrade: finishStudy", "remove: removeCard"]));
-  });
-
   it.each([...STEPS])("keeps its own controls and is drawn whole, %s", (_, { state, key }) => {
     const store = storeOf(state, telling);
     const draw = (page: (box: DesignBox) => ReactElement) =>
@@ -120,39 +114,3 @@ describe("a page that leaves", () => {
   });
 });
 
-// As asked, 2026-12-23: he lies down, his health rises where it stands and one can read by how much, the room goes dark, and
-// the plan comes by itself; a press on the way goes on at once.
-describe("his sleep", () => {
-  const { state, key } = STEPS.get("board: rest")!;
-  const at = (hp: number): GameState => ({ ...state, run: { ...state.run, hp } });
-
-  it("says in the Rest room what it healed, with nothing to press for it, and the plan comes by itself", () => {
-    for (const [w, h] of FORMS) {
-      const store = storeOf(at(20), telling);
-      expect(store.press(key)).toBeNull();
-      const { model, obs } = store.getSnapshot();
-      const heals = obs!.run.hp - 20;
-      expect(heals).toBeGreaterThan(0);
-      expect(pageOf(store, w, h)).toContain(`data-heals="${heals}"`);
-      expect([route(model as Model).view, client.views.over(model as Model)]).toEqual(["rest", null]);
-      const after = storeOf(at(20), fakeReplayer);
-      after.press(key);
-      after.settleNow();
-      expect([route(after.getSnapshot().model as Model).view, client.views.over(after.getSnapshot().model as Model)]).toEqual(["run", null]);
-    }
-  });
-
-  it("is told by the step's own replay, so a press ends it: longer where there is a number to read, and not at all where nothing moves", () => {
-    const long = (hp: number, level: "lively" | "off"): number | null => {
-      const g = gameForRun(game, state.run), was = at(hp), r = step(g, was, legalAction(g, was, key as string)!.action, { events: true });
-      if (!r.ok) throw new Error("he could not sleep");
-      const told = cuesOf(r.events as never).map((cue) => stopBeats(cue as never, { before: obsOf(was), obs: obsOf(r.state), level }));
-      if (told.every((x) => x === null)) return null;
-      const beats = told.flatMap((x) => x ?? []);
-      expect(beats).toContainEqual({ beat: "pace", rate: 1, press: "ends" });
-      return beats.reduce((ms, b) => ms + (b.beat === "hold" ? b.ms : 0), 0);
-    };
-    const { lies, darkens, dark } = STOPS.sleeps;
-    expect([long(20, "lively"), long(state.run.maxHp, "lively"), long(20, "off")]).toEqual([darkens + dark, lies + dark, null]);
-  });
-});

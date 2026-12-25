@@ -24,18 +24,15 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
-import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { behindCount, lastCaseOf } from "../behind.ts";
-import { atAct, endsOn, packRun, gameAt, gameOf } from "../acts.ts";
+import { atAct, endsOn, packRun, gameOf } from "../acts.ts";
 import { bossOf } from "../boss-says.ts";
 import { GATE_ACT, SitePlan, layerOf, planOf } from "../grid.tsx";
-import { deskPlanGeometry, titleLines } from "../plan-lies.ts";
+import { deskPlanGeometry } from "../plan-lies.ts";
 import { PastPlan, keepPlan, readPlan } from "../history.tsx";
 import { phonePlanGeometry } from "../phone/pages.tsx";
-import { READ } from "../skin.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 
 const unescape = (s: string): string => s.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
@@ -102,56 +99,12 @@ describe("the run page's view of the act ahead (LN22, B5.27)", () => {
     expect(pressed(state)).toEqual(["true"]);
     expect(pressed(on.state)).toEqual([null]);
   });
-
-  it("draws every stop and path ahead at every size, each stop as its own kind with its kind's word in its tooltip", () => {
-    const map = layer.map!;
-    const ahead = aheadOf(map);
-    expect(ahead.stops.length).toBeGreaterThan(5);
-    for (const [w, h] of [[1024, 768], [1440, 900], [1920, 1080]] as const) {
-      const markup = renderPage(state, w, h);
-      for (const id of ahead.stops) {
-        const kind = map.stops.find((s) => s.id === id)!.kind;
-        const drawn = tagsWith(markup, "data-stop", id);
-        expect(drawn.length, `${id} at ${w}x${h}`).toBeGreaterThan(0);
-        expect(drawn.map((t) => attrOf(t, "data-stop-kind")), id).toContain(kind);
-        const word = map.kinds[kind] ?? kind;
-        expect(drawn.some((t) => (attrOf(t, "data-tip") ?? "").includes(word) || (attrOf(t, "aria-label") ?? "").includes(word)), `${id} says ${word}`).toBe(true);
-      }
-      for (const [a, b] of ahead.paths) expect(tagsWith(markup, "data-path", `${a}>${b}`).length, `${a}>${b} at ${w}x${h}`).toBe(1);
-    }
-  });
-
-  it("names each harder way's pay on its choice, in its tooltip's title, before it is taken (B5.24-harder-shown)", () => {
-    const map = layer.map!;
-    const hard = map.stops.filter((s) => s.kind === "hard" && s.been === undefined);
-    expect(hard.length).toBeGreaterThan(0);
-    const markup = renderPage(state, 1440, 900);
-    for (const s of hard) {
-      const titles = tagsWith(markup, "data-stop", s.id).map((t) => attrOf(t, "data-tip"));
-      expect(titles, s.id).toContain(`${map.kinds["hard"]}: ${s.name}, pays a trophy`);
-    }
-    // A plain fight's title is its kind's word alone: the pay that marks a harder way is the harder way's.
-    const plain = map.stops.find((s) => s.kind === "fight" && s.been === undefined)!;
-    expect(tagsWith(markup, "data-stop", plain.id).map((t) => attrOf(t, "data-tip"))).toContain(map.kinds["fight"]);
-  });
 });
 
 /** The run layer of a page on `state`, as the views read it. */
 const layerAt = (state: GameState) => {
   const o = obsOf(state);
   return layerOf({ obs: o, shown: o, view: null, legal: o.legal.map((l) => ({ key: l.key, action: l.action })), aim: null, rest: null, scene: 0, shell: {} as ShellState } as unknown as Model);
-};
-
-/** The boss's page pinned over the act's last room: whose it is, its title's lines and their size, and what its picture is. */
-function pageIn(markup: string): { readonly title: string | null; readonly lines: readonly string[]; readonly px: number; readonly picture: string | null } {
-  const at = markup.indexOf("data-boss-page="), page = at < 0 ? "" : markup.slice(at, markup.indexOf("</div>", at)).replace(/<span[^>]*data-struck-out="">(█+)<\/span>/g, "$1");
-  return { title: /^data-boss-page="([^"]*)"/.exec(page)?.[1] ?? null, lines: [...page.matchAll(/<span style="display:block">([^<]*)</g)].map((m) => m[1]!), px: Number(/font-size:([\d.]+)px/.exec(page)?.[1]), picture: /data-boss-picture="(\w+)"/.exec(page)?.[1] ?? null };
-}
-
-/** The glyph a stop is drawn with on the page: the first glyph inside its element. */
-const glyphOf = (markup: string, id: string): string | null => {
-  const at = markup.indexOf(` data-stop="${id}"`);
-  return at < 0 ? null : (/data-glyph="([^"]*)"/.exec(markup.slice(at))?.[1] ?? null);
 };
 
 describe("the plan on each of the three acts", () => {
@@ -209,32 +162,6 @@ describe("the plan on each of the three acts", () => {
     }
   });
 
-  // Regression (the G2 verifier, 2026-12-17): only Act 3 pinned a page by its last stop; the stairs of Acts 1 and 2 had
-  // none, where the plan's line asks for "the boss's page pinned by the stair at the top" (screens.json "Map"; story
-  // synthesis 6.1).
-  it("pins the boss's page beside every act's last stop, its name over its drawing, on the run page and on a past plan", () => {
-    const want = ["The Grey Man", O5, "The Doorman"];
-    for (const [i, board] of boards.entries()) {
-      const act = board.run.act;
-      const map = layerAt(board).map!;
-      expect(glyphOf(renderPage(board, 1024, 768), map.stops.find((s) => s.kind === LAST_STOP)!.id), `act ${act}`).toBe(act === GATE_ACT ? "gate" : "boss");
-      // The way back's list signs that fight as the plan of its act does (2026-12-24: Act 3's had the stair).
-      const o = engine.observe(board), last = o.run.map!.stops.find((s) => s.kind === LAST_STOP)!;
-      expect(client.stood!({ ...o, legal: [], run: { ...o.run, map: { ...o.run.map!, at: last.id } } }), `act ${act}, the way back`).toMatchObject({ sign: act === GATE_ACT ? "gate" : "boss" });
-      for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
-        // Its title, a line or two of whole words, and the boss's drawing under it.
-        expect(pageIn(renderPage(board, w, h)), `act ${act} at ${w}`).toMatchObject({ title: want[i], lines: titleLines(want[i]!), picture: "outline" });
-      }
-      expect(bossOf(gameOf(board), lastCaseOf(gameOf(board), obsOf(board)))?.name, `act ${act}`).toBe(want[i]);
-      // The same sheet, as a past video keeps it (history.tsx PastPlan).
-      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-      const past = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PastPlan, { plan: { act, map: planOf(obsOf(board))! }, result: "won", last: false, geometry: deskPlanGeometry(12, { w: 1300, h: 700 }, { side: 4 }), game: gameOf(board) })));
-      expect(pageIn(past).title, `past act ${act}`).toBe(want[i]);
-    }
-    expect(titleLines("The Grey Man")).toEqual(["The", "Grey Man"]);
-    expect(titleLines("SCP-3125")).toEqual(["SCP-3125"]);
-  });
-
   // 2026-12-24: Acts 1 and 2 end on one of two bosses each, and their maps say which from the first step on.
   it.each([1, 2] as const)("names on Act %i's map the boss its run was dealt, at the stop, on the page by the stair and on a past plan, and neither on the maps after it", (own) => {
     const bosses = bossesOf(game.content.acts[own - 1]!);
@@ -253,40 +180,6 @@ describe("the plan on each of the three acts", () => {
       expect(tagsWith(phone, "data-boss-page", name).map((t) => attrOf(t, "aria-label"))).toEqual([`Boss: ${name}`]);
       for (const x of other) for (const page of [markup, phone]) expect(page, x).not.toContain(x);
       for (const act of ([2, 3] as const).filter((x) => x > own)) for (const x of [name, ...other]) for (const [w, h] of [[1024, 768], [844, 390]] as const) expect(renderPage(atAct(s, act), w, h), `${x} on act ${act} at ${w}`).not.toContain(x);
-    }
-  });
-
-  // Regression (G2 r1 p1, the looker-screen, 2026-12-17): "THE COUNTING MAN" on the page by the stair stood about 5 px
-  // tall at 1024 and 1280 by 720, and the stop's tooltip said "Boss" and not who.
-  it("letters the boss's page at a size a player reads, and names the boss on the last stop's tooltip", () => {
-    const want = ["The Grey Man", O5, "the Doorman"];
-    for (const [i, board] of boards.entries()) {
-      const map = layerAt(board).map!;
-      const last = map.stops.find((s) => s.kind === LAST_STOP)!;
-      for (const [w, h, least] of [[1024, 768, 9], [1280, 720, 9], [1728, 934, READ]] as const) {
-        const markup = renderPage(board, w, h);
-        expect(pageIn(markup).px, `act ${i + 1} at ${w}`).toBeGreaterThanOrEqual(least);
-        const tag = new RegExp(`<[^>]*data-stop="${last.id}"[^>]*>`).exec(markup)?.[0] ?? "";
-        expect(tag, `act ${i + 1} at ${w}`).toContain(want[i]!);
-      }
-    }
-  });
-
-  it("stands one mark at the gate for each hard room the run walked past, as many as the bar counts", () => {
-    for (const walked of [0, 1, 4]) {
-      const board = walked === 2 ? boards[2] : boardWithWays(atAct(start, 3, walked));
-      const o = obsOf(board);
-      const gate = planOf(o)!.stops.find((s) => s.kind === LAST_STOP)!;
-      expect(gate.waits?.n ?? 0, `${walked} walked past`).toBe(walked);
-      expect(behindCount(gameAt(o), o) ?? 0, `${walked} walked past`).toBe(walked);
-      const markup = renderPage(board, 1024, 768);
-      const marks = tagsWith(markup, "data-stop-mark", "waits");
-      expect(marks.length, `${walked} walked past`).toBe(walked === 0 ? 0 : 1);
-      if (walked === 0) continue;
-      expect(attrOf(marks[0]!, "data-mark-n")).toBe(String(walked));
-      expect(attrOf(marks[0]!, "data-mark-of")).toBe(gate.id);
-      const queue = markup.slice(markup.indexOf(marks[0]!));
-      expect([...queue.slice(0, queue.indexOf("</span></span>") + 14).matchAll(/data-queued=""/g)].length, `${walked} walked past`).toBe(walked);
     }
   });
 

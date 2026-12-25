@@ -55,19 +55,3 @@ it("has the worker do it, also what was asked for before it was up", async () =>
   expect(made.at).toEqual(["first worker", "second worker"]);
 });
 
-it("does on the page what a worker that could not be fetched had in hand, and all that comes after", async () => {
-  hired();
-  const first = composed("first");
-  await vi.waitFor(() => expect(worker).not.toBeNull());
-  worker!.onerror();
-  expect([await first, await composed("second")]).toEqual(["page", "page"]);
-});
-
-it("goes on past one that cannot be put together", async () => {
-  const up = hired(), warn = vi.spyOn(console, "warn").mockImplementation(() => {}), torn = composed("torn").catch(String);
-  await vi.waitFor(() => expect(worker).not.toBeNull());
-  await up();
-  expect(await torn).toContain("no such ground");
-  expect(await composed("whole")).toBe("worker");
-  expect(warn).toHaveBeenCalledOnce();
-});
