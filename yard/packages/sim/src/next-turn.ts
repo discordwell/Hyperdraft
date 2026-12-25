@@ -173,12 +173,12 @@ export function smallSearch(params: T2Params, steps: number): T2Params {
   return { ...params, beam: wide(params.beam, 4), maxNodes: wide(params.maxNodes, 24), chanceSamples: 0, habitSamples: 0, maxSteps: steps };
 }
 
-/** The health the hero is left with where the turn a plan ends wins the fight on `sample`; null where it does not. */
-function winsAt(game: Game, sample: GameState, plan: Plan, counter: SearchCounter): number | null {
+/** The health the hero is left with where a play of the plan ends the fight on `sample`, or the turn's end wins it; null of any other plan. */
+function endsAt(game: Game, sample: GameState, plan: Plan, counter: SearchCounter): number | null {
   if (plan.chance) return null;
   const es = simIn(game, cloneState(sample, game));
   play(es, plan, counter);
-  return es.enc.outcome === "victory" ? es.run.hp : null;
+  return plan.end === null || es.enc.outcome === "victory" ? es.run.hp : null;
 }
 
 /** The plan to play of those `result` found on `model.sample(0)`: the one whose next turn ends best, over `ahead.samples`. */
@@ -189,8 +189,8 @@ export function lookOn(game: Game, model: PublicModel, result: SearchResult, par
   // a turn that leaves the fight open looks poor. Lines played on for several turns mostly come to a win too, and then the
   // health left tells them apart: a win now that costs health is looked at like any other line (2026-12-25, the Beast: the
   // front desk won in one turn left 38 health of 60, won in two 49).
-  const won = winsAt(game, sample, first, counter);
-  if (won !== null && ((ahead.turns ?? 1) === 1 || won >= simIn(game, sample).run.hp)) return first;
+  const left = endsAt(game, sample, first, counter);
+  if (left !== null && ((ahead.turns ?? 1) === 1 || left >= simIn(game, sample).run.hp)) return first;
   const lines = linesToSeeOn(game, sample, result, params, ahead.lines, counter);
   if (lines.length < 2) return first;
   const { turn } = simIn(game, sample).enc;
