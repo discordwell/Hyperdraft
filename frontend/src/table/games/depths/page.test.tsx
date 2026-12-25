@@ -405,6 +405,26 @@ it('a hull that cannot be fired at gives way to a depth the held boat can go to,
   expect(document.querySelector('[data-thing=f1] .dp-shape')).not.toBeNull();
 });
 
+// On 2026-12-24 a touch in the middle of a Flagship lit the shadow 33.8 px from it instead, as the boats rocked, and the dive that was to follow went
+// into open water. Shown its depth, she slides under the finger, and the same touch once more is still the dive.
+it('a finger on a boat takes up that boat, however near a shadow lies, and two touches on a depth send it there', async () => {
+  const shape = { name: 'Contact 9', kind: 'dark', depth: 2, seen: false, known: false, contact: 9, look: 1, paid: [1, 0] } as Card;
+  const sent = open({ ...dealt, foe: { ...dealt.foe, boats: [...dealt.foe.boats, 't9'] }, cards: { ...dealt.cards, t9: shape } }, [dive, rise, { ...move('look', null, 'Look at Contact 9'), id: 'look:t9', targets: ['t9'] as never[] }]);
+  const boat = await flagship(), y = height(2), box = (el: Element, left: number, top: number, width: number, tall: number) => { el.getBoundingClientRect = () => ({ left, top, width, height: tall, right: left + width, bottom: top + tall }) as DOMRect; };
+  box(boat, 62, y - 23, 134, 46);
+  box(document.querySelector('[data-thing=t9]')!, 100, y - 60, 140, 40);
+  document.elementFromPoint = () => boat;
+  await act(async () => tap(boat, 128, y));
+  expect(boat.dataset.held).toBe('tap');
+  document.elementFromPoint = under;
+  await act(async () => tap(under(97, height(3)), 97, height(3)));
+  expect(document.querySelector('[data-place=depth_3] .dp-again')).not.toBeNull();
+  expect(sent).toEqual([]);
+  document.elementFromPoint = () => boat;
+  await act(async () => tap(boat, 97, height(3)));
+  await waitFor(() => expect(sent).toEqual(['dive:f0']));
+});
+
 // On 2026-12-24 a silent shot took three touches: the pull, "Stay dark", and "Tap again".
 it('of a boat that can stay dark, the touch on "Stay dark" or on "Be seen" is the shot', async () => {
   const sea = among(), both = [0, 1].map((dark) => ({ ...move('fire', 'f0', dark ? 'Flagship fires, 1 Sonar' : 'Flagship fires'), id: `fire:f0:f1${dark ? ':dark' : ''}`, targets: ['f1'] as never[], modes: [dark] as never[], chance: true }));
