@@ -8,8 +8,8 @@ import * as THREE from "three";
 const LAMP = { way: [-0.34, 0.26, 0.9], color: [1, 0.93, 0.82], power: 1.3, round: 0.45, cloth: 0.12, chestnut: 0.5 } as const;
 const vec = (of: readonly number[]): string => `vec3(${of.map((n) => n.toFixed(4)).join(", ")})`;
 
-/** How much of the stage's small red lamp beside him he takes: all of it had the paw next to it traffic orange. */
-const RED = 0.22;
+/** How much of the stage's small red lamp beside him he takes, and the most of it, for it is five times as strong while he strikes: all of it had the paw next to it traffic orange, and his hoodie milk in every blow. */
+const RED = { takes: 0.1, most: 0.1 } as const;
 /** A lamp behind him in its own colour lights his hoodie; on his fur and his shoes it would be green and blue, so there it is nearly white. */
 const BEHIND = { warm: [1.1, 1, 0.86], much: 0.9 } as const;
 
@@ -37,7 +37,7 @@ export const HIS_LAMP = {
   way: `normalize(${vec(LAMP.way)})`,
   color: vec(LAMP.color.map((c) => c * LAMP.power)),
   round: LAMP.round.toFixed(3),
-  red: RED.toFixed(2),
+  red: (light: string): string => `min(${light} * ${RED.takes.toFixed(3)}, vec3(${RED.most.toFixed(3)}))`,
   behind: BEHIND.much.toFixed(2),
   warm: vec(BEHIND.warm),
   /** How much of it a colour takes, by how red it is: caramel, white and skin all of it. */
@@ -60,7 +60,7 @@ export function inHisLamp(fragment: string): string {
   if (!fragment.includes("#include <lights_physical_fragment>")) return fragment;
   return fragment.replace(LIGHTS, THREE.ShaderChunk.lights_fragment_begin)
     .replace("#include <lights_physical_fragment>", "$&\n\tfloat hisCloth = smoothstep(.02, .12, diffuseColor.g - diffuseColor.r);")
-    .replace(BESIDE, `$&\n\t\tdirectLight.color *= ${HIS_LAMP.red};`)
+    .replace(BESIDE, `$&\n\t\tdirectLight.color = ${HIS_LAMP.red("directLight.color")};`)
     .replace(AFAR, `$&\n\t\tif (directLight.direction.z < 0.) directLight.color = mix(directLight.color, vec3(dot(directLight.color, vec3(.25, .5, .25))) * ${HIS_LAMP.warm}, ${HIS_LAMP.behind} * (1. - hisCloth));`)
     .replace("#include <opaque_fragment>", `${ON_SKIN}\n\t$&`);
 }

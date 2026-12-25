@@ -131,6 +131,8 @@ export interface Cinema {
   rim:number;
   key:number;
   accent:number;
+  /** How far behind a figure its glow, its streak of light and its shadow lie, in its heights: past the back of a stage where figures go about behind one another, or they lie over whoever is further back. Absent: close behind it. */
+  glows?:number;
   /** What darkens the edges of the stage's picture, as a CSS background, in place of the shell's own, whose foot goes over the shoes of everybody who stands there. */
   dusk?:string;
   lightWorld?:boolean;
@@ -310,7 +312,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
   const map = glow();
   const shade = new THREE.Sprite(new THREE.SpriteMaterial({map, color:0x050712, transparent:true, depthWrite:false}));
   shade.scale.set(1.85,.22,1);
-  shade.position.set(0,-.48,-.51);
+  shade.position.set(0,-.48,-(style.glows ?? .55)+.04);
   const dark = style.float === 0 ? .96 : .3;
   group.add(shade);
   const flare = (color: number) => {
@@ -319,7 +321,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     return sprite;
   };
   const halo = flare(hero ? style.accent : 0x66ccff);
-  halo.position.z = -.55;
+  halo.position.z = -(style.glows ?? .55);
   const streak = flare(hero ? style.accent : 0x91f4ff);
   const flash = flare(0xffdfae);
   flash.position.z = .6;
@@ -353,7 +355,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
       guard = 0;
     }
     // Its light goes with it; its shadow stays on the ground under it, thinner the higher it is.
-    halo.position.set(across,up,-.55);
+    halo.position.set(across,up,-(style.glows ?? .55));
     const aloft = 1 / (1 + Math.max(0,up));
     shade.position.x = across;
     shade.scale.set(1.85 * aloft,.22 * aloft,1);
@@ -363,7 +365,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     moves.bob.position.y = (style.float ?? .025) * Math.sin(time * (hero ? 3.6 : 2.2));
     halo.scale.setScalar(1.8 + .07 * Math.sin(time * 3));
     halo.material.opacity = (.42 + attack * .55) * alpha;
-    streak.position.set(across - direction * .45,up,-.45);
+    streak.position.set(across - direction * .45,up,-(style.glows ?? .55)+.1);
     streak.scale.set(2.2,.35,1);
     streak.material.opacity = attack * alpha;
     const power = Math.max(hit,guard);

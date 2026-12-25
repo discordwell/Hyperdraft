@@ -62,12 +62,14 @@ const show = {
   makeWorld, makeCast: cast, ...LAMPS, accent: 0xff526c,
   // The floor goes on under the hand by itself (fight.tsx `FloorOn`), and white sneakers stay white down to their soles.
   dusk: "linear-gradient(to top,#071529a0,transparent 2%),radial-gradient(ellipse at center,transparent 57%,#01071666)",
+  // He goes about behind the row (places.ts), where his own red glow lay over him: his hoodie went pale in every blow (2026-12-24).
+  glows: 3,
   titleHeight: 2.75, titleX: .42, titleAcross: TITLE_ACROSS, titleY: -.18, turn: -.32, float: 0, blow: .4,
   titleSees: { wheel: "[data-wheel]", press: REARS, ms: REARS_MS },
 };
 
-/** How much of his rig's size the Beast is drawn at in a fight, and how far in from where he stands, in his heights. */
-const IN_A_FIGHT = { size: 0.93, right: 0.165 };
+/** How much of his rig's size the Beast is drawn at in a fight, and how far in from where he stands, in his heights; `struck`: how much further in as a blow leans him back, or it would lean his head out of the window. */
+const IN_A_FIGHT = { size: 0.93, right: 0.165, struck: 0.1 };
 
 /**
  * The Beast as a fight draws him: a little smaller, further in, and his raised hand by his head. Regression (seen on the
@@ -102,6 +104,7 @@ export function inFight(key: string) {
       watches?.(gaze);
       heeds?.(time === 0 ? NOBODY : told_(stands, mine, size));
       if (act !== null) hasActed(act.name);
+      him.position.x = right + IN_A_FIGHT.struck * hit;
       const hard = act === null ? undefined : LANDS_HARD[actNamed(act.name)?.motion ?? "wave"];
       if (hard !== undefined && time !== 0 && act!.at >= (hard.at ?? 0.5) && landed !== act!.began) {
         landed = act!.began;

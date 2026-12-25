@@ -112,7 +112,7 @@ void main() {
 	vec3 N = normalize(facing.xyz), D = normalize(way.xyz), side = normalize(cross(N, D));
 	// What the workshop pressed flat lies under a cuff or a hem: it stays there. What is free of them is shaggier than it was modelled.
 	float free_ = smoothstep(.2, .5, dot(N, D));
-	L *= mix(1., 1.25, free_ * smoothstep(.05, .09, share * longest));
+	L *= mix(mix(.8, 1., free_), 1.25, free_ * smoothstep(.05, .09, share * longest));
 	float lean = seed.z * 2. - 1., own = seed.y * 2. - 1.;
 	// Short fur is a velvet: no dark between its strands, and no tufts that show.
 	float shaggy = smoothstep(.01, .075, share * longest);
@@ -139,7 +139,10 @@ void main() {
 	vec3 across = normalize(cross(T, V) + vec3(1e-6, 0., 0.));
 	// Never thinner than most of a point of the picture: what it is thinner than that it is fainter.
 	float w = min(wide * (min(1., sqrt(share * longest / .15)) * .7 + .3), share * longest * .1 * wide / ${STRAND.wide}) * unit * mix(.7, 1.25, seed.y) * (1. - .92 * t * t), used = max(w, pixel * .62);
+	// Faint strands over one another do not add up (each takes the same of a point's four parts), and he was brown and bald where he stands small: so there are fewer of them, each nearly whole.
 	vThin = clamp(w / used, 0., 1.);
+	used *= step(fract(seed.x * 13.7 + seed.y * 5.1), vThin / .9);
+	vThin = max(vThin, .9);
 	at += across * corner.x * used;
 
 	// Lit as the tuft it is part of: a strand on the left of it faces left.
@@ -163,7 +166,7 @@ void main() {
 	#if NUM_POINT_LIGHTS > 0
 	vec3 seen = (viewMatrix * vec4(at, 1.)).xyz;
 	IncidentLight falls;
-	for (int i = 0; i < NUM_POINT_LIGHTS; i++) { getPointLightInfo(pointLights[i], seen, falls); vLit += lamp(falls.direction, falls.color * ${HIS_LAMP.red}, lies, runs, eye, t, open, edge, own, shaggy); }
+	for (int i = 0; i < NUM_POINT_LIGHTS; i++) { getPointLightInfo(pointLights[i], seen, falls); vLit += lamp(falls.direction, ${HIS_LAMP.red("falls.color")}, lies, runs, eye, t, open, edge, own, shaggy); }
 	#endif
 	// His own lamp (lamp.ts): a pile of fur takes it as a round soft thing does, however its strands lie.
 	float before = clamp((dot(lies, ${HIS_LAMP.way}) + ${HIS_LAMP.round}) / (1. + ${HIS_LAMP.round}), 0., 1.);
