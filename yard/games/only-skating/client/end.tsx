@@ -174,7 +174,9 @@ const KEEP = { keep: "KEEP THIS RUN", open: "OPEN THIS RUN" } as const;
  */
 export function Keeps(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox }) {
   const { w } = props.box.size, phone = props.box.form === "phone", edge = marginOf(w, phone), corner = cornerSizes(w, phone), right = props.as === "beside", gap = phone ? 12 : 30;
-  const at: CSSProperties = right ? { right: w - corner.x + gap, justifyContent: "flex-end" } : { left: edge, width: (props.as === "deals" ? w * WORDS.deals.from : corner.x) - edge - gap };
+  // Beside the page's words it begins past their title, which stands as high as the strip's foot.
+  const { from, title } = WORDS.beside, past = w * from + (phone ? 2.8 * title[1] : 2.5 * title[0]);
+  const at: CSSProperties = right ? { left: past, right: w - corner.x + gap, justifyContent: "flex-end", textAlign: "right" } : { left: edge, width: (props.as === "deals" ? w * WORDS.deals.from : corner.x) - edge - gap };
   // Beside boards laid out there is no width for the file's button: it goes under the words, where the page is empty too.
   const narrow = props.as === "deals";
   return (

@@ -101,8 +101,9 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${QUIET} { gap: 22px; margin-top: 0; }
 [data-form="phone"] ${QUIET} button { font-size: ${gothic(20)}; }
 /* What she has done stands beside the last row of a phone. */
-[data-form="phone"] ${TITLE} [data-region="past"] { position: absolute; right: 24px; bottom: 6px; margin: 0; flex-direction: row; align-items: center; gap: 12px; }
+[data-form="phone"] ${TITLE} [data-region="past"] { position: absolute; right: 24px; bottom: 6px; margin: 0; flex-direction: row; align-items: center; gap: 18px; }
 [data-form="phone"] ${LAST} > span { gap: 7px; }
+[data-form="phone"] ${LAST} > button::before { inset: -4px -7px; }
 [data-form="phone"] ${LAST} small { font-size: 13px; }
 [data-form="phone"] ${LAST} b { font-size: ${gothic(24)}; }
 [data-form="phone"] ${TITLE} [data-region="streak"] { max-width: 176px !important; text-align: right !important; line-height: 15px !important; }
