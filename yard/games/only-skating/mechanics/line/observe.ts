@@ -391,7 +391,7 @@ function nextIn(now: EncSim, s: LineState, landing: Landing | null = null, found
   const i = es.enc.waves.findIndex((w) => w.came === 0);
   const slots = waveSlots(es, i);
   const own = slots.length === 0 ? null : swingsHere(es, s, landing);
-  const comes = slots.length === 0 ? null : spotComes(es, s, slots.length);
+  const comes = slots.length === 0 ? null : spotComes(es, s, slots.length, landsFree(es, s));
   const swing = slots.length === 0 ? 0 : own === null ? stepsIn(es, i, slots.map((x) => x.enemy)) : own.n * slots.length;
   // What the landing itself pays them (`paid`) is settled as it comes down, out of the purse it finds: `found`.
   const asks = slots.length === 0 ? null : arrivesHere(es, s, landing), does = asks?.paid === true ? arrivesHere(found, s, landing) : asks;
@@ -632,7 +632,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const view: LineView = {
     cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...(x.plain && basics ? { into: x.points } : (x.into ?? 0) > 0 ? { into: x.into! } : {}), ...(line.framed.has(x) ? { framed: x.framed! } : {}), ...(x.share === undefined ? {} : { stale: x.share }), put: Object.fromEntries(KINDS.map((k) => [k, x.put[k] + (x.also?.[k] ?? 0)] as const).filter(([, n]) => n > 0)) })),
     points: { tricks: line.tricks, plain: line.plain },
-    times: { n: timesOf(parts), parts, was: timesWas(es, s, parts) },
+    times: { n: timesOf(parts), parts, was: timesWas(es, s) },
     bar: { ...s.bar },
     stars: foursOf(es, s),
     lead: leadOf(barCounted(es, s.bar)),

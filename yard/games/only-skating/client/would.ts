@@ -56,6 +56,8 @@ export type EndNumbers = {
   readonly fixes: Readonly<Record<string, Maybe<true>>>;
   /** How many lots it keeps out (`End.door`); null where no card of its line asks. */
   readonly door: Maybe<{ readonly shuts: N } | null>;
+  /** It keeps everybody still to come out (`End.alone`). */
+  readonly alone: Maybe<boolean>;
   /** What the thing it is landed on gives each of them, of what the line comes to (`End.gives`); null on anything else. */
   readonly gives: Maybe<{ readonly n: N; readonly of: N; readonly pours?: N; readonly rest?: N } | null>;
   /** The health it leaves each it does anything to, by uid. */
@@ -127,7 +129,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on !== undefined && outOf(on), goes: on?.goes === true, out: Object.fromEntries(e.took.filter(outOf).map((t) => [t.uid, true as const])), by: Object.fromEntries(e.took.map((t) => [t.uid, t.by ?? ("blow" as const)])), back: Object.fromEntries((e.back ?? []).map((uid) => [uid, true as const])), fixes: Object.fromEntries((e.fixes?.of ?? []).map((uid) => [uid, true as const])), door: e.door === undefined ? null : { shuts: e.door.shuts }, gives: e.gives ?? null, left: Object.fromEntries(e.took.map((t) => [t.uid, leavesAt({ foe: t.uid, took: e.took }, hp.get(t.uid) ?? 0)])), signs: signsBy(e), wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on !== undefined && outOf(on), goes: on?.goes === true, out: Object.fromEntries(e.took.filter(outOf).map((t) => [t.uid, true as const])), by: Object.fromEntries(e.took.map((t) => [t.uid, t.by ?? ("blow" as const)])), back: Object.fromEntries((e.back ?? []).map((uid) => [uid, true as const])), fixes: Object.fromEntries((e.fixes?.of ?? []).map((uid) => [uid, true as const])), door: e.door === undefined ? null : { shuts: e.door.shuts }, alone: e.alone === true, gives: e.gives ?? null, left: Object.fromEntries(e.took.map((t) => [t.uid, leavesAt({ foe: t.uid, took: e.took }, hp.get(t.uid) ?? 0)])), signs: signsBy(e), wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
   });
   return {
     hp: o.run.hp,
@@ -641,10 +643,11 @@ export function litTricks(o: SkateObs, w: Would | null, asked: string | null): R
   const fixed = w === null ? (o.turn?.ends ?? []).flatMap((e) => e.fixes?.of ?? []) : Object.values(w.then.ends).flatMap((e) => (e === UNSURE ? [] : Object.keys(e.fixes).map(Number)));
   return new Set([...goesBack(o, w, asked), ...fixed]);
 }
-/** How many of the lots still to come stay out, as far as she can tell now (On the Nose): by the landing she points at, else by the one that keeps out the most; with the card she looks at played. */
+/** How many of the lots still to come stay out, as far as she can tell now (On the Nose, the trick of a place nobody else comes to after it): by the end she points at, else by the one that keeps out the most; with the card she looks at played. */
 export function staysOut(o: SkateObs, w: Would | null, asked: string | null): number {
-  const doors = w === null ? (o.turn?.ends ?? []).map((e): [string, EndNumbers["door"]] => [e.key, e.door ?? null]) : Object.entries(w.then.ends).map(([key, e]): [string, EndNumbers["door"]] => [key, e === UNSURE ? null : e.door]);
-  const by = new Map(doors.map(([key, d]) => [key, d === null || d === UNSURE || d.shuts === UNSURE ? 0 : d.shuts]));
+  const line = mechOf(o)?.line, all = line === undefined || line.next.length === 0 ? 0 : 1 + line.nextThen.length;
+  const outBy = (door: EndNumbers["door"], alone: EndNumbers["alone"]): number => (alone === true ? all : door === null || door === UNSURE || door.shuts === UNSURE ? 0 : door.shuts);
+  const by = new Map(w === null ? (o.turn?.ends ?? []).map((e) => [e.key as string, outBy(e.door ?? null, e.alone === true)]) : Object.entries(w.then.ends).map(([key, e]) => [key, e === UNSURE ? 0 : outBy(e.door, e.alone)]));
   return (asked === null ? undefined : by.get(asked)) ?? Math.max(0, ...by.values());
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, out: {}, by: {}, back: {}, fixes: {}, door: null, gives: UNSURE, left: {}, signs: {}, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, out: {}, by: {}, back: {}, fixes: {}, door: null, alone: false, gives: UNSURE, left: {}, signs: {}, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };
