@@ -32,7 +32,7 @@ export interface Pointed {
 
 /** What the page under the wiki tells it. */
 export interface OnPage {
-  /** What the turn it stands at is called: "Turn 4", "Day 3". */
+  /** What the turn it stands at is called: "Turn 4", "Day 3" (`turnIn`). */
   turn: string;
   things: Pointed[];
   /** What lies there and is not drawn, under the words of its place: the cards of a pile, each by its place in the wiki. */

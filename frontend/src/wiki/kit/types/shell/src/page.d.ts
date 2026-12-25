@@ -26,6 +26,8 @@ export declare const ATTR: {
     readonly region: "data-region";
     readonly control: "data-control";
     readonly actionKey: "data-action-key";
+    readonly pays: "data-pays";
+    readonly goods: "data-goods";
     readonly whyNot: "data-why-not";
     readonly moveOn: "data-move-on";
     readonly outline: "data-outline";
@@ -95,6 +97,7 @@ export declare const CAPTION_WORDS = 12;
 export declare function attrIs(name: string, value: string): string;
 export declare const sel: {
     readonly action: (key: string) => string;
+    readonly goods: (key: string) => string;
     readonly card: (uid: number) => string;
     readonly drop: (target: string) => string;
     readonly control: (name: string) => string;
