@@ -198,6 +198,7 @@ export const athenaeumChoir: CaseDef = {
 /** A fight against the next draw: the Recorder's book puts a Chalked Palm on top of the draw pile every other turn, unless your Block stops the blow. */
 export const everyDeath: CaseDef = {
   id: EVERY_DEATH, name: "Every Death in Harrow", act: 3, tier: "elite", street: false,
+  mech: says(`Once every other step is full, any symbol goes on the Recorder too: ${A_SYMBOL_IN_ACT_3} health each.`, "In the end any symbol goes on him", { pic: "wild", n: `−${A_SYMBOL_IN_ACT_3}` }),
   place: { plate: "bg/case/every_death_in_harrow", mirror: false, ways: [] },
   // BUILD-WORDS W2 (2026-12-09): the County Recorder says it over his ledgers, never Augie. As the fight opens, not as
   // its second beat does (the Her Mark 4c look, finding 2): he stands from turn 1, so the expert put him down before

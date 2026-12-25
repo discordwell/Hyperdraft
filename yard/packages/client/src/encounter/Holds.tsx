@@ -17,8 +17,8 @@ import { NameLines } from "../shared/ui/card/Name.tsx";
 
 /** The rule's own words for it: who, your hand in the order he would take it, and what is said of the card where he does something else than take it. */
 export type Wants = { readonly by: number; readonly cards: readonly CardUid[]; readonly says?: string; /** What every other card you keep hits you for as the turn ends (the Reading Room's fire). */ readonly hits?: number };
-/** Cards of your hand the rule has marked, and what it says of them. */
-type Marked = { readonly cards: readonly CardUid[]; readonly says: string };
+/** Cards of your hand the rule has marked, and what it says of them; `line`: what such a card gives (Captain Royce's paper and its relic), in place of the rule. */
+type Marked = { readonly cards: readonly CardUid[]; readonly says: string; readonly line?: string };
 
 /** A mark on a card of your hand: whose doing it is, where it is somebody's; the rule's picture, or a number; and what it says, under the pointer. */
 export type HandTag = { readonly by: number | null; readonly pic: string | null; readonly n?: string; /** The number is health it takes. */ readonly harm?: true; readonly words: TipWords };
@@ -36,7 +36,7 @@ export function handTags(m: EncounterModel): ReadonlyMap<CardUid, HandTag> {
   if (hits > 0) for (const h of m.hand.filter((x) => !x.staged && x.uid !== wanted).slice(wanted === undefined ? 1 : 0)) out.set(h.uid, { by: null, pic: null, n: `\u2212${hits}`, harm: true, words: said(`Hits you for ${hits} if you keep it`) });
   // An attack a deal has land twice says so on its face, so what a miss beside it costs is seen before either is played; and so do the cards one of which happens twice, played next, but for one the room has its own mark on.
   if (m.live) for (const c of m.enc.hand) if (c.twice === "deal" || (c.twice === "next" && !out.has(c.uid))) out.set(c.uid, { by: null, pic: null, n: "\u00d72", words: c.twice === "deal" ? { page: "t:deals", title: "Lands twice", line: "This attack hits a second time, by the deal you play under." } : { page: null, title: "Happens twice", line: "The next card you play this turn happens twice." } });
-  for (const uid of now?.marked?.cards ?? []) out.set(uid, { by: null, pic, words: said(now!.marked!.says) });
+  for (const uid of now?.marked?.cards ?? []) out.set(uid, { by: null, pic, words: { ...said(now!.marked!.says), ...(now!.marked!.line === undefined ? {} : { line: now!.marked!.line }) } });
   return out;
 }
 
@@ -48,6 +48,8 @@ export function handTags(m: EncounterModel): ReadonlyMap<CardUid, HandTag> {
 export function HandTagMark(props: { readonly tag: HandTag; readonly small?: boolean; readonly looked?: boolean }) {
   const { tag, small } = props;
   const tip = useTip(tag.words);
+  // Its own words name what it gives (a relic): under the pointer they say what that does, and nothing hangs on it.
+  if (tag.pic === null && tag.n === undefined) return null;
   const size = small === true ? 15 : 24;
   return (
     <span {...(props.looked === true ? tip : {})} data-hand-tag={tag.by ?? "room"} role="img" aria-label={`${tag.words.title}. ${tag.words.line}`} className="enc-wanted" style={{ fontSize: size, ...(tag.harm === true ? { ...chipColours("harm"), boxShadow: "none" } : {}) }}>

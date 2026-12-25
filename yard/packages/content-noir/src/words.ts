@@ -48,6 +48,8 @@ export const noirWords: Words = {
   encounter: "case",
   sorts: { elite: "hard", boss: "boss" },
   winFight: "close a case",
+  // He may only have gone home, with a step that sends him (2026-12-25).
+  outFirst: "it is gone before it can act",
   fightBegins: "A case begins",
   fightWon: "Case closed",
   fightPassed: "Case closed by beating everyone",
