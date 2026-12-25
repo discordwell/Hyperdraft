@@ -15,10 +15,11 @@ import { kinBlocks, strikesOn } from "../mechanics/fall/block.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { leftOf } from "../mechanics/fall/floor.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
+import { creatureName } from "../mechanics/fall/say.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallPayload, Told, ToldOf } from "../mechanics/types.ts";
 import { FALL, FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
-import { fightOf, read } from "./helpers/fight.ts";
+import { fightOf, flat, read } from "./helpers/fight.ts";
 
 const PLAYED = Number(process.env["FIGHTS"] ?? 90);
 const CARDS = Object.keys(game.content.cards).filter((k) => cardOf(game, k) !== null && cardOf(game, k)!.kind !== "source" && !/^(?:kit|kin)_/.test(k));
@@ -67,6 +68,13 @@ function table(s: GameState, all: boolean): unknown {
   const foes = es.enc.enemies.map((e) => [e.uid, e.hp, e.maxHp]);
   if (all) return plain({ f, foes, hp: es.run.hp, hand: es.enc.piles.hand.map((h) => h.uid), spent: es.enc.piles.discard });
   return plain({ followers: f.followers, marks: f.foes, sources: f.sources.map((x) => x.card), kept: f.kept, aside: f.aside, fall: f.fall, foes, hp: es.run.hp });
+}
+
+/** Her followers that came, went or have another body than before, and that no sentence of the log names (2026-12-22: One Body and others said nothing, or too little). What Cough It Up takes of one's growth is not said by its name. */
+function unsaid(before: GameState, after: GameState, log: string): readonly string[] {
+  const bodies = (s: GameState) => new Map(fallOf(read(game, s))!.followers.map((f) => [`${creatureName(game, f.key, f.tier)} ${f.id}`, { growth: f.growth, body: JSON.stringify([f.power, f.toughness, f.damage, f.pump, f.stung]) }]));
+  const [was, is] = [bodies(before), bodies(after)];
+  return [...new Set([...was.keys(), ...is.keys()])].filter((k) => (was.get(k)?.body !== is.get(k)?.body || was.get(k)!.growth < is.get(k)!.growth) && !log.includes(k));
 }
 
 /** What must hold between any two steps of a fight. */
@@ -148,6 +156,8 @@ function told(s: GameState, action: Action): GameState {
     expect(table(said.after, true)).toEqual(table(now, true));
     // What says nothing does nothing.
     if (action.t !== "scryPlace" && said.told.every((t) => t.ev === FALL_EV.sounds)) expect(table(now, false), "it says nothing").toEqual(table(s, false));
+    const log = flat(r.events).flatMap((e) => (e.e === "mech" && e.told !== undefined ? [e.told] : [])).join(" ");
+    expect(unsaid(s, now, log), "changed, and nothing says so").toEqual([]);
   } else if (said.blind.length === 0) {
     // One that leaves and joins again in the round has another number then.
     const met = did.told.flatMap((t) => (t.ev === "block" ? [[(t.foe as { readonly e: number }).e, (t.who as { readonly f: number }).f]] : []));
@@ -211,4 +221,4 @@ it(`what is shown is what happens, over ${PLAYED} random fights with every hunt,
   const played = new Set<string>();
   for (let seed = 1; seed <= PLAYED; seed++) playOne(seed, played);
   expect(CARDS.filter((c) => !played.has(c))).toEqual([]);
-}, 120_000);
+}, 30_000 + 1_000 * PLAYED);

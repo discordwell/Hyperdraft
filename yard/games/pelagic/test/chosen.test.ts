@@ -142,7 +142,8 @@ describe("what she is told", () => {
   it("all that will reach her, also where less of it is the end of her, and what she heals apart (2026-12-22, 2026-12-23)", () => {
     const w = at({ hunt: "twice" }).end();
     const all = view(w).reaches!;
-    w.state.run.hp = all - 3;
+    // The first strike of the two is the end of her.
+    w.state.run.hp = 1;
     expect(screen(w)).toContain(`${all} damage will reach you, and you go down.`);
     const heals = new Water({ hunt: "a2-first-teeth", keepsakes: ["sailors-ledger"] });
     heals.s.mana.any = 0;
