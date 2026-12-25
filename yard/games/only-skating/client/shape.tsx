@@ -182,6 +182,8 @@ export type End = {
   readonly besides?: string;
   /** A landing that clears the room with a card in it that may keep out who is next in (On the Nose): `Landing.door`. */
   readonly door?: { readonly shuts: number; readonly says: string };
+  /** The place's trick it does keeps everybody still to come away (`SpotRow.alone`). */
+  readonly alone?: true;
   /** What a ride does besides what it takes off her (the line's words), a sentence for each thing; `onLine`: the one of what becomes of the line itself (`EndPrice.onLine`); `decays`: what Decay then takes off the bar, where it takes any. */
   readonly rides?: { readonly more: readonly string[]; readonly onLine?: string; readonly decays?: string };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
