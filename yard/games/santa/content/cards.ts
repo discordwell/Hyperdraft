@@ -96,7 +96,7 @@ const UNCOMMON: readonly CardDef[] = [
   card("launch", "Launch Day", "attack", "uncommon", face(5, sweep(plus(26, 26, "reset opened this turn")), limit("outlasts", 0)), face(5, sweep(plus(35, 35, "reset opened this turn")), limit("outlasts", 0))),
   card("plug", "Pull the Plug", "skill", "uncommon", once(face(0, limit("onlyEmpty", 0), limitAt("plug", 3))), once(face(0, limit("onlyEmpty", 0), limitAt("plug", 1)))),
   card("night", "Night Shift", "attack", "uncommon", face(2, send(2, sweep(8)), send(2, sweep(8))), face(2, send(2, sweep(11)), send(2, sweep(11)))),
-  card("merge", "Merge Everything", "attack", "uncommon", face(7, sweep(30), limit("lessPlayed", 0)), face(7, sweep(40), limit("lessPlayed", 0))),
+  card("merge", "Merge Everything", "attack", "uncommon", face(8, sweep(30), limit("lessPlayed", 0)), face(8, sweep(40), limit("lessPlayed", 0))),
   card("squash", "Squash", "attack", "uncommon", face(1, limitAt("squash", 8)), face(1, limitAt("squash", 8), limit("more", 4))),
   card("forcepush", "Force Push", "skill", "uncommon", once(face(2, limit("push", 2))), once(face(2, limit("push", 3)))),
   power("wontfix", "Won't Fix", "uncommon", [2, 1], holds("wontfix", 1), holds("wontfix", 1)),
