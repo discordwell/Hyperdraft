@@ -147,12 +147,13 @@ export const left2: CardDef[] = [
  * The Earwig and Blackbeetle have one too: the eggs hatch on turn 3, and the beetle's two bites look alike.
  *
  * Who comes in late here comes as turn 1 ends: as turn 2 did, a deck of that stop had the room empty by then and killed them as they stood in the door.
- * Beetles, Chinches and Panels are as they were: more than half the decks lose something there already, or who came ended the poor ones.
+ * Chinches and Panels are as they were: more than half the decks lose something there already, or who came ended the poor ones.
  */
 export const fights2: CaseDef[] = [
   // They wait for her to be bare, and the Wasp lays its grub where the Shell is thick.
   late(fight(2, "a2_men", "The Victualler's Men", "normal", "victuallers_man", "victuallers_man", "victuallers_man"), 2, { comes: ["sabre_wasp@drill"], after: 1 }),
-  or(fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle@bites", "blackbeetle@bites"), "blackbeetle", "blackbeetle@feelers"),
+  // A blow for each head is all the two of them want, and the Wasp lays where the Shell is thick.
+  late(or(fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle@bites", "blackbeetle@bites"), "blackbeetle", "blackbeetle@feelers"), DEEP, { comes: ["sabre_wasp@drill"], after: 1 }),
   // Shell enough for the hook and the bite, and somebody comes who undoes it strap by strap.
   late(or(fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"), "spitter@walks_up", "long_legs@hook"), DEEP, { comes: ["dubber@picks"] }),
   // The Men wait for her to be bare, and she can moult before they are ready. Here they have the mallet out as she walks in: Shell first.
@@ -172,17 +173,20 @@ export const fights2: CaseDef[] = [
   // The eggs want the Earwig dead by turn 3, and what she wears against the three of them is what the Wasp lays in.
   late(fight(2, "a2_cavity", "Earwig and Blackbeetle", "normal", "earwig", "blackbeetle"), DEEP, { comes: ["sabre_wasp@drill"], after: 1 }),
   /*
-   * On Hard somebody comes in on a hard fight here and in the King, and on the Porter, 2026-12-24. Alone they left a good deck all its health four times in
+   * On Hard somebody comes in on a hard fight here and in the King, and on three of the bosses, 2026-12-24 and -25. Alone they left a good deck all its health four times in
    * five, for a card a turn holds one foe in its place, and so it came by its relics for nothing. Who comes was tried on forty decks: whoever wants what
    * the other punishes. The Queue is enough by itself, and somebody at the Death-watch or at Number Nine's door ended poor decks and cost good ones little.
    */
-  // The first card she plays brings the arm down, and the beetle wants killing twice.
-  late(fight(2, "a2_thumb", "Thumb-splitter", "elite", "thumb_splitter@folds"), 1, { comes: ["blackbeetle@bites"], after: 1 }),
+  // The bang is double where the fist breaks her Shell, and the Dubber undoes it for him. The beetle that came in until 2026-12-25 cost a good
+  // deck 1 health.
+  late(fight(2, "a2_thumb", "Thumb-splitter", "elite", "thumb_splitter@folds"), 1, { comes: ["dubber@picks"], after: 1 }),
   fight(2, "a2_queue", "The Queue", "elite", ...suits),
   fight(2, "a2_deathwatch", "Death-watch", "elite", "death_watch"),
   fight(2, "a2_nine", "Number Nine", "boss", "number_nine@shut"),
-  fight(2, "a2_robber", "The Robber", "boss", "robber"),
-  fight(2, "a2_victualler", "The Victualler", "boss", "victualler"),
+  // He has her last card each turn, and the Spitter glues what is in her hand.
+  late(fight(2, "a2_robber", "The Robber", "boss", "robber"), 1, { comes: ["spitter"], after: 1 }),
+  // Shell reddens her for him, and his Men wait for her to be bare.
+  late(fight(2, "a2_victualler", "The Victualler", "boss", "victualler"), 1, { comes: ["victuallers_man", "victuallers_man"], after: 1 }),
   fight(2, "a2_upholsterer", "The Upholsterer", "boss", "upholsterer"),
   // Every hit the beetle takes gives back no relic.
   late(fight(2, "a2_porter", "The Porter", "boss", "porter"), 1, { comes: ["blackbeetle@bites"], after: 2 }),
