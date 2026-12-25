@@ -2,7 +2,7 @@
 // with her, for whoever owes the gods nothing; and what is in her, which gets up again as often as its parts say.
 
 import { expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
+import type { GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalActions, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { fight } from "../content/keys.ts";
@@ -10,7 +10,7 @@ import { PARK, PARK_LEVEL } from "../content/park.ts";
 import type { Blessing, DebtRun, Kind } from "../mechanics/types.ts";
 import { BLESSINGS, KINDS } from "../mechanics/types.ts";
 import type { FightOpts } from "./helpers/fight.ts";
-import { act, edit, endTurn, fightOf, lineIn, mechEvents } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, flat, lineIn, mechEvents } from "./helpers/fight.ts";
 import { standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 import { keysOf, until } from "./helpers/stops.ts";
 
@@ -48,6 +48,15 @@ it.each(LEVELS)("Velvet falls in a turn and stands at 1, what is in her comes ou
     expect(lineIn(game, s).cards).toEqual([]);
   }
   expect([met, s.screen.screen, s.run.hp > 0]).toEqual([PARK_LEVEL[difficulty].parts, "over", true]);
+});
+
+// Regression (somebody new, 2026-12-25): the last boss had just taken her last trick, and Bolts said that it was still in the line.
+it("Bolts says that her last trick is still in the line where it is, and nothing where the last boss has taken it", () => {
+  const lines = [park, atOne].map((at) => {
+    const s = tricksFor(at({ parts: ["bolts"] }), [[5, "spin"], [9, "grind"]]), last = lineIn(game, s).cards.at(-1)!.uid, { state, events } = endTurn(game, s, `land:${first(s).uid}`);
+    return [lineIn(game, state).cards.some((c) => c.uid === last), flat(events as unknown as LogEntry[]).some((e) => e.e === "mech" && e.about?.relic === "bolts")];
+  });
+  expect(lines).toEqual([[true, true], [false, false]]);
 });
 
 // LN621: with eight blessings free and clear she can skate with Velvet at 1 instead of hitting her, once the 8x4 is in the line or landed.
