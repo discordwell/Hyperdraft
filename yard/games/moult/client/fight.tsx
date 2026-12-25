@@ -434,8 +434,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
-  // As her turn begins what she wears hardens, and the moult pays what it pays from then on.
-  const shell = viewOf((hardens ? encounterOf(m.obs) : null) ?? enc);
+  // As her turn begins what she wears hardens, and the moult pays what it pays from then on. With motion off nothing is on its way: a fight opened
+  // with 0 on her for one picture, and then the 15 she walks in with (2026-12-25).
+  const shell = viewOf((hardens || pace === 0 ? encounterOf(m.obs) : null) ?? enc);
   const climb = o === m.obs ? ((o as Tried).climb ?? null) : null;
   const then = peeking === "moult" ? climb : null;
   const v = m.view?.encounter ?? null;
