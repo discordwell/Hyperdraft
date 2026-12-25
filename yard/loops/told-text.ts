@@ -97,7 +97,7 @@ export class OwnInterface {
  * What a `try` says, a line each, and what it leaves to be worked out of it, as a page writes it on a figure: how much
  * is left of whom. A number that follows from two that are told is no gap.
  */
-export function triedLines(said: string, hero: number, foes: readonly { readonly name: string; readonly hp: number; /** What stops a blow before its health does. */ readonly block: number }[]): readonly string[] {
+export function triedLines(said: string, hero: number, foes: readonly { readonly name: string; readonly hp: number; /** What stops a blow before its health does. */ readonly block: number; readonly max: number }[]): readonly string[] {
   const lines = said.split("\n").slice(1).map((l) => l.trim()).filter((l) => l !== "");
   const sum = (ls: readonly string[], of: RegExp): number => ls.reduce((n, l) => n + Number(of.exec(l)?.slice(1).find((x) => x !== undefined) ?? 0), 0);
   // "hits you for 17." is all of it where nothing stopped a part: the lines that say what was stopped say what you take.
@@ -109,6 +109,10 @@ export function triedLines(said: string, hero: number, foes: readonly { readonly
     ...foes.flatMap((f) => {
       const n = sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\bit takes (?:the )?(\d+)/) + sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\bloses (\d+) (?:health|to )/);
       const into = sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\b(\d+) into /);
+      // A thing that is frightened and not hurt: the page counts up to where it breaks, and past it.
+      const its = lines.filter((l) => l.startsWith(`${f.name} `));
+      const fright = sum(its, /\bloses (\d+) Fright to break\b/), past = Number(/\bextra push (\d+)/.exec(its.filter((l) => / than it breaks at/.test(l)).at(-1) ?? "")?.[1] ?? 0);
+      if (fright + past > 0) return [`${f.name}: at ${past > 0 ? f.max + past : f.max - f.hp + fright} of the ${f.max} Fright it breaks at, ${Math.max(0, f.hp - fright)} left`];
       return [...(into === 0 ? [] : [`${f.name}: ${Math.max(0, f.block - into)} left of ${f.block} before its health`]), ...(n === 0 ? [] : [n >= f.hp ? `${f.name} falls: nothing is left of it, 0 of ${f.hp}` : `${f.name}: ${f.hp - n} left of ${f.hp}`])];
     }),
   ];

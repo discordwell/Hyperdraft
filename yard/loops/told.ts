@@ -108,7 +108,7 @@ for (const [i, s] of stands.entries()) {
   const page = pages[i]!;
   const core = coreAt(i);
   // Of two foes of one name the text says which: its own lines have the names that its acts and answers go by.
-  const listed = [...texts[i]!.matchAll(/^ +([^:\n(]+): \w+ (\d+)\/\d+(?:, \w+ (\d+))?/gm)].map((x) => ({ name: x[1]!, hp: Number(x[2]), block: Number(x[3] ?? 0) }));
+  const listed = [...texts[i]!.matchAll(/^ +([^:\n(]+): [\w ]+? (\d+)\/(\d+)(?:, \w+ (\d+))?/gm)].map((x) => ({ name: x[1]!, hp: Number(x[2]), max: Number(x[3]), block: Number(x[4] ?? 0) }));
   const ask = async (key: string | null): Promise<readonly string[] | null> => {
     const said = text === null || core === null ? null : await text.tried(name(i), core, key);
     return said === null ? null : triedLines(said, core!.run.hp, listed);
