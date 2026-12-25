@@ -45,8 +45,6 @@ const CHIP_GAP = 6;
 export const AHEAD = 0.8;
 /** The pause a just-in row leads with at u = 1 (ChipRow). */
 const PAUSE_W = 42;
-/** What stays clear in a stretch beside a row of chips with a tail, at u = 1, so that it is not read as one with the next man's; where one line leaves less, they stand in two (IntentChips.tsx `rowFit`). */
-export const APART = 24;
 
 /** Chips of the turn after, at u = 1, with the arrow before them. */
 const behindW = (chips: number): number => AHEAD * (18 + (chips + 0.5) * (CHIP_W + CHIP_GAP));
@@ -66,7 +64,7 @@ export const doorAheadW = (door: number, chips: number): number => door + behind
 export const doorFallW = DOOR_W + CHIP_W + CHIP_GAP;
 /** The door with NOW on it before any face, and a count before the word, at u = 1. */
 const NOW_W = 106, COUNT_W = 24;
-/** The door with NOW on it, and what each blow at them takes. Reckoned a chip too wide, it found no room beside the Runner on a phone, and its −12 lay under his row. */
+/** The door with NOW on it, and what each blow at them takes. Regression (seen on a phone, 2026-12-25): reckoned a chip too wide, it found no room beside the Runner, and its −12 lay under his row. */
 export const doorCallW = (chips: readonly Chip[]): number =>
   NOW_W + (chips[0]?.n === "NOW" ? 0 : COUNT_W) + chips.reduce((w, c) => w + c.faces.length * FACE_W, 0) + (chips.length - 1) * (CHIP_W + CHIP_GAP);
 
@@ -161,12 +159,11 @@ export function arrivalChips(m: EncounterModel, plan: ScreenPlan, a: PlanActor):
   return a.unknown ? 1 : move === null ? 0 : intentChips(move, { actor: a.statuses, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) }).length;
 }
 
-/** Where each fighter's own row stands, as wide as its chips and the just-in mark make it, within its stretch: of one just in with no room for both side by side, his pause and over it what he does then. Regression (2026-12-24): at Dutch Albrecht's Funeral the arrow of the first man's grey chip lay on the last word of the rule's slip.
+/** Where each fighter's own row stands, as wide as its chips and the just-in mark make it, within its stretch. Regression (2026-12-24): at Dutch Albrecht's Funeral the arrow of the first man's grey chip lay on the last word of the rule's slip.
  *
  * `file`: the case's file as it is drawn. A big head's row that it hangs over goes beside the head (IntentChips.tsx
  * `placeRow`), and that place is given too. Regression (seen on a phone, 2026-12-24): at Box Forty-One the first digger's
  * stood there, on the rule's "Nine".
- * And (on a phone, 2026-12-24) what Come On In takes off whoever it calls in lay under the second line of the Runner's row.
  */
 export function rowsAt(m: EncounterModel, file?: Rect): Rect[] {
   const u = m.layout.u;
@@ -175,10 +172,8 @@ export function rowsAt(m: EncounterModel, file?: Rect): Rect[] {
     const n = e?.intent === null || e === undefined ? 1 : intentChips(e.intent, { actor: e.statuses, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) }).length;
     const at = (c: ChipSlot): Rect => {
       const one = chipBox(c, u);
-      const two = e?.justIn === true && n > 0 && (arrivalW(n, true) + APART) * u > c.w;
-      const w = Math.max(one.w, Math.min(Math.max(c.w, one.w), (two ? behindW(n) : arrivalW(n, e?.justIn === true)) * u));
-      const above = two ? (GAP + CHIP_H * AHEAD) * u : 0;
-      return { x: c.align === "end" ? c.x + c.w - w : c.align === "start" ? c.x : Math.max(c.x, c.over - w / 2), y: one.y - above, w, h: one.h + above };
+      const w = Math.max(one.w, Math.min(Math.max(c.w, one.w), arrivalW(n, e?.justIn === true) * u));
+      return { x: c.align === "end" ? c.x + c.w - w : c.align === "start" ? c.x : Math.max(c.x, c.over - w / 2), y: one.y, w, h: one.h };
     };
     const over = at(slot);
     return slot.beside !== undefined && file !== undefined && overlaps(file, over) ? [over, at(slot.beside)] : [over];
