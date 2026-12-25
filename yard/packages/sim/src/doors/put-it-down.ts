@@ -217,16 +217,12 @@ export function pidDoor({ door, foes: { KINDS, TRIPS, CAGE, TAKES }, page, turns
   }
   function foes(s: Fight): { id: string; name: string; health: number }[] {
     if (door.over(s) !== null) return [];
-    const came = new Map<string, number>(), was = s.deal?.was;
+    const doors = s.deal?.doors ?? s.waits.length > 0, was = s.deal?.was, since = (w: Body): boolean => was !== undefined && !was.includes(w.uid);
     return [
-      ...people(s).map((w) => {
-        if (was === undefined || was.includes(w.uid)) return { id: w.uid, name: `${nameOf(w.id)} ${w.uid}`, health: w.want };
-        // His number is another one on every deal: who came is told by what he is, and the second of them apart.
-        const nth = (came.get(w.id) ?? 0) + 1;
-        came.set(w.id, nth);
-        return { id: `new ${w.id} ${nth}`, name: `${nameOf(w.id)} (new${nth === 1 ? "" : `, ${nth}`})`, health: w.want };
-      }),
-      ...(s.deal?.doors ?? s.waits.length > 0 ? [{ id: "doors", name: "still behind the doors:", health: s.waits.length }] : []),
+      ...people(s).filter((w) => !since(w)).map((w) => ({ id: w.uid, name: `${nameOf(w.id)} ${w.uid}`, health: w.want })),
+      // On one deal it is this one who has come and on another that one, or nobody yet: one by one they would be told as gone home where they never came.
+      ...(doors || s.lift !== null || s.cage !== undefined ? [{ id: "since", name: "whoever has come in since, together:", health: people(s).filter(since).reduce((n, w) => n + w.want, 0) }] : []),
+      ...(doors ? [{ id: "doors", name: "still behind the doors:", health: s.waits.length }] : []),
       ...(s.lift === null ? [] : [{ id: "trips", name: "trips of the lift still to go:", health: TRIPS.length - s.lift.gone }]),
       ...(s.cage === undefined ? [] : [{ id: "squares", name: "squares of the lift's sign still dark:", health: CAGE.squares - s.cage.lit }]),
     ];

@@ -51,7 +51,7 @@ const threads = <T>(what: string, atATime: number, use: (work: Work<Job, Did>) =
 /** Ways to begin that are played on: many, for his own reckoning of them is poor, and a fight takes him a tenth of a second. By the lift it takes him up to half a second, and a look would take minutes. */
 const waysAt = (f: Dealt): Partial<Search> => (f.lift === null ? { few: 24, deals: 32 } : { few: 16, more: 48 });
 /** @yard/sim's words for a fight, in this game's: health is rungs, and nobody here is struck down. The heading of a line is what is typed back, and stays. */
-const inRungs = (line: string): string => (/^[A-Z] {2}/.test(line) ? line : (/^ {3}(as this turn ends|a turn later|\d+ turns later):/.test(line) ? line.replaceAll(/\bdown\b/g, "gone home") : line).replaceAll("the foes have less left where it is lost", "where it is lost, less was left to do").replaceAll("health", "rungs"));
+const inRungs = (line: string): string => (/^[A-Z] {2}/.test(line) ? line : (/^ {3}(as this turn ends|a turn later|\d+ turns later):/.test(line) ? line.replaceAll(/\bdown\b/g, "gone home") : line).replaceAll("the foes have less left where it is lost", "where it is lost, less was left to do").replaceAll("health", "rungs").replaceAll(/\b1 rungs\b/g, "1 rung"));
 
 type Looked = { readonly door: FightDoor<Dealt>; readonly at: Dealt; readonly looks: readonly Outlook[]; /** The run with the fight as it stands on some deal. */ readonly here: (f: Dealt) => Way };
 /** How these lines go, or the best few with none. */
@@ -107,7 +107,7 @@ export function answersOn(p: Pid, way: Way): { readonly answers: readonly Answer
       if (verb === "choose" && r.reveals) { dark.push(o.words); continue; }
       const is = stand(r.state);
       // One of several to be picked is an answer by itself: what they would do together is no more than that.
-      if (is !== was) { if (!by.has(is)) by.set(is, { key: now.map((x) => x.key).join(" "), words: now.map((x) => x.words).join("; "), state: r.state }); }
+      if (is !== was) { if (!by.has(is)) by.set(is, { key: now.map((x) => x.key).join(" "), words: now.map((x) => x.words).join(", then "), state: r.state }); }
       else if (r.state.asks[0]?.ask === "pick" && path.length === 0) walk(r.state, now);
     }
   };
@@ -126,6 +126,10 @@ type Spot = { readonly role: Role; readonly of: readonly Pick<Order, "group" | "
 /** How often a round has each kind: what can end a run is asked most. */
 const TIMES: Readonly<Record<Role, number>> = { plain: 4, hard: 2, boss: 4 };
 const LAST = 12;
+/** Fights an answer has before half of them go: of four alone the luck was worth 37 hundredths of the rungs. */
+const LEAST = 8;
+/** Where only the lift is left the most is less: such a fight takes ten times as long as one on a floor below. */
+const MOST = { all: WEIGHING.most, lift: 48 } as const;
 /**
  * For what has not been met yet, so many times what those want who have: for each floor further up, on a whole floor, and at the lift. A guess at what stands ahead
  * by somebody who has seen a few floors, and the answer says so. By the game's own rule four floors more are half as much again to twice as much.
@@ -164,6 +168,7 @@ function byMet(s: RunState, met: readonly Met[]): Spot[] {
 function foughtBy(p: Pid, knows: Tools, round: readonly Spot[]): string {
   const floors = (role: Role): string => list([...new Set(round.filter((x) => x.role === role).flatMap((x) => x.of.map((o) => o.floor)))].sort((a, b) => a - b).map((n) => String(p.says.floorOf(1, n))));
   const n = (role: Role): number => round.filter((x) => x.role === role).length, some = (role: Role, words: string): string[] => (n(role) === 0 ? [] : [words]);
+  if (knows === "all" && n("boss") === round.length) return "Only the lift is still ahead: they are fights there, by each of its two ways as often";
   if (knows === "all") return `They are fights that can still come, by the map and the wiki: ${list([...some("plain", `ordinary ones (floor ${floors("plain")})`), ...some("hard", `whole floors (${floors("hard")})`), `the lift by each of its two ways, ${n("boss")} times in ${round.length}`])}`;
   const names = [...new Set(round.flatMap((x) => x.of.map((o) => p.words.GROUP_NAMES[o.group] ?? o.group)))];
   return `They are a guess at what is ahead, made of people you have met (${list(names)}): for each floor higher up they want it ${Math.round(100 * (BIGGER.floor - 1))} percent more, ${n("hard") === 0 ? "" : `on a whole floor you have not seen the like of ${BIGGER.hard} times that, `}and in the place of the lift, whose people you have not met, ${BIGGER.boss} times that. How the lift itself is won is not in it`;
@@ -184,6 +189,7 @@ export async function weigh(p: Pid, way: Way, knows: Tools): Promise<Weighing> {
   const all = [...(refusable(p, state) ? [{ key: null, words: "as it is now", state }] : []), ...answers];
   if (all.length < 2) return none("There is one answer here, so nothing to weigh it against.");
   const scores: number[][] = all.map(() => []), at = (n: number): Spot => round[n % round.length]!;
+  const roles = [...new Set(round.map((x) => x.role))];
   let fights = 0;
   const its = await threads<readonly Weighed[]>("put it down weigh", 4, (work) => weighBy(all.length, async (asked) => {
     const orders = asked.flatMap(({ which, from, to }) => Array.from({ length: to - from }, (_, i): Job => {
@@ -194,8 +200,8 @@ export async function weigh(p: Pid, way: Way, knows: Tools): Promise<Weighing> {
     fights += orders.length;
     let i = 0;
     return asked.map(({ which, from, to }) => { const its = got.slice(i, (i += to - from)); scores[which]!.push(...its); return its; });
-  }, { least: round.length, most: round.length * Math.ceil(WEIGHING.most / round.length) }, round.length));
-  const apart = apartIn(its, scores, [...new Set(round.map((x) => x.role))], (n) => at(n).role), called = new Map(answers.map((a) => [a.key, a.words]));
+  }, { least: round.length * Math.ceil(LEAST / round.length), most: round.length * Math.ceil((roles.length === 1 ? MOST.lift : MOST.all) / round.length) }, round.length));
+  const apart = apartIn(its, scores, roles.length === 1 ? [] : roles, (n) => at(n).role), called = new Map(answers.map((a) => [a.key, a.words]));
   const tried = its.map((x, i): Tried => ({ key: all[i]!.key, also: [], ...x, apart: apart[i]!, played: null }));
   return { fights, lines: [
     `Nothing has changed. Each answer fought the same fights with the same luck, from whole rungs, played by a quick, plain player: what rungs, minutes or anything else outside a fight is worth is not in it, nor what two answers would do together. ${foughtBy(p, knows, round)}:`,

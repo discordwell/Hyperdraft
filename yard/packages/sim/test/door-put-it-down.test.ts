@@ -90,6 +90,12 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("the door to a figh
     expect(after.size).toBeGreaterThan(3);
   });
 
+  it("brings nobody up of whom a player has not heard, where he goes by what he has met", () => {
+    const f = strong(start("lift")), heard = ["widow"], came = new Set<string>(), his = pidDoor(rules, new Set(heard), { wide: 3, long: 4, rest: null });
+    for (let n = 0; n < 12; n++) for (let at = his.might(f, n), turn = 0; turn < 4; turn++) for (const w of (at = his.play(at, "end")).who) if (rules.foes.KINDS[w.id]!.thing !== true) came.add(w.id);
+    expect([...came].sort()).toEqual([...new Set([...heard, ...f.who.map((w) => w.id).filter((id) => rules.foes.KINDS[id]!.thing !== true)])].sort());
+  });
+
   it("does with a key what the game does, and leaves the position and the game's own lists as they were", () => {
     const lists = JSON.stringify([rules.foes.TRIPS, rules.foes.CAGE]);
     for (const group of ["party", "lift", "step"]) for (const [i, f] of positions(strong(start(group)), 11).entries()) {

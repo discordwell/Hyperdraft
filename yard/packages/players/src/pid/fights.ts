@@ -7,7 +7,7 @@ import type { Fight as Dealt, Rules } from "../../../sim/src/doors/put-it-down.t
 import type { FightDoor } from "../../../sim/src/fight-door.ts";
 import { openPid } from "./game.ts";
 import type { Difficulty, Pid, RunState } from "./game.ts";
-import { fullName, nameOf } from "./words.ts";
+import { nameOf } from "./words.ts";
 
 /** Whom the player has heard of: these kinds of people, or everybody the wiki has. */
 export type Heard = readonly string[] | null;
@@ -32,10 +32,7 @@ export function doorOf({ p, rules }: Kit, heard: Heard): FightDoor<Dealt> {
   const door = pidDoor(rules, heard === null ? null : new Set(heard));
   return {
     ...door,
-    foes: (s) => door.foes(s).map((f) => {
-      const w = s.who.find((x) => x.uid === f.id), [, id = "", nth = ""] = /^new (\w+) (\d+)$/.exec(f.id) ?? [];
-      return w !== undefined ? { ...f, name: nameOf(p, w) } : id !== "" ? { ...f, name: `${fullName(p, id)} (new${nth === "1" ? "" : `, ${nth}`})` } : f;
-    }),
+    foes: (s) => door.foes(s).map((f) => { const w = s.who.find((x) => x.uid === f.id); return w === undefined ? f : { ...f, name: nameOf(p, w) }; }),
   };
 }
 
