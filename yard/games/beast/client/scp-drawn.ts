@@ -28,12 +28,12 @@ const tickle: Small = (rest, work) => {
 };
 
 const pods: Small = (rest, work) => {
-  const looks = trip(rest, 0.06, 0.2, 0.34, 0.46) - trip(rest, 0.5, 0.64, 0.8, 0.94);
+  const rocks = trip(rest, 0.04, 0.22, 0.3, 0.5) - trip(rest, 0.46, 0.66, 0.74, 0.96);
   const one = (x: number, foot: number, k: number, color: string, lean: number): string => {
     const t = work === 0 ? 0 : max(0, work * 1.12 - k * 0.1), goes = -13 * ease(t, 0.04, 0.36) - 4 * swell(t, 0.3, 0.46, 0.6) + 13 * ease(t, 0.56, 0.96), tips = 13 * swell(t, 0.02, 0.14, 0.3) - 20 * swell(t, 0.3, 0.43, 0.58) - 10 * swell(t, 0.58, 0.72, 0.9);
     return put(
-      inked(ellipse(x, foot - 7, 8, 8), INK) + flat(ellipse(x, foot - 7, 3, 3), PALETTE.steel) + inked(`M${x} ${foot - 78}C${x + 7} ${foot - 58} ${x + 24} ${foot - 50} ${x + 24} ${foot - 32}C${x + 24} ${foot - 18} ${x + 13} ${foot - 10} ${x} ${foot - 10}C${x - 13} ${foot - 10} ${x - 24} ${foot - 18} ${x - 24} ${foot - 32}C${x - 24} ${foot - 50} ${x - 7} ${foot - 58} ${x} ${foot - 78}Z`, color) + eye(x, foot - 34, 15.6, "#1f7fe0", -4 * looks - 1),
-      { at: [x, foot], x: goes, turn: lean - tips },
+      inked(ellipse(x, foot - 7, 8, 8), INK) + flat(ellipse(x, foot - 7, 3, 3), PALETTE.steel) + inked(`M${x} ${foot - 78}C${x + 7} ${foot - 58} ${x + 24} ${foot - 50} ${x + 24} ${foot - 32}C${x + 24} ${foot - 18} ${x + 13} ${foot - 10} ${x} ${foot - 10}C${x - 13} ${foot - 10} ${x - 24} ${foot - 18} ${x - 24} ${foot - 32}C${x - 24} ${foot - 50} ${x - 7} ${foot - 58} ${x} ${foot - 78}Z`, color) + eye(x, foot - 34, 15.6, "#1f7fe0", -1),
+      { at: [x, foot], x: goes + 3 * rocks, turn: lean - tips + 7 * rocks },
     );
   };
   return one(68, 84, 1, "#f0b92a", 9) + one(34, 92, 0, "#e0611f", 0);

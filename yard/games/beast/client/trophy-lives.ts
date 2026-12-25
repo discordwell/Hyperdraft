@@ -23,9 +23,9 @@ export const LIVES: Partial<Readonly<Record<TrophyKey, Life>>> = {
   creepy_doll: { rest: 460, every: 5200, work: 1700 },
   // It does not move by itself.
   feedback_loop: { rest: 0, every: 0, work: 1300 },
-  snack_bag: { rest: 2600, every: 900, work: 900 },
+  snack_bag: { rest: 2600, every: 3400, work: 1500 },
   sticky_note: { rest: 900, every: 5600, work: 1300 },
-  collector_shelf: { rest: 3200, every: 500, work: 1700 },
+  collector_shelf: { rest: 3200, every: 2600, work: 1700 },
   boombox: { rest: 1500, every: 4100, work: 1200 },
   gift_bag: { rest: 1200, every: 5300, work: 1500 },
 };
