@@ -157,6 +157,23 @@ describe("the director", () => {
     expect([1, 2].map((uid) => Number.isFinite(d.rigs.get(uid)!.leaveAt))).toEqual([false, true]);
   });
 
+  it("leaves them all lying where they lie, one beaten after the other: nobody is pushed along the floor into the next one's place", () => {
+    const d = new Director(env);
+    const at = scene([1, 2]);
+    const lying = at.enemies.map((e) => ({ ...e, down: true as const }));
+    d.place({ ...at, enemies: lying }, 0);
+    const lay = [1, 2].map((uid) => look(d, uid, 900).x);
+    d.defeat(1, "fled", 1000);
+    d.place({ ...at, enemies: [{ ...lying[1]!, feet: { x: 1000, y: 344 } }] }, 1016);
+    d.defeat(2, "fled", 1090);
+    d.place({ ...at, enemies: [] }, 1106);
+    for (let t = 1100; t < 4000; t += 50) {
+      d.prune(t);
+      expect([1, 2].map((uid) => look(d, uid, t).x)).toEqual(lay);
+    }
+    expect([1, 2].map((uid) => look(d, uid, 4000).alpha)).toEqual([1, 1]);
+  });
+
   // Regression (2026-12-25): the Pale Crawler slid in from the left behind Augie, stiff on his back and feet first.
   it("brings one who hauls himself out of the dark at the right, head first, pull by pull, wherever his wave comes in", () => {
     const d = new Director({ ...env, painted: () => true });
@@ -198,6 +215,25 @@ describe("the director", () => {
     for (let t = 1000; t < 3000; t += 10) if (look(d, "augie", t).pose !== shown.at(-1)?.pose) shown.push({ pose: look(d, "augie", t).pose, t });
     expect(shown.map((x) => x.pose)).toEqual([bent, "recover", "idle"]);
     expect(shown[1]!.t).toBe(1400);
+  });
+
+  // Regression (2026-12-25): on his way to a man a symbol came home in the step of a door; he put his shoulder to the air,
+  // slid half the way back and stood before the man in the next picture, 380 px on.
+  it("goes on to his man while a symbol comes home in a step, and does no work on it on the way", () => {
+    const d = new Director({ ...env, painted: () => true });
+    const at = scene([1]);
+    d.place({ ...at, augie: { ...at.augie, pose: "force", to: { thing: { x: 60, y: 200 }, hand: true } } }, 0);
+    d.placed([560]);
+    const seen: { readonly x: number; readonly pose: string }[] = [];
+    for (let t = 0; t < 700; t += 16) {
+      d.ahead({ t: 700, on: 1, extra: true }, t);
+      d.work(t);
+      seen.push(look(d, "augie", t));
+    }
+    expect(seen.map((s) => s.pose)).not.toContain("force");
+    // Forward all the way, but for what he leans back as he draws his fist.
+    for (const [i, s] of seen.entries()) if (i > 0) expect(s.x - seen[i - 1]!.x).toBeGreaterThan(-12);
+    expect(d.rigs.get(1)!.slot.at(0) - seen.at(-1)!.x).toBeLessThan(260);
   });
 
   // The game is about the symbols that go into the steps (221 a run), and nobody in the room took notice of them.
