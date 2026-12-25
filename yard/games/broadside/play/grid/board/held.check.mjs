@@ -81,8 +81,8 @@ const CASES = Object.fromEntries([
     await page.waitForTimeout(100); await over(); const now = duel.see(JSON.parse(await hand.state())); if (now.turn !== end.turn || now.me.hull !== end.me.hull || now.him.hull !== end.him.hull) return `it is turn ${now.turn} with ${now.me.hull} and ${now.him.hull}, and not ${end.turn}, ${end.me.hull}, ${end.him.hull}`
     const read = await bars(); return read === `${end.him.hull},${end.me.hull}` || `the bars say ${read}` }, { calm: false }),
   // 24 December: the lesson of the swing was won, and its last End turn never came to its end. The same day: a Railgun's shot met nobody, and the turn broke off with an error.
-  ['the last End turn of every lesson comes to its end, and so does a shot at nobody', [{ calm: false }, async (hand) => {
-    const ends = async (s, key, what) => { await hand.begin(s); if (!await hand.page.evaluate((k) => Promise.race([window.table.press(k).then(() => true), new Promise((go) => setTimeout(() => go(false), 15000))]), key)) throw new Error(`${what}: fifteen seconds after End turn it still plays`) }
+  ['the last End turn of every lesson comes to its end, and so does a shot at nobody', [{ calm: false, fast: 5 }, async (hand) => {
+    const ends = async (s, key, what) => { await hand.begin(s); if (!await hand.page.evaluate((k) => Promise.race([window.table.press(k).then(() => true), new Promise((go) => setTimeout(() => go(false), 60000))]), key)) throw new Error(`${what}: a minute after End turn it still plays`) }
     for (const l of lessons) { let s = l.state; const keys = right(l); for (const k of keys.slice(0, -1)) s = duel.step(answered(s), k).state; await ends(answered(s), keys.at(-1), l.over) }
     await ends(missed, 'end', 'a shot at nobody'); return true }]],
   // 23 December, by hand: the run kept no order, and with the page read again Undo and the look back were gone.

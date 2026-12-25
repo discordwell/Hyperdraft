@@ -10,9 +10,11 @@ export const DESK = { width: 1280, height: 720 }, PHONE = { width: 844, height: 
 /** Without a graphics card a picture takes up to a second, and a hand waits for two of them after every press. Nobody looks at the picture here: everything is reckoned, laid out and asked as ever, and only the card is given nothing to paint. */
 const unpainted = () => { for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear', 'blitFramebuffer', 'generateMipmap', 'readPixels', 'finish']) WebGL2RenderingContext.prototype[f] = () => {} }
 
-/** A page of its own, in a browser of its own. finger: a phone. calm: nothing moves by itself. painted: the picture is really drawn. at: what stands behind the page's name, a grey block in her place unless it says else. */
-export async function opened({ finger = false, calm = true, painted = false, at = '?ship=block#fight', size = finger ? PHONE : DESK } = {}) {
-  const browser = await chromium.launch({ executablePath: browserPath(), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] })
+const hastens = (by) => { const now = performance.now.bind(performance), next = requestAnimationFrame.bind(window), later = setTimeout.bind(window); performance.now = () => now() * by; window.requestAnimationFrame = (f) => next((t) => f(t * by)); window.setTimeout = (f, ms, ...how) => later(f, ms / by, ...how) }
+
+/** A page of its own, in a browser of its own. finger: a phone. calm: nothing moves by itself. painted: the picture is really drawn. fast: so many times as fast goes the page's clock, for what plays by itself and nobody has a hand in. at: what stands behind the page's name, a grey block in her place unless it says else. */
+export async function opened({ finger = false, calm = true, painted = false, fast = 1, at = '?ship=block#fight', size = finger ? PHONE : DESK } = {}) {
+  const browser = await chromium.launch({ executablePath: browserPath(), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--disable-gpu-rasterization', '--num-raster-threads=1' /* without a graphics card that costs half the time */] })
   const page = await (await browser.newContext({ viewport: size, reducedMotion: calm ? 'reduce' : 'no-preference', ...(finger && { hasTouch: true, isMobile: true }) })).newPage(), errors = []
   page.setDefaultTimeout(60000); page.on('pageerror', (e) => errors.push(e.stack.slice(0, 400))); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 400)))
   const cdp = await page.context().newCDPSession(page), touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] })
@@ -34,15 +36,15 @@ export async function opened({ finger = false, calm = true, painted = false, at 
     state: () => page.evaluate(() => JSON.stringify(window.table.state)),
     /** An order is given as the page says a hand goes for it (../grid/board/reach.js); what stands there then, or null when it gives none. of: `run` for one of a run. */
     gives: async (key, of) => { const read = of === 'run' ? hand.run : hand.state, was = await read(), way = () => page.evaluate((k) => window.table.hand(k), key).then(JSON.stringify)
-      for (let i = 0; i < 6; i++) { let does = null; for (let n = 0; n < 20; n++) { const is = await way(); if (is === does) break; does = is } if (does === 'null') return null
+      for (let i = 0; i < 6; i++) { const does = await way(); if (does === 'null') return null
         const { press, drag } = JSON.parse(does); if (drag) { await hand.carry(...drag); await hand.up() } else await hand.press(press)
-        for (let n = 0; n < 15; n++) { await hand.drawn(); const is = await read(); if (is !== was) return is; if (await way() !== does) break } } return null },
+        for (let n = 0; n < 4; n++) { const is = await read(); if (is !== was) return is; await hand.drawn() } } return null },
     run: () => page.evaluate(() => JSON.stringify(window.table.road.state)),
     /** Where these spaces and things lie on the glass. */
     at: (...cells) => page.evaluate((cells) => { const { scene: sc, seen: V } = window.table; return cells.map((c) => (typeof c === 'string' ? sc.px(sc.flat([...V.ships, ...V.foes].find((q) => q.id === c)?.cell ?? V.foes.find((q) => q.id === c).at)) : sc.px(sc.flat(c), c[2] ? sc.UP : 0))) }, cells),
     close: () => browser.close(),
   }
-  if (!painted) await page.addInitScript(unpainted)
+  if (!painted) await page.addInitScript(unpainted); if (fast > 1) await page.addInitScript(hastens, fast)
   await page.goto(`file://${join(here, '../grid/shadow/index.html')}${at}`); await page.waitForFunction(() => window.table?.road, null, { polling: 30 }); return hand
 }
 

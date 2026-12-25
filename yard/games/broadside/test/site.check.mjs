@@ -35,7 +35,7 @@ const answers = (q, r) => { if (q.url === `${AT}runlog`) return r.writeHead(204)
 const server = createServer(answers), beside = createServer(answers) /* the same files at a second address */
 for (const s of [server, beside]) await new Promise((go) => s.listen(0, '127.0.0.1', go))
 const address = `http://127.0.0.1:${server.address().port}${AT}`
-const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=document-user-activation-required' /* as in a player's browser: nothing is heard before a press */] }), errors = []
+const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-rasterization', '--autoplay-policy=document-user-activation-required' /* as in a player's browser: nothing is heard before a press */] }), errors = []
 const shows = process.argv.includes('--title'), act = arg('--act'), run = process.argv.includes('--run'), begins = `new-${process.argv.includes('--regular') ? 'regular' : 'hard'}`, match = !!act || run || process.argv.includes('--match')
 const R = road(fight)
 /** The first run played by lot in which this is so: how it stood there, and one key before. */

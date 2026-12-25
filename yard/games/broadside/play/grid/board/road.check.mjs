@@ -23,7 +23,7 @@ await holds({
   ...both('each order at a stop goes where the page says, nothing more is given with it, and she goes on', async (hand) => { const wrong = [], done = new Set()
     for (const s of [start, won, wreck, signal, lost, cover, yard]) { let now = rich(s); const given = new Set()
       for (let i = 0; i < 40 && now.place === 'stop'; i++) { const key = keys(now).find((k) => !/^(side|view|sail|place:[0-4])/.test(k) /* the last of her bays: a phone had none of the starboard ones (2026-12-25) */ && !done.has(k.split(':')[0])) ?? keys(now).find((k) => k === 'sail') ?? keys(now).find((k) => (R.see(now).asks === 'course' ? /^(next|after)/ : /^(?!side|view|not|next|after)/).test(k) && !given.has(k)); given.add(key); done.add(key.split(':')[0])
-        await lay(hand, now); const is = await hand.gives(key, 'run'), then = R.step(now, key).state; if (is !== JSON.stringify(then)) wrong.push(`${kindOf(now)}, ${key}: ${is ? `${keys(now).find((k) => JSON.stringify(R.step(now, k).state) === is) ?? 'more'} was given` : 'none was'}`); now = then; if (key === 'sail') await rests(hand) } }
+        if (await hand.run() !== JSON.stringify(now)) await lay(hand, now); const is = await hand.gives(key, 'run'), then = R.step(now, key).state; if (is !== JSON.stringify(then)) wrong.push(`${kindOf(now)}, ${key}: ${is ? `${keys(now).find((k) => JSON.stringify(R.step(now, k).state) === is) ?? 'more'} was given` : 'none was'}`); now = then; if (key === 'sail') { await rests(hand); break } } }
     return !wrong.length && done.size > 15 || `${done.size} given; ${wrong.join('; ')}` }),
 
   // The owner, 2026-12-24: "It should also let you undo shopping decisions and choices when you haven't moved on yet".
