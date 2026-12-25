@@ -42,11 +42,14 @@ const PLAYS = { bass: 1, motor: 3, floor: 4, tune: 5, celesta: 7, bell: 9 } as c
 const THINKS = 14;
 const THIN = ["soft", "far", "low", "still", "soft", "canon"] as const;
 
-function motor({ bar, round, since }: Where): Note[] {
+/** The four notes half a bar behind, round the bar. */
+const late = (up: number, hard: number): Note[] => played(FOUR, "celesta", { up, hard }).map((t) => ({ ...t, at: (t.at + 1.5) % 3 }));
+/** `under`: the chord of this bar where another tune is over it, and then the motor has none of its own. */
+function motor({ bar, round, since }: Where, under?: Has): Note[] {
   const { lights, turn, foes, wide } = tonight, four = Math.floor(bar / 4), in4 = bar % 4, rng = mulberry32(bar * 7919 + round * 104_729);
   const opens = wide && bar < 8, thinks = since >= THINKS && !opens, thin = thinks ? nth(THIN, Math.floor((since - THINKS) / 8)) : null;
-  const form: Form = opens ? "goes" : bar < 4 ? nth(OPENS, round) : nth(AFTER, four + round * 3);
-  const way = opens ? nth(WIDE, four) : nth(UNDER[turn][form], four + round), [low, a, b, c] = CHORDS[way[in4]!];
+  const form: Form = under !== undefined ? "none" : opens ? "goes" : bar < 4 ? nth(OPENS, round) : nth(AFTER, four + round * 3);
+  const way = opens ? nth(WIDE, four) : nth(UNDER[turn][form], four + round), chord = CHORDS[under ?? way[in4]!], [, a, b, c] = chord, low = under !== undefined && turn === 3 ? "D2" : chord[0];
   const has = (v: keyof typeof PLAYS): boolean => lights >= PLAYS[v], out: Note[] = [], loud = (opens ? 1.18 : 1) * (thinks ? 0.84 : 1) * (0.97 + 0.06 * rng());
   /** Nobody is where a blow falls: while they are at it the tune and what glitters are silent. */
   const sings = !foes && !thinks, nears = foes && turn === 3;
@@ -93,20 +96,20 @@ function motor({ bar, round, since }: Where): Note[] {
     if (form === "runs") out.push(...played(SHCHEDRYK.runs, "piano", { ...touch, from: at4 % 6, to: (at4 % 6) + 3 }));
   }
 
-  // What glitters: off the beat, or the four notes a beat late, or down the chord.
+  // What glitters: off the beat, or the four notes half a bar late, where none of them rubs against the box, or down the chord.
   if (has("celesta") && sings) {
     const how = opens ? 2 : (four + round * 2) % 3, high = keys.map((k) => keyOf(k) + 24);
     if (how === 0) for (const [i, k] of [2, 1, 2].entries()) out.push(n("celesta", i + 0.5, high[k]!, 0.44 * loud));
-    if (how === 1) out.push(...played(FOUR, "celesta", { at: 0.5, up: 24, hard: 0.42 * loud }));
+    if (how === 1) out.push(...late(24, 0.42 * loud));
     if (how === 2) for (let i = 0; i < (opens ? 12 : 6); i++) out.push(n("celesta", opens ? i / 4 : i / 2, high[2 - (i % 3)]! + (i % 6 < 3 ? 12 : 0) - (opens && i > 5 ? 12 : 0), (opens ? 0.4 : 0.36) * loud));
   }
-  if (thin === "canon" && lights > 0) out.push(...played(FOUR, "celesta", { at: 1, up: 12, hard: 0.36 }).filter((t) => t.at < 3));
+  if (thin === "canon" && lights > 0) out.push(...late(12, 0.36));
   if (thin === "far" && in4 < 2) out.push(...played(FOUR, "celesta", { slow: 2, up: 12, hard: 0.44, from: in4 * 1.5, to: (in4 + 1) * 1.5 }));
 
   // The bell: that the limit is whole. It is struck as it becomes so, whatever is left of it afterwards.
   if (bar === 0 && round > 0) out.push(n("bell", 0, wide ? "Eb3" : "G3", 1), n("bell", 0, wide ? "Bb3" : "G2", 0.75), n("spring", 0, "D4", 0.7));
   else if (opens) out.push(n("bell", 0, nth(["Eb3", "Bb3", "F3", "G3", "Eb4", "F3", "Bb3", "D4"], bar), 0.7), n("bell", 1.5, nth(["G4", "F4", "C4", "Bb3", "Bb3", "C4", "D4", "F4"], bar), 0.45));
-  else if ((has("bell") || thin === "still") && in4 === 0) out.push(n("bell", 0, "G3", 0.6 * loud));
+  else if ((has("bell") || thin === "still") && in4 === 0) out.push(n("bell", 0, chord === CHORDS.D ? "D4" : "G3", 0.6 * loud));
   else if (has("bell") && in4 === 2 && !thinks) out.push(n("spring", 0, "D4", 0.4 * loud));
   return out;
 }
@@ -114,12 +117,16 @@ export const FIGHT: Piece = { bpm: 120, beats: 3, bar: motor, room: 1.5 };
 
 // ---- a boss ------------------------------------------------------------------------------------------------------------
 
-/** A bell to every bar and a half beats: twenty-two bars of the tune, then two in which only the motor turns. */
-const BOSS_ROUND = 48;
+/** Half a bar is a beat of the tune: thirty-eight bars of it, each with its chord, then ten in which only the motor turns. */
+const UNDER_IT: readonly Has[] = [
+  "Gm", "GmBb", "Eb", "F", "Bb", "Dm", "F", "D", "Gm", "Bb", "Cm", "F", "Bb", "Am", "F", "D",
+  "Gm", "Cm", "Eb", "Gm", "Cm", "GmBb", "Bb", "F", "F", "Gm", "GmBb", "Cm", "Am", "Gm", "Cm", "F", "F", "Eb", "Gm", "Cm", "Ds", "Gm",
+  "Gm", "Dm", "Eb", "D", "Cm", "Gm", "Am", "Bb", "Cm", "D",
+];
 function boss(w: Where): Note[] {
-  const all = motor({ ...w, since: Math.min(w.since, THINKS - 1) }).filter((t) => t.on !== "bell" || (w.bar === 0 && w.round > 0));
-  // Each half of a bar is a beat of the tune; it goes on where it is, whatever the reset does.
-  const beat = ((w.bar + w.round * 8) % BOSS_ROUND) * 2;
+  // Each reset takes it up a phrase further on.
+  const at = (w.bar + w.round * 8) % UNDER_IT.length, beat = at * 2;
+  const all = motor({ ...w, since: Math.min(w.since, THINKS - 1) }, UNDER_IT[at]).filter((t) => t.on !== "bell");
   for (const t of played(REST_YE, "bell", { from: beat, to: beat + 2, slow: 1.5, up: -12, hard: 0.86 })) all.push(t, ...(t.at === 0 ? [{ ...t, key: t.key - 12, hard: 0.5 }] : []));
   return all;
 }
@@ -159,7 +166,7 @@ const hum: NonNullable<Piece["under"]> = (ctx, to, at) => {
   const nodes = [[50, 0.05], [100, 0.12], [100.7, 0.07], [150, 0.03], [200, 0.045], [300, 0.02], [401, 0.008]].map(([f, a]) => {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.frequency.value = f!;
-    g.gain.value = a!;
+    g.gain.value = a! / 7;
     o.connect(g).connect(to);
     o.start(at);
     return o;
@@ -192,7 +199,7 @@ export const ROOFS: Piece = {
 
 /** The desk: two bars of Silent Night, a different two at each, without their last note, which is there once a present is (`lastNote`). */
 export const DESK: Piece = {
-  bpm: 50, beats: 3, room: 2,
+  bpm: 50, beats: 3, room: 2, under: wind(-22, 300),
   bar: ({ bar }) => {
     // It is said again after a long while, for as long as one stands there.
     const { says, low } = nth(SILENT, tonight.desk), at = bar % 16;
@@ -222,7 +229,7 @@ export const HUT: Piece = {
 
 /** Who pulls tonight: the Sugar Plum Fairy's, on the celesta it was written for, and a string walking under it. */
 export const STABLE: Piece = {
-  bpm: 66, beats: 8, room: 1.6,
+  bpm: 66, beats: 8, room: 1.6, under: wind(-23, 380),
   bar: ({ bar }) => {
     const at = bar % 4, out: Note[] = [];
     if (at < 3) for (let i = 0; i < 8; i++) out.push(n("bass", i, nth(["G2", "D2", "G2", "D2", "C2", "Eb2", "D2", "D2"], i), 0.55, 0.3), n("piano", i + 0.5, nth(["Bb3", "Bb3", "D4", "D4", "Eb4", "C4", "C4", "F#3"], i), 0.36, 0.2));
