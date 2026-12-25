@@ -119,8 +119,8 @@ const FLAPS: readonly { readonly foe: string; readonly does: "push" | "loan"; re
 ];
 
 /** Who it is, over its plate: half the joke is in the name, and it stands where one looks for the health. */
-const NameTag = (props: { readonly name: string; readonly of: Placed; readonly h: number }) => (
-  <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: props.of.plate.x, top: props.of.plate.y - props.h + 1, maxWidth: props.of.plate.w, padding: "0 7px", height: props.h, lineHeight: `${props.h}px`, fontSize: props.h * 0.86, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{props.name}</span>
+const NameTag = (props: { readonly name: string; readonly of: Placed; readonly h: number; /** What else stands in its row, at the right. */ readonly beside: number }) => (
+  <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: props.of.plate.x, top: props.of.plate.y - props.h + 1, maxWidth: props.of.plate.w - props.beside, padding: "0 7px", height: props.h, lineHeight: `${props.h}px`, fontSize: props.h * 0.86, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{props.name}</span>
 );
 
 /** A plate under its figure; on a phone, where it is one row high over the hand, what lies on it stands in the row of the name. */
@@ -174,9 +174,9 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
-  // Eight forks in a row have no room for the turns after this one: the sign of the next would lie over them, but at the end of the row there is some. One with nothing over it takes no room.
+  // Eight forks in a row have no room for the turns after this one: the sign of the next would lie over them, but at the end of the row there is some. One with nothing over it takes no room. The parts of one thing are at different heights, but two crabs are not.
   const speaks = (e: { readonly uid: number }): boolean => ((o as Tried).ahead ?? []).some((t) => (intentOf(t.foes[e.uid] ?? null, false)?.chips.length ?? 0) > 0);
-  const cramped = (f: Placed): boolean => f.whole === undefined && enemies.some((e) => ((g) => g !== f && Math.abs(g.intent.x - f.intent.x) < (g.intent.x > f.intent.x ? 126 : 108) * l.signs && Math.abs(g.intent.y - f.intent.y) < 26 * l.signs)(placed(enemyId(e.uid))) && speaks(e));
+  const cramped = (f: Placed): boolean => enemies.some((e) => ((g) => g !== f && Math.abs(g.intent.x - f.intent.x) < (g.intent.x > f.intent.x ? 126 : 108) * l.signs && Math.abs(g.intent.y - f.intent.y) < (f.whole === undefined ? 26 : 12) * l.signs)(placed(enemyId(e.uid))) && speaks(e));
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
@@ -245,7 +245,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} page={`e:${e.enemy}`} rect={foeRect(f)} />
             {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : laterOf(e.uid)} whole={only || last !== null ? null : wholeIn(resetsIn)} u={l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
-            {dealt && (phone ? plate.statuses.length <= 1 : e.enemy !== "legacy") && <NameTag name={(phone ? cordOf(e, true) ?? (f.whole === undefined ? null : /, (.*)/.exec(e.name)?.[1]) : null) ?? e.name} of={f} h={l.name} />}
+            {dealt && (phone ? plate.statuses.length <= 1 : e.enemy !== "legacy") && <NameTag name={(phone ? cordOf(e, true) ?? (f.whole === undefined ? null : /, (.*)/.exec(e.name)?.[1]) : null) ?? e.name} of={f} h={l.name} beside={!phone || plate.statuses[0] === undefined ? 0 : plate.statuses[0].shown === "none" ? 23 : 38} />}
             <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} />
             {e.enemy === "legacy" && !phone && <CordOn e={e} f={f} />}
             {e.enemy === "firewall" && rule?.doors !== undefined && <DoorsOn doors={rule.doors} f={f} />}
