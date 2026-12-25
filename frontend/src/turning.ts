@@ -88,6 +88,8 @@ const turns = (on: boolean) => {
 };
 /** A page that is put up under the picture of another needs no cover of its own. */
 export const isTurning = (): boolean => turning;
+/** Nobody sees the page yet: what comes into it now is simply there and does not fade in. */
+export const isUnseen = (): boolean => turning || document.querySelector('.t-cover:not([data-goes])') !== null;
 const looks = (look: () => void) => {
   lookers.add(look);
   return () => void lookers.delete(look);
@@ -111,6 +113,13 @@ export function turnsBehind(shut: Promise<unknown> | null): void {
   hung = shut;
 }
 
+const ends = new Set<() => void>();
+/** `end` is called as the next page is put up, wherever that leads. Gives back what forgets it. */
+export function untilTurning(end: () => void): () => void {
+  ends.add(end);
+  return () => void ends.delete(end);
+}
+
 let last = 0;
 /** Goes to another page. Who goes elsewhere in the meantime goes there and not here. */
 export async function turnTo(to: string, go: () => void, from?: Element | null): Promise<void> {
@@ -123,6 +132,7 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
   if (old) return location.assign(to);
   turnedTo = new URL(to, location.href).pathname;
   restsUntilMoved();
+  for (const end of [...ends]) end();
   if (calm() || document.visibilityState === 'hidden' || (!hung && typeof document.startViewTransition !== 'function')) {
     goes();
     return flushSync(go);

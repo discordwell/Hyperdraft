@@ -8,12 +8,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { createPortal } from 'react-dom';
 import { Painting } from '../../kit';
 import type { Deck } from '../../types';
-import { isTurning } from '../../../turning';
+import { isUnseen } from '../../../turning';
 import { gamesHere } from '../../ahead';
 import { lastPicked } from '../../memory';
 import { ahead, say } from '../../audio';
 import { still } from '../../kit/motion';
-import { bake, useBaked, warm, type Job } from './bake';
+import { bake, useAllBaked, useBaked, warm, type Job } from './bake';
 import { useFlicker } from './flicker';
 import { TONGUES } from './Hearth';
 import { Lit, Pane, Picture, SCREEN } from './Pane';
@@ -353,7 +353,22 @@ function wallOf(stands: Stands): Job {
 }
 
 const NAME = 'Nine Fires', NAME_WIDE = 490; // drawn as for this width, whatever it has, so that its letters fill it
-export function DoorWindow({ you, foe, going = false }: { you: string; foe: string; going?: boolean }) {
+/** The name over the windows, in glass. */
+const signOf = ({ fine, name }: Stands): Job | null => name && { what: 'words', text: NAME, mood: 'won', w: NAME_WIDE, h: Math.round((name.h / name.w) * NAME_WIDE), k: Math.round((name.w / NAME_WIDE) * SCREEN * fine * 100) / 100 };
+
+/** The door before anybody sees it: it asks for all that will hang in it. */
+function DoorAhead({ you, foe }: { you: string; foe: string }) {
+  const own = useRef<HTMLSpanElement>(null), stands = useStands(own, false), sign = stands && signOf(stands);
+  const greats = (['you', 'foe'] as const).flatMap((who) => { const art = heroOf(who === 'you' ? you : foe); return stands && art ? greatOf(art, who, stands[who], stands.fine) : []; });
+  const painted = useAllBaked(stands ? [wallOf(stands), ...(sign ? [sign] : []), ...greats, ...stands.begins.map(plateOf)] : []);
+  return <span ref={own} className="hs-door" data-paints={stands === undefined || !painted ? '' : undefined}><i className="hs-door-table" /><span className="hs-door-name" /></span>;
+}
+
+export function DoorWindow({ ahead: isAhead = false, ...door }: { you: string; foe: string; going?: boolean; ahead?: boolean }) {
+  return isAhead ? <DoorAhead {...door} /> : <DoorStands {...door} />;
+}
+
+function DoorStands({ you, foe, going = false }: { you: string; foe: string; going?: boolean }) {
   const own = useRef<HTMLSpanElement>(null), shown = useRef<HTMLCanvasElement>(null), [wall, night] = useState<HTMLCanvasElement | null>(null), [alone, isAlone] = useState(false), stands = useStands(own, alone);
   useLayoutEffect(() => { if (stands === null) isAlone(true); }, [stands]);
   useEffect(() => {
@@ -377,10 +392,9 @@ export function DoorWindow({ you, foe, going = false }: { you: string; foe: stri
     Object.assign(x.canvas, { width: stone.width, height: stone.height });
     x.drawImage(sheet, 0, 0);
     night(sheet);
-    own.current?.toggleAttribute('data-late', !isTurning() && !document.querySelector('.t-cover:not([data-goes])'));
+    own.current?.toggleAttribute('data-late', !isUnseen());
   }, [stone]);
-  const over = stands?.name;
-  const sign: Job | null = over ? { what: 'words', text: NAME, mood: 'won', w: NAME_WIDE, h: Math.round((over.h / over.w) * NAME_WIDE), k: Math.round((over.w / NAME_WIDE) * SCREEN * stands.fine * 100) / 100 } : null, named = useBaked(sign), begins = stands ? beginsOf(own.current) : [];
+  const sign = stands ? signOf(stands) : null, named = useBaked(sign), begins = stands ? beginsOf(own.current) : [];
   return (
     <span ref={own} className="hs-door" data-ready={got ? '' : undefined} data-arriving={!alone && (stands === undefined || got === undefined || named === undefined) ? 'unseen' : undefined} data-going={out ? '' : undefined} data-fits={stands?.fits ? '' : undefined}>
       <canvas ref={shown} className="hs-door-wall" aria-hidden />

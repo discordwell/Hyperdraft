@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { Here, type Play } from '../../here';
 import { RobotAt } from './Floor';
-import type { Hall, Spot } from './layout';
+import { coreAt, hallFor, placesOf, type Hall, type Spot } from './layout';
 import type { Clankers } from './types';
 
 const HALL = { phone: false, s: 1, w: 1728, h: 934, mid: 864, k: 1, wall: 300, bench: 700, girder: 60 } as Hall;
@@ -26,4 +26,30 @@ it('while they attack, a shield stands on each of yours that can stand in the wa
   };
   expect(shields()).toEqual([expect.stringMatching(/^It can stand in the way\./), undefined, undefined]);
   expect(shields({ hold: { source: 'tired', picked: [] } })).toEqual([undefined, undefined, undefined]); // it is in hand, and whom it may meet is lit
+});
+
+/** 2026-12-24 (critic-14e): of a drone on the robot nearest the workshop the body lay under the workshop's own number. */
+it('what the parts of a robot are worth never lies under the number of a workshop', () => {
+  const art = (name: string) => `/x/${name}.png`, wrong: string[] = [];
+  let beside = 0;
+  for (const [wide, high] of [[1728, 894], [1280, 680], [390, 800]]) for (const body of ['tungsten_walker', 'heavy_assembly', 'foundryman', 'loop_engine']) for (let n = 1; n <= 4; n++) for (const who of ['you', 'foe'] as const) {
+    const hall = hallFor(wide, high), cards: Record<string, object> = {}, ids = Array.from({ length: n }, (_, i) => `r${i}`);
+    for (const id of ids) {
+      const parts = ['scout_drone', 'tickle_saw', 'scout_drone'].map((part, i) => { cards[`${id}p${i}`] = { name: 'Scout Drone', kind: 'gadget', side: who, text: '', art: art(part), cost: 1, power: 1, body: 1 }; return `${id}p${i}`; });
+      cards[id] = robot({ side: who, art: art(body), parts, free_mounts: 0, mounts: 3 });
+    }
+    const board = { phase: 'building', active: who, cards, yard: ['y'], attack: null, you: { compute: 0, robots: who === 'you' ? ids : [] }, foe: { robots: who === 'foe' ? ids : [] } } as unknown as Clankers, spots = placesOf(hall, board, (side) => board[side].robots), core = coreAt(hall, who), r = hall.phone ? 19 : 43;
+    const play = { board, preview: null, hold: null, aim: null, pointer: { current: {} }, asked: { spots: new Map() }, gathered: new Set(), card: () => undefined, bind: () => () => {}, el: () => null, standing: () => 'use', open: () => false, table: { yours: true, over: null, lookingBack: false, beats: [], coming: null, moves: [] } } as unknown as Play;
+    const seen = { body: new Map(), power: new Map(), lost: new Set<string>(), shop: {}, attack: null } as never;
+    const page = render(<Here.Provider value={play}>{ids.map((id) => <RobotAt key={id} id={id} board={board} spot={spots.get(id)!} hall={hall} seen={seen} who={who} struck={null} />)}</Here.Provider>);
+    for (const one of page.container.querySelectorAll<HTMLElement>('.clk-robot')) for (const tag of one.querySelectorAll<HTMLElement>('.clk-tags > .clk-duo')) {
+      const px = (el: HTMLElement, of: 'left' | 'top' | 'fontSize') => parseFloat(el.style[of]), size = px(tag, 'fontSize'), at = { x: px(one, 'left') + px(tag, 'left'), y: px(one, 'top') + px(tag, 'top') };
+      if (Math.abs(at.y - core.y * hall.s) >= r * hall.s + size) continue;
+      beside++;
+      if (Math.abs(at.x - core.x * hall.s) < r * hall.s + 2.4 * size) wrong.push(`${wide} ${who} ${body} ${n}: ${at.x.toFixed()} ${at.y.toFixed()}`);
+    }
+    page.unmount();
+  }
+  expect(beside).toBeGreaterThan(10);
+  expect(wrong).toEqual([]);
 });

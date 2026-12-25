@@ -120,6 +120,13 @@
 .pk-active[data-side=foe] > .pk-hp { left: 9%; }
 .pk-active > .pk-hp { bottom: calc(100% + 8 * var(--u)); height: calc(46 * var(--u)); border-radius: calc(23 * var(--u)); padding: 0 calc(16 * var(--u)); gap: calc(12 * var(--u)); }
 .pk-active > .pk-hp b { font-size: calc(39 * var(--u)); min-width: 1.7em; }
+.pk-hp small, .pk-title { display: none; }
+/* A phone's Active: its card has its name and Hit Points printed too small to read there, and over a painting (2026-12-25). */
+@media (max-width: 700px), (max-height: 500px) {
+  .pk-active { --t: calc(var(--A) / 172); }
+  .pk-active > .pk-hp small { display: block; margin-left: calc(-5 * var(--t)); font-size: calc(13 * var(--t)); font-weight: 700; line-height: 1; opacity: .62; font-variant-numeric: tabular-nums; } .pk-active > .pk-hp b:has(+ small) { min-width: 0; }
+  .pk-title { position: absolute; z-index: 1; left: 17.5%; right: 12.5%; top: 2.6%; display: grid; align-items: center; height: calc(17 * var(--t)); padding: 0 calc(7 * var(--t)) calc(1 * var(--t)); border-radius: calc(3 * var(--t)) calc(8 * var(--t)) calc(3 * var(--t)) calc(8 * var(--t)); background: linear-gradient(100deg, color-mix(in srgb, var(--type) 58%, #0e1834), color-mix(in srgb, var(--type) 34%, #0e1834)); color: #fff; box-shadow: 0 1px 3px rgb(10 20 40 / .3); font-size: min(calc(13.5 * var(--t)), calc(203 * var(--t) / var(--n))); font-weight: 800; line-height: 1; letter-spacing: -.005em; white-space: nowrap; pointer-events: none; }
+}
 .pk-active > .pk-hp em { font-size: calc(29 * var(--u)); }
 .pk-active > .pk-hp em[data-last] { font-size: calc(37 * var(--u)); }
 .pk-active > .pk-hp .pk-worth i { width: calc(15 * var(--u)); height: calc(22 * var(--u)); }

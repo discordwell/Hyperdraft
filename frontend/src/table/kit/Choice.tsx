@@ -37,20 +37,27 @@ const askerOf = (steps: readonly Step[], now: number, moves: readonly Move[]) =>
 export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
   const { game, board, card, el, landed, table, laid, laying, lay, makeLaid, rest, pointer } = usePlay();
   const own = useRef<HTMLDivElement>(null);
+  // Once, when it opens: it stands still until it is answered. The same moves come as a new list with every look at one of them, and the strip
+  // went up by 89 px under the pointer that had come for it (Yu-Gi-Oh!, 2026-12-25).
+  const which = moves.map((m) => m.id).join('\n');
   useLayoutEffect(() => {
-    const box = own.current;
-    const by = at === undefined ? null : el(at);
-    if (!box || !by || window.innerWidth < 700) return;
-    const r = atRest(by, () => by.getBoundingClientRect(), true); // a card that was let go of over the table is still on its way back into the hand (Magic, 2026-12-24: its X stood 450 px over it)
-    // A game may draw a thing's numbers and name under it, on their own (`data-of`): the strip lay on the very number it changes (Magic, 2026-12-24).
-    const told = [...(by.closest('.t-board')?.querySelectorAll(`[data-of="${CSS.escape(at!.replace(/^thing:/, ''))}"] *`) ?? [])].map((e) => e.getBoundingClientRect()).filter((e) => e.width).map((e) => e.bottom);
-    const { offsetWidth: w, offsetHeight: h } = box;
-    // Over a card of the hand, which stands up out of it; under anything else, where it hides nothing that can be aimed at.
-    const under = Math.max(r.bottom, ...told) + 10;
-    const raised = by.closest('[data-hand]') ? r.height * 0.42 : 0;
-    const top = raised || under + h > window.innerHeight - 8 ? r.top - raised - h - 10 : under;
-    Object.assign(box.style, { inset: 'auto', margin: '0', left: `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`, top: `${Math.max(48, top)}px` });
-  }, [at, el, moves]);
+    const place = () => {
+      const box = own.current;
+      const by = at === undefined ? null : el(at);
+      if (!box || !by || window.innerWidth < 700) return;
+      const r = atRest(by, () => by.getBoundingClientRect()); // it may be on its way back into the hand (Magic, 2026-12-24: its X stood 450 px over it), or only now stand up out of it
+      // A game may draw a thing's numbers and name under it, on their own (`data-of`): the strip lay on the very number it changes (Magic, 2026-12-24).
+      const told = [...(by.closest('.t-board')?.querySelectorAll(`[data-of="${CSS.escape(at!.replace(/^thing:/, ''))}"] *`) ?? [])].map((e) => e.getBoundingClientRect()).filter((e) => e.width).map((e) => e.bottom);
+      const { offsetWidth: w, offsetHeight: h } = box;
+      // Over a card of the hand; under anything else, where it hides nothing that can be aimed at.
+      const under = Math.max(r.bottom, ...told) + 10;
+      const top = by.closest('[data-hand]') || under + h > window.innerHeight - 8 ? r.top - h - 10 : under;
+      Object.assign(box.style, { inset: 'auto', margin: '0', left: `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`, top: `${Math.max(48, top)}px` });
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [at, el, which]);
   // The card that asks lies beside the ones it holds out to you, unless it stands on the board: then they come out of it there.
   const asker = at === undefined ? askerOf(table.steps, table.step?.n ?? -1, moves) : undefined;
   const [by, setBy] = useState<string>();

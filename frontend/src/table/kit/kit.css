@@ -203,6 +203,7 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
   .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x, var(--x)), -34%) scale(1.5); }
   .t-controls .t-button { min-height: 44px; padding: 0 12px; }
   .t-controls .t-end { max-width: calc(100vw - 118px); white-space: normal; line-height: 1.1; } /* Undo stays beside the longest word */
+  .t-controls .t-end > .t-again-word[data-loses] { left: auto; right: max(0px, calc(50% - 56px)); translate: none; } /* a small button in the corner is narrower than the word, which would hang over the edge of the screen */
   .t-controls { position: relative; z-index: 32; } /* a card lifted out of the hand does not cover them */
   .t-choice { bottom: 12px; }
   .t-choice .t-choice-numbers .t-choice-one { width: 40px; } .t-choice-numbers > div { gap: 4px; }

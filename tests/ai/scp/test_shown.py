@@ -41,7 +41,7 @@ def test_a_card_they_were_shown_lies_in_the_hand_or_where_one_was_put_since():
     s.do(("lay", s.hand[GUARDS][-1], 3))
     for seed in range(60):
         w = s.clone()
-        redeal(w, THIEVES, random.Random(seed), shown=True)
+        redeal(w, THIEVES, random.Random(seed), thief=GOES_BY_IT)
         assert four <= {*w.hand[GUARDS], w.cells[2].card, w.cells[3].card} and w.unplaced() == four
 
 
@@ -57,6 +57,16 @@ def test_which_of_them_was_put_there_nobody_tells_the_thieves():
         assert s.cells[2].card not in s.seen
         beliefs.add(round(believed(s, 2), 9))
     assert len(beliefs) == 1 and beliefs.pop() < .7 * unknown
+
+
+def test_the_worlds_that_are_dealt_are_the_ones_they_believe_in():
+    s, monsters = shown_four(), 0
+    s.do(("lay", s.hand[GUARDS][0], 2))
+    for seed in range(600):
+        w = s.clone()
+        redeal(w, THIEVES, random.Random(seed), thief=GOES_BY_IT)
+        monsters += w.cards[w.cells[2].card].kind == MONSTER
+    assert abs(monsters / 600 - believed(s, 2)) < .06
 
 
 def test_what_they_see_again_or_what_goes_open_is_no_riddle_any_more():

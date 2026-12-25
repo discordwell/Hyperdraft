@@ -8,6 +8,7 @@ import { Face, lineOf } from './Face';
 import { flips, heavy } from './Field';
 import { TOSSED } from './coin';
 import { AnswerScreen, DeckStone, PAGES, StrengthScreen } from './intro';
+import { relief } from './leaders';
 import lesson from './lesson.json';
 import { Opening } from './Opening';
 import { Mural } from './Mural';
@@ -182,6 +183,7 @@ export default defineGame<DuelBoard>({
   Board: Table,
   dealsItself: true,
   opening: TOSSED,
+  readies: ({ decks }) => SIDES.forEach((side) => void relief(decks[side].id)),
   Face,
   Picture: Mural,
   DeckFace: DeckStone,

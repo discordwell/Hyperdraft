@@ -10,9 +10,10 @@ import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType 
 import { anewIfOld, late } from './anew';
 import { CardShelfPage, ShelfPage } from './shelf/Shelf';
 import { DOOR, DRAFT, ROGUELIKE, doorOf } from './routes';
-import { bring, bringGames, broughtOf, gamesHere } from './table/ahead';
+import { bring, bringGames, gamesHere, onItsWay } from './table/ahead';
 import { table } from './table/api';
 import { dressed } from './table/dress';
+import { firstPictures } from './table/first';
 import { groundHere } from './table/ground';
 import { ahead, isNewest, needs, useTurningLinks } from './turning';
 import { loadEntries } from './wiki/load';
@@ -45,13 +46,17 @@ function LoadingFallback() {
 
 // What a page needs before it can stand; the page before it stands that long (turning.ts).
 needs(/^\/(?:draft\/?)?$/, async () => undefined);
-needs(/^\/draft\/([^/]+)\/?$/, (id) => Promise.all([import('./table/Door'), dressed(id).then((game) => game?.paints?.()), gamesHere() ?? table.games().then(bringGames)])); // a list that is here is brought up to date by the door itself
+needs(/^\/draft\/([^/]+)\/?$/, async (id) => {
+  const [game, games] = await Promise.all([dressed(id), gamesHere() ?? table.games().then(bringGames), import('./table/Door'), dressed(id).then((game) => game?.paints?.())]); // a list that is here is brought up to date by the door itself
+  const served = game?.rehearses && location.pathname !== doorOf(id) && games.find((g) => g.id === id);
+  if (served) void import('./table/rehearse').then(({ rehearse }) => rehearse(game, served)).catch(() => undefined); // whoever presses before it is done does not wait for it
+});
 needs(/^\/draft\/([^/]+)\/run\/[^/]+\/?$/, (id) => Promise.all([import('./table/Run'), dressed(id)]));
 needs(/^\/draft\/([^/]+)\/wiki\/?$/, (id) => Promise.all([import('./wiki/Page'), dressed(id), loadEntries(id)]));
-needs(/^\/play\/([^/]+)\/?$/, async (id) => {
-  const game = broughtOf(id);
-  await Promise.all([import('./table/Match'), game ? dressed(game) : table.look(id, -1).then(bring).then((page) => dressed(page.game))]);
-});
+needs(/^\/play\/([^/]+)\/?$/, (id) => Promise.all([
+  import('./table/Match'),
+  Promise.resolve(onItsWay(id) ?? table.look(id, -1).then(bring)).then((page) => Promise.all([dressed(page.game).then((game) => game?.readies?.(page)), firstPictures(page)])),
+]));
 
 // Who comes to a door or a wiki by its address: the page, the game and the list of games are fetched side by side, not one after the other.
 if (/^\/draft\/[^/]+(\/wiki)?\/?$/.test(location.pathname)) void ahead(location.pathname);

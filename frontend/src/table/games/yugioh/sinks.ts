@@ -58,7 +58,7 @@ export function leaders(decks: Record<Side, { id: string }> | undefined): { fall
     goes.forEach((a) => a.cancel());
   };
   const fall = (court: Court) => {
-    if (!court.relief) return away();
+    if (!court.relief || made.some(({ img }) => !img.complete)) return away(); // his painting has not come: his shadow alone would fall
     PRESSES.forEach((press) => document.addEventListener(press, away));
     for (const { side, img, shade } of made) {
       const b = court.relief[side], to = flat(court, b), wide = to[2][0] - to[3][0], [cx, cy] = [(to[0][0] + to[2][0]) / 2, (to[0][1] + to[2][1]) / 2], high = b.w * (side === 'you' ? 1 : 1.6), at = LATER[side];

@@ -45,7 +45,7 @@ export interface Spot extends Seat {
   won?: boolean;
   /** One of your cats asks for another, and it may be this one: it sits up. So far its head is over where it lay, px. */
   asked?: number;
-  /** On a couch with many: where its patch stands, from its feet, clear of the others' and of the sign (`MANY`). */
+  /** On a couch with many: where its patch stands, from its feet, clear of the others' and of the sign (`MANY`). In a crowd round a bowl: at the corner of its own place. */
   patch?: [number, number];
   /** Its kind changes nothing in this trick: it answers, and is not Fluffy. */
   idle?: boolean;
@@ -82,7 +82,7 @@ export function numberOf(mark: Mark | undefined, card: CatCard | undefined, over
 }
 
 /** How large the patch of a cat that lies in a house is; `u` in pixels. */
-const sewnOn = (u: number) => Math.max(13, 23 * u);
+const sewnOn = (u: number) => Math.max(13, 23 * u), crowded = (cell: { w: number }) => Math.min(13, cell.w * 0.42) /* its face stays free */;
 /** From so many cats on a couch on, the next one lies over the patch at the chest of the one before it: there they stand in a row, each under its own cat, over all of them and above the sign of the couch. */
 const MANY = 4;
 
@@ -92,7 +92,7 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
   for (const place of PLACES) {
     const guests = zone(`${OTHER[who]}.${place}`).filter((c) => inBoth(find(c.id))).map((c) => ({ ...c, guest: true }));
     const all = [...zone(`${who}.${place}`).map((c) => ({ ...c, guest: false })), ...guests], cats = [...all.filter((c) => !c.ghost), ...all.filter((c) => c.ghost)], sick = place === 'bowl' && board[who].sick;
-    const seat = seats(house, place, cats.map((c) => c.id), (id) => find(id)?.key ?? id, sick);
+    const seat = seats(house, place, cats.map((c) => c.id), (id) => find(id)?.key ?? id, sick, at.s);
     // Nobody lies half out of the window, nor over what hangs beside the couch: there they sit closer from the third on.
     const [left, right] = place === 'couch' ? [house.couch.x, house.couch.x + house.couch.w] : who === 'you' ? [0, at.W] : [at.win.x, at.win.x + at.win.w];
     const [top, end] = who === 'you' ? [at.floor - at.you.couch.w * 0.3, at.lap.y] : [at.opp.floor - 40 * at.s, at.opp.y + at.opp.h];
@@ -101,11 +101,13 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
       let s: Seat = up ? { ...seat[i], pose: 'sit' } : seat[i];
       const [bx, by, w, h] = bodyOf(card?.key ?? 'tabitha', s.pose, s.u * at.s, s.flip);
       const tip = place === 'couch' ? 0 : fringeOf(card?.key ?? 'tabitha', s.pose, s.u * at.s); // a tail as well
-      s = { ...s, x: s.x + Math.max(0, left - s.x - bx + tip) - Math.max(0, s.x + bx + w + tip - right) };
+      if (!s.cell) s = { ...s, x: s.x + Math.max(0, left - s.x - bx + tip) - Math.max(0, s.x + bx + w + tip - right) };
+      const patch: [number, number] | null = c.guest ? null : s.cell ? [s.cell.x + s.cell.w - s.x - crowded(s.cell) * 0.4, s.cell.y + s.cell.h - s.y - crowded(s.cell) * 0.3]
+        : place === 'couch' && cats.length >= MANY ? [seat[i].x - s.x, -sewnOn(s.u * at.s) * (seat[i].y < seat[0].y ? 0.9 : 0.35)] : null;
       out.push({
-        ...s, ...(counted ? { pose: 'sit' as const } : {}), ...(place === 'couch' && cats.length >= MANY && !c.guest ? { patch: [seat[i].x - s.x, -sewnOn(s.u * at.s) * (seat[i].y < seat[0].y ? 0.9 : 0.35)] as [number, number] } : {}), id: c.id, ghost: c.ghost, guest: c.guest, card, where: 'house', who, place, mood: sick && !up && !counted ? 'sick' : 'up',
-        z: (who === 'you' ? Z.you : Z.foe) + Math.max(0, Math.min(rows, Math.round(((s.y - top) / (end - top)) * rows))),
-        box: { x: s.x + bx, y: s.y + by, w, h },
+        ...s, ...(counted ? { pose: 'sit' as const } : {}), ...(patch ? { patch } : {}), id: c.id, ghost: c.ghost, guest: c.guest, card, where: 'house', who, place, mood: sick && !up && !counted ? 'sick' : 'up',
+        z: (who === 'you' ? Z.you : Z.foe) + (s.cell ? (who === 'you' ? [6, 8, 9] : [0, 2, 3])[s.cell.row] /* the first row sits behind the bowl (Board.tsx) */ : Math.max(0, Math.min(rows, Math.round(((s.y - top) / (end - top)) * rows)))),
+        box: s.cell ?? { x: s.x + bx, y: s.y + by, w, h },
       });
     });
   }
@@ -175,7 +177,7 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
   // Who may be sent away, or brought: a cat asks (`CHOOSE`), and only some are meant. They sit up; each is touched where it lay, and where it is now.
   const { yours, lookingBack, moves: open } = play.table;
   const may = board.phase === 'choose' && yours && !lookingBack ? new Set(open.flatMap((m) => (m.why_not === null ? [m.source, ...m.targets] : []))) : null;
-  if (may) for (const s of out) if (may.has(s.id) && !s.ghost && !s.guest && (s.where === 'house' || s.where === 'gone')) Object.assign(s, { asked: Math.max(0, s.box.y - s.y - bodyOf(s.card?.key ?? 'tabitha', 'sit', s.u * at.s)[1]), pose: 'sit', mood: 'up' });
+  if (may) for (const s of out) if (may.has(s.id) && !s.ghost && !s.guest && (s.where === 'house' || s.where === 'gone')) Object.assign(s, { asked: s.cell ? 0 : Math.max(0, s.box.y - s.y - bodyOf(s.card?.key ?? 'tabitha', 'sit', s.u * at.s)[1]), pose: 'sit', mood: 'up' });
   // One order for all, so that no element is ever moved in the page: that would stop what is moving in it.
   return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : Number(a.ghost) - Number(b.ghost) || Number(!!a.guest) - Number(!!b.guest)));
 }
@@ -326,12 +328,12 @@ export function Stander({ spot, at, bout, order, waits, stands, veiled, patches 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spot.covered]);
   const places = spot.mark && new Set(PLACES.map((p) => spot.mark![p])).size > 1 ? spot.mark : null; // what is carried is a copy of this, so all it may have to say is in it, and the place it is over picks (`data-at`, cats.css)
-  const tagged = where === 'sill' || where === 'hand', [tx, ty] = key ? tagAt(key, spot.pose, u) : [0, 0], r = at.tag * (where === 'sill' ? 1.12 : 1), sewn = tagged ? r * 1.5 : sewnOn(u), { tag, way } = useTurned(spot, at);
+  const tagged = where === 'sill' || where === 'hand', [tx, ty] = key ? tagAt(key, spot.pose, u) : [0, 0], r = at.tag * (where === 'sill' ? 1.12 : 1), sewn = tagged ? r * 1.5 : spot.cell ? crowded(spot.cell) : sewnOn(u), { tag, way } = useTurned(spot, at);
   return (
     <Thing
       id={id} ghost={ghost} className="cats-thing" data-where={where} data-hand={where === 'hand' ? '' : undefined} data-up={up ? '' : undefined}
       data-home={homeOf(spot)} data-waits={waits ? '' : undefined} data-air={air ? '' : undefined} data-own-way={ownWay ? '' : undefined}
-      data-leap={where === 'ears' || !leaps ? undefined : Math.round(70 * at.k * s)} data-mood={spot.mood} data-asked={spot.asked === undefined ? undefined : ''} data-bout={fights} data-near={stage ?? undefined}
+      data-leap={where === 'ears' || !leaps ? undefined : Math.round(70 * at.k * s)} data-mood={spot.mood} data-asked={spot.asked === undefined ? undefined : ''} data-crowd={spot.cell ? '' : undefined} data-bout={fights} data-near={stage ?? undefined}
       style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: spot.z, '--nth': order, ...(spot.asked === undefined ? {} : { '--rise': `${spot.asked}px` }), ...(spot.aside ? { '--aside': spot.aside.toFixed(2) } : {}) } as CSSProperties}
     >
       <span ref={act} className="cats-act" style={{ left: px, top: py }}>
@@ -344,7 +346,7 @@ export function Stander({ spot, at, bout, order, waits, stands, veiled, patches 
           {!key && <span className="cats-nobody">?</span>}
           {whisked && <span className="cats-whisk" data-who={spot.who} onAnimationEnd={() => whisk(false)}><Drawing name={spot.who === 'you' ? 'drape' : 'blanket'} u={u} /></span>}
           {!air && tag != null && <Tag key={way ? `${tag}` : ''} r={r} won={spot.won} way={way} style={{ left: tx, top: ty }}>{tag}</Tag>}
-          {!air && card?.breed && spot.patch && patches && createPortal(<span className="cats-patch-of" data-look={id} data-small="no" data-ghost={ghost ? '' : undefined} style={{ left: spot.x + spot.patch[0], top: spot.y + spot.patch[1] }}><Patch of={card.breed} size={sewn} plain /></span>, patches)}
+          {!air && card?.breed && spot.patch && patches && createPortal(<span className="cats-patch-of" data-crowd={spot.cell ? '' : undefined} data-look={id} data-small="no" data-ghost={ghost ? '' : undefined} style={{ left: spot.x + spot.patch[0], top: spot.y + spot.patch[1] }}><Patch of={card.breed} size={sewn} plain /></span>, patches)}
           {!air && card?.breed && !(spot.patch && patches) && <Patch of={card.breed} size={sewn} idle={spot.idle} plain={!tagged} style={{ position: 'absolute', left: tx, top: tagged ? ty : Math.min(ty, at.hand.y - sewn / 2 - box.y - py) /* clear of the hand, whose cats are touched there */, translate: where === 'hand' ? '46% -38%' : tagged ? '35% 20%' : '-50% -50%' }} />}
         </span>
       </span>
