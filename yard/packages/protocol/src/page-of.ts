@@ -13,6 +13,8 @@ import { saidInViews } from "./views.ts";
 
 /** What is known of the moment beside the observation, and how much of it all is to be told. */
 export type PageOptions = {
+  /** How many things have been done in the run (page.ts `line`). */
+  readonly line?: number;
   /** Everything: what the relics do, what the run has noted, the cards of the deck and of the piles. */
   readonly all?: boolean;
   /**
@@ -105,6 +107,7 @@ export function pageOf(obs: Observation, o: PageOptions = {}): Page {
   const page = only<Page>({
     version: PAGE_VERSION,
     form: o.all === true ? "all" : o.known !== undefined ? "brief" : "new",
+    line: o.line,
     calls: callsOf(names.words),
     run: runOf(obs, o.all === true),
     heard: some(heardIn(obs)),

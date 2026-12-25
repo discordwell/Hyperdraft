@@ -515,7 +515,7 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
     window: uses("window") ? v.window.map(card) : undefined,
     inPlay: some(v.habits.map((h) => ({ ...card(h), ...(h.twice === true ? { twice: true as const } : {}) }))),
     piles: only<Fight["piles"]>({
-      draw: { n: v.window.length + v.unseenCount, unseen: v.unseenCount },
+      draw: { n: v.window.length + v.unseenCount, hidden: v.unseenCount },
       discard: { n: v.discard.length, ...(whole ? { cards: v.discard.map((c) => cardOf(c)) } : {}) },
       // What a module says stands on its board is not spent (core mechanic.ts `standing`): counted apart, by the game's
       // word for it (Words.standingPile; ask last-train T5-standing-word).

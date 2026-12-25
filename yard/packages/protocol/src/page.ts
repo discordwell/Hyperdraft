@@ -17,6 +17,8 @@ export type Page = {
    * the piles, what the relics do, and the words told before. "brief": without the text of a card told before in this fight too.
    */
   readonly form: "all" | "new" | "brief";
+  /** The number of the last thing done in the run, as its log counts them. */
+  readonly line?: number;
   /** What this game calls the things that have one name here in every game. */
   readonly calls: Calls;
   /** What you have, wherever you are. */
@@ -186,8 +188,8 @@ export type Fight = {
   readonly inPlay?: readonly (Card & { readonly twice?: true })[];
   /** Each pile by its cards' names and never in its order. */
   readonly piles: {
-    /** `unseen`: how many of it no page has shown where they lie. */
-    readonly draw: { readonly n: number; readonly unseen: number; readonly cards?: readonly Card[] };
+    /** `hidden`: how many of it nobody has seen where they lie. */
+    readonly draw: { readonly n: number; readonly hidden: number; readonly cards?: readonly Card[] };
     readonly discard: { readonly n: number; readonly cards?: readonly Card[] };
     readonly gone: { readonly n: number; readonly cards?: readonly Card[] };
     readonly standing?: number;

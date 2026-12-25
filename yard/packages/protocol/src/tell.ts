@@ -14,7 +14,7 @@ function head(c: Card, power?: string): string {
 /** A card with its text, or its head alone where the text was told before. */
 const cardLine = (c: Card, power?: string): string => `${head(c, power)}${c.says === undefined ? "" : `: ${c.says}`}`;
 /** A card that is offered: its head, its rarity and its text. */
-export const offeredLine = (c: Card, power?: string): string => `${head(c, power)}${c.rarity === undefined ? "" : `, ${c.rarity}`}: ${c.says ?? ""}`;
+const offeredLine = (c: Card, power?: string): string => `${head(c, power)}${c.rarity === undefined ? "" : `, ${c.rarity}`}: ${c.says ?? ""}`;
 
 const thing = ({ card, thing: t }: Partial<CardOffered & ThingOffered>, power: string): string => (card !== undefined ? offeredLine(card, power) : `${t!.name}: ${t!.says}`);
 
@@ -40,7 +40,7 @@ function move(m: Move): string {
 }
 
 /** "Moves: Swing, then Brace, Bite over and over", the next one marked. With what each does told, which has commas of its own, they are parted by ";". */
-export function movesTold(m: Moves): string {
+function movesTold(m: Moves): string {
   const once = of(m.once), all = [...once, ...m.then].map((x, i) => (m.next === i ? `${x} (next)` : x));
   const [between, before, after] = m.names === true ? [", ", " ", ", "] : ["; ", ", ", "; "];
   const opener = all.slice(0, once.length).join(between), rest = all.slice(once.length);
@@ -144,7 +144,7 @@ function fight(f: Fight, page: Page): string[] {
     ...(f.window === undefined ? [] : f.window.length === 0 ? ["Window: empty"] : ["Window:", ...f.window.map((c) => `  ${cardLine(c, calls.power)}`)]),
     // Under their heading the kind is said.
     ...(f.inPlay === undefined ? [] : [`${calls.powers} in play:`, ...f.inPlay.map((c) => `  ${cardLine(c)}${c.twice === true ? " [happens twice]" : ""}`)]),
-    `Draw pile: ${piles.draw.n} (${piles.draw.unseen} unseen). ${calls.discard}: ${piles.discard.n}. ${calls.gone}: ${piles.gone.n}.${piles.standing === undefined ? "" : ` ${calls.standing}: ${piles.standing}.`}`,
+    `Draw pile: ${piles.draw.n} (${piles.draw.hidden} unseen). ${calls.discard}: ${piles.discard.n}. ${calls.gone}: ${piles.gone.n}.${piles.standing === undefined ? "" : ` ${calls.standing}: ${piles.standing}.`}`,
     ...of(f.also),
     ...(f.asks === undefined ? [] : ask(f.asks, calls.power)),
   ];
@@ -371,6 +371,7 @@ function all({ run: r, calls, at }: Page): string[] {
 function lines(page: Page, each: boolean): string[] {
   const { at, acts, calls } = page, { words } = page;
   return [
+    ...(page.line === undefined ? [] : [`== Screen after log line ${page.line} ==`]),
     ...run(page),
     ...of(page.heard),
     ...place(at, page),

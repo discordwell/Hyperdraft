@@ -5,7 +5,6 @@ export type { Page } from "./page.ts";
 export { PAGE_VERSION } from "./page.ts";
 export * from "./page-of.ts";
 export { cardTextKey, shownCardTexts, statusNote, statusNoteKey } from "./page-fight.ts";
-export { endingLine } from "./page-between.ts";
 export { tell } from "./tell.ts";
 export * from "./text.ts";
 export * from "./names.ts";
