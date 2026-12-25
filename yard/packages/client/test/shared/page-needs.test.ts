@@ -25,4 +25,6 @@ it("the map and the shop come with his pad, his deck, who waits at the act's end
   // Whoever waits for an answer that morning is met in the painting of his place, which was a blur for eleven seconds.
   const place = view.view === "board" ? view.caller!.at! : "";
   expect(called).toContain(place.replace("/", "."));
+  // So stood whoever hears him out after a loss, for three seconds.
+  expect(needs({ screen: "room9" })).toMatch(/panel\.room9\.(?:last_page|statement)/);
 });

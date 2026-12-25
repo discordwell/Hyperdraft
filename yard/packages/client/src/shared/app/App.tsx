@@ -15,6 +15,7 @@ import { useLater } from "./later.tsx";
 import { BETWEEN, FIGHT, OPENING, PICTURES, WIKI } from "./parts.ts";
 import { ahead } from "../assets/ahead.ts";
 import { useReady } from "../assets/ready.ts";
+import { LONGEST_MS } from "./hold.ts";
 import { useOpeningFirst } from "./opening-first.ts";
 import { ComesOn } from "../ui/ComesOn.tsx";
 import { rewardPictures } from "./fetch-ahead.ts";
@@ -72,11 +73,16 @@ export function Screen(props: { readonly frame: Frame }) {
   // A lesson's fight stands as its last moment left it until the player goes on (run/teach/Teach.tsx).
   const inFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title");
   const run = useLater(BETWEEN, !inFight && snap.screen !== "title");
-  // A won one stands, its file closed, until what it pays can be seen: that page came with empty frames.
-  const seen = useReady(snap.screen === "reward" ? rewardPictures(snap) : []);
+  // A won one stands, its file closed, until what it pays can be seen: that page came with empty frames. It lives on meanwhile,
+  // and what he pressed fills, as for any page he waits for.
+  const { drawn } = useStore();
+  const pays = snap.screen === "reward" ? rewardPictures(snap) : [];
+  const seen = useReady(pays, LONGEST_MS);
   const fought = useRef(false);
   const onFight = inFight || (snap.screen === "reward" && fought.current && (run === null || !seen));
   fought.current = onFight;
+  const owed = onFight && snap.screen === "reward";
+  useLayoutEffect(() => (owed ? drawn.fills({ parts: [BETWEEN], files: () => pays }) : undefined), [owed]);
   const lies = useLiesUnder(onFight, snap.screen === "reward");
   const paid = usePaid();
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
@@ -191,7 +197,7 @@ export function App() {
   const wikiPart = useLater(WIKI, wikiAsked);
   const wikiOpen = wikiAsked && wikiPart !== null;
   // Asked for and still on its way, it shows at what he pressed, as a page does (hold.ts); pressed before the script was here, from the title's first frame.
-  useLayoutEffect(() => (wikiAsked && wikiPart === null ? store.drawn.fills([WIKI]) : undefined), [wikiAsked, wikiPart === null]);
+  useLayoutEffect(() => (wikiAsked && wikiPart === null ? store.drawn.fills({ parts: [WIKI], files: () => [] }) : undefined), [wikiAsked, wikiPart === null]);
   useEffect(() => watchPressed(() => store.drawn.atWork()), [store]);
   useEffect(() => {
     if (wikiOpen) cancelDrags();

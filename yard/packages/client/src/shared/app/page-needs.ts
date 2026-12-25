@@ -8,6 +8,7 @@ import { knowsAll } from "../assets/resolve.ts";
 import BLOCK from "../ui/his/block.webp";
 import LEAF from "../ui/his/leaf.webp";
 import type { Needs } from "./hold.ts";
+import { room9Scene, sitsIn } from "../../run/room9-scenes.ts";
 import { stockNext } from "./fetch-ahead.ts";
 import { BETWEEN, FIGHT, PICTURES, STAGE } from "./parts.ts";
 import type { Snapshot, Store } from "./store.ts";
@@ -71,6 +72,13 @@ export function needsOf(store: Store, s: Snapshot): Needs {
       const awaited = [ahead?.midpoint, ahead?.boss].flatMap((p) => (p?.who == null ? [] : face(p.who.enemy)));
       return page(() => [...map, ...small(leads.filter((by) => by?.startsWith("bust/") === true) as string[]), ...awaited]);
     }
+    // Who sits there after a loss, and what lies before him; after a win on Hard, the room (run/end/after.ts).
+    case "room9": {
+      const scene = room9Scene(s.profile);
+      return { parts: [BETWEEN], files: () => filesOf([sitsIn(scene), ...(scene === null ? [] : [`panel/room9.${scene.thing}`])], act) };
+    }
+    case "over":
+      return { parts: [BETWEEN], files: () => (obs.run.difficulty === "hard" ? filesOf(["panel/room9"], act) : []) };
     default:
       return { parts: [BETWEEN], files: () => [] };
   }

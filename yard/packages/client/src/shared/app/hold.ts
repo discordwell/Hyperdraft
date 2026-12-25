@@ -31,7 +31,7 @@ export type PageView = {
   /** Does `then` once what the page it leads to needs is here: a press whose own way there begins as it is made. */
   readonly first: (needs: Needs, then: () => void) => void;
   /** What he pressed fills until these are here, or what it gives is called: something that opens over the page. */
-  readonly fills: (parts: Needs["parts"]) => () => void;
+  readonly fills: (needs: Needs) => () => void;
 };
 
 /** The longest a page's pictures are waited for, ms. */
@@ -189,8 +189,8 @@ export function holdPages(store: Pick<Store, "subscribe" | "getSnapshot">, nameO
       waits?.over();
       wait(nameOf(store.getSnapshot()), true, coming, then);
     },
-    fills: (parts) => {
-      const coming = onItsWay({ parts, files: () => [] }, world);
+    fills: (needs) => {
+      const coming = onItsWay(needs, world);
       if (coming === null) return () => {};
       filling++;
       const unmark = marks(coming);
