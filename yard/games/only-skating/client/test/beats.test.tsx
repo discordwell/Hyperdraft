@@ -172,6 +172,12 @@ describe("a landing on Suet's pots", () => {
       expect(turnOf(worth(points))!.ends.find((e) => e.kind === "thing")!.gives?.pours).toBe(pots);
     }
   });
+  // Regression (the Field Kitchen, 2026-12-25): each Crawler wore the 36 health he had left, where a landing on a man writes the whole of its hit.
+  it("writes all that comes down on each of them, however little he has left, pointed at and as it falls", () => {
+    const s = lineFor(unhurt(spotFight("a2-pots")), 264), each = turnOf(s)!.ends.find((e) => e.kind === "thing")!;
+    const falls = take(s, "endTurn:thing").laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "hit" && b.who !== FIG.hero ? [b.amount] : [])));
+    expect([each.over!.map((x) => x.n), falls]).toEqual([[132, 132], [132, 132]]);
+  });
   it("gives each its own number with motion off as well", () => {
     expect(onHim(1100, "off").map((b) => b.amount)).toEqual([150, 220, 290, 360, 80]);
   });
@@ -824,7 +830,7 @@ describe("a ride and their turn", () => {
       es.run.hp = 3;
     }), "endTurn:ride");
     const blow = laid.findLast((c) => c.beats.some((b) => b.beat === "hit"))!;
-    expect(posesOf(blow).map((b) => [b.who, b.pose])).toEqual([[FIG.hero, "falls/folds"]]);
+    expect(posesOf(blow).map((b) => [b.who, b.pose])).toEqual([[FIG.hero, "falls/back"]]);
     const cut = laid.find((c) => c.beats.some((b) => b.beat === "cut"))!;
     expect(cut.at - blow.at).toBeGreaterThanOrEqual(1200);
     expect(cut.at - blow.at).toBeLessThanOrEqual(1500);
@@ -1214,7 +1220,7 @@ describe("who strikes her", () => {
       const s = plays(fightOf(game, fight(key), STARTER, { seed: SEED, act }), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie"]).state;
       return beatsOf(take(s, "endTurn:ride").laid, "attack").flatMap((b) => (b.sends === undefined ? [] : [b.sends]));
     };
-    expect(sent("a3-boss", 3)).toEqual(["stones"]);
+    expect(sent("a3-boss", 3)).toEqual(["load"]);
     expect(sent("a1-first-boots", 1)).toEqual([]);
   });
 });

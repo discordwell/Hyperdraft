@@ -44,11 +44,11 @@
 import type { CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { progressSteps } from "../query.ts";
 import { stepSize } from "../view.ts";
-import type { ActionDef, Mark } from "../content.ts";
+import type { ActionDef, Mark, PatternDef } from "../content.ts";
 import type { GameEvent } from "../events.ts";
 import type { SummonOp } from "../ops.ts";
 import type { EncSim, EventLog } from "../rules.ts";
-import type { EffectCtx, EnemyState, ShownIntent } from "../state.ts";
+import type { EffectCtx, EnemyState, PatternCursor, ShownIntent } from "../state.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
@@ -140,7 +140,10 @@ export type ActorForecast = {
   /** Its hits on you on the copy, before Block and past it. */
   readonly hits: number;
   readonly pastBlock: number;
-  /** Its move in the turn after, where it is one shown ahead (content ActionDef.ahead) and it stands to make it, and the encounter that move is read in. */
+  /**
+   * Its move in the turn after, and the encounter that move is read in: where it is one shown ahead (content
+   * ActionDef.ahead) and it stands to make it, and for a room that sits your first turn out (engine/intents.ts showIntents).
+   */
   readonly next?: ComingMove;
   /** One just in who was stopped already from the move he shows (engine/answer.ts, a turn early): `intent` is that move, and he Hesitates over it. */
   readonly answered?: true;
@@ -239,13 +242,13 @@ export type ForecastOpts = {
   readonly after?: (copy: EncSim) => void;
 };
 
+const byChance = (pattern: PatternDef, cursor: PatternCursor): boolean => cursor.taken > pattern.opener.length && pattern.then.kind !== "cycle";
+
 /** Rule 48: whether the move an enemy showed last was picked at random (not an opener's, not a cycle's). */
 function pickedLast(es: EncSim, uid: EnemyUid): boolean {
   const e = enemyByUid(es, uid);
   if (e === null || e.intent === null || e.intent.hesitate) return false;
-  const pattern = enemyDef(es.game.content, e.enemy).pattern;
-  const index = e.cursor.taken - 1;
-  return !(index < pattern.opener.length || pattern.then.kind === "cycle");
+  return byChance(enemyDef(es.game.content, e.enemy).pattern, e.cursor);
 }
 
 /** The action an intent shows and the context it runs in (a Hesitate runs the built-in Hesitate, rule 57). */
@@ -290,6 +293,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   const arrivals = new Map<EnemyUid, Entry>();
   const coming = new Map<EnemyUid, ComingMove>();
   let scene: Entry = now({ actor: "scene" }, es.enc.scene.intent);
+  let sceneNext: ComingMove | null = null;
   let hits = 0;
   let pastBlock = 0;
   let taken = 0;
@@ -452,8 +456,13 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     // out, so the watch never met them; the numbers of the move each makes in the turn after are read here, with your
     // Exposed and Shaken dropped as your next turn ends.
     const tells = (e: EnemyState): boolean => (comes.some((c) => c.uid === e.uid) || (enemies.get(e.uid)?.justIn === false && !hiddenNow.has(e.uid))) && enemyDef(sim.game.content, e.enemy).pattern.actions.some((a) => a.ahead === true);
-    const reads = new Map<EnemyUid, EncSim>();
-    const later = sim.enc.outcome === null && (brought.size > 0 || sim.enc.enemies.some((e) => enemies.get(e.uid)?.justIn === true || tells(e))) ? encSim({ game: sim.game, state: cloneState(sim.state, sim.game), log: quiet }) : null;
+    const reads = new Map<EnemyUid | "scene", EncSim>();
+    // A room that hurts you shows nothing on your first turn, which it sits out as its people do; its blow of the next is
+    // told from the start, as theirs are. Regression (played on Hard, 2026-12-25): the roof of Section Four fell for 18 on
+    // turn 2, and nothing on turn 1 said that there was a roof to shore up.
+    const roomPattern = patternOf(sim.game, sim, { actor: "scene" });
+    const roomWakes = es.enc.scene.intent === null && sim.enc.scene.intent !== null && roomPattern !== null && !byChance(roomPattern, sim.enc.scene.cursor);
+    const later = sim.enc.outcome === null && (roomWakes || brought.size > 0 || sim.enc.enemies.some((e) => enemies.get(e.uid)?.justIn === true || tells(e))) ? encSim({ game: sim.game, state: cloneState(sim.state, sim.game), log: quiet }) : null;
     if (later !== null) {
       // That turn is one more: whoever hits harder with every turn (the Man at the Gate's toll) is read in his own.
       later.enc.turn += 1;
@@ -461,6 +470,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
       mechTurnAhead(later);
       turnAfter(later, (e) => hidden(later, e.uid) || (enemies.get(e.uid)?.justIn !== true && pickedLast(later, e.uid)), (uid, at) => reads.set(uid, at));
     }
+    if (roomWakes && later !== null) sceneNext = { intent: { ...sim.enc.scene.intent! }, at: reads.get("scene") ?? later };
     ended = { enemies: [...sim.enc.enemies], outcome: sim.enc.outcome };
     met = drew;
     const nextDrunk = sim.enc.player.drunk;
@@ -552,7 +562,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     unknown,
     enemies: new Map([...enemies].map(([uid, x]) => [uid, coming.has(uid) ? { ...shown(x), next: coming.get(uid)! } : shown(x)])),
     arrivals: [...arrivals.values()].map(shown),
-    scene: shown(scene),
+    scene: { ...shown(scene), ...(sceneNext === null || fell !== null ? {} : { next: sceneNext }) },
     hits,
     pastBlock,
     taken,
@@ -595,7 +605,7 @@ function closesAsItStarts(next: EncSim): boolean {
  * stands before him may have left you Exposed by then, or steadied his arm. Whoever's move is not known does nothing.
  * Regression (2026-12-24): at Ma Mulcahy's table Big Pat's grey number was 10 and he hit for 15, his brother's kick before it.
  */
-function turnAfter(later: EncSim, unseen: (e: EnemyState) => boolean, reads: (uid: EnemyUid, at: EncSim) => void): void {
+function turnAfter(later: EncSim, unseen: (e: EnemyState) => boolean, reads: (who: EnemyUid | "scene", at: EncSim) => void): void {
   const copy = (s: EncSim): EncSim => encSim({ game: s.game, state: cloneState(s.state), log: quiet });
   const sim = copy(later);
   // Nobody falls in it: every one of them is read.
@@ -606,11 +616,11 @@ function turnAfter(later: EncSim, unseen: (e: EnemyState) => boolean, reads: (ui
     if (unseen(e)) e.intent = null;
   }
   runEnemyTurn(sim, (at, actor, moment) => {
-    if (moment !== "comes" || actor.actor !== "enemy") return;
+    if (moment !== "comes") return;
     const seen = copy(at);
     seen.run.hp -= STANDS;
     seen.run.maxHp -= STANDS;
-    reads(actor.uid, seen);
+    reads(actor.actor === "scene" ? "scene" : actor.uid, seen);
   });
 }
 const STANDS = 1_000_000;

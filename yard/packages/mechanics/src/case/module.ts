@@ -7,7 +7,7 @@ import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@
 import { activeTriggers, effectiveSymbols, faceOf, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendMost, spendPayload, staticsOf, takersOf } from "@yard/core";
 import { FIRST, markFirst, markName, markProblem } from "./first.ts";
 import { layGiven } from "./given.ts";
-import { endTurnSpend, giveOver, pickToSpend, pitchNow, spendableCards, stepsFor, takesOn } from "./spend.ts";
+import { endTurnSpend, giveOver, hunchRule, pickToSpend, pitchNow, spendableCards, stepsFor, takesOn } from "./spend.ts";
 import { TEAR, blowSum, pickToTear, tearOff } from "./tear.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
@@ -115,6 +115,8 @@ export type CaseView = {
   /** The room rule it is played by, and what the screens need to show of it now (RoomRule.observe). */
   readonly rule?: string;
   readonly now?: Json;
+  /** How many different symbols give the Hunch's wild, where a relic or a Habit has made it another number than the game's (rule 26, V29); above 5, none do. */
+  readonly hunch?: number;
 };
 
 /** What a rule says in a few words as things stand, in place of the fight's own (`now.short`). */
@@ -139,8 +141,10 @@ function caseView(es: EncSim): CaseView | null {
   const sale = forSale(es);
   const rule = ruleOf(es);
   const now = rule?.observe?.(es, mechState(es, caseModule));
-  if (says === null && sale === null && rule === undefined) return null;
+  const { threshold } = hunchRule(es), changed = threshold !== es.game.content.tuning.hunch.threshold;
+  if (says === null && sale === null && rule === undefined && !changed) return null;
   return {
+    ...(changed ? { hunch: threshold } : {}),
     ...(says === null ? {} : { says: saysNow(es, says, now) }),
     ...(sale === null || sale.steps.length === 0 ? {} : { sale: { ...sale, steps: sale.steps.map((s) => ({ key: s.key, name: s.def.name })) } }),
     ...(rule === undefined ? {} : { rule: rule.id }),

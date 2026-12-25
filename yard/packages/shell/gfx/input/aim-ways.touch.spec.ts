@@ -28,8 +28,11 @@ const pickable = (): { readonly at: Point; readonly uid: string; readonly to: st
   return null;
 };
 
-/** The mouse, as a finger is held and moved. */
-const mouse = (page: Page): Finger => ({ down: async (p) => (await page.mouse.move(p.x, p.y), await page.mouse.down()), move: (p) => page.mouse.move(p.x, p.y), up: () => page.mouse.up(), cancel: async () => undefined, pinch: async () => undefined });
+/** The mouse, as a finger is held and moved. It comes up only once it is down: on a slow page it is still on its way there as a tap lets go. */
+function mouse(page: Page): Finger {
+  let down = Promise.resolve();
+  return { down: (p) => (down = page.mouse.move(p.x, p.y).then(() => page.mouse.down())), move: (p) => page.mouse.move(p.x, p.y), up: () => down.then(() => page.mouse.up()), cancel: async () => undefined, pinch: async () => undefined };
+}
 
 function plays(by: (page: Page, browser: string) => Promise<Finger>): void {
   for (const how of ["a press on it, then one on the target", "a drag onto the target"] as const)

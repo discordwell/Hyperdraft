@@ -81,6 +81,10 @@ describe("a place's sign", () => {
           const says = mark(signIn(s), "costs");
           if (takes > 0) expect([key, n, kind, says]).toEqual([key, n, kind, least(takes)]);
         }
+    // Regression (somebody new to it, 2026-12-25): with a plain card alone in the line the Plaza's sign said the price of one trick, and the landing took six times that.
+    const plain = holding(unhurt(spotFight("a3-ledges")), ["ollie"]), s = play(game, plain, uidsIn(plain)[0]!).state;
+    const es = read(game, s), l = lineIn(game, s);
+    expect(mark(signIn(s), "costs")).toBe(least(landCosts(es, l, landingOf(es, l, es.enc.enemies[0]!.uid as number))!.n));
   });
 
   it("shows what comes down on them: a bell, the pots, whoever has hold of her", () => {

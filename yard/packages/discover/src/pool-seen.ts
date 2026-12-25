@@ -247,10 +247,10 @@ const r3 = (x: number): number => Math.round(x * 1000) / 1000;
 const r2 = (x: number): number => Math.round(x * 100) / 100;
 
 /** The chance a given one of P is shown by N even draws: 1 - (1 - 1/P)^N. */
-export const drawChance = (pool: number, offers: number): number => (pool <= 0 ? 0 : 1 - (1 - 1 / pool) ** offers);
+const drawChance = (pool: number, offers: number): number => (pool <= 0 ? 0 : 1 - (1 - 1 / pool) ** offers);
 
 /** The smallest pool whose even draw at `offers` a run gives at most `chance`; null with no offers. */
-export function poolFor(offers: number, chance: number): number | null {
+function poolFor(offers: number, chance: number): number | null {
   if (offers <= 0) return null;
   for (let p = 1; p < 10_000; p++) if (drawChance(p, offers) <= chance) return p;
   return null;
@@ -260,7 +260,7 @@ export function poolFor(offers: number, chance: number): number | null {
  * Named slots: a source whose offers, over every run, show no more different things than its widest single offer
  * (the same list every time it comes up), with at least two runs offering it.
  */
-export function namedSlots(runs: readonly SeenRun[], of: "cards" | "relics"): Map<string, Set<string>> {
+function namedSlots(runs: readonly SeenRun[], of: "cards" | "relics"): Map<string, Set<string>> {
   const bySource = new Map<string, { ids: Set<string>; widest: number; runs: number }>();
   for (const r of runs) {
     const here = new Set<string>();

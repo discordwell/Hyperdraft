@@ -393,7 +393,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const comesTo = (v.scene.tell?.arrivals ?? []).map((a) => (a.first === undefined ? "" : `; next turn ${a.name}: ${intent(a.first, false, names)}`)).join("");
   const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}${comesTo}`;
   // HG (ask T5-chassis-text 3): a game none of whose Scenes act prints no Scene, only what comes in (chassis.ts unusedParts).
-  if (uses("scene")) lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false, names, plainEnd)}${tell}`);
+  if (uses("scene")) lines.push(`Scene: ${v.scene.name}; ${v.scene.next === undefined ? intent(v.scene.intent, false, names, plainEnd) : `does nothing this turn; next turn: ${intent(v.scene.next, false, names, plainEnd)}`}${tell}`);
   else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn, ${midSentence(v.scene.tell.text)}${rule(w, 179)}${comesTo}.`);
   lines.push(...stageLines(v, w));
   for (const d of statusesNoted(v, names.statuses, w)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d, w)}`);

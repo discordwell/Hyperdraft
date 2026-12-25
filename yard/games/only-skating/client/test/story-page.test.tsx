@@ -79,12 +79,12 @@ describe("a picture of the story", () => {
 
   // Regression (played by somebody new at 844 by 390, 2026-12-24): the end of the first act was a picture of 60 by 35 points
   // beside "The Town Clock is down", its lower edge under the first card.
-  it("is there for every boss who falls, whole and as large as the others, and says he is down", () => {
+  it("is there for every boss who falls, whole and as large as the others, and names him", () => {
     const bosses = Object.entries(game.content.enemies).filter(([, e]) => e.role === "boss");
     expect(bosses.length).toBeGreaterThanOrEqual(9);
     for (const [enemy, { name }] of bosses) {
-      const fall = fallOf({ enemy, name });
-      expect(fall.lines.map((l) => l.text)).toEqual([`${name.charAt(0).toUpperCase()}${name.slice(1)} is down.`]);
+      const fall = fallOf({ enemy, name }, 1);
+      expect(fall.lines.map((l) => l.text.toLowerCase().startsWith(name.toLowerCase()))).toEqual([true]);
       for (const [w, h, form] of [[844, 390, "phone"], [712, 300, "phone"], [1728, 934, "desk"], [1024, 768, "desk"]] as const) {
         const box = boxOf(w, h, form), H = box.size.h - kerbH(box), page = drawnAs(fall, "bg/city/stair", client.art), { picture, said } = drawn(box, { picture: page, strips: false }), at = `${enemy} at ${w} by ${h}`, wide = picture.to - picture.x, high = picture.foot - picture.y;
         expect(high / H, at).toBeGreaterThan(0.7);

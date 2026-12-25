@@ -165,7 +165,7 @@ At the Bailiff it stands in the place of the heavier blow. A deck with no Block 
 **Words.**
 
 - On him, "Through your guard": "Against him your Block counts half: 10 Block stops 5."
-- In both rooms on Hard `line` and `short` are today's, and `more` is: "Against him your Block counts half."
+- In both rooms on Hard `short` is today's, and `line` is today's with one sentence more: "Against him your Block counts half." (It stood in `more` until somebody who played both, 2026-12-25, found that the sentence said large as the fight begins left it out.)
 
 **The test players.** Nothing to learn. They play his turn out, and the number is in it.
 
@@ -236,7 +236,8 @@ The Toll is a third thing. The man at the gate takes the dearest card in your ha
 **Words, on Hard.**
 
 - The Night Exchange, `line`: "Three lines light each turn. Fill one to take the call. From turn 2, each one you leave ringing hits you for 12." `short`: "12 for each line left ringing".
-- The Toll, `line`: "Every gate has a toll. Take the hit, pay the money, or give him your best card, and he keeps it." `more`: "He wants the best one you begin the turn with: play it, and he takes no other. Spending opens one gate a turn, and Fill opens more." `short` as today.
+- The Toll, `line`: "Every gate has a toll. Take the hit, pay the money, or give him your best card, and he keeps it." `more`: "He wants the best one you begin the turn with: play it, and he takes no other. His toll grows by 5 each turn, and his price by $6 each time you pay it. Spending opens one gate a turn, and Fill opens more." The sentence on the toll and the price is `more` on Regular too. `short` as today.
+- Section Four says on turn 1 what its roof does as turn 2 ends, small behind the pause, as the people in a room do; so does every room that hurts you.
 
 **The test players.** They know the worth of a card gone for good (`gates.ts`, `value`). Nothing new.
 

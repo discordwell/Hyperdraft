@@ -14,7 +14,7 @@ import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { CUT_OUT } from "./signs/signs.ts";
 import type { EndCost } from "../mechanics/ends.ts";
-import type { BeastsView } from "../mechanics/beasts.ts";
+import type { BeastsView, Dragging } from "../mechanics/beasts.ts";
 import { FALL, OVER, PAST, beastsIn } from "../mechanics/beasts.ts";
 import type { LaterBlow, NextBlow, Resting } from "../mechanics/beasts/own.ts";
 import { counted } from "../mechanics/beasts/own.ts";
@@ -367,7 +367,7 @@ export const COUNTERS = {
 } as const;
 
 /** The Might that a long fight gives every foe. */
-export const dragsSays = (long: { readonly from: number; readonly n: number }): string => `From turn ${long.from} every foe gains ${long.n} Might as each turn starts.`;
+export const dragsSays = ({ from, n, brings }: Dragging): string => `From turn ${from} every foe gains ${n} Might as each turn starts.${brings === true ? " Loy brings it into the next shell." : ""}`;
 
 /** A rule or a state that is not told by another's sign, or by a blow's. */
 export const hasOwnSign = (id: string): boolean => COUNTS_OF[id] === undefined && id !== "next" && id !== "inTurns";

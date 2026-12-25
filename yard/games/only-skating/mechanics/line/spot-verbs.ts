@@ -43,8 +43,8 @@ export type SpotHeard = { readonly ev: string; readonly n: number; readonly told
  * A boss's row names him (`boss`): the spot keeps its bonus by kind beside it, and when he is down it is over, whoever
  * stood with him goes home, and the landing that fells him says so. Where two of him stand there it is over with the last.
  */
-/** The health of each time he still gets back up, the next one first, and of all of them in the fight together. `says`: how long he goes on getting up, for one whom no count but the place itself stops. */
-export type Rises = { readonly yet: readonly number[]; readonly whole: number; readonly says?: string };
+/** The health of each time he still gets back up, the next one first, and of all of them in the fight together. `says`: how long he goes on getting up, for one whom no count but the place itself stops. `besides`: what else comes of it as he does, a sentence. */
+export type Rises = { readonly yet: readonly number[]; readonly whole: number; readonly says?: string; readonly besides?: string };
 
 /** What stands now, where it is no good to her: past what the trick asks for, or what the next step costs. */
 export type BadNews = { readonly bad: string };
@@ -374,7 +374,7 @@ export const lost = (at: Pick<SpotAt, "es" | "now">): void => {
   saysLost(at);
 };
 export const saysLost = ({ es, now }: Pick<SpotAt, "es" | "now">): void => {
-  if (es.enc.outcome === null) emitMech(es, LINE, LINE_EV.spotLost, now.n, () => "That can't be done here any more.");
+  if (es.enc.outcome === null) emitMech(es, LINE, LINE_EV.spotLost, now.n, () => "This place won't pay you any more.");
 };
 
 /** He does nothing this turn: the move he shows is lost; and it is his again, but for one the Provost's Whistle has taken. */

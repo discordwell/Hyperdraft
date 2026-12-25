@@ -112,7 +112,7 @@ export type PlanActor = {
    * when it will not act. Null: no move shown (a Scene's Quiet, a hidden intent, a pick not yet rolled).
    */
   readonly intent: IntentView | null;
-  /** Its move in the turn after, where it is shown ahead (`EnemyView.next`). */
+  /** Its move in the turn after, where it is shown ahead (`EnemyView.next`, `EncounterView.scene`). */
   readonly next?: IntentView;
   /** It comes to act and its move lands: false when it falls or flees first, the case closes first, or it is just in. */
   readonly acts: boolean;
@@ -405,13 +405,14 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
   // It acts when its turn comes on the copy: not when it falls or flees first or the case closes first, Hesitate (whose
   // `nothing` is always null) included.
   const acts = (f: ActorForecast): boolean => f.shown && f.came;
+  const nextIn = (f: ActorForecast): Pick<PlanActor, "next"> => (f.next === undefined ? {} : { next: intentView(es, { ...f, ...f.next, shown: true, nothing: null }, true)! });
   const board = es.enc.enemies.map((e): PlanActor => {
     const f = fc.enemies.get(e.uid)!;
     const hidden = intentHidden(es, e.uid);
     // A hidden move of his is never read on the copy, and his cards lie on the table all the same.
     const plays = f.came ? hisCards(f.at, f.at.enc.enemies.reduce((n, x) => n + (x.uid === e.uid ? aboutToPlay(f.at, x) : 0), 0)).filter((uid) => known(es, uid)) : [];
     // A hidden intent (V34f; one a module hides) is not known, but whether its enemy is still there as its turn comes is.
-    return { uid: e.uid, arrival: null, intent: intentView(es, f, f.justIn), ...(f.next === undefined ? {} : { next: intentView(es, { ...f, ...f.next, shown: true, nothing: null }, true)! }), acts: hidden ? f.came : acts(f), justIn: f.justIn, ...(f.first === true ? { first: true } : {}), unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, ...(plays.length === 0 ? {} : { plays }), statuses: { ...e.statuses } };
+    return { uid: e.uid, arrival: null, intent: intentView(es, f, f.justIn), ...nextIn(f), acts: hidden ? f.came : acts(f), justIn: f.justIn, ...(f.first === true ? { first: true } : {}), unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, ...(plays.length === 0 ? {} : { plays }), statuses: { ...e.statuses } };
   });
   const arrivals = fc.arrivals.map((f): PlanActor => {
     const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
@@ -425,7 +426,7 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
     const arrival: PlanArrival = { enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast, wave: ws?.wave ?? null, waiting: at === -1 ? null : at, from: f.arrival.from };
     return { uid, arrival, intent: intentView(es, f, true), acts: false, justIn: true, unknown: f.unknown, hits: 0, pastBlock: 0, statuses: { ...e.statuses } };
   });
-  const scene: PlanActor = { uid: null, arrival: null, intent: intentView(es, fc.scene), acts: acts(fc.scene), justIn: false, unknown: false, hits: fc.scene.hits, pastBlock: fc.scene.pastBlock, statuses: null };
+  const scene: PlanActor = { uid: null, arrival: null, intent: intentView(es, fc.scene), ...nextIn(fc.scene), acts: acts(fc.scene), justIn: false, unknown: false, hits: fc.scene.hits, pastBlock: fc.scene.pastBlock, statuses: null };
   return { actors: [...board, ...arrivals, scene], unknown: fc.unknown };
 }
 

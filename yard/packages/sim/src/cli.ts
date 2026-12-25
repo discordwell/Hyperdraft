@@ -444,7 +444,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
  * `--draft`: who takes a card at a reward (drafter.ts). "none", "first", "random" (one in two) or "random:P" (P from 0
  * to 1), and "lift:PATH" (a lift table on disk; "lift-any:PATH" reads one made on other content).
  */
-export function parseDraft(v: string): DraftSpec {
+function parseDraft(v: string): DraftSpec {
   if (v === "none" || v === "first") return { kind: v };
   if (v === "random" || v.startsWith("random:")) {
     const take = v === "random" ? 0.5 : Number(v.slice("random:".length));

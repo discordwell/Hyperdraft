@@ -446,6 +446,14 @@ button.pennant .pennant-label[data-long="true"] {
 /* Its letters are smaller, and so is their shadow: at the desk's 3 px THIS KILLS YOU read double. */
 [data-form="phone"] button.pennant:enabled .pennant-label { text-shadow: 2px 2px 0 var(--pennant-shadow); }
 [data-form="phone"] button.pennant:enabled .pennant-label[data-long="true"] { text-shadow: 1px 1px 0 var(--pennant-shadow); }
+/* Under it, what closing the case still costs him. */
+.pennant-costs svg { width: 1em; height: 1em; }
+.pennant-costs { display: flex; width: fit-content; align-items: center; gap: 0.15em; margin: 0.12em auto 0; padding: 0.08em 0.35em; font-size: 0.72em; line-height: 1; letter-spacing: 0; text-shadow: none; background: var(--slip); color: var(--mark); }
+button.pennant .pennant-label[data-costs] { font-size: 0.8em; }
+button.pennant:enabled .pennant-label[data-costs] { text-shadow: 2px 2px 0 var(--pennant-shadow); }
+button.pennant[data-danger="true"] .pennant-label[data-costs] { text-shadow: 1px 1px 0 var(--pennant-shadow); }
+[data-form="phone"] button.pennant .pennant-label[data-costs][data-long="mid"] { font-size: 0.68em; }
+[data-form="phone"] .pennant-costs { font-size: 0.95em; }
 button.pennant .pennant-ring { fill: none; stroke: none; stroke-width: 3; stroke-linejoin: round; }
 button.pennant:hover:not(:disabled) .pennant-ring { stroke: var(--spot); }
 button.pennant:focus-visible .pennant-ring { stroke: var(--paper); stroke-width: 4; }

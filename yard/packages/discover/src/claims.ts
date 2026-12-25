@@ -41,7 +41,7 @@ export type UseReading = { readonly play: Est; readonly spent: Est };
  * to test the spent text's sign alone, so a card a pilot never plays (its play worth exactly nothing) and a card whose
  * play is worth far more both held it.
  */
-export function spendVerdict(r: UseReading): Verdict {
+function spendVerdict(r: UseReading): Verdict {
   const ahead = r.spent.mean > Math.max(0, r.play.mean);
   if (!ahead) return "fails";
   return verdict(r.spent, SIGN_UP);
