@@ -57,6 +57,11 @@ export type FightDoor<S> = {
    * cards laid as it ends, and there are thousands of rows. `play` takes every one. Absent: `legal` has them all.
    */
   longer?(s: S, end: Key): readonly Key[];
+  /**
+   * The keys of `legal` that somebody who knows the game would weigh, for whoever tries many: Ponderous sends each ship to any of
+   * sixty places, and a dozen of them have a reason. Absent: `legal` is short enough.
+   */
+  likely?(s: S): readonly Key[];
   /** The position after it. `s` stays as it was. A turn's end plays the foes' turn and gives the next one's hand. */
   play(s: S, key: Key): S;
   /** Whether this key ends the turn. */
