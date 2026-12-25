@@ -506,7 +506,7 @@ function drives(s, p, f, n) {
     them(s, () => restand(s, f)); return
   }
   const c = cellsOf(f).find(([x, y]) => Math.abs(x - p.x) + Math.abs(y - p.y) === 1); if (!c) return
-  const way = facing(c[0] - p.x, c[1] - p.y), back = p.pull ? -1 : 1, [dx, dy] = [D[way][0] * back, D[way][1] * back], z = wideOf(f), far = sizeOf(f) >= 8 ? 1 : n
+  const way = facing(c[0] - p.x, c[1] - p.y), back = p.pull ? -1 : 1, [dx, dy] = [D[way][0] * back, D[way][1] * back], z = wideOf(f), far = FOES[f.kind].size >= 8 ? 1 : n
   say({ t: 'work', id: sid(p), to: fid(f), n: far, how: p.pull ? 'pull' : 'shove' })
   for (let i = 0; i < far && s.foes.includes(f); i++) {
     const g = grid(s, f.id); if (!free(g, f.x + dx, f.y + dy, z, 10 + s.foes.indexOf(f))) { say({ t: 'crash', id: fid(f) }); break }

@@ -3,7 +3,7 @@ import { BAYS, DRILLED, NOTES, WORDS } from './words.mjs'
 import { ACTS, AGAIN, BY_ACT, FIGHTS, HARDER, MATCHES, TRADES } from './road.mjs'
 import { B, beam, canLoad, CARDS, D, FOES, H, IN, PARTS, ROWS, RULES, W, armorAt, barelyAt, berth, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, drawn, end, farOf, fid, fire, fromMass, fullSide, gripped, grid, her, inMass, inRubble, inWake, lay, lineOf, listen, longOf, marksOf, newFight, plain, platesOf, pull, quick, reload, ring, shuffle, sleeps, smallOf, twice, canTwice, wheel } from './core.mjs'
 import { rule } from './ends/index.mjs'
-import { LOOT, fallsOf } from './foes.mjs'
+import { LOOT, fallsOf, sizeOf } from './foes.mjs'
 import { carried } from './left.mjs'
 import { most } from './later.mjs'
 import { PARTS_OF, awaits, comes, fits, goesOf, guards, himAt, holder, homes, hauled, hullOf, inTube, laneOf, lanes, loot, mark, mayOut, nearest, onward, out, partOf, reaches, recalled, send, serves, shipOf, shotFrom, shutBy, sid, sidesOf, stopper, target, unbolted, wards, things, towed, tracks, ways, worksOn } from './ships.mjs'
@@ -471,11 +471,11 @@ export function see(s) {
     out: [out(s), mayOut(s)], ships: [...shipsOf(s, a, g), ...(s.him ? shipsOf(s, a, g, false) : [])], gone: s.gone.slice(), lost: s.dead.slice(), prizes: s.prizes ?? [],
     me: greatOf(s, a), him: s.him ? himOf(s, a) : null, ...(s.him && { waits: !!s.waits, ram: ramOf(a), chase: s.captain.chase ?? null }), left: s.him ? (s.captain.stays ? null : RULES.lasts - s.turn + 1) : s.called || s.foes.some((f) => FOES[f.kind].calls) ? null : RULES.long - s.turn + 1, // turns until they break off, he or the small ones; null: they stay
     ...(s.wait && { wait: s.wait > 0 ? waiting(s) : null, twice: s.wait < 0 }) /* Wait for It: whom it stops this turn, and then whether they do everything twice in this one */,
-    foes: s.foes.map((f) => ({ ...bodyOf(f), ...poised(s, f), size: bodyOf(f).hull, ...reachedBy(a, f), aims: !!f.aims, held: f.held, ...(f.hook && { hook: true }), again: f.hull === undefined ? f.had : 0 /* half of a great ship keeps its losses */, wake: inWake(s, f), line: lineOf(f, g, s).map((l) => l.cells), fires: FOES[f.kind].every === 1 || FOES[f.kind].lays ? 1 : ((1 - f.count + FOES[f.kind].every) % FOES[f.kind].every) + 1 })),
+    foes: s.foes.map((f) => ({ ...bodyOf(f), ...poised(s, f), size: bodyOf(f).hull, ...reachedBy(a, f), aims: !!f.aims, held: f.held, ...(f.shell && { shell: f.shut ? 'shut' : 'open' }), ...(f.hook && { hook: true }), again: f.hull === undefined ? f.had : 0 /* half of a great ship keeps its losses */, wake: inWake(s, f), line: lineOf(f, g, s).map((l) => l.cells), fires: FOES[f.kind].every === 1 || FOES[f.kind].lays ? 1 : ((1 - f.count + FOES[f.kind].every) % FOES[f.kind].every) + 1 })),
     small: [...s.ships.map((p) => ({ ...shipOf(p), on: onOf(s, p, true) })), ...(s.him?.ships ?? []).map((p) => ({ ...shipOf(p), mine: false, on: onOf(s, p, false), ...poised(s, p) })), ...s.torps.map((p) => ({ ...smallOf(p), ...(!p.mine && p.kind === 'torpedo' && poised(s, p)), ...(p.kind === 'torpedo' && !over(s) && { run: runOf(s, sid(p)) }) }))],
     rubble: s.rubble.map((i) => [i % W, Math.floor(i / W)]), wrecks: (s.wrecks ?? []).map(({ n, kind, mine }) => ({ at: [n % W, Math.floor(n / W)], kind, mine })), drift: s.drift, mass: massOf(s),
     falls: fallsOf(s).map((c) => ({ id: `c${c.by}.${s.turn + due(s, c)}` /* the same from turn to turn */, by: `f${c.by}`, kind: c.kind, in: due(s, c), n: c.n, cells: c.cells, at: c.mid })),
-    comes: s.late.filter((q) => !q.from).map((q) => ({ id: `late.${q.kind}.${q.x}.${q.y}`, kind: q.kind, in: Math.max(1, q.t - s.turn + 1), cells: cellsOf(q), size: FOES[q.kind].size })),
+    comes: s.late.filter((q) => !q.from).map((q) => ({ id: `late.${q.kind}.${q.x}.${q.y}`, kind: q.kind, in: Math.max(1, q.t - s.turn + 1), cells: cellsOf(q), size: sizeOf({ kind: q.kind, shut: q.shell }) })),
   })
   if (s.him) { let n; Object.defineProperty(v, 'later', { enumerable: true, get: () => (n === undefined ? (n = atOnce(looming(s))) : n) }) } // reckoned when it is asked for: it plays a dozen turns
   return v

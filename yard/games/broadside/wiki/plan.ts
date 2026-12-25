@@ -107,7 +107,7 @@ function fightsOf(act: number): readonly Who[] {
       const [now, then] = [all.filter(([turn]) => turn === 0), all.filter(([turn]) => turn > 0)].map((l) => foesIn(l.map(([, k]) => k))) as [Foes["foes"], Foes["foes"]];
       return [{ ...(when === undefined ? {} : { when }), foes: now }, ...(then.length === 0 ? [] : [{ when: "Then", foes: then }])];
     };
-    const rest = F.kinds[trade]!.flatMap((id, i) => said(id, i > 0 ? "Or" : opens === undefined ? undefined : "Further on"));
+    const rest = F.kinds[trade]!.flatMap((id, i) => [...said(id, i > 0 ? "Or" : opens === undefined ? undefined : "Further on"), ...(ROAD.harder[id] === undefined ? [] : said(ROAD.harder[id], "On Hard"))]);
     return { name: ROAD.trades[trade]!, chance, foes: [...(opens === undefined ? [] : said(opens, "At the first stop")), ...rest], offers: [cardOffer(trade, act)] };
   });
 }

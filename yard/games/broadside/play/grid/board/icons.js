@@ -21,6 +21,7 @@ export const ICONS = {
   go: { name: 'Goes', says: 'So many spaces in one turn.' },
   fuel: { name: 'Fuel', says: 'Turns a flight can be out. Coming aboard fills it up.' },
   armor: { name: 'Armor', says: 'Taken off all that hits this side in one turn. The stern has none.' },
+  closed: { name: 'Closed', says: 'It takes twice its size to break it. In the turn in which it strikes it is open, and its size is enough.' },
   // what a turn brings
   coming: { name: 'Hull, next turn', says: 'What is on its way already takes so much from her hull next turn, if nothing is done about it.' },
   breaks: { name: 'Breaks', says: 'As things stand, it is gone when this turn is over.' },

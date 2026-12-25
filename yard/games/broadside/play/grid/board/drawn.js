@@ -20,6 +20,7 @@ export const DRAWN = {
   load: p('b', 'M16 3.500A13.5 13.5 0 1 0 29.500 17H26A10 10 0 1 1 16 7Z') + p('a', 'M15 0.500L23 5.250L15 10ZM12.500 16Q12.500 11.500 16 9.500Q19.500 11.500 19.500 16V24H12.500Z'), // a shell, and round again
   fuel: p('a', 'M10 2H18V7H10ZM6 9H22V30H6Z') + p('b', 'M22 9L27 13V26L22 30Z'),
   armor: p('b', 'M2 3H11L14 7V25L11 29H2Z') + p('a', 'M16 5H20L22 9V23L20 27H16ZM25 7H28L30 10V22L28 25H25Z'),
+  closed: p('a', 'M3 5H14.5V11L11.500 14L14.500 17V27H9L3 21Z') + p('b', 'M29 5H17.500V11L14.500 14L17.500 17V27H23L29 21Z'), // two plates that meet, with the seam down the middle: it is shut
   coming: p('a', 'M2 6H7V12.500H2ZM9.5 6H14.5V12.500H9.5ZM17 6H22V12.500H17ZM24.500 7L29 12.500H24.500Z') + p('b', 'M2 19.500H7V26H2ZM9.5 19.500H14.5V26H9.5ZM17 19.500H22V26H17ZM24.500 19.500H29L24.500 25Z'), // her hull again, in dashes: dashed is the turn after this one, here as on the board (an arrow that fell was read as armor: the lead, 2026-12-23)
   hit: p('a', 'M16 1L19 10L28 4L23 13L31 16L23 19L28 28L19 22L16 31L13 22L4 28L9 19L1 16L9 13L4 4L13 10Z'),
   breaks: p('a', 'M4 9L9 4L16 11L23 4L28 9L21 16L28 23L23 28L16 21L9 28L4 23L11 16Z'), // the cross that lies over it on the board (signs.js)
