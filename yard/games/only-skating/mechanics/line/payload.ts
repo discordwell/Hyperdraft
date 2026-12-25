@@ -303,11 +303,8 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
   const made = stampOf(es, s);
   landOn(es, s, foe, { all });
   if (es.enc.outcome === null) weigh(es, s);
-  else if (es.enc.outcome === "victory") {
-    // One that wins the fight ends the turn with it.
-    stamps(es, s, made);
-    takesLeft(es, s);
-  }
+  // One that wins the fight ends the turn with it.
+  else if (es.enc.outcome === "victory") stamps(es, s, made);
   return reached;
 }
 
@@ -558,7 +555,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   if (es.enc.outcome !== "loss") stamps(es, s, made);
   if (es.enc.outcome === null) spotTurnEnds(es, s);
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
-  if (es.enc.outcome !== "loss") takesLeft(es, s);
+  if (es.enc.outcome === null) takesLeft(es, s);
   if (es.enc.outcome === null) breakAims(es, s);
   if (es.enc.outcome === null) armOut(es);
   if (es.enc.outcome === null) dropsKept(es, s);

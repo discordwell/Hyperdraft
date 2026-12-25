@@ -147,6 +147,12 @@ export function fixWords(es: EncSim, all: readonly number[]): { readonly of: rea
   return of.length === 0 ? null : { of, says: `${says.join(", and ")}.` };
 }
 
+/** What a card's own words pay her as it is played, where they do nothing else: a card that waited for Lost Property pays that once (company.ts `waited`). */
+export function paysOnly(es: EncSim, uid: CardUid): "coin" | "health" | null {
+  const of = clausesOf(es, uid).find((c) => c.on === "play" && c.do.every((d) => d.act === "coin" || d.act === "heal"));
+  return of === undefined ? null : of.do[0]!.act === "coin" ? "coin" : "health";
+}
+
 /** Whether a clause speaks of the trick before it. */
 export const readsBefore = (c: Clause): boolean => c.do.some((d) => d.act === "again" || d.act === "fixes" || d.per === "before" || d.keeps === "pair");
 

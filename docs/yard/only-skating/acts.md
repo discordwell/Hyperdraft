@@ -121,7 +121,7 @@ Weight is from 1 to 5. The first, the third and the sixth are in the game.
 4. **Riding on keeps the energy she has not spent** (4; one line in `mechanics/line/ride.ts` `rideOn`, `s.next.energy`). Tried on 23
    of the same runs: she rides on 19 turns of a hundred in Act 1 for 13 before, 12 for 7 in Act 2, 6 for 5 in Act 3; 18 won for 19. The
    wager is a wager in two acts, and no more runs are won. Not on *Hold It*, where riding is always right already.
-5. **Finders Keepers stops winding up** (4; done 2026-12-23: after five turns, `parts.keepTurns`; the Stamp's last five copies are free,
+5. **Finders Keepers stops winding up** (4; done 2026-12-23: after five turns, `parts.keepTurns`, and since 2026-12-25 it lets go with the fight; the Stamp's last five copies are free,
    the worms' last three meals are on the bar). The wait grew from fight to fight without end, and a person who had it called the run
    decided on day 3 of Act 2.
 6. **Someone takes a card from her** (3; done: the Licensed Privateer's *Impound* in Act 2 and the Critic's *Cut That* in Act 3, the
@@ -384,7 +384,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | | Which | How much | How | It pays | From |
 |---|---|---|---|---|---|
 | Can of Worms | saves | the symbols of the last 3 cards eaten, on every line | It eats the first card you play each fight, for good. Every line starts with its last three meals on the bar. | a place | boss; Act 1, the undercity |
-| Finders Keepers | gives, returns | 1 card a turn, and once more for each turn it waited, 5 at most | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. | a place | boss; Act 1, the undercity |
+| Finders Keepers | gives, returns | 1 card a turn, and once more for each turn it waited, 5 at most, coin and health once | Each fight, it holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. Coin and health come once. | a place | boss; Act 1, the undercity |
 | Stamp of Approval | gives, returns | 2 of her last trick as turn 1 ends, for good; 5 free | As turn 1 ends, the first two cards of your line turn into copies of its last trick, for good. They're in your next hand. The last five copies are free. | a place | boss; Act 1, the undercity |
 
 ### Gifts

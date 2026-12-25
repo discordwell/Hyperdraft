@@ -14,7 +14,7 @@ import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fi
 import { plantHand } from "./helpers/fixture.ts";
 
 type Row = { readonly part?: PartKey; readonly card?: CardKey; readonly fixed?: true; readonly deal?: string };
-const ROWS: readonly Row[] = [{ part: "long_ride_home" }, { part: "stamp_of_approval" }, { part: "notched_deck" }, { part: "hat_on_the_ground" },
+const ROWS: readonly Row[] = [{ part: "long_ride_home" }, { part: "stamp_of_approval" }, { part: "notched_deck" }, { part: "hat_on_the_ground" }, { part: "finders_keepers" },
   { card: "cover_shot" }, { card: "cover_shot", fixed: true }, { card: "whiplash_claim" }, { card: "whiplash_claim", fixed: true }];
 
 const DECK: readonly CardKey[] = ["ollie", "fifty_fifty", "five_forty", "five_forty", "kickflip", "triple_flip", "brace"];
