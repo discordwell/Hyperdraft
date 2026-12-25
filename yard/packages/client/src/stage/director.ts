@@ -347,6 +347,8 @@ const FALLEN = { value: 0.42, most: 4, fades: 400 } as const;
 const GIVES_UP_MS = 420;
 /** A boss with a painting of it goes down into it over this long. */
 const BOSS_FALL = 240;
+/** How fast a boss comes at his man out of his wind-up, px a ms at 1440 wide. */
+const RUSHES = 1.2;
 /** How long Augie stands over a boss once he lies, and how long his fist takes to come back to him as the man goes down. */
 const STANDS_OVER = 400;
 const FIST_BACK = 240;
@@ -416,8 +418,8 @@ const REACH_HOLD = 520;
 export type Shake = { readonly t0: number; readonly ms: number; readonly amp: number; readonly every?: number };
 export type Walk = { readonly t0: number; readonly t1: number; readonly period: number; readonly amp: number; readonly squash?: number; /** He runs. */ readonly runs?: true };
 
-/** An enemy's wind-up: from when, to the blow, the earliest its raise painting may show (its act's start, or the end of a reaction), and the pose the blow will land in; whom it is for, how long it takes, and whether the act strikes anybody at all. */
-export type Coil = { readonly from: number; readonly blow: number; readonly raise: number; readonly pose: string; readonly on: Who; readonly lead: number; readonly reaches: boolean };
+/** An enemy's wind-up: from when, to the blow, the earliest its raise painting may show (its act's start, or the end of a reaction), and the pose the blow will land in; whom it is for, how long it takes, and whether the act strikes anybody at all; and from when he comes at him in that pose. */
+export type Coil = { readonly from: number; readonly comes?: number; readonly blow: number; readonly raise: number; readonly pose: string; readonly on: Who; readonly lead: number; readonly reaches: boolean };
 
 export type Rig = {
   readonly who: Who;
@@ -2407,9 +2409,10 @@ export class Director {
 
   /**
    * An enemy's anticipation (4.6), from its coil's start to its blow, so the blow lands on the hit's cue: drawn back,
-   * crouched (a heavy figure risen), leaning back, never still (it creeps the last of the way), then in the last 40 ms
-   * the travel to 85% of the reach. A raise painting shows for its last 220 ms at most; a gunman stays at its slot; a
-   * bottle is thrown so it lands on the cue. Each figure's own share keeps two of a kind from moving alike.
+   * crouched (a heavy figure risen), leaning back, never still (it creeps the last of the way), then the
+   * travel to 85% of the reach, in 40 ms, and a boss's in as long as his way is far (`RUSHES`). A raise painting
+   * shows for its last 220 ms at most; a gunman stays at its slot; a bottle is thrown so it lands on the cue. Each figure's
+   * own share keeps two of a kind from moving alike.
    */
   private windUp(r: Rig): void {
     const c = r.coil;
@@ -2422,7 +2425,9 @@ export class Director {
     // From a step out of the row its wind-up is drawn back from there, and travels on to its blow.
     const base = r.approach;
     const toward = base + 0.85 * (reach - base);
-    const travel = c.blow - Math.min(40, lead / 2);
+    // A boss is seen on his way to his man, the longer the further he stands, half his wind-up at the most.
+    const comes = Math.min(lead / 2, r.weight === "boss" ? Math.max(40, (Math.abs(toward - base) / s + COIL.boss.pull) / RUSHES) : 40);
+    const travel = c.blow - comes;
     const go = travel - t;
     switch (r.throws) {
       case "shot": {
@@ -2464,9 +2469,14 @@ export class Director {
         const room = this.roomBack(r, this.lv(k.pull) * own(r, 12) * s, this.lv(k.lean) * own(r, 13), base);
         const pull = way * this.lv(k.pull) * own(r, 12) * s * room;
         const lean = way * this.lv(k.lean) * own(r, 13) * Math.max(0, room);
-        r.lunge.to(t, fast, base - pull * 0.8, ease.out).to(t + fast, go - fast, base - pull, ease.linear).to(travel, c.blow - travel, toward, ease.in);
+        r.lunge.to(t, fast, base - pull * 0.8, ease.out).to(t + fast, go - fast, base - pull, ease.linear).to(travel, comes, toward, comes > 40 ? ease.fall : ease.in);
         r.squash.to(t, fast, k.squash * 0.8, ease.out).to(t + fast, go - fast, k.squash, ease.linear).to(travel, c.blow - travel, 0, ease.in);
-        r.tilt.to(t, fast, -lean * 0.8, ease.out).to(t + fast, go - fast, -lean, ease.linear).to(travel, c.blow - travel, way * 2 * DEG, ease.in);
+        r.tilt.to(t, fast, -lean * 0.8, ease.out).to(t + fast, go - fast, -lean, ease.linear).to(travel, comes, way * 2 * DEG, ease.in);
+        if (comes > 40 && r.throws !== "raise") {
+          // He comes in the painting he strikes in, his arm still drawn back, and strikes as he is there.
+          r.pose.cut(travel, c.pose);
+          r.coil = { ...c, comes: travel };
+        }
         if (big) {
           const rise = this.lv(k.lift) * s;
           r.lift.to(t, fast, rise * 0.8, ease.out).to(t + fast, go - fast, rise, ease.linear).to(travel, c.blow - travel, 0, ease.in);
