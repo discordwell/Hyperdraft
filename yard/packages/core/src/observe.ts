@@ -1660,8 +1660,11 @@ export function movesSaid(game: Game, state: GameState): ReadonlyMap<EnemyUid, r
   return new Map(es.enc.enemies.map((e) => {
     const { opener, then } = enemyDef(game.content, e.enemy).pattern, hidden = intentHidden(es, e.uid);
     const says = (action: ActionId): string => {
-      // A module that words a move itself reads the one shown (`Mechanic.intentText`).
-      const at: EncSim = { ...es, enc: { ...es.enc, enemies: es.enc.enemies.map((x) => (x.uid === e.uid ? { ...x, intent: { action, hesitate: false } } : x)) } };
+      // A module that words or sizes a move itself reads the one shown (`Mechanic.intentText`, `FoeRules.attack`), so it is
+      // shown on a copy of the state: each part after a move's first is read from that (engine/walk.ts `walkMove`), and read
+      // off the fight alone the King's Great Blow was sized by the move he showed.
+      const at = encSim({ game, state: cloneState(state, game), log: quietLog });
+      for (const x of at.enc.enemies) if (x.uid === e.uid) x.intent = { action, hesitate: false };
       const text = intentNow(at, e.uid)?.text ?? "";
       return hidden ? text.replace(/\b\d+(?:x\d+)?\b/g, "?") : text;
     };

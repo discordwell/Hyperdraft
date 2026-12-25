@@ -277,8 +277,9 @@ function heldNow(tc: TextCtx, effect: Effect): string | null {
   if (stopped.length === 0) return null;
   const taken = [...effect.slice(0, at), ...(unless ? op.else : op.then), ...effect.slice(at + 1)];
   const why = capitalize(said.slice(unless ? "unless ".length : said.startsWith("if ") ? "if ".length : 0));
-  const lands = taken.length === 0 ? "nothing" : clauses(tc, taken);
-  return `${lands}. ${why}, which stops “${clauses(tc, stopped)}”`;
+  const lands = taken.length === 0 ? "nothing" : clauses(tc, taken), stops = clauses(tc, stopped);
+  // What it stops may be a hit that lands no times now, which has no words.
+  return stops === "" ? lands : `${lands}. ${why}, which stops “${stops}”`;
 }
 
 /** Whether a run condition holds now in the fight's state (a flag set or not, a kit piece held or not); null for any other. */
