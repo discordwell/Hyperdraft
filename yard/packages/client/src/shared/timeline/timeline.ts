@@ -135,11 +135,11 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
     p.need = 0;
   }
   // From one man to another he has a way to go, the further the longer.
-  const sinks = e.e === "hp" && e.unit.unit === "enemy" && blow !== undefined ? e.unit.uid : null;
-  const his = sinks ?? (on !== null && typeof on === "number" && blow?.by === "you" && tm.attach !== true ? on : null);
+  const ends = blow?.ends !== true || blow.by !== "you" ? null : typeof on === "number" ? on : e.e === "hp" && e.unit.unit === "enemy" ? e.unit.uid : null;
+  const his = ends ?? (on !== null && typeof on === "number" && blow?.by === "you" && tm.attach !== true ? on : null);
   if (his !== null) {
-    // To a boss who sinks he goes from his place, once the last blow on anybody is over.
-    const way = sinks !== null && (s.his === null || s.his.at < s.struckAt) ? s.over + s.dash(sinks) : s.his === null || s.his.on === his ? 0 : s.his.at + s.dash(his, s.his.on);
+    // To a boss he ends he goes from his place, once the last blow on anybody is over.
+    const way = ends !== null && (s.his === null || s.his.at < s.struckAt) ? s.over + s.dash(ends) : s.his === null || s.his.on === his ? 0 : s.his.at + s.dash(his, s.his.on);
     const there = Math.max((s.came.get(his) ?? Number.NEGATIVE_INFINITY) + COMES_FIRST, way);
     const before = s.cues.at(-1);
     if (there > s.t && before !== undefined) {

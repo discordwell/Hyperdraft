@@ -808,6 +808,16 @@ export class ActorView {
     };
   }
 
+  /** How he stands who has gone down on his own legs, at the end of it, while the painting of him beaten comes over him; null at any other time. */
+  leaves(r: Rig, s: Sample, body: (file: string) => boolean): Stance | null {
+    if (s.from?.pose !== "goes") return null;
+    const now = this.begun;
+    this.begun = { pose: "goes", joints: true };
+    const was = this.stance(r, { ...s, pose: "goes", from: null }, body);
+    this.begun = now;
+    return was;
+  }
+
   /** Where the figure stands this frame, for the marks drawn over it. */
   spot(s: Sample, r: Rig): Spot {
     const idle = this.idle;

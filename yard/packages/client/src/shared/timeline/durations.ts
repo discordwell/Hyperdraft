@@ -138,7 +138,7 @@ const felled = (stop: number): Timing => ({ dur: RECOIL + stop, gap: stop, runsO
 
 function hitTiming(e: EventOf<"hit">, c: TimingCtx): Timing {
   const b = c.blow;
-  const stop = stopOf(e.amount, attackerWeight(c), { whole: e.absorbed >= e.amount, fells: b?.fells ?? null });
+  const stop = stopOf(weighs(e, b), attackerWeight(c), { whole: e.absorbed >= e.amount, fells: b?.fells ?? null });
   const window = RECOIL + stop;
   if (b !== undefined && b.fells !== null) return felled(stop);
   // As a turn begins the hand is dealt under them: what strikes several of them then strikes them in one moment, and the next comes as close as the last of a long row.

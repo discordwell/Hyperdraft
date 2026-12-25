@@ -239,7 +239,7 @@ export class StageApp {
    */
   private readonly cast = new Sprite();
   /** The people standing in the 3D fight as their own paintings (standing.ts). */
-  private readonly standing = new Map<Who, Standing>();
+  private readonly standing = new Map<Who | `${Who} was`, Standing>();
   /** The plate's foreground cut in the 3D fight, as `occluder` is in the 2D one, and what it was cut for. */
   private front: { readonly key: string; readonly cut: Foreground } | null = null;
   /** The picture on the canvas now, and the one being loaded to replace it. */
@@ -634,7 +634,7 @@ export class StageApp {
     this.hush.lost += Math.max(0, seconds - this.hush.read) * (1 - listening(t - d.heard));
     this.hush.read = seconds;
     // Everyone in the 3D picture, whichever way he is drawn: a body or a painting here, or an actor of the cast's.
-    const stood: { readonly who: Who; readonly depth: number; readonly as: { readonly stance: Stance; readonly shown: Shown } | { readonly actor: Object3D } }[] = [];
+    const stood: { readonly who: Who; /** How he stood before, still going out over him. */ readonly was?: true; readonly depth: number; readonly as: { readonly stance: Stance; readonly shown: Shown } | { readonly actor: Object3D } }[] = [];
     if (city) {
       city.size(1, this.deps.form?.() ?? "desk");
       this.cutFront(city.actors, scene);
@@ -669,7 +669,11 @@ export class StageApp {
       const real = stance !== null && stance.art.status === "real";
       if (real && (solid || r.kind !== "fighter")) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, asleep: r.asleep !== null, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, coat: r.coat, side: r.side, mirrored: s.mirrored === true, turn: s.yaw ?? 0, now: seconds === 0 ? 0 : seconds + (manner?.together === true ? 0 : r.seed.phase / 1000) - (manner?.listens === true ? this.hush.lost : 0), time: t / 1000, sunk: manner?.sinks === undefined ? 0 : s.lie, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
+        const shown: Shown = { pole: r.pole, asleep: r.asleep !== null, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, coat: r.coat, side: r.side, mirrored: s.mirrored === true, turn: s.yaw ?? 0, now: seconds === 0 ? 0 : seconds + (manner?.together === true ? 0 : r.seed.phase / 1000) - (manner?.listens === true ? this.hush.lost : 0), time: t / 1000, sunk: manner?.sinks === undefined ? 0 : s.lie, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) };
+        stood.push({ who: r.who, depth, as: { stance, shown } });
+        // As he comes down into the painting of him beaten, he who went down on his own legs goes out over it.
+        const was = v.leaves(r, s, (file) => bodyState(file) === "ready");
+        if (was !== null && s.from !== null) stood.push({ who: r.who, was: true, depth, as: { stance: was, shown: { ...shown, alpha: s.alpha * s.from.left, lamp: 0 } } });
         // His bubbles go up whether he moves or not.
         if (r.who === "augie" && scene.air !== undefined) idleKey += `${Math.round(seconds * 30)};`;
         v.root.visible = v.floor.visible = false;
@@ -708,18 +712,19 @@ export class StageApp {
           p.as.actor.position.z = standsAt(rank);
           continue;
         }
-        let f = this.standing.get(p.who);
+        const key = p.was === true ? (`${p.who} was` as const) : p.who;
+        let f = this.standing.get(key);
         if (f === undefined) {
           f = new Standing();
           city.actors.add(f.root);
-          this.standing.set(p.who, f);
+          this.standing.set(key, f);
         }
         f.show(p.as.stance, p.as.shown, rank, unit, scene.width / 2, scene.height / 2);
         // The light coming up on a body that has just come is drawn frame by frame, as an idle is.
         idleKey += `${Math.round(f.lit * 100)};`;
       }
       for (const [who, f] of this.standing) {
-        if (stood.some((p) => p.who === who && "stance" in p.as)) continue;
+        if (stood.some((p) => (p.was === true ? `${p.who} was` : p.who) === who && "stance" in p.as)) continue;
         f.destroy();
         this.standing.delete(who);
       }

@@ -330,6 +330,8 @@ const BEAM_MS = 420;
 
 /** The last man of a fight lies where he fell as the case closes over him: the light goes off him in this, and he is there till the page is gone. */
 const LIGHT_OFF = 300;
+/** How long the painting of a man beaten takes to come over him who went down to it by his joints. */
+const LIES_DOWN = 220;
 const CLOSED_VALUE = 0.3;
 /** How dark those stand whom he leaves standing as the case closes: seen by the light from the door. */
 const LEFT_VALUE = 0.55;
@@ -345,8 +347,9 @@ const FALLEN = { value: 0.42, most: 4, fades: 400 } as const;
 const GIVES_UP_MS = 420;
 /** A boss with a painting of it goes down into it over this long. */
 const BOSS_FALL = 240;
-/** How long Augie's fist stays out once a boss lies. */
-const FIST_STAYS = 400;
+/** How long Augie stands over a boss once he lies, and how long his fist takes to come back to him as the man goes down. */
+const STANDS_OVER = 400;
+const FIST_BACK = 240;
 /**
  * A figure falls into a painting of its fall (a `defeat`; Augie's stagger as a loss ends) over this long: the new painting
  * starts where the one before had its head and comes down faster and faster, landing with dust (art top-up 4).
@@ -2636,8 +2639,9 @@ export class Director {
     const whole = through === 0;
     const struck = { whole, shot: a?.throws === "shot", fells };
     const hs = stopOf(amount, aw, struck);
-    // He who fells a boss stands over him with his fist out until he lies.
-    if (fells !== null && fells !== "augie" && v?.role === "boss" && a?.who === "augie") dur = hs + BOSS_LANDS_MS + FIST_STAYS;
+    // He who fells a boss holds his fist out till he goes down, takes it back as he does, and stands over him until he lies.
+    const down = fells !== null && fells !== "augie" && v?.role === "boss" && a?.who === "augie" ? t + hs + BOSS_LANDS_MS - FALL_LANDS_MS : null;
+    if (down !== null) dur = hs + BOSS_LANDS_MS + STANDS_OVER;
     // He turns to whom he strikes, whatever he was at: never a fist one way and the man on the other.
     if (a !== undefined && v !== undefined) this.turnsAbout(a, this.wayTo(a, v, t) === -1, t - TURNS);
     // The way the blow travels on screen: the way the attacker has turned, else away from the victim's foes.
@@ -2661,6 +2665,8 @@ export class Director {
     const by = this.struckAt(a, t);
     // The victim first: the blow is aimed at it as it is drawn on the number's frame. The striker's marks still go under
     // the victim's (`marks`).
+    // On the blow of the largest size nothing else hangs on him.
+    if (fells !== null && amount >= HUGE) this.fx = this.fx.filter((f) => f.kind !== "stamp" || f.who !== target);
     const marks = this.fx.length;
     if (v !== undefined) {
       this.flinch(v, t);
@@ -2688,7 +2694,10 @@ export class Director {
     if (a?.who === "augie") this.laid = onward === null ? null : { t: onward.t, from: t, on: onward.on };
     if (a !== undefined && pose !== null) {
       if (a.holds !== null && a.holds.until === Number.POSITIVE_INFINITY && last) this.doneWith(a, a.holds, t, dur, toward);
-      if (!this.reduced) this.strike(a, v, t, hs, dur, whole, this.blendMs(a, pose, a.rest), more, marks, stands ? "here" : onward);
+      if (!this.reduced) {
+        this.strike(a, v, t, hs, dur, whole, this.blendMs(a, pose, a.rest), more, marks, stands ? "here" : onward, down);
+        if (down !== null && onward === null) a.pose.cut(down, "idle", FIST_BACK);
+      }
       // Another blow to come: a contact painter raises its weapon again as it draws back for it, blended until its next
       // blow cuts in.
       if (more && !this.reduced && a.pose.at(t) === "contact") a.pose.cut(t + hs + 40, this.raisePose(a), Math.min(this.blendMs(a, "contact", this.raisePose(a)), Math.max(60, dur - hs - 60)));
@@ -2767,9 +2776,10 @@ export class Director {
   /**
    * The attacker's blow (4.6): contact on `t`, the hold, the follow-through; home in the act's tail, over `homeMs`, or at a
    * walk from a step out of the row once `more` blows are done. Its marks go in at `marks`, under its victim's. `next`:
-   * the next blow of Augie's, which he goes straight on to, or "here" for one he waits for where he is.
+   * the next blow of Augie's, which he goes straight on to, or "here" for one he waits for where he is. `down`: when the boss it fells goes down, his
+   * fist coming off him.
    */
-  private strike(a: Rig, v: Rig | undefined, t: number, hs: number, dur: number, whole: boolean, homeMs: number, more: boolean, marks: number, then: Coming | "here" | null): void {
+  private strike(a: Rig, v: Rig | undefined, t: number, hs: number, dur: number, whole: boolean, homeMs: number, more: boolean, marks: number, then: Coming | "here" | null, down: number | null): void {
     const next = then === "here" ? null : then;
     const s = this.scale();
     let at = marks;
@@ -2865,6 +2875,10 @@ export class Director {
     // blow (the paintings stage: a Goon whose blow Block stopped stood 200 ms at the end of its recoil).
     if (whole) a.lunge.to(recoilAt, Math.max(120, t + dur - recoilAt), back, ease.out);
     else a.lunge.to(t + hs, 40, reach + way * 6 * s, ease.out).to(t + hs + 40, Math.max(120, dur - hs - 40), back, ease.out);
+    if (down !== null) {
+      a.lunge.to(down, FIST_BACK, a.approach, ease.inOut);
+      a.tilt.to(down, FIST_BACK, 0, ease.inOut);
+    }
     mark({ kind: "smear", who: a.who, t0: t, t1: t + 70 });
     if (!augie && a.approach !== 0) {
       // Out of the row: it holds there for its act's next blow, and walks home after its last.
@@ -3267,7 +3281,8 @@ export class Director {
         r.tilt.to(t, 140, -this.lv(5 * DEG), ease.out).to(t + 140, goes - t - 140, this.lv(4 * DEG), ease.inOut).to(goes, 90, 0, ease.in);
       }
       this.goesDown(r, goes, ms, sinks);
-      r.value.to(goes + ms, LIGHT_OFF, last ? CLOSED_VALUE : FALLEN.value, ease.inOut);
+      // The light goes off him as he goes.
+      r.value.to(goes + (sinks ? 0.4 * ms : ms), LIGHT_OFF, last ? CLOSED_VALUE : FALLEN.value, ease.inOut);
       this.stays(r, goes + ms + LIGHT_OFF + (last ? 0 : FALLEN_HOLD + FALLEN_DRAIN));
     } else if (lies) {
       const ms = jointed || sinks ? FALL_LANDS_MS : FALL_MS;
@@ -3351,7 +3366,7 @@ export class Director {
       return;
     }
     r.tilt.to(t, 80, 0, ease.out);
-    r.pose.cut(t, "goes").cut(t + ms, "defeat");
+    r.pose.cut(t, "goes").cut(t + ms, "defeat", LIES_DOWN);
     this.landsOn(r, t + ms);
   }
 
