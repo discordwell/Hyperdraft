@@ -7,7 +7,7 @@ import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, slate, 
 // What stands about in a card's picture that he does not hold (staged.ts): built from the kit's shapes in the cast's own
 // gloss, in his build's units (about a hundred and fifteen to his height), each round its own middle with its face to us.
 
-const wood = coat(0xb9814f, 0, .06), hemp = coat(0xe3c07e, 0, .1), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1), glowing = coat(0xffd98a, 0, .8);
+const wood = coat(0xb9814f, 0, .06), rose = coat(0xff5a9e, 0, .16), hemp = coat(0xe3c07e, 0, .1), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1), glowing = coat(0xffd98a, 0, .8);
 
 const { PI } = Math;
 /** A plain board, its sides as flat as card is: a wide one from the kit's own rounded box looks swollen. */
@@ -326,6 +326,8 @@ const BUILDS = {
   },
   /** His two hands, the fingers bent to each other over and the thumbs under, a heart between them. */
   heart_hands: (p) => {
+    // His own paws are too thick to make one: they hold it.
+    if (hasBody()) p.cord(rose, 5.6, ...Array.from({ length: 41 }, (_, k): [number, number, number] => { const t = k * PI / 20; return [3 * 16 * Math.sin(t) ** 3, 3 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) + 4, 0]; }));
     for (const side of [-1, 1]) {
       for (let k = 0; k < 3; k++) { const z = 2 - k * 11; p.cord(plum, 8.6, [side * 58, 6 - k, z], [side * 47, 40 - k * 2, z], [side * 22, 48 - k * 2, z + 1], [side * 7, 27 - k * 2, z + 2]); p.ball(chalk, side * 7, 27 - k * 2, z + 2, 9); }
       p.cord(plum, 9, [side * 56, -8, 6], [side * 34, -26, 10], [side * 8, -44, 8]); p.ball(chalk, side * 8, -44, 8, 9.4);
@@ -464,6 +466,8 @@ const BUILDS = {
     for (let k = -3; k <= 3; k++) post(p, steel, k * 22 * Math.cos(.7), -2, k * 22 * Math.sin(.7), k === 0 ? 5.4 : 3.8, 142);
     for (const y of [-66, 66]) p.cord(steel, 5, [-70 * Math.cos(.7), y, -70 * Math.sin(.7)], [0, y, 0], [70 * Math.cos(.7), y, 70 * Math.sin(.7)]);
   },
+  /** His own head by itself (hands.ts), for a page with him on it. */
+  own_head: () => {},
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type SceneryName = keyof typeof BUILDS;
@@ -471,7 +475,7 @@ export const SCENERY_NAMES = Object.keys(BUILDS) as readonly SceneryName[];
 export const isScenery = (name: string): name is SceneryName => Object.hasOwn(BUILDS, name);
 
 /** What of these is a hand of his by itself, or an arm. */
-const HIS: ReadonlySet<string> = new Set(['grip', 'pinch', 'clasp', 'phone_up', 'wave', 'cupped', 'taps', 'grab', 'shove', 'sleeve', 'curtain_gap', 'salver', 'heart_hands', 'big_mug', 'let_go', 'pouring', 'fray', 'lump'] satisfies readonly SceneryName[]);
+const HIS: ReadonlySet<string> = new Set(['grip', 'pinch', 'clasp', 'phone_up', 'wave', 'cupped', 'taps', 'grab', 'shove', 'sleeve', 'curtain_gap', 'salver', 'heart_hands', 'big_mug', 'let_go', 'pouring', 'fray', 'lump', 'own_head'] satisfies readonly SceneryName[]);
 
 /** Whether a piece holds his own paws, which have bones: such a one is built anew for each place it stands in. */
 export const isHeld = (piece: THREE.Object3D): boolean => piece.userData['held'] === true;

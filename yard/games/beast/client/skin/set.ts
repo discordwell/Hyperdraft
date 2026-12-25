@@ -251,8 +251,8 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
 }
 /** How much of what a picture of the drawn one shows a picture of him does, and how much larger he stands in one that has no floor under him. */
 const NEARER = 0.92, LARGER = 1.12;
-/** How high over the middle of his face his brow is, in his heights, and how far up a picture that may be, -1 to 1. */
-const BROW = 0.13, SEEN = 0.94;
+/** How high over the middle of his face his brow is and how high the top of his hair, in his heights; how far up a picture either may be, -1 to 1; and how much smaller he may be for it. */
+const BROW = 0.13, HAIR = 0.21, SEEN = 0.94, SMALLER = 0.8;
 /**
  * The pictures were taken of one whose head is two fifths of him (staged.ts): his is a third, with his horns. Where a picture
  * goes down to his feet he stands in it as he is; in any other he stands a little larger, his face where that one's is, so
@@ -267,10 +267,17 @@ function nearer({ him, eye }: Set, shot: Staged, body: NonNullable<Staged["him"]
   eye.updateProjectionMatrix();
   eye.updateMatrixWorld(true);
   const his = new THREE.Vector3();
-  if (feet.project(eye).y <= -1.02 || body.whole === false) {
+  const low = feet.clone().project(eye).y;
+  if (low <= -1.02 || body.whole === false) {
     him.root.scale.multiplyScalar(LARGER);
     him.face!.getWorldPosition(his);
     him.root.position.add(face).sub(his);
+  } else {
+    // All of him is to be seen, his hair too, which is how one knows him: he is that much smaller where he stands. Regression (seen, 2026-12-24): a shove, a slam and a jump cut him off at his eyes.
+    him.root.updateMatrixWorld(true);
+    const high = him.face!.localToWorld(his.set(0, HAIR, 0)).project(eye).y, fits = high > SEEN ? Math.max(SMALLER, (SEEN - low) / (high - low)) : 1;
+    him.root.scale.multiplyScalar(fits);
+    him.root.position.sub(feet).multiplyScalar(fits).add(feet);
   }
   // He is taller by his horns: where they would take his eyes and his brow out of the picture he comes down in it, but for one so near that his face is more than it holds.
   him.root.updateMatrixWorld(true);

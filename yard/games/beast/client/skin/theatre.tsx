@@ -13,7 +13,7 @@ import { type Fire457, fireIs } from "./fire-now.ts";
 import { makeFist, makeGiant } from "./scp_2317.ts";
 import { makeFire } from "./scp_457.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
-import { ROOM, type Body, type Room } from "./places.ts";
+import { BACK, ROOM, type Body, type Room } from "./places.ts";
 import { figureReach } from "../art.tsx";
 import { eachFly } from "./flies.ts";
 import { afraid } from "./fear.ts";
@@ -63,7 +63,7 @@ const show = {
   // The floor goes on under the hand by itself (fight.tsx `FloorOn`), and white sneakers stay white down to their soles.
   dusk: "linear-gradient(to top,#071529a0,transparent 2%),radial-gradient(ellipse at center,transparent 57%,#01071666)",
   // He goes about behind the row (places.ts), where his own red glow lay over him: his hoodie went pale in every blow (2026-12-24).
-  glows: 3,
+  glows: 1.7 - BACK,
   titleHeight: 2.75, titleX: .42, titleAcross: TITLE_ACROSS, titleY: -.18, turn: -.32, float: 0, blow: .4,
   titleSees: { wheel: "[data-wheel]", press: REARS, ms: REARS_MS },
 };
