@@ -368,6 +368,8 @@ const FALLEN_DRAIN = 240;
  * width toward his place, and walks on after `lands`. Nobody walks on air.
  */
 const DROP = { up: 0.22, size: 0.8, over: 0.05, sill: 90, ms: 150, lands: 50 } as const;
+/** One struck as he comes in has stood in his place for `stands` by then, and takes `least` for his way in all the same. */
+const LANDED = { stands: 60, least: 150 } as const;
 /** One who comes from a door or from far back in the room shows in this, still dark. */
 const OUT_OF_THE_DARK = 80;
 /** One who runs out of the fight: how long he takes to turn round (rig.ts), his pace (px a ms at 1440 wide), how far a step of his takes him and how high he comes off the floor in it (shares of his height). */
@@ -768,7 +770,7 @@ export class Director {
   private width = 1440;
   private height = 0;
   /** Arrivals whose cue landed before the scene placed the enemy (the cue runs before React renders). */
-  private readonly arrivals = new Map<number, { readonly t: number; readonly from: Mark | null }>();
+  private readonly arrivals = new Map<number, { readonly t: number; readonly from: Mark | null; readonly by: number | null }>();
   /** Who holds the lamp: Augie on his turn, each enemy in its act, nobody while the Scene acts. */
   private lamp: Who | null = "augie";
   private readonly flashes: number[] = [];
@@ -1064,7 +1066,7 @@ export class Director {
       const arrival = typeof who === "number" ? this.arrivals.get(who) : undefined;
       if (arrival !== undefined) {
         this.arrivals.delete(who as number);
-        this.walkIn(r, x, arrival.t, arrival.from);
+        this.walkIn(r, x, arrival.t, arrival.from, arrival.by);
       }
       this.clears(r, x, t, r.standsAt);
     } else if (r.slot.final() !== x && r.leaveAt === null) {
@@ -1277,9 +1279,10 @@ export class Director {
   /**
    * An enemy comes into the fight (§8.5 `arrived`; ui-v2 section 9): from where its wave waited, else where it says it
    * comes in (`arrived.from`: its wave's way in, or the room's own spot for one the Scene brings, the cellar's drain),
-   * else the stage's right edge, walking to its slot at Augie's pace. How he comes by a way is content's (`Comes`).
+   * else the stage's right edge, walking to its slot at Augie's pace. How he comes by a way is content's (`Comes`). One who is
+   * struck as he comes in hurries: he stands there `by` then.
    */
-  private walkIn(r: Rig, x: number, t: number, mark: Mark | null): void {
+  private walkIn(r: Rig, x: number, t: number, mark: Mark | null, by: number | null = null): void {
     if (this.reduced) {
       r.slot.place(x);
       return;
@@ -1295,8 +1298,8 @@ export class Director {
     // Its waiting figure stood until now (`waveIn`): this one takes its place on this frame.
     if (waited?.key !== undefined) this.rigs.delete(waited.key);
     const comes = mark === null || typeof mark === "number" ? undefined : mark.comes;
-    const by = comes?.by === undefined ? null : standAt(this.picture, comes.by);
-    const from = comes?.how === "door" ? by : (waited ?? (mark === null ? null : standAt(this.picture, mark)));
+    const door = comes?.by === undefined ? null : standAt(this.picture, comes.by);
+    const from = comes?.how === "door" ? door : (waited ?? (mark === null ? null : standAt(this.picture, mark)));
     const seen = comes?.how === "door" ? null : (waited?.height ?? null);
     const start = from ?? { x: this.width + (hauls ? (this.env.front?.(r.who, r.rest) ?? r.height) : r.height * 0.6), y: r.feetY, scale: 1 };
     const off = t;
@@ -1308,23 +1311,26 @@ export class Director {
     const size = seen === null ? start.scale : seen / Math.max(1, r.height);
     let first: Stand | null = null;
     if (jumps) {
-      const lands = this.jumpsIn(r, by ?? start, Math.max(size, DROP.size), x, off);
-      r.value.to(off, DROP.sill + DROP.ms, 1, ease.out);
-      t = lands + DROP.lands;
+      const needs = DROP.sill + DROP.ms + DROP.lands + walkMs(x - start.x, this.width);
+      const k = by === null ? 1 : Math.min(1, Math.max(LANDED.least, by - t - LANDED.stands) / needs);
+      const lands = this.jumpsIn(r, door ?? start, Math.max(size, DROP.size), x, off, k);
+      r.value.to(off, (DROP.sill + DROP.ms) * k, 1, ease.out);
+      t = lands + DROP.lands * k;
     } else {
       r.slot.place(start.x);
       r.dy.set(off, start.y - r.feetY);
       r.grow.set(off, size);
-      if (comes?.how === "walks") first = by;
+      if (comes?.how === "walks") first = door;
     }
     // As long as its way over the floor is, forward from far back in the room too.
     const x0 = r.slot.at(t);
     const legs = [...(first === null ? [] : [first]), { x, y: r.feetY, scale: 1 }];
     const long = legs.map((p, i) => Math.hypot(p.x - (i === 0 ? x0 : legs[0]!.x), p.y - (i === 0 ? r.feetY + r.dy.at(t) : legs[0]!.y)));
     const far = long.reduce((a, b) => a + b, 0);
-    const ms = hauls ? PULL_MS * Math.max(2, Math.round(walkMs(far, this.width) / PULL_MS)) : from === null ? beat.walk : walkMs(far, this.width);
+    const walks = hauls ? PULL_MS * Math.max(2, Math.round(walkMs(far, this.width) / PULL_MS)) : from === null ? beat.walk : walkMs(far, this.width);
+    const ms = by === null ? walks : Math.min(walks, Math.max(LANDED.least, by - t - LANDED.stands));
     // In strides, down and forward with each (`STRIDE`).
-    const steps = Math.max(legs.length, Math.round(ms / (hauls ? PULL_MS : this.strideMs(r))));
+    const steps = Math.max(legs.length, Math.round(ms / (hauls ? PULL_MS : ms < walks ? DASH.stride : this.strideMs(r))));
     let at = t;
     for (const [i, p] of legs.entries()) {
       const part = i === legs.length - 1 ? t + ms - at : (ms * long[i]!) / far;
@@ -1355,18 +1361,19 @@ export class Director {
 
   /**
    * He crouches a moment on the sill, `size` his height there, and jumps once: his place on the floor is the one he lands on
-   * from the start, so his shadow lies there and thins as he is higher (rig.ts `lift`). Gives back when he has landed.
+   * from the start, so his shadow lies there and thins as he is higher (rig.ts `lift`). `k`: how much of its time it has. Gives back when he has landed.
    */
-  private jumpsIn(r: Rig, sill: { readonly x: number; readonly y: number }, size: number, x: number, t: number): number {
-    const leaves = t + DROP.sill;
-    const lands = leaves + DROP.ms;
+  private jumpsIn(r: Rig, sill: { readonly x: number; readonly y: number }, size: number, x: number, t: number, k: number): number {
+    const ms = DROP.ms * k;
+    const leaves = t + DROP.sill * k;
+    const lands = leaves + ms;
     const high = sill.y - r.feetY;
     const over = Math.sign(x - sill.x) * Math.min(Math.abs(x - sill.x), DROP.over * this.picture.w);
     r.slot.place(sill.x);
-    r.slot.to(leaves, DROP.ms, sill.x + over, ease.linear);
-    r.lift.set(t, high).to(leaves, DROP.ms * 0.3, high * 1.05, ease.out).to(leaves + DROP.ms * 0.3, DROP.ms * 0.7, 0, ease.fall);
-    r.grow.set(t, size).to(leaves, DROP.ms, 1, ease.fall);
-    r.crouch.set(t, 1).to(leaves, DROP.ms * 0.4, 0.1, ease.out).to(lands, DROP.lands * 0.6, 1, ease.out).to(lands + DROP.lands * 0.6, 200, 0, ease.inOut);
+    r.slot.to(leaves, ms, sill.x + over, ease.linear);
+    r.lift.set(t, high).to(leaves, ms * 0.3, high * 1.05, ease.out).to(leaves + ms * 0.3, ms * 0.7, 0, ease.fall);
+    r.grow.set(t, size).to(leaves, ms, 1, ease.fall);
+    r.crouch.set(t, 1).to(leaves, ms * 0.4, 0.1, ease.out).to(lands, DROP.lands * 0.6, 1, ease.out).to(lands + DROP.lands * 0.6, 200, 0, ease.inOut);
     r.squash.set(lands, 0.08).to(lands, DROP.lands + 90, 0, ease.out);
     this.dust(r, lands, 1.1);
     return lands;
@@ -3066,11 +3073,13 @@ export class Director {
   /** An enemy walks in from where it comes in (§8.5 `arrived`, its `from`), else the right edge. The cue lands before the scene places it. */
   arrive(uid: number, from: Mark | null, t: number): void {
     const r = this.rigs.get(uid);
+    const by = this.nextOn;
+    this.nextOn = null;
     if (r === undefined) {
-      this.arrivals.set(uid, { t, from });
+      this.arrivals.set(uid, { t, from, by });
       return;
     }
-    this.walkIn(r, r.slot.final(), t, from);
+    this.walkIn(r, r.slot.final(), t, from, by);
   }
 
   /**

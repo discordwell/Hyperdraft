@@ -16,7 +16,7 @@ import { blowsIn, neverCome } from "./blows.ts";
 import type { Clock } from "./clock.ts";
 import type { Actor, BeatKind, Cue, Delivered, Flash, Mark, TimedCue } from "./cue.ts";
 import type { Speed } from "./durations.ts";
-import { BEATS, CARD_TO_HAND, FLASH, HAND_OUT_EVERY, LAST_CONTACT, LIES_SEEN, beatTimings, blockTiming, blockTimings, eventTiming, markTimings, speedFactor } from "./durations.ts";
+import { BEATS, CARD_TO_HAND, FLASH, HAND_OUT_EVERY, LAST_CONTACT, COMES_FIRST, LIES_SEEN, beatTimings, blockTiming, blockTimings, eventTiming, markTimings, speedFactor } from "./durations.ts";
 import type { Weight } from "../theme/weight.ts";
 import { AUGIE_HARD, HARD } from "../theme/weight.ts";
 import { sameView } from "./display.ts";
@@ -79,6 +79,8 @@ type LayoutState = {
   /** The step-outs laid so far (ms): an enemy turn's cap grows by those of its acts. */
   stepped: number;
   readonly dash: (uid: number, after?: number) => number;
+  /** When each who comes in in this replay sets out for his place. */
+  readonly came: Map<EnemyUid, number>;
   /** The last blow of his on a foe: on whom, and when. */
   his: { readonly on: EnemyUid; readonly at: number } | null;
   /** The play under way: when its card left the hand, and how long after that its first blow may land (`Replay.dash`). */
@@ -130,8 +132,8 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
   }
   // From one man to another he has a way to go, the further the longer.
   const his = on !== null && typeof on === "number" && blow?.by === "you" && tm.attach !== true ? on : null;
-  if (his !== null && s.his !== null && s.his.on !== his) {
-    const there = s.his.at + s.dash(his, s.his.on);
+  if (his !== null) {
+    const there = Math.max((s.came.get(his) ?? Number.NEGATIVE_INFINITY) + COMES_FIRST, s.his === null || s.his.on === his ? 0 : s.his.at + s.dash(his, s.his.on));
     const before = s.cues.at(-1);
     if (there > s.t && before !== undefined) {
       before.keeps = Math.max(before.keeps ?? 0, there - before.at);
@@ -157,6 +159,7 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
   if (BEATS.has(e.e)) s.cues.at(-1)!.keeps = tm.gap;
   if (comes > 0) s.cues.at(-1)!.waits = comes;
   if (his !== null) s.his = { on: his, at };
+  if (e.e === "arrived") s.came.set(e.enemy, at);
   if (on !== null) s.struck = new Set([...(attach ? s.struck : []), on]);
   if (e.e === "defeated" && e.up === undefined && (within.includes("play") || within.includes("spend"))) s.fell = at;
   if (p !== null && p.from === null && e.e === "cardMoved" && e.from === "hand" && e.to === "resolving") p.from = at;
@@ -352,7 +355,7 @@ function lights(cues: readonly MutCue[]): void {
  * go backwards, so folding at each start folds in log order.
  */
 export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0, dash: (uid: number, after?: number) => number = () => 0, holds: Replay["holds"] = {}, statuses: StatusTable = CLASSIC_STATUSES): { readonly cues: readonly TimedCue[]; readonly total: number } {
-  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, byThing: false, struck: new Set(), view: from, cues: [], marks: [...marks], weight, step, stepped: 0, dash, his: null, played: null, statuses, startMoves: false, blows: blowsIn(events), untold: neverCome(events), closes: null, handOut: 0, fell: null, stamped: 0 };
+  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, byThing: false, struck: new Set(), view: from, cues: [], marks: [...marks], weight, step, stepped: 0, dash, came: new Map(), his: null, played: null, statuses, startMoves: false, blows: blowsIn(events), untold: neverCome(events), closes: null, handOut: 0, fell: null, stamped: 0 };
   for (const beat of beats) {
     const ms = holds[beat] ?? beatTimings[beat];
     push(s, { t: "beat", beat, edge: "start" }, s.t, ms);
