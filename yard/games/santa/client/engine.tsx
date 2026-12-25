@@ -7,13 +7,13 @@
 // yard/games/<id>/client/, where every path below reaches the same files. Every file is .tsx so the harness's own
 // TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
-import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, EventBlock, GameEvent, GameState, IntentView, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, createLog, encSim, foldPlayerEvents, gameForRun, knownVariant, legalAction, mechState, modulesOf, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
-import { livesHere, nightOf } from "../content/limit.ts";
+import { ahead, livesHere, nightOf } from "../content/limit.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
 export type CellKind = "fight" | "find" | "rest" | "on";
@@ -97,7 +97,7 @@ export type Count = { readonly id: string; readonly name: string; readonly says:
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
  * the health of every foe, by action key and foe. `counts`: every count the game's modules declare.
  */
-export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; /** The night so far (people.ts): who sleeps at the desk of the fight just won, who in which house, who got a reset, and the presents he carries. */ readonly desk?: string; readonly sack?: number; readonly lives?: Readonly<Record<string, string>>; readonly gave?: readonly string[] };
+export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; /** What every foe does this turn and in each one after it till the limit is whole again, by foe. */ readonly ahead?: readonly { readonly turn: string; readonly foes: Readonly<Record<number, IntentView | null>> }[]; /** The night so far (people.ts): who sleeps at the desk of the fight just won, who in which house, who got a reset, and the presents he carries. */ readonly desk?: string; readonly sack?: number; readonly lives?: Readonly<Record<string, string>>; readonly gave?: readonly string[] };
 
 function countsOf(state: GameState): readonly Count[] {
   if (state.screen.screen !== "encounter") return [];
@@ -141,7 +141,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state), ...carriedOf(state) }) as Observation,
+  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state), ahead: ahead(played(state), state).map((t) => ({ turn: t.turn, foes: Object.fromEntries(t.foes) })), ...carriedOf(state) }) as Observation,
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.
