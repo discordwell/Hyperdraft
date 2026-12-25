@@ -1,6 +1,6 @@
 # How hard is Hard
 
-Whole runs on Hard, 25 December 2026, 00:57 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 25 December 2026, 01:08 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and the first run of a clever newcomer ends in Act 2 or 3 more often than not. Act 1 stays as it is or becomes kinder; what is harder comes from Act 2 on. A test player who plays like such a newcomer is being built; until then nobody in the table stands for one.
 
@@ -10,7 +10,7 @@ Whole runs on Hard, 25 December 2026, 00:57 UTC. Renewed whenever a game is coun
 
 | Game | Strongest | By habit | Beginner | Build and day |
 |---|---|---|---|---|
-| Last Train | 16 of 20 (0 / 0 / 4) | 10 of 20 (3 / 5 / 2) | 8 of 40 (13 / 14 / 5) | `b3321a8ed` (strongest), 24 Dec; `4902ce810` (by habit, beginner), 24 Dec |
+| Last Train | 16 of 20 (0 / 1 / 3) | 10 of 20 (3 / 5 / 2) | 8 of 40 (13 / 14 / 5) | `a9323cf6c` (strongest), 25 Dec; `4902ce810` (by habit, beginner), 24 Dec |
 | Harrow | 9 of 20 (0 / 3 / 8) | 12 of 20 (0 / 3 / 5) | 1 of 40 (15 / 17 / 7) | `d7f74b14e` (strongest, by habit), 24 Dec; `8920fcf48` (beginner), 24 Dec |
 | Pelagic | 10 of 20 (0 / 3 / 7) | 3 of 20 (3 / 8 / 6) | 1 of 40 (35 / 4 / 0) | `e25ac95a0`, 24 Dec |
 | Mothlight | 23 of 60 (1 / 9 / 27) \* | 13 of 60 (1 / 17 / 29) \* | 0 of 200 (110 / 88 / 2) | `d034fc48b`, 24 Dec |
