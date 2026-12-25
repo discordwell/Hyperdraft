@@ -1047,23 +1047,26 @@ export const PROOFS: Proofs = {
   },
   "hound-more": {
     says: "fact",
-    shows: "Three Hounds a Headbutt from falling, on turn 1. On Hard the paw beside them says 2. One falls: three stand, the one in its place with all its health, and the paw says 1. Two have fallen: still three, and no paw. The third to fall leaves two. As the turn ends each that stands bites, the new ones too. On Regular there is no paw, and the first to fall leaves two.",
+    shows: "Three Hounds, each felled in its turn by a Headbutt. On Hard the paw beside them says how many wait. One falls: three stand, the one in its place with all its health, and the paw says one fewer. Once none waits there is no paw, and the next to fall leaves two. As the turn ends each that stands bites, the new ones too. On Regular there is no paw, and the first to fall leaves two.",
     run: async () => {
-      const [behind, whole, gang] = [HARD.hound.data.behind!, HARD.hound.hp, Object.keys(HOUNDS).length];
-      const from = (difficulty: Difficulty): GameState => edit(buildExampleState(game, fightOf("a3_hounds", HOUNDS, [...many("Butt", "headbutt", 5), ...spare(5)], { difficulty })), (es) => void es.enc.enemies.forEach((e) => (e.hp = 1)), game);
-      const packs = (s: GameState): readonly number[] => (s.screen.screen !== "encounter" ? [] : s.screen.enc.enemies.map((e) => e.hp));
+      const [behind, whole] = [HARD.hound.data.behind!, HARD.hound.hp];
+      const from = (difficulty: Difficulty): GameState => edit(buildExampleState(game, fightOf("a3_hounds", HOUNDS, [...many("Butt", "headbutt", 5), ...spare(5)], { difficulty })), (es) => { es.enc.player.energy = 9; for (const e of es.enc.enemies) e.hp = 1; }, game);
+      const room = (s: GameState) => (s.screen.screen !== "encounter" ? [] : s.screen.enc.enemies);
+      const packs = (s: GameState): readonly number[] => room(s).map((e) => e.hp);
+      /** The first of them felled by the nth Headbutt, whatever health it has. */
+      const fell = (s: GameState, nth: number): GameState => take(edit(s, (es) => void (es.enc.enemies[0]!.hp = 1), game), `play:${nth}:e${room(s)[0]!.uid}`).state;
       const bites = (s: GameState): number => s.run.hp - take(s, "endTurn:").state.run.hp;
       /** What the paw says, where one is drawn. */
-      const paw = async (s: GameState): Promise<number | null> => { const signs = await signsOf(s); return [1, 2, 3].find((n) => signs.says(`${TRAIT_SIGNS.behind.title}: ${n}`) !== null) ?? null; };
+      const paw = async (s: GameState): Promise<number> => { const signs = await signsOf(s); return Array.from({ length: behind }, (_, i) => i + 1).find((n) => signs.says(`${TRAIT_SIGNS.behind.title}: ${n}`) !== null) ?? 0; };
       /** The turn's first move bites this much for each that stands, by each that stands. */
       const each = (n: number): number => n * n * HARD.hound.cycle[0]!.does.reduce((sum, d) => sum + ("train" in d && d.train === "pack" ? (d.n ?? 0) : 0), 0);
       const hunt = [from("hard")];
-      for (let i = 1; i <= gang; i++) hunt.push(take(hunt[i - 1]!, `play:${i}:e${i}`).state);
-      expect([behind, hunt.map(packs)]).toEqual([2, [[1, 1, 1], [whole, 1, 1], [whole, whole, 1], [whole, whole]]]);
-      expect(await Promise.all(hunt.map(paw))).toEqual([2, 1, null, null]);
-      expect(hunt.map(bites)).toEqual([each(3), each(3), each(3), each(2)]);
+      for (let nth = 1; nth <= behind + 1; nth++) hunt.push(fell(hunt.at(-1)!, nth));
+      expect(hunt.map(packs)).toEqual(hunt.map((_, fallen) => (fallen === 0 ? [1, 1, 1] : fallen <= behind ? [whole, 1, 1] : [1, 1])));
+      expect(await Promise.all(hunt.map(paw))).toEqual(hunt.map((_, fallen) => Math.max(0, behind - fallen)));
+      expect(hunt.map(bites)).toEqual(hunt.map((_, fallen) => each(fallen <= behind ? 3 : 2)));
       const plain = from("regular");
-      expect([await paw(plain), packs(take(plain, "play:1:e1").state)]).toEqual([null, [1, 1]]);
+      expect([await paw(plain), packs(fell(plain, 1))]).toEqual([0, [1, 1]]);
     },
   },
   "rider-song": {
