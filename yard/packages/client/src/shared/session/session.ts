@@ -448,6 +448,15 @@ export class Session {
     return this.observation;
   }
 
+  /** Who fell in the fight he is in, or went from it, each by a number nobody there has (the rules keep the order they went in, not their numbers). */
+  fallen(): readonly { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly cast: string | null }[] {
+    if (this.state.screen.screen !== "encounter") return [];
+    const { arrived, enemies, down = [], defeated } = this.state.screen.enc;
+    const there = new Set<number>([...enemies, ...down.map((d) => d.enemy)].map((e) => e.uid));
+    const gone = arrived.map((_, i) => (i + 1) as EnemyUid).filter((uid) => !there.has(uid));
+    return defeated.slice(0, gone.length).map((d, i) => ({ uid: gone[i]!, enemy: d.enemy, cast: d.cast }));
+  }
+
   /** playerView of the current state: the View with the unseen pile in uid order. */
   view(): View {
     return playerView(this.state);
