@@ -35,6 +35,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useFoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
 import { ASKS, WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
 import { useLostFight } from "../../../packages/shell/src/lookback/asking.ts";
 import { AgainButton, OtherButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
@@ -49,6 +50,7 @@ import { PinnedRun } from "./ran.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { SCENE_IN_MS, SCENE_ROWS, SceneFoot, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
+import { ROW_LETTERS, useRowFits } from "../../../packages/shell/src/ui/row-fits.ts";
 import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -82,6 +84,7 @@ import { CHALK, HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { Fight, Held, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
+import { LOUD_FS } from "./letters.ts";
 import { DeckStep, useDeckSays } from "./bag.tsx";
 import { listAsked } from "./card-now.ts";
 import { PickPage } from "./pick-page.tsx";
@@ -120,7 +123,7 @@ import { offeredFace } from "./in-deck.ts";
 import { faceOf, fell, forThisFight, pileCards } from "./table.tsx";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { ENDING_BUTTON_PX, SAID_TAB, TAP } from "./phone/rect.tsx";
+import { ENDING_BUTTON_PX, SAID_TAB, TAP, textW } from "./phone/rect.tsx";
 import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, SaidTab, PHONE_BLOCK, PHONE_CONTRACT } from "./phone/views.tsx";
 import { GLASS, KEY_FACE, MAIN_FACE, MAIN_KEY } from "./keys.ts";
 
@@ -1572,22 +1575,57 @@ const WHY_BOX = {
   phone: { right: 0, bottom: "calc(100% + 5px)", width: "min(100%, 560px)", fontSize: 14 },
 } as const;
 
+/** A key with its light gone, in the place of the one that is pressed: as wide as that is. */
+const unlit = (key: { readonly phone: boolean; readonly style: CSSProperties }): CSSProperties => ({ ...key.style, gridArea: "1 / 1", display: "grid", placeItems: "center", textAlign: "center", boxSizing: "border-box", ...(key.phone ? {} : { padding: "0 12px", lineHeight: 1 }) });
+
 /**
  * "Why did I lose?" (2026-12-24, as asked: a key as his others are, beside the next run's, which stays first and is
  * larger). Pressed, it stays in its place with its light gone, over its lines, so no key of the row moves under the pointer.
  */
-function WhyKey(props: { readonly phone: boolean; readonly style: CSSProperties }) {
+function WhyKey(props: { readonly phone: boolean; readonly style: CSSProperties; /** Its room in the row. */ readonly room: CSSProperties }) {
   if (useLostFight() === null) return null;
   const box: CSSProperties = { ...KEY_FACE, background: "var(--btn)", position: "absolute", zIndex: 4, ...WHY_BOX[props.phone ? "phone" : "desk"] };
   return (
-    <span style={{ display: "grid", ...(props.phone ? { flex: "1.2 1 0" } : { flex: "none" }) }}>
-      <span aria-hidden="true" className="display" style={{ ...props.style, gridArea: "1 / 1", display: "grid", placeItems: "center", textAlign: "center", boxSizing: "border-box", ...(props.phone ? {} : { padding: "0 12px", fontSize: "var(--fs-lg)", lineHeight: 1 }), opacity: 0.55 }}>
+    <span style={{ display: "grid", ...props.room }}>
+      <span aria-hidden="true" className="display" style={{ ...unlit(props), opacity: 0.55 }}>
         {ASKS}
       </span>
       <WhyLost style={{ ...props.style, gridArea: "1 / 1", position: "relative", background: "var(--btn)" }} box={box} />
     </span>
   );
 }
+
+/** The words of the key that keeps a run, before its press and after (as asked, 2026-12-24), and the shell's in its place where this browser has no room for one more. */
+const KEEPS = { keep: "KEEP THIS RUN", open: "OPEN THIS RUN" } as const, KEEPS_FILE = "SAVE AS A FILE";
+
+/**
+ * "Keep this run", on a lost run's end and on a won one's. The owner, 2026-12-24: "we should store run histories locally but
+ * only on demand". Nothing of a run stays but its mark unless this is pressed; then the same key, in the same place, opens
+ * the run's page. It has the look of his other keys: the white face is the next run's alone. `no`: where the two lines stand
+ * that say this browser has no room for it, whose key for the file takes this one's place.
+ */
+function KeepKey(props: { readonly phone: boolean; readonly style: CSSProperties; readonly room: CSSProperties; readonly no: string }) {
+  if (useStore().endedRun() === null) return null;
+  return (
+    <span style={{ display: "grid", ...props.room }}>
+      <style>{`[data-region="keep-refused"] > p { position: absolute; z-index: 3; box-sizing: border-box; max-width: none !important; padding: 2px 10px; background: ${GLASS}; color: var(--paper); text-align: center; line-height: 1.25; ${props.no} }`}</style>
+      {[KEEPS.keep, KEEPS.open, KEEPS_FILE].map((words) => (
+        <span key={words} aria-hidden="true" className="display" style={{ ...unlit(props), visibility: "hidden" }}>
+          {words}
+        </span>
+      ))}
+      <KeepRun labels={KEEPS} style={{ ...props.style, gridArea: "1 / 1" }} box={{ display: "contents" }} />
+    </span>
+  );
+}
+/** On a phone those two lines stand where the page's own did, which come back with the run kept: what of the page goes for them. */
+const NO_ROOM_OVER = `[data-region="ending"]:has([data-region="keep-refused"]) :is([data-scene-lines], [data-over-deals]) { visibility: hidden; }`;
+
+/** Half as wide as a lost run's longest line stands under its picture on a desk, the words at their largest. */
+const CAPTION_HALF = 190;
+
+/** The letters of the ways on along an ending's foot, in px: his keys' own, and smaller where a window is too narrow for a row of them. */
+const WAYS_PX = [LOUD_FS.lg, 24, 21, 18, 15] as const;
 
 function Ending(props: Dressed) {
   const phone = props.box.form === "phone";
@@ -1661,7 +1699,7 @@ function Ending(props: Dressed) {
       )}
     </>
   );
-  const ends = phone ? PHONE_ENDS : undefined;
+  const letters = useRowFits(WAYS_PX), ends = phone ? PHONE_ENDS : ROW_LETTERS;
   // The foot's left end stands clear of his money and his deck. Under the pictures of a won run it is the one of the films
   // between the acts, SKIP and all, and none of that stands there (as asked, 2026-12-24).
   const film = won && !last;
@@ -1670,8 +1708,10 @@ function Ending(props: Dressed) {
   const inRow = under || footed > 0;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
-  const mainEnd: CSSProperties = { flex: "none", ...MAIN_FACE, ...ends, ...(phone ? { flex: last && !inRow ? "1 0 100%" : "1.4 1 0" } : {}) };
-  const aside: CSSProperties = { ...KEY_FACE, ...ends };
+  const mainEnd: CSSProperties = { flex: "0 1 auto", ...MAIN_FACE, ...ends, ...(phone ? { flex: last && !inRow ? "1 0 100%" : last ? "1.7 1 0" : "1.4 1 0" } : {}) };
+  // Beside it, in a phone's one row each has the room of its words; under one another they stand two by two.
+  const two = phone && last && !inRow, room = (share: number): CSSProperties => (phone ? { flex: two ? "1 1 40%" : `${share} 1 0` } : { flex: "0 1 auto" });
+  const aside: CSSProperties = { ...KEY_FACE, ...ends, ...room(1) };
   const again =
     from !== null ? (
       <TipButton words={{ title: GATE_AGAIN, line: `Before ${gateBefore(from)} once more, with the same deck.` }} data-control="again" data-move-on="new-run" style={mainEnd} onClick={() => props.send({ kind: "start", name: from })}>
@@ -1680,6 +1720,10 @@ function Ending(props: Dressed) {
     ) : (
       o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} noDeal={offer} style={mainEnd} />
     );
+  // Where this browser's "no room" stands: on a desk under the picture, at the right of the lines in the middle; on a phone in their place, and in
+  // the banner's where the deals leave no other. The answer to "Why did I lose?" comes over it.
+  const half = wall === null ? CAPTION_HALF : textW(wall, wallPx, "display") / 2, { size } = props.box;
+  const no = asked ? "visibility: hidden;" : under ? `left: calc(100% - ${size.w / 2 - 16}px); translate: -50% 0; width: max-content; max-width: ${size.w - 32}px !important; top: ${rect.y + 3 - (size.h - ENDS_FOOT - TAP)}px;` : phone ? `right: 0; left: ${won ? -60 : 0}px; bottom: calc(100% + 5px);` : `right: 0; bottom: calc(100% + 14px); width: ${Math.round(Math.min(340, size.w / 2 - half - 44))}px;`;
   const caught = won && o !== null && <GateCaught o={o} style={under ? { flex: "none", padding: "0 8px", background: GLASS, color: "var(--paper)" } : undefined} />;
   const ways = (
     // Other controls than a page before the last has, never one of those with another name on it.
@@ -1687,8 +1731,9 @@ function Ending(props: Dressed) {
       <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={aside} onClick={() => props.send({ kind: "title" })}>
         {from !== null && gateAsked() !== null ? "OTHER DECKS" : "TITLE SCREEN"}
       </TipButton>
-      {from === null && o !== null && <OtherButton difficulty={o.run.difficulty} style={aside} />}
-      {!won && <WhyKey phone={phone} style={aside} />}
+      {from === null && o !== null && <OtherButton difficulty={o.run.difficulty} style={{ ...aside, ...room(0.8) }} />}
+      {!won && <WhyKey phone={phone} style={aside} room={room(1.2)} />}
+      <KeepKey phone={phone} style={aside} room={room(1.1)} no={no} />
       {again}
     </span>
   );
@@ -1703,7 +1748,7 @@ function Ending(props: Dressed) {
       {goesOn}
     </SceneFoot>
   ) : (
-    <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12, paddingLeft: clear }}>
+    <div ref={letters.ref} className="row" style={{ ...letters.style, alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12, paddingLeft: clear }}>
       {last && under ? null : last ? (
         <>
           {/* Said plainly, so the won ending does not read as a break between acts (the first-timer, T7 r2,
@@ -1740,6 +1785,7 @@ function Ending(props: Dressed) {
   );
   return (
     <div data-region="ending" {...(tape === null ? {} : { "data-tape-line": "" })} style={{ position: "absolute", inset: 0 }}>
+      {phone && <style>{NO_ROOM_OVER}</style>}
       <Bar {...props} dress={woundBack(props.dress, tape)} film={film} />
       {tape !== null ? (
         <Rewind tape={tape} model={props.model} dress={props.dress} box={props.box} at={whole} radius={props.dress?.frame.radius ?? 12} h={rect.y - whole.y + rect.h - (phone ? footed : belowPicture)} over={phone ? pinned : <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, bottom: 0 }}>{pinned}</div>}>
@@ -1766,7 +1812,7 @@ function Ending(props: Dressed) {
       {/* After a win on Hard he holds out the next videos' contracts, over the picture's foot; on a phone, over all of it. */}
       {/* Regression (the maker's own look, 2026-12-23): on a phone the deals took the picture whole, and nothing said the run was won. */}
       {under && (
-        <div data-ending="won" style={{ position: "absolute", left: rect.x, width: rect.w, top: rect.y + 3, display: "flex", justifyContent: "center" }}>
+        <div data-ending="won" data-over-deals="" style={{ position: "absolute", left: rect.x, width: rect.w, top: rect.y + 3, display: "flex", justifyContent: "center" }}>
           <span className="display" style={{ ...NAME, color: LETTERS, fontSize: overDeals, lineHeight: 1, padding: "3px 14px", background: GLASS }}>{WON_WORDS}</span>
         </div>
       )}

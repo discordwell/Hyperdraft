@@ -101,7 +101,7 @@ describe("the corner of every page of a run", () => {
     }
     const kinds = new Set([...seen.keys()].map((k) => k.replace(/, act \d$/, "")));
     expect([...kinds]).toEqual(expect.arrayContaining(["case", "reward: card", "fence", "study", "morning"]));
-  }, 120_000);
+  });
 
   it("goes to the wall map itself between cases, and back to where he was", () => {
     const morning = [...frameSessions((o) => kindOf(o) === "morning" && o.screen.view === "board" && o.screen.leads.length > 1)][0]!;

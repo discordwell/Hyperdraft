@@ -5,7 +5,7 @@
 // What goes out of her bays is ./ships.mjs, who comes at her ./foes.mjs, the numbers of the cards ./cards.mjs.
 import { board, long } from '../rules/board.mjs'
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { aboard, along, bait, bays, budge, busy, carried, clear, dodge, fits, guarded, hang, hangs, hurt, inTube, laneOf, left, load, lose, mines, onward, raid, rails, rel, restand, rounds, run, scraps, settled, shipIn, shutBy, strikes, sidesOf, stilled, trail, awaits, unbolted, unbolts, work, worksOn } from './ships.mjs'
+import { aboard, along, bait, bays, budge, busy, carried, clear, dodge, fits, freed, guarded, hang, hangs, hurt, inTube, laneOf, left, load, lose, mines, onward, raid, rails, rel, restand, rounds, run, scraps, settled, shipIn, shutBy, strikes, sidesOf, stilled, trail, awaits, unbolted, unbolts, work, worksOn } from './ships.mjs'
 import { FOES, breakOff, cellsOf, come, fid, foe, midOf, moves, settle, sizeOf, spot, theyAim, theyFire, theyGo, tight, trips, wideOf } from './foes.mjs'
 import { callable, judge, match, named, seat, them } from './duel.mjs'
 import { rule } from './ends/index.mjs'
@@ -153,7 +153,7 @@ export function ready(s) {
   for (const part of ['patrol', 'escort']) if (has(s, part)) shipIn(s, PARTS[part].ship, berth(s, worksOn(s, part)))
 }
 
-/** sits: which of her parts hangs at each of her six bays, where that is known. foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers]. ground: ./ground.mjs, places as [ahead of her, to her starboard]. captain.brings: ships of his that are out beside him from the start, by their cards. captain.loaded: guns that lie loaded in the bays of the side he shows her; like what a part has ready they are no cards of his deck. */
+/** sits: which of her parts hangs at each of her six bays, where that is known. foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers]. ground: ./ground.mjs, places as [ahead of her, to her starboard]. captain.brings: ships of his that are out beside him from the start, by their cards. captain.sent: torpedoes of his that are on their way from the start, [card, ahead of her, to her starboard, which way it flies against her face]. captain.loaded: guns that lie loaded in the bays of the side he shows her; like what a part has ready they are no cards of his deck. */
 export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], sits = null, left = lights, taken = [], ground = {}, captain = null }) {
   const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, ox: 4 - MIDDLE[0], oy: 6 - MIDDLE[1], x: MIDDLE[0], y: 0, face: 0, lights: left, lightsMax: lights, parts, speed: RULES.ahead, dash: 0, slide: 0, rung: 0, orders: RULES.orders, crew: RULES.orders, still: 0, helm: null, bound: null, fire: 0,
     bays: Array(6).fill(null), tube: null, guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], gone: [], dead: [], hand: [], deck: [], pile: [], foes: [], torps: [], late: [], wake: [], rubble: [], drift: null, mass: null, chains: [],
@@ -165,7 +165,7 @@ export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], 
   s.deck = shuffle(s, deck.slice()); for (const c of taken) { s.deck.splice(s.deck.indexOf(c), 1); s.deck.push(c) } fill(s) // what was just taken lies in the first hand
   ready(s)
   for (const [t, o] of captain?.laid ?? []) { const [x, y] = cell(s, t, o * turned[0] + turned[1]); s.torps.push({ id: s.next++, kind: 'mine', card: 'mine', mine: 0, x, y, face: s.face, n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }) } // his, and they lie there before anybody has moved
-  if (captain) { seat(s, turned, captain); follow(s); them(s, () => { ready(s); (captain.brings ?? []).forEach((id, i) => shipIn(s, id, berth(s, [2, 5, 0, 3][i]))); const q = rel(s, s.him.x, s.him.y)[1] < 0 ? 0 : 3; (captain.loaded ?? []).forEach((id, i) => { s.bays[q + i] = { card: id, what: 'gun', hull: 1 } }) }); rule(s).begins?.(s) } // the window lies about both from the start: he may begin far off, and only there his ships have a place
+  if (captain) { seat(s, turned, captain); follow(s); them(s, () => { ready(s); (captain.brings ?? []).forEach((id, i) => shipIn(s, id, berth(s, [2, 5, 0, 3][i]))); const q = rel(s, s.him.x, s.him.y)[1] < 0 ? 0 : 3; (captain.loaded ?? []).forEach((id, i) => { s.bays[q + i] = { card: id, what: 'gun', hull: 1 } }) }); for (const [id, t, o, f] of captain.sent ?? []) { const at = cell(s, t, o * turned[0] + turned[1]), face = (s.face + (turned[0] < 0 && f % 2 ? 4 - f : f)) % 4; them(s, () => freed(s, id, at, face, null)) } rule(s).begins?.(s) } // the window lies about both from the start: he may begin far off, and only there his ships have a place
   spot(s); const g = grid(s), to = course(s); for (const f of s.foes) { moves(s, f, g, to); f.aims = 0 } // nobody has aimed yet on turn one
   settle(s)
   return s

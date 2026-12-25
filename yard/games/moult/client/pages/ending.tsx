@@ -2,8 +2,10 @@
 // came and the next run in one press; along its foot the run itself (run.tsx), and the deck it was done with as a line of
 // initials that opens her own leaf. A run that is won is told to its end first (views.tsx `over`).
 
+import type { CSSProperties } from "react";
 import type { EndingPanel, Observation } from "../../../../packages/core/src/index.ts";
 import { useStore, useSnap } from "../../../../packages/shell/src/app/context.tsx";
+import { KeepRun } from "../../../../packages/shell/src/kept/Keep.tsx";
 import { useLostFight } from "../../../../packages/shell/src/lookback/asking.ts";
 import { AgainButton } from "../../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -14,6 +16,7 @@ import { howFar } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { Blow, Tally } from "../../mechanics/tally.ts";
 import { fieldOf } from "../book/Leaf.tsx";
+import { INK } from "../skin.tsx";
 import { Undo } from "./binding.tsx";
 import { groundOf } from "../stage/scene.ts";
 import { featsOf } from "./feats.ts";
@@ -23,6 +26,7 @@ import { Before, Figures, beast, painted } from "./figures.tsx";
 import type { Last } from "./more.ts";
 import { moreOf } from "./more.ts";
 import { useTipOn } from "./meaning.tsx";
+import { KEEP_WIDE } from "./grown.ts";
 import { frameOf, isLow, wholeOf } from "./frame.ts";
 import type { Props } from "./page.tsx";
 import { Picture, onPhone, pageObs, sized, unitOf } from "./page.tsx";
@@ -33,6 +37,11 @@ import { AskWhy, ShowMe, Why, hasAsked } from "./why.tsx";
 
 /** The engine's panels as the scene page draws them. */
 export const panelsOf = (panels: readonly EndingPanel[]): readonly Shown[] => panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })).filter(tells);
+
+/** The shell's button to keep the run (docs/yard/shell/kept-runs.md) as `.m-way` is written: it takes its look as a style. */
+const KEEP: CSSProperties = { border: "none", boxShadow: "none", borderRadius: 0, color: INK.iron, minHeight: 44, minWidth: 0, fontFamily: "var(--font-display)", fontWeight: 600, fontSize: "var(--way)", lineHeight: 1, padding: "var(--way-pad)", whiteSpace: "nowrap", textDecoration: `underline ${INK.horn} 2px`, textUnderlineOffset: 6 };
+/** Where it says that the browser has no room for the run, and offers the file. */
+const KEEP_BOX: CSSProperties = { position: "absolute", inset: "var(--keep-box)", zIndex: 3, width: 320, padding: "10px 14px", background: INK.vellum, boxShadow: `inset 0 0 0 1.6px ${INK.iron}` };
 
 /** `under`: the story's pictures lie over it. */
 export function Ending(props: Props & { readonly under: boolean }) {
@@ -47,15 +56,19 @@ export function Ending(props: Props & { readonly under: boolean }) {
   const deck = o?.run.deck ?? [], relics = o?.run.relics ?? [];
   const foes = last?.foes ?? [], ground = groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never);
   const figures = won ? victor(tally?.cast ?? null) : [...down(last?.worn === true), ...(last?.stood ?? []).map(beast)], cards = pilesOf(deck).flatMap(({ card, n }) => Array.from({ length: n }, () => card));
-  const edge = (phone ? 8 : 26) * u, side = (phone ? 14 : 56) * u, run = tally === null || (tally.bouts ?? []).length === 0 ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w, side, low);
+  const edge = (phone ? 8 : 26) * u, side = (phone ? 14 : 56) * u, run = tally === null || (tally.bouts ?? []).length === 0 ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w - (phone ? KEEP_WIDE : 0), side, low);
   const x = (phone ? 424 : 640) * u, high = box.size.h - 2 * edge - (run === null ? 0 : run.high + (phone ? 4 : 14) * u), wide = x - side - (phone ? 12 : 34) * u, name = won ? "Won" : (last?.by?.name ?? last?.fight ?? "Dead");
+  const byRun = phone && run !== null, keeps = <KeepRun labels={{ keep: "Keep this run", open: "Look at this run" }} style={KEEP} box={KEEP_BOX} />;
   return (
     <div className="m-page m-end" data-region="ending" data-form={box.form} style={{ ...sized(box), ["--high" as string]: `${edge + high}px`, ["--wide" as string]: `${wide}px` }}>
       <Picture picture={alone ? "page/lost" : undefined} figures={figures} field={alone ? "gold" : fieldOf(ground)} ground={ground} at={{ x, y: edge, w: box.size.w - x - edge, h: high }} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * u} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={1} room={room} /> : <Figures of={of} room={room} />)} />
       <div className="m-end-side" data-asked={asked || undefined} data-low={low ? "" : undefined}>
         <section className="m-end-how">
-          <button type="button" data-control="rules" className="m-way m-end-rules" onClick={() => openWiki()}>Wiki</button>
-          {phone && <span className="m-end-undo"><Undo /></span>}
+          <div className="m-end-top">
+            {phone && <Undo />}
+            {!byRun && keeps}
+            <button type="button" data-control="rules" className="m-way m-end-rules" onClick={() => openWiki()}>Wiki</button>
+          </div>
           {!won && last !== null && <p className="m-end-by">{alone ? "Died fighting" : "Killed by"}</p>}
           <Name of={name} wide={wide} most={phone ? 34 : 92 * u} least={phone ? 24 : 46 * u} />
           <p className="m-where">{lineOf(won, last, o === null ? "" : `${howFar(o, { one: "stop", many: "stops" })} of ${ACTS[game.content.acts.length] ?? game.content.acts.length}`)}</p>
@@ -80,6 +93,8 @@ export function Ending(props: Props & { readonly under: boolean }) {
           {lost !== null && phone && (asked ? <ShowMe lost={lost} /> : <AskWhy lost={lost} />)}
         </nav>
       </div>
+      {/* On a phone that row has no room for it, and it stands at the end of the run itself, where one is drawn. */}
+      {byRun && <div className="m-end-keep">{keeps}</div>}
       {run !== null && tally !== null && <Run run={run} draws={!props.under} hardest={hardestOf(tally.blow, featsOf(props.model))} />}
     </div>
   );

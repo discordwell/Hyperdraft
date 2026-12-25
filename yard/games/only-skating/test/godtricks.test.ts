@@ -255,7 +255,7 @@ describe("the example fight", () => {
     const t1 = plays(fightOf(G, FX.floor, deck, { act: 2 }), ["hang_on", "indy"]);
     expect([lineIn(G, t1).trickPoints, lineIn(G, t1).bar.hands, lineIn(G, t1).grip]).toEqual([13, 4, 4]);
     const r1 = endTurn(G, t1, "ride");
-    // "Ride on: you take 15 and spend 1 Grip. Dead Hang: 2 hanging. Decay takes a Hands."
+    // "Ride on: you take 15 and spend 1 Grip. Your hand tricks hold off the closing-in hit: Dead Hang, 2 hanging. Decay takes a Hands."
     expect(hpOf(t1) - hpOf(r1.state)).toBe(9 + 6);
     expect(lineIn(G, r1.state).grip).toBe(3);
     expect(lineIn(G, r1.state).held).toBe(t.closing.first);
@@ -264,7 +264,7 @@ describe("the example fight", () => {
     // Grip 5.
     const t2 = plays(r1.state, ["tail_grab", "madonna"]);
     expect([lineIn(G, t2).trickPoints, lineIn(G, t2).bar, lineIn(G, t2).grip, blockOf(G, t2)]).toEqual([26, { ...emptyBar(), hands: 5, grind: 1 }, 5, 4]);
-    // "Ride on: you take 11 and spend 1 Grip. Dead Hang: 4 more hanging, 6 in all."
+    // "Ride on: you take 11 and spend 1 Grip. Your hand tricks hold off the closing-in hit: Dead Hang, 4 more hanging, 6 in all."
     const rode = endTurn(G, t2, "ride");
     expect([hpOf(t2) - hpOf(rode.state), lineIn(G, rode.state).grip, lineIn(G, rode.state).held]).toEqual([15 - 4, 4, t.closing.first * 3]);
     // "Land: 26. The sergeant stands at 44. The 2 hanging lands on you."

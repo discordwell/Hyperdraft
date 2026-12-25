@@ -83,20 +83,41 @@ function keptOf(run: PastRun, kept: readonly KeptRun[]): KeptRun | null {
 }
 
 /**
+ * What a row of his last runs has in it: the marks, the oldest first, each with the run he kept that it stands for, and the
+ * runs he kept that have no mark among them (`more`), oldest first. `most`: how many marks there is room for; `gives`: how
+ * many of them give their place to the button for `more` (`MoreKept`). `shows`: a run that a game's own row has a mark for.
+ */
+export function useLastRuns(most: number, { shows = () => true, gives = 1 }: { readonly shows?: (run: PastRun) => boolean; readonly gives?: number } = {}): { readonly marks: readonly { readonly run: PastRun; readonly kept: KeptRun | null }[]; readonly more: readonly KeptRun[] } {
+  const { past, shelf } = useStore();
+  const kept = useSyncExternalStore(shelf.subscribe, shelf.runs, shelf.runs);
+  const all = past.last.filter(shows).map((run) => ({ run, kept: keptOf(run, kept) }));
+  const outside = (n: number): readonly KeptRun[] => kept.filter((k) => !all.slice(0, n).some((m) => m.kept === k));
+  const shown = outside(most).length > 0 ? most - gives : most;
+  return { marks: all.slice(0, shown).reverse(), more: outside(shown) };
+}
+
+/** The runs he kept that have no mark in the row, as one button before it, "+3": it opens the newest of them. */
+export function MoreKept(props: { readonly runs: readonly KeptRun[]; readonly style?: CSSProperties | undefined }) {
+  const store = useStore(), phone = useForm() === "phone", { runs } = props, side = phone ? PHONE.tap : MARK_PX.side;
+  const newest = runs.at(-1);
+  return newest === undefined ? null : (
+    <TipButton words={{ title: `${runs.length} more you kept`, line: "Runs from before these." }} data-control="kept-more" onClick={() => store.openKept(newest.runId)} style={{ ...pressed(side, false), width: "auto", minWidth: side, padding: "0 3px", fontSize: phone ? "var(--fs-md)" : 13, letterSpacing: "normal", ...props.style }}>
+      +{runs.length}
+    </TipButton>
+  );
+}
+
+/**
  * His last runs in one line, the newest at the right and a little larger, each a mark whose tooltip says when it ended, how,
  * how far it got and what beat it (the owner, 2026-12-24). The mark of a run he kept is a button and opens its page
- * (kept/Layer.tsx); the ones he kept that have no mark here stand before them as one, "+3", and none falls out of reach.
+ * (kept/Layer.tsx); the ones he kept that have no mark here stand before them as one, and none falls out of reach.
  * `named`: "Last runs" stands before them, for a page that says nothing else of them (a player's three runs, 2026-12-23: a
  * tick under "Your first win on Hard." told him nothing). `most`: how many marks there is room for, "+3" among them.
  */
 export function LastRuns(props: { readonly named?: boolean; readonly most?: number; readonly style?: CSSProperties | undefined }) {
-  const store = useStore(), { shelf } = store;
+  const store = useStore();
   const phone = useForm() === "phone";
-  const kept = useSyncExternalStore(shelf.subscribe, shelf.runs, shelf.runs);
-  const most = props.most ?? (phone ? PHONE_MARKS : PAST_RUNS + 1);
-  const all = store.past.last.map((run) => ({ run, kept: keptOf(run, kept) }));
-  const outside = (n: number): readonly KeptRun[] => kept.filter((k) => !all.slice(0, n).some((m) => m.kept === k));
-  const shown = outside(most).length > 0 ? most - 1 : most, marks = all.slice(0, shown).reverse(), more = outside(shown);
+  const { marks, more } = useLastRuns(props.most ?? (phone ? PHONE_MARKS : PAST_RUNS + 1));
   if (marks.length === 0 && more.length === 0) return null;
   const side = phone ? PHONE.tap : MARK_PX.side;
   return (
@@ -106,11 +127,7 @@ export function LastRuns(props: { readonly named?: boolean; readonly most?: numb
           Last runs
         </span>
       )}
-      {more.length > 0 && (
-        <TipButton words={{ title: `${more.length} more you kept`, line: "Runs from before these." }} data-control="kept-more" onClick={() => store.openKept(more.at(-1)!.runId)} style={{ ...pressed(side, false), width: "auto", minWidth: side, padding: "0 3px", fontSize: phone ? "var(--fs-md)" : 13, letterSpacing: "normal" }}>
-          +{more.length}
-        </TipButton>
-      )}
+      <MoreKept runs={more} />
       {marks.map(({ run, kept: k }, i) => {
         const px = i === marks.length - 1 ? NEWEST_PX : MARK_PX;
         return <RunMark key={`${run.at ?? ""}:${i}`} won={run.won} words={pastRunWords(run)} side={phone ? side : px.side} sign={px.sign} {...(k === null ? {} : { control: `kept-${k.runId}`, onClick: () => store.openKept(k.runId) })} />;
