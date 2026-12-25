@@ -31,6 +31,15 @@ describe("what the page says of a lost run", () => {
     expect(hindsight(fell({ ends: [land(4), ride(30)] }), null, NEW_ROAD)).toBe("Landing on the Huntsman was the one. You'd still be up.");
     expect(hindsight(fell({ key: "endTurn:land:1", ends: [land(30), ride(11)] }), null, NEW_ROAD)).toBe("Riding on was the one. You'd still be up.");
   });
+  // Regression (the Two Brothers played by hand, 2026-12-25): she had landed on one of them, and the page said that landing on the Two Brothers was the one.
+  it("tells the foe she should have landed on from the one she did, where both are called alike", () => {
+    const two = (casts: readonly (string | null)[]) => {
+      const s = fell({ key: "endTurn:land:2", ends: [land(4), { ...land(30), key: "endTurn:land:2", foe: 2 }] });
+      return { ...s, before: obs({ ...s.before, screen: { view: "encounter", enemies: casts.map((cast, i) => ({ uid: i + 1, name: "The Brothers", cast })) } }) };
+    };
+    expect(hindsight(two(["The Left Brother", "The Right Brother"]), null, NEW_ROAD)).toContain("on the Left Brother was");
+    expect(hindsight(two([null, null]), null, NEW_ROAD)).toContain("on another ");
+  });
   it("names the card she still had, and else how little Block she was short of", () => {
     expect(hindsight(fell({ chance: { card: "Handrail", block: 3 } }), null, NEW_ROAD)).toBe("You still had Handrail.");
     expect(hindsight(fell({ chance: { card: null, block: 9 } }), null, NEW_ROAD)).toBe("Nine more Block and you're still up.");
