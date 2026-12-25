@@ -720,8 +720,6 @@ export type EncounterState = {
   readonly soured: boolean;
   /** The kind of lead that brought you here; it says what the case pays. */
   readonly job?: DealtJob;
-  /** The last card you played or pitched: the one that closed the case, once it has. */
-  closer?: CardUid;
   /** Rule 12. */
   turn: number;
   phase: "player" | "enemy";

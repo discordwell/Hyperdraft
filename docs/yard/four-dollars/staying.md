@@ -1,6 +1,6 @@
 # Staying in a case that is won: what pays for it, and what changes
 
-Written on 2026-12-25, before any of it was built.
+Written on 2026-12-25, before any of it was built. A change that is in the game says **Built** under its title.
 
 **The question** (the owner, 24 December 2026, on the last card of a case coming along to the next: "this leads to optimal play being unfun where people cycle through their decks to pick the right card"). Would somebody who plays as well as possible stay a turn longer for it, or lay a card for nothing? If yes, it goes or it is mended.
 
@@ -40,6 +40,8 @@ The most-met first. Each can be built without asking. Paths are inside `yard/pac
 
 ### 1. A Lesson
 
+**Built** 2026-12-25. The stamp has to say something under the pointer (`holds-say.test.ts`), so it says what the lead pays: "Pays $8 to $12 and a card made better."
+
 **Now.** "The card you close it with is upgraded: the last one you play or spend." It pays $8 to $12.
 
 **Then.** It says nothing of its own. It pays "$8 to $12 and a card made better", and he picks the card once the case is closed.
@@ -66,6 +68,8 @@ The most-met first. Each can be built without asking. Paths are inside `yard/pac
 6. `fights.md`, "A Lesson". **Pays:** 8 to 12 gold, no new card, and one card of yours upgraded for good, the one you pick. **Risks:** none of its own. **Best:** with one card your deck lives on. **Wrong:** when the deck wants a new card more.
 
 ### 2. The Reading Room
+
+**Built** 2026-12-25.
 
 **Now.**
 
@@ -96,6 +100,8 @@ The most-met first. Each can be built without asking. Paths are inside `yard/pac
 
 ### 3. Ring the Bell
 
+**Built** 2026-12-25.
+
 **Now.** "One blow of 18 rings the bell. A better blow, a better prize: 26, then 34." It pays $12 to $20 and a card. From 26 it is $32 to $40, and at 34 a relic too.
 
 **Then.** "One blow of 18 rings the bell." Its short form is "One blow of 18". It pays $20 to $30 and a card, whichever way the bell is rung.
@@ -115,6 +121,8 @@ The most-met first. Each can be built without asking. Paths are inside `yard/pac
 5. `content-noir/test/act1-fights.test.ts`: "a better blow, a better prize" goes.
 
 ### 4. Too Heavy
+
+**Built** 2026-12-25.
 
 **Now.** It pays $10 to $16 and a card out of the deck. With the boat at 4 or less, Captain Toomey owes him one.
 

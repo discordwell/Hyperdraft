@@ -368,8 +368,8 @@ It stands in the place of "three noisy turns", which goes, and the step asks mor
 
 **Words.**
 
-- `line`: "Every card you play puts 1 on Wake the ward."
-- `more`: "Play more in a turn than there are of them, and they stand still."
+- `line`: "Play more cards in a turn than there are of them, and they stand still." What the sign at its head counts.
+- `more`: "Every card you play puts 1 on Wake the ward."
 - `short`: as today, "2 more cards, and they stop".
 
 **The test players.** They see it in the row. One that plans its cards by what they do has to count 1 symbol for each.
@@ -415,9 +415,9 @@ One number for the whole run, said before it begins. A limit that got shorter in
 
 **Words.**
 
-- On her page before the run: "Anybody you beat gets up again. Only the steps close a case. Spend more than 6 cards in a turn, and for each one more somebody goes first."
+- On her page before the run: "Nobody stays down: only steps win. Spend 6 cards a turn; for each more, somebody moves early."
 - Exactly: "Whoever you beat lies still for your next 2 turns, then stands with 50% of their health. A step that asks for two or more asks for 25% more. Your spend limit is 6, and you can go past it: for each card more, the first of them who hasn't moved makes his move before your cards land, on turn 1 the one he shows for the next, and he has no other that turn. With nobody left to move it costs nothing. A case with no steps closes as it always did."
-- On the man, pointed at while he is lit: "He goes first: you're past your limit."
+- On the man, pointed at while he is lit: "He moves early: you're past your limit."
 
 **The test players.** They have to try spends past the limit; `spendSets` offers them, and the moves are played out in front of them. Watch that the longer list does not eat their time.
 

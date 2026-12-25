@@ -116,6 +116,16 @@ describe("Soldier Dace", () => {
     expect([says(hit, 1), takes(hit, "soldier_dace", 1)]).toEqual(["Apply 1 Exposed and deal 1 damage, 3 times.", 3]);
   });
 
+  // What the page foretells is what happens (docs/yard/four-dollars/hard-round-2.md, 2). Two blows, so that Block spent on the first is not there for the second.
+  it("on Hard comes through half your Block, as the page says before the turn ends, and on Regular through none of it", () => {
+    for (const [difficulty, stopped] of [["regular", 10], ["hard", 5]] as const) {
+      const t = start(noir, { case: "soldier_dace", deck: JABS, difficulty });
+      const up = edit(t, (x) => { enc(x).player.block = 10; });
+      expect(view(up).incoming.afterBlock, difficulty).toBe(view(t).incoming.total - stopped);
+      expect(up.run.hp - end(noir, up).run.hp, difficulty).toBe(view(up).incoming.afterBlock);
+    }
+  });
+
   it("closes the case when he goes down, whatever anybody has found out", () => {
     const t = play(noir, weak(s, "soldier_dace"), 1, 1);
     expect(t.run.lastEncounter?.result).toBe("victory");
