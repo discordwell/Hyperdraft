@@ -168,19 +168,11 @@ export const lastBlows = (plan: EndTurnPlan): boolean => lastSwingers(plan).leng
 export const closeCosts = (plan: EndTurnPlan, heart: Heart | null): Pick<Heart, "loss" | "then" | "gold" | "unknown"> | null =>
   (plan.closes ? lastBlows(plan) : plan.closesThen === true && heart !== null) ? (heart ?? { loss: 0, then: null, gold: 0, unknown: [] }) : null;
 
-/**
- * Whether all that is hidden is moves that come on top of the number; a card not seen or a thing found out can change it
- * either way (Knock Three Times: the last knock may win the case), and so can a move that strikes his own. Regression
- * (Smoked Glasses at Both Sides of the Street, 2026-12-25): the strikers closed the case among themselves before the truck
- * came, and "At least −15" had stood there.
- */
-const onTop = (plan: EndTurnPlan): boolean => plan.unknown.every((u) => u.why === "hiddenIntents" && u.less !== true);
-
 /** What your Block stops of all that hits you: the rest gets past it, or goes for money (Dips on the Trolley). */
 const inBlock = (plan: EndTurnPlan): number => coming(plan).total - coming(plan).afterBlock - (plan.taken ?? 0);
 
 /** The heart tag's number and words (ui-v2 D7): the health ending the turn now takes, up to the start of your next turn; the known part when something cannot be known, and why. */
-export type Heart = { readonly loss: number; /** The health you have after it all, `loss` being what the swings take: where you change places with one of them once everybody has swung (`swap`), or where the case gives some as it closes (`heart`). */ readonly then: { readonly n: number; readonly by: "swap" | "heart" } | null; /** What of it comes out of your gold instead (Dips on the Trolley). */ readonly gold: number; readonly unknown: readonly PlanUnknown[]; /** What is not known only adds to the number: it wears a plus. */ readonly least: boolean; readonly tip: TipWords };
+export type Heart = { readonly loss: number; /** The health you have after it all, `loss` being what the swings take: where you change places with one of them once everybody has swung (`swap`), or where the case gives some as it closes (`heart`). */ readonly then: { readonly n: number; readonly by: "swap" | "heart" } | null; /** What of it comes out of your gold instead (Dips on the Trolley). */ readonly gold: number; readonly unknown: readonly PlanUnknown[]; /** What is not known only adds to the number (core `EndTurnPlan.least`): it wears a plus. */ readonly least: boolean; readonly tip: TipWords };
 
 /**
  * Rule 154 from the plan: each acting actor's hits as its chips show them, in the order they land, what your Block takes
@@ -214,9 +206,9 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
   const floor = plan.unknown.length > 0;
   const more = besides(plan);
   const said = sources.length === 0 ? (floor ? ["No hit you can see."] : more.length > 0 ? [] : ["Nothing you can see."]) : [`${and(sources)}.`];
-  const title = floor ? (loss > 0 ? (onTop(plan) ? `At least −${loss} if you end now` : `−${loss} if you end now, as far as you can see`) : "Not known if you end now") : gold > 0 ? `−$${gold}${loss > 0 ? ` and −${loss}` : ""} if you end now` : loss > 0 ? `−${loss} if you end now` : afterBlock > 0 ? "No health lost if you end now" : swap !== undefined && total === 0 ? `You have ${swap.gets} next turn` : "All blocked";
+  const title = floor ? (loss > 0 ? (plan.least === true ? `At least −${loss} if you end now` : `−${loss} if you end now, as far as you can see`) : "Not known if you end now") : gold > 0 ? `−$${gold}${loss > 0 ? ` and −${loss}` : ""} if you end now` : loss > 0 ? `−${loss} if you end now` : afterBlock > 0 ? "No health lost if you end now" : swap !== undefined && total === 0 ? `You have ${swap.gets} next turn` : "All blocked";
   const line = [...(swap !== undefined && total === 0 ? [] : said), ...(blocked > 0 ? [`Your Block takes ${blocked === total ? "all " : ""}${blocked}.`] : []), ...more, ...(swap === undefined ? [] : [swapLine(swap, enc, total > 0)]), ...(goes === "" ? [] : [goes]), ...plan.unknown.map(unknownLine)].join(" ");
-  return { loss, then: swap === undefined ? mended : { n: swap.gets, by: "swap" }, gold, unknown: plan.unknown, least: floor && (loss === 0 || onTop(plan)), tip: { page: "t:incoming", title, line } };
+  return { loss, then: swap === undefined ? mended : { n: swap.gets, by: "swap" }, gold, unknown: plan.unknown, least: floor && (loss === 0 || plan.least === true), tip: { page: "t:incoming", title, line } };
 }
 
 /**
@@ -325,7 +317,7 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   const you = onYou(plan);
   const blocked = inBlock(plan);
   const loss = Math.max(0, plan.trade?.lost ?? plan.lost);
-  const known = loss > 0 ? [`${plan.unknown.length > 0 && onTop(plan) ? "at least " : ""}-${loss} HP`] : plan.unknown.length > 0 ? ["HP not known"] : [];
+  const known = loss > 0 ? [`${plan.least === true ? "at least " : ""}-${loss} HP`] : plan.unknown.length > 0 ? ["HP not known"] : [];
   const changes = [...known, ...(plan.gold === undefined ? [] : [`-$${plan.gold}`]), ...(blocked > 0 ? [`${blocked} into Block`] : []), ...you.statuses, ...(you.added > 0 ? [`${you.added} card${you.added === 1 ? "" : "s"} added to your piles`] : [])];
   const all = [...(changes.length === 0 ? [] : [changes.join(", ")]), ...besides(plan).map((s) => s.slice(0, -1))];
   // A turn that does nothing to you says nothing of you.

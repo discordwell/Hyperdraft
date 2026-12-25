@@ -203,6 +203,8 @@ export type TurnForecast = {
    * none is due. `first`: what he comes in to do, where it is a move shown ahead (content ActionDef.ahead).
    */
   readonly comes: readonly ComesIn[];
+  /** The wave that comes in because the enemies' own turn leaves nobody standing (the last man climbs out of the ring), where it is not the told one; null when none does. */
+  readonly emptied: { readonly wave: number; readonly comes: readonly ComesIn[] } | null;
   /** Rule 154 by source: each actor's hits on you (null: the Scene), in the order they first land, and what of them gets past your Block. */
   readonly bySource: readonly { readonly actor: EnemyUid | null; readonly hits: number; readonly pastBlock: number }[];
   /** What the cards you still hold do to you as your turn ends (engine/held.ts), in hand order: part of `hits` and `pastBlock`. */
@@ -302,6 +304,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   let gold = 0;
   let drunk: TurnForecast["drunk"] = null;
   let comes: readonly ComesIn[] = [];
+  // Regression (Down in the Third, 2026-12-25): the Kid climbed out as the last man there, and two came in with no sign at any door.
+  let emptied = null as TurnForecast["emptied"];
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
   const fromHand: { card: CardUid; hits: number; pastBlock: number }[] = [];
   const early = { hits: 0, pastBlock: 0 };
@@ -333,7 +337,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     let events = 0;
     let enemyTurn = false;
     // Rule 179: a told wave's enemies are the `arrived` events right after its `waveIn`.
-    let wave = false;
+    let wave: "told" | "emptied" | null = null;
     // The enemies the end of your turn brings in, by uid, before the enemy turn begins.
     const brought = new Map<EnemyUid, Mark | null>();
     // What `listen` is told, kept until it is known that she stands.
@@ -377,9 +381,14 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         // Regression (somebody at Ma Mulcahy's Table on Hard, 2026-12-25): a relic's 3 to each of them was in no bar beforehand, for supper mended 8 after it.
         if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0) struck[e.unit.uid] = e.after;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
-        if (e.e === "waveIn") wave = e.wave === toldNow;
-        else if (e.e === "arrived" && wave) comes = [...comes, { uid: e.enemy, enemy: e.def }];
-        else wave = false;
+        if (e.e === "waveIn") {
+          wave = e.wave === toldNow ? "told" : enemyTurn && emptied === null && (e.why === "cleared" || e.why === "again") ? "emptied" : null;
+          if (wave === "emptied") emptied = { wave: e.wave, comes: [] };
+        } else if (e.e === "arrived" && wave !== null) {
+          const one = { uid: e.enemy, enemy: e.def };
+          if (wave === "told") comes = [...comes, one];
+          else if (emptied !== null) emptied = { ...emptied, comes: [...emptied.comes, one] };
+        } else wave = null;
       },
       open(block) {
         if (block === "enemyTurn") {
@@ -580,6 +589,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     gold,
     drunk,
     comes: comes.map((c) => (coming.has(c.uid) ? { ...c, first: coming.get(c.uid)! } : c)),
+    emptied,
     bySource,
     fromHand,
     early,
