@@ -10,7 +10,6 @@ import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { aloud } from "../../../../packages/shell/src/ui/struck-out.tsx";
 import { WikiFrameView } from "../../../../packages/shell/src/wiki/frame/Frame.tsx";
 import type { WikiState } from "../../../../packages/shell/src/wiki/store.ts";
-import { less, pressAll, type Pressed, type Purse } from "../../../../packages/shell/test/presses.ts";
 import type { Entries, FoeEntry } from "../../../../packages/wiki/src/entries.ts";
 import { noEntries } from "../../../../packages/wiki/src/entries.ts";
 import { O5 } from "../../content/her-name.ts";
@@ -273,34 +272,5 @@ describe("the + of a card made better", () => {
     expect(wrong).toEqual([]);
     // The pages that show cards did show some, so that a page that names them otherwise is not passed over.
     for (const id of ["fight", "fight-aim", "fight-name", "reward", "shop", "study", DRAWER.deck, DRAWER.draw]) expect([id, seen.get(id)! > 0]).toEqual([id, true]);
-  });
-});
-
-// R1: as asked, 2026-12-24. The ways of a fight's own turn are not of it: a card played, and the turn's end; so one page of a fight is enough, and once a run
-// is over nothing can be taken.
-describe("a click", () => {
-  type State = Shape["state"];
-  const purse = (s: State): Purse => {
-    const { gold, hp, maxHp, deck, relics } = s.run;
-    return { numbers: { gold, health: hp, "most health": maxHp }, things: [...Object.values(deck).map((c) => `${c.card} ${c.uid}`), ...relics.map(String)] };
-  };
-
-  it.each(FORMS)("never takes prize money, health, a card or a trophy but on a button that names the price, on any page of a %s", async (form) => {
-    const faults: string[] = [], before: Pressed = new Map();
-    let goods = 0;
-    for (const f of KINDS.filter((x) => x.id === "fight" || !["encounter", "over"].includes((x.save as State).screen.screen))) {
-      const was = f.save as State, s = { ...was, run: { ...was.run, gold: 900 } } as State, legal = engine.legal(engine.observe(s));
-      const { goods: n } = await pressAll<Shape>(client, s, form, (key, by) => {
-        const l = legal.find((x) => (x.key as string) === key);
-        if (l === undefined || l.action.t === "play" || l.action.t === "endTurn") return;
-        const r = engine.step(s, l.key), lost = r.ok ? less(purse(s), purse(r.state)) : "";
-        if (lost !== "") faults.push(`${f.id}, ${form}: "${by}" sends ${key}: ${lost}`);
-      }, before);
-      goods += n;
-    }
-    expect([...before].filter(([, pressed]) => pressed.size === 0).map(([page]) => page), "pages with nothing to press").toEqual([]);
-    expect(faults).toEqual([]);
-    // On a phone most of them are read on a sheet of their own, with the button there.
-    expect(goods, "things that cost something").toBeGreaterThan(form === "desk" ? 10 : 0);
   });
 });

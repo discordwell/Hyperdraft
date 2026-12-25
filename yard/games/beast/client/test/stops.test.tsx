@@ -17,6 +17,7 @@ import { TIP_PRESS_MS } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { moveTo, sortChoiceOf, sortKey } from "../../../../packages/shell/src/ui/sort.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { less, pressAll, type Pressed, type Purse } from "../../../../packages/shell/test/presses.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -38,6 +39,7 @@ import { stills } from "../skin/site.tsx";
 import { stopNow } from "../stop-moves.ts";
 import { deckGroups, endingPagesOf, keptWhy, lockerSign, overOf, paidTitle, rewardParts, route, shopParts } from "../views.tsx";
 import { boxAt, FORMS, frame, inPage, local, pageOf, plain, storeAt, tagged, wholeOf, words } from "./page.tsx";
+import { script } from "./scripted.ts";
 import { finger, layOut, stand } from "./stand.tsx";
 
 const DESK = boxAt("desk", { w: 1728, h: 934 }), PHONE = boxAt("phone", { w: 750, h: 340 });
@@ -611,4 +613,32 @@ it("leads from the trophies he holds on a phone to the page of each", () => {
   expect(two.title).toBe("2 trophies");
   expect(tagged(rows, "data-trophy-page").map((x) => x.v)).toEqual([`r:${a!.relic}`, `r:${b!.relic}`]);
   expect([...rows.matchAll(/<button[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(["WIKI", "WIKI"]);
+});
+
+// R1: as asked, 2026-12-24. The ways of a fight's own turn are not of it: a card played, and the turn's end; so one page of a fight is enough, and once a run
+// is over nothing can be taken.
+describe("a click", () => {
+  const purse = (s: BeastState): Purse => {
+    const { gold, hp, maxHp, deck, relics } = s.run;
+    return { numbers: { gold, health: hp, "most health": maxHp }, things: [...Object.values(deck).map((c) => `${c.card} ${c.uid}`), ...relics.map(String)] };
+  };
+
+  it.each(FORMS)("never takes prize money, health, a card or a trophy but on a button that names the price, on any page of a %s", async (form) => {
+    const faults: string[] = [], before: Pressed = new Map();
+    let goods = 0;
+    for (const f of script().frames.filter((x) => x.save !== null && !/^encounter-|-scare-/.test(x.id) && (x.id === "fight" || !["encounter", "over"].includes((x.save as BeastState).screen.screen)))) {
+      const was = f.save as BeastState, s = { ...was, run: { ...was.run, gold: 900 } } as BeastState, legal = engine.legal(engine.observe(s));
+      const { goods: n } = await pressAll<Shape>(client, s, form, (key, by) => {
+        const l = legal.find((x) => (x.key as string) === key);
+        if (l === undefined || l.action.t === "play" || l.action.t === "endTurn") return;
+        const r = engine.step(s, l.key), lost = r.ok ? less(purse(s), purse(r.state)) : "";
+        if (lost !== "") faults.push(`${f.id}, ${form}: "${by}" sends ${key}: ${lost}`);
+      }, before);
+      goods += n;
+    }
+    expect([...before].filter(([, pressed]) => pressed.size === 0).map(([page]) => page), "pages with nothing to press").toEqual([]);
+    expect(faults).toEqual([]);
+    // On a phone most of them are read on a sheet of their own, with the button there.
+    expect(goods, "things that cost something").toBeGreaterThan(form === "desk" ? 10 : 0);
+  });
 });

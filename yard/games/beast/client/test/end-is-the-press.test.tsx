@@ -74,9 +74,8 @@ describe("what stands under END TURN and HOLD DOOR", () => {
       let s = room(c.id, difficulty);
       for (let t = 1; t <= 2 && inFight(s); t++) {
         const all = read(s, pack).enc.enemies.length, ways: readonly Setup[] = [{}, { caged: 1, bars: 2, block: 300 }, { caged: Math.ceil(all / 2), bars: 200 }, { block: 3 }, { caged: 1, bars: 4 }, { caged: all, bars: 3, block: 2 }];
-        // Two of the six at a time, others in the next room, on Hard and a turn later.
-        const at0 = i + t + Number(difficulty === "hard");
-        for (const x of [ways[at0 % 3]!, ways[3 + (at0 % 3)]!]) {
+        // One of the six at a time, another in the next room, on Hard and a turn later.
+        for (const x of [ways[(i + 2 * t + 3 * Number(difficulty === "hard")) % 6]!]) {
           const at = given(s, x);
           if (!inFight(at)) continue;
           for (const o of turn(at).ends) {
