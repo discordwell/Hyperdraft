@@ -388,7 +388,7 @@ function RuleAhead(props: { readonly content: Content; readonly caseId: CaseId; 
   return (
     <div {...tip} className="lead-rule" data-lead-rule={props.caseId}>
       <Drawing svg={ruleDrawing(says.sign.pic)} size={props.phone ? 16 : 22} name={says.sign.pic} />
-      <span>{says.short}</span>
+      <span>{says.ahead}</span>
     </div>
   );
 }

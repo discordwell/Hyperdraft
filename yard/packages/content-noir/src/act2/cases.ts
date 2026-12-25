@@ -299,7 +299,7 @@ const goSlow = (grit: number): CaseRules => ({ says: { line: `Take what Benny gi
 /** What it does to you on Hard to show him the same thing twice in a turn (mechanics rooms/again.ts). */
 const SEEN_IT = 3;
 const KNOWS_YOU: CaseRules = {
-  says: { line: `Benny has told them all your tricks: each card with a symbol you've already played this turn hits you for ${SEEN_IT}.`, more: `Wilds don't count. ${goSlow(TAKEN_ON_HARD).says!.line}`, short: `A symbol twice hits you for ${SEEN_IT}`, ahead: true, sign: { pic: "envelope", n: `−${SEEN_IT}` } },
+  says: { line: `Benny has told them all your tricks: each card with a symbol you've already played this turn hits you for ${SEEN_IT}.`, more: `Wilds don't count. ${goSlow(TAKEN_ON_HARD).says!.line}`, short: `A symbol twice hits you for ${SEEN_IT}`, ahead: `A symbol you play twice in a turn hits you for ${SEEN_IT}`, sign: { pic: "envelope", n: `−${SEEN_IT}` } },
   rule: { id: "bought", again: SEEN_IT },
 };
 
