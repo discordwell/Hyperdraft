@@ -34,6 +34,7 @@ export const MIDDLES: Readonly<Record<string, number>> = {
   carve: 0.45,
   caveman: 0.39,
   centrifuge: 0.5,
+  chicken: 0.40,
   clean_catch: 0.47,
   come_at_me: 0.5,
   cover_shot: 0.42,
