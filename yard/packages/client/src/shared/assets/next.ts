@@ -60,7 +60,7 @@ export type Next = { readonly story?: readonly string[]; readonly now: readonly 
 const FACE = "face/";
 
 /** What a person's face is shown from: their bust's small copy, else the face cut from their figure. */
-function face(who: string): string[] {
+export function face(who: string): string[] {
   const bust = `bust/${who}`;
   if (catalogRow(bust) !== null && isReal(bust)) return [`small/${bust}`];
   const from = faceFigure(who);

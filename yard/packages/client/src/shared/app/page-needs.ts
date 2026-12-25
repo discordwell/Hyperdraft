@@ -3,8 +3,10 @@
 
 import type { CaseId, Content } from "@yard/core";
 import { leadBringers } from "@yard/content-noir";
-import { homeAt, inHand, sceneKeys, shopAt, filesOf } from "../assets/next.ts";
+import { face, filesOf, homeAt, inHand, sceneKeys, shopAt } from "../assets/next.ts";
 import { knowsAll } from "../assets/resolve.ts";
+import BLOCK from "../ui/his/block.webp";
+import LEAF from "../ui/his/leaf.webp";
 import type { Needs } from "./hold.ts";
 import { stockNext } from "./fetch-ahead.ts";
 import { BETWEEN, FIGHT, PICTURES, STAGE } from "./parts.ts";
@@ -35,24 +37,29 @@ export function needsOf(store: Store, s: Snapshot): Needs {
   const { obs } = s;
   if (s.screen === "title" || obs === null) return s.drawer === null ? NOTHING : { parts: [BETWEEN], files: () => [] };
   if (s.mode !== "run" || s.prologue !== null || s.seam !== null || s.cutscene !== null || s.actCard !== null || s.beatPanel !== null) return NOTHING;
-  const act = obs.run.act, page = (keys: () => readonly string[]): Needs => ({ parts: [BETWEEN, ...tables()], files: () => filesOf(keys(), act) });
+  const act = obs.run.act, board = obs.screen.view === "board" ? obs.screen : null;
+  /** A page between two fights: his pad and his deck lie on every one of them (ui/His.tsx). */
+  const page = (keys: () => readonly string[]): Needs => ({ parts: [BETWEEN, ...tables()], files: () => [LEAF, BLOCK, ...filesOf(keys(), act)] });
   const deck = () => inHand(obs.run.deck.map((c) => c.card));
   const stock = () => stockNext(store.currentSession()).map((k) => (k.startsWith("card/") ? `small/${k}` : k));
   const { office, map } = homeAt(act), [room, host] = shopAt(act);
+  /** The shop, and what goes for good there with the papers that burn (run/Fence.tsx). */
+  const shop = () => [...small([room, host, "card/up_in_smoke"]), ...stock()];
   switch (s.screen) {
     case "encounter":
       return s.encounter === null ? NOTHING : fightNeeds(store.game.content, act, s.encounter.case.id, s.encounter.hand.map((c) => c.card));
     case "study":
       return page(() => [...small(["duty/study"]), ...deck()]);
     case "fence":
-      return page(() => [...small([room, host]), ...stock()]);
+      return page(shop);
     case "board": {
       if (s.ask === "study") return page(() => [...small(["duty/study"]), ...deck()]);
-      if (s.ask === "fence") return page(() => [...small([room, host]), ...stock()]);
+      if (s.ask === "fence") return page(shop);
       if (s.hub.at === "close") return page(() => (s.toldPlace == null ? [] : [s.toldPlace]));
       if (s.hub.at === "office" || s.hub.at === "file") return page(() => office);
-      const leads = obs.screen.view === "board" ? obs.screen.leads.map((l) => leadBringers[l.lead] as string | undefined) : [];
-      return page(() => [...map, ...small(leads.filter((by) => by?.startsWith("bust/") === true) as string[])]);
+      const leads = (board?.leads ?? []).map((l) => leadBringers[l.lead] as string | undefined), ahead = board?.ahead?.people;
+      const awaited = [ahead?.midpoint, ahead?.boss].flatMap((p) => (p?.who == null ? [] : face(p.who.enemy)));
+      return page(() => [...map, ...small(leads.filter((by) => by?.startsWith("bust/") === true) as string[]), ...awaited]);
     }
     default:
       return { parts: [BETWEEN], files: () => [] };

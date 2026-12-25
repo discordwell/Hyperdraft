@@ -190,8 +190,8 @@ export function App() {
   const wikiAsked = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
   const wikiPart = useLater(WIKI, wikiAsked);
   const wikiOpen = wikiAsked && wikiPart !== null;
-  // Asked for and still on its way, it shows at what he pressed, as a page does (hold.ts).
-  useEffect(() => (wikiAsked && wikiPart === null ? store.drawn.fills([WIKI]) : undefined), [wikiAsked, wikiPart === null]);
+  // Asked for and still on its way, it shows at what he pressed, as a page does (hold.ts); pressed before the script was here, from the title's first frame.
+  useLayoutEffect(() => (wikiAsked && wikiPart === null ? store.drawn.fills([WIKI]) : undefined), [wikiAsked, wikiPart === null]);
   useEffect(() => watchPressed(() => store.drawn.atWork()), [store]);
   useEffect(() => {
     if (wikiOpen) cancelDrags();
