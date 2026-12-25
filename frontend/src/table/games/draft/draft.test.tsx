@@ -1,0 +1,211 @@
+/** The draft before its matches: the door, the packs, the deck and the tutorial. What took a card nobody meant, or stood in somebody's way. */
+import { useState } from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import DoorPage from '../../Door';
+import { lessonAt, lessonIn } from '../../memory';
+import { allKept, keep, learn, type PackCard, type Picking, type Run, type Settled } from './run/api';
+import { Build, landsFor } from './run/Build';
+import { DEAF_MS } from './run/feel';
+import { pays } from './run/piles';
+import { RunPage } from './run/RunPage';
+import { Spoils } from './run/Spoils';
+import { Cards } from './run/touch';
+
+let turns: ((newer: boolean) => void) | null = null;
+vi.mock('../../../anew', async (whole) => ({ ...await whole<object>(), newer: () => new Promise((then) => { turns = then; }) })); // asked before a page turns
+
+const COSTS = { Hawk: '{W}', Knight: '{W}', Bolt: '{R}', Dragon: '{R}', Shock: '{R}', Elf: '{G}', Drake: '{U}', Opt: '{U}', Rat: '{B}', Terminate: '{B}{R}', Figure: '{R/W}', Golem: '{6}', Titan: '{4}{B}{B}' };
+const cards = Object.fromEntries(Object.entries(COSTS).map(([name, cost]) => [name, { name, cost, line: 'Creature', text: '', types: [], value: name === 'Dragon' ? 5 : 1, colors: [...cost].filter((c) => 'WUBRG'.includes(c)), rarity: 'common', art: '/a', face: '/f' } as unknown as PackCard]));
+const picking = (made: number, pool: string[], pack: string[], more: object = {}) => ({
+  id: 'd1', level: 'regular', phase: 'pick', round: 1, rounds: 3, take: 2, passing: 'left', gone: [], around: ['Ada', 'Bruno', 'Cleo'].map((name, k) => ({ seat: k + 1, name, taken: 2, colours: '' })), least: 40, guest: null, plan: null, picks: { made, of: 21 }, pool, pack, cards, ...more,
+}) as unknown as Picking;
+const deck = { spells: ['Shock'], lands: { R: 39 } };
+const settled = (more: object = {}) => ({ id: 'r', phase: 'build', level: 'regular', pool: ['Shock', 'Bolt'], plan: null, picks: { made: 2, of: 2 }, least: 40, guest: null, cards, deck, suggested: deck, record: [1, 0], matches: [], next: { foe: 1, name: 'Ada' }, prize: 'Titan', swap: null, won: [], spoils: null, table: [], ...more }) as unknown as Settled;
+
+let now: number, answer: unknown, sent: [string, unknown][];
+beforeEach(() => {
+  localStorage.clear();
+  [now, sent] = [10_000, []];
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.stubGlobal('fetch', async (at: string, init?: RequestInit) => { sent.push([at, init?.body ? JSON.parse(String(init.body)) : null]); return new Response(JSON.stringify(answer)); });
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  HTMLElement.prototype.animate = vi.fn(() => ({ cancel() {}, id: '' })) as never;
+  HTMLElement.prototype.getAnimations = () => [];
+  HTMLElement.prototype.scrollTo = () => undefined;
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+const point = (el: EventTarget, type: string, pointerType = 'touch', x = 5, y = 5) => act(() => { el.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 }), { pointerId: 1, isPrimary: true, pointerType })); });
+const tap = (el: Element, pointerType = 'touch', x?: number) => { point(el, 'pointerdown', pointerType, x); point(el, 'pointerup', pointerType, x); };
+const button = (name: string) => screen.getByRole('button', { name });
+const at = (path: string, page: JSX.Element, to = '/r') => render(<MemoryRouter initialEntries={[to]}><Routes><Route path={path} element={page} /><Route path="/play/:id" element={<p>The match</p>} /></Routes></MemoryRouter>);
+
+// 2026-12-24: the ready decks opened under the packs, and the page jumped. "Go on 0–0, match 1 of 3" and "Continue Spells v Ada" lay side by side and were the same match.
+it('the door shows the packs or the ready decks, and one way on into a match of the draft that stands', async () => {
+  const ready = (id: string) => ({ id, name: id, line: '', art: null }), door = async (run?: string) => {
+    localStorage.setItem('hyperdraft:table:left', JSON.stringify({ draft: { id: 'm1', game: 'draft', you: 'Spells', foe: 'Ada', level: 'hard', turn: 'Turn 3', at: 1, run } }));
+    cleanup();
+    at('/draft/:game', <DoorPage />, '/draft/draft');
+    await screen.findByRole('button', { name: 'Play a deck that is ready' }, { timeout: 30_000 });
+    return screen.getAllByRole('link', { name: /^(Go on|Continue)/ }).map((a) => a.getAttribute('href'));
+  };
+  answer = { games: [{ id: 'draft', name: 'Draft', decks: [ready('UR'), ready('WG')], first: { you: 'UR', foe: 'WG' }, levels: ['regular', 'hard'] }] };
+  localStorage.setItem('hyperdraft:draft:run', JSON.stringify([{ id: 'r1', level: 'hard', at: '0–0, match 1 of 3' }]));
+  expect(await door('r1')).toEqual(['/play/m1']);
+  expect(await door('another')).toEqual(['/draft/draft/run/r1', '/play/m1']);
+  const shown = () => [screen.queryByRole('heading', { name: 'Three packs, four players' }), screen.queryByRole('radiogroup', { name: 'You play' })].map(Boolean);
+  expect(shown()).toEqual([true, false]);
+  fireEvent.click(button('Play a deck that is ready'));
+  expect(shown()).toEqual([false, true]);
+  fireEvent.click(screen.getByRole('button', { name: /packs/i }));
+  expect(shown()).toEqual([true, false]);
+});
+
+function Row({ pack }: { pack: string }) {
+  const [taken, take] = useState<string[]>([]);
+  return (
+    <Cards cards={cards} came={pack} does={() => '+'} onTap={(name) => take((was) => [...was, name])} onDrop={(name, place) => take((was) => [...was, `${name} to ${place}`])}>
+      <div data-leaf="">{['Hawk', 'Bolt', 'Elf'].filter((n) => !taken.includes(n)).map((n) => <i key={n} data-card={n} role="button" aria-label={n} />)}</div>
+      <p data-drop="mine">{taken.join(', ')}</p>
+    </Cards>
+  );
+}
+const taken = () => document.querySelector('p')!.textContent;
+const large = () => vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(280); // as a card in a pack on a phone: it can be read where it lies
+
+// 2026-12-23: the next card slides under the finger, and the second tap of an impatient thumb took that one too, unread.
+it('two quick taps take one card, and none is taken by the tap that brought the pack', () => {
+  large();
+  const { rerender } = render(<Row pack="1" />);
+  tap(button('Hawk'));
+  now += DEAF_MS / 2;
+  tap(button('Bolt'));
+  expect(taken()).toBe('Hawk');
+  now += DEAF_MS;
+  tap(button('Bolt'));
+  expect(taken()).toBe('Hawk, Bolt');
+  now += 5000;
+  rerender(<Row pack="2" />);
+  now += DEAF_MS / 2;
+  tap(button('Elf'));
+  expect(taken()).toBe('Hawk, Bolt');
+});
+
+// The owner, 2026-12-23: an icon and its number, and holding a finger on it explains it. A card that is held up to be read is not taken by that.
+it('a finger that stays shows what a card or a sign is and presses nothing; the card comes along when it is pulled', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  large();
+  const pressed = vi.fn();
+  render(<div className="t-table"><Cards cards={cards}><button type="button" aria-label="Undo" data-say="Takes back what you changed last." onClick={pressed}>↶</button></Cards></div>);
+  const undo = button('Undo'), stays = (el: Element) => { document.elementFromPoint = () => el; point(el, 'pointerdown'); act(() => { vi.advanceTimersByTime(500); }); };
+  undo.getBoundingClientRect = () => new DOMRect(0, 0, 40, 40);
+  stays(undo);
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Takes back what you changed last.');
+  point(undo, 'pointerup');
+  act(() => undo.click());
+  expect(pressed).not.toHaveBeenCalled();
+  act(() => undo.click()); // and the next tap is one
+  expect(pressed).toHaveBeenCalledOnce();
+  cleanup();
+  render(<Row pack="1" />);
+  stays(button('Hawk'));
+  expect(screen.getByRole('tooltip', { name: 'Hawk' })).toBeInTheDocument();
+  document.elementFromPoint = () => document.querySelector('p');
+  point(window, 'pointermove', 'touch', 40);
+  point(window, 'pointermove', 'touch', 40, 300);
+  point(window, 'pointerup', 'touch', 40, 300);
+  expect(taken()).toBe('Hawk to mine');
+});
+
+// 2026-12-23: the card won from a neighbour is in the hand already; tapped, it went into the deck as a card more, and the server refused the whole deck. On a phone a tap on a sliver of a heap had put a red card into a green deck, and nothing had asked.
+it('on the page of the deck a finger sees a card before it moves it, Undo takes it back, and the card that was won stays out', () => {
+  vi.stubGlobal('innerWidth', 390);
+  const { container } = render(<MemoryRouter><Build run={settled()} does={vi.fn()} show={vi.fn()} /></MemoryRouter>), inDeck = () => [...container.querySelectorAll<HTMLElement>('[data-drop=deck] .dr-line')].map((el) => el.dataset.card);
+  tap(button('Titan'), 'mouse');
+  expect(inDeck()).toEqual(['Shock']);
+  now += DEAF_MS;
+  tap(button('Bolt'));
+  expect([inDeck(), screen.getByRole('tooltip', { name: 'Bolt' }).textContent]).toEqual([['Shock'], expect.stringContaining('+')]);
+  tap(container.querySelector('.t-read-face')!);
+  expect(inDeck()).toEqual(['Bolt', 'Shock']);
+  act(() => button('Undo').click());
+  expect(inDeck()).toEqual(['Shock']);
+});
+
+// 2026-12-24: a deck of 11 Plains and 6 Mountains was laid out, and one red card more left it 12 and 4.
+it('a card more of the lesser colour takes none of its lands away, and a third colour has one', () => {
+  const lands = (white: number, red: number, blue = 0) => landsFor([...Array<string>(white).fill('Hawk'), ...Array<string>(red).fill('Bolt'), ...Array<string>(blue).fill('Opt')], cards, 40);
+  const reds = [1, 2, 3, 4, 5, 6, 8, 11].map((n) => lands(23 - n, n).R ?? 0);
+  expect(reds).toEqual([...reds].sort((a, b) => a - b));
+  expect(lands(15, 7, 1).U).toBe(1);
+  expect(Object.values(lands(12, 11)).reduce((sum, n) => sum + n, 0)).toBe(17);
+});
+
+// 2026-12-24: "Play Ada" became "Back to Ada" for half a second, and the cards were gone from the table, before the match was there.
+it('"Play Ada" keeps its word until the match is there', async () => {
+  answer = { ...settled(), phase: 'play', matches: [{ match: 'm1', name: 'Ada' }], next: null, prize: null, match: 'm1' };
+  const Table = () => { const [run, show] = useState<Run>(settled()); return <Build run={run as Settled} does={(ask) => ask} show={show} />; };
+  at('/r', <Table />);
+  now += DEAF_MS + 1;
+  act(() => button('Play Ada').click());
+  await waitFor(() => expect(turns).not.toBeNull()); // the match is dealt, and the page is about to turn
+  await act(() => new Promise((then) => { setTimeout(then, 30); }));
+  expect(button('Play Ada')).toBeDisabled();
+  expect(button('Titan')).toBeInTheDocument();
+  expect(allKept()[0].id).toBe('r'); // the door knows where it stands
+  turns!(false);
+  expect(await screen.findByText('The match')).toBeInTheDocument();
+});
+
+// 2026-12-24: after a win 23 cards lay there alike, and 22 of them he could not pay for.
+it('of the cards one may choose after a win those one can pay for come first, and the others are pale', () => {
+  const { container } = render(<Spoils run={settled({ phase: 'spoils', deck: { spells: ['Shock'], lands: { R: 9, W: 8 } }, spoils: { name: 'Ada', cards: ['Opt', 'Shock', 'Terminate', 'Figure', 'Golem'] } })} does={vi.fn()} show={vi.fn()} />);
+  expect([...container.querySelectorAll<HTMLElement>('.dr-pack-card')].map((el) => el.dataset.card + (el.dataset.pale === undefined ? '' : ', pale'))).toEqual(['Shock', 'Figure', 'Golem', 'Opt, pale', 'Terminate, pale']);
+  const can = (cost: string) => pays({ ...cards.Bolt, cost }, { W: 8, R: 9, U: 0 });
+  expect([['{U/R}', '{X}{R}', '', '{U/P}'].every(can), ['{G/U}', '{R}{G}'].some(can)]).toEqual([true, false]);
+});
+
+const lit = () => [...document.querySelectorAll<HTMLElement>('.dr-pack-card[data-meant]')].map((el) => el.dataset.card), slip = () => screen.queryByRole('complementary', { name: 'Tutorial' });
+const run = async (id = 'd1') => { cleanup(); at('/r', <RunPage id={id} onIntro={() => undefined} />); await screen.findByRole('button', { name: 'Take Knight' }); };
+
+// The owner, 2026-12-24: a tutorial one can click on, at any time. It lights what it means, and lets one do otherwise.
+it('the tutorial of the draft lights the colours one has, takes any other card as well, is said in no other draft, and Skip ends it', async () => {
+  answer = picking(1, ['Hawk', 'Bolt'], ['Knight', 'Dragon', 'Elf', 'Drake']);
+  lessonIn('draft', 'another');
+  await run();
+  expect([slip(), lit()]).toEqual([null, []]);
+  lessonIn('draft', 'd1');
+  await run();
+  await waitFor(() => expect(slip()).toHaveTextContent('white or red'));
+  expect(lit()).toEqual(['Knight', 'Dragon']);
+  for (const name of ['Take Elf', 'Take Drake']) { now += DEAF_MS + 1; tap(button(name), 'mouse', 5); }
+  expect(button('Pass to Ada')).toBeEnabled();
+  fireEvent.click(button('Skip'));
+  expect([slip(), lit(), lessonAt('draft')]).toEqual([null, [], null]);
+  await run();
+  expect(slip()).toBeNull();
+});
+
+// 2026-12-24: the tutorial begins a draft, and the browser remembered only one: a draft that was standing was lost to it.
+it('the tutorial leaves the draft that stands on the door, and takes only the place of another tutorial', async () => {
+  const kept = () => allKept().map((k) => k.id), one = (id: string, more: object = {}) => picking(3, ['Hawk'], ['Elf'], { id, ...more });
+  keep(one('mine', { round: 2, level: 'hard' }));
+  answer = one('t1');
+  const { to, enter } = await learn();
+  expect([to, sent[0][0]]).toEqual(['/draft/draft/run/t1', '/api/draft']);
+  enter!();
+  keep(one('t1'));
+  expect(kept()).toEqual(['t1', 'mine']);
+  lessonIn('draft', 't2');
+  keep(one('t2'));
+  expect(kept()).toEqual(['t2', 'mine']);
+  keep(one('t2', { round: 2 })); // from here on it is a draft like any other
+  lessonIn('draft', 't3');
+  keep(one('t3'));
+  expect(kept()).toEqual(['t3', 't2', 'mine']);
+  keep(settled({ id: 'mine', phase: 'over', record: [2, 1] }));
+  expect(kept()).toEqual(['t3', 't2']);
+});
