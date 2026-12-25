@@ -3,7 +3,7 @@
 // `usePointed` for the stop pointed at, `mapReach` for what lies on some way through it.
 //
 // The owner, 2026-12-25 (BRIEF 5.178): "I really have to mouse over to see where I can reach (this is a good feature and
-// should be in the overall harness which I think it is)". Only Santa Claude had it.
+// should be in the overall harness which I think it is)". Until then one game had it.
 
 import type { DOMAttributes, FocusEvent, PointerEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
