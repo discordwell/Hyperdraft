@@ -32,6 +32,7 @@ import { EventPage, eventOf } from "./event.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { BehindItem, layerOf, stopsOpen } from "./grid.tsx";
 import { DawnPage } from "./dawn.tsx";
+import { WonPage, useWon } from "./won.tsx";
 import { moves } from "./ink.tsx";
 import { nightOf } from "./people.ts";
 import { HourBack, MachinePage, PassPage, TablePage } from "./places.tsx";
@@ -77,6 +78,7 @@ export function Bar(props: Dressed) {
 /** Deck, map, rules and settings, at the top right of every page of the run (the shell lays them: ui/Corner.tsx). A run travelled on no map has no sign for one. */
 export function RunCorner(props: Props) {
   const o = pageObs(props.model);
+  if (useWon(o) !== "page") return null;
   return <Corner {...(o === null ? {} : { deck: { n: o.run.deck.length } })} map={o?.run.map === undefined ? null : {}} />;
 }
 
@@ -291,7 +293,8 @@ function Event(props: Dressed) {
 
 /** The end: the windows of everybody who got one, and on his list what beat him, the next run and the way to the title (app/Ending.tsx). */
 function Ending(props: Dressed) {
-  const o = pageObs(props.model);
+  const o = pageObs(props.model), step = useWon(o);
+  if (step !== "page") return <WonPage {...placeAt(props)} o={o!} step={step} moves={moves(levelOf(props.model.shell.settings.motion))} />;
   return <DawnPage {...placeAt(props)} won={o?.screen.view === "over" && o.screen.result === "won"} gave={nightOf(o).gave} />;
 }
 

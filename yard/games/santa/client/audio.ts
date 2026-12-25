@@ -58,6 +58,9 @@ function comes(now: typeof shows): void {
   if (now === "left") isLeft().forEach(say);
 }
 
+/** The last house: quiet until the light is on there (won.tsx). */
+export const wakes = (on: boolean): void => stands({ wakes: on });
+
 // ---- where it stands -----------------------------------------------------------------------------------------------------
 
 /** Which page it is where its kind does not say. */
