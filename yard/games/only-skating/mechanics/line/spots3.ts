@@ -54,9 +54,9 @@ const third = (hard: boolean): number => (hard ? 4 : 3);
 /** Twelve steps down cost her so much health, until she has landed more than she ever did. */
 const steps = (hard: boolean): number => (hard ? 6 : 4);
 
-/** What the Ditch holds before it floods, and what the flood hits her for, whoever it takes. */
+/** What the Ditch holds before it floods, and what the flood costs her, past her Block and whoever it takes. */
 const ditch = (hard: boolean): number => (hard ? 500 : 325);
-const flood = (hard: boolean): number => (hard ? 20 : 14);
+const flood = (hard: boolean): number => (hard ? 15 : 8);
 /** What is in it once a landing has run into it, and whether that floods it. */
 const holdsAfter = ({ now }: SpotAt, landing: Landing | null): number => now.n + (landing?.deals ?? 0);
 const floods = (at: SpotAt, landing: Landing): boolean => holdsAfter(at, landing) >= ditch(isHard(at.es));
@@ -273,9 +273,9 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     note: ({ es, now }) => (now.n === THIRD - 1 ? bad(`next one costs you ${third(isHard(es))} health`) : now.n === THIRD ? "one more doubles it" : null),
   },
   "a3-ditch": {
-    says: (h) => `Your damage fills the ditch. At ${ditch(h)} a flood takes them and hits you for ${flood(h)}.`,
-    rule: (h) => `The place does this by itself, all fight. With the ditch between them a landing goes no further than the one you land on, and all of it runs into the ditch, whatever he had left. Once ${ditch(h)} is in it, it floods as that landing ends, before they act. The water hits you for ${flood(h)}, which Block stops, and everyone who stood there as you landed and still stands is out of the fight. Then the ditch is empty again. Whoever steps in on that landing stays dry. A landing or a flood that wins the fight costs nothing.`,
-    more: "A landing hits only the one you land on, and all of its damage goes in. Block stops the flood's hit, and whoever steps in on that landing stays dry.",
+    says: (h) => `Your damage fills the ditch. At ${ditch(h)} a flood takes them and costs ${flood(h)} health.`,
+    rule: (h) => `The place does this by itself, all fight. With the ditch between them a landing goes no further than the one you land on, and all of it runs into the ditch, whatever he had left. Once ${ditch(h)} is in it, it floods as that landing ends, before they act. The flood costs you ${flood(h)} health, which Block doesn't stop, and everyone who stood there as you landed and still stands is out of the fight. Then the ditch is empty again. Whoever steps in on that landing stays dry. A landing or a flood that wins the fight costs nothing.`,
+    more: "A landing hits only the one you land on, and all of its damage goes in. Block doesn't stop the flood, and whoever steps in on that landing stays dry.",
     passes: "The flood doesn't take him.",
     name: "In comes the water",
     thing: "water",
@@ -304,7 +304,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     ended: (at, end) => {
       if (end.t === "land") at.now.n = holdsAfter(at, end.landing);
     },
-    landCosts: (at, landing) => (floods(at, landing) ? { n: flood(isHard(at.es)), hit: true, says: `The flood hits you for ${flood(isHard(at.es))}.` } : null),
+    landCosts: (at, landing) => (floods(at, landing) ? { n: flood(isHard(at.es)), says: `The flood costs you ${flood(isHard(at.es))} health.` } : null),
     // It has gone by until her next turn is over, and stands in the ditch as high as the sign's number.
     at: ({ es, now }) => (now.on[0] !== undefined && es.enc.turn <= now.on[0] + 1 ? 1 : 0),
     things: (at) => ({ level: Math.min(1, holdsAfter(at, landsNow(at.es, at.s)) / ditch(isHard(at.es))) }),
