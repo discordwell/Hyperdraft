@@ -25,7 +25,7 @@ import { FoePicture } from "../ui/Foe.tsx";
 import { Glyph, MostGlyph } from "../ui/Glyph.tsx";
 import { ThingHeld } from "../ui/Offer.tsx";
 import { smallCard, tallOf } from "../ui/Offered.tsx";
-import { RunMark } from "../ui/Past.tsx";
+import { OPEN, RunMark } from "../ui/Past.tsx";
 import { RunMap } from "../ui/RunMap.tsx";
 import { ScrollMore } from "../ui/ScrollMore.tsx";
 import type { TipWords } from "../ui/Tip.tsx";
@@ -157,7 +157,7 @@ function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: r
 
 function Tabs({ acts, at, pick, phone }: { readonly acts: readonly number[]; readonly at: number | "deck"; readonly pick: (to: number | "deck") => void; readonly phone: boolean }) {
   const tab = (to: number | "deck", word: string) => (
-    <button key={to} type="button" role="tab" aria-selected={at === to} data-selected={at === to ? "true" : undefined} data-control={`kept-${to === "deck" ? to : `act-${to}`}`} onClick={() => pick(to)} style={{ fontSize: "var(--fs-md)", padding: "0 12px", minHeight: phone ? PHONE.tap : 32 }}>
+    <button key={to} type="button" role="tab" aria-selected={at === to} data-selected={at === to ? "true" : undefined} data-control={`kept-${to === "deck" ? to : `act-${to}`}`} onClick={() => pick(to)} style={{ fontSize: "var(--fs-md)", padding: "0 12px", minHeight: phone ? PHONE.tap : 32, ...(at === to ? OPEN : {}) }}>
       {word}
     </button>
   );
