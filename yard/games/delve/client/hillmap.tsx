@@ -262,24 +262,32 @@ export function HillPicture(props: Rock & { readonly walk?: Walk | null }) {
 /** How much of the coal's dark lies on the rock that is out of the way of what she points at, how softly that ends round the rooms that are not, and how faint the signs in it are. */
 const OUT = { rock: 0.55, soft: 9, sign: 0.3 } as const;
 const VEINS = { plan: { ink: INK.rose, edge: INK.wine, thin: false }, on: { ink: INK.lamp, edge: INK.brass, thin: true }, there: { ink: INK.flame, edge: INK.amber, thin: false } } as const;
-const FLAG = { w: 15, floor: 2, side: 0 } as const;
+/** Her flag: how wide it is drawn, how far over its room's floor it is stuck, and how far its stick may stand before its sign's edge, in cells. */
+const FLAG = { w: 15, floor: 2, over: 2 } as const;
+/** What a mark on a stop is called here ("mark" is a term of the game's, on a block). */
+export const FLAG_SAYS = {
+  press: { mark: "Press to flag it on the way you plan.", marked: "Flagged on the way you plan. Press to take the flag down.", planned: "Flagged on the way you plan." },
+  right: { mark: "Right-click to flag it.", off: "Right-click to take the flag down.", marks: "Flag it", takes: "Take the flag down" },
+};
 
 /** Whether a stop is out of the way of what is pointed at, `by`: no way there goes by it, and none from there leads to it. */
 export const outOf = (map: MapFacts, by: WaysBy | null, id: string): boolean => by !== null && id !== map.at && !by.there.has(id) && !by.on.has(id);
 
+/** The stops she has marked that a way still leads to. */
+const markedOf = (course: readonly string[], states: ReadonlyMap<string, RoomState>): readonly string[] => course.filter((id) => states.get(id) === "next" || states.get(id) === "ahead");
+
 /**
  * Over the rock and under its signs, what she points at and what she plans (BRIEF 5.178, the owner, 2026-12-25: a stop pointed at
- * shows "where I can reach", and a mark is no "box around it"): the ways there lit as by her lamp, those on from it paler, and the
- * rest of the rock dark; and down the way she plans a red cord, with her flag in each room she has marked.
+ * shows "where I can reach"): the ways there lit as by her lamp, those on from it paler, and the rest of the rock dark; and down the
+ * way she plans a red cord.
  */
 export function HillWays(props: { readonly rock: Rock; readonly cell: number; readonly by: WaysBy | null; readonly course: readonly string[] }) {
   const { rock: { map, open, act, places, room }, cell, by, course } = props, states = roomStates(map, open);
-  const marked = course.filter((id) => states.get(id) === "next" || states.get(id) === "ahead"), plans = new Set(marked);
+  const plans = new Set(markedOf(course, states));
   const roads = (is: (a: string, b: string) => boolean): ReadonlySet<number> => new Set(map.paths.flatMap(([a, b], i) => (is(a, b) ? [i] : [])));
   const ways = { plan: roads((a, b) => plans.has(b) && (plans.has(a) || a === map.at)), on: roads((a, b) => by?.road(a, b) === "on"), there: roads((a, b) => by?.road(a, b) === "there") };
   const lies = JSON.stringify([room, cell, [...places.rooms.values()], [...ways.plan], [...ways.on], [...ways.there]]);
   const veins = useMemo(() => (ways.plan.size + ways.on.size + ways.there.size === 0 ? null : litWays(hillOf(map, open, act, [], {}, places, room, cell), (["plan", "on", "there"] as const).map((k) => ({ ...VEINS[k], ways: ways[k] })))), [lies]);
-  const flag = useMemo(() => (marked.length === 0 ? null : flagIn()), [marked.length === 0]);
   const said = (is: ReadonlySet<number>): string => [...is].map((i) => map.paths[i]!.join(">")).join(" ");
   const lit = useId(), soft = useId(), comesOn = usePace() === 0 ? {} : { animation: "yard-comes 120ms ease-out" }, at = (id: string): Rect => places.rooms.get(id)!;
   // The words of what she points at keep off the way there and the next steps on from it.
@@ -298,10 +306,25 @@ export function HillWays(props: { readonly rock: Rock; readonly cell: number; re
       )}
       {veins !== null && <span style={{ position: "absolute", left: 0, bottom: 0, ...comesOn }}><Cells of={veins} cell={cell} /></span>}
       {clear.map((r, i) => <span key={i} data-tip-clear="" style={{ position: "absolute", left: r.x, top: r.y, width: r.r - r.x, height: r.b - r.y }} />)}
-      {flag !== null && marked.map((id) => {
-        // At the right of its room's floor, clear of the sign and of who waits there; in the boss's hall at the left, for beside him stands who waits with him.
-        const r = at(id), last = map.stops.find((s) => s.id === id)?.kind === LAST_STOP;
-        return <span key={id} data-planned={id} style={{ position: "absolute", left: last ? r.x + FLAG.side * cell : r.x + r.w - (FLAG.w + FLAG.side) * cell, bottom: room.h - r.y - r.h + FLAG.floor * cell, filter: DARK }}><Cells of={flag} cell={cell} /></span>;
+    </div>
+  );
+}
+
+/**
+ * Her flag in each room she has marked (a mark is no "box around it", BRIEF 5.178), before the signs: on a phone, and on the map over a page, a
+ * room is no wider than the doorway in it, which hid the flag of a stop she could take now.
+ */
+export function HillFlags(props: { readonly rock: Rock; readonly cell: number; readonly course: readonly string[] }) {
+  const { rock: { map, open, places, room }, cell, course } = props, states = roomStates(map, open), marked = markedOf(course, states), w = FLAG.w * cell;
+  const flag = useMemo(() => (marked.length === 0 ? null : flagIn()), [marked.length === 0]);
+  return flag === null ? null : (
+    <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h, overflow: "hidden", pointerEvents: "none" }}>
+      {marked.map((id) => {
+        // At the right of its room's floor, or where the sign takes that at the sign's edge, before its own doorway's post and not the next one's; in the
+        // boss's hall at the left, for beside him stands who waits with him.
+        const r = places.rooms.get(id)!, edge = places.signs.get(id)!.x + places.size / 2 - FLAG.over * cell;
+        const left = map.stops.find((s) => s.id === id)?.kind === LAST_STOP ? r.x : Math.min(room.w - w, Math.max(r.x + r.w - w, edge));
+        return <span key={id} data-planned={id} style={{ position: "absolute", left, bottom: room.h - r.y - r.h + FLAG.floor * cell, filter: DARK }}><Cells of={flag} cell={cell} /></span>;
       })}
     </div>
   );
