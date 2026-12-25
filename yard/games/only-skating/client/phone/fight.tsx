@@ -638,7 +638,8 @@ export function PhoneFight(props: Props) {
       {peeked !== null && peek !== null && (
         <div data-peek="" data-goes="" data-peek-of={peeked.uid} {...darkened(peekStamp)} {...cannot(peeked.playable)} aria-hidden="true" style={{ ...at(peek), zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))", ...LETTER }}>
           <Scuffed counts={mech?.line.worn[String(peeked.uid)]} uid={peeked.uid}>
-            <Card face={{ ...peekFace!, uid: -1 }} w={peekW} h={peekH} zone="peek" playable={peeked.playable} kindWord={false} />
+            {/* It is up to be read: the least its words go down to is TEXT's too, and its picture gives up to half of its height for that. */}
+            <Card face={{ ...peekFace!, uid: -1 }} w={peekW} h={peekH} zone="peek" playable={peeked.playable} kindWord={false} textLeast={Math.floor(PHONE.rules * text)} />
           </Scuffed>
           <Leap phone kinds={leaps.get(peeked.uid) ?? []} w={peekW} top={0} cut={pinnedOf(peekFace!.pinned ?? "").symbols} />
           {peekStamp !== null && <HandStamp stamp={peekStamp} left={4} top={4} />}

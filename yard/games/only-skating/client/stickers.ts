@@ -197,6 +197,8 @@ ${LINED} > [data-card-points] { font-size: min(calc(var(--strip) * 0.76), 20cqw)
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
 /* One that is fixed has its face further in, and its words the same room as the plain one's: read side by side in a list, they break alike and are as large. */
 ${LINED}[data-upgraded] .card-text:not(:has(> div:empty)) { padding: 0.3cqw 2.1cqw 0.8cqw !important; }
+/* In her hand a sign in the first line stands a hair over that: with no room for it the words were taken for too large by two px (2026-12-25). */
+[data-own-words] > ${LINED}[data-upgraded] .card-text:not(:has(> div:empty)) { padding-block: 0.5cqw 0.6cqw !important; }
 ${CARD} .card-text > div { text-wrap: balance; font-size: calc(1em * var(--words-grow, 1)); }
 /* A term is as large as the words round it, on a card and on a strip of tape. */
 [data-words="rules"] .kw { font-variant-caps: normal; letter-spacing: normal; }
