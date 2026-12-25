@@ -38,28 +38,30 @@ function skin(): THREE.DataTexture {
 }
 
 /** What a coat is told every frame, beside its light. */
-export type Torn = { /** How much of its picture is gone, 0 to 1. */ readonly gone: { value: number }; /** Which bands of it are, another number for others. */ readonly beat: { value: number } };
+export type Torn = { /** How much of its picture is gone, 0 to 1. */ readonly gone: { value: number }; /** Which bands of it are, another number for others. */ readonly beat: { value: number }; /** How dark a limb is toward its root, 0 to 1: it hangs from somewhere no lamp reaches (limb.ts). */ readonly hides: { value: number }; /** How much of its colour is gone, 0 to 1: bone, in a place with no lamps (own-place.ts). */ readonly drains: { value: number } };
 /**
  * The coat of the bones: dull porcelain, and torn across as a bad picture is where some of it is gone (the script's last turn;
  * `goesOut`): bands as wide as they like, and what is left of them ends in flecks.
  */
 export function bones(kit: Kit): Torn & { readonly material: THREE.Material } {
-  const material = coated(kit, 'polished', { map: skin() }), base = material.onBeforeCompile, gone = { value: 0 }, beat = { value: 0 };
+  const material = coated(kit, 'polished', { map: skin() }), base = material.onBeforeCompile, gone = { value: 0 }, beat = { value: 0 }, hides = { value: 0 }, drains = { value: 0 };
   material.userData['torn'] = { gone, beat };
   material.customProgramCacheKey = () => 'five bones';
   material.onBeforeCompile = (shader, renderer) => {
     base.call(material, shader, renderer);
-    Object.assign(shader.uniforms, { tornGone: gone, tornBeat: beat });
-    shader.fragmentShader = `uniform float tornGone, tornBeat;\n float tornDice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n${shader.fragmentShader}`
+    Object.assign(shader.uniforms, { tornGone: gone, tornBeat: beat, rootHides: hides, boneDrains: drains });
+    shader.fragmentShader = `uniform float tornGone, tornBeat, rootHides, boneDrains;\n float tornDice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n${shader.fragmentShader}`
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if (tornGone > 0.) {
           float band = tornDice(vec2(floor(gl_FragCoord.y / 9.), tornBeat)) * .7 + tornDice(vec2(floor(gl_FragCoord.y / 31.), tornBeat + 3.)) * .3;
           if (band < tornGone * 1.02 || tornDice(floor(gl_FragCoord.xy / 3.) + tornBeat) < tornGone * tornGone) discard;
-        }`)
+        }
+        // Its root goes over into the dark, and has no end there.
+        if (rootHides > .5 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > smoothstep(.035, .19, vMapUv.y)) discard;`)
       // Light comes through the thin skin where it turns away from him.
-      .replace('outgoingLight *= diffuse;', 'outgoingLight += diffuseColor.rgb * vec3(.34,.10,.10) * pow(1.0 - saturate(dot(normal, geometryViewDir)), 2.0) * .55;\n outgoingLight *= diffuse;');
+      .replace('outgoingLight *= diffuse;', 'outgoingLight += diffuseColor.rgb * vec3(.34,.10,.10) * pow(1.0 - saturate(dot(normal, geometryViewDir)), 2.0) * .55;\n outgoingLight *= diffuse * mix(vec3(1.0), mix(vec3(.17, .10, .09), vec3(1.0), smoothstep(.08, .36, vMapUv.y)), rootHides);\n outgoingLight = mix(outgoingLight, vec3(.92, .95, 1.0) * dot(outgoingLight, vec3(.26, .55, .19)) * 1.15 + vec3(.10, .004, .0) * outgoingLight.r, boneDrains);');
   };
-  return { material, gone, beat };
+  return { material, gone, beat, hides, drains };
 }
 
 /** A bone of a limb: how far along it, how wide to its sides (the way it hinges) and how thick from front to back. */

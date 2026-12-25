@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import type { Build, Point } from './kit.ts';
-import { coat, cream, ink, navy, slate, steel } from './kit.ts';
+import { coat, cream } from './kit.ts';
 import { enterDown } from './saying.ts';
 
 /** How far a key goes down, how far over it her finger waits, and how far the keyboard is tipped back. */
@@ -14,14 +14,16 @@ const STEP = 33, KEY = 28;
 
 export const enterKey: Build = ({ body, joint, move, turn }) => {
   turn(0);
-  body.box(steel, 0, 0, -8, 520, 190, 12);
-  body.box(navy, -90, 12, -2.4, 260, 172, 2);
+  // The old computer's keyboard (computer.ts): beige, and yellower where hands have been.
+  const beige = coat(0xd8cfb4, -.35, .04), old = coat(0xa99d80, -.35, .02), worn = coat(0xe9dfc4, -.3, .05);
+  body.box(beige, 0, 0, -8, 520, 190, 12);
+  body.box(old, -90, 12, -2.4, 260, 172, 2);
   const cap = (color: number, x: number, y: number, w: number) => {
     body.box(color, x, y, 2, w, KEY, 9);
-    body.box(slate, x, y + 1.5, 6.4, w - 7, KEY - 8, 1.2);
+    body.box(worn, x, y + 1.5, 6.4, w - 7, KEY - 8, 1.2);
   };
-  // The rows end on ENTER's column, as a keyboard's do; ENTER itself is the coral one of the laptop on the stage.
-  for (const row of [2, 1, 0, -1, -2]) for (let k = row === 0 ? 2 : 0; k <= 7; k++) cap(ink, 14 - k * STEP, row * STEP + 12, KEY);
+  // The rows end on ENTER's column, as a keyboard's do; ENTER itself is the coral one of the keyboard on the stage.
+  for (const row of [2, 1, 0, -1, -2]) for (let k = row === 0 ? 2 : 0; k <= 7; k++) cap(cream, 14 - k * STEP, row * STEP + 12, KEY);
 
   const warm = coat(0xff8d5c, .1, .5), lit = coat(0xffb48c, .1, .5);
   const enter = joint(body, -3, 12, 0);

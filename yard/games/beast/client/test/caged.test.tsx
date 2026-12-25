@@ -11,6 +11,7 @@ import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { stopNow } from "../stop-moves.ts";
+import { overOf } from "../views.tsx";
 
 const FRAME = 16;
 
@@ -28,6 +29,8 @@ function chosen(key: ActionKey, then: ActionKey | null, after = 0) {
     const stop = stopNow(store.getSnapshot().model);
     bars ||= stop !== null && "left" in stop && stop.left.scps > 0;
     if (then !== null && frames === after) store.send({ kind: "act", key: then });
+    // The painted pages that follow are gone on from, as a press does it.
+    if (overOf(store.getSnapshot().model) === "scene") store.send({ kind: "local", msg: { t: "scene", to: 99 } });
     clock.advance(FRAME);
   }
   const at = store.getSnapshot();

@@ -73,7 +73,7 @@ export const BOSSES: ReadonlySet<string> = PACK_BOSSES;
  * plays on; 2026-12-24, as asked), whether the fight under way holds a boss, and what lies over it: SCP-3125's field, or
  * his fear while he is low. The game is the one the observation's run is stepped against (acts.ts `gameAt`).
  */
-export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | "obs">): BedAt {
+export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | "obs" | "shown">): BedAt {
   // The scene after the Doorman has the music of a run that is won, until it is cut off; then the hall has only its own hum.
   if (m !== undefined && atTheScene(m)) return { act: o.run.act, boss: false, who: m.after != null || m.scene > 1 ? HALL : WON_MUSIC };
   const enemies = gameAt(o).content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>;
@@ -82,11 +82,11 @@ export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | 
   const boss = gate !== undefined || (o.screen.view === "encounter" && o.screen.enemies.some((e) => enemies[e.enemy]?.role === "boss"));
   const field = gate?.stage === "part" || (gate?.stage === "script" && gate.turn < LAST_TURN);
   const low = o.screen.view === "encounter" && isAfraid(o.run.hp, o.run.maxHp);
-  return { act: (m === undefined ? undefined : chapterAct(m)) ?? o.run.act, boss, ...(field ? { who: FIELD } : low ? { who: FEAR } : {}) };
+  return { act: (m === undefined ? undefined : chapterAct(m)) ?? o.run.act, boss, ...(field ? { who: gate.stage === "part" ? FIELD : WHOLE } : low ? { who: FEAR } : {}) };
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, and a rod come down in its place, higher than the one before. */
-const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", winds: "tape.winds", halts: "tape.halts", hatch: "lamps.contact", ...AFTER_SOUND, ...SCRIPT_SOUND };
+const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", winds: "tape.winds", halts: "tape.halts", hatch: "lamps.contact", gives: "place.gives", corner: "screen.corner", ...AFTER_SOUND, ...SCRIPT_SOUND };
 /** A lamp of the machine's is heard well under the coin that paid (as asked, 2026-12-25), dB. */
 const HATCH = -11;
 
@@ -110,12 +110,14 @@ function stepHeard(from: Model, to: Model): readonly (SoundAsk & { readonly soun
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
   const heard = to.heard ?? null;
+  // The room of SCP-3125 is gone for so long, and every sound of it with it (gives-way.tsx).
+  if (heard?.what === "gives" && heard.n !== from.heard?.n) return { sound: "place.gives", dip: 60, dipFor: heard.step ?? 300 };
   if (heard !== null && heard.n !== from.heard?.n) return { sound: HEARD[heard.what], ...(heard.step === undefined ? {} : { rate: 2 ** (Math.min(12, 2 * heard.step) / 12) }), ...(heard.what === "hatch" ? { gain: HATCH } : {}) };
   // A page of cards to pick from is laid over the fight, and left with nothing taken the card is back in its place.
   const [was, now] = [listAsked(from.obs), listAsked(to.obs)];
   if (was === null && now !== null) return { sound: "card.draw", rate: 0.85 };
   if (was?.unplayed === true && now === null && to.obs?.screen.view === "encounter" && to.obs.screen.hand.some((c) => c.uid === was.by?.uid)) return { sound: "card.back" };
-  if (theyThin(to) && !theyThin(from)) return { sound: "spider.gone", rate: 0.7, gain: -5 };
+  if (theyThin(to) && !theyThin(from)) return { sound: "limb.gone", rate: 0.7, gain: -5 };
   return from.obs === to.obs && to.over != null && to.over !== from.over ? { sound: "card.over" } : null;
 }
 /** A card the pointer comes to ticks higher and softer than one held as it comes over a thing. */
@@ -167,29 +169,69 @@ const runIsWon = (m: Model): boolean => {
 /** How far under its place the hall's hum is as he does what he does for a won fight, dB: the win is heard over it. */
 const HUM = 6;
 
-/** The bed of SCP-3125's field, under the fights' with it for as long as it takes cards (2026-12-23). */
-export const FIELD = "field";
+/** The beds of SCP-3125's room, under the fights' with it for as long as its field takes cards (2026-12-23): in the first, and in the second, where all of it hangs over him. */
+export const FIELD = "field", WHOLE = "whole";
 /**
- * Its low sound, drawn in the page: five notes close together over 110 Hz, so that they beat slowly against each other
- * and never settle. Each goes a whole number of times into the loop.
+ * What that room sounds like, drawn in the page (2026-12-25). Five notes close together over 110 Hz, so that they beat slowly
+ * against each other and never settle; the air of a place far too large for the building, that comes and goes through the gap five
+ * times in twenty seconds, as if it breathed; and now and then, a long way up, a joint turning over. `whole`: it is nearer, and under each
+ * breath there is a beat lower than the floor. Every tone goes a whole number of times into the loop, and every breath is out as it ends.
  */
-const FIELD_BED: AudioBed = {
-  seconds: 10,
-  rate: 24_000,
-  draw: (ctx) => {
-    for (const [i, f] of [110, 110.3, 116.5, 164.8, 233.2].entries()) {
-      const [tone, level, slow, deep] = [ctx.createOscillator(), ctx.createGain(), ctx.createOscillator(), ctx.createGain()];
-      tone.type = i < 3 ? "triangle" : "sine";
-      tone.frequency.value = f;
-      level.gain.value = i < 3 ? 0.07 : 0.035;
-      slow.frequency.value = (i + 1) / 10;
-      deep.gain.value = level.gain.value * 0.6;
-      slow.connect(deep).connect(level.gain);
-      tone.connect(level).connect(ctx.destination);
-      tone.start(0);
-      slow.start(0);
-    }
-  },
+const roomBed = (whole: boolean): AudioBed => {
+  const seconds = 20, breaths = 5;
+  return {
+    seconds,
+    rate: 24_000,
+    draw: (ctx) => {
+      const out = ctx.destination, near = whole ? 1.35 : 1;
+      for (const [i, f] of [110, 110.3, 116.55, 164.8, 233.2].entries()) {
+        const [tone, level, slow, deep] = [ctx.createOscillator(), ctx.createGain(), ctx.createOscillator(), ctx.createGain()];
+        tone.type = i < 3 ? "triangle" : "sine";
+        tone.frequency.value = f;
+        level.gain.value = i < 3 ? 0.06 : 0.03;
+        slow.frequency.value = (2 * (i + 1)) / seconds;
+        deep.gain.value = level.gain.value * 0.6;
+        slow.connect(deep).connect(level.gain);
+        tone.connect(level).connect(out);
+        tone.start(0);
+        slow.start(0);
+      }
+      // The same noise each time: a bed is one file.
+      const noise = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate), data = noise.getChannelData(0);
+      for (let i = 0, x = 31; i < data.length; i++) { x = (x * 48271) % 2147483647; data[i] = (x / 2147483647) * 2 - 1; }
+      const each = seconds / breaths;
+      for (let k = 0; k < breaths; k++) {
+        const at = k * each, [air, band, dark, swell] = [ctx.createBufferSource(), ctx.createBiquadFilter(), ctx.createBiquadFilter(), ctx.createGain()];
+        const high = 210 + 60 * ((k * 3) % 5), loud = 0.34 * near * (0.7 + 0.075 * ((k * 2) % 5));
+        air.buffer = noise;
+        band.type = "bandpass"; band.Q.value = 1.7;
+        band.frequency.setValueAtTime(high * 0.6, at); band.frequency.linearRampToValueAtTime(high * 1.5, at + each * 0.42); band.frequency.linearRampToValueAtTime(high * 0.55, at + each);
+        dark.type = "lowpass"; dark.frequency.value = 900;
+        swell.gain.setValueAtTime(0, at); swell.gain.linearRampToValueAtTime(loud, at + each * 0.4); swell.gain.linearRampToValueAtTime(loud * 0.3, at + each * 0.62); swell.gain.linearRampToValueAtTime(0, at + each * 0.99);
+        air.connect(band).connect(dark).connect(swell).connect(out);
+        air.start(at, at * 0.7, each);
+        if (!whole) continue;
+        for (const [late, much] of [[0.38, 0.3], [0.47, 0.2]] as const) {
+          const [beat, body] = [ctx.createOscillator(), ctx.createGain()], t = at + each * late;
+          beat.frequency.setValueAtTime(46, t); beat.frequency.exponentialRampToValueAtTime(33, t + 0.5);
+          body.gain.setValueAtTime(0, t); body.gain.linearRampToValueAtTime(much, t + 0.05); body.gain.exponentialRampToValueAtTime(0.0008, t + 0.8);
+          beat.connect(body).connect(out);
+          beat.start(t); beat.stop(t + 0.85);
+        }
+      }
+      // A joint, far up: it creaks, and turns over; what comes back from the walls is longer than the sound.
+      for (const [at, f, much] of [[2.6, 214, 0.05], [9.3, 158, 0.07], [16.1, 262, 0.045]] as const) for (let n = 0; n < 9; n++) {
+        const t = at + n * (0.085 - n * 0.005), last = n === 8;
+        for (const [by, share] of [[1, 1], [2.7, 0.5], [5.1, 0.22]] as const) for (const [echo, soft] of [[0, 1], [0.31, 0.34], [0.67, 0.16]] as const) {
+          const [knock, level] = [ctx.createOscillator(), ctx.createGain()], long = last ? 0.22 : 0.035;
+          knock.frequency.value = f * by * (1 + n * 0.018) * (last ? 0.72 : 1);
+          level.gain.setValueAtTime(0, t + echo); level.gain.linearRampToValueAtTime(much * near * share * soft * (last ? 2.1 : 0.5 + n * 0.06), t + echo + 0.002); level.gain.exponentialRampToValueAtTime(0.0002, t + echo + long);
+          knock.connect(level).connect(out);
+          knock.start(t + echo); knock.stop(t + echo + long + 0.01);
+        }
+      }
+    },
+  };
 };
 
 /** The two beds of the scene after the Doorman (after.tsx): the run's ending's own music, and the hall's hum once that is cut off. */
@@ -230,7 +272,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
   let act: number | null = null;
   return {
     sounds: SOUND_TABLE,
-    beds: { ...(beds as Readonly<Record<string, AudioBed>>), [FIELD]: FIELD_BED, [FEAR]: FEAR_BED, [HALL]: HALL_BED },
+    beds: { ...(beds as Readonly<Record<string, AudioBed>>), [FIELD]: roomBed(false), [WHOLE]: roomBed(true), [FEAR]: FEAR_BED, [HALL]: HALL_BED },
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
     touch: (what, on) => {
@@ -250,7 +292,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       if (where.who === WON_MUSIC) return beds.ending === undefined ? null : "ending";
       const id = bedFor(page, where);
       const own = beds[id] === undefined ? [] : [id];
-      if (page === "fight" && (where.who === FIELD || where.who === FEAR)) return [...own, where.who];
+      if (page === "fight" && (where.who === FIELD || where.who === WHOLE || where.who === FEAR)) return [...own, where.who];
       return own[0] ?? null;
     },
     // A fight's music plays on behind its door: outside it comes through the wall, and the door opens it (2026-12-23).
