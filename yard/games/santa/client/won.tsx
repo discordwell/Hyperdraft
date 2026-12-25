@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useSyncExternalStore } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { Past } from "../../../packages/shell/src/session/past.ts";
-import { say, wakes } from "./audio.ts";
+import { ends, passes } from "./audio.ts";
 import type { Size } from "./ink.tsx";
 import { Page } from "./ink.tsx";
 import { PICTURES } from "./painted.ts";
@@ -20,7 +20,7 @@ const heard = new Set<() => void>(), hear = (f: () => void): (() => void) => (he
 const endOf = (o: Observation): string => JSON.stringify([o.run.day, o.run.hp, o.run.deck.map((c) => c.uid)]);
 function go(o: Observation, step: Step): void {
   now = { end: endOf(o), step };
-  wakes(step === "on" || step === "types" || step === "page");
+  ends(step);
   for (const f of heard) f();
 }
 /** How many nights this browser has won, on either difficulty: so many lines more has his list (content/levels.ts). */
@@ -54,11 +54,11 @@ export function WonPage(props: { readonly size: Size; readonly phone: boolean; r
   const { o, step, moves, size } = props, to = (s: Step) => go(o, s);
   useEffect(() => {
     if (step !== "roofs") return;
-    wakes(false);
+    ends("roofs");
     // The desk stands there at once when its turn comes.
     for (const name of ["hands.1", "hands.2", "hands.3", "hands.held"]) new Image().src = PICTURES[name]!.url;
     // House after house, each a little further off.
-    const t = Array.from({ length: 9 }, (_, i) => setTimeout(() => say({ sound: "window.lit", rate: 1 + (i % 4) * 0.06, gain: -3 - i }), (i * RUNS) / 9));
+    const t = Array.from({ length: 9 }, (_, i) => setTimeout(() => passes(i), (i * RUNS) / 9));
     t.push(setTimeout(() => to("held"), (moves ? RUNS : 0) + STANDS));
     return () => t.forEach(clearTimeout);
   }, [step]);

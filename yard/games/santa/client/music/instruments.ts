@@ -3,7 +3,7 @@
 
 import { mulberry32 } from "../../../../packages/shell/src/audio/synth.ts";
 
-export type Name = "box" | "celesta" | "bell" | "spring" | "bass" | "piano" | "tick" | "tock" | "floor" | "far" | "machine" | "relay" | "chain";
+export type Name = "box" | "celesta" | "bell" | "spring" | "bass" | "piano" | "tick" | "tock" | "floor" | "far" | "machine" | "relay" | "chain" | "pluck" | "fan" | "pager" | "pulse" | "drone" | "works";
 
 /** A partial: how many times the note, how loud, and how long to a thousandth, s. */
 type Partial3 = readonly [ratio: number, amp: number, falls: number];
@@ -103,6 +103,12 @@ const KINDS: Readonly<Record<Name, Kind>> = {
     rings(x, rate, 1640, [[1, 0.7, 0.04], [1.83, 0.36, 0.024], [2.7, 0.2, 0.012], [0.33, 0.6, 0.06]]);
     knocks(x, rate, rng, 0.6, 7000, 0.0016, 1000);
   } },
+  // The clock he sits on: as high as a house, and one hears its wheels.
+  works: { rate: 24_000, seconds: 0.5, every: 99, loud: -10, side: 0, room: 0.6, draw: (x, rate, _, rng) => {
+    rings(x, rate, 196, [[1, 1, 0.13], [1.63, 0.5, 0.08], [2.42, 0.4, 0.1], [5.9, 0.26, 0.05], [9.3, 0.16, 0.03]]);
+    knocks(x, rate, rng, 0.7, 2600, 0.004, 300);
+    rings(x, rate, 1130, [[1, 0.12, 0.04], [1.9, 0.07, 0.02]], Math.round(0.07 * rate));
+  } },
   // A board that gives under a heavy foot, and comes back.
   floor: { rate: 24_000, seconds: 0.5, every: 99, loud: -13, side: 0.1, room: 0.35, draw: (x, rate, _, rng) => {
     rings(x, rate, 74, [[1, 1, 0.16], [1.52, 0.4, 0.1]]);
@@ -127,6 +133,39 @@ const KINDS: Readonly<Record<Name, Kind>> = {
     rings(x, rate, 610, [[1, 0.8, 0.06], [2.37, 0.5, 0.04], [4.9, 0.3, 0.02]]);
     knocks(x, rate, rng, 0.8, 5000, 0.002, 700);
     knocks(x, rate, rng, 0.4, 5000, 0.002, 700, Math.round(0.034 * rate));
+  } },
+  // A string of gut on a small box of thin wood, and a thumb.
+  pluck: { rate: 24_000, seconds: 2, every: 3, loud: -9, side: 0.14, room: 0.3, damps: 0.14, draw: (x, rate, f, rng) => {
+    const parts: Partial3[] = [], long = 1.9 * (196 / f) ** 0.4;
+    for (let k = 1; k * f < 5200 && k <= 18; k++) parts.push([k * Math.sqrt(1 + 0.00006 * k * k), ((Math.abs(Math.sin(Math.PI * k * 0.23)) + 0.05) / k ** 1.05) * (0.8 + 0.4 * rng()), long / (1 + 0.34 * (k - 1))]);
+    rings(x, rate, f, parts);
+    knocks(x, rate, rng, 0.34, 1500, 0.006, 140);
+    softly(x, rate, 0.002);
+  } },
+  // One blade after the other under a ceiling, and the hook it all hangs on.
+  fan: { rate: 16_000, seconds: 0.42, every: 99, loud: -15, side: 0.3, room: 0.4, draw: (x, rate, _, rng) => {
+    let low = 0, deep = 0;
+    for (let i = 0; i < x.length; i++) {
+      low += 0.2 * (rng() * 2 - 1 - low);
+      deep += 0.045 * (low - deep);
+      x[i] = (low - deep) * Math.sin(Math.PI * Math.min(1, i / (0.36 * rate))) ** 3;
+    }
+    rings(x, rate, 830, [[1, 0.05, 0.05], [2.1, 0.03, 0.03]], Math.round(0.17 * rate));
+  } },
+  // What a thing on a belt has for a voice, heard through a coat.
+  pager: { rate: 24_000, seconds: 1.4, every: 4, loud: -20, side: 0.24, room: 0.35, damps: 0.03, draw: (x, rate, f) => {
+    for (let i = 0; i < x.length; i++) { const t = i / rate, w = TAU * f * t; x[i] = (Math.sin(w) + 0.24 * Math.sin(3 * w) + 0.07 * Math.sin(5 * w)) * Math.exp(-t / 0.8); }
+    softly(x, rate, 0.004);
+  } },
+  // A motor in a wall that starts and is stopped at once.
+  pulse: { rate: 24_000, seconds: 0.7, every: 3, loud: -11, side: -0.16, room: 0.2, damps: 0.05, draw: (x, rate, f) => {
+    rings(x, rate, f, Array.from({ length: 14 }, (_, i): Partial3 => [i + 1, 1 / (i + 1) ** 1.15 / (1 + ((i + 1) * f / 1500) ** 2), 0.75 / (1 + 0.42 * i)]).filter(([k]) => k * f < 4000));
+    softly(x, rate, 0.005);
+  } },
+  // The hum of a hall full of cabinets, that has found a note.
+  drone: { rate: 16_000, seconds: 3.4, every: 3, loud: -14, side: 0, room: 0.5, damps: 0.24, draw: (x, rate, f) => {
+    for (let k = 1; k * f < 1500 && k <= 12; k++) { const amp = 1 / k ** 0.8 / (1 + (k * f / 520) ** 2), beats = 0.3 + 0.11 * k; for (let i = 0; i < x.length; i++) { const t = i / rate; x[i]! += amp * Math.sin(TAU * k * f * t + k) * (1 - 0.3 * Math.sin(TAU * beats * t)); } }
+    softly(x, rate, 0.13);
   } },
   // One link after the other over the edge of a roof, a good way off.
   chain: { rate: 24_000, seconds: 2.2, every: 99, loud: -20, side: -0.5, room: 0.9, draw: (x, rate, _, rng) => {
