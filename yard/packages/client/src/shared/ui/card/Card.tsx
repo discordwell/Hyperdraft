@@ -33,7 +33,7 @@ import { installCardCss } from "./style.ts";
 import type { TermWay } from "../Words.tsx";
 import { Words } from "../Words.tsx";
 import { NameLines, Plus, bareName } from "./Name.tsx";
-import { cardName, cardWords, doesMiss } from "./words.ts";
+import { cardName, cardWords, costOn, doesMiss } from "./words.ts";
 import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 
 installCardCss();
@@ -397,6 +397,7 @@ export function Card(props: CardProps) {
   const abreast = Math.max(1, Math.floor((w - 2 * pad + 2) / (symbolSize + 6)));
   const band = junk ? 0 : turned ? 8 + (symbolSize + 4) * Math.max(1, Math.ceil(marksOnBand / abreast)) : bandH(w);
   const disc = turned ? Math.max(8, Math.min(22, w - 2 * pad - 2)) : slim ? 20 : narrow ? 22 : 26;
+  const cost = costOn(f, turned ? Math.round(disc * 0.77) : narrow ? 17 : 20);
   /** The width a turned name leaves its picture, and whether that is any to see. */
   const beside = w - 2 * pad - disc - 4;
   const pictured = !turned || beside >= 10;
@@ -446,7 +447,7 @@ export function Card(props: CardProps) {
           data-bar={bar ? f.type : undefined}
           style={{ display: "flex", alignItems: "center", gap: slim ? 3 : 5, minHeight: disc, flex: "none", paddingRight: (bar ? (slim ? 2 : 4) : 0) + rarityCornerRoom(rarity, w), ...(bar ? { ...BAR[f.type], borderRadius: Math.max(2, radius - 4) } : {}), ...(turned ? { flexDirection: "column", width: pictured ? disc + 2 : "100%", minHeight: 0, padding: "1px 0 2px" } : wordless ? { flexWrap: "wrap", rowGap: 1, padding: "0 3px 2px" } : {}) }}
         >
-          {f.cost === null ? (
+          {cost === null ? (
             <svg width={disc} height={disc} viewBox="0 0 24 24" aria-label="no cost" style={{ flex: "none" }}>
               <path d="M5 5L19 19M19 5L5 19" style={{ stroke: "currentColor", strokeWidth: 3, strokeLinecap: "square" }} />
             </svg>
@@ -464,9 +465,9 @@ export function Card(props: CardProps) {
               data-cost-changed={props.was !== undefined && props.was.cost !== f.cost ? "true" : undefined}
               data-playable={knocked ? "false" : "true"}
               aria-label={`costs ${f.cost}${knocked ? ", cannot be played now" : ""}`}
-              style={{ width: disc, height: disc, fontSize: turned ? Math.round(disc * 0.77) : narrow ? 17 : 20 }}
+              style={{ width: disc, height: disc, fontSize: cost.px }}
             >
-              {f.cost}
+              {cost.text}
             </span>
             </>
           )}

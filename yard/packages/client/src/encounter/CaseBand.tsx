@@ -53,6 +53,7 @@ import { UnderFile } from "./Says.tsx";
 import { at } from "./place.ts";
 import { CoinSlot } from "./CoinSlot.tsx";
 import { FoundSlip, foundSoFar, strip } from "./Found.tsx";
+import { chipBox } from "./LineBubble.tsx";
 
 /**
  * `rewrites`: the steps a coming move rewrites, each with how many more symbols it will take (its tile wears a dashed
@@ -147,7 +148,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   return (
     <>
     {/* It hangs under the band in its corner, and is gone with it. */}
-    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} health={m.layout.health} fit={fit} u={u} phone={phone} reduced={reduced} />}
+    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} health={m.layout.health} signs={m.layout.chips.map((c) => chipBox(c, u))} fit={fit} u={u} phone={phone} reduced={reduced} />}
     <div
       ref={ref}
       data-band="true"
@@ -530,7 +531,7 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
           {w.pic === undefined ? <span className="display" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.mark}</span> : <Drawing svg={ruleDrawing(w.pic.pic)} size={24 * u} name={w.pic.pic} />}
           {w.pic?.n !== undefined && <span className="display num" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.pic.n}</span>}
         </span>
-        {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={0} label={`${w.placed} of ${w.count}`} scale={u} />}
+        {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={w.ghost} label={`${w.placed} of ${w.count}${w.ghost > 0 ? `, ${w.ghost} more if you end now` : ""}`} scale={u} />}
       </span>
     );
   // Where a room's rule turns every card into wilds (its `now` says so), a step that takes anything shows the one they show.

@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
+import type { TuningName } from "@yard/core";
 import type { Store } from "../../src/shared/app/store.ts";
 import { exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
@@ -99,6 +100,16 @@ describe("drinking on the encounter screen", () => {
     // The words table's words (2026-12-09).
     expect(chip[0]).toContain(`aria-label="Drunk 2. From ${enc(store).drinking.free + 1}, the Attacks you draw as your turn starts may miss. It drops by 1 a turn."`);
     expect(inner(markup, 'data-region="drunk"')).toBe("2");
+  });
+
+  // Regression (Old Tuesday's telling, 2026-12-25): at the number it never drops below, the sign said it would drop by 1.
+  it("says it drops only where the turn after has less", () => {
+    const { store } = testStore();
+    store.newRun("hard", { seed: 1, coldOpen: "night_court", tuning: "deal-old-tuesday" as TuningName });
+    const e = enc(store);
+    const { drunk, then } = e.drinking.next!;
+    expect(then.drunk).toBe(drunk);
+    expect(drunkChip(e.drinking, e.drunk, e.hand).tip.line).not.toMatch(/drops by/);
   });
 
   it("previews a drink's Drunk and the next turn's chances as the Drunk chip's ghost, and says nothing of spends, Blur or Reeling", async () => {

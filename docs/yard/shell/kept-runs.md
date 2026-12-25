@@ -6,7 +6,8 @@ The owner, 2026-12-24: "we should store run histories locally but only on demand
 
 - **An ending has KEEP THIS RUN.** One press stores the whole run in this browser, and the button is then the way to its page.
 - **Without the press** nothing of a run stays but its mark in the row of last runs: won or lost, the difficulty, the date, how
-  far it got and what beat it. The run that ended last stays until the next one begins, for WHY DID I LOSE?.
+  far it got and what beat it. The run that ended last stays until the next one begins: SEE THE ENDING on the title leads back
+  to it after a reload, and there he can still keep it or ask WHY DID I LOSE?.
 - **The row of last runs** goes from the oldest at the left to the newest at the right, which is a little larger. A mark's words
   begin with its date. The mark of a kept run is a button and opens its page. Kept runs that have no mark any more stand before
   the row as one button, `+3`.
@@ -77,6 +78,9 @@ other cards draws it too. `Page` draws that under the shell's head, in the room 
 
 **A run that travels on no map of stops** has a stop for each day. `kept: { stop: (obs, key) => ... }` says what one is: where it
 is, on which day, what it is called and where else one could have gone. It is asked as he comes to a stop and at each step there.
+
+**A step that answers somebody** ("Friday Money: Gave it back") and changes no number is told only where the game says that it is an
+answer: `kept: { answers: (obs, key) => boolean }`.
 
 **A client of a game's own** (Harrow's, `packages/client`) has the same shelf, story and file and draws them itself:
 `src/shared/session/kept.ts` gives the shell's `Keeps` (the shelf, and what a run is told by), `src/run/kept/` is the button, the row

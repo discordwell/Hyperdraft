@@ -83,14 +83,14 @@ export function deckTricks(o: Observation): Readonly<Record<Kind, number>> {
   return out;
 }
 
-/** The offer's blessings, each by its take key, in their own order; and Walk on's key where it is listed. */
-export function offerParts(offer: readonly HubView[]): { readonly blessings: readonly { readonly id: BlessingId; readonly view: HubView }[]; readonly walk: ActionKey | null } {
+/** The offer's blessings, each by its take key, in their own order; Walk on's key where it is listed, and whether she has taken one of them already (`took`; mechanics/debt/hub.ts). */
+export function offerParts(offer: readonly HubView[]): { readonly blessings: readonly { readonly id: BlessingId; readonly view: HubView }[]; readonly walk: ActionKey | null; readonly took: boolean } {
   const blessings = offer.flatMap((h) => {
     const r = readHub(h.key as string);
     return r?.t === "take" ? [{ id: r.id, view: h }] : [];
   });
-  const walk = offer.find((h) => readHub(h.key as string)?.t === "walk")?.key ?? null;
-  return { blessings: [...blessings].sort((a, b) => BLESSINGS.indexOf(a.id) - BLESSINGS.indexOf(b.id)), walk: walk as ActionKey | null };
+  const way = offer.find((h) => readHub(h.key as string)?.t === "walk"), walk = way?.key ?? null;
+  return { blessings: [...blessings].sort((a, b) => BLESSINGS.indexOf(a.id) - BLESSINGS.indexOf(b.id)), walk: walk as ActionKey | null, took: way?.price === "take no more" };
 }
 
 /**
@@ -467,23 +467,20 @@ function HeldClose(props: { readonly id: BlessingId }) {
 /**
  * Walk on: the way past the offer, on the page's tail, apart from the gifts, or on a strip over it (`strip`), with what it
  * does under it. Regression (somebody new to it, 2026-12-24): at the last Rest it stood beside DROP IN, and which of the two
- * went on was told by neither.
+ * went on was told by neither. Where the page stays when she has pressed it (`stays`, a Rest; beside DROP IN) it is no way
+ * on, and says what it does alone. Regression (somebody new to it, 2026-12-25): at the Rest after Lord Alabaster it said WALK ON, she feared to lose the
+ * Rest by it, and it went nowhere; and with one gift taken it still said to take none.
  */
-export function WalkOn(props: { readonly k: ActionKey; readonly strip?: true }) {
-  const phone = useForm() === "phone", does = "Take none";
+export function WalkOn(props: { readonly k: ActionKey; readonly strip?: true; readonly took?: boolean; readonly stays?: boolean }) {
+  const phone = useForm() === "phone", does = props.took === true ? "Take no more" : "Take none", stays = props.stays === true || props.strip === true;
   // T7 r5 p1 (first-timer 9): it said nothing of what else stood on the page, and the stash's Leave stood beside it.
-  const tip = useTip({ title: "Walk on", line: "Turn their blessings down. You owe nothing for it, and the rest of this page stays." });
+  const tip = useTip({ title: stays ? does : "Walk on", line: `Turn ${props.took === true ? "the rest of their blessings" : "their blessings"} down. You owe nothing for it, and the rest of this page stays.` });
   return (
     <ActionButton actionKey={props.k} tip={tip} control="walk-on" moveOn="walk">
       {props.strip === true ? (
-        <OnPaper>
-          <span style={{ display: "flex", flexDirection: "column", alignItems: "center", lineHeight: 1 }}>
-            <span>Walk on</span>
-            <span data-does="" style={{ fontSize: "0.62em" }}>{does}</span>
-          </span>
-        </OnPaper>
+        <OnPaper><span style={{ fontSize: "0.66em" }}>{does}</span></OnPaper>
       ) : (
-        <OnTail word="Walk on" under={<span data-does="" className="display" style={{ fontSize: u(phone ? 16 : 30), textTransform: "uppercase" }}>{does}</span>} />
+        <OnTail word={stays ? does : "Walk on"} under={stays ? undefined : <span data-does="" className="display" style={{ fontSize: u(phone ? 16 : 30), textTransform: "uppercase" }}>{does}</span>} />
       )}
     </ActionButton>
   );

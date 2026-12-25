@@ -28,7 +28,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { guideMarks } from "./guide.ts";
 import type { IntentContext } from "./chips.ts";
-import { aimChip, clearedFlags, swapChip, waitsInLine } from "./chips.ts";
+import { aimChip, clearedFlags, halfStops, swapChip, waitsInLine } from "./chips.ts";
 import { Drawing, Sym, TRAIT_GLYPH } from "../shared/ui/Sym.tsx";
 import { Holds } from "./Holds.tsx";
 import { stepsOf } from "./beats.ts";
@@ -189,9 +189,11 @@ const HP_LEAST = 84;
 
 /** How many symbols more put him down, as his tile has it, among his marks: any symbol, and the number. */
 function LaidSign(props: { readonly laid: Laid; readonly u: number; readonly reduced: boolean }) {
-  const { toGo, then, worth } = props.laid;
+  const { hp, placed, toGo, then, worth } = props.laid;
   const after = then !== null && then.toGo !== toGo ? then.toGo : null;
-  const tip = { title: `${toGo} ${toGo === 1 ? "symbol" : "symbols"} to go`, line: `Every ${worth} health you take off him is one less.` };
+  // Regression (a newcomer on Hard, 2026-12-25): his bar said 73 health where 2 symbols were to go, and it was read as a mistake.
+  const on = placed === 0 ? "" : `${placed === 1 ? "The symbol" : `The ${placed} symbols`} on him ${placed === 1 ? "counts" : "count"} for ${Math.min(hp, placed * worth)} of his ${hp} health, the white of his bar. `;
+  const tip = { title: `${toGo} ${toGo === 1 ? "symbol" : "symbols"} to go`, line: `${on}Every ${worth} health you take off him is one less.` };
   return (
     <RowChip sym="wild" n={toGo} kind="board" tip={tip} u={props.u} reduced={props.reduced} attrs={{ "data-laid-sign": toGo }}>
       {after !== null && <span data-preview="true" data-laid-sign-then={after} className="num" style={{ outline: "none", fontSize: 17 * props.u, marginLeft: 3 * props.u }}>→ {after}</span>}
@@ -442,6 +444,6 @@ function useEnemyTip(m: EncounterModel, uid: number, title: string, hp: string):
   const taught = useSnap().profile.taught.includes(ENEMY_PRESS);
   const e = m.enc.enemies.find((x) => x.uid === uid);
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
-  const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats), ...(e === undefined ? {} : { inLine: waitsInLine(m.enc, e.uid) }) };
+  const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats), ...(e === undefined ? {} : { inLine: waitsInLine(m.enc, e.uid), half: halfStops(m.enc, e.uid) }) };
   return { title, page: e === undefined ? null : `e:${e.enemy}`, line: hp, ...(taught ? {} : { press: "Press for its moves." }), extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
 }

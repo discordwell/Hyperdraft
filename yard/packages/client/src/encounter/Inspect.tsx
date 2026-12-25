@@ -17,7 +17,7 @@ import { stepsOf } from "./beats.ts";
 import { StatusRow } from "./PlateParts.tsx";
 import { useStore } from "../shared/app/context.tsx";
 import type { IntentContext } from "./chips.ts";
-import { intentChips, nextTurnChips, waitsInLine } from "./chips.ts";
+import { intentChips, nextTurnChips, halfStops, waitsInLine } from "./chips.ts";
 import { IntentChip } from "./IntentChips.tsx";
 import { PatternRow } from "./Pattern.tsx";
 import { standerWords } from "./Standers.tsx";
@@ -83,7 +83,7 @@ function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterVi
   const { m, e } = props;
   const u = Math.min(1, m.layout.u);
   const i = e.intent;
-  const ctx: IntentContext = { actor: e.statuses, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats), inLine: waitsInLine(m.enc, e.uid) };
+  const ctx: IntentContext = { actor: e.statuses, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats), inLine: waitsInLine(m.enc, e.uid), half: halfStops(m.enc, e.uid) };
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: e.uid }) ?? null;
   return (
     <Inspect title={(e.cast ?? e.name).toUpperCase()} page={`e:${e.enemy}`} place={placeOf(m, "plates")}>
@@ -143,14 +143,14 @@ function ScenePanel(props: { readonly m: EncounterModel }) {
   const store = useStore();
   const { m } = props;
   const u = Math.min(1, m.layout.u);
-  const i = m.enc.scene.intent;
+  const { next } = m.enc.scene, i = m.enc.scene.intent ?? next ?? null;
   const ctx: IntentContext = { actor: null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
   const pattern = store.currentSession()?.pattern({ of: "scene" }) ?? null;
   return (
     <Inspect title={m.enc.scene.name.toUpperCase()} page="t:scene" place={placeOf(m, "plates")}>
       {i !== null && (
         <div data-inspect-now="true" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          <span className="display small">NOW</span>
+          <span className="display small">{next !== undefined ? "NEXT TURN" : "NOW"}</span>
           {intentChips(i, ctx).map((c, k) => (
             <IntentChip key={k} chip={c} u={u * 0.85} m={m} reduced />
           ))}

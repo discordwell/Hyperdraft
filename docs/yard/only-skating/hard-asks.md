@@ -212,11 +212,11 @@ pot, and Block stopped it.
 |---|---|---|
 | The sentence | | "Land a pot's heat to tip it. Ride on under one, and he dips you in it." |
 | The sentence after the last pot | | "Nothing stands before him now. Land on him.", as it is |
-| Under it | | "What is over goes on into the next pot, and after the last one into him. A dip costs 5 health for each 100 of heat and a splash 1, and Block stops neither." |
+| Under it | | "What is over tips the next pot too or is lost, and after the last it goes into him. A dip costs 5 health for each 100 of heat and a splash 1, past your Block." |
 | The sign | as it is | |
 | RIDE ON | `pot`, health −7 | "He dips you in the pot: you lose 7 health." |
 | LAND, on the pot | as it is, and where the last one goes over a pale number on him with all he loses, and no "of 1285": nothing is lost then | "Four go over, and 240 goes on into him." or "Over it goes, and 240 goes on into him." Then what is there now, about his cleaver |
-| His move "Into the Pot" | no longer over his head. What it does stands with him | "Ride on while a pot hangs, and he dips you in it: 5 health for each 100 of its heat, past your Block." |
+| His move "Into the Pot" | no longer over his head. What it does stands with him | "Ride on while a pot hangs, and he dips you in it: 5 health for each 100 of its heat, past your Block. Even held, you can land on the pot." |
 
 In the wiki: "Land on the pot for its heat or more and it goes over: that much on each of them, and 1 on you for each
 100 of it, which Block doesn't stop. A landing with the heat for the next pot too goes on into that one, and so on. What
@@ -370,7 +370,7 @@ turn 1, and was through on turn 2 for nothing. It was the cheapest of Lord Alaba
 1. A piece is **20** (10). **5** (2) of it are health, past her Block. The other 15 (8) are his hit, which Block stops.
 2. His own hit from turn 2 on is 12 where it was 16 (8 as it is), and Block stops all of it.
 3. Everything else stays. When he falls he gets up once, hangs up again what stands in the pool, and hits her that same
-   turn with what has come loose.
+   turn. What she brought loose in it still falls on her.
 4. The health goes where he lets the pieces go: as her turn ends, with his move. Felled for good he lets none go, and
    one who has lost his turn has them over her still.
 

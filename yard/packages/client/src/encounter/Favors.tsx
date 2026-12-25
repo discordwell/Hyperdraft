@@ -19,6 +19,7 @@ import { dragOf, startPress } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { RaisedFace } from "./PhoneHand.tsx";
+import { SpendPress } from "./SpendPress.tsx";
 import { at } from "./place.ts";
 import { playControl } from "./targeting.ts";
 import { cannotPlay } from "./why.ts";
@@ -37,7 +38,7 @@ export function Favors(props: { readonly m: EncounterModel }) {
     <div data-region="favors">
       {head !== null && (
         <span className="enc-panel" style={{ position: "absolute", left: head.x, top: head.y, padding: "0 4px", boxShadow: "none", zIndex: "var(--z-live)" }}>
-          <Fact sym="owed" n={rack.length} tone="spot" size={Math.max(16, 20 * m.layout.u)} tip={{ title: rack.length === 1 ? "Owes you one" : "They owe you one", line: "Ask any time on your turn, once, for nothing. Or spend the favor on the case." }} />
+          <Fact sym="owed" n={rack.length} tone="spot" size={Math.max(16, 20 * m.layout.u)} tip={{ title: rack.length === 1 ? "Owes you one" : "They owe you one", line: "Ask any time on your turn, once, for nothing. Or put the card in a spend slot." }} />
         </span>
       )}
       {rack.map((f, i) => (
@@ -125,9 +126,7 @@ function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView
           </span>
         )}
         {props.spendable && !aiming && (
-          <UiButton onClick={() => store.stage(face.uid as CardUid)} data={{ "spend-selected": String(face.uid) }}>
-            SPEND ▸
-          </UiButton>
+          <SpendPress m={m} uid={face.uid} />
         )}
       </div>
     </div>

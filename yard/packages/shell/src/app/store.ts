@@ -1463,9 +1463,9 @@ export class Store<G extends GameShape> {
     // A run that has ended is not offered: CONTINUE would open its last page, whose only control goes back to the
     // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is
     // pictures and a summary, and CONTINUE opens them where the player was (ask G2-won-reload).
-    // So is a run lost in a fight the game can look back at, whose ending is where he asks why, and one he can go back into
-    // (the owner, 2026-12-24).
-    const lost = over(env) && ((this.game.lookback !== undefined && env.fights?.now?.lost === true) || env.undo !== null);
+    // So is a run lost in a fight the game can look back at, whose ending is where he asks why, one he can go back into, and
+    // one that was recorded, whose ending is where he keeps it (the owner, 2026-12-24). The title before the script has the same rule (early.ts `keptNow`).
+    const lost = over(env) && ((this.game.lookback !== undefined && env.fights?.now?.lost === true) || env.undo !== null || env.rec !== null);
     if (over(env) && !lost) return { view: { kind: "none" }, profile: env.profile, env: null };
     const at = env.won === true || lost ? null : this.standsAt(env.state);
     return { view: { kind: "ok", variant: env.variant, ...(at === null ? {} : { at }), ...(env.won === true ? { won: true } : {}), ...(lost ? { lost: true } : {}) }, profile: env.profile, env };
