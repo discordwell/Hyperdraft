@@ -5,10 +5,12 @@
 // lengths too.
 
 import type { Aimed, FoeAct } from "./foe-acts.ts";
-import { UNFOLDS } from "../room-door.ts";
 import { ease, type FoePose, leap, swell, trip } from "./foe-pose.ts";
 
 const { sin, max, min } = Math;
+
+/** How long SCP-3125 takes to unfold (asked for so, 2026-12-23: only when it is out do its plate, its sign and the hand come), in ms at Normal. */
+export const UNFOLDS = 900;
 
 /** When the crack has run down the wall and is torn open, in ms at Normal: the sound's own rip is there too (audio/patches.ts "star.tears"). */
 const RIPS = 460;

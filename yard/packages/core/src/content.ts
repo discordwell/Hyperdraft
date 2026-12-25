@@ -877,6 +877,12 @@ export type CaseDef = {
   readonly lastBlows?: true;
   /** The fall of the one it asks you to beat does not end this one (`Content.fallEndsCase`): why, a sentence its page says. */
   readonly goesOn?: string;
+  /**
+   * The fight that follows when this one is won, where a module says it goes on (engine/encounter.ts `leadOn`): at once, or
+   * once he has said that he goes on. It is a fight of its own like any other, with nothing paid between the two. Absent:
+   * none follows.
+   */
+  readonly leadsOn?: CaseId;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
   readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */

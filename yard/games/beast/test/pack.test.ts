@@ -212,14 +212,6 @@ describe("the probe pack", () => {
     expect(new Set(offers.map((o) => [...o.relics].sort().join(","))).size).toBeGreaterThan(1);
   });
 
-  // 2026-12-23: the three lie in a storeroom nobody guards, and nobody says a word there: no picture plays as they are
-  // offered or once one is taken.
-  it("plays no scene as the three are offered, nor once one is taken", () => {
-    const offers = DEV.map((sd) => firstChoiceOf(sd)).filter((o) => o !== null);
-    expect(offers.length).toBeGreaterThan(1);
-    expect(offers.map((o) => o.scenes)).toEqual(offers.map(() => []));
-  });
-
   // A run saved on an earlier build as Cell One's scene played over the three: the scene is gone, the three still stand.
   it("goes on with a run saved over the scene that stood there before", () => {
     const at = DEV.map((sd) => firstChoiceOf(sd)).find((o) => o !== null)!.state;

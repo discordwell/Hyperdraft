@@ -22,7 +22,7 @@ import { ON_HARD, hardLine } from "../hard.ts";
 import { CLASS_NAME } from "../cage.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { words } from "../index.tsx";
-import { INTRO } from "../intro.ts";
+import { INTRO } from "../intro.tsx";
 import { coached } from "../lesson.ts";
 import { CREDITS, SHARED } from "../credits.ts";
 import { ART } from "../shape.tsx";

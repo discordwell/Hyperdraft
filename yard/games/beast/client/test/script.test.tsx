@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
-import { AFTER_FIVE, CLOSING, FIGHT_TURNS, SCRIPT } from "../../content/act3/script.ts";
+import { AFTER_FIVE, ASKED, CLOSING, FIGHT_TURNS, PREPARES, SCRIPT, TYPED } from "../../content/act3/script.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { Timed } from "../script-lines.ts";
 import { CLOSE, CLOSES_ON, STANDS, closePart, lettersAt, linesAt, readsIn, sceneAt, sceneHold, timed } from "../script-lines.ts";
@@ -60,7 +60,7 @@ describe("the last room's lines", () => {
       const at = timed(SCRIPT[t]!);
       at.slice(1).forEach((x, i) => expect(x.at, `T${t}`).toBeGreaterThanOrEqual(at[i]!.whole));
     }
-    const [asks, answers, adds] = timed(SCRIPT[2]!);
+    const [asks, answers, adds] = timed(ASKED);
     expect(answers!.at - asks!.at).toBeGreaterThan(readsIn(asks!.line.text));
     // The breath before his answer is the longer one.
     expect(answers!.at - asks!.at - readsIn(asks!.line.text)).toBeGreaterThan(adds!.at - answers!.at - readsIn(answers!.line.text));
@@ -76,7 +76,7 @@ describe("the last room's lines", () => {
   });
 
   it("open a turn in five seconds at the most, the machine's whole for two of them, and are each heard", () => {
-    for (const t of [1, ...FIGHT_TURNS]) {
+    for (const t of FIGHT_TURNS) {
       const at = timed(linesAt(t, true));
       expect(at.at(-1)!.upto, `T${t}`).toBeLessThanOrEqual(5000);
     }
@@ -101,8 +101,8 @@ describe("the last room's lines", () => {
         if (is.held === null) {
           expect(is.turn).toBe(t);
           // The machine's on a fight turn, too: what comes in waits until it has been read (2026-12-23, as asked). And the last
-          // that she types: T1 is a cutscene and no turn to play (2026-12-24, as asked), so T2 waits until all of it is sent.
-          const waits = SCRIPT[t]![i]!.by === "terminal" || (t === 1 && i === SCRIPT[1]!.length - 1);
+          // of what is said as Ruth sits down: his turn is over by then, so all of it is waited for (2026-12-25, as asked).
+          const waits = SCRIPT[t]![i]!.by === "terminal" || (t === PREPARES && i === SCRIPT[t]!.length - 1);
           expect(is.waits).toBe(waits);
           expect(beats).toEqual([waits ? { beat: "hold", ms: Math.max(...timed(linesAt(t, true)).map((x) => x.upto)), press: "over" } : { beat: "hold", ms: 0 }]);
           return;
@@ -126,9 +126,9 @@ describe("the last room's lines", () => {
   });
 
   it("go as he ends their turn, and the machine waits for what comes in after the scene", () => {
-    const obs = { screen: { view: "encounter", mech: { [CAGE]: { gate: { stage: "script", turn: 2 } } } } } as unknown as Model["obs"];
+    const obs = { screen: { view: "encounter", mech: { [CAGE]: { gate: { stage: "script", turn: 3 } } } } } as unknown as Model["obs"];
     const at = (replayKind: "own" | "other" | null) => scriptNow({ obs, shown: null, told: { ran: [], burst: false }, shell: { replayKind } })!.turn;
-    expect([at(null), at("own"), at("other")]).toEqual([2, 2, null]);
+    expect([at(null), at("own"), at("other")]).toEqual([3, 3, null]);
     const scene = { turn: 6, line: AFTER_FIVE.length - 1, at: 0, over: true } as const;
     expect(now({ ran: [], burst: false, script: scene })).toEqual({ turn: null, held: null, waits: false });
     expect(now({ ran: [], burst: false, script: { turn: 6, line: AFTER_FIVE.length, at: 1 } })).toEqual({ turn: 6, held: null, waits: true });
@@ -188,7 +188,7 @@ describe("the last room's lines", () => {
     for (const t of TURNS) {
       const { said, asks } = lidOf(t);
       expect(asks, `T${t}`).toBe(t === 8);
-      if (!asks) expect(SCRIPT[t === 2 ? 1 : t]!.at(-1)!.text.endsWith(said) && said !== "", `T${t}: ${said}`).toBe(true);
+      if (!asks) expect((t === PREPARES ? TYPED : SCRIPT[t]!).at(-1)!.text.endsWith(said) && said !== "", `T${t}: ${said}`).toBe(true);
     }
     expect(lidOf(0)).toEqual({ said: "", hers: false, share: null, asks: false });
   });

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { Build, Piece } from '../kit.ts';
-import { unfoldsAt } from '../room-acts.ts';
-import { UNFOLDS } from '../../room-door.ts';
+import { UNFOLDS, unfoldsAt } from '../room-acts.ts';
 import { room } from '../fodder/coats.ts';
 import { type Cut, type Frame, type Hangs, type V3, clamp, dice, eases, frameOn, mix, shaped, step, ticks } from './flesh.ts';
 import { BONE, FIFTH, FINGERS, type Girth, bones, corner, fingerAt, hand, limb, opening } from './five.ts';

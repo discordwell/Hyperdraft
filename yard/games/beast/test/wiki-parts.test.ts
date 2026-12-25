@@ -196,9 +196,9 @@ describe("what waits at the end of a run", () => {
   });
 
   it("is told by no flag that only the last fight sets, and by no credit's words of ours", () => {
-    const chain = caseDataOf(game, gate.id).gate!;
-    const names = [chain.risen, chain.door, chain.part, chain.terminal, chain.portal, chain.spider].map((id) => game.content.enemies[id as keyof typeof game.content.enemies]!.name);
-    for (const id of [chain.won, chain.kept]) {
+    const fights = cases.flatMap((c) => caseDataOf(game, c.id).gate ?? []);
+    const names = fights.flatMap((g) => (g.fight === "doorman" ? [g.risen] : g.fight === "part" ? [g.part] : [g.terminal, g.portal, g.limb])).map((id) => game.content.enemies[id as keyof typeof game.content.enemies]!.name);
+    for (const id of fights.flatMap((g) => (g.fight === "whole" ? [g.won, g.kept] : []))) {
       const { name, meaning } = game.content.flags[id as keyof typeof game.content.flags]!;
       for (const n of [...names, "Doorman", "SCP-"]) expect(`${name} ${meaning}`).not.toContain(n);
     }

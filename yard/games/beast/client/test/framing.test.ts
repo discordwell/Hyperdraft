@@ -9,7 +9,7 @@ import { game } from "../../content/index.ts";
 import { PLATE, art } from "../art.tsx";
 import type { Box } from "../framing.ts";
 import { PAGE_KEPT } from "../framing.ts";
-import { INTRO } from "../intro.ts";
+import { INTRO } from "../intro.tsx";
 import { PHONE_BLOCK, PHONE_CONTRACT } from "../phone/views.tsx";
 import { ART } from "../shape.tsx";
 import { HIS, seats } from "../skin/back_in.ts";

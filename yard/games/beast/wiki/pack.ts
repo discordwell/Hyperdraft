@@ -10,7 +10,7 @@ import { trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { freeCards } from "../mechanics/cage/bag.ts";
-import { caseDataOf } from "../mechanics/cage/data.ts";
+import { caseDataOf, risenIn } from "../mechanics/cage/data.ts";
 import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
@@ -109,7 +109,7 @@ export const hardMore: readonly string[] = (() => {
   const acts = (of: readonly CaseDef[]): string => { const all = [...new Set(of.map((c) => c.act))].sort(); return `${all.length === 1 ? "Act" : "Acts"} ${listedAnd(all.map(String))}`; };
   // What a room adds of its own is on the page of who stands there.
   const pushes = [...new Set(cases.filter((c) => caseDataOf(game, c.id).push === undefined).map((c) => hardPushIn(game, c, 1)))].filter((n) => n > 0).sort();
-  const blowsIn = (c: CaseDef): readonly number[] => [c.enemies[0]!.enemy, caseDataOf(game, c.id).gate?.risen].flatMap((e) => (e === undefined ? [] : [hardBlowIn(game, c, e, 1, 2)])).filter((n) => n > 0);
+  const blowsIn = (c: CaseDef): readonly number[] => [c.enemies[0]!.enemy, risenIn(game, c.id)].flatMap((e) => (e === undefined ? [] : [hardBlowIn(game, c, e, 1, 2)])).filter((n) => n > 0);
   const harder = cases.filter((c) => blowsIn(c).length > 0);
   const blows = [...new Set(harder.flatMap(blowsIn))].sort((a, b) => a - b).map(String);
   const doors = cases.filter((c) => c.hardWaves !== undefined);

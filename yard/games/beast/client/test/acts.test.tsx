@@ -284,8 +284,8 @@ describe("the front gate", () => {
     expect(encOf(gate).caseId).toBe(BOSSES_LATER.cases.gate);
   });
 
-  // A4 r3 (LN697, LN715): walked away, Day One opens on the room's open door; through the script, on his camera on
-  // SCP-3125, with the kept spider's line where one is in a cell. Every run's pictures follow either way.
+  // A4 r3 (LN697, LN715): he takes the W, and Day One opens on that; through the script, on his camera on
+  // SCP-3125, with the kept limb's line where one is in a cell. Every run's pictures follow either way.
   it("won ends the run, with Day One's pictures as the run's flags choose them", () => {
     const gate = atLast(atAct(packRun({ seed: 8, difficulty: "hard", variant: null }), 3, 2));
     const all = linesOf("a3-end");
@@ -293,7 +293,7 @@ describe("the front gate", () => {
     expect(state.screen).toEqual({ screen: "over", result: "won" });
     expect(saidIn(panelsOf(told, "ending"))).toEqual(all.filter((_, i) => i === 4 || i >= 6));
     expect(told.some((e) => e.e === "runEnded" && e.result === "won")).toBe(true);
-    const chain = (game.content.cases[BOSSES_LATER.cases.gate]!.mech?.[CAGE] as { readonly gate: { readonly won: string; readonly kept: string } }).gate;
+    const chain = (game.content.cases[BOSSES_LATER.cases.last[1]]!.mech?.[CAGE] as { readonly gate: { readonly won: string; readonly kept: string } }).gate;
     const endingWith = (...flags: string[]) => {
       const through = cloneState(gate);
       through.run.flags = [...through.run.flags, ...flags] as typeof through.run.flags;

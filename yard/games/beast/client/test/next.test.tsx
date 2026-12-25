@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
 import { FINAL_URLS, art } from "../art.tsx";
-import { INTRO } from "../intro.ts";
+import { INTRO } from "../intro.tsx";
 import { nextPictures } from "../next.ts";
 import type { BeastObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";

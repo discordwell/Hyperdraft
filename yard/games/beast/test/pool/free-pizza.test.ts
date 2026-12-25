@@ -151,7 +151,7 @@ describe("FREE PIZZA!", () => {
 });
 
 describe("FREE PIZZA! at the front gate", () => {
-  const gate = (stage: "one" | "two" | "door", who: string, before: FoeFightOpts["before"] = () => undefined): FoeFight =>
+  const gate = (stage: "one" | "two", who: string, before: FoeFightOpts["before"] = () => undefined): FoeFight =>
     fight([who], 0, [], { room: "a3_gate", before: (es, c) => { c.gate = { ...c.gate!, stage, since: 0 }; before(es, c); } });
 
   it("has them go once the Doorman is shut in, so he unlocks himself with nobody behind him", () => {
@@ -167,6 +167,4 @@ describe("FREE PIZZA! at the front gate", () => {
     expect(turnsOf(next)).not.toContain("turn");
     expect(turnsOf(press(next).after)).not.toContain("turn");
   });
-
-  it("is refused at the open door of SCP-3125's room", () => expect(mayPlay(gate("door", "door"))).toBe(false));
 });

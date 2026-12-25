@@ -32,13 +32,10 @@ function lastRow(size: { readonly w: number; readonly h: number }, count: number
 }
 
 describe("inside SCP-3125's room", () => {
-  it("cuts to the same drawn room for the part and the script only after going in", () => {
-    const gate = "beast_a3_gate";
-    const outside = look.backdrop(gate);
-    for (const step of ["one", "two", "door", "left"] as const) expect(look.backdrop(gate, step)).toBe(outside);
-    const inside = look.backdrop(gate, "part");
-    expect(inside).not.toBe(outside);
-    for (const step of ["script", "done"] as const) expect(look.backdrop(gate, step)).toBe(inside);
+  it("stands in one drawn room in both its fights, and not at the gate", () => {
+    const [inside, again] = BOSSES_LATER.cases.last.map((c) => look.backdrop(c)) as [string, string];
+    expect(again).toBe(inside);
+    expect(look.backdrop(BOSSES_LATER.cases.gate)).not.toBe(inside);
     const room = stage.backdrop(inside);
     if (!("drawn" in room)) throw new Error("missing drawn room");
     expect(room.drawn({ w: 844, h: 228 })).toContain('width="844" height="228"');
@@ -46,7 +43,7 @@ describe("inside SCP-3125's room", () => {
 
   it("uses the hand for the boss key and keeps the whole cast within the figure budget", () => {
     expect(figureOf(look.figureArt("beast_a3_scp_3125"))).toBe("scp_3125");
-    for (const name of ["scp_3125", "portal", "spider", "door", "terminal"]) {
+    for (const name of ["scp_3125", "portal", "spider", "terminal"]) {
       const { root } = cast(look.figureArt(`beast_a3_${name}`));
       let vertices = 0, groups = 0;
       root.traverse(o => {
@@ -63,7 +60,7 @@ describe("inside SCP-3125's room", () => {
     }
   });
 
-  it("lays its field over the room while its part stands there, and none over the spiders'", () => {
+  it("lays its field over the room while it stands there, and none over its limbs", () => {
     const { scp3125, spider } = BOSSES_LATER.enemies;
     const stands = (enemy: string, kind: "fighter" | "down") => fieldOf({ figures: [{ id: "e1", art: stanced(look.figureArt(enemy), "thins"), faces: "left", feet: { x: 500, y: 400 }, height: 300, weight: "medium", kind, dark: false }] });
     expect(stands(scp3125, "fighter")).toMatchObject({ x: 500, h: 300 });
@@ -107,7 +104,7 @@ describe("inside SCP-3125's room", () => {
 
   // 2026-12-24, as asked: "they should all attack at once". Regression: they stood in a line behind the first, each smaller than
   // the one before it, as if waiting to be let through.
-  it("stands the spiders in two ranks, the first, third and fifth large in front and the others a step behind in the gaps, each over its own plate", () => {
+  it("stands its limbs in two ranks, the first, third and fifth large in front and the others a step behind in the gaps, each over its own plate", () => {
     for (const size of ROOMS) for (const star of [true, false]) {
       const { spiders, of } = script(size, { star, came: star ? 4 : 5 }), where = `${size.w} by ${size.h}, ${star ? "the star open" : "the star shut"}`;
       const front = spiders.filter((_, k) => k % 2 === 0).map(of), back = spiders.filter((_, k) => k % 2 === 1).map(of);
@@ -155,7 +152,7 @@ describe("inside SCP-3125's room", () => {
     expect(depth("enemy/beast_a3_portal", 1.15).near, "the star, as small as it stands on a phone").toBeLessThan(back.far);
   });
 
-  it("keeps the tear behind the row, the laptop clear at the front and every spider over its own plate", () => {
+  it("keeps the tear behind the row, the laptop clear at the front and every limb over its own plate", () => {
     const sizes = [{ w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }, ...PHONE_SIZES, PHONE_NARROW, PHONE_SHORT];
     for (const size of sizes) for (const count of [1, 2, 3, 4, 5]) {
       const { l, onPhone, phone, roster, spiders, terminal, portal, id } = lastRow(size, count);
@@ -195,7 +192,7 @@ describe("inside SCP-3125's room", () => {
   });
 
   // Regression (seen in the room, 2026-12-24): five lines on a phone are 45 to 48 px wide each, and "145/145" was cut to "145/1".
-  it("writes every spider's numbers inside its own line on a phone, and what a card held would make of them", () => {
+  it("writes every limb's numbers inside its own line on a phone, and what a card held would make of them", () => {
     const wide = (words: string, px: number) => widthOf(words, px, "loud", 0);
     for (const size of [{ w: 844, h: 390 }, { w: 667, h: 331 }, { w: 712, h: 300 }]) {
       const { l, spiders } = lastRow(size, 5);

@@ -154,9 +154,8 @@ export const hints: Hints = {
     beast_a3_scp_2317: "It breaks as many bars as it pushes, and the rest stay up, so put up more than this turn asks for. It pushes 3 harder each turn: break the Doorman early, since the door that takes him has to hold them both.",
     beast_a3_gate_fire: "He burns the last card you play each turn and hits harder by the biggest number on it. Play your large cards first and end on a small one you can do without. Play nothing, and he takes the largest from your hand.",
     beast_a3_scp_3125: "Each card you play costs you another from your hand and gives 2 Block. Of a hand of five you will play three, so start with the one you need most.",
-    beast_a3_spider: "Every one that is loose hits you, every turn. You need not shut them all in: hold out until the terminal is done. A Hundred Days takes one, whatever the bars.",
-    beast_a3_door: "You go in at full health, so your deck decides it. Once its part is shut in, what comes through hits you hard for five turns, so you need Block as much as Fright. Lose in there, and you lose the night you have already won.",
-    beast_a3_terminal: "Nothing you play reaches it. Let it work: when it asks for permission, the spiders are gone.",
+    beast_a3_spider: "Every one that is loose hits you, every turn. You need not shut them all in: hold out until the terminal is done. A cage that bursts costs whoever gets out its next move, so a full cage with no bars still buys you a turn.",
+    beast_a3_terminal: "Nothing you play reaches it. Let it work: when it asks for permission, they are as good as gone.",
     beast_a3_portal: "Something comes through it as your next turn starts, and the first one hits you as that turn ends. An empty cage keeps its bars, so put some up now.",
   },
   pairs: {

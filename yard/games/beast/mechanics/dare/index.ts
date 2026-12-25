@@ -42,7 +42,7 @@
 import type { Amount, CardDef, CardId, CardOpTextAt, CardUid, CountDef, EncSim, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RelicDef, RelicId, Words } from "../../../../packages/core/src/index.ts";
 import { caseDef, dealHit, emitMech, gainGold, isLastAct, moneyWord } from "../../../../packages/core/src/index.ts";
 import { trophyId } from "../../content/keys.ts";
-import type { CardData, DareCardEv, DareRun, DareState, OpenDare, TrophyKey, TurnMark, Verdict } from "../types.ts";
+import type { CardData, DareCardEv, DareRun, DareState, OpenDare, TrophyKey, TurnMark, Verdict, CageState } from "../types.ts";
 import { CAGE, DARE, DARE_CARD_EVS, turnMarks } from "../types.ts";
 import { endForecast, handAtEnd, mostAtDoor, panicNow } from "../cage/words.ts";
 import { plainSaid } from "../cage/plain.ts";
@@ -138,9 +138,13 @@ function pay(es: EncSim, d: DareState, x: OpenDare): void {
   d.paid = (d.paid ?? 0) + x.pays;
 }
 
-/** Whether this fight is the run's last: the last act's boss, whose close wins the run, so no fight comes after it (core rule 102). */
+/**
+ * Whether this fight is the run's last: the last act's boss, whose close wins the run, so no fight comes after it (core rule
+ * 102). One that leads on to another (core `CaseDef.leadsOn`) is not: what he owes he owes there.
+ */
 export function lastFight(es: EncSim): boolean {
-  return caseDef(es.game.content, es.enc.caseId).tier === "boss" && isLastAct(es.game, es.run);
+  const { tier, leadsOn } = caseDef(es.game.content, es.enc.caseId);
+  return tier === "boss" && isLastAct(es.game, es.run) && leadsOn === undefined;
 }
 
 /**
@@ -397,6 +401,8 @@ function judgedAt(es: EncSim, d: OpenDare): DareEnd {
 function landsNow(es: EncSim): NonNullable<DareView["lands"]> {
   const f = endForecast(es);
   if (f === null || f.press === "open" || f.heads === 0 || f.heads < es.enc.enemies.length) return "turn";
+  // The Doorman unlocks the first cell he is shut in, and the fight goes on.
+  if ((es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.gate?.stage === "one") return "turn";
   const last = lastFight(es);
   if (f.press === "shut") return last ? "never" : "fight";
   return f.hold === null ? "turn" : last ? "heldNever" : "heldFight";

@@ -910,18 +910,6 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     thump(s, 0.26, 74, 0.3, 1);
     for (const [at, f, peak] of [[0.26, 331, 0.9], [0.33, 248, 0.6], [0.72, 415, 0.45], [0.86, 292, 0.4]] as const) steel(s, at, s.vary(f, 0.04), 0.4, peak);
   }, 1),
-  // The door of SCP-3125's room opens by itself (client/room-door.ts): a bolt lets go inside it, a heavy leaf turns on a dry
-  // hinge, and what lights the room behind it is heard with it, five thin tones a step apart that do not settle.
-  "room.opens": fx(1900, -2, (s) => {
-    thump(s, 0, 82, 0.16, 0.9);
-    latch(s, 0.05, 0.7);
-    const hinge = s.osc("sawtooth", s.vary(92, 0.03), 0.16, 0.85, 61);
-    s.chain(hinge, s.filter("bandpass", 620, 5, { to: 410, at: 0.16, until: 1 }), s.swell(0.16, 0.08, 0.55, 0.2, 0.7));
-    for (let i = 0; i < 5; i++) {
-      const tone = s.osc("triangle", 1244 * 2 ** (i * 0.2) * (1 + 0.004 * i), 0.3 + 0.09 * i, 1.4 - 0.09 * i);
-      s.chain(tone, s.swell(0.3 + 0.09 * i, 0.35, 0.45, 0.5, 0.17));
-    }
-  }, 1),
   // He goes into its light: four of his steps, further off each time, and the five tones of the room swell till they are all
   // there is.
   "room.takes": fx(1300, -1, (s) => {
@@ -932,14 +920,45 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     }
     swish(s, 0.25, 0.8, 600, 5200, 0.5);
   }, 1),
-  // He walks away from the open door: four of his steps on the yard's floor, each further off, and nothing after them.
-  "room.left": fx(1250, -3, (s) => {
-    for (let i = 0; i < 4; i++) {
-      const at = 0.02 + i * 0.33;
-      thump(s, at, 70 - 3 * i, 0.17, 0.95 - 0.2 * i);
-      s.footfall(at + 0.012, 0.5 - 0.11 * i, 720 - 110 * i);
+  // The Site's front door goes to, two leaves as high as a house pushed by hand (client/film/shots.ts `SHUTS`): dry hinges that
+  // groan lower as they come up to speed, the leaves' feet over the wet floor, his soles that slip.
+  "front.goes": fx(2050, -5, (s) => {
+    for (const [f, to, at, peak] of [[58, 41, 0, 0.8], [87, 66, 0.12, 0.45], [131, 92, 0.3, 0.25]] as const) {
+      const o = s.osc("sawtooth", s.vary(f, 0.02), at, 1.95 - at, to);
+      s.chain(o, s.filter("bandpass", 480, 3, { to: 300, at, until: 1.9 }), s.swell(at, 0.35, 1.2 - at, 0.35, peak));
     }
+    s.burst({ at: 0.1, dur: 1.85, type: "bandpass", freq: 260, to: 620, q: 0.8, attack: 1.3, peak: 0.55 });
+    s.grains({ at: 0.2, span: 1.7, count: 90, dur: [0.004, 0.014], freq: [300, 1400], q: 2, db: [-26, -13] });
+    for (const at of [0.42, 0.95, 1.4]) s.burst({ at, dur: 0.12, type: "bandpass", freq: s.vary(1500, 0.08), to: 1950, q: 9, attack: 0.02, peak: 0.28 });
   }, 1),
+  // They meet: steel as thick as a wall against steel as thick, under it the floor of the hall, and the hall gives it back. Then
+  // five bolts go home, one after another.
+  "front.meets": fx(3200, 5, (s) => {
+    thump(s, 0, 44, 0.62, 1);
+    thump(s, 0.018, 71, 0.4, 0.9);
+    thump(s, 0.034, 118, 0.2, 0.6);
+    for (const [at, f, long, peak] of [[0, 98, 2.6, 1], [0.012, 147, 2.1, 0.8], [0.02, 233, 1.5, 0.55], [0.03, 371, 1, 0.35]] as const) steel(s, at, f, long, peak);
+    s.burst({ at: 0, dur: 0.05, type: "highpass", freq: 1800, q: 0.7, attack: 0.0004, peak: 0.9 });
+    for (const [at, peak] of [[0.19, 0.4], [0.37, 0.24], [0.61, 0.13]] as const) s.burst({ at, dur: 0.5, type: "lowpass", freq: 640, to: 180, q: 0.7, attack: 0.03, peak });
+    s.grains({ at: 0.1, span: 0.7, count: 40, dur: [0.003, 0.009], freq: [900, 3800], q: 3, db: [-30, -16] });
+    for (let i = 0; i < 5; i++) { latch(s, 0.86 + i * 0.085, 0.34); thump(s, 0.87 + i * 0.085, 92, 0.06, 0.32); }
+  }, 1),
+  // One lamp of a hundred goes from green to red: its contact, and the board's own buzzer, once and short, with nothing after it.
+  "lamp.red": fx(560, -1, (s) => {
+    s.burst({ at: 0, dur: 0.008, type: "highpass", freq: 2600, q: 1, attack: 0.0003, peak: 0.9 });
+    s.modal(0, [{ f: 1480, decay: 0.03, amp: 0.5 }, { f: 3150, decay: 0.012, amp: 0.3 }]);
+    const o = s.osc("square", 233, 0.03, 0.4);
+    s.chain(o, s.filter("bandpass", 940, 1.6), s.swell(0.03, 0.004, 0.36, 0.05, 0.6));
+    const p = s.osc("square", 247, 0.03, 0.4);
+    s.chain(p, s.filter("bandpass", 1240, 2), s.swell(0.03, 0.004, 0.36, 0.05, 0.4));
+  }, 1),
+  // A torn cable throws sparks: a crack, a sputter that dies, and drops of metal on a wet floor.
+  "cable.sparks": fx(820, -9, (s) => {
+    s.burst({ at: 0, dur: 0.05, type: "highpass", freq: 2200, q: 0.7, attack: 0.0003, peak: 1 });
+    s.grains({ at: 0, span: 0.24, count: 46, dur: [0.001, 0.005], freq: [2400, 9000], q: 1.5, db: [-14, -2] });
+    s.chain(s.osc("sawtooth", 100, 0, 0.18, 96), s.filter("highpass", 900, 0.7), s.swell(0, 0.002, 0.1, 0.08, 0.4));
+    s.grains({ at: 0.34, span: 0.42, count: 14, dur: [0.004, 0.012], freq: [2600, 6200], q: 7, db: [-26, -15] });
+  }),
   // A cell set down in its place: the weight of it on the floor, and its frame settling.
   "cell.sits": fx(420, -5, (s) => {
     thump(s, 0, 62, 0.16);

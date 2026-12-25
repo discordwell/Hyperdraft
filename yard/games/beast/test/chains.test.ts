@@ -136,14 +136,12 @@ describe("the Doorman at the Chains", () => {
     expect(turns(s, 2).map((t) => t.lost)).toEqual([LOCK.regular, 14]);
   });
 
-  it("is over with one door that holds them both: SCP-3125's room stands open and SCP-2317 is gone", () => {
+  it("is won with one door that holds them both", () => {
     const both = ACT_THREE_THINGS.gate_chains.push + each;
     const s = set(second(), { him: true, bars: both });
     expect(text(s)).toContain("the door shuts on one");
     const r = ends(s);
-    expect(board(r.state)).toEqual([foeId("door")]);
-    expect(cageIn(r.state, game).inCage).toEqual([]);
-    expect(cageIn(r.state, game).cells.map((c) => [...c.kinds])).toEqual([[foeId("gate_one")], [HIM]]);
+    expect(r.state.run.lastEncounter?.result).toBe("victory");
     // One bar less, and he gets out while it stays.
     const short = ends(set(second(), { him: true, bars: both - 1 }));
     expect(board(short.state)).toEqual([HIM, IT]);

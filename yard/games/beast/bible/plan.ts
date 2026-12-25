@@ -212,8 +212,8 @@ export const plan: Plan = {
     // (content/act1, act2 and act3, joined in content/fights.ts). A4 r3, the act-one author: Act 1's ten kinds (the
     // three SCPs of its Hard rooms and SCP-1048's bear beside its six) and 28 rooms (the three Hard rooms beside the 25;
     // the probe's two Hard fights stay cases, never dealt). A4 r3, the act-three author: Act 3's nineteen kinds (the
-    // van, the tall thing and the fog gone; SCP-079, SCP-035 and SCP-682, the Doorman's two forms, SCP-3125's part, the
-    // spider entity, and the three figures that stand aside: the open door, the terminal and the portal) in its 17 rooms.
+    // van, the tall thing and the fog gone; SCP-079, SCP-035 and SCP-682, the Doorman's two forms, SCP-3125, one
+    // limb of it, and the two figures that stand aside: the terminal and the portal) in its 17 rooms and its two last fights.
     cards: DECIDED.cards - waitingCards.length,
     relics: DECIDED.relics - Object.keys(WAITING.trophies).length,
     statuses: 3,
@@ -225,13 +225,14 @@ export const plan: Plan = {
     // 2026-12-24, the small fry: ten numbers and SCP-6409's pins, and their twelve rooms.
     // 2026-12-24: and fourteen numbers more, one in Act 1, seven in Act 2 and six in Act 3.
     // 2026-12-24: and the Researcher, the Fox Breacher and SCP-4743 at Act 2's size, and three of Nine-Tailed Fox at Act 3's.
-    enemies: 8 + 10 + 16 + 19 + 2 + 2 + 3 + 1 + 11 + 14 + 6,
+    enemies: 8 + 10 + 16 + 18 + 2 + 2 + 3 + 1 + 11 + 14 + 6,
     // 2026-12-22: Act 1's 30, a run's first fight being one small thing at a time (two rooms more).
     // 2026-12-22: and the rooms one hand long (content/one-hand.ts): two with a case an act, Room for One More in two acts, the lift in two and the
     // Copy Room in one.
     // 2026-12-24: and the bosses an act has besides its first: SCP-939 and SCP-2006 in Act 1, SCP-1471 and SCP-3199 in Act 2, the front gate's two other ways in Act 3.
+    // 2026-12-25: and SCP-3125's two fights, which were one with the Doorman's.
     // 2026-12-24: and the three no map deals, where the wiki's examples are played.
-    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 2 + 2 + 2 + 12 + 3,
+    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 2 + 2 + 2 + 12 + 3 + 2,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.

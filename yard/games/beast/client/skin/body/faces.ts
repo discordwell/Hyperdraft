@@ -63,7 +63,6 @@ const OF: Readonly<Partial<Record<MotionName, readonly [wind: Mouth | null, blow
   wipes: ["oh", "oh", "grin"],
   falls: ["oh", "clenched", "small"],
   // No grin at that door, nor as he goes from it.
-  walksOff: ["small", "small", "small"],
 };
 /** The mouth he is to make, for as much as that is one: what a blow, a fright and his fear say goes before what he does. */
 export function mouthOf(does: Does, hitFor: number | null): Readonly<Record<Mouth, number>> {

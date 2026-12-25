@@ -28,7 +28,7 @@ import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { mapGlyphs, opened } from "./grid.tsx";
 import { ON_HARD, hardLine } from "./hard.ts";
-import { INTRO } from "./intro.ts";
+import { INTRO } from "./intro.tsx";
 import { nextPictures } from "./next.ts";
 import { storySince } from "./seam.ts";
 import { goesOn, runSaid } from "./ran.tsx";

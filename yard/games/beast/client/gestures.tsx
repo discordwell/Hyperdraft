@@ -40,7 +40,7 @@ const takenUp = (key: string): ReturnType<Gestures<Shape>> => ({ kind: "click", 
 export const gestures: Gestures<Shape> = (l, o) => {
   const a = l.action;
   if (a.t === "play") return { kind: "drag", from: handCard(a.card as unknown as number), to: sel.drop(a.target === null ? DROP.stage : DROP.thing(a.target as unknown as number)) };
-  if (a.t === "endTurn") return { kind: "click", at: sel.control(a.payload === "hold" ? CONTROL.holdDoor : a.payload === "enter" ? CONTROL.goIn : CONTROL.endTurn) };
+  if (a.t === "endTurn") return { kind: "click", at: sel.control(a.payload === "hold" ? CONTROL.holdDoor : CONTROL.endTurn) };
   if (a.t === "removeCard" || a.t === "upgrade" || a.t === "copyCard") {
     const uid = firstLike(o, a.card as unknown as number), key = `${a.t}:${uid}` as ActionKey;
     return o.screen.view === "fence" ? { kind: "click", at: sel.action(key), via: [sel.control(TAKE_OUT.open), sel.control(TAKE_OUT.pick(uid))] } : takenUp(key);

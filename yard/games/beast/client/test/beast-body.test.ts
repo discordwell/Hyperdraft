@@ -35,7 +35,7 @@ import { hopAt, thuds } from "../skin/thud.ts";
 
 const act = (name: string, at: number, began: number, of: number): Act => ({ name, began, at, to: { across: 1.6, up: 0, tall: 0.7 }, blows: { landed: at >= 0.5 ? of : 0, of, next: 0 } });
 /** The act that has each of his motions. */
-const OWN: Partial<Record<MotionName, string>> = { falls: FALLS, sits: SITS_THERE, thumb: THUMB, rears: REARS, chase: "act:chase", walksOff: "act:walks-off", leans: WON.won_leans, over_there: WON.won_there, wipes: WON.won_wipes, so_tall: WON.won_tall, counts: WON.won_3 };
+const OWN: Partial<Record<MotionName, string>> = { falls: FALLS, sits: SITS_THERE, thumb: THUMB, rears: REARS, chase: "act:chase", leans: WON.won_leans, over_there: WON.won_there, wipes: WON.won_wipes, so_tall: WON.won_tall, counts: WON.won_3 };
 const nameOf = (motion: MotionName): string => OWN[motion] ?? `beast_${keyOf(Object.keys(ACTS).find((key) => ACTS[key]!.motion === motion)!)}`;
 
 type P = readonly [number, number, number];

@@ -92,11 +92,11 @@ const find = (key: string, act: number, day: number, title: string, opening: Lin
 // ---- 4. The cast ---------------------------------------------------------------------------------------------------
 
 const cast: Bible["cast"] = [
-  { id: "player", name: "the Beast", role: "detective", want: "everything in the Site in a cell, with its days chalked on the door", fear: "a door left open behind him", voice: ["Right. Everybody back in."] },
+  { id: "player", name: "the Beast", role: "detective", want: "to win: a hundred days locked in, and nobody in the building quits before him", fear: "somebody who leaves on day ninety-nine", voice: ["Everybody back in!"] },
   // 2026-12-21, LN696, the owner: the Doorman is Act 3's boss, in the Porter's place, and the villain all night. LN709: he
   // is our own figure, a tall, formal hotel doorman in livery, with a corridor inside his coat and a door of his own. His keys stay `villain`.
   { id: "villain", name: "the Doorman", role: "villain", want: "every door open, and everything out through it ahead of him", fear: "a room with no door", voice: ["After you."] },
-  { id: "keeper", name: "Ruth", role: "ally", want: `to get through the night, and to see ${O5} answer for shutting her out`, fear: "being shut in a cell, by anyone", voice: ["Morning. Same rules as always. No boxes, no locks, and no counting."] },
+  { id: "keeper", name: "Ruth", role: "ally", want: `to get through the night, and to see ${O5} answer for shutting her out`, fear: "the day somebody tells him that there is no day one hundred", voice: ["Nothing. Good luck tomorrow."] },
   // 5.5: the biggest and oldest thing in the Site, and the one that carries the fear through every act (LN19).
   { id: "runner", name: "SCP-2662", role: "recurring", want: "to be as far from the Beast as the Site goes", fear: "the Beast, and a hundred days as his contestant", voice: ["Not him. Please, not him."] },
   // It is caged at Act 1's end, not gone: it asks after him through its door in Act 3.
@@ -127,11 +127,11 @@ const cast: Bible["cast"] = [
 // ---- 3. The facts every run must see, each boss's reasons and the ties ---------------------------------------------
 
 const facts: Bible["facts"] = [
-  { id: "hook.cell", says: "The Beast's cell has no lock: he stays in because he likes it there, and he is one day short of a hundred." },
+  { id: "hook.cell", says: "The Beast thinks he is on day ninety-nine of a hundred-day challenge, and that everybody else in the building is in it too. There is no day one hundred." },
   { id: "hook.doors", says: "On his ninety-ninth night the Doorman held his door open, and every door in the Site opened.", harm: { by: "villain", to: "player" } },
-  { id: "hook.want", says: "The Beast will put everything in the Site back in a cell rather than leave." },
-  { id: "frame.camera", says: "The camera is his own: his page in the Site's book says to keep a camera on him at all times, so he took it off the wall and brought it." },
-  { id: "frame.watched", says: "Everyone left in the Site is watching his camera tonight, and Ruth has been on it all night." },
+  { id: "hook.want", says: "Whoever leaves now loses, so the Beast puts everybody back, for their own good." },
+  { id: "frame.camera", says: "He films all of it for his video, with a camera he took off the wall." },
+  { id: "frame.watched", says: "Ruth studies him: she follows him with her binder and writes down what he does, because tonight he is doing what the whole Site cannot." },
   { id: "fear.runs", says: "The biggest thing in the Site runs from the Beast, up every stair ahead of him." },
   { id: "fear.yard", says: "Everything in the yard hears his voice and runs for the gate." },
   { id: "villain.first", says: "Told \"after you\", the Doorman goes first. The Beast told him, and he has been ahead ever since." },
@@ -148,7 +148,8 @@ const facts: Bible["facts"] = [
   // The last boss (LN196). Its page is the turn: the first thing nothing explains. The Doorman's open doors are the tie.
   { id: "boss-3.page", says: "One page of the Site's book has a number where its name should be, SCP-3125, and tells only of a room: nothing learned in that room is to leave it." },
   { id: "boss-3.tie", says: "The Doorman's open doors took the lock off that room, the one place it was safe to know about it, so whoever walks out of it now walks out remembering.", tie: { from: "boss-3", to: "villain", how: "serves" } },
-  { id: "boss-3.comes", says: "It comes for whoever knows what it looks like and for anyone who thinks as they do, and Ruth has studied how the Beast thinks for six years.", harm: { by: "boss-3", to: "keeper" } },
+  { id: "boss-3.comes", says: "It comes for whoever has seen it, and to look after its cell is Ruth's own work.", harm: { by: "boss-3", to: "keeper" } },
+  { id: "boss-3.sees", says: "If you can see SCP-3125, it can see you." },
   { id: "villain.gate", says: "The Doorman holds the front gate open, and everything loose is making for it." },
   { id: "villain.left", says: "Everything still loose in the Site is at the gate, and the hard rooms the Beast left behind are in the fight." },
   { id: "villain.stakes", says: "The town is at the bottom of the hill, and Ruth's street is the first one." },
@@ -157,34 +158,52 @@ const facts: Bible["facts"] = [
 // ---- 7.1 Act 1, the Deep Cells --------------------------------------------------------------------------------------
 
 const act1: Scene[] = [
-  // 8: the intro is three pictures. These are the first two; the call is the third. In the first a small camera sits on
-  // a bracket in the corner of his cell, and he talks up at it. His page, with its camera rule, is in Ruth's binder.
-  // Each picture holds two lines (content/intro.ts; the shell's intro screen is a picture and a line or two). Ruth says
-  // her line under her own name where she is first shown, and his count is in his first line (A1 r1, 2026-12-17: asks
-  // T7-ruth-cold, T7-intro-lines).
+  // The story told anew (2026-12-25, S/script-2). His words: "More like Beast is locked up and Ruth is researching him (as far
+  // as he is concerned he is doing a challenge video and Ruth is just someone he knows)". A run opens on two pictures.
   {
-    key: "a1-intro", act: 1, day: 0, slot: "intro", title: "Ninety-Nine", fight: false,
-    meets: meet(["player", "player"], ["keeper", "keeper"], ["villain", "villain"]),
-    objects: ["obj.hook", "obj.book", "obj.camera"], states: ["hook.cell", "hook.doors"],
+    key: "a1-day-99", act: 1, day: 0, slot: "intro", title: "Ninety-Nine", fight: false,
+    meets: meet(["player", "player"], ["keeper", "player"]),
+    objects: ["obj.hook", "obj.book", "obj.camera"], states: ["hook.cell"],
     lines: [
-      host("Hi, everybody! I'm the Beast, and this is day ninety-nine in a cell with no lock. I've never once wanted to leave it.", { when: "up at the camera in the corner of his cell" }),
-      say("keeper", "Morning. Same rules as always. No boxes, no locks, and no counting."),
-      // 2026-12-23, the coordinator: "The opening: the Doorman says 'After you.', the Beast says 'No, after you.', and the
-      // Doorman walks off ahead. That is all of it".
-      say("villain", "After you.", { when: "that night, holding the Beast's own door open" }),
-      host("No, after you."),
+      host("Day ninety-nine locked in a top-secret facility! One more day and I win!", { when: "up at the camera in the corner of his cell" }),
+      say("keeper", "Win what?", { when: "at the door, with his breakfast" }),
+      host("That's Ruth! She works here!"),
     ],
   },
   {
-    // 8, the third picture: the Doorman walks away up the block and holds one more door; a man in a grey suit steps out of
-    // it, his face hard to make out. In the front, the Beast's hand lifts the camera off its bracket. The Doorman went
-    // first, and the picture shows it. (A4 r3: the Grey Man, LN701.)
-    key: "a1-call", act: 1, day: 0.5, slot: "call", title: "After You", fight: false,
-    meets: meet(["boss-1", "boss-1"]), names: { people: ["villain"], objects: ["obj.camera"] },
-    states: ["boss-1.tie", "hook.want", "villain.first", "frame.camera"],
+    // The Doorman holds his cell door, everybody runs, and a boot comes down on his camera.
+    key: "a1-open", act: 1, day: 0.5, slot: "call", title: "After You", fight: false,
+    meets: meet(["villain", "villain"]), names: { objects: ["obj.camera"] },
+    states: ["hook.doors", "hook.want", "villain.first", "boss-1.tie", "frame.camera"],
     lines: [
-      say("boss-1", "Don't mind me.", { when: "stepping out of the door the Doorman is holding" }),
-      host("I had one day to go! Right. Everybody back in.", { when: "into the camera, in his fist" }),
+      say("villain", "After you.", { when: "holding the door of his cell" }),
+      host("No, after you!"),
+      host("Hey! You can't leave! There's one day left! Everybody back in!"),
+    ],
+  },
+  {
+    // After the first room, before the plan of the floor is seen for the first time: it is hers.
+    key: "a1-plan", act: 1, day: 1.5, slot: "office", title: "The Plan of the Floor", fight: false,
+    meets: meet(["keeper", "keeper"]), states: ["frame.watched"],
+    lines: [
+      say("keeper", "You put them back."),
+      host("They quit! On day ninety-nine!"),
+      say("keeper", "There are about sixty more."),
+      host("SIXTY people quit?"),
+    ],
+  },
+  {
+    // On the way to the middle room, whichever it is. From here on he has a camera again.
+    key: "a1-camera", act: 1, day: 5.5, slot: "office", title: "Say Hi", fight: false,
+    names: { objects: ["obj.camera"] },
+    lines: [
+      host("We're back, everybody! Say hi, Ruth!"),
+      // 2026-12-25, BRIEF 5.167, the owner's words: "Ruth, Antimemetics. It's my first day."
+      say("keeper", "Ruth, Antimemetics. It's my first day."),
+      // 2026-12-25, BRIEF 5.167, the owner's words: "No it isn't. Why do you all say that, anyways?"
+      host("No it isn't. Why do you all say that, anyways?"),
+      // 2026-12-25, BRIEF 5.167, the owner's words: "Sorry. Inside joke/occupational hazard, I guess."
+      say("keeper", "Sorry. Inside joke. Occupational hazard, I guess."),
     ],
   },
   // Act 1's cold opens: a run sees one. Each is the first fight, on his own block, before there is a plan to choose on.
@@ -241,16 +260,16 @@ const act1: Scene[] = [
     close: host("SCP-2006 is in its cell."),
   },
   {
-    // 8: the picture is the Beast chalking one mark on the Grey Man's door, his camera set on top of the cage, and Ruth
-    // crossing a class out on his page. Beyond them the stair door stands open, and something enormous, all grey hide and
-    // eyes, is jammed in the stairwell, trying to get up it. The Doorman has been through already.
+    // Whichever boss it was is in the cage, Ruth sits on the floor with her pen, and he holds out the prize money to
+    // SCP-2662, which is stuck in the stairwell.
     key: "a1-close", act: 1, day: 13, slot: "cutscene", title: "Ninety-Nine to Go", fight: false,
     meets: meet(["runner", "runner"]), names: { people: ["boss-1", "villain"], objects: ["obj.hook", "obj.book"] }, states: ["fear.runs"],
     lines: [
-      host("That's day one. Ninety-nine to go."),
-      say("keeper", "Keter means it gets out. You keep putting things in."),
-      say("runner", "Not him. Please, not him.", { when: "jammed in the stairwell" }),
-      host("Wait! You haven't heard the prize!"),
+      say("runner", "I'm not joining anything.", { when: "stuck in the stairwell" }),
+      host("You haven't heard the prize!"),
+      say("runner", "What do I have to do?"),
+      host("Nothing! For a hundred days!"),
+      say("runner", "...Nothing?"),
     ],
   },
 
@@ -416,26 +435,36 @@ const act2: Scene[] = [
     close: host("Every SCP-3199 is in a cell, and there isn't an egg left on the floor."),
   },
   {
-    // 8: two pictures. The Beast holds a cell door open and Ruth steps out with the binder: it is the only door he ever
-    // opens, and no line says so. Then O5 is behind bars, and Ruth has the book open before her.
+    // He holds her cell's door open over her, a finger on his lips, and whoever was the boss stands in the cage behind.
     key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "The Only Door", fight: false,
-    names: { objects: ["obj.book"] }, states: ["rule.held", "rule.turned"],
+    states: ["rule.turned"],
     lines: [
-      say("keeper", "Thank you."),
-      host("Don't tell anyone."),
-      say("boss-2", `You can't hold me. I'm ${O5}.`),
-      say("keeper", `Anyone who has been near an anomaly is held for observation. It's your book, ${O5}.`),
+      host("How's it going?"),
+      say("keeper", "I'm not in the challenge."),
+      host("Oh! You're crew!"),
+      host("Don't tell the others.", { when: "whispering, the door in his hand" }),
     ],
   },
   {
-    // The same in a run that ended on SCP-1471 (2026-12-24), which says nothing: it stands behind him in every picture he takes.
-    key: "a2-close-1471", act: 2, day: 13, slot: "cutscene", title: "The Only Door", fight: false,
-    lines: [say("keeper", "Thank you."), host("Don't tell anyone."), say("keeper", "Is it still in your pictures?"), host("No. You are!")],
+    // The page after it, once O5 is in the cage: Ruth has the binder open before her.
+    key: "a2-close-book", act: 2, day: 13, slot: "cutscene", title: "Held for Observation", fight: false,
+    names: { objects: ["obj.book"] }, states: ["rule.held"],
+    lines: [
+      say("boss-2", "You can't keep me in here."),
+      say("keeper", "You've been near him. You're held for observation."),
+      say("boss-2", "Says who?"),
+      say("keeper", "You did."),
+    ],
   },
   {
-    // The same in a run that ended on SCP-3199 (2026-12-24).
-    key: "a2-close-3199", act: 2, day: 13, slot: "cutscene", title: "The Only Door", fight: false,
-    lines: [say("keeper", "Thank you."), host("Don't tell anyone."), say("keeper", "How many of them were there?"), host("One, when I came in.")],
+    // The same in a run that ended on SCP-1471, which stood behind him in every picture he took.
+    key: "a2-close-1471", act: 2, day: 13, slot: "cutscene", title: "Only the Old Ones", fight: false,
+    lines: [say("keeper", "Is it still in your pictures?"), host("Only the old ones! Smile!")],
+  },
+  {
+    // The same in a run that ended on SCP-3199.
+    key: "a2-close-3199", act: 2, day: 13, slot: "cutscene", title: "How Many", fight: false,
+    lines: [say("keeper", "How many of them were there?"), host("One, when I came in!")],
   },
 
   // Act 2's pool. No piece gives Ruth a line: she is held from the midpoint on, and a pool piece can stand on
@@ -493,23 +522,23 @@ const act2: Scene[] = [
 
 const act3: Scene[] = [
   {
-    // 8: the opening cutscene. The picture is the yard at night in the rain, the gate held open, the town's lights below,
-    // and everything in the yard running for the gate, looking back over its shoulder at the speakers.
+    // The yard at night in the rain: he stands on a van with a microphone, everybody runs for the gate, and the Doorman holds it.
     key: "a3-open", act: 3, day: 0, slot: "cutscene", title: "The Yard", fight: false,
     names: { people: ["villain"] }, states: ["villain.gate", "fear.yard"],
-    drawn: [{ what: "the smudge, larger, in the same corner of his picture", hint: { cover: "a dirty lens" } }],
     lines: [
-      host("Hello, everybody. This is the Beast. Please go back to your cells, and don't forget to subscribe.", { when: "on the yard's speakers" }),
-      say("villain", "Everyone's leaving. You could go too."),
+      say("villain", "After you. After you. After you, madam."),
+      host("Come back! You can all still win!", { when: "on the yard's loudspeakers" }),
+      say("keeper", "They've seen your videos.", { when: "they run faster" }),
     ],
   },
   {
-    // His block with every door shut and chalked, the Grey Man at the bars of his own, and the Beast right beside it.
-    key: "a3-home", act: 3, day: 0.7, slot: "office", title: "The Block, Full", fight: false,
-    drawn: [{ what: "the smudge in the corner of the picture", hint: { cover: "a dirty lens" } }],
+    // On the way to the middle room: from behind, the two of them on the edge of a roof, with a bucket of popcorn.
+    key: "a3-roof", act: 3, day: 5.5, slot: "office", title: "On the Roof", fight: false,
     lines: [
-      say("boss-1", "Is he gone?", { when: "very quietly, through its door" }),
-      host("No. I live here."),
+      host("Tomorrow I win! And then I go home!"),
+      say("keeper", "Beast..."),
+      host("What?"),
+      say("keeper", "Nothing. Good luck tomorrow."),
     ],
   },
   // Act 3's cold opens: a run sees one.
@@ -551,8 +580,8 @@ const act3: Scene[] = [
   ]),
   {
     // A4 r3, the act-three author (2026-12-21, LN696, LN697): the gate's fight is the Doorman's, in two forms, and then,
-    // if the Beast goes in after him, SCP-3125's room. Lines 0-2 play under the first form, 3 and 4 when he lets himself
-    // out, and 5 as he goes into the room. The script in the room is content/act3/script.ts.
+    // if the Beast goes on, SCP-3125's room. Lines 0-2 play under the first form, 3 and 4 when he lets himself
+    // out. The script in the room is content/act3/script.ts.
     key: "a3-boss", act: 3, day: 12, slot: "boss", title: "The Front Gate", fight: true,
     states: ["villain.left", "villain.stakes"],
     names: { people: ["villain", "boss-3"], objects: ["obj.camera"] },
@@ -564,38 +593,77 @@ const act3: Scene[] = [
       // 2026-12-21, LN696, the owner's words, exact (content/act3/script.ts UNLOCKED_SAYS is the same line).
       say("villain", "I am the key and guardian of the gate. Past, present, future, all are one in me.", { when: "the turn after he is shut in, unlocking his own cell" }),
       host("He's let himself out, and he isn't a doorman any more. Get the bars on him!"),
-      say("keeper", "If you're going in, I'm coming with you.", { when: "as he goes into SCP-3125's room" }),
     ],
     close: host("He's in a cage he can't open from the inside. The yard's empty, and the gate's shut."),
   },
+  // The owner's scene after the Doorman is content/act3/script.ts `AFTER_THE_DOORMAN`, letter for letter.
   {
-    // 8: the ending, a picture to each moment (content/act3 `ENDING_CHOICES`). The first three lines are LN197's: he holds his camera on the thing under the cage, every
-    // screen in the Site shows it, and it cannot make everybody forget it at once; it goes into the room by the
-    // gatehouse, the one room it was never in. The last picture is his own cell: the door open, the Doorman holding it,
-    // the camera back on its bracket, and the Beast on his bunk saying his count up at it; round it, every cell he shut
-    // this run (client/back_in.tsx, 2026-12-23).
-    // A4 r3, the act-three author (2026-12-21, LN697, LN715): line 4 is the first picture when he walked away from
-    // SCP-3125's room, in place of the first four; line 5 is shown when a spider entity is in a cell. content/act3 chooses.
-    // 2026-12-23, the coordinator: the opening shows who went first, so nothing here explains why he cannot refuse.
-    key: "a3-end", act: 3, day: 13, slot: "ending", title: "Day One", fight: false,
-    names: { people: ["villain", "keeper", "boss-3"], objects: ["obj.hook", "obj.book", "obj.camera"], facts: ["villain.first", "boss-3.comes"] },
+    // After "Enter with Ruth": the hatch lets one in at a time, and he is wider than one.
+    key: "a3-hatch", act: 3, day: 12.4, slot: "cutscene", title: "One at a Time", fight: false,
+    names: { people: ["boss-3"] }, states: ["boss-3.sees"],
     lines: [
-      host("Everybody, this is SCP-3125. It makes whoever sees it forget it. Let's see it manage all of you at once!", { when: "holding his camera on the cage" }),
-      say("boss-3", "Stop looking at me.", { when: "on every screen in the Site" }),
-      host("Congratulations! You're famous."),
-      host("It's small enough to carry now. I've shut it in the one room it's never been in.", { when: "at the room by the gatehouse, chalking its door" }),
-      host("I left that room's door open behind me. I can't remember why that matters.", { when: "walking back across the yard, past the room by the gatehouse" }),
-      host("This one's staying. It's the only thing out of that room anybody remembers.", { when: "at the door of a cell with a spider entity in it" }),
-      host("Come on. I'll walk you down.", { when: "at the gate, shut from the inside" }),
-      host("After you.", { when: "at the door of his own cell" }),
-      say("villain", "After you.", { when: "holding the cell door open, from the inside" }),
-      host("Oh, I'm not going anywhere."),
-      host("He's still waiting.", { when: "later, whispering" }),
-      say("keeper", "There's a word for the one that holds all the rest. I never thought I'd write it.", { when: "in the morning, writing on his page" }),
-      say("keeper", "Morning. Same rules as always. No boxes, no locks, and no counting."),
-      host("Day one.", { when: "up at the camera, back on its bracket" }),
+      say("keeper", "Breathe in. I'm right behind you."),
+      say("keeper", "And if you can see it, it can see you."),
+      host("Like a video call!"),
     ],
   },
+  {
+    // Between the two fights: walls and ceiling are gone, and what he has in the cage is one hand of it.
+    key: "a3-all-of-it", act: 3, day: 12.6, slot: "cutscene", title: "All of It", fight: false,
+    names: { people: ["boss-3"] },
+    lines: [
+      host("And that's everybody!"),
+      say("keeper", "That's a hand."),
+      host("Whose?"),
+      say("keeper", "Don't look up."),
+      host("HI!"),
+    ],
+  },
+  // The endings (content/act3 `ENDING` chooses): what became of SCP-3125, then the night, the morning and the last page, which
+  // every won run has.
+  {
+    key: "a3-end", act: 3, day: 13, slot: "ending", title: "Famous", fight: false,
+    names: { people: ["boss-3"], objects: ["obj.camera"] },
+    lines: [
+      host("Everybody, this is SCP-3125! Say hi!", { when: "holding his camera on the cage" }),
+      say("boss-3", "Stop looking at me.", { when: "on every screen in the yard" }),
+      host("Congratulations! You're famous!"),
+    ],
+  },
+  { key: "a3-end-kept", act: 3, day: 13, slot: "ending", title: "High Five", fight: false, lines: [host("High five!", { when: "with a limb of it in a cell" })] },
+  {
+    // After "Take the W": they stroll off, and in the hatch behind them are five dents, pushed out from the inside.
+    key: "a3-end-w", act: 3, day: 13, slot: "ending", title: "On Monday", fight: false,
+    lines: [say("keeper", "I'll do that one on Monday."), host("Monday's good!")],
+  },
+  {
+    key: "a3-end-inside", act: 3, day: 13.1, slot: "ending", title: "After You", fight: false,
+    names: { people: ["villain"], facts: ["villain.first"] },
+    lines: [say("villain", "After you, sir.", { when: "holding the cell door open, from the inside" }), host("Oh, I'm not going anywhere.")],
+  },
+  // Later that night, without a word: he looks at the sole of his sneaker, and there is wet grass on it, and a daisy.
+  { key: "a3-end-grass", act: 3, day: 13.2, slot: "ending", title: "A Daisy", fight: false, lines: [] },
+  {
+    // In the morning, only where an SCP he walked past was never shut in.
+    key: "a3-end-one-out", act: 3, day: 13.3, slot: "ending", title: "Part Two", fight: false,
+    lines: [say("keeper", "There's still one out there."), host("That's part two!")],
+  },
+  {
+    key: "a3-end-morning", act: 3, day: 13.3, slot: "ending", title: "Day One Hundred", fight: false,
+    names: { people: ["keeper"], objects: ["obj.hook"] },
+    lines: [
+      say("keeper", "Day one hundred. You did it."),
+      host("I went outside. It doesn't count."),
+      say("keeper", "Nobody would know."),
+      host("You would!"),
+    ],
+  },
+  {
+    key: "a3-end-page", act: 3, day: 13.4, slot: "ending", title: "His File", fight: false,
+    names: { objects: ["obj.book"] },
+    lines: [say("keeper", "Subject has returned to his cell. Nobody asked him to.", { when: "writing" })],
+  },
+  { key: "a3-day-one", act: 3, day: 13.5, slot: "ending", title: "Day One", fight: false, names: { objects: ["obj.camera"] }, lines: [host("Day one!", { when: "up at the camera, back on its bracket" })] },
 
   // Act 3's pool.
   fight("a3-fence", 3, 2, "Over the Fence", host("Two very tall men in yellow shirts have stepped over the fence like it's a garden wall, and they want to know if they can help me."), host("There's nothing tall left on the fence."),
@@ -684,8 +752,11 @@ export const story: Bible = {
   },
   strings: [
     // 8: the loss. One picture, the report and one line; the joke turns on him here and nowhere else.
-    { path: "loss/report", text: "Incident closed. The Beast is back in his cell, and this time it has a lock.", story: true },
-    { path: "loss/line", text: "Hey! Who locked this?", story: true },
+    // Act 2, the Rest page while Ruth is held: he has her binder, upside down.
+    { path: "rest/reading", text: "\"Subject is loud and cannot be reasoned with.\" Who's Subject?", story: true },
+    { path: "loss/report", text: "Incident closed. SCP-9538 is back in its cell.", story: true },
+    { path: "loss/line", text: "Who locked this? I want to talk to the producer!", story: true },
+    { path: "loss/ruth", text: "Subject wants to talk to the producer.", story: true },
     // 6.1: the plan's key, the game's own plain words for the kinds of stop (LN22). T7 sets the final words.
     { path: "plan/key/fight", text: "Fight", story: false },
     { path: "plan/key/hard-fight", text: "Hard fight", story: false },

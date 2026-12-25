@@ -60,7 +60,7 @@ import { plainSaid } from "./plain.ts";
 import { ringTip } from "./ring.ts";
 import { freeCards } from "./bag.ts";
 import { FREE_CARDS, bagRule } from "./bag-words.ts";
-import { FIELD_BLOCK, HEALS_FIRST, LOST_THERE } from "./room-words.ts";
+import { BEAST_MODE, BEAST_MODE_SAYS } from "./beast-mode.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import type { NoHouse } from "./house.ts";
@@ -1038,13 +1038,27 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     case "unlocked":
       // 2026-12-21, LN696: his line as he first gets out, the owner's exact words (content/act3/script.ts `UNLOCKED_SAYS`).
       return `He unlocks his own cell from the inside and says, "${UNLOCKED_SAYS}" Then he changes.`;
-    case "entered":
-      return `You go into SCP-3125's room, and ${castName("keeper")} comes in after you.`;
     case "script":
       // Each line is said in its own words as it plays (gate.ts `say`); this is the line where they cannot be.
       return "The script plays on.";
     case "derealized":
-      return n === 1 ? "The spider entity still loose fades out of this world." : `The ${numberWord(n)} spider entities still loose fade out of this world.`;
+      return n === 1 ? "The limb still loose fades out of this world." : `The ${numberWord(n)} limbs still loose fade out of this world.`;
+    // SCP-3125's second fight (2026-12-25; cage/gate.ts, field.ts, beast-mode.ts).
+    case "fieldUp":
+      return `SCP-3125's field grows: it now takes ${numberWord(n)} cards for each one you play.`;
+    case "fieldGone":
+      return "The antimemetic field is gone.";
+    case "beastMode":
+      return BEAST_MODE_SAYS;
+    case "replaced":
+      return `${BEAST_MODE}: you draw ${n === 1 ? "a card in its place" : `${numberWord(n)} in their place`}.`;
+    // The move it loses is the chassis's line, as a prize's is.
+    case "stunned":
+      return `${it} ${verb("is", "are")} stunned.`;
+    case "ruthComes":
+      return `${castName("keeper")} comes in and sits down at the terminal.`;
+    case "terminalWakes":
+      return "The terminal wakes up.";
     // A4 r3 (the integrator; cage/field.ts): the line the field's discard tells names the card (`fieldLine`); this is
     // the line where it cannot.
     case "field":
@@ -2042,7 +2056,7 @@ export function enemyOpText(ev: string, n: number): string {
       return "lays an egg, with half of itself in it";
     case "hatches":
       return "hatches";
-    // A4 r3 (the act-three author; LN711): a spider entity's Derealizing.
+    // A4 r3 (the act-three author; LN711): a limb's Derealizing.
     case "fade":
       // Asked for 2026-12-23: that it attacks no more, and is gone when the turn ends.
       return "attacks no more, and is gone when this turn ends";
@@ -2106,20 +2120,3 @@ export function scriptSaid(l: ScriptLine): string {
   const who = l.by === "terminal" ? "Claude" : l.by === "screen" ? "On the screen" : castName(l.by);
   return `${who}: ${l.text}`;
 }
-
-/**
- * The end-turn control's words at the open door of SCP-3125's room (cage/gate.ts `atDoor`): press walks away, `enter`
- * goes in, its price said before it is chosen (LN698: what the fight costs is read before entering).
- */
-export function gateEndName(payload: string): string {
-  return payload === "enter" ? `${ENTER_TIP.title}. ${ENTER_TIP.line}` : "End turn: walk away, and leave its door open";
-}
-
-/** Going in, as its control's hover says it: what it does, and under it what it gives, what the room asks and what a loss there costs. */
-export const ENTER_TIP = {
-  title: "End turn: go into SCP-3125's room",
-  line: `${cap(HEALS_FIRST)}. Each card you play there discards a random card from your hand and gives you ${FIELD_BLOCK} Block for it, until its part is shut in. Then five turns of what comes through. ${LOST_THERE}`,
-} as const;
-
-/** Why `enter` is refused: the room's door stands open only once the Doorman is in a cell for good. */
-export const ENTER_REFUSED = "the door of SCP-3125's room is not open: it opens once the Doorman is in a cell for good";

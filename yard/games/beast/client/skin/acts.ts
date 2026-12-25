@@ -242,7 +242,6 @@ const OWN: Readonly<Record<string, CardAct>> = {
   "act:counts-4": { motion: "counts", hand: "up_4", size: 1.25 },
   "act:counts-5": { motion: "counts", hand: "up_5", size: 1.25 },
   "act:rears": { motion: "rears", hand: "air_horn", size: 1.25 },
-  "act:walks-off": { motion: "walksOff" },
   "act:from-inside": { motion: "shout", stand: "home" },
 };
 /** A card that would take him somewhere, played while the cage stands over him (Switcheroo, 2026-12-24): he cries out from in there. */
@@ -253,8 +252,6 @@ export const FALLS = "act:falls";
 /** The door that wins the fight, and his thumb up to his camera after it (../last-door.ts; 2026-12-23, as asked). */
 export const DOOR_WINS = "act:door-wins";
 export const THUMB = "act:thumb";
-/** He leaves the open door of SCP-3125's room and walks out of the picture (../room-door.ts `WALKS_OFF`), and is not back before the page has turned. */
-export const LEAVES = "act:walks-off";
 /**
  * What he does into the lens as a fight is won, by the word its picture stands so in (foe-acts.ts `STANCES`; ../last-door.ts
  * `wonAct` says which). The thumb is a boss's (2026-12-23, as asked).

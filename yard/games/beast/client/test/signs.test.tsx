@@ -404,59 +404,27 @@ describe("a field's price of the next card", () => {
   });
 });
 
-describe("SCP-3125's room on the page", () => {
+describe("SCP-3125's second fight on the page", () => {
   const PHONE = [844, 390] as const, DESK = [1728, 934] as const;
-  /** The front gate with whoever leads it shut in `n` times over, then, past the open door, the turn ended `turns` times. */
-  function room(turns: number | null): FoeFight {
+  /** Its second fight, the turn ended `turns` times. */
+  function room(turns: number): FoeFight {
     const deck = Array.from({ length: 10 }, () => ({ card: kindId("duck"), upgraded: false, tier: 0 }));
-    let s = encounterState(pack, { caseId: BOSSES_LATER.cases.gate, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1);
-    const shut = () => {
+    let s = encounterState(pack, { caseId: BOSSES_LATER.cases.last[1], difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1);
+    for (let t = 0; t < turns; t++) {
       s = structuredClone(s);
-      if (s.screen.screen !== "encounter") throw new Error("no fight");
-      const { enc } = s.screen, first = enc.enemies[0]!, cage = (enc.mech as unknown as { cage: { inCage: number[]; bars: number } }).cage;
-      first.hp = 0;
-      [cage.inCage, cage.bars] = [[first.uid], 400];
-      s.run.hp = 70;
+      if (s.screen.screen === "encounter") s.screen.enc.player.block = 200;
       s = act(s, "endTurn:press", pack).state;
-    };
-    shut();
-    shut();
-    if (turns !== null) {
-      s = act(s, "endTurn:enter", pack).state;
-      shut();
-      for (let t = 0; t < turns; t++) {
-        s = structuredClone(s);
-        if (s.screen.screen === "encounter") s.screen.enc.player.block = 200;
-        s = act(s, "endTurn:press", pack).state;
-      }
     }
     return { game: pack, s, hand: [], things: [] };
   }
 
-  // Regression (2026-12-22): a phone drew END TURN alone at the open door, so the room could not be entered on one.
-  it("offers GO IN at the open door, on a phone as on the desk", () => {
-    for (const [w, h] of [DESK, PHONE]) {
-      const markup = page(room(null), null, w, h);
-      expect(markup.match(/data-control="go-in"/g), `${w} by ${h}`).toHaveLength(1);
-      expect(markup).toContain("GO IN");
-      // 2026-12-23, as asked: two choices of one size, each saying what it does, and the open door itself goes in when pressed.
-      expect(markup).toContain("WALK AWAY");
-      expect(markup).not.toContain("END TURN");
-      const [enter, leave, door] = ["go-in", "end-turn", "open-door"].map((c) => new RegExp(`<button[^>]*data-control="${c}"[^>]*>`).exec(markup)?.[0] ?? "");
-      const size = (b: string | undefined): readonly string[] => [...(b ?? "").matchAll(/[;"](width|height):([\d.]+px)/g)].map((x) => `${x[1]} ${x[2]}`);
-      expect(size(enter)).toHaveLength(2);
-      expect(size(leave)).toEqual(size(enter));
-      expect(door).toContain('data-action-key="endTurn:enter"');
-    }
-  });
-
   // 2026-12-24, as asked: they all attack at once, so over each of them stands its own hit and END TURN says the sum. On a
   // phone the chips under one of five covered the next, so the number stands over its head.
-  it("says over each spider the hit it brings as this turn ends, a fist as over anything that hits, and on END TURN what they take together", () => {
+  it("says over each limb the hit it brings as this turn ends, a fist as over anything that hits, and on END TURN what they take together", () => {
     for (const [w, h] of [DESK, PHONE]) {
       const f = room(5), markup = page(f, null, w, h);
       const chips = [...markup.matchAll(/<[a-z][^>]*data-chip-glyph="([a-z]+)"[^>]*>/gi)].flatMap(([tag, glyph]) => (/ data-chip-n="(\d+)"/.exec(tag) === null ? [] : [[glyph, Number(/ data-chip-n="(\d+)"/.exec(tag)![1])] as const]));
-      expect(chips, `${w} by ${h}`).toEqual([45, 40, 35, 30, 25].map((n) => ["hit", n]));
+      expect(chips.filter(([glyph]) => glyph === "hit"), `${w} by ${h}`).toEqual([45, 40, 35, 30, 25].map((n) => ["hit", n]));
       expect(turnOf(f.game, f.s)!.ends.map((o) => o.hits.total)).toEqual([45 + 40 + 35 + 30 + 25]);
       const under = markup.slice(markup.indexOf("data-end-under"));
       expect(under.slice(0, under.indexOf("</button>")).replace(/<[^>]*>/g, " "), `${w} by ${h}: on END TURN`).toMatch(/\D175\s+HEALTH/);

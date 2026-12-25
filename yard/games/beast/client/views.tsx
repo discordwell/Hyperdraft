@@ -79,7 +79,12 @@ import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, lastActOf, lastCaseOf, moreAhead } from "./behind.ts";
 import { bossOf } from "./boss-says.ts";
 import { namesOf } from "./cage.tsx";
-import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
+import { sentencesOf, speakerName } from "./dress.tsx";
+import { AfterTheDoorman } from "./after.tsx";
+import { FilmPages } from "./film/pages.tsx";
+import { pagesLookedAt } from "./story-starts.ts";
+import { ENTER, LEAVE } from "../mechanics/cage/gate.ts";
+import { CAGE } from "../mechanics/types.ts";
 import { CHALK, HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { Fight, Held, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
@@ -113,7 +118,7 @@ import { NEXT_BUTTON, NextMark, ON_PICTURE, STILL, STILL_ATTRS, STILL_BUTTON, St
 import { Storeroom } from "./storeroom.tsx";
 import { TraysIn, trayCards, traysOf, useLamps } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
-import { chapterAct, chapterHp, rowScenes, seamPictures } from "./seam.ts";
+import { beforePictures, chapterAct, chapterHp, rowScenes, seamPictures } from "./seam.ts";
 import { StripEnd } from "./black-bar.tsx";
 import { ASPECT, DrawerList, LIST, ListFace } from "./list.tsx";
 import { InHerHands, StudyCards, studyLay } from "./study.tsx";
@@ -1304,8 +1309,12 @@ export function Reading(props: { readonly w: number; readonly h: number; readonl
   const words = studyTip(props.n);
   const tip = useTip(words, { focusable: false });
   return (
-    <span {...tip} role="img" aria-label={words.title} data-reading="" style={{ width: props.w, height: props.h, flex: "none", borderRadius: "var(--radius-card)", overflow: "hidden", border: "var(--stroke) solid var(--line)", boxSizing: "border-box" }}>
+    <span {...tip} role="img" aria-label={`${words.title}. ${string("rest/reading")}`} data-reading="" style={{ position: "relative", width: props.w, height: props.h, flex: "none", borderRadius: "var(--radius-card)", overflow: "hidden", border: "var(--stroke) solid var(--line)", boxSizing: "border-box" }}>
       <Art artKey={ART.reading} w={props.w} h={props.h} fit="cover" />
+      {/* What he reads out, at the picture's foot. */}
+      <span data-words="story" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "14px 8px 5px", fontSize: Math.max(11, Math.round(props.h * 0.085)), lineHeight: 1.2, textAlign: "center", color: "#f6f1e6", background: "linear-gradient(to top, rgba(3,6,9,.94) 0, rgba(3,6,9,.8) 65%, rgba(3,6,9,0) 100%)" }}>
+        {string("rest/reading")}
+      </span>
     </span>
   );
 }
@@ -1395,10 +1404,11 @@ const CLOSE_SCENE = "a1-close";
  * telling's own. Regression (the looker-rules, T7 r2, 2026-12-11): the won ending said his first line alone over his
  * empty block, and dropped the close's exchange and its painting.
  */
+const string = (path: string): string => story.strings!.find((s) => s.path === path)!.text;
 export function endingLines(won: boolean): readonly Said[] {
   const him = speakerName("player");
   if (won) return (story.scenes.find((x) => x.key === CLOSE_SCENE)?.lines ?? []).map((l) => ({ by: speakerName(l.by), text: l.text }));
-  return [...["Incident closed.", "The Beast is back in his cell.", "This time it has a lock."].map((text) => ({ by: null, text })), { by: him, text: "Hey! Who locked this?" }];
+  return [...sentencesOf(string("loss/report")).map((text) => ({ by: null, text })), { by: him, text: string("loss/line") }, { by: speakerName("keeper"), text: string("loss/ruth") }];
 }
 
 /** What the won ending says it is, plainly, beside what he locked up: the run is over, and won. */
@@ -1436,33 +1446,6 @@ export type EndingPage = { readonly picture: string; readonly lines: readonly Sa
 const panelLines = (p: EndingPanel): readonly Said[] => p.lines.map((l) => ({ by: l.narrated === true ? speakerName("player") : l.name, text: l.says }));
 
 /**
- * An ending picture's lines as captions (dress.tsx `captionsOf`): each in CAPTION_WORDS with its speaker's name, its
- * speaker named on its first; at most CAPTION_LINES captions a page, whole lines together where they stand in one, and a
- * line carried to a new page named again there. The ending is a page of its own, so `screen.dress` holds its captions to
- * CAPTION_WORDS: Day One opens on a line of twenty words (bible a3-end).
- */
-export function pagesOfPicture(picture: string, lines: readonly Said[]): readonly EndingPage[] {
-  const pages: Said[][] = [];
-  let page: Said[] = [];
-  for (const l of lines) {
-    const caps = captionsOf(l.by ?? "", l.text).map((c, i): Said => ({ by: i === 0 ? l.by : null, text: c.text }));
-    if (page.length > 0 && page.length + caps.length > CAPTION_LINES) {
-      pages.push(page);
-      page = [];
-    }
-    for (const c of caps) {
-      if (page.length === CAPTION_LINES) {
-        pages.push(page);
-        page = [];
-      }
-      page.push(page.length === 0 ? { ...c, by: l.by } : c);
-    }
-  }
-  if (page.length > 0 || pages.length === 0) pages.push(page);
-  return pages.map((p) => ({ picture, lines: p }));
-}
-
-/**
  * The ending's pages, gone through as a scene's are (the slice's `scene`, from 0 at the step that ends the run); the last
  * stands. Won: the last act's ending as the observation gives it (core `OverView.ending`: Day One), each
  * picture its captions (`pagesOfPicture`); with none (the pack's one act), Act 1's close two lines a page as a scene says
@@ -1479,7 +1462,7 @@ export function endingPagesOf(o: (Pick<Observation, "screen"> & Pick<BeastObs, "
     return o !== null && o.block.length > 0 ? [report, { picture: ART.lost, lines: [] }] : [report];
   }
   const close = endingLines(true);
-  const told: EndingPage[] = over.ending.flatMap((p) => pagesOfPicture(p.panel, panelLines(p)));
+  const told: EndingPage[] = over.ending.map((p) => ({ picture: p.panel, lines: panelLines(p) }));
   for (let i = 0; over.ending.length === 0 && i < close.length; i += 2) told.push({ picture: ART.close(1), lines: close.slice(i, i + 2) });
   return [...told, { picture: ART.endCard, lines: [], card: true }];
 }
@@ -1633,6 +1616,27 @@ const CAPTION_HALF = 190;
 
 /** The letters of the ways on along an ending's foot, in px: his keys' own, and smaller where a window is too narrow for a row of them. */
 const WAYS_PX = [LOUD_FS.lg, 24, 21, 18, 15] as const;
+
+/** A won run's end: its story as the other pages tell theirs (film/pages.tsx), then his block with everybody in it, and the card that offers the next one. */
+function EndingPages(props: Dressed) {
+  const o = pageObs(props.model), pages = endingPagesOf(o), n = Math.min(props.model.scene, pages.length - 1);
+  const films = o?.screen.view === "over" && o.screen.result === "won" ? pages.findIndex((p) => p.picture === ART.endCard) : 0;
+  if (n >= films) return <Ending {...props} />;
+  const phone = props.box.form === "phone", small: CSSProperties = { opacity: 0.82, ...(phone ? { minHeight: 40, fontSize: 16, padding: "0 12px" } : {}) };
+  const on = (to?: number) => props.send({ kind: "local", msg: { t: "scene", ...(to === undefined ? {} : { to }) } });
+  return (
+    <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
+      <FilmPages
+        box={props.box}
+        pages={pages.slice(0, films)}
+        n={n}
+        onPress={() => on()}
+        aside={<TipButton words={{ title: "Skip", line: "To the last page." }} data-control="scene-skip" data-move-on="scene-skip" onClick={(e) => (e.stopPropagation(), on(films))} style={small}>SKIP</TipButton>}
+        go={<TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), on())} style={small}>CONTINUE</TipButton>}
+      />
+    </div>
+  );
+}
 
 function Ending(props: Dressed) {
   const phone = props.box.form === "phone";
@@ -1960,8 +1964,10 @@ export function scenePictures(o: Observation | null, seen?: readonly string[]): 
 export function scenesNow(m: Model): readonly ScenePicture[] {
   const shown = pageObs(m);
   const ids = (o: Observation | null): string => (o?.run.map?.scenes ?? []).map((x) => x.id).join("+");
+  const looked = pagesLookedAt(m.obs);
+  if (looked !== null) return looked;
   // G2 (the architect): an act's seam the last step told (seam.ts), before the scenes of the row it came to.
-  return [...seamPictures(m.seam), ...(ids(shown) === ids(m.obs) ? scenePictures(shown, m.history?.scenes) : [])];
+  return [...seamPictures(m.seam), ...beforePictures(m.before), ...(ids(shown) === ids(m.obs) ? scenePictures(shown, m.history?.scenes) : [])];
 }
 
 /**
@@ -1972,13 +1978,42 @@ export function scenesNow(m: Model): readonly ScenePicture[] {
  * picture, and on a slow line the page under it, the next act's first fight, was shown and pressed before the scene.
  */
 function SceneOver(props: Dressed) {
-  const m = props.model;
-  const pictures = scenesNow(m);
-  const n = Math.min(m.scene, pictures.length - 1);
-  const picture = pictures[n];
-  if (picture === undefined) return null;
-  const rect = storyOf(props.box);
-  return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} onSkip={() => props.send({ kind: "local", msg: { t: "scene", to: pictures.length } })} />;
+  const m = props.model, { box, send } = props, phone = box.form === "phone";
+  const pictures = scenesNow(m), n = Math.min(m.scene, pictures.length - 1);
+  const go = useRef<HTMLButtonElement>(null);
+  useEffect(() => go.current?.focus({ preventScroll: true }), [n]);
+  if (pictures.length === 0) return null;
+  const on = (to?: number) => send({ kind: "local", msg: { t: "scene", ...(to === undefined ? {} : { to }) } });
+  const small: CSSProperties = { opacity: 0.82, ...(phone ? { minHeight: 40, fontSize: 16, padding: "0 12px" } : {}) };
+  return (
+    <FilmPages
+      box={box}
+      pages={pictures.map((p) => ({ picture: p.picture ?? "", lines: p.lines }))}
+      n={n}
+      onPress={() => on()}
+      aside={
+        n < pictures.length - 1 ? (
+          <TipButton words={{ title: "Skip", line: "Leave the rest of the scene." }} data-control="scene-skip" data-move-on="scene-skip" onClick={(e) => (e.stopPropagation(), on(pictures.length))} style={small}>
+            SKIP
+          </TipButton>
+        ) : null
+      }
+      go={
+        <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: "" }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), on())} style={small}>
+          CONTINUE
+        </TipButton>
+      }
+    />
+  );
+}
+
+/** Whether the scene after the Doorman stands over the page (after.tsx): he is shut in for good, and the run waits for one of its two ways (core `RunView.onward`). */
+export const atTheScene = (m: Pick<Model, "obs">): boolean => m.obs?.screen.view === "board" && m.obs.run.onward !== undefined;
+
+function AfterOver(props: Dressed) {
+  const m = props.model, o = m.obs!;
+  const key = (way: string) => m.legal.find((l) => l.key === way)?.key ?? null;
+  return <AfterTheDoorman box={props.box} n={m.scene} facts={{ maxHp: o.run.maxHp, cards: o.run.deck.length, enter: key(`mech:${CAGE}:${ENTER}`), leave: key(`mech:${CAGE}:${LEAVE}`) }} send={props.send} />;
 }
 
 // ---- the pages ----------------------------------------------------------------------------------------------------------
@@ -2004,7 +2039,7 @@ export function route(m: Model): Route {
     case "over":
       return { view: "ending", ...(tapeNow(m) === null ? {} : { part: LOST_PART }) };
     default:
-      return { view: choiceParts(m).things.length > 0 ? "rest" : "run" };
+      return o?.run.onward !== undefined ? { view: "run", part: "onward" } : { view: choiceParts(m).things.length > 0 ? "rest" : "run" };
   }
 }
 
@@ -2079,6 +2114,8 @@ export function overOf(m: Model): "scene" | "rested" | null {
   const said = route(m).view === "run" || (typeof m.rest?.by === "object" && m.obs?.screen.view === "reward");
   if (m.rest !== null && !said && stays && !(scenes && acts)) return "rested";
   // An act's closing waits until what he did last in it is told. Regression (filmed, 2026-12-24): it covered the trophy he had just taken.
+  // The page before one of the last fights waits until the fight behind it is told to its end.
+  if (m.before != null && !cameTo(m)) return null;
   return scenes && ((m.seam ?? null) === null || cameTo(m) || m.told?.actOver === true) ? "scene" : null;
 }
 
@@ -2110,12 +2147,15 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
   const sceneView = at(SceneOver);
   const restedView = at(RestedOver);
+  const afterView = at(AfterOver);
   // One for the title and the page of contracts, so his picture goes on from the one to the other.
   const cover = at(Cover);
+  const OnThePlan = byForm(Run, PhoneRun);
   return {
     // The title as his video's cover (cover.tsx), and on the same page his sponsors' contracts, the first of a run on Hard.
     title: cover,
-    run: byForm(Run, PhoneRun),
+    // Between the Doorman's fight and SCP-3125's there is only the scene over the page (after.tsx), and nothing of a plan under it.
+    run: (p) => (pageObs(p.model)?.run.onward === undefined ? <OnThePlan {...p} /> : <div data-region="onward" style={{ position: "absolute", inset: 0, background: "var(--ground)" }} />),
     layer: layerOf,
     // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
     fight: (p) => {
@@ -2135,7 +2175,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     reward: inPlace(Reward, PhoneReward),
     rest: inPlace(RestPage, PhoneRest),
     services: { fence: inPlace(Shop, PhoneShop), study: inPlace(byWork(Study), byWork(PhoneStudy)) },
-    ending: at(Ending),
+    ending: at(EndingPages),
     deals: { ...DEALS_DRESS, Page: cover },
     // G2: past videos and the Site's book, opened from the cover (history.tsx).
     drawers: { [DRAWER.deck]: Deck, [DRAWER.map]: MapDrawer, [DRAWER.videos]: Videos, [DRAWER.book]: Book, [DRAWER.draw]: DrawDrawer, [DRAWER.discard]: DiscardDrawer },
@@ -2147,6 +2187,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     // A Rest the run went straight on from, over any page but the run's; then a scene the run plays now, until the
     // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
     over: (m) => {
+      if (atTheScene(m)) return { name: `after:${Math.min(4, m.scene + 1)}`, view: afterView, holds: true };
       const what = overOf(m);
       const holds = cameTo(m) ? { holds: true as const } : {};
       return what === "scene" ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView, ...holds } : what === "rested" ? { name: "rested", view: restedView, ...holds } : null;
