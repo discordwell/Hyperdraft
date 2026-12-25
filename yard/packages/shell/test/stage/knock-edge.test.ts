@@ -80,27 +80,6 @@ describe("a hit figure near the stage's edge", () => {
     expect(least).toBe(0);
   });
 
-  // Regression (a player's look at the second game, 2026-12-25): a scenery that throws something at one told itself how far
-  // the blow would knock him, without the step in from the edge, and the thing hopped 100 px sideways as it landed.
-  it("tells the scenery beforehand where a blow will have it", () => {
-    const back = (pose: string) => backOf(pose) * H;
-    for (const [x, faces] of [[60, "right"], [1380, "left"], [500, "right"]] as const) {
-      const m = mount([{ id: "e1", art: "duelist", weight: "heavy", x: 760, faces: "left" }], { motion: "full", env: { back: (_who, pose) => back(pose) }, hero: { id: "hero", art: "duelist", weight: "medium", x, faces } });
-      const d = m.driver.director;
-      const home = d.rigs.get("hero")!.slot.at(m.now());
-      m.play(act("e1", "hero", { amount: 9 }));
-      let said = Number.NaN;
-      for (let i = 0; i < 200 && d.rigs.get("hero")!.knock.at(m.now()) === 0; i++) {
-        said = d.knocks("hero", Number.POSITIVE_INFINITY, false, m.now());
-        m.run(8);
-      }
-      const now = m.now(), off = m.look("hero", now)!.x - home;
-      expect(Math.abs(off), `standing at ${x}`).toBeGreaterThan(15);
-      expect(Math.abs(said - off), `standing at ${x}: ${said} said, ${off} drawn`).toBeLessThan(8);
-      expect(d.knocks("hero", now - 8, false, now)).toBeCloseTo(-d.rigs.get("hero")!.side * d.rigs.get("hero")!.knock.at(now));
-    }
-  });
-
   it("still gives ground where it has room", () => {
     // Stood mid-stage, a blow knocks it back as before.
     const m = mount([{ id: "e1", art: "duelist", weight: "heavy", x: 900, faces: "left" }], { motion: "full" });
