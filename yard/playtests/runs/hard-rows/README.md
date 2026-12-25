@@ -11,6 +11,9 @@ One line a run, written by `yard/packages/sim/bin/play-build.ts` on the build in
 | `only-skating/beginner-4dd27c423.jsonl` | `--bot greedy --draft random --habits full-rest-hard-gift-pass` | 12 of 40 |
 | `harrow/strongest-d7f74b14e.jsonl` | `strongest`, `--draft own` | 9 of 20 |
 | `harrow/habits-d7f74b14e.jsonl` | `habits` | 12 of 20 |
+| `harrow/strongest-f7918c032.jsonl` | `strongest`, `--draft own` | 21 of 40 |
+| `harrow/habits-f7918c032.jsonl` | `habits` | 16 of 40 |
+| `harrow/first-f7918c032.jsonl` | `genre`: a first run by somebody who knows such games and has never seen this one | 4 of 40 |
 
 All on `--seeds confirm --from 0`, so run k of every file has the seed 2000003 + 7k and two files can be laid side by side.
 
