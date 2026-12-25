@@ -77,7 +77,7 @@ describe("the map", () => {
         for (const room of stops.filter((x) => x.kind === "vein")) {
           const s = onMap(act, n, (x) => x.kind !== "bench" && x.to.includes(room.id));
           if (s === null || !waysOn(s).includes(room.id)) continue;
-          const { name } = mapView(game, s.run)!.stops.find((x) => x.id === room.id)!, { screen } = took(s, `travel:${room.id}`).s;
+          const { name = "" } = mapView(game, s.run)!.stops.find((x) => x.id === room.id)!, { screen } = took(s, `travel:${room.id}`).s;
           expect([name, screen.screen === "encounter" && screen.enc.enemies.some((e) => name.includes(game.content.enemies[e.enemy]!.name))]).toEqual([name, true]);
           met++;
         }

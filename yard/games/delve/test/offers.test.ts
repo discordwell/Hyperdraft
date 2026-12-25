@@ -1,9 +1,9 @@
-// What a run is offered (KEPT.md, bugs 9 and 10; rulings 8, 10, 12, 47 and 51): the rewards after a fight, the stall's two shelves,
+// What a run is offered (KEPT.md, bugs 9, 10 and 39; rulings 8, 10, 12, 47 and 51): the rewards after a fight, the stall's two shelves,
 // and the keepsakes of the harder fights and the bosses.
 
 import { describe, expect, it } from "vitest";
 import type { GameState, MapStop, RelicId, RelicRarity, RngKey, RunState } from "../../../packages/core/src/index.ts";
-import { cloneState, fenceOnlyCards, makeMap, newRun, relicPool, rngKeys, rollCardOffer, rollFenceStock, rollRelics, seed, step } from "../../../packages/core/src/index.ts";
+import { cloneState, fenceOnlyCards, legalActions, makeMap, newRun, relicPool, rngKeys, rollCardOffer, rollFenceStock, rollRelics, seed, step } from "../../../packages/core/src/index.ts";
 import { EVENTS, betOf, givesOf } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { ROAD_POOL, RUN_POOL } from "../content/pool/skeleton.ts";
@@ -61,6 +61,19 @@ describe("a card offered", () => {
     const elsewhere = [...OFFERED.flatMap((o) => o.rewards.map((c) => c.card)), ...given, ...game.content.starterDeck, ...[...RUN_POOL.seeds, ...Object.values(RUN_POOL.partners).flat()].map(kindId)];
     expect(elsewhere.filter((card) => hers.has(card))).toEqual([]);
   });
+});
+
+// As asked, 2026-12-20: it stays open until she leaves. It closed by itself after the last thing the gold reached. A keepsake is bought, since a
+// card from her shelf would pay for one of the four.
+it("the Trader's stall stays open when nothing there is in reach any more, after a buy and after a card taken out", () => {
+  const fresh = newRun(game, { seed: seed(1), difficulty: "regular" }), stock = rollFenceStock(game, fresh.run);
+  for (const [t, gold] of [["buyRelic", Math.min(...stock.relics.map((r) => r.price))], ["removeCard", stock.removalPrice]] as const) {
+    const s = cloneState({ ...fresh, screen: { screen: "fence", stock } } as GameState);
+    s.run.gold = gold;
+    const pays = legalActions(game, s).find((l) => l.action.t === t)!, r = step(game, s, pays.action);
+    if (!r.ok) throw new Error(`${t} is refused`);
+    expect([t, r.state.run.gold, r.state.screen.screen, legalActions(game, r.state).map((l) => l.action.t)]).toEqual([t, 0, "fence", ["leaveFence"]]);
+  }
 });
 
 describe("a keepsake laid out", () => {

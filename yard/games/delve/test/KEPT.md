@@ -50,6 +50,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 36 | The odds the wiki gives for a run are the ones runs have. | 2026-12-24 | `wiki` "the plan of a run agrees" |
 | 37 | The takes of one sound are equally loud, and no music sinks away where it starts again. | 2026-12-23 | `audio/audio` "the takes of a sound are as loud", "no bed falls 10 dB" |
 | 38 | The map says who waits in each hard room, and he is who is met there. | 2026-12-23 | `stops` "says who waits in each hard room" |
+| 39 | The trader's stall stays open after the last thing the gold reaches, until she leaves. | 2026-12-20 | `offers` "the Trader's stall stays open" |
 
 ## Rulings
 
@@ -122,7 +123,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 8 | No reward holds a card of the first deck, and a boss offers rares alone. | promises 39 and 40 | `promises` "promise 39", "promise 40" |
 | 9 | The course has no top: each Set a Prop always adds its blocks. | promise 41 | `promises` "promise 41" |
 | 10 | A second level gained is worth at least as much as the first. | promise 4; 2026-12-12 | `promises` "promise 4:" |
-| 11 | The same start and the same presses give the same run. A step never changes what it was given. No card is lost, and there is always something to press. | 2026-12-08 | `game.soak` "the same start and the same presses", "every card, keepsake, foe"; `packages/core/test/engine/step` "never mutates the state it is given" |
+| 11 | The same start and the same presses give the same run. A step never changes what it was given. No card is lost, and there is always something to press. | 2026-12-08 | `game.soak` "the same start and the same presses", "every card, keepsake, foe"; `packages/core/test/steps` "%s, pressed at random" |
 | 12 | A saved run opens and goes on, one from before a change too. | 2026-12-22 | `game.soak` "every card, keepsake, foe" |
 | 13 | No run stands still, on Regular or on Hard, for a careless player or a strong one. | 2026-12-08 | `game.soak` "a careless player's runs"; bug 4 |
 | 14 | Nothing in the game is out of reach: every foe, event, boss, card and keepsake is met on some run, and every block of a dig that holds something can be dug out. | 2026-12-22 | `game.soak` "every card, keepsake, foe"; `stops` "lets her dig out every block" |

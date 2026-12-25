@@ -50,7 +50,7 @@ describe("the King", () => {
   // Regression (2026-12-23): in the dark the block said 14 and Work said that nothing would be lost.
   it("30: his staff on a block is in what Work says she will lose, in the Old Country's dark too", () => {
     const f = fight([{ ...HIM, move: "Blow" }], [], (es, c) => {
-      c.place = "hall";
+      Object.assign(c, { place: "hall" });
       c.foes![firstOf(es).uid]!.at = 2;
     }, { lit: false });
     expect(asShown(f).lost).toBeGreaterThan(0);
