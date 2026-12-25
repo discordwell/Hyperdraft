@@ -309,7 +309,7 @@ describe("the wiki", () => {
     expect(later("grab:a0:xf1.0")).toBeLessThan(later(`grab:a0:${air}`));
     const onBack = (way: string, foes: { hull: number }[]): number[] => press(board({ hand: [`churchOrgan${way}`], foes, crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1").things.filter((x) => x.kind === "crate").map((x) => x.n);
     const last = [{ hull: 2 * LAW.crate }], more = [...last, { hull: 100 }], all = [LAW.crate, LAW.crate, LAW.crate], stays = [{ hull: 100 }];
-    expect([onBack("", last), onBack("", more), onBack("", stays), onBack("+own", stays)]).toEqual([all, all, [], all]);
+    expect([onBack("", last), onBack("", more), onBack("", stays), onBack("+own", stays)]).toEqual([/* the last ship broke: her own came back, too */ [...all, LAW.crate], all, [], all]);
     const lost = (on: Record<string, string>, foes: object[]): number => 60 - (press(board({ hand: ["bootScraper+metal:8", "palm:9"], foes: [...foes, { hull: 60, pull: 5 }], on }), "strike:a0:f1").foes.at(-1)?.hull ?? 0);
     // Ram Head: how hard it hits is asked once, before the first ship.
     expect([lost({}, []), lost({ a1: "f1" }, []), lost({ a1: "f1" }, [{ hull: 1 }]), lost({ a1: "f2" }, [{ hull: 1 }])]).toEqual([8, 17, 16, 16]);

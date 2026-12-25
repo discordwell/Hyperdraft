@@ -80,15 +80,15 @@ export const PROOFS: Proofs = {
   },
   // ---- out of a fight and into the next ----------------------------------------------------------------------------------
   "containers-after": {
-    says: "yes", shows: "Of seven containers two lie in cubicles, two are held, one of them struck, one is thrown, one broken and one adrift as the fight ends: four are left, and in the next fight all have 7.",
+    says: "yes", shows: "Of seven containers two lie in cubicles, two are held, one of them struck, one is thrown in the last turn, one broken and one adrift as the fight ends: five are left, and in the next fight all have 7.",
     run: () => {
       const s = on({ hand: ["palm:9", "palm:9", "palm:9", "palm:9"], foes: [{ kind: "picket", hull: 2 * CRATE, acts: [shot(1, 4), shot(2, CRATE)] }], crates: 2, things: [{ kind: "crate", in: "a0", rib: 1 }, { kind: "crate", in: "a1", rib: 2 }, { kind: "crate", in: "a2" }, { kind: "crate", in: "a3" }, { kind: "crate" }] }), [, , dented, broken, , thrown] = s.things.map((x) => x.id) as string[];
       expect(crates(s)).toHaveLength(7);
       const struck = go(fighting(s, begun({ containers: 7 })), "f:end"), now = (struck.place as { fight: State }).fight;
       expect([thing(now, dented!)?.n, thing(now, broken!)]).toEqual([CRATE - 4, undefined]);
       const after = go({ ...struck, place: { ...struck.place, fight: { ...now, foes: now.foes.map((f) => ({ ...f, hull: CRATE })) } } as Place }, `f:throw:${thrown}:f1`, "f:end");
-      expect([after.place.at, after.containers]).toEqual(["chart", 4]);
-      expect(crates(nextFight(after))).toEqual([CRATE, CRATE, CRATE, CRATE]);
+      expect([after.place.at, after.containers]).toEqual(["chart", 5]);
+      expect(crates(nextFight(after))).toEqual([CRATE, CRATE, CRATE, CRATE, CRATE]);
     },
   },
   "wounds-next-fight": {

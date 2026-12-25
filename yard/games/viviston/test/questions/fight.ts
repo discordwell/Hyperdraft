@@ -549,12 +549,20 @@ export const PROOFS: Proofs = {
       expect([wrecks(end(s(30))), wrecks(press(end(s(9)), "throw:f1:f2"))]).toEqual([1, 1]);
     },
   },
-  "catcher-left-over": {
-    says: "no", shows: "A Catcher keeps a container thrown past it. The other ship broken, the fight is won with the Catcher whole, and that container is not among those paid. Caught first, it drops it, and a hand has it as the fight ends.",
+  "last-throw": {
+    says: "no", shows: "Three containers are thrown at two ships in one turn, the last of them breaks the last ship, and all are paid; the wreck thrown with them is not. One that was thrown a turn earlier is lost.",
     run: () => {
-      const s = on({ hand: ["palm:9", "palm:9", "palm:9", "palm:9"], foes: ["bumboat", still(9)], crates: 1, things: [{ kind: "crate", in: "a0" }], on: { a1: "f2" } }), { id } = s.things.at(-1)!, kept = press(s, `throw:${id}:f2`);
+      const s = on({ hand: palms(4, 9), foes: [still(CRATE), still(CRATE + 5)], crates: 1, things: [{ kind: "crate", in: "a0" }, { kind: "crate", in: "a1" }, { kind: "crate", in: "a2" }, { kind: "wreck", n: 3, in: "a3" }] }), [, a, b, c, wreck] = s.things.map((x) => x.id);
+      expect(pays(end(press(s, `throw:${wreck}:f1`, `throw:${a}:f2`, `throw:${b}:f1`, `throw:${c}:f2`)))).toEqual({ containers: 4, wrecks: [] });
+      expect(pays(end(press(end(press(s, `throw:${a}:f2`)), `throw:${b}:f1`, `throw:${c}:f2`))).containers).toBe(3);
+    },
+  },
+  "catcher-left-over": {
+    says: "no", shows: "A Catcher keeps a container thrown past it. The other ship broken a turn later, the fight is won with the Catcher whole, and that container is not among those paid. Caught first, it drops it, and a hand has it as the fight ends.",
+    run: () => {
+      const s = on({ hand: ["palm:9"], deck: palms(6, 9), foes: ["bumboat", still(9)], crates: 1, things: [{ kind: "crate", in: "a0" }] }), { id } = s.things.at(-1)!, kept = end(press(s, `throw:${id}:f2`));
       expect([hull(kept, "f2"), kept.foes[0]!.has.map((x) => x.id)]).toEqual([9, [id]]);
-      const won = end(kept), back = end(press(kept, "grab:a2:f1", `grab:a3:${id}`));
+      const [a, b, c] = kept.arms.map((x) => x.id), won = end(press(kept, `grab:${a}:f2`)), back = end(press(kept, `grab:${b}:f1`, `grab:${c}:${id}`, `grab:${a}:f2`));
       expect([won.foes.map((f) => f.kind), pays(won), pays(back).containers]).toEqual([["bumboat"], { containers: 1, wrecks: ["bosun"] }, 2]);
     },
   },

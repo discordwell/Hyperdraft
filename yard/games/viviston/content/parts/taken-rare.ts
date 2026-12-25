@@ -423,7 +423,7 @@ export const churchOrgan = part({
       }
       // What is left of one is made whole again; what broke is there anew.
       if (has(a, "churchOrgan", "own") || !c.foe(t.to)) for (const { id, n, pays } of flew.reverse()) {
-        const x = c.thing(id) ?? c.crate();
+        const x = c.thing(id) ?? c.crate({ for: id });
         c.grow(x, n - x.n);
         if (pays !== undefined) c.memo(x, "pays", pays);
         c.stow(x);
@@ -463,9 +463,9 @@ export const neverLetGo = part({
       if (a) begins(c, a, card);
     },
   },
-  own: { name: "Lashed Stack", grip: 5, text: "It begins with a container from each of your bays, all as one." },
+  /* its second sentence is asked for so, 2026-12-25 */ own: { name: "Lashed Stack", grip: 5, text: "It begins with a container from each of your bays, all as one. What isn't used up comes loose." },
   metal: { name: "Long Stowage", grip: 5, text: "Instead of a container it holds the wreck of the largest ship you have beaten. It does not pay." },
-  both: "Never tires on a container, wreck or missile. Begins each fight in your hands, holding a container from each of your bays and the wreck of the largest ship you have beaten, all as one. That wreck does not pay.",
+  both: "Never tires on a container, wreck or missile. Begins each fight holding a container from each bay and the wreck of the largest ship you have beaten, all as one. What isn't used up comes loose. The wreck does not pay.",
 });
 
 const isPerson = (id: string): boolean => id[0] === "q";

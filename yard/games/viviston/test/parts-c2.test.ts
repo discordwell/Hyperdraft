@@ -418,7 +418,8 @@ describe("Church Organ", () => {
   it("what is not needed stays on her back; what was comes back if the foe breaks; Recall: also if it does not", () => {
     const s = (way: string, hull: number): State => press(board({ hand: [`churchOrgan${way}`], foes: [{ hull }, {}], crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1");
     const alone = (way: string): number => back(press(board({ hand: [`churchOrgan${way}`], foes: [{ hull: 14 }], crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1"));
-    expect([alone(""), alone("+own")]).toEqual([3, 3]);
+    // That was the last ship: what the hand itself threw is hers again, too (asked for so, 2026-12-24).
+    expect([alone(""), alone("+own")]).toEqual([4, 4]);
     // The first breaks at 10 and 4 of a container are left over; the other two hit the second foe, and come back too.
     const broke = s("", 10);
     expect([hull(broke, "f2"), back(broke), broke.things.filter((x) => x.kind === "crate").map((x) => x.n)]).toEqual([100 - 14, 3, [7, 7, 7]]);
@@ -512,6 +513,6 @@ describe("grown both ways", () => {
     const gift = press(board({ hand: ["afterYou+both:2"], foes: [{}], crates: 1 }), "grab:a0:c0", "end", "use:a0:f1", "end", "end");
     expect(hull(gift, "f1")).toBe(93);
     const organ = press(board({ hand: ["churchOrgan+both:4", "palm"], foes: [{ hull: 21 }], crates: 5 }), "grab:a0:c0", "grab:a1:c1", "end", "throw:c0:f1");
-    expect([organ.foes.length, back(organ), arm(organ, "a1")?.on]).toEqual([0, 3, "c1"]);
+    expect([organ.foes.length, back(organ), arm(organ, "a1")?.on]).toEqual([0, 4, "c1"]);
   });
 });
