@@ -38,8 +38,9 @@ player stumbles over it. One line each, the most-met first.
 - On Hard The Crater could have Act 2's rule ("as soon as one is left, the next steps in", [hard-round-2.md](hard-round-2.md))
   once its links stop at two there: now nobody in it can hurt her from her third ride on, so she could sit.
 - At The Ditch and at Next in Line the test players hold back a landing that would clear the room, because it costs something.
-- One for the Wall, the plain fights of Act 3 and the Last Park want a question on Hard that every deck pays
-  ([hard-round-2.md](hard-round-2.md#what-is-still-missing)).
+- On Hard the Long Trench asks nothing of a deck that has about 18 Block on turn 1.
+- The frame at One for the Wall is still a present, and the fights that are dealt as she steps in tell the map nothing
+  ([hard-round-3.md](hard-round-3.md#what-is-still-missing)).
 - LAND says which trick High Five fixes, not that High Five itself then leaves the deck: only its card says that. It could fly off as the trick is stamped.
 - At Suet, RIDE ON pointed at shows next turn's line but the ring still says what lacks today: it could say how many pots that line would tip.
 - On a phone with seven foes at the Last Park the plates of what the debts ask touch each other; every number still reads.
