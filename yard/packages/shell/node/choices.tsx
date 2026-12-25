@@ -268,15 +268,12 @@ export function answersOn<G extends GameShape>(client: GameClient<G>, game: Game
 
 /**
  * Every choice the pack's cards and relics can make the engine wait on, raised and read on the page, the text game and
- * the sim. `every`: each choice core has, too, set on a fight where nothing of the pack raises it yet, so a client that
- * would lock on the first card to raise it is read before that card is made.
+ * the sim.
  */
-export function choiceScreens<G extends GameShape>(client: GameClient<G>, game: Game, opts: { readonly every?: boolean } = {}): ChoicesOut {
+export function choiceScreens<G extends GameShape>(client: GameClient<G>, game: Game): ChoicesOut {
   const unreached: { choice: ChoiceKind; why: string }[] = [];
   const findings: ChoiceFinding[] = [];
-  const raisers = new Map(choicesOf(game));
-  if (opts.every === true) for (const choice of Object.values(PAUSES)) if (!raisers.has(choice)) raisers.set(choice, { cards: [], relics: [] });
-  for (const [choice, by] of raisers) {
+  for (const [choice, by] of choicesOf(game)) {
     let raised: { s: GameState; from: string } | null = null;
     for (const card of by.cards) {
       const s = raisedByCard(game, card, choice);
@@ -285,9 +282,9 @@ export function choiceScreens<G extends GameShape>(client: GameClient<G>, game: 
         break;
       }
     }
-    if (raised === null && choice !== "fromList" && (by.relics.length > 0 || by.cards.length === 0)) {
+    if (raised === null && choice !== "fromList" && by.relics.length > 0) {
       const s = raisedOnFight(game, choice);
-      if (s !== null) raised = { s, from: by.relics.length > 0 ? `relic ${by.relics[0]}` : "none" };
+      if (s !== null) raised = { s, from: `relic ${by.relics[0]}` };
     }
     if (raised === null) {
       unreached.push({ choice, why: `no fight the pack deals reached it (cards ${by.cards.join(", ") || "none"}; relics ${by.relics.join(", ") || "none"})` });

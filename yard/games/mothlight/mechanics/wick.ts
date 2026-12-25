@@ -659,9 +659,9 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     },
     carried(game, run, fight) {
       const lit = fight?.s?.lit ?? run.lit;
-      const lantern = fight !== undefined ? `${lit} ${lit === 1 ? "light" : "lights"} in your lantern` : `lantern lit: next fight starts with ${flameOf(lit, game)} Flame`;
+      const lantern = fight !== undefined ? `${lit} ${lit === 1 ? "light" : "lights"} in your lantern` : `lantern lit: ${flameOf(lit, game)} Flame for you in the next fight`;
       const ahead = carriedWords(run, fight === undefined ? null : atBeacon(fight.es) ? "beacon" : "before", game);
-      return [...(lit === 0 || ahead.some((said) => /^next fight: .*you start with \d+ Flame/.test(said)) ? [] : [lantern]), ...ahead].join("; ") || null;
+      return [...(lit === 0 || ahead.some((said) => /^next fight: .*\d+ Flame for you/.test(said)) ? [] : [lantern]), ...ahead].join("; ") || null;
     },
     settle(sim, run, after) {
       return after === "rest" ? litByRest(sim.game, sim.state.run, run) : run;

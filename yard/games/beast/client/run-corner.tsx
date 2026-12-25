@@ -6,11 +6,13 @@
 // back; a fight has its own.
 
 import type { CSSProperties } from "react";
-import type { ViewProps } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, ViewProps } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RulesButton, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { sortLayout } from "../../../packages/shell/src/ui/Sort.tsx";
+import { SORT, sortChoiceOf } from "../../../packages/shell/src/ui/sort.ts";
 import { UndoButton, undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { deckSays } from "./bag.tsx";
 import { listAsked } from "./card-now.ts";
@@ -31,6 +33,15 @@ const CSS = `[data-region="corner"] { pointer-events: none; } [data-region="corn
 const SIGN_ALONE = `[data-region="corner"] [data-control="undo"] > span { display: none; }`, SMALL = 740;
 const MAP_TIP = { title: "The map", line: "Every room on this floor, and the ways between them." };
 
+/**
+ * A look at the draw pile (the shell's ui/Sort.tsx) stands at a phone's top, PEEK and DONE at the right of its first row:
+ * they end before the signs, which lie over it. Regression (seen on a phone, 2026-12-24): the signs lay over PEEK.
+ */
+export function lookHead(box: DesignBox, cards: number): string {
+  const { left, width } = sortLayout(box, cards);
+  return `[data-region="${SORT.region}"] > .row:first-child { padding-right: ${Math.max(0, Math.ceil(left + width - rightCorner(box.size.w).map.x))}px; }`;
+}
+
 /** UNDO on a page between fights, and on the one a card opens in a fight to pick from (pick-page.tsx), which covers the fight's own. It stands out of the corner's own box, so its coming moves nothing. */
 function StopUndo(props: { readonly model: Model; readonly style: CSSProperties }) {
   const { shell } = props.model;
@@ -45,11 +56,12 @@ export function RunCorner({ box, model }: ViewProps<Shape>) {
   if (o === null) return null;
   const hasMap = o.run.map !== undefined;
   if (box.form === "phone") {
-    const right = rightCorner(box.size.w), from = right.map.x;
+    const right = rightCorner(box.size.w), from = right.map.x, look = sortChoiceOf(o);
     const key: CSSProperties = { ...KEY, position: "absolute", top: (PHONE.bar - 38) / 2, width: PHONE.tap, height: 38, fontSize: 18 };
     return (
       <div className="display" style={{ position: "relative", width: box.size.w - from, height: PHONE.bar, color: PALETTE.paper }}>
         <style>{box.size.w < SMALL ? `${CSS}\n${SIGN_ALONE}` : CSS}</style>
+        {look !== null && <style>{lookHead(box, look.cards.length)}</style>}
         <StopUndo model={model} style={{ ...key, left: right.undo.x - from, fontSize: 12 }} />
         {hasMap && (
           <MapButton tip={MAP_TIP} style={{ ...key, left: 0 }}>

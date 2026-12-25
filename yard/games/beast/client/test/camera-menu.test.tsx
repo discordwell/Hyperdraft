@@ -39,6 +39,8 @@ describe("the settings as his camera's menu", () => {
   it.each(WINDOWS)("has every setting and every way out on the page, a finger high on a phone: %i by %i", (w, h, kind) => {
     const { size } = boxOf(w, h, kind), form = formOf(size, kind === "phone", 7, 4), all = [form.head, ...form.rows, ...form.ways];
     for (const r of all) expect(inside(r, size.w, size.h), JSON.stringify(r)).toBe(true);
+    // With the words larger a desk's lines are longer, for the note beside one.
+    for (const r of formOf(size, kind === "phone", 7, 4, true).rows) expect(inside(r, size.w, size.h), JSON.stringify(r)).toBe(true);
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(meet(a, b), `${JSON.stringify(a)} on ${JSON.stringify(b)}`).toBe(false)));
     for (const r of [...form.rows, ...form.ways]) expect(r.h).toBeGreaterThanOrEqual(44);
     expect(form.sign + form.title + form.bars).toBeLessThanOrEqual(form.rows[0]!.w);

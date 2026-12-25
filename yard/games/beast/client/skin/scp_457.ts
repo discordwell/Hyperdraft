@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Piece, coat, gloss, sides } from './kit.ts';
-import { ARCH, HAND, type Fire457, fireNow } from './fire-now.ts';
+import { ARCH, HAND, type Fire457, fireNow, holdsFire } from './fire-now.ts';
 import { GONE, type Giant } from './scp_2317.ts';
 import { FURNACE_COMES, FURNACE_OPENS, FURNACE_SHUTS } from '../unlocks.ts';
 
@@ -293,10 +293,11 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
   const smoke = soft(man, material, 26, 7);
   for (const p of solid) p.finish(material);
 
-  const seen = motionOf();
+  const seen = motionOf(), palm = new THREE.Vector3();
   const animate = (time: number): void | readonly [number, number] => {
     const is = now();
     all.visible = is !== null;
+    holdsFire(null);
     if (is === null) return GONE;
     const { big, out, leans, comes, opens, glows } = seen(time, is);
     all.visible = comes > 0;
@@ -375,6 +376,8 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
     up.visible = out < .5 && leans < .3; flat.visible = out < .5 && !up.visible; other.visible = out >= .5;
     up.position.set(w1[0] - 1.5, w1[1] + 18.5 * big1, w1[2] + 1); up.scale.setScalar(big1); 
     flat.position.set(w1[0], w1[1], w1[2]); flat.scale.setScalar(big1); flat.rotation.z = -turn;
+    // The fire of his blow stands in it till he throws it (fire-throw.ts).
+    if (is.strikes !== null && time > 0) { flat.updateWorldMatrix(true, false); const at = palm.set(-14, 3, 0).applyMatrix4(flat.matrixWorld); holdsFire({ x: at.x, y: at.y, lit: step(.1, .8, leans), n: is.strikes, time }); }
     other.position.set(w1[0] - 1, w1[1] - 1, w1[2] + 3); other.scale.setScalar(it.hand); other.rotation.z = 1.35;
     grip.visible = leans > .3; rest.visible = !grip.visible;
     grip.position.set(w2[0] + 6 * cos(turn), w2[1] - 6 * sin(turn), w2[2] + 2); grip.scale.setScalar(it.hand); grip.rotation.z = -turn;
@@ -421,13 +424,13 @@ function motionOf(): (time: number, it: Fire457) => Moves {
       from = to = sized(it.fed);
       since = -10;
       came = still || !it.opens ? null : time;
-      struck = it.strikes ? (still ? -.4 * STRIKES : time) : null;
+      struck = it.strikes !== null ? (still ? -.4 * STRIKES : time) : null;
       shut = it.shut ? -10 : null;
     }
     last = still ? null : time;
     if (sized(it.fed) !== to) [from, to, since] = [shown.big, sized(it.fed), time];
-    if (it.strikes && struck === null) struck = time;
-    if (!it.strikes && struck !== null && time - struck > STRIKES) struck = null;
+    if (it.strikes !== null && struck === null) struck = time;
+    if (it.strikes === null && struck !== null && time - struck > STRIKES) struck = null;
     if (it.shut && shut === null) shut = time;
     if (!it.shut) shut = null;
     // He takes it in, and it is more than he can hold for a moment.

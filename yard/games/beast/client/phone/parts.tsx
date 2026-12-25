@@ -17,6 +17,7 @@ import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
 import { raisedOf } from "../raised.tsx";
 import { offeredFace } from "../in-deck.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { faceOf } from "../table.tsx";
 import { SHEET_BETWEEN, SHEET_OVER, phoneCardSheet, sheetNote, sheetRoom } from "./fight.tsx";
 import { groundPress } from "./press.ts";
@@ -34,7 +35,7 @@ export const box = (r: Rect): CSSProperties => ({ position: "absolute", left: r.
 export const PHONE_CSS = `[data-form="phone"] [data-region="run-bar"], [data-form="phone"] [data-region="run-bar"] > div { gap: 4px !important; }
 [data-form="phone"] [data-region="run-bar"] [data-dress="item"] { min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }
 [data-form="phone"] [data-region="run-bar"] { padding: 0 !important; }
-[data-form="phone"] [data-region^="drawer-"] > .row > [data-control="drawer-close"] { position: absolute; right: 12px; top: 0; }
+[data-form="phone"] [data-region^="drawer-"]:not([data-spread]) > .row > [data-control="drawer-close"] { position: absolute; right: 12px; top: 0; }
 [data-form="phone"] [data-region="run-bar"] > div { padding: 0 12px !important; }
 [data-form="phone"] [data-way] > button { flex: 1; min-height: 44px; font-size: 20px; padding: 0 8px; white-space: nowrap; }`;
 
@@ -52,7 +53,7 @@ export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNo
   return (
     <ul data-listed="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
       {props.rows.map((x, i) => (
-        <li key={`${x.title}-${i}`} data-listed-row={x.title} style={{ fontSize: 13, lineHeight: 1.3 }}>
+        <li key={`${x.title}-${i}`} data-listed-row={x.title} style={{ fontSize: asText(13), lineHeight: 1.3 }}>
           <b className="display">{x.title}</b>
           {x.line === "" ? null : <> <Words text={x.line} /></>}
         </li>

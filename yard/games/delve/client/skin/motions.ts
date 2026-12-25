@@ -26,6 +26,10 @@ export type Motion<B = Body> = {
   readonly down?: number;
   /** She is there after so much of its way in, where what she does before it lands is done there too. None: as it lands. */
   readonly there?: number;
+  /** She stands so in her place once her row is done, as she does at this share of it, until her next turn or a blow that gets to her. None: as she always stands. */
+  readonly stays?: number;
+  /** What she sends off goes from one to the next of them by itself: she makes it once, and looks after it. */
+  readonly once?: true;
 };
 
 const HALF = .5;
@@ -66,6 +70,10 @@ const level = (angle: number, low = 0): Partial<Body> => {
   return { hx: 11*c, hz: 10*s, hy: 17-low*(.5+.5*c), ta: 88+low*.8, tz: angle, haft: 1, hs: -4 };
 };
 
+/** When her boot is on what she kicks off, as a share of the way in: it is at the first of them as the blow lands. */
+export const KICKED = .72;
+/** When she lets go of the bone, as a share of the way in. */
+export const TOSSED = .56;
 /** When her two pats are on the stone, as shares of the way in: she stays on the second a moment, and the light in it is up. */
 export const PATS = [.44, .84] as const;
 
@@ -299,6 +307,74 @@ export const MOTIONS = {
     [.86, { yaw: 40, look: 50, lean: -6, nod: -4, x: -1, y: 0, hx: 12, hy: 20, fx: 3, bx: -4, bt: 0 }, out],
     [1, { yaw: 40, look: 46, lean: 0, nod: 0, x: 0, y: 0, hx: 9, hy: 13, hz: -5, gx: -5, gy: 12, gz: -2, fx: 1, bx: -1, bt: 0 }],
   ], there: .36 },
+  /** The pick set down on its head, both hands on the end of it and her chin on them (2026-12-24): she looks at them, and that is all. */
+  chin: { keys: [
+    [0, { yaw: 40, look: 60, lean: 4, x: -1, y: 0, hx: 9, hy: 18, hz: -5, ta: 20, gx: -3, gy: 13, gz: -3, haft: 0 }],
+    [.16, { yaw: 50, look: 66, lean: -8, y: 2, hx: 12, hy: 31, ta: 130, gx: 8, gy: 26, gz: -6, fx: 3, bt: 16 }, out],
+    [.28, { lean: 8, y: -1, hx: 14, hy: 24, hz: -4, ta: 180, gx: 13, gy: 26, gz: -5, fx: 4, bx: -4, bt: 0 }, fall],
+    [.42, { yaw: 30, look: 26, lean: 14, nod: 0, x: 0, y: -2, hx: 15, hy: 24, hz: -3, ta: 180, gx: 15, gy: 27, gz: -5 }],
+    [.5, { look: 26, lean: 18, nod: 6, x: 1, y: -3, bx: -6, bt: 40 }],
+    [.62, { look: 14, nod: -20, shut: 1 }],
+    [.8, { look: 28, nod: 6, shut: 0, lean: 18, y: -3, hx: 15, hy: 24, hz: -3, ta: 180, gx: 15, gy: 27, gz: -5 }],
+    [1, { yaw: 30, look: 44, lean: 0, nod: 0, x: 0, y: 0, hx: 10, hy: 13, hz: -5, ta: 0, gx: -6, gy: 12, gz: -1, fx: 0, bx: 0, bt: 0 }, out],
+  ], stays: .5 },
+  /**
+   * A lump of ore pressed back where it came from (2026-12-24, its picture: "with her thumb, like a loose tooth, and looks over
+   * her shoulder to see who noticed"): set to its hole, leaned on with all she has; and she stands in her place with her
+   * hands behind her and her eyes on nobody.
+   */
+  thumb: { keys: [
+    [0, { yaw: 60, look: 50, lean: 6, y: -1, hx: 8, hy: 15, hz: -6, gx: 6, gy: 14, gz: -8 }],
+    [.26, { yaw: 74, look: 74, lean: 2, x: -1, hx: 14, hy: 21, hz: -5, gx: 11, gy: 20, gz: -7, fx: 6, bx: -4, bt: 10 }, out],
+    [.5, { yaw: 78, look: 72, lean: 30, nod: 10, x: 5, y: -3, hx: 21, hy: 20.5, gx: 4, gy: 16, fx: 10, bx: -10, bt: 50 }, fall],
+    [.66, { lean: 27, x: 4.5 }],
+    [.86, { yaw: 40, look: -34, lean: 2, nod: 0, x: 0, y: 0, hx: 4, hy: 13, hz: 3, gx: -6, gy: 12, gz: 2, fx: 2, bx: -2, bt: 0 }, out],
+    [1, { yaw: 26, look: -30, nod: -6, hx: 1, hy: 11, hz: 5, gx: -5, gy: 11, gz: 4, fx: 1, bx: -1 }, out],
+  ], stays: 1 },
+  /**
+   * A match lit along her thigh on the way and set to the block before her, and she is off it backwards (2026-12-24, its
+   * picture: "Wren, on the near side, blows out a match"). She stands with it lit in her place, and blows it out as the first of them falls (actor.ts).
+   */
+  match: { keys: [
+    [0, { yaw: 44, look: 54, lean: 3, y: 0, hx: 4, hy: 12, hz: -8, ta: 0, gx: -5, gy: 12, gz: -2 }],
+    [.14, { yaw: 50, lean: 9, nod: 10, y: -1, hx: -4, hy: 8, hz: -9, ta: -30 }, out],
+    [.28, { lean: -3, nod: -2, y: 0, look: 40, hx: 13, hy: 25, hz: -8, ta: 0 }, fall],
+    [.5, { yaw: 66, look: 66, lean: 42, nod: 14, x: 3, y: -9, hx: 17, hy: 5, hz: -6, ta: 78, gx: -7, gy: 15, fx: 8, bx: -8, bt: 50 }, fall],
+    [.6, { lean: 40, hx: 16.5 }],
+    [.78, { yaw: 40, look: 60, lean: -12, nod: -6, x: -5, y: 4, hx: 11, hy: 23, ta: 0, gx: -6, gy: 19, fx: -2, bx: -8, bt: 10 }, out],
+    [.9, { yaw: 30, look: 46, lean: 2, nod: 2, x: 0, y: 0, hx: 18, hy: 20, hz: -7, ta: 0, gx: -6, gy: 12, gz: -1, fx: 1, bx: -1, bt: 0 }],
+    [1, { x: 0 }],
+  ], stays: 1 },
+  /** Back on one leg with her arms out, the sole of her boot against it and a shove; and a hand to her brow to see how far it gets (Runaway Cart, 2026-12-24). */
+  kick: { keys: [
+    [0, { yaw: 60, look: 66, lean: 4, y: 0, hx: 9, hy: 16, hz: -6, gx: -4, gy: 14, gz: 2 }],
+    [.2, { yaw: 66, lean: -18, x: -2, y: -1, hx: 2, hy: 20, hz: -10, gx: -8, gy: 20, gz: 6, fx: -3, fy: 12, ft: -18, bx: -2 }, out],
+    [KICKED/2, { yaw: 74, look: 74, lean: -30, nod: 14, x: 3, y: -2, hx: -5, hy: 22, hz: -10, gx: -12, gy: 21, gz: 6, fx: 15, fy: 8, ft: -30, bx: -4, bt: 8 }, fall],
+    [.5, { lean: -32, fx: 16, fy: 9 }],
+    [.7, { lean: 10, nod: 0, x: 2, y: 0, fx: 8, fy: 0, ft: 0, hx: 9, hy: 30, hz: -6, gx: -5, gy: 13, gz: -1 }, out],
+    [1, { yaw: 50, look: 84, lean: 13, hx: 9, hy: 31, bx: -5, bt: 0 }],
+  ], once: true },
+  /** Up on her toes, one low swing and it is let go of, high and far; then a finger to her lips, and not a sound (Throw It a Bone, 2026-12-24; its picture: "tiptoeing back to the seam"). */
+  toss: { keys: [
+    [0, { yaw: 44, look: 56, lean: 8, y: 1, hx: 7, hy: 13, hz: -6, ta: 0, gx: 2, gy: 15, gz: -4 }],
+    [.15, { yaw: 26, twist: -26, look: 62, lean: 20, x: -3, y: -1, hx: -11, hy: 10, hz: -4, ta: -70, gx: 12, gy: 20, gz: -4, fx: 7, bx: -5, bt: 20 }, out],
+    [TOSSED/2, { yaw: 66, twist: 14, look: 66, lean: -6, x: 3, y: 2, hx: 16, hy: 25, hz: -5, ta: 70, gx: -7, gy: 14, gz: 3, fx: 7, bx: -7, bt: 44 }, fall],
+    [.5, { lean: -14, nod: -12, y: 4, hx: 11, hy: 34, ta: 110, bt: 56 }, out],
+    [.68, { yaw: 40, twist: 0, look: 26, lean: 10, nod: 6, x: 0, y: 3, hx: 9, hy: 14, hz: -6, ta: 0, gx: 8, gy: 27, gz: -7, fx: 2, bx: -3, bt: 0 }, both],
+    [.86, { look: 20, gx: 8, gy: 27.5, y: 3 }],
+    [1, { yaw: 40, look: 50, lean: 6, nod: 0, y: 1, hx: 9, hy: 13, hz: -5, gx: -6, gy: 13, gz: 0, fx: 1, bx: -1 }, out],
+  ] },
+  /** Her heel on the floor, once and hard; then over the edge with her lamp, and a small wave down (See You Downstairs, 2026-12-24; its picture: she "leans over with her lamp to look after it"). */
+  floor: { keys: [
+    [0, { yaw: 50, look: 62, lean: 4, y: 0, hx: 8, hy: 16, hz: -6, gx: -4, gy: 14, gz: 0 }],
+    [.24, { yaw: 60, look: 64, lean: -12, x: -1, y: 1, fx: 8, fy: 14, ft: -14, bx: -3, hx: 4, hy: 20, gx: -9, gy: 21, gz: 4 }, out],
+    [.36, { fy: 15, lean: -13 }],
+    [.5, { yaw: 64, look: 70, lean: 14, nod: 10, x: 2, y: -2, fx: 9, fy: 0, ft: 0, bx: -5, bt: 10, hx: 8, hy: 17, gx: -8, gy: 15 }, fall],
+    [.64, { yaw: 66, look: 70, lean: 30, nod: 24, x: 1, y: -3, hx: 18, hy: 22, hz: -6, gx: -4, gy: 22, gz: -4, bx: -7, bt: 26 }, both],
+    [.74, { gx: 6, gy: 32, gz: -9 }, out],
+    [.81, { gx: 9, gz: -4 }], [.88, { gx: 5, gz: -10 }],
+    [1, { yaw: 40, look: 50, lean: 4, nod: 0, x: 0, y: 0, hx: 9, hy: 14, hz: -5, gx: -6, gy: 13, gz: 0, fx: 1, bx: -1, bt: 0 }, out],
+  ] },
   /** Her tool arm up and bent, "the grease rubbed in" at the elbow (2026-12-24, as asked), and her fist up over it. */
   rub: { keys: [
     [0, { yaw: 0, look: 14, lean: 4, nod: 8, y: -1, hx: 11, hy: 18, hz: -6, ta: 20, gx: 1, gy: 12, gz: -9, haft: 0 }],

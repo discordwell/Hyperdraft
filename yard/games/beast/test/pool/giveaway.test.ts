@@ -287,9 +287,9 @@ describe("P-giveaway in a fixture fight", () => {
     expect([usedPile(s), frightOf(s, eyes)]).toEqual([3, 5 * 2 + 3]);
   });
 
-  it("Donation Box pays 2 prize money as a won fight closes, and 2 more for each card used up", () => {
+  it("Donation Box pays 2 prize money as a won fight closes, and 1 more for each card in the deck that uses up cards, played or not", () => {
     const close = (trophies: readonly ("donation_box")[]): number => {
-      let s = dealt("moth", ["gift_card", "put_up_bars", ...surprises(8)], ["gift_card"], { trophies });
+      let s = dealt("moth", ["gift_card", ["squeeze_in", 1], "give_away", "put_up_bars", ...surprises(6)], ["gift_card"], { trophies });
       s = edit(s, (es, c) => {
         const moth = es.enc.enemies[0]!;
         moth.hp = 0;
@@ -301,7 +301,18 @@ describe("P-giveaway in a fixture fight", () => {
       expect(won(s)).toBe(true);
       return s.run.gold;
     };
-    expect(close(["donation_box"]) - close([])).toBe(PLAIN.donation_box.money + GIVEAWAY_TROPHIES.donation_box.money * 1);
+    expect(close(["donation_box"]) - close([])).toBe(PLAIN.donation_box.money + GIVEAWAY_TROPHIES.donation_box.money * 3);
+  });
+
+  it("Donation Box says what it pays in the run it is in, and a card lent for the fight is none of his", () => {
+    const box = game.content.relics[relicId(`${PREFIX}donation_box`)]!;
+    const s = fightOf("moth", ["gift_card", "give_away", "put_up_bars", ...surprises(4)], { trophies: ["donation_box"] });
+    const says = (run: GameState["run"]): string => moduleRelicText(game, box, run)!;
+    expect(says(s.run)).toBe("Each fight you win pays 2 prize money, and 1 more for each card in your deck that uses up cards. Now 4 a fight.");
+    const [lent] = Object.values(s.run.deck);
+    const more = structuredClone(s.run);
+    more.deck[999 as CardUid] = { ...lent!, uid: 999 as CardUid, card: cardId(`${PREFIX}gift_card`), lifetime: "encounter" };
+    expect(says(more)).toBe(says(s.run));
   });
 
   // A3 r1's integrator (P-giveaway's report 4.3): the cells' line said the square of their heads while its number held
@@ -400,7 +411,7 @@ describe("P-giveaway: words and worth", () => {
     const want: Readonly<Record<string, string>> = {
       gift_bag: `Each fight starts with ${PLAIN.gift_bag.block} Block. Each time a card is used up, gain ${t.gift_bag.block} more.`,
       gaffer: "Cards that put up bars put up 1 more. Each card used up puts up 1 more than the last.",
-      donation_box: `Each fight you win pays ${PLAIN.donation_box.money} prize money, and ${t.donation_box.money} more for each card used up.`,
+      donation_box: `Each fight you win pays ${PLAIN.donation_box.money} prize money, and ${t.donation_box.money} more for each card in your deck that uses up cards.`,
       prize_wheel: "The first thing to run in each fight draws you a card, and so does each card used up.",
       clearance: `Each card used up frightens every loose thing ${t.clearance.fright}. Price: each costs ${t.clearance.price} health.`,
       must_go: "Each fight you win pays 3 prize money more. Each card used up counts as 2.",

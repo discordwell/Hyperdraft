@@ -3,13 +3,13 @@
 // there (Frame.tsx), so nothing here knows how the wiki is opened or left.
 
 import type { CSSProperties, ReactNode } from "react";
-import { Fragment, useEffect, useRef, useState } from "react";
-import type { Address, AnyEntry, HintAt, Marked, Pic as PicKey, SignEntry, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import type { Address, AnyEntry, Ask, HintAt, Marked, Pic as PicKey, SignEntry, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
 import { bare, runs, wayAt, wayName } from "../../../../wiki/src/entries.ts";
 import { tokens } from "../../../../wiki/src/find.ts";
 import { ROOM } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
-import { addressOf, cap, costs, entry, everywhere, lineOf, nameOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
+import { addressOf, byReason, cap, costs, entry, everywhere, lineOf, nameOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
 import { reading, useFrame, useReading } from "./state.ts";
 
 export const cls = (...names: readonly (string | false | null | undefined)[]): string => names.filter(Boolean).join(" ");
@@ -361,12 +361,40 @@ export function Copy() {
 
 // ---- small questions, and what else stands on a page ------------------------------------------------------------------
 
+/** Why what a question asks for cannot be done on the page now; nothing where it can. */
+export function Now(props: { readonly ask: string }) {
+  const now = useFrame().reasons.filter((r) => r.ask === props.ask);
+  return now.length === 0 ? null : (
+    <ul className="wk-reasons">
+      {now.map((r) => (
+        <li key={r.says}>
+          <em>Now</em>
+          <span>
+            <Txt text={r.says} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+/** A small question with its answer, and between them what the page has to say to it now. */
+export const SmallAsk = ({ ask }: { readonly ask: Ask }) => (
+  <>
+    <b>{ask.q}</b>
+    <Now ask={ask.id} />
+    <p>
+      <Txt text={ask.a} />
+    </p>
+  </>
+);
+
 /** How many questions stand open; the rest behind a press. */
 const FEW = 5;
 /** The small questions about a thing. `asked`: the one that led here stands open and lit. */
 export function SmallAsks(props: { readonly on: string; readonly title?: string; readonly asked?: string | null }) {
-  const { w } = useFrame();
-  const all = w.asksOn.get(props.on) ?? [];
+  const { w, reasons } = useFrame();
+  // Those the page has a reason to now stand first.
+  const all = useMemo(() => byReason(w.asksOn.get(props.on) ?? [], (a) => a.id, reasons), [w, props.on, reasons]);
   const at = all.findIndex((a) => a.id === props.asked);
   const [more, setMore] = useState(false);
   const lit = useRef<HTMLDivElement>(null);
@@ -380,10 +408,7 @@ export function SmallAsks(props: { readonly on: string; readonly title?: string;
       <h3>{props.title ?? "Small questions"}</h3>
       {shown.map((a) => (
         <div key={a.id} ref={a.id === props.asked ? lit : undefined} className={cls("wk-sq", a.id === props.asked && "wk-asked-for")}>
-          <b>{a.q}</b>
-          <p>
-            <Txt text={a.a} />
-          </p>
+          <SmallAsk ask={a} />
         </div>
       ))}
       {shown.length < all.length && (

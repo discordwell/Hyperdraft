@@ -20,13 +20,14 @@
 // This file imports value.ts, which loads the registry (ops/index.ts): load the registry, rules.ts or the pack before it,
 // never this file first.
 
-import type { CardFace, CountDef, EncSim, Game } from "../../../../../packages/core/src/index.ts";
-import { andList, blockWord, emitMech, faceOf, toDiscard, toExhausted, wordsOf } from "../../../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CountDef, EncSim, Game, RunState } from "../../../../../packages/core/src/index.ts";
+import { andList, blockWord, cardDef, deckCards, emitMech, faceOf, toDiscard, toExhausted, wordsOf } from "../../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv, RuleCtx } from "../../types.ts";
 import { CAGE, POOL_WORDS } from "../../types.ts";
 import { PLAIN } from "../../../content/relics.ts";
 import { READS_USED, usedUp } from "../box.ts";
 import { KINDS } from "../cards.ts";
+import { goneOncePlayed } from "../deals.ts";
 import { plainSaid } from "../plain.ts";
 import type { CardFight } from "../value.ts";
 import { BAR, BLOCK, FOE_HP, moneyWorth } from "../value.ts";
@@ -62,7 +63,12 @@ export const GIVEAWAY_TROPHIES = {
    * 2026-12-22 (the trophies round): it halved what a thing's cut takes off the bars, which few rooms' things make.
    */
   gaffer: { bars: 1, more: 1 },
-  donation_box: { money: 2 },
+  /**
+   * Donation Box: the prize money more a won fight pays for each card of his deck that uses up cards. 2026-12-24 (the owner,
+   * BRIEF 5.160: nothing kept past a fight gets better by staying in it): it paid 2 for each card used up in the fight, so
+   * with one harmless thing left the best play was to give the deck away before the last door.
+   */
+  donation_box: { money: 1 },
   prize_wheel: { draw: 1 },
   clearance: { fright: 4, price: 1 },
   /**
@@ -187,12 +193,13 @@ function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null
   }
 }
 
-/** Donation Box, as a fight closes: prize money for each card used up in it, paid on a win. */
-function close(p: { readonly es: EncSim; readonly s: CageState; readonly ctx: RuleCtx; readonly won: boolean }): number {
+/** How many cards of his deck use up cards, whatever a fight has done to them or lent him: those Donation Box pays for. */
+const usersIn = (game: Game, run: RunState): number => deckCards(run).filter((c) => c.lifetime !== "encounter" && usesUpEver(game, cardDef(game.content, c.card))).length;
+
+/** Donation Box, as a won fight closes: prize money for each card of his deck that uses up cards. */
+function close(p: { readonly es: EncSim; readonly ctx: RuleCtx; readonly won: boolean }): number {
   if (!p.won || !p.ctx.r.donation_box) return 0;
-  // The last card may close the fight before it reaches the pile: what was heard counts it.
-  const used = Math.max(usedUp(p.es).length, p.s.fam?.giveaway?.heard ?? 0);
-  const pay = GIVEAWAY_TROPHIES.donation_box.money * used * countsAs(p.ctx.r);
+  const pay = GIVEAWAY_TROPHIES.donation_box.money * usersIn(p.es.game, p.es.run);
   if (pay > 0) emitMech(p.es, CAGE, "giveaway:donation", pay);
   return pay;
 }
@@ -247,7 +254,7 @@ function line(ev: string, n: number): string | null {
     case "giveaway:price":
       return `Clearance Sale: it costs you ${n} health.`;
     case "giveaway:donation":
-      return `Donation Box: ${n} prize money for the cards used up this fight.`;
+      return `Donation Box: ${n} prize money for the cards in your deck that use up cards.`;
     default:
       return null;
   }
@@ -269,6 +276,8 @@ const USED = { plain: 0.5, builtTurn: 2 } as const;
 const USED_MET = (1 - FIGHT.built) * (USED.plain / 2) + FIGHT.built * USED.builtTurn;
 /** Cards used up in a fight. */
 const USED_FIGHT = (1 - FIGHT.built) * USED.plain + FIGHT.built * USED.builtTurn * FIGHT.turns;
+/** The cards that use up cards in a deck by the middle of a run: a card or two in a plain one, the route's half dozen in one built on it. */
+const USERS = (1 - FIGHT.built) * 1.5 + FIGHT.built * 6;
 /** Cards used up after a power lands on the first turn: itself, and the built deck's turns after. */
 const USED_AFTER = 1 + FIGHT.built * USED.builtTurn * (FIGHT.turns - 1);
 /** The hand Empty the Warehouse uses up before its reader reads: five cards less itself and those played before it. */
@@ -301,8 +310,14 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
   }
 }
 
+/** Whether playing a face uses up other cards of the hand. */
+const givesUp = (f: CardFace): boolean => f.effect.some((o) => o.op === "exhaustFromHand" || (o.op === "mech" && o.id === CAGE && o.ev === "giveAll"));
+
 /** Whether playing a face uses a card up: itself, or others from the hand. */
-export const usesUp = (f: CardFace): boolean => f.keywords.includes("exhaust") || f.effect.some((o) => o.op === "exhaustFromHand" || (o.op === "mech" && o.id === CAGE && o.ev === "giveAll"));
+export const usesUp = (f: CardFace): boolean => f.keywords.includes("exhaust") || givesUp(f);
+
+/** Whether a card uses up cards on either of its faces, so that neither Read nor a thing's work on it changes the count. One that is gone for good once played (Same Again Porridge) is not used up. */
+const usesUpEver = (game: Game, card: CardDef): boolean => card.type !== "junk" && [card.base, card.upgraded].some(goneOncePlayed(game, card) ? givesUp : usesUp);
 
 /** Cards of the fight's deck still to play that would use a card up: a used-up card, or one that gives cards away. */
 function feeders(es: EncSim): { readonly feed: number; readonly cards: number } {
@@ -385,8 +400,10 @@ const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "gaffer" | "donation_bo
     worth: () => GIVEAWAY_TROPHIES.gaffer.bars * ((1 - FIGHT.built) * summed(USED.plain) + FIGHT.built * summed(USED.builtTurn * FIGHT.turns)) * BAR + GIVEAWAY_TROPHIES.gaffer.more * FIGHT.turns * BAR,
   },
   donation_box: {
-    text: (game: Game) => `Each fight you win pays ${PLAIN.donation_box.money} ${wordsOf(game).money ?? "gold"}, and ${GIVEAWAY_TROPHIES.donation_box.money} more for each card used up.`,
-    worth: (game: Game) => GIVEAWAY_TROPHIES.donation_box.money * USED_FIGHT * moneyWorth(game),
+    // Exact wording asked for, 2026-12-24, "Now 7 a fight." too: what it comes to in the run that holds it or is offered it.
+    text: (game: Game, run?: RunState) =>
+      `Each fight you win pays ${PLAIN.donation_box.money} ${wordsOf(game).money ?? "gold"}, and ${GIVEAWAY_TROPHIES.donation_box.money} more for each card in your deck that uses up cards.${run === undefined ? "" : ` Now ${PLAIN.donation_box.money + GIVEAWAY_TROPHIES.donation_box.money * usersIn(game, run)} a fight.`}`,
+    worth: (game: Game) => GIVEAWAY_TROPHIES.donation_box.money * USERS * moneyWorth(game),
   },
   prize_wheel: {
     text: () => `The first thing to run in each fight draws you ${PLAIN.prize_wheel.draw === 1 ? "a card" : `${PLAIN.prize_wheel.draw} cards`}, and so does each card used up.`,

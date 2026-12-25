@@ -2,7 +2,7 @@
 // beside a thing or to what was typed. An answer has an end: as many stand there as there is room for, each whole, and how
 // many more there are leads to the page.
 
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { EventEntry, Way } from "../../../../wiki/src/entries.ts";
 import { wayName } from "../../../../wiki/src/entries.ts";
@@ -15,7 +15,7 @@ const PEEK = "[data-wk-peek]";
  * Hides of a list what does not fit in the box it stands in, from the last up, each whole; the list's own last line says how
  * many those are. It is done on the page before anything is seen, and before the box finds its place by its size (Peek.tsx).
  */
-function useFits(): RefObject<HTMLUListElement | null> {
+function useFits() {
   const { form } = useFrame();
   const list = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {

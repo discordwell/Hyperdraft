@@ -1,6 +1,6 @@
 // A legal action made on a shell page by the game's own gesture for it (page.ts `ShellHooks.gesture`, the game's
 // gesture table): a click on its control, a drag of a card onto its target, a key, or several of them in turn. Never by
-// the hooks' `act`. The play spec of the graphics loop (input/play.spec.ts) and the whole-game test (loops/whole.ts)
+// the hooks' `act`. The phone's run (input/phone-play.touch.spec.ts) and the whole-game test (loops/whole.ts)
 // make every action this way.
 // On a phone (input/phone-play.touch.spec.ts; the YARD kit, DESIGN 1.1) the same gestures are made by a finger alone
 // (input/finger.ts): a click is a tap, a drag is a finger drawn from the card to its target, and a key cannot be made:

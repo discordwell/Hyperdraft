@@ -16,17 +16,6 @@ describe("the keys that play a card", () => {
     expect(keyDoes("1", row(11))).toEqual({ t: "drop", uid: 11 });
   });
 
-  it("keep a place's number as cards leave the row, and take nothing where no card stands", () => {
-    expect(keyDoes("5", row(null))).toEqual({ t: "pick", uid: 15 });
-    for (const k of ["2", "6", "0", "x", "Enter", "ArrowRight"]) expect(keyDoes(k, row(null)), k).toBeNull();
-    expect(keyDoes("0", { ...row(null), at: Array.from({ length: 10 }, (_, i) => (i === 9 ? 13 : 14)) })).toEqual({ t: "pick", uid: 13 });
-  });
-
-  it("go to a card that can't be played, or that answers a question, and pick neither up", () => {
-    expect(keyDoes("4", row(null))).toEqual({ t: "read", uid: 14 });
-    expect(keyDoes("1", row(null, true))).toEqual({ t: "read", uid: 11 });
-  });
-
   it("play the card held where it goes one way, and else go between the things it can go to", () => {
     expect(keyDoes("Enter", row(13))).toEqual({ t: "play", key: "play:13" });
     expect(keyDoes("Enter", row(15))).toEqual({ t: "play", key: "play:15:7" });

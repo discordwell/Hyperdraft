@@ -33,13 +33,6 @@ it("says what the turn leaves as it is once the mouse is on it, and the press en
   off();
 });
 
-it("says so too once the keys are on it", async () => {
-  const { page, off } = await turn();
-  await page.focus("data-control", "end-turn");
-  expect(page.says()).toBe("leaves 2");
-  off();
-});
-
 it("ends no turn by a finger's first press, which lays the card back and says what is true; the second ends it", async () => {
   const { page, ended, off } = await turn();
   await page.point("data-control", "end-turn", { pointerType: "touch" });

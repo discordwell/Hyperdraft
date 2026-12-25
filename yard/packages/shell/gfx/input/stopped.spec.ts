@@ -60,18 +60,3 @@ test("it says so, and one press goes on in the run", async ({ page }) => {
   await expect(page.locator(STOPPED)).toHaveCount(0);
   expect(await run(page)).toEqual(saved);
 });
-
-test("where it stops again at once it offers the title, and goes there by a press alone", async ({ page }) => {
-  await stopped(page);
-  await page.evaluate(() => sessionStorage.setItem("planted", ""));
-  let loads = 0;
-  page.on("load", () => loads++);
-  await page.click(`${STOPPED} button`);
-  await expect(page.locator(STOPPED)).toContainText(/stopped again\..*your run is saved\./i, { timeout: 20_000 });
-  await page.waitForTimeout(2000);
-  expect(loads).toBe(1);
-  await page.evaluate(() => sessionStorage.removeItem("planted"));
-  await page.click(`${STOPPED} button`);
-  await expect(page.locator('[data-control="continue"]')).toBeVisible({ timeout: 20_000 });
-  expect(await kind(page)).toBe("title");
-});

@@ -162,7 +162,7 @@ drawn as anything with its words on it. Stopped: a dress item drawn or made as a
 word filed where the counter skips it (`screen.dress-uncounted`), a caption on an intent or a card or past twelve words
 (`screen.caption-over`, `screen.caption-long`), the end turn's words hidden behind its drawing
 (`screen.unsaid-control`). Both are shown on the frame's fixture game, `games/stub-frame`, dressed loudly and, with
-`?dress=over`, one step past the line (`packages/shell/gfx/input/dress.spec.ts`).
+`?dress=over`, one step past the line.
 
 A game without a frame or dress is drawn as before, markup for markup: the template reads `harness/scaffold/client/dress.tsx`
 (`DRESS = null`), and `viewsOf(dress)` gives a game's pages dressed. A control drawn outside the dress that takes no

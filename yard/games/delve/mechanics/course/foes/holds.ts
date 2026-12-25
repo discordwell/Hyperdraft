@@ -7,12 +7,11 @@ import type { CardUid, EncSim } from "../../../../../packages/core/src/index.ts"
 import { emitMech, removeFromHand, toDiscard, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
 import type { CourseState, FoeState } from "../../types.ts";
 import { COURSE } from "../../types.ts";
+import { isGap } from "../ops/marks.ts";
 import { letGo, rowPort } from "../ops/row.ts";
+import { LEAST } from "../row.ts";
 import type { FoeCtx } from "./foe.ts";
-import { stepAside } from "./steps.ts";
-
-/** The course never goes below this many blocks: he takes the card and leaves the block. */
-const LEAST = 3;
+import { burning, closeUp } from "./gaps.ts";
 
 /** Whether the King or a Hall Miner holds nothing: `holds` is the card, `n` the blocks. */
 export const armsEmpty = (me: FoeState | undefined): boolean => (me?.holds ?? []).length === 0 && (me?.n ?? 0) === 0;
@@ -42,7 +41,8 @@ export function takeCard(x: FoeCtx, uid: number, at: number): Pick<FoeState, "ho
   const { es, c } = x;
   const stood = c.built.find((b) => b.uid === uid);
   const used = stood === undefined && zoneOf(es.enc, uid as CardUid) === "exhausted";
-  const block = c.len > LEAST;
+  // A block that has burnt is gone already, and is none he can carry (Burn That Bridge).
+  const block = !isGap(c, at) && c.len - burning(c).length > LEAST;
   if (used && !block) return null;
   if (!used) {
     if (stood === undefined) holdCard(x, uid);
@@ -58,24 +58,14 @@ export function takeCard(x: FoeCtx, uid: number, at: number): Pick<FoeState, "ho
   return { holds: used ? [] : [uid], n: block ? 1 : 0 };
 }
 
-/** The course is a block shorter: everything right of `at` moves one to the left, with what lies on the blocks. */
-function closeUp(c: CourseState, at: number): void {
-  const shut = <T>(on: { [block: string]: T }): { [block: string]: T } => Object.fromEntries(Object.entries(on).flatMap(([b, v]) => (Number(b) === at ? [] : [[Number(b) > at ? Number(b) - 1 : b, v]])));
-  c.len -= 1;
-  for (const b of c.built) if (b.at > at) b.at -= 1;
-  if (c.sand !== undefined) c.sand = shut(c.sand);
-  if (c.stones !== undefined) c.stones = shut(c.stones);
-  stepAside(c, at);
-}
-
 /** What the King or a Hall Miner has, as his hover says it; null with nothing. */
 export function heldSaid(me: FoeState, thing: (uid: number) => string, does: "holds" | "carries"): string | null {
   const has = [...(me.holds ?? []).map(thing), ...((me.n ?? 0) > 0 ? ["one of your blocks"] : [])];
   return has.length === 0 ? null : `He ${does} ${has.join(" and ")}.`;
 }
 
-/** The length her draw counts: the course's, and the blocks taken from it, or a stolen block would cost her a card nobody told her of. */
-export const drawLength = (c: CourseState): number => c.len + Object.values(c.foes ?? {}).reduce((n, me) => n + (me.ask === "stowe" || me.ask === "hallminer" ? (me.n ?? 0) : 0), 0);
+/** The length her draw counts: the course's, and the blocks taken from it or burnt, or a block gone would cost her a card nobody told her of. */
+export const drawLength = (c: CourseState): number => c.len + (c.burntBlocks ?? 0) + Object.values(c.foes ?? {}).reduce((n, me) => n + (me.ask === "stowe" || me.ask === "hallminer" ? (me.n ?? 0) : 0), 0);
 
 /** A card he had is hers again as her next turn starts, beside that turn's whole draw. */
 export function handBack({ es, sign }: FoeCtx, uid: number): void {
