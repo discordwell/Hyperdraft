@@ -24,7 +24,7 @@ export const NUMBER_MS = { jumps: 90, goes: 90, gone: 700 } as const;
 const UP = 18;
 
 /** How large a number is written in a window `high` px high. What Block takes or a rest gives is no blow: the smallest. */
-export const numberPx = (of: NumberOf, n: number, high: number): number => PX[of === "hit" ? sizeOf(n) : 0] * Math.max(LEAST, Math.min(1, high / HIGH));
+const numberPx = (of: NumberOf, n: number, high: number): number => PX[of === "hit" ? sizeOf(n) : 0] * Math.max(LEAST, Math.min(1, high / HIGH));
 
 const signed = (of: NumberOf, n: number): string => (of === "hit" || of === "blocked" ? `-${n}` : `+${n}`);
 const shielded = (of: NumberOf): boolean => of === "blocked" || of === "guard";
@@ -39,7 +39,7 @@ const OVER = "data-over";
 const CAB = { left: 0.51, right: 0.745, roof: 0.16 } as const;
 
 /** Every figure's body as a number stands over it: its top is its head, a cab's roof or the small card over a carriage. */
-export function bodiesOf(l: Pick<TrainLayout, "engine" | "cars" | "foes" | "caboose">): readonly { readonly who: FigureId; readonly body: Rect; readonly rides: boolean }[] {
+function bodiesOf(l: Pick<TrainLayout, "engine" | "cars" | "foes" | "caboose">): readonly { readonly who: FigureId; readonly body: Rect; readonly rides: boolean }[] {
   const e = l.engine.box;
   return [
     { who: FIG.hero, body: { x: e.x + CAB.left * e.w, y: e.y + CAB.roof * e.h, w: (CAB.right - CAB.left) * e.w, h: (1 - CAB.roof) * e.h }, rides: true },
@@ -89,7 +89,7 @@ const SMALLER = [1, 0.82, 0.66] as const;
  * Where the number of `n` stands over `body` in a window `high` px high: clear of what it must never cover (`keeps`) and of
  * the numbers there (`taken`), and of the `train` for one beside it, on a small phone sooner over the train than that.
  */
-export function standsAt(said: { readonly of: NumberOf; readonly n: number; readonly high: number }, body: Rect, room: Rect, keeps: readonly Rect[], train: readonly Rect[], taken: readonly Rect[]): Rect {
+function standsAt(said: { readonly of: NumberOf; readonly n: number; readonly high: number }, body: Rect, room: Rect, keeps: readonly Rect[], train: readonly Rect[], taken: readonly Rect[]): Rect {
   const px = numberPx(said.of, said.n, said.high);
   for (const over of [train, []])
     for (const share of SMALLER) {

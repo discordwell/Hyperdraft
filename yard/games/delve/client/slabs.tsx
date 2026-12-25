@@ -224,7 +224,7 @@ export function HerPlate(props: { readonly r: Rect; readonly hp: number; readonl
 /** How high the way out's word stands with its plate, at 18 px. */
 export const SKIP_H = 36;
 /** How far that plate stands over the opening's floor: a share of its width, and midway between its floor and its crown where the opening is low. */
-export const skipLift = (r: Rect): number => Math.max(2, Math.min(r.w * 0.18, (r.h - 12 - SKIP_H) / 2));
+const skipLift = (r: Rect): number => Math.max(2, Math.min(r.w * 0.18, (r.h - 12 - SKIP_H) / 2));
 
 /** The black way out: the whole of it is pressed, and its one word says what it is. */
 export function WayOn(props: { readonly r: Rect; readonly k: ActionKey; readonly tip: TipProps; readonly face: OpenFace | undefined; readonly took: Model["took"]; readonly px?: number }) {

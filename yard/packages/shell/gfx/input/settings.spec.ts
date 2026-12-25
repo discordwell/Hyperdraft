@@ -7,6 +7,9 @@ import { expect, test } from "@playwright/test";
 test.skip(!process.env["YARD_GAME"], "no game is served: the contract page has no settings");
 test.use({ hasTouch: true });
 
+/** The volume as the shell's own page of settings draws it. */
+const SHELLS = 'input[data-setting="music"][max="100"]';
+
 type Win = { readonly __yard: { ready(): Promise<void>; audio(): { readonly log: readonly { readonly from: string; readonly bus: string | null; readonly outcome: string }[] } | null } };
 
 /** Takes the slider from one place to another, 0 to 1 of its length, and lets it go. */
@@ -35,20 +38,19 @@ for (const [by, slide] of Object.entries(WAYS))
     await page.waitForFunction(() => "__yard" in window);
     await page.evaluate(() => (window as unknown as Win).__yard.ready());
     await page.locator('[data-control="settings"]').first().click();
+    test.skip((await page.locator(SHELLS).count()) === 0, "the game draws a page of settings of its own");
     for (const id of ["effects", "music"] as const) {
       const slider = page.locator(`input[data-setting="${id}"]`);
       await slider.scrollIntoViewIfNeeded();
       await blows(page);
       const box = (await slider.boundingBox())!;
       expect(box.height, "a finger's height").toBeGreaterThanOrEqual(40);
-      // Where a volume is a row of ten blocks, each that lands on a slow hand's way is heard, and the last where it is let go.
-      const blocks = Number(await slider.getAttribute("step")) === 10;
       await slide(page, box, 1, 0.4);
       await expect.poll(async () => (await settings(page))[id]).toBeCloseTo(0.4, 1);
       let heard = 0;
       await expect.poll(async () => (heard += await blows(page)), { timeout: 20_000 }).toBeGreaterThanOrEqual(1);
       await page.waitForTimeout(400);
-      if (!blocks) expect(heard + (await blows(page)), "once").toBe(1);
+      expect(heard + (await blows(page)), "once").toBe(1);
     }
   });
 
@@ -56,11 +58,11 @@ for (const [by, slide] of Object.entries(WAYS))
 test("Escape shuts the settings with a slider in hand", async ({ page }) => {
   await page.goto("index.html?hooks=1");
   await page.locator('[data-control="settings"]').first().click();
+  test.skip((await page.locator(SHELLS).count()) === 0, "the game draws a page of settings of its own");
   const slider = page.locator('input[data-setting="music"]');
   await slider.focus();
   await page.keyboard.press("ArrowLeft");
-  // One step down from full: 5 of a hundred, or one block where a volume is a row of ten.
-  await expect(slider).toHaveValue(String(100 - Number(await slider.getAttribute("step"))));
+  await expect(slider).toHaveValue("95");
   await page.keyboard.press("Escape");
   await expect(slider).toHaveCount(0);
 });

@@ -1,21 +1,30 @@
-// The coal in the air, drawn over the page and behind every plate and every sign of a foe. A highball's lumps fall out of
-// the firebox into the ash pan, one after another, under what comes next, so the turn waits for none of them. As the discard
-// pile is shuffled the pan is emptied into the draw pile, and the hand waits for the last of them. What burns one takes it up
-// out of the pan alight. The replay lays each as a sign gained (beats.tsx, gains.tsx), so all of it goes by its clock.
+// What is in the air over the page, drawn behind every plate and every sign of a foe. The coal: a highball's lumps fall out
+// of the firebox into the ash pan, one after another, under what comes next, so the turn waits for none of them. As the
+// discard pile is shuffled the pan is emptied into the draw pile, and the hand waits for the last of them. What burns one
+// takes it up out of the pan alight. And the sign of a fitting that strikes a foe, out of the bar at him. The replay lays each
+// as a sign gained (beats.tsx, gains.tsx), so all of it goes by its clock.
 
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { placeIn } from "../../../packages/shell/src/stage/fx/fx.ts";
 import type { StampDrawn } from "../../../packages/shell/src/stage/fx/numbers.ts";
 import { Burning, Flying, MOST, TURNS } from "./coal.tsx";
+import { art } from "./art.tsx";
 import type { PanAir, PanSize } from "./pan.tsx";
 import { LEANS, PAN, inTheAir, onPan, topOf } from "./pan.tsx";
 import { FIG, ZONE } from "./shape.tsx";
 import { DRAW } from "./skin.tsx";
 
-/** What a lump in the air is doing, as the glyph of the sign the replay lays (`status`): so many fall into the pan; so many are poured out of it; one is taken out, to `who`, or for Daisy's own card, over the pan; one is thrown away, to the discard pile; all of them go into the furnace `who`. */
+/** What a lump in the air is doing, as the glyph of the sign the replay lays (`status`): so many fall into the pan; so many are poured out of it; one is taken out, to `who`, or where it burns for no blow, over the pan; one is thrown away, to the discard pile; all of them go into the furnace `who`. */
 export const COAL = { falls: "cinder", pours: "cinder:pours", out: "cinder:out", tossed: "cinder:tossed", fed: "cinder:fed" } as const;
-export const isCoal = (glyph: string): boolean => (Object.values(COAL) as readonly string[]).includes(glyph);
+const SIGN = "sign:";
+/** The same for a fitting that strikes the foe `who`: its sign flies out of the bar at him. */
+export const thrownSign = (key: string): string => `${SIGN}${key}`;
+export const isThrownSign = (glyph: string): boolean => glyph.startsWith(SIGN);
+/** How long that is on its way, ms at Normal. */
+export const SIGN_MS = 240;
+/** Whether what the replay lays as a sign gained is in the air over the page, drawn here. */
+export const inTheOpen = (glyph: string): boolean => isThrownSign(glyph) || (Object.values(COAL) as readonly string[]).includes(glyph);
 
 /**
  * Ms at Normal. How long one lump `falls`, how long after it the next goes, how long after the first the last one goes at
@@ -165,8 +174,14 @@ const LET_GO_MS = 400;
 
 /** How many sparks it leaves behind it, how far apart in shares of its way, and how large. */
 const SPARKS = [[0.05, DRAW.white], [0.095, DRAW.lamp], [0.135, DRAW.steel]] as const;
+const Sparks = (props: { readonly u: number; readonly way: (v: number) => At; readonly k: number }) =>
+  SPARKS.map(([back, ink], i) => {
+    if (props.u <= back) return null;
+    const s = props.way(props.u - back);
+    return <circle key={i} cx={s.x} cy={s.y} r={4.6 * props.k * (1 - i * 0.25)} fill={ink} stroke={DRAW.line} strokeWidth={1.6 * props.k} />;
+  });
 
-/** One goes out of the pan alight: up over the train to the carriage that burns it, in an arc at the foe it hits, over to the discard pile; or, where nothing takes it, it burns up over the pan. */
+/** One goes out of the pan alight: up over the train to the carriage that burns it or into the firebox, in an arc at the foe it hits, over to the discard pile; or, where nothing takes it, it burns up over the pan. */
 function Out({ who, glyph, age }: Pick<StampDrawn, "who" | "glyph" | "age">) {
   // One thrown by hand flies on from where it was let go.
   const [by] = useState(() => (letGo !== null && performance.now() - letGo.when < LET_GO_MS ? letGo : null));
@@ -178,25 +193,46 @@ function Out({ who, glyph, age }: Pick<StampDrawn, "who" | "glyph" | "age">) {
   const n = Number(document.querySelector<SVGElement>("[data-ash-pan]")?.dataset["ashPan"] ?? 0);
   const top = topOf(pan.s, n + 1, pan.lean) ?? { x: 0, y: -pan.s.lump };
   const from = by ?? pan.at(top.x, top.y);
-  const goal = to === null ? { x: from.x, y: from.y - 70 * k } : { x: to.x + to.w / 2, y: to.y + to.h * 0.44 };
-  const up = to === null ? 0 : tossed ? 20 * k : by !== null ? Math.max(0, from.y - goal.y) + 1 : who.startsWith("car") ? from.y - goal.y + UP.burns * k : Math.max(UP.thrown * k, from.y - goal.y + UP.burns * k);
+  const goal = to === null ? { x: from.x, y: from.y - 70 * k } : who === FIG.engine ? { x: to.x + DOOR.x * to.w, y: to.y + 0.6 * to.h } : { x: to.x + to.w / 2, y: to.y + to.h * 0.44 };
+  const up = to === null ? 0 : tossed ? 20 * k : by !== null ? Math.max(0, from.y - goal.y) + 1 : who === FIG.engine || who.startsWith("car") ? from.y - goal.y + UP.burns * k : Math.max(UP.thrown * k, from.y - goal.y + UP.burns * k);
   const way = (v: number): At => (up === 0 ? { x: goal.x, y: from.y + (goal.y - from.y) * (1 - (1 - v) ** 2) } : lumpAt(from, goal, up, v));
   const at = way(u), was = way(Math.max(0, u - 0.02));
   const deg = u < 0.02 ? 0 : (Math.atan2(at.y - was.y, at.x - was.x) * 180) / Math.PI + 90;
   const size = SIZE * k * (to === null ? 1 - 0.75 * u : 0.7 + 0.3 * Math.min(1, u * 3));
   return (
     <Over name="out">
-      {SPARKS.map(([back, ink], i) => {
-        if (u <= back) return null;
-        const s = way(u - back);
-        return <circle key={i} cx={s.x} cy={s.y} r={4.6 * k * (1 - i * 0.25)} fill={ink} stroke={DRAW.line} strokeWidth={1.6 * k} />;
-      })}
+      <Sparks u={u} way={way} k={k} />
       <Burning {...at} size={size} turn={300 * u} deg={deg} />
     </Over>
   );
 }
 
-/** A sign of coal (`COAL`), as old as it is. */
-export function CoalThrown(props: Pick<StampDrawn, "who" | "glyph" | "delta" | "age">) {
+/** How wide a fitting's sign is as it gets to him, px in a window 934 high. */
+const SIGN_SIZE = 52;
+
+/** A fitting's sign flies from its place in the bar at the foe it strikes, and is as large as his number by then. */
+function Sign({ who, glyph, age }: Pick<StampDrawn, "who" | "glyph" | "age">) {
+  const picture = `relic/${glyph.slice(SIGN.length)}`, url = art.picture(picture);
+  const held = boxOf(`[data-held="${picture}"]`), to = boxOf(`[data-over="${CSS.escape(who)}"]`), k = scaleOf();
+  const u = age / SIGN_MS;
+  if (u >= 1 || url === null || held === null || to === null) return null;
+  const from = { x: held.x + held.w / 2, y: held.y + held.h / 2 }, goal = { x: to.x + to.w / 2, y: to.y + to.h * 0.44 };
+  const way = (v: number): At => lumpAt(from, goal, 0, v);
+  const at = way(u), r = (SIGN_SIZE / 2) * k * (0.55 + 0.45 * Math.min(1, u * 2));
+  return (
+    <Over name="sign">
+      <Sparks u={u} way={way} k={k} />
+      <g transform={`translate(${at.x.toFixed(1)} ${at.y.toFixed(1)})`}>
+        <clipPath id={`sign-${who}`}><circle r={r} /></clipPath>
+        <circle r={r + 4 * k} fill={DRAW.lamp} stroke={DRAW.line} strokeWidth={2.4 * k} />
+        <image href={url} x={-r} y={-r} width={2 * r} height={2 * r} preserveAspectRatio="xMidYMid slice" clipPath={`url(#sign-${who})`} />
+      </g>
+    </Over>
+  );
+}
+
+/** What is in the air (`inTheOpen`), as old as it is. */
+export function InTheOpen(props: Pick<StampDrawn, "who" | "glyph" | "delta" | "age">) {
+  if (isThrownSign(props.glyph)) return <Sign {...props} />;
   return props.glyph === COAL.pours ? <Pours {...props} /> : props.glyph === COAL.falls ? <Falls {...props} /> : props.glyph === COAL.fed ? <Fed {...props} /> : <Out {...props} />;
 }

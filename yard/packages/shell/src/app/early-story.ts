@@ -81,7 +81,7 @@ export const WAITS_MS = 5000;
 const CONTINUE = '[data-control="intro-continue"]', SKIP = '[data-control="intro-skip"]';
 
 /** The page's rows as they are where the window reaches so far past its box all round. */
-export function bledRows(form: Pick<StoryForm, "rows" | "bled" | "grid">, bleed: DesignBox["bleed"]): readonly Row[] {
+function bledRows(form: Pick<StoryForm, "rows" | "bled" | "grid">, bleed: DesignBox["bleed"]): readonly Row[] {
   const rows = rowsOf(form.rows, form.grid);
   if (bleed?.top === undefined) return rows;
   const by = [bleed.left, bleed.right, bleed.top, bleed.bottom!];

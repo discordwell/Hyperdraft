@@ -2,8 +2,7 @@
 // Ye Merry, Silent Night, Jingle Bells and the Dance of the Sugar Plum Fairy. All stand in G minor or its B flat, so that any may lie over
 // any other.
 
-import type { Name } from "./instruments.ts";
-import type { Note } from "./band.ts";
+import type { Part, Told } from "./hands.ts";
 
 const LETTER: Readonly<Record<string, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 /** A key's number by its name: "A4" is 69. */
@@ -23,7 +22,7 @@ export function tune(s: string): Tune {
   });
 }
 /** So much of a tune as falls into the beats from `from` to `to`, played on something. */
-export const played = (t: Tune, on: Name, o: { readonly from?: number; readonly to?: number; readonly at?: number; readonly up?: number; readonly hard?: number; readonly slow?: number; readonly held?: number } = {}): Note[] => {
+export const played = (t: Tune, on: Part, o: { readonly from?: number; readonly to?: number; readonly at?: number; readonly up?: number; readonly hard?: number; readonly slow?: number; readonly held?: number } = {}): Told[] => {
   const { from = 0, to = Infinity, at = 0, up = 0, hard = 0.5, slow = 1, held } = o;
   return t.filter((n) => n.at >= from - 1e-6 && n.at < to - 1e-6).map((n) => ({
     at: at + (n.at - from) * slow, on, key: n.key + up, hard: hard * (n.at % 1 === 0 ? 1 : 0.82), ...(held === undefined ? {} : { held: n.beats * slow * held }),

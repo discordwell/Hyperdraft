@@ -8,12 +8,13 @@
 // Nothing here counts by itself. The end of the turn is played on a copy of the fight where no foe falls and none acts, and
 // each act of a carriage is written down as it is done (types.ts `Sees`). A carriage that works again after that, in a
 // second pass or as the next turn starts, adds nothing: a sum of several passes is no number that any one of them has.
+// What a card played has carriages do comes before the turn's end, and is read the same way (`playWorks`).
 
-import type { EncSim, EnemyDef, EnemyUid, Game, GameState } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, enemyDef, intentHidden, redrawPiles } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyDef, EnemyUid, Game, GameState } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, enemyDef, intentHidden, redrawPiles, startCardPlay } from "../../../../packages/core/src/index.ts";
 import type { EndStep, TrainCtx, Whistle } from "../types.ts";
 import { TRAIN } from "../types.ts";
-import { amount, cowsGiving } from "./acts.ts";
+import { amount, cowsGiving, playCard } from "./acts.ts";
 import { foeWordOf } from "./foe-words/table.ts";
 import { carFlag } from "./hits.ts";
 import { holding } from "./holds.ts";
@@ -68,6 +69,31 @@ export function addWork(works: Record<string, Partial<Record<WorkKind, number[]>
   ((works[String(card)] ??= {})[kind] ??= []).push(...ns);
 }
 
+/** On a reading's copy: neither a foe nor Daisy falls, whatever they have left. */
+function nobodyFalls(es: EncSim): void {
+  for (const e of es.enc.enemies) if (e.hp > 0) e.hp += UNHURT;
+  es.run.hp += UNHURT;
+  es.run.maxHp += UNHURT;
+}
+
+/**
+ * What each carriage that a card played has activate does by that, every time the card has it: the first it works, for the
+ * card is let go before anything of the turn's end. None for a carriage it leaves alone. `copy`: as in `firstWorks`.
+ */
+export function playWorks(game: Game, copy: GameState, card: CardUid, target: EnemyUid | null): Works {
+  const es = encSim({ game, state: copy, log: createLog(false) });
+  nobodyFalls(es);
+  startCardPlay(es, card, target);
+  const s = trainIn(es);
+  if (s === null) return {};
+  const ctx = ctxOf(es, s);
+  const works: Record<string, Partial<Record<WorkKind, number[]>>> = {};
+  const activated = new Set<string>();
+  watchWorks(ctx, (uid, kind, ns) => addWork(works, uid, kind, ns), (uid) => void activated.add(String(uid)));
+  playCard(ctx, card as number, target as number | null);
+  return Object.fromEntries([...activated].map((uid) => [uid, works[uid] ?? {}]));
+}
+
 /**
  * What each carriage does the first time it works once the turn is ended on `payload`: as its card couples, in the lever's
  * pass, as the turn ends, or, with none of these to come for it, as the next turn starts. Each kind by itself, for a
@@ -82,9 +108,7 @@ export function firstWorks(game: Game, copy: GameState, payload: string, depth =
   // What a foe hides stays hidden, and so does the card on top of the draw pile (types.ts `blind`).
   for (const uid of es.enc.enemies.filter((e) => intentHidden(es, e.uid)).map((e): EnemyUid => e.uid)) es.enc.enemies.find((e) => e.uid === uid)!.intent = null;
   s.blind ??= [];
-  for (const e of es.enc.enemies) if (e.hp > 0) e.hp += UNHURT;
-  es.run.hp += UNHURT;
-  es.run.maxHp += UNHURT;
+  nobodyFalls(es);
   const works: Record<string, Partial<Record<WorkKind, number[]>>> = {};
   type When = { readonly step: EndStep | null; readonly pass: number };
   /** When each did its first of a kind, and when it first activated: the step of the turn's end, and the pass in it. */

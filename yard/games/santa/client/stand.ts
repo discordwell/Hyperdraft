@@ -83,8 +83,8 @@ const COMMON = 310, GAP = 14;
 const JOINED = "balancer";
 /** The picture of somebody: `<id>` at rest, `<id>.<state>` in a state or a pose; one that is not painted in that state is drawn as at rest. */
 export const pictured = (name: string): Picture | undefined => PICTURES[name] ?? PICTURES[`${name.split(".")[0]}.rest`];
-/** `picture`: whose, with `.<state>` where it is in one. */
-const shape = (picture: string): { readonly wide: number; readonly foot: number } => { const p = pictured(picture); return p === undefined ? { wide: 0.5, foot: 0.5 } : { wide: p.w / p.h, foot: p.foot ?? 0.5 }; };
+/** `picture`: whose, with `.<state>` where it is in one; `tall`: how high it is in that state against itself at rest, all being painted at one scale. */
+const shape = (picture: string): { readonly wide: number; readonly foot: number; readonly tall: number } => { const p = pictured(picture); return p === undefined ? { wide: 0.5, foot: 0.5, tall: 1 } : { wide: p.w / p.h, foot: p.foot ?? 0.5, tall: p.h / pictured(picture.split(".")[0]!)!.h }; };
 
 /** `u`: how large all is drawn, against a desk. `from`, `to`: the part of the floor that is the foes'. `room`: how high a figure may be. `ceiling`: where what hangs hangs from. `plateY`: the row of the plates. */
 export function standing(bodies: readonly Body[], on: { readonly from: number; readonly to: number; readonly floor: number; readonly room: number; readonly ceiling: number; readonly plateY: number; readonly plateH: number; readonly u: number }): readonly Placed[] {
@@ -94,7 +94,7 @@ export function standing(bodies: readonly Body[], on: { readonly from: number; r
   for (const b of bodies) {
     const whole = partOf(b, bodies);
     if (whole !== null && slots.some((s) => s.whole === whole)) continue;
-    const s = shape(whole === null ? stateIn(b) : wholePicture(whole)), h = Math.min(on.room, base * (whole === null ? (SIZE[b.enemy]?.tall ?? 1) : WHOLES[whole]!.tall)), w = h * s.wide, stands = w * (1 - (SIZE[b.enemy]?.trails ?? 0));
+    const s = shape(whole === null ? stateIn(b) : wholePicture(whole)), h = Math.min(on.room, base * (whole === null ? (SIZE[b.enemy]?.tall ?? 1) * (b.enemy in SAME ? 1 : s.tall) : WHOLES[whole]!.tall)), w = h * s.wide, stands = w * (1 - (SIZE[b.enemy]?.trails ?? 0));
     const of = whole === null ? [b] : bodies.filter((x) => partOf(x, bodies) === whole), sides = whole !== null && on.u === 1 && WHOLES[whole]!.at.some((a) => a.side !== undefined);
     const m = whole === null ? MANY[b.enemy] : undefined, n = m?.n(b) ?? 0, one = shape(m?.is ?? ""), oh = base * (SIZE[m?.is ?? ""]?.tall ?? 1), ow = oh * one.wide, road = (m?.wide ?? 0) * base;
     const many = Array.from({ length: n }, (_, i) => { const a = m!.at(i, n); return { x: w + (m!.wide === undefined ? a.x * ow : a.x * Math.max(0, road - w - ow * 0.5)), up: a.up * oh, h: oh * a.k, w: ow * a.k, foot: one.foot }; });

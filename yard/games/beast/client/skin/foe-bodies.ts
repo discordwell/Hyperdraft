@@ -131,6 +131,57 @@ const THINGS = {
     flinch: (t, far) => ({ ...stung(t), across: 0.1 * far * trip(t, 0, 70, 140, FLINCH), tip: -0.11 * far * swell(t, 0, 70, 200) }),
     shut: (t, late) => ({ ...waits(0, 0.02, 0, 1, 1, 0.02)(t, late), attack: 0 }),
   },
+  // SCP-2006 under its sheet (2026-12-24; big/scp_2006.ts has its limbs): three metres of it, so nothing of it is squashed or flies.
+  // A blow has it a heavy step back.
+  // Runs on its toes with its hands before its mouth.
+  // Comes out over the rest with both its arms before it.
+  sheeted: {
+    bursts: (t, of) => { const o = outOf(t, of, 0.16), go = loose(t, of); return { ...o, tall: 1, wide: 1, up: o.up + 0.03 * step(t, 170) * go, tip: 0.06 * packed(t) - 0.1 * go, attack: 0.3 * packed(t), flees: -go }; },
+    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.045 * step(t, 125) * go, tip: 0.12 * go + 0.035 * sin((t / 125) * PI) * go - 0.14 * b }; },
+    flinch: (t, far) => ({ ...stung(t), across: 0.1 * far * trip(t, 0, 80, 150, FLINCH), tip: -0.12 * far * trip(t, 0, 70, 120, 280) }),
+    shut: (t, late) => ({ ...waits(0.06, 0.05, 0, 1, 1)(t, late), tall: 1, wide: 1, attack: 0 }),
+  },
+  // SCP-1048, packed so hard with straw that nothing of it bends (2026-12-24; big/scp_1048.ts has its arms and legs).
+  // A blow has it back on its heels like a board, and it comes up again.
+  // Runs on two stiff legs, from side to side.
+  // Comes out as it went in, on its feet.
+  stitched: {
+    bursts: (t, of) => { const o = outOf(t, of, 0.24), go = loose(t, of); return { ...o, tall: 1, wide: 1, tip: 0.08 * packed(t) + 0.13 * sin((t / 110) * PI) * go, attack: 0.3 * packed(t), flees: -go }; },
+    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.05 * step(t, 118) * go, tip: 0.06 * go + 0.15 * sin((t / 118) * PI) * go - 0.16 * b }; },
+    flinch: (t, far) => ({ ...stung(t), across: 0.12 * far * trip(t, 0, 80, 150, FLINCH), tip: -0.3 * far * trip(t, 0, 80, 120, 290), up: leap(t, 0, 130, 0.03 * far) }),
+    shut: (t, late) => ({ ...waits(0.08, 0.06, 0, 1, 1)(t, late), tall: 1, wide: 1, attack: 0 }),
+  },
+  // The Little Bear is stuffed sleeves (2026-12-24; big/bear.ts lays them): whatever is done to it, it flops.
+  // A blow throws it back, and it hangs over it.
+  // Runs falling forward from one stump to the other.
+  // Is thrown out over the rest.
+  sewn: {
+    bursts: (t, of) => { const o = outOf(t, of, 0.5), go = loose(t, of); return { ...o, tall: 1, wide: 1, tip: 0.12 * packed(t) - 0.5 * go + 0.14 * sin(t / 40) * go, attack: 0.3 * packed(t), flees: -go }; },
+    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.1 * step(t, 95) * go, tip: 0.2 * go + 0.1 * sin((t / 95) * PI) * go - 0.3 * b }; },
+    flinch: (t, far) => ({ ...stung(t), across: 0.2 * far * trip(t, 0, 80, 150, FLINCH), tip: -0.3 * far * trip(t, 0, 80, 120, 290), up: leap(t, 0, 170, 0.12 * far) }),
+    shut: (t, late) => ({ ...waits(0.12, 0.08, 0.05, 1, 1)(t, late), tall: 1, wide: 1, attack: 0 }),
+  },
+  // SCP-682, as heavy as a lorry (2026-12-24; big/scp_682.ts has its limbs): nothing of it is squashed and it leaves the floor for nobody. Behind the
+  // door it goes down on its belly again.
+  // A blow rocks it back over its hind legs, and that is all.
+  // Runs low and long, its own weight pushing it on.
+  // Breaks out over the bars and comes down on all four.
+  hulk: {
+    bursts: (t, of) => { const o = outOf(t, of, 0.1), go = loose(t, of); return { ...o, tall: 1, wide: 1, tip: 0.045 * packed(t) + 0.08 * go - 0.05 * bumps(t, of), attack: 0.3 * packed(t) + 0.5 * go * (1 - ease(t, GIVES + 160, of)), flees: -go }; },
+    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.02 * step(t, 210) * go, tip: 0.03 * sin((t / 210) * PI) * go - 0.05 * b }; },
+    flinch: (t, far) => ({ ...stung(t), across: 0.11 * far * trip(t, 0, 80, 160, FLINCH), tip: -0.075 * far * trip(t, 0, 70, 130, 280) }),
+    shut: (t, late) => ({ ...waits(0.06, 0.03, 0, 1, 1, 0.03)(t, late), wide: 1, attack: 0 }),
+  },
+  // SCP-3199, all neck (2026-12-24; big/scp_3199.ts has its limbs): behind the door it is down in its shell, and shut in it.
+  // A blow has its neck shoot up and its hands with it, a step back.
+  // Runs with its head in its shell, on short quick steps.
+  // Comes out over the rest in one hop, its neck straight out before it.
+  plucked: {
+    bursts: (t, of) => { const o = outOf(t, of, 0.4), go = loose(t, of); return { ...o, tall: 1, wide: 1, tip: 0.07 * packed(t) - 0.14 * go + 0.06 * sin(t / 34) * go, attack: 0.25 * packed(t) + 0.8 * go }; },
+    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.045 * step(t, 100) * go, tip: 0.09 * go + 0.06 * sin((t / 100) * PI) * go - 0.14 * b }; },
+    flinch: (t, far) => ({ ...stung(t), across: 0.12 * far * trip(t, 0, 70, 140, FLINCH), tip: -0.1 * far * trip(t, 0, 70, 120, 280), up: leap(t, 0, 160, 0.03 * far) }),
+    shut: (t, late) => ({ ...waits(0.08, 0.07, 0, 1, 1, 0.1)(t, late), wide: 1, attack: 0 }),
+  },
   // A heap bursts, and gathers up against the bars.
   // A blow splashes it flat and wide, and it runs together again.
   // Pours along the floor, and piles up against the bars.
@@ -177,11 +228,22 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   shoes: "trained", gold: "trained", twin: "trained", quiet: "trained", fence_walker: "trained", pole: "trained", runner: "trained",
   kennel_dog: "paws", extra_dog: "paws", extra_dog_up: "paws", vents: "paws",
   scp_939: "ears",
+  scp_3199: "plucked",
+  scp_682: "hulk",
+  scp_2006: "sheeted",
+  scp_1048: "stitched", bear: "sewn",
   rat_swarm: "heap",
   scp_173: "stone", scp_1471: "stone", tapper: "stone",
+  // The machines, whose own parts do it (2026-12-24; big/scp_079.ts, scp_914.ts).
+  scp_079: "small", scp_914: "small",
   // The small fry (2026-12-24; fodder/).
   balloons: "small", king: "small", pin: "small", scout: "small", scrap: "small", gorilla: "small", penguin: "small", suit: "small", hut: "small", lizard: "small", gull: "small",
+  // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: one with a body of its own is "small" too. The rest stand on two feet.
+  squonk: "small", hawk: "small", ink: "small", hider: "small", corgi: "small", truck: "small", gator: "small", brass: "small", squid: "small",
+  robot: "small", goat: "small", crab: "small", snake: "small", grub: "small",
   director: "person",
+  // SCP-3125, what comes through after it, and the Doorman unlocked (2026-12-24; big/): each answers a blow, a run and a door with its own limbs.
+  scp_3125: "small", spider: "small", gate_two: "small",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */
 export const flinchOf = (body: BodyKind, ms: number, hard: number): FoePose | null => (ms >= FLINCH ? null : BODIES[body].flinch(ms, farOf(hard)));

@@ -150,7 +150,7 @@ export function stallOf(o: DelveObs, legal: readonly Legal<Shape>[]): Stall | nu
 }
 
 /** What the crusher's tooltip says, by what it is now. */
-export function removalLine(stock: RemovalStock, price: number, gold: number): string {
+function removalLine(stock: RemovalStock, price: number, gold: number): string {
   if (stock === "used") return "One card a visit.";
   if (stock === "short") return `It costs ${price} gold, and you have ${gold}.`;
   if (stock === "none") return "No card of your deck can come out.";
@@ -160,7 +160,7 @@ export function removalLine(stock: RemovalStock, price: number, gold: number): s
 // ---- the card held -----------------------------------------------------------------------------------------------------
 
 /** What a card let go on `target` sends: its trade, or the deck opened with it picked where it may be taken out. Null: it goes back. */
-export function letGoAt(s: Stall, uid: number, target: string | null): Parameters<Props["send"]>[0] | null {
+function letGoAt(s: Stall, uid: number, target: string | null): Parameters<Props["send"]>[0] | null {
   if (target === DROP.takeOut) return s.takeOut(uid) === null ? null : { kind: "local", msg: { t: "removing", open: true, card: uid } };
   const key = target !== null && target.startsWith(DROP.trade("")) ? s.trade(uid, target.slice(DROP.trade("").length)) : null;
   return key === null ? null : { kind: "act", key };
@@ -284,7 +284,7 @@ function whyNone(s: Stall, { slot: { card } }: Ware): string {
 }
 
 /** Why the crusher takes a card of the pack not now. */
-export const staysIn = (s: Stall, c: PackCard, o: Observation): string => (s.removal === "open" ? staysWhy(c.card, playedGame(o)) : removalLine(s.removal, s.fence.removalPrice, s.gold));
+const staysIn = (s: Stall, c: PackCard, o: Observation): string => (s.removal === "open" ? staysWhy(c.card, playedGame(o)) : removalLine(s.removal, s.fence.removalPrice, s.gold));
 
 /**
  * What the crusher never takes, in words, for one of the pack; null for a card it takes. As asked, 2026-12-24: "What the
@@ -396,18 +396,18 @@ const EASE = "box-shadow var(--t-fast), filter var(--t-fast)";
 export const lightOf = (as: Lit["as"], over: boolean): CSSProperties => ({ transition: EASE, borderRadius: "var(--radius-card)", ...(as === "lit" ? (over ? LIGHT_OVER : LIGHT) : as === "dark" ? DARK : {}) });
 
 /** What one of hers says when pointed at: what pays for it. `starter`: the gold a starting card takes on top (content `FenceDef.trade`). */
-export function tradeLine(c: FenceView["cards"][number], starter: number): string {
+function tradeLine(c: FenceView["cards"][number], starter: number): string {
   if (c.sold) return "You traded for it. It's in your deck now.";
   if (c.card.rarity === "common") return `A common card of yours pays for it. So does a starting card, and you add ${starter} gold.`;
   return `${c.card.rarity === "uncommon" ? "An uncommon" : "A rare"} card of yours pays for it.`;
 }
 
 /** What a card of the pack says it pays for. */
-export const worthLine = (w: TradeWorth | null): string =>
+const worthLine = (w: TradeWorth | null): string =>
   w === null ? "It pays for nothing here." : `${w.gold > 0 ? "It's a starting card. " : ""}It pays for ${w.rarity === "uncommon" ? "an uncommon" : `a ${w.rarity}`} card here${w.gold > 0 ? `, and you add ${w.gold} gold` : ""}.`;
 
 /** What of the pack pays for a card of hers: one of its own rarity, a starting card with gold on top (0, none does), or either. */
-export function waysToPay(s: Stall, rarity: string): { readonly card: boolean; readonly gold: number } {
+function waysToPay(s: Stall, rarity: string): { readonly card: boolean; readonly gold: number } {
   const of = s.pack.flatMap((c) => (c.worth?.rarity === rarity ? [c.worth.gold] : []));
   const gold = Math.max(0, ...of);
   return { card: gold === 0 || of.includes(0), gold };
@@ -597,7 +597,7 @@ export function TakeOutPress(props: { readonly s: Stall; readonly tip: ReturnTyp
 }
 
 export const OPEN_REMOVAL: Msg = { t: "removing", open: true };
-export const SHUT_REMOVAL: Msg = { t: "removing", open: false };
+const SHUT_REMOVAL: Msg = { t: "removing", open: false };
 
 /** What the price on the tile claims: each card that may leave costs that much gold. */
 export const takeOutCosts = (s: Stall): Readonly<Record<string, string>> => removalCosts(s.pack.flatMap((c) => s.takeOut(c.uid) ?? []), s.fence.removalPrice);

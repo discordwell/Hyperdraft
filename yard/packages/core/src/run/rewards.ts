@@ -497,6 +497,12 @@ export function closeCase(es: EncSim): void {
   if (winsRun(es)) {
     if (!run.closed.includes(def.id)) run.closed.push(def.id);
     es.log.close();
+    // One that leads on to another: he says first whether he goes (days.ts `boardAction`).
+    if (enc.onward === "asked") {
+      run.onward = def.leadsOn!;
+      es.state.screen = { screen: "board" };
+      return;
+    }
     winRun(es);
     return;
   }
@@ -545,7 +551,7 @@ export function closeCase(es: EncSim): void {
     if (joins) joined = true;
     // A deal that pays no cards pays gold for one a lead promised.
     if (grant.grant === "card" && noCards !== undefined) gainGold(es, noCards.gold);
-    else if (grant.grant === "card") bonus.push({ choice: "card", key, tier: grant.tier, ...(take ? { take: true as const } : {}), ...(joins ? { joins: def.tier, ...counted } : {}) });
+    else if (grant.grant === "card") bonus.push({ choice: "card", key, tier: grant.tier, ...(grant.beside === true ? { beside: true as const } : {}), ...(take ? { take: true as const } : {}), ...(joins ? { joins: def.tier, ...counted } : {}) });
     if (owed !== undefined && (grant.grant === "relic" || grant.grant === "namedRelic" || grant.grant === "relicOf")) {
       bonus.push(...owedRolls(es, 1));
       return;
@@ -742,7 +748,7 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
   if (roll.choice === "card") {
     const options = madeBetter(game, run, roll.key, rollCardOffer(game, run, roll.key, roll.tier, roll.joins, roll.cards), roll.upgraded ?? 0);
     const whole = dealRule(game, "cardsWhole") === true || economyValue(game, run, "wholeOffer") > 0 ? { all: true as const } : roll.picks === undefined ? {} : { picks: roll.picks };
-    return { choice: "card", options, ...(roll.take === true ? { take: true as const } : {}), ...whole };
+    return { choice: "card", options, ...(roll.take === true ? { take: true as const } : {}), ...(roll.beside === true ? { beside: true as const } : {}), ...whole };
   }
   if (roll.choice === "thing") return { choice: "thing", options: rollThings(game, run, roll) };
   if (roll.choice === "nextLead") return { choice: "thing", options: leadsToCome(game, run, roll.key, roll.from).map((lead) => ({ gives: "lead", lead })) };
@@ -840,7 +846,7 @@ function finishRewards(sim: Sim): void {
 }
 
 /** Rule 102: the run is won; the last act's ending shows its pictures (run-whole.md R9). */
-function winRun(sim: Sim): void {
+export function winRun(sim: Sim): void {
   sim.state.screen = { screen: "over", result: "won" };
   const panels = endingPanels(sim.game, sim.state.run);
   if (panels.length > 0) sim.log.emit({ e: "ending", panels });

@@ -344,7 +344,7 @@ const takeOver = (page: HTMLElement): void => {
 /** He is in the opening story already (app/early-story.ts): his run has begun, and its story is open on the page he is on. */
 const toldSoFar = (story: StoryLeft): void => {
   store.newRun(story.hard ? "hard" : "regular");
-  store.openIntro(story.at);
+  store.openIntro(story.at, true);
   told = story;
 };
 /** What the story's pictures are drawn with, where one of them is drawn in code and that part of the script is not here. */

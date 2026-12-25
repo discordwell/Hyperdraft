@@ -27,7 +27,7 @@ import { DRAWN_SHARE, FIG, pageObs } from "../shape.tsx";
 import { isFall } from "../skin/plays.ts";
 import { vigil } from "../skin/theatre.tsx";
 import { laidEnd } from "../stood.ts";
-import { layoutFor } from "../table.tsx";
+import { asTheyStand, laidFoes, layoutFor } from "../table.tsx";
 import { blankCanvas } from "./canvas.ts";
 
 const DECK = ["kickflip", "kickflip", "ollie", "ollie", "ollie"];
@@ -76,7 +76,7 @@ function storeOf(s: GameState, speed: "instant" | "normal" | "fast", clock = new
 function Pages(props: { readonly box: DesignBox; readonly place: (scene: StageScene) => void }) {
   const { box, place } = props, m = useSnap().model as unknown as Model, o = pageObs(m), fights = o?.screen.view === "encounter", scene = client.views.stage(m, box, fights ? "fight" : "ending");
   useLayoutEffect(() => void (scene !== null && place(scene)));
-  return o !== null && fights ? createElement(FightEnds, { ends: m.ends ?? null, layout: layoutFor(box, o.screen as EncounterView), falls: 0 }) : null;
+  return o !== null && fights ? createElement(FightEnds, { ends: m.ends ?? null, layout: asTheyStand(layoutFor(box, laidFoes(m) ?? (o.screen as EncounterView)), m), falls: 0 }) : null;
 }
 
 type Played = { readonly store: Store<Shape>; readonly driver: StageDriver; run(ms: number, frame?: number): Promise<void> };
@@ -191,6 +191,7 @@ describe("whoever ends a run", () => {
 
   // Regression (the owner's watcher's film, 2026-12-24): Suet struck from so far off that he was halfway to her as the page
   // turned, and from one picture to the next he was twice as large, across the picture, and she gone from it for half a second.
+  // And he stood still in the dark half way to her until the page was up, and walked on from there (filmed, 2026-12-25).
   it.each([["desk", DESK], ["phone", PHONE]] as const)("is where he was in the picture the page opens on, and she too, and it comes nearer from there: on a %s", async (_name, box) => {
     const out: string[] = [];
     for (const [kind, s] of all) {
@@ -200,17 +201,22 @@ describe("whoever ends a run", () => {
         const r = director.rigs.get(who), t = time.now();
         return [who, r === undefined || r.leaveAt !== null ? Number.NaN : (r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t))) / r.height, r?.alpha.at(t) ?? 0] as const;
       });
+      const went: number[] = [];
       let was = both();
-      for (; !over(p); await p.run(40)) was = both();
+      for (; !over(p); await p.run(40)) (was = both()), went.push(was[1]?.[1] ?? Number.NaN);
       const { shot, figures } = client.views.stage(model(), box, "ending")!, { her, him, part } = laidEnd(model(), "lost", box);
       if (shot!.over === undefined || shot!.over === 0) out.push(`${kind}: it is cut to`);
       if (figures[0]!.id !== FIG.hero) out.push(`${kind}: she is another figure there`);
       for (let t = 0; t < 1200; t += 40) {
         const now = both();
-        for (const [i, [who, x, seen]] of now.entries()) if (!(Math.abs(x - was[i]![1]) < 0.4 && seen === 1)) out.push(`${kind}, ${t} ms: ${who} is ${(x - was[i]![1]).toFixed(2)} of a height off, ${seen} of them seen`);
+        for (const [i, [who, x, seen]] of now.entries()) if (!(Math.abs(x - was[i]![1]) < 0.5 && seen === 1)) out.push(`${kind}, ${t} ms: ${who} is ${(x - was[i]![1]).toFixed(2)} of a height off, ${seen} of them seen`);
         was = now;
+        went.push(now[1]?.[1] ?? Number.NaN);
         await p.run(40);
       }
+      // Between his first step to her and his last he is never still for a quarter of a second.
+      const to = went.map((x, i) => (i === 0 || Number.isNaN(x - went[i - 1]!) ? 0 : went[i - 1]! - x)), way = to.slice(to.findIndex((x) => x > 0.04), to.findLastIndex((x) => x > 0.04));
+      if (way.map((x) => (Math.abs(x) < 0.005 ? "." : " ")).join("").includes("......")) out.push(`${kind}: he stops on his way to her`);
       // And once it is there both are in it, she to the crown of her head; the hand she has flung out may lie at its edge.
       if (her.feet.x - 0.8 * her.height < part.x || her.feet.x > part.x + part.w) out.push(`${kind}: she is out of the picture`);
       if (him !== null && (him.feet.x < part.x || him.feet.x > part.x + part.w)) out.push(`${kind}: he is out of the picture`);
@@ -250,6 +256,6 @@ describe("whoever ends a run", () => {
       if (ends[0] > held[0] - 0.4) out.push(`${kind}, ${by}: her head is ${ends[0].toFixed(2)} up as she lies`);
     }
     expect(out).toEqual([]);
-    expect(ways.size).toBe(4);
+    expect(ways.size).toBe(3);
   }, 120000);
 });

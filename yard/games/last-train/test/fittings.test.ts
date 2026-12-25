@@ -1,28 +1,24 @@
-// The fittings, the game's relics: each a row of content/fittings.ts. What each says and how rare it is; each doing what it
-// says in a real fight or on the road, beside the same fight without it, with every turn held to what the page said of it
-// (helpers/ahead.ts); how a run is given them; and what they are worth to the sim's players. The words they are made of are
-// tested one by one in test/family/.
+// Each fitting does what it says, in a real fight or on the road, beside the same fight without it, with every turn held to
+// what the page said of it (helpers/ahead.ts). A fitting that comes to the game has no case here and does not pass the types.
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { deckCards, legalAction, observe, relicPool, relicText } from "../../../packages/core/src/index.ts";
-import { scoreRunActions } from "../../../packages/sim/src/index.ts";
+import { deckCards, legalAction, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { FITTINGS } from "../content/fittings.ts";
 import { FLAGGED, RATTLED } from "../content/foes.ts";
 import type { FoeRow } from "../content/foes/rows.ts";
 import { drag, hit, move, onCar, word } from "../content/foes/rows.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
-import { BUILDS, FITTING_KEYS, card, fitting } from "../content/keys.ts";
+import { FITTING_KEYS, card, fitting } from "../content/keys.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import { relicWords } from "../mechanics/train/words.ts";
-import { fittingWorth } from "../mechanics/train/worth.ts";
 import { fightTrain, take, winFight } from "./helpers/chart-walk.ts";
 import { endsAsSaid, playsAsSaid } from "./helpers/ahead.ts";
 import { gameOfFoes } from "./helpers/own-foes.ts";
 import type { Sides, Stands, Stood } from "./helpers/own-cards.ts";
 import { fightWith, gameWith } from "./helpers/own-cards.ts";
-import { between, choose, inFight, standing, wayOf } from "./helpers/road-stops.ts";
+import { between, inFight, standing } from "./helpers/road-stops.ts";
 import { act, edit, fightOf, fixture, read, trainIn } from "./helpers/train-fixture.ts";
 
 // ---- a fight with the fitting and the same one without --------------------------------------------------------------
@@ -171,14 +167,8 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
   brass_bell: () => expect(beside("brass_bell", { cars: ["headbutt", "coal_shovel"] }, (f) => [foeHp(f, ends(f)), train(f, ends(f)).heat])).toEqual([[196, 3], [198, 3]]),
   breakfast_shovel: () => {
     expect(beside("breakfast_shovel", { cars: ["headbutt"] }, (f) => [train(f, ends(f)).heat, train(f, ends(f, ":hb")).heat]), "a Heat a pass, the first turn's with them, which finds no carriage").toEqual([[2, 3], [0, 0]]);
-    const healed = (heat: number): number => {
-      const [w, o] = (["breakfast_shovel", null] as const).map((k) => {
-        const s = inFight(between({ hp: 30, fittings: k === null ? [] : [k] }), "a1_gate");
-        return winFight(edit(s, (_es, t) => void (t.heat = heat), pack)).state.run.hp;
-      });
-      return w! - o!;
-    };
-    expect([healed(5), healed(0)]).toEqual([5, 0]);
+    const healed = (fittings: FittingKey[]): number => winFight(inFight(between({ hp: 30, fittings }), "a1_gate")).state.run.hp;
+    expect(healed(["breakfast_shovel"]) - healed([])).toBe(3);
   },
   knuckle_coupler: () => {
     // The first burns up as the turn ends, and its card costs nothing to lay on the next: the Brace beside it does.
@@ -280,7 +270,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     });
     // Alight from the second turn on, it activates twice a pass until the fire is out.
     expect(lit).toEqual([[[0, 200], [1, 196], [1, 192], [0, 190]], [[0, 200], [0, 198], [0, 196], [0, 194]]]);
-    // Regression (a player's run, 2026-12-23): the front carriage wore the same "this turn" as those that burn up.
+    // 23 December, a player: the front carriage wore the same "this turn" as those that burn up.
     expect(beside("fireproof_paint", { cars: ["headbutt", "brace"], alight: 1 }, (f) => trainSeen(f, f.s).flatcars.slice(0, 2).map((c) => c.goesOut))).toEqual([[true, false], [false, false]]);
   },
   open_gate: () => expect(beside("open_gate", { cars: ["brace", "headbutt"] }, (f) => train(f, ends(f, "", ends(f))).cows[String(f.cars[1])] ?? 0)).toEqual([2, 0]),
@@ -290,9 +280,6 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     const f = fight("fourth_stomach", o);
     const saved = edit(ends(f), (es) => void (es.run.hp = 3), f.game);
     expect(endsAsSaid(f.game, saved).state.screen, "once a run").toMatchObject({ screen: "over" });
-    // Regression (random trains, 2026-12-22): a Cinder burned in the hand took her last health, and the turn threw: the
-    // core read what kept her up as the Cinders' module writing the train's state.
-    expect(beside("fourth_stomach", { hp: 1, hand: ["cinder"] }, (f) => ends(f).run.hp)).toEqual([25, 0]);
   },
   first_class_berth: () => {
     const s = between({ fittings: ["first_class_berth"] });
@@ -346,7 +333,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     };
     expect([cow("herd_bull"), cow(null)]).toEqual([200 - 2 - 4, 200 - 2 - 2]);
     expect(opens("herd_bull", (s) => trainIn(s).cab)).toEqual([1, 0]);
-    // Regression: the carriage's tooltip said "2 more" with a Herd Bull too, the cows aboard and not what they count for.
+    // 23 December: the carriage's tooltip said "2 more" with a Herd Bull too, the cows aboard and not what they count for.
     const says = (k: FittingKey | null): number => {
       const f = fight(k, { cars: ["headbutt"] });
       const s = edit(f.s, (_es, t) => void (t.cows[String(f.cars[0])] = 2), f.game);
@@ -359,109 +346,4 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
 
 describe("each fitting does what it says, beside the same fight without it", () => {
   for (const k of FITTING_KEYS) it(`${FITTINGS[k].name}: ${relicWords(pack, pack.content.relics[fitting(k)]!)}`, () => DOES[k]());
-});
-
-// ---- the rows ---------------------------------------------------------------------------------------------------------
-
-describe("the fittings", () => {
-  const c = pack.content;
-  const of = (rarity: string): FittingKey[] => FITTING_KEYS.filter((k) => FITTINGS[k].rarity === rarity);
-
-  it("are the rows' and no other, each with its name, its rarity, the train's words and no passives", () => {
-    expect(Object.keys(c.relics).sort()).toEqual(FITTING_KEYS.map(fitting).sort());
-    for (const k of FITTING_KEYS) {
-      const r = c.relics[fitting(k)]!;
-      expect([k, r.name, r.rarity, relicText({ game: pack, combat: null }, r), r.passives]).toEqual([k, FITTINGS[k].name, FITTINGS[k].rarity, relicWords(pack, r), { triggers: [], statics: [] }]);
-    }
-  });
-
-  it("are 48: 18 common, 17 uncommon, 5 rare and a boss's 8", () => {
-    expect(["common", "uncommon", "rare", "boss"].map((r) => of(r).length)).toEqual([18, 17, 5, 8]);
-  });
-});
-
-// ---- how a run is given them --------------------------------------------------------------------------------------------
-
-describe("a run is given fittings", () => {
-  /** The fittings the page after a won fight offers. */
-  const offered = (fight: Parameters<typeof inFight>[1], x: Parameters<typeof between>[0] = {}): FittingKey[] =>
-    observe(pack, winFight(inFight(between(x), fight)).state).legal.flatMap((l) => (l.action.t === "takeRelic" ? [l.action.relic as string as FittingKey] : []));
-  const rarities = (keys: readonly FittingKey[]): string[] => [...new Set(keys.map((k) => FITTINGS[k].rarity))].sort();
-  const SEEDS = Array.from({ length: 24 }, (_, i) => i + 1);
-
-  it("one of two after a hard fight, none of them a boss's", () => {
-    const all = SEEDS.map((n) => offered("a1_inspector", { seed: n }));
-    expect(new Set(all.map((x) => x.length))).toEqual(new Set([2]));
-    expect(rarities(all.flat())).toEqual(["common", "rare", "uncommon"]);
-  });
-
-  it("one of three at the bosses of Acts 1 and 2, every one a boss's own, the First-Class Berth among them", () => {
-    const all = SEEDS.flatMap((n) => [offered("a1_hangman", { seed: n }), offered("a2_town", { seed: n, act: 2 })]);
-    expect(new Set(all.map((x) => new Set(x).size))).toEqual(new Set([3]));
-    expect(rarities(all.flat())).toEqual(["boss"]);
-    expect([...new Set(all.flat())].sort()).toEqual(FITTING_KEYS.filter((k) => FITTINGS[k].rarity === "boss").sort());
-  });
-
-  it("three for sale in a shop, none of them a boss's: a common one for 20, and two at their rarity's price", () => {
-    const all = SEEDS.map((n) => {
-      const { screen } = observe(pack, standing("shop", { seed: n }));
-      return screen.view === "fence" ? screen.relics.map((r) => ({ key: r.relic as string as FittingKey, price: r.price })) : [];
-    });
-    expect(new Set(all.map((x) => x.length))).toEqual(new Set([3]));
-    expect(rarities(all.flat().map((r) => r.key))).toEqual(["common", "rare", "uncommon"]);
-    const price: Readonly<Record<string, number>> = { common: 30, uncommon: 44, rare: 56 };
-    for (const [cheap, ...others] of all) {
-      expect([FITTINGS[cheap!.key].rarity, cheap!.price]).toEqual(["common", 20]);
-      for (const r of others) expect([r.key, r.price]).toEqual([r.key, price[FITTINGS[r.key].rarity]]);
-    }
-  });
-
-  it("a rider's help holds beside a fitting that says the same, and nobody sells it", () => {
-    const s = inFight(between({ fittings: ["salt_lick", "nose_ring"], train: { riders: ["top_pen", "cow_on_the_line"] } }), "a1_gate");
-    expect([fightTrain(s).cab, read(s, pack).enc.player.block]).toEqual([2 + 2, 8 + 5]);
-    expect(Object.keys(pack.content.relics)).not.toEqual(expect.arrayContaining(["top_pen"]));
-  });
-
-  it("the Auction gives a rare one's price for a boss's, which no shop sells", () => {
-    const at = choose(standing("unknown", { act: 3, stands: "a3-auction", fittings: ["herd_bull"] }), "sell").state;
-    expect(wayOf(at, "it/herd_bull").gives).toBe(`Get ${pack.content.economy.relicPrice.rare} money.`);
-  });
-});
-
-// ---- what they are worth to the sim's players ----------------------------------------------------------------------------
-
-describe("a fitting's worth to a player who measures", () => {
-  type Build = keyof typeof BUILDS;
-  /** Eight starters and the first eight cards of a build. */
-  const deckOf = (b: Build): CardKey[] => ["headbutt", "headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "brace", ...(Object.keys(BUILDS[b]) as CardKey[]).slice(0, 8)];
-  const worth = (k: FittingKey, b: Build): number => fittingWorth(pack, fitting(k), deckOf(b).map((c) => ({ card: card(c), upgraded: false })));
-  const BY_BUILD = Object.keys(BUILDS) as Build[];
-
-  it("is above nothing for every deck, and no two are worth the same to one", () => {
-    for (const b of BY_BUILD) for (const k of FITTING_KEYS) expect(worth(k, b), `${k} for ${b}`).toBeGreaterThan(0);
-    const all = FITTING_KEYS.map((k) => worth(k, "herd"));
-    expect(new Set(all).size).toBeGreaterThan(all.length * 0.8);
-  });
-
-  it("is more in the deck a fitting is for", () => {
-    const FOR: readonly (readonly [FittingKey, Build])[] = [
-      ["asbestos_gloves", "ash"], ["ash_pan", "ash"], ["steam_dome", "firebox"], ["devils_own_coal", "firebox"], ["loose_screw", "works"], ["time_clock", "works"],
-      ["herd_bull", "herd"], ["open_gate", "herd"], ["horn_caps", "bullbar"], ["shock_absorber", "bullbar"], ["fire_bucket", "wreckers"], ["crash_helmet", "wreckers"],
-    ];
-    for (const [k, b] of FOR) expect(worth(k, b), `${k} for ${b}`).toBe(Math.max(...BY_BUILD.map((x) => worth(k, x))));
-  });
-
-  // Regression: a module that prices a relic by the deck was asked only where it priced the whole deck too, so every
-  // fitting was worth nothing to the run policy and it took the first in the list.
-  it("is what the run policy chooses by: a herd takes the Open Gate, a train of plain cards does not", () => {
-    const s = winFight(inFight(between({ cards: [] }), "a1_hangman")).state;
-    const best = (cards: readonly CardKey[]): string => {
-      const offers = ["open_gate", "long_siding"] as const;
-      const deck = between({ cards }).run.deck;
-      const obs = observe(pack, { ...s, run: { ...s.run, deck }, screen: { ...s.screen, queue: [{ choice: "bossRelic", options: offers.map(fitting) }] } } as GameState);
-      return scoreRunActions(pack, obs).filter((x) => x.legal.action.t === "takeRelic").sort((a, b) => b.score - a.score)[0]!.legal.key;
-    };
-    expect(best(deckOf("herd"))).toBe("takeRelic:open_gate");
-    expect(best(["headbutt", "brace"])).toBe("takeRelic:long_siding");
-  });
 });

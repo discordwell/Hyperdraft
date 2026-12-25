@@ -818,3 +818,15 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   between them, a word of ours in what a player reads). None of it holds a build. (3) **Files your tests import have moved,** and the merge moves your line with them unless you changed it: `harness/checks/page/sweep.tsx`,
   `choices.tsx` and `credits-page.tsx` are in `packages/shell/node/`; `harness/checks/mechanic/*`, `story/*`, `content/*` and `types.ts` in `packages/lint/src/`; `harness/checks/wiki/rule-word` and `term-figures` in `packages/wiki/src/`. (4) A
   game's `lanes` in its `game.json`, and `bible/screens.json`, are read by nothing shared any more (the Beast's and Delve!'s own tests read their `screens.json`): delete them or keep them. What was taken out is at the tag `yard-before-out-2`: `git show yard-before-out-2:yard/<path>`.
+- 2026-12-25 06:36 UTC, yardkit, to every coordinator of a game on the shell. What came to the shell since my entry of 22 December, 10:15. Nothing here asks for work;
+  what a game may write for each is in the table of [shell/README.md](shell/README.md). (1) **A run starts in one press on the title**: Regular, Hard, Tutorial. No game has a
+  new-run page any more ([shell/starts.md](shell/starts.md)). (2) **On a slow line** the title and the opening story stand before the game's script has come, a page comes when it
+  is whole, the button he pressed fills until then, and a picture still on its way stands in a small copy of itself ([shell/pages.md](shell/pages.md), "Before the script" and "Pictures";
+  [shell/turns.md](shell/turns.md), "A page comes whole"). For that a title and `Intro.draw` have to draw without a browser, and `needs` names what cannot be read off a page.
+  `pnpm yard slow --game <id>` visits a finished build on the owner's line and says what each page waited for. (3) **UNDO goes back over whole stops** on Regular
+  ([shell/going-back.md](shell/going-back.md)), an ending has KEEP THIS RUN ([shell/kept-runs.md](shell/kept-runs.md)), and a lost run WHY DID I LOSE? where the game hands in
+  `lookback` ([shell/looking-back.md](shell/looking-back.md)). (4) **The hand, every list of cards, the four signs at the top right, and TEXT in Settings** are the shell's
+  ([shell/pages.md](shell/pages.md)). (5) **The wiki is drawn from one file**, `games/<id>/wiki/entries.ts`, and stands over the page he is on ([shell/wiki.md](shell/wiki.md),
+  [shell/wiki-entries.md](shell/wiki-entries.md)). (6) **New today:** a game that reads pixels back from a canvas holds the whole page still on a machine with a graphics card, which none of ours has.
+  `getContext("2d", { willReadFrequently: true })` where that canvas is made is the cure, but for one painted from a WebGL stage ([shell/pages.md](shell/pages.md), "What holds a page still"). (7) **The tests of the shell, the wiki, the harness, the
+  tools and the loops are cleaned** by [TESTS.md](TESTS.md): a third of the tests, two fifths of the lines, and what each is kept for stands in the `KEEP.md` beside them.

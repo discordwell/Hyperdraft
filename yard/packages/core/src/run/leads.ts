@@ -310,12 +310,12 @@ function caseReads(game: Game, def: CaseDef): Set<FlagId> {
  * anything in a later act. A boss reads its variants' flags and its cases'
  * flags.
  */
-export function flagStillRead(game: Game, run: RunState, flag: FlagId, day: number): boolean {
+function flagStillRead(game: Game, run: RunState, flag: FlagId, day: number): boolean {
   return flagReaders(game, run, flag, day).length > 0;
 }
 
 /** The cases still to come that read the flag if it is set on `day` (flagStillRead's), this act's first, a boss's after. */
-export function flagReaders(game: Game, run: RunState, flag: FlagId, day: number): CaseDef[] {
+function flagReaders(game: Game, run: RunState, flag: FlagId, day: number): CaseDef[] {
   const content = game.content;
   const lastDay = content.economy.daysPerAct;
   const late = actDef(game, run).lateCase;

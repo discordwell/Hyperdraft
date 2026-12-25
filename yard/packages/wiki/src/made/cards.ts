@@ -92,9 +92,11 @@ export function relicsOf(game: Game, own: OwnEntries, m: Marker): RelicEntry[] {
     const from = def.acts?.[0];
     const goes = own.goes?.(to) ?? [];
     const cost = price[def.rarity];
+    const { told, source } = own.relics?.[def.id] ?? {};
     return {
       id: def.id, name: def.name, text: m.mark(text, to), rarity: def.rarity, ...(cost === undefined || cost === 0 ? {} : { price: String(cost) }), ...(from === undefined || from === 1 ? {} : { from }),
       ...(words.length === 0 ? {} : { words }), ...(goes.length === 0 ? {} : { goes }),
+      ...(told === undefined ? {} : { told: told.map((line) => m.mark(line, to, 1)) }), ...(source === undefined ? {} : { source }),
     };
   });
 }

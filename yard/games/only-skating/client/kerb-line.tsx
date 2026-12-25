@@ -193,15 +193,19 @@ export function stuckLay(t: LineChip, w: number, text = 1) {
   while (!apart && sign > least && wide(sign) + number > room) sign--;
   if (signs.length === 0 || (!apart && wide(sign) + number <= room)) return { adds, apart, px, signs, sign, beside: true, band: apart ? h : px + 1 };
   // One over the other in the height there is inside its edge, the signs in what the number leaves them, small enough for her to be seen beside them.
-  const foot = Math.min(px, Math.round(h * 0.54));
+  // What it waits for is counted over the signs, and is as small as it may be there: under it no sign is seen, nor which of them a ride takes.
+  const waits = !apart && counted(t) !== undefined;
+  const foot = Math.min(px, waits ? 13 : Math.round(h * 0.54));
   const fixed = t.fixed === true, after = fixed && t.loses === undefined && wide(8) + PLUS.after <= inside(w);
-  sign = Math.min(Math.round(13 * text), h - foot - 1 - (fixed && !after ? PLUS.least : 0));
+  sign = Math.min(Math.round(13 * text), h - foot - 1 - (waits ? ASKS.least + 1 : fixed && !after ? PLUS.least : 0));
   while (sign > 8 && wide(sign) > (after ? inside(w) - PLUS.after : room)) sign--;
   const size = after ? PLUS.after : Math.max(PLUS.least, Math.min(PLUS.after, h - foot - 1 - sign)), plus = { size, left: after || counted(t) !== undefined ? inside(w) - size : 0 };
   return { adds, apart, px: foot, signs, sign, beside: false, band: apart ? h : foot + 1, ...(fixed ? { plus } : {}) };
 }
 /** How large that + is after the signs, and at the least over them. */
 const PLUS = { after: 11, least: 8 } as const;
+/** How large it is written what it waits for (`Asks`), and at the least. */
+const ASKS = { most: 14, least: 11 } as const;
 /** What is counted on it of what it waits for (`Asks`), where nothing else stands in that corner. */
 const counted = (t: LineChip): LineChip["asks"] => (t.loses === undefined && t.had === undefined ? t.asks : undefined);
 
@@ -242,10 +246,10 @@ function Seen(props: { readonly art: string; readonly w: number; readonly h: num
 }
 
 /** How much there is of what a card waits for, in the `room` px of it that are seen: in the multiplier's gold once there is enough, and struck through while she points at a landing that leaves it out (`stays`). */
-function Asks(props: NonNullable<LineChip["asks"]> & { readonly room: number; readonly stays: boolean }) {
+function Asks(props: NonNullable<LineChip["asks"]> & { readonly room: number; readonly stays: boolean; readonly least: boolean }) {
   const there = props.has >= props.asks, says = `${Math.min(props.has, props.asks)}/${props.asks}`, wide = (px: number): number => 6 + (px - 2) + wideOf(says) * px;
-  let px = 14;
-  while (px > 11 && wide(px) > props.room) px--;
+  let px: number = props.least ? ASKS.least : ASKS.most;
+  while (px > ASKS.least && wide(px) > props.room) px--;
   return (
     <span data-asks={says} {...(there ? { "data-there": "" } : {})} {...(props.stays ? { "data-stays": "" } : {})} style={{ position: "absolute", top: 0, left: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "0 3px 1px 2px", borderBottomRightRadius: 3, background: "var(--ink)", color: there ? "var(--game-spin)" : "var(--game-bone)", fontSize: px, whiteSpace: "nowrap", ...(props.stays ? { textDecoration: "line-through", textDecorationThickness: 2 } : {}) }}>
       {wide(px) <= props.room && <Glyph name={props.of === "grip" ? "grip" : "trick"} size={px - 2} />}
@@ -269,7 +273,7 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number; 
         {adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>)}
       </span>
       {t.had !== undefined && t.loses === undefined && <span data-had={t.had} style={{ position: "absolute", top: 1, left: 1, padding: "0 3px", borderRadius: 2, background: "var(--ink)", color: "var(--game-bone)", fontSize: 15, textDecoration: "line-through", textDecorationColor: "var(--hot)", textDecorationThickness: 2 }}>+{figure(t.had)}</span>}
-      {waits !== undefined && <Asks {...waits} room={seen - (t.fixed === true ? PLUS.after : 0)} stays={props.stays === true && waits.has < waits.asks} />}
+      {waits !== undefined && <Asks {...waits} room={seen - (t.fixed === true ? PLUS.after : 0)} stays={props.stays === true && waits.has < waits.asks} least={!beside && !apart} />}
       {t.closes !== undefined && t.loses === undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes.n} by={t.closes.by} h={17} /></span>}
       {t.loses !== undefined && (
         <span data-loses={t.loses.glyph} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: asText(13) }}>

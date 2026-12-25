@@ -29,7 +29,7 @@ import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout
 import { SIGHT } from "../ahead.tsx";
 import { PURSE_SIGN } from "../clopper.tsx";
 import { reachOf } from "../reach.ts";
-import { cardSides } from "../sides.ts";
+import { cardParts } from "../sides.ts";
 import type { TextPx } from "../text.ts";
 import { DRAWN_PX, triedFrom } from "../text.ts";
 import { ART, FIG } from "../shape.tsx";
@@ -38,18 +38,18 @@ import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFy, t
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
 /** A hand tab's height at the smallest and largest phone height: a finger's, its name in two lines at 12 px. */
-export const TAB_H = { short: TAP, tall: 56 } as const;
+const TAB_H = { short: TAP, tall: 56 } as const;
 /** The boiler's gauge at the ground's left corner: its dial (56 by 44) and its count; two piles are as wide over it. */
-export const GAUGE_W = 92;
+const GAUGE_W = 92;
 /** The lever's scale on the shortest and the tallest phone (lever.tsx's units): each notch a finger's size, its words read. */
-export const LEVER_K = { least: 0.6, most: 0.7 } as const;
+const LEVER_K = { least: 0.6, most: 0.7 } as const;
 /** The piles' and the Cinders' counts at the ground's left corner over the band: a glyph and a number, a tap's size. */
-export const PILE = { w: 56, h: TAP, gap: 4 } as const;
+const PILE = { w: 56, h: TAP, gap: 4 } as const;
 /** A plate on a phone: its one row, and the room of the row and the chips that hang under it (layout.tsx `PLATE`); Daisy's and a foe's widths, `column`: at most, where the counts are a column (`Way`). */
 export const PLATE_ROW = 26;
-export const PLATE_H = PLATE_ROW + 2 + 21;
-export const HERO_PLATE = { most: 176, least: 120 } as const;
-export const FOE_PLATE = { most: 176, column: 156, least: 96 } as const;
+const PLATE_H = PLATE_ROW + 2 + 21;
+const HERO_PLATE = { most: 176, least: 120 } as const;
+const FOE_PLATE = { most: 176, column: 156, least: 96 } as const;
 /**
  * The least plate of a foe ahead on the rail, by how many stand there: its marks (a tap wide each) side by side under
  * its health, and for one alone the forecast beside them. Regression (Burning Ties at 750 by 340, 2026-12-22): at 96 px
@@ -71,7 +71,7 @@ export const INTENT = { w: 3 * TAP + 8, h: 24, gap: 2 } as const;
  */
 export const JOINED_W = 66;
 /** An intent's press room over its point (the bottom middle of its drawn chips): a tap tall, about the drawn row. */
-export function intentPress(at: Point & { readonly w?: number }): Rect {
+function intentPress(at: Point & { readonly w?: number }): Rect {
   const [w, pad] = [at.w ?? INTENT.w, (TAP - INTENT.h) / 2];
   return { x: at.x - w / 2, y: at.y - INTENT.h - pad, w, h: TAP };
 }
@@ -112,7 +112,7 @@ export const HERO_LEAST_PX = 30;
 const NIGHT = { x: 0.42, tall: 100, engine: 40 } as const;
 
 /** The painted backdrop: its size and its rail's row in it (art.tsx `RAIL_ROW`). */
-export const PLACE = { w: 1672, h: 941, rail: 0.39 } as const;
+const PLACE = { w: 1672, h: 941, rail: 0.39 } as const;
 
 /**
  * The stage's height on a phone `W` wide with the rail at `rail`: what puts the backdrop's rail row on the rail when
@@ -161,7 +161,7 @@ export type PhoneTrainLayout = TrainLayout & { readonly form: "phone"; readonly 
 export const isPhoneLayout = (l: TrainLayout): l is PhoneTrainLayout => (l as Partial<PhoneTrainLayout>).form === "phone";
 
 /** The rail's row, the foes' height and the train's most height on a phone box: pure functions of its size. */
-export function phoneRows(W: number, H: number) {
+function phoneRows(W: number, H: number) {
   const fy = phoneFy({ w: W, h: H });
   const tabH = Math.round(lerp(TAB_H.short, TAB_H.tall, fy));
   const bandY = H - FOOT - tabH;
@@ -703,7 +703,7 @@ export function oneBreath(lines: readonly Said[]): readonly Said[] {
 export const captionNamePx = (px: number): number => Math.max(TEXT_LEAST, px - 2);
 
 /** The height the breaths `lines` take as captions `w` wide at `px` (the speaker's at `namePx`) on a phone: Infinity where a word is wider than its bubble. */
-export function captionNeed(lines: readonly Said[], w: number, px: number = PHONE_CAPTION.px, namePx: number = captionNamePx(px)): number {
+function captionNeed(lines: readonly Said[], w: number, px: number = PHONE_CAPTION.px, namePx: number = captionNamePx(px)): number {
   const c = PHONE_CAPTION;
   return lines.reduce((t, s, i) => {
     const name = s.by === null ? 0 : textW(s.by.length, namePx, "caps") + c.between;
@@ -864,15 +864,27 @@ export type TabWriting = { readonly px: number; readonly lines: number; readonly
 /** What a tab's name has beside or round it, across. */
 const beside = (over: boolean): number => 2 * TAB_BORDER + 2 * TAB_PAD + TAB_STUB + (over ? 0 : TAB_COST + TAB_GAP);
 /** The room a tab `w` wide has for its name. */
-export const nameRoom = (w: number, over: boolean): number => w - beside(over);
+const nameRoom = (w: number, over: boolean): number => w - beside(over);
 /** The room it has for the signs of what the card gives played: under the name, or beside the cost, as far as the tear. */
 export const signRoom = (w: number, over: boolean): number => nameRoom(w, over) - (over ? TAB_COST + TAB_GAP : 0) + TAB_PAD - 1;
 
 /** The width a tab needs for its name to stand whole, written so. */
-export function nameNeed(name: string, { px, lines, over }: TabWriting): number {
+function nameNeed(name: string, { px, lines, over }: TabWriting): number {
   let per = Math.max(0, ...name.split(/\s+/).map((x) => x.length));
   while (wrap(name, px, textW(per, px, "slip") + 0.01, "slip").lines > lines) per++;
   return Math.ceil(Math.max(textW(per, px, "slip"), over ? TAB_COST + TAB_GAP + 2 * TAB_SIGN.px : 0) + beside(over));
+}
+
+/** What a tab has to hold: its card's name, and how wide the first sign of what it gives is. */
+export type TabHolds = { readonly name: string; readonly sign: number };
+
+/** How wide a tab has to be for that, written so: a finger's width at least. */
+export const tabNeed = ({ name, sign }: TabHolds, way: TabWriting): number => Math.max(TAP, nameNeed(name, way), Math.ceil(sign - signRoom(0, way.over)));
+
+/** How the tabs of such a row can be written, one after the other as it holds more of them. */
+export function tabWays(row: Pick<Rect, "h">): readonly TabWriting[] {
+  const written = (px: number, over: boolean): TabWriting => ({ px, over, lines: Math.max(1, Math.floor((row.h - 2 * TAB_BORDER - (over ? TAB_COST : TAB_SIGN.h)) / px)) });
+  return [written(TAB_NAME.px, false), written(12, false), written(12, true), written(TAB_NAME.least, true)];
 }
 
 /** The hand's tabs: where each card's tab stands in the tabs' row (relative to it), and how they were fitted. */
@@ -883,17 +895,12 @@ export type HandTabs = TabWriting & { readonly slots: readonly Rect[]; readonly 
  * stand whole and the first sign of what it gives needs (`signs`, how wide each is at its least), a finger's width at
  * least; where the row is too short for that, the name smaller, then under the signs, the whole width its own; the room
  * left over shared out evenly. A row still too short keeps the tabs at their need and scrolls sideways by finger
- * (`scrolls`), so no name is ever cut. `was`: the same row before one of its cards came or went (seats.ts): while each
- * name still stands whole in its place, all of them stay as they were.
+ * (`scrolls`), so no name is ever cut.
  */
-export function phoneHandTabs(row: Pick<Rect, "w" | "h">, names: readonly string[], signs: readonly number[] = [], was: HandTabs | null = null): HandTabs {
+export function phoneHandTabs(row: Pick<Rect, "w" | "h">, names: readonly string[], signs: readonly number[] = []): HandTabs {
   const n = names.length;
-  const needs = (way: TabWriting) => names.map((x, i) => Math.max(TAP, nameNeed(x, way), Math.ceil((signs[i] ?? 0) - signRoom(0, way.over))));
-  if (was !== null && was.slots.length === n && needs(was).every((w, i) => w <= was.slots[i]!.w)) return was;
-  const written = (px: number, over: boolean): TabWriting => ({ px, over, lines: Math.max(1, Math.floor((row.h - 2 * TAB_BORDER - (over ? TAB_COST : TAB_SIGN.h)) / px)) });
-  const ways = [written(TAB_NAME.px, false), written(12, false), written(12, true), written(TAB_NAME.least, true)];
-  const tries = ways.map((way) => {
-    const need = needs(way);
+  const tries = tabWays(row).map((way) => {
+    const need = names.map((name, i) => tabNeed({ name, sign: signs[i] ?? 0 }, way));
     return { way, need, total: need.reduce((a, b) => a + b, 0) };
   });
   const room = row.w - Math.max(0, n - 1) * TAB_GAP;
@@ -920,7 +927,7 @@ export function phoneHandTabs(row: Pick<Rect, "w" | "h">, names: readonly string
  * Regression (last-train-phone verify r1 13 and r2, textcover.mjs at every phone size): the sheet stood over the whole
  * bar, and while a card was held the money lay under the card's face.
  */
-export const MONEY_ROOM = SIDE + barItem(3, PURSE_SIGN.w) + GAP;
+const MONEY_ROOM = SIDE + barItem(3, PURSE_SIGN.w) + GAP;
 
 /** The room round the sheet's parts. */
 export const SHEET_PAD = 4;
@@ -987,7 +994,7 @@ export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: str
   for (const px of triedFrom([SHEET_RULES_PX, 12], tx)) {
     const head = sheetTitlePx(px);
     const title = wrap(name, head, words.w, "display");
-    const body = wrap(cardSides(text)?.map((p) => "x".repeat(Math.ceil(p.name.length * CUT_NAME)) + p.mark + p.text).join("") ?? text, px, words.w);
+    const body = wrap(cardParts(text)?.map((p) => "x".repeat(Math.ceil(p.name.length * CUT_NAME)) + (p.glyph === undefined ? "" : "xx ") + p.mark + p.text).join("") ?? text, px, words.w);
     if (title.fits && body.fits && title.lines * lineH(head) + body.lines * lineH(px) <= words.h) return px;
   }
   return null;

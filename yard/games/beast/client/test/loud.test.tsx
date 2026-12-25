@@ -22,6 +22,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import type { CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
+import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { ThingLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -32,7 +33,7 @@ import { thingFigure } from "../shape.tsx";
 /** A fight of the moths' room with ten of one card at one face, every moth one point from its nerve. */
 function onEdge(k: KindKey, upgraded: boolean): BeastState {
   const deck = Array.from({ length: 10 }, () => ({ card: kindId(k), upgraded }));
-  const s = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
+  const s = encounterState(asItWas(game), { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
   for (const e of encSim({ game, state: s, log: createLog(false) }).enc.enemies) e.hp = 1;
   return s as BeastState;
 }

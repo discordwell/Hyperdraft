@@ -64,6 +64,7 @@ import { onTheWay, routeKey, spendsOnSpace } from "./keys.ts";
 import { Ending } from "./Ending.tsx";
 import { DealsPage } from "./DealsPage.tsx";
 import { Title } from "./Title.tsx";
+import { Under } from "./Under.tsx";
 import { Upright } from "./Upright.tsx";
 import { SKIN_INKS, Waiting } from "./waiting.ts";
 import { IntroPanel } from "./Intro.tsx";
@@ -719,14 +720,14 @@ export function App() {
           {scene !== null && !unready && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
           {!unready && (
-            <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
+            <Under covered={intro !== null && s.screen === "game" && introCovers(store.game, intro, f.form)} size={f.size} from={intro?.paintedFrom} inert={inert.page}>
               <PresenceContext.Provider value={present}>
                 <AlongContext.Provider value={store.stageAlong()}>
                   {!alone && <Page box={f} />}
                 </AlongContext.Provider>
               </PresenceContext.Provider>
               {((s.screen === "game" && kind === "ending" && !hasCorner(views, snap)) || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
-            </div>
+            </Under>
           )}
         </>
       )}

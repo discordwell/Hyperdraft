@@ -63,7 +63,7 @@ describe("the breakout", () => {
   // The Tenant: Hold Still puts up 4 bars and Duck is 5 Block; the moth bursts out and its Cornered Shove, 6, breaks the 4
   // bars, and the 2 left of it land on his Block.
   it("sends what the bars could not take to his Block", () => {
-    const f = fight(pieceCaseId({ key: "tenant" }), [["Still", "hold_still"], ["Duck", "duck"], ["SurpriseA", "surprise"], ["SurpriseB", "surprise"], ["Hello", "hello"]], { Moth: 1 });
+    const f = fight(pieceCaseId({ key: "one_prisoner" }), [["Still", "hold_still"], ["Duck", "duck"], ["SurpriseA", "surprise"], ["SurpriseB", "surprise"], ["Hello", "hello"]], { Moth: 1 });
     play(f, "Still");
     play(f, "Duck");
     play(f, "SurpriseA", "Moth");

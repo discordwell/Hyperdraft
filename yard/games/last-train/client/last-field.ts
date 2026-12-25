@@ -20,7 +20,7 @@ const smooth = (u: number): number => u * u * (3 - 2 * u);
 const clamp = (u: number): number => Math.max(0, Math.min(1, u));
 
 /** Where one is `ms` after her turn to come down, of `long` on the way: her feet, how tall, and how much she gives as she lands. */
-export function downAt(g: InGrass, ms: number, long: number): { readonly x: number; readonly y: number; readonly h: number; readonly gives: number } {
+function downAt(g: InGrass, ms: number, long: number): { readonly x: number; readonly y: number; readonly h: number; readonly gives: number } {
   const { from } = g;
   const u = long === 0 ? 1 : clamp(ms / long);
   const e = smooth(u);

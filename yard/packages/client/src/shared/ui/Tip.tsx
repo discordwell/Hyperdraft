@@ -56,6 +56,8 @@ export type TipWords = {
   readonly only?: readonly string[] | null | undefined;
   /** The terms a card's marks stand for now (it misses, it is Paired), explained before those of its text. */
   readonly marks?: readonly string[] | undefined;
+  /** What the room, or somebody in it, has put on the card (encounter/Holds.tsx `HandTag`), said before those. */
+  readonly mark?: { readonly title: string; readonly line: string } | undefined;
   /**
    * How wide the tooltip may grow, for one that opens a thing large (the office's papers, BUILD-WORDS W4: Ida's paper to
    * its witness line, Sal's card, the handbill); 300 when absent.
@@ -952,7 +954,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   // An open tooltip says what its anchor says now: a staged card moves the heart tag, a cue flips an intent.
   useLayoutEffect(() => {
     const o = tips.get();
-    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.press !== words.press || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.card?.text !== words.card?.text || o.words.marks?.join() !== words.marks?.join() || (o.words.only === null) !== (words.only === null))) tips.show(o.id, words, o.el, o.pinned, o.from, o.by);
+    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.press !== words.press || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.card?.text !== words.card?.text || o.words.marks?.join() !== words.marks?.join() || o.words.mark?.title !== words.mark?.title || (o.words.only === null) !== (words.only === null))) tips.show(o.id, words, o.el, o.pinned, o.from, o.by);
   });
   // Its anchor leaves the page: so does its tooltip.
   useEffect(() => () => tips.gone(id.current), []);

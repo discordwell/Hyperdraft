@@ -9,10 +9,6 @@ import { SCP_3125_FIGURES } from './scp_3125.ts';
 import { ACT_ONE_ELITES } from './elites1.ts';
 import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
-import { SCP_939_FIGURE } from './scp_939.ts';
-import { SCP_2006_FIGURE } from './scp_2006.ts';
-import { SCP_1471_FIGURE } from './scp_1471.ts';
-import { SCP_3199_FIGURE } from './scp_3199.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
 import { PIZZA_BOX_FIGURE } from './pizza_box.ts';
 import { doctor } from './doctor.ts';
@@ -24,6 +20,8 @@ import { NUMBERS_ONE } from './numbers1.ts';
 import { NUMBERS_TWO } from './numbers2.ts';
 import { NUMBERS_THREE } from './numbers3.ts';
 import { FODDER } from './fodder/index.ts';
+import { BIG } from './big/index.ts';
+import { SCPS } from './scps/index.ts';
 import { whoOf } from './prisoners.ts';
 import { makeGiant } from './scp_2317.ts';
 import { SITS, SITS_THERE, WON, type Won } from './acts.ts';
@@ -59,15 +57,11 @@ const FIGURES: Readonly<Record<string, Build>> = {
   // The figure pass (2026-12-21; BRIEF 5.69): the bosses, SCP-3125's things and the famous SCPs.
   ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
   ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
-  ...SCP_939_FIGURE,
-  ...SCP_2006_FIGURE,
-  ...SCP_1471_FIGURE,
-  ...SCP_3199_FIGURE,
   ...SIDE_DOOR_FIGURE,
   ...PIZZA_BOX_FIGURE,
   // The Mobile Task Forces (2026-12-24).
   ...STAFF_FIGURES, a2_scp_049: doctor, ...UNITS_ONE, ...UNITS_TWO, ...UNITS_THREE, ...NUMBERS_ONE, ...NUMBERS_TWO, ...NUMBERS_THREE,
-  ...FODDER,
+  ...FODDER, ...SCPS, ...BIG,
 };
 
 /** SCP-2317, which has a builder of its own: it has no feet, and stands in its cage as the page says (chains-now.ts). */
@@ -531,7 +525,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   bounds.getCenter(middle).multiplyScalar(-rig.scale.y);
   rig.position.copy(middle);
   // And one more to the small fry, whose bones are all over them, so that whoever measures one as it was built finds them where they are (2026-12-24).
-  if (its === 'small') root.updateMatrixWorld(true);
+  if (its === 'small' || its === 'ears' || its === 'hulk' || its === 'plucked') root.updateMatrixWorld(true);
   measured = true;
   // Out of a file (body/one.ts): he goes where the drawn one's joints go, and that one is unseen. Until his body is here it is his picture that does, and between two movements of his the stage builds him anew (the shell's `Cast.stale`).
   let waits: Pick<Figure, 'stale' | 'comes'> = {};

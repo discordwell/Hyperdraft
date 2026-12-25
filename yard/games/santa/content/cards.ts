@@ -133,7 +133,7 @@ const UNCOMMON: readonly CardDef[] = [
 
 const RARE: readonly CardDef[] = [
   power("paygo", "Pay As You Go", "rare", [1, 1], holds("paygo", 3), holds("paygo", 2), ["You can play cards your limit does not cover. Each 1 that is missing costs 3 minutes.", "You can play cards your limit does not cover. Each 1 that is missing costs 2 minutes."]),
-  power("warm", "Warm Cache", "rare", [3, 3], holds("warm", 1), holds("warm", 1, { mod: "drawPerTurn", delta: 1 }), ["All that costs 0 until the reset stays at 0. So does an attack of 2 or less you pick now.", "All that costs 0 until the reset stays at 0. So does an attack of 2 or less. Draw 1 more card each turn."], [limit("pick", 0)]),
+  power("warm", "Warm Cache", "rare", [3, 3], holds("warm", 1), holds("warm", 1, { mod: "drawPerTurn", delta: 1 }), ["Choose an attack that costs 2 or less. It costs 0 this fight, and so does all that costs 0 until the reset.", "Choose an attack that costs 2 or less. It costs 0 this fight, and so does all that costs 0 until the reset. Draw 1 more card each turn."], [limit("pick", 0)]),
   card("fan", "Fan Out", "skill", "rare", face(4, limitAt("fan", 3)), face(4, limitAt("fan", 10))),
   power("crunch", "Crunch Time", "rare", [3, 3], holds("crunch", 50), holds("crunch", 100), ["On the dry turn your attacks cost 1 less and deal 50% more damage.", "On the dry turn your attacks cost 1 less and deal twice the damage."]),
   card("refund", "Get a Refund", "skill", "rare", once(face(4, limit("above", 0), limit("refund", 0))), once(face(2, limit("above", 0), limit("refund", 0)))),

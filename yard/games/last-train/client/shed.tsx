@@ -44,7 +44,7 @@ export function shedHead(o: Observation): string {
 }
 
 /** The cards the shed can work on, a kind each: the face it makes, with what each was written in its place. */
-export function shedLaid(o: LtObs, keyOf: (uid: number) => ActionKey | null): readonly Laid[] {
+function shedLaid(o: LtObs, keyOf: (uid: number) => ActionKey | null): readonly Laid[] {
   const { screen, run } = o.inner;
   if (screen.view !== "study") return [];
   const ups = new Map(screen.upgrades.map((c) => [c.uid as unknown as number, c]));

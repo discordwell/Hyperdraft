@@ -8,7 +8,7 @@ import { useTextPx } from "../shared/theme/text.ts";
 import { Drawing, chipColours } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { cardName, cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardWords, costOn } from "../shared/ui/card/words.ts";
 import { BAR } from "../shared/ui/card/Card.tsx";
 import type { EncounterModel } from "./model.ts";
 import { pageOfCase } from "../shared/wiki/pages.ts";
@@ -40,13 +40,17 @@ export function handTags(m: EncounterModel): ReadonlyMap<CardUid, HandTag> {
   return out;
 }
 
-/** The mark itself, over the card's head. `looked`: on a card that is only looked at, so that a tap on the mark explains it. */
+/**
+ * The mark itself, over the card's head. In the hand the card's own words say what it means (ui/Tip.tsx `mark`): a card
+ * rises as it is pointed at and took the mark away from under the mouse, which said nothing. `looked`: on a card that is
+ * only looked at, where the mark explains itself.
+ */
 export function HandTagMark(props: { readonly tag: HandTag; readonly small?: boolean; readonly looked?: boolean }) {
   const { tag, small } = props;
-  const tip = useTip(tag.words, props.looked === true ? {} : { acts: true, focusable: false });
+  const tip = useTip(tag.words);
   const size = small === true ? 15 : 24;
   return (
-    <span {...tip} data-hand-tag={tag.by ?? "room"} role="img" aria-label={`${tag.words.title}. ${tag.words.line}`} className="enc-wanted" style={{ fontSize: size, ...(tag.harm === true ? { ...chipColours("harm"), boxShadow: "none" } : {}) }}>
+    <span {...(props.looked === true ? tip : {})} data-hand-tag={tag.by ?? "room"} role="img" aria-label={`${tag.words.title}. ${tag.words.line}`} className="enc-wanted" style={{ fontSize: size, ...(tag.harm === true ? { ...chipColours("harm"), boxShadow: "none" } : {}) }}>
       {tag.pic === null ? tag.n : <Drawing svg={ruleDrawing(tag.pic)} size={size} name={tag.pic} />}
     </span>
   );
@@ -73,7 +77,7 @@ function Held(props: { readonly face: CardFaceView; readonly size: number }) {
   const tip = useTip(cardWords(face));
   return (
     <span {...tip} data-held={face.card} role="img" aria-label={`${cardName(face)}, cost ${face.cost ?? "none"}. ${face.text}`} className="enc-held display" style={{ fontSize: size, borderTopColor: BAR[face.type].background }}>
-      <span className="enc-held-cost" style={{ fontSize: size * 0.85 }}>{face.cost ?? "\u2013"}</span>
+      <span className="enc-held-cost" style={{ fontSize: size * 0.85 }}>{costOn(face, size)?.text ?? "\u2013"}</span>
       <span className="enc-held-name"><NameLines face={face} /></span>
     </span>
   );

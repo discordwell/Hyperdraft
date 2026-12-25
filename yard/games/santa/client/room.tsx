@@ -37,12 +37,13 @@ const PAINTED: Readonly<Record<string, PaintedRoom>> = {
   market: { stands: 0.8, pane: [[0, 170], [1180, 240], [1400, 240], [1400, 430], [0, 430]], glass: true },
   veranda: { stands: 0.85, pane: [[0, 174], [1330, 174], [1330, 522], [0, 522]], glass: true },
   lobby: { stands: 0.86, pane: [[111, 202], [1498, 202], [1498, 617], [111, 617]], glass: true },
+  corridor: { stands: 0.87, pane: [[330, 0], [1672, 0], [1672, 265], [330, 265]], glass: true }, boardroom: { stands: 0.85, pane: [[260, 208], [1410, 208], [1410, 540], [260, 540]], glass: true },
   office: { stands: 0.86, pane: [[190, 235], [1566, 235], [1566, 440], [190, 440]], glass: true }, servers: { stands: 0.86, pane: [[0, 40], [270, 170], [270, 560], [0, 640]], glass: true },
   loft: { stands: 0.755, pane: [[258, 101], [344, 138], [213, 327], [190, 324], [150, 312], [110, 300], [74, 291]] },
 };
 
 /** The room that stands in for one that is not painted yet: one of the same house. */
-const LENT: Readonly<Record<string, string>> = { corridor: "office", boardroom: "office", atrium: "lobby" };
+const LENT: Readonly<Record<string, string>> = { atrium: "lobby" };
 /** The room a fight is in, by its backdrop. */
 const roomOf = (backdrop: string): string => { const own = ROOM[backdrop.replace("bg/", "")] ?? "living"; return PICTURES[`room.${own}`] === undefined ? LENT[own] ?? "living" : own; };
 

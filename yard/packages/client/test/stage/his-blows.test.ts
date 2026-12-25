@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import type { CardId, CardUid, EncounterState, GameState } from "@yard/core";
-import { createCard } from "@yard/core";
+import type { CardId, CardUid, EncounterState, GameState, StepKey } from "@yard/core";
+import { createCard, parseSpendPayload } from "@yard/core";
 import { firstTurnState, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import type { Mounted } from "./stage-harness.ts";
@@ -124,6 +124,116 @@ describe("his own blows", () => {
     expect(step).toBeLessThan(0.25);
   });
 
+  // Regression (2026-12-25): after END TURN he stood on between two gunmen while the others had their turn, for the next blow of his.
+  it("leave him nowhere among them: where their turn comes before his next, he goes home", () => {
+    const m = fight(THREE, { relics: ["sap_gloves"] }, (enc, state) => {
+      enc.enemies.splice(2);
+      for (const e of enc.enemies) e.hp = e.maxHp = 90;
+      enc.player.block = 9;
+      has(state, enc, "airtight_case", "habits");
+    });
+    const home = m.look("augie", m.now())!.x;
+    const off = () => Math.abs(m.look("augie", m.now())!.x - home);
+    endTurnEmpty(m);
+    let seen = m.cues.length, struck = 0, near = Number.POSITIVE_INFINITY, theirs = false, times = 0;
+    for (let i = 0; i < 1500 && m.store.getSnapshot().busy; i++) {
+      m.run(16);
+      near = Math.min(near, off());
+      for (; seen < m.cues.length; seen++) {
+        const { cue } = m.cues[seen]!.d;
+        if (cue.t === "block" && cue.block === "enemyTurn") theirs = struck > 0;
+        if (cue.t !== "event" || cue.event.e !== "hit" || cue.blow?.by !== "you") continue;
+        if (theirs) {
+          times++;
+          expect(near / struck).toBeLessThan(0.1);
+        }
+        struck = near = off();
+        theirs = false;
+      }
+    }
+    expect(times).toBeGreaterThan(0);
+  });
+
+  // Regression (2026-12-25): both bosses of a run sank to what they bled, and he stood 400 px off and did not stir.
+  it("are what a boss sinks to as well: he has gone up to him, and strikes", () => {
+    const m = fight("the_mayors_special", {}, (enc) => {
+      enc.enemies.splice(1);
+      const boss = enc.enemies[0]!;
+      boss.hp = 2;
+      boss.statuses.bleeding = 6;
+    });
+    const boss = m.store.getSnapshot().view!.encounter!.enemies[0]!.uid;
+    const from = m.cues.length;
+    const sinks = () => m.cues.slice(from).some(({ d: { cue } }) => cue.t === "event" && cue.event.e === "hp" && cue.event.cause === "bleeding" && cue.event.after <= 0);
+    // He bleeds as he acts, and he sits the first turn out.
+    for (let turn = 0; turn < 3 && !sinks(); turn++) {
+      m.settle();
+      m.run(600);
+      endTurnEmpty(m);
+      for (let i = 0; i < 1200 && !sinks() && m.store.getSnapshot().busy; i++) m.run(16);
+    }
+    expect(sinks()).toBe(true);
+    const v = m.driver()!.director.rigs.get(boss)!;
+    const a = m.look("augie", m.now())!;
+    expect(v.took?.by).toBe("augie");
+    expect(["boot", "other"]).toContain(a.pose);
+    expect(Math.abs(m.look(boss, m.now())!.x - a.x)).toBeLessThan(0.7 * v.height);
+  });
+
+  // Regression (2026-12-25): the Duchess goes for whoever comes in, and struck them at the picture's edge, black shapes yet on
+  // their way, with their number on his own chest.
+  it("wait for whoever comes in until he stands in his place and in his light", () => {
+    const m = fight("the_mayors_special", { relics: ["duchess"] }, (enc, state) => {
+      enc.progress.first = "through_the_gun_car" as StepKey;
+      enc.piles.hand = [];
+      for (let i = 0; i < 3; i++) has(state, enc, "jab", "hand");
+      state.run.hp = state.run.maxHp = 900;
+    });
+    const d = m.driver()!.director;
+    let struck = 0;
+    for (let turn = 0; turn < 6 && struck === 0; turn++) {
+      const ends = legalOf(m.store.getSnapshot().obs, "endTurn");
+      expect(m.store.press([...ends].sort((a, b) => parseSpendPayload(b.action.payload)!.spend.length - parseSpendPayload(a.action.payload)!.spend.length)[0]!.key)).toBeNull();
+      const came = new Set<number>(), was = new Map<number, number>();
+      let seen = m.cues.length;
+      for (let i = 0; i < 1500 && m.store.getSnapshot().busy; i++) {
+        m.run(16);
+        for (; seen < m.cues.length; seen++) {
+          const { cue } = m.cues[seen]!.d;
+          if (cue.t !== "event") continue;
+          if (cue.event.e === "arrived") came.add(cue.event.enemy);
+          if (cue.event.e !== "hit" || cue.blow?.by !== "you" || cue.event.target.unit !== "enemy" || !came.has(cue.event.target.uid)) continue;
+          struck++;
+          const { uid } = cue.event.target;
+          expect(d.rigs.get(uid)!.slot.at(m.now())).toBeCloseTo(was.get(uid)!, 0);
+          expect(m.look(uid, m.now())).toMatchObject({ value: 1, alpha: 1 });
+        }
+        for (const uid of came) if (d.rigs.has(uid)) was.set(uid, d.rigs.get(uid)!.slot.at(m.now()));
+      }
+      m.settle();
+    }
+    expect(struck).toBeGreaterThan(0);
+  });
+
+  // Regression (2026-12-25): a step worked with his Boot, which is painted as his fist, had him run to the nearest man and lay it
+  // in his chest, with no sound, no number and nobody hurt; and one done to a thing he punched.
+  it.each([["the_mayors_special", "through_the_gun_car"], ["ring_the_bell", "ring_the_bell"]])("are all his fist is for: what he spends on a step of %s, he does without it", (id, step) => {
+    const m = fight(id, {}, (enc, state) => {
+      enc.progress.first = step as StepKey;
+      enc.piles.hand = [];
+      for (let i = 0; i < 2; i++) has(state, enc, "jab", "hand");
+    });
+    const all = legalOf(m.store.getSnapshot().obs, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 2);
+    expect(m.store.press(all!.key)).toBeNull();
+    const poses = new Set<string>();
+    for (let i = 0; i < 1200 && m.store.getSnapshot().busy; i++) {
+      m.run(16);
+      poses.add(m.look("augie", m.now())!.pose);
+    }
+    expect(m.cues.some(({ d }) => d.cue.t === "event" && d.cue.event.e === "placed" && d.cue.event.step === step)).toBe(true);
+    expect([...poses].filter((p) => /^(boot|other)/.test(p))).toEqual([]);
+  });
+
   it("land with the cue he called it with when the card's blow falls a turn later", () => {
     let card = 0;
     const m = fight(THREE, {}, (enc, state) => {
@@ -142,5 +252,43 @@ describe("his own blows", () => {
       if (c !== undefined && c.t > m.now() - 20) held = a.holds?.thing ?? "nothing";
     }
     expect(held).toBe("cue");
+  });
+});
+
+// Regression (2026-12-25): strikers and special policemen went for each other by a leap in one picture, and those whose man
+// stood behind them struck at the air before them, with their back to him.
+describe("a blow of theirs on one of their own row", () => {
+  it("is struck by one who has run to him and has turned to him", () => {
+    const m = fight("both_sides_of_the_street", {}, (enc) => {
+      for (const e of enc.enemies) e.hp = e.maxHp = 200;
+    });
+    const d = m.driver()!.director;
+    endTurnEmpty(m);
+    m.settle();
+    m.run(600);
+    // On the second turn they have picked their men.
+    const ways = new Map<number, number[]>();
+    let seen = m.cues.length, struck = 0;
+    endTurnEmpty(m);
+    for (let i = 0; i < 2000 && m.store.getSnapshot().busy; i++) {
+      m.run(16);
+      for (const r of d.rigs.values()) if (typeof r.who === "number") ways.set(r.who, [...(ways.get(r.who) ?? []), m.look(r.who, m.now())?.x ?? 0]);
+      for (; seen < m.cues.length; seen++) {
+        const { cue } = m.cues[seen]!.d;
+        if (cue.t !== "event" || cue.event.e !== "hit" || cue.event.target.unit !== "enemy" || cue.blow?.by !== "actor" || typeof cue.actor !== "number") continue;
+        struck++;
+        const [by, on] = [cue.actor, cue.event.target.uid];
+        const [a, v] = [m.look(by, m.now())!, m.look(on, m.now())!];
+        const side = d.rigs.get(by)!.side * (a.mirrored === true ? -1 : 1);
+        expect([by, on, Math.sign(v.x - a.x)]).toEqual([by, on, side]);
+        expect(Math.abs(v.x - a.x)).toBeLessThan(d.rigs.get(on)!.height);
+        const way = ways.get(by)!;
+        const from = way[0]!;
+        const under = way.filter((x) => Math.abs(x - from) > 0.15 * Math.abs(a.x - from) && Math.abs(x - from) < 0.85 * Math.abs(a.x - from) && Math.sign(x - from) === Math.sign(a.x - from));
+        expect([by, on, under.length > 2]).toEqual([by, on, true]);
+        ways.set(by, []);
+      }
+    }
+    expect(struck).toBeGreaterThan(1);
   });
 });

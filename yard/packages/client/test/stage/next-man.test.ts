@@ -5,6 +5,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { Content, GameState } from "@yard/core";
+import { legalActions, step } from "@yard/core";
 import { firstTurnState, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { artIdOf, peopleOf } from "../../src/shared/assets/catalog.ts";
@@ -17,11 +18,17 @@ import { COATS, coatOf } from "../../src/stage/coats.ts";
 import type { Mounted } from "./stage-harness.ts";
 import { mount } from "./stage-harness.ts";
 
-/** Her Room, on Hard unless `regular` (where he may take back a kill), whoever stands there one blow from falling, on the stage and still. */
-function herRoom(o: { readonly reduced?: boolean; readonly regular?: true } = {}): Mounted {
-  const state: GameState = firstTurnState(noir, "somebodys_been_in_her_room", o.regular === true ? {} : { hard: true });
+/** Her Room, on Hard unless `regular` (where he may take back a kill), whoever stands there one blow from falling. */
+function herRoomState(regular?: true): GameState {
+  const state: GameState = firstTurnState(noir, "somebodys_been_in_her_room", regular === true ? {} : { hard: true });
   if (state.screen.screen !== "encounter") throw new Error("no fight");
   for (const e of state.screen.enc.enemies) e.hp = 1;
+  return state;
+}
+
+/** The same on the stage and still. */
+function herRoom(o: { readonly reduced?: boolean; readonly regular?: true } = {}): Mounted {
+  const state = herRoomState(o.regular);
   const m = mount({ prune: true, painted: () => true, ...o });
   if (o.reduced !== true) m.store.setSettings({ motion: "full" });
   m.store.load(saveSession(noir, state));
@@ -176,6 +183,14 @@ describe("the second man of a trade", () => {
     m.settle();
     m.run(600);
     expect([rig(m, first! + 1)!.id, rig(m, first! + 1)!.coat]).toEqual(["ragpicker_2", 0]);
+    // The page loaded anew: the one who fell is in no row. Regression (2026-12-25): the next stood there in his coat.
+    const l = legalActions(noir, herRoomState()).find((x) => x.key === blowAt(herRoom(), first!))!;
+    const r = step(noir, herRoomState(), l.action);
+    if (!r.ok) throw new Error("no such blow");
+    const anew = mount({ prune: true, painted: () => true });
+    anew.store.load(saveSession(noir, r.state));
+    anew.run(600);
+    expect([row(anew), rig(anew, first! + 1)!.id, rig(anew, first! + 1)!.coat]).toEqual([[first! + 1], "ragpicker_2", 0]);
   });
 
   it("goes round: the one fewest have been, then a coat, and one with a face of his own is nobody else", async () => {

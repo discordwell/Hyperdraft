@@ -55,7 +55,7 @@ const whole = (a: At): EnemyState[] => a.es.enc.enemies.filter((e) => !headless(
 /** Whom a headless one walks into this turn: her as often as not. */
 function walksInto(a: At): void {
   const others = whole(a).filter((e) => e.uid !== a.e.uid);
-  a.mine.at = others.length === 0 || pick(a.es, `walks/${a.e.uid}/${a.es.enc.turn}`, [0, 1]) === 0 ? null : pick(a.es, `into/${a.e.uid}/${a.es.enc.turn}`, others).uid;
+  a.mine.at = others.length === 0 || (a.s.beasts.guess ?? pick(a.es, `walks/${a.e.uid}/${a.es.enc.turn}`, [true, false])) ? null : pick(a.es, `into/${a.e.uid}/${a.es.enc.turn}`, others).uid;
 }
 
 /** The foe a headless one walks into, or null for her: one that has lost its own head since is out of the way. */

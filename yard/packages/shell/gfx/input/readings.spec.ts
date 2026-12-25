@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 import type { CSSProperties } from "react";
 import { nameBox, nameSteps } from "../../src/ui/card/name.ts";
 import { collectFacts } from "../facts.ts";
+import { laidWrong } from "../laid.ts";
 import type { PhoneRead } from "../phone.ts";
 import { collectPhone } from "../phone.ts";
 import { coverReading } from "../plants.ts";
@@ -66,4 +67,35 @@ test("on a phone, what a list cuts at its side is cut, and what it scrolls to is
   const read = (await page.evaluate(collectPhone)) as PhoneRead;
   expect(read.outside.filter((o) => !o.id.startsWith("words:Go")).map((o) => [o.id, Math.round(o.past), o.in])).toEqual([["control:cut", 30, "region:list"]]);
   expect(["cut", "below"].map((id) => read.presses.find((p) => p.id === `control:${id}`)!.scrolls)).toEqual([false, true]);
+});
+
+// 2026-12-25, docs/yard/TESTS.md: "Text over text, or a thing outside the page, is one check over every page, in `playable`".
+// Two leads let go of some fifty tests for it, so it names each such fault, and nothing on a page that lies well.
+test("words over words, a sign over words or a button, and what runs off the page are named, and a page that lies well is let be", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 400 });
+  const at = (left: number, top: number, more = "") => `style="position:absolute;margin:0;left:${left}px;top:${top}px;white-space:nowrap;${more}"`;
+  const lies = async (body: string): Promise<readonly string[]> => {
+    await page.setContent(`<!doctype html><body style="margin:0;background:#204060;color:#fff;font:18px/24px sans-serif"><div data-region="app" style="position:absolute;inset:0;overflow:hidden">${body}</div></body>`);
+    return (await page.evaluate(laidWrong)).map((l) => l.what.replace(/\d+ px of its \d+/, "so much"));
+  };
+  const button = (name: string, says: string, left: number, top: number, w = 60) => `<button data-control="${name}" ${at(left, top, `width:${w}px;height:40px;padding:0`)}>${says}</button>`;
+
+  expect(await lies(`<b ${at(20, 20)}>KEEPSAKES</b><span ${at(80, 24)}>63 pearls</span>
+    <p ${at(20, 80)}>Press the cards to stuff in</p>${button("deck", "Deck", 220, 72)}
+    ${button("close", "Close", 300, 150)}${button("menu", "Menu", 312, 142)}
+    ${button("go", "Go on", 770, 200)}<span ${at(20, 388)}>The last line</span>`)).toEqual([
+    '"Go on" runs off the page at the right, by so much', '"The last line" runs off the page at the foot, by so much',
+    '"KEEPSAKES" and "63 pearls" lie over each other', '"Press the cards to stuff in" lies partly under "Deck"', 'a press on "Close" goes in part to "Menu", which lies over it',
+  ]);
+
+  // Lines whose tails touch, a figure whose own box goes past the foot, a hand of cards, a list that goes on, a panel opened
+  // over the page, a sign that stands on its button, a bookmark over the edge, and words for whoever hears the page.
+  const card = (i: number) => `<div data-card-uid="${i}" ${at(20 + 40 * i, 230, "width:90px;height:110px;background:#eee;color:#111")}>Rivet Gun ${i}</div>`;
+  expect(await lies(`<b ${at(20, 20)}>Keepsakes, Jay</b><span ${at(20, 38)}>Tall kings Hold</span>
+    <b ${at(20, 338, "font:64px/76px sans-serif")}>66</b><div data-region="hand">${[1, 2, 3].map(card).join("")}</div>
+    <div ${at(400, 230, "width:120px;height:60px;overflow-y:auto")}>One<br>Two<br>Three<br>Four</div>
+    <p ${at(300, 100)}>What the page says under it</p>${button("under", "Under", 320, 130)}
+    <div role="dialog" ${at(310, 90, "width:200px;height:100px;background:#fff;color:#111")}>Settings</div>
+    ${button("buy", "Buy it now", 20, 90, 140)}<i ${at(130, 84, "width:34px;height:20px;background:#fc0;color:#111")}>63</i>
+    ${button("mark", "Map", 746, 300)}<span ${at(600, 20, "width:1px;height:1px;overflow:hidden")}>Three stops on</span>`)).toEqual([]);
 });

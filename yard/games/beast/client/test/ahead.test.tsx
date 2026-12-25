@@ -24,6 +24,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
+import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
@@ -152,7 +153,7 @@ const layerAt = (state: GameState) => {
 
 /** The boss's page pinned over the act's last room: whose it is, its title's lines and their size, and what its picture is. */
 function pageIn(markup: string): { readonly title: string | null; readonly lines: readonly string[]; readonly px: number; readonly picture: string | null } {
-  const at = markup.indexOf("data-boss-page="), page = at < 0 ? "" : markup.slice(at, markup.indexOf("</div>", at));
+  const at = markup.indexOf("data-boss-page="), page = at < 0 ? "" : markup.slice(at, markup.indexOf("</div>", at)).replace(/<span[^>]*data-struck-out="">(█+)<\/span>/g, "$1");
   return { title: /^data-boss-page="([^"]*)"/.exec(page)?.[1] ?? null, lines: [...page.matchAll(/<span style="display:block">([^<]*)</g)].map((m) => m[1]!), px: Number(/font-size:([\d.]+)px/.exec(page)?.[1]), picture: /data-boss-picture="(\w+)"/.exec(page)?.[1] ?? null };
 }
 
@@ -231,7 +232,7 @@ describe("the plan on each of the three acts", () => {
   // none, where the plan's line asks for "the boss's page pinned by the stair at the top" (screens.json "Map"; story
   // synthesis 6.1).
   it("pins the boss's page beside every act's last stop, its name over its drawing, on the run page and on a past plan", () => {
-    const want = ["The Grey Man", "O-5", "The Doorman"];
+    const want = ["The Grey Man", O5, "The Doorman"];
     for (const [i, board] of boards.entries()) {
       const act = board.run.act;
       const map = layerAt(board).map!;
@@ -277,7 +278,7 @@ describe("the plan on each of the three acts", () => {
   // Regression (G2 r1 p1, the looker-screen, 2026-12-17): "THE COUNTING MAN" on the page by the stair stood about 5 px
   // tall at 1024 and 1280 by 720, and the stop's tooltip said "Boss" and not who.
   it("letters the boss's page at a size a player reads, and names the boss on the last stop's tooltip", () => {
-    const want = ["The Grey Man", "O-5", "the Doorman"];
+    const want = ["The Grey Man", O5, "the Doorman"];
     for (const [i, board] of boards.entries()) {
       const map = layerAt(board).map!;
       const last = map.stops.find((s) => s.kind === LAST_STOP)!;

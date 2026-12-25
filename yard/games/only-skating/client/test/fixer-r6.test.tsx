@@ -288,7 +288,7 @@ describe("a boss beaten", () => {
     const boss = (enemy: string) => ({ enemy, name: "he" }), html = (what: ReactNode): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, what));
     const ways: readonly ((enemy: string) => string)[] = [
       (enemy) => html(createElement(FightWon, { coin: 0, boss: boss(enemy) })),
-      (enemy) => ((page) => html(createElement(Fragment, null, createElement(Art, { artKey: page.picture!, w: 720, h: 480 }), page.front)))(drawnAs(fallOf(boss(enemy)), "bg/city/stair", client.art)),
+      (enemy) => ((page) => html(createElement(Fragment, null, createElement(Art, { artKey: page.picture!, w: 720, h: 480 }), page.front)))(drawnAs(fallOf(boss(enemy), 1), "bg/city/stair", client.art)),
     ];
     for (const lies of ways) {
       for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!), kase).toContain("<img");

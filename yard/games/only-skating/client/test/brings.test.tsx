@@ -163,6 +163,16 @@ describe("what a card brings to the multiplier", () => {
     expect(wrong).toEqual([]);
     expect(pieces).toBeGreaterThan(cards.length / 3);
   });
+  // Regression (2026-12-25, somebody new to it): the spins Tre Flip puts up by its words stood in the number the line begins at,
+  // and its own piece over the line was next to nothing.
+  it("is Tre Flip's own for the spins its words put up, and the line begins where it began", () => {
+    const hand: readonly CardKey[] = ["tre_flip", "kickflip", "nose_grab"], s = plantHand(start(), hand);
+    const up = hand.reduce((at, k) => act(game, at, playsOf(at, handUid(at, k))[0]!).state, s);
+    expect(viewIn(up).bar.spin, "its words have put spins up").toBeGreaterThan(1);
+    const { from, by } = broughtBy(viewIn(up).times);
+    expect(from).toBe(timesOn(s));
+    expect(by[0]!.adds).toBeGreaterThan(by[2]!.adds);
+  });
 });
 /** Whether what the multiplier is then is not hers to know: it goes by a card nobody has seen. */
 const unknown = (p: Played | null): boolean => p === null || JSON.stringify([p.line.parts, p.line.cards]).includes(UNSURE);

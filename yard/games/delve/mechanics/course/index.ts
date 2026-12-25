@@ -80,7 +80,7 @@ const isFound = (game: Game, card: string): boolean => {
  * `drawPerFound` of them (0: off). Read off the run's deck, which no fight changes, so it is the deck as the fight
  * opened. Two copies of one card are one; a found card's tier is no matter.
  */
-export function foundDraw(game: Game, deck: Deck, t: CourseTuning): number {
+function foundDraw(game: Game, deck: Deck, t: CourseTuning): number {
   return t.drawPerFound <= 0 ? 0 : Math.floor(foundCount(game, deck) / t.drawPerFound);
 }
 

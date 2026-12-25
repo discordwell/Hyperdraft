@@ -86,11 +86,11 @@ export const ACT1_FOES = {
     name: "Bronc Rider", role: "regular", hp: 34, data: { at: "alongside" },
     cycle: [move("Eight Seconds", "club", [hit(12)], 2), move("Break the Wild One", "club", [onCar(10, "car:hardest")], 1)],
   },
-  // He climbs back onto the front carriage each time round, so what stands there matters all fight: under 80 health he falls
-  // before that costs anything (test/foes/act1.test.ts). He hits as he climbs back on: until 2026-12-24 one turn in three
+  // He climbs back onto the front carriage each time round, so what stands there matters all fight. He hits as he climbs back on: until 2026-12-24 one turn in three
   // cost nothing. Drawn at 100, climbing on once; 13, 15.
   brand_inspector: {
-    name: "The Brand Inspector", role: "elite", hp: 80, data: { at: "aboard" },
+    // 80 on Hard until 2026-12-25: more first runs ended here than in any other room of the act.
+    name: "The Brand Inspector", role: "elite", hp: 72, regular: { hp: 68 }, data: { at: "aboard" },
     first: move("Spot Check", null, [word("board:front")], 1),
     cycle: [move("Hot Iron", "flame", [hit(21)], 1), move("Brand the Carriage", "flame", [onCar(15, "car:mine")], 1), move("Second Look", "flame", [word("board:front"), hit(8)], 1)],
   },

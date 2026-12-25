@@ -1,8 +1,6 @@
-// A card a click of the mouse takes up goes on with the mouse, no button held (as asked, 2026-12-24; carried.ts): over a
-// block the page is as it would be with the card laid there, and the next click does what the page shows. The shell's own
-// hand is tested so in packages/shell/test/hand-carry.test.tsx.
-//
-//   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/hand-carried.test.tsx
+// A card under a hand: taken up by a click it goes with the mouse, no button held (as asked, 2026-12-24; carried.ts), the
+// page is as it would be with the card laid where it is, and the next click, or letting go, does what the page shows. No card
+// is lost or laid twice, whatever a hand does.
 
 import { act, createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,21 +8,23 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape, Rect } from "../../../../packages/shell/src/game.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { Corner } from "../../../../packages/shell/src/ui/Corner.tsx";
-import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
-import { cancelDrags, drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { DragStore, cancelDrags, drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { actsOf } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
-import { ON_KEY, goesTo, groundIn, placeUnder } from "../carried.ts";
+import { game } from "../../content/index.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { engine } from "../engine.tsx";
-import client from "../index.tsx";
-import type { CourseTurn, DelveState, Model, Shape } from "../shape.tsx";
+import { heldPlaces } from "../held-places.tsx";
+import type { CourseTurn, DelveState, Model } from "../shape.tsx";
 import { DROP, KEY, ZONE } from "../shape.tsx";
-import { cellAt, courseOf, layoutOfModel } from "../table.tsx";
+import { cellAt, courseOf, layoutOfModel, letGo } from "../table.tsx";
+import type { Form } from "./drawn.tsx";
+import { boxOf, frame, frames, storeAt } from "./drawn.tsx";
 
 // A picture is painted a while after it is asked for, which here is after the page has gone.
 vi.mock("../skin/stills.ts", async (real) => ({ ...(await real<typeof import("../skin/stills.ts")>()), askStill: () => {} }));
@@ -42,20 +42,18 @@ const pointer = ({ x, y }: Point, more: object = {}) => ({ pointerId: 1, isPrima
 /** What the small page does not know: where a thing stands. */
 const stands = <T extends object>(el: T, r: Rect): T => Object.assign(el, { getBoundingClientRect: () => ({ left: r.x, top: r.y, right: r.x + r.w, bottom: r.y + r.h, width: r.w, height: r.h }) });
 
-/** The first fight on a page that stays, under a mouse. */
-async function fight(form: "desk" | "phone" = "desk") {
-  const at = form === "desk" ? boxFor({ w: 1440, h: 900 }, "desk", client.fillsWindow) : boxFor({ w: 844, h: 390 }, "phone", client.fillsWindow);
-  if (!at.ok) throw new Error("no box");
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  const save = structuredClone(client.frames.scripted(null).find((f) => f.id === "fight")!.save) as DelveState;
-  store.loadFixture(save);
-  store.settleNow();
+/** The first fight on a page that stays, under a mouse, with three cards in her hand: the page looks at every place of each ahead. */
+async function fight(form: Form = "desk") {
+  const box = boxOf(form), save = structuredClone(frame("fight"));
+  if (save.inner.screen.screen !== "encounter") throw new Error("no fight");
+  const { piles } = save.inner.screen.enc;
+  piles.unseen.push(...piles.hand.splice(3).map((h) => h.uid));
+  const store = storeAt(save);
   // The small page of `mounted` has no canvas to paint on.
   await mounted(createElement("p"));
   Object.assign(Object.getPrototypeOf(document.body) as object, { getContext: () => null });
-  const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: at.box }, createElement(Page, { box: at.box }), createElement(Corner))));
-  const obs = engine.observe(save), l = layoutOfModel({ obs, shown: obs, view: { ...engine.present(save), fired: 0 }, legal: obs.legal, aim: null, dug: [], shell: {} } as unknown as Model, at.box);
+  const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }), createElement(Corner))));
+  const obs = engine.observe(save), l = layoutOfModel({ obs, shown: obs, view: { ...engine.present(save), fired: 0 }, legal: obs.legal, aim: null, dug: [], shell: {} } as unknown as Model, box);
   const mid = (r: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): Point => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
   const all = () => (document.body as unknown as Knot).all(), one = (attr: string, value: string) => all().find((k) => k.attrs.get(attr) === value);
   const turn = (): CourseTurn => store.obs()!.turn!;
@@ -108,131 +106,92 @@ async function fight(form: "desk" | "phone" = "desk") {
 }
 
 describe("a card of the hand taken up by a click of the mouse", () => {
-  it("goes with the mouse, its place in the row open, every block that takes it framed, and nobody else rises", async () => {
-    const h = await fight(), [uid] = h.uids as [number];
+  // As asked, 2026-12-24: "we should show highlights of the acceptable positions".
+  it("goes with the mouse, every block that takes it framed, and a click lays it where the page shows it, on a block or beside one", async () => {
+    const h = await fight(), [uid, two] = h.uids as [number, number];
     await h.up(uid);
+    await h.moves(h.grass);
     expect(drags.get()).toMatchObject({ uid, from: ZONE.hand, carried: true, over: null });
-    expect([h.raised(), h.framed(), h.one("data-hand-card", `${uid}`)!.attrs.get("aria-pressed")]).toEqual([0, h.takes(uid).length, "false"]);
-    expect(h.faint()).toContain(`[data-card-uid="${uid}"]`);
-    await h.moves(h.grass);
-    expect(drags.get()).toMatchObject({ ...h.grass, over: null });
-    // The pointer along the row reads no other card meanwhile.
-    const zone = h.one("data-zone", "hand")!, over = h.all().filter((k) => k.attrs.has("data-hand-card"))[3]!;
-    await act(async () => heardBy(zone)["onPointerMove"]!({ ...pointer({ x: Number.parseFloat(String(over.style["left"])) + 40, y: 60 }), type: "pointermove", target: zone, currentTarget: { contains: () => true } }));
-    expect(h.raised()).toBe(0);
-  }, 120_000);
-
-  it("lies on a block under it with its numbers in the sum, and the next click lays it there", async () => {
-    const h = await fight(), [uid] = h.uids as [number], shown = () => h.page.says();
-    await h.up(uid);
-    await h.moves(h.grass);
-    const bare = shown(), seen: string[] = [];
-    for (const b of h.takes(uid).slice(0, 3)) {
+    expect(h.framed()).toBe(h.takes(uid).length);
+    const bare = h.page.says();
+    for (const b of h.takes(uid)) {
       await h.moves(h.block(b));
-      expect([drags.get()?.over, h.lies(), h.row()]).toEqual([DROP.block(b), b, []]);
-      seen.push(shown());
+      expect([drags.get()?.over, h.lies(), h.row(), h.page.says() === bare]).toEqual([DROP.block(b), b, [], false]);
     }
-    expect(seen).not.toContain(bare);
-    const last = h.takes(uid).slice(0, 3).at(-1)!;
-    await h.onBlock(last);
-    expect([h.row(), drags.get(), h.flown(), h.aim()]).toEqual([[[uid, last]], null, [], null]);
+    const first = h.takes(uid)[0]!, last = cellAt(h.l.course, h.len - 1), beside = { x: last.x + last.w + 30, y: last.y + 20 };
+    await h.onBlock(first);
+    expect([h.row(), drags.get(), h.flown(), h.aim()]).toEqual([[[uid, first]], null, [], null]);
+    await h.up(two);
+    await h.moves(beside);
+    expect([drags.get()?.over, h.lies()]).toEqual([DROP.near(h.len - 1), h.len - 1]);
+    await h.click("data-region", "fight", beside);
+    expect(h.row()).toContainEqual([two, h.len - 1]);
   }, 120_000);
 
-  it("goes home from the grass and from the hand, and nothing is laid", async () => {
-    const h = await fight(), [uid] = h.uids as [number];
-    await h.up(uid);
-    await h.click("data-region", "fight", h.grass);
-    expect([h.row(), drags.get(), h.flown(), h.aim(), h.says()]).toEqual([[], null, [uid], null, ["Lay it on a block."]]);
-    await h.up(uid);
-    await h.click("data-zone", "hand", { x: h.l.hand.x + 5, y: h.hand.y });
-    expect([h.row(), drags.get(), h.aim()]).toEqual([[], null, null]);
-  }, 120_000);
-
-  // Regression (2026-12-24): a click on a wolf with a Pick in the air sent the Pick home and opened the wolf's page of the wiki
-  // over the fight. A click on what explains itself opens its page where nothing says the click is its own (ui/Tip.tsx).
-  it("goes home from a foe and from a count too, and the click opens no page of theirs", async () => {
-    const h = await fight(), [uid] = h.uids as [number], own = () => ["data-figure-tip", "data-tip"].map((attr) => h.all().filter((k) => k.attrs.has(attr) && !k.attrs.has("data-hand-card")).filter((k) => !actsOf(k as unknown as Element)).length);
-    expect(own().every((n) => n > 0), "with no card in the air each says what it is").toBe(true);
-    await h.up(uid);
-    expect(own(), "with one in the air").toEqual([0, 0]);
-    await h.click("data-region", "fight", h.grass);
-    expect(own().every((n) => n > 0)).toBe(true);
-  }, 120_000);
-
-  it("is laid by the block it is beside, as a dragged one is, which the page shows before the click", async () => {
-    const h = await fight(), [uid] = h.uids as [number], b = h.takes(uid).at(-1)!, right = cellAt(h.l.course, b), p = { x: right.x + right.w + 30, y: right.y + 20 };
-    if (b !== h.len - 1) throw new Error("the last block takes it here");
-    await h.up(uid);
-    await h.moves(p);
-    expect([drags.get()?.over, h.lies()]).toEqual([DROP.near(b), b]);
-    await h.click("data-region", "fight", p);
-    expect(h.row()).toEqual([[uid, b]]);
-  }, 120_000);
-
-  it("is laid by no second of two quick clicks, though it lies there by a block", async () => {
-    const h = await fight(), [uid] = h.uids as [number], p = { x: h.block(1).x, y: h.l.course.y + 40 };
-    // The click that takes it up falls by the blocks, where a raised card stands before them.
-    await h.click("data-hand-card", `${uid}`, p);
-    expect(drags.get()).toMatchObject({ carried: true, over: null });
-    await h.click("data-block", "1", { x: p.x + 5, y: p.y + 3 }, { after: 150 });
-    expect([h.row(), drags.get(), h.aim(), h.says()]).toEqual([[], null, null, []]);
-  }, 120_000);
-
-  it("is put back by Escape, the other button, a window that loses the focus and what opens over the page", async () => {
-    const h = await fight(), [uid] = h.uids as [number];
+  // Regression (2026-12-24): a click on a wolf with a Pick in the air sent the Pick home and opened the wolf's page of the wiki.
+  it("goes home and is laid nowhere: by a click past the blocks, by Escape, the other button and whatever opens over the page", async () => {
+    const h = await fight(), [uid, two] = h.uids as [number, number], opens = () => ["data-figure-tip", "data-tip"].map((attr) => h.all().filter((k) => k.attrs.has(attr) && !k.attrs.has("data-hand-card") && !actsOf(k as unknown as Element)).length);
+    expect(opens().every((n) => n > 0), "with no card in the air each says what it is").toBe(true);
     const ways: readonly (readonly [string, () => Promise<unknown>])[] = [
+      ["the grass", () => h.click("data-region", "fight", h.grass)],
+      ["the hand", () => h.click("data-zone", "hand", { x: h.l.hand.x + 5, y: h.hand.y })],
       ["Escape", () => h.page.after(() => h.store.cancel())],
       ["the other button", () => h.page.tells("pointerdown", pointer(h.block(1), { button: 2, stopPropagation() {} }))],
-      ["blur", () => h.page.tells("blur", {})],
+      ["a window that loses the focus", () => h.page.tells("blur", {})],
+      ["another card", () => h.up(two)],
+      ["its own place", () => h.up(two)],
       ["a drawer", () => h.page.after(() => h.store.send({ kind: "drawer", open: "deck" }))],
     ];
     for (const [how, does] of ways) {
-      await h.up(uid);
-      await h.moves(h.block(1));
-      expect([how, h.lies()]).toEqual([how, 1]);
+      if (how !== "its own place") {
+        await h.up(uid);
+        await h.moves(h.block(1));
+        expect([how, h.lies(), opens()]).toEqual([how, 1, [0, 0]]);
+      }
       await does();
-      expect([how, drags.get(), h.flown(), h.aim(), h.lies(), h.row()]).toEqual([how, null, [uid], null, null, []]);
+      expect([how, drags.get()?.uid ?? null, h.lies(), h.row()]).toEqual([how, how === "another card" ? two : null, null, []]);
     }
+    // 2026-12-19: one let go away from every block with the button held went home without a word.
+    const card = { uid, from: ZONE.hand, ...h.grass, grab: { x: 10, y: 10 }, w: 96, h: 134, over: null };
+    expect(h.says()).toEqual([]);
+    await h.page.after(() => {
+      for (const at of [{ ...card, ...h.hand }, card, null]) drags.set(at);
+      drags.springBack(card);
+    });
+    expect(h.says()).toEqual([expect.stringMatching(/block/)]);
   }, 120_000);
 
-  it("gives its place to another card that is clicked, and is put back by a click on its own", async () => {
-    const h = await fight(), [one, two] = h.uids as [number, number];
-    await h.up(one);
-    await h.moves(h.grass);
-    await h.up(two);
-    expect([drags.get()?.uid, drags.get()?.carried, h.flown(), h.aim()]).toEqual([two, true, [one], two]);
-    await h.up(two);
-    expect([drags.get(), h.flown(), h.aim(), h.row()]).toEqual([null, [two], null, []]);
+  // 2026-12-09: with the keyboard alone no card could be laid.
+  it("is reached by a key and picked up by one, and then each block that takes it is a button", async () => {
+    const h = await fight(), [uid] = h.uids as [number], card = h.one("data-hand-card", `${uid}`)!;
+    for (const later of ["requestAnimationFrame", "cancelAnimationFrame"]) vi.stubGlobal(later, () => 0);
+    await h.page.after(() => heardBy(card)["onKeyDown"]!({ key: "Enter", ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, currentTarget: card, nativeEvent: {} }));
+    expect([card.attrs.get("role"), card.attrs.get("tabindex"), drags.get(), h.aim(), h.all().filter((k) => k.attrs.get("data-action-key")?.startsWith(`lay:${uid}@`)).length]).toEqual(["button", "0", null, uid, h.takes(uid).length]);
   }, 120_000);
 
   it("is home before WORK, UNDO and the corner do their work", async () => {
-    const h = await fight(), [one, two] = h.uids as [number, number], first = h.takes(one)[0]!;
+    const h = await fight(), [one, two] = h.uids as [number, number], first = h.takes(one)[0]!, turn = h.store.obs()!.inner.screen;
     await h.up(one);
     await h.onBlock(first);
-    // UNDO: the card laid before is in the hand again, and not the one that was up.
-    await h.up(two);
-    await h.moves(h.block(2));
-    await h.click("data-control", "undo", h.grass);
-    expect([h.row(), drags.get(), h.flown(), h.aim()]).toEqual([[], null, [two], null]);
-    await h.up(two);
-    await h.click("data-control", "settings", h.grass);
-    expect([drags.get(), h.aim(), h.store.getSnapshot().shell.drawer]).toEqual([null, null, "settings"]);
-    await h.page.after(() => h.store.cancel());
-    await h.up(one);
-    await h.onBlock(first);
-    const turn = h.store.obs()!.inner.screen;
-    await h.up(two);
-    await h.moves(h.block(2));
-    await h.click("data-action-key", KEY.work, h.grass);
-    expect([drags.get(), h.aim(), h.store.obs()!.row]).toEqual([null, null, []]);
+    for (const [control, value] of [["data-control", "undo"], ["data-control", "settings"], ["data-action-key", KEY.work]] as const) {
+      await h.up(two);
+      await h.moves(h.block(2));
+      await h.click(control, value, h.grass);
+      expect([value, drags.get(), h.aim(), h.row()]).toEqual([value, null, null, []]);
+      if (value !== "settings") continue;
+      expect(h.store.getSnapshot().shell.drawer).toBe("settings");
+      await h.page.after(() => h.store.cancel());
+      await h.up(one);
+      await h.onBlock(first);
+    }
     expect(h.store.obs()!.inner.screen).not.toEqual(turn);
   }, 120_000);
 
   it("stays raised in its place for a finger's tap and for the keys, and a tap on a block lays it", async () => {
-    const h = await fight(), [uid] = h.uids as [number], first = h.takes(uid)[0]!;
+    const h = await fight("phone"), [uid] = h.uids as [number], first = h.takes(uid)[0]!;
     setInputKind("touch");
     await h.up(uid, { pointerType: "touch" });
-    expect([drags.get(), h.aim(), h.one("data-hand-card", `${uid}`)!.attrs.get("aria-pressed")]).toEqual([null, uid, "true"]);
+    expect([drags.get(), h.aim()]).toEqual([null, uid]);
     await h.click("data-action-key", KEY.lay(uid, first), h.block(first), { pointerType: "touch" });
     expect(h.row()).toEqual([[uid, first]]);
     await h.click("data-action-key", KEY.lift(uid), h.block(first), { pointerType: "touch" });
@@ -244,165 +203,179 @@ describe("a card of the hand taken up by a click of the mouse", () => {
 });
 
 describe("a card laid on a block, taken up by a click of the mouse", () => {
-  /** The first card laid on the first block that takes it. */
-  async function laid() {
-    const h = await fight(), [uid, other] = h.uids as [number, number], from = h.takes(uid)[0]!;
+  it("goes with the mouse: to another block, into another's place, and back into the hand", async () => {
+    const h = await fight(), [uid, other] = h.uids as [number, number], from = h.takes(uid)[0]!, take = (at: number) => h.click("data-action-key", KEY.lift(uid), h.block(at));
     await h.up(uid);
     await h.onBlock(from);
-    expect(h.row()).toEqual([[uid, from]]);
-    return { ...h, uid, other, from, take: (more: object = {}) => h.click("data-action-key", KEY.lift(uid), h.block(from), more) };
-  }
-
-  it("goes with the mouse, and a click lays it on another block", async () => {
-    const h = await laid(), to = h.from + 1;
-    await h.take();
-    expect([drags.get(), h.aim(), h.row()]).toMatchObject([{ uid: h.uid, from: ZONE.block(h.from), carried: true }, h.uid, [[h.uid, h.from]]]);
-    await h.moves(h.block(to));
-    await h.onBlock(to);
-    expect([h.row(), drags.get(), h.aim()]).toEqual([[[h.uid, to]], null, null]);
-  }, 120_000);
-
-  it("changes places with another, as a dragged one does", async () => {
-    const h = await laid(), to = h.from + 1;
-    await h.up(h.other);
-    await h.onBlock(to);
-    const s = h.turn().moves[h.uid]![to]!;
-    if (!("key" in s)) throw new Error("it takes it");
-    await h.take();
-    await h.onBlock(to);
-    expect(h.store.obs()!.row.find((x) => x.uid === h.uid)?.at).toBe(to);
-  }, 120_000);
-
-  it("goes back into the hand by a click over the hand or the grass", async () => {
-    const h = await laid();
-    await h.take();
-    await h.moves(h.hand);
-    expect([h.lies(), h.one("data-hand-card", `${h.uid}`) !== undefined]).toEqual([null, true]);
-    await h.click("data-hand-card", `${h.other}`, h.hand);
-    expect([h.row(), drags.get(), h.aim()]).toEqual([[], null, null]);
-  }, 120_000);
-
-  it("lies where it lay after two quick clicks, and after Escape", async () => {
-    const h = await laid();
-    await h.take();
-    await h.take({ after: 150 });
-    expect([h.row(), drags.get(), h.aim()]).toEqual([[[h.uid, h.from]], null, null]);
-    await h.take();
-    await h.moves(h.block(h.from + 2));
-    await h.page.after(() => h.store.cancel());
-    expect([h.row(), drags.get(), h.flown(), h.aim()]).toEqual([[[h.uid, h.from]], null, [h.uid, h.uid], null]);
+    await take(from);
+    expect([drags.get(), h.row()]).toMatchObject([{ uid, from: ZONE.block(from), carried: true }, [[uid, from]]]);
+    await h.onBlock(from + 1);
+    expect([h.row(), drags.get(), h.aim()]).toEqual([[[uid, from + 1]], null, null]);
+    await h.up(other);
+    await h.onBlock(from + 2);
+    await take(from + 1);
+    await h.onBlock(from + 2);
+    expect(h.store.obs()!.row.find((x) => x.uid === uid)?.at).toBe(from + 2);
+    expect(h.row()).toHaveLength(2);
+    await take(from + 2);
+    await h.click("data-region", "fight", h.grass);
+    expect([h.row().map(([x]) => x), drags.get()]).toEqual([[other], null]);
   }, 120_000);
 });
 
-describe("a card that goes with the mouse, over WORK", () => {
-  const text = (k: Knot): string => (k as unknown as { textContent: string }).textContent;
-  /** The first fight, whose page knows where WORK stands; the sums on it, and how much of the card in the air is seen. */
-  async function byWork() {
-    const h = await fight(), { work } = h.l, onWork = { x: work.x + work.w / 2, y: work.y + work.h / 2 };
-    const key = () => stands(h.one("data-action-key", KEY.work)!, work);
-    Object.assign(document, { querySelectorAll: (what: string) => (what.startsWith("button") ? [key()] : []) });
-    return {
-      ...h, onWork,
-      /** What the turn would leave of her and of each foe, and what each foe will do. */
-      sums: () => h.all().filter((k) => k.attrs.has("data-plate-of") || k.attrs.has("data-intent-of")).map(text),
-      /** What the card in the air would come to on the blocks, and leave of the ore. */
-      would: () => h.all().filter((k) => k.attrs.has("data-gains") || k.attrs.has("data-ore-left")).map(text),
-      seen: () => Number(h.page.styles("data-drag-ghost")[0]!["opacity"]),
-      press: () => h.click("data-action-key", KEY.work, onWork),
-    };
+// Regression (`yard playable`, 2026-12-24): a card pressed within half a second of being laid stayed where it lay; and the second
+// click of a double click laid the card it had taken up, or took back the one it had laid.
+it("the second of two quick clicks does nothing, and a card just laid can be taken up at once", async () => {
+  const h = await fight(), [uid] = h.uids as [number], p = { x: h.block(1).x, y: h.l.course.y + 40 };
+  await h.click("data-hand-card", `${uid}`, p);
+  await h.click("data-block", "1", { x: p.x + 5, y: p.y + 3 }, { after: 150 });
+  expect([h.row(), drags.get(), h.aim(), h.says()], "taken up twice").toEqual([[], null, null, []]);
+  await h.up(uid);
+  await h.onBlock(1);
+  const lift = (after: number) => h.click("data-action-key", KEY.lift(uid), h.block(1), { after });
+  await lift(150);
+  expect([h.row(), drags.get()], "the second of the two that laid it").toEqual([[[uid, 1]], null]);
+  await lift(900);
+  expect([h.row(), drags.get()], "a press of its own").toMatchObject([[[uid, 1]], { uid, carried: true }]);
+}, 120_000);
+
+// Regression (2026-12-24): the card in the air lay over WORK, two blocks wide over all of it, and the page's numbers counted it
+// out of the row, 62 health, though the press works the row as it lay and left her 56.
+it("over WORK a card in the air is seen through, and every number is what the press will do", async () => {
+  const h = await fight(), { work } = h.l, onWork = { x: work.x + work.w / 2, y: work.y + work.h / 2 }, text = (k: Knot): string => (k as unknown as { textContent: string }).textContent;
+  Object.assign(document, { querySelectorAll: (what: string) => (what.startsWith("button") ? [stands(h.one("data-action-key", KEY.work)!, work)] : []) });
+  const sums = () => h.all().filter((k) => k.attrs.has("data-plate-of") || k.attrs.has("data-intent-of")).map(text), seen = () => Number(h.page.styles("data-drag-ghost")[0]!["opacity"]), bare = sums();
+  let laid = -1, asItIs = bare;
+  for (const uid of h.uids) {
+    await h.up(uid);
+    await h.moves(h.grass);
+    expect(seen()).toBe(1);
+    await h.moves(onWork);
+    expect([seen() < 0.5, sums()], "one of the hand").toEqual([true, bare]);
+    await h.onBlock(h.takes(uid)[0]!);
+    asItIs = sums();
+    if (JSON.stringify(asItIs) !== JSON.stringify(bare) && (laid = uid)) break;
+    await h.page.after(() => (h.store.press(KEY.lift(uid)), h.store.settleNow()));
   }
+  expect(laid, "a card that changes a number").toBeGreaterThan(0);
+  await h.click("data-action-key", KEY.lift(laid), h.block(h.row()[0]![1]!));
+  await h.moves(h.grass);
+  expect(sums(), "over the grass it goes back into the hand").toEqual(bare);
+  await h.moves(onWork);
+  expect(sums(), "over WORK it lies where it lay").toEqual(asItIs);
+}, 120_000);
 
-  // Regression (2026-12-24): the card in the air lay over WORK, two blocks wide over all of it, and the ore's number was the
-  // one it would leave, though the press lays no card.
-  it("is seen through, and no number counts one out of the hand", async () => {
-    const h = await byWork(), asItIs = h.sums();
-    expect(asItIs.length).toBeGreaterThan(2);
-    let digs: number | null = null;
-    for (const uid of h.uids) {
-      await h.up(uid);
-      await h.moves(h.grass);
-      if (h.would().length > 0) digs = uid;
-      if (digs !== null) break;
-      await h.up(uid);
-    }
-    expect([digs === null, h.seen()], "over the grass").toEqual([false, 1]);
-    const framed = h.framed();
-    await h.moves(h.onWork);
-    expect([drags.get()?.carried, h.sums(), h.would(), h.framed()]).toEqual([true, asItIs, [], framed]);
-    expect(h.seen(), "WORK is read through the card").toBeLessThan(0.5);
-    await h.moves(h.grass);
-    expect([h.seen(), h.would().length > 0]).toEqual([1, true]);
-  }, 120_000);
-
-  // Regression (2026-12-24): with a card of the row carried onto WORK the page said what the Work leaves without it, 62 health,
-  // and the press left her 56, for the card is on its block again first.
-  it("counts where it lies, one taken up from its block, which is what the press fires", async () => {
-    const h = await byWork(), bare = h.sums();
-    let laid: number | null = null;
-    for (const uid of h.uids) {
-      await h.up(uid);
-      await h.onBlock(h.takes(uid)[0]!);
-      laid = uid;
-      if (JSON.stringify(h.sums()) !== JSON.stringify(bare)) break;
-      await h.page.after(() => (h.store.press(KEY.lift(uid)), h.store.settleNow()));
-      laid = null;
-    }
-    if (laid === null) throw new Error("no card changes a sum");
-    const asItIs = h.sums(), [[, at]] = h.row() as [[number, number]], lies = () => h.all().find((k) => k.attrs.get("data-laid") === `${laid}`)!.all().find((k) => k.attrs.get("data-card-uid") === `${laid}`) !== undefined;
-    await h.click("data-action-key", KEY.lift(laid), h.block(at));
-    await h.moves(h.grass);
-    expect(h.sums(), "over the grass it goes back into the hand").toEqual(bare);
-    await h.moves(h.onWork);
-    expect([drags.get()?.carried, h.sums(), lies()]).toEqual([true, asItIs, true]);
-    expect(h.seen()).toBeLessThan(0.5);
-    const fired = vi.spyOn(h.store, "send");
-    await h.press();
-    expect([fired.mock.calls.flatMap(([i]) => (i.kind === "act" ? [i.key] : [])), drags.get(), h.store.obs()!.row]).toEqual([[KEY.work], null, []]);
-  }, 120_000);
-});
-
-// Regression (2026-12-24): since the blocks go by the pointer, the shell asked about near places of none of them, and a card
-// let go beside a block was laid on none.
-it("a card dragged and let go beside a block is laid on the nearest", async () => {
-  const h = await fight(), [uid] = h.uids as [number], last = cellAt(h.l.course, h.len - 1), to = { x: last.x + last.w + 30, y: last.y + 20 };
-  const hand = stands(h.one("data-zone", ZONE.hand)!, h.l.hand), card = stands(h.one("data-hand-card", `${uid}`)!, { x: h.hand.x - 50, y: h.hand.y - 70, w: 100, h: 140 }), face = card.all().find((k) => k.attrs.get("data-card-zone") === ZONE.hand)!;
+// Regression (2026-12-24): the press asked which card the pointer read as the page was last drawn. With a move and a press
+// before the next picture of a busy page it lifted the card read before: a Pick 336 px away for the Mattock pressed. And a
+// card let go beside a block was laid on none.
+it("a drag lifts the card that is pressed, and let go beside a block it is laid on the nearest", async () => {
+  const h = await fight(), last = cellAt(h.l.course, h.len - 1), to = { x: last.x + last.w + 30, y: last.y + 20 };
+  const zone = stands(h.one("data-zone", ZONE.hand)!, h.l.hand), cards = zone.all().filter((k) => k.attrs.has("data-hand-card")), n = 1, uid = Number(cards[n]!.attrs.get("data-hand-card"));
+  // Where each stands with none looked at.
+  const lefts = cards.map((k) => Number.parseFloat(String(k.style["left"])) + 40), across = (i: number): number => lefts[i]!, told = (i: number) => ({ ...pointer({ x: across(i), y: 60 }), type: "pointermove", target: zone, currentTarget: { contains: () => true, getBoundingClientRect: () => ({ left: 0, top: 0 }) } });
   Object.assign(document, {
     querySelectorAll: (what: string) => (what === "[data-drop]" ? Array.from({ length: h.len }, (_, b) => stands({ dataset: { drop: DROP.block(b), dropBy: "pointer" }, parentElement: null }, cellAt(h.l.course, b))) : []),
-    querySelector: (what: string) => (what === '[data-zone="hand"]' ? hand : null),
+    querySelector: (what: string) => (what === '[data-zone="hand"]' ? zone : null),
   });
+  await act(async () => heardBy(zone)["onPointerMove"]!(told(0)));
+  const card = stands(cards[n]!, { x: h.hand.x - 50, y: h.hand.y - 70, w: 100, h: 140 }), face = card.all().find((k) => k.attrs.get("data-card-zone") === ZONE.hand)!;
   const e = { ...pointer(h.hand, { buttons: 1, target: document.body, currentTarget: face }), type: "pointerdown", preventDefault() {}, stopPropagation() {} };
-  await act(async () => heardBy(face)["onPointerDown"]!({ ...e, nativeEvent: e }));
+  await act(async () => {
+    heardBy(zone)["onPointerMove"]!(told(n));
+    heardBy(face)["onPointerDown"]!({ ...e, nativeEvent: e });
+  });
   await h.page.tells("pointermove", pointer(to, { buttons: 1 }));
-  expect([drags.get()?.over, h.lies()]).toEqual([DROP.near(h.len - 1), h.len - 1]);
+  expect([drags.get()?.uid, drags.get()?.over, h.lies()]).toEqual([uid, DROP.near(h.len - 1), h.len - 1]);
   await h.page.tells("pointerup", pointer(to));
   await h.page.after(() => h.store.settleNow());
   expect(h.row()).toEqual([[uid, h.len - 1]]);
 }, 120_000);
 
-describe("where a card that goes with the mouse is", () => {
-  const ground = groundIn({ course: { x: 200, y: 280, marks: 20, block: 100, gap: 10, cell: 140 } as never, hand: { x: 100, y: 600, w: 800, h: 200 } }, 6);
-  it("is the block under the pointer, a control of the page, or the block beside it, and none in the hand or above the blocks", () => {
-    const mid = ground.blocks[2]!.rect, at = (x: number, y: number, controls: readonly { x: number; y: number; w: number; h: number }[] = []) => placeUnder(ground, controls, { x, y });
-    expect(at(mid.x + 5, mid.y + 5)).toBe(DROP.block(2));
-    const last = ground.blocks[5]!.rect, off = { x: last.x + last.w + 60, y: last.y + 20 };
-    expect(at(off.x, off.y)).toBe(DROP.near(5));
-    expect(at(off.x, off.y, [{ x: off.x - 20, y: off.y - 20, w: 40, h: 40 }])).toBe(ON_KEY);
-    expect([at(400, 650), at(400, mid.y - 40)]).toEqual([null, null]);
+describe("where a card lies as it is let go", () => {
+  const spot = (uid: number, at: number) => ({ key: KEY.lay(uid, at) }), no = (why: string) => ({ why });
+  const turnOf = (wide: number, spots: readonly object[]) => ({ widths: { 7: wide }, moves: {}, onThing: {}, spots: { 7: spots } }) as unknown as CourseTurn;
+
+  // Regression (2026-12-22 and 12-24): a Mattock let go over blocks 2 and 3 was laid on 3 and 4, and one taken at its end was laid
+  // under the pointer.
+  it("is by its own middle, one, two or three blocks wide, taken at either end or in the middle", () => {
+    const block = (b: number): Rect => ({ x: 200 + 110 * b, y: 300, w: 100, h: 140 });
+    for (const wide of [1, 2, 3]) for (const by of [0.03, 0.5, 0.97]) for (let first = 0; first + wide <= 6; first++) {
+      const win = new EventTarget(), store = new DragStore(), card = { x: 500, y: 700, w: 110 * wide - 10, h: 200 };
+      vi.stubGlobal("window", win);
+      vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible", querySelector: () => null, querySelectorAll: () => Array.from({ length: 6 }, (_, b) => stands({ dataset: { drop: DROP.block(b) }, parentElement: null }, block(b))) }));
+      vi.stubGlobal("getComputedStyle", () => ({}));
+      const turn = turnOf(wide, Array.from({ length: 6 }, (_, at) => (at + wide <= 6 ? spot(7, at) : no("It runs past the end."))));
+      const mouse = (type: string, x: number, y: number) => Object.assign(new Event(type), pointer({ x, y }, { buttons: 1 }), { stopImmediatePropagation: undefined });
+      const press = { x: card.x + by * card.w, y: 790 }, by0 = block(first).x - card.x;
+      let laid: ReturnType<typeof letGo> = null;
+      startDrag({ uid: 7, from: ZONE.hand, event: mouse("pointerdown", press.x, press.y) as unknown as PointerEvent, card, blocked: () => false, onDrop: (_, _on, held) => ((laid = letGo(turn, held)), "taken"), store });
+      // A little to either side of the blocks it is meant for.
+      for (const side of [-30, 0, 30]) win.dispatchEvent(mouse("pointermove", press.x + by0 + side, 380));
+      win.dispatchEvent(mouse("pointerup", press.x + by0 + 30, 380));
+      expect(laid, `${wide} wide, taken at ${by}, over blocks from ${first}`).toEqual(spot(7, first));
+      vi.unstubAllGlobals();
+    }
   });
 
-  it("is told for a wide card by its own middle, as for a dragged one", () => {
-    const turn = { widths: { 7: 2 }, moves: {}, onThing: {}, spots: { 7: Array.from({ length: 6 }, (_, at) => (at < 5 ? { key: KEY.lay(7, at) } : { why: "It runs past the end." })) } } as unknown as CourseTurn;
-    const on = ground.blocks[2]!.rect, y = on.y + 20;
-    const held = (x: number, over: string | null): DragState => ({ uid: 7, from: ZONE.hand, x, y, grab: { x: 105, y: 70 }, w: 210, h: 140, over, on: null, at: { x, y }, carried: true });
-    expect(goesTo(turn, held(on.x + 20, DROP.block(2)), ground)).toEqual({ key: KEY.lay(7, 1) });
-    expect(goesTo(turn, held(on.x + 80, DROP.block(2)), ground)).toEqual({ key: KEY.lay(7, 2) });
-    expect(goesTo(turn, held(on.x, null), ground)).toBeNull();
+  // As asked, 2026-12-23: "A card let go near a block lands on it. From the top of the blocks down to the hand, the nearest free
+  // block takes it."
+  it("is the nearest block that takes it where the one under it refuses, and it says why only where none does", () => {
+    const held = (over: string) => ({ uid: 7, over, on: { x: 500, w: 100 }, x: 550 });
+    const some = turnOf(1, [spot(7, 0), spot(7, 1), no("Block 3 is frozen."), no("Block 4 is frozen."), no("Block 5 is frozen.")]), none = turnOf(1, [no("Block 1 is frozen."), no("Block 2 is frozen.")]);
+    for (const over of [DROP.block(4), DROP.near(4), DROP.block(2), DROP.block(1)]) expect(letGo(some, held(over)), over).toEqual(spot(7, 1));
+    expect([letGo(none, held(DROP.block(1))), letGo(none, held(DROP.near(0)))]).toEqual([{ why: "Block 2 is frozen.", at: 1 }, { why: "Block 1 is frozen.", at: 0 }]);
   });
+});
 
-  it("is laid on a thing that takes it with the pointer over that, and not from the block beside it", () => {
-    const full = { why: "The Anvil stands there." }, turn = { widths: { 7: 1 }, moves: {}, onThing: { 7: { 2: { width: 1, given: true } } }, spots: { 7: Array.from({ length: 6 }, (_, at) => (at === 2 ? { key: KEY.lay(7, at) } : full)) } } as unknown as CourseTurn;
-    const over = (block: number) => ((r) => goesTo(turn, { uid: 7, from: ZONE.hand, x: r.x, y: r.y, grab: { x: 50, y: 70 }, w: 100, h: 140, over: DROP.block(block), on: null, at: { x: r.x + 50, y: r.y + 70 }, carried: true }, ground))(ground.blocks[block]!.rect);
-    expect(over(2)).toEqual({ key: KEY.lay(7, 2) });
-    expect(over(3)).toMatchObject(full);
-  });
+const go = (s: DelveState, key: Parameters<typeof engine.step>[1]): DelveState => {
+  const r = engine.step(s, key);
+  if (!r.ok) throw new Error(r.reason);
+  return r.state;
+};
+
+// Regressions (2026-12-24, by mouse): over the thing it was held on One Last Job said "x5" and no sum; Both Hands counted levels
+// that came after its hit; Elbow Grease said "Hit 50x2" of three hits on two foes. 2026-12-25: a Hammer said "5x2" where four hits come.
+it("a card held over a block, or over a thing, says the hits that laying it there then makes", () => {
+  let read = 0, jobs = 0;
+  const wrong: string[] = [];
+  // A card on a thing has it hit (`on`); every other says its own hits.
+  for (const k of (Object.keys(KINDS) as KindKey[]).filter((x) => game.content.cards[kindId(x)] !== undefined && (KINDS[x].type === "attack" || "on" in KINDS[x].course))) {
+    const f = foeFight([{ key: "tender2", hp: 400, full: 400 }], ["on" in KINDS[k].course ? { stands: "foot" } : { stands: "guide" }, null, null, null, null, null, k], { len: 6, meadow: true });
+    const s: DelveState = { inner: f.s, row: [] }, uid = Number(f.uids[6]), o = engine.observe(s), m = { obs: o, shown: o, view: { ...engine.present(s), fired: 0 }, legal: o.legal, aim: null, dug: [], shell: {} } as unknown as Model;
+    for (const g of heldPlaces(m, uid).gains) {
+      const [, n, times] = /^(?:Hit )?(\d+)(?:×(\d+))?$/.exec(g.says) ?? [], r = engine.step(s, KEY.lay(uid, g.at));
+      if (n === undefined || !r.ok) continue;
+      const { dealt } = engine.observe(r.state).turn!, on = f.uids[g.at], hits = dealt[uid]?.length ? dealt[uid] : on === null || on === undefined ? [] : (dealt[Number(on)] ?? []);
+      if (hits.length === 0) continue;
+      read++;
+      if (on !== null && on !== undefined) jobs++;
+      // Hits that differ are one sum; of hits alike it says how many.
+      const each = hits.map((d) => d.amount), same = each.every((x) => x === Number(n)), says = times === undefined ? each.reduce((a, b) => a + b, 0) === Number(n) : same && hits.length === Number(times);
+      if (!says) wrong.push(`${k} over block ${g.at + 1}: says ${g.says}, deals ${each}`);
+    }
+  }
+  expect(wrong).toEqual([]);
+  expect([read > 15, jobs > 0]).toEqual([true, true]);
+});
+
+// As asked, 2026-12-22: the order of the cards on the course is the game, and a card already laid could not be moved.
+it("never loses a card and never lays one twice, whatever is put where", () => {
+  let a = 77, took = 0, gone = 0;
+  const roll = (): number => (a = (a * 48271) % 2147483647) / 2147483647;
+  for (const { id, s: s0 } of frames().filter((f, i) => f.id.startsWith("encounter-") && i % 6 === 0)) {
+    const { widths, course: { len } } = engine.observe(s0).turn!, hand = s0.inner.screen.screen === "encounter" ? s0.inner.screen.enc.piles.hand.map((x) => x.uid as unknown as number) : [];
+    let s = s0;
+    for (let n = 0; n < 300; n++) {
+      const uid = hand[Math.floor(roll() * hand.length)]!, at = Math.floor(roll() * (len + 1)), k = roll(), key = k < 0.6 ? KEY.move(uid, at) : k < 0.9 ? KEY.lay(uid, at) : KEY.lift(uid), r = engine.step(s, key);
+      if (!r.ok) continue;
+      took++;
+      gone += Math.max(0, s.row.length - r.state.row.length);
+      const { row } = r.state, on = row.flatMap((l) => Array.from({ length: widths[l.uid] ?? 1 }, (_, i) => l.at + i));
+      expect([r.state.inner === s.inner || JSON.stringify(r.state.inner) === JSON.stringify(s.inner), new Set(row.map((l) => l.uid)).size === row.length, row.every((l) => hand.includes(l.uid)), new Set(on).size === on.length, on.every((b) => b >= 0 && b < len)], `${id}: ${key} on ${JSON.stringify(s.row)}`).toEqual([true, true, true, true, true]);
+      // A Work is a step of the whole fight: the pack is asked of one row in twelve.
+      if (took % 12 === 0) expect(engine.step(r.state, KEY.work).ok, `${id}: ${key} leaves a row the pack takes`).toBe(true);
+      s = r.state;
+    }
+  }
+  expect([took > 500, gone > 20]).toEqual([true, true]);
 });

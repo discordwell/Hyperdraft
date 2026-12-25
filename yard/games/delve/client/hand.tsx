@@ -54,7 +54,7 @@ const WORDED = 78;
 /** How far a card's notches (skin.tsx `Notches`) stand over the right edge of what is in sight of the one before it, and over its own left one. */
 const NOTCHED = { over: 9, own: 2 } as const;
 /** The first thing a card does with its number on a line of its own, for a strip too narrow for both at the size they are read at. */
-export const stacked = (first: string): string => first.replace(/ (?=[+\u00d7]?\d)|(?<=\d) /, "\n");
+const stacked = (first: string): string => first.replace(/ (?=[+\u00d7]?\d)|(?<=\d) /, "\n");
 
 /**
  * The least the words of a raised card stand at, in px of the page's design (as asked, 2026-12-23): `least` in a window of 1440
@@ -163,7 +163,7 @@ export function handStands(spots: readonly Rect[], up: number | null, room: numb
 }
 
 /** Whether a card of the row lies so far under the next one that its words would be cut. */
-export const isCovered = (s: Pick<Stand, "place" | "seen">): boolean => s.seen < s.place.w - MARGIN;
+const isCovered = (s: Pick<Stand, "place" | "seen">): boolean => s.seen < s.place.w - MARGIN;
 /** How wide a card is laid out in the row, at the size `handFull` gives it: whole, or as far as it is in sight and a little under the next one's edge. */
 export const drawnAt = (s: Pick<Stand, "place" | "seen">): number => {
   const full = handFull(s.place).w;
@@ -175,7 +175,7 @@ export const drawnAt = (s: Pick<Stand, "place" | "seen">): number => {
  * numbers fit as they do on a card at full size (T7 r2 fixer, 2026-12-09: drawn 84 px wide, "Once More" and "Staircase"
  * were cut and "Lampstone" broke inside the word). `rise`: how far it stands up in its place.
  */
-export function handCardBox(s: Stand, at: { readonly z: number; readonly raised: boolean; readonly rise: number; readonly order: number | null }): CSSProperties {
+function handCardBox(s: Stand, at: { readonly z: number; readonly raised: boolean; readonly rise: number; readonly order: number | null }): CSSProperties {
   const { place, by } = s, full = handFull(place);
   return {
     position: "absolute",
@@ -208,7 +208,7 @@ export const HandFeet = (props: { readonly place: Ground; readonly l: FightLayou
  * it there (T7 r7 fixer, 2026-12-10, looker-screen 4: by keyboard no hand card took focus, and the one fight action a
  * keyboard reached was a Work with nothing laid).
  */
-export const PICK_KEYS: ReadonlySet<string> = new Set(["Enter", " "]);
+const PICK_KEYS: ReadonlySet<string> = new Set(["Enter", " "]);
 
 /** A card of the hand as the fight's page has it. */
 export type HandItem = {
@@ -360,7 +360,7 @@ export type KeptHand = { readonly kept: KeptRow<Rect>; readonly lay: (l: Pick<Fi
  * A hand's row: laid in the middle, or, while the pointer rests in it, with the card it reads where that was. Meanwhile no
  * card changes its size: with fewer of them the blocks stay as narrow as they were. `anew`: as `KeptRow`'s.
  */
-export function keptHand(anew: () => void): KeptHand {
+function keptHand(anew: () => void): KeptHand {
   const kept = new KeptRow<Rect>(anew);
   let box = "", said = "", spots: readonly Rect[] = [], wide = 0;
   return {

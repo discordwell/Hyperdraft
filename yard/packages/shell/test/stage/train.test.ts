@@ -39,3 +39,26 @@ it("one on the ground climbs up to what he will ride on, is not there at once th
   expect(Math.min(...way.map((s) => s.y - 200 * s.sy))).toBeGreaterThanOrEqual(99);
   expect([at(4000).x, at(4000).y]).toEqual([600, 300]);
 });
+
+// Regression (a stranger's film, 2026-12-25): a dog on its way home came down where its mate ran, one body with two heads.
+it("lets go and drops, and comes down past whoever stands between it and its place, over them till then", () => {
+  const d = new Director({ poses: () => ["idle", "attack", "hit"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", leaps: "drops" }), pictured: () => true, front: () => 100, back: () => 100 });
+  const f = (id: string, x: number, y: number): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false });
+  for (const [mate, home] of [[700, 1200], [700, 860], [320, 1000], [1300, 1000]] as const) {
+    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("engine", 300, 350), f("car", home - 40, 350), f("dog", home, 700), f("mate", mate, 700)] }, 0);
+    const at = (t: number) => d.sampleOf(d.rigs.get("dog")!, t, { now: 0, reduced: false, scale: 1, idles: false, level: "light" });
+    d.attack({ beat: "attack", who: "dog", at: ["engine"], hits: 1, swing: "bite", weight: "medium" }, 5000, 5400);
+    d.hit("engine", 6, false, null, 5400, 400);
+    const name = `past ${mate} to ${home}`;
+    let landed = 5500;
+    while (at(landed).y < 699) landed += 5;
+    const x = at(landed).x;
+    const past = Math.min(mate + 200, home - 61);
+    if (mate < home) expect(Math.abs(x - past), `${name}: down just behind it, or by its own place`).toBeLessThan(10);
+    else expect(x, `${name}: nobody is in its way`).toBeLessThan(home - 60);
+    expect(x, name).toBeLessThan(home);
+    for (let t = landed; t < 7400; t += 10) expect(at(t + 10).x, `${name}: on from there on its feet`).toBeGreaterThanOrEqual(at(t).x);
+    expect([at(7400).x, at(7400).y], name).toEqual([home, 700]);
+    d.fx = [];
+  }
+});

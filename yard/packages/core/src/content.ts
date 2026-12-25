@@ -195,6 +195,13 @@ export type RelicDef = {
   readonly against?: CaseTier;
   /** Two that say the same here never stand in one choice while there are others to draw: they have the same catch. Absent: it stands beside any. */
   readonly apart?: string;
+  /**
+   * What the pack's own pages say of a relic with a story of its own (Everybody Back In's trophies that are SCPs): its number, the
+   * line said of it, and the foe it is as well. Core reads none of them.
+   */
+  readonly number?: string;
+  readonly line?: string;
+  readonly scp?: string;
 };
 
 /**
@@ -266,6 +273,8 @@ export type PatternSwap = {
     | { readonly swap: "piece"; readonly kind: PieceKind };
   readonly from: ActionId;
   readonly to: ActionId;
+  /** What the change comes to, for the step that makes it: "the Ragman swings his hook instead of calling more". */
+  readonly says?: string;
 };
 
 /**
@@ -730,7 +739,7 @@ export type WaveDef = {
   readonly onItsTurn?: true;
   /** On Hard it does not leave you alone: with nobody standing who would ever hit you, it is in with your next turn. */
   readonly ifQuiet?: true;
-  /** On Hard there is no such wave: they stand in the room as you walk in, after the case's own (run/difficulty.ts `onDifficulty`). */
+  /** On Hard there is no such wave: they stand in the room as you walk in, after the case's own (run/difficulty.ts `onDifficulty`). One of `hardWaves` is then on Hard alone, and on Regular nobody. */
   readonly hardFromTheStart?: true;
   /** On Hard it has this turn in place of `turn`; like any wave's there it is then a turn earlier (run/difficulty.ts `onDifficulty`). */
   readonly hardTurn?: number;
@@ -868,6 +877,12 @@ export type CaseDef = {
   readonly lastBlows?: true;
   /** The fall of the one it asks you to beat does not end this one (`Content.fallEndsCase`): why, a sentence its page says. */
   readonly goesOn?: string;
+  /**
+   * The fight that follows when this one is won, where a module says it goes on (engine/encounter.ts `leadOn`): at once, or
+   * once he has said that he goes on. It is a fight of its own like any other, with nothing paid between the two. Absent:
+   * none follows.
+   */
+  readonly leadsOn?: CaseId;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
   readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */
@@ -1561,7 +1576,7 @@ export type MapRules = {
    * Rooms an act deals early (the Beast, 2026-12-24: ten new foes had rooms of their own, and one could play to row four of the first act and meet none of
    * them). A stop of `kind` dealt as the player enters, on a row before `before` (counted from 0), holds one of `rooms`: while the road has met fewer than
    * `least` of them, always where some way on may bring no other stop of the kind in time and else with the chance `bps`; and with that chance until it has
-   * met `most`. Of those that may stand there the one the player met longest ago comes first, one never met before any (`RunSetup.profile` `met`). A
+   * met `most`. From the row on, a road that still has fewer than `least` (it took rooms of other kinds) has one at its next stop of the kind. Of those that may stand there the one the player met longest ago comes first, one never met before any (`RunSetup.profile` `met`). A
    * room of the list that another kind of the road held counts too (an act's first fight). Absent: the kind's pool alone.
    */
   readonly early?: readonly { readonly act: ActNo; readonly kind: StopKind; readonly rooms: readonly CaseId[]; readonly before: number; readonly least: number; readonly most: number; readonly bps: Bps }[];

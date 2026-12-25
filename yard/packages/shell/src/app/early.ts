@@ -179,7 +179,7 @@ export type StoryLent = {
   readonly leaves: () => void;
 };
 /** The story on its way (`storyComes`), for what orders the line. */
-export type StoryComes = {
+type StoryComes = {
   readonly ask: () => void;
   /** Once nothing he needs next is on its way, which the script's files not asked for yet wait for; null: nothing is. `soon`: or will be by the time an answer comes. */
   readonly coming: (soon: boolean) => Promise<unknown> | null;
@@ -283,8 +283,9 @@ export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | n
   if (skin !== null && skin !== t.skin) return null;
   const slot = slotOf(t, storage);
   if (slot.kind === "stale") return null;
-  // A lost run's save is its ending's, and the title does not offer it, but where the game can look back at its last fight: then it is offered as a won run's is.
-  const save = slot.kind === "ok" && (slot.envelope.won === true || slot.envelope.fights?.now?.lost === true ? "won" : slot.envelope.run?.end === undefined);
+  // An ended run's save is its ending's. A won one is offered so, and a lost one where there is something left to do with it (store.ts `readSave`).
+  const run = slot.kind === "ok" ? slot.envelope : null, ended = run?.run?.end !== undefined;
+  const save = run !== null && (run.won === true || run.fights?.now?.lost === true || (ended && (run.undo !== null || run.rec !== null)) ? "won" : !ended);
   const past = firstPast(storage, t.ns);
   const device = storage.getItem(storageKey(t.ns, KEY.device)) ?? "";
   const holds = t.device.findIndex((parts) => parts.every((p) => device.includes(p)));
@@ -305,7 +306,7 @@ function laidByLosses(t: EarlyTitles, storage: KeyValueStore | null): boolean {
  * (`Store.lastDifficulty`, `Store.recordNotice`); null where only the script can draw it: deals laid out for one who has
  * won on Hard, or whose lost runs laid some out (2026-12-23; core deals.ts `DealBook.early`).
  */
-export function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Kept): ((hard?: boolean) => Asked) | null {
+function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Kept): ((hard?: boolean) => Asked) | null {
   const { streaks } = firstPast(storage, t.ns);
   if (t.deals && (streaks.hard.wins > 0 || laidByLosses(t, storage))) return null;
   const last = readLast(storage, t.ns) === "hard";
@@ -379,15 +380,23 @@ function standsOver(root: HTMLElement): Over {
 const NEAR_PX = 0.5;
 /** In how many frames more it is looked for where it is not at once. */
 const LOOKS_AGAIN = 3;
-/** Whether everything one sees of the story's page lies where the one before the script has it, and what is laid in it by an address too. What nobody sees may be there or not: a game had its next picture ready in it, unseen (2026-12-25). */
-function liesAs(mine: HTMLElement, its: HTMLElement): boolean {
+/**
+ * Whether everything one sees of the story's page lies where the one before the script has it, and what is laid in it by an
+ * address too. What nobody sees may be there or not: a game had its next picture ready in it, unseen (2026-12-25). And so may
+ * what the script alone sets moving, by none of the `moves` the page before it has. Regression (2026-12-25): a cow chews once the
+ * script is there, and where she began with her mouth open the page before it stood on until he went on.
+ */
+function liesAs(mine: HTMLElement, its: HTMLElement, moves: ReadonlyMap<string, number>): boolean {
   const [a, b] = [mine, its].map((page) =>
     [...page.querySelectorAll<HTMLElement>('[data-region="intro"] :is(div, p, span, img, button)')].filter((e) => e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false).map((e) => {
       const { left, top, right, bottom } = e.getBoundingClientRect();
-      return [left, top, right, bottom, ...(`${e.style.backgroundPosition} ${e.style.backgroundSize}`.match(/-?[\d.]+(?=px)/g) ?? []).map(Number)];
+      const at = [left, top, right, bottom, ...(`${e.style.backgroundPosition} ${e.style.backgroundSize}`.match(/-?[\d.]+(?=px)/g) ?? []).map(Number)];
+      return { at, alone: (e.getAnimations?.() ?? []).some((a) => "animationName" in a && !moves.has(a.animationName as string)) };
     }),
-  ) as [number[][], number[][]];
-  return a.length === b.length && a.every((at, n) => at.length === b[n]!.length && at.every((x, i) => Math.abs(x - b[n]![i]!) < NEAR_PX));
+  ) as [{ readonly at: number[]; readonly alone: boolean }[], { readonly at: number[] }[]];
+  let n = 0;
+  const isNext = (at: readonly number[]): boolean => at.length === b[n]?.at.length && at.every((x, i) => Math.abs(x - b[n]!.at[i]!) < NEAR_PX);
+  return a.every(({ at, alone }) => (isNext(at) ? ++n > 0 : alone)) && n === b.length;
 }
 
 /**
@@ -396,8 +405,8 @@ function liesAs(mine: HTMLElement, its: HTMLElement): boolean {
  * size between: there this one stands on, over the script's, until he goes on or takes to the keys. A press on it goes to
  * the script's page (early-story.ts), and what that brings is another page.
  */
-function offUnseen(root: HTMLElement, over: Over): void {
-  const unseen = (): boolean => document.documentElement.dataset["input"] === "keys" || liesAs(root, over.page);
+function offUnseen(root: HTMLElement, over: Over, moves: ReadonlyMap<string, number>): void {
+  const unseen = (): boolean => document.documentElement.dataset["input"] === "keys" || liesAs(root, over.page, moves);
   if (unseen()) return over.off();
   const heard = new AbortController(), off = () => (heard.abort(), over.off());
   for (const kind of ["click", "keydown", "resize"]) addEventListener(kind, off, { signal: heard.signal });
@@ -439,7 +448,7 @@ export async function giveOver(root: HTMLElement, first: AtOnce["first"], goesOn
     const { kept } = story;
     // Both at one instant: a browser may have one of them where it painted it last, and a slow one paints twice a second (WebKit, 2026-12-25).
     const moves = () => ((from) => [root, over.page].forEach((page) => goOnMoving(page, from)))(early!.moves());
-    return first(() => draw(over.page), over, { busy, moves, off: () => offUnseen(root, over), stands: () => kept !== null && root.querySelector<HTMLElement>(kept)?.click() });
+    return first(() => draw(over.page), over, { busy, moves, off: () => offUnseen(root, over, early!.moves()), stands: () => kept !== null && root.querySelector<HTMLElement>(kept)?.click() });
   }
   if (goesOn() || leaves(pressedSoFar())) return first(() => draw(over.page), over);
   try {
@@ -462,10 +471,10 @@ export function leftBuild(): typeof fetch | undefined {
 }
 
 /** How long a picture takes to come over its small copy, ms: it grows sharp, and no step is seen. */
-export const SHARPENS_MS = 240;
+const SHARPENS_MS = 240;
 
 /** The pictures of the page before the script, on their way or here. */
-export type ComingPictures = {
+type ComingPictures = {
   /** Puts every picture that is here in its place on the page as it was just drawn. The others it shows are asked for once they may be. */
   readonly show: (page: ParentNode) => void;
   /** They may be asked for from now on. */
@@ -1082,7 +1091,7 @@ export function startScript(root: HTMLElement): void {
 export const leftContext = (): AudioContext | null => (globalThis as Leaves).yardEarly?.sounds?.context() ?? null;
 
 /** What he has pressed on the page before the script so far. */
-export const pressedSoFar = (): readonly string[] => (globalThis as Leaves).yardEarly?.presses() ?? [];
+const pressedSoFar = (): readonly string[] => (globalThis as Leaves).yardEarly?.presses() ?? [];
 
 /** What he did before the script stood: the presses it makes for him, in order, and the button the keyboard is on. */
 export type Left = { readonly presses: readonly string[]; readonly on: string | null; readonly moves: ReadonlyMap<string, number> };

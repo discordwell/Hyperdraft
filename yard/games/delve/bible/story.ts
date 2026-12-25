@@ -7,8 +7,7 @@
 // Every key here names a role, never the title or the hook (LN12, the owner, 2026-12-08: "no identifier in code or
 // content carries the title or the hook, so changing either later is cheap"). People are roles (`player`, `villain`,
 // `boss-1`), facts are the part they play (`hook.night`, `villain.harm`), scenes are act and slot, and the kit's kinds
-// are what each takes off the last boss (`mend`, `call`, `dark`, `blow`). `test/story.test.ts` reads the title from the
-// manifest and fails on any key that carries one of its words.
+// are what each takes off the last boss (`mend`, `call`, `dark`, `blow`). No key carries a word of the title.
 //
 // The narration says "you" from the first picture to the last. Every line is held to docs/yard/harness/WORDS.md: what a
 // person would say, in whole sentences, and no line written so that a fact is in it.
@@ -51,7 +50,7 @@ const HOUSE = { objects: ["obj.hook"] } as const;
 // The owner, 2026-12-20 (LN671): "The mountain can be named "Slop Mountain"". The high ground the house is dug into the
 // foot of, with the Great Tor on its top, is that mountain (the story called it the hill). A line a player reads names
 // it by this name wherever it may be the first to speak of it; a line after one that named it, in the same fight, may
-// say "the mountain". No other name for it stands. test/mountain.test.ts holds it.
+// say "the mountain". No other name for it stands.
 /** The mountain's name. */
 export const MOUNTAIN = "Slop Mountain";
 

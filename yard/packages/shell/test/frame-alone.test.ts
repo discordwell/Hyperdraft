@@ -43,6 +43,7 @@ describe("the wiki's frame by itself", () => {
       "shell/src/layout/screens.ts",
       "shell/src/page.ts",
       "shell/src/theme/text.ts",
+      "shell/src/ui/struck-out.tsx",
       "shell/src/wiki/ask-site.ts",
       "shell/src/wiki/lit-thing.ts",
       "shell/src/wiki/places.ts",
@@ -54,8 +55,8 @@ describe("the wiki's frame by itself", () => {
   });
 
   it("marks what is its own by names of its own", () => {
-    /** Marks the whole page shares: the form, the kind of pointer, a region, a word that is explained, what a press does at once. */
-    const shared = ["data-form", "data-input", "data-region", "data-term", "data-at-once"];
+    /** Marks the whole page shares: the form, the kind of pointer, a region, a word that is explained, what a press does at once, which page of the wiki is open. */
+    const shared = ["data-form", "data-input", "data-region", "data-term", "data-at-once", "data-wiki-page"];
     const marks = FILES.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/\bdata-[a-z][a-z-]*/g)].map((m) => m[0]));
     expect([...new Set(marks)].filter((m) => !m.startsWith("data-wk-") && !shared.includes(m))).toEqual([]);
     expect(marks.filter((m) => m.startsWith("data-wk-")).length).toBeGreaterThan(10);

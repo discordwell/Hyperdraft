@@ -35,13 +35,11 @@ const base = { difficulty: "regular", hp: 70, gold: 0, relics: [], flags: [], pi
 /** Four Maz Hatters (Act 2's lab), which run in one at a time: a door on two leaves two loose. (Three D-Class until 2026-12-22, when all of them came to fly in behind the first.) */
 const LAB = { ...base, act: 2, case: pieceCaseId({ key: "a2_lab" }), enemies: { S1: 1, S2: 2, S3: 3, S4: 4 } } as const;
 /** Three D-Class, who run in together, so a door on what is in the cage takes them all. */
-const MOTHS = { ...base, case: fightId("moths"), enemies: { M1: 1, M2: 2, M3: 3 } } as const;
-/** A D-Class and Site Security (*The Room With No Door*): the guard running in brings the prisoner, and a door on both clears the room. (The Mirror's shield and prisoner until 2026-12-24.) */
+const MOTHS = { ...base, case: pieceCaseId({ key: "three_prisoners" }), enemies: { M1: 1, M2: 2, M3: 3 } } as const;
+/** A D-Class and SCP-3092 (*The Room With No Door*): the gorilla running in brings the prisoner, and a door on both clears the room. (The Mirror's shield and prisoner until 2026-12-24.) */
 const TWO_THERE = { ...base, case: pieceCaseId({ key: "fire_door" }), enemies: { M: 1, H: 2 } } as const;
-/** A Fox Shield and Site Security (*The Mirror*): once both are in, a door clears the room. */
-const MIRROR = { ...base, case: pieceCaseId({ key: "mirror" }), enemies: { F: 1, G: 2 } } as const;
-/** One D-Class (*The Tenant*): a door on it clears the room. */
-const TENANT = { ...base, case: pieceCaseId({ key: "tenant" }), enemies: { M: 1 } } as const;
+/** One D-Class (a room no map deals): a door on it clears the room. */
+const TENANT = { ...base, case: pieceCaseId({ key: "one_prisoner" }), enemies: { M: 1 } } as const;
 /** Act 1's boss: the Grey Man. */
 const BOSS = { ...base, case: fightId("boss"), enemies: { C: 1 } } as const;
 
@@ -401,7 +399,7 @@ const DARE_OWED_LANDS: ModuleExample = {
     { act: { do: "play", card: "Found", target: "M" } },
     { act: { do: "play", card: "Bars", target: null } },
     { act: { do: "endTurn", payload: "press" } },
-    { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: "dare", at: "owed", is: [] }, { check: "hp", is: 70 }] },
+    { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: "dare", at: "owed", is: [] }, { check: "hp", is: 63 }] },
   ],
 };
 
@@ -413,14 +411,14 @@ const DARE_SLAM_CLEARS: ModuleExample = {
   title: "Slam the Door clears the room on two in the middle of a turn: it wins a dare on two and loses one on three, owed at 10",
   teaches: [],
   setup: {
-    ...MIRROR,
+    ...TWO_THERE,
     deck: [card("LtL", "last_to_leave"), card("Bet", "bet_i_can"), card("Found", "found_you"), card("Slam", "slam"), card("Bars", "put_up_bars")],
     shuffles: [["LtL", "Bet", "Found", "Slam", "Bars"]],
   },
   script: [
     { act: { do: "play", card: "LtL", target: null } },
     { act: { do: "play", card: "Bet", target: null } },
-    { act: { do: "play", card: "Found", target: "G" } },
+    { act: { do: "play", card: "Found", target: "H" } },
     { act: { do: "play", card: "Slam", target: null } },
     {
       expect: [
@@ -512,8 +510,8 @@ const BET_OPEN = { bet: 3, forfeit: 10, pays: 15, now: "open", end: null } as co
 // the second is at 10 beside the first's 7, and the third at 13 beside both; nothing refuses the third. One door judges
 // all three: on two, with 2 bars to spare, it wins the dare on two and Double Dare's on bars to spare (2026-12-22), and
 // loses the one on three, whose stepped forfeit of 10 lands. A3 r1:
-// in *Overtime*, on its Law's Left Hand (nerve 12) and its Forget-Me-Not, whom I Bet I Can's spread and Double Dare's Loud leave loose;
-// a second Law's Left Hand comes in after them, so the fight goes on and the forfeit lands.
+// in *Overtime*, on its Researcher (nerve 12) and its SCP-1370, whom I Bet I Can's spread and Double Dare's Loud leave loose;
+// SCP-3586 and SCP-531 come in after them, so the fight goes on and the forfeit lands.
 const DARE_THREE: ModuleExample = {
   id: "dare-three",
   title: "Three dares in a turn: forfeits of 7, then 10 beside it, then 13 beside both; the door on two wins two and loses the one on three for 10",
@@ -523,8 +521,8 @@ const DARE_THREE: ModuleExample = {
     act: 2,
     case: pieceCaseId({ key: "a2_overtime" }),
     enemies: { C1: 1, R: 2 },
-    deck: [card("LtL", "last_to_leave"), card("Bet", "bet_i_can"), card("Double", "double_dare"), card("SelfieA", "selfie"), card("SelfieB", "selfie")],
-    shuffles: [["LtL", "Bet", "Double", "SelfieA", "SelfieB"], ["SelfieA", "SelfieB"]],
+    deck: [card("LtL", "last_to_leave"), card("Bet", "bet_i_can"), card("Double", "double_dare"), card("Surprise", "surprise"), card("Duck", "duck")],
+    shuffles: [["LtL", "Bet", "Double", "Surprise", "Duck"], ["Surprise", "Duck"]],
   },
   script: [
     { act: { do: "play", card: "LtL", target: null } },
@@ -533,8 +531,8 @@ const DARE_THREE: ModuleExample = {
     { expect: [{ check: "observed", id: "dare", at: "open", is: [LTL_OPEN, BET_OPEN] }, { check: "can", do: { do: "play", card: "Double", target: null }, is: true }] },
     { act: { do: "play", card: "Double", target: null } },
     { expect: [{ check: "observed", id: "dare", at: "open", is: [LTL_OPEN, BET_OPEN, { bet: 2, forfeit: 13, pays: 15, now: "open", end: null, tight: true }] }] },
-    { act: { do: "play", card: "SelfieA", target: "C1" } },
-    { act: { do: "play", card: "SelfieB", target: "R" } },
+    // Both are 1 to 3 short of breaking by now, so one card runs them in, one with its Fright and the other with its noise.
+    { act: { do: "play", card: "Surprise", target: "R" } },
     { act: { do: "endTurn", payload: "press" } },
     { expect: [{ check: "events", id: "dare", are: ["won:10/LtL", "lost:10/Bet", "won:15/Double", "forfeit:10"] }, { check: "gold", is: 25 }] },
   ],

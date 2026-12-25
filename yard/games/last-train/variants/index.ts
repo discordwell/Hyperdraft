@@ -15,10 +15,8 @@ import { TAKES_NOTHING_FILE } from "./takes-nothing.ts";
 export const AS_DECIDED: NamedTuning = readVariant("as-decided", AS_DECIDED_FILE);
 export const PAST_HAND: NamedTuning = readVariant("past-hand", PAST_HAND_FILE);
 
-/** The files of this folder a player may be offered, by name, the default first. */
-export const VARIANT_FILES: readonly string[] = ["as-decided", "past-hand"];
 /** Those made for measuring. */
-export const MEASURES: readonly NamedTuning[] = [readVariant("takes-nothing", TAKES_NOTHING_FILE), ...Object.entries(CORE_FILES).map(([name, file]) => readVariant(name, file))];
+const MEASURES: readonly NamedTuning[] = [readVariant("takes-nothing", TAKES_NOTHING_FILE), ...Object.entries(CORE_FILES).map(([name, file]) => readVariant(name, file))];
 
 /** The variants over `base` (the pack's content), as decided first, those for measuring last. */
 export function trainTunings(base: Content): Tunings {
