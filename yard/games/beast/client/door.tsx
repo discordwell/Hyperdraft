@@ -87,7 +87,7 @@ const FLIES = { ms: 540, lies: 300 };
 const RINGS = 520;
 
 /** How far the cage stands out over his head, and how wide it is, in his own heights: his arms go out between the bars. */
-const OVER_HIM = { high: 1.05, wide: 0.86 } as const;
+const OVER_HIM = { high: 1.17, wide: 0.86 } as const;
 
 /** Where the cage stands while he hides in it (Switcheroo with nobody in there; as asked, 2026-12-24): round him, its foot on the floor it stood on. */
 export function overHim(cage: Rect, him: { readonly feet: { readonly x: number }; readonly height: number }, stage: Rect): Rect {
