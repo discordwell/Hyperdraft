@@ -1,14 +1,14 @@
 {
- "commit": "8ee05351796533c123e8af5c9d0c233fe4d2f38b",
+ "commit": "431a2f58f86006b134fdd5a476f2b15ae7edf109",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T07:24:17Z",
+ "moved": "2026-12-25T07:56:39Z",
  "news": {
-  "said": "A favor says what it will do",
-  "at": "2026-12-25T07:24:17Z"
+  "said": "Witnesses stand where they speak",
+  "at": "2026-12-25T07:56:39Z"
  }
 }
