@@ -80,7 +80,7 @@ The most-met first. Each can be built without asking. Paths are inside `yard/pac
 
 - Regular: "While a Lamplighter is up, the cheapest card you keep burns every turn. Keep none, and he burns a book."
 - Hard: "While a Lamplighter is up, the cheapest card you keep burns, and each of the others hits you for 8. Keep none, and he burns a book."
-- Under the pointer, on both: "A burned card is back when the case is closed."
+- Under the pointer, on both: "The more books are left, the more the case pays. A burned card is back when the case is closed."
 - The case pays what it pays today, and a card out of the deck for good besides. He picks it.
 
 **Why.** Every turn it takes a poor card out of his deck for nothing. The shop takes $75 for one, and $25 more each time. Strong boards that held it open were rid of two to five cards. The first two or three turns cost them nothing, and one of them stayed eight turns at the same health.
