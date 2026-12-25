@@ -134,7 +134,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "slater-heals", q: "Why did the Slater's health go up?", a: "It ate. When it sheds its front half, it eats that and your old shell. It heals for all the Shell in its own half, and for half of what is in yours.", also: ["the boss healed and I don't know why", "how do I stop the Slater healing"] },
   ],
   "e:stag": [
-    { id: "stag-throw", q: "What stops the Stag's throw?", a: `Taking your Shell off. The fall takes as much health as you are wearing Shell, and from turn ${DRAGS.boss} the Stag's Might on top. But an old shell lying there with more in it is thrown at you instead, and only new Shell stops that.`, also: ["why did the Stag's throw do nothing to me", "the throw said 0", "how does the Stag's throw work"] },
+    { id: "stag-throw", q: "What stops the Stag's throw?", a: `Taking your Shell off. The fall takes as much health as you are wearing Shell, and from turn ${DRAGS.boss} the Stag's Might on top. An old shell standing in front of you doesn't stop it.`, also: ["why did the Stag's throw do nothing to me", "the throw said 0", "how does the Stag's throw work"] },
   ],
   "e:wallfish": [
     { id: "kill-before-the-door", q: `Can I kill ${amid("wallfish")} before it shuts its door?`, a: `No. The hit that would take it below half its health stops there, and it shuts itself in with ${lid} Shell. The hit that breaks the lid goes no further either. It shuts the door only once, so the hit after that can kill it.`, also: ["can I skip the snail's lid", "can one big hit kill the snail"] },

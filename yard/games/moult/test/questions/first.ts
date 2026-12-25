@@ -718,17 +718,13 @@ export const PROOFS: Proofs = {
 
   // ---- the fight and the run ------------------------------------------------------------------------------------------
   "stag-throw": {
-    says: "fact", shows: "Thrown with no Shell on she is hit with her old shell, for what is in it, and a Plate takes its part of that. Thrown in Shell she loses as much health as she wears, and wears it still; with an old shell standing in front of her it is the same, and that one takes nothing.",
+    says: "fact", shows: "Thrown with no Shell on she loses nothing. Thrown in Shell she loses as much health as she wears; with an old shell standing in front of her it is the same, and that one takes nothing.",
     run() {
       const naked = Play.at("a1_stag", FULL).moult().end(2);
-      expect([naked.shows("stag"), naked.shell]).toEqual(["tosses", 0]);
-      expect(changed(naked, () => naked.end())).toMatchObject({ health: N.wears, shell: 0 });
-      const clad = Play.at("a1_stag", "plate plate plate crusher cut").moult().end(2).play("plate");
-      expect(clad.shows("stag")).toBe("tosses");
-      expect(changed(clad, () => clad.end())).toMatchObject({ health: N.wears - N.plate, shell: N.plate });
-      const p = Play.at("a1_stag", "plate plate plate crusher cut").play("plate").play("plate").end(2);
-      expect([p.shows("stag"), p.shell > 0]).toEqual(["throws", true]);
-      const worn = p.shell;
+      expect([naked.shows("stag"), naked.shell]).toEqual(["throws", 0]);
+      expect(changed(naked, () => naked.end())).toMatchObject({ health: 0, shell: 0 });
+      const p = Play.at("a1_stag", "plate plate plate crusher cut").play("plate").play("plate").end(2), worn = p.shell;
+      expect([p.shows("stag"), worn > 0]).toEqual(["throws", true]);
       expect(changed(p, () => p.end())).toMatchObject({ health: worn, shell: 0 });
       const behind = Play.at("a1_stag", "split plate plate stand cut").play("plate").play("plate").end(2).play("split").play("stand").play("plate").play("plate"), { stand } = behind.view;
       expect([behind.shows("stag"), behind.shell, stand!.hp > TWO]).toEqual(["throws", TWO, true]);

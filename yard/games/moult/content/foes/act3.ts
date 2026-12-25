@@ -299,7 +299,7 @@ export const left3: CardDef[] = [
  * She has her deck as she walks into this act, and four in five of its ordinary rooms are met before stop 7 (`DEEP`), so here somebody more
  * comes from the fourth stop on. 2026-12-24: in runs by hand 13 of 20 rooms cost nothing. Who comes was tried on the decks that lose least here,
  * until a third to a half of them lost something in a room and hardly any died; no foe has a number raised. The third stop costs three decks in
- * four something as it is, and whoever came in there killed. Vinegar and Stall are as they were at every stop: enough lose something there.
+ * four something as it is, and whoever came in there killed. Vinegar is as it was at every stop: enough lose something there.
  */
 const SOON = 4;
 
@@ -320,7 +320,9 @@ export const fights3: CaseDef[] = [
   // The shot wants all her Shell kept for it, and thick Shell brings the Petitioner on to her arm. The Courser ran in here a turn earlier until
   // 2026-12-24 and ended 82 of 108 fights of 54 decks, all their health on: twice what the other rooms did. The Petitioner ends 36.
   late(or(fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"), "master_gunner@0", "seam_louse", "seam_louse"), SOON, { comes: ["petitioner"] }),
-  fight(3, "a3_stall", "Barber-Surgeon and two Gentlemen", "normal", "barber_surgeon", "seam_louse", "seam_louse"),
+  // With both Gentlemen there from the start it was the second or third thing met in the act and cost people who go by habit 36 of 68 health, twice what
+  // the rooms beside it did, and ended 12 of 33 (2026-12-25). With the second of them later it costs 16.
+  late(fight(3, "a3_stall", "Barber-Surgeon and Gentleman", "normal", "barber_surgeon", "seam_louse"), SOON, { comes: ["seam_louse"], after: 1, strikes: true }),
   // Both want her thick, and thick Shell or a moult brings the Petitioner on to her arm.
   late(or(fight(3, "a3_table", "Taster and Headsman", "normal", "taster", "headsman"), "taster@forks", "headsman"), SOON, { comes: ["petitioner"], after: 1, strikes: true }),
   // One great blow does for the Petitioner before it can take hold, and the Taster eats the first card of a turn.
