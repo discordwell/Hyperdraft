@@ -35,11 +35,11 @@ export type Layout = {
 };
 
 /** Where the band's piles end and its right column (UNDO and END TURN, fight.tsx) begins, from the right edge. */
-export const HAND_X = 150;
-export const END_COLUMN = 256;
+export const HAND_X = 118;
+export const END_COLUMN = 226;
 
 /** A card's size in the hand, and the least width its rules are read at; narrower, it is its name and its marks. */
-export const HAND_LAY: HandLay = { h: 186, w: 156, whole: 140 };
+export const HAND_LAY: HandLay = { h: 194, w: 158, whole: 140 };
 
 /** What a card gives, as its words say it, for a hand too large for the words. Each status is found by the game's name for it. */
 const MARKS: readonly MarkRule[] = [
@@ -50,7 +50,7 @@ const MARKS: readonly MarkRule[] = [
   ...(game.statuses ?? []).map((s) => ({ find: new RegExp(`(\\d+) ${s.name}\\b`), glyph: s.id })),
 ];
 
-const PLATE_W = 230;
+const PLATE_W = 216;
 /** Between two enemies' plates, and between the last and the box's edge. */
 const GAP = 12;
 const EDGE = 16;
@@ -58,39 +58,49 @@ const EDGE = 16;
 /** The run bar's height on a page with no dress. */
 export const BAR_H = 36;
 
+/** How high the row of the limit is, at the top of the room: over the hand the card one looks at stood on the very lights it would put out. */
+export const LIMIT_H = 54;
+
+/** How high each stands, against a foe of the common size: a picture drawn small stays small, and its signs come down to it. */
+const TALL: Readonly<Record<string, number>> = { cron: 1.16, leak: 0.62, zombie: 0.72, legacy: 1.2, daemon: 0.6, watchdog: 0.72, heisenbug: 0.72, cookie: 0.95, firewall: 1.12, captcha: 1.1, spam: 1.05 };
+export const tallOf = (enemy: string): number => TALL[enemy] ?? 1;
+
 /**
- * The fight's layout for a box and the enemies standing now, left to right. `framed`: the window the page stands in and
- * the bar's height over it, for a game with a frame (dress.tsx); without one, the whole page under the bar.
+ * The fight's layout for a box and the enemies standing now, left to right. The room is the whole page under the bar, and goes on under the hand.
+ * The limit hangs at the top; from the floor line down: the plates and the hand. `framed`: the window and the bar's height of a game with a frame (dress.tsx).
  */
 export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
   const { w: W, h: H } = box.size;
   const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
   const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
-  const bandTop = win.y + win.h - 214;
-  const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - 96 };
-  const ground = stage.y + stage.h - 8;
+  const hand: Rect = { x: win.x + HAND_X, y: win.y + win.h - HAND_LAY.h - 12, w: w - HAND_X - END_COLUMN, h: HAND_LAY.h };
+  const bandTop = hand.y - 8;
+  const plateY = bandTop - 78;
+  const floor = plateY - 8;
+  const room = floor - win.y - LIMIT_H - 76;
   const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
     id,
-    feet: { x, y: ground },
+    feet: { x, y: floor },
     height,
-    plate: { x: Math.round(x - plateW / 2), y: ground + 10, w: Math.round(plateW), h: 76 },
-    intent: { x, y: ground - height - 12 },
+    plate: { x: Math.round(x - plateW / 2), y: plateY, w: Math.round(plateW), h: 74 },
+    intent: { x, y: floor - height - 12 },
   });
-  // The enemies share the stage's right part, side by side: their plates narrow to fit, whole inside the box.
+  // The enemies share the stage's right part, side by side: their plates narrow to fit, whole inside the box. Few leave the desk behind them in sight.
   const n = Math.max(1, enemies.length);
-  const from = win.x + w * 0.42;
-  const to = win.x + w - EDGE;
+  const from = win.x + w * (n > 3 ? 0.36 : 0.4);
+  const to = win.x + w - (n > 3 ? EDGE : 0.13 * w);
   const plateW = Math.min(PLATE_W, (to - from - GAP * (n - 1)) / n);
-  const first = from + (to - from - (n * plateW + (n - 1) * GAP)) / 2 + plateW / 2;
+  const step = Math.min((to - from - plateW) / Math.max(1, n - 1), plateW + 60);
+  const first = (from + to) / 2 - (step * (n - 1)) / 2;
   return {
     bar,
     window: win,
-    stage,
+    stage: win,
     bandTop,
-    hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
+    hand,
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
-    figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * (plateW + GAP), Math.min(280, stage.h * 0.72), plateW))],
+    figures: [place(HERO, win.x + Math.max(330, w * 0.235), Math.min(340, room), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * step, Math.min(310, room * 0.92), plateW))],
   };
 }
 
