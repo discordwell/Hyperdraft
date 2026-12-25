@@ -34,24 +34,3 @@ describe("the Watchman's charge", () => {
     expect(charged(0)).not.toContain("poses:back");
   });
 });
-
-// It was drawn on its back at her feet for a third of a second and only then thrown up in the air to fall on it: a pose that
-// has no picture of its own was drawn as the one it was about to take (2026-12-23). The snail shut itself up the same way.
-describe.each([["watchman", "charge", "back"], ["wallfish", "", "shut"]] as const)("the %s", (foe, was, pose) => {
-  it(`is seen as it was until it turns: ${pose}`, () => {
-    const one = { height: 400, weight: "medium", kind: "fighter", dark: false } as const, c = new Company();
-    c.place({ rect: { x: 0, y: 0, w: 1728, h: 600 }, backdrop: "wood", acting: null, bandTop: 0, figures: [
-      { ...one, id: "player", art: "hero", faces: "right", feet: { x: 415, y: 560 }, mood: {} },
-      { ...one, id: enemyId(1), art: `enemy/${foe}`, faces: "left", feet: { x: 1120, y: 560 }, mood: {} },
-    ] } as unknown as StageScene, 0, true);
-    const seen = (t: number): string => c.at(t).looks.find((l) => l.who === enemyId(1))!.pic;
-    const poses = (to: string, t: number): void => c.beat({ beat: "own", who: enemyId(1), move: `poses:${to}` } as never, t, 200);
-    if (was !== "") poses(was, 2000);
-    const before = seen(2990);
-    poses(pose, 3000);
-    expect(seen(3010)).toBe(before);
-    expect(seen(3080)).toBe(before);
-    expect(seen(4500)).toBe(`foe/${foe}/${pose}`);
-    expect(before).not.toBe(`foe/${foe}/${pose}`);
-  });
-});

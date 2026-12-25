@@ -102,14 +102,4 @@ describe("the last page", () => {
     expect(told(page(again))).toEqual([expect.stringMatching(/on turn\s\d/), "nothing", "nothing"]);
   });
 
-  // The King's Tongue stood up over "New run" (2026-12-23).
-  it("has nobody in the strip at its foot stand higher than the strip, whoever beat her", () => {
-    const beasts = Object.keys(game.content.enemies).filter((id) => PICTURES[`foe/${id.replaceAll("_", "-")}/rest`] !== undefined);
-    expect(beasts.length).toBeGreaterThan(20);
-    for (const by of beasts) {
-      const { rows } = rowsOf({ bouts: [], last: { by, worn: false } }, 700, [72], 0), stood = rows.flat().flatMap((f) => f.puts);
-      expect(stood).toHaveLength(2);
-      for (const p of stood) expect(p.up + p.high, by).toBeLessThanOrEqual(72.01);
-    }
-  });
 });

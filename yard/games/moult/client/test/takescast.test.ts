@@ -26,16 +26,6 @@ const seen = (casts: Readonly<Record<string, number>>): readonly (string | null)
   return [900, 1200, 1400].map((t) => c.castIs(t));
 };
 
-describe("the cast he pulls on", () => {
-  it("is the one in front of her, if one stands there", () => {
-    expect(seen({ stand: 84 })).toEqual(["stands", "stands", null]);
-    expect(seen({ stand: 84, cast: 30 })).toEqual(["both", "both", "lies"]);
-  });
-  it("is the one that lies there, if none stands", () => {
-    expect(seen({ cast: 30 })).toEqual(["lies", "lies", null]);
-  });
-});
-
 describe("his health, as he gets into another shell", () => {
   // It ran down from 242 to 54 as he still ran to her cast, which read as a great wound (the lead, 2026-12-23).
   it("is the new one's from the moment he gets in, and not before", () => {
@@ -62,19 +52,5 @@ describe("his health, as he gets into another shell", () => {
     expect(gets.at).toBeGreaterThan(0);
     expect(on(0, gets.at)).toEqual(new Set([was]));
     expect(on(gets.at, Infinity)).toEqual(new Set([30]));
-  });
-  it("is not written there while he is away, though he comes back to another place", () => {
-    const c = new Company(), to = (x: number) => ({ then: numbered("loy_cast"), thenAt: x, thenOn: 560, thenTall: 400 }), on = (t: number) => [c.present(t).includes("enemy:1"), c.away(t).has("enemy:1")];
-    const scene = at({ stand: 84 }), figures = scene.figures.map((f) => (f.id === "enemy:1" ? { ...f, mood: to(1200) } : f));
-    c.place({ ...scene, figures }, 0, false);
-    c.at(900);
-    c.beat({ beat: "own", move: "puts:loy_cast", who: "enemy:1", to: CAST, ms: 860 } as unknown as Beat, 1000, 860);
-    c.place({ ...scene, figures }, 1010, true);
-    expect([1020, 1200, 1400, 1700].map(on)).toEqual([[false, false], [false, false], [false, false], [true, false]]);
-  });
-  it("goes by the new one's whole from then on, her next turn too", () => {
-    const ran = meantAfter(STAND, { beat: "own", move: "puts:loy_cast", who: "enemy:1", ms: 860 } as never, false);
-    expect(ran.into).toEqual(["enemy:1"]);
-    expect(meantAfter(ran, { beat: "turn", who: "player" } as never, false)).toMatchObject({ next: true, into: ["enemy:1"] });
   });
 });

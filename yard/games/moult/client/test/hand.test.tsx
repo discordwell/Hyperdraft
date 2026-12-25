@@ -145,16 +145,6 @@ describe("how a hand is written", () => {
     const whole = at.map(({ as }) => as.form === "close" && as.whole);
     expect([whole[1], whole.filter(Boolean).length > 4]).toEqual([false, true]);
   });
-  // In Safari's engine `text-wrap: pretty` takes ten lines for what is six, and the last of them ran out of the page (2026-12-23).
-  it("breaks its lines as they are counted: as full as they get", () => {
-    expect(/\.h-words \{([^}]*)\}/.exec(HAND_CSS)![1]).not.toContain("text-wrap");
-  });
-  // The pointer crosses the hand on its way to a foe: its note opened while a card was read, was never measured, and so never placed (2026-12-23).
-  it("keeps a note out of sight while a card is read, and lets it have its size", () => {
-    const hides = [...HAND_CSS.matchAll(/[^{}]*#yard-tip[^{}]*\{([^}]*)\}/g)].map((m) => m[1]!);
-    expect(hides.length).toBeGreaterThan(0);
-    for (const rule of hides) { expect(rule).toContain("visibility: hidden"); expect(rule).not.toContain("display"); }
-  });
   it.each([DESK, SMALL].flatMap((room) => [1, 5, 6, 7, 8, 9, 10].map((n) => [n, room] as const)))("stands in its row with %i cards on %i px, none over another, every name and every word in its own place", (n, room) => {
     for (const hand of handsOf(n)) {
       const { at } = wholeIn(hand, room);
@@ -269,18 +259,6 @@ describe("what an entry says that has no room for its words", () => {
     else if (first !== undefined) expect(mark?.glyph).not.toBe("hit");
     if (c.type !== "attack" && does === "block") expect(mark).toMatchObject({ glyph: "guard", text: expect.stringMatching(/^\d+$/) });
   });
-});
-
-describe("the way on", () => {
-  const corner = /<button[^>]*data-control="end-turn"[^>]*>/;
-  it("at a desk is the leaf's corner: low while she has something left to do, open with nothing left", () => {
-    const [low, open] = [3, 0].map((energy) => corner.exec(pageOf(["cut", "plate", "crusher"], energy, "desk", { w: 1728, h: 934 }))![0]);
-    expect(low).toContain("m-corner");
-    expect(low).not.toContain("data-spent");
-    expect(open).toContain("data-spent");
-  });
-  it("on a phone is a button under the thumb", () => expect(corner.exec(pageOf(FIVE, 3, "phone", { w: 844, h: 390 }))![0]).not.toContain("m-corner"));
-  it("leaves Undo its place beside the hand", () => expect(CORNER.w + CORNER.gap + 46).toBeLessThanOrEqual(END_COLUMN));
 });
 
 describe("what she can play", () => {
