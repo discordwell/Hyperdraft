@@ -16,7 +16,7 @@ Paths are short. `client/` is `yard/packages/client/test/`, `noir/` is `yard/pac
 - **P6. A click never spends.** `client/encounter/raised-play`, `drag` and `drag-touch`; in a browser `client`'s `e2e/hand.spec.ts`.
 - **P7. UNDO brings back what was.** `client/shared/undo-far.soak` on Regular, `client/shared/undo-stops.soak` and `undo.soak` on Hard. C6.
 - **P8. Everything that can be done can be reached by hand, by finger and by key.** `client/shared/controls` (each legal move has exactly one control), `client/shared/tip-touch`, `client/encounter/endturn-keys`, `client/run/page-keys`.
-- **P9. No page has a dead end.** `client/run/day-case` and `client/run/forced-day`; the reward with nothing to press in `noir/verify-4a/relics` ("no soft-lock").
+- **P9. No page has a dead end.** `client/run/day-case` and `client/run/forced-day`; that there is always a move, on a reward too, is `sim/tier0`'s.
 - **P10. What is hidden is not told.** `noir/hidden-moves`, `client/shared/preview`, `noir/verify/scry-hidden`, `protocol/truth/sample`.
 
 ## 2. What the owner ruled
@@ -25,24 +25,24 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 
 **The case and the fight**
 
-- **R1.** 1.4: the symbols are matched "in the right order"; "Elite encounters: defeat the elite and also resolve the symbols." `noir/verify/case`, `noir/content` (rule 183).
+- **R1.** 1.4: the symbols are matched "in the right order"; "Elite encounters: defeat the elite and also resolve the symbols." `noir/verify/case`, `noir/pack` (rule 183).
 - **R2.** 5.4: "I don't want a timer." An empty board costs nothing, no turn number stands where a player looks. `noir/forecast`, `client/run/no-turns`.
 - **R3.** 5.4: "you can pass just by fighting"; "more or harder enemies show up". `noir/verify/case`.
 - **R4.** 5.8: "when you defeat the current enemy and new enemies come in, they should not attack right away." `noir/verify/waves`, `protocol/truth/just-in`.
-- **R5.** 5.10: "Why not just let Mean Drunk scale indefinitely?" No cap that is there only for safety. `noir/cards-bruiser-grifter` (Mean Drunk), `noir/relics-a` (Lead Pipe), `noir/content-plan` (a spend that lasts comes only from what is rare).
+- **R5.** 5.10: "Why not just let Mean Drunk scale indefinitely?" No cap that is there only for safety. `noir/by-name` (Mean Drunk, Lead Pipe), `noir/pack` (a spend that lasts comes only from what is rare).
 - **R6.** 5.13, on one man who calls two: "it doesn't have to be a test-enforced rule". So its test is gone.
 - **R7.** 5.50: "Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well." `noir/verify/reaim-70`.
 - **R8.** 5.160: nothing that is kept past a fight gets better by staying in a fight that is won. "this leads to optimal play being unfun where people cycle through their decks to pick the right card." `noir/staying`.
 - **R9.** 5.111: a pair that breaks the game stays as strong as it is, and its halves are met far apart. `noir/relics-later`.
 - **R10.** 5.104: "it would be nice to be able to avoid taking them if we desire." Whatever has a price can be left. `noir/refusable`, `client/run/leave-relics`.
-- **R11.** 5.19: one tuning; a starting card's upgrade does not double it; a hard fight pays one choice of cards and not two. `noir/dial`, `sim/elite-take`, `client/run/variants`.
+- **R11.** 5.19: one tuning; a starting card's upgrade does not double it; a hard fight pays one choice of cards and not two. `noir/pack`, `sim/elite-take`, `client/run/variants`.
 
 **Drinking and scry**
 
 - **R12.** 5.3: 20 in 100 to miss from 3 drinks on, dead symbols from 4, and so on by turns; "You refuse to drink any more once you've hit ten." Play now, pay later. `noir/drunk`, `client/encounter/drink-truth`.
 - **R13.** 5.12: scry stacks. "scry 3, take 2 of them, rearrange them, and put 1 into the discard, and then I scry 3 again, then I should actually see 5 cards". A pile that is too small forces a shuffle. Cards laid to be spent stay where they lie. `noir/verify/drink-scry-pairs`, `client/encounter/scry-panel`, `client/shared/staging-choices`.
 - **R14.** 5.68: "show the next X cards and let you sort them". `noir/verify/look-shared`.
-- **R15.** 5.57: "an artifact that makes it so that every time you drink you scry 2". `noir/relics-a` (Corner Booth), `client/shared/preview-drink-scry`.
+- **R15.** 5.57: "an artifact that makes it so that every time you drink you scry 2". `noir/by-name` (Corner Booth), `client/shared/preview-drink-scry`.
 
 **Looking before one acts**
 
@@ -70,8 +70,8 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 
 **The run, the stage, the page**
 
-- **R34.** 5.14: between two acts he heals and there is a scene; never "straight into a battle". `client/run/seam`, `noir/acts-2-3`.
-- **R35.** 5.14: the last ritual is built from what the run gathered; what an optional step asks always pays; every new enemy looks like himself. `noir/house`, `noir/lints` (optionalPays), `client/encounter/optional-pays`, `client/assets/one-face`.
+- **R34.** 5.14: between two acts he heals and there is a scene; never "straight into a battle". `client/run/seam`, `noir/pack`.
+- **R35.** 5.14: the last ritual is built from what the run gathered; what an optional step asks always pays; every new enemy looks like himself. `noir/house`, `noir/pack` (optional steps), `client/encounter/optional-pays`, `client/assets/one-face`.
 - **R36.** 5.14: draining water does not hurt you, it hurts them. `noir/flood`.
 - **R37.** 5.16 and 5.99: a blow reaches the man it hits, in the round, and he is seen to be hit. `client/stage/reach`, `fists`, `his-blows`. C9.
 - **R38.** 5.13: a new window size "just kind of awkwardly pops in". `client/stage/relayout`.
@@ -101,21 +101,21 @@ One line for each kind. Where many tests show one kind, the class test that take
 - **B8.** 23 to 25 Dec. What a room does stood by END TURN on turns it did nothing, or was not said before it fell: the hook, the fire, the hatchet, Section Four's roof for 18. `client/encounter/hook-as-ends`, `fire-as-ends`, `gone-now`, `noir/forecast`.
 - **B9.** 23 to 25 Dec. The button said CLOSE THE CASE and men still swung, 22 health at the Molly B.; what goes off as the last step fills did nothing. `client/encounter/told-true`, `noir/last-blows`.
 - **B10.** 24 Dec. The button said END TURN while Mrs. Abernathy's hatchet was about to take the last man. `client/encounter/closes-then`.
-- **B11.** 23 to 25 Dec. Men came in with no sign at a door, came at once where "at the end of the enemy turn" was said, or stood under two signs and were counted twice. `client/encounter/announced` is the test for the class; `comes-now` and one case of `noir/act1-b2-cases` beside it.
+- **B11.** 23 to 25 Dec. Men came in with no sign at a door, came at once where "at the end of the enemy turn" was said, or stood under two signs and were counted twice. `client/encounter/announced` is the test for the class; `comes-now` and the Jungle in `noir/act1-fights` beside it.
 - **B12.** 25 Dec. With Smoked Glasses, which hide every move, an upgraded Telegraphed told the coming blow ("Gain 14 Block"). Six cards did. `noir/hidden-moves` is the test for the class.
 - **B13.** 20 to 24 Dec. A card in the hand said another number than it did: 3 three times and 4, 1, 1 landed; "Fill -2". `protocol/truth/properties`, `noir/any-symbol-on-him`. C3.
 - **B14.** 23 and 24 Dec. What the page counts while it plays a turn ended elsewhere than the rules did (drunk from the start, crates one too high). `client/shared/folds`; the class is in `sim/tier0`.
 - **B15.** 4 Dec. An enemy nobody had seen was called "Enemy 3", and held symbols did not fly. `client/encounter/waves-held`.
 - **B16.** 3 Dec. After a Rest the board already showed the next day. `client/run/rest-tile`, `client/shared/replay-screens`.
-- **B17.** 4 to 23 Dec. A lead's last day was told differently in two places ("open until day 12" and 11); what a lead pays was not what its case paid. `client/run/lead-days`, `noir/tier2/lead-last-day`, `noir/board-data`, `noir/board-truth`.
+- **B17.** 4 to 23 Dec. A lead's last day was told differently in two places ("open until day 12" and 11); what a lead pays was not what its case paid. `client/run/lead-days`, `noir/board`.
 - **B18.** 9 to 25 Dec. The receipt or the page of a kept run told wrong sums or left things out: exhibits, dice counted twice, money that changed hands inside a fight (+14 for +44), what a caller was answered. `client/run/receipt-exhibit`, `receipt-optional`, `client/shared/kept`.
 - **B19.** 4 to 24 Dec. A step's pay was not all drawn, or read as something else (two cards to take as two cards made better); two ways of ending a case read alike; what closing it by fighting sets off was not said. `client/encounter/band`, `optional-pays`, `pays-list`.
 - **B20.** 23 to 25 Dec. A card that could fill a step stayed dark, or "no step left takes key" stood under a step that asked for keys. `client/encounter/serves`, `clip`.
 - **B21.** 24 Dec. A sign over somebody meant nothing or the wrong thing: a clock for a call that brings nobody, a barred pencil with 0, no sign at all. `client/encounter/chips`.
 - **B22.** 23 Dec. Something stood there that nothing used, or nothing said why: the chain between two cards, a card that says it draws and draws nothing. `client/encounter/pairs`, `stays-here`.
 - **B23.** 24 Dec. Seven of the wiki's answers were true on Regular alone. `game/wiki-questions`, which plays each answer on both, `client/shared/wiki-signs`, `client/shared/wiki-undo`.
-- **B24.** 4 to 24 Dec. A card or a relic did not do what its words say: "Can never be removed" and the hatchet removed it, Block given before anybody swings, "a card you draw" for one that was not drawn, a trigger that read the hand before the one ahead of it had drawn. `noir/jobs`, `noir/relics-a`, `noir/relics-b`, `noir/witnesses`, `noir/verify-4a/order` (D1), `noir/cards-scholar-bridges` (Double Shift), `noir/favors`. C3.
-- **B25.** 22 to 24 Dec. A room did something else than its sentence: one goon down closed the fire, the man at the back of the line hit, a turn took 46 of 61 health because his Grit counted in your cards' blows. `noir/lead-jobs`, `noir/act1-fights`, `act2-fights`, `act3-fights`, `act3-hard`, `noir/answer`, `noir/asks`. C4.
+- **B24.** 4 to 24 Dec. A card or a relic did not do what its words say: "Can never be removed" and the hatchet removed it, Block given before anybody swings, "a card you draw" for one that was not drawn, a trigger that read the hand before the one ahead of it had drawn. `noir/by-name` (D1 with it), `noir/witnesses`, `noir/favors`. C3.
+- **B25.** 22 to 24 Dec. A room did something else than its sentence: one goon down closed the fire, the man at the back of the line hit, a turn took 46 of 61 health because his Grit counted in your cards' blows. `noir/lead-jobs`, `noir/act1-fights`, `act2-fights`, `act3-fights`, `noir/answer`, `noir/asks`. C4.
 
 **A press did what was not meant, or nothing**
 
@@ -144,10 +144,10 @@ One line for each kind. Where many tests show one kind, the class test that take
 **No way on**
 
 - **B41.** 22 and 23 Dec. A day with nothing to press: the last boss with no morning, a map on a day with no lead and no day off, a flat blue page behind the padlocked books. `client/run/day-case`, `client/run/forced-day`.
-- **B42.** 4 and 22 Dec. A case that was closed as it opened, by a gift at its start or because nobody was there, and a reward with nothing to press. `noir/opens`, `noir/verify-4a/relics`, `noir/act2-fights`.
+- **B42.** 4 and 22 Dec. A case that was closed as it opened, by a gift at its start or because nobody was there, and a reward with nothing to press. `noir/opens`, `noir/act2-fights`, `sim/tier0`.
 - **B43.** 22 Dec. The boss lay beaten and his testimony was still to be read; everybody beaten and nothing that hurts, ninety turns long; a box no deck could open. `noir/his-fall`, `noir/house`, `noir/act2-fights`.
-- **B44.** 3 and 23 Dec. A turn with no end: cards that draw each other for nothing. `noir/plays`, `noir/lints` (lint 12).
-- **B45.** 22 Dec. A man beaten on day 3 stood on the map again on day 10, in the place of a lead that could be followed. `noir/deal`.
+- **B44.** 3 and 23 Dec. A turn with no end: cards that draw each other for nothing. `noir/plays`, `noir/pack` (loops).
+- **B45.** 22 Dec. A man beaten on day 3 stood on the map again on day 10, in the place of a lead that could be followed. `noir/board`.
 
 **Saves** (C7)
 
@@ -206,7 +206,7 @@ Each goes in at the door the player uses. C3 and C4 stand since 25 December, 15:
 - **C1. A card held says what letting it go does.** Stands: `client/truth/held`, on nine seeds and twelve hands. Widen it to one hand of every case on both settings; the hunt beside it (`client/test/truth/hunt.ts`) holds about 90 cards a second. Door: the page's session, `previewPlay` against the step. In place of `aim-truth`, `over-the-box` (its boxes stay), `floor-truth`, `waste`, `preview-beats`, `drink-truth`.
 - **C2. What stands on the fight's page before END TURN is what the turn does.** To write, in the walk of `client/encounter/announced`, which already draws the page of every case on both settings and reads it. `announced` alone takes 115 seconds, so the walk is cut first: fewer turns, and a part of the cases for each setting. It reads there the heart, each man's number and next number, the meter's dashed boxes, the room's word and the button's words, and then ends the turn. In place of `meter-truth`, `next-number`, `his-cards` (its numbers), `comes-now`, `gone-now`, `hook-as-ends`, `fire-as-ends`, `closes-then`, and most of `client/encounter/truth`.
 - **C3. Every card and every relic, both faces, played and spent in a real fight, does what its words say.** Stands: `noir/every-card`, from the pack's own list, so that a new card needs no test. Door: the hand's text, then the step; for a relic or a Habit five turns in a room where everything it can wait for happens. Seen red with the fault planted in it: a Block one less than said, a drink nothing hears, a card that does not come back to the hand, `Spent:` words that do nothing. In place of the `cards-*` files, `relics-a`, `relics-b`, `verify-4a/cards`, `rares`, `relics`, `pairings`, `verify/samples`, `verify/vocab`, `upgrades-do`: about 6,500 lines, most of them one test a card with its number of that day. The cards of B13 and B24, R5 and R15 stay by name, in `noir/by-name`.
-- **C4. Every case, both settings: it opens, the blow shown is the blow that lands, it can be closed.** Stands: `noir/opens`, which plays each case to its end with a plain deck. Seen red with the fault planted in it: somebody who swings on turn 1, a sum that is one more than the blow, a step that asks for 900, a case whose steps are full as it opens. In place of `act1-b2-cases`, `act1-b3-cases`, `act1-proof-cases`, `act1-enemies-spine`, `act1-leads`, `act3`, `acts-2-3`, `verify-4a/enemies`, `content`'s tables of health. A room's own sentence (B25) stays, one test a room at most, in `act1-fights`, `act2-fights`, `act3-fights`.
+- **C4. Every case, both settings: it opens, the blow shown is the blow that lands, it can be closed.** Stands: `noir/opens`, which plays each case to its end with a plain deck. Seen red with the fault planted in it: somebody who swings on turn 1, a sum that is one more than the blow, a step that asks for 900, a case whose steps are full as it opens. In place of `act1-b2-cases`, `act1-b3-cases`, `act1-proof-cases`, `act1-enemies-spine`, `act1-leads`, `act3`, `acts-2-3`, `verify-4a/enemies`, `content`'s tables of health. Of the rooms' own rules those stay that once did something else than they said (B25), could not be got out of (B43), or keep something of yours for good, in `act1-fights`, `act2-fights`, `act3-fights`.
 - **C5. The card one touches is the card one gets, and it lies where its middle is.** To write once over mouse and finger, a hand of five and of ten, the hand moving and at rest. Door: the press and the move events, as `drag-touch` sends them. In place of the single cases in `drag`, `drag-touch`, `scry-tray`, `scry-panel`, `first-of-two`, `carry`.
 - **C6. UNDO there and back.** Stands: the three soaks. One seed on each setting, short, with the page opened again on the way, a card laid, a caller answered and something bought. In place of `undo-laid`, `undo-leads`, `undo.soak` and most of `undo-page`.
 - **C7. Every save ever kept opens and plays on, or is refused in words.** Stands: `client/shared/old-saves`. One table of files, one test. In place of `old-build-save`, `save`, `save-format`, the saves in `noir/tunings`.
@@ -249,8 +249,8 @@ On 25 December, while this was written. All of it is a fault somebody met; new f
 - `client/encounter/rule-slip`: UNDO into a case with no odd rule (B38), and what the slip leaves out, said under the pointer.
 - `client/stage/next-man`: whoever stands keeps his coat when the page is loaded again. `client/stage/director` and `motion`: he turns to the man he strikes.
 - `client/encounter/serves` (B20), `wild-row` (B4), `drunk`, `phone-boxes`, `line-tail`, `client/shared/preview` (B12).
-- `noir/act1-b2-cases`: the same men have one sign (B11). `noir/forecast`: a room that hurts says so a turn before (B8). `noir/witnesses`: who moves for one card more; Big Sal's dollars.
-- `noir/act2-fights`, `act3-fights`, `relics-b`, `content`, `client/run/seam`: the second round on Hard (`hard-round-2.md`).
+- `noir/act1-fights`: the same men have one sign (B11). `noir/forecast`: a room that hurts says so a turn before (B8). `noir/witnesses`: who moves for one card more; Big Sal's dollars.
+- `noir/act2-fights`, `act3-fights`, `client/run/seam`: the second round on Hard (`hard-round-2.md`).
 - Gone in the same hours: `client/encounter/closes-better`.
 - After 08:00, the page's half. Each is a fault met in play, on film or by a reader, and keeps a test:
   - A room hurt him and nothing was seen or heard of it, or nothing marked him where he lay. B60, `client/stage/room-blows`.
