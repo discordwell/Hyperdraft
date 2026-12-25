@@ -77,6 +77,7 @@ export * from "./progress.ts";
 export * from "./step-watch.ts";
 export * from "./soft-lock.ts";
 export * from "./ahead.ts";
+export * from "./shown.ts";
 export { coreDoor } from "./doors/core.ts";
 export * from "./weigh.ts";
 export { weighWide } from "./weigh-wide.ts";
