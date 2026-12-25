@@ -191,7 +191,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     does: (at, end) => {
       const by = end.t === "ride" ? drag(at) : null;
       if (by === null) return null;
-      return { n: by.loses, foe: by.him, mark: strikes(by.loses), takes: { foe: by.him, n: by.n }, costs: by.bite, says: `You drag him along: he takes ${by.loses}${by.bite === 0 ? "" : `, and bites you for ${by.bite}`}.` };
+      return { n: by.loses, foe: by.him, mark: strikes(by.loses), takes: { foe: by.him, n: by.n }, costs: by.bite, where: "from his bite", says: `You drag him along: he takes ${by.loses}${by.bite === 0 ? "" : `, and bites you for ${by.bite}`}.` };
     },
     // He bites before the drag is done with him.
     did: (at, _, did) => {
