@@ -26,4 +26,4 @@ const SUBURB: Inks = { ...WHITE, "--sky": "#14226f", "--sky-2": "#1e3189", "--ni
 /** Act 3, the city: grey-blue between the walls. */
 const CITY: Inks = { ...WHITE, "--sky": "#0f2350", "--sky-2": "#1a356d", "--night-deep": "#070f26", "--snow-0": "#4a689f", "--snow-1": "#5a79b2", "--snow-2": "#6d8cc6", "--snow-3": "#83a2da", "--shade-0": "#2c4675", "--shade-1": "#385384", "--shade-2": "#436094", "--shade-3": "#4f6da3", "--snow-lit": "#e8effc", "--shade-lit": "#a7bce0", "--track": "#1b2f5e", "--track-bed": "#c4d8ff" };
 
-export const inksOf = (act: number): Inks => (act === 2 ? SUBURB : act >= 3 ? CITY : WHITE);
+export const inksOf = (act: number): Inks => (act === 2 ? SUBURB : act === 3 ? CITY : WHITE);

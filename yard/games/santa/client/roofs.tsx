@@ -34,6 +34,9 @@ function Waits({ who, at }: { readonly who: string; readonly at: Box }) {
   return <svg x={at.x} y={at.y} width={at.w} height={at.h} viewBox={`0 0 ${at.w} ${at.h}`} style={{ overflow: "hidden" }}><image href={p.url} x={n1((at.w - p.w * k) / 2)} y={n1(at.h - p.h * k)} width={n1(p.w * k)} height={n1(p.h * k)} style={{ filter: "brightness(.34) saturate(.5)" }} /></svg>;
 }
 
+/** What binds a piece to the snow, on its box: a flat shadow under its foot, away from the moon. */
+const Shadow = ({ at: { piece, s } }: { readonly at: Lot }) => <span aria-hidden="true" style={{ position: "absolute", left: piece.w * s * 0.03, width: piece.w * s * 1.02, top: piece.foot * s - 9 * s, height: 34 * s, borderRadius: "50%", background: "var(--night-deep)", opacity: 0.42, pointerEvents: "none" }} />;
+
 // ---- a stop --------------------------------------------------------------------------------------------------------------------
 
 type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly at: Lot; readonly z: number; readonly actionKey: ActionKey | undefined; readonly place: Place; readonly who: Developer | null; readonly lit: boolean; readonly goes: boolean; readonly planned: boolean; readonly plot: ((id: string) => void) | null; /** Where the one way on from it leads, if there is only one. */ readonly only: string | null; /** Krampus has been in there since, or comes to it now. */ readonly after: "was" | "comes" | null };
@@ -51,7 +54,7 @@ function Stop(p: StopProps) {
   const empty = (place === "house" || place === "hard") && who === null, shut = p.after === null || lit ? null : p.after === "comes" && p.goes ? "shuts" : "shut", light: Light = lit ? "lit" : empty || s.been === "passed" || p.after !== null ? "dark" : "faint";
   const dark = home ? light === "dark" : done && !here;
   const drawn = (
-    <span className="i-lifts" style={{ position: "absolute", inset: 0 }}>
+    <><Shadow at={at} /><span className="i-lifts" style={{ position: "absolute", inset: 0 }}>
       <img src={dark ? piece.dark : piece.lit} alt="" draggable={false} data-near={open ? "" : undefined} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transform: at.flip ? "scaleX(-1)" : undefined }} />
       <svg aria-hidden="true" width={box.w} height={box.h} viewBox={`0 0 ${piece.w} ${piece.h}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         {/* What he lit falls out on the snow. */}
@@ -62,7 +65,7 @@ function Stop(p: StopProps) {
         {p.after !== null && <g transform={`translate(${n1(piece.w / 2)} ${piece.foot + 4}) scale(2.2)`}><Prints row={at.row} /></g>}
         {p.planned && <g transform={`translate(${n1(piece.w * 0.86)} ${piece.foot}) scale(2)`}><path d="M0 0V-46" stroke="var(--k)" strokeWidth="5" strokeLinecap="round" /><Ink d="M1 -46L22 -40L1 -31Z" fill="var(--coat)" w={2} /></g>}
       </svg>
-    </span>
+    </span></>
   );
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(here ? { "aria-current": "location" } : {}) };
   const style = { position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, zIndex: p.z } as const, label = who === null ? word : `${who.name}, ${word}`;
@@ -167,6 +170,7 @@ export function Roofs(props: RoofsProps) {
     <Page act={props.act} region="map" style={{ width: w, height: h, isolation: "isolate" }}>
       <style>{CSS}</style>
       <img src={GROUND[l.area]} alt="" draggable={false} style={{ position: "absolute", left: 0, top: l.ground.top, width: w, height: l.ground.h, pointerEvents: "none" }} />
+      <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", mixBlendMode: "multiply", background: `linear-gradient(rgba(38, 74, 214, ${l.ground.night[0]}), rgba(38, 74, 214, ${l.ground.night[1]}))` }} />
       {/* The runners' two lines through the snow: what he has driven is dark, what lies ahead is faint, and what he let go is hardly there. */}
       <Sheet size={size}>
         {paths.filter((p) => p.how !== "now").map((p) => (
@@ -177,7 +181,7 @@ export function Roofs(props: RoofsProps) {
         ))}
       </Sheet>
       <Snow size={size} n={Math.round((w * h) / 26000)} falls={props.moves} />
-      {l.things.map((t, i) => { const b = boxOf(t); return <img key={i} src={t.piece.lit} alt="" draggable={false} style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, zIndex: zOf(t.y, false), pointerEvents: "none", transform: t.flip ? "scaleX(-1)" : undefined }} />; })}
+      {l.things.map((t, i) => { const b = boxOf(t); return <span key={i} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, zIndex: zOf(t.y, false), pointerEvents: "none" }}><Shadow at={t} /><img src={t.piece.lit} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transform: t.flip ? "scaleX(-1)" : undefined }} /></span>; })}
       {/* The ways he can take now lie over the roofs before them, and so do all that go by what is pointed at, while the rest of the night is dimmed. */}
       {on !== null && <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 60, background: "var(--night-deep)", opacity: 0.66, pointerEvents: "none", animation: "i-veil 120ms linear" }} />}
       <Sheet size={size} style={{ zIndex: 61 }}>

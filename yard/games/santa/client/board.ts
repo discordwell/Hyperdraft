@@ -11,16 +11,17 @@ import { placeOf } from "./people.ts";
 import type { Area, Piece } from "./town.ts";
 import { TOWN } from "./town.ts";
 
-/** One night, three places. The last house of all stands in the city. */
-export const areaOf = (act: number): Area => (act === 1 ? "village" : act === 2 ? "suburb" : "city");
+/** One night, three places. The last house of all stands past the city, in the snow again. */
+export const areaOf = (act: number): Area => (act === 2 ? "suburb" : act === 3 ? "city" : "village");
 
 /** Of each ground: where a house stands in each band, as shares of its height; how much higher every other column stands, so that two neighbours
- *  show their windows and doors; how large the kinds of house are drawn; and where the last house stands. */
-type Land = { readonly feet: readonly [number, number, number, number]; readonly up: number; readonly low: number; readonly tall: number; readonly last: readonly [number, number] };
+ *  show their windows and doors; how large the kinds of house are drawn; where the last house stands; and how much night lies on the snow, at the
+ *  back and before us, so that the windows are the brightest thing. */
+type Land = { readonly feet: readonly [number, number, number, number]; readonly up: number; readonly low: number; readonly tall: number; readonly last: readonly [number, number]; readonly night: readonly [number, number] };
 const LAND: Readonly<Record<Area, Land>> = {
-  village: { feet: [0.258, 0.46, 0.676, 0.915], up: 0.052, low: 0.84, tall: 1, last: [0.91, 0.86] },
-  suburb: { feet: [0.25, 0.462, 0.676, 0.9], up: 0.058, low: 0.76, tall: 0.92, last: [0.912, 0.86] },
-  city: { feet: [0.282, 0.5, 0.715, 0.935], up: 0.052, low: 0.78, tall: 0.96, last: [0.906, 0.9] },
+  village: { feet: [0.258, 0.46, 0.676, 0.915], up: 0.052, low: 0.84, tall: 1, last: [0.91, 0.86], night: [0.44, 0.26] },
+  suburb: { feet: [0.25, 0.462, 0.676, 0.9], up: 0.058, low: 0.76, tall: 0.92, last: [0.912, 0.86], night: [0.3, 0.14] },
+  city: { feet: [0.282, 0.5, 0.715, 0.935], up: 0.052, low: 0.78, tall: 0.96, last: [0.906, 0.9], night: [0.4, 0.24] },
 };
 /** What is wider than this, in px of the board, is drawn smaller. */
 const WIDEST = 192;
@@ -36,7 +37,7 @@ export type Box = { readonly x: number; readonly y: number; readonly w: number; 
 export type Board = {
   readonly area: Area; readonly at: (id: string) => Lot; readonly things: readonly Lot[]; readonly u: number;
   /** The ground picture's place on the page. */
-  readonly ground: { readonly top: number; readonly h: number };
+  readonly ground: { readonly top: number; readonly h: number; readonly night: readonly [number, number] };
   readonly band: (row: Row) => number;
 };
 
@@ -93,7 +94,8 @@ export function boardOf(map: MapFacts, act: number, { w, h }: Size, bar: number)
     at.set(s.id, { x: left + c * pitch + (rnd(seed + s.id, 11) - 0.5) * pitch * 0.08, y: high(row, c), s: size(piece, row), row, piece, flip });
   }));
   const last = map.stops.find((s) => s.kind === LAST_STOP);
-  if (last !== undefined) { const piece = piecesOf(area, "last")[0]![1]; at.set(last.id, { x: w * land.last[0], y: top + whole * land.last[1], s: size(piece, 2), row: 2, piece, flip: false }); }
+  // The very last house is a plain one with one floor, drawn as large as the great ones.
+  if (last !== undefined) { const piece = act >= 4 ? TOWN.village["cabin"]! : piecesOf(area, "last")[0]![1]; at.set(last.id, { x: w * (act >= 4 ? 0.7 : land.last[0]), y: top + whole * land.last[1], s: act >= 4 ? 0.9 * u : size(piece, 2), row: 2, piece, flip: false }); }
   // On a lot that stays empty, and beside the last house, one or two small things stand, never on a track and never before a house.
   const tracks = map.paths.flatMap(([a, b]) => { const p = at.get(a), q = at.get(b); return p === undefined || q === undefined ? [] : [curve(p, q, u)]; }).flatMap((c) => Array.from({ length: 21 }, (_, i) => onCurve(c, i / 20)));
   const small = piecesOf(area, "thing", "lamp", "station"), things: Lot[] = [];
@@ -107,5 +109,13 @@ export function boardOf(map: MapFacts, act: number, { w, h }: Size, bar: number)
       if (free && kept && things.at(-1)?.piece !== piece) things.push(lot);
     });
   }));
-  return { area, at: (id) => at.get(id) ?? { x: 0, y: 0, s: u / 2, row: 1, piece: small[0]![1], flip: false }, things, u, ground: { top, h: whole }, band: (row) => top + whole * land.feet[row]! };
+  // And here and there one looks out from behind the houses, where no track goes by and it hides nobody's window.
+  const wins = [...at.values()].flatMap((l) => { const b = boxOf(l), v = windowIn(l); return v === null ? [] : [{ x: b.x + v.x * l.s, y: b.y + v.y * l.s, w: v.w * l.s, h: v.h * l.s }]; });
+  if (act < 4) Array.from({ length: rows }, (_, c) => c).forEach((c) => ([0, 1, 2, 3] as const).forEach((row) => {
+    if (rnd(`${seed}behind${c}`, row) > 0.7) return;
+    const [, piece] = small[Math.floor(rnd(`${seed}behind${c}`, row + 5) * small.length)]!, lot: Lot = { x: left + (c + 0.5) * pitch, y: high(row, 1) - 14 * u, s: size(piece, row) * 0.94, row, piece, flip: rnd(`${seed}behind${c}`, row + 9) < 0.5 }, b = boxOf(lot);
+    const free = tracks.every(([x, y]) => x < b.x - 3 * u || x > b.x + b.w + 3 * u || y < b.y + b.h * 0.3 || y > b.y + b.h + 4 * u) && things.every((o) => { const q = boxOf(o); return b.x > q.x + q.w || b.x + b.w < q.x || b.y > q.y + q.h || b.y + b.h < q.y; }) && wins.every((q) => b.x > q.x + q.w || b.x + b.w < q.x || b.y > q.y + q.h || b.y + b.h < q.y);
+    if (free) things.push(lot);
+  }));
+  return { area, at: (id) => at.get(id) ?? { x: 0, y: 0, s: u / 2, row: 1, piece: small[0]![1], flip: false }, things, u, ground: { top, h: whole, night: land.night }, band: (row) => top + whole * land.feet[row]! };
 }
