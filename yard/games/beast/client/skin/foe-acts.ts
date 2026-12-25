@@ -496,6 +496,8 @@ export const STANCES = {
   seen: (t: number): FoePose => ({ across: -0.12 * ease(t, 0, 200), tall: 1 + 0.05 * swell(t, 60, 200, 380) }),
   // SCP-914 on 1:1 (2026-12-22): its right door stands open a crack; once he has aimed at it, wide, for the copy. It shuts as the dial turns on (big/scp_914.ts).
   ajar: ofItsBody, gapes: ofItsBody,
+  // And on 1:1 once its two copies are out: the door shut, for nobody comes (as asked, 2026-12-25).
+  even: ofItsBody,
   // The Doorman in both forms, before each of his moves (`DOORMAN_READY`): his limbs, his doors and his bell are doorman.ts's and big/gate_two.ts's.
   bows: (t: number): FoePose => ({ tip: 0.06 * ease(t, 0, 360), tall: 1 - 0.04 * ease(t, 0, 360) }),
   flaps: (t: number): FoePose => ({ tip: 0.05 * ease(t, 0, 300) + 0.03 * sin(t / 100) * ease(t, 200, 400) }),

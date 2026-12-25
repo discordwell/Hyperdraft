@@ -116,7 +116,7 @@ export type Engine<G extends GameShape> = {
    * log of all that opens. The page plays it where the run waited under the first lesson (app/store.ts `endCoached`), so its
    * foes and cards come in as in any later fight. Absent: they stand there.
    */
-  begins?(setup: RunSetup, profile: ProfileOf<G>): { readonly before: StateOf<G>; readonly log: Log<EventOf<G>> };
+  begins?(setup: RunSetup, profile: ProfileOf<G>): { readonly before: StateOf<G>; readonly log: Log<EventOf<G>>; readonly rate?: number };
   /**
    * What the game opens by itself, by name (the page's address, `?start=<name>`, or a control the game's title draws):
    * each its whole state for a seed. It is no run of the player's: nothing of it is saved, counted or recorded, and the

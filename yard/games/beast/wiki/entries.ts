@@ -17,7 +17,7 @@ import { HOW } from "./hints.ts";
 import { FROM_THE_WIKI } from "./notice.ts";
 import { bagFree, burstShare, doorPrice, readMakes } from "./pack.ts";
 import { caseParts, firstRule } from "./parts.ts";
-import { T } from "./terms.ts";
+import { GONE, T } from "./terms.ts";
 
 const { cards, relics, starterDeck, hardJunk } = game.content;
 
@@ -179,7 +179,7 @@ const LEANS: Readonly<Record<string, string>> = { Show: "show", Volume: "volume"
 const LEAN_OF: ReadonlyMap<Address, string> = new Map(Object.entries(TROPHIES).flatMap(([key, t]) => (LEANS[t.lean] === undefined ? [] : [[`r:beast_${key}` as Address, LEANS[t.lean]!] as const])));
 const kindAt = (to: Address): string | undefined => (to.startsWith("c:") ? groupOf(to.slice(2)) : LEAN_OF.get(to));
 
-const EVERY: readonly Address[] = [...Object.keys(cards).map((id): Address => `c:${id}`), ...Object.keys(relics).map((id): Address => `r:${id}`)];
+const EVERY: readonly Address[] = [...Object.keys(cards).map((id): Address => `c:${id}`), ...Object.keys(relics).map((id): Address => `r:${id}`)].filter((to) => !GONE.has(to));
 /** The first five that fit, each thing's own list beginning after itself, so that not every page names the same five. */
 function five(to: Address, fits: (x: Address) => boolean): readonly Address[] {
   const at = EVERY.indexOf(to) + 1, near = (x: Address): number => (kindAt(x) === kindAt(to) ? 0 : 1);
@@ -222,7 +222,7 @@ const SHOWS: Readonly<Record<string, Address>> = {
   spooked: "c:beast_creepy_mask", chills: "c:beast_under_bed", mark: "c:beast_never_seen", dare: "c:beast_double_dare", prize: "c:beast_prize",
   block: "c:beast_take_cover", rest: "s:rest", shop: "s:shop", read: "r:beast_reading_glasses", trophy: "s:lockers",
   class: "c:beast_mixed_company", "hold-the-door": "c:beast_brace", burst: "c:beast_lose_count", "more-fright": "c:beast_peekaboo", "counts-as-2": "c:beast_plus_one",
-  "used-up": "c:beast_prize", "prize-money": "c:beast_bet_cant", "antimemetic-field": "e:beast_grey",
+  "used-up": "c:beast_prize", "prize-money": "c:beast_last_to_leave", "antimemetic-field": "e:beast_grey",
 };
 
 /** The ground of each act's fights. */
@@ -279,4 +279,6 @@ export const entries: OwnEntries = {
   },
   // A room one hand long is told as the event it is: nobody trades blows in it (as asked, 2026-12-24).
   toldIn: ONE_HAND,
+  // A card that left the pool is kept for the runs that hold one; nobody finds it any more (as asked, 2026-12-25).
+  without: Object.fromEntries([...GONE].map((card) => [card, "no run is offered it any more"])),
 };
