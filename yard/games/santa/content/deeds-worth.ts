@@ -11,10 +11,11 @@ const PLAY: Readonly<Record<string, readonly [number, number]>> = {
   followup: [3, 5], ticket: [3, 3], pushback: [0, 9], running: [2, 3], stash: [5, 7], quit: [1, 1], triage: [5, 7], again: [5, 7], cherry: [8, 10], inbox: [10, 16], meeting: [4, 6], window: [5, 6],
   byhand: [8, 11], useit: [24, 34], dnd: [14, 19], samefix: [8, 12], memoize: [8, 10], standup: [2, 5], sync: [10, 16], borrow: [8, 10], build: [34, 46], context: [9, 14], launch: [8, 10],
   plug: [8, 10], night: [6, 8], merge: [8, 8], squash: [8, 12], expense: [10, 15], wall: [10, 15], split: [10, 12], trial: [8, 11], reboot: [6, 6], pool: [6, 10],
+  repro: [5, 7], known: [8, 14], fuzz: [10, 18], wontfix: [12, 14], trace: [6, 6], coredump: [14, 18], cascade: [16, 26], overfit: [6, 9], makedo: [6, 8], forcepush: [16, 28], learn: [12, 17], onboard: [8, 11], scale: [22, 26],
   paygo: [10, 14], warm: [8, 12], fan: [12, 16], crunch: [14, 22], refund: [14, 14], friday: [14, 17], logging: [14, 14], allhands: [28, 38], scratch: [43, 58], paste: [14, 14], holiday: [16, 16], shift: [16, 16],
 };
 /** What a power does for him in each turn it is there, in health. */
-const TURN: Readonly<Record<string, readonly [number, number]>> = { dnd: [4, 5], sync: [2, 4], context: [3, 5], paygo: [2, 3], warm: [2, 4], crunch: [3, 5], logging: [3, 3], wall: [3, 5] };
+const TURN: Readonly<Record<string, readonly [number, number]>> = { dnd: [4, 5], sync: [2, 4], context: [3, 5], paygo: [2, 3], warm: [2, 4], crunch: [3, 5], logging: [3, 3], wall: [3, 5], wontfix: [3, 3], learn: [2, 3], onboard: [1, 2], scale: [5, 5] };
 
 const kindOf = (id: string): string => id.replace("_fornow", "");
 /** Damage and Block that are still to come, in health. */
@@ -40,6 +41,6 @@ export const worth = {
   value: (es, s) => {
     const { deeds: d } = s, away = es.enc.delayed.reduce((v, line) => v + comes(es, line.effect), 0);
     const builds = d.builds.reduce((v, b) => v + 0.5 * Math.min(b.n, es.enc.enemies.find((e) => e.uid === b.foe)?.hp ?? 0), 0);
-    return away + builds + d.aside.length * 2 + d.alarm * 0.5 + d.mine.length * 2 + d.halves * 5 + d.stake * -4 + Object.values(d.parts).reduce((a, b) => a + b, 0) * 3 - s.owed;
+    return away + builds + d.aside.length * 2 + d.alarm * 0.5 + d.mine.length * 2 + d.halves * 5 + d.stake * -4 + d.grown * 3 + d.taught + (d.push - 1) * 6 + Object.values(d.parts).reduce((a, b) => a + b, 0) * 3 - s.owed;
   },
 } satisfies Partial<Mechanic<Fight>>;

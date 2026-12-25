@@ -14,14 +14,14 @@ function hardHouses(c: Content): Record<string, number> {
   return Object.fromEntries(only.flatMap((e) => (["hp", "hardBaseHp"] as const).flatMap((k) => { const was = e[k]; return was === undefined || part(was, 1.25) === was ? [] : [[`enemies.${e.id}.${k}`, part(was, 1.25)]]; })));
 }
 
-/** Krampus brings a second thing (krampus.ts `SECOND`): a rule, and no number of the pack. */
+/** Krampus brings all three of his things (krampus.ts `brought`): a rule, and no number of the pack. */
 export const TWO = "two-things";
 export const LINES: NonEmpty<Line> = [
-  { name: "cookies", line: "4. The cookies.", says: "A quarter fewer on every plate.", sets: ({ economy: { gold } }) => Object.fromEntries((["normal", "elite"] as const).flatMap((k) => { const g = gold[k]; return typeof g === "number" ? [[`economy.gold.${k}`, part(g, 0.75)]] : [[`economy.gold.${k}.min`, part(g.min, 0.75)], [`economy.gold.${k}.max`, part(g.max, 0.75)]]; })) },
-  { name: "clocks", line: "5. The offices.", says: "A rest there gives back a fifth of your minutes.", sets: () => ({ "economy.restHeal": 2000 }) },
-  { name: "things", line: "6. The things in the house.", says: "In hacker houses they have a quarter more health.", sets: hardHouses },
-  { name: "sun", line: "7. The sun.", says: "It comes up earlier. You start with 60 minutes.", sets: () => ({ "economy.maxHp": 60 }) },
-  { name: TWO, line: "8. Krampus again.", says: "He brings two of his three things.", sets: () => ({}) },
+  { name: "cookies", line: "4. The cookies.", says: "You get a quarter fewer cookies from each fight.", sets: ({ economy: { gold } }) => Object.fromEntries((["normal", "elite"] as const).flatMap((k) => { const g = gold[k]; return typeof g === "number" ? [[`economy.gold.${k}`, part(g, 0.75)]] : [[`economy.gold.${k}.min`, part(g.min, 0.75)], [`economy.gold.${k}.max`, part(g.max, 0.75)]]; })) },
+  { name: "clocks", line: "5. The offices.", says: "A rest gives you back a fifth of your maximum health.", sets: () => ({ "economy.restHeal": 2000 }) },
+  { name: "things", line: "6. The things in the house.", says: "Foes in hacker houses have a quarter more health.", sets: hardHouses },
+  { name: "sun", line: "7. The sun.", says: "It comes up earlier. You start with 60 health.", sets: () => ({ "economy.maxHp": 60 }) },
+  { name: TWO, line: "8. Krampus again.", says: "He brings all three of his things, one after the other.", sets: () => ({}) },
 ];
 
 /** The game's own numbers, and a tuning for each line. */

@@ -26,5 +26,5 @@ it("every foe a blow cannot be put on says why", () => {
       for (const e of enc(s)?.enemies ?? []) if (e.hp > 0) e.hp = e.maxHp;
     }
   }
-  expect([...said].sort()).toEqual(["Behind the banner", "Gone till next turn", "Shut till next turn"]);
+  expect([...said].sort()).toEqual(["Kill the banner first", "You can hit it again next turn"]);
 });

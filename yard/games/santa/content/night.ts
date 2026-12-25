@@ -26,7 +26,7 @@ export const TURN_WORDS: Readonly<Record<Turn, string>> = { full: "the full turn
 export type Kept = { readonly lost?: number; readonly blows?: number; readonly looked?: true; readonly fed?: number; readonly moved?: number; readonly held?: true };
 /** Which cards the open iron door lets through: 0 or 1 of the limit, 2 or 3, 4 and more. */
 export type Door = "small" | "middling" | "large";
-/** A thing in his basket: a piece of the limit, a card of yours, the light of somebody you walked past. */
+/** A thing in his basket: tokens the clock kept back, a card of yours, the 1 token for a developer who got no present. */
 export type InBasket = { readonly limit: number } | { readonly card: CardUid } | { readonly light: string };
 /**
  * What Krampus has with him. The list: the cards he has read out, those struck off it for good, how many since the last reset, and whether
@@ -70,6 +70,8 @@ export type Fight = {
   readonly red?: Red; readonly gained?: number; readonly ended?: CardUid;
   /** The last fight's alone: what he has, who has given a present back by now (developers.ts, by id), and the turn the last of them did. */
   readonly last?: Last; readonly also?: Also;
+  /** On Hard his health is so many bars, and he has yet to take up these things, one with each bar after this one. */
+  readonly bars?: { readonly of: number; readonly then: readonly Last["way"][]; /** What he put down last, and in which turn. */ readonly put?: { readonly way: Last["way"]; readonly turn: number } };
   readonly back?: readonly string[]; readonly called?: number;
 };
 /**
@@ -81,6 +83,8 @@ export type Night = {
   readonly met: readonly { readonly act: number; readonly stop: string; readonly event: string }[];
   readonly sack: number; readonly gave: readonly string[]; readonly desk: string | null; readonly been: readonly string[]; readonly before: readonly string[];
   readonly first?: CardUid | "choose"; readonly all?: true; readonly bested?: CardUid; readonly moved?: true; readonly fills?: true;
+  /** The first house was won when Krampus had a bar for each of his things already (krampus.ts `inHalves`). */
+  readonly halves?: true;
 };
 
 export const now = (es: EncSim): Fight => es.enc.mech!["limit"] as Fight;

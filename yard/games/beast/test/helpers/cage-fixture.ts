@@ -16,7 +16,7 @@ import { cage } from "../../mechanics/cage/index.ts";
 import { COMES } from "../../mechanics/cage/let-in.ts";
 import { CAGE_TUNING } from "../../mechanics/cage/tuning.ts";
 import { DARE_TUNING } from "../../mechanics/dare/tuning.ts";
-import type { BeastTuning, CageState, CageTuning, ThingData, TrophyKey } from "../../mechanics/types.ts";
+import type { BeastTuning, CageState, ThingData, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE, DARE, TROPHY_KEYS, key } from "../../mechanics/types.ts";
 
 const id = (s: string): string => `fx_${s}`;
@@ -66,7 +66,7 @@ const THINGS: readonly EnemyDef[] = [
 ];
 
 export type ThingKey = keyof typeof THING;
-export const thingIdOf = (k: ThingKey) => enemyId(id(k));
+const thingIdOf = (k: ThingKey) => enemyId(id(k));
 
 // ---- fights: no step, won by clearing the room ---------------------------------------------------------------------
 
@@ -166,7 +166,7 @@ export const STATUSES: StatusTable = [
 ];
 
 /** The stub risk module: a dare card's bet is counted in its own state, and nothing else. */
-export const stubDare: Mechanic = {
+const stubDare: Mechanic = {
   id: DARE,
   role: "risk",
   secondWay: false,
@@ -186,30 +186,13 @@ export const stubDare: Mechanic = {
 /** The fixture game: the cage as the defining module and the stub dare. */
 export const fixture: Game = { content, rules: { ...rules, mechanics: { defining: cage, risk: stubDare } }, statuses: STATUSES, words: { ...CHASSIS_WORDS, caged: "is shut in", beat: "cage", health: "nerve" } };
 
-/** The game with the cage swapped for another module (a planted copy). */
-export const withCage = (m: Mechanic, game: Game = fixture): Game => ({ ...game, rules: { ...game.rules, mechanics: { defining: m, risk: game.rules.mechanics.risk! } } });
-
-/** The game with another risk module beside the cage (a spy). */
-export const withRisk = (m: Mechanic, game: Game = fixture): Game => ({ ...game, rules: { ...game.rules, mechanics: { defining: game.rules.mechanics.defining, risk: m } } });
-
-/** The game with some of the cage's numbers and switches set. */
-export function withTuning(change: Partial<CageTuning>, game: Game = fixture): Game {
-  const t = game.content.tuning as BeastTuning;
-  return { ...game, content: { ...game.content, tuning: { ...t, mech: { ...t.mech, cage: { ...t.mech.cage, ...change } } } as BeastTuning } };
-}
-
-/** The game with a content table changed (a JSON plant). */
-export function withContent(change: (c: Content) => Content, game: Game = fixture): Game {
-  return { ...game, content: change(game.content) };
-}
-
 // ---- states ------------------------------------------------------------------------------------------------------
 
 /** A deck entry: a kind at its base face, or a kind at a tier. */
 export type Entry = KindKey | readonly [KindKey, number];
 
 /** The starter (2.2), as entries. */
-export const STARTER_DECK: readonly Entry[] = STARTER;
+const STARTER_DECK: readonly Entry[] = STARTER;
 
 /** A fresh fight of the fixture: the case by key, the deck, on a seed, with trophies. */
 export function fightOf(key: string, deck: readonly Entry[] = STARTER_DECK, opts: { readonly seed?: number; readonly game?: Game; readonly trophies?: readonly TrophyKey[]; readonly hp?: number; readonly log?: ReturnType<typeof createLog> } = {}): GameState {

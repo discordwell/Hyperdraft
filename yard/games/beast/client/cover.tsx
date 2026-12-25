@@ -26,7 +26,7 @@ import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { StartButton, useStarts } from "../../../packages/shell/src/app/Starts.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
-import type { Size, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
@@ -57,7 +57,7 @@ import { DESK } from "./title-ways-css.ts";
  * Each quiet control's tooltip, as the shell's title page says them (B5.4-tip-every-control, LN160). Regression
  * (screen.tip-every-control, T7 r5, 2026-12-12): the cover's SETTINGS anchored none.
  */
-export const COVER_TIPS = {
+const COVER_TIPS = {
   settings: SETTINGS_TIP,
   credits: CREDITS_TIP,
   videos: { title: "Past videos", line: "Your finished runs on this device: how each ended, and the plans he chalked." },
@@ -65,7 +65,7 @@ export const COVER_TIPS = {
 } as const;
 
 /** The cover's tagline, in his chalk (packet section 2: "*Like & shut the door* in his chalk"; LN17, 2026-12-10). */
-export const COVER_LINE = "Like & shut the door";
+const COVER_LINE = "Like & shut the door";
 
 /** The words' column on the desk: its share of the page's width, and the most it takes. */
 const COLUMN = { share: 0.38, most: 760 } as const;

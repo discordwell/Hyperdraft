@@ -76,7 +76,7 @@ export type ActRecord = {
 // ---- reading a step's events ----------------------------------------------------------------------------------------
 
 /** The events inside the step's blocks of one kind ("endTurn": the turn's end before the things' turn), in order. */
-export function eventsIn(entries: readonly LogEntry[], block: string, inside = false): GameEvent[] {
+function eventsIn(entries: readonly LogEntry[], block: string, inside = false): GameEvent[] {
   const out: GameEvent[] = [];
   for (const x of entries) {
     if ("block" in x) out.push(...eventsIn(x.children, block, inside || x.block === block));

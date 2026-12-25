@@ -1,37 +1,17 @@
 // The night in ink (packages/shell/src/game.ts `Skin`): black line, flat colour, one hard shadow, no gradient. Blue and white night, fir green, one
 // red, and yellow only where there is limit: windows, screens, Krampus's basket. Every colour of
-// the client lives here.
+// the client lives in inks.ts.
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
-import { Cost, type PaidFace } from "./light.tsx";
+import { INK } from "./inks.ts";
+import { Cost, type PaidFace, WhyCost } from "./light.tsx";
 import cut from "./fonts/sofia-cut.woff2";
 import cutExt from "./fonts/sofia-cut-ext.woff2";
 import words from "./fonts/sofia-words.woff2";
 import wordsExt from "./fonts/sofia-words-ext.woff2";
 
-export const INK = {
-  ink: "#070b16",
-  night: "#0f1c3b",
-  room: "#1c3870",
-  mid: "#36599f",
-  sky: "#24478c",
-  ice: "#a7c1ec",
-  snow: "#eff4fb",
-  shade: "#bccae0",
-  grey: "#76839a",
-  firDark: "#143028",
-  fir: "#24523f",
-  firLight: "#4d8263",
-  red: "#c0272d",
-  redDark: "#7f171d",
-  light: "#ffd62e",
-  lightDark: "#d9a800",
-  lightPale: "#ffe88c",
-  // What a green lamp and a red one shine on beside them.
-  leaf: "#9fd0ae",
-  blush: "#f2968a",
-} as const;
+export { INK };
 
 const CUT = "Sofia Cut", WORDS = "Sofia Words";
 const LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212", EXT = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1EFF";
@@ -111,7 +91,7 @@ export const plain: Skin = {
       return loadFaces(fonts, [`800 20px "${CUT}"`, `500 16px "${WORDS}"`, `700 16px "${WORDS}"`]);
     },
   },
-  card: { cost: (f) => <Cost n={f.cost} paid={(f as PaidFace).paid} />, kind: "none", reads: (_, w, __, larger) => (w < 140 ? null : { name: 17, words: 16 * larger }) },
+  card: { cost: (f) => <Cost n={f.cost} paid={(f as PaidFace).paid} pin={(f as PaidFace).pin} />, band: (f) => { const why = (f as PaidFace).why; return why === undefined ? null : <WhyCost why={why} />; }, kind: "none", reads: (_, w, __, larger) => (w < 140 ? null : { name: 17, words: 16 * larger }) },
   sheet: SHEET,
   // The run layer's grid (grid.tsx): ground not dug, ground deeper down, a cell dug out, and the row being dug; then every ink by its name.
   game: { ...Object.fromEntries(Object.entries(INK).map(([k, v]) => [k.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`), v])), wall: INK.mid, floor: INK.room, sky: INK.ice, block: INK.mid, deep: INK.night, hollow: INK.ink, lit: INK.sky },

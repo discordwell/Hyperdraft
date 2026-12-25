@@ -33,11 +33,11 @@ import type { CageView } from "./words.ts";
 import { cageObserve } from "./words.ts";
 
 /** The cage's core mechanics, by the names its counts and its families' give them (A3 r1 synthesis 11: used up is the Giveaway's). */
-export const CORE_MECHANICS = ["the cage", "the show", "used up"] as const;
+const CORE_MECHANICS = ["the cage", "the show", "used up"] as const;
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
 /** The ids of the counts the cage declares, in the order 2.9 lists them, then Jumpy (A3 r1, B7: it stacks, so its number is a count). */
-export const CAGE_COUNT_IDS = ["fright", "panic", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
+const CAGE_COUNT_IDS = ["fright", "panic", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
 export type CageCountId = (typeof CAGE_COUNT_IDS)[number];
 
 const stateOf = (s: Json): CageState => s as unknown as CageState;

@@ -1200,10 +1200,10 @@ export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: n
   return total === null ? line : `${line.slice(0, -1)}, to ${total}.`;
 }
 
-/** The events that tell a gain of Hype. */
+/** The events that tell a gain of Hype; the page counts it up by them as they are told (client/slice.tsx). */
 // A3 r2 (judge-true-text, minor): the families' and the trophies' gains of Hype too, so each says its new total, and a deck
 // with no reader says so.
-const HYPE_GAINS: ReadonlySet<string> = new Set(["hypeUp", "tinHype", "ringHype", "pleaserHype", "wildHype", "show:camera", "show:stream", "show:filmed", "trophies:foam_finger", "trophies:catch_release", "trophies:laugh_track", "trophies:studio_audience", "plain:mixed_bag"]);
+export const HYPE_GAINS: ReadonlySet<string> = new Set(["hypeUp", "tinHype", "ringHype", "pleaserHype", "wildHype", "show:camera", "show:stream", "show:filmed", "trophies:foam_finger", "trophies:catch_release", "trophies:laugh_track", "trophies:studio_audience", "plain:mixed_bag"]);
 
 // ---- the end-turn control ------------------------------------------------------------------------------------------
 

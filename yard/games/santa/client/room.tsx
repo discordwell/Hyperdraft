@@ -1,5 +1,5 @@
 // The room a fight is in, behind everybody: its picture; the night in its window, which gets paler the less is left of it; and
-// at the right somebody asleep at a desk. It is lit as it is painted: how much of the limit is left is said by its windows and by how he stands, never by
+// at the right somebody asleep at a desk. It is lit as it is painted: how many tokens are left is said by its windows and by how he stands, never by
 // a light of the page's (the owner, 2026-12-25: "I do think that agents do too much with light").
 
 import type { Rect } from "../../../packages/shell/src/game.ts";
@@ -9,14 +9,8 @@ import { INK } from "./skin.tsx";
 import { sleeperAt } from "./stand.ts";
 import type { Night } from "./told.ts";
 import { PICTURES, type Picture } from "./painted.ts";
+import { roomOf } from "./rooms.ts";
 
-/** Which room a fight is in, by its case (content/fights.ts). */
-const ROOM: Readonly<Record<string, string>> = {
-  first: "living", clock: "hall", puddle: "kitchen", cellar: "cellar", pantry: "kitchen", door: "hall", both: "kitchen", table: "living", parlour: "living", porch: "porch", landing: "hall",
-  mat: "hall", hall: "hall", attic: "loft", web: "workshop", eaves: "loft", yard: "porch", kennel: "porch", boiler: "cellar", fireplace: "gable", window: "gable", legacy: "gable",
-  mailbox: "suburb-street", cloud: "suburb-street", lights: "suburb-street", queen: "suburb-street", slats: "suburb-sunroom", bins: "suburb-garden", patio: "suburb-garden", roof: "suburb-garden", veranda: "suburb-garage", boathouse: "suburb-garage", mooring: "suburb-garage", stilts: "suburb-basement", river: "suburb-basement", drawer: "suburb-kitchen", galley: "suburb-kitchen", backdoor: "suburb-kitchen", steps: "suburb-living", lounge: "suburb-den", fir: "suburb-living", snow: "suburb-den", toys: "suburb-gardenroom", school: "suburb-school",
-  corridor: "city-hallway", shutter: "city-hallway", copyshop: "city-hallway", socket: "city-laundry", jacket: "city-loft", office: "city-loft", training: "city-loft", boardroom: "city-boardroom", minutes: "city-boardroom", cuckoo: "city-diner", sill: "city-diner", lobby: "city-lobby", reception: "city-lobby", foyer: "city-lobby", wrapping: "city-lobby", lift: "city-dock", gate: "city-dock", debt: "city-square", bottleneck: "city-square", consensus: "city-square", racks: "servers",
-};
 /**
  * `stands`: the row of a painted room that everybody stands on, as a share of its height, in front of all that stands at its wall. `pane`: the
  * window of its own that the morning comes up in, by its corners in the picture's px; `glass`: one with a painted view in it, which gets paler as a
@@ -50,12 +44,9 @@ const PAINTED: Readonly<Record<string, PaintedRoom>> = {
   "city-square": { stands: 0.8, pane: [[430, 0], [1480, 0], [1480, 480], [430, 480]], glass: true },
 };
 
-/** The room a fight is in, by its backdrop. */
-const roomOf = (backdrop: string): string => ROOM[backdrop.replace("bg/", "")] ?? "living";
-
 /** Everything behind the figures. `rect`: the stage; `feet`: the row they stand on; `apron`: where the room ends and the black under the hand begins. */
 export function RoomBehind(props: { readonly backdrop: string; readonly rect: Rect; readonly feet: number; readonly apron: number; readonly night: Night; readonly u: number }) {
-  const { rect, feet, apron, night } = props, w = rect.w, room = roomOf(props.backdrop), painted = PICTURES[`room.${room}`]!, { stands, pane, glass } = PAINTED[room]!;
+  const { rect, feet, apron, night } = props, w = rect.w, room = roomOf(props.backdrop.replace("bg/", "")), painted = PICTURES[`room.${room}`]!, { stands, pane, glass } = PAINTED[room]!;
   // As wide as the stage, or as much wider as fills it from its foot row down to the apron and up to the top.
   const high = Math.max((w * painted.h) / painted.w, (apron - feet) / (1 - stands), feet / stands), wide = (high * painted.w) / painted.h, left = (w - wide) / 2, top = feet - high * stands;
   const who = night.sleeper === null ? undefined : PICTURES[`asleep.${night.sleeper}`];

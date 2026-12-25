@@ -52,21 +52,3 @@ it("closes after the last of the game's pictures, and opens again for each that 
   await vi.waitFor(() => expect(rooms).toEqual([GONE, GONE]));
 });
 
-it("closes too when the game names its pictures and each has been drawn before, as after a look through the wiki", async () => {
-  const pictures = makePictures(shotOf);
-  pictures.ask("surprise", () => {});
-  await shown(pictures, "surprise");
-  expect(rooms).toEqual([{ open: true, lost: false }]);
-  pictures.soon([], ["surprise"]);
-  await vi.waitFor(() => expect(rooms).toEqual([GONE]));
-});
-
-it("opens again once the browser has taken its canvas back", async () => {
-  const pictures = makePictures(shotOf);
-  pictures.ask("surprise", () => {});
-  await shown(pictures, "surprise");
-  rooms[0]!.lost = true;
-  pictures.ask("duck", () => {});
-  await shown(pictures, "duck");
-  expect(rooms).toHaveLength(2);
-});

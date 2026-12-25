@@ -684,9 +684,9 @@ export function withBeasts(moult: Mechanic): Mechanic {
     },
     foeFell: (es, s, foe) => { m.foeFell?.(es, s, foe); fell(es, s, foe); },
     foesKeepBlock: () => true,
-    playing: (es, s, card, cost, effect) => {
+    playing: (es, s, card, cost, effect, given) => {
       if (!isFavor(es.run, card)) askAll(es, s, "plays", (rule, r, a) => rule.plays?.(a, r, card));
-      const plays = m.playing?.(es, s, card, cost, effect) ?? effect, by = isFavor(es.run, card) ? null : eater(es, s);
+      const plays = m.playing?.(es, s, card, cost, effect, given) ?? effect, by = isFavor(es.run, card) ? null : eater(es, s);
       s.beasts.eaten = by === null ? null : card;
       if (by === null) return plays;
       const a = at(es, s, by);

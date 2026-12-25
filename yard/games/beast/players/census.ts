@@ -57,7 +57,7 @@ const BRIDGE_DECKS: Readonly<Record<string, readonly PoolKey[]>> = {
 };
 
 /** Each route's deck, by its route. */
-export const ROUTE_DECKS: Readonly<Record<Route, readonly PoolKey[]>> = {
+const ROUTE_DECKS: Readonly<Record<Route, readonly PoolKey[]>> = {
   show: SHOW_DECK,
   volume: VOLUME_DECK,
   dread: DREAD_DECK,

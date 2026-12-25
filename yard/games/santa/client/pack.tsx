@@ -8,6 +8,7 @@ import { termsOf } from "../../../packages/wiki/src/game-terms.ts";
 import { terms as own } from "../wiki/terms.ts";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { PICTURES } from "./painted.ts";
+import { INK } from "./skin.tsx";
 
 /** The game's words and its statuses, for every sentence the page draws. */
 export const terms = termsOf(game, own);
@@ -55,15 +56,15 @@ const faceAt = (def: CardDef, tier: number): CardFace => ({
   uid: 0, id: def.id, tier, title: def.name, text: cardTextAt({ game, combat: null }, def, tier), kind: def.type, rarity: def.rarity, art: PICTURES[`card.${def.id}`] === undefined ? null : `card/${def.id}`,
   glyph: glyphOf(def.id, tier), cost: def.type === "junk" ? null : (tier > 0 ? def.upgraded : def.base).cost, upgraded: tier > 0,
 });
-/** A card's words in a fight: a count's rule as printed, then what it comes to now ("Now 7."), where the engine says the number alone. */
-export function spokenText(card: string, tier: number, live: string): string {
-  const printed = cards[card] === undefined ? live : cardTextAt({ game, combat: null }, cards[card]!, tier);
-  const n = /for each/.test(printed) && !/for each/.test(live) ? /\d+/.exec(live)?.[0] : undefined;
-  return n === undefined ? live : `${printed} Now ${n}.`;
-}
 const defOf = (face: CardFace): CardDef | undefined => cards[face.id ?? ""] ?? Object.values(cards).find((d) => d.name === face.title.replace(/\s*\++$/, ""));
 
 export const cardFace = (id: string): CardFace | null => (cards[id] === undefined ? null : faceAt(cards[id]!, 0));
+/** A card that is not painted yet as the built wiki shows it (packages/wiki/bin/which-game.ts): its sign, pale on the night, as the window of its face has it here. */
+export function cardPicture(id: string, w: number, h: number): { readonly w: number; readonly h: number; readonly image: string } | null {
+  const face = cardFace(id), size = h / 2;
+  if (face === null || face.art !== null) return null;
+  return { w, h, image: `<rect width="${w}" height="${h}" fill="${INK.night}"/><g transform="translate(${(w - size) / 2} ${(h - size) / 2}) scale(${size / 24})" color="${INK.snow}">${glyphs[face.glyph ?? "act"]!.svg}</g>` };
+}
 export function upgradesOf(face: CardFace): readonly CardFace[] | null {
   const def = defOf(face);
   return def === undefined ? null : def.type === "junk" || face.upgraded ? [] : [faceAt(def, 1)];

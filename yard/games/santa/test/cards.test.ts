@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action, GameState, IntentView } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
+import { DEVELOPERS } from "../content/developers.ts";
 import { EVENTS } from "../content/events.ts";
 import { ahead, away, fightOf, nightOf } from "../content/limit.ts";
 import { END, OPEN, after, enc, game, hand, held, into, left, play } from "./fight.ts";
@@ -112,11 +113,12 @@ it("a card that uses nothing now goes through the small door, whatever it uses o
 });
 
 describe("a hand", () => {
-  it("holds a card that stays as one of its five", () => {
+  it("holds a card that stays on top of its five", () => {
     const s = until(into("legacy", fill(15, "workaround")), "workaround"), next = after(s, END);
     expect(held(next, "workaround")).toBe(held(s, "workaround"));
-    expect(hand(next).length).toBe(hand(s).length);
-    expect(hand(after(s, OPEN)).length).toBe(hand(s).length);
+    const stays = hand(s).filter((c) => s.run.deck[c as never]!.card === ("workaround" as never)).length;
+    expect(hand(next).length).toBe(5 + stays);
+    expect(hand(after(s, OPEN)).length).toBe(5 + stays);
   });
 });
 
@@ -313,7 +315,7 @@ describe("a card of the second half", () => {
       const seen = JSON.stringify(observe(game, s).screen);
       for (const card of deck) {
         const deals = foe(s) - foe(play(s, card));
-        expect(`${card} ${seen.includes(`"text":"${card === "useit" ? `Use all that is left of your limit: 6 damage for each 1. Now ${deals}.` : `Deal ${deals} damage`}`)}`).toBe(`${card} true`);
+        expect(`${card} ${seen.includes(`"text":"${card === "useit" ? `Spend all your tokens. Deal ${deals} damage.` : `Deal ${deals} damage`}`)}`).toBe(`${card} true`);
       }
     }
   });
@@ -328,7 +330,7 @@ describe("a card of the second half", () => {
 
   it("Opus is ready again by the clock and not with a present, and what can happen only once does not use it up", () => {
     const deals = (s: GameState): number => health(s) - health(play(s, "refactor")), s = into("krampus_chain", ["refactor", "refactor", "shift", "fix", "fix"], ["opus"]), twice = deals(s);
-    expect(deals(after(play(s, "refactor"), OPEN))).toBe(twice / 2);
+    expect(deals(after(play(s, "refactor"), OPEN))).toBe(twice / 1.5);
     expect(deals(after(play(s, "refactor"), END, END, END))).toBe(twice);
     expect(deals(play(s, "shift"))).toBe(twice);
   });
@@ -344,12 +346,12 @@ describe("a card of the second half", () => {
     expect([left(s), enc(s).player.block]).toEqual([0, 12]);
   });
 
-  it("works twice where 3 or more were paid for it, together or in parts, and not where it had become free", () => {
+  it("works a second time at half strength where 3 or more were paid for it, together or in parts, and not where it had become free", () => {
     const deals = (s: GameState, card: string, how?: string): number => health(s) - health(play(s, card, how)), deck = ["memoize", "refactor", "scratch", "fix", "fix"];
     const s = into("krampus_list", deck, ["opus"]), once = deals(into("krampus_list", deck), "refactor");
-    expect(deals(s, "refactor")).toBe(2 * once);
+    expect(deals(s, "refactor")).toBe(1.5 * once);
     expect(deals(choose(play(s, "memoize"), "refactor"), "refactor")).toBe(once);
-    expect(deals(after(play(s, "scratch", "10"), END, END, END), "scratch", "2")).toBe(200);
+    expect(deals(after(play(s, "scratch", "10"), END, END, END), "scratch", "2")).toBe(150);
   });
 
 
@@ -378,3 +380,6 @@ it("no thing has the name of the wiki's own list of them", () => {
   const { cards, relics, enemies } = game.content;
   expect([cards, relics, enemies].flatMap((things) => Object.keys(things)).filter((id) => id === "index")).toEqual([]);
 });
+
+// Regression (the harness, 25 December 2026): a note on a desk read "After each of {next}".
+it("a note on a desk has every blank filled in", () => expect(DEVELOPERS.map((d) => d.gets).filter((t) => /[{}|]/.test(t))).toEqual([]));

@@ -39,11 +39,12 @@ import { deedChips, OnTheSack, PartsIn } from "./kept.tsx";
 import type { PaidFace } from "./light.tsx";
 import { WHOLE } from "../content/deeds.ts";
 import { LIMIT } from "../content/limit.ts";
-import { ASLEEP, laterOf, wholeIn } from "../content/signs.ts";
+import { tokens } from "../content/deeds.ts";
+import { ASLEEP, PIN, laterOf, wholeIn, whySays } from "../content/signs.ts";
 import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
 import { Hint } from "./hints.tsx";
-import { inAll, lastSack } from "../content/last.ts";
+import { DROPPED, DROPS, barOf, inAll, lastSack } from "../content/last.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { moves } from "./ink.tsx";
 import { lastIn } from "./last.ts";
@@ -61,7 +62,7 @@ type Props = ViewProps<Shape>;
 const foeRect = (f: Placed): Rect => { const x = Math.min(f.plate.x, f.from ?? f.left), y = Math.min(f.intent.y, f.plate.y); return { x, y, w: Math.max(f.plate.x + f.plate.w, f.left + f.width) - x, h: Math.max(f.plate.y + f.plate.h, f.feet.y) - y }; };
 
 /** Why a card does not go: it uses more than is left, and more comes only with a reset. */
-const tooDear = (cost: number | null, left: number): string | undefined => (cost !== null && left < cost ? `It uses ${cost}, and you have ${left <= 0 ? "nothing" : left} left until the reset.` : undefined);
+const tooDear = (cost: number | null, left: number): string | undefined => (cost !== null && left < cost ? `It costs ${tokens(cost)}, and you have ${left}.` : undefined);
 
 /** Core's or the rule's reason as a sentence. */
 const sentence = (why: string | null | undefined): string | undefined => (why == null ? undefined : `${why[0]!.toUpperCase()}${why.slice(1).replace(/\.$/, "")}.`);
@@ -121,8 +122,8 @@ const BESIDE = { from: 100, w: 142 } as const;
 
 /** A press on a foe that is no card: the shutter pushed up, the money out of the flap. */
 const FLAPS: readonly { readonly foe: string; readonly does: "push" | "loan"; readonly says: (n: number, phone: boolean) => string }[] = [
-  { foe: "update", does: "push", says: (n, phone) => (phone ? `PUSH: ${n} LIMIT` : `PUSH IT UP: ${n} OF YOUR LIMIT`) },
-  { foe: "debt", does: "loan", says: (n) => `BORROW ${n} LIMIT` },
+  { foe: "update", does: "push", says: (n, phone) => (phone ? `PUSH: ${n} TOKENS` : `PUSH IT UP: ${n} TOKENS`) },
+  { foe: "debt", does: "loan", says: (n) => `BORROW ${n} ${n === 1 ? "TOKEN" : "TOKENS"}` },
 ];
 
 /** How much smaller a name would have to be set for the row over its plate, with so much standing at the right of it: 1 as it is, and under 0.64 it cannot be read. 0.44 of its size is the middle width of a capital in this face. */
@@ -137,6 +138,14 @@ function NameTag(props: { readonly name: string; readonly of: Placed; readonly h
   // Only one of several of the same has so little room, and another of them has the name.
   if (fits < 0.6) return null;
   return <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: props.of.plate.x, top: props.of.plate.y - props.h + 1, maxWidth: room, padding: `0 ${pad}px`, height: props.h, lineHeight: `${props.h}px`, fontSize: size, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{props.name}</span>;
+}
+
+/** So far behind and above the one in front a bar stands. */
+const STEP = 9;
+/** The full bars that come after the one he stands in, each a step further back, above the plate and to its right. */
+function BarsBehind(props: { readonly n: number; readonly of: Rect }) {
+  const { x, y, w } = props.of;
+  return <>{Array.from({ length: props.n }, (_, i) => props.n - i).map((k) => <span key={k} data-bar-behind={k} aria-hidden="true" style={{ position: "absolute", left: x + STEP * k, top: y - STEP * k, width: w, height: 26, boxSizing: "border-box", background: "var(--hp-enemy)", border: "3px solid var(--ink)", pointerEvents: "none" }} />)}</>;
 }
 
 /** A plate under its figure; on a phone, where it is one row high over the hand, what lies on it stands in the row of the name, or `up` over it where the name needs all of that. */
@@ -211,7 +220,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   // A card shows what it costs by itself, and what would pay for it now hangs from that as a mark: a hand of five 0s that all jumped to 1 after two
   // plays read as five free cards (12-25). The newest page's while it stands in the turn that is presented.
   const told: Told | undefined = ((n) => (n !== null && n.turn === (v?.turn ?? enc.turn) ? (m.obs as Tried).told : undefined))(encounterOf(m.obs)) ?? (o as Tried).told;
-  const inHandFace = (h: (typeof held.hand)[number]) => { const t = told?.costs[h.uid]; return t === undefined ? faceOf(h) : { ...faceOf(h), cost: t.own, ...(t.by === null ? {} : { paid: t.by }) } satisfies ReturnType<typeof faceOf> & PaidFace; };
+  const inHandFace = (h: (typeof held.hand)[number]) => { const t = told?.costs[h.uid], face = faceOf(h), why = h.uid !== pointed ? [] : [...(t?.why.map(whySays) ?? []), ...(face.pin === true ? [PIN] : [])]; return { ...face, ...(t === undefined ? {} : { cost: t.own, ...(t.by === null ? {} : { paid: t.by }) }), ...(why.length > 0 ? { why } : {}) } satisfies ReturnType<typeof faceOf> & PaidFace; };
   const cards = held.hand.map((h): HandCard => {
     if (asks !== null) { const give = mech(`${asks}:${h.uid}`); return { uid: h.uid, face: inHandFace(h), ways: [], answer: give, says: asks === "hold" ? null : choiceSays(h.uid, give) }; }
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
@@ -228,6 +237,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const shutOf = (e: EnemyView): string | undefined => (!aims || heldWays.some((w) => w.at === enemyId(e.uid)) ? undefined : outOfReach(e, enemies, rule?.hidden ?? []));
   /** What becomes of one that is beaten: an icicle comes down on somebody. */
   const falls = (e: EnemyView, then: Readonly<Record<number, number>> | undefined): string => { const under = then === undefined || !e.enemy.startsWith("timeout") ? undefined : enemies.find((x) => !x.enemy.startsWith("timeout") && (then[x.uid] ?? x.hp) < x.hp); return under === undefined ? "Falls" : `Falls on ${under.name}: ${under.hp - then![under.uid]!}`; };
+  const barsOf = (e: EnemyView): number => (e.enemy.startsWith("krampus_") ? (last?.bars?.of ?? 1) : 1);
   const plates = platesOf(choice === null ? m.legal : [], o.playNames ?? {}, { x: l.window.x + l.window.w / 2, y: hero.feet.y - (phone ? 72 : 160), w: l.window.w - 2 * (phone ? 8 : 40), phone }), waysUp = plates.filter((p) => p.uid === heldUid);
   // The presented turn runs on before the page's own observation does (a turn's end is played while the page still stands in it).
   const turn = v?.turn ?? enc.turn, counted = countOf(o, "resets") ?? 3, resetsIn = turn <= enc.turn ? counted : ((((counted - 1 - (turn - enc.turn)) % 3) + 3) % 3) + 1;
@@ -270,21 +280,23 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line={ASLEEP} page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
-        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, (o as Tried).ahead?.[0]?.also[e.uid]), only = enc.intentsHidden || e.enemy === "fork" || cramped(f, plate.intent === null || (plate.intent.chips.length === 0 && !plate.intent.unread));
-        const name = (phone ? cordOf(e, true) ?? (f.whole === undefined ? null : /, (.*)/.exec(e.name)?.[1]) : null) ?? e.name, chips = phone ? chipsWide(plate.statuses) : 0, up = chips > 0 && nameFits(name, f.plate.w, l.name, chips) < 0.64;
+        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, (o as Tried).ahead?.[0]?.also[e.uid], barsOf(e)), bar = barOf(v?.enemies.find((x) => x.uid === e.uid)?.hp ?? e.hp, e.maxHp, barsOf(e)), only = enc.intentsHidden || e.enemy === "fork" || cramped(f, plate.intent === null || (plate.intent.chips.length === 0 && !plate.intent.unread));
+        const name = (phone ? cordOf(e, true) ?? (f.whole === undefined ? null : /, (.*)/.exec(e.name)?.[1]) : null) ?? e.name, chips = phone ? chipsWide(plate.statuses) : 0, up = chips > 0 && nameFits(name, f.plate.w, l.name, chips) < 0.64, rise = STEP * bar.behind;
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} page={`e:${e.enemy}`} rect={foeRect(f)} />
             {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : thenOf(e.uid)} whole={only || last !== null ? null : wholeIn(resetsIn)} u={e.enemy === "fork" ? l.signs * 0.8 : l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
-            {dealt && (phone || e.enemy !== "legacy") && <NameTag name={name} of={f} h={l.name} beside={up ? 0 : chips} />}
-            <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} up={up ? l.name + 1 : 0} />
+            {dealt && (phone || e.enemy !== "legacy") && <NameTag name={name} of={rise === 0 ? f : { ...f, plate: { ...f.plate, y: f.plate.y - rise } }} h={l.name} beside={up ? 0 : chips} />}
+            {bar.behind > 0 && <BarsBehind n={bar.behind} of={f.plate} />}
+            <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} up={rise + (up ? l.name + 1 : 0)} />
             {e.enemy === "legacy" && !phone && <CordOn e={e} f={f} />}
             {e.enemy === "firewall" && rule?.doors !== undefined && <DoorsOn doors={rule.doors} f={f} />}
             {e.enemy === "captcha" && rule?.squares !== undefined && <SquaresOn {...rule.squares} f={f} />}
             {e.enemy === "lights" && rule?.lamps !== undefined && <LampsOn strings={enemies} lamps={rule.lamps} f={f} />}
             {e.enemy === "deadline" && <FloorOn floor={e.traits?.find((t) => t.id === "floor")?.n ?? 0} f={f} />}
-            {rule?.hidden.includes(e.uid) === true && <span className="tip" style={{ position: "absolute", left: f.left + f.width * 0.76, top: f.feet.y - f.height * 0.5, transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none" }}>Gone till next turn</span>}
-            {e.enemy === "basket" && last !== null && last.out >= 3 && <span className="tip" style={{ position: "absolute", left: f.plate.x, top: f.plate.y, width: f.plate.w, height: 32, boxSizing: "border-box", display: "grid", placeItems: "center", padding: 0, fontWeight: 700, whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "none" }}>{phone ? "Shut" : "Shut till next turn"}</span>}
+            {rule?.hidden.includes(e.uid) === true && <span className="tip" style={{ position: "absolute", left: f.left + f.width * 0.76, top: f.feet.y - f.height * 0.5, transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none" }}>You can hit it again next turn</span>}
+            {last?.bars?.put?.turn === enc.turn && e.enemy.startsWith("krampus_") && e.intent?.hesitate === true && <span className="tip" data-region="dropped" style={{ position: "absolute", left: f.whole ?? f.feet.x, top: f.feet.y - f.height * 0.3, transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "var(--z-live)" }}>{DROPPED[last.bars.put.way]}</span>}
+            {e.enemy === "basket" && last !== null && last.out >= 3 && <span className="tip" style={{ position: "absolute", left: f.plate.x, top: f.plate.y, width: f.plate.w, height: 32, boxSizing: "border-box", display: "grid", placeItems: "center", padding: 0, fontWeight: 700, whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "none" }}>{phone ? "Shut" : "You can hit it again next turn"}</span>}
             {e.enemy === "cookie" && <span style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.34, transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(`accept:${e.uid}`)} control="accept" reason="Not enough cookies" style={phone ? { width: f.width * 0.8, minHeight: 44, lineHeight: 1.05 } : { whiteSpace: "nowrap", minHeight: 48 }}>ACCEPT: 12 COOKIES</ActionButton></span>}
             {FLAPS.map(({ foe, does, says }) => e.enemy === foe && rule !== undefined && mech(does) !== null && <span key={does} style={{ position: "absolute", left: phone ? Math.min(f.left + f.width + 66, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(does)} control={does} style={{ whiteSpace: "nowrap", minHeight: phone ? 44 : 48 }}>{says(rule.presses[does], phone)}</ActionButton></span>)}
             {e.enemy === "watchdog" && gives.feed && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="feed" selected={asks === "feed"} onClick={() => setAsked(asks === "feed" ? null : "feed")} style={{ whiteSpace: "nowrap" }}>{asks === "feed" ? "KEEP THEM" : "GIVE IT A CARD"}</UiButton></span>}
@@ -296,7 +308,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
               if (shut) return <PlaySays key={w.key as string} says="Its door is shut" x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />;
               const falls1 = e.enemy !== "basket" || (!onNow && w.at !== TABLE && w.at !== enemyId(e.uid)) ? 0 : ((o as Tried).knocks?.[w.key as string] ?? 0);
               if (falls1 > 0) { return <PlaySays key={w.key as string} says={`${falls1} ${falls1 === 1 ? "falls" : "fall"} out`} x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />; }
-              return after === undefined || after === e.hp || (!onNow && w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} says={after <= 0 ? falls(e, tries?.[w.key as string]) : <>{plate.hp} &rarr; {after}</>} x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />;
+              return after === undefined || after === e.hp || (!onNow && w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} says={after <= 0 ? falls(e, tries?.[w.key as string]) : after <= bar.floor ? DROPS[last!.has[0]!] : <>{plate.hp} &rarr; {after - bar.floor}</>} x={f.plate.x + f.plate.w / 2} y={f.plate.y - rise - l.name - 34} />;
             })}
           </div>
         );
@@ -309,8 +321,8 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} marks={dealt ? (told?.marks ?? []) : []} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} phone={phone} />} />
       </div>
       {/* Told once, and only while he can act (hints.tsx). */}
-      <Hint id="out" now={end !== null && choice === null && enc.turn > 1 && resetsIn < 3 && left !== null && left > 0 && left < (told?.full ?? LIMIT)} whole={wholeIn(resetsIn)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
-      <Hint id="words" now={dealt && choice === null && !up && read !== undefined && /limit|reset|dry turn|exposed|used up|subagent|present/i.test(read.text)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
+      <Hint id="out" full={told?.full} now={end !== null && choice === null && enc.turn > 1 && resetsIn < 3 && left !== null && left > 0 && left < (told?.full ?? LIMIT)} whole={wholeIn(resetsIn)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
+      <Hint id="words" now={dealt && choice === null && !up && read !== undefined && /token|reset|dry turn|cached|fault|used up|subagent|present/i.test(read.text)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
       <Hint id="dry" full={told?.full} now={end !== null && open !== null && !up && (left === 0 || (cards.length > 0 && cards.every((c) => c.ways.length === 0)))} phone={phone} style={{ left: l.sack.x, bottom: `calc(100% - ${l.sack.foot - l.sack.w * 0.9}px)`, width: l.sack.w * (phone ? 1.7 : 1.25) }} />
       <AwayBeside away={away} phone={phone} style={phone ? { left: l.window.x + 8, top: l.window.y + 4, height: 58 } : over ? { left: l.window.x + 16, top: l.hand.y, width: BESIDE.from - 6, height: l.hand.h - 2 * l.pile - 30 } : { left: l.window.x + BESIDE.from, top: l.hand.y, width: BESIDE.w, height: l.hand.h - 6 }} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
@@ -353,7 +365,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         row={row}
         spots={layHand(cards.length, row.w, l.cards)}
         table={{ rect: l.ground, says: "the table" }}
-        ask={asks === "feed" ? "Give it a card: when it has had enough it lies down for this turn" : asks === "up" ? "Send a card up: it comes back at the reset and uses nothing" : asks === "hold" ? "Which one stays in your hand as the turn ends?" : choice === null ? undefined : askOf(choice, cards.filter((c) => c.answer != null).length)}
+        ask={asks === "feed" ? "Give it a card. When it has enough, it does nothing this turn." : asks === "up" ? "Give it a card. You get it back after the dry turn, and then it costs 0." : asks === "hold" ? "Which card do you keep for next turn?" : choice === null ? undefined : askOf(choice, cards.filter((c) => c.answer != null).length)}
         which="Which one?"
         heldOver={(place) => (place.startsWith("way:") ? null : undefined)}
         ring={ringOf}

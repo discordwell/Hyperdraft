@@ -6,7 +6,7 @@
 //
 // Where he goes says who runs from whom. The cage stands between him and the room and the things run left into it, so for
 // a scare he goes round behind the thing and it runs from him; a `front` act is a kindness (a hug, a gift, a picture).
-// test/hero-acts.test.ts holds every card of the pack to a row of its own, and no two rows alike.
+// Every card of the pack has a row of its own, and no two rows are alike.
 
 import type { FlyName } from "./flies.ts";
 import { LANDS, MOTIONS, type Lets, type MotionName } from "./motions.ts";

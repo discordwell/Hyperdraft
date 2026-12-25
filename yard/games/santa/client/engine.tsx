@@ -16,7 +16,7 @@ import { doors } from "../content/doors.ts";
 import { game } from "../content/index.ts";
 import { lastSack } from "../content/last.ts";
 import { lastOf } from "./last.ts";
-import { HAND, ahead, away, cardsMore, comes, fightOf, fullOf, livesHere, nightOf, sackOnMap, paying, presses, tonight, type Away, type Fight, type Pays } from "../content/limit.ts";
+import { HAND, ahead, away, brought, cardsMore, comes, fightOf, fullOf, livesHere, nightOf, sackOnMap, paying, presses, type Away, type Fight, type Pays } from "../content/limit.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
 export type CellKind = "fight" | "find" | "rest" | "on";
@@ -63,7 +63,7 @@ export type Model = {
   /** What lies on the plate of the desk he stands at: the cookies the last fight paid. */
   readonly paid: number | null;
   readonly left: Left | null;
-  /** The minutes that came back as this act began, until the first step in it. */
+  /** The health that came back as this act began, until the first step in it. */
   readonly back: number | null;
   readonly shell: ShellState;
 };
@@ -99,21 +99,21 @@ const drew = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === "cardMove
 export type Count = { readonly id: string; readonly name: string; readonly says: string; readonly of: number | null; readonly n: number | Readonly<Record<number, number>> };
 
 /** What the rule of this fight has laid out, for what is drawn on a foe: the doors of the fireplace, the squares of the big window, who is out of reach until the next turn; what a push of the shutter uses and what lies in the bank's flap; and the card that stays in the hand. */
-export type Rule = { readonly doors: Fight["doors"]; readonly squares: { readonly of: number; readonly marked: number; readonly open: boolean } | undefined; readonly hidden: readonly number[]; readonly presses: ReturnType<typeof presses>; readonly holds: number | null; /** So many red lamps are on the house front. */ readonly lamps: number | undefined; /** What the cards keep (content/deeds.ts `Deeds`), as far as it has a sign. */ readonly deeds: Pick<Fight["deeds"], "alarm" | "lights" | "skip" | "shift" | "stake" | "halves" | "parts"> };
+export type Rule = { readonly doors: Fight["doors"]; readonly squares: { readonly of: number; readonly marked: number; readonly open: boolean } | undefined; readonly hidden: readonly number[]; readonly presses: ReturnType<typeof presses>; readonly holds: number | null; /** So many red lamps are on the house front. */ readonly lamps: number | undefined; /** What the cards keep (content/deeds.ts `Deeds`), as far as it has a sign. */ readonly deeds: Pick<Fight["deeds"], "alarm" | "lights" | "skip" | "shift" | "stake" | "halves" | "parts" | "push" | "grown" | "taught"> };
 
 /** What pays for so many cards of a turn and no more: how many it still does, of how many. */
 export type Mark = { readonly by: Pays; readonly n: number; readonly of: number };
 /**
- * The limit as the page tells it. `full`: the whole bar; `back`: what the clock's next reset gives. `costs`: what a card in the hand costs by itself,
+ * The tokens as the page tells them. `full`: what a present gives, the whole bar; `back`: what the clock's next reset gives. `costs`: what a card in the hand costs by itself,
  * and what would pay for it now; `marks`: all that pays. `present`: what one opened now gives, the cards it deals, and whether the hand stays; null where none can be opened.
  */
-export type Told = { readonly full: number; readonly back: number; readonly costs: Readonly<Record<number, { readonly own: number; readonly by: Pays | null }>>; readonly marks: readonly Mark[]; readonly present: { readonly gives: number; readonly cards: number; readonly stays: boolean } | null };
+export type Told = { readonly full: number; readonly back: number; readonly costs: ReturnType<typeof paying>["cards"]; readonly marks: readonly Mark[]; readonly present: { readonly gives: number; readonly cards: number; readonly stays: boolean } | null };
 
 /**
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
  * the health of every foe, by action key and foe. `counts`: every count the game's modules declare.
  */
-export type Tried = Observation & { readonly told?: Told; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** How many things each play that can reach his basket knocks out of it. */ readonly knocks?: Readonly<Record<string, number>>; readonly counts?: readonly Count[]; /** What every foe does this turn and in each one after it till the limit is whole again, by foe. */ readonly ahead?: readonly { readonly turn: string; readonly foes: Readonly<Record<number, IntentView | null>>; /** What one that was put off does after that in the same turn. */ readonly also: Readonly<Record<number, IntentView>> }[]; /** Who comes home by himself, when, and with what. */ readonly away?: readonly Away[]; /** The night so far (people.ts): who sleeps at the desk of the fight just won, who in which house, who got a reset, and the presents he carries. */ readonly rule?: Rule; readonly desk?: string; readonly sack?: number; /** The same as the map shows it (content/night.ts `sackOnMap`). */ readonly onMap?: number; readonly lives?: Readonly<Record<string, string>>; readonly gave?: readonly string[]; /** At how many desks he left nothing, and what Krampus has with him in the last fight. */ readonly left?: number; readonly brings?: "list" | "basket" | "chain" };
+export type Tried = Observation & { readonly told?: Told; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** How many things each play that can reach his basket knocks out of it. */ readonly knocks?: Readonly<Record<string, number>>; readonly counts?: readonly Count[]; /** What every foe does this turn and in each one after it till the clock resets, by foe. */ readonly ahead?: readonly { readonly turn: string; readonly foes: Readonly<Record<number, IntentView | null>>; /** What one that was put off does after that in the same turn. */ readonly also: Readonly<Record<number, IntentView>> }[]; /** Who comes back by himself, when, and with what. */ readonly away?: readonly Away[]; /** The night so far (people.ts): who sleeps at the desk of the fight just won, who in which house, who got a reset, and the presents he carries. */ readonly rule?: Rule; readonly desk?: string; readonly sack?: number; /** The same as the map shows it (content/night.ts `sackOnMap`). */ readonly onMap?: number; readonly lives?: Readonly<Record<string, string>>; readonly gave?: readonly string[]; /** At how many desks he left nothing, and what Krampus has with him in the last fight. */ readonly left?: number; readonly brings?: readonly ("list" | "basket" | "chain")[] };
 
 function countsOf(state: GameState): readonly Count[] {
   if (state.screen.screen !== "encounter") return [];
@@ -137,8 +137,7 @@ function toldOf(state: GameState): Pick<Tried, "told"> {
 function carriedOf(state: GameState): Pick<Tried, "desk" | "sack" | "onMap" | "lives" | "gave" | "left" | "brings"> {
   const r = nightOf(state.run);
   if (r === null) return {};
-  const brings = tonight(game, state.run);
-  return { sack: r.sack, onMap: sackOnMap(r), gave: r.gave, left: r.been.filter((id) => !r.gave.includes(id)).length, ...(brings === null ? {} : { brings }), lives: Object.fromEntries([...livesHere(state.run)].map(([stop, d]) => [stop, d.id])), ...(r.desk === null ? {} : { desk: r.desk }) };
+  return { sack: r.sack, onMap: sackOnMap(r), gave: r.gave, left: r.been.filter((id) => !r.gave.includes(id)).length, brings: brought(game, state.run), lives: Object.fromEntries([...livesHere(state.run)].map(([stop, d]) => [stop, d.id])), ...(r.desk === null ? {} : { desk: r.desk }) };
 }
 
 function ruleOf(state: GameState): Pick<Tried, "rule"> {

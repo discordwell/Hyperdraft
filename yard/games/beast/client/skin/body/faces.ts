@@ -101,7 +101,7 @@ export function mouthOf(does: Does, hitFor: number | null): Readonly<Record<Mout
 }
 
 /** His lids by themselves: once in a while, twice as often as he is afraid, and never on a beat one could count. Seconds in, 0 to 1 out. */
-export function blinksAt(time: number, fear = 0): number {
+function blinksAt(time: number, fear = 0): number {
   if (time === 0) return 0;
   const every = fear > 0.5 ? 1.9 : 3.7, k = Math.floor(time / every), chance = Math.sin((k + 1) * 12.9898) * 43758.5453, at = time - k * every - 0.4 - 0.7 * (every - 1) * (chance - Math.floor(chance));
   return at < 0 || at > 0.19 ? 0 : at < 0.06 ? at / 0.06 : at < 0.1 ? 1 : 1 - (at - 0.1) / 0.09;
