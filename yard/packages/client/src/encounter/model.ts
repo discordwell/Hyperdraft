@@ -150,7 +150,7 @@ export function laidCards(snap: Pick<Snapshot, "staging" | "busy" | "acting" | "
 
 /** How many places for spent cards are drawn: as many as the limit has, and where it can be passed (core `pastLimit`) one more than are taken, while the hand has a card for it. */
 export const slotsShown = (enc: Pick<EncounterView, "spendLimit" | "pastLimit" | "hand">, staged: number): number =>
-  Math.max(enc.spendLimit, staged + (enc.pastLimit === true && staged >= enc.spendLimit && staged < enc.hand.length ? 1 : 0));
+  Math.max(enc.spendLimit, staged + (enc.pastLimit !== undefined && staged >= enc.spendLimit && staged < enc.hand.length ? 1 : 0));
 
 /**
  * `away`: cards the effects layer is carrying out of the clip during a spend replay. `content` sizes the figures. `placing`:
