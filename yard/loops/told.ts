@@ -34,7 +34,7 @@ import { type Stands, chooseStands, keptStands } from "./told-states.ts";
 import { Interface, triedLines } from "./told-text.ts";
 import { CACHE, openPage } from "./touch-state.ts";
 
-const { values: v } = parseArgs({ options: { game: { type: "string" }, out: { type: "string" }, states: { type: "string", default: "46" }, text: { type: "string" }, again: { type: "boolean", default: false }, plant: { type: "string" }, pages: { type: "string", default: "2" }, told: { type: "string" } } });
+const { values: v } = parseArgs({ options: { game: { type: "string" }, out: { type: "string" }, states: { type: "string", default: "50" }, text: { type: "string" }, again: { type: "boolean", default: false }, plant: { type: "string" }, pages: { type: "string", default: "2" }, told: { type: "string" } } });
 if (v.game === undefined) throw new Error("usage: node loops/told.ts --game ID [--out FILE] [--states N] [--text TREE] [--again] [--plant FILE]");
 const m = readManifest(v.game);
 const say = (s: string): void => console.error(`told: ${s}`);
@@ -82,10 +82,12 @@ if (stands.some((_, i) => pages[i] == null)) {
     let next = 0;
     const reader = async (): Promise<void> => {
       // Nothing is looked at, so no 3D is drawn: on a processor Moult's took all of it, and one state minutes.
-      const page = await openPage(browser, server.url, { held: false, flat: true, made: (p) => void p.addInitScript(toldPage) });
+      // And each state has a page of its own: what the one before it drew still goes away on the next, and was read as that one's (2026-12-25).
       for (let i = next++; i < stands.length; i = next++) {
         if (pages[i] != null) continue;
+        const page = await openPage(browser, server.url, { held: false, flat: true, made: (p) => void p.addInitScript(toldPage) });
         pages[i] = await readPage(page, stands[i]!.state, seen);
+        await page.context().close();
         writeFileSync(file, JSON.stringify(pages));
         say(`${i + 1} of ${stands.length}: ${stands[i]!.name} (${since()})`);
       }

@@ -20,7 +20,7 @@ type Obj = Readonly<Record<string, unknown>>;
 const isObj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
 
 /** What says how it is used and not what is there: every act by its key, the whole deck, the whole map. */
-const NOT_READ = new Set(["legal", "playNames", "endTurnNames", "words", "deck", "stops", "paths", "next", "upgrade", "tries", "costs", "lives", "gave", "unseen", "text", "says", "note", "said"]);
+const NOT_READ = new Set(["legal", "playNames", "endTurnNames", "words", "deck", "stops", "paths", "upgrade", "tries", "costs", "lives", "gave", "otherwise", "climb", "unseen", "text", "says", "note", "said"]);
 /** A value that names a thing: an id, never a sentence. */
 const ID = /^[\w.:+-]{1,32}$/;
 
@@ -50,6 +50,12 @@ function worthOf(part: string): number {
   if (/\.(?:card|name)=/.test(part)) return 0.2;
   return part.includes("=") ? 0.5 : 1;
 }
+
+/** A number or a yes of the view, with no name to it: what a sign on the page is drawn from. */
+const flag = (part: string): boolean => /^\.\S+\.\w+$/.test(part) && !part.includes("=");
+/** In how few of all states a flag is one that is seldom set: a debt that waits, a blow that will miss. */
+const SELDOM = 0.1;
+const SELDOM_WORTH = 10;
 
 /** What a player may do there, each kind of act once: `may mech:limit:feed`; and what a stop on the way asks. */
 function actsOf(obs: unknown): string[] {
@@ -91,8 +97,10 @@ function gameHas(content: unknown): string[] {
 }
 
 /** How long runs are played: honest ones first, and then, where some act was never seen, with a hero healed on the way. */
-const HONEST_MS = 60_000;
+const HONEST_MS = 45_000;
 const HEALED_MS = 60_000;
+/** Then with whatever is offered taken, and a hero healed on the way, for such a run is soon lost. */
+const CHANCE_MS = 45_000;
 const RUNS = 120;
 /** Runs that bring nothing new, one after another, before no more are played. */
 const NOTHING_NEW = 25;
@@ -100,36 +108,42 @@ const NOTHING_NEW = 25;
 export function chooseStands(e: E, heads: Heads, content: unknown, most: number): Stands {
   type Seen = Omit<Stand, "state"> & { readonly state: S; readonly worth: number };
   const all: Seen[] = [];
-  const known = new Set<string>();
+  const known = new Map<string, number>();
+  let states = 0;
   const wanted = new Set(gameHas(content));
   let runs = 0;
   let won = 0;
-  const play = (healed: boolean, ms: number): void => {
+  const play = (healed: boolean, ms: number, chance = false): void => {
     const until = performance.now() + ms;
     for (let seed = 1, idle = 0; seed <= RUNS && idle < NOTHING_NEW && performance.now() < until; seed++) {
       let news = false;
       runs++;
-      for (const x of walkSteps(e, heads, content, seed, { heal: healed })) {
+      for (const x of walkSteps(e, heads, content, chance ? 10_000 + seed : seed, { heal: healed, chance })) {
         if (x.end === "won" && !healed) won++;
         const obs = e.observe(x.state);
         const has = [...new Set([...namedParts(e, x.name, x.state, content), ...actsOf(obs), ...partsOf(obs)])];
         const fresh = has.filter((p) => !known.has(p));
+        states++;
         // Only a state that had something no earlier one had, or one that has much at once, is worth keeping in mind.
         const worth = has.reduce((n, p) => n + worthOf(p), 0);
-        if (fresh.length > 0 || worth > 90) all.push({ name: x.name, seed, after: x.after, healed, state: x.state, has, worth });
-        for (const p of fresh) known.add(p), (news ||= worthOf(p) >= 2);
+        if (fresh.length > 0 || worth > 90) all.push({ name: x.name, seed: chance ? 10_000 + seed : seed, after: x.after, healed, state: x.state, has, worth });
+        for (const p of has) known.set(p, (known.get(p) ?? 0) + 1);
+        news ||= fresh.some((p) => worthOf(p) >= 2 || flag(p));
         if (performance.now() > until) break;
       }
       idle = news ? 0 : idle + 1;
     }
   };
   play(false, HONEST_MS);
+  play(true, CHANCE_MS, true);
   if ([...wanted].some((w) => !known.has(w)) || !known.has("end won")) play(true, HEALED_MS);
 
   // The one that adds the most, then the one that adds the most to that, and so on.
   const chosen: Seen[] = [];
   const had = new Set<string>();
-  const adds = (s: Seen): number => s.has.reduce((n, p) => n + (had.has(p) ? 0 : worthOf(p)), 0) * (s.healed ? 0.9 : 1);
+  const seldom = (p: string): boolean => flag(p) && known.get(p)! < SELDOM * states;
+  const worth = new Map([...known.keys()].map((p) => [p, seldom(p) ? Math.max(SELDOM_WORTH, worthOf(p)) : worthOf(p)]));
+  const adds = (s: Seen): number => s.has.reduce((n, p) => n + (had.has(p) ? 0 : worth.get(p)!), 0) * (s.healed ? 0.9 : 1);
   while (chosen.length < most) {
     let best: { s: Seen; n: number } | null = null;
     for (const s of all) {
@@ -141,7 +155,7 @@ export function chooseStands(e: E, heads: Heads, content: unknown, most: number)
     for (const p of best.s.has) had.add(p);
   }
   const stands = chosen.map(({ worth: _, ...s }) => s).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
-  return { stands, runs, won, missing: [...new Set([...wanted, ...known])].filter((p) => worthOf(p) >= 5 && !had.has(p)).sort() };
+  return { stands, runs, won, missing: [...new Set([...wanted, ...known.keys()])].filter((p) => (worth.get(p) ?? worthOf(p)) >= 5 && !had.has(p)).sort() };
 }
 
 /** The states chosen for a build, kept beside the loops' other records by the build's hash; the few last builds' stay. */

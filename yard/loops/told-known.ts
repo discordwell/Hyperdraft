@@ -11,8 +11,9 @@ const ALL: Pairs = {
   page: [
     { says: /^Taken off a hit before health\.$/, by: /Block: Stops that much of a hit/, why: "what Block does, on the shell's plate" },
     { says: /^Falls$/, by: /falls: nothing is left|is defeated|is beaten/i, why: "a foe that a card held over it would finish" },
+    { says: /^[\u2212-](\d+) falls$/, by: /is hit for (\d+)\b.*\bhad left/, why: "a blow that finishes it" },
     { says: /^Next, nothing\.$/, by: /does nothing/, why: "a foe that means to do nothing" },
-    { says: /^(?:Press|Drag|Scroll|Point|Right-click)\b[^:]*\.$/, by: null, why: "how a thing on the page is taken hold of" },
+    { says: /^(?:Press|Drag|Scroll|Point|Right-click|Back to)\b[^:]*$/, by: null, why: "how a thing on the page is taken hold of" },
     { says: /^In no order\.$/, by: /\(\d+ unseen\)/, why: "the draw pile hides its order" },
     { says: /^You went another way\.$/, by: /\(passed\)/, why: "a place gone by" },
     { says: /^Done\.$/, by: /\(taken\)/, why: "a place one has been at" },
@@ -46,6 +47,13 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^heal \d+ at most$|^or make 1 card better$/, by: null, why: "a time border: \"21 minutes back at most, or improve 1 card\"" },
     ],
   },
+  mothlight: {
+    page: [
+      { says: /^.+ \(burn .+\)$/, by: /\(burn a card\)/, why: "one line for each card there; the text has one line and the cards' numbers" },
+      { says: /^Not in the order you draw them\.$/, by: /\(\d+ unseen\)/, why: "the draw pile hides its order" },
+    ],
+    text: [],
+  },
   moult: {
     page: [
       { says: /^What goes over (\d+) is lost\.$/, by: /^Shell \d+ of (\d+)/, why: "what her shell holds" },
@@ -53,9 +61,11 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^No Shell on\.$/, by: /^You: .*\bShell 0\b/, why: "nothing to shed" },
       { says: /smells? it\.$/, by: /will smell it/, why: "who smells a moult, a count in its line" },
       { says: /^If you end the turn now you wake with \d+\.$/, by: null, why: "`try \"end turn\"` says what each blow takes off the Shell" },
-      { says: /^If you end the turn now you have (\d+)\.$/, by: /you lose (?:none|\d+), and (\d+) are left/, why: "what is left of her health" },
+      { says: /^If you end the turn now you have (\d+)\.$/, by: /you lose (?:no|\d+) health, and (\d+) are left/, why: "what is left of her health" },
       { says: /^If you end the turn now you die\.$/, by: /the run is lost/, why: "the same with none left" },
-      { says: /^Stop (\d+)$/, by: /^Act \d+, day (\d+)/, why: "the number of the leaf" },
+      { says: /^Stop \d+$/, by: /^Act \d+, day \d+/, why: "the leaf's number, counted over all acts" },
+      { says: /^Dame Gunnora Tull$/, by: null, why: "her own name" },
+      { says: /^(?:Health \d+ of \d+|\d+ pearls): \d+$/, by: null, why: "what the last act gave, drawn for a moment: its own answer tells it" },
       { says: /^(?:Look through your deck and pick one|Looking is free|Pick a card first)\.$/, by: null, why: "how a card is chosen on the page" },
       { says: /^You can play (\d+) more cards this turn\.$|^You can play one more card this turn\.$|^Cards this turn$/, by: /^Plays this turn: \d+ of \d+/, why: "the last cards of a turn" },
       { says: /^Limbs (\d) of \1$/, by: null, why: "a limb lost is told when one is" },

@@ -172,6 +172,9 @@ const CARDS = 4;
 /** How long a box is waited for, where the mouse rests (Tip.tsx: 250 ms, and 180 for a word in a box). */
 const HOVER_MS = 600;
 
+/** How long what a page takes away may still be seen going. */
+const GONE_MS = 900;
+
 /** Waits until nothing the page set off still plays, and its words stand. */
 async function still(page: Page): Promise<void> {
   const until = (f: () => boolean, ms: number): Promise<void> => page.waitForFunction(f, null, { timeout: ms }).then(() => undefined, () => undefined);
@@ -180,7 +183,7 @@ async function still(page: Page): Promise<void> {
   await landed(page);
   const words = (): Promise<string> => touch(page, (t) => t.words(), null);
   for (let [i, was] = [0, await words()]; i < 8; i++) {
-    await page.waitForTimeout(80);
+    await page.waitForTimeout(150);
     const is = await words();
     if (is === was) break;
     was = is;
@@ -255,6 +258,8 @@ const said = async (page: Page): Promise<readonly Said[]> => (await touch(page, 
 export async function readPage(page: Page, save: unknown, seen: Seen): Promise<PageRead> {
   await page.mouse.move(2, 400);
   await loadSave(page, save);
+  // The title goes away meanwhile, and a sum counts up to what it is.
+  await page.waitForTimeout(GONE_MS);
   await still(page);
   const now = await touch(page, (t) => t.now(), null);
   const drawn = await said(page);

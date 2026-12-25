@@ -72,14 +72,14 @@ export function triedLines(said: string, hero: number, foes: readonly { readonly
   const lines = said.split("\n").slice(1).map((l) => l.trim()).filter((l) => l !== "");
   const sum = (ls: readonly string[], of: RegExp): number => ls.reduce((n, l) => n + Number(of.exec(l)?.[1] ?? 0), 0);
   const lost = sum(lines, /\byou (?:take|lose) (?:the )?(\d+)/);
-  const own = lost === 0 ? `you lose none, and ${hero} are left` : lost >= hero || /\bthe run is over\b/i.test(said) ? "nothing is left of you: the run is lost" : `you lose ${lost}, and ${hero - lost} are left`;
+  const own = lost === 0 ? `you lose no health, and ${hero} are left` : lost >= hero || /\bthe run is over\b/i.test(said) ? "nothing is left of you: the run is lost" : `you lose ${lost} health, and ${hero - lost} are left`;
   return [
     ...lines,
     own,
     ...foes.flatMap((f) => {
       const n = sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\bit takes (?:the )?(\d+)/) + sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\bloses (\d+) (?:health|to )/);
       const into = sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\b(\d+) into /);
-      return [...(into === 0 ? [] : [`${f.name}: ${Math.max(0, f.block - into)} left of ${f.block} before its health`]), ...(n === 0 ? [] : [n >= f.hp ? `${f.name} falls: nothing is left of it` : `${f.name}: ${f.hp - n} left of ${f.hp}`])];
+      return [...(into === 0 ? [] : [`${f.name}: ${Math.max(0, f.block - into)} left of ${f.block} before its health`]), ...(n === 0 ? [] : [n >= f.hp ? `${f.name} falls: nothing is left of it, 0 of ${f.hp}` : `${f.name}: ${f.hp - n} left of ${f.hp}`])];
     }),
   ];
 }

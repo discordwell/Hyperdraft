@@ -284,8 +284,8 @@ export function touchPage(): void {
           continue;
         }
         const last = out.at(-1);
-        // Words of one line of one block are one run.
-        if (whole === null && last?.what === "words" && Math.abs(last.at.y - (r.top + r.height / 2)) < 4 && r.left - last.at.x < 700 && el.closest("div, p, li, section, header") === lastBlock) {
+        // Words of one line of one block are one run, but for two signs side by side, each with a note of its own.
+        if (whole === null && last?.what === "words" && last.stands.tip === (el.closest("[data-tip]")?.getAttribute("data-tip") ?? null) && Math.abs(last.at.y - (r.top + r.height / 2)) < 4 && r.left - last.at.x < 700 && el.closest("div, p, li, section, header") === lastBlock) {
           last.text = `${last.text} ${text}`;
           parts.get(last)!.push(n);
           continue;

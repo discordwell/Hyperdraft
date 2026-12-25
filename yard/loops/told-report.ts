@@ -65,7 +65,7 @@ function cardOf(title: string, names: Names): string | null {
 const groupsOf = (s: string): readonly string[] => s.match(/\d+\s*\/\s*\d+|\d+\s*[x\u00d7]\s*\d+|\d+/g) ?? [];
 
 /** What the page says at one state, a fact each. */
-function factsOf(r: StateRead, state: number, names: Names): readonly Item[] {
+function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet<string>): readonly Item[] {
   const out: Item[] = [];
   const fight = r.page.kind === "fight";
   const foeOf = (figure: string | null): string | null => (figure === null ? null : (r.foes[figure] ?? null));
@@ -96,7 +96,7 @@ function factsOf(r: StateRead, state: number, names: Names): readonly Item[] {
     if (has(names.relics, b.title)) return lines.flatMap(sentencesOf).forEach((s) => put("thing", b.title, s));
     const [kind, foe] = kindOf(b.stands.figure, b.title, part);
     // The name of a sign is said too: that it is there is what it tells.
-    if (/\p{L}{2}/u.test(b.title) && !(b.opens && !/\d/.test(b.title)) && plainName(b.title) !== names.hero && !lines.some((l) => l.toLowerCase().includes(plainName(b.title)))) put(kind, b.title, b.title, { when: fight ? "now" : "any", of: /\d/.test(b.title) ? foe : null, under: "", name: true });
+    if (/\p{L}{2}/u.test(b.title) && !((b.opens || openers.has(b.title)) && !/\d/.test(b.title)) && plainName(b.title) !== names.hero && !lines.some((l) => l.toLowerCase().includes(plainName(b.title)))) put(kind, b.title, b.title, { when: fight ? "now" : "any", of: /\d/.test(b.title) ? foe : null, under: "", name: true });
     for (const s of lines.filter((l) => !bare(l)).flatMap(sentencesOf)) {
       // "23 damage." under a foe's blow is of that blow.
       const its = foe !== null && plainName(b.title) !== plainName(foe) && s.split(" ").length <= 4 && /^\d/.test(s) ? `${b.title}: ${s}` : s;
@@ -124,7 +124,7 @@ function factsOf(r: StateRead, state: number, names: Names): readonly Item[] {
     const boxed = new Set(tokensOf(all).map((t) => t.t));
     if (its !== undefined && tokensOf(s.text).every((t) => boxed.has(t.t))) return;
     // What only opens a part of the page is called by that part's name.
-    if (s.what === "button" && !/\d/.test(s.text) && r.page.openers.includes(s.runs.join("\n"))) return;
+    if (s.what === "button" && !/\d/.test(s.text) && openers.has(s.runs.join("\n"))) return;
     const [kind, foe] = kindOf(s.stands.figure, s.stands.tip ?? "", part);
     const called = s.stands.tip ?? (s.what === "button" ? (s.runs.find((x) => !bare(x) && x.length > 1) ?? null) : null);
     const title = called ?? (part === null ? "drawn on the page" : `drawn in "${part}"`);
@@ -134,7 +134,9 @@ function factsOf(r: StateRead, state: number, names: Names): readonly Item[] {
       if (KEY.test(run)) return;
       const next = runs[i + 1], card = next === undefined || !/^\d+$/.test(run) ? null : cardOf(next, names);
       if (card !== null) return put("thing", card, `${card} costs ${run}`, { of: card, cost: run });
-      if (bare(run) && s.called !== null) return put(kind, title, s.called, { when: whenOf(s.called), of: foe });
+      // Its first sentence is what the number is: "Might 13. Every hit deals ...".
+      const is = bare(run) && s.stands.tip === null ? s.called?.split(/[.:] /)[0] : undefined;
+      if (is !== undefined) return put(kind, is.replace(/ ?\d+$/, ""), is, { when: whenOf(is), of: foe });
       if (!bare(run)) return sentencesOf(run).forEach((x) => put(kind, title, x, { when: whenOf(x), of: foe }));
       const left = groupsOf(run).filter((g) => !tokensOf(g).every((t) => boxed.has(t.t)));
       // One of a pair or of several may be its neighbour's; one alone is said with the name of its sign.
@@ -256,8 +258,10 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   const pages = o.reads.map((r) => pageLines(r, same));
   const weight = weigher([...new Map([...texts, ...pages].flat().map((u) => [u.line, tokensIn(u)])).values()]);
 
+  // What opens a part of the page in one state is the same thing in another, where it is pressed in or lies under something.
+  const openers = new Set(o.reads.flatMap((r) => [...r.page.openers, ...r.page.boxes.filter((b) => b.opens).map((b) => b.title)]).filter((x) => x !== ""));
   const facts = o.reads.map((r, i) => {
-    const items = [...factsOf(r, i, o.names)];
+    const items = [...factsOf(r, i, o.names, openers)];
     o.plant.forEach((p, k) => k % o.reads.length === i && items.push({ kind: "fight", title: "PLANTED", text: p, state: i, when: "now", of: null, under: "" }));
     return items;
   });
@@ -323,7 +327,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
         // What it goes from stands on the page already: what it comes to is foretold.
         const to = /→\s*(\d+)/.exec(s)?.[1], left = to === undefined ? s : `${to} left`;
         const on = figure === null || figure === "player" ? null : (r.foes[figure] ?? foe), its = on !== null && / left$/.test(left);
-        ask({ kind: "foretold", title: `${f.card} held${foe === null ? "" : ` over ${foe}`}`, text: its ? `${on}: ${left}` : left, state: i, when: "now", of: its ? on.toLowerCase() : null, under: foe ?? "" }, those, [whole, ...lines].join("\n"), tried === null ? "(`try` was given no such act)" : undefined);
+        ask({ kind: "foretold", title: `${f.card} held${foe === null ? "" : ` over ${foe}`}`, text: its ? `${on}: ${left}` : left, ...(its || to === undefined ? {} : { sign: true as const }), state: i, when: "now", of: its ? on.toLowerCase() : null, under: foe ?? "" }, to === undefined ? those : those.slice(units.length), [whole, ...lines].join("\n"), tried === null ? "(`try` was given no such act)" : undefined);
       }
     });
   });

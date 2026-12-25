@@ -11,9 +11,12 @@ import { packUrl, readManifest } from "../packages/core/node/manifest.ts";
 import type { GameState } from "../packages/core/src/index.ts";
 import { caseDef } from "../packages/core/src/index.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
+import type { ActionKey } from "../packages/shell/src/engine.ts";
+import { rand } from "../packages/sim/src/index.ts";
 import type { Heads } from "./heads.ts";
 import { coreIn, headsOf } from "./heads.ts";
 import type { E, S } from "./own-player.ts";
+import { anyPick } from "./own-player.ts";
 
 export type Moment = { readonly n: number; readonly name: string; readonly state: S; /** Actions taken before it. */ readonly after: number };
 export type Walked = { readonly seed: number; readonly moments: readonly Moment[]; readonly end: "won" | "lost" | "cut"; /** Whether the hero was healed on the way, as no run is. */ readonly healed: boolean };
@@ -60,11 +63,17 @@ function healed(e: E, s: S): S {
 
 /** A state of a run as it is played, with its name; the last one of a run that ended says how. */
 export type Step = { readonly name: string; readonly state: S; /** Actions taken before it. */ readonly after: number; readonly end: "won" | "lost" | null };
-type WalkOf = { readonly heal?: boolean; readonly variant?: string };
+/** `chance`: it takes whatever is offered between fights, and one act in three of a fight, by chance: so it comes to cards and things that the quick player never takes. */
+type WalkOf = { readonly heal?: boolean; readonly chance?: boolean; readonly variant?: string };
 
 /** One run, every state of it in turn. It stops short where its player has nothing to do, or goes on for ever. */
 export function* walkSteps(e: E, heads: Heads, content: unknown, seed: number, o: WalkOf = {}): Generator<Step, void> {
-  const pick = heads.quick(seed);
+  const quick = heads.quick(seed), any = anyPick(e, seed), chance = rand(seed);
+  const pick = (s: S): readonly ActionKey[] => {
+    if (o.chance !== true) return quick(s);
+    const fights = coreIn(e, s)?.screen.screen === "encounter";
+    return fights && chance.below(3) > 0 ? quick(s) : any(s);
+  };
   const fit = (s: S): S => (o.heal === true ? healed(e, s) : s);
   let s = fit(e.newRun({ seed, difficulty: "regular", variant: o.variant ?? null }, e.profiles.fresh));
   for (let n = 0; n < CAP; ) {

@@ -28,14 +28,14 @@ const report = (p: PageRead, plant: readonly string[] = []): Report =>
   reportOf({
     id: "no-such-game", title: "No Such Game", root: join(import.meta.dirname, "../.."), build: "0", runs: 1, won: 0, missing: [], same: [], plant,
     names: { cards: new Set(["rope", "lamp"]), relics: new Set(), foes: new Set(["gull"]), hero: "" },
-    reads: [{ name: "the quay", how: "", text: TEXT, page: p, tried: [], ends: ["Gull hits for 7 and you take 7.", "you lose 7, and 13 are left"], foes: { e1: "Gull" }, view: {} }],
+    reads: [{ name: "the quay", how: "", text: TEXT, page: p, tried: [], ends: ["Gull hits for 7 and you take 7.", "you lose 7 health, and 13 are left"], foes: { e1: "Gull" }, view: {} }],
   });
 const lacks = (r: Report, words: string): boolean => r.text.split("## The page lacks")[0]!.split("\n").some((l) => l.startsWith("- page:") && l.includes(words));
 
 // 2026-12-25: a report that cries over the same fact in other words is not read, and one that takes another number for it is believed.
 it("the same fact in other words is no gap, and another number is one", () => {
-  const r = report(page([box("Gull", "Next, Pecks: 7 damage.", "e1"), box("You", "End the turn now and 13 are left."), box("Then", "It pecks for 12 damage next.", "e1")]));
-  expect([lacks(r, "7 damage"), lacks(r, "13 are left"), lacks(r, "for 12 damage")]).toEqual([false, false, true]);
+  const r = report(page([box("Gull", "Next, Pecks: 7 damage.", "e1"), box("You", "End the turn now and 13 are left."), box("Then", "Pecks: 12 damage, and it eats a card each turn.", "e1")]));
+  expect([lacks(r, "7 damage"), lacks(r, "13 are left"), lacks(r, "12 damage")]).toEqual([false, false, true]);
 });
 
 // 2026-12-25: a sign under the hero passed as told, since a card in the deck says the same sentence of what it would do.
