@@ -6,11 +6,11 @@ import { run } from "../content/index.ts";
 import type { State } from "../fight/types.ts";
 import type { Difficulty, Group, RunState } from "../rules/types.ts";
 
-const ALL = GROUPS as Record<string, Group>, ROW = "lanesTurnAbout", dealt = ALL[ROW]!;
+const ALL = GROUPS as Record<string, Group>, ROW = "lanesTurnAbout", real = ALL[ROW]!, { hard: _, ...dealt } = real;
 
 describe("a fight with other ships on Hard", () => {
   beforeAll(() => { ALL[ROW] = onHard(dealt, ["picket", "greaser", "wrecker"], [2, 3]); });
-  afterAll(() => { ALL[ROW] = dealt; });
+  afterAll(() => { ALL[ROW] = real; });
 
   /** A run whose first stops are all that fight, and what it is once she has gone there. */
   const setOut = (difficulty: Difficulty): RunState => { const s = run.newRun({ seed: 1, difficulty }); return { ...s, chart: { ...s.chart, stops: s.chart.stops.map((x) => (x.kind === "fight" ? { ...x, group: ROW } : x)) } }; };
