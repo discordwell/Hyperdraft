@@ -14,7 +14,7 @@ import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
 import { TIMES as TOO_MANY_TIMES } from "../mechanics/cage/foes/scp_079.ts";
 import { TIMES as CAUGHT_TIMES } from "../mechanics/cage/foes/scp_106.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
-import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
+import { allOut, EVEN, EVEN_ALL_OUT, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
 import { BarOff } from "./black-bar.tsx";
 import { ZONE, dueOf, handUp, lostBy, worksOf, thingFigure } from "./shape.tsx";
 import type { Asked, CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works, ByName } from "./shape.tsx";
@@ -928,13 +928,16 @@ export function Machine(props: { readonly t: Signed; readonly dial: string | nul
   const works = made !== undefined ? null : (held ?? now);
   const faint = works !== null && works.card !== now?.card;
   const card = works === null ? null : props.small(works.card, { w: wide });
-  const what = works === null ? null : makes(works, dial, (t.after?.move === undefined ? lostBy(t.x) : t.after.move.lost) !== null);
+  const lost = (t.after?.move === undefined ? lostBy(t.x) : t.after.move.lost) !== null;
+  // The third time round no Wrong Copy walks out, whatever is in it (as asked, 2026-12-25).
+  const none = dial === EVEN && allOut(t.x.foe ?? {});
+  const what = works === null ? null : makes(works, dial, lost || none);
   const preview = faint ? { "data-preview": "" } : {};
   const outTag = (kind: MadeSign | "copy", pale: boolean) => <Tag faint={pale} u={u}>{MADE[kind].tag}</Tag>;
   return (
     <>
       {dial !== null && (
-        <Said tip={{ title: `Its dial is on ${dial}`, line: `It works on the last card you aim at it this turn. ${settingSays(dial) ?? ""}` }} attrs={{ "data-dial": dial }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+        <Said tip={{ title: `Its dial is on ${dial}`, line: none ? EVEN_ALL_OUT : `It works on the last card you aim at it this turn. ${settingSays(dial) ?? ""}` }} attrs={{ "data-dial": dial }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
           <Tag faint={false} u={u}>{dial.toUpperCase()}</Tag>
         </Said>
       )}
@@ -944,7 +947,7 @@ export function Machine(props: { readonly t: Signed; readonly dial: string | nul
         </Said>
       )}
       {works !== null && (
-        <Said tip={what === null ? { title: "It does nothing with it", line: "It has lost its move, so this card stays as it is." } : { title: `${card?.name ?? "Your card"}: ${MADE[what].tag.toLowerCase()}`, line: MADE[what].line }} attrs={{ "data-makes": what ?? "nothing", ...preview }} at={{ x: Math.min(right.x - 80 * u, stage.x + stage.w - 164 * u), y: t.box.y + t.box.h * DOORS.foot - 17 * u, w: 160 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
+        <Said tip={what === null ? { title: "It does nothing with it", line: lost ? "It has lost its move, so this card stays as it is." : "Two Wrong Copies have come out in this fight, so this card stays as it is." } : { title: `${card?.name ?? "Your card"}: ${MADE[what].tag.toLowerCase()}`, line: MADE[what].line }} attrs={{ "data-makes": what ?? "nothing", ...preview }} at={{ x: Math.min(right.x - 80 * u, stage.x + stage.w - 164 * u), y: t.box.y + t.box.h * DOORS.foot - 17 * u, w: 160 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
           {what === null ? <Tag faint={faint} u={u}>NOTHING</Tag> : outTag(what, faint)}
         </Said>
       )}
