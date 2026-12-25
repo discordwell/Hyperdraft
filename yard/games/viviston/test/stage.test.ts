@@ -1894,7 +1894,7 @@ test("while a part whose gift is for a hand is up, the hands she can put it on l
 test("the first time a container of hers is gone it says what they are for, beside those she has left", async () => {
   // As one who has not been told anything yet.
   vi.resetModules(); const usual = Made; ({ Stage: Made } = await import("../client/fight/stage.ts")); const { learnt } = await import("../client/fight/teach.ts");
-  const s = board({ hand: ["sling", "palm"], foes: [{ kind: "bumboat", hull: 90, acts: [] }], crates: 9, turn: 2, on: { a0: "c0" } }), stage = up(), shown = (x: State): Promise<void> => lies(stage, x);
+  const s = board({ hand: ["sling", "palm"], foes: [{ kind: "picket", hull: 90, acts: [] }], crates: 9, turn: 2, on: { a0: "c0" } }), stage = up(), shown = (x: State): Promise<void> => lies(stage, x);
   for (const what of ["box", "used", "wreck", "drifts", "slips", "half", "caught", "idle", "fling", "holds", "full"]) learnt(what);
   await shown(s); expect(noted).toBe(null);
   const key = keys(K, s).find((k) => k.startsWith("throw:c0:f1")) as string;
