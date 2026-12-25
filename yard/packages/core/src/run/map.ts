@@ -917,7 +917,7 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
   // Met on the road: dealt as entered this act, or bound on a stop taken (only-skating T4 fixer, 2026-12-13: its
   // follow-ups' kind deals the plain pieces its fights hold, and dealt one a road had already fought).
   const dealt = dealtSoFar(rules, map);
-  const met = new Set([...dealt.met, ...dealt.next, ...map.taken.flatMap(bound)]);
+  const behind = new Set([...dealt.met, ...map.taken.flatMap(bound)]), met = new Set([...behind, ...dealt.next]);
   const ahead = new Set<CaseId>();
   const seen = new Set<StopId>();
   const todo = [...s.to];
@@ -946,7 +946,7 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
   const longestAgo = (cases: readonly CaseId[]): CaseId | undefined => cases.reduce<CaseId | undefined>((best, c) => (best === undefined || road.lastIndexOf(c) < road.lastIndexOf(best) ? c : best), undefined);
   const apart = clearOf([...fought, ...s.to.flatMap(next)], (c) => leftBy(game, rules, c));
   const alone = clearOf(beside, (c) => [foesOf(game, c)]);
-  const plain = rules.meetsOnce === undefined || order.some((c) => may(c) && !met.has(c)) ? [] : Object.keys(rules.kinds).filter((k) => isPlainFight(rules.kinds[k]!)).flatMap(poolOf);
+  const plain = rules.meetsOnce === undefined || order.some((c) => may(c) && !behind.has(c)) ? [] : Object.keys(rules.kinds).filter((k) => isPlainFight(rules.kinds[k]!)).flatMap(poolOf);
   return (
     outRoom(game, run, rules, map, s, order.filter((c) => may(c) && !met.has(c)).length, may) ??
     order.find((c) => may(c) && !met.has(c) && !named.has(c) && apart(c) && alone(c)) ??
@@ -956,6 +956,8 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
     order.find((c) => may(c) && !met.has(c) && !named.has(c)) ??
     order.find((c) => may(c) && !met.has(c) && !ahead.has(c)) ??
     order.find((c) => may(c) && !met.has(c)) ??
+    // One shown on a stop beside this one stands on both before its kind gives way to a plain fight: he walks into one.
+    order.find((c) => may(c) && !behind.has(c)) ??
     plain.find((c) => may(c) && !met.has(c)) ??
     longestAgo(order.filter(may)) ??
     longestAgo(order.filter(stands)) ??

@@ -16,38 +16,28 @@ many authors who write it. The game takes these entries by name:
   BY-SA 3.0. The Grey Man, Act 1's boss, and SCP-3125, in Act 3, are based on it.
 - "SCP-261" ("Pan-Dimensional Vending") by Dr Gears, from the SCP Wiki, page scp-261, licensed under CC BY-SA 3.0. The
   Shop is based on it.
-- "SCP-173" ("The Sculpture - The Original") by Moto42, from the SCP Wiki, page scp-173, licensed under CC BY-SA 3.0.
-  A Hard fight of Act 1 is based on it.
-- "SCP-096" ("The Shy Guy") by Dr Dan, from the SCP Wiki, page scp-096, licensed under CC BY-SA 3.0. A Hard fight of
-  Act 1 is based on it.
+- "SCP-173" ("The Sculpture - The Original") by Moto42, from the SCP Wiki, page scp-173, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.
+- "SCP-096" ("The Shy Guy") by Dr Dan, from the SCP Wiki, page scp-096, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.
 - "SCP-939" ("With Many Voices") by Adam Smascher and EchoFourDelta, from the SCP Wiki, page scp-939, licensed under
   CC BY-SA 3.0. A boss of Act 1 is based on it.
 - "SCP-2006" ("Too Spooky") by weizhong, from the SCP Wiki, page scp-2006, licensed under CC BY-SA 3.0. A boss of Act
   1 is based on it.
-- "SCP-1048" ("Builder Bear") by trennerdios, from the SCP Wiki, page scp-1048, licensed under CC BY-SA 3.0. A Hard
-  fight of Act 1 is based on it.
-- "SCP-914" ("The Clockworks") by Dr Gears, from the SCP Wiki, page scp-914, licensed under CC BY-SA 3.0. A Hard fight
-  of Act 2 is based on it.
-- "SCP-049" ("Plague Doctor") by Gabriel Jade, rewritten by djkaktus and Gabriel Jade, from the SCP Wiki, page
-  scp-049, licensed under CC BY-SA 3.0. A Hard fight of Act 2 is based on it.
-- "SCP-106" ("The Old Man") by Dr Gears, from the SCP Wiki, page scp-106, licensed under CC BY-SA 3.0. A Hard fight of
-  Act 2 is based on it.
+- "SCP-1048" ("Builder Bear") by trennerdios, from the SCP Wiki, page scp-1048, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.
+- "SCP-914" ("The Clockworks") by Dr Gears, from the SCP Wiki, page scp-914, licensed under CC BY-SA 3.0. Fights of Acts 2 and 3 are based on it.
+- "SCP-049" ("Plague Doctor") by Gabriel Jade, rewritten by djkaktus and Gabriel Jade, from the SCP Wiki, page scp-049, licensed under CC BY-SA 3.0. Fights of Acts 2 and 3 are based on it.
+- "SCP-106" ("The Old Man") by Dr Gears, from the SCP Wiki, page scp-106, licensed under CC BY-SA 3.0. Fights of Acts 2 and 3 are based on it.
 - "SCP-1471" ("MalO ver1.0.0") by LurkD, from the SCP Wiki, page scp-1471, licensed under CC BY-SA 3.0. A boss of Act
   2 is based on it.
 - "SCP-3199" ("Humans, Refuted") by bittermixin, from the SCP Wiki, page scp-3199, licensed under CC BY-SA 3.0. A boss
   of Act 2 is based on it.
-- "SCP-079" ("Old AI") by Unknown author, from the SCP Wiki, page scp-079, licensed under CC BY-SA 3.0. A Hard fight
-  of Act 3 is based on it.
-- "SCP-035" ("Possessive Mask") by Kain Pathos Crow, from the SCP Wiki, page scp-035, licensed under CC BY-SA 3.0. A
-  Hard fight of Act 3 is based on it.
-- "SCP-682" ("Hard-to-Destroy Reptile") by Dr Gears and Epic Phail Spy, from the SCP Wiki, page scp-682, licensed
-  under CC BY-SA 3.0. A Hard fight of Act 3 is based on it.
+- "SCP-079" ("Old AI") by Unknown author, from the SCP Wiki, page scp-079, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.
+- "SCP-035" ("Possessive Mask") by Kain Pathos Crow, from the SCP Wiki, page scp-035, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.
+- "SCP-682" ("Hard-to-Destroy Reptile") by Dr Gears and Epic Phail Spy, from the SCP Wiki, page scp-682, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.
 - "SCP-2317" ("A Door to Another World") by DrClef, from the SCP Wiki, page scp-2317, licensed under CC BY-SA 3.0. One
   of the three ways the boss of Act 3 fights is based on it.
 - "SCP-457" ("Burning Man") by agatharights, from the SCP Wiki, page scp-457, licensed under CC BY-SA 3.0. One of the
   three ways the boss of Act 3 fights is based on it.
-- "SCP-966" ("Sleep Killer") by Enma Ai, from the SCP Wiki, page scp-966, licensed under CC BY-SA 3.0. Fights of Act 1
-  are based on it.
+- "SCP-966" ("Sleep Killer") by Enma Ai, from the SCP Wiki, page scp-966, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.
 - "SCP-650" ("Startling Statue") by Dr Talson, from the SCP Wiki, page scp-650, licensed under CC BY-SA 3.0. Fights of
   Act 1 are based on it.
 - "SCP-610" ("The Flesh that Hates") by NekoChris, from the SCP Wiki, page scp-610, licensed under CC BY-SA 3.0.
@@ -66,17 +56,17 @@ many authors who write it. The game takes these entries by name:
 - "SCP-076" ("Able") by Kain Pathos Crow, rewritten by DrClef, from the SCP Wiki, page scp-076, licensed under CC
   BY-SA 3.0. A fight of Act 3 is based on it.
 - "SCP-2662" ("cthulhu f'UCK OFF!") by SoullessSingularity, from the SCP Wiki, page scp-2662, licensed under CC BY-SA 3.0. A fight of Act 3 is based on it.
-- "SCP-4743" ("A Proud Product of Vandelay Industries") by DrChandra, from the SCP Wiki, page scp-4743, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.
-- "SCP-3168" ("House Chickens") by Voct, from the SCP Wiki, page scp-3168, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.
-- "SCP-3092" ("Gorilla Warfare") by HunkyChunky, from the SCP Wiki, page scp-3092, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.
+- "SCP-4743" ("A Proud Product of Vandelay Industries") by DrChandra, from the SCP Wiki, page scp-4743, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.
+- "SCP-3168" ("House Chickens") by Voct, from the SCP Wiki, page scp-3168, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.
+- "SCP-3092" ("Gorilla Warfare") by HunkyChunky, from the SCP Wiki, page scp-3092, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.
 - "SCP-6409" ("Sovereign Reign, Memory Lane") by Boogey_Man23 and Nickthebrick1, from the SCP Wiki, page scp-6409, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.
-- "SCP-1779" ("Dime Consumers") by Dexanote, from the SCP Wiki, page scp-1779, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.
+- "SCP-1779" ("Dime Consumers") by Dexanote, from the SCP Wiki, page scp-1779, licensed under CC BY-SA 3.0. Fights of Acts 1, 2 and 3 are based on it.
 - "SCP-7598" ("Splodey the Penguin") by daveyoufool, from the SCP Wiki, page scp-7598, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.
-- "SCP-3198" ("Miniature Task Force") by ChrisAKAPiefish, from the SCP Wiki, page scp-3198, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.
+- "SCP-3198" ("Miniature Task Force") by ChrisAKAPiefish, from the SCP Wiki, page scp-3198, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.
 - "SCP-3586" ("Gourmet Gull") by IAmTheOoga, from the SCP Wiki, page scp-3586, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.
 - "SCP-4723" ("Reservoir Cats") by JackalRelated, from the SCP Wiki, page scp-4723, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.
 - "SCP-1661" ("Gremlins") by Adam Henderson, rewritten by S D Locke, from the SCP Wiki, page scp-1661, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.
-- "SCP-9192" ("A Squonk Hunt") by UnstableStrafe, from the SCP Wiki, page scp-9192, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.
+- "SCP-9192" ("A Squonk Hunt") by UnstableStrafe, from the SCP Wiki, page scp-9192, licensed under CC BY-SA 3.0. Fights of Acts 1 and 3 are based on it.
 - "SCP-1370" ("Pesterbot") by Sorts, from the SCP Wiki, page scp-1370, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.
 - "SCP-531" ("Paired Brass Guard Cats") by BeeDee, from the SCP Wiki, page scp-531, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.
 - "SCP-2303" ("Inkblot") by TheDesk, from the SCP Wiki, page scp-2303, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.
