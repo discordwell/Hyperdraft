@@ -108,9 +108,9 @@ export function tells(first: Observation): { readonly step: (key: ActionKey, a: 
     if (own !== "end") { const did = engine.did?.(a, key as ActionKey)?.did; if (did !== undefined) turn.did.push(did); }
     const left = then !== null && then.group === f.group ? then.blood : end && !won ? 0 : b.blood;
     // While the fight goes on it says itself what each ship has cost; its last step says only which wound bled.
-    const took = then !== null && then.group === f.group ? Object.entries(then.cost ?? {}).map(([k, x]) => [k, x - (f.cost?.[k] ?? 0)] as const) : bledBy(f, log);
+    const bled = bledBy(f, log), took = then !== null && then.group === f.group ? Object.entries(then.cost ?? {}).map(([k, x]) => [k, x - (f.cost?.[k] ?? 0)] as const) : bled.by;
     // The step she was lost in counts all they took, though she had less: so the ships, the turns, the fight and what it says of her end agree.
-    turn.cost += end && !won ? Math.max(f.blood, took.reduce((sum, [, n]) => sum + n, 0)) : f.blood - left;
+    turn.cost += end && !won ? Math.max(f.blood, bled.all) : f.blood - left;
     for (const [kind, n] of took) if (n !== 0) { turn.by.set(kind, (turn.by.get(kind) ?? 0) + n); const ship = fight.ships.get(kind); fight.ships.set(named(kind), { n: ship?.n ?? 0, cost: (ship?.cost ?? 0) + n }); }
     if (then !== null && then.group === f.group) return seen(then);
     const { part } = fight;
@@ -181,13 +181,18 @@ export function tells(first: Observation): { readonly step: (key: ActionKey, a: 
   };
 }
 
-/** Which ship opened the wounds that bled in the last step of a fight. */
-function bledBy(f: Fighting, log: readonly PageEvent[]): readonly (readonly [string, number])[] {
-  const by = new Map<number, string | undefined>(f.wounds.map((w, i) => [i, w.of])), out: [string, number][] = [];
-  for (const e of log.flatMap((x) => (x.e === "fought" ? (x.events as readonly { readonly t: string; readonly rib?: number | null; readonly n?: number; readonly of?: string }[]) : []))) {
-    if (e.t === "wound" && typeof e.rib === "number" && e.of !== undefined) by.set(e.rib, e.of);
-    const of = e.t === "bleed" && typeof e.rib === "number" ? by.get(e.rib) : undefined;
-    if (of !== undefined) out.push([of, e.n ?? 0]);
+type Blow = { readonly t: string; readonly id?: string; readonly kind?: string; readonly by?: string; readonly rib?: number | null; readonly n?: number; readonly of?: string };
+/** The blood she lost in the last step of a fight, and to which ships: a wound's to the one that opened it, any other to the one that did something last. */
+function bledBy(f: Fighting, log: readonly PageEvent[]): { readonly all: number; readonly by: readonly (readonly [string, number])[] } {
+  const opened = new Map<number, string | undefined>(f.wounds.map((w, i) => [i, w.of])), ships = new Map(f.foes.map((x) => [x.id, x.kind])), by: [string, number][] = [];
+  let all = 0, doer: string | undefined;
+  for (const e of log.flatMap((x) => (x.e === "fought" ? (x.events as readonly Blow[]) : []))) {
+    if (e.t === "enter" && e.id !== undefined && e.kind !== undefined) ships.set(e.id, e.kind);
+    doer = ships.get((e.t === "foe" ? e.id : e.by) ?? "") ?? doer;
+    if (e.t === "wound" && typeof e.rib === "number" && e.of !== undefined) opened.set(e.rib, e.of);
+    if (e.t !== "bleed") continue;
+    const of = typeof e.rib === "number" ? opened.get(e.rib) : doer; all += e.n ?? 0;
+    if (of !== undefined) by.push([of, e.n ?? 0]);
   }
-  return out;
+  return { all, by };
 }
