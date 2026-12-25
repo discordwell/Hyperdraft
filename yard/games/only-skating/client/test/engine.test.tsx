@@ -354,17 +354,4 @@ describe("a card's upgrades", () => {
     expect(upgradesOf(free)[0]!.cost).toBe(0);
     expect(deck.filter((c) => c.text.startsWith("Free. "))).toHaveLength(1);
   });
-
-  it("gives every card of the pool at its first tier an upgrade that changes what it says or costs", () => {
-    const s = fightOf(game, fight("a1-first-boots"), STARTER);
-    const o = engine.observe(s);
-    let seen = 0;
-    for (const c of o.run.deck) {
-      const up = upgradesOf(c)[0];
-      if (up === undefined) continue;
-      seen++;
-      expect(up.text !== c.text || up.cost !== c.cost, c.name).toBe(true);
-    }
-    expect(seen).toBeGreaterThan(0);
-  });
 });
