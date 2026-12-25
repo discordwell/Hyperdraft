@@ -72,17 +72,19 @@ function Office() {
   );
 }
 
+/** The middle of the two doorways in each act's painted office, as shares of its width: what each gives stands under it. */
+const DOORS = [[0.258, 0.744], [0.261, 0.803], [0.261, 0.72]] as const;
 /** The rest: an office with two doors, and one goes through one of them. */
 export function OfficePage(props: Place & { readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly heals: number; /** It is as much as is gone. */ readonly all: boolean }) {
-  const { size, phone } = props, url = painted(`office.${props.act > 3 ? 1 : props.act}`), { k, at } = over(size), side = (x: number, w: number) => ({ left: at(x, 0).left, top: phone ? 48 : 36, width: w * k, height: size.h - (phone ? 48 : 36), paddingBottom: phone ? 14 : 40, boxSizing: "border-box" }) as const;
+  const { size, phone } = props, of = props.act > 3 ? 1 : props.act, url = painted(`office.${of}`), { k, at } = over(size), [rest, study] = DOORS[of - 1]!, side = (door: number) => ({ left: at(door * 1440 - 300, 0).left, top: phone ? 48 : 36, width: 600 * k, height: size.h - (phone ? 48 : 36), paddingBottom: phone ? 14 : 40, boxSizing: "border-box" }) as const;
   const said = (does: string, line: string): ReactNode => <span className="i-note" style={{ display: "block", padding: phone ? "7px 14px 9px" : "15px 24px 18px", maxWidth: phone ? 330 : 460 }}><span className="display" style={{ display: "block", fontSize: phone ? "var(--fs-lg)" : 32, lineHeight: 1.1, whiteSpace: "nowrap" }}>{does}</span><span data-words="rules" style={{ display: "block", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.3, marginTop: 4 }}>{line}</span></span>;
   return (
     <Page act={props.act} region="rest-or-study">
       <style>{PLACE_CSS}</style>
       <Scene size={size} high={phone}>{url !== null ? <Painting url={url} /> : <Office />}</Scene>
       {/* (the owner, 2026-12-25) His words for the two doors: "take some time back" and "catch up on your backlog". */}
-      <ActionButton actionKey={props.rest} className="i-bare p-half" reason="You have lost none of the night. There is nothing to take back." style={side(40, 640)} tip={null}>{said(OFFICE.rest, props.heals > 0 ? `You get ${props.heals} minutes back.${props.all ? " That is all you have lost." : ""}` : "You have lost none of the night.")}</ActionButton>
-      <ActionButton actionKey={props.study} className="i-bare p-half" reason="Every card you have is improved." style={side(760, 640)} tip={null}>{said(OFFICE.study, "Improve a card.")}</ActionButton>
+      <ActionButton actionKey={props.rest} className="i-bare p-half" reason="You have lost none of the night. There is nothing to take back." style={side(rest)} tip={null}>{said(OFFICE.rest, props.heals > 0 ? `You get ${props.heals} minutes back.${props.all ? " That is all you have lost." : ""}` : "You have lost none of the night.")}</ActionButton>
+      <ActionButton actionKey={props.study} className="i-bare p-half" reason="Every card you have is improved." style={side(study)} tip={null}>{said(OFFICE.study, "Improve a card.")}</ActionButton>
     </Page>
   );
 }

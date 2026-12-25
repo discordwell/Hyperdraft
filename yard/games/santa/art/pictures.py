@@ -189,7 +189,7 @@ def main():
         im = Image.open(p).convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
         im.thumbnail((660, 660), Image.LANCZOS); rows[f"reindeer.{p.stem[5:]}"] = im
     places = {k: RUN / f for k, f in PLACES.items()} | {(f"desk.{p.stem}" if d == "desks" else place(p.stem)): p for d in ("desks", "places", "end") for e in ("png", "webp") for p in sorted((RUN / d).glob(f"*.{e}")) if not p.stem.startswith("rest-")}
-    places |= {place(p.stem): p for p in sorted((RUN / "town/him").glob("office-*.webp"))}
+    places |= {place(p.stem): p for p in sorted((RUN / "town/him/offices").glob("office-*.webp"))}
     for k, p in places.items():
         if p.exists() and not made(k, p): im = Image.open(p).convert("RGB"); im.thumbnail((1920, 1920), Image.LANCZOS); rows[k] = im
     # Behind the last roof only the windows of who got one are lit, and the page draws them. The end begins with the world still dark and the light in his basket.
