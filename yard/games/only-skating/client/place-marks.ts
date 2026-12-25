@@ -35,7 +35,7 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; read
   coin: { glyph: "fee", says: "of your coin" },
   short: { glyph: "shorthanded", says: "off your next hand" },
   // What she keeps goes under the glass case.
-  stays: { glyph: thingGlyph("case"), says: "in your hand" },
+  stays: { glyph: thingGlyph("case") as GlyphName, says: "in your hand" },
   nets: { glyph: "net-spin", says: "next turn his net hangs here" },
 };
 /** A trick that is not to be done is shown by its kind where the rule has one, and so is one a net goes over. */
