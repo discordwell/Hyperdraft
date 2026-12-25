@@ -5,7 +5,7 @@ import type { CaseDef, Game, GameState, MapStop, Mechanic, MechanicId, Observati
 import { LAST_STOP, caseId, cloneState, dealHit, legalAction, legalActions, newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Bot, BotSpec } from "../src/index.ts";
-import { BOT_DEFAULTS, LOOKAHEAD_DEFAULTS, encounterState, makeBot, optionValues, publicModel, rolloutBot, tier0Step } from "../src/index.ts";
+import { BOT_DEFAULTS, LOOKAHEAD_DEFAULTS, T2_DEFAULTS, encounterState, makeBot, optionValues, publicModel, rolloutBot, searchTurn, tier0Step } from "../src/index.ts";
 import type { RunSearchBot } from "../src/run-search.ts";
 import { game as map } from "../../../games/stub-map/content/plan.ts";
 import { cairn, fixture } from "./contract/fixture.ts";
@@ -33,7 +33,7 @@ it("a plan with a draw in it is weighed on hands that drew another card", () => 
   expect(played(game, s, { bot: "c3", rollouts: 2, t2: { maxSteps: 400, chanceSamples: 0 } }, 2).length).toBeGreaterThan(4);
   const pair = smithyGame({ orders: true, helpers: 2 });
   const look = smithyTurn(pair, [LOOK], { at: BIG, rest: [PICK, PICK, PICK, PEEK, SWING, CALL, CALL, CALL], seed: 8470, hp: 36 });
-  for (const maxSteps of [5201, 5238, 5571]) expect(played(pair, look, { bot: "t2", t2: { maxSteps } }, 1).length).toBeGreaterThan(1);
+  for (const cap of [5201, 5238, 5571]) expect(searchTurn(pair, look, { ...T2_DEFAULTS, maxSteps: cap }, { steps: 0, cap }).plans[0]!.plays).toHaveLength(1);
 });
 
 // 22 December 2026, Harrow: a favor lies on the rack and not in the hand, so the rollouts took it for a card not drawn yet
@@ -105,5 +105,5 @@ it("the road is priced past fights met before and past a module's own stop", () 
   const bot = makeBot(game, { bot: "rs", runSearch: { samples: 1, gainSamples: 1 } }) as RunSearchBot;
   bot.reset();
   bot.decide(observe(game, at), publicModel(game, at));
-  expect(bot.last!.ways.map((w) => w.key)).toEqual(["travel:1a", "travel:1b"]);
+  expect(bot.last!.ways.map(({ key, w }) => [key, Number.isFinite(w)])).toEqual([["travel:1a", true], ["travel:1b", true]]);
 });

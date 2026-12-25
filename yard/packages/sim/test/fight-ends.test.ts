@@ -66,10 +66,10 @@ describe("a fight that was lost is not told as one that could not end", () => {
   // Delve!, 17 December 2026: a wolf hit once was read beside the turns by its place, and by a part of its name.
   it("for a foe hit once beside others of its name", () => {
     const turn = (n: number, counts: Readonly<Record<string, number>>, moved: readonly string[]) => ({ turn: n, counts, moved: new Set(moved), laid: 1, board: `${n}` });
-    const wolves = (third: number) => ({ "the Wolf #2's health": 11, "the Wolf #3's health": third });
-    const log = [turn(1, { "the Wolf's health": 16 }, []), turn(2, { "the Wolf's health": 16 }, ["Wolf"]), turn(3, wolves(21), []), turn(4, wolves(21), ["you"]), turn(5, wolves(21), ["Wolf #3"]), ...[6, 7, 8].map((n) => turn(n, wolves(16), ["you"]))];
-    expect(whys(log)).not.toContain("count-resets");
-    expect(whys([1, 2, 3, 4].map((n) => turn(n, { "the Wolf's health": 16 }, ["Wolf"])))).toContain("count-resets");
+    const third = { "the Wolf #3's health": 21 };
+    const hitBeforeHeWasRead = [1, 2, 3, 4, 5, 6].map((n) => (n < 3 ? turn(n, {}, ["Wolf #3"]) : turn(n, third, ["you"])));
+    const [another, himself] = ["Wolf", "Wolf #3"].map((moved) => [1, 2, 3, 4].map((n) => turn(n, third, [moved])));
+    expect([hitBeforeHeWasRead, another!, himself!].map((log) => whys(log).includes("count-resets"))).toEqual([false, false, true]);
   });
 
   // The Beast, 13 December 2026: what the player raised and the game's own rule then took was read as his work undone,

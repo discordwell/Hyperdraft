@@ -80,8 +80,9 @@ describe("a fight that can be won is won", () => {
       foeFell: (es, _s, e) => void (e.enemy === dummy.id && es.enc.outcome === null && comes(es, dummy.id, e.maxHp + 30)),
       fellToWin: (es) => es.enc.enemies.filter((e) => e.enemy === boss.id).map((e) => e.uid),
     }), [boss, dummy]);
+    // His blows end either fight in six turns; it may take half as long again.
     for (const [game, foe] of [[{ ...master, content: { ...master.content, enemies: { ...master.content.enemies, [boss.id]: boss } } }, 2], [builder, 90]] as const)
-      expect(played(game, fight(game, { turn: ORDINARY + 1, foe }), ORDINARY + 40).ended).not.toBeNull();
+      expect(played(game, fight(game, { turn: ORDINARY + 1, foe }), ORDINARY + 9).ended).not.toBeNull();
   });
 
   // 22 December 2026: a won fight paid for a thing the run had on it already and an open one did not, so a fight one card

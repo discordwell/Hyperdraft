@@ -106,7 +106,12 @@ it("a player that waits a turn waits on the first one it could strike on", () =>
 // 3 December 2026: 84 of 100 turns were told as close calls, for a blow at the one of two equal foes was read as another
 // plan than the same blow at the other.
 it("the second best plan of a turn is another plan, not the best one on the foe's twin", () => {
+  const first = scaffold.content.cases[caseId("scaffold_first")]!;
+  const twins = { ...scaffold, content: { ...scaffold.content, cases: { ...scaffold.content.cases, [first.id]: { ...first, enemies: [first.enemies[0]!, first.enemies[0]!], beats: [] } } } } as unknown as Game;
+  const strike = encounterState(twins, { caseId: first.id, difficulty: "regular", soured: false, deck: [{ card: cardId("scaffold_strike"), upgraded: false }], relics: [], flags: [], hp: 60 }, 7);
   const game = smithyGame();
-  const { plans, second } = searchTurn(game, smithyTurn(game, [JAB], { at: TWO }), { ...T2_DEFAULTS, chanceSamples: 0 }, { steps: 0 });
-  expect(second).toBeLessThan(plans[0]!.value);
+  for (const [g, s] of [[twins, strike], [game, smithyTurn(game, [JAB], { at: TWO })]] as const) {
+    const { plans, second } = searchTurn(g, s, { ...T2_DEFAULTS, chanceSamples: 0 }, { steps: 0 });
+    expect(second).toBeLessThan(plans[0]!.value);
+  }
 });
