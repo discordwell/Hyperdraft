@@ -30,8 +30,8 @@ def test_what_is_borrowed_costs_the_rate_each_evening_until_it_is_paid_back():
     you = table_game("finance").board(f, "p0")["you"]
     go(f, ("end",))
     assert (you["bill"], you["capital_after_bill"]) == (2 * (n + 1), 30 - 2 * (n + 1)) and capital(f)[0] == you["capital_after_bill"]
-    go(f, ("end",), ("repay", "Lone Wolf", n))
-    assert at(f, "Lone Wolf").debt == 0
+    cash = go(f, ("end",)).seats[0].cash
+    assert go(f, ("repay", "Lone Wolf", n)).seats[0].cash == cash - n and at(f, "Lone Wolf").debt == 0
     assert go(table([("Unicorn", 6)], tape=[2], capital=(12, 30)), ("end",)).winner == 1, "a bill can be the end"
 
 
@@ -101,6 +101,16 @@ def test_two_face_down_orders_for_one_trader():
     assert hand(f) == ["Fox"] and [h.card.name for h in f.seats[1].hidden] == ["Poison Pill"]
     f = go(table(hand=["Grizzly"], hidden=["Undertow", "Piranhas"]), ("play", "Grizzly"))
     assert at(f, "Grizzly", 1).damage == 0 and [h.card.name for h in f.seats[1].hidden] == ["Piranhas"]
+
+
+# P: a face-down order springs at the moment its words name, and lies still at every other.
+def test_a_face_down_order_waits_for_its_own_moment():
+    orders = {name: card for name, card in CARDS.items() if card.kind == C.HIDDEN}
+    moments = {"When they attack": lambda name: struck(table(["Unicorn"], hidden=[name]), "Unicorn"), "When they play a Trader": lambda name: played("Elephant", hidden=[name]),
+               "When they borrow": lambda name: go(table(["Unicorn"], hidden=[name]), ("borrow", "Unicorn", 1))}
+    assert len(orders) >= 5
+    for name, card in orders.items():
+        assert [when for when, happens in moments.items() if not happens(name).seats[1].hidden] == [card.text.split(":")[0]], name
 
 
 # 24: it had only just come back and still attacked, because it had been lined up before.
@@ -211,14 +221,14 @@ EVERY_CARD = {
     "Golden Goose": lambda: [hand(go(table(["Golden Goose", ("Fox", d)], tape=FREE), ("end",))) for d in (0, 1)] == [NEXT, []],
     "Golden Parachute": lambda: hand(f := go(table([("Fox", 2)], hand=["Golden Parachute", "Forced Sale"]), ("play", "Golden Parachute", "Fox"), ("play", "Forced Sale", "Fox"))) == NEXT * n("Golden Parachute") and capital(f) == (30, 30),
     "Grasshopper": lambda: [f.has(at(f, "Grasshopper"), C.SLIPS) for f in (table(["Grasshopper"]), played("Short Sale", "Grizzly", mine=["Grasshopper"], theirs=["Grizzly"]))] == [False, True],
-    "Grizzly": lambda: capital(sold(["Grizzly", "Hare"], "Fox", "Hare", theirs=["Fox"])) == (30, 30 - n("Grizzly")),
+    "Grizzly": lambda: capital(sold(["Grizzly", "Hare"], "Fox", "Dove", "Hare", theirs=["Fox", "Dove"])) == (30, 30 - 2 * n("Grizzly")),
     "Groundhog": lambda: (f := played("Groundhog", tape=[0, 3, 2, 1])).tape[f.day:f.day + 3] == [0, 0, 2],
     "Hare": lambda: capital(struck(played("Hare"), "Hare"))[1] == 30 - ATT["Hare"],
     "Hawk": lambda: ((f := table(["Hawk"], ["Grizzly"])).rate(0), f.rate(1)) == (1 + n("Hawk"),) * 2 and struck(f, "Hawk").phase == "main" and capital(f)[1] == 30 - ATT["Hawk"],
     "Hedgehog": lambda: at(struck(table(["Charging Bull"], ["Hedgehog"]), "Charging Bull", Charging_Bull="Hedgehog"), "Charging Bull").damage == ATT["Hedgehog"] + n("Hedgehog"),
     "Hot Tip": lambda: len((f := played("Hot Tip", library=["Fox", "Hare", "Dove", "Pike"])).ask.options) == n("Hot Tip") and hand(go(f, ("pick", "Hare"))) == ["Hare"] and f.seats[0].library[-1][1].name == "Pike",
     "Hummingbird": lambda: struck(table(["Hummingbird"], ["Grizzly"]), "Hummingbird").seats[0].cash == 10 + n("Hummingbird"),
-    "Hyena": lambda: capital(sold(["Hyena", "Hare"], "Fox", "Hare", theirs=["Fox"])) == (30, 30 - n("Hyena")),
+    "Hyena": lambda: capital(sold(["Hyena", "Hare", "Weasel"], "Fox", "Hare", "Weasel", theirs=["Fox"])) == (30, 30 - 2 * n("Hyena")),
     "Jellyfish": lambda: debts(f := struck(table(["Unicorn"], ["Jellyfish"]), "Unicorn", Unicorn="Jellyfish")) == [n("Jellyfish")] and f.seats[0].cash == 10,
     "Landlord": lambda: capital(go(table([("Fox", 2)], ["Landlord"], tape=FREE), ("end",))) == (30 - 2 * n("Landlord"), 30 + 2 * n("Landlord")),
     "Lemmings": lambda: names(played("Lemmings")) == ["Lemming"] * 3,

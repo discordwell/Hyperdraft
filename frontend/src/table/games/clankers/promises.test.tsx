@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { turnTo } from '../../../turning';
 import { Here, type Play } from '../../here';
+import type { Preview } from '../../kit';
 import { causeOf } from '../../Log';
 import { aboutOf } from '../../module';
 import { tellingOf } from '../../pace';
@@ -233,6 +234,14 @@ it('the number beside a workshop is what the fight, or their whole turn, leaves 
   const lost = (left: number) => attacked('foe', 'blocks', { attack: { workshop_at_the_end_of_the_turn: left } });
   expect([-3, -1].map((n) => foresee(lost(n), null).shop.you)).toEqual([-3, -1]);
   expect(now(lost(-3), 'mine')).toMatch(/3 below 0/);
+  const run = { ...theirs, attack: null, foe: { ...theirs.foe, workshop: 0, workshop_below: -3 } } as Clankers;
+  expect(foresee({ ...theirs, attack: null } as Clankers, { board: run, move: { kind: 'run' }, fate: () => null } as unknown as Preview).shop.foe).toBe(-3);
+});
+
+// Two Tinkerlings stood there with 4 and 5 and hit for 2 each: the Sprinkler takes the part off first (23).
+it('in an attack a robot shows what it will hit with, and a machine what the attack leaves in it', () => {
+  const { power, water } = foresee(attacked('you', 'attacking', { attack: { water_after: { w: 0 } } }), null);
+  expect([power.get('a'), water.get('w')]).toEqual([2, 0]);
 });
 
 // The grey number said 5, a robot built beside Quickforge Drudge attacked at once, and the match was lost (24).
@@ -284,7 +293,7 @@ it('a match takes up the two that stood at its door, begins as soon as it can be
   delete doc.startViewTransition;
   expect(turned).toHaveBeenCalled();
   expect(played.filter((one) => one.pause.mock.calls.length).every((one) => one.play.mock.calls.length === 1)).toBe(true);
-  expect(document.querySelector<HTMLElement>('.clk-met')?.style.width).toBe('200px'); // the one that stood there
+  expect([...document.querySelectorAll<HTMLElement>('.clk-met')].map((e) => [e.dataset.side, e.style.width])).toEqual([['you', '200px']]); // of the two that stood there the one that plays
   act(() => void fireEvent.keyDown(window, { key: ' ' }));
   expect(document.querySelector('[data-begins]')).toBeNull();
   expect(done).toHaveBeenCalled();

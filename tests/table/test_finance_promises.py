@@ -51,7 +51,7 @@ def comes(f, seat: int) -> tuple[int, int, int]:
 total = lambda parts: sum(part["n"] for part in parts)
 
 
-# 22: the bill beside a block counted the Debt of the blocker that was about to die. The board of every move that can be looked at, in matches of random
+# 22: the bill beside a block counted the Debt of the blocker that was about to die; and who dies in a fight is marked before it. The board of every move that can be looked at, in matches of random
 # moves, against that move made and the turns ended.
 def test_every_preview_of_capital_and_bill_is_what_comes():
     seen = 0
@@ -65,6 +65,12 @@ def test_every_preview_of_capital_and_bill_is_what_comes():
                     continue
                 board = GAME.board(look, SEATS[me])
                 stands = (board["attack"] or {}).get("as_it_stands") or board
+                if stands is not board:
+                    fought = look.copied()
+                    fought.quiet = True
+                    go(fought, *([("fight",)] if fought.phase == "main" else []))
+                    go(fought, *([("done",)] if fought.phase == "block" else []))
+                    assert set(stands["die"]) == {p.id for p in look.traders()} - {p.id for p in fought.traders()}, move.label
                 for who, seat in (("you", me), ("foe", 1 - me)):
                     told, (capital, bill, left) = stands[who], comes(look, seat)
                     if capital:
@@ -139,7 +145,10 @@ def test_the_strips_of_a_banner_say_what_takes_it_and_name_the_cards():
 def test_a_flag_says_from_which_day_on_the_bills_have_taken_everything():
     f = table([("Unicorn", 6)], tape=[1, 1, 0, 1], capital=(12, 30))
     assert [day["you_out"] for day in GAME.board(f, "p0")["tape"]] == [False, True, True, True]
-    assert go(f, *[("end",)] * 3).winner == 1
+    assert go(f.copied(), *[("end",)] * 3).winner == 1
+    days = lambda f: [(day["day"], day["rate"]) for day in GAME.board(f, "p0")["tape"]]
+    f = table(tape=[1, 2, 0, 3, 1])
+    assert days(f)[1:] == days(go(f, ("end",), ("end",)))[:-1], "what hangs there for tomorrow is there tomorrow"
 
 
 # 24: 1 or 2 too low in 363 of 3086 turns: it left out Cash Cow and Pilot Fish.
@@ -197,6 +206,11 @@ def test_a_block_that_cannot_be_says_why_and_a_blocker_goes_straight_to_another_
     go(f, ("block", "Hedgehog", "Fox"))
     listed = PORT.legal(f, PORT.decision(f))
     assert "Hedgehog" in go_on() and "Hedgehog" not in nobody
+    may_block = GAME.board(f, "p1")["attack"]["may_block"]                 # as long as somebody can, what an attack does is said with "if nobody blocks"
+    assert {a: set(ids) for a, ids in may_block.items()} == {fox: {hog, elephant}, wolf: {hog, elephant}}
+    at(f, "Hedgehog").spent = at(f, "Elephant").spent = True
+    assert not any(GAME.board(f, "p1")["attack"]["may_block"].values())
+    at(f, "Hedgehog").spent = at(f, "Elephant").spent = False
     second = next(a for a in listed if a.source == elephant and a.targets == (fox,))
     assert second.disabled_reason and not PORT.apply(f, second).ok
     assert [(a.targets, a.placement) for a in listed if a.source == hog] == [((), "home"), ((wolf,), None)]
@@ -239,6 +253,17 @@ def test_a_face_down_order_is_not_named_until_it_springs_or_the_match_is_over():
     look = go(f, ("send", "Fox")).copied()
     result, sure = GAME.foresee(look, next(a for a in PORT.legal(look, PORT.decision(look)) if a.kind == "fight"), "p0")
     assert result.ok and not sure and capital(look)[1] == 30 - CARDS["Fox"].attack and hand(go(f, ("fight",))) == ["Fox"]
+
+
+# 24: nobody saw a Bluff, a Downgrade or a Dead Cat Bounce work. What a card has done to a Trader stands on that Trader, and on no other.
+def test_what_a_card_has_done_to_a_trader_stands_on_it():
+    f = go(table([("Fox", 2)], ["Grizzly", "Dove"], hand=["Dead Cat Bounce", "Bluff", "Downgrade"], discard=["Elephant"]),
+           ("play", "Dead Cat Bounce", "Elephant"), ("play", "Bluff", "Grizzly"), ("play", "Downgrade", "Dove"))
+    for seat in SEATS:
+        there = {p.card.name: GAME.board(f, seat)["cards"][p.id] for p in f.traders()}
+        with_sign = lambda sign: [name for name, card in there.items() if card[sign]]
+        assert (with_sign("dies_at_end_of_turn"), with_sign("cannot_block_this_turn"), with_sign("spent")) == (["Elephant"], ["Grizzly"], [])
+        assert {name: (card["attack"], card["health"], card["debt"]) for name, card in there.items()} == {p.card.name: (f.attack(p), f.health(p), p.debt) for p in f.traders()}
 
 
 # 22: the other side was told that an Umbrella was put on, and never shown the card.
@@ -289,3 +314,6 @@ def test_a_card_across_the_street_speaks_to_who_reads_it():
     assert "their Hyena" in play.label and "your Hyena" in GAME.heard(f, play)
     go(f, ("play", "Buyout", "Hyena"))
     assert said(f, "p0")["Hyena"] == CARDS["Hyena"].text and said(f, "p1")["Hyena"] == theirs["Hyena"]
+    f = go(table(["Dove"], ["Hyena"], hand=["Golden Parachute"]), ("play", "Golden Parachute", "Dove"))      # and what a Trader wears
+    wears = lambda seat: next(g.get("across", g["text"]) for c in GAME.board(f, seat)["cards"].values() for g in c.get("gear", ()))
+    assert wears("p0") == CARDS["Golden Parachute"].text and wears("p1") == theirs["Golden Parachute"]

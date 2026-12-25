@@ -1,9 +1,9 @@
 /*
  * The card games' dress for the wiki's frame: the frame's own properties out of the colours a game's panels have (`--t-*`),
- * and our card. It comes after the frame's sheet and only where the wiki is.
+ * and our card. It comes after the frame's sheet and only where the wiki is. The leaf is the ground that wiki.css lays under it.
  */
 .wk {
-  --w-leaf: var(--t-panel); --w-deep: var(--t-ground); --w-raise: color-mix(in srgb, var(--t-panel-ink) 9%, var(--t-panel)); --w-line: color-mix(in srgb, var(--t-panel-ink) 24%, var(--t-panel));
+  --w-leaf: color-mix(in srgb, var(--t-panel) 94%, var(--t-panel-ink)); --w-deep: var(--t-ground); --w-raise: color-mix(in srgb, var(--t-panel-ink) 9%, var(--t-panel)); --w-line: color-mix(in srgb, var(--t-panel-ink) 24%, var(--t-panel));
   --w-ink: var(--t-panel-ink); --w-ink-2: color-mix(in srgb, var(--t-panel-ink) 76%, var(--t-panel));
   --w-paper: color-mix(in srgb, var(--t-panel) 55%, #fff); --w-paper-ink: var(--t-panel-ink); --w-paper-2: color-mix(in srgb, var(--t-panel-ink) 15%, var(--t-panel));
   --w-hot: var(--t-accent); --w-hot-ink: var(--t-accent-ink); --w-bad: var(--t-accent); --w-badge: var(--t-accent); --w-badge-ink: var(--t-accent-ink); --w-link: var(--t-accent);
@@ -12,9 +12,6 @@
 }
 /* What lies on the game's own ground and not on a leaf. */
 .wk-rail, .wk-tray, .wk-sg, .wk-many > b { color: var(--t-ink); --w-ink-2: color-mix(in srgb, var(--t-ink) 80%, var(--t-ground)); --w-ink: var(--t-ink); }
-
-/* On a phone held upright the way back is as high as its row, and a button's middle would lie lower than the page that stands in it. */
-[data-form=tall] .wk-back { align-self: flex-start; }
 
 .gw-pic, .gw-img { display: block; }
 .gw-img { width: 100%; height: 100%; object-fit: cover; }

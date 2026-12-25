@@ -43,6 +43,7 @@ export declare const NO_INSETS: Insets;
 export declare function boxFor(viewport: Size, form?: Form, fills?: Fills): BoxResult;
 export declare const DESK_ONLY: readonly Form[];
 export declare function boxOf(viewport: Size, forms: readonly Form[], insets?: Insets, fills?: Fills, bleeds?: boolean): BoxResult;
+export declare function withBleed(box: DesignBox, window: number): DesignBox;
 export declare function smallestFor(forms: readonly Form[]): Size;
 export declare function between(narrow: Rect, wide: Rect, f: DesignBox): Rect;
 export declare const rect: (x: number, y: number, w: number, h: number) => Rect;

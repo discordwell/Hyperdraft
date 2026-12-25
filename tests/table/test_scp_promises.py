@@ -1,0 +1,328 @@
+"""What the table of SCP says is so, and what is hidden stays hidden. Above each test: what a player met, and when (December 2026)."""
+from __future__ import annotations
+
+import json
+import random
+import re
+
+import pytest
+
+from src.ai.scp import quick, registry
+from src.ai.scp.port import HAND, PORT, SEATS, Game, card_id, move_of, redeal
+from src.ai.scp.read import reading
+from src.cards.scp.site import CREWS, FRONT, SITES
+from src.engine import scp_core as C
+from src.engine.scp_core import GUARDS, MONSTER, OFFICE, THIEVES, Site
+from src.table.games.scp import GAME, across
+from tests.client import client_source
+from tests.table import scp_shown
+from tests.table.scp_site import FIVE, At, site
+
+PAIRS = [(g.key, t.key) for g in SITES for t in CREWS]
+GUARDS_CARDS = [c for c in C.BOOK.values() if c.side == GUARDS and c.kind != C.BOSS and c is not FRONT]
+
+
+def offered(at: At, key: str) -> list:
+    """The moves the page offers with this card, those it refuses too."""
+    game = Game(at.s)
+    return [m for m in HAND.legal(game, HAND.decision(game)) if m.source == f"k{at.id(key)}"]
+
+
+# --- Numbers ------------------------------------------------------------------------------------------------------------------------------
+
+
+# The numbers of a card in the hand are the printed ones, and its words and its painting its own.
+def test_what_is_printed_on_a_card_is_on_the_board():
+    for card in (c for c in C.BOOK.values() if c is not FRONT and c.kind != C.BOSS):
+        guards = card.side == GUARDS
+        at = At(**{"theirs" if guards else "hand": card.key}, guards=guards)
+        told = at.board("guards" if guards else "thieves")["cards"][f"k{at.id(card.key)}"]
+        numbers = {C.MONSTER: ("need", "worth"), C.CREW: ("power",)}.get(card.kind, ("strength", "bite") if card.door else ()) + ("cost",)
+        assert [told.get(what) for what in numbers] == [getattr(card, what) for what in numbers], card.name
+        assert told.get("breaks", []) == list(card.breaks) and told["text"] == card.text and told["art"].endswith(f"{card.art}.png")
+
+
+# A monster in a cell says what it needs by now, whether it can be locked up, and what it takes from whoever carries it out. 23: the guards were not told that
+# the thieves had looked at it.
+def test_a_monster_in_a_cell_says_what_stands_ready():
+    at = At("clockwork 2", "saint 2", "knife 3", guards=True, old=6, hand=FIVE)
+    told = at.board("guards")["cards"]
+    for place, key in enumerate(("clockwork", "saint", "knife"), 1):
+        card = told[f"k{at.id(key)}"]
+        assert card["can_lock"] == (at.heat(place) >= card["need"]) == at.can("lock", place), key
+        assert card["burns"] == 5 - At(f"{key} 0", hand=FIVE).run(1).cards(), key
+        assert not card["known"]
+    looked = At("saint 0", crew="ilya").do(("use", "ilya", 1))
+    assert looked.board("guards")["cards"][f"k{looked.id('saint')}"]["known"], "the thieves have seen it"
+
+
+# 23: the hand said 2 on a door that Warden Vela Cross closed for nothing.
+def test_a_door_in_the_hand_says_what_closing_it_will_take():
+    for boss in (d.boss for d in SITES):
+        for key in ("zero", "vault", "guillotine"):
+            at = At("zero 0", theirs=key, posts=boss.key, guards=True)
+            told = at.board("guards")["cards"][f"k{at.id(key)}"]
+            at.do(("door", key, 1)).end().run(1)
+            before = at.s.money[GUARDS]
+            assert before - at.do("close").s.money[GUARDS] == told["cost"]
+            assert told["cost_by"] == ([boss.name] if told["cost"] != told["printed"] else [])
+
+
+# 24: "Close it -1" stood before a door Marshal Rane Cross then broke for nothing, and he stood hidden behind two others.
+def test_the_guards_are_told_who_breaks_the_door_they_may_close_and_for_what():
+    for crew, door, by in (("sato cross", "desk", "cross"), ("sato helix", "zero", "sato"), ("sato", "desk", None)):
+        at = At(f"zero 0 {door}", hand=FIVE, crew=crew).run(1)
+        told = at.board("guards")["run"]["closed"]
+        assert at.board("thieves")["run"]["closed"] is None
+        at.do("close")
+        if by is None:
+            assert told == {"by": None, "for": None} and not any(m[0] == "break" for m in at.s.moves())
+            continue
+        money = at.s.money[THIEVES]
+        assert told == {"by": f"k{at.id(by)}", "for": money - at.do(("break", by)).s.money[THIEVES]}
+
+
+# 23: "If it is a lie: 1" stood over The Answer Box, and it took 3. 24: "Burns 0" stood there, it was The Helpful Knife, and their last card burned. Whatever
+# may lie there, in a cell, in the office or behind the last door: what is said holds, and of a card they know it is said to the card.
+@pytest.mark.parametrize("gear", ["", "safehouse", "benefactor"])
+def test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there(gear):
+    def lost(s: Site, move: tuple) -> dict[str, int]:
+        ahead = s.clone()
+        ahead.log = []
+        ahead.do(move)
+        return {"burns": sum(e["n"] for e in ahead.log if e["what"] == "burn"),
+                "money": -sum(e["n"] for e in ahead.log if e["what"] == "money" and e["side"] == THIEVES and e["n"] < 0)}
+
+    for card in GUARDS_CARDS:
+        for heat, cards, money, score in ((0, 4, 2, 0), (0, 1, 9, 0), (1, 1, 0, 8), (3, 4, 9, 0), (3, 4, 2, 8), (5, 0, 0, 0)):
+            for place, known in ((2, False), (2, True), (OFFICE, False)):
+                at = At("", f"{card.key} {heat}" if place else "", theirs="" if place else card.key, hand="cross " * cards, crew=gear, money=money)
+                s, c = at.s, at.id(card.key)
+                s.score[THIEVES], s.cells[OFFICE].doors = score, []
+                s.seen |= {c} if known else set()
+                board = at.board()
+                here = board["cells"][1] if place else board["office"]
+                stands = [(here["takes"], lost(s, ("run", place)))]
+                if gear and place and card.kind != MONSTER:
+                    assert [x["name"] for x in here["lies_by"]] == [C.BOOK[gear].name] * (gear == "safehouse" or money > 0)
+                s.run = C.Run(place, [])
+                s.run.met, s.run.heat = 1, 0 if place else heat
+                stands.append((at.board()["run"]["takes"], lost(s, ("open",))))
+                for told, took in stands:
+                    for what in ("burns", "money"):
+                        assert told[what][0] <= took[what] <= told[what][1] and (not known or told[what] == [took[what]] * 2), (card.name, heat, cards, told, took)
+
+
+# 24: Archive Sprint takes two of five, and the page said "Choose one", twice. The Press Conference asked with two cards out of nowhere, and the page had no
+# strip to hold up for it. What there is to choose from lies open to the one who chooses, and to nobody else.
+def test_a_question_says_how_many_cards_it_takes_and_shows_only_cards():
+    for key, gone, takes in (("sprint", "", 2), ("shepherd", "bell fire van", 2), ("shepherd", "bell", 1)):
+        at, left = At(hand=key, gone=gone).play(key), []
+        while at.s.asks:
+            theirs, mine = at.board("guards")["question"], at.board()["question"]
+            assert (theirs["left"], theirs["cards"]) == (None, []) and len(mine["cards"]) == len({m[1] for m in at.s.moves() if m != ("pick", ("stop", 0))}) > 0
+            left.append(mine["left"])
+            at.s.do(at.s.moves()[-1])
+        assert left == list(range(takes, 0, -1))
+    at = At("zero 0", hand="press").play("press", 1)
+    asked = at.board("guards")["question"]
+    assert (asked["who"], asked["kind"], asked["cards"]) == ("you", "press", [])
+
+
+# 24: The Midnight Directive gave the guards seven actions, and their dots said "0 left".
+def test_the_board_says_how_many_actions_the_next_turn_begins_with():
+    more = At(theirs="directive", guards=True).play("directive").end()
+    fewer = At("patient 0", hand=FIVE).run(1)
+    for at, seat in ((more, "thieves"), (fewer, "thieves")):
+        told = at.board(seat)
+        assert told["foe"]["actions_next"] != C.ACTIONS[GUARDS] and f"{told['foe']['actions_next']} actions next turn" in GAME.tell(told)
+        assert at.end().s.acts == told["foe"]["actions_next"]
+
+
+# The corridor of a break-in: its doors from the outside in, and the one they stand before.
+def test_the_board_shows_the_doors_of_a_break_in_and_where_they_stand():
+    run = At("zero 0 desk+ lowalarm+", hand=FIVE).run(1, "take").board()["run"]
+    assert len(run["path"]) == 2 and run["door"] == run["path"][1] and run["place"] == "cell/1"
+
+
+# 23: guards who left a monster lying were told 98 of 100, and robbed. A guest is told what a line is worth to its own side.
+def test_a_line_that_ends_the_match_is_worth_all_or_nothing_to_whoever_plays_it():
+    wins = At("vending 0", stolen="ocean ocean saint"), "thieves", ("run", 1), 1
+    burns = At("zero 0"), "thieves", ("run", 1), 0
+    locks = At("saint 3", guards=True, locked="ocean saint"), "guards", ("lock", 1), 1
+    for at, seat, move, worth in (wins, burns, locks):
+        at.s.seen.update(c.card for c in at.s.cells[1:2])
+        assert GAME.try_line(Game(at.s), seat, [HAND.action(at.s, move)], 1) == worth
+
+
+# --- Moves --------------------------------------------------------------------------------------------------------------------------------
+
+
+# 22: a fourth door slid back to the hand without a word. 23: "No actions left" stood on a card that also cost more than there was. 24: "Break in past one
+# door" went back without a word when it was let go on that door. 22: a monster laid tonight said only that it cannot be locked up, and not that the next turn can.
+def test_a_card_that_goes_to_a_place_goes_there_or_says_why_not():
+    at = At(theirs="zero zero zero desk", guards=True, acts=9)
+    at.do(*[("door", c, 2) for c in at.ids["zero"]])
+    told = {m.placement: m.disabled_reason for m in offered(at, "desk") if m.kind == "door"}
+    assert told["door/2"] and told["door/1"] is None
+    poor = At(theirs="deepwell", guards=True, their_money=0, acts=0)
+    assert [m.disabled_reason for m in offered(poor, "deepwell") if m.kind != "lay"] == ["This costs 1, and you have 0"]
+    past = At("saint 0", "saint 0 zero", hand="sideways")
+    doors = [past.board()["office"]["doors"][0], past.board()["cells"][1]["doors"][0]]
+    assert [(m.targets, m.placement) for m in offered(past, "sideways") if not m.disabled_reason] == [((d,), None) for d in doors]
+    fresh = At("saint 5", guards=True, old=0)
+    told = [(m.placement, m.disabled_reason) for m in HAND.legal(Game(fresh.s), HAND.decision(Game(fresh.s))) if m.kind == "lock"]
+    assert [place for place, _why in told] == ["lock/1"] and "turn it was laid" in told[0][1]
+    back = At("saint 0", acts=2).run(OFFICE, "back")
+    assert [m.placement for m in HAND.legal(Game(back.s), HAND.decision(Game(back.s))) if m.disabled_reason == "No actions left"] == [], "there is one left"
+    for crew, why in (("sato", f"It costs {C.BOOK['zero'].strength - C.BOOK['sato'].power}, and you have 0"), ("", "Nobody in your crew breaks a wall")):
+        shut = At("saint 0 zero+", crew=crew, money=0).run(1)
+        assert [m.disabled_reason for m in HAND.legal(Game(shut.s), HAND.decision(Game(shut.s))) if m.kind == "break"] == [why]
+    # wherever one of these is let go, it goes there, or that place has one reason why not
+    for key in ("sideways", "blackout", "fire", "oracle", "photograph", "press", "coldtrail", "drill", "relocation", "saint"):
+        guards = C.BOOK[key].side == GUARDS
+        at = At("zero 1 desk", "", "saint 0 zero+", **{"theirs" if guards else "hand": key}, guards=guards)
+        mine = offered(at, key)
+        for p, cell in enumerate(at.s.cells):
+            doors = {card_id(at.s, x, at.s.seat) for x in cell.doors}
+            there = [m for m in mine if m.kind != "door" and (m.placement == f"cell/{p}" or doors & set(m.targets))]
+            goes, whys = any(not m.disabled_reason for m in there), {m.disabled_reason for m in there if m.disabled_reason and not m.targets}
+            assert len(whys) == 1 - goes, (key, p, [(m.id, m.disabled_reason) for m in there])
+
+
+# --- Words --------------------------------------------------------------------------------------------------------------------------------
+
+
+# 22: the guards read "1 of your cards burn" when it was the thieves' card. 24: The Mirror lay in the guards' office, and the thieves read "It has gone back to
+# your hand once": of a card of the other side nothing says "you", and whoever is told to do something is named.
+def test_every_card_speaks_to_the_side_that_reads_it():
+    said = [(c, text) for c in C.BOOK.values() for text in (c.text, c.on.get("spent", "")) if text]
+    does = {w for c in C.BOOK.values() for w in re.findall(r"(?:^|\. )([A-Z]\w+)", c.text)} & {
+        "Break", "Burn", "Close", "Draw", "Gain", "Look", "Point", "Put", "Show", "Take", "Throw", "Wreck"}
+    to_you = lambda text: re.search(rf"\byours?\b|\byou\b|(?:^|[.:,] )(?:{'|'.join(does)})\b", text, re.I)  # noqa: E731
+    for card, text in said:
+        turned = across(text, card.side)
+        named = "the guards" if card.side == GUARDS else "the thieves"
+        assert named in turned.lower() and not to_you(turned) if to_you(text) else turned == "", (text, turned)
+    at = At("mirror 0", hand=FIVE).run(1)
+    at.s.seen.add(at.id("mirror"))
+    assert "the guards' hand once" in at.board()["cards"][f"k{at.id('mirror')}"]["across"]
+    heard, rng = set(), random.Random(3)
+    for pair in PAIRS[::5]:
+        s = site(*pair, seed=3)
+        while s.over is None:
+            heard |= {PORT.action(s, m).label for m in s.moves()}
+            s.do(rng.choice(s.moves()))
+    assert any("of their cards" in label for label in heard)
+    assert [label for label in heard if re.search(r"\byour\b|\bthem\b", label)] == []
+
+
+# 24: "Not a monster" stood over The Concrete Saint as it burned the last card. The page holds its words against this record of every card, opened in every way.
+def test_the_record_the_page_is_tested_with_is_what_the_rules_say():
+    assert json.loads(client_source("recorded/scp-shown.json")) == json.loads(scp_shown.lines(scp_shown.written())), "write it down anew: python -m tests.table.scp_shown"
+
+
+# --- What is hidden -----------------------------------------------------------------------------------------------------------------------
+
+
+def played(seed: int):
+    """The positions of a match, half of its moves at random."""
+    s, rng = site(*PAIRS[seed * 5 % 16], seed), random.Random(seed)
+    while s.over is None:
+        yield s
+        s.do(rng.choice(s.moves()) if rng.random() < .5 else quick.pick(s, rng))
+
+
+def dealt_again(s: Site, side: int, seed: int) -> Site:
+    """The same match to ``side``, with everything it cannot see dealt anew."""
+    world = s.clone()
+    redeal(world, side, random.Random(seed))
+    return world
+
+
+# 23: the lies a curtain may hide named the cards that were missing. 24: The Burning Elevator called an unseen door by its number. What a side is told, and
+# what it is offered, is the same whatever lies there, and a card laid is not named to the thieves.
+def test_nothing_that_is_said_or_offered_hangs_on_what_lies_hidden():
+    asked = 0
+    for seed in range(12):
+        for n, s in enumerate(played(seed)):
+            side = s.to_move()[0]
+            world = dealt_again(s, side, n)
+            here, there = Game(s), Game(world)
+            assert s.moves() == [move_of(HAND.action(s, m).id) for m in s.moves()]
+            assert HAND.legal(here, HAND.decision(here)) == HAND.legal(there, HAND.decision(there))
+            for m in s.moves():
+                if m[0] == "lay":
+                    assert s.cards[m[1]].name not in PORT.action(s, m).label
+            if side == THIEVES and n % 3 == 0:
+                assert reading(s) == reading(world) and GAME.odds(here, "thieves") == GAME.odds(there, "thieves")
+                assert GAME.unseen(here, "thieves", "guards") == GAME.unseen(there, "thieves", "guards")
+                assert GAME.board(here, "thieves") == GAME.board(there, "thieves")
+                asked += 1
+    assert asked > 100
+
+
+# 23: The Burning Elevator named the hidden door it wrecked, and Undo gave card, money and action back, so every "?" could be read for nothing. A move that
+# leaves its side with another board in another deal of what it cannot see has shown it something, and is not taken back.
+def test_what_showed_something_hidden_cannot_be_taken_back():
+    cards = [[c for c in C.BOOK.values() if c.side == side and c.kind != C.BOSS and c is not FRONT] for side in (GUARDS, THIEVES)]
+    tried: dict[tuple, int] = {}
+    for seed in range(40):
+        rng = random.Random(seed)
+        s = C.deal((SITES[seed % 4].boss, cards[0]), (CREWS[seed // 4 % 4].boss, cards[1]), seed, FRONT)
+        for _ in range(120):
+            turn = s.to_move()
+            if turn is None:
+                break
+            s.money = [20, 20]
+            game, side = Game(s), turn[0]
+            moves = [a for a in HAND.legal(game, HAND.decision(game)) if not a.disabled_reason]
+            for a in moves:
+                what = a.kind, s.cards[int(a.source[1:])].key if a.source and a.kind in ("play", "use") else turn[1], any("/" in t for t in a.targets)
+                if tried.get(what, 0) >= (5 if a.kind in ("play", "use") else 60):  # a door broken with an unseen one behind it is rare
+                    continue
+                tried[what] = tried.get(what, 0) + 1
+                after = [game.copied(), *(Game(dealt_again(s, side, deal)) for deal in (1, 2, 3))]
+                assert all(HAND.apply(world, a).ok for world in after)
+                boards = [GAME.board(world, SEATS[side]) for world in after]
+                assert all(b == boards[0] for b in boards) or GAME.shows(game, after[0], SEATS[side], a), a.label
+            assert HAND.apply(game, rng.choice(moves)).ok
+            s = game.site
+    assert {key for kind, key, _ in tried if kind in ("play", "use")} >= {c.key for side in cards for c in side if c.kind in (C.ORDER, C.JOB, C.POST, C.CREW, C.GEAR)}
+
+
+# 24: The Black Vault opens again at the end of a turn, and lay there as an unseen door though they had seen it close. Shuffled in again it is any card.
+def test_a_vault_that_opens_again_is_still_the_door_the_thieves_saw_close():
+    at = At("zero 0 vault").run(1)
+    assert not at.known("vault")
+    at.do("close", "back").end()
+    vault = at.id("vault")
+    assert vault not in at.s.shut and at.known("vault")
+    at.s.wreck(vault)
+    at.s.deck[GUARDS].append(at.s.gone[GUARDS].pop())
+    assert not at.known("vault")
+
+
+# 25: a card the thieves had once seen lay open to them in the guards' hand when it was drawn again out of a deck that had been shuffled anew.
+def test_a_card_that_is_shuffled_in_again_is_forgotten():
+    def played(at): at.play("directive")
+    def dropped(at): at.s._do_drop(at.id("directive"))
+    def lost_from_the_table(at): at.play("auditor").s.lose_from_table(at.id("auditor"))
+    for away, key in ((played, "directive"), (dropped, "directive"), (lost_from_the_table, "auditor")):
+        at = At(guards=True, theirs="coverstory directive auditor").play("coverstory")
+        assert at.known(key)
+        away(at)
+        assert at.where(key) == "gone"
+        at.s.deck[GUARDS] = []
+        at.s.draw(GUARDS, 9)
+        assert at.where(key) == "hand" and not at.known(key), key
+
+
+# 24: at the end the doors, the curtains and the other hand turn over, as in the other games.
+def test_when_the_match_is_over_nothing_is_hidden_any_more():
+    at = At("zero 1 desk", "saint 0", theirs="mold", hand="sato")
+    at.s.finish(GUARDS, "burned out")
+    for seat in SEATS:
+        end = GAME.at_end(Game(at.s), seat)
+        assert not any(card.get("hidden") for card in end["cards"].values()) and len(end["foe"]["hand"]) == 1
+        assert [bool(c["card"]) for c in end["cells"]] == [True, True, *[False] * (len(end["cells"]) - 2)]

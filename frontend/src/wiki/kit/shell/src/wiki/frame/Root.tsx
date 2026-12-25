@@ -570,7 +570,7 @@ const AskWhole = (props: { readonly q: string }) => (
 );
 
 /** The letters of a tab under its picture, and the way back over the shelf with its word, in the frame's px. `px`: how large its letters are at the most, `bare` where they stand alone, and `edge` how far from the shelf's edges they keep. */
-const TAB = { desk: { word: 34, back: 38, most: 62, px: 17, bare: 19, edge: 7 }, phone: { word: 17, back: 19, most: 30, px: 13, bare: 15, edge: 4 } } as const;
+const TAB = { desk: { word: 34, back: 38, most: 62, px: 17, bare: 19, edge: 7 }, phone: { word: 17, back: 24, most: 30, px: 13, bare: 15, edge: 4 } } as const;
 /** How high a picture is over its word along the foot. */
 const FOOT_PIC = 30;
 /** A picture smaller than this says nothing: the tab is its word, which may stand in two lines. */

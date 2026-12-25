@@ -171,6 +171,8 @@ def test_a_boat_loads_again():
 def test_who_can_guard_and_who_cannot():
     s = ready({"Hammerhead": MID}, {"Triton": MID, "Stalker": MID}, ("Saturation Strike",), seen=("Triton",), quiet=False)
     assert fire(order(s, "Saturation Strike"), "Hammerhead", "Triton").shot is None
+    play(play(s, END), END)
+    assert guards(fire(s, "Hammerhead", "Triton")), "it said \"this turn\" (22)"
     s = ready({"Drone": SURFACE, "Patrol Bomber": SURFACE}, {"Triton": MID}, ("Air Cover",), seen=("Triton",), quiet=False)
     s.sides[1].sonar = 5
     assert fire(order(s, "Air Cover"), "Drone", "Triton").shot is None

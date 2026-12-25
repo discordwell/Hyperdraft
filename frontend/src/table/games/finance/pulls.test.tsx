@@ -26,9 +26,9 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => SIZES[size][0]);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => SIZES[size][1]);
   // Halves and Traders say in their style where they are; the one that is pulled is no hindrance to itself (`data-pulls` in finance.css).
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) { return this.matches('.fi-half, .fi-trader') ? styled(this) : new DOMRect(0, 0, 0, 0); });
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) { return this.matches('.fi-half, .fi-trader, .fi-cash, .fi-pump') ? styled(this) : new DOMRect(0, 0, 0, 0); });
   document.elementFromPoint = (x, y) => [...document.querySelectorAll<HTMLElement>('.fi-trader:not([data-ghost])')].filter((e) => !e.matches('[data-pulls] [data-held]')).reverse().find((e) => has(styled(e), x, y))
-    ?? [...document.querySelectorAll<HTMLElement>('.fi-half')].find((e) => has(styled(e), x, y)) ?? document.querySelector('.fi');
+    ?? [...document.querySelectorAll<HTMLElement>('.fi-cash, .fi-pump, .fi-half')].find((e) => has(styled(e), x, y)) ?? document.querySelector('.fi');
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -159,4 +159,20 @@ it('a finger that has only aimed is told so at the one it aimed at, and the next
   await pause();
   await press('touch', 'Stag');
   await waitFor(() => expect(sent.join()).toMatch(/^Use Magpie/), { timeout: 5000 });
+}, 30_000);
+
+// 23: held over the coin, which would not have him, a Trader went to the pump beside it, and had borrowed.
+it('a Trader without Debt let go on the coin does not borrow at the pump beside it', async () => {
+  size = 'phone';
+  await sit('ready');
+  for (const [of, left] of [['.fi-cash', 10], ['.fi-pump', 70]] as const) Object.assign(document.querySelector<HTMLElement>(of)!.style, { left: `${left}px`, top: '740px', width: '56px', height: '56px' });
+  const it = mine('Stag'), r = styled(it), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  for (const [onto, made] of [[60, []], [98, ['Borrow 1 on Stag']]] as const) {
+    point('pointerdown', it, x, y, 'touch');
+    for (const part of [0.3, 0.7, 1, 1]) { point('pointermove', window, x + (onto - x) * part, y + (768 - y) * part, 'touch'); await later(5); }
+    point('pointerup', window, onto, 768, 'touch');
+    await later(30);
+    expect(sent).toEqual(made);
+    await pause();
+  }
 }, 30_000);

@@ -18,7 +18,7 @@ export interface Handle {
 }
 
 /** It lies in a hand at height `y` and is down. */
-export const laidOn = (y: number): Handle => ({ up: null, low: y });
+const laidOn = (y: number): Handle => ({ up: null, low: y });
 
 /** The hand has moved to `y`: where the handle is then, and whether that was a stroke. */
 export function moved({ up, low }: Handle, y: number): { handle: Handle; stroke: boolean } {
@@ -31,7 +31,7 @@ export function moved({ up, low }: Handle, y: number): { handle: Handle; stroke:
 export const rested = (handle: Handle, y: number): Handle => ({ up: y, low: handle.low });
 
 /** How far down it is, 0 to 1, with the hand at `y`. */
-export const downBy = ({ up, low }: Handle, y: number): number => Math.max(0, Math.min(1, up === null ? 1 - (low - y) / RISES : (y - up) / PULLS));
+const downBy = ({ up, low }: Handle, y: number): number => Math.max(0, Math.min(1, up === null ? 1 - (low - y) / RISES : (y - up) / PULLS));
 
 /** One that hardly moves for so long has been laid on; any other is carried past. */
 const LAID_MS = 110;

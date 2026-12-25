@@ -92,7 +92,6 @@ export declare const saysOnValue: (keys: readonly string[]) => string;
 export declare const saysOnKeys: (value: string) => string[];
 export declare function saysAttrs(s: Says): Readonly<Record<string, string>>;
 export declare const DRESS_PARTS: readonly ["face", "item", "progress"];
-export type DressPart = (typeof DRESS_PARTS)[number];
 export declare const CAPTION_WORDS = 12;
 export declare function attrIs(name: string, value: string): string;
 export declare const sel: {
@@ -210,7 +209,6 @@ export type MapShut = {
     readonly mark: string;
     readonly says: string;
 };
-export declare const UNKNOWN_KIND = "unknown";
 export type MapStopFacts = {
     readonly id: string;
     readonly kind: string;

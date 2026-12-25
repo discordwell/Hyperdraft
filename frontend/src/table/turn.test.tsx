@@ -148,7 +148,9 @@ describe('what happened', () => {
     const all = beats({ kind: 'blow', says: 'Ant hits them for 9', set: { 'foe.life': 0 } }, { kind: 'blow', says: 'Bee hits Imp for 1', set: { 'imp.health': 1 } });
     server.match = page([step(0), step(1, board({}, { life: 0 }), { kind: 'fight', beats: all }), step(2, board({}, { life: 0 }), { by: null, kind: 'over', label: 'life' })], [], over(true, 'life'));
     open();
-    expect(await screen.findByRole('dialog', { name: 'The match is over' }, { timeout: 5000 })).toHaveTextContent('Ant hits them for 9');
+    const told = await screen.findByRole('dialog', { name: 'The match is over' }, { timeout: 5000 });
+    expect(told).toHaveTextContent('Ant hits them for 9');
+    expect(told).not.toHaveTextContent('Bee');
   });
 
   // 22, the owner: a record on every door. A match given up counts as lost.

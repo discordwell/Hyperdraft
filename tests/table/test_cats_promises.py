@@ -9,7 +9,7 @@ import pytest
 
 from src.ai.cat_house import bets
 from src.ai.cat_house.bets import bet
-from src.ai.cat_house.port import PORT, action, cat_id, heard
+from src.ai.cat_house.port import PORT, action, cat_id, covered, heard
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
 from src.table.game import Setup
@@ -179,6 +179,41 @@ def test_a_covered_lead_is_named_to_its_owner_only():
     assert "their couch" in take.label and "your couch" in heard(t.h, take)
 
 
+# Nor does anything on the board: dealt anew, all that a side cannot see leaves its board as it was, to the last sign (R, BRIEF.md: hidden is hidden).
+def test_nothing_on_the_board_hangs_on_what_lies_hidden():
+    blankets = 0
+    for seed in range(8):
+        h, rng = any_match(seed, pool=seed % 2 == 0), random.Random(seed)
+        while h.phase != E.OVER:
+            for me, seat in enumerate(SEATS):
+                blankets += covered(h, me)
+                E.redeal(other := h.copy(), me, rng)
+                assert GAME.board(other, seat) == GAME.board(h, seat)
+            E.play(h, rng.choice(E.legal(h)))
+    assert blankets
+
+
+# The sign between the two cats says which number wins, and the lesson names cats that really win, those that bring both home, and when none does.
+def test_the_sign_and_the_lesson_say_who_really_wins():
+    for lead, number in (("scrappy:5", "smaller"), ("fluffy:5", "bigger"), ("sleek:12", "bigger")):
+        t = Table(f"{lead} {CALM}", "sleek:3 sleek:9").lead(lead, "couch")
+        board, wins, both = GAME.board(t.h, "p2"), [], []
+        for answer in ("sleek:3", "sleek:9"):
+            after = Table(f"{lead} {CALM}", "sleek:3 sleek:9").lead(lead, "couch").answer(answer)
+            wins += [cat_id(t.cat(answer, 1))] * (answer in after.at(1, "couch"))
+            both += [cat_id(t.cat(answer, 1))] * ({answer, lead} <= after.at(1, "couch"))
+        assert number in board["cards"]["stake"]["name"], lead
+        assert (board["you"]["takes"], board["you"]["both"], board["you"]["loses"]) == (wins, both, not wins), lead
+
+
+# Whoever answers a cat under the blanket is told which ones it may be: a Sneaky one nobody has seen, and one that hides its place only where none is named.
+def test_what_may_lie_under_the_blanket():
+    for led, may in (("knives", {"knives", "sneaky:5"}), ("unobserved", {"unobserved"})):
+        h = Table("knives unobserved sneaky:5 fluffy:4", "sleek:7 sleek:6").lead(led, "couch").h
+        told = GAME.board(h, "p2")["bets"]
+        assert len(told) == 2 and all({who for who, *_ in bet["rivals"]} == may for bet in told.values())
+
+
 # ── How a round is told ──────────────────────────────────────────────────────
 
 GOES = ("lies", "moves", "leaves", "visits", "returns")
@@ -258,14 +293,16 @@ def test_they_are_sick_first_and_then_the_points_fall_cat_by_cat():
 # without one thing at a time. Where a power changes nothing it is not named.
 def test_the_last_page_is_told_what_decided_a_round():
     def without(t: Table, *fight: str) -> dict:
-        said = told(t, *fight)[0]["without"]
-        return said | {"cats": {t.h.cats[c].key: n for c in t.h.cats for cid, n in said["cats"].items() if cat_id(c) == cid}}
+        """What each of them brought: whom, and which way."""
+        said, way = told(t, *fight)[0]["without"], lambda n: "+" if n > 0 else "-" if n else "0"
+        return {"cats": {t.h.cats[c].key: way(n) for c in t.h.cats for cid, n in said["cats"].items() if cat_id(c) == cid},
+                "sick": {who: way(n) for who, n in said["sick"].items()}, "won": way(said["won"])}
     t = Table("landlord " + CALM, "carnage " + CALM, lies="sneaky:1@couch", their_lies=cats(2, "couch"))
-    assert without(t, "landlord", "bowl", "carnage") == {"cats": {"landlord": -6}, "sick": {}, "won": 8} and t.scores == (0, 7)
+    assert without(t, "landlord", "bowl", "carnage") == {"cats": {"landlord": "-"}, "sick": {}, "won": "+"} and t.scores == (0, 7)
     t = Table("sneaky:5 " + CALM, "hairball " + CALM, lies=cats(3, "bowl"), their_lies="sneaky:4@bowl")
-    assert without(t, "sneaky:5", "couch", "hairball") | {"won": 0} == {"cats": {}, "sick": {}, "won": 0}
+    assert without(t, "sneaky:5", "couch", "hairball") | {"won": ""} == {"cats": {}, "sick": {}, "won": ""}
     t = Table("whispertoes " + CALM, "hairball " + CALM, lies=cats(2, "bowl"))
-    assert without(t, "whispertoes", "bowl", "hairball") == {"cats": {"hairball": 6}, "sick": {"you": 6}, "won": -6}
+    assert without(t, "whispertoes", "bowl", "hairball") == {"cats": {"hairball": "+"}, "sick": {"you": "+"}, "won": "-"}
 
 
 # 24: three cats of a couch ran into the sun, and nothing said that Loud Kevin, just won, had driven them.
@@ -274,6 +311,9 @@ def test_whoever_is_sent_away_is_told_by_whom():
     beats, cards = told(t, "landlord", "couch", "kevin"), GAME.board(t.h, "p1")["cards"]
     ran = [(cards[b["cat"]]["key"], cards[b["sent_by"]]["key"], b["does"]) for b in beats if b["kind"] == "moves"]
     assert ran == [(key, "kevin", "drives") for key in ("crumpet", "biscuit", "landlord")]
+    t = Table("landlord " + CALM, "carnage " + CALM, their_lies="crumpet@couch")
+    beats, cards = told(t, "landlord", "couch", "carnage"), GAME.board(t.h, "p1")["cards"]
+    assert {(cards[b["cat"]]["key"], cards[b["sent_by"]]["key"]) for b in beats if b["kind"] == "leaves"} == {("crumpet", "carnage"), ("landlord", "carnage")}
 
 
 # ── What stands on the table ─────────────────────────────────────────────────
@@ -294,6 +334,7 @@ def test_what_a_place_and_the_basket_say_is_so():
                 for place in (E.SUNBEAM, E.BOWL):
                     card, points = board["cards"][f"{who}_{E.PLACES[place]}"], E.points(h, side)[E.PLACES[place]]
                     text = card["text"]
+                    assert f"{'your' if side == 0 else 'their'} {E.PLACES[place]}" in text
                     many = len(h.lie[side][place]) + sum(m.count(" and ") + 1 for m in re.findall(r"([^.]+) counts? (?:as two|here too)", text))
                     sick, own = re.search(r"holds \d+: all are sick, and each costs (\d+)", text), re.search(r"Cinnamon Bun is worth (\d+)", text)
                     each = -int(sick[1]) if sick else int(re.match(r"\d+", text)[0])
