@@ -429,6 +429,23 @@ lit, and made once the script stands. The title's letters and the script are ask
 starts once the title is on the screen. Its words wait for their own face, three seconds at most, unless the `FontFace` says
 another `display`. A game does nothing for all this. It loses it where its title cannot be drawn in Node, and the build says so.
 
+Somebody new reads the opening story before the script too (`node/early-story.ts`, `src/app/early-story.ts`). The build draws its
+pages as it draws the title, and writes them into a file of their own, 16 to 65 KB, which the title asks for with the first page's
+pictures. On a slow line both come before the script, and the script's files behind them a few at a time, so that a page he goes
+on to has the line first. A press on REGULAR or HARD goes to the first page once its pictures can be painted, or after five seconds
+with their small copies. SKIP and the last CONTINUE lead into the run and wait for the script, their button filling. The script takes
+the story over on the page he is on, and nothing on it moves.
+
+- A game does nothing for it. Its story waits for the script as before where a page of it cannot be drawn in Node, is another in
+  another run, shows other pictures at another size, or is laid out by what its lines measure: the build says which in one line.
+  So `Intro.draw` counts from `box`, never from the window, the run or a measured word.
+- It is drawn at the sizes most windows give and read between them. What a page lays out in steps (a whole number of px, a size
+  tried until its words fit) may then lie some px elsewhere than on the script's page. There the page before the script stays on
+  the glass until he goes on, so he sees nothing jump.
+- It is told to nobody who has begun a run, has a save, or has chosen another speed or livelier moves.
+- `YARD_GAME=<id> node_modules/.bin/playwright test -c gfx/playwright.config.ts input/story` (in `packages/shell`, on a finished
+  build) compares each page before and after the script comes, to the pixel, by mouse and by finger in both engines.
+
 ## Pictures
 
 - No picture is sent larger than it is drawn: twice its widest at 1728 by 934. `sent` names a game's own rows, by how its
