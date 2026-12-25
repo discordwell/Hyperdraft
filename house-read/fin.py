@@ -76,3 +76,4 @@ F=[
 ("t-capital-late",G+"Life.tsx","setLanded(key), wait)","setLanded(key), wait * 2)",Q),
 ("t-wiki-face-down",G+"index.tsx","card.face_down ? undefined : [","[",Q),
 ]
+F+=[("m-meant",G+"Till.tsx",'<Place name="cash" exact meant','<Place name="cash" exact',Q)]

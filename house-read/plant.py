@@ -28,14 +28,15 @@ def work(i):
     while True:
         try: fid, file, old, new, tests = q.get_nowait()
         except queue.Empty: return
-        if file:
-            p = f"{to}/{file}"; src = open(p).read(); n = src.count(old)
-            if n != 1:
-                with lock: print(f"?? {fid}: found {n} times in {file}", flush=True)
-                continue
-            open(p, "w").write(src.replace(old, new))
-        code, out = run(to, tests)
-        if file: open(p, "w").write(src)
+        parts = [] if not file else list(zip(file, old, new)) if isinstance(file, list) else [(file, old, new)]
+        kept, bad = {}, None
+        for f, o, w in parts:
+            p = f"{to}/{f}"; now = open(p).read(); kept.setdefault(p, now)
+            if now.count(o) != 1: bad = f"{fid}: found {now.count(o)} times in {f}: {o[:50]}"; break
+            open(p, "w").write(now.replace(o, w))
+        if bad: code, out = 0, ["?? " + bad]
+        else: code, out = run(to, tests)
+        for p, src in kept.items(): open(p, "w").write(src)
         with lock:
             print(f"{'RED  ' if code else 'GREEN'} {fid}", flush=True)
             for l in out[:6]: print("      ", l.strip()[:260] if len(out) > 1 or len(l) < 400 else l[-700:], flush=True)
