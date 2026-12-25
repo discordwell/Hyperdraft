@@ -987,8 +987,8 @@ export class Stage {
     const free = (d: Spot): number => Math.min(...own.map((m) => clear({ x: m.x + d.x, y: m.y + d.y }, read, 44 * z)));
     this.nudge = [[0, 0], [0, 34], [0, -30], [-40, 0], [40, 0], [0, 62], [-40, 40], [40, 40], [-80, 0]].map(([x = 0, y = 0]) => ({ x: x * z, y: y * z })).reduce((best, d) => (free(d) > free(best) + 1 ? d : best));
   }
-  /** Where the palm of a hand on a wound is, from its middle: straight over it, before the wall between two bays, with the finger tips on its upper end, so that she is seen to press it shut and the machine beside it is seen as well; a second hand lies close beside the first (asked for so, 2026-12-23). */
-  private overWound(hand: string, i: number, many: number, at: Spot): { readonly r: number; readonly turn: number } { const side = this.seatX(hand) <= at.x === (i === 0) ? -1 : 1, x = side * (many > 1 ? 19 : 5) * this.u, y = -70 * this.u; return { r: Math.hypot(x, y), turn: Math.atan2(y, x) }; }
+  /** Where the palm of a hand on a wound is, from its middle: straight over it, before the wall between two bays, with the finger tips on its upper end, so that she is seen to press it shut and the machine beside it is seen as well; a second hand lies close beside the first (asked for so, 2026-12-23). `i`: its place among them from the left as they lie, and there it stays: two whose arms come from the same side changed places with every picture (found 2026-12-25). */
+  private overWound(hand: string, i: number, many: number, at: Spot): { readonly r: number; readonly turn: number } { const x = (many > 1 ? 38 * (i - (many - 1) / 2) : this.seatX(hand) <= at.x ? -5 : 5) * this.u, y = -70 * this.u; return { r: Math.hypot(x, y), turn: Math.atan2(y, x) }; }
   /** So many pixels of this window are one of a page 1440 wide (`look/stand.ts`). */
   private get u(): number { return unitOf({ w: this.w, h: this.h }); }
   /** Where the arm in this seat leaves her, over her back or under her: evenly spread, for any number of them. Null: she is not seen. */
@@ -1614,7 +1614,8 @@ export class Stage {
     const room = ROOM * this.z, all = (this.view as Fight).foes.flatMap((f, i) => {
       if (this.felled.has(f.id) || this.towed(f.id) || !only(f)) return [];
       const on = this.offPlates(f, at, [this.p(f.id)]) <= 0, far = on ? 0 : 1 + Math.max(0, this.offPlates(f, at)), /* what is no ship is only taken hold of where it is seen */ most = DRAWN.has(f.kind) ? Math.min(within, room) : within;
-      return on || far < most ? [{ f, far: far + (this.great(f) ? room : 0), front: f.id === this.onto ? Infinity : /* a rope ends in the middle of its ship: there it is the ship */ ROPES[f.kind] !== undefined ? -1 : i }] : [];
+      /* what the others stand before stays behind them, also when the pointer came over it to them: on a phone no hand came past the wall of the last ship to one of its shutters (found 2026-12-25) */ const back = f.kind === HAS_GATES || this.hulls?.great?.(f.kind) === true;
+      return on || far < most ? [{ f, far: far + (this.great(f) ? room : 0), front: f.id === this.onto && !back ? Infinity : /* a rope ends in the middle of its ship: there it is the ship */ ROPES[f.kind] !== undefined ? -1 : back ? -0.5 : i }] : [];
     });
     return all.toSorted((a, b) => a.far - b.far || b.front - a.front)[0]?.f ?? null;
   }
