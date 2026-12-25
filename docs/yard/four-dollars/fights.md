@@ -316,7 +316,7 @@ St. Brendan's, Ward C, two in the morning · plate `case/a_clean_pair_of_hands`,
 - **Pays:** 14 to 20 gold and a card.
 - **Rewards:** many small cards. Noise is your shield and your way out, and pitching makes none.
 - **Best:** put one of them down early, so three cards are enough, and keep the free drink for the turn that needs it. **Wrong:** one big hit a turn.
-- **Cost** 5 · Comes as Walk-in, Quiet Job, Neighbor's Trouble · Built
+- **Cost** 5 · Comes as Walk-in, Quiet Job · Built
 - **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 12/5/4, a person's decks and health 2/2/3, careful 2/3/1; nobody lost, in three to four turns. "Three cards" was the rule at first, whoever was there: any hand made three, and it cost nothing. Counting them gives a reason to hit somebody.
 - **Built** 2026-12-24, every card 1 on the step. The same boards before and after, the quick player on Hard: sixteen strong decks lost 2.5 in 3.4 turns, now 0.6 in 2.9; twelve of a person's habits lost 0.6 in 3.2, now none at all, up 0.4, in 2.8. Nobody fell.
 
@@ -1541,7 +1541,7 @@ A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its o
 | Cash Up Front | Closing Time at the Anchor, The Packard on Pier Nine, A Truck Off Pier Nine | Crates Off the Molly B., The Bag Man, Rye on the Trolley, The Powder Shed, The Breakwater Light | Stop the Presses, A Truck Off Pier Nine, After Hours at Lindauer's, The Funhouse |
 | Quiet Job | Two Drunks Swinging, The Ashworth Study, The Paddy Wagon, The Ice House, Visiting Hours | The Steward's Report, Rosa Hears Things, The Hill Account, The Raid Wagon, Going Up | The Last Car Up the Hill, Two Drunks Swinging, The Paddy Wagon |
 | Rush Job | The Packard on Pier Nine, A Truck Off Pier Nine, Down in the Wine Cellar, Cuffed to the Witness | Crates Off the Molly B., The Raid Wagon, Rye Under the Bread, The Powder Shed | Stop the Presses, A Truck Off Pier Nine, The League's Free Clinic |
-| Neighbor's Trouble | Ninth Street Shakedown, Down in the Wine Cellar, Smoke Over Tar Street, Rats in the Coal Cellar, Visiting Hours | Coffee on the Picket Line, Glass Plates, Rye Under the Bread, The Wake at the Anchor, One of Each | The New Lamp, The Dead Cart, Rats in the Coal Cellar |
+| Neighbor's Trouble | Ninth Street Shakedown | Coffee on the Picket Line, Glass Plates, Rye Under the Bread, The Wake at the Anchor, One of Each | The New Lamp, The Dead Cart, Rats in the Coal Cellar |
 | Evidence | The Ashworth Study, Chalk on the Water Tower, Coffee in the Jungle, The Ice House, Cuffed to the Witness | The Steward's Report, The Hill Account | Coffee in the Jungle, The League's Free Clinic |
 | Crook's Errand | Sorkin Writes Everything Down, The Packard on Pier Nine | The Bag Man, Rosa Hears Things, The Breakwater Light, Knock Three Times | The Last Car Up the Hill, The Paddy Wagon |
 | Old File | The Ragman's Cart, Chalk on the Water Tower, The Ice House, Nobody Touches Him | Coffee on the Picket Line, The Pit Mouth | The Dead Cart, The Man in the Rain, After Hours at Lindauer's, Dead Letter Office, Around the Block, The Funhouse |

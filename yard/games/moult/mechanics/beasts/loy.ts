@@ -107,12 +107,14 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
   const broke = running ? "Loy runs past that one." : "It breaks, and Loy falls out of it.";
   if (next === SHELLS.hers) {
     const up = risesAs(a, fallen, next, comesDown(loy) ?? "cuts");
+    might(up.es, up.e, up.brings(), "drags");
     say(up, "shellBroken", loy.at, broke);
     say(up, "blowStops", up.e.hp, null);
     return say(up, "pullsOn", loy.at, `Loy gets into your old shell. “${SAYS.hers}”`);
   }
   const up = risesAs(a, fallen, OPEN, comesDown(loy) ?? "runs", inCast ? loy.left : maxOf(a, next));
   up.e.maxHp = maxOf(a, next);
+  might(up.es, up.e, up.brings(), "drags");
   say(up, "shellBroken", loy.at, broke);
 }
 /**

@@ -178,6 +178,8 @@ export type End = {
   readonly fixes?: { readonly of: readonly number[]; readonly says: string };
   /** What a landing does with its cards by one that puts them back on her draw pile (From the Top), a sentence (`LandPrice.pile`). */
   readonly pile?: string;
+  /** What else comes of a landing as one it fells gets back up (his collection goes back up), a sentence (`LandPrice.besides`). */
+  readonly besides?: string;
   /** A landing that clears the room with a card in it that may keep out who is next in (On the Nose): `Landing.door`. */
   readonly door?: { readonly shuts: number; readonly says: string };
   /** What a ride does besides what it takes off her (the line's words), a sentence for each thing; `onLine`: the one of what becomes of the line itself (`EndPrice.onLine`); `decays`: what Decay then takes off the bar, where it takes any. */

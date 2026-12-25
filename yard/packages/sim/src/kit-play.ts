@@ -36,10 +36,11 @@ export type Laid = { readonly cards?: string; readonly habits?: string; readonly
 const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions) => Promise<Bot>>> = {
   trials: async (game, inner, o) => new (await import("./trial-draft.ts")).TrialDraftBot(game, inner, o),
   deck: async (game, inner, o) => new (await import("./deck-trials.ts")).DeckTrialsBot(game, inner, o),
+  genre: async (game, inner) => new (await import("./genre-draft.ts")).GenreDraft(game, inner),
 };
 const byTrials = (draft: string | undefined): draft is string => draft !== undefined && Object.hasOwn(BY_TRIALS, draft);
 
-/** A player as it is asked for: "strongest", "expert", "habits", "blind" or flags of the build's sim, or a name and more flags after it. */
+/** A player as it is asked for: "strongest", "expert", "habits", "genre", "blind" or flags of the build's sim, or a name and more flags after it. */
 export type Ask = {
   readonly game: string;
   /** Where the build keeps the game's content: a module by its path from the repository's root, and its export. */
@@ -199,6 +200,11 @@ async function wholeHabits(): Promise<string> {
   return "full" in HABITS ? "full" : Object.keys(HABITS)[0]!;
 }
 
+/** The player who knows the genre and not the game (genre.ts), as flags of the sim: it thinks this turn through, plays the best few ways of it one turn on, no further, and knows no number counted in runs of the game. */
+const GENRE = ["--bot", "t2", "--policy", "prior", "--ahead", "4,4,600", "--max-steps", "5000"];
+/** And what is laid on it: which cards, by their words; the hard rooms while it is well, a rest when it is not; a foe's own rule unknown until it was met; and in one turn of five a thing overlooked. */
+const genreOf = (game: Game): Laid => ({ draft: "genre", overlooks: "0.2", ...(game.content.map === undefined ? { habits: "genre" } : { route: "bold", habits: "genre-rest-hard" }) });
+
 /** The habits a first run has between fights on this game: the whole set; before the kit has it, the nearest, which needs a map. */
 async function firstHabits(game: Game): Promise<Laid> {
   const habits = await wholeHabits();
@@ -229,7 +235,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
     const bot = turned === undefined ? its : await turnedOf(base, its, turned);
     return { plays, play: (start, cut) => playOne(ask.game, base, bot, start, plays, parse(ask.game, []).overrides, ask.acts, cut) };
   }
-  const own = name === "strongest" || name === "habits" ? await strongestFlags(ask.game) : name === "expert" ? ["--skill", "expert"] : name === "blind" ? [] : cli.splitFlags(ask.player);
+  const own = name === "genre" ? [...(await strongestFlags(ask.game)), ...GENRE] : name === "strongest" || name === "habits" ? await strongestFlags(ask.game) : name === "expert" ? ["--skill", "expert"] : name === "blind" ? [] : cli.splitFlags(ask.player);
   const { draft, ...others } = ask.laid;
   const flags = [...own, ...(own.length > 0 && name.startsWith("--") ? [] : more), ...(draft === undefined || byTrials(draft) ? [] : ["--draft", draft])];
   const barred = flags.find((f) => NOT_THE_PLAYERS.includes(f));
@@ -238,7 +244,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
   const Blind = name === "blind" ? (await import("./blind.ts")).BlindBot : null;
   if (Blind !== null && flags.length > 0) throw new NoSuchPlayer(`the blind player takes no ${flags[0]}`);
   if (Blind !== null && others.overlooks !== undefined) throw new NoSuchPlayer("the blind player thinks nothing through, so there is nothing for it to overlook");
-  const its: Laid = name === "habits" ? { habits: await wholeHabits() } : Blind !== null ? await firstHabits(base) : {};
+  const its: Laid = name === "genre" ? genreOf(base) : name === "habits" ? { habits: await wholeHabits() } : Blind !== null ? await firstHabits(base) : {};
   const laid: Laid = { ...its, ...others, ...(byTrials(draft) ? { draft } : {}) };
   const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers", "overlooks"]);
   for (const [k, v] of Object.entries(laid)) if (!known.has(k)) throw new NoSuchPlayer(`this kit has no --${k} ${v}`);
@@ -344,6 +350,13 @@ export function knows(game: string, flags: readonly string[]): boolean {
 const MOST_ACTIONS = 20_000;
 const MOST_TURNS = (harness as { readonly STALL_TURNS?: number }).STALL_TURNS ?? Infinity;
 
+/** What the genre's player has in mind (genre-draft.ts), under whatever is laid on it; null for any other player. */
+function inMindOf(bot: Bot): NonNullable<PlayedRow["mind"]> | null {
+  type Laid = { readonly inMind?: PlayedRow["mind"] | null; readonly inner?: Laid };
+  for (let b: Laid | undefined = bot as Laid; b !== undefined; b = b.inner) if (b.inMind !== undefined) return b.inMind;
+  return null;
+}
+
 async function playOne(id: string, game: Game, player: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], acts: true | undefined, cut?: Cut): Promise<PlayedRow> {
   const { log, position, at } = start;
   const difficulty = start.difficulty as Difficulty;
@@ -391,6 +404,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
   const { result, act, day, ...rest } = record.finish(state);
   const told = turns?.finish();
   const { stays } = bot as { readonly stays?: PlayedRow["stays"] };
+  const mind = inMindOf(bot);
   // The turn a position is left at has begun and is nobody's.
   const its = told === undefined || position?.turns === undefined ? told : { ...told, turns: told.turns.filter((t) => t.turn <= position.turns!) };
   return {
@@ -408,6 +422,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     ...rest,
     ...(its === undefined ? {} : { acts: its }),
     ...(stays === undefined ? {} : { stays }),
+    ...(mind === null ? {} : { mind }),
     plays,
     ...(sameStart === undefined ? {} : { sameStart }),
   };

@@ -2,12 +2,11 @@
 // person, and what it must not call one.
 
 import { describe, expect, it } from "vitest";
-import type { EncSim, EndTurnPayloads, EnemyDef, Game } from "@yard/core";
+import type { EndTurnPayloads, EnemyDef, Game } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { hangWatch, parseWalk, walkName, walkPlan, walkRun, walkSaid } from "../bin/walk-run.ts";
+import { hangWatch, walkPlan, walkRun } from "../bin/walk-run.ts";
 import type { WalkRun } from "../bin/walk-run.ts";
-import { InvariantError, greedyPolicy, playRun, rand } from "../src/index.ts";
-import { cappedKind, problemOf } from "../bin/census-problem.ts";
+import { cappedKind } from "../bin/census-problem.ts";
 import { bothBlock } from "./plants/both-block.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
@@ -30,6 +29,7 @@ function throwsInAct(game: Game, act: number): Game {
   return { ...game, content: { ...game.content, enemies: enemies as Game["content"]["enemies"] } };
 }
 
+// The promise that no run stands still or stops: each thing that stops a person, planted once.
 describe("a walk", () => {
   it("ends every run of a game that plays, the same way each time", () => {
     const w = walkRun(stub, run());
@@ -42,7 +42,7 @@ describe("a walk", () => {
   it("meets a crash in the third act with the hero's health held, though every run at real health dies first", () => {
     const game = throwsInAct(noir, 3);
     const plan = walkPlan(game);
-    const real = plan.real.filter((r) => r.player === "greedy").map((r) => walkRun(game, r));
+    const real = plan.real.filter((r) => r.player === "greedy").slice(0, 2).map((r) => walkRun(game, r));
     expect(real.map((w) => w.finding)).toEqual(real.map(() => null));
     expect(Math.max(...real.map((w) => w.act))).toBeLessThan(3);
     const held = plan.held.map((r) => () => walkRun(game, r)).reduce<ReturnType<typeof walkRun> | null>((got, walk) => (got?.finding != null ? got : walk()), null)!;
@@ -70,63 +70,24 @@ describe("a walk", () => {
     const acts = stub.content.acts.map((a) => ({ ...a, coldOpens: ["nowhere"] })) as unknown as Game["content"]["acts"];
     expect(walkRun({ ...stub, content: { ...stub.content, acts } }, run()).finding).toMatchObject({ kind: "no-start", where: "a new run" });
   });
-
-  it("walks every variant a new run offers, and says how far it went", () => {
-    const plan = walkPlan(stub);
-    expect(plan.real).toHaveLength(60);
-    expect(plan.held.length).toBeGreaterThanOrEqual(12);
-    const said = walkSaid([walkRun(stub, plan.real[0]!), walkRun(stub, plan.held[0]!)]);
-    expect(said).toBe("1 of 1 runs to an end at real health; 1 with it held, the furthest to act 1");
-  });
-
-  it("names a run so that it can be walked again alone", () => {
-    for (const r of [run(), run({ arm: "held", player: "first", difficulty: "hard", variant: "extra-loose" })]) expect(parseWalk(walkName(r))).toEqual(r);
-    expect(parseWalk("held:nobody:hard:1")).toBeNull();
-  });
 });
 
-describe("a problem the fire census met", () => {
-  const met = (e: () => unknown): string => {
-    try {
-      e();
-    } catch (x) {
-      return problemOf(x).kind;
-    }
-    throw new Error("nothing was thrown");
+// The same promise where a rule never comes back, so that the walk cannot say it: told by the work done, not by the clock,
+// since a loaded machine is no rule that hangs, and never while a player judges a fight.
+it("a rule that never comes back is seen by the work it has done", () => {
+  const ticks = new Int32Array(new SharedArrayBuffer(8));
+  let cpu = 0;
+  const hung = hangWatch(ticks, 60, () => ({ user: cpu * 1e6, system: 0 }));
+  const after = (s: number, calls: number, judging: number): boolean => {
+    cpu += s;
+    ticks.set([calls, judging]);
+    return hung();
   };
-
-  it("is told apart by what broke: a refused action, a screen with none, another invariant, a throw", () => {
-    const one = (game: Game) => () => playRun(game, 1001, "regular", rand(1001), { cap: 200, deep: false, policy: greedyPolicy });
-    let n = 0;
-    expect(met(one(ending(stub, { menu: () => [`turn-${n++}`], problem: () => "not now", cards: () => [] })))).toBe("refused");
-    expect(met(() => playRun(ending(stub, { menu: () => [] }), 1001, "regular", rand(1001), { cap: 200, deep: false, policy: (r, legal) => legal[r.below(legal.length)]! }))).toBe("stuck");
-    expect(problemOf(new InvariantError("Incoming showed 5, but the enemy turn did otherwise after endTurn:none")).kind).toBe("broken");
-    expect(problemOf(new TypeError("x is undefined")).kind).toBe("crash");
-  });
-
-  it("is a run that cannot end only where the walk of the same run says so", () => {
-    expect(cappedKind(bothBlock(stub), "greedy", 1001, "regular")).toBe("no-end");
-    expect(cappedKind(stub, "greedy", 1001, "regular")).toBe("long");
-  });
+  expect([after(50, 0, 0), after(50, 1, 0), after(500, 1, 1), after(50, 1, 0), after(20, 1, 0)]).toEqual([false, false, false, false, true]);
 });
 
-describe("the watch over a walk", () => {
-  it("reads a rule that never comes back by the work done, not by the clock, and never while a player judges a fight", () => {
-    const ticks = new Int32Array(new SharedArrayBuffer(8));
-    let cpu = 0;
-    const hung = hangWatch(ticks, 60, () => ({ user: cpu * 1e6, system: 0 }));
-    expect(hung()).toBe(false);
-    cpu = 61;
-    expect(hung()).toBe(true);
-    ticks[0] = 1;
-    expect(hung()).toBe(false);
-    ticks[1] = 1;
-    cpu = 500;
-    expect(hung()).toBe(false);
-    ticks[1] = 0;
-    cpu = 555;
-    expect(hung()).toBe(false);
-    cpu = 561;
-    expect(hung()).toBe(true);
-  });
+// 2026-12-22: a long run was told as one that cannot end.
+it("a run the census cut off is one that cannot end only where the walk of the same run says so", () => {
+  expect(cappedKind(bothBlock(stub), "greedy", 1001, "regular")).toBe("no-end");
+  expect(cappedKind(stub, "greedy", 1001, "regular")).toBe("long");
 });

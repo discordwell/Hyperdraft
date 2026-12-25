@@ -20,7 +20,7 @@ import { TERMS, cardTerms, termPage, termsIn, useTerms, wordRead } from "../wiki
 import { Card } from "./card/Card.tsx";
 import { installCardCss } from "./card/style.ts";
 import { cardName, ruleOf, upgradeOf } from "./card/words.ts";
-import type { Open } from "./Tip.tsx";
+import type { Open, TipWords } from "./Tip.tsx";
 import { TIP_ID, pageOf, tips } from "./Tip.tsx";
 import { TipTerm, Words } from "./Words.tsx";
 
@@ -218,7 +218,7 @@ const READ_MS = 1000;
  * The owner, 2026-12-06, BRIEF 5.9: "when I right-click on a card, I should be able to see the upgraded version or what it
  * would look like upgraded"; 2026-12-19: "right clicking on a card selection should show upgrades".
  */
-function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly string[]; readonly only: readonly string[] | null | undefined; readonly held: boolean; readonly anchor: HTMLElement; readonly phone: boolean; readonly room: number; readonly line: ReactNode; readonly wiki: ReactNode }) {
+function CardPart(props: { readonly face: CardFaceView; readonly mark: TipWords["mark"]; readonly marks: readonly string[]; readonly only: readonly string[] | null | undefined; readonly held: boolean; readonly anchor: HTMLElement; readonly phone: boolean; readonly room: number; readonly line: ReactNode; readonly wiki: ReactNode }) {
   const store = useContext(StoreContext);
   const { now, up: better } = upgradeOf(props.face);
   // A card whose better self says and gives the same is shown once.
@@ -243,8 +243,13 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
       for (const id of said.split(" ")) store.markTaught(wordRead(id));
     };
   }, [said, store]);
-  const means = words.length > 0 && (
+  const means = (words.length > 0 || props.mark !== undefined) && (
     <div className="col" data-definitions="true" style={{ gap: 4, marginTop: brief ? 0 : 6 }}>
+      {props.mark !== undefined && (
+        <div data-room-mark="" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
+          <span className="display kw-name">{props.mark.title}</span> <Words text={props.mark.line} />
+        </div>
+      )}
       {words.map((t) => (
         <div key={t.id} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
           <TipTerm text={t.name} term={t} className="display kw-name" /> <Words text={t.short} not={t.id} />
@@ -436,7 +441,7 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
         ) : (
           !brief && title
         )}
-        {card !== undefined ? <CardPart face={card} marks={words.marks ?? []} only={words.only} held={held} anchor={anchor} phone={phone} room={props.height - 2 * GAP - PHONE.tap - 26} line={line} wiki={wiki} /> : line}
+        {card !== undefined ? <CardPart face={card} mark={words.mark} marks={words.marks ?? []} only={words.only} held={held} anchor={anchor} phone={phone} room={props.height - 2 * GAP - PHONE.tap - 26} line={line} wiki={wiki} /> : line}
         {words.math != null && (
           <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>
             <Words text={words.math} />

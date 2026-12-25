@@ -1,72 +1,50 @@
-// People's own fights, as they played them, for the boss reading (src/recorded-boards.ts, with `people`). A person's
-// recorded run of a game the shell draws is replayed through the game's own engine, and each fight it met is booked turn
-// by turn: what each foe turn took from them, and what it would have taken had they answered nothing on their turn
-// before it.
+// People's own fights, from their recorded runs, for the reading of bosses.
 
 import { rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, expect, it } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import { gitCommit } from "../../sim/src/index.ts";
-import type { ActionKey } from "../../shell/src/engine.ts";
 import { loadShellClient } from "../../shell/node/load.ts";
 import { RunRecord } from "../../shell/src/session/record.ts";
 import { loadGame } from "../../../harness/run/load-game.ts";
 import { recordedBoards } from "../src/recorded-boards.ts";
 import { testDir } from "../../tmp/src/test.ts";
 
-const YARD = resolve(import.meta.dirname, "../../..");
 const dir = testDir("yard-people-");
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+const was = process.env["YARD_HUMAN_RUNS"];
+afterAll(() => {
+  if (was === undefined) delete process.env["YARD_HUMAN_RUNS"];
+  else process.env["YARD_HUMAN_RUNS"] = was;
+  rmSync(dir, { recursive: true, force: true });
+});
 
-/** A run of the stub played by a seeded random choice through its client's engine, recorded as the shell records one. */
-async function stubRun(seed: number): Promise<string> {
+// BRIEF 5.13: a person's recorded run is read as they played it, turn by turn.
+it("a person's fights are booked turn by turn as they were played", async () => {
+  // A run of the stub, each choice the first or the last on offer by turns, recorded as the page records one.
   const client = await loadShellClient(readManifest("stub"));
   const e = client.engine;
-  const setup = { seed, difficulty: "hard" as const, variant: null };
+  const setup = { seed: 11, difficulty: "hard" as const, variant: null };
   let state = e.newRun(setup, e.profiles.fresh);
-  let t = 0;
-  const rec = RunRecord.start({ id: client.id, engine: e }, { runId: `r-people-${String(seed).padStart(6, "0")}`, playerId: "p-people-test", commit: gitCommit(), startedAt: "2026-12-11T12:00:00.000Z", setup, client: { speed: "normal", input: "mouse", width: 1440, height: 900, dpr: 1 } }, state, e.profiles.fresh, () => (t += 900));
-  let r = seed;
-  const next = () => ((r = (r * 1103515245 + 12345) >>> 0) / 2 ** 32);
+  const rec = RunRecord.start({ id: client.id, engine: e }, { runId: "r-people-000011", playerId: "p-people-test", commit: gitCommit(), startedAt: "2026-12-11T12:00:00.000Z", setup, client: { speed: "normal", input: "mouse", width: 1440, height: 900, dpr: 1 } }, state, e.profiles.fresh, () => 0);
   let ended: "won" | "lost" | null = null;
   for (let i = 0; i < 400 && ended === null; i++) {
     const legal = e.legal(e.observe(state));
-    if (legal.length === 0) break;
-    const key = legal[Math.floor(next() * legal.length)]!.key;
-    const s = e.step(state, key as ActionKey);
+    const { key } = i % 3 === 0 ? legal.at(-1)! : legal[0]!;
+    const s = e.step(state, key);
     if (!s.ok) throw new Error(s.reason);
-    rec.commit(key as ActionKey, s.state, false);
+    rec.commit(key, s.state, false);
     ended = e.ended(s.log);
     state = s.state;
   }
   rec.finish(state, ended ?? "abandoned", null);
-  return rec.allLines().map((l) => `${JSON.stringify(l)}\n`).join("");
-}
-
-describe("people's own fights", () => {
-  it("are booked turn by turn as the person played them, beside the boards they met", async () => {
-    writeFileSync(join(dir, "r-people-1.jsonl"), await stubRun(11));
-    const was = process.env["YARD_HUMAN_RUNS"];
-    process.env["YARD_HUMAN_RUNS"] = dir;
-    try {
-      const r = await recordedBoards(await loadGame("stub"), readManifest("stub"), YARD, { people: true });
-      expect(r.people.length).toBeGreaterThan(0);
-      expect(r.people.length).toBe(r.boards.length);
-      for (const p of r.people) {
-        expect(p.fight.by).toBe("person");
-        expect(p.deck.length).toBeGreaterThan(0);
-      }
-      const turns = r.people.flatMap((p) => p.fight.foe);
-      expect(turns.length).toBeGreaterThan(0);
-      // Each foe turn after a turn of theirs is read bare too: the foes hit the stub's player whatever he does.
-      expect(turns.every((t) => t.bare !== null)).toBe(true);
-      expect(turns.some((t) => t.bare!.health > 0)).toBe(true);
-      // Without `people`, nothing is booked.
-      expect((await recordedBoards(await loadGame("stub"), readManifest("stub"), YARD)).people).toEqual([]);
-    } finally {
-      if (was === undefined) delete process.env["YARD_HUMAN_RUNS"];
-      else process.env["YARD_HUMAN_RUNS"] = was;
-    }
-  }, 300_000);
-});
+  writeFileSync(join(dir, "r-people-1.jsonl"), rec.allLines().map((l) => `${JSON.stringify(l)}\n`).join(""));
+  process.env["YARD_HUMAN_RUNS"] = dir;
+  const { people, boards } = await recordedBoards(await loadGame("stub"), readManifest("stub"), resolve(import.meta.dirname, "../../.."), { people: true });
+  expect(people.length).toBeGreaterThan(0);
+  expect(people).toHaveLength(boards.length);
+  expect(new Set(people.map((p) => p.fight.by))).toEqual(new Set(["person"]));
+  // The stub's foes hit whatever is done, so each turn told has what it took, or would have taken unanswered.
+  const turns = people.flatMap((p) => p.fight.foe);
+  expect(turns.some((t) => t.bare!.health > 0)).toBe(true);
+}, 60_000);

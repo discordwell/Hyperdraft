@@ -220,6 +220,8 @@ export class Store<G extends GameShape> {
   /** The introduction that was opened last: the page it stands on may be drawn on after it is closed, until the next one can come (app/turn.ts). */
   introduced: Intro | null = null;
   private introAt = 0;
+  /** The screen of it he was on as the script came, which stands there as it did before (app/early-story.ts); null for none. */
+  introHad: number | null = null;
   /** The lesson on the page (GameClient.boards), what its last try came to, and whether it goes back to a run; or null. */
   private board: OnBoards | null = null;
   private status: string | null = null;
@@ -1633,13 +1635,14 @@ export class Store<G extends GameShape> {
    * `intro`), at its screen `at` (from 0, held to the screens it has); nothing for a game with none. Read before a run, what
    * the story has shown since follows it (GameClient.storySince).
    */
-  openIntro(at = 0): void {
+  openIntro(at = 0, had = false): void {
     const first = this.game.words.intro;
     if (first === undefined) return;
     const since = this.screen !== "game" ? (this.game.storySince?.(this.modelNow()) ?? []) : [];
     const intro: Intro = first.screens === undefined || since.length === 0 ? first : { ...first, screens: [...first.screens, ...since] };
     this.intro = this.introduced = intro;
     this.introAt = Math.max(0, Math.min(introScreens(intro).length - 1, Math.floor(at)));
+    this.introHad = had ? this.introAt : null;
     this.emit();
   }
 

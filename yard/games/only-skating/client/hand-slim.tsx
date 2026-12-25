@@ -174,6 +174,7 @@ export function SlimFace(props: Slim) {
       data-upgraded={f.upgraded ? "true" : undefined}
       data-tier={f.tier}
       data-selected={props.selected === true ? "true" : undefined}
+      data-flying={flying ? "" : undefined}
       onPointerDown={props.onPointerDown}
       {...oneLine(line, { position: "relative", width: w, height: h, color: "var(--on-card)", ...(props.onPointerDown === undefined ? {} : { touchAction: "none" }), ...props.style, ...(flying ? { visibility: "hidden" } : {}) })}
     >

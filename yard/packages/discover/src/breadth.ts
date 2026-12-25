@@ -97,7 +97,7 @@ const sdOf = (xs: readonly number[]): number => {
 export const spreadOf = (readings: readonly (readonly number[])[]): number => median(readings.filter((d) => d.length >= 2).map(sdOf));
 
 /** The interval an arm is settled on: its differences' t interval, its spread at least the prior's with its own (PRIOR_RUNS). */
-export function settleEst(ds: readonly number[], spread: number): Est {
+function settleEst(ds: readonly number[], spread: number): Est {
   const n = ds.length;
   if (n === 0) return { mean: 0, se: Infinity, lo: -Infinity, hi: Infinity, n: 0 };
   const mean = ds.reduce((a, b) => a + b, 0) / n;
@@ -148,7 +148,7 @@ export type BudgetRead = {
   readonly passes: number;
   /**
    * Every arm settled; every arm not settled at the full sample; the budget spent with arms below it; or, written
-   * inside a pass (every `writeEvery`), still running.
+   * inside a pass (every WRITE_EVERY), still running.
    */
   readonly ended: "settled" | "full" | "budget" | "running";
   readonly first: number;
@@ -261,17 +261,16 @@ export type SampleIn<K extends ChunkKind = "census"> = {
   /** Each new arm kept from the measure's earlier result, or started empty. */
   readonly stand: (wants: readonly Want[]) => Promise<readonly Stood[]>;
   readonly budget: MeasureBudget | null;
-  /** Told the arms after every pass, every `writeEvery` inside one, and once at the end with how the passes ended. */
+  /** Told the arms after every pass, every WRITE_EVERY inside one, and once at the end with how the passes ended. */
   readonly onPass?: (arms: readonly Sampled[], read: BudgetRead) => void;
-  /**
-   * Milliseconds between writes inside a pass (default WRITE_EVERY): delve's first pass is 196 chunks of three minutes
-   * each on the second machine, and a start stopped inside it is read as far as it went.
-   */
-  readonly writeEvery?: number;
   readonly log: (line: string) => void;
 };
 
-export const WRITE_EVERY = 120_000;
+/**
+ * Milliseconds between writes inside a pass: delve's first pass is 196 chunks of three minutes each on the second
+ * machine, and a start stopped inside it is read as far as it went.
+ */
+const WRITE_EVERY = 120_000;
 
 type Slot = { readonly want: Want; runs: CensusRun[]; agg: ArmAgg; readonly widen: boolean; readonly stood: Stood; order: number; live: boolean };
 
@@ -419,7 +418,7 @@ export async function sampleArms<K extends ChunkKind = "census">(x: SampleIn<K>)
         s.agg = mergeAgg(s.agg, next.agg);
         gained++;
       }
-      if (x.onPass !== undefined && Date.now() - wrote >= (x.writeEvery ?? WRITE_EVERY)) {
+      if (x.onPass !== undefined && Date.now() - wrote >= WRITE_EVERY) {
         wrote = Date.now();
         const o = out(true);
         x.onPass(o.arms, o.read);

@@ -483,6 +483,22 @@ the story over on the page he is on, and nothing on it moves.
 - `comesIn: true` has a run's first fight come in as any later one does, its foes and then its cards, from how the engine
   says the run came to it (`Engine.begins`): behind the introduction or the Tutorial. Absent: they stand there.
 
+## What holds a page still
+
+A graphics card can hold a page for seconds, and no machine here has one. On the owner's Mac no picture came for 2.3 seconds
+after the press on HARD (2026-12-25). The shell does its part by itself; a game that paints on its own has to mind the first.
+
+- Pixels read back from a canvas: `getImageData`, or a canvas drawn into another that is read. The page waits until the card has
+  done all it was given. A canvas made with `getContext("2d", { willReadFrequently: true })` is painted in the page's own memory
+  and waits for nothing (`keepPainted(canvas, paint, true)`).
+- A page painted for the first time. The browser makes a small program for each way a thing is painted, some forty for a fight's
+  page, and paints nothing else meanwhile. Under a story that covers it the page comes strip by strip (`src/app/Under.tsx`).
+- The first audio context. Chrome asks the machine for its sound then. The shell has it asked before the first press (`src/audio/awake.ts`).
+
+To see it here, start Chromium with `--enable-gpu-rasterization --ignore-gpu-blocklist --use-gl=angle --use-angle=swiftshader`, so
+that it paints as with a card, and write down the time between two animation frames after a press. A trace with `gpu` and
+`devtools.timeline` in it names the call that waits.
+
 ## Looking at a page
 
 `index.html?hooks=1&motion=off` gives `window.__yard`: `frames()` lists every page the game can be put on, `loadSave` and `place`

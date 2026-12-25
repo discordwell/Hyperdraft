@@ -41,8 +41,8 @@ export type Touches = (fn: (what: Touch, on: Touched) => void, store: Pick<Store
 /** Whether a replay plays on the page: none does under a drawer, where it waits. */
 const playing = (s: Pick<ShellState, "busy" | "drawer">): boolean => s.busy && s.drawer === null;
 
-/** The window's page. */
-export const pageTouched: Touches = (fn, store) => void watchTouch(document, drags, () => playing(store.getSnapshot().shell), () => store.getSnapshot().shell.revision, fn);
+/** The window's page. `ours`: whether what he presses there now is the script's page; before that stands his presses have been heard already (app/early-sound.ts), or are silent. */
+export const pageTouched = (ours: () => boolean): Touches => (fn, store) => void watchTouch(document, drags, () => !ours() || playing(store.getSnapshot().shell), () => store.getSnapshot().shell.revision, fn);
 
 /** A far sound whose time came while something else was heard is asked for again after so long, in ms. */
 const QUIET = 1000;

@@ -8,6 +8,7 @@ import { noir } from "@yard/content-noir";
 import { describeEnemy, describePattern, foeHealth, foeOrder, healthMet, movesAhead, pickOdds, sameOnHard, traitLines } from "../src/behaviour.ts";
 import type { Called } from "../src/behaviour.ts";
 import { describeWaves, foesOf } from "../src/cases.ts";
+import { calledIn } from "../src/made/called.ts";
 import { foesSaid } from "../src/plan/words.ts";
 import { foeMoves, moveDoes } from "../src/said.ts";
 import { foe, idOf, met, move, pattern, says, some } from "./patterns.ts";
@@ -120,4 +121,14 @@ it("names a fight's foes in a line with their health, those who come later and t
   expect(line({ enemies: [slot(one!)], hardWaves: later })).toMatch(new RegExp(` On Hard, on turn 2, .*: ${two!.name} \\(${hard}\\)\\.$`));
   expect(describeWaves(noir, { ...room, hardWaves: later })).toEqual([expect.stringMatching(/^On Hard, /)]);
   expect(foesOf(noir, room, (id) => (id === two!.id ? "160" : null))[0]!.foes[1], "as the game's module sets it").toMatchObject({ health: "160" });
+});
+
+// Skate, 2026-12-25: in seven rooms of Only Skating the next lot comes on Hard while one still stands, and their pages said
+// "once nobody else is standing".
+it("says when the next lot comes as the game does, by the setting", () => {
+  const room = Object.values(noir.content.cases).find((k) => k.waves.length > 0 && k.waves[0]!.turn === null)!, soon = "as soon as only one still stands";
+  const tells = (on: string) => (_: string, d: string) => (d === on ? soon : null);
+  const said = (on: string) => [describeWaves(noir, room, tells(on))[0], calledIn(noir, room, new Set(), new Set(), tells(on)).map((x) => x.when).join(" ")];
+  expect(said("hard")).toEqual([expect.stringMatching(/^When the room is cleared .*; on Hard as soon as only one/), expect.stringMatching(/nobody else is standing, on Hard as soon as only one/)]);
+  expect(said("regular")).toEqual([expect.stringMatching(/^As soon as only one/), expect.stringMatching(/as soon as only one still stands, on Hard once nobody/i)]);
 });
