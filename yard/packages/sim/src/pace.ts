@@ -16,7 +16,7 @@ import { madeBigger } from "./bigger.ts";
 export type Pace = { readonly cards: number; readonly gone: number; readonly raises: number };
 
 /** A run that goes on for so many steps is broken off. */
-const RUNS = 3, STEPS = 5000, SMALL = { health: 0.1, blows: 0.1 };
+const RUNS = 2, STEPS = 5000, SMALL = { health: 0.1, blows: 0.1 };
 const PACE = mixString("pace");
 const known = new WeakMap<Game, Map<Difficulty, readonly Pace[]>>();
 

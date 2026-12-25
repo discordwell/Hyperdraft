@@ -21,7 +21,7 @@ export type WeighDraftNumbers = {
   readonly worth: WorthNumbers;
   /** So many answers to a question are fought out, those that read best, the player's own among them. */
   readonly many: number;
-  /** What one point of the reading, an ordinary card, is as a share of full health a fight. */
+  /** What one point of the reading, an ordinary card, is as a share of full health a fight: 0.053 at the same ten rewards (worth.ts `guess`). */
   readonly point: number;
   /** The most fights for which card to take, to buy or to put out; and for which one to make better, where the answers lie closer and come up again, and several like it are made better at once. */
   readonly cards: Question;

@@ -346,7 +346,7 @@ async function cmdWeigh(a: Args, p: Played): Promise<void> {
     out("No answer on this screen changes the deck or the relics.");
     return;
   }
-  out(`Nothing has changed. Each answer fought the same fights with the same luck, from full health: what a rest, money or anything else outside a fight is worth is not in it, nor what two answers would do together. ${by === undefined ? "They are the fights that can still come" : `They are ${foughtBy(game, by)}`}:`);
+  out(`Nothing has changed. Each answer fought the same fights with the same luck, from full health: what a rest, money or anything else outside a fight is worth is not in it, nor what two answers would do together. ${by === undefined ? "They are the fights that can still come" : `They are ${foughtBy(game, by)}`}. All but the plain ones were fought with the cards a run gets until then, by foes just as strong as this deck can match: so it says who is ahead, and not how such a fight will end:`);
   for (const l of tellWeighed(tried, (key) => named.find((n) => n.legal.key === key)?.name ?? key)) out(`  ${l}`);
 }
 

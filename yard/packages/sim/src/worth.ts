@@ -168,7 +168,7 @@ export type WorthNumbers = {
   readonly least: number;
   /** An answer this many standard errors behind the best one fights no more. */
   readonly behind: number;
-  /** How many bouts what was guessed of an answer beforehand counts for. */
+  /** How many bouts what was guessed of an answer beforehand counts for. At ten rewards of Delve! four tenths of what 24 bouts said was true, which makes it 30. */
   readonly guess: number;
   /** So much of what an earlier question said of the same change still holds at the next one, for the deck is another by then. */
   readonly holds: number;
@@ -181,7 +181,7 @@ export const WORTH: WorthNumbers = {
   pilot: { beam: 4, maxNodes: 40, chanceSamples: 0, probes: false, habitSamples: 1, maxSteps: 2000 },
   least: 3,
   behind: 1.5,
-  guess: 15,
+  guess: 30,
   holds: 0.7,
   tiers: { normal: 0, elite: 1, boss: 2 },
   acts: [1, 1, 0.7],
