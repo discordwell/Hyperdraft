@@ -168,14 +168,13 @@ export async function opened(page: Page, query = FLAT): Promise<void> {
 /**
  * Loads the scripted frames' fights at rest, one after another, until `found` says one is the one wanted; its controls take
  * a press by then. Those with a tag that begins with `first` come before the others. `never` says of a fight without it
- * that no other will have it either, and ends the search. A game may script a hundred, each drawn in seconds on a slow machine:
- * a dozen are looked at.
+ * that no other will have it either, and ends the search. A game may script a hundred: forty are looked at.
  */
 export async function fightWhere<T>(page: Page, found: () => T | null, never?: () => boolean, first?: string): Promise<T> {
   const saves = await page.evaluate((first) => {
     const fights = (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene|staging)/.test(t)));
     const wanted = (f: (typeof fights)[number]) => first !== undefined && f.tags.some((t) => t.startsWith(first));
-    return [...fights.filter(wanted), ...fights.filter((f) => !wanted(f))].slice(0, 12).map((f) => f.save);
+    return [...fights.filter(wanted), ...fights.filter((f) => !wanted(f))].slice(0, 40).map((f) => f.save);
   }, first);
   for (const save of saves) {
     await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);

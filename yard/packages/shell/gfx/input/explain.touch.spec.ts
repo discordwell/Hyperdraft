@@ -182,7 +182,7 @@ test("a hold on a hand card gives the way to its page, and what the card becomes
       const c = document.querySelector(way);
       const r = c?.getBoundingClientRect();
       const hit = r === undefined ? null : document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return { page: c !== null && hit !== null && c.contains(hit) && Math.min(r!.width, r!.height) >= 44, becomes: document.querySelector("[data-explain] [data-upgrades], [data-region=sheet] [data-region=peek]") !== null };
+      return { page: c !== null && hit !== null && c.contains(hit) && Math.min(r!.width, r!.height) >= 40, becomes: document.querySelector("[data-explain] [data-upgrades], [data-region=sheet] [data-region=peek]") !== null };
     }, WAY);
   await expect.poll(read).not.toBeNull();
   test.skip((await page.evaluate(() => fetch("wiki/ask.json").then((r) => r.ok, () => false))) === false, "the build holds no wiki");

@@ -57,7 +57,7 @@ async function clickToPage(page: Page, t: Term): Promise<void> {
     return;
   }
   await page.mouse.click(t.x, t.y, { button: "right" });
-  await expect.poll(() => page.evaluate(() => document.querySelector('#yard-tip[data-pinned="true"] [data-explain-card]') !== null), { message: "a right click on a term in a card holds the card's explanation" }).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.querySelector('#yard-tip[data-pinned="true"][data-explain-page^="c:"]') !== null), { message: "a right click on a term in a card holds the card's explanation" }).toBe(true);
   // The first in sight: a skin may leave out the card's own sentence, where the card stands drawn beside it.
   const word = await page.evaluate((id) => {
     const r = [...document.querySelectorAll(`#yard-tip[data-pinned="true"] [data-in-page="t:${id}"]`)].find((e) => e.getClientRects().length > 0)!.getBoundingClientRect();
@@ -76,6 +76,8 @@ test("a term rested on opens its popout, and a click opens its page over the fig
     await page.mouse.click(t.x, t.y);
     await page.waitForTimeout(300);
     expect([await wikiOpen(page), await moment(page)]).toEqual([null, before]);
+    // The card is up now, and the other button would lay it back.
+    await page.keyboard.press("Escape");
   }
   for (const shut of [() => page.keyboard.press("Escape"), () => page.click(SHUTS_WIKI)]) {
     await page.mouse.move(t.x - 3, t.y);
@@ -90,7 +92,8 @@ test("a term rested on opens its popout, and a click opens its page over the fig
 
 /** A foe or a relic in sight on the fight that a click does nothing else to, at its centre. */
 const thingInSight = (): (Point & { readonly id: string }) | null => {
-  const ACTS = "button, a[href], [role=button], [data-card]";
+  // Where a card picked up waits for a place, or a game wants no page over its fight, the clicks are the room's (ui/Tip.tsx `TAKES_CLICKS`).
+  const ACTS = 'button, a[href], [role=button], [data-card], [data-tip-acts="true"], [data-takes-clicks]';
   for (const el of document.querySelectorAll<HTMLElement>('[data-thing^="e:"], [data-thing^="r:"]')) {
     const r = el.getBoundingClientRect();
     const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
