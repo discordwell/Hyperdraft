@@ -688,6 +688,8 @@ export type EnemySlot = {
   readonly hardOpensWith?: readonly ActionId[];
   /** The health he has in this room, where it isn't his kind's (only-skating, 2026-12-23: a Bailiff who comes for nobody's debt). */
   readonly hp?: number;
+  /** On Hard, that in place of `hp` (Santa Claude, 2026-12-25); absent, the same on both. */
+  readonly hardHp?: number;
   /**
    * On Hard, a move of his kind he makes once before he begins his order: one of the first wave is at it as you walk in,
    * on turn 1, where nobody swings (Tuning.firstInWait), and one who comes in later comes to make it. For a move that is no swing.

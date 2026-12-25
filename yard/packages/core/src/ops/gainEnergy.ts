@@ -15,7 +15,7 @@ export const gainEnergy: OpModule<"gainEnergy"> = {
   },
   text({ n }, tc) {
     if (typeof n === "number") return `${n < 0 ? "lose" : "gain"} ${energySaid(tc.game, Math.abs(n))}`;
-    if (!paysGold(tc.game)) return words("gain", quantity(tc, n, () => "energy"));
+    if (!paysGold(tc.game)) return words("gain", quantity(tc, n, () => wordsOf(tc.game).energy ?? "energy"));
     const w = wordsOf(tc.game), point = pointOf(tc.game), dollars = w.sums === "dollars";
     const said = quantity(tc, { ...n, base: n.base * point, per: n.per * point }, () => (dollars ? "" : moneyWord(w)));
     return words("gain", dollars ? said.replace(/^(?=\d)|(?<=plus )(?=\d)/g, "$$") : said);

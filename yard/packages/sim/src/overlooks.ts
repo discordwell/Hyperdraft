@@ -22,7 +22,8 @@
 //       for lies there alone, and nobody ends a turn on that without a look. While another is left it does not look again:
 //       it has thought of that one and let it be. A button is not looked for so
 //   when ending its turn would be its death: whoever adds up what is coming and finds he is dead looks at everything again
-//   when a choice on the screen names the card
+//   when a choice on the screen names the card; and while any choice of cards is open the hand is left as it is, for the
+//       choice may be of the discard pile
 //   when the game refuses what it planned
 //
 // The draw is keyed by the public fingerprint of the turn's first screen (model.ts `publicKey`), so the same start plays the
@@ -201,7 +202,8 @@ export class Overlooks implements Bot {
 
   /** What the player does that plans without these things. */
   private planned(obs: Observation, model: PublicModel, turn: number, things: readonly Thing[]): Decision {
-    const cards = new Set(things.flatMap((t) => (t.thing === "card" ? [t.card] : [])));
+    const choosing = obs.legal.some(({ action }) => action.t === "chooseCard");
+    const cards = new Set(things.flatMap((t) => (t.thing === "card" && !choosing ? [t.card] : [])));
     const others = things.filter((t) => t.thing !== "card");
     const buttons = new Set(others.flatMap((t) => (t.thing === "button" ? [t.button] : [])));
     const legal = obs.legal.filter(({ action: a }) => !((a.t === "play" || a.t === "answer") && a.card !== null && cards.has(a.card)) && !(a.t === "mech" && buttons.has(buttonOf(buttonKey(a)))));

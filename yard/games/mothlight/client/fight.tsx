@@ -268,7 +268,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const lock = lockOn(m, h.uid), took = takenBy(ending, h.uid);
     return { uid: h.uid, face: faceOf(h), aims: aims(ways), ...(lock === null && took === null ? {} : { over: (seen: number) => <><Lock on={lock} size={40} seen={seen} /><Marked by={took} size={30} seen={seen} /></> }), ways, says: costSays(h.cost, ways, enc), ...(choice !== null ? { answer } : ways.length > 0 ? {} : h.waits && h.playable ? { waits: true } : { tip: whyNot(m, h) }) };
   });
-  const lost = cards.length > 0 && lostToDark(enc, wickOf(enc)), laid = cards.length + (lost ? 1 : 0), card = handLay(l.window.h, laid), spots = onSwell(layHand(laid, l.hand.w, card));
+  const laidAs = (n: number) => { const card = handLay(l.window.h, n); return { card, spots: layHand(n, l.hand.w, card) }; };
+  // The empty place of a card lost to the dark is there where all the others keep their words beside it: of nine cards in a small window it left only the names (2026-12-25).
+  const missing = cards.length > 0 && lostToDark(enc, wickOf(enc)) ? laidAs(cards.length + 1) : null, lost = missing?.spots[0]!.narrow === false, { card, spots: flat } = lost ? missing! : laidAs(cards.length), spots = onSwell(flat);
   const stands = standsOf(held.hand, spots, l.hand), lamp = { x: hero.feet.x + hero.height * 0.42, y: hero.feet.y - hero.height * 0.36 }, clear = clearOf(hero, enemies.map((e) => placed(enemyId(e.uid))));
   const places = enemies.map((e) => {
     const f = placed(enemyId(e.uid));
