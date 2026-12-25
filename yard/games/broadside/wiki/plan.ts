@@ -2,7 +2,7 @@
 // chance of having met a thing by any point of a way. Read from the run's one table (play/run/table.mjs), from what the
 // fights bring to a run (play/grid/shadow/rules.mjs `ROAD`) and from the maps the run really deals; no number is typed here.
 // `deal` deals a run along a way by the run's own rules (play/run/road.mjs), with fights that are won as they begin.
-// test/plan.test.ts holds the two together. Every number is Regular's, as the page wants it, and `hard` says what is other.
+// Every number is Regular's, as the page wants it, and `hard` says what is other.
 
 import type { Deal, Dealt } from "../../../packages/wiki/src/plan/held.ts";
 import type { Act, Count, Draw, Foes, Offer, Pool, RunPlan, Stop, StopId, Thing, Who } from "../../../packages/wiki/src/plan/plan.ts";
@@ -107,7 +107,7 @@ function fightsOf(act: number): readonly Who[] {
       const [now, then] = [all.filter(([turn]) => turn === 0), all.filter(([turn]) => turn > 0)].map((l) => foesIn(l.map(([, k]) => k))) as [Foes["foes"], Foes["foes"]];
       return [{ ...(when === undefined ? {} : { when }), foes: now }, ...(then.length === 0 ? [] : [{ when: "Then", foes: then }])];
     };
-    const rest = F.kinds[trade]!.flatMap((id, i) => said(id, i > 0 ? "Or" : opens === undefined ? undefined : "Further on"));
+    const rest = F.kinds[trade]!.flatMap((id, i) => [...said(id, i > 0 ? "Or" : opens === undefined ? undefined : "Further on"), ...(ROAD.harder[id] === undefined ? [] : said(ROAD.harder[id], "On Hard"))]);
     return { name: ROAD.trades[trade]!, chance, foes: [...(opens === undefined ? [] : said(opens, "At the first stop")), ...rest], offers: [cardOffer(trade, act)] };
   });
 }
@@ -292,7 +292,7 @@ function along(s: Run, way: readonly StopId[], pick: (below: number) => number):
   return { ...s, chart: { ...s.chart, rows: rows.map((row, r) => [lane[r]!, ...row]), cross: s.chart.cross.map((c) => [0, ...c.map(() => 0)]) } };
 }
 
-export const deal: Deal = (n, route, pick) => {
+const deal: Deal = (n, route, pick) => {
   const out: Dealt[] = [];
   let s = R.start(n + 1, "regular");
   const cards = (ids: readonly (string | null | undefined)[]): string[] => ids.flatMap((id) => (id == null ? [] : [cardId(id)]));

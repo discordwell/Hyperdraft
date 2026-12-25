@@ -15,7 +15,7 @@ import { holdsOne } from "../mechanics/cage/deals.ts";
 import { asksAt, keptFromSwap, swapsAt } from "../mechanics/cage/index.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
 import { stampedeNow } from "../mechanics/cage/ops/crowd.ts";
-import { fieldAhead, fieldNow } from "../mechanics/cage/field.ts";
+import { fieldAhead, fieldStands } from "../mechanics/cage/field.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { doorsAhead, hearDoors } from "../mechanics/cage/gate.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
@@ -109,6 +109,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   // What hits him before they move is his to lose too: the Fox Breacher's ram as the door shuts (mechanics/cage/foes; 2026-12-22).
   const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
   const tramples = said(mech, CAGE, "crowd:tramples")[0];
+  const stuns = tramples !== undefined || said(mech, CAGE, "stunned").length > 0;
   const dare = { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") };
   // As asked, 2026-12-24: a dare this press loses is in its price also where the same door clears the room, whose plan ends before the forfeit lands.
   const later = dare.owed.reduce((a, n) => a + n, 0);
@@ -121,10 +122,10 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     takes,
     hype: hypeAt(game, state, payload),
     ...(tramples === undefined ? {} : { tramples }),
+    ...(stuns ? { stuns: true as const } : {}),
     ...(payload === "hold" && cage.door.foot === true ? { footOut: true as const } : {}),
     costs: Math.max(0, p.lost) + later,
     ...(later === 0 ? {} : { later }),
-    ...(payload === "enter" && p.lost < 0 ? { heals: -p.lost } : {}),
     caught: does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [],
     out: does === "burst" ? inside : [],
     walksIn: inside.filter((uid) => !now.includes(uid)),
@@ -139,7 +140,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     ...sinksIn(mech, cage),
     endsRun: p.falls,
     // Whoever is not in the cage as this end is pressed.
-    ...((does === "open" || tramples !== undefined) && cage.things.every((x) => x.inCage || inside.includes(x.uid)) ? { still: true as const } : {}),
+    ...((does === "open" || stuns) && cage.things.every((x) => x.inCage || inside.includes(x.uid)) ? { still: true as const } : {}),
     dare,
     ...(cage.oneHand === undefined ? {} : { oneHand: { walks: cage.oneHand.walks && does === "none", pays: cage.oneHand.rungs.filter((r) => r.now === "got" || (r.now === "held" && does === "shut")) } }),
   };
@@ -494,8 +495,9 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
   const wasIn = new Set(cageStateOf(state)?.inCage ?? []);
   const asIs = observeMech(encSim({ game, state, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined;
   const seen = asIs === undefined ? undefined : shotsAhead(asIs, now.signs);
-  const asks = cageStateOf(state)?.foes !== undefined || fieldNow(encSim({ game, state, log: createLog(false) })) !== null;
+  const asks = cageStateOf(state)?.foes !== undefined || fieldStands(encSim({ game, state, log: createLog(false) }));
   const steps = Object.values(cageStateOf(state)?.foes ?? {}).some((f) => f.away !== undefined);
+  const fight = state.screen.screen === "encounter" ? state.screen.enc.key : null;
   const lies = onHand(daresIn(observe(game, state)));
   /** What a sign draws of a move: its words' reasons (`byThen`) change with no number of it changing. */
   const drawn = (i: EnemyView["intent"]): string => JSON.stringify(i, (k, v: unknown) => (k === "byThen" || k === "text" ? undefined : v));
@@ -510,7 +512,8 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     // Whoever comes a step nearer with each card is a step nearer once the card is done, its choice made too.
     const end = !steps ? null : r.state.screen.screen === "encounter" && r.state.screen.enc.pending !== null ? chosen(game, r) : r;
     const strikes = end === null ? null : strikeIn(end.events);
-    if (r.state.screen.screen !== "encounter") {
+    // Another fight has begun where the card won this one and it leads on to it (SCP-3125 shut in by a card).
+    if (r.state.screen.screen !== "encounter" || r.state.screen.enc.key !== fight) {
       // A last step that ends the run is said before it is taken: the fight as it stands, and the blow.
       const ends = strikes !== null && r.state.run.hp <= 0 ? { hp: 0, strikes } : null;
       if (ends !== null && seen !== undefined) out[l.key as string] = { ...numbersOf(state, seen, now), ...ends, runsIn: [], shutsIn: [], does: signsIn(r.events), takes: 0, things: Object.fromEntries(seen.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage }])) };

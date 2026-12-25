@@ -1354,12 +1354,19 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does the dog attack the turn I shut the other one in?"],
     },
   ],
-  "e:beast_a3_door": [
+  "e:beast_a3_scp_3125": [
     {
-      id: "door-lost",
-      q: "If I lose behind the open door, did I still win?",
-      a: "No. Go in and lose there, and the whole run is lost. Walk away from the door, and the run is won.",
-      also: ["Is the run won if I lose after the last boss?", "Do I lose the run if I walk away from the door?"],
+      id: "went-on-lost",
+      q: "If I go on with Ruth and lose, did I still win?",
+      a: "No. The whole run is lost then. Take the W after the Doorman, and the run is won.",
+      also: ["Is the run won if I lose after the last boss?", "Do I lose the run if I don't go on?"],
+    },
+    {
+      // 2026-12-25, as asked: she says that she is coming, and stands there a fight later.
+      id: "where-is-ruth",
+      q: "Ruth said she was coming. Where is she?",
+      a: "Behind you. The airlock lets one person through at a time, and you went first.",
+      also: ["Why is Ruth not in the first fight with SCP-3125?", "When does Ruth come in?"],
     },
   ],
 

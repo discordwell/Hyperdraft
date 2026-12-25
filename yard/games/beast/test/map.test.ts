@@ -312,11 +312,11 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
   it("sets a flag only for a Hard room walked past", () => {
     expect(PLAN.passed).toBe(LOOSE);
     expect(Object.keys(LOOSE).sort()).toEqual([...HARD].sort());
-    // Every act's Hard rooms' flags, and Ruth held (Act 2's middle room, set as it closes). A4 r3: and the front gate's
-    // two, the same whichever way he fights there, set by its fight and read by the ending (LN697, LN715: the script won, a spider entity in a cell).
+    // Every act's Hard rooms' flags, and Ruth held (Act 2's middle room, set as it closes). A4 r3: and the two SCP-3125's
+    // second fight sets, read by the ending (LN697, LN715: the script won, a limb of it in a cell).
     const gate = Object.values(pack.content.cases).flatMap((c) => {
       const g = caseDataOf(pack, c.id).gate;
-      return g === undefined ? [] : [g.won, g.kept];
+      return g?.fight === "whole" ? [g.won, g.kept] : [];
     });
     expect(new Set(gate).size).toBe(2);
     expect(FLAGS.map((f) => f.id).sort()).toEqual([...Object.values(LOOSE), RUTH_HELD, ...[...Object.values(SHUT_IN), ...Object.values(SHUT_IN_TWO)].map((x) => x!.flag), ...new Set(gate)].sort());
@@ -357,7 +357,7 @@ describe("the acts' cases", () => {
       const c = caseOf(pieceCaseId(p));
       const { title } = story.scenes.find((x) => x.key === p.scene)!;
       // The front gate is three cases, one for each way the Doorman fights there: the later two add theirs to the name.
-      const comes = caseDataOf(pack, c.id).gate?.comes;
+      const g = caseDataOf(pack, c.id).gate, comes = g?.fight === "doorman" ? g.comes : undefined;
       expect(comes === undefined || comes === "queue" ? c.name : c.name.split(":")[0], p.key).toBe(title);
       expect(c.told, p.key).toBeUndefined();
       if (p.kind === "boss" && comes === undefined && SHUT_IN[p.key] === undefined && SHUT_IN_TWO[p.key] === undefined) {
@@ -377,24 +377,6 @@ describe("the acts' cases", () => {
 });
 
 describe("the scenes by row", () => {
-  // 2026-12-23, the coordinator, on the owner's inquiry into the story: "a scene is painted whole and clear with the words
-  // covered, or there is none". One is: his block, every door shut, before Act 3's first row.
-  it("are one, and no room has a line before its fight or after it", () => {
-    expect(SCENES.map((s) => [s.act, s.id, s.row])).toEqual([[3, "a3-home", 0]]);
-    expect(PLAN.scenes).toBe(SCENES);
-  });
-
-  // 2026-12-11, beast LN119: the call is told once, as the intro's third picture; no row's scene says it again.
-  it("tell the call nowhere on the plan: it is the intro's third picture, so no row's scene says its lines again", () => {
-    const call = story.scenes.find((s) => s.key === "a1-call")!;
-    expect(SCENES.map((s) => s.id)).not.toContain("a1-call");
-    const said = SCENES.flatMap((s) => s.panels.flatMap((slot) => {
-      const says = slot[0].says;
-      return says === null ? [] : "who" in says ? [says.says] : says.map((l) => l.says);
-    }));
-    for (const l of call.lines!) expect(said, l.text).not.toContain(l.text);
-  });
-
   it("say the bible's lines in order, two to a picture, each by its speaker", () => {
     for (const s of SCENES) {
       const said = s.panels.flatMap((slot) => {

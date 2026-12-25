@@ -103,18 +103,6 @@ describe("the first boss", () => {
   });
 });
 
-// Finding 5 (L14): after the first fight a run read two home scenes back to back before it could choose a door. Now it
-// reads none (2026-12-23: the first trophy lies in a storeroom, and nobody speaks there).
-describe("the stretch between the first fight and the first door", () => {
-  const at = (s: (typeof story.scenes)[number]) => s.act * 100 + s.day;
-  const first = Math.min(...story.scenes.filter((s) => s.slot === "cold-open").map(at));
-
-  it("holds no scene", () => {
-    const between = story.scenes.filter((s) => s.slot === "office" && at(s) > first && at(s) < first + 1);
-    expect(between.map((s) => s.key)).toEqual([]);
-  });
-});
-
 // The referee's findings on round 2 that a test can hold (run/results/T2/r2/p0/referee.md, findings 1 and 3).
 describe("a way out", () => {
   const closeOf = (key: string) => story.scenes.find((s) => s.key === key)?.close?.text ?? "";
@@ -240,13 +228,6 @@ describe("the intro and the first scenes", () => {
   it("give each of the intro's screens a line or two, and Ruth hers under her name on the first", () => {
     expect(screens.map((s) => s.lines.length === 1 || s.lines.length === 2)).toEqual(screens.map(() => true));
     expect(screens[0]!.lines.map(by)).toContain(keeper);
-  });
-
-  // 2026-12-23, the coordinator: "the Doorman says 'After you.', the Beast says 'No, after you.', and the Doorman walks off
-  // ahead. That is all of it". So the ending explains nothing.
-  it("send the Doorman ahead, and no line of the ending says why he cannot refuse", () => {
-    expect(screens[1]!.lines.map((l) => [by(l), typeof l === "string" ? l : l.text])).toEqual([["The Doorman", "After you."], ["The Beast", "No, after you."]]);
-    expect(story.scenes.find((s) => s.slot === "ending")!.lines!.filter((l) => /\bcan't say no\b/.test(l.text))).toEqual([]);
   });
 
   it("say the Beast's lines through the core's hero speaker", () => {

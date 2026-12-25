@@ -352,7 +352,7 @@ export const PROOFS: Proofs = {
   // ---- the things of the last act ----------------------------------------------------------------------------------------
   "doorman-unlocks": {
     says: "fact",
-    shows: "In each of the three ways he comes, the first form shut in, by the turn's door and by A Hundred Days, and a second stands there. That one shut in, he comes no more: the open door stands alone.",
+    shows: "In each of the three ways he comes, the first form shut in, by the turn's door and by A Hundred Days, and a second stands there. That one shut in, he comes no more, and the fight is won.",
     run: () => {
       const doorman = (enemy: string): boolean => /gate_(?:one|two|chains|fire)$/.test(enemy);
       const there = (s: GameState): string[] => inFight(s).enemies.map((e) => e.enemy as string);
@@ -364,24 +364,35 @@ export const PROOFS: Proofs = {
           s = shut();
           const second = there(s).filter(doorman);
           expect([second.length, second.includes("beast_a3_gate_one")], `${way} by ${by}`).toEqual([1, false]);
-          s = press(allIn(s, doorman));
-          expect(there(s), `${way} by ${by}`).toEqual(["beast_a3_door"]);
+          expect(press(allIn(s, doorman)).run.lastEncounter?.result, `${way} by ${by}`).toBe("victory");
         }
       }
     },
   },
-  "door-lost": {
+  "went-on-lost": {
     says: "no",
-    shows: "Both his forms shut in and the door open: in, back at full health, and no card played, the run is lost. Away from the same door, it is won.",
+    shows: "Both his forms shut in, he is asked. On with Ruth, back at full health, and no card played: the run is lost. The win taken there, it is won.",
     run: () => {
-      const open = press(allIn(press(allIn(room("a3_gate", ["surprise"], 5)))));
-      expect(inFight(open).enemies.map((e) => e.enemy as string)).toEqual(["beast_a3_door"]);
-      const away = press(open);
-      expect(away.screen).toMatchObject({ screen: "over", result: "won" });
-      let inside = take(open, (a) => a.t === "endTurn" && a.payload === "enter");
+      const won = press(allIn(press(allIn(room("a3_gate", ["surprise"], 5)))));
+      expect(won.screen.screen).toBe("board");
+      expect(take(won, (a) => a.t === "mech" && a.payload === "leave").screen).toMatchObject({ screen: "over", result: "won" });
+      let inside = take(won, (a) => a.t === "mech" && a.payload === "enter");
       expect(inside.run.hp).toBe(inside.run.maxHp);
       for (let turn = 0; turn < 8 && inside.screen.screen === "encounter"; turn++) inside = press(inside);
       expect(inside.screen).toMatchObject({ screen: "over", result: "lost" });
+    },
+  },
+  "where-is-ruth": {
+    says: "fact",
+    shows: "Nobody but SCP-3125 is in the first fight, and Ruth stands there once the second one's first turn is over.",
+    run: () => {
+      const there = (s: GameState): string[] => inFight(s).enemies.map((e) => e.enemy as string);
+      const won = press(allIn(press(allIn(room("a3_gate", ["surprise"], 5)))));
+      const first = take(won, (a) => a.t === "mech" && a.payload === "enter");
+      expect(there(first)).toEqual(["beast_a3_scp_3125"]);
+      const again = press(allIn(first));
+      expect(there(again)).toEqual(["beast_a3_portal"]);
+      expect(there(press(again))).toContain("beast_a3_terminal");
     },
   },
   "spare-bars": {

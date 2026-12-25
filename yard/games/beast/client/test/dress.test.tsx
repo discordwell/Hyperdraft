@@ -221,8 +221,7 @@ describe("the lines said over a fight", () => {
     expect(beats[1]![0]!.text.startsWith(CARRIED)).toBe(true);
   });
   // A4 r3 (the act-three author, 2026-12-21): the front gate's lines follow its chain (mechanics/cage/gate.ts), not the
-  // fight's turn: the Doorman's line as he lets himself out (LN696), and Ruth's as he goes into the room, with no other
-  // word in the fight or on the way in (2026-12-23, as asked).
+  // fight's turn: the Doorman's line as he lets himself out (LN696), with no other word in the fight (2026-12-23, as asked).
   it("say the front gate's lines by its chain's stage", () => {
     const o = opening();
     if (o.screen.view !== "encounter") throw new Error("not a fight");
@@ -236,33 +235,9 @@ describe("the lines said over a fight", () => {
     expect(captions(at(gate("one", 1), 1))).toEqual([]);
     expect(text(gate("two", 1))).toBe("I am the key and guardian of the gate. Past, present, future, all are one in me.");
     expect(text(gate("two", 2))).toBe("");
-    expect(text(gate("door", 1))).toBe("");
-    expect(captions(at(gate("part", 1), 9))).toEqual([{ by: "Ruth", text: "If you're going in, I'm coming with you." }]);
-    expect(text(gate("part", 2))).toBe("");
-    expect(boss.lines).toHaveLength(6);
     // The script's own lines come from who says them (script.test.tsx).
     expect(text(gate("script", 1))).toBe("");
     expect(captions(at(gate("one", 0), 1))).toEqual([]);
-  });
-
-  // Regression (seen on film, 2026-12-23): its last line stood on for three seconds after the door had shut on it.
-  it("say nothing more of SCP-3125's part once the door has shut on it", () => {
-    const o = opening();
-    if (o.screen.view !== "encounter") throw new Error("not a fight");
-    const part = o.screen.enemies[0]!;
-    const mech = { ...(o.screen.mech ?? {}), cage: { ...((o.screen.mech?.["cage"] as object | undefined) ?? {}), gate: { stage: "part", turn: 1 } } };
-    const room = { ...o, screen: { ...o.screen, case: { id: BOSSES_LATER.cases.gate, name: "The Front Gate" }, mech, enemies: [{ ...part, enemy: BOSSES_LATER.enemies.scp3125 }] } } as BeastObs;
-    const page = at(room, 1);
-    const has = (enemies: readonly { readonly uid: unknown }[]) => ({ ...page, view: { ...page.view!, encounter: { ...page.view!.encounter!, enemies } } }) as typeof page;
-    expect(captions(has([{ uid: part.uid }]))).not.toEqual([]);
-    expect(captions(has([]))).toEqual([]);
-    // Then all its field took comes back, but what he has drawn again since.
-    const [drawn] = room.screen.view === "encounter" ? room.screen.hand : [];
-    const kept = drawn!.uid as unknown as number;
-    const gate = { stage: "part", turn: 1, taken: [901, kept, 902] };
-    const took = (page: ReturnType<typeof has>) => ({ ...page, shown: { ...room, screen: { ...room.screen, mech: { ...mech, cage: { ...mech.cage, gate } } } } as unknown as BeastObs });
-    expect(givenBack(took(has([{ uid: part.uid }])))).toEqual([]);
-    expect(givenBack(took(has([])))).toEqual([901, 902]);
   });
 
   it("say nothing before the fight's first turn folds in, or off a fight", () => {

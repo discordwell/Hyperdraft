@@ -14,10 +14,11 @@
 // straight on; THE STORY on the title holds those seen, in the story's order (as asked, 2026-12-23). Seen is gone
 // through: one the page was closed on comes again. The run's ending is no part of it, nor what is said in a room.
 
-import type { EndingPanel, EndingSlot, Game, RunState } from "../../../packages/core/src/index.ts";
+import type { CaseId, EndingPanel, EndingSlot, Game, RunState } from "../../../packages/core/src/index.ts";
 import { panelsOf } from "../../../packages/core/src/index.ts";
 import type { Block, IntroScreen, Log } from "../../../packages/shell/src/game.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
+import { BEFORE_LAST } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, Seam } from "./shape.tsx";
@@ -25,7 +26,7 @@ import type { BeastEvent, BeastObs, Seam } from "./shape.tsx";
 const capital = (s: string): string => (s === "" ? s : s[0]!.toUpperCase() + s.slice(1));
 
 /** A cutscene's picture as the page draws a scene's: its picture, and its lines by who says them. */
-const pictureOf = (p: EndingPanel): ScenePicture => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? capital(l.name) : l.name, text: l.says })) });
+export const pictureOf = (p: EndingPanel): ScenePicture => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? capital(l.name) : l.name, text: l.says })) });
 
 /**
  * The seam of an act that ended and the act that began, its closing's pictures then its opening's, or null where neither
@@ -99,6 +100,9 @@ export function chapterAct(m: { readonly seam?: Seam | null; readonly scene: num
 export function chapterHp(m: { readonly seam?: Seam | null; readonly scene: number; readonly rest: { readonly heal: number; readonly by: unknown } | null; readonly obs: Pick<BeastObs, "run"> | null }, hp: number): number {
   return chapterAct(m) === undefined || m.rest?.by !== "acts" || m.obs === null ? hp : Math.min(hp, m.obs.run.hp - m.rest.heal);
 }
+
+/** The pages before one of SCP-3125's two fights (`Local.before`). */
+export const beforePictures = (fight: CaseId | null | undefined, g: Game = game): readonly ScenePicture[] => (fight == null ? [] : panelsOf(g, { flags: [], kit: [] } as unknown as RunState, BEFORE_LAST[fight] ?? []).map(pictureOf));
 
 /** A seam's pictures, in order, each with its lines by who says them, as the page draws a scene's. */
 export function seamPictures(seam: Seam | null | undefined): readonly ScenePicture[] {

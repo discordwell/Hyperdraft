@@ -3,7 +3,6 @@ import * as T from 'three'
 import { bake, barrel, hue, KIND, rect } from '../her/build.js'
 import { ownU } from '../her/look.js'
 import { slabs } from '../her/slabs.js'
-import { BAYS } from '../her/line.js'
 import { steel } from '../her/steel.js'
 import { FIT, fitted } from '../her/fit.js'
 import { hinge } from '../her/tube.js'
@@ -194,8 +193,8 @@ export function things(all, light) {
       if (run) { if (it.swarm?.burns[1]) for (const [X, Y, Z, q] of b.where) jet(X + it.swarm.burns[0] * Math.cos(q), Y, Z + it.swarm.burns[0] * Math.sin(q), it.swarm.burns[1], q); for (const [X, Z, r] of it.jets) jet(X, 0.3, Z, r); if (!BOATS[name]) jet(-3.4, 0, 0, 1.6) }
       return b
     },
-    /** all of her, with her turrets */
-    her(o = {}) { const g = new T.Group(), s = slabs.shapes(), hull = o.parts?.length ? fitted(s.hull, o.parts, true) : s.hull; if (hull !== s.hull) gone.push(hull); g.add(metal(hull, o.run)); for (const { x, s: side } of BAYS) { const b = metal(s.besides); b.position.set(x, slabs.besides.y, side * slabs.besides.in); if (side < 0) b.rotation.y = PI; g.add(b) } for (const [i, side] of [1, -1].entries()) { const b = metal(s[`leaf${i}`]); b.position.set(...hinge(s.mouth, side)); if (side < 0) b.rotation.y = PI; g.add(b) } for (let i = 0; i < 4; i++) if (i % 3 === 0 || !o.parts?.some((q) => q.id === 'ram')) g.add(metal(s[`slab${i}`])); return put(g, o) }, // a picture of her has a whole bow
+    /** all of her, and no gun, for none is loaded */
+    her(o = {}) { const g = new T.Group(), s = slabs.shapes(), hull = o.parts?.length ? fitted(s.hull, o.parts, true) : s.hull; if (hull !== s.hull) gone.push(hull); g.add(metal(hull, o.run)); for (const [i, side] of [1, -1].entries()) { const b = metal(s[`leaf${i}`]); b.position.set(...hinge(s.mouth, side)); if (side < 0) b.rotation.y = PI; g.add(b) } for (let i = 0; i < 4; i++) if (i % 3 === 0 || !o.parts?.some((q) => q.id === 'ram')) g.add(metal(s[`slab${i}`])); return put(g, o) }, // a picture of her has a whole bow
     flame(from, to, r) { far.push(to); shine.push((n) => { const p = world(from), q = world(to), s = by(); light.streak(q, p, r * 1.6 * s, INK.hersShot, n, 0.03); light.streak(p.clone().lerp(q, 0.55), p, r * s, INK.fire, n, 0.06) }) },
     burst(p, wide, color = INK.fire) { if (wide >= 16) far.push([p[0] + wide * 0.4, p[1], p[2]]); shine.push((n) => light.glow(world(p), wide * by(), color, n)) },
     /** a world far off, before whoever looks along z: a flat disc */

@@ -7,7 +7,7 @@ import type { ActNo, CaseId, Difficulty, EnemyId, Game, GameState, Profile, Reli
 import { NEW_PROFILE, actKeepsKit, adjusted, createLog, economyValue, gameForRun, newRun, seed, startDay, startKit } from "../../../packages/core/src/index.ts";
 import { ACT_TWO, RUTH_HELD } from "../content/act2/index.ts";
 import { actTwoThingId } from "../content/act2/things.ts";
-import { ACT_THREE, GATES, RISEN } from "../content/act3/index.ts";
+import { ACT_THREE, GATES, SCP_3125_FIGHTS, RISEN } from "../content/act3/index.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { DRAWN } from "../content/act3/ways.ts";
 import { HARD, LOOSE } from "../content/fights.ts";
@@ -18,15 +18,15 @@ import { GATE_WAYS } from "../mechanics/types.ts";
 export { RUTH_HELD };
 
 /**
- * The later acts' bosses a frame asks for by name: the Director's room and the front gate, and the bosses' things. A4 r3
- * (LN696, LN697): the gate's fight opens on the Doorman alone; SCP-3125 is behind the door of its room, after him.
+ * The later acts' bosses a frame asks for by name: the Director's room, the front gate and SCP-3125's two fights after it
+ * (`last`, the first and the second), and the bosses' things.
  */
 export const BOSSES_LATER: {
-  readonly cases: { readonly director: CaseId; readonly gate: CaseId; /** The front gate's case for each way the Doorman fights there, `gate` the first (2026-12-24). */ readonly gates: Readonly<Record<GateWay, CaseId>> };
-  readonly enemies: { readonly director: EnemyId; readonly doorman: EnemyId; readonly unlocked: EnemyId; readonly door: EnemyId; readonly scp3125: EnemyId; readonly terminal: EnemyId; readonly portal: EnemyId; readonly spider: EnemyId };
+  readonly cases: { readonly director: CaseId; readonly gate: CaseId; /** The front gate's case for each way the Doorman fights there, `gate` the first (2026-12-24). */ readonly gates: Readonly<Record<GateWay, CaseId>>; readonly last: readonly [CaseId, CaseId] };
+  readonly enemies: { readonly director: EnemyId; readonly doorman: EnemyId; readonly unlocked: EnemyId; readonly scp3125: EnemyId; readonly terminal: EnemyId; readonly portal: EnemyId; readonly spider: EnemyId };
 } = {
-  cases: { director: ACT_TWO.act.boss.fallback, gate: ACT_THREE.act.boss.fallback, gates: GATES },
-  enemies: { director: actTwoThingId("director"), doorman: actThreeThingId("gate_one"), unlocked: actThreeThingId("gate_two"), door: actThreeThingId("door"), scp3125: actThreeThingId("scp_3125"), terminal: actThreeThingId("terminal"), portal: actThreeThingId("portal"), spider: actThreeThingId("spider") },
+  cases: { director: ACT_TWO.act.boss.fallback, gate: ACT_THREE.act.boss.fallback, gates: GATES, last: [SCP_3125_FIGHTS[0].id, SCP_3125_FIGHTS[1].id] },
+  enemies: { director: actTwoThingId("director"), doorman: actThreeThingId("gate_one"), unlocked: actThreeThingId("gate_two"), scp3125: actThreeThingId("scp_3125"), terminal: actThreeThingId("terminal"), portal: actThreeThingId("portal"), spider: actThreeThingId("spider") },
 };
 
 /** Whether this is the Doorman's second form, whichever way he comes back (content/act3/ways.ts). */

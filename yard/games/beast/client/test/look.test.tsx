@@ -193,7 +193,7 @@ describe("the finals", () => {
     ];
     expect(named.length).toBeGreaterThan(40);
     expect(named.filter((n) => !KEPT.includes(n))).toEqual([]);
-    for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.beast_hands.idle", "char.beast_eyes.attack", "char.beast_guard.defeat", "panel.intro_2"]) expect(KEPT, n).toContain(n);
+    for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.beast_hands.idle", "char.beast_eyes.attack", "char.beast_guard.defeat", "panel.intro_1"]) expect(KEPT, n).toContain(n);
   });
 
   it("draws the Beast as the art run's player and every thing of the pack by its art id or its content id", () => {
@@ -207,7 +207,9 @@ describe("the finals", () => {
   // Regression (the three lookers, T7 r5 to r7; LN165): every fight stood in the one corridor, the laundry, the boiler
   // room, the lockers and Cell Nine too. A fight in a room the story names stands in that room's own plate.
   it("stands each fight in the room the story names, and every other in its act's hall, each on the style's own plate or on its hall's", () => {
-    for (const [c, def] of Object.entries(game.content.cases)) {
+    // SCP-3125's is no act's hall: scp-3125.test.tsx has it.
+    const its = new Set<string>(BOSSES_LATER.cases.last);
+    for (const [c, def] of Object.entries(game.content.cases).filter(([c]) => !its.has(c))) {
       const b = look.backdrop(c);
       const hall = def.act > 1 ? ACT_PLATE[def.act]! : ART.hall;
       expect(b, c).toBe(ROOMS[c] === undefined ? hall : `bg/cells/${ROOMS[c]}`);
@@ -453,7 +455,7 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     const g = gameAt(null);
     expect(look.figureArt(BOSSES_LATER.enemies.director)).toBe(DIRECTOR);
     expect(look.figureArt(BOSSES_LATER.enemies.scp3125)).toBe(SMUDGE);
-    for (const c of Object.values(g.content.cases)) {
+    for (const c of Object.values(g.content.cases).filter((c) => !BOSSES_LATER.cases.last.some((x) => x === c.id))) {
       const b = look.backdrop(c.id as string);
       expect(b, c.id).toBe(ROOMS[c.id] !== undefined ? `bg/cells/${ROOMS[c.id]}` : c.act === 1 ? ART.hall : ACT_PLATE[c.act]);
       expect(art.picture(b), c.id).not.toBeNull();

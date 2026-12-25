@@ -117,12 +117,13 @@ describe("the blows on Hard", () => {
     expect(harder).toBeGreaterThan(LATE.length / 2);
   });
 
-  it("are none in Act 1, in a room one hand long, or of SCP-3125's part of the front gate", () => {
+  it("are none in Act 1, in a room one hand long, or in SCP-3125's two fights", () => {
     const at = (key: string, enemy: string) => hardBlowIn(game, game.content.cases[pieceCaseId({ key })]!, enemy, 1, 5);
     for (const p of ACT_ONE_PIECES.filter((x) => x.kind !== "probe")) expect(at(p.key, "beast_guard"), p.key).toBe(0);
     for (const p of LATER.filter((x) => x.oneHand !== undefined)) expect(at(p.key, "beast_guard"), p.key).toBe(0);
     const { blow: doorman } = blowOf("a3_gate");
-    expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_scp_3125", "beast_a3_spider"].map((k) => at("a3_gate", k))).toEqual([doorman, doorman, 0, 0]);
+    expect(["beast_a3_gate_one", "beast_a3_gate_two"].map((k) => at("a3_gate", k))).toEqual([doorman, doorman]);
+    expect([at("a3_last", "beast_a3_scp_3125"), at("a3_last_again", "beast_a3_spider")]).toEqual([0, 0]);
     expect(doorman).toBeGreaterThan(0);
   });
 

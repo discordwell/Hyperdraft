@@ -19,7 +19,7 @@ import type { SignKind } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { AUDIO_CREDITS, EFFECTS_LINE, audioCredits } from "./credits.ts";
 import type { BeastSound } from "./cues.ts";
-import { BOSS_FIRST, BOSS_LUNGES, BOSS_SLAM, CAGE_SOUND, CARD_HORN, CARD_SOUND, COMES_SOUND, CUES, DARE_SOUND, fireThrown, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, WINDS_SOUND, FURNACE, beatSoundOf, bedFor, slam, soundOf, touchSound, BOSS_FALLS, HIS_FALLS } from "./cues.ts";
+import { AFTER_SOUND, BOSS_FIRST, BOSS_LUNGES, BOSS_SLAM, CAGE_SOUND, CARD_HORN, CARD_SOUND, COMES_SOUND, CUES, DARE_SOUND, fireThrown, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, WINDS_SOUND, FURNACE, beatSoundOf, bedFor, slam, soundOf, touchSound, BOSS_FALLS, HIS_FALLS } from "./cues.ts";
 import { WON_SOUND } from "../client/last-door.ts";
 import { FRY_COMES } from "./fry.ts";
 import { SCPS_COMES } from "./scps.ts";
@@ -51,11 +51,10 @@ const EVENTS: readonly GameEvent[] = [
   ...DARE_EVENTS.map((k) => ev({ e: "mech", by: DARE, ev: k, n: 1 })),
   ev({ e: "arrived", enemy: 1, def: thingId("moth"), hp: 8, cast: null, from: null }),
   ev({ e: "arrived", enemy: 2, def: thingId("grey"), hp: 68, cast: null, from: null }),
-  // SCP-3125's room: the star, and a spider out of it.
+  // SCP-3125's room: the star, and a limb out of it.
   ...["beast_a3_portal", "beast_a3_spider", "beast_a3_terminal"].map((def) => ev({ e: "arrived", enemy: 2, def, hp: 125, cast: null, from: null })),
   ev({ e: "arrived", enemy: 3, def: thingId("moth"), hp: 8, cast: null, from: AT_THE_DOOR.at }),
   ev({ e: "arrived", enemy: 4, def: "beast_a3_gate_two", hp: 90, cast: null, from: null }),
-  ev({ e: "arrived", enemy: 5, def: "beast_a3_door", hp: 5, cast: null, from: null }),
   ev({ e: "arrived", enemy: 6, def: "beast_a3_scp_3125", hp: 138, cast: null, from: null }),
   ev({ e: "defeated", enemy: 1, how: "killed", caged: true }),
   ev({ e: "runEnded", result: "won" }),
@@ -194,7 +193,7 @@ describe("the cue table", () => {
     // These are the page's own (client/audio.ts `modelSound`).
     for (const s of ["card.over", "cage.rattle", "bars.shiver", "bars.rod", "price.counts", "bars.taken", "cell.sits", "lens.lands", "lens.knock", "fight.won"] as const) played.add(s);
     // In SCP-3125's room what goes is heard as it goes, and the Doorman's line with it (client/beats.tsx).
-    for (const s of ["star.shuts", "spider.gone", "line.door", "thing.flees", "room.left"] as const) played.add(s);
+    for (const s of ["star.shuts", "spider.gone", "line.door", "thing.flees"] as const) played.add(s);
     // SCP-1471 as it comes nearer (client/audio.ts `stepHeard`).
     for (const s of ["follows.room", "follows.step", "follows.behind", "follows.message"] as const) played.add(s);
     // A card's own (client/beats.tsx `playBeats`, `hornOf`), and one that comes back to his hand.
@@ -234,6 +233,8 @@ describe("the cue table", () => {
     // The lockers' locks, as their page comes (client/audio.ts `locksOpen`).
     played.add("locker.opens");
     for (const s of Object.values(SCRIPT_SOUND)) played.add(s);
+    // The scene after the Doorman (client/after.tsx).
+    for (const s of Object.values(AFTER_SOUND)) played.add(s);
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
 
@@ -308,7 +309,7 @@ describe("the mechanic's own sounds", () => {
     "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "rot.comes", "rot.takes", "rot.gives", "ui.full", "ui.dud", "ui.press", "ui.over", "him.no"],
     "a card of its own": ["floor.thud", "nose.honk", "rope.creaks", "swap.pop", "card.play", "beast.leaps", "beast.honk", "fright.land", "thing.runs", "thing.winds", "bars.up", "bars.shiver", "show.popper", "show.confetti"],
     "a scare": ["floor.thud", "card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.found", "thing.prized", "prize.opens", "megaphone.blast", "status.star"],
-    "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut", "chain.falls", "fall.locks", "fall.fire", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
+    "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut", "chain.falls", "fall.locks", "fall.fire", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
     "the furnace's turn": ["fire.opens", "fire.stoked", "fire.catches", "fire.throws", "door.latch", "card.discard", "hit.beast", "hit.blocked", "blow.deep", "thing.lunge", "fall.fire"],
     "a boss's fall": ["door.boss", "fall.photograph", "fall.ears", "fall.sheet", "fall.cameras", "film.off", "film.on", "fall.shell", "fall.locks", "fall.fire"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "coat.palms", "coat.opens"],
@@ -319,7 +320,7 @@ describe("the mechanic's own sounds", () => {
     "what lands on him": ["floor.thud", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],
     "SCP-1471's fight": ["follows.room", "follows.step", "follows.behind", "follows.strikes", "follows.message", "card.play", "card.draw", "beast.honk", "fright.land", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
     "SCP-939's fight": ["hunts.listens", "hunts.leaps", "hunts.lands", "card.play", "card.draw", "beast.honk", "fright.land", "fright.panic", "thing.runs", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
-    "SCP-3125's room": ["room.left", "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
+    "SCP-3125's room": ["star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
     "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.opens", "locker.shuts", "locker.bars", "card.gain", "card.remove", "trophy.take", "ui.press", "vend.back"],
     "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "turn.stops", "day.chalk", "door.locked"],

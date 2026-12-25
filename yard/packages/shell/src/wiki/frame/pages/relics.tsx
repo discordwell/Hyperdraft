@@ -106,7 +106,7 @@ export function RelicPage(props: { readonly id: string; readonly ask: string | n
             ))}
             {r.source !== undefined && (
               <p>
-                <a className="wk-k" href={r.source.page} target="_blank" rel="noreferrer" data-from="">
+                <a className="wk-k" href={r.source.page} target="_blank" rel="noreferrer" data-wk-from="">
                   {r.source.says}
                 </a>
               </p>

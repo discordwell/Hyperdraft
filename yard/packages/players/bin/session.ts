@@ -315,7 +315,10 @@ async function cmdWeigh(a: Args, p: Played): Promise<void> {
   if (state.screen.screen === "encounter" || state.screen.screen === "over") throw new UsageError("weigh needs a screen between two fights; in a fight there is look");
   const { tellWeighed, weighChoice } = await import("@yard/sim");
   const tried = weighChoice(game, state), named = actionNames(observe(game, state));
-  if (tried.length < 2) return out("No answer on this screen changes the deck or the relics.");
+  if (tried.length < 2) {
+    out("No answer on this screen changes the deck or the relics.");
+    return;
+  }
   out("Nothing has changed. Each answer fought the same fights that can still come, with the same luck, from full health (what a rest gives is not in it, nor what two answers would do together):");
   for (const l of tellWeighed(tried, (key) => named.find((n) => n.legal.key === key)?.name ?? key)) out(`  ${l}`);
 }
