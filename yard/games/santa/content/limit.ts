@@ -34,7 +34,7 @@ export { HAND, LIMIT, SACK, TURNS, WINDOW, fightOf, nightOf, sackOnMap, turnNow,
 
 /** The limit is whole again: by the clock, less what was borrowed from it; or out of a present, which knows of no debt, and of which there may be `half`. */
 function whole(es: EncSim, by: "clock" | "present", half: number | null = null): void {
-  const { owed, resets } = now(es), most = Math.max(0, by === "clock" ? things.givesAtFirst(es, krampus.clockGives(es)) - owed : half === null ? things.fullOf(es.run) : es.enc.player.energy + half), saved = half === null ? things.savedFrom(es, by) : 0;
+  const { resets } = now(es), most = by === "clock" ? deeds.gives(es, things.givesAtFirst(es, krampus.clockGives(es))) : half === null ? things.fullOf(es.run) - deeds.scaled(es) : es.enc.player.energy + half, saved = half === null ? things.savedFrom(es, by) : 0;
   set(es, { again: deeds.staysFree(es), ...(by === "clock" ? { owed: 0, resets: resets + 1 } : {}) });
   emitMech(es, "limit", by === "clock" ? "reset" : "opened", most, () => (by === "clock" ? "The clock resets." : "A present is opened."));
   // The clock knows nothing of what is left: it is gone, and there is a new one; but not with Sonnet in front.
@@ -153,10 +153,10 @@ export const own: Mechanic<Fight, Night> = {
     text: (ev, n) => (ev === "minutes" ? `You lose ${n as number} health` : deeds.saysOf(ev, n)),
   },
   // A word with nobody behind it is an artifact's: the cards' own.
-  enemyOp: { ...words, apply: (es, s, ev, n, by) => (by === null ? deeds.does(es, ev, n, { card: deeds.NOBODY, target: null }) : words.apply(es, s, ev, n, by)) }, foes, foePuts: (_, enemy) => PUTS[enemy] ?? null,
+  enemyOp: { ...words, apply: (es, s, ev, n, by) => (by === null ? deeds.does(es, ev, n, { card: deeds.NOBODY, target: null }) : words.apply(es, s, ev, n, by)) }, foes: { ...foes, bleeds: (es, s, uid, n) => { deeds.bleeds(es, uid); return foes.bleeds!(es, s, uid, n); } }, foePuts: (_, enemy) => PUTS[enemy] ?? null,
   // What Crunch Time makes of the blow first, then what of it gets through the gate.
   foeHit: (es, s, hit) => red.through(es, { ...hit, amount: deeds.cardRules.foeHit(es, s, hit) }),
-  afterFoeHit: (es, s, hit) => { blow(es, s, hit); deeds.hit(es, hit.foe, hit.source); }, foeFell: (es, _, foe) => { deeds.felled(es, foe); fell(es, foe); },
+  afterFoeHit: (es, s, hit) => { blow(es, s, hit); deeds.hit(es, hit); }, foeFell: (es, _, foe) => { deeds.felled(es, foe); fell(es, foe); },
   acts: {
     menu: things.hold.menu,
     // Which card stays is no play: whoever thinks a turn through has nothing to weigh in it until the turn is over.

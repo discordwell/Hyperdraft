@@ -10,7 +10,7 @@ import { LimitStrip } from "./light.tsx";
 
 type Deeds = Rule["deeds"];
 
-const GLYPH: Readonly<Record<Stands["id"], string>> = { skip: "sitsout", shift: "shift", alarm: "alarm", lights: "lightson" };
+const GLYPH: Readonly<Record<Stands["id"], string>> = { skip: "sitsout", shift: "shift", alarm: "alarm", lights: "lightson", push: "pushes", grown: "grown", taught: "taught" };
 export const deedChips = (d: Deeds | undefined): readonly StatusChip[] => (d === undefined ? [] : stands(d).map(({ id, n, title, line }) => ({ glyph: GLYPH[id], n: n ?? 1, title, tip: line, ...(n === null ? { shown: "none" as const } : {}) })));
 
 /** The limit that is in a card already: on its lower edge, on a phone at the foot of its picture, where it covers no word. */

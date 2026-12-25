@@ -13,6 +13,7 @@ const sweep = (amount: Amount): Op => ({ op: "damage", amount, times: 1, target:
 const block = (amount: Amount): Op => ({ op: "block", amount });
 const draw = (n: number): Op => ({ op: "draw", n });
 const status = (id: "exposed" | "shaken" | "bleeding", stacks: number): Op => ({ op: "applyStatus", status: id, stacks, target: chosen });
+const statusAll = (id: "bleeding", stacks: number): Op => ({ op: "applyStatus", status: id, stacks, target: all });
 /** `base`, and `per` more for each of what the limit counts under that name. */
 const plus = (base: number, per: number, of: keyof typeof COUNTED | "present in your sack" | "present you have given away"): Amount => ({ base, per, of: { count: "mech", id: "limit", of } });
 /** Somebody is sent and is home at the start of the turn after so many, with this. */
@@ -43,7 +44,7 @@ const STARTER: readonly CardDef[] = [
 ];
 
 const quiet = "that will not hit you this turn", used = "token you spent this turn", given = "present you have given away";
-const gone = "missing token", left = "token you have left", played = "time you have played it since the reset", wasHit = "time this foe was hit this turn";
+const gone = "missing token", faults = "Fault on this foe", ever = "time you have played it this fight", left = "token you have left", played = "time you have played it since the reset", wasHit = "time this foe was hit this turn";
 const COMMON: readonly CardDef[] = [
   card("ship", "Ship It", "attack", "common", face(2, hit(plus(4, 2, gone))), face(2, hit(plus(4, 3, gone)))),
   card("workaround", "Workaround", "skill", "common", face(0, limit("onlyEmpty", 0), block(7), limit("stays", 0)), face(0, limit("onlyEmpty", 0), block(10), limit("stays", 0))),
@@ -71,6 +72,11 @@ const COMMON: readonly CardDef[] = [
   card("cherry", "Cherry-Pick", "skill", "common", once(face(1, limit("cherry", 1))), face(1, limit("cherry", 1))),
   card("inbox", "Inbox Zero", "skill", "common", face(0, limit("firstCard", 0), limit("clear", 3)), face(0, limit("firstCard", 0), limit("clear", 5))),
   card("meeting", "Call a Meeting", "skill", "common", once(face(1, limit("firstCard", 0), limit("skip", 0))), once(face(1, limit("firstCard", 0), limit("skip", 1)))),
+  card("repro", "Cannot Reproduce", "attack", "common", face(1, hit(4), status("bleeding", 3)), face(1, hit(6), status("bleeding", 4))),
+  card("known", "Known Issue", "skill", "common", face(0, limit("onlyEmpty", 0), status("bleeding", 4)), face(0, limit("onlyEmpty", 0), status("bleeding", 6))),
+  card("fuzz", "Fuzz It", "skill", "common", face(2, statusAll("bleeding", 3)), face(2, statusAll("bleeding", 5))),
+  card("overfit", "Overfit", "attack", "common", face(1, hit(plus(5, 4, ever))), face(1, hit(plus(7, 5, ever)))),
+  card("makedo", "Make Do", "skill", "common", face(1, block(plus(4, 1, gone))), face(1, block(plus(7, 1, gone)))),
   card("window", "Maintenance Window", "attack", "common", face(2, hit(plus(11, 10, quiet))), face(2, hit(plus(15, 13, quiet)))),
 ];
 
@@ -92,6 +98,12 @@ const UNCOMMON: readonly CardDef[] = [
   card("night", "Night Shift", "attack", "uncommon", face(2, send(2, sweep(8)), send(2, sweep(8))), face(2, send(2, sweep(11)), send(2, sweep(11)))),
   card("merge", "Merge Everything", "attack", "uncommon", face(7, sweep(30), limit("lessPlayed", 0)), face(7, sweep(40), limit("lessPlayed", 0))),
   card("squash", "Squash", "attack", "uncommon", face(1, limitAt("squash", 8)), face(1, limitAt("squash", 8), limit("more", 4))),
+  card("forcepush", "Force Push", "skill", "uncommon", once(face(2, limit("push", 2))), once(face(2, limit("push", 3)))),
+  power("wontfix", "Won't Fix", "uncommon", [2, 1], holds("wontfix", 1), holds("wontfix", 1)),
+  card("trace", "Stack Trace", "attack", "uncommon", face(1, hit(plus(0, 1, faults))), face(1, hit(plus(6, 1, faults)))),
+  card("coredump", "Core Dump", "attack", "uncommon", face(2, hit(plus(0, 4, faults)), limitAt("unfault", 0)), face(2, hit(plus(0, 5, faults)), limitAt("unfault", 0))),
+  power("learn", "Learn from Feedback", "uncommon", [2, 2], holds("learn", 2), holds("learn", 3)),
+  power("onboard", "Onboarding", "uncommon", [2, 2], holds("onboard", 2), holds("onboard", 3)),
   card("expense", "Expense It", "skill", "uncommon", face(0, block(plus(0, 2, used))), face(0, block(plus(0, 3, used)))),
   power("wall", "Throw It over the Wall", "uncommon", [2, 2], holds("wall", 2), holds("wall", 3)),
   card("split", "Split It in Two", "skill", "uncommon", once(face(0, limit("split", 0))), once(face(0, limit("split", 1)))),
@@ -106,6 +118,8 @@ const RARE: readonly CardDef[] = [
   card("fan", "Fan Out", "skill", "rare", face(4, limitAt("fan", 3)), face(4, limitAt("fan", 10))),
   power("crunch", "Crunch Time", "rare", [3, 3], holds("crunch", 50), holds("crunch", 100)),
   card("refund", "Get a Refund", "skill", "rare", once(face(4, limit("above", 0), limit("refund", 0))), once(face(2, limit("above", 0), limit("refund", 0)))),
+  card("cascade", "Cascading Failure", "skill", "rare", once(face(2, limitAt("cascade", 2))), once(face(2, limitAt("cascade", 3)))),
+  power("scale", "Scale Up", "rare", [3, 2], holds("scale", 1), holds("scale", 1)),
   card("friday", "Deploy on Friday", "skill", "rare", once(face(0, limit("friday", 4))), once(face(0, limit("friday", 5)))),
   power("logging", "Turn On Logging", "rare", [3, 2], holds("logging", 1), holds("logging", 1)),
   card("allhands", "All Hands", "attack", "rare", face(0, forEach(left, send(1, limit("weakest", 8))), limit("allLeft", 0)), face(0, forEach(left, send(1, limit("weakest", 11))), limit("allLeft", 0))),

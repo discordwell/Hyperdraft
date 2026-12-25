@@ -107,12 +107,17 @@ export function hurt(es: EncSim, lost: number): void {
   did(es, "fight:davit");
   set(es, { more: now(es).more + 3 });
 }
-/** The limit has just come to nothing. */
+/** Every attack of his does so much more from now on, till the fight is over. */
+export const grows = (es: EncSim, n: number): void => { if (n > 0) set(es, { deeds: { ...now(es).deeds, grown: now(es).deeds.grown + n } }); };
+/** The last token has just gone. */
 export function emptied(es: EncSim): void {
+  if (has(es.run, "punchcard")) grows(es, 1);
   if (!can(es, "fight:bao")) return;
   did(es, "fight:bao");
   changeEnergy(es, 3);
 }
+/** The cord's, where the clock gives `n` and that is not all. */
+export const lengthened = (es: EncSim, n: number): number => (has(es.run, "cord") && n < LIMIT ? n + 3 : n);
 export const keepsHand = (es: EncSim): boolean => has(es.run, "haruka");
 
 export function keepsUp(es: EncSim): boolean {
@@ -127,10 +132,10 @@ export function keepsUp(es: EncSim): boolean {
 
 /** The red pen's, for a card of his that is being played: whoever it sends, and what lands as the turn ends, hit for what they say. */
 export const harder = (es: EncSim, by: EffectSource): number => (by.src === "card" && by.attack && es.enc.piles.resolving !== null ? underlined(es, by.card) : 0);
-/** What the red pen adds to each hit of this attack. */
-export const underlined = (es: EncSim, uid: CardUid): number => (has(es.run, "oksana") && printed(es, uid) <= 1 ? 2 : 0);
-/** What a card of his says it uses, whatever it uses now. */
-function printed(es: EncSim, uid: CardUid): number {
+/** What each hit of this attack does more: the red pen's, and what has grown in this fight. */
+export const underlined = (es: EncSim, uid: CardUid): number => now(es).deeds.grown + (has(es.run, "oksana") && printed(es, uid) <= 1 ? 2 : 0);
+/** What a card of his says it costs, whatever it costs now. */
+export function printed(es: EncSim, uid: CardUid): number {
   const it = es.run.deck[uid], def = it === undefined ? undefined : es.game.content.cards[it.card];
   return def === undefined || def.type === "junk" ? 9 : (it!.tier > 0 ? def.upgraded : def.base).cost;
 }

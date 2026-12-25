@@ -51,6 +51,21 @@ const SAYS: Readonly<Record<string, string>> = {
   trial: "Gain {5|7} tokens. If you lose health before the next reset, you also lose a present.",
   reboot: "A foe loses its Block and its extra damage. This turn it does the first of its moves instead.",
   pool: "Gain 1 token for each present you have given away this run.{| Draw 2 cards.}",
+  // Faults (the owner's list, 2026-12-25: a way to build).
+  repro: "Deal {4|6} damage. Put {3|4} Faults on this foe.",
+  known: "Play this only at 0 tokens. Put {4|6} Faults on a foe.",
+  fuzz: "Put {3|5} Faults on every foe.",
+  wontfix: "Faults no longer go away each turn. At each clock reset, 1 Fault goes away from each foe.",
+  trace: "Deal {1 damage|6 damage, plus 1} for each Fault on this foe.",
+  coredump: "Remove all Faults from a foe. Deal {4|5} damage for each one.",
+  cascade: "{Double|Triple} the Faults on a foe.",
+  // What grows in a long fight, and the one big hit (the owner's list, 2026-12-25).
+  overfit: "Deal {5|7} damage. Then raise this card's damage by {4|5} for the rest of the fight.",
+  learn: "At each reset, your attacks deal {2|3} more damage for the rest of the fight.",
+  onboard: "Each time a subagent comes back, the ones you send later deal {2|3} more damage.",
+  scale: "Your attacks deal double damage. Each reset gives you 3 fewer tokens.",
+  forcepush: "Your next hit this turn deals {double|triple} damage.",
+  makedo: "Gain {4|7} Block, plus 1 for each missing token. The one you pay for it counts too.",
   paygo: "When you have too few tokens for a card, you can pay {3|2} health for each one you lack.",
   warm: "Once a Cached card costs 0, it costs 0 for the rest of the fight.{| Draw 1 more card each turn.}",
   fan: "Send {up to 3|any number of} cards from your hand as subagents. Next turn they are played for free. Attacks hit this foe.",
@@ -73,7 +88,7 @@ const SAYS: Readonly<Record<string, string>> = {
 /** In the hand, where more changes there than the first number: an attack that begins with its hit needs none. */
 const HAND: Readonly<Record<string, string>> = {
   ship: "Deal # damage.", heavy: "Deal # damage.", window: "Deal # damage.", favour: "Gain # Block.", expense: "Gain # Block.", launch: "Deal # damage to every foe. A present does not discard this card.",
-  pushback: "Deal # damage. You keep the Block.", useit: "Spend all your tokens. Deal # damage{| to every foe}.", pool: "Gain # tokens.{| Draw 2 cards.}",
+  pushback: "Deal # damage. You keep the Block.", trace: "Deal # damage.", coredump: "Remove all Faults from a foe. Deal # damage.", makedo: "Gain # Block.", useit: "Spend all your tokens. Deal # damage{| to every foe}.", pool: "Gain # tokens.{| Draw 2 cards.}",
 };
 const both = (text: string): readonly [string, string] => [text.replace(/\{([^|}]*)\|([^}]*)\}/g, "$1"), text.replace(/\{([^|}]*)\|([^}]*)\}/g, "$2")];
 const count = (text: string): string => text.replace(/\d+/, "#");
