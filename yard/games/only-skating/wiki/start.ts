@@ -3,6 +3,7 @@
 
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { game } from "../content/index.ts";
+import { spinTimes } from "../mechanics/line/bar.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { numberWord } from "../mechanics/line/words.ts";
 
@@ -23,7 +24,7 @@ export const START: NonNullable<PackWikiData["differ"]> = {
     { title: "A card hits nobody", text: "It goes into your line. When you land, the foe you pick takes the whole line, and what fells him carries on to the next.", rules: ["line.trick", "line.landing"] },
     { title: "Your turn ends when you land or ride on", text: `Landing spends the line. Riding on keeps it for next turn, but each turn you don't land they close in with one more hit: ${closing.slice(0, -1).join(", ")}, ${closing.at(-1)}, twice as much every time.`, rules: ["line.end", "line.closing"] },
     { title: "You need Grip to ride", text: `If they hurt you while your line rides, it costs a Grip. With none you wipe out: ${t.wipeOut.hp} more health, and ${numberWord(t.wipeOut.energy)} energy less next turn. Hand tricks give Grip, and Block keeps you from needing it.`, rules: ["line.grip", "line.wipe-out"] },
-    { title: "Tricks multiply the landing", text: `Spins, grinds, hand tricks and flips each leave a symbol on the bar, and every symbol makes the landing bigger. Mix the four kinds, or stack one: four spins alone make a 720, which multiplies by ${t.seven20}.`, rules: ["line.spin", "line.mix", "line.ultimate"] },
+    { title: "Tricks multiply the landing", text: `Spins, grinds, hand tricks and flips each leave a symbol on the bar, and every symbol makes the landing bigger. Mix the four kinds, or stack one: four spins alone make a 720, which multiplies by ${spinTimes(t, t.seven20, false) + t.seven20 * t.adds.perTrick}.`, rules: ["line.spin", "line.mix", "line.ultimate"] },
     { title: "Every fight has a place", text: "Some places have a trick of their own that pays when you do it. It is said large as the fight opens, and its sign stays in the top left corner.", rules: ["line.spot"] },
     { title: "The gods' gifts are debts", text: "A blessing is strong and works at once. Until you land what its god asks, his Bailiff comes for you in every fight. Then he's gone, and you keep the blessing.", rules: ["debt.debt", "debt.bailiff", "debt.pay", "debt.seen"] },
   ],

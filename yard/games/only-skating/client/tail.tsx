@@ -122,7 +122,7 @@ type RideOnProps = {
   /** She has no Grip, and nobody has hold of her: whatever throws her off a ride does it for that. */
   readonly noGrip: boolean;
   /** Where a small sign is told the first time. */
-  readonly floor: Floor;
+  readonly floor: Floor | null;
   /** Somebody waits for her answer. */
   readonly asked: boolean;
   /** The fight is over. */
@@ -145,7 +145,8 @@ export function RideOn(props: RideOnProps) {
   const why = turn?.noRide ?? "You can't ride now.";
   const off = quiet || choosing !== null || key !== null ? null : props.asked ? why : props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
   const line = off ?? (end === null ? "Ends your turn." : rideLine(end, props.name, hp));
-  const tip = useTip({ title: `${RIDE_ON}: ends your turn, no Undo`, line, key: "E" }, { page: "t:ride" });
+  // Her finger is on RIDE ON itself, and each line of a phone's slip comes off her health, which it would lie over.
+  const tip = useTip({ title: props.form === "phone" ? "Ends your turn, no Undo" : `${RIDE_ON}: ends your turn, no Undo`, line, key: "E" }, { page: "t:ride" });
   const asks = useTip({ title: choosing?.says ?? "", line: choosing === null ? "" : choosing.done === null ? `Choose ${choosing.left} from your hand.` : `Choose up to ${choosing.left} more from your hand, or press here.` });
   if (choosing !== null)
     return (
@@ -181,7 +182,7 @@ export function RideOn(props: RideOnProps) {
           {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
         </TailFace>
       </ActionButton>
-      <SignTold form={props.form} on={props.floor} parts={priced?.bill.parts ?? null} noGrip={props.noGrip} />
+      {props.floor !== null && <SignTold form={props.form} on={props.floor} parts={priced?.bill.parts ?? null} noGrip={props.noGrip} />}
     </>
   );
 }

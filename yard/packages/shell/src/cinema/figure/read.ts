@@ -94,12 +94,21 @@ export function cornerOf(mesh: THREE.Mesh, i: number, into: THREE.Vector3): THRE
 /** Not what it lies on: a hand hangs lower than the rest of it, and so does a coat, on the bone that is left over its legs, and what swings on it. */
 const HANGS = /^(sleeve|fore|fist|curl|thumb|weapon|second|root|skirt|hang)/;
 const LEG = /^(leg|shin|shoe|foot|feel)/;
+/** The bone that holds most of each corner, by a shape's weights: a body's corners are asked many times over as one is stood in it. */
+const HOLDERS = new WeakMap<object, Uint16Array>();
+function holdersOf({ skinIndex, skinWeight }: THREE.BufferGeometry["attributes"]): Uint16Array {
+  const known = HOLDERS.get(skinWeight!) ?? Uint16Array.from({ length: skinWeight!.count }, (_, at) => {
+    let most = 0;
+    for (let k = 1; k < 4; k++) if (skinWeight!.getComponent(at, k) > skinWeight!.getComponent(at, most)) most = k;
+    return skinIndex!.getComponent(at, most);
+  });
+  HOLDERS.set(skinWeight!, known);
+  return known;
+}
 /** The bone that holds most of a corner. */
 export function holderOf(mesh: THREE.Mesh, at: number): string {
   if (!(mesh instanceof THREE.SkinnedMesh)) return "";
-  const { skinIndex, skinWeight } = (mesh.geometry as THREE.BufferGeometry).attributes;
-  const [most] = [0, 1, 2, 3].toSorted((a, b) => skinWeight!.getComponent(at, b) - skinWeight!.getComponent(at, a));
-  return mesh.skeleton.bones[skinIndex!.getComponent(at, most!)]!.name;
+  return mesh.skeleton.bones[holdersOf((mesh.geometry as THREE.BufferGeometry).attributes)[at]!]!.name;
 }
 /** How many corners of a body are asked where they are while it falls. */
 const ASKED = 260;

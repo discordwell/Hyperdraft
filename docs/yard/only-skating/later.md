@@ -16,8 +16,10 @@ player stumbles over it. One line each, the most-met first.
 - Without 3D the last pages are weak (she stands small, a fist over her face).
 - The wiki's planner for a run does not know that the first card offer shows only what the first fight has shown.
 - On a phone the sentence told once beside RIDE ON lies over the last card of the hand till the first press.
-- On a phone the Town Clock goes a little past the right edge for half a second as the page of a lost run opens: it is back in its
-  place before the picture has drawn back far enough to hold both.
+- The Town Clock is part of its street and stays there when it ends a run, so she lies small across the picture from it, most of all on
+  a phone.
+- When the Framer ends a run the small frame that shuts round her melts away before she falls; some of it could lie about her.
+- On Fast Suet has his lid before his face in one picture, and the fire comes at once.
 - The small words that stand under RIDE ON the first times lie over the last card of a full hand.
 - In a phone's full hand the price or the star lies over her on about eleven cards; the counter 3/5 lies over its tile's picture.
 - On a slow line Wheels and the parts on the shelf come into the shop last, seven seconds after its cards: small copies of them.
@@ -41,3 +43,10 @@ player stumbles over it. One line each, the most-met first.
 - LAND says which trick High Five fixes, not that High Five itself then leaves the deck: only its card says that. It could fly off as the trick is stamped.
 - At Suet, RIDE ON pointed at shows next turn's line but the ring still says what lacks today: it could say how many pots that line would tip.
 - On a phone with seven foes at the Last Park the plates of what the debts ask touch each other; every number still reads.
+- Pressed Men's slip could say that only men still standing when the clock is reached take health off it: somebody who felled them all in
+  one landing expected the health and got nothing.
+- Lord Alabaster's slip on the map gives only his rule in Act 3; that he takes the best places to skate and keeps them in his dome is one
+  touch further, in the wiki.
+- On its fall page the Giant still stands with its eyes lit while the line says it is down.
+- The Sister's sign (a white board in a black box) is taken for something done to her own line: it is 1 more hit for each trick.
+- At the Plaza on a phone the plate of what the place favours touches the front man's star while the sentence stands.

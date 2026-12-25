@@ -21,6 +21,7 @@ import { drawerKey } from "./pile.tsx";
 import { usePageCame } from "./pointed.ts";
 import type { Model, PagesBetween, Shape } from "./shape.tsx";
 import { DRAWER, offerOf, pageObs } from "./shape.tsx";
+import { standsStill } from "./standing.ts";
 import { stageScene } from "./stood.ts";
 import { BOARDS_DRESS } from "./skin/boards.tsx";
 
@@ -144,6 +145,7 @@ export function viewsOf(_dress: Dress | null): Views<Shape> {
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1);
     // a rest the run went straight on from, over the fight it came to. The corner stays live over both (`bar`).
     over: (m) => (pictureStands(m) ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: SceneOver, bar: true } : m.rest !== null && route(m).view === "fight" ? { name: "rested", view: RestedOver, bar: true } : null),
+    waits: standsStill,
     stage: stageScene,
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
   };

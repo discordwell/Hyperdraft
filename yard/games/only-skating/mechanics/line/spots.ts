@@ -44,7 +44,7 @@ export function keepsBonus(key: string | undefined): boolean {
 export const spotKeys = (): readonly string[] => [SPOTS1, SPOTS2, SPOTS3, SPOTS4, HARD_SPOTS, BOSS_SPOTS].flatMap((x) => Object.keys(x));
 
 /** A row's words at this difficulty. */
-export const said = (w: Says, hard: boolean): string => (typeof w === "string" ? w : w(hard));
+const said = (w: Says, hard: boolean): string => (typeof w === "string" ? w : w(hard));
 
 /** What a trick pays, in words: "30 coin, and a part"; where it pays one of them, "35 coin, or a card offered already Fixed". */
 export const payWords = (pays: readonly SpotPay[], either = false): string => {
@@ -58,9 +58,6 @@ export const READS_KINDS: { readonly part: PartKey; readonly card: CardKey } = {
 /** Which of the two she has. */
 export const kindsReadBy = (parts: readonly string[], cards: readonly string[]): { readonly part: boolean; readonly card: boolean } => ({ part: parts.includes(READS_KINDS.part), card: cards.includes(READS_KINDS.card) });
 export const readsKinds = (parts: readonly string[], cards: readonly string[]): boolean => Object.values(kindsReadBy(parts, cards)).includes(true);
-
-/** The longest a board's sentence may be: two lines of a desk's board, three of a phone's. */
-export const LONGEST = 75;
 
 // ---- where it stands -------------------------------------------------------------------------------------------------------
 
@@ -160,7 +157,9 @@ export function would(es: EncSim, s: LineState, end: SpotEnd): SpotDid | null {
 
 /** A landing with what it would do at the spot on it; one that keeps the next ones away ends the fight by clearing the room. */
 export function withTrick(es: EncSim, s: LineState, foe: number | null, l: Landing, clears: boolean): Landing {
-  const trick = would(es, s, foe === null ? { t: "thing", landing: l } : { t: "land", foe, landing: l });
+  // A Bailiff who goes with his debt is nobody left to fight: the row is asked of the landing as the one that wins.
+  const landing = !l.endsFight && openAt(es, s) !== null && leavesNobody(es, s, l) ? { ...l, endsFight: true } : l;
+  const trick = would(es, s, foe === null ? { t: "thing", landing } : { t: "land", foe, landing });
   if (trick === null) return l;
   if (trick.ends === true) return { ...l, trick, endsFight: true, heldLands: 0 };
   return clears && openAt(es, s)!.row.alone === true ? { ...l, trick, endsFight: true, heldLands: 0 } : { ...l, trick };

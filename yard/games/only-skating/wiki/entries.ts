@@ -251,7 +251,7 @@ function fightLines(id: string): readonly string[] {
   const its = caseLineOf(game, id as never), own = caseParts(id, game).flatMap((p) => p.lines);
   const key = its?.trick, [rule, hard] = key === undefined ? [undefined, undefined] : [spotSays(key, false)?.rule, spotSays(key, true)?.rule];
   const said = own.flatMap((x) => (x.startsWith("On Hard: ") ? [] : [x === rule && hard !== undefined ? withHard(x, hard) : x]));
-  if (key !== undefined && rowOf(key)?.beside === true) said.push(`On Hard the next ones step in as soon as only one still stands, and hit you for ${BESIDE2}. Block stops it.`);
+  if (key !== undefined && rowOf(key)?.beside === true) said.push(`On Hard the next ones don't wait until nobody else is standing: they come as soon as only one still stands, and hit you for ${BESIDE2}. Block stops it.`);
   if (its === null || !keepsBonus(its.trick)) return said;
   if (its.bare === true) return [...said, "Bare floor. The place does nothing here."];
   return [...said, ...its.kinds.map((k) => sentences(ruleOf.get(`line.spot-${k}`)!)[0]!.replace(/^At an? (.+?) spot, (.)/, (_, kind: string, first: string) => `This is a ${kind === "Hands" ? "hand trick" : kind} spot. ${first.toUpperCase()}`))];
@@ -312,7 +312,7 @@ const signs: readonly SignEntry[] = [
   { sign: "kept", name: "Keeps a card", line: "It takes the top trick of your discard pile. You get it back when it falls." },
   { sign: "whistle", name: "Whistle", line: "You can't ride on next turn.", to: "t:whistled" },
   { sign: "roped", name: "Rope", line: "One kind of trick is roped off next turn, mostly grinds. On somebody who stands at the back: no landing reaches him yet.", to: "t:roped" },
-  { sign: "grabbed", name: "Grabs you", line: "You can land on no other foe until he falls. To ride on you have to tear loose.", to: "t:grabbed" },
+  { sign: "grabbed", name: "Grabs you", line: "Block doesn't stop it. You can land on no other foe until he falls, and to ride on you have to tear loose.", to: "t:grabbed" },
   { sign: "marked", name: "Marks you", line: "Your next landing is a fifth smaller.", to: "t:marked" },
   { sign: "heckled", name: "Heckles you", line: "Next turn, a trick of the same kind as the one before it scores nothing.", to: "t:heckled" },
   { sign: "shorthanded", name: "Takes a card", line: "You draw that many cards fewer next turn, but always one.", to: "t:shorthanded" },
@@ -325,6 +325,7 @@ const signs: readonly SignEntry[] = [
   { sign: "letter", name: "Bad news", line: "He says you'll get hurt. Ride on without losing any health, and he leaves." },
   { sign: "first", name: "At the front", line: "Only the one at the front hits you. The rest wait behind him." },
   ...KINDS.map((k): SignEntry => ({ sign: `no-${k}`, name: `No ${KIND_WORD[k].many}`, line: `Every ${KIND_WORD[k].one} you play costs you that much health while it stands there.`, to: `e:no_${k}` })),
+  ...KINDS.map((k): SignEntry => ({ sign: `net-${k}`, name: `His net, over ${KIND_WORD[k].many}`, line: `Next turn every ${KIND_WORD[k].one} you play costs you health, and Block doesn't stop it.`, to: "e:huntsman" })),
   ...KINDS.map((k): SignEntry => ({ sign: k, name: capital(KIND_WORD[k].one), line: `Over a Bailiff: play no ${KIND_WORD[k].many} this turn, and he does nothing. Over a Bought Skater: end your turn on a ${KIND_WORD[k].one}, and he does nothing.`, to: `t:${k}` })),
   { sign: "god-spin", name: capital(godName("spin")), line: "A debt to the Carver, or his Bailiff.", to: "t:the-carver" },
   { sign: "god-grind", name: capital(godName("grind")), line: "A debt to the Scab, or his Bailiff.", to: "t:the-scab" },
