@@ -5,7 +5,7 @@ import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS } from "./developers.ts";
 import { clockAhead, eachHits, linksAhead } from "./krampus.ts";
 import { HAND, fightOf } from "./night.ts";
-import { wholeIn, type Sign } from "./signs.ts";
+import { presentsIn, wholeIn, type Sign } from "./signs.ts";
 
 /** A thing in his basket: a piece of the limit, one of your cards, the light of somebody he walked past. */
 export type Thing = { readonly limit: number } | { readonly card: number } | { readonly light: string };
@@ -39,8 +39,24 @@ export const nameOf = (id: string): string => DEVELOPERS.find((d) => d.id === id
 // ---- in words ------------------------------------------------------------------------------------------------------------
 
 /** What the window of somebody who got a present says: spent, lit but after another of this turn, or lit. */
-export const windowSays = (is: "spent" | "called" | "lit"): string => (is === "spent" ? "Gave it back." : is === "called" ? "One a turn. The next one is awake next turn." : `Gives it back, once: your limit is whole, and you get a new hand of ${HAND}.`);
-export const windowsLit = (n: number): Sign => ({ title: `${n} ${n === 1 ? "window" : "windows"} lit`, line: n === 0 ? "Nobody has one for you." : "Everybody who got a present tonight. Press a window, one a turn: they give it back, and your limit is whole." });
+export const windowSays = (is: "spent" | "called" | "lit"): string => (is === "spent" ? "Gave it back." : is === "called" ? "One a turn. This turn's is open already." : `Gives it back, once: your limit is whole, and you get a new hand of ${HAND}.`);
+/**
+ * The sack before the last house: what he kept, and with it everything he gave away tonight, which comes back into it (the Mac for the owner,
+ * 2026-12-25). `given`: who can still give theirs back; `next`: whose is opened next, one a turn, and null where it is one he kept.
+ */
+export type LastSack = { readonly kept: number; readonly given: readonly string[]; readonly next: string | null };
+export function lastSack(last: Pick<LastSeen, "back" | "called">, gave: readonly string[], kept: number): LastSack {
+  const given = gave.filter((id) => !last.back.includes(id));
+  return { kept, given, next: last.called ? null : (given[0] ?? null) };
+}
+export const inAll = ({ kept, given }: LastSack): number => kept + given.length;
+export function sackSays(s: LastSack): Sign {
+  const n = inAll(s), { title, line } = presentsIn(n), own = s.kept === 0 ? "" : ` ${s.kept} you kept yourself, and ${s.kept === 1 ? "it opens" : "they open"} on any turn.`;
+  if (s.given.length === 0) return { title, line };
+  return { title, line: s.next === null
+    ? `This turn's is open. ${s.given.length} more ${s.given.length === 1 ? "comes" : "come"} back from those you gave one to, one a turn.${own}`
+    : `Everything you gave away tonight is back in it: ${s.given.length}, one a turn. The next is from ${nameOf(s.next)}.${own} Each makes your limit whole and gives you a new hand.` };
+}
 export const onHisList = (last: LastSeen): Sign => ({ title: `${last.names.length} on his list`, line: `They use twice as much of your limit. Play one all the same and it is struck off for good, and the next reset gives 2 more.${last.has[0] === "list" ? ` On the dry turn each name still on it hits you for ${last.hits} more.` : ""}` });
 export function inBasket(last: LastSeen): Sign {
   const left = stillOut(last);
@@ -52,7 +68,7 @@ export function thingIs(of: Thing, name: (card: number) => string, next: boolean
   return { title, line: next ? `${line} It falls out next.` : line };
 }
 /** The clock he sits on. */
-export function lastClock(last: LastSeen, resetsIn: number): Sign {
+export function lastClock(last: LastSeen, resetsIn: number, saves: boolean): Sign {
   const [next, then, after] = last.gives;
-  return { title: `The clock gives ${next} ${wholeIn(resetsIn)}`, line: `He is sitting on it. After that it gives ${then}, then ${after}.${last.has.includes("basket") ? " What it keeps back goes into his basket." : ""}${last.has.includes("chain") ? ` Each link holds back 1: ${last.links} ${last.links === 1 ? "is" : "are"} on it${last.more > 0 ? `, and he adds ${last.more} before the reset` : ""}. Every blow that hits him breaks one, and a present breaks them all.${last.has[0] === "chain" ? ` On the dry turn each still there hits you for ${last.hits} more.` : ""}` : ""} A present is whole every time.` };
+  return { title: `The clock gives ${next} ${wholeIn(resetsIn)}`, line: `He is sitting on it. After that it gives ${then}, then ${after}.${saves ? " Sonnet adds what is left of your limit, and 3 more." : ""}${last.has.includes("basket") ? " What it keeps back goes into his basket." : ""}${last.has.includes("chain") ? ` Each link holds back 1: ${last.links} ${last.links === 1 ? "is" : "are"} on it${last.more > 0 ? `, and he adds ${last.more} before the reset` : ""}. Every blow that hits him breaks one, and a present breaks them all.${last.has[0] === "chain" ? ` On the dry turn each still there hits you for ${last.hits} more.` : ""}` : ""} A present is whole every time.` };
 }

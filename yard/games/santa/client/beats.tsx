@@ -14,7 +14,6 @@
 import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.tsx";
-import { gaveBack } from "./last.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -114,7 +113,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     case "energy":
       return [...(e.after > 0 && e.after === e.delta ? lit : []), ...(e.delta >= WHOLE.lights && at.level !== "off" ? [{ beat: "hold", ms: WHOLE.ms } as const] : [])];
     case "mech":
-      return e.by === "limit" && e.ev === "opened" ? [{ beat: "pose", who: HERO, pose: "open", as: "play", quick: true }, { beat: "own", move: "opens", who: HERO, ...(gaveBack(at.before, at.obs) === null ? {} : { n: gaveBack(at.before, at.obs)! }), ms: at.level === "off" ? 0 : OPENS_MS }] : [];
+      return e.by === "limit" && e.ev === "opened" ? [{ beat: "pose", who: HERO, pose: "open", as: "play", quick: true }, { beat: "own", move: "opens", who: HERO, ms: at.level === "off" ? 0 : OPENS_MS }] : [];
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":

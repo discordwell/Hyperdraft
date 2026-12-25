@@ -111,7 +111,7 @@ const WAYS: Readonly<Record<string, Way>> = {
   },
   merge: { hit: headHit, beaten: headsAgree }, merge2: { hit: headHit, beaten: headsAgree },
   timeout_small: ICICLE, timeout: ICICLE, timeout_big: ICICLE,
-  spam: { traits: (es) => [{ id: "post", name: "Post", says: "A letter stays in your hand, takes the place of a card you would draw, and uses 1 of your limit to throw away. At a reset they go by themselves.", n: letters(es).length }] },
+  spam: { traits: (es) => [{ id: "post", name: "Post", says: "A letter stays in your hand, takes the place of a card you would draw, and uses 1 of your limit to throw away. At a reset they go by themselves. When the flap snaps, each letter in your hand makes it hit 4 harder.", n: letters(es).length }] },
   heisenbug: { takes: (es, foe, amount) => (keptOf(es, foe.uid).looked === true ? 0 : amount), reach: (es, foe) => keptOf(es, foe.uid).looked !== true },
   watchdog: {
     // What it was fed is his again at the reset, but not in his hand: it has been in a dog's mouth.

@@ -4,7 +4,7 @@
 // last fight and gives it back.
 
 import type { CardFace, CardUid, EncSim, EnemyUid, Game, Mechanic } from "../../../packages/core/src/index.ts";
-import { caseId, changeEnergy, discardHandAtEndOfTurn, drawCards, emitMech, enemyByUid, fireHook, loseHp, startPlayerTurn, stopAt } from "../../../packages/core/src/index.ts";
+import { caseId, changeEnergy, discardHandAtEndOfTurn, drawCards, emitMech, enemyByUid, fireHook, loseHp, relicId, startPlayerTurn, stopAt } from "../../../packages/core/src/index.ts";
 import { eventFaults, eventHub } from "../../../packages/mechanics/src/index.ts";
 import { worth } from "./deeds-worth.ts";
 import * as deeds from "./deeds.ts";
@@ -16,7 +16,7 @@ import * as krampus from "./krampus.ts";
 import { PUTS, blow, clicks, dealt, dropLetters, fell, foes, foesDone, letters, played, turnEnds, turnStarts, words } from "./ways.ts";
 import { HAND, LIMIT, SACK, WINDOW, nightOf, now, set, turnNow, type Fight, type Night } from "./night.ts";
 import * as red from "./red.ts";
-import { WORTH } from "./relics.ts";
+import { WORTH, suitcaseSays } from "./relics.ts";
 import { roads } from "./roads.ts";
 import { presentsLeft } from "./signs.ts";
 import { tells, told } from "./tells.ts";
@@ -41,6 +41,7 @@ function whole(es: EncSim, by: "clock" | "present", half: number | null = null):
   const { energy } = es.enc.player, to = saved > 0 ? most + saved : by === "clock" ? most : Math.max(most, energy);
   if (to !== energy) changeEnergy(es, to - energy);
   things.forget(es, "reset");
+  if (by === "clock") things.forget(es, "clock");
   deeds.reset(es);
 }
 
@@ -55,7 +56,7 @@ function opens(es: EncSim, from: string | null, half: number | null = null): voi
   dropLetters(es);
   whole(es, "present", half);
   if (half === null) deeds.makesRoom(es, things.keepsHand(es));
-  drawCards(es, half === null ? HAND - (things.keepsHand(es) ? 0 : deeds.inHandAlready(es, true)) : things.cardsMore(es, true));
+  drawCards(es, half === null ? HAND - (things.keepsHand(es) ? -things.cardsMore(es, true) : deeds.inHandAlready(es, true)) : things.cardsMore(es, true));
   deeds.afterReset(es);
   fireHook(es, { on: "mech", id: "limit", ev: "opened" });
 }
@@ -63,7 +64,7 @@ function opens(es: EncSim, from: string | null, half: number | null = null): voi
 /** The clock goes on by a turn; the first turn of a fight is a full one. */
 function tick(es: EncSim): void {
   const { left } = now(es), fresh = es.enc.turn === 1 || left === 1;
-  set(es, { kept: {}, stayed: now(es).holds ?? null, holds: null, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
+  set(es, { kept: {}, stayed: es.enc.piles.hand.some((c) => c.uid === now(es).holds) ? now(es).holds! : null, holds: null, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
   things.forget(es, "turn");
   if (es.enc.turn === 1) { things.opens(es); krampus.opens(es); }
   if (fresh) whole(es, "clock");
@@ -82,6 +83,7 @@ const COUNTED: Readonly<Record<string, (es: EncSim, s: Fight) => number>> = {
   "present you opened here": (_, s) => s.opened,
   "present you have given tonight": (es) => nightOf(es.run)?.gave.length ?? 0,
   "letter in your hand": (es) => letters(es).length,
+  "cookies are paid": things.paysCookies,
   "reset so far": (_, s) => s.resets,
   full: (_, s) => (turnNow(s) === "full" ? 1 : 0),
   middle: (_, s) => (turnNow(s) === "middle" ? 1 : 0),
@@ -105,6 +107,7 @@ function later(es: EncSim, uid: EnemyUid | null): void {
   if (e?.intent != null && !e.intent.hesitate) set(es, { later: { ...now(es).later, [e.uid]: { turn: es.enc.turn + 1, move: e.intent.action } } });
 }
 
+const SUITCASE = relicId("jorge");
 export const own: Mechanic<Fight, Night> = {
   id: "limit", role: "defining", secondWay: false, writes: ["limit", "energy", "hand"], tuning: {},
   rules: [
@@ -130,7 +133,7 @@ export const own: Mechanic<Fight, Night> = {
   canPlay: (es, _, card, face) => (minutesOf(face) >= es.run.hp ? "You have not that many minutes left." : (red.refused(es, card) ?? deeds.refused(es, card, face))),
   costs: (es, _, card, face) => deeds.costs(es, card, face),
   costLess: (es, _, card, face) => deeds.less(es, card, face, things.less(es, card, face, deeds.costs(es, card, face))),
-  playing: (es, _, card, cost, effect) => deeds.playing(es, card, cost, effect),
+  playing: (es, _, card, cost, effect, given) => deeds.playing(es, card, cost, effect, given),
   hitBonus: (es, _, __, by) => things.harder(es, by),
   beforeBlock: (es, _, hit) => things.softer(es, hit),
   foeDeals: (es, _, __, amount) => things.louder(es, amount),
@@ -138,6 +141,7 @@ export const own: Mechanic<Fight, Night> = {
   offersCard: (_, run, card) => deeds.offered(run, card),
   keepsUp: things.keepsUp,
   economy: things.economy,
+  relicText: (_, relic, run) => (relic.id === SUITCASE ? suitcaseSays((relic.fights ?? 0) - (run?.worn?.[SUITCASE] ?? 0)) : null),
   relicWorth: (g, relic) => { const its = g.content.relics[relic]?.passives; return its !== undefined && its.triggers.length + its.statics.length === 0 ? (WORTH[relic] ?? 0) : 0; },
   counter: (es, s, of, ctx) => COUNTED[of]?.(es, s) ?? deeds.COUNTED[of]?.(es, ctx) ?? 0,
   // A letter lies in the hand until it is thrown away, where a card would have come.

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Beat, FigureId, Point, StageApi, StageCue, StageFigure, StageProps, Theatre as ShellTheatre } from "../../../packages/shell/src/game.ts";
 import { CANVAS, StandardStage } from "../../../packages/shell/src/stage/Stage.tsx";
 import { Opening } from "./opening.tsx";
-import { isLastRoom, roofNow } from "./last.ts";
+import { isLastRoom } from "./last.ts";
 import { LastRoof } from "./lastroof.tsx";
 import { setStage, useNight } from "./told.ts";
 import { RoomBehind } from "./room.tsx";
@@ -57,8 +57,8 @@ function Room(props: StageProps) {
       subscribe: (fn) => replay.subscribe((d: StageCue) => fn({ ...d, beats: beatsOf(d.beats, of.current), ...(d.blows === undefined ? {} : { blows: Object.fromEntries(Object.entries(d.blows).map(([who, bs]) => [to(who), bs.map((b) => ({ ...b, who: to(b.who) }))])) }) })),
     };
   }, [replay]);
-  const [opens, setOpens] = useState<{ readonly seq: number; readonly ms: number; /** The window it is given back from (last.ts); from where it was held up without. */ readonly from: Point | null } | null>(null);
-  useEffect(() => replay.subscribe((d) => { const b = d.snap || d.dur <= 0 ? undefined : d.beats.find((x) => x.beat === "own" && x.move === "opens"); if (b?.beat === "own") setOpens({ seq: d.seq, ms: d.dur, from: b.n === undefined ? null : roofNow().lights[b.n] ?? null }); }), [replay]);
+  const [opens, setOpens] = useState<{ readonly seq: number; readonly ms: number } | null>(null);
+  useEffect(() => replay.subscribe((d) => { const b = d.snap || d.dur <= 0 ? undefined : d.beats.find((x) => x.beat === "own" && x.move === "opens"); if (b?.beat === "own") setOpens({ seq: d.seq, ms: d.dur }); }), [replay]);
   useEffect(() => {
     if (opens === null) return;
     const over = setTimeout(() => setOpens(null), opens.ms * 1.5);
@@ -71,7 +71,7 @@ function Room(props: StageProps) {
     <>
       <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, background: "var(--ink)", overflow: "hidden" }}>{isLastRoom(scene.backdrop) ? <LastRoof rect={rect} feet={feet} apron={apron} u={u} /> : <RoomBehind backdrop={scene.backdrop} rect={rect} feet={feet} apron={apron} night={night} u={u} />}</div>
       <StandardStage {...props} onApi={told} replay={inner} table={drawn} scene={{ ...scene, bandTop: null, figures: whole.figures }} />
-      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: apron }}>{opens !== null && <Opening key={opens.seq} {...(opens.from === null ? { x: night.held.x - rect.x, y: night.held.y - rect.y, w: night.held.w } : { x: opens.from.x - rect.x - night.held.w * 0.25, y: opens.from.y - rect.y - night.held.w * 0.21, w: night.held.w * 0.5 })} ms={opens.ms} hands={{ x: x0 + HANDS.x * tall, y: feet - HANDS.y * tall }} />}</div>
+      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: apron }}>{opens !== null && <Opening key={opens.seq} x={night.held.x - rect.x} y={night.held.y - rect.y} w={night.held.w} ms={opens.ms} hands={{ x: x0 + HANDS.x * tall, y: feet - HANDS.y * tall }} />}</div>
     </>
   );
 }

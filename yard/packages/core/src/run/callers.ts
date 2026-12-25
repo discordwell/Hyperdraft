@@ -18,6 +18,7 @@ import { removable, removableAt } from "./fence.ts";
 import { setFlag } from "./flags.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { gainGold, giveRelic, healRun, openGifts, owedRolls, takeRelicAway } from "./rewards.ts";
+import { economyValue } from "./economy.ts";
 import { endDay } from "./days.ts";
 import { dealFind, dealFindOf, kitHolds, pieceUse } from "./kit.ts";
 import { raiseTier, topTier, upgradable } from "./off-duty.ts";
@@ -181,7 +182,7 @@ export function give(sim: Sim, id: string, g: CallerGift): readonly RewardRoll[]
     const key = rngKeys.caller(id, g.leftBehind);
     return [g.leftBehind === "cards" ? { choice: "prizeCards", key, cards: cardsLeft(sim.game, run), tier: Math.min(1, topTier(sim.game)) } : { choice: "prizeRelic", key, count: LAID_OUT, of: relicsLeft(run) }];
   }
-  else if ("cards" in g) return [{ choice: "card", key: rngKeys.caller(id, "cards"), tier: g.cards === "rare" ? "rare" : "normal", ...(g.better === true ? { upgraded: 3 } : {}) }];
+  else if ("cards" in g) return [{ choice: "card", key: rngKeys.caller(id, "cards"), tier: g.cards === "rare" ? "rare" : "normal", ...(g.better === true ? { upgraded: economyValue(sim.game, run, "offerSize") } : {}) }];
   else if ("relics" in g) return [{ choice: "prizeRelic", key: rngKeys.caller(id, "relics"), count: g.relics }];
   else if ("bossRelics" in g) return [{ choice: "bossRelic", key: rngKeys.caller(id, "relics") }];
   else if ("favors" in g) {

@@ -27,7 +27,7 @@ export const wholeThen = (when: string): Sign => ({ title: "Then your limit is w
 
 const cards = (n: number): string => (n === 1 ? "card" : `${n} cards`);
 const PAYS: Readonly<Record<Pays, (n: number) => readonly [string, string]>> = {
-  haiku: (n) => ["Haiku carries", n === 0 ? "2 cards this turn, and has. It is there again next turn." : `This turn your next ${cards(n)} that would cost 1 ${n === 1 ? "costs" : "cost"} 0.`],
+  haiku: (n) => ["Haiku", n === 0 ? "It has carried its 2 cards this turn. Next turn it carries 2 more." : `This turn your next ${cards(n)} that would cost 1 ${n === 1 ? "costs" : "cost"} 0.`],
   suitcase: (n) => ["Packed Suitcase", `This turn your next ${cards(n)} ${n === 1 ? "costs" : "cost"} 0.`],
   candle: () => ["Candle End", "The first card you play on the dry turn costs 0."],
   first: () => ["The next card costs 0", "Whichever you play, on this turn or a later one."],

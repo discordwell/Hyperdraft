@@ -1,4 +1,4 @@
-// A present opens: from where it was held up (told.ts `held`), or from the window of whoever gives it back in the last fight, it goes into his hands,
+// A present opens: from where it was held up (told.ts `held`) it goes into his hands,
 // who kneels with it, and its paper and string fly off. No light comes out of it (the owner, 2026-12-25). The stage's own move `opens` (beats.tsx).
 
 import type { CSSProperties } from "react";

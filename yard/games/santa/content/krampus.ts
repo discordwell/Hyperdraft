@@ -74,7 +74,7 @@ export const lit = (es: EncSim): readonly string[] => (isLast(es) ? (nightOf(es.
 export const light = {
   // One a turn: they are asleep, and somebody has to wake them.
   menu: (es: EncSim): string[] => (now(es).called === es.enc.turn ? [] : lit(es).map((id) => `light:${id}`)),
-  problem: (es: EncSim, payload: string): string | null => (light.menu(es).includes(payload) ? null : lit(es).some((id) => payload === `light:${id}`) ? "One a turn. The next one is awake next turn." : "Nobody has one for you there."),
+  problem: (es: EncSim, payload: string): string | null => (light.menu(es).includes(payload) ? null : lit(es).some((id) => payload === `light:${id}`) ? "One a turn. This turn's is open already." : "Nobody has one for you there."),
   name: (payload: string): string => `${DEVELOPERS.find((d) => `light:${d.id}` === payload)?.name ?? "Somebody"} gives it back`,
   /** It is given; what a present does then is limit.ts's. */
   apply: (es: EncSim, payload: string): void => set(es, { called: es.enc.turn, back: [...(now(es).back ?? []), payload.slice("light:".length)] }),
