@@ -808,7 +808,7 @@ function reward(v: RewardView, w: Words, deck: Deck): string[] {
   const choose = v.choice.choice === "card" && v.choice.options.some((c) => c.partner !== undefined) ? "choose a card, and the card with it comes too" : "choose a card";
   const choice =
     v.choice.choice === "card"
-      ? [`${v.choice.take === null ? capital(choose) : `${v.choice.take}: ${choose}`}${v.choice.picks === undefined ? "" : ` (${v.choice.picks} of them go in your deck)`}:`, ...v.choice.options.flatMap(offer)]
+      ? [`${v.choice.take === null ? capital(choose) : `${v.choice.take}: ${choose}`}${v.choice.picks === undefined ? "" : ` (${v.choice.picks} of them go in your deck)`}${v.choice.any === undefined ? "" : " (as many as you like, one after another, until you go on)"}:`, ...v.choice.options.flatMap(offer)]
       : v.choice.choice === "thing"
         ? ["Choose one:", ...v.choice.options.flatMap((o) => (o.gives === "card" ? offer(o.card) : o.gives === "gold" || o.gives === "deck" ? [`  ${capital(thingSaid(o, w))}`] : [`  ${thingOffered(o)}`]))]
         : [v.choice.options.length === 1 ? "Take it, or leave it:" : v.choice.choice === "prizeRelic" ? `Take a ${relic}, or leave them:` : `Choose a ${relic}:`, ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];

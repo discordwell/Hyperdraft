@@ -718,6 +718,8 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
     }
     case "wholeOffer":
       return "You take every card of a reward, or none.";
+    case "anyOffered":
+      return "Of the cards of a reward you take as many as you like.";
     case "fixCopies":
       return "A card made better takes every copy of it along.";
     case "passRemoves":

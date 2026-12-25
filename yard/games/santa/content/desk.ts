@@ -51,7 +51,7 @@ export function lightsUp(sim: Sim, r: Night, d: Developer): Night {
   const later: RewardRoll[] = [...d.gives.flatMap((g, i) => give(sim, `${d.id}${i}`, g)), ...(d.also === "forNow" ? twoForNow(sim) : [])];
   if (d.also === "lower") lowerMostHealth(sim, LOWERS);
   if (later.length > 0) openGifts(sim, later);
-  return { ...r, gave: [...r.gave, d.id], ...(d.also === "first" ? { first: "choose" } : {}) };
+  return { ...r, gave: [...r.gave, d.id], ...(d.also === "first" ? { first: "choose" } : {}), ...(d.id === "mateo" ? { stamp: 4 } : {}) };
 }
 
 /** Two choices of rare cards that stay as they are and stay in the deck (given.ts `forNow`). */

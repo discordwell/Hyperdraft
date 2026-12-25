@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { EnemyView, Observation } from "../../../packages/core/src/index.ts";
 import type { Point, Rect } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { LeftOver } from "../content/things.ts";
 import { type LastSeen, type Thing, inBasket, lastClock, onHisList, stillOut, thingIs } from "../content/last.ts";
 import { tokens } from "../content/foe.ts";
 import { wholeIn } from "../content/signs.ts";
@@ -138,9 +139,9 @@ function Links({ n, r }: { readonly n: number; readonly r: number }) {
 }
 
 /** In the row of the tokens, in place of the clock that resets them: with the chain round it, and what it gives the next three times. */
-export function LastClock({ last, turn, resetsIn, h, phone, saves }: { readonly saves: boolean; readonly last: LastSeen; readonly turn: number; readonly resetsIn: number; readonly h: number; readonly phone: boolean }) {
+export function LastClock({ last, turn, resetsIn, h, phone, over }: { readonly over: LeftOver; readonly last: LastSeen; readonly turn: number; readonly resetsIn: number; readonly h: number; readonly phone: boolean }) {
   const [next, then, after] = last.gives, when = wholeIn(resetsIn), fell = useFalling(last), chain = last.has.includes("chain") || fell?.has[0] === "chain", size = h * (chain ? 0.98 : 0.94);
-  const tip = useTip(lastClock(last, resetsIn, saves));
+  const tip = useTip(lastClock(last, resetsIn, over));
   const bar = <i aria-hidden="true" style={{ width: 3, height: h * (phone ? 0.44 : 0.56), flex: "none", background: c("mid") }} />;
   return (
     <span {...tip} data-region="last-clock" role="img" aria-label={`The clock resets ${when}: ${tokens(next)}, then ${then}, then ${after}`} className="row" style={{ gap: h * 0.2, alignItems: "center", flexWrap: "nowrap", color: c("snow"), ...(chain ? { marginLeft: h * 0.3 } : {}) }}>
@@ -152,7 +153,7 @@ export function LastClock({ last, turn, resetsIn, h, phone, saves }: { readonly 
       {phone
         ? <span style={{ display: "grid", lineHeight: 1, whiteSpace: "nowrap" }}><span style={{ fontSize: 12, fontWeight: 600 }}>{when}</span><span className="display" style={{ display: "flex", alignItems: "center", gap: 5, fontSize: h * 0.52, lineHeight: 0.95, color: c("ice") }}><span style={{ color: next === 0 ? c("snow") : c("light") }}>{next}</span>{bar}{then}{bar}{after}</span></span>
         : <>
-          <span style={{ display: "grid", lineHeight: 1, whiteSpace: "nowrap" }}><span style={{ fontSize: Math.max(12, h * 0.29), fontWeight: 600 }}>{when} it gives</span><span className="display" style={{ display: "flex", alignItems: "center", gap: h * 0.12, fontSize: h * 0.56, lineHeight: 0.95, color: next === 0 ? c("snow") : c("light") }}>{next}<LimitStrip left={next} of={10} h={Math.max(9, h * 0.26)} style={{ padding: 0 }} /></span></span>
+          <span style={{ display: "grid", lineHeight: 1, whiteSpace: "nowrap" }}><span style={{ fontSize: Math.max(12, h * 0.29), fontWeight: 600 }}>{over === "kept" ? "no refill, left" : `${when} it gives`}</span><span className="display" style={{ display: "flex", alignItems: "center", gap: h * 0.12, fontSize: h * 0.56, lineHeight: 0.95, color: next === 0 ? c("snow") : c("light") }}>{next}<LimitStrip left={next} of={10} h={Math.max(9, h * 0.26)} style={{ padding: 0 }} /></span></span>
           <span className="display" style={{ display: "grid", gridAutoFlow: "column", alignItems: "center", gap: h * 0.16, fontSize: h * 0.5, lineHeight: 1, color: c("ice") }}>{bar}{then}{bar}{after}</span>
         </>}
     </span>

@@ -9,7 +9,7 @@ import { livesAt } from "./houses.ts";
 import { lastClock, lastSeen, onHisList, stillOut, thingIs, type LastSeen } from "./last.ts";
 import { TURN_WORDS, nightOf, now, turnNow } from "./night.ts";
 import { whySays, ASLEEP, atStake, clockIs, halvesOut, homeOf, laterOf, limitIs, outOf, partsShown, paysFor, presentsIn, said, stands } from "./signs.ts";
-import { fullOf, has } from "./things.ts";
+import { fullOf, leftOver } from "./things.ts";
 import { foes as ways } from "./ways.ts";
 
 /** A foe's sign as the text takes it (views.ts `Mark`): one with the id of a trait stands for it. */
@@ -30,8 +30,8 @@ function lines(es: EncSim): string[] {
   const s = now(es), { deeds, left, sack } = s, paid = paying(es), full = fullOf(es.run), last = lastSeen(es.game, es.state);
   const name = (card: number): string => es.game.content.cards[es.run.deck[card as CardUid]!.card]!.name;
   return [
-    `${limitIs(es.enc.player.energy, full, has(es.run, "sonnet")).title}. This is ${TURN_WORDS[turnNow(s)]}.`,
-    said(last === null ? clockIs(comes(es), full, left, has(es.run, "sonnet")) : lastClock(last, left, has(es.run, "sonnet"))),
+    `${limitIs(es.enc.player.energy, full, leftOver(es)).title}. This is ${TURN_WORDS[turnNow(s)]}.`,
+    said(last === null ? clockIs(comes(es), full, left, leftOver(es)) : lastClock(last, left, leftOver(es))),
     ...paid.marks.map((m) => said(paysFor(m.by, m.n))),
     // Two of a card that cost the same for the same reason are told once.
     ...new Set(es.enc.piles.hand.flatMap(({ uid }) => { const c = paid.cards[uid]; return c === undefined || c.why.length === 0 ? [] : [`${name(uid)}: ${c.why.map(whySays).join(" ")}`]; })),

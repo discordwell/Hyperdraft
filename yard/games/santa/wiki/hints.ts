@@ -6,7 +6,7 @@ import { game } from "../content/index.ts";
 
 const HELPS: Hints["helps"] = {
   flaky: "It hits a little when it passes and hard when it fails. Keep some tokens for Block on the turn it fails.",
-  cron: "It hits hardest when you have the fewest tokens. Get Block for that turn early with Set an Alarm, or keep some tokens for the dry turn.",
+  cron: "It hits hardest when you have the fewest tokens. Get Block for that turn early with Schedule a Task, or keep some tokens for the dry turn.",
   leak: "Save your damage for one turn. Once the tap is shut, its hits are small again.",
   zombie: "Kill it on a turn that leaves you some tokens for the body.",
   body: "It has little health while it lies there. Kill it before the clock resets.",
@@ -83,7 +83,7 @@ export const hints: Hints = {
     { name: "Down to 0 tokens", lines: ["Spend all your tokens on purpose. Use It or Lose It turns the ones you have left into damage, Do Not Disturb gives you Block each time you drop to 0 tokens, and Workaround and Write It by Hand can be played only then."], cards: ["useit", "dnd", "workaround", "byhand"], relics: ["bao"] },
     { name: "Pay once", lines: ["Cached cards go back into your draw pile and cost 0 until the next reset. Play them on the full turn, and you still have cards to play on the dry turn. With Warm Cache they cost 0 for the rest of the fight."], cards: ["refresh", "samefix", "seen", "warm"], relics: ["oksana"] },
     { name: "Everybody back at once", lines: ["Send subagents on the full turn, and they do their jobs when you have few tokens left. With Sync Up each one that comes back also hits every foe, and Stand-up brings them all back at once."], cards: ["delegate", "review", "sync", "standup"], relics: ["walkie"] },
-    { name: "The dry turn", lines: ["Make your weakest turn your best. Hotfix costs 0 on it, Set an Alarm gives you Block, and with Crunch Time all your attacks cost less and hit harder."], cards: ["hotfix", "alarm", "crunch"], relics: ["candle", "nomvula"] },
+    { name: "The dry turn", lines: ["Make your weakest turn your best. Hotfix costs 0 on it, Schedule a Task gives you Block, and with Crunch Time all your attacks cost less and hit harder."], cards: ["hotfix", "alarm", "crunch"], relics: ["candle", "nomvula"] },
     { name: "Open them", lines: ["Open your presents yourself, all in the right place. Launch Day deals double damage on a turn you opened one, Party Cracker hits every foe each time, and Get a Refund puts one back. You give fewer away, so you get fewer gifts."], cards: ["launch", "refund", "heavy"], relics: ["cracker", "haruka"] },
   ],
   mistakes: [

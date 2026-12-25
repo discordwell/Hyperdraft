@@ -6,7 +6,8 @@ import { DEVELOPERS } from "./developers.ts";
 import { tokens } from "./foe.ts";
 import { clockAhead, eachHits, linksAhead, presentAhead } from "./krampus.ts";
 import { HAND, LIMIT, fightOf } from "./night.ts";
-import { presentsIn, wholeIn, type Sign } from "./signs.ts";
+import { noRefill, presentsIn, wholeIn, type Sign } from "./signs.ts";
+import type { LeftOver } from "./things.ts";
 
 /** A thing in his basket: tokens, or one of your cards. */
 export type Thing = { readonly limit: number } | { readonly card: number };
@@ -67,7 +68,7 @@ export function thingIs(of: Thing, name: (card: number) => string, next: boolean
   return { title, line: next ? `${line} ${many ? "They come" : "It comes"} out next.` : line };
 }
 /** The clock he sits on. */
-export function lastClock(last: LastSeen, resetsIn: number, saves: boolean): Sign {
+export function lastClock(last: LastSeen, resetsIn: number, left: LeftOver): Sign {
   const [next, then, after] = last.gives;
-  return { title: `The clock resets ${wholeIn(resetsIn)}`, line: `It gives you ${tokens(next)}, then ${then}, then ${after}. A present still gives you ${last.full}.${saves ? " With Sonnet you keep what is left and gain 3 more." : ""}${last.has.includes("basket") ? " The tokens it keeps back go into his basket." : ""}${last.has.includes("chain") ? ` Each link takes 1 token. There ${last.links === 1 ? "is" : "are"} ${last.links}${last.more > 0 ? `, and he adds ${last.more} before the clock resets` : ""}. Every hit on him breaks one, and a present breaks them all.${last.has[0] === "chain" ? ` On the dry turn he hits for ${last.hits} more for each link.` : ""}` : ""}` };
+  return { title: `The clock resets ${wholeIn(resetsIn)}`, line: `${left === "kept" ? `${noRefill(next)} After that it gives you ${then}, then ${after}.` : `It gives you ${tokens(next)}, then ${then}, then ${after}.`} A present still gives you ${last.full}.${left === "saved" ? " With Sonnet you keep what is left and gain 3 more." : ""}${last.has.includes("basket") ? " The tokens it keeps back go into his basket." : ""}${last.has.includes("chain") ? ` Each link takes 1 token. There ${last.links === 1 ? "is" : "are"} ${last.links}${last.more > 0 ? `, and he adds ${last.more} before the clock resets` : ""}. Every hit on him breaks one, and a present breaks them all.${last.has[0] === "chain" ? ` On the dry turn he hits for ${last.hits} more for each link.` : ""}` : ""}` };
 }

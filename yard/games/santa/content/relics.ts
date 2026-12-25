@@ -39,7 +39,8 @@ const ALL: readonly Kept[] = [
   theirs("emeka", "Nine Clocks", 6, "At the start of each full turn, deal 9 damage to every foe.", on("full", everybody(9))),
   theirs("jorge", "Packed Suitcase", 5, "In your next 3 fights, your first 8 cards on turn 1 cost 0. In the fight after that, you start with 5 tokens.", none, { fights: 4 }),
   theirs("freya", "Key on a Nail", -1, "Freya gave you 2 other artifacts. In return, you get no cookies from {next}.", run("goldTimes", { set: 0 }), { fights: 2 }),
-  theirs("mateo", "Rubber Stamp", 4, "After each of {next}, you take every card you are offered, or none at all.", none, { fights: 3 }),
+  // (the owner, 2026-12-25) "it should be for next 4 fights and you can choose any number of cards!"
+  theirs("mateo", "Rubber Stamp", 4, "After each of {next}, you can take as many of the cards you are offered as you like.", none, { fights: 4 }),
   theirs("zeynep", "Finished Jigsaw", 4, "In your next hard fight in a hacker house, every foe starts with 1 health, but you win no artifact.", none, { fights: 1, against: "elite", noRelic: true }),
 
   theirs("madison", "Sticking Plaster", 4, "When a hit costs you health, you start your next turn with 2 more tokens."),

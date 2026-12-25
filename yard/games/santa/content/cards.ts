@@ -40,7 +40,7 @@ const STARTER: readonly CardDef[] = [
   card("fix", "Quick Fix", "attack", "starter", face(1, hit(6)), face(1, hit(9))),
   card("check", "Double-Check", "skill", "starter", face(1, block(5)), face(1, block(8))),
   card("refactor", "Big Refactor", "attack", "starter", face(3, hit(20)), face(3, hit(28))),
-  card("alarm", "Set an Alarm", "skill", "starter", face(1, limit("alarm", 8)), face(1, limit("alarm", 12))),
+  card("alarm", "Schedule a Task", "skill", "starter", face(1, limit("alarm", 8)), face(1, limit("alarm", 12))),
 ];
 
 const quiet = "that will not hit you this turn", used = "token you spent this turn", given = "present you have given away";
@@ -50,7 +50,7 @@ const COMMON: readonly CardDef[] = [
   card("workaround", "Workaround", "skill", "common", face(0, limit("onlyEmpty", 0), block(7), limit("stays", 0)), face(0, limit("onlyEmpty", 0), block(10), limit("stays", 0))),
   card("seen", "Seen This Before", "skill", "common", face(1, block(4), limit("cached", 0)), face(1, block(6), limit("cached", 0))),
   card("refresh", "Keep Hitting Refresh", "attack", "common", face(1, hit(4), limit("onTop", 0)), face(1, hit(7), limit("onTop", 0))),
-  card("delegate", "Delegate", "attack", "common", face(1, limit("delegate", 10)), face(1, limit("delegate", 14))),
+  card("delegate", "Set a Goal", "attack", "common", face(1, limit("delegate", 10)), face(1, limit("delegate", 14))),
   card("review", "Get a Review", "skill", "common", face(1, send(1, block(8), draw(1))), face(1, send(1, block(10), draw(2)))),
   card("hotfix", "Hotfix", "attack", "common", face(2, hit(12), limit("dryFree", 0)), face(2, hit(16), limit("dryFree", 0))),
   card("lights", "Keep the Lights On", "skill", "common", face(1, block(5), limit("lights", 0)), face(1, block(8), limit("lights", 0))),
@@ -82,7 +82,7 @@ const COMMON: readonly CardDef[] = [
 
 const UNCOMMON: readonly CardDef[] = [
   // (the owner, 2026-12-25: whatever takes a foe's turn away is rare or used up, and it costs) It takes none away, it puts one off; the better one is one foe's as well, and costs nothing.
-  card("reschedule", "Reschedule", "skill", "uncommon", face(1, limitAt("bothNext", 0)), face(0, limitAt("bothNext", 0))),
+  card("reschedule", "Put It Off", "skill", "uncommon", face(1, limitAt("bothNext", 0)), face(0, limitAt("bothNext", 0))),
   card("byhand", "Write It by Hand", "attack", "uncommon", face(0, limit("onlyEmpty", 0), hit(8), limit("mine", 0)), face(0, limit("onlyEmpty", 0), hit(12), limit("mine", 0))),
   card("useit", "Use It or Lose It", "attack", "uncommon", face(0, hit(plus(0, 6, left)), limit("allLeft", 0)), face(0, sweep(plus(0, 6, left)), limit("allLeft", 0))),
   power("dnd", "Do Not Disturb", "uncommon", [2, 2], whenEmpty(block(12)), whenEmpty(block(16))),

@@ -7,7 +7,7 @@ import type { CardUid, EncSim, EnemyState, FoeTrait, Game, GameState, RunState }
 import { bossCase, changeEnergy, changeStacks, createLog, defeatEnemy, encSim, enemyDef, enemyId, faceOf, hesitate, showMove, shuffled, staticsOf, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
 import { LIMIT, WINDOW, fightOf, nightOf, now, set, turnNow, type Also, type Fight, type InBasket, type Last } from "./night.ts";
 import { TWO } from "./levels.ts";
-import { fullOf, lengthened } from "./things.ts";
+import { fullOf, lengthened, refill } from "./things.ts";
 import { inParts } from "./words.ts";
 import { byClock, comesIn, hitOf, tokens, type Way } from "./foe.ts";
 
@@ -44,7 +44,8 @@ const toCome = ({ resets, left, last }: Fight, foes: readonly EnemyState[]): num
 /** What the next three give, if nothing more is struck off or broken: the links he still adds before the first of them are counted, and what was borrowed from it. */
 function nextThree(es: EncSim): readonly [number, number, number] {
   const { resets, last, also, owed } = now(es), own = fullOf(es.run) - LIMIT;
-  return [comesTo(es, Math.max(0, gives(resets, last, also) - toCome(now(es), es.enc.enemies)) + own - owed), comesTo(es, gives(resets + 1) + own), comesTo(es, gives(resets + 2) + own)];
+  const is = refill(es);
+  return [is === "kept" ? es.enc.player.energy : comesTo(es, is === "gone" ? 0 : Math.max(0, gives(resets, last, also) - toCome(now(es), es.enc.enemies)) + own - owed), comesTo(es, gives(resets + 1) + own), comesTo(es, gives(resets + 2) + own)];
 }
 /** What a reset gives less with Scale Up in play. */
 export const scaled = (es: EncSim): number => 3 * staticsOf(es, "mech").filter((m) => m.id === "limit" && m.of === "scale").length;

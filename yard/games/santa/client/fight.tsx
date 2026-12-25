@@ -40,7 +40,7 @@ import type { PaidFace } from "./light.tsx";
 import { WHOLE } from "../content/deeds.ts";
 import { LIMIT } from "../content/limit.ts";
 import { tokens } from "../content/deeds.ts";
-import { ASLEEP, PIN, laterOf, wholeIn, whySays } from "../content/signs.ts";
+import { ASLEEP, PIN, laterOf, wholeIn, wholeThen, whySays } from "../content/signs.ts";
 import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
 import { Hint } from "./hints.tsx";
@@ -285,7 +285,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} page={`e:${e.enemy}`} rect={foeRect(f)} />
-            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : thenOf(e.uid)} whole={only || last !== null ? null : wholeIn(resetsIn)} u={e.enemy === "fork" ? l.signs * 0.8 : l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
+            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : thenOf(e.uid)} whole={only || last !== null ? null : wholeThen(wholeIn(resetsIn), told?.back ?? LIMIT, told?.full ?? LIMIT, told?.over ?? "lost")} u={e.enemy === "fork" ? l.signs * 0.8 : l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
             {dealt && (phone || e.enemy !== "legacy") && <NameTag name={name} of={rise === 0 ? f : { ...f, plate: { ...f.plate, y: f.plate.y - rise } }} h={l.name} beside={up ? 0 : chips} />}
             {bar.behind > 0 && <BarsBehind n={bar.behind} of={f.plate} />}
             <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} up={rise + (up ? l.name + 1 : 0)} />
@@ -319,7 +319,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in` : null} />
       {up && open !== null && <TakenUp last={last !== null} open={open} gives={(o as Tried).told?.present ?? null} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
       <div style={{ position: "absolute", ...(phone && dealt && (told?.marks.length ?? 0) > 0 ? { left: 66 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y, zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
-        <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} marks={dealt ? (told?.marks ?? []) : []} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} phone={phone} />} />
+        <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} over={(o as Tried).told?.over ?? "lost"} marks={dealt ? (told?.marks ?? []) : []} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock over={(o as Tried).told?.over ?? "lost"} last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} phone={phone} />} />
       </div>
       {/* Told once, and only while he can act (hints.tsx). */}
       <Hint id="out" full={told?.full} now={end !== null && choice === null && enc.turn > 1 && resetsIn < 3 && left !== null && left > 0 && left < (told?.full ?? LIMIT)} whole={wholeIn(resetsIn)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />

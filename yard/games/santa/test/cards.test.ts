@@ -348,10 +348,15 @@ describe("a card of the second half", () => {
   });
 
   // Regression (the owner, 25 December 2026): a refunded present had given a whole limit and a new hand, and was there again.
-  it("a refunded present is paid for with the next reset, and is refused where that is not a whole one", () => {
-    const s = after(into("clock", ["refund", "refund", "fix", "fix", "fix"]), OPEN), sack = (x: GameState): number => fightOf(x)!.sack, back = play(s, "refund");
-    expect(sack(back)).toBe(sack(s) + 1);
-    expect(left(after(back, END, END, END))).toBe(0);
+  it("a refund takes the next refill away and none of the tokens, once however many there are, and is refused where that is not a whole one", () => {
+    const at = (...cards: string[]): GameState => after(into("clock", fill(5, ...cards)), OPEN), sack = (x: GameState): number => fightOf(x)!.sack, over = (s: GameState): number => left(after(s, END, END, END));
+    const one = play(at("refund", "refund"), "refund"), two = play(after(one, OPEN), "refund");
+    expect(sack(one)).toBe(sack(at("refund")) + 1);
+    expect(over(one)).toBe(left(one));
+    expect(over(two)).toBe(left(two));
+    expect(left(after(two, END, END, END, END, END, END))).toBe(10);
+    const both = at("refund", "friday");
+    for (const [a, b] of [["refund", "friday"], ["friday", "refund"]] as const) expect(over(play(play(both, a), b))).toBe(0);
     expect(() => play(after(into("krampus_list", ["refund", "fix", "fix", "fix", "fix"]), OPEN), "refund")).toThrow();
   });
 

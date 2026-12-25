@@ -42,7 +42,7 @@ export function sleeperOf(m: Pick<Model, "obs" | "shown">): { readonly who: Deve
 }
 
 export type Phase =
-  | { readonly at: "notes"; readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null }[]; readonly skip: ActionKey | null; /** They come for a present that lies there already. */ readonly lit?: boolean; /** One press takes them all. */ readonly all?: boolean }
+  | { readonly at: "notes"; readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null }[]; readonly skip: ActionKey | null; /** They come for a present that lies there already. */ readonly lit?: boolean; /** One press takes them all: a page saved with the stamp's old rule. */ readonly all?: boolean; /** As many as one likes: so many are taken. */ readonly any?: number }
   | { readonly at: "drawer"; readonly things: readonly { readonly id: string; readonly name: string; readonly text: string; readonly key: ActionKey | null }[]; readonly skip: ActionKey | null; readonly lit?: boolean }
   | { readonly at: "ask"; readonly leave: string | null; readonly keep: string; readonly gives: string }
   | { readonly at: "left"; readonly gives: string; readonly moves: boolean; readonly onGo: () => void };
@@ -188,7 +188,8 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
         <>
           <div key={called} data-zone="reward" data-region="options" className={called > 0 ? "d-called" : undefined}>{phase.cards.map((c, i) => <Note key={`${c.face.card}${i}`} actionKey={c.key} turn={[-1.7, 1.1, -0.7, 1.4][i % 4]!} style={{ left: (cx + i * step) * kx, top: (cy + [4, 14, 0, 9][i % 4]!) * ky, width: w, height: h }}><Card face={faceOf(c.face, 1000 + i)} w={w} h={h} zone="reward" tips /></Note>)}</div>
           {phase.all === true && <span className="i-note d-words" data-words="rules" style={{ position: "absolute", left: cx * kx, top: (cy + ch + (phone ? 14 : 30)) * ky, padding: phone ? "4px 10px" : "7px 16px 9px", fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", fontWeight: 700 }}>One press takes all {phase.cards.length}.</span>}
-          {phase.skip !== null && <ActionButton actionKey={phase.skip} className="i-press" moveOn="skip" attrs={{ "data-quiet": "" }} style={{ position: "absolute", right: (l.of[0] - px - pw) * kx, top: (cy + ch + (phone ? 14 : 30)) * ky, ...(phone ? { padding: "4px 14px", fontSize: "var(--fs-lg)" } : {}) }}>Take none</ActionButton>}
+          {phase.skip !== null && <ActionButton actionKey={phase.skip} className="i-press" moveOn="skip" attrs={{ "data-quiet": "" }} style={{ position: "absolute", right: (l.of[0] - px - pw) * kx, top: (cy + ch + (phone ? 14 : 30)) * ky, ...(phone ? { padding: "4px 14px", fontSize: "var(--fs-lg)" } : {}) }}>{phase.any === undefined || phase.any === 0 ? "Take none" : "Go on"}</ActionButton>}
+          {phase.any !== undefined && <span className="i-note d-words" data-words="rules" style={{ position: "absolute", left: cx * kx, top: (cy + ch + (phone ? 14 : 30)) * ky, padding: phone ? "4px 10px" : "7px 16px 9px", fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", fontWeight: 700 }}>{phase.any === 0 ? "Take as many as you like." : `${phase.any} taken. Take more if you like.`}</span>}
           {!phone && !left && <div style={{ position: "absolute", left: px * kx, top: (py + 62) * ky, width: pw * kx, opacity: 0.94 }}><div className="i-note" style={{ padding: "16px 22px 18px" }}><p className="d-words" style={{ fontSize: "var(--fs-lg)" }}>What you get for a present</p><p className="d-words" data-words="rules" style={{ fontSize: "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{who.gets}</p></div></div>}
         </>
       )}

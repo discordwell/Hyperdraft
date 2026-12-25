@@ -28,14 +28,14 @@ export { ahead, type TurnAhead } from "./ahead.ts";
 export { away, comes, paying, type Away, type Pays } from "./deeds.ts";
 export { livesAt, livesHere } from "./houses.ts";
 export { presses } from "./red.ts";
-export { cardsMore, fullOf } from "./things.ts";
+export { cardsMore, fullOf, leftOver, type LeftOver } from "./things.ts";
 export { brought } from "./krampus.ts";
 export { HAND, LIMIT, SACK, TURNS, WINDOW, fightOf, nightOf, sackOnMap, turnNow, type Fight, type Night, type Turn } from "./night.ts";
 
 /** The limit is whole again: by the clock, less what was borrowed from it; or out of a present, which knows of no debt, and of which there may be `half`. */
 function whole(es: EncSim, by: "clock" | "present", half: number | null = null): void {
   const { resets } = now(es), most = by === "clock" ? deeds.gives(es, things.givesAtFirst(es, krampus.clockGives(es))) : half === null ? krampus.presentGives(es) : es.enc.player.energy + half, saved = half === null ? things.savedFrom(es, by) : 0;
-  set(es, { again: deeds.staysFree(es), ...(by === "clock" ? { owed: 0, resets: resets + 1 } : {}) });
+  set(es, { again: deeds.staysFree(es), ...(by === "clock" ? { owed: 0, refill: null, resets: resets + 1 } : {}) });
   emitMech(es, "limit", by === "clock" ? "reset" : "opened", most, () => (by === "clock" ? "The clock resets." : "A present is opened."));
   // The clock knows nothing of what is left: it is gone, and there is a new one; but not with Sonnet in front.
   const { energy } = es.enc.player, to = saved > 0 ? most + saved : by === "clock" ? most : Math.max(most, energy);
@@ -65,7 +65,7 @@ function tick(es: EncSim): void {
   const { left } = now(es), fresh = es.enc.turn === 1 || left === 1;
   set(es, { kept: {}, stayed: es.enc.piles.hand.some((c) => c.uid === now(es).holds) ? now(es).holds! : null, holds: null, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
   things.forget(es, "turn");
-  if (es.enc.turn === 1) { set(es, { feedings: 0 }); things.opens(es); krampus.opens(es); }
+  if (es.enc.turn === 1) { set(es, { feedings: 0, refill: null }); things.opens(es); krampus.opens(es); }
   if (fresh) whole(es, "clock");
   things.plastered(es);
   set(es, { used: 0 });
@@ -107,7 +107,7 @@ function later(es: EncSim, uid: EnemyUid | null): void {
   if (e?.intent != null && !e.intent.hesitate) set(es, { later: { ...now(es).later, [e.uid]: { turn: es.enc.turn + 1, move: e.intent.action } } });
 }
 
-const SUITCASE = relicId("jorge"), THREAD = relicId("minjun");
+const SUITCASE = relicId("jorge"), STAMP = relicId("mateo"), THREAD = relicId("minjun");
 /** The red thread names its card. */
 const threadSays = (g: Game, run: RunState): string | null => { const first = nightOf(run)?.first, it = typeof first === "number" ? run.deck[first as CardUid] : undefined; return it === undefined ? null : `${g.content.cards[it.card]!.name} is in your first hand in each fight.`; };
 export const own: Mechanic<Fight, Night> = {
@@ -181,6 +181,12 @@ export const own: Mechanic<Fight, Night> = {
     init: () => ({ met: [], sack: SACK, gave: [], desk: null, been: [], before: [] }),
     // In a fight the sack is the fight's own, and stands with its other lines.
     carried: (_, r, fight) => (fight === undefined ? presentsLeft(r.sack).title : null),
+    // A stamp from before it was good for 4 fights keeps what was left of its 3.
+    settle: ({ state: { run } }, r) => {
+      if (r.stamp !== undefined || !run.relics.includes(STAMP)) return r;
+      run.worn = { ...run.worn, [STAMP]: Math.min(3, (run.worn?.[STAMP] ?? 0) + 1) };
+      return { ...r, stamp: 4 };
+    },
     close: (es, s, r) => {
       const { map } = es.run, at = map === undefined ? null : stopAt(map), desk = at === null ? null : (livesAt(es.run, at.id)?.id ?? null);
       const been = desk === null ? r.been : [...r.been, desk], sack = s === null ? r.sack : s.sack + deeds.mended(es);
@@ -189,7 +195,7 @@ export const own: Mechanic<Fight, Night> = {
       // A new act: the sack is as full as at the start, but not for the last house, where there is only what he kept. A present left at this act's
       // last desk is still out of this act's sack (the owner, 2026-12-25: "it should count as the current act").
       const more = es.game.content.acts.some((a) => a.act === es.run.act + 1 && a.road === undefined);
-      return { ...won, before: been, ...(!more ? {} : desk === null ? { sack: SACK } : { fills: true as const }) };
+      return { ...won, before: been, ends: { act: es.run.act, before: r.before }, ...(!more ? {} : desk === null ? { sack: SACK } : { fills: true as const }) };
     },
   },
   hub: {
