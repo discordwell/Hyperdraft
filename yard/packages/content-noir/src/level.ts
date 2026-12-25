@@ -41,11 +41,11 @@ export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
 };
 
 /**
- * Regular's row: times each printed hit of everybody in the act, ordinary, hard and boss, and never above what Hard makes of the
- * same hit (`LEVEL`, `MEN`). His health, what a step asks and the rooms stay as printed there. Since 2026-12-25 (docs/yard/four-dollars/level.md,
- * "Regular, the blows of Acts 2 and 3"): six ordinary cases of ten there cost a first run nothing.
+ * Regular's row, one number for both acts: times each printed hit of everybody there, ordinary, hard and boss, and never above
+ * what Hard makes of the same hit (`LEVEL`, `MEN`). Their health, what a step asks and the rooms are as printed on Regular.
+ * Since 2026-12-25 (docs/yard/four-dollars/level.md, "Regular, the blows of Acts 2 and 3").
  */
-export const REGULAR: Readonly<Record<2 | 3, number>> = { 2: 1.4, 3: 1.5 };
+export const REGULAR = 1.4;
 
 /** A deck is stronger each day, and so is everybody in a case. In a hard case only its own man is; a boss has his day, and no other. */
 export const GROWS: Readonly<Record<2 | 3, Readonly<Partial<Record<Who, Growth>>>>> = {
@@ -162,7 +162,7 @@ export function levelled(e: EnemyDef, act: 2 | 3): EnemyDef {
   const { hp, hit, meanwhile } = { ...LEVEL[act][who], meanwhile: who === "hard" ? MEANWHILE[act] : 0, ...MEN[e.id] };
   // HARD gives a hard case's man and a boss a tenth more; the table's figure is the whole of it.
   const whole = who === "ordinary" ? times(e.hp, hp) : Math.max(1, Math.round((e.hp * hp * 10000) / HARD.eliteBossHp));
-  return { ...e, hardBaseHp: whole, pattern: harderMoves(e.pattern, hit, hp, meanwhile, REGULAR[act]) };
+  return { ...e, hardBaseHp: whole, pattern: harderMoves(e.pattern, hit, hp, meanwhile, REGULAR) };
 }
 
 /**

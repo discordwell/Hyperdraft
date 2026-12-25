@@ -95,6 +95,7 @@ const LAST_WAVE_UNTIL_TUNED: Readonly<Record<string, string>> = Object.fromEntri
     "rosa_hears_things with special_police",
     "rosa_hears_things with special_police, strike_broken",
   ].map((x) => [x, "its first wave's swings can be answered"]), [
+    ["the_wake_at_the_anchor_act2", "a Goon of Act 1 comes last, and an act's level is not his"],
     ["the_dead_cart_act3", "one of the dead gets off the cart every turn besides"],
   ]),
 );
