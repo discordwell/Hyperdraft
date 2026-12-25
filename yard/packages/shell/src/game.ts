@@ -1376,6 +1376,8 @@ export type StageTable = {
    * (places to drag a figure to, 2026-12-22), which the 2D stage knows nothing of.
    */
   readonly drawsFlat?: true;
+  /** With nothing on the 2D stage on the move but its idles, it is drawn this often, ms. Absent: up to 60 times a second. */
+  readonly idleEvery?: number;
   /** The poses an art key has, its idle first. */
   poses(art: string): readonly string[];
   looks(art: string): {

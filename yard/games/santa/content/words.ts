@@ -2,8 +2,8 @@
 
 import type { Amount, Op } from "../../../packages/core/src/index.ts";
 
-/** On a card: `owe`, `onlyEmpty`, `later` (it does nothing this turn, and both next turn). In a foe's move: the rest. */
-type OfTheLimit = "owe" | "onlyEmpty" | "later" | "eats" | "owes" | "letters" | "around" | "rises" | "gone" | "warmsFirst" | "warmsLast" | "warms" | "reads" | "takes" | "links";
+/** On a card: `owe`, `onlyEmpty`, `later` (it does nothing this turn, and both next turn), `minutes` (it costs some of the night). In a foe's move: the rest. */
+type OfTheLimit = "owe" | "onlyEmpty" | "later" | "minutes" | "eats" | "owes" | "letters" | "around" | "rises" | "gone" | "warmsFirst" | "warmsLast" | "warms" | "reads" | "takes" | "links" | "passes" | "couples" | "lifts" | "pours" | "greens" | "lamps" | "ants";
 /** The cards' own: what each does is in deeds.ts, what it says there too. */
 export type DeedWord =
   | "gain" | "alarm" | "lights" | "cached" | "onTop" | "stays" | "above" | "delegate" | "weakest" | "home" | "callHome" | "dryFree" | "bothNext" | "pays" | "forGood" | "thrown" | "stash" | "triage" | "redraw" | "mine"

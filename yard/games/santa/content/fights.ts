@@ -1,16 +1,10 @@
 // Who stands in which house.
 
-import type { ActNo, CaseDef, LeadDef } from "../../../packages/core/src/index.ts";
-import { caseId, enemyId, leadId } from "../../../packages/core/src/index.ts";
+import type { CaseDef, LeadDef } from "../../../packages/core/src/index.ts";
+import { caseId, leadId } from "../../../packages/core/src/index.ts";
+import { inAct } from "./foe.ts";
 import { LAST_ACT } from "./night.ts";
 
-const inAct = (act: ActNo) => (id: string, name: string, tier: CaseDef["tier"], ...foes: readonly string[]): CaseDef => ({
-  id: caseId(id), name, act, tier, street: false,
-  place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-  enemies: foes.map((f) => ({ enemy: enemyId(f), cast: null, ownStep: null })),
-  // The rest of a case is the first game's; a plain fight has none of it.
-  opening: null, people: [], waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null, onClose: [], followUps: [],
-});
 const fight = inAct(1), last = inAct(LAST_ACT);
 
 /** Three icicles on a piece of gutter: the small one falls on the first middle turn, the next on the dry one, the big one on the dry turn after. */

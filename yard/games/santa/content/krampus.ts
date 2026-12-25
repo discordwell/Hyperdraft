@@ -7,7 +7,7 @@ import { bossCase, changeEnergy, faceOf, healEnemy, takeCard, toHandOrDiscard } 
 import { DEVELOPERS } from "./developers.ts";
 import { LIMIT, WINDOW, fightOf, nightOf, now, set, type Fight, type InBasket, type Last } from "./night.ts";
 import { fullOf } from "./things.ts";
-import type { Way } from "./ways.ts";
+import type { Way } from "./foe.ts";
 
 /** What the clock gives with him on it, reset by reset; the last of them from then on. */
 const GIVES = [10, 7, 4, 2];

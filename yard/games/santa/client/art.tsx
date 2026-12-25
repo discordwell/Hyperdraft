@@ -5,10 +5,10 @@
 
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
-import { posePicture } from "./drawn.ts";
 import { PICTURES } from "./painted.ts";
 import { DRAW } from "./skin.tsx";
 import { HIS, pictureOf } from "./stand.ts";
+import { REST_MS } from "./room.tsx";
 import { Theatre } from "./theatre.tsx";
 
 const svg = (w: number, h: number, body: string, box = `0 0 ${w} ${h}`): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="${box}" preserveAspectRatio="xMidYMax meet">${body}</svg>`;
@@ -76,10 +76,10 @@ const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${siz
 const HERO_ART = "santa";
 
 /** Which painted pose stands for a pose the stage asks of a foe; of him, stand.ts `HIS`. */
-const THEIRS: Readonly<Record<string, string>> = { idle: "rest", attack: "blow", hit: "hit" };
+const THEIRS: Readonly<Record<string, string>> = { idle: "rest", attack: "blow", hit: "hit", gone: "hit" };
 
 const whoOf = (key: string): string | null => (key === "hero" ? HERO_ART : key.startsWith("enemy/") ? pictureOf(key.slice("enemy/".length)) : null);
-const posed = (key: string, pose: string) => posePicture(whoOf(key) ?? "", (key === "hero" ? HIS : THEIRS)[pose] ?? pose);
+const posed = (key: string, pose: string) => PICTURES[`${whoOf(key)}.${(key === "hero" ? HIS : THEIRS)[pose] ?? pose}`];
 
 /** The room is drawn behind the stage (room.tsx), so the stage has no ground of its own. */
 const bare: Drawn = (size) => svg(size.w, size.h, "");
@@ -103,7 +103,8 @@ export const art: ArtTable = {
 export const stage: StageTable = {
   renderer: Theatre,
   drawsFlat: true,
-  poses: (key) => ["idle", ...Object.keys(key === "hero" ? HIS : THEIRS).filter((p) => p !== "idle" && posed(key, p) !== undefined)],
+  idleEvery: REST_MS,
+  poses: (key) => ["idle", ...Object.keys(key === "hero" ? HIS : THEIRS).filter((p) => p !== "idle" && (p !== "gone" || key === "enemy/heisenbug") && posed(key, p) !== undefined)],
   // From pose to pose is a cut, as from one drawing to the next: nothing is ever half one and half another.
   looks: (key) => ({ hit: "flash", defeat: "ink", rigid: true, ...(key.includes("~") ? { floor: false as const, enters: "stands" as const } : {}) }),
   backdrop: () => ({ drawn: bare }),

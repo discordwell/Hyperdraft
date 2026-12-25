@@ -1,54 +1,18 @@
 // What a foe does beside the moves it shows: a tap that shuts, a head that draws back, an icicle that falls on somebody else. One entry
 // for each, by its id in foes.ts, asked by the module (limit.ts). Whatever of it can be known stands on the foe as a trait.
 
-import type { ActionId, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FoePut, FoeRules, FoeTrait, Mechanic } from "../../../packages/core/src/index.ts";
-import { actionId, addEnemy, arrivalOrigin, changeEnergy, changeStacks, dealHit, defeatEnemies, defeatEnemy, enemyByUid, enemyDef, enemyId, faceOf, gainGold, healEnemy, heldBy, hesitate, lendToHand, resume, rollBelow, showMove, shuffled, takeCard, toDiscard, toExhausted, yourDoing } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyState, EnemyUid, FoePut, FoeRules, FoeTrait, Mechanic } from "../../../packages/core/src/index.ts";
+import { actionId, addEnemy, arrivalOrigin, changeEnergy, changeStacks, dealHit, defeatEnemies, defeatEnemy, enemyByUid, enemyDef, enemyId, faceOf, gainGold, healEnemy, heldBy, lendToHand, rollBelow, showMove, shuffled, takeCard, toDiscard, toExhausted, yourDoing } from "../../../packages/core/src/index.ts";
 import { forGood, marks, sitsOut, sizeOf } from "./deeds.ts";
+import { BY, YOU, byClock, comesIn, goesByClock, here, holdBack, keep, keptOf, type Click, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
+import * as green from "./green.ts";
 import { KRAMPUS, addLinks, adds } from "./krampus.ts";
-import { now, set, turnNext, turnNow, TURNS, type Cord, type Door, type Fight, type Kept, type Turn } from "./night.ts";
+import { now, set, turnNext, turnNow, type Cord, type Door, type Fight } from "./night.ts";
 import { sinceReset } from "./things.ts";
 
-const BY: EffectSource = { src: "module", id: "limit" };
-const YOU = { unit: "player" } as const;
-
-type Click = { readonly menu: (es: EncSim) => readonly string[]; readonly problem: (es: EncSim, payload: string) => string | null; readonly name: (es: EncSim, payload: string) => string; readonly apply: (es: EncSim, payload: string) => void };
-export type Way = {
-  /** A turn of his begins; `fresh`: the clock has just reset his limit. */
-  readonly turn?: (es: EncSim, fresh: boolean) => void;
-  /** The turn's hand has been dealt; and the turn is over, with what is left of the hand still there. */
-  readonly dealt?: (es: EncSim) => void;
-  readonly ends?: (es: EncSim) => void;
-  /** A blow of yours has landed on it, for so much of its health; what it keeps of this turn counts it already. */
-  readonly hit?: (es: EncSim, foe: EnemyState, kept: Kept, lost: number) => void;
-  readonly takes?: (es: EncSim, foe: EnemyState, amount: number, source: EffectSource | null) => number;
-  /** Whether your hand gets at this one, whoever's rule it is. */
-  readonly reach?: (es: EncSim, foe: EnemyState) => boolean;
-  readonly move?: (es: EncSim, foe: EnemyState, its: string) => string;
-  /** It has just been beaten, and is off the board: `at` is the place it stood. `fell`: and so is everybody who fell with it. */
-  readonly beaten?: (es: EncSim, foe: EnemyState, at: number) => void;
-  readonly fell?: (es: EncSim, foe: EnemyState) => void;
-  /** Everybody has had their turn, and the reset comes with the next one. */
-  readonly reset?: (es: EncSim) => void;
-  readonly traits?: (es: EncSim, foe: EnemyState) => readonly FoeTrait[];
-  /** It has no business here by itself: with none of the others left it goes. */
-  readonly follows?: true;
-  /** What a click on it does, by the word its payload starts with. */
-  readonly click?: Readonly<Record<string, Click>>;
-};
-
-const here = (es: EncSim, id: string): readonly EnemyState[] => es.enc.enemies.filter((e) => e.enemy === id);
-const keptOf = (es: EncSim, uid: EnemyUid): Kept => now(es).kept[uid] ?? {};
-const keep = (es: EncSim, uid: EnemyUid, k: Partial<Kept>): void => set(es, { kept: { ...now(es).kept, [uid]: { ...keptOf(es, uid), ...k } } });
-/** Its own rule holds its move back, or lets it go again. One that hesitates for another reason goes on doing so. */
-function holdBack(es: EncSim, uid: EnemyUid, on: boolean): void {
-  if (on && hesitate(es, uid)) keep(es, uid, { held: true });
-  if (!on && keptOf(es, uid).held === true) { resume(es, uid); const { held: _, ...k } = keptOf(es, uid); set(es, { kept: { ...now(es).kept, [uid]: k } }); }
-}
-/** Its move for this of the three turns. */
-const byClock = (es: EncSim, e: Pick<EnemyState, "enemy">, turn: Turn): ActionId => { const { order } = enemyDef(es.game.content, e.enemy).pattern.then as { readonly order: readonly ActionId[] }; return order[TURNS.indexOf(turn)]!; };
 /** What it does first of all, given what its order says. */
-export const firstMove = (es: EncSim, e: EnemyState, picked: string) => actionId(own(es, e).clock === true ? byClock(es, e, "full") : (WAYS[e.enemy]?.move?.(es, e, picked) ?? picked));
+export const firstMove = (es: EncSim, e: EnemyState, picked: string) => actionId(goesByClock(es, e) ? byClock(es, e, "full") : (WAYS[e.enemy]?.move?.(es, e, picked) ?? picked));
 const letters = (es: EncSim): readonly CardUid[] => es.enc.piles.hand.filter((h) => es.run.deck[h.uid]?.card === LETTER).map((h) => h.uid);
 
 /** As much health in one turn shuts the leak's tap. */
@@ -95,11 +59,11 @@ function headHit(es: EncSim): void {
   holdBack(es, a.uid, more > 0);
   holdBack(es, b.uid, more < 0);
 }
-const heads = (es: EncSim): readonly EnemyState[] => [...here(es, "merge"), ...here(es, "merge2")];
+const heads = (es: EncSim): readonly EnemyState[] => here(es, "merge", "merge2");
 /** One head by itself has nobody to argue with: it does what it shows. */
 const headsAgree = (es: EncSim): void => { for (const e of heads(es)) holdBack(es, e.uid, false); };
 
-const own = (es: EncSim, foe: EnemyState): { readonly clock?: boolean; readonly hits?: number; readonly hangs?: number } => (enemyDef(es.game.content, foe.enemy).mech?.["limit"] ?? {}) as never;
+const own = (es: EncSim, foe: EnemyState): { readonly hits?: number; readonly hangs?: number } => (enemyDef(es.game.content, foe.enemy).mech?.["limit"] ?? {}) as never;
 const ICICLE: Way = {
   follows: true,
   fell: (es, foe) => { const under = es.enc.enemies.find((e) => own(es, e).hangs === undefined); if (under !== undefined) dealHit(es, BY, null, { unit: "enemy", uid: under.uid }, own(es, foe).hits!, false); },
@@ -107,18 +71,14 @@ const ICICLE: Way = {
 };
 
 const WAYS: Readonly<Record<string, Way>> = {
-  ...KRAMPUS,
+  ...KRAMPUS, ...green.WAYS,
   leak: {
     hit: (es, foe, { lost = 0 }) => { const grit = (foe.statuses as Record<string, number>)["grit"] ?? 0; if (lost >= TAP && grit > 0) changeStacks(es, { unit: "enemy", uid: foe.uid }, "grit", -grit); },
     traits: (es, foe) => { const more = TAP - (keptOf(es, foe.uid).lost ?? 0); return [more > 0 ? { id: "tap", name: "The tap", says: `Take ${more} more health off it this turn and the tap is shut: it starts again from the first drop.`, n: more } : { id: "tap", name: "The tap is shut", says: "It starts again from the first drop." }]; },
   },
   zombie: {
-    beaten: (es, _, at) => {
-      // Its order begins where the clock stands: on the dry turn it gets up at once.
-      const enemy = enemyId("body"), his = es.enc.phase === "player", opensOn = byClock(es, { enemy }, his ? turnNow(now(es)) : turnNext(now(es)));
-      const uid = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, at, acts: true, opensOn });
-      if (his) showMove(es, uid, opensOn);
-    },
+    // On the dry turn it gets up at once.
+    beaten: (es, _, at) => comesIn(es, "body", at, { acts: true }),
   },
   body: { traits: (es) => [{ id: "up", name: "Gets up at the reset", says: "End it while it lies there, or it gets up again.", n: now(es).left }] },
   cookie: {
@@ -202,7 +162,7 @@ export const foes: FoeRules<Fight> = {
     const owed = now(es).later?.[uid];
     if (owed?.turn === es.enc.turn && keptOf(es, uid).moved === 1) return owed.move as typeof picked;
     // Shown as a fight opens it is the first turn's; else it is always the next one's.
-    const its = own(es, e).clock === true && !sitsOut(es) ? byClock(es, e, es.enc.turn === 0 ? "full" : turnNext(now(es))) : picked;
+    const its = goesByClock(es, e) && !sitsOut(es) ? byClock(es, e, es.enc.turn === 0 ? "full" : turnNext(now(es))) : picked;
     return (WAYS[e.enemy]?.move?.(es, e, its) ?? its) as typeof picked;
   },
   acted: (es, _, uid) => keep(es, uid, { moved: (keptOf(es, uid).moved ?? 0) + 1 }),
@@ -224,6 +184,7 @@ export const foes: FoeRules<Fight> = {
 
 /** What a rule of its own puts in the place of a move, in words, for the wiki. */
 export const PUTS: Readonly<Record<string, FoePut>> = {
+  ...green.PUTS,
   legacy: { move: actionId("shut"), says: "Every drawer stays shut but the first that stood as the turn began." },
 };
 
@@ -243,7 +204,10 @@ export const turnStarts = (es: EncSim, fresh: boolean): void => {
 };
 export const dealt = (es: EncSim): void => { for (const w of inPlay(es)) w.dealt?.(es); };
 export const turnEnds = (es: EncSim): void => { for (const w of inPlay(es)) w.ends?.(es); };
-export const beforeReset = (es: EncSim): void => { if (now(es).left === 1) for (const w of inPlay(es)) w.reset?.(es); };
+export const played = (es: EncSim): void => { for (const w of inPlay(es)) w.played?.(es); };
+/** Everybody has had their turn. */
+/** `acted`: they have had their turn; it can be over without it. */
+export const foesDone = (es: EncSim, acted: boolean): void => { for (const w of inPlay(es)) { if (acted) w.after?.(es); if (now(es).left === 1) w.reset?.(es); } };
 export const dropLetters = (es: EncSim): void => { for (const uid of letters(es)) toExhausted(es, uid); };
 export { letters };
 
@@ -251,10 +215,12 @@ const click = (payload: string): Click | undefined => { const verb = payload.spl
 /** What a click on a foe does. */
 export const clicks = { of: click, menu: (es: EncSim): readonly string[] => inPlay(es).flatMap((w) => Object.values(w.click ?? {}).flatMap((c) => c.menu(es))) };
 
+const MORE: Readonly<Record<string, Word>> = green.WORDS;
 /** The words of a foe's move that only this game has. */
 export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
   apply: (es, s, ev, n, by) => {
-    const others = es.enc.enemies.filter((e) => e.uid !== by);
+    const others = es.enc.enemies.filter((e) => e.uid !== by), its = MORE[ev];
+    if (its !== undefined) return its.does(es, n, by!);
     switch (ev) {
       case "eats": return changeEnergy(es, -Math.min(n, es.enc.player.energy));
       case "owes": return set(es, { owed: s.owed + n });
@@ -273,7 +239,7 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
     }
   },
   // How many links it is this time the round says, not the move.
-  now: (es, _, ev, n) => (ev === "links" ? adds(es) : n),
+  now: (es, _, ev, n, by) => (ev === "links" ? adds(es) : (MORE[ev]?.now?.(es, n, by) ?? n)),
   text: (ev, n) => {
     switch (ev) {
       case "eats": return `uses up ${n} of your limit`;
@@ -288,7 +254,7 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
       case "links": return n === 1 ? "adds a link" : `adds ${n} links`;
       case "gone": return "is gone";
       case "rises": return `gets up with ${n} health`;
-      default: return "";
+      default: return MORE[ev]?.says(n) ?? "";
     }
   },
 };

@@ -3,16 +3,17 @@
 // the same presents the developers are to get: after a won fight you may leave one at the desk, and whoever got one is there in the
 // last fight and gives it back.
 
-import type { CardUid, EncSim, EnemyUid, Game, Mechanic } from "../../../packages/core/src/index.ts";
-import { changeEnergy, discardHandAtEndOfTurn, drawCards, emitMech, enemyByUid, fireHook, startPlayerTurn, stopAt } from "../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, EncSim, EnemyUid, Game, Mechanic } from "../../../packages/core/src/index.ts";
+import { changeEnergy, discardHandAtEndOfTurn, drawCards, emitMech, enemyByUid, fireHook, loseHp, startPlayerTurn, stopAt } from "../../../packages/core/src/index.ts";
 import { eventFaults, eventHub } from "../../../packages/mechanics/src/index.ts";
 import { worth } from "./deeds-worth.ts";
 import * as deeds from "./deeds.ts";
 import { deskApply, deskMenu } from "./desk.ts";
 import { EVENTS } from "./events.ts";
+import * as green from "./green.ts";
 import { livesAt } from "./houses.ts";
 import * as krampus from "./krampus.ts";
-import { PUTS, beforeReset, blow, clicks, dealt, dropLetters, fell, foes, letters, turnEnds, turnStarts, words } from "./ways.ts";
+import { PUTS, blow, clicks, dealt, dropLetters, fell, foes, foesDone, letters, played, turnEnds, turnStarts, words } from "./ways.ts";
 import { HAND, LIMIT, SACK, WINDOW, nightOf, now, set, turnNow, type Fight, type Night } from "./night.ts";
 import { WORTH } from "./relics.ts";
 import * as things from "./things.ts";
@@ -56,7 +57,7 @@ function opens(es: EncSim, from: string | null, half: number | null = null): voi
 /** The clock goes on by a turn; the first turn of a fight is a full one. */
 function tick(es: EncSim): void {
   const { left } = now(es), fresh = es.enc.turn === 1 || left === 1;
-  set(es, { kept: {}, holds: null, fresh, left: fresh ? things.windowOf(es) : left - 1 });
+  set(es, { kept: {}, holds: null, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
   things.forget(es, "turn");
   if (es.enc.turn === 1) things.opens(es);
   if (fresh) whole(es, "clock");
@@ -82,8 +83,12 @@ const COUNTED: Readonly<Record<string, (es: EncSim, s: Fight) => number>> = {
   "name on his list": krampus.countOf,
   "thing in the basket": krampus.countOf,
   "link in the chain": krampus.countOf,
+  ...green.COUNTED,
   "square you missed": (_, s) => (s.squares === undefined ? 0 : s.squares.of - s.squares.marked),
 };
+
+/** What a card costs of the night. */
+const minutesOf = (face: CardFace): number => face.effect.reduce((n, o) => n + (o.op === "mech" && o.ev === "minutes" ? (o.n as number) : 0), 0);
 
 const events = eventHub(EVENTS);
 /** One of them is talked out of its move: it makes it next turn, beside that turn's own (ways.ts `move`, `again`). */
@@ -106,13 +111,13 @@ export const own: Mechanic<Fight, Night> = {
     turnStart: tick,
     // The hand is dealt, with what it had more this once.
     afterDraw: (es, s) => { if (s.more !== 0) set(es, { more: 0 }); if (s.fresh) deeds.afterReset(es); dealt(es); },
-    cardDone: (es, _, card) => deeds.done(es, card),
+    cardDone: (es, _, card) => { deeds.done(es, card); played(es); },
     turnEnd: (es) => { turnEnds(es); deeds.turnEnds(es); },
-    foesDone: (es) => { deeds.foesDone(es); beforeReset(es); },
+    foesDone: (es) => { deeds.foesDone(es); foesDone(es, !deeds.sitsOut(es)); },
     energyChanged: (es, s, before, after) => { if (after < before) set(es, { used: s.used + before - after }); deeds.moved(es, before, after); if (after === 0 && before > 0) things.emptied(es); },
   },
   ...deeds.cardRules, ...worth,
-  canPlay: (es, _, card, face) => deeds.refused(es, card, face),
+  canPlay: (es, _, card, face) => (minutesOf(face) >= es.run.hp ? "You have not that many minutes left." : deeds.refused(es, card, face)),
   costs: (es, _, card, face) => deeds.costs(es, card, face),
   costLess: (es, _, card, face) => deeds.less(es, card, face, things.less(es, face, deeds.costs(es, card, face))),
   playing: (es, _, card, cost, effect) => deeds.playing(es, card, cost, effect),
@@ -129,8 +134,8 @@ export const own: Mechanic<Fight, Night> = {
   keepsHand: (es) => [...letters(es), ...things.stays(es), ...deeds.keepsHand(es)],
   draw: (es, s, chassis) => Math.max(0, chassis + s.more - letters(es).length - deeds.inHandAlready(es, s.fresh)),
   cardOp: {
-    apply: (es, s, ev, n, at) => { if (ev === "owe") set(es, { owed: s.owed + n }); if (ev === "later") later(es, at.target); if (ev === "half") opens(es, null, n); if (ev === "present") opens(es, at.how === undefined || at.how === "" ? null : at.how); deeds.does(es, ev, n, at); },
-    text: (ev, n) => (ev === "later" ? "Next turn one of them does this turn's move as well" : deeds.saysOf(ev, n)),
+    apply: (es, s, ev, n, at) => { if (ev === "owe") set(es, { owed: s.owed + n }); if (ev === "later") later(es, at.target); if (ev === "minutes") loseHp(es, { unit: "player" }, n, { src: "card", card: at.card, attack: false }); if (ev === "half") opens(es, null, n); if (ev === "present") opens(es, at.how === undefined || at.how === "" ? null : at.how); deeds.does(es, ev, n, at); },
+    text: (ev, n) => (ev === "later" ? "Next turn one of them does this turn's move as well" : ev === "minutes" ? `It costs you ${n as number} minutes` : deeds.saysOf(ev, n)),
   },
   // A word with nobody behind it is an artifact's: the cards' own.
   enemyOp: { ...words, apply: (es, s, ev, n, by) => (by === null ? deeds.does(es, ev, n, { card: deeds.NOBODY, target: null }) : words.apply(es, s, ev, n, by)) }, foes, foePuts: (_, enemy) => PUTS[enemy] ?? null,
@@ -177,6 +182,6 @@ export const own: Mechanic<Fight, Night> = {
   check: (g: Game) => eventFaults(g, EVENTS),
   endTurn: {
     // Another turn before the foes act: what a turn's end does happens, but for them.
-    goesOn: (es) => (deeds.shifts(es) ? () => { turnEnds(es); deeds.turnEnds(es); deeds.onShift(es); if (es.enc.outcome !== null) return; discardHandAtEndOfTurn(es); beforeReset(es); startPlayerTurn(es); } : null),
+    goesOn: (es) => (deeds.shifts(es) ? () => { turnEnds(es); deeds.turnEnds(es); deeds.onShift(es); if (es.enc.outcome !== null) return; discardHandAtEndOfTurn(es); foesDone(es, false); startPlayerTurn(es); } : null),
     none: () => "", menu: () => [""], cards: () => [], search: { seeds: () => [""] }, problem: (_, payload) => (payload === "" ? null : "Nothing is spent as a turn ends."), name: () => "end turn" },
 };
