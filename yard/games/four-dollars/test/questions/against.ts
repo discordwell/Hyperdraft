@@ -529,7 +529,7 @@ export const AGAINST: Proofs = {
   },
   "gate-card": {
     says: "yes",
-    shows: "A Rough Up handed over at the first gate is gone from the deck once the case has closed. Paid in money instead, the whole deck is there.",
+    shows: "The card he wants, handed over at the first gate, is gone from the deck once the case has closed. Paid in money instead, the whole deck is there.",
     plays: [],
     pack: () => {
       const gate = waits(starting("the_toll_on_hill_road", solving("rough_up", "jab", "duck"), { act: 3 }), 1);
@@ -537,8 +537,9 @@ export const AGAINST: Proofs = {
         const s = take(gate, (a) => a.t === "answer" && (a.card !== null) === withCard);
         return cards(solves(s, (x) => !going(x)));
       };
-      const deck = cards(gate);
-      expect(pays(true)).toEqual(deck.filter((c) => c !== "rough_up"));
+      const deck = cards(gate), given = legal(gate).find((a) => a.t === "answer" && a.card !== null);
+      const his = given?.t === "answer" && given.card !== null ? cardIn(gate, given.card) : null;
+      expect(pays(true)).toEqual(deck.filter((c) => c !== his));
       expect(pays(false)).toEqual(deck);
     },
   },
