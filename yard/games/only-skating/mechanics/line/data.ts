@@ -194,9 +194,9 @@ export function caseLineOf(game: Game, kase: CaseId): CaseLine | null {
 }
 
 /** How much of its own number a man's move hits for in this fight: 1, but for the hard moves of the men in a hard fight or a boss's (`CaseLine.even`). */
-export const evenShare = (game: Game, kase: CaseId, enemy: EnemyId, move: ActionId, on: Difficulty): number => {
+export const evenShare = (game: Game, kase: CaseId, enemy: EnemyId, move: ActionId): number => {
   const even = caseLineOf(game, kase)?.even;
-  return even !== undefined && foeLineOf(game, enemy)?.later?.includes(move) === true ? even[on] : 1;
+  return even !== undefined && foeLineOf(game, enemy)?.later?.includes(move) === true ? even : 1;
 };
 
 /** A tier's index into a `ByTier`: 0 for the starting tier, 1 for a fixed card. */

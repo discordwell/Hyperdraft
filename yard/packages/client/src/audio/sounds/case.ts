@@ -90,6 +90,16 @@ export const CASE = {
     vibe(s, 0, 220, 0.55, 0.9);
     bass(s, 0, 110, 0.3, 0.35);
   }),
+  // Something on wheels brought to a stand: the shoes on the iron, higher as they bite and then down with the wheel, and the
+  // couplings run up one behind the other.
+  "case.brake": fx(1300, -7, (s) => {
+    const iron = room(s, { long: 0.6, wet: 0.3, bright: 3200 });
+    for (const [f, k] of [[1900, 1], [2870, 0.55]] as const) band(iron, { at: 0, dur: 0.62, freq: [[0, s.vary(f * 0.86, 0.03)], [0.16, f], [0.62, f * 0.7]], q: 34, loud: [[0, 0], [0.05, 2.6 * k], [0.4, 1.8 * k], [0.62, 0]], shake: { hz: 31, depth: 0.45 } });
+    for (const [t, k] of [[0.02, 0.7], [0.66, 1], [0.77, 0.6], [0.86, 0.35]] as const) {
+      metal(s, t, s.vary(330, 0.08), 0.12, 0.7 * k);
+      push(s, t, 120, 46, 0.12, 0.8 * k);
+    }
+  }),
   // A step filled.
   "case.stamp": fx(900, -4, (s) => {
     stamp(s, 0, 1);

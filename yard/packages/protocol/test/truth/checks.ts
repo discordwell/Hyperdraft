@@ -61,7 +61,7 @@ const STATUS: Record<string, StatusId> = { Grit: "grit", Exposed: "exposed", Sha
 /** What one sentence of a card's text promises, or "none" for a sentence with no number to check, or null for one this test does not read. */
 function promises(sentence: string): Expect[] | "none" | null {
   // A counted number is held to as any other: how it is worked out is said beside the card (`HandCardView.rule`).
-  const s = sentence.replace(/ (instead|again)\.$/, ".");
+  const s = sentence.replace(/ (instead|again)\.$/, ".").replace(/\$(\d+)( more)?/g, "$1$2 gold");
   let m: RegExpExecArray | null;
   // Rounds of hits as they land: "Deal 4 damage 5 times, then 3 twice"; a round against several is one number for each of them.
   const list = String.raw`\d+(?:, \d+)*(?: and \d+)?`;
@@ -137,7 +137,7 @@ function promises(sentence: string): Expect[] | "none" | null {
   if (/^Still in your hand when your turn ends: |^Gone when your turn ends\.$/.test(s)) return "none";
   if (/^Owe \d+\.$|^The others swing at him, not at you\.$|^Captain Royce holds back one blow this turn\.$/.test(s)) return "none";
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
-  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Shake off your |^Take (?:all of the target's|every enemy's) Grit|^Exhaust any number|^You may |^The next card|^Every card you play this turn has Both|^Cards you draw this turn are Paired|^The cards left in your hand stay|^Never misses|^No card in your hand misses|^The target bleeds at once|^This goes (?:back to your hand|on top of your draw pile)|^(?:Next|Each of your next \d+) turns?|^The cards you spent last turn come back| comes? back to your hand, Paired|^Every symbol in your hand is wild|^Your Block stays next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Once a turn\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw (?:cards )?until |^Add a |^Its attack lands |^Take any number of symbols off |^They go back\.$|^The (?:next|last|next of \d+) waves? comes (?:in|back) now\.$|^Every enemy about to do something else attacks you| next turn counts? twice\.$/.test(s)) return "none";
+  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Shake off your |^Take (?:all of the target's|every enemy's) Grit|^Exhaust any number|^You may |^The next card|^Every card you play this turn has Both|^Cards you draw this turn are Paired|^The cards left in your hand stay|^Never misses|^No card in your hand misses|^The target bleeds at once|^This goes (?:back to your hand|on top of your draw pile)|^(?:Next|Each of your next \d+) turns?|^The cards you spent last turn come back| comes? back to your hand, Paired|^Every symbol in your hand is wild|^Your Block stays next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Once a turn\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw (?:cards )?until |^Add a |^Its attack lands |^Take any number of symbols off |^They go back\.$|^The (?:next|last|next of \d+) waves? comes (?:in|back) now(?:; then .+)?\.$|^The .+ (?:is|are) yours\.$|^Every enemy about to do something else attacks you| next turn counts? twice\.$/.test(s)) return "none";
   // Come On In: whom it hits is whoever came in with it.
   if (/^Deal \d+ damage to each of them\.$/.test(s)) return "none";
   return null;

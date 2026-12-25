@@ -456,7 +456,7 @@ function closing(r: Reader, def: CaseDef): { readonly offers: readonly Offer[]; 
   const grants = [...def.onClose.flatMap((op) => (op.op === "reward" ? [op.grant] : [])), ...(endsFor(def)?.gives ?? []).filter((g) => g.grant === "card")];
   for (const g of grants) {
     if (g.grant === "gold") gives.push(`${def.name} pays ${sumSaid(wordsOf(r.game), g.amount)} more.`);
-    else if (g.grant === "relic" && g.tier === "normal") offers.push({ how: "given", draws: [relicDraw(POOL.found, 1)] });
+    else if (g.grant === "relic" && g.tier !== "boss") offers.push({ how: "given", draws: [{ ...relicDraw(POOL.found, 1), ...(g.tier === "common" ? { odds: { [relicRarity("common")]: 1 } } : {}) }] });
     else if (g.grant === "relic") offers.push({ how: "choose", draws: [relicDraw(POOL.boss, r.game.content.economy.offerSize)] });
     else if (g.grant === "card") {
       const draws = pageDraws(r, g.tier, takes(def) ? def.tier : undefined);
@@ -572,7 +572,7 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
     leaves,
     holds: from.map((d) => {
       const atLast = waits(d.id);
-      return { id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }) };
+      return { id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }), ...(d.apart === undefined ? {} : { apart: d.apart }) };
     }),
   });
   // One with a place of its own is dealt there alone, unless it says it is dealt anywhere `too` (core `relicPool`).
@@ -590,7 +590,7 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
   const ofCards = (cards: readonly { readonly id: string; readonly onlyMakes?: string }[]): Pool => ({ holds: cards.map((c) => ({ id: cardId(c.id), ...(c.onlyMakes === undefined ? {} : { weight: 0, leans: { once: spendsIt(c.onlyMakes), weight: 1, beside: true as const } }) })) });
   const { economy, firstChoice } = game.content;
   const all: Record<string, Pool> = {
-    [POOL.cards]: ofCards(rewardCards(game)),
+    [POOL.cards]: { ...ofCards(rewardCards(game)), ...(economy.raresLeftLast === true ? { leftLast: "rare" } : {}) },
     [POOL.shelf]: ofCards(rewardCards(game)),
     [POOL.attacks]: ofCards((economy.fence.attacks ?? 0) > 0 ? rewardCards(game).filter((c) => c.type === "attack") : []),
     [POOL.own]: ofCards(shopOnlyCards(game)),

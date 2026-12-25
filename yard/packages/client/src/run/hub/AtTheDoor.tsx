@@ -45,6 +45,10 @@ function Thing(props: { readonly door: DoorView; readonly act: number }) {
 
 /** The tag on the door, as shares of the door's own box: low, over the letter slot, clear of the pane and of what is chalked under it. */
 const TAG = { x: 0.1, y: 0.69, w: 0.8, h: 0.13 } as const;
+/** How high the tag is on a phone at the least, px: a thumb's (hub/style.ts). */
+const TAG_TAP = 74;
+/** Where the tag ends on a door that stands at `door`. */
+export const tagFoot = (door: Rect, phone: boolean): number => door.y + TAG.y * door.h + Math.max(TAG.h * door.h, phone ? TAG_TAP : 0);
 
 /** Who is at the door, what he has and what it costs, under the pointer on him and on his tag. */
 function useOffer(door: DoorView, gold: number) {

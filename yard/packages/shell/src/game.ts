@@ -962,7 +962,8 @@ export type Beat =
    * `raises`: it draws back on its own spot this long before it sets out, or before an act that strikes nobody, ms at
    * Normal, and the attack takes that much longer. `overlaps`: nothing after its last blow waits for it to be home, nor for the last of that blow: whoever comes next draws back while it goes.
    * `holds`: after its last blow it stands where it struck, this long at the most (ms), for an attack of its own that is
-   * still to come; that one is `there`, and strikes from where it stands. `home`: it is in its place again this long after
+   * still to come; that one is `there`, and strikes from where it stands. A swing that strikes nobody is held out as long, and a
+   * sweep that is `there` swings no more: what it lets go comes of that one. `home`: it is in its place again this long after
    * its last blow, however far it has to go, and what comes next waits for that where it does not `overlaps`, ms at Normal.
    * `with`: what it strikes with, a word of the game's own for the figure that draws it (cinema/scene.tsx `Cast`, `Told.swing`).
    * `pulls`: it takes hold of whom it strikes: one that answers with its own body is not thrown back but held, pulled to it

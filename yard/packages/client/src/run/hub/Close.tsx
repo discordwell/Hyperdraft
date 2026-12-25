@@ -30,7 +30,7 @@ import { Receipt } from "../Reward.tsx";
 import { RUN_PHONE } from "../../shared/layout/run-phone.ts";
 import { NameLabel } from "../../shared/ui/NameUnder.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
-import { undoPlace, undoThere } from "../../shared/ui/Undo.tsx";
+import { undoAt, undoThere } from "../../shared/ui/Undo.tsx";
 import { Backdrop, Face, GoOn, goesOn, speakerArt, useHold, useRow } from "./parts.tsx";
 import { PIN_TAKES } from "./Carry.tsx";
 import { harrow } from "./city.ts";
@@ -294,7 +294,7 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
   const done = typing.chars >= total;
   const H = props.frame.size.h;
   const phone = props.frame.form === "phone";
-  const undo = undoPlace(props.frame);
+  const undo = undoAt(props.frame, snap);
   // The receipt stands in a column at the left, and the found thing and the words have the rest.
   const slipW = slip === null ? 0 : phone ? RUN_PHONE.receipt : 288;
   const left = his.column + (slip === null ? 0 : slipW + (phone ? GAP : 2 * GAP));
