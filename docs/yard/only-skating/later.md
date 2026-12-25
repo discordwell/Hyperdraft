@@ -22,3 +22,18 @@ player stumbles over it. One line each, the most-met first.
 - In a phone's full hand the price or the star lies over her on about eleven cards; the counter 3/5 lies over its tile's picture.
 - On a slow line Wheels and the parts on the shelf come into the shop last, seven seconds after its cards: small copies of them.
 - A part taken has flown off before the map comes, and on a slow line the empty wall stands there for five seconds.
+- A run lost in the very first fight: a landing of 8 stands as large as one of 5,000, and a page without any landing is bare; the new boss alone pulls there.
+- The last page of a won run shows its biggest landing much smaller than a lost one does, and Wheels says nothing on it.
+- With nobody in front of Suet's pots the engine's own name for the landing still says "Half on each: 50"; the page's own sign is right.
+- Hat on the Ground pays a flat 60 (`staying.md`): if that is dull, 10 more for each foe felled on turn 1.
+- More Attendants asks next to nothing of anybody: at its own door it costs 0 to 1 health. Whoever steps in sweeping up what is left in the
+  hand made people wait a turn, so it is no answer.
+- On turn 1 at Attendants LAND shows how many tricks stay in the hand and RIDE ON does not, for on that turn they cost nothing.
+- In a phone's full hand a card with its name on two lines that brings a piece of the Collection down and also goes twice has no room
+  for what it brings to the multiplier, and half its price is covered.
+- On a phone Lord Alabaster's first words lie over the pool, just under the pieces that hang there.
+- On Hard The Crater could have Act 2's rule ("as soon as one is left, the next steps in", [hard-round-2.md](hard-round-2.md))
+  once its links stop at two there: now nobody in it can hurt her from her third ride on, so she could sit.
+- At The Ditch and at Next in Line the test players hold back a landing that would clear the room, because it costs something.
+- One for the Wall, the plain fights of Act 3 and the Last Park want a question on Hard that every deck pays
+  ([hard-round-2.md](hard-round-2.md#what-is-still-missing)).

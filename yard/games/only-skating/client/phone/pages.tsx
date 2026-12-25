@@ -17,6 +17,7 @@ import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { useLargest } from "../../../../packages/shell/src/ui/largest.ts";
 import { ScrollMore } from "../../../../packages/shell/src/ui/ScrollMore.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { TIP_AMONG, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -59,7 +60,6 @@ import { PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf
 import { kerbH } from "../kerb.tsx";
 import { KerbBar } from "../kerb-bar.tsx";
 import { MapOver, mapRoom } from "../map-over.tsx";
-import { useLargest } from "../largest.ts";
 import { cornerSizes, underCorner } from "../margins.ts";
 import { CardBarred } from "../barred.tsx";
 import { unit, unitOf } from "../unit.ts";
@@ -589,11 +589,16 @@ function PhoneFix(props: Props) {
       zone={ZONE.fix}
       find={(name) => fixCloser(m, name)}
       page={(look) => (
+        <>
         <Page {...props} region="study" clear way={back && finish !== undefined ? <Tail><ActionButton actionKey={finish.key} moveOn="back"><OnTail word="Back" /></ActionButton></Tail> : <Actions legal={legal} except={isWork} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />} align={cards.length <= 3 ? "safe center" : "flex-start"} behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} region="study" />}>
-          {study !== null && <WorkAsked study={study} paid={props.model.place ?? null} phone />}
-          {o !== null && <FixNotes o={o} phone />}
           {study !== null && <CardList zone={ZONE.fix} room={{ ...r, w: r.w + PHONE.edge - tailW(props.box) }} onLook={look} cards={fixList(o!, study)} />}
         </Page>
+        {/* Beside the signs at the page's top, and not over the cards: under them the first row stood cut. */}
+        <div className="row" style={{ position: "absolute", left: PHONE.edge, top: 0, width: cornerSizes(props.box.size.w, true).x - PHONE.edge, height: topOf(props), alignItems: "center", justifyContent: "center", gap: 24, pointerEvents: "none" }}>
+          {study !== null && <WorkAsked study={study} paid={props.model.place ?? null} phone />}
+          {o !== null && <FixNotes o={o} phone />}
+        </div>
+        </>
       )}
     />
   );

@@ -171,7 +171,7 @@ export function sumWords(v: Pick<LineView, "times" | "points" | "lands" | "comes
   return deals.length !== 1 || String(deals[0]) === written ? written : `${written} = ${whole(deals[0]!)}`;
 }
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true; /** Its kind counts for nothing where she stands: its picture is out. */ readonly out?: true; /** What else is so of it, with a picture of its own. */ readonly also?: Pick<Stamp, "glyph" | "says">; /** It is so from her next turn on, if a landing lets in who stands next (shut-out.tsx); `will`: such a landing is pointed at. */ readonly next?: "may" | "will" };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** The health it costs her that is on the stamp. */ readonly takes?: number; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true; /** Its kind counts for nothing where she stands: its picture is out. */ readonly out?: true; /** What else is so of it, with a picture of its own. */ readonly also?: Pick<Stamp, "glyph" | "says">; /** It is so from her next turn on, if a landing lets in who stands next (shut-out.tsx); `will`: such a landing is pointed at. */ readonly next?: "may" | "will" };
 
 /** What is not so yet has loose edges, what is has whole ones, and what the landing pointed at makes so has them in their red. */
 export const notYet = (next: "may" | "will" | undefined): CSSProperties => ({ background: "var(--ink)", color: "var(--paper)", border: next === "may" ? "2px dashed var(--paper)" : `2px solid ${next === "will" ? COSTS.theirs : "var(--hot)"}` });
@@ -194,16 +194,17 @@ export function HandStamp(props: { readonly stamp: Stamp; readonly left: number;
   const { stamp, brief = false } = props, { also } = stamp, size = brief ? "brief" : "wide", h = STAMP.hit[size];
   return (
     <span data-stale="" {...(stamp.next === undefined ? {} : { "data-next-turn": stamp.next })} aria-hidden="true" className="display" style={{ ...unit(1), position: "absolute", left: props.left, top: props.top, display: "grid", justifyItems: "start", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
-      {stamp.glyph === "hit" ? <Splash {...splashIn(h, stamp.says ?? "")}>{stamp.says}</Splash> : <Board {...stamp} size={size} />}
-      {also !== undefined && <Board {...also} size={size} />}
+      {/* What the card brings to the multiplier leaves room for either (brings.tsx). */}
+      {stamp.glyph === "hit" ? <Splash {...splashIn(h, stamp.says ?? "")} attrs={{ "data-stamp": "" }}>{stamp.says}</Splash> : <Board {...stamp} size={size} />}
+      {also !== undefined && <Board {...also} size={size} under={brief} />}
     </span>
   );
 }
 /** A picture and what it says, on a little board. */
-function Board(props: Pick<Stamp, "glyph" | "says" | "next"> & { readonly size: "wide" | "brief" }) {
+function Board(props: Pick<Stamp, "glyph" | "says" | "next"> & { readonly size: "wide" | "brief"; /** Close under the splash, off what the card costs. */ readonly under?: boolean }) {
   const { glyph, says, size } = props, brief = size === "brief";
   return (
-    <span style={{ display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", ...notYet(props.next) }}>
+    <span data-stamp="" style={{ display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", ...(props.under === true ? { marginTop: -4 } : {}), ...notYet(props.next) }}>
       {props.next !== undefined && <Glyph name="turns" size={brief ? 12 : 16} />}
       {!(brief && says !== null && !/\d/.test(says)) && <Glyph name={glyph} size={STAMP.sign[size]} />}
       {brief && says === NOTHING ? null : says}

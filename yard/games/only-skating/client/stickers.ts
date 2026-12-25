@@ -130,6 +130,10 @@ const STRIP = 33;
 export const lineFor = (w: number, px: number, /** The letters of the longest rule of the row, where that is known. */ letters = LONGEST): OneLine => ({ strip: STRIP, words: Math.round((0.8 * Math.min(LONGEST, letters) * px * px) / w + 1.2 * px) });
 /** The longest rule there is, in letters, its signs among them. */
 const LONGEST = 75;
+/** The most of a card its words and the strip over them take for the sake of larger ones: its picture is what tells it from the others. */
+const WORDS_MOST = 0.7;
+/** That line on cards `h` high, with TEXT in Settings at so many times the normal: larger words take more across and down. */
+export const roomier = (line: OneLine, h: number, text: number): OneLine => ({ ...line, words: Math.max(line.words, Math.round(Math.min(line.words * text * text, h * WORDS_MOST - line.strip))) });
 
 const CARD = ".card:has(> div > .card-bar)";
 const FACE = `${CARD} > div:has(> .card-bar)`;
@@ -190,7 +194,8 @@ ${LINED} > div > :is(.card-text, [data-card-marks]) { flex: none !important; box
 ${LINED} > div > .card-text:has(> div:empty) { height: auto !important; }
 /* In her hand the words take what they need of that room, and the picture has the rest of it. */
 ${OWN} > div > .card-text { height: auto !important; max-height: calc(var(--words) - var(--in)); }
-${OWN} > div > .card-text:not(:has(> div:empty)) { min-height: calc(var(--own, 0px) - var(--in)) !important; }
+/* No more than the most there is now: what they had while the card was another height is still said as they are fitted again, and they hung out at its foot (2026-12-25). */
+${OWN} > div > .card-text:not(:has(> div:empty)) { min-height: calc(min(var(--own, 0px), var(--words)) - var(--in)) !important; }
 ${LINED} > [data-card-points] { font-size: min(calc(var(--strip) * 0.76), 20cqw) !important; }
 /* Where a card is as narrow as a phone's beside the map (map-offers.tsx), its name has the strip to itself, and the number stands on that over the cost. */
 [data-name-alone] > ${CARD} .card-bar { padding-right: 3cqw !important; }
@@ -198,6 +203,8 @@ ${LINED} > [data-card-points] { font-size: min(calc(var(--strip) * 0.76), 20cqw)
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
 /* One that is fixed has its face further in, and its words the same room as the plain one's: read side by side in a list, they break alike and are as large. */
 ${LINED}[data-upgraded] .card-text:not(:has(> div:empty)) { padding: 0.3cqw 2.1cqw 0.8cqw !important; }
+/* In her hand a sign in the first line stands a hair over that: with no room for it the words were taken for too large by two px (2026-12-25). */
+[data-own-words] > ${LINED}[data-upgraded] .card-text:not(:has(> div:empty)) { padding-block: 0.5cqw 0.6cqw !important; }
 ${CARD} .card-text > div { text-wrap: balance; font-size: calc(1em * var(--words-grow, 1)); }
 /* A term is as large as the words round it, on a card and on a strip of tape. */
 [data-words="rules"] .kw { font-variant-caps: normal; letter-spacing: normal; }

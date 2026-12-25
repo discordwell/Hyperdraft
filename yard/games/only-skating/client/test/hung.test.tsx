@@ -149,7 +149,7 @@ describe("the stamp on a card in hand", () => {
     const hand = Array.from({ length: 10 }, () => "kickflip"), s = fightOf(game, fight("a3-collection"), [...hand, "brace"], { hp: 200, difficulty: "hard", act: 3, parts: ["twin_tail"], debt: owing("upTheSleeve") });
     const { html } = await opened(plantHand(game, s, hand), [w, h]), stamps = html.split('data-stale=""').slice(1);
     expect(stamps).toHaveLength(10);
-    for (const x of stamps) expect(/^.*?data-splash="".*?\+\d+<.*?data-glyph="trick".*?×2</.test(x), x.slice(0, 900)).toBe(true);
+    for (const x of stamps) expect(/^.*?data-splash="".*?\+\d+<.*?data-glyph="trick".*?>2</.test(x), x.slice(0, 900)).toBe(true);
   });
   /** What stands over his head, and what comes past her Block with it: 5 of each piece that hangs loose. */
   const hits = (s: GameState): number => {

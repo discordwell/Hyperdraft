@@ -315,6 +315,16 @@ describe("High Five", () => {
     expect([seen(waits).lands[0]!.fixes!.says, offered(then).length, line(then).notches[uid(s, "smith")]]).toEqual(["Smith has 4 more points for good.", 1, 4]);
   });
 
+  // Regression (dealt, 2026-12-25): whoever her landing lets in hits her before the hand comes down, and for each hit Stunt Double did High Five
+  // again: the landing said "Caveman is Fixed for good", and gave it 8 more points besides.
+  it("says all of it where Stunt Double does it again for those who come up", () => {
+    const hand: readonly CardKey[] = ["stunt_double", ...FIVE], set = plantHand(game, fightOf(game, fight("a2-first-swarm"), [...STARTER, ...hand], { act: 2 }), hand, 20);
+    const s = edit(game, hand.reduce((x, k) => play(game, x, inHand(game, x, k)[0]!).state, set), (es) => void es.enc.enemies.forEach((e) => Object.assign(e, { hp: 1 })));
+    const says = seen(s).lands[0]!.fixes!.says, after = land(s), more = line(after).notches[uid(s, "smith")]!;
+    expect([offered(after), more > 0]).toEqual([[uid(s, "smith")], true]);
+    expect(says).toBe(`Smith is Fixed for good, and Smith has ${more} more points for good.`);
+  });
+
   it("says in her hand how many tricks the next hand asks for", () => {
     const s = at(["high_five"]);
     expect(handText(s, "high_five")).toContain("if it's your longest line yet (5 tricks), fix");
