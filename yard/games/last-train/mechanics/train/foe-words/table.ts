@@ -13,6 +13,7 @@ import { FIRST_TRAITS, FIRST_WORDS } from "./first.ts";
 import { HIT_WORDS, HURT_TRAITS } from "./hurt.ts";
 import { MOON_TRAITS } from "./moon.ts";
 import { MOVE_WORDS } from "./move.ts";
+import { PAST_TRAITS } from "./past.ts";
 import { ROUND_TRAITS } from "./round.ts";
 import { SONG_TRAITS } from "./sings.ts";
 import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow } from "./rows.ts";
@@ -35,10 +36,11 @@ const families = () => ({
   round: { trait: ROUND_TRAITS },
   song: { trait: SONG_TRAITS },
   behind: { trait: BEHIND_TRAITS },
+  past: { trait: PAST_TRAITS },
 });
 
 let joined: { readonly words: Readonly<Record<FoeWord, FoeWordRow>>; readonly traits: Readonly<Record<FoeTrait, FoeTraitRow>> } | null = null;
-const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...COPY_WORDS, ...BESIDE_WORDS, ...BET_WORDS, ...BOTTLE_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS, ...BESIDE_TRAITS, ...MOON_TRAITS, ...ROUND_TRAITS, ...SONG_TRAITS, ...BEHIND_TRAITS } });
+const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...COPY_WORDS, ...BESIDE_WORDS, ...BET_WORDS, ...BOTTLE_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS, ...BESIDE_TRAITS, ...MOON_TRAITS, ...ROUND_TRAITS, ...SONG_TRAITS, ...BEHIND_TRAITS, ...PAST_TRAITS } });
 
 export const foeWordRow = (word: FoeWord): FoeWordRow => table().words[word];
 

@@ -165,7 +165,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const passed = answer.pass;
   const dealt = answer.amount ?? amount;
   const block = e === null ? es.enc.player.block : e.block;
-  const absorbed = answer.block ? Math.min(block, passed) : 0;
+  const absorbed = answer.block ? Math.min(block, passed, answer.stops ?? Infinity) : 0;
   if (dealt > 0 || amount === 0) es.log.emit(passed === dealt ? { e: "hit", target, amount: dealt, attack, absorbed } : { e: "hit", target, amount: dealt, attack, absorbed, taken: dealt - passed, ...(answer.gold === undefined ? {} : { gold: answer.gold }) });
   if (absorbed > 0) {
     if (e === null) es.enc.player.block -= absorbed;

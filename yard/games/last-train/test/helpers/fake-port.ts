@@ -276,6 +276,7 @@ export function fakePort(f: FakeFight): TrainPort {
       if (x !== undefined) x.strength += n;
       f.log.push({ e: "strength", foe, n });
     },
+    strengthOf: (foe) => f.foes.find((y) => y.uid === foe)?.strength ?? 0,
     flag: (foe, n) => {
       const x = f.foes.find((y) => y.uid === foe);
       if (x !== undefined) x.flagged += n;

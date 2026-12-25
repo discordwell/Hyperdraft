@@ -365,6 +365,11 @@ export function portOf(es: EncSim): TrainPort {
     flag: (foe, n) => stacks(foe, "takesMore", n),
     rattle: (foe, n) => stacks(foe, "dealsLess", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),
+    strengthOf: (foe) => {
+      const status = statusThat(es, "hitBonus");
+      const e = enemyByUid(es, foe as EnemyUid);
+      return e === null || status === null ? 0 : ((e.statuses as StatusStacks)[status] ?? 0);
+    },
     guard: (foe, n) => addBlock(es, enemy(foe), n),
     pay: (foe, n) => loseHp(es, enemy(foe), n, { src: "enemy", enemy: foe as EnemyUid }),
     blow: (foe) => {

@@ -321,6 +321,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     },
     emptyPan: () => void (at.pan = 0),
     strength: none,
+    strengthOf: real.strengthOf,
     guard: none,
     rattle: none,
     flag: (uid, n) => {
