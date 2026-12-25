@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { doorOf } from '../routes';
-import { gamesHere } from '../table/ahead';
+import { bringGames, gamesHere } from '../table/ahead';
 import { table as server } from '../table/api';
 import { Plain, Waiting, useGameModule } from '../table/LoadGame';
 import { dealLesson } from '../table/lesson-steps';
@@ -52,7 +52,7 @@ function Stands({ game, entries, out }: { game: GameModule; entries: Entries; ou
     let live = true, timer: ReturnType<typeof setTimeout>;
     const draw = async () => {
       still();
-      const decks = lastPicked(game.id) ?? (gamesHere() ?? await server.games().catch(() => [])).find((g) => g.id === game.id)?.first;
+      const all = gamesHere() ?? await server.games().then(bringGames, () => []), decks = lastPicked(game.id) ?? all.find((g) => g.id === game.id)?.first; // the list is brought in any case: a door finds its paintings in it
       if (live && decks) setDoor(decks);
     };
     const wait = () => {

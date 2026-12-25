@@ -1,5 +1,5 @@
 /** Painted things on the page: a sheet, a sign, a number, and a cat put together from its sheets so that it can move. */
-import { memo, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { createContext, memo, useContext, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { still } from '../../kit/motion';
 import { moves } from './act';
 import { FIRST, STEPS, useBaked, type Baked, type Job } from './bake';
@@ -57,9 +57,12 @@ export function Sheet({ of, late, stirs, awaited, className, style }: { of: Pict
   return <canvas ref={own} className={className} data-may-stir={stirs && of ? '' : undefined} data-arriving={awaited && !of ? '' : undefined} style={{ pointerEvents: 'none', ...style }} aria-hidden />;
 }
 
-/** The painter was not ready when it was first wanted: then it comes in, and does not jump there. */
+/** Nobody sees it yet (the door, until all who live there are painted). */
+export const Unseen = createContext(false);
+/** The painter was not ready when it was first wanted: then it comes in, and does not jump there. What was painted unseen is simply there. */
 function useCame(there: boolean): boolean {
-  const waited = useRef(!there);
+  const waited = useRef(!there), unseen = useContext(Unseen);
+  if (unseen) waited.current = false;
   return there && waited.current;
 }
 
@@ -90,6 +93,8 @@ export interface CatProps {
   face?: Face | null;
   /** Painted before the others. */
   first?: boolean;
+  /** It has the faces with it that look to the left and to the right, for a style to show (`cats-glance`). */
+  glances?: boolean;
   className?: string;
   style?: CSSProperties;
 }
@@ -99,12 +104,12 @@ export const catJob = (k: string, pose: PoseName, u: number, mood: Mood = 'up') 
 
 type Canvas = Baked['open'] | undefined;
 /** The face it makes, once that is painted; until then the one it had. */
-function Made({ k, pose, face, u, plain, style }: { k: string; pose: PoseName; face: Face; u: number; plain: Canvas; style: CSSProperties }) {
-  return <Sheet of={useBaked({ what: 'face', key: k, pose, face, px: pxFor(u) })?.out.body ?? plain} className="cats-face" style={style} />;
+function Made({ k, pose, face, u, plain, className = '', style }: { k: string; pose: PoseName; face: Face; u: number; plain: Canvas; className?: string; style: CSSProperties }) {
+  return <Sheet of={useBaked({ what: 'face', key: k, pose, face, px: pxFor(u) })?.out.body ?? plain} className={`cats-face ${className}`} style={style} />;
 }
 
 /** A cat, its feet where `style` puts the element. */
-export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, live = true, face = null, first = false, className = '', style }: CatProps) {
+export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, live = true, face = null, first = false, glances = false, className = '', style }: CatProps) {
   const hung = useBaked(catJob(k, pose, u, mood), first ? FIRST : undefined), baked = hung?.out, came = useCame(!!baked);
   const f = hung ? frameOf(hung.job.key, hung.job.pose, hung.job.mood) : frameOf(k, pose, mood), z = u * f.size;
   const [hx, hy, turn, size] = f.head, [x, y] = f.box;
@@ -122,6 +127,7 @@ export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, li
         <span className="cats-head" style={{ left: hx * z, top: hy * z, transform: `rotate(${turn}rad)` }}>
           <span className="cats-nod">
             {face ? <Made k={k} pose={pose} face={face} u={u} plain={baked?.open} style={at(HEADBOX, z * size)} /> : <Sheet of={baked?.open} className="cats-face" style={at(HEADBOX, z * size)} />}
+            {glances && (['left', 'right'] as const).map((to) => <Made key={to} k={k} pose={pose} face={to} u={u} plain={baked?.open} className={`cats-glance cats-${to}`} style={at(HEADBOX, z * size)} />)}
             {f.blinks && !face && baked?.shut && <Sheet of={baked.shut} className="cats-face cats-shut" style={at(HEADBOX, z * size)} />}
           </span>
         </span>

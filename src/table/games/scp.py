@@ -92,14 +92,45 @@ def left(s: Any) -> list[int]:
             if s.hidden_from(THIEVES, c)]
 
 
+def carried(s: Any, c: int, place: int = 1) -> dict[str, int]:
+    """What the thieves lose if the monster ``c`` is what they find in this place now: how many cards burn, and how much money
+    goes. The rules let them find it there, in a copy."""
+    ahead = s.clone()
+    ahead.log, ahead.run = [], C.Run(place, [])
+    ahead.flags.pop("ending", None)
+    if place == OFFICE:
+        ahead.hand[GUARDS] = [c]
+    else:
+        ahead.cells[place].card = c
+    ahead.do(("open",))
+    return {"burns": sum(e["n"] for e in ahead.log if e["what"] == "burn"),
+            "money": -sum(e["n"] for e in ahead.log if e["what"] == "money" and e["side"] == THIEVES and e["n"] < 0)}
+
+
 def unseen(s: Any, me: int) -> dict[str, Any]:
-    """What is ``left`` as the thieves can count it: how many cards, and which of them are monsters. It says nothing of
-    where any of them lies."""
-    cards = [s.cards[c] for c in left(s)]
-    monsters = Counter(card for card in cards if card.kind == MONSTER)
-    return {"cards": len(cards), "monsters": [
-        {"name": m.name, "art": art(m), **worded(m.text, GUARDS, me), "need": m.need, "worth": m.worth, "left": n}
-        for m, n in sorted(monsters.items(), key=lambda x: (-x[0].worth, -x[0].need, x[0].name))]}
+    """What is ``left`` as the thieves can count it: how many cards, and which of them are monsters, with what each takes from
+    them as they carry it out. It says nothing of where any of them lies."""
+    one = {s.cards[c]: c for c in left(s)}
+    count = Counter(s.cards[c] for c in left(s))
+    monsters = [m for m in count if m.kind == MONSTER]
+    return {"cards": count.total(), "monsters": [
+        {"name": m.name, "art": art(m), **worded(m.text, GUARDS, me), "need": m.need, "worth": m.worth, "left": count[m], **carried(s, one[m])}
+        for m in sorted(monsters, key=lambda m: (-m.worth, -m.need, m.name))]}
+
+
+def takes(s: Any, me: int, place: int, heat: int, found: list[dict[str, Any]], monsters: list[dict[str, Any]]) -> dict[str, list[int]]:
+    """The least and the most that opening this place now can take from the thieves, over every card that may lie there: a
+    monster can take cards too (2026-12-24: "0" stood over The Helpful Knife, and their last card burned). ``found`` are the
+    lies, ``monsters`` those unseen, ``heat`` what an office on its guard burns for a card that is no monster."""
+    nothing = {"burns": heat, "money": 0}
+    here = s.hand[GUARDS] if place == OFFICE else [s.cells[place].card]
+    seen = [c for c in here if not s.hidden_from(me, c)]
+    may = [carried(s, c, place) for c in seen if s.cards[c].kind == MONSTER]
+    if any(s.cards[c].kind != MONSTER for c in seen) or len(seen) < len(here):
+        may += found or [nothing]
+    if len(seen) < len(here):
+        may += monsters
+    return {what: [min((x[what] for x in may), default=0), max((x[what] for x in may), default=0)] for what in ("burns", "money")}
 
 
 def lies(s: Any, heat: int, me: int, known: int = -1) -> list[dict[str, Any]]:
@@ -257,6 +288,7 @@ class SCP(TableGame):
     def board(self, game: Any, seat: str) -> dict[str, Any]:
         s, me = game.site, SEATS.index(seat)
         cards: dict[str, Any] = {}
+        not_seen = unseen(s, me)
 
         def show(c: int, face_up: bool = False, **now: Any) -> str:
             """One card, by the id this seat knows it by, with its numbers as they are."""
@@ -284,12 +316,14 @@ class SCP(TableGame):
                 real = s.cards[at.card].kind == MONSTER
                 now: dict[str, Any] = {"laid": True, "nights": (s.turn - at.laid) // 2, "known": at.card in s.seen}
                 if mine_or_known and real:
-                    now.update(need=s.need(at.card, p), can_lock=s.can_lock(p))
+                    now.update(need=s.need(at.card, p), can_lock=s.can_lock(p), **carried(s, at.card, p))
                 out["card"] = show(at.card, **now)
                 out["changed"] = at.moved >= s.turn - 1 and at.moved >= 0
                 out["lies"] = [] if mine_or_known and real else lies(s, at.heat, me, at.card if mine_or_known else -1)
                 out["lie_burns"] = worst(out["lies"])
                 out["lies_by"] = staked(s, at.heat, out["lies"]) if out["lies"] else []
+            if at.card >= 0 or p == OFFICE:
+                out["takes"] = takes(s, me, p, 0, out.get("lies", []), not_seen["monsters"])
             return out
 
         def side(who: int) -> dict[str, Any]:
@@ -308,8 +342,8 @@ class SCP(TableGame):
         return {"turn": min((s.turn + 1) // 2, C.MAX_TURNS // 2), "last_turn": C.MAX_TURNS // 2, "active": "you" if s.seat == me else "foe",
                 "you": side(me), "foe": side(1 - me),
                 "office": {**cell(OFFICE), "open_to_run": "office" not in s.once},
-                "cells": [cell(p) for p in range(1, len(s.cells))], "unseen": unseen(s, me),
-                "run": None if run is None else self._run(s, run, me, show),
+                "cells": [cell(p) for p in range(1, len(s.cells))], "unseen": not_seen,
+                "run": None if run is None else self._run(s, run, me, show, not_seen["monsters"]),
                 "question": self._question(s, me, show), "cards": cards}
 
     def at_end(self, game: Any, seat: str) -> dict[str, Any]:
@@ -320,7 +354,7 @@ class SCP(TableGame):
         return self.board(type(game)(s), seat)
 
     @staticmethod
-    def _run(s: Any, run: Any, me: int, show: Any) -> dict[str, Any]:
+    def _run(s: Any, run: Any, me: int, show: Any, monsters: list[dict[str, Any]]) -> dict[str, Any]:
         """The break-in under way: which door they stand before, what each way past it takes, and the stake behind it."""
         at = run.path[run.at] if run.at < len(run.path) else None
         here = s.cells[run.place]
@@ -333,6 +367,7 @@ class SCP(TableGame):
                "path": [card_id(s, d, me) for d in run.path if d in here.doors], "purse": run.purse, "no_way_back": run.trapped,
                "dark": run.dark, "called": run.called, "door": None if at is None else card_id(s, at, me),
                "heat": run.heat if run.place == OFFICE else here.heat,
+               "takes": takes(s, me, run.place, run.heat, found, monsters),
                "lies": found, "lie_burns": worst(found), "lies_by": staked(s, here.heat, found) if found and run.place != OFFICE else [],
                "closed": SCP._closed(s) if me == GUARDS and s.to_move() == (GUARDS, "close") else None}
         return out
@@ -452,7 +487,7 @@ class _Told:
         now = f"Cell {n}: {self.name(c)}, heat {value(cell['heat'])}"
         if isinstance(known, dict):
             if known.get("kind") == MONSTER:
-                now += f", a monster worth {value(known['worth'])}, needs {value(known['need'])} heat"
+                now += f", a monster worth {value(known['worth'])}, needs {value(known['need'])} heat{_carries(known)}"
                 now += ", can be locked up now" if known.get("can_lock") is True and self.guards else ""
             elif "name" in known:
                 now += ", a lie"
@@ -507,7 +542,7 @@ class _Told:
     def unseen(self, left: Any) -> list[str]:
         if _unsure(left) or not isinstance(left["monsters"], list):
             return []
-        what = ", ".join(f"{value(m['left'])} {value(m['name'])} (needs {value(m['need'])}, worth {value(m['worth'])})"
+        what = ", ".join(f"{value(m['left'])} {value(m['name'])} (needs {value(m['need'])}, worth {value(m['worth'])}{_carries(m)})"
                          for m in left["monsters"] if not _unsure(m))
         return [f"Of the guards' cards in the deck, the hand and the cells, the thieves have not seen {value(left['cards'])}. "
                 f"The monsters among those: {what or 'none'}."]
@@ -570,6 +605,13 @@ def _taken(found: Any) -> str:
     span = lambda n, one, more: f"{n[0]} to {n[-1]} {more}" if len(n) > 1 else f"{n[0]} {one if n[0] == 1 else more}"  # noqa: E731
     said = span(cards, "card", "cards") + (f" and {span(money, 'money', 'money')}" if money[-1] else "")
     return said if len(cards) < 2 else f"{said} ({', '.join(f'{x.get("name", "any other card")} {x["burns"]}' for x in found)})"
+
+
+def _carries(monster: dict[str, Any]) -> str:
+    """What a monster takes from the thieves as they carry it out."""
+    cards, money = monster.get("burns", 0), monster.get("money", 0)
+    lost = [f"{value(n)} {word}" for n, word in ((cards, "card" if cards == 1 else "cards"), (money, "money")) if _unsure(n) or n]
+    return f", stealing it takes {' and '.join(lost)}" if lost else ""
 
 
 def _unsure(part: Any) -> bool:

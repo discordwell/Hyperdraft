@@ -205,7 +205,7 @@
 /* a question has a short answer; the whole of it is the button's name for a reader */
 .mc[data-asked] .t-controls .t-button.t-end:not([data-quiet]) { font-size: 0; }
 .mc[data-asked] .t-controls .t-end:not([data-quiet])::after { content: var(--yes); font-size: 24px; }
-.mc .t-controls .t-button small { display: block; font: 500 11px/1.1 var(--t-font); }
+.mc .t-controls .t-button small:not(.t-again-word) { display: block; font: 500 11px/1.1 var(--t-font); }
 .mc .t-undo span { font-family: var(--t-font); }
 .mc-piles { display: flex; justify-content: center; gap: 14px; }
 .mc .t-pile { display: inline-flex; align-items: center; gap: 6px; background: none; color: var(--bone); font: 400 20px/1 Blockhand, monospace; }
@@ -220,7 +220,7 @@
 .mc-card[data-kind=folk] { --stone: #c79660; --stone-hi: #ecc58a; --stone-lo: #8b5e42; --hole: #7fb9d6; --hole-2: #3d7d9f; }
 .mc-card[data-kind=monster] { --name: var(--bone); --stone: #675d8a; --stone-hi: #9187b8; --stone-lo: #3f375e; --hole: #3b3168; --hole-2: #1a1536; }
 .mc-card:is([data-kind=block], [data-kind=building]) { --stone: #b5ac9f; --stone-hi: #e3dccd; --stone-lo: #827a70; --hole: #6b8f7a; --hole-2: #35574c; }
-.mc-card[data-kind=gear] { --stone: #d9a441; --stone-hi: #ffe08a; --stone-lo: #96681c; --hole: #5b4a7d; --hole-2: #2c2348; }
+.mc-card[data-kind=gear] { --stone: #8492ac; --stone-hi: #d3deec; --stone-lo: #4d5a76; --hole: #5b4a7d; --hole-2: #2c2348; } /* steel: gold is what can be played now, and nothing else */
 .mc-card[data-kind=event] { --stone: #4fa39a; --stone-hi: #8fdccf; --stone-lo: #2c6a66; --hole: #24565e; --hole-2: #122c36; }
 .mc-card-in { position: relative; width: 100%; height: 100%; padding: 4cqw; background: var(--stone); box-shadow: inset 0 2.5cqw 0 var(--stone-hi), inset 0 -2.5cqw 0 var(--stone-lo), 0 0 0 2px var(--ink); }
 .mc-card-art { position: absolute; inset: 6cqw 6cqw 26cqw; overflow: hidden; background: linear-gradient(var(--hole-2), var(--hole) 70%, var(--hole-2) 70%, var(--hole-2)); }
@@ -354,7 +354,8 @@
 .mc[data-phone] .t-controls .t-undo span { display: none; }
 .mc[data-phone] .t-controls .t-end:not([data-quiet]) { min-height: 42px; font-size: 17px; }
 .mc[data-phone][data-asked] .t-controls .t-end:not([data-quiet])::after { font-size: 17px; }
-.mc[data-phone] .t-controls .t-button small { display: none; }
+.mc[data-phone] .t-controls .t-button small:not(.t-again-word) { display: none; }
+.mc[data-phone] .t-controls .t-again-word[data-loses] { bottom: calc(100% - 4px); } /* off the first of the button's two lines */
 .mc[data-phone] .mc-piles { position: absolute; right: 4px; bottom: calc(100% + 1px); flex-direction: column; align-items: flex-end; gap: 1px; padding: 2px 4px; background: rgb(35 26 51 / .5); }
 .mc[data-phone] .mc-piles .t-pile { gap: 3px; height: 20px; font-size: 16px; }
 .mc[data-phone] .mc-piles .mc-sign { width: 14px; height: 14px; }
@@ -387,7 +388,7 @@
   .mc:not([data-phone]) :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { font-size: 22px; }
   .mc:not([data-phone]) .t-controls { --undo: 30px; }
   .mc:not([data-phone]) .t-controls .t-button { font-size: 17px; }
-  .mc:not([data-phone]) .t-controls .t-button small { display: none; }
+  .mc:not([data-phone]) .t-controls .t-button small:not(.t-again-word) { display: none; }
   .mc:not([data-phone]) .t-controls .t-end:not([data-quiet]) { font-size: 20px; }
 }
 @media (max-height: 925px) { /* a low window has a low foot */

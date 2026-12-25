@@ -1,8 +1,9 @@
 {
  "play": [
+  "You win by bringing the other player from 8000 life to 0. Monsters that attack take most of it, and some cards take it directly. A player who has to draw from an empty deck loses too.",
   "On your turn you draw a card. Then you may summon one monster from your hand in attack, or set it face-down in defence. Up to level 4 it is free, level 5 and 6 cost one of your own monsters, higher levels two.",
   "You also play spells, which work at once, and lay traps face-down, which work from the next turn on. Then each monster that stands in attack may attack once, and you end your turn. Nobody attacks on the first turn.",
-  "Two monsters in attack compare ATK: the weaker one is destroyed and its owner loses the difference as life. A monster in defence uses its DEF, and its owner usually loses no life. If your ATK is below that DEF, you lose the difference. If you have no monster, the whole ATK comes off your 8000 life, and at 0 you have lost.",
+  "Two monsters in attack compare ATK: the weaker one is destroyed and its owner loses the difference as life. A monster in defence uses its DEF, and its owner usually loses no life. If your ATK is below that DEF, you lose the difference. If you have no monster, the whole ATK comes off your life.",
   "The hard part is the face-down cards: when you attack or summon, the other side may answer with one. One that stays down is marked with what it let pass. Once on your turn you may guess what it waits for: an attack, a summon or neither. If you are right it is destroyed, otherwise you lose 1500 life.",
   "When one side runs out of cards that stop attacks, the match soon ends, mostly after five to ten turns each."
  ],
