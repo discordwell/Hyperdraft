@@ -188,7 +188,8 @@ export function movesOf(m: MovesView, says?: readonly string[], unread = true): 
     once: some(all.slice(0, m.opener.length)),
     then: all.slice(m.opener.length),
     random: m.then.kind === "pick" ? true : undefined,
-    next: m.next,
+    // Core has -1 for a move that is none of these.
+    next: m.next === -1 ? undefined : m.next,
     hidden: m.instead === undefined && m.then.kind !== "pick" && all.length > 0 && m.next === undefined ? true : undefined,
     instead: m.instead,
     names: says === undefined ? true : undefined,
@@ -483,6 +484,7 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
     optional: v.optional === null ? undefined : { ...stepOf(v.optional, !v.optional.filled), reward: sentence(withFlagMeanings(v.optional.reward, flagMeanings)) },
     rival: v.meter === null ? undefined : v.meter.page === true ? { name: v.meter.name, says: v.meter.result, filled: v.meter.filled, owe: true } : { name: v.meter.name, says: sentence(withFlagMeanings(v.meter.result, flagMeanings)), filled: v.meter.filled, of: v.meter.size },
     foes: v.enemies.map((e) => foeOf(v, e, everyone, names, plainEnd, uses, o)),
+    hides: hidesOne(v) ? o.hides : undefined,
     // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").
     caught: some((v.caged ?? []).map((c) => `${foeName(c, [...v.enemies, ...(v.caged ?? [])], w)} ${cagedWord(w)}.`)),
     // Those lying beaten who get up again (core engine/down.ts).
@@ -515,17 +517,23 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
     window: uses("window") ? v.window.map(card) : undefined,
     inPlay: some(v.habits.map((h) => ({ ...card(h), ...(h.twice === true ? { twice: true as const } : {}) }))),
     piles: only<Fight["piles"]>({
-      draw: { n: v.window.length + v.unseenCount, hidden: v.unseenCount },
-      discard: { n: v.discard.length, ...(whole ? { cards: v.discard.map((c) => cardOf(c)) } : {}) },
+      draw: { n: v.window.length + v.unseenCount, hidden: v.unseenCount, ...(o.toDraw === undefined ? {} : { cards: byName(obs.run.deck.filter((c) => o.toDraw!.has(c.uid))).map((c) => ({ id: c.uid, name: cardLabel(c) })) }) },
+      discard: { n: v.discard.length, ...(whole ? { cards: byName(v.discard).map((c) => cardOf(c)) } : {}) },
       // What a module says stands on its board is not spent (core mechanic.ts `standing`): counted apart, by the game's
       // word for it (Words.standingPile; ask last-train T5-standing-word).
-      gone: { n: v.exhausted.length - standing, ...(whole ? { cards: v.exhausted.map((c) => cardOf(c)) } : {}) },
+      gone: { n: v.exhausted.length - standing, ...(whole ? { cards: byName(v.exhausted).map((c) => cardOf(c)) } : {}) },
       standing: standing === 0 ? undefined : standing,
     }),
     also: some(alsoOf(v, w)),
     asks: askOf(v, w, card),
   });
 }
+
+/** Whether a foe on the screen has a move that is not shown. */
+export const hidesOne = (v: EncounterView): boolean => v.enemies.length > 0 && (v.intentsHidden || v.enemies.some((e) => e.intentHidden === true));
+
+/** Cards by their names, and those of a name as they came into the deck: never as they lie. */
+const byName = <T extends { readonly name: string; readonly uid: number }>(cards: readonly T[]): readonly T[] => [...cards].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.uid - b.uid));
 
 /** Each module's own lines (core mechanic.ts narrate) but those that say again what a foe's rules tell. */
 function ownOf(v: EncounterView, o: PageOptions): Fight["own"] {

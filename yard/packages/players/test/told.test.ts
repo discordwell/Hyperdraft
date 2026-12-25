@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, CaseId, Game, GameEvent, GameState, LogEntry, RelicId } from "@yard/core";
-import { createLog, encSim, legalActions, modulesOf, newRun, observe, rulesOf, seed, startEncounter, step } from "@yard/core";
+import { createLog, encSim, legalActions, modulesOf, newRun, observe, publicSample, rulesOf, seed, startEncounter, step } from "@yard/core";
 import { readManifest } from "../../core/node/manifest.ts";
-import { actionNames, narrate, parseCommand } from "@yard/protocol";
+import { actionNames, narrate, parseCommand, tell } from "@yard/protocol";
 import { game as lastTrain } from "../../../games/last-train/content/index.ts";
 import { asNow, foeTraitsSay } from "../../../games/last-train/mechanics/train/foe-words/table.ts";
 import { ctxOf, trainIn } from "../../../games/last-train/mechanics/train/port.ts";
@@ -34,6 +34,14 @@ function endTurn(game: Game, state: GameState): GameState {
   if (!r.ok) throw new Error("the turn did not end");
   return r.state;
 }
+
+/** Each sentence, name and number of a page's data, with where it stands: ".at.foes.name". */
+function* leaves(x: unknown, at = ""): Generator<readonly [at: string, said: string]> {
+  if (typeof x === "object" && x !== null) for (const [k, y] of Object.entries(x)) yield* leaves(y, Array.isArray(x) ? at : `${at}.${k}`);
+  else if (typeof x !== "boolean") yield [at, String(x)];
+}
+/** What a program needs and a reader does not, and what the text says once for several: a card's acts in one line, who comes in by the page's own sentence. */
+const NOT_IN_TEXT = /^\.(version|form|calls\..*|acts\.says|at\.extras\.(says|gives)|at\.comes\.says)$|\.(id|act|place|is|state)$/;
 
 const eventsOf = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("block" in x ? eventsOf(x.children) : [x]));
 
@@ -175,7 +183,7 @@ describe("a hit", () => {
 // flags, pictures and rules stood on the screen by their ids and numbers ("When it fills, set *nell_walked_down*"), a blow at
 // Site Security 3 was told as one at Site Security 2, and an answer gave a card by its name alone.
 describe("a run played by chance", () => {
-  const STEPS = 100;
+  const STEPS = 100, WHOLE = 10;
   for (const [name, game, own] of [["Harrow", harrow, harrowTerms], ["Pelagic", pelagic, pelagicTerms], ["Everybody Back In", beast, beastTerms]] as const)
     it(`${name}: every action is taken as it is listed, and the screens name what stands there, once and in words`, () => {
       const page = pageWords(game, name, { terms: own }), wrong = new Set<string>(), told = new Set<string>();
@@ -196,8 +204,17 @@ describe("a run played by chance", () => {
           told.add(l);
         }
         for (const n of named) {
-          const { command, took } = nextOf(splitCommands(n.name), 0, named), said = parseCommand(command, named, obs, game);
-          if (took !== splitCommands(n.name).length || !said.ok || JSON.stringify(said.legal.action) !== JSON.stringify(n.legal.action)) wrong.add(`not taken: ${n.name}`);
+          for (const typed of [n.name, n.legal.key]) {
+            const { command, took } = nextOf(splitCommands(typed), 0, named), said = parseCommand(command, named, obs, game);
+            if (took !== splitCommands(typed).length || !said.ok || JSON.stringify(said.legal.action) !== JSON.stringify(n.legal.action)) wrong.add(`not taken: ${typed}`);
+          }
+        }
+        // BRIEF 5.174, 2026-12-25: the page as data holds nothing that the text lacks, and nothing that is hidden: it is the same with
+        // the piles, the moves and the stops to come dealt otherwise.
+        if (i % WHOLE === 0) {
+          const whole = (s: GameState) => sessionScreen(game, s, i, NOTHING_SHOWN, { page, all: true }).page, data = whole(state), text = tell(data).replace(/\s+/g, " ");
+          for (const [at, said] of leaves(data)) if (!NOT_IN_TEXT.test(at) && !text.includes(said.replace(/\s+/g, " ").replace(/\.$/, ""))) wrong.add(`in the data alone: ${at}: ${said}`);
+          if (JSON.stringify(whole(publicSample(game, state, seed(x)))) !== JSON.stringify(data)) wrong.add(`tells what is hidden: step ${i}`);
         }
         x = (x * 48271) % 2147483647;
         const r = step(game, state, named[x % named.length]!.legal.action);

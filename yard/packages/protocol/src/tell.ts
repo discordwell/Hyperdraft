@@ -121,6 +121,7 @@ function fight(f: Fight, page: Page): string[] {
     ...(f.rival === undefined ? [] : [f.rival.owe === true ? `  ${f.rival.name}: you owe ${f.rival.filled}. ${f.rival.says}` : `  Rival: ${f.rival.name}: ${f.rival.says} Meter ${f.rival.filled} of ${f.rival.of}`]),
     "Enemies:",
     ...(f.foes.length === 0 ? ["  none"] : f.foes.flatMap((e) => foe(e, calls))),
+    ...(f.hides === undefined ? [] : [`  Why an intent is hidden: ${f.hides}`]),
     ...of(f.caught).map((x) => `  ${x}`),
     ...of(f.down).map((d) => `  ${d.name}: down; gets up as turn ${d.upOnTurn} starts, with ${d.with.now} of ${d.with.most} ${calls.foeHealth}`),
     ...(room !== undefined
@@ -140,7 +141,7 @@ function fight(f: Fight, page: Page): string[] {
     why !== undefined ? `Hand (${why}):` : f.free === true ? "Hand (a card costs nothing to play, and you can play them all):" : "Hand:",
     ...(f.hand.length === 0 ? ["  empty"] : f.hand.map((h) => `  ${cardLine(h, calls.power)}${of(h.marks).map((x) => ` [${x}]`).join("")}${h.cannot === undefined || h.cannot === why ? "" : ` [cannot play: ${h.cannot}]`}`)),
     ...(f.handMost === undefined ? [] : [`Your hand holds ${f.handMost} cards at most: once it is full nothing more is drawn, and a card made does not reach it.`]),
-    ...(f.owed === undefined ? [] : ["Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...f.owed.map((x) => `  ${x.name} [${of(x.symbols).join(" ")}]: ${x.says ?? ""}${x.cannot === undefined ? "" : ` [cannot ask: ${x.cannot}]`}`)]),
+    ...(f.owed === undefined ? [] : ["Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...f.owed.map((x) => `  ${x.name}${x.symbols === undefined ? "" : ` [${x.symbols.join(" ")}]`}: ${x.says ?? ""}${x.cannot === undefined ? "" : ` [cannot ask: ${x.cannot}]`}`)]),
     ...(f.window === undefined ? [] : f.window.length === 0 ? ["Window: empty"] : ["Window:", ...f.window.map((c) => `  ${cardLine(c, calls.power)}`)]),
     // Under their heading the kind is said.
     ...(f.inPlay === undefined ? [] : [`${calls.powers} in play:`, ...f.inPlay.map((c) => `  ${cardLine(c)}${c.twice === true ? " [happens twice]" : ""}`)]),
@@ -191,16 +192,6 @@ function here(r: Road, acts: readonly Act[]): string[] {
 
 const rowOf = (id: string): number => Number.parseInt(id, 10);
 
-/** The hidden stops that can still be reached from where the player stands, along the paths (ask beast T5-unknown-passed). */
-function hiddenAhead(m: ActMap): number {
-  const reach = new Set(m.on === undefined ? m.stops.filter((s) => rowOf(s.id) === 1).map((s) => s.id) : [m.on]);
-  for (let was = -1; was !== reach.size; ) {
-    was = reach.size;
-    for (const s of m.stops) if (reach.has(s.id)) for (const to of of(s.to)) reach.add(to);
-  }
-  return m.stops.filter((s) => s.hidden === true && reach.has(s.id)).length;
-}
-
 /**
  * The act's map in few lines, so that a way can be planned: where you stand and may go; each row, each stop by its place,
  * its kind and the stops its paths lead to; then what each kind holds and pays, once a word, and by its place where the
@@ -222,8 +213,8 @@ export function mapTold(m: ActMap): string[] {
   const alike = [...says].filter(([, kind]) => !byPlace(kind) && !kind.has(""));
   if (alike.length > 0) lines.push(`  Ahead: ${alike.map(([word, kind]) => `${word}, ${[...kind.keys()][0]!}`).join("; ")}.`);
   for (const [word, kind] of says) if (byPlace(kind)) for (const [said, ids] of kind) if (said !== "") lines.push(`  ${word} ${ids.join(", ")}: ${unstopped(said.replace(/\n+/g, " "))}.`);
-  const hidden = hiddenAhead(m);
-  if (hidden > 0) lines.push(`  ${hidden} ${hidden === 1 ? "stop is" : "stops are"} ${m.hidden?.kind ?? "unknown"} ${m.hidden?.until ?? "until reached"}${m.hidden?.may === undefined ? "" : `: ${hidden === 1 ? "it" : "each"} may be ${m.hidden.may}`}.`);
+  const { hidden: h } = m;
+  if (h !== undefined) lines.push(`  ${h.n} ${h.n === 1 ? "stop is" : "stops are"} ${h.kind} ${h.until}${h.may === undefined ? "" : `: ${h.n === 1 ? "it" : "each"} may be ${h.may}`}.`);
   lines.push(...of(m.owes).map((x) => `  ${x}`));
   if (m.bosses !== undefined) lines.push(`  Last fights to come: ${m.bosses.map((b) => `act ${b.act}, ${b.name}`).join("; ")}.`);
   return lines;
@@ -276,7 +267,7 @@ function place(at: Place, page: Page): string[] {
     case "fight":
       return fight(at, page);
     case "map":
-      return [...mapTold(at.map), ...here(at, page.acts), ...of(at.shut).map((x) => `  Not open to you now: ${x}`), ...settings(at.settings)];
+      return [...(page.map === undefined ? [] : mapTold(page.map)), ...here(at, page.acts), ...of(at.shut).map((x) => `  Not open to you now: ${x}`), ...settings(at.settings)];
     case "leads":
       return board(at, page.calls);
     case "reward":
@@ -354,17 +345,18 @@ function run({ run: r, calls }: Page): string[] {
   ];
 }
 
-/** The relics with what they do, what the run has noted, the deck, and the piles. */
-function all({ run: r, calls, at }: Page): string[] {
+/** The relics with what they do, what the run has noted, the deck, the piles, and the map where it is not told already. */
+function all({ run: r, calls, at, map }: Page): string[] {
   const cards = (xs: readonly Card[] | undefined): string[] => of(xs).map((c) => `  ${cardLine(c, calls.power)}`);
-  const piles = at.place === "fight" ? at.piles : undefined;
+  const piles = at.place === "fight" ? at.piles : undefined, pile = (name: string, xs: readonly Card[] | undefined): string[] => [`${name}:${of(xs).length === 0 ? " none" : ""}`, ...cards(xs)];
   return [
     `${capital(calls.relics)}:`,
     ...(r.relics.length === 0 ? ["  none"] : r.relics.map((x) => `  ${x.name}: ${x.says ?? ""}`)),
     ...(r.noted === undefined ? [] : [r.noted.length === 0 ? "Noted so far: nothing" : "Noted so far:", ...r.noted.map((x) => `  ${x}`)]),
     `Deck (${r.deck.n}):`,
     ...cards(r.deck.cards),
-    ...(piles === undefined ? [] : [of(piles.discard.cards).length === 0 ? "Discard pile: empty" : "Discard pile:", ...cards(piles.discard.cards), of(piles.gone.cards).length === 0 ? "Exhausted: none" : "Exhausted:", ...cards(piles.gone.cards)]),
+    ...(piles === undefined ? [] : [`Draw pile, by name and not in its order: ${of(piles.draw.cards).length === 0 ? "none" : of(piles.draw.cards).map((c) => head(c)).join(", ")}`, ...pile(calls.discard, piles.discard.cards), ...pile(calls.gone, piles.gone.cards)]),
+    ...(map === undefined || at.place === "map" ? [] : mapTold(map)),
   ];
 }
 

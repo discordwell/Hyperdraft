@@ -107,14 +107,16 @@ export function splitCommands(input: string): string[] {
 }
 
 /**
- * The command that stands at `i`, and of how many of the parts it is: an action whose listed name holds a ";" itself was
- * cut at it. Regression (a test player of Only Skating, 2026-12-25): a row of a look into the pile, typed as it was listed.
+ * The command that stands at `i`, and of how many of the parts it is: an action whose listed name or id holds a ";" itself
+ * was cut at it. Regression (a test player of Only Skating, 2026-12-25): a row of a look into the pile, typed as it was
+ * listed. An id of Pelagic's cut so ("mech:fall:ink:c17d.c25;in=f5") is another act that is there too.
  */
-export function nextOf(commands: readonly string[], i: number, named: readonly { readonly name: string }[]): { readonly command: string; readonly took: number } {
+export function nextOf(commands: readonly string[], i: number, named: readonly { readonly name: string; readonly legal: { readonly key: string } }[]): { readonly command: string; readonly took: number } {
   const plain = (x: string): string => x.replace(/\s+/g, " ").trim().toLowerCase();
   for (let took = commands.length - i; took > 1; took--) {
-    const typed = plain(commands.slice(i, i + took).join("; ")), hit = named.find((n) => plain(n.name) === typed);
-    if (hit !== undefined) return { command: hit.name, took };
+    const parts = commands.slice(i, i + took), typed = plain(parts.join("; ")), id = parts.join(";");
+    const hit = named.find((n) => plain(n.name) === typed || n.legal.key === id);
+    if (hit !== undefined) return { command: hit.legal.key === id ? id : hit.name, took };
   }
   return { command: commands[i]!, took: 1 };
 }

@@ -5,7 +5,7 @@ import { blockWord, capitalize, healthWord, heroHealthWord, moneyWord, pluralOf,
 import type { NamedAction, Vocabulary } from "./names.ts";
 import { actionNames, vocabularyOf } from "./names.ts";
 import { flagsSaid } from "./flags.ts";
-import { betweenOf, cardIn } from "./page-between.ts";
+import { betweenOf, cardIn, mapOf } from "./page-between.ts";
 import { cardOf, fightOf, only, some } from "./page-fight.ts";
 import type { Act, Calls, Page, Run } from "./page.ts";
 import { PAGE_VERSION } from "./page.ts";
@@ -15,7 +15,7 @@ import { saidInViews } from "./views.ts";
 export type PageOptions = {
   /** How many things have been done in the run (page.ts `line`). */
   readonly line?: number;
-  /** Everything: what the relics do, what the run has noted, the cards of the deck and of the piles. */
+  /** Everything: what the relics do, what the run has noted, the cards of the deck and of the piles, the map wherever you stand. */
   readonly all?: boolean;
   /**
    * The brief form: the card texts (`cardTextKey`) and status notes (`statusNoteKey`) told before in this fight, which are
@@ -28,6 +28,10 @@ export type PageOptions = {
   readonly moves?: ReadonlyMap<number, readonly string[]>;
   /** For a reader who has these words and no page: the sentences that the modules' views hold and no line has (views.ts), and no id of a flag or a picture, nor a rule's number. */
   readonly viewsSaid?: boolean;
+  /** The cards you may still draw, by uid: which they are and not how they lie. An observation has their number alone. */
+  readonly toDraw?: ReadonlySet<number>;
+  /** Why a foe's move is hidden, for a fight in which one is (players screen.ts). */
+  readonly hides?: string | undefined;
   /** What a foe has of its own this turn and no trait of core's says, by its uid (players foe-book.ts). */
   readonly foesOwn?: ReadonlyMap<number, readonly string[]>;
   /** What clearing the room brings with the foes felled in the other order, where that is something else (core `clearedOtherwise`). */
@@ -113,6 +117,7 @@ export function pageOf(obs: Observation, o: PageOptions = {}): Page {
     heard: some(heardIn(obs)),
     at: s.view === "encounter" ? fightOf(s, obs, names, o) : betweenOf(obs, names.words, named, !viewsSaid),
     acts: actsOf(obs, named, viewsSaid),
+    map: r.map !== undefined && (o.all === true || s.view === "board") ? mapOf(r.map, names.words) : undefined,
   });
   if (!viewsSaid) return page;
   // Core's own sentences cite rules and name flags for the tools that read them.

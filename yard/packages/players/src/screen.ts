@@ -9,7 +9,7 @@ import * as core from "@yard/core";
 import { economyValue, heroHealthWord, modulesOf, observe, step, wordsOf } from "@yard/core";
 import type { Game, GameState, Observation } from "@yard/core";
 import type { Page } from "@yard/protocol";
-import { pageOf, shownCardTexts, tell } from "@yard/protocol";
+import { aheadOf, pageOf, shownCardTexts, tell } from "@yard/protocol";
 import type { Shown } from "./store.ts";
 import type { PageWords } from "./words.ts";
 import { comesUp, saidOf, thingsGiven, wordsIn } from "./words.ts";
@@ -35,6 +35,8 @@ export type ScreenOptions = {
   readonly above?: readonly string[];
   /** The relics, the deck and the piles too, and every word on it again, with the words that those are told in. */
   readonly all?: boolean;
+  /** With what each act of a fight would do now: asked for, since a long hand takes seconds. */
+  readonly does?: boolean;
 };
 
 /**
@@ -69,25 +71,58 @@ function linesOf(game: Game, { screen }: Observation): Readonly<Record<string, r
   return Object.fromEntries(modulesOf(game).flatMap((m) => (m.narrate === undefined || mech?.[m.id] === undefined ? [] : [[m.id, m.narrate(mech[m.id]!, wordsOf(game))]])));
 }
 
+/** Why a move is hidden: a relic of yours that hides them all, by its name and its words; else what the game's word for it says. */
+function hidesOf(game: Game, { run }: Observation, book: PageWords | null): string | undefined {
+  const by = run.relics.find((r) => game.content.relics[r.relic]?.passives.statics.some((s) => s.mod === "hideIntents") === true);
+  return by === undefined ? (book?.hides ?? undefined) : `${by.name}: ${by.text}`;
+}
+
+/** What each act would do now, by its id (protocol ahead.ts, the step that `try` takes). */
+function doesOf(game: Game, state: GameState, obs: Observation): ReadonlyMap<string, readonly string[]> {
+  if (obs.screen.view !== "encounter") return new Map();
+  return new Map(obs.legal.map(({ key, action }) => [key, ((would) => ("refused" in would ? [`It would be refused: ${would.refused}`] : would))(aheadOf(game, state, obs, action))]));
+}
+
+/**
+ * The cards that may still be drawn. Whoever saw the others leave the deck knows which these are, and every page shows them
+ * by name; one that the fight is played without (core `undealt`) is among them, for no page tells of it.
+ */
+function toDraw({ screen: s }: GameState): ReadonlySet<number> | undefined {
+  return s.screen === "encounter" ? new Set([...s.enc.piles.window, ...s.enc.piles.unseen, ...(s.enc.undealt ?? [])]) : undefined;
+}
+
+/** Data on lines of its own, with whatever is short enough on one of them, so that a person or a model can read it too. */
+export function laidOut(x: unknown, indent = ""): string {
+  const flat = JSON.stringify(x), inner = `${indent} `;
+  if (typeof x !== "object" || x === null || flat.length + indent.length <= 200) return flat;
+  const [open, close, parts] = Array.isArray(x) ? ["[", "]", x.map((y) => laidOut(y, inner))] : ["{", "}", Object.entries(x).filter(([, y]) => y !== undefined).map(([k, y]) => `${JSON.stringify(k)}:${laidOut(y, inner)}`)];
+  return `${open}\n${parts.map((p) => `${inner}${p}`).join(",\n")}\n${indent}${close}`;
+}
+
 export const NOTHING_SHOWN: Shown = { encounter: null, texts: [], words: [] };
 
 /** The page after log line `line`, its text, and what was shown updated with what it tells. */
 export function sessionScreen(game: Game, state: GameState, line: number, shown: Shown, o: ScreenOptions = {}): { readonly page: Page; readonly text: string; readonly shown: Shown } {
-  const obs = observe(game, state), id = encounterId(state), all = o.all === true, book = o.page ?? null;
+  const obs = observe(game, state), id = encounterId(state), all = o.all === true, book = o.page ?? null, draw = all ? toDraw(state) : undefined;
   const before = shown.encounter === id ? shown.texts : [], was = all ? [] : shown.words;
   const tells = rewardTells(game, state, was), named = book === null ? [] : thingsGiven(book, game, state);
+  const made = pageOf(obs, {
+    line,
+    all,
+    viewsSaid: true,
+    wordsTold: book !== null,
+    hides: hidesOf(game, obs, book),
+    ...(draw === undefined ? {} : { toDraw: draw }),
+    lines: linesOf(game, obs),
+    ...(book?.foes == null ? {} : { foesOwn: new Map([...book.foes.of(game, state)].map(([uid, x]) => [uid, x.now])) }),
+    ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }),
+    clearedOtherwise: clearedOtherwise?.(game, state),
+    ...(o.brief === true && id !== null ? { known: new Set(before) } : {}),
+  });
+  const does = o.does === true ? doesOf(game, state, obs) : null;
   const bare: Page = {
-    ...pageOf(obs, {
-      line,
-      all,
-      viewsSaid: true,
-      wordsTold: book !== null,
-      lines: linesOf(game, obs),
-      ...(book?.foes == null ? {} : { foesOwn: new Map([...book.foes.of(game, state)].map(([uid, x]) => [uid, x.now])) }),
-      ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }),
-      clearedOtherwise: clearedOtherwise?.(game, state),
-      ...(o.brief === true && id !== null ? { known: new Set(before) } : {}),
-    }),
+    ...made,
+    ...(does === null ? {} : { acts: made.acts.map((a) => ((would) => (would === undefined ? a : { ...a, does: would }))(does.get(a.id))) }),
     ...(tells.lines.length === 0 ? {} : { tells: tells.lines }),
     ...(o.hint === undefined ? {} : { hint: o.hint }),
     ...(named.length === 0 ? {} : { named }),

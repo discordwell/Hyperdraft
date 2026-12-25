@@ -69,6 +69,16 @@ function paySays(s: MapStopView, w: Pick<Words, "money" | "relic">): string {
   return `${sumSaid(w, gold)}${s.says.slice(money.length)}`.replace(/\ba relic\b/, `a ${relicWord(w)}`);
 }
 
+/** The hidden stops that can still be reached from where the player stands, along the paths (ask beast T5-unknown-passed). */
+function hiddenAhead(m: MapView, stops: readonly Stop[]): number {
+  const reach = new Set<string>(m.at === null ? m.stops.filter((s) => s.row === 0).map((s) => s.id) : [m.at]);
+  for (let was = -1; was !== reach.size; ) {
+    was = reach.size;
+    for (const [a, b] of m.paths) if (reach.has(a)) reach.add(b);
+  }
+  return stops.filter((s) => s.hidden === true && reach.has(s.id)).length;
+}
+
 /** The act's map (core run/map.ts `MapView`), row by row. A stop hidden on purpose says so, and one a module names is not hidden from this run. */
 export function mapOf(m: MapView, w: Pick<Words, "money" | "relic" | "unknownHolds" | "unknownUntil"> = {}): ActMap {
   const stops = [...m.stops].sort((a, b) => a.row - b.row || a.col - b.col).map((s) =>
@@ -78,17 +88,18 @@ export function mapOf(m: MapView, w: Pick<Words, "money" | "relic" | "unknownHol
       name: s.name,
       been: s.been,
       to: some(m.paths.filter(([a]) => a === s.id).map(([, b]) => b)),
-      says: s.says === "" ? undefined : paySays(s, w),
+      says: s.says === "" || s.been !== undefined ? undefined : paySays(s, w),
       hidden: s.kind === UNKNOWN_STOP && s.name === undefined && s.been === undefined ? true : undefined,
     }),
   );
+  const hidden = hiddenAhead(m, stops);
   return only<ActMap>({
     rows: m.rows + 1,
     on: m.at ?? undefined,
     next: m.next,
     stops,
     // What a hidden stop may hold, where the game says it (ask beast T7-unknown-ahead), so a route through one is planned.
-    hidden: stops.some((s) => s.hidden === true) ? only<NonNullable<ActMap["hidden"]>>({ kind: (m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase(), may: w.unknownHolds, until: w.unknownUntil ?? "until reached" }) : undefined,
+    hidden: hidden > 0 ? only<NonNullable<ActMap["hidden"]>>({ n: hidden, kind: (m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase(), may: w.unknownHolds, until: w.unknownUntil ?? "until reached" }) : undefined,
     owes: m.owes,
     bosses: m.bosses?.map(({ act, name }) => ({ act, name })),
   });
@@ -107,7 +118,7 @@ function shutHere(hub: readonly HubView[], m: MapView): readonly string[] | unde
   return told.some(open) ? some(told.filter((l) => !open(l))) : undefined;
 }
 
-const roadOf = (m: MapView, v: BoardView, w: Words, deck: Deck): Road => only<Road>({ place: "map", map: mapOf(m, w), extras: extrasOf(v.hub, deck), shut: shutHere(v.hub ?? [], m), settings: settingsOf(v.settings) });
+const roadOf = (m: MapView, v: BoardView, deck: Deck): Road => only<Road>({ place: "map", extras: extrasOf(v.hub, deck), shut: shutHere(v.hub ?? [], m), settings: settingsOf(v.settings) });
 
 // ---------------------------------------------------------------------------
 // The leads
@@ -330,7 +341,7 @@ export function betweenOf(obs: Observation, w: Words, named: readonly NamedActio
   switch (s.view) {
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).
-      return r.map === undefined ? boardOf(s, w, r.deck) : roadOf(r.map, s, w, r.deck);
+      return r.map === undefined ? boardOf(s, w, r.deck) : roadOf(r.map, s, r.deck);
     case "reward":
       return rewardOf(s, w, r.deck, act);
     case "fence":

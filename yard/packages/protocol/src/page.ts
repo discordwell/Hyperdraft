@@ -14,7 +14,7 @@ export type Page = {
   readonly version: typeof PAGE_VERSION;
   /**
    * How much of it is here. "all": everything, as `--json` and `--all` have it. "new": without the cards of the deck and
-   * the piles, what the relics do, and the words told before. "brief": without the text of a card told before in this fight too.
+   * the piles, what the relics do, the map while you stand elsewhere, and the words told before. "brief": without the text of a card told before in this fight too.
    */
   readonly form: "all" | "new" | "brief";
   /** The number of the last thing done in the run, as its log counts them. */
@@ -29,6 +29,8 @@ export type Page = {
   readonly at: Place;
   /** Everything you can do now. */
   readonly acts: readonly Act[];
+  /** The act's map, where a run goes by one. */
+  readonly map?: ActMap;
   /** What else holds of this choice: what a won fight heals, what comes at once after it. */
   readonly tells?: readonly string[];
   /** How to ask for something that is told only when asked for. */
@@ -150,6 +152,8 @@ export type Fight = {
   /** Somebody else's race, or with `owe` a page you owe on. */
   readonly rival?: { readonly name: string; readonly says: string; readonly filled: number; readonly of?: number; readonly owe?: true };
   readonly foes: readonly Foe[];
+  /** Why a foe's move is hidden, while one is. */
+  readonly hides?: string;
   /** Those who are out of it: caught, or down and to get up again. */
   readonly caught?: readonly string[];
   readonly down?: readonly { readonly name: string; readonly upOnTurn: number; readonly with: Count }[];
@@ -186,9 +190,12 @@ export type Fight = {
   readonly window?: readonly Card[];
   /** The cards that stay in play. `twice`: it happens twice. */
   readonly inPlay?: readonly (Card & { readonly twice?: true })[];
-  /** Each pile by its cards' names and never in its order. */
+  /** Each pile by its cards' names, and never in its order. */
   readonly piles: {
-    /** `hidden`: how many of it nobody has seen where they lie. */
+    /**
+     * `hidden`: how many of it you have not seen where they lie. `cards`: their texts
+     * stand in the deck. They are more than `n` where a fight leaves some of the deck out, for it does not say which.
+     */
     readonly draw: { readonly n: number; readonly hidden: number; readonly cards?: readonly Card[] };
     readonly discard: { readonly n: number; readonly cards?: readonly Card[] };
     readonly gone: { readonly n: number; readonly cards?: readonly Card[] };
@@ -245,7 +252,7 @@ export type Foe = {
 };
 
 export type Move =
-  /** The page hides it. */
+  /** The page hides it: `Fight.hides` has why. */
   | { readonly is: "hidden"; readonly stop?: string }
   /** It has none. */
   | { readonly is: "none" }
@@ -309,16 +316,16 @@ export type Ask = {
 // ---------------------------------------------------------------------------
 // Between fights
 
-/** A map of rows of stops joined by paths. */
+/** You choose where to go next on the page's `map`. */
 export type Road = {
   readonly place: "map";
-  readonly map: ActMap;
   readonly extras?: readonly Extra[];
   /** What the stop offers and you can't take. */
   readonly shut?: readonly string[];
   readonly settings?: readonly Setting[];
 };
 
+/** Rows of stops joined by paths. */
 export type ActMap = {
   /** How many rows there are, with the last fight's. */
   readonly rows: number;
@@ -327,8 +334,8 @@ export type ActMap = {
   /** The stops you may go to now. */
   readonly next: readonly string[];
   readonly stops: readonly Stop[];
-  /** What a stop that is hidden may be, and when it is known. */
-  readonly hidden?: { readonly kind: string; readonly may?: string; readonly until: string };
+  /** How many hidden stops you can still come to, what such a one may be, and when it is known. */
+  readonly hidden?: { readonly n: number; readonly kind: string; readonly may?: string; readonly until: string };
   readonly owes?: readonly string[];
   /** Who waits at the end of the acts to come. */
   readonly bosses?: readonly { readonly act: number; readonly name: string }[];
@@ -341,7 +348,7 @@ export type Stop = {
   readonly name?: string;
   readonly been?: "taken" | "passed";
   readonly to?: readonly string[];
-  /** What it holds and pays. */
+  /** What it holds and pays, for one that is still ahead. */
   readonly says?: string;
   /** Its kind is not known yet. */
   readonly hidden?: true;

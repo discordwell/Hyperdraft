@@ -15,9 +15,9 @@ import { compileTerms, termsUsed, thingNames } from "../../wiki/src/registry.ts"
 
 /**
  * `book`: the text of each rule of the game's modules by its id, where all of them together are short enough to be told.
- * `loose`: those of them that no word rests on. `foes`: its foes' own rules, where core has them not (foe-book.ts).
+ * `loose`: those of them that no word rests on. `hides`: what its word for a hidden move says. `foes`: its foes' own rules, where core has them not (foe-book.ts).
  */
-export type PageWords = { readonly terms: CompiledTerms; readonly rules: ReadonlyMap<string, AskRule>; readonly book: ReadonlyMap<string, string>; readonly loose: readonly string[]; readonly foes?: FoeBook | null };
+export type PageWords = { readonly terms: CompiledTerms; readonly rules: ReadonlyMap<string, AskRule>; readonly book: ReadonlyMap<string, string>; readonly loose: readonly string[]; readonly hides: string | null; readonly foes?: FoeBook | null };
 
 /** The most characters of a rule book that is told, each rule with the word that rests on it. Moult's has 1,029 and Delve!'s 13,641: a long one is read in the wiki. */
 const SHORT_BOOK = 1500;
@@ -32,6 +32,8 @@ export function pageWords(game: Game, title: string, file: { readonly terms: Gam
     rules: new Map(numbered ? [] : (file.rules ?? []).map((r) => [r.id, r])),
     book: new Map(book.map((r) => [r.id, r.text])),
     loose: book.map((r) => r.id).filter((id) => !all.terms.some((t) => t.rules.includes(id))),
+    // The page that the wiki's ask opens for one who asks about a hidden move.
+    hides: all.terms.find((t) => all.asks?.[`t:${t.id}`]?.includes("hidden intent") === true)?.short ?? null,
   };
 }
 

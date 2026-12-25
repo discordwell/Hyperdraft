@@ -7,8 +7,12 @@
 //                                       tunings, default its own; --arm: an arm of a fork of the game's bible/forks.json,
 //                                       its content paths set, so a player seat plays every arm, ask beast T5-armplay; --knows: what look and weigh go by,
 //                                       only what the pages of this run have shown, or the wiki too, which is the default; none: without them)
-//   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
-//   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles, and tells every word on it again)
+//   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen. A command is an act in words,
+//                                       by its number in the list or by its id in the data
+//   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck, piles and the map, and tells every word on it again)
+//   show    --dir D --json              the same as data, always with everything (docs/yard/players/DATA.md); act --json: what
+//                                       happened and then the page, as data. --does, with or without --json: what each act of
+//                                       a fight would do now stands beside it, as `try` says it
 //   story   --dir D                     reprint the last day's story (office-and-city.md §9.3)
 //   replay  --dir D [--to LINE]         rebuild the state from the seed and log, checking every hash
 //   replay  --dir D --keys              rebuild it by the logged keys alone, against changed content: where it parts from the log
@@ -60,6 +64,7 @@ import {
   writeSessionRunLog,
   replay,
   replayKeys,
+  laidOut,
   sessionScreen,
   foeBookOf,
   nextOf,
@@ -138,8 +143,8 @@ function withArm(p: Played, a: Args): Played {
 
 const USAGE = `usage:
   session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM] [--knows page|all|none]
-  session act     --dir D [--brief] "<command>; <command>; ..."
-  session show    --dir D [--brief] [--all]
+  session act     --dir D [--brief | --json] [--does] "<command>; <command>; ..."
+  session show    --dir D [--brief | --all | --json] [--does]
   session story   --dir D
   session replay  --dir D [--to LINE]
   session replay  --dir D --keys
@@ -174,7 +179,7 @@ function parseArgs(argv: readonly string[]): Args {
       const v = tail[++i];
       if (v === undefined) throw new UsageError(`${a} needs a value`);
       values.set(a, v);
-    } else if (a === "--hard" || a === "--brief" || a === "--all" || a === "--keys") flags.add(a);
+    } else if (a === "--hard" || a === "--brief" || a === "--all" || a === "--keys" || a === "--json" || a === "--does") flags.add(a);
     else if (a.startsWith("--")) throw new UsageError(`unknown option ${a}`);
     else rest.push(a);
   }
@@ -210,11 +215,17 @@ function forecastHint(game: Game, state: GameState): { readonly hint?: string } 
   return end === undefined ? {} : { hint: `To see what an end of the turn would do before you take it: session forecast --dir D "${end.name}"` };
 }
 
-function printScreen(game: Game, p: Played, dir: string, state: GameState, line: number, o: ScreenOptions = {}): void {
+function screenOf(game: Game, p: Played, dir: string, state: GameState, line: number, o: ScreenOptions = {}): ReturnType<typeof sessionScreen> {
   const screen = sessionScreen(game, state, line, readShown(dir), { page: p.page, ...(p.forecast !== null && state.screen.screen === "encounter" ? forecastHint(game, state) : {}), ...o });
   writeShown(dir, screen.shown);
-  out(screen.text);
+  return screen;
 }
+
+/** Which page a command asked for. */
+const optionsOf = ({ flags }: Args): ScreenOptions => ({ brief: flags.has("--brief") && !flags.has("--json"), all: flags.has("--all") || flags.has("--json"), does: flags.has("--does") });
+
+/** What is said beside the page and is no part of it: with `--json` it goes where it does not stand in the data's way. */
+const aside = (a: Args, s: string): void => void (a.flags.has("--json") ? process.stderr : process.stdout).write(`${s}\n`);
 
 function cmdNew(a: Args, p: Played): void {
   const runSeed = integer(a.values.get("--seed"), "--seed", 0xffffffff);
@@ -228,7 +239,7 @@ function cmdNew(a: Args, p: Played): void {
   // The run opens on the pack's introduction, as the text game's and the shell's do, so a seat never meets the story cold.
   const intro = renderIntro(game.content.intro);
   if (intro !== null) out(`${intro}\n`);
-  printScreen(game, p, a.dir, state, 0);
+  out(screenOf(game, p, a.dir, state, 0).text);
 }
 
 function cmdAct(a: Args, p: Played): void {
@@ -237,24 +248,28 @@ function cmdAct(a: Args, p: Played): void {
   const meta = readMeta(a.dir);
   const game = gameOf(p, meta);
   const loaded = load(game, a.dir);
-  if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
+  if (loaded.rebuilt !== null) aside(a, `(${loaded.rebuilt}; it was rebuilt from the log.)`);
   const first = loaded.lines.length + 1;
   const batch = applyBatch(game, loaded.state, commands, first, p.story);
   record(a.dir, batch.lines, batch.state);
   // The session as a run log (BRIEF 5.13), in the format the client and the sim's bots write.
   writeSessionRunLog(game, a.dir, meta, [...loaded.lines, ...batch.lines], gitCommit());
-  const brief = a.flags.has("--brief");
+  const brief = a.flags.has("--brief"), last = first + batch.lines.length - 1, { stop } = batch;
+  if (stop?.stop === "rejected") recordRejection(a.dir, { afterLine: last, command: stop.command, reason: stop.reason, at: where(batch.state) });
+  const page = { ...optionsOf(a), above: batch.lines.flatMap((l) => l.happened) };
+  if (a.flags.has("--json")) {
+    const did = batch.lines.map((l) => ({ line: l.line, act: l.action, happened: l.happened, ...(l.story === undefined ? {} : { story: l.story }) }));
+    out(laidOut({ did, ...(stop === null ? {} : { stopped: { command: commands[stop.index], refused: stop.stop === "rejected", why: stop.reason, notDone: batch.notApplied } }), page: screenOf(game, p, a.dir, batch.state, last, page).page }));
+    return;
+  }
   for (const l of batch.lines) {
     out(`[${l.line}] ${l.action}`);
     for (const h of l.happened) out(`  > ${h}`);
     // Full mode prints the day's story once; brief mode prints none, and `story` reprints it.
     if (!brief) for (const s of l.story ?? []) out(s);
   }
-  const last = first + batch.lines.length - 1;
   const rest = batch.notApplied.map((c) => `"${c}"`).join(", ");
-  const stop = batch.stop;
   if (stop?.stop === "rejected") {
-    recordRejection(a.dir, { afterLine: last, command: stop.command, reason: stop.reason, at: where(batch.state) });
     out(`Rejected command ${stop.index + 1} of ${commands.length}, "${stop.command}": ${stop.reason}`);
     out(rest === "" ? "Nothing after it was sent." : `Not applied: ${rest}.`);
     out("The legal actions are at the end of the screen below.");
@@ -262,7 +277,7 @@ function cmdAct(a: Args, p: Played): void {
     out(`Stopped after command ${stop.index + 1} of ${commands.length} (line ${last}): ${stop.reason}. Not applied: ${rest}. Read the screen below and send them again if they still fit.`);
   }
   out("");
-  printScreen(game, p, a.dir, batch.state, last, { brief, above: batch.lines.flatMap((l) => l.happened) });
+  out(screenOf(game, p, a.dir, batch.state, last, page).text);
 }
 
 /** `story`: the last day's passages again, from the log; before any, when the game's story starts. */
@@ -277,8 +292,9 @@ function cmdStory(a: Args, p: Played): void {
 function cmdShow(a: Args, p: Played): void {
   const game = gameOf(p, readMeta(a.dir));
   const loaded = load(game, a.dir);
-  if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
-  printScreen(game, p, a.dir, loaded.state, loaded.lines.length, { brief: a.flags.has("--brief"), all: a.flags.has("--all") });
+  if (loaded.rebuilt !== null) aside(a, `(${loaded.rebuilt}; it was rebuilt from the log.)`);
+  const screen = screenOf(game, p, a.dir, loaded.state, loaded.lines.length, optionsOf(a));
+  out(a.flags.has("--json") ? laidOut(screen.page) : screen.text);
 }
 
 /** `forecast`: what an end of the turn would do now, from the pack's forecast, with nothing logged or changed. */
