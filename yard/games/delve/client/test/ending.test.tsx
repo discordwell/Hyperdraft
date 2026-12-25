@@ -8,7 +8,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import type { StateOf } from "../../../../packages/shell/src/engine.ts";
-import type { GameShape, Log, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { keptIn } from "../../../../packages/shell/src/kept/shelf.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
 import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
@@ -29,7 +29,7 @@ import { overBelt } from "../frame/room.ts";
 import client from "../index.tsx";
 import { digFrame, digRoom, dugOf } from "../lastdig.tsx";
 import { rules } from "../lookback.worker.ts";
-import type { DelveEvent, DelveState, Shape } from "../shape.tsx";
+import type { DelveState, Shape } from "../shape.tsx";
 import { CONTROL, FRAME, KEY } from "../shape.tsx";
 import { takeBeds } from "../skin/quiet.ts";
 import { FORMS, boxOf, draw, frame, frames, html, pageOf, storeAt } from "./drawn.tsx";
@@ -53,24 +53,20 @@ const by = (form: Form) => (form === "phone" ? "touch" : "mouse");
 
 describe("the page after a run", () => {
   // Regression (three players, 2026-12-12): it named the fight by its place ("THE ICE CAVE") and not the Thaw whose hit took her,
-  // and a run lost to an act's boss named nobody.
+  // and a run lost to an act's boss named nobody. 2026-12-25: nor did one lost in her own Work, to a King's Miner's pick.
   it("names who felled her, in every fight that can", () => {
-    const flat = (l: Log<DelveEvent>): DelveEvent[] => l.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
     const wrong: string[] = [], fights = frames().filter((f) => f.id.startsWith("encounter-"));
     const named = new Map<string, DelveState["took"]>();
     for (const { id, s } of fights) {
-      let at: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: 1 } } }, there: readonly string[] = [], inWork = false;
+      let at: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: 1 } } }, there: readonly string[] = [];
       for (let n = 0; n < 12 && at.inner.screen.screen === "encounter"; n++) {
         there = at.inner.screen.enc.enemies.map((e) => e.enemy as string);
         const r = engine.step({ ...at, row: [] }, KEY.work);
         if (!r.ok) throw new Error(`${id}: ${r.reason}`);
         at = r.state;
-        // A foe who strikes in her own Work (a Hound at a block left empty) is not named yet, and the page shows all who stood there.
-        inWork = flat(r.log.filter((x) => "block" in x && (x.block as unknown) === "endTurn")).some((e) => e.e === "hp" && e.unit.unit === "player" && e.after <= 0);
       }
       // A foe that never hits a row left empty fells nobody.
       if (at.inner.screen.screen !== "over") wrong.push(`${id}: she still stands`);
-      else if (inWork) continue;
       else if (at.took === undefined || !there.includes(at.took.enemy)) wrong.push(`${id}: ${at.took?.enemy} is named, with ${there.join()} there`);
       else named.set(at.took.enemy, at.took);
     }
@@ -81,6 +77,12 @@ describe("the page after a run", () => {
     for (const foes of [two, [...two].reverse()]) {
       const { s } = foeFight(foes, [null], { lit: true }), r = engine.step({ inner: { ...s, run: { ...s.run, hp: 1 } }, row: [] }, KEY.work);
       expect(r.ok && r.state.took?.enemy, foes[0]!.key).toBe("delve_wolf");
+    }
+    // And in her own Work, before any foe has moved.
+    const works: readonly FoePut[] = [{ key: "stone", move: "Settle" }, { key: "household" }];
+    for (const foes of [works, [...works].reverse()]) {
+      const { s } = foeFight(foes, [null], { lit: true }), r = engine.step({ inner: { ...s, run: { ...s.run, hp: 1 } }, row: [] }, KEY.work);
+      expect(r.ok && [r.state.took?.enemy, r.log.some((x) => "block" in x && x.block === "enemyAct")], foes[0]!.key).toEqual(["delve_household", false]);
     }
     for (const [i, took] of [...named.values()].entries()) {
       const tags = [...draw({ ...frame("ending-lost"), took: took! }, FORMS[i % 2]!).matchAll(/<[^>]* data-took="([^"]*)"[^>]*>/g)];
