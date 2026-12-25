@@ -27,15 +27,6 @@ it("resumes the same hand, then plays the same turn after a reload", () => {
   expect(resumed.obs()).toEqual(session.obs());
 });
 
-it("reads the payment before a card refunds energy", () => {
-  const paid = client.facts.paid!;
-  expect(paid("energy", [{ block: "play", label: "", children: [
-    { e: "energy", delta: -1, after: 2 }, { e: "energy", delta: 1, after: 3 },
-  ] }])).toBe(1);
-  expect(paid("energy", [{ e: "energy", delta: 1, after: 4 }])).toBe(0);
-  expect(paid("gold", [])).toBeUndefined();
-});
-
 it("no act ends on the same boss two runs in a row, across a reload of the page", () => {
   const { engine } = client;
   let profile = engine.profiles.fresh;

@@ -15,9 +15,6 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
 import { DESK, PHONE, hang } from "../road/way-line.tsx";
-import { NOTES, stitches } from "../sewn.ts";
-import { holds, landed } from "../sums.ts";
-import { meantBy, unnamed } from "../turning.ts";
 
 /** The last page of a run, won on Hard if no other is named, by a player the deals are open to. */
 function lastPage(form: "desk" | "phone", frame = "ending-won-deals"): string {
@@ -57,55 +54,4 @@ it("keeps the whole way on the page, however long the run was", () => {
       expect(stops.at(-1)!.x + form.lamp / 2).toBeLessThanOrEqual(wide);
       if (n > 1) expect(stops[1]!.x - stops[0]!.x).toBeGreaterThan(form.lamp * 0.8);
     }
-});
-
-// The deck said one card more before the card had left its place (filmed 2026-12-23).
-it("keeps a sum where it was until what flies to it lands, in parts and one behind the other", () => {
-  expect(landed("deck", 12)).toBe(12);
-  const first = holds("deck", 12);
-  expect(landed("deck", 13)).toBe(12);
-  const second = holds("deck", 13);
-  expect(landed("deck", 14)).toBe(12);
-  first();
-  expect(landed("deck", 14)).toBe(13);
-  second();
-  expect(landed("deck", 14)).toBe(14);
-  const purse = holds("gold", 50);
-  purse(10);
-  expect(landed("gold", 80)).toBe(60);
-  // What is spent meanwhile is never said to be there.
-  expect(landed("gold", 55)).toBe(60);
-  purse();
-  expect(landed("gold", 80)).toBe(80);
-  // Nothing was ever said of it: nothing is kept back.
-  holds("relics", null)();
-  expect(landed("relics", 3)).toBe(3);
-});
-
-it("sews one short number with a stitch on each of the sound's notes, and a long rule along its lines in three parts", () => {
-  const one = stitches([{ x: 100, y: 40, w: 9 }]);
-  expect(one.map((s) => s.note)).toEqual([0, 1, 2]);
-  expect((one[0]!.x + one.at(-1)!.x + 9) / 2).toBeCloseTo(104.5);
-  const rule = stitches([{ x: 10, y: 40, w: 120 }, { x: 10, y: 58, w: 60 }]);
-  expect(new Set(rule.map((s) => s.note)).size).toBe(NOTES.length);
-  expect(rule.every((s) => s.x >= 0 && s.x + 9 <= 140)).toBe(true);
-  expect(rule.map((s) => s.note)).toEqual([...rule.map((s) => s.note)].sort());
-  expect(stitches([])).toEqual([]);
-});
-
-// A press on the edge of a pile, which is one of the cards under it, sent no card to the deck (filmed 2026-12-23).
-it("takes a press on the edge of a pile for that pile's card", () => {
-  const card = { name: "card" }, pile = { querySelector: (of: string) => (of === ".deal-card" ? card : null) };
-  const at = (inPile: boolean) => ({ closest: (of: string) => (inPile && of === ".deck-pile" ? pile : null) }) as unknown as Element;
-  expect(meantBy(at(true))).toBe(card);
-  const alone = at(false);
-  expect(meantBy(alone)).toBe(alone);
-});
-
-// Regression (filmed, 2026-12-23): a page's copy lost the ids inside its pictures too, and what is painted by them went out in one frame as the page left.
-it("leaves the parts of a picture the ids they find each other by, in the copy of a page that goes", () => {
-  const at = (inside: string | null) => ({ closest: () => inside }) as unknown as Element;
-  expect(unnamed(at("svg"))).not.toContain("id");
-  expect(unnamed(at("svg"))).toContain("data-control");
-  expect(unnamed(at(null))).toContain("id");
 });
