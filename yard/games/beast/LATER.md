@@ -49,8 +49,8 @@ looked at in the running page.
   eggs come that way (`out`).
 - About a fifth of the lines written for the game are never shown on any page (`yard playable`
   counts them). They could go, or get a place.
-- While a step is played out, three numbers of the cage change only as it ends: what holds the door
-  beside the bars (Brace, Tug of War), a bar that SCP-3168 eats, and what a calm takes off a Panic.
+- While a step is played out, two numbers of the cage change only as it ends: what holds the door
+  beside the bars (Brace, Tug of War), and what a calm takes off a Panic.
 - A visit keeps the picture of every card and thing it has drawn once, 1.5 to 2 MB each: on a desk the
   page grows from 600 to 690 MB over forty rooms. Should a phone ever close the page by itself, begin
   there, and let an act's pictures go as the act ends.

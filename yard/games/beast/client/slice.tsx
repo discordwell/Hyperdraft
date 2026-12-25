@@ -22,6 +22,7 @@ import { scriptTurn } from "./script-shots.ts";
 import { worked } from "./trophy-lives.ts";
 import type { RoomAct } from "./skin/room-acts.ts";
 import { backIn, outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { HYPE_GAINS } from "../mechanics/cage/words.ts";
 import { HERO, ZONE, isMade, thingFigure } from "./shape.tsx";
 import type { BeastEvent, BeastObs, CageTold, DareTold, Healed, Local, LostRoom, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
 
@@ -34,13 +35,16 @@ const A_VIDEO: PastVideo = { n: 1, seed: 1, difficulty: "regular", result: "lost
 /** What each moment of the front gate's chain gives way to as the next thing is told, later in the replay. */
 const AFTER: { readonly [K in NonNullable<CageTold["gate"]>]?: NonNullable<CageTold["gate"]> } = { changes: "free" };
 
-/** The cage's events that change one of its counts by their `n`: which count, and which way. Each is heard as it is told. */
+/**
+ * The cage's events that change one of its counts by their `n`: which count, and which way. Each is heard as it is told.
+ * What brings Hype is the rules' own list. Regression (a reader, 2026-12-25): this one had a list of its own, so what On
+ * Camera and Live Stream brought was heard and counted only as the step ended, as were the bars of Whistle and Poker Chip.
+ */
 const COUNTS_BY: Readonly<Partial<Record<string, readonly ["bars" | "hype", 1 | -1]>>> = {
   barsUp: ["bars", 1], barsDown: ["bars", -1], cut: ["bars", -1], breaks: ["bars", -1], taken: ["bars", -1],
   "trophies:toolbox": ["bars", 1], "trophies:whistle": ["bars", 1], "trophies:night_vision": ["bars", 1], "trophies:folding_chairs": ["bars", 1],
-  "crowd:helped": ["bars", 1], "giveaway:tape": ["bars", 1],
-  "trophies:studio_audience": ["hype", 1], "trophies:foam_finger": ["hype", 1], "trophies:catch_release": ["hype", 1], "trophies:laugh_track": ["hype", 1],
-  hypeUp: ["hype", 1], tinHype: ["hype", 1], ringHype: ["hype", 1], pleaserHype: ["hype", 1], wildHype: ["hype", 1], "show:filmed": ["hype", 1], hypeSpent: ["hype", -1],
+  "plain:whistle": ["bars", 1], "crowd:helped": ["bars", 1], "giveaway:tape": ["bars", 1], "dares:chip": ["bars", 1],
+  ...Object.fromEntries([...HYPE_GAINS].map((ev) => [ev, ["hype", 1] as const])), hypeSpent: ["hype", -1],
 };
 
 /**
@@ -149,6 +153,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (sign?.kind === "comesUp" && "card" in sign.on) return { ...was, behind: sign.on.card };
   // The bars it breaks go as it pushes: this sign is all that tells of them, where one that comes through has `breaks` told.
   if (sign?.kind === "leans") return { ...was, heaves: { does: "pushes", at: d.at ?? 0 }, bars: (was.bars ?? 0) - (sign.n ?? 0) };
+  if (sign?.kind === "eatsBar") return { ...was, bars: (was.bars ?? 0) - (sign.n ?? 0) };
   if (sign?.kind === "breaksIn") return { ...was, heaves: { does: "hits", at: d.at ?? 0 } };
   if (sign?.kind === "throws") return { ...was, strikes: thingFigure(sign.foe), threw: { foe: sign.foe } };
   if (sign?.kind === "chainOff") {
