@@ -94,4 +94,21 @@ describe.each([["by mouse", 1728, 934, "mouse"], ["by finger", 844, 390, "touch"
       expect(deck()).toBe(had);
     }
   });
+
+  // Regression (2026-12-24, somebody who played it): one held by its corner hung far from the pointer over her board, half of it off the page.
+  it("stays in the hand that holds it as it gets small over her board, wherever on it it was taken", async () => {
+    const { on } = await offered(w, h), uid = Number(on.of("div").find((x) => x["data-card-uid"] !== undefined)?.["data-card-uid"]);
+    expect(uid).toBeGreaterThan(0);
+    const board = { left: 240, top: 550, right: 1500, bottom: 780 }, at = { x: 860, y: 700 }, card = { w: 300, h: 430 };
+    vi.spyOn(document, "querySelectorAll").mockImplementation(((what: string) => (what === "[data-drop]" ? [{ dataset: { drop: DROP.board }, parentElement: null, getBoundingClientRect: () => board }] : [])) as never);
+    for (const [across, down] of [[0.05, 0.05], [0.95, 0.05], [0.5, 0.5], [0.05, 0.95], [0.95, 0.95]] as const) {
+      await on.after(() => drags.set({ uid, from: ZONE.reward, x: at.x + (0.5 - across) * card.w, y: at.y + (0.5 - down) * card.h, grab: { x: card.w / 2, y: card.h / 2 }, ...card, at, over: DROP.board }));
+      const ghost = on.styleOf("data-drag-ghost", String(uid)), [left, top] = [Number.parseFloat(String(ghost["left"])), Number.parseFloat(String(ghost["top"]))], held = `held at ${across}, ${down}`;
+      expect((at.x - left) / (card.w * 0.42), held).toBeCloseTo(across, 2);
+      // A finger has it whole over itself.
+      if (pointerType === "touch") expect(at.y - top - card.h * 0.42, held).toBeCloseTo(6, 2);
+      else expect((at.y - top) / (card.h * 0.42), held).toBeCloseTo(down, 2);
+    }
+    await on.after(() => drags.set(null));
+  });
 });

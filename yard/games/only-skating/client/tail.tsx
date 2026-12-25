@@ -10,15 +10,13 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { GOD_TRICK_NAME } from "../mechanics/line/words.ts";
-import { GOD_TRICK_OF } from "../mechanics/types.ts";
 import { Deed, PART_NAME, partWide, useThing } from "./cost.tsx";
 import type { Comes, Priced, SeenPart } from "./costs.ts";
 import { isAll } from "./costs.ts";
 import { rideLine } from "./bill-words.ts";
 import { NamedIn, useNamed } from "./named.tsx";
-import { Claim, LAND, RIDE_ON, claimsOf } from "./line.tsx";
-import type { End, GlyphName, Kind, LineTurn } from "./shape.tsx";
+import { Claim, ENDS_THROUGH, LAND, RIDE_ON, claimsOf } from "./line.tsx";
+import type { End, GlyphName, LineTurn } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
 import { PartTold, PriceTold } from "./told.tsx";
 import { u } from "./unit.ts";
@@ -100,9 +98,6 @@ const useLook = (form: Form): CSSProperties => {
   return { position: "absolute", right: u(z.right), top: u(z.top), width: u(z.w), height: u(z.h), minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, color: "var(--game-bone)", fontFamily: "var(--font-display)", background: `${tail} 0 0/100% 100% no-repeat`, zIndex: 3 };
 };
 
-/** Whether somebody loses by a ride what the god trick of the line's lead takes: spin's, the 720, is a landing's. */
-const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_NAME[GOD_TRICK_OF[k]]);
-
 type RideOnProps = {
   readonly form: Form;
   readonly turn: LineTurn | null;
@@ -118,7 +113,6 @@ type RideOnProps = {
   readonly block: number;
   /** There are tricks in her line. */
   readonly open: boolean;
-  readonly lead: Kind | null;
   readonly offSign: GlyphName | null;
   /** A card waits for her to choose, and what she is asked; `done`: it takes no more. */
   readonly choosing: { readonly says: string; readonly left: number; readonly done: ActionKey | null } | null;
@@ -143,8 +137,7 @@ export function RideOn(props: RideOnProps) {
   const over = props.over && key === null, quiet = over || props.playing;
   const why = turn?.noRide ?? "You can't ride now.";
   const off = quiet || choosing !== null || key !== null ? null : props.asked ? why : props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
-  const trick = props.lead === null ? null : RIDE_TRICK(props.lead);
-  const line = off ?? (end === null ? "Ends your turn." : rideLine(end, props.name, hp, trick === null || end.words.includes(trick) ? null : `${trick} covers it.`));
+  const line = off ?? (end === null ? "Ends your turn." : rideLine(end, props.name, hp));
   const tip = useTip({ title: `${RIDE_ON}: ends your turn, no Undo`, line, key: "E" }, { page: "t:ride" });
   const asks = useTip({ title: choosing?.says ?? "", line: choosing === null ? "" : choosing.done === null ? `Choose ${choosing.left} from your hand.` : `Choose up to ${choosing.left} more from your hand, or press here.` });
   if (choosing !== null)
@@ -168,7 +161,7 @@ export function RideOn(props: RideOnProps) {
     );
   const priced = quiet ? null : end, price = priced === null ? undefined : props.price;
   return (
-    <ActionButton actionKey={key} tip={tip} reason={off ?? undefined} moveOn="end-turn" control={CONTROL.endTurn} attrs={{ "data-tail": "", "data-goes": "", "data-own-touch": "", ...(off === null ? { [TAP_WHOLE]: "" } : {}), ...(off === null || props.offSign === null ? {} : { "aria-describedby": whyId }) }} style={look}>
+    <ActionButton actionKey={key} tip={tip} reason={off ?? undefined} moveOn="end-turn" control={CONTROL.endTurn} attrs={{ "data-tail": "", "data-goes": "", "data-own-touch": "", ...(off === null ? { [TAP_WHOLE]: "", ...ENDS_THROUGH } : {}), ...(off === null || props.offSign === null ? {} : { "aria-describedby": whyId }) }} style={look}>
       <TailFace form={props.form} word={RIDE_ON} cannot={quiet || off !== null || priced === null} comes={price?.comes ?? null} of={priced} block={props.block} would={price?.would === true} parts={props.parts} thing={props.thing} {...(off === null ? {} : { why: (
         props.offSign === null ? null : (
           <span id={whyId} data-off-sign={props.offSign} role="img" aria-label={off} style={{ ...centred({ x: z.price.x, w: z.price.w, y: z.why.y }) }}>

@@ -141,14 +141,17 @@ function doorLine({ door }: End): string {
 /** What a landing says: what it does to them and for her cards, and what it costs her, her turn first unless that goes on or the fight is won by it. `his`: the health of the one it is on, null on the place's thing. */
 export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => {
   const does = andSo(e.brings ? "What's in her comes out." : doesLine(e, name, his), doorLine(e));
-  return both(andSo(does, e.fixes === undefined ? "" : `${does === "" ? "" : "and "}${e.fixes.says}`), afterLine(e, hp, e.goesOn !== true && !e.wins));
+  const after = afterLine(e, hp, e.goesOn !== true && !e.wins), last = hp !== null && e.after !== null && e.after.takes >= hp;
+  return both(andSo(does, e.fixes === undefined ? "" : `${does === "" ? "" : "and "}${e.fixes.says}`), last ? after : andSo(after, comesLine(e)));
 };
-/** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words, else, with nothing for Decay to take, `covers`), and what it costs her. */
-export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null, covers: string | null = null): string {
+/** What whoever it lets in does as they come, where the landing's strip has no picture of it. */
+const comesLine = ({ arrives, trick }: End): string => (arrives === undefined || trick !== undefined ? "" : `and ${arrives.says.replace(/^Who /, "whoever ").replace(/^(Each|Those) /, (w) => w.toLowerCase())}`);
+/** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words), and what it costs her. */
+export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null): string {
   const does = doesLine({ ...e, foe: null }, name, null), off = e.bill.parts.find((p) => p.why === "line")?.n ?? 0;
   // What goes off her line is said whatever else the ride does: no number of health holds it (Crumple Zone).
   const line = off === 0 ? "" : `Their hits take ${off} ${off === 1 ? "point" : "points"} off your line.`;
-  return both(does || (e.after === null || off > 0 ? "" : (e.rides?.more[0] ?? (e.rides?.decays === undefined ? covers : null) ?? "")), line, afterLine(e, hp));
+  return both(does || (e.after === null || off > 0 ? "" : (e.rides?.more[0] ?? "")), line, afterLine(e, hp));
 }
 
 /** What each cause is in the sum: after its number. */
