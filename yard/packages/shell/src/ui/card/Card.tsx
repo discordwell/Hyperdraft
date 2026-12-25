@@ -718,9 +718,10 @@ const PICTURE_WORDS = 12;
  * A card with no words asks for none. Regression (a game's wiki, photographed 2026-12-25): one whose game gives its words'
  * box to the picture stood there with no picture at all.
  *
- * `grow`: how many times the normal size the player has the text; `larger`: the size they then stand at, where it is another (larger.ts).
+ * `grow`: how many times the normal size the player has the text; `larger`: the size they then stand at, where it is another
+ * (larger.ts). `reads`: the size they are read at on a card raised for that, which grows with it whatever the picture gives.
  */
-export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0, under: readonly number[] = [], wordsFirst = false, air = 0, grow = 1): Pick<Fit, "text" | "art" | "larger"> & { readonly fits: boolean; readonly free: number } {
+export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0, under: readonly number[] = [], wordsFirst = false, air = 0, grow = 1, reads = 0): Pick<Fit, "text" | "art" | "larger"> & { readonly fits: boolean; readonly free: number } {
   const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height, gap: pic.style.marginBottom };
   const all = [...sizes, ...under];
   const last = sizes.length - 1;
@@ -755,7 +756,7 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
   type Whole = { readonly text: number; readonly art: number; readonly fits: true; readonly free: number };
   const larger = (at: Whole): Whole & { readonly larger?: number } => {
     if (grow <= 1) return at;
-    const px = all[at.text]!, now = largerWords({ px, art: at.art, free: at.free }, (n, art) => (drawAt(n, art), wordsFit(text) ? free() : null), windowAt, steps, GLYPH_WINDOW, grow, air);
+    const px = all[at.text]!, now = largerWords({ px, art: at.art, free: at.free }, (n, art) => (drawAt(n, art), wordsFit(text) ? free() : null), windowAt, steps, GLYPH_WINDOW, grow, air, Math.floor(reads * grow));
     return now.px === px ? at : { ...at, art: now.art, free: now.free, larger: now.px };
   };
   try {
@@ -1271,7 +1272,7 @@ function ShellCard(props: CardProps) {
     // those go after their glyphs is told by every step of it.
     if (next !== now && !labels) return settle();
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
-    const t = once("text", () => fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst, wordsFirst ? FOOT_AIR : 0, grow));
+    const t = once("text", () => fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst, wordsFirst ? FOOT_AIR : 0, grow, kept === null && props.zone === "peek" ? textLeast : 0));
     const tall = grows && t.art === 0 ? tallStep(w - 2 * pad, h, pad, t.free) : 0;
     // Names under the glyphs that fit at none of the face's sizes: written after them instead, and fitted again.
     if ((!t.fits || t.text >= sizes.length) && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0, larger: undefined };
