@@ -1,6 +1,6 @@
 # How hard is Hard
 
-Whole runs on Hard, 25 December 2026, 13:33 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 25 December 2026, 14:09 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and a first run by somebody who knows such games about 4 (2 to 8). Act 1 is not made harder for it: it changes only where more than 40 of 100 first runs end there, and then it becomes kinder. On Regular about 30 of 100 first runs are won (25 to 45 is near enough). No single foe ends more than a quarter of all runs.
 
@@ -62,12 +62,15 @@ Run by run: [careful-reader.md](careful-reader.md).
 | Delve! | 3 of 3 | 7 of 9 | 6.5 | 4.6 | 3.1 | – | 18 of 70, 52 of 70, 47 of 70 | – |
 | Only Skating | 3 of 3 | 5 of 12 | 1.4 | 6.2 | 8.5 | 48.3 | 15 of 70, 8 of 70, 8 of 70 | – |
 | Put It Down | 3 of 3 | 3 of 3 | 2.5 | – | – | – | 6 of 16, 7 of 16, 7 of 16 | – |
-| Moult | 0 of 3 | 4 of 9 | 4.0 | 5.7 | 15.0 | – | lost, lost, lost | Loy, in four shells, act 3; Loy, your squire, act 3; Loy, your squire, act 3 |
-| Last Train | 0 of 3 | 2 of 6 | 8.8 | 18.6 | 30.0 | – | lost, lost, lost | Vultures, act 3; The Devil in the Moon, act 3; The Auditor, act 2 |
+| PONDEROUS | 3 of 3 | 9 of 9 | 0.3 | 0.5 | 0.8 | – | 8 of 12, 5 of 12, 10 of 12 | – |
+| Moult | 2 of 3 | 3 of 9 | 4.7 | 3.6 | 10.8 | – | lost, 36 of 68, 18 of 68 | Loy, in four shells, act 3 |
+| Last Train | 3 of 3 | 6 of 9 | 6.7 | 7.3 | 12.8 | – | 35 of 80, 25 of 90, 67 of 80 | – |
 | HOLD FAST | 5 of 5 | 12 of 15 | 2.7 | 7.0 | 2.2 | – | 55 of 75, 52 of 80, 60 of 70, 53 of 75, 54 of 70 | – |
 | Everybody Back In | 5 of 5 | 4 of 15 | 5.6 | 5.9 | 8.4 | – | 37 of 70, 5 of 70, 15 of 70, 29 of 70, 51 of 70 | – |
 | HOLD FAST, with the tools | 5 of 5 | 15 of 15 | 2.6 | 2.5 | 2.8 | – | 55 of 75, 50 of 70, 54 of 70, 50 of 80, 66 of 70 | – |
 | Everybody Back In, with the tools | 5 of 5 | 11 of 15 | 3.1 | 4.4 | 2.6 | – | 39 of 70, 31 of 70, 49 of 70, 44 of 70, 50 of 70 | – |
+| Moult, rules left out | 0 of 3 | 4 of 9 | 4.0 | 5.7 | 15.0 | – | lost, lost, lost | Loy, in four shells, act 3; Loy, your squire, act 3; Loy, your squire, act 3 |
+| Last Train, rules left out | 0 of 3 | 2 of 6 | 8.8 | 18.6 | 30.0 | – | lost, lost, lost | Vultures, act 3; The Devil in the Moon, act 3; The Auditor, act 2 |
 
 ## Who plays
 
