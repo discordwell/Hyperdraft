@@ -8,6 +8,7 @@
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { art, stage } from "./art.tsx";
+import { audio } from "./audio.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { cues } from "./beats.tsx";
@@ -19,10 +20,10 @@ import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { game } from "../content/index.ts";
-import { sharedAudio } from "../../../packages/shell/src/audio/shared.ts";
 import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { INTRO } from "./intro.ts";
+import { heardIn } from "./music/heard.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { tileOf, viewsOf } from "./views.tsx";
@@ -78,7 +79,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   slice,
-  cues,
+  cues: heardIn(cues),
   stage,
   // A card is dragged onto its target, or onto the stage where it has none (a deliberate drop: no press or touch alone
   // plays a card); END TURN and every other action clicked.
@@ -94,8 +95,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   },
   frames,
   facts,
-  // The shell's nine sounds, by the page's beats, and no track yet: a game gives its own track's built files.
-  audio: sharedAudio<Shape>({}),
+  audio,
   hooks: null,
 };
 
