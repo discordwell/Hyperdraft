@@ -171,7 +171,7 @@ def _score_ultra_ball(ctx: TurnContext, state: GameState, player_id: str) -> flo
 
 @trainer_scorer("Switch")
 def _score_switch(ctx: TurnContext, state: GameState, player_id: str) -> float:
-    # v2-iter2 "engine bug" retracted: standalone reproducer (tests/test_brv_gap_v3.py)
+    # v2-iter2 "engine bug" retracted: a standalone reproducer
     # confirms Switch's _switch_resolve correctly swaps Active↔Bench. The pilot's
     # T4 observation was almost certainly a stale-packet read caused by the
     # state-file race condition that was fixed in scripts/play/pokemon_codex_match.py
@@ -209,7 +209,7 @@ def _score_switch(ctx: TurnContext, state: GameState, player_id: str) -> float:
 
 @trainer_scorer("Potion")
 def _score_potion(ctx: TurnContext, state: GameState, player_id: str) -> float:
-    # v2-iter2 "engine bug" retracted: standalone reproducer (tests/test_brv_gap_v3.py)
+    # v2-iter2 "engine bug" retracted: a standalone reproducer
     # confirms Potion correctly heals 30 HP (3 damage counters). Same root cause
     # as Switch's false alarm — stale-packet read from the harness state race
     # condition that has since been fixed. Restoring the real scorer body.

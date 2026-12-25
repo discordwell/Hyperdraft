@@ -1659,11 +1659,6 @@ class FinanceTurnManager(TurnManager):
         """Emit DRAW; the pipeline's DRAW handler moves the card."""
         self._emit(Event(type=EventType.DRAW, payload={"player": player_id, "count": 1}))
 
-    async def _draw_card(self, player_id: str) -> list[Event]:
-        start = len(self.state.event_log)
-        self._draw(player_id)
-        return self.state.event_log[start:]
-
     def _discard(self, player_id: str, card_id: str) -> None:
         """Move card_id from hand to graveyard via ZONE_CHANGE (discard)."""
         self._emit(Event(

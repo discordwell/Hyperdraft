@@ -81,7 +81,7 @@ export interface ActionLogProps {
  * the section's text, a line of the viewer, of the other seat and of neither, and the Log and Skip
  * buttons. The ground is the kit's gray-900, which the inspector and the tooltips use.
  */
-export const LOG_COLORS = {
+const LOG_COLORS = {
   ground: '#111827',
   text: '#e5e7eb',
   you: '#bae6fd',

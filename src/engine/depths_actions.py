@@ -377,7 +377,7 @@ def move_refusal(game, seat: str, a: DepthsAction) -> Optional[str]:
 
     It reads what ``depths.deploy_vessel``, ``lay_mine``, ``attach``, ``cast_spell``,
     ``dive_vessel``, ``surface_vessel`` and ``activate_ability`` check before they change anything,
-    in their order; ``tests/test_depths_actions.py`` holds the two equal over seeded positions."""
+    in their order: whoever changes one changes the other."""
     state = game.state
     charges = depths._charge_system(game)
     if a.kind == "deploy":
