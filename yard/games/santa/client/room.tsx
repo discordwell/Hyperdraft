@@ -1,8 +1,7 @@
 // The room a fight is in, behind everybody: its picture; the night in its window, which gets paler the less is left of it; and
-// at the right somebody asleep at a desk. Then what lies over everybody: the dark, deeper with each light of the limit that is out, and through it
-// the flat cone of the lamp on his forehead, narrower and paler until it is gone.
+// at the right somebody asleep at a desk. It is lit as it is painted: how many tokens are left is said by its windows and by how he stands, never by
+// a light of the page's (the owner, 2026-12-25: "I do think that agents do too much with light").
 
-import { useLayoutEffect, useMemo, useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Asleep } from "./asleep.tsx";
 import { LimitStrip } from "./light.tsx";
@@ -10,16 +9,8 @@ import { INK } from "./skin.tsx";
 import { sleeperAt } from "./stand.ts";
 import type { Night } from "./told.ts";
 import { PICTURES, type Picture } from "./painted.ts";
+import { roomOf } from "./rooms.ts";
 
-/** Which room a fight is in, by its case (content/fights.ts). */
-const ROOM: Readonly<Record<string, string>> = {
-  first: "living", clock: "hall", puddle: "kitchen", cellar: "cellar", pantry: "kitchen", door: "hall", both: "kitchen", table: "living", parlour: "living", porch: "porch", landing: "hall",
-  mat: "hall", hall: "hall", attic: "loft", web: "workshop", eaves: "loft", yard: "porch", kennel: "porch", boiler: "cellar", fireplace: "gable", window: "gable", legacy: "gable",
-  mailbox: "veranda", slats: "stilts", bins: "stilts", veranda: "veranda", stilts: "stilts", boathouse: "boathouse", drawer: "galley", steps: "veranda", galley: "galley", river: "boathouse", backdoor: "galley", school: "school", lounge: "lounge", patio: "patio",
-  fir: "lounge", roof: "patio", snow: "lounge", mooring: "boathouse", toys: "school", cloud: "market", lights: "market", queen: "market",
-  corridor: "corridor", socket: "office", racks: "servers", shutter: "corridor", boardroom: "boardroom", jacket: "office", cuckoo: "control", lobby: "lobby", copyshop: "corridor", minutes: "boardroom", office: "office", training: "boardroom", reception: "lobby",
-  sill: "control", lift: "deck", foyer: "lobby", gate: "deck", wrapping: "lobby", debt: "atrium", bottleneck: "atrium", consensus: "atrium",
-};
 /**
  * `stands`: the row of a painted room that everybody stands on, as a share of its height, in front of all that stands at its wall. `pane`: the
  * window of its own that the morning comes up in, by its corners in the picture's px; `glass`: one with a painted view in it, which gets paler as a
@@ -31,26 +22,31 @@ const PAINTED: Readonly<Record<string, PaintedRoom>> = {
   hall: { stands: 0.775, pane: [[302, 171], [400, 190], [398, 474], [302, 466]], glass: true },
   cellar: { stands: 0.775, pane: [[88, 232], [110, 112], [138, 90], [180, 86], [228, 104], [268, 142], [284, 190], [281, 262], [204, 268]], glass: true },
   gable: { stands: 0.84, pane: [[390, 362], [390, 223], [697, 59], [965, 59], [1278, 223], [1278, 362]], glass: true }, workshop: { stands: 0.82, pane: [[599, 91], [1421, 91], [1421, 275], [599, 275]], glass: true },
-  porch: { stands: 0.82, pane: [[313, 164], [1080, 164], [1080, 420], [313, 420]], glass: true },
-  stilts: { stands: 0.79, pane: [[518, 207], [1137, 207], [1137, 423], [518, 423]], glass: true }, boathouse: { stands: 0.8, pane: [[0, 60], [290, 200], [360, 250], [240, 330], [240, 420], [0, 420]], glass: true },
-  galley: { stands: 0.84, pane: [[1480, 110], [1672, 60], [1672, 400], [1480, 380]], glass: true }, school: { stands: 0.8, pane: [[368, 273], [1438, 273], [1438, 360], [368, 360]], glass: true },
-  lounge: { stands: 0.82, pane: [[40, 200], [250, 210], [250, 500], [40, 520]], glass: true }, patio: { stands: 0.8, pane: [[620, 292], [1254, 292], [1254, 490], [620, 490]], glass: true },
-  market: { stands: 0.8, pane: [[0, 170], [1180, 240], [1400, 240], [1400, 430], [0, 430]], glass: true },
-  veranda: { stands: 0.85, pane: [[0, 174], [1330, 174], [1330, 522], [0, 522]], glass: true },
-  lobby: { stands: 0.86, pane: [[111, 202], [1498, 202], [1498, 617], [111, 617]], glass: true },
-  corridor: { stands: 0.87, pane: [[330, 0], [1672, 0], [1672, 265], [330, 265]], glass: true }, boardroom: { stands: 0.85, pane: [[260, 208], [1410, 208], [1410, 540], [260, 540]], glass: true },
-  atrium: { stands: 0.89, pane: [[400, 198], [1304, 198], [1304, 770], [400, 770]], glass: true }, control: { stands: 0.85 },
-  deck: { stands: 0.86, pane: [[400, 376], [712, 376], [712, 640], [786, 640], [786, 376], [1421, 376], [1421, 640], [400, 640]], glass: true },
-  office: { stands: 0.86, pane: [[190, 235], [1566, 235], [1566, 440], [190, 440]], glass: true }, servers: { stands: 0.86, pane: [[0, 40], [270, 170], [270, 560], [0, 640]], glass: true },
+  porch: { stands: 0.82, pane: [[313, 164], [1080, 164], [1080, 420], [313, 420]], glass: true }, servers: { stands: 0.86, pane: [[0, 40], [270, 170], [270, 560], [0, 640]], glass: true },
   loft: { stands: 0.755, pane: [[258, 101], [344, 138], [213, 327], [190, 324], [150, 312], [110, 300], [74, 291]] },
+  "suburb-basement": { stands: 0.84, pane: [[490, 205], [1050, 205], [1050, 305], [490, 305]], glass: true },
+  "suburb-garage": { stands: 0.84, pane: [[1250, 280], [1545, 160], [1545, 690], [1250, 600]], glass: true },
+  "suburb-den": { stands: 0.84, pane: [[245, 115], [1330, 115], [1330, 500], [245, 500]], glass: true },
+  "suburb-garden": { stands: 0.84, pane: [[250, 0], [1672, 0], [1672, 85], [1500, 250], [1540, 520], [790, 520], [790, 370], [370, 370], [370, 220]], glass: true },
+  "suburb-gardenroom": { stands: 0.84, pane: [[415, 140], [1365, 140], [1365, 555], [415, 555]], glass: true },
+  "suburb-kitchen": { stands: 0.85, pane: [[355, 115], [1050, 115], [1050, 420], [355, 420]], glass: true },
+  "suburb-living": { stands: 0.83, pane: [[210, 110], [1090, 110], [1090, 410], [210, 410]], glass: true },
+  "suburb-school": { stands: 0.84, pane: [[165, 110], [1310, 110], [1310, 440], [165, 440]], glass: true },
+  "suburb-street": { stands: 0.82, pane: [[0, 0], [1672, 0], [1672, 165], [1520, 340], [1520, 540], [0, 540]], glass: true },
+  "suburb-sunroom": { stands: 0.86, pane: [[0, 0], [1330, 0], [1330, 620], [0, 700]], glass: true },
+  "city-boardroom": { stands: 0.83, pane: [[100, 80], [1500, 80], [1500, 470], [100, 470]], glass: true },
+  "city-diner": { stands: 0.86, pane: [[285, 135], [1480, 135], [1480, 440], [285, 440]], glass: true },
+  "city-dock": { stands: 0.84, pane: [[420, 0], [1170, 0], [1170, 190], [700, 190]], glass: true },
+  "city-hallway": { stands: 0.86, pane: [[325, 75], [500, 110], [500, 470], [325, 470]], glass: true },
+  "city-laundry": { stands: 0.86, pane: [[490, 150], [1380, 150], [1380, 330], [490, 330]], glass: true },
+  "city-lobby": { stands: 0.86, pane: [[0, 0], [610, 0], [610, 570], [0, 700]], glass: true },
+  "city-loft": { stands: 0.84, pane: [[440, 180], [1245, 180], [1245, 550], [440, 550]], glass: true },
+  "city-square": { stands: 0.8, pane: [[430, 0], [1480, 0], [1480, 480], [430, 480]], glass: true },
 };
-
-/** The room a fight is in, by its backdrop. */
-const roomOf = (backdrop: string): string => ROOM[backdrop.replace("bg/", "")] ?? "living";
 
 /** Everything behind the figures. `rect`: the stage; `feet`: the row they stand on; `apron`: where the room ends and the black under the hand begins. */
 export function RoomBehind(props: { readonly backdrop: string; readonly rect: Rect; readonly feet: number; readonly apron: number; readonly night: Night; readonly u: number }) {
-  const { rect, feet, apron, night } = props, w = rect.w, room = roomOf(props.backdrop), painted = PICTURES[`room.${room}`]!, { stands, pane, glass } = PAINTED[room]!;
+  const { rect, feet, apron, night } = props, w = rect.w, room = roomOf(props.backdrop.replace("bg/", "")), painted = PICTURES[`room.${room}`]!, { stands, pane, glass } = PAINTED[room]!;
   // As wide as the stage, or as much wider as fills it from its foot row down to the apron and up to the top.
   const high = Math.max((w * painted.h) / painted.w, (apron - feet) / (1 - stands), feet / stands), wide = (high * painted.w) / painted.h, left = (w - wide) / 2, top = feet - high * stands;
   const who = night.sleeper === null ? undefined : PICTURES[`asleep.${night.sleeper}`];
@@ -88,55 +84,5 @@ function Pane({ night, pane, glass, of, at }: { readonly glass: boolean; readonl
       <clipPath id="santa-own-sky"><polygon points={pane.map((p) => p.join()).join(" ")} /></clipPath>
       <g clipPath="url(#santa-own-sky)"><g style={{ transform: `translateY(${-upOf(night) * tall * 1.1}px)`, transition: "transform 700ms steps(8)" }}>{BANDS.map((b, i) => <rect key={b} x="0" y={top + tall * (1 + i * 0.18)} width={of.w} height={tall * (i === BANDS.length - 1 ? 1.2 : 0.19)} fill={b} />)}</g></g>
     </svg>
-  );
-}
-
-/** What the lamp's light does to all it falls on: it makes it that much brighter, its red and green more than its blue, and leaves black black. Laid over it as a pale yellow it lay there like gauze (the lead, 2026-12-25). */
-export const LIT = "rgb(122, 100, 38)";
-const CONE = { ms: 260, steps: 4 } as const;
-
-/** Where the lamp on his forehead is now, in the px of what lies over everybody, and whether it burns in the picture he is drawn in. */
-export type Lamp = { readonly x: number; readonly y: number; readonly burns: boolean };
-/** With nobody on the move but for their breath the page draws so often, ms: eight pictures a second (art.tsx `idleEvery`), as a film drawn by hand has. */
-export const REST_MS = 125;
-
-/**
- * What lies over everybody. The cone is written on each of the page's frames, past React: it comes from his forehead wherever he is drawn, and
- * goes to a new width in a few hard steps. `lamp`: read on each frame; `still`: a page that is held, which is written once.
- */
-export function Dark(props: { readonly w: number; readonly h: number; readonly lamp: () => Lamp; readonly moves: () => boolean; readonly left: number; readonly of: number; readonly out: number; readonly still: boolean; /** How bright it makes what it falls on, where that is white already. */ readonly lit: string }) {
-  const { w, h, still } = props, dark = useRef<HTMLDivElement>(null), lit = useRef<HTMLDivElement>(null), out = useRef<HTMLSpanElement>(null), now = useRef({ share: -1, at: 0, from: 0, to: 0 }), latest = useRef(props);
-  latest.current = props;
-  useLayoutEffect(() => {
-    let frame = 0, was = "", drawn = 0;
-    const draw = (): void => {
-      const { left, of, lamp, moves } = latest.current, share = Math.max(0, Math.min(1, left / of)), n = now.current, t = performance.now();
-      if (!still) frame = requestAnimationFrame(draw);
-      if (drawn > 0 && t - drawn < REST_MS && n.to === share && n.share === share && !moves()) return;
-      drawn = t;
-      if (n.share < 0 || still) now.current = { share, at: 0, from: share, to: share };
-      else if (n.to !== share) now.current = { ...n, at: t, from: n.share, to: share };
-      const m = now.current, k = Math.min(1, Math.ceil(((t - m.at) / CONE.ms) * CONE.steps) / CONE.steps);
-      m.share = m.from + (m.to - m.from) * k;
-      const { x, y, burns } = lamp(), on = m.share > 0 && burns, far = w + 60, mid = y + h * 0.2, half = 24 + h * 0.5 * m.share;
-      const p = (a: number, b: number): string => `${a.toFixed(1)}px ${b.toFixed(1)}px`, cone = on ? [p(x, y), p(far, mid - half), p(far, mid + half)] : [p(0, 0), p(0, 0), p(0, 0)], said = `${m.share}|${on ? cone.join() : `${x.toFixed(1)} ${y.toFixed(1)} ${burns}`}`;
-      if (said !== was && dark.current !== null && lit.current !== null) {
-        was = said;
-        dark.current.style.opacity = String(0.14 + 0.46 * (1 - m.share) ** 1.15);
-        dark.current.style.clipPath = `polygon(evenodd, 0px 0px, ${w}px 0px, ${w}px ${h}px, 0px ${h}px, 0px 0px, ${cone.join(", ")}, ${cone[0]}, 0px 0px)`;
-        lit.current.style.clipPath = `polygon(${cone.join(", ")})`;
-        lit.current.style.opacity = on ? "1" : "0";
-        if (out.current !== null) Object.assign(out.current.style, { left: `${x - props.out}px`, top: `${y - props.out * 1.1}px`, opacity: m.share <= 0 && burns ? "1" : "0" });
-      }
-    };
-    draw();
-    return () => cancelAnimationFrame(frame);
-  }, [w, h, still, props.out, ...(still ? [props.left, props.lamp] : [])]);
-  return (
-    <div style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none" }}>
-      <div ref={dark} style={{ position: "absolute", inset: 0, background: INK.ink }} />
-      <div ref={lit} style={{ position: "absolute", inset: 0, background: props.lit, mixBlendMode: "color-dodge" }} />
-      <span ref={out} style={{ position: "absolute", width: props.out * 2, height: props.out * 2.2, borderRadius: "50%", background: INK.grey, boxShadow: `inset -3px -3px 0 ${INK.night}`, opacity: 0 }} />
-    </div>
   );
 }

@@ -12,7 +12,7 @@ const across = ([x, y, z]: PawAt["at"]): PawAt["at"] => [-x, y, z];
 const both = (one: PawAt): readonly PawAt[] => [one, { ...one, side: one.side === 0 ? 1 : 0, at: across(one.at), along: across(one.along), palm: across(one.palm), ...(one.arm === undefined ? {} : { arm: across(one.arm) }) }];
 
 /** A piece that is not here keeps the drawn ones (paws.ts): of the fray one sees only what sticks out. */
-export const HANDS = {
+const HANDS = {
   grip: [{ side: 0, at: [-5, 0, 6], along: [1, 0.06, -0.1], palm: [0.1, 0, -1], arm: [1, 0.16, 0], long: 37, shut: [0.55, 1.05, 1.1, 1.15, 1.2] }],
   clasp: [{ side: 0, at: [-9, 0, 5], along: [1, 0, -0.05], palm: [-0.05, 0, -1], arm: [1, 0, 0.1], long: 38, shut: [1.3, 0.25, 0.25, 0.25, 0.25] }],
   phone_up: [{ side: 0, at: [-70, -12, 8], along: [1, 0.1, -0.1], palm: [-0.1, 0, -1], arm: [0.55, 0.84, 0], long: 38, shut: [0.5, 0.5, 0.5, 0.5, 0.5] }],

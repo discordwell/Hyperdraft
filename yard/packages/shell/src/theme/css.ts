@@ -201,7 +201,8 @@ button:where([data-asking]) { background: var(--hot); color: var(--on-hot); }
 /* Where the run CONTINUE goes back to stands, under its word (app/GoesOn.tsx): half as large as that, where that is large. */
 :where([data-region="goes-on"]) { display: block; font: 600 max(var(--fs-md), 0.5em)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; }
 :where([data-start-line]) > [data-region="goes-on"] { font: inherit; }
-button[data-selected="true"] { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
+/* Not a stop of a map that is marked: the map has a mark of its own (BRIEF 5.178). */
+button[data-selected="true"]:where(:not([data-stop])) { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
 /* On the page of a kept run every button is quiet, in the page's own ink; under any rule of the game's, so a game's own buttons are its own there too. */
 :where([data-region="drawer-kept"]) button:where(:not([data-selected="true"], [data-asking])) { background: transparent; color: inherit; border-color: currentColor; }
 /* The large one round a small one (ui/Glyph.tsx \`MostGlyph\`), whatever the game's glyph is drawn with. */

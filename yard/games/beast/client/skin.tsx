@@ -320,7 +320,7 @@ const READ_NAMED = 96;
  * words keeps it. What a wordier card needs its picture gives (as asked, 2026-12-24). `larger`: how many times the normal
  * size the player has the text: this card's words by themselves, and those that stand together at one size (pictured.tsx `Together`).
  */
-export function readsAt(f: CardFace, w: number, h: number, larger = 1): FaceReads | null {
+function readsAt(f: CardFace, w: number, h: number, larger = 1): FaceReads | null {
   if (f.text === "") return w < READ_NAMED ? null : { name: nameSize(w - NAME.sides, NAME.most), words: READ, text: "", one: true };
   if (w < READ_FACE.w || h < READ_FACE.h) return null;
   return { ...readTogether([saidBy(f)], w, h, larger), text: saidOn(f), one: true };

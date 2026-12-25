@@ -17,7 +17,7 @@ const GAINED = 34, LEAST = 20;
 const MS = { slams: 90, stands: 800, goes: 130 } as const;
 
 /** How large the number of `n` is written where he stands `his` tall. */
-export function numberPx(of: NumberOf, n: number, his: number): number {
+function numberPx(of: NumberOf, n: number, his: number): number {
   const i = SIZES.findIndex(([at]) => n <= at);
   const [[a, p], [b, q]] = i < 0 ? [SIZES.at(-1)!, SIZES.at(-1)!] : i === 0 ? [SIZES[0], SIZES[0]] : [SIZES[i - 1]!, SIZES[i]!];
   const px = a === b ? p : p + ((q - p) * (n - a)) / (b - a);
@@ -48,11 +48,11 @@ const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w + GAP && b.x < a.x 
  * What is got back is written no wider than the plate it stands over, so those of a whole row stand in a row. Regression
  * (filmed, 2026-12-23): on a phone five plates stand 48 px apart, a "+63" was 60 wide, and the third was put up among the stamps.
  */
-export const inItsRow = (of: NumberOf, n: number, px: number, plate: number | undefined): number =>
+const inItsRow = (of: NumberOf, n: number, px: number, plate: number | undefined): number =>
   plate === undefined || of === "hit" || of === "blocked" ? px : Math.min(px, Math.max(LEAST, (plate - GAP - 1) / wideOf(of, n)));
 
 /** The free place for a number nearest to `at`, its middle, above it sooner than under it; over the wound itself with none in reach. */
-export function freeAt(size: { readonly w: number; readonly h: number }, at: { readonly x: number; readonly y: number }, room: Rect, taken: readonly Rect[]): Rect {
+function freeAt(size: { readonly w: number; readonly h: number }, at: { readonly x: number; readonly y: number }, room: Rect, taken: readonly Rect[]): Rect {
   const put = (dx: number, dy: number): Rect => ({ x: Math.max(room.x, Math.min(room.x + room.w - size.w, at.x - size.w / 2 + dx)), y: Math.max(room.y, Math.min(room.y + room.h - size.h, at.y - size.h / 2 + dy)), ...size });
   const reach = Math.max(120, 1.6 * size.w);
   let best: Rect | null = null, least = Infinity;

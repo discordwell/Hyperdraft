@@ -206,12 +206,12 @@ export function PhoneRun(props: Props) {
   const m = props.model;
   const o = pageObs(m), laid = runLaid(m, props.box), rock = phoneRock(m, props.box.size), walk = useWalk(m.walk);
   if (o === null || laid === null || rock === null) return <PhonePage {...props} region="run">{null}</PhonePage>;
-  const { map, stops, tiles, rest, l, head, hers, places } = laid;
+  const { stops, tiles, rest, l, head, hers } = laid;
   return (
     <PhonePage {...props} region="run" king={o.king} her={{ hers, place: { act: o.inner.run.act, top: 50 } }}>
       <HillPicture {...rock} walk={walk} />
       <PlaceHead o={o} r={head} rock={rock} />
-      <PhoneMap map={map} open={stops} places={places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} high={rock.room.h} form="phone" />
+      <PhoneMap rock={rock} open={stops} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} walk={m.walk ?? null} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />

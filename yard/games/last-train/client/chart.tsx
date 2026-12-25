@@ -295,7 +295,7 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   // it. Regression (a player's look, 2026-12-23): she went to one, and the plan was gone without a word.
   const mark = plan.marked ? (plan.look === true ? PLOT_LINE.planned : PLOT_LINE.marked) : plan.taught || plan.look === true ? "" : PLOT_LINE.mark;
   const lost = plan.leaves === 0 ? "" : `Go here and you can't reach ${plan.leaves > 1 ? "every stop" : "the stop"} you marked.`;
-  const now: Readonly<Record<StopState, string>> = { here: `${HERO} is here.`, taken: "Done.", open: lost, ahead: mark, shut: "No way goes there now." };
+  const now: Readonly<Record<StopState, string>> = { here: `${HERO} is here.`, taken: "Done.", open: lost === "" && plan.marked ? PLOT_LINE.planned : lost, ahead: mark, shut: "No way goes there now." };
   const sentence = (x: string): string => (x === "" || /[.!?\u201d"]$/.test(x) ? x : `${x}.`);
   const ahead = state === "open" || state === "ahead";
   const trouble = foesOf(s);
@@ -312,7 +312,7 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   const label: Readonly<Record<StopState, string>> = {
     here: `${stop}, ${HERO} is here`,
     taken: `${stop}, done`,
-    open: plan.look === true ? `${stop}, next` : `Go to ${last ? word : `the ${named}${whichOf(map, id)}`}${where}${more}${lost === "" ? "" : ", away from the way you plan"}`,
+    open: plan.look === true ? `${stop}, next` : `Go to ${last ? word : `the ${named}${whichOf(map, id)}`}${where}${more}${lost !== "" ? ", away from the way you plan" : plan.marked ? ", marked on the way you plan" : ""}`,
     ahead: `${stop}, ahead${plan.marked ? ", marked on the way you plan" : ""}`,
     shut: `${stop}, no way goes there now`,
   };

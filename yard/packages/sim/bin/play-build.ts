@@ -26,12 +26,16 @@
 //   --camp SHARE       where a rest and better cards are both open: a rest under this share of health, better cards otherwise,
 //                      whatever the player, its road or its habits would do there (src/camp.ts); 0 never rests
 //   --turned HOW       the player with a choice turned round, by the choice's name in a row of --acts (src/turned.ts):
-//                      "never go to rest", "always skipCard", "last act:x event" or "any ..."; several with "; " between
+//                      "never go to rest", "always skipCard", "last act:x event" or "any ..."; several with "; " between.
+//                      "once take card:x" takes it wherever it is offered until the deck holds one ("twice": two), so a list
+//                      of them, and "never take card:" after it, forces a deck
 //   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own),
 //                      or trials: the player itself, that takes the card which does best in trial fights of its deck with
 //                      each card offered, or none (src/trial-draft.ts), or deck: by trials too, and a deck that is chosen
-//                      from a collection made better by them between fights (src/deck-trials.ts). --draft own: strongest by its own choice, whatever
-//                      was measured
+//                      from a collection made better by them between fights (src/deck-trials.ts), or weigh: by what each answer is
+//                      worth over the fights still to come, in the deck the run is becoming, and so with every card to be made
+//                      better, bought or put out (src/weigh-draft.ts), or raise: by trials, and the card to be made better
+//                      is the one that reads best in the deck. --draft own: strongest by its own choice, whatever was measured
 //   --opens THING      takes that card or relic at the run's first choice wherever it is laid out there, whatever the player would
 //                      (src/opening.ts), and plays on as it is: what an opening is worth to one that passes it over
 //   --overlooks N      the player overlooks N things in every turn of a fight (0.5: one, every second turn): a card of its
@@ -56,6 +60,11 @@
 //                      elite,boss says which kinds of fight (the default), --each N how many of every act and kind (8)
 //   --positions FILE   in place of whole runs, fights set up by hand (src/position.ts), each with the shuffles of N seeds,
 //                      by the player and by the line that goes with it: whether it finds what is there to be done
+//   --to-act N         a run stops as a later act than N begins, "capped" in its row, and the row holds the state at the turn of
+//                      each act, to go on from
+//   --states FILE      in place of whole runs, the acts from such turns on (src/from-act.ts): FILE is rows made with --to-act, or a
+//                      list of them with their decks changed by hand. Each on its run's own seed, --salts N times; with --runs N
+//                      on that many seeds of the pool, the same for all, whose acts are then met in place of its own
 //   --starts DIR       in place of seeds: the seed, difficulty and profile of every run log in DIR
 //   --min-actions N    leave out a log of fewer actions
 //   --salts N          play each start N times, salts 0 to N-1: 0 is the player as the sim plays it, each other salt the
@@ -84,6 +93,7 @@ import { keptBuild, treeBuild } from "../../../harness/run/build-cache.ts";
 import { wilson } from "../../../harness/jobs/common.ts";
 import { capacity } from "../../lock/src/index.ts";
 import { HELD, holdFile } from "../src/hold-file.ts";
+import { fromActs } from "../src/from-act.ts";
 import type { Ask, Laid, Start } from "../src/kit-play.ts";
 import type { Position } from "../src/position.ts";
 import { asked } from "../src/position.ts";
@@ -97,7 +107,7 @@ import { mendBuild } from "../src/kit-mend.ts";
 import { boldOf } from "../src/road.ts";
 import { ROUTES, isRoute, readRouteNumbers } from "../src/route-price.ts";
 import { SEED_POOLS, seedsOf } from "../src/seeds.ts";
-import { draftTakenUp, flagsTakenUp, routeTakenUp } from "../src/strongest.ts";
+import { draftTakenUp, flagsTakenUp, routeTakenUp, wholeOf } from "../src/strongest.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -106,7 +116,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "opens", "overlooks", "stay", "look", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "tuning", "salts", "fights", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "opens", "overlooks", "stay", "look", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "tuning", "salts", "states", "to-act", "fights", "workers", "limit", "minutes", "out"];
 const SWITCHES = ["tree", "acts", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -217,6 +227,16 @@ type Its = { readonly content?: { readonly name?: string }; readonly tunings?: {
 /** The game as the build has it. */
 const gameOf = async (build: Build, pack: Ask["pack"]): Promise<Its | undefined> => ((await import(pathToFileURL(join(build.yard, "..", pack.module)).href)) as Record<string, Its>)[pack.export];
 
+/** The seeds the command names. */
+function seedsFrom(a: Args): readonly number[] {
+  const pool = text(a, "seeds") ?? "dev";
+  if (pool !== "dev" && pool !== "confirm") throw new Say("--seeds takes dev or confirm");
+  const [runs, from] = [count(a, "runs", 20), count(a, "from", 0, 0)];
+  const most = SEED_POOLS[pool].length;
+  if (from + runs > most) throw new Say(`the ${pool} seeds are ${most}: --from ${from} --runs ${runs} goes past them`);
+  return seedsOf(pool, runs, from);
+}
+
 async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]): Promise<Start[]> {
   const dir = text(a, "starts");
   const tuning = text(a, "tuning");
@@ -227,8 +247,16 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
     if (!has.includes(tuning)) throw new Say(`this build of ${game} has no tuning "${tuning}": ${has.length === 0 ? "it has none" : `it has ${has.join(", ")}`}`);
   }
   if (a["given"] !== undefined && a["again"] === undefined) throw new Say("--given needs --again ROWS: the runs whose fights they are");
+  const toAct = a["to-act"] === undefined ? {} : { toAct: count(a, "to-act", 1) };
   let base: Omit<Start, "salt">[];
-  if (dir !== undefined) {
+  if (text(a, "states") !== undefined) {
+    const clash = ["starts", "again", "positions", "regular", "tuning"].find((k) => a[k] !== undefined);
+    if (clash !== undefined) throw new Say(`--states takes each run from the turn of an act: --${clash} has no place beside it`);
+    const from = fromActs(readFileSync(text(a, "states")!, "utf8"));
+    if (from.length === 0) throw new Say(`${text(a, "states")} holds no turn of an act: rows made with --to-act have them`);
+    const others = a["runs"] === undefined ? null : seedsFrom(a);
+    base = others === null ? from.map((f) => ({ seed: f.seed, difficulty: f.difficulty, from: f })) : others.flatMap((seed) => from.map((f) => ({ seed, difficulty: f.difficulty, from: f })));
+  } else if (dir !== undefined) {
     const clash = ["seeds", "from", "runs", "regular"].find((k) => a[k] !== undefined);
     if (statSync(dir, { throwIfNoEntry: false })?.isDirectory() !== true) throw new Say(`there is no folder ${dir}`);
     if (clash !== undefined) throw new Say(`--starts takes each run's seed and difficulty from its log: --${clash} has no place beside it`);
@@ -257,17 +285,12 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
     if (fights.length === 0) throw new Say(`the runs of ${text(a, "again")} have no ${tiers.join(" or ")} fight`);
     return fights.flatMap((f) => askedOf(f, things).map((at) => ({ ...its.get(`${f.row.seed} ${f.row.salt}`)!, at })));
   } else {
-    const pool = text(a, "seeds") ?? "dev";
-    if (pool !== "dev" && pool !== "confirm") throw new Say("--seeds takes dev or confirm");
-    const [runs, from] = [count(a, "runs", 20), count(a, "from", 0, 0)];
-    const most = SEED_POOLS[pool].length;
-    if (from + runs > most) throw new Say(`the ${pool} seeds are ${most}: --from ${from} --runs ${runs} goes past them`);
-    const seeds = seedsOf(pool, runs, from).map((seed) => ({ seed, difficulty: a["regular"] === true ? "regular" : "hard", ...(tuning === undefined ? {} : { tuning }) }));
+    const seeds = seedsFrom(a).map((seed) => ({ seed, difficulty: a["regular"] === true ? "regular" : "hard", ...(tuning === undefined ? {} : { tuning }) }));
     const positions = text(a, "positions");
     base = positions === undefined ? seeds : seeds.flatMap((s) => asked(JSON.parse(readFileSync(positions, "utf8")) as Position[]).map((position) => ({ ...s, position })));
   }
   // Every start once before any twice, so a command stopped early leaves whole passes.
-  return Array.from({ length: count(a, "salts", 1) }, (_, salt) => base.map((s) => ({ ...s, salt }))).flat();
+  return Array.from({ length: count(a, "salts", 1) }, (_, salt) => base.map((s) => ({ ...s, salt, ...toAct }))).flat();
 }
 
 // ---- playing ------------------------------------------------------------------------------------------------------
@@ -300,12 +323,17 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     ...(a["stay"] === undefined ? {} : { stay: text(a, "stay")! }),
     ...(a["look"] === undefined ? {} : { look: text(a, "look")! }),
   };
+  // Every trial was on Hard, and a fight there costs what it costs there.
+  const hard = starts.every((s) => s.difficulty === "hard");
+  const whole = player.trim() === "strongest" && hard && asked === undefined && draft === undefined && Object.keys(laid).length === 0 ? wholeOf(YARD, game) : null;
+  if (whole !== null) {
+    console.error(`${game} ${build.commit.slice(0, 9)}: strongest is ${nameOf(whole)}, which won most of this game`);
+    return { game, pack, ...whole };
+  }
   // What was measured is the strongest player's; one with a person's habits chooses by those.
   if (words[0] !== "strongest" || a["habits"] !== undefined) return { game, pack, player, laid };
   const more = words.includes("--bot") ? [] : await flagsHere(game, build);
   const who = more.length === 0 ? player : [words[0], ...more, ...words.slice(1)].join(" ");
-  // Every trial was on Hard, and a fight there costs what it costs there.
-  const hard = starts.every((s) => s.difficulty === "hard");
   // One that overlooks things goes the way it would without, so that the two differ in the fights alone.
   const { overlooks: _, ...way } = laid;
   const name = nameOf({ player: who, laid: way });
@@ -376,14 +404,14 @@ async function play(a: Args): Promise<void> {
   const starts = await startsOf(a, game, build, pack);
   const ask: Ask = { ...(await askOf(a, { game, build, pack, player, starts })), ...(a["acts"] === true ? { acts: true } : {}) };
   const fights = a["fights"] === undefined ? undefined : count(a, "fights", 0);
-  const name = `${nameOf(ask)}${fights === undefined ? "" : ` --fights ${fights}`}`;
+  const name = `${nameOf(ask)}${fights === undefined ? "" : ` --fights ${fights}`}${a["to-act"] === undefined ? "" : ` --to-act ${text(a, "to-act")}`}`;
   if (ask.laid.routeNumbers !== undefined) checkNumbers(ask.laid.routeNumbers, game, build.commit, starts);
   const kit = kitHash();
   mkdirSync(dirname(out), { recursive: true });
   const held = holdFile(out);
   if (held !== null) throw new Say(`${out} ${HELD} (process ${held.heldBy})`);
 
-  const keyOf = (s: Start): string => runKey({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, start: s.log?.id ?? s.position?.id ?? s.at?.id, tuning: s.tuning });
+  const keyOf = (s: Start): string => runKey({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, start: s.log?.id ?? s.position?.id ?? s.at?.id ?? s.from?.id, tuning: s.tuning });
   const before = existsSync(out) ? readFileSync(out, "utf8") : "";
   // A line cut short by a killed command would take the next row with it.
   if (before !== "" && !before.endsWith("\n")) appendFileSync(out, "\n");

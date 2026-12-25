@@ -19,6 +19,7 @@ import { botOptions, makeBot } from "../src/task.ts";
 import { ActsRecord } from "./acts.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
+import type { FromAct, Turned } from "./from-act.ts";
 import { OpensLikeAPerson, OpensWith } from "./opening.ts";
 import type { AtFight } from "./given.ts";
 import type { Position } from "./position.ts";
@@ -32,10 +33,12 @@ export class NoSuchPlayer extends Error {}
 /** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`, `--opens THING`, `--overlooks N`, `--stay TURNS`, `--look all|hard`. */
 export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly opens?: string; readonly overlooks?: string; readonly stay?: string; readonly look?: string };
 
-/** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), and with the deck chosen by them as well (deck-trials.ts). */
+/** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), with the deck chosen by them as well (deck-trials.ts), by what each answer is worth to the run, upgrades and shops too (weigh-draft.ts), and by trial fights with the card to be made better chosen by how the deck reads (`raise`). */
 const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions) => Promise<Bot>>> = {
   trials: async (game, inner, o) => new (await import("./trial-draft.ts")).TrialDraftBot(game, inner, o),
   deck: async (game, inner, o) => new (await import("./deck-trials.ts")).DeckTrialsBot(game, inner, o),
+  weigh: async (game, inner, o) => new (await import("./weigh-draft.ts")).WeighDraftBot(game, inner, o),
+  raise: async (game, inner, o) => { const { RAISE_BY_READING, WeighDraftBot } = await import("./weigh-draft.ts"); return new WeighDraftBot(game, await BY_TRIALS["trials"]!(game, inner, o), o, RAISE_BY_READING); },
   genre: async (game, inner) => new (await import("./genre-draft.ts")).GenreDraft(game, inner),
 };
 const byTrials = (draft: string | undefined): draft is string => draft !== undefined && Object.hasOwn(BY_TRIALS, draft);
@@ -65,6 +68,10 @@ export type Start = {
   readonly again?: readonly string[];
   /** With `again`: one fight of that run in place of the whole, played by the player (given.ts). */
   readonly at?: AtFight;
+  /** In place of a run's beginning, the turn of an act it goes on from (from-act.ts). */
+  readonly from?: FromAct;
+  /** The run stops as a later act than this begins, and its row holds each act it turned. */
+  readonly toAct?: number;
 };
 
 /** Cuts a run short: past `ms` it stops at the next action, for a trial of whether a build plays at all; after so many `fights` it stops as the last of them ends. */
@@ -368,7 +375,7 @@ function inMindOf(bot: Bot): NonNullable<PlayedRow["mind"]> | null {
 }
 
 async function playOne(id: string, game: Game, player: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], acts: true | undefined, cut?: Cut): Promise<PlayedRow> {
-  const { log, position, at } = start;
+  const { log, position, at, toAct } = start;
   const difficulty = start.difficulty as Difficulty;
   const extra = over.cards ?? [];
   const by = position === undefined ? null : await import("./position.ts");
@@ -383,6 +390,9 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
   });
   const began = at === undefined ? null : (await import("./given.ts")).fightOf(game, state, start.again ?? [], at);
   if (began !== null) state = began.state;
+  const acting = start.from === undefined && toAct === undefined ? null : await import("./from-act.ts");
+  if (start.from !== undefined) state = acting!.goOn(game, start.from, start.seed);
+  const turned: Turned[] = [];
   const again = at === undefined ? start.again : undefined;
   const sameStart = log?.hash === undefined ? undefined : await beganThere(id, state, start, log.hash);
   const from = process.cpuUsage();
@@ -392,7 +402,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
   const record = new RunRecord(game, state);
   const turns = acts === true ? new ActsRecord(game, state) : null;
   const round = new RoundTrip();
-  for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && fightsLeft > 0 && performance.now() < until; i++) {
+  for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && fightsLeft > 0 && performance.now() < until && state.run.act <= (toAct ?? Infinity); i++) {
     if (state.screen.screen === "encounter" && state.screen.enc.turn > Math.min(MOST_TURNS, position?.turns ?? Infinity)) break;
     if ((position ?? at) !== undefined && state.screen.screen !== "encounter") break;
     const obs = core.observe(game, state);
@@ -408,6 +418,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     record.step(state, obs, legal.action, next.state, next.events);
     turns?.step(state, obs, legal.action);
     if (state.screen.screen === "encounter" && next.state.screen.screen !== "encounter") fightsLeft--;
+    if (toAct !== undefined && next.state.run.act > state.run.act) turned.push(acting!.turnedBy(state, legal.key, next.state));
     state = next.state;
   }
   const spent = process.cpuUsage(from);
@@ -424,6 +435,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     ...(start.tuning === undefined ? {} : { tuning: start.tuning }),
     ...(log === undefined ? {} : { start: log.id }),
     ...(position === undefined ? {} : { start: position.id, mech: state.run.mech }),
+    ...(start.from === undefined ? {} : { start: start.from.id }),
     ...(at === undefined ? {} : { start: at.id, ...(began?.had === undefined ? {} : { had: began.had }), ...(began?.gave === undefined ? {} : { gave: began.gave }) }),
     result,
     act,
@@ -431,6 +443,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     seconds: Math.round((spent.user + spent.system) / 1e4) / 100,
     ...rest,
     ...(its === undefined ? {} : { acts: its }),
+    ...(toAct === undefined ? {} : { turned }),
     ...(stays === undefined ? {} : { stays }),
     ...(mind === null ? {} : { mind }),
     plays,

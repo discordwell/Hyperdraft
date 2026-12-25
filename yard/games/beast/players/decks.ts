@@ -18,7 +18,7 @@ import { cagePort } from "../mechanics/cage/port.ts";
 import { holdPrice } from "../mechanics/cage/rules.ts";
 import { CAGE } from "../mechanics/types.ts";
 
-export type DeckCard = { readonly key: KindKey; readonly tier: number };
+type DeckCard = { readonly key: KindKey; readonly tier: number };
 
 /** The seven plain decks' finds (sim.py `PLAIN7`): round 4's four, then three built round `SUPPORT` (8.0). */
 export const PLAIN_KINDS = ["mix", "draw", "fright", "bars", "cover", "scares", "aimed"] as const;
@@ -45,7 +45,7 @@ const DECK_ROUTES = ["show", "volume"] as const;
 export type DeckRoute = (typeof DECK_ROUTES)[number];
 
 /** Each route's two readers and two makers in its deck (8.1, 8.2; sim.py `ROUTES`, scalers and partners). */
-export const ROUTE_CARDS: Readonly<Record<DeckRoute, { readonly readers: readonly KindKey[]; readonly makers: readonly KindKey[] }>> = {
+const ROUTE_CARDS: Readonly<Record<DeckRoute, { readonly readers: readonly KindKey[]; readonly makers: readonly KindKey[] }>> = {
   show: { readers: ["unboxing", "crowd_barrier"], makers: ["turn_it_up", "hype_man"] },
   volume: { readers: ["air_horn", "wall_of_sound"], makers: ["encore", "jump_scare"] },
 };
@@ -58,7 +58,7 @@ const IN_READERS_PLACES: readonly KindKey[] = ["found_you", "steel_bars"];
 const DRAW3: readonly KindKey[] = ["read_rules", "read_rules", "read_rules", "found_you", "steel_bars", "take_cover", "jump_scare"];
 
 /** The plain finds a deck of seventeen grows by to twenty-four, round and round (sim.py `grow`). */
-export const GROW: readonly KindKey[] = ["found_you", "steel_bars", "take_cover", "read_rules", "jump_scare", "lean_on_it", "lights_out"];
+const GROW: readonly KindKey[] = ["found_you", "steel_bars", "take_cover", "read_rules", "jump_scare", "lean_on_it", "lights_out"];
 /** What a route's deck of seventeen adds at twenty-four beside its four route cards again (sim.py `routeDeck`). */
 const ROUTE_AT_24: readonly KindKey[] = ["found_you", "steel_bars", "take_cover"];
 

@@ -114,7 +114,7 @@ const bonusWide = (step: Step, s: Set): number => 2 * s.pad + 2 * s.glyph + 1 + 
  * even so, the bonus's is not there and the price's stays (asked for so, 2026-12-24). `unpaid`: the price has the 0 of
  * those who bring nothing beside it. `back`: what a door gives back at once, told beside the prices.
  */
-export function slipsIn(room: number, shown: readonly Pay[], step: Step | null, on: "desk" | "phone", unpaid = false, back = 0): { readonly set: Sets; readonly bonus: boolean; readonly wide: number } {
+function slipsIn(room: number, shown: readonly Pay[], step: Step | null, on: "desk" | "phone", unpaid = false, back = 0): { readonly set: Sets; readonly bonus: boolean; readonly wide: number } {
   const priced = shown.length > 0 || unpaid;
   const wide = (set: Sets): number => paysWide(shown, unpaid, back, set.pays) + (step === null ? 0 : (priced ? APART[on] : 0) + bonusWide(step, set.bonus));
   const set = wide(SETS[on].wide) <= room ? SETS[on].wide : SETS[on].close;
@@ -130,7 +130,7 @@ const FOOT = { desk: { under: 12, edge: 3, clear: 4 }, phone: { under: 2, edge: 
  * to the gate as it takes to begin at the cage's edge. It is a part of the cage's `plate`, and stands on it as that grows a
  * second row (cage.tsx `CagePlate`), or on the page where there is none. `line`: the slips themselves, from there.
  */
-export function onFootRail(cage: Rect, plate: Rect | null, wide: number, phone: boolean): { readonly at: CSSProperties; readonly line: CSSProperties } {
+function onFootRail(cage: Rect, plate: Rect | null, wide: number, phone: boolean): { readonly at: CSSProperties; readonly line: CSSProperties } {
   const { under, edge, clear } = FOOT[phone ? "phone" : "desk"];
   const x = Math.max(cage.x + (cage.w * CAGE_BODY) / 2, cage.x + Math.min(cage.w, wide) / 2), foot = cage.y + cage.h + under;
   return {

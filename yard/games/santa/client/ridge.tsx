@@ -1,6 +1,6 @@
 // The title: Santa Claude comes over a roof and holds out a present, and the sky beside him is free for the words. Then the first page of a
-// night: a row of houses at midnight and Krampus on the ridge with his arm down a chimney. Three windows go out, one after the other, and his list
-// unrolls down the roof: that is the whole story.
+// night: a row of houses at midnight and Krampus on the ridge with his arm down a chimney. Three windows go out, one after the other, and the naughty
+// list unrolls down the roof: that is the whole story.
 
 import type { CSSProperties, MouseEvent, ReactElement, ReactNode } from "react";
 import { cloneElement, useEffect, useState } from "react";
@@ -35,7 +35,6 @@ const OUT = [700, 1400, 2100] as const, LIST = 2700, THERE = 3800;
 
 const CSS = `
 @keyframes r-out { 0% { opacity: 1; } 30% { opacity: .15; } 45% { opacity: .9; } 70%, 100% { opacity: 0; } }
-@keyframes r-more { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes r-list { from { clip-path: inset(0 -30px 100% -30px); } to { clip-path: inset(0 -30px -40px -30px); } }
 @keyframes r-roll { from { top: 0; } to { top: 100%; } }
 @keyframes r-in { from { opacity: 0; } to { opacity: 1; } }
@@ -62,16 +61,15 @@ function Ridge(props: { readonly box: DesignBox; readonly lit: readonly ("going"
       {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}
       <svg viewBox={`0 0 ${PICTURE.w} ${PICTURE.h}`} width={at.width} height={at.height} style={{ position: "absolute", inset: 0 }}>
         {PANES.map((panes, i) => props.lit[i] !== "off" && <path key={i} d={panes.map((p) => `M${p}`).join("")} fill="var(--glow)" style={{ animation: `r-out 420ms ${OUT[i]}ms linear both` }} />)}
-        {PANES.map((_, i) => props.lit[i] === "going" && <path key={i} d="M1012 96L1002 42M1060 88V26M1110 96L1124 46M966 128L934 92" stroke="var(--glow)" strokeWidth="7" strokeLinecap="round" opacity="0" style={{ animation: `r-more 620ms ${OUT[i]! + 260}ms ease-out both` }} />)}
       </svg>
     </div>
   );
 }
 
 const COVER = { w: 1586, h: 992 } as const;
-/** The title's picture: he stands at its right, so it is the left that is cut where the page is narrower. */
-function Cover({ w, h }: DesignBox["size"]) {
-  const url = painted("cover"), k = Math.max(w / COVER.w, h / COVER.h);
+/** The title's picture: he stands at its right, so it is the left that is cut where the page is narrower. A phone's buttons lie over Krampus, so its picture is without him. */
+function Cover({ w, h, phone }: DesignBox["size"] & { readonly phone: boolean }) {
+  const url = painted(phone ? "cover.phone" : "cover"), k = Math.max(w / COVER.w, h / COVER.h);
   return url === null ? null : <img aria-hidden="true" src={url} alt="" draggable={false} style={{ position: "absolute", left: w - COVER.w * k, top: (h - COVER.h * k) * 0.12, width: COVER.w * k, height: COVER.h * k }} />;
 }
 
@@ -82,11 +80,11 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
   return (
     <Page act={1} region="title">
       <style>{CSS}</style>
-      <Cover w={w} h={h} />
+      <Cover w={w} h={h} phone={phone} />
       <Snow size={box.size} n={phone ? 40 : 90} falls={moves(props.level)} />
       <div style={{ position: "absolute", left: w * 0.045, top: h * (phone ? 0.05 : 0.075), width: w * (phone ? 0.5 : 0.36) }}>
         <h1 className="r-name" style={{ fontSize: Math.min(w * 0.09, h * 0.18), whiteSpace: "nowrap" }}>{words.title}</h1>
-        {words.hook !== null && !(phone && four) && <p data-words="story" style={{ margin: phone ? "10px 0 0" : "22px 0 0", maxWidth: phone ? 330 : 500, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1.25 }}>{words.hook}</p>}
+        {words.hook !== null && <p data-words="story" style={{ margin: phone ? "10px 0 0" : "22px 0 0", maxWidth: phone ? (four ? 372 : 330) : 500, fontSize: phone ? (four ? "var(--fs-sm)" : "var(--fs-md)") : "var(--fs-xl)", lineHeight: 1.25 }}>{words.hook}</p>}
         <div data-region="starts" className="r-starts row" style={{ gap: phone ? 8 : 14, marginTop: phone ? 10 : 24, alignItems: "stretch", justifyContent: "flex-start", ...(four ? { display: "grid", gridTemplateColumns: "1fr 1fr", width: phone ? 372 : Math.min(w * 0.36, 520) } : { flexWrap: "wrap" }) }}>{ways.map((way) => <StartButton key={way.id} way={way} {...(phone && four ? { className: "r-low" } : {})} />)}</div>
       </div>
       {/* What is no part of the picture lies in a strip under it, as the run bar lies over the other pages. */}
@@ -100,7 +98,7 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
         {save.kind === "stale" && <SaveRefused save={save} />}
         <span style={{ maxWidth: phone ? 270 : undefined }}><RecordNotice holds /></span>
       </div>
-      {won > 0 && <List lines={[...(game.content.intro?.lines ?? []).slice(0, phone ? 1 : 3), ...linesAfter(won).map((l) => l.line)]} runs={false} phone={phone} title style={{ right: w * 0.012, bottom: phone ? 58 : 76, width: phone ? 166 : w * 0.178 }} />}
+      {won > 0 && <List lines={[...(game.content.intro?.lines ?? []).slice(0, phone ? 1 : undefined), ...linesAfter(won).map((l) => l.line)]} runs={false} phone={phone} title style={{ right: w * 0.012, bottom: phone ? 58 : 76, width: phone ? 166 : w * 0.178 }} />}
     </Page>
   );
 }
@@ -143,7 +141,7 @@ function FirstPage({ screen, box, level, go }: IntroDrawn) {
         <Ridge box={box} lit={there ? ["off", "off", "off"] : ["going", "going", "going"]} />
         <Snow size={box.size} n={phone ? 40 : 90} falls={moves(level)} />
         <List lines={screen.lines.map((l) => introLine(l).text)} runs={!there} phone={phone} style={{ left: w * (phone ? 0.3 : 0.385), top: h * (phone ? 0.36 : 0.535), width: phone ? 330 : 470 }}>
-          {cloneElement(button, { className: "i-press", words: { title: "Go anyway", line: "The night begins." }, children: "Go anyway" })}
+          {cloneElement(button, { className: "i-press", words: { title: "Set off", line: "The night begins." }, children: "Set off" })}
         </List>
       </Page>
     </div>

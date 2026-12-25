@@ -5,5 +5,5 @@ import type { Economy } from "../../../packages/core/src/index.ts";
 
 export function hardLine(e: Pick<Economy, "healAfterCase" | "bossHealMissing">): string {
   const less = e.healAfterCase.hard < e.healAfterCase.regular || e.bossHealMissing.hard < e.bossHealMissing.regular;
-  return less ? "Harder fights, and less healing after them." : "Harder fights.";
+  return less ? "Harder fights, and you get less health back after them." : "Harder fights.";
 }

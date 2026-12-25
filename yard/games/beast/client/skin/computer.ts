@@ -66,7 +66,7 @@ const PANES = ['#ff6b5e', '#ffd45e', '#6fe08a', '#5ecbff', '#c78bff', '#ff8fd0']
 /** There and back again between 0 and 1, and how many times it has turned round. */
 const goes = (x: number): readonly [at: number, turns: number] => { const n = Math.floor(x), f = x - n; return [n % 2 === 0 ? f : 1 - f, n]; };
 /** Where the little window is `t` seconds after the fight began, 0 to 1 across and down, how often it has turned by then, and how long ago it was in the corner, or null. */
-export function saverAt(t: number, fight: 0 | 1): { readonly x: number; readonly y: number; readonly turns: number; readonly corner: number | null } {
+function saverAt(t: number, fight: 0 | 1): { readonly x: number; readonly y: number; readonly turns: number; readonly corner: number | null } {
   // Reckoned from the moment in the corner, where both ways turn at once: before it and after it they never do again for an hour.
   const s = t - CORNER_AT[fight], far = 1000;
   const [x, a] = goes(far + (s * SAVER.across) / (TUBE.w - SAVER.w)), [y, b] = goes(far + (s * SAVER.down) / (TUBE.h - SAVER.h));

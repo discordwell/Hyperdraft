@@ -35,7 +35,7 @@ import { DawnPage } from "./dawn.tsx";
 import { WonPage, useWon } from "./won.tsx";
 import { moves } from "./ink.tsx";
 import { nightOf } from "./people.ts";
-import { HourBack, MachinePage, PassPage, TablePage } from "./places.tsx";
+import { HourBack, MachinePage, OfficePage, TablePage } from "./places.tsx";
 import { TitlePage } from "./ridge.tsx";
 import { Roofs } from "./roofs.tsx";
 import { StablePage, isStable } from "./stable.tsx";
@@ -49,10 +49,7 @@ const pageObs = (m: Model) => m.shown ?? m.obs;
 /** A page's dress, where its game has one: the views below read it through `viewsOf`. */
 type Dressed = Props & { readonly dress: Dress | null };
 
-/** A clock for the minutes of the night he has left: a heart is what foes have. */
-const CLOCK = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.6" /><path d="M12 7v5.4l3.6 2" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-
-/** The run bar on a page between fights: what is left of the night, the cookies, what the run holds. */
+/** The run bar on a page between fights: his health, the cookies, what the run holds. */
 export function Bar(props: Dressed) {
   const o = pageObs(props.model);
   if (o === null) return null;
@@ -62,10 +59,10 @@ export function Bar(props: Dressed) {
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: framedOf(dress, props.box, o)?.bar ?? BAR_H }}
       {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
-      left={<BarItem glyph="health" sign={CLOCK} n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`${hp} of ${o.run.maxHp} minutes`} tip={{ title: `${hp} of ${o.run.maxHp} minutes`, line: "What is left of your night. At 0 it is dawn, and the run is over." }} />}
+      left={<BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`${hp} of ${o.run.maxHp} health`} tip={{ title: `${hp} of ${o.run.maxHp} health`, line: "At 0 it is dawn, and the run is over." }} />}
       right={
         <>
-          <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`${o.run.gold} cookies`} tip={{ title: `${o.run.gold} cookies`, line: "You lift them off the plates. Vending machines take nothing else." }} />
+          <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`${o.run.gold} cookies`} tip={{ title: `${o.run.gold} cookies`, line: "You get them after fights, and you pay with them at vending machines." }} />
           <Held o={o} />
           <BehindItem o={o} />
         </>
@@ -112,10 +109,10 @@ const Offered = (props: { readonly cards: readonly { readonly face: CardFaceView
 
 const placeAt = (p: Props) => ({ size: p.box.size, phone: p.box.form === "phone", act: pageObs(p.model)?.run.act ?? 1 });
 
-/** The road: the hut on the pass while the run rests at one, and else the roofs. */
+/** The road: the office while the run rests at one, and else the map. */
 function Run(props: Dressed) {
   const o = pageObs(props.model), off = (what: string) => props.model.legal.find((l) => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
-  if (o?.screen.view === "board" && (off("rest") !== null || off("study") !== null)) return <><PassPage {...placeAt(props)} rest={off("rest")} study={off("study")} heals={o.screen.restHeals} all={o.run.hp + o.screen.restHeals >= o.run.maxHp} /><Bar {...props} /></>;
+  if (o?.screen.view === "board" && (off("rest") !== null || off("study") !== null)) return <><OfficePage {...placeAt(props)} rest={off("rest")} study={off("study")} heals={o.screen.restHeals} all={o.run.hp + o.screen.restHeals >= o.run.maxHp} /><Bar {...props} /></>;
   return (
     <>
       {o !== null && <Layer {...props} />}
@@ -179,7 +176,7 @@ function Reward(props: Dressed) {
           {choice?.choice === "card" && <Offered w={props.box.form === "phone" ? 134 : 200} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
           {relics.length > 0 && (
             <div data-region="options" className="row" style={{ gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
-              {relics.map((r) => <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keep(r.relic)} width={offerWidth(relics.length)} take={{ title: `Take ${r.name}`, line: "It works for the rest of the night." }} moveOn="relic" under={<TakeIt />} />)}
+              {relics.map((r) => <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keep(r.relic)} width={offerWidth(relics.length)} take={{ title: `Take ${r.name}`, line: "It works for the rest of the run." }} moveOn="relic" under={<TakeIt />} />)}
             </div>
           )}
           <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
@@ -236,7 +233,7 @@ function Fence(props: Dressed) {
           top={framedOf(props.dress, props.box, o)?.bar ?? BAR_H}
           zone="remove"
           cards={o.run.deck.map((c) => ({ uid: c.uid, face: faceOf(c), key: remove(c.uid), why: staysWhy(c.card, o.run.deck) }))}
-          words={{ ask: "Which one goes in?", gone: ends ? "It is gone. Nothing else here is in your reach, so you go on." : "It is gone for the rest of the night.", take: "Put it in" }}
+          words={{ ask: "Which one goes in?", gone: ends ? "It is gone. Nothing else here is in your reach, so you go on." : "It is gone for the rest of the run.", take: "Put it in" }}
           price={<><Glyph name="gold" size={18} />{shop.removalPrice}</>}
           onBack={shut}
         />
@@ -280,7 +277,7 @@ export function Study(props: Dressed) {
 /** Min-jun's gift: the card that is in every first hand from now on. */
 function FirstCard(props: Dressed & { readonly of: ReadonlyMap<number, ActionKey> }) {
   const cards = (pageObs(props.model)?.run.deck ?? []).flatMap((c): ListedCard[] => { const takes = props.of.get(c.uid as unknown as number); return takes === undefined ? [] : [{ face: faceOf(c), takes }]; });
-  return <><TablePage {...placeAt(props)} region="study"><CardsBeside cards={cards} zone="study" act={{ word: "This one", title: "This one" }} over={<h1 className="display" style={{ fontSize: props.box.form === "phone" ? "var(--fs-xl)" : "var(--fs-title)", lineHeight: 1.1, margin: 0 }}>Which card is in your first hand in every fight?</h1>} /></TablePage><Bar {...props} /></>;
+  return <><TablePage {...placeAt(props)} region="study"><CardsBeside cards={cards} zone="study" act={{ word: "This one", title: "This one" }} over={<h1 className="display" style={{ fontSize: props.box.form === "phone" ? "var(--fs-xl)" : "var(--fs-title)", lineHeight: 1.1, margin: 0 }}>Which card is in your first hand in each fight?</h1>} /></TablePage><Bar {...props} /></>;
 }
 
 /** Something on the road, and a choice with a price (event.tsx). */

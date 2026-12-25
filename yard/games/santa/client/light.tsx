@@ -1,5 +1,4 @@
-// The limit as light: a row of small windows, one for each point of it, that go out one after another as cards use it up and come on in a row when
-// it is whole. The same strip stands over the hand, on a card's cost, on the sleeper's screen and at the end of the game. Drawn in the skin's own
+// The tokens: a row of round chips, one for each, that go out one after another as cards are paid for and come on in a row at a reset. The same strip stands over the hand, on a card's cost, on the sleeper's screen and at the end of the game. Drawn in the skin's own
 // colours by name, so that the skin can draw a cost with it.
 
 import type { CSSProperties } from "react";
@@ -10,19 +9,18 @@ const c = (name: string): string => `var(--game-${name})`;
 
 type Lit = "on" | "off" | "going";
 
-/** One window. `going`: it would go out for the card pointed at, so half of it is dark already. */
-function Pane({ is, h, late }: { readonly is: Lit; readonly h: number; readonly late: number }) {
-  const w = Math.round(h * 0.72), line = Math.max(1, Math.round(h / 17));
-  const cross = (ink: string): string => (h > 14 ? `linear-gradient(${ink} 0 0) 50% 42% / 100% ${line}px no-repeat, linear-gradient(${ink} 0 0) 50% 50% / ${line}px 100% no-repeat, ` : "");
+/** One token (the owner, 2026-12-25: tokens, not lights): a plain round chip with a ring in it. `going`: it would go for the card pointed at, so half of it is dark already. */
+function Chip({ is, h, late }: { readonly is: Lit; readonly h: number; readonly late: number }) {
+  const w = Math.round(h * 0.82), line = Math.max(1, Math.round(h / 14)), ring = h > 14 ? { boxShadow: `inset 0 0 0 ${line * 2}px ${c("light")}, inset 0 0 0 ${line * 3}px ${c("light-dark")}` } : {};
   return (
-    <span className="santa-pane" data-on={is !== "off"} data-going={is === "going" ? "" : undefined} style={{ position: "relative", flex: "none", width: w, height: h, background: `${cross(c("night"))}${c("room")}`, outline: is === "going" ? `${line + 0.5}px solid ${c("snow")}` : undefined, "--late": `${late}ms` } as CSSProperties}>
-      <i style={{ position: "absolute", inset: 0, background: `${cross(c("light-dark"))}${c("light")}`, opacity: is === "off" ? 0 : 1, clipPath: is === "going" ? "polygon(0 0, 100% 0, 0 100%)" : undefined }} />
+    <span className="santa-pane" data-on={is !== "off"} data-going={is === "going" ? "" : undefined} style={{ position: "relative", flex: "none", alignSelf: "center", width: w, height: w, borderRadius: "50%", background: c("room"), outline: is === "going" ? `${line + 0.5}px solid ${c("snow")}` : undefined, "--late": `${late}ms` } as CSSProperties}>
+      <i style={{ position: "absolute", inset: 0, borderRadius: "50%", background: c("light"), ...ring, opacity: is === "off" ? 0 : 1, clipPath: is === "going" ? "polygon(0 0, 100% 0, 0 100%)" : undefined }} />
     </span>
   );
 }
 
 /**
- * The strip: `left` lights on of `of`, the lights `h` px high. `cost`: what the card pointed at would use, whose lights are half out. What
+ * The strip: `left` tokens of `of`, in a row `h` px high. `cost`: what the card pointed at would use, whose tokens are half gone. What
  * changes goes out from the right and comes on from the left, one after another. Nothing in it is told but the number: a page that shows it
  * alone names it by `label`.
  */
@@ -31,12 +29,12 @@ export function LimitStrip({ left, of = LIMIT, h = 34, cost = 0, label, style }:
   const was = useRef({ left, before: left });
   if (was.current.left !== left) was.current = { left, before: was.current.left };
   const { before } = was.current;
-  const n = Math.max(of, left), gap = Math.max(2, Math.round(h / 5)), pad = Math.max(2, Math.round(h / 6));
+  const n = Math.max(of, left), gap = Math.max(1, Math.round(h / 9)), pad = Math.max(2, Math.round(h / 6));
   // As they are heard (music/heard.ts `lights`).
   const late = (i: number): number => (left > before ? Math.max(0, i - before) * 38 : Math.max(0, before - 1 - i) * 62);
   return (
     <span {...(label === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": label })} style={{ display: "inline-flex", gap, padding: pad, background: c("ink"), ...style }}>
-      {Array.from({ length: n }, (_, i) => <Pane key={i} h={h} late={late(i)} is={i >= left ? "off" : i >= left - cost ? "going" : "on"} />)}
+      {Array.from({ length: n }, (_, i) => <Chip key={i} h={h} late={late(i)} is={i >= left ? "off" : i >= left - cost ? "going" : "on"} />)}
     </span>
   );
 }
@@ -53,23 +51,26 @@ export const Mark = ({ by, h, is = "on" }: { readonly by: Payer; readonly h: num
   <svg data-mark={is} width={h * 1.08} height={h} viewBox="-3 -2 30 28" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke={c(is === "off" ? "mid" : "ink")} strokeWidth="2.800" strokeLinejoin="round" strokeLinecap="round" style={{ display: "block", flex: "none", background: is === "off" ? "transparent" : c("ice"), outline: `2px ${is === "off" ? "dashed" : "solid"} ${c(is === "going" ? "snow" : is === "off" ? "mid" : "ink")}`, ...(is === "going" ? { transform: "translateY(-3px)" } : {}) }}><path d={SIGN[by]} /></svg>
 );
 /** A card's face as the hand gives it: with what would pay for it now (fight.tsx). */
-export type PaidFace = { readonly paid?: Payer };
+export type PaidFace = { readonly paid?: Payer; /** It stays in the hand from turn to turn. */ readonly pin?: true; /** Why it costs what it does and until when, while it is pointed at. */ readonly why?: readonly string[] };
 
-/** A card's cost: the number and as many lights, dark where the card cannot be played (the shell marks the face; skin.tsx). `paid`: the mark that would go to it hangs under it. */
-export function Cost({ n, paid }: { readonly n: number | string | null; readonly paid?: Payer | undefined }) {
+/** A card's cost: the number and as many tokens, dark where the card cannot be played (the shell marks the face; skin.tsx). `paid`: the mark that would go to it hangs under it. */
+export function Cost({ n, paid, pin }: { readonly n: number | string | null; readonly paid?: Payer | undefined; readonly pin?: true | undefined }) {
   if (n === null) return null;
   const lights = typeof n === "number" ? Math.min(n, 5) : 0;
   return (
     <span className="santa-cost display" style={{ position: "relative", flex: "none", display: "inline-flex", alignItems: "center", gap: 3, height: 27, padding: "0 5px", background: c("ink"), color: n === 0 ? c("snow") : c("light"), fontSize: 25, lineHeight: 1 }}>
       {n}
-      {lights > 0 && <span aria-hidden="true" style={{ display: "grid", gridTemplateRows: "8px 8px", gridAutoFlow: "column", gap: 2 }}>{Array.from({ length: lights }, (_, i) => <i key={i} style={{ width: 6, background: "currentColor", ...(lights === 1 ? { gridRow: "span 2" } : {}) }} />)}</span>}
+      {lights > 0 && <span aria-hidden="true" style={{ display: "grid", gridTemplateRows: "8px 8px", gridAutoFlow: "column", alignItems: "center", gap: 2 }}>{Array.from({ length: lights }, (_, i) => <i key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: "currentColor", ...(lights === 1 ? { gridRow: "span 2" } : {}) }} />)}</span>}
+      {pin === true && <svg role="img" aria-label="stays in your hand" width="12" height="19" viewBox="0 0 12 19" style={{ flex: "none" }}><path d="M2 1H10L9 7L11.500 11H0.500L3 7Z" fill={c("snow")} /><path d="M6 11V19" stroke={c("snow")} strokeWidth="2" /></svg>}
       {paid !== undefined && <span role="img" aria-label="costs 0 now" style={{ position: "absolute", left: 2, top: 30, zIndex: 2 }}><Mark by={paid} h={20} /></span>}
     </span>
   );
 }
 
-/** Turns till the limit is whole again, this one counted, as words. */
-export const wholeIn = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns} turns`);
+/** Across the foot of the card pointed at: why it costs what it does, and until when. Two lines have room there; more go up over the card. */
+export const WhyCost = ({ why }: { readonly why: readonly string[] }) => (
+  <span data-region="why-cost" style={{ position: "absolute", left: 0, right: 0, bottom: 0, minHeight: "100%", boxSizing: "border-box", display: "grid", alignContent: "center", padding: "1px 6px 2px", background: c("shade"), borderTop: `2px solid ${c("ink")}`, color: c("ink"), fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 13, lineHeight: 1.05, letterSpacing: 0, textTransform: "none", textAlign: "center", whiteSpace: "normal" }}>{why.map((w) => <span key={w}>{w}</span>)}</span>
+);
 
 /** The clock: three strokes, the full turn at the top, the middle and the dry one. What is gone of it is dark; the hand only ever goes on. */
 export function Clock({ turn, left, size }: { readonly turn: number; readonly left: number; readonly size: number }) {

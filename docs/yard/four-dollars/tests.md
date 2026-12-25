@@ -93,7 +93,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 
 - **B1.** 4 Dec. With a card laid that calls Big Sal in, the heart showed 3 and the turn took 15; a pitch that closed the case still showed bites. `client/truth/foretold`, `protocol/truth/plan`.
 - **B2.** 3 Dec. Behind the next turn's new signs END TURN lost what was coming ("SHOWN THREATS ONLY"). `client/truth/foretold`.
-- **B3.** 4 to 24 Dec. A card held over somebody said the wrong thing: who comes in though the blow closed the case, a swing struck out that nothing stopped, two men's health falling for a card that hits one. `client/encounter/over-the-box`, `client/truth/held`, `client/truth/foretold`, `protocol/truth/clear`.
+- **B3.** 4 to 24 Dec. A card held over somebody said the wrong thing: who comes in though the blow closed the case, a swing struck out that nothing stopped, two men's health falling for a card that hits one. `client/encounter/over-the-box`, `chips`, `client/truth/held`, `client/truth/foretold`, `protocol/truth/clear`.
 - **B4.** 4, 23 and 25 Dec. The wild under the slots was promised and not given ("Nothing you spent fits a step, so you get a wild"), or counted where it never comes ("5 of 4 for a wild"). `client/truth/foretold`, `client/encounter/wild-row`.
 - **B5.** 24 Dec. The sign for later was not what came: a meter promised three boxes at the Women at the Gate, a grey 14 at Major Farrell was a 29. `client/truth/foretold`.
 - **B6.** 23 and 24 Dec. The number over a man was not his blow: 12 and it took 18, 26 twice with nothing said the turn before, a move he no longer made. `noir/act2-fights`, `noir/act3-fights`, `noir/on-the-case`. C4.
@@ -113,13 +113,13 @@ One line for each kind. Where many tests show one kind, the class test that take
 - **B20.** 23 to 25 Dec. A card that could fill a step stayed dark, or "no step left takes key" stood under a step that asked for keys. `client/encounter/serves`, `clip`.
 - **B21.** 24 Dec. A sign over somebody meant nothing or the wrong thing: a clock for a call that brings nobody, a barred pencil with 0, no sign at all. `client/encounter/chips`.
 - **B22.** 23 Dec. Something stood there that nothing used, or nothing said why: the chain between two cards, a card that says it draws and draws nothing. `client/encounter/pairs`, `stays-here`.
-- **B23.** 24 Dec. Seven of the wiki's answers were true on Regular alone. `game/wiki-questions`, which plays each answer on both, `client/shared/wiki-signs`, `client/shared/wiki-undo`.
+- **B23.** 24 Dec. Seven of the wiki's answers were true on Regular alone. `game/wiki-questions`, which plays each answer on both, `client/shared/wiki-signs`, `client/shared/wiki-undo`. 22 Dec: a rule written anew in the pack took the wiki's pages down. They stand now, and `game/wiki-questions` alone says which rule has lost its title or names another by its number.
 - **B24.** 4 to 24 Dec. A card or a relic did not do what its words say: "Can never be removed" and the hatchet removed it, Block given before anybody swings, "a card you draw" for one that was not drawn, a trigger that read the hand before the one ahead of it had drawn. `noir/by-name` (D1 with it), `noir/witnesses`, `noir/favors`. C3.
 - **B25.** 22 to 24 Dec. A room did something else than its sentence: one goon down closed the fire, the man at the back of the line hit, a turn took 46 of 61 health because his Grit counted in your cards' blows. `noir/lead-jobs`, `noir/act1-fights`, `act2-fights`, `act3-fights`, `noir/answer`, `noir/asks`. C4.
 
 **A press did what was not meant, or nothing**
 
-- **B26.** 22 to 24 Dec. A click through the pictures took an answer or ended the first turn; an answer slid under the hand and was taken; a press on something that stood lit did nothing. `client/shared/aim`.
+- **B26.** 22 to 24 Dec. A click through the pictures took an answer or ended the first turn; an answer slid under the hand and was taken; a press on something that stood lit did nothing. `client/shared/aim`; that the page asks it before a press (`shared/app/App.tsx`) shows in a browser alone.
 - **B27.** 22 to 24 Dec. The neighbour of the card one meant was taken: the hand closed up between press and release, the ones left slid under the second tap. `client/encounter/drag`, `thumb-row`, `hand-room`, `client/run/first-of-two`. C5.
 - **B28.** 23 and 24 Dec. A card let go went somewhere else: where the pointer was and not where the card lay, to another step, into the air at Escape; one stood on the page twice. `client/encounter/places`, `first-step`, `drag`, `scry`. C5.
 - **B29.** 22 Dec. A click on a man opened his panel instead of taking the raised card. `client/encounter/raised-play`.
@@ -186,7 +186,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 - **B66.** 3 to 23 Dec. The game's own ids on the page ("Ashworth_at_the_top", "nell"), "A Usher", a rule's number. `client/truth/foretold` reads every word of every case's page. C11.
 - **B67.** 12 to 24 Dec. A name led nowhere: four black tiles after a lost run, two faces on the map, a fight the wiki did not know, a casebook that opened on a log. `client/run/over-tiles`, `names-lead`, `casebook`, `client/shared/wiki`.
 - **B68.** 22 and 23 Dec. A case ended with no word and no picture; what the torn letter said was never told; Strand said the same line twice; money lent to Rosa was never spoken of again; "All your health back" at 70 of 70; an answer to a caller that brought nothing in half the runs. `client/run/telling`, `found`, `witnesses`, `noir/callers`, `client/run/hindsight`, `client/run/kit`.
-- **B69.** 5 to 24 Dec. A clock ticked at every turn, rain in a dry office, the fall heard before the man lay there, five cards as one sound. `client/audio/heard`.
+- **B69.** 3 to 24 Dec. A card laid to be spent made no sound, nor one taken back. A clock ticked at every turn, rain in a dry office, the fall heard before the man lay there, five cards as one sound. `client/audio/heard`.
 
 
 ## 4. What stays whatever else goes
@@ -288,6 +288,19 @@ Measured on 25 December 2026, 07:31 to 07:56, at 8ee0535179, on one worker of ei
 The rules' half after the cleaning, 25 December, 16:40, on the same worker, idle when it began: `noir/` 41 files, 4,158 lines, `game/` 5 files, 930 lines, 527 tests together, 67 seconds, 53 of them `game/run-plan` alone (laying the plan out plays some hundred boards, which is the wiki's own work). Beside them stand 2,500 lines of `game/questions/`, one played proof for each answer the wiki gives (B23).
 
 The page's half after the cleaning, 25 December, 17:38, on a worker that stood idle, six files at a time: `client/` 139 files, 729 tests, 10,986 lines, 58 seconds, none red. 1,050 lines of helpers stand beside them. Twelve files took five seconds or more. Five of these (`run/corner`, `run/page-keys`, `run/holds-say`, `run/first-of-two`, `run/on-offer`) wait for the same recorded pages, which the first of them makes in about 19 seconds; `shared/controls` presses every control of every page and takes 26.
+
+The whole after the cleaning, 25 December, 19:33, at c3451f3979, on a worker that stood idle, six files at a time, none red:
+
+| | Files | Tests as run | Lines |
+|---|---|---|---|
+| `packages/client/test` | 139 | 739 | 11,122 |
+| `packages/content-noir/test` | 41 | 307 | 4,158 |
+| `games/four-dollars/test` | 5 | 221 | 936 |
+| **All** | **185** | **1,267** | **16,216** |
+
+It took 1.9 minutes. A worker whose cores were half as fast took 2.4, and 3.8 to 4.3 with two files at a time.
+
+Then faults of section 3, rulings and promises were put back one at a time, each as it was, and the suite was run on each. What stayed green had one of two reasons: its test had gone in the cleaning, or the test asked a small function and never the place that uses it. Each has a test again but one, B26: whether the page asks `shared/ui/aim.ts` before a press shows in a browser alone. So a test of a fault goes through the page or the engine as the player met it, or it holds the function and not the fault.
 
 Its browser specs were counted in none of this. They were 53 files with 10,845 lines, and are 16 with 2,098. What went is asked of every page by the page's own round (`loops/page-run.ts`, `loops/resize.ts`), or shown without a browser by the tests above. What stays needs a browser to be seen:
 

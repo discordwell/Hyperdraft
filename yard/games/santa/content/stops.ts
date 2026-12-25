@@ -1,0 +1,53 @@
+// What the map says of a stop: what stands there, what it pays, who sleeps there and what they give. The page only draws it.
+
+import type { Developer } from "./developers.ts";
+import { HAND, LIMIT } from "./night.ts";
+
+/** What stands at a stop, by what the chassis does there. */
+export type Place = "house" | "hard" | "boss" | "rest" | "shop" | "event" | "study";
+export const HOMES: readonly Place[] = ["house", "hard", "boss"];
+
+export type StopFacts = {
+  readonly place: Place;
+  /** The kind's word, the stop's own name where it has one, and what the chassis says it pays and does. */
+  readonly word: string; readonly name: string | undefined; readonly pays: string; readonly line: string;
+  readonly been: "taken" | "passed" | undefined;
+  /** Who sleeps there, whether they got a present, and whether Krampus was in there after you. */
+  readonly who: Developer | null; readonly lit: boolean; readonly krampus: boolean;
+  /** Where the one way on from it leads, if there is only one. */
+  readonly only: string | null;
+};
+
+// (the owner, 2026-12-25: "the elite ones can be 2-story 'hacker houses' and the normal fights one story houses") How high a house is says how hard its fight is.
+const FIGHT: Readonly<Partial<Record<Place, string>>> = { house: "One floor: a fight", hard: "Two floors: a hard fight", boss: "The act's last fight" };
+
+/** What one is told of a stop: what it is and what it pays; of a house also who sleeps there, what they did, what they give for a present. */
+export function stopTold(s: StopFacts): { readonly title: string; readonly line: string } {
+  const { who, place } = s, home = HOMES.includes(place), nobody = home && place !== "boss" && who === null ? "Nobody is here." : "";
+  if (s.been === "passed") return { title: who?.name ?? s.name ?? s.word, line: who === null ? nobody || "You went another way." : "You went another way. Nobody came by here." };
+  if (s.been === "taken" && who !== null) return { title: who.name, line: `${who.did} ${s.lit ? "Got a reset." : !s.krampus ? "You left nothing here." : "You left nothing here, and then Krampus came."}` };
+  // What an act's last house has in its drawer is one more reindeer.
+  const pays = (place === "boss" ? s.pays.replace("an artifact", "a reindeer") : s.pays).replace(/^heal (\d+) at most/, "$1 health back at most").replace(/make (\d+ cards?) better/, "improve $1");
+  const what = pays === "" ? "" : home ? `${FIGHT[place]} for ${pays}.` : `${pays[0]!.toUpperCase()}${pays.slice(1).replace(/\.$/, "")}.`;
+  // Whose house it is stands first, and what is won there before what a present brings.
+  const lines = [s.name !== undefined && who !== null ? `${who.name}.` : "", who === null ? nobody : who.did, s.been === undefined ? what : "", who === null ? s.line : `For a present you get this: ${who.gets}`, s.been !== undefined || s.only === null ? "" : `Only one way leads on from here, to ${s.only}.`];
+  return { title: s.name ?? who?.name ?? s.word, line: lines.filter((x) => x !== "").join(" ") };
+}
+
+type Brings = readonly ("list" | "basket" | "chain")[];
+/** What Krampus brings to the last fight, in the order he takes it up, as things stand now (krampus.ts `brought`, foes.ts): `left` desks without a present, `gave` with one. */
+export function krampusTold({ brings, left, gave }: { readonly brings: Brings; readonly left: number; readonly gave: number }): string {
+  const does: Readonly<Record<Brings[number], string>> = {
+    basket: left === 0 ? "his basket. It is empty so far: you gave everybody a present." : `his basket. It holds 1 token for ${left === 1 ? "the one" : `each of the ${left}`} you gave no present. He hits for 2 more${left === 1 ? "" : " for each"}, until you knock it out.`,
+    list: "his list. He puts cards from your hand on it, and those cost double.",
+    chain: "his chain. Each link takes 1 token from the next clock reset. It has 1 at the start, and he adds more every turn.",
+  };
+  const his = brings.map((b, i) => `${i === 0 ? "To the last fight he brings" : i === 1 ? "When his first bar of health is empty, he takes up" : "And after that,"} ${does[b]}`);
+  return ["He goes into every house you have been in.", ...his, gave === 0 ? "" : gave === 1 ? "The present you gave away is back in your sack there." : `The ${gave} presents you gave away are back in your sack there.`].filter((x) => x !== "").join(" ");
+}
+
+/** The sack as it is on the map. */
+export const sackTold = (n: number): { readonly title: string; readonly line: string } => ({ title: n === 0 ? "The sack is empty" : n === 1 ? "1 present left" : `${n} presents left`, line: n === 0 ? "The next act begins with a full one." : `Open one in a fight, and you have ${LIMIT} tokens and ${HAND} new cards. Or give it away after a fight.` });
+
+/** The two doors of an office: some health back, or a card made better. (the owner, 2026-12-25: "you can take some time back (heal) or catch up on your backlog (upgrade)") */
+export const OFFICE = { rest: "Take some time back", study: "Catch up on your backlog" } as const;

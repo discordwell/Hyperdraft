@@ -146,7 +146,7 @@ const within = (x: number): number => Math.max(share(ENDS.least), Math.min(share
 export type Pressed = "cage" | "him";
 
 /** Moves the line of `box` by what is done on `hold`, the part of the page he may be reached in. */
-export function takeLine(box: HTMLElement, hold: HTMLElement, still: boolean, onPress: (what: Pressed) => void): () => void {
+function takeLine(box: HTMLElement, hold: HTMLElement, still: boolean, onPress: (what: Pressed) => void): () => void {
   let x = share(REST), v = 0, to = x, home = x, pull: number = PULL.home;
   let swing = 0, swings = 0, looks = 0, looksTo = 0;
   let mode: "free" | "near" | "held" = "free";

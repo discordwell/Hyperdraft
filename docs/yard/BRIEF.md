@@ -6143,3 +6143,182 @@ the private copy of his words and in no file of this repository.)
   card better. Skylights stay.
 - The rooms one fights in follow the houses.
 - The two likenesses are those of a cartoon: hair, glasses, clothes, manner. No name, no firm, nothing private.
+
+### 5.176 Santa Claude: curb the cards that move cards, do not harden the houses (2026-12-25)
+
+> I think that it's less about making them harder and more about curbing the power
+
+> your deck manipulation tech is just too strong and I mean the fact that the agents are not picking. That is a failure of the agent harness. keep: the context is good
+
+> Although I do like that it did not just work straight up with "rewrite it from scratch."
+
+> Poison is not very good unless you have a poison build and I did not see a lot of fault build. [...] Would be nice to have the vendors offer artifacts as well.
+
+> You can mark it if you have an idea of how good each card is and you're drawing your more valuable cards every turn it increases value. I do like Krampus stealing your cards. It feels like the right kind of frustrating for a final boss
+
+> You also might want to check to make sure that all of the artifacts work correctly.
+
+> he's just this huge sack of HP. Compared to other enemies.
+
+- Acts 2 and 3 stay as hard as they are. Memoize, Cherry-Pick and Merge Everything ("the snowball one", as we
+  read it) get weaker. Keep the Context stays, and so does Memoize refusing Rewrite It from Scratch.
+- Krampus keeps taking cards and loses health.
+- Faults become a way of building, with cards and artifacts of their own.
+- The vending machines sell artifacts.
+- Every artifact and every change of a cost is held against its own sentence by running the rules.
+- The strongest test player learns two things, for every game: what a card is worth that makes other cards
+  better, and what a thin deck is worth. A card it never takes although it is often offered gets a run of
+  decks that are made to take it.
+
+### 5.177 Santa Claude: plain light, his words for the first page, words a human understands, keywords (2026-12-25)
+
+> Okay I like the new redesign. I do think that agents do too much with light. And he's kind of glowing, the present is glowing, he has a headlamp.
+
+(Santa Claude shall simply look like the one it calls to mind, dressed as Santa Claus; Krampus is liked, "except he has one black foot one light foot".)
+
+> the balance fix is probably in making card manipulation slightly weaker. also [...] the present card that resets your present for 2 is absolutely broken because you can use a present anytime to completely refill your account limit and then you spend 2. Essentially every time you get that card, it's just up to a free 8 energy.
+
+> Santa, the description: this is a bit of agent slop. "Santa Claude" "You are santa claude and you are delivering resets to all the good developers" you don't need to say Santa Claude twice. The title can be Santa Claude, then the description "It's new model day, and you need to deliver account resets to all the good developers!" Naughty list should be "Stochastic parrots," "Slop Text," and "Krampus!"
+
+> It'll write cards and I will just have no idea what they do when they're complex. Some of the more difficult abilities also tend to slop a bit because it does this thing where it's trying to describe everything but also be concise. I'm not sure how to do that but it's worth looking over the wiki. Basically it should make sense to a human. This is where keywords are useful because they let you compress complexity. I'm not saying now you do want to limit your number of keywords and you do want keywords around key mechanics.
+>
+> Each keyword should be explained carefully in the wiki. You should be able to explain a keyword without referencing other keywords.
+
+> if Kramupus is tough then we need more damage scaling options!
+
+- **All games, pictures:** ordinary light. Nothing glows, shines or throws a beam because it matters. A lamp is in a
+  picture only where the scene has one.
+- **All games, words:** a card says what happens, in the order it happens. If that takes three sentences, the card
+  is too complicated and gets simpler. A few keywords, only for the key mechanics of the game. The wiki explains
+  each one carefully, and without any other keyword.
+- **A long last fight** needs several ways to grow damage in the card pool.
+- **Santa Claude:** the first page word for word as above; no headlamp; card manipulation one notch weaker, not
+  more; Get a Refund makes no limit out of nothing.
+
+### 5.178 Santa Claude: streets one can read, a snowman before every hard house, the Basket, the last present (2026-12-25)
+
+> okay maps are better but marking a house clicks it, 2 story hards need to have a distinguishing feature (IMO a snowman in front of every Elite would make for a good visual signal; you don't have to say it but players can see quickly.)
+>
+> the roads are confusing and a bit too small; I really have to mouse over to see where I can reach (this is a good feature and should be in the overall harness which I think it is). So that mitigates it but we need to make it visually much more clear which houses go to which ones while not losing the "this actually looks like a town and not a random assortment of fights"
+>
+> also when I click on a house to mark it it puts a white box around it.
+
+> when you take the present from the act boss, does it count as the current act's present or the next act? it should count as the current act
+
+> If Krampus' basket isn't supposed to be damaged then it should be hittable but only show the HP that it needs to knock something out!
+
+- **All games, maps:** which stop leads to which is seen without pointing at anything. Pointing at a stop shows the
+  way there and all that can still be reached from it: a part of the shared map, not of one game. Marking a stop
+  never goes in, and a mark is a thing of the game's world, never a box.
+- **Santa Claude:** the streets are the ways, and there are no others. A snowman stands before every hard house; no
+  word explains him. The present left at an act's last house comes out of that act's sack.
+- **The Basket** has 6 health and no more: when they are gone the top thing falls out and it has 6 again.
+
+### 5.179 Santa Claude: skipped turns, big hits, what lies in plain sight (2026-12-25)
+
+> an artifact that skips a foe's turn is already really powerful! anything that skips enemy turns is really good by default!
+
+> weaker resets become brutal unless you have Sonnet reindeer
+
+> and I don't understand Squash--deal 8 damage and "your later attacks join it"
+
+> are there synergies here? something that wants big combo damage?
+
+- **All games:** whatever takes a foe's turn away is rare or used up, once a fight, and it costs.
+- **A card in the middle of a combo** (Squash gathers all hits into one) needs its two ends: something that makes the
+  one hit larger, and something that wants a large one.
+- **What decides a fight is found by somebody who points at nothing.** In Santa Claude's last fight the presents
+  given away come back, but as small houses in the landscape; they go into the sack, where a present is all night.
+- More than one answer to resets that shrink.
+
+### 5.180 Santa Claude: Fan Out sends subagents (2026-12-25)
+
+> Fan Out really should be treated as subagents for subagent dekcs :)
+
+- Whoever Fan Out sends is a subagent in everything a card or an artifact says of subagents, also where it makes
+  them stronger.
+- **All games:** a word means the same on every card. What one card says of a kind of thing holds for all that are
+  that thing, however they came about.
+
+### 5.181 Santa Claude: presents stay given, no "light of", more names (2026-12-25)
+
+> anyhow, there is one minor thing I'd like you to correct. If you get your presents back at the end it becomes *way* too powerful! I don't really like the "light of X developer" framing! And can we have a few more american and european names in addition to the world ones! Some asian ones as well! Though I do like that Santa is global :)
+
+- A present given away does not come back in the last fight. Everybody who got one sends one token, once, as it
+  opens. Krampus is measured anew with it.
+- No text speaks of a developer's light or window. A developer has got a present or has not.
+- About ten more developers, American, European and Asian, beside the twenty-four there are. None goes.
+
+### 5.182 Santa Claude: Opus whole, the hand in one's own order, a place for the card one keeps (2026-12-25)
+
+> opus at half strength? IDK; you already don't get double powers from Opus. He's powerful in the right situation. Fable is solid in theory; I tend not to use him because I don't want to manage card hoarding. It would be good if you could reorder the cards in your hand / there were a place to the side of your hand you could drag the fable card to.
+
+> It's a gameplay trailer so we should see a few big moments :)
+
+> Yes! Put it up with the other Hyperdraft games and give me a direct link.
+
+- Opus' second time is whole again.
+- **All games:** the cards of a hand can be put in another order by dragging one along the hand. The order stays.
+- **All games:** what lets one keep a card has a place beside the hand, and the card is dragged there, at any moment of
+  the turn. END TURN then asks nothing.
+- Santa Claude is on the public site.
+- A trailer of a game shows a few big moments from the hand to the blow, not only quick cuts.
+
+### 5.183 Santa Claude: the map shows what each present gives (2026-12-25)
+
+> also on the map there should be a toggle to show which presents do what, help me plan out my route
+
+- A button on the map lays beside every house what a present there gives, all at once. It stays on until it is
+  switched off.
+- **All games:** where a choice on the way depends on what a stop gives, the map can show it at every stop at once.
+
+### 5.184 Santa Claude: enemies attack more and block less (2026-12-25)
+
+> IMO enemies should be attacking more and blocking less, though that will make them tougher... maybe it's fine for early game?
+
+- In Act 1 only half of what the ordinary enemies do with their turns is an attack, in Act 2 and 3 nearly all of it.
+  Block turns there become attacks; the act may get a little tougher by it.
+- **All games:** Block on an enemy makes a fight longer and nothing else, unless it is a thing one plays around.
+
+### 5.185 Santa Claude: the Watchdog (2026-12-25)
+
+> wolf is a bit too weak unless he's paired with someone else. Maybe he hits like a truck but every time you use it it takes another card--that would be more balanced than once every reset!
+
+- The Watchdog bites hard on every turn it is not fed. Each feeding costs one card more than the last, not each reset.
+- **All games:** a way out of a blow that gets dearer with each use is better than one that gets dearer by the clock.
+
+### 5.186 Santa Claude: Get a Refund (2026-12-25)
+
+> get a refund: it shouldn't send you to 0 tokens it should simply say "your tokens don't refill at the next reset"
+
+- The tokens one has left stay; the next reset adds none.
+
+### 5.187 Santa Claude: Set an Alarm by its Claude name (2026-12-25)
+
+> what's the Claude way of triggering something at a particular time? we cna rename set an alarm
+
+- In Claude Code it is `/schedule`. The card is called Schedule a Task; Reschedule, which would sound like it, Put It Off.
+
+### 5.188 Santa Claude: cards for /goal (2026-12-25)
+
+> Very nice! Yes that's correct. There's some cards that would do well with a /goal reference as well!
+
+- Delegate is called Set a Goal. A new card, Until It's Done, does what `/goal` does: a subagent goes back to one foe
+  every turn until it is dead.
+- Where a card's name comes from Claude Code, its page in the wiki says which command it is.
+
+### 5.189 Santa Claude: what follows an act's boss (2026-12-25)
+
+> also with the present issue--you really should pick the card, then the present, then the act rollover (you pick your reindeer at the start of the new act)! A minor thing
+
+- After a boss: the card, the present, then the new act, and in it, first of all, the reindeer.
+- **All games:** an act is finished before anything of the next is seen or chosen.
+
+### 5.190 Santa Claude: the Rubber Stamp (2026-12-25)
+
+> and I've avoided "take all three or none at all" it should be for next 4 fights and you can choose any number of cards!
+
+> so you can choose 0, 1, 2, 3, or 4 if you have that relic
+
+- For the next 4 fights one takes any number of the cards that are offered.
+- **All games:** "all of them or none" on cards is a gift nobody takes. What gives more cards lets one choose which.
