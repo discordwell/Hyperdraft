@@ -71,7 +71,7 @@ const show = {
 };
 
 /** How much of his rig's size the Beast is drawn at in a fight, and how far in from where he stands, in his heights; `struck`: how much further in as a blow leans him back, or it would lean his head out of the window. */
-const IN_A_FIGHT = { size: 0.93, right: 0.165, struck: 0.1 };
+export const IN_A_FIGHT = { size: 0.93, right: 0.165, struck: 0.1 };
 
 /**
  * The Beast as a fight draws him: a little smaller, further in, and his raised hand by his head. Regression (seen on the

@@ -216,7 +216,7 @@ const without = (x: number, y: number, w: number, h: number): CSSProperties => (
 /** His own cell over him where he stands at the first cage, `most` px to the right and `floor` px down at most, with the lock the Site speaks of and he asks about (asked for so, 2026-12-23). `place`: the backdrop of the room he stands in. */
 function LockedUp(props: { readonly place: string; readonly x: number; readonly y: number; readonly tall: number; readonly most: number; readonly floor: number }) {
   const { tall } = props, side = CELL.side * tall, lock = tall * 0.17;
-  const there = useSyncExternalStore(onBody, () => bodyNow() !== null);
+  const there = useSyncExternalStore(onBody, () => bodyNow() !== null, () => false);
   const bars = CELL.bars.map((b) => Math.min(props.x + b * tall, props.most - side - 2));
   const left = bars[0]! - side, w = bars.at(-1)! + side - left, h = CELL.tall * tall;
   const own = useRef<HTMLDivElement>(null), store = useStore();

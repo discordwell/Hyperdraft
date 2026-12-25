@@ -568,8 +568,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     toward(from, fresh);
     for (const key of ['up', 'squash', 'roll', 'pitch'] as const) spot[key] = mix(mix(spot[key], 0, rested), left[key], fresh);
     carry(spot);
-    const gone_ = let_go || (row.lets ?? motion.lets) !== undefined && t >= .5, takes = takesAt(t, waits || motion.lies === true ? 0 : o, !gone_);
-    const has: Has = { name: gone_ ? undefined : row.hand, grip: motion.grip, much: man === null ? out(.02, .14, t) * (1 - over(.62, .82, waits || motion.lies === true ? 0 : o)) : takes.has || takes.behind > 0 ? 1 : 0, behind: gone_ ? 0 : takes.behind };
+    const released = let_go || (row.lets ?? motion.lets) !== undefined && t >= .5, takes = takesAt(t, waits || motion.lies === true ? 0 : o, !released);
+    const has: Has = { name: released ? undefined : row.hand, grip: motion.grip, much: man === null ? out(.02, .14, t) * (1 - over(.62, .82, waits || motion.lies === true ? 0 : o)) : takes.has || takes.behind > 0 ? 1 : 0, behind: released ? 0 : takes.behind };
     mans(time, spot, place.face, has, { motion: row.motion, at: t }, act);
     hold(act, t, o, s, place, motion, row, room);
   }
