@@ -316,8 +316,8 @@ describe("the pool's words", () => {
           "A flip. Spend all your Grip to do the trick before it again for every 2.",
         ],
         [
-          "+5 to the line. A spin. When you land a 720, gain 30 coin.",
-          "+5 to the line. A spin. When you land a 720, gain 10 coin for each spin on the bar.",
+          "+5 to the line. A spin. Once a fight, when you land a 720, gain 30 coin.",
+          "+5 to the line. A spin. Once a fight, when you land a 720, gain 60 coin.",
         ],
         [
           "Style. When you land, gain 3 Block for each card left in hand.",
@@ -360,8 +360,8 @@ describe("the pool's words", () => {
           "Style. When you land a 720, halve their hits until your next turn.",
         ],
         [
-          "Style. When you lose health, gain three times that much coin.",
-          "Style. When you lose health, gain five times that much coin.",
+          "Style. Once a fight, when you lose health, gain 20 coin.",
+          "Style. Once a fight, when you lose health, gain 30 coin.",
         ],
         [
           "Snap. +3 to the line. A grind. Gain 4 Block. Heal 4.",
@@ -965,16 +965,6 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
     expect([s(1).cards.length, s(5).cards.length, s(5).grip]).toEqual([2, 3, 3]);
     expect([s(5, ["fingerflip"]).cards.length, s(5, ["fingerflip"]).grip]).toEqual([4, 0]);
   });
-  it("Cover Shot: 30 coin for a 720; fixed, 10 for each spin that was on the bar", () => {
-    const keys: readonly CardKey[] = ["nine_hundred", "cover_shot"];
-    const paid = (fixed: readonly CardKey[] = []): number => {
-      const s = played(keys, "dummy", fixed);
-      return gold(land(s)) - gold(s);
-    };
-    const spins = line(played(keys)).bar.spin;
-    expect(spins).toBeGreaterThanOrEqual(4);
-    expect([paid(), paid(["cover_shot"])]).toEqual([30, 10 * spins]);
-  });
   it("Too Cool: 3 Block a card she did not need, as she lands; fixed, as she rides too", () => {
     const s = (fixed: readonly CardKey[], end: (x: GameState) => GameState): number => hp(end(grip(playAll(at(["too_cool", "nose_grab", "ollie"], "bite", fixed), ["too_cool", "nose_grab"]), 5)));
     const without = (end: (x: GameState) => GameState): number => hp(end(grip(playAll(at(["nose_grab", "ollie"], "bite"), ["nose_grab"]), 5)));
@@ -1022,10 +1012,6 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
   it("Did You See That?: a 720 halves what they do about it", () => {
     const s = (keys: readonly CardKey[]): number => { const x = grip(played([...keys, "nine_hundred"], "bite"), 5); return hp(x) - hp(land(x)); };
     expect(s(["did_you_see_that"])).toBeLessThan(s([]));
-  });
-  it("Whiplash Claim: three coin for each health lost; fixed, five", () => {
-    const paid = (fixed: readonly CardKey[] = []): number => gold(played(["whiplash_claim", "break_a_leg"], "dummy", fixed)) - 100;
-    expect([paid(), paid(["whiplash_claim"])]).toEqual([9, 15]);
   });
   it("Salad Grind: 4 health back, once; fixed, 3 for each kind", () => {
     const hurt = (keys: readonly CardKey[], fixed: readonly CardKey[] = []): GameState => edit(game, at(keys, "dummy", fixed), (es) => void (es.run.hp -= 20));

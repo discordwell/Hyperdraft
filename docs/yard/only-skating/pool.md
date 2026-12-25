@@ -99,7 +99,7 @@ Rows of `mechanics/line/effects.ts`. `stays` takes the place of Kinetic's `keepS
 
 Core already has the rest: `exhaustFromHand` for Sweep the Spot, `addCard` for Do a Kickflip!, `heal` for Salad Grind, and the debt's `call` for The More the Merrier. Two are the line's own. Core's Pebble never leaves the deck, so Nightmare Flip's (`pebble`) is made for the fight. Not Yet pays as each card is picked (`later`, on core's `handChoice`).
 
-A clause that counts the bar at a landing counts the bar that was landed, so a fixed Cover Shot is paid for its 720.
+A clause that counts the bar at a landing counts the bar that was landed. What a card does once a fight (Cover Shot, Whiplash Claim, One of These Days) is once for that card, wherever it lies: in her hand it is faint from then on, and so is a Style in play.
 
 ## The cards
 
@@ -204,7 +204,7 @@ The last three tables went in as one landing.
 | **Steeze** | flip | uncommon | Style, 1 | Each Style in play adds 1 to the multiplier. | adds 2 | A reason for the third Style. | `styleTimes` |
 | **Encore** | flip | rare | 1, a flip, +2 | Do the trick before it again for each Style you have in play. | costs 1 | What all those Styles were for. | `styles` |
 | **Fingerflip** | flip | uncommon | 0, a flip, +0 | Spend 2 Grip to do the trick before it again. | Spend all your Grip, again for every 2. | Grip buys a second go. |  |
-| **Cover Shot** | spin | uncommon | 1, a spin, +5 | When you land a 720, gain 30 coin. | 10 coin for each spin on the bar | A small quest that pays. | `coin` |
+| **Cover Shot** | spin | uncommon | 1, a spin, +5 | Once a fight, when you land a 720, gain 30 coin. | 60 coin | A small quest that pays. | `coin` |
 | **Too Cool** | none | common | Style, 1 | When you land, gain 3 Block for each card left in your hand. | when you land or ride on | The cards she did not need keep her safe. | `inHand` |
 | **All In** | none | common | 0, joins no line | +5 to the line for each symbol on the bar, and empty the bar. | 7 points | Points never decay. It wants another turn. |  |
 
@@ -225,7 +225,7 @@ The last three tables went in as one landing.
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
 | **Did You See That?** | spin | uncommon | Style, 1 | When you land a 720, halve what every foe deals until your next turn. | costs 0 | Spin's own shield. |  |
-| **Whiplash Claim** | none | uncommon | Style, 1 | When you lose health, gain three times that much coin. | five times | Somebody is paying for this. | `coin` |
+| **Whiplash Claim** | none | uncommon | Style, 1 | Once a fight, when you lose health, gain 20 coin. | 30 coin | Somebody is paying for this. | `coin` |
 | **Big Spender** | none | uncommon | Style, 1 | When you spend coin, +1 to the line for each. | 2 for each | What a drink costs is points now, and the last bet is the whole line. | `paid` |
 | **Salad Grind** | grind | uncommon | 1, a grind, +3, Block 4, Snap | Heal 4 health. | 3 health for each kind on the bar | The one card that mends. Salad is good for you. |  |
 | **Bluntslide** | grind | uncommon | 1, a grind, +2, Block 3 | Gain Block equal to the points of the trick before it. | twice the points | A flip's points become a wall. |  |

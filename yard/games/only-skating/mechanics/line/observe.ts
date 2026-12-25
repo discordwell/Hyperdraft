@@ -567,7 +567,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   if (pit !== undefined) words.push(`Every foe takes ${pit.n}.`);
   const offLine = c.heard.filter((h) => h.ev === LINE_EV.crumpled).reduce((n, h) => n + h.n, 0);
   if (offLine > 0) words.push(`Their hits take ${offLine} ${offLine === 1 ? "point" : "points"} off your line.`);
-  const better = (after.learned ?? []).filter((uid) => s.learned?.includes(uid) !== true).map((uid) => ({ uid, n: (after.notches[uid] ?? 0) - (s.notches[uid] ?? 0) }));
+  const better = (after.learned ?? []).filter((uid) => s.learned?.includes(uid) !== true).map((uid) => ({ uid, n: (after.notches[uid] ?? 0) - (s.notches[uid] ?? 0) })).filter((x) => x.n > 0);
   for (const x of better) words.push(`${cardName(es, x.uid)} has ${x.n} more points for good.`);
   words.push(...stampWords(rides.es, rides.s));
   if (tricks > 0) words.push(`Your tricks spend ${tricks} Grip.`);
@@ -647,6 +647,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     stamps: es.enc.turn !== 1 || !holds(es, "stamp_of_approval") ? null : { most: lineTuning(es.game).parts.stampCards, last: made === null ? null : cardName(es, made.last), firsts: (made?.firsts ?? []).map((uid) => ({ uid: uid as number, name: cardName(es, uid) })) },
     owes: holds(es, "crossed_ledger") ? (s.owes ?? []) : [],
     once: onceOff(es, s),
+    onceDone: s.learned ?? [],
   };
   return view as unknown as Json;
 }

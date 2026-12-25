@@ -561,7 +561,7 @@ export type LineState = {
   notches: Notches;
   /** The points a card has more for this fight alone (From the Top); absent, none has. */
   honed?: Notches;
-  /** The cards that have got better by a fall in this fight, each once, by uid (One of These Days); absent, none has. */
+  /** The cards that have done what they do once a fight, by uid (`line/effects.ts` IFS `once`: One of These Days, Cover Shot, Whiplash Claim); absent, none has. */
   learned?: readonly number[];
   /**
    * What gets past her Block takes points off her line before it takes health off her (Crumple Zone): 1, or 2 where it is
@@ -995,6 +995,8 @@ export type LineView = {
   readonly skipped: Readonly<Record<string, string>>;
   /** What of the words of each card of her hand would not happen, were it played now, by uid (`line/effects.ts` `idleIn`). */
   readonly idle: Readonly<Record<string, readonly Idle[]>>;
+  /** The cards of hers, wherever they lie, that have done what they do once a fight, by uid. */
+  readonly onceDone: readonly number[];
   /** The golden hand (`line/hand.ts`): the tricks the line has for it, and how many it asks for in this run. */
   readonly hand: { readonly has: number; readonly asks: number };
   /** What the Management's foes standing now do to her (`line/habits.ts`). */

@@ -246,8 +246,8 @@ describe("a turn that lands itself, or buys back what it pays", () => {
     expect(line(all.at(-1)!).landings).toBe(3);
     expect(steps(all.map((s) => start.run.hp - s.run.hp))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
   });
-  it("has Bail Money pay once a turn: with Whiplash Claim the health she paid bought her more than that", () => {
-    let [s, primos] = [edit(game, under(at(["primo", "whiplash_claim"], ["whiplash_claim"], ["bail_money"]), "whiplash_claim"), (es) => void Object.assign(es.run, { hp: 70, gold: 0 })), 0];
+  it("has Bail Money pay once a turn, whatever coin she has: she bought back all that Primo asked", () => {
+    let [s, primos] = [edit(game, tall(at(["primo"], [], ["bail_money"])), (es) => void Object.assign(es.run, { hp: 70, gold: 9000 })), 0];
     for (; s.screen.screen === "encounter" && s.run.hp > 0 && primos < 30; primos++) s = again(s, "primo");
     expect(primos).toBe(18);
   });

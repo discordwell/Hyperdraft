@@ -310,7 +310,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Gazelle Flip | gives | −1 a play → +0.5 a play | Costs 1 less for each kind on the bar. → Costs 1 less for each symbol on the bar. | 4 energy | uncommon; Act 1, any reward |
 | Impossible | gives | +1 a play → +2 a play | Costs 1 less for each trick in the line. | 4 energy → 3 energy | rare; Act 1, any reward |
 | Did You See That? | denies → gives, denies | −2 a fight, −0.7 of theirs → −1 a fight, −0.7 of theirs | When you land a 720, halve their hits until your next turn. → Costs nothing. When you land a 720, halve their hits until your next turn. | 1 energy → 0 energy | uncommon; Act 1, any reward |
-| Whiplash Claim | saves | −2 a fight | When you lose health, gain three times that much coin. → When you lose health, gain five times that much coin. | 1 energy | uncommon; Act 1, any reward |
+| Whiplash Claim | saves | −2 a fight | Once a fight, when you lose health, gain 20 coin. → Once a fight, when you lose health, gain 30 coin. | 1 energy | uncommon; Act 1, any reward |
 | Big Spender | size only | −2 a fight |  | 1 energy | uncommon; Act 1, any reward |
 | Salad Grind | size only | 0 a play |  | 1 energy, Snap | uncommon; Act 1, any reward |
 | Bluntslide | size only | 0 a play |  | 1 energy | uncommon; Act 1, any reward |
