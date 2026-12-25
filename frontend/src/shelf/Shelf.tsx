@@ -176,7 +176,7 @@ function CardGames({ linked = false }: { linked?: boolean }) {
       </div>
       <div ref={row} className={moves ? 'shelf-small shelf-row' : 'shelf-small'} style={moves ? undefined : columns(games.length)} onScroll={moves ? look : undefined}>
         {games.map((g) => (
-          <article key={g.id} className="shelf-box" data-testid={`shelf-${g.id}`}>
+          <article key={g.id} className="shelf-box" data-game={g.id} data-testid={`shelf-${g.id}`}>
             <Link className="shelf-picture" to={doorOf(g.id)} aria-label={`${g.name}: decks and rules`}><Picture id={g.id} name={g.name} faces={g.faces} /><YourRecord game={g.id} few /></Link>
             <Fresh id={g.id} news={g.news} />
             <div className="shelf-words">

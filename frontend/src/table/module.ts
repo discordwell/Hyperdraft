@@ -150,10 +150,14 @@ export interface GameModule<B extends Board = Board> {
   seasoned?: { kinds: readonly string[]; are: string };
 
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. `going`: a match has been asked for and is on its way. `picks`: the decks lie there to be picked, and not only a `DoorTop`. `decks`: all there are to pick, for a door where they stand in the picture itself. */
-  Picture?: ComponentType<{ you: string; foe: string; going?: boolean; picks?: boolean; decks?: Deck[] }>;
+  Picture?: ComponentType<{ you: string; foe: string; going?: boolean; picks?: boolean; decks?: Deck[]; ahead?: boolean }>;
   /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
    * picture and not into the ground. Whoever pressed waits for it: end it yourself when it takes long. */
   paints?: () => Promise<unknown>;
+  /** What that picture needs hangs on where the things of the page stand, and workers paint it: while the game's box on the shelf is pointed at, or a finger
+   * is on it, the door is put up once where nobody sees it (rehearse.tsx), and its `Picture` is told `ahead`. It then asks for what it will need, shows
+   * nothing, and has `data-paints` on it until all of that is painted and kept. */
+  rehearses?: true;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
   /** What stands large for the deck that is chosen, one component for as long as the door is open: a new `deck` was just chosen. `shown` is the one
