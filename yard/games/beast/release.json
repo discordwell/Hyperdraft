@@ -1,14 +1,14 @@
 {
- "commit": "1493d099c50fee31959e739211086fb4d5afe881",
+ "commit": "d2da24690f5889af0727f48db85d39df88228692",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-25T06:38:49Z",
+ "moved": "2026-12-25T06:42:26Z",
  "news": {
-  "said": "The first ten minutes, mended",
-  "at": "2026-12-25T06:38:49Z"
+  "said": "Most of what is loose is an SCP now: 74, 81 and 89 of 100 in the three acts, eighteen trophies are SCPs, and the lockers are electronic: what you leave behind gets its bars.",
+  "at": "2026-12-25T06:42:26Z"
  }
 }
