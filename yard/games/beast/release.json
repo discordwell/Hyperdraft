@@ -1,14 +1,14 @@
 {
- "commit": "b7b39a8c928d2c370f8e4f30ce9b906dae710ad5",
+ "commit": "127be09bd472fc86f1360053cf3037d219775792",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-25T09:16:22Z",
+ "moved": "2026-12-25T09:35:47Z",
  "news": {
-  "said": "The last fight has its stage, and Ruth asks Claude",
-  "at": "2026-12-25T09:16:22Z"
+  "said": "A new story, and a choice after the Doorman",
+  "at": "2026-12-25T09:35:47Z"
  }
 }
