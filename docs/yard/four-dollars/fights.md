@@ -591,15 +591,15 @@ Fulton Street, the picket and the police · plate `case/fulton_street_at_dawn`
 #### 29. The Mayor's Special
 A campaign train on the lake trestle, election eve · a room of its own, `case/the_mayors_special`
 
-*He is worth as much as the people clapping for him.*
+*He is worth as much as the people clapping for him, and so are they to you.*
 
-- **Says:** "Everyone clapping mends him 8. Everybody else in the room puts 7 on his speech." On Hard, 9. With nobody clapping, the sign under the file is struck out.
-- **Who:** Mayor Hale, 250. From T2, in turn: a speech, 12, and 7 more for each other person in the room; he strikes it from the record, 20, and 3 off the book (*answer: book*), or with the book read waves the engineer on, 20, and 3 off *Stop the train* (*answer: key*; with the train stopped too, 24); and he cuts the ribbon, 18 twice. A bandsman (14) and a committee lady (16) clap, mending him 8 each a turn, and do nothing else. A Torpedo from the gun car. On even turns the train slows at a halt and a well-wisher (16) gets on, never more than two of them.
-- **Asks:** *Through the gun car*, boot or key 3. Then together *The paymaster's book, into his own microphone*, book or lens 4: the clapping stops, everyone who was clapping leaves, and nobody else gets on; and *Stop the train*, key or boot 4, on the trestle. Beat Hale.
+- **Says:** "Read them the paymaster's book, and everyone clapping turns on him: 40 each." On Hard, 50. Then, where its sign is pointed at: "Until then each of them mends him 8 and puts 7 on his speech." On Hard, 9. The sign counts who is clapping. With nobody clapping, the sign under the file is struck out.
+- **Who:** Mayor Hale, 273 (301 on Hard). From T2, in turn: a speech, 5, and 7 more for each one clapping (11 and 9 on Hard); he strikes it from the record, 20, and 3 off the book (*answer: book*), or with the book read waves the engineer on, 20, and 3 off *Stop the train* (*answer: key*; with the train stopped too, 24); and he cuts the ribbon, 18 twice. A bandsman and a committee lady, 30 each, clap, mending him 8 each a turn, and do nothing else. A Torpedo from the gun car, who puts nothing on the speech. Every turn the train slows at a halt and a well-wisher (30) gets on, never more than two of them.
+- **Asks:** *Through the gun car*, boot or key 3. Then together *The paymaster's book, into his own microphone*, book or lens 4 (5 on Hard): everyone clapping turns on him, one after another, hits him and is off the train, and nobody else gets on; and *Stop the train*, key or boot 4, on the trestle. Beat Hale.
 - **Pays:** the boss's prize, and the close the story has: the book is stamped ASHWORTH TRUST, and he steps off the platform into the lake like a man going home.
-- **Asks you:** the people who make him strong have done nothing. Clearing them works for a turn or two. The book works for good.
-- **Best:** clear the front pair, live through two turns, and read the book. **Wrong:** leave the band alone because it cannot hurt you. That speech is 33.
-- **Cost** 25, and about one careful run in five ends here · Works today
+- **Asks you:** whom you leave alive, and for how long. The people who make him strong have done nothing, and they are worth 150 or 200 to you by the time the book is read. Each turn you wait costs 8 mended and a longer speech for each of them.
+- **Best:** leave the crowd be, keep your blows for the Torpedo and Hale, block the speech, and have the book ready. **Wrong:** play the card that hits everybody. It throws away what the crowd is worth.
+- **Built** 2026-12-25 (rule `clapped`).
 
 #### 30. Election Night
 The rotunda, City Hall · a room of its own, `case/election_night`
@@ -653,14 +653,14 @@ The coroner's inquest, County Building · plate `case/night_court`
 
 *A plain card is worth two here, and a clever one gets you shouted at.*
 
-- **Says:** "A card with one symbol counts twice. A card with more counts once. Rooke hits for 6, and 6 more for each different symbol you spend."
-- **Who:** Counselor Alden Rooke, for the company, 80 (88 on Hard by day 2, 176 from day 9). T1 he swears you in. From T2 the question, by what you pitch: one kind of symbol 12, four kinds 30. Two deputies (27), one on T3, one on T5: 10 each.
+- **Says:** "Rooke hits for 6 for each different symbol you spend." On Hard: "Rooke hits for 10 for each different symbol you spend, on the first turn too." Pointed at: "Silence counts as one", on Hard "From turn 2, silence counts as one. He asks before the case closes." The cards show their one symbol twice.
+- **Who:** Counselor Alden Rooke, for the company, 80 (88 on Hard by day 2, 176 from day 9). He hits for the different symbols you pitch and for nothing else: 6 each, 10 on Hard. On Regular he swears you in on T1. On Hard he asks on T1 too, where silence is free, and once more as the last step fills if he still stands. From T2 silence counts as one kind. Two deputies (27), one on T3, one on T5: 10 each.
 - **Asks:** *What did you see*, lens or book 7, then *Who told you to say that*, lips or boot 6. Beat Rooke.
 - **Pays:** an elite's prize.
 - **Breaks:** fishing for a Hunch with wide cards.
-- **Best:** pitch two Jabs and play the clever cards. The starting deck is good again. **Wrong:** all five kinds, two wilds, and a swing of 36.
+- **Best:** pitch two Jabs and play the clever cards. The starting deck is good again. **Wrong:** all five kinds, and a swing of 50.
 - **Cost** 15 · Built (rule `yes_or_no`)
-- **Built** 2026-12-22. The card shows its symbol twice while you are in the box, and his swing moves as you lay cards out. 6 played carefully, 16 blind, in about four turns, always by the answers. Nobody swings on T1, so that is the turn for a long answer.
+- **Built** 2026-12-22. The card shows its symbol twice while you are in the box, and his swing moves as you lay cards out. 6 played carefully, 16 blind, in about four turns, always by the answers. On Hard a long answer on T1 and out was free until 2026-12-25; now he asks from the start, and what he hits for is your answer alone.
 
 #### 34. The Wire Chief
 The cable vault under the exchange · a room of its own, `case/the_wire_chief`
@@ -1404,7 +1404,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | The Dead Cart | *The League pays by the body.* | While the driver is up, whoever you put down goes on his cart: gone for good, and 10 gold to you. Putting the driver down is a step done, and the end of the money. **They get off again:** while he is up, one of the dead climbs down at the end of every turn, a Passenger (30), four aboard, and you are paid for putting him back. (Built 2026-12-22, rule `cart`, in place of a cart that reached the gate on T6: that was a clock, and it punished whoever was slow) |
 | Crates Off the Molly B. | *The crane never stops.* | A crate comes off the hook as each of your turns ends, 12 to whoever it is over: the nearest of them first, then along the row, then you, and round again. Each step you fill swings it one further, so you choose who is under it. Beat whoever it is over, and it is over the nearest of the rest. (Built 2026-12-23, rule `crane`) |
 | Rosa Hears Things | *The drinks are on you.* | As each of your turns ends every man on his feet has a drink on you: 2 gold, and 1 on the case, for a man with a drink in him talks. No gold, no drink; and one on the floor doesn't drink. The steps ask 4, 5 and 5. (Built 2026-12-22, rule `rounds`) |
-| Down Number Nine | *They're Nell's men.* | One more of the deep shift comes out of the dark every turn, three in all. Each of them on his feet when the cage goes up comes home with you: 2 more max health. The one you put down stays there. (Built 2026-12-22, rule `cage`) |
+| Down Number Nine | *They're Nell's men.* | Each step you fill brings one more of the deep shift out of the dark, three in all, and the cage asks 1 for each man on his feet. Each of them on his feet when it goes up is 2 more max health. The one you put down stays there. A turn in which you fill none brings one as it ends. (Built 2026-12-22, rule `cage`; a man for each step, 2026-12-25) |
 | The Last Car Up the Hill | *The marked man's hat.* | Every turn he pushes the Chalked Hat into your hand. Put it on somebody (2 energy), and the others are on him that moment, on turn 1 as well, and have no swing left for you. Spend it, and it fills nothing. Keep it, and they are all the angrier: 2 Grit each, and you are Shaken. The hymn-singer, an Usher and a Lamplighter are on the car when you get on. (Built 2026-12-22, rule `hat`) |
 | The Civic Improvement Ball | *The mirror is a turn late.* | The first card you play each turn stands in the glass, and at the end of the next one it is played at you: its hits land on you, and its Block covers them. So play something small first. It stops once you have backed away from the mirror. (Built 2026-12-22, rule `mirror`) |
 | The Reading Room | *They've come to burn the books.* | While a Lamplighter is up the cheapest card you keep burns at the end of every turn, for good. Keep none, and one of Dot's three books burns, 10 gold each. A Hangover won't take. On Hard one card is all it wants: every other you keep costs you 8 as your turn ends, and Block takes it. (Built 2026-12-22, rule `fire`; the 8 since 2026-12-24. Since then too, on Hard, whoever comes in later only comes in, and those who came on turn 2 come on turn 3) |

@@ -29,7 +29,7 @@ export const scry = (n: Amount): Op => ({ op: "scry", n });
 export const gainEnergy = (n: Amount): Op => ({ op: "gainEnergy", n });
 /** A card of yours puts n on the page you owe on (content RivalDef `page`). */
 export const book = (n: number): Op => ({ op: "mech", id: "case", ev: "owe", n });
-export const drink = (n: 1 | 2 = 1): Op => ({ op: "drink", n });
+export const drink = (n: 1 | 2 | 5 = 1): Op => ({ op: "drink", n });
 export const fill = (n: Amount): Op => ({ op: "fill", n });
 export const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "paired" }, then, else: otherwise });
 

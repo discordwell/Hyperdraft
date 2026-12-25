@@ -1,7 +1,7 @@
 // The numbers and names the terms, their questions and their proofs say, read from the pack (content-noir's economy and
 // tuning) and the engine, so none is typed twice.
 
-import { RACK, RULE_FACTORS, caseId, dollars, goldRange } from "../../../packages/core/src/index.ts";
+import { RACK, RULE_FACTORS, cardId, caseId, dollars, goldRange } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 
 export { noir };
@@ -44,6 +44,10 @@ export const MISS_FROM = tune.missByDrunk.findIndex((x) => x > 0);
 export const DEAD_FROM = tune.deadByDrunk.findIndex((x) => x > 0);
 export const missAt = (drunk: number): string => pct(tune.missByDrunk[drunk]!);
 export const deadAt = (drunk: number): string => pct(tune.deadByDrunk[drunk]!);
+
+/** The Drunk that Drunk and Disorderly pours as it is played. */
+const loud = noir.content.cards[cardId("drunk_and_disorderly")];
+export const POURS = has(loud?.type !== "habit" ? null : loud.base.effect.flatMap((op) => (op.op === "drink" ? [op.n] : []))[0], "Drunk and Disorderly that pours");
 
 /** "1 wild", "2 wilds". */
 export const wilds = (n: number): string => `${n} ${n === 1 ? "wild" : "wilds"}`;

@@ -222,6 +222,9 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A ribbon looped and crossed, as worn for a cause (a bow is the waiter's, and in her fight somebody pours).
   the_temperance_league:
     '<path d="M17.4 21.2 8.4 9.6C6.6 7 8.2 3 12 3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/><path d="M6.6 21.2 15.6 9.6" stroke="var(--cut)" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.6 21.2 15.6 9.6C17.4 7 15.8 3 12 3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>',
+  // Two hands, clapping.
+  loves_a_crowd:
+    '<g opacity="0.55"><g transform="translate(15.6 14.2) rotate(-24) scale(-1 1)" ><path d="M-3-6.2C-3-9 3-9 3-6.2V4.6C3 8.2 1.4 9.4-.4 9.4S-4 8.2-4.6 6.4L-7 .6C-7.8-1.4-5.2-2.6-4.2-.8L-3 1.2Z"/></g></g><g transform="translate(8.8 14.2) rotate(24) scale(1 1)" stroke="var(--cut)" stroke-width="1.4"><path d="M-3-6.2C-3-9 3-9 3-6.2V4.6C3 8.2 1.4 9.4-.4 9.4S-4 8.2-4.6 6.4L-7 .6C-7.8-1.4-5.2-2.6-4.2-.8L-3 1.2Z"/></g><path d="M12 .9v3M6.6 1.9 7.9 4.6M17.4 1.9 16.1 4.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>',
   // One man, and those in line behind him.
   at_the_front:
     '<g transform="translate(.4 0)"><g opacity="0.55"><g><circle cx="18.8" cy="3.8" r="2.5"/><path d="M14.05 12.3v-2c0-2.38 1.5-3.25 4.75-3.25s4.75 0.88 4.75 3.25v2Z"/></g><g stroke="var(--cut)" stroke-width="1.4"><circle cx="13.2" cy="7" r="3.1"/><path d="M7.31 17.54v-2.48c0-2.94 1.86-4.03 5.89-4.03s5.89 1.08 5.89 4.03v2.48Z"/></g></g><g stroke="var(--cut)" stroke-width="1.5"><circle cx="7.4" cy="10.6" r="4"/><path d="M-0.2 24.2v-3.2c0-3.8 2.4-5.2 7.6-5.2s7.6 1.4 7.6 5.2v3.2Z"/></g></g>',
@@ -410,14 +413,14 @@ export function HeartTag(props: { readonly loss: number; /** The health you have
  * to place an empty ring in the colour it sits on, so each reads on cream, slate and yellow alike. Each pip carries
  * its index, where the effects layer lands a flying symbol (fx.ts `[data-ring-index]`).
  */
-export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; readonly label: string; readonly scale?: number }) {
+export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; /** Promised, and not there yet: dashed red rings with nothing in them. */ readonly owed?: number; readonly label: string; readonly scale?: number }) {
   const u = props.scale ?? 1;
   // Every symbol at 12 pixels or more (ui-v2 section 8's floor), 1024 by 768's pips included.
   const px = Math.max(12, 14 * u);
   return (
-    <span data-pips={`${props.placed}/${props.count}`} data-ghost={props.ghost} role="img" aria-label={props.label} style={{ display: "inline-flex", gap: 3 * u }}>
+    <span data-pips={`${props.placed}/${props.count}`} data-ghost={props.ghost} data-owed={props.owed || undefined} role="img" aria-label={props.label} style={{ display: "inline-flex", gap: 3 * u }}>
       {Array.from({ length: props.count }, (_, i) => {
-        const kind = i < props.placed ? "on" : i < props.placed + props.ghost ? "ghost" : "empty";
+        const kind = i < props.placed ? "on" : i < props.placed + props.ghost ? "ghost" : i < props.placed + props.ghost + (props.owed ?? 0) ? "owed" : "empty";
         return (
           <svg key={i} data-ring-index={i} data-pip={kind} width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
             {kind === "on" && <circle cx="12" cy="12" r="9" style={{ fill: "var(--pip-on)", stroke: "var(--pip-ring)", strokeWidth: 3 }} />}
@@ -429,6 +432,7 @@ export function Pips(props: { readonly count: number; readonly placed: number; r
                 <circle cx="12" cy="12" r="4.8" style={{ fill: "var(--pip-ghost)", stroke: "var(--pip-ring)", strokeWidth: 1.6 }} />
               </>
             )}
+            {kind === "owed" && <circle cx="12" cy="12" r="8.8" strokeDasharray="5.6 3.6" style={{ fill: "none", stroke: "var(--mark)", strokeWidth: 4 }} />}
             {kind === "empty" && <circle cx="12" cy="12" r="8.4" style={{ fill: "none", stroke: "currentColor", strokeWidth: 3 }} />}
           </svg>
         );

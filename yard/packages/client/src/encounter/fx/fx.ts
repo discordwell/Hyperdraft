@@ -1051,6 +1051,7 @@ export class EncounterFx {
   /**
    * Where the number of what `who` loses stands: on the wall behind his back at his chest, or over his far shoulder where
    * the next man or the page's edge leaves no room there; over those of the same deed. Null while no stage tells of him.
+   * Over his shoulder it stands high, clear of the face of whoever strikes him, unless a foe's intent is there.
    */
   private behind(who: "augie" | number, chest: Chest, loss: Omit<Parameters<typeof lossBox>[0], "at">, small: number): Point | null {
     const reach = stageReach(this.store).get();
@@ -1062,11 +1063,21 @@ export class EncounterFx {
       const wall = reach?.wall(who, y - h / 2, y + h / 2 + LOSS.rise * small) ?? null;
       if (wall === null) return first;
       const room = Math.min(wall.room, wall.away === 1 ? this.page.w - wall.from : wall.from);
-      const at = room >= w + 2 * off ? { x: wall.from + wall.away * (w / 2 + off), y } : { x: chest.x + wall.away * 0.2 * chest.h, y: y - 0.18 * chest.h - h / 2 - off };
+      const over = (out: number, up: number): Point => ({ x: chest.x + wall.away * out * chest.h, y: y - up * chest.h - h / 2 - off });
+      const high = over(0.34, 0.33);
+      const at = room >= w + 2 * off ? { x: wall.from + wall.away * (w / 2 + off), y } : this.offWhatTheySay(lossBox({ ...loss, at: high })) ? high : over(0.2, 0.18);
       first ??= at;
       if (this.clear({ ...loss, at })) return at;
     }
     return first;
+  }
+
+  /** Whether `a` is on the page and on nothing that a foe is about to do. */
+  private offWhatTheySay(a: Rect): boolean {
+    return a.y >= 0 && a.x >= 0 && a.x + a.w <= this.page.w && (this.enc?.enemies ?? []).every((e) => {
+      const says = this.locate(`[data-intent-of="${e.uid}"]`);
+      return says === null || a.x >= says.x + says.w || says.x >= a.x + a.w || a.y >= says.y + says.h || says.y >= a.y + a.h;
+    });
   }
 
   /** What was in the fist flies off him, out over his head and down. */
