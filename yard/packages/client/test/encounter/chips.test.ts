@@ -3,12 +3,12 @@
 // tooltip says the rest, and nothing on a plate is a word.
 
 import { beforeAll, describe, expect, it } from "vitest";
-import type { GameState, IntentView } from "@yard/core";
+import type { GameState, IfClearedView, IntentView } from "@yard/core";
 import { cardId, progressSteps } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { comingRewrites } from "../../src/encounter/band.ts";
-import { intentChips } from "../../src/encounter/chips.ts";
+import { aimChip, intentChips } from "../../src/encounter/chips.ts";
 import { rowFit } from "../../src/encounter/IntentChips.tsx";
 import { end } from "../../../protocol/test/truth/helpers.ts";
 import { shown } from "../shared/stands.ts";
@@ -41,6 +41,13 @@ describe("whoever does nothing", () => {
     // Regression (2026-12-24): of the men who wait in line on the stairs only one who came along with the five wore it.
     expect(second("five_on_the_stairs")).toEqual(["fist", "hesitate", "hesitate", "hesitate", "hesitate"]);
   });
+});
+
+// Regression (2026-12-04): over a blow that closed the case, too, the sign was the door, and the words said who comes in next.
+it("the sign of a blow that clears the room is the door only where somebody comes in by it", () => {
+  const sign = (then: IfClearedView["then"], count = 0) => aimChip({ then, comes: count === 0 ? [] : [{ enemy: "yard_bull", name: "Yard Bull", count }], text: "" } as unknown as IfClearedView);
+  expect([sign("next", 2), sign("again", 1), sign("passed"), sign("cracked")].map((c) => c.sym)).toEqual(["arrive", "again", "rout", "folder"]);
+  expect(sign("cracked").tip.line).toMatch(/^That fills the last steps, so the case closes/);
 });
 
 it("a man's row too long for his place stands in two lines before it is drawn smaller", () => {
