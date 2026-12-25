@@ -84,6 +84,8 @@ export type Way = {
   /** What a click on it does, by the word its payload starts with. */
   readonly click?: Readonly<Record<string, Click>>;
 };
+/** What a word of a move says when nothing comes of it now; the page leaves it out. */
+export const NOTHING = "nothing else";
 /** Words of a foe's move that one act's foes alone have: what each does, what it says, and the number the fight decides. */
 export type Word = { readonly does: (es: EncSim, n: number, by: EnemyUid) => void; readonly says: (n: number) => string; readonly now?: (es: EncSim, n: number, by: EnemyUid) => number };
 

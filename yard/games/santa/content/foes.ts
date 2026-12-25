@@ -11,7 +11,7 @@ const { foe, byTheClock } = foesOf(1), last = foesOf(LAST_ACT);
 /** An icicle with so many turns to hang: broken off or let fall, it hits as hard. */
 const icicle = (id: string, hp: number, hits: number, hangs: number): EnemyDef => {
   const hang = move("hang", "Hangs", null), fall = move("fall", "Falls", "bottle", strikes(hits), limit("gone", 0));
-  return { ...foe(id, "Timeout", "regular", hp, [trait("under", "Over somebody", `Broken off, it falls on whoever stands under it for ${hits}. Left alone, it falls on you when its time is up.`)], hang, fall), mech: { limit: { hits, hangs } }, pattern: { actions: [hang, fall], opener: Array.from({ length: hangs }, () => hang.id), then: { kind: "cycle", order: [fall.id] }, swaps: [] } };
+  return { ...foe(id, "Timeout", "regular", hp, [trait("under", "Over somebody", `Broken off, it hits whoever stands under it for ${hits}. Left alone, it hits you.`)], hang, fall), mech: { limit: { hits, hangs } }, pattern: { actions: [hang, fall], opener: Array.from({ length: hangs }, () => hang.id), then: { kind: "cycle", order: [fall.id] }, swaps: [] } };
 };
 /** One of the goose's two heads. */
 const head = (id: string, ...moves: readonly [ActionDef, ActionDef, ActionDef]): EnemyDef => byTheClock(id, "Merge Conflict", "regular", 38, [trait("heads", "Two heads", "The head that lost more health this turn draws back and does nothing. The other does what it shows.")], ...moves);
