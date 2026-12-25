@@ -10,13 +10,15 @@ import { Painting } from '../../kit';
 import type { Deck } from '../../types';
 import { isTurning } from '../../../turning';
 import { gamesHere } from '../../ahead';
+import { lastPicked } from '../../memory';
 import { ahead, say } from '../../audio';
 import { still } from '../../kit/motion';
-import { bake, useBaked, type Job } from './bake';
+import { bake, useBaked, warm, type Job } from './bake';
 import { useFlicker } from './flicker';
 import { TONGUES } from './Hearth';
 import { Lit, Pane, Picture, SCREEN } from './Pane';
 import type { Opening } from './paint/room';
+import { sourceOf } from './paint/source';
 import { leaveWindow } from './setIn';
 import { makeAhead } from './stage';
 import './door.css';
@@ -35,7 +37,14 @@ const NIGHT = [[0, 'rgb(150 138 134)'], [0.55, 'rgb(118 108 110)'], [1, 'rgb(66 
 
 /** The paintings of the heroes, by their deck: what the door has shown, it can make ready for the table. */
 const heroes = new Map<string, string>();
-const heroOf = (deck: string): string | undefined => heroes.get(deck) ?? gamesHere()?.find((g) => g.id === 'hearthstone')?.decks.find((d) => d.id === deck)?.art ?? undefined;
+const served = () => gamesHere()?.find((g) => g.id === 'hearthstone');
+const heroOf = (deck: string): string | undefined => heroes.get(deck) ?? served()?.decks.find((d) => d.id === deck)?.art ?? undefined;
+/** While the page before it still stands: somebody to paint, and the paintings of the two it opens on. Where they go is known once it is there, so nobody waits for this. */
+export async function doorAhead(): Promise<void> {
+  warm();
+  const at = lastPicked('hearthstone') ?? served()?.first;
+  for (const art of at ? [heroOf(at.you), heroOf(at.foe)] : []) if (art) void fetch(sourceOf(art)).catch(() => undefined);
+}
 /** Both parts of a great window: its glass, and the figure that stands before the fire. */
 const greatOf = (art: string, who: Who, { w, h }: { w: number; h: number }, fine = 1): [Job, Job] => {
   const k = Math.min(1.5, SCREEN) * fine, size = { art, shape: 'hero', w: Math.round(w * k), h: Math.round(h * k) } as const;

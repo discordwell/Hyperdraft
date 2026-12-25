@@ -26,19 +26,19 @@ function run(bit: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOpt
 }
 
 /** Dust pressed out all round the foot of a stone that comes down. `much`: 0 a small slab, 1 the heaviest there is.
- *  `wide`: it is as wide as a third of the court; there are more clouds then, small and great and out of line, or one would count them. */
-export function dust(at: { x: number; y: number; w: number; h: number } | null, much: number, delay = 0, wide = false) {
+ *  `uneven`: more clouds, small and great and out of line. An even ring round a leader of a third of the court is a necklace, and round the coin a daisy. */
+export function dust(at: { x: number; y: number; w: number; h: number } | null, much: number, delay = 0, uneven = false) {
   const into = layer('dust');
   if (!into || !at) return;
-  const n = Math.round((11 + much * 9) * (wide ? 2.2 : 1));
+  const n = Math.round((11 + much * 9) * (uneven ? 2.2 : 1));
   for (let i = 0; i < n; i++) {
-    const a = ((i + Math.random() * 0.7) / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), size = at.w * (wide ? 0.16 + Math.random() ** 2 * 0.3 : 0.2 + Math.random() * 0.16 + much * 0.2);
-    const far = at.w * (0.1 + 0.26 * much + Math.random() * 0.1) * (wide ? 0.3 + Math.random() * 0.7 : 1), rim = wide ? 0.84 + Math.random() * 0.24 : 1;
-    run(put(into, wide ? 'yg-puff yg-puff-wide' : 'yg-puff', at.x + c * at.w * 0.46 * rim, at.y + s * at.h * 0.44 * rim, size), [
+    const a = ((i + Math.random() * 0.7) / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), size = at.w * (uneven ? 0.16 + Math.random() ** 2 * 0.3 : 0.2 + Math.random() * 0.16 + much * 0.2);
+    const far = at.w * (0.1 + 0.26 * much + Math.random() * 0.1) * (uneven ? 0.3 + Math.random() * 0.7 : 1), rim = uneven ? 0.84 + Math.random() * 0.24 : 1;
+    run(put(into, uneven ? 'yg-puff yg-puff-soft' : 'yg-puff', at.x + c * at.w * 0.46 * rim, at.y + s * at.h * 0.44 * rim, size), [
       { transform: 'scale(.35, .25)', opacity: 0 },
       { transform: `translate(${c * far * 0.55}px, ${s * far * 0.4}px) scale(.85, .62)`, opacity: Math.min(1, 0.6 + much * 0.5), offset: 0.14, easing: 'cubic-bezier(.1,.6,.4,1)' },
       { transform: `translate(${c * far * 1.5}px, ${s * far - 6 - 14 * much}px) scale(1.25, .95)`, opacity: 0 },
-    ], { duration: 420 + much * 300 + Math.random() * 120, delay: wide ? delay + Math.random() * 50 : delay });
+    ], { duration: 420 + much * 300 + Math.random() * 120, delay: uneven ? delay + Math.random() * 50 : delay });
   }
 }
 
