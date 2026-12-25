@@ -1,14 +1,14 @@
 {
- "commit": "2ecff5a4e31cdf54204430eb70a2cbac49e24b38",
+ "commit": "44eb2885cacce5b28ac9f4a8b8112482d30d88d4",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T17:41:08Z",
+ "moved": "2026-12-25T19:09:39Z",
  "news": {
-  "said": "Next turn's numbers are right",
-  "at": "2026-12-25T17:41:08Z"
+  "said": "Behind Smoked Glasses",
+  "at": "2026-12-25T19:09:39Z"
  }
 }
