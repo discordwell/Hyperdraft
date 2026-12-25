@@ -8,6 +8,7 @@ import type { StageFigure } from "../../../../packages/shell/src/game.ts";
 import { Director } from "../../../../packages/shell/src/stage/director.ts";
 import { aspectOf } from "../art.tsx";
 import { weightOf } from "../blow.ts";
+import { comesDownOn } from "../heard.ts";
 import { trainLayout } from "../layout.tsx";
 import { NUMBER_MS } from "../numbers.tsx";
 import { Bearing } from "../rail/bearing.ts";
@@ -323,20 +324,24 @@ describe("a foe that is struck", () => {
   });
 
   // Regression (films, 2026-12-24): the Heeler, thrown on his back with his legs in the air, was on them again from one frame
-  // to the next.
-  it("gets up onto its feet where it is painted struck on its back, and comes down on them once", () => {
-    const f: StageFigure = { id: "e1", art: "enemy/heeler", faces: "left", feet: { x: 1000, y: 700 }, height: 200, weight: "small", kind: "fighter", dark: false };
-    const bearing = new Bearing();
-    bearing.struck({ beat: "hit", who: "e1", amount: 9, blocked: false, by: null }, f, 0, { strides: true });
-    let up = 0, lands = 0;
-    for (let t = 0; t < 2000; t += 8) {
-      const c = bearing.carry(f, { dx: 0, dy: 0, turn: 0, breathes: true, value: 1 }, t, [f]);
-      if (c.dy < 0) up++;
-      if (bearing.comesDown(f, 0, t, true)) lands++;
-      if (t === 0 || t > 1900) expect([c.dy, c.tall ?? 1]).toEqual([0, 1]);
+  // to the next. Regression (a stranger's film, 2026-12-25): a man and a rider came down from the same blow without a sound.
+  it("comes down on its feet once out of that, and is heard to", () => {
+    for (const kind of kinds((k) => !machine(k) && painted(k) && gaitOf(`enemy/${k}`) !== null && gaitOf(`enemy/${k}`) !== "air")) {
+      const f: StageFigure = { id: "e1", art: `enemy/${kind}`, faces: "left", feet: { x: 1000, y: 700 }, height: 200, weight: "small", kind: "fighter", dark: false };
+      const bearing = new Bearing();
+      bearing.struck({ beat: "hit", who: "e1", amount: 9, blocked: false, by: null }, f, 0, { strides: true });
+      let up = 0;
+      const lands: number[] = [];
+      for (let t = 0; t < 2000; t += 8) {
+        const c = bearing.carry(f, { dx: 0, dy: 0, turn: 0, breathes: true, value: 1 }, t, [f]);
+        if (c.dy < 0) up = t;
+        if (bearing.comesDown(f, 0, t, true)) lands.push(t);
+        if (t === 0 || t > 1900) expect([c.dy, c.tall ?? 1], kind).toEqual([0, 1]);
+      }
+      expect(up, `${kind}: off the ground`).toBeGreaterThan(0);
+      expect(lands.map((t) => Math.abs(t - up) < 24), `${kind}: down as he is drawn down`).toEqual([true]);
+      expect(comesDownOn(kind), kind).not.toBeNull();
     }
-    expect(up, "frames in the air").toBeGreaterThan(3);
-    expect(lands).toBe(1);
   });
 
   // Regression (seen on the stage, 2026-12-23): the Rail Gang's car, drawn at rest in every pose, stood on its nose at 15
