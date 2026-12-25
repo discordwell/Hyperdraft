@@ -260,8 +260,8 @@ export const LEAPS = "leaps";
 const ARC = 0.34, REACHES = 0.72;
 /** How far short of his middle its own is with its paws on him, how high it springs, and how much of the way home it is thrown back before it is on its feet. */
 const ON_HIM = 0.62, SPRINGS_UP = 0.33, THROWN = 0.5;
-/** How long after its last blow it is on its feet again where it stood, in ms: the stage takes it home over the blow's window and a walk of that way (packages/shell/src/stage/director.ts `act`), which is 1010 at a desk and 910 on a phone. */
-export const LEAPT_HOME = 950;
+/** How long after its last blow it is down on all four again, thrown back off him, in ms (at a desk the way home is 1010 of them, on a phone 910); from there it only goes backwards. */
+export const LEAPT_HOME = 460;
 const leapsAt: FoeAct = {
   ms: 1000, aim: "him",
   at: (t, to, blows = { landed: 0, of: 1, next: 0 }) => {

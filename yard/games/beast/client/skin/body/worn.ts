@@ -268,7 +268,7 @@ function skins(model: THREE.Object3D, edge: number, wears?: Coat) {
         .replace("#include <roughnessmap_fragment>", `${coat.own}\n\t#include <roughnessmap_fragment>\n\t${coat.shine}`)
         .replace("#include <opaque_fragment>", `float skinEdge = pow(1. - saturate(dot(normal, geometryViewDir)), 2.5);\n#ifdef USE_AOMAP\n\tskinEdge *= smoothstep(.05, .4, ambientOcclusion);\n#endif\n\t\n\toutgoingLight += diffuse * vec3(.30, .62, .68) * skinEdge * ${edge.toFixed(2)} * (.26 + .22 * normal.y);\n\t${coat.lit}\n\toutgoingLight = mix(outgoingLight, vec3(1.3, 1.26, 1.15) * diffuse, skinPale);\n\t#include <opaque_fragment>`)}`;
     };
-    material.customProgramCacheKey = () => `${key} soldier ${edge}`;
+    material.customProgramCacheKey = () => `${key} soldier ${edge} ${wears ?? ""}`;
   }
   return uniforms;
 }

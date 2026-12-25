@@ -561,7 +561,7 @@ export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } |
  * hook sits on the gate's edge for as long as he is loose, on a line from the hook of the pole he holds (units1.ts).
  * With a card held that runs something in, the way he throws the gate to, and over it that it shuts, or how many bars short it is.
  */
-function HisDoor(props: { readonly t: Signed; /** The line says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+function HisDoor(props: { readonly t: Signed; /** Who sits before the rope. */ readonly before: readonly Signed[]; /** The line says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, does, cage, stage, u } = props;
   // The gate stands open in the last fifth of the cage's box (skin/cage.ts `openCage`).
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };

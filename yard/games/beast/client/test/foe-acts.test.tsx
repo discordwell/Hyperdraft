@@ -544,6 +544,15 @@ describe("the rules as they are played", () => {
     expect(acts(cuesOf(foeFight(["clerk", "monitor"], []), "endTurn:press"), "cuts")).toEqual([]);
   });
 
+  // Regression (filmed, 2026-12-25): SCP-096 slid over the floor to him and back in its seat.
+  it("have SCP-096 stay where it sits to sob, and run at him once a card was aimed at it", () => {
+    const f = foeFight(["scp_096"], ["surprise", "duck"], { hp: 60 }), it = thingFigure(f.things[0]!);
+    const swings = (g: FoeFight) => cuesOf(g, "endTurn:press").flatMap((c) => c.beats.flatMap((b) => (b.beat === "attack" && b.who === it ? [b.swing] : [])));
+    // On turn one it hits nobody, unless he aims at it.
+    expect(swings(press(f).after)).toEqual(["sweep"]);
+    expect(swings(playIn(f, 0, 0))).toEqual(["blow"]);
+  });
+
   it("have SCP-939 come for him once for every Loud card of his turn, and look for him in vain after a quiet one", () => {
     const f = foeFight(["scp_939"], ["hello", "hello", "duck"]), it = thingFigure(f.things[0]!);
     const goes = (g: FoeFight, level: MotionLevel = "light") => cuesOf(g, "endTurn:press", level).flatMap((c) => c.beats.flatMap((b): readonly (number | string)[] => (b.beat === "attack" && b.who === it ? [b.hits] : b.beat === "pose" && b.who === it && (b.pose === LEAPS || b.pose === SEARCHES) ? [b.pose] : [])));
