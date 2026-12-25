@@ -86,6 +86,7 @@ const DRAWN: GlyphSet = {
   sitsout: { svg: line("M5 4v16M5 14h12v6M17 14V9H8") + fill("M3 3h4v4H3Z"), title: "You have ended your turn" },
   shift: { svg: line("M4 9a8.500 8.500 0 1 1-.5 6M4 3v6h6") + line("M12 9v6M9 12h6"), title: "One more turn" },
   alarm: { svg: line("M12 6a7.500 7.500 0 1 0 .01 0ZM12 9.500V14l3 2M4 6l3-3M20 6l-3-3"), title: "The alarm" },
+  clicks: { svg: line("M4 10a8 8 0 0 1 16 0v4a8 8 0 0 1-16 0ZM12 2V5M8 11h8v4H8Z"), title: "Click Counter" },
   pushes: { svg: line("M3 12h11M10 7l5 5-5 5M19 4v16"), title: "The next hit" },
   grown: { svg: line("M4 20L18 6M18 6h-6M18 6v6M4 10V4h6"), title: "Your attacks deal more" },
   taught: { svg: line("M12 6L2 10l10 4 10-4zM6 12v5c3 3 9 3 12 0v-5"), title: "Your subagents deal more" },

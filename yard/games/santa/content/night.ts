@@ -85,6 +85,8 @@ export type Night = {
   readonly first?: CardUid | "choose"; readonly all?: true; readonly bested?: CardUid; readonly moved?: true; readonly fills?: true;
   /** The first house was won when Krampus had a bar for each of his things already (krampus.ts `inHalves`). */
   readonly halves?: true;
+  /** The first house was won when there were 34 developers (houses.ts `everybody`). */
+  readonly all34?: true;
 };
 
 export const now = (es: EncSim): Fight => es.enc.mech!["limit"] as Fight;

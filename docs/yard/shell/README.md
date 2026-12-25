@@ -14,7 +14,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A page to plan a run from: every card beside its upgrade, every stop with what it gives, the odds | the one file `games/<id>/wiki/plan.ts` | [wiki.md](wiki.md) |
 | The game on a phone held sideways | `forms: ["desk", "phone"]`, and every view branches on `box.form` | [pages.md](pages.md) |
 | Its own picture in the browser's tab, on a phone's home screen and with a sent link | nothing where its hero is a painting; `icon` in `game.json` for the square that says it best | [icon.md](icon.md) |
-| A picture for a phone held upright; its page before the script has come, for a scene that rules alone lay in any window | `cover`, `cover.early` | `src/app/Upright.tsx` |
+| A picture for a phone held upright; its page before the script has come, for a scene that rules alone lay in any window | `cover`, `cover.early`; the name, its sentence and the foot are dressed in the skin's sheet | `src/app/Upright.tsx` |
 | Deck, map, wiki and menu at the top right of every page of a run, and the keys D and M; the map over the whole page | `views.corner`, made of the shell's four signs with the game's drawing in them; `views.full` | [pages.md](pages.md) |
 | Every list of cards read at once, equal cards once with their count, the one pointed at large in a fixed place beside it, an upgrade beside today's card | `<CardsBeside>` and the cards | [pages.md](pages.md#every-list-of-cards) |
 | A deck to take a card out of, with a way back | `<TakeOut>` on the page that offers it | [pages.md](pages.md) |

@@ -4,7 +4,7 @@
 // as the last fight opens.
 
 import type { CardFace, CardUid, EncSim, EnemyUid, Game, Mechanic, RunState } from "../../../packages/core/src/index.ts";
-import { caseId, changeEnergy, discardHandAtEndOfTurn, drawCards, emitMech, enemyByUid, fireHook, loseHp, relicId, startPlayerTurn, stopAt } from "../../../packages/core/src/index.ts";
+import { caseId, changeEnergy, changeStacks, discardHandAtEndOfTurn, drawCards, emitMech, enemyByUid, fireHook, loseHp, relicId, startPlayerTurn, stopAt, yourDoing } from "../../../packages/core/src/index.ts";
 import { eventFaults, eventHub } from "../../../packages/mechanics/src/index.ts";
 import { worth } from "./deeds-worth.ts";
 import * as deeds from "./deeds.ts";
@@ -67,6 +67,7 @@ function tick(es: EncSim): void {
   things.forget(es, "turn");
   if (es.enc.turn === 1) { things.opens(es); krampus.opens(es); }
   if (fresh) whole(es, "clock");
+  things.plastered(es);
   set(es, { used: 0 });
   turnStarts(es, fresh);
   deeds.turnStarts(es);
@@ -82,6 +83,7 @@ const COUNTED: Readonly<Record<string, (es: EncSim, s: Fight) => number>> = {
   "present you have given away": (es) => nightOf(es.run)?.gave.length ?? 0,
   "letter in your hand": (es) => letters(es).length,
   "cookies are paid": things.paysCookies,
+  "shelf is done": things.shelfDone,
   "reset so far": (_, s) => s.resets,
   full: (_, s) => (turnNow(s) === "full" ? 1 : 0),
   middle: (_, s) => (turnNow(s) === "middle" ? 1 : 0),
@@ -124,6 +126,7 @@ export const own: Mechanic<Fight, Night> = {
     // The hand is dealt, with what it had more this once.
     afterDraw: (es, s) => { if (s.more !== 0) set(es, { more: 0 }); if (s.fresh) deeds.afterReset(es); dealt(es); red.dealt(es); },
     cardDone: (es, _, card) => { red.copied(es, card, deeds.sizeOf(es, card)); deeds.done(es, card); set(es, { gained: 0 }); played(es); },
+    statusApplied: (es, _, { unit, status, by }) => { if (unit.unit === "enemy" && status === "bleeding" && yourDoing(by) && things.oneMore(es) > 0) changeStacks(es, unit, "bleeding", things.oneMore(es)); },
     blockGained: (es, s, n, by) => { if (by?.src === "card") set(es, { gained: (s.gained ?? 0) + n }); },
     turnEnd: (es) => { turnEnds(es); deeds.turnEnds(es); },
     foesDone: (es) => { deeds.foesDone(es); foesDone(es, !deeds.sitsOut(es)); },
@@ -181,7 +184,7 @@ export const own: Mechanic<Fight, Night> = {
     close: (es, s, r) => {
       const { map } = es.run, at = map === undefined ? null : stopAt(map), desk = at === null ? null : (livesAt(es.run, at.id)?.id ?? null);
       const been = desk === null ? r.been : [...r.been, desk], sack = s === null ? r.sack : s.sack + deeds.mended(es);
-      const { all: _, ...rest } = r, won: Night = { ...rest, sack, desk, been, ...(things.allCards(es.run) ? { all: true as const } : {}), ...(es.enc.caseId === FIRST ? { halves: true as const, ...(s?.ended !== undefined ? { bested: s.ended } : {}) } : {}) };
+      const { all: _, ...rest } = r, won: Night = { ...rest, sack, desk, been, ...(things.allCards(es.run) ? { all: true as const } : {}), ...(es.enc.caseId === FIRST ? { halves: true as const, all34: true as const, ...(s?.ended !== undefined ? { bested: s.ended } : {}) } : {}) };
       if (es.enc.tier !== "boss") return won;
       // A new act: the sack is as full as at the start, but not for the last house, where there is only what he kept. A present left at this act's
       // last desk is still out of this act's sack (the owner, 2026-12-25: "it should count as the current act").

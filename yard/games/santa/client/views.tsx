@@ -109,10 +109,16 @@ const Offered = (props: { readonly cards: readonly { readonly face: CardFaceView
 
 const placeAt = (p: Props) => ({ size: p.box.size, phone: p.box.form === "phone", act: pageObs(p.model)?.run.act ?? 1 });
 
+/** What can be done in the office the run rests at, or null while it rests at none. */
+function offDutyKeys(m: Model): { readonly rest: ActionKey | null; readonly study: ActionKey | null } | null {
+  const off = (what: string) => m.legal.find((l) => l.action.t === "offDuty" && l.action.what === what)?.key ?? null, rest = off("rest"), study = off("study");
+  return pageObs(m)?.screen.view === "board" && (rest !== null || study !== null) ? { rest, study } : null;
+}
+
 /** The road: the office while the run rests at one, and else the map. */
 function Run(props: Dressed) {
-  const o = pageObs(props.model), off = (what: string) => props.model.legal.find((l) => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
-  if (o?.screen.view === "board" && (off("rest") !== null || off("study") !== null)) return <><OfficePage {...placeAt(props)} rest={off("rest")} study={off("study")} heals={o.screen.restHeals} all={o.run.hp + o.screen.restHeals >= o.run.maxHp} /><Bar {...props} /></>;
+  const o = pageObs(props.model), off = offDutyKeys(props.model);
+  if (o?.screen.view === "board" && off !== null) return <><OfficePage {...placeAt(props)} rest={off.rest} study={off.study} heals={o.screen.restHeals} all={o.run.hp + o.screen.restHeals >= o.run.maxHp} /><Bar {...props} /></>;
   return (
     <>
       {o !== null && <Layer {...props} />}
@@ -121,19 +127,21 @@ function Run(props: Dressed) {
   );
 }
 
+const giftsOf = (props: Props) => ({ on: props.model.gifts, press: () => props.send({ kind: "local", msg: { t: "gifts" } }) });
+
 /** The act's map. */
 function Layer(props: Dressed) {
   const layer = layerOf(props.model);
   if (layer.map === undefined) return null;
   const o = pageObs(props.model);
-  return <Roofs map={layer.map} open={stopsOpen(props.model.legal)} size={props.box.size} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} back={props.model.back} />;
+  return <Roofs map={layer.map} open={stopsOpen(props.model.legal)} size={props.box.size} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} back={props.model.back} gifts={giftsOf(props)} />;
 }
 
 /** The act's map, opened over any page and whole (`Views.full`): looked at, nothing taken from it. */
 export function MapDrawer(props: Props) {
   const map = layerOf(props.model).map, o = props.model.obs, room = fullDrawer(props.box.size, props.box.form === "phone");
   if (map === undefined) return null;
-  return <div style={{ position: "relative", width: room.w, height: room.h }}><Roofs map={map} open={{}} size={room} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} still /></div>;
+  return <div style={{ position: "relative", width: room.w, height: room.h }}><Roofs map={map} open={{}} size={room} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} gifts={giftsOf(props)} still /></div>;
 }
 
 /** A rest just taken: an hour goes back. It goes by itself, or by a press. */
@@ -346,7 +354,8 @@ export function route(m: Model): Route {
     case "over":
       return { view: "ending" };
     default:
-      return m.rest !== null ? { view: "rest" } : { view: "run" };
+      // The office is a page of its own: were it plain "run", the shell would take it for the map, whose sign in the bar then does nothing.
+      return m.rest !== null ? { view: "rest" } : offDutyKeys(m) !== null ? { view: "run", part: "office" } : { view: "run" };
   }
 }
 
