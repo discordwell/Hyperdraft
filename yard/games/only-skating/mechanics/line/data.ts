@@ -135,7 +135,7 @@ export function mostKind(deck: readonly CardDef[]): Kind {
 const forWhoComes = (def: CardDef): boolean => cardFxOf(def)?.fx[0].some((c) => c.do.some((d) => d.act === "keepsOut")) === true;
 
 /** Whether she may be offered a card: none that does nothing in this act; and under the No Skating Sign, only the kind she holds most of, and cards of no kind. */
-export function lineOffersCard(game: Game, run: RunState, card: CardId): boolean {
+export function lineOffersCard(game: Game, run: Pick<RunState, "act" | "relics" | "deck">, card: CardId): boolean {
   if (run.act === 1 && forWhoComes(game.content.cards[card]!)) return false;
   if (!run.relics.includes(part("no_skating_sign"))) return true;
   const deck = Object.values(run.deck).flatMap((c) => game.content.cards[c.card] ?? []);
