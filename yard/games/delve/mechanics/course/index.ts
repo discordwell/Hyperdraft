@@ -31,6 +31,7 @@ import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { blocksRun, shockWords } from "./foes/eel.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { trodden } from "./foes/steps.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
@@ -174,7 +175,11 @@ const foeAttack: NonNullable<FoeRules["attack"]> = (es, s, foe, as) => {
 
 /** The words of an enemy's hit words (types.ts HitFlag), shown with its intent: what each does to the course (rule course.guard-first, 2.8). */
 function hitWords(game: Game, flag: string, at?: { readonly es: EncSim; readonly enemy: number }): string | null {
-  if (flag === "stretch") return at !== undefined && courseOf(at.es).foes?.[at.enemy]?.n !== undefined ? null : "for each block of your longest unbroken stretch";
+  if (flag === "stretch") {
+    if (at === undefined) return "for each block of your longest unbroken stretch";
+    const c = courseOf(at.es);
+    return blocksRun(c, c.foes?.[at.enemy]?.n) > 0 ? null : shockWords(at.es);
+  }
   if (flag === "reach") return "reaches past your walls";
   if (flag === BEHIND) return at === undefined ? null : behindWords(partBehind(at.es));
   if (flag === "batter") {

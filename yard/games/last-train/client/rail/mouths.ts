@@ -1,0 +1,35 @@
+// Where a carriage's shot leaves it, by its picture at work: a muzzle, the lip of a ladle, the end of a rope. Said by eye
+// over the picture, in shares of the carriage at rest: from the middle of its wheels (negative towards the foes), and up
+// from the rail. A carriage that is not here sends its shot from its middle. A new picture at work wants its row looked at.
+
+export const MOUTHS: Readonly<Record<string, readonly [x: number, up: number]>> = {
+  ash_hopper: [-0.37, 0.60],
+  ashes_to_ashes: [-0.38, 0.71],
+  barbed_wire: [-0.40, 0.69],
+  branding_iron: [-0.33, 0.64],
+  bull_bar: [-0.36, 0.47],
+  clinkers_rake: [-0.41, 0.68],
+  cow_tipping: [-0.32, 0.48],
+  cowhand: [-0.53, 0.76],
+  crankshaft: [-0.47, 0.71],
+  firebox_blast: [-0.44, 0.57],
+  flywheel: [-0.35, 0.65],
+  friction: [-0.15, 0.70],
+  golden_calf: [-0.35, 0.67],
+  meltdown: [-0.26, 0.58],
+  milk_run: [-0.34, 0.66],
+  nobody_left_behind: [-0.22, 1.18],
+  ram: [-0.47, 0.62],
+  ratchet: [-0.13, 0.75],
+  scalding_jet: [-0.36, 0.82],
+  scrap_heap: [-0.40, 0.79],
+  slag_shot: [-0.34, 0.66],
+  slow_roast: [-0.22, 0.75],
+  spark_shower: [-0.27, 0.90],
+  stampede: [-0.40, 0.53],
+  ticket_punch: [-0.30, 0.68],
+  well_done: [-0.44, 0.79],
+  whistle_stop: [-0.26, 0.94],
+  wrecking_crane: [-0.40, 0.47],
+  youre_hired: [-0.19, 0.69],
+};

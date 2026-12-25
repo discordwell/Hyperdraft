@@ -44,6 +44,9 @@ export function tuneBox(m: EncounterModel): Rect | null {
 /** Where the sign's middle is on a phone, from the page's left edge, and half its width there. */
 const PHONE = { at: 84, half: 82 } as const;
 
+/** How far it hangs down there. */
+export const TUNE_TALL = 38;
+
 /** Where the sign ends on a phone: the rule's own sign hangs right of it. Regression (2026-12-24): it lay on what the band plays next. */
 export const tuneEnd = (m: EncounterModel): number => (m.layout.phone === true && (m.enc.mech?.["case"] as CaseView | undefined)?.now?.["tune" as never] !== undefined ? m.layout.backdrop.x + PHONE.at + PHONE.half : 0);
 

@@ -11,7 +11,7 @@ import type { Ground } from "../rearrange.ts";
 import { putInto } from "../rearrange.ts";
 import type { CourseTurn, DelveObs, DelveState, Laid } from "../shape.tsx";
 import { DROP, KEY } from "../shape.tsx";
-import { letGo, nearBlock } from "../table.tsx";
+import { letGo, liesFrom, nearBlock } from "../table.tsx";
 import { waits } from "../turn.tsx";
 import { script } from "./scripted.ts";
 
@@ -211,6 +211,9 @@ describe("letting go of a card", () => {
     const shut = { widths: { 3: 1 }, spots: { 3: [{ why: "Block 1 is frozen." }, { why: "Block 2 is frozen." }] }, moves: {} } as unknown as CourseTurn;
     expect(letGo(shut, held(3, DROP.block(1)))).toEqual({ why: "Block 2 is frozen.", at: 1 });
     expect(letGo(shut, held(3, DROP.near(0)))).toEqual({ why: "Block 1 is frozen.", at: 0 });
+    // The shell is told the same of each block: its own, which a laid card stays on, and one that sends it on, are places for it.
+    expect([0, 1, 4].map((at) => liesFrom(turn, 1, DROP.block(at)))).toEqual([true, true, true]);
+    expect([liesFrom(turn, 3, DROP.block(4)), liesFrom(shut, 3, DROP.block(1)), liesFrom(null, 3, DROP.block(1))]).toEqual([true, false, false]);
   });
 
   it("near a block and not on it takes the nearest free one, and on a block that can make room, that one", () => {

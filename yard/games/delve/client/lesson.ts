@@ -6,7 +6,7 @@ import type { LessonStep } from "../content/lesson.ts";
 import { LESSON_ROWS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { COURSE } from "../mechanics/types.ts";
-import { FIGHT_WON } from "./foe-looks.ts";
+import { FIGHT_WON, NEXT_COMES } from "./foe-looks.ts";
 import type { DelveEvent, DelveObs, Laid, Shape } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
 
@@ -36,8 +36,8 @@ const STEPS: Readonly<Record<LessonStep, { readonly says: string; readonly tap?:
 };
 
 type Cue = Delivered<DelveEvent>;
-/** The last of them lies there, and the chime is heard. */
-const won = (d: Cue): number | null => d.beats.flatMap((b) => (b.beat === "own" && b.move === FIGHT_WON ? [b.n ?? 0] : []))[0] ?? null;
+/** The last of them lies there, the chime is heard, and the next is all but in his place. */
+const won = (d: Cue): number | null => d.beats.flatMap((b) => (b.beat === "own" && b.move === FIGHT_WON ? [(b.n ?? 0) + NEXT_COMES.seen] : []))[0] ?? null;
 /** So long after what the course tells here (`ev`). */
 const told = (ev: string, ms: number) => ({ cue }: Cue): number | null => (cue.t === "event" && cue.event.e === "mech" && cue.event.by === COURSE && cue.event.ev === ev ? ms : null);
 /** What each step asks for, as it is seen done: he is down, his blow is on the wall, the ore she dug is on her belt. */

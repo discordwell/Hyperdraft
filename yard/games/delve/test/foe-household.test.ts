@@ -3,13 +3,14 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { changeStacks, observe } from "../../../packages/core/src/index.ts";
+import { changeStacks, observe, relicId } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { act3FightId } from "../content/act3/fights.ts";
 import { RISE } from "../content/statuses.ts";
 import { game } from "../content/index.ts";
 import { rowView } from "../mechanics/course/data.ts";
 import { hasOf } from "../mechanics/course/foes/index.ts";
+import { KEEP, keepsakeId } from "../mechanics/course/keepsakes.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
@@ -93,6 +94,29 @@ describe("the King's Miner lays his pick on her course", () => {
     };
     expect(picks(risen([]))).toEqual([[4, 23]]);
     expect(picks(risen([null, null, { kind: "muffle", tier: 4 }]))).toEqual([[4, 30]]);
+  });
+
+  // Regression (2026-12-24): with his Rise past the most his pick struck for nothing, turn after turn, and his sign said
+  // the Rise: 255, 511, 1023. Whoever only protected herself stood before the last of The Miners for ever.
+  it("with his Rise past the most it can be it strikes for the most, and his sign says that number", () => {
+    for (const [on, from] of [[false, 12], [true, 18]] as const)
+      for (const rise of [30 - from - 1, 30 - from, 29, 30, 31, 255]) {
+        const f = foeFight([MINER], [], { hard: on, len: 6, before: (es) => void changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, rise) });
+        const n = Math.min(30, from + rise), t = asShown(f);
+        expect([headOf(f)?.text, picks(t), t.lost], `Rise ${rise}`).toEqual([`Pick ${n}`, [[4, n]], n]);
+      }
+  });
+
+  // Regression (2026-12-24): a Hard Hat took 3 off his sign and nothing off his blow, and so did a Pocket Mirror.
+  it("a keepsake that makes a foe's hit smaller makes his smaller by as much as his sign says, at the most it can be too", () => {
+    for (const [rise, plain] of [[0, 18], [255, 30]] as const) {
+      const f = foeFight([MINER], [], { hard: true, len: 6, lit: true, before: (es) => {
+        es.run.relics.push(relicId(keepsakeId("hardhat")));
+        if (rise > 0) changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, rise);
+      } });
+      const n = plain - KEEP.hardhat.every, t = asShown(f);
+      expect([headOf(f)?.text, picks(t), t.lost]).toEqual([`Pick ${n}`, [[4, n]], n]);
+    }
   });
 
   it("felled or stilled before the Work comes to it, it does not fire, and the Miner behind makes his own move until he is the first", () => {

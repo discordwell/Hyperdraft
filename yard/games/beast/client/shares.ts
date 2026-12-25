@@ -76,42 +76,44 @@ export function rowRoom(i: LayoutInput): { readonly share: number; readonly most
   return { share: 1, most: i.roster.length, last: null };
 }
 
-/** How tall each place in the spiders' line is drawn, of the first: they stand one behind the other, back toward the star. */
-const RECEDES = [1, 0.74, 0.59, 0.49, 0.42] as const;
-/** A place in the line: the `nth` from the front, where its plate's share of the floor begins and how wide it is, its figure's middle, how far up the floor its feet are, and how tall it is drawn. */
-export type Place = { readonly nth: number; readonly start: number; readonly share: number; readonly x: number; readonly lift: number; readonly height: number };
+/** The back rank of the spiders: how tall it is drawn, of the front one, and how far up the floor it stands, in the front one's heights. */
+const BACK_RANK = { tall: 0.84, lift: 0.3 } as const;
+/** How many places' floor one in front takes: what is left between two of them shows who stands behind. */
+const FRONT_WIDE = 1.6;
+/** A spider's place: whether it is in the back rank, where its plate's share of the floor begins and how wide it is, its figure's middle, how far up the floor its feet are, and how tall it is drawn. */
+export type Place = { readonly back: boolean; readonly start: number; readonly share: number; readonly x: number; readonly lift: number; readonly height: number };
 
 /**
- * The spiders of SCP-3125's room stand in a line and not in a row (2026-12-23): the first one loose whole and large by the
- * cage, the only one that reaches him, each other behind it, further back and smaller, seen past the one before it. The
- * places stay where they are all fight, so as the first goes into the cage every other steps up one. In board order from
- * the left, as the cards say it ("on its right"). One in the cage has its plate behind those still out.
+ * The spiders of SCP-3125's room close in on him together, for every one of them that is loose hits (2026-12-24): in two
+ * ranks, the first, third and fifth to come in front, the second and fourth a step behind in the gaps, so that five of
+ * them stand twice as large as they would side by side. In the order they came, from the left, as the cards say it ("on
+ * its right"). Each keeps its place all fight, whoever else goes into the cage.
  */
-export function lineUp(i: LayoutInput, row: readonly number[], o: { readonly from: number; readonly to: number; readonly least: number; readonly most: number; readonly tall: number; readonly under: number }): ReadonlyMap<number, Place> {
-  const inCage = (uid: number) => i.stands.get(uid) === "cage";
-  const order = [...row.filter((uid) => !inCage(uid)), ...row.filter(inCage)];
-  const n = Math.max(places(i), order.length);
-  const wide = 2 * Math.max(0.3, ...order.map((uid) => i.sizes.get(uid)?.reach ?? 0));
-  const span = o.to - o.from;
-  const first = Math.min(span - (n - 1) * o.least, Math.max(o.least, wide * o.tall));
-  const each = Math.min(o.most, (span - first) / Math.max(1, n - 1));
-  // The first is as wide as leaves the second more than half seen past it, wider than its own plate where that is narrow.
-  const h = Math.min(o.tall, (first + each / 2) / (1 + 0.05 * RECEDES[1]) / wide);
-  const far = RECEDES[RECEDES.length - 1]!;
-  // How high the eye is over the floor: heads fall away toward the back, and the last one's sign stays under the cells.
-  const eye = Math.max(0, Math.min(h, (o.under - far * h) / (1 - far)));
-  return new Map(order.map((uid, k) => {
-    const share = k === 0 ? first : each;
-    const start = o.from + (k === 0 ? 0 : first + (k - 1) * each);
-    const by = RECEDES[Math.min(k, RECEDES.length - 1)]!;
-    return [uid, { nth: k, start, share, x: start + Math.max(share, k === 0 ? wide * h : 0) / 2, lift: (1 - by) * eye, height: by * h }];
+export function inRanks(i: LayoutInput, row: readonly number[], o: { readonly from: number; readonly to: number; readonly tall: number; readonly under: number }): ReadonlyMap<number, Place> {
+  const came = comers(i);
+  const share = (o.to - o.from) / Math.max(places(i), came.length);
+  const wide = 2 * Math.max(0.3, ...row.map((uid) => i.sizes.get(uid)?.reach ?? 0));
+  // The signs of the back rank stay under the cells, which hang over the floor's far end.
+  const front = Math.min(o.tall, (FRONT_WIDE * share) / wide, o.under / Math.max(1, BACK_RANK.lift + BACK_RANK.tall));
+  return new Map(row.map((uid) => {
+    const k = came.indexOf(uid), back = k % 2 === 1;
+    const start = o.from + k * share, height = (back ? BACK_RANK.tall : 1) * front, half = (wide * height) / 2;
+    // The outer two stand a little inward of their plates, clear of the cage and of Ruth's desk.
+    const x = Math.max(o.from + half, Math.min(o.to - half, start + share / 2));
+    return [uid, { back, start, share, x, lift: back ? BACK_RANK.lift * front : 0, height }];
   }));
 }
 
-/** The things of a fight with the nearer of a line over those behind it, to the pointer and on the 2D stage too: back to front. */
-export const backToFront = <T extends { readonly nth?: number }>(things: T[]): T[] => things.sort((a, b) => (b.nth ?? 0) - (a.nth ?? 0));
+/** The spiders in the order they came, those shut away by now among them, so nobody's place is another's later: all that came after Ruth's desk but the star. */
+const comers = (i: LayoutInput): readonly number[] => {
+  const desk = placed(i, "front"), star = placed(i, "back");
+  return desk === undefined ? [] : i.roster.slice(i.roster.indexOf(desk) + 1).filter((uid) => uid !== star);
+};
 
-/** How many places the line has: five come, one a turn, and the star has closed behind the last. On a phone the star and four of them share the room the five have after. */
+/** The things of a fight with the front rank over the back one, to the pointer and on the 2D stage too. */
+export const backFirst = <T extends { readonly back?: boolean }>(things: T[]): T[] => things.sort((a, b) => Number(b.back === true) - Number(a.back === true));
+
+/** How many places they have: five come, one a turn, and the star has closed behind the last. On a phone the star and four of them share the room the five have after. */
 const places = (i: LayoutInput): number => (placed(i, "back") !== undefined && i.box.form === "phone" ? 4 : 5);
 
 // After the Doorman, each earlier cell is still on stage. Give them one bank, with members of a cell adjacent,
@@ -139,7 +141,7 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   const opened = placed(i, "door");
   if (opened !== undefined && door !== null) place(opened, door.feet.x, door.feet.y, door.height);
   const row = i.roster.filter(uid => uid !== terminal && uid !== portal && uid !== opened && i.stands.get(uid) !== "shut");
-  // The line's room is kept from its first spider on (a tap for each on a phone), so the desk and the star stand still.
+  // The spiders' room is kept from the first one on (a tap for each on a phone), so the desk and the star stand still.
   const stood = script ? Math.max(places(i), row.length) : row.length;
   const tear = portal === undefined ? 0 : tap;
   // Share the spare width with the tear on phones, keeping it taller than the seated figure.
@@ -152,8 +154,7 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   if (terminal !== undefined) place(terminal, right - desk * width(terminal) / 2, ground, desk);
   const margin = portal === undefined ? 0 : Math.min(.25 * w, Math.max(tear, edge - left - stood * lineShare));
   if (portal !== undefined) {
-    // At the far end of the line, which comes out of it: over the wall behind the last places, and on a phone past them,
-    // a clear tap beside the last one's sign.
+    // They come out of it: over the wall behind their middle, and on a phone past the last of them, a clear tap beside its sign.
     const room = tap ? margin : w * .29;
     const tall = Math.min(heroH, h * (margin ? .74 : .59), room / width(portal));
     place(portal, tap ? edge - room / 2 : left + STAR_AT * w, top + tall, tall);
