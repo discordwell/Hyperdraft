@@ -1,6 +1,6 @@
 // The bench's shop removal behind a press (fence.tsx; ledger row LN539): each removal's gesture stands behind REMOVE A
 // CARD; the deck's being open is the slice's, shut by BACK and by Escape; a frame draws it open by its tag. In a
-// browser, opened, backed out of and taken: gfx/input/play.spec.ts and phone-play.touch.spec.ts (input/behind-proof.ts).
+// browser, opened, backed out of and taken: gfx/input/phone-play.touch.spec.ts (input/behind-proof.ts).
 
 import { describe, expect, it } from "vitest";
 import type { Legal } from "../../src/game.ts";
