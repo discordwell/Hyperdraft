@@ -50,7 +50,7 @@ function asks(b: Beat, at: At): readonly Heard[] {
     case "turn":
       acts = b.who === HERO ? null : b.who;
       // It hits nobody: it rings, and somebody comes.
-      return b.who === HERO ? [{ sound: "clock.hand" }] : madeOf(b.who, at)[0] === "pager" ? [{ sound: "pager.strikes" }] : [];
+      return b.who === HERO ? [{ sound: "clock.hand" }] : acts !== null && madeOf(acts, at)[0] === "pager" ? [{ sound: "pager.strikes" }] : [];
     case "attack":
       // Some of them strike in his turn.
       if (b.who !== HERO) acts = b.who;
