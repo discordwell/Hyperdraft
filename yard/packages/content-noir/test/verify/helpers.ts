@@ -9,6 +9,7 @@ import type {
   CaseDef,
   Content,
   EncounterState,
+  EncounterView,
   EnemyDef,
   EventBlock,
   Game,
@@ -21,7 +22,7 @@ import type {
   StepGoals,
   Sym,
 } from "@yard/core";
-import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, progressSteps, scryShown, spendAction, step, stepKey } from "@yard/core";
+import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, observe, progressSteps, scryShown, spendAction, step, stepKey } from "@yard/core";
 import { noir as shipped, noirStatuses, noirWords } from "../../src/index.ts";
 
 const { firstInWait: _waits, ...tuning } = shipped.content.tuning;
@@ -199,6 +200,13 @@ export function start(game: Game, opts: {
 export function enc(state: GameState): EncounterState {
   if (state.screen.screen !== "encounter") throw new Error(`not in an encounter: ${state.screen.screen}`);
   return state.screen.enc;
+}
+
+/** The fight as a player sees it. */
+export function see(state: GameState, game: Game = noir): EncounterView {
+  const { screen } = observe(game, state);
+  if (screen.view !== "encounter") throw new Error(`not in an encounter: ${screen.view}`);
+  return screen;
 }
 
 /** A deep copy edited by `fn`: states are plain JSON, so this is how a test builds an exact position. */

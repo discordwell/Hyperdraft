@@ -416,6 +416,20 @@ First runs are where they should be: forty runs cannot tell 10 of 100 from the 8
 
 Two in three of the strong and middling decks lost 5 or less in these rooms before. One in five does now. With Benny's steps at 1.2 times, he ended 10 of the 90 first runs' meetings and took 27.3. That is why they ask what they ask on Regular.
 
+**Counted after it landed** (the players, 7ccb603140, forty runs each from the same starts as ccce395a69, 2026-12-25):
+
+| | Won, of 40 | Before | Lost in Act 1, 2, 3 |
+| --- | --- | --- | --- |
+| The strongest | 17 | 15 | 0, 15, 8 |
+| With a person's habits | 16 | 15 | 0, 13, 11 |
+| A clever newcomer's first run | 5 | 4 | 5, 20, 10 |
+
+None of the three moved by more than chance. The rooms take what they should where they stand, and almost no runs. From the strongest Benny's Envelope takes 21.8 health where it took 7.8, The Last Rally 13.6 where it took 3.0, The Undertaker 28.5 where it took 9.1 (counted on 32 of the forty). From first runs Benny takes 28 where he took 21 and ended 2 of the 15 that met him, the Rally 13.5 where it took 10 and ended 1 of 12, the Undertaker none of 5. So a question costs a strong deck health and no runs: more rooms of this kind would not bring it under 30 of 100. First runs stand at 9 of 80 over both builds, a little above the 2 to 8 of 100 asked for, and Benny's glass stays at 3.
+
+What ends first runs is Down Number Nine: 6 of the 17 that met it, 4 of 16 before, far ahead of any other room. It ended 2 of 22 of the strongest and 1 of 19 by habit. If a room is ever made kinder on Hard, it is that one.
+
+**The two rooms in reserve wait.** By the table above they would come now. They don't: a question took no runs from the strongest, and the owner has been asked what Hard shall be for somebody who reads everything and wins three runs of three on it. Nobody makes Hard harder before the answer. Their forms stand in commit 77ab35793a, and what they ask in [later.md](later.md).
+
 ## Left out, and why
 
 - **Half Block as a law for every hard case.** Every card with Block on it would be worth half in a third of the fights. As the way of two men it is theirs. At Every Death in Harrow and the Croupier it took 13 to 15 from middling decks and little from strong ones.

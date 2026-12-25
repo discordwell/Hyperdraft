@@ -19,6 +19,12 @@ The rest, one line each:
   the three leads lets one act on it.
 - A third of the steps are done to nobody (he reads, he searches a floor): a thing for each in the case's data, a ledger, a
   board, a coat.
+- **Hard, only if the owner wants it harder** (25 December): two rooms are written as rough forms in commit 77ab35793a. The Women at the
+  Gate: until the car is stopped it hits you as each turn ends, 7 for each card you still hold (Junk not counted). Both Sides of the
+  Street: each card you play that costs nothing gets a stone thrown at you; that is The Undertaker's question now, so it wants one of its
+  own first. What the count said: [hard-round-2.md](hard-round-2.md).
+- **Hard, only if it is to be kinder to somebody's first run**: Down Number Nine first, which ends 6 of the 17 that meet it (2 of 22 of the
+  strongest); then Benny's glass at 2 where it is 3.
 - On Hard some rooms ask a strong deck nothing: The Steward's Report. The Recorder's page is
   always let be: it wants another kind of price.
 - The Water Tower's third turn swings between 37 and 53; on a phone six people stand there, one plate over another.
