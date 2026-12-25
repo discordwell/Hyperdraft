@@ -113,7 +113,7 @@ function toldRun(t: Told): RunNow {
   const gods = blessingsOf();
   const gifts = (t.gifts ?? []).map(([id, act], i) => ({ id: id as BlessingId, god: (gods.find((b) => b.id === id) ?? fail(`no gift ${id}`)).god, act, debt: i + 1 }));
   const owed = gifts.filter((_, i) => t.gifts![i]![2] !== "paid").map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "stash" }));
-  run.mech[LINE] = { ...(run.mech[LINE] as object | null), company: { eaten, before: 0, stamped: [], waits: null } };
+  run.mech[LINE] = { ...(run.mech[LINE] as object | null), company: { eaten, stamped: [], waits: null } };
   run.mech[DEBT] = { ...(run.mech[DEBT] as object | null), blessings: gifts, owed, letGo: gifts.map((b) => b.debt).filter((d) => !owed.some((o) => o.id === d)), nextId: gifts.length + 1 };
   return run;
 }

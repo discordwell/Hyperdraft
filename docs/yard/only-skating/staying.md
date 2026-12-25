@@ -1,6 +1,6 @@
 # Staying in a won fight: what pays for it, and what changes
 
-Written on 2026-12-25, before any of it was built. Eight changes, the most-met first. Each can be built without asking.
+Written on 2026-12-25 and built the same day, all eight; `test/staying.test.ts` holds them. The most-met comes first. "Now" is what stood before, "Then" is what stands.
 
 **The question** (the owner, 24 December 2026: "this leads to optimal play being unfun"). Would somebody who plays as well as possible stay a turn longer for it, or lay a card for nothing? If yes, it goes or it is mended. Every card, part, gift, deal and place was held against it.
 
@@ -140,9 +140,9 @@ What is left of the pull: a turn more for the one 720, where the winning line ha
 
 **Now.** "It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most."
 
-**Then.** "Each fight, it holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. Coin and health come once."
+**Then.** "Each fight, it holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. Coin, health and a Fix come once."
 
-**Why.** A won fight ridden out winds a card up, for this fight and for the next one. After three turns a fixed Photo Incentive paid 112 coin at once, and a fixed Salad Grind healed 48. Those two are the only cards that pay coin or health as they are played. The test player never did it. A person who reads the sentence will.
+**Why.** A won fight ridden out winds a card up, for this fight and for the next one. After three turns a fixed Photo Incentive paid 112 coin at once, and a fixed Salad Grind healed 48. Those two are the only cards that pay coin or health as they are played. Lunch Money pays as the landing fells somebody, and High Five gives its Fix with the landing: one turn's wait made 40 coin of the 20, three turns 80, and a High Five that had waited three turns put 24 points for good on two tricks. The test player never did it. A person who reads the sentence will.
 
 **Counted.** The same hands with the new rule: 28 coin, and 12 health. Points, Block and symbols go off as often as before. Forty fights of Act 2, who never stays:
 
@@ -158,7 +158,7 @@ What is left of the pull: a turn more for the one 720, where the winning line ha
 
 1. `mechanics/line/state.ts`, `keepLine`: the run keeps the company with nobody waiting.
 2. `mechanics/line/company.ts`: `takesLeft` is for a turn that ends and not for a fight that is won, so the won half of `takesNow` goes, and the waiting half of `companyOpens`. A run saved with a card held lets it go.
-3. `waited` there leaves the call for a Bailiff out of what goes off once more. It leaves out a card's own words (`fx`) as well, where all they do is pay coin or heal. `linePlaying` in `cardop.ts` knows the card's clauses and tells it.
+3. `waited` there leaves the call for a Bailiff out of what goes off once more. A card's own coin, health and Fix come from its own place in the line and from none that it has for a turn it waited (`LineCard.waited`, `effects.ts` `happen`).
 4. `client/quits.tsx`: between two fights Lost Property has nothing in his hands.
 5. The sentence in `parts.ts`, the head of `company.ts`, `players/acts.ts`, `pool.md`, `acts.md`, `pairs.md`.
 
@@ -183,7 +183,7 @@ On a turn 1 that wins already, she puts down what else she has first. It takes n
 ## What stays, and why
 
 - **Lunch Money.** One stay in 338 won fights, at the boss of Act 1, for 80 coin. Most of its coin came at The Teeming, Grown, where tricks woke more and more of them. Since 25 December tricks wake nobody there, and those who come are counted.
-- **Debts.** A goal with an end, which she took on herself, gone once it is paid. It asks for a better line, and staying stops the moment it is done.
+- **Debts.** A goal with an end, which she took on herself, gone once it is paid. It asks for a better line, and staying stops the moment it is done. Of 174 won fights that end with a god still owed, the strongest player stays in 19, most for one or two turns, and wins no more runs for it.
 - **The golden hand's 20 coin.** Each one asks for a longer line than the last. Going for it brought 3 to 5 coin a turn, and a turn costs 50.
 - **What a place asks for** (a Fix, a card out, a tip). Once a fight, said as the fight begins, and what the places are for.
 - **Salad Grind.** Once a fight, at most 12 health, now and then for one turn.

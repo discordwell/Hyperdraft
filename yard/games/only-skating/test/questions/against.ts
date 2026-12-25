@@ -11,6 +11,7 @@ import { FIGHTS, FIGHT_KEYS, STARTER, fight, foe } from "../../content/keys.ts";
 import { AGAIN, FOLLOWS } from "../../content/map.ts";
 import type { Bar, BlessingId, Kind } from "../../mechanics/types.ts";
 import { DEBT } from "../../mechanics/types.ts";
+import { shareWord } from "../../mechanics/line/say.ts";
 import { debtRunOf } from "../../mechanics/state.ts";
 import { plantHand } from "../helpers/fixture.ts";
 import type { FightOpts } from "../helpers/fight.ts";
@@ -831,8 +832,8 @@ export const PROOFS: Proofs = {
     shows: "runs with parts, coin and a debt cross into each act on both settings: the deck, the parts, the coin, the blessings and the debts are the same after, and she has the answer's share of her lost health back",
     run: (a) => {
       for (const difficulty of ["regular", "hard"] as const) {
-        const got: number[] = [];
-        for (let actNo = 2; actNo <= 3; actNo++) {
+        const got: string[] = [];
+        for (let actNo = 2; actNo <= 4; actNo++) {
           let s = until(4, (x) => x.run.act === actNo - 1 && atBoss(x), difficulty, takesParts);
           s = structuredClone(s);
           Object.assign(s.run, { hp: 20, maxHp: 120, gold: 321, mech: { ...s.run.mech, [DEBT]: owing(game, ["frenzy"], ["callus"]) } });
@@ -846,11 +847,13 @@ export const PROOFS: Proofs = {
           const holds = (x: GameState) => ({ deck: Object.keys(x.run.deck).length, parts: x.run.relics, coin: x.run.gold, gifts: debtRunOf(x.run)!.blessings, owed: debtRunOf(x.run)!.owed });
           expect(before.run.relics.length).toBeGreaterThan(0);
           expect(holds(s)).toEqual(holds(before));
-          got.push((s.run.hp - before.run.hp) / (before.run.maxHp - before.run.hp));
+          const share = (s.run.hp - before.run.hp) / (before.run.maxHp - before.run.hp);
+          got.push(share === 1 ? "all" : shareWord(share));
         }
-        expect(got).toEqual(difficulty === "regular" ? [1, 1] : [0.9, 0.9]);
+        const [second, third, last] = got;
+        if (difficulty === "regular") expect(third).toBe(second);
+        expect(a).toContain(difficulty === "regular" ? `${second} the health you've lost, but only ${last} of it before the Last Park` : `${second} going into Act 2, ${third} into Act 3 and ${last} before the Last Park`);
       }
-      expect(a).toContain("all the health you have lost, nine tenths of it on Hard");
     },
   },
   "street-while-under": {

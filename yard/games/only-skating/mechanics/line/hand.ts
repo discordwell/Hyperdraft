@@ -26,9 +26,6 @@ export function handAt(t: LineTuning, tricks: number): Hand | null {
 /** The tricks a landing now would count for the longest line of the run: its cards that are not plain, count for something, and were in no landing before. */
 export const tricksIn = (s: LineState): number => s.cards.filter((c) => !c.plain && c.kept !== true && counts(c)).length;
 
-/** How many tricks the next one asks for: more than the longest line of the run so far, and never too few. */
-export const handAsks = (t: LineTuning, s: LineState): number => Math.max(t.hand.tricks, s.longest + 1);
-
 /** What the line would be given, landed now: nothing unless it is longer than every line she has landed in this run. */
 export function handFor(es: EncSim, s: LineState): Hand | null {
   const tricks = tricksIn(s);

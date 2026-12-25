@@ -129,7 +129,7 @@ export const hints: Hints = {
     heavy_wheels: { cards: ["run_it_back"], line: "Its printed cost is 2, so it gets the 15 points." },
     wood_chipper: { cards: ["nine_hundred"], line: "Feed it one, and you play the 900 three times in one turn for nothing." },
     // By the two rules, and not counted.
-    long_ride_home: { relics: ["folded_deck"], line: "A ride takes nothing off the bar with Folded Deck, so ride once in every fight and the bar you carry only grows." },
+    long_ride_home: { relics: ["folded_deck"], line: "A ride takes nothing off the bar with Folded Deck, so the bar you start on is still whole when your line can win." },
     juggling_act: { cards: ["showboat"], line: "Juggling Act puts up flips for the cards in your hand, and Showboat gets points for each other flip." },
   },
 };

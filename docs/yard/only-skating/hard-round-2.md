@@ -144,6 +144,8 @@ the lot that is still to come.
 
 ## 2. What an act's end gives back
 
+**In the game** since 25 December.
+
 **Before.** On Hard nine tenths of what she has lost going into Acts 2 and 3, and two fifths before the Last Park. Nothing on
 the page said so until it was given. So Act 2 couldn't hurt anybody it didn't end, and a Rest was seldom worth a card left as
 it was: in their kept runs the two good players rested at 22 of the 148 they came to in Act 2, and at 3 of the 56 before the
@@ -164,7 +166,7 @@ act and on both settings.
 
 | Where | Picture and number | Words |
 |---|---|---|
-| Under whoever ends the act, beside his own sign | the plaster and `+50%`, in the green of what is hers, as health given back is shown everywhere (`+90%`, `+25%`; on Regular `+100%`, `+100%`, `+50%`) | |
+| Under whoever ends the act, below his own sign | the plaster and `+50%`, in the green of what is hers, as health given back is shown everywhere (`+90%`, `+25%`; on Regular `+100%`, `+100%`, `+50%`) | |
 | Under the pointer there, after what he asks | | "After this fight you get back half the health you've lost." Or "all the health", "nine tenths of the health", "a quarter of the health" |
 | Beside her health as it is given | `+N`, as now | |
 
@@ -200,7 +202,7 @@ holds the numbers themselves. Two proofs of the wiki's answers turn red and get 
    `readsOf` fills it from `healsBetween` (`packages/wiki/src/heals.ts`) over the run's own game (`gameForRun`, as
    `client/fight.tsx` has it), so a board that gives nothing back says nothing. `stopWords` adds the sentence at `LAST_STOP`,
    after what the boss asks and before what the act's places have left on him; `shareOf` (`mechanics/line/effects.ts`) has the
-   words. `DoesTag` hangs a `Deed` rimmed in `COSTS.hers` with the `Plaster` and the share beside his sign, last in the row.
+   words. `DoesTag` hangs a `Deed` rimmed in `COSTS.hers` with the `Plaster` and the share under his sign: beside it, a wide one lay on the stop before him.
    Every boss of an act has such a sign.
 4. See it in a picture on a desk and on a phone, in all three acts: the tag must not lie on the next stop, nor on his name.
 5. `wiki/questions.ts`: "What is different on Hard?" says "You heal a little less between acts": it is half going into Act 3

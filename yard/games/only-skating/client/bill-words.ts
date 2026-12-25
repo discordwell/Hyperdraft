@@ -117,9 +117,12 @@ export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "
   // An end that takes all her health ends the run, and says so (T7 r2, first-timer 8).
   if (hp !== null && a.takes >= hp && hp > 0) return `${comes === null ? `That takes ${a.takes} of your health,` : `${comes}that takes`} all you have left: you go down, and the run is over.`;
   const energy = end.bill?.parts.find((p) => p.why === "energy");
+  // Regression (played by thumb, 2026-12-25): with all three down on the page it said "you take 15", and nobody was left to take it from.
+  const takers = [...(end.bill?.blows.filter((b) => b.n !== 0) ?? []), ...(end.bill?.parts.filter((p) => p.n > 0 && SUM[p.why] !== undefined) ?? [])];
+  const theirs = takers.length > 0 && takers.every((t) => "why" in t && t.why === "enters");
   const costs = [
     ...(ends ? ["end your turn"] : []),
-    ...(a.takes > 0 ? [`take ${a.takes}`] : end.gains !== undefined ? [`get ${end.gains} health back`] : []),
+    ...(a.takes > 0 ? [`take ${a.takes}${theirs ? ` ${STEPS_IN}` : ""}`] : end.gains !== undefined ? [`get ${end.gains} health back`] : []),
     // "Lose", not "spend": a Bailiff's hook takes a Grip too, where she spends none (T7 r6, first-timer 14).
     ...(a.grip > 0 ? [`lose ${a.grip === 1 ? "a Grip" : `${a.grip} Grip`}`] : []),
     ...(a.wipeOut ? ["wipe out"] : []),
@@ -139,11 +142,8 @@ export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "
 const both = (...said: readonly string[]): string => said.filter((s) => s !== "").join(" ");
 /** A sentence with more told in it, not after it: an end is told in two. */
 const andSo = (said: string, more: string): string => (said === "" || more === "" ? said + more : `${said.replace(/\.$/, "")}, ${more}`);
-/** What is left over of it, and whether whoever is next in comes for that (On the Nose). */
-function doorLine({ door }: End): string {
-  if (door === undefined) return "";
-  return door.shuts === 0 ? `with ${door.spare} left over, more than ${door.most}: whoever is next in comes.` : `with ${door.spare === 0 ? "nothing" : door.spare} left over: ${door.shuts === 1 ? "whoever is next in stays" : `the next ${numberWord(door.shuts)} lots stay`} out.`;
-}
+/** One told in the end's own sentence after another: "Suet falls, and the line goes back on top of your draw pile." */
+const andThen = (said: string, more: string | undefined): string => (more === undefined ? said : said === "" ? more : andSo(said, `and ${more.replace(/^(The|It|Whoever) /, (w) => w.toLowerCase())}`));
 /** What an end costs her where whoever is next steps in beside the one it leaves (`End.beside`), in one sentence with that: "One is left: the next steps in and hits you for 15, and in all you take 4." */
 function withBeside(beside: string | undefined, after: string): string {
   if (beside === undefined) return after;
@@ -152,24 +152,24 @@ function withBeside(beside: string | undefined, after: string): string {
 }
 /** What a landing says: what it does to them and for her cards, and what it costs her, her turn first unless that goes on or the fight is won by it. `his`: the health of the one it is on, null on the place's thing. */
 export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => {
-  const does = andSo(e.brings ? "What's in her comes out." : doesLine(e, name, his), doorLine(e));
+  const does = [e.door?.says, e.fixes?.says, e.pile].reduce(andThen, e.brings ? "What's in her comes out." : doesLine(e, name, his));
   const after = withBeside(e.beside, afterLine(e, hp, e.goesOn !== true && !e.wins && e.beside === undefined)), last = hp !== null && e.after !== null && e.after.takes >= hp;
-  return both(andSo(does, e.fixes === undefined ? "" : `${does === "" ? "" : "and "}${e.fixes.says}`), last ? after : andSo(after, comesLine(e)));
+  return both(does, last ? after : andSo(after, comesLine(e)));
 };
 /** What whoever it lets in does as they come, where the landing's strip has no picture of it. */
 const comesLine = ({ arrives, trick }: End): string => (arrives === undefined || trick !== undefined ? "" : `and ${arrives.says.replace(/^Who /, "whoever ").replace(/^(Each|Those) /, (w) => w.toLowerCase())}`);
 /** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words); who steps in beside the one who is left; and what it costs her. */
 export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick" | "beside">>, name: Names, hp: number | null): string {
-  const does = doesLine({ ...e, foe: null }, name, null), off = e.bill.parts.find((p) => p.why === "line")?.n ?? 0;
-  // What goes off her line is said whatever else the ride does: no number of health holds it (Crumple Zone).
-  const line = off === 0 ? "" : `Their hits take ${off} ${off === 1 ? "point" : "points"} off your line.`;
-  const besides = e.after === null || off > 0 ? undefined : e.rides?.more.find((x) => x !== e.beside);
-  return both(does || (besides ?? ""), line, withBeside(e.beside, afterLine(e, hp)));
+  const does = doesLine({ ...e, foe: null }, name, null);
+  // What becomes of her line is said whatever else the ride does: no number of health holds it (Crumple Zone).
+  const line = e.rides?.onLine ?? "";
+  return both(does || (e.after === null || line !== "" ? "" : (e.rides?.more.find((x) => x !== e.beside) ?? "")), line, withBeside(e.beside, afterLine(e, hp)));
 }
 
+const STEPS_IN = "from whoever steps in next";
 /** What each cause is in the sum: after its number. */
 const SUM: { readonly [K in BillPart["why"]]?: (p: BillPart, e: Pick<End, "cards">) => string } = {
-  closes: () => "as they close in", falls: () => "for the wipe-out", hangs: () => "that was hanging over you", place: (_, e) => (e.cards === undefined ? "to this place" : `from the ${e.cards.landed === 1 ? "card" : `${numberWord(e.cards.landed)} cards`} you land${e.cards.hand === 0 ? "" : ` and the ${numberWord(e.cards.hand)} in your hand`}`), strikes: () => "hit back at once", enters: () => "as the next one steps in", asks: (p) => `to ${p.name ?? "one of them"}`,
+  closes: () => "as they close in", falls: () => "for the wipe-out", hangs: () => "that was hanging over you", place: (_, e) => (e.cards === undefined ? "to this place" : `from the ${e.cards.landed === 1 ? "card" : `${numberWord(e.cards.landed)} cards`} you land${e.cards.hand === 0 ? "" : ` and the ${numberWord(e.cards.hand)} in your hand`}`), strikes: () => "hit back at once", enters: () => STEPS_IN, asks: (p) => `to ${p.name ?? "one of them"}`,
 };
 /** What the number on the splash is made of, in one sentence that adds up to it; null where nothing takes anything. Where a move of theirs is hidden, what is known of it. */
 export function sumLine(e: Pick<End, "after" | "bill" | "cards">, block: number): string | null {

@@ -467,6 +467,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     sign: (_, at) => figure(STEPS - (at?.now.n ?? 0), [OVER]),
     pays: [{ pays: "part", part: "velvet_rope" }],
     allFight: true,
+    stills: ["crawler"],
+    stillSays: "Left up, it eats a step and doesn't bite.",
     does: (at, end) => {
       const him = kindOf(at.es, "crater_attendant")[0];
       const eat = upAfter(at, end).length;

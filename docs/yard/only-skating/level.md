@@ -6,8 +6,9 @@ What Hard is meant to be, what makes it so, and what was tried. The numbers live
 
 ## Wanted, on Hard
 
-- Of 100 whole runs a careful player wins 35 to 50, a person's habits (every gift, nearly every hard fight) no more than
-  that, and cards taken at random under 20.
+- Of 100 whole runs [the strongest test player wins 20 to 30](../../../yard/playtests/readings/hard.md), the one with a
+  person's habits (every gift, nearly every hard fight) 10 to 20. A clever newcomer's first run ends in Act 2 or 3 more
+  often than not.
 - An ordinary fight of Act 3 costs a good deck 5 to 10 health and lasts three to five turns. A hard fight costs 10 to 20.
   An act's last fight costs 15 to 30 and lasts five turns or more.
 - Runs end seldom in Act 1, more often in Act 2, most often in Act 3 and at the Last Park. Hardly one ends from 60 health
@@ -44,6 +45,9 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 7. *A trick again is worth less* (below).
 8. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
    Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach.
+9. *What an act took from her stays on her, on Hard.* Its end gives back nine tenths of the health she has lost going into
+   Act 2, half into Act 3 and a quarter before the Last Park, and the map says so at the act's last stop
+   ([why](hard-round-2.md#2-what-an-acts-end-gives-back)).
 
 **The numbers** (`content/level.ts`), a foe's written health and hits times these:
 
