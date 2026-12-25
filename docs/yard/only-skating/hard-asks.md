@@ -7,7 +7,7 @@ nothing. One fells a room a turn: what a landing has over runs on, so a row of s
 that stays, so riding on costs it nothing.
 
 Here are six fights that ask both of them something. Each has the rule to the letter, what its signs show and say, the
-decision it makes, what the test players must learn, and the test that holds it. **None of it is built yet.** They stand
+decision it makes, what the test players must learn, and the test that holds it. **In the game:** 1, 3 and 6. They stand
 in the order they should be built in, the emptiest first. Which numbers go in at which count is said under
 [the order](#the-order-and-how-much-goes-in).
 
@@ -76,7 +76,7 @@ meet him. A strong deck lands every turn, so the net never costs it anything, an
 | The sentence from turn 2 on | | "His net hangs over grinds. Each one costs you 4 health this turn." The same with spins, hand tricks and flips. Or "His net hangs over nothing. He nets the kind you do most this turn." |
 | Under it | | "You pay as you play the trick, and Block doesn't stop it. With two kinds level he nets the one you did last." |
 | The sign | `net` and the kind it hangs over, `costs` −4. It rests while the net hangs over nothing | "−4 of your health" |
-| Her bar | the net lies on that kind's pile. A pale one lies on the pile it goes to as the turn stands | under the pointer, on the pale one: "Next turn his net hangs here." |
+| Beside that on the sign | pale, a net over the kind it goes to as the turn stands, or would with the card she looks at (her bar has no pile by kind any more) | "next turn his net hangs here" |
 | A card in her hand that would pay | `net` −4, in the colour of a loss, where Old No's signs stand on a card | "His net hangs over grinds this turn: play it and you lose 4 health." |
 | LAND, RIDE ON, NEXT IN | nothing of the place: it is paid as she plays | |
 
@@ -193,9 +193,7 @@ any more.
 
 ## 3. Suet the Cook (`a2-boss`)
 
-Built after what is being mended on his signs has landed.
-
-**Before.** He stands behind four pots of 150, 220, 290 and 360, and one that hangs is 25 hotter each turn. A landing
+**Before.** He stood behind four pots of 150, 220, 290 and 360, and one that hangs is 25 hotter each turn. A landing
 goes on from pot to pot, and each that goes over falls on everybody with its heat. What was over after the last was
 lost, so a landing of 8,000 took 1,020 off him like one of 1,020, and he always stood alone for one more turn, when a
 strong deck's Block takes all he has. Waiting cost such a deck nothing either: every third turn he dipped her in the
@@ -221,7 +219,7 @@ pot, and Block stopped it.
 | Under it | | "What is over goes on into the next pot, and after the last one into him. A dip costs 5 health for each 100 of heat and a splash 1, and Block stops neither." |
 | The sign | as it is | |
 | RIDE ON | `pot`, health −7 | "He dips you in the pot: you lose 7 health." |
-| LAND, on the pot | as it is, and where the last one goes over a pale number on him with all he loses | "Four go over, and 240 goes on into him." or "Over it goes, and 240 goes on into him." Then what is there now, about his cleaver |
+| LAND, on the pot | as it is, and where the last one goes over a pale number on him with all he loses, and no "of 1285": nothing is lost then | "Four go over, and 240 goes on into him." or "Over it goes, and 240 goes on into him." Then what is there now, about his cleaver |
 | His move "Into the Pot" | no longer over his head. What it does stands with him | "Ride on while a pot hangs, and he dips you in it: 5 health for each 100 of its heat, past your Block." |
 
 In the wiki: "Land on the pot for its heat or more and it goes over: that much on each of them, and 1 on you for each
@@ -368,12 +366,9 @@ the same and the Block stands at 80.
 
 ## 6. The Collection (`a3-collection`)
 
-The last fights get their share last, when it is known who comes there and with what. So this one goes in after the
-others are counted.
-
-**Before.** Four pieces of the park hang over the pool. Her first trick of a kind brings its piece down on her for 25,
-and from the next turn on that kind's points double. Block stops all of it. A deck with 100 Block has all four down on
-turn 1, and is through on turn 2 for nothing. It is the cheapest of Lord Alabaster's three fights for a strong deck.
+**Before.** Four pieces of the park hang over the pool. Her first trick of a kind brought its piece down on her for 25,
+and from the next turn on that kind's points double. Block stopped all of it. A deck with 100 Block had all four down on
+turn 1, and was through on turn 2 for nothing. It was the cheapest of Lord Alabaster's three fights for a strong deck.
 
 **From now on.**
 
@@ -538,6 +533,10 @@ turn 2 on takes strong decks from 14.0 to 25.2 and middling ones from 22.3 to 25
 
 For somebody who doesn't know this game. No rule changes, and nobody has a line more to read. (The mark for cards that
 whoever comes next shuts out is being built already.)
+
+**All three stand on the page.** At Private View the tags took the place of the sign's number (the kind ahead, and by how
+many) and of its total for the room, which stands on LAND. Without the coin for one, the hand tricks' tag has 8 health
+beside the 25 coin. The number over whoever has just stepped in is drawn at 60 per cent, beside his struck-out hit.
 
 1. **At Private View the three prices hang there as tags.** The sign shows only what this line would pay with, so the
    other two are found out by paying. From now on three tags stand beside the `cloth`: the signs of spins and grinds

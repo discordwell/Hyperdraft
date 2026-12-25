@@ -24,7 +24,8 @@ import { bailiffFor } from "../../mechanics/debt/bailiff.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import { debtPrice, priceWords } from "../../mechanics/debt/price.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
-import { askWords, waysToPay } from "../../mechanics/feats.ts";
+import { askWords, nearer, waysToPay } from "../../mechanics/feats.ts";
+import type { Near } from "../../mechanics/types.ts";
 import { BLESSINGS, KINDS } from "../../mechanics/types.ts";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
@@ -139,6 +140,22 @@ describe("the gods' offer", () => {
     const now = client.engine.observe(after.state) as SkateObs;
     expect([now.run.hp, now.gods.owed.length]).toEqual([40 - hp, before.gods.owed.length]);
     expect(dealLines(before.gods, 4)).toEqual([...HEALTH_RULE]);
+  });
+
+  it("has her best landing so far under a feat of Act 2 on, and in the colour of a loss what it was short of", () => {
+    const at = (act: number, near?: Near): GameState => {
+      const run = { ...rest.run, act, map: { ...rest.run.map!, act } }, mech = { ...run.mech, line: { bar: null, notches: {}, record: { best: 0, longest: 0, ...(near === undefined ? {} : { near }) } } };
+      return { ...rest, run: { ...run, mech } } as unknown as GameState;
+    };
+    const near = nearer(undefined, { spin: 5, grind: 5, hands: 8, flip: 3 });
+    /** Each line of it on the page: its numbers, and the kinds it was short of. */
+    const lines = (s: GameState, size: readonly [number, number]) => renderState(client, s, size).split('data-best="').slice(1).map((x) => [x.slice(0, x.indexOf('"')).split(" ").sort().join(" "), [...x.split("</button>")[0]!.matchAll(/data-short="(\w+)"/g)].map((m) => m[1])]);
+    for (const size of SIZES) {
+      expect(lines(at(3, near), size)).toEqual([["3 5 5 8", ["flip"]], ["3 5 5 8", ["flip"]]]);
+      for (const s of [at(1, near), at(2), at(3), rest]) expect(lines(s, size)).toEqual([]);
+      for (const [, short] of lines(at(2, near), size)) expect(short!.length).toBeLessThanOrEqual(1);
+      expect(unescape(renderState(client, at(2, near), size))).toContain("Your best so far:");
+    }
   });
 
   it("says who offers, over the offer", () => {

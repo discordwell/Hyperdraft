@@ -488,8 +488,8 @@ const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encou
 
 /**
  * What a card in hand is stamped with now, or null. A trick that would score nothing: of the last one's kind on a turn
- * that pays nothing for that (`LineView.stale`), or the one the undercity hushes. A trick of the kind a sign forbids: what
- * it costs her. The same trick again in one line, once it counts for nothing (`line/stale.ts`). The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: how
+ * that pays nothing for that (`LineView.stale`), or the one the undercity hushes. A trick of the kind a sign forbids, or the
+ * Huntsman's net hangs over: what it costs her. The same trick again in one line, once it counts for nothing (`line/stale.ts`). The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: how
  * often it goes off for having waited, that it will wait if she ends her turn now, eaten for good if she plays it now, or made out again by the Inspector. And what came out of the Wood Chipper: free, once.
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
@@ -514,7 +514,9 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
     // A trick No. refuses is none to a sign, to the hush or to whoever counts them (cardop.ts `join`).
     if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: NOTHING, line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.`, out: true };
     const ban = m.bans.find((b) => b.kind === kind);
+    const net = mech.line.brings[String(h.uid)]?.netted;
     const hits: Stamp | null = bare ? null
+      : net !== undefined ? { glyph: `net-${net.kind}`, says: `\u2212${net.costs}`, line: `His net hangs over ${KIND_NAME[net.kind].many} this turn: play it and you lose ${net.costs} health.` }
       : ban !== undefined ? { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}`, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${ban.hits}.` }
       : m.long?.left === 0 ? { glyph: "penance", says: `\u2212${m.long.hits}`, line: `Each trick more this turn hits you for ${m.long.hits}.` } : null;
     const nothing: Stamp | null = bare ? null
@@ -794,7 +796,7 @@ export const wholeLine = (line: Parameters<typeof spokenLines>[0]): Line_ | null
 export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at: { readonly theirs: boolean; readonly line: { readonly over: string | null } | null; readonly ride: boolean; readonly thing: boolean; readonly foe: number | null; /** What a card held for one of them would do on each, and the place of the one it is over. */ readonly held?: { readonly each: ReadonlyMap<string, Would>; readonly on: string | null } }) {
   const turn = o.turn, trick = mechOf(o)?.line.spot.trick ?? null, lands = landings(turn), rides = turn?.sticker ?? null;
   const asked = at.theirs ? null : at.line !== null ? (landingAt(lands, at.line.over)?.key ?? null) : at.ride ? rides : at.thing ? (turn?.ends.find((e) => e.kind === "thing")?.key ?? null) : at.foe === null ? null : (lands.get(at.foe)?.key ?? null);
-  const her = { hp: o.run.hp, block: enc.block }, all = costsOf(turn, would, asked, her, costOf((trick?.sign.marks ?? []).filter(onSign)));
+  const her = { hp: o.run.hp, block: enc.block }, all = costsOf(turn, would, asked, her, trick?.sign.tags === undefined ? costOf((trick?.sign.marks ?? []).filter(onSign)) : "tags");
   // What stands over the Town Clock and on both ends stands no fourth time in the place's sign (somebody new, 2026-12-24).
   const priced = enc.enemies.some(takesHealth) ? { ...all, place: null } : all;
   const each = at.held?.each ?? new Map<string, Would>(), on = at.held?.on != null && each.has(at.held.on) ? at.held.on : null;

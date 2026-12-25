@@ -126,8 +126,8 @@ export type End = {
   readonly goesOn?: boolean;
   /** A landing: the tricks in it, where it is the longest line of the run and the golden hand comes for it (`LandPrice.longest`). */
   readonly longest?: number;
-  /** A landing on the place's thing: what that gives each of them (`n`) `of` what the line comes to; and of what goes over one after another (Suet's pots), how many go (`Landing.pours`). */
-  readonly gives?: { readonly n: number; readonly of: number; readonly pours?: number };
+  /** A landing on the place's thing: what that gives each of them (`n`) `of` what the line comes to; and of what goes over one after another (Suet's pots), how many go (`Landing.pours`), and what goes on into one of them once the last has gone (`Landing.rest`): with that nothing of the line is lost. */
+  readonly gives?: { readonly n: number; readonly of: number; readonly pours?: number; readonly rest?: number };
   /** The debts its feats let go, a ride's where the line lands as they hit her (`LandPrice.letsGo`, `EndPrice.letsGo`), and the line's sentence for them. */
   readonly letsGo: number;
   readonly gone?: string;
@@ -648,7 +648,9 @@ export const GLYPHS = [
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
   "seen", "fat", "gets_up", "falls",
   // intents, by the parties' wants (packet section 4) and their acts
-  "whistle", "armour", "mend", "cue", "fee", "net", "sign", "heave", "aim", "collect", "plate", "cleared",
+  "whistle", "armour", "mend", "cue", "fee", "sign", "heave", "aim", "collect", "plate", "cleared",
+  // the Huntsman's net over each kind of trick
+  "net-spin", "net-grind", "net-hands", "net-flip",
   // what a place has standing on a foe: at the front of a queue, and what the Long Mask has told her
   "first", "letter",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)

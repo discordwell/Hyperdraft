@@ -41,7 +41,7 @@ import { PART_ROWS, partKey } from "./parts.ts";
 import { partsAfter, receiverOf, velvetOf } from "./park.ts";
 import { landable, thingInReach } from "./payload.ts";
 import { closingHit, fallTakes, lineKeepsBlock, rideTakes } from "./ride.ts";
-import { spotBrings, spotWorth } from "./spots.ts";
+import { spotBrings, spotNet, spotWorth } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a foe's health (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
@@ -62,8 +62,8 @@ export const COIN_HP = 0.1;
 
 // ---- the next hand ---------------------------------------------------------------------------------------------------
 
-/** What the next hand likely adds to a line: trick points, plain points, and symbols by kind (fractions: an expectation). */
-export type NextHand = { readonly tricks: number; readonly plain: number; readonly bar: BarRead };
+/** What the next hand likely adds to a line: trick points, plain points, and symbols by kind (fractions: an expectation); and how many of its tricks have a symbol of each kind (`of`). */
+export type NextHand = { readonly tricks: number; readonly plain: number; readonly bar: BarRead; readonly of: BarRead };
 
 /**
  * The next hand, likely, on `energy`, `more` cards past the turn's own draw: the cards she draws from (the draw pile, and the discard pile when the draw pile
@@ -75,8 +75,8 @@ export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
   const draw = es.game.content.tuning.draw + more;
   const top = [...p.window, ...p.unseen];
   const pool = top.length >= draw ? top : [...top, ...p.discard];
-  const bar = emptyBar();
-  if (pool.length === 0 || energy <= 0) return { tricks: 0, plain: 0, bar };
+  const bar = emptyBar(), of = emptyBar();
+  if (pool.length === 0 || energy <= 0) return { tricks: 0, plain: 0, bar, of };
   const held = pool.flatMap((uid) => {
     const d = cardLineOf(es.game, defOf(es.game, es.run, uid));
     if (d === null) return [];
@@ -94,9 +94,12 @@ export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
     if (isPlain(h.d, h.tier)) plain += share * h.d.points[h.tier];
     else tricks += share * h.d.points[h.tier];
     const s = symbolsAt(h.d, h.tier);
-    for (const k of KINDS) bar[k] += share * s[k];
+    for (const k of KINDS) {
+      bar[k] += share * s[k];
+      if (s[k] > 0) of[k] += share;
+    }
   }
-  return { tricks, plain, bar };
+  return { tricks, plain, bar, of };
 }
 
 /** That hand with the card Lost Property holds for her, which goes off as often as it has waited and once. */
@@ -105,7 +108,7 @@ function withWaiting(es: EncSim, s: LineState, hand: NextHand): NextHand {
   if (w === null) return hand;
   const bar = { ...hand.bar } as Bar;
   for (const k of KINDS) bar[k] += w.bar[k];
-  return { tricks: hand.tricks + w.tricks, plain: hand.plain + w.plain, bar };
+  return { ...hand, tricks: hand.tricks + w.tricks, plain: hand.plain + w.plain, bar };
 }
 
 // ---- a landing next turn -------------------------------------------------------------------------------------------------
@@ -204,6 +207,12 @@ function freshOf(s: LineState, t: LineTuning): LineState {
   return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: lineStarts(s.company), closing: 0, held: 0, mult: 0, windUps: 0, ridden: 0, rode: false, riding: null, tookOnRide: false, grip: s.grip };
 }
 
+/** What a net of the place's will cost her next turn, in health: each trick of the kind it went over that the next hand likely has and she has the energy for. */
+function netCosts(es: EncSim, s: LineState, hand: NextHand): number {
+  const net = spotNet(es, s);
+  return net === null || net.over === null ? 0 : net.costs * hand.of[net.over];
+}
+
 /** The open line's worth at a leaf, in health. Reads the fight and the line, and writes nothing. */
 export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // The line carries nothing into the run: no term is `runWorth`'s.
@@ -236,6 +245,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   v -= wipe.hp;
   if (due.grip) v -= grip;
   v += BLOCK_HP * keeps * Math.min(es.enc.player.block, lineKeepsBlock(es, s), BLOCK_ENOUGH);
+  v -= netCosts(es, s, handOpen);
   // What waits for the wipe-out her next turn starts with, and the coin her cards took.
   if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
   v += takenOut(es, s);

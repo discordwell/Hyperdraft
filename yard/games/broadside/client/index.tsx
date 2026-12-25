@@ -35,6 +35,8 @@ export default defineGame<Shape>({
     // ours before it that would be two. Hard's is the lead's words, 2026-12-23; it is true of play/grid/shadow/page.js `thinks`.
     starts: { hard: "He looks as far ahead as you do.", tutorial: "Seven lessons, five minutes." },
   },
+  // What her first page cannot do without besides the shell's own files: the button pressed on the title counts it (packages/shell, firstFiles).
+  firstFiles: () => import("./page.ts").then(({ pageUrl }) => [pageUrl]),
   goesOn: placeOf,
   runSaid: (s) => ({ where: `in act ${s.act + 1}`, by: null }),
   // The seven lessons are the page's own (play/grid/shadow/page.js `led`); what lies under them is no run of the player's.

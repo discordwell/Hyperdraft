@@ -65,6 +65,8 @@ const SCORES = {
 }
 /** What is heard of her own end: it runs down, once, and then there is nothing. After his there is no music at all, only her (the lead, 2026-12-23: "after it there is quiet, not music") */
 const ENDS = {
+  // what pressed is gone, and two of her walls ring on, a wide step apart
+  won: [tone(0, 5, 1, 0.8, 620, { up: 0.35, down: 4.2 }), tone(0.45, 5.5, 1.5, 0.42, 900, { up: 0.9, down: 4 }), tone(0.45, 5.5, 2, 0.2, 1100, { up: 1.4, down: 3.6 })],
   lost: [tone(0, 7, 1, 0.9, 480, { up: 0.5, down: 6, sinks: 0.5 }), tone(0.8, 6, 1.0667, 0.4, 420, { up: 0.8, down: 5, sinks: 0.42 })],
 }
 /** How loud each of them is beside the others, so that none is louder than the next one */
