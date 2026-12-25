@@ -1,14 +1,14 @@
 {
- "commit": "0d4214528e4f989cebfe5cf22a3e2c314a1ff987",
+ "commit": "373317d6d2740e5bfe01fd27fe586a75bc5d5593",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-25T12:28:35Z",
+ "moved": "2026-12-25T14:20:47Z",
  "news": {
-  "said": "Hard heals less between acts",
-  "at": "2026-12-25T12:28:35Z"
+  "said": "Dining Car pays under Drag too",
+  "at": "2026-12-25T14:20:47Z"
  }
 }
