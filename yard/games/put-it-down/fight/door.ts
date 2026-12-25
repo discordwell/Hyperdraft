@@ -6,7 +6,7 @@ import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, 
 import { words } from "../content/words.ts";
 import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, milder, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, slope, strengthOf, strike, tell, timesFrom, turnOver, wantIn } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
-import { CAGE, KINDS, TRIPS, behind, upper } from "./foes.ts";
+import { CAGE, KINDS, STEEPER, TRIPS, UPPER, behind, upper } from "./foes.ts";
 
 export type { Fight, Shown } from "./beam.ts";
 
@@ -310,7 +310,7 @@ const climbed = (f: Fight): number => (over(f) === "won" ? 200 : 12 * f.cage!.li
  * from the seventh on (a stranger with a deck of one kind lost nothing any more from the ninth). The lift's people are their own measure.
  * Set so that on Hard a player who thinks each turn through wins 79 of 100 whole runs with the keys he picks and 30 with keys taken by chance (100 each, 12-24); three strangers with one way to win lost next to nothing from the ninth floor on.
  */
-export const wants = (floor: number): number => ((f) => 1 + 0.26 * f + 0.1 * Math.max(0, f - 5) ** 2)(Math.min(11, floor));
+export const wants = (floor: number, hard: boolean): number => ((f) => (1 + 0.26 * f + 0.1 * Math.max(0, f - 5) ** 2) * (hard ? 1 : 1 + STEEPER * Math.max(0, f - UPPER + 1)))(Math.min(11, floor));
 export const door: FightDoor<Fight> = {
   start({ seed, rank, group, foes, deck, artifacts, health: left, healthMax, rules, own }) {
     const dice = newDice(seed);
@@ -321,7 +321,7 @@ export const door: FightDoor<Fight> = {
       lean: 0, made: { swing: 0, crate: 0, music: 0, rung: 0 }, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, stood: {}, owe: [0, 0], winded: 0, prop: [0, 0], times: {}, who: [], waits: [], crowd: 0, lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, ...(foes.includes("cage") && { cage: { lit: 0, n: 0, out: 0 } }), lid: artifacts.map((a) => a.id), skate: rules["skate"]! > 0 ? 1 : null, next: 1, down: null,
       draw: some(die(dice, "draw"), deck.map((c) => c.uid), Infinity), hand: [], gone: [],
     };
-    const first = die(dice, "sides")() < 0.5 ? 1 : 0, mine = own as { readonly late?: boolean; readonly floor?: number } | undefined, more = f.cage !== undefined || f.lift !== null ? wantIn(f) : rules.foeHits * wants(mine?.floor ?? 0);
+    const first = die(dice, "sides")() < 0.5 ? 1 : 0, mine = own as { readonly late?: boolean; readonly floor?: number } | undefined, more = f.cage !== undefined || f.lift !== null ? wantIn(f) : rules.foeHits * wants(mine?.floor ?? 0, milder(f) === "hard");
     foes.filter((id) => KINDS[id]!.way !== "lift").forEach((id, i) => add(f, id, ((first + i) % 2) as End, Math.round(KINDS[id]!.want * more)));
     // After noon everybody is home: one more of them on every floor.
     if (mine?.late === true) add(f, some(die(dice, "late"), ["boy", "aunt", "sitter"], 1)[0]!, first === 0 ? 1 : 0, Math.round(40 * more));

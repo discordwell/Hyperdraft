@@ -36,6 +36,8 @@ if (!isMainThread) {
   const [won, lift] = [all.filter((e) => e.won), all.filter((e) => e.lift)], share = (n: number, of: number): string => `${Math.round((100 * n) / Math.max(1, of))}%`;
   console.log(`${who}, ${hard}, ${all.length} runs: the middle run ends on floor ${at(0.5)} (a quarter by ${at(0.25)}, three quarters by ${at(0.75)}); at the lift ${share(lift.length, all.length)}, past it ${share(won.length, all.length)} (${share(won.length, lift.length)} of those who met it)`);
   console.log(`  lost to: ${count(all.filter((e) => !e.won).map((e) => e.to))}`);
+  const ends = all.filter((e) => !e.won).map((e) => e.floor);
+  console.log(`  lost on floor: ${[...new Set(ends)].sort((a, b) => a - b).map((f) => `${f}: ${ends.filter((x) => x === f).length}`).join(", ")}`);
   // A key counts once for each deck it stands in, and the first ten not at all.
   const kept = won.flatMap((e) => [...new Set(e.deck)].filter((id) => !book.starter.includes(id)));
   if (won.length > 0) console.log(`  in the ${won.length} decks that won: ${count(kept, Math.max(1, won.length * 0.12))}`);

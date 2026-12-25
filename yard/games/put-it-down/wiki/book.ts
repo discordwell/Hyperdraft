@@ -118,10 +118,10 @@ const fightOf = (id: string): FightEntry => {
 const fights = Object.keys(GROUPS).map(fightOf);
 
 /** How much he wants it on the first floor and on the last one before the lift. */
-const wanted = (want: number, times: number): readonly [number, number] => [0, TO_AN_ACT - 2].map((floor) => Math.round(want * times * wants(floor))) as unknown as readonly [number, number];
+const wanted = (want: number, on: "regular" | "hard"): readonly [number, number] => [0, TO_AN_ACT - 2].map((floor) => Math.round(want * book.numbers.foeHits[on] * wants(floor, on === "hard"))) as unknown as readonly [number, number];
 const personOf = ([id, k]: (typeof people)[number]): FoeEntry => {
   // What is said large of somebody goes as far as what he does when the turn ends.
-  const lift = k.way === "lift", does = id === "cage" ? STEP : DOES[k.way], said = lift ? 1 : does.findIndex((l) => /turn ends/.test(l)) + 1 || 1, rule = does.slice(0, said).join(" "), rest = does.slice(said), [r, h] = [wanted(k.want, regular), wanted(k.want, hard)];
+  const lift = k.way === "lift", does = id === "cage" ? STEP : DOES[k.way], said = lift ? 1 : does.findIndex((l) => /turn ends/.test(l)) + 1 || 1, rule = does.slice(0, said).join(" "), rest = does.slice(said), [r, h] = [wanted(k.want, "regular"), wanted(k.want, "hard")];
   const in_ = fights.filter((f) => f.rows.some((x) => x.foe === id)), exact = [...(lift ? [] : [`Weighs ${k.weight}. ${slidesOf(k)}`]), ...rest, ...(lift ? [] : [`Wants it ${r[0]} on the first floor and ${r[1]} on the twelfth, on Hard ${h[0]} and ${h[1]}.`])];
   return {
     id, name: k.name, act: 1, role: lift ? "boss" : "plain", health: lift ? { regular: "" } : { regular: `${r[0]} to ${r[1]}`, hard: `${h[0]} to ${h[1]}` },
@@ -160,12 +160,12 @@ const wordOf = (t: (typeof terms.terms)[number]): WordEntry => ({ id: t.id, name
 const HEADS = ["Play keys", "Pull one end down", "End the turn"] as const;
 const turn = TURN.map(({ glyph, says }, i): Step => ((head) => ({ head, text: mark(says.startsWith(`${head}. `) ? says.slice(head.length + 2) : says), shows: [`glyph:${glyph}`] }))(HEADS[i]!));
 const step = (head: string, text: string, ...signs: readonly string[]): Step => ({ head, text: mark(text), shows: signs.map((s) => `glyph:${s}`) });
-const often = (Math.round(wants(TO_AN_ACT - 2) * 2) / 2).toLocaleString("en");
+const often = (hard: boolean): string => (Math.round(wants(TO_AN_ACT - 2, hard) * 2) / 2).toLocaleString("en");
 const heavy: readonly Step[] = [
   step("Their arms tire", `${everySo(TIRE)} the piano weighs 1 more at each end.`, "down"),
   step("Somebody hears it", `Behind the doors others wait for a place on it: ${from(1) === 2 ? "one" : "more"} from floor ${from(1)} on, two from floor ${from(2)}, three from floor ${from(3)}.`, "door"),
   step("Further up on Hard", `From floor ${UPPER + 1} on all three wait behind the doors, and the piano weighs 1 more at each end from the first turn on. Where the stairs say ${STOPS.hard.name}, the first of them gets on as the first turn ends.`, "geton"),
-  step("Further up", `Each floor everybody wants it more: on the twelfth ${often} times as much as on the first.`, "up"),
+  step("Further up", `Each floor everybody wants it more: on the twelfth ${often(true)} times as much as on the first, on Regular ${often(false)} times.`, "up"),
   step("Noon", `The morning has ${MORNING / 60} hours, and a turn takes ${TURN_MINUTES} minutes of it. After noon people are home, and each floor has one more of them.`, "gold"),
 ];
 /** The lines of how to play that tell of the run, by what they tell of. */
