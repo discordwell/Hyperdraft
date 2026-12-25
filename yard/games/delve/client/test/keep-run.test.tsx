@@ -64,7 +64,7 @@ describe("keep this run", () => {
         expect(opens.parentNode === place).toBe(true);
         expect(opens.textContent).toBe("OPEN THIS RUN");
         await page.pressOn(opens, size[1] < 500 ? "touch" : "mouse");
-        expect(keptIn(store.getSnapshot().model.shell.drawer)).toBe(store.shelf.runs()[0]!.runId);
+        expect(keptIn(store.getSnapshot().model.shell.drawer ?? "")).toBe(store.shelf.runs()[0]!.runId);
       });
 
   // His mark opens it from the title as well, which a phone's title had no room for beside a saved run's button (2026-12-25).
@@ -79,7 +79,7 @@ describe("keep this run", () => {
         store.settleNow();
         const page = await pageOf(store, [w, h]);
         await page.pressOn(one(page, mark), h < 500 ? "touch" : "mouse");
-        expect(keptIn(store.getSnapshot().model.shell.drawer)).toBe(store.shelf.runs()[0]!.runId);
+        expect(keptIn(store.getSnapshot().model.shell.drawer ?? "")).toBe(store.shelf.runs()[0]!.runId);
         await page.away();
       }
     });
