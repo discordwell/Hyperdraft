@@ -8,7 +8,7 @@ import { join } from "node:path";
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { lacking } from "../../../../packages/shell/node/figures.ts";
 import { lighten, RECIPES } from "../../../../packages/shell/node/lighten.ts";
 import { furred } from "../skin/body/fur.ts";
@@ -136,5 +136,31 @@ describe("how much fur a page draws", () => {
     frames(pace, 16, 200);
     expect(pace.saw(16)).toBe(false);
     expect(frames(pace, 80, 200).at(-1)).toBe(STEPS[0]);
+  });
+  // Regression (2026-12-24): a frame of 0.4 s or more was not looked at, so the slowest pages alone kept all of it.
+  it("is none at once where three frames running take 0.4 s or more, and all of it after one or two such", () => {
+    const pace = paceOf();
+    expect([...frames(pace, 4000, 2), ...frames(pace, 16, 5), ...frames(pace, 700, 2)]).toEqual(Array(9).fill(STEPS[0]));
+    expect(frames(pace, 700, 1)).toEqual([0]);
+    expect(pace.saw(700)).toBe(false);
+  });
+  // Regression (2026-12-24): where the browser draws without a graphics card each card's picture had all of it and took 3.5 s.
+  it("is less in the pictures to come, and none in the fight, once two pictures running took a second or more", async () => {
+    vi.resetModules();
+    const { finest, manyNow, pictureTook } = await import("../skin/body/fur-much.ts"), all = finest();
+    for (const ms of [3500, 40, 1200, 900]) pictureTook(ms);
+    expect(finest()).toBe(all);
+    for (const ms of [3500, 3500, 40]) pictureTook(ms);
+    expect(finest()).toBeLessThan(all / 5);
+    expect(manyNow()).toBe(0);
+  });
+  // A picture of a held page is the same whenever it is taken, and whoever films him says how much he has.
+  it.each([["?hooks=1&frozen=1", STEPS[0]], ["?fur=all", STEPS[0]], ["?fur=none", 0]])("stays as it is on %s, however long a picture takes", async (search, many) => {
+    vi.stubGlobal("location", { search });
+    vi.resetModules();
+    const { manyNow, pictureTook } = await import("../skin/body/fur-much.ts");
+    for (const ms of [3500, 3500, 3500]) pictureTook(ms);
+    expect(manyNow()).toBe(many);
+    vi.unstubAllGlobals();
   });
 });

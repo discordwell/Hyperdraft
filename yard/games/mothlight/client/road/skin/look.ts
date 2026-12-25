@@ -16,6 +16,8 @@ export const glow = (r: number, a = 0.8): string => `drop-shadow(0 0 ${r}px ${wa
 const noStyle = `@keyframes yard-refused{35%{translate:0 7px;filter:brightness(.5)}60%{translate:0 7px;filter:brightness(.5)}}
 [data-refused]{animation:yard-refused 360ms ease-in-out}`;
 
+// A stop's name is the stop. Regression (a newcomer on Hard, 2026-12-24): "I pressed the boss's name on the map; only the
+// tower answers": the tower grew under the pointer about its middle, and its name went out from under it by 20 px.
 export const roadStyle = `${noStyle}
 .road-picture,.road-picture canvas{position:absolute;inset:0;width:100%;height:100%}
 .road-picture canvas{object-fit:cover;object-position:0 50%}
@@ -23,12 +25,17 @@ export const roadStyle = `${noStyle}
 .road-stop:disabled{opacity:1}
 .road-stop[data-open]{cursor:pointer}
 .road-stop[data-open]:hover,.road-stop[data-open]:focus-visible{transform:translate(-50%,-50%) scale(1.12);outline:none}
+.road-stop[data-stop-kind="last"]:is(:hover,:focus-visible){transform:translate(-50%,-50%)}
+.road-ring{transition:scale .18s}
+.road-stop[data-stop-kind="last"]:is(:hover,:focus-visible) .road-ring{scale:1.2}
 .road-ring{position:absolute;inset:-9px;border-radius:50%;border:2px solid ${CHART.warm};box-shadow:0 0 18px ${warm(0.5)},inset 0 0 14px ${warm(0.28)}}
 .road-stop[data-open]:focus-visible .road-ring{border-width:4px}
 .road-ring[data-relief]{opacity:0}
 .road-stop[data-open]:focus-visible .road-ring[data-relief]{opacity:1}
 .road-lamp{position:absolute;width:92px;height:92px;left:50%;top:50%;margin:-46px;border-radius:50%;background:radial-gradient(circle,${warm(0.42)},${warm(0.12)} 42%,transparent 70%);pointer-events:none}
 .road-word{position:absolute;top:100%;left:50%;transform:translate(-50%,8px);white-space:nowrap;font-size:16px;line-height:1.1;padding:2px 12px;background:radial-gradient(closest-side,${night(0.85)} 40%,transparent);text-shadow:${shadowText}}
+.road-stop[data-open] .road-word::before{content:"";position:absolute;inset:-14px -4px -8px}
+.road-stop[data-open]:hover .road-word{color:${CHART.warm} !important}
 .road-answer,.road-pick{font-family:var(--font-body);font-weight:500}
 .road-answer{display:block;width:100%;text-align:left;text-transform:none;letter-spacing:0;padding:19px 16px 18px 26px;color:${CHART.pale};min-height:0}
 .road-bed{display:grid;place-items:center;gap:5px;padding:13px 16px 15px;min-height:0;color:${CHART.pale};font-family:var(--font-display);font-weight:400;font-size:25px;line-height:1.12;text-transform:none;letter-spacing:0}

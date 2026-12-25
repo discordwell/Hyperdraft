@@ -48,15 +48,16 @@ const fromFile = (files: readonly string[]) => async (ctx: BaseAudioContext): Pr
 
 export type BedName = keyof typeof ROLL | typeof TRACK | ScoreId | typeof WON.id | typeof OPENS.id;
 
-/** The beds there are here. `built`: the built files' addresses, by path. */
-export function bedsHere(built: Readonly<Record<string, string>>): Readonly<Partial<Record<BedName, AudioBed>>> {
+/** The beds there are here. `built`: the built files' addresses, by path. `first`: resolves once what the track's first bars give the line to on a first visit is here. */
+export function bedsHere(built: Readonly<Record<string, string>>, first?: () => Promise<void>): Readonly<Partial<Record<BedName, AudioBed>>> {
   const filesOf = (file: string): readonly string[] => [".webm", ".m4a"].flatMap((ext) => Object.entries(built).flatMap(([path, url]) => (path.endsWith(`/${file}${ext}`) ? [url] : [])));
   const out: Partial<Record<BedName, AudioBed>> = { ...ROLL };
   // The track goes on where it was: she comes back to the chart every few minutes, and it never got past its first bars.
   const [track, opens] = [filesOf(TRACK), filesOf(OPENS.id)];
   if (track.length > 0) out[TRACK] = { files: track, goesOn: true };
-  // Regression (a first visit filmed on the owner's line, 2026-12-24): it went as the first fight opened, whose own music came 12 s later.
-  if (opens.length > 0) out[OPENS.id] = { files: opens, goesOn: true, stays: true };
+  // Regressions (a first visit filmed on the owner's line, 2026-12-24): it went as the first fight opened, whose own music came
+  // 12 s later; and it came after every picture of the opening and of the cab, so that for 27 s there was no music.
+  if (opens.length > 0) out[OPENS.id] = { files: opens, goesOn: true, stays: true, ...(first && { after: first }) };
   for (const s of SCORES) {
     const files = filesOf(s.file);
     const [layerOf, enters] = OVER[s.id];

@@ -161,7 +161,9 @@ export type Ending = ReturnType<typeof turnSaid> & { /** The wick is seen to bur
 export function endingOf(m: Props["model"], enc: EncounterView, goes: readonly string[]): Ending {
   const o = m.shown ?? m.obs!, is = encounterOf(m.obs), here = { enc, hp: o.run.hp, turnEnd: o.turnEnd };
   const now = turnSaid(is === null || is.turn !== enc.turn || is.pending !== null ? here : { enc: is, hp: m.obs!.run.hp, turnEnd: m.obs!.turnEnd });
-  const then = afterAll(m.obs, goes), said = then === null ? now : turnSaid(then);
+  // A foe the card held would fell strikes no more: End turn went on naming its blow (filmed 2026-12-24).
+  const wins = goes.length > 0 && goes.every((key) => outcomeOf(m.obs, key)?.wins === true), won = { lost: 0, falls: false, hits: 0, bleeds: 0, wins: { lantern: wonBy(goes.map((key) => outcomeOf(m.obs, key))) } };
+  const then = wins ? { ...here, turnEnd: won } : afterAll(m.obs, goes), said = then === null ? now : turnSaid(then);
   return { ...said, glows: then === null && turnSaid(here).wick.lit, would: said.cost.short !== now.cost.short || said.wick.short !== now.wick.short };
 }
 
@@ -236,8 +238,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   // What the card in hand would do: where it is held now; or, picked up or read, what it does with no foe to choose, and
-  // to each foe it can be played at.
-  const every = shown === null ? [] : waysOf(m.legal, shown), ways = dragged ? [] : every;
+  // to each foe it can be played at. One with no foe to choose goes on saying it from its row to where it is let go: End
+  // turn took its word back on the way (filmed 2026-12-24).
+  const every = shown === null ? [] : waysOf(m.legal, shown), ways = dragged ? every.filter((w) => w.at === TABLE) : every;
   const tried = outcomeOf(m.obs, heldKey ?? ways.find((w) => w.at === TABLE)?.key ?? null);
   const alone = (at: string): Outcome | null => outcomeOf(m.obs, every.find((w) => w.at === at)?.key ?? null);
   const onFoe = (uid: number): Outcome | null => tried ?? (dragged || shown === m.aim ? alone(enemyId(uid)) : null);
@@ -285,7 +288,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const taken = tried === null ? aloneOn(would, e.uid) : tried.foes[e.uid];
         // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.
         const next = would?.next[e.uid];
-        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden, plate.page, marks, would?.missing[e.uid]);
+        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden, plate.page, would?.marks[e.uid] ?? marks, would?.missing[e.uid]);
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent), sign = signAt(f, plate, e.enemy, l.stage.y + SIGN.h + 6);
         return (
           <div key={e.uid} data-foe="" data-coming={isComing(m, e.uid)}>
@@ -324,6 +327,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           ) : choice !== null ? null : <Ends m={m} enc={enc} goes={goes}>{(says) => <EndTurn says={says} action={end} ready={nothingLeft(m, enc)} dress={dress} />}</Ends>}
         </div>
       </div>
+      {/* No sign's explanation lies over the cards. Regression (a newcomer on Hard, 2026-12-24): the last boss's covered three of the hand it was read for. */}
+      {spots.length > 0 && <span data-tip-clear="others" aria-hidden="true" style={{ ...at({ x: l.hand.x + spots[0]!.x, y: l.hand.y, w: spots.at(-1)!.x + spots.at(-1)!.w - spots[0]!.x, h: l.hand.h }), pointerEvents: "none" }} />}
       {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}
       {enc.unused?.includes("energy") !== true && <Lights n={v === null || v.turn === 0 ? null : v.energy} will={will} owed={then?.next ?? null} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={{ x: 20, y: l.hand.y - 40 }} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />

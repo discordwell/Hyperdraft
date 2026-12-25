@@ -22,7 +22,7 @@ import { pixiColor, towardMatrix } from "./effects.ts";
 import { textureOf } from "./kept-texture.ts";
 import type { StageTokens } from "./light.ts";
 import { POOL_ALPHA, SHADOW_ALPHA } from "./light.ts";
-import { lyingAt } from "./lying.ts";
+import { cutOf, lyingAt } from "./lying.ts";
 import type { Body, Sample } from "./rig.ts";
 import { deformAt } from "./rig.ts";
 
@@ -45,9 +45,9 @@ export function withSmallerCopies(texture: Texture): Texture {
   return texture;
 }
 
-/** A pose's drawing for a figure, through the art table: its picture, else its stand-in. Loaded once a table; null where it did not come, and then loaded anew by the next to ask. */
-export function loadPose(art: ArtTable, key: string, pose: string, faces?: StageFigure["faces"]): Promise<PoseArt | null> {
-  return loadDrawing(art, key, pose, art.figure(key, pose), faces);
+/** A pose's drawing for a figure, through the art table: its picture, else its stand-in. Loaded once a table; null where it did not come, and then loaded anew by the next to ask. Not `shown`: the page stands without it (art/coming.ts `askFor`). */
+export function loadPose(art: ArtTable, key: string, pose: string, faces?: StageFigure["faces"], shown = true): Promise<PoseArt | null> {
+  return loadDrawing(art, key, pose, art.figure(key, pose), faces, shown);
 }
 
 /** A figure's stand-in, which is drawn until its picture (`pose`'s) is here: that picture's own small copy where the game has one (art/small.ts), else its drawing made in code. */
@@ -67,7 +67,7 @@ export async function loadStandIn(art: ArtTable, key: string, pose = "idle", fac
   return p;
 }
 
-function loadDrawing(art: ArtTable, key: string, pose: string, url: string | null, faces?: StageFigure["faces"]): Promise<PoseArt | null> {
+function loadDrawing(art: ArtTable, key: string, pose: string, url: string | null, faces?: StageFigure["faces"], shown = true): Promise<PoseArt | null> {
   let cache = caches.get(art);
   if (cache === undefined) {
     cache = new Map();
@@ -79,7 +79,7 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
   if (p === undefined) {
     const foot = url === null ? null : (art.footAt?.(key, pose) ?? null);
     const src = url ?? svgUrl(art.standIn(key)(STAND_IN_BOX));
-    p = raster(src, undefined, mirrored)
+    p = raster(src, undefined, mirrored, shown)
       .then((c): PoseArt => ({ ...measure(c), ...(foot === null ? {} : { feetX: (mirrored ? 1 - foot : foot) * c.width }), texture: withSmallerCopies(textureOf(c)), status: url === null ? "standin" : "picture" }))
       .catch(() => {
         caches.get(art)?.delete(id);
@@ -227,12 +227,12 @@ export class ActorView {
 
   /**
    * Loads every pose of the figure once, so a swap mid-move never waits, and hands each load it starts to `track`, so the
-   * stage draws again as it lands. Its idle first: until that is here its stand-in stands in the figure's place, as tall.
+   * stage draws again as it lands; `later` are those it stands without, all but its idle. Its idle first: until that is here its stand-in stands in the figure's place, as tall.
    * Its other poses are asked for once the page waits for no picture, so on a slow line no blow's drawing holds back a
    * figure, a card or the place itself. One that does not come is asked for again (art/again.ts), and the figure is drawn
    * without it until it has.
    */
-  load(art: ArtTable, key: string, poses: readonly string[], faces: StageFigure["faces"], track: (load: Promise<void>) => void): void {
+  load(art: ArtTable, key: string, poses: readonly string[], faces: StageFigure["faces"], track: (load: Promise<void>, later: boolean) => void): void {
     const id = poses.some((pose) => turnsAbout(art, key, pose, faces)) ? `${key}|mirrored` : key;
     if (this.loading === id) return;
     this.askNoMore();
@@ -252,7 +252,7 @@ export class ActorView {
     };
     const get = async (pose: string): Promise<void> => {
       // Regression (filmed, 2026-12-24): one whose drawing changed was not there for the next frame, and its keyline stood alone, a grey shape.
-      const load = loadPose(art, key, pose, faces);
+      const load = loadPose(art, key, pose, faces, pose === idle);
       const a = arrived.get(load) ?? (await load);
       if (!mine()) return;
       if (a !== null) {
@@ -261,7 +261,7 @@ export class ActorView {
         return;
       }
       const url = art.figure(key, pose);
-      if (url !== null) this.asks.push(again(url, () => track(get(pose))));
+      if (url !== null) this.asks.push(again(url, () => track(get(pose), pose !== idle)));
       if (pose === idle) await standIn();
     };
     const first = get(idle);
@@ -277,7 +277,8 @@ export class ActorView {
     void Promise.all([...until, first]).then(() => {
       if (mine()) this.landed = true;
     });
-    for (const p of [...until, first, ...others]) track(p);
+    for (const p of [...until, first]) track(p, false);
+    for (const p of others) track(p, true);
   }
 
   /** Gives up asking again for the pictures that did not come. */
@@ -372,9 +373,7 @@ export class ActorView {
       this.body.filters = want === "none" ? [] : [fills[want]];
       if (this.mesh !== null) this.mesh.filters = [...(this.body.filters ?? [])];
     }
-    // What struck one that lies is left out of its drawing, at its top.
-    const cut = s.lies === undefined || s.lies.over === 0 ? 0 : Math.max(0, ((s.lies.cut ?? 0) * art.height - art.top) / (art.bottom - art.top));
-    this.drawDrain(art, k, Math.max(s.drain, cut));
+    this.drawDrain(art, k, s.drain, s.lies === undefined || s.lies.over === 0 || art !== this.arts.get(s.pose) ? undefined : s.lies.cut, r.side);
     // The floor: the light puts the shadow straight under the feet; it stays on the floor when the figure lifts.
     const idle = this.idle ?? art;
     const w = Math.max(18, (idle.right - idle.left) * k);
@@ -625,10 +624,12 @@ export class ActorView {
   /**
    * A fallen figure drains into the floor from the top: a mask over the part still standing, on the body and what is
    * drawn round it. Regression (the T7-keyline-walk work, 2026-12-09): masked on the body alone, the keyline's copies
-   * stood whole, a dark silhouette left on the floor as the ink drained away.
+   * stood whole, a dark silhouette left on the floor as the ink drained away. One that lies is drawn without what struck it
+   * (`Lies.cut`), which is a hole in the same mask. Regression (the look at the won fight, 2026-12-24): all of the drawing
+   * above a line was left out, and the dog's paws ended flat at it.
    */
-  private drawDrain(art: PoseArt, k: number, drain: number): void {
-    if (drain <= 0) {
+  private drawDrain(art: PoseArt, k: number, drain: number, cut: readonly number[] | undefined, side: 1 | -1): void {
+    if (drain <= 0 && cut === undefined) {
       if (this.fig.mask != null) {
         this.fig.mask = null;
         this.root.removeChild(this.drainMask);
@@ -637,7 +638,13 @@ export class ActorView {
     }
     const h = (art.bottom - art.top) * k;
     const keep = h * (1 - drain);
-    this.drainMask.clear().rect(-art.width * k, -keep, art.width * k * 2, keep + 4).fill({ color: 0xffffff });
+    // The hole is within it, however far past the drawing that reaches. Regression (a film, 2026-12-24): what struck him was
+    // drawn up to the drawing's edge, and a sliver of its rim stayed in the air over him.
+    const over = cut === undefined || drain > 0 ? 0 : art.height * k;
+    this.drainMask.clear().rect(-art.width * k, -keep - over, art.width * k * 2, keep + over + 4).fill({ color: 0xffffff });
+    // The hole goes with the drawing, however that is pressed as it lands.
+    this.drainMask.scale.set(...(cut === undefined ? ([1, 1] as const) : ([this.body.scale.x / k, this.body.scale.y / k] as const)));
+    if (cut !== undefined) this.drainMask.poly(cutOf(cut, side).flatMap(([x, y]) => [(x * art.width - art.feetX) * k, (y * art.height - art.bottom) * k])).cut();
     if (this.fig.mask == null) {
       this.root.addChild(this.drainMask);
       this.fig.mask = this.drainMask;
