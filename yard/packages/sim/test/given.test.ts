@@ -16,7 +16,7 @@ import { onMap } from "./small-map.ts";
 it("a fight begun anew is the one its row says, in a run that opens in a fight, and has the thing it was given", () => {
   const plain = actsGame({ rules: true });
   const cup = plain.content.relics[relicId("a_cup")]!;
-  const game: Game = { ...plain, content: { ...plain.content, relics: { ...plain.content.relics, a_liver: { ...cup, id: relicId("a_liver"), maxHp: 8 } } } };
+  const game: Game = { ...plain, content: { ...plain.content, relics: { ...plain.content.relics, [relicId("a_liver")]: { ...cup, id: relicId("a_liver"), maxHp: 8 } } } };
   const start = newRun(game, { seed: seed(5), difficulty: "regular" });
   expect(start.screen.screen).toBe("encounter");
   start.run.hp = start.run.maxHp = 500;
