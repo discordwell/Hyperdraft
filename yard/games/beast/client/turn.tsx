@@ -526,8 +526,8 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       const was = now.moves.get(t.uid), then = (t.foe?.away === undefined ? next : later).moves.get(t.uid);
       // One that shoots another and not him shows the same move for both.
       const same = was !== undefined && then !== undefined && drawn(was.intent) === drawn(then.intent) && JSON.stringify(lostBy(t)) === JSON.stringify(lostBy(seen?.things.find((x) => x.uid === t.uid) ?? null));
-      // One that the card gets in or out stands elsewhere then, and its sign with it.
-      return was === undefined || then === undefined || t.inCage !== wasIn.has(t.uid) || same ? {} : { move: { ...then, lost: lostBy(t) } };
+      // One that runs in has no move there; one that the card lets out has the sign it would have out there.
+      return was === undefined || then === undefined || (t.inCage && !wasIn.has(t.uid)) || same ? {} : { move: { ...then, lost: lostBy(t) } };
     };
     const wild = lit.door === "burst" ? next.tramples : {};
     const still = new Set(cagedIn(r.state)), returns = cagedIn(state).filter((u) => !still.has(u));
