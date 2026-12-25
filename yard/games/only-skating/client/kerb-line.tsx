@@ -102,7 +102,7 @@ export type LineChip = {
   /** It adds the next closing-in hit to the multiplier: that hit, and how many times over. */
   readonly closes?: { readonly n: number; readonly by: number };
   /** What it waits for before it does what it says of a landing or a ride, and how much of that there is. */
-  readonly asks?: { readonly of: "tricks" | "third" | "grip"; readonly has: number; readonly asks: number };
+  readonly asks?: { readonly of: "third" | "grip"; readonly has: number; readonly asks: number };
   /** What the line as it stands costs her of it, were it landed. */
   readonly loses?: { readonly glyph: GlyphName; readonly says: string };
 };
@@ -145,8 +145,7 @@ export function chipWords(t: LineChip): TipWords {
 /** How far it is from what it waits for. */
 function asksWords({ of, has, asks }: NonNullable<LineChip["asks"]>): string {
   if (of === "grip") return `It takes ${asks} Grip, and you have ${has === 0 ? "none" : has}.`;
-  if (of === "third") return asks - has === 1 ? "The next trick is the one." : `${capitalize(numberWord(asks - has))} more tricks to go.`;
-  return has >= asks ? "It is, as the line stands: land it." : `It takes ${numberWord(asks)} tricks, and there ${has === 1 ? "is" : "are"} ${numberWord(has)}.`;
+  return asks - has === 1 ? "The next trick is the one." : `${capitalize(numberWord(asks - has))} more tricks to go.`;
 }
 
 /** A card of the line as it was drawn first, in px of its own: every other size of it is that one, larger. */

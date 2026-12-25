@@ -314,13 +314,17 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       const hits = own.flatMap((y) => (y.e.e === "hit" && y.e.target.unit === "enemy" && y.e.attack ? [y.e.amount] : []));
       if (Number(m[1]) > 0 && hits.length > 0 && !hits.some((n, i) => n === Number(m![1]) || sum(hits.slice(0, i + 1)) === Number(m![1])) && !was.enemies.some((f) => f.hp + f.block < Number(m![1]))) out("land/pots", `"${x}", and it was ${hits}`);
     } else if (x === p.fixes?.says) {
-      // The golden hand (High Five): one not Fixed yet is offered as the fight is won (a place's Fix is for one of several), any other has its points at once.
-      const given = (y: GameState): readonly number[] => encOf(y)?.bonusRewards.flatMap((b) => (b.grant === "deck" && b.does === "upgrade" && b.of?.length === 1 ? b.of : [])) ?? [];
+      const given = (y: GameState): readonly number[] => Object.values(y.run.deck).filter((c) => c.tier > 0).map((c) => c.uid as number);
       // The Notched Deck's own points go on the last trick beside it, and the part says those.
       const notch = sum(line(d, LINE_EV.fired).flatMap((y) => (y.about?.relic === "notched_deck" ? [y.n] : []))), last = lineIn(g, s).cards.filter((c) => !c.plain && s.run.deck[c.uid as CardUid]?.lifetime === "run").at(-1)?.uid;
       const more = gained(g, s, d.to).map((y) => (y.uid === last ? { ...y, n: y.n - notch } : y)).filter((y) => y.n > 0), fixed = given(d.to).filter((u) => !given(s).includes(u)), points = [...x.matchAll(/ha(?:s|ve) (\d+) more points/g)].map((y) => Number(y[1]));
       const told = eq(sorted([...new Set([...fixed, ...more.map((y) => y.uid)])]), sorted(p.fixes.of)) && x.includes("Fixed") === fixed.length > 0 && eq(sorted([...new Set(more.map((y) => y.n))]), sorted(points));
       if (!won && !dead && !told) out("land/fixes", `"${x}" of ${p.fixes.of}, and ${JSON.stringify(more)} have more points and ${fixed} are Fixed`);
+    } else if (x === p.pile) {
+      const back = own.some((y) => y.e.e === "cardMoved" && y.e.to === "window");
+      if (!won && !dead && back !== x.includes("goes back on top")) out("land/pile", `"${x}", and ${back ? "it" : "nothing"} went there`);
+    } else if (x === l.door?.says) {
+      if (sum(line(d, LINE_EV.shut).map((y) => y.n)) !== l.door.shuts) out("land/door", `"${x}", and it was ${line(d, LINE_EV.shut).map((y) => y.n)}`);
     } else read = x === l.trick?.says || (l.trick?.says.includes(x) ?? false);
     heads = heads && /^[\d"(×+ ]/.test(x);
     seen(e.kind, x, names, read);
@@ -439,8 +443,10 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
       if (fell && !won) out("ride/keeps-block", `"${x}", and it fell`);
     } else if ((m = /^Your hand tricks hold off the closing-in hit: Dead Hang, (?:(\d+) more hanging, )?(\d+) (?:in all|hanging)\.$/.exec(x)) !== null) {
       if (after !== null && Number(m[2]) !== after.held && !won) out("ride/dead-hang", `"${x}", and ${after.held} hangs`);
-    } else if ((m = /^Their hits take (\d+) points? off your line\.$/.exec(x)) !== null) {
+    } else if ((m = /^Their hits take (\d+) points? off your line(?:, and .+ leaves? it)?\.$/.exec(x)) !== null) {
       if (sum(line(d, LINE_EV.crumpled).map((y) => y.n)) !== Number(m[1])) out("ride/off-line", `"${x}", and it was ${line(d, LINE_EV.crumpled).map((y) => y.n)}`);
+    } else if (/^.+ leaves? the line\.$/.test(x)) {
+      if (!won && line(d, LINE_EV.dropsOut).length === 0) out("ride/drops-out", x);
     } else if ((m = /^(.+) has (\d+) more points for good\.$/.exec(x)) !== null) {
       if (!won && !gained(g, s, d.to).some((y) => y.n === Number(m![2]))) out("ride/learns", `"${x}", and it was ${JSON.stringify(gained(g, s, d.to))}`);
     } else if (/^Your flips keep the bar: Four Under\.$/.test(x)) {

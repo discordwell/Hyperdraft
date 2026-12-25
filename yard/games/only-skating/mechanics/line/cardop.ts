@@ -17,7 +17,7 @@ import type { ActKey, Bar, CardLine, Clause, Idle, Kind, LineState, LineView, Re
 import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, EARLY, HAND_COMES, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countedAs, countsFirst, fire, firePlay, heldNow, idleIn, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, EARLY, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countedAs, countsFirst, fire, firePlay, heldNow, idleIn, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { againNow, bringsNow, partsBring } from "./brings.ts";
@@ -33,7 +33,6 @@ import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotSkips, s
 import { playCounts, shareNext, shareNow, worn, wornBar, wornOps, wornStep } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
-import { handAsks } from "./hand.ts";
 
 const PLAYER = { unit: "player" } as const;
 
@@ -412,8 +411,6 @@ export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | 
   // Points on a trick that scores nothing are none (Darkslide said 42 to a room that had just seen a grind).
   const none = at === null || barSize(symbolsHere(es, s, at.d, at.tier)) === 0 ? null : forNothing(es, s, at.d, at.tier), brings = bringsNow(es, s, card);
   const counted = (what: string, n: () => number): number => (what !== "points" ? n() : none !== null && ((none.stale && brings.bare !== true) || none.no) ? 0 : n() * brings.times);
-  // What the next golden hand asks for: a run may have landed so long a line that it comes no more.
-  if (clausesOf(es, card).some((c) => c.if === "hand")) return { n: handAsks(lineTuning(es.game), s), after: HAND_COMES, of: "tricks" };
   const reader = at?.d.reader;
   if (at !== null && reader !== undefined) return { n: counted(reader.pays, () => readerPays(es, s, card, reader, at.tier, shareNext(es, s, card))), after: countSaid(reader.count) };
   const lies = closingNow(es, s, card);

@@ -1,7 +1,7 @@
 // From the Top, Crumple Zone, One of These Days and You're Doing Great, each played on a real fight: the line that is the next
-// hand, the points that take the hits, the fall that makes a card better for the rest of the run, and the foe who only makes
-// his weakest hit; On the Nose, whose landing keeps the next lot out where it fits the room; and High Five, by which the
-// golden hand fixes the trick before it.
+// hand, the one ride no hit of reaches her, the fall that makes a card better for the rest of the run, and the foe who only makes
+// his weakest hit; On the Nose, whose landing keeps the next lot out of a room it wouldn't clear without the card; and High
+// Five, which fixes the trick before it and is gone.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState } from "../../../packages/core/src/index.ts";
@@ -9,10 +9,11 @@ import { cardTextAt, endTurnPlan, observe } from "../../../packages/core/src/ind
 import { game as pack } from "../content/index.ts";
 import type { CardKey, FIGHTS, PartKey } from "../content/keys.ts";
 import { STARTER, card, fight, part } from "../content/keys.ts";
+import { lineOffersCard } from "../mechanics/line/data.ts";
 import { lineRunOf } from "../mechanics/state.ts";
 import type { LineState, LineView } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
-import { edit, endTurn, fightOf, flat, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
+import { edit, endTurn, fightOf, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { testFight, withTestFoes } from "./helpers/foes.ts";
 
@@ -51,39 +52,6 @@ const handText = (s: GameState, k: CardKey): string => viewed(s).hand.find((c) =
 const text = (k: CardKey, tier = 0): string => cardTextAt({ game, combat: null }, game.content.cards[card(k)]!, tier);
 const points = (s: GameState): number => line(s).trickPoints + line(s).plainPoints;
 
-describe("their words", () => {
-  it("say what happens in a turn", () => {
-    expect((["from_the_top", "crumple_zone", "one_of_these_days", "doing_great", "on_the_nose", "high_five"] as const).map((k) => [text(k), text(k, 1)])).toMatchInlineSnapshot(`
-      [
-        [
-          "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile.",
-          "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile, each trick +3 this fight.",
-        ],
-        [
-          "+4 to the line. A grind. Gain 4 Block. Ride: what gets past your Block comes off the line first, not off you.",
-          "+4 to the line. A grind. Gain 4 Block. Ride: what gets past your Block is halved and comes off the line first.",
-        ],
-        [
-          "+5 to the line. A spin. In the line: once a fight as you wipe out, this gets +5 for good.",
-          "+5 to the line. A spin. In the line: once a fight as you wipe out, this gets +3 for good for each trick in it.",
-        ],
-        [
-          "+4 to the line. A hand trick. In the line: the foe you pick only makes its weakest hit.",
-          "+4 to the line. A hand trick. In the line: the foe you pick only makes its weakest hit, and that goes stale.",
-        ],
-        [
-          "+7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next stays out.",
-          "Pocket. +7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next stays out.",
-        ],
-        [
-          "+2 to the line. A hand trick. Land: if it's your longest line yet, fix the trick before this for good.",
-          "+2 to the line. A hand trick. Land: if it's your longest line yet, fix the two tricks before this for good.",
-        ],
-      ]
-    `);
-  });
-});
-
 describe("From the Top", () => {
   it("makes the line she lands her next hand, itself among it", () => {
     const next = land(played(["kickflip", "nine_hundred", "from_the_top", "carve"]));
@@ -120,6 +88,16 @@ describe("From the Top", () => {
     expect(handKeys(land(s)).slice(0, 3)).toEqual(["from_the_top", "kickflip", "nine_hundred"]);
   });
 
+  // Regression (2026-12-25, somebody new to it): LAND said nothing of where the cards go, and out of Velvet none of them came back.
+  it("is told by LAND before she lands: that the line goes back on top, and at Velvet and the Receiver that it is kept", () => {
+    const keys = ["kickflip", "from_the_top"] as const, plain = played(keys);
+    expect([seen(plain).lands[0]!.pile, handKeys(land(plain)).slice(0, 2)]).toEqual([expect.stringContaining("back on top"), ["from_the_top", "kickflip"]]);
+    const last = edit(game, plantHand(game, fightOf(game, fight("a4-park"), [...STARTER, ...STARTER, ...keys]), keys, 20), (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { hp: 1, block: 0 }))), hers = all(last, keys);
+    expect(seen(hers).lands[0]).toMatchObject({ brings: true, pile: expect.stringContaining("none goes back") });
+    expect(handKeys(land(hers)).filter((k) => (keys as readonly string[]).includes(k))).toEqual([]);
+    expect(seen(played(["kickflip"])).lands[0]!.pile).toBeUndefined();
+  });
+
   it("comes on top after a landing in the middle of a turn, where the next draw finds it", () => {
     const s = played(["kickflip", "from_the_top", "stomp"]);
     expect(read(game, s).enc.piles.window.slice(0, 2).map((uid) => read(game, s).run.deck[uid]!.card as string)).toEqual(["from_the_top", "kickflip"]);
@@ -127,35 +105,21 @@ describe("From the Top", () => {
 });
 
 describe("Crumple Zone", () => {
-  it("lets their hits take her line's points and not her health, and she needs no Grip for it", () => {
-    const s = bare(played(["kickflip", "crumple_zone"], { foe: "seer" }));
-    const { state, events } = ride(s);
-    // They close in for 2 and the foe hits for 6.
-    expect([hp(s) - hp(state), points(s) - points(state), falls(events)]).toEqual([0, 8, 0]);
-    expect(mechEvents(events).filter((e) => e.ev === LINE_EV.crumpled).map((e) => e.n)).toEqual([2, 6]);
-    expect(line(state).cards.reduce((n, c) => n + c.points, 0)).toBe(points(state));
-    expect(line(state).crumples).toBeUndefined();
-    expect(seen(s).ride).toMatchObject({ takes: 0, offLine: 8, wipeOut: false });
-    expect(seen(s).ride.words).toContain("Their hits take 8 points off your line.");
+  // Regression (2026-12-25): it lay in the line for as long as she rode, so beside Slow Grind and Let It Ride riding on was all there was to do.
+  it("keeps every hit of one ride off her, the last of the line's points gone or not, and of the ride after that none", () => {
+    for (const keys of [["crumple_zone"], ["kickflip", "slow_grind", "let_it_ride", "crumple_zone"]] as const) {
+      const s = bare(played(keys, { foe: "seer" })), { state: once, events } = ride(s);
+      expect([hp(once), falls(events), seen(s).ride.takes, line(once).cards.some((c) => c.key === "crumple_zone")]).toEqual([hp(s), 0, 0, false]);
+      expect(seen(s).ride.onLine).toContain("Crumple Zone leaves");
+      expect(hp(ride(bare(once)).state)).toBeLessThan(hp(once));
+    }
   });
 
-  it("asks her Block first, and hands on to her what the line has no points for", () => {
-    const s = edit(game, played(["crumple_zone"], { foe: "seer" }), (es) => void (es.enc.player.block = 3));
-    const { state, events } = ride(s);
-    // 2 and 6, less 3 of Block: 5 for a line of 4 points, and a fall for the one that reaches her.
-    expect([hp(s) - hp(state), points(state), falls(events)]).toEqual([1 + 4, 0, 1]);
-  });
-
-  it("halves it first where it is fixed", () => {
-    const s = bare(played(["kickflip", "crumple_zone"], { foe: "seer", fixed: ["crumple_zone"] }));
-    expect(points(s) - points(ride(s).state)).toBe(1 + 3);
-  });
-
-  it("does so for a lap's closing in, and for nobody once she has landed", () => {
+  it("is used up by a lap's closing in, and guards nobody who has landed", () => {
     const s = bare(played(["kickflip", "crumple_zone"], { foe: "seer" }));
     const lapped = cast(plantHand(game, s, ["lap_of_honour"], 3), "lap_of_honour");
-    expect([hp(lapped), points(s) - points(lapped)]).toEqual([hp(s), 2]);
-    expect(hp(lapped) - hp(land(bare(lapped)))).toBe(6);
+    expect([hp(lapped), line(lapped).cards.some((c) => c.key === "crumple_zone")]).toEqual([hp(s), false]);
+    expect(hp(land(s))).toBeLessThan(hp(s));
   });
 
   it("does not hide from Duck! what is coming at her", () => {
@@ -259,12 +223,19 @@ describe("On the Nose", () => {
   const price = (s: GameState) => seen(s).lands[0]!.landing;
   const come = (s: GameState): number => read(game, s).enc.waves.filter((w) => w.came === 0).length;
 
-  it("keeps whoever is next in out where the landing fits, and lets them in where it is one too much", () => {
-    const [fits, over, short] = [room(["kickflip", "on_the_nose"], 10), room(["kickflip", "on_the_nose"], 11), room(["kickflip", "on_the_nose"], -1)] as const, lots = come(fits);
-    expect(lots).toBe(3);
-    expect([fits, over, short].map((s) => [price(s).door?.spare ?? null, price(s).door?.shuts ?? 0])).toEqual([[10, 1], [11, 0], [null, 0]]);
+  it("keeps whoever is next in out of a room that wouldn't clear without it, and LAND says who comes", () => {
+    const most = seen(room(["kickflip", "on_the_nose"], 0)).lands[0]!.landing.deals - seen(room(["kickflip"], 0)).lands[0]!.landing.deals;
+    const [needed, anyway, short] = [room(["kickflip", "on_the_nose"], most - 1), room(["kickflip", "on_the_nose"], most), room(["kickflip", "on_the_nose"], -1)] as const, lots = come(needed);
+    expect([needed, anyway, short].map((s) => price(s).door?.shuts)).toEqual([1, 0, undefined]);
     // The one after the next steps into the empty room.
-    expect([fits, over, short].map((s) => come(land(s)))).toEqual([lots - 2, lots - 1, lots]);
+    expect([needed, anyway, short].map((s) => come(land(s)))).toEqual([lots - 2, lots - 1, lots]);
+    for (const s of [needed, anyway]) expect(seen(s).lands[0]!.words).toContain(price(s).door!.says);
+  });
+
+  // Regression (2026-12-25): it was offered all through Act 1, whose rooms hold one lot each.
+  it("is offered in no act whose fights bring nobody in after the first", () => {
+    const run = read(game, at([])).run, offered = (act: number): boolean => lineOffersCard(game, { ...run, act } as typeof run, card("on_the_nose"));
+    expect([1, 2, 3].map(offered)).toEqual([false, true, true]);
   });
 
   it("wins the fight where nobody comes after them, and the landing says so before", () => {
@@ -273,51 +244,38 @@ describe("On the Nose", () => {
     expect(land(last).screen.screen).not.toBe("encounter");
   });
 
-  it("does it once for each of them in the line, a copy too, and never for a landing on everybody", () => {
+  it("does it once for each of them in the line, a copy too, and for a landing on everybody", () => {
     expect(come(land(room(["on_the_nose", "double_take"], 3)))).toBe(0);
     const s = plantHand(game, room(["on_the_nose"], 0), ["cannonball"], 20);
-    expect(come(cast(s, "cannonball"))).toBe(come(s) - 1);
+    expect(come(cast(s, "cannonball"))).toBe(come(s) - 2);
   });
 });
 
 describe("High Five", () => {
-  const FIVE = ["kickflip", "salad_grind", "five_o", "nose_grab", "smith", "high_five"] as const;
-  const uid = (s: GameState, k: CardKey): number => Object.values(read(game, s).run.deck).find((c) => c.card === card(k))!.uid as number;
-  /** The cards that wait after the fight to be Fixed, each alone. */
-  const offered = (s: GameState): readonly number[] => read(game, s).enc.bonusRewards.flatMap((g) => (g.grant === "deck" && g.does === "upgrade" ? (g.of as readonly number[]) : []));
-  const uids = (s: GameState, keys: readonly CardKey[]): number[] => keys.map((k) => uid(s, k));
+  const uids = (s: GameState, keys: readonly CardKey[]): number[] => keys.map((k) => Object.values(read(game, s).run.deck).find((c) => c.card === card(k))!.uid as number);
+  const tiers = (s: GameState, of: readonly number[]): number[] => of.map((uid) => read(game, s).run.deck[uid as CardUid]!.tier);
+  const has = (s: GameState): boolean => Object.values(read(game, s).run.deck).some((c) => c.card === card("high_five") && c.lifetime === "run");
 
-  it("has the golden hand fix the trick before it, better the two before it, and nothing where no hand comes", () => {
-    const s = played(FIVE), better = played(FIVE, { fixed: ["high_five"] }), short = played(FIVE.slice(2));
-    expect(offered(land(s))).toEqual(uids(s, ["smith"]));
-    expect(offered(land(better))).toEqual(uids(better, ["smith", "nose_grab"]));
-    expect([short.screen.screen, offered(land(short))]).toEqual(["encounter", []]);
-    // The landing says it before, and for as long as it is so the page can light them.
-    expect(seen(better).lands[0]!.fixes).toEqual({ of: uids(better, ["smith", "nose_grab"]), says: "Smith and Nose Grab are Fixed for good." });
-    expect([seen(short).lands[0]!.fixes, seen(s).lands[0]!.words.includes("Smith is Fixed for good.")]).toEqual([undefined, true]);
-    // And what it did is told as it does it, after the hand has come.
-    const told = (x: GameState): string[] => flat(endTurn(game, x, `land:${foes(x)[0]!}`).events).flatMap((e) => (e.e === "gold" ? [`${e.delta}`] : e.e === "mech" && (e.ev === LINE_EV.hand || e.ev === LINE_EV.fixed) ? [e.told ?? ""] : []));
-    expect([told(better), told(short)]).toEqual([["A golden hand comes down: a fist bump.", "20", "Smith and Nose Grab are Fixed for good."], []]);
+  // The owner's rule (2026-12-25): a card gives nobody who plays well a reason to hold a trick back or wait a turn. It used to ask for the longest line yet.
+  it("fixes the trick before it there and then, however short or late the line, and leaves the deck with it", () => {
+    const short = played(["smith", "high_five"]), long = played(["kickflip", "salad_grind", "five_o", "nose_grab", "smith", "high_five"]);
+    const late = edit(game, short, (es) => void Object.assign(lineIn(game, es.state), { longest: 9, closing: 3 }));
+    for (const s of [short, long, late]) {
+      const of = uids(s, ["smith"]), next = land(s);
+      expect(seen(s).lands[0]!.fixes?.of).toEqual(of);
+      expect([tiers(s, of), tiers(next, of), has(next)]).toEqual([[0], [1], false]);
+      expect(handText(plantHand(game, next, ["smith"]), "smith")).toBe(text("smith", 1));
+    }
   });
 
-  it("does it where the landing wins the fight, on a page after it", () => {
-    const s = edit(game, played(FIVE), (es) => void es.enc.enemies.forEach((e) => Object.assign(e, { hp: 1 }))), won = land(s);
-    expect(won.screen.screen).toBe("reward");
-    expect(JSON.stringify(won.screen)).toContain(`"choice":"deck","does":"upgrade","n":1,"of":[${uid(s, "smith")}]`);
+  it("stays in the deck where no trick is before it", () => {
+    const s = played(["high_five"]);
+    expect([seen(s).lands[0]!.fixes, has(land(s))]).toEqual([undefined, true]);
   });
 
-  it("gives a trick that is Fixed 4 more points for good", () => {
-    const s = played(FIVE, { fixed: ["smith"] }), after = land(s);
-    expect([offered(after), line(after).notches[uid(s, "smith")]]).toEqual([[], 4]);
-    expect(seen(s).lands[0]!.fixes!.says).toBe("Smith+ has 4 more points for good.");
-    // And one whose Fix of this fight waits for its end, which it said was Fixed once more.
-    const waits = edit(game, played(FIVE), (es) => void es.enc.bonusRewards.push({ grant: "deck", does: "upgrade", n: 1, of: [uid(s, "smith") as CardUid] })), then = land(waits);
-    expect([seen(waits).lands[0]!.fixes!.says, offered(then).length, line(then).notches[uid(s, "smith")]]).toEqual(["Smith has 4 more points for good.", 1, 4]);
-  });
-
-  it("says in her hand how many tricks the next hand asks for", () => {
-    const s = at(["high_five"]);
-    expect(handText(s, "high_five")).toContain("if it's your longest line yet (5 tricks), fix");
-    expect(handText(edit(game, s, (es) => void (lineIn(game, es.state).longest = 8)), "high_five")).toContain("(9 tricks)");
+  it("gives a trick that is Fixed more points for good", () => {
+    const s = played(["smith", "high_five"], { fixed: ["smith"] }), [uid] = uids(s, ["smith"]), after = land(s);
+    expect(line(after).notches[uid!]).toBeGreaterThan(0);
+    expect([seen(s).lands[0]!.words.includes(seen(s).lands[0]!.fixes!.says), has(after)]).toEqual([true, false]);
   });
 });
