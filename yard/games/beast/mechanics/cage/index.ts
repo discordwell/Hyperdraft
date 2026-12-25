@@ -57,7 +57,7 @@ import { standsAt } from "./hard-rooms.ts";
 import { cageScales } from "./scales.ts";
 import { leavesAlone } from "./this-turn.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
-import { afterDoors, gateCleared, gateStart, gateTurnEnd, gateTurnStart, gateView, gateWrites, goesOn as onward, hangKey } from "./gate.ts";
+import { afterDoors, gateCleared, gateStart, gateTurnEnd, gateTurnStart, gateView, gateWonBy, gateWonWhen, gateWrites, goesOn as onward, hangKey } from "./gate.ts";
 import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playedIn, staysPut } from "./one-hand.ts";
 import { cageOffer } from "./pays.ts";
 import { comeAlong, noHouse, staysHome, waitsOn } from "./house.ts";
@@ -786,6 +786,9 @@ export const cage: Mechanic = {
       (st.brought ??= []).push({ came, cells: st.cells.length, bars });
     },
   },
+  // Until 2026-12-25 the goal said in the last fights was to cage everybody who stood there.
+  fellToWin: (es: EncSim, s: Json) => (s === null ? [] : gateWonBy(es, cageOf(s))),
+  wonWhen: (_es: EncSim, s: Json) => (s === null ? null : gateWonWhen(cageOf(s))),
   endTurn: {
     none: () => "press",
     menu: menuOf,

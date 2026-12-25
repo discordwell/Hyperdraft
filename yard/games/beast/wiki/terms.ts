@@ -25,7 +25,7 @@ import { GIVES_HYPE, onCameraNow } from "../mechanics/cage/ops/show.ts";
 import { statusNames } from "../mechanics/cage/rules.ts";
 import { harder } from "../mechanics/cage/words.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
-import { bagFree, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
+import { bagFree, bossPays, bossesBefore, cage, cardName, cellOf, dare, dareSizes, doorPrice, hardCard, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
 import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
@@ -907,8 +907,8 @@ export const terms: GameTerms = {
       name: "More Fright when aimed at",
       kind: "term",
       forms: ["takes? \\d+ more(?: Fright)? when aimed at", "more Fright when aimed at"],
-      short: "This lasts until a door shuts on it. Two cards that do this add up.",
-      page: ["Each card you aim at such a thing frightens it that much more."],
+      short: "Each go of a card counts as a card you aim. Two cards that do this add up, and it lasts until a door shuts on the thing.",
+      page: ["Each card you aim at such a thing frightens it that much more.", `${cardName("musical_chairs")} does it to everything loose for the whole fight: to whoever comes in later too, and to whoever gets out of the cage.`],
       rules: [],
     }),
     row({

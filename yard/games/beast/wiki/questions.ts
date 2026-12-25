@@ -986,7 +986,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "speaker-twice",
       q: `Does ${cardName("speaker_stack")} put up more bars if the Loud lands twice?`,
-      a: `Yes. It puts up as many bars as all the noise that landed. A Loud ${big} card puts up ${big} bars, and ${big * (1 + LOUDER)} after ${cardName("louder")}.`,
+      a: `Yes. It puts up as many bars as all the noise your card made. A Loud ${big} card puts up ${big} bars, and ${big * (1 + LOUDER)} after ${cardName("louder")}. What ${trophy("echo_chamber")} or ${trophy("feedback_loop")} lands again next turn puts up none.`,
       also: [`Does ${cardName("louder")} make more bars with ${cardName("speaker_stack")}?`, `Do ${cardName("speaker_stack")} and ${cardName("make_noise")} work together?`],
     },
   ],

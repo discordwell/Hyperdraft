@@ -119,6 +119,15 @@ const leave = (es: EncSim, uids: readonly EnemyUid[]): void => void defeatEnemie
 
 const onBoard = (es: EncSim, enemy: string): EnemyUid[] => es.enc.enemies.filter((e) => (e.enemy as string) === enemy).map((e) => e.uid);
 
+/** Who wins the fight for him by being shut in, whoever else is there (`afterDoors`): the Doorman, once he is unlocked. */
+export function gateWonBy(es: EncSim, s: CageState): readonly EnemyUid[] {
+  const g = doormansOf(es);
+  return g !== undefined && s.gate?.stage === "two" ? onBoard(es, g.risen) : [];
+}
+
+/** What wins SCP-3125's second fight: that he is there as the script ends, whoever is loose. Null in every other. */
+export const gateWonWhen = (s: CageState): string | null => (s.gate?.stage === "script" ? `The fight is won as turn ${LAST_TURN + s.gate.since} ends: hold out until then` : null);
+
 /** Whether a thing of this kind has been shut in this fight (core's defeated, caged). */
 const shutIn = (es: EncSim, enemy: string): boolean => es.enc.defeated.some((d) => (d.enemy as string) === enemy && d.caged !== undefined);
 

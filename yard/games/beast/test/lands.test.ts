@@ -91,6 +91,12 @@ describe("a card of the hand says the Fright its play gives", () => {
     expect(held).toBeGreaterThan(100);
   });
 
+  // Regression (a reader, 2026-12-25): beside SCP-049 and his patients Jump Scare said 6, what it lands on somebody it is not aimed at.
+  it("where somebody steps in front of the others, says what that one gets with nobody pointed at", () => {
+    for (const row of [["scp_049", "patient", "patient"], ["monitor", "runner", "monitor"]] as const)
+      expect([row, says(foeFight(row, ["jump_scare"]))]).toEqual([row, cageCardText(game, game.content.cards[kindId("jump_scare")]!, 0)]);
+  });
+
   it("Boo! says no number of several things till one is pointed at: each is about to hit him for its own", () => {
     const f = room("boo", 0), alone = room("boo", 0, { alone: true });
     expect([says(f), says(f, 1), says(alone)].map((t) => /\(\d+ now\)/.test(t))).toEqual([false, true, true]);
