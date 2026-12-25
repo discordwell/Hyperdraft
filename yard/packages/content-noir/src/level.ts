@@ -4,7 +4,7 @@
 //
 //   LEVEL  what Hard makes of a man's health, of each of his hits, and of what a step of his case asks
 //   GROWS  the health the days add, for whoever is walked in on late, on both settings (core `CaseDef.grows`)
-//   LAST BLOWS  on Hard whoever shows a blow as an ordinary case closes lands it first (core `CaseDef.lastBlows`)
+//   LAST BLOWS  on Hard whoever shows a blow as an ordinary case closes lands it first, and as some hard ones do (core `CaseDef.lastBlows`)
 //   STEPS_IN  what whoever comes into a case of Act 3 later does as he comes, on Hard (core `EnemySlot.hardOnIn`)
 //   MEANWHILE  what the man of a hard case hits for, on Hard, with a move that only gets him ready (a boss: his own, in MEN)
 //   HARD   what else Hard adds, in every act (economy.ts)

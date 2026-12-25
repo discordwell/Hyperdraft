@@ -31,10 +31,11 @@ function open(state: GameState): Store {
 const INPUTS = { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} };
 
 describe("a swing that is coming as the case closes", () => {
-  it("is told by the last step: it lands in most ordinary cases of Hard's later acts, and nowhere else", () => {
+  it("is told by the last step: it lands in most ordinary cases of Hard's later acts and where counsel asks, and nowhere else", () => {
     const says = (id: string, difficulty: "hard" | "regular") => bandOf(enc(open(fight(id, ["jab"], { difficulty }))), INPUTS).beats.map((b) => b.tiles.map((t) => /still lands/.test(t.tip.line) ? "lands" : /stops every swing/.test(t.tip.line) ? "stops" : "").join());
     expect(says("the_bag_man_act2", "hard").at(-1)).toContain("lands");
-    expect(says("yes_or_no", "hard").at(-1)).toContain("stops");
+    expect(says("yes_or_no", "hard").at(-1)).toContain("lands");
+    expect(says("the_wire_chief", "hard").at(-1)).toContain("stops");
     expect(says("the_women_at_the_gate", "hard").at(-1)).toContain("stops");
     // Only the step that closes it says so, and nobody is told where it is the same in every case.
     expect(says("yes_or_no", "hard").slice(0, -1).join("")).toBe("");
