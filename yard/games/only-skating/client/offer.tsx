@@ -48,7 +48,7 @@ import { ROUND } from "./slip.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { Price, Splash, shade } from "./cost.tsx";
 import { letters, u, unit } from "./unit.ts";
-import { OnTail } from "./way-on.tsx";
+import { OnPaper, OnTail } from "./way-on.tsx";
 import { GODS_INK, GODS_SAY_INK, godName } from "./gods.ts";
 import type { Gods, Kind, OfferProps } from "./shape.tsx";
 import { FIG, TERM, VALUE, giftArt, godGlyph, kindGlyph, readHub } from "./shape.tsx";
@@ -428,13 +428,27 @@ function HeldClose(props: { readonly id: BlessingId }) {
   return <Held id={props.id} px={useForm() === "phone" ? 100 : 170} />;
 }
 
-/** Walk on: the way past the offer, on the page's tail, apart from the gifts. */
-export function WalkOn(props: { readonly k: ActionKey }) {
+/**
+ * Walk on: the way past the offer, on the page's tail, apart from the gifts, or on a strip over it (`strip`), with what it
+ * does under it. Regression (somebody new to it, 2026-12-24): at the last Rest it stood beside DROP IN, and which of the two
+ * went on was told by neither.
+ */
+export function WalkOn(props: { readonly k: ActionKey; readonly strip?: true }) {
+  const phone = useForm() === "phone", does = "Take none";
   // T7 r5 p1 (first-timer 9): it said nothing of what else stood on the page, and the stash's Leave stood beside it.
   const tip = useTip({ title: "Walk on", line: "Turn their blessings down. You owe nothing for it, and the rest of this page stays." });
   return (
     <ActionButton actionKey={props.k} tip={tip} control="walk-on" moveOn="walk">
-      <OnTail word="Walk on" />
+      {props.strip === true ? (
+        <OnPaper>
+          <span style={{ display: "flex", flexDirection: "column", alignItems: "center", lineHeight: 1 }}>
+            <span>Walk on</span>
+            <span data-does="" style={{ fontSize: "0.62em" }}>{does}</span>
+          </span>
+        </OnPaper>
+      ) : (
+        <OnTail word="Walk on" under={<span data-does="" className="display" style={{ fontSize: u(phone ? 16 : 30), textTransform: "uppercase" }}>{does}</span>} />
+      )}
     </ActionButton>
   );
 }
