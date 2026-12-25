@@ -2,9 +2,8 @@ import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { cloneState, mechOfferCards, relicPool, rewardCards } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { begin, enc, fight, flame, legal, page, play, quiet, withEnergy } from "./table.ts";
+import { begin, enc, fight, FILL, flame, legal, page, play, quiet, withEnergy } from "./table.ts";
 
-const FILL = ["fold", "fold", "fold", "fold"];
 /** The Flame the next fight starts with: the lantern's. */
 const lit = (won: GameState): boolean => flame(begin(structuredClone(won), "1_mast")) > 0;
 

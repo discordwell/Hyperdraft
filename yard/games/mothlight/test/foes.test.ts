@@ -4,7 +4,7 @@ import { newRun, observe, seed, step } from "../../../packages/core/src/index.ts
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
-import { begin, enc, fight, legal, page, play, quiet, sign, wick, withEnergy } from "./table.ts";
+import { begin, enc, fight, FILL, legal, page, play, quiet, sign, wick, withEnergy } from "./table.ts";
 
 type Logged = { readonly e?: string; readonly amount?: number; readonly target?: { readonly unit: string }; readonly children?: readonly Logged[] };
 const flat = (log: readonly Logged[]): Logged[] => log.flatMap((x) => (x.children === undefined ? [x] : flat(x.children)));
@@ -93,7 +93,6 @@ it.each(["regular", "hard"] as const)("on %s, in every room, the blows shown lan
   expect([turns > 100, waves > 10], `${turns} turns, ${waves} who came in`).toEqual([true, true]);
 });
 
-const FILL = ["fold", "fold", "fold", "fold"];
 const over = (s: GameState): boolean => s.screen.screen !== "encounter";
 const names = (s: GameState): string[] => page(s).enemies.map((e) => e.name);
 const health = (s: GameState): number[] => page(s).enemies.map((e) => e.hp);

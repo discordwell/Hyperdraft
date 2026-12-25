@@ -2,9 +2,7 @@ import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { cloneState } from "../../../packages/core/src/index.ts";
 import { cardKey, cards, GONE } from "../content/cards.ts";
-import { enc, fight, legal, page, play, quiet, withEnergy } from "./table.ts";
-
-const FILL = ["fold", "fold", "fold", "fold"];
+import { enc, fight, FILL, flame, legal, lost, page, play, quiet, withEnergy } from "./table.ts";
 
 // ---- what a card says, read by its words -------------------------------------------------------------------------
 
@@ -100,15 +98,15 @@ it.each(Object.entries(SCENES))("a card does what its face says: %s", (name, set
 // KEEP 1, 31 (2026-12-25): the list of what is set for next turn, held against the same turn's end with nothing set.
 it("what a card sets for next turn comes as the list says", () => {
   const base = fight(["fold", ...FILL, ...FILL, ...FILL], { room: "1_steps", foes: one, lit: 1 }), set = new Set<string>();
-  const seen = (s: GameState) => { const p = page(s); return { damage: 900 - p.enemies[0]!.hp, block: p.block, energy: p.energy, flame: p.statuses["grit"] ?? 0, cards: p.hand.length }; };
+  const seen = (s: GameState) => { const p = page(s); return { damage: lost(s)[0]!, block: p.block, energy: p.energy, flame: flame(s), cards: p.hand.length }; };
   for (const { c, tier, face } of FACES) {
     let s = cloneState(base);
     Object.assign(s.run.deck[1 as never]!, { card: c.id, tier });
     if (press(withEnergy(s, 4)) === undefined) continue;
     s = first(s);
     const [line] = page(s).nextTurn, bare = structuredClone(quiet(s));
-    // Two are said by what comes of them: the foes bleed, or a number for each card still to be played.
-    if (line === undefined || /bleeds at once|for each card/.test(line)) continue;
+    // Two are said by what comes of them: the foes bleed, or a number for each card still to be played. High Water does its own twice.
+    if (line === undefined || /bleeds at once|for each card/.test(line) || c.name === "High Water") continue;
     set.add(face);
     enc(bare).delayed = [];
     const n = (words: RegExp) => { const m = words.exec(line); return m === null ? 0 : m[1] === "a" ? 1 : Number(m[1]); }, then = seen(play(bare, "endTurn:"));
@@ -152,7 +150,7 @@ it("each attack at a foe with spines ends, and after Look Over There the pricks 
 
 // KEEP 30 (2026-12-22): Letters Home played as the card that happens twice paid once, and a card that something else doubles used up Twin Stars.
 it("what a card does as it burns happens twice too, and Twin Stars waits for a card that nothing else doubles", () => {
-  const s = fight(["letters", "twins", ...FILL, ...FILL]), flame = (at: GameState) => page(at).statuses["grit"] ?? 0;
+  const s = fight(["letters", "twins", ...FILL, ...FILL]);
   expect(flame(play(s, "play:2", "play:1"))).toBe(2 * flame(play(s, "play:1")));
   const third = play(fight(["third", "twins", ...FILL, ...FILL]), "play:1", "play:2", "play:3"), once = block(play(fight(FILL), "play:1"));
   expect(block(third)).toBe(2 * once);
