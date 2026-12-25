@@ -9,10 +9,10 @@
 //   the fight she plays it in. From then on it is back in her hand every turn of that fight, at what it costs, and goes off once
 //   more for every turn it waited, five at most. This fight, or the next one with more of it, and what else that turn's energy
 //   is for;
-// - the Stamp of Approval (the Inspector) makes over a landing that beats the one before it, this fight's or the last one's:
-//   its first card is a copy of its last trick from then on, in her next hand, and the last five he made are free. A deck of
-//   the same size, more and more of it the one trick, so the card to begin on is the one to be rid of, and the last is the one
-//   she wants nine of. A small landing is a low bar for the next, so a fight of three rooms is a climb.
+// - the Stamp of Approval (the Inspector) makes over the line of a fight's first turn as that turn ends, whether she lands it
+//   or rides on with it: its first two cards are copies of its last trick from then on, in her next hand, and the last five he
+//   made are free. A deck of the same size, more and more of it the one trick, so the cards to begin on are the ones to be rid
+//   of, and the last is the one she wants nine of. After turn 1 he does nothing, so no fight is worth staying in for him.
 //
 // None of the three grows for ever: three meals, five turns, five free copies (`LineTuning.parts`). The owner, 2026-12-23: "keep
 // the fun but give it some challenge".
@@ -27,13 +27,12 @@ import { DEBT, KINDS, barSize, emptyBar } from "../types.ts";
 import type { UsualFight } from "./parts.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
 import { partDid } from "./parts.ts";
-import { staleTurnsInto } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
-export const NO_COMPANY: Company = { meals: [], before: 0, stamped: [], waits: null };
+export const NO_COMPANY: Company = { meals: [], stamped: [], waits: null };
 
 /** Whether nobody has done anything yet: a run without them keeps nothing of it. */
-export const noCompany = (c: Company): boolean => c.before === 0 && c.meals.length === 0 && (c.waits ?? null) === null && c.stamped.length === 0;
+export const noCompany = (c: Company): boolean => c.meals.length === 0 && (c.waits ?? null) === null && c.stamped.length === 0;
 
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
 
@@ -159,37 +158,40 @@ export function playedOnce(s: LineState, card: CardUid): void {
   if (s.company.fresh?.includes(card as number) === true) s.company = { ...s.company, fresh: s.company.fresh.filter((u) => u !== card) };
 }
 
-/** What the Inspector makes of a landing that beats her last one: the line's last trick that is hers for the run, and the first card of it that is no free copy of that yet, which he turns into one; null where there is none. */
-export type Stamped = { readonly last: CardUid; readonly first: CardUid };
+/** What the Inspector makes of her line as turn 1 ends: its last trick that is hers for the run, and the first few cards of it that are no free copy of that yet, each of which he turns into one; null where there is none, and after that turn. */
+export type Stamped = { readonly last: CardUid; readonly firsts: readonly CardUid[] };
 export function stampOf(es: EncSim, s: LineState): Stamped | null {
-  if (!holds(es, "stamp_of_approval")) return null;
+  if (es.enc.turn !== 1 || !holds(es, "stamp_of_approval")) return null;
   const own = (uid: number) => (es.run.deck[uid as CardUid]?.lifetime === "run" ? es.run.deck[uid as CardUid]! : null);
   const last = s.cards.findLast((c) => !c.plain && own(c.uid) !== null)?.uid;
   if (last === undefined) return null;
   const it = own(last)!;
   const goes = new Set(removable(es.game, es.run).map((c) => c.uid as number));
-  const first = s.cards.find((c) => goes.has(c.uid) && own(c.uid) !== null && !(s.company.stamped.includes(c.uid) && own(c.uid)!.card === it.card && own(c.uid)!.tier === it.tier))?.uid;
-  return first === undefined ? null : { last: last as CardUid, first: first as CardUid };
+  // A card that went off twice lies there twice, and is one card.
+  const firsts = [...new Set(s.cards.map((c) => c.uid))].filter((uid) => goes.has(uid) && own(uid) !== null && !(s.company.stamped.includes(uid) && own(uid)!.card === it.card && own(uid)!.tier === it.tier));
+  return firsts.length === 0 ? null : { last: last as CardUid, firsts: firsts.slice(0, lineTuning(es.game).parts.stampCards) as CardUid[] };
 }
 
-/** The same for a landing of `deals`, or null for one that does not beat the one before it. */
-export const stampsFor = (es: EncSim, s: LineState, deals: number): Stamped | null => (deals > s.company.before ? stampOf(es, s) : null);
-
-/** A landing of `deals` is behind her, and is the one to beat. One that beat the last (`made`): its first card is a copy of its last trick from now on, free among the last few he made, and in her next hand. */
-export function stamps(es: EncSim, s: LineState, deals: number, made: Stamped | null): void {
-  if (!holds(es, "stamp_of_approval")) return;
-  s.company = { ...s.company, before: deals };
-  if (made === null || es.run.deck[made.last] === undefined || es.run.deck[made.first] === undefined) return;
-  const [{ card, tier }, was] = [es.run.deck[made.last]!, es.run.deck[made.first]!];
-  s.lost = [...(s.lost ?? []), { card: was.card, upgraded: was.tier > 0 }];
-  const uid = createCard(es.run, card, tier, "run", gainPlace(es.state));
-  staleTurnsInto(es, s, made.first, uid);
-  loseForRun(es, made.first);
-  es.log.emit({ e: "cardGained", card: uid, def: card, tier, lifetime: "run" });
-  toDiscard(es, uid);
-  s.next.back.push(uid);
-  s.company = { ...s.company, stamped: freeWith(es.game, s.company.stamped, uid as number), fresh: [...(s.company.fresh ?? []), uid as number] };
-  partDid(es, "stamp_of_approval", deals);
+/** Turn 1 is over, and the line with it: each of those cards is a copy of its last trick from now on, free among the last few he made, and in her next hand. */
+export function stamps(es: EncSim, s: LineState, made: Stamped | null): void {
+  const it = made === null ? undefined : es.run.deck[made.last];
+  if (made === null || it === undefined) return;
+  let n = 0;
+  for (const first of made.firsts) {
+    const was = es.run.deck[first];
+    if (was === undefined) continue;
+    s.lost = [...(s.lost ?? []), { card: was.card, upgraded: was.tier > 0 }];
+    const uid = createCard(es.run, it.card, it.tier, "run", gainPlace(es.state)), own = s.notches[first];
+    // One that is that trick already is only made free: what it has learned stays its own.
+    if (own !== undefined && was.card === it.card && was.tier === it.tier) s.notches = { ...s.notches, [uid]: own };
+    loseForRun(es, first);
+    es.log.emit({ e: "cardGained", card: uid, def: it.card, tier: it.tier, lifetime: "run" });
+    toDiscard(es, uid);
+    s.next.back.push(uid);
+    s.company = { ...s.company, stamped: freeWith(es.game, s.company.stamped, uid as number), fresh: [...(s.company.fresh ?? []), uid as number] };
+    n++;
+  }
+  partDid(es, "stamp_of_approval", n);
 }
 
 /** What playing this card of hers once is worth, in her health: its points and tricks on a usual landing, and what it does not cost. */
