@@ -5,8 +5,8 @@ import type { Hints } from "../../../packages/wiki/src/hints.ts";
 import { game } from "../content/index.ts";
 
 const HELPS: Hints["helps"] = {
-  flaky: "Hit it while it passes, and keep some tokens for Block on the turn it fails.",
-  cron: "It hits when you have the fewest tokens. Get Block for that turn early with Set an Alarm, or keep some tokens for the dry turn.",
+  flaky: "It hits a little when it passes and hard when it fails. Keep some tokens for Block on the turn it fails.",
+  cron: "It hits hardest when you have the fewest tokens. Get Block for that turn early with Set an Alarm, or keep some tokens for the dry turn.",
   leak: "Save your damage for one turn. Once the tap is shut, its hits are small again.",
   zombie: "Kill it on a turn that leaves you some tokens for the body.",
   body: "It has little health while it lies there. Kill it before the clock resets.",
@@ -18,7 +18,7 @@ const HELPS: Hints["helps"] = {
   timeout_big: "It has the most time. Leave it hanging until somebody worth it stands under it.",
   spam: "Throw the letters away before the turn the flap snaps, or have the Block for it.",
   heisenbug: "One large card does more here than three small ones.",
-  watchdog: "Give it the cards you need least this turn. You get them back when the clock resets.",
+  watchdog: "Kill it before it wants more than you can spare. The cards you need least go first, and they come back when the clock resets.",
   daemon: "Decide at the start. Kill it first, and one clock reset gives you fewer tokens. Kill the others first, and until then it makes them stronger.",
   firewall: "You see the next three doors. Keep the cards that fit for the turn their door is open.",
   captcha: "A small hit marks a square as well as a large one. Keep the large ones for the turn the window is open.",

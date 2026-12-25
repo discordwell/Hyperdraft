@@ -65,7 +65,7 @@ function tick(es: EncSim): void {
   const { left } = now(es), fresh = es.enc.turn === 1 || left === 1;
   set(es, { kept: {}, stayed: es.enc.piles.hand.some((c) => c.uid === now(es).holds) ? now(es).holds! : null, holds: null, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
   things.forget(es, "turn");
-  if (es.enc.turn === 1) { things.opens(es); krampus.opens(es); }
+  if (es.enc.turn === 1) { set(es, { feedings: 0 }); things.opens(es); krampus.opens(es); }
   if (fresh) whole(es, "clock");
   things.plastered(es);
   set(es, { used: 0 });

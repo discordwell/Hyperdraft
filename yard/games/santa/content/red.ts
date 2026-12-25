@@ -3,7 +3,7 @@
 
 import type { CardUid, CaseDef, EncSim, EnemyDef, EnemyState, EnemyUid, FoeHit, Op } from "../../../packages/core/src/index.ts";
 import { actionId, addBlock, changeEnergy, dealHit, defeatEnemies, enemyId, loseHp, movesNow, rollBelow, showMove, shuffled } from "../../../packages/core/src/index.ts";
-import { BY, YOU, aside, byClock, cardsPlayed, comesIn, each, foesOf, here, hitOf, holdBack, holds, idle, inAct, keptOf, move, ruled, still, strikes, tokens, trait, type Way, type Word } from "./foe.ts";
+import { BY, YOU, aside, byClock, cardsPlayed, comesIn, each, foesOf, here, hitOf, holdBack, idle, inAct, keptOf, move, ruled, still, strikes, tokens, trait, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import { nightOf, now, set, turnNext, turnNow, type Fight, type Turn } from "./night.ts";
 import { limit } from "./words.ts";
@@ -63,7 +63,7 @@ export const FOES: readonly EnemyDef[] = [
   ruled(foe("update", "Update", "regular", 215, [], move("roll", "Comes down a bit", "club", strikes(9)), move("crash", "Is down", "club", strikes(18), limit("skips", 0)), move("lie", "Lies in the way", "club", strikes(8)))),
   foe("meeting", "Meeting", "regular", 41, [], move("talk", "One more thing", "fist", strikes(4))),
   byTheClock("pointer", "Null Pointer", "regular", 190, [], move("wave", "Waves a sleeve", "fist", strikes(9)), move("slap", "Slaps", "fist", strikes(12)), move("grip", "Grips you", "fist", strikes(15))),
-  foe("regression", "Regression", "regular", 215, [], move("pass", "Passes", null, holds(12)), move("fail", "Fails", "bite", strikes(24))),
+  foe("regression", "Regression", "regular", 215, [], move("pass", "Passes", "bite", strikes(10)), move("fail", "Fails", "bite", strikes(24))),
 
   foe("pager", "Pager", "elite", 125, [], move("ring", "Rings", null, limit("fetches", 1))),
   ruled(foe("deadline", "Deadline", "elite", 260, [], move("comes", "Comes down a floor", "club", strikes(7)), move("lands", "Is here", "club", strikes(45)))),

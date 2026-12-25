@@ -445,7 +445,7 @@ describe("what the later ten give for a present", () => {
     expect(deals(true, ["klaus"])).toBe(deals(true, []));
   });
   it("Priya's badges bring 1 token with the first subagent of a turn", () => {
-    const has = (relics: readonly string[]): number => { const s = into("clock", ["allhands", "fix", "fix", "fix", "fix"], relics); return left(after(play(s, "allhands"), END)); };
+    const has = (relics: readonly string[]): number => { const s = into("clock", ["allhands", "fix", "fix", "fix", "fix"], relics); enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 900; return left(after(play(s, "allhands"), END)); };
     expect(has(["priya"])).toBe(has([]) + 1);
   });
   it("Wei's counter pays for every 5th card, and says how many more", () => {

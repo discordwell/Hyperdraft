@@ -65,6 +65,8 @@ export type Fight = {
   readonly cords?: Readonly<Record<string, Cord>>; readonly front?: EnemyUid | null;
   /** Act 2's (green.ts): whether the crabs have let go; how many cards each turn up to the reset wants; the train's carriages; the turns from the last reset to the next; the blow that breaks the globe, 0 once it is broken; what each string of lamps has lost since the reset, and the red lamps; how many new forks have come. */
   readonly apart?: true; readonly steps?: readonly number[]; readonly carriages?: number; readonly span?: number; readonly glass?: number; readonly forks?: number;
+  /** How often the dog has had enough. */
+  readonly feedings?: number;
   readonly dimmed?: Readonly<Record<string, number>>; readonly lamps?: number;
   /** Act 3's (red.ts); the Block the card being played has given him so far; and the card that dealt the last blow there was. */
   readonly red?: Red; readonly gained?: number; readonly ended?: CardUid;

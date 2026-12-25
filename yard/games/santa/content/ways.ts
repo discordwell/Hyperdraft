@@ -52,7 +52,10 @@ export const CORDS: Readonly<Record<Cord, { readonly n: number; readonly says: (
 /** Never without one that does him no harm. */
 const strung = (n: number): readonly Cord[] => (n > 3 ? ["nothing", "next", "you", "limit"] : ["nothing", "you", "limit"].slice(0, n) as Cord[]);
 
-const wants = (es: EncSim, dog: EnemyState): number => Math.max(0, Math.min(3, now(es).resets + 1) - (keptOf(es, dog.uid).fed ?? 0));
+/** How often it has had enough in this fight. One saved before 26 December 2026 wanted by the clock, and goes on from there. */
+const feedings = (es: EncSim): number => now(es).feedings ?? Math.min(2, now(es).resets);
+/** 1 card the first time, and 1 more each time it has had enough. */
+const wants = (es: EncSim, dog: EnemyState): number => { const { held, fed = 0 } = keptOf(es, dog.uid); return held === true ? 0 : Math.max(0, feedings(es) + 1 - fed); };
 
 /** The head of the goose that lost more this turn does nothing; both alike, or neither, and both do what they show. */
 function headHit(es: EncSim): void {
@@ -127,7 +130,7 @@ const WAYS: Readonly<Record<string, Way>> = {
           const dog = here(es, "watchdog").find((d) => wants(es, d) > 0)!;
           takeCard(es, Number(payload.slice(5)) as CardUid, dog.uid);
           keep(es, dog.uid, { fed: (keptOf(es, dog.uid).fed ?? 0) + 1 });
-          if (wants(es, dog) === 0) holdBack(es, dog.uid, true);
+          if (wants(es, dog) === 0) { holdBack(es, dog.uid, true); set(es, { feedings: feedings(es) + 1 }); }
         },
       },
     },
