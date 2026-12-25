@@ -27,7 +27,7 @@ export const beasts2: EnemyDef[] = [
   beast("victuallers_man", "Victualler's Man", {
     acts, hp: 42,
     moves: [move("sharpens", "Sharpens", "knife", aside(3), does("sharpens", 3))],
-    put: [move("opens", "Wedge and mallet", "hatchet", strikes(13))],
+    put: [move("opens", "Wedge and mallet", "hatchet", strikes(12))],
     lunge: move("lunge", "Cuts", "knife", strikes(7)),
     rules: [{ is: "waits", n: 4, until: 4 }],
   }),
@@ -51,8 +51,8 @@ export const beasts2: EnemyDef[] = [
   }),
   beast("spitter", "Spitter", {
     acts, hp: 70,
-    moves: [move("spit", "Spit", "water", strikes(8), does("glues", 0)), move("walks_up", "Walks up slowly", "bite", winds(), aside(6)), move("bite", "Bite", "bite", strikes(15))],
-    lunge: move("lunge", "Snaps", "bite", strikes(14)),
+    moves: [move("spit", "Spit", "water", strikes(7), does("glues", 0)), move("walks_up", "Walks up slowly", "bite", winds(), aside(6)), move("bite", "Bite", "bite", strikes(13))],
+    lunge: move("lunge", "Snaps", "bite", strikes(12)),
     rules: [{ is: "glues", on: "spit" }],
   }),
   beast("long_legs", "Long-legs", {
@@ -75,10 +75,10 @@ export const beasts2: EnemyDef[] = [
     rules: [{ is: "sham", on: "claw", kicks: "boots", n: 3, tells: 15 }],
   }),
   beast("earwig", "Earwig", {
-    acts, hp: 105,
+    acts, hp: 92,
     moves: [move("cleans", "Cleans the eggs", null, does("cleans"))],
-    put: [move("pincers", "Pincers", "hook", strikes(18)), move("nips", "Pincers", "hook", strikes(10, 2))],
-    lunge: move("lunge", "Turns on you", "hook", strikes(18)),
+    put: [move("pincers", "Pincers", "hook", strikes(16)), move("nips", "Pincers", "hook", strikes(9, 2))],
+    lunge: move("lunge", "Turns on you", "hook", strikes(16)),
     rules: [{ is: "broods", turns: 3, into: "earwig_young", count: 4 }], grows: { pincers: 3, nips: 3 },
   }),
   beast("earwig_young", "Young Earwig", { acts, hp: 11, moves: [move("bite", "Bite", "bite", strikes(3))], rules: [{ is: "young" }] }),
@@ -107,36 +107,36 @@ export const beasts2: EnemyDef[] = [
 
   // ---- bosses ----
   beast("number_nine", "Number Nine", {
-    acts, hp: 580, role: "boss",
-    moves: [move("drags", "Drags you in", "hook", strikes(8, 2)), move("shut", "Strikes through the gap", "bite", does("behind"), aside(5)), move("comes", "Comes out", "bite", strikes(4, 3)), move("fangs", "Fangs", "bite", strikes(7, 5))],
+    acts, hp: 500, role: "boss",
+    moves: [move("drags", "Drags you in", "hook", strikes(7, 2)), move("shut", "Strikes through the gap", "bite", does("behind"), aside(5)), move("comes", "Comes out", "bite", strikes(4, 3)), move("fangs", "Fangs", "bite", strikes(6, 5))],
     lunge: move("lunge", "Out at you", "bite", strikes(5, 4)),
-    rules: [{ is: "door", on: "shut", each: 4, gap: 3 }, { is: "strikesFirst", name: TURN, deed: "it has used its Fangs", till: ["fangs"] }], grows: { drags: 4, comes: 3, fangs: 3, lunge: 2 },
+    rules: [{ is: "door", on: "shut", each: 4, gap: 3 }, { is: "strikesFirst", name: TURN, deed: "it has used its Fangs", till: ["fangs"] }], grows: { drags: 3, comes: 2, fangs: 2, lunge: 2 },
   }),
   beast("robber", "The Robber", {
-    acts, hp: 570, role: "boss",
-    moves: [move("pinch", "Pinch", "hook", strikes(7, 2)), move("climbs", "Climbs", null, winds(), does("snatches")), move("drops", "Drops on you", "club", over(13), over(13)), move("pinches", "Pinch", "hook", strikes(6, 3))],
+    acts, hp: 490, role: "boss",
+    moves: [move("pinch", "Pinch", "hook", strikes(6, 2)), move("climbs", "Climbs", null, winds(), does("snatches")), move("drops", "Drops on you", "club", over(11), over(11)), move("pinches", "Pinch", "hook", strikes(5, 3))],
     lunge: move("lunge", "Reaches down", "hook", strikes(5, 4)),
-    rules: [{ is: "robs", each: 3, drops: 80 }], grows: { pinch: 4, drops: 6, pinches: 2, lunge: 2 },
+    rules: [{ is: "robs", each: 3, drops: 80 }], grows: { pinch: 3, drops: 4, pinches: 2, lunge: 2 },
   }),
   beast("victualler", "The Victualler", {
-    acts, hp: 560, role: "boss",
-    moves: [move("ladle", "Ladle", "club", strikes(7, 3)), move("rakes", "Rakes the fire", "bite", aside(4, PAST), does("rakes", 2)), move("cleaver", "Cleaver", "hatchet", strikes(11, 3)), move("skewers", "Skewers", "knife", strikes(5, 5))],
-    put: [move("eats", "Sits down to eat", "hook", past(35))],
+    acts, hp: 480, role: "boss",
+    moves: [move("ladle", "Ladle", "club", strikes(6, 3)), move("rakes", "Rakes the fire", "bite", aside(4, PAST), does("rakes", 2)), move("cleaver", "Cleaver", "hatchet", strikes(9, 3)), move("skewers", "Skewers", "knife", strikes(4, 5))],
+    put: [move("eats", "Sits down to eat", "hook", past(30))],
     lunge: move("lunge", "Prods you", "hook", strikes(5, 4)),
-    rules: [{ is: "cooks", at: 8, per: 10, eats: 35 }], grows: { ladle: 3, cleaver: 3, skewers: 2, lunge: 2 },
+    rules: [{ is: "cooks", at: 8, per: 10, eats: 30 }], grows: { ladle: 2, cleaver: 3, skewers: 2, lunge: 2 },
   }),
   beast("upholsterer", "The Upholsterer", {
-    acts, hp: 530, role: "boss",
+    acts, hp: 460, role: "boss",
     // Much, little and what is between: neither no Shell nor all of it does for the three.
-    moves: [move("cuts", "Cuts a piece", "knife", strikes(8, 2), does("names", 14)), move("folds", "Folds it round you", "hook", strikes(5, 3), does("names", 4)), move("tacks", "Tacks it down", "bite", strikes(4, 5), does("names", 10))],
+    moves: [move("cuts", "Cuts a piece", "knife", strikes(7, 2), does("names", 14)), move("folds", "Folds it round you", "hook", strikes(5, 3), does("names", 4)), move("tacks", "Tacks it down", "bite", strikes(4, 5), does("names", 10))],
     lunge: move("lunge", "Pins you", "bite", strikes(5, 4), does("names", 10)),
     rules: [{ is: "measures" }], grows: { cuts: 2, folds: 2, tacks: 1, lunge: 1 },
   }),
   beast("porter", "The Porter", {
-    acts, hp: 450, role: "boss",
-    moves: [move("nips", "Nips", "hook", strikes(5, 3)), move("sets", "Sets a trunk down on you", "club", strikes(15)), move("backs", "Backs into you", "club", strikes(4, 4))],
+    acts, hp: 390, role: "boss",
+    moves: [move("nips", "Nips", "hook", strikes(5, 3)), move("sets", "Sets a trunk down on you", "club", strikes(13)), move("backs", "Backs into you", "club", strikes(4, 4))],
     lunge: move("lunge", "Reaches for you", "hook", strikes(5, 4)),
-    rules: [{ is: "carries", each: 30 }], grows: { nips: 2, sets: 6, backs: 1, lunge: 1 },
+    rules: [{ is: "carries", each: 30 }], grows: { nips: 2, sets: 4, backs: 1, lunge: 1 },
   }),
 ];
 
@@ -179,9 +179,11 @@ export const fights2: CaseDef[] = [
   // The eggs want the Earwig dead by turn 3, and what she wears against the three of them is what the Wasp lays in.
   late(fight(2, "a2_cavity", "Earwig and Blackbeetle", "normal", "earwig", "blackbeetle"), DEEP, { comes: ["sabre_wasp@drill"], after: 1 }),
   /*
-   * On Hard somebody comes in on a hard fight here and in the King, and on three of the bosses, 2026-12-24 and -25. Alone they left a good deck all its health four times in
+   * On Hard somebody comes in on a hard fight here and in the King, 2026-12-24 and -25. Alone they left a good deck all its health four times in
    * five, for a card a turn holds one foe in its place, and so it came by its relics for nothing. Who comes was tried on forty decks: whoever wants what
    * the other punishes. The Queue is enough by itself, and somebody at the Death-watch or at Number Nine's door ended poor decks and cost good ones little.
+   * Until 2026-12-25 somebody came in on three of the bosses too, and all five hit a sixth harder with a sixth more health: they ended 21 of the 50 first
+   * runs that met them on Hard, and none of the strongest player's 67, who lost 2 to 6 health there.
    */
   // The bang is double where the fist breaks her Shell, and the Dubber undoes it for him. The beetle that came in until 2026-12-25 cost a good
   // deck 1 health.
@@ -189,11 +191,8 @@ export const fights2: CaseDef[] = [
   fight(2, "a2_queue", "The Queue", "elite", ...suits),
   fight(2, "a2_deathwatch", "Death-watch", "elite", "death_watch"),
   fight(2, "a2_nine", "Number Nine", "boss", "number_nine@shut"),
-  // He has her last card each turn, and the Spitter glues what is in her hand.
-  late(fight(2, "a2_robber", "The Robber", "boss", "robber"), 1, { comes: ["spitter"], after: 3 }),
-  // Shell reddens her for him, and his Men wait for her to be bare.
-  late(fight(2, "a2_victualler", "The Victualler", "boss", "victualler"), 1, { comes: ["victuallers_man", "victuallers_man"], after: 3 }),
+  fight(2, "a2_robber", "The Robber", "boss", "robber"),
+  fight(2, "a2_victualler", "The Victualler", "boss", "victualler"),
   fight(2, "a2_upholsterer", "The Upholsterer", "boss", "upholsterer"),
-  // Every hit the beetle takes gives back no relic.
-  late(fight(2, "a2_porter", "The Porter", "boss", "porter"), 1, { comes: ["blackbeetle@bites"], after: 3 }),
+  fight(2, "a2_porter", "The Porter", "boss", "porter"),
 ];

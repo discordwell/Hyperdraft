@@ -6,6 +6,7 @@ import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.t
 import type { BeastData, Begins, RoomData, Rule } from "../../mechanics/beasts.ts";
 import { ASIDE, BALL, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, smellsSays, traitsOf } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
+import { isLoy } from "../../mechanics/beasts/loy.ts";
 
 export const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 /** Goes to health whatever she wears; `fall`: takes as much as the Shell she wears. */
@@ -72,11 +73,12 @@ function lungeOf(id: string, b: Beast): readonly ActionDef[] {
 }
 
 /**
- * How much of its health on Hard a foe has on Regular, by the act it is first met in: an ordinary one, and a hard one or a boss. 2026-12-25: with 85 in
+ * How much of its health on Hard a foe has on Regular, by the act it is first met in: an ordinary one, a hard one or a boss, and Loy. 2026-12-25: with 85 in
  * 100 for the ordinary ones of every act and all of it for the great ones, 6 of 98 first runs by somebody who knows such games were won on Regular (the
  * aim is about 30), and 49 ended in the second act.
+ * Then Loy was where they ended: 11 of the 19 who got there.
  */
-const REGULAR = { ordinary: { 1: 0.85, 2: 0.85, 3: 0.75 }, great: { 1: 1, 2: 0.85, 3: 0.85 } } as const;
+const REGULAR = { ordinary: { 1: 0.85, 2: 0.85, 3: 0.75 }, great: { 1: 1, 2: 0.85, 3: 0.85 }, loy: 0.6 } as const;
 /**
  * A beast: its health is Hard's. The hard fights and the bosses of the first act keep all of it on Regular, too: a newcomer had the Ant-lion down before it bit and
  * the Stag before it threw, and saw nothing of what they are there for (2026-12-24). The ordinary ones had
@@ -93,7 +95,7 @@ export function beast(id: string, name: string, b: Beast): EnemyDef {
   const rules = b.rules ?? [], traits = [...traitsOf(rules), ...nose(b)];
   const data: BeastData = { rules, grows: b.grows ?? {}, blind: b.blind ?? [] };
   return {
-    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.regular ?? Math.round(b.hp * REGULAR[b.role === undefined ? "ordinary" : "great"][(b.acts ?? [1])[0] as 1 | 2 | 3]), hardBaseHp: b.hp, triggers: [], pattern,
+    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.regular ?? Math.round(b.hp * (isLoy(id) ? REGULAR.loy : REGULAR[b.role === undefined ? "ordinary" : "great"][(b.acts ?? [1])[0] as 1 | 2 | 3])), hardBaseHp: b.hp, triggers: [], pattern,
     mech: { [MOULT]: data as unknown as Json }, ...(traits.length === 0 ? {} : { traits }),
   };
 }
