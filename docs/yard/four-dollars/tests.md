@@ -233,6 +233,10 @@ The game moved on and the test did not, as far as can be seen from here:
 - `game/events`: mended on 25 December, 15:57. The wiki's list has the cases in it now, and the sealed letter is a Junk card.
 - `core/determinism`: a division each in `engine/damage.ts` and `run/door.ts` that does not go through `math.ts`. `core/manifest`: Harrow's names no recorded run any more.
 
+A fault of the page that its browser specs found on 25 December, no line to mend and so left out of its test by name:
+
+- **Three cards too long for a small hand:** in a window 1024 wide a card of the hand is 118 px across, and Jimmy, Lateral Thinking and Desk Job, each made better at the Study and lying Paired, lose their last words there under the PAIRED tab. The card says them all as it stands up. `gfx/drawn/faces`, `TOO_LONG`.
+
 Red a day ago and green here: `phone-boxes`, `rule-slip`, `theme`, `old-saves`, `upgrades` (lint 13), the wiki's "hard-last".
 
 ## 8. What came in during the last hours

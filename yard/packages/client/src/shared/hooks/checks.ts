@@ -170,7 +170,7 @@ export function moveOn(): string[] {
 function cut(): string[] {
   const out: string[] = [];
   for (const el of all("[data-enemy-uid], .enc-text, [role=tooltip]")) if (el.scrollHeight > el.clientHeight + 1) out.push(`"${(el as HTMLElement).innerText.slice(0, 40)}" runs past its box (${el.scrollHeight} > ${el.clientHeight})`);
-  // A card's name on its face (seams.spec's Fence, faces.spec's gallery): cut when it runs past its bar.
+  // A card's name on its face (the Fence's, a gallery's): cut when it runs past its bar.
   for (const el of all("[data-card-name]")) if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) out.push(`the card name "${(el as HTMLElement).innerText.slice(0, 30)}" is cut`);
   for (const c of all("[data-lead]")) {
     const body = c.querySelector<HTMLElement>(".lead-body");
@@ -318,7 +318,7 @@ export async function textContrast(png: string): Promise<string[]> {
 // ---------------------------------------------------------------------------
 // The fight screen
 
-/** The picture behind the whole screen (stage.spec): the box's width, at most 12% of its top cut, its foot on the screen. */
+/** The picture behind the whole screen (ui-v2): the box's width, at most 12% of its top cut, its foot on the screen. */
 function picture(p: StageProbe, e: EncounterView, real: ReadonlySet<string>): string[] {
   const out: string[] = [];
   const a = appBox()!;
@@ -350,7 +350,7 @@ function picture(p: StageProbe, e: EncounterView, real: ReadonlySet<string>): st
 const feetAt = (plate: NonNullable<StageProbe["plate"]>, m: Mark, upstage: boolean) => plate.y + (0.82 - markLift(m) - (upstage ? 0.15 * 0.42 : 0)) * plate.h;
 
 /**
- * Everyone where the observation stands them (stage-v2 "every figure's feet on its spot", cases.spec): the fighters'
+ * Everyone where the observation stands them: the fighters'
  * feet on the 82% line, Augie at his step's spot in its pose (facing left where the step does and the art has it),
  * the bystanders and the waiting figures on their spots, a waiting figure dark and lit only with its tell.
  */
@@ -466,7 +466,7 @@ function faces(p: StageProbe): string[] {
 }
 
 /**
- * The chip rows (stage-v2 "a crowded row", verify-b "every enemy's intent chips stand over its head", chips.spec): a
+ * The chip rows: a
  * row for every enemy, over its own enemy's head and nearer it than any other; rows, plates, Augie's plate and the line
  * touch nothing of each other; the heart tag stands 16 px clear of the first enemy's HP; the line's tail ends at its
  * speaker's face and not on its speaker's chips; every hit drawn is a hit of the enemy's intent.
@@ -484,7 +484,7 @@ function rows(p: StageProbe, e: EncounterView): string[] {
     if (r.r.y + r.r.h > f.box!.y + 2) out.push(`enemy ${r.uid}'s chips stand below the top of its head`);
     const mid = r.r.x + r.r.w / 2;
     for (const g of figs) if (g.who !== r.uid && g.kind === "fighter" && g.who !== "augie" && Math.abs(g.x - mid) < Math.abs(f.x - mid)) out.push(`enemy ${r.uid}'s chips stand nearer ${String(g.who)} than it`);
-    // chips.spec: every hit the enemy's intent shows, drawn on its row as per-hit by hits.
+    // Every hit the enemy's intent shows, drawn on its row as per-hit by hits.
     const enemy = e.enemies.find((x) => x.uid === r.uid);
     // Rule 54: one just in leads his row with the just-in mark, his move the turn after's; no other row does (trunk check
     // A, 2026-12-07, defect 1: his move was drawn as this turn's hit).
@@ -553,7 +553,7 @@ function marks(): string[] {
 }
 
 /**
- * The room's chips (stage-v2, room.spec): in no enemy's chip column and not over an enemy's chips at their height, their
+ * The room's chips: in no enemy's chip column and not over an enemy's chips at their height, their
  * tail ending at the hazard's spot; a room with an intent draws its chips.
  */
 function room(p: StageProbe, e: EncounterView): string[] {
@@ -644,7 +644,7 @@ function plates(): string[] {
   return out;
 }
 
-/** The band's lit tiles are the open beat's steps, in one tray, and the locked beats' steps wait (band.spec). */
+/** The band's lit tiles are the open beat's steps, in one tray, and the locked beats' steps wait. */
 function band(e: EncounterView): string[] {
   const out: string[] = [];
   const tiles = [...document.querySelectorAll<HTMLElement>("[data-band] [data-step-key]")].filter((t) => t.dataset["optional"] !== "true");
@@ -661,7 +661,7 @@ function band(e: EncounterView): string[] {
   return out;
 }
 
-/** Every symbol and number on the fight screen 12 px or more at 1024 by 768 (table.spec); what a spend holds or loses at 16 (table.spec). */
+/** Every symbol and number on the fight screen 12 px or more at 1024 by 768; what a spend holds or loses at 16. */
 function small(): string[] {
   const out: string[] = [];
   const root = document.querySelector<HTMLElement>("[data-region=encounter]");
@@ -691,14 +691,14 @@ function small(): string[] {
   return [...new Set(out)];
 }
 
-/** Augie's plate's rows fit it (faces.spec at 1280). */
+/** Augie's plate's rows fit it. */
 function playerPlate(): string[] {
   const el = document.querySelector<HTMLElement>("[data-region=player-plate]");
   return el !== null && el.scrollHeight > el.clientHeight + 1 ? [`Augie's plate's rows run past it (${el.scrollHeight} > ${el.clientHeight})`] : [];
 }
 
 /**
- * The heart tag says the health the observation's Incoming says an empty end of turn takes (chips.spec). That it takes so
+ * The heart tag says the health the observation's Incoming says an empty end of turn takes. That it takes so
  * much is the gameplay loop's to hold (protocol/test/truth: forecast, properties), never re-played here.
  */
 function heart(e: EncounterView): string[] {
@@ -813,8 +813,8 @@ function scryPanel(p: Extract<NonNullable<EncounterView["pending"]>, { choice: "
 }
 
 /**
- * The largest legal spend staged, its ghost pips are where the session's plan (core's endTurnPlan) lands its symbols
- * (band.spec). That the plan is what ending the turn does is the gameplay loop's to hold (protocol/test/truth/landing).
+ * The largest legal spend staged, its ghost pips are where the session's plan (core's endTurnPlan) lands its symbols.
+ * That the plan is what ending the turn does is the gameplay loop's to hold (protocol/test/truth/landing).
  */
 async function ghosts(store: Store, e: EncounterView, obs: Observation): Promise<string[]> {
   if (e.pending !== null) return [];

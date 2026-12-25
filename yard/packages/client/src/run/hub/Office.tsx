@@ -656,7 +656,7 @@ const UNDER_TAG = 3;
 /** About how high the way's name is under the door. */
 const WAY_NAME = 28;
 
-/** Where whoever stands behind the door's glass is pressed: its upper half, so the door's own middle stays GO OUT's at every size (move-on.spec). */
+/** Where whoever stands behind the door's glass is pressed: its upper half, so the door's own middle stays GO OUT's at every size. */
 const faceAt = (glass: Rect): Rect => ({ ...glass, h: glass.h / 2 });
 
 /** Where an arrival's picture stands in the office: the telephone, the window, the door's glass, or its prop. */

@@ -1,5 +1,5 @@
 // A test hook's gallery (SPEC §14.2, `__yard.gallery`): every card in the
-// content, plain and upgraded, and each of them Paired (the PAIRED tab keeps
+// content, plain and (where the Study can make it better) upgraded, and each of them Paired (the PAIRED tab keeps
 // the text's foot), drawn by the client's own Card at the sizes the game uses,
 // and every lead, plain and soured, as a LeadCard at the sizes a board gives it
 // (a lead card has no back, BUILD-WORDS W5), over the page, so an e2e check can
@@ -8,8 +8,8 @@
 // its `tier`, so every face was drawn plain twice and no upgraded face was measured.
 
 import { createRoot } from "react-dom/client";
-import type { GameState } from "@yard/core";
-import { newRun, observe, seed } from "@yard/core";
+import type { CardId, GameState } from "@yard/core";
+import { newRun, observe, practisable, seed } from "@yard/core";
 import type { Store } from "../app/store.ts";
 import { StoreContext } from "../app/context.tsx";
 import { FrameContext } from "../layout/phone.ts";
@@ -26,7 +26,7 @@ export async function mountGallery(store: Store, sizes: readonly GallerySize[], 
   const deck: Record<number, GameState["run"]["deck"][keyof GameState["run"]["deck"]]> = {};
   let uid = 1;
   for (const id of Object.keys(game.content.cards)) {
-    for (const upgraded of [false, true]) {
+    for (const upgraded of practisable(game.content.cards[id as CardId]!) ? [false, true] : [false]) {
       deck[uid] = { uid, card: id, tier: upgraded ? 1 : 0, lifetime: "run", origin: `${uid}` } as never;
       uid++;
     }
