@@ -5,6 +5,7 @@
 
 import type { Sym as CardSym } from "@yard/core";
 import type { CaseView, RuleSign as Sign } from "@yard/mechanics";
+import { wholeRule } from "@yard/mechanics";
 import { StruckSymbol } from "../shared/ui/Glyph.tsx";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { Drawing, Strike, Sym } from "../shared/ui/Sym.tsx";
@@ -29,9 +30,9 @@ export function signWords(m: EncounterModel): TipWords | null {
   if (says === undefined || (says.sign.off === true && says.short === "")) return null;
   const pot = potNow(m), page = pageOfCase(m.enc.case.id);
   // Where the number counts what is left, it is said first what it counts, and the rule after it.
-  if (says.count !== undefined) return { page, title: says.count, line: says.news === true ? `${says.short}. ${says.line}` : says.line };
+  if (says.count !== undefined) return { page, title: says.count, line: says.news === true ? `${says.short}. ${wholeRule(says)}` : wholeRule(says) };
   const title = pot !== null ? `He has ${pot.number}, you hold ${pot.yours}` : says.short === "" ? "The odd rule here" : says.short;
-  return { page, title, line: says.line };
+  return { page, title, line: wholeRule(says) };
 }
 
 /** What you hold against the dealer's number if the turn ends with this pitch, and what comes of it. */
