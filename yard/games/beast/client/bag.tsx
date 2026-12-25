@@ -13,16 +13,16 @@ type RunSeen = Pick<Observation, "run">;
 export type Bag = { readonly cards: number; readonly free: number; readonly over: number };
 
 /** The run's bag, or null in a game where nobody looks into it. */
-export function bagOf(o: RunSeen | null, g: Game = gameAt(o)): Bag | null {
+function bagOf(o: RunSeen | null, g: Game = gameAt(o)): Bag | null {
   const free = freeCards(g);
   return o === null || free === null ? null : { cards: o.run.deck.length, free, over: bagOver(o.run.deck.length, free) };
 }
 
 /** The deck's own count: "22/25" while the free ones last, then "28 +3". */
-export const bagCount = (b: Bag): string => (b.over === 0 ? `${b.cards}/${b.free}` : `${b.cards} +${b.over}`);
+const bagCount = (b: Bag): string => (b.over === 0 ? `${b.cards}/${b.free}` : `${b.cards} +${b.over}`);
 
 /** What the count comes to with `by` cards more, or less: "11/25", "26 +1". */
-export const countThen = (b: Bag, by: number): string => bagCount({ ...b, cards: b.cards + by, over: bagOver(b.cards + by, b.free) });
+const countThen = (b: Bag, by: number): string => bagCount({ ...b, cards: b.cards + by, over: bagOver(b.cards + by, b.free) });
 
 /** The rule in a sentence, with where the deck stands: every bag figure's hover. */
 export function bagTip(b: Bag): { readonly title: string; readonly line: string } {

@@ -179,12 +179,12 @@ export const takesDrop = (legal: readonly Legal<Shape>[], t: { readonly uid: num
   t.stand === "loose" || legal.some((l) => l.action.t === "play" && (l.action.target as unknown as number | null) === t.uid);
 
 /** An end of the turn the pack offers now, by its payload (`press`, `hold`): its key, or null while it is not legal. */
-export function endKey(legal: readonly Legal<Shape>[], payload: "press" | "hold"): ActionKey | null {
+function endKey(legal: readonly Legal<Shape>[], payload: "press" | "hold"): ActionKey | null {
   return legal.find((l) => l.action.t === "endTurn" && l.action.payload === payload)?.key ?? null;
 }
 
 /** The next-video disc's end of the turn: the press (`endTurn:press`), legal in every turn of a fight. */
-export const endTurnKey = (legal: readonly Legal<Shape>[]): ActionKey | null => endKey(legal, "press");
+const endTurnKey = (legal: readonly Legal<Shape>[]): ActionKey | null => endKey(legal, "press");
 
 /**
  * The ends of the turn the page draws: those of the turn it shows that the player can take now. Regression
@@ -194,7 +194,7 @@ export const endTurnKey = (legal: readonly Legal<Shape>[]): ActionKey | null => 
 export const endsNow = (turn: Pick<CageTurn, "ends">, legal: readonly Legal<Shape>[]): CageTurn["ends"] => turn.ends.filter((e) => legal.some((l) => l.key === e.key));
 
 /** The held door's end of the turn (`endTurn:hold`): legal only while the cage is short and holding would not end the run. */
-export const holdKey = (legal: readonly Legal<Shape>[]): ActionKey | null => endKey(legal, "hold");
+const holdKey = (legal: readonly Legal<Shape>[]): ActionKey | null => endKey(legal, "hold");
 
 /**
  * What a hand card's cost mark says its play takes (page.ts `Says`): none in this game, which spends no energy (core
@@ -310,7 +310,7 @@ export const PRIZE_LINE = "Spend it at a shop. As you win a fight each cell pays
 
 /** A trophy's room on the bar: its picture (the shell's ThingHeld, 24) and the gap after it. */
 const TROPHY_GAP = 4;
-export const TROPHY_SLOT = 24 + TROPHY_GAP;
+const TROPHY_SLOT = 24 + TROPHY_GAP;
 
 /**
  * How many trophies the bar draws one by one in `room` px, the rest folded into one chip that takes a trophy's room:
@@ -318,7 +318,7 @@ export const TROPHY_SLOT = 24 + TROPHY_GAP;
  * 2026-12-17): the trophies stood in one row that never wrapped, so at 1024 by 768 a seventh pushed Settings off the
  * window's edge, a tenth the map, and fifteen the deck and the cells.
  */
-export function trophiesShown(total: number, room: number, slot = TROPHY_SLOT): number {
+function trophiesShown(total: number, room: number, slot = TROPHY_SLOT): number {
   // k pictures stand k slots less the last one's gap.
   if (total * slot - TROPHY_GAP <= room) return total;
   return Math.max(0, Math.min(total - 1, Math.floor((room + TROPHY_GAP) / slot) - 1));
@@ -328,7 +328,7 @@ export function trophiesShown(total: number, room: number, slot = TROPHY_SLOT): 
  * How many the bar goes on drawing where it draws `shown` now: as many while that is right for its `room` to half a px.
  * A count is drawn, measured and drawn again, so one that a rounding could turn back would never come to rest.
  */
-export function trophiesKept(shown: number, total: number, room: number): number {
+function trophiesKept(shown: number, total: number, room: number): number {
   const least = trophiesShown(total, room - 0.5);
   return shown >= least && shown <= trophiesShown(total, room) ? shown : least;
 }
@@ -397,7 +397,7 @@ const IN_A_COLUMN = 8;
  * line. Regression (G2 r2 p0, the looker-screen 5, 2026-12-17): the hover joined them into one paragraph, fourteen
  * trophies with no break between them on `shelf-run` at 1024 by 768.
  */
-export function moreTrophiesTip(rest: readonly { readonly relic: string; readonly name: string; readonly text: string }[], all: number): TipWords {
+function moreTrophiesTip(rest: readonly { readonly relic: string; readonly name: string; readonly text: string }[], all: number): TipWords {
   const key = rest.map((r) => r.relic).join(",");
   const columns = Math.ceil(rest.length / IN_A_COLUMN);
   const node = (
@@ -438,13 +438,13 @@ export type Rings = { readonly on: readonly number[]; readonly whole: readonly n
 // ---- small parts -------------------------------------------------------------------------------------------------------
 
 /** The row at his feet: what he carries stands in it (his health is the battery at the picture's corner). */
-export const plateRowOf = (plate: Rect): Rect => ({ x: plate.x + 6, y: plate.y + 4, w: plate.w - 12, h: 27 });
+const plateRowOf = (plate: Rect): Rect => ({ x: plate.x + 6, y: plate.y + 4, w: plate.w - 12, h: 27 });
 
 /**
  * Where his dares stand: one dare, while he has no status, in the row at his feet, which stands empty then; else over it. Regression (G2 r1 p1, the looker-screen, 2026-12-17): the dare's chip stood on his feet,
  * over his figure, above a plate whose row of statuses stood empty in every fight.
  */
-export function daresAt(l: Pick<FightLayout, "heroPlate" | "dares">, statuses: number, chips: number): Rect {
+function daresAt(l: Pick<FightLayout, "heroPlate" | "dares">, statuses: number, chips: number): Rect {
   if (dareOnPlate(statuses, chips)) return plateRowOf(l.heroPlate);
   // Two stand clear over the plate; each more lifts them by a row. The third stood on his health (seen on film, 2026-12-23).
   return { ...l.dares, y: l.dares.y - Math.max(0, chips - 2) * 30 };
@@ -769,7 +769,7 @@ export function narrowChipsSmall(numbers: readonly CardNumber[], loud: number | 
  * The numbers a card shows in a machine's booth, `w` wide: all of them, or where they would stand over its name, none, and
  * its Loud alone. Regression (played under One More Crisp, 2026-12-22): Worth the Hype's three chips covered half its name.
  */
-export function boothNumbers(numbers: readonly CardNumber[], loud: number | null, w: number): readonly CardNumber[] {
+function boothNumbers(numbers: readonly CardNumber[], loud: number | null, w: number): readonly CardNumber[] {
   const wide = [...numbers.map((x) => 22 + widthOf(chipNumber(x), READ, "loud") + (x.per !== undefined ? 13 : 0)), ...(loud === null ? [] : [21 + widthOf(String(loud), READ, "loud")])];
   let [rows, left] = [0, 0];
   for (const c of wide) {
@@ -910,7 +910,7 @@ export const handTaught = (o: Pick<Observation, "run"> | null): boolean => o !==
  * in a row aimed (hider.ts), and the engine refuses the second itself once the first is played. `held`: the card held, and
  * whether it is one he aims. The answer is for a card and whether it is aimed.
  */
-export function palesIn(o: BeastObs, cage: CageView | null, pv: PlayPreview | null, held: { readonly uid: number; readonly aimed: boolean } | null): (h: HandCard, aimed: boolean) => boolean {
+function palesIn(o: BeastObs, cage: CageView | null, pv: PlayPreview | null, held: { readonly uid: number; readonly aimed: boolean } | null): (h: HandCard, aimed: boolean) => boolean {
   const things = cage?.things ?? [];
   const inside = (x: CageThing): boolean => pv?.things[String(x.uid)]?.inCage ?? x.inCage;
   const noBars = things.some((x) => x.foe?.ask === "gate_guard") && things.some(inside);
@@ -958,7 +958,9 @@ export function cageNow(m: Pick<Model, "obs" | "shown" | "view" | "told">): Cage
 function cageSoFar(m: Pick<Model, "obs" | "shown" | "view" | "told">): CageTurn["cage"] | null {
   const page = cageOf(pageObs(m));
   const newest = cageOf(m.obs);
-  if (m.told?.burst === true) return newest ?? page;
+  // After a burst, and once the picture has changed over, the newest view holds all of it, and nothing told goes on top. Regressions (2026-12-25): as a fight opened, the bars that
+  // Complete Multitool puts up were there from the first and counted once more as they were told; and SCP-3125's second fight opened with what the first had left on top of its own.
+  if (m.told?.burst === true || page === newest) return newest ?? page;
   const taken = m.told?.shut;
   // What went up before the door shut is there for its cell to take.
   const stood = page === null || m.told == null ? page : countedSoFar(page, m.told, newest);
@@ -984,9 +986,10 @@ function countedSoFar(c: CageTurn["cage"], told: CageTold, newest: CageTurn["cag
   const chains = (told.loosened ?? 0) * (c.things.find((x) => x.inCage && x.foe?.chains !== undefined)?.foe?.chains?.each ?? 0);
   if (came.length + went.length + chains === 0 && (told.bars ?? 0) === 0 && (told.hype ?? 0) === 0) return c;
   const sum = (uids: readonly number[]): number => uids.reduce((n, uid) => n + pushes(uid), 0);
-  const up = told.bars ?? 0;
-  const bars = Math.max(0, c.bars + up);
-  const counted = c.counted === undefined ? undefined : { ...c.counted, bars: Math.max(0, c.counted.bars + up) };
+  const bars = Math.max(0, c.bars + (told.bars ?? 0));
+  // For SCP-4975 no bar counts that went up today, and the newest view says it of the first. Regression (a reader, 2026-12-25): six new bars were counted as they went up, and none of them as the step ended.
+  const old = c.counted ?? newest?.counted;
+  const counted = old === undefined ? undefined : { ...old, bars: Math.min(old.bars, bars), inside: old.inside || (came.length > 0 && newest?.counted?.inside === true) };
   const push = Math.max(0, c.push + sum(came) - sum(went) + chains);
   return {
     ...c, bars, push, ...(counted === undefined ? {} : { counted }),
@@ -1011,7 +1014,7 @@ function letOutAgain(m: Pick<Model, "obs" | "shown" | "view">): boolean {
  * `taken` bars, so nothing is in it, nothing pushes and nothing is short. Regression (G2 r2 p0, the first-timer 1,
  * 2026-12-17): through the door's beat the plate kept its bars, its push and its short chip over a cage the door had shut.
  */
-export function shutOn(c: CageTurn["cage"], taken: number): CageTurn["cage"] {
+function shutOn(c: CageTurn["cage"], taken: number): CageTurn["cage"] {
   const { at: heads, rungs, shut } = c.pays;
   // A cage with nobody in it but those a card of his let in pays nothing, and its cell says so (FREE PIZZA!, 2026-12-24).
   const unpaid = heads === 0 && c.things.some((x) => x.inCage && x.letIn === true), free = c.things.filter((x) => !x.inCage && x.letIn === true).length;
@@ -1027,7 +1030,7 @@ export function shutOn(c: CageTurn["cage"], taken: number): CageTurn["cage"] {
 }
 
 /** What a door has shut in the step that is playing: how many, and the prices up to the one their cell pays. Null for none. */
-export function justShut(m: Pick<Model, "obs" | "shown" | "view">): { readonly heads: number; readonly prices: readonly number[] } | null {
+function justShut(m: Pick<Model, "obs" | "shown" | "view">): { readonly heads: number; readonly prices: readonly number[] } | null {
   const o = pageObs(m);
   const heads = cagedOf(m).length - (encounterOf(o)?.caged?.length ?? 0);
   if (heads <= 0) return null;
@@ -1382,7 +1385,7 @@ const motionOff = (m: Model): boolean => levelOf(m.shell.settings.motion) === "o
  * not as it is laid out by now, with nobody. Regression (filmed, 2026-12-24): the door shut on O5's guard, and the cage
  * round him was half as tall in one frame.
  */
-export function useSetsOut(cells: readonly FigureId[], cage: Rect): (cell: FigureId) => Rect {
+function useSetsOut(cells: readonly FigureId[], cage: Rect): (cell: FigureId) => Rect {
   const from = useRef(new Map<FigureId, Rect>()), was = useRef(cage);
   useLayoutEffect(() => {
     for (const c of cells) if (!from.current.has(c)) from.current.set(c, was.current);
@@ -1671,7 +1674,7 @@ export function captionBoxes(l: Pick<FightLayout, "window">, figures: readonly S
 }
 
 /** The lines said over the stage as the page draws them, and where: `captionSpot`, each cut to its room (`fitLines`). */
-export function captionsAt(l: Pick<FightLayout, "window">, figures: readonly Stand[], said: readonly Said[]): { readonly lines: readonly Said[]; readonly style: CSSProperties } {
+function captionsAt(l: Pick<FightLayout, "window">, figures: readonly Stand[], said: readonly Said[]): { readonly lines: readonly Said[]; readonly style: CSSProperties } {
   const style = captionSpot(l, figures, said);
   return { lines: fitLines(said, Number(style.width)), style };
 }
@@ -1679,7 +1682,7 @@ export function captionsAt(l: Pick<FightLayout, "window">, figures: readonly Sta
 /** Where SCP-3125 sits on his lens in a fight, and how far it has grown. */
 export type LensSpot = Rect & { readonly grown: number };
 /** SCP-3125 on his lens: the most it is drawn wide at the last (a card in the hand) and on its first day, and the least where there is no more room. */
-export const LENS = { most: SLOT.w, first: SLOT.w * 0.5, least: 36 } as const;
+const LENS = { most: SLOT.w, first: SLOT.w * 0.5, least: 36 } as const;
 
 /**
  * Where SCP-3125 sits on his lens over a fight's picture (packet, "It keeps its place": the picture's upper left, over the
@@ -1688,7 +1691,7 @@ export const LENS = { most: SLOT.w, first: SLOT.w * 0.5, least: 36 } as const;
  * that stands clear of every figure, intent and caption, else under the captions; null where it stands clear nowhere at its least size. Regression (the G2 integrator, 2026-12-17): it was
  * drawn in the scenes alone, and the packet puts it in every shot, fights among them.
  */
-export function lensSpot(l: Pick<FightLayout, "window" | "stage">, figures: readonly Stand[], said: readonly Said[], grown: number): LensSpot | null {
+function lensSpot(l: Pick<FightLayout, "window" | "stage">, figures: readonly Stand[], said: readonly Said[], grown: number): LensSpot | null {
   const captions = captionBoxes(l, figures, said);
   const bodies = figures.map((f) => ({ x: f.feet.x - f.height * 0.32, y: f.feet.y - f.height, w: f.height * 0.64, h: f.height }));
   const intents = figures.filter((f) => f.id !== HERO).map((f) => ({ x: f.intent.x - INTENT_REACH, y: f.intent.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM }));
@@ -1708,7 +1711,7 @@ export function lensSpot(l: Pick<FightLayout, "window" | "stage">, figures: read
  * How far SCP-3125 has grown on his lens in this fight, or null: from Act 2 on (art.tsx `lensGrown`), but not in the
  * run's last fights, where it has left the lens (packet, "The thing at the gate").
  */
-export function lensOn(o: Observation, g: Game = gameAt(o)): number | null {
+function lensOn(o: Observation, g: Game = gameAt(o)): number | null {
   if (o.screen.view !== "encounter") return null;
   const runsLast = o.run.act === Math.max(...g.content.acts.map((a) => a.act));
   return runsLast && [lastCaseOf(g, o)?.id, ...BOSSES_LATER.cases.last].includes(o.screen.case.id) ? null : lensGrown(o.run.act, o.run.day);
@@ -1739,7 +1742,7 @@ const lineWidth = (c: Said, spare = SPARE): number => Math.ceil(spare * (widthOf
  * 2026-12-17): at 1024 by 768 the Director's first beat broke onto two short lines in a box twice their width, a ragged
  * block over the second, on her fight and on `marks`.
  */
-export function fitLines(said: readonly Said[], w: number): readonly Said[] {
+function fitLines(said: readonly Said[], w: number): readonly Said[] {
   return said.flatMap((c) => {
     if (lineWidth(c, 1) <= w) return [c];
     const words = c.text.split(" ");

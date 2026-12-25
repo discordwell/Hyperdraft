@@ -65,7 +65,7 @@ function stillToShut(es: EncSim, s: CageState, thing: string): boolean {
  * nobody asks for whoever came along from an earlier fight or for a pizza (house.ts `notOwn`; 2026-12-24). One of its own who
  * has moved out is not shut in, so a step that asks for all of them is lost.
  */
-export function stepNow(es: EncSim, s: CageState, step: CageStep): StepNow {
+function stepNow(es: EncSim, s: CageState, step: CageStep): StepNow {
   const won = es.enc.outcome === "victory";
   const j = step.judge;
   const cells = ownCells(s, es.enc.enemies.map((e) => e.uid));

@@ -12,7 +12,7 @@ import { drawsNothing } from "../mechanics/cage/deals.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import { cageCardText } from "../mechanics/cage/words.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { act, cageIn, edit, endTurn, handKinds, inHand, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
+import { act, cageIn, edit, endTurn, handKinds, inHand, putIn, read, won } from "./helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts, ThingPut } from "./helpers/foe-fight.ts";
 import { foeFight, opened, playIn, press } from "./helpers/foe-fight.ts";
 

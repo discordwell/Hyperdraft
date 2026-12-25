@@ -26,7 +26,9 @@
 //   --camp SHARE       where a rest and better cards are both open: a rest under this share of health, better cards otherwise,
 //                      whatever the player, its road or its habits would do there (src/camp.ts); 0 never rests
 //   --turned HOW       the player with a choice turned round, by the choice's name in a row of --acts (src/turned.ts):
-//                      "never go to rest", "always skipCard", "last act:x event" or "any ..."; several with "; " between
+//                      "never go to rest", "always skipCard", "last act:x event" or "any ..."; several with "; " between.
+//                      "once take card:x" takes it wherever it is offered until the deck holds one ("twice": two), so a list
+//                      of them, and "never take card:" after it, forces a deck
 //   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own),
 //                      or trials: the player itself, that takes the card which does best in trial fights of its deck with
 //                      each card offered, or none (src/trial-draft.ts), or deck: by trials too, and a deck that is chosen
