@@ -138,7 +138,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 
 /* what was found */
 .wk-found { position: absolute; z-index: 40; left: calc(var(--w-rail) + ${D.gut}px); top: ${D.line + 2}px; min-height: min(620px, calc(100% - ${D.line + 18}px)); max-height: calc(100% - ${D.line + 18}px); max-width: calc(100% - var(--w-rail) - ${2 * D.gut}px); width: 1080px; overflow: hidden; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 560px) minmax(0, 1fr); background: var(--w-paper); color: var(--w-paper-ink); border-radius: calc(var(--w-r) + 4px); box-shadow: 0 16px 50px var(--w-shade); }
-.wk-reasons { list-style: none; margin: 0 0 12px; padding: 10px 14px; border-left: 4px solid var(--w-hot); background: var(--w-paper-2); font-size: 19px; line-height: 1.36; } .wk-reasons li { display: flex; gap: 10px; } .wk-reasons em { flex: none; font-style: normal; font-weight: 700; }
+.wk-reasons { list-style: none; margin: 0 0 12px; padding: 10px 14px; border-left: 4px solid var(--w-hot); background: var(--w-paper-2); color: var(--w-paper-ink); font-size: 19px; line-height: 1.36; } .wk-reasons li { display: flex; gap: 10px; } .wk-reasons em { flex: none; font-style: normal; font-weight: 700; }
 .wk-found.wk-wide { right: ${D.gut}px; width: auto; }
 .wk-hits { overflow: auto; overscroll-behavior: contain; padding: 18px 14px 14px; touch-action: pan-y; }
 .wk-wide .wk-hits { columns: 2; column-gap: 18px; }

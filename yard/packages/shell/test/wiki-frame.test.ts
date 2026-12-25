@@ -208,6 +208,13 @@ describe("the next turns of a foe", () => {
     const hard = fewTurns(w, foe, true, null, null);
     expect([hard.now, numbers(hard)]).toEqual([false, [10, 12, 14, 16]]);
   });
+  // Regression (Only Skating, 2026-12-24): of a foe that waits here and then hits for 23 it was said that he hits for 3 from the first turn on, as in another fight.
+  it("are those of the fight it stands in, and where each fight has its own order, only what it does", () => {
+    const one = w.e.fights[0]!, two = madeOf({ ...w.e, foes: [{ ...foe, fights: ["one", "two"] }], fights: [one, { ...one, id: "two", rows: [row("a", 0, 23)] }, { ...one, id: "three", rows: [] }] } as unknown as Entries);
+    const at = two.e.foes[0]!, told = (got: ReturnType<typeof fewTurns>) => [numbers(got), got.any.map((t) => Number(t.signs[0]!.n))];
+    expect(told(fewTurns(two, at, false, { id: "two", turn: 1 }, null))).toEqual([[0, 23], []]);
+    expect([null, { id: "three", turn: 1 }].map((fight) => told(fewTurns(two, at, false, fight, null)))).toEqual([[[], [5, 6, 7, 8, 9, 0]], [[], [5, 6, 7, 8, 9, 0]]]);
+  });
   // Harrow's Goon: its page told one turn, and what he does from the second on was left out.
   it("end with the moves it makes one of, as the luck falls, once no turn is sure any more", () => {
     const some = [{ name: "Punch", signs: [sign("hit", 9)] }, { name: "Grab", signs: [sign("hit", 4)] }];
