@@ -5,6 +5,7 @@
 import { later } from "../../../../packages/shell/src/app/later.ts";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { laterPicture, laterStills, laterTheatre } from "../../../../packages/shell/src/cinema/later.tsx";
+import type { Living } from "./trophies.ts";
 
 const SITE = later(() => import("./theatre.tsx"));
 
@@ -19,6 +20,8 @@ export const stills = laterStills(SITE, (m) => m.stills);
 export const shots = laterStills(SITE, (m) => m.shots);
 /** The trophies' pictures (trophies.ts), by a trophy's id. */
 export const trophies = laterStills(SITE, (m) => m.trophies);
+/** One of them on a canvas of the page, to move there, once the part is here. */
+export const livesOn = (relic: string, canvas: HTMLCanvasElement, around: number): Living | null => SITE.now().it?.livesOn(relic, canvas, around) ?? null;
 
 /** What a fight is drawn with, for its page to come with (index.tsx `needs`); null once it is here, and where it will not come. */
 export function siteComes(): Promise<unknown> | null {

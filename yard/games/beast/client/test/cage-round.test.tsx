@@ -15,6 +15,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import type { CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
+import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { cues } from "../beats.tsx";
 import { breakPreview, endLine, picksOn, playNow } from "../cage.tsx";
 import { engine } from "../engine.tsx";
@@ -28,7 +29,7 @@ const cageOf = (s: BeastState): CageState => (s.screen.screen === "encounter" ? 
 /** The room of three D-Class with these cards in the hand, each at a face, its things in the cage at these panics, and `bars` up. */
 function room(cards: readonly (readonly [KindKey, boolean])[], panic: readonly number[], bars = 0): BeastState {
   const deck = [...cards, ...Array.from({ length: 8 }, () => ["duck", false] as const)].map(([k, upgraded]) => ({ card: kindId(k), upgraded }));
-  const s = cloneState(encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1));
+  const s = cloneState(encounterState(asItWas(game), { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1));
   const es = encSim({ game, state: s, log: createLog(false) });
   const p = es.enc.piles;
   const all = [...p.hand.map((h) => h.uid), ...p.window, ...p.unseen];

@@ -64,7 +64,7 @@ describe("the Researcher", () => {
     expect(after([{ key: "chair", fright: 7 }, { key: "chair", fright: 8, in: true }, { key: "chair", fright: 7 }], [["surprise", 1]], 0)).toEqual([8, 8, 8]);
   });
 
-  it("under Found Footage its roll goes first too, and Night Light has nothing of it", () => {
+  it("under Found Footage its roll goes first too, and Devil's Nightlight has nothing of it", () => {
     for (const trophy of ["found_footage", "night_light"] as const) {
       const f = foeFight([{ key: "monitor", fright: 33 }, { key: "chair", fright: 7 }, "monitor"], ["duck"], { trophies: [trophy], before: (es, c) => void (famOf(c, "dread").creep = { [String(es.enc.enemies[1]!.uid)]: { none: 4 } }) });
       const g = playIn(f, 0);

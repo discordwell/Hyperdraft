@@ -111,14 +111,14 @@ describe("a move a room has a thing make before its order", () => {
     for (const c of claims) expect(checkClaim(c, tracks.get(id)!, new Map(), new Map(), b.setByFight), `${id}: ${c.kind}`).toMatchObject({ ok: true });
   });
 
-  it("the Foxhound's page and its hover both have one that growled snap next", () => {
-    const dog = game.content.enemies[enemyId("beast_a3_kennel_dog")]!;
-    const growl = dog.pattern.actions.find((a) => a.name === "Growl Low")!.id;
+  it("the corgi's page and its hover both have one that put its front down wag next", () => {
+    const dog = game.content.enemies[enemyId("beast_a3_corgi")]!;
+    const down = dog.pattern.actions.find((a) => a.name === "Front Down, Rear Up")!.id;
     const page = describeEnemy(game, dog).sentences.map(plainSentence);
-    expect(page[0]).toMatch(/^Opens with Show Its Teeth 5, then alternates Snap/);
-    expect(page[1]).toMatch(/^In some fights it opens with Growl Low: .*, then goes straight to Snap\.$/);
-    expect(foeOrder(game, dog, undefined, true, growl)).toBe("After this move its moves go in order: Snap, then Lunge, then round again.");
-    expect(movesAhead(game, dog, growl, 3)).toEqual(["Growl Low", "Snap", "Lunge"]);
+    expect(page[0]).toMatch(/^Opens with Jump Up 5, then alternates Wag, Wag/);
+    expect(page[1]).toMatch(/^In some fights it opens with Front Down, Rear Up: .*, then goes straight to Wag, Wag\.$/);
+    expect(foeOrder(game, dog, undefined, true, down)).toBe("After this move its moves go in order: Wag, Wag, then Sit on You, then round again.");
+    expect(movesAhead(game, dog, down, 3)).toEqual(["Front Down, Rear Up", "Wag, Wag", "Sit on You"]);
   });
 });
 

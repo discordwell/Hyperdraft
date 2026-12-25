@@ -10,6 +10,7 @@ import { questionAsked } from "../../../packages/shell/src/wiki/questions.ts";
 import { shellAskFile } from "../../../packages/wiki/src/ask.ts";
 import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
+import { game as played } from "./helpers/as-it-was.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Proof, Proofs } from "./helpers/proof.ts";
@@ -56,7 +57,7 @@ describe("the questions a page answers, each answer played", () => {
       expect(plays.length > 0 || proof.run !== undefined, "it plays something").toBe(true);
       for (const p of plays) {
         expect(p.script.some((s) => "expect" in s || "afterEnemyTurn" in s), "it checks something").toBe(true);
-        expect(runExample(game, exampleOf(id, q, p)).failures).toEqual([]);
+        expect(runExample(played, exampleOf(id, q, p)).failures).toEqual([]);
       }
       await proof.run?.();
     });

@@ -29,10 +29,10 @@
 // - You Won a House! (`moveOut`; 2026-12-24): the thing the card lands on leaves the fight, and is in his next one from its
 //   first moment (cage/house.ts); at its better face (`moveIn`) in the cage already. The last one left stays.
 // - Trophies: Velvet Rope (a guest pushes half), Funhouse Mirror (each thing that runs in after another in a turn is a guest;
-//   2026-12-22: only what Everybody Back In ran in was, a card 15 runs of 100 are offered in Act 1), Collector's Shelf
-//   (each guest two more heads, not one), Clown Car (things push a quarter less; a held door costs twice). Their numbers
+//   2026-12-22: only what Everybody Back In ran in was, a card 15 runs of 100 are offered in Act 1), Lord Blackwood
+//   (each guest two more heads, not one), The Architect (things push a quarter less; a held door costs twice). Their numbers
 //   are `CROWD_TROPHIES`, read by their rules and their words alike (TT-0.3). 2026-12-23: the first thing to run in each
-//   turn is held by Velvet Rope as a guest is, and Collector's Shelf pays for each kind of thing shut in first (plain.ts).
+//   turn is held by Velvet Rope as a guest is, and Lord Blackwood pays for each kind of thing shut in first (plain.ts).
 //
 // What this file imports from the cage's other files (rules.ts, value.ts, port.ts, words.ts) it calls only inside a
 // function, never as the file loads: those files load the registry, which loads this file (ops/family.ts).
@@ -104,18 +104,18 @@ export const stampedeNow = (s: CageState): number => s.fam?.crowd?.stampede ?? 0
 export const CROWD_TROPHIES = {
   /** Velvet Rope: a Special Guest pushes this share of its push, in percent. */
   velvetRope: 50,
-  /** Collector's Shelf: the heads each Special Guest counts (one without it). */
+  /** Lord Blackwood: the heads each Special Guest counts (one without it). */
   shelf: 2,
-  /** Clown Car: the share less every thing pushes in the cage, in percent, and how many times its price a held door costs. */
+  /** The Architect: the share less every thing pushes in the cage, in percent, and how many times its price a held door costs. */
   clownCar: 25,
   clownPrice: 2,
 } as const;
 const T = CROWD_TROPHIES;
 
-/** The title of a guest's chip: what n of the mark make it count as under the trophies held (Collector's Shelf). */
+/** The title of a guest's chip: what n of the mark make it count as under the trophies held (Lord Blackwood). */
 export const guestTitle = (n: number, r: Trophies): string => `Counts as ${1 + n * (r.collector_shelf ? T.shelf : 1)} in the cage`;
 
-/** The heads each Special Guest counts: one, or Collector's Shelf's. */
+/** The heads each Special Guest counts: one, or Lord Blackwood's. */
 const perGuest = (ctx: RuleCtx): number => (ctx.r.collector_shelf ? T.shelf : 1);
 
 /**
@@ -129,7 +129,7 @@ function makeGuest(st: CrowdState, uid: number): void {
 /** The Special Guests on the board, loose or caged. */
 const guestsHere = (s: CageState, port: WordAct["port"]): number => port.things().filter((th) => guestsOf(s, th.uid) > 0).length;
 
-/** A thing's push with Clown Car's and Velvet Rope's shares taken off (each rounded down). */
+/** A thing's push with The Architect's and Velvet Rope's shares taken off (each rounded down). */
 function pushIn(push: number, soft: boolean, ctx: RuleCtx, told?: PushTold): number {
   let p = push;
   const now = (by: TrophyKey, n: number): void => {
@@ -279,6 +279,8 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     // Out first: the one coming in may be kept waiting by the one it changes places with.
     case "swap":
     case "swapNear": {
+      // A card that lands on several (SCP-3579) changes places with the first of them alone, the one he aimed at.
+      if (aim !== undefined && (s.lands?.on[0] ?? aim.uid) !== aim.uid) return;
       if (swapsHimself(s)) {
         port.emit("crowd:hides", s.heHides === true ? 0 : 1);
         s.heHides = true;
@@ -371,7 +373,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   const num = q(() => "");
   const lead = who === "a thing" ? "pick a thing: " : "";
   switch (ev) {
-    // A3 r2 (TT-4): under Collector's Shelf each Special Guest counts its heads.
+    // A3 r2 (TT-4): under Lord Blackwood each Special Guest counts its heads.
     case "guest":
       return `${who} counts as ${1 + (said.held.has("collector_shelf") ? T.shelf : 1)} in the cage`;
     case "blockByHeads":

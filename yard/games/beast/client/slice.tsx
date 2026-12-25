@@ -18,6 +18,7 @@ import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, withScene
 import { playing, seamAt, seamOf, unseen } from "./seam.ts";
 import { scriptTurn } from "./script-shots.ts";
 import { LEAVES } from "./skin/acts.ts";
+import { worked } from "./trophy-lives.ts";
 import type { RoomAct } from "./skin/room-acts.ts";
 import { backIn, outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { HERO, ZONE, isMade, thingFigure } from "./shape.tsx";
@@ -273,7 +274,7 @@ export function lostIn(step: Pick<Committed<Shape>, "before" | "after" | "ended"
 
 /**
  * The room just won, with what a cue after its fight healed him: a trophy's heal, told on the page of what the fight
- * paid. Regression (seen in Act 2, 2026-12-23): the Snack Bag healed 4 behind the lockers, where no health is drawn, so
+ * paid. Regression (seen in Act 2, 2026-12-23): the Never-Ending Pizza Box healed 4 behind the lockers, where no health is drawn, so
  * the heal was heard and never seen.
  */
 export function healedWon(won: WonRoom, d: Pick<Delivered<BeastEvent>, "cue">, view: View | undefined): WonRoom {
@@ -387,7 +388,7 @@ export const slice: Slice<Shape> = {
     };
   },
   onCue: (d, local, view) => {
-    const told = toldAfter(filmed(local.told), d);
+    const told = worked(toldAfter(filmed(local.told), d), d.cue);
     const was = local.cuts ?? [];
     const cuts = cutsAfter(was, d);
     const won = local.won === undefined || local.won.leaves === true ? local.won : healedWon(roomTold(local.won, view, told), d, view);

@@ -171,7 +171,7 @@ describe("a way out", () => {
 describe("a room's lines", () => {
   const WORD: Readonly<Record<Foe, RegExp>> = {
     moth: /\bprisoners?\b/i,
-    chair: /\bdoctors?\b/i,
+    chair: /\bdoctors\b/i,
     guard: /\bguards?\b/i,
     hands: /\bshields?\b/i,
     rats: /\bsomething red\b/i,
@@ -183,12 +183,12 @@ describe("a room's lines", () => {
     shoes: /\bonly my camera\b/i,
     tapper: /\bblack statue\b/i,
     gold: /\bman at a desk\b/i,
-    twin: /\bsame thing\b/i,
+    twin: /\bsame (thing|somebody)\b/i,
     old_wing: /\bclicking\b/i,
     scp_173: /\bSCP-173\b/,
     scp_096: /\bSCP-096\b/,
     scp_1048: /\bSCP-1048\b/,
-    bear: /\bbears?\b/i,
+    bear: /\bbears?\b|\ba paw\b/i,
     scp_939: /\bSCP-939\b/,
     scp_2006: /\bSCP-2006\b/,
     balloons: /\bballoons?\b/i,
@@ -199,6 +199,7 @@ describe("a room's lines", () => {
     lizard: /\blizards?\b/i,
     penguin: /\bpenguin\b/i,
     scout: /\bvery small\b/i,
+    squonk: /\bcrying\b/i,
   };
   const dealt = (p: Piece): readonly Foe[] => [...p.things, ...(p.then?.things ?? [])];
   const said = (p: Piece): string => linesOf(sceneOf(p.scene)).map((l) => l.text).join(" ");

@@ -1,4 +1,5 @@
 // Angle Grinder (2026-12-22, a man since 2026-12-24): his push is on the bars from outside too, so leaving one loose saves no bars.
+// No room deals him since 2026-12-24 (SCP-3899 has his rule); he is here for the runs saved with him in them.
 
 import type { Foe } from "./foe.ts";
 

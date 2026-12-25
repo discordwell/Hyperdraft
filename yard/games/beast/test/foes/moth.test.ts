@@ -1,5 +1,5 @@
 // The D-Class (mechanics/cage/foes/moth.ts): whatever runs in, every loose moth flies in right behind it, and the last
-// of them in slips out of a door he holds, in the rooms of the Yard on Hard that have one at the door.
+// of them in slips out of a door he holds, where a room of the Yard had him at its door on Hard (none since 2026-12-24; the runs saved there still have him).
 
 import { describe, expect, it } from "vitest";
 import { cageEvents, cageIn } from "../helpers/cage-fixture.ts";

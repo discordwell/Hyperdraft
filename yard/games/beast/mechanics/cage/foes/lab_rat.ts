@@ -1,6 +1,8 @@
 // Forget-Me-Not (2026-12-22, a man since 2026-12-24): he forgets overnight, so the question is which of them he can finish today.
+// No room deals him since 2026-12-24 (SCP-1370 has his rule); he is here for the runs saved with him in them.
 
 import type { Foe } from "./foe.ts";
+import { forgetsOvernight } from "./robot.ts";
 
 export const labRat: Foe = {
   says: () => "If he's still loose as your turn ends, he takes his shot and forgets all his Fright.",
@@ -9,12 +11,5 @@ export const labRat: Foe = {
     "One who bursts out keeps the half he has until the end of your next turn.",
     "What you have put on him stays: Chills, Jumpy, Starstruck and the others.",
   ],
-  overnight: (x) => {
-    const { nerve, left } = x.th;
-    const fright = nerve - left + (x.s.panic[x.uid] ?? 0);
-    if (fright <= 0) return;
-    x.sign("forgets", { thing: x.uid }, fright);
-    delete x.s.panic[x.uid];
-    x.port.restoreNerve(x.uid, nerve);
-  },
+  ...forgetsOvernight,
 };

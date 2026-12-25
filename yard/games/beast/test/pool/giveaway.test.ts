@@ -223,7 +223,7 @@ describe("P-giveaway in a fixture fight", () => {
     expect(said(["surprise"], ["must_go"])).toContain("(13 now)");
   });
 
-  it("Gift Bag hears a card given away by core's give-away and a used-up card played (synthesis 6.1)", () => {
+  it("Patchwork Bear hears a card given away by core's give-away and a used-up card played (synthesis 6.1)", () => {
     let s = dealt("counting", ["give_away", "gift_card", ...surprises(8)], ["give_away", "gift_card", "surprise"], { trophies: ["gift_bag"] });
     const block = (st: GameState): number => read(st).enc.player.block;
     const [give] = inHand(s, "give_away");
@@ -233,7 +233,7 @@ describe("P-giveaway in a fixture fight", () => {
     expect(block(s)).toBe(PLAIN.gift_bag.block + GIVEAWAY_TROPHIES.gift_bag.block);
     const [card2] = inHand(s, "gift_card");
     s = play(s, card2!).state;
-    // Gift Card's own 6 Block, and Gift Bag's for it.
+    // Gift Card's own 6 Block, and Patchwork Bear's for it.
     expect(block(s)).toBe(PLAIN.gift_bag.block + 2 * GIVEAWAY_TROPHIES.gift_bag.block + 6);
     expect(usedPile(s)).toBe(2);
   });
@@ -288,7 +288,7 @@ describe("P-giveaway in a fixture fight", () => {
     expect([usedPile(s), frightOf(s, eyes)]).toEqual([3, 5 * 2 + 3]);
   });
 
-  it("Donation Box pays 2 prize money as a won fight closes, and 1 more for each card in the deck that uses up cards, played or not", () => {
+  it("The Money Cat pays 2 prize money as a won fight closes, and 1 more for each card in the deck that uses up cards, played or not", () => {
     const close = (trophies: readonly ("donation_box")[]): number => {
       let s = dealt("moth", ["gift_card", ["squeeze_in", 1], "give_away", "put_up_bars", ...surprises(6)], ["gift_card"], { trophies });
       s = edit(s, (es, c) => {
@@ -317,8 +317,8 @@ describe("P-giveaway in a fixture fight", () => {
   });
 
   // A3 r1's integrator (P-giveaway's report 4.3): the cells' line said the square of their heads while its number held
-  // Donation Box's money too, so the line's numbers did not add up. The line says the cells' pay alone.
-  it("with Donation Box, the cells' line says the cells' pay alone, and the gold takes both", () => {
+  // The Money Cat's money too, so the line's numbers did not add up. The line says the cells' pay alone.
+  it("with The Money Cat, the cells' line says the cells' pay alone, and the gold takes both", () => {
     let s = dealt("moth", ["gift_card", "put_up_bars", ...surprises(8)], ["gift_card"], { trophies: ["donation_box"] });
     s = edit(s, (es, c) => {
       const moth = es.enc.enemies[0]!;

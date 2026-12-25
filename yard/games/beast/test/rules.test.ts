@@ -642,7 +642,7 @@ describe("the run-in (2.4)", () => {
 });
 
 describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
-  it("Scaffolding and the cell-bars fork's second arm take only the bars a cell needs; each Scaffolding past the first puts up its bars at such a door (B5); The Old Padlock leaves half the surplus at every door", () => {
+  it("Scaffolding and the cell-bars fork's second arm take only the bars a cell needs; each Scaffolding past the first puts up its bars at such a door (B5); The Perfect Lock leaves half the surplus at every door", () => {
     const scaffold = fakeRoom([at(MOTH)], { inside: [1], s: { bars: 10 } });
     applyCardEv(scaffold.s, scaffold.port, "scaffold", 0, null, scaffold.ctx);
     endOfTurn(scaffold.s, scaffold.port, "press", scaffold.ctx);
@@ -655,7 +655,7 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     const needed = fakeRoom([at(MOTH)], { inside: [1], s: { bars: 10 }, ctx: ctxOf({ cellBars: "needed" }) });
     endOfTurn(needed.s, needed.port, "press", needed.ctx);
     expect(needed.s.bars).toBe(6);
-    // The Old Padlock: 10 bars on a push of 4 leave half of the 6 spare; the next door, on 3 against a push of 4 with no
+    // The Perfect Lock: 10 bars on a push of 4 leave half of the 6 spare; the next door, on 3 against a push of 4 with no
     // spare, takes them all.
     const pad = fakeRoom([at(MOTH), MOTH], { inside: [1], s: { bars: 10 }, ctx: ctxOf({}, ["padlock"]) });
     endOfTurn(pad.s, pad.port, "press", pad.ctx);
@@ -667,7 +667,7 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     expect(pad.s.bars).toBe(2);
   });
 
-  it("Doorstop's door costs its price a bar; the door-price fork's third arm offers no held door", () => {
+  it("Many-Armed Coat's door costs its price a bar; the door-price fork's third arm offers no held door", () => {
     const key = fakeRoom([at(MOTH, 3)], { inside: [1], s: { bars: 4 }, ctx: ctxOf({}, ["spare_key"]) });
     expect(holdPrice(key.s, key.port, key.ctx)).toBe(3 * T.spareKey);
     const none = fakeRoom([at(MOTH, 3)], { inside: [1], s: { bars: 4 }, ctx: ctxOf({ door: "none" }) });

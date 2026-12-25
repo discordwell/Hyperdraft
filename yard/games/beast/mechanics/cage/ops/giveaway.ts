@@ -6,7 +6,7 @@
 // core's `exhaustFromHand` on a face (kind.ts `giveAway`), so a reader after a give-away on one card reads the card it
 // gave. The card being played is not in the pile until it is done, so a used-up reader does not count itself.
 //
-// What hears each card used up (Biggest Giveaway Ever, Gift Bag, Duct Tape, The Prize Wheel, Everything Must Go, Clearance Sale's price) hears it at the
+// What hears each card used up (Biggest Giveaway Ever, Patchwork Bear, Duct Tape, The Prize Wheel, Everything Must Go, Clearance Sale's price) hears it at the
 // `beforeLoud` point of the card that used it up, before that card's noise and run-in: the card itself, where it is used
 // up, and every card the pile gained since the card before it (the cards its give-aways took, which core tells no
 // module: ask A3-give-choice, part 2). `heard` is the pile as it will stand once the card being played is done, so no
@@ -189,7 +189,7 @@ const summed = (n: number): number => (n * (n + 1)) / 2;
 /**
  * Each card used up since the last card was heard, at the `beforeLoud` point of the card being played: that card where
  * it is used up, and the cards its give-aways took. For each, counted as Everything Must Go has it, Clearance Sale and Biggest
- * Giveaway Ever frighten every loose thing, Gift Bag gives Block, Duct Tape puts up its bars and The Prize Wheel draws.
+ * Giveaway Ever frighten every loose thing, Patchwork Bear gives Block, Duct Tape puts up its bars and The Prize Wheel draws.
  * Clearance Sale's price is paid for the cards themselves.
  */
 function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null }): void {
@@ -234,10 +234,10 @@ function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null
   }
 }
 
-/** How many cards of his deck use up cards, whatever a fight has done to them or lent him: those Donation Box pays for. */
+/** How many cards of his deck use up cards, whatever a fight has done to them or lent him: those The Money Cat pays for. */
 const usersIn = (game: Game, run: RunState): number => deckCards(run).filter((c) => c.lifetime !== "encounter" && usesUpEver(game, cardDef(game.content, c.card))).length;
 
-/** Donation Box, as a won fight closes: prize money for each card of his deck that uses up cards. */
+/** The Money Cat, as a won fight closes: prize money for each card of his deck that uses up cards. */
 function close(p: { readonly es: EncSim; readonly ctx: RuleCtx; readonly won: boolean }): number {
   if (!p.won || !p.ctx.r.donation_box) return 0;
   const pay = GIVEAWAY_TROPHIES.donation_box.money * usersIn(p.es.game, p.es.run);
@@ -272,7 +272,7 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     case "giveAll":
       return "use up your hand";
     // A3 r2 (judge-true-text TT-2): "for each card used up this fight" is the readers' phrase for the count times n; this
-    // pays n each time, as Gift Bag and The Prize Wheel say it.
+    // pays n each time, as Patchwork Bear and The Prize Wheel say it.
     case "giveaway":
       return `this fight, each card used up frightens every loose thing ${num}`;
     default:
@@ -287,7 +287,7 @@ function line(ev: string, n: number): string | null {
     case "giveaway:spread":
       return `Biggest Giveaway Ever: every loose thing takes ${n} Fright.`;
     case "giveaway:bag":
-      return `Gift Bag: you gain ${n} Block.`;
+      return `Patchwork Bear: you gain ${n} Block.`;
     case "giveaway:tape":
       return `Duct Tape: you put up ${n === 1 ? "1 bar" : `${n} bars`}.`;
     case "giveaway:wheel":
@@ -297,7 +297,7 @@ function line(ev: string, n: number): string | null {
     case "giveaway:price":
       return `Clearance Sale: it costs you ${n} health.`;
     case "giveaway:donation":
-      return `Donation Box: ${n} prize money for the cards in your deck that use up cards.`;
+      return `The Money Cat: ${n} prize money for the cards in your deck that use up cards.`;
     default:
       return null;
   }

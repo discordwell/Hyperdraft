@@ -67,7 +67,7 @@ const screen = (s: GameState): readonly string[] => renderObservation(observe(pa
 const words = (k: KindKey, tier = 0): string => pack.rules.mechanics.defining.cardText?.(pack, pack.content.cards[kindId(k)]!, tier) ?? "";
 
 describe("T5 r9: the defects this round's lookers found", () => {
-  // Looker-rules 2 (LN297, LN139): Party Popper's lead over The Old Padlock was the kept Hello, Everybody! (Loud 4, a big
+  // Looker-rules 2 (LN297, LN139): Party Popper's lead over The Perfect Lock was the kept Hello, Everybody! (Loud 4, a big
   // card every deck holds): +9.0 points of runs won with no card taken, -10.5 with Popper deaf to it. The kept card is
   // now under the big line, so no trophy that reads a Loud of 3 or more pays for it.
   it("R2: the kept Hello, Everybody! is under Loud 3, and Party Popper draws nothing from it", () => {
@@ -113,15 +113,15 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(pack.words?.dayOffAction?.study).toBe("read: make cards better");
   });
 
-  // LN323 (r8's open item, sharpened by R2): priced on the bars it leaves alone, The Old Padlock read under Party Popper,
+  // LN323 (r8's open item, sharpened by R2): priced on the bars it leaves alone, The Perfect Lock read under Party Popper,
   // so the strongest player took the Popper in 200 runs of 200, though forced it won 116 to the Padlock's 121, and with no
   // big card in the deck 77 to 88.
   //
-  // A3 r1 (synthesis 2 and 3, B8): Party Popper now draws on every big card and The Old Padlock keeps half of every door's
+  // A3 r1 (synthesis 2 and 3, B8): Party Popper now draws on every big card and The Perfect Lock keeps half of every door's
   // surplus, so the ordering measured on the old rules is read again by the census (results/A3/r1/p1/author-2-p-rules.md).
   // What stands of the finding: the Popper is priced by the big cards a hand holds, so a starter with none gives it only
   // what a deck that drafts them makes of it, and a starter with big cards raises it; the Padlock's price reads no card.
-  it("LN323: the run policy prices Party Popper by the big cards a hand holds, and The Old Padlock by none", () => {
+  it("LN323: the run policy prices Party Popper by the big cards a hand holds, and The Perfect Lock by none", () => {
     const worth = (g: typeof pack, k: TrophyKey): number => g.rules.mechanics.defining.relicWorth?.(g, trophyId(k)) ?? 0;
     const loud = { ...pack, content: { ...pack.content, starterDeck: [...pack.content.starterDeck, kindId("lights_out"), kindId("lights_out")] } };
     expect(worth(loud, "popper")).toBeGreaterThan(worth(pack, "popper"));
@@ -168,7 +168,7 @@ describe("T5 r9: the defects this round's lookers found", () => {
   });
 
   // Looker-screen S5: four effects changed a number and did not name themselves (round 7's S3 class).
-  it("S5: Earplugs, The Crowd Goes Wild, Star Power and Doorstop each name themselves where they change a number", () => {
+  it("S5: Earplugs, The Crowd Goes Wild, Star Power and Many-Armed Coat each name themselves where they change a number", () => {
     const caged = (relics: readonly TrophyKey[], kinds: readonly KindKey[]) =>
       ed(handOf(packFight([...STARTER, ...kinds], { relics }), ["hello", ...kinds]), (es, c) => {
         putIn(es, c, es.enc.enemies[0]!.uid);
@@ -184,13 +184,13 @@ describe("T5 r9: the defects this round's lookers found", () => {
       c.hype = 6;
     });
     expect(playKind(loud, "unboxing").lines.some((l) => /^Star Power: .* takes your 6 Hype as Fright\.$/.test(l))).toBe(true);
-    // Doorstop: the forecast and the hold name it.
+    // Many-Armed Coat: the forecast and the hold name it.
     const short = ed(packFight(STARTER, { relics: ["spare_key"] }), (es, c) => {
       putIn(es, c, es.enc.enemies[0]!.uid);
       c.bars = 1;
     });
-    expect(screen(short).some((l) => /hold the door \(take \d+, 1 a bar under Doorstop\)/.test(l))).toBe(true);
-    expect(told(short, (k) => k === "endTurn:hold").lines).toContain("Doorstop: holding the door costs 1 health a bar.");
+    expect(screen(short).some((l) => /hold the door \(take \d+, 1 a bar under Many-Armed Coat\)/.test(l))).toBe(true);
+    expect(told(short, (k) => k === "endTurn:hold").lines).toContain("Many-Armed Coat: holding the door costs 1 health a bar.");
   });
 
   // Looker-screen S6: Squeeze In on an empty cage said there was nothing to read and was used up for nothing, where A
@@ -217,9 +217,9 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(screen(s)).toContain("  Loud this turn: 4, the numbers on the cards you played, added up.");
   });
 
-  // Looker-first-timer F4: with the push meeting the bars, the forecast said "the cell takes every bar (The Old Padlock
+  // Looker-first-timer F4: with the push meeting the bars, the forecast said "the cell takes every bar (The Perfect Lock
   // leaves the bars it does not need)".
-  it("F4: The Old Padlock is named only where it leaves bars standing", () => {
+  it("F4: The Perfect Lock is named only where it leaves bars standing", () => {
     const at = (bars: number) =>
       screen(
         ed(packFight(STARTER, { relics: ["padlock"] }), (es, c) => {
@@ -230,9 +230,9 @@ describe("T5 r9: the defects this round's lookers found", () => {
     // A D-Class pushes 4 (content/things.ts): at 4 bars the door takes every bar, at 30 it leaves 26.
     const even = at(4);
     expect(even).toContain("the cell takes every bar");
-    expect(even).not.toContain("The Old Padlock");
+    expect(even).not.toContain("The Perfect Lock");
     // A3 r1 (no first): half of the bars a door does not need, at every door.
-    expect(at(30)).toContain("(The Old Padlock leaves half the bars it does not need)");
+    expect(at(30)).toContain("(The Perfect Lock leaves half the bars it does not need)");
   });
 
   // Looker-first-timer F5: once the Stunt Mat had taken a carried forfeit, the fight's own dares read as if it still stood.

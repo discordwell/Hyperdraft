@@ -4,9 +4,9 @@
 // at the points of ops/family.ts. Each acts on the numbers content/relics.ts `TROPHY_NUMBERS` gives it, and its words
 // are rendered from the same numbers (TT-0.3), so what a trophy says is what it does.
 //
-// - A fight's start, with its first turn: Old Boombox's Loud, Toolbox's bars, The Tally Wall's bars and Studio
+// - A fight's start, with its first turn: Eric's Toy's Loud, Complete Multitool's bars, The Tally Wall's bars and Studio
 //   Audience's Hype (these two read the block as the fight begins: the `init` point is given it).
-// - Every turn's start, after the cage's own: Echo Chamber and Feedback Loop land the turn before's Loud again, each its
+// - Every turn's start, after the cage's own: Echo Chamber and The Loud Hawk land the turn before's Loud again, each its
 //   share; Teleprompter draws for the Hype he holds. The cage's turn start runs before the turn's deal (core `startPlayerTurn`),
 //   so his hand is those cards and the five.
 // - A card's noise: The Padded Cage's Block and Whistle's bars on a card of Loud 3 or more; Second Camera's price,
@@ -18,9 +18,9 @@
 //   Catch and Release's Hype for each thing let out. A calm: Library Card's Hype. A held door: Shoulder Pads' price and
 //   its Block.
 // - Hype as he gains it: Double or Nothing's twice, once he has enough. Hype as a card reads it: Second Camera's twice.
-//   The heads in the cage as a card counts them: Tally Counter's more.
+//   The heads in the cage as a card counts them: Platypus Accountant's more.
 //
-// Snack Bag, Clipboard, Sticky Note and Reading Glasses act through core's passives (content/relics.ts
+// Never-Ending Pizza Box, The Eye Pods, Butler's Hand Bell and Reading Glasses act through core's passives (content/relics.ts
 // `TROPHY_PASSIVES`): this family words them from those passives and states no worth for them, for the run policy weighs
 // a relic's passives itself (packages/sim/src/policy.ts `relicFeatures`).
 //
@@ -45,7 +45,7 @@ import { BAR, BLOCK, FOE_HP } from "./value.ts";
 
 /** What the cage's trophies keep in a fight (`CageState.fam.trophies`). */
 export type TrophyState = {
-  /** Echo Chamber and Feedback Loop: the turn before's own Loud, which lands again as this turn starts. */
+  /** Echo Chamber and The Loud Hawk: the turn before's own Loud, which lands again as this turn starts. */
   carry: number;
   /** Of this turn's Loud, what landed again as it started: it does not land a third time. */
   again?: number;
@@ -76,7 +76,7 @@ const share = (x: number, bps: number): number => Math.floor((x * bps) / BPS);
 
 const barsWord = (n: number): string => (n === 1 ? "1 bar" : `${n} bars`);
 const cardsWord = (n: number): string => (n === 1 ? "a card" : `${n} cards`);
-/** Echo Chamber's and Feedback Loop's sentence. */
+/** Echo Chamber's and The Loud Hawk's sentence. */
 const againSaid = (bps: number): string => `As each turn starts, ${bps === BPS ? "" : bps === BPS / 2 ? "half of " : `${bps / 100}% of `}last turn's Loud lands again.`;
 const timesSaid = (n: number): string => (n === 2 ? "twice" : `${n} times`);
 
@@ -347,7 +347,7 @@ const at: Points = {
     }
     if (r.foam_finger) own(s).ran = 0;
     if (r.commentary) delete own(s).spoke;
-    // Echo Chamber and Feedback Loop: the turn before's own Loud lands again, and counts in this turn's (the cage's turn
+    // Echo Chamber and The Loud Hawk: the turn before's own Loud lands again, and counts in this turn's (the cage's turn
     // start set it to none). What lands again is in no later turn's share, so nothing piles up over a fight.
     if (LOUD_AGAIN.some((k) => r[k])) {
       const st = own(s);
@@ -392,7 +392,7 @@ const at: Points = {
     kit.dig(N.commentary.draw);
   },
   afterNoise: ({ s, port, ctx, kit, big, landed, heard }) => {
-    // Feedback Loop's price, which rules.ts `landNoise` lands, is said once the noise has landed.
+    // The Loud Hawk's price, which rules.ts `landNoise` lands, is said once the noise has landed.
     if (ctx.r.feedback_loop && landed > 0 && kit.caged().some((th) => heard.includes(th.uid))) port.emit("trophies:feedback_price", landed);
     if (!big) return;
     if (ctx.r.padded) {
@@ -495,7 +495,10 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "whistle":
       return `${name}: you put up ${barsWord(n)}.`;
     case "folding_chairs":
-      return `${name}: ${barsWord(n)} stay standing.`;
+    case "padlock":
+      return `${name}: ${barsWord(n)} ${n === 1 ? "stays" : "stay"} standing.`;
+    case "clown_car":
+      return `${name}: the cage pushes ${n} less.`;
     case "studio_audience":
     case "foam_finger":
     case "catch_release":
@@ -524,7 +527,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   }
 }
 
-/** Echo Chamber's and Feedback Loop's at a leaf: the Loud that lands again as the next turn starts, on each loose thing as far as it goes, and for the noise readers the deck holds. */
+/** Echo Chamber's and The Loud Hawk's at a leaf: the Loud that lands again as the next turn starts, on each loose thing as far as it goes, and for the noise readers the deck holds. */
 function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
   const was = peek(s)?.carry ?? 0;
   const n = was <= 0 ? 0 : LOUD_AGAIN.reduce((sum, k) => sum + (ctx.r[k] ? share(was, N[k].againBps) : 0), 0);

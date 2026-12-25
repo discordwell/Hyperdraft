@@ -54,7 +54,7 @@ describe("P-trophies", () => {
 
 const SKELETON_KEYS = Object.keys(TROPHIES) as (keyof typeof TROPHIES)[];
 const relicOf = (k: TrophyKey) => game.content.relics[trophyId(k)];
-/** The twenty-three trophies on the cage's shared counts (A3 r2 adds Feedback Loop, 2026-12-22 The Padded Cage and Double or Nothing, 2026-12-24 Running Commentary): the skeleton gives them to P-trophies, and core's passives act none of them. */
+/** The twenty-three trophies on the cage's shared counts (A3 r2 adds The Loud Hawk, 2026-12-22 The Padded Cage and Double or Nothing, 2026-12-24 Running Commentary): the skeleton gives them to P-trophies, and core's passives act none of them. */
 const SHARED = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] === undefined);
 const CORE = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] !== undefined);
 
@@ -78,7 +78,7 @@ describe("P-trophies: the relics", () => {
 
   it("carries on each relic the numbers its rule and its words read (RelicDef.mech)", () => {
     for (const [k, n] of Object.entries(TROPHY_NUMBERS)) expect([k, relicOf(k as TrophyKey)?.mech]).toEqual([k, n]);
-    // Old Boombox's one number is the plain rule's (mechanics/cage/plain.ts).
+    // Eric's Toy's one number is the plain rule's (mechanics/cage/plain.ts).
     for (const k of SHARED) expect([k, k in TROPHY_NUMBERS || k in PLAIN]).toEqual([k, true]);
   });
 
@@ -117,7 +117,7 @@ function start(r: ReturnType<typeof room>, block: readonly Cell[] = []): void {
 const told = (r: ReturnType<typeof room>, k: TrophyKey): number[] => r.said(`trophies:${k}`).map((e) => e.n);
 
 describe("P-trophies: the rules, played on a fake room", () => {
-  it("Old Boombox: the first turn starts with its noise, which counts in that turn's Loud, and the next turn does not", () => {
+  it("Eric's Toy: the first turn starts with its noise, which counts in that turn's Loud, and the next turn does not", () => {
     const r = room(["boombox"]);
     start(r);
     expect([r.s.noise, r.fright(1)]).toEqual([PLAIN.boombox.loud, PLAIN.boombox.loud]);
@@ -126,7 +126,7 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(r.s.noise).toBe(0);
   });
 
-  it("Toolbox: each fight starts with its bars up", () => {
+  it("Complete Multitool: each fight starts with its bars up", () => {
     const r = room(["toolbox"]);
     start(r);
     expect(r.s.bars).toBe(TROPHY_NUMBERS.toolbox.bars);
@@ -262,7 +262,7 @@ describe("P-trophies: the rules, played on a fake room", () => {
   });
 
   // 2026-12-22: only what a card counts grows: a door's heads, a cell's and what they pay stay as they are.
-  it("Tally Counter: a card that counts heads in the cage counts 2 more, on an empty cage too; the cage's own heads stay as they are", () => {
+  it("Platypus Accountant: a card that counts heads in the cage counts 2 more, on an empty cage too; the cage's own heads stay as they are", () => {
     const blockOf = (inside: readonly number[], held: readonly TrophyKey[]) => {
       const r = room(held, [MOTH, MOTH], { inside });
       applyCardEv(r.s, r.port, "blockByHeads", 3, null, r.ctx);
@@ -294,7 +294,7 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect([lone.s.inCage, lone.s.hype]).toEqual([[1], 0]);
   });
 
-  it("Feedback Loop: every Loud, however small, lands twice in the cage and once on what is loose", () => {
+  it("The Loud Hawk: every Loud, however small, lands twice in the cage and once on what is loose", () => {
     const r = room(["feedback_loop"], [{ nerve: 40, push: 3 }, MOTH], { inside: [2] });
     turnStartRules(r.s, r.port, r.ctx, 2);
     const caged = r.fright(2);
@@ -303,7 +303,7 @@ describe("P-trophies: the rules, played on a fake room", () => {
   });
 
   // 2026-12-24: it carried the count from turn to turn, unseen, and the count never fell.
-  it("Feedback Loop: all of a turn's Loud lands again as the next starts and counts in it, and nothing piles up", () => {
+  it("The Loud Hawk: all of a turn's Loud lands again as the next starts and counts in it, and nothing piles up", () => {
     const over = (held: readonly TrophyKey[]): readonly (readonly [number, number])[] => {
       const r = room(held, [{ nerve: 90, push: 3 }]);
       turnStartRules(r.s, r.port, r.ctx, 2);
@@ -331,9 +331,9 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(seen).toEqual([[5 + 1 + TROPHY_NUMBERS.commentary.loud, 1], [5 + 1, 1]]);
   });
 
-  // A3 r2 referee (G4): the sentence of the turn's Loud left out Feedback Loop. Every trophy that makes a Loud of its own is
+  // A3 r2 referee (G4): the sentence of the turn's Loud left out The Loud Hawk. Every trophy that makes a Loud of its own is
   // named, from the pack.
-  it("the sentence of the turn's Loud names every trophy that lands one as a turn starts, Feedback Loop among them", () => {
+  it("the sentence of the turn's Loud names every trophy that lands one as a turn starts, The Loud Hawk among them", () => {
     expect(LOUD_AGAIN).toEqual(["echo_chamber", "feedback_loop"]);
     const says = cage.counts!.find((c) => c.id === "noise")!.says;
     for (const k of ["boombox", ...LOUD_AGAIN] as const) expect([k, says.includes(RELIC_TROPHIES[k].name)]).toEqual([k, true]);
@@ -437,7 +437,7 @@ describe("P-trophies: words from data, and worth", () => {
   });
 
   it("tells each act in a line that names the trophy", () => {
-    expect(cageLine("trophies:clicker", 2)).toBe("Tally Counter: this card counts 2 more in the cage.");
+    expect(cageLine("trophies:clicker", 2)).toBe("Platypus Accountant: this card counts 2 more in the cage.");
     expect(cageLine("trophies:hard_hat", 4)).toBe("Hard Hat: you gain 4 Block.");
     expect(cageLine("trophies:whistle", 3)).toBe("Whistle: you put up 3 bars.");
     expect(cageLine("trophies:double", 4)).toBe("Double or Nothing: 4 Hype more.");
@@ -469,14 +469,14 @@ function packFight(relics: readonly TrophyKey[], hp = game.content.economy.maxHp
 const handOf = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.piles.hand.length : -1);
 
 describe("P-trophies: the four core acts, played in the pack", () => {
-  it("Clipboard: the first hand holds 2 more cards", () => {
+  it("The Eye Pods: the first hand holds 2 more cards", () => {
     expect(handOf(packFight(["clipboard"])) - handOf(packFight([]))).toBe(2);
     // Regression (2026-12-24): Extra! Extra! did not count them, for they come before the first deal.
     const extra = (s: GameState): number => (encSim({ game, state: s, log: createLog(false) }).enc.mech![CAGE] as unknown as { drawn: number }).drawn;
     expect([extra(packFight(["clipboard"])), extra(packFight([]))]).toEqual([2, 0]);
   });
 
-  it("Toolbox and Old Boombox: a pack fight's first turn starts with their bars and Loud", () => {
+  it("Complete Multitool and Eric's Toy: a pack fight's first turn starts with their bars and Loud", () => {
     const s = packFight(["toolbox", "boombox"]);
     const es = encSim({ game, state: s, log: createLog(false) });
     const c = es.enc.mech![CAGE] as unknown as { bars: number; noise: number };
@@ -489,7 +489,7 @@ describe("P-trophies: the four core acts, played in the pack", () => {
     expect(economyValue(game, { ...run, relics: [] }, "studyUpgrades")).toBe(game.content.economy.studyUpgrades);
   });
 
-  it("Sticky Note: the leftmost card of the hand stays in it as the turn ends", () => {
+  it("Butler's Hand Bell: the leftmost card of the hand stays in it as the turn ends", () => {
     const keep = packFight(["sticky_note"]);
     const leftmost = read(keep, game).enc.piles.hand[0]!.uid;
     const next = endTurn(keep, "press", game).state;
@@ -498,7 +498,7 @@ describe("P-trophies: the four core acts, played in the pack", () => {
     expect(hand.length - handOf(endTurn(packFight([]), "press", game).state)).toBe(1);
   });
 
-  it("Snack Bag: a fight won heals 4 health, where health otherwise carries as it is", () => {
+  it("Never-Ending Pizza Box: a fight won heals 4 health, where health otherwise carries as it is", () => {
     const won = (relics: readonly TrophyKey[]): number => {
       const s = edit(
         packFight(relics, 50),

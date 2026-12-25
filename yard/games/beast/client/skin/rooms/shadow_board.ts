@@ -1,10 +1,11 @@
 import { ROOM_INKS, brush, type Brush, type Pen } from "../brush.ts";
-import { light as shines, orbit } from "../moves.ts";
+import { light as shines, orbit, steam } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk, placed } from "./strokes.ts";
 
 // Nets (2026-12-23): the top of the stairs, where the guards keep them. Each net has its own two nails and its own shape painted
-// behind it, so that one sees which are out. Two are out. The largest is still there; a lamp has been left on over it.
+// behind it, so that one sees which are out. Two are out. The largest is still there; a lamp has been left on over it, and under
+// it lie white feathers (2026-12-24). One more is on its way down.
 
 const { deep, light, signal } = ROOM_INKS.shadow_board;
 
@@ -42,6 +43,17 @@ function net(b: Brush, pen: Pen, x: number, y: number, r: number, out: boolean):
   });
 }
 
+/** A feather, its quill's end at 0,0, `s` times its size. */
+function feather(b: Brush, pen: Pen, x: number, y: number, a: number, s: number): void {
+  placed(pen, x, y, a, s, () => {
+    b.form("#fffdf4", "M4 0C14 -20 48 -30 86 -14C78 -8 80 -6 70 -2C72 2 60 6 54 5C36 14 14 10 4 0Z", 0, 0, 1, ["#24140e", 5]);
+    b.stroke("#c8b49c", 3, [-14, 5], [20, -3], [66, -10]);
+    b.stroke("#c8b49c", 2, [34, -5], [44, -17]); b.stroke("#c8b49c", 2, [40, -6], [48, 4]);
+  });
+}
+/** Where they lie: along the skirting's foot, fewer the farther off, and two still in the mesh. */
+const FEATHERS = [[-868, 700, -0.1, 0.8], [-742, 704, 0.3, 1], [-690, 694, -0.5, 0.9], [-560, 703, 0.05, 1.15], [-470, 698, -0.35, 0.85], [-352, 704, 0.2, 1], [-212, 702, -0.15, 0.9], [-30, 704, 0.25, 0.8], [186, 702, -0.3, 0.9], [-560, 520, 0.9, 0.9], [-486, 598, 2.3, 0.8]] as const;
+
 function wall(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.shadow_board);
   // The board: pegholes, in panels, with a lip; under it the landing's own wall and a skirting.
@@ -61,6 +73,7 @@ function wall(pen: Pen): void {
   pen.strokeStyle = "#24140e"; pen.lineWidth = 15; pen.beginPath(); pen.moveTo(x + 140, 10); pen.bezierCurveTo(x + 140, 70, x + 60, 10, x, 34); pen.stroke(); pen.strokeStyle = "#e8b868"; pen.lineWidth = 6; pen.stroke();
   b.form(b.across(-90, 90, "#2c4a50", "#6c9a98", "#1c3034"), "M-96 30C-84 -14 -40 -26 0 -26C40 -26 84 -14 96 30Z", x, 40, 1, ["#24140e", 8]); b.oval(x, 72, 84, 9, light);
   b.rect(-1920, 640, 3840, 68, b.shade(640, FLOOR, `${deep}00`, `${deep}80`));
+  for (const [fx, fy, a, s] of FEATHERS) feather(b, pen, fx, fy, a, s);
 }
 
 export const shadow_board: Room = {
@@ -77,6 +90,7 @@ export const shadow_board: Room = {
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   moves: [
+    { w: 112, h: 60, at: [BIG[0] + 150, FLOOR - 446], hold: [20, 40], does: steam({ up: -430, sways: 46, every: 9, late: 0, seen: 1, grows: 0 }), paint: (pen) => feather(brush(pen, ROOM_INKS.shadow_board), pen, 20, 40, 0.15, 0.9) },
     { w: 760, h: 620, at: [LAMP, 310], color: signal, lit: true, does: shines({ seen: 0.12, by: 0.012, every: 3.9 }) },
     { w: 16, h: 16, at: [LAMP, 112], color: "#fffbe8", lit: true, does: orbit({ across: 74, deep: 26, every: 6.3, strays: 14 }) },
   ],

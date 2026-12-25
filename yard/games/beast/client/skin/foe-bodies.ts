@@ -238,6 +238,9 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   scp_079: "small", scp_914: "small",
   // The small fry (2026-12-24; fodder/).
   balloons: "small", king: "small", pin: "small", scout: "small", scrap: "small", gorilla: "small", penguin: "small", suit: "small", hut: "small", lizard: "small", gull: "small",
+  // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: one with a body of its own is "small" too. The rest stand on two feet.
+  squonk: "small", hawk: "small", ink: "small", hider: "small", corgi: "small", truck: "small", gator: "small", brass: "small", squid: "small",
+  robot: "small", goat: "small", crab: "small", snake: "small", grub: "small",
   director: "person",
   // SCP-3125, what comes through after it, and the Doorman unlocked (2026-12-24; big/): each answers a blow, a run and a door with its own limbs.
   scp_3125: "small", spider: "small", gate_two: "small",

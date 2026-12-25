@@ -160,7 +160,7 @@ function both(action: string, right: Side, wrong: Side): void {
 const EYES_SHORT_ONE: Position = { fight: "eyes", hand: [], things: [{ caged: true }, { does: "Shove" }], bars: 10 };
 // A D-Class in the cage with 14 panic past its nerve: push 18 on no bars, so holding costs 36 health; a burst lets out
 // a moth at half its nerve that hits for 4, Cornered for 6.
-const MOTH_PANICKED: Position = { fight: "moths", hand: [], things: [{ caged: true, panic: 14 }, { does: "Shove" }], bars: 0 };
+const MOTH_PANICKED: Position = { fight: "three_prisoners", hand: [], things: [{ caged: true, panic: 14 }, { does: "Shove" }], bars: 0 };
 
 both(
   "the turn's end: hold the door",
@@ -207,7 +207,7 @@ both(
   },
   {
     what: "a moth in the cage on bars that just hold it, and only Hello, Everybody!: its noise would panic the cage short",
-    at: { fight: "moths", hand: ["hello"], things: [{ caged: true }, { fright: 0 }], bars: 4 },
+    at: { fight: "three_prisoners", hand: ["hello"], things: [{ caged: true }, { fright: 0 }], bars: 4 },
     holds: (t) => {
       expect(t.plays).not.toContain("hello");
       expect(t.end).toBe("press");
@@ -222,7 +222,7 @@ both(
   "Duck's calm after the noise",
   {
     what: "a moth in the cage with 3 panic on 5 bars: Duck leaves it 1, its push and that are what the bars cover, and the door shuts free",
-    at: { fight: "moths", hand: ["duck"], things: [{ caged: true, panic: 3 }, { fright: 0 }], bars: 5 },
+    at: { fight: "three_prisoners", hand: ["duck"], things: [{ caged: true, panic: 3 }, { fright: 0 }], bars: 5 },
     holds: (t) => {
       expect(t.plays).toEqual(["duck"]);
       expect(t.end).toBe("press");
@@ -231,7 +231,7 @@ both(
   },
   {
     what: "Duck before Hello, Everybody!, whose noise then panics a moth on 5 bars short",
-    at: { fight: "moths", hand: ["duck", "hello"], things: [{ caged: true }, { fright: 0 }], bars: 5 },
+    at: { fight: "three_prisoners", hand: ["duck", "hello"], things: [{ caged: true }, { fright: 0 }], bars: 5 },
     holds: (t) => {
       expect(t.end).not.toBe("hold");
       if (kinds(t).includes("hello")) expect(placeOf(t, "duck")).toBeGreaterThan(placeOf(t, "hello"));
@@ -270,7 +270,7 @@ both(
   },
   {
     what: "the room's three moths in the cage on bars that hold them: one door pays 9, A Hundred Days would split it 1 and 4",
-    at: { fight: "moths", hand: ["hundred_days"], things: [{ caged: true }, { caged: true }, { caged: true }], bars: 12 },
+    at: { fight: "three_prisoners", hand: ["hundred_days"], things: [{ caged: true }, { caged: true }, { caged: true }], bars: 12 },
     holds: (t) => expect(t.plays).not.toContain("hundred_days"),
   },
 );
@@ -283,7 +283,7 @@ both(
     // A3 r2 (judge-sameness 1.1): Slam the Door frightens what is still loose after its door, so the third starts at
     // none: its Fright and Loud, 7, leave it short of its nerve, 8.
     what: "two moths in the cage on 8 bars and a third loose: slammed now, its Fright and Loud 3 land on the third alone",
-    at: { fight: "moths", hand: ["slam"], things: [{ caged: true }, { caged: true }, { fright: 0 }], bars: 8 },
+    at: { fight: "three_prisoners", hand: ["slam"], things: [{ caged: true }, { caged: true }, { fright: 0 }], bars: 8 },
     holds: (t) => {
       expect(t.plays).toEqual(["slam"]);
       expect(t.end).not.toBe("hold");
@@ -291,7 +291,7 @@ both(
   },
   {
     what: "a moth in the cage on bars that hold it and Slam the Door's own Loud 3 landing first: it shuts nothing short",
-    at: { fight: "moths", hand: ["slam", "put_up_bars"], things: [{ caged: true, panic: 2 }, { fright: 0 }], bars: 4 },
+    at: { fight: "three_prisoners", hand: ["slam", "put_up_bars"], things: [{ caged: true, panic: 2 }, { fright: 0 }], bars: 4 },
     holds: (t) => {
       // Slammed before the bars are up, the cage is short: nothing shuts and the noise panics it more.
       if (kinds(t).includes("slam")) expect(placeOf(t, "slam")).toBeGreaterThan(placeOf(t, "put_up_bars"));
@@ -306,7 +306,7 @@ both(
   "Last One In",
   {
     what: "a Site Security at half its nerve and 6 bars up: it runs in now and the door shuts on it",
-    at: { fight: "guards", hand: ["last_one"], things: [{ fright: 8 }, { fright: 0 }], bars: 6 },
+    at: { fight: "two_guards", hand: ["last_one"], things: [{ fright: 8 }, { fright: 0 }], bars: 6 },
     holds: (t) => {
       expect(t.plays).toContain("last_one");
       expect(cellsAfter(t)).toBe(1);
@@ -330,7 +330,7 @@ both(
   },
   {
     what: "the last moth 2 from its nerve, Surprise! to run it in on 8 bars: the prize's Loud 1 first would leave the cage a bar short",
-    at: { fight: "moths", hand: ["prize", "surprise"], things: [{ fright: 6 }], bars: 8 },
+    at: { fight: "three_prisoners", hand: ["prize", "surprise"], things: [{ fright: 6 }], bars: 8 },
     holds: (t) => {
       expect(won(t)).toBe(true);
       expect(t.plays).not.toContain("prize@1");
@@ -344,7 +344,7 @@ both(
   "a dare",
   {
     what: "two moths about to run in on bars that hold both, and Last to Leave (a door of two): taken, won at this turn's door",
-    at: { fight: "moths", hand: ["last_to_leave", "hello"], things: [{ fright: 4 }, { fright: 4 }, { fright: 0 }], bars: 0 },
+    at: { fight: "three_prisoners", hand: ["last_to_leave", "hello"], things: [{ fright: 4 }, { fright: 4 }, { fright: 0 }], bars: 0 },
     holds: (t) => {
       expect(t.plays).toContain("last_to_leave");
       expect(t.end).not.toBe("hold");
@@ -352,7 +352,7 @@ both(
   },
   {
     what: "a room of one D-Class and Last to Leave: no door of two can shut, so the dare is lost",
-    at: { fight: "tenant", hand: ["last_to_leave", "surprise"], things: [{ fright: 0 }], bars: 6 },
+    at: { fight: "one_prisoner", hand: ["last_to_leave", "surprise"], things: [{ fright: 0 }], bars: 6 },
     holds: (t) => expect(t.plays).not.toContain("last_to_leave"),
   },
 );
@@ -389,7 +389,7 @@ both(
   },
   {
     what: "the room in a cage its bars just hold, nothing to draw: the door wins the fight, and the power's noise would panic the cage short",
-    at: { fight: "moths", hand: ["make_noise"], pile: [], things: [{ caged: true }, { caged: true }], bars: 8 },
+    at: { fight: "three_prisoners", hand: ["make_noise"], pile: [], things: [{ caged: true }, { caged: true }], bars: 8 },
     holds: (t) => {
       expect(t.plays).not.toContain("make_noise");
       expect(t.end).toBe("press");
@@ -403,7 +403,7 @@ both(
   "New Plan (draw two, put one back)",
   {
     what: "a hand that lands nothing on a fresh Site Security, with Jump Scare and Steel Bars next on the pile: the draw finds them",
-    at: { fight: "guards", hand: ["read_rules", "take_cover"], pile: ["jump_scare", "steel_bars", "duck"], things: [{ fright: 0 }], bars: 0 },
+    at: { fight: "two_guards", hand: ["read_rules", "take_cover"], pile: ["jump_scare", "steel_bars", "duck"], things: [{ fright: 0 }], bars: 0 },
     holds: (t) => expect(t.plays[0]).toBe("read_rules"),
   },
   {
@@ -459,7 +459,7 @@ both(
   "the turn's order (the search's polish, A2 r1)",
   {
     what: "a Site Security one Surprise! from his nerve and a second one loose, Surprise! and Put Up Bars: the bars first, for the loose guard shuts the door as soon as the other runs in, and with none up he walks straight out (2026-12-23)",
-    at: { fight: "guards", hand: ["surprise", "put_up_bars"], pile: ["surprise", "surprise", "duck", "put_up_bars", "duck"], things: [{ fright: 9, does: "Baton" }, { does: "Baton" }] },
+    at: { fight: "two_guards", hand: ["surprise", "put_up_bars"], pile: ["surprise", "surprise", "duck", "put_up_bars", "duck"], things: [{ fright: 9, does: "Baton" }, { does: "Baton" }] },
     holds: (t) => {
       expect(kinds(t)).toEqual(["put_up_bars", "surprise"]);
       expect(cellsAfter(t)).toBe(1);

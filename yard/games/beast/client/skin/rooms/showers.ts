@@ -3,8 +3,8 @@ import { light as shines, steam, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { ball, disc, dusk, placed } from "./strokes.ts";
 
-// The showers (2026-12-23): white tiles from wall to wall and one shower on, and wet grey hands have gone up the tiles from
-// the floor to its tap. Somebody climbed there, and somebody turned that water on.
+// The showers (2026-12-24, asked for so): white tiles from wall to wall and one shower on, with nobody under it. Wet prints go
+// over the tiles to it: a small trotter's, two and two, and every one on the left is webbed.
 
 const { deep, steel, light } = ROOM_INKS.showers;
 
@@ -36,22 +36,8 @@ function shower(b: Brush, pen: Pen, x: number, on: boolean): void {
   disc(pen, tx, ty, 13, ball(pen, tx, ty, 13, "#ffffff", on ? "#58b9ff" : "#93a3c4", on ? "#1b5aa8" : "#46536f"));
 }
 
-/** A wet grey hand laid flat on the tiles, its fingers up: `side` 1 a right one, -1 a left. */
-function print(pen: Pen, x: number, y: number, a: number, side: number, strong: number): void {
-  const b = brush(pen, ROOM_INKS.showers);
-  placed(pen, x, y, a, 0.92, () => {
-    pen.scale(side, 1);
-    pen.globalAlpha = strong;
-    const ink = "#3b4967";
-    b.form(ink, "M-26 -6C-30 14 -22 38 -4 40C16 42 28 24 27 2C26 -14 -22 -20 -26 -6Z", 0, 0, 1);
-    for (const [fx, fy, turn, long] of [[-20, -30, -0.2, 21], [-6, -40, -0.05, 25], [9, -39, 0.08, 23], [23, -28, 0.24, 18], [-37, 6, -0.95, 17]] as const) placed(pen, fx, fy, turn, 1, () => {
-      b.oval(0, 6, 7, long * 0.62, ink);
-      b.oval(0, -long * 0.62, 7.4, 8.4, ink);
-    });
-    // What ran down from it.
-    for (const [dx, long] of [[-10, 74], [13, 46]] as const) b.round(dx, 26, 5, long, 3, b.shade(26, 26 + long, `${ink}cc`, `${ink}00`));
-  });
-}
+/** The prints, from the shower and off to the right: where on the floor, and which are the left ones. */
+const PRINTS = Array.from({ length: 9 }, (_, k) => [ON / 100 + 1.7 + k * 1.12, -4.1 + 0.25 * Math.sin(k * 1.1) + (k % 2 === 0 ? 0.42 : -0.42) + k * 0.07, k % 2 === 0 ? 1 : 0] as const);
 
 function wall(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.showers), random = randomSource(31);
@@ -70,8 +56,7 @@ function wall(pen: Pen): void {
   b.rect(-1920, 34, 3840, 26, "#1c274440");
   b.rect(-1920, 16, 3840, 28, b.shade(16, 44, "#dfe8f6", "#ffffff", "#8d9bb8", "#46536f"));
   for (let k = -3; k <= 5; k++) shower(b, pen, ON + k * EVERY, k === 0);
-  for (const [x, y, a, side, strong] of [[-150, 664, -0.5, 1, 0.82], [-276, 604, -0.6, -1, 0.78], [-196, 512, -0.4, 1, 0.72], [-328, 462, -0.5, -1, 0.66], [-262, 366, -0.55, 1, 0.6], [-384, 318, -0.75, -1, 0.56]] as const) print(pen, x, y, a, side, strong);
-  dusk(pen, "17 22 48", { x: ON + 40, y: 250, w: 470, h: 360 }, { top: 0.44, low: 0.44, side: 0.26, most: 0.88 });
+  dusk(pen, "17 22 48", { x: ON + 90, y: 250, w: 500, h: 360 }, { top: 0.44, low: 0.44, side: 0.26, most: 0.88 });
   b.glow(ON, 150, 360, 260, `${light}22`);
   b.rect(-1920, 600, 3840, 120, b.shade(600, FLOOR, `${deep}00`, `${deep}70`));
   b.rect(-1920, FLOOR - 10, 3840, 10, `${steel}50`);
@@ -103,6 +88,16 @@ export const showers: Room = {
     float far = length(hole), ring = sin(far*9. - clock*5.) * exp(-far*.7);
     color += shine(pos + vec2(.05,.12)*ring, vec2(.003,.02)) * (.24 + .22*near);
     color += lamp * (.2*exp(-far*far*.35) + .07*max(0.,ring));
+    vec3 step_[${PRINTS.length}];
+    ${PRINTS.map(([x, y, webbed], k) => `step_[${k}] = vec3(${x.toFixed(2)},${y.toFixed(2)},${webbed.toFixed(1)});`).join(" ")}
+    float wet = 0.;
+    for (int k = 0; k < ${PRINTS.length}; k++) {
+      vec2 to = (pos - step_[k].xy) * vec2(-.58,.72); float e = fwidth(to.x) + .012;
+      float toes = min(length((to - vec2(.06,.1))*vec2(.62,1.)), length((to - vec2(.06,-.1))*vec2(.62,1.))) - .085;
+      float web = max(length(to) - .34, abs(to.y) - .12 - .75*max(to.x + .08,0.)) + .02*cos(atan(to.y,to.x + .1)*14.);
+      wet = max(wet, 1. - smoothstep(-e, e, mix(toes, max(web, -.09 - to.x), step_[k].z)));
+    }
+    color = mix(color, lamp*(.3+.3*near), .85*wet);
     float grate = step(.28, abs(fract(far*5.) - .5));
     color = mix(color, grout*.12*(1.+2.*grate), 1. - smoothstep(.42,.46,far));
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.7,2.,pos.y));

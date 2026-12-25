@@ -9,7 +9,7 @@
 import type { Action, ActNo, CaseId, Check, DeckEntry, Difficulty, ExampleSetup, ExampleStep, GameState, Json, MechAction, MechCheck, ModuleExample, RunState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, bossCase, cloneState, createLog, encSim, finishEncounter, legalActions, makeMap, newRun, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
-import { game } from "../../content/index.ts";
+import { game } from "./as-it-was.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import type { CageState } from "../../mechanics/types.ts";

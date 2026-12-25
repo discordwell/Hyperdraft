@@ -55,7 +55,7 @@ function give(k: TrophyKey, u: PlainUse, p: PointCtx, it?: ThingView): void {
     if (peek(s)?.[u.once].includes(k) === true) return;
     famOf(s, "plain")[u.once].push(k);
   }
-  // Mixed Bag's Block and bars are said with its Hype, in one line.
+  // Party Box's Block and bars are said with its Hype, in one line.
   const tell = (n: number, uid?: number): void => (u.hype === undefined ? port.emit(`plain:${k}`, n, uid) : undefined);
   const block = (u.block ?? 0) * (u.each === "loose" ? kit.loose().length : 1);
   if (block > 0) {

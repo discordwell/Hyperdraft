@@ -195,6 +195,13 @@ export type RelicDef = {
   readonly against?: CaseTier;
   /** Two that say the same here never stand in one choice while there are others to draw: they have the same catch. Absent: it stands beside any. */
   readonly apart?: string;
+  /**
+   * What the pack's own pages say of a relic with a story of its own (Everybody Back In's trophies that are SCPs): its number, the
+   * line said of it, and the foe it is as well. Core reads none of them.
+   */
+  readonly number?: string;
+  readonly line?: string;
+  readonly scp?: string;
 };
 
 /**

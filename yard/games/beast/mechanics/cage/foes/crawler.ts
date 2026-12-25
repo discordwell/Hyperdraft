@@ -1,5 +1,6 @@
 // Mole Rat (2026-12-22, a man since 2026-12-24): he comes out through any gap, so the bars have to fit the push. His cage wants noise or
 // fewer bars, where every other cage only wants more bars.
+// No room deals him since 2026-12-24 (SCP-7566 has his rule); he is here for the runs saved with him in them.
 
 import type { Foe } from "./foe.ts";
 import { IS_OUT, WORN_OUT } from "./words.ts";

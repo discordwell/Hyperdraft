@@ -148,7 +148,7 @@ function forgetGone(d: DreadState, port: CagePort): number {
 // ---- the trophies' numbers -----------------------------------------------------------------------------------------------
 
 /**
- * The Dread's trophies' numbers (synthesis 6, draft numbers set high to tune down from): Creepy Doll's Creeped Out on
+ * The Dread's trophies' numbers (synthesis 6, draft numbers set high to tune down from): Josie the Half-Cat's Creeped Out on
  * every thing as a fight starts, Broken Heater's more on each give, and Found Footage's price, the push more of a
  * Creeped Out thing in the cage. Each rule, its words and its worth read them here.
  */
@@ -383,7 +383,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
 // ---- the points ----------------------------------------------------------------------------------------------------------
 
 const at: Points = {
-  // Creepy Doll: every thing the fight starts with is Creeped Out.
+  // Josie the Half-Cat: every thing the fight starts with is Creeped Out.
   init: (p) => {
     if (!p.ctx.r.creepy_doll) return;
     for (const th of p.port.things()) give(p, th.uid, DREAD_TROPHY.doll, NONE, "doll");
@@ -519,9 +519,9 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "dread:bedtime":
       return `Broken Heater: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
     case "dread:doll":
-      return `Creepy Doll: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
+      return `Josie the Half-Cat: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
     case "dread:glow":
-      return `Ice Pack: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
+      return `Matchbox of Winter: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
     case "dread:ticked":
       return `Chills frighten ${it ?? "a thing"}: ${n} Fright.`;
     case ALONE:

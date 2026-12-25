@@ -1069,7 +1069,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "extra-card",
       q: "What counts as an extra card?",
       a: `Every card that comes to your hand in a turn beyond the ${numberWord(game.content.tuning.draw)} you are dealt, whatever brings it: a card that draws, or ${trophy("clipboard")} in your first turn. The hand ${cardName("wait_for_it")} keeps doesn't count, and neither does a card that comes back to your hand once you have played it.`,
-      also: ["Which cards are extra cards?", `Does ${trophy("clipboard")} count for ${cardName("previously_on")}?`, `What does ${cardName("previously_on")} count?`],
+      also: ["Which cards are extra cards?", `Do ${trophy("clipboard")} count for ${cardName("previously_on")}?`, `What does ${cardName("previously_on")} count?`],
     },
   ],
   [c("night_shift")]: [

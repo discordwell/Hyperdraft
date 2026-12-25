@@ -1,12 +1,12 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
-import { light as shines, twitch, type Part } from "../moves.ts";
+import { light as shines, swing, twitch, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { TAU, disc, dusk } from "./strokes.ts";
+import { TAU, disc, dusk, placed } from "./strokes.ts";
 import { night } from "./yard.ts";
 
 // The Storm Drains (2026-12-23): the concrete channel out by the motor pool. A car is in the great drain, nose first, its hazard
-// lights still going; its grate lies bent beside it, and there are long wet hands all over the rim. Now and then it is pulled
-// a little further in.
+// lights still going; its grate lies bent beside it, and something with a long jaw has bitten twice out of its rim and once out of the car.
+// Now and then it is pulled a little further in. On the wall a telephone is off its hook (2026-12-24).
 
 const { deep, signal } = ROOM_INKS.storm_drains;
 
@@ -33,15 +33,21 @@ function car(b: Brush, pen: Pen): void {
   b.rect(-150, -4, 300, 4, "#2a5560");
   b.round(-42, 14, 84, 30, 4, "#dfe6d8");
   b.round(-172, 66, 344, 32, 14, b.shade(66, 98, "#b9cdd2", "#5b7480", "#2a3c48"));
+  // One bite out of its bumper, and what is above it.
+  bite(b, pen, 78, 104, Math.PI, 0.8, "#04090f");
   for (const [x, y] of HAZARD) { b.round(x - 22, y - 26, 44, 52, 9, "#3a1512"); b.round(x - 18, y - 22, 36, 20, 5, "#ffb03c"); b.round(x - 18, y + 2, 36, 20, 5, "#c2382c"); }
   pen.restore();
 }
 
-/** A long wet hand's print, its fingers `a` from upright. */
-function print(b: Brush, x: number, y: number, a: number, k: number, color: string): void {
-  const at = (r: number, t: number): readonly [number, number] => [x + r * k * Math.sin(a + t), y - r * k * Math.cos(a + t)];
-  b.oval(x, y, 15 * k, 15 * k, color);
-  for (const [t, r] of [[-0.62, 62], [-0.28, 78], [0.04, 82], [0.34, 72], [1.1, 44]] as const) b.stroke(color, 8 * k, at(12, t), at(r * 0.55, t * 0.96), at(r, t * 0.86));
+/** What long jaws took out of an edge: a gap with every tooth's mark along it, open to `a` from upright, `k` its size, and what shows through. */
+function bite(b: Brush, pen: Pen, x: number, y: number, a: number, k: number, behind: string): void {
+  // Down one jaw's row and up the other's: narrow at its end, where the jaws met.
+  const side = (s: number): (readonly [number, number])[] => Array.from({ length: 9 }, (_, n) => { const u = n / 8, out = 40 - 27 * u ** 1.6, y = -4 + 74 * u; return [s * (n % 2 === 0 ? out + 5 : out - 9), y] as const; });
+  placed(pen, x, y, a, k, () => {
+    const edge = [[-46, -30], ...side(-1), [0, 82], ...side(1).reverse(), [46, -30]] as const;
+    b.shape(behind, ...edge);
+    b.stroke("#e4f2f0", 4, ...edge.slice(1, -1));
+  });
 }
 
 /** One of the smaller mouths, its grate still in it. */
@@ -74,6 +80,26 @@ function grate(b: Brush, pen: Pen, x: number, y: number, r: number): void {
   pen.restore();
 }
 
+/** The telephone on the wall: its hood, its box, the hook with nothing on it. */
+const PHONE = { x: 66, y: 318 } as const;
+function phone(b: Brush): void {
+  const { x, y } = PHONE;
+  b.round(x - 58, y - 92, 128, 190, 14, "#0a1620a0");
+  b.form(b.across(-60, 60, "#ffb648", "#e08a2c", "#8a4a1c"), "M-60 96V-66C-60 -92 -44 -100 -24 -100H24C44 -100 60 -92 60 -66V96H44V-54C44 -72 34 -78 20 -78H-20C-34 -78 -44 -72 -44 -54V96Z", x, y, 1, ["#0a1620", 7]);
+  b.round(x - 38, y - 66, 76, 142, 8, "#0a1620"); b.round(x - 33, y - 61, 66, 132, 6, b.shade(y - 61, y + 71, "#dfe8e4", "#93a9ac", "#546a72"));
+  for (let k = 0; k < 9; k++) b.round(x - 4 + (k % 3) * 11, y - 26 + Math.floor(k / 3) * 15, 8, 10, 2, "#1d3340");
+  b.round(x - 4, y + 30, 30, 9, 3, "#1d3340"); b.stroke("#1d3340", 8, [x - 22, y - 44], [x - 22, y - 32], [x - 10, y - 32]);
+  b.oval(x + 18, y - 46, 7, 7, "#5a1a14"); b.oval(x + 18, y - 47, 5, 5, "#ff6a48");
+}
+/** Its receiver on the end of its coiled cord, from where the cord comes out at 0, 0. */
+function receiver(b: Brush, pen: Pen): void {
+  pen.strokeStyle = "#0a1620"; pen.lineWidth = 9; pen.beginPath(); pen.moveTo(0, 0);
+  for (let k = 0; k <= 60; k++) pen.lineTo(9 * Math.sin(k * 1.2), k * 2);
+  pen.stroke(); pen.strokeStyle = "#a9bcc0"; pen.lineWidth = 4; pen.stroke();
+  b.form("#e8f0ea", "M-14 122H14C20 122 22 128 22 136V146C22 152 14 154 12 162V192C14 200 22 202 22 208V218C22 228 18 232 12 232H-12C-18 232 -22 228 -22 218V208C-22 202 -14 200 -12 192V162C-14 154 -22 152 -22 146V136C-22 128 -20 122 -14 122Z", 0, 0, 1, ["#0a1620", 7]);
+  b.form("#8ba3a8", "M4 124H14C20 124 21 130 21 136V146C21 152 13 154 11 162V192C13 200 21 202 21 208V218C21 226 18 230 12 230H4Z", 0, 0, 1);
+}
+
 function wall(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.storm_drains), random = randomSource(19), { x, y, r } = DRAIN;
   night(b, pen, random, 132, 84);
@@ -96,13 +122,12 @@ function wall(pen: Pen): void {
   disc(pen, x, y, r + 14, "#1d3543");
   disc(pen, x, y, r, "#04090f");
   car(b, pen);
-  // Hands: on the rim, on the wall about it, and on the car.
-  const wet = "#0f2430b0", mud = "#cfe0dc9c";
-  for (const [a, far, k] of [[-2.5, 8, 1], [-2.02, 14, 1.1], [-1.2, 6, 1.05], [-0.72, 12, 1.1], [-0.2, 6, 1], [0.42, 8, 1.05], [2.7, 10, 1.05], [3.24, 6, 1.1]] as const) print(b, x + Math.cos(a) * (r + far), y + Math.sin(a) * (r + far), a + Math.PI / 2, k, wet);
-  for (const [px, py, a, k] of [[-102, 470, 0.3, 0.7], [70, 420, -0.5, 0.72], [-10, 330, 0.1, 0.62]] as const) print(b, x + px, py, a, k, mud);
+  // Teeth: twice out of the rim, where it let go and took hold again.
+  for (const [a, k] of [[-2.42, 0.86], [-0.72, 1.02]] as const) bite(b, pen, x + Math.cos(a) * (r + 46), y + Math.sin(a) * (r + 46), a + Math.PI / 2, k, "#33505e");
   // What little water there is runs out under it.
   b.shape(b.shade(y + r - 30, FLOOR, "#5d8c98", "#a9d6d8"), [x - 60, y + r - 24], [x + 66, y + r - 26], [x + 88, FLOOR], [x - 84, FLOOR]);
   for (const [hx, hy] of HAZARD) { const c = Math.cos(CAR.a), s = Math.sin(CAR.a); b.glow(CAR.x + hx * c - (hy - 12) * s, CAR.y + hx * s + (hy - 12) * c, 170, 150, `${signal}a0`); }
+  phone(b);
   b.rect(-1920, 640, 3840, 80, b.shade(640, FLOOR, `${deep}00`, `${deep}70`));
 }
 
@@ -125,6 +150,8 @@ export const storm_drains: Room = {
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   moves: [
+    // Somebody was just on it.
+    { w: 90, h: 250, at: [PHONE.x - 22, PHONE.y + 62], hold: [45, 6], does: swing({ by: 0.07, every: 3.4 }), paint: (pen) => placed(pen, 45, 6, 0, 1, () => receiver(brush(pen, ROOM_INKS.storm_drains), pen)) },
     // The car, over the painted one, for when it is pulled; its two lights, on and off as somebody left them.
     { w: 440, h: 420, at: [CAR.x, CAR.y], does: twitch({ turn: 0.015, down: -4, every: 9.5, times: 2 }), paint(pen) { pen.translate(220 - CAR.x, 210 - CAR.y); car(brush(pen, ROOM_INKS.storm_drains), pen); } },
     ...HAZARD.flatMap(([hx, hy]): Part[] => {
