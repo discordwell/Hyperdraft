@@ -14,7 +14,9 @@ import { FILES, StoreError } from "../store.ts";
 import { GAME, newRun } from "./game.ts";
 import type { Difficulty, Pid, RunState, Stepped } from "./game.ts";
 
-export type Meta = { readonly game: string; readonly seed: number; readonly difficulty: Difficulty };
+/** What `weigh` and `look` may go by: what this run has met, the wiki too, or nothing: then neither is given. */
+export type Knows = "page" | "all" | "none";
+export type Meta = { readonly game: string; readonly seed: number; readonly difficulty: Difficulty; readonly knows: Knows };
 /** `key`: the run's own, or `UNDO`. `after`: the hash of the run once it was done. */
 export type Line = { readonly line: number; readonly key: string; readonly words: string; readonly happened: readonly string[]; readonly after: string };
 export type Refusal = { readonly afterLine: number; readonly command: string; readonly reason: string };
@@ -50,14 +52,15 @@ export function create(dir: string, meta: Meta): void {
   const { kept, at } = keepAway();
   write(join(at, FILES.meta), `${JSON.stringify(meta)}\n`);
   writeFileSync(join(dir, FILES.log), "");
-  write(join(dir, FILES.meta), `${JSON.stringify({ game: meta.game, difficulty: meta.difficulty, kept })}\n`);
+  write(join(dir, FILES.meta), `${JSON.stringify({ game: meta.game, difficulty: meta.difficulty, knows: meta.knows, kept })}\n`);
 }
 
 function metaOf(dir: string): Meta {
   if (!existsSync(join(dir, FILES.meta))) throw new StoreError(`${dir} holds no session (no ${FILES.meta})`);
   const path = join(keptOf(dir, FILES.meta), FILES.meta);
   if (!existsSync(path)) throw new StoreError(`what ${dir} keeps apart is gone, so its run can't go on`);
-  const meta = JSON.parse(readFileSync(path, "utf8")) as Meta;
+  // A run from before 2026-12-25 was begun without a word of what it knows.
+  const meta = { knows: "all", ...JSON.parse(readFileSync(path, "utf8")) } as Meta;
   if (meta.game !== GAME) throw new StoreError(`${dir} holds a run of ${meta.game}: play it by session.ts`);
   return meta;
 }
