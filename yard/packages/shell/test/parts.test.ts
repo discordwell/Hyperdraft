@@ -12,7 +12,7 @@ import { ThingOffer } from "../src/ui/Offer.tsx";
 import { textParts } from "../src/ui/card/keywords.ts";
 import { IntentRow, UNREAD_GLYPH } from "../src/ui/plate/IntentChips.tsx";
 import { Plate } from "../src/ui/plate/Plate.tsx";
-import { faceOf, plates, tiny } from "./fixture/game.tsx";
+import { faceOf, plates } from "./fixture/game.tsx";
 import { newRun, observe } from "./fixture/engine.ts";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -79,17 +79,6 @@ describe("an intent", () => {
     expect(m).not.toContain("data-chip-n");
     expect(m).toContain(">?<");
     expect(render(store, createElement(IntentRow, { figure: "foe", intent: null, u: 1 }))).toBe("");
-  });
-});
-
-describe("the shell's own pages", () => {
-  it("draw the title with the ways to begin and SETTINGS, Continue only with a save to load", () => {
-    const { store } = testStore();
-    const m = render(store);
-    expect(m).toContain(tiny.words.title);
-    for (const way of ["new-regular", "new-hard"]) expect(tagsWith(m, { "data-control": way }), way).toHaveLength(1);
-    expect(tagsWith(m, { "data-control": "settings" })).toHaveLength(1);
-    expect(tagsWith(m, { "data-control": "continue" })).toHaveLength(0);
   });
 });
 

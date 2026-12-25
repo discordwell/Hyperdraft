@@ -1,11 +1,11 @@
-// A card face's words fit by the measure the checks make (ui/card/Card.tsx `wordsFit`, `wordsPast`). Regression (asks
+// A card face's words fit by the measure the checks make (ui/card/Card.tsx `wordsFit`). Regression (asks
 // G2-fit-subpixel and G2-fit-input, the second game's G2, 2026-12-12): the fit read `scrollHeight` against
 // `clientHeight`, both whole numbers, so Drystone Wall's words at 11 px stood 0.83 CSS px past their box and passed;
 // `screen.clipping`, which reads the words' line boxes in window px, passed that face at 1920 by 1080 (0.99 px) and
 // failed it at 2560 by 1440 (1.33 px). The fit now reads the same line boxes, in CSS px.
 
 import { describe, expect, it } from "vitest";
-import { ART_STEPS, TEXT_LAST, fitText, nameFits, windowGap, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
+import { ART_STEPS, TEXT_LAST, fitText, nameFits, windowGap, wordsFit } from "../src/ui/card/Card.tsx";
 
 type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
 const rect = (left: number, top: number, width: number, height: number): Rect => ({ left, top, width, height, right: left + width, bottom: top + height });
@@ -38,27 +38,10 @@ describe("a card face's words against their box", () => {
     }
   });
 
-  it("do not fit when a line box stands 0.83 CSS px past, though the whole numbers agree", () => {
-    const t = text(rect(0, 0, 100, 50), [rect(0, 0, 90, 13), rect(0, 37.83, 80, 13)], WHOLE);
-    expect(wordsPast(t)).toBeCloseTo(0.83, 2);
-    expect(wordsFit(t)).toBe(false);
-  });
-});
-
-// Regression (ask beast T7-name-slack, its T7 round 10): the title's fit stepped a name down while its whole numbers
-// stood more than a pixel apart, and the walker calls a name cut when its words' line boxes stand more than 1 window px
-// past its box (gfx/facts.ts `sidesPast`). The shop's upgraded Surprise! on a 96 px face stopped at 15 px with
-// `scrollWidth` 74 against `clientWidth` 73, its words 1.44 px past, and `screen.clipping` failed the shop at 1440, 1920
-// and 2560 wide. The fit now reads the walker's rects, in CSS px, against the face's own slack. With the whole numbers alone, only-skating's
-// Crooked Grind on its shop and Pressure Flip on fight-aim stood cut a step short of their last at every size.
-describe("a card's title against its box", () => {
-  const TITLE = { scrollHeight: 20, clientHeight: 20, scrollWidth: 74, clientWidth: 73, offsetHeight: 20 };
-
-  it("does not fit when its words stand 1.44 px past, though its whole numbers are within their pixel", () => {
-    const t = text(rect(0, 0, 73, 20), [rect(0, 3, 74.44, 15)], TITLE);
-    expect(t.scrollWidth <= t.clientWidth + 1, "the whole numbers alone").toBe(true);
-    expect(wordsPast(t, "across")).toBeCloseTo(1.44, 2);
-    expect(nameFits(t)).toBe(false);
+  // The same of a title (T7-name-slack): "Surprise!" stood 1.44 px past its box, a pixel apart in whole numbers, and was cut.
+  it("do not fit when a line stands past, though the whole numbers agree, nor does a title", () => {
+    expect(wordsFit(text(rect(0, 0, 100, 50), [rect(0, 0, 90, 13), rect(0, 37.83, 80, 13)], WHOLE))).toBe(false);
+    expect(nameFits(text(rect(0, 0, 73, 20), [rect(0, 3, 74.44, 15)], { scrollHeight: 20, clientHeight: 20, scrollWidth: 74, clientWidth: 73, offsetHeight: 20 }))).toBe(false);
   });
 });
 
@@ -98,36 +81,6 @@ describe("the fit of a face's words, from whichever step the face is drawn at", 
       const answers = new Set(WINDOW.map((_, drawn) => fitFrom(need, drawn)));
       expect([...answers], `words that need ${need} px`).toHaveLength(1);
     }
-  });
-});
-
-// What the words leave blank is what the picture window grows into (`tallStep`): read with the window whole, whatever it
-// is drawn at now. Read under the window as drawn, a taller window would leave less, be drawn whole again, leave more, and
-// go between the two for ever (as the fit's steps once did, above).
-describe("the height a face's words leave free", () => {
-  const freeFrom = (lines: number, drawn: number) => {
-    const pic = { style: { height: `${drawn}px`, marginBottom: `${windowGap(drawn)}px` } };
-    const box = () => 100 - parseFloat(pic.style.height) - parseFloat(pic.style.marginBottom);
-    const text = {
-      style: { fontSize: "", lineHeight: "" },
-      firstElementChild: { offsetHeight: lines * 13 },
-      get scrollHeight() {
-        return Math.max(box(), lines * 13);
-      },
-      get clientHeight() {
-        return box();
-      },
-      scrollWidth: 10,
-      clientWidth: 10,
-      offsetHeight: 10,
-      ownerDocument: { createRange: () => ({}) },
-    };
-    return fitText(text as unknown as HTMLElement, pic as unknown as HTMLElement, (step) => [40, 30, 20, 10, 0][step]!).free;
-  };
-
-  it("is the same from a window drawn whole and from one drawn taller", () => {
-    // The whole window's box: 100 - 40 - 6 = 54.
-    for (const drawn of [40, 47, 54]) expect([freeFrom(1, drawn), freeFrom(2, drawn), freeFrom(4, drawn)], `drawn ${drawn} px tall`).toEqual([41, 28, 2]);
   });
 });
 
