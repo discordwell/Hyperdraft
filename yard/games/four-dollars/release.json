@@ -1,14 +1,14 @@
 {
- "commit": "7ccb603140026a19eab9b84208e806253e3c82aa",
+ "commit": "1fb568bda567a7cdf6c48054dff3c63a7e41447b",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T14:06:16Z",
+ "moved": "2026-12-25T14:16:42Z",
  "news": {
-  "said": "The Undertaker bills free cards",
-  "at": "2026-12-25T14:06:16Z"
+  "said": "Said plainly where it misled",
+  "at": "2026-12-25T14:16:42Z"
  }
 }
