@@ -65,6 +65,15 @@ it("a shutter pulls harder with each turn that a hand holds it, and as at first 
   expect(new Set(pulls(false)).size).toBe(1);
 });
 
+// Whoever broke them all was never struck (asked for so, 2026-12-25).
+it("on Hard an open shutter strikes where it showed, even if it is broken, and the turn after there are as many again as the line of Absolute says", () => {
+  const met = end(on({ foes: ["everythingInItsPlace", "station", "station", "station"] }, true)), opens = met.foes.find((f) => f.acts.some((a) => a.t === "shot"))!, blow = opens.acts.find((a) => a.t === "shot")!;
+  const held = { ...met, arms: met.arms.map((a) => ({ ...a, on: opens.id, grip: 99 })) }, struck = (events(held, "end") as readonly { t: string; rib?: number; n?: number; by?: string }[]).filter((e) => ["block", "batter", "wound"].includes(e.t) && e.by === "f1");
+  expect(end(held).foes.some((f) => f.id === opens.id)).toBe(false);
+  expect([struck.map((e) => e.rib), struck.reduce((n, e) => n + (e.n ?? 0), 0)]).toEqual([struck.map(() => blow.rib), blow.n]);
+  expect(end(held, 2).foes.filter((f) => f.kind === "station").length).toBe(KINDS["everythingInItsPlace"]!.hard!.n!["most"]);
+});
+
 // What is marked is what happens (asked for so, 2026-12-25).
 it("whom Absolute marks it shuts in and nobody else: they do nothing for as many turns as it says, stay on it, and are free after that", () => {
   const absolute = "everythingInItsPlace", marked = (s: State): string[] => ship(s, absolute).acts.flatMap((a) => (a.t === "shutsIn" && a.id !== undefined ? [a.id] : [])).sort();
