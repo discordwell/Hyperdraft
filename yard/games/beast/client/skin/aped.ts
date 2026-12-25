@@ -4,7 +4,7 @@
 
 import type * as THREE from "three";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
-import { apedAct } from "./acts.ts";
+import { DOZES, apedAct } from "./acts.ts";
 import { faceAs } from "./body/faces.ts";
 import { GROUND, HIM } from "./body/man.ts";
 import type { Figure } from "./cast.ts";
@@ -37,7 +37,9 @@ export function aping(him: Figure, root: THREE.Object3D): Aping {
     stands(time, attack, hit, act, sleeps) {
       // The card it is at is the one he had played as it began.
       if (does(act) && act!.began !== name.of) Object.assign(name, { of: act!.began, is: apedAct(last) });
-      him.animate(time, attack, hit, does(act) ? { ...act!, name: name.is, to: null, blows: { landed: 0, of: 0, next: 0 } } : null);
+      const none = { to: null, blows: { landed: 0, of: 0, next: 0 } } as const;
+      // Asleep it sits on the floor. Regression (seen, 2026-12-24): tipped over as any thing sleeps, about its middle, it hung in the air with both its shoes off the floor.
+      him.animate(time, attack, hit, does(act) ? { ...act!, ...none, name: name.is } : sleeps ? { ...none, name: DOZES, began: -1, at: 1 } : null);
       him.makes?.(sleeps ? asleep : alive);
     },
   };

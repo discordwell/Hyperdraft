@@ -33,7 +33,11 @@ const FLEECE = `#ifdef USE_MAP
 	}
 	#endif`;
 
+/** A thin edge of light in the colour of the room's own lamps down his side away from his lamp (`Man.lit`): `n`, which way a place of him looks, in the picture. */
+const EDGE = (n: string): string => `pow(1. - clamp(${n}.z, 0., 1.), 3.2) * smoothstep(.15, .7, ${n}.x)`;
+
 export const HIS_LAMP = {
+  edge: EDGE,
   way: `normalize(${vec(LAMP.way)})`,
   color: vec(LAMP.color.map((c) => c * LAMP.power)),
   round: LAMP.round.toFixed(3),
@@ -59,6 +63,7 @@ const ON_SKIN = `{ float hisFaces = clamp((dot(normal, normalize(${vec(LAMP.way)
 	hisLight *= ambientOcclusion;
 	#endif
 	outgoingLight += hisLight * (1. - clamp(outgoingLight, 0., 1.));
+	outgoingLight += hisRoom * ${EDGE("normal")} * (.1 + .9 * diffuseColor.rgb);
 	${FLEECE}
 	}`;
 
