@@ -76,7 +76,7 @@ export const tollLeast = (es: EncSim, s: LineState, lent: number): Wants | null 
   return { n, fatal };
 };
 /** That in a sentence, on LAND and on RIDE ON. */
-export const wantsWords = ({ n, fatal }: Wants): string => `It wants ${n === 0 ? "something" : `${n} health or more`} as your next turn starts${fatal ? ", and you won't have more" : ""}.`;
+export const wantsWords = ({ n, fatal }: Wants): string => `The Receiver wants ${n === 0 ? "something" : `${n} health or more`} as your next turn starts${fatal ? ", and you won't have more" : ""}.`;
 
 export const tollActs: Acts<LineState> = {
   menu: (es, s) => (tollAsks(es, s) ? tollsLeft(es, s).map((t) => `${PAYLOAD}${t}`) : []),
