@@ -5,10 +5,12 @@ figure at one scale, so that the stage can lay one in the other's place. What a 
 Rooms (art-runs/yard-santa/rooms) and whole places (PLACES, desks, places): as wide as a page. Writes client/painted/*.webp and client/painted.ts, which names each. Run it again when a picture comes or changes:
 what is painted already and not in this checkout's art run (cut/ is in no checkout) stays as it is.
 """
-import json, re
+import json, re, sys
 from pathlib import Path
 from PIL import Image
 
+# Named on the command line (globe, card.fix), only these are made again, and what is not there yet; the rest stays as it is.
+ONLY = set(sys.argv[1:])
 ROOT = Path(__file__).resolve().parents[4]
 RUN, OUT = ROOT / "art-runs/yard-santa", ROOT / "yard/games/santa/client/painted"
 # He is cut to one scale by the painter, with his standing feet said for each pose (cut/him/him.json).
@@ -19,7 +21,9 @@ ICE = (167, 193, 236)
 # A picture's pixel against the page's at the largest a figure is drawn, twice over for a sharp screen.
 SCALE = 0.5
 # What a pose must be drawn at to be as large as the same figure at rest: a wide sheet holds it smaller than a tall one does. Measured on the sheets.
-SAME = {"cron.blow": 1.37, "legacy.blow": 1.2, "zombie.blow": 1.17} | {f"{w}.{p}": 1.4 for w in ("list", "basket", "chain") for p in ("rest", "blow", "hit")}
+# The painter says it for some (cut/fit/<who>.json, all poses of one on one scale, FIT of the sheet at rest).
+FIT = 0.6
+SAME = {f"{w}.{p}": 1.4 for w in ("list", "basket", "chain") for p in ("rest", "blow", "hit")}
 
 # Whole places by their name in the client. The first desk painted stands for Ingrid's till hers comes; the small Krampus walks on the map.
 PLACES = {"ridge": "asks/key/ridge.webp", "desk.ingrid": "key/desk.webp"}
@@ -39,6 +43,7 @@ STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "fla
 SCREEN = {"asleep.minjun": [0.85, 0.272, 0.105, 0.21]}
 
 def key(p):
+    if p.stem.startswith("art-"): return f"relic.{p.stem[4:]}"
     if p.stem.startswith("deer-"): return f"relic.{p.stem[5:]}"
     if p.stem.startswith("dev-"): return f"asleep.{p.stem[4:]}"
     if p.stem.startswith("him-"): return f"santa.{p.stem[4:]}"
@@ -89,7 +94,9 @@ def main():
     def made(k, p):
         """What was made of a picture before, if neither it nor this script has changed since."""
         out = OUT / f"{k}.webp"
-        if not out.exists() or out.stat().st_mtime < max(p.stat().st_mtime, Path(__file__).stat().st_mtime): return False
+        if out.exists() and ONLY: again = k in ONLY or k.split(".")[0] in ONLY
+        else: again = not out.exists() or out.stat().st_mtime < max(p.stat().st_mtime, Path(__file__).stat().st_mtime)
+        if again: return False
         rows[k] = Image.open(out); done.add(k)
         return True
     him = RUN / "cut/him/him.json"
@@ -98,6 +105,7 @@ def main():
         k, p = key(Path(n)), RUN / f"cut/him/{n}.png"
         feet[k] = round(at["foot"] / at["w"], 3)
         if not made(k, p): im = Image.open(p).convert("RGBA"); rows[k] = im.resize((round(im.width * HIS_SCALE), round(im.height * HIS_SCALE)), Image.LANCZOS)
+    fits = {key(Path(n)): at["h"] for f in (RUN / "cut/fit").glob("*.json") for n, at in json.loads(f.read_text()).items()}
     for p in sorted((RUN / "cut").glob("*.png")):
         if p.stem in his: continue
         k = key(p)
@@ -106,8 +114,8 @@ def main():
         im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
         if k.startswith("asleep."): rows[k] = im.resize((620, round(im.height * 620 / im.width)), Image.LANCZOS); continue
         if k.startswith("relic."): rows[k] = small(im); continue
+        s = SCALE * (fits[k] / im.height / FIT if k in fits else SAME.get(k, 1))
         if k.split(".")[0] in EDGED: im = edged(im)
-        s = SCALE * SAME.get(k, 1)
         rows[k] = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
     for p in sorted((RUN / "rooms").glob("*.webp")):
         if not made(f"room.{p.stem}", p): rows[f"room.{p.stem}"] = Image.open(p).convert("RGB")
@@ -124,6 +132,7 @@ def main():
         rows["krampus.small"] = im.resize((round(im.width * 460 / im.height), 460), Image.LANCZOS)
     # The four that pull once more, as large as they stand in the stable.
     for p in sorted((RUN / "cut").glob("deer-*.png")):
+        if made(f"reindeer.{p.stem[5:]}", p): continue
         im = Image.open(p).convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
         im.thumbnail((660, 660), Image.LANCZOS); rows[f"reindeer.{p.stem[5:]}"] = im
     places = {k: RUN / f for k, f in PLACES.items()} | {(place(p.stem) if d == "places" else f"desk.{p.stem}"): p for d in ("desks", "places") for e in ("png", "webp") for p in sorted((RUN / d).glob(f"*.{e}"))}

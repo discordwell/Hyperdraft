@@ -72,8 +72,8 @@ export const wholeOf = (enemy: string): string | null => (enemy === "merge2" ? "
 /** The picture of a whole thing, and of one foe as it looks now. */
 const wholePicture = (whole: string): string => `${pictureOf(whole)}${((l) => (l === undefined ? "" : `.${l}`))(WHOLES[whole]!.looks)}`;
 const stateIn = (b: Body): string => `${pictureOf(b.enemy)}${((l) => (l === null ? "" : `.${l}`))(looksOf(b))}`;
-/** The thing a foe is a part of now: two crabs are one only while neither lets go. */
-const partOf = (b: Body, bodies: readonly Body[]): string | null => (b.enemy === "deadlock" && (looksOf(b) === null || bodies.filter((x) => x.enemy === b.enemy).length < 2) ? null : wholeOf(b.enemy));
+/** The thing a foe is a part of now: two crabs are one only while neither lets go, once they are painted so. */
+const partOf = (b: Body, bodies: readonly Body[]): string | null => (b.enemy === "deadlock" && (looksOf(b) === null || bodies.filter((x) => x.enemy === b.enemy).length < 2 || PICTURES["deadlock.both"] === undefined) ? null : wholeOf(b.enemy));
 
 /** Which painted pose stands for a pose the stage asks of him: his two blows by turns. The way back out of a hit is the hit once more, or it is over before it is seen. */
 export const HIS: Readonly<Record<string, string>> = { idle: "rest", play: "act", attack: "swing", attack2: "act", guard: "guard", hit: "hit", recover: "hit", open: "open", dry: "dry" };

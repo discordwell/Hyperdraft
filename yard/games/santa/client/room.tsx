@@ -4,9 +4,9 @@
 
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
-import { ActRoom, actOf } from "./acts.tsx";
 import { Asleep } from "./asleep.tsx";
 import { LimitStrip } from "./light.tsx";
+import { isThird, Office } from "./office.tsx";
 import { INK } from "./skin.tsx";
 import type { Night } from "./told.ts";
 import { PICTURES, type Picture } from "./painted.ts";
@@ -30,6 +30,14 @@ const PAINTED: Readonly<Record<string, PaintedRoom>> = {
   living: { stands: 0.7, pane: [[664, 48], [1672, -26], [1672, 384], [664, 374]], glass: true }, kitchen: { stands: 0.78, pane: [[690, 141], [883, 141], [883, 327], [690, 327]], glass: true },
   hall: { stands: 0.775, pane: [[302, 171], [400, 190], [398, 474], [302, 466]], glass: true },
   cellar: { stands: 0.775, pane: [[88, 232], [110, 112], [138, 90], [180, 86], [228, 104], [268, 142], [284, 190], [281, 262], [204, 268]], glass: true },
+  gable: { stands: 0.84, pane: [[390, 362], [390, 223], [697, 59], [965, 59], [1278, 223], [1278, 362]], glass: true }, workshop: { stands: 0.82, pane: [[599, 91], [1421, 91], [1421, 275], [599, 275]], glass: true },
+  porch: { stands: 0.82, pane: [[313, 164], [1080, 164], [1080, 420], [313, 420]], glass: true },
+  stilts: { stands: 0.79, pane: [[518, 207], [1137, 207], [1137, 423], [518, 423]], glass: true }, boathouse: { stands: 0.8, pane: [[0, 60], [290, 200], [360, 250], [240, 330], [240, 420], [0, 420]], glass: true },
+  galley: { stands: 0.84, pane: [[1480, 110], [1672, 60], [1672, 400], [1480, 380]], glass: true }, school: { stands: 0.8, pane: [[368, 273], [1438, 273], [1438, 360], [368, 360]], glass: true },
+  lounge: { stands: 0.82, pane: [[40, 200], [250, 210], [250, 500], [40, 520]], glass: true }, patio: { stands: 0.8, pane: [[620, 292], [1254, 292], [1254, 490], [620, 490]], glass: true },
+  market: { stands: 0.8, pane: [[0, 170], [1180, 240], [1400, 240], [1400, 430], [0, 430]], glass: true },
+  veranda: { stands: 0.85, pane: [[0, 174], [1330, 174], [1330, 522], [0, 522]], glass: true },
+  lobby: { stands: 0.86, pane: [[111, 202], [1498, 202], [1498, 617], [111, 617]], glass: true },
   loft: { stands: 0.755, pane: [[258, 101], [344, 138], [213, 327], [190, 324], [150, 312], [110, 300], [74, 291]] },
 };
 
@@ -63,18 +71,18 @@ export const roomOf = (backdrop: string): string => ROOM[backdrop.replace("bg/",
 /** Everything behind the figures. `rect`: the stage; `feet`: the row they stand on; `apron`: where the room ends and the black under the hand begins. */
 export function RoomBehind(props: { readonly backdrop: string; readonly rect: Rect; readonly feet: number; readonly apron: number; readonly night: Night; readonly u: number }) {
   const { rect, feet, apron, night } = props, w = rect.w, own = roomOf(props.backdrop);
-  // A room with no picture yet is the living room, but not one that is out of doors; one of a later act is that act's own.
-  const act = actOf(own), room = PICTURES[`room.${own}`] === undefined && own !== "porch" && act === 1 ? "living" : own, painted = PICTURES[`room.${room}`];
+  // A room with no picture yet is the living room, but not one that is out of doors; one of the third act is the office.
+  const office = isThird(own), room = PICTURES[`room.${own}`] === undefined && own !== "porch" && !office ? "living" : own, painted = PICTURES[`room.${room}`];
   const { stands, pane, glass } = PAINTED[room] ?? { stands: 0.74 };
-  const drawn = useMemo(() => (painted === undefined && act === 1 ? drawnRoom(w / props.u, apron / props.u, Math.round(feet / props.u - 46)) : ""), [painted, act, w, apron, feet, props.u]);
+  const drawn = useMemo(() => (painted === undefined && !office ? drawnRoom(w / props.u, apron / props.u, Math.round(feet / props.u - 46)) : ""), [painted, office, w, apron, feet, props.u]);
   // As wide as the stage, or as much wider as fills it from its foot row down to the apron and up to the top.
   const high = painted === undefined ? 0 : Math.max((w * painted.h) / painted.w, (apron - feet) / (1 - stands), feet / stands), wide = painted === undefined ? 0 : (high * painted.w) / painted.h;
   const who = night.sleeper === null ? undefined : PICTURES[`asleep.${night.sleeper}`];
   const s = sleeperAt(rect.w, feet, props.u);
   return (
     <div style={{ position: "absolute", left: 0, top: 0, right: 0, height: apron, overflow: "hidden", background: INK.night }}>
-      {painted !== undefined ? <img src={painted.url} alt="" style={{ position: "absolute", left: (w - wide) / 2, top: feet - high * stands, width: wide, height: high, maxWidth: "none" }} /> : act !== 1 ? <ActRoom act={act} room={own} w={Math.round(w / props.u)} h={Math.round(apron / props.u)} floor={Math.round(feet / props.u - 46)} u={props.u} up={upOf(night.night)} /> : <div style={{ width: w / props.u, height: apron / props.u, transform: `scale(${props.u})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />}
-      {painted === undefined ? act === 1 && <Sky night={night.night} u={props.u} /> : pane !== undefined && <Pane night={night.night} pane={pane} glass={glass === true} of={painted} at={{ x: (w - wide) / 2, y: feet - high * stands, w: wide, h: high }} />}
+      {painted !== undefined ? <img src={painted.url} alt="" style={{ position: "absolute", left: (w - wide) / 2, top: feet - high * stands, width: wide, height: high, maxWidth: "none" }} /> : office ? <Office room={own} w={Math.round(w / props.u)} h={Math.round(apron / props.u)} floor={Math.round(feet / props.u - 46)} u={props.u} up={upOf(night.night)} /> : <div style={{ width: w / props.u, height: apron / props.u, transform: `scale(${props.u})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />}
+      {painted === undefined ? !office && <Sky night={night.night} u={props.u} /> : pane !== undefined && <Pane night={night.night} pane={pane} glass={glass === true} of={painted} at={{ x: (w - wide) / 2, y: feet - high * stands, w: wide, h: high }} />}
       {night.sleeper !== null && (who === undefined ? <div style={{ position: "absolute", left: s.x, top: s.y }}><Asleep who={night.sleeper} u={props.u} /></div> : <Painted of={who} at={s} />)}
     </div>
   );
@@ -130,10 +138,8 @@ function Sky({ night, u }: { readonly night: number; readonly u: number }) {
 
 /** What the lamp's light does to all it falls on: it makes it that much brighter, its red and green more than its blue, and leaves black black. Laid over it as a pale yellow it lay there like gauze (the lead, 2026-12-25). */
 const LIT = "rgb(122, 100, 38)";
-/** A green or a red room is brighter already in the one colour it is: with as much light it would be a lamp itself. */
-const LIT_IN = { 1: LIT, 2: "rgb(74, 62, 34)", 3: "rgb(52, 46, 40)" } as const;
-/** The same for the room a fight is in. */
-export const litIn = (backdrop: string): string => { const own = roomOf(backdrop); return LIT_IN[PICTURES[`room.${own}`] === undefined ? actOf(own) : 1]; };
+/** The same for the room a fight is in: the red office is bright already in the one colour it is, and with as much light would be a lamp itself. */
+export const litIn = (backdrop: string): string => { const own = roomOf(backdrop); return isThird(own) && PICTURES[`room.${own}`] === undefined ? "rgb(52, 46, 40)" : LIT; };
 const CONE = { ms: 260, steps: 4 } as const;
 
 /** Where the lamp on his forehead is now, in the px of what lies over everybody, and whether it burns in the picture he is drawn in. */

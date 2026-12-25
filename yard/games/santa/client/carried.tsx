@@ -67,14 +67,12 @@ export function SquaresOn({ of, marked, open, f }: { readonly of: number; readon
   );
 }
 
-/** The three strings on the house front, from the plug on: where each runs, by points as shares of the picture (lights.rest), and what its lamps are lit in. Measured on the paper cut: a painted front needs its own. */
-const STRINGS: Readonly<Record<string, { readonly runs: readonly (readonly [number, number])[]; readonly lit: string; readonly shine: string }>> = {
-  lights: { runs: [[0.032, 0.572], [0.436, 0.112], [0.915, 0.503]], lit: INK.red, shine: INK.blush },
-  lights_green: { runs: [[0.067, 0.549], [0.209, 0.641], [0.349, 0.651], [0.484, 0.589], [0.617, 0.519], [0.749, 0.493], [0.873, 0.491]], lit: INK.firLight, shine: INK.leaf },
-  lights_white: { runs: [[0.093, 0.671], [0.238, 0.737], [0.371, 0.737], [0.489, 0.681], [0.608, 0.625], [0.738, 0.61], [0.871, 0.615]], lit: INK.shade, shine: INK.snow },
+/** The three strings on the house front: the mouths of their sockets from the plug on, as shares of the picture (lights.rest), and what the lamps in them are lit in. */
+const STRINGS: Readonly<Record<string, { readonly in: readonly (readonly [number, number])[]; readonly lit: string; readonly shine: string }>> = {
+  lights: { in: [[0.775, 0.543], [0.673, 0.562], [0.563, 0.572], [0.446, 0.568], [0.344, 0.552], [0.243, 0.524], [0.143, 0.469]], lit: INK.red, shine: INK.blush },
+  lights_green: { in: [[0.854, 0.565], [0.786, 0.612], [0.683, 0.642], [0.571, 0.661], [0.446, 0.668], [0.333, 0.658], [0.229, 0.627], [0.129, 0.581]], lit: INK.firLight, shine: INK.leaf },
+  lights_white: { in: [[0.798, 0.679], [0.694, 0.723], [0.576, 0.751], [0.446, 0.759], [0.323, 0.753], [0.216, 0.733], [0.113, 0.687]], lit: INK.shade, shine: INK.snow },
 };
-/** How many hang on a string that has always as many. */
-const HANG = 6;
 /** The point so far along a line, 0 to 1. */
 function along(runs: readonly (readonly [number, number])[], t: number): readonly [number, number] {
   const k = Math.min(runs.length - 1.001, Math.max(0, t * (runs.length - 1))), i = Math.floor(k), [a, b] = [runs[i]!, runs[i + 1]!];
@@ -82,15 +80,16 @@ function along(runs: readonly (readonly [number, number])[], t: number): readonl
 }
 /** The lamps of the house front: as many red ones as will hit, and each string lit or out. `f`: the first string's place. */
 export function LampsOn({ strings, lamps, f }: { readonly strings: readonly EnemyView[]; readonly lamps: number; readonly f: Placed }) {
-  const me = useAtRest({ id: "whole-lights" }), box = wholeBox("lights", 0, f), size = box.h * 0.075;
+  const me = useAtRest({ id: "whole-lights" }), box = wholeBox("lights", 0, f), size = box.h * 0.062;
   return (
     <div ref={me} data-region="lamps" aria-hidden="true" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, pointerEvents: "none" }}>
       {strings.flatMap((e) => {
-        const s = STRINGS[e.enemy], n = e.enemy === "lights" ? lamps : HANG, on = e.traits?.some((t) => t.id === "dark") !== true;
+        const s = STRINGS[e.enemy], n = e.enemy === "lights" ? lamps : (s?.in.length ?? 0), on = e.traits?.some((t) => t.id === "dark") !== true;
         return s === undefined ? [] : Array.from({ length: n }, (_, i) => {
-          const [x, y] = along(s.runs, (i + 0.5) / n);
+          // One in each socket from the plug on; more than there are sockets hang closer.
+          const [x, y] = n <= s.in.length ? s.in[i]! : along(s.in, i / (n - 1));
           return (
-            <svg key={`${e.uid}-${i}`} width={size} height={size * 1.4} viewBox="0 0 20 28" style={{ position: "absolute", left: x * box.w - size / 2, top: y * box.h - size * 0.1 }} stroke={INK.ink} strokeWidth="2.600" strokeLinejoin="round">
+            <svg key={`${e.uid}-${i}`} width={size} height={size * 1.4} viewBox="0 0 20 28" style={{ position: "absolute", left: x * box.w - size / 2, top: y * box.h - size * 0.36 }} stroke={INK.ink} strokeWidth="2.600" strokeLinejoin="round">
               <path d="M10 6C19 12 18 26 10 27C2 26 1 12 10 6Z" fill={on ? s.lit : INK.ink} {...(on ? {} : { stroke: INK.grey })} /><path d="M6 1H14V8H6Z" fill={INK.ink} />{on && <path d="M6.500 16C6.500 13 8 11.500 9 11" fill="none" stroke={s.shine} strokeWidth="3" strokeLinecap="round" />}
             </svg>
           );
