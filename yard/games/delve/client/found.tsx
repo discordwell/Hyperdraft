@@ -127,9 +127,14 @@ const LOOK: Readonly<Record<Small, CSSProperties>> = {
   comes: { ...face("var(--game-ink-gold)"), boxShadow: "0 0 6px 2px var(--game-lit)" },
   goes: { borderColor: "var(--hot)", borderStyle: "dashed" },
 };
-/** The card more of a hand larger than the last fight's (slice.ts `handOpened`), as it comes in after the others. */
-export const MORE_CSS = "@keyframes delve-hand-more{0%{opacity:0;translate:0 -90px;filter:drop-shadow(0 0 0 var(--game-lit))}45%{opacity:1;translate:0 -26px;filter:drop-shadow(0 0 14px var(--game-lit))}70%{translate:0 -26px;filter:drop-shadow(0 0 14px var(--game-lit))}100%{translate:none;filter:drop-shadow(0 0 0 var(--game-lit))}}";
-export const MORE_COMES = "delve-hand-more 900ms ease-out 250ms backwards";
+/**
+ * The card more of a hand larger than the last fight's (slice.ts `handOpened`) is dealt as the others are and lights as it
+ * lies in its place. It never hides or moves itself: the deal flies to where it stands in every frame. Regression (every
+ * fight's opening filmed, 2026-12-24): it hung unseen 90 px over the hand meanwhile, the flight came down there, and it was
+ * gone and came a second time.
+ */
+export const MORE_CSS = "@keyframes delve-hand-more{0%,100%{filter:drop-shadow(0 0 0 var(--game-lit))}30%,65%{filter:drop-shadow(0 0 14px var(--game-lit))}}";
+export const MORE_COMES = "delve-hand-more 900ms ease-out 200ms backwards";
 
 const FOUND_CSS = "@keyframes delve-found-more{0%{transform:none}35%{transform:translateY(-3px) scale(1.5)}100%{transform:none}}";
 

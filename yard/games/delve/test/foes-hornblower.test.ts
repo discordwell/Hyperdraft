@@ -53,7 +53,7 @@ describe("Horn-blower", () => {
     const s = opening("delve_a2_horn" as never, { deck: [], relics: [`delve_${key}`], flags: [] }, 1);
     const head = endTurnPlan(game, s, "")!.actors.find((a) => a.uid === read(s, game).enc.enemies[1]!.uid)!;
     expect(head.intent?.text).toBe("Jab 12");
-    expect(s.run.hp - bareTurn(s).run.hp, "the Watch only lowers his spear").toBe(12);
+    expect(s.run.hp - bareTurn(s).run.hp, "the Watch strikes beside him").toBe(22 + 12);
   });
 
   it("calls nobody when he has lost his move", () => {

@@ -8,3 +8,9 @@
 - **Bad Air and the Adder ask for Guard,** and walls do not help against them. The Geode asks for digging cards.
 - **What to change first:** let another fight than the Crawlers stand first in Act 2.
 - How: forty whole runs on Hard by the two strong players (1be741fbcc and 826ff2068e) and forty by the beginner. The rooms that changed were fought twice by 13 to 16 packs, on this build and on the one before. The players see only what a player sees.
+
+## Before the next count: the pool beside the harder rooms (24 December 2026)
+
+- **Is That All? makes any wall hold a foot of The King in His House,** however heavy the step. On Hard a wall of 10 health on block 1 held the foot of 30 on turn one, and she lost nothing; without the card she lost 20. The house fell over, so on turn two one foot kicked, for 54 after a Brace, where two feet took all 70 without the card. It stays so: one card stops one foot in one turn. If packs with it beat this King much more often than others do, this is why.
+- **See You Downstairs clears a room with one foe in it,** the Shell-Beast's for one, and he stands in front in her next fight. A fight won so costs nothing where it is won. Count what the next one costs too.
+- **No card of the pool is dead by a harder room's own rule.** How: each offered card but three was laid between a wall and a Mattock in fourteen rooms on Hard, for up to three turns; the three are Capstone, Elbow Grease and One Last Job, which that row had no place for. No runs were counted.
