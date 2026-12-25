@@ -84,7 +84,7 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
       <Snow size={box.size} n={phone ? 40 : 90} falls={moves(props.level)} />
       <div style={{ position: "absolute", left: w * 0.045, top: h * (phone ? 0.05 : 0.075), width: w * (phone ? 0.5 : 0.36) }}>
         <h1 className="r-name" style={{ fontSize: Math.min(w * 0.09, h * 0.18), whiteSpace: "nowrap" }}>{words.title}</h1>
-        {words.hook !== null && !(phone && four) && <p data-words="story" style={{ margin: phone ? "10px 0 0" : "22px 0 0", maxWidth: phone ? 330 : 500, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1.25 }}>{words.hook}</p>}
+        {words.hook !== null && <p data-words="story" style={{ margin: phone ? "10px 0 0" : "22px 0 0", maxWidth: phone ? (four ? 372 : 330) : 500, fontSize: phone ? (four ? "var(--fs-sm)" : "var(--fs-md)") : "var(--fs-xl)", lineHeight: 1.25 }}>{words.hook}</p>}
         <div data-region="starts" className="r-starts row" style={{ gap: phone ? 8 : 14, marginTop: phone ? 10 : 24, alignItems: "stretch", justifyContent: "flex-start", ...(four ? { display: "grid", gridTemplateColumns: "1fr 1fr", width: phone ? 372 : Math.min(w * 0.36, 520) } : { flexWrap: "wrap" }) }}>{ways.map((way) => <StartButton key={way.id} way={way} {...(phone && four ? { className: "r-low" } : {})} />)}</div>
       </div>
       {/* What is no part of the picture lies in a strip under it, as the run bar lies over the other pages. */}
