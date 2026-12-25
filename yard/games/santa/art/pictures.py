@@ -1,8 +1,9 @@
 """Brings the art run's pictures into the client: python3 yard/games/santa/art/pictures.py, from the repository's root.
 
 Figures, cut out (art-runs/yard-santa/cut): trimmed to what is painted and made as large as the page draws them on a sharp screen, all poses of one
-figure at one scale, so that the stage can lay one in the other's place. Rooms (art-runs/yard-santa/rooms): as wide as a page. Writes
-client/painted/*.webp and client/painted.ts, which names each. Run it again when a picture comes or changes.
+figure at one scale, so that the stage can lay one in the other's place. Rooms (art-runs/yard-santa/rooms) and whole places (PLACES, desks,
+events): as wide as a page. Writes client/painted/*.webp and client/painted.ts, which names each. Run it again when a picture comes or changes:
+what is painted already and not in this checkout's art run (cut/ is in no checkout) stays as it is.
 """
 import re, sys
 from pathlib import Path
@@ -15,6 +16,9 @@ HIM = ("act", "swing", "guard", "hit", "open", "dry")
 SCALE = 0.5
 # What a pose must be drawn at to be as large as the same figure at rest: a wide sheet holds it smaller than a tall one does. Measured on the sheets.
 SAME = {}
+
+# Whole places by their name in the client. The first desk painted stands for Ingrid's till hers comes; the small Krampus walks on the map.
+PLACES = {"ridge": "asks/key/ridge.webp", "desk.ingrid": "key/desk.webp", "pass": "rooms/pass.webp"}
 
 def key(p):
     if p.stem == "santa": return "santa.rest"
@@ -42,9 +46,17 @@ def main():
         im = im.crop(im.getbbox()); im.thumbnail((620, 460), Image.LANCZOS); rows[f"asleep.{p.stem}"] = im
     for p in sorted((RUN / "rooms").glob("*.webp")):
         im = Image.open(p).convert("RGB"); rows[f"room.{p.stem}"] = im
-    for k, im in rows.items(): im.save(OUT / f"{k}.webp", quality=84, method=6)
+    if (RUN / "cut/krampus.png").exists():
+        im = Image.open(RUN / "cut/krampus.png").convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
+        rows["krampus.small"] = im.resize((round(im.width * 460 / im.height), 460), Image.LANCZOS)
+    places = {k: RUN / f for k, f in PLACES.items()} | {f"{d[:-1]}.{p.stem}": p for d in ("desks", "events") for e in ("png", "webp") for p in sorted((RUN / d).glob(f"*.{e}"))}
+    for k, p in places.items():
+        if p.exists(): im = Image.open(p).convert("RGB"); im.thumbnail((1920, 1920), Image.LANCZOS); rows[k] = im
+    for k, im in rows.items(): im.save(OUT / f"{k}.webp", quality=80 if k in places else 84, method=6)
+    for f in OUT.glob("*.webp"):
+        if f.stem not in rows: rows[f.stem] = Image.open(f)
     lines = [f'  "{k}": {{ url: new URL("./painted/{k}.webp", import.meta.url).href, w: {im.width}, h: {im.height}{f", foot: {foot(im)}" if im.mode == "RGBA" else ""} }},' for k, im in sorted(rows.items())]
-    (OUT.parent / "painted.ts").write_text("// Written by yard/games/santa/art/pictures.py: every painted picture of the fight, by who and in which pose, its size, and where its feet are, as a share of its width.\n\nexport type Picture = { readonly url: string; readonly w: number; readonly h: number; readonly foot?: number };\n\nexport const PICTURES: Readonly<Record<string, Picture>> = {\n" + "\n".join(lines) + "\n};\n")
+    (OUT.parent / "painted.ts").write_text("// Written by yard/games/santa/art/pictures.py: every painted picture, a figure by who and in which pose, a place by its name; its size, and where a figure's feet are, as a share of its width.\n\nexport type Picture = { readonly url: string; readonly w: number; readonly h: number; readonly foot?: number };\n\nexport const PICTURES: Readonly<Record<string, Picture>> = {\n" + "\n".join(lines) + "\n};\n/** A picture's address by its name; null for one not painted yet, whose page draws in ink.tsx. */\nexport const painted = (name: string): string | null => PICTURES[name]?.url ?? null;\n")
     print(len(rows), "pictures,", sum(f.stat().st_size for f in OUT.glob("*.webp")) // 1024, "KB")
 
 main()

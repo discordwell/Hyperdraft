@@ -12,10 +12,9 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Developer } from "../content/developers.ts";
 import type { Light, Row, Size } from "./ink.tsx";
 import { Fir, Hill, House, Ink, Krampus, Page, Pane, Piece, Sheet, Sleigh, Snow, houseOf, pullerSize, rnd, topOf } from "./ink.tsx";
-import { painted } from "./pictures.ts";
+import { painted } from "./painted.ts";
 import type { Night, Place } from "./people.ts";
 import { placeOf } from "./people.ts";
-import { givesOf } from "./gives.ts";
 
 const n1 = (n: number): number => Math.round(n * 10) / 10;
 type At = { readonly x: number; readonly y: number; readonly s: number; readonly row: Row };
@@ -110,7 +109,7 @@ type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly
 
 /** What one is told of a house: what stands in the way; who sleeps there, what they did, what they give for a reset. */
 function wordsOf(p: StopProps, word: string): { readonly title: string; readonly line: string } {
-  const { stop: s, who } = p, says = stopSays(s), people = who === null ? "" : `${who.name}. ${who.did} ${p.lit ? "Got a reset." : `For a reset: ${givesOf(who)}`}`;
+  const { stop: s, who } = p, says = stopSays(s), people = who === null ? "" : `${who.name}. ${who.did} ${p.lit ? "Got a reset." : `For a reset: ${who.gets}`}`;
   const ahead = p.plot !== null && p.actionKey === undefined && s.been === undefined;
   return { title: s.name ?? (says === "" || who !== null ? word : `${word}: ${says}`), line: [people, who === null ? stopLine({ ...s, ...(s.name === undefined ? {} : { name: says === "" ? word : says }) }) : "", ahead ? (p.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ") };
 }
@@ -155,7 +154,7 @@ const TIMES = ["", " Tonight one.", " Tonight two.", " Tonight three.", " Tonigh
 function Follows(props: { readonly x: number; readonly y: number; readonly s: number; readonly glow: number; readonly opened: number }) {
   const tip = useTip({ title: "Krampus", line: `1. Santa Claude. Last year he opened one himself.${TIMES[Math.min(props.opened, 4)]}\n2. Everybody else.` }, { focusable: false });
   // Painted he looks left, so he is turned round: he looks after the sleigh. His basket is painted full: what it lacks yet is drawn dark over it.
-  const { x, y, s, glow } = props, url = painted("krampus-small"), high = 235 * s, wide = (high * 148) / 460, lacks = Math.round((1 - Math.min(1, glow)) * 100);
+  const { x, y, s, glow } = props, url = painted("krampus.small"), high = 235 * s, wide = (high * 148) / 460, lacks = Math.round((1 - Math.min(1, glow)) * 100);
   return (
     <div {...tip} role="img" aria-label="Krampus" data-region="krampus" style={{ position: "absolute", left: x - wide * 0.5, top: y - high, width: wide, height: high, zIndex: 9 }}>
       {url === null ? <Piece x={wide * 0.5} y={high} s={s}><Krampus glow={glow} /></Piece> : (
