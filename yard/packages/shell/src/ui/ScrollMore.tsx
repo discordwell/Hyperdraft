@@ -187,6 +187,15 @@ function standWhole(el: HTMLElement, pieces: string, ax: Axis): void {
   el.style.maskImage = top + foot > 0 ? `linear-gradient(to ${ax.to}, transparent ${from}px, #000 ${from}px, #000 ${to}, transparent ${to})` : "";
 }
 
+/**
+ * As it begins to move, all of it is in sight again and takes a press. Regression (a shop played by a machine's finger, 2026-12-25):
+ * only the mask went, so a card that had come into sight took none until the list had been at rest for `RESTS`.
+ */
+function moveWhole(el: HTMLElement, pieces: string, ax: Axis): void {
+  el.style.maskImage = "";
+  for (const row of piecesIn(el, pieces, ax)) for (const e of row.of) e.style.pointerEvents = "";
+}
+
 /** Between a list's top and the row of cards a press brings there: what hangs over a card's edge, and how far askew it may lie, stands in it. */
 const OVER_ROW = 10;
 /**
@@ -282,7 +291,7 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
     };
     const onScroll = () => {
       latest.current.read(el);
-      if (pieces !== undefined) el.style.maskImage = "";
+      if (pieces !== undefined && moves.current === null) moveWhole(el, pieces, ax);
       if (moves.current !== null) clearTimeout(moves.current);
       moves.current = setTimeout(() => {
         // Not every phone's browser says that a scroll is over.
