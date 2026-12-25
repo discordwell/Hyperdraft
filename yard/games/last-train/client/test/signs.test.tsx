@@ -43,7 +43,7 @@ function fixed(html: string, least: number): readonly string[] {
       while (open.length > 0 && open.pop()!.tag !== tag);
       continue;
     }
-    const own = (open.at(-1)?.own ?? true) && !/^(svg|style)$/.test(tag!) && !/ class="[^"]*\bcard\b/.test(all) && !/ data-(?:ticket|hand-card|tab-|head=|sheet-words|lay-price)/.test(all);
+    const own = (open.at(-1)?.own ?? true) && !/^(svg|style)$/.test(tag!) && !/ class="[^"]*\bcard\b/.test(all) && !/ data-(?:ticket="(?:one|two)|hand-card|tab-|head=|sheet-words|lay-price)/.test(all);
     const px = Number(/font-size:(\d+(?:\.\d+)?)px/.exec(rest!)?.[1] ?? Infinity);
     const name = / data-((?!tip)[\w-]+="[^"]{0,24}")/.exec(rest!)?.[1];
     if (own && px < least) out.push(`${px}px ${[...open.flatMap((x) => x.name ?? []).slice(-2), name ?? tag].join(" < ")}`);
@@ -54,7 +54,7 @@ function fixed(html: string, least: number): readonly string[] {
 
 // 24 December, a player: with Largest chosen, the game's own words stayed as small as they were.
 it("no words of the game's are under 14 px at Largest, on a desk and on a phone", () => {
-  const small = ["title", "run-ways", "run-stop", "fight-three-places", "shop", "shed", "ending-lost"].flatMap((id) =>
+  const small = ["title", "run-ways", "run-stop", "scene-a1-points", "fight-three-places", "shop", "shed", "ending-lost"].flatMap((id) =>
     ([["phone", { w: 844, h: 390 }], ["desk", { w: 1728, h: 934 }]] as const).flatMap(([form, size]) => fixed(drawnAt(id, size, form, form === "phone" ? "touch" : "mouse", (store) => store.setSettings({ text: "largest" })).markup, 14).map((x) => `${id}, ${form}: ${x}`)));
   expect(small).toEqual([]);
 });
