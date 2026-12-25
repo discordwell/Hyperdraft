@@ -190,7 +190,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | The Field Kitchen | `pots` | none | a landing on the pots | **hits them** 34, half the line; **health** −7, a tenth of it, ten at most | one more part to pick from at the next hard fight |
 | The Flyover | `gap` | 90–120: what a landing must be | the line lands between the two | **nobody else**; **health** −6 | 30 coin |
 | The Teeming, Grown | `eyes` | 3: tricks until the next one wakes | in the colour of a loss when it is one | **one more comes**; **health** −8 |  |
-| Suet the Cook | `pot` | 150+: the heat of the pot: what a landing on it must be | a landing that big | (**hits them** 150); **health** −1, the splash |  |
+| Suet the Cook | `pot` | 150+: the heat of the pot: what a landing on it must be | a landing that big | (**hits them** 150); **health** −1, the splash. What a dip costs stands on RIDE ON |  |
 | The Prizefighter | `fists` | (8: what he hits for now): it stands over him | a line that leaves him standing | **hits you harder** 23, on the landing: the blow that comes back after it |  |
 | The Two Brothers | `plank` | (12: what the one with more health left hits for now): it stands over him | landing on the one who has less: it sets them further apart | **hits you harder** 28, on the landing: the blow that comes back after it |  |
 
@@ -217,7 +217,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | Private View | `cloth` | none | in the colour of a loss while this line would clear the room | three tags hang beside it, a price for each one felled: spins and grinds **health** −8, hand tricks **coin** 25, flips **short** 1. The one this line would pay is lit, the others are pale; none is lit with nothing on the bar. What this landing comes to stands on LAND |  |
 | Lord Alabaster, The Clean Floor | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
 | Lord Alabaster, The Deep End | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | (**hits them** harder, **you** harder) and nothing else. While a turn plays it turns with the wall and the lamp. What a landing's sand takes past her Block, 4 from turn 2, stands on LAND after his hit; RIDE ON has the next step's ×3 and its own sand |  |
-| Lord Alabaster, The Collection | `hung` | (4: pieces of the park still over the pool) | never | (**harder** +25, a piece that falls, while one hangs): it stands on each of them; **points** ×2, those of a kind whose piece is down, from the first that is |  |
+| Lord Alabaster, The Collection | `hung` | (4: pieces of the park still over the pool) | never | (**harder** +15 and **health** −5, a piece that falls, while one hangs): both together stand on each of them; **points** ×2, those of a kind whose piece is down, from the first that is |  |
 
 ### The Last Park
 

@@ -53,7 +53,7 @@ export type EndNumbers = {
   /** What is left over of it, and whom that keeps out (`End.door`); null where no card of its line asks. */
   readonly door: Maybe<{ readonly spare: N; readonly most: N; readonly shuts: N } | null>;
   /** What the thing it is landed on gives each of them, of what the line comes to (`End.gives`); null on anything else. */
-  readonly gives: Maybe<{ readonly n: N; readonly of: N; readonly pours?: N } | null>;
+  readonly gives: Maybe<{ readonly n: N; readonly of: N; readonly pours?: N; readonly rest?: N } | null>;
   /** The health it leaves each it does anything to, by uid. */
   readonly left: Readonly<Record<string, N>>;
   /** What some of them do then, by uid (`End.signs`). */

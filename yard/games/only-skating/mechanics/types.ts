@@ -670,6 +670,8 @@ export type Landing = {
   readonly heldLands: number;
   /** On a thing that holds so much of its own (a pot): what is in each one this tips, one after another. `deals` is all of it. */
   readonly pours?: readonly number[];
+  /** What is over once the last of those has gone over, and the one of them it goes on into. */
+  readonly rest?: { readonly foe: number; readonly n: number };
   /** On a thing: what the line came to, before the thing made of it what each of them gets (`deals`). */
   readonly comes?: number;
   /** It puts the Receiver down, or brings it out of her, and this many cards of the line are its for a turn. */
