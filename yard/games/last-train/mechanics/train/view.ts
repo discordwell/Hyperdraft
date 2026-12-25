@@ -33,7 +33,7 @@ export type FlatcarView = {
   readonly flatcar: number;
   readonly card: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null } | null;
   /** The card laid on it this turn, which couples as the turn ends. `stays`: a card played since has counted it, so it can't be taken back. `paid`: the energy it took, which taking it back returns. */
-  readonly laid: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null; readonly stays: boolean; readonly paid: number } | null;
+  readonly laid: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null; readonly stays: boolean; /** The hand is full, so it can't come back now. */ readonly noRoom?: true; readonly paid: number } | null;
   readonly boarded: boolean;
   readonly sits: Sits | null;
   /** It sits out with no foe on it, and that stops nothing of what it does: a rule that holds, or what it does as it is destroyed (side.ts `goesOn`). Absent for any other. */
@@ -201,7 +201,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
       const plays = l === undefined ? null : playsOf(l.card, f);
       const place: Place = { flatcar: f, coupled: loaded, ...blowOf(s, l?.card) };
       const chip = l === undefined ? "empty" : sits !== null ? sitsOutNow(game, coupledOn, l.card, cardOf(l.card), place, sits) : doesNow(game, coupledOn, l.card, cardOf(l.card), place) + (plays === null ? "" : doesAgain(plays));
-      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded, paid: l.paid }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0, ...(plays === null ? {} : { plays }), ...(l === undefined ? {} : doesAs(l.card)) });
+      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded, ...(ctx !== null && ctx.port.room() <= 0 ? { noRoom: true as const } : {}), paid: l.paid }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0, ...(plays === null ? {} : { plays }), ...(l === undefined ? {} : doesAs(l.card)) });
       continue;
     }
     // What the train remembers of a carriage is kept by its card, so it goes with the card when two change places.
@@ -257,7 +257,7 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   const said = (c: { readonly name: string; readonly paint: Paint | null }): string => `${c.name}${c.paint === null ? "" : ` (${c.paint})`}`;
   for (const f of v.flatcars) {
     if (f.card !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.card)}. ${f.chip}${aboard(f.cows)}${f.last > 0 ? ` It last dealt ${f.last}.` : ""}`);
-    else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, coupled this turn: ${f.sits === null ? "it activates as your turn ends, and " : ""}${f.laid.stays ? `it stays, for ${f.boarded ? "a foe stands on it" : "a card you played counted it"}` : `until ${f.sits === null ? "then" : "your turn ends"} you can take it back`}. ${f.chip}`);
+    else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, coupled this turn: ${f.sits === null ? "it activates as your turn ends, and " : ""}${f.laid.stays ? `it stays, for ${f.boarded ? "a foe stands on it" : "a card you played counted it"}` : f.laid.noRoom === true ? "your hand is full, so you can't take it back now" : `until ${f.sits === null ? "then" : "your turn ends"} you can take it back`}. ${f.chip}`);
     else lines.push(`  Carriage ${f.flatcar}: empty.`);
   }
   if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow" : `${v.cab} cows`}, for the next card you couple.`);

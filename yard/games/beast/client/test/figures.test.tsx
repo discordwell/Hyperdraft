@@ -341,8 +341,6 @@ describe.skipIf(WRITES)("the figures", () => {
 
   /** The four with hair and cloth on them, whose limbs were in the floor. */
   const FURRED = new Set(["enemy/beast_scp_2006", "enemy/beast_a2_scp_1471", "enemy/beast_scp_1048", "enemy/beast_bear"]);
-  /** SCP-4384 has six loose feathers with no place once the clock begins again after it was struck (found 2026-12-25, skin/scps/hawk.ts `loose`; take this out once they have one). */
-  const FEATHERS = "enemy/beast_a2_hawk";
   // Regressions: a limb in the floor (2026-12-24), a part with numbers that are none, and a balloon beast's balloons twenty times as large over the room as the
   // stage's clock began again in the middle of what it did (2026-12-25).
   it("have every part of them somewhere, no larger than it is and none in the floor, whatever they do and however they stand", () => {
@@ -354,7 +352,7 @@ describe.skipIf(WRITES)("the figures", () => {
         const largest = (): number => {
           let most = 0;
           const see = (m: THREE.Matrix4): void => {
-            if (key !== FEATHERS && !m.elements.every(Number.isFinite)) wrong.add(`${at}: a part is nowhere`);
+            if (!m.elements.every(Number.isFinite)) wrong.add(`${at}: a part is nowhere`);
             size.setFromMatrixScale(m);
             most = Math.max(most, size.x, size.y, size.z);
           };

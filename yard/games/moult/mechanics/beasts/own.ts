@@ -3,7 +3,7 @@
 // them is ../beasts.ts.
 
 import type { CardUid, EffectCtx, EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, FallenFoe, FoeAttack, FoeHit, FoeTrait, LandedOnYou, UnitRef } from "../../../../packages/core/src/index.ts";
-import { actionId, addBlock, addEnemy, applyStatus, arrivalOrigin, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, healEnemy, raiseFallen, rngKeys, showMove } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, addEnemy, applyStatus, arrivalOrigin, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, healEnemy, raiseFallen, relicId, rngKeys, showMove } from "../../../../packages/core/src/index.ts";
 import type { Rule } from "../beasts.ts";
 import { MOULT } from "../kinds.ts";
 import type { Fight } from "../moult.ts";
@@ -253,6 +253,17 @@ export const later = (name: string, turns: number, { n, times }: Blow): LaterBlo
 export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.maxHp / 4);
 /** That quarter as a mark: what no hit takes it below. */
 export const notBelow = (a: At, says: string): FoeTrait => ({ id: "keeps", name: "Not below", n: quarterOf(a.e), says });
+/**
+ * Her old shells once her own relics have had their share as her turn ends: the Shell Soup Pot boils one of 10 or more that lies there, the
+ * Lodger halves it, or the one in front of her where none lies. The Master Gunner's sign said 27 and it fired 20; Loy's said 304, and the
+ * Pot had boiled that shell before Loy moved (2026-12-25).
+ */
+export function atDusk<T extends Pick<S, "cast" | "stand">>(es: EncSim, s: T): T {
+  const has = (id: string): boolean => yourTurn(es) && es.run.relics.includes(relicId(id));
+  const cast = has("kettle") && s.cast >= 10 ? 0 : s.cast;
+  if (!has("lodger")) return { ...s, cast };
+  return cast > 0 ? { ...s, cast: Math.floor(cast / 2) } : { ...s, cast, stand: s.stand === null ? null : { ...s.stand, hp: Math.ceil(s.stand.hp / 2) } };
+}
 /** She has a limb to spare. */
 export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs + a.s.grown - 1;
 export const soft = (es: EncSim): boolean => es.enc.player.block === 0;

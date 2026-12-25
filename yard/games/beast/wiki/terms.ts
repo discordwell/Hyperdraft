@@ -7,7 +7,7 @@
 //   dare makes and reads (`CARD_WORDS`, one row for every word, so a new word states its terms), and what each trophy
 //   does (`TROPHY_TERMS`). `wiki.term-makers` holds them to the engine's fights.
 // - A page's lines say nothing its `short`, its questions or its lists of makers and readers say: the three stand on it
-//   together (2026-12-23: 38 sentences stood there twice; test/wiki-parts.test.ts, "says a thing once").
+//   together (2026-12-23: 38 sentences stood there twice).
 
 import type { CardDef, Game, RelicDef } from "../../../packages/core/src/index.ts";
 import { dealsOf, topTier } from "../../../packages/core/src/index.ts";
@@ -887,7 +887,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["Hype"],
       // Regression (a fresh player on Hard, 2026-12-22, shot 0042): it said only that the cards that say Hype use it, and not
-      // for what. What it buys is every kind of card that reads it (test/wiki-parts.test.ts holds the four to the pack).
+      // for what. What it buys is every kind of card that reads it (test/wiki.test.ts).
       short: "The more you have, the more Fright or Block some cards give you, and with one card it holds the door for you. It stays from turn to turn.",
       page: ["It falls only when a card spends it, or when you hold the door with it."],
       rules: ["cage.hype"],

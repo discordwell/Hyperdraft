@@ -238,7 +238,7 @@ function only(s: CageState, port: CagePort, uids: readonly number[]): CageState 
  * hold beside those. One they do not hold is passed over and gets out, so a small one behind it may still fit, and one
  * that would slip that door (cage/foes `slips`) is not held by it either. What is in there for good pushes all the same.
  */
-export function fitNow(s: CageState, port: CagePort, ctx: RuleCtx, not: readonly number[] = []): readonly number[] {
+function fitNow(s: CageState, port: CagePort, ctx: RuleCtx, not: readonly number[] = []): readonly number[] {
   const row = caged(s, port).filter((th) => !not.includes(th.uid)).map((th) => ({ uid: th.uid, push: pushOf(s, port, ctx, th) })).sort((a, b) => b.push - a.push);
   let fit: readonly number[] = [];
   for (const { uid } of row) if (short(only(s, port, [...fit, uid]), port, ctx) === 0) fit = [...fit, uid];

@@ -119,6 +119,6 @@ const under = (id) => id ? `<p class="also"><b>${esc(WORDS[id].name)}.</b> ${esc
 export const saysOf = (all) => all.map(({ id, says, harm }) => `<p class="does${harm ? ' harm' : ''}">${drawn(id)} ${named(says || ICONS[id].says)}</p>`).join('')
 /** What the box says of these signs. */
 export function box(all) {
-  const texts = all.map(({ id, says, more, turns }) => [says || ALL[id]?.says || '', more, turns != null && !says /* what is said here says when */ ? (turns > 1 ? `In ${turns} turns: this one is the first.` : 'At the end of this turn.') : ''].filter(Boolean))
+  const texts = all.map(({ id, says, more, turns }) => [says || ALL[id]?.says || '', more, turns != null && !says /* what is said here says when */ ? (turns > 2 ? `When this turn and ${turns - 1} more are over.` : turns > 1 ? 'When this turn and the next are over.' : 'At the end of this turn.') /* "in 2 turns" on a plate leaves this turn out, and the box counted it (a careful reader, 25 December 2026) */ : ''].filter(Boolean))
   return all.map(({ id, n, name, cap, his, harm, turns }, i) => `<h3 class="${his ? 'his' : ''}${harm ? ' harm' : ''}">${ICONS[id] ? drawn(id) : ''}${named(name || ALL[id]?.name || '')}${n != null && n !== '' ? `<span>${turns != null ? '<i class="in"></i>' : ''}${esc(n)}</span>` : ''}${cap ? `<kbd>${esc(cap)}</kbd>` : ''}</h3>${texts[i].map((l) => `<p>${named(l)}</p>`).join('')}`).join('') + (all.length > 1 ? '' : under(word(texts.flat().join(' '))))
 }

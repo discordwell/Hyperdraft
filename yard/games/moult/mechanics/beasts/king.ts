@@ -1,11 +1,11 @@
 // The rules of Act 3's beasts, the King's court.
 
 import type { EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { actionId, addBlock, applyStatus, caseDef, changeStacks, dealHit, defOf, defeatEnemies, enemyByUid, enemyDef, healEnemy, loseBlock, loseHp, moveEnemy, pushEffect, relicId, showMove } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, applyStatus, caseDef, changeStacks, computeHit, dealHit, defOf, defeatEnemies, enemyByUid, enemyDef, healEnemy, loseBlock, loseHp, moveEnemy, pushEffect, showMove } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
 import { LUNGE, thrown } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, comesNext, isRest, mends, nameOf, nextBlow, notBelow, pick, plates, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PAST, PLAYER, SELF, STAYS_DRAWN, atDusk, breaksBy, cardName, comeIn, comesNext, isRest, mends, nameOf, nextBlow, notBelow, pick, plates, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -159,17 +159,14 @@ export const hasStruck = (a: At, r: { readonly but?: readonly string[] }): boole
 /** What the Gunner has in the claw with this turn's load of `n`, beside her old shell; and what the Shell in that comes to there. */
 const inClaw = (a: At, n: number): number => n * (a.mine.n + 1) + a.mine.more;
 const asShot = (cast: number): number => Math.floor(cast / 2);
-/**
- * What the Gunner finds of an old shell of so much, once her own relics have had their share as her turn ends: the Shell Soup Pot
- * boils one of 10 or more, the Lodger leaves half. The note said 27 and it fired 20 (2026-12-25).
- */
-const leftOf = (a: At, cast: number): number => {
-  const has = (id: string): boolean => yourTurn(a.es) && a.es.run.relics.includes(relicId(id));
-  return has("kettle") && cast >= 10 ? 0 : has("lodger") ? Math.floor(cast / 2) : cast;
-};
+/** What the Gunner finds of an old shell of so much as her turn ends. */
+const leftOf = (a: At, cast: number): number => atDusk(a.es, { cast, stand: null }).cast;
 
-/** What it fires as it falls, statuses and all; 0 in a turn in which it is not to fire. */
-const shotOf = (a: At, r: { readonly on: string }): number => { const move = shows(a.e); return move === r.on || move === LUNGE ? a.hits(move).n : 0; };
+/**
+ * What it fires as it falls, statuses and all; 0 in a turn in which it is not to fire. It is one shot of all that is in the claw, also where its
+ * blow is three hits: "Kill it now and it fires 28", and it fired 41 (2026-12-25).
+ */
+const shotOf = (a: At, r: { readonly on: string; readonly n: number }): number => { const move = shows(a.e); return move === r.on || move === LUNGE ? computeHit(inClaw(a, r.n) + asShot(a.s.cast), a.e.statuses, a.es.enc.player.statuses, true, undefined, a.es.game.statuses) : 0; };
 function goesOff(a: At, r: { readonly on: string; readonly n: number }): void {
   const n = shotOf(a, r);
   if (n === 0 || a.mine.done) return;
@@ -284,9 +281,9 @@ export const KING: Table<KingRule> = {
     },
     // "What it fires if you moult now" had no number, and 20 was read off the rule where 40 came (2026-12-23).
     marks(a, r) {
-      const n = inClaw(a, r.n) + asShot(leftOf(a, a.s.cast)), loads = shows(a.e) === r.on;
+      const n = inClaw(a, r.n) + asShot(leftOf(a, a.s.cast)), move = shows(a.e), loads = move === r.on, { n: each, times } = a.hits(loads || move === null ? LUNGE : move), often = times > 2 ? `, ${times} times` : times === 2 ? ", twice" : "";
       return [
-        { id: "loaded", name: "In the claw", n, says: loads ? `Moult now and it fires ${inClaw(a, r.n) + asShot(leftOf(a, thrown(a.es, a.s)))}.` : `It fires ${n} now.` },
+        { id: "loaded", name: "In the claw", n, says: move === null ? "It does not fire this turn." : loads ? `Moult now and it fires ${each}${often}.` : `It fires ${each} now${often}.` },
         ...(loads && n + r.n >= r.n * r.full ? nextBlow(a, "fires", { n: a.mine.n + 1 }) : []),
       ];
     },
@@ -473,11 +470,11 @@ export const KING: Table<KingRule> = {
   // flat: it is stepping out.
   // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and broke two sizes in it. Each is held only till it has stepped out; it need not have struck.
   climbsOut: {
-    words: { name: "Climbs out", says: (r) => (r.into === null ? "There is no size after this one." : "Break it and it climbs out a size larger, Cracked 3. As the turn ends it eats the empty one for its Shell and is Cracked no more."), more: (r) => (r.into === null ? "" : "In the turn it climbs out, no hit takes it below a quarter. It gains as much Shell as is left of the empty one.") },
+    words: { name: "Climbs out", says: (r) => (r.into === null ? "There is no size after this one." : "Break it and it climbs out a size larger, Cracked 3. As the turn ends it eats the empty one for its Shell and is Cracked no more."), more: (r) => (r.into === null ? "" : "Until it has stepped out, no hit takes it below a quarter. It gains as much Shell as is left of the empty one.") },
     put: (a) => (a.mine.flat ? "steps_out" : null),
     takes: (a, _r, n) => (isRest(a) ? 0 : n),
     floor: (a) => (a.mine.flat ? quarterOf(a.e) : null),
-    marks: (a) => (a.mine.flat ? [notBelow(a, `No hit takes it below ${quarterOf(a.e)} this turn.`)] : []),
+    marks: (a) => (a.mine.flat ? [notBelow(a, `No hit takes it below ${quarterOf(a.e)} until it has stepped out.`)] : []),
     gone(a, r, was) {
       if (was.was.hp > 0 || r.into === null || r.leaves === null) return;
       const at = a.es.enc.enemies.length, up = risesAs(a, was, r.into, "steps_out");

@@ -1,5 +1,5 @@
 // The Volume: loud turns, spread on the room (synthesis 5.5): P-volume's cards (A3 r1, 2026-12-17; the run's
-// results/A3/r1/p1/author-5-p-volume.md). Each card at the shape content/pool/skeleton.ts names, its numbers the
+// results/A3/r1/p1/author-5-p-volume.md). Each card's numbers are the
 // synthesis's (results/A3/r1/p0/synthesis.md 5.5, as its fixer amended them: F2's floors on Speaker Stack and Ringing
 // Ears), every one a draft number set high for tuning to come down from. The new words are ops/volume.ts's (Shake It Off's
 // `mosh`, Stage Dive's `catcher`, Speaker Stack's `stack`, Turn It Up's `loudUp`, Mic Drop's `calmAfter`); Ringing

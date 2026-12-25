@@ -333,12 +333,6 @@ const HARD: readonly CaseId[] = actTwoCasesOf("hard");
 /** Each Hard room's flag, set when it is walked past (content/map.ts `PLAN.passed`). Its thing climbs to the front gate (story 6.2; Act 3's). */
 const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.fromEntries(HARD.map((c) => [c, flagId(`${c}_loose`)]));
 
-/** For act three's gate: each Hard room's flag and the thing it lets loose ahead (story 6.2). */
-export const ACT_TWO_LOOSE: readonly { readonly flag: FlagId; readonly thing: EnemyId }[] = ACT_TWO_PIECES.filter((p) => p.kind === "hard").map((p) => ({
-  flag: LOOSE[pieceCaseId(p)]!,
-  thing: foeId(p.things[0]),
-}));
-
 /**
  * The flags' words: the player reads `meaning` and `name` (core observe.ts), so each Hard room's names the thing his plan
  * showed on its stop (`marks`), as act one's do (ask T5-walked-hard). Ruth's are the graphics lane's fixture's
@@ -480,13 +474,3 @@ export const ACT_TWO: {
   pieces: ACT_TWO_PIECES,
 };
 
-/** For the art plan: every thing and person the act shows, with the rooms it is in. */
-export const ACT_TWO_CAST: readonly { readonly id: string; readonly name: string; readonly kind: "thing" | "person"; readonly rooms: readonly string[] }[] = [
-  ...[...new Set(ACT_TWO_PIECES.flatMap((p) => [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])]))].map((k) => ({
-    id: foeId(k) as string,
-    name: foeName(k),
-    kind: "thing" as const,
-    rooms: ACT_TWO_PIECES.filter((p) => [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])].includes(k)).map((p) => sceneOf(p.scene).title),
-  })),
-  ...PEOPLE.map((p) => ({ id: p.id as string, name: p.name, kind: "person" as const, rooms: ACT_TWO_PIECES.filter((x) => (x.people ?? []).some((y) => y.who === p.id)).map((x) => sceneOf(x.scene).title) })),
-];

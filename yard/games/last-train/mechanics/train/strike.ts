@@ -137,7 +137,7 @@ export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number, only = f
   }
   if (own?.pricks !== undefined && !ctx.port.over()) {
     ctx.port.emit("prick", own.pricks, { foe });
-    ctx.port.loseHp(own.pricks, foe);
+    ctx.port.loseHp(own.pricks, { foe });
   }
   return took;
 }

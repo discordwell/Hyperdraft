@@ -50,7 +50,7 @@ export function aflame(ends: number | undefined, activates: number, goesOut = fa
   if (ends === undefined) return "";
   const when = ends <= 1 ? "as this turn ends" : ends === 2 ? "as your next turn ends" : `${numberWord(ends - 1)} turns from now`;
   const then = goesOut ? `its fire goes out ${when}` : `${activates > 0 ? "" : "it "}burns up ${when}`;
-  return ` Alight: ${activates > 0 ? `it activates ${times(activates)}, and ` : ""}${then}.`;
+  return ` Alight: ${activates > 0 ? `it activates ${times(activates)} in each pass, and ` : ""}${then}.`;
 }
 
 /** What a card does by being in the deck, in a sentence, or nothing. */

@@ -23,6 +23,7 @@ import type { TrainCount } from "../mechanics/train/carriages.ts";
 import type { NeedSign } from "../mechanics/train/needs.ts";
 import { TrainBar, bible, nameOfStop } from "./chart.tsx";
 import { offerOf, useComes } from "./going.ts";
+import { healsAfterFight } from "./hard.ts";
 import { CutTitle, Say } from "./kit.tsx";
 import { landLay } from "./land.tsx";
 import { NearCar, RISES, WARE, placed } from "./near.tsx";
@@ -245,7 +246,7 @@ function Healed(props: { readonly won: Won; readonly o: Observation; readonly l:
   const { x, y, h, px } = props.l;
   const { run } = props.o;
   const own = (props.won.pays ?? []).filter((p) => p.heal > 0).map((p) => ` ${p.name} heals ${p.heal} more.`).join("");
-  const tip = useTip({ title: `Healed ${heal}`, line: `Daisy heals ${game.content.economy.healAfterCase[run.difficulty]} after each fight, up to her full health.${own}` });
+  const tip = useTip({ title: `Healed ${heal}`, line: `${healsAfterFight(game.content.economy, run.difficulty)}, up to her full health.${own}` });
   const strap: CSSProperties = { position: "absolute", bottom: "100%", width: h * 0.14, height: h * 0.44, background: "var(--game-ink-steel)", border: `${props.phone ? 1 : 2}px solid ${DEEP}`, boxSizing: "border-box" };
   return (
     <span {...tip} data-page-head="" data-paid="health" role="img" aria-label={`Healed ${heal}`} style={{ position: "absolute", left: x, top: y, display: "inline-flex", alignItems: "center", ...(props.phone ? aFinger(h) : {}) }}>

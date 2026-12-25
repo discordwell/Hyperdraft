@@ -362,7 +362,7 @@ export const signOfRule = (id: string): string => ((of) => (of in glyphs ? of : 
 /** What she counts at the foot of the page. */
 export const COUNTERS = {
   energy: { title: "Energy", line: "Pays for the cards you play this turn." },
-  draw: { title: "Draw pile", line: "Cards still to draw." },
+  draw: { title: "Draw pile", line: `Cards still to draw. Your hand holds ${game.content.economy.handCap} at most.` },
   discard: { title: "Discard pile", line: "Played and spent cards." },
 } as const;
 

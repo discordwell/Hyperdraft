@@ -15,6 +15,7 @@ import { tmpTest } from "./packages/tmp/src/vitest.ts";
 // A test that plays runs carries its own timeout; the tiers' defaults are long so that a loaded machine slows a test
 // and never fails it (a worker shared by a dozen builders takes six times as long as an idle one). Which file goes where is read from the files themselves, so a new file needs no line here.
 const YARD = fileURLToPath(new URL(".", import.meta.url));
+const SHELL = join(YARD, "packages/shell/node_modules");
 const GAMEPLAY = ["core", "mechanics", "content-noir", "content-plant", "content-probe", "protocol", "sim", "discover", "players", "wiki", "lint", "lookback", "lock", "tmp", "run", "count"];
 const FAST = [...GAMEPLAY.map((p) => `packages/${p}/test/**/*.test.ts`), "games/*/test/**/*.test.ts", "loops/*.test.ts"];
 const read = (f: string): string => readFileSync(join(YARD, f), "utf8");
@@ -42,6 +43,8 @@ export default defineConfig({
     tags: [{ name: "sweep", description: "a check over the whole content or many runs, whose file holds its fast sample: pnpm game:soak runs it, pnpm game skips it" }],
     projects: [
       {
+        // A game's proof may draw its page (games/beast/test/helpers/page.ts). React comes from the shell's package: pnpm hoists nothing to yard/node_modules.
+        resolve: { alias: [{ find: /^three$/, replacement: `${SHELL}/three/build/three.module.js` }, { find: /^(react|react-dom|three)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
         test: {
           name: "game",
           include: FAST,
