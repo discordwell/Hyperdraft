@@ -121,3 +121,18 @@ it("a trial fight the game breaks off says nothing of a card, and the run goes o
   const [obs, model] = [observe(faulty, s), publicModel(faulty, s)];
   expect(trials.decide(obs, model).key).toBe(own.decide(obs, model).key);
 });
+
+// 25 December 2026, Last Train: who stands at a stop of the road is worked out from the run's seed. A sample has a seed of its
+// own, so there somebody else stood at the stop, and the run ended when the offer on the page was tried ahead in it.
+it("what a stop offers by the seed is offered in every sample, and the days after it still differ", () => {
+  const offers = ["on", ...["lamplighter", "lookout", "stoker", "cook", "guard"].map((x) => `take-${x}`)];
+  const stands = (run: GameState["run"]) => offers[1 + (run.seed % 5)]!;
+  const road = { id: "road", role: "risk", secondWay: false, writes: ["road"], tuning: {}, rules: [], check: () => [], init: () => ({}), hooks: {}, run: { init: () => ({}), close: () => ({}) }, hub: { menu: (_g: Game, run: GameState["run"]) => ["on", stands(run)].map((payload) => ({ payload, name: payload, price: "" })), apply: () => ({}) } } as unknown as Mechanic;
+  const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: cairn, risk: road } } };
+  const s = between(game);
+  const taken = observe(game, s).legal.flatMap(({ action }) => (action.t === "mech" && action.id === ("road" as MechanicId) ? [action] : []));
+  expect(taken).toHaveLength(2);
+  const p = { ...LOOKAHEAD_DEFAULTS, samples: 8, horizon: 0, boss: false };
+  expect(optionValues(game, publicModel(game, s), taken, rolloutBot(game, BOT_DEFAULTS, p), p).map((v) => v.values.length)).toEqual([8, 8]);
+  expect(new Set(Array.from({ length: 8 }, (_, k) => publicModel(game, s).sample(k).run.seed)).size).toBeGreaterThan(4);
+});
