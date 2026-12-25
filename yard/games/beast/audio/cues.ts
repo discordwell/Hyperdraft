@@ -70,7 +70,7 @@ export const SOUNDS = [
   // SCP-939: its ears going round for him, it going down and off the floor, and all four feet back on it
   "hunts.listens", "hunts.leaps", "hunts.lands",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.knocks", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "room.left", "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
+  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "door.latch", "gate.knocks", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "room.left", "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "wedge.kicked", "coat.opens", "coat.reached", "lock.clinks",
@@ -368,7 +368,7 @@ export const FIRE_LANDS = 270;
  */
 export function fireThrown(big: number, feeds: boolean): readonly (SoundAsk & { readonly sound: BeastSound })[] {
   const goes = setsOut("fire.throws", big), lands = FIRE_LEAD + (feeds ? FIRE_FEEDS : 0);
-  return [{ sound: "coat.opens", rate: goes.rate!, gain: goes.gain! - 2 }, { ...goes, after: Math.max(0, Math.round(lands - FIRE_LANDS / goes.rate!)) }];
+  return [{ sound: "door.latch", rate: goes.rate!, gain: goes.gain! - 2 }, { ...goes, after: Math.max(0, Math.round(lands - FIRE_LANDS / goes.rate!)) }];
 }
 
 /**
@@ -408,7 +408,7 @@ export const BOSS_LUNGES: Readonly<Record<string, SoundAsk & { readonly sound: B
   [`${PREFIX}scp_2006`]: { sound: "comes.rug", rate: 1.45, gain: -1.5 },
   [`${PREFIX}a2_director`]: { sound: "comes.person", rate: 1.8, gain: -3 },
   [`${PREFIX}a2_scp_3199`]: { sound: "lens.knock", rate: 2, gain: 4 },
-  ...Object.fromEntries(["one", "two", "chains"].map((form) => [`${PREFIX}a3_gate_${form}`, { sound: "coat.opens", rate: 1, gain: -3.5 }] as const)),
+  ...Object.fromEntries(["one", "two", "chains"].map((form) => [`${PREFIX}a3_gate_${form}`, { sound: "door.latch", rate: 1, gain: -1.5 }] as const)),
 };
 /** The setting out for a blow, whoever's: the heavier the blow to come (`force`, client/beats.tsx `blowForce`), the lower and louder. */
 export const setsOut = (sound: BeastSound, force: number): SoundAsk & { readonly sound: BeastSound } => ({ sound, rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) });

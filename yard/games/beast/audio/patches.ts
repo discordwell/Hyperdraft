@@ -792,13 +792,15 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.chain(s.noise(0.24, 0.8), s.filter("lowpass", 1950, 0.7, { to: 700, at: 0.24, until: 1 }), s.swell(0.24, 0.16, 0.16, 0.44, 0.95));
     s.grains({ at: 0.55, span: 0.44, count: 18, dur: [0.01, 0.03], freq: [300, 900], q: 1.2, db: [-20, -10], accel: 0.8 });
   }, 1),
-  // O5's two cameras run down over her shoulders, one after the other, and knock on their stops.
-  "fall.cameras": fx(720, -5, (s) => {
+  // O5's two cameras run down over her shoulders, one after the other, and knock on their stops; the
+  // glass of a lens rings on the bars, once and once more.
+  "fall.cameras": fx(1000, -5, (s) => {
     for (const [at, f] of [[0, 620], [0.16, 510]] as const) {
       const o = s.osc("sawtooth", s.vary(f, 0.02), at, 0.42, f * 0.2);
       s.chain(o, s.filter("bandpass", f * 2.6, 1.4, { to: f * 0.7, at, until: at + 0.42 }), s.swell(at, 0.012, 0.24, 0.15, 0.8));
       latch(s, at + 0.4, 0.8);
     }
+    for (const [at, peak] of [[0.27, 0.8], [0.72, 0.45]] as const) s.modal(at, [{ f: s.vary(1720, 0.03), decay: 0.2, amp: peak }, { f: s.vary(2790, 0.03), decay: 0.14, amp: peak * 0.6 }, { f: s.vary(4300, 0.03), decay: 0.07, amp: peak * 0.3 }]);
   }, 1),
   // SCP-1471 is only there while he films (client/filming.tsx): the button of his camera let go, and its little motor runs down
   // to nothing; then the motor comes up to speed, and the button is pressed home.
@@ -1032,11 +1034,11 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.chain(o, s.filter("lowpass", 700, 1), s.swell(0.02, 0.05, 0.4, 0.1, 0.8));
     bell(s, 0.1, 3520, 0.3, 0.3);
   }, 1),
-  // Doorstop: the wedge is kicked in under the door, and the door stops on it.
-  "wedge.kicked": fx(420, -6, (s) => {
-    scrape(s, 0, 0.12, 900, 420, 0.7);
-    thump(s, 0.11, 170, 0.07, 1);
-    s.modal(0.13, [{ f: s.vary(310, 0.03), decay: 0.08, amp: 0.7 }, { f: 770, decay: 0.04, amp: 0.35 }]);
+  // Doorstop: the rubber wedge squeaks in under the door, twice, and the door knocks on it.
+  "wedge.kicked": fx(360, -6, (s) => {
+    for (const [at, f, peak] of [[0, 760, 0.8], [0.075, 980, 0.6]] as const) s.tone({ type: "triangle", freq: s.vary(f, 0.04), to: f * 1.55, at, dur: 0.06, attack: 0.006, peak });
+    s.burst({ at: 0.15, dur: 0.02, type: "bandpass", freq: 2100, q: 1.2, attack: 0.0005, peak: 0.9 });
+    s.modal(0.15, [{ f: s.vary(310, 0.03), decay: 0.07, amp: 0.7 }, { f: 1270, decay: 0.03, amp: 0.4 }]);
   }, 1),
 
   // A door opens in the Doorman's coat, a long way in: its latch, and the light behind it humming up.
@@ -1052,6 +1054,13 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0.04, dur: 0.2, type: "bandpass", freq: 520, to: 340, q: 2.4, attack: 0.05, peak: 0.35 });
     thump(s, 0.24, 84, 0.24, 0.9);
     s.modal(0.24, [{ f: s.vary(168, 0.03), decay: 0.22, amp: 0.8 }, { f: 412, decay: 0.09, amp: 0.3 }]);
+  }, 1),
+
+  // The latch of the Doorman's own door, as he strikes with it.
+  "door.latch": fx(200, -9, (s) => {
+    latch(s, 0, 1);
+    steel(s, 0.03, s.vary(1320, 0.03), 0.06, 0.4);
+    thump(s, 0.05, 190, 0.05, 0.5);
   }, 1),
 
   // One lock of the chains, thrown: a small clink, and it settles.
