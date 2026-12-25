@@ -41,12 +41,12 @@ import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { domLocate } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
 import { kindsOf } from "./hunch.ts";
-import { badHandWhy, firstOf, lostWhy, poolWords, receiptRows, wasteWhy } from "./plan.ts";
+import { badHandWhy, closeCosts, firstOf, heartOf, lostWhy, poolWords, receiptRows, wasteWhy } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
 import type { Spot } from "./places.ts";
 import { SLOT, nowKey, saidOf, useInHand } from "./places.ts";
 import { PaysNow } from "./PaysList.tsx";
-import { GoneNow, LastSwings, goneNow } from "./Says.tsx";
+import { GoneNow, goneNow } from "./Says.tsx";
 import { currentModel, laidCards, slotsShown } from "./model.ts";
 import { at } from "./place.ts";
 import { slideIn } from "./slide.ts";
@@ -66,21 +66,34 @@ const KINDS: readonly SymId[] = ["boot", "lens", "lips", "key", "book"];
  * END TURN's face: skin A's ruled box prints the label alone; skin B paints its pennant behind the label (owner
  * 2026-12-03: "I like the more stylised End Turn banner and 3/3"; encounter/pulp.tsx).
  */
-function EndFace(props: { readonly label: string; readonly state: PennantState; readonly w: number; readonly h: number; readonly prompt: boolean }) {
+function EndFace(props: { readonly label: string; readonly costs?: ReturnType<typeof closeCosts>; readonly state: PennantState; readonly w: number; readonly h: number; readonly prompt: boolean }) {
+  const { costs = null } = props;
   const words = props.prompt ? { "data-words": "prompt" } : {};
   if (skin.parts.endTurn !== "pennant") return <span {...words}>{props.label}</span>;
   return (
     <>
       <PennantArt w={props.w} h={props.h} state={props.state} />
       {/* The armed "THIS KILLS YOU. PRESS AGAIN" stands in two lines, as large as END TURN did. */}
-      <span className="pennant-label" data-long={props.label.length > 16 ? "true" : props.label.length > 10 ? "mid" : undefined} {...words}>
+      <span className="pennant-label" data-long={props.label.length > 16 ? "true" : props.label.length > 10 ? "mid" : undefined} data-costs={costs === null ? undefined : costs.loss} {...words}>
         {props.label}
+        {costs !== null && (
+          <span className="pennant-costs">
+            <Sym name="fist" size={16} />
+            {costsSaid(costs)}
+          </span>
+        )}
       </span>
       <span className="keycap letter" aria-hidden="true" style={{ position: "absolute", right: 6, top: -4 }}>
         E
       </span>
     </>
   );
+}
+
+/** What closing the case costs him, short: his health, his gold, and a question mark for what he cannot see. */
+function costsSaid({ loss, gold, unknown }: NonNullable<ReturnType<typeof closeCosts>>): string {
+  const all = [...(loss > 0 ? [`−${loss}`] : []), ...(gold > 0 ? [`−$${gold}`] : []), ...(unknown.length > 0 ? ["?"] : [])];
+  return all.length === 0 ? "0" : all.join(" ");
 }
 
 /** END TURN on its cloth: how the turn ends is read first at the right end. */
@@ -409,6 +422,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // A card that closes a spend slot for the turn (Switcheroo at 1 energy) shows the slot it closes; a drink closes none.
   const cracked = after !== null && after.spendLimit < limit ? limit - after.spendLimit : 0;
   const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes || f?.closesThen === true ? "CLOSE THE CASE" : "END TURN";
+  // The lesson says that nobody gets to swing once the case closes: where somebody still does, the button itself has what it
+  // costs. Regression (a first player by thumb, 2026-12-25): his bar said −25, the button CLOSE THE CASE, and he believed the button.
+  const costs = f === null || armed ? null : closeCosts(f, heartOf(f, enc, m.enemyName));
   const pennant = skin.parts.endTurn === "pennant";
   const legal = key !== null && store.isLegal(key);
   const spending = spent.length + enc.bothSpends.length > 0;
@@ -449,7 +465,6 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const rows = useRowsFit(layout.phone !== true);
   const rule = (
     <>
-      <LastSwings m={m} plan={f} />
       {layout.phone !== true && <GoneNow m={m} closes={closes} />}
       <PaysNow m={m} reduced={reduced} />
     </>
@@ -591,7 +606,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             onClick={() => pressEndTurn(store, snap)}
             style={{ flex: 1, fontSize: END_FS }}
           >
-            <EndFace label={label} state={guard === "kills" ? "armed" : "ready"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
+            <EndFace label={label} costs={costs} state={guard === "kills" ? "armed" : "ready"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
           </button>
         ) : asking ? (
           // Both buttons take the row's height, so the pennant's label stands in the middle of its cloth. Regression
@@ -608,7 +623,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           <ActionButton actionKey={key} tip={said} danger={armed} className={pennant ? "pennant" : undefined} moveOn="end-turn" style={{ flex: 1, fontSize: END_FS, borderWidth: "var(--stroke)" }}>
             {/* A choice pending keeps the ready cloth: the turn goes on after the choice (the owner's first game,
                 2026-12-06: the slate "off" cloth under the scry tray read as the turn being over). */}
-            <EndFace label={label} state={armed ? "armed" : legal || pending ? "ready" : "off"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
+            <EndFace label={label} costs={costs} state={armed ? "armed" : legal || pending ? "ready" : "off"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
           </ActionButton>
         )}
         {pending && <EndTurnWaits />}
