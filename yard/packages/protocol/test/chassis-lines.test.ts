@@ -364,7 +364,7 @@ describe("the lead board's days ahead and its harder lead, in the game's words (
     expect(said).toContain("  Ahead: day 5, The Docks; day 9, The Ragman (the act's boss).");
     expect(said).toContain("  The act ends with The Ragman's Den, with The Ragman. On day 5: The Docks.");
     expect(said).toContain("  The Quiet Yard (harder)");
-    expect(said).toContain("  Big Sal (elite)");
+    expect(said).toContain("  Big Sal (hard case)");
     const plain = renderObservation(board({ ahead: undefined, harderMark: undefined } as unknown as Partial<Words>));
     expect(plain).not.toContain("Ahead:");
     expect(plain).not.toContain("(harder)");
