@@ -12,7 +12,7 @@ On a rented machine of 8 cores that others used too, before at `d4b6292e13` (loa
 | part | | files | tests as run | lines | minutes |
 |---|---|---|---|---|---|
 | the page (`client/test`) | before | 131 | 1,635 | 23,294 | 23.4 |
-| | after | 60 | 418 | 4,994 | 1.3 |
+| | after | 60 | 418 | 4,994 | 1.8 |
 | the rules (`test`) | before | 88 | 1,815 | 21,868 | 5.3 |
 | | after | 30 | 385 | 1,886 | 1.1 |
 | the sweeps, run by themselves | before | 1 more | 34 | in the above | 15.4 |
@@ -21,7 +21,7 @@ On a rented machine of 8 cores that others used too, before at `d4b6292e13` (loa
 
 Of the page's tests 97 are `c/planted`'s, which ask the page for what thirty of the rules' old files asked their insides. Nothing is red.
 
-The page's minutes are six files at a time; two at a time take two minutes, and six on a machine that others keep busy up to three. They are few
+The page's minutes are six files at a time, on a machine with nothing else on it; a quicker one took 1.3, one that others kept busy 3. They are few
 because the pages the client scripts, half a minute's work, are made once for a whole run (`client/test/page.tsx` `scripted`), and because the files
 share a worker (`client/vitest.config.ts`): a test leaves nothing behind it, and one that mocks a module or loads one anew has a worker of its own.
 
