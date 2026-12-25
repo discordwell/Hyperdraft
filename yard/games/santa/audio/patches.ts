@@ -71,8 +71,8 @@ const ice = (s: Synth, at: number, peak = 1): void => {
 
 export const PATCHES = {
   // The limit. One of ten lights goes out: a filament, and its note, shorter than one wants. It comes on: the same note, open. Drawn as the fourth of them.
-  "light.off": fx(420, -5, (s) => { note(s, "celesta", 72, 0, 0.8, 0.1); s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(3400, 0.08), q: 1.2, attack: 0.0005, peak: 0.35 }); s.tone({ type: "sine", freq: 523.25, to: 470, at: 0.09, dur: 0.14, peak: 0.16, attack: 0.01 }); }),
-  "light.on": fx(900, -6, (s) => { note(s, "box", 72, 0, 0.75, 0.5, 0.12); note(s, "celesta", 84, 0.004, 0.25, 0.3, 0.1); s.burst({ at: 0, dur: 0.006, type: "highpass", freq: 3000, attack: 0.0004, peak: 0.2 }); }, 2),
+  "light.off": fx(420, -9, (s) => { note(s, "celesta", 72, 0, 0.8, 0.1); s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(3400, 0.08), q: 1.2, attack: 0.0005, peak: 0.35 }); s.tone({ type: "sine", freq: 523.25, to: 470, at: 0.09, dur: 0.14, peak: 0.16, attack: 0.01 }); }),
+  "light.on": fx(900, -8, (s) => { note(s, "box", 72, 0, 0.75, 0.5, 0.12); note(s, "celesta", 84, 0.004, 0.25, 0.3, 0.1); s.burst({ at: 0, dur: 0.006, type: "highpass", freq: 3000, attack: 0.0004, peak: 0.2 }); }, 2),
   // A parcel taken out of the sack, and put back; the big red button, down and up again; and the paper, all of it.
   "parcel.up": fx(330, -8, (s) => { paper(s, 0, 0.16, 16, 2, 3600); thump(s, 0.1, 150, 96, 0.09, 0.3); }),
   "parcel.back": fx(260, -11, (s) => { thump(s, 0, 128, 84, 0.1, 0.4); paper(s, 0.02, 0.1, 9, 0, 3000); }),
@@ -90,7 +90,7 @@ export const PATCHES = {
   "card.lift": fx(110, -16, (s) => s.burst({ at: 0, dur: 0.07, type: "bandpass", freq: s.vary(2600, 0.08), to: 3700, q: 1, attack: 0.02 })),
   "card.back": fx(110, -18, (s) => s.burst({ at: 0, dur: 0.08, type: "bandpass", freq: s.vary(2000, 0.08), to: 1200, q: 1, attack: 0.02 })),
   "card.draw": fx(150, -10, (s) => { s.burst({ at: 0, dur: 0.09, type: "bandpass", freq: s.vary(3100, 0.07), to: 1500, q: 1.1, attack: 0.02 }); s.tone({ type: "sine", freq: 210, to: 160, at: 0.07, dur: 0.04, peak: 0.25, attack: 0.002 }); }),
-  "card.play": fx(190, -6, (s) => { s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: s.vary(3600, 0.07), to: 5200, q: 1.3, attack: 0.012, peak: 0.6 }); s.burst({ at: 0.05, dur: 0.03, type: "bandpass", freq: s.vary(1500, 0.06), q: 0.9, attack: 0.0008, peak: 0.9 }); s.tone({ type: "sine", freq: s.vary(172, 0.04), to: 120, at: 0.05, dur: 0.07, peak: 0.6, attack: 0.001 }); }),
+  "card.play": fx(190, -7, (s) => { s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: s.vary(3600, 0.07), to: 5200, q: 1.3, attack: 0.012, peak: 0.6 }); s.burst({ at: 0.05, dur: 0.03, type: "bandpass", freq: s.vary(1500, 0.06), q: 0.9, attack: 0.0008, peak: 0.9 }); s.tone({ type: "sine", freq: s.vary(172, 0.04), to: 120, at: 0.05, dur: 0.07, peak: 0.6, attack: 0.001 }); }),
   "card.away": fx(150, -14, (s) => s.burst({ at: 0, dur: 0.11, type: "bandpass", freq: s.vary(1700, 0.08), to: 900, q: 0.9, attack: 0.03 })),
   over: fx(50, -25, (s) => s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(1900, 0.06), q: 1.4, attack: 0.001 })),
   press: fx(100, -13, (s) => { wood(s, 0, 420, 0.7, 0.045); s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: 2600, q: 1, attack: 0.0005, peak: 0.4 }); }),
@@ -100,7 +100,7 @@ export const PATCHES = {
 
   // What he does. He is heavy and careful, and what he swings is a sack.
   "he.hits": fx(260, 0, (s) => { thump(s, 0, 142, 58, 0.14, 0.8); s.burst({ at: 0, dur: 0.075, type: "bandpass", freq: s.vary(980, 0.08), q: 0.5, attack: 0.001, peak: 1.5 }); }),
-  "door.shuts": fx(330, -5, (s) => { wood(s, 0, 168, 1, 0.11); thump(s, 0, 104, 66, 0.12, 0.45); s.modal(0.075, [{ f: s.vary(1240, 0.04), decay: 0.04, amp: 0.5 }, { f: 2210, decay: 0.022, amp: 0.35 }]); }),
+  "door.shuts": fx(330, -3, (s) => { wood(s, 0, 168, 1, 0.11); thump(s, 0, 104, 66, 0.12, 0.45); s.modal(0.075, [{ f: s.vary(1240, 0.04), decay: 0.04, amp: 0.5 }, { f: 2210, decay: 0.022, amp: 0.35 }]); }),
   "door.holds": fx(380, -2, (s) => { wood(s, 0, 138, 1.2, 0.13); thump(s, 0, 98, 52, 0.15, 0.7); s.grains({ at: 0.03, span: 0.18, count: 7, dur: [0.006, 0.014], freq: [1100, 2500], q: 5, db: [-14, -6], accel: 0.8 }); creak(s, 0.1, 0.16, 420, 300, 5, 0.45); }),
   cold: fx(620, -8, (s) => cold(s, 0, s.vary(0.5, 0.08), 1)),
   "night.back": fx(700, -8, (s) => { for (let i = 0; i < 9; i++) note(s, i % 2 === 0 ? "tick" : "tock", 55 + i, i * 0.052, 0.5); note(s, "spring", 74, 0.46, 0.3, 0.14); }, 1),
