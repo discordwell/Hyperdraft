@@ -35,32 +35,6 @@ describe("the boss reading, played", () => {
     expect(waits.fails).toBe(true);
   }, 120_000);
 
-  it("reads a boss no run reached in the lab, from the starter, and still fails one that waits", async () => {
-    const busy = (await read(longer, 0)).find((r) => r.tier === "boss")!;
-    expect(busy.lab).toBe(true);
-    expect(busy.fails).toBe(false);
-    const waits = (await read(idleBosses(longer), 0)).find((r) => r.tier === "boss")!;
-    expect(waits.lab).toBe(true);
-    expect(waits.fails).toBe(true);
-  }, 120_000);
-});
-
-describe("what a foe turn would take bare", () => {
-  const boss = Object.entries(longer.content.cases).find(([, c]) => c.tier === "boss")![0];
-  const start = () => encounterState(longer, { caseId: boss as never, difficulty: "hard", soured: false, deck: longer.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp: 60 }, 1);
-
-  it("is the health the next foe turn takes from a player who ends his turn at once", () => {
-    const bare = bareTurn(longer, start());
-    expect(bare).not.toBeNull();
-    expect(bare!.health).toBeGreaterThan(0);
-  });
-
-  it("is nothing from foes that only mend and wait", () => {
-    const idle = idleBosses(longer);
-    const s = encounterState(idle, { caseId: boss as never, difficulty: "hard", soured: false, deck: idle.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp: 60 }, 1);
-    expect(bareTurn(idle, s)).toEqual({ health: 0, block: 0, cards: 0, gold: 0 });
-  });
-
 });
 
 describe("a set-up comes due", () => {

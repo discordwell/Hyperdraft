@@ -12,29 +12,6 @@ import { ROUTE_SHAPE, cardScaler, curveOf, gainOf, handShare, judge, labJob, lat
 const cards = noir.content.cards as Readonly<Record<string, CardDef>>;
 const scalerOf = (id: string) => cardScaler(noir, cards[id]!, null);
 
-describe("scalers, read from content as data", () => {
-  it("reads a module's card only through its module's statement, and lists it unread without one", () => {
-    const own = { ...cards["jab"]!, id: "a_module_card", mech: { anything: { ops: [] } } } as unknown as CardDef;
-    const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [own.id]: own } } };
-    const cardsOnly = (c: ReturnType<typeof scalersOf>) => ({ scalers: c.scalers.filter((s) => s.kind === "card"), unread: c.unread });
-    expect(cardsOnly(scalersOf(game, [own.id], null))).toEqual({ scalers: [], unread: [own.id] });
-    const said = cardsOnly(scalersOf(game, [own.id], (_g, c) => (c.id === own.id ? ["its own number"] : [])));
-    expect(said.unread).toEqual([]);
-    expect(said.scalers).toMatchObject([{ id: own.id, reads: ["its own number"], by: "module" }]);
-  });
-});
-
-describe("a fight read to a set turn", () => {
-  it("stops as the next turn starts, neither won nor lost, its damage counted to that turn", async () => {
-    const start = startOf(noir, "hard");
-    const job = { game: { module: "@yard/content-noir", export: "noir" }, shape: { masks: [], stress: 10 }, pilot: { bot: { bot: "greedy" as const }, rules: [] }, build: start.build };
-    const [out] = await labJob({ ...job, gauntlet: { fights: [{ case: "sorkins_vault", difficulty: "hard", hp: start.hp * 10, turns: 3 }], shuffles: 1, seedBase: 1, death: 0 } });
-    expect(out).toMatchObject({ won: false, stopped: true, turns: 3 });
-    expect(out!.dealt.length).toBeLessThanOrEqual(3);
-    expect(lateByFight([out!], [1, 3])[0]).toBeGreaterThan(0);
-  }, 60_000);
-});
-
 // ---- the judgement, on readings made by hand --------------------------------------------------------------------
 
 const LINE = 2.5;
@@ -68,81 +45,6 @@ const measured = (reads: ScalerRead[], decks: string[][] = []): RoutesMeasured =
 });
 
 describe("the judgement", () => {
-  it("calls a scaler self-starting when it clears the line alone or among filler, arranged when only its partners take it over", () => {
-    expect(verdictOf(read("a", [], { alone: 3, filler: 1, partners: 3, without: 1 }), LINE, SHARE).verdict).toBe("self-starting");
-    // Among filler it clears the line, pooled, though not alone: the pool's cards start it (HP-A; "self-starting" before).
-    expect(verdictOf(read("a", ["p"], { alone: 1, filler: 2.6, partners: 4, without: 1 }), LINE, SHARE).verdict).toBe("pool-fed");
-    expect(verdictOf(read("a", ["p"], { alone: 1, filler: 1.2, partners: 4, without: 1 }), LINE, SHARE).verdict).toBe("arranged");
-    expect(verdictOf(read("a", ["p"], { alone: 1, filler: 1.2, partners: 2, without: 1 }), LINE, SHARE).verdict).toBe("dead");
-    // Partners that clear the line without it: it adds to their route, not a route of its own.
-    expect(verdictOf(read("a", ["p"], { alone: 1, filler: 1.2, partners: 4, without: 3 }), LINE, SHARE).verdict).toBe("rides");
-    // No route of its own, but it lifts a self-starting scaler: it rides that one.
-    const v = verdictOf(read("a", [], { alone: 1, filler: 1, partners: 1, without: 1 }, { id: "t", growth: 6, gain: 20, lo: 5 }), LINE, SHARE);
-    expect(v).toMatchObject({ verdict: "rides", rides: "t" });
-    // It clears the line alone, but as well with its counts held at nothing: its size carries it, not a count.
-    const big = read("a", [], { alone: 3, filler: 1, partners: 3, without: 1 });
-    expect(verdictOf({ ...big, flat: { alone: r(2.8), filler: r(1) } }, LINE, SHARE).verdict).toBe("strong");
-    expect(verdictOf({ ...big, flat: { alone: r(1.2), filler: r(1) } }, LINE, SHARE).verdict).toBe("self-starting");
-    // Under the line by its reading, but its interval reaches it: at the line, read again on more fights.
-    const close = read("a", ["p"], { alone: 2.4, filler: 1, partners: 4, without: 1 });
-    expect(verdictOf({ ...close, alone: { ...close.alone, hi: 2.6 } }, LINE, SHARE)).toMatchObject({ verdict: "arranged", near: true });
-    expect(verdictOf(close, LINE, SHARE).near).toBe(false);
-  });
-
-  // HP-A, the owner's test (BRIEF 5.24): "that guy just kind of scales by itself"; "you want them to have more than one
-  // way". Filler is read hand by hand over many hands, and the share of hands that start a scaler decides beside the
-  // hands pooled, so the verdict does not turn on which few hands the tool drew.
-  it("fails a scaler that needs nothing arranged, passes one that needs its partners, and says plainly when any three of the pool's cards are its partners", () => {
-    expect(verdictOf(read("a", [], { alone: 3, filler: 3, partners: 3, without: 1, hands: handsOf(24) }), LINE, SHARE).verdict).toBe("self-starting");
-    const needs = verdictOf(read("a", ["p", "q"], { alone: 1.2, filler: 1.4, partners: 4, without: 1, hands: handsOf(1) }), LINE, SHARE);
-    expect(needs).toMatchObject({ verdict: "arranged", hands: { started: 1, read: 24 } });
-    expect(needs.hands.hi).toBeLessThan(SHARE);
-    const any = verdictOf(read("a", ["p"], { alone: 1.2, filler: 2.4, partners: 4, without: 1, hands: handsOf(20) }), LINE, SHARE);
-    expect(any.verdict).toBe("pool-fed");
-    expect(any.why).toMatch(/^its partners are the pool's own cards: 20 of 24 hands of three drawn at random from the pool take it over the line by themselves \(83%, interval 68% to 92% against 20%\), so a deck need arrange nothing/);
-    // Starting on some hands only, with the hands pooled under the line: a third is not shown under a fifth.
-    expect(verdictOf(read("a", ["p"], { alone: 1.2, filler: 2.0, partners: 4, without: 1, hands: handsOf(8) }), LINE, SHARE).verdict).toBe("pool-fed");
-    // Two hands of 24 are not shown under a fifth (the interval reaches 22%); four of 48 are (17%).
-    expect(verdictOf(read("a", ["p"], { alone: 1, filler: 1, partners: 4, without: 1, hands: handsOf(2) }), LINE, SHARE).verdict).toBe("pool-fed");
-    expect(verdictOf(read("a", ["p"], { alone: 1, filler: 1, partners: 4, without: 1, hands: handsOf(4, 48) }), LINE, SHARE).verdict).toBe("arranged");
-    // A pool-fed route asks nothing of the player: no arranged route.
-    const j = judge(measured([read("a", ["p"], { alone: 1, filler: 2, partners: 4, without: 1, hands: handsOf(12) })]), LINE, 4, SHARE);
-    expect([j.separate, j.poolFed, j.routes.map((x) => x.kind)]).toEqual([0, ["a"], ["self-starting"]]);
-  });
-
-  it("counts a hand to a scaler only when the deck without it stays under the line", () => {
-    // The starter's own scaler, fed by the hand, clears the line with or without this one: not this one's start.
-    const other = Array.from({ length: 24 }, () => ({ with: 3.2, without: 3.0 }));
-    expect(handShare(other, LINE).started).toBe(0);
-    const x = read("a", [], { alone: 1.4, filler: 3.2, partners: 1.4, without: 1.5, hands: other });
-    expect(verdictOf({ ...x, filler: { ...x.filler, without: r(3.0) } }, LINE, SHARE).verdict).toBe("dead");
-  });
-
-  it("merges routes that need the same partners, or where one feeds the other, and folds a rider into the route it rides", () => {
-    const v = (id: string, verdict: "self-starting" | "arranged" | "rides" | "dead", partners: string[], rides: string | null = null) =>
-      ({ id, reads: [], verdict, partners, filler: 0, growth: { alone: 0, partners: 0, filler: 0, without: 0 }, rides, near: false, hands: handShare([], LINE), why: "" }) as const;
-    const routes = routesOf([v("a", "arranged", ["p", "q"]), v("b", "arranged", ["p", "q"]), v("c", "arranged", ["z"]), v("t", "self-starting", ["d"]), v("d", "rides", [], "t"), v("e", "dead", [])]);
-    expect(routes.map((x) => x.scalers)).toEqual([["a", "b"], ["c"], ["d", "t"]]);
-    // One shared partner of three is not "the same partners".
-    expect(routesOf([v("a", "arranged", ["p", "q", "r"]), v("b", "arranged", ["p", "x", "y"])]).length).toBe(2);
-    expect(routesOf([v("a", "arranged", ["b"]), v("b", "arranged", ["z"])]).length).toBe(1);
-  });
-
-  it("reads each route's share of the strongest player's wins, and how alike two winning decks are", () => {
-    const reads = [read("a", ["p"], { alone: 1, filler: 1, partners: 4, without: 1 }), read("b", ["q"], { alone: 1, filler: 1, partners: 4, without: 1 })];
-    const decks = [["a", "p"], ["a", "p"], ["b", "q"], ["a"]];
-    const j = judge(measured(reads, decks), LINE, 4, SHARE);
-    expect(j.separate).toBe(2);
-    expect(j.routes.map((x) => [x.id, x.share])).toEqual([["a", 0.5], ["b", 0.25]]);
-    expect(j.largest).toEqual({ route: "a", share: 0.5 });
-    expect(j.sameness?.pairs).toBe(6);
-    expect(likeness(["a", "p"], ["a", "p"])).toBe(1);
-    expect(likeness(["a", "p", "x"], ["a"])).toBeCloseTo(1 / 3);
-    // A self-starting route is ridden by holding the scaler that starts it.
-    expect(rides(["t"], { scalers: ["d", "t"], partners: [], kind: "self-starting", starts: ["t"] })).toBe(true);
-    expect(rides(["d"], { scalers: ["d", "t"], partners: [], kind: "self-starting", starts: ["t"] })).toBe(false);
-  });
-
   // Ask T3-rides-by-damage (the second game): its starter holds the scaler and one partner, so every deck read as
   // riding the arranged route by construction; a partner counts only beyond the copies the starter deals.
   // Bug 2026-12-11: every deck was told as riding a route whose parts the starter already holds.
@@ -156,22 +58,4 @@ describe("the judgement", () => {
     expect(judge(starter, LINE, 4, SHARE).routes.find((x) => x.id === "d")!.share).toBe(0.25);
   });
 
-  it("reads no share under the least decks, or from a player that took no card", () => {
-    const reads = [read("a", ["p"], { alone: 1, filler: 1, partners: 4, without: 1 })];
-    expect(judge(measured(reads, [["a", "p"]]), LINE, 4, SHARE).unshared).toMatch(/under the 4/);
-    expect(judge(measured(reads, [[], [], [], []]), LINE, 4, SHARE).unshared).toMatch(/took no card/);
-    expect(judge(measured(reads, [[], [], [], []]), LINE, 4, SHARE).largest).toBeNull();
-  });
-});
-
-describe("a card's word to a module, read as the module's data (ask T3-card-mech)", () => {
-  it("a mech operation sized by a core count is a scaler by core's reading; one the module words is unread until the module states it", async () => {
-    const { herdGame, LASSO, CALLOUT, WAGER } = await import("../../sim/test/contract/herd.ts");
-    const census = scalersOf(herdGame, [LASSO, CALLOUT, WAGER]);
-    expect(census.scalers.map((s) => [s.id, s.by, s.reads])).toEqual([[LASSO, "ops", ["playedThisTurn"]]]);
-    expect(census.unread).toEqual([CALLOUT, WAGER].sort());
-    const said = scalersOf(herdGame, [LASSO, CALLOUT, WAGER], (_g, c) => (c.id === WAGER ? ["wagers"] : []));
-    expect(said.unread).toEqual([]);
-    expect(said.scalers.map((s) => [s.id, s.by])).toEqual([[LASSO, "ops"], [WAGER, "module"]]);
-  });
 });

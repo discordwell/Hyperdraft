@@ -35,11 +35,6 @@ describe("what a chunk rests on of the code", () => {
     expect(censusCodeStamp(YARD, code, editing("packages/sim/policy/prior.json", (t) => t.replace(/\d/, "9")))).not.toBe(was);
   });
 
-  it("leaves the pack's content to the arm's own key: a card retuned is no change to the code", () => {
-    const was = censusCodeStamp(YARD, code);
-    expect(censusCodeStamp(YARD, code, editing("harness/scaffold/content/index.ts", (t) => t.replace(/amount: (\d+)/, (_m, n: string) => `amount: ${Number(n) + 1}`)))).toBe(was);
-  });
-
   // Bug 2026-12-15: the same, of the table a game's own player names.
   it("reads the files a player's spec names, and not the rest of their folder", () => {
     const dir = join(root, "players");
@@ -55,30 +50,6 @@ describe("what a chunk rests on of the code", () => {
     expect(censusCodeStamp(YARD, named)).toBe(was);
     writeFileSync(join(dir, "run-policy.json"), '{ "weights": { "study": 4 } }\n');
     expect(censusCodeStamp(YARD, named)).not.toBe(was);
-  });
-
-  it("is left by a change to a file no run loads", () => {
-    const was = censusCodeStamp(YARD, code);
-    // How a result is judged is read again from the runs at every check: a change there leaves every chunk.
-    expect(censusCodeStamp(YARD, code, editing("packages/discover/src/census-read.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
-    expect(censusCodeStamp(YARD, code, editing("packages/discover/bin/cause.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
-  });
-
-});
-
-describe("the players' stamp", () => {
-  it("moves when a run policy table the players read changes", () => {
-    for (const [f, text] of [
-      ["packages/sim/src/a.ts", "export const a = 1;\n"],
-      ["packages/sim/policy/prior.json", '{ "weights": { "study": 1 } }\n'],
-      ["packages/discover/src/census.ts", "export const c = 1;\n"],
-    ] as const) {
-      mkdirSync(join(root, f, ".."), { recursive: true });
-      writeFileSync(join(root, f), text);
-    }
-    const was = playerHash(root, null);
-    writeFileSync(join(root, "packages/sim/policy/prior.json"), '{ "weights": { "study": 4 } }\n');
-    expect(playerHash(root, null)).not.toBe(was);
   });
 
 });

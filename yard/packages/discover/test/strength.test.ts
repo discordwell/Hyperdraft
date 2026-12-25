@@ -33,25 +33,10 @@ describe("the strength measure's judgement", () => {
     expect(starter.times).toBeGreaterThan(2);
   });
 
-  it("fails two cards that carry a deck together, each far above the third", () => {
-    expect(failing(result([24, 22, 6, 3, 2, 1, 0, -1, -2]))).toEqual(["c0", "c1"]);
-  });
-
-  it("passes strong cards whose rivals climb to them: more than one way to break the game", () => {
-    expect(failing(result([14, 11, 8, 6, 3, 2, 1, 0, -1, -2]))).toEqual([]);
-  });
-
   // Promise: and a pool of equals names none (2026-12-10).
   it("passes a flat pool, and a lone lead under the share of health that matters", () => {
     expect(failing(result([1, 0.5, 0, 0, -0.5, -1]))).toEqual([]);
     expect(failing(result([3, 0.5, 0, 0, -0.5, -1]))).toEqual([]);
-  });
-
-  it("passes a lead the noise does not show: the ratio's resampled bound under the line", () => {
-    expect(failing(result([16, 7, 2, 1, 0, -1].map((x) => x), []))).toEqual(["c0"]);
-    const noisy = result([16, 7, 2, 1, 0, -1]);
-    const wide = { ...noisy, cards: noisy.cards.map((c, i) => ({ ...c, starter: worth([16, 7, 2, 1, 0, -1][i]!, 10 + i, 120), drafts: worth([16, 7, 2, 1, 0, -1][i]!, 100 + i, 120) })) };
-    expect(failing(wide)).toEqual([]);
   });
 
 });

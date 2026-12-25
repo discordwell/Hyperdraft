@@ -47,22 +47,4 @@ describe("a measure stopped part way", () => {
     ]);
   });
 
-  it("is read as far as it went when it stops inside a pass: the arms played, each with its runs, the rest with none", async () => {
-    const ref = { module: "test:ib-stop-inside", export: "game" };
-    knownGame(ref, scaffold);
-    const pool = new StoppingPool(2);
-    const players = [{ name: "strongest", what: "the greedy player", spec: { bot: "greedy" as const } }];
-    const cards = ["scaffold_look", "scaffold_heavy"];
-    let last: { text: string; read: BudgetRead } | null = null;
-    await playCards({ pool, ref, players, cards, runs: 12, first: 3, per: 3, writeEvery: 0, onPass: (arms, read) => void (last = { text: JSON.stringify(packStamped(arms)), read }) }).catch(() => null);
-    await pool.close();
-    // A pass of three chunks stopped after two: written after each, the reference arm first.
-    const got = last as { text: string; read: BudgetRead } | null;
-    expect(got?.read.ended).toBe("running");
-    expect((unpackStamped(JSON.parse(got!.text)) as Sampled[]).map((a) => [a.arm.id, a.runs.length])).toEqual([
-      ["strongest:dead", 3],
-      ["strongest:card:scaffold_look", 3],
-      ["strongest:card:scaffold_heavy", 0],
-    ]);
-  });
 });

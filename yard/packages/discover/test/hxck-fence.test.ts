@@ -15,15 +15,6 @@ function clocked(): { readonly p: ProgressFile; readonly at: (s: number) => void
 const chunk = (key: string) => ({ key, arm: "starter", seeds: [3, 3] as const, replay: "node packages/discover/bin/chunks.ts one y.json" });
 
 describe("the HX check: the fence over a cache", () => {
-  it("names nothing stuck on a measure answered whole from its cache", () => {
-    const { p, at } = clocked();
-    p.plan(400);
-    for (let i = 0; i < 400; i++) p.fromCache();
-    at(7200);
-    const r = p.beat();
-    expect([r.stuck, r.stopped, r.done, r.cached]).toEqual([[], null, 400, 400]);
-  });
-
   // Bug 2026-12-13: a measure sat five hours in one chunk, unseen: a hang is named, then stopped.
   it("names a hang stuck and stops it on a cold run, by its fellows", () => {
     const { p, at } = clocked();

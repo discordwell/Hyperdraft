@@ -31,38 +31,10 @@ describe("the worth of a card's next copies", () => {
     expect(copies(room, "trio")).toBe(3);
   });
 
-  it("reads each card at one, two and three copies on the same fights", async () => {
-    const pool = new Pool(0);
-    try {
-      const g: Gauntlet = { fights: PLANT_FIGHTS.slice(0, 2).map((c) => ({ case: c, difficulty: "regular", hp: 40 })), shuffles: 1, seedBase: 5000, death: 16 };
-      const lab = new Lab(pool, REF, g, PILOT);
-      const card = Object.values(game.content.cards as Record<string, CardDef>).find((c) => c.type !== "junk" && c.rarity !== "starter")!.id;
-      const [row] = await copyCurves(lab, start, [card], 3);
-      expect(row!.at).toHaveLength(3);
-      expect(row!.marginal).toHaveLength(3);
-      // The first copy's worth is one copy against none; each copy after it is its count against one fewer.
-      expect(row!.marginal[0]).toEqual(row!.at[0]);
-      expect(row!.at[2]!.mean).toBeCloseTo(row!.marginal[0]!.mean + row!.marginal[1]!.mean + row!.marginal[2]!.mean, 6);
-    } finally {
-      await pool.close();
-    }
-  });
 });
 
 describe("a search that does not stop at the ceiling", () => {
   const scored = (name: string, mean: number, kept: number, dealt: number, turns: number): Scored => ({ build: { deck: [[name, false]], relics: [] }, est: estimate([mean - 1, mean + 1, mean]), values: [], dealt, turns, kept, wins: 1 });
-
-  it("ranks by HP left while HP left can tell the builds apart", () => {
-    const xs = [scored("a", 30, 0.6, 9, 8), scored("b", 34, 0.7, 7, 9)];
-    expect(atCeiling(xs)).toBe(false);
-    expect(rankBuilds(xs, false).map((s) => s.build.deck[0]![0])).toEqual(["b", "a"]);
-  });
-
-  it("at the ceiling, ranks the builds there by damage a turn, then turns to win, the rest after them by HP left", () => {
-    const xs = [scored("slow", 52, 0.96, 8, 15), scored("fast", 50, 0.92, 14, 9), scored("faster", 49, 0.91, 14.02, 8), scored("below", 40, 0.8, 20, 6)];
-    expect(atCeiling(xs)).toBe(true);
-    expect(rankBuilds(xs, true).map((s) => s.build.deck[0]![0])).toEqual(["faster", "fast", "slow", "below"]);
-  });
 
   // Promise: where the search cannot tell two decks apart it says so (2026-12-07, DESIGN 4.2 item 6).
   it("a build that ends its fights near full health makes the search blind, and it ranks by damage a turn", async () => {

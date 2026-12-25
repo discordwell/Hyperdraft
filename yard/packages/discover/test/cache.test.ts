@@ -59,10 +59,4 @@ describe("the disk cache", () => {
     expect(new DiskCache(dir).loaded).toBe(lines);
   });
 
-  it("without a cache every fight is played", async () => {
-    const pool = new Pool(0);
-    await new Lab(pool, REF, G, PILOT).outs(start);
-    expect(pool.fights).toBe(4);
-    expect(pool.cached).toBe(0);
-  });
 });

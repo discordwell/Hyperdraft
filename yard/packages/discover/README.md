@@ -110,8 +110,7 @@ three plants and called no decoy good (`yard/notes/discover.notes.md`).
 shapes: a pair by enabling (one card costs more energy than a turn gives and cannot be played without the other), a
 card that pays only at three copies, a trap (the biggest printed hit, which makes its target hit harder for the rest
 of the fight), and a day off that beats the reference's own mix. `pnpm discover:probe-truth` measures each plant
-without the tool; `pnpm discover:probe` runs the tool and prints what its report says and read;
-`test/probe.soak.test.ts` holds it.
+without the tool; `pnpm discover:probe` runs the tool and prints what its report says and read.
 
 | Plant | Fights given (13 runs) | Whole runs (5 runs) |
 |---|---|---|

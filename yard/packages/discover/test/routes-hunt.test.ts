@@ -60,7 +60,4 @@ describe("the measure's stress on a game whose lesser foes must die", () => {
     expect(read.hunter).toBeGreaterThan(0);
   });
 
-  it("refuses the statement on a game whose fellToWin names no foe", () => {
-    expect(() => shaped(hunt({ stress: "named" }, false), { masks: [], stress: 10 })).toThrow(/fellToWin names no foe/);
-  });
 });

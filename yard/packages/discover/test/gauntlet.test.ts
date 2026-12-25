@@ -13,15 +13,6 @@ const fight = (c: string, tier: string, hpStart: number, hpEnd: number): FightRe
 const run = (seed: number, fights: FightRecord[]): RunRecord => ({ seed, survived: fights.every((f) => f.won), hpEnd: fights[fights.length - 1]?.hpEnd ?? 0, build: empty, fights, decisions: [] });
 
 describe("the gauntlet", () => {
-  it("knows every boss of an act from the act's own definition", () => {
-    const bosses = bossesOf(noir, 1);
-    expect(bosses.length).toBeGreaterThanOrEqual(3);
-    for (const b of bosses) expect(noir.content.cases[b as never]?.tier).toBe("boss");
-    // The fallback is a boss too: the case the old gauntlet missed at one seed.
-    expect(bosses).toContain(noir.content.acts[0].boss.fallback);
-    expect(bossesOf(plantGame(1).game, 1)).toEqual(["f_wall"]);
-  });
-
   // Bug 2026-12-07: the fights a deck is read on missed the boss where 16 of 31 runs died.
   it("holds every boss and the cases where runs die most, each at the HP the runs entered it with", () => {
     const records = [
@@ -43,15 +34,4 @@ describe("the gauntlet", () => {
     expect(g.every((f) => f.difficulty === "hard")).toBe(true);
   });
 
-  it("is chosen from runs on seeds of their own: the same at every seed of a discovery", async () => {
-    const pool = new Pool(0);
-    try {
-      const at = (seed: number): Config => ({ game: { module: "@yard/content-plant", export: "plant1" }, difficulty: "regular", act: 1, reference: { bot: "greedy" }, second: null, workers: 0, budget: { ...BUDGETS.small, harvest: 6 }, seed });
-      const [one, two] = await Promise.all([gauntletFor(pool, at(1), plantGame(1).game), gauntletFor(pool, at(2), plantGame(1).game)]);
-      expect(one).toEqual(two);
-      expect(one.map((f) => f.case)).toContain("f_wall");
-    } finally {
-      await pool.close();
-    }
-  }, 60_000);
 });

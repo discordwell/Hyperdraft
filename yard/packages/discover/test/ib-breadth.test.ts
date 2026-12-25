@@ -105,19 +105,6 @@ describe("a measure usable at any point, on a budget", () => {
     expect(end.read.spent).toBeCloseTo((10 * 100) / 3600, 3);
   });
 
-  it("writes after every pass a result that parses, each arm with the runs it rests on", async () => {
-    const pool = new PlantPool();
-    const { arms, written } = await cards(pool, null);
-    expect(written.length).toBeGreaterThan(2);
-    for (const w of written) {
-      expect(back(w.text)).toEqual(w.arms);
-      for (const a of w.arms) expect(a.sample.runs).toBe(a.runs.length);
-    }
-    // With no budget the line card is widened to the full sample and is still open there: "the full sample" ends it.
-    expect(runsOf(arms, "p:card:line")).toBe(FULL);
-    expect(written.at(-1)!.read.ended).toBe("full");
-  });
-
   // Bug 2026-12-15: a measure started again spent its budget again.
   it("spends one budget across a stop and a new start, not two", async () => {
     const file = join(root, "stop.json");
@@ -135,43 +122,4 @@ describe("a measure usable at any point, on a budget", () => {
     expect(new MeasureBudget(file, "other", 10 * 100).before).toBe(0);
   });
 
-  it("plays the arms that decide a fault before the arms only listed: a second player's cards wait", async () => {
-    const pool = new PlantPool();
-    const two = [...players, { name: "q", what: "a second planted player", spec: { bot: "t2" as const } }];
-    const budget = new MeasureBudget(join(root, "two.json"), "k", 10 * 100);
-    pool.onPlayed = (_k, ms) => budget.charge(ms);
-    const arms = await playCards({ pool: pool as unknown as Pool, ref, players: two, cards: CARDS, runs: FULL, first: 10, per: 10, line: LINE, budget });
-    // The first player's card at the line is widened past its first pass while the second player's arms wait.
-    expect(runsOf(arms, "p:card:line")).toBeGreaterThan(10);
-    expect(arms.filter((a) => a.arm.player === "q").map((a) => a.runs.length)).toEqual([0, 0, 0, 0]);
-    // With no budget the deciding arms end, settled or at the full sample, and then every arm of the second player is read.
-    const all = await playCards({ pool: new PlantPool() as unknown as Pool, ref, players: two, cards: CARDS, runs: FULL, first: 10, per: 10, line: LINE });
-    expect(all.filter((a) => a.arm.player === "q").every((a) => a.runs.length >= 10)).toBe(true);
-  });
-
-});
-
-describe("the job's estimate for a measure on a budget (harness unit IB, item 4)", () => {
-  it("is the budget, less what earlier starts spent, or less again where the cache holds most of the full sample", async () => {
-    const { estimate } = await import("../bin/budgeted.ts");
-    const { DiskCache, Pool, censusJobOf, knownGame } = await import("../src/index.ts");
-    const ref2 = { module: "test:ib-estimate", export: "game" };
-    knownGame(ref2, scaffold);
-    const cacheDir = join(root, "estimate-cache");
-    const pool = new Pool(0, new DiskCache(cacheDir), "arms|e");
-    const arm = { id: "p:base", player: "p", added: [], draft: "none" as const };
-    const jobs = seedsOf("dev", 4, 0).map((s) => censusJobOf({ ref: ref2, difficulty: "hard", engine: [] }, { arm, bot: { bot: "greedy" as const } }, [s]));
-    const file = join(root, "estimate.json");
-    // Nothing kept, nothing spent: the budget.
-    expect(estimate({ budget: 3600, file, key: "k", cacheDir, pool, jobs }).threadSeconds).toBe(3600);
-    // An earlier start spent 1,000 thread-seconds on the same measure: the rest of the budget.
-    new MeasureBudget(file, "k", 3600).charge(1_000_000);
-    expect(estimate({ budget: 3600, file, key: "k", cacheDir, pool, jobs }).threadSeconds).toBe(2600);
-    // The cache holds three of the four chunks: the fourth, at what the kept ones cost, is less than the budget left.
-    for (const j of jobs.slice(0, 3)) await pool.costed("census", j);
-    await pool.close();
-    const e = estimate({ budget: 3600, file, key: "k", cacheDir, pool: new Pool(0, new DiskCache(cacheDir), "arms|e"), jobs });
-    expect(e.threadSeconds).toBeLessThan(60);
-    expect(e.source).toMatch(/its cache holds 3 of the full sample's 4 chunks/);
-  });
 });

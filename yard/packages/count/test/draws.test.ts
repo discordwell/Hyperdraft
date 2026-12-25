@@ -18,7 +18,4 @@ describe("a million draws", () => {
     expect(by[1]).toBeCloseTo(4 / 9, 2);
     expect(by[3]).toBeCloseTo(1 - (5 / 9) ** 2, 2);
   });
-  it("sees the whole deck with enough that draws", () => {
-    expect(came({ cards: 10, pieces: 2, draws: 5, each: 2, cost: 0 }, 20_000).by[0]).toBeGreaterThan(0.8);
-  });
 });

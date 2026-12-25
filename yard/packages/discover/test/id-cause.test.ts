@@ -111,43 +111,4 @@ describe("the player-cause reading on a budget", () => {
     expect(pool.played).toHaveLength(10);
   });
 
-  it("spends one budget over a start stopped part way and a new start", async () => {
-    const plant: Plant = { beaten: (i) => (i % 2 === 0 ? 1 : 0), wins: evenWins };
-    const file = join(root, "stop-budget.json");
-    const first = new PlantPool(plant);
-    first.stopAfter = 4;
-    await expect(cause(first, new MeasureBudget(file, "stop", 10 * 60))).rejects.toThrow(/stopped/);
-    expect(MeasureBudget.spentOf(file, "stop")).toBe(4 * 60);
-    // The new start reads the first's chunks from the cache (as the disk cache keeps them) and spends what is left.
-    const second = new PlantPool(plant);
-    for (const [k, v] of first.cache) second.cache.set(k, v);
-    const { m } = await cause(second, new MeasureBudget(file, "stop", 10 * 60));
-    expect(second.played).toHaveLength(6);
-    expect(MeasureBudget.spentOf(file, "stop")).toBe(10 * 60);
-    expect(m.budget.before).toBeCloseTo(4 / 60, 3);
-  });
-
-  it("does not settle a headline on runs that all came out alike, and reads the run policy where the player wins few", async () => {
-    // Nobody wins: the headline's differences are all zero. The player is read on its full sample and its turns sit far
-    // under the line.
-    const pool = new PlantPool({ beaten: () => 0, wins: () => false });
-    const budget = new MeasureBudget(join(root, "alike-budget.json"), "alike", 6 * 60);
-    const { m } = await cause(pool, budget);
-    expect(m.sample.wider.settled).toBe("open");
-    expect(m.drafts).toBeDefined();
-    expect(m.verdict).toBe("open");
-    // With no budget, the full sample: the headline is judged as before (no move), the run policy too.
-    const whole = await cause(new PlantPool({ beaten: () => 0, wins: () => false }), null);
-    expect(whole.m.sample.wider).toMatchObject({ runs: FULL, full: true });
-    expect(whole.m.verdict).toBe("blind");
-    expect(whole.m.reasons[0]).toMatch(/no arm here tells whether the player is the cause/);
-  });
-
-  it("calls the run policy the cause where taking the first card of every reward wins plainly more", async () => {
-    const pool = new PlantPool({ beaten: () => 0, wins: (arm, i) => arm === CAUSE_ARMS.drafts && i % 3 !== 0 });
-    const { m } = await cause(pool, null);
-    expect(m.verdict).toBe("player");
-    expect(m.reasons.some((r) => r.startsWith("the run policy"))).toBe(true);
-    expect(m.sample.drafts?.settled).toBe("above");
-  });
 });

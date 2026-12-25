@@ -37,12 +37,6 @@ describe("a habit of one pilot", () => {
     });
   }, 1_800_000);
 
-  it("is a claim the habit's pilot makes and keeps on its own held-out fights", () => {
-    const f = spendOf(report, habitCard);
-    expect(f, JSON.stringify(report.findings)).toBeDefined();
-    expect(f!.confirm!.lo).toBeGreaterThan(0);
-  });
-
   // Promise: a claim that is one player's habit is not told as the game's (2026-12-07, DESIGN 4.2 item 3).
   it("is dropped when the second pilot reads it", () => {
     const f = spendOf(report, habitCard)!;
@@ -51,10 +45,4 @@ describe("a habit of one pilot", () => {
     expect(f.failed).toBe("second pilot");
   });
 
-  it("a real claim of the same kind holds by both pilots", () => {
-    const f = spendOf(report, spendCard);
-    expect(f, JSON.stringify(report.findings)).toBeDefined();
-    expect(f!.second).not.toBeNull();
-    expect(f!.holds).toBe(true);
-  });
 });

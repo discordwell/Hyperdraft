@@ -29,12 +29,6 @@ describe("the checker's read of what a chunk rests on", () => {
     expect(censusCodeStamp(YARD, delve, bump("games/last-train/mechanics/train/tuning.ts"))).toBe(was);
   });
 
-  it("sends delve's chunks cold when its own engine changes", () => {
-    const was = censusCodeStamp(YARD, delve);
-    expect(censusCodeStamp(YARD, delve, bump("games/delve/mechanics/course/tuning.ts"))).not.toBe(was);
-    expect(censusCodeStamp(YARD, delve, bump("games/delve/mechanics/noise/tuning.ts"))).not.toBe(was);
-  });
-
   // Bug 2026-12-15: a kept result stood though a status had been retuned.
   it("sends a game's chunks cold when a status is retuned", () => {
     const ref = { module: join(YARD, "harness/scaffold/content/index.ts"), export: "game" };

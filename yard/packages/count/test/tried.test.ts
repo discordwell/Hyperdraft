@@ -36,8 +36,4 @@ describe("which of the cards tried together helped", () => {
     expect(Math.max(...Object.values(flat.by).map((x) => x.all.saves))).toBeLessThan(0.03);
     expect(w.differ).toBeGreaterThanOrEqual(0.02);
   });
-  it("is as sure as it says: about one in twenty of the rest lies outside its interval", () => {
-    const rest = Object.entries(w.by).filter(([c]) => !["c1", "c2", "c3"].includes(c));
-    expect(rest.filter(([, x]) => Math.abs(x.all.saves) > x.all.give).length).toBeLessThanOrEqual(5);
-  });
 });

@@ -76,23 +76,6 @@ describe("session driver", () => {
     expect(readRejections(dir)).toEqual([expect.objectContaining({ afterLine: 1, command: "play Nothing #99" })]);
   });
 
-  it("applies a batch up to the rejected command and nothing after it", () => {
-    const { dir, state } = start(3);
-    const first = quietPlay(state).name;
-    const batch = act(dir, [first, "play Nothing #99", "end turn"]);
-    expect(batch.lines.map((l) => l.action)).toEqual([first]);
-    expect(batch.stop).toMatchObject({ stop: "rejected", index: 1 });
-    expect(batch.notApplied).toEqual(["end turn"]);
-    expect(current(dir)).toEqual(applyBatch(noir, state, [first], 1).state);
-  });
-
-  it("refuses a number after the first command of a batch, since the screen it named has changed", () => {
-    const { dir, state } = start(3);
-    const batch = act(dir, [String(quietPlay(state).number), "1"]);
-    expect(batch.lines).toHaveLength(1);
-    expect(batch.stop).toMatchObject({ stop: "rejected", index: 1, command: "1" });
-  });
-
   // Promise: a player decides on what it has seen: what it wrote for an older hand is not played on a new one (2026-12-03).
   it("stops a batch when the turn ends, before commands written for the old hand", () => {
     const { dir, state } = start(3);

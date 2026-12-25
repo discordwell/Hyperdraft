@@ -232,9 +232,6 @@ name every legal action, and take a number from the list or the action's name.
   report) and `turns` (the run as game state, a block a turn: the status, the options, what was done, what followed;
   `--fights elite,boss` keeps those fights' turns) read it.
 
-`packages/players/test/text-game.soak.test.ts` plays a whole Act 1 run to its end through each door with the
-expert's choices (in the slow tier).
-
 ## The graphics loop
 
 1. After a change, run `pnpm gfx`. It fails on a typecheck error, a unit test, a frame whose drawing breaks a check,

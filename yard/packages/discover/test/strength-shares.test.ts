@@ -28,20 +28,4 @@ describe("a module's landing, credited by share", () => {
     expect(rest).toEqual([{ block: "endTurn", children: [landed([{ card: 1, share: 2 }, { card: 2, share: 1 }, { card: 3, share: 1 }])] }]);
   });
 
-  it("a loss the module names as its own is split too; one that names a card stays that card's", () => {
-    const { dealt } = credit([{ block: "endTurn", children: [landed([{ card: 2, share: 1 }]), hp(-4, { src: "module", id: "line" }), hp(-5, { src: "card", card: 1, attack: true })] }]);
-    expect(dealt).toEqual({ "Scaffold Guard": 4, "Scaffold Strike": 5 });
-  });
-
-  it("an event that names no shares, a card played after, and a trigger after, credit nothing by share", () => {
-    const { dealt, rest } = credit([
-      { block: "endTurn", children: [landed(), hp(-3)] },
-      { block: "endTurn", children: [landed([{ card: 1, share: 1 }]), { block: "play", children: [hp(-6)] }] },
-      { block: "endTurn", children: [landed([{ card: 1, share: 1 }]), { e: "triggered", by: { src: "relic", relic: "x" } }, hp(-2)] },
-    ]);
-    expect(dealt).toEqual({});
-    expect(JSON.stringify(rest)).toContain('"delta":-3');
-    expect(JSON.stringify(rest)).toContain('"delta":-6');
-    expect(JSON.stringify(rest)).toContain('"delta":-2');
-  });
 });

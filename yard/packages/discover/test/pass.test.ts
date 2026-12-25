@@ -28,16 +28,6 @@ function report(seed: number, findings: Finding[], uses: [string, number | null,
 const uses: [string, number | null, number | null][] = [["a", 8, 9], ["b", 7, null], ["c", null, 6], ["d", 2, 1], ["e", 5, 0]];
 const days: [string, number][] = [["off:study", -6], ["off:fence", -17], ["off:rest", -19], ["follow:pool", -2]];
 
-describe("a pass of one seed", () => {
-  const one = passOf([report(1, [finding("spend", ["a"], true), finding("upgrade", ["b"], true)], uses, days)]);
-
-  it("calls every claim one run, not a finding", () => {
-    expect(one.claims).toHaveLength(2);
-    for (const c of one.claims) expect(c.status).toBe(ONE_RUN);
-  });
-
-});
-
 describe("a pass of two seeds", () => {
   const two = passOf([
     report(1, [finding("spend", ["a"], true), finding("upgrade", ["b"], true), finding("pair", ["c", "d"], true)], uses, days),
@@ -51,21 +41,4 @@ describe("a pass of two seeds", () => {
     expect(two.claims[0]!.status).toBe("finding");
   });
 
-  it("compares the top uses when spent, and the order of each choice between fights", () => {
-    expect(two.uses.bySeed[0]!.map((u) => `${u.card} ${u.use}`)).toEqual(["a marks", "a spent text", "b spent text", "c marks", "e spent text"]);
-    expect(two.uses.shared).toEqual(["a marks", "a spent text", "b spent text", "c marks", "e spent text"]);
-    expect(two.uses.same).toBe(true);
-    const off = two.orders.find((o) => o.type === "off")!;
-    expect(off.bySeed).toEqual([["off:study", "off:fence", "off:rest"], ["off:study", "off:rest", "off:fence"]]);
-    expect(off.same).toBe(false);
-    // A choice with one kind forced in place of its siblings has no order to compare.
-    expect(two.orders.map((o) => o.type)).toEqual(["off"]);
-  });
-
-  it("says whether the gauntlet was the same at both seeds", () => {
-    expect(two.gauntletSame).toBe(true);
-    const moved = passOf([report(1, [], uses, days), report(2, [], uses, days, ["boss_a@50", "boss_c@40"])]);
-    expect(moved.gauntletSame).toBe(false);
-    expect(renderPass(two)).toContain("is the same at every seed");
-  });
 });

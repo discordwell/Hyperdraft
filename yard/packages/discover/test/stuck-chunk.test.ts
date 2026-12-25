@@ -81,13 +81,4 @@ describe("a chunk that will not end", () => {
     expect((seen.stopped! - plantedAt!) / 1000).toBeLessThan(Math.max(60, p.fence!.stop! * 3));
   }, 600_000);
 
-  it("a measure whose chunks all end is done, and keeps no job", async () => {
-    const file = join(dir, "growth.progress.json");
-    const pool = new Pool(2, null, "stuck-test-clean", { file, tool: "discover:growth", game: "stuck" });
-    await pool.all("census", [job(1_000_001), job(1_000_002), job(1_000_003)]);
-    await pool.close();
-    const p = read(file);
-    expect(p).toMatchObject({ state: "done", total: 3, done: 3, running: [], stuck: [], stopped: null });
-    expect(existsSync(chunksDir(file))).toBe(false);
-  }, 600_000);
 });

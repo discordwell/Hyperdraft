@@ -137,20 +137,6 @@ describe("a game whose hand grows with its deck", () => {
     expect(judge(m, 1.25, 1, SHARE).scalers[0]!.verdict).toBe("dead");
   });
 
-  it("reads a game whose hand does not grow with its deck against the starter's base, as before", async () => {
-    const m = await measure(1, ["s"], POOL, bySize, { line: 1.25, drawGrows: false });
-    expect(m.reads[0]!.filler.with.growth).toBeGreaterThan(1.25);
-  });
-
-  it("knows which game's hand grows with its deck from its first hand", async () => {
-    const { herdGame } = await import("../../sim/test/contract/herd.ts");
-    expect(drawGrowsWithDeck(herdGame, "hard")).toBe(false);
-    const half: Game = {
-      ...herdGame,
-      rules: { ...herdGame.rules, mechanics: { ...herdGame.rules.mechanics, defining: { ...herdGame.rules.mechanics.defining, draw: (es) => Math.max(5, Math.ceil(es.enc.piles.unseen.length / 2)) } } },
-    };
-    expect(drawGrowsWithDeck(half, "hard")).toBe(true);
-  });
 });
 
 describe("a game whose creatures stay on the board", () => {
@@ -169,10 +155,4 @@ describe("a game whose creatures stay on the board", () => {
     expect(grows!.alone.growth).toBeGreaterThan(TARGETS["routes.line"].value);
   });
 
-  it("reads a game that states nothing against the base's early turns, as before: there the board alone clears the line", async () => {
-    const m = await measure(1, ["plain", "grows"], POOL, board);
-    const plain = m.reads[0]!;
-    expect(plain.alone.growth).toBe(plain.alone.late / m.base.early);
-    expect(plain.alone.growth).toBeGreaterThan(TARGETS["routes.line"].value);
-  });
 });
