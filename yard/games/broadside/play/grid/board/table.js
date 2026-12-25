@@ -764,7 +764,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** Turn by turn, his orders open; then whatever stood here stands here again. */
   function review() {
     const all = match(); if (!all) return; const was = road?.on, page = was && panel.querySelector('.end') ? '' : panel.innerHTML /* the run goes on from here by itself */, end = S, kept = [tape, losses, away]; panel.hidden = true
-    const turns = turnsOf(rules, words, all); lookBack(api, turns, answered(rules, turns), () => { begin(end); [tape, losses, away] = kept; if (was) road.back(was); if (page) { panel.innerHTML = page; panel.hidden = false } })
+    const turns = turnsOf(rules, words, all); lookBack(api, turns, answered(rules, turns), () => { begin(end); [tape, losses, away] = kept; if (was) { road.back(was); dress() /* her deck in the corner is the run's again */ } if (page) { panel.innerHTML = page; panel.hidden = false } })
   }
   const again = () => (match() ? '<button data-do="review">Look back</button>' : '')
   /** The last page of a match, beside the two ships. The words are the lead's (2026-12-23): "Headlong is beaten." / "She is beaten." / "He got away." After a loss Look back is offered as strongly as going on, for the owner wants to go back over the match. */
