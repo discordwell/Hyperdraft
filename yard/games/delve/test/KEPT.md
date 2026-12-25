@@ -111,9 +111,9 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 4 | Cracks take a foe's health as its turn starts, and its Guard does not stop them. | promise 35 | `promises` "promise 35" |
 | 5 | Every light set in a fight counts, on the course and beside it. | promise 36 | `wiki-questions`, the proof `how-many-lights` |
 | 6 | A Heaped Cairn with cards on it counts as more than one Cairn. | promise 37 | `wiki-questions`, the proof `heaped-what` |
-| 7 | Landslide throws every Cairn down for a hit each. | promise 38 | `promises` "promise 38" |
+| 7 | Landslide throws every Cairn that stands down, for a hit each, and frees their blocks. | promise 38 | `promises` "promise 38" |
 | 8 | No reward holds a card of the first deck, and a boss offers rares alone. | promises 39 and 40 | `promises` "promise 39", "promise 40" |
-| 9 | Every Ring Wall that stands counts. | promise 41 | `promises` "promise 41"; `rules`, the example `fold-two`; `wiki-questions`, the proof `two-folds` |
+| 9 | The course has no top: each Set a Prop always adds its blocks. | promise 41 | `promises` "promise 41" |
 | 10 | A second level gained is worth at least as much as the first. | promise 4; 2026-12-12 | `promises` "promise 4:" |
 | 11 | The same start and the same presses give the same run. A step never changes what it was given. No card is lost, and there is always something to press. | 2026-12-08 | `game.soak` "the same start and the same presses", "every card, keepsake, foe"; `packages/core/test/engine/step` "never mutates the state it is given" |
 | 12 | A saved run opens and goes on, one from before a change too. | 2026-12-22 | `game.soak` "every card, keepsake, foe" |
