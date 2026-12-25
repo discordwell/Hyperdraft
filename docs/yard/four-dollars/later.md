@@ -40,3 +40,9 @@ player stumbles over it. One line each, the most-met first.
   begin his last (25 December): a reason to call somebody in on turn 1, or a price for waiting. Big Sal's pinch comes late, at the shop.
 - In Dot's run a last step that only hitting fills (Fingers, Big Sal, Hale, Coyle and a dozen more) goes against her page's "only steps
   win": let any symbol go on whoever has to be beaten, once the rest is full, as on the Professor and on Royce (25 December).
+- The Mayor's three clappers mend him 8 each on their turn and nothing in the picture says when: their clap could swell, and the 8s
+  come up off him with it.
+- A card played to answer somebody's move is gone from the stage in one picture and shows again 0.4 s later over its neighbour in the
+  hand: let it go to the pile from where it lay.
+- With The Big Picture on three men an opening hand's draws put fifteen small 3s over them: one fist, and two of the three flash with
+  nobody at them.
