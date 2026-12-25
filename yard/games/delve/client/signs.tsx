@@ -44,7 +44,7 @@ export type Sign = Omit<FoeSign, "kind"> & { readonly kind: SignKind; readonly a
 const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers", pebble: "faces", delver: "cracked", delver2: "cracked", hallminer: "trodden", stowe: "staffed", kinghouse: "shaded" };
 
 /** What the foes are doing to the course now, off their state and the blocks as the page has them. */
-export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: readonly Pick<CourseView["blocks"][number], "at" | "stone">[] }): readonly Sign[] => [
+const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: readonly Pick<CourseView["blocks"][number], "at" | "stone">[] }): readonly Sign[] => [
   // A stone is the course's own: it outlasts the foe that left it, so it names none.
   ...course.blocks.flatMap((b): readonly Sign[] => (b.stone === true ? [{ foe: NOBODY, kind: "lies", on: { block: b.at } }] : [])),
   ...course.foes.flatMap((f): readonly Sign[] => {
@@ -520,7 +520,7 @@ const FallingStone = (props: { readonly face: Rect; readonly shape: string }) =>
  * Rime creeping in from a cell's edges, a ragged frame round what lies there: shards of uneven depth, `deep` at most, half
  * of that along the top, where a card's name is, so it covers no word and no number.
  */
-export function rimePath(w: number, h: number, deep: number): string {
+function rimePath(w: number, h: number, deep: number): string {
   // Each shard's depth and its place along the edge, uneven and the same every time.
   const shard = (i: number): number => [0.95, 0.4, 0.7, 0.3, 1, 0.55, 0.35, 0.8][i % 8]!;
   const pts: string[] = [];

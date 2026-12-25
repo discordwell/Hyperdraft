@@ -109,7 +109,7 @@ const HEADS: Readonly<Record<string, Head>> = {
   },
 };
 const nameOf = (who: string): string => who.replace(/^delve_/, "");
-/** Whom a head of his own is drawn for: each kind some fight's noise wakes (test/den.test.tsx). */
+/** Whom a head of his own is drawn for: each kind some fight's noise wakes. */
 export const hasHead = (who: string): boolean => Object.hasOwn(HEADS, nameOf(who));
 
 /** Where the waves stand by how many there are, from the seam out: how far each reaches and how tall it is. */

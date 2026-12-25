@@ -286,7 +286,7 @@ export function badHandWhy(l: EndTurnPlan["landing"], cards: number): string {
  */
 export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: readonly number[], spends: readonly { readonly name: string; readonly symbols: readonly string[] }[], enemyName: (uid: number) => string): (readonly [string, string])[] {
   const l = plan.landing;
-  // A step nothing is spent on may fill all the same: by its other way, as the third pot at Dunphy's.
+  // A step nothing is spent on may fill all the same: by its other way, as the hand won at Dunphy's.
   const others = l.filled.filter((f) => !l.steps.some((p) => p.step === f.step)).map((f) => `${stepName(enc, f.step)}: fills`);
   const placed = [...l.steps.map((p) => `${stepName(enc, p.step)}: ${p.adds}${l.filled.some((f) => f.step === p.step) ? ", fills" : ""}`), ...others].join("; ") || "nothing goes on the case";
   const rows: (readonly [string, string])[] = [

@@ -28,6 +28,10 @@ export type SceneryFrame = {
   readonly moving: boolean;
   /** Where a figure is this frame; null for one not on the stage. */
   readonly where: (who: FigureId) => Whereabouts | null;
+  /** How far the blow that lands on one at `lands` (the stage's time) moves it off there, px to the right: how far it will, before it lands (director.ts `knocks`). `light`: a scratch. */
+  readonly knocks: (who: FigureId, lands: number, light: boolean) => number;
+  /** Where on its body a blow from over it lands, px right of its feet: at `up` of its height, on the drawing it is struck in, or, `light`, on the one it has. The blow's star bursts there (effects.ts `landsOn`). */
+  readonly struck: (who: FigureId, light: boolean, up: number) => number;
 };
 
 /** Where a figure's feet stand and how tall it is drawn, on its way to its place too; and of one that falls (StageFigure.lies), where it went over, when, and when it comes down, in the stage's time. */
@@ -42,6 +46,12 @@ export type Carry = {
   readonly turn: number;
   /** How high its drawing is, about its feet: 1 as drawn, less than 0 on its head, as of one that rolls over. Absent: 1. Its shadow stays as it is. */
   readonly tall?: number;
+  /** Px the front end of the drawing the scenery has in its place is lower than the shell's own has it (its hind end: less than 0), as of one whose forelegs fold: a mark on it goes down with it. */
+  readonly bows?: number;
+  /** Its drawing at rest is left for right, about its feet, turned from where the scene has it face, as of one with his back to them; whatever it strikes in or is struck in is as it faces. Absent: as it faces. */
+  readonly about?: true;
+  /** Px further from the eye than its own the ground is that it goes on there, round another: its shadow lies on that, and whoever stands nearer is drawn over it. Absent: its own. */
+  readonly beyond?: number;
   /** Whether it breathes as the shell's figures do: false for an engine or a car. */
   readonly breathes: boolean;
   /** Its value, 1 as drawn. */

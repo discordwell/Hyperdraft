@@ -159,16 +159,16 @@ test("a hold on an offered card holds its explanation with what it becomes, whol
   await expect.poll(() => revision(page), { timeout: ACT_MS }).toBeGreaterThan(now);
 });
 
-// Regression (LN528, 2026-12-22): a hand card is a name tab on a phone, and held it gave no way to its page; in one
-// game it said nothing of its better card either.
-test("a hold on a hand card gives the way to its page, and what the card becomes", async ({ page, browserName }) => {
+// Regression (LN528, 2026-12-22): a hand card is a name tab on a phone, and held it gave no way to its page, where what it
+// becomes stands.
+test("a hold on a hand card gives the way to its page", async ({ page, browserName }) => {
   await opened(page);
   test.skip((await anyFight(page).catch(() => null)) === null, "no fight is drawn at this size: the game is drawn for the desk alone");
   const f = await finger(page, browserName);
   const was = await revision(page);
   const at = await centreOf(page, '[data-card-zone="hand"]');
   await hold(page, f, at);
-  // A game that reads a held card only while the finger is down gives both on the sheet a hold on the card picked opens.
+  // A game that reads a held card only while the finger is down gives it on the sheet a hold on the card picked opens.
   if ((await page.waitForSelector("[data-explain], [data-region=sheet]", { timeout: 1000 }).catch(() => null)) === null) {
     await tap(f, at);
     await hold(page, f, at);
@@ -182,11 +182,11 @@ test("a hold on a hand card gives the way to its page, and what the card becomes
       const c = document.querySelector(way);
       const r = c?.getBoundingClientRect();
       const hit = r === undefined ? null : document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return { page: c !== null && hit !== null && c.contains(hit) && Math.min(r!.width, r!.height) >= 40, becomes: document.querySelector("[data-explain] [data-upgrades], [data-region=sheet] [data-region=peek]") !== null };
+      return c !== null && hit !== null && c.contains(hit) && Math.min(r!.width, r!.height) >= 40;
     }, WAY);
   await expect.poll(read).not.toBeNull();
   test.skip((await page.evaluate(() => fetch("wiki/ask.json").then((r) => r.ok, () => false))) === false, "the build holds no wiki");
-  await expect.poll(read).toEqual({ page: true, becomes: UPGRADES });
+  await expect.poll(read).toBe(true);
   await tapOn(page, f, WAY);
   await expect.poll(() => wikiOpen(page), { timeout: 20_000 }).toMatch(/^c:/);
   await tapOn(page, f, SHUTS_WIKI);

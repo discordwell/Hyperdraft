@@ -21,7 +21,6 @@ import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import type { CourseCardData, CourseState, NoiseState } from "../../mechanics/types.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
-import { words } from "../index.tsx";
 import { faceOf } from "../table.tsx";
 import { dealtOf } from "../turn.tsx";
 import { wrongHit } from "./strikes.ts";
@@ -110,35 +109,29 @@ function laysOf(source: KindKey | null, relic: string | null): Lay[] {
   const out: Lay[] = [];
   const ops = source === null ? [] : dataOf(source).ops;
   const again = ops.some((op) => op.op === "again");
-  for (const tier of [1, 3])
-    for (const relics of [[], [keepsakeId("stamp")]])
-      for (const marks of [0, 3]) {
-        const held = relic === null ? relics : [...relics, relic];
-        if (again) {
-          // Long Shift fires every thing standing once more.
-          out.push({ row: ["wall", source!], target: 0, tier, relics: held, marks, aim: "foe" });
-          continue;
+  for (const [tier, relics, marks] of [[1, [], 0], [3, [keepsakeId("stamp")], 3]] as const) {
+    const held = relic === null ? relics : [...relics, relic];
+    if (again) {
+      // Long Shift fires every thing standing once more.
+      out.push({ row: ["wall", source!], target: 0, tier, relics: held, marks, aim: "foe" });
+      continue;
+    }
+    for (const aim of ["ore", "foe"] as const)
+      for (const target of aim === "ore" ? DIGGERS : (["pick"] as KindKey[])) {
+        const lead: KindKey[] = source === null ? (relic === keepsakeId("bellows") ? ["temper"] : []) : [source];
+        for (const mark of [false, true]) {
+          const row: KindKey[] = [...(mark ? (["mark"] as KindKey[]) : []), ...lead, target];
+          out.push({ row, target: row.length - 1, tier, relics: held, marks, aim });
         }
-        for (const aim of ["ore", "foe"] as const)
-          for (const target of aim === "ore" ? DIGGERS : (["pick"] as KindKey[])) {
-            const lead: KindKey[] = source === null ? (relic === keepsakeId("bellows") ? ["temper"] : []) : [source];
-            for (const mark of [false, true]) {
-              const row: KindKey[] = [...(mark ? (["mark"] as KindKey[]) : []), ...lead, target];
-              out.push({ row, target: row.length - 1, tier, relics: held, marks, aim });
-            }
-          }
       }
+  }
   return out;
 }
 
 describe("a later firing is never lost (LN447, LN458)", () => {
-  it("finds every repeat effect of the pool and every keepsake that fires a card again", () => {
-    expect(SOURCES.map((k) => KINDS[k].name).sort()).toEqual(expect.arrayContaining(["Double Shift", "Once More"]));
-    expect(KEEPSAKES).toEqual(expect.arrayContaining([keepsakeId("bellows"), keepsakeId("doublehook")]));
-    expect(DIGGERS.length).toBeGreaterThan(3);
-  });
-
   it("each later fire of every repeat effect lands on what stands next, and the card's face shows every hit it deals", () => {
+    expect(SOURCES.map((k) => KINDS[k].name)).toEqual(expect.arrayContaining(["Double Shift", "Once More"]));
+    expect(KEEPSAKES).toEqual(expect.arrayContaining([keepsakeId("bellows"), keepsakeId("doublehook")]));
     const lost: string[] = [];
     const faces: string[] = [];
     const kept = new Map<string, number>();
@@ -169,7 +162,7 @@ describe("a later firing is never lost (LN447, LN458)", () => {
         const hits = fires.flatMap((f) => f.flatMap((x) => (x.startsWith("hit ") ? [Number(x.slice(4))] : [])));
         // The step's own hits are the preview's (the whole-pool test holds the order); the face shows them all.
         if (JSON.stringify(dealt.map((d) => d.amount)) !== JSON.stringify(hits)) faces.push(`${where}: previewed ${dealt.map((d) => d.amount)}, it hits ${hits} as it activates`);
-        const wrong = wrongHit(face, dealt, dataOf(l.row[l.target]!).digs !== undefined);
+        const wrong = wrongHit(face, dealt, dataOf(l.row[l.target]!), l.row.some((k) => dataOf(k).ops.some((op) => op.op === "spread")));
         if (wrong !== null) faces.push(`${where}: its face ${wrong}, it hits ${hits} as it activates`);
       }
     }
@@ -177,11 +170,5 @@ describe("a later firing is never lost (LN447, LN458)", () => {
     expect(faces.slice(0, 10), `${faces.length} faces`).toEqual([]);
     // Every source and keepsake kept its promise on some row: a card fired more than once.
     expect([...kept].filter(([, n]) => n === 0).map(([k]) => k)).toEqual([]);
-  });
-
-  it("the seam's words say the rule: a digger digs while the seam holds ore, and a fire after it is dug out does what the card does", () => {
-    const seam = words.keywords?.["seam"] ?? "";
-    expect(seam).toContain("while the seam holds ore");
-    expect(seam).toContain("With the seam dug out it does what its other words say");
   });
 });

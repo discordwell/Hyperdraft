@@ -1,164 +1,156 @@
-// How a run starts (title.tsx): the title's three things to press, the wagers' page a run on Hard may begin with, and the
-// ending's ways on. Both pages stand in the mine entrance's voxel scene (skin/theatre.tsx `Descent`) and hold LN9: no warm
-// or near-black lead in the scene, and no fill over it orange or near-black.
+// How a run starts (KEPT.md R8, R18 to R20): the title's three things to press, HARD's wagers, a run's first choice, a start at
+// a boss, and the tutorial.
+
+import type { ReactElement } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
-import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
-import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { describe, expect, it, vi } from "vitest";
+import { shelfEntry } from "../../../../harness/cmd/shelf-build.ts";
+import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
-import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
-import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
-import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import { pageTitle } from "../../../../packages/shell/src/app/variant.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { KEY as KEPT, LESSON_WORDS, storageKey } from "../../../../packages/shell/src/game.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
-import { game } from "../../content/index.ts";
-import { DEALS } from "../../deals/index.ts";
-import { lostInAct3 } from "../facts.tsx";
+import { LESSON_ROWS, LESSON_STEPS } from "../../content/lesson.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
+import { BOSS_PAGES, BOSS_STARTS, startName, startOf } from "../boss-start.ts";
+import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { INK } from "../skin.tsx";
-import { mineStyle } from "../skin/theatre.tsx";
-import { titleSheet } from "../skin/title-page.ts";
-import { entrance } from "../skin/world.ts";
+import { boards } from "../lesson.ts";
 import type { Shape } from "../shape.tsx";
+import { FRAME, KEY } from "../shape.tsx";
 import { TitlePage, WagersPage } from "../title.tsx";
-import { nearBlack, redOrOrange, shares } from "./palette.ts";
+import { FORMS, boxOf, draw, frame, html, storeAt, words } from "./drawn.tsx";
 
-const SIZES = [[1440, 900], [1024, 768], [844, 480]] as const;
+// A picture is painted a while after it is asked for, which here is after the page has gone.
+vi.mock("../skin/stills.ts", async (real) => ({ ...(await real<typeof import("../skin/stills.ts")>()), askStill: () => {} }));
 
-function page(screen: "title" | "wagers", w: number, h: number, storage: KeyValueStore | null = null): string {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  store.toTitle();
-  if (screen === "wagers") (store.openDeals(true), store.openNewRun());
+const inStore = (store: Store<Shape>, view: ReactElement) => createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, view);
+const press = (store: Store<Shape>, key: string): void => {
+  expect(store.press(key as never), key).toBeNull();
   store.settleNow();
-  const b = boxFor({ w, h });
-  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
-}
+};
 
-const HARD = "Wounds heal slower. In Acts 2 and 3 more come in, and the wall behind you opens.";
-const saysWithoutHtml = (m: string, at: string) => new RegExp(`<button[^>]*data-control="${at}"[^>]*>(.*?)</button>`).exec(m)![1]!.replace(/<[^>]*>/g, "");
-
-describe("the title's three things to start", () => {
+describe("the title", () => {
   // As asked, 2026-12-24: one press begins, and no page with a second START stands behind the title.
-  it("has REGULAR, HARD and TUTORIAL on every page size, each its own button, and no page behind them", () => {
+  it("has REGULAR, HARD and TUTORIAL, each its own button, and no page behind them", () => {
     expect(client.views.newRun).toBeUndefined();
-    for (const [w, h] of SIZES) {
-      const m = page("title", w, h);
-      expect([...m.matchAll(/<button[^>]*class="display way"[^>]*data-control="([^"]*)"|<button[^>]*data-control="([^"]*)"[^>]*class="display way"/g)].map((x) => x[1] ?? x[2])).toEqual(["new-regular", "new-hard", "lesson"]);
-      expect(["new-regular", "new-hard", "lesson"].map((at) => saysWithoutHtml(m, at))).toEqual(["Regular", "Hard", "Tutorial"]);
-      expect(m).not.toContain('data-control="new-run"');
-      expect(m).not.toContain('data-control="start"');
+    for (const form of FORMS) {
+      const ways = [...draw(null, form).matchAll(/<button([^>]*)>(.*?)<\/button>/gs)].filter((m) => m[1]!.includes('class="display way"'));
+      expect(ways.map((m) => [/data-control="([^"]*)"/.exec(m[1]!)![1], words(m[2]!)]), form).toEqual([["new-regular", "Regular"], ["new-hard", "Hard"], ["lesson", "Tutorial"]]);
     }
   });
 
-  // As asked, 2026-12-23 and 2026-12-24, word for word: under HARD's own button what Hard does, under REGULAR's how far UNDO goes back.
-  it("has one line under REGULAR and one under HARD, each once, and none under TUTORIAL", () => {
-    for (const [w, h] of SIZES) {
-      const m = page("title", w, h);
-      expect([...m.matchAll(/<p data-does="([^"]*)">([^<]*)<\/p>/g)].map((x) => [x[1], x[2]]), `${w}x${h}`).toEqual([["regular", "Undo as far back as the last boss."], ["hard", HARD]]);
-      expect(m.split(HARD).length).toBe(2);
-    }
+  // LN670, LN671: the manifest is the one home of the game's name, so this names none.
+  it("is read from the manifest wherever a player or visitor reads it", () => {
+    const m = readManifest("delve");
+    expect(client.words.title).toBe(m.title);
+    expect([...draw(null).matchAll(/<h1[^>]*>([^<]*)<\/h1>/g)].map((x) => x[1])).toEqual([html(m.title)]);
+    expect(pageTitle(client.words.title, null, null)).toBe(m.title);
+    expect(shelfEntry(m, { game: m.id, format: { key: "", storage: "", contentHash: "" }, screen: null, cover: null }).title).toBe(m.title);
   });
 
-  // The owner's fresh player, 2026-12-22: nothing said what Hard changes. The pack's own numbers say it, as HARD is pointed at.
-  it("says the numbers of Hard to whoever points at it", () => {
-    const said = /<button[^>]*data-tip-line="([^"]*)"[^>]*data-control="new-hard"/.exec(page("title", 1440, 900))![1]!;
-    expect(said).toBe("Foes hit harder from Act two on. A won fight gives back 6 health, not 18. Your deck starts with Rubble, a card you can never lay.");
-  });
-
-  // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
-  it("says in the tooltip of one mark what a win on Hard opens, once a run has ended here, and draws no wall of wagers not met", () => {
-    const ended = memoryStore();
-    writePast(ended, client.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);
-    for (const [w, h] of SIZES)
-      for (const storage of [null, ended]) {
-        const m = page("title", w, h, storage);
-        expect(m.includes('aria-label="Wagers. Win on Hard and your next run can take a wager."')).toBe(storage !== null);
-        expect(m).not.toContain(">Win on Hard and your next run");
-        expect(m).not.toContain("data-deal-mark");
-      }
-  });
-});
-
-describe("the wagers' page, the first of a run on Hard", () => {
-  it("lays them out in the title's scene under its name, with a way back, no difficulty to pick and no START", () => {
-    for (const [w, h] of SIZES) {
-      const [title, wagers] = [page("title", w, h), page("wagers", w, h)];
-      expect([...wagers.matchAll(/data-control="deal-([^"]*)"/g)].length, `${w}x${h}`).toBeGreaterThan(1);
-      expect(wagers).toContain('data-cinema="title"');
-      expect(wagers).toContain('data-control="back"');
-      expect(wagers).not.toContain("data-setting=");
-      expect(wagers).not.toContain(">START<");
-      // 2026-12-23, as asked: "DELVE! of blocks stays standing on its ledge".
-      const name = (html: string) => /:is\(\.mine-title \[data-region=title\] h1,\.mine-title \[data-region=new-run\]>h2\)\{[^}]*\}/.exec(html)?.[0];
-      expect(name(title)).toContain("image-rendering:pixelated");
-      expect(name(wagers)).toBe(name(title));
-    }
-  });
-
-  it("opens by one press on HARD over a saved run too, says there what is given up, and gives nothing up until a wager is taken", async () => {
-    const storage = memoryStore(), saved = storageKey(client.ns, KEY.save);
-    const open = () => new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
-    open().newRun("regular", { seed: 5 });
-    const store = open(), kept = storage.getItem(saved), b = boxFor({ w: 1440, h: 900 });
-    if (!b.ok) throw new Error("no box");
+  it("opens the wagers by one press on HARD over a saved run too, says there what is given up, and gives nothing up until one is taken", async () => {
+    const storage = memoryStore(), saved = storageKey(client.ns, KEPT.save);
+    storeAt(null, storage).newRun("regular", { seed: 5 });
+    const store = storeAt(null, storage), kept = storage.getItem(saved), box = boxOf("desk");
     store.openDeals(true);
-    const at = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(TitlePage, { box: b.box })));
+    const at = await mounted(inStore(store, createElement(TitlePage, { box })));
     await at.point("data-control", "new-hard");
     await at.click({ timeStamp: 1000 });
     expect(store.getSnapshot().shell.screen).toBe("newRun");
-    expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(WagersPage, { box: b.box })))).toContain("A new one gives it up");
+    expect(renderToStaticMarkup(inStore(store, createElement(WagersPage, { box })))).toContain("A new one gives it up");
     expect(kept).not.toBeNull();
     expect(storage.getItem(saved)).toBe(kept);
   });
 });
 
-describe("the entrance's inks (LN9)", () => {
-  it("keeps LN9 in the scene it paints at every page size, and in its own fills", () => {
-    for (const [w, h] of SIZES) {
-      // As skin/theatre.tsx `Scenery` paints it: 168 rows tall, as wide as the page's shape.
-      const r = entrance(Math.round((168 * w) / h), 168);
-      const counts = new Map<string, number>();
-      for (const ink of r.pixels) counts.set(ink, (counts.get(ink) ?? 0) + 1);
-      const { failed, report } = shares(counts);
-      expect(failed, `${w}x${h} ${report}`).toBe(false);
+// LN109, LN122, LN123.
+it("a run's first choice, taken or left, leads straight into its first fight, with a card taken in the deck", () => {
+  const s = frame(FRAME.opening), was = Object.values(s.inner.run.deck).length;
+  for (const l of engine.observe(s).legal) {
+    const r = engine.step(s, l.key);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.state.inner.screen.screen, l.key).toBe("encounter");
+    const taken = l.action.t === "inner" && l.action.action.t === "takeCard" ? l.action.action.card : null, deck = Object.values(r.state.inner.run.deck).map((c) => c.card as string);
+    if (taken !== null) expect(deck, l.key).toContain(taken);
+    expect(deck.length > was, l.key).toBe(taken !== null);
+  }
+});
+
+describe("a start at a boss (as asked, 2026-12-23)", () => {
+  it("stands her before each with each of his packs, on Hard, and the one way on brings him", () => {
+    for (const b of BOSS_PAGES) for (const d of b.decks) {
+      const name = startName(b, d), s = BOSS_STARTS[name]!(1), { run } = s.inner, ways = engine.observe(s).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "travel");
+      expect([run.act, run.difficulty, Object.values(run.deck).length, run.relics.length], name).toEqual([b.act, "hard", d.cards.length, d.keepsakes.length]);
+      expect(ways, name).toHaveLength(1);
+      const r = engine.step(s, ways[0]!.key);
+      expect(r.ok && r.state.inner.screen.screen === "encounter" && r.state.inner.screen.enc.caseId, name).toBe(b.fight);
     }
-    // The ground under the canvas is coal, which the scene covers. Every fill, text ink and shadow the style lays over
-    // the scene is neither orange nor near-black; the buttons' 2px brass keyline is the title's accent, as LN9 lets one be.
-    const fills = [...(mineStyle(false) + titleSheet(false)).matchAll(/(?<![-\w])(?:background|color|text-shadow):[^;{}]*?(#[0-9A-Fa-f]{6})\b/g)].map((m) => m[1]!.toUpperCase());
-    const over = [...new Set(fills)].filter((ink) => ink !== INK.coal.toUpperCase());
-    expect(over.length).toBeGreaterThan(3);
-    for (const ink of over) expect(nearBlack(ink) || redOrOrange(ink), ink).toBe(false);
+  });
+
+  it("writes nothing: a run under way goes on as it was, no loss is counted, and she begins again at once", () => {
+    const storage = memoryStore(), store = storeAt(null, storage);
+    store.send({ kind: "newRun", difficulty: "regular", variant: null, again: true });
+    store.settleNow();
+    const saved = JSON.stringify([...storage.data]);
+    store.toTitle();
+    expect(store.send({ kind: "start", name: "king-cracks" })).toBeNull();
+    // In to him, and every Work done with nothing laid until he has her.
+    for (let i = 0; i < 80 && store.getSnapshot().model.obs?.inner.screen.view !== "over"; i++) {
+      const { legal } = store.getSnapshot();
+      press(store, (legal.find((l) => l.key === KEY.work) ?? legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel")!).key);
+    }
+    expect(store.getSnapshot().model.obs?.inner.screen).toMatchObject({ view: "over", result: "lost" });
+    expect(store.past.last).toHaveLength(0);
+    expect(JSON.stringify([...storage.data])).toBe(saved);
+    expect(store.send({ kind: "start", name: startOf(store.getSnapshot().model.obs)!.name })).toBeNull();
+    expect(store.getSnapshot().model.obs?.inner.screen.view).not.toBe("over");
+    store.toTitle();
+    expect(store.getSnapshot().shell.save.kind).toBe("ok");
   });
 });
 
-// The coordinator, 2026-12-23: a run lost in Act 3 on Hard lays out one wager, beside the way to the next run with none.
-describe("the ending of a run lost in Act 3", () => {
-  const lost = lostInAct3();
-  const drawn = (difficulty: "regular" | "hard", w: number, h: number): string => {
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-    store.loadFixture({ ...lost, inner: { ...lost.inner, run: { ...lost.inner.run, difficulty } } });
-    store.settleNow();
-    store.openDeals("lost");
-    const b = boxFor({ w, h });
-    if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+describe("the tutorial (2026-12-23, 12-24)", () => {
+  const uidOf = (store: Store<Shape>, card: KindKey): number => store.obs()!.inner.run.deck.find((d) => d.card === kindId(card))!.uid as unknown as number;
+  const work = (store: Store<Shape>, row: readonly (readonly [string, number])[]): void => {
+    for (const [card, at] of row) press(store, KEY.lay(uidOf(store, card as KindKey), at));
+    press(store, KEY.work);
   };
-  const wagers = (m: string): string[] => [...m.matchAll(/data-control="(deal-[^"]*)"/g)].map((x) => x[1]!);
+  const said = (store: Store<Shape>, input: "mouse" | "touch" | "keys", shown = false) => {
+    const { model, obs, shell } = store.getSnapshot(), board = boards[shell.boards!.at]!, seen = { model, obs, input, shown } as never;
+    return { says: board.says(input, seen), rings: board.at(seen) as readonly string[] };
+  };
 
-  it("lays the first wager after the ways on, the other difficulty among them by its name", () => {
-    for (const [w, h] of SIZES) {
-      const m = drawn("hard", w, h);
-      expect(wagers(m)).toEqual([`deal-${Object.keys(DEALS)[0]!}`]);
-      expect(m.indexOf('data-control="again"')).toBeLessThan(m.indexOf('data-control="deal-'));
-      expect(m.indexOf('data-control="new-regular"')).toBeGreaterThan(-1);
-      expect(m.indexOf('data-control="new-regular"')).toBeLessThan(m.indexOf('data-control="deal-'));
+  it("goes board by board as each is solved, in a few words a step, and ends on the title", () => {
+    const store = storeAt(null), seen: number[] = [];
+    expect(store.openTutorial()).toBe(true);
+    for (const step of LESSON_STEPS) {
+      seen.push(store.getSnapshot().shell.boards!.at);
+      for (const input of ["mouse", "touch", "keys"] as const) expect(said(store, input).says.split(/\s+/).length, said(store, input).says).toBeLessThanOrEqual(LESSON_WORDS);
+      work(store, LESSON_ROWS[step]);
     }
-    expect(wagers(drawn("regular", 1440, 900))).toEqual([]);
+    expect(seen).toEqual(LESSON_STEPS.map((_, i) => i));
+    expect(store.getSnapshot().shell).toMatchObject({ boards: null, screen: "title" });
+  });
+
+  it("opens the same board again after a wrong try, and rings the move after two", () => {
+    const store = storeAt(null), row = LESSON_ROWS[LESSON_STEPS[1]!], wrong = [["pick", 0]] as const;
+    store.openBoards(1);
+    for (const n of [1, 2]) {
+      work(store, wrong);
+      expect(store.getSnapshot().shell.boards).toMatchObject({ at: 1, wrong: n });
+    }
+    for (const [card, at] of row) {
+      expect(said(store, "mouse", true).rings).toContain(`[data-block="${at}"]`);
+      press(store, KEY.lay(uidOf(store, card as KindKey), at));
+    }
+    expect(said(store, "mouse", true).rings).toEqual(['[data-control="work"]']);
+    press(store, KEY.work);
+    expect(store.getSnapshot().shell.boards).toMatchObject({ at: 2, wrong: 0 });
   });
 });

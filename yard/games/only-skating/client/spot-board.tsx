@@ -33,7 +33,7 @@ import { payMark } from "./place-marks.ts";
 import type { Priced, SeenPart } from "./costs.ts";
 import { Strip } from "./cost.tsx";
 import { Scrape, ThingFace, ThingMark, grownBy } from "./land.tsx";
-import { CHALK_PX, chalkedAt } from "./chalked.ts";
+import { CHALK_PX, chalkedAt, useLyingOnChalk } from "./chalked.ts";
 import type { End, FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
 import { UNSURE } from "./num.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
@@ -332,19 +332,19 @@ const ONE_LIT: ReadonlySet<string> = new Set(["a1-bells"]);
 
 /**
  * The rule's own numbers, in chalk on the place, once its set is drawn. `under`: what lies on the stage while a landing is
- * pointed at; a number that would show from under one of those is not there for as long. `does`: how much of the trick would be done.
+ * pointed at, besides what says so itself (chalked.ts `useLiesOnChalk`); a number that would show from under one of those is not there for as long. `does`: how much of the trick would be done.
  * Regression (2026-12-25, somebody new to the Two Brothers): the 300 on the barrel stood in the middle of a large 1424, half
  * hidden and green, and was read as health given back to somebody.
  */
 function ChalkedNumbers(props: { readonly under: readonly Rect[]; readonly trick: SpotTrickView; readonly paid: Paid | null; readonly l: Pick<FightLayout, "stage" | "foes" | "u">; readonly lit: boolean; readonly does: NonNullable<Numbers["spot"]>["n"]; readonly phone: boolean }) {
-  const since = useSince(props.paid);
+  const since = useSince(props.paid), under = [...props.under, ...useLyingOnChalk()];
   return (
     <>
       {chalkedNow(props.trick, props.paid, since).map((n, i) => {
         const to = chalkedAt(props.trick.key, i, props.l, props.phone);
         if (to === null || n === null) return null;
         const high = CHALK_PX[props.phone ? "phone" : "desk"], half = (high * Math.max(2, String(n).length)) / 4;
-        if (props.under.some((r) => r.x < to.x + half && to.x - half < r.x + r.w && r.y < to.y && to.y - high < r.y + r.h)) return null;
+        if (under.some((r) => r.x < to.x + half && to.x - half < r.x + r.w && r.y < to.y && to.y - high < r.y + r.h)) return null;
         const lit = props.lit && (!ONE_LIT.has(props.trick.key) || n === props.does);
         return (
           <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: to.x, top: to.y, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: high, lineHeight: 1, color: lit ? "var(--hot)" : "var(--paper)", opacity: lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>

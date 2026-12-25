@@ -3,27 +3,34 @@
 
 import type { Struck } from "../../mechanics/course/forecast.ts";
 import { byStruck } from "../../mechanics/course/forecast.ts";
+import type { CourseCardData, CourseOp } from "../../mechanics/types.ts";
 
 type Said = { readonly first?: string | undefined; readonly text: string };
 
-/** The hit a face says and how often one foe takes it: "Hit 8" once, or as often as its number says ("8×2") or the words after it ("twice."). Null for a face that opens on something else. */
-function hitOf(face: Said): { readonly n: number; readonly times: number } | null {
+/** All a face says its hits come to: "Hit 8" once, or as often as its number says ("8×2") or the words after it ("twice."). Null for a face that opens on something else. */
+function saidHit(face: Said): number | null {
   const m = /^Hit (\d+)(?:×(\d+))?$/.exec(face.first ?? "");
-  return m === null ? null : { n: Number(m[1]), times: Number(m[2] ?? 1) * (/(?:^|, )twice\.$/.test(face.text.split("\n")[0]!) ? 2 : 1) };
-}
-/** What a face says one foe takes of it. */
-export const saidHit = (face: Said): number | null => ((hit) => (hit === null ? null : hit.n * hit.times))(hitOf(face));
-
-/** What the hits come to on the foe, or the piece of one, that takes the most of them. */
-export function mostOnOneFoe(hits: readonly Struck[]): number {
-  return Math.max(0, ...byStruck(hits).map((all) => all.reduce((n, h) => n + h.amount, 0)));
+  return m === null ? null : Number(m[1]) * Number(m[2] ?? 1) * (/(?:^|, )twice\.$/.test(face.text.split("\n")[0]!) ? 2 : 1);
 }
 
-/** What is wrong with a laid card's face against the hits it deals: null where it says them, or opens on something else. A digger that hits nobody has dug, and says its words. */
-export function wrongHit(face: Said, hits: readonly Struck[], digs: boolean): string | null {
-  const said = hitOf(face), deals = mostOnOneFoe(hits);
+/** Whether what a card says it hits is one foe: the front one or the last, and so each hit another of its own. Else its number is what one foe takes of it, as with a hit whose rest goes on to the next. */
+const atOne = (ops: readonly CourseOp[]): boolean => ops.every((op) => (!("who" in op) || op.who === "front" || op.who === "farthest") && !("overflow" in op && op.overflow !== undefined));
+/** What lands of a laid card: of hits at one foe all of them, wherever each lands (once where it strikes two pieces of one at a time), and of hits on every foe what comes to the one that takes the most. */
+function lands(hits: readonly Struck[], one: boolean): number {
+  const sum = (all: readonly Struck[]): number => all.reduce((n, h) => n + h.amount, 0);
+  if (!one) return Math.max(0, ...byStruck(hits).map(sum));
+  const pieces = new Map<string, number>();
+  for (const h of hits) if (h.piece !== undefined) pieces.set(`${h.fire}:${h.strike}`, Math.max(h.amount, pieces.get(`${h.fire}:${h.strike}`) ?? 0));
+  return sum(hits.filter((h) => h.piece === undefined)) + [...pieces.values()].reduce((a, b) => a + b, 0);
+}
+
+/**
+ * What is wrong with a laid card's face against the hits it deals: null where it says them, or opens on something else. A digger that
+ * hits nobody has dug, and says its words. `spread`: a card before it has its hits strike every foe. 2026-12-25: a Hammer whose second
+ * hit fell short, or that went twice, was let pass.
+ */
+export function wrongHit(face: Said, hits: readonly Struck[], { digs, ops }: Pick<CourseCardData, "digs" | "ops">, spread = false): string | null {
+  const said = saidHit(face), deals = lands(hits, atOne(ops) && !spread);
   if (said === null) return face.first === "" && deals > 0 ? `says no number and deals ${deals}` : null;
-  // Of two hits the first may fell its foe: the second lands on the next one, or on nobody. Every foe may fall to the first of a hit on all of them.
-  const cut = hits.length > 0 && byStruck(hits).every((all) => all.length <= said.times) && hits.every((h) => h.amount === said.n);
-  return said.n * said.times === deals || cut || (deals === 0 && digs) ? null : `says ${said.n * said.times} ("${face.first} ${face.text.split("\n")[0]}") and deals ${deals}`;
+  return said === deals || (deals === 0 && digs !== undefined) ? null : `says ${said} ("${face.first} ${face.text.split("\n")[0]}") and deals ${deals} (${hits.map((h) => `${h.amount} on ${h.foe}`).join(", ")})`;
 }

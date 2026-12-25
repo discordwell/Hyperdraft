@@ -595,7 +595,7 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
   });
 
   // A3 r1 (synthesis 2, no first): every door leaves half the bars it did not need.
-  it("The Old Padlock: every door leaves half the bars it did not need standing", () => {
+  it("The Perfect Lock: every door leaves half the bars it did not need standing", () => {
     const at = (trophies: readonly TrophyKey[]) => cageIn(endTurn(edit(fightOf("moths", ["duck", "duck", "duck", "duck", "duck"], { trophies }), (es, c) => {
       putIn(es, c, es.enc.enemies[0]!.uid);
       c.bars = 10;
@@ -603,7 +603,7 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     expect([at([]), at(["padlock"])]).toEqual([0, 3]);
   });
 
-  it("Doorstop: holding the door costs its price a bar short", () => {
+  it("Many-Armed Coat: holding the door costs its price a bar short", () => {
     const held = (trophies: readonly TrophyKey[]) => {
       const s = edit(fightOf("moths", ["duck", "duck", "duck", "duck", "duck"], { trophies }), (es, c) => {
         putIn(es, c, es.enc.enemies[0]!.uid);

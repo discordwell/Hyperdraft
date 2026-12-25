@@ -751,11 +751,12 @@ export function saidBy(lines: readonly Line_[], foes: readonly Pick<EnemyView, "
  * Where a line stands that one of them says: over his own signs, whose head is `foot`, about his middle `x`, and as far from
  * the place's sentence (`from`) and the page's end as that leaves it. Null where there is no room for it: it stands where hers do.
  * Regression (played by somebody new, 2026-12-24): a Trooper's line stood over Scuff's head, 700 px from him, and was read as her answer.
+ * `alone`: nobody is to come after them, so the page's top row is free up to the signs at its corner.
  */
-export function overSpeaker(at: { readonly x: number; readonly foot: number; readonly from: number }, u: number, box: DesignBox): CSSProperties | null {
+export function overSpeaker(at: { readonly x: number; readonly foot: number; readonly from: number; readonly alone?: boolean }, u: number, box: DesignBox): CSSProperties | null {
   const { wide, two, least, gap } = SPOKEN, foot = at.foot - gap * u;
   // One as tall as the page's top row has his line beside what stands in that row.
-  const to = foot - two * u < TOP_ROW * u ? nextFrom(box) : box.size.w - gap * u, w = Math.min(wide * u, to - at.from), left = Math.max(at.from, Math.min(at.x - w / 2, to - w));
+  const to = foot - two * u >= TOP_ROW * u ? box.size.w - gap * u : at.alone === true ? cornerSizes(box.size.w, false).x - 2 * gap * u : nextFrom(box), w = Math.min(wide * u, to - at.from), left = Math.max(at.from, Math.min(at.x - w / 2, to - w));
   return w < least * u || foot < least * 0.2 * u ? null : { position: "absolute", left, width: w, bottom: box.size.h - foot };
 }
 /** In px of the page as drawn: the widest a line stands and the narrowest, two rows of it, what is between it and his signs; and how far down the page its top row goes, with the signs at the corner. */
@@ -1020,7 +1021,9 @@ export function Fight(props: Props) {
   // Under the place's sign, or under its sentence while that may stand: the Styles in play, and then what is said.
   // Her lesson may ask for it to be read with a line up.
   const fresh = mech !== null && (nothingDone(enc, mech.line, held) || toRead);
-  const nextIn = nextAt(box, l.foes, m.next ?? mech?.line ?? null, fresh && trick !== null ? openEnd(mech!.line, box, l).end : undefined);
+  // How far across the page the place's sentence goes while it stands, with the plate beside it. Regression (2026-12-25, yard playable, the Deep End): what Lord Alabaster said began under that plate.
+  const opens = fresh && trick !== null ? openEnd(mech!.line, box, l).end : undefined, comes = m.next ?? mech?.line ?? null;
+  const nextIn = nextAt(box, l.foes, comes, opens);
   const signs = foes.map((e): OverOne => { const uid = e.uid as number, is = [does.get(uid)!, costs.blows.get(uid), stops.has(uid), BLOW_H, deed] as const; return { uid, x: rows.get(uid)!, foot: placeOf(l, uid).intent.y, wide: overWide(...is) * l.u, high: overHigh(...is) * l.u }; });
   const prices = pricesWorn(signs, mech, l, place, nextIn, box);
   const besideHer = roomBeside(l, box);
@@ -1028,7 +1031,7 @@ export function Fight(props: Props) {
   const styles = hung ? besideSign(mech!.line, costs.place, box, IN_PLAY_H) : under;
   const styled = hung ? 0 : stylesFoot(under, held.inPlay), words = saidUnder(under, styled, saidRect(l, box).h);
   const spoken = (lines: readonly Line_[]): CSSProperties => {
-    const who = saidBy(lines, foes), over = who === null ? null : overSpeaker({ x: rows.get(who)!, foot: placeOf(l, who).intent.y - BLOW_H * l.u, from: fresh && trick !== null ? saidOn(trick, box, l).end + SPOKEN.gap * l.u : saidRect(l, box).x }, l.u, box);
+    const who = saidBy(lines, foes), over = who === null ? null : overSpeaker({ x: rows.get(who)!, foot: placeOf(l, who).intent.y - BLOW_H * l.u, from: opens === undefined ? saidRect(l, box).x : opens + SPOKEN.gap * l.u, alone: comes === null || comes.next.length === 0 }, l.u, box);
     return over ?? at(words);
   };
   return (

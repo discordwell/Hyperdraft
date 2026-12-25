@@ -56,7 +56,7 @@ function signsOf(kind: string, move: MoveToCome, hard: boolean): readonly Sign[]
 }
 
 /** The order as signs, or null where the foe's card says it in words (table.tsx `enemyPlate`). */
-export function orderOf(e: EnemyView, c: MovesToCome | undefined, hard: boolean): Order | null {
+function orderOf(e: EnemyView, c: MovesToCome | undefined, hard: boolean): Order | null {
   if (c === undefined || sameEachTurn(c)) return null;
   const signs = (m: MoveToCome): readonly Sign[] => signsOf(String(e.enemy), m, hard);
   return { once: c.once.map(signs), round: c.round.map(signs) };

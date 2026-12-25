@@ -36,6 +36,14 @@ export const noir: Game = {
   content: { ...shipped.content, cases, tuning, economy: { ...shipped.content.economy, gold: { normal: 15, elite: 30, boss: 100 } } },
 };
 
+/** What a move takes off you on Regular, all its plain hits together: a test of a fight's rule asks the game for it. */
+export const blow = (enemy: string, action: string): number => {
+  const move = Object.values(shipped.content.enemies).find((e) => String(e.id) === enemy)?.pattern.actions.find((a) => String(a.id) === action);
+  const n = (move?.effect ?? []).reduce((sum, o) => sum + (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? o.amount * o.times : 0), 0);
+  if (n === 0) throw new Error(`${enemy}'s ${action} is no plain hit`);
+  return n;
+};
+
 // ---------------------------------------------------------------------------
 // Content
 

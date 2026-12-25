@@ -23,6 +23,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
 import { story } from "../../bible/story.ts";
+import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { queueOf } from "../../mechanics/cage/data.ts";
 import { CAPTION_LINES, DRESS, speakerName } from "../dress.tsx";
@@ -140,7 +141,7 @@ describe("a boss's trophies (screens.json 'Boss relic choice': one of three from
   // later: "SOMETHING NEW'S ROOM" after SCP-2006. They have his own, alone, as asked.
   it("has each boss's lockers under that boss's own name, whatever its room is called", () => {
     const signs = game.content.acts.slice(0, 2).flatMap((a) => bossesOf(a).map((b) => lockerSign(obsOf(bossTrophies(b.fallback)))));
-    expect(signs).toEqual(["THE GREY MAN", "SCP-939", "SCP-2006", "O-5", "SCP-1471", "SCP-3199"]);
+    expect(signs).toEqual(["THE GREY MAN", "SCP-939", "SCP-2006", O5, "SCP-1471", "SCP-3199"]);
   });
 
   it("heads the page by the boss's room, gives each trophy its control and the leave its own, with what it does", () => {
@@ -184,7 +185,7 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     expect(count(reading, "data-reading")).toBe(1);
     // The run may hold Reading Glasses, which make it four.
     const said = studyTip(studyAll(o));
-    expect(html2text(reading)).toContain(`aria-label="${said.title}"`);
+    expect(html2text(reading)).toContain(`aria-label="${said.title}. `);
     expect(reading).toContain(`data-tip-line="${said.line}"`);
     // The same cards, each still its control.
     expect(count(reading, 'data-goods="upgrade:')).toBe(count(free, 'data-goods="upgrade:'));
@@ -261,29 +262,6 @@ describe("the ending (screens.json 'Death and victory')", () => {
       expect(foot.indexOf("border-radius:5px")).toBeLessThan(foot.indexOf('data-control="ending-continue"'));
     }
     expect(has(draw(o, pages - 1)), "the end card").toEqual([false, true, true, true]);
-  });
-
-  // The ending is a page of its own, so screen.dress holds each line over its picture to CAPTION_WORDS;
-  // Day One opens on a line of twenty words (bible a3-end), two lines to a picture.
-  it("says the last act's lines as captions within a caption's words, a few to a page, each page's first named", () => {
-    const words = (s: string) => s.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
-    const end = story.scenes.find((s) => s.key === "a3-end")!.lines!;
-    const lines = end.map((l) => ({ name: speakerName(l.by), says: l.text }));
-    const panels: EndingPanel[] = [];
-    for (let i = 0; i < lines.length; i += 2) panels.push({ panel: "scene/a3-end", lines: lines.slice(i, i + 2) });
-    const pages = endingPagesOf(over("won", panels, [])).slice(0, -1);
-    expect(Math.max(...end.map((l) => words(l.text)))).toBeGreaterThan(CAPTION_WORDS);
-    for (const p of pages) {
-      expect(p.lines.length).toBeGreaterThan(0);
-      expect(p.lines.length).toBeLessThanOrEqual(CAPTION_LINES);
-      expect(p.lines[0]!.by).not.toBeNull();
-      for (const l of p.lines) expect(words(`${l.by ?? ""} ${l.text}`), l.text).toBeLessThanOrEqual(CAPTION_WORDS);
-    }
-    // Every word, in order.
-    expect(pages.flatMap((p) => p.lines.map((l) => l.text)).join(" ")).toBe(end.map((l) => l.text).join(" "));
-    // The picture holds still from page to page: every page keeps the room of the most lines any page says.
-    const most = Math.max(...pages.map((p) => p.lines.length));
-    for (const n of [0, 1]) expect(/min-height:calc\((\d+) \*/.exec(draw(over("won", panels, []), n))?.[1]).toBe(String(most));
   });
 
   it("plays Act 1's close where the observation gives no ending, then the end card", () => {

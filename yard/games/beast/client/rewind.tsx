@@ -208,7 +208,7 @@ function laid(stops: readonly TapeStop[], h: number, least: number) {
 
 /** The bars of his own cell and its foot, from his feet, in his heights: his face, from -0.28 to 0.14, is free between the middle two. */
 const CELL = { bars: [-0.46, -0.32, 0.18, 0.4], foot: 0.05, tall: 1.03, side: 0.035 } as const;
-/** His own cell over him where he stands at the first cage, `most` px to the right and `floor` px down at most, with the lock the Site speaks of and he asks about (asked for so, 2026-12-23). `place`: the backdrop of the room he stands in. */
+/** His own cell over him where he stands at the first cage, `most` px to the right and `floor` px down at most, with the lock he asks about (asked for so, 2026-12-23): an electronic one, its one lamp red (2026-12-25, no padlock and no key). `place`: the backdrop of the room he stands in. */
 function LockedUp(props: { readonly place: string; readonly x: number; readonly y: number; readonly tall: number; readonly most: number; readonly floor: number }) {
   const { tall } = props, side = CELL.side * tall, lock = tall * 0.17;
   const bars = CELL.bars.map((b) => Math.min(props.x + b * tall, props.most - side - 2));
@@ -252,10 +252,19 @@ function LockedUp(props: { readonly place: string; readonly x: number; readonly 
     <div ref={own} data-locked-up="" style={{ position: "absolute", left, top: Math.min(props.floor, props.y + CELL.foot * tall) - h, width: w, height: h, zIndex: 2, animation: `beast-cell-falls ${FALLS_IN}` }}>
       <DrawnBox svg={look.bareCell({ w, h }, bars.map((b) => (b - left) / w))} w={w} h={h} style={{ position: "absolute", inset: 0 }} />
       <svg aria-hidden="true" viewBox="0 0 40 50" width={lock * 0.8} height={lock} style={{ position: "absolute", left: bars[2]! - left - lock * 0.4, top: h * 0.56 }}>
-        <path d="M10 24V14a10 10 0 0 1 20 0v10" fill="none" stroke={PALETTE.ink} strokeWidth="9" />
-        <path d="M10 24V14a10 10 0 0 1 20 0v10" fill="none" stroke="#c3ced6" strokeWidth="5" />
-        <rect x="2" y="21" width="36" height="27" rx="4" fill="#f0b429" stroke={PALETTE.ink} strokeWidth="2.5" />
-        <path d="M20 30a3.6 3.6 0 0 1 2 6.6V42h-4v-5.4a3.6 3.6 0 0 1 2-6.6z" fill={PALETTE.ink} />
+        <defs>
+          <radialGradient id="cell-lamp">
+            <stop offset="0" stopColor="#fff1ec" />
+            <stop offset="0.35" stopColor="#ff4a3d" />
+            <stop offset="1" stopColor="#ff2a1f" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect x="1.5" y="3" width="37" height="44" rx="4.5" fill="#4d5a68" stroke={PALETTE.ink} strokeWidth="2.5" />
+        <rect x="4" y="5.5" width="32" height="5" rx="2" fill="#8d9aa8" />
+        {[[7.5, 9.5], [32.5, 9.5], [7.5, 40.5], [32.5, 40.5]].map(([x, y]) => <circle key={`${x} ${y}`} cx={x} cy={y} r="2" fill="#c3ced6" stroke={PALETTE.ink} strokeWidth="0.8" />)}
+        <circle cx="20" cy="25" r="7" fill="#2a0d10" stroke={PALETTE.ink} strokeWidth="1.6" />
+        <circle cx="20" cy="25" r="5" fill="#ff3b30" />
+        <circle cx="20" cy="25" r="13" fill="url(#cell-lamp)" />
       </svg>
     </div>
   );

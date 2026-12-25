@@ -16,7 +16,7 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import { Card, wordsStand } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { aimedFace, cardName, cardNow, cardWords } from "../shared/ui/card/words.ts";
+import { aimedFace, cardName } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { pickingOf } from "./asked.ts";
@@ -34,7 +34,7 @@ import { at } from "./place.ts";
 import { slideIn } from "./slide.ts";
 import { SpendPress } from "./SpendPress.tsx";
 import { aimOf, playControl } from "./targeting.ts";
-import { cannotPlay } from "./why.ts";
+import { cannotPlay, handWords } from "./why.ts";
 
 /** The key that selects the card in slot `index` (SPEC §6.12): 1 to 9, then 0; an eleventh card has none, and Left and Right reach it. */
 export function slotKey(index: number): string {
@@ -98,7 +98,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
   const raw = aimedFace(m.faceOf(uid), snap.aiming === uid ? aimOf(uid, snap.aimAt, options, m.pv.enemies).focus : null);
   const face = raw !== null && "playable" in raw ? raw : null;
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
-  const tip = useTip(raw === null ? { title: "", line: "" } : cardWords(raw, cardNow(raw, slot.paired), props.tag?.words));
+  const tip = useTip(raw === null ? { title: "", line: "" } : handWords(raw, slot.paired, props.tag?.words));
   // Taken back out of the clip, it comes home from there.
   const el = useRef<HTMLDivElement>(null);
   const inClip = useRef(slot.staged);

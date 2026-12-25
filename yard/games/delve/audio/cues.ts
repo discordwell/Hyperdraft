@@ -61,9 +61,6 @@ export const SOUNDS = [
 ] as const;
 export type DelveSound = (typeof SOUNDS)[number];
 
-/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts); Wren near death, as she is seen to breathe (client/skin/hurt.ts); and what knocks on the title (client/skin/quiet.ts); what lives at the stall (client/stall-life.tsx); the wind over a lost run (client/climb.tsx); and the Foreman's chalk (client/skin/stage.ts). */
-export const TIMED = ["gate.knock", "stall.sways", "stall.cloth", "dog.tag", "dog.tail", "climb.wind", "hero.breath.in", "hero.breath.out", "hero.lamp", "noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands", "foe.chalk"] as const satisfies readonly DelveSound[];
-
 export type Bus = "effects" | "ui";
 export const busOf = (id: DelveSound): Bus => (id.startsWith("ui.") ? "ui" : "effects");
 
@@ -261,7 +258,7 @@ const NOISE_SOUND: { readonly [K in NoiseEvent]: DelveSound | null } = {
 };
 
 /** A block fires in its card's material: wood (tier 0) knocks, stone (the starter's tier) clacks, metal rings. */
-export const fireSound = (tier: number): DelveSound => (tier <= 0 ? "fire.wood" : tier === 1 ? "fire.stone" : "fire.metal");
+const fireSound = (tier: number): DelveSound => (tier <= 0 ? "fire.wood" : tier === 1 ? "fire.stone" : "fire.metal");
 
 const isBoss = (def: string): boolean => game.content.enemies[def as keyof typeof game.content.enemies]?.role === "boss";
 
@@ -378,18 +375,6 @@ export function minersFor(page: PageKind, at: BedAt): MinersId | null {
   if (page !== "fight" || at.boss) return null;
   return at.hard === true ? "miners.near" : "miners.far";
 }
-
-/**
- * The beds the shell's table can say today: by the kind of page alone. A run's pages (its map, its fights, its rewards
- * and services) play their act's bed, or the boss's, which the table's shape cannot say until the shell hands a bed
- * the run's act (ask G5-shell-audio-shape): they are left out, not given one act's bed in every act.
- */
-export const PAGE_BEDS: Readonly<Partial<Record<PageKind, BedId>>> = {
-  title: bedFor("title", { act: null, boss: false }),
-  newRun: bedFor("newRun", { act: null, boss: false }),
-  rest: bedFor("rest", { act: null, boss: false }),
-  ending: bedFor("ending", { act: null, boss: false }),
-};
 
 /**
  * The sound of one page turning into the next (2026-12-23, as asked: "every sound that is missing or late"): she steps into

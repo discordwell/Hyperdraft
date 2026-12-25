@@ -205,7 +205,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 107. Act 1's day 1 is its cold open, a fixed case, one of three (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).
 108. On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).
 109. You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.
-110. The off-duty actions, free to view, are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence**.
+110. The off-duty actions, free to view, are **Rest** (heal 45% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence**.
 111. If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.
 112. Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil mark if its case holds an elite.
 113. A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.
@@ -279,7 +279,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 | Hunch | 4 different symbols → 1 wild, 5 → 2 | J; Fork 2 |
 | Floor | 2+ spent, nothing placed → 1 wild | J, all judges; Fork 4 |
 | Heal after a case | 5 (Hard 3) | owner (BRIEF 5.11: what the owner played, set on Hard); D: Burning Blood returns 0.40–0.45 of max HP per act (gap-spire-run-data F4); 5 × 8 cases, less overheal |
-| Rest | 30% of max HP (21) | R: spire-economy rec 8 |
+| Rest | 45% of max HP (31); 30% (21) until 2026-12-25 | level.md, Between the fights: nothing else heals from Act 2 on; R: spire-economy rec 8 |
 | Heal after a boss | all of missing (Hard 90%) | owner, BRIEF 5.14, 2026-12-06: "heal fully or near-fully in between acts" |
 | Gold | start 99; per case 15, elite 30, boss 100; about 235 an act | R: spire-economy recs 3, 7; D |
 | Prices | cards 50/75/150; relics 150/250/300; removal 75, +25 each | R: spire-economy rec 7 |

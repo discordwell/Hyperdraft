@@ -16,6 +16,7 @@ import type { City, CityDistrict } from "@yard/content-noir";
 import { DISTRICT_IDS, WALK_IN, centroid, inside, noirCity } from "@yard/content-noir";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { inputKind } from "../../shared/app/input.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { isPhone } from "../../shared/layout/screens.ts";
 import { PHONE } from "../../shared/layout/phone.ts";
@@ -196,7 +197,10 @@ export function CaseCrop(props: { readonly caseId: string; readonly act: number 
 export function DayStrip(props: { readonly day: number; /** The days off he can still take in the act. */ readonly off: number; readonly style: React.CSSProperties; readonly glow?: boolean; readonly ahead?: AheadView }) {
   // The days a fight the rules fix takes for itself, ringed as on a wall calendar; the boss's, under his face, is red.
   const due = (props.ahead?.days ?? []).filter((d) => d.kind !== "boss");
-  const says = due.map((d) => d.kind === "late" ? ` Day ${d.day} is “${d.name}”.` : ` “${d.name}” ${d.day <= props.day ? "can't wait another day" : `can wait until day ${d.day}`}.`).join("");
+  // Regression (a first player by thumb, 2026-12-25): the rings read as hard days, and a week was planned round a day off on one.
+  const sooner = due.filter((d) => d.day > props.day && d.kind !== "late").length;
+  const ringed = due.map((d) => (d.day <= props.day ? `today is “${d.name}”` : `day ${d.day} is “${d.name}”${d.kind === "late" || sooner > 1 ? "" : ", unless you follow it sooner"}`));
+  const says = ringed.length === 0 ? "" : ` No day off on a ringed day: ${ringed.join(sooner > 1 ? " and " : ", and ")}${sooner > 1 ? ", unless you follow them sooner" : ""}.`;
   const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `One lead or one day off a day. ${props.off === 0 ? "No days" : props.off === 1 ? "1 day" : `${props.off} days`} off left.${says}` });
   // On a phone the strip is pressed as a tap tall (verify r1); it is placed absolutely, so the pad needs no style.
   const pad = useTapPad(true);
@@ -430,7 +434,9 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
           fog={city.fog}
           busy={busy}
           onPoint={(d, on) => setPointed((was) => (on ? d : was === d ? null : was))}
-          onOpen={over === undefined ? (d) => store.goHub({ at: "district", district: d }) : null}
+          // The ground takes a mouse, over which its district is lit and named. Regression (somebody new by thumb,
+          // 2026-12-25): a tap beside everything opened a page of the same leads.
+          onOpen={over === undefined ? (d) => void (inputKind() !== "touch" && store.goHub({ at: "district", district: d })) : null}
         />
       </div>
       {DISTRICT_IDS.map((d, i) => {

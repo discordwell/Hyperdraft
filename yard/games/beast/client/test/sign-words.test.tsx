@@ -37,7 +37,7 @@ function pageOf(f: { readonly save: unknown; readonly tags: readonly string[] },
 /** Pages of words: the title, the page where a run begins, the story between acts, the ends, his videos and the book. */
 const PAGES_OF_WORDS = /^(title|new-run|intro|opening|seam|ending|video|book|cover|lesson)/;
 /** What may say a sentence where it stands: the story, somebody's own line, a card, a trophy's words and the lesson. */
-const SPEAKS = ["data-caption", "data-card-uid", "data-card-zone", "data-its-tag", "data-trophy-of", "data-on-hard"];
+const SPEAKS = ["data-caption", "data-reading", "data-card-uid", "data-card-zone", "data-its-tag", "data-trophy-of", "data-on-hard"];
 const REGIONS = new Set(["captions", "scene", "guide", "raised", "read-band"]);
 /** What he is asked to do on a page that waits on one pick: its heading, with no sign beside it. */
 const ASKS = new Set(["Pick the card to take out."]);
@@ -123,7 +123,7 @@ describe("the words of a sign", () => {
     expect(bars.filter((x) => !/stay up from turn to turn until the door shuts|only \d+ of the \d+ up count/.test(x.said))).toEqual([]);
   });
 
-  // Regression (2026-12-23): "Your scares and your noise raise he" stood under the meter of every man and of O-5.
+  // Regression (2026-12-23): "Your scares and your noise raise he" stood under the meter of every man and of O5.
   it("speak of a man and a woman as one does", () => {
     expect(behind.length).toBeGreaterThan(1000);
     expect([...new Set(behind.filter((x) => /\b(?:raises?|frightens?|calms?|to|of|with|on|at|past|for|from|behind) (?:he|she)\b(?! (?:is|has|had|was|holds?|hits?|does|lets?|breaks?|wants?))/.test(x.said)).map((x) => x.said))]).toEqual([]);

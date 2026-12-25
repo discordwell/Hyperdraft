@@ -134,7 +134,7 @@ describe("a move the coming blow stops (ask beast T4-cage-words)", () => {
       return renderObservation(o).split("\n").find((l) => l.startsWith("  Sewer Rat 1"))!;
     };
     expect(falling({ outFirst: "it is shut in first" })).toContain("“Bite 2” does nothing now: it is shut in first");
-    expect(falling({})).toContain("“Bite 2” does nothing now: it will not live to act");
+    expect(falling({})).toContain("“Bite 2” does nothing now: it is gone before it can act");
   });
 });
 

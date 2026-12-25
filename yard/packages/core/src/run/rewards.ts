@@ -497,6 +497,12 @@ export function closeCase(es: EncSim): void {
   if (winsRun(es)) {
     if (!run.closed.includes(def.id)) run.closed.push(def.id);
     es.log.close();
+    // One that leads on to another: he says first whether he goes (days.ts `boardAction`).
+    if (enc.onward === "asked") {
+      run.onward = def.leadsOn!;
+      es.state.screen = { screen: "board" };
+      return;
+    }
     winRun(es);
     return;
   }
@@ -550,8 +556,8 @@ export function closeCase(es: EncSim): void {
       bonus.push(...owedRolls(es, 1));
       return;
     }
-    if (grant.grant === "relic" && grant.tier === "normal") {
-      for (const relic of rollRelics(game, run, key, relicPool(game, run, ORDINARY), 1, 0)) giveRelic(es, relic, "drawn");
+    if (grant.grant === "relic" && grant.tier !== "boss") {
+      for (const relic of rollRelics(game, run, key, relicPool(game, run, grant.tier === "common" ? ["common"] : ORDINARY), 1, 0)) giveRelic(es, relic, "drawn");
     }
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
     if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);
@@ -840,7 +846,7 @@ function finishRewards(sim: Sim): void {
 }
 
 /** Rule 102: the run is won; the last act's ending shows its pictures (run-whole.md R9). */
-function winRun(sim: Sim): void {
+export function winRun(sim: Sim): void {
   sim.state.screen = { screen: "over", result: "won" };
   const panels = endingPanels(sim.game, sim.state.run);
   if (panels.length > 0) sim.log.emit({ e: "ending", panels });

@@ -74,7 +74,7 @@ export const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.assign({}, ...ACTS
 /** Each pool room's own row, counted from 0 as the core counts (map.ts `PLAN.caseRows`): the bible's day less one. */
 export const OWN_ROWS: Readonly<Record<CaseId, number>> = Object.assign({}, ...ACTS.map((a) => a.caseRows));
 
-/** A follow-up and the case it follows (map.ts `PLAN.follows`): The Last One from Lab Four. */
+/** A follow-up and the case it follows (map.ts `PLAN.follows`): none since 2026-12-24. */
 export const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.assign({}, ...ACTS.map((a) => a.follows));
 
 /** Each map kind's pool, the three acts' rooms of it (map.ts `PLAN.kinds`); core deals a stop from its own act's alone. */
@@ -90,11 +90,10 @@ export const KINDS: Readonly<Record<"open" | "odd" | "hard" | "middle" | "post",
 export const ONE_HAND: readonly (readonly CaseId[])[] = roomsOf(ACTS.flatMap((a) => a.pieces.map((p) => ({ id: pieceCaseId(p), ...(p.oneHand === undefined ? {} : { oneHand: p.oneHand }) }))));
 
 /**
- * The scenes played as he comes to a row (map.ts `PLAN.scenes`): one, before Act 3's first. 2026-12-23, the coordinator, on
- * the owner's inquiry into the story: "a scene is painted whole and clear with the words covered, or there is none". The
- * others briefed him or were a line before a fight; what they told is the bible's reasons, which nobody says.
+ * The scenes played as he comes to a row (map.ts `PLAN.scenes`), as the acts write them. 2026-12-23, the coordinator, on
+ * the owner's inquiry into the story: "a scene is painted whole and clear with the words covered, or there is none".
  */
-export const SCENES: readonly RowScene[] = ACT_THREE.scenes;
+export const SCENES: readonly RowScene[] = [...ACT_ONE.scenes, ...ACT_THREE.scenes];
 
 /**
  * Those the acts show or give a line who are never in a fight, one of each: Ruth, Gus and the Director walk through

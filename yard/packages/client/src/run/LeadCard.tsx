@@ -140,7 +140,7 @@ export function daysOf(l: LeadView, day: number): { readonly left: number; reado
   const left = l.lastDay - day + 1;
   const c = l.goesCold;
   const after = c.cold === "vanishes" ? `After day ${l.lastDay} it comes off the map.` : c.cold === "sours" ? `After day ${l.lastDay} it gets harder, with 2 fewer cards to choose from. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` : "";
-  if (c.cold === "never") return { left, title: `Until day ${l.lastDay}`, line: `It never goes cold, but you have to follow it by day ${l.lastDay}.`, after };
+  if (c.cold === "never") return { left, title: `Until day ${l.lastDay}`, line: left <= 1 ? "It can't wait another day, so there's no day off today." : `It never goes cold, but you have to follow it by day ${l.lastDay}, and you can't take that day off.`, after };
   if (left <= 1) return { left, title: "Last day", line: "Today is the last day it is open.", after };
   return { left, title: `Until day ${l.lastDay}`, line: `Open ${left} days, counting today.${behindLine(l)}`, after };
 }

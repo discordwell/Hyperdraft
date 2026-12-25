@@ -100,7 +100,7 @@ type Measures = (typeof PLATE)["desk" | "phone"];
 /** A letter of a plate's words over their size: `wrap` counts a wide one, and a plate is as large as its words need. */
 const LETTER = 0.95;
 /** How tall a plate `w` wide is with `f` on it, its words at `px` and its picture's column `column` wide. */
-export function plateNeeds(f: Plate, w: number, px: number, m: Measures, column: number = m.column, name: number = m.name[0]): number {
+function plateNeeds(f: Plate, w: number, px: number, m: Measures, column: number = m.column, name: number = m.name[0]): number {
   const inner = w - column - m.right - 2 * m.border;
   return m.top + 1.05 * name * wrap(f.name, name, inner, "caps").lines + 3 + wrap(f.text, px * LETTER, inner).lines * px * PLATE.line + m.foot + 2 * m.border;
 }

@@ -48,7 +48,7 @@ export function useOnKey(): boolean {
 }
 
 /** The place a card that goes with the mouse is over: the block under the pointer, a control of the page, or the block it is beside; none in the hand. */
-export function placeUnder({ blocks, hand }: Ground, controls: readonly Rect[], p: Point): string | null {
+function placeUnder({ blocks, hand }: Ground, controls: readonly Rect[], p: Point): string | null {
   const on = targetUnder(blocks, p.x, p.y, SEAM);
   if (on !== null) return on.name;
   const control = controls.some((r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);

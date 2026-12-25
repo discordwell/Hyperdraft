@@ -439,6 +439,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     hesitate: () => false,
     resume: () => false,
     draw: () => 0,
+    replace: () => 0,
     block: () => {},
     hurt: () => {},
     heal: () => 0,
@@ -469,6 +470,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     hand: () => [],
     deck: () => [],
     take: () => {},
+    letGo: () => {},
     give: () => {},
     letOut: () => [],
     bringBack: () => [],
@@ -514,7 +516,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
     const f = doorForecast(s, port, ctx());
     expect(f).toEqual({ heads: 1, short: 3, press: "burst", hold: 3 * CAGE_TUNING.doorPrice, holdOff: null, takes: 0 });
     expect([doorName("hold", f), doorName("press", f)]).toEqual([`End turn: hold the door (take ${3 * CAGE_TUNING.doorPrice})`, "End turn: the cage bursts (1 gets out)"]);
-    // Doorstop: the door's price is the key's a bar; a price that would end the run is not offered (promise 6).
+    // Many-Armed Coat: the door's price is the key's a bar; a price that would end the run is not offered (promise 6).
     expect(doorForecast(s, port, ctx({ spare_key: true })).hold).toBe(3 * CAGE_TUNING.spareKey);
     expect(doorForecast(s, board([moth], 6), ctx()).hold).toBeNull();
   });
@@ -623,7 +625,8 @@ describe("the text game's lines for the view", () => {
       const list = text.slice(text.indexOf("Enemies:"));
       const listed = [...list.matchAll(/^ {2}([^:\n]+): /gm)].map((m) => m[1]!);
       const caged = [...text.matchAll(/^ {2}(\S.*?) \(class (?:Safe|Euclid|Keter)\): Fright /gm)].map((m) => m[1]!);
-      expect([id, caged.length]).toEqual([id, o.screen.enemies.length]);
+      // The gap in SCP-3125's room is nobody's nerve.
+      expect([id, caged.length]).toEqual([id, o.screen.enemies.filter((e) => thingDataOf(pack, e.enemy)?.aside !== true).length]);
       expect([id, caged.filter((x) => !listed.includes(x))]).toEqual([id, []]);
       const seen = new Map<string, number>();
       for (const e of o.screen.enemies) {
@@ -635,11 +638,11 @@ describe("the text game's lines for the view", () => {
   });
 
   // T5 r7, looker-first-timer F1: a door takes every bar, and the forecast said only "the door shuts on one".
-  it("a door that shuts says so and what bars its cell takes, and The Old Padlock's door says what it leaves", () => {
+  it("a door that shuts says so and what bars its cell takes, and The Perfect Lock's door says what it leaves", () => {
     const shut = { heads: 2, short: 0, press: "shut" as const, hold: null, holdOff: null, takes: 0 };
     expect(cageNarrate(view({ door: shut }) as never, CHASSIS_WORDS)[1]).toBe("  End of turn: the door shuts on two.");
     expect(cageNarrate(view({ bars: 16, door: { ...shut, takes: 16 } }) as never, CHASSIS_WORDS)[1]).toBe("  End of turn: the door shuts on two, and the cell takes every bar.");
-    expect(cageNarrate(view({ bars: 16, door: { ...shut, takes: 7 }, padlock: true }) as never, CHASSIS_WORDS)[1]).toBe("  End of turn: the door shuts on two, and the cell takes 7 bars (The Old Padlock leaves half the bars it does not need).");
+    expect(cageNarrate(view({ bars: 16, door: { ...shut, takes: 7 }, padlock: true }) as never, CHASSIS_WORDS)[1]).toBe("  End of turn: the door shuts on two, and the cell takes 7 bars (The Perfect Lock leaves half the bars it does not need).");
   });
 });
 
@@ -651,8 +654,8 @@ describe("the cage's words at the chassis's every face", () => {
 
 // ---- on the probe pack, through the engine (the reading every screen and the text game make) ---------------------
 
-/** A fight of the pack with a deck of these kinds in this order: three D-Class, or the room named. */
-function fightOn(deck: readonly KindKey[], room = fightId("moths")): GameState {
+/** A fight of the pack with a deck of these kinds in this order: one D-Class, and the house after him, or the room named. */
+function fightOn(deck: readonly KindKey[], room = pieceCaseId({ key: "catcher" })): GameState {
   return encounterState(pack, { caseId: room, difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: pack.content.economy.maxHp }, 1);
 }
 
@@ -694,7 +697,7 @@ describe("on the probe pack, through the engine", () => {
     for (const l of keys) expect([l.key, names[l.key]]).toEqual([l.key, payloadName((l.action as { readonly payload: string }).payload, es)]);
     expect(Object.values(names)).toContain("End turn: the cage bursts (1 gets out)");
     if (v.door.hold !== null) expect(Object.values(names)).toContain(`End turn: hold the door (take ${v.door.hold})`);
-    expect(screen.mechLines?.[0]).toMatch(/^Cage: Maz Hatter \d, pushing \d+ against 0 bars: \d+ short\.$/);
+    expect(screen.mechLines?.[0]).toMatch(/^Cage: SCP-531 \d, pushing \d+ against 0 bars: \d+ short\.$/);
   });
 
   it("the cage's events reach the log in its own words, each a sentence and never a code", () => {

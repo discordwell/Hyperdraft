@@ -1,5 +1,5 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
-import { breath, light as shines, orbit, swing, twitch, type Part } from "../moves.ts";
+import { breath, light as shines, orbit } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
@@ -129,6 +129,9 @@ function wall(pen: Pen): void {
   b.stroke("#2a1a30", 9, [HORN + 210, 0], [HORN + 206, 70], [HORN + 156, 92]);
   b.shape(b.shade(96, 300 + LOW, `${light}48`, `${light}00`), [HORN + 96, 110], [HORN + 150, 74], [HORN + 90, 420 + LOW], [HORN - 230, 330 + LOW]);
   gramophone(b, pen);
+  // The record on it, its arm laid down on that; and what the noise has shaken off lies on the shelf.
+  for (const [rx, ry, c] of [[84, 15, "#3a2c40"], [62, 10.5, "#4a3a52"], [58, 9.6, "#3a2c40"], [26, 5, "#f0cb78"], [5, 2, "#8a4a2c"]] as const) b.oval(HORN + 26, SHELF - 91, rx, ry, c);
+  b.stroke("#ffe6a8", 9, [HORN + 100, SHELF - 104], [HORN + 66, SHELF - 112], [HORN + 50, SHELF - 96]);
   b.form("#5a3a4c", "M-40 -26C-24 -46 24 -46 40 -26L52 14H-52Z", HORN + 136, 98, 1);
   b.oval(HORN + 136, 112, 50, 8, "#fff4d0");
   b.rect(-1920, 610, 3840, 98, b.shade(610, FLOOR, `${deep}00`, `${deep}80`));
@@ -152,12 +155,8 @@ export const quiet: Room = {
   }`,
   moves: [
     { w: 640, h: 600, at: [HORN - 10, 240 + LOW], color: light, lit: true, does: shines({ seen: 0.1, by: 0.009, every: 4.5 }) },
-    // It plays with all its might, and nothing is heard: only the crumbs on the shelf hop.
+    // It plays with all its might, and nothing is heard. The record goes round, by the one long scratch on it.
     { w: MOUTH.w, h: MOUTH.h, at: [HORN + 78, SHELF - 210 + LOW], hold: [HORN + 78 - MOUTH.x, SHELF - 210 - MOUTH.y], does: breath({ wide: 0.035, tall: 0.045, every: GOES }), paint(pen) { pen.translate(-MOUTH.x, -MOUTH.y); horn(brush(pen, ROOM_INKS.quiet), pen); } },
-    { w: 90, h: 14, at: [HORN - 150, SHELF - 2], hold: [45, 8], does: twitch({ down: -9, every: GOES * 2, times: 2 }), paint(pen) { for (const [dx, r] of [[2, 6], [18, 4], [-16, 3], [30, 5], [-32, 4]] as const) brush(pen, ROOM_INKS.quiet).oval(45 + dx, 8, r, r * 0.7, dx % 4 === 0 ? "#8fe0cc" : "#ffe6a8"); } },
-    // The record is not quite flat: it rocks as it goes round, and the arm goes up and down on it.
-    { w: 176, h: 38, at: [HORN + 26, SHELF - 91], does: swing({ by: 0.034, every: GOES }), paint: (pen) => { const b = brush(pen, ROOM_INKS.quiet); b.oval(88, 19, 84, 15, "#3a2c40"); b.oval(88, 19, 62, 10.5, "#4a3a52"); b.oval(88, 19, 58, 9.6, "#3a2c40"); b.oval(88, 19, 26, 5, "#f0cb78"); } },
-    ...[[58, 9, 26, 0], [58, 9, 26, 0.5], [17, 3, 11, 0.2]].map(([across, deep, w, late]): Part => ({ w: w!, h: 5, at: [HORN + 26, SHELF - 91], does: orbit({ across: across!, deep: deep!, every: GOES, late: late! }), paint: (pen) => brush(pen, ROOM_INKS.quiet).oval(w! / 2, 2.5, w! / 2 - 1, 2, across === 17 ? "#8a4a2c" : "#cbb6d6") })),
-    { w: 80, h: 44, at: [HORN + 100, SHELF - 104], hold: [66, 24], does: swing({ by: 0.075, every: GOES, late: 0.12 }), paint: (pen) => brush(pen, ROOM_INKS.quiet).stroke("#ffe6a8", 9, [66, 24], [32, 16], [16, 32]) },
+    { w: 26, h: 5, at: [HORN + 26, SHELF - 91], does: orbit({ across: 58, deep: 9, every: GOES }), paint: (pen) => brush(pen, ROOM_INKS.quiet).oval(13, 2.5, 12, 2, "#cbb6d6") },
   ],
 };

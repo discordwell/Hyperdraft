@@ -15,16 +15,8 @@ const HAIR = "#a92a2c", HAIR_SHADE = "#7c1c2b", LOCK = "#e4502d", LOCK_LIGHT = "
 const line = (d: string, w = 3.4): string => stroke(d, INK, w);
 const inked = (d: string, fill: string, w = 6): string => flat(d, fill) + line(d, w);
 
-/** His keys, on the ring in the hand behind his back. */
-function keys(x: number, y: number): string {
-  const r = 25;
-  const key = (tilt: number): string =>
-    `<g transform="rotate(${tilt}) translate(0 ${r})">${inked(`${ellipse(0, 9, 9, 9)}M-3.6 17H3.6V56H-3.6ZM3.6 38H13V44H3.6ZM3.6 48H11V54H3.6Z`, GOLD, 4.6)}${flat(`${ellipse(0, 9, 9, 9)}M-3.6 17H3.6V56H-3.6ZM3.6 38H13V44H3.6ZM3.6 48H11V54H3.6Z`, GOLD)}${flat(ellipse(0, 9, 3.4, 3.4), INK)}</g>`;
-  return `<g transform="translate(${x} ${y})">${stroke(ellipse(0, 0, r, r), INK, 12) + stroke(ellipse(0, 0, r, r), GOLD, 6) + stroke(`M${-r * 0.7} ${-r * 0.7}A${r} ${r} 0 0 1 ${r * 0.5} ${-r * 0.86}`, GOLD_LIGHT, 2.4)}${key(24)}${key(-22)}${key(2)}</g>`;
-}
-
-/** A keyhole, as on his badge and his buttons. */
-const keyhole = (x: number, y: number, r: number): string => flat(`${ellipse(x, y - r * 0.4, r * 0.62, r * 0.62)}M${n(x - r * 0.3)} ${n(y)}L${n(x + r * 0.3)} ${n(y)}L${n(x + r * 0.55)} ${n(y + r)}L${n(x - r * 0.55)} ${n(y + r)}Z`, INK);
+/** A little door, on his badge. */
+const badge = (x: number, y: number, r: number): string => flat(`M${n(x - r * 0.62)} ${n(y + r)}V${n(y - r * 0.4)}A${n(r * 0.62)} ${n(r * 0.62)} 0 0 1 ${n(x + r * 0.62)} ${n(y - r * 0.4)}V${n(y + r)}Z`, INK) + flat(ellipse(x + r * 0.26, y + r * 0.2, r * 0.14, r * 0.14), GOLD_LIGHT);
 
 /** His hand held out ("After you."). */
 function heldOut(): string {
@@ -47,8 +39,7 @@ function doormanToUs(): string {
   out += inked("M432 490L560 490L578 540C530 548 474 548 426 538Z", RED) + flat("M536 490L560 490L576 538C566 541 554 542 544 542Z", RED_SHADE);
   out += inked("M470 280C436 282 402 296 388 316C392 356 408 412 436 470L556 470C574 420 588 370 594 316C574 292 510 280 470 280Z", RED) + flat("M594 318C588 370 574 420 555 468L528 468C548 420 560 360 558 300C572 304 586 310 594 318Z", RED_SHADE);
   out += line("M424 292C416 330 430 420 458 470M500 292C504 340 502 410 496 470", 3.4) + inked("M434 462L558 462L560 496L432 494Z", WINE, 5);
-  for (const [x, y] of [[412, 342], [502, 340], [430, 396], [501, 394], [451, 444], [497, 442]] as const) out += inked(ellipse(x, y, 12, 13), GOLD, 5) + flat(ellipse(x - 4, y - 5, 3.6, 3), GOLD_LIGHT) + keyhole(x, y, 5.6);
-  out += keys(548, 530);
+  for (const [x, y] of [[412, 342], [502, 340], [430, 396], [501, 394], [451, 444], [497, 442]] as const) out += inked(ellipse(x, y, 12, 13), GOLD, 5) + flat(ellipse(x - 4, y - 5, 3.6, 3), GOLD_LIGHT);
   out += heldOut();
   // The hand on his heart.
   out += inked("M592 314C620 338 654 380 676 416C688 438 682 458 662 462C626 458 588 436 556 418L570 378C594 388 612 396 626 398C612 380 596 362 584 348Z", RED) + flat("M584 350C598 366 612 382 626 398L640 412C652 424 640 430 622 424C600 416 580 408 562 400L556 418C588 436 626 458 662 462C682 458 688 438 676 416C672 408 668 402 662 394C662 410 640 404 626 398C612 384 598 368 584 350Z", RED_SHADE) + flat("M612 340C632 362 650 386 664 408L658 412C644 392 626 368 606 346Z", RED_LIGHT);
@@ -75,7 +66,7 @@ function headToUs(): string {
   out += inked("M492 188C490 172 508 164 517 174C524 186 516 206 504 210C496 208 492 200 492 188Z", SKIN, 5) + stroke("M500 190C500 180 508 176 511 182C512 190 508 198 504 200", SKIN_SHADE, 4);
   out += inked("M446 146C462 160 478 164 500 162C500 140 490 118 468 112C446 110 434 128 446 146Z", LOCK, 5.4) + stroke("M452 130C462 124 474 130 482 142", LOCK_LIGHT, 5);
   out += inked("M438 138C420 128 398 130 384 138C390 146 386 156 376 156C358 154 348 132 356 114C368 92 398 84 424 92C446 98 452 122 438 138Z", LOCK, 5.4) + stroke("M368 116C382 102 404 100 422 108", LOCK_LIGHT, 5) + line("M384 138C376 132 368 136 370 144", 3.4);
-  out += `<g transform="translate(454 74) rotate(4)">${inked("M-64 -22L-58 24C-34 38 36 38 60 24L64 -22Z", RED) + flat("M24 -14L63 -20L59 24C50 30 36 33 22 34Z", RED_SHADE) + inked(ellipse(0, -22, 64, 18), RED_LIGHT, 5) + stroke(ellipse(0, -22, 60, 15), GOLD, 4) + stroke("M-59 18C-34 32 36 32 61 18", INK, 14) + stroke("M-59 18C-34 32 36 32 61 18", GOLD, 8)}${inked(ellipse(-46, 10, 14, 17), GOLD, 5) + flat(ellipse(-51, 4, 4, 5), GOLD_LIGHT) + keyhole(-46, 10, 7)}</g>`;
+  out += `<g transform="translate(454 74) rotate(4)">${inked("M-64 -22L-58 24C-34 38 36 38 60 24L64 -22Z", RED) + flat("M24 -14L63 -20L59 24C50 30 36 33 22 34Z", RED_SHADE) + inked(ellipse(0, -22, 64, 18), RED_LIGHT, 5) + stroke(ellipse(0, -22, 60, 15), GOLD, 4) + stroke("M-59 18C-34 32 36 32 61 18", INK, 14) + stroke("M-59 18C-34 32 36 32 61 18", GOLD, 8)}${inked(ellipse(-46, 10, 14, 17), GOLD, 5) + flat(ellipse(-51, 4, 4, 5), GOLD_LIGHT) + badge(-46, 10, 7)}</g>`;
   return out;
 }
 

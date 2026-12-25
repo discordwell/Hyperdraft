@@ -75,8 +75,8 @@ export type At = {
   readonly of: (e: EnemyState) => At;
   /** What another kind is still to be, after it. */
   readonly after: (id: string) => readonly Coming[];
-  /** A move of its own or of another kind it may become, or that kind's first, as it would land next turn: its name, its first hit and how many. `kept`: what is kept of it by then, where that is another than now. */
-  readonly opens: (id: string, move?: string, kept?: Partial<Own>) => { readonly name: string; readonly n: number; readonly times: number; readonly each: readonly Blow[] };
+  /** A move of its own or of another kind it may become, or that kind's first, as it would land next turn: its name, its first hit and how many. `kept`: what is kept of it by then, where that is another than now. `inTurns`: where it lands later than that. */
+  readonly opens: (id: string, move?: string, kept?: Partial<Own>, inTurns?: number) => { readonly name: string; readonly n: number; readonly times: number; readonly each: readonly Blow[] };
   /** The Might it brings along where it gets up as another at once, in a fight that drags on (../beasts.ts `DRAGS.loy`). */
   readonly brings: () => number;
   /** A move of another kind it gets up as at once, with nothing on it but what it brings, as it would land this turn: its first hit and how many. */

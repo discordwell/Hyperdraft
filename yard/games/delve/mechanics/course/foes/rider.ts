@@ -8,11 +8,12 @@
 // that has not hit it; the Shell-Beast only stands up that turn (2026-12-24, as asked: "a question that spreads it is worth more
 // than a harder one"). Of 32 recorded fights 18 had cost at most 5 health and two their run. Played again with this, seven cost at most 5.
 
+import { rulesBlow } from "../../../content/hard.ts";
 import { climber } from "./climber.ts";
 import { type Foe, type FoeCtx, inHerWork, ranOff } from "./foe.ts";
 
 /** What it jumps at her for, Regular and Hard: its Scratch's number, past her walls. On Hard its Grab from up there lands for as much. */
-export const JUMP = [8, 14] as const;
+export const JUMP = rulesBlow(8, 14);
 
 /** Whom it rides. */
 const MOUNT = "delve_shell";

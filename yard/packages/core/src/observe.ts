@@ -73,7 +73,7 @@ import type { LeadCold, LeadInfo, LeadPay } from "./run/leads.ts";
 import { casesOfLead } from "./run/deal.ts";
 import { bossCase, bossHint, mustFollow, oneHint, offDutyBar, offDutyLosers, offDutyUsable } from "./run/days.ts";
 import { endingPanels, passPay, wayPaid, waysNow } from "./run/rewards.ts";
-import { asTraded, keptNames } from "./run/fence.ts";
+import { askedNow, asTraded, keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
 import { KIND_SYMBOL, REFUSED_FIND_GOLD, actKeepsKit, dealFind, pieceUse, piecesToLeave } from "./run/kit.ts";
 import { mapView, onMap } from "./run/map.ts";
@@ -1004,6 +1004,8 @@ export type RunView = {
   readonly byFists?: number;
   /** What was promised for an answer at the office, kept or still open, in order (run/callers.ts); absent when nothing was. */
   readonly promises?: readonly PromiseView[];
+  /** The run's last fight is won, and he is asked whether he goes on to this one (state.ts `RunState.onward`): the ways are the board's `hub`. Absent at every other time. */
+  readonly onward?: CaseId;
   /** Rule 103: what each of the game's flags records, by id, so a printed *flag* (a reward, a rival's result, a flag just set) can be read. */
   readonly flagMeanings: Readonly<Record<string, string>>;
   /** The names a game gives its flags for the player (FlagDef.name), by id; absent when it names none. */
@@ -2064,7 +2066,8 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       return { view: "reward", ...(opens ? { opening: true as const } : {}), ...giverView(game, run, screen), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r, run)), ...("picks" in choice && choice.picks !== undefined ? { picks: choice.picks } : {}), ...draftView(choice, screen) }, ...hubView(game, state) };
     }
     case "fence": {
-      const tag = (c: FenceCard | FenceRelic) => ({ price: c.price, ...(c.full === undefined ? {} : { full: c.full }), ...(c.with === undefined ? {} : { with: offerView(game, c.with, wilds, run) }), sold: c.sold });
+      const asked = (price: number): number => askedNow(game, run, screen.stock, price);
+      const tag = (c: FenceCard | FenceRelic) => ({ price: asked(c.price), ...(c.full !== undefined ? { full: c.full } : asked(c.price) < c.price ? { full: c.price } : {}), ...(c.with === undefined ? {} : { with: offerView(game, c.with, wilds, run) }), sold: c.sold });
       const forSale = (c: FenceCard): FenceCardView => ({ card: offerView(game, c.offer, wilds, run), ...tag(c) });
       const second = screen.stock.secondShelf;
       const trade = game.content.economy.fence.trade;
@@ -2074,7 +2077,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         ...(trade === undefined ? {} : { trade }),
         ...(second === undefined ? {} : { secondShelf: second.map(forSale) }),
         relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic, run), ...tag(r) })),
-        removalPrice: screen.stock.removalPrice,
+        removalPrice: asked(screen.stock.removalPrice),
         removalUsed: screen.stock.removalUsed,
         ...(game.content.economy.fence.removal === "none" ? { noRemoval: true as const } : {}),
         ...(keptNames(game, run).length === 0 || game.content.economy.fence.removal === "none" ? {} : { kept: keptNames(game, run) }),
@@ -2126,6 +2129,7 @@ export function observe(game: Game, state: GameState): Observation {
         const promises = promisesOf(game, run);
         return promises.length === 0 ? {} : { promises };
       })(),
+      ...(run.onward === undefined ? {} : { onward: run.onward }),
       flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, f.meaning])),
       ...((): { readonly flagNames?: Readonly<Record<string, string>> } => {
         const named = Object.values(game.content.flags).flatMap((f) => (f.name === undefined ? [] : [[f.id, f.name] as const]));

@@ -17,6 +17,7 @@ import { DIFFICULTIES, endLine, givesUpLine, PAST_RUNS, pastRunWords, streakLine
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "./Button.tsx";
 import { FoePicture } from "./Foe.tsx";
+import { struck } from "./struck-out.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 
@@ -156,7 +157,7 @@ export function BeatBy(props: { readonly size?: number; readonly style?: CSSProp
   return (
     <span {...tip} role="img" aria-label={by.says ?? `${by.name} beat you`} data-region="beat-by" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", ...(phone ? { minHeight: PHONE.tap } : {}), ...props.style }}>
       {by.foe !== null && <FoePicture foe={by.foe} px={px} />}
-      <span>{by.name}</span>
+      <span>{struck(by.name)}</span>
     </span>
   );
 }

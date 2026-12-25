@@ -19,6 +19,7 @@ import { isGuarded, isGuarding } from "../ui/click.ts";
 import { designPoint, drags, pointerFor } from "../ui/drag.ts";
 import { handMoving } from "../ui/hand/moves.ts";
 import { numbersMoving } from "../ui/numbers.ts";
+import { isUnderWay } from "../ui/under-way.ts";
 import { allSettled, wouldTake } from "../ui/settle.ts";
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
@@ -60,7 +61,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
 
   const idle = (): boolean => {
     const s = store.getSnapshot().shell;
-    return !s.busy && !s.inert && store.turning === null && !handMoving() && !numbersMoving() && store.fx.active().length === 0;
+    return !s.busy && !s.inert && store.turning === null && !handMoving() && !numbersMoving() && !isUnderWay() && store.fx.active().length === 0;
   };
   /** Waits for the page to be still: on a frozen clock nothing moves by waiting, so what plays is ended at once. */
   const untilIdle = async (): Promise<void> => {

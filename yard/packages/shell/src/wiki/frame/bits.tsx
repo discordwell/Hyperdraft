@@ -7,6 +7,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Address, AnyEntry, Ask, HintAt, Marked, Pic as PicKey, SignEntry, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
 import { bare, runs, wayAt, wayName } from "../../../../wiki/src/entries.ts";
 import { tokens } from "../../../../wiki/src/find.ts";
+import { struck } from "../../ui/struck-out.tsx";
 import { ROOM } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
 import { addressOf, byReason, cap, costs, entry, everywhere, lineOf, nameOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
@@ -19,7 +20,7 @@ export const cls = (...names: readonly (string | false | null | undefined)[]): s
 /** Words with the game's own signs in them. */
 export function Plain(props: { readonly text: string }): ReactNode {
   const { draw } = useFrame();
-  return draw.words === undefined ? props.text : draw.words(props.text);
+  return draw.words === undefined ? struck(props.text) : draw.words(props.text);
 }
 
 /** A link to a place of the wiki: an entry's address, or a path. `opens`: it says that the place is still ahead, so a press on it is the press that opens it. */
@@ -324,7 +325,9 @@ export function Door(props: { readonly text: string; readonly size?: number }) {
 
 export const Head = (props: { readonly name: string; readonly children?: ReactNode }) => (
   <header className="wk-head">
-    <h1>{props.name}</h1>
+    <h1>
+      <Plain text={props.name} />
+    </h1>
     {props.children}
   </header>
 );
@@ -618,7 +621,7 @@ export function Row(props: { readonly to: string; /** The one of its ways that w
       <Pic pic={hidden === null ? picOf(w, props.to) : null} w={74} h={46} fit={wide ? "cover" : "contain"} />
       <span>
         <b>
-          {hidden === "met" ? "Something you have not met yet" : cap(props.apart === undefined ? nameOf(x.it) : x.it.name)}
+          <Plain text={hidden === "met" ? "Something you have not met yet" : cap(props.apart === undefined ? nameOf(x.it) : x.it.name)} />
           {hidden === null && props.apart !== undefined && <em className="wk-apart">{props.apart}</em>}
         </b>
         <i>{hidden === null ? <Plain text={few(way === undefined ? lineOf(x) : bare(`${wayName(way)}: ${[...(way.asks === undefined ? [] : [costs(way.asks).replace(/\.$/, "")]), cap(way.gives)].join(". ")}`))} /> : hidden === "met" ? "Press to see it." : `Still ahead, in Act ${x.it.waits?.act}. Press to see it.`}</i>

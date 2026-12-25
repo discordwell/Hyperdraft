@@ -22,7 +22,7 @@ import { actionId, caseId } from "../../../../packages/core/src/index.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { gives } from "../kit.ts";
-import { second } from "../second.ts";
+import { last, second } from "../second.ts";
 import { BOSS_SAYS } from "../told.ts";
 import type { TurnOne } from "../turn-one.ts";
 import type { InActTwo } from "./foes.ts";
@@ -56,13 +56,15 @@ export type ActTwoFight = {
    * one after the other, a third and a fourth foe cost the strongest player nothing more. Empty: nobody.
    */
   readonly hard?: readonly InActTwo[];
+  /** They come last (content/second.ts `last`): there on turn three, and strike from turn four. */
+  readonly hardLast?: true;
   /** What who joins on Hard does first, by his place among them (as `turnOne`): on turn two, the turn that takes the most. */
   readonly hardOpens?: TurnOne;
   /** The turn the second wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). Absent: it waits for the cleared room. */
   readonly by?: number;
   /** On Hard the second wave stands in the room from the start, and this is what it does first, by his place among them (as `turnOne`; core `WaveDef.hardFromTheStart`). On Regular it comes in as `by` and the cleared room say. */
   readonly hardAtOnce?: TurnOne;
-  /** What foes of the first wave do on the foes' first turn, by their place in `foes` (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"; test/first-turn.test.ts). */
+  /** What foes of the first wave do on the foes' first turn, by their place in `foes` (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"). */
   readonly turnOne?: TurnOne;
   /** What the noise wakes here. */
   readonly sends: "eel" | "crawler";
@@ -91,9 +93,9 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // In order: two eels, then a third (the probe pack's fight 8).
   // 2026-12-22 (the first turn): the second opens on Coil and bites on turn 3. Its Bite beside the first one's Shock cost
   // health in 6 first hands of 40 on Hard, whatever was laid.
-  // On Hard the one who joins coils on turns two and three and bites on turn four (2026-12-23). He shocked as he came in, beside
-  // the second one's Shock and the first one's Bite, and with one Coil he bit beside the second one's Bite.
-  { key: "a2.open.lake", id: kept(8), slot: "cold-open", foes: ["eel", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, then: ["eel"], hardOpens: { 0: { opensWith: [actionId("eel_2"), actionId("eel_2"), actionId("eel_1")] } }, sends: "eel" },
+  // Nobody more on Hard (2026-12-25, as asked: three rooms of this act took 36 to 41 health of somebody on a first run). The fourth
+  // eel came on turn two. With him the same packs lost 40 on a first run and 24 in the strongest's hands; without him 32 and 14.
+  { key: "a2.open.lake", id: kept(8), slot: "cold-open", foes: ["eel", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, then: ["eel"], sends: "eel", hard: [] },
   // In order: two, then a third (the probe pack's three at once cost a first turn laid bare up to 61 health of 70).
   // 2026-12-22 (the first turn): the second bites from turn 2. Both at once cost health in 5 first hands of 40 on Hard,
   // whatever was laid.
@@ -125,11 +127,13 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // How long her row runs unbroken: the eel's Shock grows with every block of it, and the hod-carrier behind her gap drops a
   // stone on each block she leaves. The eel coils on turn one, and bites on turn two, so her Shock is seen coming to turn
   // three (2026-12-23): on turn two it met a full row before any wall, up to 47 on Hard, and what the room cost was nothing
-  // or the whole run. On Hard a crawler comes from turn two; a second eel shocked the same row twice.
+  // or the whole run. On Hard a crawler comes as well; a second eel shocked the same row twice.
   // 2026-12-24, as asked: on Hard "the Hod-carrier tips his hod on turns one and two and shores up on turn three", told, and
   // "Guard or a wall meets all of it". The strongest paid nothing on turn one in 36 meetings: the Hod-carrier shored up a
   // Stair Watch who is not in this room. Later that day: its Shock goes past the walls it runs under (mechanics/course/foes/flood.ts).
-  { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 0: { hardOpensWith: [actionId("hod_2"), actionId("hod_2")] }, 1: { opensWith: [actionId("eel_2"), actionId("eel_1")] } }, asks: { eel: "flood" }, hard: ["crawler"], sends: "eel" },
+  // The crawler strikes from turn four (2026-12-25, as asked: kinder to a first run), from turn two until then: the same packs lost 24 on a
+  // first run with him from turn two, 19 from turn four, and 13 with nobody more, where the strongest paid 6 and not 13.
+  { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 0: { hardOpensWith: [actionId("hod_2"), actionId("hod_2")] }, 1: { opensWith: [actionId("eel_2"), actionId("eel_1")] } }, asks: { eel: "flood" }, hard: ["crawler"], hardLast: true, sends: "eel" },
   // Which card strikes whom, and in what order: one card a Work gets into the shell-beast, and the climber on its back jumps at
   // her as it falls, unless something of hers hit it first. The one uncoils on turn one while the other climbs on: unlit, its
   // Climb Out beside that was 26 on Hard with nothing laid. On Hard a hod-carrier comes from turn two, his stones where she
@@ -214,7 +218,7 @@ function caseOf(f: ActTwoFight): CaseDef {
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
-    opening: f.foes.includes("maren") ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(joins === undefined || joins.length === 0 ? {} : { hardWaves: [second(slotsTwo(joins, f.hardOpens))] }),
+    opening: f.foes.includes("maren") ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(joins === undefined || joins.length === 0 ? {} : { hardWaves: [(f.hardLast === true ? last : second)(slotsTwo(joins, f.hardOpens))] }),
     scene: { name: "The King's Stair", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],

@@ -51,7 +51,7 @@ function besideEnd({ endTurn, u, phone }: Beside): Rect {
 /** A fight with nobody in it: where END TURN stands is the same in every one. */
 const ANY_FIGHT = { heights: [1], tallest: 1, hand: 5, spendSlots: 2, augie: 0.2 } as const;
 
-/** Its place on every page of a run but a phone's lists (`besideList`): what a page has at its foot keeps clear of it. */
+/** Its place on every page of a run but a phone's lists and pictures (`besideList`, `besidePicture`): what a page has at its foot keeps clear of it. */
 export const undoPlace = (frame: Frame): Rect => besideEnd(encounterLayout(frame, ANY_FIGHT));
 
 /**
@@ -71,9 +71,24 @@ function besideList(frame: Frame, s: Pick<Snapshot, "screen" | "ask" | "removal"
   return s.shown?.screen.view === "study" && s.shown.screen.pieces !== undefined ? null : at(frame.size.w - side / 2, wayOn);
 }
 
+/** How far the sign that a picture goes on is from the page's right edge (hub/style.ts `.go-on`). */
+const GO_ON = 18;
+
+/**
+ * A phone's pictures of the story, at a case's close and between two acts: their words run along the page's foot and the
+ * picture stands over them, so UNDO has the strip beside it, under the sign that it goes on and over the corner where the
+ * pages that follow have their way on. Null on every other page. Regression (a first player by thumb, 2026-12-25): it lay
+ * over the end of Dot's line, and over the paper in his hand.
+ */
+function besidePicture(frame: Frame, s: Pick<Snapshot, "screen" | "hub" | "seam" | "cutscene" | "beatPanel">): Rect | null {
+  const tells = s.cutscene !== null || s.seam !== null || s.beatPanel !== null || (s.screen === "board" && s.hub.at === "close");
+  if (frame.form !== "phone" || !tells) return null;
+  return { x: frame.size.w - GO_ON - PHONE.tap, y: encounterLayout(frame, ANY_FIGHT).endTurn.y - 8 - PHONE.tap, w: PHONE.tap, h: PHONE.tap };
+}
+
 /** Its place on the page he is on: where a run was lost the way on is not END TURN's. */
-export const undoAt = (frame: Frame, s: Pick<Snapshot, "screen" | "ask" | "removal" | "shown">): Rect =>
-  s.screen === "room9" || s.screen === "over" ? undoAtEnd(frame) : (besideList(frame, s) ?? undoPlace(frame));
+export const undoAt = (frame: Frame, s: Pick<Snapshot, "screen" | "ask" | "removal" | "shown" | "hub" | "seam" | "cutscene" | "beatPanel">): Rect =>
+  s.screen === "room9" || s.screen === "over" ? undoAtEnd(frame) : (besidePicture(frame, s) ?? besideList(frame, s) ?? undoPlace(frame));
 
 /** How long a press lies on UNDO before the way back opens (WayBack.tsx), and how far it may stray meanwhile. */
 const HOLD_MS = 350;

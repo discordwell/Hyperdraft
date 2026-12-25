@@ -92,7 +92,7 @@ export type RuleKit = {
   /** The push of everything in the cage, and the bars it is short of it. */
   readonly cagePush: () => number;
   readonly short: () => number;
-  /** How many heads a thing counts as in the cage (the `heads` point folded in; 1 without it), and the heads in the cage as a card counts them (the `headsRead` point folded in: Tally Counter). */
+  /** How many heads a thing counts as in the cage (the `heads` point folded in; 1 without it), and the heads in the cage as a card counts them (the `headsRead` point folded in: Platypus Accountant). */
   readonly headsOf: (th: ThingView) => number;
   readonly heads: () => number;
   /** Cards have come to his hand in the middle of his turn that he did not draw: whatever reads his hand hears of them as of a draw (cage/foes `drew`). */
@@ -191,7 +191,7 @@ export type PushTold = (by: TrophyKey | "cage_match" | "rule", n: number) => voi
  * called for a family that leaves it out, so a family that builds nothing changes nothing.
  */
 export type Points = {
-  /** A fight starts (the cage's `init`, after its empty cage): Creepy Doll, Toolbox, Old Boombox, The Tally Wall, Studio Audience. `block`: the run's cells before this fight. */
+  /** A fight starts (the cage's `init`, after its empty cage): Josie the Half-Cat, Complete Multitool, Eric's Toy, The Tally Wall, Studio Audience. `block`: the run's cells before this fight. */
   readonly init?: (p: PointCtx & { readonly block: readonly Cell[] }) => void;
   /** A turn starts (rules.ts `turnStartRules`, after the cage's own): the turn's counters back to none, Teleprompter, Echo Chamber, Live Stream, Night Shift. */
   readonly turnStart?: (p: PointCtx & { readonly turn: number }) => void;
@@ -249,11 +249,11 @@ export type Points = {
   readonly echoed?: (p: PointCtx & { readonly from: ThingView; readonly n: number }) => void;
   /** A thing ran into the cage (it is in; before Everybody Back In's echo): Contagious, Help Me Out, Foam Finger, Funhouse Mirror, Icicles. */
   readonly ran?: (p: PointCtx & { readonly th: ThingView }) => void;
-  /** A thing's push in the cage, its panic in it: Velvet Rope, Clown Car, The Seeker's Lamp's and Found Footage's prices. `halved`: a thing in there with it makes it push half as hard. `told`: hears what each adds or takes, for the page's sum. Returns the push. */
+  /** A thing's push in the cage, its panic in it: Velvet Rope, The Architect, The Seeker's Lamp's and Found Footage's prices. `halved`: a thing in there with it makes it push half as hard. `told`: hears what each adds or takes, for the page's sum. Returns the push. */
   readonly push?: (p: FoldCtx & { readonly th: ThingView; readonly halved: boolean; readonly push: number; readonly told?: PushTold }) => number;
-  /** How many heads a thing counts as in the cage (a door's heads, a cell's, a dare's, every heads reader): Special Guest, Collector's Shelf. Returns the heads. */
+  /** How many heads a thing counts as in the cage (a door's heads, a cell's, a dare's, every heads reader): Special Guest, Lord Blackwood. Returns the heads. */
   readonly heads?: (p: FoldCtx & { readonly th: ThingView; readonly heads: number }) => number;
-  /** The heads in the cage as a card counts them, `n` as they are (Lean In Hard, Head Count): Tally Counter. Returns the count. */
+  /** The heads in the cage as a card counts them, `n` as they are (Lean In Hard, Head Count): Platypus Accountant. Returns the count. */
   readonly headsRead?: (p: FoldCtx & { readonly n: number }) => number;
   /** A door shut (its mark, its cell made, its things caged): Nightmare Fuel, Folding Fence, Turnstile. */
   readonly door?: (p: PointCtx & { readonly mark: TurnMark; readonly cell: Cell; readonly mid: boolean; readonly held: boolean }) => void;
@@ -261,11 +261,11 @@ export type Points = {
   readonly barsLeft?: (p: FoldCtx & { readonly held: boolean; readonly mid: boolean; readonly push: number; readonly before: number; readonly left: number }) => number;
   /** A thing got out of the cage, by a burst or by its own rule or another's (cage/foes): Creeped Out halved. */
   readonly out?: (p: PointCtx & { readonly th: ThingView }) => void;
-  /** A burst let a thing out (at its half nerve, Cornered once more), after `out`: Ice Pack, Catch and Release. */
+  /** A burst let a thing out (at its half nerve, Cornered once more), after `out`: Matchbox of Winter, Catch and Release. */
   readonly burst?: (p: PointCtx & { readonly th: ThingView }) => void;
   /** The cage has burst and everybody it let out (`out`) is out: Stampede. `push`: what the cage pushed as it burst. */
   readonly burstOver?: (p: PointCtx & { readonly push: number; readonly out: readonly number[] }) => void;
-  /** The health holding the door costs, `price` as the cage prices it for `short` bars: Clown Car's and Shoulder Pads' prices. Returns the price. */
+  /** The health holding the door costs, `price` as the cage prices it for `short` bars: The Architect's and Shoulder Pads' prices. Returns the price. */
   readonly holdPrice?: (p: FoldCtx & { readonly short: number; readonly price: number }) => number;
   /** A held door cost `paid` health: Shoulder Pads' Block. */
   readonly held?: (p: PointCtx & { readonly paid: number }) => void;
@@ -290,7 +290,7 @@ export type Points = {
   readonly dared?: (p: PointCtx) => void;
   /** A thing lost its next move to a prize: Prize Budget. */
   readonly prized?: (p: PointCtx & { readonly uid: number }) => void;
-  /** The fight closes (the cage's `run.close`), won or lost: prize money more to pay on a win (Donation Box). Returns it. */
+  /** The fight closes (the cage's `run.close`), won or lost: prize money more to pay on a win (The Money Cat). Returns it. */
   readonly close?: (p: { readonly es: EncSim; readonly s: CageState; readonly ctx: RuleCtx; readonly won: boolean }) => number;
 };
 

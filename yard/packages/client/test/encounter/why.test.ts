@@ -81,7 +81,7 @@ describe("why a card cannot be played, on the screen", () => {
 // (the Her Mark 4b look, for the maintainer): it pointed at any way's tail, the room's too, so on a profile that had not
 // met it Section Four's first turn pointed it at the Roof, where nobody comes in.
 describe("the wave note's mark", () => {
-  it("is on no room's tail: the wine cellar's first turn draws the room's tail and no wave's, and Section Four's none", async () => {
+  it("is on no room's sign: the wine cellar's first turn draws the room's and no wave's, and Section Four's none", async () => {
     await assets();
     const at = (id: string) => {
       const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
@@ -90,7 +90,7 @@ describe("the wave note's mark", () => {
       return render(store);
     };
     const cellar = at("wine_cellar");
-    expect(tagsWith(cellar, { "data-way-tail": "room" })).toHaveLength(1);
+    expect(tagsWith(cellar, { "data-scene-at": "hazard" })).toHaveLength(1);
     for (const markup of [cellar, render(sectionFour())]) {
       expect(markup).not.toContain("data-wave-tail");
       expect(markup).not.toContain('data-stander="waiting"');
