@@ -75,7 +75,7 @@ export function insteadOf(es: EncSim, foe: EnemyUid): Instead | null {
 const DEEDS = { ...WOOD_DEEDS, ...HASP_DEEDS, ...KING_DEEDS, ...LOY_DEEDS };
 export type Deed = keyof typeof DEEDS;
 export const does = (ev: Deed, n = 0): Op => ({ op: "mech", id: MOULT, ev, n });
-export const DRAWS: ReadonlySet<string> = new Set<Deed>(["winds", "steps", "looks", "behind", "ropes"]);
+const DRAWS: ReadonlySet<string> = new Set<Deed>(["winds", "steps", "looks", "behind", "ropes"]);
 /** A move that only draws back the blow of the turn after it, and shows what that will be. */
 export const drawsBack = (move: ActionDef): boolean => opsIn(move.effect).some((o) => o.op === "mech" && DRAWS.has(o.ev));
 const isDeed = (ev: string): ev is Deed => ev in DEEDS;

@@ -5,7 +5,7 @@
 //   mistakes  what beginners get wrong: what they do, and what comes of it.
 //   helps     by the id of the foe (content/foes): what to do about it. Its rule stands beside it on its page, and is not said again.
 //
-// Every number is taken from the game, so that none can be wrong after the game has changed (test/hints.test.ts). A boss of the first
+// Every number is taken from the game, so that none can be wrong after the game has changed (test/wiki.test.ts). A boss of the first
 // two acts is named on its own line and nowhere else. The man on the floor after the last fight, `loy`, has no line: it would tell the end.
 
 import type { ActionDef, CardId, EnemyDef, EnemyId, RelicId } from "../../../packages/core/src/index.ts";

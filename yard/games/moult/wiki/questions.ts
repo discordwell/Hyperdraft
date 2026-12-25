@@ -3,7 +3,7 @@
 // jar, `r:` a relic, `e:` a foe. They stand on that page, the likeliest first, and the ask box answers one asked in other
 // words at once.
 //
-// - Every answer is played: test/wiki-questions.test.ts holds a proof for each id here, a fight or a run of the pack through
+// - Every answer is played: test/wiki.test.ts holds a proof for each id here, a fight or a run of the pack through
 //   the real `step`, and fails for a question with none. Change an answer and its proof together.
 // - An answer is whole without the page round it, and opens with "Yes." or "No." where the question can be answered so.
 // - `also` are other ways to say the question. Nothing shows them, and the same answer must fit each: none that wants a "Yes"
