@@ -25,10 +25,12 @@ import type { FightOpts } from "../../test/helpers/fight.ts";
 import { act, edit, endTurn, fightOf, firstLanding, lineIn, mechEvents } from "../../test/helpers/fight.ts";
 import client from "../index.tsx";
 import { pieceLies } from "../brings.tsx";
-import { broughtBy, pieceOf } from "../brought.ts";
+import { broughtBy, growsBy, pieceOf } from "../brought.ts";
 import { engine } from "../engine.tsx";
 import type { LineView, Shape } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
+import { PieceMark } from "../piece.tsx";
+import { playbackOf } from "../playback.ts";
 import { UNSURE } from "../num.tsx";
 import type { Played } from "../would.ts";
 import { ahead, bringOf, bringsAfter, bringsNow, numbersOf, played } from "../would.ts";
@@ -40,6 +42,8 @@ const ONE: Readonly<Record<Kind, CardKey>> = { spin: "windmill", grind: "five_o"
 const start = (opts: FightOpts = {}): GameState => edit(game, fightOf(game, fight("a1-sacks"), Array.from({ length: 10 }, () => "brace"), { hp: 200, ...opts }), (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { hp: 9000, maxHp: 9000 })));
 /** Her line with so many of a kind up, and these in her hand. */
 const with_ = (s: GameState, k: Kind, n: number, hand: readonly CardKey[]): GameState => plantHand(lay(s, Array.from({ length: n }, () => ONE[k]), Array.from({ length: n }, () => ONE[k])), hand);
+
+const storeOf = (): Store<Shape> => new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
 
 const landedKinds = (events: Parameters<typeof mechEvents>[0]): Kind[] => mechEvents(events).filter((e) => e.ev === LINE_EV.ultimate).map((e) => KINDS[e.n]!);
 /** What her line makes as it stands: the kinds an Ultimate of which it lands as, and the trick she would ride away on. */
@@ -110,25 +114,25 @@ const added = (from: number, by: readonly { readonly adds: number }[]): number =
 
 /** Lines the multiplier is made of otherwise. */
 const MIXED: readonly CardKey[] = ["windmill", "brace", "nose_grab", "kickflip"], SPINS: readonly CardKey[] = ["windmill", "windmill", "windmill"];
-/** On which ground, and which line is up: nothing, one trick, three kinds, one short of the leap, and past it; then what else has a hand in it: a place that favours spins (each brings a third of itself), a blessing's spin, a part's symbols, a limit, the clock's hour. Every card is asked for on the first three; on the rest, where the ground differs and no card does, those of one trick and of several. */
-const WHERE: readonly (readonly [string, () => GameState, readonly CardKey[], (readonly CardKey[])?])[] = [
-  ["nothing up", () => start(), [], CARD_KEYS],
-  ["three kinds up", () => start(), MIXED, CARD_KEYS],
-  ["three spins up", () => start(), SPINS, CARD_KEYS],
-  ["one trick up", () => start(), ["five_o"]],
-  ["five spins and all kinds up", () => start(), [...MIXED, ...SPINS, "five_o", "windmill"]],
-  ["three spins up at a place for spins", () => fightAt("a1-boss"), SPINS],
-  ["three kinds up by the clock", () => fightAt("a1-clock"), MIXED],
-  ["two spins up with Edge", () => start({ debt: (r) => owing(r, ["edge"]) }), SPINS.slice(1)],
-  ["three kinds up with the Halo and Two-Tone Deck", () => start({ parts: ["grip_tape_halo", "two_tone_deck"] }), MIXED],
-  ["three spins up on Training Wheels", () => start({ parts: ["training_wheels"] }), SPINS],
-];
 /** Cards that lay one of each kind, several at once, or none. */
 const SOME: readonly CardKey[] = [...KINDS.map((k) => ONE[k]), "ollie_180", "tre_flip", "brace", "ollie"];
+/** On which ground, and which line is up: nothing, one trick, three kinds, one short of the leap, and past it; then what else has a hand in it: a place that favours spins (each brings a third of itself), a blessing's spin, a part's symbols, a limit, the clock's hour. Every card is asked for on the first three; on the rest, where the ground differs and no card does, those of one trick and of several. */
+const WHERE: readonly { readonly where: string; readonly ground: () => GameState; readonly line: readonly CardKey[]; readonly cards: readonly CardKey[] }[] = [
+  { where: "nothing up", ground: () => start(), line: [], cards: CARD_KEYS },
+  { where: "three kinds up", ground: () => start(), line: MIXED, cards: CARD_KEYS },
+  { where: "three spins up", ground: () => start(), line: SPINS, cards: CARD_KEYS },
+  { where: "one trick up", ground: () => start(), line: ["five_o"], cards: SOME },
+  { where: "five spins and all kinds up", ground: () => start(), line: [...MIXED, ...SPINS, "five_o", "windmill"], cards: SOME },
+  { where: "three spins up at a place for spins", ground: () => fightAt("a1-boss"), line: SPINS, cards: SOME },
+  { where: "three kinds up by the clock", ground: () => fightAt("a1-clock"), line: MIXED, cards: SOME },
+  { where: "two spins up with Edge", ground: () => start({ debt: (r) => owing(r, ["edge"]) }), line: SPINS.slice(1), cards: SOME },
+  { where: "three kinds up with the Halo and Two-Tone Deck", ground: () => start({ parts: ["grip_tape_halo", "two_tone_deck"] }), line: MIXED, cards: SOME },
+  { where: "three spins up on Training Wheels", ground: () => start({ parts: ["training_wheels"] }), line: SPINS, cards: SOME },
+];
 const fightAt = (key: Parameters<typeof fight>[0]): GameState => edit(game, fightOf(game, fight(key), Array.from({ length: 10 }, () => "brace"), { hp: 200 }), (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { hp: 9000, maxHp: 9000 })));
 
 describe("what a card brings to the multiplier", () => {
-  it.each(WHERE)("is what the number on the page goes up by, for every card, and adds up over the line: %s", (_, ground, line, cards = SOME) => {
+  it.each(WHERE)("is what the number on the page goes up by, for every card, and adds up over the line: $where", ({ ground, line, cards }) => {
     const s0 = lay(ground(), line, line), wrong: string[] = [];
     let pieces = 0;
     for (const card of cards) {
@@ -175,6 +179,28 @@ describe("of what a piece is", () => {
   });
 });
 
+describe("counted up as she lands", () => {
+  it.each(WHERE.filter((x) => x.line.length > 1))("has each trick bring what it brought on the line, from what stood there before the first: $where", ({ ground, line }) => {
+    const v = viewIn(lay(ground(), line, line)), { from, by } = broughtBy(v.times), { landing } = v.lands[0]!;
+    let was = landing.from ?? 1;
+    // The hour is the place's: it comes in after the last trick (playback.ts), and the line has it from the first.
+    const hour = landing.parts.find((p) => p.what === "hour")?.adds ?? 0;
+    expect(growsBy(0, was + hour)).toBe(from);
+    expect(playbackOf(landing).steps.filter((x) => x.hour === undefined).map((x) => [growsBy(was, x.times), (was = x.times)][0])).toEqual(by.map((p) => p.adds));
+  });
+});
+
+describe("the look of a piece", () => {
+  // The owner's rule on a card's two inks (signs.tsx): a piece is on the cards too.
+  it("is in neither ink of a card's own number, the four signs over it or not, and going down too", () => {
+    for (const piece of [{ adds: 0.75 }, { adds: 2.5, four: ["spin"] as const }, { adds: -0.5 }, { adds: 0, four: ["flip"] as const, anew: true }]) {
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf() as unknown as Store<GameShape> }, createElement(PieceMark, { ...piece, px: 20 })));
+      expect(html).not.toMatch(/--game-spin|--game-bone/);
+      expect(html.match(/filter:brightness\(0\)/g)?.length ?? 0).toBe(piece.four === undefined ? 0 : 4);
+    }
+  });
+});
+
 describe("on a slim card", () => {
   const wheel = { left: 4, top: 27, right: 26, bottom: 49 }, over = { left: 4, top: 9, right: 41, bottom: 26 }, beside = { left: 28, top: 38, right: 44, bottom: 47 };
   const on = { left: 2, right: 43, top: 6, w: 2, h: 1, px: 20, least: 10, foot: 50, wheel };
@@ -196,7 +222,7 @@ describe("on a slim card", () => {
 
 describe.each(["desk", "phone"] as const)("on the page (%s)", (form) => {
   it("stands in the hand with no card pointed at, and by the sum of none yet", async () => {
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const store = storeOf();
     store.loadFixture(with_(start(), "spin", 3, [ONE.spin, ONE.grind, "brace"]) as Shape["state"]);
     store.settleNow();
     const o = store.getSnapshot().model.obs!, b = form === "phone" ? boxFor({ w: 844, h: 390 }, "phone") : boxFor({ w: 1728, h: 934 });
