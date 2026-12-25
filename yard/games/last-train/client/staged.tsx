@@ -12,6 +12,7 @@ import { hasSmall, smallAddress } from "../../../packages/shell/src/art/small.ts
 import { filesOf, standInUrl } from "../../../packages/shell/src/art/resolve.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { Alive } from "./alive.tsx";
 import { art as pictures, aspectOf } from "./art.tsx";
 import { Late } from "./iris.tsx";
 import { CAR, COUPLING, DECK } from "./layout.tsx";
@@ -168,7 +169,8 @@ export function Front(props: { readonly s: Staging }) {
   const { stood, picture } = props.s;
   const low = props.s.low ?? LOW;
   const focus = props.s.focus ?? FOCUS;
-  const goes = useContext(Moving) && stood.some((f) => f.goes !== undefined);
+  const moving = useContext(Moving);
+  const goes = moving && stood.some((f) => f.goes !== undefined);
   return (
     <div aria-hidden="true" data-staged={stood.map((f) => f.art).join(" ")} style={{ position: "absolute", inset: 0, overflow: "hidden", containerType: "size" }}>
       {goes && <style>{GOING_CSS}</style>}
@@ -177,6 +179,7 @@ export function Front(props: { readonly s: Staging }) {
         <Late url={pictures.picture(picture)} under={() => standsFor(picture, pictures.picture(picture))}>
           <Art artKey={picture} w={400} h={400} fit="fill" alt="" />
         </Late>
+        {moving && <Alive picture={picture} />}
         {stood.map((f, i) => (
           <Figure key={i} f={f} ratio={PLACE} />
         ))}

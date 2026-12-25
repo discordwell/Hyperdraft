@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { EventEntry, Way } from "../../../../wiki/src/entries.ts";
 import { wayName } from "../../../../wiki/src/entries.ts";
 import { Plain, Things, To, Txt, cls } from "./bits.tsx";
-import { cap, untold } from "./made.ts";
+import { cap, costs, untold } from "./made.ts";
 import { useFrame } from "./state.ts";
 
 const PEEK = "[data-wk-peek]";
@@ -37,10 +37,11 @@ function useFits(): RefObject<HTMLUListElement | null> {
   return list;
 }
 
-const Asks = ({ way }: { readonly way: Way }): ReactNode =>
+/** What it asks: on its page beside its name, over what it gives; `inLine`, where the two stand one behind the other. */
+const Asks = ({ way, inLine }: { readonly way: Way; readonly inLine?: true }): ReactNode =>
   way.asks !== undefined && (
     <i className="wk-asks">
-      <Txt text={cap(way.asks)} />
+      <Txt text={inLine === true ? costs(way.asks) : cap(way.asks)} />
     </i>
   );
 
@@ -106,7 +107,7 @@ export function WayLines(props: { readonly of: EventEntry; readonly first?: stri
               <b>
                 <Plain text={wayName(way)} />
               </b>{" "}
-              <Asks way={way} /> <Txt text={cap(way.gives)} />
+              <Asks way={way} inLine /> <Txt text={cap(way.gives)} />
             </li>
           ))}
           <li hidden>

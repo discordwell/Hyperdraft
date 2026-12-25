@@ -43,6 +43,7 @@ import { comesBack } from "./foe-words/beside.ts";
 import { encoreAttack } from "./foe-words/bottles.ts";
 import { burst } from "./foe-words/bursts.ts";
 import { harderFor, keepsAll } from "./foe-words/moon.ts";
+import { nextComes } from "./foe-words/behind.ts";
 import { songEnds } from "./foe-words/sings.ts";
 import { foesCar } from "./foe-words/cars.ts";
 import { heatHere, noteHeat } from "./heat-here.ts";
@@ -65,7 +66,7 @@ import { trainScales } from "./scales.ts";
 import { berthCards, trainCarried, trainRunClose, trainRunInit } from "./runstate.ts";
 import { fightCloses, fightStarts, roadHub, roadNumber, seesUnknown, settleRoad, tabTakes } from "../road/index.ts";
 import { standsUp } from "./family/road.ts";
-import { carsAimed, ctxOf, kindOf, portOf, trainIn } from "./port.ts";
+import { carsAimed, ctxOf, inItsPlace, kindOf, portOf, trainIn } from "./port.ts";
 import { boltedHolds, boltedOf } from "./bolted.ts";
 import { fightFlatcars } from "./carriages.ts";
 import { drawNow, freshTrain, handDrawn, turnStarts } from "./turn.ts";
@@ -241,6 +242,10 @@ const typed: Mechanic<TrainState, TrainRun> = {
     hit: (es, s, ev, n, by) => enemyOpHit(ctxOf(es, s), ev, n, by),
   },
   foes: {
+    gone: (es, s, foe, fell) => {
+      const ctx = ctxOf(es, s);
+      if (!fell.left) nextComes(ctx, foe, ctx.foe(fell.was.enemy), () => inItsPlace(es, fell));
+    },
     again: (es, s, foe) => movesAgain(ctxOf(es, s), foe),
     acts: (es, s, foe) => {
       // As it drops back it makes no move, and what it is to do again is the next it makes.

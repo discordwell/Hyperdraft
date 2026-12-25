@@ -98,8 +98,9 @@ describe("a page's scene that lives", () => {
     const canvas = () => ({ width: 0, height: 0, getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4 * w * h) }), putImageData: () => void made.pictures++ }) });
     vi.stubGlobal("document", { createElement: canvas, get hidden() { return shown.hidden; } });
     vi.stubGlobal("requestAnimationFrame", (next: (t: number) => void) => frames.push(next));
-    const ctx = { canvas: { width: 2 * world.w, height: 2 * world.h }, setTransform: () => {}, drawImage: (...a: number[]) => drawn.push({ w: a.length > 5 ? a[7]! : a[3]!, h: a.length > 5 ? a[8]! : a[4]! }) };
-    const stop = live(ctx as unknown as CanvasRenderingContext2D, world, 0, lively);
+    const el = { width: 2 * world.w, height: 2 * world.h, getContext: () => ctx, addEventListener: () => {}, removeEventListener: () => {} };
+    const ctx = { canvas: el, setTransform: () => {}, drawImage: (...a: number[]) => drawn.push({ w: a.length > 5 ? a[7]! : a[3]!, h: a.length > 5 ? a[8]! : a[4]! }) };
+    const stop = live(el as unknown as HTMLCanvasElement, world, 0, lively);
     /** So many ms of frames, 60 in a second; how many of them painted. */
     const run = (from: number, ms: number): number => {
       let painted = 0;

@@ -4,7 +4,7 @@
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { roomOf } from "../../mechanics/cage/data.ts";
@@ -12,6 +12,7 @@ import { art, figureScale, look } from "../art.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { pictureOr } from "../skin/outline.ts";
 import { OUTLINES } from "../skin/outlines.ts";
+import { wearBodies } from "./body-files.ts";
 import { FINE, alike, covered, maskOf, outlineOf } from "./outline-of.ts";
 
 /** The Extra Dog on its feet is a figure of its own (table.tsx `gotUp`). */
@@ -20,6 +21,9 @@ const KEYS = [...new Set(["hero", ...Object.keys(game.content.enemies), "beast_a
 const HAVE = KEYS.filter((key) => OUTLINES[key] !== undefined);
 const WRITES = process.env["OUTLINES"] === "write";
 const COMMAND = "OUTLINES=write node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts games/beast/client/test/outlines.test.ts";
+
+// Whoever stands in a body out of a file is measured by that, not by the man drawn in code under it, whom nobody sees.
+beforeAll(wearBodies);
 
 it.runIf(WRITES)("writes the outline of every figure", () => {
   const lines = KEYS.map((key) => { const [frame, box, path] = outlineOf(makeCast(key)); return `  "${key}": [[${frame.join(", ")}], [${box.join(", ")}], "${path}"],\n`; });

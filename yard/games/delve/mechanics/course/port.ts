@@ -5,16 +5,19 @@ import type { CardUid, EncSim, EnemyUid, Game, Json, MechAbout, RunState } from 
 import { addBlock, cardLabel, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, tierMark, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
-import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
+import { dataFn, SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
 import { cameLate } from "./foes/arrive.ts";
 import { foesInWork, getsIn, meets, saysSnap } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn, namesNow } from "./names.ts";
+import { cracksFrom } from "./ops/blocks.ts";
 import { works } from "./ops/counts.ts";
 import { isPoolOp, poolPort, rideHit } from "./ops/index.ts";
 import { behindHits } from "./ops/row.ts";
 import { courseTuning } from "./tuning.ts";
 import { actText, edgeNames, fireText, noiseWords, stillText, tellAbout, tiered } from "./words.ts";
+// After the ops: frost.ts reads one of them, and first here it would have the registry read before it is made.
+import { frozen } from "./foes/frost.ts";
 
 /** A card of the run by its name, with a + for each raise of its own ("Drive Home+"; core `cardLabel`), whatever level a Work lifts it to. */
 export function ownName(game: Game, deck: RunState["deck"], card: number): string {
@@ -98,10 +101,14 @@ function leaveHand(es: EncSim, card: number): void {
 export type WorkWatch = {
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
   readonly acts: (at: number, card: number, tier: number, times: number, by?: number) => void;
+  readonly covers: WorkPort["covers"];
+  readonly weighs: NonNullable<WorkPort["weighs"]>;
+  readonly guardHits: NonNullable<WorkPort["guardHits"]>;
   readonly hitting: (card: number, foe: number, deal: () => void, piece?: number) => void;
   readonly stopped: (card: number, foe: number, amount: number) => void;
   readonly lifts: NonNullable<WorkPort["lifts"]>;
   readonly pairs: NonNullable<WorkPort["pairs"]>;
+  readonly blockGives: NonNullable<WorkPort["blockGives"]>;
   readonly guarded: (gained: number, by?: number) => void;
   readonly counts: NonNullable<WorkPort["counts"]>;
 };
@@ -171,7 +178,7 @@ export function coursePort(es: EncSim): WorkPort {
       watch?.guarded(es.enc.player.block - was, by);
     },
     counts: (card, count, n) => watch?.counts(card, count, n),
-    ...(watch === null ? {} : { lifts: watch.lifts, pairs: watch.pairs }),
+    ...(watch === null ? {} : { lifts: watch.lifts, pairs: watch.pairs, blockGives: watch.blockGives, weighs: watch.weighs, guardHits: watch.guardHits }),
     stopped: (card, foe, n) => {
       const e = watch === null ? null : (enemyByUid(es, foe as EnemyUid) ?? (struck?.uid === foe ? struck : null));
       if (e !== null) watch!.stopped(card, foe, meets(es, courseState(es), e, n));
@@ -210,6 +217,14 @@ export function coursePort(es: EncSim): WorkPort {
       const say = (): string => (by === undefined ? actText(cardName(es, card), at, tier, byTier(es, card)) : stillText(cardName(es, card), at, cardName(es, by)));
       emitMech(es, COURSE, "acted", tier, say, { card: card as CardUid, block: at, ...(by === undefined ? {} : { own: { by } }) });
     },
+    freeze: (blocks, card) => {
+      const at = frozen(es, courseState(es)!, blocks);
+      if (at.length > 0) emitAbout(es, "froze", at.length, { card });
+    },
+    covers: (at, card, tier, n) => {
+      watch?.covers(at, card, tier, n);
+      emitAbout(es, "hunkered", n, { card, block: at });
+    },
     over: () => es.enc.outcome !== null,
     // A3 r1 S38: what fells a foe now, its health and its Guard (a hit's overflow carries what passes it).
     toFell: (foe) => {
@@ -238,10 +253,20 @@ export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit)
     const one = piece === undefined ? hit : { ...hit, piece };
     const most = port.foesAsk!.most(foe, one);
     const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most, piece);
-    if (dealt !== null) port.foesAsk!.landed(foe, one, dealt);
+    if (dealt !== null) {
+      port.foesAsk!.landed(foe, one, dealt);
+      cracksFrom(c, dataFn(es.game), port, foe, hit, dealt.lost);
+    }
     for (const thing of c.built.filter(works))
       for (const op of cardData(es.game, thing.card)?.ops ?? []) if (isPoolOp(op)) rideHit(op, { thing, port, r: { t: courseTuning(es.game) } }, { card: hit.card, block: hit.block, edge: hit.edge, foe, amount });
   }
+}
+
+/** A thing a foe pushed off the end, which rolls (Runaway Cart, 2026-12-24): it hits every foe for `hits`, from the block it left. */
+export function rollsOff(es: EncSim, c: CourseState, thing: { readonly uid: number; readonly width: number }, from: number, hits: number): void {
+  emitAbout(es, "rolledOff", hits, { card: thing.uid, block: from });
+  coursePort(es).toppled(thing.uid);
+  for (const foe of es.enc.enemies.map((e) => e.uid as number)) if (es.enc.enemies.some((e) => e.uid === foe)) hitOutside(es, c, foe, { card: thing.uid, block: from, width: thing.width, laid: false, edge: false, amount: hits });
 }
 
 /** Get Behind the Wall (2026-12-22): as Wren's next turn starts, the Guard the foes left her hits the front foe (ops/row.ts `behindHits`). The foes' turn shown before Work ends with the same hits (forecast.ts `foesTurn`). */

@@ -99,17 +99,46 @@ export const HAND = {
     leather(s, down, 0.6, 700);
     struck(s, { at: down, f: 340, peak: 0.5, ring: 0.03, modes: WOOD, dull: 1.2 });
   }),
-  // The next picture of the story: a glass slide pushed along its wooden runner until it stops.
-  "hand.slide": fx(230, -0.5, (s) => {
-    knock(s, 0, 1700, 0.34, 0.007);
-    const stops = s.between(0.125, 0.14);
-    const runs = wavering(s, 0.003, stops, 0.55, 70, 0.6);
-    s.noise(0.003, stops).connect(s.filter("bandpass", s.vary(1050, 0.06), 1.3, { to: 1500, at: 0.003, until: stops })).connect(runs);
-    s.chain(runs, s.swell(0.003, 0.03, stops - 0.05, 0.016, 1));
-    knock(s, stops, 2300, 0.5, 0.007);
-    struck(s, { at: stops, f: 540, peak: 0.6, ring: 0.035, modes: WOOD, dull: 0.9 });
-    s.modal(stops, [{ f: s.vary(2960, 0.03), decay: 0.05, amp: 0.1 }]);
-  }),
+  // The next picture of the story comes as a boxcar's door does (client/leaf.ts): leaned on until it gives, then run along its
+  // rail on two iron rollers, faster and faster.
+  "hand.slide": fx(390, -17.5, (o) => {
+    const s = evened(o, 2);
+    const long = 0.36;
+    struck(s, { at: 0, f: 236, peak: 0.55, ring: 0.05, modes: WOOD, dull: 0.9 });
+    knock(s, 0, 1250, 0.4, 0.012);
+    const runs = s.ctx.createGain();
+    along(runs.gain, [[0, 0], [0.07, 0.35], [0.22, 0.8], [long - 0.02, 1], [long, 0]]);
+    s.chain(runs, s.filter("lowpass", 1500, 0.6, { to: 2300, at: 0, until: long }));
+    for (const { freq, to, q, level, hz } of [
+      { freq: 260, to: 460, q: 1.1, level: 0.9, hz: 24 },
+      { freq: 900, to: 1500, q: 1.6, level: 0.42, hz: 38 },
+    ])
+      s.noise(0, long).connect(s.filter("bandpass", s.vary(freq, 0.05), q, { to, at: 0, until: long })).connect(wavering(s, 0, long, level, hz, 0.8)).connect(runs);
+    // A flat on one of the rollers comes round, sooner each time.
+    let at = s.between(0.05, 0.062);
+    for (const gap of [0.088, 0.066, 0.052, 0.042, 0.035]) {
+      const k = 0.4 + at * 1.6;
+      knock(s, at, 1600, 0.7 * k, 0.008);
+      struck(s, { at, f: s.vary(430, 0.05), peak: 0.8 * k, ring: 0.03, modes: BAR, dull: 1 });
+      push(s, at, 150, 104, 0.035, 0.6 * k);
+      at += s.vary(gap, 0.06);
+    }
+  }, 2),
+  // And it is home: planks and iron against the post, back off it by a finger, and still; its hasp swings on.
+  "hand.home": fx(420, -12.5, (o) => {
+    const s = evened(o, 1.6);
+    push(s, 0, 138, 58, 0.15, 0.8);
+    struck(s, { at: 0, f: 206, peak: 0.95, ring: 0.075, modes: WOOD, dull: 0.7 });
+    knock(s, 0, 1050, 0.8, 0.018);
+    iron(s, 0, [980, 1530, 2290], 0.1, 0.1);
+    const again = s.between(0.056, 0.064);
+    struck(s, { at: again, f: 232, peak: 0.34, ring: 0.045, modes: WOOD, dull: 1 });
+    knock(s, again, 1300, 0.26, 0.01);
+    for (const [t, k] of [[0.105, 1], [0.176, 0.6], [0.236, 0.32]] as const) {
+      const at = s.vary(t, 0.06);
+      struck(s, { at, f: s.vary(1240, 0.05), peak: 0.17 * k, ring: 0.05, modes: BAR, dull: 0.9 });
+    }
+  }, 2),
   // The rest of the story let go: every slide under the thumb at once, and the lid.
   "hand.skip": fx(270, -1, (s) => {
     flick(s, 0, 0.5, 2400);
@@ -291,9 +320,9 @@ export const HAND = {
 
 export type HandSound = keyof typeof HAND;
 /**
- * On the fight's bus: the start, which is the train's and not the hand's, and what is said once a stop, over the track as it
- * plays there. (Regression, a film of 2026-12-23: a card won was clipped 19 dB under it, and came to her deck 12 under, unheard.)
+ * On the fight's bus: the start, which is the train's and not the hand's; a picture of the story, which is as wide as the
+ * page; and what is said once a stop, over the track as it plays there. (Regression, a film of 2026-12-23: a card won was clipped 19 dB under it, and came to her deck 12 under, unheard.)
  */
-export const LARGE: ReadonlySet<string> = new Set<HandSound>(["hand.start", "hand.card", "hand.deck"]);
+export const LARGE: ReadonlySet<string> = new Set<HandSound>(["hand.start", "hand.card", "hand.deck", "hand.slide", "hand.home"]);
 /** Which of the shell's two buses each of them plays on. */
 export const handBus = (id: string): "effects" | "ui" => (LARGE.has(id) ? "effects" : "ui");
