@@ -126,7 +126,7 @@ function spared(kind: string, x: string, d: Did, out: Out): void {
 
 // ---- the ends of the turn ---------------------------------------------------------------------------------------------------
 
-type Look = { readonly g: Game; readonly s: GameState; readonly o: SkateObs; readonly line: LineView; readonly mech: FightMech; readonly out: Out };
+export type Look = { readonly g: Game; readonly s: GameState; readonly o: SkateObs; readonly line: LineView; readonly mech: FightMech; readonly out: Out };
 
 /** Each foe's health as her own end of the turn leaves it, before any of them moves. */
 function healthAfterOwn(s: GameState, d: Did): Map<number, number> {

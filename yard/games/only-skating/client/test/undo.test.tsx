@@ -20,6 +20,7 @@ import { won } from "../../test/helpers/stops.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { rolled } from "../undo.ts";
+import { frame, storeAt } from "./page.tsx";
 
 const { engine } = client;
 const DIFFICULTIES = ["regular", "hard"] as const;
@@ -159,6 +160,23 @@ describe("a scene the map plays after a choice", () => {
       state = made(legal[r.below(legal.length)]!.key).state;
     }
     expect(met).toBeGreaterThan(0);
+  });
+
+  // Seen in a browser, 2026-12-19: undoing a fight's first play drew the fight's opening scene over the page again, and
+  // no card could be dragged until it was gone through once more.
+  it("is not played over a fight again as its first play is taken back", () => {
+    const told = client.frames.scripted().find((f) => f.tags.includes("scene:0") && !f.tags.some((t) => t.startsWith("seam:")))!.save as GameState;
+    const opening = structuredClone(frame("fight"));
+    opening.run.map!.scenes = [...told.run.map!.scenes!];
+    const store = storeAt(opening), over = () => client.views.over(store.getSnapshot().model) !== null;
+    expect(over()).toBe(true);
+    for (let i = 0; i < 20 && over(); i++) store.send({ kind: "local", msg: { t: "scene" } });
+    const quiet = store.getSnapshot().legal.find((l) => /^Play (Brace|Ollie)$/.test(store.nameOf(l.key)))!;
+    expect(store.press(quiet.key)).toBeNull();
+    store.settleNow();
+    expect(store.send({ kind: "undo" })).toBeNull();
+    store.settleNow();
+    expect([store.getSnapshot().shell.undoDepth, over()]).toEqual([0, false]);
   });
 });
 

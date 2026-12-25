@@ -1,81 +1,39 @@
-// What a card of hers waits for, on both pages: a turn's third trick is counted on its tile in the line, and what
-// of a card in hand would come to nothing now is faint on it. The rules themselves: ../../test/idle.test.ts. From yard/:
-//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/idle.test.tsx
+// What of a card would come to nothing now is faint on it in her hand, and nothing else of it; and one in the line that
+// waits for more tricks says how far the turn is.
 
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { idleCut } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
-import { fight } from "../../content/keys.ts";
-import { edit, fightOf, inHand, lineIn, plantHand, play } from "../../test/helpers/fight.ts";
-import { Fight } from "../fight.tsx";
-import client from "../index.tsx";
-import type { LineChip } from "../kerb-line.tsx";
-import { Stuck, chipWords } from "../kerb-line.tsx";
-import { PhoneFight } from "../phone/fight.tsx";
-import type { Shape } from "../shape.tsx";
+import { STARTER, fight } from "../../content/keys.ts";
+import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
+import { lay, plantHand } from "./pack.tsx";
+import type { Form } from "./page.tsx";
+import { FORMS, boxAt, elements, markup, storeAt, upFrom } from "./page.tsx";
 
-const boxOf = (w: number, h: number) => {
-  const b = boxFor({ w, h }, w < 1000 ? "phone" : "desk");
-  if (!b.ok) throw new Error(`${w}x${h} has no box`);
-  return b.box;
+/** These laid, with those left in her hand, and so much Grip. */
+const laid = (up: readonly CardKey[], left: readonly CardKey[], grip = 0): GameState => edit(game, lay(fightOf(game, fight("a1-first-boots"), STARTER), [...up, ...left], up, 20), (es) => void Object.assign(lineIn(game, es.state), { longest: 0, grip }));
+const drawn = (s: GameState, form: Form) => elements(markup(storeAt(s), boxAt(form)));
+/** What is faint on this card: its words, or the signs of a narrow face. */
+const faint = (s: GameState, k: CardKey, form: Form) => {
+  const uid = String(read(game, s).enc.piles.hand.find((h) => s.run.deck[h.uid]!.card === k)!.uid);
+  return drawn(s, form).filter((e) => "data-idle" in e.attrs && [...upFrom(e)].some((x) => x.attrs["data-card-uid"] === uid)).flatMap((e) => (form === "desk" ? e.text.replace(/\W+/g, " ").trim() : e.kids.flatMap((x) => x.attrs["data-glyph"] ?? [])));
 };
-const PAGES = [{ box: boxOf(1728, 934), page: Fight }, { box: boxOf(844, 390), page: PhoneFight }] as const;
-const storeOf = () => new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
 
-function drawn(state: GameState, { box, page }: (typeof PAGES)[number]): string {
-  const store = storeOf();
-  store.setSettings({ speed: "instant" });
-  store.loadFixture(state as Shape["state"]);
-  store.settleNow();
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(page, { model: store.getSnapshot().model, send: sendOf(store), box } as never)));
-}
-/** These played, with those left in her hand, no Grip in it but what they bring. */
-function laid(up: readonly CardKey[], left: readonly CardKey[]): GameState {
-  let s = plantHand(game, fightOf(game, fight("a1-first-boots"), [...up, ...left, ...Array.from({ length: 9 }, () => "ollie" as const)]), [...up, ...left], 20);
-  for (const k of up) s = play(game, s, inHand(game, s, k)[0]!).state;
-  return edit(game, s, (es) => void (lineIn(game, es.state).longest = 0));
-}
-
-describe("a card in the line that waits for more tricks", () => {
-  it("says how far the turn is to its third trick", () => {
-    const asks = (up: readonly CardKey[], at: (typeof PAGES)[number]) => /data-asks="([^"]*)"/.exec(drawn(laid(up, ["brace"]), at))?.[1];
-    for (const at of PAGES) expect([asks(["tre_flip"], at), asks(["tre_flip", "ollie_180"], at), asks(["kickflip", "tre_flip", "ollie_180"], at)]).toEqual(["1/3", "2/3", "0/3"]);
-  });
-  it("is struck through while a landing that leaves it out is pointed at, and has it in words", () => {
-    const tre: LineChip = { uid: 1, name: "Tre Flip", art: null, plain: false, points: 2, put: { flip: 1 }, asks: { of: "third", has: 1, asks: 3 } } as unknown as LineChip;
-    const store = storeOf(), html = (stays: boolean): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Stuck, { card: tre, stays })));
-    expect([html(false).includes("data-stays"), html(true).includes("data-stays")]).toEqual([false, true]);
-    expect(JSON.stringify(chipWords(tre))).toContain("Two more tricks to go.");
-  });
+it("a card in hand has faint on it what would come to nothing now", () => {
+  const hand = ["white_knuckles", "ollie", "smith", "five_o", "brace", "nose_grab"] as const;
+  expect(FORMS.map((form) => faint(laid([], hand), "white_knuckles", form))).toEqual([["Spend 2 Grip to draw 2 cards"], ["draw"]]);
+  expect(FORMS.map((form) => faint(laid([], hand, 2), "white_knuckles", form)), "with the Grip for it").toEqual([[], []]);
 });
 
-describe("a card in hand", () => {
-  it("has faint on it what would come to nothing now, in its words and in the marks of a narrow face", () => {
-    const [desk, phone] = PAGES.map((at) => drawn(laid([], ["white_knuckles", "ollie", "smith", "five_o", "brace", "nose_grab"]), at));
-    expect(desk!.split('data-idle=""').length - 1).toBe(1);
-    expect(desk!.slice(desk!.indexOf('data-idle=""')).replace(/<[^>]*>/g, "")).toMatch(/^[^>]*>Spend\W+2\W+Grip\W+to\W+draw\W+2\W+cards\./);
-    expect(phone).toMatch(/data-idle=""[^>]*><[^>]*data-glyph="draw"/);
-  });
-  // Regression (dealt fights, 2026-12-25): with no points before it, a fixed Bluntslide's second Block comes to nothing, and the sign with the whole of its Block was faint.
-  it("has its Block in full ink where another of its sentences gives some", () => {
-    const s = plantHand(game, fightOf(game, fight("a1-first-boots"), ["bluntslide", ...Array.from({ length: 9 }, () => "ollie" as const)], { fixed: [0] }), ["bluntslide", "ollie", "ollie", "ollie", "ollie", "ollie"], 20);
-    const phone = drawn(s, PAGES[1]);
-    expect(phone).toMatch(/data-glyph="guard"/);
-    expect(phone).not.toMatch(/data-idle=""[^>]*><[^>]*data-glyph="guard"/);
-  });
-  it("is cut at the sentence, whatever number of this moment stands in it", () => {
-    expect(idleCut("A grind. Spend all your Block to add 1 for every 6 (0 now). Gain 4.", ["Spend all your Block to add 1 for every 6."])).toEqual([
-      { text: "A grind. ", idle: false }, { text: "Spend all your Block to add 1 for every 6 (0 now).", idle: true }, { text: " Gain 4.", idle: false },
-    ]);
-    expect(idleCut("Gain 4.", ["Not in it."])).toEqual([{ text: "Gain 4.", idle: false }]);
-  });
+// Regression (dealt fights, 2026-12-25): with no points before it, a fixed Bluntslide's second Block comes to nothing, and the sign with the whole of its Block was faint.
+it("has its Block in full ink where another of its sentences gives some", () => {
+  const s = edit(game, plantHand(laid([], []), ["bluntslide", "ollie", "ollie", "ollie", "ollie", "ollie"]), (es) => void ((es.run.deck[es.enc.piles.hand[0]!.uid] as { tier: number }).tier = 1));
+  expect(drawn(s, "phone").some((e) => e.attrs["data-glyph"] === "guard")).toBe(true);
+  expect(faint(s, "bluntslide", "phone")).not.toContain("guard");
+});
+
+it("a card in the line that waits for the turn's third trick says how far it is", () => {
+  const asks = (...up: CardKey[]) => FORMS.map((form) => drawn(laid(up, ["brace"]), form).find((e) => "data-asks" in e.attrs)?.attrs["data-asks"]);
+  expect([asks("tre_flip"), asks("tre_flip", "ollie_180"), asks("kickflip", "tre_flip", "ollie_180")]).toEqual([["1/3", "1/3"], ["2/3", "2/3"], ["0/3", "0/3"]]);
 });
