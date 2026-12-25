@@ -125,3 +125,10 @@ it("asks on Hard as it gets up, and nothing goes on until she has given one: wha
   expect([s.screen.screen, had.length]).toEqual(["over", PARK_LEVEL.hard.parts.length]);
   expect(asked(lands(out(), 4))).toBeNull();
 });
+
+// Regression (2026-12-25, played on Hard): Chicken had cost it that turn already, and the slip of its hit still said that it would make no move for it.
+it("the slip of its own hit says whether giving that spares her anything", () => {
+  const up = edit(game, lands(out({ difficulty: "hard" }), 4), (es) => void (es.enc.player.block = 0)), lost = edit(game, up, (es) => void (es.enc.enemies[0]!.intent!.hesitate = true));
+  const rides = (s: GameState, toll: string): number => { const paid = act(game, s, asked(s)!.find((t) => t.toll === toll)!.key).state; return paid.run.hp - endTurn(game, paid, "ride").state.run.hp; };
+  for (const s of [up, lost]) expect(asked(s)!.find((t) => t.toll === "hit")!.idle === true).toBe(rides(s, "hit") === rides(s, asked(s)!.find((t) => t.toll !== "hit")!.toll));
+});

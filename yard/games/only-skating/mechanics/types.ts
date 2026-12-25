@@ -229,8 +229,8 @@ export type FoeParts = Readonly<Record<"regular" | "hard", { readonly parts: rea
 /** What it takes one of each time it has got up, on Hard (`line/tolls.ts`): a fixed price, so much for each trick of the line that put it down, one part in `share` of the health she has, or one in `hit` of the hit it shows, which it then doesn't make. */
 export const TOLLS = ["flat", "tricks", "share", "hit"] as const;
 export type Toll = (typeof TOLLS)[number];
-/** What one of them takes: `n` health, of so much of what it goes by; `fatal`: all she has. */
-export type TollPrice = { readonly toll: Toll; readonly n: number; readonly of: number; readonly fatal: boolean; readonly says: string };
+/** What one of them takes: `n` health, of so much of what it goes by; `fatal`: all she has. `idle`: its hit, in a turn it has lost already. */
+export type TollPrice = { readonly toll: Toll; readonly n: number; readonly of: number; readonly fatal: boolean; readonly idle?: true; readonly says: string };
 /** What it asks at the least once her next turn starts, and whether that is all she would have. */
 export type Wants = { readonly n: number; readonly fatal: boolean };
 /** `asks`: it waits for her to give it one of these, by the key that does it. `left`: those it hasn't had yet, and what each would take if her line as it stands put it down now; null of its hit, which is the next it shows. */

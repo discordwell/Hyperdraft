@@ -43,7 +43,7 @@ export const GIVE_FIRST = "The Receiver is up and wants something. Give it that 
 function prices(es: EncSim, s: LineState, tricks: number, hp: number): readonly TollPrice[] {
   const t = itsParts(es)?.tolls, hit = itsHit(es, s);
   const of = (toll: Toll, { flat, trick, share, hit: part }: Terms): readonly [n: number, of: number] => (toll === "flat" ? [flat, flat] : toll === "tricks" ? [trick * tricks, tricks] : toll === "share" ? [Math.floor(hp / share), hp] : [Math.ceil(hit / part), hit]);
-  return t === undefined ? [] : tollsLeft(es, s).map((toll) => ((x) => ({ toll, n: x[0], of: x[1], fatal: x[0] >= hp, says: SAYS[toll](t, x[1]) }))(of(toll, t)));
+  return t === undefined ? [] : tollsLeft(es, s).map((toll) => ((x) => ({ toll, n: x[0], of: x[1], fatal: x[0] >= hp, says: SAYS[toll](t, x[1]), ...(toll === "hit" && atHer(es)?.intent?.hesitate === true ? { idle: true as const, says: IDLE(t, x[1]) } : {}) }))(of(toll, t)));
 }
 
 /** So much of a hit of its in words: "its hit", "half its hit". */
@@ -56,6 +56,8 @@ const SAYS: Readonly<Record<Toll, (t: Terms, n: number) => string>> = {
   share: (t, n) => `${first(shareWord(1 / t.share))} of the ${n} health you have. It never takes the last of it.`,
   hit: (t, n) => `${first(ofHit(t, `the ${n} it's about to hit you for`))}, and then it makes no move this turn. Its hits grow each turn you wait.`,
 };
+/** Its hit where it has lost this turn already (Provost's Whistle, a ride with Chicken in it): it takes as much, and spares her nothing. */
+const IDLE = (t: Terms, n: number): string => `${first(ofHit(t, `the ${n} it shows`))}. It has lost this turn already, so that spares you nothing. Its hits grow each turn you wait.`;
 /** The same before it asks: by the line as it stands, and the health she has now. Its hit is the one it shows by then, which nobody knows yet. */
 const TELLS: Readonly<Record<Toll, (t: Terms, tricks: number, hp: number) => string>> = {
   flat: SAYS.flat,
