@@ -52,14 +52,14 @@ const touched = (e: Pick<Press, "target">): number | null => {
 export const KEPT_MS = 1200;
 /** How long before it comes down a thumb has set out for its card, ms. */
 export const SETS_OUT_MS = 250;
+/** How far a mouse that has come onto a card trembles there, px of the row, and is on it still, however the cards go aside under it. */
+const TREMBLES = 6;
 
 export function useHandOn() {
   /** The card looked at. A new object each time, so a row let go of lies evenly again though the card is the same. */
   const [look, setLook] = useState<{ readonly uid: number | null }>({ uid: null });
-  /** Where the pointer, or the last press of a finger, is in the row, and on which card. */
-  const rests = useRef<{ readonly x: number; readonly uid: number | null; readonly finger: boolean } | null>(null);
-  /** Whether the pointer has only just come onto the hand: no row has been drawn for it yet. */
-  const came = useRef(false);
+  /** Where the pointer, or the last press of a finger, is in the row, on which card, and where it came onto that one. */
+  const rests = useRef<{ readonly x: number; readonly from: number; readonly uid: number | null; readonly finger: boolean } | null>(null);
   const laid = useRef<HandRow | null>(null);
   const shown = useRef<HandLies | null>(null);
   const zone = useRef<HTMLDivElement | null>(null);
@@ -72,12 +72,16 @@ export function useHandOn() {
   const closes = useRef<{ readonly row: HandRow; readonly timer: ReturnType<typeof setTimeout> } | null>(null);
 
   /**
-   * The card a mouse comes onto from off the hand: the one it sees there, which may be on its way to another place still. So it
-   * says till the row is drawn with that one kept under it: the browser tells of one coming twice, that it is in and that it moved.
-   * Regression (2026-12-24, a machine that fidgets): a card pressed while more came was going aside for them, and the one that
-   * was to stand there was picked up in its place, and played.
+   * The card a mouse is on: the one it sees there, which may be on its way to another place still, and that one it stays on
+   * while it rests or trembles. In what is left between two cards the row says, by where each is to stand.
+   * Regression (a machine that fidgets, 2026-12-24; somebody's first run won, 2026-12-25): a card pressed while the others
+   * came, or went aside for the one the mouse had just left, was not where it was to stand yet, and the one beside it was
+   * picked up in its place, and played.
    */
-  const comesOnto = (e: Press): number | null => (rests.current === null || came.current ? touched(e) : null);
+  const sees = (e: Press, x: number): number | null => {
+    const on = rests.current, here = laid.current?.uids ?? [], stays = on !== null && !on.finger && (x === on.x || Math.abs(x - on.from) <= TREMBLES);
+    return [stays ? on.uid : null, touched(e)].find((uid) => uid !== null && here.includes(uid)) ?? null;
+  };
 
   /** The row as it is seen now, those gone aside where they stand. */
   const seenRow = (row: HandRow, cards = row.uids): HandRow => rowLeft(row, cards, shown.current?.row.uids.join() === row.uids.join() ? shown.current.way?.by : []);
@@ -133,22 +137,20 @@ export function useHandOn() {
       way: rested === null ? madeWay(row, at) : madeWayPast(row, at, cards.indexOf(rested)),
       // By the row as the pointer's last move left it, which a press that comes with that move meets before it is drawn.
       under: (e, finger) => {
-        const now = laid.current ?? row;
-        const sees = finger ? touched(e) : comesOnto(e);
-        if (finger || sees !== null || zone.current === null) return sees;
-        const x = along(zone.current, e.clientX), seen = seenAt(lies, x);
+        if (finger || zone.current === null) return touched(e);
+        const now = laid.current ?? row, x = along(zone.current, e.clientX), on = sees(e, x), seen = seenAt(lies, x);
+        if (on !== null) return on;
         // Past the row's ends is no place, but a card gone aside there reaches out over them.
         return (lies.at >= 0 && seen === lies.at ? row.uids[seen] : (now.uids[onAt(now, x)] ?? row.uids[seen])) ?? null;
       },
     };
     shown.current = lies;
-    came.current = false;
     return lies;
   };
 
   /** The pointer comes to `x` onto a card where that one is seen just then: it may have gone aside for another, or stand over one. */
   const keep = (uid: number, x: number, finger: boolean): void => {
-    rests.current = { x, uid, finger };
+    rests.current = { x, from: x, uid, finger };
     const row = laid.current, i = row === null ? -1 : row.uids.indexOf(uid);
     if (i >= 0) laid.current = seenOn(row!, i, x);
   };
@@ -168,15 +170,14 @@ export function useHandOn() {
     const now = shown.current, row = laid.current, had = rests.current;
     if (e.pointerType === "touch" || onlyLies(e) || now === null || row === null || zone.current === null) return;
     finger.current = { last: false, down: false };
-    if (had === null) came.current = true;
     const x = along(zone.current, e.clientX), up = now.at < 0 ? undefined : row.uids[now.at];
-    const place = row.uids[onAt(row, x)] ?? null, seen = comesOnto(e) ?? now.row.uids[seenAt(now, x)] ?? null;
+    const place = row.uids[onAt(row, x)] ?? null, seen = sees(e, x) ?? now.row.uids[seenAt(now, x)] ?? null;
     // It is on the card that is seen there: one come up large as far as it is drawn, over its neighbours' places too, so that
     // it can be taken by any part of it (the owner, 2026-12-24), and one that has gone aside where that has gone to. One it
     // has not brought up itself (picked up, or gone to by the keys) it comes onto there; in a gap the places say.
     if (seen !== null && (seen !== up || seen !== had?.uid)) keep(seen, x, false);
     const uid = seen ?? place;
-    rests.current = { x, uid, finger: false };
+    rests.current = { x, from: had?.uid === uid ? had.from : x, uid, finger: false };
     if (had?.uid !== uid) setLook({ uid });
   };
 
@@ -234,7 +235,7 @@ export function useHandOn() {
         uid,
         under: (clientX) => {
           const x = along(row, clientX), now = laid.current, to = now === null ? null : (now.uids[onAt(now, x)] ?? null);
-          if (to !== null) rests.current = { x, uid: to, finger: true };
+          if (to !== null) rests.current = { x, from: x, uid: to, finger: true };
           return to;
         },
         row: () => row.getBoundingClientRect(),
