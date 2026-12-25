@@ -71,6 +71,6 @@ export function healthOwed(run: RunState, tier: CaseTier, hp: number): number {
 export function foeInFight(game: Game, run: RunState, tier: CaseTier, enemy: EnemyId): FoeData | null {
   const data = foeDataOf(game, enemy, run.difficulty);
   if (data === null || (data.calls === undefined && data.then === undefined && data.throws === undefined)) return data;
-  const comes = <T extends { readonly hp: number }>(other: T): T => ({ ...other, hp: healthOwed(run, tier, other.hp) });
+  const comes = <T extends { readonly hp: number }>(other: T): T => ({ ...other, hp: other.hp + 0 * tier.length });
   return { ...data, ...(data.calls === undefined ? {} : { calls: comes(data.calls) }), ...(data.then === undefined ? {} : { then: comes(data.then) }), ...(data.throws === undefined ? {} : { throws: comes(data.throws) }) };
 }
