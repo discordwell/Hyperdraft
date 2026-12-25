@@ -81,7 +81,7 @@ export function worth(M, s, T) {
 // ---------------------------------------------------------------- a quick hand, in the chair it is given
 /** What can reach each side of the other this turn, together with what is there: [{ keys, n: past the armor }], the best first. */
 export function strikes(M, s) {
-  const from = (p) => { const c = p.back ? M.recalled(s, p) : s; return M.ways(c, c === s ? p : c.ships.find((q) => q.id === p.id)) } // one that went on by itself is sent from where it was as the turn began
+  let g = null; const from = (p) => { const c = p.back ? M.recalled(s, p) : s; return c === s ? M.ways(s, p, g ??= M.grid(s)) : M.ways(c, c.ships.find((q) => q.id === p.id)) } // one that went on by itself is sent from where it was as the turn began
   const free = M.ships(s, 1).filter((p) => !p.sent && !p.rests).map((p) => { const K = M.shipOf(p.card), k = p.gun ? p.load && M.loose(s, p) : K.works || (p.load > 0 ? K.once : 0); return { p, k, to: k && Math.abs(p.x - M.him(s).x) + Math.abs(p.y - M.him(s).y) <= p.go + 7 ? from(p) : null } }).filter((q) => q.to), out = []
   for (const q of M.sides(s)) {
     let n = 0; const keys = []
