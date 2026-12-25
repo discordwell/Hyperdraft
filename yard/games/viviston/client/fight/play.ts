@@ -18,7 +18,7 @@ import type { Stage } from "./stage.ts";
 import { FALLS, HANGS, LIES, LIFTS, RESTS } from "./blocks.ts";
 
 /** Milliseconds until the next thing happens. What is not here takes no time. */
-const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, ram: 430, lost: DEATH.over, swallow: 950, haul: 230, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
+const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, ram: 430, lost: DEATH.over, swallow: 950, haul: 230, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140, /* the saw comes, and goes through (asked for so, 2026-12-24) */ saw: 640 };
 const MOST = 2900;
 /** After the last thing, until the page goes on. */
 const TAIL = 260;
@@ -347,14 +347,27 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
       const p = at(id), /* nothing is left of Sentence, and its stone does not burst */ slab = foe?.kind === HANGS, wreck = slab ? null : (e.wreck ?? null); if (!slab) { bits(s.body(id), "#aebccb", 30); s.jolt(0.7); } const tears = s.breaks(id, wreck, last ?? null, e.arm ?? null); /* it is heard to tear when it is seen to */ s.voice(tears === undefined ? told : { ...told, in: tears });
       v.foes = v.foes.filter((f) => f.id !== id);
       if (wreck !== null) {
-        if (thingOf(v, wreck) === undefined) v.things.push(aThing(wreck, "wreck", /* one that is left behind is not there in the end: it has what it broke into */ (thingOf(next, wreck)?.n ?? n) - later.reduce((m, { e: q }) => m + (q.id !== wreck ? 0 : q.t === "grow" ? (q.n ?? 0) : q.t === "block" ? -(q.n ?? 0) : 0), 0), { of: foe?.kind ?? null, rib: foe?.rib ?? null }));
+        if (thingOf(v, wreck) === undefined) v.things.push(aThing(wreck, "wreck", /* one that is not there in the end, for it is left behind or no board follows, has what it broke into (reported 2026-12-24: 9 stood on a wreck of 6 that was cut into 3 and 3) */ thingOf(next, wreck) === undefined ? n : thingOf(next, wreck)!.n - later.reduce((m, { e: q }) => m + (q.id !== wreck ? 0 : q.t === "grow" ? (q.n ?? 0) : q.t === "block" ? -(q.n ?? 0) : 0), 0), { of: foe?.kind ?? null, rib: foe?.rib ?? null }));
         stands(p, wreck);
       }
       for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: a.id === e.arm ? wreck : null });
       break;
     }
+    // It comes from wherever it lay, and its teeth are in the wreck; the next that is told is that there are two (asked for so, 2026-12-24).
+    case "saw": {
+      const comes = handOf(v, e.arm ?? "") === undefined ? e.hand : undefined; if (comes !== undefined) v.arms.push({ ...structuredClone(comes), on: null, also: [], limp: false });
+      const by = handOf(v, e.arm ?? ""); if (by === undefined || holds(by, id)) break;
+      if (by.on === null && !by.limp) { setHand(v, by.id, { on: id }); s.saws(by.id); } else lunge(by.id, at(id), 9);
+      break;
+    }
     case "make": {
       if (thing !== undefined) break;
+      if (e.off !== undefined) {
+        const whole = thingOf(v, e.off), p = at(e.off); v.things.push(aThing(id, "wreck", n, { of: e.of ?? null, memo: { sawn: 2 } })); if (whole !== undefined) Object.assign(whole, { memo: { ...whole.memo, sawn: 1 } });
+        // The saw has gone through, and it has the half that it is given next.
+        const saw = handOf(v, e.by ?? ""); if (saw !== undefined && saw.on === e.off && handOf(next, saw.id)?.on !== e.off) setHand(v, saw.id, { on: later.some(({ e: q }) => q.t === "give" && q.arm === saw.id && q.to === id) ? id : null });
+        bits(p, "#ffd9a0", 22); bits(p, "#aebccb", 14); s.jolt(0.5); s.cutsOff(e.off, id); break;
+      }
       // A block of Sentence comes out of its own place in the wall.
       const wall = e.of === HANGS ? v.foes.find((f) => f.kind === HANGS) : undefined; if (wall !== undefined) { v.things.push(aThing(id, "wreck", n, { of: HANGS, left: thingOf(next, id)?.left ?? null })); s.sheds(id, wall); break; }
       const from = later.find((q) => q.e.wreck === id)?.e.id, there = thingOf(next, id), arm = typeof e.in === "string" ? e.in : null;
@@ -365,7 +378,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     }
     case "drink": case "heal": s.returns(n); v.blood = Math.min(v.max, v.blood + n); break;
     case "home": s.comesHome(id, n); break;
-    case "grow": if (thing !== undefined) thing.n = e.now ?? thing.n + n; else if (foe !== undefined) { foe.hull += n; s.counts(id, n); break; } if (s.owes(id)) break; say(at(id), `${n < 0 ? "−" : "+"}${Math.abs(n)}`, n < 0 ? "#ffb3a5" : "#a9ecc6"); break;
+    case "grow": if (thing !== undefined) thing.n = e.now ?? thing.n + n; else if (foe !== undefined) { foe.hull += n; s.counts(id, n); break; } if (s.owes(id) || /* one that is cut in two has lost nothing: the other half has the rest */ events[events.indexOf(e) - 1]?.off === id) break; say(at(id), `${n < 0 ? "−" : "+"}${Math.abs(n)}`, n < 0 ? "#ffb3a5" : "#a9ecc6"); break;
     case "change": if (thing !== undefined) { s.offBough(id, true); thing.kind = e.kind ?? thing.kind; thing.n = n; bits(at(id), "#e8dccb", 8); } break;
     case "bundle": if (thing !== undefined) thing.n = n; break;
     case "into": v.things = v.things.filter((q) => q.id !== id); break;
@@ -439,7 +452,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "give": { const a = v.arms.find((q) => q.id === e.arm); if (a !== undefined && e.to != null && !holds(a, e.to)) setHand(v, a.id, { on: e.to }); break; }
     case "put": if (thing !== undefined) thing.rib = ribAt; else if (foe !== undefined) foe.rib = ribAt; if (ribAt !== null) s.gains(id, ribAt); break;
     // A hand carries it in: it is hers when it stands there (asked for so, 2026-12-23).
-    case "stow": if (thing !== undefined) { thing.rib = null; thing.left = null; if (e.arm !== undefined && e.rack !== undefined && !s.calmly) s.stows(e.arm, id, e.rack, takes / 1000); else { thing.home = ribAt; Object.assign(thing, { rack: e.rack }); if (e.arm !== undefined) setHand(v, e.arm, { on: null, ...stowed(e.rack) }); } } break;
+    case "stow": if (thing !== undefined) { thing.rib = null; thing.left = null; if (e.arm !== undefined && e.rack !== undefined && !s.calmly) s.stows(e.arm, id, e.rack, takes / 1000); else { if (e.arm === undefined && thing.kind === "wreck") s.sinksIn(id); thing.home = ribAt; Object.assign(thing, { rack: e.rack }); if (e.arm !== undefined) setHand(v, e.arm, { on: null, ...stowed(e.rack) }); } } break;
     case "stowed": if (thing !== undefined) { thing.home = ribAt; Object.assign(thing, { rack: e.rack }); } setHand(v, e.arm, { on: null, ...stowed(e.rack) }); s.opens(e.arm ?? ""); break;
     case "gone": if (thing !== undefined) { if (thing.kind === "fruit") s.offBough(id, !later.some((q) => q.e.t === "spent" || q.e.t === "mend" || q.e.t === "pull")); else /* a missile bursts where it struck, and a planter breaks */ if (s.dived(id)) { if (!s.pots(id)) { const p = at(id); bits(p, "#ffb27a", 26); s.add({ k: "ring", x: p.x, y: p.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); } } else if (!s.flies(id) && !s.pots(id)) bits(at(id), "#b99b7c", 12); v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); } break;
     default: break;
