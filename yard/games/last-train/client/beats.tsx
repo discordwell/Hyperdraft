@@ -33,7 +33,7 @@
 
 import type { EnemyView, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, CueTable, FigureId, LogEntry, OwnMove, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
-import { KILL_GAP, blowPause } from "../../../packages/shell/src/stage/weight.ts";
+import { ACT_LEAD, KILL_GAP, blowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { game } from "../content/index.ts";
 import type { FoeKey } from "../content/keys.ts";
 import { CINDER, standsOf } from "../content/keys.ts";
@@ -45,13 +45,13 @@ import { GOES, gaveBy, liesFor } from "./going.ts";
 import type { LtEvent, Shape, TakenEvent } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { COAL, COAL_MS, fedFor, poursFor } from "./thrown.tsx";
-import { BOARDS, DRIVES_MS, DROPS_BACK_MS, DROPS_MS, GIVES, HATCH_MS, HOOKED_MS, HOUSE_MS, LAMP_OUT_MS, NEW_GAME_MS, RAMS_MS, SHOT_MS, TOWN_DROPS_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
+import { BOARDS, DRIVES_MS, DROPS_BACK_MS, DROPS_MS, GIVES, HATCH_MS, HOOKED_MS, HOUSE_MS, LAMP_OUT_MS, NEW_GAME_MS, RAMS_MS, SHOT_MS, TOWN_DROPS_MS, WINDS_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
 import { BOSSES, saysFalling } from "./said.ts";
 import type { Fling } from "./rail/drives.ts";
 import { goesUnder, inMoon, runsBeside } from "./layout.tsx";
 import { LEAPS } from "./rail/leaps.ts";
-import { gaitOf } from "./rail/ride.ts";
+import { gaitOf, ropes } from "./rail/ride.ts";
 import { moonOf, roundOf } from "./moonlight.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, atStation, cardKind, isHouse, isTakes, troubleOf } from "./shape.tsx";
@@ -272,9 +272,10 @@ const IDLE_MS = 60;
  * contact, a little longer where the new hand or his own next blow comes than where he grows stronger or another strikes; a
  * sign gained flies on under what follows; a carriage's blow or number has the next one start, a heavy blow a little later,
  * and a handful lands one after another. What fells, what takes a carriage off, what burns up and what a boss does have their
- * full time.
+ * full time. What a carriage leaves of a blow for Daisy (`rest`) is still that blow: it lands on her while he who struck has his
+ * arm out, and the carriage has its time from there.
  */
-const LAPS_MS = { struck: 200, strikes: 120, gained: 140, carriage: 80, heavy: 160, handful: 100 } as const;
+const LAPS_MS = { struck: 200, strikes: 120, gained: 140, carriage: 80, heavy: 160, handful: 100, rest: 120 } as const;
 const under = (ms: number): Beat => ({ beat: "under", ms });
 
 /** A car's fire: its card's pose, then its shot at the foes it hits, else a held beat; the first of a run starts the pass. */
@@ -310,13 +311,21 @@ function lapsCar(told: readonly Beat[]): number | null {
 /** The same in a foe's act, told for `e`. */
 function lapsFoe(e: LtEvent, told: readonly Beat[], act: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): number | null {
   const foe = actorOf(act, within, at);
-  if (foe === null || foeWeight(foe.uid as number, at) === "boss" || told.some((b) => b.beat === "defeat" || b.beat === "card" || (b.beat === "scenery" && b.cue !== "next"))) return null;
+  if (foe === null || foeWeight(foe.uid as number, at) === "boss" || told.some((b) => b.beat === "defeat")) return null;
+  const last = goesPast(e, act) ?? e, { before, after } = beside(last, act);
+  // Regression (a stranger's film, 2026-12-25): a carriage was torn off, and what was left of the blow burst on her cab two thirds of
+  // a second later, when nobody struck: the carriage had its whole time first, and then what a fitting did as it went.
+  const rests = after.find(ofHis)?.e === "through";
+  if (rests && ofHis(e)) return LAPS_MS.rest;
+  if (told.some((b) => b.beat === "card" || (b.beat === "scenery" && b.cue !== "next"))) return null;
   // One who comes aboard is told no more of, and nobody else is, until he stands there.
   if (told.some((b) => b.beat === "hold") && flat(act).some((x) => isTrain(x) && x.ev === "board")) return null;
+  if (rests) return LAPS_MS.carriage;
+  if (last.e === "through" && before.slice(0, before.findIndex(ofHis)).some((x) => isTrain(x) && (x.ev === "loose" || x.ev === "saved"))) return SOAK_MS;
   if (!told.some((b) => b.beat === "hit")) return LAPS_MS.gained;
   const all = flat(within.at(-1) ?? act);
-  const next = all.slice(all.indexOf(goesPast(e, act) ?? e) + 1).find((x) => ["hit", "soak", "through", "status"].includes(x.e));
-  // His next blow, or what of this one is left for Daisy, is watched as the first was.
+  const next = all.slice(all.indexOf(last) + 1).find((x) => ["hit", "soak", "status"].includes(x.e));
+  // His next blow is watched as the first was.
   return next === undefined || (next.e !== "status" && flat(act).includes(next)) ? LAPS_MS.struck : LAPS_MS.strikes;
 }
 
@@ -591,7 +600,10 @@ function blowBeats(b: Block<LtEvent>, foe: NonNullable<ReturnType<typeof actorOf
     const owed = FLINGS[foe.intent?.action ?? ""] === "juggles" ? 0 : struck.length > 0 ? struck.length : hits;
     return [{ beat: "attack", who, at: [...new Set(struck.length > 0 ? struck : targets)], hits: owed, swing: "shot", weight, stays: true, flies: SHOT_MS, own: true }, ...jugglesNow(foe, who, events, at), thrown("drives", foe, events, first, atOnce), ...servedNow(foe, who, at)];
   }
-  return [{ beat: "attack", who, at: [...new Set(targets)], hits, swing: swingOf(foe), weight }];
+  // One who throws a rope draws back and throws from his own place: it is the rope that gets there (rail/ropes.ts). Regression
+  // (filmed, 2026-12-25): the second of three Outriders rode at his victim over the first, and threw standing on his back.
+  const throws = ropes(foe.enemy) ? { stays: true, raises: WINDS_MS - ACT_LEAD[weight] } : {};
+  return [{ beat: "attack", who, at: [...new Set(targets)], hits, swing: swingOf(foe), weight, ...throws }];
 }
 
 /** The events told beside `e` before it, the nearest first, and after it. */
@@ -603,6 +615,8 @@ function beside(e: LtEvent, parent: Block<LtEvent> | undefined): { readonly befo
 
 /** A foe's blow, or what of it a carriage and she take, each told by itself. */
 const ofBlow = (e: LtEvent): boolean => e.e === "hit" || e.e === "soak" || e.e === "through";
+/** The same, a hit on a foe left out: that is of the train's own, set off in his act. */
+const ofHis = (e: LtEvent): boolean => ofBlow(e) && !(isHit(e) && e.target.unit === "enemy");
 /** What is told next waits `ms` for one who comes aboard to be there; with the motion off he is, and is only looked at. */
 const boarding = (ms: number, at: At): Beat => ({ beat: "hold", ms: at.level === "off" ? 150 : ms });
 /** A foe's boots come down on his carriage, `after` his blow lands or he leaps; at once with the motion off, which has him there as the blow lands. */

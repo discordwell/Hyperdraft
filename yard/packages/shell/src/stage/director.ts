@@ -567,6 +567,8 @@ export type Rig = {
   blows: number;
   /** How far it went toward its victim before its blow, 0 when it struck from where it stood. */
   approach: number;
+  /** It strikes from its place with what reaches there by itself (game.ts Beat "attack" `stays`). */
+  stays: boolean;
   /** How this attack's blows are thrown, set as it starts; null outside an attack. */
   throws: Swing | null;
   /** How long what this attack shoots is on its way (game.ts Beat "attack" `flies`), 0 for one that lands as it leaves. */
@@ -779,6 +781,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     hits: 0,
     blows: 0,
     approach: 0,
+    stays: false,
     throws: null,
     flies: 0,
     targets: [],
@@ -1854,6 +1857,7 @@ export class Director {
     if (!there) r.approach = 0;
     r.swept = false;
     r.past = b.past === true;
+    r.stays = b.stays === true;
     r.rolls = null;
     r.targets = b.at;
     r.strikes = b.hits;
@@ -1900,7 +1904,7 @@ export class Director {
         r.homing = r.homeFrom = Number.NEGATIVE_INFINITY;
         // What it strikes with now may reach further than what it struck with first: it draws back to where that lands.
         r.approach = Math.min(r.approach, this.approachOf(r, v, pose) || r.approach);
-      } else r.approach = this.approachOf(r, v, pose);
+      } else r.approach = r.stays ? 0 : this.approachOf(r, v, pose);
       if (!r.slot.still(t)) {
         // On its way in from the edge it goes on to whom it strikes without a stop at its place, and draws back as it comes.
         const ms = at - lead - t, steps = Math.max(2, Math.round(ms / (this.env.gait?.(r.who)?.stride ?? 110)));
@@ -1911,7 +1915,7 @@ export class Director {
         this.windUp(r);
         return;
       }
-      const want = there ? 0 : stepOutMs(r.weight, this.wayTo(r, v, pose) / this.scale());
+      const want = there || r.stays ? 0 : stepOutMs(r.weight, this.wayTo(r, v, pose) / this.scale());
       if (springs(r)) from = Math.max(t, at - lead - want);
       else {
         // It draws back, then its steps out, then its blow from there; with less time than they need, they share what there is.
@@ -2054,12 +2058,14 @@ export class Director {
 
   /**
    * How far a blow reaches from its slot as it winds up: from a step out, that and its class's lunge; from where it
-   * stands, until its drawing meets its victim, never under two fifths of its class's reach nor over `SLACK` times it.
+   * stands, until its drawing meets its victim, never under two fifths of its class's reach nor over `SLACK` times it. One
+   * that `stays` goes no further than the least of that.
    */
   private blowReach(a: Rig, v: Rig | undefined, pose: string): number {
+    const full = this.fullReach(a);
+    if (a.stays) return CLOSE_SHARE * full;
     const over = this.overIt(a, v, pose);
     if (over !== null) return over;
-    const full = this.fullReach(a);
     if (a.approach > 0) return a.approach + full;
     if (v === undefined) return full;
     return Math.min(SLACK * full, Math.max(CLOSE_SHARE * full, this.contact(a, v, pose, a.using)));
@@ -2315,7 +2321,7 @@ export class Director {
     const toward = base + 0.85 * (reach - base);
     const travel = c.blow - Math.min(40, lead / 2);
     const go = travel - t;
-    const up = melee(r.throws ?? "blow") ? this.leapOf(r, v) : 0;
+    const up = melee(r.throws ?? "blow") && !r.stays ? this.leapOf(r, v) : 0;
     if (up !== r.leap.final() && !springs(r)) r.leap.to(Math.max(t, c.blow - LEAP_MS), Math.min(lead, LEAP_MS), up, ease.out);
     const over = up !== 0 && reach < 0;
     if (this.byItself(r) && !over) {
@@ -3142,7 +3148,7 @@ export class Director {
       else if (a.approach <= 0) a.leap.to(t + dur, LEAP_MS, 0, ease.inOut);
     }
     // One still on her way back from the blow before is met where that has her.
-    const reach = this.overIt(a, v, a.pose.at(t)) ?? (v !== undefined ? this.meet(a, v, t) : null) ?? this.blowReach(a, v, a.pose.at(t)) + (v !== undefined && !whole && this.answers(v) && this.steps(a) ? v.knock.at(t) : 0);
+    const reach = (a.stays ? null : this.overIt(a, v, a.pose.at(t)) ?? (v !== undefined ? this.meet(a, v, t) : null)) ?? this.blowReach(a, v, a.pose.at(t)) + (v !== undefined && !whole && this.answers(v) && this.steps(a) ? v.knock.at(t) : 0);
     if (a.past && !more) {
       const far = this.travel(a, v, t + Math.max(hs, this.travels?.after ?? 0), reach, PAST.far * (v?.height ?? a.height));
       a.lunge.set(t, reach).to(t + hs, PAST.ms, far, ease.out);

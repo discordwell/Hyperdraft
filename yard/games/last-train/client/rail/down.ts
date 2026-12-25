@@ -41,8 +41,8 @@ type Drops = {
   readonly heard: string | null;
 };
 
-/** An Outrider's hat, on its brim. */
-const HAT: Omit<Drops, "mid"> = { foot: 34, wide: 180, turn: -36 * DEG, rounds: 1, ms: 700, high: 110, from: "middle", by: 390, nearer: 48, hops: { ms: 160, high: 10, rocks: 0.12 }, heard: null };
+/** An Outrider's hat, on its brim. Regression (a stranger's film, 2026-12-25): it went up slower than the blow threw him, and was on his head again. */
+const HAT: Omit<Drops, "mid"> = { foot: 34, wide: 180, turn: -36 * DEG, rounds: 1, ms: 700, high: 300, from: "middle", by: 390, nearer: 48, hops: { ms: 160, high: 10, rocks: 0.12 }, heard: null };
 
 const DROPS: Readonly<Record<Loses, Drops>> = {
   // The boot out of his mouth springs back off him and stands by his head.
@@ -199,8 +199,10 @@ export class Down {
   private drop(d: Drops, loose: Loose, art: string, lies: { readonly x: number; readonly y: number; readonly left: number }, mirrored: boolean, k: number, skid: Skid | null, was: { readonly x: number; readonly y: number; readonly turn: number }, t: number): void {
     this.cut(this.outlines.of(art, "hit")?.art ?? null, d, loose);
     const way = mirrored ? -1 : 1;
-    // It lies on the land, which still brings it nearer to him while he ploughs on.
-    const stands = { x: lies.x + (d.from === "end" ? lies.left + d.by * k : way * d.by * k) - (skid?.yet ?? 0), y: lies.y + d.nearer * k };
+    // It lies on the land, which still brings it nearer to him while he ploughs on. In the air it goes with him at first, and with
+    // the land as it comes down. Regression (a stranger's film, 2026-12-25): his hat was 30 px off the painted one in the frame that has both.
+    const lands = this.flies === null ? 1 : Math.min(1, Math.max(0, t - this.flies.at) / d.ms);
+    const stands = { x: lies.x + (d.from === "end" ? lies.left + d.by * k : way * d.by * k) - (skid?.yet ?? 0) * lands, y: lies.y + d.nearer * k };
     const rests = { x: stands.x, y: stands.y - d.foot * k, turn: way * d.turn };
     let at = rests, near = 1;
     const fly = this.flies;

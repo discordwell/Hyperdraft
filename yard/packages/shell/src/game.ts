@@ -945,7 +945,8 @@ export type Beat =
   | { readonly beat: "turn"; readonly who: FigureId | null }
   /**
    * A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. `stays`: it never leaves its place, so nothing after
-   * its last blow waits for it to be back. `past`: its last blow ends the fight, so it does not go home: it goes on past
+   * its last blow waits for it to be back; a blow of its own hand is a short lunge there, and what the game draws in that hand
+   * reaches the rest of the way. `past`: its last blow ends the fight, so it does not go home: it goes on past
    * whom it struck and comes to a stop behind them.
    * `flies`: how long what a shot sends off is on its way, in ms at Normal: it leaves that much before its first blow lands, and
    * the attack takes that much longer; a stage that draws shots (cinema/scene.tsx `Shots`) shows it going. Absent: it lands as it leaves.
