@@ -78,7 +78,7 @@ export function Picture({ id, name, cover, faces, kind = 'card', first = false }
   const { at, near } = useNear(first);
   const taken = TAKEN[`./pictures/${id}.webp`];
   const bundled: Partial<Photograph> | null = taken ? { src: taken, small: TAKEN[`./pictures/${id}-small.webp`], faint: (FAINT as Record<string, string>)[id] } : null;
-  const shown = [cover?.photograph, bundled, cover?.painted ? { src: cover.painted } : null].filter((p): p is Partial<Photograph> => Boolean(p))[broken];
+  const shown = [bundled, cover?.photograph, cover?.painted ? { src: cover.painted } : null].filter((p): p is Partial<Photograph> => Boolean(p))[broken];
   const laid = (LAID as Record<string, Lies[]>)[id] ?? [];
   const ground: CSSProperties | undefined = shown?.faint ? { backgroundImage: `url(${shown.faint})` } : undefined;
   if (!broken && !near && (shown || faces)) return <span ref={at} className="shelf-ahead" style={ground} />;
