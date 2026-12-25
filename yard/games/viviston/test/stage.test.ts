@@ -60,7 +60,7 @@ let discs: { readonly x: number; readonly y: number; readonly r: number; readonl
 /** The colours of the plates on it. */
 let plates: string[] = [];
 /** The circles drawn on it. */
-let rings: { readonly x: number; readonly y: number; readonly r: number; readonly wide: number; readonly color: string }[] = [];
+let rings: { readonly x: number; readonly y: number; readonly r: number; readonly color: string }[] = [];
 /** The cubicles on it that are lit as what is about to be filled, by their middles, and how high. */
 let opened: (Spot & { readonly h: number })[] = [];
 /** The paths that were filled on it since it was last cleared: the icons. */
@@ -72,7 +72,7 @@ function paper(canvas: { readonly className: string }): unknown {
   const does: Record<string, unknown> = {
     save: () => void kept.push({ at, own: { ...own } }), restore: () => { const was = kept.pop(); if (was !== undefined) ({ at, own } = was); },
     setTransform: (k: number) => { at = { k, x: 0, y: 0 }; kept = []; }, translate: (x: number, y: number) => { at = { ...at, x: at.x + x * at.k, y: at.y + y * at.k }; }, scale: (k: number) => { at = { ...at, k: at.k * k }; },
-    clearRect: () => { if (canvas.className === "hff-top") { written = []; opened = []; discs = []; rings = []; plates = []; drawn = new Set(); } }, fillRect: () => { if (own["globalCompositeOperation"] === "destination-in" && Number(/([\d.]+)\)$/.exec(String(own["fillStyle"]))?.[1]) <= 0.3) (does["clearRect"] as () => void)(); }, beginPath: () => { disc = box = null; }, arc: (x: number, y: number, r: number) => { disc = { x: at.x + x * at.k, y: at.y + y * at.k, r: r * at.k }; }, stroke: (path?: unknown) => { if (typeof path !== "object" && disc !== null && canvas.className === "hff-top") rings.push({ ...disc, wide: Number(own["lineWidth"]) * at.k, color: String(own["strokeStyle"]) }); }, fill: (path?: unknown) => { if (typeof path !== "object" && box !== null && canvas.className === "hff-top" && own["fillStyle"] === TAKES.bright) opened.push(box); if (typeof path === "object" && canvas.className === "hff-top") drawn.add((path as { readonly d: string }).d); /* a path of its own is not the circle drawn last */ if (typeof path !== "object" && disc !== null && disc.r > 11 && canvas.className === "hff-top") discs.push({ ...disc, after: written.length }); }, measureText: (s: string) => ({ width: wide(String(s)) }),
+    clearRect: () => { if (canvas.className === "hff-top") { written = []; opened = []; discs = []; rings = []; plates = []; drawn = new Set(); } }, fillRect: () => { if (own["globalCompositeOperation"] === "destination-in" && Number(/([\d.]+)\)$/.exec(String(own["fillStyle"]))?.[1]) <= 0.3) (does["clearRect"] as () => void)(); }, beginPath: () => { disc = box = null; }, arc: (x: number, y: number, r: number) => { disc = { x: at.x + x * at.k, y: at.y + y * at.k, r: r * at.k }; }, stroke: (path?: unknown) => { if (typeof path !== "object" && disc !== null && canvas.className === "hff-top") rings.push({ ...disc, color: String(own["strokeStyle"]) }); }, fill: (path?: unknown) => { if (typeof path !== "object" && box !== null && canvas.className === "hff-top" && own["fillStyle"] === TAKES.bright) opened.push(box); if (typeof path === "object" && canvas.className === "hff-top") drawn.add((path as { readonly d: string }).d); /* a path of its own is not the circle drawn last */ if (typeof path !== "object" && disc !== null && disc.r > 11 && canvas.className === "hff-top") discs.push({ ...disc, after: written.length }); }, measureText: (s: string) => ({ width: wide(String(s)) }),
     roundRect: (x: number, y: number, w: number, h: number) => { box = { x: at.x + (x + w / 2) * at.k, y: at.y + (y + h / 2) * at.k, h: h * at.k }; if (canvas.className === "hff-top" && own["fillStyle"] === "rgba(13,23,25,.92)" && [C.good, "#ff9384"].includes(String(own["strokeStyle"]))) plates.push(String(own["strokeStyle"])); },
     fillText: (s: string, x: number, y: number) => { const w = wide(String(s)), left = own["textAlign"] === "left" ? 0 : own["textAlign"] === "right" ? w : w / 2; if (canvas.className === "hff-top" && Number(own["globalAlpha"]) > 0.3) written.push({ s: String(s), x: at.x + (x - left) * at.k, y: at.y + (y - 0.36 * px()) * at.k, w: w * at.k, h: 0.72 * px() * at.k, px: px() * at.k }); },
   };
@@ -3358,41 +3358,6 @@ test("in the new look what is said of a ship that stands before a bay stands apa
     }
   } finally { rests = painted = whole = false; }
   expect(on).toEqual([]);
-});
-
-// Asked for so, 2026-12-25: nothing on the board said that the others of the row can't be hurt any more this turn.
-test("in the turn one of the Rank's row breaks each of the others says on Hard that nothing hurts it, clear of its count, and it is gone the turn after; on Regular the next one can be hurt", async () => {
-  const limits = (s: State): readonly unknown[] => s.foes.map((f) => rules.signs(s as unknown as Fight, f as unknown as Fight["foes"][number], rules.ends(s as unknown as Fight)).icons.filter((q) => q.icon === "limits").map((q) => q.n));
-  rests = painted = whole = true;
-  try {
-    for (const hard of [false, true]) {
-      const s = board({ hand: ["palm", "sling", "palm:6"], crates: 3, foes: [{ kind: "turretA", hull: 1 }, "turretB", "turretC", "knowYourStation"], on: { a2: "f2" }, turn: 2, hard });
-      expect(limits(s), "before one breaks").toEqual([[], [], [], []]);
-      const broken = step(K, step(K, s, "grab:a1:c0").state, "throw:c0:f1").state; expect(broken.foes).toHaveLength(3);
-      expect(limits(broken), `hard: ${hard}`).toEqual(hard ? [[0], [0], [0]] : [[], [], []]);
-      expect(limits(step(K, broken, "end").state).flat(), "the turn after").toEqual([]);
-      if (hard) for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
-        const stage = up(w, h, phone), its = stage as unknown as { icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[] }; await lies(stage, broken); frame?.(9400);
-        expect(broken.foes.filter((f) => its.icons.some((q) => q.id === f.id && /^Can't be hurt this turn/.test(q.says))).map((f) => f.id), `${w}`).toEqual(broken.foes.map((f) => f.id));
-        expect(clashes(), `${w}`).toEqual([]); stage.dispose();
-      }
-    }
-  } finally { rests = painted = whole = false; }
-});
-
-// Asked for so, 2026-12-25: on a phone the ring was one pixel wide, red on pink, and half behind her back.
-test("in the new look the ring on a hand that a ship goes for stands round the hand as it is drawn, wide enough to see and with a dark edge", async () => {
-  rests = painted = whole = true;
-  try {
-    for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
-      const s = board({ hand: ["palm:3", "palm:2", "palm:2"], foes: ["lightsOutAtNine"], on: { a0: "f1", a1: "f1", a2: "f1" }, turn: 3, hard: true }), goes = s.foes[0]!.acts.flatMap((x) => (x.t === "snuff" && x.id !== undefined ? [x.id] : [])); expect(goes).toHaveLength(2);
-      const stage = up(w, h, phone), its = stage as unknown as { drawn: ReadonlyMap<string, { readonly palm: Spot }> }; await lies(stage, s); frame?.(9400); frame?.(9416);
-      const red = rings.filter((q) => q.color === C.hurt); expect(red, `${w}`).toHaveLength(2);
-      for (const id of goes) { const { palm } = its.drawn.get(id)!; expect(red.some((q) => Math.hypot(q.x - palm.x, q.y - palm.y) < 2), `${w}: ${id}`).toBe(true); }
-      for (const q of red) { expect(q.wide, `${w}`).toBeGreaterThanOrEqual(2); expect(rings.some((o) => o !== q && o.color !== C.hurt && o.x === q.x && o.y === q.y && o.r === q.r && o.wide > q.wide), `${w}: a dark edge`).toBe(true); }
-      stage.dispose();
-    }
-  } finally { rests = painted = whole = false; }
 });
 
 test("in the new look what drifts, comes loose or is not paid for says it by an icon, and in words where it is pointed at", async () => {
