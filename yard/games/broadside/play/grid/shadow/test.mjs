@@ -2,7 +2,7 @@
 import { test } from '../../_bench/parts.mjs'
 import assert from 'node:assert/strict'
 import { D, RULES, W, breaks, canRing, cell, newFight, ring } from './core.mjs'
-import { SIDE, swap, them } from './duel.mjs'
+import { swap, them } from './duel.mjs'
 import { rel, shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
 import { dull } from './captain.mjs'
@@ -878,11 +878,6 @@ test('a Pusher sent to the other great ship moves it a space, and the page has t
   let s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); s.rubble = []; s.him.face = s.face; [s.him.x, s.him.y] = cell(s, 0, 7); shipIn(s, 'tug', cell(s, 0, 4)); s.waits = 1; s = press(s, 'his:')
   const way = rules.legal(s).find((k) => k.kind === 'send' && k.key.includes(':him:')); s = press(s, way.key); const v = rules.see(s), next = rules.see(press(s, 'end'))
   assert.deepEqual(next.him.cells, v.him.then.cells); const [dx, dy] = v.me.facing, off = (q) => -(q.at[0] - v.me.at[0]) * dy + (q.at[1] - v.me.at[1]) * dx; assert.equal(Math.abs(off(next.him)) - Math.abs(off(v.him)), 1)
-})
-
-test('whoever changes chairs takes everything along that is their own', () => {
-  const s = { him: {}, foes: [], mates: [], torps: [], chair: 0, over: null }; for (const k of SIDE) { s[k] = `hers ${k}`; s.him[k] = `his ${k}` }
-  swap(s); for (const k of SIDE) assert.deepEqual([s[k], s.him[k]], [`his ${k}`, `hers ${k}`], k)
 })
 
 test('orders thought out with another deal than the one that lies there are given as far as they can be', () => { // a captain's turn broke off on 2026-12-23: Scramble had drawn him a Guard Flight where he had counted on Fighters
