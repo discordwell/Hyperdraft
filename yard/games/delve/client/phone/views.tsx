@@ -17,7 +17,6 @@ import { useOpenedByPress } from "../../../../packages/shell/src/ui/click.ts";
 import { PHONE_STRIP, ScrollMore } from "../../../../packages/shell/src/ui/ScrollMore.tsx";
 import { TEXT_MORE, asText, textPx } from "../../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../../packages/shell/src/ui/text-px.ts";
-import { usePointed } from "../../../../packages/shell/src/ui/map-reach.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Named, namedIn, readsFirst, takeWords } from "../named.tsx";
@@ -29,7 +28,7 @@ import { OFFERS, Together } from "../card.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
 import { WaysOn, placeOfAct } from "../grid.tsx";
 import type { Rock } from "../hillmap.tsx";
-import { HANGS, HOUSE_W, HillPicture, phonePlaces, useHillCell } from "../hillmap.tsx";
+import { HOUSE_W, HillPicture, phonePlaces, useHillCell } from "../hillmap.tsx";
 import { Plank, PlankSign } from "../plank.tsx";
 import { OfferedPair, pairFaces, pairsRead } from "../pair.tsx";
 import type { KingComes } from "../../content/act3/ways.ts";
@@ -205,14 +204,14 @@ export function phoneRock(m: Model, size: Size): Rock | null {
 /** The run page on a phone: the act's rock cut open under it all (hillmap.tsx), the place's name, the act's map across, the forge in the column. */
 export function PhoneRun(props: Props) {
   const m = props.model;
-  const o = pageObs(m), laid = runLaid(m, props.box), rock = phoneRock(m, props.box.size), walk = useWalk(m.walk), [over, points] = usePointed(HANGS), pointed = walk === null ? over : null;
+  const o = pageObs(m), laid = runLaid(m, props.box), rock = phoneRock(m, props.box.size), walk = useWalk(m.walk);
   if (o === null || laid === null || rock === null) return <PhonePage {...props} region="run">{null}</PhonePage>;
-  const { map, stops, tiles, rest, l, head, hers, places } = laid;
+  const { stops, tiles, rest, l, head, hers } = laid;
   return (
     <PhonePage {...props} region="run" king={o.king} her={{ hers, place: { act: o.inner.run.act, top: 50 } }}>
-      <HillPicture {...rock} walk={walk} pointed={pointed} />
+      <HillPicture {...rock} walk={walk} />
       <PlaceHead o={o} r={head} rock={rock} />
-      <div {...points} style={{ display: "contents" }}><PhoneMap pointed={pointed} map={map} open={stops} places={places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} high={rock.room.h} form="phone" /></div>
+      <PhoneMap rock={rock} open={stops} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} walk={m.walk ?? null} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />

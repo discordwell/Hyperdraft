@@ -3,17 +3,17 @@
 // and the picture under the page's signs.
 
 import type { CSSProperties } from "react";
-import { useMemo, useRef } from "react";
+import { useId, useMemo, useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Form, Size } from "../../../packages/shell/src/layout/screens.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
-import type { MapReach } from "../../../packages/shell/src/ui/map-reach.ts";
-import { mapReach } from "../../../packages/shell/src/ui/map-reach.ts";
-import { mapLayout, useCourse } from "../../../packages/shell/src/ui/RunMap.tsx";
+import type { WaysBy } from "../../../packages/shell/src/ui/map-ways.ts";
+import { mapLayout } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { DugStop } from "../mechanics/types.ts";
 import { usePixels } from "./card.tsx";
+import { usePace } from "./lively.ts";
 import type { DelveObs, MapHeads } from "./shape.tsx";
 import { artOf, stopOf } from "./lastdig.tsx";
 import type { Picture } from "./painted.tsx";
@@ -23,8 +23,8 @@ import { useReplayed } from "./replayed.ts";
 import { GROUND, INK, RUN } from "./skin.tsx";
 import { Actor } from "./skin/actor.ts";
 import { PLACE } from "./skin/cut.ts";
-import type { About, Hill, Lit, Room, RoomState } from "./skin/hillmap.ts";
-import { hillMap, lampIn, seatOf, wayInto, waysOver } from "./skin/hillmap.ts";
+import type { About, Hill, Room, RoomState } from "./skin/hillmap.ts";
+import { flagIn, hillMap, lampIn, litWays, wayInto } from "./skin/hillmap.ts";
 import { PAST, doorway } from "./skin/door.ts";
 import { standWren } from "./skin/stage.ts";
 
@@ -244,50 +244,65 @@ export const paintRockAhead = (rock: Rock, px: number): void => paintAhead(rockP
 /** Comes once an act's rock is there for its page to come with; null where it is. */
 export const rockDrawn = (rock: Rock, px: number): Promise<void> | null => comes(rockPicture(rock, px));
 
-/** How dark the rock goes that no way through the stop pointed at comes by. */
-const BACK = 0.62;
-/**
- * Over the rock: the ways through the stop pointed at, those that lead there the brightest, with all the rest of the rock gone
- * dark (map-reach.ts; the owner, 2026-12-25), and the ways and the pennants of the stops she has marked, along the seams.
- */
-function Through(props: { readonly hill: Hill; /** What the picture is of (`rockPicture`). */ readonly of: string; readonly cell: number; readonly map: MapFacts; readonly places: HillPlaces; readonly room: Size; readonly from: number; readonly open: Open; readonly reach: MapReach | null }) {
-  const { hill, cell, map, places, room, from, open, reach } = props, [course] = useCourse(map);
-  const live = (id: string): boolean => { const s = map.stops.find((x) => x.id === id); return s !== undefined && s.been === undefined; };
-  const marked = course.filter(live), lit = map.paths.flatMap(([a, b], way): readonly Lit[] => {
-    const lies = reach?.way(a, b) ?? null, hers = marked.includes(b) && (marked.includes(a) || a === map.at);
-    return lies === "to" ? [{ way, ink: INK.gold, more: 2 }] : hers ? [{ way, ink: INK.scarf, more: 1, ...(reach !== null && lies === null ? { back: true } : {}) }] : lies === "from" ? [{ way, ink: INK.paperDim, more: 0 }] : [];
-  });
-  // Beside the sign, or beside the doorway of one she can take now.
-  const flags = marked.flatMap((id) => { const s = places.signs.get(id), r = places.rooms.get(id); return s === undefined || r === undefined ? [] : [{ x: (s.x + places.size * (open[id] === undefined ? 0.66 : 0.96)) / cell, y: (room.h - r.y - r.h) / cell + 6, ...(reach !== null && reach.stop(id) === null ? { back: true } : {}) }]; });
-  const said = JSON.stringify([lit, flags]), over = useMemo(() => (lit.length + flags.length === 0 ? null : waysOver(hill, lit, flags)), [said, props.of]);
-  const kept = reach === null ? "" : map.stops.flatMap((s, i) => { if (reach.stop(s.id) === null) return []; const o = seatOf(hill.rooms[i]!); return [`M${o.x * cell} ${room.h - (o.y + o.h) * cell}h${o.w * cell}v${o.h * cell}h${-o.w * cell}Z`]; }).join("");
-  return (
-    <span aria-hidden="true" data-through={reach?.at} style={{ position: "absolute", inset: 0 }}>
-      <svg width={room.w} height={room.h} shapeRendering="crispEdges" style={{ position: "absolute", inset: 0, opacity: reach === null ? 0 : BACK, transition: "opacity 120ms steps(3)" }}>
-        {reach !== null && <path fill={INK.coal} fillRule="evenodd" d={`M0 ${from}H${room.w}V${room.h}H0Z${kept}`} />}
-      </svg>
-      {over !== null && <span style={{ position: "absolute", left: 0, bottom: 0 }}><Cells of={over} cell={cell} /></span>}
-    </span>
-  );
-}
-
-/** What a page asks of its map when a stop on it is pointed at (`usePointed`), for the rock and for the signs alike. */
-export const reachIn = (rock: Pick<Rock, "map" | "open">, pointed: string | null): MapReach | null => mapReach(rock.map, pointed, Object.keys(rock.open));
-/** What hangs under a sign is pointed at as the sign is: what its stop pays (grid.tsx `PayMark`). */
-export const HANGS: readonly string[] = ["data-pays-of"];
-/** How a sign goes that no way through the stop pointed at comes by. */
-export const STEPS_BACK = 0.3;
-
-/** The act's rock on its page, and her lamp in it; `walk` where she goes to a stop now, `pointed` the stop pointed at. */
-export function HillPicture(props: Rock & { readonly walk?: Walk | null; readonly pointed?: string | null }) {
+/** The act's rock on its page, and her lamp in it; `walk` where she goes to a stop now. */
+export function HillPicture(props: Rock & { readonly walk?: Walk | null }) {
   const { room, places, act, walk = null } = props, { hill, cell, ...picture } = rockPicture(props, usePixels());
   const { under } = GROUND[PLACE[act - 1] ?? "hall"], over = act === 1 ? GROUND.fell.sky : GROUND[PLACE[act - 2] ?? "salt"].under;
   return (
     <div data-section={PLACE[act - 1]} style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h }}>
       <Painted {...picture} w={hill.w} h={hill.h} cell={cell} bare={`linear-gradient(${over} ${places.top}px, ${under} ${places.top}px)`} comes="with its page">
-        {walk === null && <Through hill={hill} of={picture.of} cell={cell} map={props.map} places={places} room={room} from={act === 1 ? places.top : 0} open={props.open} reach={reachIn(props, props.pointed ?? null)} />}
         <HerLamp hill={hill} cell={cell} walk={walk === null ? null : { ...walk, to: props.map.stops.findIndex((s) => s.id === walk.to) }} />
       </Painted>
+    </div>
+  );
+}
+
+// ---- the ways she points out and plans -------------------------------------------------------------------------------
+
+/** How much of the coal's dark lies on the rock that is out of the way of what she points at, how softly that ends round the rooms that are not, and how faint the signs in it are. */
+const OUT = { rock: 0.55, soft: 9, sign: 0.3 } as const;
+const VEINS = { plan: { ink: INK.rose, edge: INK.wine, thin: false }, on: { ink: INK.lamp, edge: INK.brass, thin: true }, there: { ink: INK.flame, edge: INK.amber, thin: false } } as const;
+const FLAG = { w: 15, floor: 2, side: 0 } as const;
+
+/** Whether a stop is out of the way of what is pointed at, `by`: no way there goes by it, and none from there leads to it. */
+export const outOf = (map: MapFacts, by: WaysBy | null, id: string): boolean => by !== null && id !== map.at && !by.there.has(id) && !by.on.has(id);
+
+/**
+ * Over the rock and under its signs, what she points at and what she plans (BRIEF 5.178, the owner, 2026-12-25: a stop pointed at
+ * shows "where I can reach", and a mark is no "box around it"): the ways there lit as by her lamp, those on from it paler, and the
+ * rest of the rock dark; and down the way she plans a red cord, with her flag in each room she has marked.
+ */
+export function HillWays(props: { readonly rock: Rock; readonly cell: number; readonly by: WaysBy | null; readonly course: readonly string[] }) {
+  const { rock: { map, open, act, places, room }, cell, by, course } = props, states = roomStates(map, open);
+  const marked = course.filter((id) => states.get(id) === "next" || states.get(id) === "ahead"), plans = new Set(marked);
+  const roads = (is: (a: string, b: string) => boolean): ReadonlySet<number> => new Set(map.paths.flatMap(([a, b], i) => (is(a, b) ? [i] : [])));
+  const ways = { plan: roads((a, b) => plans.has(b) && (plans.has(a) || a === map.at)), on: roads((a, b) => by?.road(a, b) === "on"), there: roads((a, b) => by?.road(a, b) === "there") };
+  const lies = JSON.stringify([room, cell, [...places.rooms.values()], [...ways.plan], [...ways.on], [...ways.there]]);
+  const veins = useMemo(() => (ways.plan.size + ways.on.size + ways.there.size === 0 ? null : litWays(hillOf(map, open, act, [], {}, places, room, cell), (["plan", "on", "there"] as const).map((k) => ({ ...VEINS[k], ways: ways[k] })))), [lies]);
+  const flag = useMemo(() => (marked.length === 0 ? null : flagIn()), [marked.length === 0]);
+  const said = (is: ReadonlySet<number>): string => [...is].map((i) => map.paths[i]!.join(">")).join(" ");
+  const lit = useId(), soft = useId(), comesOn = usePace() === 0 ? {} : { animation: "yard-comes 120ms ease-out" }, at = (id: string): Rect => places.rooms.get(id)!;
+  // The words of what she points at keep off the way there and the next steps on from it.
+  const clear = by === null ? [] : map.paths.filter(([a, b]) => by.road(a, b) === "there" || (by.there.has(a) && by.road(a, b) === "on")).map(([a, b]) => ({ x: Math.min(at(a).x, at(b).x), y: Math.min(at(a).y, at(b).y), r: Math.max(at(a).x + at(a).w, at(b).x + at(b).w), b: Math.max(at(a).y + at(a).h, at(b).y + at(b).h) }));
+  return (
+    <div aria-hidden="true" data-ways-there={said(ways.there)} data-ways-on={said(ways.on)} data-ways-planned={said(ways.plan)} style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h, overflow: "hidden", pointerEvents: "none" }}>
+      {by !== null && (
+        <svg width={room.w} height={room.h} style={{ position: "absolute", left: 0, top: 0, ...comesOn }}>
+          <filter id={soft}><feGaussianBlur stdDeviation={OUT.soft} /></filter>
+          <mask id={lit}>
+            <rect width={room.w} height={room.h} fill="#fff" />
+            <g filter={`url(#${soft})`}>{map.stops.filter((s) => !outOf(map, by, s.id)).map((s) => <rect key={s.id} x={at(s.id).x} y={at(s.id).y} width={at(s.id).w} height={at(s.id).h} />)}</g>
+          </mask>
+          <rect y={places.top} width={room.w} height={room.h - places.top} fill={INK.coal} fillOpacity={OUT.rock} mask={`url(#${lit})`} />
+        </svg>
+      )}
+      {veins !== null && <span style={{ position: "absolute", left: 0, bottom: 0, ...comesOn }}><Cells of={veins} cell={cell} /></span>}
+      {clear.map((r, i) => <span key={i} data-tip-clear="" style={{ position: "absolute", left: r.x, top: r.y, width: r.r - r.x, height: r.b - r.y }} />)}
+      {flag !== null && marked.map((id) => {
+        // At the right of its room's floor, clear of the sign and of who waits there; in the boss's hall at the left, for beside him stands who waits with him.
+        const r = at(id), last = map.stops.find((s) => s.id === id)?.kind === LAST_STOP;
+        return <span key={id} data-planned={id} style={{ position: "absolute", left: last ? r.x + FLAG.side * cell : r.x + r.w - (FLAG.w + FLAG.side) * cell, bottom: room.h - r.y - r.h + FLAG.floor * cell, filter: DARK }}><Cells of={flag} cell={cell} /></span>;
+      })}
     </div>
   );
 }
@@ -303,14 +318,14 @@ export const useHillCell = (h: number, form: Form): number => cellOf(h, usePixel
 /**
  * A stop's sign on the rock, `size` px large, in cells of `cell` px. One she can take stands in a lit doorway of pit timber
  * (as asked, 2026-12-23; skin/door.ts); one ahead is its glyph alone in the dark of its room, one out
- * of her way is faint; and of a room she has dug there is no sign, for it shows what it was: it is only pointed at. `back`: no
- * way through the stop pointed at comes by it.
+ * of her way is faint; and of a room she has dug there is no sign, for it shows what it was: it is only pointed at. `out`: it is
+ * out of the way of what she points at now.
  */
-export function signLook(state: RoomState, back: boolean, size: number, cell: number): CSSProperties {
-  const n = Math.round(size / cell), past = (Object.keys(PAST) as (keyof typeof PAST)[]).map((k) => [k, PAST[k] * cell + (n * cell - size) / 2] as const), out = Object.fromEntries(past) as Record<keyof typeof PAST, number>;
-  const lit = { background: "transparent", border: "3px solid transparent", borderImage: `${doorway(`${n}:${n}`)} 0 fill / 0 / ${out.top}px ${out.right}px ${out.bottom}px ${out.left}px stretch`, boxShadow: `0 0 26px 14px ${INK.amber}66` };
+export function signLook(state: RoomState, size: number, cell: number, out = false): CSSProperties {
+  const n = Math.round(size / cell), past = (Object.keys(PAST) as (keyof typeof PAST)[]).map((k) => [k, PAST[k] * cell + (n * cell - size) / 2] as const), edges = Object.fromEntries(past) as Record<keyof typeof PAST, number>;
+  const lit = { background: "transparent", border: "3px solid transparent", borderImage: `${doorway(`${n}:${n}`)} 0 fill / 0 / ${edges.top}px ${edges.right}px ${edges.bottom}px ${edges.left}px stretch`, boxShadow: `0 0 26px 14px ${INK.amber}66` };
   const bare = { background: "transparent", border: "3px solid transparent", boxShadow: "none", filter: DARK };
-  return { borderRadius: 0, ...(state === "next" ? lit : bare), opacity: state === "dug" ? 0 : back ? STEPS_BACK : state === "passed" ? 0.45 : 1, transition: "opacity 120ms steps(3)" };
+  return { borderRadius: 0, ...(state === "next" ? lit : bare), opacity: state === "dug" ? 0 : out ? OUT.sign : state === "passed" ? 0.45 : 1 };
 }
 
 /** Where she is, for whoever points at her lamp in the last room she has dug. */

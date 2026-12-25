@@ -93,7 +93,7 @@ function bedAt({ act, top: high }: Hill, x: number, y: number): string {
 }
 
 /** A seam of pale stone from one room's rim to the next one's: how the ways ahead lie in the rock. One she can no longer take is a thin dark crack. */
-function seam(r: Raster, l: Line, a: Seat, b: Seat, inks: (x: number, y: number) => readonly [string, string], gone: boolean, shut: (x: number, y: number) => boolean, more = 0) {
+function seam(r: Raster, l: Line, a: Seat, b: Seat, inks: (x: number, y: number) => readonly [string, string], gone: boolean, shut: (x: number, y: number) => boolean) {
   const long = Math.round(Math.max(Math.abs(l.x1 - l.x0), Math.abs(l.y1 - l.y0))), step = 8, own = Math.round(l.x0 + 3 * l.x1), on: { x: number; y: number; thick: number }[] = [];
   const off = (k: number): number => (noise(k, own, 13) % 7) - 3;
   // It reaches a block into either room, whose edge is ragged.
@@ -104,7 +104,7 @@ function seam(r: Raster, l: Line, a: Seat, b: Seat, inks: (x: number, y: number)
   for (let i = from; i <= to; i++) {
     const k = Math.floor(i / step), u = (i % step) / step;
     const jag = Math.round(off(k) + (off(k + 1) - off(k)) * u), x = Math.round(l.x0 + ((l.x1 - l.x0) * i) / long) + (l.steep ? jag : 0), y = Math.round(l.y0 + ((l.y1 - l.y0) * i) / long) + (l.steep ? 0 : jag);
-    if (shut(x, y)) on.push({ x, y, thick: gone ? 1 : 2 + more + (noise(k, own, 29) % 2) });
+    if (shut(x, y)) on.push({ x, y, thick: gone ? 1 : 2 + (noise(k, own, 29) % 2) });
   }
   for (const { x, y, thick } of on) r.fill(x - 1, y - (gone ? 1 : 2), thick + (gone ? 1 : 2), thick + (gone ? 1 : 3), inks(x, y)[1]);
   for (const { x, y, thick } of on) r.fill(x, y, thick, thick, inks(x, y)[0]);
@@ -316,36 +316,6 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
   return r;
 }
 
-// ---- the ways through a stop ------------------------------------------------------------------------------------------
-
-/** A way drawn once more over the rock, by its place in `ways`: its ink, and how much wider than a seam it is. `back`: it is dark, as the rock round it is now. */
-export type Lit = { readonly way: number; readonly ink: string; readonly more: number; readonly back?: boolean };
-
-/**
- * What lies over the rock's picture for a moment, the picture's own size: some of the ways as seams of another ink, also
- * where one is dug already, and a pennant at the sign of each stop she has marked, its pole's foot at `flags`.
- */
-export function waysOver(hill: Hill, lit: readonly Lit[], flags: readonly (Spot & { readonly back?: boolean })[]): Raster {
-  const r = new Raster(hill.w, hill.h), seats = hill.rooms.map(roomSeat);
-  for (const { way, ink, more, back } of [...lit].sort((a, b) => a.more - b.more)) {
-    const { from, to } = hill.ways[way]!, [a, b] = [seats[from]!, seats[to]!], inks = [back ? tone(ink, -7) : ink, I.coal] as const;
-    seam(r, lineOf(a, b), a, b, () => inks, false, () => true, more);
-  }
-  for (const { x, y, back } of flags.map((f) => ({ ...f, x: Math.round(f.x), y: Math.round(f.y) }))) {
-    const by = (ink: string, step = 0): string => tone(ink, back ? -7 : step);
-    r.fill(x - 1, y - 1, 4, 22, I.coal);
-    r.fill(x + 2, y + 9, 12, 12, I.coal);
-    r.fill(x, y, 2, 20, by(I.ash));
-    r.fill(x + 2, y + 10, 8, 9, by(I.scarf));
-    r.fill(x + 10, y + 12, 3, 5, by(I.scarf));
-    r.fill(x + 2, y + 10, 8, 2, by(I.scarf, -3));
-  }
-  return r;
-}
-
-/** The rock a room takes in the picture, by its left and its foot, in cells. */
-export const seatOf = (o: About): Seat => roomSeat(o);
-
 // ---- her lamp --------------------------------------------------------------------------------------------------------
 
 type Spot = { readonly x: number; readonly y: number };
@@ -379,4 +349,33 @@ export function wayInto(hill: Hill, to: number): readonly Spot[] {
   const a = roomSeat(hill.rooms[at]!), l = lineOf(a, b), dx = l.x1 - l.x0, dy = l.y1 - l.y0, lamp = lampIn(hill.rooms[at]!);
   const on = (t: number, down: number): Spot => ({ x: l.x0 + dx * t, y: l.y0 + dy * t - down });
   return [{ x: lamp.x + lamp.pic.w / 2, y: lamp.y }, on(edgeAt(a, l.x0, l.y0, dx, dy), l.steep ? 0 : B), on(1 - edgeAt(b, l.x1, l.y1, -dx, -dy), B)];
+}
+
+// ---- the ways she points out and plans -------------------------------------------------------------------------------
+
+/** Ways drawn over the rock's: which of the hill's, by their places in it, in what ink and with what edge; `thin` as a crack is. */
+export type Vein = { readonly ways: ReadonlySet<number>; readonly ink: string; readonly edge: string; readonly thin: boolean };
+/** Veins over the rock's picture, in its cells, a later one over those before: along the seams that are there, and down the tunnels. */
+export function litWays(hill: Pick<Hill, "w" | "h" | "rooms" | "ways">, veins: readonly Vein[]): Raster {
+  const r = new Raster(hill.w, hill.h), seats = hill.rooms.map(roomSeat);
+  for (const { ways, ink, edge, thin } of veins) for (const i of ways) {
+    const { from, to } = hill.ways[i]!, a = seats[from]!, b = seats[to]!;
+    seam(r, lineOf(a, b), a, b, () => [ink, edge], thin, () => true);
+  }
+  return r;
+}
+
+/** Her flag, stuck in the floor of a room she plans to dig: a stick between two stones and a red cloth. */
+export function flagIn(): Raster {
+  const r = new Raster(15, 21);
+  r.fill(1, 1, 2, 20, I.ash);
+  r.fill(2, 1, 1, 19, I.oak);
+  for (const [i, long] of [2, 5, 8, 11, 12, 11, 9, 6, 3].entries()) {
+    r.fill(3, 11 + i, long, 1, i < 2 ? I.shell : I.rose);
+    if (i > 2) r.fill(3, 11 + i, 1, 1, I.shell);
+  }
+  r.fill(0, 0, 5, 1, I.granite);
+  r.fill(0, 1, 1, 1, I.stone);
+  r.fill(3, 1, 2, 1, I.stone);
+  return r;
 }
