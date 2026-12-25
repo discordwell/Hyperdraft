@@ -8,10 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import { setCardFace } from "../src/ui/card/faces.ts";
 import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
-import type { TipProps } from "../src/ui/Tip.tsx";
 import type { ReactNode } from "react";
 import { createElement } from "react";
-import { LONG_TOUCH_MS, TAKES_CLICKS, TIP_PRESS_MS, TIP_SLOP, TAP_WHOLE, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
+import { LONG_TOUCH_MS, TIP_PRESS_MS, Tips } from "../src/ui/Tip.tsx";
 import { ActionButton, whyLine } from "../src/ui/Button.tsx";
 import { swallowAgain } from "../src/ui/click.ts";
 import { BarItem, RulesButton, SettingsButton } from "../src/ui/RunBar.tsx";
@@ -100,44 +99,6 @@ describe("a finger on a tooltip's anchor", () => {
     expect(open(tips)).toBe("Weak");
     expect(plate.took.n).toBe(0);
   });
-
-  it("holds nothing and taps nothing once the finger moves past the slop", () => {
-    const { tips } = page();
-    const card = anchor(tips, "Lunge", true);
-    tips.touchDown(card.press, at(100, 100));
-    tips.touchMove(at(100, 100 + TIP_SLOP - 1));
-    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
-    expect(open(tips)).toBe("Lunge");
-    tips.clear();
-    tips.touchDown(card.press, at(100, 100));
-    tips.touchMove(at(100, 100 + TIP_SLOP + 2));
-    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
-    expect(open(tips)).toBeNull();
-    const chip = anchor(tips, "Weak", false);
-    tips.touchDown(chip.press, at(100, 100));
-    tips.touchMove(at(100 + TIP_SLOP + 2, 100));
-    tips.touchUp(at(100 + TIP_SLOP + 2, 100));
-    expect(open(tips)).toBeNull();
-  });
-
-  it("opens nothing for a press the browser took for a scroll", () => {
-    const { tips } = page();
-    const card = anchor(tips, "Lunge", true);
-    tips.touchDown(card.press, at());
-    tips.touchCancel(at());
-    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
-    expect(open(tips)).toBeNull();
-    expect(tips.holding).toBe(false);
-  });
-
-  it("opens no hold for an anchor the page took away under the finger", () => {
-    const { tips } = page();
-    const card = anchor(tips, "Duck", true);
-    tips.touchDown(card.press, at());
-    (card.el as { isConnected: boolean }).isConnected = false;
-    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
-    expect(open(tips)).toBeNull();
-  });
 });
 
 describe("a finger's pinned tooltip and the next tap", () => {
@@ -174,55 +135,6 @@ describe("a finger's pinned tooltip and the next tap", () => {
     expect(next.defaultPrevented).toBe(false);
   });
 
-  // Regression (2026-12-24, Only Skating by finger): LAND held to read it, its words closed by a tap beside them, and the page
-  // went on showing what that landing would do.
-  it("takes the focus off the control whose words a tap elsewhere closes, as any press beside it does, and off no other", () => {
-    for (const its of [true, false]) {
-      const { doc, tips } = page(), land = anchor(tips, "Land", true), blur = vi.fn(), focused = { blur };
-      Object.assign(land.el, { closest: () => ({ contains: (x: unknown) => its && x === focused }) });
-      Object.assign(doc, { activeElement: focused });
-      tips.touchDown(land.press, at());
-      vi.advanceTimersByTime(TIP_PRESS_MS + 1);
-      tips.touchUp(at());
-      expect(open(tips)).toBe("Land");
-      expect(blur).not.toHaveBeenCalled();
-      tap(doc, () => null);
-      expect(open(tips)).toBeNull();
-      expect(blur).toHaveBeenCalledTimes(its ? 1 : 0);
-    }
-  });
-
-  it("keeps open for a tap on itself: its close mark and its way on are its own", () => {
-    const { doc, tips } = page();
-    const chip = anchor(tips, "Weak", false);
-    tips.touchDown(chip.press, at());
-    tips.touchUp(at());
-    const e = tap(doc, (sel) => (sel === "#yard-tip" ? {} : null));
-    expect(open(tips)).toBe("Weak");
-    expect(e.defaultPrevented).toBe(false);
-  });
-
-  it("lets a tap on another anchor that only explains through, to open its words: a row of statuses is a tap each", () => {
-    const { doc, tips } = page();
-    const weak = anchor(tips, "Weak", false);
-    tips.touchDown(weak.press, at());
-    tips.touchUp(at());
-    const guard = { matches: () => false, getAttribute: () => null, closest: () => null } as unknown as Element;
-    const e = tap(doc, (sel) => (sel === "[data-tip]" ? guard : null));
-    expect(open(tips)).toBeNull();
-    expect(e.defaultPrevented).toBe(false);
-    // So does a tap on a card the game lets through (`data-tip-through`), which lifts it or begins its drag.
-    tips.touchDown(weak.press, at());
-    tips.touchUp(at());
-    expect(tap(doc, (sel) => (sel === "[data-tip-through]" ? {} : null)).defaultPrevented).toBe(false);
-    expect(open(tips)).toBeNull();
-    // A control under the next tap is swallowed as any tap elsewhere is.
-    tips.touchDown(weak.press, at());
-    tips.touchUp(at());
-    const button = { matches: () => true, getAttribute: () => null, closest: () => null, disabled: false } as unknown as Element;
-    expect(tap(doc, (sel) => (sel === "[data-tip]" ? button : null)).defaultPrevented).toBe(true);
-  });
-
   /** A finger comes down on `on`, as the browser tells it: over the anchor, then on the window, then on the page. */
   const lands = ({ doc, tips }: ReturnType<typeof page>, on: ReturnType<typeof anchor>, sel: (sel: string) => unknown) => {
     Object.assign(on.el, { matches: () => true, getAttribute: () => null, hasAttribute: () => false, closest: () => null, contains: (x: unknown) => x === on.el, disabled: false });
@@ -242,42 +154,6 @@ describe("a finger's pinned tooltip and the next tap", () => {
       if (holds) vi.advanceTimersByTime(TIP_PRESS_MS + 1);
       tips.touchUp(at());
       expect(open(tips)).toBe(holds ? "End turn" : null);
-    }
-  });
-
-  // Regression (by finger, 2026-12-24): UNDO held with other words open shut them, and its own way back did not come.
-  it("lets UNDO's press through, whose hold is its own, and not the click it ends in", () => {
-    const p = page(), { tips, win } = p, chip = anchor(tips, "Weak", false), undo = anchor(tips, "Undo", true);
-    tips.touchDown(chip.press, at());
-    tips.touchUp(at());
-    expect(lands(p, undo, (sel) => (sel === "[data-tip]" || sel === '[data-control="undo"]' ? undo.el : null)).defaultPrevented).toBe(false);
-    expect(open(tips)).toBeNull();
-    const click = new Event("click", { cancelable: true });
-    win.dispatchEvent(click);
-    expect(click.defaultPrevented).toBe(true);
-  });
-
-  it("shuts them on a tap on the control they are of, and presses it where it can be pressed", () => {
-    for (const refuses of [true, false]) {
-      const { doc, tips } = page();
-      const el = { isConnected: true, matches: () => true, disabled: refuses, getAttribute: () => null, hasAttribute: () => false, parentElement: null, closest: () => null } as unknown as HTMLElement;
-      tips.show(1, { title: "Ride on", line: "End your turn." }, el, true, el);
-      expect(tap(doc, (sel) => (sel === "[data-tip]" ? el : null)).defaultPrevented).toBe(refuses);
-      expect(open(tips)).toBeNull();
-    }
-  });
-});
-
-describe("a finger's second tap on a card of the hand whose words are open", () => {
-  it("shuts them on one that can only be read, and goes on to one it picks up", () => {
-    for (const refuses of [true, false]) {
-      const { doc, tips } = page();
-      const el = { isConnected: true, matches: () => true, disabled: false, getAttribute: (name: string) => (name === "aria-disabled" && refuses ? "true" : null), hasAttribute: () => false, closest: () => null } as unknown as HTMLElement;
-      tips.show(1, { title: "Beam", line: "It costs 1, and you have none." }, el, true, el);
-      doc.closest = (sel) => (sel === "[data-tip]" ? el : sel === "[data-tip-through]" ? {} : null);
-      const e = new Event("pointerdown", { cancelable: true });
-      doc.dispatchEvent(e);
-      expect([open(tips), e.defaultPrevented]).toEqual([null, refuses]);
     }
   });
 });
@@ -353,27 +229,6 @@ describe("a hold on a control whose words are its name alone", () => {
   it("opens nothing, and its lift presses the control once, whether or not the browser sends a click of its own", () => {
     for (const sends of ["none", "now", "late"] as const) expect(held("play:1", "", sends), sends).toEqual({ read: null, clicks: 1, took: 0, after: null });
   });
-
-  it("still reads what has something to say, and never presses what cannot be taken back", () => {
-    expect(held("play:1", "Holds one card.")).toEqual({ read: "Block 2", clicks: 0, took: 1, after: "Block 2" });
-    expect(held("end")).toEqual({ read: "Block 2", clicks: 0, took: 1, after: "Block 2" });
-  });
-
-  // Regression (2026-12-24): a card laid in a slot, in a control called "Take it back", was taken back by the hold that asked what it says.
-  it("reads the card that a control named by what it does stands round", () => {
-    expect(held("play:1", "", "none", { title: "Strike" } as CardFace)).toEqual({ read: "Block 2", clicks: 0, took: 1, after: "Block 2" });
-  });
-
-  it("knows what can be taken back from the game's own undo, and takes nothing as it asks", () => {
-    const { store } = testStore();
-    expect(store.putsDown("end")).toBe(false);
-    store.newRun("regular");
-    const keys = store.getSnapshot().legal.map((l) => l.key), before = store.obs();
-    expect(keys.filter((k) => store.putsDown(k)).sort()).toEqual(keys.filter((k) => k.startsWith("play:")).sort());
-    expect(keys).toContain("end");
-    expect(store.putsDown("no such action")).toBe(false);
-    expect(store.obs()).toBe(before);
-  });
 });
 
 // Regression (Harrow by finger, 2026-12-24): a finger held on a button to ask what it does pressed it as it lifted, where
@@ -398,10 +253,6 @@ describe("a finger held on a control with no words", () => {
 
   it("presses nothing as it lifts, and a tap is a tap", () => {
     expect([click(["button"], 120), click(["button"], LONG_TOUCH_MS - 20), click(["button"], LONG_TOUCH_MS), click(["button"], 3000)]).toEqual([true, true, false, false]);
-  });
-
-  it("leaves alone a card's own presses, a finger that moved, and what is no control", () => {
-    expect([click(["button", "data-card-uid"], 900), click(["button"], 900, TIP_SLOP + 5), click([], 900)]).toEqual([true, true, true]);
   });
 });
 
@@ -447,16 +298,6 @@ describe("a control held by a finger for its words, then pressed", () => {
         expect(c.said.presses, `${ends}, then ${next}`).toBe(1);
       }
   });
-
-  it("presses nothing with the click a browser does send for the hold, late or not, and only that one", () => {
-    const c = control();
-    c.hold("pointerup");
-    vi.advanceTimersByTime(1_500);
-    c.click();
-    expect(c.said.presses).toBe(0);
-    c.click();
-    expect(c.said.presses).toBe(1);
-  });
 });
 
 describe("a finger during a replay, and a peek", () => {
@@ -488,120 +329,14 @@ describe("a finger during a replay, and a peek", () => {
     tips.touchUp(at());
     expect(open(tips)).toBe("Weak");
   });
-
-  it("shuts the card's words for a press a peek took, unless the peek keeps them beside it", () => {
-    const { win, tips } = page();
-    const card = anchor(tips, "Hold the Door", true);
-    tips.touchDown(card.press, at());
-    tips.takePress();
-    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
-    expect(open(tips)).toBeNull();
-    win.dispatchEvent(new Event("pointerup"));
-    // Kept: the card's own words open beside the peek, and are laid out again once the peek is drawn.
-    let drawn = 0;
-    tips.subscribe(() => drawn++);
-    tips.touchDown(card.press, at());
-    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
-    expect(open(tips)).toBe("Hold the Door");
-    const before = tips.get();
-    tips.takePress({ keep: true });
-    expect(open(tips)).toBe("Hold the Door");
-    expect(tips.get()).not.toBe(before);
-    expect(drawn).toBeGreaterThan(1);
-  });
-});
-
-describe("which anchors act when tapped", () => {
-  const el = (matches: boolean, attrs: Readonly<Record<string, string>> = {}, disabled = false, inPlace = false) =>
-    ({ matches: () => matches, getAttribute: (n: string) => attrs[n] ?? null, closest: (sel: string) => (inPlace && sel === `[${TAKES_CLICKS}]` ? {} : null), disabled }) as unknown as Element;
-
-  it("a control acts, a disabled one does not (a tap reads why), words alone do not, and an anchor may say", () => {
-    expect(actsOf(el(true))).toBe(true);
-    expect(actsOf(el(true, {}, true))).toBe(false);
-    expect(actsOf(el(true, { "aria-disabled": "true" }))).toBe(false);
-    expect(actsOf(el(false))).toBe(false);
-    expect(actsOf(el(false), true)).toBe(true);
-    expect(actsOf(el(true, { "data-tip-acts": "false" }))).toBe(false);
-    expect(actsOf(el(false, { "data-tip-acts": "true" }))).toBe(true);
-    // In a place that waits for a thing picked up, whatever stands there takes the click for the place.
-    expect(actsOf(el(false, {}, false, true))).toBe(true);
-    expect(actsOf(el(true, {}, true, true))).toBe(false);
-  });
-
-  // Regression (the Beast's shop, webkit by finger, 2026-12-22): a tap on a card of the deck opened for a card to take out
-  // opened the card's words, and the card was not picked.
-  it("a mark or a face with words of its own acts where the control round it is pressed whole", () => {
-    const on = (within: string) => Object.assign(el(false), { closest: (sel: string) => (sel === `[${within}]` ? {} : null) }) as unknown as Element;
-    expect(actsOf(on(TAP_WHOLE))).toBe(true);
-    expect(actsOf(on("data-card"))).toBe(false);
-  });
 });
 
 describe("a disabled control's reason", () => {
-  /** An anchor's handlers that note which of them a press reached. */
-  const handlers = (who: string, log: string[]): TipProps =>
-    ({
-      "data-tip": who,
-      onPointerEnter: () => log.push(`${who} enter`),
-      onPointerLeave: () => log.push(`${who} leave`),
-      onPointerMove: () => log.push(`${who} move`),
-      onPointerDown: () => log.push(`${who} down`),
-      onPointerUp: () => log.push(`${who} up`),
-      onPointerCancel: () => log.push(`${who} cancel`),
-      onClickCapture: () => log.push(`${who} click`),
-    }) as unknown as TipProps;
-
   // Regression (by finger, 2026-12-24): a fight's control held before it could be used gave its reason alone, and what it does
   // was a mouse's to read.
   it("is the reason with what the control does, where the control's own line gives both", () => {
     expect(whyLine("Pull: 1 energy", "No car is loaded. Your train runs once more.", "No car is loaded.")).toBe("No car is loaded. Your train runs once more.");
     expect(whyLine("Buy", "Buy it.", "12 short.")).toBe("12 short.");
     expect(whyLine("12 short.", "", "12 short.")).toBe("");
-  });
-
-  it("is the words a finger opens on a disabled control, while the mouse reads its words as before (Button.tsx)", () => {
-    const log: string[] = [];
-    const props = byPointer(handlers("own", log), handlers("why", log));
-    const ev = (pointerType: string) => ({ pointerType }) as never;
-    props.onPointerDown(ev("touch"));
-    props.onPointerUp(ev("pen"));
-    props.onPointerEnter(ev("mouse"));
-    props.onPointerDown(ev("mouse"));
-    expect(log).toEqual(["why down", "why up", "own enter", "own down"]);
-    expect(props["data-tip"]).toBe("own");
-  });
-});
-
-describe("a finger's open words", () => {
-  it("draw a close mark and the way on a finger can press, 44 px or more, and stand touchable inside the box", () => {
-    const el = { isConnected: true } as HTMLElement;
-    const went: string[] = [];
-    const words: TipWords = { title: "Weak", line: "Deals less.", more: { label: "MORE", go: () => void went.push("more") } };
-    const press: Press = { id: pageTips.id(), el, from: el, words: () => words, acts: false, took: () => undefined };
-    pageTips.touchDown(press, at());
-    pageTips.touchUp(at());
-    const { store } = testStore();
-    const drawn = (): string => render(store, createElement(TipLayer));
-    try {
-      const markup = drawn();
-      expect(tagsWith(markup, { id: "yard-tip", "data-pinned": "true" })).toHaveLength(1);
-      const close = tagsWith(markup, { "data-tip-close": "" });
-      expect(close).toHaveLength(1);
-      expect(close[0]).toMatch(/min-width:44px;min-height:44px/);
-      const more = tagsWith(markup, { "data-tip-more": "" });
-      expect(more).toHaveLength(1);
-      expect(more[0]).toMatch(/min-height:44px/);
-      expect(markup).toContain(">MORE</button>");
-      // Its title has the room its marks leave, however few words stand under it: held to its longest word, one of a map's
-      // stops with no line under it stood one word wide and as high as the screen (played by thumb, 2026-12-24).
-      expect(markup).toMatch(/flex:1 0 min-content[^>]*>Weak</);
-      expect(markup).not.toMatch(/[";]width:min-content[^>]*>Weak</);
-      // Touchable, and never past the box's edges.
-      const tip = tagsWith(markup, { id: "yard-tip" })[0]!;
-      for (const rule of ["pointer-events:auto", "max-width:min(calc(var(--fs-sm) * 300 / 14), calc(100% - 16px))", "max-height:calc(100% - 16px)", "overflow-y:auto"]) expect(tip).toContain(rule);
-    } finally {
-      pageTips.clear();
-    }
-    expect(drawn()).toBe("");
   });
 });

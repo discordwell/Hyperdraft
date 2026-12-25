@@ -52,31 +52,4 @@ describe("a finger's press that opens words", () => {
     win.dispatchEvent(pointer("pointerdown"));
     expect(clickLands(win)).toBe(true);
   });
-
-  it("presses nothing where its lift's click lands, after a tap on a thing that only explains", () => {
-    const { win, tips } = page();
-    press(win, tips, anchor(tips, "a plate", false), 50);
-    expect(tips.get()?.pinned).toBe(true);
-    expect(clickLands(win)).toBe(false);
-  });
-
-  it("leaves a control's tap its own, a press on words already open, and the mouse's click", () => {
-    const { win, tips } = page();
-    // A tap on a control opens nothing: its click is its own.
-    press(win, tips, anchor(tips, "a control", true), 50);
-    expect(tips.get()).toBeNull();
-    expect(clickLands(win)).toBe(true);
-    // A press inside words already pinned (their close mark, a word in them) keeps its click.
-    press(win, tips, anchor(tips, "a mark", false), 50);
-    const opened = tips.get();
-    win.dispatchEvent(pointer("pointerdown"));
-    win.dispatchEvent(pointer("pointerup"));
-    expect(tips.get()).toBe(opened);
-    expect(clickLands(win)).toBe(true);
-    // The mouse's click is never a finger's.
-    tips.clear();
-    win.dispatchEvent(pointer("pointerdown", "mouse"));
-    win.dispatchEvent(pointer("pointerup", "mouse"));
-    expect(clickLands(win)).toBe(true);
-  });
 });

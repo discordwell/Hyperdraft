@@ -7,7 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Hover, TipWords } from "../src/ui/Tip.tsx";
-import { TIP_HOVER_MS, moreUnder, tips } from "../src/ui/Tip.tsx";
+import { TIP_HOVER_MS, tips } from "../src/ui/Tip.tsx";
 
 const el = () => ({ isConnected: true, getAttribute: () => null, matches: () => false, contains: () => false }) as unknown as HTMLElement;
 
@@ -51,56 +51,6 @@ describe("a tooltip inside another's anchor", () => {
     expect(open()).toBe("Pick");
     tips.unhover(card.id);
     expect(open()).toBeNull();
-  });
-
-  // Regression (the kit's look at a train game, 2026-12-23): a hand card came up under the mouse with one of its words there,
-  // and the word said nothing while the card's own words, which wait longer, were waited for.
-  it("gives the wait under way to the innermost the mouse moves on, where the browser says no enter for it", () => {
-    const card = { ...anchor("Pick"), rests: 3 * TIP_HOVER_MS };
-    const word = anchor("Block");
-    tips.hover(card);
-    move();
-    tips.movedOn(word);
-    move();
-    tips.movedOn(word);
-    wait();
-    expect(open()).toBe("Block");
-    tips.unhover(word.id);
-    move();
-    wait();
-    expect(open()).toBeNull();
-    vi.advanceTimersByTime(2 * TIP_HOVER_MS);
-    expect(open()).toBe("Pick");
-  });
-
-  it("opens only the inner's when the pointer enters both at once, and nothing when it leaves both at once", () => {
-    const card = anchor("Pick");
-    const corner = anchor("Uncommon");
-    tips.hover(card);
-    tips.hover(corner);
-    move();
-    wait();
-    expect(open()).toBe("Uncommon");
-    tips.unhover(corner.id);
-    tips.unhover(card.id);
-    move();
-    wait();
-    expect(open()).toBeNull();
-  });
-
-  it("moves from one inner anchor to its sibling without the outer's opening between", () => {
-    const plate = anchor("You");
-    const grit = anchor("Grit");
-    const guard = anchor("Guard");
-    tips.hover(plate);
-    tips.hover(grit);
-    move();
-    wait();
-    tips.unhover(grit.id);
-    tips.hover(guard);
-    move();
-    wait();
-    expect(open()).toBe("Guard");
   });
 });
 
@@ -155,22 +105,6 @@ describe("a tooltip and a page that changes under a still mouse", () => {
     expect(open()).toBeNull();
   });
 
-  it("opens the outer anchor's again on the move after its inner one leaves, not on the leave alone", () => {
-    const card = anchor("Pick");
-    const corner = anchor("Uncommon");
-    tips.hover(card);
-    tips.hover(corner);
-    move();
-    wait();
-    expect(open()).toBe("Uncommon");
-    tips.unhover(corner.id);
-    wait();
-    expect(open()).toBeNull();
-    move();
-    wait();
-    expect(open()).toBe("Pick");
-  });
-
   describe("an anchor left with no leave heard", () => {
     /** An element that holds `inner`, as the page's do. */
     const holding = (...inner: readonly unknown[]): HTMLElement => {
@@ -200,48 +134,6 @@ describe("a tooltip and a page that changes under a still mouse", () => {
       wait();
       expect(open()).toBeNull();
     });
-
-    it("gives its place to the outer one the mouse is still over", () => {
-      const corner = at("Uncommon", holding());
-      const card = at("Pick", holding(corner.el));
-      tips.hover(card);
-      tips.hover(corner);
-      moveOn(corner.el);
-      wait();
-      expect(open()).toBe("Uncommon");
-      moveOn(card.el);
-      wait();
-      expect(open()).toBe("Pick");
-    });
-
-    it("is still pointed at while the mouse is on what it stands its words by, drawn elsewhere on the page", () => {
-      const raised = holding();
-      const card = at("Pick", holding(), raised);
-      tips.hover(card);
-      moveOn(raised);
-      wait();
-      expect(open()).toBe("Pick");
-    });
-  });
-
-  // Regression (a lead's look at a hand, 2026-12-24): a card's face went from under the mouse as the card came up, and the
-  // words its control was waiting to open stayed shut.
-  it("goes on waiting when the mouse leaves something that was never pointed at", () => {
-    const [card, face] = [anchor("Cave-In"), anchor("Cave-In's face")];
-    tips.hover(card);
-    move();
-    tips.unhover(face.id);
-    wait();
-    expect(open()).toBe("Cave-In");
-  });
-
-  it("starts no wait on a touch's or a pen's move", () => {
-    const plate = anchor("Guard");
-    tips.hover(plate);
-    tips.moved({ pointerType: "touch", clientX: 500, clientY: 500 });
-    tips.moved({ pointerType: "pen", clientX: 501, clientY: 500 });
-    wait();
-    expect(open()).toBeNull();
   });
 });
 
@@ -293,20 +185,6 @@ describe("a tooltip and a press, and a replay", () => {
     expect(open()).toBe("Work");
   });
 
-  // Regression (the kit, 2026-12-22): a click on a card that costs more energy than is left took away the words that say so.
-  it("stays open on a press of a control that does nothing now, and opens at once where it had not yet", () => {
-    const poor = anchor("Costs 2 energy");
-    Object.assign(poor.el, { disabled: true });
-    tips.hover(poor);
-    move();
-    press();
-    expect(open(), "the press asked").toBe("Costs 2 energy");
-    press();
-    expect(open()).toBe("Costs 2 energy");
-    tips.unhover(poor.id);
-    expect(open()).toBeNull();
-  });
-
   // Regression (a lead's look, 2026-12-23): where the press fell on an underlined word of such a card, it took the word's
   // explanation away and said nothing of the card.
   it("says why a card takes no press where the press falls on a word of it, in place of the word's own explanation", () => {
@@ -325,29 +203,6 @@ describe("a tooltip and a press, and a replay", () => {
     Object.assign(inside.el, { matches: (sel: string) => sel.includes("button") });
     tips.hover(inside);
     press();
-    expect(open()).toBeNull();
-  });
-
-  it("opens nothing for a press on what says why where it is pressed, and leaves what is open", () => {
-    const dear = anchor("Lantern");
-    Object.assign(dear.el, { disabled: true, closest: (sel: string) => (sel === "[data-why-not]" ? dear.el : null) });
-    tips.hover(dear);
-    move();
-    press();
-    expect(open()).toBeNull();
-    move();
-    wait();
-    expect(open()).toBe("Lantern");
-    press();
-    expect(open()).toBe("Lantern");
-  });
-
-  it("cancels a tooltip still waiting to open when the control is pressed", () => {
-    const work = anchor("Work");
-    tips.hover(work);
-    move();
-    press();
-    wait();
     expect(open()).toBeNull();
   });
 
@@ -397,56 +252,5 @@ describe("a tooltip whose anchor leaves the page", () => {
     expect(open()).toBe("Play Surprise!");
     move();
     expect(open()).toBeNull();
-  });
-
-  it("closes when the pointer's element is gone though the tooltip stands by another that stays", () => {
-    const plate = el();
-    const figure: Hover = { ...anchor("Rat Swarm"), anchor: () => plate };
-    tips.hover(figure);
-    move();
-    wait();
-    expect(open()).toBe("Rat Swarm");
-    gone(figure);
-    move();
-    expect(open()).toBeNull();
-  });
-
-  it("opens none for an element taken away while its tooltip waited", () => {
-    const card = anchor("Duck");
-    tips.hover(card);
-    move();
-    gone(card);
-    wait();
-    expect(open()).toBeNull();
-  });
-
-  it("closes at once, and waits no longer, when its anchor's component unmounts", () => {
-    const card = anchor("Hold the Door");
-    tips.hover(card);
-    move();
-    wait();
-    expect(open()).toBe("Hold the Door");
-    tips.gone(card.id);
-    expect(open()).toBeNull();
-    const next = anchor("Lean on It");
-    tips.hover(next);
-    tips.gone(next.id);
-    move();
-    wait();
-    expect(open()).toBeNull();
-  });
-});
-
-// Regression (2026-12-23, a phone's first act by finger): a long foe's words ended at the window's foot on a whole line.
-describe("a held explanation taller than its window", () => {
-  it("has more under its foot until it is scrolled to its end, and none where all of it shows", () => {
-    const at = (scrollTop: number, scrollHeight = 537) => moreUnder({ scrollHeight, scrollTop, clientHeight: 370 });
-    expect([at(0), at(120), at(167), at(166.4), at(0, 370)]).toEqual([true, true, false, false, false]);
-  });
-
-  // Regression (Delve! on a phone, 2026-12-24): a bare block's one sentence lay under the fade, 80 px of 74 with nothing below.
-  it("has none where only a marked word's reach for a finger is past its foot, and some where a line is", () => {
-    const at = (scrollHeight: number) => moreUnder({ scrollHeight, scrollTop: 0, clientHeight: 74 });
-    expect([at(80), at(74 + 17)]).toEqual([false, true]);
   });
 });

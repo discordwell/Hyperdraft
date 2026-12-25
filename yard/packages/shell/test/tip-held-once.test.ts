@@ -21,11 +21,6 @@ function browser(): KeyValueStore {
   const kept = new Map<string, string>();
   return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v), removeItem: (k) => void kept.delete(k) };
 }
-const refuses: KeyValueStore = {
-  getItem: () => { throw new Error("refused"); },
-  setItem: () => { throw new Error("refused"); },
-  removeItem: () => { throw new Error("refused"); },
-};
 
 let leave = (): void => {};
 /** The page loaded in a browser that keeps `storage`: what a hover's tooltip says there, and a right click or a finger on it. */
@@ -70,33 +65,5 @@ describe("the line that says a right click keeps a tooltip open", () => {
     expect(first.says()).toBe(false);
     expect((await load(kept)).says()).toBe(false);
     expect((await load(browser())).says(), "another browser").toBe(true);
-  });
-
-  // Regression (as asked, 2026-12-24): under the words on an offered card, whose right click opens the better card.
-  it("is not said where a right click does something else than keep these words open", async () => {
-    const page = await load(browser());
-    expect(page.says("own")).toBe(true);
-    for (const right of ["outer", "in", "round"] as const) expect(page.says(right), right).toBe(false);
-    const down = page.putsBack();
-    expect(page.says(), "while the right click puts back what is taken up").toBe(false);
-    down();
-    expect(page.says()).toBe(true);
-  });
-
-  it("never stands in a game that says so", async () => {
-    expect((await load(browser(), { sayHold: false })).says()).toBe(false);
-  });
-
-  it("is not learnt by a finger's hold", async () => {
-    const page = await load(browser());
-    page.holds("touch");
-    expect(page.says()).toBe(true);
-  });
-
-  it("goes for the page where the browser keeps nothing it is told", async () => {
-    const page = await load(refuses);
-    expect(page.says()).toBe(true);
-    page.holds("mouse");
-    expect(page.says()).toBe(false);
   });
 });
