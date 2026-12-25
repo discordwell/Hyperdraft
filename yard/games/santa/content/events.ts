@@ -54,7 +54,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
-    id: "basket", name: "His Basket", says: "It stands alone on a roof, in the snow. He has gone to warm his hands for a minute. He is wearing a whole goat, but it ends at the wrists.", leave: "Leave it", acts: [2],
+    id: "basket", name: "His Basket", says: "It stands alone on a roof, in the snow. He has gone to warm his hands for a minute. He is a goat from the hips down, which does nothing for cold hands.", leave: "Leave it", acts: [2],
     choices: [
       { label: "Reach in", pays: [{ health: 6 }], gets: [{ own: "light", says: "the last one you walked past has their light again, and gives you what they would have given" }] },
       { label: "Put it on another roof", pays: [], gets: [{ own: "weaker", says: "he has to look for it: in the last house Krampus begins with a tenth less health" }] },

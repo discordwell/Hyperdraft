@@ -16,7 +16,7 @@ import { HOMES, krampusTold, sackTold, stopTold } from "../content/stops.ts";
 import type { Box, Lot } from "./board.ts";
 import { boardOf, boxOf, track, windowIn, windowOn } from "./board.ts";
 import type { Light, Row, Size } from "./ink.tsx";
-import { Ink, Krampus, Page, Pane, Piece, Sheet, Sleigh, Snow, pullerSize, sleighLong } from "./ink.tsx";
+import { Ink, Page, Pane, Piece, Sheet, Sleigh, Snow, pullerSize, sleighLong } from "./ink.tsx";
 import { PICTURES, painted } from "./painted.ts";
 import type { Night, Place } from "./people.ts";
 import { placeOf } from "./people.ts";
@@ -93,15 +93,13 @@ const Prints = ({ row }: { readonly row: Row }) => <g fill={`var(--dark-${row})`
 function Follows(props: { readonly x: number; readonly y: number; readonly high: number; readonly z: number; readonly night: Night }) {
   const { night } = props, tip = useTip({ title: "Krampus", line: krampusTold({ brings: night.brings, left: night.left, gave: night.gave.length }) }, { focusable: false });
   // Painted he looks left, so he is turned round: he looks after the sleigh. His basket is painted full: what it lacks yet is drawn dark over it.
-  const { x, y, high } = props, url = painted("krampus.small"), wide = (high * 148) / 460, glow = Math.min(1, night.left / 6), lacks = Math.round((1 - glow) * 100);
+  const { x, y, high } = props, pic = PICTURES["krampus.small"]!, wide = (high * pic.w) / pic.h, glow = Math.min(1, night.left / 6), lacks = Math.round((1 - glow) * 100);
   return (
     <div {...tip} role="img" aria-label="Krampus" data-region="krampus" style={{ position: "absolute", left: x - wide * 0.5, top: y - high, width: wide, height: high, zIndex: props.z }}>
-      {url === null ? <Piece x={wide * 0.5} y={high} s={high / 235}><Krampus glow={glow} /></Piece> : (
-        <span style={{ position: "absolute", inset: 0, transform: "scaleX(-1)" }}>
-          <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
-          <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", filter: "brightness(.42) saturate(.5)", clipPath: `polygon(56% 14.5%, 100% 14.5%, 100% ${n1(14.5 + lacks * 0.24)}%, 56% ${n1(14.5 + lacks * 0.24)}%)` }} />
-        </span>
-      )}
+      <span style={{ position: "absolute", inset: 0, transform: "scaleX(-1)" }}>
+        <img src={pic.url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+        <img src={pic.url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", filter: "brightness(.42) saturate(.5)", clipPath: `polygon(51% 14.5%, 100% 14.5%, 100% ${n1(14.5 + lacks * 0.25)}%, 51% ${n1(14.5 + lacks * 0.25)}%)` }} />
+      </span>
     </div>
   );
 }

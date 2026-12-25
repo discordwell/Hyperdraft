@@ -5,8 +5,8 @@ export type Inks = Readonly<Record<`--${string}`, string>>;
 
 const COMMON: Inks = {
   "--k": "#05070d", "--glow": "#ffe92e", "--glow-2": "#e6cf1c", "--glow-pale": "#fff6a3", "--spent": "#1b2740",
-  "--coat": "#b52a2f", "--coat-2": "#7c1a22", "--band": "#e9eef6", "--clay": "#bd6a45", "--clay-2": "#8c4529", "--beard": "#eef1f5", "--beard-2": "#a9b6ca",
-  "--fur": "#cfc8bb", "--fur-2": "#91897f", "--mask": "#a83236", "--mask-2": "#6f1c24", "--horn": "#8b8175", "--wicker": "#77684f", "--sack": "#6b7180", "--sack-2": "#434957",
+  "--coat": "#b52a2f", "--coat-2": "#7c1a22", "--band": "#e9eef6", "--clay": "#bd6a45", "--clay-2": "#8c4529", "--beard": "#eef1f5", "--beard-2": "#a9b6ca", "--curls": "#6e3420",
+  "--wicker": "#77684f", "--sack": "#6b7180", "--sack-2": "#434957",
   "--sheet": "#f4f6fb", "--sheet-2": "#c3cde0", "--letters": "#0b1222",
 };
 
