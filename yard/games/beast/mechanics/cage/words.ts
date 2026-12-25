@@ -897,7 +897,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.their-turn", text: "On the things' turn everything not shut in acts, but what waits in the cage behind a door you kept open. A thing holding a prize loses that move, and so does a thing Cliffhanger stops." },
   // Promise 9's boss that counts (rules.ts `turnStartRules`, LN249): the count is the status Counted (content/statuses.ts).
   // A3 r1: "which never comes down" went with the pool, whose Lose Count lowers the count.
-  // 2026-12-22: the rule named O-5, whose own words say when hers rises (foes/director.ts). The manual quotes every rule and
+  // 2026-12-22: the rule named O5, whose own words say when hers rises (foes/director.ts). The manual quotes every rule and
   // names nothing met after Act 1.
   { id: "cage.count", text: "Some things hit harder with each move they make, even one a prize takes. Others count only what their own words say." },
   { id: "cage.hype", text: "Hype stays from turn to turn, and falls only when a card spends it or you hold the door with it. Only the cards and trophies that name it use it." },
@@ -1071,9 +1071,9 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     case "swung":
       return `The door swings back on ${who ?? "him"}: ${n} Fright.`;
     case "keyHung":
-      return `A key goes on ${who === null ? "his" : `${who}'s`} ring${n > 1 ? `, ${numberWord(n)} now` : ""}.`;
+      return `A door opens in ${who === null ? "his" : `${who}'s`} coat${n > 1 ? `, ${numberWord(n)} now` : ""}.`;
     case "keyTurned":
-      return `${who ?? "He"} turns a key, and his hits land ${n} harder.`;
+      return `${who ?? "He"} reaches through a door in his coat, and his hits land ${n} harder.`;
     case "allOne":
       return `What is shut in was part of ${who ?? "him"}: ${n} Fright.`;
     // The deals' (deals.ts): the line that names the card gone is said there; this is the line where it cannot be.
@@ -1469,8 +1469,8 @@ export function wanedSaid(v: Pick<CageView, "things" | "door">): string | null {
   return inside.length === 1 ? left : `${x.name} ${left}`;
 }
 
-/** The keys on the Doorman's ring he has not turned (ring.ts). */
-const keysMark = (step: number, ring: NonNullable<CageThing["ring"]>, unlocked: boolean): ThingMark => ({ id: "keys", name: "Ring of Keys", tip: ringTip(step, ring, unlocked), n: ring.hung - ring.turned });
+/** The doors open in the Doorman's coat he has not reached through (ring.ts). */
+const keysMark = (step: number, ring: NonNullable<CageThing["ring"]>, unlocked: boolean): ThingMark => ({ id: "keys", name: "Doors in His Coat", tip: ringTip(step, ring, unlocked), n: ring.hung - ring.turned });
 
 /** One thing as the cage shows it (T3-cage-screen): its Fright of its nerve, its panic past it, its push, and where it is. */
 export type CageThing = {
@@ -1495,7 +1495,7 @@ export type CageThing = {
   readonly marks: readonly ThingMark[];
   /** The pool families' marks on it, each with its number (A3 r1; none until a card puts one on). */
   readonly family: readonly FamilyMark[];
-  /** The keys on its ring, and how many of them it has turned (the Doorman; ring.ts); absent with none on it. */
+  /** The doors open in its coat, and how many of them it has reached through (the Doorman; ring.ts); absent with none open. */
   readonly ring?: { readonly hung: number; readonly turned: number };
   /** Each burst lets it out with half as much nerve left as the burst before (types.ts `ThingData.wanes`). */
   readonly wanes?: true;

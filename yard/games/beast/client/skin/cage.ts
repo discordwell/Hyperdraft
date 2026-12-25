@@ -37,8 +37,8 @@ const rail = (coats: readonly Coat[], x0: number, y0: number, x1: number, y1: nu
 export const top = (x0: number, x1: number, y: number, width: number, up = 0): string => rail(BEVELLED, x0, y, x1, y, width, up);
 export const foot = (x0: number, x1: number, y: number, width: number): string => rail(FOOT, x0, y, x1, y, width);
 export const across = (from: readonly [number, number], to: readonly [number, number], width: number): string => rail(BEVELLED, ...from, ...to, width);
-/** The box of its lock. */
-export const lock = (x: number, y: number, w: number, h: number): string => { const e = Math.min(w, h) * 0.1; return flat(box(x, y, w, h), DARK) + flat(box(x + e, y + e, w - 2 * e, h - 2 * e), lit("#9ba8b5")) + flat(box(x + e, y + e, w - 2 * e, e), EDGE) + flat(box(x + w * 0.4, y + h * 0.38, w * 0.2, h * 0.34), "#13293a"); };
+/** The box of its lock, its `lamp` lit: his pink while it holds. */
+export const lock = (x: number, y: number, w: number, h: number, lamp: string = PALETTE.chalkBright): string => { const e = Math.min(w, h) * 0.1; return flat(box(x, y, w, h), DARK) + flat(box(x + e, y + e, w - 2 * e, h - 2 * e), lit("#9ba8b5")) + flat(box(x + e, y + e, w - 2 * e, e), EDGE) + flat(box(x + w * 0.28, y + h * 0.3, w * 0.44, h * 0.4), "#13293a") + flat(box(x + w * 0.36, y + h * 0.42, w * 0.28, h * 0.16), lamp); };
 export const rivet = (x: number, y: number, r: number): string => flat(ellipse(x, y + r * 0.35, r * 1.15, r * 1.1), DARK) + flat(ellipse(x, y, r, r), lit("#ebe5e8")) + flat(ellipse(x - r * 0.3, y - r * 0.35, r * 0.38, r * 0.32), "#ffffff");
 /** Its shadow on the floor, soft at its edge, `reach` to each side of `x`. */
 export const shadow = (x: number, y: number, reach: number, deep: number): string =>

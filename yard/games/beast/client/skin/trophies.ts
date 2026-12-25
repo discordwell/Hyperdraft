@@ -292,8 +292,8 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
     }
     for (const x of [-53, 54]) p.shape(steel, new THREE.CapsuleGeometry(2.6, 42, 6, 16).rotateX(PI / 2), x, -13, 0);
     for (let k = -3; k <= 3; k++) p.box(gold, 48.4, -5, k * 2.7, 1.6, 9, 1.2);
-    // The key it is wound with, in its boot.
-    tube(p, steel, -60, 0, 0, 1.8, 1.8, 14); for (const up of sides) p.shape(steel, new THREE.TorusGeometry(5, 1.7, 10, 26), -64, up * 5.6, 0);
+    // The crank it is wound with, in its boot.
+    tube(p, steel, -60, 0, 0, 1.8, 1.8, 14); p.shape(steel, new THREE.CapsuleGeometry(1.8, 11, 6, 14), -66, 5.5, 0); tube(p, red, -72, 11, 0, 2.6, 2.6, 10);
     // Who is in it: two upside down through the roof, one out of the near window, one out of the boot.
     p.shape(ink, new THREE.CylinderGeometry(15, 15, 2, 36).scale(1.15, 1, .8), -5, 32.4, 0); p.shape(gold, new THREE.TorusGeometry(15, 1.3, 8, 40).rotateX(PI / 2).scale(1.15, 1, .8), -5, 33.2, 0);
     clownShoe(p, placed(-22, 78, 4, [0, .35, PI + .3]), blue, lemon, [white, chalk], 36);

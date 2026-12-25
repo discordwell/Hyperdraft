@@ -35,7 +35,7 @@ export type FoePose = {
   readonly hatches?: number;
   /** How far it is into something only its own body can do, 0 to 1, for an act that means it: a pin that goes over, a bundle of bars in its arms (kit.ts `Mood`). */
   readonly own?: number;
-  /** Which of its arms are out for whom, for a body of many that strikes from where it is (SCP-3125, O-5's cameras; kit.ts `Mood`). */
+  /** Which of its arms are out for whom, for a body of many that strikes from where it is (SCP-3125, O5's cameras; kit.ts `Mood`). */
   readonly grasps?: Grasps;
 };
 /** How far each of its arms is on its way to him, 1 on him, below 0 drawn back for it, and where he stands from its own place, in its heights. */

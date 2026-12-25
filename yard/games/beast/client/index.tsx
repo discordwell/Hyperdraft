@@ -10,9 +10,11 @@ import type { CardView } from "../../../packages/core/src/index.ts";
 import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { stoodAt } from "../../../packages/shell/src/session/stood.ts";
+import { O5 } from "../content/her-name.ts";
 import { game } from "../content/index.ts";
 import { art, look, stage } from "./art.tsx";
 import { later } from "../../../packages/shell/src/app/later.ts";
+import { sayStruckOut } from "../../../packages/shell/src/ui/struck-out.tsx";
 import { audio } from "./audio.ts";
 import { numbers } from "./numbers.tsx";
 import { cues } from "./beats.tsx";
@@ -190,6 +192,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // How far a run got and what beat him, as the browser remembers it (ran.tsx).
   runSaid,
   goesOn,
+  renamed: { "O-5": O5 },
   turn,
 };
 
@@ -205,5 +208,7 @@ export const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it w
 
 // The page's own sheet for how one page becomes the next; a test draws no page.
 if (typeof document !== "undefined") wearTurns(document);
+// O5's name in every label a voice reads (../content/her-name.ts).
+if (typeof document !== "undefined") sayStruckOut(document);
 
 export default defineGame<Shape>(clientWith(DRESS));

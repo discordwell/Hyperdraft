@@ -23,6 +23,7 @@ import type { KeyValueStore } from "../../../../packages/shell/src/session/save.
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { PIECES, pieceCaseId, sceneOf } from "../../content/fights.ts";
+import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
@@ -199,7 +200,7 @@ describe("the lines said over a fight", () => {
     }
     expect(over("boss", 1)).toEqual([{ by: "The Grey Man", text: "Don't mind me." }]);
     expect(over("boss", 2)).toEqual([]);
-    expect(over("a2_boss", 1)).toEqual([{ by: "O-5", text: "This is O-5." }]);
+    expect(over("a2_boss", 1)).toEqual([{ by: O5, text: sceneOf("a2-boss").lines![0]!.text }]);
     expect(over("a2_boss", 2)).toEqual([]);
     // Not in the quiet before him, with his name not over the door yet (seen on film, 2026-12-23).
     for (const quiet of ["tape", "named"]) expect(captions({ ...at(inRoom(o, "a2_boss"), 1), told: { quiet } as unknown as CageTold })).toEqual([]);

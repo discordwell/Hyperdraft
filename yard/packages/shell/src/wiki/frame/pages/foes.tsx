@@ -4,7 +4,7 @@
 // The owner's Mac, 2026-12-24, of the design the owner had seen: "the turns of a foe as a table on both difficulties"; "a
 // hint points at a door and does not walk through it"; "what comes late in the run stays behind a press".
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { Course, FightEntry, FightRow, FoeEntry, Turn } from "../../../../../wiki/src/entries.ts";
 import { Copy, Door, Exact, Ground, HardSwitch, Head, Pic, Plain, SmallAsks, To, TurnSigns, Txt, WordList, cls, useShut } from "../bits.tsx";
@@ -47,7 +47,7 @@ export function FoesPage() {
                       const f = entry(w, "e", id)!, hidden = shut(w.at.get(`e:${id}`));
                       const size = TALL[form][f.role];
                       const beside = hidden === null ? (apart.get(`e:${id}`) ?? f.beside) : undefined;
-                      const drawn = (name: string) => (
+                      const drawn = (name: ReactNode) => (
                         <>
                           <Pic pic={`e:${id}`} w={size} h={size} alt={hidden === null ? f.name : ""} />
                           <b>
@@ -64,7 +64,7 @@ export function FoesPage() {
                         </span>
                       ) : (
                         <To key={id} to={`e:${id}`} className={cls("wk-foe", hidden !== null && "wk-dark")}>
-                          {drawn(hidden === null ? f.name : "?")}
+                          {drawn(hidden === null ? <Plain text={f.name} /> : "?")}
                         </To>
                       );
                     })}
@@ -151,7 +151,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
                 <To to={`e:${l.row.foe}`} className="wk-tw">
                   <Pic pic={`e:${l.row.foe}`} w={46} h={52} nth={l.nth} />
                   <b>
-                    {f?.name}
+                    <Plain text={f?.name ?? ""} />
                     {l.of > 1 && <i>{NTH[l.nth]}</i>}
                     {l.row.when !== undefined ? <i>{l.row.when}</i> : (l.row.from ?? 1) > 1 && <i>comes on turn {l.row.from}</i>}
                   </b>
@@ -201,7 +201,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
       {picked.map((l, i) => (
         <div key={i} className="wk-then">
           <p className="wk-quiet">
-            {picked.length > 1 && <b>{entry(w, "e", l.row.foe)?.name}: </b>}
+            {picked.length > 1 && <b><Plain text={entry(w, "e", l.row.foe)?.name ?? ""} />: </b>}
             {l.course.then!.line}
           </p>
           <ul>
@@ -230,7 +230,7 @@ function Eyes(props: { readonly of: FoeEntry; readonly others: readonly FoeEntry
     <div className="wk-eyes">
       {draw.Eyes !== undefined && <draw.Eyes aims={aims} />}
       <p>
-        {who === props.of ? "It" : who.name} has an eye on{" "}
+        {who === props.of ? "It" : <Plain text={who.name} />} has an eye on{" "}
         {aims.map((a, i) => (
           <span key={a}>
             {i > 0 && (i === aims.length - 1 ? " and " : ", ")}
@@ -301,7 +301,9 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
         </div>
         <div className="wk-left">
           <div>
-            <h1>{f.name}</h1>
+            <h1>
+              <Plain text={f.name} />
+            </h1>
             <p>
               <span>
                 <b className="wk-hp">{(hard ? health.hard : undefined) ?? health.regular}</b>
@@ -310,7 +312,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
               <span>
                 Act {f.act}
                 {f.beside !== undefined && `, ${f.beside}`}
-                {fight !== null && fight.name !== f.name && `, ${fight.name}`}
+                {fight !== null && fight.name !== f.name && <Plain text={`, ${fight.name}`} />}
                 {fight?.where !== undefined && `, ${fight.where}`}
               </span>
               <Copy />
@@ -333,7 +335,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
             <div className="wk-switch wk-switch-low" role="group" aria-label="Which fight">
               {fights.slice(0, 4).map((x) => (
                 <button key={x.id} type="button" className="wk-sw" aria-pressed={x === fight} onClick={() => (choose(x.id), setWay(0))}>
-                  {x.name}
+                  <Plain text={x.name} />
                 </button>
               ))}
             </div>
@@ -354,7 +356,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
           <p className="wk-big">
             You meet it in{" "}
             <To to={told.to} className="wk-k">
-              {told.it.name}
+              <Plain text={told.it.name} />
             </To>
             , and what you choose there says what comes of it.
           </p>

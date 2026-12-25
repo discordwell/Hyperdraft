@@ -935,7 +935,7 @@ export function ThingLine(props: ThingLineProps) {
   const barW = 104 + (shield === false ? 0 : 30);
   const fits = (up: readonly SignChip[], more: boolean): boolean =>
     rowsOf([...(compact ? (shield === false ? [] : [28]) : [barW]), ...up.map((c) => chipWide(c, px, chipSize <= 14)), ...(more ? [widthOf("+9", px, "loud") + 4] : [])], props.box.w - 2 * side - (compact ? 3 : 4), more ? FOLDED_GAP : gap) <= (compact ? rows : rows + 1);
-  const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0} ${props.onBody?.includes("keys") === true}`, own, props.held === true || pv !== null, fits);
+  const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0}`, own, props.held === true || pv !== null, fits);
   return (
     <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} {...(props.held === true ? { ...CLEAR, [TIP_OVER]: "" } : {})} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { height: undefined, transform: `translateY(calc(${props.box.h - PLATE_FOOT}px - 100%))` }), ...enamel(compact), display: "flex", ...(compact ? { flexDirection: "column", gap: 1, padding: `1px ${side}px` } : { flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: `0 ${gap}px`, padding: `3px ${side}px`, minHeight: PILL_H }), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       {screwed && <Screws />}
@@ -1366,7 +1366,7 @@ function PaysUnder(props: Parameters<typeof CostUnder>[0]) {
 /** Whether an end does something else to the Doorman by his own door as the card in the air would have it. */
 export const doorsOther = (o: EndOffer, then: EndOffer | undefined): boolean => then !== undefined && (then.doors?.swings !== o.doors?.swings || then.doors?.shuts !== o.doors?.shuts || then.doors?.back !== o.doors?.back);
 
-/** What an end does to the Doorman by his own door, beside the hits that Block stops: the Fright, or the door shut on him; and the key where he comes back (2026-12-22). `then`: as `DoorUnder` has it. */
+/** What an end does to the Doorman by his own door, beside the hits that Block stops: the Fright, or the door shut on him; and his cell opened from inside where he comes back (2026-12-22). `then`: as `DoorUnder` has it. */
 function DoorsUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined; /** `Count`'s. */ readonly keeps: boolean }) {
   if (doorsOther(props.o, props.then)) return <span data-preview="" style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 3, ...IN_THE_AIR }}><DoorsUnder o={props.then!} keeps={props.keeps} /></span>;
   const d = props.o.doors;
@@ -1375,7 +1375,7 @@ function DoorsUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | un
   return (
     <>
       {d.shuts ? <Count glyph="shut" size={16} keeps={props.keeps} n={null} attrs={{ "data-own-door-under": "shuts" }} tip={tip} /> : d.swings > 0 && <Count glyph="swing" size={16} keeps={props.keeps} n={d.swings} attrs={{ "data-own-door-under": "swings" }} tip={tip} />}
-      {d.back && <Count glyph="key" size={16} keeps={props.keeps} n={null} attrs={{ "data-comes-back-under": "" }} tip={tip} />}
+      {d.back && <Count glyph="opensOwn" size={16} keeps={props.keeps} n={null} attrs={{ "data-comes-back-under": "" }} tip={tip} />}
     </>
   );
 }
@@ -1453,7 +1453,7 @@ function RoomUnder(props: { readonly o: EndOffer; readonly then: EndOffer | unde
 /** Whether what an end does to the cage draws anything (`DoorDoes`). */
 const doorShown = (o: EndOffer): boolean => (o.does === "holds" ? o.stays!.breaks > 0 : o.does !== "none" || o.hits.bars > 0);
 
-/** How many signs END TURN has beside its price of so much of `hp`: the prizes of a room one hand long, what the door does (there the button says that it shuts), Stampede's Fright, the bars that break, the Doorman's own door and his key, what stops the hits, the skull, his Hype. */
+/** How many signs END TURN has beside its price of so much of `hp`: the prizes of a room one hand long, what the door does (there the button says that it shuts), Stampede's Fright, the bars that break, the Doorman's own door and his cell opened from inside, what stops the hits, the skull, his Hype. */
 const signsBeside = (o: EndOffer, hp: number): number =>
   (o.oneHand?.pays.length ?? 0) + (hypeByPrice(o, hp) ? 0 : hypeSigns(o)) + [o.does === "burst" || o.does === "open" || (o.does === "shut" && o.oneHand === undefined), o.tramples !== undefined, barsGone(o) > 0, o.doors !== null && o.doors.swings > 0, o.doors?.back === true, stoppedBy(o) !== null, o.endsRun].filter((on) => on).length;
 

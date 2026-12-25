@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { act, createElement } from "react";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
+import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { ROOMS, look } from "../art.tsx";
 import { makeCast } from "../skin/cast.ts";
@@ -127,14 +128,14 @@ describe("a canvas the browser took and gave back empty", () => {
     for (const place of ["bg/cells/deep_cells", "bg/cells/brass_lift"]) {
       made = [];
       const world = makeWorld(place, false), up = (): boolean => {
-        const sign = made.find((m) => m.done.some((x) => x.startsWith("fillText O-5")));
+        const sign = made.find((m) => m.done.some((x) => x.startsWith(`fillText ${O5}`)));
         let seen = false;
         if (sign !== undefined) world.root.traverse((o) => { if (o instanceof THREE.Mesh && o.visible && (o.material as THREE.MeshBasicMaterial).map?.image === sign.canvas) seen = true; });
         return seen;
       };
       world.animate(1, {}, {});
       const before = up();
-      world.animate(2, {}, { sign: "O-5" });
+      world.animate(2, {}, { sign: O5 });
       const named = up();
       world.animate(3, {}, {});
       expect([before, named, up()], place).toEqual([false, true, false]);

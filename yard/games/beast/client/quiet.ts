@@ -9,6 +9,7 @@ import { SHUT_IN as ONE, pieceCaseId as actOneCase } from "../content/act1/index
 import { actOneThingId } from "../content/act1/things.ts";
 import { SHUT_IN as TWO, pieceCaseId as actTwoCase } from "../content/act2/index.ts";
 import { actTwoThingId } from "../content/act2/things.ts";
+import { O5 } from "../content/her-name.ts";
 import { BOSSES_LATER, isRisen } from "./acts.ts";
 import { comesInDark } from "./all-along.ts";
 import { HERO, thingFigure } from "./shape.tsx";
@@ -22,12 +23,12 @@ const is = (boss: string) => (enemy: string): boolean => enemy === boss;
 /** An act's boss in the place of its first, from its row of `SHUT_IN`: his number is his name. */
 const other = (kase: string, x: { readonly who: string } | undefined, boss: string, runs: typeof LONG | typeof SHORT, still: number) => [kase, { name: x!.who, ...runs, still, who: is(boss) }] as const;
 /**
- * O-5 has been watching the tape: it runs long, and stops for a blink. The Doorman lets nobody in: it runs short, and one
+ * O5 has been watching the tape: it runs long, and stops for a blink. The Doorman lets nobody in: it runs short, and one
  * waits. SCP-939 hears whatever is heard, so it is quiet longest of all; SCP-2006 has one listen, and jumps in; SCP-1471
  * is in the pictures already; SCP-3199 is one step off. The four had no quiet and no name over the door (2026-12-24).
  */
 export const QUIETS: Readonly<Record<string, Quiet>> = {
-  [cases.director as string]: { name: "O-5", ...LONG, still: 320, who: is(enemies.director) },
+  [cases.director as string]: { name: O5, ...LONG, still: 320, who: is(enemies.director) },
   ...Object.fromEntries(Object.values(cases.gates).map((c) => [c as string, { name: "THE DOORMAN", ...SHORT, still: 750, who: (enemy: string) => enemy === enemies.doorman || isRisen(enemy) }])),
   ...Object.fromEntries([
     other(actOneCase({ key: "boss_939" }), ONE["boss_939"], actOneThingId("scp_939"), SHORT, 950),

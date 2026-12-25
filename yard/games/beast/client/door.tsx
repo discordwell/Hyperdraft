@@ -17,7 +17,7 @@ import { onShakes } from "./skin/fear.ts";
 import { KNOCK, knock } from "./hang.ts";
 import { GIVES } from "./skin/foe-bodies.ts";
 import { ease, heave, leap } from "./skin/foe-pose.ts";
-import { CHANGES, GIVES_WAY, GOES, KEYS_AT, SPEAKS, SWELLS, SWINGS } from "./unlocks.ts";
+import { CHANGES, GIVES_WAY, GOES, KNOCKS_AT, SPEAKS, SWELLS, SWINGS } from "./unlocks.ts";
 import { CAGE_BODY } from "./shares.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 
@@ -463,32 +463,36 @@ export function useCounted(of: number, onCount: (n: number) => void): number {
   return counted ?? of;
 }
 
-/** The bars as somebody in there tries a key in the lock, `ms` from the slam: they tremble with each. */
-const tried = (ms: number, w: number): string => {
-  const since = ms - (KEYS_AT.findLast((k) => k <= ms) ?? Number.POSITIVE_INFINITY);
-  const by = since < 0 ? 0 : Math.exp(-since / 90) * Math.sin(since / 11);
+/** How long ago somebody in there last knocked on the lock, `ms` from the slam; less than 0: not yet. */
+const sinceKnock = (ms: number): number => ms - (KNOCKS_AT.findLast((k) => k <= ms) ?? Number.POSITIVE_INFINITY);
+/** The bars tremble with each knock. */
+const knockedIn = (ms: number, w: number): string => {
+  const since = sinceKnock(ms), by = since < 0 ? 0 : Math.exp(-since / 90) * Math.sin(since / 11);
   return `translateX(${0.012 * w * by}px) rotate(${0.5 * by}deg)`;
 };
-const TRIED_MS = KEYS_AT.at(-1)! + 400;
-/** The key goes into the lock till it is first heard there, and turns over as it is heard again. */
-const keyAt = (ms: number) => ({ into: ease(ms, KEYS_AT[0] - 200, KEYS_AT[0]), turned: ease(ms, KEYS_AT[1], KEYS_AT[1] + 170) });
+const KNOCKED_MS = KNOCKS_AT.at(-1)! + 400;
+/** The lock jumps each time a knock is heard; with the second it has heard him. */
+const knocks = (ms: number) => {
+  const since = sinceKnock(ms);
+  return { struck: since < 0 ? 0 : Math.exp(-since / 90), heard: ms >= KNOCKS_AT[1] };
+};
 
-/** The Doorman's cell while he is in it: his key is tried in its lock, then its front stands `open`. */
+/** The Doorman's cell while he is in it: he knocks on its lock, then its front stands `open`. */
 export type HisCell = "shut" | "open";
 /** Its front as it is thrown open: right out, and back a little off its stop. */
 const thrown = (ms: number): number => ease(ms, 0, SWINGS) - 0.1 * Math.exp(-Math.max(0, ms - SWINGS) / 130) * Math.sin(Math.max(0, ms - SWINGS) / 42);
 
-/** The cage as a door slams that leaves it standing there: the one that wins the fight, or the Doorman's own (`keys`). `big` as `slamOf`. */
-export function Slammed(props: { readonly size: Size; readonly big: number; readonly keys: HisCell | null; readonly children: ReactNode }) {
+/** The cage as a door slams that leaves it standing there: the one that wins the fight, or the Doorman's own (`his`). `big` as `slamOf`. */
+export function Slammed(props: { readonly size: Size; readonly big: number; readonly his: HisCell | null; readonly children: ReactNode }) {
   const el = useRef<HTMLDivElement>(null);
-  const key = useRef<HTMLDivElement>(null);
+  const over = useRef<HTMLDivElement>(null);
   const store = useStore();
   const moves = useMoves();
   const pace = usePace();
   useLayoutEffect(() => {
-    if (props.keys === "open") {
+    if (props.his === "open") {
       const draw = (ms: number): boolean => {
-        if (key.current !== null) key.current.innerHTML = look.ownCell(props.size, { open: thrown(ms) });
+        if (over.current !== null) over.current.innerHTML = look.ownCell(props.size, { open: thrown(ms) });
         // It is knocked as its front goes, and shakes as he begins to swell in it.
         const swells = ease(ms, SPEAKS - SWELLS, SPEAKS);
         if (el.current !== null) el.current.style.transform = `translateX(${(0.02 * leap(ms, SWINGS - 40, SWINGS + 160, 1) + 0.008 * swells * Math.sin(ms / 13)) * props.size.w}px)`;
@@ -498,15 +502,15 @@ export function Slammed(props: { readonly size: Size; readonly big: number; read
       return moves ? run(store.clock, (now) => draw(now / pace)) : undefined;
     }
     if (!moves) return;
-    if (props.keys === null) knock(KNOCK.door);
+    if (props.his === null) knock(KNOCK.door);
     return run(store.clock, (now) => {
       const ms = now / pace;
-      if (key.current !== null) key.current.innerHTML = look.hisKey(props.size, keyAt(ms));
-      if (el.current !== null) el.current.style.transform = props.keys !== null && ms > KEYS_AT[0] ? tried(ms, props.size.w) : knocked(now, props.big, props.size.w, props.size.h);
-      return props.keys !== null ? ms < TRIED_MS : now < SHAKES.ms;
+      if (over.current !== null) over.current.innerHTML = look.hisKnock(props.size, knocks(ms));
+      if (el.current !== null) el.current.style.transform = props.his !== null && ms > KNOCKS_AT[0] ? knockedIn(ms, props.size.w) : knocked(now, props.big, props.size.w, props.size.h);
+      return props.his !== null ? ms < KNOCKED_MS : now < SHAKES.ms;
     });
-  }, [store, moves, props.keys]);
-  return <div ref={el} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%" }}>{props.children}{props.keys !== null && <div ref={key} data-his-cell={props.keys} style={{ position: "absolute", inset: 0, lineHeight: 0 }} />}</div>;
+  }, [store, moves, props.his]);
+  return <div ref={el} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%" }}>{props.children}{props.his !== null && <div ref={over} data-his-cell={props.his} style={{ position: "absolute", inset: 0, lineHeight: 0 }} />}</div>;
 }
 
 /**
@@ -587,7 +591,7 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
 }
 
 /**
- * The cell the Doorman has let himself out of (table.tsx `ownKey`), open and empty at its place (`box`) for the rest of the
+ * The cell the Doorman has let himself out of (table.tsx `ownWayOut`), open and empty at its place (`box`) for the rest of the
  * fight, its front gone and its bars bent. While he `comes` out of his livery in it ("changes") it stands where the door
  * shut on him (`cage`) and gives way round him; as he goes to his place it is set down at its own, and the open cage comes
  * back to where it stood (`CellGoes`, whose `onDoor` and `onHeard` these are). One shut round him where he stood `loose`

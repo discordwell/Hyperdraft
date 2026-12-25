@@ -57,7 +57,7 @@ import { FIRST_NAMES } from "./skin/names.ts";
 import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, COMMANDS, COMMANDS_ALL, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, GOES_OVER, GOES_OVER_MS, GRASPS, LEAPS, LEAPT_HOME, PEEKS, PEEKS_MS, POUNCE, POUNCES, POURS, REGROWS, REGROWS_MS, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, SLAMS, SWEPT, UNLOCKS, foeActOf, halvedWeight, readyFor } from "./skin/foe-acts.ts";
 import { LAST_DOOR, offAir, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
-import { CHANGES, FURNACE_OPENS, HIS_STILL, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
+import { CHANGES, FURNACE_OPENS, HIS_STILL, KNOCKS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { THROW } from "./skin/lock-throw.ts";
 import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, STEPS_BACK, WIPES, roomMove } from "./skin/room-acts.ts";
 import { quietOf } from "./quiet.ts";
@@ -885,10 +885,10 @@ function cellBeats(caught: readonly number[], at: At, locked: boolean, last: Las
   if (caught.some((uid) => standing(uid, at)?.def?.id === BOSSES_LATER.enemies.scp3125)) return [...falls, ...heard.map((b) => (b.beat === "sound" ? { ...b, dip: 30, alone: BREATH + ROOM_ACTS.runsIn.ms } : b)), ...([0, 90, 180] as const).map((later): Beat => ({ beat: "sound", sound: "card.discard", after: COMES_BACK.at + COMES_BACK.ms - 90 + later })), hold(BREATH, at)];
   // Shut in for good: nothing moves, and only then whoever is loose runs (unlocks.ts).
   if (forGood !== null) return [...falls, ...heard, hold(HIS_STILL, at)];
-  // The Doorman has a key of his own: his cell stands long enough to be believed, then the keys are heard in it.
+  // Every door opens for the Doorman: his cell stands long enough to be believed, then he is heard to knock in it.
   const his = at.level !== "off" && caught.some((uid) => standing(uid, at)?.def?.id === BOSSES_LATER.enemies.doorman);
-  const keys = his ? [hold(STANDS_SHUT, at), ...KEYS_AT.map((after): Beat => ({ beat: "sound", sound: "keys.jingle", after }))] : [];
-  return [...falls, ...heard, ...keys, ...(ends && falls.length > 0 ? [hold(last === null ? HOLD.lastCell : LAST_DOOR[last].still, at, caught.length)] : [])];
+  const knocks = his ? [hold(STANDS_SHUT, at), ...KNOCKS_AT.map((after, i): Beat => ({ beat: "sound", sound: "gate.knocks", after, rate: 1 - 0.06 * i }))] : [];
+  return [...falls, ...heard, ...knocks, ...(ends && falls.length > 0 ? [hold(last === null ? HOLD.lastCell : LAST_DOOR[last].still, at, caught.length)] : [])];
 }
 
 /** By which way the Doorman's second form is among those a door shuts in, or null: he does not come out again. */
@@ -999,8 +999,8 @@ function burstBeats(cue: EventCue, at: At): readonly Beat[] {
 /** A number of the cage's: a moment for the page to show it; a change of nothing holds nothing. */
 const numberHold = (ms: number) => (e: Mech, _cue: EventCue, at: At): readonly Beat[] => (e.n === 0 ? [] : [hold(ms, at, e.n)]);
 
-/** A key on the Doorman's ring, hung or turned (mechanics/cage/ring.ts): its stamp on him. */
-const keyOn = (e: Mech, _cue: EventCue, at: At): readonly Beat[] => {
+/** A door in the Doorman's coat, open or reached through (mechanics/cage/ring.ts): its stamp on him. */
+const inCoat = (e: Mech, _cue: EventCue, at: At): readonly Beat[] => {
   const foe = foeOf(e);
   return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.keys, at);
 };
@@ -1115,13 +1115,13 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   ruthComes: () => [],
   terminalWakes: () => [],
   // The Hard tuning (2026-12-22): the Doorman's door swings back on him, a stamp. Its Fright pops as it lands, as what a
-  // cell gives him does. His keys, as one is hung and as one is turned, each a stamp.
+  // cell gives him does. The doors in his coat, as one opens and as he reaches through one, each a stamp.
   swung: (e, _cue, at) => {
     const foe = foeOf(e);
     return foe === null ? [] : stampOn(thingFigure(foe), "swing", at);
   },
-  keyHung: keyOn,
-  keyTurned: keyOn,
+  keyHung: inCoat,
+  keyTurned: inCoat,
   allOne: () => [],
   // The deals' (cage/deals.ts): the cards' own flights show a hand that comes back; a card gone for good holds a moment, and so does the push of the ones a card has woken.
   back: () => [],
@@ -1340,7 +1340,7 @@ function bares(uid: number, at: At): boolean {
   return at.level !== "off" && s?.def?.id === "beast_scp_2006" && s.def.pattern.actions.find((a) => a.id === s.move)?.name === "Drop the Sheet";
 }
 
-/** Whether it is O-5 and she brings the shutters down (2026-12-24): she stood at the switch for it (skin/foe-acts.ts `READY`). */
+/** Whether it is O5 and she brings the shutters down (2026-12-24): she stood at the switch for it (skin/foe-acts.ts `READY`). */
 function pullsSwitch(uid: number, at: At): boolean {
   const s = standing(uid, at), move = s?.def?.pattern.actions.find((a) => a.id === s.move)?.name;
   return s?.def?.id === BOSSES_LATER.enemies.director && move !== undefined && readyFor("director", move) === "switches";

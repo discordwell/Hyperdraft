@@ -18,7 +18,7 @@ import type { CardLook, FoeLook, RelicLook, RunLook } from "./look.ts";
 import type { ActTold, CardKey, DeedTold, FightTold, FoeTold, Got, KeptStory, OfferTold, PartTold, StopTold, TurnTold } from "./story.ts";
 import { gave } from "./story.ts";
 
-type Told<G extends GameShape> = Pick<GameClient<G>, "id" | "engine" | "sort" | "wiki" | "upgradesOf" | "kept">;
+type Told<G extends GameShape> = Pick<GameClient<G>, "id" | "engine" | "sort" | "wiki" | "upgradesOf" | "kept" | "renamed">;
 
 /** The parts of the chassis's observation that are read here. */
 type CardSeen = CardLook & { readonly uid: number; readonly upgraded?: boolean };
@@ -270,7 +270,7 @@ export function summed<G extends GameShape>(game: Told<G>, log: RunLog, model: u
     return id;
   };
   const stops = (said?.cases ?? []).map((c): StopTold => {
-    const fight: FightTold = { t: "fight", id: c.case, name: c.name, foes: [], cost: c.hpLost, took: c.turns, result: c.how === "lost" ? "lost" : c.how === "open" ? null : "won", turns: [] };
+    const fight: FightTold = { t: "fight", id: c.case, name: game.renamed?.[c.name] ?? c.name, foes: [], cost: c.hpLost, took: c.turns, result: c.how === "lost" ? "lost" : c.how === "open" ? null : "won", turns: [] };
     return { act: c.act, at: null, kind: null, name: null, parts: [fight] };
   });
   const relics = Object.fromEntries((said?.relics ?? []).map((r) => [r, { name: spoken(r), text: "" }]));

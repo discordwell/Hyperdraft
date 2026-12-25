@@ -129,7 +129,7 @@ export const hints: Hints = {
     beast_a3_scp_035: "It loses its next move each turn something runs in. Break one other thing a turn, not all of them at once.",
     beast_a3_scp_682: "40 Fright in one turn takes its bite away, but it grows 15 back. Go past it when the bite would hurt, or stay under it and break it in one large turn.",
     beast_a3_gate_one: "Block his whole hit, and his own door swings back on him for 65 Fright. Keep your Block for his hits, and your deck at 25 cards or fewer.",
-    beast_a3_gate_two: "He lets in what you walked past. Shut any of it in, and he takes 75 Fright, on top of the 65 for blocking his whole hit. Each card you have at work is a key, and he hits harder with each key he turns.",
+    beast_a3_gate_two: "He lets in what you walked past. Shut any of it in, and he takes 75 Fright, on top of the 65 for blocking his whole hit. A door stands open in his coat for each card you have at work, and he hits harder with each one he reaches through.",
     beast_a3_gate_chains: "His big hit comes every second turn. Block the whole of it, and his own door swings back on him for 65 Fright. If that breaks him, he is shut in, whatever SCP-2317 pushes. On the turn between he only throws a lock: put up bars then, and a little Block.",
     beast_a3_scp_2317: "It breaks as many bars as it pushes, and the rest stay up, so put up more than this turn asks for. It pushes 3 harder each turn: break the Doorman early, since the door that takes him has to hold them both.",
     beast_a3_gate_fire: "He burns the last card you play each turn and hits harder by the biggest number on it. Play your large cards first and end on a small one you can do without. Play nothing, and he takes the largest from your hand.",
