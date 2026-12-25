@@ -165,6 +165,9 @@ export interface GameModule<B extends Board = Board> {
   /** What stands large for the deck that is chosen, one component for as long as the door is open: a new `deck` was just chosen. `shown` is the one
    * that is pointed at, itself or its small picture below (a finger: the large one was tapped): `Deck.makes` says what is in it. Default: its picture. */
   DeckStands?: ComponentType<{ deck: Deck; shown: Deck | null; yours: boolean }>;
+  /** The words over the decks, a name and what one does with it, are those of the deck a mouse rests on or a finger holds, for as long as it does. For a
+   * door where they have a place of their own, so that nothing moves away under the pointer (SCP, whose rooms are too small for a name). */
+  tellsPointed?: true;
   /** A picture the game draws itself, for an `art` that is no file. It fills its box, about `width` px wide (the wiki shows cards and decks by it). */
   Art?: ComponentType<{ art: string; width: number }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
@@ -255,7 +258,7 @@ export interface GameModule<B extends Board = Board> {
   whose?: (board: B) => Who | null;
   /** What the strip says while it is your move, where there is more to say than that. Default: "Your choice" over a question, whoever's turn it is, else "Your turn". */
   yourMove?: (board: B) => string | undefined;
-  /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". The same words stand in full twice in a match, then for a breath (`.t-banner[data-brief]`). */
+  /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Empty: it is heard and not written, where the table itself says whose turn it is. Default: "Your turn". The same words stand in full twice in a match, then for a breath (`.t-banner[data-brief]`). */
   banner?: (board: B) => string | null;
 
   /** The move on the big button by your hand (`Controls`): it ends the turn, the attack, the answering. Default: the one

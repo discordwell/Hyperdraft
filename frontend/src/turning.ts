@@ -51,7 +51,9 @@ let ready = new WeakMap<HTMLImageElement, string>(); // pictures of this turn th
 /** Until the page stands as it will be looked at: it is there, nothing of it says that it is still arriving (`data-arriving`), and
  * its pictures and letters are in place. Or until it has taken too long: nobody waits for a picture. `frozen`: nothing is drawn in
  * the meantime, so what a board draws by itself is not waited for yet, but for what comes all the same and says so
- * (`data-arriving="unseen"`: a worker paints it). `most`: how long its pictures may take, `page`: the page itself. */
+ * (`data-arriving="unseen"`: a worker paints it). `most`: how long its pictures may take, `page`: the page itself.
+ * Only what gets there by itself, seen or not, may say that it is arriving. What waits for the page to be seen (`useCovered`) says `data-begins`: the
+ * first hand waits for that, the page does not. Clankers' crane said the one for the other, and the two waited for each other for 1.5 s at every match. */
 export async function stands(frozen = false, most = PICTURES_MS, page = STAND_MS): Promise<void> {
   const began = performance.now();
   while (document.querySelector(frozen ? ':is(.coming, .t-plain)[data-arriving], [data-arriving=unseen]' : '[data-arriving]') && performance.now() - began < page) await sleep(16);
@@ -95,7 +97,7 @@ const looks = (look: () => void) => {
   return () => void lookers.delete(look);
 };
 /** Whether the page still lies under the picture of the one before. What is told, dealt or laid down as it opens waits until it can be seen.
- * The page that is left is none such: it took its cards off the table before the picture of it was made (2026-12-24). */
+ * It never holds the page back meanwhile: `data-begins` and not `data-arriving` (`stands`). The page that is left is none such: it took its cards off the table before the picture of it was made (2026-12-24). */
 export function useCovered(): boolean {
   const on = useSyncExternalStore(looks, isTurning), under = useRef(on);
   if (!on) under.current = false;

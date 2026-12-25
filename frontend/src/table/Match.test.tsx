@@ -4,6 +4,7 @@ import { Profiler, useEffect, useLayoutEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
+import * as audio from './audio';
 import { table as server } from './api';
 import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
@@ -931,6 +932,14 @@ describe('a match in the page', () => {
       vi.mocked(loadGame).mockResolvedValue({ ...small, says: () => ['name'], about: () => ({ text: 'Burns.' }), Face: ({ card }) => <><img alt="" /><i>{card?.name}</i></> });
     });
     afterEach(() => { vi.restoreAllMocks(); });
+
+    // 2026-12-25: at a desk the whole page was gone as soon as a card that Sangan offers was read: Yu-Gi-Oh! says `data-beside` of its tray, with nothing in it.
+    it('is read where a game says "beside" and not beside what', async () => {
+      vi.mocked(loadGame).mockResolvedValue({ ...small, about: () => ({ text: 'Burns.' }), Board: () => <div data-beside=""><Small /></div> });
+      await sit();
+      over(screen.getByLabelText('Imp'), 540, 160);
+      await waitFor(() => expect(read()).toHaveTextContent('Burns.'));
+    });
 
     it('comes up itself out of the hand, only once, and what is printed on it is not said again', async () => {
       await sit();
@@ -2613,6 +2622,17 @@ describe('a match in the page', () => {
     await act(() => new Promise<void>((then) => { setTimeout(then, 700); }));
     seen.disconnect();
     expect(calls).toEqual(['Now you']);
+  });
+
+  // Clankers' sign, dial and light say whose turn it is, and the words lay over the prices in the yard (critic-14j, 2026-12-25).
+  it('lets your turn be heard alone where the table says it itself', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, banner: () => '' });
+    const said = vi.spyOn(audio, 'say');
+    first = page([step(0, { ...board(), turn: 1 }), step(1, { ...board(), turn: 2 })]);
+    await sit();
+    await waitFor(() => expect(said.mock.calls.map(([voice]) => voice)).toContain('turn'), { timeout: 4000 });
+    expect(document.querySelector('.t-banner')).toBeNull();
+    said.mockRestore();
   });
 
   // "Your turn" stood a whole second over the middle of the table in every turn of a match (critic-14, 2026-12-24); and where nothing moved any more

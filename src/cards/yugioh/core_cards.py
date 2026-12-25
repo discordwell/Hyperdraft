@@ -1146,7 +1146,7 @@ def _goats(d: Duel, me: int, cid: str, picks: tuple) -> None:
 
 
 spell("Scapegoat", 73915051, "quick", "Four Sheep (0/0) come to your side in defence. On the turn you play it you summon "
-      "no other monster; you may still set one.", answers="attack end hit", do=_goats,
+      "no other monster; you may still set one.", answers="attack end hit", tags="dusk", do=_goats,
       picks=lambda d, me, cid: [()] if d.room(me) >= 4 and not d.flag("came", me) else [])
 
 spell("Book of Moon", 14087893, "quick", "Turn 1 face-up monster face-down in defence.", answers="attack summon hit",
