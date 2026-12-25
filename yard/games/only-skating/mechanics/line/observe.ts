@@ -210,10 +210,10 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (besides !== "") words.push(besides);
   if (landing.trick !== undefined) words.push(landing.trick.says);
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
-  // One that deals nothing lands on nobody, and leaves her as she is.
-  const brings = target !== undefined && landing.deals > 0 && heldUp(es)?.uid === target.uid;
-  if (brings) words.push("What's in her comes out.");
-  else if (target !== undefined && !landing.fells.includes(foe) && !go.has(foe)) words.push(...stillStands(es, s, target, landing, landing.endsFight ? null : (run().stands.get(foe) ?? null)));
+  // With Velvet held up only what reaches her puts anything down: a landing on her, or what one on another leaves for her. One that deals nothing reaches nobody.
+  const held = heldUp(es), brings = held !== null && landing.keeps !== undefined, onHer = brings && held.uid === target?.uid;
+  if (brings) words.push(`What's in ${onHer ? "her" : named(es, held.uid)} comes out.`);
+  if (!onHer && target !== undefined && !landing.fells.includes(foe) && !go.has(foe)) words.push(...stillStands(es, s, target, landing, landing.endsFight ? null : (run().stands.get(foe) ?? null)));
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s), fixes = fixesOf(es, s, run);
   if (hand !== null) words.push(handWords(hand));

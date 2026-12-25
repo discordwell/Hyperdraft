@@ -140,7 +140,7 @@ export type End = {
   readonly arrives?: SpotArrival;
   /** It leaves one of them, and whoever is next steps in beside him, in a sentence (`LandPrice.beside`). */
   readonly beside?: string;
-  /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */
+  /** A landing: it reaches Velvet at 1, whoever it is on, and what is in her comes out (`LandPrice.brings`). */
   readonly brings: boolean;
   /** The step ends the fight with nobody of theirs left. */
   readonly wins: boolean;

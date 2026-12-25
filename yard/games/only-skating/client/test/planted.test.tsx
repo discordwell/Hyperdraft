@@ -115,6 +115,7 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   // Velvet, Lord Alabaster, Suet, the Pay Wagon.
   "what is in her comes out on a landing that deals something": { at: "a4-park", line: [[4, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
   "and on no other": { at: "a4-park", line: [[0, "spin"]], foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
+  "and where what is left of one on another reaches her": { at: "a4-park", line: WON, foes: (n) => (n === "velvet" ? { hp: 1 } : {}) },
   "a line kept from her goes back on no pile": { at: "a4-park", plays: ["kickflip", "from_the_top"], foes: () => ({ hp: 1, block: 0 }) },
   "the marks on his floor once his Attendants fell after him": { at: "a3-boss", line: WON, foes: () => ({ hp: 5 }), then: (es, line) => (pieces(9)(es, line), void es.enc.enemies.sort((a, b) => Number(b.enemy === "lord") - Number(a.enemy === "lord"))) },
   "and where one of them gets up": { at: "a3-boss", deal: ENCORE, line: WON, foes: () => ({ hp: 5 }), then: pieces(9) },

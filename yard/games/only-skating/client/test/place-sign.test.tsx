@@ -14,40 +14,25 @@ import { handNote, stampOf } from "../fight.tsx";
 import client from "../index.tsx";
 import { mechOf } from "../shape.tsx";
 import { encounterOf } from "../table.tsx";
-import type { Form } from "./page.tsx";
-import { FORMS, boxAt, live, markup, storeAt } from "./page.tsx";
+import type { El, Form } from "./page.tsx";
+import { FORMS, boxAt, elements, live, markup, storeAt, upFrom } from "./page.tsx";
 
 const drawn = (s: GameState, form: Form): string => markup(storeAt(s), boxAt(form));
-
-const VOID = new Set(["img", "br", "input", "hr", "path", "circle", "ellipse", "rect", "line", "use", "stop"]);
-/** Every tag of the page and every run of words, with the tags it stands in, outermost first. */
-function pieces(html: string): readonly { readonly tag?: string; readonly text?: string; readonly inside: readonly string[] }[] {
-  const open: string[] = [], out: { tag?: string; text?: string; inside: readonly string[] }[] = [];
-  for (const [, tag, text] of html.matchAll(/(<[^>]+>)|([^<]+)/g)) {
-    if (text !== undefined) out.push({ text: text.replace(/&#x27;/g, "'").trim(), inside: [...open] });
-    // A picture's own shapes are written with an end of their own or without one.
-    else if (tag!.startsWith("</")) (VOID.has(tag!.slice(2, -1)) ? 0 : open.pop());
-    else {
-      out.push({ tag: tag!, inside: [...open] });
-      if (!tag!.endsWith("/>") && !VOID.has(/^<([a-zA-Z]+)/.exec(tag!)![1]!)) open.push(tag!);
-    }
-  }
-  return out;
-}
+const has = (e: El, what: RegExp): boolean => Object.keys(e.attrs).some((a) => what.test(a));
 /** What may speak on a fight's page: a card, what somebody says, the place's own sentence, and the one said once of a small sign under RIDE ON (sign-told.tsx). */
-const SPEAKS = /data-sign-told|data-zone="hand"|data-card|data-card-uid|data-spoken|data-said|data-sentence="stands"|data-region="crowd"|^<style|visibility:hidden/;
+const speaks = (e: El): boolean => e.tag === "style" || has(e, /^data-(sign-told|card|spoken|said)/) || e.attrs["data-zone"] === "hand" || e.attrs["data-sentence"] === "stands" || e.attrs["data-region"] === "crowd" || (e.attrs["style"] ?? "").includes("visibility:hidden");
 /** What explains a picture: words under the pointer on it or on what it is part of, its own card's, or the sentence it stands beside. */
-const EXPLAINS = / data-tip=|data-stale|data-sign-told/;
+const explains = (e: El): boolean => has(e, /^data-(tip$|stale|sign-told)/);
 
 // A finger reaches what a pointer does: the shell opens the same words for both, on whatever has them (`data-tip`).
 it.each(FORMS)("a fight at any place has an explanation on every picture, its rule large as it begins, and no sentence but a card's from then on (%s)", (form) => {
   for (const key of spotKeys()) {
     const s = unhurt(spotFight(key)), on = endTurn(game, tricksFor(s, [[1, "flip"]]), "ride").state;
-    const pages = [s, tricksFor(s, [[4, "flip"], [5, "grind"], [6, "spin"]]), ...(on.screen.screen === "encounter" ? [on] : [])].map((x) => ({ html: drawn(x, form), of: pieces(drawn(x, form)) }));
-    const bare = pages.flatMap(({ of }) => of.filter((x) => x.tag?.includes("data-glyph=") === true && !x.inside.some((t) => EXPLAINS.test(t))).map((x) => /data-glyph="([^"]+)"/.exec(x.tag!)![1]));
-    const sentences = pages.slice(1).flatMap(({ of }) => of.filter((x) => (x.text ?? "").split(/\s+/).length >= 4 && !x.inside.some((t) => SPEAKS.test(t))).map((x) => x.text));
+    const pages = [s, tricksFor(s, [[4, "flip"], [5, "grind"], [6, "spin"]]), ...(on.screen.screen === "encounter" ? [on] : [])].map((x) => elements(drawn(x, form)));
+    const bare = pages.flatMap((page) => page.filter((e) => "data-glyph" in e.attrs && ![...upFrom(e)].some(explains)).map((e) => e.attrs["data-glyph"]));
+    const sentences = pages.slice(1).flatMap((page) => page.filter((e) => e.own.trim().split(/\s+/).length >= 4 && ![...upFrom(e)].some(speaks)).map((e) => e.own));
     expect([key, bare, sentences]).toEqual([key, [], []]);
-    expect(pages.map(({ html }) => html.includes('data-sentence="stands"')).slice(0, 2), key).toEqual([true, false]);
+    expect(pages.slice(0, 2).map((page) => page.some((e) => e.attrs["data-sentence"] === "stands")), key).toEqual([true, false]);
   }
 });
 

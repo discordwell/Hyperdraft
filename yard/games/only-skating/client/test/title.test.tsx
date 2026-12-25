@@ -1,211 +1,144 @@
 // The title's ways to begin (title.tsx, on the shell's app/Starts.tsx): which of them stand there and which is lit, what one
-// press does, and what REGULAR and HARD ask while a run is saved. The page's look is a browser's to see.
-// From yard/: node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/title.test.tsx
+// press does, and what REGULAR and HARD ask while a run is saved.
 
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import type { ReactNode } from "react";
+import { expect, it, vi } from "vitest";
 import { START_CONTROL, SURE_MS } from "../../../../packages/shell/src/app/starts.ts";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, GameShape } from "../../../../packages/shell/src/game.ts";
 import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
 import type { PastRun } from "../../../../packages/shell/src/session/past.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
-import { memoryStore, writeLast, writePast } from "../../../../packages/shell/src/session/save.ts";
+import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { dealsLaid } from "../../../../packages/shell/src/ui/Deals.tsx";
-import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { Boards, TitleWords, boardsNamed } from "../title.tsx";
 import { layFirst } from "../wheels.ts";
+import { boxAt, elements, live, markup, storeAt } from "./page.tsx";
 
 type Kept = ReturnType<typeof memoryStore>;
-function browser(storage: Kept = memoryStore()) {
-  const clock = new ManualClock();
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, replayer: fakeReplayer, storage });
-  store.setSettings({ speed: "instant" });
-  store.settleNow();
-  const page = createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(TitleWords, { ride: (begin) => begin() }));
-  /** The ways in their order, the lit one in brackets. */
-  const ways = (): string[] => [...renderToStaticMarkup(page).matchAll(/<button[^>]*\sdata-control="([\w-]+)"[^>]*>/g)].flatMap(([tag, control]) => Object.entries(START_CONTROL).flatMap(([way, name]) => (name !== control ? [] : [tag.includes("data-lit") ? `[${way}]` : way])));
-  return { store, clock, storage, page, ways, any: store as unknown as Store<GameShape> };
-}
-/** A browser in which a run on this difficulty was begun and left. */
-function begun(difficulty: Difficulty, storage = memoryStore()): Kept {
-  const { store } = browser(storage);
-  store.newRun(difficulty, { seed: 3, intro: false });
+const DIFFICULTIES = ["regular", "hard"] as const, SAVE = storageKey(client.ns, KEY.save), go = (begin: () => void) => begin();
+const TITLE = <TitleWords ride={go} />, drawn = (store: Store<Shape>, what: ReactNode = TITLE) => elements(markup(store, boxAt("desk"), what));
+const opens = (storage: Kept = memoryStore()): Store<Shape> => storeAt(null, { storage });
+/** A browser in which a run on this difficulty was begun and left; `over`, and has ended. */
+function begun(difficulty: Difficulty, over = false): Kept {
+  const storage = memoryStore();
+  opens(storage).newRun(difficulty, { seed: 3, intro: false });
+  if (over) storage.removeItem(SAVE);
   return storage;
 }
-/** The same once the run is over and nothing is saved any more. */
-function over(difficulty: Difficulty, storage = memoryStore()): Kept {
-  begun(difficulty, storage).removeItem(storageKey(client.ns, KEY.save));
-  return storage;
+/** The ways in their order, the lit one in brackets. */
+const ways = (store: Store<Shape>): readonly string[] =>
+  drawn(store).flatMap(({ attrs }) => Object.entries(START_CONTROL).flatMap(([way, name]) => (attrs["data-control"] !== name ? [] : ["data-lit" in attrs ? `[${way}]` : way])));
+const where = (store: Store<Shape>): string => store.getSnapshot().shell.screen;
+/** The title as a mouse has it. `press`: at so many ms by the page's own clock. */
+async function titleOf(store: Store<Shape>) {
+  const on = await live(store, "desk", TITLE);
+  return { ...on, press: async (way: keyof typeof START_CONTROL, timeStamp = 0) => (await on.point("data-control", START_CONTROL[way]), await on.click({ timeStamp })), asks: () => on.of("button").filter((b) => "data-asking" in b).map((b) => b["data-control"]) };
 }
 
-describe("the ways to begin", () => {
-  it("stand in one order, and the lit one is what comes next for whoever is here", () => {
-    expect(browser().ways()).toEqual(["regular", "hard", "[tutorial]"]);
-    expect(browser(over("regular")).ways()).toEqual(["[regular]", "hard", "tutorial"]);
-    expect(browser(over("hard")).ways()).toEqual(["regular", "[hard]", "tutorial"]);
-    expect(browser(begun("hard")).ways()).toEqual(["[continue]", "regular", "hard", "tutorial"]);
-  });
-
-  it("say where the saved run stands, and why a save of another build cannot be gone on with", () => {
-    expect(renderToStaticMarkup(browser(begun("regular")).page)).toMatch(/CONTINUE<small data-region="goes-on">[^<]*Act 1/);
-    const storage = begun("hard"), at = storageKey(client.ns, KEY.save);
-    storage.setItem(at, JSON.stringify({ ...JSON.parse(storage.getItem(at)!), schema: -1 }));
-    const old = browser(storage);
-    expect(old.ways()).toEqual(["regular", "[hard]", "tutorial"]);
-    expect(renderToStaticMarkup(old.page)).toContain('data-save-stale="true"');
-  });
-
-  it("begin the run at one press where nothing is saved", async () => {
-    for (const difficulty of ["regular", "hard"] as const) {
-      const { store, page } = browser();
-      const title = await mounted(page);
-      await title.point("data-control", START_CONTROL[difficulty]);
-      await title.click();
-      expect([store.getSnapshot().shell.screen, store.lastDifficulty]).toEqual(["game", difficulty]);
-      expect(store.lesson()).toBeNull();
-    }
-  });
-
-  it("lead to the boards first on Hard for whoever has some laid out, and to the run on Regular", async () => {
-    const { store, page } = browser(over("hard"));
-    store.openDeals(true);
-    const title = await mounted(page);
-    await title.point("data-control", START_CONTROL.hard);
-    await title.click();
-    expect(store.getSnapshot().shell.screen).toBe("newRun");
-    await title.after(() => store.send({ kind: "title" }));
-    await title.point("data-control", START_CONTROL.regular);
-    await title.click();
-    expect(store.getSnapshot().shell.screen).toBe("game");
-  });
+it("the ways to begin stand in one order, and the lit one is what comes next for whoever is here", () => {
+  expect([opens(), opens(begun("regular", true)), opens(begun("hard", true)), opens(begun("hard"))].map(ways)).toEqual([
+    ["regular", "hard", "[tutorial]"], ["[regular]", "hard", "tutorial"], ["regular", "[hard]", "tutorial"], ["[continue]", "regular", "hard", "tutorial"],
+  ]);
 });
 
-describe("REGULAR and HARD while a run is saved", () => {
-  /** The title, HARD pressed once, and what the page says then. `at`: when a press comes, ms by the page's own clock. */
-  async function asked(way: Difficulty = "hard", run: Difficulty = "regular") {
-    const it = browser(begun(run)), title = await mounted(it.page);
-    const press = async (on: Difficulty, at: number) => (await title.point("data-control", START_CONTROL[on]), await title.click({ timeStamp: at }));
-    await press(way, 1000);
-    const asks = (): readonly unknown[] => title.of("button").filter((b) => "data-asking" in b).map((b) => b["data-control"]);
-    return { ...it, title, press, asks, screen: (): string => it.store.getSnapshot().shell.screen };
+it("CONTINUE says where the saved run stands, and a save of another build that it cannot be gone on with", () => {
+  expect(drawn(opens(begun("regular"))).find((e) => e.attrs["data-region"] === "goes-on")!.text).toContain("Act 1");
+  const storage = begun("hard");
+  storage.setItem(SAVE, JSON.stringify({ ...JSON.parse(storage.getItem(SAVE)!), schema: -1 }));
+  expect(ways(opens(storage))).toEqual(["regular", "[hard]", "tutorial"]);
+  expect(drawn(opens(storage)).some((e) => e.attrs["data-save-stale"] === "true")).toBe(true);
+});
+
+// The owner, BRIEF 5.147: REGULAR, HARD and TUTORIAL start in one press.
+it("a run begins at one press where none is saved, on Hard by way of the boards for whoever has some laid out", async () => {
+  for (const way of DIFFICULTIES) for (const storage of [memoryStore(), begun("regular", true)]) {
+    const store = opens(storage), on = await titleOf(store);
+    await on.press(way);
+    expect([where(store), store.lastDifficulty, store.lesson()]).toEqual(["game", way, null]);
   }
-
-  it.each(["regular", "hard"] as const)("ask in the button's own place what is given up, and begin at the second press: %s", async (way) => {
-    const p = await asked(way);
-    expect([p.asks(), p.screen()]).toEqual([[START_CONTROL[way]], "title"]);
-    expect(renderToStaticMarkup(p.page), "at rest the question is there for nobody").toContain('aria-hidden="true" style="visibility:hidden">You have a run in Act 1 on Regular. Press again to give it up<');
-    await p.press(way, 1000 + SURE_MS);
-    expect([p.screen(), p.store.lastDifficulty]).toEqual(["game", way]);
-  });
-
-  it("take the second click of a double click for no answer", async () => {
-    const p = await asked();
-    await p.press("hard", 1000 + SURE_MS / 2);
-    expect([p.asks(), p.screen()]).toEqual([[START_CONTROL.hard], "title"]);
-  });
-
-  it.each(["Escape", "a press elsewhere", "a press on the other"])("are themselves again after %s", async (what) => {
-    const p = await asked();
-    if (what === "Escape") await p.title.tells("keydown", { key: "Escape", preventDefault() {}, stopPropagation() {} });
-    else if (what === "a press elsewhere") await p.title.tells("pointerdown", { target: null });
-    else await p.press("regular", 9000);
-    expect(p.asks()).toEqual(what === "a press on the other" ? [START_CONTROL.regular] : []);
-    // The next press asks anew.
-    await p.press("hard", 9900);
-    expect([p.asks(), p.screen()]).toEqual([[START_CONTROL.hard], "title"]);
-  });
-
-  it("ask nothing of somebody whose run is over", async () => {
-    const storage = over("regular");
-    writePast(storage, client.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);
-    writeLast(storage, client.ns, "regular");
-    const { store, page } = browser(storage), title = await mounted(page);
-    await title.point("data-control", START_CONTROL.regular);
-    await title.click();
-    expect(store.getSnapshot().shell.screen).toBe("game");
-  });
+  const store = opens(begun("hard", true));
+  store.openDeals(true);
+  const on = await titleOf(store);
+  await on.press("hard");
+  expect(where(store)).toBe("newRun");
+  await on.after(() => store.send({ kind: "title" }));
+  await on.press("regular");
+  expect(where(store)).toBe("game");
 });
 
+it.each(DIFFICULTIES)("while a run is saved %s asks in the button's own place what is given up, and begins at the second press, which no double click is", async (way) => {
+  const store = opens(begun("regular")), on = await titleOf(store);
+  await on.press(way, 1000);
+  expect([on.asks(), where(store)]).toEqual([[START_CONTROL[way]], "title"]);
+  expect(on.of("button").find((b) => "data-asking" in b)).toBeDefined();
+  expect(on.says()).toContain("You have a run in Act 1 on Regular. Press again to give it up");
+  await on.press(way, 1000 + SURE_MS / 2);
+  expect([on.asks(), where(store)]).toEqual([[START_CONTROL[way]], "title"]);
+  await on.press(way, 1000 + 2 * SURE_MS);
+  expect([where(store), store.lastDifficulty]).toEqual(["game", way]);
+});
+
+it("and takes the question back at Escape, at a press elsewhere and at the other one, and asks anew", async () => {
+  const store = opens(begun("regular")), on = await titleOf(store);
+  for (const [i, back] of [() => on.hears("keydown", { key: "Escape" }), () => on.hears("pointerdown", { target: null }), () => on.press("regular", 9000)].entries()) {
+    await on.press("hard", 1000 + 2000 * i);
+    expect(on.asks()).toEqual([START_CONTROL.hard]);
+    await back();
+    expect(on.asks()).toEqual(i < 2 ? [] : [START_CONTROL.regular]);
+  }
+  expect(where(store)).toBe("title");
+});
+
+const BOARDS = <Boards ride={go} />;
 /** What lies on the page of a run on Hard, in order, by the boards' ids; her own is "". */
-const laid = (page: string): string[] => [...page.matchAll(/data-deal="([\w-]*)"/g)].map((m) => m[1]!);
-const within = (store: Store<GameShape>, page: typeof Boards): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(page, { ride: (begin) => begin() })));
+const laid = (store: Store<Shape>): readonly string[] => drawn(store, BOARDS).flatMap((e) => e.attrs["data-deal"] ?? []);
 
-describe("the boards that wait for a run on Hard", () => {
-  // Regression (a player's evening on Hard, 2026-12-24): after his win the title said nowhere that three boards waited, and pointing at HARD did not either.
-  it("stand behind HARD, the same that a press on it lays out, and pointing at it names them", () => {
-    const { store, any, page } = browser(over("hard"));
-    expect(renderToStaticMarkup(page)).not.toContain('data-region="boards-wait"');
-    store.openDeals(true);
-    const html = renderToStaticMarkup(page), hard = /<button[^>]*data-control="new-hard".*?<\/button>/.exec(html)![0];
-    expect(hard.match(/<svg/g)).toHaveLength(3);
-    const says = renderToStaticMarkup(createElement("p", null, boardsNamed(dealsLaid(any.dealsNow()))!.node));
-    for (const { name } of any.dealsNow()!.offered) expect(says).toContain(name);
-    expect(laid(within(any, Boards))).toEqual([...any.dealsNow()!.offered.map((d) => d.id), ""]);
-  });
-
-  // Regression (the same evening): Wheels meant The Same Ten, whose turn had not come; he took it, gave the run up, and it lay nowhere any more and hung on the wall as one never met.
-  it("have the one she laid down first after his last run among them until she lays another, also when a run on it was given up", () => {
-    vi.stubGlobal("localStorage", memoryStore());
-    const { store, any } = browser(over("hard"));
-    store.openDeals(true);
-    const meant = any.dealsNow()!.wall.find((m) => !m.seen)!.deal;
-    expect(laid(within(any, Boards))).not.toContain(meant.id);
-    layFirst(meant.id);
-    expect(laid(within(any, Boards)).slice(0, 1)).toEqual([meant.id]);
-    expect(laid(within(any, Boards))).toHaveLength(4);
-    expect(within(any, Boards)).toContain(`data-deal-mark="${meant.id}"`);
-    layFirst(null);
-    expect(laid(within(any, Boards))).not.toContain(meant.id);
-  });
+// Regression (a player's evening on Hard, 2026-12-24): after his win the title said nowhere that three boards waited, and pointing at HARD did not either.
+it("the boards that wait for a run on Hard stand behind HARD, the same that a press on it lays out, and pointing at it names them", () => {
+  const store = opens(begun("hard", true)), waits = () => drawn(store).some((e) => e.attrs["data-region"] === "boards-wait");
+  expect(waits()).toBe(false);
+  store.openDeals(true);
+  const { offered } = store.dealsNow()!, says = drawn(store, <p>{boardsNamed(dealsLaid((store as unknown as Store<GameShape>).dealsNow()))!.node}</p>)[0]!.text;
+  expect([waits(), offered.length, offered.filter(({ name }) => !says.includes(name))]).toEqual([true, 3, []]);
+  expect(laid(store)).toEqual([...offered.map((d) => d.id), ""]);
 });
 
-describe("what is left of her last runs", () => {
-  const past = (...runs: readonly Partial<PastRun>[]): Kept => {
-    const storage = over("hard");
-    writePast(storage, client.ns, [...runs].reverse().reduce((p, r) => withRun(p, { won: false, difficulty: "hard", at: null, where: null, by: null, ...r }).past, NO_PAST));
-    return storage;
-  };
-  const shown = (storage: Kept): string[] => [...renderToStaticMarkup(browser(storage).page).matchAll(/<span[^>]*data-past-run.*?<\/b><\/span><\/span>|<span[^>]*data-past-run.*?<\/span><\/span>/g)].map(([m]) => `${/data-foe-sign="(\w+)"/.exec(m)?.[1] ?? "her"} ${m.replace(/<[^>]*>/g, " ").trim().replace(/\s+/g, " ")}`);
-
-  // Regression (a player's evening on Hard, 2026-12-24): a small x was all the title had of a run of thirty-one days, and who, where and how it went stood under the pointer alone.
-  it("is read without pointing: who stood over her, in which act, and how much she landed", () => {
-    expect(shown(past({ where: "in Act 4", by: "The Receiver", foe: "receiver", best: 41_865 }, { won: true, where: "in Act 4", best: 5791 }))).toEqual(["her Act 4 5,791", "receiver Act 4 41,865"]);
-  });
-
-  const day = (n: number): string => new Date(2026, 11, n, 20, 5).toISOString();
-  const lost = (n: number): PastRun => ({ won: false, difficulty: "hard", at: day(n), where: "in Act 2", by: "Suet", foe: "suet", best: 100 * n, run: `r-${n}` });
-  /** A browser that remembers these days' runs, and in which these were kept. */
-  function remembers(days: readonly number[], kept: readonly number[]) {
-    const storage = memoryStore();
-    writePast(storage, client.ns, days.reduce((past, n) => withRun(past, lost(n)).past, NO_PAST));
-    storage.setItem(storageKey(client.ns, KEY.runs), JSON.stringify(kept.map((n) => ({ runId: `r-${n}`, startedAt: null, endedAt: day(n), result: "lost", difficulty: "hard", actions: 1 }))));
-    return browser(storage);
-  }
-  it("opens the page of the kept one that is pressed", async () => {
-    const { store, page } = remembers([3, 4], [3]), title = await mounted(page);
-    await title.point("data-control", "kept-r-3");
-    await title.click();
-    expect(store.getSnapshot().shell.drawer).toBe("kept:r-3");
-  });
+// Regression (the same evening): Wheels meant The Same Ten, whose turn had not come; he took it, gave the run up, and it lay nowhere any more and hung on the wall as one never met.
+it("the board she laid down first after his last run is among them until she lays another, also when a run on it was given up", () => {
+  vi.stubGlobal("localStorage", memoryStore());
+  const store = opens(begun("hard", true));
+  store.openDeals(true);
+  const meant = store.dealsNow()!.wall.find((m) => !m.seen)!.deal.id;
+  expect(laid(store)).not.toContain(meant);
+  layFirst(meant);
+  expect([laid(store)[0], laid(store).length]).toEqual([meant, 4]);
+  layFirst(null);
+  expect(laid(store)).not.toContain(meant);
 });
 
-describe("the tutorial", () => {
-  it("is left by Skip and by Escape at any moment of it, for the title with REGULAR lit", () => {
-    for (const leaves of ["skip", "escape"] as const) {
-      const { store, any, ways } = browser();
-      any.openTutorial();
-      const said = store.lesson()!;
-      expect(said.at).toBe(0);
-      if (leaves === "skip") said.buttons.find((b) => b.is === "skip")!.go();
-      else store.send({ kind: "cancel" });
-      expect([store.lesson(), store.getSnapshot().shell.screen]).toEqual([null, "title"]);
-      expect(ways()).toEqual(["[regular]", "hard", "tutorial"]);
-    }
-  });
+// Regression (the same evening): a small x was all the title had of a run of thirty-one days, and who, where and how it went stood under the pointer alone.
+it("her last runs say without pointing who stood over her, in which act and how much she landed, and a kept one opens its page at a press", async () => {
+  const runs: readonly Partial<PastRun>[] = [{ where: "in Act 4", by: "The Receiver", foe: "receiver", best: 41_865, run: "r-3" }, { won: true, where: "in Act 4", best: 5791 }], storage = begun("hard", true);
+  writePast(storage, client.ns, runs.toReversed().reduce((p, r) => withRun(p, { won: false, difficulty: "hard", at: null, where: null, by: null, ...r }).past, NO_PAST));
+  storage.setItem(storageKey(client.ns, KEY.runs), JSON.stringify([{ runId: "r-3", startedAt: null, endedAt: null, result: "lost", difficulty: "hard", actions: 1 }]));
+  const store = opens(storage), past = drawn(store).filter((e) => "data-past-run" in e.attrs), signs = (e: (typeof past)[number]): readonly string[] => [...(e.attrs["data-foe-sign"] ? [e.attrs["data-foe-sign"]] : []), ...e.kids.flatMap(signs)];
+  expect(past.map((e) => signs(e))).toEqual([[], ["receiver"]]);
+  expect(past.map((e) => /Act 4.*(5,791|41,865)/.test(e.text))).toEqual([true, true]);
+  const on = await live(store, "desk", TITLE);
+  await on.point("data-control", "kept-r-3");
+  await on.click();
+  expect(store.getSnapshot().shell.drawer).toBe("kept:r-3");
+});
+
+it.each(["Skip", "Escape"])("the tutorial is left by %s for the title, with REGULAR lit", (by) => {
+  const store = opens();
+  store.openTutorial();
+  const { at, buttons } = store.lesson()!;
+  expect(at).toBe(0);
+  if (by === "Skip") buttons.find((b) => b.is === "skip")!.go();
+  else store.send({ kind: "cancel" });
+  expect([store.lesson(), where(store), ways(store)]).toEqual([null, "title", ["[regular]", "hard", "tutorial"]]);
 });

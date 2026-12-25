@@ -140,7 +140,7 @@ The words are in docs/yard/BRIEF.md under the number, unless they stand here.
 - 2026-12-23 "Names jump in the hand" and "+4 is white, +2 yellow" (two inks, two meanings, said under the pointer): `c/signs`
 - 2026-12-23 "Two numbers stand alone and say nothing of what they are": client/sum.tsx
 - 2026-12-24 "NEXT: the heads of the next foes.": client/next-in.tsx
-- 2026-12-24 no change of a god on her is a long cut along an arm: `c/scuff`
+- 2026-12-24 no change of a god on her is a long cut along an arm: `c/changed`
 
 The house's own, beside them: no name, figure or word of the wargame that the one sentence jokes about (`story`).
 
@@ -209,6 +209,10 @@ would have met. After the colon stands the test that shows it; **class** means t
   (12-24); a run without a number, a gift left out (12-24, 12-25): `c/end`, `c/hindsight`
 - A price the coin does not reach, "or it's gone" (12-24): `c/shop`
 - A small card without its price in health or coin, or without half of what it does (12-22, 12-25): `glance`, `c/signs` (each card there is)
+- Of six cards up the last sticker showed its grind and not its +11; a ride took signs off the bar, and each card went on showing the one it had put
+  there (12-23): `c/chips`, every card there is
+- Of 12 health the lesson's first line took 6, and the 6 on his bar could be what it takes or what it leaves (12-24): `c/lesson`, and that each of its
+  steps is solved by the act it asks for and by no other
 - "4/11" on a page whose corner said 12: a count of the deck that leaves some out (12-24): `run`
 - The sum of a line that had landed stood on, on a slow machine (12-23): `c/num`
 - A name that led to a word and not to who it is: the bosses on the map (12-24): `c/map`
@@ -314,7 +318,7 @@ would have met. After the colon stands the test that shows it; **class** means t
   what a place takes of her at a ride or a landing, which went off her bar with no number at her (12-25). The rest is looked at
 - Bodies: feet in the floor, a cloak through both legs, a hammer through a hood, a badge over a face (12-23, 12-24). No test: a film and a look. Every
   card one pose, "nobody skates" (12-21), and the first hand there all at once (12-23) were seen the same way. `c/bodies` keeps
-  that every figure has its file, its clips and its joints, `c/vigil` that every fight has its place and everybody in it a figure, and `c/scuff` the one
+  that every figure has its file, its clips and its joints, `c/vigil` that every fight has its place and everybody in it a figure, and `c/changed` the one
   ruling on her arms (2026-12-24)
 
 ## One test for a class
