@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Kit } from '../kit.ts';
 import { coated, painted } from '../fodder/coats.ts';
-import { Cut, type V3, along, mix, step } from './flesh.ts';
+import { Cut, type V3, along, step } from './flesh.ts';
 
 // Black oil that runs (2026-12-24; the Doorman Unlocked): a hill of it whose strands flow down it without an end, and the
 // eyes in it, each with a rim of oil for its lids.

@@ -1102,18 +1102,6 @@ export const art: GameArt = {
   },
 };
 
-/**
- * The figures' poses the tables give words for that only the 3D redo paints (LN193, LN200), so no final of them is kept
- * in this run: the fallen (LN208), the three things the style left as stand-ins, and the Counting Man's contact frame
- * (G1, 2026-12-17); and every pose of the acts' own things (A4, 2026-12-19). The client stands each in, drawn in code.
- */
-export const REDO_ONLY: readonly string[] = [
-  ...["fallen_dclass", "fallen_scientist", "fallen_soldier"].map((id) => `char.${id}.idle`),
-  ...["beast_chair", "beast_rats", "beast_monitor"].flatMap((id) => ["idle", "attack", "hit", "defeat"].map((pose) => `char.${id}.${pose}`)),
-  "char.beast_counting.contact",
-  ...Object.entries(ACTS_THINGS).flatMap(([id, f]) => [...new Set(["idle", "attack", "hit", "defeat", ...Object.keys(f.poses ?? {})])].map((pose) => `char.${id}.${pose}`)),
-];
-
 /** The Beast's model sheet, passed to a card that shows him. */
 const BEAST_SHEET = [{ who: "monster", file: "sheet.player.png" }] as const;
 

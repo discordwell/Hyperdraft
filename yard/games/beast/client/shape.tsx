@@ -1132,7 +1132,7 @@ export type Layout = {
 //
 // engine.tsx    `engine: Engine<Shape>`; re-exports `Model`, `Shape` from here (the template's tests import them there)
 // turn.tsx      `turnOf: TurnOf`
-// slice.tsx     `slice: Slice<Shape>`, `healedBefore` (the template's, kept: test/rest-seen.test.tsx)
+// slice.tsx     `slice: Slice<Shape>`, `healedBefore` (the template's, kept)
 // beats.tsx     `cues: CueTable<Shape>`
 // art.tsx       `art: ArtTable`, `stage: StageTable` (renderer: skin/theatre.tsx `Theatre`, LN367), `look: Look`
 // skin.tsx      `skins: SkinSet`, `PALETTE`, `CHALK` (his pink chalk)
@@ -1281,7 +1281,6 @@ export type Look = {
 // seam.ts       `seamOf`, `seamAt`, `seamPictures`: an act's seam as a step tells it (unit run)
 // history.tsx   `keepPlan`, `plansAfter`, `videoOf`, `historyAfter`, `readHistory`, `writeHistory`, `historyOf`,
 //               `Videos`, `Book`: past videos and the Site's book (unit history)
-// parity.ts     `PARITY`: each line of the screen list, its frames and what waits on an ask (the architect; unit frames)
 
 /**
  * An act's seam as a step tells it (core `actEnded`, `actStarted`; content `ActDef.closing`, `ActDef.opening`): the act
@@ -1333,7 +1332,7 @@ export type History = { readonly videos: readonly PastVideo[]; readonly book: re
 export const VIDEOS_KEPT = 12;
 
 /**
- * The scripted frames G2 adds (facts.tsx `script`), by id: each opens a screen of the screen list (parity.ts `PARITY`).
+ * The scripted frames G2 adds (facts.tsx `script`), by id: each opens a screen of the screen list (bible/screens.json).
  * The three acts' are made on the fixture (fixtures.ts); the cover's on a history the frames put on the page.
  */
 export const FRAME = {

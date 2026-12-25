@@ -27,7 +27,7 @@ const TOLD: readonly (readonly [RegExp, (what: string) => Did])[] = [
 ];
 
 /** What was done by a step of that name; null for one the shared words turn. */
-export function toldOf(name: string): Did | null {
+function toldOf(name: string): Did | null {
   for (const [is, told] of TOLD) {
     const m = is.exec(name);
     if (m !== null) return told(m[1] ?? "");
