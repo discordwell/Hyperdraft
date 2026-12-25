@@ -121,6 +121,8 @@ export function heldPlaces(m: Model, uid: number): HeldPlaces {
     if (rolls !== undefined) return [{ at, width, ...rollsSay(rolls), thing: true }];
     if (data?.on === "cairn") return laidOnGain({ at, then, width }, uid);
     if (data?.on === "standing") return ((x) => (x === null || idle.has(at) ? [] : [{ at, width, ...x, thing: true, goes: "thrown" }]))(goesSay(then, at));
+    // A level more of nothing is no gain (2026-12-25: a Build Higher with no wall to build on had "+1" on the block behind a Staircase).
+    if (idle.has(at)) return [];
     if (w !== null && w.sum > least.get(w.word)!) return [{ at, width, says: w.says }];
     const levels = then.turn!.lifts.filter((l) => l.to === uid).reduce((n, l) => n + l.n, 0);
     if (levels > 0) return [{ at, width, says: `+${levels}` }];

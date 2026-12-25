@@ -134,6 +134,7 @@ describe("each laid card's face", () => {
   // if a wall stood, or Staircase with nothing to its right it raises. The third room is a King's Miner's, whose pick comes down on the row.
   it("says so where the card finds nothing to do: laid alone it is marked, or its number is 0, in the hand too", () => {
     const silent: string[] = [];
+    const heldIn = (o: DelveObs, at: DelveState, uid: number) => heldPlaces({ obs: o, shown: o, view: { ...engine.present(at), fired: 0 } } as unknown as Model, uid);
     let idle = 0, wants = 0;
     /** All a turn leaves but the piles, for what one card did in it. */
     const left = (s: GameState): string => (s.screen.screen !== "encounter" ? s.screen.screen : JSON.stringify([s.run.hp, s.run.mech, { ...s.screen.enc, piles: null, fired: null, log: null }]));
@@ -152,7 +153,7 @@ describe("each laid card's face", () => {
       idle++;
       // Held, it says so on every block where what it is for is nowhere.
       if (why === "wants") {
-        const o = engine.observe({ inner: s, row: [] }), held = heldPlaces({ obs: o, shown: o, view: { ...engine.present({ inner: s, row: [] }), fired: 0 } } as unknown as Model, uid);
+        const o = engine.observe({ inner: s, row: [] }), held = heldIn(o, { inner: s, row: [] }, uid);
         wants += held.idle.size;
         if (o.turn!.spots[uid]!.some((p, at) => "key" in p && !held.idle.has(at))) silent.push(`${x.where}: held`);
       }
@@ -160,6 +161,12 @@ describe("each laid card's face", () => {
       if (!says) silent.push(x.where);
     }
     expect(silent).toEqual([]);
+    // A level more of nothing is no gain: held behind a Staircase, a card that hits says what it comes to there, and one for walls nothing.
+    const gains = (["hammer", "staggered"] as const).map((k) => {
+      const f = foeFight([{ key: "wolf" }], ["grain", "brace", k]), at: DelveState = { inner: f.s, row: rowOf(f.payload)!.slice(0, 2) };
+      return heldIn(engine.observe(at), at, f.uids[2]!).gains.length > 0;
+    });
+    expect(gains).toEqual([true, false]);
     expect([idle > 60, wants > 20]).toEqual([true, true]);
   });
 
