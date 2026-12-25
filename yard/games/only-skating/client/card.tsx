@@ -19,7 +19,7 @@ export function Card(props: CardProps & { readonly grown?: number }) {
   const i = tried.id === id ? tried.i : 0, k = by[i]!;
   // The shell keeps a face's fit by what its props say of it, and TEXT is none of them: the room its words keep free says it, by less than a px.
   const clear = k === 1 ? {} : { wordsClear: [0, (k - 1) / 100] as const };
-  return <ShellCard {...card} {...clear} style={{ ...card.style, "--words-grow": grown * k } as CSSProperties} onCut={i < by.length - 1 ? () => setTried({ id, i: i + 1 }) : onCut} />;
+  return <ShellCard {...card} {...clear} larger={false} style={{ ...card.style, "--words-grow": grown * k } as CSSProperties} onCut={i < by.length - 1 ? () => setTried({ id, i: i + 1 }) : onCut} />;
 }
 
 /** The most of a card its words and the strip over them take for the sake of larger ones: its picture is what tells it from the others. */

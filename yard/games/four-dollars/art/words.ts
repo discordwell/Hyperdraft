@@ -684,7 +684,7 @@ export const WORDS_DAYOFF: Readonly<Record<string, WordsPanel>> = {
   "dayoff/study.a3": {
     act: 3,
     cast: [DOT],
-    scene: `Scene: a private detective's one-room office at night in 1931, an old gas lamp burning on the wall at the upper left, the one light source, its light pale and cold, never orange or amber. At the desk a small young woman of nineteen with hacked short red hair in a boy's grey tweed coat bends over three tall old ledgers bound in faded mauve cloth, open, their pages ruled with soft grey marks and no letters, her finger on a row; she is the focal point. The ground is the walls, a strong pallid lilac going to bruised plum in the shade; the ledgers' cloth a sickly mauve.`,
+    scene: `Scene: a private detective's one-room office at night in 1931, an old gas lamp burning on the wall at the upper left, the one light source, its light pale and cold, never orange or amber. At the desk a small young woman of nineteen with hacked short red hair in a boy's grey tweed coat bends over three tall old ledgers bound in faded mauve cloth, open, their pages ruled with soft grey marks and no letters, her finger on a row; she is the focal point. At the left edge stands an open inkwell with no stopper, the ink dark in its mouth, at the right a mug. The ground is the walls, a strong pallid lilac going to bruised plum in the shade; the ledgers' cloth a sickly mauve.`,
     asks: "Act 3's study: Dot with the Trust's ledgers",
   },
   "dayoff/rest.a3": {

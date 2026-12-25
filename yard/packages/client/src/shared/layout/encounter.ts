@@ -78,6 +78,8 @@ export type EncounterCounts = {
   readonly kit?: boolean;
   /** A step is bought with money here: on a phone the purse stands in the top strip too, beside what he keeps (encounter-phone.ts). */
   readonly purse?: boolean;
+  /** On a phone the photograph of whoever tells the run stands there too, beside the sign of his relics (His.tsx `photoOnPhone`). */
+  readonly photo?: boolean;
   /** Which cards of the hand stand up, in its order: they serve the open step. */
   readonly stands?: readonly boolean[];
   /** How many things he keeps, at the top right beside the tabs. */
@@ -113,7 +115,7 @@ export const PAYS = { line: 22, gap: 3, pad: 6, tabs: 34, bare: 8 } as const;
  * a letter is, how many a row of wide ones holds fewer, how tall a row, how much taller the rule's own sign makes the one it stands in, and the margins; its widths, the narrowest
  * first, and how far in from the band's edge it lies.
  */
-export const SLIP = { size: 22, phone: 15, least: 12, wide: 0.48, spare: 1, row: 1.22, sign: 0.3, side: 0.7, foot: 0.5, widths: [390, 470, 560, 660, 780, 920], in: 10 } as const;
+export const SLIP = { size: 22, phone: 15, least: 12, wide: 0.48, spare: 2, row: 1.22, sign: 0.3, side: 0.7, foot: 0.5, widths: [390, 470, 560, 660, 780, 920], in: 10 } as const;
 
 /** How many rows words take where a row holds `letters` of them: a word goes whole to the next, and "\n" begins one. */
 export const rowsOf = (words: string, letters: number): number =>

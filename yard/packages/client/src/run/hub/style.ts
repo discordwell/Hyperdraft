@@ -80,7 +80,7 @@ export const HUB_CSS = `
 /* Yesterday's leaf off the wall calendar: its foot lifts, it tears along the top and falls behind the desk. */
 .cal-fall { position: absolute; overflow: hidden; pointer-events: none; }
 /* The wall or the desk with nothing of his on it, over the painted thing. */
-.room-bare { position: absolute; overflow: hidden; pointer-events: none; mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent), linear-gradient(transparent, #000 11%, #000 89%, transparent); mask-composite: intersect; }
+.room-bare { position: absolute; overflow: hidden; pointer-events: none; mask: linear-gradient(90deg, transparent, var(--ink) 16%, var(--ink) 84%, transparent), linear-gradient(transparent, var(--ink) 11%, var(--ink) 89%, transparent); mask-composite: intersect; }
 .cal-leaf { position: absolute; box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 40%, transparent); transform-origin: 100% 0; animation: cal-leaf calc(320ms * var(--pace)) linear calc(var(--at) * var(--pace)) both; }
 @keyframes cal-leaf { 0% { transform: none; animation-timing-function: ease-out; } 25% { transform: rotate(5deg) scaleY(0.9); animation-timing-function: linear; } 60% { transform: translate(-75%, 80%) rotate(-16deg); animation-timing-function: linear; } 100% { transform: translate(-125%, 330%) rotate(-42deg); } }
 /* The door's lettering, gilt on the frosted pane and read from inside, reversed. */

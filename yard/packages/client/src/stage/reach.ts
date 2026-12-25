@@ -16,7 +16,7 @@ export type Walks = { readonly ms: number; readonly lands: readonly number[] };
 
 export type StageReach = {
   readonly step: (uid: number) => number;
-  readonly dash: (uid: number) => number;
+  readonly dash: (uid: number, after?: number) => number;
   /** Augie's leading hand as he is drawn now, in the screen's px, or null while he is not. */
   readonly hand: () => { readonly x: number; readonly y: number } | null;
   /** The chest of Augie or of a foe where he stands now, how wide he is, and the way he looks, in the screen's px; null for one who is not there. */

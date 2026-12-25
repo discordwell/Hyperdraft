@@ -279,7 +279,8 @@ function flatten(entries: readonly LogEntry[], actor: string, within: readonly B
  * The enemy each `enemyAct` block belongs to, as the screen names it. The engine opens one block per enemy of the row
  * still on the board, left to right, labelled with its type (core enemy-turn.ts); the row is the earlier screen's, then
  * whoever came in before the enemy turn at its right end (rule 54). A foe defeated before its block opens has no block,
- * so each block takes the next foe of the row with its type that the log has not felled by then. Regression (ask
+ * so each block takes the next foe of the row with its type that the log has not felled by then. One that says whose act
+ * it is (`actor`, out of the row's turn) is his, and the row waits. Regression (ask
  * T7-narrate-felled, the second game's slice, 2026-12-09): a foe felled in the Work stayed in the row, and the next of
  * its kind's act was told as its own ("Salt-Eel 1 is defeated. ... Salt-Eel 1: you take nothing of 12", where Salt-Eel
  * 2 bit).
@@ -307,7 +308,8 @@ function actingNames(entries: readonly LogEntry[], before: Observation, after: O
         if (x.e === "defeated") fallen.add(x.enemy);
         continue;
       }
-      if (x.block === "enemyAct") {
+      if (x.actor !== undefined) named.set(x, row.find((r) => r.uid === x.actor)?.shown ?? x.label);
+      else if (x.block === "enemyAct") {
         while (at < row.length) {
           const next = row[at++]!;
           if (next.type !== x.label || fallen.has(next.uid)) continue;
@@ -366,6 +368,8 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
   if (w.hitOnce === true && shares.length === 0 && hp === e.amount) return you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} you for ${e.amount}${kind}.` : `You take ${e.amount}${kind}.`) : `${by}${target} ${does(target, "takes", "take")} ${e.amount}${kind}.`;
   // The hitter leads where the line is its act ("The Great Tor 1 hits for 16"); a hit on a foe names the foe.
   const head = you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} for ${e.amount}` : `You are hit for ${e.amount}`) : `${by}${target} ${does(target, "is", "are")} hit for ${e.amount}`;
+  // A blow with nothing in it ("Suet the Cook hits for nothing.").
+  if (e.amount === 0) return `${head.replace(/0$/, "nothing")}${kind}.`;
   const takes = you ? "you take" : does(target, "it takes", "they take");
   const reached = `${takes} ${hp === 0 ? "nothing" : hp}`;
   return `${head}${kind}${shares.length === 0 ? "" : `: ${shares.join(", ")},`} and ${reached}.`;

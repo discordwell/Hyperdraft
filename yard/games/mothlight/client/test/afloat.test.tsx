@@ -13,7 +13,7 @@ import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { ART_STEPS, windowGap, windowWhole } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { ART_STEPS, PICTURE_LEAST, stepSaid, windowGap, windowWhole } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { layHand } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import { enc, fight, withEnergy } from "../../test/table.ts";
 import { SINKS } from "../afloat.tsx";
@@ -103,13 +103,13 @@ it("leaves the hand as it stood between a play and the choice it asks for", () =
   expect(low(drawn(r.state, 1728, 934)), "every card can be chosen").toEqual([]);
 });
 
-// Filmed 2026-12-24: a hand of ten that nothing could pay for, and the words of Moth Dance floated up over its name and its cost.
+// Filmed 2026-12-24, and again on the 25th with a picture too low to be shown at all: a hand of ten that nothing could pay for, and the words of Moth Dance floated up over its name and its cost.
 it.each([[1728, 934], [1440, 900]])("has room over its words, on a card in the dark, for how far they float up, at %i by %i", (w, h) => {
   const l = layoutOf(boxAt(w, h), []);
   for (let n = 1; n <= 10; n++) {
     const card = layHand(n, l.hand.w, handLay(l.window.h, n))[0]!, picture = windowWhole(card.w, card.h);
-    DEPTHS.forEach((deep, step) => {
-      const room = Math.round(picture * ART_STEPS[step]!);
+    ART_STEPS.forEach((_, step) => {
+      const strip = Math.round(picture * ART_STEPS[step]!), room = strip < PICTURE_LEAST ? 0 : strip, deep = DEPTHS[stepSaid(step, room)]!;
       expect.soft(SINKS.desk * deep * FLOATS, `${n} cards, ${ART_STEPS[step]} of the picture`).toBeLessThanOrEqual(room + windowGap(room) + 1);
     });
   }

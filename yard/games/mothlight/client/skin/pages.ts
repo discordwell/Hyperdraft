@@ -36,7 +36,7 @@ body .keycap { font-size: 16px; height: 20px; min-width: 20px; line-height: 20px
 body [data-hand-key] { font-size: 16px !important; }
 /* A page of a few large cards draws them larger as a whole. */
 body .deal-card .card-kind { font-size: 11.6px; height: 14px; line-height: 14px; padding: 0 7px; }
-/* A long text leaves its picture a lower window: it shows the picture's middle, where the thing itself stands (card-art/kit.ts). */
+/* A long text leaves its picture a lower window: it shows the picture's middle, where the thing itself stands. */
 body .card-window { border-radius: 4px !important; border-color: var(--kind, var(--card-frame)); grid-template-rows: minmax(0, 1fr); }
 /* What an explanation says: a card's upgrade stands beside the card, whose own words are there to read. */
 body .tip { padding: 10px 14px !important; --fs-sm: ${asText(16)}; --fs-xs: ${asText(16)}; }

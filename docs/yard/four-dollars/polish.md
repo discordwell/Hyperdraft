@@ -90,6 +90,9 @@ By the event, as today, but:
 | `stepFilled`; a spend, at most | 500; 1400 | dur 500, gap 260; 2200, its blows not counted |
 | a keepsake or a Habit that does its thing (24 December) | 250, then what it does | lit for 420 from the moment of what it does; the next 60 later; the same one again counts up in its light |
 | the keepsakes at a turn's end; a turn's start, at most (24 December) | as long as they took; 800 with every blow pressed into it | 500; 800: what is no blow and no fall, for these keep their time |
+| his blow on the next man (25 December) | none of its own: he stood where he was | as long as his way there, 0 for the man beside, 275 at most |
+| the next moves turn over (24 December) | 150, and the deal waits | 40 before the deal, and they turn on under it |
+| his cards after END TURN (24 December) | when the last is dealt and every keepsake has done | from the first card on; END TURN ends nothing until the hand lies, and pressed before that it hurries the deal |
 | `cardRemoved` | 400 each | dur 300, gap 60 |
 | `encounterEnded`, won; lost | 1200; 1600 | dur 1350, gap 650, coins and heal inside the rest; 1900 |
 | `runEnded`, lost | 2000 | 400 |
@@ -206,6 +209,16 @@ How: a thing is a small solid with its grip at nought (`public/things`, made by 
 Was: every card with Block the same guard, every other the same book, every drink the same glass.
 Is: he ducks under it and comes half up behind his forearms; backs off in quick steps; turns and runs; folds up as if he had enough; holds his chin out; steps back to have all of it before him; goes down on his heels and then writes; stands a man one; takes a drink in one, or two; and a habit is his coat set right by the lapels. Where such a card has a blow in it all the same (The Big Picture's on a Hunch), he does what the card says and then goes to the man and strikes him, in the time the blow had anyway (`playCard`, `goesIn`): he slid at him with his hand at his chin.
 How: a gesture is a list of his bodies with times, one pose of his joints over them and one under, and how far his feet go. The most played cards have one of their own, by count and not by taste.
+
+**16. Whose blow it is (`shared/timeline/blows.ts` `by`, `stage/director.ts` `ahead`).**
+Was: his fist belonged to the card. What a keepsake or a Habit did to them made men reel with nobody near them, some 90 blows a run, at a turn's end above all; the last blow on a boss could be nobody's.
+Is: whatever is his and hurts a foe, he strikes. He turns to the man and goes from one to the next, for a card, a Habit, a keepsake, at a turn's end and at its start, in a play and after a question in it, and the blow a card owed from the turn before comes with the thing he called it with. The time from man to man is his way's, 275 at most right across the picture. Where one keepsake strikes several men in one moment (a turn's start) he strikes one, the one who falls last if one does, and the others reel with it. The blow that fells the last man is always his. Between two blows he waits by his man for up to 1500 and goes home for longer; with a foe about to strike him he goes home first. A question in a play (which cards, a scry) is part of it: he keeps in his hand what he took out, goes in once when it is answered and stays until the last blow.
+Whoever comes on after the last blow of a won fight is not shown: that time is the fall's, and on a run's last case the stamp's, which stands its 700 before the ending. One who lies beaten when the others run stays lying, and his light goes out.
+Tried and left: everything one keepsake does in one picture, the keepsake's own picture flying at them. They reeled by themselves all the same, and he stood by.
+
+**17. One who hauls himself (`stage/motion.ts` `pulls`).**
+Was: the Pale Crawler slid in from the left behind Augie, stiff, feet first.
+Is: out of the dark at the right, head first, a pull each 270: the arm goes out while he lies still, then the hand holds and he comes up to it.
 
 ## Ways
 

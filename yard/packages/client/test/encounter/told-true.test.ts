@@ -3,9 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { buildExampleState, cardId, caseId, step } from "@yard/core";
+import { buildExampleState, cardId, caseId, endTurnPlan, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { bandOf } from "../../src/encounter/band.ts";
+import { lastSwingers } from "../../src/encounter/plan.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
@@ -31,14 +32,29 @@ function open(state: GameState): Store {
 const INPUTS = { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} };
 
 describe("a swing that is coming as the case closes", () => {
-  it("is told by the last step: it lands in most ordinary cases of Hard's later acts, and nowhere else", () => {
+  it("is told by the last step: it lands in most ordinary cases of Hard's later acts and where counsel asks, and nowhere else", () => {
     const says = (id: string, difficulty: "hard" | "regular") => bandOf(enc(open(fight(id, ["jab"], { difficulty }))), INPUTS).beats.map((b) => b.tiles.map((t) => /still lands/.test(t.tip.line) ? "lands" : /stops every swing/.test(t.tip.line) ? "stops" : "").join());
     expect(says("the_bag_man_act2", "hard").at(-1)).toContain("lands");
-    expect(says("yes_or_no", "hard").at(-1)).toContain("stops");
+    expect(says("yes_or_no", "hard").at(-1)).toContain("lands");
+    expect(says("the_wire_chief", "hard").at(-1)).toContain("stops");
     expect(says("the_women_at_the_gate", "hard").at(-1)).toContain("stops");
     // Only the step that closes it says so, and nobody is told where it is the same in every case.
     expect(says("yes_or_no", "hard").slice(0, -1).join("")).toBe("");
     for (const [id, difficulty] of [["the_bag_man_act2", "regular"], ["the_ice_house", "hard"]] as const) expect(says(id, difficulty).join(""), id).toBe("");
+  });
+
+  // Regression (2026-12-24): over CLOSE THE CASE the fist said 3 with two men swinging, for Mr. Pope collects nothing yet.
+  it("is counted over CLOSE THE CASE by those whose blow then lands, not by whoever's move comes to nothing", () => {
+    const s = fight("on_the_book", ["snoop", "jab", "jab", "jab", "jab"], { difficulty: "hard" });
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    // They have been in a turn, and it is one symbol short of closed.
+    for (const e of s.screen.enc.enemies) Object.assign(e, { justIn: false });
+    const [flour, ledger] = s.screen.enc.progress.beats[0]!.steps;
+    Object.assign(flour!, { placed: 5, filled: true });
+    Object.assign(ledger!, { placed: 6 });
+    const plan = endTurnPlan(noir, s, "1")!;
+    expect(plan.closes).toBe(true);
+    expect(lastSwingers(plan).map((a) => a.intent?.action)).toEqual(["axe_handle", "spray"]);
   });
 });
 

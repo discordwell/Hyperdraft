@@ -30,12 +30,12 @@ import { ScrollMore } from "../ui/ScrollMore.tsx";
 import type { TipWords } from "../ui/Tip.tsx";
 import { useThing, useTip } from "../ui/Tip.tsx";
 import { fileName, saveFile } from "./file.ts";
-import { KEEP_WORDS } from "./Keep.tsx";
 import type { KeptRun } from "./shelf.ts";
 import { keptDrawer } from "./shelf.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold } from "./story.ts";
 import { logOf, tellKept, useTold } from "./telling.ts";
 import { sameBuild } from "./tell.ts";
+import { DELETE_WORDS, KEEP_WORDS, TOLD_WORDS } from "./words.ts";
 
 type Room = { readonly w: number; readonly h: number };
 type Page = Store<GameShape>;
@@ -49,13 +49,7 @@ export function runWords(run: KeptRun): { readonly how: string; readonly when: s
   return { how: `${RESULT[run.result]}${on === undefined ? "" : ` on ${DIFFICULTY_NAME[on]}`}`, when: whenOf(run.endedAt ?? run.startedAt) };
 }
 
-const DELETE = { ask: { title: "Delete", line: "Take this run out of this browser. It asks once more." }, sure: { title: "Delete this run?", line: "It is gone for good." } } as const;
 const CLOSE = { title: "Close", line: "Back to the page under this one." } as const;
-const COMING = "Reading the run";
-const OLD = "The game has changed since. How this run went, step by step, can't be told any more.";
-const NO_LINES = "This browser had no room for the steps of this run. Only how it ended is known.";
-const PART = "The game has changed since. This run can be told only as far as this.";
-
 
 export function KeptRunPage(props: { readonly runId: string; readonly room: Room; readonly phone: boolean }) {
   const store = useShell(), { shelf } = store;
@@ -75,13 +69,13 @@ function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs:
   const act = picked ?? (run.result === "lost" ? acts.at(-1) : acts[0]) ?? "deck";
   const head = phone ? PHONE.tap + 4 : 46, body: Room = { w: room.w, h: room.h - head };
   const tabs = story !== null && <Tabs acts={acts} at={act} pick={pick} phone={phone} />;
-  const note = told === undefined ? null : told === null ? NO_LINES : told.from === "summed" ? OLD : told.story.whole ? null : PART;
+  const note = told === undefined ? null : told === null ? TOLD_WORDS.noLines : told.from === "summed" ? TOLD_WORDS.old : told.story.whole ? null : TOLD_WORDS.part;
   return (
     <>
       <Head run={run} runs={runs} phone={phone} h={head} />
       {told === undefined ? (
         <div role="status" style={{ margin: "auto" }}>
-          <Looking>{COMING}</Looking>
+          <Looking>{TOLD_WORDS.coming}</Looking>
         </div>
       ) : story === null || (acts.length === 0 && story.end === null) ? (
         <p data-kept-note="" style={{ margin: "auto", maxWidth: "34em", textAlign: "center", textWrap: "balance" }}>
@@ -116,9 +110,10 @@ function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: r
   useLayoutEffect(() => void strip.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "center" }), []);
   return (
     <header style={{ flex: "none", height: h, display: "flex", alignItems: "center", gap: phone ? 8 : 16 }}>
-      <h2 style={{ flex: "none", display: "flex", alignItems: "baseline", gap: 10, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", whiteSpace: "nowrap" }}>
+      {/* One block of words, not a row of boxes: a game's sheet may write a heading's first letter large (`::first-letter`). */}
+      <h2 style={{ flex: "none", fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", whiteSpace: "nowrap" }}>
         {how}
-        {when !== null && <small style={{ fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: "normal", textTransform: "none", opacity: 0.8 }}>{when}</small>}
+        {when !== null && <small style={{ marginLeft: 10, fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: "normal", textTransform: "none", opacity: 0.8 }}>{when}</small>}
       </h2>
       <div ref={strip} role="group" aria-label="The runs you kept, the oldest first" data-region="kept-runs" style={{ flex: "1 1 0", minWidth: 0, display: "flex", overflowX: "auto", scrollbarWidth: "none" }}>
         {runs.length > 1 &&
@@ -132,7 +127,7 @@ function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: r
           {phone ? "SAVE" : "SAVE AS A FILE"}
         </TipButton>
       )}
-      <TipButton words={asked === null ? DELETE.ask : DELETE.sure} data-control="kept-delete" data-asking={asked === null ? undefined : ""} style={control} onClick={remove} onBlur={() => ask(null)}>
+      <TipButton words={asked === null ? DELETE_WORDS.ask : DELETE_WORDS.sure} data-control="kept-delete" data-asking={asked === null ? undefined : ""} style={control} onClick={remove} onBlur={() => ask(null)}>
         {/* Both words have their room, so the button that asks stands where the press was. */}
         <span style={{ display: "grid" }}>
           {["DELETE", "SURE?"].map((word, i) => (
@@ -165,8 +160,8 @@ function Tabs({ acts, at, pick, phone }: { readonly acts: readonly number[]; rea
 
 /** A map to look back at: no way goes on from it, so no stop of it is planned or walked past that was never reached. */
 function Way({ map, w, h, phone }: Room & { readonly map: MapFacts; readonly phone: boolean }) {
-  const { stopGlyphs } = useStore().game;
-  return <RunMap map={map} open={{}} w={w} h={h} glyphs={stopGlyphs?.() ?? {}} walked legend={!phone} direction={phone ? "across" : "up"} />;
+  const { stopGlyphs, kept } = useStore().game;
+  return <RunMap map={map} open={{}} w={w} h={h} glyphs={stopGlyphs?.() ?? {}} walked legend={!phone} direction={phone ? "across" : (kept?.map ?? "up")} />;
 }
 
 const GAP = 14;
@@ -308,8 +303,8 @@ function Turn({ turn, phone }: { readonly turn: FightTold["turns"][number]; read
 
 function Fight({ fight, phone }: { readonly fight: FightTold; readonly phone: boolean }) {
   const { cost, from, took } = fight;
-  const turns = `${took} ${took === 1 ? "turn" : "turns"}`;
-  const line = `${cost > 0 ? `The fight cost you ${cost} of ${from ?? "your"} health` : cost < 0 ? `You came out with ${-cost} more health` : "The fight cost you nothing"} in ${turns}.`;
+  const turns = took === 0 ? null : `${took} ${took === 1 ? "turn" : "turns"}`;
+  const line = `${cost > 0 ? `The fight cost you ${cost} of ${from ?? "your"} health` : cost < 0 ? `You came out with ${-cost} more health` : "The fight cost you nothing"}${turns === null ? "" : ` in ${turns}`}.`;
   return (
     <div data-kept-fight={fight.result ?? ""} className="col" style={{ gap: 6 }}>
       <div style={ROW}>
@@ -317,7 +312,7 @@ function Fight({ fight, phone }: { readonly fight: FightTold; readonly phone: bo
           <Foe key={`${f.foe}:${f.name}`} {...f} px={phone ? 44 : 60} />
         ))}
         <Change of="health" n={-cost} line={line} />
-        {fight.turns.length === 0 && <span>{turns}</span>}
+        {fight.turns.length === 0 && turns !== null && <span>{turns}</span>}
         {fight.result === "lost" && <b style={{ padding: "0 8px", background: "var(--hot)", color: "var(--on-hot)", borderRadius: "calc(var(--radius) / 2)" }}>LOST</b>}
       </div>
       {fight.turns.length > 0 && (
