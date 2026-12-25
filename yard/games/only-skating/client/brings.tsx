@@ -63,7 +63,16 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
   };
   const { four, hangs, px, left, top } = lay(bare);
   const tip = useCardPart({ title: adds === 0 ? "Four of a kind" : says, line: words(b) });
-  const mark = useRef<HTMLSpanElement>(null);
+  const mark = useRef<HTMLSpanElement>(null), shows = adds !== 0 || b.four.length > 0;
+  // A slim card lays its name on two lines once it has measured it, and its picture is lower then.
+  const [, again] = useState(0);
+  useLayoutEffect(() => {
+    const picture = mark.current?.parentElement?.querySelector(".card-window");
+    if (picture == null || typeof ResizeObserver === "undefined") return;
+    const sees = new ResizeObserver(() => again((n) => n + 1));
+    sees.observe(picture);
+    return () => sees.disconnect();
+  }, [shows]);
   useLayoutEffect(() => {
     const el = mark.current, host = el?.offsetParent, picture = el?.parentElement?.querySelector<HTMLElement>(".card-window");
     if (el == null || host == null || picture == null) return;
@@ -79,7 +88,7 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
     const is = whole ?? lies(true) ?? { left, top, px };
     Object.assign(el.style, { fontSize: `${is.px}px`, left: `${is.left}px`, top: `${is.top}px` });
   });
-  if (adds === 0 && b.four.length === 0) return null;
+  if (!shows) return null;
   return (
     <PieceMark
       piece={(el) => (tip.ref(el), void (mark.current = el))}
