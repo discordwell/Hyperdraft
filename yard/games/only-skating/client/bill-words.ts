@@ -169,12 +169,14 @@ function withBeside(beside: string | undefined, said: string): string {
 }
 /** What the Receiver wants for getting up, which the end tells with it. */
 const wantsOf = (e: Pick<End, "bill">): string | undefined => ((p) => (p === undefined ? undefined : partLine(p)))(e.bill?.parts.find((p) => p.why === "wants"));
+/** What the Receiver does for a landing that puts it down, a sentence of its own: it keeps the cards, and what it wants. */
+const receiverKeeps = (e: End): string | undefined => (e.pile?.startsWith("The Receiver ") === true ? andThen(e.pile, wantsOf(e)?.replace(/^The Receiver /, "it ")) : undefined);
 /** What a landing says: what it does to them and for her cards, and what it costs her, her turn first unless that goes on or the fight is won by it. `his`: the health of the one it is on, null on the place's thing. */
 export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => {
-  const does = [e.brings ? "What's in her comes out." : undefined, e.besides, e.door?.says, e.fixes?.says, e.pile, wantsOf(e)].reduce(andThen, doesLine(e, name, his));
+  const keeps = receiverKeeps(e), does = [e.brings ? "What's in her comes out." : undefined, e.besides, e.door?.says, e.fixes?.says, ...(keeps === undefined ? [e.pile, wantsOf(e)] : [])].reduce(andThen, doesLine(e, name, his));
   const steps = e.beside ?? stepsIn(e, hp);
   const after = withBeside(steps, afterLine(e, hp, e.goesOn !== true && !e.wins && steps === undefined, steps !== undefined)), last = hp !== null && e.after !== null && e.after.takes >= hp;
-  return both(does, last ? after : andSo(after, comesLine(e)));
+  return both(does, keeps ?? "", last ? after : andSo(after, comesLine(e)));
 };
 /** The hit of whoever steps into the room a landing clears, where what it costs her doesn't say it: her Block takes all of it, or more than that hit is in the number. */
 const stepsIn = (e: End, hp: number | null): string | undefined => {
