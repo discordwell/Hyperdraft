@@ -13,7 +13,7 @@ import { landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import { LINE_TUNING } from "./tuning.ts";
 import type { Falls, SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
-import { acts, costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, placeHitsPastBlock, showing, stepsIn, strikes, wordsOnly } from "./spot-verbs.ts";
+import { acts, costs, figure, goes, heHitsHer, isHard, kindOf, moved, noTrick, placeCostsHer, placeHits, placeHitsPastBlock, showing, stepsIn, strikes, wordsOnly } from "./spot-verbs.ts";
 
 /** The health a man she stops tears off the Pay Wagon, whatever Block it has: so what he is worth is one number on every turn. A new player has little Block, so on Regular a man is worth more. */
 export const PLATE = { hard: 40, regular: 70 } as const;
@@ -332,6 +332,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     thing: "hour",
     // The hour alone: what it costs stands over the clock and on both buttons.
     sign: (_, at) => figure(at === null ? CLOCK.opens : at.now.n),
+    skips: noTrick,
     pays: [],
     place: true,
     allFight: true,
@@ -606,6 +607,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       // Marks that are all rubbed out first cost her nothing, and it says so: there are marks there, and a mark costs her.
       return figure(on < wants ? `${on}/${wants}` : on, n === 0 ? (on === 0 ? [] : [costs(0)]) : [strikes(n * lords(LORD.him, h)), costs(n * (at === null ? lords<readonly number[]>(LORD.her, h)[0]! : offHer(at)))]);
     },
+    skips: noTrick,
     pays: [],
     place: true,
     allFight: true,

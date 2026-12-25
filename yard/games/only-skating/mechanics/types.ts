@@ -970,6 +970,8 @@ export type LineView = {
   readonly wornBefore: readonly string[];
   /** What the fight makes of each card of her hand now, by uid, where that is anything (`line/brings.ts`). */
   readonly brings: Readonly<Record<string, Brings>>;
+  /** The cards of her hand that would be none of the tricks the place counts, laid now, by uid, and why, in a sentence (`line/cardop.ts` `handSkipped`). */
+  readonly skipped: Readonly<Record<string, string>>;
   /** What of the words of each card of her hand would not happen, were it played now, by uid (`line/effects.ts` `idleIn`). */
   readonly idle: Readonly<Record<string, readonly Idle[]>>;
   /** The golden hand (`line/hand.ts`): the tricks the line has for it, and how many it asks for in this run. */

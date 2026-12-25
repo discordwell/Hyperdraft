@@ -27,7 +27,7 @@ import { holdsFor, mealGoes, stampOf, stampsFor, takesNow, waitedAll } from "./c
 import { cardName, nameOfCard } from "./card-name.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
-import { energyOver, idleNow, onceOff, readerNow, staleKind } from "./cardop.ts";
+import { energyOver, handSkipped, idleNow, onceOff, readerNow, staleKind } from "./cardop.ts";
 import { comesHidden, fixWords, listens, plainCounts, wouldFix } from "./effects.ts";
 import { blowOf, growing, moveOf } from "./grows.ts";
 import { GREETING, handAsks, handAt, handFor, handWords, tricksIn } from "./hand.ts";
@@ -603,6 +603,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     stale: open ? staleKind(es, s) : null,
     ...(open ? wornNow(es, s) : { worn: {}, wornBefore: [] }),
     brings: open ? handBrings(es, s) : {},
+    skipped: open ? handSkipped(es, s) : {},
     idle: open ? Object.fromEntries(es.enc.piles.hand.map((h) => [String(h.uid), idleNow(es, s, h.uid)] as const).filter(([, x]) => x.length > 0)) : {},
     hand: { has: tricksIn(s), asks: handAsks(lineTuning(es.game), s) },
     management: managementNow(es, s),
