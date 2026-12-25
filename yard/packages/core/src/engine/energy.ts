@@ -13,7 +13,7 @@ export const pointOf = (game: Game): number => dealRule(game, "goldForEnergy") ?
 export const paysGold = (game: Game): boolean => dealRule(game, "goldForEnergy") !== undefined;
 
 /** So many points of energy, in what cards are paid with here: "2 energy", "$4". */
-export const energySaid = (game: Game, points: number): string => (paysGold(game) ? sumSaid(wordsOf(game), points * pointOf(game)) : `${points} energy`);
+export const energySaid = (game: Game, points: number): string => (paysGold(game) ? sumSaid(wordsOf(game), points * pointOf(game)) : `${points} ${wordsOf(game).energy ?? "energy"}`);
 
 /** What a card of so many points takes to play: energy, or what a deal makes of it: gold (`goldForEnergy`), or nothing (`playsFree`). */
 export const priceOf = (game: Game, points: number): number => (dealRule(game, "playsFree") === true ? 0 : pointOf(game) * points);

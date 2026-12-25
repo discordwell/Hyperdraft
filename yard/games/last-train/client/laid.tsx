@@ -16,7 +16,7 @@ import type { Held } from "./ahead.tsx";
 import { ZONE, layKey, liftKey } from "./shape.tsx";
 
 /** Where a laid card let go would go: another carriage, the hand, or back where it was. */
-export type LaidTo = { readonly to: "carriage"; readonly flatcar: number } | { readonly to: "hand" } | { readonly to: "back" };
+type LaidTo = { readonly to: "carriage"; readonly flatcar: number } | { readonly to: "hand" } | { readonly to: "back" };
 
 /** A carriage's place on the page, and whether it is free to take a card. */
 export type LaidPlace = { readonly flatcar: number; readonly rect: Rect; readonly free: boolean };
@@ -31,19 +31,19 @@ const COUPLED = ZONE.car(0).slice(0, -1);
 const holds = (r: Rect, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
 /** Where it goes from a point of the page: a full carriage and its own send it back. Pure. */
-export function laidTo(places: readonly LaidPlace[], x: number, y: number): LaidTo {
+function laidTo(places: readonly LaidPlace[], x: number, y: number): LaidTo {
   const on = places.find((p) => holds(p.rect, x, y));
   return on === undefined ? { to: "hand" } : on.free ? { to: "carriage", flatcar: on.flatcar } : { to: "back" };
 }
 
 /** Where a coupled carriage goes from a point of the page: back, but over a place that takes it. Pure. */
-export function movedTo(places: readonly MovePlace[], x: number, y: number): LaidTo {
+function movedTo(places: readonly MovePlace[], x: number, y: number): LaidTo {
   const on = places.find((p) => holds(p.rect, x, y));
   return on === undefined ? { to: "back" } : { to: "carriage", flatcar: on.flatcar };
 }
 
 /** The act a release there makes, one press of UNDO each, or null. Pure. */
-export const laidAct = (card: number, to: LaidTo): ActionKey | null => (to.to === "back" ? null : to.to === "hand" ? liftKey(card) : layKey({ card, flatcar: to.flatcar }));
+const laidAct = (card: number, to: LaidTo): ActionKey | null => (to.to === "back" ? null : to.to === "hand" ? liftKey(card) : layKey({ card, flatcar: to.flatcar }));
 
 /** What the turn is read with while it is held there (ahead.tsx `shownAhead`); null where a release changes nothing. Pure. */
 export const laidHeld = (card: number, to: LaidTo): Held | null => (to.to === "back" ? null : to.to === "hand" ? { lift: card } : { lay: { card, flatcar: to.flatcar } });

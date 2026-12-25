@@ -52,7 +52,9 @@ type Part = {
   /** The picture, where it is not the one the figure falls in. */
   readonly pose?: string;
   /** What shows through a hole another part leaves in it: each under those before it, and all of them under its own paint. */
-  readonly mended?: readonly { readonly shape: readonly number[]; /** The painting's own colour at a place in it, or one of the skin's. */ readonly ink: string | Place }[];
+  readonly mended?: readonly { readonly shape: readonly number[]; /** The painting's own colour at a place in it, or one of the skin's. */ readonly ink: string | Place; /** With no line round it: light or shade on what lies under it. */ readonly bare?: true }[];
+  /** Where in the painting the colour of the line round those is, for one whose own line is not the skin's. */
+  readonly line?: Place;
   /** The point it turns about. */
   readonly about: Place;
   readonly x?: Track;
@@ -453,8 +455,8 @@ const TABLE: Way = {
 /**
  * The Devil's horse, that rears where it stands and bolts, on ahead of the train and out of the page. Its rider is on it
  * until he is thrown (`THROWN`), and goes from it whole: under him are its saddle, the cloth under that, its girth and its
- * belly, in the painting's own colours. Regression (films, 2026-12-24): the land took it back over him as he got up, and at Fast he
- * was behind it until he stood on the train.
+ * belly, in the painting's own colours and line; the reins go with him from where they leave its neck. Regression (films,
+ * 2026-12-24): the land took it back over him as he got up, and at Fast he was behind it until he stood on the train.
  */
 const HORSE: Way = {
   art: "enemy/devil",
@@ -465,13 +467,21 @@ const HORSE: Way = {
   parts: [
     {
       name: "horse",
+      line: [0.2454, 0.5855],
       mended: [
-        { shape: px(976, 1017, 331, 447, 349, 419, 364, 399, 375, 387, 387, 396, 409, 409, 449, 419, 491, 420, 519, 423, 531, 435, 527, 457, 511, 475, 459, 477, 449, 515, 419, 555, 379, 561, 325, 535, 309, 500, 315, 465), ink: [0.419, 0.516] },
-        { shape: px(976, 1017, 359, 405, 375, 381, 389, 390, 411, 403, 450, 413, 491, 414, 521, 417, 521, 435, 379, 435), ink: INK.plumDeep },
-        { shape: px(976, 1017, 325, 435, 379, 435, 389, 601, 279, 579, 279, 515), ink: [0.47, 0.575] },
-        { shape: px(976, 1017, 279, 565, 379, 585, 353, 659, 291, 635), ink: [0.373, 0.624] },
-        { shape: px(976, 1017, 259, 555, 399, 555, 399, 663, 351, 653, 309, 635, 271, 612), ink: [0.419, 0.624] },
-        { shape: px(976, 1017, 255, 555, 399, 555, 399, 671, 349, 661, 307, 642, 264, 617), ink: INK.plumDeep },
+        // The mane where the front rein crossed it, and its lock before the other.
+        { shape: px(976, 1017, 381, 271, 384, 271, 387, 272, 391, 272, 395, 273, 398, 274, 402, 276, 405, 278, 409, 280, 414, 281, 419, 283, 424, 284, 426, 285, 425, 287, 421, 288, 416, 290, 413, 292, 411, 294, 410, 296, 409, 299, 408, 300, 409, 309, 369, 309, 369, 271), ink: [0.3970, 0.2670] },
+        { shape: px(976, 1017, 371, 340, 374, 340, 379, 341, 383, 342, 387, 343, 389, 345, 391, 348, 393, 351, 395, 353, 398, 355, 402, 357, 406, 358, 407, 360, 406, 362, 403, 363, 399, 365, 395, 367, 392, 370, 388, 373, 385, 377, 383, 379, 371, 379), ink: [0.3929, 0.3515] },
+        // The saddle's seat, up to its horn.
+        { shape: px(976, 1017, 359, 380, 362, 378, 366, 376, 370, 373, 374, 372, 377, 372, 381, 373, 383, 374, 386, 376, 388, 378, 390, 381, 391, 384, 392, 387, 392, 390, 392, 394, 392, 397, 393, 401, 395, 405, 397, 409, 400, 413, 403, 417, 407, 420, 412, 424, 417, 427, 423, 429, 429, 431, 435, 433, 442, 434, 449, 435, 458, 434, 468, 432, 477, 430, 484, 429, 484, 465, 464, 469, 419, 469, 387, 461, 387, 461, 384, 459, 380, 455, 376, 452, 371, 447, 366, 441, 359, 434, 354, 428, 350, 423), ink: [0.4462, 0.4440] },
+        // Its flap, light along the edge.
+        { shape: px(976, 1017, 313, 465, 316, 466, 321, 468, 327, 471, 331, 475, 334, 480, 336, 487, 338, 494, 341, 500, 345, 505, 349, 510, 354, 514, 359, 517, 364, 519, 370, 521, 376, 521, 381, 521, 385, 519, 389, 516, 392, 512, 394, 510, 409, 550, 387, 554, 364, 553, 339, 544, 319, 528, 307, 509, 306, 487), ink: [0.4093, 0.5069], bare: true },
+        { shape: px(976, 1017, 346, 425, 342, 428, 336, 432, 330, 436, 325, 441, 321, 446, 317, 452, 313, 457, 311, 461, 309, 466, 306, 473, 304, 480, 302, 487, 301, 493, 301, 499, 302, 505, 303, 510, 305, 515, 308, 520, 311, 525, 315, 530, 320, 535, 325, 540, 331, 544, 337, 548, 343, 551, 350, 554, 357, 556, 364, 557, 370, 558, 376, 558, 381, 558, 387, 558, 393, 557, 399, 556, 405, 554, 409, 553, 439, 495, 419, 469, 387, 459, 364, 439), ink: [0.3940, 0.4971] },
+        // The cloth, in the flap's shade.
+        { shape: px(976, 1017, 279, 495, 319, 515, 379, 555, 409, 565, 399, 583, 383, 579, 359, 574, 329, 565, 304, 553, 285, 541), ink: [0.4810, 0.5757], bare: true },
+        { shape: px(976, 1017, 279, 475, 399, 535, 379, 599, 359, 595, 329, 584, 291, 567, 264, 550), ink: [0.4349, 0.5610] },
+        // The girth, and the belly's line under it.
+        { shape: px(976, 1017, 281, 555, 381, 585, 380, 601, 365, 629, 348, 657, 322, 650, 289, 635, 257, 612), ink: [0.3735, 0.5954] },
       ],
       about: [0.54, 0.98],
       turn: [[0, 0], [230, 9, "out"], [300, 9], [420, -10, "in"], [550, 1, "out"], [680, -13, "in"], [810, -1, "out"], [940, -13, "in"], [1070, -1, "out"]],
@@ -481,7 +491,7 @@ const HORSE: Way = {
     {
       name: "rider",
       on: "horse",
-      cut: px(976, 1017, 439, 287, 446, 266, 476, 257, 482, 269, 486, 251, 509, 207, 439, 145, 437, 131, 463, 93, 505, 57, 520, 59, 568, 25, 599, 15, 613, 19, 617, 13, 633, -4, 657, -10, 670, 3, 659, 21, 685, 25, 683, 17, 672, 3, 681, -9, 713, 9, 723, 37, 719, 53, 731, 66, 729, 81, 771, 97, 785, 120, 763, 143, 715, 143, 707, 149, 691, 158, 682, 161, 678, 171, 689, 173, 709, 198, 729, 233, 705, 243, 695, 239, 701, 245, 683, 271, 660, 315, 643, 341, 668, 349, 691, 341, 743, 303, 800, 289, 842, 293, 888, 314, 919, 343, 947, 346, 975, 330, 983, 347, 968, 384, 926, 403, 867, 406, 841, 421, 863, 425, 915, 449, 947, 449, 976, 429, 986, 450, 954, 494, 911, 506, 863, 495, 825, 508, 758, 538, 721, 545, 679, 549, 633, 538, 599, 513, 558, 500, 525, 483, 511, 471, 521, 458, 527, 442, 525, 431, 518, 423, 505, 420, 447, 437, 386, 458, 389, 468, 380, 475, 383, 508, 378, 526, 365, 568, 350, 613, 342, 632, 347, 663, 344, 703, 292, 703, 245, 693, 227, 675, 237, 657, 250, 653, 260, 632, 276, 612, 285, 603, 306, 532, 319, 527, 319, 500, 327, 492, 327, 458, 335, 437, 367, 408, 431, 373, 439, 355, 451, 338, 457, 324, 454, 313, 440, 303),
+      cut: px(976, 1017, 432, 283, 441, 261, 476, 257, 482, 269, 486, 251, 509, 207, 439, 145, 437, 131, 463, 93, 505, 57, 520, 59, 568, 25, 599, 15, 613, 19, 617, 13, 633, -4, 657, -10, 670, 3, 659, 21, 685, 25, 683, 17, 672, 3, 681, -9, 713, 9, 723, 37, 719, 53, 731, 66, 729, 81, 771, 97, 785, 120, 763, 143, 715, 143, 707, 149, 691, 158, 682, 161, 678, 171, 689, 173, 709, 198, 729, 233, 705, 243, 695, 239, 701, 245, 683, 271, 660, 315, 643, 341, 668, 349, 691, 341, 743, 303, 800, 289, 842, 293, 888, 314, 919, 343, 947, 346, 975, 330, 983, 347, 968, 384, 926, 403, 867, 406, 841, 421, 863, 425, 915, 449, 947, 449, 976, 429, 986, 450, 954, 494, 911, 506, 863, 495, 825, 508, 758, 538, 721, 545, 679, 549, 633, 538, 599, 513, 558, 500, 525, 483, 511, 471, 521, 458, 527, 442, 525, 431, 518, 423, 505, 420, 448, 440, 390, 460, 393, 469, 384, 477, 387, 508, 381, 527, 368, 569, 353, 614, 346, 632, 351, 663, 347, 707, 292, 707, 243, 696, 223, 676, 235, 654, 248, 650, 257, 630, 273, 610, 282, 601, 303, 529, 315, 525, 315, 499, 323, 491, 323, 457, 332, 435, 369, 403, 376, 387, 386, 373, 400, 357, 415, 341, 430, 325, 440, 312, 436, 304, 422, 305, 409, 305, 394, 304, 379, 303, 374, 302, 374, 277, 394, 279, 414, 279, 427, 278, 435, 271, 436, 263),
       about: [0.5, 0.5],
       until: 330,
     },
@@ -539,9 +549,9 @@ export function fallOf(art: string): Way | undefined {
 }
 
 /** The ways by what tells them (beats.tsx): whose they are, and by his fall, his coming, or the train's running into it. */
-export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [BESSEMER.art]: BESSEMER, [COPY_WORKS.art]: COPY_WORKS, [BESSEMER_TWO.art]: BESSEMER_TWO, [QUEEN.art]: QUEEN, [SHOW.art]: SHOW, [TABLE.art]: TABLE, [HORSE.art]: HORSE, [LAST.art]: LAST };
-export const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
-export const RUNS: Readonly<Record<string, Way>> = { [RUN_INTO.art]: RUN_INTO };
+const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [BESSEMER.art]: BESSEMER, [COPY_WORKS.art]: COPY_WORKS, [BESSEMER_TWO.art]: BESSEMER_TWO, [QUEEN.art]: QUEEN, [SHOW.art]: SHOW, [TABLE.art]: TABLE, [HORSE.art]: HORSE, [LAST.art]: LAST };
+const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
+const RUNS: Readonly<Record<string, Way>> = { [RUN_INTO.art]: RUN_INTO };
 const wayOf = (art: string, how: "falls" | "comes" | "run"): Way | undefined => (how === "falls" ? fallOf(art) : how === "comes" ? COMES[art] : RUNS[art]);
 /** Whoever has a way of his own is cut up before it is wanted. */
 const waysOf = (art: string): readonly Way[] => [fallOf(art), COMES[art], ...(art === HORSE.art ? [LAST, THROWN] : art === TOWN.art ? [TOWN_TWO, FOLDS, RUN_INTO] : art === FOLDS.art ? [RUN_INTO] : art === BESSEMER.art ? [BESSEMER_TWO] : [])].filter((w): w is Way => w !== undefined);
@@ -551,13 +561,13 @@ const waysOf = (art: string): readonly Way[] => [fallOf(art), COMES[art], ...(ar
  * Regression (a player's look, 2026-12-24): only what lay whole was reckoned, and of a fight won by running into the
  * house, or by shooting it to pieces, its walls stood among the prizes.
  */
-export const isLeftBehind = (w: Way): boolean => w !== LAST && w.stands === undefined;
+const isLeftBehind = (w: Way): boolean => w !== LAST && w.stands === undefined;
 /**
  * How many times as quick as the land it goes by, for all of it to be off the page as she stands: it has `needs` px of her
  * way to go, and she goes `goes`. A long train is slow to gather speed, and at her hardest pull does not come past what
  * lies at the page's far end.
  */
-export const quickerBy = (needs: number, goes: number): number => (needs <= goes ? 1 : (1.03 * needs) / Math.max(1, goes));
+const quickerBy = (needs: number, goes: number): number => (needs <= goes ? 1 : (1.03 * needs) / Math.max(1, goes));
 
 /** The dark that comes up over the act's sky as its last boss lies: from when, and by when it is all there. */
 const DARK = { from: 620, by: 1400 } as const;
@@ -991,7 +1001,7 @@ function cutOut(art: PoseArt, way: Way, part: Part): Cut {
   const c = document.createElement("canvas");
   c.width = right - left;
   c.height = bottom - top;
-  const g = c.getContext("2d");
+  const g = c.getContext("2d", { willReadFrequently: true });
   if (g === null) return { ...at, texture: Texture.EMPTY };
   const trace = (shape: readonly number[]): void => {
     g.beginPath();
@@ -1005,7 +1015,9 @@ function cutOut(art: PoseArt, way: Way, part: Part): Cut {
   }
   g.drawImage(art.texture.source.resource as HTMLCanvasElement, at.x, at.y, c.width, c.height, 0, 0, c.width, c.height);
   g.restore();
-  const inks = (part.mended ?? []).map(({ ink }) => (typeof ink === "string" ? ink : new Color(g.getImageData(ink[0] * w - left, ink[1] * h - top, 1, 1).data).toHex()));
+  const colourOf = (ink: string | Place): string => (typeof ink === "string" ? ink : new Color(g.getImageData(ink[0] * w - left, ink[1] * h - top, 1, 1).data).toHex());
+  const inks = (part.mended ?? []).map(({ ink }) => colourOf(ink));
+  const line = colourOf(part.line ?? DRAW.line);
   g.globalCompositeOperation = "destination-out";
   for (const p of part.cut === undefined ? way.parts : []) {
     if (p.cut === undefined || (p.pose ?? way.pose) !== (part.pose ?? way.pose)) continue;
@@ -1015,10 +1027,10 @@ function cutOut(art: PoseArt, way: Way, part: Part): Cut {
   g.globalCompositeOperation = "destination-over";
   g.lineWidth = Math.max(2, 0.0042 * w);
   g.lineJoin = "round";
-  g.strokeStyle = DRAW.line;
-  for (const [i, { shape }] of (part.mended ?? []).entries()) {
+  g.strokeStyle = line;
+  for (const [i, { shape, bare }] of (part.mended ?? []).entries()) {
     trace(shape);
-    g.stroke();
+    if (bare !== true) g.stroke();
     g.fillStyle = inks[i]!;
     g.fill();
   }

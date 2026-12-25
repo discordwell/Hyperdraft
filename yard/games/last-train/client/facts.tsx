@@ -46,7 +46,7 @@ import { asItLands, isBet, townWork } from "./table.tsx";
  * its id (Strength is `grit`), and the train's words (Drag, a boarding, the hook, the Devil's reach, the Town's move),
  * each with its number where it has one.
  */
-export function heldChip(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number } {
+function heldChip(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number } {
   switch (p.part) {
     case "hit":
       return { glyph: (p.flags ?? []).some((f) => f.startsWith("car:")) ? "car-hit" : "hit", n: p.perHit, times: p.hits };
@@ -319,7 +319,7 @@ function holding(s: GameState, kind: string): { readonly at: GameState; readonly
  * from a hand of five, until a play leaves a choice open with cards still in the hand. Null when no card asks one (the
  * trunk's pack, 2026-12-14: each card is one act of the train module, which never pauses).
  */
-export function choiceAt(g: Game, s: GameState): GameState | null {
+function choiceAt(g: Game, s: GameState): GameState | null {
   if (fightOn(s) === null) return null;
   for (const kind of Object.keys(g.content.cards).sort()) {
     const held = holding(s, kind);
@@ -342,7 +342,7 @@ const pageTag = (g: Game, s: GameState): string => {
 };
 
 /** The run's first fight on its first turn: Buck's cards left by the switch, which opens it. */
-export function firstFight(g: Game, run: GameState): GameState {
+function firstFight(g: Game, run: GameState): GameState {
   const leave = legalActions(g, run).find((l) => l.action.t === "mech" && l.action.payload === `${TRAIN_ACTS.buck}:pass`);
   const at = leave === undefined ? run : (go(g, run, leave.action)?.s ?? run);
   if (fightOn(at) === null) throw new Error("the run does not open on a fight once Buck's cards are answered");

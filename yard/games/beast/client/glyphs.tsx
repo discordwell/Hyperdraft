@@ -130,6 +130,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // An antimemetic field: the palm a card is wiped out in, with the next one's price in it, black, and only a card's empty place while there is none.
   takes: { svg: solid("M6 1.6h10.4v13.2H6Z") + PALM, title: "Antimemetic field" },
   takesNone: { svg: line("M7 5.4V2.6h2.4M13 2.6h2.4v2.8M15.4 11v2.8H13M9.4 13.8H7V11", 1.7) + PALM, title: "Antimemetic field, open" },
+  // Beast Mode (2026-12-25): his own head, horns and teeth, for the last fight.
+  beastMode: { svg: inked("M4.4 9.2C2.6 7 2.4 4 3.4 1.8 5.4 3 7 4.4 8 6a9 9 0 0 1 8 0c1-1.6 2.6-3 4.6-4.2 1 2.2.8 5.2-1 7.4.9 1.6 1.4 3.4 1.2 5.2C20.4 19 16.8 22 12 22s-8.4-3-8.8-7.6c-.2-1.8.3-3.6 1.2-5.2Z", PALETTE.pink) + dot(8.6, 11.4, 1.5) + dot(15.4, 11.4, 1.5) + solid("M7 15.2h10l-1.6 3-1.7-1.6L12 18.4l-1.7-1.8-1.7 1.6Z"), title: "Beast Mode" },
   // The steps SCP-1471 still has to go: a card with two footprints on it, since each card he plays is one. As asked (2026-12-24): not the draw pile's sign.
   steps: { svg: line("M3 1.8h18v20.4H3Z", 1.8) + shoe(8.6, 14.8, -14) + shoe(15.6, 8.8, 14), title: "Steps to go" },
   // SCP-3199: an egg and one more, and an egg cracked through (2026-12-24).
@@ -182,8 +184,10 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   swing: { svg: inked("M3 5l6-2 6 2v6c0 5-2.6 8-6 10-3.4-2-6-5-6-10Z", PALETTE.tileLight, 1.6) + line("M9 11.6h11.4M16.8 7.6l4 4-4 4", 2.4), title: "Swings back on him" },
   // The scare's burst with an arrow going down: Fright coming off the thing.
   mend: { svg: inked(burst(8, 7.8, 4.2, -Math.PI / 2, 9.2, 10.4), PALETTE.pink, 1.4) + line("M18.6 5v14M15.2 15.6l3.4 3.4 3.4-3.4", 2.2), title: "Fright off" },
-  // One of the Doorman's keys, its bow up and its bit down.
-  key: { svg: inked(ellipse(12, 7, 4.6, 4.6), PALETTE.lemon, 1.8) + dot(12, 7, 1.7) + line("M12 11.8v9.4M12.4 16.2h3.8M12.4 20h4.8", 2.4), title: "Key" },
+  // One of the doors in the Doorman's coat, open, with light in it and out of it (2026-12-25, a ruling: no keys).
+  litDoor: { svg: inked("M7 2.6h10.4v18.8H7Z", PALETTE.lemon) + inked("M7 2.6L2.2 5v18L7 21.4Z", PALETTE.door, 1.4) + dot(3.8, 14, 0.9, PALETTE.steel) + line("M20 6.4l2-1.2M20.2 12h2.4M20 17.6l2 1.2", 1.6), title: "Open in his coat" },
+  // His cell, and an arrow out of it: he opens it from inside.
+  opensOwn: { svg: line("M3.4 3h9.4v5.4M3.4 3v18h9.4v-5.4M6.6 3v18M9.7 3v18", 2) + line("M11.6 12h9.6M17 7.8l4.2 4.2L17 16.2", 2.6), title: "Opens his cell from inside" },
   // Two links of a chain, the lower one open and swinging clear.
   chain: { svg: line("M9 2.6h6a2.6 2.6 0 0 1 2.6 2.6v3.4a2.6 2.6 0 0 1-2.6 2.6H9a2.6 2.6 0 0 1-2.6-2.6V5.2A2.6 2.6 0 0 1 9 2.6Z", 2.6) + line("M9.4 8.4L7 16.6a2.7 2.7 0 0 0 1.9 3.3l4 1.2a2.7 2.7 0 0 0 3.3-1.9l.5-1.7", 2.6), title: "One chain comes off" },
   lost: { svg: solid(FIST) + line("M3.4 3.4l17.2 17.2", 4.4, PALETTE.paper) + line("M3.4 3.4l17.2 17.2", 2.2), title: "Skips its move" },

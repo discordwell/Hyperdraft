@@ -53,8 +53,8 @@ describe("the receipt says what the case paid", () => {
 
 describe("the receipt keeps the optional step's pay", () => {
   // Regression (a player's log, 2026-12-22): The Pot's slip said +60, and +20 beside it for his dice, which were in the 60.
-  it("does not say again what went into the case's own pay (The Pot's dice)", () => {
-    const o = before("the_pot", true);
+  it("does not say again what went into the case's own pay (what is carried back in to Mrs. Toth)", () => {
+    const o = before("mrs_toths_furniture", true);
     expect(o.screen.view === "encounter" && o.screen.optional!.rewardParts.map((p) => p.part)).toEqual(["mech"]);
     expect(receiptOf(won(false), o, o)?.optional?.parts).toEqual([]);
   });

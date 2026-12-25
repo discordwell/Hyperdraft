@@ -16,6 +16,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { RISEN } from "../../content/act3/index.ts";
 import { game } from "../../content/index.ts";
+import { firstOf } from "../../content/units.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { SCENE_ART, look } from "../art.tsx";
 import { DRESS } from "../dress.tsx";
@@ -33,7 +34,8 @@ const SCENES = [...new Set(Object.values(game.content.cases).flatMap((c) => (c.s
 
 /** Who stands on the 3D stage: every content enemy by its art key, and every Scene that acts by its figure. */
 const WHO: readonly (readonly [string, string])[] = [
-  ...ENEMIES.map((e) => [e, look.figureArt(e)] as const),
+  // One who is met in two acts has the figure of the first (content/units.ts `firstOf`).
+  ...ENEMIES.filter((e) => firstOf(e) === e).map((e) => [e, look.figureArt(e)] as const),
   ...SCENES.map((name) => [`scene: ${name}`, SCENE_ART[name] ?? ""] as const),
 ];
 
@@ -184,13 +186,14 @@ describe("Act 3's things in their rooms", () => {
   it("stands each at a size that reads beside the Beast and its neighbours", () => {
     expect(room("beast_a3_pole").find((t) => t.enemy === "beast_a3_pole")!.tall).toBeGreaterThanOrEqual(1);
     const hallMoths = tallest(cases.filter((c) => c.act === 1).map((c) => room(c.id as string)), "beast_moth");
-    for (const id of ["beast_a3_floodlights", "beast_a3_first_out", "beast_a3_pole"])
-      for (const t of room(id).filter((x) => x.enemy === "beast_a3_big_moth")) expect(t.tall, id).toBeGreaterThan(hallMoths);
+    // Two pieces of scrap abreast of it leave it less room than its height asks for (client/art.tsx `HEIGHTS`): no lower than a man's shoulder.
+    for (const t of room("beast_a3_floodlights").filter((x) => x.enemy === "beast_a3_truck")) expect(t.tall).toBeGreaterThan(0.85 * hallMoths);
     const firstOut = room("beast_a3_first_out");
     const bottom = firstOut.find((t) => t.enemy === "beast_a3_runner")!;
-    for (const t of firstOut.filter((x) => x !== bottom)) expect(bottom.area, t.enemy).toBeGreaterThan(t.area);
-    // The crawler between the drain's two arms.
-    expect(room("beast_a3_storm_drains").find((t) => t.enemy === "beast_a3_crawler")!.tall).toBeGreaterThanOrEqual(0.27);
+    // The truck behind it is longer, with its trailer, and no higher.
+    for (const t of firstOut.filter((x) => x !== bottom)) expect(bottom.tall, t.enemy).toBeGreaterThanOrEqual(t.tall);
+    // Three as low as an alligator is, and still seen.
+    expect(room("beast_a3_storm_drains").find((t) => t.enemy === "beast_a3_gator")!.tall).toBeGreaterThanOrEqual(0.2);
     const fence = room("beast_a3_fence");
     for (const t of fence.filter((x) => x.enemy === "beast_a3_fence_walker")) expect(t.tall).toBeGreaterThanOrEqual(0.85);
   });

@@ -250,7 +250,7 @@ function withHard(plain: string, hard: string): string {
 function fightLines(id: string): readonly string[] {
   const its = caseLineOf(game, id as never), own = caseParts(id, game).flatMap((p) => p.lines);
   const key = its?.trick, [rule, hard] = key === undefined ? [undefined, undefined] : [spotSays(key, false)?.rule, spotSays(key, true)?.rule];
-  const said = own.flatMap((x) => (x.startsWith("On Hard: ") ? [] : [x === rule && hard !== undefined ? withHard(x, hard) : x]));
+  const said = own.flatMap((x) => (x.startsWith("On Hard: ") ? [] : [x === rule && hard ? withHard(x, hard) : x]));
   if (key !== undefined && rowOf(key)?.beside === true) said.push(`On Hard the next ones don't wait until nobody else is standing: they come as soon as only one still stands, and hit you for ${BESIDE2}. Block stops it.`);
   if (its === null || !keepsBonus(its.trick)) return said;
   if (its.bare === true) return [...said, "Bare floor. The place does nothing here."];

@@ -139,7 +139,12 @@ export function nextTurn(game: Game, state: GameState, plan: Plan, turn: number,
   play(es, plan, counter);
   // A line that stops at a draw, or that this sample stops, has its turn played to the end by the small search, and so has each turn before the last.
   for (let t = turn; t < turn + turns; t++) for (let i = 0; i < GOES_ON && es.enc.outcome === null && es.enc.turn === t; i++) if (!play(es, search(), counter)) break;
-  return es.enc.outcome === null ? search().value : evaluate(es, small.weights);
+  if (es.enc.outcome === null) return search().value;
+  // A fight lost sooner is worth less, a whole death for each turn it is looked at: with a death later priced by how far it
+  // falls short and one now at a death's bare price, the player that saw no way through the next turn ended this one with a
+  // hand that lived (2026-12-25, the Beast's last fight).
+  const sooner = es.enc.outcome === "loss" ? (turn + turns - es.enc.turn) / turns : 0;
+  return evaluate(es, small.weights) + small.weights.loss * sooner;
 }
 
 /** The lines of `result`, found on `sample`, that are worth playing on: at most `most`, the search's own best first. */

@@ -18,9 +18,10 @@ import { arrives, comesToMuch } from "./arrives.ts";
 import { barCounted, withFirst } from "./bar.ts";
 import { evenShare } from "./data.ts";
 import { numberWord } from "./say.ts";
+import { owesFor, paysFor, priceTag } from "./priced.ts";
 import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
-import type { ActMark, ActMarks, CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNet, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
+import type { ActMark, ActMarks, BarRead, CaseLine, Kind, Landing, LineCard, LineState, Priced, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNet, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
@@ -118,8 +119,9 @@ export function swingsHere(es: EncSim, s: LineState, landing: Landing | null): S
 export const spotBeside = (es: EncSim, s: LineState): boolean => isHard(es) && here(es, s)?.row.beside === true;
 /** So many come at once, as a sentence goes on: "the next steps in", "the next two step in". */
 export const stepIn = (n: number): string => (n === 1 ? "the next steps in" : `the next ${numberWord(n)} step in`);
-/** How whoever is next, `n` of them, comes in, where the place has its own way, or null for as the room is cleared. */
-export const spotComes = (es: EncSim, s: LineState, n: number): string | null => (spotBeside(es, s) ? `With only one of them left, or none, ${stepIn(n)} as your turn ends.` : (here(es, s)?.row.comes ?? null));
+/** How whoever is next, `n` of them, comes in, where the place has its own way, or null for as the room is cleared. `goesOn`: her turn goes on after the landing (Double Set), and one that clears the room lets them in there and then. */
+export const spotComes = (es: EncSim, s: LineState, n: number, goesOn: boolean): string | null =>
+  spotBeside(es, s) ? (goesOn ? `With none of them left ${stepIn(n)} at once, and with only one left as your turn ends.` : `With only one of them left, or none, ${stepIn(n)} as your turn ends.`) : (here(es, s)?.row.comes ?? null);
 /** Whether what he then does goes by his place among them. */
 export const spotByPlace = (es: EncSim, s: LineState): boolean => here(es, s)?.row.byPlace === true;
 
@@ -331,7 +333,10 @@ export const spotNumbers = (es: EncSim, s: LineState): boolean => openAt(es, s)?
 export function spotJoined(es: EncSim, s: LineState, hers: boolean): void {
   const at = openAt(es, s);
   at?.row.joined?.(at, hers);
+  if (hers) paysFor(es, s, here(es, s)?.row ?? null);
 }
+/** What a trick with these symbols would pay of the room's prices, laid now, or null. */
+export const spotOwes = (es: EncSim, s: LineState, put: BarRead): Priced | null => owesFor(es, s, here(es, s)?.row ?? null, put);
 
 /** The net the place holds over one kind of her tricks, or null. */
 export function spotNet(es: EncSim, s: LineState): SpotNet | null {
@@ -366,10 +371,10 @@ export function spotMultiplies(es: EncSim, s: LineState): { readonly n: number; 
   return m === null || m.n === 1 ? null : m;
 }
 
-/** What the place adds to the line's multiplier here. */
-export function spotAdds(es: EncSim, s: LineState): number {
+/** What the place adds to the line's multiplier here, or did before the last `ago` tricks of the line. */
+export function spotAdds(es: EncSim, s: LineState, ago = 0): number {
   const at = openAt(es, s);
-  return at?.row.adds?.(at) ?? 0;
+  return at?.row.adds?.(at, ago) ?? 0;
 }
 
 /** Whether nobody closes in on a ride from here, and whether he is out of a landing's reach. */
@@ -446,7 +451,7 @@ export const spotShows = (es: EncSim, s: LineState, uid: EnemyUid, picked: Actio
 };
 export const spotAttack = (es: EncSim, s: LineState, uid: EnemyUid, as: FoeAttack): SizedAttack | null => {
   const at = openAt(es, s), e = enemyByUid(es, uid);
-  const share = e === null || e.intent === null ? 1 : evenShare(es.game, es.enc.caseId, e.enemy, e.intent.action, es.run.difficulty);
+  const share = e === null || e.intent === null ? 1 : evenShare(es.game, es.enc.caseId, e.enemy, e.intent.action);
   const his = share === 1 ? as : { ...as, amount: Math.round(as.amount * share) };
   return at?.row.attack?.(at, uid as number, his) ?? (share === 1 ? null : his);
 };
@@ -542,20 +547,30 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     ...(open && row.net !== undefined ? { net: row.net(at) } : {}),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? []) : [],
-    sign: open ? row.sign(isHard(es), at) : { marks: still === null ? [] : row.sign(isHard(es), at).marks.filter((m) => m.does === "costs") },
+    sign: priced(row, isHard(es), at, open ? row.sign(isHard(es), at) : { marks: still === null ? [] : row.sign(isHard(es), at).marks.filter((m) => m.does === "costs") }),
   };
 }
+
+/** A sign with the room's price tag on it, where it has one. */
+function priced(row: SpotRow, hard: boolean, at: SpotAt | null, sign: SpotFigure): SpotFigure {
+  const tag = priceTag(row, hard, at);
+  return tag === undefined ? sign : { ...sign, priced: tag };
+}
+/** Sentences one after another; a row can leave one out. */
+const together = (...says: readonly string[]): string => says.filter((x) => x !== "").join(" ");
 
 /** A place's small sign as its fight opens: on the map's stop and in the wiki. */
 export function spotSign(key: string, hard: boolean): { readonly thing: string; readonly figure: SpotFigure; readonly pays: readonly SpotPay[] } | null {
   const row = rowOf(key);
-  return row === null ? null : { thing: row.thing, figure: row.sign(hard, null), pays: row.pays };
+  return row === null ? null : { thing: row.thing, figure: priced(row, hard, null, row.sign(hard, null)), pays: row.pays };
 }
 
-/** A row's words and what it pays, at a difficulty: for the map and the wiki, where nobody is in the fight yet. */
-export function spotSays(key: string, hard: boolean): { readonly says: string; readonly ahead: string; readonly rule: string; readonly pays: string } | null {
+/** A row's words and what it pays, at a difficulty: for the map and the wiki, where nobody is in the fight yet. `rule` is the row's own, "" where it has none; `tag` is all its price tag says. */
+export function spotSays(key: string, hard: boolean): { readonly says: string; readonly ahead: string; readonly rule: string; readonly tag: string | null; readonly pays: string } | null {
   const row = rowOf(key);
-  return row === null ? null : { says: said(row.says, hard), ahead: said(row.ahead ?? row.says, hard), rule: said(row.rule, hard), pays: payWords(row.pays, row.either) };
+  if (row === null) return null;
+  const tag = priceTag(row, hard, null), rule = tag?.rule ?? "";
+  return { says: together(said(row.says, hard), rule), ahead: together(said(row.ahead ?? row.says, hard), rule), rule: said(row.rule, hard), tag: tag === undefined ? null : `${tag.rule} ${tag.says}`, pays: payWords(row.pays, row.either) };
 }
 
 /** What the trick has paid the run, and how much of its pay the turns so far are worth, in coin: the test player's. */

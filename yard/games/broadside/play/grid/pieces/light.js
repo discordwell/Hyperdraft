@@ -24,7 +24,7 @@ export class Light extends T.Group {
       void main(){ int kind = int(vB.x + 0.5); float a = 0.0, r = length(v), f; // vB: kind, thickness in the world, half length, half width
         if(kind < 2){ float R = r*vB.z, w = vB.y; f = fwidth(R); float d = abs(R - (vB.z - w*2.0)); a = 1.0 - smoothstep(w - f, w + f, d); a += 0.16*(1.0 - smoothstep(0.0, w*5.0, d)); if(kind == 1){ float g = abs(fract(atan(v.y, v.x)*8.0/6.28318 + uTime*0.04) - 0.5); a *= smoothstep(0.17, 0.19, g); } }
         else if(kind == 2){ float x = (v.x*0.5 + 0.5)*vB.z*2.0, y = abs(v.y)*vB.w, p = vB.w*2.6, s = fract((x + y - uTime*vB.w*2.0)/p); f = fwidth(x)/p; a = (1.0 - smoothstep(0.24 - f, 0.24 + f, abs(s - 0.5)))*(1.0 - smoothstep(vB.w*0.92, vB.w, y))*smoothstep(0.0, vB.w, x)*smoothstep(0.0, vB.w, vB.z*2.0 - x); }
-        else a = (1.0 - r)*step(r, 1.0);
+        else a = pow(max(0.0, 1.0 - r), 1.8);
         a = clamp(a*vC.a, 0.0, 1.0); if(a < 0.004) discard; gl_FragColor = vec4(vC.rgb*a, a*0.35); }`, -5)
     this.bits = many(shape('bit', (g) => g.prism([[0.5, -0.3], [0.35, 0.4], [-0.45, 0.32], [-0.5, -0.4]], -0.12, 0.12, { bev: 0.05, both: true })), bits); this.maxBits = bits; this.bits.castShadow = false; this.nb = 0; this.add(this.marks, this.bits, this.streaks, this.glows); this.M = new T.Matrix4(); this.Q = new T.Quaternion(); this.E = new T.Euler()
   }
@@ -36,6 +36,7 @@ export class Light extends T.Group {
   ring(p, r, w, color, k = 1, dashed = false) { if (k <= 0.003) return; const c = col(color); this.marks.put([p.x, p.z, r, r], [0, dashed ? DASHED : RING, w, 0], [c.r, c.g, c.b, k]) }
   /** marks that run from a to b along the board: where something will go */
   path(a, b, w, color, k = 1) { const c = col(color), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); this.marks.put([(a.x + b.x) / 2, (a.z + b.z) / 2, l / 2, w], [Math.atan2(dz, dx), PATH, 0, 0], [c.r, c.g, c.b, k]) }
+  /** a soft light on the ground */
   disc(p, r, color, k = 1) { const c = col(color); this.marks.put([p.x, p.z, r, r], [0, DISC, 0, 0], [c.r, c.g, c.b, k]) }
   /** a torn plate of hull, turning */
   bit(p, e, s) { if (this.nb >= this.maxBits) return; this.M.compose(p, this.Q.setFromEuler(this.E.set(e, e * 1.7, e * 0.6)), V.set(s, s, s)); this.bits.setMatrixAt(this.nb++, this.M) }

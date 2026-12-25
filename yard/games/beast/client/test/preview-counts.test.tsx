@@ -28,6 +28,7 @@ import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { CRISP } from "../../mechanics/cage/tuning.ts";
 import type { CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
+import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { CageCounts } from "../cage.tsx";
 import { counted, engine } from "../engine.tsx";
 import { facts } from "../facts.tsx";
@@ -38,7 +39,7 @@ import { HERO, VALUE, barsDrawn, plateMarks, thingFigure } from "../shape.tsx";
 /** A fight of the moths' room with ten of one card at one face, his trophies held: its first hand is that card. */
 function fightOf(k: KindKey, upgraded: boolean, relics: readonly string[] = []): BeastState {
   const deck = Array.from({ length: 10 }, () => ({ card: kindId(k), upgraded }));
-  return encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: relics.map((r) => trophyId(r as never)), flags: [], hp: game.content.economy.maxHp }, 1) as BeastState;
+  return encounterState(asItWas(game), { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: relics.map((r) => trophyId(r as never)), flags: [], hp: game.content.economy.maxHp }, 1) as BeastState;
 }
 
 /** What the page shows of a state, read once: this file asks each state several things, and changes none it has asked (2026-12-23). */
@@ -168,7 +169,7 @@ describe("a turn under a deal (2026-12-22)", () => {
     let ends = 0;
     for (const room of ["moths", "guards", "chairs"] as const) {
       const deck = Array.from({ length: 12 }, (_, i) => ({ card: kindId(kinds[i % kinds.length]!), upgraded: false }));
-      let s = encounterState(dealt, { caseId: fightId(room), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 3) as BeastState;
+      let s = encounterState(asItWas(dealt), { caseId: fightId(room), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 3) as BeastState;
       expect(s.run.tuning).toBe(deal.tuning);
       for (let turn = 0; turn < 3 && s.screen.screen === "encounter"; turn++) {
         // Each card of the hand in turn while one may be played, its preview held at every step.
@@ -192,7 +193,7 @@ describe("a turn under a deal (2026-12-22)", () => {
     const deal = dealsOf(game).find((d) => d.id === "one-more-crisp")!;
     const dealt = gameForRun(game, { tuning: deal.tuning });
     const deck = [...Array.from({ length: 6 }, () => ({ card: kindId("put_up_bars"), upgraded: false })), { card: game.content.hardJunk, upgraded: false }];
-    const s = encounterState(dealt, { caseId: fightId("moths"), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 3) as BeastState;
+    const s = encounterState(asItWas(dealt), { caseId: fightId("moths"), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 3) as BeastState;
     if (s.screen.screen !== "encounter") throw new Error("no fight");
     const caged = s.screen.enc.enemies[0]!;
     caged.hp = 0;
@@ -217,7 +218,7 @@ describe("a turn under a deal (2026-12-22)", () => {
     const deal = dealsOf(game).find((d) => d.id === "a-cell-for-two")!;
     const dealt = gameForRun(game, { tuning: deal.tuning });
     const deck = Array.from({ length: 8 }, () => ({ card: kindId("surprise"), upgraded: false }));
-    const s = encounterState(dealt, { caseId: fightId("moths"), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 3) as BeastState;
+    const s = encounterState(asItWas(dealt), { caseId: fightId("moths"), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 3) as BeastState;
     if (s.screen.screen !== "encounter") throw new Error("no fight");
     const [caged, near, last] = s.screen.enc.enemies;
     caged!.hp = 0;

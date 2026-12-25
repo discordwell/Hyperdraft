@@ -32,11 +32,10 @@ describe("rule 110: the board says what Rest heals", () => {
     expect(r.state.run.hp).toBe(hp + view.restHeals);
   });
 
-  it("is 30% of max HP rounded down when that much is missing, and only what is missing near full", () => {
-    expect((observe(noir, board(20)).screen as BoardView).restHeals).toBe(21);
-    expect((observe(noir, board(60)).screen as BoardView).restHeals).toBe(10);
-    expect((observe(noir, board(70)).screen as BoardView).restHeals).toBe(0);
-    expect((observe(noir, board(10, 83)).screen as BoardView).restHeals).toBe(24);
+  it("is the economy's share of max HP rounded down when that much is missing, and only what is missing near full", () => {
+    const share = (maxHp: number) => Math.floor((maxHp * noir.content.economy.restHeal) / 10_000);
+    const heals = (hp: number, maxHp?: number) => (observe(noir, board(hp, maxHp)).screen as BoardView).restHeals;
+    expect([heals(20), heals(10, 83), heals(60), heals(70)]).toEqual([share(70), share(83), 10, 0]);
   });
 
   // Head Start's price is the heal after a case, and nobody has that from Act 2 on (level.md, Between the fights, 2026-12-25).
@@ -51,6 +50,7 @@ describe("rule 110: the board says what Rest heals", () => {
   });
 
   it("is said on the text game's board while a day off is left", () => {
-    expect(renderObservation(observe(noir, board(40)))).toContain("Rest would heal 21 HP (rule 110).");
+    const obs = observe(noir, board(20));
+    expect(renderObservation(obs)).toContain(`Rest would heal ${(obs.screen as BoardView).restHeals} HP (rule 110).`);
   });
 });

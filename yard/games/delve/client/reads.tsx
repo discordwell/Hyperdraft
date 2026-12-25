@@ -71,7 +71,7 @@ function isA(kind: Kind, data: CourseCardData | null, inHand: boolean): boolean 
 }
 
 /** The cards the card `uid` reads or changes as the row lies: those it names, wherever they are, and those its words reach from where it lies. */
-export function cardsRead(o: DelveObs, uid: number): readonly number[] {
+function cardsRead(o: DelveObs, uid: number): readonly number[] {
   const { course, widths } = o.turn ?? {}, game = playedGame(o.inner);
   if (course === undefined || widths === undefined) return [];
   const deck = new Map(o.inner.run.deck.map((c) => [c.uid as unknown as number, c.card as string]));

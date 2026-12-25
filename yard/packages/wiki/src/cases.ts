@@ -264,6 +264,8 @@ export function describeWaves(game: Game, c: CaseDef, nextLot: WikiOwn["nextLot"
     // Only a game with a second way to finish a fight brings an elite's or boss's last wave again (engine/waves.ts checkCleared).
     const last = i !== all.length - 1 && i !== c.waves.length - 1 ? "" : i !== all.length - 1 ? " It is the last wave on Regular." : c.tier === "normal" || !game.rules.mechanics.defining.secondWay ? (waits ? ` The ${wordsOf(game).fight} is ${passed} once the room is clear and nobody is left to come (rule 181).` : ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is ${passed} (rule 181).`) : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times${stronger} (rule 182).`;
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
+    // One of Hard's own who is there from the start is no wave: nothing brings it in (run/difficulty.ts `onDifficulty`).
+    if (hard && w.hardFromTheStart === true) return `On Hard, ${who} ${n === 1 ? "is" : "are"} in the room from the start too${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.`;
     // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
     const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
     // What one of them does as he comes, on Hard (core `EnemySlot.hardOnIn`): the first who is there to do it.
@@ -307,7 +309,7 @@ export function foesOf(game: Game, c: CaseDef, sized?: WikiOwn["health"]): reado
   const when = (w: CaseDef["waves"][number], onHard = false): string => {
     const { turn, hardFromTheStart, hardTurn } = w;
     const at = `${turn === null ? "once the room is clear" : `on turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`}${hardFromTheStart === true ? "; on Hard from the start" : hardTurn === undefined ? "" : `; on Hard on turn ${turnOnHard(game, hardTurn, w)}`}`;
-    return onHard ? `On Hard, ${at}` : capitalize(at);
+    return onHard ? `On Hard, ${hardFromTheStart === true ? "from the start" : at}` : capitalize(at);
   };
   const slots = caseSlots(c);
   const called = [...enemiesOfCase(game.content, c)].filter((id) => enemies[id] !== undefined && !slots.some((s) => s.enemy === id));
@@ -436,9 +438,17 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const f = flag === undefined ? undefined : game.content.flags[flag];
   if (f !== undefined) out.push(`If you go past its stop and take another on the same row: ${noDot(f.meaning)}.`);
   if (act?.firstRun === c.id) out.push(`The first ${wordsOf(game).fight} of a player's very first run, and of no later one.`);
+  // One that another leads on to (core `CaseDef.leadsOn`): once he says that he goes on, at the run's last dealt fight, else at once.
+  const [asked, atOnce] = [true, false].map((x) => [...new Set(Object.values(game.content.cases).filter((b) => b.leadsOn === c.id && isDealtBoss(game, b) === x).map((b) => b.name))]) as [string[], string[]];
+  const won = `once you have ${wordsOf(game).passed}`;
+  if (asked.length > 0) out.push(`No stop holds it: it begins ${won} ${orList(asked)}, if you go on.`);
+  if (atOnce.length > 0) out.push(`No stop holds it: it begins at once, ${won} ${orList(atOnce)}.`);
   if (out.length === 0) out.push("No stop on any act's map deals it, so a run never meets it.");
   return out;
 }
+
+/** Whether a case is one an act ends on, as the plan deals it. */
+const isDealtBoss = (game: Game, c: CaseDef): boolean => game.content.acts.some((a) => drawnBossesOf(a).some((b) => casesOfBoss(b).includes(c.id)));
 
 /** Every way to reach a case: its leads (and which closed case brings a follow-up), a cold open, a late case, a boss slot. */
 function reachedBy(game: Game, c: CaseDef): string[] {
@@ -717,8 +727,10 @@ export function flagFacts(game: Game, own?: Pick<WikiOwn, "enemyParts">): FlagFa
 export function paysText(game: Game, c: CaseDef): string {
   const eco = game.content.economy;
   const lastAct = Math.max(...game.content.acts.map((a) => a.act));
-  // The run's last fight, in the game's words for winning one (the first game closes a case).
-  if (c.tier === "boss" && c.act === lastAct) return wordsOf(game).pass === "close" ? "Nothing: closing it wins the run (rule 102)" : `Nothing: it is the run's last ${wordsOf(game).fight}, and winning it wins the run (rule 102)`;
+  // The run's last fight, in the game's words for winning one (the first game closes a case); and one that leads on to another.
+  const next = c.leadsOn === undefined ? undefined : game.content.cases[c.leadsOn]?.name;
+  if (next !== undefined && !isDealtBoss(game, c)) return `Nothing: ${next} begins at once`;
+  if (c.tier === "boss" && c.act === lastAct) return `${wordsOf(game).pass === "close" ? "Nothing: closing it wins the run" : `Nothing: it is the run's last ${wordsOf(game).fight}, and winning it wins the run`}${next === undefined ? "" : `, unless you go on to ${next}`} (rule 102)`;
   const pct = (bps: number) => `${bps / 100}%`;
   const w = wordsOf(game);
   // The hero's health and the money by the game's words for them (a foe's health word is not the hero's).

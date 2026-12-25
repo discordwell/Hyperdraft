@@ -3,9 +3,9 @@
 
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RngKey, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
 import { caseSlots, fact, rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
-import { SPIDERS } from "../../content/act3/script.ts";
+import { LIMBS } from "../../content/act3/script.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
-import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
+import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey, WholeGate } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, GATE_WAYS, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
@@ -41,7 +41,7 @@ export function readThing(raw: Json | undefined): ThingData | string {
   if (raw["field"] !== undefined && (!isCount(raw["field"]) || (raw["field"] as number) < 1)) return "has a field of something other than a whole number of 1 or more";
   if (raw["fieldBlock"] !== undefined && (raw["field"] === undefined || !isCount(raw["fieldBlock"]) || (raw["fieldBlock"] as number) < 1)) return "gives Block for its field's cards with no field, or by something other than a whole number of 1 or more";
   if (raw["allOne"] !== undefined && (!isCount(raw["allOne"]) || (raw["allOne"] as number) < 1)) return "is one with what it lets in by something other than a whole number of 1 or more";
-  if (raw["ring"] !== undefined && (!isCount(raw["ring"]) || (raw["ring"] as number) < 1)) return "has keys that make its hits harder by something other than a whole number of 1 or more";
+  if (raw["ring"] !== undefined && (!isCount(raw["ring"]) || (raw["ring"] as number) < 1)) return "has doors in its coat that make its hits harder by something other than a whole number of 1 or more";
   if (raw["bag"] !== undefined && !isCount(raw["bag"])) return "checks his bag with a free share that is no whole number";
   if (raw["wanes"] !== undefined && raw["wanes"] !== true) return "says wanes with something other than true";
   const counts = raw["counts"] as number | undefined;
@@ -137,25 +137,38 @@ function readOneHand(raw: Json): OneHand | string {
   return raw as unknown as OneHand;
 }
 
-/** The keys of the front gate's chain (types.ts `GateData`; A4 r3, the act-three author): each an id, as a string. */
-const GATE_KEYS = ["risen", "door", "part", "terminal", "portal", "spider", "won", "kept"] as const;
+/** What each of the run's last fights names (types.ts `GateData`): ids, as strings, and counts of 1 or more. */
+const GATE_IDS = { doorman: ["risen", "out"], part: ["part"], whole: ["terminal", "portal", "limb", "won", "kept"] } as const;
+const WHOLE_COUNTS = ["takes", "block"] as const;
 
-/** A case's front gate chain (types.ts `GateData`), or why it does not parse: each of its keys an id, `comes` a way the gate knows, `blow` a count, `nerves` five counts for each difficulty, and nothing else. */
+/** The nerve of each limb that comes, a count of 1 or more for each on both difficulties, or null. */
+function readNerves(raw: Json | undefined): WholeGate["nerves"] | null {
+  const of = raw !== undefined && isObj(raw) ? raw : {};
+  const [regular, hard] = (["regular", "hard"] as const).map((on) => of[on]).filter((xs): xs is number[] => Array.isArray(xs) && xs.length === LIMBS && xs.every((n) => isCount(n) && n > 0));
+  return regular === undefined || hard === undefined || Object.keys(of).length !== 2 ? null : { regular, hard };
+}
+
+/** Which of the last fights a case is and what it brings in (types.ts `GateData`), or why it does not parse. */
 function readGate(raw: Json): GateData | string {
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, [...GATE_KEYS, "comes", "with", "blow", "nerves"]);
+  const fight = (["doorman", "part", "whole"] as const).find((f) => f === raw["fight"]);
+  if (fight === undefined) return "is none of the last fights (doorman, part, whole)";
+  const ids: readonly string[] = GATE_IDS[fight];
+  const bad = extra(raw, ["fight", ...ids, ...(fight === "doorman" ? ["comes", "with", "blow"] : fight === "whole" ? ["nerves", ...WHOLE_COUNTS] : [])]);
   if (bad !== null) return bad;
-  const comes = GATE_WAYS.find((w) => w === raw["comes"]);
-  if (comes === undefined) return `says no way he comes (${GATE_WAYS.join(", ")})`;
-  const missing = GATE_KEYS.find((k) => typeof raw[k] !== "string" || raw[k] === "");
+  const missing = ids.find((k) => typeof raw[k] !== "string" || raw[k] === "");
   if (missing !== undefined) return `names no ${missing}`;
-  if (raw["with"] !== undefined && (typeof raw["with"] !== "string" || raw["with"] === "")) return "has him come back with nobody it names";
-  const blow = raw["blow"];
-  if (blow !== undefined && !isCount(blow)) return "has his second form hit harder on Hard by no whole number";
-  const of = isObj(raw["nerves"]) ? raw["nerves"] : {};
-  const nerves = (["regular", "hard"] as const).map((on) => of[on]).filter((xs): xs is number[] => Array.isArray(xs) && xs.length === SPIDERS && xs.every((n) => isCount(n) && n > 0));
-  if (nerves.length !== 2 || Object.keys(of).length !== 2) return `has no nerve for each of its ${SPIDERS} spiders, on Regular and on Hard`;
-  return { comes, nerves: { regular: nerves[0]!, hard: nerves[1]! }, ...(raw["with"] === undefined ? {} : { with: raw["with"] as string }), ...(blow === undefined ? {} : { blow }), ...(Object.fromEntries(GATE_KEYS.map((k) => [k, raw[k] as string])) as Omit<GateData, "comes" | "blow" | "nerves">) };
+  if (fight === "doorman") {
+    if (!GATE_WAYS.some((w) => w === raw["comes"])) return `says no way he comes (${GATE_WAYS.join(", ")})`;
+    if (raw["with"] !== undefined && (typeof raw["with"] !== "string" || raw["with"] === "")) return "has him come back with nobody it names";
+    if (raw["blow"] !== undefined && !isCount(raw["blow"])) return "has his second form hit harder on Hard by no whole number";
+  }
+  if (fight === "whole") {
+    if (readNerves(raw["nerves"]) === null) return `has no nerve for each of its ${LIMBS} limbs, on Regular and on Hard`;
+    const count = WHOLE_COUNTS.find((k) => !isCount(raw[k]) || (raw[k] as number) < 1);
+    if (count !== undefined) return `has a field whose ${count} is no whole number of 1 or more`;
+  }
+  return raw as unknown as GateData;
 }
 
 /** A case's optional step (types.ts `CageStep`), or why it does not parse: a name, what to do, a judge the cage knows and a pay. */
@@ -219,10 +232,16 @@ export function caseDataOf(game: Game, caseId: CaseId | string): CaseData {
   return (c === undefined ? null : parseCase(c.mech?.[CAGE])) ?? NO_CASE;
 }
 
-/** How much harder each key on the Doorman's ring makes his hits than the key before (types.ts `ThingData.ring`), in a room where he has one; 0 in any other. */
+/** How much harder each door in the Doorman's coat makes his hits than the one before (types.ts `ThingData.ring`), in a room where he has one; 0 in any other. */
 export function keyStepIn(game: Game, caseId: CaseId | string): number {
-  const risen = caseDataOf(game, caseId).gate?.risen;
+  const risen = risenIn(game, caseId);
   return risen === undefined ? 0 : (thingDataOf(game, risen)?.ring ?? 0);
+}
+
+/** The Doorman's second form in this fight, or undefined in one that is not his. */
+export function risenIn(game: Game, caseId: CaseId | string): string | undefined {
+  const { gate } = caseDataOf(game, caseId);
+  return gate?.fight === "doorman" ? gate.risen : undefined;
 }
 
 /** The cage's operations on a face, in order, each with its word and its `n` (a number: the cage's cards never read a core count). */
@@ -439,18 +458,24 @@ export function cageCheck(game: Game): readonly MechFault[] {
     for (const e of data.plain ?? []) if (!room.includes(e)) fault("case", `${path}.plain`, `${c.name} says ${e} asks nothing in it, and no ${e} is in its room`);
     for (const e of data.slips ?? []) if (!room.includes(e)) fault("case", `${path}.slips`, `${c.name} says ${e} slips a door in it, and no ${e} is in its room`);
     for (const e of data.calls ?? []) if (enemies[e] === undefined) fault("case", `${path}.calls`, `${c.name}'s boss calls ${e}, a thing the game does not have`);
-    // A4 r3 (the act-three author): the front gate's chain names things the game has, its door, terminal and portal
-    // standing aside (the cage never reads them), and flags the game has.
+    // A4 r3 (the act-three author): the last fights name things the game has, the terminal and the portal standing
+    // aside (the cage never reads them), and flags the game has; and all but the last lead on to the next.
     const gate = data.gate;
     if (gate !== undefined) {
-      for (const k of ["risen", "with", "door", "part", "terminal", "portal", "spider"] as const) {
-        if (gate[k] === undefined) continue;
-        const e = enemies[gate[k]!];
-        if (e === undefined) fault("case", `${path}.gate.${k}`, `${c.name}'s front gate names ${gate[k]} as its ${k}, a thing the game does not have`);
-        else if ((k === "door" || k === "terminal" || k === "portal") !== (readThingAside(e) === true)) fault("case", `${path}.gate.${k}`, `${c.name}'s ${k}, ${e.name}, ${k === "door" || k === "terminal" || k === "portal" ? "must stand aside" : "stands aside, and is a thing of the fight"}`);
-      }
+      const names = gate as unknown as Readonly<Record<string, string | undefined>>;
       const flags = game.content.flags as Readonly<Record<string, unknown>>;
-      for (const k of ["won", "kept"] as const) if (flags[gate[k]] === undefined) fault("case", `${path}.gate.${k}`, `${c.name}'s front gate sets ${gate[k]}, a flag the game does not have`);
+      for (const k of [...GATE_IDS[gate.fight], "with"]) {
+        const id = names[k];
+        if (id === undefined) continue;
+        if (k === "won" || k === "kept" || k === "out") {
+          if (flags[id] === undefined) fault("case", `${path}.gate.${k}`, `${c.name} sets ${id}, a flag the game does not have`);
+          continue;
+        }
+        const e = enemies[id], aside = k === "terminal" || k === "portal";
+        if (e === undefined) fault("case", `${path}.gate.${k}`, `${c.name} names ${id} as its ${k}, a thing the game does not have`);
+        else if (aside !== (readThingAside(e) === true)) fault("case", `${path}.gate.${k}`, `${c.name}'s ${k}, ${e.name}, ${aside ? "must stand aside" : "stands aside, and is a thing of the fight"}`);
+      }
+      if ((gate.fight === "whole") !== (c.leadsOn === undefined)) fault("case", `cases.${id}.leadsOn`, `${c.name} is ${gate.fight === "whole" ? "the last of the last fights, and leads on to another" : "not the last of the last fights, and leads on to none"}`);
     }
     // A4 r1 (the fixer): a step its room can meet, and only as a harder way to win it or a choice of two (LN325).
     const step = data.step;

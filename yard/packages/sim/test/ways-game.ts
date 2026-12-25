@@ -5,7 +5,7 @@
 // card is.
 
 import type { ActionCardDef, CardDef, CardFace, CardUid, CaseDef, Content, EncSim, EnemyDef, EnemyUid, Game, GameState, Mechanic, Op, PlayWay } from "@yard/core";
-import { actionId, addBlock, beginScry, cardId, caseId, dealHit, enemyId, indexById, stepKey } from "@yard/core";
+import { actionId, addBlock, beginPick, beginScry, cardId, caseId, dealHit, enemyId, indexById, stepKey } from "@yard/core";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
 import { encounterState } from "../src/index.ts";
 
@@ -30,6 +30,7 @@ export const GUARD = id("guard");
 export const LOOK = id("look");
 export const PEEK = id("peek");
 export const PICK = id("pick");
+export const FIND = id("find");
 
 const op = (ev: string, n: number, aimed = false): Op => ({ op: "mech", id: ID, ev, n, ...(aimed ? { target: { sel: "chosen" } } : {}) });
 const face = (cost: number, ...effect: Op[]): CardFace => ({ cost, keywords: [], effect });
@@ -43,6 +44,7 @@ const CARDS: CardDef[] = [
   card(LOOK, "Look", "skill", "common", face(0, { op: "draw", n: 1 }), face(0, { op: "draw", n: 2 })),
   card(PEEK, "Swing and Look", "attack", "common", face(1, op("swing", 3, true), { op: "draw", n: 1 }), face(1, op("swing", 5, true), { op: "draw", n: 1 })),
   card(PICK, "Pick", "skill", "common", face(0, op("pick", 3), { op: "draw", n: 1 }), face(0, op("pick", 4), { op: "draw", n: 1 })),
+  card(FIND, "Find", "skill", "common", face(0, op("find", 1)), face(0, op("find", 2))),
   { type: "junk", id: id("junk"), name: "Slag", rarity: "special", leaves: "never" },
 ];
 
@@ -120,6 +122,18 @@ export function smithy(o: SmithyOptions = {}): Mechanic<Smithy> {
         else hit(es, h.card as CardUid, Number(/e(\d+)$/.exec(payload)![1]) as EnemyUid, 2);
       },
     },
+    // A Find takes cards out of the discard pile into the hand; the test players take the one that went there last.
+    picks: {
+      first: () => null,
+      list: (es, _s, { n, taken }) => es.enc.piles.discard.toSorted((x, y) => x - y).map((card) => ({ card, why: taken < n ? null : "enough" })),
+      take: (es, _s, _ask, card) => {
+        const { piles } = es.enc;
+        piles.discard = piles.discard.filter((uid) => uid !== card);
+        piles.hand.push({ uid: card, paired: false });
+      },
+      words: () => ({ title: "Find", pick: "take", back: "go back", done: "done" }),
+      pick: (es) => es.enc.piles.discard.at(-1) ?? null,
+    },
     cardOp: {
       apply: (es, s, ev, n, at) => {
         const how = at.how ?? "";
@@ -131,11 +145,15 @@ export function smithy(o: SmithyOptions = {}): Mechanic<Smithy> {
           beginScry(es, n, 1);
           return;
         }
+        if (ev === "find") {
+          beginPick(es, { id: ID, ev }, n);
+          return;
+        }
         const heat = how === "hot" ? s.heat : 0;
         if (how === "hot") s.heat = 0;
         if (at.target !== null) hit(es, at.card, at.target, n + HOT * heat);
       },
-      text: (ev) => (ev === "call" ? "call a helper" : ev === "pick" ? "look at some cards and take one" : "swing"),
+      text: (ev) => (ev === "call" ? "call a helper" : ev === "pick" ? "look at some cards and take one" : ev === "find" ? "take a card out of the discard pile" : "swing"),
     },
     value: (es, s) => (es.enc.outcome === "victory" ? 0 : 2 * s.helpers.length + 0.5 * s.heat),
     wonValue: () => 0,

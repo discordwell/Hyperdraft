@@ -13,18 +13,23 @@ smaller than in the device's face they took the place of); a line's height, its 
 wide again in the loud one and a fifth in the plain (as asked, 2026-12-24); in the loud one the
 figures, wider than its letters by the room in their middles alone, their strokes as they were, all ten of one width, so a
 number is read at a glance, does not jump as it counts, and a nought is no O; its plus, minus, equals and cross, as large as a figure;
-and in all of them ≡ ✕ ● ✻ ⌘, which neither family has. Again only when a sign is wanted that signs.txt has not
-(client/test/letters.test.ts names it):
+and in all of them ≡ ✕ ● ✻ ⌘, which neither family has, and █, the black box of a name that is struck out (`struck_out`).
+Again only when a sign is wanted that signs.txt has not (client/test/letters.test.ts names it):
 
     python3 -m venv <folder> && <folder>/bin/pip install fonttools==4.55.3 brotli==1.1.0
     <folder>/bin/python -I cut.py <a copy of github.com/google/fonts at ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9>
+
+For a change to the black box alone no copy is wanted: `cut.py box` draws it anew in the files as they stand.
 """
 import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
+from fontTools.colorLib.builder import buildCOLR, buildCPAL
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -32,7 +37,8 @@ from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
 
 HERE = Path(__file__).resolve().parent
-SIGNS = sorted({ord(c) for c in (HERE / "signs.txt").read_text(encoding="utf-8") if c != "\n"} | set(range(0x20, 0x7F)))
+BOX = "█"
+SIGNS = sorted({ord(c) for c in (HERE / "signs.txt").read_text(encoding="utf-8") if c not in ("\n", BOX)} | set(range(0x20, 0x7F)))
 FIGURES = "0123456789"
 
 
@@ -156,6 +162,49 @@ def drawn(font, thick, sums):
     sign("\u2060", lambda p: None, 0)
 
 
+def struck_out(font):
+    """The black box over a name that nobody may read (content/her-name.ts): as high as a capital, black whatever the ink of the
+    line, with a hairline of light round it for a dark ground. Five in a row are one box, five letters long; one by itself is a
+    piece of it, open at both ends."""
+    names, cap, em = font.getBestCmap(), box(font, "H")[3], font["head"].unitsPerEm
+    each, thin, over, five = font["hmtx"][names[ord("o")]][0], round(em * 0.034), round(em * 0.012), "beastStruckOut"
+
+    def draw(name, wide, *boxes):
+        pen = TTGlyphPen(None)
+        for left, foot, right, head in boxes:
+            poly(pen, [(left, foot), (right, foot), (right, head), (left, head)])
+        if name not in font.getGlyphOrder():
+            font.setGlyphOrder([*font.getGlyphOrder(), name])
+        font["glyf"][name] = glyph = pen.glyph()
+        glyph.recalcBounds(font["glyf"])
+        font["hmtx"][name] = (wide, glyph.xMin)
+
+    layers = {}
+    # Alone it reaches a little into its neighbours, so that letters set apart leave no slit.
+    for name, n, left, right in (("beast2588", 1, -thin, each + thin), (five, 5, 2 * thin, 5 * each - 2 * thin)):
+        foot, head, end = -over, cap + over, thin if n == 5 else 0
+        draw(name, n * each, (left - end, foot - thin, right + end, head + thin))
+        draw(f"{name}.light", n * each, (left - end, foot - thin, right + end, head + thin))
+        draw(f"{name}.black", n * each, (left, foot, right, head))
+        layers[name] = [(f"{name}.light", 0), (f"{name}.black", 1)]
+    for table in font["cmap"].tables:
+        if table.isUnicode():
+            table.cmap[ord(BOX)] = "beast2588"
+    font["COLR"] = buildCOLR(layers, version=0, glyphMap=font.getReverseGlyphMap())
+    font["CPAL"] = buildCPAL([[(0.86, 0.94, 0.95, 1.0), (0.0, 0.0, 0.0, 1.0)]])
+    # `ccmp`, which a browser keeps where letters stand further apart than their file sets them; `liga` it drops there.
+    addOpenTypeFeaturesFromString(font, f"languagesystem DFLT dflt; languagesystem latn dflt; feature ccmp {{ sub {' '.join(['beast2588'] * 5)} by {five}; }} ccmp;", tables=["GSUB"])
+
+
+def box_anew(file):
+    """The black box in a file as it stands. Returns how wide a piece of it is, in thousandths of its size."""
+    font = TTFont(HERE / file, recalcTimestamp=False)
+    struck_out(font)
+    font.flavor = "woff2"
+    font.save(HERE / file)
+    return round(1000 * font["hmtx"]["beast2588"][0] / font["head"].unitsPerEm)
+
+
 def cut(source, file, family, weight, by, size, thick, spaces, figures=None):
     """`source` cut to the signs into `file`, a `by` of it `size` high. Returns how wide each sign stands, and what a line has over and under its letters' foot, in thousandths of its size."""
     font = TTFont(source, recalcTimestamp=False)
@@ -183,21 +232,34 @@ def cut(source, file, family, weight, by, size, thick, spaces, figures=None):
         # The Open Font License: a changed face does not bear the name its makers keep.
         if record.nameID in (1, 2):
             record.string = family if record.nameID == 1 else weight
+    struck_out(font)
     font.flavor = "woff2"
     font.save(HERE / file)
     names = font.getBestCmap()
-    print(f"{file}: {len(SIGNS)} signs, {(HERE / file).stat().st_size} bytes, capitals {cap / em:.3f}, x {box(font, 'x')[3] / em:.3f}")
-    return {chr(c): round(1000 * font["hmtx"][names[c]][0] / em) for c in SIGNS}, [round(1000 * over / em), round(1000 * under / em)]
+    print(f"{file}: {len(SIGNS) + 1} signs, {(HERE / file).stat().st_size} bytes, capitals {cap / em:.3f}, x {box(font, 'x')[3] / em:.3f}")
+    return {chr(c): round(1000 * font["hmtx"][names[c]][0] / em) for c in [*SIGNS, ord(BOX)]}, [round(1000 * over / em), round(1000 * under / em)]
+
+
+def write(widths, line):
+    said = "\n".join(f"  {name}: {json.dumps(of)}," for name, of in widths.items())
+    lines = ", ".join(f"{name}: {of}" for name, of in line.items())
+    files = ", ".join(f'"{f.name}": "{hashlib.sha256(f.read_bytes()).hexdigest()[:12]}"' for f in sorted(HERE.glob("*.woff2")))
+    (HERE / "widths.ts").write_text(f"// Written by cut.py, in thousandths of the letters' size: how wide each sign stands, and what a line has over and under their foot. `CUT`: of these files.\nexport const WIDTHS = {{\n{said}\n}} as const;\nexport const LINE = {{ {lines} }} as const;\nexport const CUT = {{ {files} }} as const;\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "box":
+        was = (HERE / "widths.ts").read_text(encoding="utf-8")
+        stood = {name: json.loads(of) for name, of in re.findall(r"^  (\w+): (\{.*\}),$", was, re.M)}
+        line = {name: json.loads(of) for name, of in re.findall(r"(\w+): (\[\d+, \d+\])", was)}
+        for name, file in (("loud", "beast-loud.woff2"), ("plain", "beast-plain.woff2"), ("bold", "beast-plain-bold.woff2")):
+            stood[name][BOX] = box_anew(file)
+        write(stood, line)
+        sys.exit()
     fonts = Path(sys.argv[1]) / "ofl"
-    widths = {
+    made = {
         "loud": cut(fonts / "anton/Anton-Regular.ttf", "beast-loud.woff2", "Beast Loud", "Regular", "H", 0.78, 0.165, 1.5, figures=1.28),
         "plain": cut(fonts / "ibmplexsanscondensed/IBMPlexSansCondensed-Medium.ttf", "beast-plain.woff2", "Beast Plain", "Regular", "x", 0.53, 0.13, 1.2),
         "bold": cut(fonts / "ibmplexsanscondensed/IBMPlexSansCondensed-Bold.ttf", "beast-plain-bold.woff2", "Beast Plain", "Bold", "x", 0.53, 0.18, 1.2),
     }
-    said = "\n".join(f"  {name}: {json.dumps(of)}," for name, (of, _) in widths.items())
-    lines = ", ".join(f"{name}: {line}" for name, (_, line) in widths.items())
-    files = ", ".join(f'"{f.name}": "{hashlib.sha256(f.read_bytes()).hexdigest()[:12]}"' for f in sorted(HERE.glob("*.woff2")))
-    (HERE / "widths.ts").write_text(f"// Written by cut.py, in thousandths of the letters' size: how wide each sign stands, and what a line has over and under their foot. `CUT`: of these files.\nexport const WIDTHS = {{\n{said}\n}} as const;\nexport const LINE = {{ {lines} }} as const;\nexport const CUT = {{ {files} }} as const;\n", encoding="utf-8")
+    write({name: of for name, (of, _) in made.items()}, {name: line for name, (_, line) in made.items()})

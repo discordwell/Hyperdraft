@@ -23,7 +23,7 @@ player who wants to win.
 
 - Do not read source code, tests, design documents, or any other player's
   folder. Read only the manual, these briefs, and your own run folder.
-- Do not edit `session.json`, `state.json`, `log.jsonl` or `rejects.jsonl`.
+- Do not edit `session.json`, `log.jsonl` or `rejects.jsonl`.
   The driver checks every line of the log against the game, and a run whose
   files were edited is thrown out.
 - Play to the end. The run ends when the screen says "The run is won." or

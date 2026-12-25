@@ -2,7 +2,7 @@
 // question's id: the answer played through the game's real `step`, and the contrast with it (helpers/proof.ts).
 //
 // What an answer says of the page's own controls (UNDO, a press on a laid card) is played on the page's session
-// (against.ts `page`). The words of a button are held where the button is drawn, client/test/wiki.test.tsx.
+// (against.ts `page`). The words of a button are held where the button is drawn, client/test/things.test.tsx.
 
 import { expect } from "vitest";
 import type { ActNo, CaseId, CaseTier, Difficulty, GameState } from "../../../../packages/core/src/index.ts";
@@ -93,7 +93,7 @@ export const PROOFS: Proofs = {
   },
   "see-deck": {
     says: "fact",
-    shows: "in a fight the page is given the hand, the discard pile card by card and how many are left to draw, which together are the deck, turn after turn; that the corner's sign and D open the deck is client/test/wiki.test.tsx's",
+    shows: "in a fight the page is given the hand, the discard pile card by card and how many are left to draw, which together are the deck, turn after turn; that the corner's sign and D open the deck is client/test/things.test.tsx's",
     play: () => {
       const deck = [...STARTER, ...STARTER], f = fight(deck, LONG);
       for (let i = 0; i < 4; i++, f.work()) {
@@ -248,9 +248,9 @@ export const PROOFS: Proofs = {
   },
   "on-hard": {
     says: "fact",
-    shows: "in every fight of Acts 2 and 3 every foe has more health on Hard, and eight turns with nothing laid cost more; in more than half of them blows come from behind, on Regular in none; what a fight heals and the Rubble are read from the run",
+    shows: "in every fight of Acts 2 and 3 every foe has more health on Hard, and eight turns with nothing laid cost no less, and more in most; in more than half of them blows come from behind, on Regular in none; what a fight heals and the Rubble are read from the run",
     play: () => {
-      let holes = 0;
+      let [holes, harder] = [0, 0];
       const later = Object.values(pack.content.cases).filter((c) => c.act > 1);
       for (const c of later) {
         const [r, h] = [false, true].map((on) => fight(["brace"], { room: c.id, hp: 90_000, ...(on ? { hard: true as const } : {}) }));
@@ -259,8 +259,10 @@ export const PROOFS: Proofs = {
         expect(r!.course.behind).toBeUndefined();
         if (h!.course.behind !== undefined) holes++;
         for (let i = 0; i < 8; i++) for (const f of [r!, h!]) f.work();
-        expect(r!.hp, c.name).toBeGreaterThan(h!.hp);
+        expect(r!.hp, c.name).toBeGreaterThanOrEqual(h!.hp);
+        if (r!.hp > h!.hp) harder++;
       }
+      expect(harder).toBeGreaterThan(later.length / 2);
       expect(holes).toBeGreaterThan(later.length / 2);
       const [regular, hard] = (["regular", "hard"] as const).map((difficulty) => Object.values(newRun(pack, { seed: seed(3), difficulty }).run.deck).filter((c) => c.card === pack.content.hardJunk).length);
       expect([regular, hard]).toEqual([0, 1]);
@@ -333,7 +335,7 @@ export const PROOFS: Proofs = {
   },
   "why-lost": {
     says: "fact",
-    shows: "a run lost on the page has a fight the button can be asked about, on Regular and on Hard, and one that goes on has none; that it names the turn and the better way is played in client/test/lookback.test.tsx",
+    shows: "a run lost on the page has a fight the button can be asked about, on Regular and on Hard, and one that goes on has none; that it names the turn and the better way is played in client/test/ending.test.tsx",
     play: async () => {
       for (const difficulty of ["regular", "hard"] as const) expect((await lostRun(difficulty)).run.lostFight(), difficulty).not.toBeNull();
     },

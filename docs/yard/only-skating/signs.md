@@ -198,7 +198,7 @@ on the map and under the pointer, and not on the sign in a fight.
 
 | Place | The thing | Its number | It wakes when | Marks | It pays |
 | --- | --- | --- | --- | --- | --- |
-| Attendants | `case` | 3: tricks in her hand, each of which would stay there | from turn 2 on, in the colour of a loss while she holds one | **health** −15, for all of them; none on turn 1 |  |
+| Attendants | `case` | on Regular 3: tricks in her hand, each of which would stay there; none on Hard, where the price tag is all there is | on Regular from turn 2 on, in the colour of a loss while she holds one | on Regular **health** −9, for all of them; none on turn 1 |  |
 | The Play | `sea` | 1/3: tricks on the line, each of another kind | the line is three such and no more | **out** 1 | one foe fewer, and 20 coin |
 | The Plaza | `ledges` | 3/6: tricks on the line | exactly six | **health** −6, counted from the line | a rare card |
 | More Attendants | `rope` | 2: last tricks they would take | a line up, so she can ride on | **takes a trick**; (**does not hit**) |  |
@@ -218,6 +218,12 @@ on the map and under the pointer, and not on the sign in a fight.
 | Lord Alabaster, The Clean Floor | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
 | Lord Alabaster, The Deep End | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | (**hits them** harder, **you** harder) and nothing else. While a turn plays it turns with the wall and the lamp. What a landing's sand takes past her Block, 4 from turn 2, stands on LAND after his hit; RIDE ON has the next step's ×3 and its own sand |  |
 | Lord Alabaster, The Collection | `hung` | (4: pieces of the park still over the pool) | never | (**harder** +15 and **health** −5, a piece that falls, while one hangs): both together stand on each of them; (**points** ×2, those of a kind whose piece is down): it stands on that piece in the pool, and on the map on the sign |  |
+
+**The price tag** hangs on Hard at Attendants, The Play, First Night, A Long Way for a Bag and One for the Wall
+([hard-round-3.md](hard-round-3.md#1-the-price-tag)). It is one paper with the kind of trick that costs nothing there, a
+stroke, and the splash with −3 for every other kind. It stands after the place's own marks. It is pale once every other kind is
+paid for this turn, and awake again on the next. The same tag stands on the map beside whoever is at that stop. A card that
+would cost her has the splash alone, with −3 or −6.
 
 ### The Last Park
 

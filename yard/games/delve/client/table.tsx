@@ -553,7 +553,7 @@ export function besideSlots(l: Pick<FightLayout, "beside" | "course">, n: number
 
 // The hit is an upright recoil on the voxel grid, centred on the feet.
 // Measure its actual width at the idle scale, including Wren's trailing scarf.
-export const HIT_REACH = figure("hero", "hit").w / (2 * figure("hero").h);
+const HIT_REACH = figure("hero", "hit").w / (2 * figure("hero").h);
 /** The most blows one foe's move lands (content/foes.ts: three), each knocking her further than the last. */
 const MOST_BLOWS = 3;
 
@@ -563,7 +563,7 @@ const MOST_BLOWS = 3;
  * of three knocks twice as far), and its shake. At Lively the knock is half as much again: the shell's to hold inside
  * its stage (ask T7-knock-edge).
  */
-export function hitRoom(w: number, h: number): number {
+function hitRoom(w: number, h: number): number {
   const s = w / 1440;
   const c = CLASS.medium;
   return HIT_REACH * h + c.knock * Math.min(2.5, 1 + 0.5 * (MOST_BLOWS - 1)) * s + c.shake * s;
@@ -571,9 +571,9 @@ export function hitRoom(w: number, h: number): number {
 
 /**
  * The window sizes a page is read at and the least px it may draw words at each: the harness's `SIZE_GRID` and
- * `screen.text-floor`, held equal by test/look.test.tsx. A copy, so that no player loads harness/targets.ts (2026-12-22).
+ * `screen.text-floor`, which a change of either has to change here too. A copy, so that no player loads harness/targets.ts (2026-12-22).
  */
-export const TEXT_FLOORS = [[1024, 768, 8], [1280, 720, 7.5], [1440, 900, 8], [1920, 1080, 9.5], [2560, 1440, 13]] as const;
+const TEXT_FLOORS = [[1024, 768, 8], [1280, 720, 7.5], [1440, 900, 8], [1920, 1080, 9.5], [2560, 1440, 13]] as const;
 
 /** The least that words of `px` design px may be scaled to and stay at that floor at every size. */
 export const leastScale = (px: number): number => Math.ceil(100 * Math.max(...TEXT_FLOORS.map(([w, h, floor]) => {
@@ -581,8 +581,8 @@ export const leastScale = (px: number): number => Math.ceil(100 * Math.max(...TE
   return b.ok ? floor / (px * b.box.scale) : 0;
 }))) / 100;
 
-/** The least a hand card is laid out at, wide or tall: its name and its words stand there whole at the desk's own size (skin.tsx `readsAt`; test/face-room.test.tsx). */
-export const HAND_LAID = [{ w: 109, h: 157 }, { w: 96, h: 165 }] as const;
+/** The least a hand card is laid out at, wide or tall: its name and its words stand there whole at the desk's own size (skin.tsx `readsAt`). */
+const HAND_LAID = [{ w: 109, h: 157 }, { w: 96, h: 165 }] as const;
 /**
  * The size a hand card in `slot` is laid out at, then scaled to its slot: the slot's own, and where that is under
  * `HAND_LAID`, in a full hand or a small window, that size at the slot's shape.
@@ -598,10 +598,10 @@ export function handFull(slot: Pick<Rect, "w" | "h">): { readonly w: number; rea
  * The least a block of the hand is drawn wide: about the narrowest a card's words stand whole at. Past it the cards lie one
  * over the other, each covered by the same width, as asked for every hand on 2026-12-23 (hand.tsx).
  */
-export const HAND_LEAST = 90;
+const HAND_LEAST = 90;
 
 /** What the next card leaves in sight of a card at the least while there is room for it: its name still stands there. */
-export const HAND_NAMED = 68;
+const HAND_NAMED = 68;
 
 /** The room between two cards of the hand. */
 export const BLOCKS_GAP = 6;
@@ -1141,7 +1141,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
  * note opens with the status's name, for the chassis's text game; under its title that read "RISE / Rise: each point
  * adds..." with no stop (T7 r2 fixer, 2026-12-09, looker-rules 7).
  */
-export function statusWords(id: string): string {
+function statusWords(id: string): string {
   const def = (game.statuses ?? []).find((d) => d.id === id);
   const note = def?.note ?? def?.name ?? id;
   const bare = def !== undefined && note.toLowerCase().startsWith(`${def.name.toLowerCase()}: `) ? note.slice(def.name.length + 2) : note;
@@ -1152,7 +1152,7 @@ export function statusWords(id: string): string {
 const lowerFirst = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** A status's chip, its words the game's own note on it (statusWords), never its id. */
-export function statusChips(s: Statuses): StatusChip[] {
+function statusChips(s: Statuses): StatusChip[] {
   const stacks = s as unknown as Readonly<Record<string, number>>;
   return Object.keys(stacks).flatMap((k) => {
     const n = stacks[k] ?? 0;
@@ -1357,7 +1357,7 @@ export function justInLine(i: IntentView | null, hidden: boolean): string {
  * place of the move's numbers, which the pack zeroes (T7 r3 fixer, 2026-12-09, looker-rules 3, looker-first-timer F1: a
  * wolf that what stands would fell read "Bite: hits you for 0", a foe broken or a game broken to a newcomer).
  */
-export const NOTHING_LINE: Readonly<Record<NonNullable<IntentView["nothing"]>, string>> = {
+const NOTHING_LINE: Readonly<Record<NonNullable<IntentView["nothing"]>, string>> = {
   falls: "It falls at your next Work, before it can act.",
   closes: "The fight is over before it can act.",
   noEffect: "Its move would do nothing now.",
@@ -1376,7 +1376,7 @@ function nothingIn(i: IntentView): string | null {
 }
 
 /** What a hidden intent's stamp says; the dark mark beside it says what the dark costs (marksOf). */
-export const UNREAD_LINE = "You can't see what it will do from where you stand.";
+const UNREAD_LINE = "You can't see what it will do from where you stand.";
 /** The same with a light laid that will light it. */
 const UNREAD_TILL = "You can't see what it will do until the light on your blocks activates.";
 
@@ -1390,7 +1390,7 @@ const UNREAD_TILL = "You can't see what it will do until the light on your block
  * in this Work, and the sentence says that in the dark's place. Regression (2026-12-24): the dark's own row under these words
  * says it, but by its name alone where a foe's 45 words are used up, so a desk's hover said nothing of the light laid.
  */
-export const darkNextLine = (next: NextMove, lights = false): string => `Its next move is ${next.name}${lights ? "; the light on your blocks lights it when it activates" : next.hits ? "; in the dark you can't see how hard it hits" : ""}.`;
+const darkNextLine = (next: NextMove, lights = false): string => `Its next move is ${next.name}${lights ? "; the light on your blocks lights it when it activates" : next.hits ? "; in the dark you can't see how hard it hits" : ""}.`;
 
 /** The head of a foe whose "?" says what the dark there does, in the words of its plate's own mark (`marksOf`), and one whose move is told what a light laid on her blocks does. */
 export const darkHead = (over: Intent | null, marks: readonly Mark[]): Intent | null => {
@@ -1407,7 +1407,7 @@ export type NextMove = { readonly name: string; readonly hits: boolean };
 const hitsIn = (x: unknown): boolean => typeof x === "object" && x !== null && ((x as { readonly op?: unknown }).op === "attack" || Object.values(x).some(hitsIn));
 
 /** The move a foe of this kind makes next, where its order tells it whatever the dark hides. */
-export function nextInDark(enemy: EnemyId, moves: MovesView | undefined): NextMove | undefined {
+function nextInDark(enemy: EnemyId, moves: MovesView | undefined): NextMove | undefined {
   const name = nextOf(moves);
   return name === undefined ? undefined : { name, hits: hitsIn(game.content.enemies[enemy]?.pattern.actions.find((a) => a.name === name)?.effect) };
 }
@@ -1586,7 +1586,7 @@ const NIGHT: Readonly<Record<Place, string>> = {
  * wolf before the light, and the wolf behind it, marked to lose its move, bit the wall for 8).
  */
 // The course by its name, as the cards and Work call it (T7 r5 fixer, 2026-12-09, looker-first-timer F8).
-export const NIGHT_ROW: Readonly<Record<"lost" | "kept", string>> = { lost: "The light on your blocks does that.", kept: "The light on your blocks won't do that." };
+const NIGHT_ROW: Readonly<Record<"lost" | "kept", string>> = { lost: "The light on your blocks does that.", kept: "The light on your blocks won't do that." };
 
 /** The light laid in the row as the forecast reads it for one foe: none laid, or laid and whether it takes the foe's move. */
 export type RowLight = { readonly laid: boolean; readonly lost: boolean };
@@ -1656,7 +1656,7 @@ const NO_REACH: Reach = { moves: [], held: false };
  * hidden, and that it can pass a wall must not be. Regression (a player's notes on a Hard run, 2026-12-22): the
  * Lamp-thief's Snatch took 27 health past three walls, its move hidden, while each wall said a hit strikes it first.
  */
-export function reachingMoves(o: Observation, enemy: string): readonly Reaching[] {
+function reachingMoves(o: Observation, enemy: string): readonly Reaching[] {
   const g = playedGame(o);
   const p = g.content.enemies[enemy as keyof typeof g.content.enemies]?.pattern;
   if (p === undefined) return [];
@@ -1819,7 +1819,7 @@ export const LIGHTS_TITLE = "Lights lit";
  * gap when `shield`, "hp/max" (the health at 22u, the most at 14u and no less than 12, on a back padded 4u), the gap,
  * and the bar at its least width of 36.
  */
-export function hpRowWidth(u: number, hp: number, max: number, shield = false, least = 0): number {
+function hpRowWidth(u: number, hp: number, max: number, shield = false, least = 0): number {
   const numbers = digitsOf(hp) * DIGIT_EM * 22 * u + (1 + digitsOf(max)) * DIGIT_EM * Math.max(12, 14 * u, least) + 8 * u;
   return 2 * 3 * u + (shield ? 28 * u + 6 * u : 0) + numbers + 6 * u + 36;
 }
@@ -1883,7 +1883,7 @@ export function markWidth(u: number, digits: number, least = 0): number {
 }
 
 /** A chip's height at scale `u`. */
-export const chipHeight = (u: number): number => Math.max(26 * u, Math.max(12, 20 * u) + 2 * u + 3 * u);
+const chipHeight = (u: number): number => Math.max(26 * u, Math.max(12, 20 * u) + 2 * u + 3 * u);
 
 /** How many lines items of these widths take in `w`, laid left to right. */
 function linesOf(widths: readonly number[], w: number): number {
@@ -1997,7 +1997,7 @@ const fedGlyph = (kind: FeedKind): GlyphName => (kind === "cairn" ? "cairn" : ki
  * T4-road-ops; `steps`). `own` is the card's own metal, where the row lifts it to `tier` (tiers.ts `stepsAt`); an op that
  * does nothing there has no line.
  */
-export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: number, own: number = tier): string {
+function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: number, own: number = tier): string {
   if (idleAt(raw, own)) return "";
   // A3 r1: a pool op's line is its family's (client/ops/index.tsx).
   if (isPoolOp(raw)) return poolLine(raw, tier, t, counted, own);
@@ -2293,7 +2293,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   // fight the course view's `lifts`, which reads the dark's count and the front foe too); and the tiers it
   // keeps for the rest of the fight (the course view's `kept`: Hone, Keld's Heirloom), unless `keeps` is
   // false (a peek shows the card the forge would make). Before, the hand showed the card's own tier and a dig, and the
-  // Work fired it higher and hit (client/test/kept-tier.test.tsx).
+  // Work fired it higher and hit.
   const held = o.run.relics.map((r) => r.relic as string);
   const printed = cardData(played, c.card);
   const data = printed === null ? null : keptData(held, printed, c.card);
@@ -2651,7 +2651,7 @@ export function movesLine(m: MovesView | undefined, sayNext = true): string | nu
  * is done, the newest page's of the same fight, so a thing the Work moves beside the course stands there as it lands
  * (ask T4-beside), not only once the step settles.
  */
-export function besideShown(m: Pick<Model, "obs" | "shown" | "view">): readonly (CourseView["beside"][number] & { readonly card: string | null; readonly tier: number })[] {
+function besideShown(m: Pick<Model, "obs" | "shown" | "view">): readonly (CourseView["beside"][number] & { readonly card: string | null; readonly tier: number })[] {
   const o = pageObs(m);
   if (o === null) return [];
   const fired = m.view?.fired ?? 0;
@@ -2944,11 +2944,6 @@ export function faceSoft(o: DelveObs, uid?: number): Soft | null {
   return { uid: on.uid, name: on.name, tier: Math.max(...fires.map((f) => f.tier)), metal, ...(data.ops.some((op) => op.op === "hit") ? {} : { hitsNone: true as const }) };
 }
 
-/** What a dig on the face would take in the Work as laid: the laid card there, its fire's tier, and the seam's ore. */
-export function digForecast(o: DelveObs): number | null {
-  return digFires(o)?.took ?? null;
-}
-
 /**
  * The digging card on the face in the Work as laid: the ore its fires take, and how many of its fires hit instead,
  * the seam dry by then or the fire too soft for it (2.9: a card that cannot dig does as written). Null when it digs
@@ -2958,7 +2953,7 @@ export function digForecast(o: DelveObs): number | null {
  * A4 r2 fixer (2026-12-19; LN446, LN457): the ore each fire takes is the preview's own (CourseTurn `dug`), not a dig
  * sized here from the card's printed digs and the seam's ore before the Work. That dig said a Pick dug under Keld's
  * Stamp, that the Deep Drill hit where it digs any metal, and counted the ore the seam held before a Digging Cairn added to it or
- * Strip the Seam, or a Pick after Follow the Vein, dug it first (client/test/face-dig.test.tsx: 142 of 360 rows).
+ * Strip the Seam, or a Pick after Follow the Vein, dug it first (142 of 360 rows).
  */
 export function digFires(o: DelveObs, uid?: number): FaceDig | null {
   const on = onFace(o, uid);

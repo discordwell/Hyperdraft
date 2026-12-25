@@ -5,7 +5,7 @@
 // (2026-12-12); P-keepsakes built them.
 //
 // A point is a place in the course where a number passes through the keepsakes the run holds. The part that owns the
-// file the point is in calls `atPoint` there (`POINTS` says what each number is, and `CALLERS` where it is read). What core
+// file the point is in calls `atPoint` there (`POINTS` says what each number is). What core
 // can carry acts through core's own passives (content/keepsakes/core.ts: Rooster, Heavy Pack's draw, Sun-Stone's
 // Rise, Every Colour of Stone among them), so no point repeats it.
 //
@@ -179,39 +179,6 @@ export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
 };
 
 /**
- * Where each point is read: the file, and the part that owns it, which calls `atPoint` there. A point read in a Work
- * passes `held: heldInWork(r)`, the keepsakes its rules carry: course/index.ts turnEnd and forecast.ts make the rules
- * as `withHeld(workRules(es.game, c.place), es.run.relics)` and lay the row as `keptRow(es.run.relics, laidCards(...))`
- * (P-rules), so every Work, the forecast's dry run among them, reads the keepsakes the run holds.
- */
-export const CALLERS: Readonly<Record<KeepsakePoint, string>> = {
-  fightStart: "course/index.ts init, after the course is laid out (P-rules)",
-  workStart: "course/work.ts, once a Work after its row is laid out: atWorkStart(x) (P-roads)",
-  fires: "course/work.ts, once a Work after its row is laid out: atWorkStart(x) (P-roads)",
-  workEnd: "course/index.ts turnEnd, after work(), with es, c and the row laid (P-rules)",
-  turnStart: "course/index.ts hooks.turnStart (P-rules)",
-  firstHand: "none needed",
-  draw: "none needed",
-  dig: "course/ops/dig.ts, each dig (P-lode)",
-  digs: "every read of a card's digs: course/ops/dig.ts in a Work, the row's data (keptRow, P-rules), data.ts handOf outside one with es (P-lode, P-rules, P-roads)",
-  seam: "course/index.ts init, the seam's ore (P-rules)",
-  close: "course/index.ts run.close (P-rules)",
-  forge: "course/forge.ts payWith (P-rules)",
-  past: "course/forge.ts payWith (P-rules)",
-  bench: "none needed",
-  snap: "course/port.ts snap (P-rules)",
-  stay: "course/index.ts turnEnd, after workEnd (P-rules)",
-  foeSize: "course/foes/index.ts keptOff (P-rules)",
-  hit: "course/port.ts hit (P-rules)",
-  reveal: "course/index.ts intentHidden (P-rules)",
-  status: "none needed",
-  face: "course/work.ts, the Work's face: face: () => openFace(c, r) in place of faceOf(c) (P-roads)",
-  foldFrom: "the Work's rules' data: withHeld (keptData), as course/index.ts and forecast.ts make the rules (P-rules)",
-  count: "none needed",
-  temper: "course/work.ts, once a Work after its row is laid out: atWorkStart(x) (P-roads)",
-};
-
-/**
  * The Work's rules with the keepsakes the run holds, where the rules are made from the fight (course/index.ts turnEnd,
  * forecast.ts): the Work reads the fight only through its port and its rules, so a keepsake it reads comes with them.
  * A thing's course data comes through the keepsakes too (point `foldFrom`: under Mason's Ladder a standing Fold counts
@@ -316,7 +283,7 @@ export function openFace(c: CourseState, r: WorkRules): number | null {
 }
 
 /** What a point reads (each point's line in `POINTS` says which fields it needs). */
-export type KeepsakeCtx = {
+type KeepsakeCtx = {
   /** The fight, where the point is read in one: the keepsakes held are its run's. */
   readonly es?: EncSim;
   /** The run, where the point is read between fights (the forge). */
@@ -448,7 +415,7 @@ const isPick = (card: string | undefined): boolean => card === PICK;
  * What one block alone adds (Stepping Stone, on block 1) is the preview's, on that block.
  *
  * Regression (a fresh player, 2026-12-22): this knew Keld's Stamp alone (L52, LN449), so under Night's Bargain a card in
- * the hand said its old tier and numbers, and the same card laid said the next tier's (client/test/hand-is-laid.test.tsx).
+ * the hand said its old tier and numbers, and the same card laid said the next tier's.
  */
 export const faceTiers = (held: readonly string[], card: string, data: CourseCardData, now?: { readonly es: EncSim; readonly c: CourseState }): number =>
   atPoint("workStart", { held, c: null, ...now, card, data, edge: data.kind === "edge", block: -1, n: 0 });
@@ -591,7 +558,7 @@ function ringAfterWork(es: EncSim, c: CourseState, row: readonly LaidCard[], has
 /** The rings her keepsakes will make in a Work with nothing laid, as the course stands. */
 export const ringsAnyway = (es: EncSim, c: CourseState): number => ringsAfterWork(es, c, [], (key) => es.run.relics.includes(keepsakeId(key) as RelicId)).reduce((sum, [, n]) => sum + n, 0);
 
-/** Cracks's id in the game's status table (content/statuses.ts; skeleton `STATUS_POOL`). */
+/** Cracks's id in the game's status table (content/statuses.ts). */
 const CRACKS: StatusKey = "cracks";
 
 const cracksOf = (e: EnemyState): number => (e.statuses as Readonly<Record<string, number>>)[CRACKS] ?? 0;
@@ -647,7 +614,7 @@ const halves = (n: number): string => (n === 3 ? "half again" : n === 4 ? "twice
 
 /**
  * Each keepsake's words, from its numbers (T10): what it does, in the words a card of this game uses. content/keepsakes/
- * gives them as each RelicDef's `says`; test/pool/keepsakes.test.ts plays each and reads them.
+ * gives them as each RelicDef's `says`.
  */
 export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   crock: `After each fight you win, heal ${KEEP.crock.mend}.`,

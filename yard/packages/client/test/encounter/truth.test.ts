@@ -190,7 +190,7 @@ function checkEveryEnd(game: Game, state: GameState, session: Session, at: strin
     const plan = session.plan(parseSpendPayload(l.action.payload)!.spend, parseSpendPayload(l.action.payload)!.optionalFirst);
     expect(plan, `${at} ${l.key}: no plan for a legal end of turn`).not.toBeNull();
     const sp: ScreenPlan = { plan: plan!, staged: parseSpendPayload(l.action.payload)!.spend.length > 0 };
-    const heart = heartOf(plan!, enc, (u) => `Enemy ${u}`);
+    const heart = heartOf(plan!, enc, (u) => `Enemy ${u}`, o.run.hp);
     // Rule 54: one just in who stands to act in the turn after shows that move, staged or not (trunk check A, defect 1:
     // a staged spend's arrival with a known move drew no chip at all).
     for (const a of plan!.actors) if (a.justIn && a.intent !== null && a.intent.nothing === null) expect(plannedIntent(sp, a), `${at} ${l.key}: a just-in move not drawn`).toBe(a.intent);
@@ -427,7 +427,7 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
     store.timeline.finish();
     const screen = store.getSnapshot().obs!.screen as EncounterView;
     const him = screen.enemies.find((e) => e.enemy === "captain_royce")!.uid;
-    stageReach(store).set({ step: () => 0, dash: () => 0, hand: () => null, face: () => null, struck: () => null, wall: () => null, hip: () => null, walks: () => null, leaves: () => [], enters: () => {}, foot: () => null, chest: (who) => (who === him ? { x: 1200, y: 420, w: 120, h: 400, side: -1 } : null) });
+    stageReach(store).set({ step: () => 0, dash: () => 0, hand: () => null, face: () => null, struck: () => null, wall: () => null, hip: () => null, walks: () => null, strolls: () => 0, leaves: () => [], enters: () => {}, foot: () => null, chest: (who) => (who === him ? { x: 1200, y: 420, w: 120, h: 400, side: -1 } : null) });
     const fx = new EncounterFx(store, () => ({ x: 100, y: 100, w: 20, h: 20 }));
     fx.setScene(screen, () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
     store.setStaging([...screen.hand].sort((a, b) => b.symbols.length - a.symbols.length).slice(0, 2).map((c) => c.uid), false);

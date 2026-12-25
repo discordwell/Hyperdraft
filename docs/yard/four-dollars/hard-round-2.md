@@ -2,7 +2,7 @@
 
 Written on 2026-12-25, before any of it was built. Three packages, each for one builder, with nothing left to decide. `room-turns.md` gave nine rooms a question for a turn that is already won. This page is about what lies between the rooms, about two men who come through a wall of Block, and about three rooms whose numbers Hard never raised. `level.md` says where the level is set.
 
-Everything here is Hard's alone. Regular keeps every number and every rule it has. Act 1 changes in one thing, a Rest there gives more. (Later on 2026-12-25 Regular took over the first rule, nothing after a case from Act 2 on: `level.md`, Between the fights.)
+Everything here is Hard's alone. Regular keeps every number and every rule it has. Act 1 changes in one thing, a Rest there gives more. (Later on 2026-12-25 Regular took over the first rule whole, nothing after a case from Act 2 on and a Rest of 45%: `level.md`, Between the fights. What this page says of Regular's Rest is how it was before.)
 
 **Why.** On Hard the strongest test player wins 9 runs of 20, and one with a person's habits 12 of 20. In those forty runs 295 of the 558 meetings of Acts 2 and 3 cost 5 health or less, and 243 cost nothing or gave some back. For every case won heals 3, and over a run that is about 28 health, most of it for cases that took none. On 42 of 100 days off nobody was hurt, so going home was never the question. A case done for nothing is worth the day it leaves you. It should not mend you as well.
 

@@ -36,8 +36,8 @@ export type CardAct = {
 /** How long a whole act runs, and how far in its blow lands, the moment the card's first effect shows (ms at Normal). */
 export const ACT_MS = 640;
 export const ACT_LEAD = 320;
-/** How long he chases what ran in, home behind it: its own run (at most 900, the shell's `walkMs`), and he is home with it. */
-export const CHASE_MS = 900;
+/** How long he goes after what ran in, as far as the cage's door, sees it in there and walks home (as asked, 2026-12-25). It holds up nothing: his next card has him from where he is. */
+export const CHASE_MS = 2000;
 
 /** A card's own act, by its key (mechanics/cage/pool). */
 export const ACTS: Readonly<Record<string, CardAct>> = {
@@ -84,7 +84,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   prize: { motion: "gift", hand: "prize" },
   house: { motion: "gift", hand: "house", size: 1.3, stand: "end" },
   slam: { motion: "slam", hand: "door", stand: "door", fly: "bang" },
-  hundred_days: { motion: "slam", hand: "padlock", stand: "door", fly: "sparks" },
+  hundred_days: { motion: "slam", hand: "lock", stand: "door", fly: "sparks" },
   peekaboo: { motion: "pounce", hand: "pop_eyes" },
   musical_chairs: { motion: "lights", hand: "spotlight", stand: "end", fly: "beam" },
   short_circuit: { motion: "wave", stand: "front", fly: "stars" },
@@ -170,8 +170,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   double_up: { motion: "bars", hand: "crossed_bars", size: 1.1 },
   rattle: { motion: "bang", hand: "pipe", fly: "sparks" },
   behind: { motion: "duck", hand: "bar_panel" },
-  // No keys in his hand or in a card's picture: a padlock, as asked, 2026-12-25.
-  check_locks: { motion: "weld", hand: "padlock", fly: "none" },
+  check_locks: { motion: "weld", hand: "lock", fly: "none" },
   scaffolding: { motion: "bars", hand: "scaffold", size: 1.15 },
   measure: { motion: "weld", hand: "ruler", fly: "none" },
   brace: { motion: "bars", hand: "plank" },
@@ -226,7 +225,7 @@ const FAMILY: Readonly<Record<string, CardAct>> = {
   variety: { motion: "wave", stand: "home" },
 };
 
-/** Acts that are no card's: he chases what ran in, home behind it, he throws the cage's door shut, the run's last blow lays him out, and a fight won has his thumb up. */
+/** Acts that are no card's: he goes after what ran in as far as the cage's door and walks home round it, he throws the cage's door shut, the run's last blow lays him out, and a fight won has his thumb up. */
 const OWN: Readonly<Record<string, CardAct>> = {
   "act:chase": { motion: "chase", stand: "home", fly: "none" },
   "act:door": { motion: "slam", hand: "door", stand: "door", fly: "bang" },
@@ -243,7 +242,6 @@ const OWN: Readonly<Record<string, CardAct>> = {
   "act:counts-4": { motion: "counts", hand: "up_4", size: 1.25 },
   "act:counts-5": { motion: "counts", hand: "up_5", size: 1.25 },
   "act:rears": { motion: "rears", hand: "air_horn", size: 1.25 },
-  "act:walks-off": { motion: "walksOff" },
   "act:from-inside": { motion: "shout", stand: "home" },
 };
 /** A card that would take him somewhere, played while the cage stands over him (Switcheroo, 2026-12-24): he cries out from in there. */
@@ -254,8 +252,6 @@ export const FALLS = "act:falls";
 /** The door that wins the fight, and his thumb up to his camera after it (../last-door.ts; 2026-12-23, as asked). */
 export const DOOR_WINS = "act:door-wins";
 export const THUMB = "act:thumb";
-/** He leaves the open door of SCP-3125's room and walks out of the picture (../room-door.ts `WALKS_OFF`), and is not back before the page has turned. */
-export const LEAVES = "act:walks-off";
 /**
  * What he does into the lens as a fight is won, by the word its picture stands so in (foe-acts.ts `STANCES`; ../last-door.ts
  * `wonAct` says which). The thumb is a boss's (2026-12-23, as asked).

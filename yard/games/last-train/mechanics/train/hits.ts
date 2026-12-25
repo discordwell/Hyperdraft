@@ -4,7 +4,7 @@
 // runs only for one that lands: a preview that needs it runs on a copy of the fight.
 // 1. While a `noHits` holds nothing comes of it: no Block goes, no carriage. `softer` takes its share off the first of the turn.
 // 2. The carriage it is aimed at, by its `CarFlag` (foe-words/cars.ts): none there, it lands on Daisy.
-// 3. Her Block meets it. What gets past destroys a carriage that `saves`, and then it deals nothing, her Block kept too.
+// 3. Her Block meets it, but for what the Strength of a foe with `past` adds to it. What gets past destroys a carriage that `saves`, and then it deals nothing, her Block kept too.
 // 4. Else the carriage takes its part of that (`takes`) and is destroyed, and of a hit that goes `through`, each one behind
 //    it takes its part in turn. Under fork F4's `carHit: "hold"` a carriage goes with the last of its Hold.
 // 5. Daisy takes the rest.
@@ -20,6 +20,7 @@ import type { FoeCar, Hears, Landing, StandingName, TrainCtx } from "../types.ts
 import { THROUGH, at } from "../types.ts";
 import { FOE_CAR, foesCar, isFoeCar } from "./foe-words/cars.ts";
 import { HIT_WORDS } from "./foe-words/hurt.ts";
+import { pastBlock } from "./foe-words/past.ts";
 import { settleFoes } from "./foes.ts";
 import type { About } from "./hear.ts";
 import { answer, happens, hear, tallied } from "./hear.ts";
@@ -51,8 +52,9 @@ export function carHit(ctx: TrainCtx, hit: Hit, block: number): HitAnswer {
   turn.landing = landing;
   const n = lands(ctx, hit.amount);
   landing.none = hit.amount - n;
-  turn.stops = n > 0 && block >= n;
-  const over = Math.max(0, n - Math.max(0, block));
+  const stops = n - Math.min(n, pastBlock(ctx, hit.source));
+  const over = n - Math.min(stops, Math.max(0, block));
+  turn.stops = n > 0 && over === 0;
   if (over > 0 && saves(ctx, landing, n)) return { pass: 0, block: true };
   const pass = n - (over > 0 ? carsTake(ctx, landing, over, hit.flags.includes(THROUGH)) : 0);
   // What a carriage did as it went won the fight: nothing of the hit is left to land.
@@ -61,9 +63,9 @@ export function carHit(ctx: TrainCtx, hit: Hit, block: number): HitAnswer {
     return { pass: 0, block: true };
   }
   // Block gained as a carriage went meets what is left of the hit too.
-  const reaches = pass - Math.max(0, block + port.block() - had);
+  const reaches = pass - Math.min(pass, stops, Math.max(0, block + port.block() - had));
   if (hit.source !== null && reaches > 0) turn.reached[String(hit.source)] = (turn.reached[String(hit.source)] ?? 0) + reaches;
-  return { pass, block: true };
+  return { pass, block: true, ...(stops === n ? {} : { stops }) };
 }
 
 /** The carriage a hit is aimed at, or null: it is aimed at none, or none is there. */

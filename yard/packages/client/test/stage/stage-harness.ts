@@ -90,7 +90,7 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
       });
       driver = d;
       // As the stage canvas does: the store times each enemy's act by its step out of the row, and a play by Augie's dash.
-      stageReach(store).set({ step: (uid, on) => d.director.stepOut(uid, on), dash: (uid, after) => d.director.dash(uid, after), hand: () => null, chest: () => null, wall: () => null, hip: () => null, face: () => null, struck: () => null, walks: () => null, leaves: () => [], foot: () => null, enters: () => undefined });
+      stageReach(store).set({ step: (uid, on) => d.director.stepOut(uid, on), dash: (uid, after) => d.director.dash(uid, after), hand: () => null, chest: () => null, wall: () => null, hip: () => null, face: () => null, struck: () => null, walks: () => null, strolls: () => 0, leaves: () => [], foot: () => null, enters: () => undefined });
       const stops = [
         store.timeline.subscribe((cue) => {
           d.onCue(cue);

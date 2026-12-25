@@ -357,7 +357,7 @@ describe("the questions the wiki answers about what is on the screen", () => {
     const inside = (c: string, relics: readonly string[]) => stateOf(inCase(c, { deck: jabs(5), shuffles: [labels(jabs(5))], relics: relics.map((r) => relicId(r)) }));
     const heart = (state: GameState) => {
       const s = saveSession(noir, state);
-      return heartOf(endTurnPlan(noir, state, "")!, fightOf(s), (u) => `Enemy ${u}`);
+      return heartOf(endTurnPlan(noir, state, "")!, fightOf(s), (u) => `Enemy ${u}`, state.run.hp);
     };
     const loses = (state: GameState): number => {
       const r = step(noir, state, spendAction([]));

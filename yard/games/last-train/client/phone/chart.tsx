@@ -35,7 +35,7 @@ import { BAR_H, FOOT, GAP, SIDE, TAP } from "./rect.tsx";
 export const COLUMN_W = PHONE_FACE.w + 2;
 
 /** The run page's parts on a phone: the chart's sheet, all of the page under the bar, and the Berth's column beside it. */
-export function phoneRunLayout(size: Size, column: boolean): { readonly sheet: Rect; readonly column: Rect | null } {
+function phoneRunLayout(size: Size, column: boolean): { readonly sheet: Rect; readonly column: Rect | null } {
   const h = size.h - BAR_H;
   const col: Rect | null = column ? { x: size.w - SIDE - COLUMN_W, y: BAR_H + GAP, w: COLUMN_W, h: h - GAP - FOOT } : null;
   return { sheet: { x: 0, y: BAR_H, w: col === null ? size.w : col.x - GAP, h }, column: col };

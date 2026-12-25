@@ -1,7 +1,7 @@
 // How a card's words stand on a face of any size, reckoned with no page to measure them on: the shell's own share of a
 // face's height (Card.tsx `shareFace`) over the widths of the letters (type.ts). The hand reads by it how wide a card with
-// much to say comes up (hand.tsx), and the tests that no face loses a word (test/face-room.test.tsx); and what cards read
-// together have their letters at where the player has the text larger than normal (`grown`).
+// much to say comes up (hand.tsx), and what cards read together have their letters at where the player has the text larger
+// than normal (`grown`).
 
 import type { Rarity } from "../../../packages/core/src/index.ts";
 import type { CardFace, CardSlots } from "../../../packages/shell/src/game.ts";

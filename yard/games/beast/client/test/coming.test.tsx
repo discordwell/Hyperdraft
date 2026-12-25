@@ -47,21 +47,21 @@ function drawn(room: string, w: number, h: number, form?: "phone", difficulty?: 
 // Regression (filmed, 2026-12-23): the counts waited on a desk and stood there all through a phone's fight.
 describe("the bar over a fight", () => {
   it.each([["a desk", 1728, 934, undefined], ["a phone", 844, 390, "phone"], ["a small phone", 712, 300, "phone"]] as const)("draws none of the show's counts on %s", (_, w, h, form) => {
-    const page = drawn("laundry", w, h, form);
+    const page = drawn("catcher", w, h, form);
     expect(page).not.toContain(`data-value-of="${IN_CELLS_FIELD}"`);
     expect(page.split("data-dress-waits").length - 1).toBeGreaterThan(0);
   });
 });
 
-// Regression (the first player, 2026-12-22): in the laundry two moths stood, the bar over the hand had two parts, and
+// Regression (the first player, 2026-12-22): in the laundry, as it was then, two moths stood, the bar over the hand had two parts, and
 // with both shut in a third moth came: nothing had said the room was not over.
 describe("a room with more to come", () => {
   it("names who comes next where it stands in the dark, and puts no sign over it", () => {
-    const page = drawn("laundry", 1728, 934);
-    expect(page).toContain('data-tip="Next: D-Class"');
+    const page = drawn("catcher", 1728, 934);
+    expect(page).toContain('data-tip="Next: SCP-3168"');
     for (const [w, h, form] of [[1728, 934, undefined], [712, 300, "phone"]] as const) {
-      expect(drawn("laundry", w, h, form)).not.toContain('data-glyph="waits"');
-      const { model } = opened(roomOf("laundry")).getSnapshot();
+      expect(drawn("catcher", w, h, form)).not.toContain('data-glyph="waits"');
+      const { model } = opened(roomOf("catcher")).getSnapshot();
       const b = form === undefined ? boxFor({ w, h }) : boxFor({ w, h }, form);
       if (!b.ok) throw new Error("no box");
       const next = comingOf(model).map((c) => thingFigure(c.uid));
@@ -71,24 +71,24 @@ describe("a room with more to come", () => {
   });
 
   it("gives who comes next a place of its own to tap on a phone", () => {
-    expect(drawn("laundry", 712, 300, "phone")).toContain("Next: D-Class");
+    expect(drawn("catcher", 712, 300, "phone")).toContain("Next: SCP-3168");
   });
 
   // content/hard.ts: on Hard one more stands at the door of some rooms of Acts 2 and 3 from turn one.
   it("says when one who comes in next turn does, and shows what it first hits for by a hollow fist", () => {
     const says = "Not in the fight yet. He comes in as your next turn starts, or once everything here is shut in. He hits for";
-    for (const page of [drawn("a2_meeting", 1728, 934, undefined, "hard"), drawn("a2_meeting", 712, 300, "phone", "hard")]) {
+    for (const page of [drawn("a3_dogs", 1728, 934, undefined, "hard"), drawn("a3_dogs", 712, 300, "phone", "hard")]) {
       expect(page).toContain("Next: ");
       expect(page).toContain(says);
       expect(page).toMatch(/data-coming-hit="[^"]+"/);
     }
-    expect(drawn("a2_meeting", 1728, 934)).not.toContain("Not in the fight yet");
+    expect(drawn("a3_dogs", 1728, 934)).not.toContain("Not in the fight yet");
   });
 
   it("says nothing of the kind in a room that holds all it will", () => {
     for (const page of [drawn("moths", 1728, 934), drawn("moths", 712, 300, "phone")]) {
       // "Next: " alone is a thing's own next moves, too (client/table.tsx `movesAhead`).
-      expect(page).not.toContain("Next: D-Class");
+      expect(page).not.toContain("Next: SCP-3168");
       expect(page).not.toContain("Not in the fight yet");
       expect(page).not.toContain("still to come");
     }
@@ -118,7 +118,7 @@ function coming(room: string, plays = true, difficulty: "regular" | "hard" = "re
 // beside it, and its nerve and its next move faded in after the page had said it was the player's turn.
 describe("one who comes in as the room is cleared", () => {
   it("steps out of the dark where it stood, with its line, from its own cue on", () => {
-    const { from, to, events } = coming("laundry");
+    const { from, to, events } = coming("catcher");
     const e = client.engine;
     const [shown, obs] = [e.observe(from), e.observe(to)];
     const store = opened(from);
@@ -156,7 +156,7 @@ describe("one who comes in as the room is cleared", () => {
 // The coordinator, 2026-12-23: whoever waits at the side door on Hard is seen to open it and step in as the next turn starts.
 describe("one who waits at the side door", () => {
   it("waits behind it, then steps out of the open door to its place, its sign over it, with the door's own sound", () => {
-    for (const room of ["a2_meeting", "a3_dogs"]) {
+    for (const room of ["a3_parts", "a3_fence"]) {
       const { from, to, events } = coming(room, false, "hard");
       const e = client.engine;
       const [shown, obs] = [e.observe(from), e.observe(to)];

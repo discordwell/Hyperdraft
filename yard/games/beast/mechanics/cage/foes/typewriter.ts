@@ -1,6 +1,8 @@
 // Sound Man (2026-12-22, a man since 2026-12-24): as the turn ends he plays the loudest card back, so that card's noise lands once more.
+// No room deals him since 2026-12-24 (SCP-4384 has his rule); he is here for the runs saved with him in them.
 
 import type { Foe } from "./foe.ts";
+import { loudestAgain } from "./hawk.ts";
 
 export const typewriter: Foe = {
   says: () => "As your turn ends, he plays your loudest card back: that noise lands again.",
@@ -11,11 +13,5 @@ export const typewriter: Foe = {
     "What he plays is not a card of yours: nothing makes it louder, and it doesn't count in this turn's Loud.",
     "In the cage he plays nothing.",
   ],
-  types: (x) => {
-    const { sound } = x.s;
-    if (sound === undefined) return;
-    x.sign("types", { card: sound.card }, sound.landed);
-    x.kit.noise(sound);
-    x.kit.runIn();
-  },
+  ...loudestAgain,
 };

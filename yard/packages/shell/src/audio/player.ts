@@ -454,7 +454,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     await this.takes.hands();
     for (const id of this.wanted) {
       const bed: AudioBed | undefined = this.audio.beds[id];
-      if (this.ctx === null && bed !== undefined && !("files" in bed)) await this.loopOf(id, bed).done;
+      if (this.ctx === null && bed !== undefined && !("files" in bed) && bed.live === undefined) await this.loopOf(id, bed).done;
     }
     void this.drawn();
   }
@@ -611,7 +611,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   /** Whether a bed can start now; a drawn loop that cannot is asked for, and the beds are laid again once it is there. */
   private isDrawn(id: string): boolean {
     const bed: AudioBed | undefined = this.audio.beds[id];
-    if (bed === undefined || "files" in bed) return true;
+    if (bed === undefined || "files" in bed || bed.live !== undefined) return true;
     const loop = this.loopOf(id, bed);
     if (loop.buffer !== null || loop.error !== null) return true;
     void loop.done.then(() => this.layBeds());
@@ -792,6 +792,12 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       // A bed wanted while the page is hidden starts when it shows again (`shown`).
       brings();
       return;
+    }
+    if (bed.live !== undefined) {
+      const at = tune ? Math.max(ctx.currentTime, this.tunesFrom) : ctx.currentTime;
+      now.stop = bed.live(ctx, gain, at);
+      now.loop = { from: at, at };
+      return fadeIn(at, tune ? TUNE.in : fade);
     }
     const loop = this.loopOf(id, bed);
     if (loop.buffer === null) {

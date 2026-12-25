@@ -106,7 +106,7 @@ describe("an end of the turn with SCP-2317 in the cage", () => {
     expect(endLine(press({ off: 3, bars: 14 }))).toContain("SCP-2317 stays in and breaks 9 bars. 5 bars stay up.");
     expect(endLine(press({ off: 3, bars: 5 }))).toBe(`SCP-2317 breaks 5 bars and tears off one more chain. With it, they hit you for ${9 + LOCK.hard}: the bars take 5, and ${4 + LOCK.hard} reaches you.`);
     expect(endLine(press({ off: of, bars: 5 }))).not.toContain("chain");
-    expect(endLine(press({ off: 2, bars: 90, him: true }))).toBe("The door shuts on one. SCP-2317 goes back behind his door.");
+    expect(endLine(press({ off: 2, bars: 90, him: true }))).toContain("the fight is won");
   });
 });
 

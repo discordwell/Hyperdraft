@@ -917,6 +917,10 @@ export class StageApp {
     this.invalidate();
   }
 
+  strolls(): number {
+    return this.destroyed ? 0 : this.driver.director.strolls(this.driver.time.now());
+  }
+
   foot(who: "augie" | number): Foot | null {
     return this.destroyed ? null : this.driver.director.foot(who, this.driver.time.now());
   }

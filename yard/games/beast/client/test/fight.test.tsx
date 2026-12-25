@@ -28,7 +28,7 @@ import { putsOf, ruleOf } from "../../mechanics/cage/foes/index.ts";
 import { HUNDRED_DAYS_ON } from "../../content/act3/things.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import type { ThingKey } from "../../content/keys.ts";
-import { NOT_TWICE } from "../../mechanics/cage/foes/head.ts";
+import { LOST_SIGHT } from "../../mechanics/cage/foes/hider.ts";
 import { NOTHING_BACK } from "../../mechanics/cage/ops/turn.ts";
 import { HIDES_ALREADY, NOBODY_SHUT_IN, NOBODY_TO_RUN, NOBODY_TO_SWAP } from "../../mechanics/cage/rules.ts";
 import { NOBODY_LOOSE } from "../../mechanics/cage/ops/build.ts";
@@ -62,6 +62,7 @@ import { corners } from "../corners.ts";
 import { ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, countedWhy, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
+import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { TAG_ABOVE } from "../skin.tsx";
 import { script } from "./scripted.ts";
 
@@ -74,7 +75,7 @@ const encOf = (s: GameState) => {
 
 /** A fight of the pack (a case by its key) on a seed, its first hand made of `hand` (an example's opening position). */
 function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[], seedN = 4, hp = 70): BeastState {
-  const s = cloneState(encounterState(game, { caseId: caseId(`${PREFIX}${key}`), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp }, seedN));
+  const s = cloneState(encounterState(asItWas(game), { caseId: caseId(`${PREFIX}${key}`), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp }, seedN));
   const p = encOf(s).piles;
   const unseen = [...p.unseen, ...p.hand.map((h) => h.uid)];
   p.hand = [];
@@ -1074,7 +1075,7 @@ describe("a thing whose own rule stops or changes its move", () => {
     expect(hits(o.turn!.previews[`play:${cardIn(crying, "surprise")}:e${shy}`]!.things[String(shy)]!.move?.intent)).toEqual([12]);
   });
 
-  it("says why O-5's hits grow, and each SCP's rule on its hover", () => {
+  it("says why O5's hits grow, and each SCP's rule on its hover", () => {
     expect(countedWhy("beast_a2_director")).toBe("Each move of hers that gets past your Block adds 2.");
     // Its rule comes first on its hover, as every thing's does (mechanics/cage/foes; 2026-12-22), once, and on its wiki page.
     for (const [key, room, rule] of [["scp_096", "room_096", "Once you aim a card at it, it runs at you for 12 every turn."], ["scp_173", "room_173", "aim your last card of the turn at it, or it moves."]] as const) {
@@ -1172,8 +1173,8 @@ describe("a card's face on the cage", () => {
     // Each a sentence of its own, for the tip goes on after it; the first of them aimed. Regression (2026-12-22, looked at on
     // the page): it said "Nothing is loose to aim it at right now" with two things loose.
     const said = (why: string): string => deadLine({ type: "attack", why: `cannot play: ${why}` }).line;
-    expect([NOT_TWICE, REFUSED.lockEmpty(), REFUSED.runNone(), REFUSED.nobodyElse(), NOBODY_TO_SWAP, NOBODY_LOOSE, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
-      "Dr. Gears takes one thing at a time: play a card you don't aim first.",
+    expect([LOST_SIGHT, REFUSED.lockEmpty(), REFUSED.runNone(), REFUSED.nobodyElse(), NOBODY_TO_SWAP, NOBODY_LOOSE, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
+      "You've lost sight of it: play a card you don't aim first.",
       "The cage is empty: there is nothing to shut in a cell of its own.",
       "No loose thing is halfway to breaking.",
       "Nobody else is here.",
