@@ -16,6 +16,7 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { lastDoor, layerOf } from "./grid.tsx";
 import { RestedOver, SceneOver, pictureStands } from "./over.tsx";
 import { mapPlace } from "./map-over.tsx";
+import { Trial } from "./trial.tsx";
 import { usePageCovered } from "./over-page.ts";
 import { drawerKey } from "./pile.tsx";
 import { usePageCame } from "./pointed.ts";
@@ -114,7 +115,7 @@ function MapDrawer(props: Props) {
 
 /** The fight by form: phone/fight.tsx's on a phone box, the desk's elsewhere. */
 function FormedFight(props: Props) {
-  return <Came>{props.box.form === "phone" ? <PhoneFight {...props} /> : <Fight {...props} />}</Came>;
+  return <Came><Trial model={props.model} />{props.box.form === "phone" ? <PhoneFight {...props} /> : <Fight {...props} />}</Came>;
 }
 function PhoneFight(props: Props) {
   const Page = usePages()?.PhoneFight;
