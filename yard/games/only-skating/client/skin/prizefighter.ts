@@ -89,12 +89,12 @@ const NAMES = Object.keys(LOOSE.joints) as Joint[];
 const ARMS = (['Near', 'Far'] as const).map((s) => [`shoulder${s}`, `elbow${s}`, `wrist${s}`, `fist${s}`] as const);
 const ABOVE = NAMES.filter((j) => !/^(knee|ankle|toe)/.test(j)), BACK = ABOVE.filter((j) => !/^(hip|sash|pelvis)/.test(j));
 
-/** From one pose to another: his arms swing about their joints, as long as they are in the painting they are for (`own`), and all else goes straight there. */
-function between(a: Joints<Joint>, b: Joints<Joint>, t: number, own: Joints<Joint>): Pose {
+/** From one pose to another: his arms swing about their joints, as long as they are in the painting they are for (`own`) and `arms` of the way, and all else goes straight there. */
+function between(a: Joints<Joint>, b: Joints<Joint>, t: number, own: Joints<Joint>, arms = t): Pose {
   const all = Object.fromEntries(NAMES.map((j) => [j, [mix(a[j][0], b[j][0], t), mix(a[j][1], b[j][1], t)]])) as unknown as Pose;
   for (const arm of ARMS) for (let i = 1; i < arm.length; i++) {
     const [p, q] = [arm[i-1]!, arm[i]!], way = (x: Joints<Joint>): number => Math.atan2(x[q][1]-x[p][1], x[q][0]-x[p][0]), by = way(b)-way(a);
-    const turned = way(a)+Math.atan2(Math.sin(by), Math.cos(by))*t, long = Math.hypot(own[q][0]-own[p][0], own[q][1]-own[p][1]);
+    const turned = way(a)+Math.atan2(Math.sin(by), Math.cos(by))*arms, long = Math.hypot(own[q][0]-own[p][0], own[q][1]-own[p][1]);
     all[q] = [all[p][0]+Math.cos(turned)*long, all[p][1]+Math.sin(turned)*long];
   }
   return all;
@@ -113,7 +113,9 @@ const of = (three: readonly [number, number, number], s: number): number => (s <
  * further towards each other and the arms of both are torn.
  */
 const OFF = .16;
-const nears = (t: number, next: boolean): number => (next ? 1-OFF*Math.min(1, (1-t)*2) : OFF*Math.min(1, t*2));
+const nears = (t: number, next: boolean, off = OFF): number => (next ? 1-off*Math.min(1, (1-t)*2) : off*Math.min(1, t*2));
+/** The same of his way back from a blow. Nothing hurries him then: he gets up out of his lunge over some pictures, and is not all the way up as the other painting takes over. It is his trunk and his legs that do it: his arms would tear. */
+const HOME = .45;
 const gives = (t: number): number => T.MathUtils.smoothstep(t, .45, .55);
 /** How far each arm goes back about its shoulder as he draws back for his blow, by how he stands, the near one first: with his fists hanging, till his elbows are behind him. Much further and the near one is torn at the armpit. */
 const DRAWN = [[-.65, -.36, .24], [-1, -.22, .24]] as const;
@@ -149,9 +151,10 @@ export function prizefighter(key: string) {
     const first = s < 1 ? 0 : 1, next = gives(s-first);
     const back = deep*(1-far);
     PAINTED.forEach(({ joints: own }, n) => {
-      const share = n === LANDED_IS ? far : n === first ? (1-next)*(1-far) : n === first+1 ? next*(1-far) : 0;
+      const struck = n === LANDED_IS, off = deep === 0 ? HOME : OFF, there = Math.min(1, into);
+      const share = struck ? far : n === first ? (1-next)*(1-far) : n === first+1 ? next*(1-far) : 0;
       const stance = between(PAINTED[first].joints, PAINTED[first+1]!.joints, nears(s-first, n > first), own);
-      him.lay(n, share, moved(into > 0 ? between(stance, LANDED.joints, nears(Math.min(1, into), n === LANDED_IS), own) : stance, n === LANDED_IS ? 0 : back));
+      him.lay(n, share, moved(into > 0 ? between(stance, LANDED.joints, nears(there, struck, off), own, struck && deep === 0 ? 1 : nears(there, struck)) : stance, struck ? 0 : back));
     });
     /** `back`: how far this painting of him is drawn back; the one of him striking never is. */
     function moved(p: Pose, back: number): Pose {

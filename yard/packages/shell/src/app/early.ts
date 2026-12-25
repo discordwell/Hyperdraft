@@ -283,8 +283,9 @@ export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | n
   if (skin !== null && skin !== t.skin) return null;
   const slot = slotOf(t, storage);
   if (slot.kind === "stale") return null;
-  // A lost run's save is its ending's, and the title does not offer it, but where the game can look back at its last fight: then it is offered as a won run's is.
-  const save = slot.kind === "ok" && (slot.envelope.won === true || slot.envelope.fights?.now?.lost === true ? "won" : slot.envelope.run?.end === undefined);
+  // An ended run's save is its ending's. A won one is offered so, and a lost one where there is something left to do with it (store.ts `readSave`).
+  const run = slot.kind === "ok" ? slot.envelope : null, ended = run?.run?.end !== undefined;
+  const save = run !== null && (run.won === true || run.fights?.now?.lost === true || (ended && (run.undo !== null || run.rec !== null)) ? "won" : !ended);
   const past = firstPast(storage, t.ns);
   const device = storage.getItem(storageKey(t.ns, KEY.device)) ?? "";
   const holds = t.device.findIndex((parts) => parts.every((p) => device.includes(p)));
@@ -377,17 +378,25 @@ function standsOver(root: HTMLElement): Over {
 
 /** How far a thing may lie from where the page before the script has it, px: no eye sees it. */
 const NEAR_PX = 0.5;
-/** In how many frames more it is looked for where it is not at once: two seconds of them. */
-const LOOKS_AGAIN = 120;
-/** Whether everything one sees of the story's page lies where the one before the script has it, and what is laid in it by an address too. What nobody sees may be there or not: a game had its next picture ready in it, unseen (2026-12-25). */
-function liesAs(mine: HTMLElement, its: HTMLElement): boolean {
+/** In how many frames more it is looked for where it is not at once. */
+const LOOKS_AGAIN = 3;
+/**
+ * Whether everything one sees of the story's page lies where the one before the script has it, and what is laid in it by an
+ * address too. What nobody sees may be there or not: a game had its next picture ready in it, unseen (2026-12-25). And so may
+ * what the script alone sets moving, by none of the `moves` the page before it has. Regression (2026-12-25): a cow chews once the
+ * script is there, and where she began with her mouth open the page before it stood on until he went on.
+ */
+function liesAs(mine: HTMLElement, its: HTMLElement, moves: ReadonlyMap<string, number>): boolean {
   const [a, b] = [mine, its].map((page) =>
     [...page.querySelectorAll<HTMLElement>('[data-region="intro"] :is(div, p, span, img, button)')].filter((e) => e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false).map((e) => {
       const { left, top, right, bottom } = e.getBoundingClientRect();
-      return [left, top, right, bottom, ...(`${e.style.backgroundPosition} ${e.style.backgroundSize}`.match(/-?[\d.]+(?=px)/g) ?? []).map(Number)];
+      const at = [left, top, right, bottom, ...(`${e.style.backgroundPosition} ${e.style.backgroundSize}`.match(/-?[\d.]+(?=px)/g) ?? []).map(Number)];
+      return { at, alone: (e.getAnimations?.() ?? []).some((a) => "animationName" in a && !moves.has(a.animationName as string)) };
     }),
-  ) as [number[][], number[][]];
-  return a.length === b.length && a.every((at, n) => at.length === b[n]!.length && at.every((x, i) => Math.abs(x - b[n]![i]!) < NEAR_PX));
+  ) as [{ readonly at: number[]; readonly alone: boolean }[], { readonly at: number[] }[]];
+  let n = 0;
+  const isNext = (at: readonly number[]): boolean => at.length === b[n]?.at.length && at.every((x, i) => Math.abs(x - b[n]!.at[i]!) < NEAR_PX);
+  return a.every(({ at, alone }) => (isNext(at) ? ++n > 0 : alone)) && n === b.length;
 }
 
 /**
@@ -396,14 +405,12 @@ function liesAs(mine: HTMLElement, its: HTMLElement): boolean {
  * size between: there this one stands on, over the script's, until he goes on or takes to the keys. A press on it goes to
  * the script's page (early-story.ts), and what that brings is another page.
  */
-function offUnseen(root: HTMLElement, over: Over): void {
-  const unseen = (): boolean => document.documentElement.dataset["input"] === "keys" || liesAs(root, over.page);
+function offUnseen(root: HTMLElement, over: Over, moves: ReadonlyMap<string, number>): void {
+  const unseen = (): boolean => document.documentElement.dataset["input"] === "keys" || liesAs(root, over.page, moves);
   if (unseen()) return over.off();
   const heard = new AbortController(), off = () => (heard.abort(), over.off());
   for (const kind of ["click", "keydown", "resize"]) addEventListener(kind, off, { signal: heard.signal });
   // What moves a browser may have where it painted it last, and it has not painted the script's yet (WebKit, 2026-12-25): painted together the two lie alike.
-  // And what comes and goes on the script's page alone is out of sight by and by. Regression (2026-12-25): a cow that chews once
-  // the script is there had her mouth open in the four frames this looked for, every other time, and never chewed until he went on.
   let looks = LOOKS_AGAIN;
   const again = (): unknown => (heard.signal.aborted || looks-- === 0 ? undefined : unseen() ? off() : requestAnimationFrame(again));
   requestAnimationFrame(again);
@@ -441,7 +448,7 @@ export async function giveOver(root: HTMLElement, first: AtOnce["first"], goesOn
     const { kept } = story;
     // Both at one instant: a browser may have one of them where it painted it last, and a slow one paints twice a second (WebKit, 2026-12-25).
     const moves = () => ((from) => [root, over.page].forEach((page) => goOnMoving(page, from)))(early!.moves());
-    return first(() => draw(over.page), over, { busy, moves, off: () => offUnseen(root, over), stands: () => kept !== null && root.querySelector<HTMLElement>(kept)?.click() });
+    return first(() => draw(over.page), over, { busy, moves, off: () => offUnseen(root, over, early!.moves()), stands: () => kept !== null && root.querySelector<HTMLElement>(kept)?.click() });
   }
   if (goesOn() || leaves(pressedSoFar())) return first(() => draw(over.page), over);
   try {

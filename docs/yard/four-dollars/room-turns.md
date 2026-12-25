@@ -27,7 +27,7 @@ Today a room has one `line`, and whatever it has to say stands in it, so some li
 - `observe` may give a `more` in place of the case's own, as it may give a `line`.
 - Test: a room with `more` shows `line` alone on the slip, and both when its sign is pointed at.
 
-**Built** on 2026-12-25: `says([line, more], …)` in `dsl.ts`, and `wholeRule` wherever both are said.
+**Built** on 2026-12-25: `says([line, more], …)` in `dsl.ts`, and `wholeRule` wherever both are said. The slip itself still shows the line alone, and says the second sentence to whoever points at it or holds it with a finger: read only at the sign it folds into, it came after the first card was played.
 
 Paths below are inside `yard/`. "Printed" is the number in the fight's file, which Regular shows. On Hard `packages/content-noir/src/level.ts` raises it.
 
@@ -411,7 +411,7 @@ One number for the whole run, said before it begins. A limit that got shorter in
 - `packages/core/src/engine/forecast.ts`: what is shown beside END TURN has these moves in it as the cards are laid.
 - On Hard whoever has gone first has no last blow as the case closes. The others keep theirs.
 
-**Signs.** The seventh card laid lights the first man in the row, the eighth the next, and the number over END TURN counts those blows in. Take the card back, and he is dark again.
+**Signs.** The seventh card laid lights the first man in the row, the eighth the next, and the number over END TURN counts those blows in. Take the card back, and he is dark again. The next free place is red and says under the pointer who moves for one more; once nobody is left to, it is a free place like the first six (2026-12-25).
 
 **Words.**
 

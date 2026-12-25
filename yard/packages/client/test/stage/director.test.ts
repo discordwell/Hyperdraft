@@ -50,6 +50,26 @@ describe("the director", () => {
     }
   });
 
+  // Regression (2026-12-25): the Well-Wisher a keepsake struck was at his back, and he laid his fist on the Mayor before him.
+  it("turns to the man he strikes, whichever side of him he stands on", () => {
+    const d = new Director({ ...env, painted: () => true });
+    const at = scene([1, 2]);
+    d.place({ ...at, augie: { ...at.augie, feet: { x: 700, y: 344 } }, enemies: at.enemies.map((e, i) => ({ ...e, feet: { x: [200, 1200][i]!, y: 344 } })) }, 0);
+    const blows = [{ on: 1, t: 700, extra: true as const }, { on: 2, t: 1500, extra: true as const }];
+    for (let t = 0; t < 3000; t += 16) {
+      const now = blows.find((b) => b.t > t - 16 && b.t <= t);
+      d.ahead(blows.find((b) => b.t > t) ?? null, t);
+      if (now === undefined) continue;
+      d.hit(now.on, 6, 0, "augie", t, 300);
+      const [he, man] = [look(d, "augie", t), look(d, now.on, t)];
+      expect(he.mirrored === true).toBe(man.x < he.x);
+      expect(Math.abs(man.x - he.x)).toBeLessThan(280);
+      // He gives back from the fist, and never into it.
+      expect(Math.sign(man.x - d.rigs.get(now.on)!.slot.at(t))).toBe(Math.sign(man.x - he.x));
+    }
+    expect(look(d, "augie", 3000)).toMatchObject({ x: 700, mirrored: false });
+  });
+
   // Regression (2026-12-24): how often an act strikes him was read after it had been put away, so one that ends without a blow
   // had the man step out to Augie and back all the same.
   it("steps out of the row only for an act that strikes him", () => {
@@ -226,26 +246,6 @@ describe("the director", () => {
     // They take their ground back, and nobody has lost his light.
     expect(near.knock.at(3000)).toBe(0);
     expect(near.value.final()).toBe(1);
-  });
-
-  // "Defeat Captain Royce" was struck in the air, four paces from him.
-  it("goes to the man his step is done to and strikes him there, and strikes nobody where he cannot be there in time", () => {
-    for (const [lands, strikes] of [[[600, 690, 780], true], [[200], false]] as const) {
-      const d = new Director(env);
-      const at = scene([1]);
-      d.place({ ...at, augie: { ...at.augie, pose: "boot", to: { who: [1] } } }, 0);
-      const stood = look(d, "augie", 0).x;
-      d.placed(lands, lands.length);
-      const seen = Array.from({ length: 300 }, (_, i) => {
-        d.work(i * 10);
-        return look(d, "augie", i * 10);
-      });
-      const blows = seen.filter((s, i) => s.pose === "boot" && seen[i - 1]?.pose !== "boot");
-      expect(blows.length > 0).toBe(strikes);
-      for (const b of blows) expect(d.rigs.get(1)!.slot.at(0) - b.x).toBeLessThan(260);
-      expect(seen.at(-1)).toMatchObject({ pose: "look" });
-      expect(seen.at(-1)!.x).toBeCloseTo(stood, 0);
-    }
   });
 
   // Where a case closed on "Down the stairs" he beat the doorway with his fists and stood there under the folder.

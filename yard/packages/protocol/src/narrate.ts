@@ -472,6 +472,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const log = playerEvents(events, before, after);
   const flat = flatten(log, "", [], [], actingNames(log, before, after, wordsAt(before, after).actorLead === "name", opts.foeName));
   const named = namesOf(before, after, flat.map((x) => x.e), opts);
+  const paysGold = [before, after].some((o) => o.screen.view === "encounter" && o.screen.paysGold === true);
   const nameless = new Set(opts.unseen ?? []);
   const n: Names = opts.unseen === undefined ? named : { ...named, card: (uid) => (nameless.has(uid) ? "an unseen card" : named.card(uid)) };
   /** Cards by name, and how many of them nobody has seen. */
@@ -827,7 +828,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (e.delta > 0) lines.push(e.unit.unit === "player" ? `${by}you gain ${e.delta} ${blockWord(w)}${total(e.after)}.` : `${n.unit(e.unit)} gains ${e.delta} ${blockWord(w)}${total(e.after)}.`);
         break;
       case "energy":
-        if (e.delta > 0 && (within[within.length - 1] !== "turnStart" || triggeredThisTurnStart)) lines.push(`You gain ${e.delta} energy (${e.after}).`);
+        // Where cards are paid for in money the two are one, and it has just been told (engine/energy.ts `paysGold`).
+        if (e.delta > 0 && !paysGold && (within[within.length - 1] !== "turnStart" || triggeredThisTurnStart)) lines.push(`You gain ${e.delta} energy (${e.after}).`);
         break;
       case "triggered":
         triggeredThisTurnStart = true;
