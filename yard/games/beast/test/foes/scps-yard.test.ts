@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { HARD_PUSH } from "../../content/hard.ts";
 import { FETCH } from "../../mechanics/cage/foes/corgi.ts";
+import { BUTT } from "../../mechanics/cage/foes/goat.ts";
 import { SPARE } from "../../mechanics/cage/foes/squid.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { cageIn, edit, read } from "../helpers/cage-fixture.ts";
@@ -100,21 +101,24 @@ describe("SCP-3097, Enormous Corgis", () => {
 });
 
 describe("SCP-1175, Goat Skulls", () => {
-  const put = (row: readonly ThingPut[], opts: FoeFightOpts = {}) => playIn(foeFight(row, ["put_up_bars"], opts), 0);
+  // One that runs in on just the card's own Fright, so what it pushes with past its nerve is all the statue's.
+  const near: ThingPut = { key: "eyes", fright: 29 - AIMED };
+  const panics = (f: FoeFight): number => lineOf(f, 0).panic;
 
-  it("smashes every bar a card adds once anything is in the cage, itself too, and leaves those that stood", () => {
-    expect(bars(put(["eyes", "goat"]))).toBe(6);
-    for (const row of [[caged("eyes"), "goat"], ["eyes", caged("goat")]] as const) {
-      const g = put(row, { bars: 9 });
-      expect([bars(g), g.said]).toEqual([9, ["SCP-1175 smashes the 6 bars of your card."]]);
-    }
+  it.each([[false, BUTT.regular], [true, BUTT.hard]] as const)("butts whoever runs in while it is loose, and that one pushes harder (hard %s)", (hard, more) => {
+    const g = playIn(foeFight([near, "goat"], ["surprise"], { hard }), 0, 0);
+    expect([inside(g), panics(g), lineOf(g, 1).inCage]).toEqual([[0], more, false]);
+    expect(g.signs).toEqual([{ foe: g.things[1], kind: "butts", on: { thing: g.things[0] }, n: more }]);
   });
 
-  it("two of them smash them once, and what a card sets up for tomorrow still comes", () => {
-    expect(put([caged("eyes"), "goat", "goat"]).signs).toHaveLength(1);
-    const g = playIn(foeFight([caged("monitor"), "goat"], ["steel_bars"], { bars: 20 }), 0);
-    expect([bars(g), bars(asShown(g).after)]).toEqual([20, 6]);
+  it("butts nobody once it is in the cage itself, and nobody who was in there before", () => {
+    const g = playIn(foeFight([near, caged("goat")], ["surprise"]), 0, 0);
+    expect([[...inside(g)].sort(), panics(g), kinds(g)]).toEqual([[0, 1], 0, []]);
+    const late = playIn(foeFight([caged("eyes"), { key: "goat", fright: lineOf(foeFight(["goat"], []), 0).nerve - AIMED }], ["surprise"]), 0, 1);
+    expect([[...inside(late)].sort(), panics(late)]).toEqual([[0, 1], HEARD]);
   });
+
+  it("two of them butt twice", () => expect(panics(playIn(foeFight([near, "goat", "goat"], ["surprise"]), 0, 0))).toBe(2 * BUTT.regular));
 });
 
 describe("SCP-3579, Same Alligator", () => {

@@ -13,6 +13,10 @@ export const CAST_AIR: Readonly<Record<string, number>> = {
   "enemy/beast_guard": -0.12,
   // SCP-3092 sits up to shoot, and its next move stood on the top of its head (2026-12-24).
   "enemy/beast_gorilla": 0.2,
+  // SCP-2521 is taller than it is counted, bent as it is: its next move lay across its head (2026-12-25).
+  "enemy/beast_a2_quiet": 0.2,
+  // And SCP-3014's hair stands higher than it (2026-12-25).
+  "enemy/beast_a2_hider": 0.12,
 };
 /** What hangs from the roof of a cage and not in the middle of its air (2026-12-24): its own upper edge is under the top rail. */
 export const AT_ROOF: ReadonlySet<string> = new Set(["enemy/beast_balloons"]);
