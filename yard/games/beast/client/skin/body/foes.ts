@@ -36,7 +36,7 @@ export const FOES = {
   ruth: { unit: 0.0165 },
 } as const satisfies Readonly<Record<string, Fits>>;
 export type FoeId = keyof typeof FOES;
-const KINDS: Readonly<Record<string, FoeId>> = { hall_moth: "moth", office_chair: "chair", office_guard: "guard", drain_hands: "hands", a3_ruth: "ruth" };
+const KINDS: Readonly<Record<string, FoeId>> = { hall_moth: "moth", office_chair: "chair", office_guard: "guard", drain_hands: "hands", a3_ruth: "ruth", a3_enter: "ruth" };
 /** The file a kind of figure stands in, or null for one that has none. */
 export const foeOf = (kind: string): FoeId | null => KINDS[kind] ?? (Object.hasOwn(FOES, kind) ? (kind as FoeId) : null);
 

@@ -14,10 +14,12 @@ import { worn } from "./worn.ts";
 /** Her faces, as the file names them: a mouth, and lids or brows over it. */
 export type RuthFace = "blink" | "wide" | "brows" | "smile" | "wry" | "glad" | "ah" | "ee" | "oh" | "mm" | "awe" | "fear" | "worry" | "dry";
 /** Her face, how far her eyes are turned in her head (to the picture's right and up, radians) and how far each joint of a finger is shut (`curl0a-1`: her right forefinger's knuckle; 1 a fist). */
-export type Feels = { readonly face: Partial<Record<RuthFace, number>>; readonly eyes: readonly [aside: number, up: number]; readonly fingers: Readonly<Record<string, number>> };
+export type Feels = { readonly face: Partial<Record<RuthFace, number>>; readonly eyes: readonly [aside: number, up: number]; readonly fingers: Readonly<Record<string, number>>; /** Only her right arm is there: her hand on a key, as large as the picture (enter_key.ts). */ readonly arm?: boolean };
 const now = new WeakMap<Man, Feels>();
 export const ruthIs = (him: Man, feels: Feels): void => { now.set(him, feels); };
 
+/** The bones of her right arm. */
+const ARM = /^(sleeve|fore|fist|curl\d[a-z]|thumb\w*)-1$/;
 /** How many of the file's metres are a hundredth of her height. */
 export const RUTH_FITS: Fits = { unit: 0.0165 };
 /** How far her eyes turn at the most, radians. */
@@ -79,6 +81,9 @@ export function wearsRuth(him: Man, figure: Figure, fits: Fits = RUTH_FITS, who 
       else t.setFromEuler(e.set(...(s.slice(3).map((d) => THREE.MathUtils.degToRad(d)) as [number, number, number]), "XYZ"));
       bone.quaternion.copy(r.turn).premultiply(t).premultiply(by);
     }
+    if (feels.arm !== true) return;
+    // All else of her is folded away into that arm's shoulder.
+    for (const [n, bone] of bones) if (!ARM.test(n)) { bone.scale.setScalar(1e-6); bone.position.copy(bones.get("sleeve-1")!.position); }
   }
   stands(0, 0);
   return { stands, pales: body.pales };
