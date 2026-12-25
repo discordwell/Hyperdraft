@@ -11,8 +11,8 @@ import { badgeOf } from "../table.tsx";
 /** How far over its plate's edge the sight's middle stands (ahead.tsx `EDGE_UP`). */
 const UP = 9;
 
-/** The signs of a foe's badge, by its art. */
-export const signsOf = (art: string): Badge["signs"] => badgeOf(foeDataOf(game, enemyId(art.replace(/^enemy\//, ""))))?.signs ?? [];
+/** The signs of a foe's badge, by its art, as Hard has them: Regular's, and those only Hard has. */
+export const signsOf = (art: string): Badge["signs"] => badgeOf(foeDataOf(game, enemyId(art.replace(/^enemy\//, "")), "hard"))?.signs ?? [];
 
 /** `art`: the foe's, whose badge has the plate's left end on a desk; none on a phone, where it stands over the intent. */
 export function sightOver(plate: Rect, meant: readonly Rect[], art: string | null): boolean {

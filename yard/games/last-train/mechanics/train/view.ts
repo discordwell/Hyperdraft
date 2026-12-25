@@ -20,14 +20,14 @@ import type { NextTurn } from "./marks.ts";
 import { AS_EVER, nextTurn } from "./marks.ts";
 import type { Place } from "./rows.ts";
 import { numberWord, times } from "./say.ts";
-import { dataOfCard, sideOf, worksAs } from "./side.ts";
+import { dataOfCard, goesOn, sideOf, worksAs } from "./side.ts";
 import { coupledFlatcars, loadedCars } from "./who.ts";
-import { aflame, carWords, noHandSaid, passesSaid } from "./words.ts";
+import { aflame, carWords, noHandSaid, passesSaid, stillWords } from "./words.ts";
 
 /** Why a carriage sits out the next pass: a foe stands on it, it was told to miss one turn (`sitOut`, a foe's `freeze`), or Drag. */
 export type Sits = "boarder" | "rest" | "drag";
 
-/** One carriage as the player sees it. `sits`: why the card coupled there, or laid there this turn, sits out the next pass, or null. `chip`: what it will do there. */
+/** One carriage as the player sees it. `sits`: why the card coupled there, or laid there this turn, sits out the next pass, or null. `chip`: what it will do there, and of one that sits out why, and what goes on all the same. */
 export type FlatcarView = {
   readonly flatcar: number;
   readonly card: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null } | null;
@@ -35,6 +35,8 @@ export type FlatcarView = {
   readonly laid: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null; readonly stays: boolean; readonly paid: number } | null;
   readonly boarded: boolean;
   readonly sits: Sits | null;
+  /** It sits out with no foe on it, and that stops nothing of what it does: a rule that holds, or what it does as it is destroyed (side.ts `goesOn`). Absent for any other. */
+  readonly unstopped?: true;
   readonly chip: string;
   /** The cows aboard. */
   readonly cows: number;
@@ -86,6 +88,8 @@ export type TrainView = {
   readonly seesTwo: boolean;
   /** The bets that stand (`FoeData.bets`): what each foe bets and on what, how much of it there is, and what she bets next either way. */
   readonly bets: readonly Bet[];
+  /** The foes that move first if they fall this turn (`FoeData.parting`). */
+  readonly parting: readonly number[];
   /** The shows on (`FoeData.bottles`): how many times each foe does its act this turn, and the bottles of its left to drink. */
   readonly shows: readonly Show[];
   /** What a foe has thrown in this fight (the Company Town's house), `up` until it is down on the line; null while nothing was. It is said after it is gone, too: it is thrown once. */
@@ -120,16 +124,35 @@ const doesAgain = (plays: readonly ObservedCard[]): string => (plays.length === 
 /** What a chip says of why its carriage sits out. */
 const SITS: Readonly<Record<Sits, string>> = { boarder: "a foe stands on it", rest: "the next time only", drag: "Drag" };
 
-/**
- * What a card's carriage does where it stands, or would: its words at the tier it works at now, and for a Copycow the words
- * of what it copies, with its own cows and its own place. Null for a dead one. With no fight to read (`ctx` null), its own
- * at the tier printed on it.
- */
-function doesNow(game: Game, ctx: TrainCtx | null, uid: number, card: ObservedCard, place: Place): string | null {
+/** Whose words a card's carriage has where it stands, or would, and at which tier: its own, or for a Copycow those of the one it copies, which `whose` says before them. With no fight to read (`ctx` null), its own at the tier printed on it. */
+function wordsAt(ctx: TrainCtx | null, uid: number, card: ObservedCard): { readonly key: string; readonly tier: number; readonly whose: string } {
   const works = ctx === null ? null : worksAs(ctx, uid);
-  if (ctx === null || works === null || works.of === uid) return carWords(game, card.key, works?.tier ?? card.tier, place);
+  if (ctx === null || works === null || works.of === uid) return { key: card.key, tier: works?.tier ?? card.tier, whose: "" };
   const from = coupledFlatcars(ctx).find((f) => ctx.s.cars[at(f)] === works.of);
-  return `Does what carriage ${from} does${works.times === 1 ? "" : `, ${times(works.times)}`}: ${carWords(game, ctx.port.card(works.of).key, works.tier, place)}`;
+  return { key: ctx.port.card(works.of).key, tier: works.tier, whose: `Does what carriage ${from} does${works.times === 1 ? "" : `, ${times(works.times)}`}: ` };
+}
+
+/** What a card's carriage does where it stands, or would, in words, with its own cows and its own place. A dead one's say so. */
+function doesNow(game: Game, ctx: TrainCtx | null, uid: number, card: ObservedCard, place: Place): string {
+  const { key, tier, whose } = wordsAt(ctx, uid, card);
+  const words = carWords(game, key, tier, place);
+  return words === null ? `A dead carriage.${aflame(place.alight, 0, place.goesOut)}` : whose + words;
+}
+
+/**
+ * What it says while it sits out: why, and what of its line goes on all the same. `stops`: what stops it, where Drag holds one
+ * that misses its turn besides. Regression (a stranger's look, 2026-12-24): Dead Ringers under Drag said "Sits out: Drag." and no
+ * more, while the Cinders it has work went on hitting each turn.
+ */
+function sitsOutNow(game: Game, ctx: TrainCtx | null, uid: number, card: ObservedCard, place: Place, sits: Sits, stops: Sits = sits): string {
+  const { key, tier, whose } = wordsAt(ctx, uid, card);
+  return `Sits out: ${SITS[sits]}.${stillWords(game, key, tier, place, stops, whose)}${aflame(place.alight, 0, place.goesOut)}`;
+}
+
+/** Whether sitting out stops nothing of what a carriage does. */
+function unstopped(ctx: TrainCtx | null, uid: number, stops: Sits): boolean {
+  const side = ctx === null ? null : sideOf(ctx, uid);
+  return side !== null && side.length > 0 && side.every((a) => goesOn(a, stops) === "on");
 }
 
 /**
@@ -146,9 +169,10 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     .filter((f) => s.cars[String(f)] !== undefined);
   // With those laid this turn, as each will find the train when it couples.
   const loaded = [...coupled, ...s.laid.map((l) => l.flatcar)].sort((a, b) => a - b);
+  const cardOf = (uid: number): ObservedCard => cards[String(uid)] ?? { name: "a card", key: "", tier: 0 };
   const named = (uid: number): { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null } => {
-    const c = cards[String(uid)];
-    return { uid, name: c?.name ?? "a card", key: c?.key ?? "", paint: (c === undefined ? null : data(c.key))?.paint ?? null };
+    const { name, key } = cardOf(uid);
+    return { uid, name, key, paint: data(key)?.paint ?? null };
   };
   // The train as the laid cards will have coupled on it, for what each does there.
   const coupledOn: TrainCtx | null = ctx === null || s.laid.length === 0 ? ctx : { ...ctx, s: { ...s, cars: { ...loadedCars(ctx) } } };
@@ -169,29 +193,28 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const boarded = s.boarders[String(f)] !== undefined;
     if (uid === undefined) {
       const l = s.laid.find((x) => x.flatcar === f);
-      const c = l === undefined ? undefined : cards[String(l.card)];
       // A foe felled by a card climbs onto one laid the same turn (forecast.ts `arrives`), which then couples and does nothing.
       const sits: Sits | null = l !== undefined && boarded && !(coupledOn !== null && holdsNow(coupledOn, "worksBoarded")) ? "boarder" : null;
       const plays = l === undefined ? null : playsOf(l.card, f);
       const place: Place = { flatcar: f, coupled: loaded, ...blowOf(s, l?.card) };
-      const chip = l === undefined ? "empty" : sits !== null ? `Sits out: ${SITS[sits]}.` : ((c === undefined ? null : doesNow(game, coupledOn, l.card, c, place)) ?? "A dead carriage.") + (plays === null ? "" : doesAgain(plays));
+      const chip = l === undefined ? "empty" : sits !== null ? sitsOutNow(game, coupledOn, l.card, cardOf(l.card), place, sits) : doesNow(game, coupledOn, l.card, cardOf(l.card), place) + (plays === null ? "" : doesAgain(plays));
       flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded, paid: l.paid }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0, ...(plays === null ? {} : { plays }), ...(l === undefined ? {} : doesAs(l.card)) });
       continue;
     }
     // What the train remembers of a carriage is kept by its card, so it goes with the card when two change places.
-    const c = cards[String(uid)];
     const alight = s.alight[String(uid)];
     const aboard = s.cows[String(uid)] ?? 0;
     const sits: Sits | null = boarded && !works ? "boarder" : s.resting.includes(uid) ? "rest" : drag.has(f) ? "drag" : null;
     const place: Place = { flatcar: f, coupled, cows: aboard, ...(alight === undefined ? {} : { alight, alightTimes }), ...stands[String(f)], ...blowOf(s, uid) };
-    const does = c === undefined ? null : doesNow(game, ctx, uid, c, place);
+    // Told to miss its turn, it may be held by Drag as well, which stops more.
+    const stops: Sits | null = sits === "rest" && drag.has(f) ? "drag" : sits;
     const plays = playsOf(uid, f);
     const taken = ctx === null ? 0 : wear(ctx, f).worn;
     const far = ctx !== null && !reachesFoes(ctx, f);
     const makes = ctx === null || stands[String(f)]?.gives !== true ? [] : flatActs(sideOf(ctx, uid) ?? []);
     const gives = (["heat", "draw"] as const).filter((kind) => makes.some((a) => a.do === kind && !(a.do === "heat" && a.back === true)));
-    const chip = `${far ? "It isn't beside him, so it can't hit him.\n" : ""}${sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`)}${plays === null || sits !== null ? "" : doesAgain(plays)}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
-    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, ...(gives.length === 0 ? {} : { gives }), ...doesAs(uid), alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(ctx !== null && wouldActivate(ctx, uid) ? { movedActivates: true } : {}), ...(plays === null ? {} : { plays }), ...(isCopied(s, uid) ? { copied: s.turn.copied?.[String(uid)] ?? 0 } : {}), ...(far ? { far: true as const } : {}) });
+    const chip = `${far ? "It isn't beside him, so it can't hit him.\n" : ""}${sits !== null ? sitsOutNow(game, ctx, uid, cardOf(uid), place, sits, stops!) : doesNow(game, ctx, uid, cardOf(uid), place) + (plays === null ? "" : doesAgain(plays))}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
+    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, ...(stops !== null && stops !== "boarder" && unstopped(ctx, uid, stops) ? { unstopped: true as const } : {}), chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, ...(gives.length === 0 ? {} : { gives }), ...doesAs(uid), alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(ctx !== null && wouldActivate(ctx, uid) ? { movedActivates: true } : {}), ...(plays === null ? {} : { plays }), ...(isCopied(s, uid) ? { copied: s.turn.copied?.[String(uid)] ?? 0 } : {}), ...(far ? { far: true as const } : {}) });
   }
   const view: TrainView = {
     heat: s.heat,
@@ -209,6 +232,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     named: goneFor,
     seesTwo,
     bets: ctx === null ? [] : betsOn(ctx),
+    parting: s.turn.parting ?? [],
     shows: ctx === null ? [] : showsOn(ctx),
     thrown: s.thrown === undefined ? null : { foe: s.thrown.foe, up: !s.thrown.down },
     starts: ctx === null ? AS_EVER : nextTurn(ctx),

@@ -53,9 +53,22 @@ export class Settling {
   private keyed = false;
 
   private readonly ms: number;
+  /** Hears of each press that went nowhere (ui/Tip.tsx: held, it still reads what has come up). */
+  private refused: (() => void) | null = null;
 
   constructor(ms: number) {
     this.ms = ms;
+  }
+
+  /** Tells `hear` of each press that goes nowhere, until the returned stop is called. */
+  whenRefused(hear: () => void): () => void {
+    this.refused = hear;
+    return () => void (this.refused === hear && (this.refused = null));
+  }
+
+  /** A press went nowhere. */
+  refuses(): void {
+    this.refused?.();
   }
 
   /** An element came into the page, or out from under what covered it, or became another action's: drawn at `at`, put there at `by`. */
@@ -183,13 +196,14 @@ export function keySettled(s: Settling, target: EventTarget | null, at: number):
   return el === null || s.keys(el, at, el.matches(ONLY_READ));
 }
 
-/** Whether a press on `target` at `at` goes where it landed: always where it landed on no such control. `last`: where on the page he pressed before. */
+/** Whether a press on `target` at `at`, made now, goes where it landed: always where it landed on no such control. `last`: where on the page he pressed before. */
 export function pressSettled(s: Settling, target: EventTarget | null, at: number, last: { readonly x: number; readonly y: number } | null): boolean {
   const on = target instanceof Element ? target : null;
   const el = on?.closest<HTMLElement>(MOVES) ?? null;
   const hand = on !== null && on.closest(EXEMPT) !== null;
   const goes = el === null || hand || s.takes(el, el.hasAttribute("data-action-key") ? null : (el.getAttribute("data-control") ?? el.getAttribute("data-move-on")), at, last === null || holds(el.getBoundingClientRect(), last), el.matches(ONLY_READ));
   if (goes) s.pressed(at, hand);
+  else s.refuses();
   return goes;
 }
 

@@ -86,6 +86,14 @@ describe("the pictures that come next", () => {
     left();
     expect(img.removeAttribute).toHaveBeenCalledWith("src");
     expect(awaited()).toEqual([]);
+    // Left for a page that wants them, the one on its way comes, and no more after it.
+    img.removeAttribute.mockClear();
+    forgetComing();
+    fetchNow([], files)(true);
+    expect([img.src, awaited()]).toEqual([files[0], files.slice(0, 1)]);
+    img.onload();
+    expect([img.src, awaited()]).toEqual([files[0], []]);
+    expect(img.removeAttribute).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
     forgetComing();
   });
