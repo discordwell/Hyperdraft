@@ -80,7 +80,8 @@ export const tankRule: RoomRule<Dive | null> = {
     else if (step === dataOf(es).below?.step) keep(es, { ...s, below: es.enc.turn });
   },
   carries: true,
-  value: (es, s) => (s?.up === true ? -leftBelow(es) : A_BREATH * es.enc.player.energy),
+  // A dive the next turn has no air for is as over as one he comes up from himself.
+  value: (es, s) => (s?.up === true || runsOut(es, s, es.enc.turn + 1) ? -leftBelow(es) : A_BREATH * es.enc.player.energy),
   // The breaths left, for the picture (his bubbles, and the glass that fogs).
   observe: (es, s) => ({ short: s?.up === true ? "Going up" : leftNow(es, s), sign: { n: es.enc.player.energy }, air: { n: es.enc.player.energy, of: dataOf(es).energy } }),
 };
