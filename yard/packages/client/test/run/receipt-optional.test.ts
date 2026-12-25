@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, Observation } from "@yard/core";
+import { parseSpendPayload } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
 import { firstTurnSession, exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { receiptOf } from "../../src/shared/session/receipt.ts";
@@ -31,6 +32,22 @@ describe("the receipt says what the case paid", () => {
       { block: "turnEnd", label: "end", children: [{ e: "stepFilled", step: "honest_mistake", optional: false }, { e: "gold", delta: 42 }, ...won(false)] } as unknown as EventBlock,
     ];
     expect(receiptOf(closing, s.obs(), s.obs())?.gold).toBe(42);
+  });
+
+  // Regression (six fights on Hard, 2026-12-25): the Night Exchange's slip said +12 while the purse had risen by 56, for each
+  // call he takes is paid as he takes it.
+  it("counts what the steps of the turns before have paid: the slip is what the purse has risen by", () => {
+    const s = firstTurnSession(noir, "the_night_exchange", { cards: ["sweet_talk", "sweet_talk", "legman", "jab", "duck"] });
+    const had = s.obs().run.gold;
+    let turnsPaid = 0;
+    for (let turn = 0; turn < 8 && s.obs().screen.view === "encounter"; turn++) {
+      const o = s.obs();
+      const ends = o.legal.flatMap((l) => (l.action.t === "endTurn" ? [{ key: l.key, fills: s.plan(parseSpendPayload(l.action.payload)!.spend, false)?.landing.filled.length ?? 0 }] : []));
+      s.act(ends.sort((a, b) => b.fills - a.fills)[0]!.key);
+      turnsPaid += s.obs().run.gold > o.run.gold ? 1 : 0;
+    }
+    expect(turnsPaid).toBeGreaterThan(1);
+    expect(s.receipt?.gold).toBe(s.obs().run.gold - had);
   });
 });
 

@@ -131,7 +131,7 @@ describe("a piece for a full kit", () => {
 });
 
 describe("the receipt's find", () => {
-  const obs = (view: "encounter" | "reward"): Observation => ({ run: { hp: 40, maxHp: 70 }, screen: { view, case: { name: "The Man in the Rain" }, optional: null } }) as unknown as Observation;
+  const obs = (view: "encounter" | "reward"): Observation => ({ run: { hp: 40, maxHp: 70 }, screen: { view, case: { name: "The Man in the Rain" }, beats: [], optional: null } }) as unknown as Observation;
   const end = (children: readonly unknown[]): EventBlock[] => [{ block: "encounterEnd", label: "The Man in the Rain", children: [{ e: "encounterEnded", result: "victory", way: "cracked" }, ...children] } as unknown as EventBlock];
 
   it("reads the piece a case put in the kit and the one it put out", () => {

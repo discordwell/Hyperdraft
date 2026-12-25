@@ -38,3 +38,6 @@ player stumbles over it. One line each, the most-met first.
   begin his last (25 December): a reason to call somebody in on turn 1, or a price for waiting. Big Sal's pinch comes late, at the shop.
 - In Dot's run a last step that only hitting fills (Fingers, Big Sal, Hale, Coyle and a dozen more) goes against her page's "only steps
   win": let any symbol go on whoever has to be beaten, once the rest is full, as on the Professor and on Royce (25 December).
+- In Dot's run a spend limit of 5 and not 6 (25 December).
+- A card that blocks and also does something to a man can't be played while nobody can be reached (Hush Money at the Toll): let it be
+  played for its Block alone (25 December).
