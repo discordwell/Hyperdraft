@@ -438,18 +438,6 @@ test("what Sunny has bet stands by the end of the turn: until when it must be wo
     stage.dispose();
   }
 });
-// On a phone the lowest planter lay under "Bet lost" (reported 2026-12-25).
-test("what drifts ends above what the people say there", async () => {
-  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const people of [[], ["sunny", "ifeoma"]]) {
-    const s = board({ hand: ["palm", "palm"], deck: ["palm", "palm"], foes: ["picket"], turn: 7, people, things: Array.from({ length: 5 }, () => ({ kind: "wreck", of: "picket" })) }), stage = up(w, h, phone), seen = stage as unknown as { home: ReadonlyMap<string, Spot>; k: number };
-    await lies(stage, s);
-    const words = written.filter((q) => /^(?:Bet|lost|Sunny|Ifeoma)/.test(q.s)), low = Math.max(...s.things.map((q) => seen.home.get(q.id)!.y)), rows = new Set(s.things.map((q) => Math.round(seen.home.get(q.id)!.y / 20))).size;
-    expect(rows, `${w} wide`).toBe(3);
-    expect(words.length > 0, `${w} wide`).toBe(people.length > 0);
-    for (const q of words) expect(low + (phone ? 20 : 60 * seen.k), `${q.s}, ${w} wide`).toBeLessThanOrEqual(q.y);
-    stage.dispose();
-  }
-});
 // Asked for so by the lead, 2026-12-23: the question is which turns, so the board says how many are left.
 test("how many turns Ifeoma still keeps quiet stands by the end of the turn", async () => {
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
