@@ -14,6 +14,7 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { DEVELOPERS, type Developer } from "../content/developers.ts";
 import { LIMIT } from "../content/limit.ts";
 import type { Model } from "./engine.tsx";
+import { presentsLeft } from "../content/signs.ts";
 import { Hint } from "./hints.tsx";
 import type { Size } from "./ink.tsx";
 import { Falls, Fir, Ink, Page, rnd } from "./ink.tsx";
@@ -166,7 +167,7 @@ export const TakeIt = () => <span className="i-takes display">Take it</span>;
 
 /** The sack as it is now: a parcel for each he can still give, and the one at the bottom with a name on it. */
 export function SackRow(props: { readonly n: number; readonly s: number }) {
-  const { n, s } = props, tip = useTip({ title: n === 1 ? "1 present left" : `${n} presents left`, line: "A reset each. Open one yourself in a fight: your limit is whole and you get a new hand. Then somebody gets none." }, { page: "t:present" });
+  const { n, s } = props, tip = useTip(presentsLeft(n), { page: "t:present" });
   return <span {...tip} role="img" aria-label={`${n} presents left`} style={{ display: "inline-flex", gap: 7 * s, flex: "none", opacity: n === 0 ? 0.4 : 1 }}>{Array.from({ length: Math.max(1, n) }, (_, i) => <Parcel key={i} w={52 * s} />)}</span>;
 }
 

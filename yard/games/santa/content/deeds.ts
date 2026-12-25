@@ -553,7 +553,8 @@ export const cardRules = {
   lines: {
     // Who is sent by a card that says it with the engine's own `delay` is away for as many turns as its first word has.
     set: (es, _, line) => { const first = line.effect[0]; return isErrand(line) && first?.op === "mech" && typeof first.n === "number" && first.n > 1 ? { ...line, turn: es.enc.turn + first.n } : line; },
-    text: (es, line) => (isErrand(line) ? `${line.turn - es.enc.turn <= 1 ? "Next turn" : `In ${line.turn - es.enc.turn} turns`}: ${brings(es, line.effect)}` : `Next turn: ${brings(es, line.effect)}`),
+    // Who is away is told once for all on the same errand, with everybody else who comes home (tells.ts): All Hands were twenty equal lines.
+    text: (es, line) => (isErrand(line) ? "" : `Next turn: ${brings(es, line.effect)}`),
   },
   shortOf: {
     health: (es, _, short) => { const each = inForce(es, "paygo"); return each.length === 0 ? null : Math.min(...each) * short; },
