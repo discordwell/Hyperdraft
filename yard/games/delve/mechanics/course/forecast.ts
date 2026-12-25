@@ -42,7 +42,7 @@ export const startsFire = (ev: string): boolean => ev === "fired" || ev === "act
  * of that card it was dealt in (its index in the preview's fires; -1 for a hit a thing deals in another card's fire, as
  * a lode's ore hits as a Pick digs).
  */
-export type Dealt = { readonly card: number; readonly foe: number; readonly amount: number; readonly fire: number; /** The piece it struck, of a foe that lies along the course. */ readonly piece?: number; /** It is the card's Guard, which a Drop Your Guard has hit in its place (2026-12-24). */ readonly guard?: true };
+export type Dealt = { readonly card: number; readonly foe: number; readonly amount: number; readonly fire: number; /** Which of that card's strikes it is of, and whether that was at each foe there is of a kind (2026-12-25). */ readonly strike: number; readonly all?: true; /** The piece it struck, of a foe that lies along the course. */ readonly piece?: number; /** It is the card's Guard, which a Drop Your Guard has hit in its place (2026-12-24). */ readonly guard?: true };
 
 /** The tiers `by` gives `to` in the Work: Temper, a Cairn, a Chisel. */
 export type Lift = { readonly by: number; readonly to: number; readonly n: number };
@@ -72,7 +72,7 @@ export type Pair = { readonly by: number; readonly twins: readonly [number, numb
  * A hit as a card's face reads it (`Dealt` without the card that dealt it). The foe is kept so a fire that strikes each
  * foe twice reads as two strikes (A4 carry, 2026-12-19; ADDENDUM 10 item 2: Hail of Stones laid read "5 all").
  */
-export type Struck = Pick<Dealt, "amount" | "fire" | "foe" | "piece" | "guard">;
+export type Struck = Pick<Dealt, "amount" | "fire" | "strike" | "all" | "foe" | "piece" | "guard">;
 
 /** The hits by what takes them: each foe's, or each piece's of a foe that lies along the course (The Adder, 2026-12-24: Cave-In laid against it read "Hit 119 every foe", the sum of four pieces). */
 export function byStruck(hits: readonly Struck[]): readonly (readonly Struck[])[] {
@@ -206,6 +206,10 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const guards: { card: number; fire: number; n: number }[] = [];
   const counts: Record<number, Partial<Record<Count | FoeKind, number>>> = {};
   const data = dataFn(es.game);
+  /** The strike each card is at, and the foes it has been at where it is made one foe at a time. */
+  const struckBy = new Map<number, { readonly strike: number; readonly all?: true; readonly on?: Set<number> }>();
+  let strikes = 0;
+  const strikeOf = (card: number): Pick<Dealt, "strike" | "all"> => ((s) => ({ strike: s?.strike ?? 0, ...(s?.all === true ? { all: true as const } : {}) }))(struckBy.get(card));
   /** The fire a hit of `card` is dealt in: the one being made, where that is its own. */
   const fireOf = (card: number): number => (fires.at(-1)?.uid === card ? fires.length - 1 : -1);
   const settle = (): void => {
@@ -241,9 +245,14 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         if (had === undefined) blockGave.push({ card, foe, n });
         else had.n += n;
       },
-      stopped: (card, foe, amount) => stopped.push({ card, foe, amount, fire: fireOf(card) }),
+      strikes: (card, all, one) => {
+        const on = struckBy.get(card)?.on;
+        if (one !== undefined && on !== undefined && !on.has(one)) on.add(one);
+        else struckBy.set(card, { strike: ++strikes, ...(all ? { all: true as const } : {}), ...(one === undefined ? {} : { on: new Set([one]) }) });
+      },
+      stopped: (card, foe, amount) => stopped.push({ card, foe, amount, fire: fireOf(card), ...strikeOf(card) }),
       hitting: (card, foe, deal, piece) => {
-        striking = { card, foe, fire: fireOf(card), ...(piece === undefined ? {} : { piece }), ...(ofGuard ? { guard: true as const } : {}) };
+        striking = { card, foe, fire: fireOf(card), ...strikeOf(card), ...(piece === undefined ? {} : { piece }), ...(ofGuard ? { guard: true as const } : {}) };
         try {
           deal();
         } finally {

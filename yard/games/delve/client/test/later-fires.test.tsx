@@ -162,7 +162,7 @@ describe("a later firing is never lost (LN447, LN458)", () => {
         const hits = fires.flatMap((f) => f.flatMap((x) => (x.startsWith("hit ") ? [Number(x.slice(4))] : [])));
         // The step's own hits are the preview's (the whole-pool test holds the order); the face shows them all.
         if (JSON.stringify(dealt.map((d) => d.amount)) !== JSON.stringify(hits)) faces.push(`${where}: previewed ${dealt.map((d) => d.amount)}, it hits ${hits} as it activates`);
-        const wrong = wrongHit(face, dealt, dataOf(l.row[l.target]!).digs !== undefined);
+        const wrong = wrongHit(face, dealt, dataOf(l.row[l.target]!), l.row.some((k) => dataOf(k).ops.some((op) => op.op === "spread")));
         if (wrong !== null) faces.push(`${where}: its face ${wrong}, it hits ${hits} as it activates`);
       }
     }

@@ -17,7 +17,7 @@ import { cardData } from "../mechanics/course/data.ts";
 import { idleWords, rowFace } from "./course.tsx";
 import { enamel } from "./enamel.ts";
 import { isReckoned, whatIf } from "./engine.tsx";
-import { hitsSay } from "./face-words.ts";
+import { hitsSay, timesSaid } from "./face-words.ts";
 import { MossTag, RAISED } from "./lifts.tsx";
 import type { DelveObs, GlyphName, Model, Rolls } from "./shape.tsx";
 import { OVER_HAND, SEAM_TAKEN_W, type Sign, metWhole, signsOf, spanOf } from "./signs.tsx";
@@ -41,10 +41,11 @@ export type Between = { readonly at: number; readonly width: number; readonly tw
 export type HeldPlaces = { readonly harm: ReadonlySet<number>; readonly gains: readonly Gain[]; readonly leaves: number | null; readonly idle: ReadonlyMap<number, TipWords>; readonly between: readonly Between[] };
 const NONE: HeldPlaces = { harm: new Set(), gains: [], leaves: null, idle: new Map(), between: [] };
 
-/** The number a card's first sentence is about, all its times together, and as it is written. */
+/** The number a card's first sentence is about, all its times together, and as a tag says it, which has no "twice" after it. */
 function worthOf(face: CardFace | undefined): { readonly word: string; readonly sum: number; readonly says: string } | null {
   const m = /^([A-Z][a-z]*) (\d+)(?:×(\d+))?/.exec(face?.first ?? "");
-  return m === null ? null : { word: m[1]!, sum: Number(m[2]) * Number(m[3] ?? 1), says: m[3] === undefined ? m[2]! : `${m[2]}×${m[3]}` };
+  const times = Number(m?.[3] ?? (m?.[1] === "Hit" ? timesSaid(face!.text.split("\n")) : 1));
+  return m === null ? null : { word: m[1]!, sum: Number(m[2]) * times, says: times === 1 ? m[2]! : `${m[2]}×${times}` };
 }
 
 /** What a face opens with where its card gives levels or a status: so much each time it goes. */

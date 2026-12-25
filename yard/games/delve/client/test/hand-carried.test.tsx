@@ -318,7 +318,7 @@ const go = (s: DelveState, key: Parameters<typeof engine.step>[1]): DelveState =
 };
 
 // Regressions (2026-12-24, by mouse): over the thing it was held on One Last Job said "x5" and no sum; Both Hands counted levels
-// that came after its hit; Elbow Grease said "Hit 50x2" of three hits on two foes.
+// that came after its hit; Elbow Grease said "Hit 50x2" of three hits on two foes. 2026-12-25: a Hammer said "5x2" where four hits come.
 it("a card held over a block, or over a thing, says the hits that laying it there then makes", () => {
   let read = 0, jobs = 0;
   const wrong: string[] = [];
@@ -333,8 +333,8 @@ it("a card held over a block, or over a thing, says the hits that laying it ther
       if (hits.length === 0) continue;
       read++;
       if (on !== null && on !== undefined) jobs++;
-      // Hits that differ are one sum; of hits alike it says how many, or, where the card's own words say "twice", how often it goes.
-      const each = hits.map((d) => d.amount), same = each.every((x) => x === Number(n)), says = times === undefined ? each.reduce((a, b) => a + b, 0) === Number(n) : same && [hits.length, new Set(hits.map((d) => d.fire)).size].includes(Number(times));
+      // Hits that differ are one sum; of hits alike it says how many.
+      const each = hits.map((d) => d.amount), same = each.every((x) => x === Number(n)), says = times === undefined ? each.reduce((a, b) => a + b, 0) === Number(n) : same && hits.length === Number(times);
       if (!says) wrong.push(`${k} over block ${g.at + 1}: says ${g.says}, deals ${each}`);
     }
   }

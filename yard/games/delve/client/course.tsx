@@ -45,7 +45,7 @@ import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid
 import { CONTROL, DROP, KEY, VALUE, ZONE, scaleNumber } from "./shape.tsx";
 import { blockEdge } from "./answers.ts";
 import { Den } from "./den.tsx";
-import { saysEachGo } from "./face-words.ts";
+import { hitsInTurn, timesSaid } from "./face-words.ts";
 import { OVER_ROW } from "./plan.ts";
 import { unitOf } from "./skin/rooms.ts";
 import { emptyChips } from "./left.tsx";
@@ -624,7 +624,9 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null, phone
   // A lifted card whose numbers do not all rise says so: its number on the row stands where it was.
   const grows = fires !== undefined && o.turn?.lifts.some((x) => x.to === uid) === true ? growsBy(o, fires) : "all";
   const stays = grows === "all" ? "" : ` ${GROWS[grows]}`;
-  return { title: said.title, line: `${said.line}${stays}${dug}${instead}${again}${hits}${unpaid}${wallHits(o, uid)} ${back}` };
+  // Its number is what they come to.
+  const walls = wallHits(o, uid), each = walls === "" ? hitsInTurn((o.turn?.dealt[uid] ?? []).filter((d) => d.guard !== true)) : "";
+  return { title: said.title, line: `${said.line}${stays}${dug}${instead}${again}${hits}${unpaid}${walls}${each === "" ? "" : ` In this Work it hits for ${each}.`} ${back}` };
 }
 
 /**
@@ -712,7 +714,9 @@ function raisedTo(o: DelveObs, uid: number): Raised | null {
   const raised = (now: string, before: string): Raised | null => {
     const had = new Set([...before.matchAll(NUMBER)].map((m) => m[2]));
     const m = [...now.matchAll(NUMBER)].find((x) => !had.has(x[2]));
-    return m === undefined ? null : { word: m[1] ?? null, n: m[2]! };
+    // A tile holds no words, so the number has their "twice" in it.
+    const times = m?.[1] === "Hit" && !m[2]!.includes("×") ? timesSaid(face.text.split("\n")) : 1;
+    return m === undefined ? null : { word: m[1] ?? null, n: times === 1 ? m[2]! : `${m[2]}×${times}` };
   };
   return raised(face.first ?? "", was.first ?? "") ?? raised(face.text, was.text);
 }
@@ -1325,9 +1329,6 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const stays = new Set([...laidNow, ...row.built.map((x) => x.uid), ...course.blocks.flatMap((b) => (b.stands === null ? [] : [b.stands.uid]))]);
   const counted = (uid: number): boolean => {
     const first = laidNow.has(uid) ? (rowFace(o, uid)?.face.first ?? "") : "";
-    // Regression (a run by mouse, 2026-12-24): a Hammer on the block a Counting Stones names felled one foe and then another, under
-    // "Hit 12 twice", and nothing on the row said that it went twice.
-    if (first.startsWith("Hit ") && !saysEachGo(o.turn?.dealt[uid] ?? [])) return false;
     return /^(?:Hit|Guard|Dig) /.test(first) && (!isPhone(l) || first.endsWith(` ${raisedTo(o, uid)?.n}`));
   };
   const marks: ReadonlyMap<number, FireMark> = new Map([...marksByBlock(fireMarks((shownTurn?.fires ?? []).filter((f) => f.guards !== true)))].filter(([, x]) => x.times > 1 && stays.has(x.uid) && !counted(x.uid)));

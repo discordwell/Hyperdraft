@@ -87,7 +87,7 @@ describe("each laid card's face", () => {
       // One given to the thing it lies on (the Anvil) is worked by nobody, and is its picture alone.
       for (const l of x.row.filter((y) => x.turn.onThing[y.uid]?.[y.at]?.given !== true)) {
         const f = rowFace(x.o, l.uid)!, dealt = x.turn.dealt[l.uid] ?? [], data = cardData(game, x.s.run.deck[l.uid as never]!.card)!, name = x.s.run.deck[l.uid as never]!.card;
-        const bad = f.face.stopped === true ? null : wrongHit(f.face, dealt, data.digs !== undefined);
+        const bad = f.face.stopped === true ? null : wrongHit(f.face, dealt, data, x.row.some((y) => cardData(game, x.s.run.deck[y.uid as never]!.card)!.ops.some((op) => op.op === "spread")));
         if (bad !== null) wrong.push(`${x.where}: ${name} ${bad}`);
         if (dealt.length > 1) dealt.some((d, i) => dealt.some((e, k) => k > i && e.fire !== d.fire)) ? reach.again++ : reach.twice++;
         const says = /^Guard (\d+)$/.exec(f.face.first ?? "")?.[1];
