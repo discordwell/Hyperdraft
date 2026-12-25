@@ -59,7 +59,7 @@ const ALL: readonly Kept[] = [
   kept("boss", "sonnet", "Sonnet", 9, "If you have tokens left at a reset, you keep them as well as the new ones, and gain 3 more."),
   // (the owner, 2026-12-25) The second time is whole, not at half strength.
   kept("boss", "opus", "Opus", 9, "After each clock reset, the first card you pay 3 or more tokens for works a second time."),
-  kept("boss", "fable", "Fable", 9, "At the end of each turn, you can keep one card in your hand. It costs 1 less next turn."),
+  kept("boss", "fable", "Fable", 9, "Put a card in Fable's place to keep it. It costs 1 less next turn."),
 
   kept("common", "mug", "Cold Coffee", 3, "You start each fight with 2 more cards."),
   kept("common", "lanyard", "Old Lanyard", 3, "Your maximum health goes up by 8, and you get 8 health back.", none, { maxHp: 8 }),

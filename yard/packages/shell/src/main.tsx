@@ -267,7 +267,7 @@ const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");
 watchHand(root, {
   moves: () => (clock.frozen() || document.visibilityState === "hidden" ? null : movesOf(game.handMoves, store.getSnapshot().shell.settings)),
-  away: (uid) => String(drags.get()?.uid) === uid || store.fx.flying(Number(uid)),
+  away: (uid) => [drags.get()?.uid, drags.getBack()?.uid].map(String).includes(uid) || store.fx.flying(Number(uid)),
 });
 watchNumbers(root, {
   counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt, tooSlow: tooSlowFor })),

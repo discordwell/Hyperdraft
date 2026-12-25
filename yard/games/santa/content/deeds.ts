@@ -7,7 +7,7 @@ import { aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, card
 import { FOR_NOW, LETTER } from "./given.ts";
 import * as krampus from "./krampus.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
-import { type Carrier, badged, cardsMore, carriedBy, carriers, counted, fullOf, grows, has, keptLess, learned, less as lessByThings, oneMore, paidThisTurn, plays, printed, underlined, watches, wedged } from "./things.ts";
+import { type Carrier, apart, badged, cardsMore, carriedBy, carriers, counted, fullOf, grows, has, keptLess, learned, less as lessByThings, oneMore, paidThisTurn, plays, printed, underlined, watches, wedged } from "./things.ts";
 import { firstMove } from "./ways.ts";
 import { type Said, junkSays } from "./said.ts";
 import { inParts, limit, type LimitWord } from "./words.ts";
@@ -296,7 +296,7 @@ export const pinned = (card: CardDef): boolean => card.type !== "junk" && STAYS.
 const context = (es: EncSim): boolean => inForce(es, "context").length > 0;
 export const keepsHand = (es: EncSim): readonly CardUid[] => handOf(es, null, (uid) => (context(es) && now(es).left === 1) || its(es).skip === "stays" || stay(es, uid));
 /** A present is opened: what goes out of the hand for the new one, unless all of it `stays`. */
-export const makesRoom = (es: EncSim, stays: boolean): void => { if (!stays && !context(es)) throws(es, handOf(es, null, (uid) => !stay(es, uid) && !says(es, uid, "outlasts"))); };
+export const makesRoom = (es: EncSim, stays: boolean): void => { if (!stays && !context(es)) throws(es, handOf(es, null, (uid) => !stay(es, uid) && !says(es, uid, "outlasts") && !apart(es, uid))); };
 
 /** Cards are thrown away, by him or with the hand: what some of them do then, and what a power makes of each. */
 function thrown(es: EncSim, cards: readonly CardUid[]): void {
@@ -364,7 +364,7 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
   plug: (es, n, { target }) => { if (target !== null) hesitate(es, target); set(es, { more: now(es).more - n }); },
   stopAll: (es) => { for (const e of [...es.enc.enemies]) hesitate(es, e.uid); },
   clear: (es, n, { card }) => {
-    const all = handOf(es, null), letters = all.filter((c) => kindOf(es, c) === LETTER);
+    const all = handOf(es, null, (uid) => !apart(es, uid)), letters = all.filter((c) => kindOf(es, c) === LETTER);
     for (const c of letters) toExhausted(es, c);
     throws(es, all.filter((c) => !letters.includes(c)));
     addBlock(es, { unit: "player" }, n * all.length, by(es, card).source);
