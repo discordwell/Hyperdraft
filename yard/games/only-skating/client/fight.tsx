@@ -108,7 +108,7 @@ import type { Numbers, Ridden, Would } from "./would.ts";
 import { litTricks, costWith, doesNothing, endThen, landsWith, ridden, standsWith, turnsTo, staysOut, useLeaps, useOnEach, useOnHer, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, FightPlace, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
-import { CONTROL, DRAWN_SHARE, DROP, END, VALUE, ZONE, mechOf, pageObs, foeOfFigure } from "./shape.tsx";
+import { BLOW_H, CONTROL, DRAWN_SHARE, DROP, END, VALUE, ZONE, mechOf, pageObs, foeOfFigure } from "./shape.tsx";
 import type { PartKey } from "../content/keys.ts";
 import { foe, wayOf } from "../content/keys.ts";
 import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
@@ -143,8 +143,6 @@ export const AIMED_LOOK = takesPlate({ over: false, strong: false });
 
 /** The ring at a foe's feet while what is held can go on him (takes.tsx), in px of the page as drawn: a target mark, wider than a landing's ring. */
 const AIM_RING = 72;
-/** How high a blow's splash is over a foe, in px of the page as drawn. */
-const BLOW_H = 68;
 /** What stands over one of them, as it is drawn: its middle and its foot, how wide and how high. */
 export type OverOne = { readonly uid: number; readonly x: number; readonly foot: number; readonly wide: number; readonly high: number };
 /**

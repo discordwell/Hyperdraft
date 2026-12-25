@@ -315,7 +315,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     foe: end.t === "land" || end.t === "skate" ? end.foe : null,
     name,
     words,
-    ...(did === undefined || row === null ? {} : { trick: { name: did.name ?? row.name, says: did.says, thing: row.thing, ...(did.then === undefined ? {} : { then: did.then }), ...(did.mark === undefined ? {} : { mark: did.mark }), ...(did.pays === undefined ? {} : { pays: did.pays }) } }),
+    ...(did === undefined || row === null ? {} : { trick: { name: did.name ?? row.name, says: did.says, thing: row.thing, n: did.n, ...(did.then === undefined ? {} : { then: did.then }), ...(did.mark === undefined ? {} : { mark: did.mark }), ...(did.pays === undefined ? {} : { pays: did.pays }) } }),
     ...(lets === undefined || own === null ? {} : { trick: { name: own.name, says: lets.says, thing: own.thing, mark: lets.mark } }),
     deals: thing?.each ?? land?.landing.deals ?? null,
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),

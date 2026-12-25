@@ -88,7 +88,7 @@ const endWide = (n: string | undefined, z: Size["said"], near: number): number =
  * phone she may stand as high as it reaches, and it lay over her face (2026-12-23, The First Boots at 844 by 390): there it
  * lies in a box of its own, right of her head.
  */
-export function saidOn(trick: Rule, box: DesignBox, l: Pick<FightLayout, "hero" | "foes" | "stage">): Said {
+export function saidOn(trick: Rule, box: DesignBox, l: Pick<FightLayout, "hero" | "foes" | "stage" | "u">): Said {
   const phone = box.form === "phone", z = sizeOf(box), k = unitOf(box), row = FOE_ROW[phone ? "phone" : "desk"], w = z.said;
   const foot = (z.y + w.h) * k, { hero } = l;
   const beside = phone && hero.feet.y - hero.height * (1 + HEAD.over) < foot - 4 ? (hero.feet.x + hero.height * HEAD.side) / k + 8 : null;
@@ -375,7 +375,7 @@ const OVER_HELD = "calc(var(--z-live) + 1)";
  * The sign, with the rule in it as long as nothing has been done. `lit`: the line as it stands would do it. `then`: how
  * it would stand with the card looked at. `fresh`: nothing has been done in this fight. `card`: the picture of a card of hers.
  */
-export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; /** What landing costs her here (costs.ts `Costs.place`). */ readonly price: Seen | null; readonly paid: Paid | null; /** It can't be done any more, as the turn played has it, or not after the end she points at. */ readonly struck: boolean; readonly box: DesignBox; readonly l: Pick<FightLayout, "hero" | "foes" | "stage">; readonly fresh: boolean; /** A turn plays out. */ readonly plays: boolean; readonly card: (uid: number) => SmallCard | null }) {
+export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; /** What landing costs her here (costs.ts `Costs.place`). */ readonly price: Seen | null; readonly paid: Paid | null; /** It can't be done any more, as the turn played has it, or not after the end she points at. */ readonly struck: boolean; readonly box: DesignBox; readonly l: Pick<FightLayout, "hero" | "foes" | "stage" | "u">; readonly fresh: boolean; /** A turn plays out. */ readonly plays: boolean; readonly card: (uid: number) => SmallCard | null }) {
   const { line, paid, box } = props, spot = line.spot, trick = spot.trick;
   const p = box.form === "phone", z = sizeOf(box), w = z.said;
   const still = levelOf(useSnap().shell.settings.motion) === "off";

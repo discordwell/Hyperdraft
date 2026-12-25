@@ -221,6 +221,16 @@ describe("a place's rule", () => {
         expect([later.includes('data-sentence="stands"'), later.includes('data-sentence="folded"')]).toEqual([false, true]);
       }
   });
+
+  // Regression (2026-12-24, somebody new at the Bell Tower): a landing rings one bell, and all three numbers were lit for it.
+  it("lights the number of the bell a landing would ring, and no other", () => {
+    for (const at of PAGES)
+      for (const n of [1, 2, 3]) {
+        const page = drawn(tricksFor(spotFight("a1-bells"), Array.from({ length: n }, () => [1, "flip"] as const)), at);
+        const numbers = [...page.matchAll(/data-chalked="(\d)"[^>]*? style="([^"]*)"/g)].map(([, bell, style]) => ({ bell: Number(bell), lit: style!.includes("color:var(--hot)") }));
+        expect(numbers).toEqual([1, 2, 3].map((bell) => ({ bell, lit: bell === n })));
+      }
+  });
 });
 
 // Regression (2026-12-24): the map, the deck, the menu or the wiki opened over a fight that had just begun folded its rule, unread.
