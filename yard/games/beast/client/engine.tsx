@@ -124,7 +124,7 @@ function blockOf(state: GameState): BlockCell[] {
   const run = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
   const now = runRow(played(state), state.run);
   const hundred = cageTuning(played(state)).hundred;
-  return (run?.cells ?? []).map((c) => ({ heads: c.heads, kinds: [...c.kinds], classes: [...c.classes], days: Math.max(0, now - c.row) + (c.hundred ? hundred : 0), hundred: c.hundred }));
+  return (run?.cells ?? []).map((c) => ({ heads: c.heads, kinds: [...c.kinds], classes: [...c.classes], days: Math.max(0, now - c.row) + (c.hundred ? hundred : 0), hundred: c.hundred, ...(c.came === undefined ? {} : { came: [...c.came] }) }));
 }
 
 /**
@@ -195,7 +195,7 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const dares = (state.run.mech?.[DARE] as unknown as DareRun | undefined)?.paid ?? 0;
   const extra = [
     ...(dares === 0 ? [] : [{ name: "Dares won", n: dares, glyph: "dare" as const }]),
-    ...(block?.extra ?? []).filter((x) => x.from !== "rung").map((x) => (x.from === "trophy" ? { name: x.by === undefined ? "Trophies" : TROPHIES[x.by].name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, glyph: "liked" as const })),
+    ...(block?.extra ?? []).filter((x) => x.from !== "rung").map((x) => (x.from === "back" ? { name: "Coughed up by SCP-1779", n: x.n, glyph: "prize" as const } : x.from === "trophy" ? { name: x.by === undefined ? "Trophies" : TROPHIES[x.by].name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, glyph: "liked" as const })),
   ];
   // A one-hand room pays by its signs and no cell's square (mechanics/cage/one-hand.ts).
   if (oneHandOf(g, last) !== null) {
@@ -232,7 +232,12 @@ function numbersIn(state: GameState, on: number | null = null): NonNullable<Beas
 /** Each page's hand as it reads on each thing he has pointed at on it. */
 const pointed = new WeakMap<BeastObs, Map<number, BeastObs>>();
 
-/** The page while he points at a thing: the numbers on his cards are what lands on that one (as asked, 2026-12-24). The page itself with none, with the pointer on himself, and where the hand waits on a choice. */
+/**
+ * The page while he points at a thing: the numbers on the cards he can aim at it are what lands on that one (as asked, 2026-12-24).
+ * A card for every loose thing says the same wherever he points, as does one he cannot aim there. Regression (two players,
+ * 2026-12-25): over the cage, where such a card is let go, Hello, Everybody! said "every loose thing 2" and landed 4.
+ * The page itself with none, with the pointer on himself, and where the hand waits on a choice.
+ */
 export function pointedAt(o: BeastObs, on: number | null): BeastObs {
   const state = seen.get(o);
   if (on === null || state === undefined || o.screen.view !== "encounter" || o.screen.pending !== null) return o;
@@ -242,7 +247,13 @@ export function pointedAt(o: BeastObs, on: number | null): BeastObs {
   pointed.set(o, known);
   let then = known.get(on);
   if (then === undefined) {
-    const numbers = numbersIn(state, on);
+    const there = numbersIn(state, on), numbers = { ...o.numbers };
+    for (const { action: a } of o.legal) {
+      if (a.t !== "play" || (a.target as unknown) !== on) continue;
+      const uid = String(a.card);
+      delete numbers[uid];
+      if (there[uid] !== undefined) numbers[uid] = there[uid]!;
+    }
     then = { ...o, numbers, screen: { ...o.screen, hand: o.screen.hand.map((c) => ({ ...c, text: wordsNow(o, c, numbers[String(c.uid)] ?? []) ?? c.text })) } };
     known.set(on, then);
   }

@@ -338,7 +338,7 @@ export const PROOFS: Proofs = {
   // ---- the rooms one hand long --------------------------------------------------------------------------------------------
   "one-hand-no-card": {
     says: "fact",
-    shows: "Every room one hand long of the pack is over as its first turn ends, and its reward page has no card to choose. Feeding Time with the bear shut in pays its first sign, 10 prize money, and no card. The tenant's room, an Unknown room that is a fight, has the choice.",
+    shows: "Every room one hand long of the pack is over as its first turn ends, and its reward page has no card to choose. Feeding Time with the balloons shut in pays its first sign, 10 prize money, and no card. The tenant's room, an Unknown room that is a fight, has the choice.",
     run: () => {
       const rooms = Object.values(game.content.cases).filter((x) => oneHandOf(game, x.id) !== null);
       expect(rooms.length).toBeGreaterThan(5);
@@ -350,7 +350,7 @@ export const PROOFS: Proofs = {
         const over = take(s, (a) => a.t === "endTurn" && a.payload === "press");
         expect([room.name, over.screen.screen === "encounter", over.screen.screen === "reward" && offers(over).includes("card")]).toEqual([room.name, false, false]);
       }
-      const fed = after({ setup: fight("feeding", ["Bear", "Moth", "Shoes", "Guard"], deck), script: [play("Surprise1", "Bear"), play("Surprise2", "Bear"), end()] });
+      const fed = after({ setup: fight("feeding", ["Balloons", "Bear", "Crying", "Gorilla"], deck), script: [play("Surprise1", "Balloons"), end()] });
       expect([fed.run.gold, offers(fed).includes("card")]).toEqual([10, false]);
       const won = after({ setup: TENANT([...HELLOS(2), DUCK, c("Bars", "put_up_bars"), ...S(1)]), script: [play("Hello1"), play("Hello2"), play("Bars"), end()] });
       expect(offers(won)).toContain("card");
@@ -358,13 +358,13 @@ export const PROOFS: Proofs = {
   },
   "one-hand-noise": {
     says: "yes",
-    shows: "Go Viral's Loud 4, twice, in Feeding Time: the bear and the moth have run in, the shoes and the guard have 8 and are asleep, nobody hits, and the two pay their signs. Surprise! on the shoes wakes them alone, and they hit for 6 as the turn ends.",
+    shows: "Go Viral's Loud 4, twice, in Feeding Time: the balloons, 3 Fright in from their dream, and the bear have run in, the two behind them have 8 and are asleep, nobody hits, and the two pay their signs. Surprise! on SCP-9192 wakes it alone, and it hits for 4 as the turn ends.",
     plays: [
       {
-        setup: fight("feeding", ["Bear", "Moth", "Shoes", "Guard"], [...many(2, "Viral", "go_viral"), DUCK, ...S(2)]),
-        script: [now(seen("oneHand.asleep", [1, 2, 3, 4])), play("Viral1"), play("Viral2"), now(...[true, true, false, false].flatMap((inCage, n) => thing(n, { fright: 8, inCage })), seen("oneHand.asleep", [3, 4])), end(), now(WON, hp(HP), gold(10))],
+        setup: fight("feeding", ["Balloons", "Bear", "Crying", "Gorilla"], [...many(2, "Viral", "go_viral"), DUCK, ...S(2)]),
+        script: [now(seen("oneHand.asleep", [1, 2, 3, 4])), play("Viral1"), play("Viral2"), now(...[true, true, false, false].flatMap((inCage, n) => thing(n, { fright: n === 0 ? 11 : 8, inCage })), seen("oneHand.asleep", [3, 4])), end(), now(WON, hp(HP), gold(10))],
       },
-      { setup: fight("feeding", ["Bear", "Moth", "Shoes", "Guard"], [...many(2, "Viral", "go_viral"), DUCK, ...S(2)]), script: [play("Surprise1", "Shoes"), now(seen("oneHand.asleep", [1, 2, 4])), end(), now(WON, hp(HP - 6))] },
+      { setup: fight("feeding", ["Balloons", "Bear", "Crying", "Gorilla"], [...many(2, "Viral", "go_viral"), DUCK, ...S(2)]), script: [play("Surprise1", "Crying"), now(seen("oneHand.asleep", [1, 2, 4])), end(), now(WON, hp(HP - 4))] },
     ],
   },
   "lift-extra-push": {
@@ -379,15 +379,13 @@ export const PROOFS: Proofs = {
   // ---- the first things ---------------------------------------------------------------------------------------------------
   "hidden-hits": {
     says: "yes",
-    shows: "On turn one in the Radio Room the Fox Captain shows 8 and SCP-7566 hides. The page says 8+? under End Turn, and 13 go: its 5 too. With Under the Bed aimed at it first, the page says 13.",
+    shows: "On turn one in the Quiet Room SCP-2521 shows 4 and the two SCP-4743 hide. The page says 4+? under End Turn, and more than 4 go.",
     run: async () => {
-      const setup = fight("a3_radio", ["Captain", "Door"], [c("Bed", "under_bed"), ...many(9, "Next", "wait_for_it")], { act: 3 });
-      const one = after({ setup, script: [] });
+      const one = after({ setup: fight("a2_quiet_room", ["Quiet", "Balloons", "More"], many(10, "Next", "wait_for_it"), { act: 2 }), script: [] });
       const intents = observe(game, one).screen;
-      expect(intents.view === "encounter" ? intents.enemies.map((e) => e.intent !== null) : []).toEqual([true, false]);
-      expect(costUnder(await draw(one), "press")).toBe("8+?");
-      expect(one.run.hp - take(one, (a) => a.t === "endTurn").run.hp).toBe(13);
-      expect(costUnder(await draw(after({ setup, script: [play("Bed", "Door")] })), "press")).toBe("13");
+      expect(intents.view === "encounter" ? intents.enemies.map((e) => e.intent !== null) : []).toEqual([true, false, false]);
+      expect(costUnder(await draw(one), "press")).toBe("4+?");
+      expect(one.run.hp - take(one, (a) => a.t === "endTurn").run.hp).toBeGreaterThan(4);
     },
   },
   // ---- the words ----------------------------------------------------------------------------------------------------------

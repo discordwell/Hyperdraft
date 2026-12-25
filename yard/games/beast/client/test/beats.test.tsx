@@ -20,6 +20,7 @@ import { BOSS_FALLS, FIRE_LANDS, FOLLOWS_STRIKES, FURNACE, HIS_SLAM, PACK_BOSSES
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { GATES, RISEN } from "../../content/act3/index.ts";
 import { edit } from "../../test/helpers/cage-fixture.ts";
+import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, COUNTED, thingId } from "../../content/keys.ts";
 import { foeFight, thingId as keyed } from "../../test/helpers/foe-fight.ts";
@@ -125,11 +126,11 @@ class Fight {
 
 /**
  * The first new run on Regular, from seed 7, whose first hand holds two Surprise! and a Put Up Bars and whose weakest
- * thing runs into the cage on the second scare: a moth or a chair (nerve 8) on the pack as the unit found it.
+ * thing runs into the cage on the second scare, and pushes harder than one card of bars: The Moth Catcher's D-Class.
  */
 function coldOpen(): Fight {
   for (let n = 7; n < 87; n++) {
-    const f = new Fight(newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE }));
+    const f = new Fight(newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE, coldOpen: pieceCaseId({ key: "catcher" }) }));
     if (f.o.screen.view !== "encounter") continue;
     const hand = enc(f.o).hand.map((h) => h.name);
     if (hand.filter((h) => h === "Surprise!").length < 2 || !hand.includes("Put Up Bars")) continue;
@@ -137,7 +138,7 @@ function coldOpen(): Fight {
     if (weakest.maxHp > 12) continue;
     return f;
   }
-  throw new Error("no seed from 7 to 86 opens on two Surprise!, a Put Up Bars and a thing of nerve 12 or less");
+  throw new Error("no seed from 7 to 86 opens on two Surprise!, a Put Up Bars and a D-Class");
 }
 
 /** The cold open with the weakest thing frightened into the cage by two scares, and the bars put up short of its push. */

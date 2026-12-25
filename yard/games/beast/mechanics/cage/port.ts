@@ -129,13 +129,14 @@ export function hardPushIn(game: Game, c: Pick<CaseDef, "id" | "act">, push: num
 
 /**
  * How much harder each hit of a thing's move of `times` hits lands on Hard on turn `turn` of a fight: the room's more
- * (`CaseData.blow`, and `DoormanGate.blow` for the Doorman's second form), shared out over them. Nothing on turn one, and at
- * the front gate for the Doorman alone. SCP-3125's two fights have none of it.
+ * (`CaseData.blow`, and `DoormanGate.blow` for the Doorman's second form), shared out over them. Nothing on turn one, half of it on
+ * turn two but for a boss, and at the front gate for the Doorman alone. SCP-3125's two fights have none of it.
+ * Regression (a player by mouse, 2026-12-25): what a room wound up for on turn one all struck on turn two with the whole of it, 43 to 68 of his 70 health.
  */
 export function hardBlowIn(game: Game, c: Pick<CaseDef, "id" | "enemies">, enemy: string, times: number, turn: number): number {
   const { gate, blow: room = 0 } = caseDataOf(game, c.id);
   const his = gate?.fight === "doorman" ? gate : undefined;
-  const blow = enemy === his?.risen ? (his.blow ?? room) : room;
+  const all = enemy === his?.risen ? (his.blow ?? room) : room, blow = turn === 2 && game.content.cases[c.id]?.tier !== "boss" ? Math.floor(all / 2) : all;
   if (blow === 0 || turn < 2) return 0;
   if (his !== undefined && enemy !== his.risen && !c.enemies.some((x) => x.enemy === enemy)) return 0;
   return Math.ceil(blow / times);
@@ -181,6 +182,13 @@ export function comingBlows(es: EncSim): readonly { readonly enemy: string; read
   if (next === null) return [];
   return waveSlots(es, next).map((slot) => ({ enemy: slot.enemy, hit: firstBlow(es, slot) }));
 }
+
+/** Who comes in on a turn of its own that is further off than the next, and on which: they stand there dark until then (`CageView.later`). */
+export const comingLater = (es: EncSim): readonly { readonly enemy: string; readonly turn: number }[] =>
+  es.enc.waves.flatMap((w, i) => {
+    const { due } = w;
+    return w.came === 0 && typeof due === "number" && due > es.enc.turn + 1 ? waveSlots(es, i).map((slot) => ({ enemy: slot.enemy as string, turn: due })) : [];
+  });
 
 /** A thing on the board as the rules read it (types.ts `ThingView`): its nerve and what is left of it, its data, its shown hit. */
 export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = hidersIn(es.game, es.enc.caseId)): ThingView {
@@ -273,6 +281,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     things: real.things,
     health: real.health,
     row: real.row,
+    came: real.came,
     loseNerve: (uid, n) => {
       const e = find(uid);
       const took = e === undefined || n <= 0 ? 0 : Math.min(n, e.hp);
@@ -480,6 +489,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     health: () => es.run.hp,
     row: () => runRow(es.game, es.run),
+    came: (uid) => {
+      const all = [...es.enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy })), ...es.enc.defeated.flatMap((d) => (d.caged === undefined ? [] : [{ uid: d.caged as number, enemy: d.enemy }]))], kind = all.find((x) => x.uid === uid)?.enemy;
+      return all.filter((x) => x.enemy === kind && x.uid < uid).length;
+    },
     emit: (ev, n, foe) => {
       const about = { ...(foe === undefined ? {} : { foe: asUid(foe) }), ...(card === null ? {} : { card }) };
       // The log's line names the thing and gives a count's new total ("D-Class 1 runs into the cage.", "You put up 6

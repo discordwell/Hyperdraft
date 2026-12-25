@@ -571,6 +571,9 @@ export const cage: Mechanic = {
           extra.push({ from: "trophy", n: more, ...(by.size === 1 ? { by: [...by][0]! } : {}) });
         }
         if (step !== null && step.money > 0) extra.push({ from: "step", n: step.money });
+        // Regression (a player by mouse, 2026-12-25): his purse went from 40 to 57, and the page said +9: what the lizards gave back was nowhere on it.
+        const back = s === null ? 0 : (cageOf(s).gaveBack ?? 0);
+        if (back > 0) extra.push({ from: "back", n: back });
       }
       // A step owed by an earlier fight is gone with its reward page.
       const better = s === null ? blockOf(r).better : cageOf(s).better;

@@ -127,7 +127,7 @@ function promise5(end: EndFn): void {
   expect(res.shut).toEqual([1, 2]);
   expect(res.mark).toMatchObject({ kind: "door", heads: 2, held: false, mid: false, spare: 11 });
   expect(r.caged).toEqual([[1, 2]]);
-  expect(r.s.cells).toEqual([{ heads: 2, kinds: ["moth", "guard"], classes: ["safe", "euclid"], row: 4, hundred: false }]);
+  expect(r.s.cells).toMatchObject([{ heads: 2, kinds: ["moth", "guard"], classes: ["safe", "euclid"], row: 4, hundred: false }]);
   expect(r.s.bars).toBe(0);
   expect(r.s.inCage).toEqual([]);
   expect(ids(r)).toEqual([3]);
@@ -436,7 +436,7 @@ describe("LN249's rules", () => {
       expect(pickLock(r.s, r.port, r.ctx)).toBe(2);
       playFace(r, F.hundredDays, null);
       expect(r.caged).toEqual([[2]]);
-      expect(r.s.cells).toEqual([{ heads: 1, kinds: ["monitor"], classes: ["keter"], row: 3, hundred: true }]);
+      expect(r.s.cells).toMatchObject([{ heads: 1, kinds: ["monitor"], classes: ["keter"], row: 3, hundred: true }]);
       expect(r.s.inCage).toEqual([1]);
       expect(r.s.bars).toBe(bars);
       expect(r.s.marks).toMatchObject([{ kind: "door", heads: 1, held: false, mid: true }]);

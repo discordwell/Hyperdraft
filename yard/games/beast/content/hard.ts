@@ -18,7 +18,7 @@ import type { CaseData, DoormanGate, GateWay } from "../mechanics/types.ts";
 export const HARD_PUSH = [0, 1, 1] as const;
 
 /**
- * How much harder each move that hits him hits, by act and kind of room, from turn two on (mechanics/cage/port.ts
+ * How much harder each move that hits him hits, by act and kind of room, half of it on turn two and all of it from turn three on (mechanics/cage/port.ts
  * `hardBlowIn`): turn one stays what a first hand can stop. 2026-12-23: with the trophies as strong as they are the
  * strongest test player won 25 runs of 30 on Hard, and an ordinary room cost it 8.4 health in Act 2 and 6.5 in Act 3. At
  * the front gate it is the Doorman's alone. Act 2's Hard rooms cost enough. Later that day: with
@@ -35,7 +35,7 @@ const OWN_BLOW: Readonly<Record<string, number>> = {
   // From its middle on more than its rooms' 8: with 8 to 10 there and 5 to 8 at its end it let two runs of three through, where it had let through one of two.
   // With 12 in the White Room and 9 from SCP-1471 that room ended nobody and he twelve of the 32 who met him.
   a2_nets: 0, a2_rats: 0, a2_typing: 0, a2_filing: 0, a2_meeting: 0, a2_overtime: 0, a2_lab: 0, a2_department: 0, a2_lunch: 2, a2_casual: 4,
-  a2_mid: 13, a2_white_room: 15, a2_quiet_room: 12, a2_late: 8, a2_desk: 9, a2_burned: 3, a2_lab_last: 17, a2_boss: 11, a2_boss_1471: 7,
+  a2_mid: 13, a2_white_room: 15, a2_quiet_room: 12, a2_late: 8, a2_desk: 9, a2_burned: 3, a2_lab_last: 12, a2_boss: 11, a2_boss_1471: 7,
   // Act 3's own, the same day: three of a kind in a room would each have the whole of it, and the goat's needs none. Played on from the 55 runs of
   // 90 that came to it, the act let 26 through; with the rooms that cost least hitting 1 to 4 harder 22, and with a fifth more nerve besides (below) 17.
   a3_dogs: 4, a3_dock: 4, a3_fence: 11, a3_parts: 6, a3_radio: 11, a3_floodlights: 5, a3_assembly: 0, a3_kennels: 8, a3_storm_drains: 9, a3_machine_room: 5,
@@ -91,8 +91,8 @@ export function hardNerveOf(act: 2 | 3, key: string, nerve: number): Pick<EnemyD
   return more === undefined ? {} : { hardBaseHp: Math.round((nerve * (100 + more)) / 100) };
 }
 
-/** The turn it comes in on. A room shut in sooner lets it in at once. */
-const COMES_ON = 2;
+/** The turn it comes in on: the one after the first blows of the room (2026-12-25, turn two brought both). A room shut in sooner lets it in at once. */
+export const COMES_ON = 3;
 /** Where it stands until then: the far end of the room, a spot no other way in has. */
 const DOOR = { x: 0.95, lift: 0.05 };
 export const AT_THE_DOOR: Way = { id: wayId("at_the_door"), at: DOOR };

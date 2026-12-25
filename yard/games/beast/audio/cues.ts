@@ -332,6 +332,7 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   blanks: "scps.paper",
   // SCP-3097 is off after what he threw, and back (2026-12-24).
   fetches: "scps.fetches",
+  butts: "scps.smash",
 };
 
 /**

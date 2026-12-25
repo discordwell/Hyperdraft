@@ -115,7 +115,7 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   // SCP-4743: 3, 4. Four at once cost 11 health where three cost 3, so three is the most.
   balloons: { name: "SCP-4743", role: "regular", nerve: 7, push: 1, cls: "euclid", moves: [move("Static Shock", "reach", 3), move("Rub Your Hair", "reach", 2, 2)], winds: ["Drift Behind You", "Big Static Shock"], long: true },
   // SCP-3168: 4, 6. The push is small beside the bars it eats.
-  hut: { name: "SCP-3168", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Kick", "club", 4), move("Slam the Door", "club", 3, 2)], winds: ["Scratch at the Floor", "Kick and Slam"] },
+  hut: { name: "SCP-3168", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Kick", "club", 4), move("Slam the Door", "club", 3, 2)], winds: ["Scratch at the Floor", "Kick and Slam"], long: true },
   // SCP-3092: 4, 7, and it goes in by itself for the first of them that gets through.
   gorilla: { name: "SCP-3092", role: "regular", nerve: 14, push: 4, cls: "euclid", moves: [move("Slingshot", "gun", 4), move("Bucket on the Door", "club", 7)], winds: ["Set a Trap", "Glitter Bomb"], long: true },
   // SCP-6409 and one of its pins: 5, 8, and 2 a turn each. A pin breaks at 5: at 4 one Hello, Everybody! took all four of them

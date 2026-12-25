@@ -1736,6 +1736,8 @@ export type IntentChip = {
   readonly tip: string;
   /** It comes a turn after this one: its chip is dashed, as all is that is not yet. */
   readonly later?: true;
+  /** How many turns off it is, where that is more than one: so many small arrows, each a turn, stand after its number. */
+  readonly turns?: number;
   /** The glyph of what its `times` count up (a boss that hits once for each loud card): both are drawn from none on, "7 ×(glyph)0", and it is faint while there are none. */
   readonly per?: string;
   /** A second glyph after its number, where two things are one sign. */

@@ -69,8 +69,6 @@ export const foeName = (k: Foe): string => (isKept(k) ? THINGS[k].name : ACT_ONE
 /** A person of the bible's cast as the content names them: `beast_<role>` (content/map.ts's keys, kept). */
 const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/-/g, "_")}`);
 
-/** The tenant of The Tenant (story 7.1): a man reading the paper in his cell, eleven years in. A bystander, never in the fight. */
-const TENANT = personId(`${PREFIX}tenant`);
 const RUTH = personOf("keeper");
 
 /** The bible's speakers that are things of the pack: the Grey Man and the old things that answer him. */
@@ -122,12 +120,12 @@ export type Piece = {
   readonly oneHand?: OneHandRoom;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
+  /** The lowest row it stands on, counted from 0 as the core counts, where that is not its scene's day less one. */
+  readonly from?: number;
 };
 
 /** Ruth, behind him at the picture's left, from the row she comes back on (bible a1-shut-out, the plan's row 2). */
 const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
-/** The tenant in his chair at the back of his cell, SCP-966 behind it. */
-const TENANT_AT: Person = { who: TENANT, at: { x: 0.9, lift: 0.06 } };
 
 /** Where the guard at the drains has been asleep: the floor beside them. */
 const DRAINS_FLOOR: Way = { id: wayId("drains_floor"), at: 0.8 };
@@ -150,16 +148,16 @@ const OLD_WING_END: Way = { id: wayId("old_wing_end"), at: 0.95 };
  */
 export const ACT_ONE_PIECES: readonly Piece[] = [
   // The cold opens, one a run: his own block, the first fight, before Ruth is back. A new player's first is the first
-  // listed. Each comes at him with one thing, or two small ones, so that the first turn can be won without a scratch
+  // listed, and whom he meets there is no man (2026-12-25: a player's first foe was always the same prisoner). Each comes at him with one thing, or two small ones, so that the first turn can be won without a scratch
   // (2026-12-22: the two guards together hit for 12 before he could do anything, and cost a careful player 9 health on
   // Hard with the starting deck; these cost 2 to 4).
-  // The Runaway, bars for one man, then whether the card that breaks the house can be the last. In order: the prisoner, then the
-  // house that was after him.
-  { key: "catcher", scene: "a1-first-catcher", kind: "open", things: ["moth"], then: { things: ["hut"], via: BLOCK_END } },
   // The Drains, how long to let it eat his money, then bars before the guard who wakes up shuts the door on them. In order.
   { key: "drains", scene: "a1-first-drains", kind: "open", things: ["lizard"], then: { things: ["guard"], via: DRAINS_FLOOR } },
   // One White Coat, one door for both or one at a time: two small bears, one on the other's shoulders, that ask nothing else.
   { key: "wheels", scene: "a1-first-wheels", kind: "open", things: ["bear", "bear"] },
+  // The Runaway, bars for one man, then whether the card that breaks the house can be the last. In order: the prisoner, then the
+  // house that was after him.
+  { key: "catcher", scene: "a1-first-catcher", kind: "open", things: ["moth"], then: { things: ["hut"], via: BLOCK_END } },
   // Two stuffed gorillas, side by side (2026-12-24, the small fry): one shoots, one sets a trap for the turn after. A hit that
   // gets through walks one of them in, so what goes wrong on a first turn is half made good.
   { key: "gorillas", scene: "a1-first-gorillas", kind: "open", things: ["gorilla", "gorilla"] },
@@ -172,12 +170,13 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "guards", scene: "a1-guards", kind: "fight", things: ["hut", "guard"], inTurn: true },
   // D Block, bars for two: every second card misses them, and he runs in behind whichever goes first.
   { key: "moths", scene: "a1-moths", kind: "fight", things: ["shoes", "moth", "shoes"], inTurn: true },
-  // Behind the Shields, in what order the row goes in. The one room of the act with people alone: Nine-Tailed Fox has come.
-  { key: "drain", scene: "a1-drain", kind: "fight", things: ["hands", "hands", "moth"], inTurn: true },
-  // The Tenant, which cards may miss. Behind his chair, the tenant reading at the back of his cell.
-  { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["shoes"], people: [TENANT_AT] },
+  // Behind the Shields, in what order the row goes in. The one room of the act with people alone: Nine-Tailed Fox has come, and not
+  // before he has met what they came for (`from`; 2026-12-25: of the first five a player met four were people).
+  { key: "drain", scene: "a1-drain", kind: "fight", things: ["hands", "hands", "moth"], inTurn: true, from: 3 },
+  // The Tenant, which cards may miss. Nobody but his camera sees who has the cell.
+  { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["shoes"] },
   // One hand long (content/one-hand.ts): four asleep round their dinner.
-  { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["bear", "hut", "shoes", "gorilla"] },
+  { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["balloons", "bear", "squonk", "gorilla"] },
   // One hand long (content/lift.ts): three asleep before the service lift's doors, and the cage is the lift.
   { key: "lift", scene: "a1-lift", kind: "odd", oneHand: "lift", things: ["hut", "scout", "gorilla"] },
   // The Laundry, whether he wants the prisoner in there yet: whoever walks in, the man between the two of them follows.
@@ -195,13 +194,14 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "chairs", scene: "a1-chairs", kind: "fight", things: ["bear", "guard", "bear"], inTurn: true, people: [RUTH_BEHIND] },
   // Loose Change, how long to leave them loose: each turn they double 2 prize money and are 2 harder to hold.
   { key: "change", scene: "a1-change", kind: "fight", things: ["lizard", "lizard", "lizard"], inTurn: true, people: [RUTH_BEHIND] },
-  // League Night, the pins for the money or the ball to be done with it.
-  { key: "league", scene: "a1-league", kind: "fight", things: ["pin", "pin", "pin", "pin", "king"], inTurn: true, people: [RUTH_BEHIND] },
+  // League Night, the pins for the money or the ball to be done with it. No map deals it since 2026-12-25: small household things that
+  // hop, and the poorest picture of the act beside its neighbours. It is here for the runs saved in it.
+  { key: "league", scene: "a1-league", kind: "probe", asDealt: true, things: ["pin", "pin", "pin", "pin", "king"], inTurn: true, people: [RUTH_BEHIND] },
   // Is Now a Good Time?, whether to let it go off: it leaves the balloons nearly bursting, and their scream does the rest. They wind
   // up for two turns, or both the others' blows would land with its second explosion.
   { key: "good_time", scene: "a1-good-time", kind: "fight", things: ["penguin", "moth", "balloons"], inTurn: true, people: [RUTH_BEHIND] },
-  // The Prize Cupboard, which card for which of them, when every second one misses both.
-  { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["shoes", "shoes"], people: [RUTH_BEHIND] },
+  // The Prize Cupboard, whether to play the card he hands back while the animal beside him is still whole: its scream does the rest.
+  { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["balloons", "gold"], people: [RUTH_BEHIND] },
   // One hand long: three asleep on what other people lost.
   { key: "lost", scene: "a1-lost", kind: "odd", oneHand: "lost", things: ["lizard", "tapper", "rats"] },
 
@@ -217,7 +217,7 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The Padded Cell: the thing in the wall, alone.
   { key: "padded", scene: "a1-padded", kind: "odd", things: ["tapper"], people: [RUTH_BEHIND] },
   // One hand long (content/one-more.ts): three in the open cage already, two asleep beside it.
-  { key: "more", scene: "a1-more", kind: "odd", oneHand: "more", things: ["gorilla", "hut", "guard", "lizard", "shoes"], people: [RUTH_BEHIND] },
+  { key: "more", scene: "a1-more", kind: "odd", oneHand: "more", things: ["bear", "hut", "lizard", "scout", "squonk"], people: [RUTH_BEHIND] },
   // The Mirror, the shield first, for it waits behind him; then the bars for a turn without a sound.
   { key: "mirror", scene: "a1-mirror", kind: "odd", things: ["hands", "tapper"], people: [RUTH_BEHIND] },
   // One Wish, whether to play the card he hands back. A plain fight since 2026-12-24, so that he is met more often.
@@ -242,15 +242,16 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // one that winds up. One card in three has to go to SCP-173, and the three hit him till somebody runs in. They are the room's price: it
   // costs nothing to one who looks (2026-12-25).
   { key: "room_173", scene: "a1-statue", kind: "hard", things: ["scp_173", "moth", "moth", "moth"], people: [RUTH_BEHIND] },
-  // After it: SCP-096 out of its cell, and two Site Security, one who hits on turn one and one who winds up (2026-12-22: with
-  // one guard, looking at it cost 3 more health than not; with two, 9).
-  { key: "room_096", scene: "a1-sobbing", kind: "hard", things: ["scp_096", "guard", "guard"], people: [RUTH_BEHIND] },
+  // After it: SCP-096 out of its cell, and a guard who hits on turn one, and somebody else who cries, who winds up (2026-12-22: with
+  // one guard, looking at it cost 3 more health than not; with two, 9. 2026-12-25: SCP-9192 is the second).
+  { key: "room_096", scene: "a1-sobbing", kind: "hard", things: ["scp_096", "guard", "squonk"], people: [RUTH_BEHIND] },
   // After it: SCP-1048 in the toy store, a bear it built beside it, two more to come.
   { key: "room_1048", scene: "a1-bears", kind: "hard", things: ["scp_1048", "bear"], calls: ["bear", "bear"], people: [RUTH_BEHIND] },
   // Side by Side, who keeps it company: shut in alone it steps back out of the other doorway, and a gorilla that hurts him walks in by
   // itself. Two of the same thing stood here until 2026-12-25, and there is only one of it.
   { key: "pair", scene: "a1-pair", kind: "fight", things: ["twin", "gorilla"], inTurn: true, people: [RUTH_BEHIND] },
-  { key: "gym", scene: "a1-gym", kind: "fight", things: ["guard", "shoes", "shoes"], people: [RUTH_BEHIND] },
+  // The Gym, whether to let it go off again: each explosion frightens both the others, and hurts him enough that one of them is sorry.
+  { key: "gym", scene: "a1-gym", kind: "fight", things: ["penguin", "gorilla", "gorilla"], inTurn: true, people: [RUTH_BEHIND] },
   // Who got out (2026-12-25, the owner, BRIEF 5.161: "you *can* encouter that elite as a normal enemy later (scale for difficulty
   // appropriate) as long as you don't fight it; this is because if you don't cage it back up it just might try escaping"). Each is a
   // Fight like any other, dealt only once its Hard room was walked past, with company that makes its rule another question.
@@ -264,9 +265,9 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // Cell Nine, how few cards: in the cage each one costs a bar for the house and pushes 2 harder for what is with it. What moved into
   // the Grey Man's empty cell, in order: those two, then one more out of the wall behind them.
   { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hut", "rats"], then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
-  // Knock, Knock, the guard first or both with one card: he shuts the door the moment anything runs in, and shut in alone what
-  // knocks steps back out of the other doorway. In order: those two, then a Fox Shield who has come to see who it is, and the prisoner behind him.
-  { key: "third_chair", scene: "a1-third-chair", kind: "post", things: ["guard", "twin"], inTurn: true, then: { things: ["hands", "moth"], via: POST_DOOR }, people: [RUTH_BEHIND] },
+  // Knock, Knock, both with one card or somebody with it: shut in alone, what knocks steps back out of the other doorway. In order: those two,
+  // then a Fox Shield who has come to see who it is, and the very small army he brought.
+  { key: "third_chair", scene: "a1-third-chair", kind: "post", things: ["hut", "twin"], inTurn: true, then: { things: ["hands", "scout"], via: POST_DOOR }, people: [RUTH_BEHIND] },
   // Click, Click, a wall a day ahead: only bars that stood before this turn hold the thing in the old wing. It takes two turns to
   // uncurl, so the wall he puts up on the first can stand before it hits him. In order: the thing, then two that come in only
   // tomorrow, and between them a house that eats some of what is up.
@@ -393,8 +394,8 @@ function caseOf(p: Piece): CaseDef {
 export const ACT_ONE_CASES: readonly CaseDef[] = ACT_ONE_PIECES.map(caseOf);
 
 /** The act's rooms of the small fry (2026-12-24), the first fight's among them: those a run meets early (content/map.ts `PLAN.early`). */
-const FRY: readonly Foe[] = ["balloons", "hut", "gorilla", "king", "lizard", "penguin", "scout"];
-export const SMALL_FRY_ROOMS: readonly CaseId[] = ACT_ONE_PIECES.filter((p) => p.kind !== "out" && p.things.some((k) => FRY.includes(k))).map(pieceCaseId);
+const FRY: readonly Foe[] = ["balloons", "hut", "gorilla", "lizard", "penguin", "scout"];
+export const SMALL_FRY_ROOMS: readonly CaseId[] = ACT_ONE_PIECES.filter((p) => p.kind !== "probe" && p.kind !== "out" && p.things.some((k) => FRY.includes(k))).map(pieceCaseId);
 
 /** The case ids of a kind's pieces, in the bible's order. */
 export const actOneCasesOf = (kind: PieceKind): CaseId[] => ACT_ONE_PIECES.filter((p) => p.kind === kind).map(pieceCaseId);
@@ -431,7 +432,7 @@ const FLAGS: readonly FlagDef[] = [
 const POOL: readonly PieceKind[] = ["fight", "odd", "hard"];
 
 /** Each pool piece's own row, counted from 0 as the core counts: the bible's day less one. */
-const CASE_ROWS: Readonly<Record<CaseId, number>> = Object.fromEntries(ACT_ONE_PIECES.filter((p) => POOL.includes(p.kind)).map((p) => [pieceCaseId(p), sceneOf(p.scene).day - 1]));
+const CASE_ROWS: Readonly<Record<CaseId, number>> = Object.fromEntries(ACT_ONE_PIECES.filter((p) => POOL.includes(p.kind)).map((p) => [pieceCaseId(p), p.from ?? sceneOf(p.scene).day - 1]));
 
 /** A follow-up and the case it follows, from the bible's `follows`. */
 const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
@@ -469,8 +470,8 @@ const SCENES: readonly RowScene[] = [sceneOf("a1-plan"), sceneOf("a1-camera")].m
 
 /**
  * The people the act's rooms and scenes show or give a line, by the bible's role, named as the cast names them (as
- * content/map.ts named them): the Director, Ruth, Gus and SCP-2662, and the tenant, who stands in
- * his cell and says nothing.
+ * content/map.ts named them): the Director, Ruth, Gus and SCP-2662. The tenant of The Tenant stood in his picture until
+ * 2026-12-25, a man behind a newspaper in an armchair: all one saw of him was a chair with hands and legs.
  */
 const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper"]);
@@ -482,7 +483,7 @@ const PEOPLE: readonly PersonDef[] = (() => {
       if (who === undefined) throw new Error(`content/act1: the bible's cast has no ${role}`);
       return { id: personOf(role), name: who.name };
     });
-  return [...cast, { id: TENANT, name: "the tenant" }];
+  return cast;
 })();
 
 // ---- the act --------------------------------------------------------------------------------------------------------
