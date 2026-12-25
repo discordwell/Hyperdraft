@@ -98,4 +98,15 @@ describe("the last house", () => {
     s = after(s, END);
     expect(calls()).toBe(1);
   });
+
+  it("when a blow as the turn ends empties his first bar, the next one is told and comes", () => {
+    let s = into("krampus_list", ["squash", "fix", "fix", "fix", "fix"], [], "hard");
+    const him = enc(s).enemies[0]!, bar = him.maxHp / 2;
+    s = structuredClone(s);
+    enc(s).enemies[0]!.hp = bar + 1;
+    s = play(s, "squash");
+    expect(() => observe(game, s)).not.toThrow();
+    const next = enc(after(s, END)).enemies[0]!;
+    expect([next.enemy !== him.enemy, next.hp]).toEqual([true, bar]);
+  });
 });

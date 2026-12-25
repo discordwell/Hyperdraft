@@ -7,8 +7,8 @@ import { game } from "../content/index.ts";
 export { game };
 
 /** A fight as he comes in, with health enough to stand there for as long as one likes. */
-export function into(room: string, deck?: readonly string[], relics: readonly string[] = []): GameState {
-  const state = newRun(game, { seed: seed(7), difficulty: "regular", hp: 4000, relics: relics.map(relicId), ...(deck === undefined ? {} : { deck: deck.map((card) => ({ card, upgraded: false })) }) } as never);
+export function into(room: string, deck?: readonly string[], relics: readonly string[] = [], difficulty: "regular" | "hard" = "regular"): GameState {
+  const state = newRun(game, { seed: seed(7), difficulty, hp: 4000, relics: relics.map(relicId), ...(deck === undefined ? {} : { deck: deck.map((card) => ({ card, upgraded: false })) }) } as never);
   startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(room), soured: false, street: null });
   return state;
 }
