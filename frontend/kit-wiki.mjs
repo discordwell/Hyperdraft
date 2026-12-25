@@ -6,7 +6,7 @@
  *
  *   git fetch origin yard-trunk && node kit-wiki.mjs [commit]
  *
- * `tests/wiki/test_kit.py` holds the copy to what is written down here (`from.json`).
+ * `tests/wiki/test_what_a_wiki_answers.py` holds the copy to what is written down here (`from.json`).
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';

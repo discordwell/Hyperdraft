@@ -1,8 +1,13 @@
 """A position set up by hand, and moves made by card name: how the cube's cards are checked by playing them."""
 from __future__ import annotations
 
+from typing import Any
+
+from src.ai.draft.port import HAND, SEATS, DraftGame
 from src.cards.cube import BASICS, build
 from src.engine import draft_core as D
+from src.table.games import _draft_board as view
+from src.table.games.draft import GAME
 
 #: A 7/7 with nothing else to it, for others to be tried on.
 build({"name": "Vorstclaw", "cost": "{4}{G}{G}", "type": "Creature — Elemental Horror", "text": "", "rarity": "uncommon", "colors": "G",
@@ -161,3 +166,43 @@ class Scene:
             kind = self.g.ask.kind
             self.do(("attack", ()) if kind == "attack" else ("block", ()) if kind == "block" else D.PASS)
         return self
+
+    def their_turn(self, *attackers: str) -> "Scene":
+        """Their main phase, or these of theirs attack you."""
+        g = self.g
+        g.active, g.step, g.ask, g.passed = 1, "main1", None, 0
+        D.advance(g)
+        if attackers:
+            D.apply(g, D.PASS)
+            D.apply(g, ("attack", tuple(self.id(n) for n in attackers)))
+        return self
+
+
+class Table:
+    """A scene with you at the board."""
+
+    def __init__(self, scene: Scene, attacks: str = ""):
+        """``attacks``: it is their turn, and this creature of theirs attacks you."""
+        g = (scene.their_turn(attacks) if attacks else scene).g
+        self.scene, self.game = scene, DraftGame(g, (0,))
+
+    def moves(self) -> dict[str, Any]:
+        return {a.id: a for a in HAND.legal(self.game, HAND.decision(self.game))}
+
+    def do(self, words: str) -> list:
+        """Make the move whose id or label this is, and say what happened."""
+        a = next(a for a in self.moves().values() if words in (a.id, a.label))
+        assert a.disabled_reason is None, a.disabled_reason
+        assert GAME.hand.apply(self.game, a).ok
+        return self.game.told.pop(SEATS[0], [])
+
+    @property
+    def board(self) -> dict[str, Any]:
+        return view.board(self.game, SEATS[0])
+
+    @property
+    def fight(self) -> dict[str, Any]:
+        return self.board["combat"]
+
+    def named(self, name: str) -> str:
+        return next(i for i, c in self.board["cards"].items() if c["name"] == name)

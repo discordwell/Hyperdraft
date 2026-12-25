@@ -1604,7 +1604,7 @@ def _burnout_protocol_resolve(event: Event, state: GameState) -> list[Event]:
         id=new_id(),
         source=event.payload.get("transient_id"),
         controller=controller,
-        priority=InterceptorPriority.REPLACE,
+        priority=InterceptorPriority.REACT,
         filter=filter_fn,
         handler=handler,
         description="Burnout Protocol: double opp deathclock",

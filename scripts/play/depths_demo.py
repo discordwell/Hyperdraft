@@ -35,7 +35,54 @@ from src.cards.depths.submarine_fleet.decks import make_subs_flagship  # noqa: E
 from src.cards.depths.abyssal_expanse.decks import make_abys_flagship  # noqa: E402
 
 # Reuse the action-dict converter from the smoke test.
-from tests.test_depths_smoke import _action_to_dict, _is_done          # noqa: E402
+
+
+def _is_done(action) -> bool:
+    """Heuristic: action is a no-op / 'done with phase' signal."""
+    if action is None:
+        return True
+    if isinstance(action, dict):
+        return action.get("action_type", "").endswith("_END_MANEUVER") or \
+               action.get("action_type", "").endswith("_END_REGROUP")
+    cls_name = type(action).__name__
+    return cls_name in ("Done", "NoOp")
+
+
+_AI_DATACLASS_TO_DICT = {
+    "DeployVessel":     ("DEPTHS_DEPLOY_VESSEL",   ("card_id",)),
+    "Dive":             ("DEPTHS_DIVE",            ("vessel_id",)),
+    "SurfaceVessel":    ("DEPTHS_SURFACE_VESSEL",  ("vessel_id",)),
+    "LayMine":          ("DEPTHS_LAY_MINE",        ("card_id", "depth_band")),
+    "AttachCrew":       ("DEPTHS_ATTACH",          ("crew_id", "vessel_id")),
+    "AttachWeapon":     ("DEPTHS_ATTACH",          ("weapon_id", "vessel_id")),
+    "CastAction":       ("DEPTHS_CAST_SPELL",      ("card_id", "target")),
+    "ActivateAbility":  ("DEPTHS_ACTIVATE_ABILITY", ("vessel_id", "ability_idx", "target")),
+}
+
+
+def _action_to_dict(action, end_action_type: str = "DEPTHS_END_MANEUVER"):
+    """Convert AI's dataclass action → turn-manager's dict format."""
+    if action is None:
+        return None
+    if isinstance(action, dict):
+        return action
+    cls_name = type(action).__name__
+    if cls_name == "Done":
+        return {"action_type": end_action_type}
+    spec = _AI_DATACLASS_TO_DICT.get(cls_name)
+    if not spec:
+        # Unknown action — treat as Done so the loop terminates rather than crash
+        return {"action_type": end_action_type}
+    action_type, fields = spec
+    out = {"action_type": action_type}
+    for field in fields:
+        if hasattr(action, field):
+            out[field] = getattr(action, field)
+    # Some dict consumers prefer "card_id" / "target_id" semantics for attach
+    if cls_name in ("AttachCrew", "AttachWeapon"):
+        out["card_id"] = out.pop("crew_id" if cls_name == "AttachCrew" else "weapon_id")
+        out["target_id"] = out.pop("vessel_id")
+    return out
 
 
 def _flagship_for_key(key: str):
