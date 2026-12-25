@@ -71,7 +71,7 @@ export type Fight = {
   /** The last fight's alone: what he has, who has given a present back by now (developers.ts, by id), and the turn the last of them did. */
   readonly last?: Last; readonly also?: Also;
   /** On Hard his health is so many bars, and he has yet to take up these things, one with each bar after this one. */
-  readonly bars?: { readonly of: number; readonly then: readonly Last["way"][] };
+  readonly bars?: { readonly of: number; readonly then: readonly Last["way"][]; /** What he put down last, and in which turn. */ readonly put?: { readonly way: Last["way"]; readonly turn: number } };
   readonly back?: readonly string[]; readonly called?: number;
 };
 /**

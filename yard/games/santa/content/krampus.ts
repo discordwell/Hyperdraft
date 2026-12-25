@@ -94,7 +94,7 @@ function takesUpNext(es: EncSim, foe: EnemyState): void {
   // What was struck off the list still counts at the next reset; the chain's clock gives all there is anyhow.
   if (last?.way === "list" && way !== "chain") set(es, { owed: owed - Math.min(STRUCK * last.paid, LIMIT - gives(resets)) });
   (foe as { enemy: EnemyState["enemy"] }).enemy = enemyId(`krampus_${way!}`);
-  set(es, { bars: { ...bars!, then }, last: brings(es, way!), later: others });
+  set(es, { bars: { ...bars!, then, ...(last === undefined ? {} : { put: { way: last.way, turn: es.enc.turn } }) }, last: brings(es, way!), later: others });
   if (way === "basket") comesIn(es, "basket", es.enc.enemies.indexOf(foe) + 1);
   showMove(es, foe.uid, byClock(es, foe, turnNow(now(es))));
   hesitate(es, foe.uid);

@@ -44,7 +44,7 @@ import { ASLEEP, PIN, laterOf, wholeIn, whySays } from "../content/signs.ts";
 import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
 import { Hint } from "./hints.tsx";
-import { inAll, lastSack } from "../content/last.ts";
+import { DROPPED, DROPS, barOf, inAll, lastSack } from "../content/last.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { moves } from "./ink.tsx";
 import { lastIn } from "./last.ts";
@@ -140,6 +140,14 @@ function NameTag(props: { readonly name: string; readonly of: Placed; readonly h
   return <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: props.of.plate.x, top: props.of.plate.y - props.h + 1, maxWidth: room, padding: `0 ${pad}px`, height: props.h, lineHeight: `${props.h}px`, fontSize: size, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{props.name}</span>;
 }
 
+/** So far behind and above the one in front a bar stands. */
+const STEP = 9;
+/** The full bars that come after the one he stands in, each a step further back, above the plate and to its right. */
+function BarsBehind(props: { readonly n: number; readonly of: Rect }) {
+  const { x, y, w } = props.of;
+  return <>{Array.from({ length: props.n }, (_, i) => props.n - i).map((k) => <span key={k} data-bar-behind={k} aria-hidden="true" style={{ position: "absolute", left: x + STEP * k, top: y - STEP * k, width: w, height: 26, boxSizing: "border-box", background: "var(--hp-enemy)", border: "3px solid var(--ink)", pointerEvents: "none" }} />)}</>;
+}
+
 /** A plate under its figure; on a phone, where it is one row high over the hand, what lies on it stands in the row of the name, or `up` over it where the name needs all of that. */
 function PlateAt(props: { readonly plate: PlateModel; readonly name: string; readonly rect: Rect; readonly phone: boolean; readonly up?: number }) {
   const { plate, rect } = props;
@@ -229,6 +237,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const shutOf = (e: EnemyView): string | undefined => (!aims || heldWays.some((w) => w.at === enemyId(e.uid)) ? undefined : outOfReach(e, enemies, rule?.hidden ?? []));
   /** What becomes of one that is beaten: an icicle comes down on somebody. */
   const falls = (e: EnemyView, then: Readonly<Record<number, number>> | undefined): string => { const under = then === undefined || !e.enemy.startsWith("timeout") ? undefined : enemies.find((x) => !x.enemy.startsWith("timeout") && (then[x.uid] ?? x.hp) < x.hp); return under === undefined ? "Falls" : `Falls on ${under.name}: ${under.hp - then![under.uid]!}`; };
+  const barsOf = (e: EnemyView): number => (e.enemy.startsWith("krampus_") ? (last?.bars?.of ?? 1) : 1);
   const plates = platesOf(choice === null ? m.legal : [], o.playNames ?? {}, { x: l.window.x + l.window.w / 2, y: hero.feet.y - (phone ? 72 : 160), w: l.window.w - 2 * (phone ? 8 : 40), phone }), waysUp = plates.filter((p) => p.uid === heldUid);
   // The presented turn runs on before the page's own observation does (a turn's end is played while the page still stands in it).
   const turn = v?.turn ?? enc.turn, counted = countOf(o, "resets") ?? 3, resetsIn = turn <= enc.turn ? counted : ((((counted - 1 - (turn - enc.turn)) % 3) + 3) % 3) + 1;
@@ -271,20 +280,22 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line={ASLEEP} page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
-        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, (o as Tried).ahead?.[0]?.also[e.uid]), only = enc.intentsHidden || e.enemy === "fork" || cramped(f, plate.intent === null || (plate.intent.chips.length === 0 && !plate.intent.unread));
-        const name = (phone ? cordOf(e, true) ?? (f.whole === undefined ? null : /, (.*)/.exec(e.name)?.[1]) : null) ?? e.name, chips = phone ? chipsWide(plate.statuses) : 0, up = chips > 0 && nameFits(name, f.plate.w, l.name, chips) < 0.64;
+        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, (o as Tried).ahead?.[0]?.also[e.uid], barsOf(e)), bar = barOf(v?.enemies.find((x) => x.uid === e.uid)?.hp ?? e.hp, e.maxHp, barsOf(e)), only = enc.intentsHidden || e.enemy === "fork" || cramped(f, plate.intent === null || (plate.intent.chips.length === 0 && !plate.intent.unread));
+        const name = (phone ? cordOf(e, true) ?? (f.whole === undefined ? null : /, (.*)/.exec(e.name)?.[1]) : null) ?? e.name, chips = phone ? chipsWide(plate.statuses) : 0, up = chips > 0 && nameFits(name, f.plate.w, l.name, chips) < 0.64, rise = STEP * bar.behind;
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} page={`e:${e.enemy}`} rect={foeRect(f)} />
             {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : thenOf(e.uid)} whole={only || last !== null ? null : wholeIn(resetsIn)} u={e.enemy === "fork" ? l.signs * 0.8 : l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
-            {dealt && (phone || e.enemy !== "legacy") && <NameTag name={name} of={f} h={l.name} beside={up ? 0 : chips} />}
-            <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} up={up ? l.name + 1 : 0} />
+            {dealt && (phone || e.enemy !== "legacy") && <NameTag name={name} of={rise === 0 ? f : { ...f, plate: { ...f.plate, y: f.plate.y - rise } }} h={l.name} beside={up ? 0 : chips} />}
+            {bar.behind > 0 && <BarsBehind n={bar.behind} of={f.plate} />}
+            <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} up={rise + (up ? l.name + 1 : 0)} />
             {e.enemy === "legacy" && !phone && <CordOn e={e} f={f} />}
             {e.enemy === "firewall" && rule?.doors !== undefined && <DoorsOn doors={rule.doors} f={f} />}
             {e.enemy === "captcha" && rule?.squares !== undefined && <SquaresOn {...rule.squares} f={f} />}
             {e.enemy === "lights" && rule?.lamps !== undefined && <LampsOn strings={enemies} lamps={rule.lamps} f={f} />}
             {e.enemy === "deadline" && <FloorOn floor={e.traits?.find((t) => t.id === "floor")?.n ?? 0} f={f} />}
             {rule?.hidden.includes(e.uid) === true && <span className="tip" style={{ position: "absolute", left: f.left + f.width * 0.76, top: f.feet.y - f.height * 0.5, transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none" }}>You can hit it again next turn</span>}
+            {last?.bars?.put?.turn === enc.turn && e.enemy.startsWith("krampus_") && e.intent?.hesitate === true && <span className="tip" data-region="dropped" style={{ position: "absolute", left: f.whole ?? f.feet.x, top: f.feet.y - f.height * 0.3, transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "var(--z-live)" }}>{DROPPED[last.bars.put.way]}</span>}
             {e.enemy === "basket" && last !== null && last.out >= 3 && <span className="tip" style={{ position: "absolute", left: f.plate.x, top: f.plate.y, width: f.plate.w, height: 32, boxSizing: "border-box", display: "grid", placeItems: "center", padding: 0, fontWeight: 700, whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "none" }}>{phone ? "Shut" : "You can hit it again next turn"}</span>}
             {e.enemy === "cookie" && <span style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.34, transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(`accept:${e.uid}`)} control="accept" reason="Not enough cookies" style={phone ? { width: f.width * 0.8, minHeight: 44, lineHeight: 1.05 } : { whiteSpace: "nowrap", minHeight: 48 }}>ACCEPT: 12 COOKIES</ActionButton></span>}
             {FLAPS.map(({ foe, does, says }) => e.enemy === foe && rule !== undefined && mech(does) !== null && <span key={does} style={{ position: "absolute", left: phone ? Math.min(f.left + f.width + 66, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(does)} control={does} style={{ whiteSpace: "nowrap", minHeight: phone ? 44 : 48 }}>{says(rule.presses[does], phone)}</ActionButton></span>)}
@@ -297,7 +308,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
               if (shut) return <PlaySays key={w.key as string} says="Its door is shut" x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />;
               const falls1 = e.enemy !== "basket" || (!onNow && w.at !== TABLE && w.at !== enemyId(e.uid)) ? 0 : ((o as Tried).knocks?.[w.key as string] ?? 0);
               if (falls1 > 0) { return <PlaySays key={w.key as string} says={`${falls1} ${falls1 === 1 ? "falls" : "fall"} out`} x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />; }
-              return after === undefined || after === e.hp || (!onNow && w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} says={after <= 0 ? falls(e, tries?.[w.key as string]) : <>{plate.hp} &rarr; {after}</>} x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />;
+              return after === undefined || after === e.hp || (!onNow && w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} says={after <= 0 ? falls(e, tries?.[w.key as string]) : after <= bar.floor ? DROPS[last!.has[0]!] : <>{plate.hp} &rarr; {after - bar.floor}</>} x={f.plate.x + f.plate.w / 2} y={f.plate.y - rise - l.name - 34} />;
             })}
           </div>
         );
