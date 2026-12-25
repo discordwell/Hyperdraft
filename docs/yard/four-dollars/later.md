@@ -27,3 +27,6 @@ player stumbles over it. One line each, the most-met first.
   goes from him to each of them.
 - At Visiting Hours the sign under the ward's step still counts the cards that make them stand still, beside a sentence that is about the step.
 - Dot's first slip is nine lines on a desk: her catch in fewer words.
+- Energy lays a further card on the case, two for each: the one use for the energy left in a closing turn that keeps nobody waiting
+  (`staying.md`). Every step would have to grow.
+- Under Big Sal's telling a drink pays $2 each time it comes round, in a room that is won as well: let it pay once a case.
