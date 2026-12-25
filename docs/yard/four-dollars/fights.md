@@ -589,15 +589,15 @@ Fulton Street, the picket and the police · plate `case/fulton_street_at_dawn`
 #### 29. The Mayor's Special
 A campaign train on the lake trestle, election eve · a room of its own, `case/the_mayors_special`
 
-*He is worth as much as the people clapping for him.*
+*He is worth as much as the people clapping for him, and so are they to you.*
 
-- **Says:** "Everyone clapping mends him 8. Everybody else in the room puts 7 on his speech." On Hard, 9. With nobody clapping, the sign under the file is struck out.
-- **Who:** Mayor Hale, 250. From T2, in turn: a speech, 12, and 7 more for each other person in the room; he strikes it from the record, 20, and 3 off the book (*answer: book*), or with the book read waves the engineer on, 20, and 3 off *Stop the train* (*answer: key*; with the train stopped too, 24); and he cuts the ribbon, 18 twice. A bandsman (14) and a committee lady (16) clap, mending him 8 each a turn, and do nothing else. A Torpedo from the gun car. On even turns the train slows at a halt and a well-wisher (16) gets on, never more than two of them.
-- **Asks:** *Through the gun car*, boot or key 3. Then together *The paymaster's book, into his own microphone*, book or lens 4: the clapping stops, everyone who was clapping leaves, and nobody else gets on; and *Stop the train*, key or boot 4, on the trestle. Beat Hale.
+- **Says:** "Read them the paymaster's book, and everyone clapping turns on him: 40 each." On Hard, 50. Then, where its sign is pointed at: "Until then each of them mends him 8 and puts 7 on his speech." On Hard, 9. The sign counts who is clapping. With nobody clapping, the sign under the file is struck out.
+- **Who:** Mayor Hale, 273 (301 on Hard). From T2, in turn: a speech, 5, and 7 more for each one clapping (11 and 9 on Hard); he strikes it from the record, 20, and 3 off the book (*answer: book*), or with the book read waves the engineer on, 20, and 3 off *Stop the train* (*answer: key*; with the train stopped too, 24); and he cuts the ribbon, 18 twice. A bandsman and a committee lady, 30 each, clap, mending him 8 each a turn, and do nothing else. A Torpedo from the gun car, who puts nothing on the speech. Every turn the train slows at a halt and a well-wisher (30) gets on, never more than two of them.
+- **Asks:** *Through the gun car*, boot or key 3. Then together *The paymaster's book, into his own microphone*, book or lens 4 (5 on Hard): everyone clapping turns on him, one after another, hits him and is off the train, and nobody else gets on; and *Stop the train*, key or boot 4, on the trestle. Beat Hale.
 - **Pays:** the boss's prize, and the close the story has: the book is stamped ASHWORTH TRUST, and he steps off the platform into the lake like a man going home.
-- **Asks you:** the people who make him strong have done nothing. Clearing them works for a turn or two. The book works for good.
-- **Best:** clear the front pair, live through two turns, and read the book. **Wrong:** leave the band alone because it cannot hurt you. That speech is 33.
-- **Cost** 25, and about one careful run in five ends here · Works today
+- **Asks you:** whom you leave alive, and for how long. The people who make him strong have done nothing, and they are worth 150 or 200 to you by the time the book is read. Each turn you wait costs 8 mended and a longer speech for each of them.
+- **Best:** leave the crowd be, keep your blows for the Torpedo and Hale, block the speech, and have the book ready. **Wrong:** play the card that hits everybody. It throws away what the crowd is worth.
+- **Built** 2026-12-25 (rule `clapped`).
 
 #### 30. Election Night
 The rotunda, City Hall · a room of its own, `case/election_night`

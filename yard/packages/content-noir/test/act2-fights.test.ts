@@ -2,8 +2,8 @@
 // each rule does to a hit, a step or a symbol, played through the case that has it.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
-import { actionId, cardUid, caseId, effectiveCase, endTurnPlan, foldEvents, observe, projectView, spendPayload, step, wordsOf } from "@yard/core";
+import type { EventBlock, GameEvent, GameState, LogEntry } from "@yard/core";
+import { actionId, cardUid, caseId, continueRetired, effectiveCase, endTurnPlan, foldEvents, observe, projectView, spendPayload, step, wordsOf } from "@yard/core";
 import { accepted, act, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
 import { noir as played } from "../src/index.ts";
 
@@ -339,6 +339,84 @@ describe("a rule's sign is struck out while it does nothing", () => {
     expect(signNow(s).sign.off).toBeUndefined();
     const alone = edit(s, (x) => { enc(x).enemies = enc(x).enemies.filter((e) => !["bandsman", "committee_lady", "well_wisher"].includes(e.enemy)); });
     expect([signNow(alone).sign.off, signNow(alone).short]).toEqual([true, "Nobody is clapping"]);
+  });
+});
+
+describe("The Mayor's Special", () => {
+  const CROWD = ["bandsman", "committee_lady", "well_wisher"];
+  const clapping = (x: GameState): number => here(x).filter((e) => CROWD.includes(e)).length;
+  const steps = (x: GameState) => enc(x).progress.beats.flatMap((b) => b.steps);
+  const well = (x: GameState): GameState => edit(x, (y) => { y.run.hp = y.run.maxHp = 500; });
+  /** On Hard, a turn in: three clap, the gun car is behind you and the book is a symbol from read. */
+  const crowded = (): GameState => {
+    const s = well(end(noir, start(noir, { case: "the_mayors_special", difficulty: "hard", deck: ["snoop", ...Array<string>(4).fill("jab"), "snoop", ...Array<string>(4).fill("jab"), ...Array<string>(20).fill("snoop")] })));
+    return edit(s, (x) => { const [car, book] = steps(x) as unknown as { filled: boolean; placed: number; def: { goals: { count: number }[] } }[]; car!.filled = true; book!.placed = book!.def.goals[0]!.count - 1; });
+  };
+  /** What the turn's end that reads the book does to Hale before anybody acts: every hit he takes. */
+  const read = (s: GameState) => act(noir, s, { t: "endTurn", payload: spendPayload([cardUid(uidOf(s, "snoop"))], false) });
+  const inOrder = (list: readonly LogEntry[]): GameEvent[] => list.flatMap((x) => ("block" in x ? inOrder(x.children) : [x]));
+
+  it("turns everyone clapping on him as the book is read, one after another, 50 each on Hard, and all of them are off the train", () => {
+    const s = crowded();
+    expect(clapping(s)).toBe(3);
+    const hale = man(s, "mayor_hale_special")!;
+    const { state, events } = read(s);
+    const all = inOrder(events);
+    const blows = all.flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" && e.target.uid === hale.uid ? [e.amount] : []));
+    expect(blows).toEqual([50, 50, 50]);
+    expect(hpOf(state, "mayor_hale_special")).toBe(hale.hp - 150);
+    expect(clapping(state)).toBe(0);
+    // Each is an act of his own: he hits, and he is gone before the next one turns.
+    const acts = (list: readonly LogEntry[]): EventBlock[] => list.flatMap((x) => (!("block" in x) ? [] : x.block === "enemyAct" && x.actor !== undefined ? [x] : acts(x.children)));
+    expect(acts(events).map((b) => [b.actor, inOrder(b.children).filter((e) => e.e === "hit" || e.e === "defeated").map((e) => e.e)]))
+      .toEqual(s.screen.screen === "encounter" ? s.screen.enc.enemies.filter((e) => CROWD.includes(e.enemy)).map((e) => [e.uid, ["hit", "defeated"]]) : []);
+    expect(signNow(state)).toMatchObject({ short: "Nobody is clapping", sign: { off: true } });
+  });
+
+  it("gets nothing out of one you have put down, and closes where he falls to the crowd, whoever of them is still to turn", () => {
+    const s = crowded();
+    const one = play(noir, weak(s, "bandsman"), uidOf(s, "jab"), man(s, "bandsman")!.uid as number);
+    expect(hpOf(read(one).state, "mayor_hale_special")).toBe(hpOf(one, "mayor_hale_special") - 100);
+    const near = edit(s, (x) => { man(x, "mayor_hale_special")!.hp = 60; for (const y of steps(x).slice(0, -1)) (y as { filled: boolean }).filled = y.key !== "into_his_own_microphone"; });
+    const over = read(near).state;
+    expect(over.run.lastEncounter).toMatchObject({ result: "victory" });
+  });
+
+  it("puts 9 on his speech for each one clapping, and nothing for the Torpedo, and says so on him", () => {
+    let s = crowded();
+    for (let t = 0; t < 4 && man(s, "mayor_hale_special")!.intent?.action !== "speech_to_the_folks"; t++) s = well(end(noir, s));
+    const speech = (x: GameState): number => view(x).enemies.find((e) => (e.enemy as string) === "mayor_hale_special")!.intent!.parts.flatMap((p) => (p.part === "hit" ? [p.perHit] : []))[0]!;
+    const n = clapping(s);
+    expect(n).toBeGreaterThan(2);
+    expect(here(s)).toContain("torpedo");
+    expect(speech(s)).toBe(11 + 9 * n);
+    expect(speech(edit(s, (x) => { enc(x).enemies = enc(x).enemies.filter((e) => (e.enemy as string) !== "torpedo"); }))).toBe(11 + 9 * n);
+    expect(speech(edit(s, (x) => { enc(x).enemies = enc(x).enemies.filter((e) => (e.enemy as string) !== "bandsman"); }))).toBe(11 + 9 * (n - 1));
+    expect(traits(s, "mayor_hale_special")).toEqual(["loves_a_crowd"]);
+    expect(view(s).enemies.find((e) => (e.enemy as string) === "mayor_hale_special")!.traits![0]!.says).toBe("His speech is 9 more for each one clapping.");
+  });
+
+  it("has somebody get on every turn, two of them at most, and nobody once the book is read", () => {
+    let s = well(start(noir, { case: "the_mayors_special", deck: Array<string>(16).fill("jab") }));
+    const wishers = (x: GameState): number => here(x).filter((e) => e === "well_wisher").length;
+    const seen = [wishers(s)];
+    for (let t = 0; t < 3; t++) { s = well(end(noir, s)); seen.push(wishers(s)); }
+    expect(seen).toEqual([0, 1, 2, 2]);
+    let after = well(read(crowded()).state);
+    for (let t = 0; t < 3; t++) { expect(clapping(after)).toBe(0); after = well(end(noir, after)); }
+  });
+
+  it("says its line, what else there is to know, and who is clapping", () => {
+    const told = noir.rules.mechanics.defining.narrate!(view(crowded()).mech!["case"]!, wordsOf(noir));
+    expect(told[0]).toBe("The odd rule here: Read them the paymaster's book, and everyone clapping turns on him: 50 each. Until then each of them mends him 8 and puts 9 on his speech. 3 clapping.");
+    expect(view(crowded()).beats[1]!.steps[0]!.onFill).toContain("everyone clapping turns on him, 50 each, and leaves");
+  });
+
+  // A run saved before the train stopped at every halt was about to roll on, and the halt is what it does there now.
+  it("goes on with a fight saved while the train was rolling", () => {
+    const s = edit(start(played, { case: "the_mayors_special", deck: Array<string>(16).fill("jab") }), (x) => { (x as { contentHash: string }).contentHash = "before"; enc(x).scene.intent = { ...enc(x).scene.intent!, action: actionId("rolling") }; });
+    const on = continueRetired(played, s)!;
+    expect(enc(on).scene.intent!.action).toBe("a_halt");
   });
 });
 
