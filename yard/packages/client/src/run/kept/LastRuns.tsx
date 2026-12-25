@@ -39,7 +39,7 @@ function Mark(props: { readonly run: PastRun; readonly kept: string | null; read
 
 function More(props: { readonly n: number; readonly newest: string }) {
   const store = useStore();
-  const tip = useTip({ title: `${props.n} more you kept`, line: "Runs from before these.", page: null });
+  const tip = useTip({ title: `${props.n} more you kept`, line: props.n === 1 ? "A run from before these." : "Runs from before these.", page: null });
   return (
     <button type="button" {...tip} className="last-run last-run-more num" data-control="kept-more" onClick={() => store.openKept(props.newest)}>
       +{props.n}
