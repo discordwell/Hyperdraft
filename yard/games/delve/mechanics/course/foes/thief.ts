@@ -8,6 +8,7 @@
 import type { Json } from "../../../../../packages/core/src/index.ts";
 import type { Built, FoeState, HeldLight } from "../../types.ts";
 import { THIEF } from "../../../content/act3/foes.ts";
+import { onHardToo } from "../../../content/hard.ts";
 import { MADE, standMade } from "../keepsakes.ts";
 import { lightWeight } from "../ops/counts.ts";
 import { giveLight, lightSet, lightsByAge, takeLight } from "../ops/lights.ts";
@@ -84,7 +85,7 @@ export const thief: Foe = {
   says: (hard) => `He takes your brightest light each turn${hard ? `, or from turn ${WALLS_FROM} with none lit your thickest wall` : ""}. The first card each Work to do ${asksFirst(hard)} shakes one loose${hard ? `, each time ${THIEF.step[1]} more` : ""}.`,
   brief: (hard) => `He takes your brightest light each turn${hard ? ", or with none lit your thickest wall" : ""}; the first card each Work to do ${asksFirst(hard)} shakes one loose.`,
   more: [
-    `His sack holds ${opens(true)} lights as he comes in, ${opens(false)} on Regular. His Snatch strikes past your walls once for each light in it, for ${THIEF.snatch[1]} each and ${THIEF.most[1]} times at most, and not at all with an empty sack. On Regular it is ${THIEF.snatch[0]} each, ${THIEF.most[0]} times at most. He slips in first. From turn two every other move of his on Hard is the Snatch.`,
+    `His sack holds ${opens(true)} lights as he comes in, ${opens(false)} on Regular. His Snatch strikes past your walls once for each light in it, for ${THIEF.snatch[1]} each and ${THIEF.most[1]} times at most, and not at all with an empty sack. On Regular it is ${onHardToo(THIEF.snatch, `${THIEF.snatch[0]} each, `)}${THIEF.most[0]} times at most. He slips in first. From turn two every other move of his on Hard is the Snatch.`,
     "He makes his move first. Then he takes the light that counts as most lights, on the blocks or beside them, and of two alike the one you set last. With no light of yours lit he only makes his move.",
     `On Hard, from turn ${WALLS_FROM} on, he takes a wall where he finds no light: the one with the most health, of two alike the one further right. It is no light in his sack, so his Snatch strikes no more often for it. When he falls it is in your hand as your next turn starts.`,
     `The first card, or thing that stands, whose hits take ${THIEF.shakes[1]} health and Guard from him in a Work (${THIEF.shakes[0]} on Regular) shakes one light out. On Hard each light shaken loose this fight makes the next take ${THIEF.step[1]} more from one card: ${[0, 1, 2].map((k) => THIEF.shakes[1] + k * THIEF.step[1]).join(", ")}. The number he asks is marked beside him. One a Work, however many do as much. The one he took last falls first. It stands beside your blocks, lit at once.`,

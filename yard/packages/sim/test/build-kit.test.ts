@@ -29,9 +29,9 @@ describe("what is laid into a build", () => {
   it("imports only what comes with it or what every build has", () => {
     const everyBuild = ["bot.ts", "bots.ts", "eval.ts", "harness.ts", "lookahead.ts", "model.ts", "policy.ts", "run-policy.ts", "turn-search.ts"];
     const stray = (f: string, sure: (from: string) => boolean): string[] =>
-      [...codeOf(f).matchAll(/^(?:import\b[^;"]*|export [*{][^;"]*? from )"([^"]+)"|\bimport\("([^"]+)"\)/gm)].map((m) => m[1] ?? m[2]!).filter((x) => !(x === "@yard/core" || x.startsWith("node:") || sure(x))).map((x) => `${f} ${x}`);
-    // A kit file reaches the build's own sim by ../src/ and looks first; a mend lies in that sim's folder.
-    expect(KIT.flatMap((f) => stray(f, (x) => /^\.\.\/src\/[\w-]+\.ts$/.test(x) || (KIT as readonly string[]).includes(x.replace("./", ""))))).toEqual([]);
+      [...codeOf(f).matchAll(/^(?:import\b[^;"]*|export [*{][^;"]*? from )"([^"]+)"|\bimport\("([^"]+)"\)/gm)].map((m) => m[1] ?? m[2]!).filter((x) => !(x === "@yard/core" || x === "@yard/protocol" || x.startsWith("node:") || sure(x))).map((x) => `${f} ${x}`);
+    // A kit file reaches the build's own sim by ../src/, one in a folder by ../../src/, and looks first; a mend lies in that sim's folder.
+    expect(KIT.flatMap((f) => stray(f, (x) => new RegExp(`^${"\\.\\./".repeat(f.split("/").length)}src/[\\w-]+\\.ts$`).test(x) || (KIT as readonly string[]).includes(x.replace("./", ""))))).toEqual([]);
     expect(MENDS.slice(1).flatMap((f) => stray(f, (x) => [...MENDS, ...everyBuild].includes(x.replace("./", ""))))).toEqual([]);
   });
 
@@ -46,6 +46,8 @@ describe("what is laid into a build", () => {
       "route-chain.ts": ["LAST_STOP", "UNKNOWN_STOP", "actionKey", "caseDef", "kindPools", "leadDef", "mulBps"],
       "trial-draft.ts": ["LAST_STOP", "bossCase", "bossesOf", "createCard", "kindPools", "mapRulesOf", "seed"],
       "deck-trials.ts": ["createCard", "step"],
+      // Loaded only where a player looks ahead. Every build hosted on 2026-12-25 has them; that is read off the build named on play-build.ts.
+      "doors/core.ts": ["actionDef", "actionKey", "actionText", "blowsToCome", "cardUid", "caseDef", "clearLine", "createLog", "dealBeside", "effectiveAction", "encSim", "endTurn", "enemyUid", "finishEndedEncounters", "hash32", "intentHidden", "isLastAct", "legalActions", "mechFoeMove", "mechFoeTraits", "newRun", "opensWithOf", "passRowScenes", "payloadsOf", "redrawPiles", "rngKeys", "rollBelow", "seed", "settle", "shuffled", "step", "stepKey", "uncompared"],
       "trials.ts": ["LAST_STOP", "UNKNOWN_STOP", "bossCase", "caseAt", "caseDef", "createLog", "finishEndedEncounters", "kindPools", "leadDef", "mapView", "routeCase", "seed", "startEncounter", "step", "topTier"],
       "honest-sample.ts": ["hash32", "kindPools", "mapRulesOf", "mapView", "publicSample", "rngKeys", "seed", "shuffled"],
     };

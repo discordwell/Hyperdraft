@@ -1,10 +1,12 @@
 // The session driver: `pnpm play:session <command> --dir D ...`. A model
 // player plays a whole run through it, one shell call per batch of actions.
 //
-//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM]   start a run in D
+//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM] [--knows page|all|none]   start a run in D
+//                                       (whoever plays it must not see this command: its seed says what comes)
 //                                       (the game by its manifest, default four-dollars; NAME: one of the game's
 //                                       tunings, default its own; --arm: an arm of a fork of the game's bible/forks.json,
-//                                       its content paths set, so a player seat plays every arm, ask beast T5-armplay)
+//                                       its content paths set, so a player seat plays every arm, ask beast T5-armplay; --knows: what look and weigh go by,
+//                                       only what the pages of this run have shown, or the wiki too, which is the default; none: without them)
 //   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
 //   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles)
 //   story   --dir D                     reprint the last day's story (office-and-city.md §9.3)
@@ -33,6 +35,7 @@ import type { Game, GameState } from "@yard/core";
 import { applyOverrides, namedTuningOf, observe, withNamedTuning } from "@yard/core";
 import { DEFAULT_GAME, ManifestError, gameArg, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
 import { actionNames, aheadText, parseCommand, renderIntro } from "@yard/protocol";
+import type { Shown } from "@yard/sim";
 import type { ForecastWork, LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,
@@ -52,6 +55,7 @@ import {
   record,
   recordRejection,
   gitCommit,
+  hiddenIn,
   writeSessionRunLog,
   replay,
   replayKeys,
@@ -127,7 +131,7 @@ function withArm(p: Played, a: Args): Played {
 }
 
 const USAGE = `usage:
-  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM]
+  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM] [--knows page|all|none]
   session act     --dir D [--brief] "<command>; <command>; ..."
   session show    --dir D [--brief] [--all]
   session story   --dir D
@@ -160,7 +164,7 @@ function parseArgs(argv: readonly string[]): Args {
   const rest: string[] = [];
   for (let i = 0; i < tail.length; i++) {
     const a = tail[i]!;
-    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--game" || a === "--tuning" || a === "--fights" || a === "--arm") {
+    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--game" || a === "--tuning" || a === "--fights" || a === "--arm" || a === "--knows") {
       const v = tail[++i];
       if (v === undefined) throw new UsageError(`${a} needs a value`);
       values.set(a, v);
@@ -202,11 +206,12 @@ function printScreen(game: Game, dir: string, state: GameState, line: number, br
 
 function cmdNew(a: Args, p: Played): void {
   const runSeed = integer(a.values.get("--seed"), "--seed", 0xffffffff);
-  const tuning = a.values.get("--tuning");
+  const tuning = a.values.get("--tuning"), knows = a.values.get("--knows") ?? "all";
+  if (knows !== "page" && knows !== "all" && knows !== "none") throw new UsageError(`--knows takes page, all or none: "${knows}"`);
   const { meta, state } = newSession(p.game, p.id, runSeed, a.flags.has("--hard") ? "hard" : "regular", tuning);
-  createStore(a.dir, meta, state);
+  createStore(a.dir, knows === "all" ? meta : { ...meta, knows }, state);
   const game = gameOf(p, meta);
-  out(`New run: seed ${runSeed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${namedTuningOf(game)?.title.toLowerCase() ?? meta.tuning}`}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
+  out(`New run: ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${namedTuningOf(game)?.title.toLowerCase() ?? meta.tuning}`}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
   out("");
   // The run opens on the pack's introduction, as the text game's and the shell's do, so a seat never meets the story cold.
   const intro = renderIntro(game.content.intro);
@@ -286,14 +291,27 @@ function cmdTry(a: Args, p: Played): void {
   for (const l of aheadText(game, loaded.state, typed)) out(l);
 }
 
+function withTools(meta: SessionMeta): void {
+  if (meta.knows === "none") throw new UsageError("this run is played without look and weigh");
+}
+
+/** What this run's pages have shown, for tools that may know no more (`new --knows page`). */
+async function shownBy(p: Played, meta: SessionMeta, lines: readonly LogLine[], state: GameState): Promise<Shown> {
+  const { Shown } = await import("@yard/sim"), shown = new Shown(gameOf(p, meta), meta.game);
+  replay(p.game, meta, lines, { visit: ({ before }) => shown.see(before) });
+  shown.see(state);
+  return shown;
+}
+
 /** `look`: what each of these lines comes to, or the best few there are, with nothing logged or changed. */
 async function cmdLook(a: Args, p: Played): Promise<void> {
-  const meta = readMeta(a.dir), game = gameOf(p, meta), { state, rebuilt } = load(game, a.dir);
+  const meta = readMeta(a.dir), game = gameOf(p, meta), { state, lines, rebuilt } = load(game, a.dir);
   if (rebuilt !== null) out(`(${rebuilt}; it was rebuilt from the log.)`);
+  withTools(meta);
   if (state.screen.screen !== "encounter") throw new UsageError("look needs a fight on the screen");
   // The tool costs the sim's modules, which no other command needs.
   const { coreDoor, findLines, lookAhead, tellLook } = await import("@yard/sim");
-  const door = coreDoor(game, meta.game);
+  const known = meta.knows === "page" ? (await shownBy(p, meta, lines, state)).known() : [game], door = coreDoor(known[0]!, meta.game, known);
   const keysOf = (typed: string): string[] => {
     let at = door.might(state, 0);
     return typed.split(";").map((c) => c.trim()).filter((c) => c !== "").map((c) => {
@@ -303,8 +321,8 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
       return parsed.legal.key;
     });
   };
-  const looks = a.rest.length === 0 ? findLines(door, state, { deals: 16 }) : lookAhead(door, state, a.rest.map(keysOf));
-  out("Nothing has changed. Health in the middle of the deals, and from the tenth lowest to the tenth highest of a hundred. What a win itself heals is counted; what else it leaves you (money, a lit lantern) is not:");
+  const looks = a.rest.length === 0 ? findLines(door, state) : lookAhead(door, state, a.rest.map(keysOf));
+  out("Nothing has changed. Each line was played on the same deals of what the page hides, and on from there by a quick, plain player, so trust how they compare and not the numbers alone. Health in the middle of the deals (from the tenth lowest to the tenth highest of a hundred):");
   // In the words a player types, for the next command.
   const typed = (at: GameState, key: string): string => actionNames(observe(game, at)).find((n) => n.legal.key === key)?.name ?? door.says(at, key);
   for (const l of tellLook(door, state, looks, typed)) out(l);
@@ -312,25 +330,39 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
 
 /** `weigh`: what each answer on this screen makes of the fights to come, with nothing logged or changed. */
 async function cmdWeigh(a: Args, p: Played): Promise<void> {
-  const meta = readMeta(a.dir), game = gameOf(p, meta), { state, rebuilt } = load(game, a.dir);
+  const meta = readMeta(a.dir), game = gameOf(p, meta), { state, lines, rebuilt } = load(game, a.dir);
   if (rebuilt !== null) out(`(${rebuilt}; it was rebuilt from the log.)`);
+  withTools(meta);
   if (state.screen.screen === "encounter" || state.screen.screen === "over") throw new UsageError("weigh needs a screen between two fights; in a fight there is look");
   const { tellWeighed, weighChoice, weighWide } = await import("@yard/sim"), m = readManifest(p.id);
+  const by = meta.knows === "page" ? (await shownBy(p, meta, lines, state)).fights(state.run.act) : undefined;
+  if (by?.length === 0) {
+    out("You have met nobody yet, so there is no fight to try an answer in.");
+    return;
+  }
   // Its threads find the game by its manifest, so an arm laid over it is weighed here, on one.
-  const tried = existsSync(join(a.dir, ARM_FILE)) ? weighChoice(game, state) : await weighWide(game, { module: packUrl(m), export: m.pack.export, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }) }, state), named = actionNames(observe(game, state));
+  const tried = existsSync(join(a.dir, ARM_FILE)) ? weighChoice(game, state, {}, {}, by) : await weighWide(game, { module: packUrl(m), export: m.pack.export, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }) }, state, by), named = actionNames(observe(game, state));
   if (tried.length < 2) {
     out("No answer on this screen changes the deck or the relics.");
     return;
   }
-  out("Nothing has changed. Each answer fought the same fights that can still come, with the same luck, from full health (what a rest gives is not in it, nor what two answers would do together):");
+  out(`Nothing has changed. Each answer fought the same fights with the same luck, from full health: what a rest, money or anything else outside a fight is worth is not in it, nor what two answers would do together. ${by === undefined ? "They are the fights that can still come" : `They are ${foughtBy(game, by)}`}:`);
   for (const l of tellWeighed(tried, (key) => named.find((n) => n.legal.key === key)?.name ?? key)) out(`  ${l}`);
+}
+
+/** The fights that a run has met and what was made of them, in words. */
+function foughtBy(game: Game, by: ReturnType<Shown["fights"]>): string {
+  const KINDS = { plain: "a plain one", hard: "a hard one", boss: "a boss", ready: "the next act" } as const;
+  const nameOf = (t: (typeof by)[number]): string => game.content.cases[t.caseId]!.name, as = by.filter((t) => t.bigger === undefined || (t.bigger.health === 1 && t.bigger.blows === 1)), more = by.filter((t) => !as.includes(t));
+  const n = (x: number): string => String(Math.round(10 * x) / 10);
+  return [...(as.length === 0 ? [] : [`fights you have met (${[...new Set(as.map(nameOf))].join(", ")})`]), ...(more.length === 0 ? [] : [`a guess at what you have not met: ${more.map((t) => `${nameOf(t)} with ${n(t.bigger!.health)} times the health and ${n(t.bigger!.blows)} times the blows for ${KINDS[t.role]}`).join(", ")}`])].join(", and ");
 }
 
 const whereText = (w: Where): string => `act ${w.act} day ${w.day}, HP ${w.hp}, ${w.screen}${w.turn === null ? "" : ` turn ${w.turn}`}${w.case === null ? "" : ` of ${w.case}`}`;
 
 function cmdReplayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[]): void {
   const r = replayKeys(game, meta, lines);
-  out(`Replayed lines 1 to ${r.replayed} of ${lines.length} from seed ${meta.seed} by their keys alone, with no hash checked.`);
+  out(`Replayed lines 1 to ${r.replayed} of ${lines.length} by their keys alone, with no hash checked.`);
   out(r.drift === null ? "The rebuilt run stood where the log did before every line." : `Before line ${r.drift.line} the run stands elsewhere: logged ${whereText(r.drift.logged)}; now ${whereText(r.drift.now)}.`);
   if (r.stop !== null) out(`Stopped at ${r.stop}.`);
   out("");
@@ -344,9 +376,9 @@ function cmdReplay(a: Args, p: Played): void {
   if (a.flags.has("--keys")) return cmdReplayKeys(game, meta, lines);
   const to = a.values.has("--to") ? integer(a.values.get("--to"), "--to", lines.length) : lines.length;
   const state = replay(game, meta, lines, { to });
-  out(`Replayed lines 1 to ${to} of ${lines.length} from seed ${meta.seed}: every hash matches.`);
+  out(`Replayed lines 1 to ${to} of ${lines.length} from the start: every hash matches.`);
   if (to === lines.length) {
-    const path = join(a.dir, FILES.state);
+    const path = join(hiddenIn(a.dir), FILES.state);
     const onDisk = existsSync(path) ? stateHash(JSON.parse(readFileSync(path, "utf8")) as GameState) : "missing";
     if (onDisk !== stateHash(state)) throw new ReplayError(`${FILES.state} (${onDisk}) does not match the replayed state (${stateHash(state)})`);
     out(`${FILES.state} matches the replayed state (${stateHash(state)}).`);
@@ -360,13 +392,15 @@ function cmdTurns(a: Args, p: Played): void {
   const fights = a.values.get("--fights");
   const tiers = fights === undefined ? undefined : new Set(fights.split(",").filter((t) => t !== ""));
   const lines = readLog(a.dir);
-  out(`Run ${meta.seed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${meta.tuning}`}: ${lines.length} actions, replayed with every hash checked.`);
+  out(`Run on ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${meta.tuning}`}: ${lines.length} actions, replayed with every hash checked.`);
   for (const l of turnRecord(p.game, meta, lines, tiers === undefined ? {} : { tiers })) out(l);
 }
 
 function cmdSummary(a: Args, p: Played): void {
   const meta = readMeta(a.dir);
-  out(JSON.stringify(summarize(gameOf(p, meta), meta, readLog(a.dir), readRejections(a.dir).length), null, 2));
+  const { seed, ...rest } = summarize(gameOf(p, meta), meta, readLog(a.dir), readRejections(a.dir).length);
+  // Whoever still plays could begin the same run again beside it and see what comes.
+  out(JSON.stringify(rest.result === "in progress" ? rest : { seed, ...rest }, null, 2));
 }
 
 function cmdCheck(a: Args, p: Played): boolean {

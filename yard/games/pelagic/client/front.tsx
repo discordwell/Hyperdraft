@@ -30,6 +30,8 @@ import { WAYS } from "./ways.made.ts";
 type WayId = keyof typeof WAYS;
 export const CONTROL = START_CONTROL;
 
+/** A phone less high than this has no room for the sentence beside CONTINUE. */
+const SHORT = 345;
 const SHADE = `text-shadow: 0 1px 6px ${p.ink};`;
 export const DRESS = `
 [data-region="title"] { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
@@ -43,6 +45,12 @@ export const DRESS = `
 [data-region="title"] p { margin: 0; text-wrap: balance; ${SHADE} }
 [data-front="desk"] [data-words="story"] { max-width: 520px; font-size: var(--fs-lg); }
 [data-front="phone"] [data-words="story"] { font-size: ${asText(16)}; line-height: 1.15; }
+/* On the shortest phone the sentence gives way to a run to go on with: at 712 by 300 the name was cut at the top (2026-12-25). What REGULAR asks there takes two lines. */
+@media (max-height: ${SHORT - 1}px) {
+  [data-front="phone"]:has(> [data-control="continue"]) { gap: 5px; }
+  [data-front="phone"]:has(> [data-control="continue"]) [data-words="story"] { display: none; }
+  [data-front="phone"]:has(> [data-control="continue"]) [data-region="gives-up"] { min-height: 2.5em; }
+}
 [data-region="title"] > [data-control="continue"] { min-width: 340px; font-size: 30px; padding-block: 10px; }
 [data-front="phone"] > [data-control="continue"] { min-width: 300px; min-height: 48px; font-size: 20px; padding-block: 3px; }
 [data-region="ways"] { display: grid; grid-template-columns: repeat(3, var(--way)); gap: 0 14px; }
@@ -125,8 +133,8 @@ const Picture = ({ id }: { readonly id: WayId }) => (
 /** How wide the name and one start's picture are: on a phone what the words' part of it leaves beside the small buttons, and under the name and over a finger's line of words. */
 function wide(phone: boolean, size: { readonly w: number; readonly h: number }, waits: boolean): { readonly name: number; readonly way: number } {
   if (!phone) return { name: 520, way: Math.round(Math.min(184, size.w * 0.108)) };
-  const across = size.w * 0.59 - 10, high = ((size.h - (waits ? 298 : 184)) * 4) / 3;
-  return { name: Math.round(Math.max(120, Math.min(204, across - 286))), way: Math.round(Math.max(72, Math.min(152, high, (across - 28) / 3))) };
+  const across = size.w * 0.59 - 10, high = ((size.h - (!waits ? 184 : size.h < SHORT ? 254 : 298)) * 4) / 3;
+  return { name: Math.round(Math.max(120, Math.min(204, across - 286))), way: Math.round(Math.max(88, Math.min(152, high, (across - 28) / 3))) };
 }
 
 export function Front(props: { readonly phone: boolean; readonly size: { readonly w: number; readonly h: number } }) {

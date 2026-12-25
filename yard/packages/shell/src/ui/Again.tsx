@@ -31,7 +31,7 @@ export function AgainButton<G extends GameShape>(props: { readonly label: string
   const { again } = dress.words;
   const on = DIFFICULTY_NAME[props.difficulty];
   const deal = props.noDeal === true ? null : store.deal();
-  const variant = deal?.tuning ?? (props.noDeal === true ? store.withoutDeal() : (store.currentSession()?.variant() ?? null));
+  const variant = deal?.tuning ?? (props.noDeal === true ? store.withoutDeal(props.difficulty) : (store.currentSession()?.variant() ?? null));
   const says = `${props.label}${deal !== null ? (again?.on(deal.name) ?? ` with ${deal.name}`) : props.noDeal === true ? (again?.none ?? ", no deal") : `, on ${on}`}`;
   return (
     <TipButton

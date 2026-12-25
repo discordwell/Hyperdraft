@@ -16,8 +16,8 @@ export function laidWrong(): Laid[] {
   const LEAST = 6;
   /** So much of a line's letters, over and under, may meet another line's: two whose tails touch lie well. */
   const TOUCH = 0.14;
-  /** A line of words is looked at once in so many px; and what is so many times as large as it is no sign that was put on it. */
-  const STEP = 18, MUCH = 6;
+  /** A line of words is looked at once in so many px; what is so many times as large as it is no sign that was put on it; and what is no thicker than this strikes it out. */
+  const STEP = 18, MUCH = 6, STROKE = 4;
   /** A box that cuts what is in it and is so much of the window is the page's own edge, no window of a list. */
   const PAGE = 0.85;
   const W = innerWidth, H = innerHeight, all: Box = { l: -1e6, t: -1e6, r: 1e6, b: 1e6 };
@@ -151,19 +151,20 @@ export function laidWrong(): Laid[] {
       }
     }
     if (el instanceof SVGGeometryElement) return s.fill !== "none" && !s.fill.startsWith("url") && alpha(s.fill) * Number(s.fillOpacity) > 0.85;
-    return el instanceof HTMLElement && alpha(s.backgroundColor) > 0.85;
+    // A thing so thin is the stroke through what will not come.
+    return el instanceof HTMLElement && Math.min(el.offsetWidth, el.offsetHeight) > STROKE && alpha(s.backgroundColor) > 0.85;
   };
-  /** A thin dark over most of the window, or one with no word on it over a part: what is under it waits. */
+  /** A thin dark over half the window, or one with no word on it over a part: what is under it waits. */
   const veils = (e: Element): boolean => {
     const s = css(e), q = e.getBoundingClientRect(), a = alpha(s.backgroundColor) * opacity(e), of = (q.width * q.height) / (W * H);
-    return ((a > 0.15 && a < 0.98) || s.backdropFilter !== "none") && (of > 0.6 || (of > 0.1 && (e.textContent ?? "").trim() === ""));
+    return ((a > 0.15 && a < 0.98) || s.backdropFilter !== "none") && (of > 0.4 || (of > 0.1 && (e.textContent ?? "").trim() === ""));
   };
   /** What is drawn on a thing is part of it, and hands a press on. */
   const within = (a: Element, b: Element): boolean => {
     const p = boxOf(a.getBoundingClientRect()), q = boxOf(b.getBoundingClientRect()), both = meet(p, q);
     return wide(both) > 0 && high(both) > 0 && wide(both) * high(both) >= 0.85 * wide(p) * high(p);
   };
-  const CARD = '[data-card], :is([data-region="hand"], [data-zone="hand"]) *', PANEL = '[role="dialog"], dialog, [data-region^="drawer"]';
+  const CARD = '[data-card], :is([data-region="hand"], [data-zone="hand"]) *', PANEL = '[role="dialog"], dialog, [data-region*="drawer"]';
   /**
    * `b` lies over `a` on purpose: as one card of a hand lies over the next, as a panel that was opened does over the page,
    * as the arrow does at the end of a list that goes on, or it is the same thing once more.
@@ -182,11 +183,13 @@ export function laidWrong(): Laid[] {
   };
   document.head.append(hears);
   try {
-    /** What hides `el` at this point, or null: the first thing from the top that is none of its own. One that lies askew may not reach the point at all, and what a veil lies over is not the page that is read now. */
-    const over = (el: Element, x: number, y: number): Element | null => {
-      const stack = document.elementsFromPoint(x, y), own = stack.findIndex((e) => e === el || el.contains(e)), on = stack.slice(0, Math.max(0, own)).filter((e) => !e.contains(el));
-      return on.some(veils) ? null : (on.find((e) => hides(e, x, y)) ?? null);
+    /** What lies over `el` at this point, from the top, but its own. One that lies askew may not reach the point at all. */
+    const above = (el: Element, x: number, y: number): readonly Element[] => {
+      const stack = document.elementsFromPoint(x, y);
+      return stack.slice(0, Math.max(0, stack.findIndex((e) => e === el || el.contains(e)))).filter((e) => !e.contains(el));
     };
+    /** What hides `el` at this point, or null. What a veil lies over is not the page that is read now. */
+    const over = (el: Element, x: number, y: number): Element | null => ((on) => (on.some(veils) ? null : (on.find((e) => hides(e, x, y)) ?? null)))(above(el, x, y));
     // Words over words, both in sight there.
     const band = (b: Box): Box => ({ l: b.l + 1, t: b.t + TOUCH * high(b), r: b.r - 1, b: b.b - TOUCH * high(b) });
     for (const [i, a] of lines.entries())
@@ -194,13 +197,14 @@ export function laidWrong(): Laid[] {
         if (a.node === b.node || a.says === b.says) continue;
         const both = meet(band(a.box), band(b.box)), [x, y] = [(both.l + both.r) / 2, (both.t + both.b) / 2];
         if (wide(both) < SLACK || high(both) < Math.min(SLACK, 0.2 * Math.min(high(a.box), high(b.box))) || meant(a.el, b.el) || meant(b.el, a.el)) continue;
-        if (over(a.el, x, y) === null && over(b.el, x, y) === null) say(`"${a.says}" and "${b.says}" lie over each other`, both);
+        if (![a.el, b.el].some((el) => above(el, x, y).some((e) => veils(e) || hides(e, x, y)))) say(`"${a.says}" and "${b.says}" lie over each other`, both);
       }
     // A thing over words, looked for along the line from its first letter to its last.
     for (const a of lines) {
       const steps = Math.min(16, Math.max(2, Math.round(wide(a.box) / STEP))), by = Array.from({ length: steps + 1 }, (_, i) => over(a.el, a.box.l + 1.5 + (i / steps) * (wide(a.box) - 3), (a.box.t + a.box.b) / 2)), hidden = by.every((e) => e !== null), on = by.find((e) => e !== null && !meant(a.el, e) && (hidden || !alike(a.el, e)));
-      // Words that are wholly hidden by something far larger are put away under it: the sentence over its own short sign.
-      if (on == null || (hidden && ((q) => q.width * q.height)(on.getBoundingClientRect()) > MUCH * wide(a.box) * high(a.box))) continue;
+      // Words that are wholly hidden by something far larger are put away under it: the sentence over its own short sign. So are
+      // those that are under the same words.
+      if (on == null || (hidden && (nameOf(on) === `"${a.says}"` || ((q) => q.width * q.height)(on.getBoundingClientRect()) > MUCH * wide(a.box) * high(a.box)))) continue;
       say(`"${a.says}" lies ${hidden ? "" : "partly "}under ${nameOf(on)}`, a.box);
     }
   } finally {
@@ -209,7 +213,12 @@ export function laidWrong(): Laid[] {
   // A thing that takes the press meant for another, at its middle or over the most of it: read as the page answers by itself.
   // An edge of it may be tucked under another thing.
   for (const { el, box, hits } of pressed) {
-    const by = hits.map((stack, i) => ((n) => (n <= 0 ? null : stack.slice(0, n).some(veils) ? null : (stack.slice(0, n).find((e) => !el.contains(e) && !e.contains(el) && !meant(el, e) && !within(e, el) && (i === 0 || !alike(el, e))) ?? null)))(stack.findIndex((e) => e === el || el.contains(e))));
+    const by = hits.map((stack, i) => {
+      const above = stack.slice(0, Math.max(0, stack.findIndex((e) => e === el || el.contains(e))));
+      // The press goes to the first of them, and what lies under that one does not matter.
+      const top = above.some(veils) ? undefined : above.find((e) => !e.contains(el) && !within(e, el));
+      return top === undefined || meant(el, top) || (i > 0 && alike(el, top)) ? null : top;
+    });
     const on = by[0] ?? (by.filter((e) => e !== null).length > 2 ? by.find((e) => e !== null) : null);
     if (on != null) say(`a press on ${nameOf(el)} goes ${by.every((e) => e !== null) ? "" : "in part "}to ${nameOf(on)}, which lies over it`, box);
   }

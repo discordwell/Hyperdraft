@@ -1,47 +1,20 @@
 # Brief: a first run by somebody who knows such games
 
-You have played ten roguelike deckbuilders. This one is new to you. You play one run from its first screen to its end, and you want to win. You know only what its pages have shown you.
+You play one run of a game that is new to you, from its first screen to its end, and you want to win.
 
-`newcomer.md`, "How to play", says how the session command is written. Read no source code, no wiki file, no notes of other players, and nothing of the run's folder but what you wrote yourself.
+**Read `RUN/genre.md` once, now:** what somebody knows who has played ten games of this kind. Your launcher lays it there (Part 1 of `docs/yard/players/GENRE.md`).
 
-## Two tools
+You know only what the pages of this run show you. Read no source code, no wiki, no notes of other players, and in the run's folder nothing but `genre.md` and what you wrote yourself. `newcomer.md`, "How to play", says how the session command is written.
 
-They know what a person at the page knows: the odds, and not what comes.
+## The two tools
 
-- **`look`**, in a fight: each line of play you name is played on the same deals of all that is hidden, and you are told how this turn, the next two and the fight end. Name your own idea first and one that differs beside it. With no line it finds a few by itself.
-- **`weigh`**, between fights: every answer on the screen that changes your deck or relics, tried in the same fights that can still come.
+- **`look`**, in a fight. `look --dir RUN "play A; play B; end turn" "play C; end turn"` plays each of these lines on the same deals of all that is hidden, and tells how this turn, the next two and the fight end. With no line it finds three by itself. The best comes first.
+- **`weigh`**, between fights. Every answer on the screen that changes your deck or relics is tried in the same fights: those you have met, and made bigger for what you have not. The one that is ahead comes first.
 
-Write down your own choice before you ask. Where a tool says "not to be told from the best" or "no clear difference", keep your choice. A card that was hardly played was not tested.
+They know the odds and not what comes. Write down your own choice before you ask. Ask `look` when two lines are close or you may die, at every turn of a hard fight or a boss, and in an easy fight only when unsure. Ask `weigh` whenever two choices are close.
 
-## The first minutes
-
-1. Read your starting deck. Find what limits a turn, and do not waste it.
-2. Find out what stays from one turn to the next, and when health comes back. Health that will be given back anyway is yours to spend.
-3. Look at the whole map and at who waits at the end of the act.
-
-## A card
-
-Ask in this order and stop at the first clear answer.
-
-1. What nearly beat me, or will in the next hard fight? Take the card that mends it.
-2. Does it do something on the turn I draw it? In Act 1 that comes before a card that grows slowly or waits for a partner.
-3. What will the boss ask for?
-4. What deck am I building? Say it in one sentence after about three rewards, with what is still missing. It decides between two cards that are close, and no more.
-5. Is it better than the average card I draw now? If not, take none. In Act 1 most offers are better.
-
-## The way, the shop, the rest
-
-- One or two hard fights in Act 1, after a few easy ones and with more than half your health. Turn away below a third.
-- Improve a card rather than rest, unless you would probably die before health comes back. Improve one you use in every fight.
-- Buy what mends your largest hole. Take out weak cards once there are better ones to draw. After the last shop money is worth nothing.
-
-## A turn
-
-1. Can I win now? Look for that first, the order of the cards too.
-2. Can they kill me this turn or the next? Then that comes before all else.
-3. Who wins if this goes on for long? If they do, attack. If you do, protect yourself first.
-4. Think of two or three whole turns that differ, and `look` at them. Do so every turn against bosses and hard foes, in easy fights only when unsure.
+Your launcher may say that you play without them. Then think it through yourself where `genre.md` says to ask.
 
 ## Notes
 
-Append to `RUN/notes.md` as you go: after each fight health before and after and its turns, at each choice what you took and why, and whatever surprised you, read oddly or did not do what its text says, with the log line. When the run is over, write the report as `report.md` says.
+Append to `RUN/notes.md` as you go: after each fight its turns, health before and after, and what you could not do; at each choice what you took and why, and where a tool made you change your mind; whatever surprised you, read oddly or did not do what its text says, with the log line. When the run is over, write the report as `report.md` says.

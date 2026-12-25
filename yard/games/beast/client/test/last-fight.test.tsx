@@ -136,7 +136,7 @@ describe("the Doorman lets himself out", () => {
       expect(read(then.page), name).toContain(line);
       expect(read(at.settled({ speed: "normal", motion: "lively" }).page), name).not.toContain(line);
       expect(then.page, name).toContain(`data-intent-of="${is}"`);
-      expect(then.figures.map((f) => f.id), name).toEqual(["hero", is]);
+      expect(then.figures.filter((f) => f.kind === "fighter").map((f) => f.id), name).toEqual(["hero", is]);
     }
   });
 

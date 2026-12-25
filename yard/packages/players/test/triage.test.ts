@@ -8,6 +8,9 @@ import { renderObservation } from "@yard/protocol";
 import { game } from "../../../harness/scaffold/content/index.ts";
 import { FILES, applyBatch, createStore, newSession, offLimitPaths, record, triage } from "../src/index.ts";
 import { testDir } from "../../tmp/src/test.ts";
+import { keepApart } from "./apart.ts";
+
+keepApart();
 
 // Promises: what a player says of a run stands beside the screen it chose from; and what is said of a run that does not
 // replay is set apart (2026-12-03).

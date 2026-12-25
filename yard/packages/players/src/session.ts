@@ -15,6 +15,8 @@ export type SessionMeta = {
   /** The game's name, for the driver that loads it. */
   readonly game: string;
   readonly seed: number;
+  /** What the tools `look` and `weigh` go by: "page", only what the pages of this run have shown; absent, all that the wiki tells. "none": the run is played without them. */
+  readonly knows?: "page" | "none";
   readonly difficulty: Difficulty;
   /** The named tuning the run plays under (BRIEF 5.11); absent: the game's default. The driver loads the game under it. */
   readonly tuning?: TuningName;

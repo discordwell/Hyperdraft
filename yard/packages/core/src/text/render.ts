@@ -733,6 +733,8 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
       return `${w.dayOffName.fence} has ${plural(Math.abs(delta), `more ${relicWord(w)}`, `more ${relicWord(w)}s`)} for sale.`;
     case "fenceLess":
       return `Everything at ${w.dayOffName.fence} costs ${delta}% less.`;
+    case "fenceFirst":
+      return `The first thing you buy on each visit to ${w.dayOffName.fence} costs ${delta}% less.`;
     case "restAndStudy":
       return `When you ${w.dayOffName.rest.toLowerCase()}, you also ${w.dayOffName.study.toLowerCase()}.`;
     case "goldTimes":

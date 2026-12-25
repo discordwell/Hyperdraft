@@ -74,7 +74,7 @@ Rules:
 The page:
 
 43. `C` 12-23 End turn went by an older hand: it said the cost without the card held, or a cost though the card held wins, and a press on it left the card out.
-44. `C` 12-22 With 7 cards and more the hand was only names; in the dark a card's words lay on its cost; a phone's small card promised what waits for an "if" or for next turn.
+44. `C` 12-22 With 7 cards and more the hand was only names, and with 9 for the empty place of one lost to the dark; in the dark a card's words lay on its cost; a phone's small card promised what waits for an "if" or for next turn.
 45. `C` 12-23 "I closed the page with 9 buttons and came back to 1."
 46. `C` 12-23 The Everburning Lamp burned a card and nothing said which; a hand that is full said nothing of the cards it could not take.
 47. `C` 12-22 On a small phone Undo lay over End turn, and one foe's signs under the next one's (that one `pnpm yard playable` shows on the built page).

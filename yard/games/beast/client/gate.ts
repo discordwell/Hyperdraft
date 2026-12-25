@@ -16,7 +16,7 @@ import { LOOSE } from "../content/fights.ts";
 import type { GateDeck } from "../content/gate-decks.ts";
 import { ACT_ONE_DECKS, ACT_TWO_DECKS, GATE_DECKS } from "../content/gate-decks.ts";
 import { game } from "../content/index.ts";
-import type { GateWay } from "../mechanics/types.ts";
+import { CAGE, type GateWay } from "../mechanics/types.ts";
 import { BOSSES_LATER, endsOn, gameOf } from "./acts.ts";
 import { asked } from "./older.ts";
 
@@ -121,10 +121,43 @@ function inThere(before: GameState, into: CaseId): GameState {
   return state;
 }
 
+/** The hand of its first fight is in the cage, the turn that shuts it in still to end: to look at how the second one opens. */
+const handCaught = (n: number): GameState => caught(beforeGate(n, GATE_DECKS[0]!, "last"));
+/** Whoever is loose is in the cage, behind bars that hold. */
+function caught(state: GameState): GameState {
+  if (state.screen.screen !== "encounter") return state;
+  const { enemies, mech } = state.screen.enc, cage = mech![CAGE] as unknown as { inCage: number[]; bars: number };
+  for (const x of enemies) {
+    if (x.enemy === BOSSES_LATER.enemies.portal || x.enemy === BOSSES_LATER.enemies.terminal) continue;
+    x.hp = 0;
+    cage.inCage.push(x.uid as unknown as number);
+  }
+  cage.bars = 99;
+  return state;
+}
+/** SCP-3125's second fight so far on that `many` of its limbs stand in the room, his health full: to look at them. */
+function amongItsLimbs(n: number, many: number): GameState {
+  let state = beforeGate(n, GATE_DECKS[0]!, "again");
+  const g = gameOf(state);
+  for (let k = 0; k < many; k++) {
+    // Nothing gets through to him on the way there.
+    if (state.screen.screen === "encounter") state.screen.enc.player.block = 999;
+    const r = step(g, state, legalActions(g, state).find((l) => l.action.t === "endTurn")!.action, { events: false });
+    if (!r.ok) break;
+    state = r.state;
+  }
+  // Enough for one blow of all of them to leave him standing.
+  if (state.screen.screen === "encounter") state.screen.enc.player.block = 25 * many;
+  return state;
+}
 const afterTheDoorman = (n: number): GameState => asked(through(beforeGate(n, GATE_DECKS[0]!)));
 /** The game's starts, by the names the page's address says (`?start=gate-dread`); `onward`, or `after-the-doorman`: he is shut in for good, and the scene after him stands there (after.tsx). */
 export const GATE_STARTS: Readonly<Record<string, (n: number) => GameState>> = {
   ...Object.fromEntries(STARTS.map((s) => [s.name, (n: number) => beforeGate(n, s.deck, s.at)])),
+  "last-caught": handCaught,
+  "last-limbs": (n: number) => amongItsLimbs(n, 5),
+  "last-caged": (n: number) => caught(amongItsLimbs(n, 2)),
+  "last-three": (n: number) => amongItsLimbs(n, 3),
   onward: afterTheDoorman,
   "after-the-doorman": afterTheDoorman,
 };
