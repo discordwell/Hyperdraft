@@ -67,7 +67,10 @@ const texts: string[] = [];
 for (let i = 0; i < stands.length; i += 4) texts.push(...(await Promise.all(stands.slice(i, i + 4).map((_, k) => text.show(name(i + k), coreAt(i + k))))));
 say(`the interface was asked about each (${since()})`);
 
-const file = join(kept, `page-${build}-${most}.json`);
+// Another reader reads another thing: what it read is kept by what it was, too.
+const by = createHash("sha256");
+for (const f of ["loops/told-page.ts", "packages/shell/gfx/touch-page.ts"]) by.update(readFileSync(join(m.root, "yard", f)));
+const file = join(kept, `page-${build}-${most}-${by.digest("hex").slice(0, 8)}.json`);
 type Read = Awaited<ReturnType<typeof readPage>>;
 /** What was read before of this build: a run that was cut off goes on from there. */
 const pages: (Read | null)[] = !v.again && existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as (Read | null)[]) : [];
@@ -78,7 +81,8 @@ if (stands.some((_, i) => pages[i] == null)) {
     const seen = new Seen(pages.filter((p) => p != null));
     let next = 0;
     const reader = async (): Promise<void> => {
-      const page = await openPage(browser, server.url, { held: false, flat: m.rules === "own", made: (p) => void p.addInitScript(toldPage) });
+      // Nothing is looked at, so no 3D is drawn: on a processor Moult's took all of it, and one state minutes.
+      const page = await openPage(browser, server.url, { held: false, flat: true, made: (p) => void p.addInitScript(toldPage) });
       for (let i = next++; i < stands.length; i = next++) {
         if (pages[i] != null) continue;
         pages[i] = await readPage(page, stands[i]!.state, seen);
@@ -99,7 +103,7 @@ for (const [i, s] of stands.entries()) {
   const page = pages[i]!;
   const core = coreAt(i);
   // Of two foes of one name the text says which: its own lines have the names that its acts and answers go by.
-  const listed = [...texts[i]!.matchAll(/^ +([^:\n(]+): \w+ (\d+)\/\d+/gm)].map((x) => ({ name: x[1]!, hp: Number(x[2]) }));
+  const listed = [...texts[i]!.matchAll(/^ +([^:\n(]+): \w+ (\d+)\/\d+(?:, \w+ (\d+))?/gm)].map((x) => ({ name: x[1]!, hp: Number(x[2]), block: Number(x[3] ?? 0) }));
   const ask = async (key: string | null): Promise<readonly string[] | null> => {
     const said = await text.tried(name(i), core, key);
     return said === null ? null : triedLines(said, core.run.hp, listed);

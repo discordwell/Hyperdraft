@@ -21,7 +21,8 @@ function stem(w: string): string {
 export type Token = { readonly t: string; readonly n: boolean };
 /** A text as its numbers and its words that say something; `same`: words that a game has for one thing, the first standing for both. */
 export function tokensOf(text: string, same: ReadonlyMap<string, string> = new Map()): readonly Token[] {
-  const plain = text.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f\u2060\u200b]/g, "").replace(/[\u2212\u2013](?=\d)/g, "-").replace(/[×✕](?=\s*\d)/g, " x ").replace(/(\d)\s*[x×]\s*(?=\d)/g, "$1 x ");
+  // The turn it is ("turn 3") is no count of turns.
+  const plain = text.toLowerCase().replace(/\bturn (?=\d)/g, "turnth ").normalize("NFKD").replace(/[\u0300-\u036f\u2060\u200b]/g, "").replace(/[\u2212\u2013](?=\d)/g, "-").replace(/[×✕](?=\s*\d)/g, " x ").replace(/(\d)\s*[x×]\s*(?=\d)/g, "$1 x ");
   return (plain.match(/\d+(?:\.\d+)?|[\p{L}][\p{L}'’]*/gu) ?? []).flatMap((w): Token[] => {
     // "None" is a nought in words, which is told by either.
     if (/^\d/.test(w)) return [{ t: String(Number(w)), n: true }, ...(Number(w) === 0 ? [{ t: "nothing", n: false }] : [])];
@@ -48,7 +49,7 @@ export const sentencesOf = (text: string): readonly string[] =>
   text.split("\n").flatMap((l) => l.split(/(?<=[.!?][”"’)]?)\s+(?=[\p{Lu}\d“"])/u)).map((s) => s.trim()).filter((s) => /[\p{L}\d]/u.test(s));
 
 /** The same sentence with other numbers in it is one finding, and so is one with another name, where `names` finds them. */
-export const masked = (s: string, names?: RegExp): string => (names === undefined ? s : s.replace(names, "\u00a7")).toLowerCase().replace(/\d+(?:\.\d+)?/g, "#").replace(/[^\p{L}#\u00a7]+/gu, " ").trim();
+export const masked = (s: string, names?: RegExp): string => (names === undefined ? s : s.replace(names, "\u00a7")).toLowerCase().replace(/\d+(?:\.\d+)?/g, "#").replace(/[^\p{L}#\u00a7]+/gu, " ").replace(/(# \p{L}{3,}?)s\b/gu, "$1").trim();
 
 /** A part of a text: what is so now, what one has that is always at work, the cards of a pile or the deck, the words explained, the acts. */
 export type Section = "now" | "own" | "things" | "words" | "acts";
@@ -57,7 +58,8 @@ export type Unit = { readonly line: string; readonly section: Section; readonly 
 
 export function unitOf(line: string, section: Section, same?: ReadonlyMap<string, string>): Unit {
   // Which of several cards of one name it is, is no number of anything.
-  const plain = line.trim().replace(/#\d+/g, "");
+  // A blow is a number after what a foe intends: that it is damage, every page says.
+  const plain = line.trim().replace(/#\d+/g, "").replace(/\bintends [^;,(]*?\d+(?:x\d+)?(?! next| damage|x?\d)/, "$& damage");
   const head = /^([^:.;()]{1,60}): /.exec(plain)?.[1] ?? "";
   const parts = plain.slice(head.length).split(/;\s|\s?[()\[\]]\s?|(?<=[.!?][”"’]?)\s+(?=[\p{Lu}\d“"])|,\s/u).map((x) => tokensOf(x, same)).filter((x) => x.length > 0);
   return { line: line.trim(), section, parts: head === "" ? parts : [tokensOf(head, same), ...parts], head: tokensOf(head, same).filter((t) => !t.n), label: /^\S/.test(line) };
@@ -102,7 +104,7 @@ export type Answer = { readonly told: boolean; readonly score: number; /** The n
 const WHERE: Readonly<Record<Fact["when"], ReadonlySet<Section>>> = { now: new Set<Section>(["now", "acts"]), rule: new Set<Section>(["now", "acts", "own", "words"]), any: new Set<Section>(["now", "acts", "own", "words", "things"]) };
 
 /** The most words of a place in which a fact stands together, where it is more than a clause: more than its own, for the text may say it at more length. */
-const room = (n: number): number => Math.max(9, Math.ceil(2.2 * n));
+const room = (n: number): number => Math.max(10, Math.ceil(2.2 * n));
 /** From how much of a fact it is told: less where its numbers are all there, but not without words that it has. Two numbers side by side are rarely another fact's, and those of one foe are never. */
 const ENOUGH = { numbers: 0.5, words: 0.6, ofItsWords: 0.38, ofItsWordsByTwo: 0.25 } as const;
 

@@ -1,6 +1,6 @@
 // What the page and the interface tell in other words, for `told.ts`: pairs that no count of words can match, each with
 // its reason, so that the next run does not name them again. A pair is met only where the other side says its part: with
-// `by` taken out of the text, the sentence is a gap again. A number caught in brackets by both has to be the same one.
+// `by` taken out of the text, the sentence is a gap again. A number caught in brackets by both has to be the same one, by its name where it has one and by its place where not.
 // Kept short: a fact that the interface lacks is told to whoever makes it, and is not written down here.
 
 export type Known = { readonly says: RegExp; /** What the other side says for it; null: rightly not told there. */ readonly by: RegExp | null; readonly why: string };
@@ -12,7 +12,7 @@ const ALL: Pairs = {
     { says: /^Taken off a hit before health\.$/, by: /Block: Stops that much of a hit/, why: "what Block does, on the shell's plate" },
     { says: /^Falls$/, by: /falls: nothing is left|is defeated|is beaten/i, why: "a foe that a card held over it would finish" },
     { says: /^Next, nothing\.$/, by: /does nothing/, why: "a foe that means to do nothing" },
-    { says: /^(?:Press|Drag|Scroll|Point)\b[^:]*\.$/, by: null, why: "how a thing on the page is taken hold of" },
+    { says: /^(?:Press|Drag|Scroll|Point|Right-click)\b[^:]*\.$/, by: null, why: "how a thing on the page is taken hold of" },
     { says: /^In no order\.$/, by: /\(\d+ unseen\)/, why: "the draw pile hides its order" },
     { says: /^You went another way\.$/, by: /\(passed\)/, why: "a place gone by" },
     { says: /^Done\.$/, by: /\(taken\)/, why: "a place one has been at" },
@@ -46,6 +46,30 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^heal \d+ at most$|^or make 1 card better$/, by: null, why: "a time border: \"21 minutes back at most, or improve 1 card\"" },
     ],
   },
+  moult: {
+    page: [
+      { says: /^What goes over (\d+) is lost\.$/, by: /^Shell \d+ of (\d+)/, why: "what her shell holds" },
+      { says: /^(?<shed>\d+) Shell off(?:, last turn's \d+ doubled)?: (?<might>\d+) Might, \d+ for every \d+\.$/, by: /^A moult now: (?<might>\d+) Might for (?<shed>\d+) Shell/, why: "what a moult gives now; the word has the rate and the doubling" },
+      { says: /^No Shell on\.$/, by: /^You: .*\bShell 0\b/, why: "nothing to shed" },
+      { says: /smells? it\.$/, by: /will smell it/, why: "who smells a moult, a count in its line" },
+      { says: /^If you end the turn now you wake with \d+\.$/, by: null, why: "`try \"end turn\"` says what each blow takes off the Shell" },
+      { says: /^If you end the turn now you have (\d+)\.$/, by: /you lose (?:none|\d+), and (\d+) are left/, why: "what is left of her health" },
+      { says: /^If you end the turn now you die\.$/, by: /the run is lost/, why: "the same with none left" },
+      { says: /^Stop (\d+)$/, by: /^Act \d+, day (\d+)/, why: "the number of the leaf" },
+      { says: /^(?:Look through your deck and pick one|Looking is free|Pick a card first)\.$/, by: null, why: "how a card is chosen on the page" },
+      { says: /^You can play (\d+) more cards this turn\.$|^You can play one more card this turn\.$|^Cards this turn$/, by: /^Plays this turn: \d+ of \d+/, why: "the last cards of a turn" },
+      { says: /^Limbs (\d) of \1$/, by: null, why: "a limb lost is told when one is" },
+      { says: /^Limbs \d of \d$/, by: /\d limbs? lost/, why: "the same number from the other end" },
+      { says: /^(?:Costs nothing|Used once|A jar is used once, on your turn, and costs nothing)\.$/, by: /^Owes you one \(once: ask any time on your turn, for nothing/, why: "a jar" },
+      { says: /^[A-Z][\w ]+, \w+ stops? on, leads to /, by: /\d+[a-z] [^|>]*> \d+[a-z]\b/, why: "the map's own lines have the ways" },
+      { says: /^\d+ (?:attacks?|skills?|habits?)(?: \d+ (?:attacks?|skills?|habits?))*$/, by: /^Deck \(/, why: "how many of a kind, over a list that the text gives whole" },
+      { says: /^Upgraded$/, by: /\+ \(/, why: "a plus after its name" },
+    ],
+    text: [
+      { says: /^\d+ will smell it$/, by: null, why: "the page names them" },
+      { says: /^on the nail\b.*|.*\bhangs on the nail\b.*/, by: null, why: "the Shell that hangs on the nail is a picture on the page" },
+    ],
+  },
 };
 
 export const knownOf = (id: string): Pairs => ({ page: [...ALL.page, ...(GAMES[id]?.page ?? [])], text: [...ALL.text, ...(GAMES[id]?.text ?? [])] });
@@ -56,6 +80,9 @@ export function toldSo(sentence: string, other: string, pairs: readonly Known[])
     const said = k.says.exec(sentence);
     if (said === null) return false;
     if (k.by === null) return true;
+    // Those of a name have to be the same in both, and the rest one after the other.
+    const named = said.groups;
+    if (named !== undefined) return [...other.matchAll(new RegExp(k.by.source, `${k.by.flags.replace(/[gm]/g, "")}gm`))].some((m) => Object.entries(named).every(([n, v]) => v === undefined || m.groups?.[n] === undefined || m.groups[n] === v));
     const numbers = said.slice(1);
     return [...other.matchAll(new RegExp(k.by.source, `${k.by.flags.replace(/[gm]/g, "")}gm`))].some((m) => numbers.every((n, i) => m[i + 1] === undefined || m[i + 1] === n));
   });

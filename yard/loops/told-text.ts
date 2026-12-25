@@ -68,7 +68,7 @@ export class Interface {
  * What a `try` says, a line each, and what it leaves to be worked out of it, as a page writes it on a figure: how much
  * is left of whom. A number that follows from two that are told is no gap.
  */
-export function triedLines(said: string, hero: number, foes: readonly { readonly name: string; readonly hp: number }[]): readonly string[] {
+export function triedLines(said: string, hero: number, foes: readonly { readonly name: string; readonly hp: number; /** What stops a blow before its health does. */ readonly block: number }[]): readonly string[] {
   const lines = said.split("\n").slice(1).map((l) => l.trim()).filter((l) => l !== "");
   const sum = (ls: readonly string[], of: RegExp): number => ls.reduce((n, l) => n + Number(of.exec(l)?.[1] ?? 0), 0);
   const lost = sum(lines, /\byou (?:take|lose) (?:the )?(\d+)/);
@@ -78,7 +78,8 @@ export function triedLines(said: string, hero: number, foes: readonly { readonly
     own,
     ...foes.flatMap((f) => {
       const n = sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\bit takes (?:the )?(\d+)/) + sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\bloses (\d+) (?:health|to )/);
-      return n === 0 ? [] : [n >= f.hp ? `${f.name} falls: nothing is left of it` : `${f.name}: ${f.hp - n} left of ${f.hp}`];
+      const into = sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\b(\d+) into /);
+      return [...(into === 0 ? [] : [`${f.name}: ${Math.max(0, f.block - into)} left of ${f.block} before its health`]), ...(n === 0 ? [] : [n >= f.hp ? `${f.name} falls: nothing is left of it` : `${f.name}: ${f.hp - n} left of ${f.hp}`])];
     }),
   ];
 }

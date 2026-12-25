@@ -12,19 +12,19 @@ import { landed, loadSave } from "./touch-state.ts";
 import type { Page, Win } from "./whole.ts";
 
 /** An explanation that was opened. `on`: the words of the thing it is of, as drawn; `how`: what opened it. */
-export type Box = { readonly title: string; readonly text: string; readonly on: string; readonly stands: Stands; readonly how: "right click" | "mouse" | "in a box"; readonly thing: string | null };
+export type Box = { readonly title: string; readonly text: string; readonly on: string; /** It is of a control of the page's own that opens a part of it: its name says no more than that. */ readonly opens: boolean; readonly stands: Stands; readonly how: "right click" | "mouse" | "in a box"; readonly thing: string | null };
 /** Something that explains itself and could not be opened. `line`: what it would have said, where the page has it on the thing. */
 export type Shut = { readonly title: string; readonly line: string; readonly stands: Stands };
 /** A part of the page behind a press: a drawer, or what a button of the game's lays out. */
 export type Part = { /** What was pressed, its numbers left out. */ readonly id: string; readonly name: string; readonly said: readonly Said[]; readonly boxes: readonly Box[]; readonly shut: readonly Shut[] };
 /** What the page said while a card was held over a place, that it did not say before. */
-export type Foretold = { readonly key: string; readonly card: string; readonly foe: string | null; readonly said: readonly string[] };
-export type PageRead = { readonly kind: string; readonly said: readonly Said[]; readonly boxes: readonly Box[]; readonly shut: readonly Shut[]; readonly parts: readonly Part[]; readonly foretold: readonly Foretold[]; readonly wiki: readonly { readonly id: string; readonly text: string }[] };
+export type Foretold = { readonly key: string; readonly card: string; readonly foe: string | null; readonly said: readonly { readonly text: string; /** The figure it is drawn on, which need not be the one pointed at. */ readonly figure: string | null }[] };
+export type PageRead = { readonly kind: string; readonly said: readonly Said[]; readonly boxes: readonly Box[]; readonly shut: readonly Shut[]; /** The words on what opens a part of the page. */ readonly openers: readonly string[]; readonly parts: readonly Part[]; readonly foretold: readonly Foretold[]; readonly wiki: readonly { readonly id: string; readonly text: string }[] };
 
 /** A thing that explains itself, found on the page: where the pointer meets it, or null where nothing of it is met. */
-type Anchor = { readonly i: number; readonly title: string; readonly line: string; readonly on: string; readonly stands: Stands; readonly at: Point | null; readonly thing: string | null; readonly outer: boolean };
+type Anchor = { readonly i: number; readonly title: string; readonly line: string; readonly on: string; readonly stands: Stands; readonly at: Point | null; readonly thing: string | null; readonly outer: boolean; readonly opens: boolean };
 type Opened = { readonly i: number; readonly title: string; readonly text: string; readonly words: readonly { readonly name: string; readonly n: number }[] };
-type Opener = { readonly id: string; readonly name: string; readonly at: Point };
+type Opener = { readonly id: string; readonly name: string; readonly words: string; readonly at: Point };
 
 type ToldPage = {
   anchors(): readonly Anchor[];
@@ -45,6 +45,8 @@ export function toldPage(): void {
   const FRAME = '[data-region="undo"], [data-region="drawer-settings"], [data-region="wiki"], [data-region="lesson"], [data-region="announce"]';
   const CORNER = '[data-region="corner"]';
   const trimmed = (s: string | null | undefined): string => (s ?? "").replace(/[ \t\u00a0]+/g, " ").replace(/ *\n+ */g, "\n").trim();
+  /** What stands apart is a line for itself: "Soft" and "You have no Shell." are no sentence together. */
+  const runs = (el: Element): string => (window as unknown as T).__touch.runs(el, true).join("\n");
   const shown = (el: Element): boolean => {
     const r = el.getBoundingClientRect();
     return r.width > 2 && r.height > 2 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
@@ -65,6 +67,9 @@ export function toldPage(): void {
     }
     return null;
   };
+  const OPENS = 'button, [role="button"], [role="tab"], summary, [data-control]:not([role="img"], [role="group"])';
+  /** A control that carries no act of the game's: it opens a part of the page. */
+  const opens = (el: Element): boolean => el.matches(OPENS) && el.closest(`[data-action-key], [data-explain], [data-hand-card], [data-card-uid], [inert], [aria-disabled="true"], :disabled, a[href], ${FRAME}`) === null && el.querySelector("[data-action-key], button") === null;
   let anchors: Element[] = [];
   let inWords: Element[] = [];
   const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -72,7 +77,7 @@ export function toldPage(): void {
   const wordsOf = (box: HTMLElement): string => {
     const own = [...box.querySelectorAll<HTMLElement>("button, [data-tip-terms], [data-tip-hold-mouse], [data-tip-hold-key], [data-held-mark]")].map((e) => [e, e.style.display] as const);
     for (const [e] of own) e.style.display = "none";
-    const text = trimmed(box.innerText);
+    const text = runs(box);
     for (const [e, was] of own) e.style.display = was;
     return text;
   };
@@ -84,7 +89,7 @@ export function toldPage(): void {
       return anchors.map((el, i) => {
         // One further down a list that scrolls is brought into it.
         const at = met(el) ?? (el.scrollIntoView({ block: "nearest", inline: "nearest" }), met(el));
-        return { i, title: el.getAttribute("data-tip") ?? "", line: el.getAttribute("data-tip-line") ?? "", on: trimmed((el as HTMLElement).innerText).slice(0, 200), stands: standsIn(el), at, thing: el.getAttribute("data-thing"), outer: el.getAttribute("data-right-click") === "outer" };
+        return { i, title: el.getAttribute("data-tip") ?? "", line: el.getAttribute("data-tip-line") ?? "", on: runs(el).slice(0, 200), stands: standsIn(el), at, thing: el.getAttribute("data-thing"), outer: el.getAttribute("data-right-click") === "outer", opens: opens(el) };
       });
     },
     hold: async (which) => {
@@ -121,17 +126,17 @@ export function toldPage(): void {
     meets: (i) => (anchors[i]?.isConnected === true ? met(anchors[i]) : null),
     openers: () => {
       const seen = new Set<string>();
-      return [...document.querySelectorAll('button, [role="button"], [role="tab"], summary, [data-control]:not([role="img"], [role="group"])')].flatMap((el): Opener[] => {
-        if (el.closest(`[data-action-key], [data-explain], [data-hand-card], [data-card-uid], [inert], [aria-disabled="true"], :disabled, a[href], ${FRAME}`) !== null || el.querySelector("[data-action-key], button") !== null || el.getAttribute("aria-pressed") === "true" || !shown(el)) return [];
+      return [...document.querySelectorAll(OPENS)].flatMap((el): Opener[] => {
+        if (!opens(el) || el.getAttribute("aria-pressed") === "true" || !shown(el)) return [];
         const name = el.getAttribute("data-control") ?? el.getAttribute("aria-label") ?? trimmed((el as HTMLElement).innerText);
         const at = met(el, 'button, [role="button"], [role="tab"], summary, [data-control]');
         const id = `${el.closest("[data-region]")?.getAttribute("data-region") ?? ""}/${name.replace(/\d+/g, "#")}`;
-        return at === null || seen.has(id) ? [] : (seen.add(id), [{ id, name, at }]);
+        return at === null || seen.has(id) ? [] : (seen.add(id), [{ id, name, words: runs(el), at }]);
       });
     },
     wiki: () => {
       const w = document.querySelector<HTMLElement>("[data-region=wiki] [data-wiki-page]");
-      return w === null ? null : trimmed(w.innerText);
+      return w === null ? null : runs(w);
     },
   };
   (window as unknown as T).__told = page;
@@ -198,7 +203,7 @@ async function boxesOn(page: Page, seen: Seen): Promise<{ readonly boxes: readon
   const goIn: { readonly i: number; readonly name: string }[] = [];
   for (const o of opened) {
     const a = all[o.i]!;
-    boxes.push({ title: o.title, text: o.text, on: a.on, stands: a.stands, how: "right click", thing: a.thing });
+    boxes.push({ title: o.title, text: o.text, on: a.on, opens: a.opens, stands: a.stands, how: "right click", thing: a.thing });
     for (const w of o.words) if (!seen.words.has(w.name)) seen.words.add(w.name), goIn.push({ i: o.i, name: w.name });
   }
   await shut(page);
@@ -214,7 +219,7 @@ async function boxesOn(page: Page, seen: Seen): Promise<{ readonly boxes: readon
       await page.waitForSelector('[data-explain="2"]', { state: "attached", timeout: HOVER_MS }).catch(() => undefined);
       box = await call(page, (t) => t.open(2));
     }
-    if (box !== null) boxes.push({ ...box, on: w.name, stands: all[w.i]!.stands, how: "in a box", thing: null });
+    if (box !== null) boxes.push({ ...box, on: w.name, opens: false, stands: all[w.i]!.stands, how: "in a box", thing: null });
     else closed.push({ title: w.name, line: "", stands: all[w.i]!.stands });
     await shut(page);
   }
@@ -235,7 +240,7 @@ async function boxesOn(page: Page, seen: Seen): Promise<{ readonly boxes: readon
     }
     await page.waitForSelector('[data-explain="1"]', { state: "attached", timeout: HOVER_MS }).catch(() => undefined);
     const box = await call(page, (t) => t.open(1));
-    if (box !== null) boxes.push({ ...box, on: a.on, stands: a.stands, how: "mouse", thing: a.thing });
+    if (box !== null) boxes.push({ ...box, on: a.on, opens: a.opens, stands: a.stands, how: "mouse", thing: a.thing });
     else closed.push({ title: a.title, line: a.line, stands: a.stands });
   }
   await page.mouse.move(2, 400);
@@ -269,7 +274,8 @@ export async function readPage(page: Page, save: unknown, seen: Seen): Promise<P
 
   const parts: Part[] = [];
   const texts = new Set(drawn.map((s) => s.text));
-  for (const o of await call(page, (t) => t.openers())) {
+  const openers = await call(page, (t) => t.openers());
+  for (const o of openers) {
     const id = `${now.kind}/${o.id}`;
     const times = seen.parts.get(id) ?? 0;
     const whole = [...seen.parts].filter(([k]) => k.endsWith(`/${o.id}`)).reduce((n, [, x]) => n + x, 0);
@@ -316,7 +322,7 @@ export async function readPage(page: Page, save: unknown, seen: Seen): Promise<P
     if (text !== null) wiki.push({ id: b.thing, text });
     await open();
   }
-  return { kind: now.kind, said: drawn, boxes: first.boxes, shut: first.shut, parts, foretold, wiki };
+  return { kind: now.kind, said: drawn, boxes: first.boxes, shut: first.shut, openers: openers.map((o) => o.words), parts, foretold, wiki };
 }
 
 /** A card taken up and held over the table, and then over each foe it can go to. */
@@ -332,7 +338,7 @@ async function heldOver(page: Page, card: { readonly uid: number; readonly name:
     if (to === null) continue;
     await page.mouse.move(to.x, to.y, { steps: 6 });
     await page.waitForTimeout(160);
-    const news = (await said(page)).filter((s) => s.what !== "card" && s.what !== "place" && !before.has(s.text)).map((s) => s.text);
+    const news = (await said(page)).filter((s) => s.what !== "card" && s.what !== "place" && !before.has(s.text)).flatMap((s) => (s.text.includes("→") ? [s.text] : s.runs).map((text) => ({ text, figure: s.stands.figure })));
     out.push({ key: w.key, card: card.name, foe: w.to === "foe" ? w.name : null, said: news });
   }
   await page.keyboard.press("Escape");
