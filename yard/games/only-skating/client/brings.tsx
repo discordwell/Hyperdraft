@@ -1,0 +1,77 @@
+// What a card of her hand brings to the multiplier if she plays it now, in the corner of its picture: the piece (piece.tsx)
+// that then goes into the number at the line's end. So she sees which card makes the line larger, and by how much, before
+// she points at one; a card that brings nothing has none. The one that makes four of a kind has the four over its number:
+// the fourth spin, by which the multiplier leaps, is the largest thing in the hand; any other four are for a ride. While she
+// looks at a card, the others say what they would bring after that one. What is told: would.ts `useBrings`.
+
+import { useLayoutEffect, useRef } from "react";
+import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
+import type { Bring } from "./brought.ts";
+import { GOD_TRICK_WORDS } from "./line.tsx";
+import { PieceMark, pieceBox, piecePx, pieceSays } from "./piece.tsx";
+import type { Kind } from "./shape.tsx";
+import { cutAt } from "./stickers.ts";
+
+/** How large it is of what its number asks for, the least its letters are, and how far inside the card's edge it stands. */
+const SIZE = { desk: { k: 1.1, least: 17, in: 5 }, phone: { k: 0.72, least: 11, in: 2 } } as const;
+
+type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
+/**
+ * Where it lies on a card: from the corner under the cut (`right`, `top`), as large as it may be without going over the
+ * picture's foot, past its other side (`left`) or over what else lies there: the plate of a card of two signs, and what a
+ * card takes. `w`, `h`: how large it is, in shares of its size. Where even the least of it lies on what the card takes, it
+ * goes under that, beside the wheel. Regression (all cards side by side, 2026-12-24): in a phone's full hand the star that
+ * stood here lay on what Blindside takes, and neither could be read.
+ */
+export function pieceLies(on: { readonly left: number; readonly right: number; readonly top: number; readonly foot: number; readonly w: number; readonly h: number; readonly px: number; readonly least: number; readonly wheel: Box | null; readonly others: readonly Box[] }): { readonly left: number; readonly top: number; readonly px: number } {
+  const { left, right, top, foot, w, h, wheel, others } = on, holds = (wide: number, high: number): number => Math.min(on.px, wide / w, high / h);
+  const over = (px: number): readonly Box[] => others.filter((o) => o.right > right - w * px && o.left < right && o.bottom > top && o.top < top + h * px);
+  const most = holds(right - left, foot - top);
+  let px = most;
+  while (px > on.least && over(px).length > 0) px -= 0.5;
+  const hit = over(px);
+  if (hit.length === 0) return { left: right - w * px, top, px };
+  const under = Math.max(...hit.map((o) => o.bottom)), small = holds(right - Math.max(left, wheel?.right ?? left), foot - under);
+  // No room there either: it is read where it is, and nothing else is as large.
+  if (small * h < 8) return { left: right - w * most, top, px: most };
+  return { left: right - w * small, top: foot - h * small, px: small };
+}
+
+/** What its words say: how much, and of what that is. */
+const words = (b: Bring): string =>
+  [...(b.piece === null ? [] : [`Play it and your multiplier goes ${b.piece.adds < 0 ? "down" : "up"} by that much: ${b.piece.why}.`]), ...b.four.map((k) => GOD_TRICK_WORDS[k])].join(" ");
+
+/** `w`: how wide the card is; `inSight`: how much of that the next one leaves; `top`: where the card's own top is in its place; `cut`: the kinds it is cut by, for its corner. */
+export function Brings(props: { readonly bring: Bring | undefined; readonly w: number; readonly inSight?: number | undefined; readonly top: number; readonly cut: readonly Kind[]; readonly phone?: boolean }) {
+  const b = props.bring ?? { piece: null, four: [] }, adds = b.piece?.adds ?? 0, says = pieceSays(adds), box = pieceBox(adds, b.four);
+  const at = SIZE[props.phone === true ? "phone" : "desk"], right = Math.min(props.w, props.inSight ?? props.w) - at.in;
+  const px = Math.min(piecePx(adds === 0 ? 1 : adds) * at.k, (right - at.in) / Math.max(box.w, 0.1)), wide = box.w * px;
+  // Under the cut, where its edge comes down furthest over it.
+  const top = props.top + Math.max(...[0, 0.25, 0.5, 0.75, 1].map((s) => cutAt(props.cut, (right - wide * s) / props.w))) * props.w + at.in;
+  const tip = useCardPart({ title: adds === 0 ? "Four of a kind" : says, line: words(b) });
+  const mark = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = mark.current, host = el?.offsetParent, picture = el?.parentElement?.querySelector<HTMLElement>(".card-window");
+    if (el == null || host == null || picture == null) return;
+    const boxOf = (part: HTMLElement): Box => {
+      let [x, y] = [0, 0];
+      for (let k: HTMLElement | null = part; k !== null && k !== host; k = k.offsetParent as HTMLElement | null) (x += k.offsetLeft), (y += k.offsetTop);
+      return { left: x, top: y, right: x + part.offsetWidth, bottom: y + part.offsetHeight };
+    };
+    const seen = (q: string): readonly Box[] => [...el.parentElement!.querySelectorAll<HTMLElement>(q)].filter((x) => x.offsetWidth > 0 && getComputedStyle(x).visibility !== "hidden").map(boxOf);
+    const lies = pieceLies({ left: at.in, right, top, foot: boxOf(picture).bottom - 2, w: box.w, h: box.h, px, least: at.least, wheel: seen(".card-cost")[0] ?? null, others: seen("[data-takes], [data-card-signs]") });
+    Object.assign(el.style, { fontSize: `${lies.px}px`, left: `${lies.left}px`, top: `${lies.top}px` });
+  });
+  if (adds === 0 && b.four.length === 0) return null;
+  return (
+    <PieceMark
+      piece={(el) => (tip.ref(el), void (mark.current = el))}
+      adds={adds}
+      four={b.four}
+      px={`${px}px`}
+      anew={b.anew === true}
+      attrs={{ ...tip, ref: undefined, role: "img", "aria-label": `${adds === 0 ? "" : `${says}. `}${words(b)}`, "data-brings": adds, ...(b.four.length > 0 ? { "data-leap": b.four.join(" ") } : {}), ...(b.anew === true ? { "data-anew": "" } : {}) }}
+      style={{ position: "absolute", left: right - wide, top, zIndex: 2, boxShadow: "0 2px 3px rgba(9,11,16,.7), 0 0 0 1.5px var(--game-ink)" }}
+    />
+  );
+}

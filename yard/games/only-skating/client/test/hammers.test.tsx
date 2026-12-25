@@ -70,7 +70,7 @@ describe("the Giant's hammers", () => {
   it("aren't said beside a landing that fells him, which neither comes after", () => {
     const o = observe(game, fightOf(game, fight("a1-giant"), ["brace"], { hp: 60, difficulty: "hard" })) as SkateObs, l = layoutOf(boxAt([1728, 934]), [{ uid: 1, enemy: "giant" }], "gate-giant");
     if (o.screen.view !== "encounter") throw new Error("no fight");
-    const he = o.screen.enemies[0]!, leaves = (n: number) => ({ hp: 850, max: 850, leaves: n, falls: n === 0, up: null, signs: [], nth: 0, would: false });
+    const he = o.screen.enemies[0]!, leaves = (n: number) => ({ hp: 850, max: 850, leaves: n, falls: n === 0, up: null, signs: [], would: false });
     const says = (n: number) => foePlate(he, o.screen as never, null, null, o.gods, [], false, undefined, leaves(n)).tip;
     expect([says(0), says(1)?.includes("the left one hits you for 8 if you land")]).toEqual(["Health 850 of 850.", true]);
     // Without a 3D stage their numbers are written over his picture.

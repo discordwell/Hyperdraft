@@ -11,7 +11,7 @@ import { cardName } from "./card-name.ts";
 import { FOE_EV, foeName } from "./foes.ts";
 import { KIND_WORD, NTH, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, bad, costs, figure, gateOf, goes, isDoing, isHard, kindOf, leavesDown, lost, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff, wordsOnly } from "./spot-verbs.ts";
+import { OVER, SPARES, bad, costs, figure, gateOf, goes, isDoing, isHard, kindOf, leavesDown, lost, mark, moved, noTrick, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff, wordsOnly } from "./spot-verbs.ts";
 import { GOLDER } from "./effects.ts";
 
 /** A landing's number of tricks, or null for a ride. */
@@ -163,7 +163,12 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     more: "It pays once, and as many plain cards as you like may be in the line.",
     name: "The whole stair",
     thing: "steps",
-    sign: () => figure("=1"),
+    // Regression (2026-12-25): it said =1 whatever lay in the line.
+    sign: (_, at) => {
+      const n = at === null ? 0 : tricksOf(at.s).length;
+      return figure(`${n}/1`, [], { bad: n > 1 });
+    },
+    skips: noTrick,
     pays: [{ pays: "card" }],
     does: ({ s }, end) => (landed(s, end) === 1 ? { n: 1, says: "The whole stair in one trick." } : null),
   },
@@ -205,6 +210,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       const { n, on, same } = onAndOff(at?.s);
       return figure(`${n >= 3 && !same ? 2 : Math.min(n, 3)}/3`, [], { ...(on === undefined ? {} : { kind: on }), bad: n >= 3 && !same });
     },
+    skips: noTrick,
     pays: [{ pays: "coin", n: 25 }],
     does: ({ s }, end) => {
       const { n, on, same } = onAndOff(s);
@@ -298,7 +304,12 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     passes: "No bell hangs over him.",
     name: "Down it comes",
     thing: "great-bell",
-    sign: (h, at) => figure(BELLS - (at?.now.on.length ?? 0), [strikes(bell(h))]),
+    // The numbers of the bells that still hang; with tricks on the line how many, which is the number of the one that falls: in red where none does.
+    sign: (h, at) => {
+      const n = at === null ? 0 : tricksOf(at.s).length, up = [1, 2, 3].filter((x) => at?.now.on.includes(x) !== true);
+      return figure(n > 0 ? n : up.length === BELLS ? `1\u2013${BELLS}` : up.join(", "), [strikes(bell(h))], { bad: n > 0 && !up.includes(n) });
+    },
+    skips: noTrick,
     pays: [{ pays: "tip" }],
     allFight: true,
     does: ({ es, s, now }, end) => {
@@ -496,6 +507,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       const n = at === null ? 0 : Math.min(at.s.tricksThisTurn, 3);
       return figure(`${n}/3`, [wordsOnly({ does: "forbids", n: "0" })], { bad: n === 2, rests: n === 3 });
     },
+    skips: noTrick,
     pays: [],
     place: true,
     foes: true,

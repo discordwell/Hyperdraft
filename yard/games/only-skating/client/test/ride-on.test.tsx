@@ -51,7 +51,7 @@ const inPage = (what: ReactNode): string => renderToStaticMarkup(createElement(S
 /** The tail on the page for a state. */
 function page(s: GameState, parts?: readonly SeenPart[]): string {
   const turn = turnOf(s), block = read(gameOf(s), s).enc.player.block, c = costsOf(turn, null, null, { hp: s.run.hp, block }, null);
-  return inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: parts ?? c.tail, thing: null, block, open: true, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
+  return inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: parts ?? c.tail, thing: null, block, open: true, offSign: null, noGrip: false, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
 }
 /** What is written on it. */
 function face(s: GameState): { readonly price: string; readonly parts: readonly string[]; /** Written under the price. */ readonly numbers: readonly string[] } {
@@ -82,6 +82,20 @@ function* rides(): Generator<{ readonly at: string; readonly s: GameState }> {
     }
   }
 }
+
+// Regression (2026-12-25, eight pictures of the Two Brothers and the Giant read by somebody new): LAND had a sign with the 42 that
+// comes back for it, RIDE ON said 0 and no more, and it was read that nobody hits her if she rides. 12 came, and her Block took it.
+describe("the blow that riding brings, where every LAND says the one that comes after it", () => {
+  it("stands beside the price though her Block takes all of it: what RIDE ON names there is what riding with no Block costs her", () => {
+    for (const key of ["a1-giant", "a2-ring", "a2-plank"]) {
+      const behind = (block: number): GameState => edit(game, lineFor(unhurt(spotFight(key)), 40), (es) => { es.enc.player.block = block; lineIn(game, es.state).grip = 9; });
+      const bare = behind(0), lost = bare.run.hp - endTurn(bare).run.hp, { price, parts } = face(behind(99));
+      expect(price, key).toBe("0");
+      expect(lost, key).toBeGreaterThan(0);
+      expect(parts.reduce((n, p) => n + Number(p.split(" ")[1]), 0), `${key}: ${parts.join(", ")}`).toBe(lost);
+    }
+  });
+});
 
 describe("what RIDE ON does to them", () => {
   const hold = (hp: number): GameState =>
@@ -311,7 +325,7 @@ describe("RIDE ON's number", () => {
       es.enc.player.block = 0;
       Object.assign(es.enc.mech![LINE] as unknown as LineState, { ...TRICKED, closing: 2, grip });
     });
-    const signs = (s: GameState, why: string): readonly string[] => [...(new RegExp(`data-part="${why}".*?(?=data-part=|$)`, "s").exec(page(s))?.[0] ?? "").matchAll(/data-glyph="(\w+)"/g)].map((m) => m[1]!);
+    const signs = (s: GameState, why: string): readonly string[] => [...(new RegExp(`data-part="${why}".*?(?=data-part=|data-sign-told|$)`, "s").exec(page(s))?.[0] ?? "").matchAll(/data-glyph="(\w+)"/g)].map((m) => m[1]!);
     expect(signs(at(0), "energy")).toEqual(["turns", "energy"]);
     expect(face(at(2)).numbers).toContain("−1");
   });

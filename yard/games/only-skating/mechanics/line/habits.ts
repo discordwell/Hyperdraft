@@ -143,9 +143,9 @@ const hitOf = (es: EncSim, foe: EnemyState, n: number): number => computeHit(n, 
 /** The spins of a landing the worms in her bearings take. */
 export const spinsLost = (es: EncSim): number => having(es, "worms").reduce((n, h) => n + h.n, 0);
 
-/** Which trick of a turn scores nothing, or null: the soonest, where two foes hush her. The first, where one who has stepped in saw it coming. */
+/** Which trick of a turn scores nothing, or null: the soonest, where two foes hush her. The first, where one who has stepped in saw it coming, until she has played it: it is this turn's alone, and "trick number 1 each turn scores nothing" stood by her for the rest of it (2026-12-25). */
 function hushedNth(es: EncSim, s: LineState): number | null {
-  const ns = [...having(es, "hush").map((h) => h.n), ...(s.hushed === true ? [1] : [])];
+  const ns = [...having(es, "hush").map((h) => h.n), ...(s.hushed === true && s.tricksThisTurn === 0 ? [1] : [])];
   return ns.length === 0 ? null : Math.min(...ns);
 }
 

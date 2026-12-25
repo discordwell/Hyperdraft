@@ -26,7 +26,7 @@ import { runEventCue, runMarkCue } from "../../shared/timeline/cue.ts";
 import { encounterCues, encounterMarkCues } from "../cues.ts";
 import type { FxRequest } from "../cues.ts";
 import { stepsOf } from "../beats.ts";
-import { BOSS, BREATH, CLOSED_AT, COIN, FILE, HAND_OUT_EVERY, LAID, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
+import { BOSS, BREATH, CLOSED_AT, COIN, FILE, FLASH, HAND_OUT_EVERY, LAID, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
 import { endsOnStamp } from "../../shared/timeline/blows.ts";
 import { StageClock } from "../../stage/clock.ts";
 import { lossSize } from "../../shared/theme/weight.ts";
@@ -58,8 +58,8 @@ export type Item =
   /** A symbol: it peels off its card (`keys`), waits in its row, and flies (`flight`) into its ring at `lands`. */
   | { readonly kind: "token"; readonly id: string; readonly sym: CardSymbol; readonly keys: Key[]; until: number; step: StepKey | null; lands: number; lost: boolean; flight: Flight | null; /** Which of its row it is. */ readonly nth: number; /** It does not stir as it waits. */ readonly still: boolean }
   | { readonly kind: "stamp"; readonly id: string; readonly text: string; readonly at: Rect; readonly from: number; readonly until: number; readonly size: "sm" | "lg" }
-  | { readonly kind: "pop"; readonly id: string; readonly text: string; readonly at: Point; readonly from: number; readonly until: number; readonly dir: "up" | "down"; /** A slip of paper out of his notebook. */ readonly slip?: true }
-  | { readonly kind: "light"; readonly id: string; /** The thing that lights, which it stays on as that moves, and where it lay. */ readonly on: readonly string[]; readonly at: Rect; readonly from: number; readonly until: number }
+  | { readonly kind: "pop"; readonly id: string; readonly text: string; readonly at: Point; readonly from: number; readonly until: number; readonly dir: "up" | "down"; /** A slip of paper out of his notebook. */ readonly slip?: true; /** What it tells of, and over how many others there it stands. */ readonly of?: string; readonly line?: number }
+  | { readonly kind: "light"; readonly id: string; /** The thing that lights, which it stays on as that moves, and where it lay. */ readonly on: readonly string[]; readonly at: Rect; readonly from: number; readonly until: number; /** How often it has lit in this one light. */ readonly times: number }
   /** What a blow took, `size` px high, from the place it struck (`starts`, known once the stage has drawn its mark) to where it is read (`at`); `his`: Augie's own; `blocked`: a shield where it was stopped, which stays there. */
   | { readonly kind: "loss"; readonly id: string; readonly who: "augie" | number; readonly n: number; readonly size: number; readonly blocked: boolean; readonly his: boolean; starts: Point; at: Point; readonly from: number; readonly until: number }
   /** Block on its way from one to the other: from `starts`, to the shield on the plate of `who`, which counts it as it lands. */
@@ -226,6 +226,9 @@ const WAVER = 3;
 const BENT = 400;
 /** How long the slip of what his notebook gives stands over his head. */
 const SLIP_MS = 800;
+/** A word that comes up over somebody stands this long, and a second one over him a line higher. */
+export const POP_MS = 420;
+const POP_LINE = 40;
 
 type Pool = { readonly symbols: readonly CardSymbol[]; readonly wilds: number };
 
@@ -460,6 +463,11 @@ export class EncounterFx {
   /** His table as he comes into a case: `away` while he is outside it, `laid` under his walk (styles.ts), null once he stands and all of it lies there. */
   getTable = (): "away" | "laid" | null => (this.lays !== null ? "laid" : wayIn(this.store).get() === "outside" ? "away" : null);
 
+  /** His steps out of the room by the case's way out are heard as he takes them, and on the other side of it. */
+  private goesOut(): void {
+    stageReach(this.store).get()?.leaves().forEach((s, nth) => sound("tread", { inMs: paced(s.ms), less: s.less, nth }));
+  }
+
   /** How the laying of the table goes on: his feet and the case's file are heard with it, and when both he and it are there it is over. */
   private laying(t: number): void {
     const l = this.lays;
@@ -610,6 +618,7 @@ export class EncounterFx {
       }
       if (phase === null && boss?.t0 !== null) this.boss = null;
       this.laying(t);
+      this.goesOut();
       this.bump();
       const closing = this.ending?.closes ?? null;
       if (this.boss === null && this.lays === null && this.items.length === 0 && this.arrivals.size === 0 && (closing === null || t > closing.t0 + CLOSED_AT + 100)) {
@@ -928,7 +937,7 @@ export class EncounterFx {
         }
         const at = this.locate(req.target);
         if (at === null) return;
-        this.items.push({ kind: "pop", id: this.id("pop"), text: req.text, at: { x: at.x + at.w / 2, y: at.y + (req.dir === "up" ? at.h * 0.3 : 0) }, from: t0, until: t0 + Math.max(dur, req.hold ?? 420), dir: req.dir });
+        this.pop(req.target, req.text, { x: at.x + at.w / 2, y: at.y + (req.dir === "up" ? at.h * 0.3 : 0) }, t0, t0 + Math.max(dur, req.hold ?? POP_MS), req.dir);
         return;
       }
       case "junk": {
@@ -1007,7 +1016,7 @@ export class EncounterFx {
         return;
       }
       case "light": {
-        this.light(req.on, t0, Math.max(dur, 420));
+        this.light(req.on, t0, FLASH, d.flash?.times);
         return;
       }
     }
@@ -1058,10 +1067,33 @@ export class EncounterFx {
     });
   }
 
-  /** Light on the first of these the page draws. */
-  private light(on: readonly string[], from: number, lasts: number): void {
+  /**
+   * A word comes up at `at`. Two of one kind on the same thing, as two keepsakes give them on each other's heels, are one
+   * with their sum ("+3 GRIT"); any other that still stands there is left to be read, and this one comes up over it.
+   */
+  private pop(of: string, text: string, at: Point, from: number, until: number, dir: "up" | "down"): void {
+    const there = this.items.flatMap((x, i) => (x.kind === "pop" && x.of === of && x.until > from ? [{ x, i }] : []));
+    const [, n, word] = /^\+(\d+)(.*)$/.exec(text) ?? [];
+    for (const { x, i } of there) {
+      const m = /^\+(\d+)(.*)$/.exec(x.text);
+      if (n === undefined || m === null || m[2] !== word) continue;
+      this.items[i] = { ...x, text: `+${Number(m[1]) + Number(n)}${word}`, until };
+      return;
+    }
+    const taken = new Set(there.map(({ x }) => x.line ?? 0));
+    let line = 0;
+    while (taken.has(line)) line++;
+    this.items.push({ kind: "pop", id: this.id("pop"), text, at: { x: at.x, y: at.y - (dir === "up" ? POP_LINE : -POP_LINE) * line }, from, until, dir, of, line });
+  }
+
+  /** Light on the first of these the page draws. One that still stands there begins again: one thing is lit once. */
+  private light(on: readonly string[], from: number, lasts: number, times = 1): void {
     const at = this.found(on);
-    if (at !== null) this.items.push({ kind: "light", id: this.id("light"), on, at, from, until: from + lasts });
+    if (at === null) return;
+    const it: Item = { kind: "light", id: this.id("light"), on, at, from, until: from + lasts, times };
+    const there = this.items.findIndex((x) => x.kind === "light" && x.at.x === at.x && x.at.y === at.y && x.until > from);
+    if (there === -1) this.items.push(it);
+    else this.items[there] = it;
   }
 
   /** Where the first of these on the page lies now. */

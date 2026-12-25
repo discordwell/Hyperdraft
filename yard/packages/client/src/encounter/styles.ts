@@ -100,7 +100,9 @@ button.enc-block { --tick: 1.05; }
 .enc-leaves[data-by="right"] { --off: 420px 0; --after: 35ms; }
 .enc-leaves[data-by="bottom"] { --off: 0 320px; --after: 0ms; }
 [data-ends] .enc-leaves { translate: var(--off); visibility: hidden; transition: translate calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--after) * var(--pace)), visibility 0s calc((160ms + var(--after)) * var(--pace)); }
-[data-ends] .enc-leaves [data-enemy-uid] { transform: translateY(840px); transition: transform calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(105ms * var(--pace)); }
+/* Their bars go out where they stand, with their light (Along.tsx). */
+[data-ends="won"] .enc-leaves [data-enemy-uid] { visibility: hidden; }
+[data-ends="lost"] .enc-leaves [data-enemy-uid] { transform: translateY(840px); transition: transform calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(105ms * var(--pace)); }
 [data-ends] .enc-pays-list { display: none; }
 [data-ends="lost"] .enc-leaves { --after: 0ms; }
 [data-ends="lost"] :is([data-region="player-plate"], .enc-case, [data-region="run-bar"]) { translate: 0 var(--gone); visibility: hidden; transition: translate calc(240ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(240ms * var(--pace)); }
@@ -150,7 +152,7 @@ button.enc-block { --tick: 1.05; }
 .enc-slip { --in: translateY(calc(-100% - 8px)); position: absolute; z-index: -1; transform-origin: 0 0; clip-path: inset(0 -12px -12px -12px); pointer-events: none; }
 .enc-says { display: block; padding: 0 0.7em 0.5em; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); color: var(--on-spot); font-family: var(--font-body); font-weight: 700; line-height: 1.22; text-wrap: pretty; white-space: normal; box-shadow: var(--shadow-hard); transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
 .enc-slip[data-beside] { --in: translateX(calc(-100% - 8px)); clip-path: inset(-12px -12px -12px 0); }
-.enc-slip[data-beside] > .enc-says { padding: 0.5em 0.7em 0.5em 0.9em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); }
+.enc-slip[data-beside] > .enc-says { padding: 0.5em 0.6em 0.5em 0.8em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); }
 .enc-slip[data-out] > .enc-says { transform: none; visibility: visible; transition: transform calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 /* It is back under the file before the file comes out into the middle, as the case ends. */
 :is([data-ends], [data-comes="laid"]) .enc-slip > .enc-says { transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
@@ -345,6 +347,8 @@ button.enc-block { --tick: 1.05; }
 .enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: 0 calc(3 * var(--u)); top: calc(-1 * min(21 * var(--u), var(--over))); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
 /* It is low, and the step's name stands a little lower for it, so that it ends over the letters. */
 .enc-tile:has(> .enc-tile-coming) .enc-tile-name { translate: 0 calc(3 * var(--u)); }
+/* A phone's file hangs nearer the page's edge, so the tag reaches lower on its step. */
+[data-form="phone"] .enc-tile:has(> .enc-tile-coming) .enc-tile-name { translate: 0 calc(6 * var(--u)); }
 /* Yellow is for what is done for you: longer, or something off it, is against you. */
 .enc-tile-coming[data-against] { background: var(--chip-harm); color: var(--on-chip-harm); --glyph: var(--on-chip-harm); --cut: var(--chip-harm); border-color: var(--chip-harm-rim); }
 /* Next turn's, in the grey of a move that is not this turn's; and what stops it, in the slot it is given in on him. */

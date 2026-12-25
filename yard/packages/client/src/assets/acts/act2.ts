@@ -68,7 +68,7 @@ export const act2Look: ActLook = {
     "the sergeant": null,
     "the night man": null,
     "the man with the kerosene": null,
-    "the stoker": null,
+    "the stoker": "striker",
     "his choir": null,
     "Gus's detective": null,
     "Benny's driver": null,

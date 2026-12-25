@@ -7,8 +7,8 @@ import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { bailiffsOf, bailiffsStanding, debtsOwed } from "../state.ts";
-import type { ActMark, BarRead, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
-import { LINE, LINE_EV } from "../types.ts";
+import type { ActMark, BarRead, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNet, SpotNow, SpotPay, SpotSign } from "../types.ts";
+import { LINE, LINE_EV, barSize } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { lineSuits } from "./fit.ts";
 import { justBlown } from "./ride.ts";
@@ -65,8 +65,8 @@ export const NOBODY: SpotMark = { does: "nobody" };
 /** A place's sign: the number that counts, or null where its thing says it alone, and what it does. */
 export const figure = (n: string | number | null, marks: readonly SpotMark[] = [], more: Omit<SpotFigure, "n" | "marks"> = {}): SpotFigure => ({ ...(n === null ? {} : { n: `${n}` }), marks, ...more });
 
-/** What comes down on each of them out of a thing that holds so much, by how much the landing on it comes to: of each one that goes over, one after another. */
-export type Falls = { readonly pours: readonly number[]; readonly words: string };
+/** What comes down on each of them out of a thing that holds so much, by how much the landing on it comes to: of each one that goes over, one after another. `rest`: what is over after the last, and whom alone that goes on into. */
+export type Falls = { readonly pours: readonly number[]; readonly rest?: NonNullable<Landing["rest"]>; readonly words: string };
 
 export type SpotRow = {
   /** The sentence said large as the fight starts, and again beside the sign while it is pointed at. */
@@ -137,13 +137,18 @@ export type SpotRow = {
   readonly turnStarts?: (at: SpotAt) => SpotDid | null | void;
   /** Who does nothing on a turn that the place's own sentence says he does nothing on: his sign says that sentence, for he has lost no turn. */
   readonly stills?: readonly FoeKey[];
-  readonly ended?: (at: SpotAt, end: SpotEnd) => void;
+  /** `wins`: the landing leaves nobody, a Bailiff counted who stands until the gods have let go the debt it pays. */
+  readonly ended?: (at: SpotAt, end: SpotEnd, wins: boolean) => void;
   /** What it answers is done then: `does` said it on the button, as `later`. */
   readonly turnEnds?: (at: SpotAt) => SpotDid | null | void;
   /** One that does the trick by going, whatever felled him, answers what it does: the landing that does it says so on its button (`does`), and this is for any other end of him. `own`: the fight itself brought him, and no debt or move did. */
   readonly gone?: (at: SpotAt, uid: number, own: boolean) => SpotDid | null | void;
-  /** A trick has joined the line. */
-  readonly joined?: (at: SpotAt) => void;
+  /** It counts tricks: why this card of her hand, as it would lie in the line, would be none of those, in a sentence; null where it would. Its stamp says so before it is laid. */
+  readonly skips?: (at: SpotAt, card: LineCard) => string | null;
+  /** A trick has joined the line; `hers`: in her own turn, and not in theirs by what a card or a Style of hers does there. */
+  readonly joined?: (at: SpotAt, hers: boolean) => void;
+  /** The net the place holds over one kind of her tricks, as it hangs now: the card, her bar, the sign and the test player read it here. */
+  readonly net?: (at: SpotAt) => SpotNet;
   /** How many times over a trick's points count in a landing here, on this foe or on nobody yet: 0 for not at all. */
   readonly counts?: (at: SpotAt, foe: number | null, card: LineCard) => number;
   /** Why a trick counts so here, in a sentence, for a card in her hand. */
@@ -166,6 +171,8 @@ export type SpotRow = {
   readonly acted?: (at: SpotAt, uid: number, took: number) => void;
   /** The Block he puts up stays on him. */
   readonly keepsBlock?: (at: SpotAt, uid: number) => boolean;
+  /** The cards that stay in her hand here as her turn ends, by uid. */
+  readonly stays?: (at: SpotAt) => readonly CardUid[];
   /** As her hand is drawn; once a card she plays has done all it does; and as somebody comes in. */
   readonly drawn?: (at: SpotAt) => void;
   readonly played?: (at: SpotAt) => void;
@@ -186,8 +193,8 @@ export type SpotRow = {
   readonly stops?: (at: SpotAt) => Kind | null;
   /** Here riding on out of somebody's hands costs nothing: he comes along. */
   readonly drags?: true;
-  /** Its sentence and its rule in the fight itself, where they name something only the fight knows (the kind of trick she does most); the map says the row's own. */
-  readonly now?: (at: SpotAt) => { readonly says: string; readonly rule?: string };
+  /** Its sentence and its rule in the fight itself, where they name something only the fight knows (the kind of trick she does most); the map says the row's own, and so does the fight where it is null. */
+  readonly now?: (at: SpotAt) => { readonly says: string; readonly rule?: string } | null;
   /** What of its sentence goes on once the trick can't be done any more: a price it still takes; null once it takes none. */
   readonly still?: (at: SpotAt) => string | null;
   /** How far along the thing on the stage is as the page rests, 0 to 1, and each other thing of the place that moves with it, by its name; what stands now in a few words; and how much of its pay the turns so far are worth (0 to 1, the test player's). */
@@ -336,6 +343,9 @@ export const placeCostsHer = ({ es, s }: Pick<SpotAt, "es" | "s">, n: number): v
   if (es.enc.outcome === null) loseHealth(es, s, n);
 };
 
+/** The health a trick with these symbols loses her under a net of the place's. */
+export const netTakes = (net: SpotNet | null, put: BarRead): number => (net === null || net.over === null || put[net.over] <= 0 ? 0 : net.costs);
+
 /** One of them hits her, now and not in their turn, for just the number the place says. */
 export const heHitsHer = (es: EncSim, uid: number, n: number): void => {
   if (enemyByUid(es, uid as EnemyUid) !== null && es.enc.outcome === null) dealHit(es, { src: "enemy", enemy: uid as EnemyUid }, { unit: "enemy", uid: uid as EnemyUid }, { unit: "player" }, n, false);
@@ -375,8 +385,15 @@ export function showing(es: EncSim, uid: number): string | null {
   return e === null || e.intent === null ? null : (enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action)?.name ?? null);
 }
 
-/** The tricks of the line, its plain cards left out. */
-export const tricksOf = (s: LineState): readonly LineCard[] => s.cards.filter((c) => !c.plain);
+/**
+ * The tricks of the line: the cards that put a symbol there. A plain card is none, nor one done so often that no symbol of it is
+ * left, nor one that was refused. Regression (2026-12-25): that last was still one of the Plaza's six, with a 0 on it.
+ */
+export const tricksOf = (s: LineState): readonly LineCard[] => s.cards.filter((c) => barSize(c.put) > 0);
+/** Why a card of her hand is none of the tricks a place counts, for a place that counts every trick alike (`SpotRow` `skips`). */
+export function noTrick(_: SpotAt, card: LineCard): string | null {
+  return barSize(card.put) > 0 ? null : card.plain ? "A plain card is no trick: it doesn't count here." : "Nothing is left of its symbols, so it's no trick: it doesn't count here.";
+}
 
 /** Whether the run is at Hard, whose numbers the design's are. */
 export const isHard = (es: EncSim): boolean => es.run.difficulty === "hard";
