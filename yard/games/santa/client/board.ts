@@ -1,6 +1,4 @@
-// Where everything stands on a map's painted ground: which lot each stop of the act has, which painted house stands on it, the sleigh's track from
-// one door to the next, and the small things on the lots that stay empty. Eight columns for the eight steps of the way, four bands of snow one
-// behind the other, and the act's last house at the right.
+// A town seen from a little above. Each column is one step of the night. The houses face a length of clear street, with the turns between columns.
 
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
@@ -14,124 +12,193 @@ import { TOWN } from "./town.ts";
 /** One night, three places. The last house of all stands past the city, in the snow again. */
 export const areaOf = (act: number): Area => (act === 2 ? "suburb" : act === 3 ? "city" : "village");
 
-/** Of each ground: where a house stands in each band, as shares of its height; how much higher every other column stands, so that two neighbours
- *  show their windows and doors; how large the kinds of house are drawn; where the last house stands; and how much night lies on the snow, at the
- *  back and before us, so that the windows are the brightest thing. */
-type Land = { readonly feet: readonly [number, number, number, number]; readonly up: number; readonly low: number; readonly tall: number; readonly last: readonly [number, number]; readonly night: readonly [number, number] };
-const LAND: Readonly<Record<Area, Land>> = {
-  village: { feet: [0.258, 0.46, 0.676, 0.915], up: 0.052, low: 0.84, tall: 1, last: [0.91, 0.86], night: [0.44, 0.26] },
-  suburb: { feet: [0.25, 0.462, 0.676, 0.9], up: 0.058, low: 0.76, tall: 0.92, last: [0.912, 0.86], night: [0.3, 0.14] },
-  city: { feet: [0.282, 0.5, 0.715, 0.935], up: 0.052, low: 0.78, tall: 0.96, last: [0.906, 0.9], night: [0.4, 0.24] },
-};
-/** What is wider than this, in px of the board, is drawn smaller. */
-const WIDEST = 192;
-const SIZE: Readonly<Record<Piece["kind"], number>> = { low: 1, tall: 1, office: 0.8, skylight: 0.8, machine: 0.72, last: 0.86, thing: 0.84, lamp: 0.7, station: 0.7 };
-/** A band further back is a little smaller. */
-const DEEP = [0.93, 0.97, 1.02, 1.07] as const;
-/** Which bands two or three ways take; four take all. */
-const LANES: Readonly<Record<number, readonly (readonly number[])[]>> = { 1: [[1], [2]], 2: [[0, 2], [1, 3], [1, 2]], 3: [[0, 1, 3], [0, 2, 3], [0, 1, 2], [1, 2, 3]], 4: [[0, 1, 2, 3]] };
-
-/** A painted piece on the ground: its foot's middle, and how many page px one of its own is. */
 export type Lot = { readonly x: number; readonly y: number; readonly s: number; readonly row: Row; readonly piece: Piece; readonly flip: boolean };
 export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+type Point = { readonly x: number; readonly y: number };
+export type Street = { readonly a: string; readonly b: string; readonly d: string };
 export type Board = {
   readonly area: Area; readonly at: (id: string) => Lot; readonly things: readonly Lot[]; readonly u: number;
-  /** The ground picture's place on the page. */
-  readonly ground: { readonly top: number; readonly h: number; readonly night: readonly [number, number] };
-  readonly band: (row: Row) => number;
+  readonly streets: readonly Street[]; readonly curb: number; readonly horizon: number;
 };
 
 /** The whole piece on the page, and the window in it. */
 export const boxOf = (l: Lot): Box => ({ x: l.x - (l.piece.w / 2) * l.s, y: l.y - l.piece.foot * l.s, w: l.piece.w * l.s, h: l.piece.h * l.s });
 export const windowIn = ({ piece, flip }: Pick<Lot, "piece" | "flip">): Box | null => { if (piece.window === undefined) return null; const [x, y, w, h] = piece.window; return { x: flip ? piece.w - x - w : x, y, w, h }; };
-
 export const windowOn = (l: Lot): Box | null => { const b = boxOf(l), v = windowIn(l); return v === null ? null : { x: b.x + v.x * l.s, y: b.y + v.y * l.s, w: v.w * l.s, h: v.h * l.s }; };
 
-/** The sleigh's track from one door to the next, over the snow before them. */
-type Curve = readonly [number, number, number, number, number, number, number, number];
-const curve = (a: Lot, b: Lot, u: number): Curve => { const x0 = a.x + a.piece.w * a.s * 0.16, x1 = b.x - b.piece.w * b.s * 0.16, y0 = a.y + 7 * u, y1 = b.y + 7 * u, m = Math.max(24 * u, (x1 - x0) * 0.55); return [x0, y0, x0 + m, y0, x1 - m, y1, x1, y1]; };
-const n1 = (n: number): number => Math.round(n * 10) / 10;
-export const track = (a: Lot, b: Lot, u: number): string => { const c = curve(a, b, u).map(n1); return `M${c[0]} ${c[1]}C${c[2]} ${c[3]} ${c[4]} ${c[5]} ${c[6]} ${c[7]}`; };
-const onCurve = (c: Curve, t: number): readonly [number, number] => { const k = 1 - t, a = k * k * k, b = 3 * k * k * t, d = 3 * k * t * t, e = t * t * t; return [a * c[0] + b * c[2] + d * c[4] + e * c[6], a * c[1] + b * c[3] + d * c[5] + e * c[7]]; };
-
 const KIND: Readonly<Record<Place, Piece["kind"]>> = { house: "low", hard: "tall", rest: "office", shop: "machine", event: "skylight", boss: "last", study: "low" };
-/** The painted pieces of a kind; the vending machine is one and the same in all three places. */
-const piecesOf = (area: Area, ...kinds: readonly Piece["kind"][]): readonly (readonly [string, Piece])[] => {
-  const of = (a: Area) => Object.entries(TOWN[a]).filter(([, p]) => kinds.includes(p.kind)), own = of(area);
-  return own.length > 0 ? own : of("village");
+const piecesOf = (area: Area, kind: Piece["kind"]): readonly Piece[] => Object.values(TOWN[kind === "machine" ? "village" : area]).filter((p) => p.kind === kind);
+
+// (the owner, 2026-12-25: "the roads are confusing and a bit too small") In each gap allow room for a fork and a join *between* two
+// turns. If two unrelated streets climb through the same heights, the upper one must turn first. Going downhill the lower one turns first.
+type Turn = { readonly a: string; readonly b: string; readonly from: number; readonly to: number };
+function turns(ways: readonly Turn[], space: number): number[] {
+  const side = ways.map(() => 0);
+  for (const dir of [1, -1]) {
+    const order = ways.map((_, i) => i).sort((i, j) => dir * (ways[j]!.from - ways[i]!.from || ways[j]!.to - ways[i]!.to));
+    for (const i of order) {
+      const p = ways[i]!;
+      if ((p.to - p.from) * dir <= 0) continue;
+      for (const j of order) {
+        const q = ways[j]!;
+        if (j === i) break;
+        if ((q.to - q.from) * dir <= 0 || (q.from - p.to) * dir >= space) continue;
+        side[i] = Math.max(side[i]!, side[j]! + (p.a === q.a || p.b === q.b ? 0 : 1));
+      }
+    }
+  }
+  return side;
+}
+
+// Heights in elevenths of the field. Choose all eight columns together, keeping the streets short and leaving room between unrelated bends.
+const BANDS: Record<number, number[][]> = {
+  1: [[6]], 2: [[3, 8]],
+  3: [[0, 4, 8], [1, 5, 9], [2, 6, 10], [3, 7, 11], [0, 5, 10], [1, 6, 11], [0, 4, 11], [0, 7, 11], [0, 5, 11], [0, 6, 11]],
+  4: [[0, 3, 6, 9], [1, 4, 7, 10], [2, 5, 8, 11], [0, 4, 8, 11], [0, 3, 7, 11], [0, 4, 7, 11], [0, 3, 6, 11], [0, 5, 8, 11]],
 };
+function heights(columns: readonly string[][], map: MapFacts, area: Area, seed: string): number[][] {
+  let best = [{ cost: 0, rows: [] as number[][] }];
+  columns.forEach((ids, c) => {
+    const left = columns[c - 1] ?? [], paths = map.paths.filter(([, b]) => ids.includes(b));
+    best = BANDS[ids.length]!.map((row, k) => {
+      const cost = (11 - row.at(-1)! + row[0]!) * 1.5 + rnd(seed + c, k) * (area === "city" ? 1 : 7);
+      return best.map((p) => {
+        const ways = paths.map(([a, b]) => ({ a, b, from: p.rows[c - 1]![left.indexOf(a)]!, to: row[ids.indexOf(b)]! }));
+        const width = Math.max(0, ...turns(ways, 1));
+        const length = ways.reduce((n, { from, to }) => n + Math.abs(to - from) + (from === to && area === "city" ? -4 : 0), 0);
+        return { cost: p.cost + cost + length + width * width * 24, rows: [...p.rows, row] };
+      }).reduce((a, b) => a.cost < b.cost ? a : b);
+    });
+  });
+  return best.reduce((a, b) => a.cost < b.cost ? a : b).rows;
+}
+
+const n1 = (v: number): number => Math.round(v * 10) / 10;
+
+/** Both the line the painter follows and the snow to keep clear for it. */
+function street(p: Turn, x: number, start: number, end: number, area: Area, u: number, clear: Box[]): Street {
+  const { a, b, from, to } = p, sign = Math.sign(to - from), length = Math.abs(to - from);
+  const r = Math.min(length / 2, (area === "city" ? 3 : area === "suburb" ? 36 : 26) * u);
+  const bend = Math.min(r, (area === "suburb" ? 32 : 23) * u);
+  const corner = Math.min(bend, 0.45 * r + 3 * u);
+  const l = sign > 0 ? bend : corner, h = sign < 0 ? bend : corner;
+  const swing = area === "village" ? (rnd(a + b) - 0.5) * 8 * u : 0;
+  let d = `M${n1(start)} ${n1(from)}`, here = { x: start, y: from };
+  const line = (end: Point, via?: Point): void => {
+    const xs = [here.x, end.x, via?.x ?? end.x], ys = [here.y, end.y, via?.y ?? end.y];
+    clear.push({ x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) });
+    d += (via ? `Q${n1(via.x)} ${n1(via.y)} ` : "L") + `${n1(end.x)} ${n1(end.y)}`;
+    here = end;
+  };
+  line({ x: x - l, y: from }, { x: (start + x - l) / 2, y: from + swing });
+  if (length > 0) {
+    line({ x, y: from + sign * r }, { x, y: from });
+    line({ x, y: to - sign * r }, { x: x + swing, y: (from + to) / 2 });
+    line({ x: x + h, y: to }, { x, y: to });
+  }
+  line({ x: end, y: to }, { x: (end + x + h) / 2, y: to - swing });
+  return { a, b, d };
+}
 
 /** `bar`: how high the shell's own bar lies over the top of the page. */
 export function boardOf(map: MapFacts, act: number, { w, h }: Size, bar: number): Board {
-  const area = areaOf(act), land = LAND[area], seed = `${area}${map.paths.join("|")}`;
-  // The ground fills the page under the bar, pressed together by a quarter at most, and past that cut off, so that the roofs at the back are clear of the bar.
-  const whole = Math.max(h - bar / 2, (w * 941) / 1672 / 1.27), u = Math.min(w / 1440, whole / 800), top = Math.min(bar, Math.max(h - whole, bar + 129 * u - (land.feet[0] - land.up) * whole));
-  const rows = Math.max(1, ...map.stops.map((s) => s.row ?? 0)), left = w * 0.07, right = w * 0.742, pitch = (right - left) / Math.max(1, rows - 1);
-  const columns = Array.from({ length: rows + 1 }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r && s.kind !== LAST_STOP).sort((a, b) => (a.col ?? 0) - (b.col ?? 0)));
-  const tall = (id: string | undefined): boolean => map.stops.find((s) => s.id === id)?.kind !== undefined && placeOf(map.stops.find((s) => s.id === id)!.kind) === "hard";
-  // Three ways choose the bands where no two floors stand before somebody's window, and where no way crosses more bands than it must.
-  const lanes = new Map<string, number>();
-  let before: readonly (string | undefined)[] = [];
-  columns.forEach((stops, c) => {
-    const sets = LANES[stops.length] ?? [stops.map((_, i) => Math.min(3, i))], cost = (set: readonly number[]): number => {
-      const taken = [0, 1, 2, 3].map((k) => stops[set.indexOf(k)]?.id);
-      const covers = taken.reduce((n, id, k) => n + (tall(id) ? (taken[k - 1] !== undefined ? 2 : 0) + (tall(before[k]) ? 1.5 : 0) + (k === 0 ? 0.6 : 0) : 0), 0);
-      const steep = map.paths.reduce((n, [a, b]) => { const i = stops.findIndex((s) => s.id === b), from = lanes.get(a); return i < 0 || from === undefined ? n : n + Math.max(0, Math.abs(set[i]! - from) - 1); }, 0);
-      return covers + steep * 0.7 + rnd(`${seed}${c}`, set.reduce((n, k) => n * 5 + k, 0)) * 0.9;
-    };
-    const best = sets.map((set) => ({ set, n: cost(set) })).reduce((a, b) => (b.n < a.n ? b : a)).set;
-    stops.forEach((s, i) => lanes.set(s.id, best[i]!));
-    before = [0, 1, 2, 3].map((k) => stops[best.indexOf(k)]?.id);
+  const area = areaOf(act), seed = area + map.paths.join("|"), short = act >= 4;
+  const u = Math.min(w / 1480, (h - bar) / 750), curb = (area === "suburb" ? 25 : 20) * u;
+  const horizon = bar + (h - bar) * 0.127, back = bar + (h - bar) * 0.26, front = h - Math.max(52 * u, 33);
+  const stops = map.stops.filter((s) => s.kind !== LAST_STOP), last = map.stops.find((s) => s.kind === LAST_STOP);
+  const columns = Array.from({ length: Math.max(...stops.map((s) => s.row ?? 0)) + 1 }, (_, c) =>
+    stops.filter((s) => (s.row ?? 0) === c).sort((a, b) => (a.col ?? 0) - (b.col ?? 0)).map((s) => s.id));
+  const bands = heights(columns, map, area, seed), level = new Map<string, number>();
+  columns.forEach((ids, c) => ids.forEach((id, i) => {
+    const y = short ? 0.48 : bands[c]![i]! / 11, move = area === "city" ? 0 : (rnd(seed + id, 1) - 0.5) * (area === "village" ? 16 : 10) * u;
+    level.set(id, back + y * (front - back) + move);
+  }));
+  if (last) level.set(last.id, back + (short ? 0.66 : 0.61) * (front - back));
+
+  // A double bend needs more room across. Take it out of the neighbouring gaps, not the width of every house.
+  const gaps = columns.map((ids) => {
+    const ways = map.paths.filter(([a]) => ids.includes(a)).map(([a, b]) => ({ a, b, from: level.get(a)!, to: level.get(b)! }));
+    const lanes = turns(ways, 32 * u), width = Math.max(0, ...lanes) * 34 * u;
+    return { ways, lanes, width };
   });
-  // A house is one of its area's by the night's paths: the least used of its kind, never one that stands beside it, and the second time turned round.
-  const used = new Map<string, { readonly n: number; readonly flip: boolean }>(), at = new Map<string, Lot>(), stood = new Map<string, string>();
-  const high = (row: number, c: number): number => top + whole * (land.feet[row]! - (c % 2 === 1 ? land.up : 0));
-  const size = (piece: Piece, row: number): number => {
-    const s = 0.5 * SIZE[piece.kind] * (piece.kind === "low" ? land.low : piece.kind === "tall" ? land.tall : 1), n = u * DEEP[row]! * (piece.kind === "last" || piece.kind === "tall" ? s : Math.min(s, WIDEST / piece.w));
-    // Some sky stays between the bar and the gable of two floors at the back.
-    return piece.kind === "tall" && row === 0 ? Math.min(n, (high(0, 0) - bar - 14 * u) / piece.foot) : n;
-  };
-  columns.forEach((stops, c) => stops.forEach((s) => {
-    const kind = KIND[placeOf(s.kind)], beside = [c - 1, c].flatMap((k) => [-1, 0, 1].map((d) => stood.get(`${k}.${lanes.get(s.id)! + d}`)));
-    const [name, piece] = piecesOf(area, kind).map(([n, p], k) => ({ of: [n, p] as const, bad: (beside.includes(n) ? 100 : 0) + (used.get(n)?.n ?? 0) * 10 + rnd(`${seed}${s.id}`, k) })).reduce((a, b) => (b.bad < a.bad ? b : a)).of;
-    const had = used.get(name), turns = kind === "low" || kind === "tall", flip = turns && (had === undefined ? rnd(seed + name) < 0.5 : !had.flip), row = lanes.get(s.id) as Row;
-    used.set(name, { n: (had?.n ?? 0) + 1, flip });
-    stood.set(`${c}.${row}`, name);
-    at.set(s.id, { x: left + c * pitch + (rnd(seed + s.id, 11) - 0.5) * pitch * 0.08, y: high(row, kind === "tall" && row === 0 ? 0 : c), s: size(piece, row), row, piece, flip });
-  }));
-  // Where a neighbour stands before somebody's window, the house is turned round, so that it looks past them; or it is another one of its kind.
-  const hidden = (l: Lot): number => { const a = windowOn(l); return a === null ? 0 : [...at.values()].reduce((n, o) => { const b = boxOf(o); return o.y <= l.y ? n : n + Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)); }, 0); };
-  for (const [id, l] of at) {
-    const { kind } = l.piece, win = windowOn(l);
-    if ((kind !== "low" && kind !== "tall") || win === null || hidden(l) === 0) continue;
-    const beside = [...at].filter(([o, q]) => o !== id && Math.abs(q.x - l.x) < pitch * 1.5 && Math.abs(q.row - l.row) <= 1).map(([, q]) => q.piece), turned = { ...l, flip: !l.flip };
-    const others = piecesOf(area, kind).flatMap(([, piece]) => (beside.includes(piece) ? [] : [false, true].map((flip): Lot => ({ ...l, piece, flip, s: size(piece, l.row) }))));
-    const best = (of: readonly Lot[]): Lot => of.reduce((a, b) => (hidden(b) < hidden(a) ? b : a)), near = best([l, turned]);
-    at.set(id, hidden(near) < win.w * win.h * 0.1 ? near : best([near, ...others]));
-  }
-  const last = map.stops.find((s) => s.kind === LAST_STOP);
-  // The very last house is a plain one with one floor, drawn as large as the great ones.
-  if (last !== undefined) { const piece = act >= 4 ? TOWN.village["cabin"]! : piecesOf(area, "last")[0]![1]; at.set(last.id, { x: w * (act >= 4 ? 0.7 : land.last[0]), y: top + whole * land.last[1], s: act >= 4 ? 0.9 * u : size(piece, 2), row: 2, piece, flip: false }); }
-  // On a lot that stays empty, and beside the last house, one or two small things stand, never on a track and never before a house.
-  const tracks = map.paths.flatMap(([a, b]) => { const p = at.get(a), q = at.get(b); return p === undefined || q === undefined ? [] : [curve(p, q, u)]; }).flatMap((c) => Array.from({ length: 21 }, (_, i) => onCurve(c, i / 20)));
-  const small = piecesOf(area, "thing", "lamp", "station"), things: Lot[] = [];
-  [...columns.keys(), rows + 1].forEach((c) => ([0, 1, 2, 3] as const).forEach((row) => {
-    if (stood.has(`${c}.${row}`)) return;
-    [-0.24, 0.22, 0].forEach((dx, k) => {
-      const [, piece] = small[Math.floor(rnd(`${seed}${c}${row}`, k) * small.length)]!, lot: Lot = { x: left + (c + dx) * pitch, y: high(row, c) - (k === 1 ? 9 : 2) * u, s: size(piece, row), row, piece, flip: rnd(`${seed}${c}${row}`, k + 9) < 0.5 }, b = boxOf(lot);
-      const free = tracks.every(([x, y]) => x < b.x - 5 * u || x > b.x + b.w + 5 * u || y < b.y + b.h * 0.45 || y > b.y + b.h + 6 * u) && [...at.values(), ...things].every((o) => { const q = boxOf(o); return b.x > q.x + q.w - 8 * u || b.x + b.w < q.x + 8 * u || b.y + b.h < q.y + q.h * 0.3 || b.y > q.y + q.h - 6 * u; });
-      // Nor under the sack in the corner, nor on the last house.
-      const kept = [{ x: w * 0.97 - 130 * u, y: 0, w: w * 0.03 + 130 * u, h: bar + 126 * u }, ...(last === undefined ? [] : [boxOf(at.get(last.id)!)])].every((q) => b.x > q.x + q.w || b.x + b.w < q.x + 6 * u || b.y > q.y + q.h || b.y + b.h < q.y);
-      if (free && kept && things.at(-1)?.piece !== piece) things.push(lot);
+  const left = short ? w * 0.24 : w * 0.062, right = short ? w * 0.735 : w - 107 * u;
+  const space = (right - left - gaps.reduce((n, gap) => n + gap.width, 0) - 44 * u) / gaps.length;
+  const at = new Map<string, Lot>(), streets: Street[] = [], clear: Box[] = [];
+  const used = new Map<Piece, { n: number; flip: boolean }>(), stood = new Map<string, Piece>();
+  let x = left;
+  columns.forEach((ids, c) => {
+    ids.forEach((id, i) => {
+      const kind = KIND[placeOf(stops.find((s) => s.id === id)!.kind)], y = level.get(id)! - curb;
+      const row = Math.round((bands[c]![i]! / 11) * 3) as Row;
+      // The least used of its kind, never one that stands beside it, and the second time turned round.
+      const beside = [c - 1, c].flatMap((k) => [-1, 0, 1].map((d) => stood.get(`${k}.${row + d}`)));
+      const piece = piecesOf(area, kind).map((p, j) => ({ p, cost: (beside.includes(p) ? 1000 : 0) + (used.get(p)?.n ?? 0) * 10 + rnd(seed + id, j) })).reduce((a, b) => a.cost < b.cost ? a : b).p;
+      const had = used.get(piece), flip = kind === "tall" ? piece.window![0] + piece.window![2] * 0.5 > piece.w * 0.5 : kind === "low" && (had ? !had.flip : rnd(seed + id, 2) < 0.5);
+      used.set(piece, { n: (had?.n ?? 0) + 1, flip });
+      stood.set(`${c}.${row}`, piece);
+      const wide = { low: 114, tall: 108, machine: 60, skylight: 110, office: 101 }[kind as "low" | "tall" | "machine" | "skylight" | "office"];
+      const scale = 0.97 + row * 0.025, high = Math.min(101 * u, y - (i ? level.get(ids[i - 1]!)! + Math.max(25 * u, 18) : horizon - 10 * u));
+      const s = short ? 0.61 * u : Math.min(wide * u * scale / piece.w, (space - 35 * u) / piece.w, high / piece.foot);
+      at.set(id, { x, y, s, row, piece, flip });
     });
-  }));
-  // And here and there one looks out from behind the houses, where no track goes by and it hides nobody's window.
-  const wins = [...at.values()].flatMap((l) => windowOn(l) ?? []);
-  if (act < 4) Array.from({ length: rows }, (_, c) => c).forEach((c) => ([0, 1, 2, 3] as const).forEach((row) => {
-    if (rnd(`${seed}behind${c}`, row) > 0.7) return;
-    const [, piece] = small[Math.floor(rnd(`${seed}behind${c}`, row + 5) * small.length)]!, lot: Lot = { x: left + (c + 0.5) * pitch, y: high(row, 1) - 14 * u, s: size(piece, row) * 0.94, row, piece, flip: rnd(`${seed}behind${c}`, row + 9) < 0.5 }, b = boxOf(lot);
-    const free = tracks.every(([x, y]) => x < b.x - 3 * u || x > b.x + b.w + 3 * u || y < b.y + b.h * 0.3 || y > b.y + b.h + 4 * u) && things.every((o) => { const q = boxOf(o); return b.x > q.x + q.w || b.x + b.w < q.x || b.y > q.y + q.h || b.y + b.h < q.y; }) && wins.every((q) => b.x > q.x + q.w || b.x + b.w < q.x || b.y > q.y + q.h || b.y + b.h < q.y);
-    if (free) things.push(lot);
-  }));
-  return { area, at: (id) => at.get(id) ?? { x: 0, y: 0, s: u / 2, row: 1, piece: small[0]![1], flip: false }, things, u, ground: { top, h: whole, night: land.night }, band: (row) => top + whole * land.feet[row]! };
+    const { ways, lanes, width } = gaps[c]!, end = c === gaps.length - 1 ? right : x + space + width;
+    const middle = short ? (x + end) / 2 : x + space / 2;
+    ways.forEach((p, i) => streets.push(street(p, middle + lanes[i]! * 34 * u, x, end, area, u, clear)));
+    x = end;
+  });
+  if (last) {
+    const piece = short ? TOWN.village["cabin"]! : piecesOf(area, "last")[0]!;
+    at.set(last.id, { x: right, y: level.get(last.id)! - curb, s: (short ? 344 : 190) * u / piece.w, row: 2, piece, flip: false });
+  }
+  // The lanes coming in at the left are there even after he has chosen one.
+  for (const b of columns[0]!) {
+    const y = level.get(b)!;
+    clear.push({ x: 0, y, w: left, h: 0 });
+    if (!short) streets.unshift({ a: "", b, d: `M-10 ${n1(y)}H${n1(left)}` });
+  }
+
+  const lots = [...at.values()];
+  const things = yards(area, seed, { w, h }, u, horizon, lots, clear, short);
+  return { area, at: (id) => at.get(id)!, things, streets, curb, horizon, u };
+}
+
+const SMALL = {
+  village: ["fir", "fir2", "fir", "apple", "wall", "wood", "well", "wall", "sledge"],
+  suburb: ["tree", "car", "van", "fence", "hedge", "lamp2", "letterbox", "hoop"],
+  city: ["car", "taxi", "tree", "lamp", "hydrant", "shelter", "bins", "grating"],
+};
+
+/** Start at the doors and work outwards. Nothing, even the top of a tree, stands over a street. */
+function yards(area: Area, seed: string, { w, h }: Size, u: number, horizon: number, lots: readonly Lot[], streets: readonly Box[], short: boolean): Lot[] {
+  const things: Lot[] = [], taken = lots.map(boxOf), names = SMALL[area];
+  taken.push({ x: w - 180 * u, y: 0, w: 180 * u, h: horizon + 42 * u });
+  function put(piece: Piece, x: number, y: number, s: number, flip: boolean): boolean {
+    const lot: Lot = { x, y, s, row: 2, piece, flip }, b = boxOf(lot);
+    const near = (q: Box, gap: number) => b.x < q.x + q.w + gap && b.x + b.w > q.x - gap && b.y < q.y + q.h + gap && b.y + b.h > q.y - gap;
+    if (b.x < 0 || b.x + b.w > w || b.y < horizon - 16 * u || b.y + b.h > h || taken.some((q) => near(q, 4 * u)) || streets.some((q) => near(q, 16 * u))) return false;
+    things.push(lot);
+    taken.push(b);
+    return true;
+  }
+  lots.forEach((lot, i) => {
+    const b = boxOf(lot), roll = (n: number) => rnd(seed + "yard" + i, n);
+    const side = roll(1) < 0.5 ? 1 : -1;
+    for (let k = 0; k < 4; k++) {
+      const piece = TOWN[area][names[Math.floor(roll(k + 2) * names.length)]!]!, s = u * (0.19 + roll(k + 6) * 0.1);
+      if (put(piece, lot.x + (k % 2 ? -side : side) * ((b.w + piece.w * s) / 2 + 6 * u), lot.y - 4 * u, s, side < 0)) break;
+    }
+  });
+  // In the big gaps, neighbours asleep already, and clumps of trees or parked cars.
+  const neighbours = piecesOf(area, "low");
+  for (let i = 0; i < 440 && things.length < (short ? 38 : 68); i++) {
+    const roll = (n: number) => rnd(seed + "snow" + i, n);
+    const x = w * roll(0), y = horizon + (h - horizon) * roll(1);
+    const home = i < 60 && !short, piece = home ? neighbours[Math.floor(roll(2) * neighbours.length)]! : TOWN[area][names[Math.floor(roll(2) * names.length)]!]!;
+    const s = home ? (74 + roll(3) * 12) * u / piece.w : (0.21 + roll(3) * 0.16) * u;
+    if (put(piece, x, y, s, roll(4) < 0.5) && area === "village" && !home) {
+      const fir = TOWN.village["fir2"]!;
+      put(fir, x + piece.w * s / 2 + 20 * u, y + 5 * u, 0.28 * u, false);
+    }
+  }
+  return things;
 }

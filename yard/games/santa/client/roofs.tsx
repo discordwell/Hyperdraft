@@ -14,15 +14,17 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Developer } from "../content/developers.ts";
 import { HOMES, krampusTold, sackTold, stopTold } from "../content/stops.ts";
 import type { Box, Lot } from "./board.ts";
-import { boardOf, boxOf, track, windowIn, windowOn } from "./board.ts";
+import { boardOf, boxOf, windowIn } from "./board.ts";
 import type { Light, Row, Size } from "./ink.tsx";
-import { Ink, Page, Pane, Piece, Sheet, Sleigh, Snow, pullerSize, sleighLong } from "./ink.tsx";
-import { PICTURES, painted } from "./painted.ts";
+import { Ink, Page, Pane, Piece, Sleigh, Snow, sleighLong } from "./ink.tsx";
+import { PICTURES } from "./painted.ts";
 import type { Night, Place } from "./people.ts";
 import { placeOf } from "./people.ts";
 import { marked, reach, through } from "./route.ts";
 import { Parcel } from "./presents.tsx";
-import { GROUND } from "./town.ts";
+import type { Area } from "./town.ts";
+import type { Road } from "./streets.tsx";
+import { Ground, Streets } from "./streets.tsx";
 
 const n1 = (n: number): number => Math.round(n * 10) / 10;
 
@@ -38,9 +40,36 @@ function Waits({ who, at }: { readonly who: string; readonly at: Box }) {
 /** What binds a piece to the snow, on its box: a flat shadow under its foot, away from the moon. */
 const Shadow = ({ at: { piece, s } }: { readonly at: Lot }) => <span aria-hidden="true" style={{ position: "absolute", left: piece.w * s * 0.03, width: piece.w * s * 1.02, top: piece.foot * s - 9 * s, height: 34 * s, borderRadius: "50%", background: "var(--night-deep)", opacity: 0.42, pointerEvents: "none" }} />;
 
+// (the owner, 2026-12-25: "a snowman in front of every Elite") Turn the houses so his place on the right is clear of the sleeper.
+const SNOWMEN = {
+  village: new URL("./town/village/snowman.webp", import.meta.url).href,
+  suburb: new URL("./town/suburb/snowman.webp", import.meta.url).href,
+  city: new URL("./town/city/snowman.webp", import.meta.url).href,
+};
+function Snowman({ area, u }: { readonly area: Area; readonly u: number }) {
+  return <g transform={`scale(${u})`}>
+    <ellipse cx="39" cy="6" rx="15" ry="4" fill="var(--night-deep)" opacity=".6" />
+    <image href={SNOWMEN[area]} x="19" y="-41" width="38" height="49" />
+  </g>;
+}
+
+/** Planted at the left of the door. The instruction goes on the cloth above the roof. */
+function Flag({ high, open, u }: { readonly high: number; readonly open: boolean; readonly u: number }) {
+  const tall = Math.max(72, high / u + 31);
+  return <g transform={`scale(${u}) translate(-46 4)`}>
+    <path d={`M0 0V${-tall}`} stroke="var(--k)" strokeWidth="5" strokeLinecap="round" />
+    <path d={`M-1 -3V${-tall}`} stroke="var(--sheet)" strokeWidth="1.4" />
+    <g transform={`translate(0 ${-tall})`}>
+      <Ink d={open ? "M1 0Q16 -4 40 -1L72 0L64 13L72 26H1Z" : "M1 0Q16 -4 48 2L38 14L45 26Q23 21 1 26Z"} fill="#d42c31" w={2.6} />
+      {open && <text x="31" y="19.5" textAnchor="middle" fill="white" fontSize="21" fontWeight="800" fontFamily="var(--font-body)">Go in</text>}
+    </g>
+    <Ink d="M-10 0Q-3 -7 4 -4L11 0Q3 3 -10 0Z" fill="var(--sheet)" w={1.4} />
+  </g>;
+}
+
 // ---- a stop --------------------------------------------------------------------------------------------------------------------
 
-type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly at: Lot; readonly z: number; readonly actionKey: ActionKey | undefined; readonly place: Place; readonly who: Developer | null; readonly lit: boolean; readonly goes: boolean; readonly planned: boolean; readonly plot: ((id: string) => void) | null; /** Where the one way on from it leads, if there is only one. */ readonly only: string | null; /** Krampus has been in there since, or comes to it now. */ readonly after: "was" | "comes" | null };
+type StopProps = { readonly u: number; readonly area: Area; readonly stop: MapStopFacts; readonly map: MapFacts; readonly at: Lot; readonly z: number; readonly actionKey: ActionKey | undefined; readonly place: Place; readonly who: Developer | null; readonly lit: boolean; readonly goes: boolean; readonly planned: boolean; readonly plot: ((id: string) => void) | null; /** Where the one way on from it leads, if there is only one. */ readonly only: string | null; /** Krampus has been in there since, or comes to it now. */ readonly after: "was" | "comes" | null };
 
 function wordsOf(p: StopProps, word: string): { readonly title: string; readonly line: string } {
   const { stop: s, who, place } = p, { name: _, ...unnamed } = s, told = stopTold({ place, word, name: s.name, pays: stopSays(s), line: stopLine(unnamed), been: s.been, who, lit: p.lit, krampus: p.after !== null, only: p.only });
@@ -53,22 +82,27 @@ function Stop(p: StopProps) {
   // Dark: he went another way, or Krampus was there after him, or nobody lives there tonight. Where he left nothing it burns until Krampus comes.
   const empty = (place === "house" || place === "hard") && who === null, shut = p.after === null || lit ? null : p.after === "comes" && p.goes ? "shuts" : "shut", light: Light = lit ? "lit" : empty || s.been === "passed" || p.after !== null ? "dark" : "faint";
   const dark = home ? light === "dark" : done && !here;
+  // Keep a whole finger's breadth even for the machine and the low roofs on a phone. The painting stays put inside it.
+  const w = Math.max(box.w, 44), h = Math.max(box.h, 44), dx = (w - box.w) / 2, dy = (h - box.h) / 2;
   const drawn = (
-    <><Shadow at={at} /><span className="i-lifts" style={{ position: "absolute", inset: 0 }}>
-      <img src={dark ? piece.dark : piece.lit} alt="" draggable={false} data-near={open ? "" : undefined} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transform: at.flip ? "scaleX(-1)" : undefined }} />
+    <span style={{ position: "absolute", left: dx, top: dy, width: box.w, height: box.h, pointerEvents: "none" }}>
+      <Shadow at={at} />
+      <img src={dark ? piece.dark : piece.lit} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transform: at.flip ? "scaleX(-1)" : undefined }} />
       <svg aria-hidden="true" width={box.w} height={box.h} viewBox={`0 0 ${piece.w} ${piece.h}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-        {/* What he lit falls out on the snow. */}
-        {lit && win !== null && <path d={`M${win.x} ${piece.foot - 14}H${win.x + win.w}L${win.x + win.w + 46} ${piece.foot + 44}H${win.x - 46}Z`} fill="var(--glow-pale)" opacity="0.85" />}
-        {place === "event" && !dark && win !== null && <path d={`M${win.x + 6} ${win.y + win.h - 8}L${win.x - 34} ${win.y - 190}H${win.x + win.w + 74}L${win.x + win.w - 6} ${win.y + win.h - 8}Z`} fill="var(--glow-pale)" opacity={open ? 0.7 : 0.5} />}
+        {/* (the owner, 2026-12-25: "too much with light") Just the pane, and a little patch under a window he lit. */}
+        {lit && win !== null && <path d={`M${win.x - 12} ${piece.foot - 4}H${win.x + win.w + 12}Q${win.x + win.w + 8} ${piece.foot + 12} ${win.x + win.w / 2} ${piece.foot + 15}Q${win.x - 8} ${piece.foot + 12} ${win.x - 12} ${piece.foot - 4}Z`} fill="var(--glow-pale)" opacity="0.48" />}
         {place === "boss" && win !== null && !dark && <Waits who={WAITS[s.case ?? ""] ?? ""} at={win} />}
         {place !== "boss" && home && win !== null && <Pane {...win} light={light} row={at.row} who={who?.id ?? null} line={4} goes={p.goes} shut={shut} />}
         {p.after !== null && <g transform={`translate(${n1(piece.w / 2)} ${piece.foot + 4}) scale(2.2)`}><Prints row={at.row} /></g>}
-        {p.planned && <g transform={`translate(${n1(piece.w * 0.9)} ${piece.foot + 12}) scale(${n1(64 / (80 * at.s))})`}><path d="M0 0V-76" stroke="var(--k)" strokeWidth="6" strokeLinecap="round" /><Ink d="M2 -76L42 -63L2 -48Z" fill="var(--coat)" w={3} /></g>}
+        <g transform={`translate(${piece.w / 2} ${piece.foot})`}>
+          {s.kind === "hard" && <Snowman area={p.area} u={p.u / at.s} />}
+          {p.planned && <Flag high={box.h / at.s} open={open} u={p.u / at.s} />}
+        </g>
       </svg>
-    </span></>
+    </span>
   );
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(here ? { "aria-current": "location" } : {}) };
-  const style = { position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, zIndex: p.z } as const, label = who === null ? word : `${who.name}, ${word}`;
+  const style = { position: "absolute", left: box.x - dx, top: box.y - dy, width: w, height: h, zIndex: p.z } as const, label = who === null ? word : `${who.name}, ${word}`;
   // (the owner, 2026-12-25: "marking a house clicks it", and "when I click on a house to mark it it puts a white box around it") A press marks a house, also one he can go
   // to now, and only the second goes in; the flag shows it, never `data-selected`, which the shell draws a box round. One button for both, so that the keys stay on it.
   if (open) return <span style={{ display: "contents" }} onClick={() => p.planned || p.plot?.(s.id)}><ActionButton actionKey={p.actionKey!} goods={!p.planned} tip={tip} label={p.planned ? `Go in: ${label}` : `Mark: ${label}`} control={`stop-${s.id}`} attrs={{ ...attrs, ...(p.planned ? { "data-marked": "" } : {}) }} className="i-bare i-stop" style={style}>{drawn}</ActionButton></span>;
@@ -77,15 +111,11 @@ function Stop(p: StopProps) {
 }
 
 const CSS = `
-.i-lifts { transition: transform 130ms ease-out; pointer-events: none; }
-.i-page button.i-stop:hover > .i-lifts, .i-page button.i-stop:focus-visible > .i-lifts { transform: translateY(-6px); }
-.i-lifts > img[data-near] { filter: drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff); }
-.i-page button.i-stop:hover, .i-page button.i-stop:focus-visible { outline: none; }
-:root[data-input="keys"] .i-page button.i-stop:focus-visible { outline: 3px solid var(--sheet); outline-offset: 4px; }
+.i-page button.i-stop, .i-page button.i-stop:hover, .i-page button.i-stop:focus-visible { outline: none; -webkit-tap-highlight-color: transparent; }
+:root[data-input="keys"] .i-page button.i-stop:focus::after { content: ""; position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); width: 0; height: 0; border: 11px solid transparent; border-top: 16px solid var(--sheet); filter: drop-shadow(0 3px 0 var(--k)); }
 @keyframes i-veil { from { opacity: 0; } }
-.i-name { position: absolute; transform: translateX(-50%); z-index: 171; white-space: nowrap; font: 700 var(--fs-md)/1.1 var(--font-body); color: var(--k); pointer-events: none; }
-.i-name > span { background: var(--sheet); border: 2px solid var(--k); padding: 0 6px 1px; }
-.i-goes-in > span { background: var(--coat); color: var(--sheet); }
+.i-name { position: absolute; transform: translateX(-50%); z-index: 171; white-space: nowrap; font: 700 var(--name)/1.1 var(--font-body); color: var(--k); pointer-events: none; }
+.i-name > span { background: var(--sheet); border: 2px solid var(--k); padding: 0 .32em 1px; }
 .i-name[data-lit] > span { background: var(--glow); }
 @keyframes i-step { from { transform: translate(var(--dx), var(--dy)); } to { transform: none; } }
 `;
@@ -129,72 +159,54 @@ function usePointed(): readonly [string | null, { readonly onPointerOver: (e: Po
   return [at, { onPointerOver: (e) => { if (e.pointerType === "touch") setAt(null); on(e); }, onPointerOut: (e) => { if (e.pointerType !== "touch") off(); }, onFocus: on, onBlur: off }];
 }
 
-const shared = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-/** What is looked at in a stop: a home's window; of what is no home its upper part, where the clock, the lid and the wares are. */
-const tellsOf = (l: Lot, place: Place): Box => { const b = boxOf(l); return (HOMES.includes(place) ? windowOn(l) : null) ?? { ...b, h: b.h * 0.6 }; };
-
 export type RoofsProps = { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly size: Size; readonly act: number; readonly night: Night; readonly phone: boolean; readonly moves: boolean; /** Looked at from another page: nothing goes out as it comes. */ readonly still?: boolean; /** What the way into this act has given back of his minutes. */ readonly back?: number | null; readonly children?: ReactNode };
 
 export function Roofs(props: RoofsProps) {
-  const { map, open, size, night } = props, { w, h } = size, l = boardOf(map, props.act, size, props.still === true ? 0 : props.phone ? 48 : 36), { u } = l, [course, toggle] = useCourse(map);
+  const { map, open, size, night } = props, { w, h } = size, bar = props.still === true ? 0 : props.phone ? 48 : 36, l = boardOf(map, props.act, size, bar), { u, curb } = l, [course, toggle] = useCourse(map);
   const byId = new Map(map.stops.map((s) => [s.id, s])), next = new Set<string>(map.next?.length ? map.next : (map.after ?? Object.keys(open))), hereAt = map.at === null ? null : l.at(map.at), hereRow = map.at === null ? -1 : (byId.get(map.at)?.row ?? 0);
   const lived = (s: MapStopFacts) => HOMES.includes(placeOf(s.kind)), litOf = (s: MapStopFacts): boolean => { const d = night.at(s.id); return d !== null && s.been === "taken" && night.got(d.id); };
   // One house behind him: Krampus has been in all he was in before that one, and comes to it as the page does.
   const visited = map.stops.filter((s) => lived(s) && s.been === "taken" && s.id !== map.at).sort((a, b) => (a.row ?? 0) - (b.row ?? 0)), his = visited.at(-1), comes = his !== undefined && his.row === hereRow - 1;
   const afterOf = (s: MapStopFacts): StopProps["after"] => (s === his ? "comes" : visited.includes(s) ? "was" : null);
-  const pulls = night.pulls, tells = map.stops.map((s) => tellsOf(l.at(s.id), placeOf(s.kind)));
-  // Each stands before the house he is at, under its window, where he covers the least of what is looked at.
-  const spot = (a: Lot, w0: number, h0: number, offs: readonly (readonly [number, number])[]): { readonly x: number; readonly y: number } => offs.map(([dx, dy], i) => { const x = Math.min(w - w0 / 2 - 4, Math.max(w0 / 2 + 4, a.x + dx * u)), y = Math.min(h - 4, a.y + dy * u); return { x, y, bad: tells.reduce((n, t) => n + shared(t, { x: x - w0 / 2, y: y - h0, w: w0, h: h0 }), 0) + i }; }).reduce((a, b) => (b.bad < a.bad ? b : a));
-  const sl = (hereAt === null ? 0.74 : 0.54) * u, long = sleighLong(pulls.length) * sl, tallest = 60 * sl;
-  const slAt = hereAt === null ? { x: w * 0.075, y: h * (props.phone ? 0.2 : 0.13) + 62 * sl * Math.max(0.6, ...pulls.map(pullerSize)) } : ((p) => ({ x: Math.max(74 * sl, p.x - long / 2 + 57 * sl), y: p.y }))(spot(hereAt, long, tallest, [[0, 26], [14, 26], [-14, 26], [28, 28], [-28, 28], [44, 30], [-44, 30]]));
-  const high = 96 * u, kAt = his === undefined ? { x: Math.max(18, w * 0.02), y: h - 8 * u } : ((b) => spot(l.at(his.id), high * 0.33, high, [[-b / 2 - 10, 10], [b / 2 + 10, 10], [-b / 2 - 20, 16], [b / 2 + 20, 16]]))(boxOf(l.at(his.id)).w / u);
-  const paths = map.paths.map(([a, b]) => {
-    const sa = byId.get(a), sb = byId.get(b), walked = sa?.been === "taken" && sb?.been === "taken", now = a === map.at && next.has(b), gone = !walked && (sa?.been === "passed" || sb?.been !== undefined || (sa?.been === "taken" && a !== map.at));
-    return { a, b, d: track(l.at(a), l.at(b), u), how: walked ? "walked" : now ? "now" : gone ? "gone" : "ahead" };
+  const pulls = night.pulls, sl = (hereAt === null ? 0.66 : Math.min(0.44, 123 / sleighLong(pulls.length))) * u;
+  const slAt = hereAt === null ? { x: w * 0.052, y: bar + 89 * u } : { x: Math.max(60 * sl, hereAt.x - (sleighLong(pulls.length) / 2 - 48) * sl), y: hereAt.y + curb + 19 * u };
+  const high = 78 * u, kAt = his === undefined ? { x: 18 * u, y: h - 6 * u } : { x: l.at(his.id).x - 47 * u, y: l.at(his.id).y + 7 * u };
+  const can = reach([...next], map.paths);
+  const paths = l.streets.map((p): Road => {
+    const { a, b } = p, walked = (a === "" || byId.get(a)?.been === "taken") && byId.get(b)?.been === "taken";
+    const now = (a === "" ? map.at === null : a === map.at) && next.has(b);
+    return { ...p, how: walked ? "walked" : now ? "now" : can.has(a) ? "ahead" : "gone" };
   });
-  const ways = paths.filter((p) => p.how === "now" || p.how === "ahead").map((p) => [p.a, p.b] as const), can = reach([...next], ways);
+  const ways = map.paths.filter(([a]) => a === map.at || can.has(a));
   // The houses he marked, as far as he can still come to them, and the streets a drive through all of them takes.
   const marks = course.filter((id) => can.has(id)), plan = through(marks, [...next], ways);
   const mark = (id: string): void => { const now = marked(marks, id, ways); for (const m of new Set([...course, id])) if (course.includes(m) !== now.includes(m)) toggle(m); };
-  // An act begins with a way to each of its first doors, out of the night at the left.
-  const into = map.at !== null ? [] : [...next].map((b) => { const to = l.at(b), y = to.y + 7 * u, x = to.x - to.piece.w * to.s * 0.16; return { a: "", b, d: `M${-20} ${y}H${x}` }; });
   // What is pointed at, the ways there from where he stands, and all that can still be reached from it; nothing where no way leads there any more.
   const [over, points] = usePointed(), at = over !== null && can.has(over) ? over : null;
-  const there = at === null ? null : reach([at], ways.filter(([a, b]) => can.has(a) && can.has(b)).map(([a, b]) => [b, a] as const)), on = at === null || there === null ? null : new Set([...there, ...reach([at], ways)]), isOn = (p: { readonly a: string; readonly b: string }): boolean => on !== null && on.has(p.b) && (on.has(p.a) || (p.a === map.at && there!.has(p.b)));
+  const there = at === null ? null : reach([at], ways.filter(([a, b]) => can.has(a) && can.has(b)).map(([a, b]) => [b, a] as const)), on = at === null || there === null ? null : new Set([...there, ...reach([at], ways)]);
   const upOf = (s: MapStopFacts): boolean => (on === null ? s.id === map.at || next.has(s.id) : on.has(s.id) || s.id === map.at);
   // Nearer to us stands before what is further back; what can be gone to stands before all of it.
   const zOf = (y: number, up: boolean): number => (up ? 100 : 2) + Math.round((Math.max(0, y) / h) * 50);
   const nameOf = (id: string): string => { const s = byId.get(id)!; return (lived(s) ? night.at(id)?.name : undefined) ?? `the ${(map.kinds[s.kind] ?? s.kind).toLowerCase()}`; };
   const onlyOf = (s: MapStopFacts): string | null => { const to = map.paths.filter(([a]) => a === s.id).map(([, b]) => b); return s.been === undefined && to.length === 1 && byId.get(to[0]!)?.kind !== LAST_STOP ? nameOf(to[0]!) : null; };
   return (
-    <Page act={props.act} region="map" style={{ width: w, height: h, isolation: "isolate" }}>
+    <Page act={props.act} region="map" style={{ width: w, height: h, isolation: "isolate", "--name": props.phone ? "12px" : "var(--fs-md)" } as CSSProperties}>
       <style>{CSS}</style>
-      <img src={GROUND[l.area]} alt="" draggable={false} style={{ position: "absolute", left: 0, top: l.ground.top, width: w, height: l.ground.h, pointerEvents: "none" }} />
-      <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", mixBlendMode: "multiply", background: `linear-gradient(rgba(38, 74, 214, ${l.ground.night[0]}), rgba(38, 74, 214, ${l.ground.night[1]}))` }} />
-      {/* The runners' two lines through the snow: what he has driven is dark, what lies ahead is faint, and what he let go is hardly there. */}
-      <Sheet size={size}>
-        {paths.filter((p) => p.how !== "now").map((p) => (
-          <g key={`${p.a}>${p.b}`} data-path={`${p.a}>${p.b}`} fill="none" opacity={p.how === "gone" ? 0.2 : p.how === "walked" ? 1 : 0.85}>
-            <path d={p.d} stroke={p.how === "walked" ? "var(--k)" : "var(--track)"} strokeWidth={(p.how === "walked" ? 10 : 8.4) * u} /><path d={p.d} stroke="var(--track-bed)" strokeWidth={(p.how === "walked" ? 5.4 : 4.6) * u} />
-          </g>
-        ))}
-      </Sheet>
+      <Ground board={l} size={size} bar={bar} />
+      <Streets board={l} size={size} paths={paths} on={on} there={there} plan={plan} />
       <Snow size={size} n={Math.round((w * h) / 26000)} falls={props.moves} />
-      {l.things.map((t, i) => { const b = boxOf(t); return <span key={i} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, zIndex: zOf(t.y, false), pointerEvents: "none" }}><Shadow at={t} /><img src={t.piece.lit} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transform: t.flip ? "scaleX(-1)" : undefined }} /></span>; })}
-      {/* The ways he can take now lie over the roofs before them, and so do all that go by what is pointed at, while the rest of the night is dimmed. */}
-      {on !== null && <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 60, background: "var(--night-deep)", opacity: 0.66, pointerEvents: "none", animation: "i-veil 120ms linear" }} />}
-      <Sheet size={size} style={{ zIndex: 61 }}>
-        {[...into.filter((p) => on === null || there!.has(p.b)), ...paths.filter((p) => (on === null ? p.how === "now" : isOn(p)))].map((p) => { const to = on === null || there!.has(p.b); return <g key={`${p.a}>${p.b}`} data-path={`${p.a}>${p.b}`} fill="none"><path d={p.d} stroke="var(--k)" strokeWidth={(to ? 15 : 10) * u} /><path d={p.d} stroke="#fff" strokeWidth={(to ? 11 : 6) * u} />{to && <path d={p.d} stroke="var(--k)" strokeWidth={2.2 * u} strokeDasharray={`${9 * u} ${7 * u}`} />}</g>; })}
-        {[...into, ...paths].map((p) => { const w = `${p.a}>${p.b}`, sure = plan.sure.has(w) || (p.a === map.at && plan.sure.has(`>${p.b}`)); return (sure || plan.may.has(w) || (p.a === map.at && plan.may.has(`>${p.b}`))) && <path key={`plan ${w}`} data-plan={sure ? "sure" : "may"} d={p.d} fill="none" stroke="var(--coat)" strokeWidth={(sure ? 7 : 4) * u} strokeLinecap="round" strokeDasharray={sure ? undefined : `${1 * u} ${11 * u}`} />; })}
-      </Sheet>
-      <div {...points} style={{ display: "contents" }}>{map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lot = l.at(s.id); return <Stop key={s.id} stop={s} map={map} at={lot} z={zOf(lot.y, upOf(s))} actionKey={open[s.id]} place={placeOf(s.kind)} who={who} lit={litOf(s)} goes={props.still !== true && props.moves && who !== null && !litOf(s) && (s === his ? comes : s.row === hereRow && s.been === "passed")} planned={marks.includes(s.id)} plot={can.has(s.id) ? mark : null} only={onlyOf(s)} after={afterOf(s)} />; })}</div>
-      {/* The names lie over every roof: the row in front would cover them. */}
-      {map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lit = litOf(s), lot = l.at(s.id); return who !== null && (on === null ? lit || open[s.id] !== undefined : on.has(s.id)) && <span key={s.id} className="i-name" data-lit={lit ? "" : undefined} style={{ left: lot.x, top: lot.y + ((props.phone ? 3 : 7) + (s.id === map.at ? 24 : 0)) * u }}><span>{who.name}</span></span>; })}
-      {/* What the second press does, on the marked house he can go to now. */}
-      {marks.filter((id) => open[id] !== undefined).map((id) => { const b = boxOf(l.at(id)); return <span key={`in ${id}`} aria-hidden="true" className="i-name i-goes-in" style={{ left: b.x + b.w / 2, top: b.y + b.h * 0.34 }}><span>Go in</span></span>; })}
+      {l.things.map((t, i) => { const b = boxOf(t); return <span key={i} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, zIndex: zOf(t.y, false), pointerEvents: "none" }}><Shadow at={t} /><img src={t.piece.dark} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", filter: t.piece.kind === "low" ? "brightness(.63)" : undefined, opacity: t.piece.kind === "low" ? .78 : 1, transform: t.flip ? "scaleX(-1)" : undefined }} /></span>; })}
+      <div {...points} style={{ display: "contents" }}>{map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lot = l.at(s.id); return <Stop u={u} area={l.area} key={s.id} stop={s} map={map} at={lot} z={zOf(lot.y, upOf(s))} actionKey={open[s.id]} place={placeOf(s.kind)} who={who} lit={litOf(s)} goes={props.still !== true && props.moves && who !== null && !litOf(s) && (s === his ? comes : s.row === hereRow && s.been === "passed")} planned={marks.includes(s.id)} plot={can.has(s.id) ? mark : null} only={onlyOf(s)} after={afterOf(s)} />; })}</div>
+      {/* The name lies on the bank below the street. */}
+      {map.stops.map((s) => {
+        const who = lived(s) ? night.at(s.id) : null, lit = litOf(s), lot = l.at(s.id);
+        if (who === null || !(on === null ? lit || next.has(s.id) : on.has(s.id))) return null;
+        const top = lot.y + curb + (s.id === map.at ? 24 : 17) * u;
+        return <span key={s.id} className="i-name" data-lit={lit ? "" : undefined} style={{ left: lot.x, top }}><span>{who.name}</span></span>;
+      })}
       {/* In the last act he is in the house already: his shape is in its window. */}
       {props.act < 4 && <Follows {...kAt} z={his === undefined ? 169 : 59} high={high} night={night} />}
-      <SackNow n={night.sack} w={props.phone ? 62 : 118 * u} style={{ right: w * 0.03, top: props.phone ? 54 : 50, zIndex: 3 }} />
+      <SackNow n={night.sack} w={props.phone ? 62 : 118 * u} style={{ right: w * 0.03, top: bar + 6 * u, zIndex: 3 }} />
       <Piece x={slAt.x} y={slAt.y} s={sl} style={{ zIndex: 170 }}><Sleigh team={pulls} lamp={1} /></Piece>
       {map.at === null && (props.back ?? 0) > 0 && <span className="i-note" role="status" style={{ position: "absolute", left: props.phone ? 160 : 20, top: props.phone ? 58 : 46, zIndex: 172, padding: props.phone ? "2px 10px 3px" : "5px 14px 6px", fontFamily: "var(--font-body)", fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.25 }}>On the way here you got {props.back} minutes back.</span>}
       {props.children}
