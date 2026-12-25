@@ -98,11 +98,13 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
     const sign = el.querySelector<HTMLElement>("[data-region=rule-sign][data-apart]");
     // And right of the list of what the case pays, where that hangs under the band too.
     const list = [...el.querySelectorAll<HTMLElement>("[data-region=pays]")].filter((e) => e.offsetLeft < el.offsetWidth - 1);
-    const hangs = Math.max(0, ...[...(sign === null ? [] : [sign]), ...list].map((e) => e.getBoundingClientRect().right));
+    // And right of the Habits in play that stand there. Regression (a newcomer on Hard, 2026-12-25): Connections lay on "Some debtors are marked for the Hill".
+    const foot = el.getBoundingClientRect().bottom;
+    const inPlay = [...document.querySelectorAll<HTMLElement>("[data-habit-plaque]")].filter((e) => e.getBoundingClientRect().top < foot + SLIP.tall * larger * u);
+    const hangs = Math.max(0, ...[...(sign === null ? [] : [sign]), ...list, ...inPlay].map((e) => e.getBoundingClientRect().right));
     const right = keptFrom(room, [...document.querySelectorAll(".fight-kept, [data-region=corner]")].map((e) => e.getBoundingClientRect()));
     // Under the band itself lie its shadow and the tags of what its steps do, on the slip's blank head. Regression (a first player on a
     // phone, 2026-12-24): "Envelopes from Crown Hill" was read through a tag, and the wine's year had its upper edge under the file.
-    const foot = el.getBoundingClientRect().bottom;
     const head = Math.max(SHADE * u, ...(full > el.offsetHeight * fit ? [] : [...el.querySelectorAll(".enc-tab")].map((e) => e.getBoundingClientRect().bottom - foot + 2)));
     if (edge === null || Math.abs(edge.head - head) > 0.5 || Math.abs(edge.x - x) > 0.5 || Math.abs(edge.h - h) > 0.5 || Math.abs(edge.full - full) > 0.5 || edge.ruled !== ruled || Math.abs(edge.right - right) > 0.5 || Math.abs(edge.hangs - hangs) > 0.5) setEdge({ x, h, full, ruled, right, hangs, head });
   };
