@@ -1007,6 +1007,8 @@ export type LineView = {
   /** The next closing-in hit; `anyway`: a landing no longer keeps them off. */
   readonly closing: { readonly turns: number; readonly next: number; readonly anyway: boolean };
   readonly held: number;
+  /** The tricks that stayed from a landing and are why this is not the longest line of the run (`line/hand.ts` `stayedShort`). */
+  readonly stayed: number;
   readonly spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; readonly bonus: boolean; /** Bare floor: neither a bonus nor a trick. */ readonly bare: boolean; /** Whether its kinds count for anything here: its bonus stands, or she holds something that reads them. */ readonly counts: boolean; /** What of hers reads them (spots.ts `READS_KINDS`). */ readonly readBy: { readonly part: boolean; /** The card by its name, with its + where hers is fixed. */ readonly card: string | null }; readonly trick: SpotTrickView | null };
   /** The energy every turn of hers has over the game's own. */
   readonly energyOver: number;
