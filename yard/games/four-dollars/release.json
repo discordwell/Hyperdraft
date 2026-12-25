@@ -1,14 +1,14 @@
 {
- "commit": "1fe2f2d9a47ceff968b832c652181f94174d4c3c",
+ "commit": "e02af08e574fd457457267b971b24a36756221a1",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T10:56:21Z",
+ "moved": "2026-12-25T11:20:59Z",
  "news": {
-  "said": "On Regular they hit harder",
-  "at": "2026-12-25T10:56:21Z"
+  "said": "Two quick taps are one press",
+  "at": "2026-12-25T11:20:59Z"
  }
 }
