@@ -93,7 +93,7 @@ export type Thing = {
   card: Card | null;
   /** For a wreck: what its ship was about to do. */
   plan: readonly Act[];
-  /** `pays`: how many wrecks (or containers) it counts for at the end; `each` 1: every wreck in its bag; `dry` 1: a wound behind it does not bleed while it stands with no hand on it; `free` 1: held, it takes no place; `swift` 1: a hand can throw it the turn it took it. */
+  /** `pays`: how many wrecks (or containers) it counts for at the end; `each` 1: every wreck in its bag; `dry` 1: a wound behind it does not bleed while it stands with no hand on it; `free` 1: held, it takes no place; `crates`: how many containers of hers are in a bundle that is a wreck, each of which pays; `lay`: what was made one as the fight began, it first: the id of each, its number and the cubicle it had stood in; `swift` 1: a hand can throw it the turn it took it. */
   memo: Memo;
 };
 
@@ -233,6 +233,8 @@ export type State = {
   earned: readonly Use[];
   /** What a person remembers for this fight, by "person.key". */
   notes: Memo;
+  /** The ships she had beaten in this run as it began, by their kind. */
+  beaten?: readonly string[];
   /** What goes on into the next fight. */
   carry: Readonly<Record<string, Json>>;
   over: "won" | "lost" | null;
@@ -730,6 +732,8 @@ export interface C {
   part(id: string): Part;
   /** The number a thing was made with: a container's, its kind's for a wreck, their sum for a bundle; else what it has now. */
   own(x: SeenThing): number;
+  /** The largest ship she had beaten in this run as the fight began: the one whose wreck has the highest number, and of equal ones the one with the most hull. */
+  largest(): { readonly of: string; readonly wreck: number } | undefined;
   roll(k: number): number;
 
   // --- verbs: foes ---

@@ -5,8 +5,8 @@ import type { CardInDeck } from "../rules/types.ts";
 
 /** Whoever keeps the smallest wreck of every fight. */
 const KEEPS: readonly string[] = ["fatoumata"];
-/** With these, one ship can leave her two wrecks, so that one of them pays: it leaves two, a piece is torn off it, its wreck is cut in half, or a wreck of the last fight is still in a hand. */
-const TWO: { readonly people: readonly string[]; readonly parts: readonly string[] } = { people: ["wiebke"], parts: ["tinOpener", "fishSlice", "neverLetGo"] };
+/** With these, one ship can leave her two wrecks, so that one of them pays: it leaves two, a piece is torn off it, or its wreck is cut in half. */
+const TWO: { readonly people: readonly string[]; readonly parts: readonly string[] } = { people: ["wiebke"], parts: ["tinOpener", "fishSlice"] };
 /** With this one somebody aboard may not get what they ask. */
 const excuses = (c: CardInDeck): boolean => c.id === "lap" && (c.way === "metal" || c.both === true);
 

@@ -31,6 +31,8 @@ export type FightSetup = {
   readonly city: number;
   /** The numbers as her people, her arms and the difficulty bend them. */
   readonly rules: Rules;
+  /** The ships she has beaten in this run, by their kind, each once. */
+  readonly beaten?: readonly string[];
   /** On Hard some ships are otherwise (`FoeKind.hard`). Left out: Regular. */
   readonly difficulty?: Difficulty;
   /** Another fight comes at once as this one is won. */

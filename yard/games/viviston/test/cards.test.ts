@@ -2,6 +2,7 @@
 
 import { expect, test } from "vitest";
 import { PARTS } from "../content/cards.ts";
+import { tongue } from "../content/index.ts";
 import { NAMES, SIGNAL_NAMES } from "../content/names.ts";
 import { textOf } from "../fight/words.ts";
 import { PEOPLE } from "../story/people.ts";
@@ -9,7 +10,7 @@ import { LOOKS } from "../story/people-looks.ts";
 import { BOSSES, HARD, SHIPS } from "../story/ships.ts";
 import { BOSSES_TOLD, HARD_TOLD, SHIPS_TOLD } from "../story/ships-told.ts";
 import { SIGNALS } from "../story/signals.ts";
-import { entries } from "../wiki/pages.ts";
+import { entries, PART_IDS } from "../wiki/pages.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import * as WORDS from "../client/words.ts";
 
@@ -31,4 +32,9 @@ test.each([
 ])("nowhere stands %s", (_, out) => {
   expect(said.length).toBeGreaterThan(1000);
   expect(said.filter((x) => out.test(x))).toEqual([]);
+});
+
+// A way that begins with "Instead, while ..." had stood under the words it was to replace, and the card said two rules for one.
+test("a way that says something instead stands in the place of the part's own words, not under them", () => {
+  for (const id of PART_IDS) for (const way of ["own", "metal"] as const) expect(tongue.card(id, way).text, `${id} ${way}`).not.toMatch(/[.] Instead\b(?! of)/);
 });

@@ -3,7 +3,7 @@
 
 import { part } from "../../fight/types.ts";
 import type { Broken, C, Card, Hand, Hit, SeenFoe, SeenThing } from "../../fight/types.ts";
-import type { Json, Way } from "../../rules/types.ts";
+import type { Way } from "../../rules/types.ts";
 import { meets, passes } from "./blows.ts";
 
 /**
@@ -434,75 +434,38 @@ export const churchOrgan = part({
   metal: { name: "Iron Broadside", grip: 5, text: "So is every wreck in your bays, {twice:times} as large." },
 });
 
-/**
- * What Never Let Go has kept, as it lies between two fights: a hand by its part, with what that holds, or a thing with its
- * own number. `was`: the thing's id then, so that two hands on one thing have one again. `paid`: it paid as that fight ended.
- */
-type Kept = { readonly uid: string; readonly holds: readonly Kept[] } | { readonly kind: string; readonly of: string | null; readonly n: number; readonly bag: readonly string[]; readonly was: string; readonly paid: boolean };
-const keeps = (c: C, a: Hand, deep: boolean, pays: boolean): Kept[] =>
-  c.held(a).flatMap((id): Kept[] => {
-    const h = c.hand(id);
-    if (h) return h.uid === null ? [] : [{ uid: h.uid, holds: deep ? keeps(c, h, deep, pays) : [] }];
-    const x = c.thing(id);
-    if (!x || x.kind === "shell") return [];
-    if (x.card !== null) return x.card.uid === null ? [] : [{ uid: x.card.uid, holds: [] }];
-    // A wreck that is held from fight to fight would pay without end: having paid, it pays nothing the next time.
-    const paid = x.kind !== "crate" && x.memo["paid"] !== 1 && (pays || c.holders(id).some((b) => has(b, "neverLetGo", "metal")));
-    if (!paid && x.kind !== "crate") c.pays(x, 0);
-    return [{ kind: x.kind, of: x.of, n: c.own(x), bag: x.bag, was: id, paid }];
-  });
-/** Several that were made one, made one again: the ship it counts as comes first. With a wreck in it, its containers were never hers. */
-const bundled = (c: C, k: { readonly kind: string; readonly of: string | null; readonly n: number; readonly bag: readonly string[] }): SeenThing | undefined => {
-  const crate = (): SeenThing | [] => (k.kind === "wreck" ? c.crate() : (topCrate(c) ?? []));
-  const x = c.bundle([...k.bag].sort((p, q) => Number(q === k.of) - Number(p === k.of)).flatMap((of) => (of === "crate" ? crate() : c.wreck(of, 1))));
-  if (x) c.grow(x, k.n - x.n);
-  return x;
+/** What it begins a fight with: her own containers, one or one of each bay, the wreck of the largest ship she has beaten, or both; all of it as one. */
+const begins = (c: C, a: Hand, card: Card): void => {
+  const all = crates(c), top = topCrate(c), mine = has(card, "neverLetGo", "own") ? [...new Set(all.map((x) => x.home))].flatMap((bay) => all.findLast((x) => x.home === bay) ?? []) : top === undefined ? [] : [top];
+  const ship = has(card, "neverLetGo", "metal") ? c.largest() : undefined, wreck = ship && c.wreck(ship.of, ship.wreck);
+  // It lies in a cubicle first, and is taken out of that like all else that she has.
+  if (wreck) { c.pays(wreck, 0); c.stow(wreck); }
+  const them = wreck === undefined ? mine : has(card, "neverLetGo", "own") ? [wreck, ...mine] : [wreck], [first] = them;
+  if (first === undefined) return;
+  // It stands before a bay from the first turn, one container or five (asked for so, 2026-12-25).
+  c.give(a, first.id);
+  if (them.length === 1) return;
+  c.memo(first, "lay", them.map((x) => `${x.id},${x.n},${x.rack ?? ""}`).join(" "));
+  if (wreck) c.memo(wreck, "crates", mine.length);
+  c.bundle(them);
 };
-/** It is in this hand again. A container is one of those she still has. */
-const lays = (c: C, a: Hand, k: Kept): void => {
-  if ("uid" in k) {
-    const card = c.s.deck.find((b) => b.uid === k.uid);
-    const h = card && c.fetch(card);
-    if (!h) return;
-    // A Paperweight is a thing by now.
-    c.give(a, c.s.things.find((x) => x.card?.uid === k.uid)?.id ?? h.id);
-    for (const l of k.holds) lays(c, h, l);
-    return;
-  }
-  const there = c.s.things.find((y) => y.memo["was"] === k.was) ?? (k.bag.length > 0 ? bundled(c, k) : k.kind === "crate" ? topCrate(c) : undefined);
-  if (there) c.give(a, there.id);
-  const x = there
-    ?? (k.kind === "wreck" ? c.wreck(k.of ?? "", k.n, { in: a })
-      : k.kind === "plate" ? c.guard(null, k.n, { in: a })
-      : k.kind === "gun" ? c.gun(k.n, k.of, { in: a })
-      : k.kind === "scrap" ? c.scrap(k.n, { in: a })
-      : undefined);
-  if (!x) return;
-  c.memo(x, "was", k.was);
-  if (k.paid) c.memo(x, "paid", 1);
-};
+// Every word of these is asked for so, 2026-12-24.
 export const neverLetGo = part({
   id: "neverLetGo", name: "Locking Tendon", family: "grown", rarity: "rare", looks: "clamp", grip: 4, places: 1, n: {},
-  text: "Never tires on a container, wreck or missile. Keeps a container, hand or unpaid wreck into the next fight.",
-  job: "joins one fight to the next",
+  text: "Never tires on a container, wreck or missile. Begins each fight in your hands, holding one of your containers.",
+  job: "has something in it from the first turn",
   on: {
     tire: (c, a, _n, t) => (c.held(a).every((id) => c.thing(id)) ? Math.min(0, t) : t),
-    fightEnd: (c, a) => {
-      if (a.uid === null || isLast(c)) return;
-      const all = keeps(c, a, has(a, "neverLetGo", "own"), has(a, "neverLetGo", "metal"));
-      if (all.length > 0) c.carry(`neverLetGo:${a.uid}`, all as unknown as Json);
-    },
     fightStart: (c, card) => {
-      const key = `neverLetGo:${card.uid}`;
-      const all = c.s.carry[key] as unknown as readonly Kept[] | null | undefined;
-      if (!all) return;
-      c.carry(key, null);
+      // A run that was saved while it still kept what it held (until 2026-12-24).
+      if (c.s.carry[`neverLetGo:${card.uid}`] != null) c.carry(`neverLetGo:${card.uid}`, null);
       const a = c.fetch(card);
-      if (a) for (const k of all) lays(c, a, k);
+      if (a) begins(c, a, card);
     },
   },
-  own: { name: "Locked Chain", grip: 5, text: "That hand keeps what it holds, too, all down the chain." },
-  metal: { name: "Long Stowage", grip: 5, text: "A wreck kept so pays in the first fight, the third, the fifth." },
+  own: { name: "Lashed Stack", grip: 5, text: "It begins with a container from each of your bays, all as one." },
+  metal: { name: "Long Stowage", grip: 5, text: "Instead of a container it holds the wreck of the largest ship you have beaten. It does not pay." },
+  both: "Never tires on a container, wreck or missile. Begins each fight in your hands, holding a container from each of your bays and the wreck of the largest ship you have beaten, all as one. That wreck does not pay.",
 });
 
 const isPerson = (id: string): boolean => id[0] === "q";

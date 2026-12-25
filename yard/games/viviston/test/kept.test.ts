@@ -40,7 +40,7 @@ describe("on the map", () => {
     const card = (id: string, way: CardInDeck["way"] = null): Partial<RunState> => ({ deck: [...run.newRun({ seed: 3, difficulty: "hard" }).deck, { uid: "x1", id, level: way === null ? 0 : 1, way, from: "port" }] });
     expect(kept("usualChannels", [WITH])).toEqual({ by: WITH, all: false });
     expect(kept("seenAndNotHeard", [WITH, "wiebke"])).toEqual({ by: WITH, all: false });
-    for (const [id, way] of [["tinOpener", null], ["fishSlice", null], ["neverLetGo", null], ["lap", "metal"]] as const) expect(kept("seenAndNotHeard", [WITH], card(id, way)), id).toEqual({ by: WITH, all: false });
+    for (const [id, way] of [["tinOpener", null], ["fishSlice", null], ["lap", "metal"]] as const) expect(kept("seenAndNotHeard", [WITH], card(id, way)), id).toEqual({ by: WITH, all: false });
     expect(kept("seenAndNotHeard", [WITH], card("lap"))).toEqual({ by: WITH, all: true });
   });
 });
