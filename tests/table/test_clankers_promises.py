@@ -316,7 +316,7 @@ def test_who_did_most_of_the_damage_is_told_with_how_much():
     s = floor()
     C.hurt(s, 0, 30, "Containment Sergeant")
     did = most(("Smelter Frame", 25, stand(s, 0, "Smelter Frame")), ("Tinkerling", 15, stand(s, 0, "Tinkerling")), s=s)
-    assert did["name"] == "Smelter Frame", "it named a robot of the loser's own, which had hit the winner (24)"
+    assert did["name"] == "Smelter Frame", "it named a robot of the loser's own, which had hit the winner (22)"
 
 
 def test_what_a_workshop_loses_for_one_that_is_gone_says_for_which():

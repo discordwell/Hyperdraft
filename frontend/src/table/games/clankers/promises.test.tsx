@@ -238,7 +238,7 @@ it('the number beside a workshop is what the fight, or their whole turn, leaves 
   expect(foresee({ ...theirs, attack: null } as Clankers, { board: run, move: { kind: 'run' }, fate: () => null } as unknown as Preview).shop.foe).toBe(-3);
 });
 
-// Two Tinkerlings stood there with 4 and 5 and hit for 2 each: the Sprinkler takes the part off first (24).
+// Two Tinkerlings stood there with 4 and 5 and hit for 2 each: the Sprinkler takes the part off first (23).
 it('in an attack a robot shows what it will hit with, and a machine what the attack leaves in it', () => {
   const { power, water } = foresee(attacked('you', 'attacking', { attack: { water_after: { w: 0 } } }), null);
   expect([power.get('a'), water.get('w')]).toEqual([2, 0]);
