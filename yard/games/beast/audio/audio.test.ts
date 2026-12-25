@@ -191,8 +191,9 @@ describe("the cue table", () => {
     for (const s of ["tape.winds", "tape.halts"] as const) played.add(s);
     // These are the page's own (client/audio.ts `modelSound`).
     for (const s of ["card.over", "cage.rattle", "bars.shiver", "bars.rod", "price.counts", "bars.taken", "cell.sits", "lens.lands", "lens.knock", "fight.won"] as const) played.add(s);
-    // In SCP-3125's room what goes is heard as it goes, and the Doorman's line with it (client/beats.tsx).
-    for (const s of ["star.shuts", "spider.gone", "line.door", "thing.flees"] as const) played.add(s);
+    // In SCP-3125's room what goes is heard as it goes, and the Doorman's line with it; and so are its limbs' blow, how its second
+    // fight opens, and Ruth as she sits down at the computer (client/beats.tsx), and what the page hears of the room itself (gives-way.tsx).
+    for (const s of ["limb.gone", "limb.strikes", "field.shivers", "field.turns", "beast.mode", "ruth.sits", "screen.wakes", "place.gives", "screen.corner", "line.door", "thing.flees"] as const) played.add(s);
     // SCP-1471 as it comes nearer (client/audio.ts `stepHeard`).
     for (const s of ["follows.room", "follows.step", "follows.behind", "follows.message"] as const) played.add(s);
     // A card's own (client/beats.tsx `playBeats`, `hornOf`), and one that comes back to his hand.
@@ -317,7 +318,7 @@ describe("the mechanic's own sounds", () => {
     "what lands on him": ["floor.thud", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],
     "SCP-1471's fight": ["follows.room", "follows.step", "follows.behind", "follows.strikes", "follows.message", "card.play", "card.draw", "beast.honk", "fright.land", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
     "SCP-939's fight": ["hunts.listens", "hunts.leaps", "hunts.lands", "card.play", "card.draw", "beast.honk", "fright.land", "fright.panic", "thing.runs", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
-    "SCP-3125's room": ["star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
+    "SCP-3125's room": ["limb.comes", "limb.strikes", "limb.gone", "place.gives", "field.turns", "beast.mode", "ruth.comes", "ruth.sits", "screen.wakes", "fright.panic", "door.shut"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
     "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press", "vend.back"],
     "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "turn.stops", "day.chalk", "door.locked"],

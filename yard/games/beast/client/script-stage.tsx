@@ -102,8 +102,7 @@ export function scriptSpots(i: { readonly him: Stand; readonly her: Stand | null
   return {
     him: { x: mouth.x, y: Math.max(room.y + 6, mouth.y), w: phone ? 230 : 420 },
     her: ((right) => ({ right, bottom: head.y - (phone ? 6 : 12), w: phone ? 250 : 420, tail: Math.max(20, right - head.x) }))(Math.min(edge, head.x + (phone ? 70 : 130))),
-    // Its window stays off what she says, too, as she sits at it.
-    machine: windowAt({ w, typed, lid, room: { ...room, x: left, w: edge - left }, off: phone ? 6 : 18, clear: i.her === null || i.stands === true ? i.clear : [...i.clear, ((over) => ({ x: over - (phone ? 190 : 330), y: head.y - (phone ? 34 : 60), w: phone ? 190 : 330, h: phone ? 34 : 60 }))(Math.min(edge, head.x + (phone ? 70 : 130)))], bodies: i.bodies ?? [], was: i.was ?? null }),
+    machine: windowAt({ w, typed, lid, room: { ...room, x: left, w: edge - left }, off: phone ? 6 : 18, clear: i.clear, bodies: i.bodies ?? [], was: i.was ?? null }),
     lid,
     px,
     typed,

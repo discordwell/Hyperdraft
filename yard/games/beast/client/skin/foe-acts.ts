@@ -381,15 +381,15 @@ const poursAt: FoeAct = {
 };
 
 /**
- * A spider of SCP-3125's room jumps on him from where it stands, over the cage and whoever is in its way, hangs on him for
- * the blow and is thrown back where it came from. All that are loose crouch at once and leave together, and each lands on
+ * A limb of SCP-3125 is thrown out at him from where it stands, over the cage and whoever is in its way, its arm after it,
+ * has him in its hand for the blow and goes back where it came from. All that are loose are drawn back at once and leave together, and each lands on
  * him `POUNCE.next` after the one before (2026-12-24, asked for so: "they should all attack at once"; beats.tsx `pounces`).
  */
 export const POUNCES = "pounces";
 /** How long they crouch and fly before the first of them lands, beside what the stage gives a blow, how long after it each next one lands, and how far apart they are heard to set out, in ms at Normal. */
 export const POUNCE = { flies: 340, next: 200, apart: 70 } as const;
-/** How far short of his middle it lands and how high up him, how far over that its arc goes, in its own heights, and how much of its way across comes late. */
-const PREY = { short: 0.62, up: 0.72, arc: 0.85, steep: 2 } as const;
+/** How far short of his middle it stands as its hand is on him, how high up him, how far over that its arc goes, in its own heights, and how much of its way across comes late. */
+export const PREY = { short: 0.46, up: 0.72, arc: 0.85, steep: 2 } as const;
 const pouncesAt: FoeAct = {
   ms: 1000, aim: "him",
   at: (t, to) => {

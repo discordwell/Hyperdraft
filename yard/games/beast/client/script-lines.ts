@@ -94,7 +94,8 @@ export function timed(lines: readonly ScriptLine[], still = false): readonly Tim
     t = whole + (hand === "its" ? STANDS + TERMINAL.shuts : i === lines.length - 1 || placeOf(lines[i + 1]!) !== "machine" ? TERMINAL.sent : TERMINAL.enter);
   });
   // What was said stands until the talk is over: until the machine's window comes up, or the last of it is read.
-  return out.map((x, i) => ({ ...x, upto: (x.place === "machine" ? undefined : out.slice(i).find((y) => y.place === "machine")?.at) ?? t }));
+  // And the machine's window is back in it before anybody speaks again: a line of hers would stand behind it.
+  return out.map((x, i) => ({ ...x, upto: out.slice(i).find((y) => (y.place === "machine") !== (x.place === "machine"))?.at ?? t }));
 }
 
 /** How much of a line stands at `ms`: its letters, or null before it is said and once it is gone. */

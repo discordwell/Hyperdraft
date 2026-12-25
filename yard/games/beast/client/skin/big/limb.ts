@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Build, Kit } from '../kit.ts';
+import { PREY } from '../foe-acts.ts';
 import { trip } from '../foe-pose.ts';
 import { room } from '../fodder/coats.ts';
 import { OUT_OF_SIGHT, hangsFrom, thereNow } from '../whole-now.ts';
@@ -190,7 +191,7 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
     let_go = still || fresh ? holds_on : holds_on > .4 ? min(1, let_go + dt / .42) : max(0, let_go - dt / .5);
 
     // Thrown out at him with all its fingers open, it closes on him as it is there.
-    const there = mood.aim === null ? step(.55, .95, blow) : step(.84, .99, clamp(mood.across / min(-.01, mood.aim.across + .62)));
+    const there = mood.aim === null ? step(.55, .95, blow) : step(.84, .99, clamp(mood.across / min(-.01, mood.aim.across + PREY.short)));
 
     const calm = (1 - running) * (1 - fist) * (1 - above) * (1 - .8 * thin) * (1 - asleep);
     // It stands quite still, and then has moved: from place to place in a tenth of a second.
