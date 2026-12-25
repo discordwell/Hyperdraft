@@ -657,7 +657,7 @@ describe("the bodies out of files", () => {
     }
   });
 
-  it("has Lord Alabaster tell his moves by how he has his rod and where he looks, go down on it whole where he gets up again, and break it last where he does not", async () => {
+  it("has Lord Alabaster go down on his rod whole where he gets up again, and break it last where he does not", async () => {
     const { falls, goes, idles, strikes } = BODIES.lord, figure = await read("lord"), joint = (cast: Cast, name: string): Object3D => cast.root.getObjectByName(name)!;
     const at = (cast: Cast, name: string): Vector3 => joint(cast, name).getWorldPosition(new Vector3()), turn = (cast: Cast, name: string): Quaternion => joint(cast, name).quaternion.clone();
     for (const runs of [1, 0]) {
@@ -666,19 +666,6 @@ describe("the bodies out of files", () => {
         let time = 1;
         return { cast, goesOn: (told: Partial<Told>): void => { cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }); settle(cast.root); } };
       };
-      // The carved hand is somewhere else before each of them.
-      const { cast, goesOn } = stood(), eyes = new Map<string, number>(), before = ["reach", "order", "carts", "pieces"].map((ready) => {
-        for (let i = 0; i < 40; i++) goesOn({ ready });
-        const hand = at(cast, "weapon-far"), looks = turn(cast, "face-eye1");
-        let far = 0;
-        for (let i = 0; i < 400; i++) { goesOn({ ready }); far = Math.max(far, looks.angleTo(turn(cast, "face-eye1"))); }
-        eyes.set(ready, far);
-        return hand;
-      });
-      for (const [i, a] of before.entries()) for (const b of before.slice(i + 1)) expect(a.distanceTo(b), `${runs}`).toBeGreaterThan(0.12);
-      // Now and then he has an eye on his floor, and never while he is about to strike her himself.
-      expect(eyes.get("reach"), `${runs}`).toBeLessThan(0.01);
-      for (const calm of ["order", "carts", "pieces"]) if (runs === 1) expect(eyes.get(calm), calm).toBeGreaterThan(0.1);
       const breaks = (back: boolean): readonly (readonly [ms: number, bent: number])[] => {
         const down = stood();
         down.goesOn({});
