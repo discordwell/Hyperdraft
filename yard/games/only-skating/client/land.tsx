@@ -202,7 +202,7 @@ function doorOf(e: Pick<End, "door"> | null, then: EndNumbers | null | undefined
 }
 /**
  * What stands on the strip of what the landing does here: what it asks of her, the number the whole fight is about
- * (`SpotMark.most`), by the place's thing: his next blow, after this one; or that what it brings down comes when nobody is
+ * (`SpotMark.most`), by the place's thing: his next blow, after this one, or how many come in his place; or that what it brings down comes when nobody is
  * left for it.
  */
 type LandMarked = { readonly sign: string; readonly does: SpotMark["does"]; readonly n: string | undefined; readonly would: boolean; /** It is taken of her, as her health is. */ readonly asks: boolean; readonly most: boolean };
@@ -248,8 +248,8 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
   const tells = mark?.most === true, shown = mark !== undefined && (tells ? look.tells !== undefined : look.parts > 0 || all), parts = all ? [] : byWeight(props.parts.filter((p) => !isEnergy(p))).slice(0, Math.max(0, look.parts - Number(shown && !tells) - Number(door !== null))), stacked = tells && (look.stacked === true || (look.bare === true && ends)), told = tellsOf({ ...look, stacked });
   const energy = look.energy === true && !ends ? props.parts.find(isEnergy) : undefined, row = energy === undefined ? parts : [...parts, energy];
   const at = (p: SeenPart): number => props.parts.indexOf(p);
-  // The number a whole fight is about, where it is what this takes of her too: it stands on the strip once. How many stay in her hand is another number.
-  const twice = mark?.most === true && mark.does !== "stays" && typeof props.price.comes === "object" && "n" in props.price.comes && String(props.price.comes.n) === mark.n;
+  // The number a whole fight is about, where it is what this takes of her too: it stands on the strip once. How many stay in her hand is another number, and so is how many come.
+  const twice = mark?.most === true && mark.does !== "stays" && mark.does !== "comes" && typeof props.price.comes === "object" && "n" in props.price.comes && String(props.price.comes.n) === mark.n;
   // What it does that no number says: it wins the fight, or her turn goes on after it, or what is in him comes out.
   const [ink, gap] = z.lead, flag = props.wins && <span data-wins="" style={{ display: "inline-flex", alignItems: "center", alignSelf: "stretch", margin: `0 ${u(signed(look) ? FLAG_ALONE : gap - STRIP_GAP)} 0 ${u(-z.pad[0])}`, padding: `0 ${u(ink)}`, background: COSTS.ink, color: COSTS.bone }}><Glyph name="over" style={{ width: u(z.f), height: u(z.f) }} /></span>;
   const does = props.wins ? null : props.goesOn ? <span data-goes-on="" style={{ display: "inline-flex", margin: `0 ${u(gap - STRIP_GAP - 4)} 0 ${u(-4)}` }}><ThingHeld thing={{ picture: ART.part(part("double_set")), name: "", text: "" }} size={(small(look) ? 18 : 30) * (look.k ?? 1)} /></span> : props.brings ? <Glyph name={thingGlyph("receiver")} style={{ width: u(z.f * DOES), height: u(z.f * DOES), marginRight: u(gap - STRIP_GAP) }} /> : null;

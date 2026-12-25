@@ -294,7 +294,7 @@ const under = (es: EncSim, s: LineState, tips: boolean): EnemyUid[] => (tips ? e
 export function carryOrder(es: EncSim, s: LineState, at: EnemyUid): EnemyUid[] {
   const uids = inReach(es, s);
   const i = uids.indexOf(at);
-  return i < 0 ? [] : [at, ...[...uids.slice(i + 1), ...uids.slice(0, i)].filter((uid) => !spotRestSkips(es, s, uid as number))];
+  return i < 0 ? [] : [at, ...[...uids.slice(i + 1), ...uids.slice(0, i)].filter((uid) => !spotRestSkips(es, s, uid as number, at as number))];
 }
 
 /** What of a landing on a thing is over once all of it has gone over, on this one of them. */

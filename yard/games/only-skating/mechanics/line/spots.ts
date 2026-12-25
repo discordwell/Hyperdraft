@@ -118,6 +118,8 @@ export function swingsHere(es: EncSim, s: LineState, landing: Landing | null): S
 
 /** How whoever is next comes in, where the place has its own way, or null for as the room is cleared. */
 export const spotComes = (es: EncSim, s: LineState): string | null => here(es, s)?.row.comes ?? null;
+/** Whether what he then does goes by his place among them. */
+export const spotByPlace = (es: EncSim, s: LineState): boolean => here(es, s)?.row.byPlace === true;
 
 /** What each of those who step into the cleared room does besides, by the place's rule, or null where they do nothing but hit. */
 export function arrivesHere(es: EncSim, s: LineState, landing: Landing | null): SpotArrival | null {
@@ -379,10 +381,10 @@ export const spotOutSays = (es: EncSim, s: LineState, uid: number): string | nul
   const at = openAt(es, s);
   return at?.row.outSays?.(at, uid) ?? null;
 };
-/** Whether what is left of a landing here never goes on into him. */
-export const spotRestSkips = (es: EncSim, s: LineState, uid: number): boolean => {
+/** Whether what is left of a landing on `on` here never goes on into him. */
+export const spotRestSkips = (es: EncSim, s: LineState, uid: number, on: number): boolean => {
   const at = openAt(es, s);
-  return at?.row.restSkips?.(at, uid) === true;
+  return at?.row.restSkips?.(at, uid, on) === true;
 };
 /** Whether others stand before him, so that only a landing on them gets to him. */
 export const spotBehind = (es: EncSim, s: LineState, uid: number): boolean => {
@@ -521,7 +523,7 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
   const own = open ? row.now?.(at) : still === null ? undefined : { says: still, rule: still };
   return {
     key: now.key,
-    here: row.foes === true ? "foes" : row.place === true && row.does === undefined && row.good === undefined ? "place" : "trick",
+    here: row.foes === true ? "foes" : row.place === true && (row.does === undefined || row.byItself === true) && row.good === undefined ? "place" : "trick",
     state: now.state,
     n: now.n,
     on: [...now.on],
