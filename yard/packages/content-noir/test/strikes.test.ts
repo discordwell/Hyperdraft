@@ -48,84 +48,33 @@ const keyOf = (s: GameState, card: string): string => {
 const play = (s: GameState, ...cards: readonly string[]): GameState => cards.reduce((t, card) => press(t, keyOf(t, card)).state, s);
 const lost = (from: GameState, to: GameState): number => from.run.hp - to.run.hp;
 
-describe("The Last Rally on Hard", () => {
-  const HAND = ["jab", "rough_up", "roundhouse", "haymaker", "cheap_shot"];
-  const HEARD = HAND.slice(0, 3);
-
-  it("hits you for the card after the third once it is done, as the cards left in your hand say by then and not before", () => {
-    const three = play(begin("union_hall_the_last_rally", HAND), ...HEARD), four = play(three, "haymaker");
-    expect(priced(play(begin("union_hall_the_last_rally", HAND), ...HEARD.slice(0, 2))).size).toBe(0);
-    expect([...priced(three).keys()]).toEqual(["haymaker", "cheap_shot"]);
-    expect([lost(begin("union_hall_the_last_rally", HAND), three), lost(three, four)]).toEqual([0, priced(three).get("haymaker")]);
-    expect(lost(three, four)).toBeGreaterThan(0);
+describe("a room that hits you on Hard for a card you play", () => {
+  /** `hand`; what sets it off, and what of the hand it then asks for; and cards it never hears. */
+  type Asks = { readonly hand: readonly string[]; readonly after: readonly string[]; readonly then: readonly string[]; readonly not: readonly string[] };
+  const rooms: readonly (readonly [Room, Asks])[] = [
+    // The card after the third.
+    ["union_hall_the_last_rally", { hand: ["jab", "rough_up", "roundhouse", "haymaker", "cheap_shot"], after: ["jab", "rough_up", "roundhouse"], then: ["haymaker", "cheap_shot"], not: ["jab", "rough_up"] }],
+    // A card with a symbol you have played this turn; a wild is none.
+    ["bennys_envelope", { hand: ["jab", "rough_up", "snoop", "cheap_shot", "mop_the_floor", "peephole"], after: ["jab"], then: ["rough_up", "cheap_shot"], not: ["mop_the_floor", "peephole"] }],
+    // A card that costs nothing.
+    ["the_undertaker", { hand: ["two_fingers", "shot_of_rye", "jab", "snoop"], after: [], then: ["two_fingers", "shot_of_rye"], not: ["jab"] }],
+  ];
+  it.each(rooms)("%s: takes what the cards it asks for say by then, and nothing for a card you spend, for a favor, or on Regular", (room, { hand, after, then, not }) => {
+    const s = begin(room, hand), on = play(s, ...after), [asked] = then as [string];
+    expect([lost(s, on), [...priced(on).keys()], lost(s, play(s, ...not))]).toEqual([0, then, 0]);
+    expect([lost(on, play(on, asked)), priced(on).get(asked)! > 0]).toEqual([priced(on).get(asked), true]);
+    const uid = view(on).hand.find((h) => (h.card as string) === asked)!.uid, spent = press(on, view(on).legal.find((l) => l.action.t === "endTurn" && l.action.payload.includes(`${uid}`))!.key).state;
+    expect([lost(on, spent), lost(on, press(on, `play:${enc(on).rack![0]!.card}`).state)]).toEqual([0, 0]);
+    // It starts again with the turn, where it is something you did.
+    if (after.length > 0) expect(priced(spent).size).toBe(0);
+    const easy = begin(room, hand, "regular"), played = play(easy, ...after);
+    expect([priced(played).size, lost(easy, play(played, asked))]).toEqual([0, 0]);
   });
 
-  it("hears no card you spend and no favor, and starts again with the turn", () => {
-    const three = play(begin("union_hall_the_last_rally", HAND), ...HEARD);
-    const ask = (s: GameState): GameState => press(s, `play:${enc(s).rack![0]!.card}`).state;
-    expect(priced(ask(play(begin("union_hall_the_last_rally", HAND), ...HEARD.slice(0, 2)))).size).toBe(0);
-    expect(lost(three, ask(three))).toBe(0);
-    const spent = press(three, view(three).legal.find((l) => l.action.t === "endTurn" && l.action.payload.includes(","))!.key).state;
-    expect(lost(three, spent)).toBe(0);
-    expect(priced(spent).size).toBe(0);
-  });
-
-  it("asks nothing on Regular", () => {
-    const s = begin("union_hall_the_last_rally", HAND, "regular"), five = play(s, ...HAND);
-    expect([lost(s, five), priced(play(s, ...HEARD)).size]).toEqual([0, 0]);
-  });
-});
-
-describe("Benny's Envelope on Hard", () => {
-  const HAND = ["jab", "rough_up", "snoop", "cheap_shot", "mop_the_floor", "peephole"];
-  const at = (difficulty?: "regular"): GameState => begin("bennys_envelope", HAND, difficulty);
-
-  it("hits you for a card with a symbol you have played this turn, as that card says from then on", () => {
-    const boot = play(at(), "jab"), again = play(boot, "rough_up");
-    expect([priced(at()).size, [...priced(boot).keys()]]).toEqual([0, ["rough_up", "cheap_shot"]]);
-    expect([lost(at(), boot), lost(boot, again)]).toEqual([0, priced(boot).get("rough_up")]);
-    expect(lost(boot, again)).toBeGreaterThan(0);
-  });
-
-  it("takes no wild for one, nor a card you spend, and forgets them with the turn", () => {
-    const wild = play(at(), "mop_the_floor");
-    expect([priced(wild).size, lost(wild, play(wild, "peephole"))]).toEqual([0, 0]);
-    const snoop = view(at()).hand.find((h) => (h.card as string) === "snoop")!.uid;
-    const boot = play(at(), "jab");
-    const spent = press(boot, view(boot).legal.find((l) => l.action.t === "endTurn" && l.action.payload.includes(`${snoop}`))!.key).state;
-    expect([lost(boot, spent), priced(spent).size]).toEqual([0, 0]);
-  });
-
-  it("asks nothing on Regular", () => {
-    const s = at("regular"), two = play(s, "jab", "rough_up");
-    expect([lost(s, two), priced(play(s, "jab")).size]).toEqual([0, 0]);
-  });
-});
-
-describe("The Undertaker on Hard", () => {
-  const HAND = ["jab", "two_fingers", "shot_of_rye", "snoop"];
-  const at = (difficulty?: "regular"): GameState => begin("the_undertaker", HAND, difficulty);
-
-  it("hits you for a card that costs nothing, for one that costs nothing only now too, and for no other", () => {
-    expect([[...priced(at()).keys()], lost(at(), play(at(), "jab"))]).toEqual([["two_fingers", "shot_of_rye"], 0]);
-    // As it comes back when a step fills, or out of somebody's hands.
-    const free = at();
-    enc(free).piles.hand[0] = { ...enc(free).piles.hand[0]!, free: true };
-    for (const [s, card] of [[at(), "two_fingers"], [free, "jab"]] as const) {
-      expect(lost(s, play(s, card))).toBe(priced(s).get(card));
-      expect(lost(s, play(s, card))).toBeGreaterThan(0);
-    }
-  });
-
-  it("hits you for none you spend and for no favor", () => {
-    const s = at(), rye = view(s).hand.find((h) => (h.card as string) === "shot_of_rye")!.uid;
-    expect(lost(s, press(s, `play:${enc(s).rack![0]!.card}`).state)).toBe(0);
-    expect(lost(s, press(s, view(s).legal.find((l) => l.action.t === "endTurn" && l.action.payload.includes(`${rye}`))!.key).state)).toBe(0);
-  });
-
-  it("asks nothing on Regular", () => {
-    const s = at("regular");
-    expect([lost(s, play(s, "two_fingers")), priced(s).size]).toEqual([0, 0]);
+  it("the Undertaker: a card that is free only now, as it comes back when a step fills, costs nothing too", () => {
+    const s = begin("the_undertaker", ["jab", "snoop"]);
+    enc(s).piles.hand[0] = { ...enc(s).piles.hand[0]!, free: true };
+    expect([lost(s, play(s, "jab")), priced(s).get("jab")! > 0]).toEqual([priced(s).get("jab"), true]);
   });
 });
 
