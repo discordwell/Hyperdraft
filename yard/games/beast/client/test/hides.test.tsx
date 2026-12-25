@@ -29,6 +29,7 @@ import { cageNow } from "../fight.tsx";
 import client from "../index.tsx";
 import type { BeastState, CageTold, EndOffer, Model, PlayPreview, Shape } from "../shape.tsx";
 import { DROP, HERO, thingFigure } from "../shape.tsx";
+import { CAGE_BODY } from "../shares.ts";
 import { CHASE, FROM_INSIDE, actNamed, atHome, staying } from "../skin/acts.ts";
 import { HIM } from "../skin/body/man.ts";
 import { cageDrawn } from "../skin/cage-back.ts";
@@ -148,17 +149,21 @@ describe("while he hides", () => {
     expect(barsForHim({ ...inside, bars: 3 })).toBe(0);
   });
 
-  it("stands round him, its foot where it stood, no higher than the room and never past its left edge", () => {
-    const stage = { x: 0, y: 40, w: 1000, h: 500 }, cage = { x: 380, y: 400, w: 120, h: 80 };
-    const at = overHim(cage, { feet: { x: 200 }, height: 220 }, stage);
-    expect([at.x + at.w / 2, at.y + at.h, at.h > 220, at.w > 120]).toEqual([200, 480, true, true]);
-    expect(overHim(cage, { feet: { x: 60 }, height: 600 }, stage)).toMatchObject({ x: 2, y: 40, h: 440 });
+  // Regression (2026-12-25): his height on the page is that of his head, so his horns stood out over its roof; and the middle of it was laid
+  // on his feet with its open gate counted in, so his arm hung outside. How far his arms go to either side, in his heights, is as he stands on the page.
+  it.each([
+    ["desk", { x: 338, y: 416, w: 259, h: 202 }, { feet: { x: 187.2 }, height: 404 }, { left: 0.456, right: 0.312 }],
+    ["phone", { x: 171, y: 197, w: 135, h: 75 }, { feet: { x: 101 }, height: 150 }, { left: 0.457, right: 0.24 }],
+  ] as const)("stands round all of him, his horns and both arms, its foot where it stood, on a %s", (_, cage, him, arms) => {
+    const at = overHim(cage, him, { x: 0, y: 0, w: 1440, h: 620 });
+    expect(at.y + at.h).toBe(cage.y + cage.h);
+    expect(at.h).toBeGreaterThan(HIM.tall * him.height);
+    expect(at.x).toBeLessThanOrEqual(him.feet.x - arms.left * him.height);
+    expect(at.x + at.w * CAGE_BODY).toBeGreaterThanOrEqual(him.feet.x + arms.right * him.height);
   });
 
-  // Regression (2026-12-25): his height on the page is that of his head, and his horns stood out over the cage's roof.
-  it("goes up over his horns", () => {
-    const at = overHim({ x: 380, y: 400, w: 120, h: 80 }, { feet: { x: 200 }, height: 220 }, { x: 0, y: 40, w: 1000, h: 500 });
-    expect(at.h).toBeGreaterThan(HIM.tall * 220);
+  it("is no higher than the room and never past its left edge", () => {
+    expect(overHim({ x: 380, y: 400, w: 120, h: 80 }, { feet: { x: 60 }, height: 600 }, { x: 0, y: 40, w: 1000, h: 500 })).toMatchObject({ x: 2, y: 40, h: 440 });
   });
 });
 
