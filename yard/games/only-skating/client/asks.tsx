@@ -146,9 +146,11 @@ const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w 
 /** The price over his signs, where `pricesOver` has it. */
 export const overHis = ({ side, up }: Pick<Worn, "side" | "up">): CSSProperties => ({ position: "absolute", left: `calc(50% + ${side}px)`, bottom: `calc(100% + ${up}px)`, transform: "translateX(-50%)" });
 
-/** Over the iron, what each debt asks whose Bailiff is not on the stage, or has no room over him for it (`bare`), by its god's mark. */
+/** The debts whose Bailiff is not on the stage, or has no room over him for what they ask (`bare`). */
+export const owesBeside = (debt: FightMech["debt"], bare?: (bailiff: number) => boolean) => debt.owed.filter((d) => (d.stands === null || bare?.(d.stands) === true) && d.ways.length > 0);
+/** Over the iron, what each of those asks, by its god's mark. */
 export function Owes(props: { readonly debt: FightMech["debt"]; readonly then: Numbers["debts"] | null; readonly px: number; readonly bare?: (bailiff: number) => boolean; readonly at: CSSProperties }) {
-  const owed = props.debt.owed.filter((d) => (d.stands === null || props.bare?.(d.stands) === true) && d.ways.length > 0);
+  const owed = owesBeside(props.debt, props.bare);
   if (owed.length === 0) return null;
   return (
     <span data-counter="" data-goes="" style={{ position: "absolute", display: "flex", alignItems: "center", gap: 14, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)", zIndex: "var(--z-live)", ...props.at }}>

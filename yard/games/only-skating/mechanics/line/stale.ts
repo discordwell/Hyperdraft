@@ -67,12 +67,6 @@ export function playCounts(es: EncSim, s: LineState, uid: CardUid): number {
 }
 const NONE: NonNullable<LineState["done"]> = { line: {}, turn: {} };
 
-/** One card of hers has become another in the middle of her turn (the Stamp of Approval): the new one is as used as the old one was, or a deck that lands itself is made fresh as it goes. */
-export function staleTurnsInto(es: EncSim, s: LineState, from: CardUid, to: CardUid): void {
-  const was = s.done?.turn[keyOf(es, from)] ?? 0;
-  if (was > 0) s.done = { ...s.done!, turn: { ...s.done!.turn, [keyOf(es, to)]: Math.max(was, s.done!.turn[keyOf(es, to)] ?? 0) } };
-}
-
 /** Her line has landed. */
 export function staleLands(es: EncSim, s: LineState): void {
   if (s.done !== undefined && lineTuning(es.game).stale.fresh !== "fight") s.done = { ...s.done, line: {} };

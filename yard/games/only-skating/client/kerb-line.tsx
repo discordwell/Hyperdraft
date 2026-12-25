@@ -105,6 +105,8 @@ export type LineChip = {
   readonly asks?: { readonly of: "third" | "grip"; readonly has: number; readonly asks: number };
   /** What the line as it stands costs her of it, were it landed. */
   readonly loses?: { readonly glyph: GlyphName; readonly says: string };
+  /** The free card the Inspector turns it into as this turn ends. */
+  readonly turns?: string;
 };
 
 /** The card that would go on the line next: `open` while it is in her hand or on its way, so its place stands empty at the line's end. */
@@ -138,6 +140,7 @@ export function chipWords(t: LineChip): TipWords {
     ...(t.asks === undefined ? [] : [asksWords(t.asks)]),
     ...(t.framed === undefined ? [] : [`${t.framed} has it in a frame: it counts only if you land there.`]),
     ...(t.loses === undefined ? [] : [t.loses.says]),
+    ...(t.turns === undefined ? [] : [t.turns === t.name ? "As this turn ends the Inspector makes it free." : `As this turn ends the Inspector turns it into a free ${t.turns}.`]),
   ];
   return { title: t.name, line: line.join(" ") };
 }
@@ -271,6 +274,11 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number; 
       {t.loses !== undefined && (
         <span data-loses={t.loses.glyph} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: asText(13) }}>
           <Glyph name={t.loses.glyph} size={13} />
+        </span>
+      )}
+      {t.turns !== undefined && t.loses === undefined && (
+        <span data-turns={t.turns} style={{ position: "absolute", top: t.closes === undefined ? 0 : 19, right: CARD.w - room, display: "inline-flex", padding: "1px 2px", borderBottomLeftRadius: 3, background: "var(--paper)", color: "var(--ink)" }}>
+          <Glyph name="stamped" size={13} />
         </span>
       )}
     </span>
