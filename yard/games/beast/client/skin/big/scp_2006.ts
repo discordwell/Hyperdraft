@@ -89,11 +89,12 @@ const POSTURES = {
     arms: [[[-12, 44, 1], [-20, 44, 7], [-11.6, 50.4, 11.4], [.5, .8, .1], [.4, -.2, -.9], [.8, 1, .9]], [[11, 44, 1], [19.6, 44, 7], [10, 50.4, 11.4], [-.5, .8, .1], [-.4, -.2, -.9], [.8, 1, .9]]],
     legs: FEET, head: [-.4, 47, 2.4, .12, .26, .05], trunk: [[0, 17.4, -1], [0, 24, -.6], [0, 33, .4], [-.2, 41.4, .6], [-.4, 45.6, 1]], tail: TAIL, more: [0, .3, 0, 0],
   },
-  // In the cage it sits, its knees at its chin and its arms round them, and the sheet lies over all of that.
+  // In the cage it stands with its knees bent and its head down, for it is too tall for it: its horns are at the bar above and its claws round
+  // the ones before it. Regression (seen in a fight, 2026-12-25): it sat on the floor of it with its knees at its chin, a small plush ghost.
   sits: {
-    arms: [[[-11.6, 24, 3], [-18, 15, 9], [-11, 11, 18.6], [.9, -.3, .3], [.2, .1, -1], [.4, .5, .5]], [[11, 24, 3], [18, 15, 9], [10, 10, 18.8], [-.9, -.3, .3], [-.2, .1, -1], [.4, .5, .5]]],
-    legs: [[[-7.4, 7, 0], [-10, 21.6, 12], [-10.8, 4, 14], [-.3, 0, .95]], [[7.4, 7, 0], [9.4, 21.4, 12], [10.4, 4, 14], [.16, 0, .98]]],
-    head: [-1.4, 31.6, 5, -.14, .12, .07], trunk: [[0, 6.6, -4], [0, 11, -4], [0, 17, -2.6], [-.3, 23, -.6], [-.8, 28, 1.6]], tail: [[5, 6, -8], [13, 4.6, -10], [21, 4, -6], [26, 3.6, 2], [25, 3.4, 10], [19, 3, 16]], more: [0, 0, 0, 0],
+    arms: [[[-12.4, 41, 2], [-21, 33.4, 3], [-20.4, 41.6, 13], [.16, .95, .26], [.12, -.24, .96], [.9, 1.15, .9]], [[11.8, 41, 2], [21, 33, 3], [20.6, 40.4, 13], [-.16, .95, .26], [-.12, -.24, .96], [.9, 1.15, .9]]],
+    legs: [[[-8, 17.6, 0], [-16.6, 14.6, 7], [-14.6, 4, 0], [-.6, 0, .8]], [[8.4, 17.6, 0], [17, 14.6, 7], [14.4, 4, 0], [.4, 0, .9]]],
+    head: [-.9, 47, 5, -.1, .16, .06], trunk: [[0, 16.6, -2], [0, 21.4, -2], [0, 30, -2], [-.3, 38.6, -1.2], [-.7, 44.4, 1]], tail: [[5, 14, -8], [13, 9, -10], [21, 5.4, -6], [25, 3.8, 2], [24, 3.4, 9], [19, 3, 14]], more: [0, 0, 0, 0],
   },
   // Asleep where it sat down, its head fallen on its knees.
   nods: {
@@ -116,7 +117,7 @@ const PULLS = 1.15;
 
 // ---- its skin and its fur -----------------------------------------------------------------------------------------------
 
-const BLACK = lit(0x2a2524), BROWN = lit(0x443b37), GREY = lit(0x7a6f68), HIDE = lit(0x5b4d43), CREASE = lit(0x1e1713), UNDER = lit(0x120f10);
+const BLACK = lit(0x18191d), BROWN = lit(0x26262b), GREY = lit(0x5c6672), HIDE = lit(0x3f3731), CREASE = lit(0x14100e), UNDER = lit(0x0b0b0d);
 const wave = (x: number): number => .5 + .5 * sin(x);
 /** The skin under its fur, of the fur's own colour: where the sheet flies up there is little hair on it. */
 const furred: Skin = (s, r) => blend(UNDER, blend(BLACK, BROWN, wave(s * 40 + 9 * sin(r * 40))), .4);
@@ -132,7 +133,7 @@ const fur = (long: Grows['long'], more: Partial<Grows> = {}): Grows => ({
 
 const whole = coat(0xffffff, -.02, .02);
 /** One claw, its root at 0, along +y, bent to -z. Long and dark, paler at its edge. */
-const clawOf = (long: number, thick: number): THREE.BufferGeometry => horn([[0, -.5, .1], [0, long * .28, .12], [0, long * .62, -long * .12], [0, long * .88, -long * .36], [0, long * .94, -long * .56]], (t) => thick * sqrt(max(.002, 1 - t ** 1.5)), 9, 12, (t, r) => blend(blend(lit(0x4b4038), lit(0xa79c8b), smooth(.05, .5, t)), lit(0xe0d8c6), .6 * smooth(.6, 1, t) + .2 * max(0, sin(r * 2 * PI * 3))));
+const clawOf = (long: number, thick: number): THREE.BufferGeometry => horn([[0, -.5, .1], [0, long * .28, .12], [0, long * .62, -long * .12], [0, long * .88, -long * .36], [0, long * .94, -long * .56]], (t) => thick * sqrt(max(.002, 1 - t ** 1.5)), 9, 12, (t, r) => blend(blend(lit(0x241d17), lit(0x6b5638), smooth(.05, .5, t)), lit(0xb99f6e), .75 * smooth(.6, 1, t) + .16 * max(0, sin(r * 2 * PI * 3)) + .12 * max(0, sin(t * 60 + r * 9)) ** 4));
 
 
 // ---- what is under it ---------------------------------------------------------------------------------------------------
@@ -183,7 +184,7 @@ const ghost: Build = (kit) => {
   const fingers = [0, 1].map(() => FINGERS.map(() => pelt.limb(19, 10, still([0, 0, 0, 1, 1], [0, 6, 0, .8, .8]), hide(7))));
   const feet = [0, 1].map(() => pelt.limb(7, 14, still([0, 0, 0, 3.2, 3], [0, 0, 4, 3.6, 2.6], [0, 0, 7, 3, 1.8]), furred, fur((s, r) => (sin(r * 2 * PI) > -.5 ? 2.1 - 1.2 * s : 0), { comb: .8, tuft: 1.3 })));
   const toes = [0, 1].map(() => TOES.map(() => pelt.limb(10, 10, still([0, 0, 0, 1.4, 1.3], [0, 0, 4, 1.2, 1.1]), hide(5, .2))));
-  pelt.finish(up, { hangs: .55, swings: 2.4, still: .28, rim: .7 }, '2006', -.5);
+  pelt.finish(up, { hangs: .55, swings: 2.4, still: .28, rim: .72 }, '2006', -.5);
   const nails = new Bits(up, clawOf(3.7, .74), 16, pelt.mesh!.material as THREE.Material);
 
   // Its true head and shoulders, which it hides: a mane over a heavy skull, a snout of bare hide.
@@ -195,7 +196,7 @@ const ghost: Build = (kit) => {
   // A mane round its neck, and the short hair of its face.
   const ruff: readonly Bead[] = [[-.7, 42, -2, 10.4, 8.4], [-.7, 45.4, -1.6, 9.6, 7.6], [-.7, 48.4, -2, 8, 6.4]];
   const collar = mane.limb(8, 6, ruff, furred, fur((s) => 5 - 1.2 * s, { comb: -.8, dense: 7, tuft: 2.4 }), { bare: true }), own = mane.stiff(roots);
-  mane.finish(bared, { hangs: .5, swings: 2.4, still: .28, rim: .7 }, '2006 bare', -.5);
+  mane.finish(bared, { hangs: .5, swings: 2.4, still: .28, rim: .72 }, '2006 bare', -.5);
 
   // ---- the sheet
   const { folds, pins, holds: held, kept } = sheetOf(beads, HEAD_UP), { drape } = folds, cloth = joint(up), linenOf = linen(), sheetMesh = new THREE.Mesh(folds.geometry, linenOf.material);
@@ -342,7 +343,7 @@ const ghost: Build = (kit) => {
     if (time === 0 || Number.isNaN(dt)) {
       // Held still it lies as it was laid, or as it falls from there on what is under it now.
       drape.puts(kept);
-      if (at.boo < 1) { under_(off); if (off > .5) drape.goesTo(cape(flat, beads.trunk[4]!, 1), 1); else drape.goesTo((i) => [kept[i * 3]! + row[HEADS]! - HEAD[0], kept[i * 3 + 1]! + row[HEADS + 1]! - HEAD[1], kept[i * 3 + 2]! + 22 * (at.sits + at.nods) * smooth(6, 20, flat[i * 2 + 1]!)], 1); for (let k = 0; k < 70; k++) drape.steps(1 / 45, 6, 230, k < 50 ? .93 : .8, pins, held.at, held.solids, .3, NO_WIND, 0); }
+      if (at.boo < 1) { under_(off); if (off > .5) drape.goesTo(cape(flat, beads.trunk[4]!, 1), 1); else drape.goesTo((i) => [kept[i * 3]! + row[HEADS]! - HEAD[0], kept[i * 3 + 1]! + row[HEADS + 1]! - HEAD[1], kept[i * 3 + 2]! + (9 * at.sits + 22 * at.nods) * smooth(6, 20, flat[i * 2 + 1]!)], 1); for (let k = 0; k < 70; k++) drape.steps(1 / 45, 6, 230, k < 50 ? .93 : .8, pins, held.at, held.solids, .3, NO_WIND, 0); }
       laid = '';
     } else if (dt > 0) {
       under_(off);
@@ -353,7 +354,7 @@ const ghost: Build = (kit) => {
       // It stays behind, but no gust of a leap has it over its head: it streams out from its shoulders and no higher.
       const most = .75 * min(1, .8 / (hypot(...back) || 1));
       drape.stays(-back[0] * most, -back[1] * most * .6, -back[2] * most);
-      if (off < .02 && at.pulls === 0 && at.sits + at.nods < .5) {
+      if (off < .02 && at.pulls === 0 && at.nods < .5) {
         const roof = row[HEADS + 1]! - 4, p = drape.at;
         for (let i = 0; i < flat.length / 2; i++) { const far = abs(flat[i * 2 + 1]!) - 9, high = roof - .42 * far; if (far > 0 && p[i * 3 + 1]! > high) p[i * 3 + 1] = high; }
         if (at.boo > .5) drape.goesTo((i) => [kept[i * 3]! + row[HEADS]! - HEAD[0], kept[i * 3 + 1]!, kept[i * 3 + 2]!], .012);
@@ -398,19 +399,19 @@ const EYE = [3.5, .15, 4.1] as const;
 /** Its brow over them, the hollows they lie in, its cheekbones, and the folds across its snout. */
 const skullOf = (x: number, y: number, z: number): number => {
   const w = abs(x), eye = hypot((w - EYE[0]) / 1.05, y - EYE[1], (z - 5.2) / 1.3), fold = z > 6 && z < 12.4 && y > -2.6 ? .17 * max(0, sin(z * 3.4 + w * .9)) ** 2 * bump(y - .2, 1.9) : 0;
-  return -1.7 * bump(eye, 1.7) + 1.5 * bump(hypot((w - 3.4) / 1.7, (y - 2.9) / .9, (z - 4.4) / 1.9), 1) + .6 * bump(hypot((w - 5.4) / 1.3, (y + 2.2) / 1.2, (z - 4.6) / 2), 1) - fold * 1.6 + .35 * bump(hypot(w - 2.6, y + 4.4, z - 12), 1.8);
+  return -1.7 * bump(eye, 1.7) + 2.3 * bump(hypot((w - 3.4) / 1.9, (y - 2.5) / 1.0, (z - 4.8) / 1.9), 1) + .6 * bump(hypot((w - 5.4) / 1.3, (y + 2.2) / 1.2, (z - 4.6) / 2), 1) - fold * 1.6 + .35 * bump(hypot(w - 2.6, y + 4.4, z - 12), 1.8);
 };
 const FACE = lit(0x1d1817), WORN = lit(0x493c35), RAW = lit(0x4a2a28);
 
 /** Its true head: the horns, the eyes that look out of the two holes, and what only the leap shows: a long snout and a jaw that opens too far. */
 function face(kit: Kit, head: Piece, under: Piece) {
   const { joint } = kit;
-  const old = lit(0x3a302a), grown = lit(0x7a6b5b), pale = lit(0xa89a86);
+  const old = lit(0x15110f), grown = lit(0x352c25), pale = lit(0x75654d), chip = lit(0xa08a66);
   for (const side of sides) {
     const x = side;
     // Out, a little down, up and in again at the point; ringed where it has grown.
     const path: Three[] = [[x * 5.4, 2.6, -.4], [x * 8.6, 3, 0], [x * 12.2, 2.9, .6], [x * 15.4, 5.4, 1.3], [x * 16.6, 9, 1.9], [x * 15.5, 11.9, 2.4], [x * 13.3, 13.4, 2.7]];
-    head.shape(whole, horn(path, (t) => mix(3.05, .2, t ** 1.25) * (1 + .035 * sin(t * 86) * (1 - t)), 14, 64, (t, r) => blend(blend(blend(old, grown, smooth(.1, .5, t)), pale, .7 * smooth(.6, 1, t)), CREASE, .5 * max(0, sin(t * 86 + PI)) ** 2 * (1 - .7 * t) + .22 * max(0, sin(r * 2 * PI * 5 + t * 9)) ** 3)), 0, 0, 0);
+    head.shape(whole, horn(path, (t) => mix(3.05, .2, t ** 1.25) * (1 + .085 * sin(t * 74) * (1 - .75 * t) - .10 * max(0, sin(t * 19 + side)) ** 12), 16, 104, (t, r) => blend(blend(blend(blend(old, grown, smooth(.1, .5, t)), pale, .8 * smooth(.62, 1, t)), CREASE, .75 * max(0, sin(t * 74 + PI)) ** 2 * (1 - .6 * t) + .25 * max(0, sin(r * 2 * PI * 5 + t * 9)) ** 3), chip, .5 * smooth(.95, 1, sin(t * 19 + side) * (.80 + .20 * sin(r * 2 * PI * 2 + 7 * t))) + .35 * smooth(.96, 1, sin(t * 41 + r * 2 * PI + side * 2)))), 0, 0, 0);
   }
   const skull = joint(under), jaw = joint(under), eyes = joint(head), dull = coat(0xfffffd, -.35, .02, -.7), black = coat(0x0b0909, .25, 0, -.4), bone = coat(0xe6dcc4, -.05, .05, -.5);
   const paint = (x: number, y: number, z: number, deep: number): readonly [number, number, number] => blend(blend(blend(FACE, WORN, .6 * smooth(7, 12, z) * (.6 + .4 * sin(z * 5 + x * 3))), CREASE, clamp(-deep * 1.2)), RAW, .7 * smooth(-4.2, -5.2, y) * smooth(4, 7, z));
@@ -428,25 +429,28 @@ function face(kit: Kit, head: Piece, under: Piece) {
   const tooth = (on: Piece, x: number, y: number, z: number, long: number, thick: number, down: boolean, tilt: number): void => { on.shape(bone, horn([[0, down ? .7 : -.7, 0], [tilt * .3, (down ? -1 : 1) * long * .4, .25], [tilt, (down ? -1 : 1) * long, -.35]], (t) => thick * sqrt(max(.004, 1 - t ** 1.6)), 8, 8, (t) => blend(lit(0x6f5236), lit(0xf1e8d2), smooth(0, .5, t))), x, y, z); };
   // Along the edge of either jaw, each its own length, and two on either side that are longer than the lip.
   const edge = (line: readonly Section[], u: number, back: number): readonly [number, number] => { const t = 1 - back * abs(u) ** 1.35; return [Math.sign(u) * through(line, t, 3) * .82 * min(1, abs(u) * 2.6), through(line, t, 0) - .7]; };
-  for (let k = 0; k < 17; k++) { if (k === 8) continue; const u = (k / 16 - .5) * 2, [x, z] = edge(HEAD_LINE, u, .47), big = k === 4 || k === 12; tooth(skull, x, -4.7, min(12.9, z), big ? 3.6 : .7 + 1.2 * rnd(), big ? .72 : .38 + .1 * rnd(), true, u * .4 + .3 * (rnd() - .5)); }
+  for (let k = 0; k < 17; k++) { if (k > 6 && k < 10) continue; const u = (k / 16 - .5) * 2, [x, z] = edge(HEAD_LINE, u, .47), big = k === 4 || k === 12; tooth(skull, x, -4.7, min(12.9, z), big ? 3.6 : .7 + 1.2 * rnd(), big ? .72 : .38 + .1 * rnd(), true, u * .4 + .3 * (rnd() - .5)); }
   for (let k = 0; k < 15; k++) { if (k === 7) continue; const u = (k / 14 - .5) * 2, [x, z] = edge(JAW_LINE, u, .6), big = k === 3 || k === 11; tooth(jaw, x, .1, min(11.6, z), big ? 3.4 : .9 + 1.3 * rnd(), big ? .64 : .34 + .1 * rnd(), false, u * .3 + .3 * (rnd() - .5)); }
 
   // Two pale eyes with small pupils, wide awake, each in lids of dark flesh.
-  const flesh = coat(0x3f2925, .1, .01, -.7);
+  // (2026-12-25: they lay on the cloth like two buttons.) They lie deep in the torn holes, small, wet and amber, in lids of dark skin.
+  const flesh = coat(0x2b1d19, .18, .01, -.6);
   const pair = sides.map((side) => {
-    const eye = joint(eyes, side * EYE[0], EYE[1], EYE[2] + .5), ball = joint(eye), lidUp = joint(eye), lidLow = joint(eye), r = 1.42;
+    const eye = joint(eyes, side * EYE[0], EYE[1], EYE[2] - .1), ball = joint(eye), lidUp = joint(eye), lidLow = joint(eye), r = 1.42;
     ball.name = 'eye';
-    const g = new THREE.SphereGeometry(r, 28, 24).rotateX(PI / 2), p = g.getAttribute('position'), c = new Float32Array(p.count * 3), white = lit(0xb9b0a4), vein = lit(0x8c4a42), iris = lit(0x92a3a2), ring = lit(0x2c3a3e);
+    const g = new THREE.SphereGeometry(r, 28, 24).rotateX(PI / 2), p = g.getAttribute('position'), c = new Float32Array(p.count * 3), white = lit(0x6d5748), vein = lit(0x4a201a), iris = lit(0xc47a1c), ring = lit(0x2a1406);
     for (let i = 0; i < p.count; i++) {
       const far = Math.acos(clamp(p.getZ(i) / r, -1, 1)), a = Math.atan2(p.getY(i), p.getX(i)), ray = .5 + .5 * sin(a * 23) * sin(a * 9 + 1);
-      c.set(far < .6 ? blend(blend(iris, lit(0xdfe6de), .4 * ray * smooth(.1, .4, far)), ring, smooth(.46, .58, far)) : blend(white, vein, .75 * smooth(.75, 1.5, far) * (.6 + .4 * ray)).map((x) => x * (1 - .55 * smooth(.1, .95, p.getY(i) / r))), i * 3);
+      c.set(far < .66 ? blend(blend(iris, lit(0xf0b84a), .55 * ray * smooth(.1, .4, far)), ring, smooth(.44, .62, far)) : blend(white, vein, .75 * smooth(.75, 1.5, far) * (.6 + .4 * ray)).map((x) => x * (1 - .55 * smooth(.1, .95, p.getY(i) / r))), i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    ball.shape(coat(0xfffffe, .3, .08, -.6), g, 0, 0, 0);
-    ball.ball(coat(0x040405, .5, 0), 0, 0, r * .985, .36, .36, .14);
+    ball.shape(coat(0xfffffe, .55, .14, -.8), g, 0, 0, 0);
+    ball.ball(coat(0x040405, .5, 0), 0, 0, r * .985, .40, .40, .14);
     ball.ball(coat(0xfffefe, 0, .9), -.3, .36, r * .98, .17, .14, .1);
     for (const [lid, sign] of [[lidUp, 1], [lidLow, -1]] as const) lid.shape(flesh, new THREE.SphereGeometry(r * 1.12, 22, 10, 0, 2 * PI, 0, PI / 2).scale(1, sign, 1), 0, 0, 0);
-    eye.ball(coat(0x0b0807, -.6, 0), 0, 0, -1.1, 2.9, 2.5, 1.2);
+    eye.ball(coat(0x120b09, -.4, 0), 0, 0, -1.0, 3.1, 2.7, 1.3);
+    // The skin round it, in folds.
+    for (const [out, thick] of [[1.62, .30], [2.12, .26]] as const) eye.shape(flesh, new THREE.TorusGeometry(out, thick, 8, 26).scale(1.08, .9, 1), 0, -.05, .30 - (out - 1.6) * 1.1);
     return { eye, ball, lidUp, lidLow };
   });
   return {
@@ -454,11 +458,12 @@ function face(kit: Kit, head: Piece, under: Piece) {
     looks({ lids, wide, x, y, bare }: { lids: number; wide: number; x: number; y: number; bare: number }): void {
       for (const [k, { eye, ball, lidUp, lidLow }] of pair.entries()) {
         // Without the sheet they lie deep under its brow, their lids lower to the nose.
-        eye.scale.setScalar((1 + .12 * (wide - 1)) * mix(1, .84, bare));
-        lidUp.rotation.z = (k === 0 ? -1 : 1) * .34 * bare;
+        eye.scale.setScalar((1 + .16 * (wide - 1)) * mix(.88, .58, bare));
+        eye.position.z = EYE[2] - .1 + 1.25 * bare;
+        lidUp.rotation.z = (k === 0 ? -1 : 1) * mix(.10, .46, bare);
         ball.rotation.set(-y * .5, x * .6, 0);
-        lidUp.rotation.x = mix(mix(-.7, -.56, bare) - .3 * (wide - 1), .92, lids);
-        lidLow.rotation.x = mix(.72 + .3 * (wide - 1), .1, lids);
+        lidUp.rotation.x = mix(mix(-.34, -.22, bare) - .55 * (wide - 1), .92, lids);
+        lidLow.rotation.x = mix(.50 + .45 * (wide - 1), .1, lids);
       }
     },
     /** `open`: how far its jaw is; `bare`: how much of its face is out of the sheet: under it, it is drawn in, so that nothing of it stands through the cloth. */
