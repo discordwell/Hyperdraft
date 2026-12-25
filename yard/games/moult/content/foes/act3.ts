@@ -305,8 +305,9 @@ const SOON = 4;
 
 export const fights3: CaseDef[] = [
   // All three want hitting before she moults, and the Petitioner comes for whoever keeps thick Shell on meanwhile. From the first stop on: it is hardly met
-  // later, and there the three alone ended nobody and cost a good deck 3 (players, 2026-12-25).
-  late(fight(3, "a3_seam", "Three Gentlemen of the Seam", "normal", "seam_louse", "seam_louse", "seam_louse"), 1, { comes: ["petitioner"], after: 1 }),
+  // later, and there the three alone ended nobody and cost a good deck 3 (players, 2026-12-25). As turn 1 ended, the Petitioner ended 10 of 38 who go by
+  // habit; as turn 3 does, it still costs a good deck 15.
+  late(fight(3, "a3_seam", "Three Gentlemen of the Seam", "normal", "seam_louse", "seam_louse", "seam_louse"), 1, { comes: ["petitioner"], after: 3 }),
   // The runs want thick Shell, and thick Shell brings the Petitioner on to her arm. It comes from the second stop on: the two alone cost nobody anything
   // (2026-12-24, 36 of 41). The Barber-Surgeon who came until 2026-12-25 ended 9 of 17 who go by habit there.
   late(or(fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"), "courser", "courser"), 2, { comes: ["petitioner"], after: 1, strikes: true }),
