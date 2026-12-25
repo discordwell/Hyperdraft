@@ -4,14 +4,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
 import { on, ways } from './chart.mjs'
-import { fresh, road, VERSION } from './road.mjs'
+import { road, VERSION } from './road.mjs'
 import { bodyOf, hung } from '../grid/board/hangs.js'
 import { fleet } from '../grid/pieces/fleet.js'
 import { CARDS } from '../grid/shadow/cards.mjs'
 import { FOES } from '../grid/shadow/foes.mjs'
 import { dull } from '../grid/shadow/captain.mjs'
-import { shipIn } from '../grid/shadow/ships.mjs'
-import { PLACES, ACTS, CAPTAIN, END, FIGHT, HULL, JAM, QUIET, REFUSED, REGULAR, SIGNALS, START, TAKEN, TURNED, WRECK, YARD } from './table.mjs'
+import { ACTS, SIGNALS } from './table.mjs'
 
 const TOYS = ['shadow'], RUNS = 100, MOST = 9000
 const toys = await Promise.all(TOYS.map(async (id) => ({ id, rules: await import(`../grid/${id}/rules.mjs`), words: (await import(`../grid/${id}/words.mjs`)).WORDS })))

@@ -1,7 +1,7 @@
 // node --test grid/shadow/test.mjs, from play/. What a player can see of the rules: that what is told is what comes, and what her ships do.
 import { test } from '../../_bench/parts.mjs'
 import assert from 'node:assert/strict'
-import { D, RULES, W, breaks, canRing, cell, newFight, ring } from './core.mjs'
+import { D, RULES, W, breaks, canRing, cell, ring } from './core.mjs'
 import { swap, them } from './duel.mjs'
 import { rel, shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'

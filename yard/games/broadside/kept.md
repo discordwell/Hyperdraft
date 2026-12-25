@@ -35,7 +35,6 @@ Files under `play/`: `fight` is `grid/shadow/test.mjs`, `says`, `words`, `foes`,
 | The Rake | ends: "The Rake" (7) |
 | The Halves | ends: "The Halves" (7) |
 | The Other One, Free Fall | ends: "Free Fall" (5) |
-| 5.143, 24 December: "Little + next to the card title!" | road: "every id its ROAD names" |
 
 ### Bugs
 
