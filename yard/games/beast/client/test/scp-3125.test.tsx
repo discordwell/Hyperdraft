@@ -196,7 +196,7 @@ describe("inside SCP-3125's room", () => {
     const wide = (words: string, px: number) => widthOf(words, px, "loud", 0);
     for (const size of [{ w: 844, h: 390 }, { w: 667, h: 331 }, { w: 712, h: 300 }]) {
       const { l, spiders } = lastRow(size, 5);
-      for (const uid of spiders) for (const fright of [1, 99, 145, 250]) for (const nerve of [fright, 250]) for (const ghost of [null, fright + 5]) for (const more of [false, true]) {
+      for (const uid of spiders) for (const fright of [1, 99, 145, 385]) for (const nerve of [fright, 385]) for (const ghost of [null, fright + 5]) for (const more of [false, true]) {
         const { w } = l.lines.get(uid)!, x = { fright, nerve, push: 55 }, set = numbersSet(w, x, ghost, more);
         const has = w - 2 * 1.5 - set.side, what = `${size.w}: ${fright}/${nerve} to ${ghost} in ${w}`;
         expect(set.bare, what).toBe(ghost !== null);

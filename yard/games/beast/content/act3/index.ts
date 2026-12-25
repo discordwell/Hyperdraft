@@ -42,7 +42,7 @@ import type { ActThreeThingKey } from "./things.ts";
 import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, FIELD_TAKES, LIMB_NERVES, actThreeFirst, actThreeOpens, actThreeThingId } from "./things.ts";
 import { ACT_ONE_THINGS } from "../act1/things.ts";
 import * as actOne from "../act1/index.ts";
-import { FIELD_BLOCK } from "../../mechanics/cage/room-words.ts";
+import { ROOMS_BLOCK } from "../../mechanics/cage/room-words.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
 import { WAYS, wentPast } from "./ways.ts";
@@ -387,7 +387,7 @@ const lastFight = (id: CaseId, name: string, stands: ActThreeThingKey, gate: Gat
 /** The run's last two fights, which no plan deals: the first begins once he has said that he goes on, and the second as that one is won (core `CaseDef.leadsOn`). */
 export const SCP_3125_FIGHTS: readonly [CaseDef, CaseDef] = [
   lastFight(LAST.first, "SCP-3125", "scp_3125", { fight: "part", part: foeId("scp_3125") }, LAST.again),
-  lastFight(LAST.again, "SCP-3125 Again", "portal", { fight: "whole", nerves: LIMB_NERVES, terminal: foeId("terminal"), portal: foeId("portal"), limb: foeId("spider"), takes: FIELD_TAKES, block: FIELD_BLOCK, won: WON, kept: KEPT }),
+  lastFight(LAST.again, "SCP-3125 Again", "portal", { fight: "whole", nerves: LIMB_NERVES, terminal: foeId("terminal"), portal: foeId("portal"), limb: foeId("spider"), takes: FIELD_TAKES, block: ROOMS_BLOCK, won: WON, kept: KEPT }),
 ];
 
 export const ACT_THREE_CASES: readonly CaseDef[] = [...ACT_THREE_PIECES.map(caseOf), ...SCP_3125_FIGHTS];
