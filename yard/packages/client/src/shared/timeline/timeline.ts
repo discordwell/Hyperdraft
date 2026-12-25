@@ -472,6 +472,11 @@ export class Timeline {
     return this.running ? this.cues.slice(this.next) : [];
   }
 
+  /** Whether somebody loses health in what is played now, told or still to come. */
+  strikes(): boolean {
+    return this.busy() && this.cues.some(({ cue }) => cue.t === "event" && (cue.event.e === "hit" || (cue.event.e === "hp" && cue.event.delta < 0)));
+  }
+
   subscribe(fn: (d: Delivered) => void): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);

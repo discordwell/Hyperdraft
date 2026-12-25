@@ -23,7 +23,7 @@ import { bottom, triangleMeetsRect } from "../shared/layout/screens.ts";
 import type { EncounterModel } from "./model.ts";
 import type { Said } from "./said.ts";
 import { along } from "./Along.tsx";
-import { SILENCE, talk, turnsIn, waits } from "./said.ts";
+import { SILENCE, hushed, talk, turnsIn, waits } from "./said.ts";
 import { useHook } from "./hook.ts";
 import { CAST, ON_HIS_BACK_IN } from "../assets/cast.ts";
 import type { Snapshot } from "../shared/app/store.ts";
@@ -390,13 +390,13 @@ function useOpenTime(): { readonly now: () => number; readonly passes: boolean }
   return { now: () => (lost.since ?? performance.now()) - lost.ms, passes: !covered };
 }
 
-/** The line whose turn it is, of those said since your last action; none while `first`, somebody who speaks before them all, does. */
-function useTurns(said: readonly Said[], first: boolean): Said | null {
+/** The line whose turn it is, of those said since your last action; none while `first`, somebody who speaks before them all, does, and none while `hush`. */
+function useTurns(said: readonly Said[], first: boolean, hush: boolean): Said | null {
   const time = useOpenTime();
   const [now, setNow] = useState(time.now);
   const held = useRef(SILENCE);
   // Read as it is drawn, not in an effect: a line that goes with an action is gone in the same frame as what it did shows.
-  const t = (held.current = first ? waits(said) : talk(held.current, said, Math.max(now, time.now())));
+  const t = (held.current = first ? waits(said) : hush ? hushed(held.current, said, time.now()) : talk(held.current, said, Math.max(now, time.now())));
   const left = time.passes ? turnsIn(t, time.now()) : null;
   useEffect(() => {
     if (left === null) return undefined;
@@ -418,11 +418,16 @@ function shapesOf(e: HTMLElement, px: number, u: number, widths: readonly number
   return shapes;
 }
 
-/** Who has the picture for his line now: the run's hook before anybody, then whoever has spoken since your last action, one after another. */
+/**
+ * Who has the picture for his line now: the run's hook before anybody, then whoever has spoken since your last action, one after another.
+ * On a phone there is no room for a line beside a blow: while a deed with blows in it is played, nobody speaks. Regression
+ * (watch-blows3, 2026-12-25): the Mayor's line lay over his own man, who turned on him for 50.
+ */
 export type Speaks = { readonly hook: Said | null; readonly said: Said | null };
-export function useSpeaks(snap: Snapshot): Speaks {
+export function useSpeaks(snap: Snapshot, phone: boolean): Speaks {
+  const store = useStore();
   const hook = useHook();
-  const said = useTurns((snap.stage ?? stageOf(snap.obs))?.said ?? [], hook !== null);
+  const said = useTurns((snap.stage ?? stageOf(snap.obs))?.said ?? [], hook !== null, phone && store.timeline.strikes());
   return { hook, said };
 }
 

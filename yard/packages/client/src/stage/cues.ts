@@ -9,6 +9,7 @@ import type { Blow } from "../shared/timeline/blows.ts";
 import { weighs } from "../shared/timeline/blows.ts";
 import { SHIELD_FLIGHT, STAMP, homecomings } from "../shared/timeline/durations.ts";
 import type { Director, Who } from "./director.ts";
+import { STOPS } from "./stops.ts";
 
 export type StageCue = (dir: Director, t: number, dur: number) => void;
 
@@ -84,7 +85,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   unplaced: null,
   symbolsLost: null,
   held: null,
-  stepFilled: (e) => (e.optional || e.lost === true ? null : (dir, t) => dir.stamped(t + STAMP)),
+  stepFilled: (e) => (e.optional || e.lost === true ? null : (dir, t) => dir.stamped(t + STAMP, STOPS[e.step] === "aboard")),
   rewritten: null,
   meter: null,
   meterFull: null,

@@ -5,12 +5,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { legalActions } from "@yard/core";
+import { legalActions, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { edit, enc, start } from "../../../protocol/test/truth/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
+import { assets, phoneFrame, render } from "./helpers.ts";
 
 const storeOn = (state: GameState) => {
   const t = testStore();
@@ -26,10 +27,21 @@ const opening = Object.values(noir.content.cases).flatMap((c) => {
   return beat < 1 ? [] : [[c.id, beat] as const];
 });
 
+/** The fight, that many turns in. */
+function after(turns: number, id: string): GameState {
+  let state = edit(start(noir, { case: id, deck: ["sweet_talk", "sweet_talk", "sweet_talk", "case_file", "case_file", "duck", "jab"] }), (c) => { c.run.hp = c.run.maxHp = 999; });
+  for (let i = 0; i < turns; i++) {
+    const done = step(noir, state, legalActions(noir, state).find((l) => l.action.t === "endTurn")!.action);
+    if (!done.ok) throw new Error("the turn does not end");
+    state = done.state;
+  }
+  return state;
+}
+
 /** The hand that ends the beat before it, a symbol or two short of done. */
-function hand(id: string, beat: number): { readonly state: GameState; readonly key: string } {
+function hand(id: string, beat: number, turns = 0): { readonly state: GameState; readonly key: string } {
   for (let placed = 7; placed >= 0; placed--) {
-    const state = edit(start(noir, { case: id, deck: ["sweet_talk", "sweet_talk", "sweet_talk", "case_file", "case_file", "duck", "jab"] }), (c) => {
+    const state = edit(after(turns, id), (c) => {
       const beats = enc(c).progress.beats;
       beats.slice(0, beat).forEach((b, n) => b.steps.forEach((st, k) => Object.assign(st, n === beat - 1 && k === b.steps.length - 1 ? { placed } : { filled: true, placed: 7 })));
     });
@@ -68,5 +80,30 @@ describe("a painting that comes in the middle of a turn", () => {
     expect(seen.behind).toEqual(["beatOpened"]);
     expect(pressed.stood).toBeLessThan(40);
     expect(pressed.after).toEqual(seen.after);
+  });
+});
+
+// Regression (watch-blows3, 2026-12-25): on a phone the Mayor's line came up in the middle of the turn and lay over the man
+// who turned on him for 50, the best blow of that fight.
+describe("a line said in the middle of a turn, on a phone", () => {
+  it("waits until nobody is being hit any more, and is said then", async () => {
+    await assets();
+    // The mirror opens on a line of Ashworth's: in the first turn in which his house strikes as well.
+    const [id, beat] = opening.find(([id]) => id.startsWith("the_ashworth_house"))!;
+    const turns = [0, 1, 2, 3].map((n) => {
+      const { state, key } = hand(id, beat, n);
+      const t = storeOn(state);
+      t.store.press(key);
+      return t;
+    });
+    const t = turns.find((x) => x.store.timeline.pending().some(({ cue }) => cue.t === "event" && cue.event.e === "hit"))!;
+    const spoken: boolean[] = [];
+    while (t.store.timeline.busy()) {
+      spoken.push(render(t.store, phoneFrame()).includes("data-line"));
+      t.clock.advance(100);
+    }
+    expect(spoken.length).toBeGreaterThan(10);
+    expect(spoken).not.toContain(true);
+    expect(render(t.store, phoneFrame())).toContain("data-line");
   });
 });
