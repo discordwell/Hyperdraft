@@ -12,9 +12,9 @@ _WORD = "flying|trample|haste|vigilance|lifelink|deathtouch|menace|indestructibl
 _WORDS = rf"((?:(?:{_WORD})(?:, and |, | and )?)+)"
 _HAS = re.compile(rf"\b(?:gains?|have|has|with) {_WORDS}|\bgets? \S+ and (?:gains?|have|has) {_WORDS}")
 _SIZE = re.compile(r"\bgets? ([+−-]\d+)/([+−-]\d+)")
-_NEW = re.compile(r"\bcreates?\b[^.]*? (\d+)/(\d+) ")
+_NEW = re.compile(r"\b[Cc]reates?\b[^.]*? (\d+)/(\d+) ")
 _BECOMES = re.compile(r"\b(?:becomes a|base power and toughness) (\d+)/(\d+)")
-_MILL = re.compile(r"\bmills? (a|two|three|four)\b")
+_MILL = re.compile(r"\b[Mm]ills? (a|two|three|four)\b")
 _BLINK = re.compile(r"\bthen returns? (?:it|that card|those cards) to the battlefield")
 
 

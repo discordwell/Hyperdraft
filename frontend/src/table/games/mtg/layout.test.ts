@@ -1,6 +1,7 @@
 /** Magic's table at a desk and on a phone: everybody can be seen and told apart, and nobody moves without a reason. */
 import { expect, it } from 'vitest';
 import { covered, type Box } from '../../kit/clear';
+import { fit } from '../../magic/fit';
 import { goesOn, makesRoom, swept } from '../../magic/held';
 import type { MagicBoard } from '../../magic';
 import { abreast, amid, drawnUp, joins, layout, line, outside, rows, under, type Body, type Layout, type Spot } from './layout';
@@ -32,6 +33,16 @@ it.each(BOTH)('on %s twelve on a side are all seen, and their numbers stand apar
   }
   const size = (tag: number) => line(bodies(8, { tag, bare: 44 }), l.aside.you, 10, 0).k;
   if (l.phone) expect(size(94)).toBeCloseTo(size(10), 1); // however much is written under them
+});
+
+// 2026-12-23: of 21 cards in two graveyards, all in one row, five and more could not be reached.
+it.each([[484, 688, 132, 56], [350, 560, 92, 44]])('two full graveyards laid out in %i by %i are all in view, and none is smaller than a finger', (wide, high, most, least) => {
+  for (const groups of [[3, 2], [10, 11], [12, 14]]) {
+    const { card, across } = fit(groups, wide, high, { most, least, gap: 8, head: 27 });
+    expect(across * (card + 8) - 8).toBeLessThanOrEqual(wide);
+    expect(groups.reduce((sum, n) => sum + Math.ceil(n / across) * (card * 1.4 + 8) + 27, 0)).toBeLessThanOrEqual(high);
+    expect(card).toBeGreaterThanOrEqual(least);
+  }
 });
 
 // The promise (2026-12-24): nobody moves when one more comes. The critic, the same day: a dragon of 4/5 flew in half as large as the goblin of 1/1 it flew over.
