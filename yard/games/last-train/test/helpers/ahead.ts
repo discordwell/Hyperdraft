@@ -13,6 +13,7 @@ import type { AshState } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
 import { trainOf } from "../../players/record.ts";
 
+export { flat };
 export const encOf = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null);
 const ashOf = (s: GameState): AshState | null => (encOf(s)?.mech?.[ASH] ?? null) as unknown as AshState | null;
 
