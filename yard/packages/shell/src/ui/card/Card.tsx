@@ -825,12 +825,15 @@ type Worded = { readonly px: number; readonly first: number; readonly broken: bo
 /** How a face of words is drawn: its words as set, and its window's height. */
 type WordedFit = Omit<Worded, "tall"> & { readonly high: number; /** How many of its sentences are drawn: all, but on a small face (`CardProps.short`). */ readonly lines: number };
 
-/** Whether the words that go on from the first thing stand on its line whole. */
-function goesOn(text: HTMLElement): boolean {
+/**
+ * Whether the words that go on from the first thing stand on its line whole. Regression (measured, 2026-12-24): an explained word
+ * among them gives them a box for each part, and "Hit 12 or dig 4." broke in two where it took 120 px of 328.
+ */
+export function goesOn(text: HTMLElement): boolean {
   const on = text.querySelector("[data-card-on]"), first = text.querySelector(".card-first");
   if (on === null || first === null) return true;
-  const [line, more] = on.getClientRects(), from = first.getClientRects()[0];
-  return line === undefined || from === undefined || (more === undefined && line.left > from.left + 1);
+  const boxes = [...on.getClientRects()], from = first.getClientRects()[0];
+  return boxes[0] === undefined || from === undefined || (linesOf(boxes) === 1 && boxes[0].left > from.left + 1);
 }
 
 /**
@@ -1363,7 +1366,7 @@ function ShellCard(props: CardProps) {
             <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots, h) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
               {cost}
               <span className="display" style={{ flex: ownRow ? "1 1 100%" : 1, minWidth: 0, ...(ownRow && f.upgraded ? { paddingLeft: 3 } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
-                <span ref={nameRef} data-card-name="true" data-fit-name={nameStep.at} style={nameBox(nameStep)}>
+                <span ref={nameRef} data-card-name="true" data-fit-name={nameStep.at} style={{ ...nameBox(nameStep), ...(nameStep.over > 0 ? { marginBlock: -nameStep.over } : {}) }}>
                   <TitleWords title={title} step={nameStep} plus={nameStep.wrap ? pluses : ""} />
                 </span>
                 {pluses !== "" && !nameStep.wrap && (

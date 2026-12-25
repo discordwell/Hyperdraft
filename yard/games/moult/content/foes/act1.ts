@@ -70,64 +70,68 @@ export const beasts1: EnemyDef[] = [
   // ---- hard ----
   beast("antlion", "Ant-lion", {
     hp: 190, role: "elite",
-    moves: [move("sand", "Flings sand", "earth", strikes(12))],
-    put: [move("jaws", "Jaws", "hook", strikes(44))],
-    rules: [{ is: "pit", from: 1, deep: 3, more: 2, sand: 2, bite: 44 }],
+    moves: [move("sand", "Flings sand", "earth", strikes(10))],
+    put: [move("jaws", "Jaws", "hook", strikes(37))],
+    rules: [{ is: "pit", from: 1, deep: 3, more: 2, sand: 2, bite: 37 }],
   }),
   beast("slater", "The Slater", {
     hp: 180, role: "elite",
     moves: [
-      move("back", "Sheds the back half", "club", strikes(14), does("back", 0)), move("front", "Sheds the front half", "club", strikes(14), does("front", 0), does("feeds", 0)),
-      move("leans", "Leans on you", "club", strikes(14), plates(20)),
+      move("back", "Sheds the back half", "club", strikes(12), does("back", 0)), move("front", "Sheds the front half", "club", strikes(12), does("front", 0), does("feeds", 0)),
+      move("leans", "Leans on you", "club", strikes(12), plates(20)),
     ],
-    lunge: move("lunge", "Walks over you", "club", strikes(19)),
+    lunge: move("lunge", "Walks over you", "club", strikes(16)),
     rules: [{ is: "halves", wears: 20 }],
   }),
   beast("annis", "Annis Thrupp", {
     hp: 145, role: "elite",
     moves: [
-      move("wedge", "Wedge", "hatchet", strikes(7), cracks(2)), move("mallet", "Mallet", "club", strikes(26)),
-      move("pulls", "Pulls a plate off", null, does("strips", 10)), move("crusher", "Crusher", "club", strikes(13)),
+      move("wedge", "Wedge", "hatchet", strikes(6), cracks(2)), move("mallet", "Mallet", "club", strikes(22)),
+      move("pulls", "Pulls a plate off", null, does("strips", 10)), move("crusher", "Crusher", "club", strikes(11)),
     ],
     put: [
-      move("cutter", "Cutter", "knife", strikes(5, 3)), move("waits", "Waits for your Shell", null, grows(3)),
-      move("cutter2", "Cutter", "knife", strikes(6, 4)), move("kicks", "Kicks your legs away", "club", strikes(16), does("trips", 1)),
+      move("cutter", "Cutter", "knife", strikes(4, 3)), move("waits", "Waits for your Shell", null, grows(3)),
+      move("cutter2", "Cutter", "knife", strikes(5, 4)), move("kicks", "Kicks your legs away", "club", strikes(14), does("trips", 1)),
     ],
     rules: [{ is: "either", soft: { crusher: "cutter", wedge: "waits", mallet: "cutter2", pulls: "kicks" } }],
     grows: { crusher: 2, wedge: 2, mallet: 2, cutter: 1, cutter2: 1, kicks: 2 },
   }),
 
   // ---- bosses ----
+  // Their blows, and those of the three hard fights, were a fifth harder until 2026-12-25, on Regular as on Hard. The strongest player lost 4 of 56 health
+  // to a boss here and somebody new 46 of 52: 23 of 27 such meetings ended the run (players), and on Regular too 30 of 48 runs of theirs ended in the wood.
   beast("stag", "The Stag", {
     hp: 310, role: "boss",
     moves: [
-      move("shoulders", "Shoulders you", "club", strikes(14)), move("under", "Gets its horns under you", null, winds()),
-      move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(15, 2)),
+      move("shoulders", "Shoulders you", "club", strikes(12)), move("under", "Gets its horns under you", null, winds()),
+      move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(12, 2)),
     ],
     put: [move("tosses", "Throws your old shell at you", "hook", does("tosses"), strikes(0))],
-    lunge: move("lunge", "Hooks at you", "hook", strikes(18)),
-    rules: [{ is: "throws", casts: true }, { is: "strikesFirst", name: TURN, deed: "it has thrown you or your old shell", till: ["throws", "tosses"] }], grows: { shoulders: 5, lands: 3, lunge: 4 },
+    lunge: move("lunge", "Hooks at you", "hook", strikes(15)),
+    rules: [{ is: "throws", casts: true }, { is: "strikesFirst", name: TURN, deed: "it has thrown you or your old shell", till: ["throws", "tosses"] }], grows: { shoulders: 4, lands: 2, lunge: 3 },
   }),
   beast("wallfish", "The Wallfish", {
     hp: 285, role: "boss",
-    moves: [move("rasps", "Rasps", "bite", strikes(14)), move("draws", "Draws back the dart", null, winds()), move("dart", "Dart", "knife", strikes(31)), move("rolls", "Rolls over you", "club", strikes(18))],
-    put: [move("shut", "Shoots darts", "knife", strikes(8, 3)), move("out", "Comes out", null, does("out", 0))],
-    lunge: move("lunge", "Rears and drops", "club", strikes(20)),
-    rules: [{ is: "rasps", on: "rasps" }, { is: "lid", shell: 55, then: "rolls" }], grows: { rasps: 5, dart: 5, rolls: 5, lunge: 4 }, blind: ["shut", "out"],
+    moves: [move("rasps", "Rasps", "bite", strikes(11)), move("draws", "Draws back the dart", null, winds()), move("dart", "Dart", "knife", strikes(24)), move("rolls", "Rolls over you", "club", strikes(14))],
+    put: [move("shut", "Shoots darts", "knife", strikes(6, 3)), move("out", "Comes out", null, does("out", 0))],
+    lunge: move("lunge", "Rears and drops", "club", strikes(16)),
+    rules: [{ is: "rasps", on: "rasps" }, { is: "lid", shell: 55, then: "rolls" }], grows: { rasps: 4, dart: 4, rolls: 4, lunge: 3 }, blind: ["shut", "out"],
   }),
   beast("hornet", "The Hornet", {
     hp: 250, role: "boss",
-    moves: [move("bites", "Bites", "bite", strikes(5, 3)), move("circles", "Circles", null, winds()), move("sting", "Sting", "knife", strikes(21)), move("worries", "Bites", "bite", strikes(5, 4))],
-    put: [move("carries", "Carries you off", "reach", strikes(14), past(24))],
-    lunge: move("lunge", "Darts in", "bite", strikes(10, 2)),
-    rules: [{ is: "limbs", left: 10 }, { is: "strikesFirst", name: TURN, deed: "it has stung you or carried you off", till: ["sting", "carries"] }], grows: { bites: 1, sting: 4, worries: 1, lunge: 1 },
+    moves: [move("bites", "Bites", "bite", strikes(4, 3)), move("circles", "Circles", null, winds()), move("sting", "Sting", "knife", strikes(17)), move("worries", "Bites", "bite", strikes(4, 4))],
+    put: [move("carries", "Carries you off", "reach", strikes(10), past(18))],
+    lunge: move("lunge", "Darts in", "bite", strikes(8, 2)),
+    rules: [{ is: "limbs", left: 10 }, { is: "strikesFirst", name: TURN, deed: "it has stung you or carried you off", till: ["sting", "carries"] }], grows: { bites: 1, sting: 3, worries: 1, lunge: 1 },
   }),
   beast("dor", "The Dor", {
     hp: 360, role: "boss",
-    moves: [move("rolls", "Rolls the ball back", null, does("rolls")), move("butts", "Butts you, and rolls", "club", strikes(15), does("rolls"))],
-    put: [move("over", "Rolls the ball over you", "club", ball()), move("butts_over", "Butts you, and rolls the ball over you", "club", strikes(15), ball())],
+    moves: [move("rolls", "Rolls the ball back", null, does("rolls")), move("butts", "Butts you, and rolls", "club", strikes(12), does("rolls"))],
+    put: [move("over", "Rolls the ball over you", "club", ball()), move("butts_over", "Butts you, and rolls the ball over you", "club", strikes(12), ball())],
     order: { cycle: ["rolls", "butts", "butts"] },
-    rules: [{ is: "ball", far: 60, from: 30, back: 40, heavy: 30, more: 8, over: { rolls: "over", butts: "butts_over" } }], grows: { butts: 5, butts_over: 5 },
+    // It came 40 a turn, as much as a deck of the first act deals: whoever could not keep it off was dead by turn 5, and whoever could lost
+    // nothing. It ended 8 of 30 who plan a turn, and the other four bosses 1 to 7 of them (the newcomers' own decks, 2026-12-24); now 2.
+    rules: [{ is: "ball", far: 60, from: 30, back: 30, heavy: 30, more: 8, over: { rolls: "over", butts: "butts_over" } }], grows: { butts: 4, butts_over: 4 },
   }),
   beast("forty_legs", "Forty-legs", {
     hp: 300, role: "boss",
@@ -135,14 +139,14 @@ export const beasts1: EnemyDef[] = [
     moves: [move("runs", "Runs over you", "hook", strikes(1)), move("turns", "Turns and runs back", "hook", strikes(2)), move("sheds", "Sheds its skin", null, does("regrows", 3))],
     order: { cycle: ["runs", "turns", "sheds"] },
     lunge: move("lunge", "Runs at you", "hook", strikes(2)),
-    rules: [{ is: "pairs", n: 15, none: "sheds" }], grows: { runs: 1, lunge: 1 },
+    rules: [{ is: "pairs", n: 12, none: "sheds" }], grows: { runs: 1, lunge: 1 },
   }),
 ];
 
 /**
  * The Watchman and the Trap-jaw are the first two stops of every run and teach, so they open one way; so do the Pismires, who make one move.
  * On Hard five rooms open a run. Nobody comes in later here, as somebody does in Hasp and in the King: until 2026-12-24 ten of these had company from
- * the third or the seventh stop on, and of 48 runs of somebody who plans a turn and knows no foe yet the wood ended 42. Without it is 35.
+ * the third or the seventh stop on, and of 48 runs of somebody who plans a turn and knows no foe yet the wood ended 42. Without it it was 35, and with its bosses and hard fights softer 24.
  */
 export const fights1: CaseDef[] = [
   // The first two stops, and what a run may open on.

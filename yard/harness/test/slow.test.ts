@@ -2,15 +2,15 @@
 // site, and one visit by a real browser to a page that brings its picture late.
 
 import { randomBytes } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { connect } from "node:http2";
 import { join } from "node:path";
-import { brotliDecompressSync, crc32, deflateSync } from "node:zlib";
+import { brotliCompressSync, brotliDecompressSync, constants, crc32, deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { launch } from "../../packages/shell/gfx/browser.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 import { serveAsSite } from "../run/site-serve.ts";
-import { type Asked, type Got, type Seen, type Watched, adviceOf, nameOf, readVisit } from "../run/slow-read.ts";
+import { type Asked, type Got, type Seen, type Watched, adviceOf, madeOf, nameOf, readVisit } from "../run/slow-read.ts";
 import { type VisitOptions, visits, windowOf } from "../run/slow.ts";
 
 const seen = (at: number, over: Partial<Seen> = {}): Seen => ({ at, title: false, early: false, kind: "fight", over: null, waits: false, loading: false, canvas: false, covers: false, half: [], ...over });
@@ -44,6 +44,15 @@ describe("when the first page is whole", () => {
     expect(read([seen(3000, { canvas: true })], [ahead], { [ahead.url]: how({ low: "image" }) }).whole).toBe(2000);
     expect(read([seen(3000, { canvas: true })], [later], { [later.url]: how({ now: 4000 }) }).whole).toBe(2000);
     expect(read([seen(3000)], [ahead], { [ahead.url]: how({ now: 2900 }) }).whole).toBe(2000);
+  });
+
+  // Two games' lead, 2026-12-24: "nothing was seen half" was said of pictures a game draws itself, too.
+  it("names what the game's own code asked for and says nothing of, where that came after the page was taken for whole", () => {
+    const mark = got("mark.webp", 2900, 9000), ahead = got("next.webp", 2900, 9000), early = got("coin.webp", 2900, 2950), asked = { [mark.url]: how({ now: 2900 }), [ahead.url]: how({ low: "image" }), [early.url]: how({ now: 2900 }) };
+    const r = read([seen(3000)], [mark, ahead, early], asked);
+    expect(r).toMatchObject({ whole: 2000, half: null, unplaced: ["mark.webp"] });
+    expect(madeOf(r).slice(-2)).toEqual(["nothing was seen half, as far as can be told", expect.stringMatching(/^the game's own code asked for 1 picture that came after .*: mark\.webp\./)]);
+    expect(madeOf(read([seen(3000)])).at(-1)).toBe("nothing was seen half");
   });
 
   it("waits for a fight's models, which are asked for ahead of it with low priority", () => {
@@ -112,7 +121,7 @@ const site = (files: Readonly<Record<string, string | Buffer>>): string => {
 };
 
 it("serves a build as the site does: HTTP/2, text packed, assets kept, a page asked for anew, music in parts", async () => {
-  const script = "go();".repeat(500), server = await serveAsSite(0, site({ "index.html": "<p>hello", "assets/a.js": script, "assets/b.m4a": Buffer.from("0123456789") }));
+  const script = readFileSync(import.meta.filename, "utf8"), server = await serveAsSite(0, site({ "index.html": "<p>hello", "assets/a.js": script, "assets/b.m4a": Buffer.from("0123456789") }));
   const line = connect(new URL(server.url).origin, { rejectUnauthorized: false });
   const get = (path: string, head: Record<string, string> = {}) =>
     new Promise<{ readonly head: Record<string, unknown>; readonly body: Buffer }>((done, fail) => {
@@ -126,7 +135,9 @@ it("serves a build as the site does: HTTP/2, text packed, assets kept, a page as
     expect((await get("", { "if-none-match": String(page.head["etag"]) })).head).toMatchObject({ ":status": 304 });
     const a = await get("assets/a.js", { "accept-encoding": "gzip, br" });
     expect(a.head).toMatchObject({ "content-encoding": "br", "cache-control": "public, max-age=31536000, immutable" });
-    expect([a.body.length < 100, brotliDecompressSync(a.body).toString()]).toEqual([true, script]);
+    // As small as the site sends it, whose copies are packed at the hardest.
+    expect(a.body.length).toBeLessThan(brotliCompressSync(script, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }).length);
+    expect(brotliDecompressSync(a.body).toString()).toBe(script);
     const b = await get("assets/b.m4a", { range: "bytes=4-" });
     expect([b.head[":status"], b.head["content-range"], b.body.toString()]).toEqual([206, "bytes 4-9/10", "456789"]);
     expect((await get("../../etc/passwd")).head).toMatchObject({ ":status": 404 });

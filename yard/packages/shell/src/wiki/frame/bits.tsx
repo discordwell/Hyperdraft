@@ -9,7 +9,7 @@ import { bare, runs, wayAt, wayName } from "../../../../wiki/src/entries.ts";
 import { tokens } from "../../../../wiki/src/find.ts";
 import { ROOM } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
-import { addressOf, cap, entry, everywhere, lineOf, nameOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
+import { addressOf, cap, costs, entry, everywhere, lineOf, nameOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
 import { reading, useFrame, useReading } from "./state.ts";
 
 export const cls = (...names: readonly (string | false | null | undefined)[]): string => names.filter(Boolean).join(" ");
@@ -596,7 +596,7 @@ export function Row(props: { readonly to: string; /** The one of its ways that w
           {hidden === "met" ? "Something you have not met yet" : cap(props.apart === undefined ? nameOf(x.it) : x.it.name)}
           {hidden === null && props.apart !== undefined && <em className="wk-apart">{props.apart}</em>}
         </b>
-        <i>{hidden === null ? <Plain text={few(way === undefined ? lineOf(x) : bare(`${wayName(way)}: ${[way.asks, way.gives].filter((s) => s !== undefined).join(". ")}`))} /> : hidden === "met" ? "Press to see it." : `Still ahead, in Act ${x.it.waits?.act}. Press to see it.`}</i>
+        <i>{hidden === null ? <Plain text={few(way === undefined ? lineOf(x) : bare(`${wayName(way)}: ${[...(way.asks === undefined ? [] : [costs(way.asks).replace(/\.$/, "")]), cap(way.gives)].join(". ")}`))} /> : hidden === "met" ? "Press to see it." : `Still ahead, in Act ${x.it.waits?.act}. Press to see it.`}</i>
       </span>
     </To>
   );

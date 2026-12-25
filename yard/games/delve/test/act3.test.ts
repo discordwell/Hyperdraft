@@ -191,7 +191,8 @@ describe("act three's foes and fights", () => {
   it("every move that hits says how, no other does, and no move calls two at once (B5.13-summons)", () => {
     for (const e of ACT3_ENEMIES)
       for (const a of e.pattern.actions) {
-        expect(a.how !== undefined, `${e.name}: ${a.name}`).toBe(hits(a.effect));
+        // The King's house comes near with a foot down on Hard alone.
+        expect(a.how !== undefined, `${e.name}: ${a.name}`).toBe(hits(a.effect) || hits(a.hardEffect ?? a.effect));
         expect(calls(a.effect), `${e.name}: ${a.name}`).toBeLessThanOrEqual(1);
       }
   });
@@ -204,9 +205,10 @@ describe("act three's foes and fights", () => {
   });
 
   // As asked on 2026-12-22, for these two and for Shell and Eel only: a strong row felled the first and met the second alone.
-  it("a fight of more than one wave brings its second when the room is cleared, but for Stone Hounds by turn two and Miner, Hound and Mender by turn three, on Hard by turn two", () => {
+  it("a fight of more than one wave brings its second when the room is cleared, but for Stone Hounds by turn two and Miner, Hound and Mender by turn three, on Hard by turn two, and on Hard A Dry Fountain and The King's Gate by turn three", () => {
     const by: Readonly<Record<string, number>> = { "Stone Hounds": 2, "Miner, Hound and Mender": 3 };
-    for (const c of ACT3_CASES) for (const w of c.waves) expect([w.turn, w.hardTurn], c.name).toEqual([by[c.name] ?? null, c.name === "Miner, Hound and Mender" ? 2 : undefined]);
+    const hardBy: Readonly<Record<string, number>> = { "Miner, Hound and Mender": 2, "A Dry Fountain": 3, "The King's Gate": 3 };
+    for (const c of ACT3_CASES) for (const w of c.waves) expect([w.turn, w.hardTurn], c.name).toEqual([by[c.name] ?? null, hardBy[c.name]]);
   });
 
   it("the act has three cold opens, two middle fights of which a run meets one, a late fight no higher than the row before the bunk, four plain fights and two elites", () => {

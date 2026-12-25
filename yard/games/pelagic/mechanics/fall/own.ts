@@ -431,6 +431,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       if (s.flags[WOKE] !== undefined) return;
       (e as { maxHp: number }).maxHp += own.fat;
       healEnemy(es, e.uid, own.fat);
+      foeGrows(es, s, e.uid, own.harder);
       s.flags[FED] = (s.flags[FED] ?? 0) + own.fat;
       tell(es, s, FALL_EV.fattens, own.fat, { who: { e: e.uid }, cause: ruleCause("own") });
     },

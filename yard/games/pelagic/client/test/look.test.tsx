@@ -37,9 +37,9 @@ describe("marks", () => {
       expect(paths(glyph.svg).length, key).toBeGreaterThan(0);
       if (!MANA.includes(key)) expect(glyph.svg, key).toContain("currentColor");
     }
-    const distinct = Object.entries(glyphs).filter(([key]) => key !== "unread");
+    const distinct = Object.entries(glyphs).filter(([key]) => key !== "unread" && key !== "gold");
     expect(new Set(distinct.map(([, glyph]) => glyph.svg)).size).toBe(distinct.length);
-    expect(glyphs["unread"]).toEqual(glyphs["dark"]);
+    expect([glyphs["unread"], glyphs["gold"]]).toEqual([glyphs["dark"], glyphs["catch"]]);
     expect(glyphs["dark"]?.title).toBe("Dark");
     expect(glyphs["dark"]?.svg).not.toBe(glyphs["hidden"]?.svg);
     expect(glyphs["generic"]?.title).toBe("Any mana");

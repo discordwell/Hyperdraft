@@ -59,7 +59,7 @@ describe("one who is scratched", () => {
     /** How it bears itself after the last of these blows, moment by moment. */
     const borneBy = (kind: string, id: string, above: readonly boolean[]): readonly number[] => {
       const stumbles = new Stumbles();
-      above.forEach((from, i) => stumbles.hit(figure(kind, id), 4, 1500 * i, from));
+      above.forEach((from, i) => stumbles.hit(figure(kind, id), 4, 1500 * i, { above: from }));
       return [60, 100, 140, 180, 220, 260, 300].flatMap((ms) => {
         const { nose, sinks, trips, down } = stumbles.at(id, 1500 * (above.length - 1) + ms)!;
         return [nose, sinks, trips, down];

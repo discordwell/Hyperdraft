@@ -124,7 +124,7 @@ describe("the Shield-bearer covers half the course", () => {
     const second = asShown({ ...f, s: first.next, payload: "" });
     expect(second.hits.length, "Struck Lode strikes").toBeGreaterThan(0);
     expect(wall(second.next, f), "the wall heals 5, and the 11 of his Bash of 21 that comes from in front batters it (behindFrom 2)").toBe(73);
-    const felled = fight(row, { foes: [{ key: "bearer", hp: 5 }, { key: "tender2" }] });
+    const felled = fight(row, { foes: [{ key: "bearer", hp: 5 }, { key: "tender" }] });
     const turn = asShown(felled);
     expect(turn.hits.map(([foe]) => foe), "the Pick on him, then Struck Lode on the Mender").toEqual(felled.foes);
     expect(turn.signs.filter((x) => x.kind === "stops")).toEqual([]);
@@ -161,15 +161,18 @@ describe("the Shield-bearer covers half the course", () => {
   });
 
   it("36 dealt from the open left turns him to it", () => {
-    const first = fight([{ kind: "capstone", tier: 2 }, { kind: "drive", tier: 3 }, { kind: "pick", tier: 3 }, { kind: "wall", tier: 2 }, { kind: "brace", tier: 2 }]);
+    const first = fight([{ kind: "brace", tier: 2 }, { kind: "drive", tier: 4 }, { kind: "pick", tier: 3 }, { kind: "wall", tier: 2 }, { kind: "brace", tier: 2 }]);
     const turn = asShown(first);
     expect(turn.hits.reduce((n, [, amount]) => n + amount, 0)).toBe(36);
     expect(under(turn.next, first)).toEqual([1, 3]);
   });
 
   it("is gone the moment he falls: the rest of the row strikes", () => {
-    const f = fight(["pick", null, null, "pick"], { foes: [{ key: "bearer", hp: 5 }, { key: "tender2" }] });
+    const f = fight(["pick", null, null, "pick"], { foes: [{ key: "bearer", hp: 5 }, { key: "tender" }] });
     expect(asShown(f).hits.map(([foe]) => foe)).toEqual(f.foes);
+    // On Hard his own Mender has him up at once (foe-tender.test.ts), without it: what lies under it still strikes, and he is who it meets.
+    const up = fight(["pick", null, null, "pick"], { foes: [{ key: "bearer", hp: 5 }, { key: "tender2" }] }), turn = asShown(up);
+    expect([turn.hits.map(([foe]) => foe), turn.signs.filter((x) => x.kind === "stops")]).toEqual([[up.foes[0], up.foes[0]], []]);
   });
 
   it("a Bounce Back under it hits nobody back", () => {
