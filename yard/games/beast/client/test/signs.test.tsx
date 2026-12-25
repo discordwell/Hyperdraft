@@ -5,7 +5,7 @@
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { cloneState, createLog, dealsOf, type EnemyDef, enemyDef, type EnemyView, gameForRun, type GameState, type LegalAction, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState, createLog, dealsOf, type EnemyDef, enemyDef, type EnemyView, gameForRun, type GameState, type LegalAction, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { shareAlike } from "../../../../packages/protocol/src/credits.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { creditsMarkup } from "../../../../packages/shell/node/credits-page.tsx";
@@ -462,7 +462,7 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
   },
   // Regression (2026-12-22): he was not told that the room was not over with the ones who stood there.
   "who comes next, and the turn before what he hits for": () => {
-    const at = (key: string, difficulty: "regular" | "hard") => asFight(encounterState(game, { caseId: fightId(key), difficulty, soured: false, deck: deckOf(...Array<KindKey>(10).fill("duck")), relics: [], flags: [], hp: 70 }, 1));
+    const at = (key: string, difficulty: "regular" | "hard") => asFight(encounterState(game, { caseId: caseId(`beast_${key}`), difficulty, soured: false, deck: deckOf(...Array<KindKey>(10).fill("duck")), relics: [], flags: [], hp: 70 }, 1));
     const next = (f: FoeFight) => { const { screen } = observe(f.game, f.s); return screen.view === "encounter" ? (screen.ifCleared as unknown as { readonly comes: readonly { readonly name: string }[] }).comes.map((c) => `Next: ${c.name}`) : []; };
     const f = at("catcher", "regular"), g = at("a3_dogs", "hard"), soon = press(g).after;
     return [[f, null, { "data-tip^Next: ": next(f), "data-coming-hit": [] }], [g, null, { "data-tip^Next: ": next(g), "data-coming-hit": [] }], [soon, null, { "data-tip^Next: ": next(soon), "data-coming-hit": [thingFigure(comingOf(storeAt(soon.s).getSnapshot().model as Model)[0]!.uid)] }], [at("moths", "regular"), null, { "data-tip^Next: ": [] }]];
@@ -532,7 +532,7 @@ const ON_A_DESK: typeof RULES = {
     return [[f, null, { "data-typed": [], "data-typed-on": [] }], [f, 0, { "data-typed": [will(again)], "data-typed-on": f.things.map(will) }], [g, null, { "data-typed-on": f.things.map(will), "data-typed-n": [will(again)] }]];
   },
   "the card he would have twice, by the Copy": () => {
-    const f = asFight(encounterState(game, { caseId: fightId("a2_copies"), difficulty: "regular", soured: false, deck: deckOf("surprise", "put_up_bars", "duck", "hello", "surprise"), relics: [], flags: [], hp: 70 }, 1)), i = f.hand.findIndex((uid) => f.s.run.deck[uid]!.card === kindId("duck"));
+    const f = asFight(encounterState(game, { caseId: caseId("beast_a2_copies"), difficulty: "regular", soured: false, deck: deckOf("surprise", "put_up_bars", "duck", "hello", "surprise"), relics: [], flags: [], hp: 70 }, 1)), i = f.hand.findIndex((uid) => f.s.run.deck[uid]!.card === kindId("duck"));
     return [[f, null, { "data-twice": [] }], [f, i, { "data-twice": [f.hand[i]!] }], [playIn(f, i), null, { "data-twice": [f.hand[i]!] }]];
   },
   // As asked, 2026-12-24.
