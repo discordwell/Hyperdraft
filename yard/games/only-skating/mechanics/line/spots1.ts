@@ -443,7 +443,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     pays: [],
     does: ({ es }, end) => {
       const him = end.t === "land" && kindOf(es, "knight").includes(end.foe) && end.landing.deals <= TAP ? leftOf(es, "attendant", end)[0] : undefined;
-      return him === undefined ? null : { n: 1, foe: him, says: "The statue falls on the Attendant." };
+      return him === undefined ? null : { n: 1, foe: him, goes: [him], says: "The statue falls on the Attendant." };
     },
     did: ({ es }, _, did) => {
       goes(es, did.foe!);

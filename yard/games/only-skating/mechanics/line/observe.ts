@@ -36,7 +36,7 @@ import { FOE_EV } from "./foes.ts";
 import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitHits, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
 import { counted, foursOf, landingOf, landingUntold, isVelvet, standsAt, timesNow, timesWas } from "./landing.ts";
-import { atHer, heldUp, velvetOf } from "./park.ts";
+import { atHer, velvetOf } from "./park.ts";
 import { asItEnds, asItRides, hatCoin, heldTo, landRefusal, landable, landsFree, landsOnThing, notched, rideRefusal, skateFor, thingInReach, unreached } from "./payload.ts";
 import { comesToMuch, takesBlock } from "./arrives.ts";
 import { READS_KINDS, arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, payWords, rowOf, spotComes, spotAsksAfter, spotBeside, spotByPlace, spotHears, spotHearsLandings, spotRises, spotShows, spotSigns, spotView, stepIn, swingsHere, would } from "./spots.ts";
@@ -210,9 +210,9 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (besides !== "") words.push(besides);
   if (landing.trick !== undefined) words.push(landing.trick.says);
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
-  // With Velvet held up only what reaches her puts anything down: a landing on her, or what one on another leaves for her. One that deals nothing reaches nobody.
-  const held = heldUp(es), brings = held !== null && landing.keeps !== undefined, onHer = brings && held.uid === target?.uid;
-  if (brings) words.push(`What's in ${onHer ? "her" : named(es, held.uid)} comes out.`);
+  // The Receiver comes out by a landing on her, by what one on another leaves for her, or by what her cards and parts do as it lands: the copy knows.
+  const her = velvetOf(es), brings = her !== null && run().heard.some((h) => h.ev === LINE_EV.receiver && h.at === "end"), onHer = brings && her.uid === target?.uid;
+  if (brings) words.push(`What's in ${onHer ? "her" : named(es, her.uid)} comes out.`);
   if (!onHer && target !== undefined && !landing.fells.includes(foe) && !go.has(foe)) words.push(...stillStands(es, s, target, landing, landing.endsFight ? null : (run().stands.get(foe) ?? null)));
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s), fixes = fixesOf(es, s, run);

@@ -363,9 +363,10 @@ the count.
 | --- | --- | --- | --- |
 | The strongest | 8 (of 39) | 20 to 30 | 0, 9, 7, 15 |
 | With a person's habits | 7 | 10 to 20 | 2, 8, 15, 8 |
+| A first run by somebody who knows such games | 5 | 2 to 8 | 1, 17, 11, 6 |
 
-Both stand where they were wanted, so no number is turned. The Last Park ended 15 of the 23 strong runs that reached it and 8 of the 15 others. Of twenty starts played by habit before the round as well, 11 were won then and 5 now. By habit a plain fight takes 3, 9 and 13 health in Acts 1, 2 and 3, a hard one 12, 5 and 10, a boss 7, 10 and 22, and a run comes into Act 3 with 55 of 68 where it was 64 of 67.
+The two who know the game stand where they were wanted. First runs are a little kinder than that, and forty of them say no more than 6 to 26 of 100. So no number is turned. The Last Park ended 15 of the 23 strong runs that reached it and 8 of the 15 others. Of twenty starts played by habit before the round as well, 11 were won then and 5 now. By habit a plain fight takes 3, 9 and 13 health in Acts 1, 2 and 3, a hard one 12, 5 and 10, a boss 7, 10 and 22, and a run comes into Act 3 with 55 of 68 where it was 64 of 67.
 
 The Receiver's price is a choice: asked 37 times with more than one to choose from, the player with habits took the first of the list 15 times, and then tricks 4 times, the fixed one 3, the hit 3, the share 3.
 
-First runs by a player who knows such games are still being counted.
+**For the day the numbers move again**, from all 120 runs. The Last Park takes 49 health from runs that come to it with 44 of 65, and 30 of the 50 that reached it ended there. In Act 2 two ordinary fights cost as much as the bosses: The Licensed 25 health (4 of 27 ended) and Gravy 22 (3 of 35), beside The Prizefighter's 22, Suet the Cook's 19 and The Two Brothers' 13. In Act 1 Old No stands alone with 18, and the other three hard fights take 1 to 4. The players' own page has the rest: `yard/playtests/readings/only-skating.md`.
