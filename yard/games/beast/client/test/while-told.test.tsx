@@ -2,13 +2,14 @@
 // in rooms of every act, on a desk and on a phone, each looked at ten times a second from the press to the end.
 
 import { expect, it } from "vitest";
+import { legalActions, step } from "../../../../packages/core/src/index.ts";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import type { ReplayerDeps } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { legalActions, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game as pack } from "../../content/index.ts";
+import { trophyId } from "../../content/keys.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { signIn } from "../../mechanics/cage/foes/forecast.ts";
 import { cageObserve } from "../../mechanics/cage/words.ts";
@@ -18,11 +19,12 @@ import { DRESS } from "../dress.tsx";
 import { facts } from "../facts.tsx";
 import { cageNow } from "../fight.tsx";
 import client from "../index.tsx";
-import type { BeastEvent, BeastObs, CageTold, Model, Shape } from "../shape.tsx";
+import type { BeastEvent, BeastObs, BeastState, CageTold, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
-import { sceneWith } from "../table.tsx";
+import { lineNow, lineOf, sceneWith, standOf } from "../table.tsx";
 import { boxAt, pageOf, plainly } from "./page.tsx";
+import { caughtPart, onPlan } from "./rooms.ts";
 
 const COUNTS = /^(hero\.hp|bars|fright:.*)$/;
 const beside = (o: BeastObs): number => (o.turn?.cage.pull ?? 0) + (o.turn?.cage.braced ?? 0);
@@ -49,7 +51,7 @@ it("nobody is there before he comes or again once he is gone, and every number g
     for (let n = 0; n < 6 && obs().screen.view === "encounter"; n++) {
       // Two cards, then the end of the turn, with the door held where it can be.
       const { legal } = obs(), plays = legal.filter((l) => l.key.startsWith("play:")), l = (n % 3 !== 2 ? plays[(n * 3 + i) % Math.max(1, plays.length)] : undefined) ?? legal.find((x) => x.key === "endTurn:hold") ?? legal.find((x) => x.key === "endTurn:press") ?? legal[0]!;
-      const before = obs(), eats = before.turn?.cage.things.some((x) => x.name.startsWith("SCP-3168")) === true, was = truth(before), say = (what: string): void => void wrong.push(`${id ?? "in the cage"} on a ${form}, ${l.key}${l.action.t === "play" ? ` (${deck[Number(l.action.card) - 1]?.card})` : ""}: ${what}`);
+      const before = obs(), was = truth(before), say = (what: string): void => void wrong.push(`${id ?? "in the cage"} on a ${form}, ${l.key}${l.action.t === "play" ? ` (${deck[Number(l.action.card) - 1]?.card})` : ""}: ${what}`);
       store.send({ kind: "act", key: l.key } as never);
       const is = truth(obs()), won = obs().screen.view !== "encounter", nerve = new Map(obs().turn?.cage.things.map((x) => [`fright:${thingFigure(x.uid)}`, x.nerve])), counts = new Map<string, number[]>(), there = new Map<string, boolean[]>();
       for (let t = 0, last: unknown; t < 400 && store.getSnapshot().shell.busy; t++, clock.advance(100)) {
@@ -77,10 +79,10 @@ it("nobody is there before he comes or again once he is gone, and every number g
         // A burst is told at once, and halves the Fright of those it lets out.
         if (was[k] !== undefined && seen[0] !== was[k] && name !== "fright") say(`${k} is ${seen[0]} from the first, and was ${was[k]}`);
         // A card may put bars up and shut the door on them, and one that ran in may walk out again with half its Fright; nothing opens a shut cage again.
-        const turns = seen.slice(1).map((v, j) => Math.sign(v - seen[j]!)).filter((d, j, all) => j === 0 || d !== all[j - 1]), back = turns.length > (name === "hero.hp" ? 1 : 2) || (name === "bars" && turns.join() === "-1,1");
+        const turns = seen.slice(1).map((v, j) => Math.sign(v - seen[j]!)).filter((d, j, all) => j === 0 || d !== all[j - 1]), back = turns.length > (name === "hero.hp" ? 1 : 2) || (name === "bars" && l.action.t === "play" && turns.join() === "-1,1");
         if (back) say(`${k} goes ${seen.join(", ")}`);
-        // Panic is counted in the cage, and a cell takes its bars as it goes. And told only as the step ends, found so on 2026-12-25: what holds the door beside the bars (Brace, Tug of War) and a bar SCP-3168 eats.
-        const late = name === "fright" ? Math.max(was[k] ?? 0, last, is[k] ?? 0) > most : name === "bars" && (beside(before) !== beside(obs()) || eats || before.inCells !== obs().inCells);
+        // Panic is counted in the cage, and a cell takes its bars as it goes. And told only as the step ends, found so on 2026-12-25: what holds the door beside the bars (Brace, Tug of War).
+        const late = name === "fright" ? Math.max(was[k] ?? 0, last, is[k] ?? 0) > most : name === "bars" && (beside(before) !== beside(obs()) || before.inCells !== obs().inCells);
         if (!won && is[k] !== undefined && last !== is[k] && !late) say(`${k} is told as ${seen.join(", ")}, and is ${is[k]}`);
       }
       store.settleNow();
@@ -90,24 +92,37 @@ it("nobody is there before he comes or again once he is gone, and every number g
   expect([came > 1, went > 0, [...moved].filter(([, n]) => n > 9).map(([k]) => k).sort()], `${came} came, ${went} went, ${JSON.stringify([...moved])}`).toEqual([true, true, ["bars", "fright", "hero.hp"]]);
 });
 
-/** Bars and Hype that are counted only as the step ends, found so on 2026-12-25 and to be mended: On Camera's, Live Stream's, the Whistle's, Party Box's, the Poker Chip's, and a bar SCP-3168 eats. */
-const LATE = /^(show:camera|show:stream|plain:whistle|plain:mixed_bag|dares:chip|eatsBar)$/;
 // Regressions (2026-12-23, 12-24): new bars were heard at 0.7 s and counted at 2 s, as the step ended; and the bars a push broke fell two seconds after it.
-it("the cage's bars and his Hype have nowhere left to go once a step is told, in any room, whatever card, trophy or thing changed them", () => {
-  const wrong: string[] = [], moved = { bars: 0, hype: 0 }, relics = Object.keys(pack.content.relics);
-  const look = (s: GameState) => { const { enc } = read(s, pack), cage = cageObserve(read(s, pack), cageIn(s, pack)) as unknown as { readonly bars: number; readonly hype: number | null }; return { cage, enc, obs: { screen: { view: "encounter", case: { id: enc.caseId }, enemies: enc.enemies, caged: [] }, turn: { cage } } }; };
+// 2026-12-25: so did what On Camera, Live Stream, Whistle and Poker Chip bring and the bar SCP-3168 eats; and new bars that do not count for SCP-4975 were counted for a moment.
+it("the cage's bars, his Hype and who is in the cage have nowhere left to go once a step is told, in any room, whatever card, trophy or thing changed them", () => {
+  const wrong: string[] = [], moved = { bars: 0, hype: 0, in: 0, out: 0, counted: 0, brood: 0 }, relics = Object.keys(pack.content.relics);
+  const look = (s: GameState) => { const { enc } = read(s, pack), cage = cageObserve(read(s, pack), cageIn(s, pack)) as unknown as NonNullable<BeastObs["turn"]>["cage"]; return { cage, enc, obs: { screen: { view: "encounter", case: { id: enc.caseId }, enemies: enc.enemies, caged: [] }, turn: { cage } } }; };
   const told = (name: string, s: GameState, action: Parameters<typeof step>[2]): GameState | null => {
     const r = step(pack, s, action);
     if (!r.ok || r.state.screen.screen !== "encounter" || r.state.screen.enc.outcome !== null) return null;
     const was = look(s), is = look(r.state), events = flat(r.events) as unknown as BeastEvent[], said = events.flatMap((e) => (e.e === "mech" ? [signIn(e)?.kind ?? e.ev] : []));
-    if (said.some((x) => LATE.test(x))) return r.state;
     const all = events.reduce<CageTold | null>((so, event) => toldAfter(so, { cue: { t: "event", event, within: [] } as never }), null);
-    const now = cageNow({ obs: is.obs, shown: was.obs, view: { encounter: { enemies: is.enc.enemies, caged: said.includes("shut") ? [was.enc.enemies[0]!.uid] : [] } }, told: all } as unknown as Model)!;
-    for (const k of ["bars", "hype"] as const) {
+    const model = { obs: is.obs, shown: was.obs, view: { encounter: { enemies: is.enc.enemies, caged: was.enc.enemies.map((x) => x.uid).filter((uid) => !is.enc.enemies.some((x) => x.uid === uid)) } }, told: all } as unknown as Model, now = cageNow(model)!;
+    // SCP-2317 pushes harder by the chain it is told to lose; what a Panic in the cage adds is counted as the step ends.
+    for (const k of ["bars", "hype", ...(name === "SCP-2317" ? ["push" as const] : [])] as const) {
       // Hype no card of his reads is no count of the page's.
       if (was.cage[k] === null || is.cage[k] === null) continue;
-      if (was.cage[k] !== is.cage[k]) moved[k]++;
+      if (k !== "push" && was.cage[k] !== is.cage[k]) moved[k]++;
       if (now[k] !== is.cage[k]) wrong.push(`${name}: ${k} ${was.cage[k]} told as ${now[k]}, and is ${is.cage[k]}: ${said.join(", ")}`);
+    }
+    // For SCP-4975 only some of the bars count.
+    if (now.counted !== undefined && is.cage.counted !== undefined) {
+      if (is.cage.counted.bars < is.cage.bars) moved.counted++;
+      if (now.counted.bars !== is.cage.counted.bars) wrong.push(`${name}: ${now.counted.bars} of ${now.bars} bars are told to count, and ${is.cage.counted.bars} do: ${said.join(", ")}`);
+    }
+    for (const { uid, inCage, foe } of is.cage.things) {
+      // SCP-3199 is half of what it was once it has laid, and what has hatched is no egg.
+      const line = lineNow(model, uid)?.foe, brood = (x: typeof foe): string => `${x?.egg === undefined ? "no egg" : "an egg"}, halved ${x?.halved ?? 0}`;
+      if (brood(lineOf(was.cage, uid)?.foe) !== brood(foe)) moved.brood++;
+      if (brood(line) !== brood(foe)) wrong.push(`${name}: ${uid} is told as ${brood(line)}, and is ${brood(foe)}: ${said.join(", ")}`);
+      const before = was.cage.things.find((x) => x.uid === uid)?.inCage, stands = standOf(model, uid);
+      if (before !== undefined && before !== inCage) moved[inCage ? "in" : "out"]++;
+      if ((stands === "cage") !== inCage) wrong.push(`${name}: ${uid} is told as ${stands}, and is ${inCage ? "in the cage" : "out of it"}: ${said.join(", ")}`);
     }
     return r.state;
   };
@@ -120,5 +135,29 @@ it("the cage's bars and his Hype have nowhere left to go once a step is told, in
   // SCP-2317 stays in there, and each push of it breaks some.
   expect(told("SCP-2317", foeFight([{ key: "scp_2317", in: true }, "moth"], ["duck"], { bars: 8 }).s, { t: "endTurn", payload: "press" } as never)).not.toBeNull();
   expect(wrong.slice(0, 20), String(wrong.length)).toEqual([]);
-  expect([moved.bars > 100, moved.hype > 50], JSON.stringify(moved)).toEqual([true, true]);
+  expect([moved.bars > 100, moved.hype > 50, moved.in > 50, moved.out > 50, moved.counted > 0, moved.brood > 0], JSON.stringify(moved)).toEqual([true, true, true, true, true, true]);
+});
+
+// Regressions (2026-12-25): with Complete Multitool every fight opened from the plan with its eight bars twice, and SCP-3125's second fight with what the first had left on top of its own.
+it("a fight has its own bars and Hype from the first moment it stands there, whatever is told as it opens", () => {
+  const plan = onPlan("crates");
+  (plan.run.relics as unknown as string[]).push(...(["toolbox", "mixed_bag", "teleprompter"] as const).map(trophyId));
+  const at = (store: Store<Shape>): string => [...pageOf(store, "desk").matchAll(/<[a-z]+ [^>]*data-value-of="(bars|hype)"[^>]*>([^<]*)/g)].filter((m) => !m[0].includes("data-preview=")).map((m) => `${m[1]} ${m[2]}`).join(", ");
+  const opened = ([[plan, "travel:"], [caughtPart(), "endTurn:press"]] as const).map(([s, start]) => {
+    const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: plainly, clock, storage: null, replayer: seen }), from = new Set<string>();
+    store.setSettings({ speed: "normal" });
+    store.loadFixture(s as BeastState);
+    store.settleNow();
+    store.send({ kind: "act", key: (store.obs() as BeastObs).legal.find((l) => l.key.startsWith(start))!.key } as never);
+    for (let t = 0, last: unknown; t < 900 && store.getSnapshot().shell.busy; t++, clock.advance(100)) {
+      const model = store.getSnapshot().model as unknown as Model;
+      // Between two fights of the last room a page without a cage stands for a moment.
+      if (model !== last && model.shown === model.obs && at(store) !== "") from.add(at(store));
+      last = model;
+    }
+    store.settleNow();
+    return { from: [...from], is: at(store) };
+  });
+  expect(opened.map((o) => o.from), JSON.stringify(opened)).toEqual(opened.map((o) => [o.is]));
+  for (const { is } of opened) expect(is).toMatch(/^hype [1-9]\d*, bars [1-9]/);
 });
