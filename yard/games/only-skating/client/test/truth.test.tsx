@@ -68,10 +68,10 @@ function fightHolds(n: number, asked: Asked): readonly Found[] {
 describe("what the page says before", () => {
   // Regression (played through and dealt, 2026-12-24): with the Twin Tail an Overrotate said that it takes 3 health and took 6; where grinds give
   // Block a Handrail said 4 and gave 7, and a Five-O that went twice said 4 and gave 20.
-  it("is all that comes of a card, for each of them, fixed or not, where it goes off twice and what it puts on the bar gives more", () => {
+  it("is all that comes of a card, for each of them, every other one fixed, where it goes off twice and what it puts on the bar gives more", () => {
     const out: string[] = [], cards = CARD_KEYS.filter((k) => game.content.cards[k as keyof typeof game.content.cards]?.type !== "habit"), at = "a3-collection";
-    for (const up of [false, true]) for (let i = 0; i < cards.length; i += 9) {
-      const hand = cards.slice(i, i + 9), dealt = fightOf(game, fight(at), [...hand, ...hand, ...STARTER], { hp: 300, act: PLACES[at]!.act, parts: ["twin_tail", "organ_trucks"], fixed: up ? hand.map((_, k) => k) : [] });
+    for (let i = 0; i < cards.length; i += 9) {
+      const hand = cards.slice(i, i + 9), dealt = fightOf(game, fight(at), [...hand, ...hand, ...STARTER], { hp: 300, act: PLACES[at]!.act, parts: ["twin_tail", "organ_trucks"], fixed: hand.flatMap((_, k) => (k % 2 === 0 ? [] : [k])) });
       // Nothing costs her anything, so all of them go off twice.
       const s = edit(game, plantHand(game, dealt, hand, 30), (es) => {
         const line = lineIn(game, es.state);

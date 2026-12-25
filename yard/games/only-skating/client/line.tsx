@@ -181,14 +181,14 @@ export const darkened = (s: Stamp | null): Readonly<Record<string, string>> => (
 export const scoresNothing = (s: Stamp | null): boolean => s?.says === NOTHING || s?.nothing === true;
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: on a
- * narrow card its number alone, but for one that takes something from her, which says what, and one that scores nothing,
+ * narrow card its number alone, but for one that takes something from her or is more than one trick, which says what, and one that scores nothing,
  * whose sign says why: the 0 stands where its points do (signs.tsx `scoringNothing`), and never over what it costs.
  */
 export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number; readonly brief?: boolean }) {
   return (
     <span data-stale="" {...(props.stamp.next === undefined ? {} : { "data-next-turn": props.stamp.next })} aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", ...notYet(props.stamp.next), fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
       {props.stamp.next !== undefined && <Glyph name="turns" size={props.brief === true ? 12 : 16} />}
-      {(props.brief !== true || props.stamp.says === null || props.stamp.says === NOTHING || props.stamp.says.startsWith("\u2212")) && <Glyph name={props.stamp.glyph} size={props.brief === true ? 14 : 18} />}
+      {(props.brief !== true || props.stamp.says === null || props.stamp.says === NOTHING || props.stamp.says.startsWith("\u2212") || /^\d/.test(props.stamp.says)) && <Glyph name={props.stamp.glyph} size={props.brief === true ? 14 : 18} />}
       {props.brief === true && props.stamp.says === NOTHING ? null : props.stamp.says}
     </span>
   );
