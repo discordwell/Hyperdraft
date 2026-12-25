@@ -59,14 +59,27 @@ const pays = (s: GameState) => {
   return { gold: run.gold, deck: Object.values(run.deck), relics: run.relics, favors: run.favors ?? [], maxHp: run.maxHp, screen };
 };
 
+/** Three turns later, nothing spent and the case still open. */
+function stayed(r: Room, now: GameState): GameState {
+  let s = now;
+  for (let turn = 0; turn < 3; turn++) {
+    s = end(noir, safe(r.stays?.(s) ?? setHand(s, [10 + turn, 20 + turn])));
+    expect(s.screen.screen).toBe("encounter");
+  }
+  return s;
+}
+
 describe("a case that is won", () => {
   it.each(rooms)("pays the same now and three turns later: $case", (r) => {
     const now = won(r);
-    let s = now;
-    for (let turn = 0; turn < 3; turn++) {
-      s = end(noir, safe(r.stays?.(s) ?? setHand(s, [10 + turn, 20 + turn])));
-      expect(s.screen.screen).toBe("encounter");
-    }
-    expect(pays((r.then ?? ((x) => closes(x, OTHER)))(s))).toEqual(pays(closes(now, ONE)));
+    expect(pays((r.then ?? ((x) => closes(x, OTHER)))(stayed(r, now)))).toEqual(pays(closes(now, ONE)));
+  });
+
+  // The rooms that give health. He is nearly dead: one turn more was worth 55 of it.
+  it.each([
+    "the_funhouse",
+  ])("leaves him no more health three turns later than now: %s", (id) => {
+    const now = edit(won({ case: id }), (s) => { s.run.hp = 5; });
+    expect(closes(stayed({ case: id }, now), OTHER).run.hp).toBeLessThanOrEqual(closes(now, ONE).run.hp);
   });
 });

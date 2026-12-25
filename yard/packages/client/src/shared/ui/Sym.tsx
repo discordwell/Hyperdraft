@@ -376,7 +376,7 @@ export function TraitChip(props: { readonly id: string; readonly n?: number; rea
  * shield. When part of it cannot be known the number is the known part, a floor: a "+" follows it and then each
  * cause (`causes`: the hidden glyph, the draw pile's), never a bare "?"; the tooltip says what is not known and why.
  */
-export function HeartTag(props: { readonly loss: number; /** The health you have after it, where you change places with somebody then. */ readonly then?: number | null; /** Gold that goes in its place. */ readonly gold?: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
+export function HeartTag(props: { readonly loss: number; /** The health you have after it, where you change places with somebody then (`swap`) or the case gives some as it closes (`heart`). */ readonly then?: { readonly n: number; readonly by: "swap" | "heart" } | null; /** Gold that goes in its place. */ readonly gold?: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
   const floor = props.causes !== undefined && props.causes !== null && props.causes !== false;
   const gold = props.gold ?? 0;
@@ -384,7 +384,7 @@ export function HeartTag(props: { readonly loss: number; /** The health you have
   const pad = useTapPad(anchored(props.attrs));
   return (
     <span data-heart-tag={props.loss} data-heart-floor={floor ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none", ...pad.style }}>
-      {(gold === 0 || props.loss > 0 || floor) && (
+      {(props.loss > 0 || floor || (gold === 0 && props.then == null)) && (
         <>
           <Sym name={blocked ? "shield" : "loss"} size={17 * u} style={{ color: "var(--glyph)" }} />
           <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `${props.loss === 0 ? "0" : `−${props.loss}`}${floor ? "+" : ""}`}</span>
@@ -402,9 +402,9 @@ export function HeartTag(props: { readonly loss: number; /** The health you have
         </span>
       )}
       {props.then != null && (
-        <span data-heart-then={props.then} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u }}>
-          <Sym name="swap" size={19 * u} style={{ color: "var(--glyph)" }} />
-          <span style={{ ...NUMBER, fontSize: 23 * u }}>{props.then}</span>
+        <span data-heart-then={props.then.n} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u }}>
+          <Sym name={props.then.by} size={19 * u} style={{ color: "var(--glyph)" }} />
+          <span style={{ ...NUMBER, fontSize: 23 * u }}>{props.then.n}</span>
         </span>
       )}
       {pad.node}

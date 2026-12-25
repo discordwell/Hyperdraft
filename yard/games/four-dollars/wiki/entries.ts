@@ -342,7 +342,7 @@ const RULES: Readonly<Record<string, string>> = {
   man_in_gray: "Every third turn he has all his health back, and so have you.",
   window_dummy: "It moves only when you don't look. It steps nearer every turn, and then it has you.",
   dummy_in_the_door: "It stands in the way, and the step in front of you asks for more.",
-  man_in_the_glass: "Every third turn you change places with him: his health is yours, and yours is his.",
+  man_in_the_glass: "As your first turn ends you change places with him: his health is yours, and yours is his.",
   man_on_the_lid: "He never hits you. He sits on the lid, and takes a card from you every turn.",
   hired_mourner: "He is paid to cry. Give him the symbol over his head, and he hands you your card back.",
   guy_merrill: "He never hits you. He reads your best card out on the air, and you can't play it this turn.",

@@ -243,7 +243,7 @@ export const hints: Hints = {
     night_sorter: "Don't chase him, for he gets up again. Block him and work on the steps.",
     window_dummy: "Wait with your lens until one is about to reach you. A lens on the case holds one of them still, a scry holds them all.",
     dummy_in_the_door: "Spend a lens on it on every turn it stands in the doorway. Otherwise the open step asks 2 more.",
-    man_in_the_glass: "Don't hit him before turn 3 ends, when you change places: what you leave him is what you get. Hit him after that, and be done before turn 6 ends, when you change again.",
+    man_in_the_glass: "Don't hit him on turn 1. As it ends you change places, and what you leave him is what you get. Hit him from turn 2 on.",
     orderly: "Don't stop to beat them, they get up again. Work on the steps, and give blood only for the last few symbols.",
     man_in_gray: "Don't try to beat him slowly: every third turn he has all his health back. Only the case keeps what you did, so spend.",
     man_on_the_lid: "Beat him with the cards you can spare. Every card he took falls back into your hand, free.",

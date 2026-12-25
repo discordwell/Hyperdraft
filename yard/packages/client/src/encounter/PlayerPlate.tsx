@@ -141,7 +141,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
       {/* As tall as a shield, so the slip stays where it lies as Block comes and goes. */}
       <span style={{ display: "flex", alignItems: "center", gap: 6 * u, minHeight: 30 * u }}>
         <BlockShield who="augie" m={m} n={pv.block} u={u} attr="data-block" reduced={props.reduced} />
-        <HpBar hp={hp} max={max} loss={loss} height={12 * u} label={`HP ${hp} of ${max}${loss > 0 ? `; ending the turn now leaves ${Math.max(0, hp - loss)}` : ""}${heart?.then == null ? "" : `, then ${heart.then}`}`} />
+        <HpBar hp={hp} max={max} loss={loss} height={12 * u} label={`HP ${hp} of ${max}${loss > 0 ? `; ending the turn now leaves ${Math.max(0, hp - loss)}` : ""}${heart?.then == null ? "" : `, then ${heart.then.n}`}`} />
         {heart !== null && (
           <span className="enc-heart" data-away={away ? "true" : undefined} aria-hidden={away ? "true" : undefined}>
             <Tag heart={heart} u={u} reduced={props.reduced} />

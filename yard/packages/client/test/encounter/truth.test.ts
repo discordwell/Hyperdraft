@@ -190,7 +190,7 @@ function checkEveryEnd(game: Game, state: GameState, session: Session, at: strin
     const plan = session.plan(parseSpendPayload(l.action.payload)!.spend, parseSpendPayload(l.action.payload)!.optionalFirst);
     expect(plan, `${at} ${l.key}: no plan for a legal end of turn`).not.toBeNull();
     const sp: ScreenPlan = { plan: plan!, staged: parseSpendPayload(l.action.payload)!.spend.length > 0 };
-    const heart = heartOf(plan!, enc, (u) => `Enemy ${u}`);
+    const heart = heartOf(plan!, enc, (u) => `Enemy ${u}`, o.run.hp);
     // Rule 54: one just in who stands to act in the turn after shows that move, staged or not (trunk check A, defect 1:
     // a staged spend's arrival with a known move drew no chip at all).
     for (const a of plan!.actors) if (a.justIn && a.intent !== null && a.intent.nothing === null) expect(plannedIntent(sp, a), `${at} ${l.key}: a just-in move not drawn`).toBe(a.intent);
