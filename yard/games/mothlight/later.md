@@ -8,5 +8,6 @@ Ideas for Mothlight that nobody has begun. They wait here until somebody asks fo
 - **The Great Candle's** drop leaves the wick as it bends forward, not as it leans back.
 - **A lost run** names one thing it met for the first time.
 - **When Hard is touched again:** Two Choirs, The Light That Walks and Locked Doors are harder than the rest of their acts; Weathercock, The Drowned Choir, The Cistern, One Small Light and Feather Rock ask little. Of the cards, look at Anchor Light with Ember Grate first: they carried a model through its first run (2026-12-25), one run and no count.
+- **The dullest fights** three careful first readers named (2026-12-25): Harbour Seal and Port and Starboard in Act 1, Deadweight with the Black Urchin in Act 3. All three won on Hard.
 - **Ten cards in the hand** on a window of 1440 by 900 have words of 12 to 13 px; a phone's are 12 to 14.
 - **January 2027:** the four cards out of the game (`GONE` in `content/cards.ts`) can go for good; until then a kept run may hold one.

@@ -113,7 +113,7 @@ function each(of: Count): string {
   if (of.count === "mech") return EACH[of.of as CountOf] ?? of.of;
   if (of.count === "energy") return "energy left";
   if (of.count === "playedThisTurn") return "card you play first";
-  if (of.count === "exhausted") return "card burned this fight";
+  if (of.count === "exhausted") return "card in your burned pile";
   if (of.count === "differentStatusesOn") return "kind of mark on the foe";
   if (of.count === "statusStacks") return of.status === "grit" ? "Flame you have" : "Bleeding on the foe";
   return of.count;
@@ -173,11 +173,21 @@ function times(a: Amount, now: Now | null): string {
 
 /** Whether an amount is the same whichever foe the card goes to. */
 const aimless = (a: Amount): boolean => typeof a === "number" || !("target" in a.of) || (a.of.target.sel as string) !== "chosen";
+/**
+ * An amount that counts the burned pile, while a card is still to be chosen or drawn for burning: what lies there counts by
+ * now, and what has to be burned counts too. Regression (a reader's run, 2026-12-25): Sootfall said 51 and did 69.
+ */
+function soFar(a: Amount, { es }: Now): Exclude<Amount, number> | null {
+  if (typeof a === "number" || a.of.count !== "exhausted") return null;
+  const open = es.enc.pending?.choice, owed = open?.choice === "exhaustFromHand" && open.must === true ? open.remaining : 0;
+  return { ...a, base: a.base + a.per * owed };
+}
 /** What an amount comes to now: for a card not aimed yet, only where every foe gives the same. */
 function read(a: Amount, now: Now, on: (n: number, foe: Now["ctx"]["target"]) => number = (n) => n, whole = false): number | null {
-  if (!now.known) return null;
+  const is = now.known ? a : soFar(a, now);
+  if (is === null) return null;
   const foes = whole || !aimless(a) ? now.es.enc.enemies.map((e) => e.uid) : [null];
-  const all = new Set(foes.map((target) => on(evalAmount(now.es, a, { ...now.ctx, target }), target)));
+  const all = new Set(foes.map((target) => on(evalAmount(now.es, is, { ...now.ctx, target }), target)));
   return all.size === 1 ? [...all][0]! : null;
 }
 /** A hit of `n` from this card as it would land on a foe, or on one with no marks. `whole`: before the foe's own rule takes from it. */
@@ -213,7 +223,7 @@ function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   const a = op.amount;
   // One that reaches every foe is never aimed, so nothing later says what a shell or a mark makes of it: Sootfall said 21 and took 11 (a guest, 2026-12-23).
   // Where a card still to be chosen will raise it, this is what it starts from: Daybreak said 12 before a shut clam (2026-12-25).
-  const told = now.known || typeof a === "number" ? a : a.base > 0 ? a.base : null;
+  const told = now.known || typeof a === "number" ? a : (soFar(a, now) ?? (a.base > 0 ? a.base : null));
   const apiece = op.target.sel === "allEnemies" && told !== null ? [...new Set(now.es.enc.enemies.filter((e) => !outOfReach(now.es, e.uid)).map((e) => lands(now, evalAmount(now.es, told, { ...now.ctx, target: e.uid }), e.uid)))] : [];
   const lots = times(op.times, now);
   const whys = (n: number): string => {
