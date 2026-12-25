@@ -1,5 +1,5 @@
-// What each foe gains on Hard, and how much harder those of Acts 2 and 3 hit on Regular (`HITS_ON_REGULAR`), and nothing
-// else: a foe's own file writes one number for both, or both side by side (`Num`), and this file grows them
+// What each foe gains on Hard, what those of Acts 2 and 3 gain on Regular (`HITS_ON_REGULAR`, `BOSS_HP_ON_REGULAR`), and
+// nothing else: a foe's own file writes one number for both, or both side by side (`Num`), and this file grows them
 // (2026-12-22; the owner: "Hard difficulty should be: you're able to win at about 25% of the time with Optimize strategy
 // with full notes"; "A good player, a player who plays with optimal strategy, should be able to beat hard"). The
 // reference player won 69.5% of Hard runs [65.7, 73.1] on the foes as they were, and most fights of Acts 2 and 3 cost it
@@ -121,13 +121,22 @@ function grown(ops: readonly Op[], g: Growth, gain: MoveGain): Op[] {
 
 /**
  * How hard the foes of Acts 2 and 3 hit on Regular, times what their files write: every blow of a move, never above the
- * same blow on Hard. Their health stays, and so does Act 1.
+ * same blow on Hard. Act 1 stays.
  * 2026-12-25, as asked (of a hundred first runs on Regular about thirty are to be won): 1 until then, and the test player who plays as
  * somebody on a first run won 24 of 40. With the rules' own blows (`rulesBlow`) left as they were it won 21 of the same 40 at 1.3 and 19
  * at 1.5. So they grow too, but for the Gas Toad's blast, which strikes the toad as well, and what a light adds to the Lamp-eater's blow.
- * At 1.4 with them it won 10 of the first 18, as at 1.3 without.
+ * At 1.5 with them it won 19: hits alone hardly move it.
  */
 export const HITS_ON_REGULAR = 1.5;
+
+/**
+ * The health of the bosses of Acts 2 and 3 on Regular, times what their files write, and never above what they have on Hard.
+ * 2026-12-25, as asked: 1 until then. A boss is a race: that test player won its fights in three to five turns or lost them from turn five on, and
+ * came to them with nearly all its health. With their health at 1.3 it won 16 of the same 40 runs and not 19: three it had won it lost, all to
+ * a boss, and none the other way.
+ */
+const BOSS_HP_ON_REGULAR = 1.3;
+export const bossHpOnRegular = (written: number): number => Math.round(written * BOSS_HP_ON_REGULAR);
 
 /** A blow that is a foe's own rule and stands in its words by this number, Regular and Hard. */
 export const rulesBlow = (regular: number, hard: number): readonly [regular: number, hard: number] => [Math.min(Math.round(regular * HITS_ON_REGULAR), hard), hard];
@@ -165,7 +174,10 @@ function onRegular(key: FoeKey, def: EnemyDef): EnemyDef {
     // A page gives a move a number on Hard only where that is another (wiki/index.ts).
     return { ...a, effect, ...(hardEffect === undefined || JSON.stringify(hardEffect) === JSON.stringify(effect) ? {} : { hardEffect }) };
   }) as [ActionDef, ...ActionDef[]];
-  return { ...def, pattern: { ...def.pattern, actions } };
+  const grown = { ...def, pattern: { ...def.pattern, actions } };
+  if (def.role !== "boss") return grown;
+  const hardBaseHp = def.hardBaseHp ?? def.hp;
+  return { ...grown, hp: Math.min(bossHpOnRegular(def.hp), Math.floor((hardBaseHp * ELITE_BOSS_HP) / 10000)), hardBaseHp };
 }
 
 /** A foe with what it gains on Hard written beside what it is. */

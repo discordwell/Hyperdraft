@@ -158,7 +158,7 @@ export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", kicks: "Kick" }
  * stands on the page a turn before" (client/signs.tsx `gilds`). With a first plate of 8 (8, 16, 40, 112, 328) he took 5
  * health a meeting, and none at all in 5 of 9. With twice as much each time
  * and his Two Blows on turn three, the strongest test player's packs lost no health to him in 16 fights of 18. On Regular
- * it is twice as much each time (6, 12, 24, 48, 96), since a pack that is not strong is not to meet two blows of 112 there.
+ * it is twice as much each time (8, 17, 35, 71, 143 as Regular's hits have it, content/hard.ts), since a pack that is not strong is not to meet two blows of 112 there.
  */
 export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number } = { hp: [1200, 2000], starts: rulesBlow(6, 8), each: rulesBlow(6, 16), grows: [2, 3], parts: 8 };
 
