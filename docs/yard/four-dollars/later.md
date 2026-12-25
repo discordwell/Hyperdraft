@@ -62,6 +62,5 @@ The rest, one line each:
   (Strand and his guest, the Bailiff and his Mover).
 - On a desk the line of somebody who speaks in the middle of a turn goes over to his other side as the row closes up behind a man who
   runs off (the Mayor's, as his own man goes).
-- In Tar Street, in the turn in which Lottie's door goes in, the fire's sign says 4 and 8 comes off him: seen once, not looked into.
 - An elite who strikes from far off still crosses the room in one picture (the Conductor's walk is seen, his last step is not); a boss is
   seen to come.
