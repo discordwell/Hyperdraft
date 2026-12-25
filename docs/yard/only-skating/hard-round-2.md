@@ -271,6 +271,8 @@ No turn of it brings the strongest to 30. What does is a question that is still 
 
 ## What is still missing
 
+[The third round](hard-round-3.md) answers the first two of these, and puts a price into One for the Wall.
+
 - **Something in Act 3 that everybody pays.** Plain fights there last a turn a room, and nobody in them lives to make a
   second move. Five health more in each of them would be 13 of 100 runs for the strongest and 10 by habit, as much as all of
   this page. The Collection shows the shape: a price she chooses card by card, a part of it past her Block.
