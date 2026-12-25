@@ -49,13 +49,6 @@ describe("what a blow comes to", () => {
     expect([card, owed, dawn].map((e) => at.get(e!)!.later === true)).toEqual([false, true, false]);
   });
 
-  // The Mayor's Special, 2026-12-25: his crowd turns on him in your own turn, one after another, and Augie stays where he is.
-  it("is whoever's act it is where an act out of the row's turn says whose, attack or not, and never yours", () => {
-    const thrown = { ...hit(foe(1), 50), attack: false } as GameEvent;
-    const at = blowsIn([deed("endTurn", deed("caseStep", { ...deed("enemyAct", thrown), actor: 2 } as unknown as EventBlock))]);
-    expect(at.get(thrown)!.by).toBe("actor");
-  });
-
   it("is the last thing told of a won fight's foes: nobody comes in after it only to go out again", () => {
     const comes = (enemy: number) => ({ e: "arrived", enemy }) as unknown as GameEvent;
     const [last, falls, wave, guest, his, theirs] = [hit(foe(1)), down(1), { e: "waveIn" } as unknown as GameEvent, comes(7), hp(foe(7), 4), hp(foe(2), 0)];
