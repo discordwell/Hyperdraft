@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coreAt } from './Floor';
-import { EDGE, grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, type Homes, type Spot } from './layout';
+import { EDGE, coreAt, grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, type Homes, type Spot } from './layout';
 import type { Card, Clankers, Lane } from './types';
 
 const BODIES = ['tinkerling', 'tungsten_walker', 'embankment', 'foundryman', 'counterweight_walker', 'scout_drone', 'heavy_assembly', 'loop_engine'];

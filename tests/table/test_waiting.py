@@ -9,11 +9,16 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
+from src.ai.yugioh.port import SEATS, DuelGame
 from src.server.routes import table
 from src.table import store
+from src.table.game import Dealt, Setup
+from src.table.games.yugioh import GAME as YUGIOH
+from src.table.match import Match
 from tests.table.mtg_table import do
 from tests.table.mtg_table import table as laid
 from tests.table.test_match import begin
+from tests.yugioh_scene import Scene
 
 
 @pytest.mark.parametrize("failure", [None, OSError("the disk is full"), TypeError("this cannot be written")])
@@ -183,3 +188,20 @@ async def test_a_move_or_an_undo_asked_twice_at_one_step_is_done_once(tmp_path, 
         assert [len(p["steps"]) for p in pages] == [1, 1] and len(match._past) == 1
     finally:
         del table._seated[match.id]
+
+
+def test_a_press_is_said_to_lose_the_match_only_where_every_deal_of_what_is_hidden_says_so():
+    """A wrong guess at a face-down card costs 1500, and the warning came where the one deal that was looked at made it wrong: in a
+    sixth of all it was not true (Yu-Gi-Oh!, 2026-12-24)."""
+    class Laid(type(YUGIOH)):
+        def deal(self, setup):
+            deck = ["Mirror Force", "Trade-In"] * 6
+            scene = Scene(mine=["Luster Dragon"], their_backs=deck[:1], their_deck=deck[1:], life=(1500, 8000))
+            scene.d.back[1][0].seen = (("attack", 1000),)  # it let an attack pass: now one may guess at it
+            return Dealt(DuelGame(scene.d), SEATS, {SEATS[1]: self.bot(SEATS[1], "goat", "regular", 1)})
+
+    for seed in range(3):
+        match = Match("guess", Setup("yugioh", ("warrior", "goat"), 0, "regular", seed), Laid())
+        guesses = [a.id for a in match.legal() if a.label.startswith("Guess")]
+        assert len(guesses) == 3 and not any(match.loses([a]) for a in guesses[::2]), seed
+        assert match.loses([guesses[1]]), "nothing they can hold there answers a summon"

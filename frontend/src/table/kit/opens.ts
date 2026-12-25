@@ -15,7 +15,8 @@ const small = (own: DOMRect, at: DOMRect) => {
 
 /**
  * `own`: the panel; `from`: what it belongs to, asked again when it goes (undefined: it rises where it stands). `heard`: what is
- * heard as it comes. The panel is taken off the page at once, so that nothing waits for it: what goes back is only its picture.
+ * heard as it comes. The panel is taken off the page at once, so that nothing waits for it: what goes back is only its picture,
+ * and not even that where it has been answered (`data-said`).
  */
 export function useOpens(own: RefObject<HTMLElement>, from: () => Element | null | undefined, heard?: 'draw' | 'deal'): void {
   useLayoutEffect(() => {
@@ -29,7 +30,7 @@ export function useOpens(own: RefObject<HTMLElement>, from: () => Element | null
     return () => {
       const stood = it.getBoundingClientRect(), to = from()?.getBoundingClientRect();
       comes?.cancel();
-      if (!moves || !stood.width) return;
+      if (!moves || !stood.width || it.dataset.said !== undefined) return;
       queueMicrotask(() => {
         // The page has let go of it, with whatever was around it alone; the board itself is still there, or nobody is here to see it.
         const n = homes.findIndex((h) => h.isConnected), shell = homes[n - 1] as HTMLElement | undefined, home = homes[n];

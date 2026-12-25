@@ -38,6 +38,17 @@ export const across = (hall: Hall, who: Who, d: number): number => hall.mid + (w
  * numbers are small, less: it needs the floor. */
 export const EDGE = 8;
 
+/** Where a workshop's number stands. */
+export const coreAt = (hall: Hall, who: Who) =>
+  (hall.phone ? { x: across(hall, who, 145), y: hall.wall + 20 } : { x: across(hall, who, 738 * hall.k), y: 404 });
+
+/** From where to where the numbers on a part, `tag` large, can be read at that height: inside the hall, and beside the numbers of the workshops, which stand
+ * before everybody (a drone's body lay under a 35; critic-14e, 2026-12-24). */
+export function roomAt(hall: Hall, y: number, tag: number): [number, number] {
+  const r = hall.phone ? 19 : 43, { foe, you } = { foe: coreAt(hall, 'foe'), you: coreAt(hall, 'you') }, beside = Math.abs(y - you.y) < r + 1.3 * tag ? 1.2 * r : null;
+  return beside === null ? [EDGE, hall.w - EDGE] : [Math.max(EDGE, foe.x + beside), Math.min(hall.w - EDGE, you.x - beside)];
+}
+
 export interface Spot {
   x: number;
   /** Its feet. */

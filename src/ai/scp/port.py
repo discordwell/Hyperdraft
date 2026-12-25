@@ -346,11 +346,11 @@ class Port:
                 "cells": [[c.card, c.heat, c.doors, c.laid, c.moved] for c in s.cells], "over": s.over, "asks": len(s.asks)}
 
 
-def redeal(s: Site, side: int, rng: random.Random, known: Optional[dict[int, float]] = None, shown: bool = False) -> None:
+def redeal(s: Site, side: int, rng: random.Random, known: Optional[dict[int, float]] = None, thief: Optional[dict] = None) -> None:
     """Deal everything ``side`` cannot see again, in place: the other side's hidden cards among the places they may lie,
     and the order of both decks. A laid card is a monster as often as the thieves would think so, seeing what they see:
-    by ``known``, cell -> chance, where they have read it, else by the quick player's rule of thumb. ``shown``: what they have seen
-    of the guards' hand lies there still or where the guards have put a card since."""
+    by ``known``, cell -> chance, where they have read it, else by the rule of thumb of the quick player ``thief``. If that one goes by
+    what it was "shown", the cards it saw in the guards' hand lie there still or where the guards have put one since."""
     s.rng = rng.getrandbits(64)
     other = 1 - side
     s.deck[side].sort()
@@ -374,10 +374,10 @@ def redeal(s: Site, side: int, rng: random.Random, known: Optional[dict[int, flo
     hidden = sorted([s.cells[p].card for p in laid] + [s.cells[p].doors[i] for p, i in doors]
                     + [s.hand[other][i] for i in hand] + s.deck[other])
     rng.shuffle(hidden)
-    pooled = pool(s)
-    chances = [known[p] if known is not None and p in known else belief(s, p, THIEF, pooled) for p in laid]
+    pooled, thief = pool(s), THIEF if thief is None else thief
+    chances = [known[p] if known is not None and p in known else belief(s, p, thief, pooled) for p in laid]
 
-    seen_there = s.unplaced() if shown else set()  # these lie in their hand or where a card has come from it since
+    seen_there = s.unplaced() if "shown" in thief else set()  # these lie in their hand or where a card has come from it since
     sure = [c for c in hidden if c in seen_there]
     hidden = [c for c in hidden if c not in seen_there]
     since = {c for c in [s.cells[p].card for p in laid] + [s.cells[p].doors[i] for p, i in doors] if sure and c in s.since}

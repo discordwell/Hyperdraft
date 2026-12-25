@@ -5,7 +5,7 @@
 import { useEffect, type MutableRefObject } from 'react';
 import type { Grip, Look } from './here';
 import { TABLE, type Spot } from './kit/acting';
-import { goesTo } from './kit/read';
+import { overRow } from './kit/read';
 import { toldAt, boxOf, hushed, signOn, within, type Asked } from './kit/signs';
 
 const REST_MS = 24; // a mouse that has not gone further than `REST` px in this time has come to rest on what it points at
@@ -29,8 +29,14 @@ export const rowOf = (hand: Element | null) => {
   const card = cards[0].offsetWidth, middle = r.left + r.width / 2, there = ({ left, width }: DOMRect, i: number) => Math.abs(left + width / 2 - middle - lies[i]) < card;
   return cards.map((c) => c.getBoundingClientRect()).every(there) ? { cards, lies, card, middle } : null;
 };
+/** The card of a hand that is meant at `x`, whichever of them lies uppermost there: the one whose place in the row that is. The one that is up covers others' places,
+ * and one that had come up on the way stayed so over the place of the next (2026-12-24: the Archivist was laid instead of the Answer Box). */
+export const meantOf = (card: HTMLElement, x: number): HTMLElement => {
+  const row = card.matches('.t-hand-card') ? rowOf(card.closest('[data-hand]')) : null;
+  return row?.cards.includes(card) ? row.cards[overRow(row.lies, row.card, x - row.middle)] : card;
+};
 /** What takes its own touch; the rest of a thing is `play.tsx`'s. */
-const OWN = 'button, a, input, select, [data-own-touch]';
+export const OWN = 'button, a, input, select, [data-own-touch]';
 /** Held as long as one likes, by its nature. */
 const FIELD = 'input, select, textarea';
 /** Pressed beside a sheet that a finger holds open: that closes it, and what lies there under its shade can be held in the same touch, to be read next. */
@@ -54,8 +60,9 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
   useEffect(() => {
     const parts = [mount, panels].filter((p): p is HTMLElement => p !== null);
     const page = mount?.closest<HTMLElement>('.t-table') ?? null; // with the strip at its head
-    const cardAt = (el: Element | null) => {
-      const card = readable(el);
+    /** `x`: where the mouse is. */
+    const cardAt = (el: Element | null, x?: number) => {
+      const under = readable(el), card = under && x !== undefined && !live.current.hold ? readable(meantOf(under.at, x)) : under;
       return card && isCard(card.id) ? card : null;
     };
     const asked = (x: number, y: number, touch: boolean) => (page && Number.isFinite(x) ? toldAt(page, x, y, touch, isCard) : null); // a card can be focused before any mouse has moved
@@ -85,7 +92,6 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     let press: ReturnType<typeof setTimeout> | undefined;
     let pressed = false; // the click that ends a long press is not one
     let next: string | null = null; // the card a hover is about to open
-    let from = 0; // where the mouse was when the one that is open came up
     let waits = 0;
     const stop = () => {
       clearTimeout(hover);
@@ -110,7 +116,6 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
         const it = card.at.matches('.t-hand-card') ? null : asked(at.x, at.y, false);
         if (it && ('sign' in it || it.id !== card.id)) return show(it); // that lies over it
         on = null;
-        from = at.x;
         setLooking({ ...card, pinned: false });
       };
       if (card && !s.hold && s.looking?.id === card.id) return stop();
@@ -126,11 +131,6 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       };
       rests(at.x, at.y);
     };
-    /** The mouse goes on along the hand, over the card that has come up out of it: whose place it is over by now. */
-    const along = (up: HTMLElement) => {
-      const row = rowOf(up.closest('[data-hand]'));
-      if (row?.cards.includes(up)) soon(readable(row.cards[goesTo({ ...row, up: row.cards.indexOf(up), x: at.x - row.middle, from: from - row.middle })]));
-    };
     // A board that changes under a mouse lying still is not a mouse that points at something.
     const at = { x: NaN, y: NaN };
     /** Where the mouse lay when another view came under it (`newView`), until it has moved on. */
@@ -140,18 +140,18 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       if (quiet && e.pointerType === 'mouse') {
         if (Math.hypot(at.x - quiet.x, at.y - quiet.y) <= MEANT) return;
         quiet = null;
-        if (e.target instanceof Element && !e.buttons && !e.target.closest('[data-own-touch]')) soon(cardAt(e.target));
+        if (e.target instanceof Element && !e.buttons && !e.target.closest('[data-own-touch]')) soon(cardAt(e.target, at.x));
       }
       if (rests?.pointer === e.pointerId && Math.hypot(e.clientX - rests.x, e.clientY - rests.y) > SLIPS) up();
       if (e.pointerType === 'mouse') signs(e);
       // Put back, it is under the mouse still: it is read again as soon as that moves.
       const s = live.current;
       if (e.pointerType === 'mouse' && e.target instanceof Element && !e.buttons && !s.hold && !s.looking) {
-        const card = cardAt(e.target);
+        const card = cardAt(e.target, at.x);
         if (card?.at.matches('.t-hand-card')) soon(card);
       }
       const raised = s.looking?.at;
-      if (e.pointerType === 'mouse' && e.target instanceof Element && !e.buttons && !s.hold && !s.looking?.pinned && raised?.matches('.t-hand-card') && raised.contains(e.target)) along(raised);
+      if (e.type === 'pointermove' && e.pointerType === 'mouse' && e.target instanceof Element && !e.buttons && !s.hold && !s.looking?.pinned && raised?.matches('.t-hand-card') && e.target.closest('.t-hand-card')) soon(cardAt(e.target, at.x));
     };
     const changed = () => {
       clearTimeout(asks);
@@ -171,7 +171,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       if (on) {
         if (target && !e.buttons && stays(at.x, at.y)) return;
         on = null;
-        const card = target && !e.buttons ? cardAt(target) : null;
+        const card = target && !e.buttons ? cardAt(target, at.x) : null;
         if (card?.id !== looking?.id) {
           setLooking(null);
           if (card) soon(card);
@@ -184,13 +184,13 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       const target = e.target as Element;
       const still = e.clientX === at.x && e.clientY === at.y;
       if (dataset(target, 'hand') === null) setRaised(null);
-      const same = cardAt(target)?.id;
+      const card = cardAt(target, e.clientX), same = card?.id;
       if (on && !e.buttons && dataset(target, 'hand') === null && stays(e.clientX, e.clientY)) {
         const it = asked(e.clientX, e.clientY, false);
         if (it && ('sign' in it ? it.sign : it.on) === on) return; // it lies over whatever the pointer is let through to
       }
       if (still && same !== undefined && (same === next || same === live.current.looking?.id)) return; // the card came up under it
-      soon(e.buttons || still || target.closest('[data-own-touch]') ? null : cardAt(target));
+      soon(e.buttons || still || target.closest('[data-own-touch]') ? null : card);
     };
     const out = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
@@ -250,7 +250,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       e.stopPropagation();
     };
     const menu = (e: MouseEvent) => {
-      const card = cardAt(e.target as Element);
+      const card = cardAt(e.target as Element, pointer.current.touch ? undefined : e.clientX);
       if (!card && !mount?.contains(e.target as Element)) {
         if (pressed) e.preventDefault(); // a held finger has had its answer
         return; // a link in a panel keeps its own
