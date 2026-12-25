@@ -94,7 +94,7 @@ function follows(e: EventOf<Shape>): void {
 }
 
 /** The music stands under the hand, and a blow well over it; ../audio/turns.ts measures whole turns. */
-const mix: AudioMix = { gain: { master: 2, music: -5, effects: 1, ui: -4 }, crossfadeMs: 1200, riseMs: 300, giveWay: 5 };
+const mix: AudioMix = { gain: { master: 4, music: -5, effects: 1, ui: -6 }, crossfadeMs: 1200, riseMs: 300, giveWay: 5 };
 
 export const audio: GameAudio<Shape> = {
   sounds: soundsFrom(PATCHES),

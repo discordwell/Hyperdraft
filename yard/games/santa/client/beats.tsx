@@ -74,6 +74,8 @@ const struck = (block: Block<GameEvent>): FigureId[] => flat(block).flatMap((e) 
 const RAISES = { him: 70, small: 120, medium: 170, heavy: 220, boss: 280 } as const;
 /** Those that strike from where they stand: a fireplace, a window, a cupboard and a front door do not cross the room. */
 const BUILT_IN = /^(firewall|captcha|legacy|spam)/;
+/** Those whose picture of a blow is what they do besides: he throws snow on the fire, the letters fly. */
+const DOES = /^(daemon|spam)$/;
 /** From this much on a blow is one that was built up to: the stage stops and shakes for it, wholly at so much more. */
 const GREAT = { from: 14, more: 16 } as const;
 /** So many lights that come on at once are given time to be seen, one after the other (light.tsx), ms at Normal. */
@@ -93,6 +95,9 @@ function attackOf(who: FigureId, hits: readonly FigureId[], at: At): Beat | null
 /** With the limit used up he stands with his lamp out, until he moves, is hit, or has some of it again (`lit`). */
 const dry = (at: At): Beat[] => (at.view.encounter?.energy === 0 ? [{ beat: "pose", who: HERO, pose: "dry", quick: true, stays: true }] : []);
 
+/** What went behind its picture at the first blow looks out again. */
+const looks = (at: At): Beat[] => (at.obs?.screen.view === "encounter" ? at.obs.screen.enemies : []).flatMap((x) => (x.enemy === "heisenbug" ? [{ beat: "pose", who: enemyId(x.uid), pose: "idle", quick: true }] : []));
+
 const lit: readonly Beat[] = [{ beat: "pose", who: HERO, pose: "idle", quick: true }];
 
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
@@ -101,7 +106,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       // What reached health pops; all of it taken by Block and a module's share is a blocked hit (core's `absorbed` is
       // at most the amount, so a hit was never seen blocked when it read `amount === 0`).
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
-      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(through >= GREAT.from ? { force: Math.min(1, (through - GREAT.from + 4) / GREAT.more) } : {}) }];
+      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(through >= GREAT.from ? { force: Math.min(1, (through - GREAT.from + 4) / GREAT.more) } : {}) }, ...(foeAt(whoOf(e.target), at) === "heisenbug" ? [{ beat: "pose", who: whoOf(e.target), pose: "gone", quick: true, stays: true } as const] : [])];
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
@@ -124,7 +129,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     }
     case "turnStarted":
       // Hit in the dark he stood up out of it, so a turn that brings no light says it again.
-      return [{ beat: "turn", who: HERO }, ...((at.log ?? []).flatMap(flat).some((x) => x.e === "energy" && x.after > 0) ? [] : dry(at))];
+      return [{ beat: "turn", who: HERO }, ...looks(at), ...((at.log ?? []).flatMap(flat).some((x) => x.e === "energy" && x.after > 0) ? [] : dry(at))];
     case "encounterStarted":
     case "encounterEnded":
     case "day":
@@ -151,7 +156,7 @@ export const cues: CueTable<Shape> = {
       const who = actorOf(cue.block, cue.within, at);
       if (who === null) return [];
       const blow = attackOf(who, struck(b).filter((w) => w === HERO), at);
-      return [{ beat: "turn", who }, ...(blow === null ? [] : [blow])];
+      return [{ beat: "turn", who }, ...(blow !== null ? [blow] : DOES.test(foeAt(who, at)) ? [{ beat: "pose", who, pose: "attack", as: "play", quick: true } as const] : [])];
     }
     return [];
   },

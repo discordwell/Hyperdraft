@@ -5,19 +5,27 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Asleep } from "./asleep.tsx";
+import { LimitStrip } from "./light.tsx";
 import { INK } from "./skin.tsx";
 import type { Night } from "./told.ts";
-import { PICTURES } from "./painted.ts";
+import { PICTURES, type Picture } from "./painted.ts";
 
 /** Which room a fight is in, by its case (content/fights.ts). */
 const ROOM: Readonly<Record<string, string>> = {
   first: "living", clock: "hall", puddle: "kitchen", cellar: "cellar", pantry: "kitchen", door: "hall", both: "kitchen", table: "living", parlour: "living", porch: "porch", landing: "hall",
   mat: "hall", hall: "hall", attic: "loft", web: "workshop", eaves: "loft", yard: "porch", kennel: "porch", boiler: "cellar", fireplace: "gable", window: "gable", legacy: "gable",
+  mailbox: "veranda", slats: "stilts", bins: "stilts", veranda: "veranda", stilts: "stilts", boathouse: "boathouse", drawer: "galley", steps: "veranda", galley: "galley", river: "boathouse", backdoor: "galley", school: "school", lounge: "lounge", patio: "patio",
+  fir: "lounge", roof: "patio", snow: "lounge", mooring: "boathouse", toys: "school", cloud: "market", lights: "market", queen: "market",
 };
-/** `stands`: the row of a painted room that everybody stands on, as a share of its height, in front of all that stands at its wall. The rest is where it shows the night at his back: bare wall for the small window, as shares of its picture, or a window of its own, by its corners in the picture's px. A room not named has the small one at the left edge. */
-type Painted = { readonly stands: number; readonly wall?: readonly [number, number]; readonly pane?: readonly (readonly [number, number])[] };
-const PAINTED: Readonly<Record<string, Painted>> = {
-  living: { stands: 0.7, wall: [0.172, 0.09] }, kitchen: { stands: 0.78, wall: [0.215, 0.19] },
+/**
+ * `stands`: the row of a painted room that everybody stands on, as a share of its height, in front of all that stands at its wall. `pane`: the
+ * window of its own that the morning comes up in, by its corners in the picture's px; `glass`: one with a painted view in it, which gets paler as a
+ * whole. A drawn room has a small window at the left edge for it.
+ */
+type PaintedRoom = { readonly stands: number; readonly pane?: readonly (readonly [number, number])[]; readonly glass?: true };
+const PAINTED: Readonly<Record<string, PaintedRoom>> = {
+  living: { stands: 0.7, pane: [[664, 48], [1672, -26], [1672, 384], [664, 374]], glass: true }, kitchen: { stands: 0.78, pane: [[690, 141], [883, 141], [883, 327], [690, 327]], glass: true },
+  hall: { stands: 0.775, pane: [[302, 171], [400, 190], [398, 474], [302, 466]], glass: true },
   loft: { stands: 0.755, pane: [[258, 101], [344, 138], [213, 327], [190, 324], [150, 312], [110, 300], [74, 291]] },
 };
 
@@ -50,7 +58,7 @@ export function RoomBehind(props: { readonly backdrop: string; readonly rect: Re
   const { rect, feet, apron, night } = props, w = rect.w, own = ROOM[props.backdrop.replace("bg/", "")] ?? "living";
   // A room with no picture yet is the living room, but not one that is out of doors.
   const room = PICTURES[`room.${own}`] === undefined && own !== "porch" ? "living" : own, painted = PICTURES[`room.${room}`];
-  const { stands, wall, pane } = PAINTED[room] ?? { stands: 0.74 };
+  const { stands, pane, glass } = PAINTED[room] ?? { stands: 0.74 };
   const drawn = useMemo(() => (painted === undefined ? drawnRoom(w / props.u, apron / props.u, Math.round(feet / props.u - 46)) : ""), [painted, w, apron, feet, props.u]);
   // As wide as the stage, or as much wider as fills it from its foot row down to the apron and up to the top.
   const high = painted === undefined ? 0 : Math.max((w * painted.h) / painted.w, (apron - feet) / (1 - stands), feet / stands), wide = painted === undefined ? 0 : (high * painted.w) / painted.h;
@@ -59,8 +67,19 @@ export function RoomBehind(props: { readonly backdrop: string; readonly rect: Re
   return (
     <div style={{ position: "absolute", left: 0, top: 0, right: 0, height: apron, overflow: "hidden", background: INK.night }}>
       {painted !== undefined ? <img src={painted.url} alt="" style={{ position: "absolute", left: (w - wide) / 2, top: feet - high * stands, width: wide, height: high, maxWidth: "none" }} /> : <div style={{ width: w / props.u, height: apron / props.u, transform: `scale(${props.u})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />}
-      {pane !== undefined && painted !== undefined ? <Pane night={night.night} pane={pane} of={painted} at={{ x: (w - wide) / 2, y: feet - high * stands, w: wide, h: high }} /> : <Sky night={night.night} u={props.u} x={wall === undefined || painted === undefined ? 26 * props.u : (w - wide) / 2 + wall[0] * wide} y={wall === undefined || painted === undefined ? 88 * props.u : Math.max(8, feet - high * (stands - wall[1]))} />}
-      {who !== undefined ? <img src={who.url} alt="" style={{ position: "absolute", right: 0, bottom: apron - feet + 14, height: s.h, maxWidth: s.w, objectFit: "contain", objectPosition: "right bottom" }} /> : night.sleeper !== null && <div style={{ position: "absolute", left: s.x, top: s.y }}><Asleep who={night.sleeper} u={props.u} /></div>}
+      {painted === undefined ? <Sky night={night.night} u={props.u} /> : pane !== undefined && <Pane night={night.night} pane={pane} glass={glass === true} of={painted} at={{ x: (w - wide) / 2, y: feet - high * stands, w: wide, h: high }} />}
+      {night.sleeper !== null && (who === undefined ? <div style={{ position: "absolute", left: s.x, top: s.y }}><Asleep who={night.sleeper} u={props.u} /></div> : <Painted of={who} at={s} />)}
+    </div>
+  );
+}
+
+/** Somebody asleep as painted, as wide as their place, and on their screen the same ten lights as his, all out. */
+function Painted({ of, at }: { readonly of: Picture; readonly at: Rect }) {
+  const h = (at.w * of.h) / of.w, on = of.screen;
+  return (
+    <div style={{ position: "absolute", left: at.x, top: at.y + at.h - h, width: at.w, height: h }}>
+      <img src={of.url} alt="" style={{ width: at.w, height: h, display: "block" }} />
+      {on !== undefined && <span style={{ position: "absolute", left: (on[0] + on[2] / 2) * at.w, top: (on[1] + on[3] / 2) * h, transform: `translate(-50%, -50%) skewY(-14deg) scale(${((on[2] * at.w * 0.84) / 118).toFixed(3)}, ${((on[2] * at.w * 1.1) / 118).toFixed(3)})` }}><LimitStrip left={0} h={12} style={{ background: "none" }} /></span>}
     </div>
   );
 }
@@ -71,11 +90,13 @@ export const sleeperAt = (w: number, feet: number, u: number): Rect => ({ x: w -
 /** How far the morning is up, in twenty steps, and what comes up with it: flat bands, the palest last. */
 const upOf = (night: number): number => Math.round((1 - Math.max(0, Math.min(1, night))) * 20) / 20, BANDS = [INK.mid, INK.ice, INK.shade, INK.snow];
 
-/** A window of the room's own picture: the morning comes up in it, behind its snow. */
-function Pane({ night, pane, of, at }: { readonly night: number; readonly pane: readonly (readonly [number, number])[]; readonly of: { readonly w: number; readonly h: number }; readonly at: Rect }) {
+/** A window of the room's own picture: the morning comes up in it, behind its snow, or in all its view at once, which gets brighter by it and stays black where it is black. */
+function Pane({ night, pane, glass, of, at }: { readonly glass: boolean; readonly night: number; readonly pane: readonly (readonly [number, number])[]; readonly of: { readonly w: number; readonly h: number }; readonly at: Rect }) {
+  const v = Math.round(upOf(night) * 165), box = { position: "absolute", left: at.x, top: at.y } as const;
+  if (glass) return <svg width={at.w} height={at.h} viewBox={`0 0 ${of.w} ${of.h}`} style={{ ...box, mixBlendMode: "color-dodge" }}><polygon points={pane.map((p) => p.join()).join(" ")} fill={`rgb(${v}, ${v}, ${Math.round(v * 0.9)})`} /></svg>;
   const ys = pane.map((p) => p[1]), top = Math.min(...ys), tall = Math.max(...ys) - top;
   return (
-    <svg width={at.w} height={at.h} viewBox={`0 0 ${of.w} ${of.h}`} style={{ position: "absolute", left: at.x, top: at.y }}>
+    <svg width={at.w} height={at.h} viewBox={`0 0 ${of.w} ${of.h}`} style={box}>
       <clipPath id="santa-own-sky"><polygon points={pane.map((p) => p.join()).join(" ")} /></clipPath>
       <g clipPath="url(#santa-own-sky)"><g style={{ transform: `translateY(${-upOf(night) * tall * 1.1}px)`, transition: "transform 700ms steps(8)" }}>{BANDS.map((b, i) => <rect key={b} x="0" y={top + tall * (1 + i * 0.18)} width={of.w} height={tall * (i === BANDS.length - 1 ? 1.2 : 0.19)} fill={b} />)}</g></g>
     </svg>
@@ -83,10 +104,10 @@ function Pane({ night, pane, of, at }: { readonly night: number; readonly pane: 
 }
 
 /** A small window at the left edge: the sky in it, in flat bands that come up with the morning as the night runs out. */
-function Sky({ night, u, x, y }: { readonly night: number; readonly u: number; readonly x: number; readonly y: number }) {
+function Sky({ night, u }: { readonly night: number; readonly u: number }) {
   const up = upOf(night), bands = [INK.sky, ...BANDS];
   return (
-    <svg width={118 * u} height={176 * u} viewBox="0 0 118 176" style={{ position: "absolute", left: x, top: y }}>
+    <svg width={118 * u} height={176 * u} viewBox="0 0 118 176" style={{ position: "absolute", left: 26 * u, top: 88 * u }}>
       <rect x="6" y="6" width="106" height="152" fill={INK.night} />
       <clipPath id="santa-sky"><rect x="6" y="6" width="106" height="152" /></clipPath>
       <g clipPath="url(#santa-sky)">
@@ -106,18 +127,23 @@ const CONE = { ms: 260, steps: 4 } as const;
 
 /** Where the lamp on his forehead is now, in the px of what lies over everybody, and whether it burns in the picture he is drawn in. */
 export type Lamp = { readonly x: number; readonly y: number; readonly burns: boolean };
+/** With nobody on the move but for their breath the page draws so often, ms: eight pictures a second (art.tsx `idleEvery`), as a film drawn by hand has. */
+export const REST_MS = 125;
 
 /**
  * What lies over everybody. The cone is written on each of the page's frames, past React: it comes from his forehead wherever he is drawn, and
  * goes to a new width in a few hard steps. `lamp`: read on each frame; `still`: a page that is held, which is written once.
  */
-export function Dark(props: { readonly w: number; readonly h: number; readonly lamp: () => Lamp; readonly left: number; readonly of: number; readonly out: number; readonly still: boolean }) {
+export function Dark(props: { readonly w: number; readonly h: number; readonly lamp: () => Lamp; readonly moves: () => boolean; readonly left: number; readonly of: number; readonly out: number; readonly still: boolean }) {
   const { w, h, still } = props, dark = useRef<HTMLDivElement>(null), lit = useRef<HTMLDivElement>(null), out = useRef<HTMLSpanElement>(null), now = useRef({ share: -1, at: 0, from: 0, to: 0 }), latest = useRef(props);
   latest.current = props;
   useLayoutEffect(() => {
-    let frame = 0, was = "";
+    let frame = 0, was = "", drawn = 0;
     const draw = (): void => {
-      const { left, of, lamp } = latest.current, share = Math.max(0, Math.min(1, left / of)), n = now.current, t = performance.now();
+      const { left, of, lamp, moves } = latest.current, share = Math.max(0, Math.min(1, left / of)), n = now.current, t = performance.now();
+      if (!still) frame = requestAnimationFrame(draw);
+      if (drawn > 0 && t - drawn < REST_MS && n.to === share && n.share === share && !moves()) return;
+      drawn = t;
       if (n.share < 0 || still) now.current = { share, at: 0, from: share, to: share };
       else if (n.to !== share) now.current = { ...n, at: t, from: n.share, to: share };
       const m = now.current, k = Math.min(1, Math.ceil(((t - m.at) / CONE.ms) * CONE.steps) / CONE.steps);
@@ -132,7 +158,6 @@ export function Dark(props: { readonly w: number; readonly h: number; readonly l
         lit.current.style.opacity = on ? "1" : "0";
         if (out.current !== null) Object.assign(out.current.style, { left: `${x - props.out}px`, top: `${y - props.out * 1.1}px`, opacity: m.share <= 0 && burns ? "1" : "0" });
       }
-      if (!still) frame = requestAnimationFrame(draw);
     };
     draw();
     return () => cancelAnimationFrame(frame);

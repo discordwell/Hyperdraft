@@ -507,7 +507,7 @@ export class StageApp {
     const started = performance.now();
     // The 60-a-second cap is against wall time, so it holds only on a live clock: a held clock's every step is a
     // test's.
-    if (!this.dirty && !moving && !this.deps.clock.frozen() && started - this.renderedAt < AMBIENT_MS) return;
+    if (!this.dirty && !moving && !this.deps.clock.frozen() && started - this.renderedAt < (this.deps.table.idleEvery ?? AMBIENT_MS)) return;
     const idles = this.layoutFrame(t, level);
     if (!this.dirty && !moving && !this.rolling && idles === this.idleKey) return;
     try {
