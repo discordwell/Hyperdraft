@@ -64,6 +64,21 @@ it("shows over a foe who falls before it can act that it does, and no blow of no
   expect(html(state)).not.toContain('data-chip-glyph="hit"');
 });
 
+// Regression (a newcomer on Hard, 2026-12-24): the Choir Gull showed 13 and hit for 22, the last card having been an attack.
+describe("a foe that answers your last card shows both of its blows", () => {
+  const over = (state: GameState, on: keyof typeof BOXES): string[] => [...html(state, on).matchAll(/data-chip-glyph="([^"]+)"(?: data-chip-n="(\d+)")?/g)].map(([, glyph, n]) => `${glyph}${n === undefined ? "" : ` ${n}`}`);
+  const parts = (state: GameState): string[] => page(state).enemies[0]!.intent!.parts.map((p) => (p.part === "hit" ? `hit ${p.perHit}` : p.part === "block" ? `guard ${p.amount}` : p.part === "status" ? `${p.status} ${p.stacks}` : p.part));
+  it.each(["1_deep", "2_mast", "2_beacon"] as const)("the one that comes now, and after the card that would change it the other (%s)", (room) => {
+    const start = fight(["firefly", "fold", "firefly", "fold", "fold"], { room });
+    const struck = play(start, "play:1:e1"), turned = play(struck, "play:2");
+    expect(parts(struck)).not.toEqual(parts(turned));
+    for (const on of FORMS) {
+      expect(over(struck, on).join(", ")).toContain([...parts(struck), "last-other", ...parts(turned)].join(", "));
+      expect(over(turned, on).join(", ")).toContain([...parts(turned), "last-attack", ...parts(struck)].join(", "));
+    }
+  });
+});
+
 it("says the Flame a win on exactly 1 brings into the next fight, and it starts with that", () => {
   const state = withEnergy(fight(["leftlight", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 1 }), 1), wick = wickOf(page(state))!;
   const win = onOne(wick, 1).find((l) => l.on === "win")!.sums.filter(([sign]) => sign === "flame");

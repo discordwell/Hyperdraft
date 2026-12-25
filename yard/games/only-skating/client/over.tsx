@@ -18,7 +18,7 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { art, cutOut, sceneMiddle } from "./art.tsx";
+import { art, sceneMiddle } from "./art.tsx";
 import { PRINTS, drawnAs, whoFell } from "./fall.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { marginOf, underCorner } from "./margins.ts";
@@ -74,8 +74,8 @@ export function overNeeds(page: string, m: Parameters<typeof overPictures>[0]): 
   const [, kind, n] = page.split(":"), key = kind === SCENE_OVER ? overPictures(m)[Number(n) - 1]?.picture : null;
   if (key == null) return [];
   const fell = whoFell({ picture: key });
-  // One painted alone lies on the ground of his place; one not painted as he lies is his cut-out.
-  return fell === null || PRINTS.has(fell) ? filesOf(art, key) : [...filesOf(art, plateNow(pageObs(m))), ...filesOf(art, art.picture(key) === null ? cutOut(fell) : key)];
+  // One cut out lies on the ground of his place.
+  return [...(fell === null || PRINTS.has(fell) ? [] : filesOf(art, plateNow(pageObs(m)))), ...filesOf(art, key)];
 }
 
 /** Whether one of them lies over the page now: the page under it is out of reach. */

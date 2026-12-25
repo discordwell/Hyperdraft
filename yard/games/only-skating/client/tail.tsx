@@ -10,15 +10,15 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { GOD_TRICK_NAME } from "../mechanics/line/words.ts";
-import { GOD_TRICK_OF } from "../mechanics/types.ts";
-import { Deed, partWide, useThing } from "./cost.tsx";
+import { Deed, PART_NAME, partWide, useThing } from "./cost.tsx";
 import type { Comes, Priced, SeenPart } from "./costs.ts";
 import { isAll } from "./costs.ts";
 import { rideLine } from "./bill-words.ts";
-import { Claim, LAND, RIDE_ON, claimsOf } from "./line.tsx";
-import type { End, GlyphName, Kind, LineTurn } from "./shape.tsx";
+import { NamedIn, useNamed } from "./named.tsx";
+import { Claim, ENDS_THROUGH, LAND, RIDE_ON, claimsOf } from "./line.tsx";
+import type { End, GlyphName, LineTurn } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
+import { SignTold } from "./sign-told.tsx";
 import { PartTold, PriceTold } from "./told.tsx";
 import { u } from "./unit.ts";
 
@@ -60,10 +60,15 @@ function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h
 
 const centred = (at: { readonly x: number; readonly w: number; readonly y: number }): CSSProperties => ({ position: "absolute", left: u(at.x), width: u(at.w), top: u(at.y), display: "flex", alignItems: "center", justifyContent: "center" });
 
+/** A desk's tail with two rows of parts, each with its name under it: the price a little smaller and higher, and how large the names are. */
+const NAMED = { price: { x: 48, w: 156, y: 84, h: 64, f: 42 }, parts: 149, px: 13 } as const;
+
 /** The tail with a word on it and what that costs her. `cannot`: it takes no press now; `why`: the tape over it says so, and what for. */
 function TailFace(props: { readonly form: Form; readonly word: string; readonly cannot: boolean; readonly comes?: Comes | null; /** The end it is the price of. */ readonly of?: End | null; readonly block?: number; readonly would?: boolean; readonly parts?: readonly SeenPart[]; readonly thing?: string | null; readonly why?: ReactNode; readonly children?: ReactNode }) {
   const z = ON[props.form], { word, cannot, comes = null, parts = [] } = props, laid = partsIn(parts, z.parts, comes, useTextFactor());
-  const two = laid.rows.length > 1, price = two ? z.two.price : z.price, partsAt = { ...z.parts, y: two ? z.two.parts : z.parts.y };
+  // A phone's tail has no room for a name that can be read.
+  const named = useNamed() && props.form === "desk" && parts.length > 0;
+  const two = laid.rows.length > 1, price = two ? (named ? NAMED.price : z.two.price) : z.price, partsAt = { ...z.parts, y: two ? (named ? NAMED.parts : z.two.parts) : z.parts.y };
   return (
     <>
       <span style={{ ...centred(z.word), fontSize: u(Math.min(z.word.f, z.word.w / (word.length * 0.46))), lineHeight: 1, letterSpacing: "0.02em", textTransform: "uppercase", whiteSpace: "nowrap", textShadow: `0 0 ${u(7)} rgba(241,235,216,.35)`, opacity: cannot ? 0.35 : undefined }}>{word}</span>
@@ -79,7 +84,7 @@ function TailFace(props: { readonly form: Form; readonly word: string; readonly 
           {laid.rows.map((row, r) => (
             // The lower of two a little to the left: the tail's round end lay under its last splash.
             <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h), marginRight: r === 0 ? undefined : u(z.parts.h * 0.4) }}>
-              {row.map((p, i) => <PartTold key={p.key} part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes, parts)} />)}
+              {row.map((p, i) => <NamedIn key={p.key} name={named ? PART_NAME[p.part.why] : null} px={NAMED.px}><PartTold part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes, parts)} /></NamedIn>)}
             </span>
           ))}
         </span>
@@ -93,9 +98,6 @@ const useLook = (form: Form): CSSProperties => {
   const tail = useThing("tail"), z = ON[form];
   return { position: "absolute", right: u(z.right), top: u(z.top), width: u(z.w), height: u(z.h), minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, color: "var(--game-bone)", fontFamily: "var(--font-display)", background: `${tail} 0 0/100% 100% no-repeat`, zIndex: 3 };
 };
-
-/** Whether somebody loses by a ride what the god trick of the line's lead takes: spin's, the 720, is a landing's. */
-const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_NAME[GOD_TRICK_OF[k]]);
 
 type RideOnProps = {
   readonly form: Form;
@@ -112,15 +114,16 @@ type RideOnProps = {
   readonly block: number;
   /** There are tricks in her line. */
   readonly open: boolean;
-  readonly lead: Kind | null;
   readonly offSign: GlyphName | null;
   /** A card waits for her to choose, and what she is asked; `done`: it takes no more. */
   readonly choosing: { readonly says: string; readonly left: number; readonly done: ActionKey | null } | null;
+  /** She has no Grip, and nobody has hold of her: whatever throws her off a ride does it for that. */
+  readonly noGrip: boolean;
   /** Somebody waits for her answer. */
   readonly asked: boolean;
   /** The fight is over. */
   readonly over: boolean;
-  /** Their turn plays out. */
+  /** Their turn plays out, or a step of her lesson does not ask for it: it says nothing of its price. */
   readonly playing: boolean;
   readonly hp: number | null;
 };
@@ -137,8 +140,7 @@ export function RideOn(props: RideOnProps) {
   const over = props.over && key === null, quiet = over || props.playing;
   const why = turn?.noRide ?? "You can't ride now.";
   const off = quiet || choosing !== null || key !== null ? null : props.asked ? why : props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
-  const trick = props.lead === null ? null : RIDE_TRICK(props.lead);
-  const line = off ?? (end === null ? "Ends your turn." : rideLine(end, props.name, hp, trick === null || end.words.includes(trick) ? null : `${trick} covers it.`));
+  const line = off ?? (end === null ? "Ends your turn." : rideLine(end, props.name, hp));
   const tip = useTip({ title: `${RIDE_ON}: ends your turn, no Undo`, line, key: "E" }, { page: "t:ride" });
   const asks = useTip({ title: choosing?.says ?? "", line: choosing === null ? "" : choosing.done === null ? `Choose ${choosing.left} from your hand.` : `Choose up to ${choosing.left} more from your hand, or press here.` });
   if (choosing !== null)
@@ -162,18 +164,21 @@ export function RideOn(props: RideOnProps) {
     );
   const priced = quiet ? null : end, price = priced === null ? undefined : props.price;
   return (
-    <ActionButton actionKey={key} tip={tip} reason={off ?? undefined} moveOn="end-turn" control={CONTROL.endTurn} attrs={{ "data-tail": "", "data-goes": "", "data-own-touch": "", ...(off === null ? { [TAP_WHOLE]: "" } : {}), ...(off === null || props.offSign === null ? {} : { "aria-describedby": whyId }) }} style={look}>
-      <TailFace form={props.form} word={RIDE_ON} cannot={quiet || off !== null || priced === null} comes={price?.comes ?? null} of={priced} block={props.block} would={price?.would === true} parts={props.parts} thing={props.thing} {...(off === null ? {} : { why: (
-        props.offSign === null ? null : (
-          <span id={whyId} data-off-sign={props.offSign} role="img" aria-label={off} style={{ ...centred({ x: z.price.x, w: z.price.w, y: z.why.y }) }}>
-            <Deed h={z.why.h}><Glyph name={props.offSign} style={{ width: "1.1em", height: "1.1em" }} /></Deed>
-          </span>
-        )
-      ) })}>
-        {priced !== null && <span data-ride-takes={priced.after?.takes ?? "unknown"} hidden />}
-        {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
-      </TailFace>
-    </ActionButton>
+    <>
+      <ActionButton actionKey={key} tip={tip} reason={off ?? undefined} moveOn="end-turn" control={CONTROL.endTurn} attrs={{ "data-tail": "", "data-goes": "", "data-own-touch": "", ...(off === null ? { [TAP_WHOLE]: "", ...ENDS_THROUGH } : {}), ...(off === null || props.offSign === null ? {} : { "aria-describedby": whyId }) }} style={look}>
+        <TailFace form={props.form} word={RIDE_ON} cannot={quiet || off !== null || priced === null} comes={price?.comes ?? null} of={priced} block={props.block} would={price?.would === true} parts={props.parts} thing={props.thing} {...(off === null ? {} : { why: (
+          props.offSign === null ? null : (
+            <span id={whyId} data-off-sign={props.offSign} role="img" aria-label={off} style={{ ...centred({ x: z.price.x, w: z.price.w, y: z.why.y }) }}>
+              <Deed h={z.why.h}><Glyph name={props.offSign} style={{ width: "1.1em", height: "1.1em" }} /></Deed>
+            </span>
+          )
+        ) })}>
+          {priced !== null && <span data-ride-takes={priced.after?.takes ?? "unknown"} hidden />}
+          {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
+        </TailFace>
+      </ActionButton>
+      <SignTold form={props.form} parts={priced?.bill.parts ?? null} noGrip={props.noGrip} />
+    </>
   );
 }
 

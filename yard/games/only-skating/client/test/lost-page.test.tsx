@@ -14,6 +14,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { RunLogBox } from "../../../../packages/shell/src/session/runlog.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
@@ -21,11 +22,11 @@ import { game } from "../../content/index.ts";
 import type { Best } from "../counted.ts";
 import type { Walked } from "../diary.ts";
 import { NEW_DIARY, diaryAfter } from "../diary.ts";
-import { footLay } from "../end.tsx";
+import { Keeps, footLay } from "../end.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { mapRoom } from "../map-over.tsx";
-import { underCorner } from "../margins.ts";
+import { cornerSizes, underCorner } from "../margins.ts";
 import { NextUp } from "../next-up.tsx";
 import { sheetOf } from "../paper-map.tsx";
 import { roadLay } from "../road.tsx";
@@ -67,6 +68,47 @@ describe("the page after a run lost", () => {
       expect(words(page), `act ${act}`).toMatch(/You lost .*Your biggest landing: 41,865 on the Receiver/);
       expect(page.match(/data-region="biggest-landing"/g)).toHaveLength(1);
       expect(renderToStaticMarkup(on(storeOf(fell(act, null)), box, Page, { box }))).not.toContain("biggest-landing");
+    }
+  });
+});
+
+describe("KEEP THIS RUN", () => {
+  /** A run on Hard ridden to its end on a page that records it. */
+  function ridden(): Store<Shape> {
+    const storage = memoryStore(), runlog = new RunLogBox({ ns: client.ns, storage, url: null, transport: { post: () => Promise.resolve(200), beacon: () => true }, commit: null, now: () => 1, randomId: () => "0000-kept-0001", enabled: true });
+    const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage, replayer: fakeReplayer, runlog });
+    store.setSettings({ speed: "instant" });
+    store.newRun("hard", { seed: 3, intro: false });
+    for (let i = 0; i < 60 && store.obs()!.screen.view !== "over"; i++) {
+      store.settleNow();
+      clock.advance(1_000);
+      expect(store.press("endTurn:ride")).toBeNull();
+    }
+    store.settleNow();
+    return store;
+  }
+
+  it("keeps the run at one press, and is then the way to its page", async () => {
+    const store = ridden(), box = boxOf(1728, 934), page = await mounted(on(store, box, Keeps, { as: "lost", box }));
+    expect(store.shelf.runs()).toEqual([]);
+    await page.point("data-control", "keep-run");
+    await page.click();
+    const [run] = store.shelf.runs();
+    expect(run).toMatchObject({ result: "lost", difficulty: "hard" });
+    await page.point("data-control", "kept-open");
+    await page.click();
+    expect(store.getSnapshot().shell.drawer).toBe(`kept:${run!.runId}`);
+  });
+
+  it.each(SIZES)("lies clear of the page's words and of the corner's signs at %d by %d, on every last page", (w, h) => {
+    const store = ridden(), box = boxOf(w, h), phone = box.form === "phone", corner = cornerSizes(box.size.w, phone);
+    for (const as of ["lost", "beside", "won", "deals"] as const) {
+      const style = /data-region="keeps" style="([^"]*)"/.exec(renderToStaticMarkup(on(store, box, Keeps, { as, box })))![1]!, px = (of: string): number => Number(new RegExp(`(?:^|;)${of}:([\\d.]+)(?:px)?(?:;|$)`).exec(style)?.[1] ?? NaN);
+      const right = Number.isNaN(px("right")) ? px("left") + px("width") : box.size.w - px("right");
+      expect(right, as).toBeLessThan(corner.x);
+      // Boards laid out begin at the page's top, beside it; everything else begins under it.
+      if (as === "deals") expect(right).toBeLessThan(box.size.w * 0.335);
+      else expect(px("top") + px("height"), as).toBeLessThanOrEqual(underCorner(box.size.w, phone));
     }
   });
 });

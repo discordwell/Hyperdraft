@@ -59,6 +59,8 @@ const SMALL = {
   phone: { w: 88, least: 48, pad: 6, gap: 5 },
 } as const;
 const TALL = 1.4;
+/** A card as small as one is still read by its picture, its cost and its name. */
+export const smallCard = (phone: boolean): Size => (({ w }) => ({ w, h: Math.round(w * TALL) }))(SMALL[phone ? "phone" : "desk"]);
 
 export type OfferedLay = { readonly card: Size; readonly rows: number; readonly pad: number; readonly gap: number; /** How wide they stand, with the room round them. */ readonly w: number };
 

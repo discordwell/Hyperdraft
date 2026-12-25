@@ -70,8 +70,9 @@ export const GOES = {
   clears: 230,
   /** The board beside her on the chart comes out. */
   unfolds: 190,
-  /** A flatcar with an offer on it runs in, or goes for the next one. */
+  /** A flatcar with an offer on it goes for the next one, or runs in; braked, where there is time for it. */
   runs: 440,
+  brakes: 450,
   /** The lever goes over as she goes on. It has landed before the chart comes up over it (`opensFor`). */
   pulls: 220,
 } as const;
@@ -184,7 +185,7 @@ export function shownNow(m: Model, has: BarNumbers, pace = paceOf(m.shell), cloc
   if (page === null || step === undefined || step === page || step.inner.run.act !== page.inner.run.act) return shows(now, false);
   if (running?.step !== step) {
     // A fight's pay is counted from the health she won it with, not from what she had as its last turn began.
-    const hp = m.land !== undefined && step.inner.screen.view === "encounter" ? m.land.view.inner.hp : seen?.page === step ? seen.hp : step.inner.run.hp;
+    const hp = m.land?.view != null && step.inner.screen.view === "encounter" ? m.land.view.inner.hp : seen?.page === step ? seen.hp : step.inner.run.hp;
     running = { step, begun: clock, of: pace === 0 ? {} : countsOf(step.inner, page.inner, now, hp, gaveBy(step.inner, page.inner), pace) };
   }
   const t = clock - running.begun;
@@ -830,7 +831,10 @@ let paying: Animation[] = [];
 export const PAID_HEARD = "pay:lands";
 const paidHeard = (): void => sayTouch("back", { kind: "control", id: PAID_HEARD });
 /** From when the money of a fight just won is on its way, in ms after its page: once the car it is lettered on stands there; at once where no car's side has it. */
-const paysAt = (o: Observation): number => (saysPay(o) ? GOES.after + 0.75 * GOES.runs : 0);
+const paysAt = (o: Observation): number => {
+  const { delay, duration } = arrives(0, { along: true, waits: GOES.after }, 1);
+  return saysPay(o) ? delay + duration : 0;
+};
 /** What was still to come of a fight's pay comes `ms` sooner. */
 function paysSooner(ms: number): void {
   for (const a of paying) if (a.currentTime !== null) a.currentTime = Number(a.currentTime) + ms;
@@ -881,7 +885,7 @@ export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLEl
     }
     // A fight just won: what it paid comes from where its last foe fell.
     const step = cameBy(m);
-    if (m.land === undefined || step === undefined || step === paid || step.inner.screen.view !== "encounter" || page.inner.screen.view !== "reward") return;
+    if (m.land?.view == null || step === undefined || step === paid || step.inner.screen.view !== "encounter" || page.inner.screen.view !== "reward") return;
     paid = step;
     const app = appOf();
     if (app === null) return;
@@ -958,11 +962,24 @@ function pours(app: HTMLElement, pace: number): Spot {
 
 // ---- what comes -------------------------------------------------------------------------------------------------------
 
-/** When the `i`th thing of an offer comes in, in ms after its page: how long it waits, how long it is on its way, and from when it is seen for what it is, whole and almost at its place. */
-export function arrives(i: number, by: { readonly along: boolean; /** How long the land lies open before the first of them, ms at Normal. */ readonly waits: number }, pace: number): { readonly delay: number; readonly duration: number; readonly seen: number } {
+/**
+ * When the `i`th thing of an offer comes in, in ms after its page: how long it waits, how long it is on its way and how it
+ * goes, and from when it is seen for what it is, whole and almost at its place. A flatcar that comes over land that lies
+ * open sets off sooner, and brakes all the way: it is seen no later. Regression (the look at the won fight, 2026-12-24): it
+ * waited as long as the cards of a page do and then came 620 px in one picture, and was heard to roll in after that.
+ */
+export function arrives(i: number, by: { readonly along: boolean; /** How long the land lies open before the first of them, ms at Normal. */ readonly waits: number }, pace: number): { readonly delay: number; readonly duration: number; readonly seen: number; readonly easing: string; readonly brakes: boolean } {
   const [delay, duration] = [(by.waits + GOES.apart * i) * pace, (by.along ? GOES.runs : GOES.rises) * pace];
-  return { delay, duration, seen: delay + 0.4 * duration };
+  const seen = delay + 0.4 * duration;
+  if (!by.along || by.waits === 0) return { delay, duration, seen, easing: "cubic-bezier(.16, .84, .3, 1)", brakes: false };
+  const ms = Math.min(GOES.brakes * pace, seen / CAR_SEEN);
+  return { delay: seen - CAR_SEEN * ms, duration: ms, seen, easing: CAR_BRAKES, brakes: true };
 }
+/** A flatcar's way in: 1.85 u - 0.85 u², evenly braked down to the walk it meets its stop at; and how much of its time it has gone when 6% of that way is left. */
+const CAR_BRAKES = "cubic-bezier(.333, .617, .667, .95)";
+const CAR_SEEN = 0.808;
+/** It goes over its stop by so many px, by the page's height, and comes back; the cards on it farther, for they lean. */
+const CAR_STOPS = { ms: 190, by: 0.006, cards: 0.013 } as const;
 
 /** What is drawn of a thing that comes, without the controls themselves: those stand where they will be from the first frame, so none moves under a pointer. */
 function drawnOf(el: Element): readonly Element[] {
@@ -1002,12 +1019,16 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
     const moves: Animation[] = [];
     el.querySelectorAll<HTMLElement>("[data-comes]").forEach((x, i) => {
       const along = x.dataset["comes"] === "along";
-      const { delay, duration, seen } = arrives(i, { along, waits }, pace);
+      const { delay, duration, seen, easing, brakes } = arrives(i, { along, waits }, pace);
       // Its controls stand under it all the while; until it is seen a press goes by them, and no pointer lights them up.
       for (const c of [x, ...x.querySelectorAll("button")]) moves.push(c.animate([{ pointerEvents: "none" }, { pointerEvents: "none" }], { duration: seen }));
       for (const part of drawnOf(x)) {
-        const comes = part.animate([{ translate: along ? "100vw 0" : "0 42vh", opacity: along ? 1 : 0 }, { opacity: 1, offset: 0.3 }, { translate: "0 0", opacity: 1 }], { duration, delay, easing: "cubic-bezier(.16, .84, .3, 1)", fill: "backwards" });
+        const comes = part.animate([{ translate: along ? "100vw 0" : "0 42vh", opacity: along ? 1 : 0 }, { opacity: 1, offset: 0.3 }, { translate: "0 0", opacity: 1 }], { duration, delay, easing, fill: "backwards" });
         moves.push(comes);
+        if (brakes) {
+          const over = `${-el.offsetHeight * (part.closest("button") === null ? CAR_STOPS.by : CAR_STOPS.cards)}px 0`;
+          moves.push(part.animate([{ translate: "0 0", easing: "ease-out" }, { translate: over, offset: 0.35, easing: "ease-in-out" }, { translate: "0 0" }], { duration: CAR_STOPS.ms * pace, delay: delay + duration }));
+        }
         // On its way it lies over what stands lower, SKIP or a card, and takes no press of theirs.
         if (part instanceof HTMLElement) {
           part.style.pointerEvents = "none";
@@ -1017,15 +1038,16 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
     });
     if (waits === 0 || moves.length === 0) return;
     // The way past the offer stands there at rest, dark, and lights as the offer is seen.
-    const { delay: opens, seen } = arrives(0, { along: true, waits }, pace);
+    const first = arrives(0, { along: true, waits }, pace);
+    const opens = waits * pace, { seen } = first;
     seenFrom(performance.now() + seen);
     for (const way of (appOf() ?? el).querySelectorAll<HTMLElement>("[data-move-on]")) moves.push(way.animate([{ opacity: 0.3, pointerEvents: "none" }, { opacity: 0.3, pointerEvents: "none", offset: opens / seen }, { opacity: 1, pointerEvents: "none" }], { duration: seen }));
-    // Heard as the first of it comes up.
-    const begins = el.animate([], { duration: opens });
+    // Heard as the first of it sets off.
+    const begins = el.animate([], { duration: first.delay });
     moves.push(begins);
     begins.onfinish = () => sayTouch("back", { kind: "control", id: COMES_HEARD });
-    // And as its flatcar stops, which its way there has almost all behind it by then.
-    const stops = el.animate([], { duration: opens + CAR_STOPS * GOES.runs * pace });
+    // And as its flatcar meets its stop.
+    const stops = el.animate([], { duration: first.delay + first.duration });
     moves.push(stops);
     stops.onfinish = () => sayTouch("back", { kind: "control", id: CAR_STANDS_HEARD });
     return opensAt(moves, opens, window, (sooner) => {
@@ -1037,9 +1059,8 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
 
 /** What a page says as an offer begins to come up on it (touch.ts). */
 export const COMES_HEARD = "offer:comes";
-/** And as the flatcar it comes on stands: how much of its time it has gone by then, to be 1% of its way off. */
+/** And as the flatcar it comes on stands. */
 export const CAR_STANDS_HEARD = "offer:stands";
-const CAR_STOPS = 0.8;
 
 /**
  * Any press or key while the land still lies open brings what is offered at once: `moves` go on to `opens`, in ms from
@@ -1108,8 +1129,11 @@ export function opensFor(pulled: boolean): { readonly waits: number; readonly ms
 /**
  * The chart opens over the land from the page's foot, its edge under the train that rolls up to her strip; what stands on
  * it does not move. A phone's chart has no strip, so the land stands under it until it is covered (scene.tsx `stageScene`).
+ * `under`: a painting comes over the page (scenes.tsx). The land lies there until it has, on a desk too, and the chart is
+ * there behind it, whole. Regression (the look at the won fight, 2026-12-24): after a boss's last prize the next act's chart
+ * was up for 240 ms before that act's first words were said over it.
  */
-export function useOpens(chart: RefObject<HTMLElement | null>, m: Model, has: "strip" | "no strip"): void {
+export function useOpens(chart: RefObject<HTMLElement | null>, m: Model, has: "strip" | "no strip", under: boolean): void {
   const { send } = useStore();
   useLayoutEffect(() => {
     const el = chart.current;
@@ -1127,6 +1151,12 @@ export function useOpens(chart: RefObject<HTMLElement | null>, m: Model, has: "s
     const stays = staysFor(step, pageObs(m)!) * pace;
     const pulled = byLever === pageObs(m);
     const { waits, ms } = opensFor(pulled);
+    if (under) {
+      const covers = el.animate([{ clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(100% 0 0 0)" }], { duration: (stays + GOES.closes) * pace });
+      opening = [covers];
+      covers.onfinish = () => (goes(), covered());
+      return () => covers.cancel();
+    }
     const up = "cubic-bezier(.45, 0, .25, 1)";
     const opens = el.animate([{ clipPath: "inset(100% -200px 0 -200px)" }, { clipPath: "inset(0 -200px 0 -200px)" }], { duration: GOES.opens * pace, delay: stays, easing: up, fill: "backwards" });
     // What waits for the lever is only the sight of it: it takes a press where it would have been by now.

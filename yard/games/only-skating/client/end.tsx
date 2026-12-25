@@ -15,6 +15,7 @@ import type { Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
 import { WIDE } from "../../../packages/shell/src/layout/screens.ts";
 import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
+import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ease } from "../../../packages/shell/src/stage/motion.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
@@ -85,6 +86,7 @@ export function EndingPage(props: ViewProps<Shape>) {
         {as === "lost" ? <Lost as={at.beside ? "beside" : "lost"} o={o} best={m.best ?? null} left={m.left ?? null} hindsight={m.hindsight ?? null} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
       </Words>
       <Foot o={o} as={as} offers={offers} box={box} send={send} />
+      <Keeps as={at.beside ? "beside" : as} box={box} />
     </div>
   );
 }
@@ -157,7 +159,29 @@ function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox
 
 function Title(props: { readonly as: keyof typeof WORDS; /** Its own size, where the words are many. */ readonly px?: number; readonly children: ReactNode }) {
   const px = WORDS[props.as].title[useForm() === "phone" ? 1 : 0];
-  return <h1 className="display" style={{ margin: 0, fontSize: props.px ?? px, lineHeight: props.as === "deals" ? 1 : 0.86, textWrap: "balance" }}>{props.children}</h1>;
+  // Its letters are as high as nine tenths of a line, so two lines of them stand apart; one takes no more room than its letters.
+  const lines: CSSProperties = props.as === "deals" ? { margin: 0, lineHeight: 1 } : { margin: "-0.09em 0", lineHeight: 1.04 };
+  return <h1 className="display" style={{ ...lines, fontSize: props.px ?? px, textWrap: "balance" }}>{props.children}</h1>;
+}
+
+/** Its words, before the press and after it. */
+const KEEP = { keep: "KEEP THIS RUN", open: "OPEN THIS RUN" } as const;
+/**
+ * The run kept in this browser at one press, and then the way to its page (the owner, 2026-12-24: "we should store run
+ * histories locally but only on demand"). It lies in the strip of the page the four signs at the corner stand in, on the
+ * side the page's words are not on: nothing else is ever there, so it covers and moves nothing at any size. Where the
+ * browser has no room, that is said in its place, with the file beside it. It looks as TITLE does (sheet.ts).
+ */
+export function Keeps(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox }) {
+  const { w } = props.box.size, phone = props.box.form === "phone", edge = marginOf(w, phone), corner = cornerSizes(w, phone), right = props.as === "beside", gap = phone ? 12 : 30;
+  const at: CSSProperties = right ? { right: w - corner.x + gap, justifyContent: "flex-end" } : { left: edge, width: (props.as === "deals" ? w * WORDS.deals.from : corner.x) - edge - gap };
+  // Beside boards laid out there is no width for the file's button: it goes under the words, where the page is empty too.
+  const narrow = props.as === "deals";
+  return (
+    <div data-region="keeps" style={{ position: "absolute", top: corner.y, height: corner.h, display: "flex", alignItems: narrow ? "flex-start" : "center", ...at }}>
+      <KeepRun labels={KEEP} style={{ flex: "none", border: "none", color: "var(--game-bone-dim)" }} box={narrow ? { alignItems: "flex-start", gap: phone ? 0 : 6 } : { flexDirection: "row", gap }} />
+    </div>
+  );
 }
 
 /** The line the story keeps for a run lost in this act (bible/story.ts `loss/act-<n>`): the dark gods say it. */

@@ -53,7 +53,7 @@ import { clearOfChalk } from "./chalked.ts";
 import { cornerSizes, marginOf, underCorner } from "./margins.ts";
 import { unitOf } from "./unit.ts";
 import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
-import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
+import type { End, Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineTurn, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
@@ -1097,9 +1097,11 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
   if (mech === null) return [];
   const m = mech.line.marks;
   const on = (glyph: GlyphName, tip: string): StatusChip => ({ glyph, n: 1, tip, shown: "none" });
+  const thing = m.heldTo?.thing, him = m.heldTo?.him !== false;
+  const held = him ? `him${thing === undefined ? ", until he falls or" : ` or on ${thing}, until he falls, ${thing} tips or`}` : `${thing}, until it tips or`;
   return [
     // Each chip says its name first, so its line does not (the cold read: "Whistled. Whistled: ...").
-    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You land only on him, until he falls or you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
+    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You land only on ${held} you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
     ...(m.roped ? [on(m.ropedOff === undefined ? "roped" : `no-${m.ropedOff}`, `Roped off. You can't play ${KIND_WORD[m.ropedOff ?? "grind"].many} this turn.`)] : []),
     ...(m.whistled ? [on("whistled", "You can't ride this turn.")] : []),
     ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),
@@ -1300,7 +1302,7 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   strikes_hour: "health",
   strikes_next: "health",
 };
-/** What has a sign of its own on him, with its words under the pointer there: his plate's need not say it again. A place's reason why no landing reaches him has its sign where LAND would stand (board-sign.tsx `noLanding`). */
+/** What has a sign of its own on him, with its words under the pointer there: his plate's need not say it again, but for what is all he does (the Town Clock's face is the first thing anybody points at). A place's reason why no landing reaches him has its sign where LAND would stand (board-sign.tsx `noLanding`). */
 const SIGNED: ReadonlySet<string> = new Set([...Object.keys(STANDS), NO_PART, "standing_up", "clean_floor"]);
 const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mech">): IntentChip[] =>
   (e.traits ?? []).flatMap((t) => {
@@ -1485,14 +1487,18 @@ const moveSays = (i: IntentView, over: Over | undefined): string => (over?.ride 
  * A foe's plate. `phone`: a Bailiff's god is said in his Dues chip's words, not as a chip of its own: on a phone each chip
  * is a tap's press area, and a narrow plate of the Last Park's crowd wrapped to three rows, its god's mark nested over its
  * Dues (T7 r5, the verifier's finding 1: Dues gave a finger 26.5 by 4) and its landing's ring standing over its intent.
+ * `back`: a press on him lands there, and this is whose blow comes back for it (`hitsBackFor`): said in the place of what he
+ * means to do as things stand.
  */
-export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech: FightMech | null, gods: Gods, seized: readonly Seized[] = [], phone = false, over?: Over, left: Left | null = null): PlateModel {
+export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech: FightMech | null, gods: Gods, seized: readonly Seized[] = [], phone = false, over?: Over, left: Left | null = null, back?: string): PlateModel {
   const p = v?.encounter?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const intent = intentOf(e, enc, over);
   // A foe just in waits out their next turn (T7 r2, first-timer 11: the Bailiff's plate said "Next: Hook 6" under his waiting mark).
-  const next = e.intent === null || banOf(e, enc) !== undefined || holdsBlows(e) ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` ${waitOf(e, enc)?.then ?? JUST_IN} ${e.intent.text}.` : ` Next: ${moveSays(e.intent, over)}`;
-  const traits = traitWords({ traits: (e.traits ?? []).filter((x) => !SIGNED.has(x.id)) });
+  const next = back !== undefined ? ` Land on him and ${back}.` : e.intent === null || banOf(e, enc) !== undefined || holdsBlows(e) ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` ${waitOf(e, enc)?.then ?? JUST_IN} ${e.intent.text}.` : ` Next: ${moveSays(e.intent, over)}`;
+  // A landing that fells him has no blow of his after it: his two are not said beside it.
+  const falls = left?.falls === true;
+  const traits = traitWords({ traits: (e.traits ?? []).filter((x) => !(falls && HOLDS_BLOWS.has(x.id)) && (!SIGNED.has(x.id) || STANDS[x.id] === "health") && !(back !== undefined && SIZES.has(x.id))) });
   // A debt's Bailiff says what sends him off: the feat that pays the debt he stands for.
   const god = bailiffGod(e.enemy as string);
   const due = god === null ? undefined : gods.owed.find((d) => d.stands === (e.uid as number));
@@ -1508,6 +1514,13 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     page: foePage(e.enemy as string),
   };
 }
+
+/**
+ * Where of two only one hits her a turn: whose blow comes back once she has landed on this one, for his words while a press on
+ * him does that. Regression (2026-12-24, somebody new, five fights): his words said "Next: Swing 12", which stood until she
+ * landed, and 18 or 21 came from the other.
+ */
+export const hitsBackFor = (turn: LineTurn | null, uid: number, presses: End | null): string | undefined => (turn?.oneBlow?.includes(uid) === true ? presses?.trick?.then : undefined);
 
 /** Who he is under the pointer: a man of Lord Alabaster's by whose he is as well, and so a giant of the Cook's where the act ends on him (`cooks`, stop-figure.tsx `endsOnTheCook`), which the map says of them too; anybody else by his name, his own where two of a kind have one each. */
 export function whoHeIs(e: Pick<EnemyView, "enemy" | "name" | "cast">, cooks: boolean): string {

@@ -198,8 +198,10 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
 
 /** Where the tags of her cards in play stand (`PhoneSheet`), from the top. */
 export const tagsAt = (size: DesignBox["size"]): number => partsOf(size).hero.y;
-/** The top of the picture from her side on; as far as an order that hangs there (`PhoneSheet`), if one does. */
-export const skyOf = (size: DesignBox["size"], order: boolean): Rect => (({ hero, foes }) => ({ x: hero.x - 4, y: hero.y - 2, w: (order ? foes.x - 20 : foes.x + foes.w) - hero.x + 4, h: hero.h }))(partsOf(size));
+/** Under this width a phone held sideways has the orders that hang (`PhoneSheet`) nearer to her, off the sign over the one that gives them; and a note over her head, held by a finger, may lie on them. */
+const SMALL = 800;
+/** The top of the picture from her side on; as far as an order that hangs there, if one does and there is room beside it. */
+export const skyOf = (size: DesignBox["size"], order: boolean): Rect => (({ hero, foes }) => ({ x: hero.x - 4, y: hero.y - 2, w: (order && size.w >= SMALL ? foes.x - 20 : foes.x + foes.w) - hero.x + 4, h: hero.h }))(partsOf(size));
 /** The three places for jars, side by side. */
 export const phoneJars = (rack: Rect): readonly Rect[] => [0, 1, 2].map((i) => ({ x: Math.round(rack.x + 1 + (i * (rack.w - 2)) / 3), y: rack.y + 1, w: Math.floor((rack.w - 6) / 3), h: rack.h - 2 }));
 
@@ -313,9 +315,8 @@ ${tight ? `${F} [data-region="play-says"] { padding: 1px 4px !important; font-si
 ${F} [data-region="cast"] { gap: 3px !important; }
 ${F} [data-region="cast"] .display { font-size: 18px !important; }
 ${F} [data-region="in-play"] { left: ${p.hero.x}px !important; top: ${p.hero.y}px !important; max-width: ${p.hero.w}px !important; }
-${F} [data-region="orders"] { left: ${p.foes.x - (p.upright ? 0 : 16)}px !important; top: ${p.foes.y + 4}px !important; width: ${p.upright ? 190 : 130}px !important; padding: 3px 5px 5px !important; }
-${F} [data-region="orders"] > span:first-child { font-size: 17px !important; }
-${F} [data-region="orders"] > span:not(:first-child) { font-size: 13px !important; margin: 0 !important; }
+${F} [data-region="orders"] { left: ${Math.round(p.foes.x - (p.upright ? 0 : 16 + Math.max(0, SMALL - props.box.size.w) * 0.34))}px !important; top: ${p.foes.y + 4}px !important; width: ${p.upright ? 190 : 130}px !important; padding: 3px 5px 5px !important; }
+${F} [data-region="orders"] > span { font-size: 16px !important; margin-bottom: 0 !important; }
 ${F} [data-region="says"] { font-size: 16px !important; max-width: 210px !important; padding: 5px 11px 7px !important; }
 `}</style>
   );
