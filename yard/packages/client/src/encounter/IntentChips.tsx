@@ -348,7 +348,9 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         // Its natural width wherever it stands, so the fit measures the row and not the room left of the screen's edge.
         width: "max-content",
         display: "flex",
-        ...(placed && fit.lines === 2 ? { flexDirection: "column-reverse", alignItems: slot.align === "end" ? "flex-end" : slot.align === "start" ? "flex-start" : "center" } : { alignItems: "flex-end" }),
+        // What he does now stands over what follows it. Regression (a newcomer on a phone, 2026-12-25): over a man who was Shaken the next
+        // turn's blow stood first, and was read so.
+        ...(placed && fit.lines === 2 ? { flexDirection: tail === undefined ? "column-reverse" : "column", alignItems: slot.align === "end" ? "flex-end" : slot.align === "start" ? "flex-start" : "center" } : { alignItems: "flex-end" }),
         gap: GAP * u,
         transform: placed && fit.k < 1 ? `scale(${fit.k})` : undefined,
         ...(placed ? tapScale(fit.k) : {}),

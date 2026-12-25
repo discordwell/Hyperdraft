@@ -19,7 +19,7 @@ import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { BAR, Card, DeadSymbols, MissStamp } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { cardName, cardNow, cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardNow, cardWords, costOn } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { useVeil } from "./veil.ts";
@@ -37,6 +37,7 @@ import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import { nowKey } from "./places.ts";
+import { SpendPress } from "./SpendPress.tsx";
 import { TabName } from "./TabName.tsx";
 import { playControl } from "./targeting.ts";
 import { cannotPlay } from "./why.ts";
@@ -153,7 +154,7 @@ function PhoneTab(props: { readonly foot: number; readonly m: EncounterModel; re
   // On a narrow tab whose symbols have a line of their own the cost stands on the picture, where that is high enough, and
   // the name has both its lines. Regression (a picture of ten cards on a phone, 2026-12-24): it lay on INDEX CARDS.
   const onPicture = !beside && r.w < 84 && picture >= DISC.narrow + 3;
-  const disc = beside || onPicture ? DISC.narrow : DISC.wide;
+  const disc = beside || onPicture ? DISC.narrow : DISC.wide, cost = costOn(raw, beside ? 11 : 12);
   // What a press does to it while cards are to be chosen, on every one of them: over its picture, or in its symbols' place
   // where it shows none. Regression (a first player on a phone, 2026-12-24): of nine cards only the last said EXHAUST, so
   // only that one seemed to go.
@@ -228,8 +229,8 @@ function PhoneTab(props: { readonly foot: number; readonly m: EncounterModel; re
         </span>
       )}
       <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: beside ? "flex-start" : "center", gap: beside || r.w < 84 ? 1 : 2, padding: beside ? "1px 2px 0" : r.w < 84 ? "2px 4px 2px 5px" : "3px 5px 3px 6px" }}>
-        <span className="display" data-tab-cost={raw.cost ?? ""} aria-hidden="true" style={{ position: "absolute", left: beside || onPicture ? 2 : 5, top: onPicture ? -disc - (strip ? 1 : 3) : beside ? 1 : 5, width: disc, height: disc, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: beside ? 11 : 12, lineHeight: 1 }}>
-          {raw.cost ?? "–"}
+        <span className="display" data-tab-cost={raw.cost ?? ""} aria-hidden="true" style={{ position: "absolute", left: beside || onPicture ? 2 : 5, top: onPicture ? -disc - (strip ? 1 : 3) : beside ? 1 : 5, width: disc, height: disc, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: cost?.px ?? 12, lineHeight: 1 }}>
+          {cost?.text ?? "–"}
         </span>
         {beside && (
           <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ flex: "none", display: "flex", alignItems: "center", paddingLeft: disc + 2, height: disc + 1 }}>
@@ -346,9 +347,7 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
         )}
         {!aiming && props.spendable && (
           <span style={{ display: "flex", minHeight: TAP, width: "100%", pointerEvents: "auto" }}>
-            <UiButton onClick={() => store.stage(uid as CardUid)} data={{ "spend-selected": String(uid) }}>
-              SPEND ▸
-            </UiButton>
+            <SpendPress m={m} uid={uid} />
           </span>
         )}
       </div>

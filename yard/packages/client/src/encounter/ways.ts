@@ -18,7 +18,7 @@ import { standAt } from "../shared/layout/stand.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
 import { intentChips, tellChips } from "./chips.ts";
-import { chipBox } from "./LineBubble.tsx";
+import { chipBox, faceBox } from "./LineBubble.tsx";
 import type { EncounterModel, Extra } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { boardActor, plannedIntent } from "./plan.ts";
@@ -86,6 +86,8 @@ export type WaySpec = {
   readonly coming: boolean;
   /** From off the picture's right edge: its tail, when it steps aside, runs level from it to the edge, over every head. */
   readonly edge?: boolean;
+  /** The heads of whom it is about: where there is no room over them it stands beside them (`offDrawn`). */
+  readonly heads?: readonly Rect[];
 };
 
 /** Where a row stands, the spot it is about, whether a tail runs down to it, and about how wide it is drawn. */
@@ -108,7 +110,8 @@ export function standSpec(m: EncounterModel, waiting: readonly Extra[], at: Mark
   if (waiting.length > 0) {
     const x = waiting.reduce((s, e) => s + e.feet.x, 0) / waiting.length;
     const top = Math.min(...waiting.map((e) => e.box.y));
-    return { spot: { x, y: top }, foot: top - gap, w, tail: "aside", coming: true };
+    // Regression (a newcomer on Hard, 2026-12-25): under the buttons the Peacoat's own sign was his head.
+    return { spot: { x, y: top }, foot: top - gap, w, tail: "aside", coming: true, heads: waiting.map((e) => faceBox(e.feet.x, e.box.y, e.box.h)) };
   }
   if (at !== null) {
     const mark = standAt(l.picture, at);
@@ -251,7 +254,7 @@ export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: re
       const w = slot.rowW, over = pay.x - GAP * m.layout.u - w / 2;
       slot = [...men, ...placed.map(lies)].some((r) => overlaps(lies(under), r)) ? { ...slot, x: over - w / 2, w, over, tail: true } : under;
     }
-    slot = offDrawn(m, slot, drawn, [...file, ...(pay === null ? [] : [pay]), ...placed.map(lies)]);
+    slot = offDrawn(m, slot, [...drawn, ...(s.heads ?? [])], [...file, ...(pay === null ? [] : [pay]), ...placed.map(lies), ...(s.heads === undefined ? [] : rowsAt(m))]);
     // Stacked over a row about the same spot (the drain's arrivals and the tell at the drain), it shares that row's tail.
     const shared = placed.some((p) => p.tail && Math.abs(p.over - slot.over) < 2 && Math.hypot(p.spot.x - slot.spot.x, p.spot.y - slot.spot.y) < 4);
     placed.push(shared ? { ...slot, tail: false } : slot);

@@ -411,7 +411,7 @@ One number for the whole run, said before it begins. A limit that got shorter in
 - `packages/core/src/engine/forecast.ts`: what is shown beside END TURN has these moves in it as the cards are laid.
 - On Hard whoever has gone first has no last blow as the case closes. The others keep theirs.
 
-**Signs.** The seventh card laid lights the first man in the row, the eighth the next, and the number over END TURN counts those blows in. Take the card back, and he is dark again.
+**Signs.** The seventh card laid lights the first man in the row, the eighth the next, and the number over END TURN counts those blows in. Take the card back, and he is dark again. The next free place is red and says under the pointer who moves for one more; once nobody is left to, it is a free place like the first six (2026-12-25).
 
 **Words.**
 
