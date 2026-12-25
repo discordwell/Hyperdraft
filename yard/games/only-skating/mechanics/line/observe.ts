@@ -130,7 +130,7 @@ function sumWords(l: Landing): string {
     } else if (i.what === "mark" || i.what === "sand") {
       close();
       sum = Math.floor(sum + 1e-9) - i.n;
-      after.push(`${i.what === "sand" ? "Sand" : "The mark"} takes ${i.n}: ${shown(sum)}`);
+      after.push(`${i.what === "sand" ? "Sand" : "Off Balance"} takes ${i.n}: ${shown(sum)}`);
     } else {
       close();
       if (i.what === "board" || i.what === "place") sum = Math.floor(sum + 1e-9);
