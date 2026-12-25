@@ -183,6 +183,12 @@ export const moveSaid = (i: IntentView): string => (i.parts.length === 0 ? "noth
 /** A status's name for a tooltip. */
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
+/** Why no blow gets at a foe now, for a press on it. */
+export const outOfReach = (e: EnemyView, all: readonly EnemyView[], hidden: readonly number[]): string | undefined =>
+  e.enemy === "basket" ? "Shut till next turn"
+    : hidden.includes(e.uid) ? "Gone till next turn"
+      : e.enemy !== "cookie" && all.some((o) => o.enemy === "cookie") ? "Behind the banner" : undefined;
+
 /** Who comes in: "One more Shoot". */
 const comersOf = (all: readonly { readonly name: string; readonly count: number }[]): string => all.map((a, i) => `${a.count === 1 ? (i === 0 ? "One" : "one") : a.count} more ${a.name}`).join(", ");
 /** The parts of a move something comes of now: one for whoever stands beside it is left out while nobody does. */

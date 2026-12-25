@@ -50,7 +50,7 @@ import { NIGHT } from "./skin.tsx";
 import type { Placed } from "./stand.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
-import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, moveSaid, presentedHand } from "./table.tsx";
+import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, outOfReach, layoutOf, moveSaid, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -216,6 +216,9 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   const tries = (o as Tried).tries, deeds = rule?.deeds, lit = useHandNow((n) => n?.key ?? null);
   const onNow = lit !== null && heldWays.some((w) => w.key === lit);
+  // A press on a foe the card cannot get at is refused with the reason. It went to the one foe left.
+  const aims = heldWays.some((w) => enemies.some((e) => enemyId(e.uid) === w.at));
+  const shutOf = (e: EnemyView): string | undefined => (!aims || heldWays.some((w) => w.at === enemyId(e.uid)) ? undefined : outOfReach(e, enemies, rule?.hidden ?? []));
   /** What becomes of one that is beaten: an icicle comes down on somebody. */
   const falls = (e: EnemyView, then: Readonly<Record<number, number>> | undefined): string => { const under = then === undefined || !e.enemy.startsWith("timeout") ? undefined : enemies.find((x) => !x.enemy.startsWith("timeout") && (then[x.uid] ?? x.hp) < x.hp); return under === undefined ? "Falls" : `Falls on ${under.name}: ${under.hp - then![under.uid]!}`; };
   const plates = platesOf(choice === null ? m.legal : [], o.playNames ?? {}, { x: l.window.x + l.window.w / 2, y: hero.feet.y - (phone ? 72 : 160), w: l.window.w - 2 * (phone ? 8 : 40), phone }), waysUp = plates.filter((p) => p.uid === heldUid);
@@ -281,6 +284,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
               if (onNow && w.key !== lit) return null;
               const after = tries?.[w.key as string]?.[e.uid], shut = e.enemy === "firewall" && after === e.hp && held.hand.find((h) => h.uid === heldUid)?.type === "attack";
               if (shut) return <PlaySays key={w.key as string} says="Its door is shut" x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />;
+              if (e.enemy === "basket" && w.at === enemyId(e.uid)) { const n = (o as Tried).knocks?.[w.key as string] ?? 0; return <PlaySays key={w.key as string} says={n === 0 ? "Nothing falls out" : `${n} ${n === 1 ? "falls" : "fall"} out`} x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />; }
               return after === undefined || after === e.hp || (!onNow && w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} says={after <= 0 ? falls(e, tries?.[w.key as string]) : <>{plate.hp} &rarr; {after}</>} x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />;
             })}
           </div>
@@ -342,7 +346,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         which="Which one?"
         heldOver={(place) => (place.startsWith("way:") ? null : undefined)}
         ring={ringOf}
-        places={[...enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) })), ...plates]}
+        places={[...enemies.map((e) => { const shut = shutOf(e); return { name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))), ...(shut === undefined ? {} : { shut }) }; }), ...plates]}
       />
       {list !== undefined && <TakeOne list={list} words={asked0?.own ?? { pick: "Take", done: "Done" }} legal={m.legal} size={box.size} phone={phone} act={o.run.act} left={left} />}
     </div>
