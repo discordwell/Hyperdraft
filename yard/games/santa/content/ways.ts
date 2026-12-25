@@ -7,7 +7,7 @@ import { forGood, marks, sitsOut, sizeOf } from "./deeds.ts";
 import { BY, YOU, byClock, comesIn, goesByClock, here, holdBack, keep, keptOf, type Click, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import * as green from "./green.ts";
-import { KRAMPUS, addLinks, adds } from "./krampus.ts";
+import { KRAMPUS, addLinks, adds, readsNext } from "./krampus.ts";
 import * as red from "./red.ts";
 import { now, set, turnNext, turnNow, type Cord, type Door, type Fight } from "./night.ts";
 import { sinceReset } from "./things.ts";
@@ -240,8 +240,8 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
       }
     }
   },
-  // How many links it is this time the round says, not the move.
-  now: (es, _, ev, n, by) => (ev === "links" ? adds(es) : (MORE[ev]?.now?.(es, n, by) ?? n)),
+  // How many links or names it is this time the round says, not the move.
+  now: (es, _, ev, n, by) => (ev === "links" ? adds(es) : ev === "reads" ? readsNext(es) : (MORE[ev]?.now?.(es, n, by) ?? n)),
   text: (ev, n) => {
     switch (ev) {
       case "eats": return `uses up ${n} of your limit`;
