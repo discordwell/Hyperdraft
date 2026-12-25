@@ -1316,7 +1316,8 @@ export type Ground = { readonly floor: number; readonly raised: readonly { reado
  * reach past its edge), and who is in it. Nobody else is drawn. The place behind them comes nearer by less than they do;
  * `stands`: as near as they, for a part their feet are in. `over`: no cut but a way there, so long, in ms (0: at once),
  * from what the last picture showed (`travels` with it), and it stands once there; a stage that begins on it is there
- * from its first picture. Absent: a cut, which goes on coming a little nearer.
+ * from its first picture. Who was in that last picture and is not in this one goes from it as anybody who leaves a scene does.
+ * Absent: a cut, which goes on coming a little nearer.
  */
 export type Shot = { readonly part: Rect; readonly who: readonly FigureId[]; readonly stands?: true; readonly over?: number };
 

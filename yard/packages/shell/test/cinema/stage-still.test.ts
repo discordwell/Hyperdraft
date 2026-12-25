@@ -2,6 +2,7 @@
 // by now (cinema/scene.tsx `Cast.stale`) has it drawn again, once.
 // Regression (Only Skating, 2026-12-24): with motion off he stood there in his outline until something else happened.
 
+import type { Object3D } from "three";
 import { Group, Texture, Vector3 } from "three";
 import { createElement } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -144,4 +145,23 @@ it("opens the next page's picture as near as the fight left it, and only comes n
   expect(near[1]).toBeLessThan(1.25);
   expect(near.at(-1)).toBeCloseTo(2, 3);
   expect(near.filter((x, i) => i > 0 && x < near[i - 1]! - 1e-6)).toEqual([]);
+});
+
+// Regression (filmed in one game, 2026-12-25): whoever stood by as a fight was lost was gone from one picture to the next as the page turned.
+it("has whoever is not in the picture it goes on to go out of it, and not be gone at once", async () => {
+  const clock = new ManualClock(), by = new Group();
+  const style = { makeWorld: () => ({ root: new Group(), animate() {} }), makeCast: (key: string) => ({ root: key === "by" ? by : new Group(), animate() {} }), rim: 0, key: 0, accent: 0 } satisfies Cinema;
+  const fight = scene([{ id: "e1", art: "blob", x: 1000 }, { id: "e2", art: "by", x: 1200 }]), { w, h } = fight.rect;
+  const props = { ...ON, table: { ...ON.table, pages: ["fight", "ending"] }, scene: fight, clock, replay, motion: () => "lively" };
+  const stage = makeStage(style), { after, draw } = await mounted(createElement(stage, props as unknown as StageProps));
+  await after(() => run(clock, 3000));
+  /** What he hangs in on the stage, up to its root: one gone from it hangs in nothing. */
+  const over = (): readonly Object3D[] => { const all: Object3D[] = []; for (let k: Object3D | null = by; k !== null; k = k.parent) all.push(k); return all; };
+  const { length } = over(), there = (): boolean => over().length === length && over().every((k) => k.visible);
+  expect(there()).toBe(true);
+  await after(() => draw(createElement(stage, { ...props, scene: { ...fight, figures: fight.figures.filter((f) => f.id !== "e2"), shot: { part: { x: 0, y: h / 2, w: w / 2, h: h / 2 }, who: ["e1"], stands: true, over: 900 } } } as unknown as StageProps)));
+  await after(() => run(clock, 40));
+  expect(there()).toBe(true);
+  for (let i = 0; i < 30; i++) await after(() => run(clock, 40));
+  expect(there()).toBe(false);
 });
