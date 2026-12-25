@@ -525,7 +525,7 @@ export const PROOFS: Proofs = {
       for (const [is, n] of [[false, regular], [true, hard]] as const) {
         const s = room("a2-boss", { hard: is, block: 200 }), heat = trickOf(s).n;
         expect(hp(s) - hp(rides(s))).toBe(Math.floor((heat * n) / 100));
-        expect(hp(s) - hp(act(game, lined(s, heat), "endTurn:thing"))).toBe(Math.floor(heat / 100));
+        expect(hp(s) - hp(endTurn(game, lined(s, heat), "thing").state)).toBe(Math.floor(heat / 100));
       }
     },
   },
@@ -533,7 +533,7 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "a landing of the four pots' heat takes that off him, one of 100 more takes 100 more, and one of 50 more than the first pot takes the first pot's",
     run: () => {
-      const s = room("a2-boss", { hard: true }), him = his(s, "cook"), takes = (points: number): number => him.hp - his(act(game, lined(s, points), "endTurn:thing"), "cook").hp;
+      const s = room("a2-boss", { hard: true }), him = his(s, "cook"), takes = (points: number): number => him.hp - his(endTurn(game, lined(s, points), "thing").state, "cook").hp;
       expect([1020, 1120, 200].map(takes)).toEqual([1020, 1120, 150]);
     },
   },

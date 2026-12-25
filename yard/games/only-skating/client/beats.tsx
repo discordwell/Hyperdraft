@@ -56,7 +56,7 @@ import { DIPS, TIPS } from "./tips.ts";
 import type { Lit } from "./boss-comes.ts";
 import { COMES_LIT, STRIKES_LIT, litBy } from "./boss-comes.ts";
 import { HELD, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
-import { DIPPED, HAULS } from "../mechanics/line/spots-bosses.ts";
+import { DIPPED, HAULS, PAST } from "../mechanics/line/spots-bosses.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, guards, inLine, leavesBy, slam, trickFor } from "./skin/plays.ts";
@@ -474,6 +474,8 @@ function movedBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     const up = (at.view.encounter?.enemies ?? []).filter((x) => x.hp > 0).map((x) => x.uid as number), eat = foesIn(at.before ?? at.obs).filter((x) => x.enemy === "crawler" && up.includes(x.uid as number));
     if (eat.length > 0) return [...eat.map((x, i): Beat => ({ beat: "pose", who: FIG.foe(x.uid as number), pose: EATS, as: "idle", after: i * MEAL.apart, ms: MEAL.ms })), { beat: "sound", sound: "foe.bite", after: MEAL.taken }, { beat: "sound", ...PLACE, after: MEAL.taken }, hold(MEAL.ms, at.level)];
   }
+  // What of his pieces got past her Block is in the blow they came down with (`pastWith`).
+  if (thing === PAST) return [];
   const own = BOSS_MOVES[keyAt(at) ?? ""]?.[thing ?? ""];
   if (own !== undefined) {
     const { sounds, ms } = typeof own === "function" ? own(e.n, Math.max(1, fallsOn(at))) : own;
@@ -599,6 +601,11 @@ function struckBy(cue: EventCue): FigureId | null {
   const { list, i } = placeOf(cue), last = list[i - 1];
   if (last === undefined || isBlock(last) || !isMech(last, LINE, LINE_EV.spotMoved) || last.about?.foe === undefined) return null;
   return ["bell", "cart", DIPPED].includes((last.about.own as SpotMoved | undefined)?.thing ?? "") ? FIG.foe(last.about.foe as number) : null;
+}
+/** What gets past her Block with this blow of his, whatever that stops: of the pieces of Lord Alabaster's collection that came down in it. */
+function pastWith(cue: EventCue): number {
+  const { list, i } = placeOf(cue), next = list.slice(i + 1).find((x) => !isBlock(x) && (isHerHit(x) || isMech(x, LINE, LINE_EV.spotMoved)));
+  return next !== undefined && !isBlock(next) && isMech(next, LINE, LINE_EV.spotMoved) && (next.about?.own as SpotMoved | undefined)?.thing === PAST ? next.n : 0;
 }
 /** Whether foe `uid` was defeated earlier among the events beside this one. */
 function fellBefore(uid: number, cue: EventCue): boolean {
@@ -1018,6 +1025,12 @@ function hitBeat(e: Of<"hit">, force?: number, reaches: number | null = null, ti
   return { ...weighs, beat: "hit", who: whoOf(e.target), amount: blowSays(e, reaches), blocked: e.amount > 0 && through <= 0, by: null, ...(e.absorbed > 0 ? { held: e.absorbed } : {}) };
 }
 
+/** A blow on her, with what gets past her Block beside it (`pastWith`): one number for all that she loses, and what her Block held. */
+function onHer(e: Of<"hit">, past: number): Extract<Beat, { readonly beat: "hit" }> {
+  const hit = hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>, lost = Math.max(0, e.amount - (e.taken ?? 0) - e.absorbed) + past;
+  return past === 0 ? hit : { ...hit, ...hurts(lost), amount: lost, blocked: false };
+}
+
 // ---- the line's and the gods' moments ----------------------------------------------------------------------------
 
 /** What a foe did to her, by the line's event for it (line/foes.ts `FOE_EV`), as the stamp it leaves on her. */
@@ -1336,8 +1349,8 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         return [{ ...blow, ...next }, ...again(times), ...poursOut(e, cue), ...tips, ...goes];
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
-      if (e.amount > e.absorbed && endsHer(cue, at)) return [lastOfHer(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), ...goesDownForGood(at)];
-      return [{ ...hitBeat(e), ...(bootOnly(cue, at) ? { next: COMES.goesOn } : swingIn(placeOf(cue).list).hits.includes(e) ? { next: COMES.after } : {}) } as Beat, ...(isHeroHit(e) ? lootOf(cue, at) : [])];
+      if (e.amount + pastWith(cue) > e.absorbed && endsHer(cue, at)) return [lastOfHer(onHer(e, pastWith(cue))), ...goesDownForGood(at)];
+      return [{ ...onHer(e, pastWith(cue)), ...(bootOnly(cue, at) ? { next: COMES.goesOn } : swingIn(placeOf(cue).list).hits.includes(e) ? { next: COMES.after } : {}) } as Beat, ...(isHeroHit(e) ? lootOf(cue, at) : [])];
     case "gold": {
       const { list, i } = placeOf(cue), last = list[i - 1];
       if (last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.hand)) return handPays(e.delta, at);

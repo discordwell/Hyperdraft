@@ -233,15 +233,19 @@ const plankLies = ({ es, now }: SpotAt): number => {
 
 /**
  * Lord Alabaster's other way (`a3-collection`): four pieces of the park he took hang over the pool, one for each kind of
- * trick. `piece` is what one hits her for as it comes down, once in the fight, and `counts` how many times over its kind
- * scores from then on. He hits her himself from her second turn on (content/act3.ts), so on the first nothing comes but
- * what she drops. `piece` is the one to turn for a harder or a kinder fight: it is asked of every deck, once for each kind
- * it wants. `hp` is his health each time he stands there: when he falls he has what stands in the pool hung up again and is
+ * trick. `piece` is what one costs her as it comes down, once in the fight; `past` of it is health, whatever her Block, and
+ * the rest his hit; `counts` is how many times over its kind scores from then on. He hits her himself from her second turn
+ * on (`own`; content/act3.ts), so on the first nothing comes but what she drops. `past` is what a deck with Block for
+ * everything pays, once for each kind it wants. `hp` is his health each time he stands there: when he falls he has what stands in the pool hung up again and is
  * up once more, so no one landing ends it, however large. What she had brought loose by then comes down on her all the same.
  * The second is the larger: the first a good line fells on her second turn, and after it she needs his pieces again.
  */
-export const COLLECTION = { hp: [3000, 4200], own: 16, piece: { hard: 25, regular: 10 }, counts: 2 } as const;
-export const pieceHits = (hard: boolean): number => (hard ? COLLECTION.piece.hard : COLLECTION.piece.regular);
+export const COLLECTION = { hp: [3000, 4200], own: { hard: 12, regular: 8 }, piece: { hard: 20, regular: 10 }, past: { hard: 5, regular: 2 }, counts: 2 } as const;
+/** What a piece costs her in all, and what of that no Block stops. */
+export const pieceHits = (hard: boolean): number => COLLECTION.piece[hard ? "hard" : "regular"];
+export const piecePast = (hard: boolean): number => COLLECTION.past[hard ? "hard" : "regular"];
+/** What of the pieces has got past her Block, as his blow has landed: its name on the stage. */
+export const PAST = "past";
 /** Each kind's piece (`on`, in the order of `KINDS`): it hangs; it has come loose over her; he lets it go as he makes his move; it stands in the pool. */
 export const [UP, LOOSE, DOWN, FALLS] = [0, 1, 2, 3] as const;
 /** What moves as he has what stood in the pool hauled back up (client/skin/spots/hung.ts). */
@@ -653,15 +657,15 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // never thought anybody would want them down. The first time she does what one of them is for, it comes off its chain.
   "a3-collection": {
     says: pieceSays,
-    ahead: (hard) => `Your first trick of each kind hits you for ${pieceHits(hard)} unless you Block it. From the next turn that kind's points double.`,
-    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops it like any other hit. From your next turn on it stands in the pool, and the points of every trick of that kind count double, of those in your line already as well. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn with what has come loose.`,
-    more: "Block stops a piece, and from turn 2 he hits you himself as well. When he falls he gets up once, hits you all the same, and hangs up what stands in the pool.",
+    ahead: (hard) => `Your first trick of each kind hits you for ${pieceHits(hard)}, ${piecePast(hard)} of it past your Block. From the next turn that kind's points double.`,
+    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops ${pieceHits(hard) - piecePast(hard)} of it, and ${piecePast(hard)} get past. From your next turn on it stands in the pool, and the points of every trick of that kind count double, of those in your line already as well. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn with what has come loose.`,
+    more: (hard) => `${piecePast(hard)} of each piece gets past your Block. When he falls he gets up once and hangs up what stands in the pool.`,
     name: "The collection",
     thing: "hung",
     sign: (h, at) => {
       // Which of them still hang, and what each hits her for, is on the pieces; what one does for her is on the sign once it stands in the pool to do it.
       const up = at === null ? KINDS.length : piecesAt(at, UP).length, twice: SpotMark = { does: "points", n: `×${COLLECTION.counts}` };
-      return figure(at === null ? up : null, [...(up === 0 ? [] : [wordsOnly({ does: "harder", n: `+${pieceHits(h)}` })]), at !== null && piecesAt(at, DOWN).length === 0 ? wordsOnly(twice) : twice]);
+      return figure(at === null ? up : null, [...(up === 0 ? [] : [wordsOnly({ does: "harder", n: `+${pieceHits(h) - piecePast(h)}` }), wordsOnly(costs(piecePast(h)))]), at !== null && piecesAt(at, DOWN).length === 0 ? wordsOnly(twice) : twice]);
     },
     pays: [],
     place: true,
@@ -680,19 +684,19 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const kind = piecesAt(at, DOWN).find((k) => card.put[k] > 0)!;
       return `${itsPiece(kind, "is", "are")} down, so ${doubles(kind)}.`;
     },
-    // One number over his head: what he drops on her, and his own hit with it.
+    // One number over his head: what Block can stop of all he drops on her, and his own hit with it.
     attack: (at, uid, as) => {
       if (uid !== collectorOf(at)) return null;
-      const amount = (at.es.enc.turn === 1 ? 0 : as.amount) + (piecesAt(at, LOOSE).length + piecesAt(at, FALLS).length) * pieceHits(isHard(at.es));
+      const amount = (at.es.enc.turn === 1 ? 0 : as.amount) + (piecesAt(at, LOOSE).length + piecesAt(at, FALLS).length) * (pieceHits(isHard(at.es)) - piecePast(isHard(at.es)));
       return { ...as, amount, times: amount === 0 ? 0 : 1 };
     },
     hears: (_, heard) => {
-      const n = heard.filter((h) => h.thing?.startsWith("fall-") === true).length, hauls = heard.find((h) => h.thing === HAULS);
-      const says = [...(hauls === undefined ? [] : [hauls.told]), ...(n === 0 ? [] : [`${n === 1 ? "A piece falls" : `${numberWord(n).replace(/^./, (c) => c.toUpperCase())} pieces fall`} on you.`])];
+      const n = heard.filter((h) => h.thing?.startsWith("fall-") === true).length, hauls = heard.find((h) => h.thing === HAULS), past = heard.find((h) => h.thing === PAST);
+      const says = [...(hauls === undefined ? [] : [hauls.told]), ...(n === 0 ? [] : [`${n === 1 ? "A piece falls" : `${numberWord(n).replace(/^./, (c) => c.toUpperCase())} pieces fall`} on you${past === undefined ? "." : `: ${past.told}`}`])];
       return says.length === 0 ? null : { n, later: true, says: says.join(" ") };
     },
     hearsLandings: true,
-    // It is he who lets them go, as he makes his move. Felled for good he drops nothing, and one who loses his turn has them over her still.
+    // It is he who lets them go, as he makes his move, and what gets past her Block does with his blow (`acted`). Felled for good he drops nothing, and one who loses his turn has them over her still.
     turnEnds: (at) => {
       const lord = collectorOf(at);
       if (lord === null || enemyByUid(at.es, lord as EnemyUid)?.intent?.hesitate === true) return;
@@ -700,6 +704,12 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
         at.now.on[KINDS.indexOf(k)] = FALLS;
         moved(at.es, pieceHits(isHard(at.es)), 1, () => `${itsPiece(k, "comes", "come")} down on you.`, lord, `fall-${k}`);
       }
+    },
+    acted: (at, uid) => {
+      const n = piecesAt(at, FALLS).length * piecePast(isHard(at.es));
+      if (uid !== collectorOf(at) || n === 0) return;
+      moved(at.es, n, 1, () => `${n} health of it goes past your Block.`, uid, PAST);
+      placeCostsHer(at, n);
     },
     turnStarts: ({ now }) => void (now.on = now.on.map((x) => (x === FALLS ? DOWN : x))),
     rises: (at, enemy) => (enemy === foe("lord_collection") ? { yet: standsYet(at), whole: standsYet({ ...at, now: { ...at.now, n: 0 } }).reduce((n, hp) => n + hp, 0) } : null),
@@ -713,7 +723,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     stands: (at, uid) => (uid !== collectorOf(at) || standsYet(at).length === 0 ? [] : [{ id: "hang_it_again", name: "Hang It Up Again", says: `When he falls he gets up once more with ${standsYet(at)[0]!.toLocaleString("en-US")} health and hits you that same turn, with what has come loose. What stands in the pool goes back up.` }]),
     at: (at) => piecesAt(at, DOWN).length / KINDS.length,
-    now: (at) => ({ says: pieceSays(isHard(at.es)), ...(at.now.n === 0 ? {} : { rule: "Block stops a piece, and he hits you himself as well. He won't get up again." }) }),
+    now: (at) => ({ says: pieceSays(isHard(at.es)), ...(at.now.n === 0 ? {} : { rule: `${piecePast(isHard(at.es))} of each piece gets past your Block, and he hits you himself as well. He won't get up again.` }) }),
     things: (at) => ({ [HAULS]: 0, ...Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN || pieceOf(at, k) === FALLS ? 1 : 0]])) }),
     note: (at) => {
       const down = piecesAt(at, DOWN);

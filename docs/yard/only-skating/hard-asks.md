@@ -7,7 +7,7 @@ nothing. One fells a room a turn: what a landing has over runs on, so a row of s
 that stays, so riding on costs it nothing.
 
 Here are six fights that ask both of them something. Each has the rule to the letter, what its signs show and say, the
-decision it makes, what the test players must learn, and the test that holds it. **In the game:** 3. They stand
+decision it makes, what the test players must learn, and the test that holds it. **In the game:** 3 and 6. They stand
 in the order they should be built in, the emptiest first. Which numbers go in at which count is said under
 [the order](#the-order-and-how-much-goes-in).
 
@@ -366,12 +366,9 @@ the same and the Block stands at 80.
 
 ## 6. The Collection (`a3-collection`)
 
-The last fights get their share last, when it is known who comes there and with what. So this one goes in after the
-others are counted.
-
-**Before.** Four pieces of the park hang over the pool. Her first trick of a kind brings its piece down on her for 25,
-and from the next turn on that kind's points double. Block stops all of it. A deck with 100 Block has all four down on
-turn 1, and is through on turn 2 for nothing. It is the cheapest of Lord Alabaster's three fights for a strong deck.
+**Before.** Four pieces of the park hang over the pool. Her first trick of a kind brought its piece down on her for 25,
+and from the next turn on that kind's points double. Block stopped all of it. A deck with 100 Block had all four down on
+turn 1, and was through on turn 2 for nothing. It was the cheapest of Lord Alabaster's three fights for a strong deck.
 
 **From now on.**
 

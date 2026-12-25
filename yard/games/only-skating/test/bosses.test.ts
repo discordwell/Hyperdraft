@@ -368,7 +368,8 @@ describe("Lord Alabaster", () => {
 });
 
 describe("Lord Alabaster, The Collection", () => {
-  const PIECE = COLLECTION.piece.hard;
+  /** What Block can stop of a piece, what gets past it, and his own hit. */
+  const [PAST, PIECE, OWN] = [COLLECTION.past.hard, COLLECTION.piece.hard - COLLECTION.past.hard, COLLECTION.own.hard];
   const lord = (s: GameState) => one(s, "lord_collection");
   /** What stands over his head: hits, and what each is for. */
   const shows = (s: GameState): readonly number[] => {
@@ -391,29 +392,29 @@ describe("Lord Alabaster, The Collection", () => {
     // A card with no symbol brings nothing down; one with two kinds brings two.
     expect([shows(played(s, "ollie")), shows(played(s, "kickflip")), shows(played(s, "kickflip", "smith"))]).toEqual([[0, 0], [1, PIECE], [1, 3 * PIECE]]);
     const quiet = ride(having(s, 0));
-    expect([quiet.run.hp, shows(quiet)]).toEqual([s.run.hp, [1, COLLECTION.own]]);
+    expect([quiet.run.hp, shows(quiet)]).toEqual([s.run.hp, [1, OWN]]);
   });
   it("drops each piece as her turn ends, landed or ridden, for what the buttons say, less her Block; and once only", () => {
     const s = having(played(dealt("kickflip", "smith"), "kickflip", "smith"), 30);
-    const says = "Three pieces fall on you.";
+    const says = "Three pieces fall on you: 15 health of it goes past your Block.";
     const land = viewOf(s).lands[0]!;
     expect([viewOf(s).ride.trick!.says, land.landing.trick!.says, land.words.includes(says)]).toEqual([says, says, true]);
     const landed = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
     const block = read(game, s).enc.player.block;
-    expect([s.run.hp - landed.run.hp, pieces(landed), shows(landed)]).toEqual([3 * PIECE - block, [2, 2, 0, 2], [1, COLLECTION.own]]);
+    expect([s.run.hp - landed.run.hp, pieces(landed), shows(landed)]).toEqual([3 * PIECE - block + 3 * PAST, [2, 2, 0, 2], [1, OWN]]);
     const ridden = ride(having(s, 3 * PIECE));
-    expect([s.run.hp - ridden.run.hp, pieces(ridden)]).toEqual([0, [2, 2, 0, 2]]);
+    expect([s.run.hp - ridden.run.hp, pieces(ridden)]).toEqual([3 * PAST, [2, 2, 0, 2]]);
     const again = plantHand(game, landed, ["kickflip"]);
-    expect(shows(played(again, "kickflip"))).toEqual([1, COLLECTION.own]);
+    expect(shows(played(again, "kickflip"))).toEqual([1, OWN]);
   });
   it("has them over her still where he loses his turn, says nothing of them on the ride that does it, and drops them the turn after", () => {
     const s = edit(game, played(dealt("kickflip", "chicken"), "kickflip", "chicken"), (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).grip = 9));
-    expect([viewOf(s).ride.trick, viewOf(s).lands[0]!.landing.trick!.says]).toEqual([undefined, "Two pieces fall on you."]);
+    expect([viewOf(s).ride.trick, viewOf(s).lands[0]!.landing.trick!.says]).toEqual([undefined, "Two pieces fall on you: 10 health of it goes past your Block."]);
     const on = ride(s);
-    expect([on.run.hp > s.run.hp - PIECE, pieces(on), shows(on)]).toEqual([true, [0, 0, 1, 1], [1, 2 * PIECE + COLLECTION.own]]);
+    expect([on.run.hp === s.run.hp, pieces(on), shows(on)]).toEqual([true, [0, 0, 1, 1], [1, 2 * PIECE + OWN]]);
     // The same card on the line would have him lose the next one too, so she lands.
     const land = viewOf(on).lands[0]!, after = endTurn(game, on, land.payload.replace("endTurn:", "")).state;
-    expect([land.landing.trick!.says, pieces(after)]).toEqual(["Two pieces fall on you.", [0, 0, 2, 2]]);
+    expect([land.landing.trick!.says, pieces(after)]).toEqual(["Two pieces fall on you: 10 health of it goes past your Block.", [0, 0, 2, 2]]);
   });
   it("counts a kind double from the turn after its piece fell, on a line she rode with too, and no other kind", () => {
     const lands = (s: GameState): number => viewOf(s).lands[0]!.landing.trickPoints;
@@ -424,16 +425,16 @@ describe("Lord Alabaster, The Collection", () => {
   it("gets up once when he falls: what stands in the pool goes back up, what she had brought loose still comes down, and LAND says all of it; and the second time he is down for good", () => {
     const first = ride(having(played(dealt("smith", "kickflip"), "smith"), 200));
     const s = edit(game, having(played(plantHand(game, first, ["kickflip"]), "kickflip"), 0), (es) => void (es.enc.enemies[0]!.hp = 1));
-    expect([pieces(s), shows(s)]).toEqual([[2, 2, 0, 1], [1, COLLECTION.own + PIECE]]);
+    expect([pieces(s), shows(s)]).toEqual([[2, 2, 0, 1], [1, OWN + PIECE]]);
     const land = viewOf(s).lands[0]!, up = COLLECTION.hp[1].toLocaleString("en-US");
-    const words = "What stood in the pool goes back up. A piece falls on you.";
+    const words = "What stood in the pool goes back up. A piece falls on you: 5 health of it goes past your Block.";
     expect([land.landing.endsFight, land.landing.trick!.says, land.words.includes(words), lordSays(s)]).toEqual([false, words, true, `When he falls he gets up once more with ${up} health and hits you that same turn, with what has come loose. What stands in the pool goes back up.`]);
     // It is hers from then on, as it always was; the other two have to be brought down once more.
     const after = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
-    expect([s.run.hp - after.run.hp, lord(after).hp, lord(after).maxHp, pieces(after), shows(after), lordSays(after)]).toEqual([COLLECTION.own + PIECE - read(game, s).enc.player.block, COLLECTION.hp[1], COLLECTION.hp[1], [0, 0, 0, 2], [1, COLLECTION.own], undefined]);
-    // Her Block stops it like any other hit.
-    const held = having(s, COLLECTION.own + PIECE);
-    expect(endTurn(game, held, land.payload.replace("endTurn:", "")).state.run.hp).toBe(held.run.hp);
+    expect([s.run.hp - after.run.hp, lord(after).hp, lord(after).maxHp, pieces(after), shows(after), lordSays(after)]).toEqual([OWN + PIECE - read(game, s).enc.player.block + PAST, COLLECTION.hp[1], COLLECTION.hp[1], [0, 0, 0, 2], [1, OWN], undefined]);
+    // Her Block stops the rest of it like any other hit.
+    const held = having(s, OWN + PIECE);
+    expect(endTurn(game, held, land.payload.replace("endTurn:", "")).state.run.hp).toBe(held.run.hp - PAST);
     const again = played(plantHand(game, after, ["smith"]), "smith");
     expect([pieces(again), viewOf(again).lands[0]!.landing.trickPoints]).toEqual([[1, 1, 0, 2], viewOf(played(dealt("smith"), "smith")).lands[0]!.landing.trickPoints]);
     const last = edit(game, again, (es) => void (es.enc.enemies[0]!.hp = 1)), ends = viewOf(last).lands[0]!;
@@ -444,11 +445,19 @@ describe("Lord Alabaster, The Collection", () => {
   it("costs her only what she brought loose herself when he falls on turn 1, for he has no blow of his own yet", () => {
     const s = edit(game, having(played(dealt("kickflip"), "kickflip"), 0), (es) => void (es.enc.enemies[0]!.hp = 1));
     const after = endTurn(game, s, viewOf(s).lands[0]!.payload.replace("endTurn:", "")).state;
-    expect([s.run.hp - after.run.hp, lord(after).hp, pieces(after)]).toEqual([PIECE - read(game, s).enc.player.block, COLLECTION.hp[1], [0, 0, 0, 2]]);
+    expect([s.run.hp - after.run.hp, lord(after).hp, pieces(after)]).toEqual([PIECE - read(game, s).enc.player.block + PAST, COLLECTION.hp[1], [0, 0, 0, 2]]);
+  });
+  it("has 5 of each piece past any Block, once for each kind, and a second trick of a kind brings nothing", () => {
+    const lost = (...keys: readonly string[]): number => {
+      const s = having(played(dealt(...keys), ...keys), 500);
+      return s.run.hp - ride(s).run.hp;
+    };
+    expect([lost("five_o"), lost("five_o", "fifty_fifty"), lost("smith", "kickflip", "tail_grab")]).toEqual([5, 5, 20]);
+    expect(shows(played(dealt("smith", "kickflip", "tail_grab"), "smith", "kickflip", "tail_grab"))).toEqual([1, 60]);
   });
   it("is half as heavy on Regular", () => {
     const s = plantHand(game, fightOf(game, fight("a3-collection"), ["kickflip", ...Array.from({ length: 10 }, () => "brace")], { hp: 90, difficulty: "regular" }), ["kickflip"]);
-    expect([lord(s).hp, shows(played(s, "kickflip")), shows(ride(s))]).toEqual([COLLECTION.hp[0] * 0.65, [1, COLLECTION.piece.regular], [1, COLLECTION.own / 2]]);
+    expect([lord(s).hp, shows(played(s, "kickflip")), shows(ride(s))]).toEqual([COLLECTION.hp[0] * 0.65, [1, COLLECTION.piece.regular - COLLECTION.past.regular], [1, COLLECTION.own.regular]]);
   });
 });
 

@@ -174,7 +174,7 @@ describe("a landing on Suet's pots", () => {
   it("gives each its own number with motion off as well", () => {
     expect(onHim(1100, "off").map((b) => b.amount)).toEqual([150, 220, 290, 360, 80]);
   });
-  it("has him seen to dip her as she rides on under one, and it costs her as it is over her, before any of them comes", () => {
+  it("has him seen to dip her as she rides on under one, and it costs her as it is over her, before any of them makes his move", () => {
     const s = worth(100), cook = FIG.foe(foeUid(s, "cook")), dip = (level: MotionLevel) => {
       const { laid } = take(s, "endTurn:ride", level), i = laid.findIndex((c) => isMech(c, LINE, LINE_EV.spotMoved));
       return { laid, i, does: laid[i]!, hit: laid.slice(i).find((c) => beatsOf([c], "hit").length > 0)! };
@@ -183,10 +183,29 @@ describe("a landing on Suet's pots", () => {
     expect(beatsOf([does], "attack")).toMatchObject([{ who: cook, at: [FIG.hero], hits: 1, swing: "shot", with: "flame" }]);
     expect(beatsOf([hit], "hit")).toMatchObject([{ who: FIG.hero, amount: 7, blocked: false }]);
     expect(hit.at - does.at).toBeCloseTo(DIPS.lid + DIPS.over, 0);
-    expect(beatsOf(laid.slice(0, i), "attack")).toEqual([]);
+    // The boot of whoever stands in front meets her on the way, and nobody has made his move yet.
+    expect(beatsOf(laid.slice(0, i), "attack").map((b) => b.with)).toEqual([BOOT]);
     const off = dip("off");
     expect(beatsOf([off.does], "attack")).toEqual([]);
     expect(beatsOf([off.hit], "hit")).toMatchObject([{ who: FIG.hero, amount: 7 }]);
+  });
+});
+
+describe("a piece of the park that comes down on her", () => {
+  it("is one blow with his hit: what gets past her Block goes off her as it lands, and beside it stands what her Block held", () => {
+    const on = plays(fightOf(game, fight("a3-collection"), STARTER, { act: 3, difficulty: "hard", hp: 90 }), ["kickflip", "five_o"], ["kickflip", "five_o"]).state;
+    for (const level of ["light", "off"] as const) for (const [block, amount, held] of [[102, 10, 30], [22, 20, 20]] as const) {
+      const s = edit(game, on, (es) => void (es.enc.player.block = block)), { laid, state } = take(s, "endTurn:ride", level);
+      // The boot that meets her on the way comes before it.
+      const his = laid.findIndex((c) => c.cue.t === "block" && c.cue.block.block === "enemyAct");
+      // What gets through that much Block has her off her board as well, which costs her after it.
+      const [first, ...more] = beatsOf(laid.slice(his), "hit");
+      expect(first, `${level}, ${block}`).toMatchObject({ amount, held, blocked: false });
+      expect(s.run.hp - state.run.hp).toBe(amount + more.reduce((n, b) => n + b.amount, 0));
+      // Her bar goes with the blow.
+      const at = laid.find((c) => c.beats.includes(first!))!.at;
+      expect(laid.slice(his).filter((c) => eventOf(c)?.e === "hp").slice(0, held === 30 ? 1 : 2).map((c) => Math.round(c.at - at))).toEqual(held === 30 ? [0] : [0, 0]);
+    }
   });
 });
 

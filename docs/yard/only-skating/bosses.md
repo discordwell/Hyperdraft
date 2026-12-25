@@ -620,7 +620,7 @@ first step and what of it gets past Block, the step from which he stays down, an
     and nobody else, and so would more health.
 
 ## 3c. The Collection (`a3-collection`), a way he fights: built
-> **The first trick of a kind hits you for 25. Then that kind's points double.**
+> **The first trick of a kind hits you for 20. Then that kind's points double.**
 
 Another way he fights, built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where its numbers are (`COLLECTION`). The
 scene before it, the reward and the story are the ones of every way; his first line there is "Now you're standing under it."
@@ -628,30 +628,31 @@ scene before it, the reward and the story are the ones of every way; his first l
   under the dome, each in its kind's paint: a bowl for spins, a rail for grinds, six stairs for hand tricks and a halfpipe
   for flips. Each wears its kind's sign and what it hits for (`client/skin/spots/hung.ts`, `client/hung.tsx`).
 - **The rule:** the first trick of a kind brings its piece loose, and it swings in over her. As her turn ends, landed or
-  ridden, it falls on her for 25, less her Block, and goes on over the edge into the pool. From her next turn it stands
+  ridden, it falls on her for 20: 15 of that her Block can stop, and 5 are health whatever she has up. It goes on over the edge
+  into the pool. From her next turn it stands
   there with a ×2 on it, and the points of every trick of that kind count double, of those already in the line as well: the card
   says the doubled number in her hand. A card of two kinds brings two pieces down; one with no symbol, none.
 - **He gets up once.** When he falls, chains come down for the pieces that stand in the pool and haul them up again, and he
   is there with 4,200 health where he had 3,000. What she had brought loose by then still comes down on her as that turn ends,
   with his own blow, and it is hers from then on. It says so on him, under the pointer, from the first turn, and LAND says it
   and has the price of it. The second time it is over, and that landing costs her nothing.
-- **What he does himself:** nothing on turn 1, and 16 a turn from turn 2 on. All that comes is one number over his head: his
-  own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn. He lets
+- **What he does himself:** nothing on turn 1, and 12 a turn from turn 2 on. All that Block can stop is one number over his head:
+  his own blow and 15 for each piece that has come loose. LAND and RIDE ON have the health beside it, 5 a piece, because both end the turn. He lets
   the pieces go with his own move: if she takes his turn from him, those that came loose hang there until he has one.
-- **What she sees as she plays:** a card of a kind that still hangs says +25 in her hand, and under the pointer the piece
+- **What she sees as she plays:** a card of a kind that still hangs says +15 in her hand, what it adds over his head, and under the pointer the piece
   turns red and his number says what it would be.
 - **Why:** he took the park apart because people wore it out. Whatever she skates, he drops on her, and then it is hers to
   skate again.
 - **It asks a small deck** to bring them down one a turn, behind Block for one piece and for him, and to use each before
   the next.
-- **It asks a big deck** whether to take 50 or 75 at once on the first turn, when he does nothing himself, for a second turn
-  whose points all count double.
+- **It asks a big deck** how many kinds in one turn. With Block to spare the answer was all four, on the first turn, when he does
+  nothing himself. Now each has its price in health, and it is paid again for a kind brought down before he has got up.
 - **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing, with only those
   kinds doubled whose pieces fell in that turn. A deck whose turn goes on after it lands can do both in one.
-- **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow. That is still more health than the Receiver's there, the
+- **On Regular:** 65 in 100 of his health, 10 a piece and 2 of it past her Block, 8 for his own blow. That is still more health than the Receiver's there, the
   run's largest foe, because here her landings count double (`test/park.test.ts` LN601 leaves out a boss whose place does that).
-- **To make it harder or easier:** `COLLECTION.piece`. Every deck pays it once for each kind it wants, so it is felt by all of
-  them; `own` is felt by a deck that has no Block, and `hp` by one that is slow. The first number of `hp` says how soon he goes
+- **To make it harder or easier:** `COLLECTION.past`, what of a piece no Block stops. Every deck pays it once for each kind it
+  wants; the rest of `piece` and `own` are felt by a deck that has no Block, and `hp` by one that is slow. The first number of `hp` says how soon he goes
   down and up again, the second how many of his pieces she needs once more.
 
 Counted before he got up again, when he had all his health at once:
@@ -671,9 +672,11 @@ pieces over her head went back up as well, so the landing that felled him was fr
 first life outlasted a strong deck's second turn and the second fell to one fresh line before he had done anything. So the
 small one comes first now: he is down and up again by her second or third turn, and the larger one wants a line that needs his
 pieces again. With 20 a piece still, thirteen other decks paid 9.1 in 3.0 turns, and it ended one that came in with 24 health; so a
-piece hits for 25, which every deck feels. That is what stands: the same thirteen paid 21.7 in 3.2 turns, and it ended none. By
+piece hit for 25 then. The same thirteen paid 21.7 in 3.2 turns, and it ended none. By
 mouse on the page, on Hard, a deck of 20 cards that came in with 40 health needed eight turns and won with 4 left: 39 as he got up
-on turn 4, and 6 after the next one, when two pieces fell with his own blow.
+on turn 4, and 6 after the next one, when two pieces fell with his own blow. A deck with 100 Block still paid nothing: all four on
+turn 1, and through on turn 2. Since 24 December a piece is 20 with 5 of it past her Block, and his own blow 12 where it was 16
+([hard-asks.md](hard-asks.md), 6).
 
 That player rides on under two and three pieces at once, on a turn that brings little Block, so lighter pieces save it little.
 They would make him free for a deck that takes them one or two at a time behind Block. Of the same decks, played by
