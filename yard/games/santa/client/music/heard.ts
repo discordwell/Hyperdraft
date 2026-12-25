@@ -67,6 +67,9 @@ function asks(b: Beat, at: At): readonly Heard[] {
       return [b.who === HERO ? { sound: "door.shuts", rate: 1.08 - 0.012 * Math.min(14, b.amount) } : { sound: "door.shuts", rate: 1.3, gain: -7 }];
     case "heal":
       return [{ sound: "night.back" }];
+    case "arrive":
+      // One more of them sets its foot down.
+      return b.who === HERO ? [] : its("struck", b.who, at, { rate: 0.9, gain: -5, after: 260 });
     case "status":
       return b.delta > 0 ? [{ sound: "mark", rate: b.who === HERO ? 0.84 : 1.12 }] : [];
     case "defeat":
