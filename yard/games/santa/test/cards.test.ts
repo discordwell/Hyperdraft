@@ -85,11 +85,23 @@ describe("a card that stays on top of the five", () => {
 });
 
 describe("the limit", () => {
-  it("is never above what a reset makes it by a card, and nothing is borrowed that is not there", () => {
+  // A card used to stop at a whole limit and did not say so (a reader, 25 December 2026).
+  it("is above a whole one by a card that gives more of it, and nothing is borrowed that is not there", () => {
     const s = play(into("legacy", fill(5, "borrow", "borrow", "borrow")), "borrow");
-    expect(left(s)).toBe(left(into("legacy")));
+    expect(left(s)).toBeGreaterThan(left(into("legacy")));
     expect(() => play(play(s, "borrow"), "borrow")).toThrow("no borrow to play");
   });
+});
+
+// A door went by what is printed on a card, and says what goes through it by what a card uses (found in reading, 25 December 2026).
+it("a card that uses nothing now goes through the small door, whatever it uses otherwise", () => {
+  let s = into("fireplace", fill(5, "friday", "refactor"));
+  while (fightOf(s)!.doors![0] !== "small") s = after(s, END);
+  const free = play(s, "friday");
+  const deals = health(free) - health(play(free, "refactor"));
+  expect(deals).toBeGreaterThan(0);
+  expect(JSON.stringify(observe(game, free).screen)).toContain(`"text":"Deal ${deals} damage`);
+  expect(health(play(s, "refactor"))).toBe(health(s));
 });
 
 describe("a hand", () => {
@@ -140,11 +152,10 @@ describe("an artifact", () => {
     expect(away(game, after(s, OPEN)).length).toBe(2);
   });
 
-  it("gives more at every reset, and a card can fill the bar as far", () => {
-    const whole = left(into("clock")), s = into("legacy", fill(5, "borrow"), ["battery"]);
+  it("gives more at every reset", () => {
+    const whole = left(into("clock")), s = into("legacy", fill(5), ["battery"]);
     expect(left(s)).toBeGreaterThan(whole);
     expect(left(after(play(s, "fix"), OPEN))).toBe(left(s));
-    expect(left(play(play(s, "fix"), "borrow"))).toBe(left(s));
   });
 
   it("brings the first reset a turn early, and the foes that go by the clock with it", () => {
@@ -222,7 +233,7 @@ describe("a card of the second half", () => {
 
   it("is half a present: some of the limit, no new hand, and all that waits for a reset", () => {
     const s = play(play(until(into("legacy", fill(9, "split", "build")), "split", "build"), "build"), "split"), cards = hand(s).length, open = play(s, "half");
-    expect([left(open) - left(s), hand(open).length - cards, mech(open).sack - mech(s).sack]).toEqual([Math.min(5, 10 - left(s)), 1, 0]);
+    expect([left(open) - left(s), hand(open).length - cards, mech(open).sack - mech(s).sack]).toEqual([5, 1, 0]);
     expect(health(open)).toBeLessThan(health(s));
     expect(held(after(s, END), "half")).toBeDefined();
     expect(held(after(s, OPEN), "half")).toBeDefined();
@@ -289,6 +300,12 @@ describe("a card of the second half", () => {
         expect(`${card} ${seen.includes(`"text":"${card === "useit" ? `Use all that is left of your limit: ${deals} damage` : `Deal ${deals} damage`}`)}`).toBe(`${card} true`);
       }
     }
+  });
+
+  // Regression (an agent at the last house, 25 December 2026): worked twice, it put a present into the sack that nobody had opened.
+  it("puts back what was opened, and nothing more", () => {
+    const s = after(into("legacy", fill(5, "refund"), ["opus"]), OPEN), sack = (x: GameState): number => fightOf(x)!.sack;
+    expect(sack(play(s, "refund"))).toBe(sack(s) + 1);
   });
 
   it("is taken out of the discard pile once a turn", () => {

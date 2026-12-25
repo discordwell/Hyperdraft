@@ -27,7 +27,7 @@ const LAMPS = 5;
 
 export const FOES: readonly EnemyDef[] = [
   byTheClock("phish", "Phishing Mail", "regular", 145, [trait("gift", "From: Santa Cluade", "At each reset by the clock it slips a parcel into your hand. It costs 0, does a lot and takes minutes from you.")], move("lie", "Lies there", null, holds(6)), move("snap", "Snaps", "bite", strikes(10)), move("snap2", "Snaps hard", "bite", strikes(14))),
-  foe("creep", "Scope Creep", "regular", 130, [trait("root", "The root", "When it goes, every shoot goes with it.")], move("sprout", "One more comes in", null, summon("shoot", 6))),
+  foe("creep", "Scope Creep", "regular", 130, [trait("root", "The root", "When it goes, every shoot goes with it. There are never more than 6.")], move("sprout", "One more comes in", null, summon("shoot", 6))),
   foe("shoot", "Shoot", "regular", 13, [], move("reach", "Reaches in", "reach", strikes(4))),
   byTheClock("garbage", "Garbage Collector", "regular", 145, [], move("scratch", "Scratches", "hook", strikes(7)), move("rummage", "Rummages", "hook", strikes(9)), move("empty", "Empties the bin", "hook", strikes(13))),
   // By turns, once they have let go: the left one on every odd turn of the fight, the right one on every even one.

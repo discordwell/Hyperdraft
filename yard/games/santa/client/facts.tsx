@@ -13,6 +13,7 @@ import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encou
 import { introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO } from "./intro.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import type { Shape, Tried } from "./engine.tsx";
 import { engine } from "./engine.tsx";
@@ -208,6 +209,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   const push = (id: string, s: GameState, tags: readonly string[] = []) => out.push({ id, tags: [kindTag(observe(g, s)), ...caseTags(s), ...tags], save: s });
   let s: GameState = firstState(variant);
   const seen = new Set<string>();
+  let onRoad: GameState | null = null;
   // A relic offered (a harder fight's, a boss's, a prize's), once, and the page the run goes on to once it is taken.
   const relicFrames = (at: GameState) => {
     const o = observe(g, at);
@@ -271,7 +273,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         const id = there === null ? null : (eventOf({ obs: observe(g, pastScenes(there)) as Tried, shown: null })?.def.id ?? null);
         if (id === null || seen.has(`event-${id}`)) continue;
         seen.add(`event-${id}`);
-        push(`event-${id}`, pastScenes(there!));
+        push(`event-${id}`, (onRoad = pastScenes(there!)));
       }
     } else if (v === "board") {
       // Each row of the run layer by what its cells hold; from the row of days off, each cell taken.
@@ -304,6 +306,13 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     s = t;
   }
   push("ending", s);
+  // The events the policy never came by, each at a stop it did: every other one is met already.
+  for (const e of onRoad === null ? [] : EVENTS.filter((x) => !seen.has(`event-${x.id}`))) {
+    const at = structuredClone(onRoad!);
+    Object.assign(at.run, { act: e.acts?.[0] ?? at.run.act, gold: Math.max(at.run.gold, 60) });
+    at.run.mech = { ...at.run.mech, limit: { ...(at.run.mech?.["limit"] as object), met: EVENTS.filter((x) => x.id !== e.id).map((x) => ({ act: 0, stop: "", event: x.id })) } };
+    push(`event-${e.id}`, at);
+  }
   // Every encounter of the pack, by act: its first turn, entered from a new run, whether or not the fixed policy met it.
   // Its staging (page.ts STAGING_TAG): the turn's first blow, held where it lands (MOMENT_TAG), at each motion level; a
   // frame at rest shows nobody acting, so it is not asked who acts.
