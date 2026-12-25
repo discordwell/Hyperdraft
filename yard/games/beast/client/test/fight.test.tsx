@@ -216,9 +216,10 @@ describe("the fight's layout", () => {
         const box = boxAt(w, h);
         const roster = enemies.map((_, k) => k + 1);
         const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster, sizes: new Map(roster.map((uid, k) => [uid, sizeOf(enemies[k]!, game)])), stands: new Map(roster.map((uid) => [uid, "cage"])), fallen: [] });
-        const boxes = l.things.map((t) => t.box).sort((a, b) => a.x - b.x);
-        for (const b of boxes) {
+        for (const { uid, box: whole } of l.things) {
           const at = `${enemies.join(" ")} at ${w}x${h}`;
+          // What stands out over the top of the cage does so in there alone too (skin/reach.ts `CAST_LIES`).
+          const low = sizeOf(enemies[uid - 1]!, game).lies?.low ?? 1, b = { ...whole, y: whole.y + (1 - low) * whole.h, h: low * whole.h };
           expect(inside(b, barsOf(l.cage), 1), `${at}: between the bars`).toBe(true);
         }
       }
