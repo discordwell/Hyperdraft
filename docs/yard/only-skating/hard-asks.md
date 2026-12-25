@@ -7,7 +7,7 @@ nothing. One fells a room a turn: what a landing has over runs on, so a row of s
 that stays, so riding on costs it nothing.
 
 Here are six fights that ask both of them something. Each has the rule to the letter, what its signs show and say, the
-decision it makes, what the test players must learn, and the test that holds it. **In the game:** 3 and 6. They stand
+decision it makes, what the test players must learn, and the test that holds it. **In the game:** 1, 3 and 6. They stand
 in the order they should be built in, the emptiest first. Which numbers go in at which count is said under
 [the order](#the-order-and-how-much-goes-in).
 
@@ -76,7 +76,7 @@ meet him. A strong deck lands every turn, so the net never costs it anything, an
 | The sentence from turn 2 on | | "His net hangs over grinds. Each one costs you 4 health this turn." The same with spins, hand tricks and flips. Or "His net hangs over nothing. He nets the kind you do most this turn." |
 | Under it | | "You pay as you play the trick, and Block doesn't stop it. With two kinds level he nets the one you did last." |
 | The sign | `net` and the kind it hangs over, `costs` −4. It rests while the net hangs over nothing | "−4 of your health" |
-| Her bar | the net lies on that kind's pile. A pale one lies on the pile it goes to as the turn stands | under the pointer, on the pale one: "Next turn his net hangs here." |
+| Beside that on the sign | pale, a net over the kind it goes to as the turn stands, or would with the card she looks at (her bar has no pile by kind any more) | "next turn his net hangs here" |
 | A card in her hand that would pay | `net` −4, in the colour of a loss, where Old No's signs stand on a card | "His net hangs over grinds this turn: play it and you lose 4 health." |
 | LAND, RIDE ON, NEXT IN | nothing of the place: it is paid as she plays | |
 

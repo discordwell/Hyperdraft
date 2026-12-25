@@ -10,7 +10,8 @@ Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard a
 already in; Regular's stand beside them.
 
 **In the game:** the Pay Wagon, the Town Clock, the Giant at the Gate, Suet, the Prizefighter, the Two Brothers, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
-**Not yet:** the Huntsman, whose section is still a plan.
+**Not built:** the Huntsman's section below. He has another idea now, his net over the kind of trick she does most
+(`hard-asks.md`, 1).
 
 Beside a number stands where it comes from. **Counted:** 28 whole runs of the careful player on Hard. **Tried:** the
 rule laid over the engine in a throwaway script, and decks out of whole runs fought again from the boss's door, with the
@@ -321,8 +322,8 @@ Regular has its own numbers and they stay (2, and 1 for each plate). A beginner'
 - **The strike:** the iron man comes out of his niche, the hammer falls, the bell rings, and the number comes off the dial
   over the square in a ring. Her health
   goes, with a blow's number and its sound, as it reaches her.
-- **Its end:** it goes over like a tree, its hand running, and lies there with its face dark. On the page after, a print of
-  her riding over it out through the gate hangs beside its name.
+- **Its end:** it goes over like a tree, its hand running, and lies there with its face dark. Its fall is a page of the
+  story before what it leaves: her riding over it out through the gate, whole on a phone and on a desk (`client/fall.tsx`, as every boss's).
 - **There:** 1,149 health on Hard, 747 on Regular; the hour through Block, on Regular half of it, rounded up. It had 600 and
   281 while the hour did nothing for her: with the hour in her multiplier the same 600 cost a good deck 3.
 - **To make it harder or easier:** its health, which is how many strikes there are.
@@ -359,7 +360,7 @@ between the two on Hard, and a little over the second on Regular; it was not cou
   sinks; neither goes up for a landing that fells him. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
   is, the larger is its head.
 - **His end:** he comes apart into the stones he was built of, to the left and to the right, and the way between is open.
-  On the page after a picture of that hangs beside his name (`felled.giant.webp`: his two heaps before the gate as it is painted).
+  The page of his fall shows it (`felled.giant.webp`: his two heaps before the gate as it is painted).
 - **There:** 850 health on Hard, 343 on Regular.
 - **To make it harder or easier:** his health, and then `HAMMERS.by`. If the hammers only grew a small deck would always be
   dead: it can't outlast them.
@@ -904,8 +905,6 @@ the map and the wiki say the same numbers from the same row.
 - **Whoever steps into a cleared room of Act 3 swings as he comes in** (`acts.md`, its first change), and so in four
   rooms of Act 2. That is the same cure for the other fights. No boss here has a room to step into any more, so none
   needs it; the second room `acts.md` asks for the Huntsman is his dogs, and the Wagon's is its doors.
-- **A Huntsman with a net.** His moves are the net and the knife the story took away; his gun does nothing in the game
-  today.
 
 ## What I am least sure of
 

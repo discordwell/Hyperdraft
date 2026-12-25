@@ -422,7 +422,7 @@ Four materials, each with one meaning: stone is hers and the page's, grip is the
 - **A drawer is one sheet of paper from the right** (`drawers` in `client/sheet.ts`, over the shell's own markup): its name on a band of ink with the corner's
   signs on it, ink letters, strips of paper for what can be pressed, a strip of ink for what is set. The deck and the piles are as wide as their cards ask.
 - **What is said of a thing looked at closer** lies on a strip of paper under it (`client/closer.tsx`).
-- **DROP IN is the pump room's tail** (`DropIn` in `client/rest.tsx`): the last fight is that page's way on, and no hatch hangs over her head for it.
+- **DROP IN is the pump room's tail** (`DropIn` in `client/rest.tsx`): the last fight is that page's way on, and no hatch hangs over her head for it. Left of it stands who waits there, as on the map, with the name large beside her and THE LAST BOSS (`WaitsThere` in `client/next-up.tsx`). While the gods offer there, WALK ON lies on a strip over the tail. Wherever it stands it says what it does under it: TAKE NONE.
 - **A boss's cards hang lower than other cards**, under his name, and her board is smaller under them. A phone has no room for the board then, so the cards end
   before the tail.
 - **The reward stands 12 px lower than drawn**, since the four signs stand at the page's top right now.

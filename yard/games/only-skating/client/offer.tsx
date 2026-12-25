@@ -48,7 +48,7 @@ import { ROUND } from "./slip.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { Price, Splash, shade } from "./cost.tsx";
 import { letters, u, unit } from "./unit.ts";
-import { OnTail } from "./way-on.tsx";
+import { OnPaper, OnTail } from "./way-on.tsx";
 import { GODS_INK, GODS_SAY_INK, godName } from "./gods.ts";
 import type { Gods, Kind, OfferProps } from "./shape.tsx";
 import { FIG, TERM, VALUE, giftArt, godGlyph, kindGlyph, readHub } from "./shape.tsx";
@@ -298,7 +298,7 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
                 <span style={{ ...row, alignSelf: "stretch", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: u(phone ? 2 : 6) }}>
                   <span style={{ ...row, flex: best === null ? 1 : "none" }}>
                     <span style={{ flex: "none", padding: `0 ${u(phone ? 7 : 14)}`, fontSize: letters(z.land), textTransform: "uppercase" }}><LandLabel /></span>
-                    <span style={{ ...row, alignSelf: "stretch", fontSize: letters(z.or) }}>
+                    <span style={{ ...row, alignSelf: "stretch", minWidth: 0, fontSize: letters(z.or) }}>
                       <Ways ways={price.ways} god={price.god} px={z.px * props.k} slip />
                     </span>
                   </span>
@@ -361,11 +361,11 @@ function LandLabel() {
 function Ways(props: { readonly ways: readonly Way[]; readonly god: Kind; readonly deck?: OfferProps["deck"]; readonly px: number; readonly slip?: boolean; /** Each says under the pointer what is to be landed, and how many of it her deck has. */ readonly says?: boolean }) {
   const form = useForm(), line = props.slip === true && form === "phone";
   return (
-    <span className="row" style={{ flexDirection: line ? "row" : "column", columnGap: 6, rowGap: props.slip === true ? u(6) : 4, alignItems: line || props.slip !== true ? "center" : "flex-start", flexWrap: "nowrap", flexShrink: 0, whiteSpace: "nowrap" }}>
+    <span className="row" style={{ flexDirection: line ? "row" : "column", columnGap: 6, rowGap: props.slip === true ? u(6) : 4, alignItems: line || props.slip !== true ? "center" : "flex-start", flexWrap: "nowrap", ...(props.slip === true && !line ? { minWidth: 0 } : { flexShrink: 0 }), whiteSpace: "nowrap" }}>
       {props.ways.map((w, i) => (
         <span key={w.feat} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", minWidth: 0 }}>
           {i > 0 && <span style={props.slip === true ? { opacity: 0.7, textTransform: "uppercase" } : {}}>or</span>}
-          {props.says === true ? <Named title="Land" line={`Land ${wayWords(w, props.god)} in one line, and he is gone for good.`}><WayDrawn way={w} god={props.god} deck={props.deck} px={props.px} /></Named> : <WayDrawn way={w} god={props.god} deck={props.deck} px={props.px} />}
+          {props.says === true ? <Named title="Land" line={`Land ${wayWords(w, props.god)} in one line, and he is gone for good.`}><WayDrawn way={w} god={props.god} deck={props.deck} px={props.px} /></Named> : <WayDrawn way={w} god={props.god} deck={props.deck} px={props.px} strip={props.slip === true && !line} />}
         </span>
       ))}
     </span>
@@ -383,21 +383,28 @@ function HisNumbers(props: { readonly bailiff: DebtPrice["bailiff"]; readonly go
   );
 }
 
+/** So many signs stand in one row on a desk's strip. */
+const STRIP_MOST = 5;
+
 /**
  * A feat in the kinds' own symbols, every one of them drawn whole; and under them, with `deck`, how many of the kind that
  * holds, where it asks for one kind alone. A feat of several kinds is long enough by itself.
  * Regression (2026-12-23, a fresh player's first offer): the tricks her deck lacked were drawn faint, and four grinds of
  * which she held two read as "land 2 grinds"; and at the last offer "3/4" read as three wanted of the four she had.
  */
-function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck: OfferProps["deck"] | undefined; readonly px: number }) {
+function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck: OfferProps["deck"] | undefined; readonly px: number; /** On a desk's strip, beside the Bailiff. */ readonly strip?: boolean }) {
   const { way, god, deck, px } = props;
   const order = [god, ...KINDS.filter((k) => k !== god)].filter((k) => way.needs[k] > 0);
-  const counted = order.reduce((n, k) => n + way.needs[k], way.others) > DRAWN_MOST;
+  const asked = order.reduce((n, k) => n + way.needs[k], way.others), counted = asked > DRAWN_MOST;
   const have = deck !== undefined && way.others === 0 && order.length === 1 ? deck[order[0]!] : null;
   // All four kinds counted are the longest a feat gets: a little closer, so that its last sign stands on the slip too.
   const long = counted && order.length === KINDS.length, size = long ? Math.round(px * 0.8) : px;
+  // More than a desk's strip has room for in a row stand in two, the god's own over the others. Regression (looked at 1728 by
+  // 934, 2026-12-24): every offer of Act 2 asked for four of one kind and one of each other, and the strip's edge cut the
+  // third kind in two and left the last off. The rows stand close: her best so far has to find room under them.
+  const folds = props.strip === true && !counted && asked > STRIP_MOST;
   return (
-    <span data-way={way.feat} style={{ position: "relative", display: "inline-flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", justifyContent: "center", columnGap: long ? 4 : counted ? 7 : 2, rowGap: 2 }}>
+    <span data-way={way.feat} style={{ position: "relative", display: "inline-flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", justifyContent: folds ? "flex-start" : "center", columnGap: long ? 4 : counted ? 7 : 2, rowGap: 2 }}>
       {counted
         ? order.map((k) => (
             <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
@@ -405,7 +412,7 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
               <Glyph name={kindGlyph(k)} size={size} />
             </span>
           ))
-        : order.flatMap((k) => Array.from({ length: way.needs[k] }, (_, i) => <Glyph key={`${k}${i}`} name={kindGlyph(k)} size={px} />))}
+        : order.flatMap((k, at) => [...(folds && at === 1 ? [<span key="row" data-row="" style={{ flex: "1 0 100%" }} />] : []), ...Array.from({ length: way.needs[k] }, (_, i) => <Glyph key={`${k}${i}`} name={kindGlyph(k)} size={px} />)])}
       {Array.from({ length: way.others }, (_, i) => (
         <Glyph key={`other${i}`} name="otherkind" size={px} />
       ))}
@@ -423,9 +430,11 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
 const BEST_SAYS = "The landing of this run that came nearest to it.";
 /** Under a feat too long for most landings, the one of this run that came nearest to it, in the same signs: whatever it was short of is in the colour of a loss. */
 function BestSoFar(props: { readonly way: Way; readonly god: Kind; readonly bar: BarRead; readonly px: number }) {
-  const { way, god, bar, px } = props, order = [god, ...KINDS.filter((k) => k !== god)];
+  const { way, god, bar } = props, order = [god, ...KINDS.filter((k) => k !== god)];
+  // It has the room of four figures; each more takes a little off all of them.
+  const px = props.px * Math.min(1, 1.12 - 0.03 * order.reduce((n, k) => n + String(bar[k]).length, 0));
   return (
-    <span data-best={order.map((k) => bar[k]).join(" ")} style={{ display: "inline-flex", alignItems: "center", gap: "0.45em", whiteSpace: "nowrap", fontSize: px * 0.92, lineHeight: 1.1 }}>
+    <span data-best={order.map((k) => bar[k]).join(" ")} style={{ display: "inline-flex", alignItems: "center", gap: "0.36em", whiteSpace: "nowrap", fontSize: px * 0.92, lineHeight: 1.1 }}>
       <span style={{ opacity: 0.85 }}>Your best so far:</span>
       {order.map((k) => {
         const short = bar[k] < way.needs[k];
@@ -455,13 +464,27 @@ function HeldClose(props: { readonly id: BlessingId }) {
   return <Held id={props.id} px={useForm() === "phone" ? 100 : 170} />;
 }
 
-/** Walk on: the way past the offer, on the page's tail, apart from the gifts. */
-export function WalkOn(props: { readonly k: ActionKey }) {
+/**
+ * Walk on: the way past the offer, on the page's tail, apart from the gifts, or on a strip over it (`strip`), with what it
+ * does under it. Regression (somebody new to it, 2026-12-24): at the last Rest it stood beside DROP IN, and which of the two
+ * went on was told by neither.
+ */
+export function WalkOn(props: { readonly k: ActionKey; readonly strip?: true }) {
+  const phone = useForm() === "phone", does = "Take none";
   // T7 r5 p1 (first-timer 9): it said nothing of what else stood on the page, and the stash's Leave stood beside it.
   const tip = useTip({ title: "Walk on", line: "Turn their blessings down. You owe nothing for it, and the rest of this page stays." });
   return (
     <ActionButton actionKey={props.k} tip={tip} control="walk-on" moveOn="walk">
-      <OnTail word="Walk on" />
+      {props.strip === true ? (
+        <OnPaper>
+          <span style={{ display: "flex", flexDirection: "column", alignItems: "center", lineHeight: 1 }}>
+            <span>Walk on</span>
+            <span data-does="" style={{ fontSize: "0.62em" }}>{does}</span>
+          </span>
+        </OnPaper>
+      ) : (
+        <OnTail word="Walk on" under={<span data-does="" className="display" style={{ fontSize: u(phone ? 16 : 30), textTransform: "uppercase" }}>{does}</span>} />
+      )}
     </ActionButton>
   );
 }

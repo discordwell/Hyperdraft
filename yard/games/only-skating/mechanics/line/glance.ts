@@ -8,7 +8,7 @@ import { capitalize } from "../../../../packages/core/src/index.ts";
 import type { Clause, CountKey, Kind, Purse } from "../types.ts";
 import { DEBT, KINDS } from "../types.ts";
 import type { Her } from "./data.ts";
-import { LATER_PAYS } from "./effects.ts";
+import { LATER_PAYS, countsFirst } from "./effects.ts";
 import { PRINTED, cardFxOf, cardLineOf, lineHeld, pointsAt, symbolsAt } from "./data.ts";
 import { worn, wornFx } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
@@ -28,13 +28,15 @@ export type Glance = {
   readonly takes: readonly Take[];
   /** What it does as it is played, while it lies in play or later, by its data. */
   readonly deeds: readonly Clause[];
+  /** Whether what its words count to in a fight ("(9 now)", cardop.ts `readerNow`) is Block or points; null where it counts something else, or nothing. */
+  readonly counts: "block" | "points" | null;
   /** It does something none of the others say. */
   readonly more: boolean;
 };
 
 /** A card as it reads in her hands (data.ts `lineHeld`), `uid` where it is one of her own. */
 export function glanceOf(game: Game, card: CardDef, tier: number, her: Her = PRINTED, uid?: number): Glance {
-  if (card.type === "junk") return { line: null, block: 0, draw: 0, energy: 0, takes: [], deeds: [], more: false };
+  if (card.type === "junk") return { line: null, block: 0, draw: 0, energy: 0, takes: [], deeds: [], counts: null, more: false };
   const face = tier > 0 ? card.upgraded : card.base;
   const own = cardLineOf(game, card);
   const held = own === null ? null : lineHeld(game, own, tier, her, uid);
@@ -63,10 +65,11 @@ export function glanceOf(game: Game, card: CardDef, tier: number, her: Her = PRI
         else if (d.act === "later") energy += LATER_PAYS;
       }
   const takes = takesOf(game, face, does, her);
-  if (line === null) return { line: null, block, draw, energy, takes, deeds: does, more };
+  const first = countsFirst(does)?.d.act, counts = line?.reader?.pays ?? (first === "block" || first === "points" ? first : null);
+  if (line === null) return { line: null, block, draw, energy, takes, deeds: does, counts, more };
   const bar = symbolsAt(line, tier);
   const kinds = [...KINDS].sort((a, b) => Number(b === line.kind) - Number(a === line.kind));
-  return { line: { symbols: kinds.flatMap((k) => Array.from({ length: bar[k] }, () => k)), points: pointsAt(line, tier) + (held?.more ?? 0) }, block, draw, energy, takes, deeds: does, more };
+  return { line: { symbols: kinds.flatMap((k) => Array.from({ length: bar[k] }, () => k)), points: pointsAt(line, tier) + (held?.more ?? 0) }, block, draw, energy, takes, deeds: does, counts, more };
 }
 
 const PAID: Readonly<Record<Purse, TakeOf>> = { coin: "coin", grip: "grip", block: "block", hand: "cards", energy: "energy" };
@@ -121,4 +124,10 @@ export function pointsSaid(text: string): Said | null {
   const before = text.slice(0, m.index) + m[1]!.trim();
   const after = text.slice(m.index + m[0].length).trim();
   return { n: Number(m[2]), plain: m[3] === "damage", rest: [before, capitalize(after)].filter((x) => x !== "").join(" ") };
+}
+
+/** What the words of a card in her hand count to now: "(24 now)" is 24, "(? now)" what is not hers to know; null for a card that counts nothing, or lies in no hand. */
+export function countSaidNow(text: string): number | "?" | null {
+  const n = /\((\d+(?:\.\d+)?|\?) now\)/.exec(text)?.[1];
+  return n === undefined ? null : n === "?" ? n : Number(n);
 }
