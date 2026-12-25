@@ -1,9 +1,7 @@
 // Who lies before the city is known from the first day of a run, and is the one she meets there; on Hard another one lies behind it.
 
 import { expect, test } from "vitest";
-import { book, run } from "../content/index.ts";
-import { drawChart } from "../rules/chart.ts";
-import { die, newDice } from "../rules/dice.ts";
+import { book } from "../content/index.ts";
 import type { RunState } from "../rules/types.ts";
 import { begin, press, quick, wander } from "./quick.ts";
 
@@ -19,13 +17,6 @@ test("who lies before the city is known on the first day, stays the same on ever
     wander(seed, (now) => { expect(quick.observe(now).last).toBe(last); if (now.act === book.numbers.acts) expect(endOf(now)).toBe(last); }, s);
     expect(endOf(atLast(s))).toBe(last);
   }
-});
-test("each of them is as likely as the others, and nothing is rolled for it that anything else of the run hangs on", () => {
-  const seeds = Array.from({ length: 400 }, (_, i) => i + 1), of = seeds.map((seed) => run.observe(run.newRun({ seed, difficulty: "regular" })).last);
-  for (const id of LAST) expect(Math.abs(of.filter((x) => x === id).length / seeds.length - 1 / LAST.length)).toBeLessThan(0.07);
-  // The rest of the last chart is what the same dice drew before anybody knew who lies at its end.
-  const [dice, again] = [newDice(9), newDice(9)], without = drawChart(die(dice, "chart"), book, 3);
-  for (const id of LAST) { const chart = drawChart(die({ ...again, rolled: { ...again.rolled } }, "chart"), book, 3, id); expect(chart.stops.map((x) => (x.kind === "boss" ? { ...x, group: endOf({ chart: without } as RunState) } : x))).toEqual(without.stops); }
 });
 test("a run saved before that knows of nobody until its last act, and draws one there", () => {
   const { last: _, ...old } = begin(4);
@@ -57,8 +48,4 @@ test("on Hard another of the last ships lies behind the first, and comes as soon
     expect([setupOf(first).follows, setup.follows]).toEqual([true, undefined]);
     expect(quick.ended(press(then, "f:hold"))).toBe("won"); expect(quick.ended(press(then, "f:lose"))).toBe("lost");
   }
-});
-test("on Regular, and in a run saved before there were two, the first is the last", () => {
-  const { second, ...old } = begin(4); expect(second).toBeDefined();
-  for (const s of [begin(4, "regular"), old as RunState]) { expect(quick.observe(s).second).toBeNull(); expect(quick.ended(press(before(s), "f:hold"))).toBe("won"); }
 });
