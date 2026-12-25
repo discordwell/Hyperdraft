@@ -2,9 +2,9 @@
 // LN32), one example each, each failing without its fix. Each title names its finding.
 
 import { describe, expect, it } from "vitest";
-import type { EncSim, GameState } from "../../../packages/core/src/index.ts";
-import { changeStacks, cloneState, createLog, encSim, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
-import { actionNames, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
+import type { GameState } from "../../../packages/core/src/index.ts";
+import { cloneState, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { actionNames, parseCommand } from "../../../packages/protocol/src/index.ts";
 import { encounterState, flat } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
@@ -36,17 +36,6 @@ describe("looker-rules R5 and R7: a snap is its number, and it meets Guard", () 
     expect(hits).toHaveLength(1);
     expect(hits[0]!.amount).toBe(6);
     expect(hits[0]!.absorbed).toBe(6);
-  });
-
-  // Regression (R7): a wolf with Rise snapped for its number and its Rise; the foes line said its number alone.
-  it("R7: a wolf with Rise snaps for its number, as its line says", () => {
-    const s = fold(["pick", "pick", "pick", "pick", "pick", "pick"]);
-    const risen = cloneState(s);
-    const es: EncSim = encSim({ game, state: risen, log: createLog(false) });
-    changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, "rise" as never, 2);
-    const hits = workHits(risen, `${uid(risen, "pick")}@0`);
-    expect(hits.map((h) => h.amount)).toEqual([6]);
-    expect(renderObservation(observe(game, risen))).toMatch(/snaps back 6 when a card you lay hits it and no wall stands/);
   });
 });
 

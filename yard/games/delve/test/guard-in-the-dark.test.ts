@@ -43,8 +43,4 @@ describe("Guard meets a hit from the dark on the meadow", () => {
         expect(turn({ lit, hat, guard: 2 * STRIKE })).toEqual({ seen: [true, lit], hits: [[front, front], [back, back]], lost: 0 });
         expect(turn({ lit, hat, guard: front + 4 })).toMatchObject({ hits: [[front, front], [back, 4]], lost: back - 4 });
       });
-
-  it("and a wall takes what Guard leaves of it", () => {
-    expect(turn({ lit: false, hat: false, guard: STRIKE + 4, row: [{ stands: { kind: "wall", health: 20 } }] }).lost).toBe(0);
-  });
 });

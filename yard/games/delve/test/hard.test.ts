@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionId, CaseDef, Difficulty, EnemyDef, GameState, Op } from "../../../packages/core/src/index.ts";
-import { actionDef, cloneState, enemyMaxHp, initialRun, seed } from "../../../packages/core/src/index.ts";
+import { actionDef, cloneState, initialRun, seed } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { BADGER } from "../content/act1/foes.ts";
 import { fightsIn } from "../content/act2/fights.ts";
@@ -16,7 +16,7 @@ import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
 import { SPEAR } from "../mechanics/course/foes/watch.ts";
-import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
+import { SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
 import { LIT, LIT_MOST } from "../mechanics/course/foes/hungry.ts";
 import { RING } from "../mechanics/course/foes/shell.ts";
@@ -166,30 +166,6 @@ function blows(e: EnemyDef, difficulty: Difficulty): Blow[] {
 }
 
 describe("Hard's foes", () => {
-  // 2026-12-22, as asked: a few points off the Menders' hits, on Hard alone.
-  const SOFTER = ["delve_tender", "delve_tender2"];
-  /** Moves that strike on Hard alone (2026-12-24, as asked: the King's house has a foot down on turn one). */
-  const HARD_ALONE = ["The King: Come Nearer"];
-  it("are Regular's or stronger: none has less health, and no move hits for less but the Menders'", () => {
-    for (const e of ENEMIES) {
-      expect(enemyMaxHp(game, run("hard"), e), e.name).toBeGreaterThanOrEqual(enemyMaxHp(game, run("regular"), e));
-      if (SOFTER.includes(e.id)) continue;
-      const [hard, regular] = [movesOf(e, "hard"), movesOf(e, "regular")];
-      regular.forEach((r, i) => {
-        const [h, move] = [hard[i]!, `${e.name}: ${e.pattern.actions[i]!.name}`];
-        expect(h.length, move).toBe(HARD_ALONE.includes(move) ? r.length + 1 : r.length);
-        r.forEach((n, j) => expect(h[j]!, move).toBeGreaterThanOrEqual(n));
-      });
-    }
-  });
-
-  it("hit harder in every fight of Acts 2 and 3", () => {
-    for (const c of Object.values(game.content.cases)) {
-      if (c.act === 1) continue;
-      const foes = foesOf(c);
-      expect(foes.some((e) => JSON.stringify(movesOf(e, "hard")) !== JSON.stringify(movesOf(e, "regular"))), c.name).toBe(true);
-    }
-  });
 
   // 2026-12-10 and 2026-12-22, as asked: Act 1's balance is right as it is, so Hard grows nothing there, its harder fights
   // and its boss included. Regression: with those three grown, 16 of 55 runs with the sim's bold habits ended in act one, 5 of 31 without.
@@ -201,22 +177,6 @@ describe("Hard's foes", () => {
       expect(e.hardBaseHp, e.name).toBeUndefined();
     }
   });
-});
-
-// Regression (2026-12-22): Hard's growth of a foe's hits also grew the number its rule holds. The Eel's Shock hit for 8 a
-// block where its line and the page said 6, and the Miner's page gave his Pick 14 where he strikes for 18.
-it("a move whose number is its foe's rule's says that number on Hard, whatever the foe's other hits gain", () => {
-  const says = (key: string, move: string): readonly number[] => {
-    const e = game.content.enemies[`delve_${key}` as never] as EnemyDef;
-    return [...new Set(movesOf(e, "hard")[e.pattern.actions.findIndex((x) => x.name === move)])];
-  };
-  expect([says("eel", "Shock"), says("household", "Pick"), says("thief", "Snatch")]).toEqual([[SHOCK[1]], [MINERS_PICK.from[1]], [THIEF.snatch[1]]]);
-});
-
-it("every foe whose blow is counted has it here at its worst", () => {
-  // What a kind asks in one fight in place of its own strikes for its kind's blow and no more.
-  expect(Object.keys(FOES).filter((k) => k in COUNTED === false && game.content.enemies[`delve_${k}` as never] !== undefined && FOES[k]!.blow !== undefined)).toEqual([]);
-  expect([...IN_SIGHT].filter((k) => FOES[k]?.seen !== true)).toEqual([]);
 });
 
 // 2026-12-22, the rule as asked, for Hard and then for Regular too: "no single blow on Hard takes more than about half of

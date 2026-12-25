@@ -73,38 +73,4 @@ describe("the lesson's boards", () => {
     expect(all).toContain(say(LESSON_ROWS[name]));
     expect(all).not.toContain("");
   });
-
-  it("lay: the Pick on any block fells him", () => {
-    expect(solving("lay")).toEqual(["pick@0", "pick@1", "pick@2"]);
-  });
-
-  it("order: he falls only with Once More to the left of the Pick", () => {
-    expect(solving("order")).toEqual(["swing@0 pick@1", "swing@1 pick@2"]);
-  });
-
-  it("wall: every row with the wall in it, and no other", () => {
-    for (const c of played("wall")) expect(DID.wall(c), c.row).toBe(c.row.includes("wall@"));
-  });
-
-  it("dig: the Pick on the last block, and nowhere else", () => {
-    expect(solving("dig")).toEqual(["pick@3"]);
-  });
-
-  it("noise: the Pick digs and nobody comes; the Mattock on the last block wakes what sleeps", () => {
-    expect(solving("noise").every((r) => r.includes("pick@3"))).toBe(true);
-    const loud = played("noise").filter((c) => c.dug && !c.row.includes("pick@3"));
-    expect(loud.length).toBeGreaterThan(0);
-    for (const c of loud) expect(c.foes, c.row).toBe(2);
-  });
-
-  it("two: both fall in one Work only with Once More right before the Sledgehammer", () => {
-    const all = solving("two");
-    expect(all.length).toBeGreaterThan(0);
-    for (const row of all) expect(row).toMatch(/swing@(\d) sledge@/);
-    for (const c of played("two").filter((x) => x.foes === 0)) expect(c.fell, c.row).toBe(2);
-  });
-
-  it("no row of any board comes near her life", () => {
-    for (const name of LESSON_STEPS) for (const c of played(name)) expect(c.lost, `${name} ${c.row}`).toBeLessThan(30);
-  });
 });

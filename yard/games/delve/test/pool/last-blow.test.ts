@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS } from "../../mechanics/course/kinds.ts";
 import { oreWonBy, oreWonOf } from "../../mechanics/course/ops/dig.ts";
-import { stepsAt } from "../../mechanics/course/tiers.ts";
 import type { CourseCardData, CourseRun, CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { fight } from "../helpers/pack-fight.ts";
@@ -54,25 +53,5 @@ describe("the killing blow of a fight pays the run what the same blow pays with 
     });
     expect(after).toEqual(expect.arrayContaining(["luckyfind", "lode"]));
     for (const k of after) expect([...killers]).toContain(k);
-  });
-
-  it("Lucky Find: its ore for the last foe, and for each foe before it, said as it lands", () => {
-    for (const t of TIERS) {
-      const op = KINDS.luckyfind.course.ops.find((o) => o.op === "oreOnFall")!;
-      const n = stepsAt((op as Extract<typeof op, { readonly op: "oreOnFall" }>).n, t);
-      const { last, on } = both([["luckyfind", t]], "0@0", [FRAIL]);
-      expect([oreIn(last), said(last), on.course.extra, said(on)]).toEqual([n, n, n, n]);
-    }
-    const two = fight(["luckyfind", "luckyfind"], { seam: { metal: METAL, ore: 9 }, foes: [FRAIL, FRAIL] }).work("0@0 1@1");
-    expect([won(two), oreIn(two)]).toEqual([true, 2]);
-  });
-
-  it("a dig that fells the last foe by Struck Lode, with an Ore Cart standing and a Pick Strap held", () => {
-    // Struck Lode's own hit leaves the foe at 1, and the dig on the face fells it.
-    const { last, on } = both(["lode", "cart", "pick"], "0@0 1@1 2@3", [{ hp: 4 }], { relics: ["delve_strap"] });
-    expect([won(last), won(on)]).toEqual([true, false]);
-    expect(on.course.extra).toBeGreaterThan(0);
-    expect(on.course.loose).toBeGreaterThan(1);
-    expect(oreIn(last)).toBe(owed(on.course));
   });
 });

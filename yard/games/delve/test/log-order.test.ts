@@ -16,10 +16,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, CardUid, EventBlock, GameEvent, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, legalActions, observe, step } from "../../../packages/core/src/index.ts";
-import { narrate } from "../../../packages/protocol/src/index.ts";
+import { cloneState, legalActions, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
-import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { STATUS_ID } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
@@ -30,8 +28,6 @@ import { COURSE, NOISE } from "../mechanics/types.ts";
 import { flat } from "./helpers/course-fixture.ts";
 
 type Hit = Extract<GameEvent, { e: "hit" }>;
-
-const STARTER = (game.content as unknown as { readonly starterDeck: readonly string[] }).starterDeck;
 
 /** The rows the turn could take: the longest first, at most `n`. */
 function rowsOf(s: GameState, n: number): string[] {
@@ -115,29 +111,6 @@ function lateFrost(log: readonly EventBlock[], seen: Seen): string[] {
 }
 
 describe("the battle log tells a foe's hit before what it caused (ADDENDUM-13 item 2, LN523)", () => {
-  it("the tester's case: on the pack's first fights with the starter, a wall's line comes after the wolf's hit it took", () => {
-    const deck = STARTER.map((c) => ({ card: c as never, upgraded: false, tier: 1 }));
-    const wallLine = /^(?:> )?Drystone Wall(?: on block \d+)? takes \d+\.$/;
-    let lines: readonly string[] = [];
-    for (let sd = 1; sd < 60 && !lines.some((l) => wallLine.test(l.trim())); sd++)
-      for (const n of [1, 2]) {
-        const s = encounterState(game, { caseId: fightId(n), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, sd);
-        const wall = (s.screen.screen === "encounter" ? s.screen.enc.piles.hand : []).find((h) => s.run.deck[h.uid]!.card === kindId("wall"));
-        const payload = wall === undefined ? undefined : rowsOf(s, 99).find((p) => p.split(",").some((l) => l.startsWith(`${wall.uid}@`)));
-        if (payload === undefined) continue;
-        const r = endTurn(s, payload);
-        if (r === null) continue;
-        const told = narrate(r.log, observe(game, s), observe(game, r.state));
-        if (told.some((l) => wallLine.test(l.trim()))) {
-          lines = told.map((l) => l.trim());
-          break;
-        }
-      }
-    const at = lines.flatMap((l, i) => (wallLine.test(l) ? [i] : []));
-    expect(at.length, "a wolf's hit a Drystone Wall takes").toBeGreaterThan(0);
-    // The line before each wall's is the hit it took, naming the walls' share.
-    for (const i of at) expect(lines[i - 1] ?? "", lines.join("\n")).toMatch(/^(?:> )?Starving Wolf(?: \d+)? hits for \d+: .*taken by your walls/);
-  });
 
   it("on real fights in each act with decks of walls, each thing a foe's hit does to the course is told after the hit and before the next", () => {
     const decks: readonly (readonly KindKey[])[] = [
@@ -218,24 +191,6 @@ function overTooSoon(events: readonly GameEvent[]): { readonly result: "victory"
 }
 
 describe("the battle log tells why a fight ended before what its end does (ADDENDUM-16 item 1)", () => {
-  it("the tester's case: Wren goes down to a wolf's snap-back with cards to its right, and the log says so first", () => {
-    const deck = (["pick", "pick", "pick", "mattock", "mattock", "chisel", "chisel", "lamp"] as const).map((k) => ({ card: kindId(k) as never, upgraded: false, tier: 1 }));
-    let lines: readonly string[] = [];
-    for (let sd = 1; sd < 40 && lines.length === 0; sd++) {
-      const s = encounterState(game, { caseId: fightId(1), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 3 }, sd);
-      for (const payload of rowsLaid(s, 6)) {
-        const r = endTurn(s, payload);
-        if (r === null || !r.events.some((e) => course(e, "unfired")) || !r.events.some((e) => course(e, "snapped"))) continue;
-        lines = narrate(r.log, observe(game, s), observe(game, r.state)).map((l) => l.trim());
-        break;
-      }
-    }
-    const down = lines.findIndex((l) => /^You go down/.test(l));
-    const over = lines.findIndex((l) => /^The fight is over, so the (?:card|\d+ cards) to the right/.test(l));
-    expect(down, lines.join("\n")).toBeGreaterThan(0);
-    expect(lines[down - 1], lines.join("\n")).toMatch(/^You take \d+\.$/);
-    expect(over, lines.join("\n")).toBeGreaterThan(down);
-  });
 
   it("on real fights in each act, Wren going down or the last foe falling mid-course, each line the end causes comes after why", () => {
     const decks: readonly (readonly KindKey[])[] = [

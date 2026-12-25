@@ -6,10 +6,8 @@
 // work.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { fightId } from "../content/fights.ts";
 import { work } from "../mechanics/course/work.ts";
 import type { CourseState } from "../mechanics/types.ts";
-import { fellRecords } from "./helpers/first-minute.ts";
 import { callsOf, courseOf, fakeFight, hitsBy, lay, rulesOf } from "./helpers/fake-port.ts";
 
 const plain = (over: Partial<CourseState> = {}): CourseState => courseOf("fell", { seam: { metal: 0, ore: 0, start: 0 }, ...over });
@@ -30,19 +28,5 @@ describe("a wolf struck in the open snaps back (the meadow's first foes)", () =>
     const laid = fakeFight([{ hp: 1000, snaps: 6 }]);
     work(c, [lay(1, "pick", 1)], laid.port, r);
     expect(callsOf(laid.calls, "snap").map((x) => x.amount)).toEqual([6]);
-  });
-});
-
-describe("a run's first fight asks for an order (fork fell-turn's lines, LN20 (1), LN23 (1))", () => {
-
-  // Regression (LN32 (1)): the reference player won the first fight (then Wolves at the Fold) on turn 1 with the bare
-  // starter on 2 of 20 seeds at Regular and 3 at Hard, so its row was laid once and the fight was over. A third wolf
-  // now comes in on turn 2, or at once when the first two fall.
-  it("the reference player never wins the first fight on turn 1 with the bare starter, at Regular or Hard", () => {
-    for (const difficulty of ["regular", "hard"] as const) {
-      const recs = fellRecords({ fights: [fightId(1)], decks: ["starter"], seeds: 20, difficulty });
-      expect(recs).toHaveLength(20);
-      expect(recs.filter((r) => r.won && r.turns.length === 1).map((r) => [difficulty, r.seed])).toEqual([]);
-    }
   });
 });

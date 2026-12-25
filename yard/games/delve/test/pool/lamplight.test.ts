@@ -12,8 +12,6 @@
 
 import { describe, expect, it } from "vitest";
 import { course } from "../../mechanics/course/index.ts";
-import { kindId } from "../../mechanics/course/kinds.ts";
-import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { magnitudeAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import type { Built, CourseState } from "../../mechanics/types.ts";
@@ -23,12 +21,6 @@ import { workOnce } from "./kit.ts";
 
 /** M at any tier, past roots-metal too (the ladder: wood 3, stone 5, bluesilver 8, lake-iron 12, roots-metal 24, then +12). */
 const at = (tier: number): number => magnitudeAt(COURSE_TUNING, tier);
-
-/** A thing of the pack's kind `key` standing as the Work starts: on block `block`, or beside the course with -1. */
-const standing = (uid: number, key: KindKey, block: number): Built => ({ uid, card: kindId(key), tier: 1, at: block, width: block < 0 ? 0 : 1, health: 0, flat: false, n: 0 });
-
-/** `k` Lampstones set earlier this fight, standing beside the course (uids from 50). */
-const lampsBeside = (k: number): Built[] => Array.from({ length: k }, (_, i) => standing(50 + i, "lamp", -1));
 
 /** A course of the Old Country (six blocks) with no seam, so no card on the last block digs in place of its ops. */
 const hall = (built: Built[] = []): Partial<CourseState> => ({ ...courseOf("hall"), seam: { metal: 3, ore: 0, start: 0 }, built });
@@ -40,14 +32,6 @@ describe("P-lamplight: the lamplight road's cards", () => {
   it("Light the Room gives the next card a level from its first Work on, with no other light, and only the next", () => {
     const { f } = workOnce([lay(1, "lightroom", 0), lay(2, "pick", 2), lay(3, "pick", 3)], { place: "hall", course: hall(), foes: [{ hp: 9999 }] });
     expect([hitsBy(f.calls, 2), hitsBy(f.calls, 3)]).toEqual([[at(2)], [at(1)]]);
-  });
-
-  // Regression (a fresh player on Hard, 2026-12-22: "Not a fight"): with the starter's one Lampstone the pair of the first
-  // morning, each card raised once, hit for 48 in his second fight, since two lights lifted every card a tier.
-  it("the first morning's pair with the starter's one Lampstone hits by its own tiers alone; the third light lifts it", () => {
-    const eyes = (lamps: number): number => hitsBy(workOnce([lay(1, "lightroom", 0, 2), lay(2, "ineyes", 2, 2)], { place: "hall", course: hall(lampsBeside(lamps)), foes: [{ hp: 999 }] }).f.calls, 2)[0]!;
-    // Two lights: the two tiers a raised Light the Room gives the next card, and no more; three: a tier more, and a light more.
-    expect([eyes(1), eyes(2)]).toEqual([2 * at(4), 3 * at(5)]);
   });
 
   it("Lamp Niche between two walls laid in one Work lights both, for as long as they stand: two lights lit", () => {

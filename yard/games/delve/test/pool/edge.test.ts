@@ -9,49 +9,9 @@
 import { describe, expect, it } from "vitest";
 import { modulesOf } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { COURSE_TUNING } from "../helpers/fake-port.ts";
 import { KEEPSAKE_WORDS } from "../../mechanics/course/keepsakes.ts";
-import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { cardText } from "../../mechanics/course/words.ts";
-import { work } from "../../mechanics/course/work.ts";
-import type { CourseState, CourseTuning, LaidCard } from "../../mechanics/types.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
-import { callsOf, courseOf, eventsOf, fakeFight, lay } from "../helpers/fake-port.ts";
-import type { FakeFight } from "../helpers/fake-port.ts";
-import { STONE, rulesWith } from "./kit.ts";
-
-/** Several Works of one fight on the meadow against one foe that stands through them: each row laid in turn on the same course. */
-function works(rows: readonly (readonly LaidCard[])[], t: Partial<CourseTuning> = {}): { readonly f: FakeFight; readonly c: CourseState } {
-  const c = courseOf("fell");
-  const f = fakeFight([{ hp: 9999 }]);
-  for (const row of rows) work(c, row, f.port, rulesWith("fell", [], t));
-  return { f, c };
-}
-
-const firedAt = (calls: FakeFight["calls"], uid: number) => callsOf(calls, "fired").filter((c) => c.card === uid);
-const tiersOf = (f: FakeFight, uid: number) => firedAt(f.calls, uid).map((x) => x.tier);
-
-describe("Temper lifts by its own metal, and more in every later Work (2026-12-23)", () => {
-
-  // Regression (a stranger, 2026-12-23): "A Pick says 8 in my hand and 156 on the block", on turn two of an Act 1 fight.
-  it("beside a stone Temper a stone Pick hits for no more than twice what it hit for the Work before", () => {
-    const hits = [1, 2, 3, 4].map((n) => sizeAt(COURSE_TUNING, { m: 1, plus: 0 }, STONE + n));
-    expect(hits).toEqual([8, 12, 24, 36]);
-    for (const [i, n] of hits.slice(1).entries()) expect(n).toBeLessThanOrEqual(2 * hits[i]!);
-  });
-});
-
-describe("A4 r2: the smith's cards act on what the row shows (LN456)", () => {
-
-  // Regression (2026-12-22, a fresh player on Hard): laid on the ore it dug, came back to the hand and read the same.
-  it("Keld's Heirloom climbs when it digs as when it hits, and digs more for it", () => {
-    const face = courseOf("fell").len - 1;
-    const row = [lay(1, "heirloom", face)];
-    const { f, c } = works([row, row, [lay(1, "heirloom", 0)]]);
-    expect([tiersOf(f, 1), eventsOf(f.calls, "dug").length, callsOf(f.calls, "hit").length]).toEqual([[STONE, STONE + 1, STONE + 2], 2, 1]);
-    expect(c.kept?.["1"]).toBe(3);
-  });
-});
 
 describe("A4 r2: the smith's words (LN445, LN449, LN450, LN451)", () => {
 

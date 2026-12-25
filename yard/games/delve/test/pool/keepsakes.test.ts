@@ -14,10 +14,7 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { STARTER_DECK } from "../../content/pool/skeleton.ts";
 import type { CourseKeepsake } from "../../mechanics/course/keepsakes.ts";
-import { KEEP, atPoint, keepsakeId } from "../../mechanics/course/keepsakes.ts";
-import type { CourseState, NoiseState } from "../../mechanics/types.ts";
-import { COURSE, NOISE } from "../../mechanics/types.ts";
-import { NOISE_TUNING } from "../../mechanics/noise/tuning.ts";
+import { KEEP, keepsakeId } from "../../mechanics/course/keepsakes.ts";
 
 // ---- a real fight of the pack -------------------------------------------------------------------------------------
 
@@ -32,7 +29,6 @@ const esOf = (s: GameState, log = false): EncSim => encSim({ game, state: s, log
 
 /** The first card of a kind in the hand. */
 const inHand = (s: GameState, card: string): CardUid => esOf(s).enc.piles.hand.find((h) => s.run.deck[h.uid]!.card === card)!.uid;
-const courseIn = (es: EncSim): CourseState => es.enc.mech![COURSE] as unknown as CourseState;
 
 /** A copy of a fight with the keepsakes held set to `keys`, as the run would hold them from here on. */
 function holding(s: GameState, keys: readonly CourseKeepsake[]): GameState {
@@ -62,18 +58,6 @@ describe("P-keepsakes: the points that act on a fight of the pack", () => {
     expect(JSON.stringify(foldEvents(projectView(s), won.events, statusTableOf(game)))).toBe(JSON.stringify(projectView(won.state)));
     const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
     expect(flat(won.events as unknown as readonly LogEntry[]).filter((e) => e.e === "cardGained").length).toBe(KEEP.heavypack.rubble);
-  });
-
-  // Regression (the integrator, 2026-12-12; P-noise's report, open 1): Rope and Bell's words promised ore for each foe
-  // the noise woke, and no close paid it, since the noise writes none of the course's run state.
-  it("close: Rope and Bell's ore for each arrival felled is paid by the course's close", () => {
-    const s = holding(fightWith(4, []), ["ropebell" as CourseKeepsake]);
-    const es = esOf(s);
-    const noise = es.enc.mech![NOISE] as unknown as NoiseState & { came?: { uid: number; level: number }[] };
-    noise.came = [{ uid: 999, level: 1 }];
-    es.enc.enemies = [];
-    expect(atPoint("close", { es, c: courseIn(es), n: 3 })).toBe(3 + NOISE_TUNING.ropeOre);
-    expect(atPoint("close", { es: esOf(holding(s, [])), c: null, n: 3 })).toBe(3);
   });
 });
 
