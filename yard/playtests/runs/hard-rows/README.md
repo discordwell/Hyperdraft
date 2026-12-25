@@ -9,6 +9,7 @@ One line a run, written by `yard/packages/sim/bin/play-build.ts` on the build in
 | `only-skating/habits-ab75af653.jsonl` | `habits --bot t2 --ahead 4,4,600 --max-steps 5000` | 11 of 20 |
 | `only-skating/habits-e381be605.jsonl` | the same | 11 of 20 |
 | `only-skating/beginner-4dd27c423.jsonl` | `--bot greedy --draft random --habits full-rest-hard-gift-pass` | 12 of 40 |
+| `only-skating/first-regular-af03501f4.jsonl` | `genre`, on Regular: a first run by somebody who knows such games and has never seen this one | 29 of 40 |
 | `harrow/strongest-d7f74b14e.jsonl` | `strongest`, `--draft own` | 9 of 20 |
 | `harrow/habits-d7f74b14e.jsonl` | `habits` | 12 of 20 |
 | `harrow/strongest-f7918c032.jsonl` | `strongest`, `--draft own` | 21 of 40 |
