@@ -933,7 +933,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   }, 1),
   // They meet: steel as thick as a wall against steel as thick, under it the floor of the hall, and the hall gives it back. Then
   // five bolts go home, one after another.
-  "front.meets": fx(3200, 5, (s) => {
+  "front.meets": fx(3200, 1.8, (s) => {
     thump(s, 0, 44, 0.62, 1);
     thump(s, 0.018, 71, 0.4, 0.9);
     thump(s, 0.034, 118, 0.2, 0.6);
@@ -1267,7 +1267,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.grains({ at: 0, span: 0.33, count: 30, dur: [0.003, 0.008], freq: [1500, 3900], q: 5, db: [-18, -5], accel: 2.2 });
     s.tone({ type: "triangle", freq: 196, to: 262, at: 0, dur: 0.33, peak: 0.25, attack: 0.26 });
   }, 1),
-  "field.turns": fx(1700, 4, (s) => {
+  "field.turns": fx(1700, 2.2, (s) => {
     s.tone({ type: "sine", freq: 98, to: 29, at: 0, dur: 1.3, peak: 0.62, attack: 0.002 });
     s.tone({ type: "triangle", freq: 220, to: 92, at: 0, dur: 0.95, peak: 1.0, attack: 0.002 });
     s.tone({ type: "triangle", freq: 330, to: 138, at: 0.004, dur: 0.6, peak: 0.45, attack: 0.002 });
