@@ -89,7 +89,7 @@ import { SignAnswers, goesOut } from "./answers.tsx";
 import { ThrownCards } from "./thrown.tsx";
 import { LetOff, saidThen } from "./let-off.tsx";
 import { PayFlight, PaysHere, Pours, SpotMoves, SpotThing, WayUp, guardOf, liveThings, thingAt, wakes, wouldDo } from "./spot-board.tsx";
-import { PlaceSign, besideSign, costOf, onSign, saidOn, signFoot } from "./spot-sign.tsx";
+import { PlaceSign, besideSign, costOf, onSign, openEnd, saidOn, signFoot } from "./spot-sign.tsx";
 import { FallenWords, FoePlate, shortOf, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
@@ -109,7 +109,7 @@ import { knowsPlaying } from "./played.ts";
 import { Foretold, UNSURE, WOULD_FRAMES, wouldPace } from "./num.tsx";
 import { endsOnTheCook } from "./stop-figure.tsx";
 import type { Numbers, Ridden, Would } from "./would.ts";
-import { goesBack, litTricks, coinOf, doesNothing, endThen, landsWith, ridden, standsWith, sureParts, turnsTo, staysOut, useBrings, useOnEach, useOnHer, useWould } from "./would.ts";
+import { goesBack, litTricks, coinOf, doesNothing, endThen, landsWith, ridden, standsWith, sureParts, thingNext, turnsTo, staysOut, useBrings, useOnEach, useOnHer, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, FightPlace, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
 import { BLOW_H, CONTROL, DRAWN_SHARE, DROP, END, VALUE, ZONE, mechOf, pageObs, foeOfFigure } from "./shape.tsx";
@@ -1017,7 +1017,7 @@ export function Fight(props: Props) {
   // Under the place's sign, or under its sentence while that may stand: the Styles in play, and then what is said.
   // Her lesson may ask for it to be read with a line up.
   const fresh = mech !== null && (nothingDone(enc, mech.line, held) || toRead);
-  const nextIn = nextAt(box, l.foes, mech?.line ?? null, fresh && trick !== null ? saidOn(trick, box, l).end : undefined);
+  const nextIn = nextAt(box, l.foes, mech?.line ?? null, fresh && trick !== null ? openEnd(mech!.line, box, l).end : undefined);
   const signs = foes.map((e): OverOne => { const uid = e.uid as number, is = [does.get(uid)!, costs.blows.get(uid), stops.has(uid), BLOW_H, deed] as const; return { uid, x: rows.get(uid)!, foot: placeOf(l, uid).intent.y, wide: overWide(...is) * l.u, high: overHigh(...is) * l.u }; });
   const prices = pricesWorn(signs, mech, l, place, nextIn, box);
   const besideHer = roomBeside(l, box);
@@ -1106,7 +1106,7 @@ export function Fight(props: Props) {
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} struck={m.struck === true || pointed?.loses === true} box={box} l={l} fresh={fresh} plays={m.shell.replayKind !== null} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} live={liveThings(trick, enc.enemies, v?.encounter?.enemies, pointed)} l={l} />}
-      {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} under={hits.map((x) => x.rect)} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then, total: would.then.line.total }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} />}
+      {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} next={rides === null ? null : thingNext(o)} paid={m.paid ?? null} turn={o.turn} under={hits.map((x) => x.rect)} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then, total: would.then.line.total }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} />}
       {trick !== null && <Hung trick={trick} then={would?.then.spot} l={l} paid={m.paid ?? null} named={(m.comes ?? null) !== null} hard={o.run.difficulty === "hard"} />}
       {mech !== null && dealt && <NextIn line={mech.line} out={staysOut(o, would, asked)} comes={letsIn(pointed)} room={nextIn.room / l.u} at={{ right: nextIn.right }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}

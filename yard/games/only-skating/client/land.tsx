@@ -23,6 +23,7 @@ import type { Costs, Left, Priced, SeenPart } from "./costs.ts";
 import { byWeight, isAll } from "./costs.ts";
 import { Claim, ENDS_THROUGH, LAND, SKATE_WITH_HER, claimsOf } from "./line.tsx";
 import { whole } from "./sum.tsx";
+import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { markGlyph, thingGlyph } from "./place-marks.ts";
 import { pointing } from "./pointed.ts";
@@ -39,7 +40,7 @@ const LOOKS = {
   tight: { h: 40, f: 28, pad: [10, 54], price: 50, priceF: 35, over: 53, out: 26, part: 26, lead: [6, 11] },
   phone: { h: 29, f: 23, pad: [8, 37], price: 32, priceF: 23, over: 36, out: 16, part: 18, lead: [3, 4] },
   /** Four of them on a phone: the same drawn narrower, so that each price ends before the next man's strip. */
-  phoneTight: { h: 27, f: 20, pad: [6, 30], price: 28, priceF: 20, over: 29, out: 13, part: 16, lead: [1.8, 1.5] },
+  phoneTight: { h: 27, f: 20, pad: [4.5, 28.5], price: 28, priceF: 20, over: 29, out: 13, part: 16, lead: [1.8, 1.5] },
   /** Where he has no room for the word: its sign. */
   crowd: { h: 36, f: 30, pad: [6, 38], price: 42, priceF: 29, over: 36, out: 18, part: 20, lead: [3.6, 11] },
   crowdPhone: { h: 26, f: 19, pad: [4, 20], price: 28, priceF: 19, over: 20, out: 10, part: 16, lead: [2.4, 2] },
@@ -292,27 +293,39 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
   );
 }
 
+/** What a landing on a place's thing does there: how many of them it hits, and what it gives them. */
+export type ThingLands = { readonly hit: number; readonly gives: End["gives"] };
+export const landsOn = (e: End): ThingLands => ({ hit: e.took.filter((t) => t.hp > 0 || t.falls).length, gives: e.gives });
+/** That, as it stands on the strip and by the ring: how many go, or are hit, and as much of the line as they take where some of it is lost. `lit`: what would be, by the card looked at or the ride. */
+export function ThingFace(props: { readonly thing: string; readonly n: N; readonly gives: { readonly n: N; readonly of: N } | null; readonly lit?: { readonly n: boolean; readonly gives: boolean }; readonly px: number }) {
+  const { gives, lit } = props;
+  return (
+    <>
+      <Glyph name={thingGlyph(props.thing)} style={{ width: "1em", height: "1em" }} />
+      <span style={lit?.n === true ? WOULD_LINE : undefined}>×{figureOf(props.n)}</span>
+      {gives !== null && (
+        <span data-gives={`${gives.n}/${gives.of}`} style={{ ...CHIP, margin: `0 ${u(2)} 0 ${u(6)}`, fontSize: u(props.px), color: COSTS.bone }}>
+          <span style={lit?.gives === true ? WOULD_LINE : undefined}>{gives.n === gives.of ? "" : `${figureOf(gives.n)}/`}{figureOf(gives.of)}</span>
+        </span>
+      )}
+    </>
+  );
+}
 /** Whether something of the line is lost on the thing: it gives each of them less than she made, and nothing goes on into anybody. */
 const loses = (g: { readonly n: unknown; readonly of: unknown; readonly rest?: unknown }): boolean => g.n !== g.of && g.rest === undefined;
 
 /** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on, and how many of those go over or, of one that stands alone, how many of them it goes over. Its price ends before the first of them, on whom his number stands. */
 export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: Point; readonly look: LandLook; readonly on: string; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly block: number; readonly price: Priced; readonly parts: readonly SeenPart[]; readonly thing: string; readonly taken: boolean; readonly onAsk: (on: boolean) => void }) {
-  const { end: e, then, look, hp, onAsk } = props, z = sizes(look), hit = e.took.filter((t) => t.hp > 0 || t.falls).length;
+  const { end: e, then, look, hp, onAsk } = props, z = sizes(look), { hit } = landsOn(e);
   // With the card looked at, what that would make of it.
   const now = e.gives, will = then == null || then.gives === UNSURE ? now : (then.gives ?? undefined);
   const tip = useTip({ title: useOver(props.on, e.took.length === 0 ? "nobody in front" : `${whole(e.deals ?? 0)}${now !== undefined && loses(now) ? ` of ${whole(now.of)}` : ""} on each of them`), line: landLine(e, props.foeName, null, hp) }, { page: "t:land" });
   return (
     <Asked onAsk={onAsk}>
-      <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", [TAP_WHOLE]: "", ...ENDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, transform: "translateX(-60%)", position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>
+      <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", [TAP_WHOLE]: "", ...ENDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, transform: `translateX(calc(-1 * max(60%, 100% - ${u(112)})))`, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>
         <LandFace end={e} block={props.block} look={look} cannot={then === null} price={props.price} star={2} parts={props.parts} thing={props.thing} brings={false} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} on={
           <span data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center" }}>
-            <Glyph name={thingGlyph(props.thing)} style={{ width: "1em", height: "1em" }} />
-            <span style={will?.pours !== now?.pours ? WOULD_LINE : undefined}>×{will?.pours === undefined ? hit : figureOf(will.pours)}</span>
-            {will !== undefined && loses(will) && (
-              <span data-gives={`${will.n}/${will.of}`} style={{ ...CHIP, margin: `0 ${u(2)} 0 ${u(6)}`, fontSize: u(z.part * 0.86), color: COSTS.bone }}>
-                <span style={will.n !== now?.n || will.of !== now.of ? WOULD_LINE : undefined}>{figureOf(will.n)}/{figureOf(will.of)}</span>
-              </span>
-            )}
+            <ThingFace thing={props.thing} n={will?.pours ?? hit} gives={will !== undefined && loses(will) ? will : null} lit={{ n: will?.pours !== now?.pours, gives: will?.n !== now?.n || will?.of !== now?.of }} px={z.part * 0.86} />
           </span>
         } />
         {claimsOf(e).map((s, i) => (
