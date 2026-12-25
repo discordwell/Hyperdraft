@@ -3,7 +3,7 @@
 // what the page said before it (helpers/scene.ts); turns of the fights themselves are in ahead.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { drag, hit } from "../../content/foes/rows.ts";
+import { drag, everyFoe, hit, onCar } from "../../content/foes/rows.ts";
 import type { FoeData } from "../../mechanics/types.ts";
 import type { Scene } from "../helpers/scene.ts";
 import { foe, idle, scene } from "../helpers/scene.ts";
@@ -49,6 +49,20 @@ describe("on Hard, on every notch of the lever", () => {
       expect([Object.values(now.said!.foes)[0]!.falls, then.foes[0]], lever).toEqual(["after", 2]);
     }
     expect(scene({ hand: ["headbutt"], foes: [singer(2), idle(MANY)] }).play("headbutt").foes[0]).toBe(0);
+  });
+
+  it("one whose Strength gets past Block takes that much whatever Block she has, and on a carriage that much destroys it; without the word all of it is stopped", () => {
+    const grown = 3;
+    for (const lever of NOTCHES) {
+      const [past, plain] = [{ past: true as const }, {}].map((own) =>
+        [hit(BLOW), onCar(BLOW, "car:rear")].map((does) => {
+          const s = scene({ cars: ["brace"], foes: [foe([[everyFoe(grown)], [does]], MANY, own)] }).end().change({ block: MANY });
+          const end = s.end({ lever });
+          return [lost(s, end), end.train.length];
+        }),
+      );
+      expect([past, plain], lever).toEqual([[[grown, 1], [0, 0]], [[0, 1], [0, 1]]]);
+    }
   });
 
   it("where more wait behind one, the next has its place as it falls: the same pass goes on into it, and it hits with the others", () => {
