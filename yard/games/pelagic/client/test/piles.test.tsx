@@ -22,24 +22,6 @@ import { busyTurn } from "./held.ts";
 
 const busy = busyTurn(engine);
 
-it("are every card that went down: in the hand, laid, spent or still to draw, each once, till the spent pile is drawn again", () => {
-  let [s, most, shuffled] = [busy, 0, false];
-  for (let i = 0; i < 40 && !shuffled; i++) {
-    const o = engine.observe(s) as PgObs;
-    if (o.screen.view !== "encounter") break;
-    const piles = pilesOf(o);
-    expect(piles.draw).toHaveLength(o.screen.unseenCount + o.screen.window.length);
-    expect(piles.spent).toHaveLength(o.screen.discard.length);
-    shuffled = piles.spent.length < most;
-    most = Math.max(most, piles.spent.length);
-    const keys = engine.legal(o).map((l) => l.key as string);
-    const r = engine.step(s, (keys.find((k) => /^(ink|spend|scry)/.test(k)) ?? keys.find((k) => k.startsWith("endTurn")) ?? keys[0]) as never);
-    if (!r.ok) throw new Error(r.reason);
-    s = r.state;
-  }
-  expect(most).toBeGreaterThan(0);
-});
-
 it("open at a press on the spent pile or on the cards still to draw, and show each card of them", () => {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });

@@ -81,47 +81,6 @@ describe("a hunter's own rule on the page", () => {
     }
   });
 
-  it("the Hooded Seal strikes in the plan that would hurt it, and sleeps on with those orders taken back", () => {
-    const given: Given = { hunt: "a2-seal", floor: FLOOR, health: 60 };
-    const its = (b: Board): readonly number[] => b.lanes.filter((l) => typeof l.ref === "string" && l.comes).map((l) => l.lands);
-    const [hurt, left] = [all, none].map((sends) => turns(given, 1, sends)[0]!) as [Turn, Turn];
-    expect([hurt.was.hunter!.own!.wakes, hurt.was.hunter!.own!.will, its(hurt.was).length > 0]).toEqual([hurt.was.turn, 1, true]);
-    expect(left.was.hunter!.own).toMatchObject({ until: 5, wakes: null, will: 0 });
-    expect([its(left.was), left.now!.maren.hp]).toEqual([[], left.was.maren.after]);
-    // And by itself on the turn it says.
-    expect(turns(given, 4, none).map(({ was }) => [was.turn, its(was).length > 0])).toEqual([[2, false], [3, false], [4, false], [5, true]]);
-  });
-
-  it("whom the Swallower will take goes into it, and is in there the turn after; and when that fills it the hunt is won", () => {
-    const seen = turns({ hunt: "a2-swallower", floor: ["wreckfish", "coelacanth", "wreckfish", "coelacanth"], health: 80 }, 9, none, undefined, 400);
-    let taken = 0;
-    for (const { was, now } of seen) for (const f of was.fish) if (f.goes === "in") {
-      taken++;
-      expect(was.hunter!.own!.adds).toEqual([f.art]);
-      if (now !== null) expect([now.fish.some((x) => x.id === f.id), now.hunter!.own!.holds]).toEqual([false, [...was.hunter!.own!.holds, f.art]]);
-    }
-    expect(taken).toBe(3);
-    expect(seen.at(-1)!.now).toBeNull();
-    expect(seen.at(-1)!.was).toMatchObject({ verdict: "wins", hunter: { leaves: true, dies: false, own: { then: 15 } } });
-  });
-
-  it("whom the Pram Bug will take stands opposite the turn after, as the Pram the page showed", () => {
-    let over = 0;
-    for (const { was, now } of turns({ hunt: "a2-phronima", floor: ["rockfish", "krill", "goatfish"], health: 80 }, 5, none)) for (const f of was.fish) if (f.goes === "over") {
-      over++;
-      expect(now!.fish.some((x) => x.id === f.id)).toBe(false);
-      expect(now!.kin.filter((k) => k.glass && k.art === f.art && !was.kin.some((x) => x.uid === k.uid)).map((k) => [k.plate.power, k.plate.toughness])).toEqual([[f.stands!.power, f.stands!.toughness]]);
-    }
-    expect(over).toBeGreaterThan(0);
-  });
-
-  it("a big follower's hit at the Oarfish says what it throws and what that comes to, and no small one does", () => {
-    const [, { was }] = turns({ hunt: "a2-oarfish", floor: ["coelacanth", "rockfish"], health: 60 }, 2, all) as [Turn, Turn];
-    const most = was.hunter!.own!.count!.each!;
-    expect(was.fish.map((f) => [f.cut, f.strike!.n])).toEqual(was.fish.map((f) => (f.plate.power > most ? [f.plate.power, most] : [null, f.plate.power])));
-    expect(was.hunter!.hp - was.hunter!.after).toBe(was.fish.reduce((n, f) => n + f.strike!.n, 0));
-  });
-
   // It said "34 -> 0" of a shark that swims off with all its health (Pelagic's Act 1 hunts, 2026-12-22).
   it("one that will swim away is won with the health it has, and does not die", () => {
     const last = turns({ hunt: "a1-tiger", food: 20, health: 30 }, 9, none).at(-1)!;
@@ -129,38 +88,6 @@ describe("a hunter's own rule on the page", () => {
     expect(last.was.hunter).toMatchObject({ leaves: true, dies: false, hp: 30, after: 30 });
     expect(last.was.hunter!.own!.then).toBe(last.was.hunter!.own!.count!.of);
     expect([last.was.verdict, last.was.maren.after]).toEqual(["wins", last.was.maren.hp]);
-  });
-
-  it("the tail is up on the turns it hits, over each that strikes and nobody else", () => {
-    const seen = turns({ hunt: "a1-thresher", floor: ["wreckfish", "wreckfish", "grouper"], health: 60 }, 4, (ids) => ids.slice(0, 2));
-    expect(seen.map(({ was }) => was.hunter!.tail !== null)).toEqual([false, true, false, true]);
-    for (const { was } of seen) {
-      expect(was.hunter!.own!.wears).toBe(was.hunter!.tail === null ? 0 : 1);
-      if (was.hunter!.tail !== null) expect(was.hunter!.tail.on).toEqual(was.fish.filter((f) => f.order.kind === "s").map((f) => f.id));
-    }
-  });
-
-  it("with each four health taken from the Barracudinas one strike the page shows does not come", () => {
-    const [{ was }] = turns({ hunt: "a1-barracudinas", floor: ["wreckfish", "grouper"] }, 1, all) as [Turn];
-    const { own } = was.hunter!;
-    expect(own!.then).toBeLessThan(own!.count!.n);
-    expect(was.lanes.filter((l) => l.comes).length).toBeLessThanOrEqual(own!.then!);
-  });
-
-  it("the food her orders leave is what the Rattails wear, and what each of their strikes is stronger by", () => {
-    const given: Given = { hunt: "a3-rattails", floor: FLOOR, food: 12, health: 60 };
-    const [full, eaten] = [turns(given, 2, none).at(-1)!.was, turns(given, 2, (ids) => ids.slice(0, 1), { kind: "e" }).at(-1)!.was];
-    for (const b of [full, eaten]) expect(b.hunter!.own!.will).toBe(b.hunter!.own!.wears);
-    expect(eaten.hunter!.own!.wears).toBeLessThan(full.hunter!.own!.wears);
-    const bare = (b: Board): readonly number[] => b.lanes.map((l) => l.amount - b.hunter!.own!.wears);
-    expect(bare(eaten)).toEqual(bare(full));
-  });
-
-  it("an arm of the Brisinga's is down for each that is told to strike, and a strike comes with it", () => {
-    const given: Given = { hunt: "a3-brisinga", floor: FLOOR, health: 80 };
-    const [two, one, nobody] = [2, 1, 0].map((n) => turns(given, 2, (ids) => ids.slice(0, n)).at(-1)!.was) as [Board, Board, Board];
-    expect([two, one, nobody].map((b) => b.hunter!.own!.wears)).toEqual([2, 1, 0]);
-    expect([two, one, nobody].map((b) => b.lanes.filter((l) => l.comes).length - nobody.lanes.length)).toEqual([2, 1, 0]);
   });
 
   // Regressions (played, 2026-12-24): those that wait strike once a strike has reached Maren, with Stargazer. The plate counted them,

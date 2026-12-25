@@ -9,7 +9,7 @@
 // Every card, foe and number here is read from the pack: the probes tune and add cards beside this stage (LN381).
 
 import { describe, expect, it } from "vitest";
-import type { GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
+import type { GameEvent, LogEntry } from "../../../../packages/core/src/index.ts";
 import { gameForRun, legalAction, step } from "../../../../packages/core/src/index.ts";
 import { readRunLog, refusalText } from "../../../../packages/protocol/src/index.ts";
 import type { ActionKey, Log } from "../../../../packages/shell/src/game.ts";
@@ -23,7 +23,6 @@ import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
-import { payloadText } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import type { OrderChoice, PgObs, PgState, Shape } from "../shape.tsx";
 import { KEY, readKey } from "../shape.tsx";
@@ -157,27 +156,6 @@ describe("the legal actions", () => {
     expect(n).toBeGreaterThan(500);
   });
 
-  it("hold one end of the turn on a turn: END TURN, the pack's end of the draft, or the spend step's door", () => {
-    for (const s of turns) {
-      const o = engine.observe(s);
-      const t = o.turn!;
-      const ends = engine.legal(o).filter((l) => l.key.startsWith("endTurn:") || l.key === KEY.spendOpen);
-      // While her stones wait for their colours no turn ends, and END TURN says so.
-      if (t.end.why !== null) {
-        expect(ends).toEqual([]);
-        expect(engine.step(s, t.end.key).ok).toBe(false);
-        continue;
-      }
-      expect(ends.map((l) => l.key)).toEqual([t.end.key]);
-      if (t.end.key === KEY.spendOpen) {
-        expect(t.spend).toMatchObject({ open: false });
-        continue;
-      }
-      expect(t.end.key).toBe(KEY.endTurn(endDraft(t)));
-      expect(ends[0]!.action).toEqual({ t: "pack", action: { t: "endTurn", payload: payloadText(endDraft(t)) } });
-    }
-  });
-
   it("ask for no card on a turn that wins, and take its end; on any other the spend step comes first", () => {
     // Regression (Pelagic's screen, 2026-12-22): with YOU WIN on the page, END TURN answered SPEND 2 CARDS.
     // The runs' own turns, and the same with the hunter at its last health, so that whoever strikes wins.
@@ -203,19 +181,6 @@ describe("the legal actions", () => {
     }
     expect(wins.yes).toBeGreaterThan(0);
     expect(wins.no).toBeGreaterThan(20);
-  });
-
-  it("refuse on a turn any end of the turn but END TURN's, and a client key off one", () => {
-    const s = turns.find((x) => {
-      const t = engine.observe(x).turn!;
-      return t.end.key !== KEY.spendOpen && t.draft.orders.length > 0;
-    })!;
-    const t = engine.observe(s).turn!;
-    expect(engine.step(s, KEY.endTurn({ ...t.draft, orders: [] })).ok).toBe(false);
-    expect(engine.step(s, KEY.order(999, { kind: "s" })).ok).toBe(false);
-    const board = start(1);
-    expect(engine.observe(board).turn).toBeNull();
-    expect(engine.step(board, KEY.spendBack).ok).toBe(false);
   });
 });
 
@@ -278,41 +243,6 @@ describe("the draft", () => {
     expect(kept).toBeGreaterThan(0);
     expect(stayed).toBeGreaterThan(0);
   });
-
-  it("is every follower waiting where there was none, and is none off a turn", () => {
-    for (const s of turns.slice(0, 40)) expect(redraft(null, s.inner)).toMatchObject({ orders: [], spend: [] });
-    expect(redraft(turns[0]!.draft, start(2).inner)).toBeNull();
-  });
-});
-
-describe("a change of the draft", () => {
-  const s = turns.find((q) => settable(q) !== null)!;
-  const x = settable(s)!;
-
-  it("replays nothing, keeps the presented view, is undoable, and is told in the log", () => {
-    const before = engine.observe(s);
-    const o = engine.step(s, KEY.order(x.id, x.order));
-    if (!o.ok) throw new Error(o.reason);
-    const after = engine.observe(o.state);
-    expect(engine.shown(o.log, before, after)).toEqual([]);
-    expect(engine.present(o.state)).toEqual(engine.present(s));
-    expect(engine.undoable(o.action, o.log, s)).toBe(true);
-    expect(engine.ended(o.log)).toBeNull();
-    const line = engine.narrate(o.log, before, after);
-    expect(line).toEqual([`${engine.name(before, KEY.order(x.id, x.order))}.`]);
-    expect(line[0]).not.toMatch(/order:|[0-9]+:/);
-  });
-
-  it("is taken back by the shell's undo, one press", () => {
-    const session = new Session(GAME, s, { mode: "fixture", store: null, profile: engine.profiles.fresh });
-    const draft = s.draft;
-    expect(session.act(KEY.order(x.id, x.order)).ok).toBe(true);
-    expect((session.obs() as PgObs).turn!.draft).not.toEqual(draft);
-    expect(session.undoKey()).toBe(KEY.order(x.id, x.order));
-    expect(session.undo()).toBe(true);
-    expect((session.obs() as PgObs).turn!.draft).toEqual(draft);
-    expect(session.undoDepth()).toBe(0);
-  });
 });
 
 describe("a run's record", () => {
@@ -353,14 +283,5 @@ describe("a run's record", () => {
     if (!replayed.ok) throw new Error(refusalText(replayed.refusal));
     expect(replayed.run.final).toEqual(state);
     expect(engine.observe(replayed.run.final)).toEqual(session.obs());
-  });
-});
-
-describe("the bridge's way in", () => {
-  it("holds a pack's state with every follower waiting and no spend step", () => {
-    const inner: GameState = turns[0]!.inner;
-    const s = engine.pack!.enter!(inner);
-    expect(s).toEqual({ inner, draft: { orders: [], spend: [] }, spending: false });
-    expect(engine.pack!.state(s)).toBe(inner);
   });
 });

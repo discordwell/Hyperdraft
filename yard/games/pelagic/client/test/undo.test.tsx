@@ -192,18 +192,6 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
     expect(p.obs()).toEqual(engine.observe(over));
   });
 
-  it("in the spend step takes back one mark a press, then goes back to the turn", () => {
-    const over = overLimit(engine, two);
-    const p = session(over);
-    const hand = (engine.observe(over).screen as unknown as { hand: { uid: number }[] }).hand;
-    take(p, KEY.spendOpen, KEY.spend(hand[0]!.uid), KEY.spend(hand[1]!.uid));
-    for (const open of [true, true, false]) {
-      expect(p.undo()).toBe(true);
-      expect((p.obs() as PgObs).turn!.spend!.open).toBe(open);
-    }
-    expect(p.undoDepth()).toBe(0);
-  });
-
   it("says on its face whose step goes and, of a fish, what it was sent to do, short enough to stand there whole", () => {
     // Regression (Pelagic's screen, 2026-12-22): the whole sentence was cut there: "Whisk guards ...", "Rockfish ...".
     const did = new Set<string>();

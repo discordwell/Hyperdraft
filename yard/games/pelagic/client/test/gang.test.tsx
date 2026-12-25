@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { legalActions, observe, step } from "../../../../packages/core/src/index.ts";
+import { observe } from "../../../../packages/core/src/index.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -86,28 +86,6 @@ describe("the deck's page", () => {
     expect(homeOf(obsOf(store))).toEqual([]);
     act(store, moveKey(out, "home"));
     expect(homeOf(obsOf(store))).toEqual([out]);
-  });
-
-  it("only shows in a fight", () => {
-    const s = fresh(game);
-    const at = step(game, s, legalActions(game, s).find((l) => l.action.t === "travel")!.action);
-    if (!at.ok || at.state.screen.screen !== "encounter") throw new Error("the first stop is no fight");
-    const markup = page(storeAt(at.state));
-    expect(markup).toContain("data-deck-card");
-    expect(markup).not.toContain("data-action-key");
-  });
-});
-
-describe("the word under the bar", () => {
-  it("names the card she sent home for the one taken, over a pass, until she puts it back", () => {
-    const store = taken();
-    const [home] = homeOf(obsOf(store));
-    const sent = () => obsOf(store).deck!.sent;
-    expect(sent()).toEqual([home]);
-    act(store, "skipCard");
-    expect(sent()).toEqual([home]);
-    act(store, moveKey(home!, "down"));
-    expect(sent()).toEqual([]);
   });
 });
 

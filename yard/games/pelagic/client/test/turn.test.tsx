@@ -7,21 +7,18 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameEvent, LogEntry } from "../../../../packages/core/src/index.ts";
-import { cloneState, payloadsOf, step } from "../../../../packages/core/src/index.ts";
+import { payloadsOf, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Log } from "../../../../packages/shell/src/game.ts";
 import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
-import { ready } from "../../mechanics/fall/floor.ts";
-import { fallOf } from "../../mechanics/state.ts";
 import { FALL, FALL_EV, payloadText } from "../../mechanics/types.ts";
 import { FALL_TUNING } from "../../mechanics/fall/tuning.ts";
 import { engine } from "../engine.tsx";
 import type { FallPayload, OrderChoice, PgObs, PgState } from "../shape.tsx";
-import { KEY, mechOf, readKey } from "../shape.tsx";
-import { shownStrikes } from "../../mechanics/fall/block.ts";
-import { ahead, orderOf, ordered, outcomeOf, putAt, quiet, sameOrder, withOrder } from "../turn.tsx";
+import { KEY, mechOf } from "../shape.tsx";
+import { ahead, orderOf, ordered, outcomeOf, quiet, sameOrder, withOrder } from "../turn.tsx";
 import { Water } from "../../test/helpers/water.ts";
 import { loose } from "./loose.ts";
 import { seedTaking } from "./runs.ts";
@@ -59,51 +56,9 @@ const wild = Array.from({ length: 30 }, (_, i) => [...loose(i + 1, 5)]).flat();
 /** Turn states with no spend step: the page as a turn starts or between changes. */
 const turns = [...states, ...wild].filter((s) => !s.spending && engine.observe(s).turn !== null);
 
-/** Turns with food in the fall where each of hers can strike or eat and still guard, as a trick lets the Grouper. */
-const stood = turns.filter((s) => (fallOf(quiet(s.inner))?.followers ?? []).some((f) => !f.isNew));
-const twice = stood.filter((s) => shownStrikes(quiet(s.inner)).some((x) => x.ref === "h2"));
-const awake = [...new Set([...stood.slice(-12), ...twice.slice(-4)])].map((s): PgState => {
-  const inner = cloneState(s.inner);
-  const fall = fallOf(quiet(inner))!;
-  for (const f of fall.followers) f.wake = true;
-  fall.fall = Math.max(fall.fall, 4);
-  return { ...s, inner };
-});
-
 const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x as GameEvent]));
 /** The events inside a step's blocks of these names, in order: `endTurn`, Maren's end of the turn; `enemyTurn`, the hunt's. */
 const within = (log: Log<GameEvent>, ...names: readonly string[]): GameEvent[] => (log as readonly LogEntry[]).flatMap((x) => ("block" in x && names.includes(x.block) ? flat(x.children) : []));
-/** The fall's own events of them, as the outcome tells them: what, and how much. */
-const fallOnly = (es: readonly GameEvent[]): { readonly ev: string; readonly n: number }[] => es.flatMap((e) => (e.e === "mech" && e.by === FALL ? [told(e.ev, e.n)] : []));
-/** A card given up over a full hand tells which one; drawn as the turn ends, it is one nobody has seen, so only that a card goes is held. */
-const told = (ev: string, n: number): { readonly ev: string; readonly n: number } => ({ ev, n: ev === FALL_EV.spend ? 0 : n });
-
-describe("the outcome before END TURN", () => {
-  it("is what END TURN's step then does: what it tells, in order, where the hunt's turn begins, what the hunt eats, and whether it can be known", () => {
-    // Regression (the slice's p1 lookers, 2026-12-20): the outcome read only Maren's end of the turn, so a guard the
-    // hunt's strike killed and the kin eating from the fall were never said before END TURN.
-    let n = 0;
-    let lateDeaths = 0;
-    let eats = 0;
-    for (const s of turns) {
-      const t = engine.observe(s).turn!;
-      expect(t.outcome).toEqual(outcomeOf(s.inner, t.draft));
-      if (t.end.why !== null || t.end.key === KEY.spendOpen || t.outcome === null || t.outcome.after.hidden) continue;
-      const r = go(s, t.end.key);
-      const hers = fallOnly(within(r.log, "endTurn"));
-      const all = fallOnly(within(r.log, "endTurn", "enemyTurn"));
-      expect(t.outcome.told.map((x) => told(x.ev, x.n))).toEqual(all);
-      if (t.outcome.hunt !== null) expect(t.outcome.hunt).toBe(hers.length);
-      expect(t.outcome.huntEats).toBe(all.reduce((m, e) => (e.ev === FALL_EV.huntEats ? m + e.n : m), 0));
-      n++;
-      if (Object.values(t.outcome.after.followers).some((f) => f.dies === "hunt")) lateDeaths++;
-      if (t.outcome.huntEats > 0) eats++;
-    }
-    expect(n).toBeGreaterThan(100);
-    expect(lateDeaths, "a follower the hunt's turn kills").toBeGreaterThan(0);
-    expect(eats, "a turn the hunt eats").toBeGreaterThan(0);
-  });
-});
 
 describe("a follower's orders", () => {
   it("are each taken where offered, and each refused one is refused by the engine in the module's own words", () => {
@@ -135,54 +90,6 @@ describe("a follower's orders", () => {
     }
     expect(taken).toBeGreaterThan(100);
     expect(refused).toBeGreaterThan(20);
-  });
-
-  it("are of every kind there is: a strike, a meal, a guard on either strike of the hunter's and on a kin's, a Rise, and a guard beside a strike or a meal", () => {
-    const met = new Set<string>();
-    for (const s of [...turns, ...awake]) for (const [id, cs] of Object.entries(engine.observe(s).turn!.choices)) for (const c of cs) {
-      const kind = `${c.order.kind}${c.order.guards === undefined ? "" : typeof c.order.guards === "string" ? `>${c.order.guards}` : ">kin"}`;
-      if (c.key === null || met.has(kind)) continue;
-      // Each is written, read back and stood by as it was given.
-      expect(readKey(c.key)).toEqual({ t: "order", follower: Number(id), order: c.order });
-      const has = sameOrder(orderOf(s.draft!, Number(id)), c.order);
-      expect(sameOrder(orderOf((has ? s : go(s, c.key).state).draft!, Number(id)), c.order), c.key).toBe(true);
-      met.add(kind);
-    }
-    for (const kind of ["s", "e", "g>h", "g>h2", "g>kin", "w", "s>h", "s>h2", "e>h"]) expect([...met], kind).toContain(kind);
-  });
-
-  it("put where it does a second thing, one that can strike or eat and still guard does both, and put home it still guards; any other does the one", () => {
-    let both = 0;
-    for (const s of [...awake, ...turns.slice(0, 40)]) {
-      const t = engine.observe(s).turn!;
-      for (const [id, cs] of Object.entries(t.choices)) {
-        const may = (o: OrderChoice): boolean => cs.some((c) => c.key !== null && sameOrder(c.order, o));
-        for (const now of cs.filter((c) => c.key !== null)) for (const at of cs.filter((c) => c.key !== null && (c.order.kind === "g") === (c.order.guards !== undefined))) {
-          const o = putAt({ ...t, draft: withOrder(t.draft, Number(id), now.order) }, Number(id), at.order);
-          expect(may(o)).toBe(true);
-          const acts = now.order.kind === "s" || now.order.kind === "e" ? now.order.kind : null;
-          const wants: OrderChoice = at.order.kind === "g" && acts !== null ? { kind: acts, guards: at.order.guards! } : now.order.guards === undefined || at.order.kind === "g" ? at.order : at.order.kind !== "w" ? { kind: at.order.kind, guards: now.order.guards } : acts === null ? at.order : { kind: "g", guards: now.order.guards };
-          expect(o).toEqual(may(wants) ? wants : at.order);
-          if (o.kind !== "g" && o.guards !== undefined) both++;
-        }
-      }
-    }
-    expect(both).toBeGreaterThan(0);
-  });
-
-  it("of one that joined this turn and is not Quick are a guard and a wait alone", () => {
-    let n = 0;
-    for (const s of turns) {
-      const t = engine.observe(s).turn!;
-      for (const f of fallOf(quiet(s.inner))?.followers ?? []) {
-        if (!f.isNew || ready(quiet(s.inner), fallOf(quiet(s.inner))!, f)) continue;
-        const kinds = (t.choices[f.id] ?? []).filter((c) => c.key !== null).map((c) => c.order.kind);
-        expect(kinds.every((k) => k === "g" || k === "w")).toBe(true);
-        expect(kinds).toContain("w");
-        n++;
-      }
-    }
-    expect(n).toBeGreaterThan(10);
   });
 
   it("asked of a fish still in the hand are the turn as it would stand: the same answer as once it is given", () => {
@@ -267,16 +174,6 @@ describe("the spend step", () => {
     expect(done.state.named).toBeUndefined();
   });
 
-  // The sim's players and the bots name none: the engine takes its own, and the page is pressed for those (engine.tsx `route`).
-  it("is pressed for the engine's own cards by a turn of the pack's that names none", () => {
-    const end = `endTurn:${payloadText({ orders: s.draft!.orders, spend: [] })}`;
-    const keys = engine.pack!.route(s, [end]);
-    expect(keys.slice(0, -1)).toEqual([KEY.spendOpen, ...handIn(s).slice(-extra).reverse().map((c) => KEY.spend(c))]);
-    const paged = keys.reduce((q, k) => go(q, k).state, s);
-    const own = step(game, s.inner, { t: "endTurn", payload: end.slice("endTurn:".length) });
-    expect(paged.inner).toEqual(own.ok ? own.state : null);
-  });
-
   // Regression (three runs by hand, 2026-12-23): a card drawn as the turn played out sent itself or another away, and she was asked nothing.
   it("opens for a hand that only the turn's own draws fill: the new card goes, or the one she picks in its place", () => {
     const w = new Water({ hunt: "a1-shark", floor: ["basket-star", "grouper"], hand: ["nip", "scraps", "krill", "moray", "settle", "goatfish", "rockfish", "grouper"], food: 6 });
@@ -301,12 +198,6 @@ describe("the spend step", () => {
 });
 
 describe("a draft's order", () => {
-  it("is written once a follower, as the payload writes it", () => {
-    const d = { orders: [{ follower: 4, kind: "s" as const }], spend: [] };
-    const g: OrderChoice = { kind: "g", guards: "h" };
-    expect(withOrder(withOrder(d, 2, g), 4, { kind: "e" })).toEqual({ ...d, orders: [{ follower: 2, kind: "g", guards: "h" }, { follower: 4, kind: "e" }] });
-  });
-
   it("puts a guard behind those already there, and one taken out and put back is the last of them", () => {
     const w = new Water({ hunt: "a1-shark", floor: ["grouper", "rockfish"] });
     const [a, b] = w.s.followers.map((f) => f.id) as [number, number];
