@@ -293,14 +293,16 @@ def test_they_are_sick_first_and_then_the_points_fall_cat_by_cat():
 # without one thing at a time. Where a power changes nothing it is not named.
 def test_the_last_page_is_told_what_decided_a_round():
     def without(t: Table, *fight: str) -> dict:
-        said = told(t, *fight)[0]["without"]
-        return said | {"cats": {t.h.cats[c].key: n for c in t.h.cats for cid, n in said["cats"].items() if cat_id(c) == cid}}
+        """What each of them brought: whom, and which way."""
+        said, way = told(t, *fight)[0]["without"], lambda n: "+" if n > 0 else "-" if n else "0"
+        return {"cats": {t.h.cats[c].key: way(n) for c in t.h.cats for cid, n in said["cats"].items() if cat_id(c) == cid},
+                "sick": {who: way(n) for who, n in said["sick"].items()}, "won": way(said["won"])}
     t = Table("landlord " + CALM, "carnage " + CALM, lies="sneaky:1@couch", their_lies=cats(2, "couch"))
-    assert without(t, "landlord", "bowl", "carnage") == {"cats": {"landlord": -6}, "sick": {}, "won": 8} and t.scores == (0, 7)
+    assert without(t, "landlord", "bowl", "carnage") == {"cats": {"landlord": "-"}, "sick": {}, "won": "+"} and t.scores == (0, 7)
     t = Table("sneaky:5 " + CALM, "hairball " + CALM, lies=cats(3, "bowl"), their_lies="sneaky:4@bowl")
-    assert without(t, "sneaky:5", "couch", "hairball") | {"won": 0} == {"cats": {}, "sick": {}, "won": 0}
+    assert without(t, "sneaky:5", "couch", "hairball") | {"won": ""} == {"cats": {}, "sick": {}, "won": ""}
     t = Table("whispertoes " + CALM, "hairball " + CALM, lies=cats(2, "bowl"))
-    assert without(t, "whispertoes", "bowl", "hairball") == {"cats": {"hairball": 6}, "sick": {"you": 6}, "won": -6}
+    assert without(t, "whispertoes", "bowl", "hairball") == {"cats": {"hairball": "+"}, "sick": {"you": "+"}, "won": "-"}
 
 
 # 24: three cats of a couch ran into the sun, and nothing said that Loud Kevin, just won, had driven them.

@@ -90,6 +90,8 @@ def test_behind_the_curtain():
     assert lie.cards() == 5 - C.LIE_BURNS - 2 and lie.where("zero") == "gone" and lie.heat(1) == 0 and lie.s.score == [0, 0]
     into = lambda held: At(theirs=held, crew="borrowedlock", hand=FIVE).run(OFFICE, ("way", "borrowedlock"), "open")
     assert into("vending").where("vending") == "won" and into("zero").where("zero") == "hand" and into("zero").cards() == 5
+    alarmed = At(theirs="zero", crew="borrowedlock", hand=FIVE, office="lowalarm+").run(OFFICE, "take", ("way", "borrowedlock"), "open")
+    assert alarmed.cards() == 5 - C.BOOK["lowalarm"].bite, "an alarm before it is heat on whatever they find"
     assert At().id("front") in At().s.shut and FRONT.name == wiki.FRONT.name
 
 
@@ -182,7 +184,7 @@ EVERY_CARD = {
     "choir": lambda: walks("vending 0 choir+ zero+", crew="", office="theater+").heat(1) == 1 + n("choir"),
     "siren": lambda: walks("vending 0 siren+ zero+", "zero 1").heat(2) == 1 + n("siren"),
     "theater": lambda: not walks("zero 0 theater+ desk+").can("back") and walks("zero 0 desk+ desk+").can("back"),
-    "front": lambda: not any(m[0] == "play" for m in At(hand="fire").s.moves()),
+    "front": lambda: not any(m[0] == "play" for m in At(hand="fire").s.moves()) and At(crew="kane sato", hand=FIVE).run(OFFICE, ("break", "sato")).where("front") == "door 0",  # 23: only the rule said so
     # posts
     "budget": lambda: MONEY(At("zero 0", "saint 0", posts="budget", their_money=0).end(), G) == 2 * n("budget"),
     "archivist": lambda: (at := At("zero 3 desk", posts="archivist", theirs="saint", guards=True, old=6)).do(("use", "archivist", (1, at.id("saint")))).where("saint") == "cell 1" and at.heat(1) == 3 and at.where("zero") == "hand" and at.s.acts == 3 - n("archivist") and not at.known("saint"),
@@ -208,7 +210,7 @@ EVERY_CARD = {
     "ghost": lambda: At("ghost 0", hand=FIVE).run(1).where("ghost") == "hand",
     # leaders of the guards
     "vela": lambda: MONEY(At("vending 0 vault zero", posts="vela", their_money=C.BOOK["vault"].cost + C.BOOK["zero"].cost - n("vela"), hand=FIVE, crew="sato").run(1, "close", ("break", "sato"), "close"), G) == 0,
-    "vale": lambda: MONEY(At("zero 0", posts="vale", hand=FIVE).run(1), G) == 20 + n("vale") and At("zero 0", posts="vale", crew="ilya").do(("use", "ilya", 1)).cards(G) == 1,
+    "vale": lambda: MONEY(At("zero 0", posts="vale", hand=FIVE).run(1), G) == 20 + n("vale") and At("zero 0", posts="vale", crew="ilya").do(("use", "ilya", 1)).cards(G) == 1 and At("saint 0", posts="vale", crew="ilya").do(("use", "ilya", 1)).cards(G) == 0,
     "rem": lambda: (at := At("zero 0 desk+", "zero 0", posts="rem", hand=FIVE).run(1, "back")).heat(1) == 0 and at.heat(2) == n("rem"),
     "salt": lambda: (at := At("vending 0", posts="salt", their_money=0).run(1)).cards(G) == 1 and MONEY(at, G) == n("salt"),
     # crew
