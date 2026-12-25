@@ -814,7 +814,8 @@ export class ActorView {
     const k = this.scaleOf(r);
     const h = idle === null || k === 0 ? r.height : tallOf(idle) * k;
     const w = idle === null || k === 0 ? r.height * 0.4 : (idle.right - idle.left) * k;
-    return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + r.side * w * 0.5, width: w, height: h, side: r.side, tip: this.tip(s, r) };
+    const side = s.mirrored === true ? (r.side === 1 ? -1 : 1) : r.side;
+    return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + side * w * 0.5, width: w, height: h, side, tip: this.tip(s, r) };
   }
 
   /**
@@ -826,7 +827,7 @@ export class ActorView {
     const end = this.strikes(r, s.pose, s.holds?.thing ?? null);
     if (end === null) return null;
     const up = end.up * s.sy;
-    return { x: s.x + end.x * s.sx + Math.sin(s.skew) * up, y: s.y - up };
+    return { x: s.x + (s.mirrored === true ? -1 : 1) * end.x * s.sx + Math.sin(s.skew) * up, y: s.y - up };
   }
 
   /** Where what he strikes with ends in `pose`, from his feet, in px as drawn at rest: `x` toward the screen's right. With a `thing` in his fist, the end of that. */

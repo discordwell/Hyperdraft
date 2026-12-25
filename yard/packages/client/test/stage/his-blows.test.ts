@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import type { CardId, CardUid, EncounterState, GameState } from "@yard/core";
+import type { CardId, CardUid, EncounterState, GameState, StepKey } from "@yard/core";
 import { createCard, parseSpendPayload } from "@yard/core";
 import { firstTurnState, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
@@ -128,7 +128,7 @@ describe("his own blows", () => {
   // in his chest, with no sound, no number and nobody hurt; and one done to a thing he punched.
   it.each([["the_mayors_special", "through_the_gun_car"], ["ring_the_bell", "ring_the_bell"]])("are all his fist is for: what he spends on a step of %s, he does without it", (id, step) => {
     const m = fight(id, {}, (enc, state) => {
-      enc.progress.first = step as typeof enc.progress.first;
+      enc.progress.first = step as StepKey;
       enc.piles.hand = [];
       for (let i = 0; i < 2; i++) has(state, enc, "jab", "hand");
     });

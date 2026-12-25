@@ -50,6 +50,26 @@ describe("the director", () => {
     }
   });
 
+  // Regression (2026-12-25): the Well-Wisher a keepsake struck was at his back, and he laid his fist on the Mayor before him.
+  it("turns to the man he strikes, whichever side of him he stands on", () => {
+    const d = new Director({ ...env, painted: () => true });
+    const at = scene([1, 2]);
+    d.place({ ...at, augie: { ...at.augie, feet: { x: 700, y: 344 } }, enemies: at.enemies.map((e, i) => ({ ...e, feet: { x: [200, 1200][i]!, y: 344 } })) }, 0);
+    const blows = [{ on: 1, t: 700, extra: true as const }, { on: 2, t: 1500, extra: true as const }];
+    for (let t = 0; t < 3000; t += 16) {
+      const now = blows.find((b) => b.t > t - 16 && b.t <= t);
+      d.ahead(blows.find((b) => b.t > t) ?? null, t);
+      if (now === undefined) continue;
+      d.hit(now.on, 6, 0, "augie", t, 300);
+      const [he, man] = [look(d, "augie", t), look(d, now.on, t)];
+      expect(he.mirrored === true).toBe(man.x < he.x);
+      expect(Math.abs(man.x - he.x)).toBeLessThan(280);
+      // He gives back from the fist, and never into it.
+      expect(Math.sign(man.x - d.rigs.get(now.on)!.slot.at(t))).toBe(Math.sign(man.x - he.x));
+    }
+    expect(look(d, "augie", 3000)).toMatchObject({ x: 700, mirrored: false });
+  });
+
   // Regression (2026-12-24): how often an act strikes him was read after it had been put away, so one that ends without a blow
   // had the man step out to Augie and back all the same.
   it("steps out of the row only for an act that strikes him", () => {
