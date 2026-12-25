@@ -31,5 +31,11 @@ looked at in the running page.
 - I'll Pay You to Get In shows his fist from behind, as a lump of fur.
 - Of SCP-3125's five arms the second and the fourth have not been seen on film since they reach
   further in.
+- At the largest TEXT two cards stay smaller than the others: I'll Pay You to Get In, opened on a
+  phone (16 px, and 18 one step down), and the name of Monster in the Vents+ in the deck (16.5 px).
+  Both in `client/reads.ts`.
+- A fight's stage can be made while the map still stands (`Stage.ahead` in packages/shell), so that a
+  press on a room is answered sooner. His own stage, `client/skin/theatre.tsx`, gives the figures
+  their faces before it hands the scene on: it needs an `ahead` of its own that does the same first.
 - About a fifth of the lines written for the game are never shown on any page (`yard playable`
   counts them). They could go, or get a place.
