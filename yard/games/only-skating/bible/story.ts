@@ -6,7 +6,8 @@
 // if it says something true and useful that the picture and the play do not, and a scene with nothing like that to say is
 // its picture. Why each thing is in this world is `docs/yard/only-skating/story/reasons.md`, which no player reads. The one
 // thread that is told is his: "The skater who's cursed to never, never touch the ground is actually a well-done story
-// beat" (2026-12-19). It runs a1-home (seen), a2-mid (offered), a3-mid (seen), a3-late (told), a4-boss, and both endings.
+// beat" (2026-12-19). It runs a1-home (seen), a2-mid (offered), a3-mid (seen), a3-late (told), a4-boss, and both endings,
+// and it "gets clearer, by less" (the owner, 2026-12-23): no act has to say more of it than the one before.
 //
 // Round 4 (2026-12-19) is his send-back (LN577, LN578, LN613, LN614, LN620 to LN622, LN624, LN629), and stands:
 // - Scuff is a grown woman in her twenties, small and slight, and Velvet is a woman (LN629): nobody says "kid".

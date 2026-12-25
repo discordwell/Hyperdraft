@@ -91,7 +91,7 @@ The words are in docs/yard/BRIEF.md under the number, unless they stand here.
 - 5.99 "sometimes I will click on a card and I don't actually want to play it": `c/second-tap`, `c/fight`, `c/shop`
 - 5.4 every control has its words under the pointer: `c/tips`
 - 5.27 the map shows the whole act, and who waits at its end: `c/ahead`
-- 5.39 the price of a gift comes later: `hub` (24). LN264, the line when a debt goes, to the letter: `blessings`
+- 5.39 the price of a gift comes later: `hub` (24). LN264, the line when a debt goes, to the letter: `story`
 - 5.39, LN612 two gifts an act, eight a run; LN621 with eight she can redeem Velvet at 1 health; LN613, LN614 the last fight in three parts: `hub`,
   `velvet`, `park`
 - 5.42 an offer can be refused, and has a couple of things: `hub`
@@ -112,7 +112,7 @@ The words are in docs/yard/BRIEF.md under the number, unless they stand here.
   let two debts go, 2, 4, 8, 16 as they close in: `ride`, `bar`, `landing`, `feats` (once each, by hand; the figures live in tuning.ts beside their
   LN)
 - 5.59 LN602 the counter "Land 2 more grinds to clear the debt": `feats` (22)
-- 5.60 LN624 a god for each kind, and a gift is mostly a trap: `blessings`
+- 5.60 LN624 a god for each kind, and a gift is mostly a trap: `feats` (each god takes the feat his own kind leads)
 - 5.59 LN601 a boss may fall on the first turn: `game` (41)
 - 5.62 LN661 the starter has a trick of each kind; LN663, LN665, LN666 what a second and a third of a kind bring: `probes-t5-r7`, `fixes-t5-r7`
 - 5.87 and 5.145 undo, far more generous: `c/undo`, `c/way-back`, `c/way-list`
@@ -123,7 +123,7 @@ The words are in docs/yard/BRIEF.md under the number, unless they stand here.
 - 5.120 a card pointed at covers no other, and the lists of cards are one: `c/hand-row`, `c/card-list`
 - 5.129 a sign and a number, the odd rule in one or two plain sentences: `place-sign`; said large until her first press: `c/place-sign`
 - 5.133 an act has several bosses, one of them dealt to the run and seen from its first step: `map`, `c/ahead`, `c/doors`
-- 5.135 one villain a game: `one-villain`
+- 5.135 one villain a game: `story`
 - 5.138 the same four signs at the same corner, the map always there: `c/corner`; the wiki has hints: `hints`
 - 5.143 "Little + next to the card title!": `card-plus`, `c/card-plus`
 - 5.144 nobody plays a fight with an older drawing: `c/late`
@@ -340,7 +340,7 @@ There, to be kept and widened:
 - **Nothing reaches a run unasked**, `gifts`. Takes in `spots` (the part on her board), `company` (Old No)
 - **A first fight on a slow line**, `c/site`: what is asked for, in which order, and how long a page may wait. Takes in `c/first-minute`, `c/late`,
   `c/next`, `c/tune`, `c/waits`, `c/held`, `c/laid`, `c/under`
-- **Whoever waits on the map is who comes**, `c/doors` with `map`. Takes in `one-villain`, the bosses of `c/ahead`
+- **Whoever waits on the map is who comes**, `c/doors` with `map`. Takes in the bosses of `c/ahead`
 
 To be written:
 
@@ -395,6 +395,8 @@ From the night of 24 to 25 December until 07:14, each with a mend of its own. Al
   `c/strip` (the blow of whoever steps in before a smaller part), `c/place-sign` (nobody still to come once the trick is done after which nobody
   comes), `c/truth` (a card that asks twice asks for all of it at once)
 
+- The rules from 08:00 to 11:28, before the cleaning began: what a card costs where a price tag hangs is what it says before the press, past any Block, once a kind and turn (`spots3`; class: `c/truth`). What the last boss asks for getting up on Hard: nothing else goes on until she has answered, what she gives is what the slip says, each only once, and LAND says the least of it (`park-parts`). A room's hardest blows on both settings (`spots`)
+
 What the open work still lands comes on top, a test or two each, and is read again when the cleaning begins.
 
 ## Words of the owner's that stand in no line of the game
@@ -404,7 +406,6 @@ They are in BRIEF.md or only in a test. Whoever takes the test out puts them, wi
 - `c/fight`, 2026-12-23: "Two numbers stand alone and say nothing of what they are" (nowhere else): to the sum in client/sum.tsx
 - `c/signs`, 2026-12-23: "+4 is white, +2 yellow" (nowhere else): to the two inks in client/signs.tsx
 - `c/looked-r2`, 2026-12-24: "NEXT: the heads of the next foes." (nowhere else): to client/next-in.tsx
-- `story`, 2026-12-23: "gets clearer, by less", of whoever never touches the ground (nowhere else): to bible/story.ts
 - `c/margins`, 2026-12-23, "a few nits in the interface" (5.130): to client/margins.ts
-- `c/tips` (5.4), `pairs` (5.111), `staying` and `six-cards` (5.160), `no-kettles` (5.159), `one-villain` (5.135), `map` (5.133), `c/title` (5.147),
+- `c/tips` (5.4), `pairs` (5.111), `staying` and `six-cards` (5.160), `no-kettles` (5.159), `story` (5.135), `map` (5.133), `c/title` (5.147),
   `c/takes` (5.148): the words are in BRIEF.md; the line of the game that holds each needs the number and the date
