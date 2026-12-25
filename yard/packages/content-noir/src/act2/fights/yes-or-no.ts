@@ -17,7 +17,7 @@ const THE_QUESTION = actionId("the_question");
 const EACH = 6;
 const EACH_ON_HARD = 10;
 /** The words of docs/yard/four-dollars/room-turns.md, sheet 2. */
-const rule = (each: number, line: string, more: string): CaseRules => ({ says: { line, more, short: "One symbol counts twice", sign: { pic: "fist", n: `${each} each` } }, rule: { id: "yes_or_no", enemy: ROOKE, each } });
+const rule = (each: number, line: string, more: string): CaseRules => ({ says: { line, more, short: "One symbol counts twice", sign: { pic: "fist", n: `+${each}` } }, rule: { id: "yes_or_no", enemy: ROOKE, each } });
 const RULE = rule(EACH, `Rooke hits for ${EACH} for each different symbol you spend.`, "Silence counts as one.");
 const RULE_ON_HARD = rule(EACH_ON_HARD, `Rooke hits for ${EACH_ON_HARD} for each different symbol you spend, on the first turn too.`, "From turn 2, silence counts as one. He asks before the case closes.");
 
