@@ -115,6 +115,19 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The whole screen is left by one Escape; a volume is set where it is let go: screen, settings, gfx/settings
 - The question a game has answered gets its author's answer (2026-12-22): questions
 
+## Only a browser shows it
+- A whole run played from the title by the page's own controls, on a desk and by a finger alone (LN472): gfx/phone-play, and `yard playable`
+- Nothing pops in at a fight's start (5.13, 5.16), nor while the window is resized (5.13): gfx/start, gfx/resize
+- Every page uses the width of his window (owner, 2026-12-22): gfx/wide
+- A page opened again answers (ADDENDUM-560); it starts before the build's file answers (2026-12-09): gfx/again, gfx/build-file
+- A game's files come from a second place, and from its own where that fails: gfx/elsewhere
+- The stage comes back when the phone gives its graphics back (2026-12-22); a replay draws the same twice; without WebGL the 2D stage draws: gfx/graphics-back, gfx/stage-contract
+- No sound before a press, none with sound off; a press is heard before the page draws: gfx/audio, gfx/touch-sounds
+- What a click began is one click, though its face is drawn anew: gfx/kept-click
+- What the wiki reads off a page is what stands there (2026-12-24): gfx/lit, gfx/wiki-tall
+- The plan of a run says the chances of the way he set (2026-12-23): gfx/plan-page
+- The checks that read a page name a fault that is planted: gfx/readings, gfx/card-manners, gfx/explain-walker
+
 ## Before the script, and how a page turns
 - The title and each page of the opening story stand before the script as the script then draws them, in the windows most play in and between (one title stood bare until it came, 2026-12-23): early, early-story, gfx/story
 - The title asks for nothing but its own pictures and letters first (one brought every picture behind it and stood after 10 s, 2026-12-24): early
@@ -146,16 +159,3 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A turn is heard, and the next page begins, when that page is on the glass (2026-12-23, twice): turn
 - A turn's moves leave the page that goes alone, and do not run twice (2026-12-23): turn, gfx/turn
 - No turn at Instant, with the motion off or in a game that has none; one page takes the place of another in the middle of a turn: turn
-
-## Only a browser shows it
-- A whole run played from the title by the page's own controls, on a desk and by a finger alone (LN472): gfx/phone-play, and `yard playable`
-- Nothing pops in at a fight's start (5.13, 5.16), nor while the window is resized (5.13): gfx/start, gfx/resize
-- Every page uses the width of his window (owner, 2026-12-22): gfx/wide
-- A page opened again answers (ADDENDUM-560); it starts before the build's file answers (2026-12-09): gfx/again, gfx/build-file
-- A game's files come from a second place, and from its own where that fails: gfx/elsewhere
-- The stage comes back when the phone gives its graphics back (2026-12-22); a replay draws the same twice; without WebGL the 2D stage draws: gfx/graphics-back, gfx/stage-contract
-- No sound before a press, none with sound off; a press is heard before the page draws: gfx/audio, gfx/touch-sounds
-- What a click began is one click, though its face is drawn anew: gfx/kept-click
-- What the wiki reads off a page is what stands there (2026-12-24): gfx/lit, gfx/wiki-tall
-- The plan of a run says the chances of the way he set (2026-12-23): gfx/plan-page
-- The checks that read a page name a fault that is planted: gfx/readings, gfx/card-manners, gfx/explain-walker
