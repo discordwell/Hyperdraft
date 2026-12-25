@@ -3,11 +3,11 @@
 // packages/sim/src/genre.ts, out of the parts' own words. Here is only what a part looks like by itself, what this
 // player reckons a fight will take before one was fought, and who fights: one turn ahead, and a slip now and then.
 //
-// What it is not told: what a part, a person or a fight has been measured to be worth (content/worths.ts, learnt.json).
+// What it is not told: what a part, a person or a fight has been measured to be worth (content/worths.ts, learnt.json);
+// nor what the ships of an act's boss do, for the chart shows their names and no more.
 
 import { Mind, Reading, type Face, type Whole } from "../../../packages/sim/src/genre.ts";
 import { lexicon } from "../content/game.ts";
-import { KINDS } from "../content/foes.ts";
 import { book } from "../content/index.ts";
 import type { Door } from "../fight/door.ts";
 import { plain, player, two } from "../fight/players.ts";
@@ -64,7 +64,7 @@ export function newcomer(): Newcomer {
   const mind = new Mind(READING);
   const deckOf = (s: Pick<RunState, "deck">, but?: string): Face[] => s.deck.filter((c) => c.uid !== but).map((c) => faceOf(c.id, c.way));
   const part = (s: Pick<RunState, "deck">, c: Part): number => ORDINARY * mind.worth(faceOf(c.id, c.way), deckOf(s, c.uid));
-  let shown = "", boss = "", held = "";
+  let shown = "", held = "";
   return {
     habits: { ...HABITS, taste: "looks", judge: {
       part,
@@ -73,8 +73,6 @@ export function newcomer(): Newcomer {
       missed: (s, c) => (book.cards[c.id]?.rarity === "starter" ? -5 : 0) + part(s, c) - (book.cards[c.id]?.rarity === "burden" ? 10 : 0),
     } },
     see: (s) => {
-      const last = s.chart.stops.find((x) => x.kind === "boss")?.group ?? "";
-      if (last !== boss) { boss = last; const foes = book.groups[last]?.foes ?? []; mind.faces([...new Set(foes)].map((id) => { const k = KINDS[id]; return (s.difficulty === "hard" ? k?.hard?.text : undefined) ?? k?.text ?? ""; }).join(" ").replace(/\{[^}]*\}/g, ""), foes.length); }
       const [ask] = s.asks;
       const cards = ask?.ask === "parts" ? ask.cards : ask?.ask === "wrecks" ? ask.wrecks.flatMap((w) => w.parts) : [];
       const key = cards.map((c) => c.id).join(" ");
