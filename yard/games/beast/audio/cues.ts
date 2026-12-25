@@ -272,9 +272,8 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   stunned: "thing.prized",
   ruthComes: null,
   terminalWakes: null,
-  // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does, and so does
-  // SCP-035 as it falls off somebody; SCP-096 looked at comes at him.
-  watched: "thing.prized", fell: "thing.prized",
+  // SCP-035 loses its move as it falls off somebody, as a prize's thing does; SCP-096 looked at comes at him.
+  fell: "thing.prized",
   faced: "thing.lunge",
   entered: null,
   // Each line of the script is heard as it is drawn (client/script-stage.tsx), and those the replay waits for on their beats (`lineSound`).
@@ -306,7 +305,7 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // It gathers itself: for a blow to come, or for good.
   winds: "thing.winds", windsLong: "thing.winds", swells: "thing.winds", harder: "thing.winds", copies: "thing.winds",
   // It goes for him.
-  rams: "thing.lunge", strikes: "follows.strikes", cuts: "scps.fine", barks: "thing.lunge",
+  rams: "thing.lunge", strikes: "follows.strikes", snaps: "comes.stone", cuts: "scps.fine", barks: "thing.lunge",
   // More Fright than it can hold, or gone from it.
   overflows: "fright.panic", caught: "fright.panic", forgets: "scps.bows",
   // The cards it takes, hands back and changes.

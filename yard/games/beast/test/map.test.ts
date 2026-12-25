@@ -16,7 +16,7 @@ import { FIGHT_KEYS, FIGHT_TIERS, fightId } from "../content/keys.ts";
 import type { Foe } from "../content/act1/index.ts";
 import { ACT_ONE, SHUT_IN, foeId } from "../content/act1/index.ts";
 import { RUTH_HELD, SHUT_IN as SHUT_IN_TWO } from "../content/act2/index.ts";
-import { CASES, FLAGS, FOLLOWS, HARD, HOST, LOOSE, ONE_HAND, OWN_ROWS, PIECES, hidersOf, pieceCaseId } from "../content/fights.ts";
+import { CASES, FLAGS, FOLLOWS, HARD, HOST, KINDS, LOOSE, ONE_HAND, ONLY_ONES, OWN_ROWS, PIECES, hidersOf, pieceCaseId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
 import { PLAN, SCENES } from "../content/map.ts";
 import { PEOPLE_MET } from "../content/units.ts";
@@ -122,8 +122,12 @@ describe("what is behind a question mark", () => {
     for (const [i, road] of [...ROADS, ...MOST].entries()) {
       const met = new Set<CaseId>();
       for (const [k, { act, row, holds }] of road.entries()) {
-        const left = rooms.filter((c) => game.content.cases[c]!.act === act && !met.has(c) && (OWN_ROWS[c] ?? 0) <= row);
-        if (left.length > 0 && (k === 0 || !rooms.includes(road[k - 1]!.holds))) expect(rooms, `road ${i}, question mark ${k + 1}`).toContain(holds);
+        // One with somebody in it whom he has met behind another question mark is no room for him any more (2026-12-25).
+        const known = [...met].flatMap((c) => ONLY_ONES[c] ?? []);
+        const left = rooms.filter((c) => game.content.cases[c]!.act === act && !met.has(c) && !(ONLY_ONES[c] ?? []).some((x) => known.includes(x)) && (OWN_ROWS[c] ?? 0) <= row);
+        // Where an act had no Unknown room left that he could still meet, a Fight stood there (2026-12-25), and the next act does not know it.
+        const last = road[k - 1], lent = last !== undefined && last.act !== act && !KINDS.odd.includes(last.holds);
+        if (left.length > 0 && !lent && (last === undefined || !rooms.includes(last.holds))) expect(rooms, `road ${i}, question mark ${k + 1}`).toContain(holds);
         met.add(holds);
       }
     }
@@ -314,7 +318,7 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
     for (const kind of ["fight", "odd"] as const) expect([...pools.get(kind)!].sort()).toEqual(PIECES.filter((p) => p.kind === kind && caseOf(pieceCaseId(p)).act === 1).map(pieceCaseId).sort());
     expect([PLAN.kinds["fight"]!.dealt, PLAN.kinds["odd"]!.dealt, PLAN.kinds["hard"]!.dealt]).toEqual(["entered", "beside", undefined]);
     // Every pool piece of the bible stands from its own row (the bible's row less one), and no other piece has one.
-    const probes = new Set(PIECES.filter((p) => p.kind === "probe").map((p) => p.scene));
+    const probes = new Set(PIECES.filter((p) => p.kind === "probe" || p.kind === "out").map((p) => p.scene));
     const pool = story.scenes.filter((s) => s.act === 1 && !probes.has(s.key) && (s.slot === "pool" || s.slot === "elite" || s.slot === "follow-up"));
     const byScene = new Map(PIECES.map((p) => [p.scene, pieceCaseId(p)]));
     // Behind the Shields comes later than its day: until then it was half of all the people a first act met (2026-12-25).

@@ -15,6 +15,8 @@ import { createLog, encSim, endTurnPlan, legalAction, legalActions, makeMap, map
 import { renderObservation } from "../../../packages/protocol/src/text.ts";
 import { encounterState, greedyPolicy, makeBot, playRun, publicModel, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
+import { ACT_ONE_CAST } from "../content/act1/index.ts";
+import { ACT_TWO_CAST } from "../content/act2/index.ts";
 import { ACT_THREE, ACT_THREE_CAST, ACT_THREE_PIECES, foeId, pieceCaseId } from "../content/act3/index.ts";
 import { ACT_THREE_STEPS } from "../content/act3/steps.ts";
 import { ACT_THREE_THING_KEYS, ACT_THREE_THINGS, ALL_ONE, DOOR_SWINGS, ELITE_TURN, HUNDRED_DAYS_ON, KEY_STEP } from "../content/act3/things.ts";
@@ -69,8 +71,9 @@ describe("act three's encounters", () => {
     expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id)).sort()).toEqual([...notYetIn(3)].sort());
     expect(new Set(ACT_THREE_THING_KEYS.map((k) => ACT_THREE_THINGS[k].name)).size).toBe(ACT_THREE_THING_KEYS.length);
     const listed = new Set(ACT_THREE_CAST.map((c) => c.id));
-    // SCP-1048 and the bears it builds are in Act 1's cast, and in three rooms here on Hard (2026-12-23).
-    expect([...used].filter((id) => !listed.has(id)).sort()).toEqual([foeId("bear")]);
+    // Whoever of the two acts before stands in a room here is in that act's cast (2026-12-25).
+    const before = new Set([...ACT_ONE_CAST, ...ACT_TWO_CAST].map((c) => c.id));
+    expect([...used].filter((id) => !listed.has(id) && !before.has(id))).toEqual([]);
     expect(ACT_THREE.people.map((p) => p.id as string).filter((id) => !listed.has(id))).toEqual([]);
   });
 

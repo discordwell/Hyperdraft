@@ -150,7 +150,7 @@ const TWO_ON = (thing: string): readonly Step[] => [play("Surprise1", thing), pl
 const SCARED = (rest?: Rest): Play => ({ setup: TENANT([...S(2), DUCK, c("Bars1", "put_up_bars"), c("Still", "hold_still")], rest), script: TWO_ON("Moth") });
 /** 6 bars, and Duck's calm, which brings that moth to a push of 6. */
 const HELD_IN: readonly Step[] = [play("Bars1"), play("Duck")];
-/** One of the two Same Things in the cage, which steps out of any door. */
+/** SCP-303 alone in the cage with a gorilla loose, so it steps out of any door. */
 const ONE_TWIN: Play = { setup: fight("pair", ["T1", "T2"], [c("Bet", "bet_cant", true), DUCK, ...S(2), c("Bars1", "put_up_bars")]), script: [play("Bet", "T1")] };
 
 export const PROOFS: Proofs = {
@@ -310,7 +310,7 @@ export const PROOFS: Proofs = {
   },
   "hold-missing": {
     says: "fact",
-    shows: "Nothing in the cage: no Hold Door. A moth pushing 8 on no bars: Hold Door, for 16. With 17 health it is there, and with 16 it is not, though the bars are short. With the bars that hold the moth it is gone. With one of the two Same Things in the cage, which steps out of a door he holds, it is gone though the bars are short.",
+    shows: "Nothing in the cage: no Hold Door. A moth pushing 8 on no bars: Hold Door, for 16. With 17 health it is there, and with 16 it is not, though the bars are short. With the bars that hold the moth it is gone. With SCP-303 alone in the cage, which steps out of a door he holds, it is gone though the bars are short.",
     plays: [
       { ...SCARED(), script: [now(canHold(false)), ...TWO_ON("Moth"), now(seen("door.hold", 16), canHold(true)), ...HELD_IN, now(seen("door.short", 0), canHold(false))] },
       { ...SCARED({ hp: 17 }), script: [...TWO_ON("Moth"), now(canHold(true))] },

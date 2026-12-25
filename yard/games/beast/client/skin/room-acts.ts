@@ -91,6 +91,13 @@ export const LIT_AT_LEAST = 120;
  */
 export const LAYS = { on: 460, hit: 720, off: 1180, ends: 1420 } as const;
 /**
+ * SCP-173 moves (mechanics/cage/foes/scp_173.ts; 2026-12-25): nobody sees it. The lamps blink, and it stands at him with its hands
+ * at his neck; the blow lands; they blink once more, and it stands a step nearer than before. In ms at Normal: when the light
+ * is on it, when the blow lands (its scrape over the floor ends there: audio/patches.ts "comes.stone"), and the second blink;
+ * and how long the one is in which it goes into the cage.
+ */
+export const SNAPS = { on: 300, hit: 480, off: 1160, ends: 1360, blink: 220 } as const;
+/**
  * Wipe It Clean, his strongest (his-lights.tsx; 2026-12-23, asked for so: the lamps sink from the start of the turn it comes in,
  * the hum stops, he stands nearer, and the blow lands in the dark), in ms at Normal: the lamps are out while he comes nearer,
  * up to where they stay by `sunk`; at his act the blow lands `hit` in; and they stay out `back` longer while he goes to his place.

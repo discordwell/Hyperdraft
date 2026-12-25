@@ -17,7 +17,7 @@ import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { allOut, EVEN, EVEN_ALL_OUT, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
 import { BarOff } from "./black-bar.tsx";
 import { ZONE, dueOf, handUp, lostBy, worksOf, thingFigure } from "./shape.tsx";
-import type { Asked, CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works, ByName } from "./shape.tsx";
+import type { Asked, Blow, CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works, ByName } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { rod } from "./skin/cage.ts";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
@@ -421,7 +421,7 @@ function StepsOut(props: { readonly who: string; readonly faint: boolean; readon
   const [w, h] = [118 * u, 128 * u];
   const at = { x: cage.x + cage.w - 6 * u, y: cage.y + cage.h - h, w, h };
   const ink = faint ? PALETTE.pink : INK;
-  const tip = { title: "It steps back out", line: `The door shuts, and ${who} steps out of the other doorway. Shut both of them in at once and they stay.` };
+  const tip = { title: "It steps back out", line: `The door shuts, and ${who} steps out of the other doorway. Shut somebody else in with it, or leave it for last, and it stays.` };
   return (
     <Said tip={tip} attrs={{ "data-steps-out": who, ...(faint ? { "data-preview": "" } : {}) }} at={at}>
       <svg width={w} height={h} viewBox="0 0 118 128" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", opacity: faint ? 0.85 : 1 }}>
@@ -434,16 +434,16 @@ function StepsOut(props: { readonly who: string; readonly faint: boolean; readon
 }
 
 /**
- * The other doorway, for as long as only one of the Same Thing is in the cage, or would be with the card held: where the
+ * The other doorway, for as long as SCP-303 is alone in the cage with others loose, or would be with the card held: where the
  * door would shut, the signs say who steps out of it, and with too few bars it stands there all the same (2026-12-23).
  */
 export function OtherDoorway(props: { readonly things: readonly Signed[]; /** Who steps out as the turn ends, by uid, and whether only the card held makes it so. */ readonly out: { readonly foe: number; readonly faint: boolean } | null; /** The door at the turn's end, the card held played or not. */ readonly door: DoorForecast | null; readonly held: boolean; readonly cage: Rect; readonly u: number }) {
-  const both = props.things.filter((t) => t.x.foe?.ask === "twin" && t.x.worn !== true);
+  const its = props.things.filter((t) => t.x.foe?.ask === "twin" && t.x.worn !== true);
   const alone = (then: boolean): Signed | null => {
-    const inside = (t: Signed): boolean => (then ? t.after?.inCage : undefined) ?? t.x.inCage;
-    return both.some((t) => !inside(t)) ? (both.find(inside) ?? null) : null;
+    const inside = props.things.filter((t) => (then ? t.after?.inCage : undefined) ?? t.x.inCage);
+    return inside.length === 1 && props.things.length > 1 ? (its.find((t) => t === inside[0]) ?? null) : null;
   };
-  const one = props.out === null ? (props.door?.press === "burst" ? alone(props.held) : null) : (both.find((t) => t.x.uid === props.out!.foe) ?? null);
+  const one = props.out === null ? (props.door?.press === "burst" ? alone(props.held) : null) : (its.find((t) => t.x.uid === props.out!.foe) ?? null);
   return one === null ? null : <StepsOut who={one.x.name} faint={props.out?.faint ?? alone(false) === null} cage={props.cage} u={props.u} />;
 }
 
@@ -788,10 +788,10 @@ function Rams(props: { readonly n: number; readonly block: number; readonly who:
   const tip = { title: `${who} rams you for ${n}`, line: block > 0 ? `A door shuts without it. Your Block takes ${Math.min(block, n)}, and ${left} reaches you.` : "A door shuts without it, so it hits you at once. Block stops it." };
   return <Lands tip={tip} attrs={{ "data-rams": String(n), "data-rams-left": String(left) }} left={left} faint={props.faint} him={props.him} u={props.u} />;
 }
-/** SCP-1471's blow, with the card held its last step (mechanics/cage/foes/scp_1471.ts). */
-function Strikes(props: { readonly blow: NonNullable<PlayPreview["strikes"]>; readonly who: string; readonly him: Rect; readonly u: number }) {
+/** SCP-1471's blow, with the card held its last step (mechanics/cage/foes/scp_1471.ts), and SCP-173's, with it the third that isn't aimed at it (scp_173.ts). */
+function Strikes(props: { readonly blow: Blow; readonly who: string; readonly him: Rect; readonly u: number }) {
   const { n, left } = props.blow;
-  const tip = { title: `${props.who} hits you for ${n}`, line: `This card is its last step.${left === n ? " Block stops it." : ` Your Block takes ${n - left}, and ${left} reaches you.`}` };
+  const tip = { title: `${props.who} hits you for ${n}`, line: `${props.blow.kind === "snaps" ? "It lets no more cards pass that aren't aimed at it." : "This card is its last step."}${left === n ? " Block stops it." : ` Your Block takes ${n - left}, and ${left} reaches you.`}` };
   return <Lands tip={tip} attrs={{ "data-strikes": String(n), "data-strikes-left": String(left) }} left={left} faint him={props.him} u={props.u} />;
 }
 
@@ -1076,7 +1076,7 @@ export function ComesBack(props: { readonly cards: readonly number[]; readonly f
 export const missedBy = (does: readonly FoeSign[]): readonly number[] => does.flatMap((s) => (s.kind === "misses" && "thing" in s.on ? [s.on.thing] : []));
 
 /** The signs drawn in the room on a phone too, so that no thing's line says one of them again. */
-export const IN_THE_ROOM: readonly FoeSign["kind"][] = ["pulled", "stepsOut", "sits", "strikes", "sorry", "topples", "overIt", "pops"];
+export const IN_THE_ROOM: readonly FoeSign["kind"][] = ["pulled", "stepsOut", "sits", "strikes", "snaps", "sorry", "topples", "overIt", "pops"];
 /** The signs said over a thing on a desk, so that its plate says none of them again. A phone's line has the rest alone. */
 export const OVER_IT: readonly FoeSign["kind"][] = ["blanks", "forgets", "caps", "misses", "rolls", "harder", "overflows", "caught", ...IN_THE_ROOM];
 
@@ -1269,8 +1269,9 @@ const STAMPED = "@keyframes beast-stamped { from { transform: scale(2.4) rotate(
 const COMES_DOWN = { ms: 130, after: FOE_LEAD - 100 } as const;
 
 /** What the slip under a card says when pointed at: what the card costs him if it is left in his hand, or, `brings`, as he plays it. */
-function slipWords(n: number, who: string, brings: boolean): TipWords {
-  if (brings) return { title: `It hits you for ${n} as you play this`, line: n > 0 ? "This card brings it the last step, and then it is right behind you." : "This card brings it right behind you, and your Block takes all of the hit." };
+function slipWords(n: number, who: string, brings: Blow["kind"] | undefined): TipWords {
+  if (brings === "snaps") return { title: `SCP-173 hits you for ${n} as you play this`, line: `It's the third card in a row that isn't aimed at it.${n > 0 ? "" : " Your Block takes all of the hit."}` };
+  if (brings !== undefined) return { title: `It hits you for ${n} as you play this`, line: n > 0 ? "This card brings it the last step, and then it is right behind you." : "This card brings it right behind you, and your Block takes all of the hit." };
   return n > 0 ? { title: `Left in your hand: ${n}`, line: `${who} hits you for ${n} if this card is still here as your turn ends.` } : { title: "Left in your hand: 0", line: `With ${who} in the cage, this card costs you nothing.` };
 }
 
@@ -1302,23 +1303,26 @@ export function BlankSheet(props: { readonly n: number; readonly who: string; re
 }
 
 /**
- * What a card costs him if it is left in his hand (SCP-7416): a red slip under the card's foot, clear of its words, and
+ * What a card costs him if it is left in his hand (SCP-7416): a red slip under the card's foot, clear of its words (on its picture, for what it `brings`), and
  * a card played takes its slip along; at 0 it is pale (`clerksIn`). `was`: it hits him for it now, and the stamp
  * `comes` down on the middle of the card, or `lies` there with motion off. `beside`: a blank sheet hangs there too (`BlankSheet`).
  */
-export function CutStamp(props: { readonly n: number; readonly who?: string; readonly beside?: boolean; readonly w: number; readonly h: number; readonly spine: boolean; readonly was?: "comes" | "lies"; /** It is what the card itself brings down on him (from-far.ts `blowOf`), and not what is cut for one left in his hand. */ readonly brings?: boolean }) {
+export function CutStamp(props: { readonly n: number; readonly who?: string; readonly beside?: boolean; readonly w: number; readonly h: number; readonly spine: boolean; readonly was?: "comes" | "lies"; /** It is what the card itself brings down on him, and how (from-far.ts `blowOf`), and not what is cut for one left in his hand. */ readonly brings?: Blow["kind"] | undefined }) {
   const { was } = props;
-  const tip = useTip(slipWords(props.n, props.who ?? "It", props.brings === true), { focusable: false, acts: true });
+  const tip = useTip(slipWords(props.n, props.who ?? "It", props.brings), { focusable: false, acts: true });
   const moves: CSSProperties = was === "comes" ? { animation: `beast-stamped ${COMES_DOWN.ms}ms ease-in ${COMES_DOWN.after}ms backwards` } : {};
   const slip = slipRed(props.n);
   const small = props.spine || props.w < 110;
   const { w, h, px, top, turn } = small
     ? { w: Math.min(44, props.w - 4), h: 28, px: 17, top: props.h * 0.3 - 14, turn: -11 }
+    // What the card itself brings down stands on its picture, whole and clear of its words: under the foot the page's edge cut it (2026-12-25).
+    : props.brings !== undefined
+      ? { w: 84, h: 40, px: 27, top: props.h * 0.18, turn: -6 }
     : was === undefined
       ? { w: 72, h: 34, px: 22, top: props.h - 11, turn: -3 }
       : { w: 92, h: 50, px: 32, top: props.h * 0.39 - 25, turn: -11 };
   return (
-    <span {...(was === undefined ? { ...tip, [props.brings === true ? "data-brings" : "data-cut"]: String(props.n), "data-preview": "" } : { "data-was-cut": String(props.n) })} aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : (props.w - w) / 2 - (props.beside === true && was === undefined ? ASIDE : 0), top, width: w, height: h, boxSizing: "border-box", padding: small || was !== undefined ? 3 : 2, borderRadius: 6, border: `3px solid ${slip}`, background: was === undefined ? "var(--chip)" : "color-mix(in srgb, var(--chip) 88%, transparent)", color: slip, transition: "color var(--t-fast), border-color var(--t-fast)", transform: `rotate(${turn}deg)`, ...(was === undefined ? {} : { pointerEvents: "none" }), ...moves }}>
+    <span {...(was === undefined ? { ...tip, [props.brings !== undefined ? "data-brings" : "data-cut"]: String(props.n), "data-preview": "" } : { "data-was-cut": String(props.n) })} aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : props.brings !== undefined ? 10 : (props.w - w) / 2 - (props.beside === true && was === undefined ? ASIDE : 0), top, width: w, height: h, boxSizing: "border-box", padding: small || was !== undefined ? 3 : 2, borderRadius: 6, border: `3px solid ${slip}`, background: was === undefined ? "var(--chip)" : "color-mix(in srgb, var(--chip) 88%, transparent)", color: slip, transition: "color var(--t-fast), border-color var(--t-fast)", transform: `rotate(${turn}deg)`, ...(was === undefined ? {} : { pointerEvents: "none" }), ...moves }}>
       {was === "comes" && <style>{STAMPED}</style>}
       <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: small ? 1 : 4, width: "100%", height: "100%", boxSizing: "border-box", border: `1.5px solid ${slip}`, borderRadius: 3, fontSize: px, lineHeight: 1 }}>
         <Glyph name="hit" size={px} />

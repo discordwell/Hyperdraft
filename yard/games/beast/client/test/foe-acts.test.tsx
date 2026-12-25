@@ -367,8 +367,8 @@ describe("how a thing stands while its rule holds it so", () => {
   });
 
   it("is a step nearer to him for each move SCP-173 has made", () => {
-    const f = foeFight(["scp_173"], ["surprise", "duck"]);
-    const [there, moved, held] = [f, press(f).after, press(playIn(f, 0, 0)).after].map((g) => drawn(g)[0]!.feet.x);
+    const f = foeFight(["scp_173"], ["duck", "duck", "duck"]), near = playIn(playIn(f, 0), 1);
+    const [there, held, moved] = [f, press(near).after, playIn(near, 2)].map((g) => drawn(g)[0]!.feet.x);
     expect([moved! < there!, held]).toEqual([true, there]);
   });
 

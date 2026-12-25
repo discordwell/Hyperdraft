@@ -441,7 +441,7 @@ describe("beast's cue table on the cage", () => {
       }
       throw new Error(`${key} never hit him`);
     };
-    const kinds = { moth: "person", vents: "paws", rats: "heap", scp_173: "stone", guard: "person" } as const;
+    const kinds = { moth: "person", vents: "paws", rats: "heap", tapper: "stone", guard: "person" } as const;
     for (const [key, kind] of Object.entries(kinds)) expect(heard(key), key).toEqual([`comes.${kind}`, "hit.beast", `lands.${kind}`]);
     expect(heard("bear")).toEqual(["thing.lunge", "hit.beast"]);
     // A boss sets out with his own sound before that (2026-12-24, as asked), and lands as ever.

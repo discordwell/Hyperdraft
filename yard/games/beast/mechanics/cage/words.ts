@@ -34,8 +34,9 @@ import type { Behind } from "./foes/words.ts";
 import { asksText } from "./foes/words.ts";
 import { inTheGap } from "./foes/moth.ts";
 import { behindOf } from "./foes/scp_106.ts";
+import { snapOf } from "./foes/scp_173.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { askOf, asksNothingIn, barsOf, foeCounts, foeKeeps, foeKnows, foeMisses, foeShoots, foeShutsAim, foesCount, foesOutside, foeStays, saysOf, saysNow } from "./foes/index.ts";
+import { actOf, askOf, asksNothingIn, barsOf, foeCounts, foeKeeps, foeKnows, foeMisses, foeShoots, foeShutsAim, foesCount, foesOutside, foeStays, saysOf, saysNow } from "./foes/index.ts";
 import { nextHand } from "./box.ts";
 import { asleepIn, betterNow, comesNext, drawsNothing, firstBlockIsQuiet, goneOncePlayed, holdsOne, holdsWholeDeck, keepsSleepers, pairsOff } from "./deals.ts";
 import { madeCard, madeOf, madeSeen } from "./made.ts";
@@ -904,7 +905,8 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.winds", text: "A thing that winds up holds that hit back for a turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next." },
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
   // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
-  { id: "cage.still", text: "SCP-173 cannot move while you look at it, and you look at it while the last card you played this turn was aimed at it. Play anything else, and it has its move back. A card's Loud alone is not a look." },
+  // 2026-12-25 (BRIEF 5.162): the owner's rule for SCP-173.
+  { id: "cage.still", text: "SCP-173 counts the cards you play in a row that are not aimed at it. The third moves it as soon as that card is done: it hits you for 40, and the count starts again. A card aimed at it starts the count again too, and so does the end of your turn. A card's Loud alone is not a look." },
   { id: "cage.shy", text: "SCP-096 must not be looked at. It only sobs until you aim a card at it, and from then on it runs at you every turn. A card's Loud alone is not a look." },
   // A4 r3 (the integrator; LN698, LN701, LN741): the antimemetic field, one rule with two strengths (field.ts).
   { id: "cage.field", text: "While a thing with an antimemetic field is on the board, each card you play discards a random card from your hand once it is done, or with the Grey Man every second card you play in a turn. The field shows on the thing that has it, and ends when that thing is shut in." },
@@ -995,11 +997,7 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       // The move it loses is the chassis's line (Words.hesitates: "loses its next move"), told as the prize lands; this
       // line says only the prize (T5 r5 triage F10: one event was told twice a thing).
       return `${it} ${verb("takes", "take")} the prize.`;
-    // A4 r3 (the act-one author; LN703): SCP-173's and SCP-096's rules, said where a card aimed at one lands. The move
-    // SCP-173 loses is the chassis's line, as a prize's is.
-    case "watched":
-      return `${it} cannot move while you look at ${verb("it", "them")}.`;
-    // The move it loses is the chassis's line here too.
+    // The move it loses is the chassis's line, as a prize's is.
     case "fell":
       return `${it} ${verb("falls", "fall")} off whoever ran in, and ${verb("lies", "lie")} on the floor.`;
     case "faced":
@@ -1502,7 +1500,7 @@ export type CageThing = {
   /** It loses the turn it winds up in, and the blow it winds up for comes all the same: for how much, and in how many turns. Absent for any other. */
   readonly still?: { readonly n: number; readonly turns: 1 | 2 };
   /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence, and `bars`, what it asks of the bars at a door. Absent for a thing that asks nothing. */
-  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true; /** It lets him play no card he aims now (cage/foes `shuts`). */ readonly shutsAim?: true; /** The card of his hand it is behind (cage/foes/scp_106.ts). */ readonly behind?: Behind; /** How many more of this turn's cards reach it (cage/foes `finds`). */ readonly finds?: number; /** The Fright it stands at once its rule changes its move this turn (cage/foes `brink`). */ readonly brink?: number; /** Whom its next move is for in place of him, by uid, and the Fright it gives that one (cage/foes `shoots`). */ readonly shoots?: { readonly on: number; readonly n: number } };
+  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true; /** It lets him play no card he aims now (cage/foes `shuts`). */ readonly shutsAim?: true; /** What it hits him for as it moves, before Block; absent while it can't (cage/foes/scp_173.ts). */ readonly snaps?: number; /** The card of his hand it is behind (cage/foes/scp_106.ts). */ readonly behind?: Behind; /** How many more of this turn's cards reach it (cage/foes `finds`). */ readonly finds?: number; /** The Fright it stands at once its rule changes its move this turn (cage/foes `brink`). */ readonly brink?: number; /** Whom its next move is for in place of him, by uid, and the Fright it gives that one (cage/foes `shoots`). */ readonly shoots?: { readonly on: number; readonly n: number } };
   /** What it asks anywhere else it asks not in this room (types.ts `CaseData.plain`). Absent for one that asks nothing anywhere. */
   readonly plain?: true;
   /** It has got out as often as it can, so it stays in (rules.ts `wornOut`). */
@@ -1646,6 +1644,11 @@ function behindSeen(s: CageState, port: CagePort, uid: number): { readonly behin
   return { behind: { ...named(at.card), next: at.next === null ? null : named(at.next) } };
 }
 
+/** What SCP-173 hits for as it moves now, before Block (cage/foes/scp_173.ts); none in the cage or without its move, when it moves at no card. */
+function snapSeen(port: CagePort, th: ThingView, inside: boolean, ask: FoeState): { readonly snaps?: number } {
+  return ask.lets === undefined || inside || th.move === undefined ? {} : { snaps: snapOf(port, th.uid) };
+}
+
 /**
  * The view from the things on the board (their names by uid), the cage, its rules' context, the deck's cage words (what
  * counts it shows) and his hand's (what plays it names now; the deck's where none is given).
@@ -1712,7 +1715,7 @@ export function cageView(
       family: family.get(th.uid) ?? [],
       ...(ring === undefined ? {} : { ring }),
       ...(th.wanes === undefined ? {} : { wanes: th.wanes }),
-      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...behindSeen(s, port, th.uid), ...foeCounts(s, th, frightOf(s, th)), ...((shot) => (shot === null ? {} : { shoots: shot }))(foeShoots(s, port, th.uid)), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
+      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...behindSeen(s, port, th.uid), ...snapSeen(port, th, inCage(s, th.uid), ask), ...foeCounts(s, th, frightOf(s, th)), ...((shot) => (shot === null ? {} : { shoots: shot }))(foeShoots(s, port, th.uid)), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
       ...(asksNothingIn(th.enemy, ctx) ? { plain: true as const } : {}),
       ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
       ...waitsOf(foeKeeps(s, port, th), th.uid),

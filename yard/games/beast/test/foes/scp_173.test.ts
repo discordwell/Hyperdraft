@@ -1,58 +1,81 @@
-// SCP-173 (mechanics/cage/foes/scp_173.ts): it makes its move unless the last card of his turn was aimed at it.
+// SCP-173 (mechanics/cage/foes/scp_173.ts), the owner's ruling of 2026-12-25 (BRIEF 5.162): it hits very hard, "but only if
+// you don't play a card targeting him for 3 turns in a row. End turn also acts as a reset", read as three cards.
 
 import { describe, expect, it } from "vitest";
-import { STANDS } from "../../mechanics/cage/foes/scp_173.ts";
+import { KINDS, type Kind, type KindKey, kindId } from "../../mechanics/cage/cards.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
-import { asShown, foeFight, lineOf, moveOf, playIn } from "../helpers/foe-fight.ts";
+import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
+import { read } from "../helpers/cage-fixture.ts";
 
-const SNAP = { key: "scp_173", move: "Snap" } as const;
-const HAND = ["surprise", "duck", "surprise", "hello", "prize", "last_one"] as const;
-/** Snap over its head, at his hand's cards one after another: each its place in `HAND`, and whom it is aimed at. */
-const after = (f: FoeFight, ...plays: readonly (readonly [card: number, at?: number])[]): FoeFight => plays.reduce((g, [card, at]) => playIn(g, card, at), f);
-const lost = (f: FoeFight): number => asShown(f).lost;
+const health = (f: FoeFight): number => f.s.run.hp;
+/** What the page says of it: the cards it still lets pass, and what it hits for. */
+const says = (f: FoeFight): readonly [number | undefined, number | undefined] => [lineOf(f, 0).foe?.lets, lineOf(f, 0).foe?.snaps];
+/** Cards of the hand one after another, each its place in it and whom it is aimed at, with the health each cost him. */
+function costs(f: FoeFight, ...plays: readonly (readonly [card: number, at?: number])[]): { readonly lost: readonly number[]; readonly f: FoeFight } {
+  const lost: number[] = [];
+  let now = f;
+  for (const [card, at] of plays) {
+    const then = playIn(now, card, at);
+    lost.push(health(now) - health(then));
+    now = then;
+  }
+  return { lost, f: now };
+}
+const BARS = ["put_up_bars", "put_up_bars", "put_up_bars", "put_up_bars", "put_up_bars"] as const;
 
 describe("SCP-173", () => {
-  it("loses its move while the last card he played was aimed at it, and has it back as he plays anything else", () => {
-    const f = foeFight([SNAP], HAND);
-    expect(lineOf(f, 0).foe?.says).toContain("aim your last card of the turn at it, or it moves");
-    const [looked, away, again] = [after(f, [0, 0]), after(f, [0, 0], [1]), after(f, [0, 0], [1], [2, 0])];
-    expect([f, looked, away, again].map((g) => [moveOf(g, 0), lineOf(g, 0).foe?.lostBy === "watched"])).toEqual([["Snap 14", false], ["Hesitate", true], ["Snap 14", false], ["Hesitate", true]]);
-    // Duck is 5 Block.
-    expect([f, looked, away, again].map(lost)).toEqual([14, 0, 14 - 5, 0]);
+  it("hits him at once on the third card in a row that isn't aimed at it, for what it said, and counts again from there", () => {
+    const f = foeFight(["scp_173"], BARS);
+    const [lets, hit] = says(f), { lost, f: after } = costs(f, [0], [1], [2], [3], [4]);
+    expect([lets, lost]).toEqual([2, [0, 0, hit, 0, 0]]);
+    expect([says(after)[0], lineOf(after, 0).foe?.steps]).toEqual([0, 1]);
   });
 
-  it("is not looked at by a card that is only loud, by one aimed at another, or by Last One In", () => {
-    // Last One In wants one at half its nerve.
-    const f = foeFight([SNAP, { key: "clerk", fright: lineOf(foeFight(["clerk"]), 0).nerve - 6 }], HAND);
-    for (const g of [after(f, [0, 0], [3]), after(f, [0, 0], [2, 1]), after(f, [0, 0], [5])]) expect(moveOf(g, 0)).toBe("Snap 14");
+  it("starts the count again at a card aimed at it, not at one aimed at another or at one that is only loud, and as the turn ends, when it does nothing", () => {
+    const f = foeFight(["scp_173", "tapper"], ["put_up_bars", "put_up_bars", "surprise", "surprise", "hello"], { pile: BARS });
+    expect(costs(f, [0], [1], [2, 0], [4], [3, 1]).lost).toEqual([0, 0, 0, 0, 0]);
+    expect(says(costs(f, [0], [2, 1]).f)[0]).toBe(0);
+    const { f: brink } = costs(f, [0], [4]);
+    const turn = asShown({ ...brink, things: brink.things });
+    expect([says(brink)[0], says(turn.after)[0], lineOf(turn.after, 0).foe?.steps]).toEqual([0, 2, undefined]);
   });
 
-  it("loses for good the move a prize takes, looked at or not", () => {
-    const f = foeFight([SNAP], HAND);
-    for (const g of [after(f, [4, 0], [1]), after(f, [0, 0], [4, 0], [1])]) {
-      expect([moveOf(g, 0), lineOf(g, 0).marks.map((m) => m.id), lost(g)]).toEqual(["Hesitate", ["prize"], 0]);
+  it("is met by the Block of the very card that moves it, and doesn't move where that card sends it into the cage, or holds a prize", () => {
+    const f = foeFight(["scp_173"], ["put_up_bars", "put_up_bars", "duck"]);
+    const block = read(costs(f, [2]).f.s, f.game).enc.player.block;
+    expect(costs(f, [0], [1], [2]).lost).toEqual([0, 0, says(f)[1]! - block]);
+    const broken = foeFight([{ key: "scp_173", fright: lineOf(f, 0).nerve - 1 }], ["put_up_bars", "put_up_bars", "hello", "put_up_bars"]);
+    const { lost, f: caught } = costs(broken, [0], [1], [2], [3]);
+    expect([lost, lineOf(caught, 0).inCage]).toEqual([[0, 0, 0, 0], true]);
+    const { lost: held, f: prized } = costs(foeFight(["scp_173"], ["prize", ...BARS]), [0, 0], [1], [2], [3], [4]);
+    expect([held, says(prized)[1]]).toEqual([[0, 0, 0, 0, 0], undefined]);
+  });
+
+  // The Eye Pods never blink (SCP-131's own page; BRIEF 5.164, 2026-12-25: what is true of a thing in the lore is true of it in the rules).
+  it("lets one card more pass while he carries The Eye Pods, and its eye and its sentence say so", () => {
+    const f = foeFight(["scp_173"], BARS, { trophies: ["clipboard"] }), bare = foeFight(["scp_173"], BARS);
+    const [lets, hit] = says(f);
+    expect(lets).toBe(says(bare)[0]! + 1);
+    expect(costs(f, [0], [1], [2], [3], [4]).lost).toEqual([0, 0, 0, hit, 0]);
+    expect(lineOf(f, 0).foe!.says).not.toBe(lineOf(bare, 0).foe!.says);
+    expect(says(asShown(costs(f, [0], [1]).f).after)[0]).toBe(lets);
+  });
+
+  // What isn't a card he plays himself is no card to it, and one he plays is one, whatever it does.
+  it("counts every kind of card once, and one aimed at it as a look", () => {
+    const off: string[] = [];
+    for (const key of Object.keys(KINDS) as KindKey[]) {
+      const kind = KINDS[key] as Kind, f = foeFight(["scp_173", { key: "tapper", in: true }], ["put_up_bars", key, "duck", "hello"], { bars: 60 });
+      const one = playIn(f, 0), aimed = kind.aimed === true;
+      let then: FoeFight;
+      try {
+        then = playIn(one, 1, aimed ? 0 : null);
+      } catch {
+        continue;
+      }
+      if (read(then.s, f.game).enc.pending !== null || lineOf(then, 0).inCage || says(then)[1] === undefined) continue;
+      if (says(then)[0] !== (aimed ? 2 : 0)) off.push(`${kindId(key)} ${says(then)[0]}`);
     }
-  });
-
-  it("goes on with its order after a turn he looked, and counts a step for each move it made", () => {
-    const f = foeFight(["scp_173"], HAND, { pile: HAND });
-    const steps = (g: FoeFight): number => lineOf(g, 0).foe?.steps ?? 0;
-    const [moved, held] = [asShown(f).after, asShown(after(f, [0, 0])).after];
-    expect([moved, held].map((g) => [moveOf(g, 0), steps(g), lineOf(g, 0).foe?.lostBy === "watched"])).toEqual([["Scrape Closer 6", 1, false], ["Scrape Closer 6", 0, false]]);
-  });
-
-  // Regression (a first-time player, 2026-12-22): they looked at it on turn one, nothing on the screen marked it held, and it
-  // wound up all the same.
-  it("does not wind up while he looks on turn one: its sign is crossed out at once, and next turn it winds up again", () => {
-    // As its room has it open: it winds up, and its order is still to begin.
-    const f = foeFight([{ key: "scp_173", move: STANDS }], HAND, { pile: HAND, before: (es) => void (es.enc.enemies[0]!.cursor.taken = 0) });
-    const at = (g: FoeFight): string => moveOf(g, 0);
-    const winds = "Stand in the Light: winds up, and hits for 14 next turn";
-    const [looked, away] = [after(f, [0, 0]), after(f, [0, 0], [1])];
-    expect([f, looked, away].map((g) => [at(g), lineOf(g, 0).foe?.lostBy])).toEqual([[winds, undefined], ["Hesitate", "watched"], [winds, undefined]]);
-    const [held, moved] = [asShown(looked), asShown(away)];
-    expect([held, moved].map((t) => [t.lost, t.signs.map((x) => [x.kind, x.n]), at(t.after)])).toEqual([[0, [], winds], [0, [["winds", 14]], "Snap 14"]]);
-    // The turn after goes on as if the first had not been.
-    expect(at(asShown(held.after).after)).toBe("Snap 14");
+    expect(off).toEqual([]);
   });
 });

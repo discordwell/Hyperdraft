@@ -64,11 +64,11 @@ import titleRegular from "./skin/title/regular.jpg?url";
 import titleTutorial from "./skin/title/tutorial.jpg?url";
 import { BOSSES_LATER } from "./acts.ts";
 import { RISEN } from "../content/act3/index.ts";
-import { actTwoThingId } from "../content/act2/things.ts";
 import { game as pack } from "../content/index.ts";
 import { firstOf } from "../content/units.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
+import { keyOf } from "../mechanics/cage/foes/index.ts";
 import { story } from "../bible/story.ts";
 
 // ---- the finals -------------------------------------------------------------------------------------------------------
@@ -937,12 +937,14 @@ export const artWith = (wholes: Wholes): ArtTable => ({
 });
 export const art = artWith(WHOLES);
 
+const NEVER_WALKS: ReadonlySet<string> = new Set(Object.keys(pack.content.enemies).filter((id) => ["scp_173", "scp_1471"].includes(keyOf(id))).map((id) => `enemy/${id}`));
+
 export const stage: StageTable = {
   renderer: Theatre,
   poses: posesOf,
   // The Beast is lit by a blow, and a thing answers one with its own body (skin/foe-bodies.ts); a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
-  // SCP-1471 never walks, as asked (2026-12-24): it stands there, and then it stands here.
-  looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays", ...(unstanced(key)[0] === `enemy/${actTwoThingId("scp_1471")}` ? { enters: "stands", goes: "at once" } as const : {}) }),
+  // SCP-1471 never walks, as asked (2026-12-24): it stands there, and then it stands here. Nor does SCP-173, for nobody sees it move (2026-12-25).
+  looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays", ...(NEVER_WALKS.has(unstanced(key)[0]) ? { enters: "stands", goes: "at once" } as const : {}) }),
   // A place's plate where the style kept one, else its hall drawn for the stage's size.
   backdrop: (key) => (FINALS[plateOf(key).replaceAll("/", ".")] !== undefined ? { picture: plateOf(key) } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.
@@ -1053,6 +1055,26 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a2_casual: "tailor",
   beast_a3_parts: "helipad",
   beast_a3_assembly: "gatehouse",
+  // 2026-12-25: more Fights, and those with who got out, in rooms that were built for others.
+  beast_a2_cash: "night_shift",
+  beast_a2_birthday: "meeting",
+  beast_a2_waiting: "ward",
+  beast_out_173: "cupboard",
+  beast_out_096: "corner_balloons",
+  beast_out_1048: "bench",
+  beast_a2_out_173: "filing",
+  beast_a2_out_914: "post_room",
+  beast_a2_out_049: "ward",
+  beast_a2_out_106: "rot",
+  beast_a3_marquee: "long_legs",
+  beast_a3_cash: "scanner",
+  beast_a3_raining: "storm_drains",
+  beast_a3_out_173: "lamp_post",
+  beast_a3_out_914: "last_van",
+  beast_a3_out_049: "kennels",
+  beast_a3_out_079: "levers",
+  beast_a3_out_035: "curtain",
+  beast_a3_out_682: "tank",
 };
 
 /**

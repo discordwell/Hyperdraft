@@ -400,7 +400,8 @@ function mapReach(game: Game, c: CaseDef): string[] {
     const dealt = bosses.length === 1 ? "" : ` The act has ${bosses.length}, and a run meets one of them: one you have not met yet, or the one you met longest ago.`;
     out.push(`Act ${c.act}'s ${rules.last.word.toLowerCase()}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.${dealt}`);
   }
-  const pooled = new Set(Object.values(rules.kinds).flatMap((k) => (k.does.does === "fight" ? (k.does.cases ?? []) : [])));
+  const gotOut = rules.meetsOnce?.out?.rooms ?? {};
+  const pooled = new Set([...Object.values(rules.kinds).flatMap((k) => (k.does.does === "fight" ? (k.does.cases ?? []) : [])), ...Object.keys(gotOut)]);
   const through = rules.spacing?.through ?? {};
   const from = rules.spacing?.from ?? {};
   for (const [kind, k] of Object.entries(rules.kinds)) {
@@ -428,6 +429,10 @@ function mapReach(game: Game, c: CaseDef): string[] {
     const never = act?.coldOpensHard !== undefined && act.coldOpens.includes(c.id) && !act.coldOpensHard.includes(c.id) ? " On Hard it is never this one." : "";
     out.push(`${capitalize(where)}${hidden}.${dealt}${comes}${never}`);
   }
+  // The room of somebody who got out (core `MapRules.meetsOnce` out), by the fight he was in.
+  const left = Object.entries(rules.passed ?? {}).find(([, x]) => x === gotOut[c.id])?.[0];
+  const plain = Object.values(rules.kinds).find((k) => k.does.does === "fight" && k.does.tier === "normal" && k.does.cases === undefined);
+  if (left !== undefined && plain !== undefined) out.push(`${capitalize(article(plain.word))} stop on Act ${c.act}'s map, once you have gone past ${game.content.cases[left as CaseId]!.name}, and for as long as you have not met who was in it.`);
   const flag = rules.passed?.[c.id];
   const f = flag === undefined ? undefined : game.content.flags[flag];
   if (f !== undefined) out.push(`If you go past its stop and take another on the same row: ${noDot(f.meaning)}.`);

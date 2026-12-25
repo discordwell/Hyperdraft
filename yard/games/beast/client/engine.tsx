@@ -53,8 +53,7 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
  * Undo in a fight (SPEC §6.9; between fights, core's `takesBack`): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
  * pile or into `revealed`, no shuffle, no new move of a thing's, no hiding thing found, no card taken at random out of `left` of his hand, no arrival, no new turn, no end of the fight or the run.
  * Regression (2026-12-24): a card aimed at a hiding thing showed its move and could be taken back, and so could one the field answered.
- * A move lost shows nothing, and nor does one it has back. Regression (a first-time player, 2026-12-22): no card aimed at
- * SCP-173, which loses its next move each time, could be taken back, "because it showed you something you hadn't seen".
+ * A move lost shows nothing, and nor does one it has back.
  * A move its own rule puts in at a card (SCP-096 runs at him once he aims at it) is what the card's preview showed.
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);

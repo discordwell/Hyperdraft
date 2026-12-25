@@ -551,25 +551,20 @@ const countPrize: ModuleExample = {
 
 const stillWatched: ModuleExample = {
   id: "still-watched",
-  title: "SCP-173 cannot move while you look at it: Surprise! aimed at it holds back its Snap, Duck played after gives it back, and Surprise! played last holds it for the turn",
+  title: "SCP-173 lets two cards pass that aren't aimed at it: Surprise! aimed at it starts the count again, and Duck and two Put Up Bars after that bring it down on you for 40, less Duck's Block",
   teaches: [],
-  setup: room("room_173", [D(1), D(2), D(3), B(1), B(2), S(1), D(4), S(2), B(3), HELLO], { S: 1, M1: 2, M2: 3, M3: 4 }),
+  setup: room("room_173", [D(1), B(1), S(1), B(2), B(3), D(2), D(3), S(2), D(4), HELLO], { S: 1, M1: 2, M2: 3, M3: 4 }),
   script: [
-    // Turn one is the moths': two Shoves of 4 into 15 Block, and the third winds up.
-    expect({ check: "intent", actor: "S", is: "Stand in the Light: winds up, and hits for 14 next turn" }),
-    play("Duck1"),
-    play("Duck2"),
-    play("Duck3"),
-    end(),
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, { check: "intent", actor: "S", is: "Snap 14" }),
+    expect(shown("things.0.foe.lets", 2)),
+    play("Bars1"),
+    expect(shown("things.0.foe.lets", 1)),
     play("Surprise1", "S"),
-    expect(said("watched:0/Surprise1"), { check: "intent", actor: "S", is: "Hesitate" }),
-    play("Duck4"),
-    expect({ check: "intent", actor: "S", is: "Snap 14" }),
-    play("Surprise2", "S"),
-    end(),
-    // Its move is gone. Two moths hit for 6 and the third for the 10 it wound up, and 5 Block met them.
-    expect({ check: "turn", is: 3 }, { check: "hp", is: 53 }, { check: "intent", actor: "S", is: "Scrape Closer 6" }),
+    expect(shown("things.0.foe.lets", 2)),
+    play("Duck1"),
+    play("Bars2"),
+    expect(shown("things.0.foe.lets", 0), { check: "hp", is: 70 }),
+    play("Bars3"),
+    expect(shown("things.0.foe.lets", 2), { check: "hp", is: 70 - (40 - 5) }),
   ],
 };
 

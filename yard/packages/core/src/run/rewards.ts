@@ -37,7 +37,8 @@ import { setFlag } from "./flags.ts";
 import { waysOf } from "./jobs.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { removable } from "./fence.ts";
-import { playOpening, shopAhead, stopPay } from "./map.ts";
+import { namesOff, playOpening, shopAhead, stopPay } from "./map.ts";
+import { closed, keepSeen, mayOffer } from "./met.ts";
 import { fightsLeft } from "./worn.ts";
 
 export type RewardRarity = keyof ByRarity<number>;
@@ -255,7 +256,7 @@ export function wayPaid(es: EncSim): PayWay | null {
 }
 
 /** Whether a run may be offered a relic now: it does not hold it, the game offers it at all, a relic that names its acts is in one of them (RelicDef.acts), and the defining module has a use for it. */
-const offerable = (game: Game, run: RunState, r: RelicDef): boolean => !run.relics.includes(r.id) && isOffered(game, r.id) && (r.acts === undefined || r.acts.includes(run.act)) && mechOffersRelic(game, run, r.id);
+const offerable = (game: Game, run: RunState, r: RelicDef): boolean => !run.relics.includes(r.id) && isOffered(game, r.id) && (r.acts === undefined || r.acts.includes(run.act)) && mechOffersRelic(game, run, r.id) && mayOffer(run, () => namesOff(game, run), r);
 
 /** Relics of these rarities the player does not own that are dealt anywhere (no `RelicPlace`, or one of a fight's that says `too`), in content order. */
 export function relicPool(game: Game, run: RunState, rarities: readonly RelicRarity[]): RelicId[] {
@@ -272,8 +273,9 @@ function unseen(game: Game, pool: RelicId[], seen: readonly RelicId[]): RelicId[
   return left.length >= game.content.economy.offerSize ? left : pool;
 }
 
-/** Keeps what a relic choice or a shop has just shown, in a game that offers them `fresh` (content `offersRelics`). */
+/** Keeps what a relic choice, a shop or a room has just shown: those offered once (content `RelicDef.is`), and all of them in a game that offers them `fresh` (`offersRelics`). */
 export function showRelics(game: Game, run: RunState, relics: readonly RelicId[], first = false): void {
+  keepSeen(game, run, relics);
   if (game.content.offersRelics !== "fresh" || relics.length === 0) return;
   const was = run.shown ?? { act: run.act, relics: [], first: [] };
   run.shown = { act: run.act, relics: [...new Set([...(was.act === run.act ? was.relics : []), ...relics])], first: first ? [...relics] : was.first };
@@ -495,7 +497,7 @@ export function closeCase(es: EncSim): void {
   // Rule 102 (run-whole.md R9, 2026-12-06): closing the last act's boss case wins the run and pays nothing. A card, gold
   // and a heal after the last fight buy nothing; the ending plays at once.
   if (winsRun(es)) {
-    if (!run.closed.includes(def.id)) run.closed.push(def.id);
+    closed(game, run, def.id);
     es.log.close();
     // One that leads on to another: he says first whether he goes (days.ts `boardAction`).
     if (enc.onward === "asked") {
@@ -510,7 +512,7 @@ export function closeCase(es: EncSim): void {
   const tonight = enc.tonight === true ? { tonight: true as const } : {};
   if (enc.unpaid === true) {
     wearRelics(es, def.tier);
-    if (!run.closed.includes(def.id)) run.closed.push(def.id);
+    closed(game, run, def.id);
     es.log.close();
     const nothing = { screen: "reward" as const, queue: [], later: [], followUps: def.followUps, bossClosed: false, ...tonight };
     es.state.screen = nothing;
@@ -578,7 +580,7 @@ export function closeCase(es: EncSim): void {
   const better = betteredByClose(es);
   if (better !== null) raiseTier(es, better);
   const firstWon = run.closed.length === 0;
-  if (!run.closed.includes(def.id)) run.closed.push(def.id);
+  closed(game, run, def.id);
   const choices: RewardRoll[] = [...ofKit];
   // Rules 96, 100 (ruling 23, 2026-12-04: "An elite's relic is a choice of two"): the relic before the card, drawn on the
   // stream rule 100 drew one from, so the first option is the relic it drew.
@@ -674,7 +676,7 @@ function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): Rewar
   }
   const relics = rs?.relics ?? [];
   for (const r of relics) if (game.content.relics[r] === undefined) throw new Error(`firstChoice offers ${r}, which is not a relic of the content`);
-  const held = relics.filter((r) => !run.relics.includes(r) && isOffered(game, r));
+  const held = relics.filter((r) => !run.relics.includes(r) && isOffered(game, r) && mayOffer(run, () => namesOff(game, run), relicDef(game.content, r)));
   if (rs?.drawRelics === undefined) return { choice: "prizeRelic", options: held, opening: true };
   const pool = unseen(game, held, run.deal?.relics ?? []);
   // The sure one on a roll of its own, so which it is says nothing of what comes beside it.
