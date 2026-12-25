@@ -31,7 +31,7 @@ Numbers, cards, relics and foes are read from the game's data. Change a number a
 - **All of it**: take `terms`, `kinds` and `wiki` out of `client/index.tsx`. The words are then plain text, and nothing on the screens opens the wiki.
 - **The pages of what rises, open from their act on**: take `comesBack` out of `wiki/index.ts`.
 
-After a change: `pnpm wiki:check --game mothlight`, `test/terms.test.ts`, `test/wiki-questions.test.ts`, `client/test/wiki.test.tsx`.
+After a change: `pnpm wiki:check --game mothlight`, `test/terms.test.ts`, `test/wiki-questions.test.ts`, `client/test/pages.test.tsx`.
 
 ## Found and left for you, worst first
 

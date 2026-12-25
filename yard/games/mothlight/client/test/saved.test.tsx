@@ -71,13 +71,15 @@ it("goes on with a fight another build saved, though its rules kept less of one 
     p?.press("endTurn:");
   }
 });
+
+// KEEP 11 (2026-12-22)
 it("offers nothing to go on with where the save holds a card the game has not, and leaves the save as it is", () => {
   const raw = byAnotherBuild(inFight().data.get(SLOT)!, (s) => { for (const c of Object.values(s.run.deck)) Object.assign(c, { card: "gone" }); }), storage = holding(raw);
   expect(opened(storage)).toBeNull();
   expect(storage.data.get(SLOT)).toBe(raw);
 });
 
-// KEEP 45, 11: the page is closed in the middle of a turn.
+// KEEP 45, 11 (2026-12-23): the page is closed in the middle of a turn.
 it("has the same hand, the same Undo and the same next turn after the page was closed", () => {
   const storage = inFight(), p = opened(storage)!, again = opened(holding(storage.data.get(SLOT)!))!;
   expect(standsAt(again)).toEqual(standsAt(p));

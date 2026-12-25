@@ -21,6 +21,8 @@ it("draws every card in hand, laid and offered, and says of it only what the eng
   expect([out.blind, ...[...out.renders, ...out.says].map((f) => `${atLine(f)}: ${f.message}`)]).toEqual([null]);
   expect(Math.min(out.pages, out.claims.read)).toBeGreaterThan(0);
 });
+
+// KEEP 12 (2026-12-22)
 it("draws every other page there is, on a desk and on a phone", () => {
   const blank: string[] = [];
   for (const frame of frames) {
@@ -35,6 +37,8 @@ it("draws every other page there is, on a desk and on a phone", () => {
   }
   expect(blank).toEqual([]);
 });
+
+// KEEP 12 (2026-12-22)
 it("has a picture and a page of the wiki for every card, relic, foe and stop", () => {
   const { cards, relics, enemies, map } = game.content, wants: string[] = [], picture = (key: string): string => client.art.picture(key) ?? "undefined";
   // What nobody has painted is drawn from its name as a stretch of coast, and a card by what it does.

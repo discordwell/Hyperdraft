@@ -70,6 +70,8 @@ it.each(["regular", "hard"] as const)("Undo takes back every deed at a stop on %
   expect(wrong).toEqual([]);
   for (const deed of ["shop: buyCard", "shop: buyRelic", "shop: removeCard", "shop: leaveFence", "cove: offDuty", "cove: mech bed", "reward: takeCard", "map: travel"]) expect([...seen]).toContain(deed);
 });
+
+// KEEP 18 (2026-12-24)
 it.each(["regular", "hard"] as const)("what a shop sold can be taken back on the map too, on %s", (difficulty) => {
   const p = onPage(voyage(difficulty, 2).find((state) => legalAt(state).some((l) => l.key.startsWith("buyCard")))!), was = p.store.obs()!.run;
   for (const what of [/^buyCard/, /^leaveFence/]) p.press(what);

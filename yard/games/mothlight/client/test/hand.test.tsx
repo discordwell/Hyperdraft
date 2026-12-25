@@ -107,6 +107,8 @@ it.each(["phone", "small phone"] as const)("keeps the place of a lone relic clea
   expect(relic.w * lantern.w).toBeGreaterThan(0);
   expect(relic.right <= lantern.x || lantern.right <= relic.x).toBe(true);
 });
+
+// KEEP 48 (2026-12-23)
 it("leaves the rope and the boat their own press while a card is up", () => {
   const p = onPage(handOf(["fold"], 3)), over = (css: string): number => Number(/z-index: ?calc\(var\(--z-live\) \+ (\d+)\)/.exec(css)![1]);
   p.pick(1);

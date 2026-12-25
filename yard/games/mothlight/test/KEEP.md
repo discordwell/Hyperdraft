@@ -35,6 +35,7 @@ Each is one test over everything it is true of, not one for each card, foe or pa
 21. `C` The title starts a run in one press, Regular or Hard; the lesson comes to nobody unasked (5.147).
 22. `C` In a list of cards the one pointed at stands large in a fixed place beside the list.
 23. `C` "Why did I lose?" names a card that would have won (5.141).
+57. `C` The game remembers a streak: how many runs were won in a row, on the title and as one ends (5.99).
 
 ## Bugs that a person met, or that broke a run
 
@@ -66,7 +67,7 @@ The page:
 44. `C` 12-22 With 7 cards and more the hand was only names; in the dark a card's words lay on its cost.
 45. `C` 12-23 "I closed the page with 9 buttons and came back to 1."
 46. `C` 12-23 The Everburning Lamp burned a card and nothing said which; a hand that is full said nothing of the cards it could not take.
-47. `C` 12-22 On a small phone Undo lay over End turn, and one foe's signs under the next one's.
+47. `C` 12-22 On a small phone Undo lay over End turn, and one foe's signs under the next one's (that one `pnpm yard playable` shows on the built page).
 48. `C` 12-23 A thumb on a lone relic opened the lantern; a card up took the presses meant for the rope and the boat.
 49. `C` 12-22 A pile's cards could be looked at nowhere; the draw pile's order was given away.
 50. `C` 12-23 A foe that died of its Bleeding was counted out of the row, so the next stood still and the last struck twice.
