@@ -1,4 +1,4 @@
-// Pelagic's look's own tests: the skin's models and places, and the style packet held to them. `pnpm game --game
+// Pelagic's look's own tests: what was wrong with the skin's pictures for whoever played. `pnpm game --game
 // pelagic` runs them (loops/steps.ts `gameTableSteps`), or from yard/
 //   node_modules/.bin/vitest run --config games/pelagic/art/vitest.config.ts
 // The skin imports three, which only the shell installs.

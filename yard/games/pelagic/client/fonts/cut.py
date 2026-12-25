@@ -8,7 +8,7 @@ into the three files beside this one:
 
 What is ours in them: an eleventh larger; the lines' height; the arrow, the cross, the three bars and the three dots; and in the last two
 the figures, the heavy ones in both, their thin strokes thicker and all ten of one width, so that a number that counts does
-not jump. Again only when a sign is wanted that signs.txt has not (client/test/fonts.test.ts names it):
+not jump. Again only when a sign is wanted that signs.txt has not:
 
     python3 -m venv <folder> && <folder>/bin/pip install fonttools==4.55.3 brotli==1.1.0
     <folder>/bin/python -I cut.py <Arima[wght].ttf of github.com/google/fonts, ofl/arima>
