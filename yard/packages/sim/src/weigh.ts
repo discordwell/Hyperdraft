@@ -96,7 +96,8 @@ export function weighChoice(game: Game, state: GameState, ask: Partial<Weighing>
 export function tellWeighed(tried: readonly Tried[], names: (key: string) => string): string[] {
   const by = (n: number): string => `${Math.round(100 * n)}`;
   const nameOf = ({ key, also }: Answer): string => (key === null ? `as it is now${also.length > 0 ? ` (${also.map(names).join("; ")})` : ""}` : [key, ...also].map(names).join(", or "));
-  return [...tried].sort((a, b) => b.score - a.score).map((x) => {
+  // By how far each lies behind: `score` is over the fights each had, and not all had the same.
+  return [...tried].sort((a, b) => a.behind - b.behind).map((x) => {
     const than = `${by(x.behind)} of 100 health a fight behind the best, give or take ${by(2 * x.sure)}`;
     return `${nameOf(x)}: ${x.verdict === "best" ? "the best" : x.verdict === "same" ? "no difference to the best" : x.verdict === "open" ? `not to be told from the best (${than})` : than}; ${x.fights} fights`;
   });
