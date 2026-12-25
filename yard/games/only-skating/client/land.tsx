@@ -194,11 +194,12 @@ export function LandMark(props: { readonly end: End; readonly then?: EndNumbers 
     </ActionButton>
   );
 }
-/** What is left over of a landing that clears the room, of how much may be for whoever is next in to stay out, and whether it is little enough (On the Nose); `would`: with the card she looks at. */
-type Door = { readonly spare: string; readonly most: string; readonly fits: boolean; readonly would: boolean };
+/** Whether whoever is next in stays out of a room this clears, for a card of the line that may see to it (On the Nose), and how many lots of them where that is more than one; `would`: only with the card she looks at. */
+type Door = { readonly fits: boolean; readonly lots: number; readonly would: boolean };
 function doorOf(e: Pick<End, "door"> | null, then: EndNumbers | null | undefined): Door | null {
   const now = e?.door ?? null, will = then == null ? now : then.door === UNSURE ? null : then.door;
-  return will === null ? null : { spare: figureOf(will.spare), most: figureOf(will.most), fits: will.shuts !== UNSURE && will.shuts > 0, would: then != null && will.spare !== now?.spare };
+  if (will === null || will.shuts === UNSURE) return null;
+  return { fits: will.shuts > 0, lots: will.shuts, would: then != null && will.shuts !== now?.shuts };
 }
 /**
  * What stands on the strip of what the landing does here: what it asks of her, the number the whole fight is about
@@ -262,9 +263,11 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
         {props.on}
         {energy !== undefined && <span style={{ display: "inline-flex", marginLeft: u(NEXT_TO - (look.bolt === true ? (THIN - BOLT) * z.part : 0) - STRIP_GAP) }}><PartTold part={energy} h={z.part} thing={props.thing} all={false} paper bolt={look.bolt === true} /></span>}
         {door !== null && (
-          <span data-spare={door.spare} {...(door.fits ? { "data-fits": "" } : {})} style={{ ...CHIP, gap: u(4), fontSize: u(z.part * 0.86), color: door.fits ? COSTS.ink : COSTS.grey, ...(door.fits ? { background: COSTS.hers } : {}) }}>
-            <Glyph name="shut" style={{ width: "1.1em", height: "1.1em" }} />
-            <span style={door.would ? { ...WOULD_LINE, ...(door.fits ? { backgroundImage: `linear-gradient(${COSTS.ink},${COSTS.ink})` } : {}) } : undefined}>{door.spare}/{door.most}</span>
+          <span data-door={door.lots} {...(door.fits ? { "data-fits": "" } : {})} style={{ ...CHIP, gap: u(4), fontSize: u(z.part * 0.86), color: door.fits ? COSTS.ink : COSTS.grey, ...(door.fits ? { background: COSTS.hers } : {}) }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: u(4), ...(door.would ? { ...WOULD_LINE, ...(door.fits ? { backgroundImage: `linear-gradient(${COSTS.ink},${COSTS.ink})` } : {}) } : {}) }}>
+              <Glyph name="shut" style={{ width: "1.1em", height: "1.1em" }} />
+              {door.lots > 1 && door.lots}
+            </span>
           </span>
         )}
         {mark !== undefined && shown && (

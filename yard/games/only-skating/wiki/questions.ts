@@ -1064,10 +1064,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:crumple_zone": [
     {
-      id: "what-comes-off",
-      q: `What do I lose when ${card("crumple_zone")} takes a hit?`,
-      a: `Points, and nothing else. Your Block goes first, then the points of your line, and only what is left hits you. The cards and their symbols stay, so the multiplier stays too. It works while you ride on, not after a landing.`,
-      also: ["Do I lose my tricks with Crumple Zone?", "Does Crumple Zone stop me from wiping out?", "What happens when my line has no points left?", "Does Crumple Zone lower my multiplier?"],
+      id: "one-ride",
+      q: `How long does ${card("crumple_zone")} keep hits off me?`,
+      a: `For one ride. No hit reaches you on it, even when your line has no points left. What gets past your Block comes off the line's points. The other tricks and their symbols stay. Then the card leaves the line, with its own points and its symbol. With two in the line, the second is there for the next ride. It doesn't help you when you land.`,
+      also: ["Do I lose my tricks with Crumple Zone?", "Does Crumple Zone stop me from wiping out?", "What happens when my line has no points left?", "Does Crumple Zone work for more than one ride?"],
     },
   ],
   "c:one_of_these_days": [
@@ -1080,18 +1080,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:on_the_nose": [
     {
-      id: "to-spare",
-      q: `What does “to spare” mean on ${card("on_the_nose")}?`,
-      a: `What is left of the landing once everybody on the stage is down. A line of 50 on a foe with 44 health has 6 to spare. His Block counts, and with two foes it is what is left after the second. One card keeps out one lot, and if they were the last, you have won.`,
-      also: ["Does On the Nose work with nobody left to come?", "Does On the Nose count both foes?", "Do two of On the Nose keep out two lots?", "Can On the Nose win the fight?"],
+      id: "who-stays-out",
+      q: `When does ${card("on_the_nose")} keep somebody out?`,
+      a: `When you land and everybody goes down, and without this card, its points and its symbol, somebody would still stand. LAND shows it before you press. One card keeps out one lot, and if they were the last, you have won.`,
+      also: ["Does On the Nose work with nobody left to come?", "Why did the next ones come in with On the Nose in my line?", "Do two of On the Nose keep out two lots?", "Can On the Nose win the fight?"],
     },
   ],
   "c:high_five": [
     {
-      id: "when-the-hand-comes",
-      q: `When does ${card("high_five")} fix a trick?`,
-      a: `When you land more tricks in one line than ever before in the run, five at the least: a golden hand comes down for it. The card says how many the next one takes, and in the line it counts them. You get the Fix on a page after the fight, for the trick before it alone. If that trick is Fixed already, it gets 4 more points for good.`,
-      also: ["Does the golden hand come more than once?", "Do tricks from earlier turns count for the golden hand?", "Is the card fixed at once?", "What if the trick before High Five is already fixed?"],
+      id: "what-it-fixes",
+      q: `What does ${card("high_five")} fix?`,
+      a: `The trick before it in the line. It is Fixed as you land, for this fight too. If it is Fixed already, it gets 4 more points for good. Then ${card("high_five")} is gone from your deck. With no trick before it, it fixes nothing and you keep it.`,
+      also: ["Do I lose High Five?", "Is the card fixed at once?", "What if the trick before High Five is already fixed?", "Does High Five need a long line?"],
     },
   ],
   "c:doing_great": [

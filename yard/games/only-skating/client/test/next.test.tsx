@@ -15,6 +15,8 @@ import { ART } from "../shape.tsx";
 
 /** A run on an act with a deck, as the order reads one. */
 const runOn = (act: number, deck: readonly string[], relics: readonly string[] = []) => ({ screen: { view: "board" }, run: { act, relics, deck: deck.map((card) => ({ card })) } }) as unknown as SkateObs;
+/** What the client asks for before it draws a page, with no page drawn yet. */
+const asks = (page: string, obs: SkateObs) => client.needs!(page, obs, { model: {} as never, box: null });
 const at = (list: readonly (string | null)[], key: string): number => {
   const url = art.picture(key);
   expect(url, key).not.toBeNull();
@@ -109,16 +111,16 @@ describe("the pictures that come next", () => {
     const options = ["body_varial", "hang_on", "mixtape"].map((card) => ({ card })), pictures = options.map((c) => art.picture(ART.card(c.card)));
     const won = { ...runOn(1, ["ollie"]), screen: { view: "reward", choice: { choice: "card", options } } } as unknown as SkateObs;
     expect(nextPictures(won).slice(0, 3)).toEqual(pictures);
-    expect(client.needs!("reward", won)).toEqual(expect.arrayContaining(pictures));
+    expect(asks("reward", won)).toEqual(expect.arrayContaining(pictures));
     // With what the page stands on: asked for only once its script was here, the wall came a second and a half after everything else.
-    expect(client.needs!("reward", won)).toEqual(expect.arrayContaining([art.picture("thing/wall"), art.picture("thing/her_board")]));
+    expect(asks("reward", won)).toEqual(expect.arrayContaining([art.picture("thing/wall"), art.picture("thing/her_board")]));
   });
 
   // Regression (75 KB a second, 2026-12-24): from a reward to the map and into the shop the page she left stood for five seconds
   // as a still picture, on which what she had pressed could not fill.
   it("the map and the shop: what each is drawn with is named, so the page she leaves stays alive for it", () => {
     const run = runOn(1, ["ollie"]).run, map = { stops: [{ id: "1a", kind: "fight", case: "a1_open", been: "taken" }, { id: "2a", kind: "shop" }], paths: [], kinds: {}, at: "1a", next: ["2a"] };
-    const at = (page: string, screen: object) => client.needs!(page, { screen, run: { ...run, map } } as unknown as SkateObs);
+    const at = (page: string, screen: object) => asks(page, { screen, run: { ...run, map } } as unknown as SkateObs);
     expect(at("run", { view: "board" })).toEqual(expect.arrayContaining(["thing/wall", "thing/paper", "thing/dome", "person/mentor", "thing/hang_roped", "person/player"].map((key) => art.picture(key))));
     const shop = { view: "fence", cards: [{ card: { card: "hang_on" } }], relics: [{ relic: "stencil" }] };
     expect(at("service:fence", shop)).toEqual(expect.arrayContaining([ART.card("hang_on"), ART.part("stencil"), "person/wheels/shop", "thing/hide_remove"].map((key) => art.picture(key))));

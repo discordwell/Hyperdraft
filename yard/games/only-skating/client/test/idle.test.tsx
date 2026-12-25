@@ -1,7 +1,6 @@
-// What a card of hers waits for, on both pages: the tricks High Five asks for are counted on its tile in the line, and what
+// What a card of hers waits for, on both pages: a turn's third trick is counted on its tile in the line, and what
 // of a card in hand would come to nothing now is faint on it. The rules themselves: ../../test/idle.test.ts. From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/idle.test.tsx
-// Regression (somebody new to it, 2026-12-24): High Five was laid in a line of three, and nothing said its promise stayed away.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -48,31 +47,31 @@ function laid(up: readonly CardKey[], left: readonly CardKey[]): GameState {
 }
 
 describe("a card in the line that waits for more tricks", () => {
-  it("has them counted on it, and says when there are enough", () => {
-    const three = laid(["kickflip", "ollie_180", "high_five"], ["brace"]), five = laid(["kickflip", "ollie_180", "smith", "five_o", "high_five"], ["brace"]);
-    for (const at of PAGES) {
-      expect(/data-asks="([^"]*)"( data-there="")?/.exec(drawn(three, at))?.slice(1)).toEqual(["3/5", undefined]);
-      expect(/data-asks="([^"]*)"( data-there="")?/.exec(drawn(five, at))?.slice(1)).toEqual(["5/5", ' data-there=""']);
-    }
-  });
   it("says how far the turn is to its third trick", () => {
     const asks = (up: readonly CardKey[], at: (typeof PAGES)[number]) => /data-asks="([^"]*)"/.exec(drawn(laid(up, ["brace"]), at))?.[1];
     for (const at of PAGES) expect([asks(["tre_flip"], at), asks(["tre_flip", "ollie_180"], at), asks(["kickflip", "tre_flip", "ollie_180"], at)]).toEqual(["1/3", "2/3", "0/3"]);
   });
   it("is struck through while a landing that leaves it out is pointed at, and has it in words", () => {
-    const high: LineChip = { uid: 1, name: "High Five", art: null, plain: false, points: 2, put: { hands: 1 }, asks: { of: "tricks", has: 3, asks: 5 } } as unknown as LineChip;
-    const store = storeOf(), html = (stays: boolean): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Stuck, { card: high, stays })));
+    const tre: LineChip = { uid: 1, name: "Tre Flip", art: null, plain: false, points: 2, put: { flip: 1 }, asks: { of: "third", has: 1, asks: 3 } } as unknown as LineChip;
+    const store = storeOf(), html = (stays: boolean): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Stuck, { card: tre, stays })));
     expect([html(false).includes("data-stays"), html(true).includes("data-stays")]).toEqual([false, true]);
-    expect(JSON.stringify(chipWords(high))).toContain("It takes five tricks, and there are three.");
+    expect(JSON.stringify(chipWords(tre))).toContain("Two more tricks to go.");
   });
 });
 
 describe("a card in hand", () => {
   it("has faint on it what would come to nothing now, in its words and in the marks of a narrow face", () => {
-    const [desk, phone] = PAGES.map((at) => drawn(laid([], ["white_knuckles", "ollie", "smith", "five_o", "brace", "high_five"]), at));
+    const [desk, phone] = PAGES.map((at) => drawn(laid([], ["white_knuckles", "ollie", "smith", "five_o", "brace", "nose_grab"]), at));
     expect(desk!.split('data-idle=""').length - 1).toBe(1);
     expect(desk!.slice(desk!.indexOf('data-idle=""')).replace(/<[^>]*>/g, "")).toMatch(/^[^>]*>Spend\W+2\W+Grip\W+to\W+draw\W+2\W+cards\./);
     expect(phone).toMatch(/data-idle=""[^>]*><[^>]*data-glyph="draw"/);
+  });
+  // Regression (dealt fights, 2026-12-25): with no points before it, a fixed Bluntslide's second Block comes to nothing, and the sign with the whole of its Block was faint.
+  it("has its Block in full ink where another of its sentences gives some", () => {
+    const s = plantHand(game, fightOf(game, fight("a1-first-boots"), ["bluntslide", ...Array.from({ length: 9 }, () => "ollie" as const)], { fixed: [0] }), ["bluntslide", "ollie", "ollie", "ollie", "ollie", "ollie"], 20);
+    const phone = drawn(s, PAGES[1]);
+    expect(phone).toMatch(/data-glyph="guard"/);
+    expect(phone).not.toMatch(/data-idle=""[^>]*><[^>]*data-glyph="guard"/);
   });
   it("is cut at the sentence, whatever number of this moment stands in it", () => {
     expect(idleCut("A grind. Spend all your Block to add 1 for every 6 (0 now). Gain 4.", ["Spend all your Block to add 1 for every 6."])).toEqual([
