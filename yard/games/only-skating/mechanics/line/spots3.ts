@@ -32,9 +32,9 @@ const actsOn = (s: LineState): number => (tricksOf(s).length <= ACTS && eachItsO
 const AGAIN = 2;
 
 /** The health each trick she keeps in her hand costs her as her turn ends, and the turn from which it does. */
-export const keptAt = (hard: boolean): number => (hard ? 5 : 3);
+export const KEPT_AT = 3;
 export const KEPT_FROM = 2;
-const keptCosts = (es: EncSim, n: number): number => (es.enc.turn < KEPT_FROM ? 0 : n * keptAt(isHard(es)));
+const keptCosts = (es: EncSim, n: number): number => (es.enc.turn < KEPT_FROM ? 0 : n * KEPT_AT);
 
 
 /** They have come to see her fall off: the health it costs her to land with any Grip left. */
@@ -121,20 +121,23 @@ const number = (n: number): string => n.toLocaleString("en-US");
 
 export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   "a3-first-brooms": {
-    says: (h) => `Tricks you don't play stay in your hand. After turn ${KEPT_FROM - 1}, each costs ${keptAt(h)} health.`,
-    rule: (h) => `Every trick still in your hand as your turn ends stays there for your next turn, and you draw your new cards on top of it, up to ten. From turn ${KEPT_FROM} on each of them costs you ${keptAt(h)} health as the turn ends, and Block doesn't stop it. Plain cards don't stay and cost nothing. The landing that wins the fight costs nothing.`,
-    more: "You pay as your turn ends, and Block doesn't stop it. The landing that wins costs nothing.",
+    // On Hard its price tag alone hangs here, in the place of its own rule (docs/yard/only-skating/hard-round-3.md).
+    priced: "grind",
+    says: (h) => (h ? "" : `Tricks you don't play stay in your hand. After turn ${KEPT_FROM - 1}, each costs ${KEPT_AT} health.`),
+    rule: (h) => (h ? "" : `Every trick still in your hand as your turn ends stays there for your next turn, and you draw your new cards on top of it, up to ten. From turn ${KEPT_FROM} on each of them costs you ${KEPT_AT} health as the turn ends, and Block doesn't stop it. Plain cards don't stay and cost nothing. The landing that wins the fight costs nothing.`),
+    more: (h) => (h ? "" : "You pay as your turn ends, and Block doesn't stop it. The landing that wins costs nothing."),
     name: "On show",
     thing: "case",
     // Those in her hand now, and what they would come to: on the turn that is free the number stands alone.
     sign: (h, at) => {
-      if (at === null) return figure(null, [costs(keptAt(h))]);
+      if (h) return figure(null);
+      if (at === null) return figure(null, [costs(KEPT_AT)]);
       const n = tricksHeld(at.es, at.s).length, takes = keptCosts(at.es, n);
       return figure(n, at.es.enc.turn < KEPT_FROM ? [] : [costs(takes)], { bad: takes > 0 });
     },
     pays: [],
     place: true,
-    stays: ({ es, s }) => tricksHeld(es, s),
+    stays: ({ es, s }) => (isHard(es) ? [] : tricksHeld(es, s)),
     // LAND and RIDE ON say what the copy that prices them heard, so what either of them still puts in her hand is counted.
     hears: (_, heard) => {
       const left = heard.find((h) => h.ev === LINE_EV.spotMoved && h.at === "end");
@@ -144,7 +147,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     // The landing that wins costs nothing.
     ended: ({ es, now }, _, wins) => void (now.on = wins ? [es.enc.turn] : []),
     turnEnds: (at) => {
-      if (at.now.on[0] === at.es.enc.turn) return;
+      if (isHard(at.es) || at.now.on[0] === at.es.enc.turn) return;
       const n = tricksHeld(at.es, at.s).length, takes = keptCosts(at.es, n);
       at.now.n = n;
       if (n === 0) return;
@@ -158,6 +161,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     things: ({ now }) => ({ kept: now.n / 10 }),
   },
   "a3-first-play": {
+    priced: "flip",
     says: "Land exactly three tricks of three kinds: the one you don't land on leaves.",
     rule: `Once, while both of them stand: land a line of three tricks, each of another kind, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, nobody else comes. Else whoever steps in does your landing over again: you lose 1 health for every ${numberWord(AGAIN)} tricks on it.`,
     more: `Do it once, while both of them stand; plain cards don't count. The next one in does your landing over again: 1 health for every ${numberWord(AGAIN)} tricks on it.`,
@@ -311,6 +315,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     things: (at) => ({ level: Math.min(1, holdsAfter(at, landsNow(at.es, at.s)) / ditch(isHard(at.es))) }),
   },
   "a3-review": {
+    priced: "spin",
     says: (h) => `Your first landing pays ${STAR.coin} coin at ${star(h)}, ${STAR.coin * 2} at ${star(h) * 2}, ${STAR.coin * 3} at ${number(star(h) * 4)}, and so on.`,
     rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each pays you ${STAR.coin} coin, and the next Critic to step in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
     more: `Each ${STAR.coin} coin is a star. The next Critic to step in cuts a card out of your next hand for each star, and leaves you one card.`,
@@ -340,6 +345,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a3-hook": {
+    priced: "grind",
     says: "Ride on while both stand: he frames your best trick, and on him it doubles.",
     rule: "Whoever steps in hangs the best trick you landed with on the wall, and you have it back when he falls. Once, while the first two stand: ride on as the Picture Framer is about to frame, and your best trick goes in his frame, where it scores only in a landing on him. That landing counts its points twice, and the card has as many points more for the rest of the run.",
     more: "He does it once. That trick then scores only on him, twice over there, and is as many points better for the rest of the run.",
@@ -523,6 +529,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     did: ({ es }) => walkOff(es),
   },
   "a3-lost": {
+    priced: "hands",
     says: (h) => "Ride on with one of the first three left: he goes home, and you win.",
     rule: (h) => `While the first three are here: end your turn on a ride with exactly one of them left standing. He goes home, and those still to come go with him. With nobody to turn them round they have come all this way, and each of them takes ${longWay(h)} coin as he steps in, or ${inHealth(longWay(h))} health if you can't pay him.`,
     more: (h) => `Nobody else comes then. Otherwise each one who steps in after them takes ${longWay(h)} coin, or ${inHealth(longWay(h))} health if you can't pay.`,
