@@ -626,7 +626,7 @@ export function ZineMap(props: ZineMapProps) {
           // On whom it touches, from the moment she has it; on the boss it is beside his own sign (`DoesTag`).
           ...(s.kind === LAST_STOP ? [] : [<LeftTag key={`${s.id}:on-him`} stop={s as Stop} word={map.kinds[s.kind] ?? s.kind} reads={reads} shade={shadeOf(s.id)} x={p.x + size * 0.3} y={p.y - size * 0.8} px={LEFT_PX(size)} />]),
           // What its tricks cost there, by kind, for as long as it is ahead of her: a road is chosen by it.
-          ...(s.been !== undefined || s.kind === LAST_STOP ? [] : [<PricesTag key={`${s.id}:prices`} stop={s as Stop} word={map.kinds[s.kind] ?? s.kind} reads={reads} shade={shadeOf(s.id)} x={p.x + size * 0.24} y={p.y - size * 0.86} px={LEFT_PX(size)} />]),
+          ...(s.been !== undefined || s.kind === LAST_STOP ? [] : [<PricesTag key={`${s.id}:prices`} stop={s as Stop} word={map.kinds[s.kind] ?? s.kind} reads={reads} shade={shadeOf(s.id)} x={p.x + size * 0.24} y={p.y - size * (phone ? 0.66 : 0.86)} px={LEFT_PX(size)} />]),
           ...(s.waits === undefined ? [] : [<StopMark key={`${s.id}:waits`} stop={s.id} mark="waits" glyph={MARKS.waits} n={s.waits.n} says={s.waits.says} x={p.x} y={p.y} size={size} />]),
         ];
       })}
