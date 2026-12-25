@@ -31,6 +31,7 @@ from typing import Any, Iterable, Optional
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.cards.minecraft import world as cards  # fills the core's cards
 from src.engine import minecraft_core as C
+from src.table.keep import names_of  # a compiled class has no __slots__
 
 SEATS = ("p1", "p2")
 CAUSE = {"killed": "no health left and no Bed to wake in", "compleated": f"{C.OIL} oil: compleated"}
@@ -331,7 +332,7 @@ class MinecraftPort:
             "ask": [w.ask.seat, w.ask.source, list(w.ask.options)] if w.ask else None, "over": w.over, "seed": w.seed, "rolls": w.rolls,
             "names": dict(w.names),
             "seats": [{k: sorted(v) if isinstance(v, frozenset) else list(v) if isinstance(v, (list, tuple)) else v
-                       for k in C.Seat.__slots__ for v in (getattr(s, k),)} for s in w.seats],
+                       for k in names_of(C.Seat) for v in (getattr(s, k),)} for s in w.seats],
             "pieces": [[p.id, p.card.name, p.owner, p.lane, p.sq, p.atk, p.hp, p.top, p.tired, p.moved, p.fresh, p.pump, p.frozen]
                        for p in w.pieces.values()],
         }

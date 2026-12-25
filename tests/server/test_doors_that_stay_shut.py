@@ -1,64 +1,20 @@
-"""Whatever a visitor sends, no file that is not his is read or written, no hidden card is told, and the answer is a page or a refusal in words.
-Each test names its bug (December 2026)."""
+"""Whatever a visitor sends, no hidden card is told, and the answer is a page or a refusal in words. Each test names its bug (December 2026). That no
+address reaches a file that is not his: ``test_client_pages.py`` and ``test_deck_ids.py``, which every deploy runs by their names."""
 from __future__ import annotations
 
 import json
 from collections import Counter
-from pathlib import Path
-from typing import Any
 from urllib.parse import quote
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from src.server import openings
-from src.server.client_pages import add_client_pages
-from src.server.routes import deckbuilder, draft, table
-from src.server.services.deck_storage import DeckStorageService
+from src.server.routes import draft, table
 from src.table import store
 from src.table.game import GAME_IDS, table_game
 
-PAGE, SECRET = "<title>the client</title>", "a login nobody may read"
 JSON = {"content-type": "application/json"}
-
-
-# 21: the last route joined the request's path to the client's folder, so GET /..%2f..%2fpytest.ini answered with the file, and any file the server could
-# read was open to anyone. What is the client's own is served, pressed where the browser takes that.
-def test_no_address_reaches_a_file_outside_the_client(tmp_path):
-    client = tmp_path / "site" / "dist"
-    (client / "assets").mkdir(parents=True)
-    for name, text in (("index.html", PAGE), ("assets/index-1a2b.js", "start()"), ("assets/index-1a2b.js.br", "pressed"), ("../../secret.txt", SECRET)):
-        (client / name).write_text(text)
-    (client / "way-out.txt").symlink_to(tmp_path / "secret.txt")
-    app = FastAPI()
-    add_client_pages(app, client)
-    up, secret = "../../secret.txt", quote(str(tmp_path / "secret.txt"))
-    with TestClient(app, base_url="http://site") as browser:
-        for address in ("/" + up.replace("/", "%2f"), "/" + up.replace("/", "%2F").replace("..", "%2e%2e"), "/assets/" + ("../" + up).replace("/", "%2f"), "/" + secret,
-                        "/%2f" + secret.lstrip("/"), "/way-out.txt", "/a%00b", "/" + "n" * 5000):
-            answer = browser.get(f"http://site{address}")
-            assert SECRET not in answer.text and (answer.status_code == 404 or answer.text == PAGE), address
-        assert browser.get("/draft/cats").text == PAGE and browser.get("/api/none").status_code == 404
-        assert browser.get("/assets/index-1a2b.js", headers={"Accept-Encoding": "gzip"}).text == "start()"
-        with browser.stream("GET", "/assets/index-1a2b.js", headers={"Accept-Encoding": "gzip, br"}) as answer:
-            assert (answer.headers["content-encoding"], b"".join(answer.iter_raw())) == ("br", b"pressed")
-
-
-# 21: a deck's id was put into the path as sent, so saving a deck as ../../x wrote x.json outside the deck folder, over whatever stood there.
-def test_a_decks_id_that_names_another_file_reads_writes_and_deletes_nothing(tmp_path, monkeypatch):
-    storage, other = DeckStorageService(str(tmp_path / "data" / "decks")), tmp_path / "other.json"
-    other.write_text(SECRET)
-    monkeypatch.setattr(deckbuilder, "deck_storage", storage)
-    app, deck = FastAPI(), dict(name="A deck", archetype="Aggro", colors=["R"], description="", mainboard=[{"card": "Mountain", "qty": 4}])
-    app.include_router(deckbuilder.router)
-    with TestClient(app) as browser:
-        for name in ("../../other", str(other.with_suffix("")), "a/b", "..", "", "x\0y", "n" * 65):
-            assert storage.get_deck(name) is None and storage.delete_deck(name) is False, name
-            assert browser.post("/deckbuilder/decks", json={**deck, "deck_id": name}).status_code == 422, name
-        made = browser.post("/deckbuilder/decks", json=deck).json()
-        assert browser.post("/deckbuilder/decks", json={**deck, "deck_id": made["id"]}).json()["id"] == made["id"]
-    assert other.read_text() == SECRET
 
 
 @pytest.fixture

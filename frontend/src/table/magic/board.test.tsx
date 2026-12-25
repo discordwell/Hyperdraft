@@ -150,6 +150,13 @@ it.each([['dies', { graveyard: ['seer'] }, {}], ['is gone for as long as Banishe
   expect(seer.querySelector('.mx-rip') !== null).toBe(says === 'dies');
 });
 
+// 2026-12-23: the line from their ability to your creature lay in a box of the board that is moved, and was drawn off the page: a creature was lost over it.
+it.each(TABLES)('%s: what waits has a line to what it is aimed at, and in no box of the board, which would carry it off', async (game) => {
+  await sit(game, board({ active: 'foe', stack: [shot], ask: asks('respond') }));
+  await soon(() => expect(one('.t-line[data-quiet]')).not.toBeNull());
+  expect(one('.t-line[data-quiet]')!.closest('.t-board')).toBeNull();
+});
+
 // The promise (2026-12-23): your life stands where it was until the blow is felt.
 it.each(TABLES)('%s: your life goes down when the blow is felt, and not before', async (game) => {
   const foe = side('p2', { creatures: ['titan'] });

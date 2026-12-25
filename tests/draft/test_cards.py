@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import random
+import re
 from typing import Iterator
 
 import pytest
 
 from src.cards.cube import BENCH, CUBE
 from src.engine import draft_core as D
+from src.table.games._draft_board import words_of
 from tests.draft.scene import Scene, Table
 from tests.magic_printed import Body, Seen, Snapshot, never_shown, thing
 
@@ -67,6 +69,29 @@ def play(name: str, seed: int) -> Iterator[tuple[Seen, Seen]]:
 @pytest.mark.parametrize("part", range(4))
 def test_a_card_does_what_it_prints(part):
     assert never_shown(NAMES[part::4], printed, play, 60) == []
+
+
+# Playing a card does not show that it cost too little: none may cost anything else than it prints.
+def test_an_ability_costs_what_its_card_prints():
+    for name in NAMES:
+        for act in D.card_named(name).acts:
+            cost = words_of(act.cost) if act.cost.value else ""
+            printed_as = rf"(?<!\}}){re.escape(cost)}(?!\{{)" if cost else r"^(Crew|(\{T\})?[^{\n]*:)"
+            assert re.search(printed_as, D.card_named(name).text, re.M), (name, cost)
+
+
+# Nor what it does only sometimes, or only to some: one it may be aimed at, and one it may not.
+def test_a_card_is_aimed_only_at_what_it_prints():
+    for spell, one, other in [("Sunlance", "Vorstclaw", "Soul Warden"), ("Doom Blade", "Vorstclaw", "Typhoid Rats"), ("Claim the Firstborn", "Soul Warden", "Vorstclaw"),
+                              ("Fatal Push", "Soul Warden", "Vorstclaw"), ("Putrefy", "Bonesplitter", "Impact Tremors"), ("Into the Roil", "Impact Tremors", "Plains"),
+                              ("Condemn", "Vorstclaw", "Soul Warden")]:
+        s = Scene(hand=[spell], theirs=[one, other], colours="WUBRG")
+        t = Table(s, attacks="Vorstclaw") if spell == "Condemn" else Table(s)
+        aims = {target for a in t.moves().values() if a.source == s.id(spell) for target in a.targets}
+        assert s.id(one) in aims and s.id(other) not in aims, spell
+    for others, life in ((0, 19), (2, 20 - 3 - 2 - 2)):
+        s = Scene(mine=["Boros Elite"] + ["Alloy Myr"] * others).attack("Boros Elite", *[f"Alloy Myr#{n + 1}" for n in range(others)])
+        assert s.life[1] == life, "with two others it has +2/+2"
 
 
 # ---------------------------------------------------------------- the same reading: where a match puts a card. Answered, come back,

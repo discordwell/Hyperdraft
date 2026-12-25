@@ -14,9 +14,9 @@ const SHORE = -30; // where their stones end at the water
 /** Which way each crack runs, from the first. Each is made by the life that is lost, one for every 900 of it, and the last of them grows until it is whole. */
 const RAYS = [-0.5, 2.7, 0.55, -2.1, 1.5, -1.25, 3.5, 0.05], EACH = 900, FULL = 8000;
 
-export interface Scar { /** How far it is open, 1 to 3. */ open: number; d: string }
+interface Scar { /** How far it is open, 1 to 3. */ open: number; d: string }
 /** The cracks in the stone round a life that is no longer whole. None goes over the water. */
-export function scars(court: Court, side: Side, life: number): Scar[] {
+function scars(court: Court, side: Side, life: number): Scar[] {
   const { x, z } = court.life[side], lost = Math.max(0, FULL - life);
   return RAYS.slice(0, Math.ceil(lost / EACH)).map((a, i) => {
     const open = Math.min(3, Math.ceil(((lost - i * EACH) / EACH) * 3));
