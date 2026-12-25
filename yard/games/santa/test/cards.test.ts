@@ -111,17 +111,15 @@ describe("a foe", () => {
     expect(() => play(after(s, END), "reschedule")).toThrow("no reschedule");
   });
 
-  it("pays for a closed ticket once, whether or not it gets up again", () => {
+  // A reader, 25 December 2026: the second shoot of a Scope Creep paid nothing for a closed ticket, and nothing said so.
+  it("pays for a closed ticket each time one is finished, the ones that come in later too", () => {
     let s = into("cellar", fill(5, "ticket", "ticket", "refactor", "refactor"));
-    const alone = enc(s).enemies.length;
-    let paid = 0;
     for (let n = 0; n < 14 && s.screen.screen === "encounter"; n++) {
       s = held(s, "ticket") === undefined ? after(s, END) : s;
-      const was = left(s), next = was < 2 ? after(s, OPEN) : play(s, "ticket");
-      if (was >= 2 && next.screen.screen === "encounter" && left(next) > was - 2) paid++;
+      const was = left(s), stood = enc(s).enemies.map((e) => e.uid), next = was < 2 ? after(s, OPEN) : play(s, "ticket");
+      if (was >= 2 && next.screen.screen === "encounter" && stood.some((uid) => !enc(next).enemies.some((e) => e.uid === uid))) expect(left(next)).toBe(was - 2 + 3);
       s = next;
     }
-    expect(paid).toBeLessThanOrEqual(alone);
   });
 
   it("that a Force Quit finishes leaves nothing behind", () => {

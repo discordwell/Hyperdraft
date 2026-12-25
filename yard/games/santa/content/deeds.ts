@@ -17,8 +17,8 @@ import { limit, type LimitWord } from "./words.ts";
  * played since the reset. `memo`: kinds that cost nothing once a turn, `had` those that did this turn. `free`: cards of this turn that
  * still cost nothing, `first`: the next one does, on whatever turn. `less`: how much less a card costs until it is played. `aside`: cards that wait beside the hand; `sent`: cards that
  * are away, and the foe each was sent to; `builds`: what comes down at the reset, and on whom; `fixed`: a build whose foe is gone, with
- * its number, back in the hand. `mine`: cards that are in his hand again next turn. `late`: foes put off since the reset. `paid`: how many
- * of each kind have paid for a closed ticket. `today`: how much less a card costs this turn, `taken`: those taken out of the discard pile this turn.
+ * its number, back in the hand. `mine`: cards that are in his hand again next turn. `late`: foes put off since the reset.
+ * `today`: how much less a card costs this turn, `taken`: those taken out of the discard pile this turn.
  * `last`: what the last card he played this turn did, with its numbers; null where it was used up. `skip`: this turn is sat out, and what becomes of his
  * hand. `press`: the blow that comes together until the turn ends: on whom, how large, how much of the limit is in it, and how much more each attack
  * adds. `parts`: what is in a card that is paid for in parts. `stake`: presents that are lost with the next health he loses. `halves`: those nobody has opened yet. `shift`: another
@@ -31,14 +31,14 @@ export type Deeds = {
   readonly times: Readonly<Record<string, number>>; readonly memo: readonly string[]; readonly had: readonly string[]; readonly free: number; readonly first: boolean;
   readonly less: Readonly<Record<string, number>>; readonly aside: readonly { readonly card: CardUid; readonly less: number }[];
   readonly sent: Readonly<Record<string, EnemyUid | null>>; readonly builds: readonly { readonly card: CardUid; readonly n: number; readonly foe: EnemyUid }[];
-  readonly fixed: Readonly<Record<string, number>>; readonly mine: readonly CardUid[]; readonly late: readonly EnemyUid[]; readonly paid: Readonly<Record<string, number>>;
+  readonly fixed: Readonly<Record<string, number>>; readonly mine: readonly CardUid[]; readonly late: readonly EnemyUid[];
   readonly kinds: readonly string[]; readonly gifts: readonly CardUid[]; readonly today: Readonly<Record<string, number>>; readonly taken: readonly CardUid[];
   readonly last: { readonly card: CardUid; readonly effect: Effect } | null; readonly skip: "goes" | "stays" | null;
   readonly press: { readonly card: CardUid; readonly foe: EnemyUid; readonly n: number; readonly size: number; readonly more: number } | null;
   readonly parts: Readonly<Record<string, number>>; readonly stake: number; readonly halves: number; readonly shift: "next" | "now" | null;
   readonly spent: number; readonly felled: readonly string[]; readonly for: EnemyUid | null; readonly thrown: number; readonly call: number | null;
 };
-export const NO_DEEDS: Deeds = { home: 0, opened: 0, back: [], alarm: 0, lights: false, times: {}, memo: [], had: [], free: 0, first: false, less: {}, aside: [], sent: {}, builds: [], fixed: {}, mine: [], late: [], paid: {}, kinds: [], gifts: [], today: {}, taken: [], last: null, skip: null, press: null, parts: {}, stake: 0, halves: 0, shift: null, spent: 0, felled: [], for: null, thrown: 0, call: null };
+export const NO_DEEDS: Deeds = { home: 0, opened: 0, back: [], alarm: 0, lights: false, times: {}, memo: [], had: [], free: 0, first: false, less: {}, aside: [], sent: {}, builds: [], fixed: {}, mine: [], late: [], kinds: [], gifts: [], today: {}, taken: [], last: null, skip: null, press: null, parts: {}, stake: 0, halves: 0, shift: null, spent: 0, felled: [], for: null, thrown: 0, call: null };
 
 const its = (es: EncSim): Deeds => now(es).deeds;
 const put = (es: EncSim, d: Partial<Deeds>): void => set(es, { deeds: { ...its(es), ...d } });
@@ -241,9 +241,6 @@ function throws(es: EncSim, cards: readonly CardUid[]): void {
 
 type At = { readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string };
 const BY = "limit" as never;
-/** The foes one kind of which pays once each: whoever gets up again is the same one. */
-const paysAs = (id: string): string => (id === "body" ? "zombie" : id);
-const slots = (es: EncSim, kind: string): number => Math.max(1, es.game.content.cases[es.enc.caseId]!.enemies.filter((s) => paysAs(s.enemy) === kind).length);
 
 const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) => void>>> = {
   gain: gains,
@@ -266,14 +263,7 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
       put(es, { late: [...its(es).late, e.uid] });
     }
   },
-  pays: (es, n) => {
-    for (const id of its(es).felled) {
-      const kind = paysAs(id), had = its(es).paid[kind] ?? 0;
-      if (had >= slots(es, kind)) continue;
-      put(es, { paid: { ...its(es).paid, [kind]: had + 1 }, felled: [] });
-      return gains(es, n);
-    }
-  },
+  pays: (es, n) => { if (its(es).felled.length > 0) gains(es, n); },
   stash: (es, n, { card }) => { put(es, { thrown: n }); beginModuleChoice(es, { id: BY, ev: "stash" }, 1, true, handOf(es, card)); },
   triage: (es, n, { card }) => { put(es, { thrown: 0 }); pushEffect(es, [limit("redraw", 0)], by(es, card), null); beginModuleChoice(es, { id: BY, ev: "triage" }, n); },
   redraw: (es, _, { card }) => { const n = its(es).thrown; put(es, { thrown: 0 }); if (n > 0) pushEffect(es, [{ op: "draw", n }], by(es, card), null); },
