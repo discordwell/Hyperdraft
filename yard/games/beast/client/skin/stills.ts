@@ -4,6 +4,9 @@ import { callHelper, composed } from "./compose-away.ts";
 import { shut } from "./kit.ts";
 import { wantBody } from "./body/files.ts";
 import { pictureTook } from "./body/fur-much.ts";
+import { foeHere } from "./body/foe-files.ts";
+import { foeOf } from "./body/foes.ts";
+import { castKind } from "./cast.ts";
 import { HIGH, WIDE } from "./paint.ts";
 import { idleMoment, pictureQueue, type Pictures } from "./queue.ts";
 import { castHim, castThing, lacks, makeSet, pose, type Set as OfPicture } from "./set.ts";
@@ -31,8 +34,9 @@ function timed<T>(what: string, work: () => T): T {
 
 async function open(idle: () => Promise<void>): Promise<Studio> {
   callHelper();
-  // He is on nearly every one of them: until his bodies are here a card wears its sign.
+  // He is on nearly every one of them, and a D-class on half of them: until their bodies are here a card wears its sign.
   await wantBody();
+  await foeHere("moth");
   await idle();
   const renderer = timed("canvas", () => {
     const made = new THREE.WebGLRenderer({ alpha: true });
@@ -66,6 +70,11 @@ let back = 0;
  * once waits for all the card has to do, the fight's own frames too (seconds, where the card is a program).
  */
 async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, idle: () => Promise<void>): Promise<{ readonly url: string; readonly face: number; readonly image: HTMLImageElement }> {
+  // Whoever else of the cast is in it, too: built now out of a painting that is not here, he would be his stand-in on this card for the page's life.
+  for (const { who } of shot.staged?.others ?? []) {
+    const foe = foeOf(castKind(who) ?? "");
+    if (foe !== null) await foeHere(foe);
+  }
   for (const make of lacks(set, shot)) { await idle(); timed("cast", make); }
   await idle();
   const { face, eye } = timed("pose", () => pose(set, card, shot)), asked = performance.now(), hid = document.hidden;
