@@ -223,7 +223,11 @@ describe("a run played by chance", () => {
         // the acts were said to be all there are where a fight takes more.
         if (screen.page.at.place === "fight") {
           const { foes, hand, free } = screen.page.at, keys: readonly string[] = named.map((n) => n.legal.key);
-          for (const { move } of foes) if (move.is === "meant") for (const h of move.hits ?? []) if (!(move.says.match(/\d+/g) ?? []).map(Number).includes(h.damage)) wrong.add(`a hit of ${h.damage}: ${move.says}`);
+          for (const { move } of foes) {
+            if (move.is !== "meant") continue;
+            const { says, hits = [] } = move, numbers = (says.match(/\d+/g) ?? []).map(Number);
+            for (const h of hits) if (h.least !== true && !numbers.includes(h.damage)) wrong.add(`a hit of ${h.damage}: ${says}`);
+          }
           for (const c of hand) if (free === true && c.cost !== undefined) wrong.add(`called free: ${c.name}, ${c.cost}`);
           for (const key of likeThese(keys)) if (screen.page.more === undefined && !keys.includes(key) && legalAction(game, state, key as ActionKey) !== null) wrong.add(`taken and told nowhere: ${key}`);
         }

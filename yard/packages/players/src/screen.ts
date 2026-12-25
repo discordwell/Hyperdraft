@@ -77,12 +77,16 @@ function hidesOf(game: Game, { run }: Observation, book: PageWords | null): stri
   return by === undefined ? (book?.hides ?? undefined) : `${by.name}: ${by.text}`;
 }
 
-/** What a fight takes that its list may leave out: whatever the game reads as it is typed, listed or not (core mechanic.ts `read`), and any order of cards for an answer to a look at the pile. */
+/**
+ * What a fight takes that its list may leave out: a play or an act that the game reads as it is typed, listed or not (core
+ * mechanic.ts `read`); an end of the turn to which more can be added (`search.grow`: without it every one is listed); and
+ * any order of the cards for an answer to a look at the pile.
+ */
 function unlistedIn(game: Game, { screen: s }: Observation): readonly Unlisted[] {
   if (s.view !== "encounter") return [];
   if (s.pending !== null) return s.pending.choice === "scryPlace" && s.pending.take !== 1 ? ["answer"] : [];
   const { plays, acts, endTurn } = game.rules.mechanics.defining;
-  return [...(plays?.read === undefined ? [] : ["play" as const]), ...(acts?.read === undefined ? [] : ["act" as const]), ...(endTurn?.read === undefined ? [] : ["end" as const])];
+  return [...(plays?.read === undefined ? [] : ["play" as const]), ...(acts?.read === undefined ? [] : ["act" as const]), ...(endTurn?.read === undefined || endTurn.search.grow === undefined ? [] : ["end" as const])];
 }
 
 /** What each act would do now, by its id (protocol ahead.ts, the step that `try` takes). */

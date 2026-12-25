@@ -175,6 +175,8 @@ export type IntentView = {
   readonly name: string;
   /** "Bite 2"; the hit as it will land, before Block (rule 47). For the log and the tooltip; the screen draws `parts`. */
   readonly text: string;
+  /** The game worded it (`Mechanic.intentText`), by rules core does not know: its strikes and their numbers are those of `text`, and `parts` may have others. */
+  readonly worded?: true;
   readonly hesitate: boolean;
   /** Rule 155: why it would do nothing now, its parts' numbers then all 0; null when it does something, and for Hesitate. */
   readonly nothing: NothingWhy | null;

@@ -1,7 +1,6 @@
 // The screen in words, out of a Page and nothing else: what the page's type (page.ts) does not hold cannot be told here.
 
-import { andList } from "@yard/core";
-import type { Act, Ask, Beat, Board, Calls, Card, CardOffered, Count, Extra, Fight, Foe, HandCard, Incoming, ActMap, Move, Moves, Offer, Over, Page, Place, Reward, Road, Setting, Shop, Status, Step, ThingOffered, Work } from "./page.ts";
+import type { Act, Ask, Beat, Board, Calls, Card, CardOffered, Count, Extra, Fight, Foe, HandCard, Incoming, ActMap, Move, Moves, Offer, Over, Page, Place, Reward, Road, Setting, Shop, Status, Step, ThingOffered, Unlisted, Work } from "./page.ts";
 
 const capital = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 const unstopped = (s: string): string => s.replace(/\.$/, "");
@@ -364,6 +363,8 @@ function all({ run: r, calls, at, map }: Page): string[] {
   ];
 }
 
+const UNLISTED: Readonly<Record<Unlisted, string>> = { play: "a play", act: "an act", end: "an end of the turn", answer: "an answer" };
+
 function lines(page: Page, each: boolean): string[] {
   const { at, acts, calls } = page, { words } = page;
   return [
@@ -372,7 +373,7 @@ function lines(page: Page, each: boolean): string[] {
     ...of(page.heard),
     ...place(at, page),
     ...(acts.length === 0 ? [] : ["Actions:", ...(at.place === "fight" ? fightActs(acts, each) : choices(acts))]),
-    ...(page.form !== "all" || page.more === undefined ? [] : [`Not every ${andList(page.more.map((x) => (x === "end" ? "end of the turn" : x)))} is listed: one typed like these is taken too, or refused with why.`]),
+    ...(page.form !== "all" || page.more === undefined ? [] : [`The list may leave out ${page.more.map((x) => UNLISTED[x]).join(" or ")}: one typed like these is taken too, or refused with why.`]),
     ...of(page.tells),
     ...(page.hint === undefined ? [] : [page.hint]),
     ...(page.named === undefined ? [] : ["What is named above:", ...page.named.map((x) => `  ${thing(x, calls)}`)]),

@@ -282,8 +282,8 @@ export type Move =
       readonly is: "meant";
       readonly says: string;
       /**
-       * The hits in it, before your block, with the numbers that `says` has. `least`: something is added to it, and `says`
-       * has for what. `times` is 0 for one that would not land if the turn ended now.
+       * The hits in it, before your block, each with what it comes to if the turn ended now. `least`: no less than that, and
+       * `says` tells what adds to it. `times` is 0, and the damage too, for one that would not land.
        */
       readonly hits?: readonly Hit[];
       /** What the hits count that will be otherwise by then. */

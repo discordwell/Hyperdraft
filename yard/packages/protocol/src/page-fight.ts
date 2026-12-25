@@ -157,16 +157,15 @@ function stoppedBy(stop: StopView | undefined, now: AnswerView | undefined, w: W
 }
 
 /**
- * The hits of a move with the numbers its sentence has. A game may word a move itself, by rules that core's parts do not
- * know (core mechanic.ts `intentText`), so where the two differ the sentence is right, and where it names no number for a
- * hit there are none here. Regression (a check of the data, 2026-12-25): a Dazzled foe of Pelagic strikes for half, and the
- * data had the whole of it.
+ * The hits of a move. Where the game words the move itself, they are those of its sentence. Regression (a check of the data,
+ * 2026-12-25): a Dazzled foe of Pelagic strikes for half, and the data had the whole of it; and three of Auntie Glim's six strikes.
  */
-function hitsOf({ parts, text }: IntentView): readonly Hit[] | undefined {
+function hitsOf({ parts, text, worded }: IntentView): readonly Hit[] | undefined {
   const hits = parts.flatMap((p) => (p.part === "hit" ? [only<Hit>({ damage: p.more?.least ?? p.perHit, times: p.hits, least: p.more === undefined ? undefined : true })] : []));
-  const numbers = [...text.matchAll(/\d+/g)].map(([n]) => Number(n)), dealt = [...text.matchAll(/(\d+) damage\b/g)].map(([, n]) => Number(n));
-  const said = dealt.length === hits.length ? dealt : hits.every((h) => numbers.includes(h.damage)) ? hits.map((h) => h.damage) : hits.length === 1 ? numbers.slice(0, 1) : [];
-  return said.length === 0 ? undefined : hits.map((h, i) => ({ ...h, damage: said[i]! }));
+  if (worded !== true || hits.length === 0) return some(hits);
+  // "Strike 4 (heavy)", or "Two strikes: 3 damage (light; Through) and 4 damage (heavy)".
+  const each = [...text.matchAll(/(\d+) damage\b/g)], said = each.length > 0 ? each : [...text.matchAll(/(\d+)/g)].slice(0, 1);
+  return some(said.map(([, n], i) => ({ damage: Number(n), times: hits[i]?.times ?? 1 })));
 }
 
 /**
