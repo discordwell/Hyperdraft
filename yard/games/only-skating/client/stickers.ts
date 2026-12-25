@@ -129,6 +129,10 @@ const STRIP = 33;
 export const lineFor = (w: number, px: number, /** The letters of the longest rule of the row, where that is known. */ letters = LONGEST): OneLine => ({ strip: STRIP, words: Math.round((0.8 * Math.min(LONGEST, letters) * px * px) / w + 1.2 * px) });
 /** The longest rule there is, in letters, its signs among them. */
 const LONGEST = 75;
+/** The most of a card its words and the strip over them take for the sake of larger ones: its picture is what tells it from the others. */
+const WORDS_MOST = 0.7;
+/** That line on cards `h` high, with TEXT in Settings at so many times the normal: larger words take more across and down. */
+export const roomier = (line: OneLine, h: number, text: number): OneLine => ({ ...line, words: Math.max(line.words, Math.round(Math.min(line.words * text * text, h * WORDS_MOST - line.strip))) });
 
 const CARD = ".card:has(> div > .card-bar)";
 const FACE = `${CARD} > div:has(> .card-bar)`;
