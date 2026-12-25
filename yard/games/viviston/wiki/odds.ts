@@ -47,10 +47,13 @@ const rarityOf = (b: Lists, id: string): Shown | null => {
 export const partsOf = (b: Lists, family?: "taken" | "grown"): string[] => Object.keys(b.cards).filter((id) => rarityOf(b, id) !== null && b.cards[id]?.family !== "start" && (family === undefined || b.cards[id]?.family === family));
 export const peopleOf = (b: Lists): string[] => Object.keys(b.people).filter((id) => b.people[id]?.tier === "plain");
 export const groupsOf = (b: Lists, act: number, rank: Rank): string[] => Object.keys(b.groups).filter((id) => b.groups[id]?.act === act && b.groups[id]?.rank === rank);
-/** By act, how often none, one, two or three of its fights stand where only some groups may (`soft`; `gentle` in rules/chart.ts). Counted on 10,000 to 30,000 charts of the rules (2026-12-24); count again when rules/chart.ts changes, for no test does. */
-export const BESIDE: readonly (readonly number[])[] = [[0, 0, 0, 1], [0.337, 0.503, 0.152, 0.008], [0.337, 0.503, 0.152, 0.008]];
-/** How often a group that stands late (`late`) is dealt to a fight, against one that may stand anywhere but beside the way in. Counted as the numbers above are. */
-export const LATE = 0.23;
+/**
+ * By act, how often none, one, two ... of its fights stand where only some groups may (`soft`; `gentle` in rules/chart.ts). Counted on 10,000 charts of the rules an act, 2026-12-25.
+ * Count again when a chart changes, from yard/: node games/viviston/players/odds.ts 10000. test/wiki.test.ts goes red when it was forgotten.
+ */
+export const BESIDE: readonly (readonly number[])[] = [[0, 0, 0, 0.986, 0.014], [0.364, 0.426, 0.204, 0.006], [0.348, 0.502, 0.143, 0.007]];
+/** How often a group that stands late (`late`) is dealt to a fight, against one that may stand anywhere but beside the way in. Counted with the numbers above. */
+export const LATE = 0.29;
 const oftenOf = (b: Lists, group: string): number => (b.groups[group]?.late === undefined || b.groups[group]?.soft === true ? 1 : LATE);
 /** Whether it may be the very first fight of an act: a soft one that asks for none before it. */
 const opens = (b: Lists, group: string): boolean => b.groups[group]?.soft === true && b.groups[group]?.late === undefined;
