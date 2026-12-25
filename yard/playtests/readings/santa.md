@@ -1,0 +1,10 @@
+# Santa Claude on Hard (live 0c7ac71a75), read by 23:05 UTC on 25 December 2026
+
+- **The last fight is being made anew.** Today every present that was given away comes back against Krampus, and one a turn can be opened there. In the next build each developer who got one sends one token instead. What stands here about Krampus goes with that.
+- **For a first run Hard is where it should be:** somebody who knows such games and has never seen this one won 1 of 40, and 2 of 40 when buying every artifact in the vending machines. 2 to 8 of 100 is the aim. 6 ended in Act 1, 16 in Act 2, 14 in Act 3 and 3 at Krampus.
+- **For a very strong player it is still too easy:** our strongest program won 18 of 40, and 20 to 30 of 100 is the aim. It leaves a present at every desk. When it gave them as it liked, it won 6 of the forty starts on which giving everywhere won 27.
+- **No way to build is far ahead.** Of 40 runs each: subagents 22, damage that grows 17, dear cards with Opus 17, cards that move other cards 15. Faults won 9 and fall behind before Krampus.
+- **Sync Up ends the last fight early.** Its hits climb with each subagent that comes back in the same turn, without an end. With it Krampus fell in 2 to 10 turns, five as a rule; without it subagents took 8 to 14.
+- **One plain house of Act 2 ends more runs than any other: The Open Drawer.** Each Fork there becomes two after its move, up to six, and the new ones do it too. Our strong decks win it in a few turns or hardly at all: 64 meetings, 23 runs ended there, and some fights went on for a hundred turns.
+- **What to change first:** The Open Drawer, so that the Forks run out some time; then an end to Sync Up's climb.
+- How: whole runs on Hard, the players see only what a player sees, every deck from the same forty starts, on five builds of this evening: first runs on c04ebf740, before Krampus had two bars; the strongest, growing damage and Faults on 865f9d3ff; dear cards on 3646732f8; cards that move others on 649998b5e; subagents on 2b2bf914d. The live build differs from the last of these in two rules: what Fan Out sends learns from Onboarding, and Krampus cannot lose both bars in one go.

@@ -4,6 +4,7 @@
 import { goldRange } from "../../../packages/core/src/index.ts";
 import type { EventEntry, EventKind, StopEntry, Way } from "../../../packages/wiki/src/entries.ts";
 import type { EventChoice, EventCost, EventGain } from "../../../packages/mechanics/src/index.ts";
+import { PICTURES } from "../client/painted.ts";
 import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { SACK } from "../content/night.ts";
@@ -24,7 +25,7 @@ function way(c: EventChoice): Way {
 }
 
 export const eventKinds: readonly EventKind[] = [{ id: "event", name: "Under a skylight", line: "You see which one it is when you get there. Each comes once a run.", stop: "event", pic: "glyph:event" }];
-export const events: readonly EventEntry[] = EVENTS.map((e) => ({ id: e.id, name: e.name, kind: "event", ...(e.acts?.length === 1 ? { act: e.acts[0]! } : {}), ...(e.says === undefined ? {} : { says: { text: e.says } }), ways: e.choices.map(way), note: `"${e.leave}" costs nothing.` }));
+export const events: readonly EventEntry[] = EVENTS.map((e) => ({ id: e.id, name: e.name, kind: "event", ...(PICTURES[`event.${e.id}`] === undefined ? {} : { pic: `event/${e.id}` }), ...(e.acts?.length === 1 ? { act: e.acts[0]! } : {}), ...(e.says === undefined ? {} : { says: { text: e.says } }), ways: e.choices.map(way), note: `"${e.leave}" costs nothing.` }));
 
 const word = (kind: string): string => map!.kinds[kind]!.word;
 const boss = heals(eco.bossHealMissing.regular) > 0 ? `you get back ${eco.bossHealMissing.regular / 100} of every 100 health you have lost (${eco.bossHealMissing.hard / 100} on Hard)` : "";

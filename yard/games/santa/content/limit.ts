@@ -34,7 +34,7 @@ export { HAND, LIMIT, SACK, TURNS, WINDOW, fightOf, nightOf, sackOnMap, turnNow,
 
 /** The limit is whole again: by the clock, less what was borrowed from it; or out of a present, which knows of no debt, and of which there may be `half`. */
 function whole(es: EncSim, by: "clock" | "present", half: number | null = null): void {
-  const { resets } = now(es), most = by === "clock" ? deeds.gives(es, things.givesAtFirst(es, krampus.clockGives(es))) : half === null ? things.fullOf(es.run) - krampus.scaled(es) : es.enc.player.energy + half, saved = half === null ? things.savedFrom(es, by) : 0;
+  const { resets } = now(es), most = by === "clock" ? deeds.gives(es, things.givesAtFirst(es, krampus.clockGives(es))) : half === null ? krampus.presentGives(es) : es.enc.player.energy + half, saved = half === null ? things.savedFrom(es, by) : 0;
   set(es, { again: deeds.staysFree(es), ...(by === "clock" ? { owed: 0, resets: resets + 1 } : {}) });
   emitMech(es, "limit", by === "clock" ? "reset" : "opened", most, () => (by === "clock" ? "The clock resets." : "A present is opened."));
   // The clock knows nothing of what is left: it is gone, and there is a new one; but not with Sonnet in front.
