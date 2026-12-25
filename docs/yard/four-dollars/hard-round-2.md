@@ -265,7 +265,7 @@ At the Toll one board in each group paid 25 to 30 more and the others the same. 
 
 The careful player on six boards of strong decks each: the Night Exchange 4.3, now 8.8; Section Four 0.5, now 3.7; nobody fell.
 
-Two things came out in the building. On Hard the Night Exchange closed before its last bells, so turn 5 rang for nothing; now it rings, and that is about 5 more for middling decks than the first table says. And 20 of the 23 boards at the Toll came out the same: two paid 25 and 30 more, one 18 less. So the 12 a line falls on middling decks and hardly on strong ones, and it is the first to turn down.
+Two things came out in the building. On Hard the Night Exchange closed before its last bells, so turn 5 rang for nothing; now it rings, and that is about 5 more for middling decks than the first table says. And 20 of the 23 boards at the Toll came out the same: two paid 25 and 30 more, one 18 less. So the 12 a line falls mostly on middling decks, 15 more a visit where strong ones pay 1 to 5 more, and it is the first to turn down.
 
 **The next number.** The Night Exchange back at 10. Section Four at 15 and 8.
 
