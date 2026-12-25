@@ -304,8 +304,8 @@ function crowded(i: Pick<LayoutInput, "stands" | "gap">, caged: readonly number[
   return lines.reverse().flat();
 }
 
-/** How many lines the pairs stand in at the most; how much of somebody is seen over the heads before it, and how far each line climbs at the least, in its heights; how much larger than the tightest line another may be, and the small one of a pair than its big one. */
-const COUPLED = { lines: 4, seen: 0.52, climbs: 0.2, larger: 1.5 } as const;
+/** How many lines the pairs stand in at the most; how much of somebody is seen over the heads before it at the least, and at the most, where the cage has height to spare, and how far each line climbs at the least, in its heights; how much larger than the tightest line another may be, and the small one of a pair than its big one. */
+const COUPLED = { lines: 4, seen: 0.52, spare: 0.26, climbs: 0.2, larger: 1.5 } as const;
 
 /**
  * Those that pair off in the cage (A Cell for Two), as a crowd stands there and as asked for it (2026-12-25): small ones in
@@ -335,14 +335,14 @@ function coupled(pairs: NonNullable<LayoutInput["pairs"]>, caged: readonly numbe
     return { of, end };
   };
   /** The lines as they stand, those of the first at the front: each climbs until its faces are over the heads before them. */
-  const stood = (lines: readonly Line[], sizes: readonly number[]) => {
+  const stood = (lines: readonly Line[], sizes: readonly number[], seen: number = COUPLED.seen) => {
     const all: (Caged & { readonly w: number; readonly h: number; readonly foot: number })[] = [];
     let foot = 0;
     lines.forEach((line, k) => {
       const s = sizes[k]!, apart = across(line, s, 0).end, close = across(line, s, HUDDLE).end;
       const { of, end } = across(line, s, apart <= room ? 0 : Math.min(HUDDLE, (HUDDLE * (apart - room)) / (apart - close)));
       const here = of.map((m) => ({ ...m, x: m.at + (room - end) / 2, h: tall(m.uid) * m.fit }));
-      const heads = here.flatMap((m) => all.filter((f) => Math.abs(f.x - m.x) < 0.3 * (f.w + m.w)).map((f) => f.foot + f.h - (1 - COUPLED.seen) * m.h));
+      const heads = here.flatMap((m) => all.filter((f) => Math.abs(f.x - m.x) < 0.3 * (f.w + m.w)).map((f) => f.foot + f.h - (1 - seen) * m.h));
       if (k > 0) foot = Math.max(foot + COUPLED.climbs * Math.min(...here.map((m) => m.h)), ...heads);
       for (const m of here) all.push({ uid: m.uid, fit: m.fit, x: m.x, up: foot / m.h, line: k, w: m.w, h: m.h, foot });
     });
@@ -353,8 +353,10 @@ function coupled(pairs: NonNullable<LayoutInput["pairs"]>, caged: readonly numbe
     const lines = ends.slice(1).map((to, r) => groups.slice(ends[r]!, to));
     const widest = lines.map((line) => largest((s) => across(line, s, HUDDLE).end <= room));
     const sizes = (s: number): readonly number[] => widest.map((w) => Math.min(w, s, COUPLED.larger * Math.min(s, ...widest)));
-    const s = largest((k) => Math.max(0, ...stood(lines, sizes(k)).map((m) => m.foot + m.h)) <= high);
-    return { all: stood(lines, sizes(s)), least: Math.min(...sizes(s)) };
+    const under = (all: ReturnType<typeof stood>): boolean => all.every((m) => m.foot + m.h <= high);
+    const own = sizes(largest((s) => under(stood(lines, sizes(s)))));
+    const more = largest((k) => under(stood(lines, own, COUPLED.seen + k * COUPLED.spare)));
+    return { all: stood(lines, own, COUPLED.seen + more * COUPLED.spare), least: Math.min(...own) };
   });
   const best = ways.reduce((a, w) => (w.least > 1.02 * a.least ? w : a), ways[0]!);
   return best.all.map(({ uid, fit, x, up, line }) => ({ uid, fit, x, up, line })).toSorted((a, b) => b.line - a.line);
