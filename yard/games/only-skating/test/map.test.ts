@@ -43,3 +43,15 @@ it("at an act's end a run meets the boss its map has shown from the first step, 
   }
   expect(bosses.map((b) => b.size > 1)).toEqual([true, true, true]);
 });
+
+// 5.14, the owner, 2026-12-06: "instead of going from a force battle to a force battle". The fight after a boss began with no map before it
+// (until 2026-12-20), and so did the one at the end of a road with one way on.
+it("she goes into every fight from the map, by a press of her own", () => {
+  for (const n of [1, 2, 3]) {
+    let last = "";
+    for (const s of run(n)) {
+      if (s.screen.screen === "encounter") expect(last, `run ${n}, act ${s.run.act}, ${s.screen.enc.caseId}`).toBe("board");
+      last = s.screen.screen;
+    }
+  }
+});

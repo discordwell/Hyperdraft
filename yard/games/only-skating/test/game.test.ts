@@ -80,6 +80,19 @@ it("Kick Out answers whoever hits her, in every fight, and the turn goes on with
   expect(fell).toBeGreaterThan(5);
 });
 
+// The same bug, 2026-12-22, with a line that is worth enough to fell him: he hits her, falls to her landing, and marked her all the same.
+it("whoever falls to the landing that answers his hit does nothing more of his move", () => {
+  const s = ["kickflip", "kick_out"].reduce((x, c) => played(x, c, c), plantHand(game, unhurt(spotFight("a2-gravy", {}, ["kickflip", "kick_out", ...STARTER])), ["kickflip", "kick_out"]));
+  const after = (hp: number) => {
+    const on = endTurn(game, edit(game, s, (es) => {
+      const him = es.enc.enemies.find((e) => e.enemy === "bought")!, other = es.enc.enemies.find((e) => e !== him)!;
+      es.enc.enemies = [Object.assign(him, { hp, block: 0, justIn: false }), Object.assign(other, { hp: 900 })];
+    }), "ride").state;
+    return [read(game, on).enc.enemies.some((e) => e.enemy === "bought"), lineIn(game, on).marked];
+  };
+  expect([after(900), after(1)]).toEqual([[true, true], [false, false]]);
+});
+
 it("grabbed, whistled and roped at once she may land the line she has, and with none there is an end she may take", () => {
   for (const key of KEYS) {
     const lined = tricksFor(spotFight(key), [[6, "spin"]]), foe = Number(ends(lined).find((e) => e.startsWith("land:"))!.slice(5));

@@ -32,3 +32,10 @@ it("whoever stands in a room as its fight opens is told with the health he has",
     expect(told, key).toEqual(standing(state).map((e) => [e.uid, e.hp]).sort(([a], [b]) => a! - b!));
   }
 });
+
+// Regression (2026-12-23): the Bailiff who comes in after the three of Act 3 had the 20 health a Bailiff has in Act 1, and they had 160.
+it("a Bailiff who steps in after others has the health they had", () => {
+  const s = edit(game, tricksFor(unhurt(spotFight("a3-early")), [[600, "spin"], [600, "spin"], [600, "grind"]]), (es) => void es.enc.enemies.splice(1)), [last] = standing(s);
+  const next = endTurn(game, s, `land:${last!.uid}`).state;
+  expect(standing(next).map((e) => [e.uid !== last!.uid, e.hp])).toEqual([[true, last!.hp]]);
+});

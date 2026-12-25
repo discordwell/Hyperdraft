@@ -52,4 +52,6 @@ it("a gift there takes health and is no debt, and is not held out to whom it wou
   expect([s.run.hp - after.run.hp, owed(after)]).toEqual([atOnce.hp, 0]);
   const with_ = (hp: number): number => gifts({ ...s, run: { ...s.run, hp } }).length;
   expect([with_(atOnce.hp), with_(atOnce.hp + 1)]).toEqual([0, 2]);
+  // Never health for health (2026-12-24): Regrowth would take hers there and raise nothing.
+  for (let n = 1; n <= 12; n++) expect(gifts(pump(n)), `run ${n}`).not.toContain("mech:debt:take:regrowth");
 });

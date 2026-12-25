@@ -53,6 +53,7 @@ The words are in docs/yard/BRIEF.md under the number, unless they stand here.
 
 - 5.99 "sometimes I will click on a card and I don't actually want to play it": `c/second-tap`, `c/shop`
 - 5.4 every control has its words under the pointer: `c/tips`
+- 5.14 "instead of going from a force battle to a force battle" (written so): she goes into every fight from the map, by a press: `map`
 - 5.27 the map shows the whole act, and who waits at its end: `c/map`
 - 5.39 the price of a gift comes later: `hub`. LN264, the line when a debt goes, to the letter: `story`
 - 5.39, LN612 two gifts an act, eight a run; LN621 with eight she can redeem Velvet at 1 health; LN613, LN614 the last fight in three parts: `hub`,
@@ -79,6 +80,7 @@ The words are in docs/yard/BRIEF.md under the number, unless they stand here.
 - 5.62 LN661 the starter has a trick of each kind: `pool`; LN663, LN665, LN666 what a second and a third of a kind bring: `line`
 - 5.87 and 5.145 undo, far more generous: `c/undo`, `c/way-back`, `c/way-list`
 - 5.99 "a divine golden hand reaches out and gives you a high five", with coin, for the longest line of the run: `hand`
+- 5.101 "Skip is already a meaningful choice in a normal deck builder": to pass a card pays nothing: `wiki-questions`
 - 5.111 "it feels good to break the game; I guess I'm just a little disappointed because I got it in like my first couple of fights": `run`
 - 5.116 "The 'Baliffs' do not need to fight on your side; having the blessings is sufficient.": `bailiff`
 - 5.116 "help figure out how to keep the fun but give it some challenge": `play-first`
@@ -155,6 +157,7 @@ would have met. After the colon stands the test that shows it; **class** means t
   `place-sign`
 - A Style that promised a circle ended after one round (12-24): `line`
 - Why the second Bailiff hits harder was said nowhere (12-23): `c/offer`
+- A foe felled by Kick Out as he hit her marked, whistled or roped her all the same (12-22): `game`
 - Somebody steps in out of nowhere, or a place's rule passes one by, or a boss's sign hangs over a Bailiff too (12-23, 12-24): `arrives`, `no-part`
 - Energy gone next turn for falling: two gone, then four, and nothing on either button (12-24): `c/over-him`
 - What one who waits will hit for, doubled each turn he waits: 58 and 35, two runs lost (12-24): `c/over-him`
@@ -238,6 +241,7 @@ would have met. After the colon stands the test that shows it; **class** means t
 
 - A debt's Bailiff: 54 to 72 on turn 1 (12-22), two or three hitting at once and doubling (12-23), 150 on turn 2 of a plain fight (12-23). Class:
   `bailiff`. Three soldiers of a plain fight for 90 on turn 1, with nothing owed (12-23), Act 4's weaker than Act 3's (12-23): the same
+- And the other way: the Bailiff who came in last had 20 health where the three before him had 160 (12-23): `arrives`
 - The last boss: 268 worn Block as two hits of 78, the Block let out as a first blow of 46 to 422 (12-23): `park`
 - The hardest blows of a room in one turn, the turn after an easy one (12-23): `bailiff`
 
@@ -245,7 +249,8 @@ would have met. After the colon stands the test that shows it; **class** means t
 
 - No Shop in all of Act 2 with 400 coin in hand; an act that ended in four Rests alike (12-22): `map`
 - The same fight twice in an act (12-13), the same three fights opening two runs one after the other (12-23): `map`, `c/next-run`
-- The pump room showed the same two in every run (12-22), and a debt there is a Bailiff of 600 in the last fight (12-24): `hub`
+- The pump room showed the same two in every run (12-22), and a debt there is a Bailiff of 600 in the last fight (12-24); a gift there
+  that would take her health for more health (12-24): `hub`
 - A part that "suits" every deck, so nine runs in ten were offered it (12-22): `run`
 - A part went on her board unasked (12-23); three rides for a prize that was one part, take it or leave it (12-24). Class: `gifts`
 - A win that keeps a whole bar for the next fight won most of Act 1 on turn 1 (12-24, 12-25). Class: `staying`
@@ -313,6 +318,9 @@ Each goes in by the door a player uses. A new find goes into one of these as a r
   and the tail out past its right one its lines named both (12-25). `c/over` has the four kinds it does not ask
 
 Each test of the page that was written or rewritten for this was seen red with a fault planted in the game (43 plants, 12-25).
+Somebody who had cleaned nothing then planted 37 more, each a fault that was once in the game or could be, one at a time under the whole suite: 31 were
+seen. Of the six that were not, one cannot come any more, four have a test again (`game`, `arrives`, `hub`, `map`), and the last is a phone's map
+that opens with the ways on out of its box: where things lie is the page-run's to ask.
 
 ## Files that show nothing of the above
 
