@@ -84,7 +84,7 @@ export default defineGame<Clankers>({
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap',
   drifts: 'swings', // on its chain
-  opening: 1, // what comes down first says itself how long (`data-arriving`, Begin.tsx)
+  opening: 1, // what comes down first says itself how long (`data-begins`, Begin.tsx)
   Board,
   Face,
   Picture: DoorHall,
