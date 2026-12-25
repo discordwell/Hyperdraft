@@ -19,7 +19,7 @@ import { KNOWN } from "./road.ts";
 type Part = Pick<CardInDeck, "id" | "way"> & { readonly uid?: string };
 
 /** In ordinary parts of a first reward: how rare it is, and its grip beside a Palm's, for each place it takes. Grown further it is worth one more. */
-const RARE: Readonly<Record<string, number>> = { starter: 0.35, common: 1, uncommon: 1.4, rare: 1.9, burden: -1 };
+const RARE: Readonly<Record<string, number>> = { starter: 0.6, common: 1, uncommon: 1.4, rare: 1.9, burden: -1 };
 function looksOf(id: string, way: Way | null): number {
   const c = book.cards[id];
   if (c === undefined) return 0;
