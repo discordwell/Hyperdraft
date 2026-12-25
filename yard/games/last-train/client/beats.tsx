@@ -293,7 +293,7 @@ const LAPS_MS = { struck: 200, strikes: 120, gained: 140, carriage: 80, heavy: 1
 const under = (ms: number): Beat => ({ beat: "under", ms });
 
 /** An answer's first number, and what comes after an answer or before one, ms at Normal: a chain of them reads from carriage to carriage, and one of them hardly waits for another. */
-const ANSWERS_MS = { shows: 60, next: 40 } as const;
+const ANSWERS_MS = { shows: 80, next: 60 } as const;
 
 /**
  * A carriage answers something: it is at work from now on, and what it does leaves from it. It is no turn of its own, so the
