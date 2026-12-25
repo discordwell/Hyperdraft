@@ -5,7 +5,7 @@
 // last.
 
 import { createElement } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { waysThrough } from "../gfx/page-reads.ts";
 import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
@@ -14,7 +14,7 @@ import { noEntries, type Entries } from "../../wiki/src/entries.ts";
 import type { ActionKey } from "../src/engine.ts";
 import type { MapFacts } from "../src/page.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
-import { PLOT_LINE, RunMap, mapGeometry } from "../src/ui/RunMap.tsx";
+import { PLOT_LINE, RunMap, mapGeometry, useCourse } from "../src/ui/RunMap.tsx";
 import { entryPages, forgetPages, stopPage } from "../src/wiki/pages.ts";
 import { newRun } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -89,6 +89,21 @@ describe("the map of branching paths", () => {
       await page.away();
     }
     expect(lit).toBeGreaterThan(20);
+  });
+
+  // BRIEF 5.178 (the owner, 2026-12-25): "marking a house clicks it".
+  it("marks a stop one could go to now at a right click and goes nowhere, takes the mark off at a second, and still goes at a click", async () => {
+    const { store, keys: [key] } = opened(), sent = vi.spyOn(store, "send");
+    let marked: readonly string[] = [];
+    const Page = () => ((marked = useCourse(MAP)[0]), createElement(RunMap, { map: MAP, open: { a: key! }, w: 800, h: 600 }));
+    const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page)));
+    for (const then of [["a"], []]) {
+      await page.rightClick("data-stop", "a");
+      expect([marked, sent.mock.calls]).toEqual([then, []]);
+    }
+    await page.point("data-stop", "a");
+    await page.click();
+    expect([marked, sent.mock.calls]).toEqual([[], [[{ kind: "act", key }]]]);
   });
 
   // Regression (last-train, 2026-12-22): "Find" and "Pick-up" in the key said nothing to a player who pointed at them.

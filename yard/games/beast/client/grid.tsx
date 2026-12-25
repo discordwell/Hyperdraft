@@ -44,7 +44,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
-import { useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { marking, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { type WaysBy, usePointedStop, waysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { struck } from "../../../packages/shell/src/ui/struck-out.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -641,7 +641,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // An open Hard room says what walking past it does (behind.ts `WALK_PAST`), and an open room that walks past another
   // says so before it is taken (B5.24-harder-shown: what a way costs is drawn on the choice).
   const leaves = (props.past ?? 0) > 0 ? walksPastLine(props.past!, props.pastWord ?? "Hard fight", props.leaves === true) : props.leaves === true ? WALK_PAST : "";
-  const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : props.state === "open" && props.actionKey !== undefined ? leaves : props.state === "shut" && s.been === undefined ? OUT_OF_REACH : "";
+  const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : props.state === "open" && props.actionKey !== undefined ? [leaves, props.planned ? "It's on your course." : ""].filter((x) => x !== "").join(" ") : props.state === "shut" && s.been === undefined ? OUT_OF_REACH : "";
   // Who waits in a Hard room, and nothing about how it is won (hard-rooms.ts).
   const who = props.who ?? null;
   const line = roomLine(s, plot, props.choosing === true, who !== null && who === s.name);
@@ -654,7 +654,9 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // (the stop's tap goes there; beast-wiki verify r2, 2026-12-20).
   const own = useStopPage(who === null ? s : { ...s, name: who }, word), thing = props.page ?? own;
   const about = [who ?? props.boss ?? "", paysTrophy(s) ? "pays a trophy" : ""].filter((x) => x !== "").join(", ");
-  const tip = useSaid(props.says ?? { title: about === "" ? word : `${word}: ${about}`, line });
+  // An open room is gone into by a click, so a right click plots the course through it (the owner, 2026-12-25).
+  const marks = marking(props.planned, props.actionKey === undefined ? null : () => props.plot(s.id), { mark: "Right-click to plot your course through it.", off: "Right-click to take it off your course.", marks: "Plot your course through it", takes: "Take it off your course" });
+  const tip = marks.on(useSaid({ ...(props.says ?? { title: about === "" ? word : `${word}: ${about}`, line }), ...marks.words }));
   const read = useRead();
   const b = props.room.box, u = props.unit;
   const edge = Math.round((props.state === "open" ? 3 : 2) * u);
