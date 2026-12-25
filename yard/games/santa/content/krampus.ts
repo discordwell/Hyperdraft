@@ -176,7 +176,7 @@ function begins(es: EncSim, foe: EnemyState, fresh: boolean): void {
   if (fresh) for (const x of [last, also]) if (x?.way === "list") put(es, { ...x, paid: 0 }); else if (x?.way === "chain") put(es, { ...x, links: links(resets - 1)[0] });
 }
 /** What each clock reset adds to every later hit of his, so that waiting him out costs something (foes.ts). */
-const angerOf = (es: EncSim, foe: EnemyState): number => (enemyDef(es.game.content, foe.enemy).mech?.["limit"] as { readonly harder?: number } | undefined)?.harder ?? 0;
+const angerOf = (es: EncSim, foe: EnemyState): number => (enemyDef(es.game.content, foe.enemy).mech?.["limit"] as { readonly harder?: readonly [regular: number, hard: number] } | undefined)?.harder?.[es.run.difficulty === "hard" ? 1 : 0] ?? 0;
 const PUTS_DOWN: Readonly<Record<Last["way"], string>> = { list: "tears up the list, so nothing costs double", basket: "drops the basket, and you get back everything in it", chain: "drops the chain, and its links are gone" };
 const THINGS: Readonly<Record<Last["way"], string>> = { list: "his list", basket: "his basket", chain: "his chain" };
 const clock = (es: EncSim): FoeTrait => {
