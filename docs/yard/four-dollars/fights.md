@@ -310,7 +310,7 @@ St. Brendan's, Ward C, two in the morning · plate `case/a_clean_pair_of_hands`,
 
 *Two men with flowers have come to finish a patient, and they need the ward asleep.*
 
-- **Says:** "Every card you play puts 1 on Wake the ward." Pointed at: "Play more in a turn than there are of them, and they stand still." Beside End Turn it counts down: "2 more cards, and they stop".
+- **Says:** "Play more cards in a turn than there are of them, and they stand still." The sign at its head counts these down: "2 more cards, and they stop". Pointed at: "Every card you play puts 1 on Wake the ward." too.
 - **Who:** two visitors, 24 each, and a third on T3. On a noisy turn each stands still with 6 Block; on a quiet one, 7 each and 1 Grit.
 - **Asks:** *Wake the ward*, lips or boot 14, and every card played is 1 on it, whatever it is and wherever his symbols are marked to go first. Optional *What Frankie saw*, lens or book 3: a hot tip.
 - **Pays:** 14 to 20 gold and a card.
