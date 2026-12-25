@@ -22,7 +22,7 @@ const names = (cs: readonly Card[]) => cs.map((c) => c.name);
 
 async function open(page: Page, spec: unknown): Promise<string[]> {
   const errors = watchErrors(page);
-  await page.goto("index.html?hooks=1");
+  await page.goto(`index.html?hooks=1${process.env["YARD_FLAT"] === "1" ? "&nowebgl=1" : ""}`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await hooks(page, (y) => y.ready());
@@ -246,6 +246,27 @@ test("a tap right after a drag picks its card, by mouse and by touch, and so doe
   await expect(tp.locator("[data-scry-card][data-picked=true]")).toHaveCount(1);
   expect(touchErrors).toEqual([]);
   await ctx.close();
+});
+
+test("a card just turned up takes a press while it is still face down", async ({ page }) => {
+  // Regression (2026-12-25, an act played by a finger): what took the press had no width until the face was up, so the
+  // first tap on a card still turning was lost, and the next one did something else than he meant.
+  const errors = await open(page, { example: "client-scry-owner", at: 1 });
+  await page.locator("[data-region=scry-panel] button", { hasText: "DONE" }).click();
+  await waitIdle(page);
+  await hooks(page, (y) => y.setSpeed("normal"));
+  const held = page.waitForFunction(() => {
+    const turning = document.getAnimations().filter((a) => (a as CSSAnimation).animationName?.startsWith("enc-scry"));
+    for (const a of turning) [a.currentTime, a.playbackRate] = [0, 0];
+    return turning.length > 0;
+  });
+  await dragPlay(page, (await observation(page)).screen.hand.find((h) => h.name === "Eyes Open")!.uid, null);
+  await held;
+  const last = page.locator("[data-scry-card]").last();
+  const at = await centre(last);
+  await page.mouse.click(at.x, at.y);
+  await expect(last).toHaveAttribute("data-picked", "true");
+  expect(errors).toEqual([]);
 });
 
 /** Problems with the open tooltip: none open, or something drawn over it at its middle or near its corners. */
