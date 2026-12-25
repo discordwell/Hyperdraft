@@ -15,3 +15,4 @@ player stumbles over it. One line each, the most-met first.
   Most are being painted anew one by one.
 - Without 3D the last pages are weak (she stands small, a fist over her face).
 - The wiki's planner for a run does not know that the first card offer shows only what the first fight has shown.
+- On a phone the sentence told once beside RIDE ON lies over the last card of the hand till the first press.
