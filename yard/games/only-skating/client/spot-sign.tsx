@@ -23,6 +23,7 @@ import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotFigure, SpotMark, SpotPay, SpotTag, SpotTrickView } from "../mechanics/types.ts";
 import { farOf, onPlay } from "./spot-play.ts";
 import { Or } from "./asks.tsx";
+import { tollsMean } from "./tolls.tsx";
 import { fellBetween } from "../../../packages/shell/src/ui/kept-press.ts";
 import { CardPicture, type SmallCard } from "./card-plus.tsx";
 import { Plaster, Price, Strip } from "./cost.tsx";
@@ -386,7 +387,7 @@ const OWN_WORDS = "[data-tag], [data-favours]";
 const placeAsked = (): boolean => ((el) => el?.closest(`[${SAYS_PLACE}]`) != null && el.closest(OWN_WORDS) === null)(tips.get()?.el);
 
 /** What else lies over a fight than a drawer or the wiki. */
-const OVER_THE_FIGHT = `[data-region="crowd"], [data-region="lesson"], [role="dialog"]`;
+const OVER_THE_FIGHT = `[data-region="crowd"], [data-region="tolls"], [data-region="lesson"], [role="dialog"]`;
 /** A press that is none of the fight's: on what lies over it, or on a sign or a pile that only opens such. */
 const besideIt = (at: Element | null): boolean => LIES_OVER.contains(at) || at?.closest?.(`${OVER_THE_FIGHT}, [data-opens-over]`) != null;
 /** Escape puts something away, the rest do nothing by themselves. */
@@ -451,7 +452,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const asked = useSyncExternalStore(tips.subscribe, placeAsked, placeAsked);
   const whole = useRef<HTMLSpanElement>(null);
   const shows = useFigure(trick, props.plays);
-  const means = says === null ? undefined : signMeans(says.sign, pays, row?.either === true);
+  const means = says === null ? undefined : line.tolls != null ? tollsMean(line.tolls) : signMeans(says.sign, pays, row?.either === true);
   const tip = useTip(
     says === null ? { title: props.place, line: over === null ? spotLine(spot) : `${trick!.says} ${over === "done" ? "You did it." : "It can't be done any more."}` } : { title: props.place, line: `${says.rule}${says.note === null ? "" : ` Now: ${says.note}.`}`, extra: means },
     // While the sentence stands a tap only folds it.

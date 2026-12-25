@@ -292,10 +292,10 @@ export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
  * come first; none while something else on the page waits for her and is lit. A disabled control that moves the turn on
  * says why on the screen, not only in its tooltip (L100).
  */
-export function offSign(line: (Pick<LineView, "marks"> & Partial<Pick<LineView, "crowd">>) | null, choosing = false): GlyphName | null {
+export function offSign(line: (Pick<LineView, "marks"> & Partial<Pick<LineView, "crowd" | "tolls">>) | null, choosing = false): GlyphName | null {
   if (choosing || asksFirst(line)) return null;
   return line?.marks.whistled === true ? "whistled" : "land";
 }
 
-/** Whether somebody waits for her answer before anything else is done (the last fight's crowd). */
-export const asksFirst = (line: Partial<Pick<LineView, "crowd">> | null): boolean => (line?.crowd?.asks ?? null) !== null;
+/** Whether somebody waits for her answer before anything else is done (the last fight's crowd, and the Receiver on Hard). */
+export const asksFirst = (line: Partial<Pick<LineView, "crowd" | "tolls">> | null): boolean => (line?.crowd?.asks ?? line?.tolls?.asks ?? null) !== null;

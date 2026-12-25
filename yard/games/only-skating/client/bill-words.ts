@@ -6,6 +6,7 @@
 
 import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import { numberWord } from "../mechanics/line/say.ts";
+import { wantsWords } from "../mechanics/line/tolls.ts";
 import type { SpotMark } from "../mechanics/types.ts";
 import type { BillPart } from "./bill.ts";
 import { comesTo, metByBlock, spared, stands } from "./bill.ts";
@@ -33,6 +34,7 @@ export function partLine(p: BillPart): string {
     case "bares": return `You lose ${n} Block first.`;
     case "line": return `Their hits take ${n} ${n === 1 ? "point" : "points"} off your line, not off you.`;
     case "learns": return `${p.name ?? "This"} has ${n} more points for good.`;
+    case "wants": return wantsWords({ n, fatal: p.fatal === true });
   }
 }
 

@@ -1,6 +1,7 @@
 // The last boss's parts (mechanics/line/park.ts "its parts", spots4.ts, content/park-level.ts): it stands up again each
-// time a landing puts it down, out of reach until her next turn, keeps the cards of that landing for a turn and hits her
-// with them and with her hand. Fought on the pack's game, by what the page reads and what the fight then does.
+// time a landing puts it down, out of reach until her next turn, keeps the cards of that landing for a turn, and hits her
+// with them and with her hand, or on Hard asks for one of four things (tolls.ts). Fought on the pack's game, by what the page
+// reads and what the fight then does.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -12,10 +13,10 @@ import { blowOf } from "../mechanics/line/grows.ts";
 import { weigh } from "../mechanics/line/park.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import type { Kind } from "../mechanics/types.ts";
-import { edit, endTurn, fightOf, lineIn, read } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, flat, lineIn, read } from "./helpers/fight.ts";
 import { tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 
-const HARD = PARK_LEVEL.hard;
+const HARD = PARK_LEVEL.hard, REGULAR = PARK_LEVEL.regular;
 const DECK = Array.from({ length: 30 }, () => "ollie");
 type Tricks = readonly (readonly [points: number, kind: Kind])[];
 /** `n` tricks that put down whatever stands. */
@@ -27,11 +28,16 @@ function out(opts: { readonly difficulty?: "regular" | "hard"; readonly deck?: r
     es.enc.enemies.splice(1);
     es.enc.enemies[0]!.hp = 1;
   });
-  return endTurn(game, lands(tricksFor(s, [[5, "flip"]])), "ride").state;
+  return given(endTurn(game, lands(tricksFor(s, [[5, "flip"]])), "ride").state);
 }
+/** What it asks for given, the first thing it hasn't had each time; a fight that asks nothing stays as it is. */
+const given = (s: GameState): GameState => ((asks) => (asks === null ? s : given(act(game, s, asks[0]!.key).state)))(asked(s));
+const asked = (s: GameState) => (s.screen.screen !== "encounter" ? null : (viewOf(s).tolls?.asks ?? null));
 const boss = (s: GameState) => read(game, s).enc.enemies.find((e) => e.enemy === foe("receiver"));
 const uid = (s: GameState): number => read(game, s).enc.enemies[0]!.uid as number;
-const lands = (s: GameState): GameState => endTurn(game, s, `land:${uid(s)}`).state;
+const lands = (s: GameState): GameState => given(put(s));
+/** The same, and what it asks for not given yet. */
+const put = (s: GameState): GameState => endTurn(game, s, `land:${uid(s)}`).state;
 const held = (s: GameState): number[] => lineIn(game, s).seized.map((x) => x.uid);
 const landOf = (s: GameState) => viewOf(s).lands.find((l) => l.foe === uid(s));
 const goes = (s: GameState): boolean => legalActions(game, s).some((l) => l.key === `endTurn:land:${uid(s)}`);
@@ -52,10 +58,10 @@ describe("the last boss's parts", () => {
   });
 
   it("makes its move in the turn it was put down, and that much harder than the last one", () => {
-    const s = out();
+    const s = out({ difficulty: "regular" });
     const shown = (observe(game, s).screen as unknown as { enemies: { intent: { parts: { part: string; perHit: number; times: number }[] } }[] }).enemies[0]!.intent.parts.find((p) => p.part === "hit")!;
     const next = lands(tricksFor(s, huge(1)));
-    expect(s.run.hp - next.run.hp).toBeGreaterThanOrEqual(shown.perHit * (shown.times ?? 1) + HARD.card);
+    expect(s.run.hp - next.run.hp).toBeGreaterThanOrEqual(shown.perHit * (shown.times ?? 1) + REGULAR.card);
   });
 
   it("is out of a landing's reach from the moment it stands up until her next turn", () => {
@@ -83,8 +89,8 @@ describe("the last boss's parts", () => {
     expect(held(lands(tricksFor(s, [[5, "flip"]])))).toEqual([]);
   });
 
-  it("hits her for each card it keeps and each in her hand, through any Block, as the button said; a landing that leaves it standing costs nothing", () => {
-    const s = edit(game, out(), (es) => {
+  it("on Regular hits her for each card it keeps and each in her hand, through any Block, as the button said; a landing that leaves it standing costs nothing", () => {
+    const s = edit(game, out({ difficulty: "regular" }), (es) => {
       es.enc.player.block = 5000;
       es.enc.enemies[0]!.block = 0;
     });
@@ -92,8 +98,8 @@ describe("the last boss's parts", () => {
     for (const [n, held] of [[1, 0], [3, 0], [1, 4], [9, 2]] as const) {
       const lined = holding(tricksFor(s, huge(n)), held);
       const cost = landOf(lined)!;
-      expect(JSON.stringify(cost), String(n)).toContain(`for ${(n + held) * HARD.card}.`);
-      expect(s.run.hp - lands(lined).run.hp, `${n} landed, ${held} held`).toBe((n + held) * HARD.card);
+      expect(JSON.stringify(cost), String(n)).toContain(`for ${(n + held) * REGULAR.card}.`);
+      expect(s.run.hp - lands(lined).run.hp, `${n} landed, ${held} held`).toBe((n + held) * REGULAR.card);
     }
     const small = tricksFor(s, [[5, "flip"]]);
     expect(JSON.stringify(landOf(small))).not.toContain("hits you with");
@@ -116,14 +122,14 @@ describe("the last boss's parts", () => {
         const hit = (x: GameState): number => blowOf(read(game, x), boss(x)!)!.n * blowOf(read(game, x), boss(x)!)!.times;
         const view = observe(game, s).screen;
         const says = view.view === "encounter" ? view.enemies.find((e) => e.uid === boss(s)!.uid)!.traits!.find((t) => t.id === "turns_top")!.says : "";
-        const top = Number(/^You lose no more than (\d+) health to it this turn\.$/.exec(says)![1]);
+        const top = Number(/no more than (\d+) health/.exec(says)![1]);
         tops.push(top);
         expect(hit(worn(5000)), `${difficulty}, turn ${turn}`).toBeLessThanOrEqual(top);
         // Two hits of a move share the top, so one health of it can be left over.
         expect(hit(worn(5000)), `${difficulty}, turn ${turn}`).toBeGreaterThan(top - 2);
         expect(hit(worn(0)), `${difficulty}, turn ${turn}`).toBeLessThanOrEqual(top);
         // From the turn they have had enough of her on, whoever stands closes in on a landing too.
-        if (read(game, s).enc.turn < LINE_TUNING.closing.enough) for (const n of [1, 12]) expect(999 - lands(tricksFor(worn(5000), huge(n))).run.hp, `${difficulty}, a landing of ${n} on turn ${turn}`).toBeLessThanOrEqual(top);
+        if (read(game, s).enc.turn < LINE_TUNING.closing.enough) for (const n of [1, 12]) expect(999 - put(tricksFor(worn(5000), huge(n))).run.hp, `${difficulty}, a landing of ${n} on turn ${turn}`).toBeLessThanOrEqual(top);
         s = endTurn(game, unhurt(s), "ride").state;
       }
       // `out` is its second turn out.
@@ -210,5 +216,73 @@ describe("the last boss's parts", () => {
     expect(up).toEqual([{ uid: uid(s), with: HARD.parts[1], times: HARD.parts.length - 1 }]);
     const last = edit(game, s, (es) => void (lineIn(game, es.state).downs = HARD.parts.length - 1));
     expect(viewOf(last).management.getsUp).toEqual([]);
+  });
+});
+
+// 2026-12-25: on Hard it takes one of four things each time it has got up. What she is told before is what then happens.
+describe("what the last boss takes for getting up, on Hard", () => {
+  const keys = (s: GameState): string[] => legalActions(game, s).map((l) => l.key as string);
+  const cards = (n: number) => (s: GameState): GameState => tricksFor(s, huge(n));
+
+  it("asks as her next turn starts, out of Velvet too, and nothing else goes on until she has given it something", () => {
+    const velvet = edit(game, unhurt(fightOf(game, fight(PARK), DECK, { act: 4, difficulty: "hard" })), (es) => {
+      es.enc.enemies.splice(1);
+      es.enc.enemies[0]!.hp = 1;
+    });
+    for (const s of [put(tricksFor(velvet, [[5, "flip"]])), put(cards(3)(out()))]) {
+      expect(boss(s)!.hp).toBeGreaterThan(0);
+      expect(asked(s)!.length).toBeGreaterThan(1);
+      expect(keys(s).sort()).toEqual(asked(s)!.map((t) => t.key).sort());
+      expect(viewOf(s).ride.words).toContain("Give it that first.");
+    }
+    expect(asked(endTurn(game, tricksFor(out(), [[5, "flip"]]), `land:${uid(out())}`).state), "one that leaves it on its feet").toBeNull();
+  });
+
+  it("takes what the slip says, past any Block, each only once, and is given as many as it gets up", () => {
+    let s = edit(game, unhurt(fightOf(game, fight(PARK), DECK, { act: 4, difficulty: "hard" })), (es) => {
+      es.enc.enemies.splice(1);
+      es.enc.enemies[0]!.hp = 1;
+    });
+    const had: string[] = [];
+    for (let turn = 0; s.screen.screen === "encounter" && turn < 9; turn++) {
+      s = put(cards(4)(s));
+      if (s.screen.screen !== "encounter") break;
+      s = edit(game, s, (es) => {
+        es.run.hp = 90;
+        es.enc.player.block = 500;
+      });
+      const all = asked(s)!, tolls = all.map((t) => t.toll);
+      expect(tolls.filter((t) => had.includes(t))).toEqual([]);
+      for (const t of all) expect(90 - act(game, s, t.key).state.run.hp, t.says).toBe(t.n);
+      had.push(tolls.at(-1)!);
+      s = act(game, s, all.at(-1)!.key).state;
+      expect(asked(s)).toBeNull();
+    }
+    expect([s.screen.screen, had.length]).toEqual(["over", HARD.parts.length]);
+  });
+
+  it("makes no move in the turn she has given it its hit, and its move after any other", () => {
+    const s = edit(game, put(cards(3)(out())), (es) => void (es.enc.player.block = 0));
+    for (const t of asked(s)!) {
+      const paid = act(game, s, t.key).state;
+      expect(flat(endTurn(game, paid, "ride").events as never).some((e) => e.e === "hit" && e.target.unit === "player" && e.amount > 0), t.toll).toBe(t.toll !== "hit");
+    }
+  });
+
+  it("says on LAND the least it will ask, and whether that is all she would have", () => {
+    const s = edit(game, cards(2)(out()), (es) => void (es.enc.player.block = 0));
+    for (const hp of [999, 40, 12]) {
+      const at = edit(game, s, (es) => void (es.run.hp = hp)), wants = landOf(at)!.wants!, after = put(at);
+      if (after.screen.screen !== "encounter") continue;
+      const all = asked(after)!;
+      expect(wants, `${hp}`).toEqual(((least) => ({ n: least.n, fatal: least.fatal }))(all.reduce((a, b) => (b.n < a.n ? b : a))));
+      expect(landOf(at)!.words).toContain(`${wants.n} health at the least`);
+    }
+    expect(landOf(tricksFor(out(), [[5, "flip"]]))!.wants).toBeUndefined();
+  });
+
+  it("is never asked on Regular", () => {
+    const s = put(tricksFor(out({ difficulty: "regular" }), huge(3)));
+    expect([asked(s), viewOf(s).tolls]).toEqual([null, null]);
   });
 });

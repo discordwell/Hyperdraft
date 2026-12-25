@@ -19,7 +19,7 @@ import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadT
 import { barCounted, blessingSize, mostOn } from "./bar.ts";
 import { RIDE_FIRST, mustRide } from "./boards.ts";
 import { stampOf, stamps, takesLeft, wormsStart } from "./company.ts";
-import { ANSWER_FIRST, crowdAsks, crowdCount } from "./crowd.ts";
+import { crowdCount } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
 import { clausesOf, fire, lastTrick, listens, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
 import { breakAims } from "./foes.ts";
@@ -27,6 +27,7 @@ import { habitsAtTurnEnd } from "./habits.ts";
 import { giveHand, handFor, tricksIn } from "./hand.ts";
 import { deal, dealAll, dealThing, foursOf, heldPuts, landingOf, landingOnAll, landingShares, landingUntold } from "./landing.ts";
 import { landPrice, ridePrice, thingPrice } from "./observe.ts";
+import { answerFirst, risen } from "./tolls.ts";
 import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struck, throwsThem, velvetOf, weigh } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
@@ -82,11 +83,12 @@ export const onlyStayed = (s: LineState): boolean => holdsCard(s) && s.cards.eve
 /** Why such a line does not land yet: it takes a card that goes into the line, and many a card goes into none. */
 export const PLAY_FIRST = "Put another card in the line first.";
 /** Why the line does not land now, whoever she would land it on, or null. */
-export const landRefusal = (es: EncSim, s: LineState): string | null => (crowdAsks(es, s) ? ANSWER_FIRST : !holdsCard(s) ? "Your line is empty: there is nothing to land. Ride on to stay on." : mustRide(es, s) ? RIDE_FIRST : onlyStayed(s) ? PLAY_FIRST : null);
+export const landRefusal = (es: EncSim, s: LineState): string | null => answerFirst(es, s) ?? (!holdsCard(s) ? "Your line is empty: there is nothing to land. Ride on to stay on." : mustRide(es, s) ? RIDE_FIRST : onlyStayed(s) ? PLAY_FIRST : null);
 
-/** Why she may not ride now (the crowd waits for her call; whistled, with a card in the line), or null. With an empty line, or one that only stayed, she can always stay on. */
+/** Why she may not ride now (the crowd waits for her call, or the Receiver for what it wants; whistled, with a card in the line), or null. With an empty line, or one that only stayed, she can always stay on. */
 export function rideRefusal(es: EncSim, s: LineState): string | null {
-  if (crowdAsks(es, s)) return ANSWER_FIRST;
+  const first = answerFirst(es, s);
+  if (first !== null) return first;
   if (!holdsCard(s) || onlyStayed(s)) return null;
   if (s.whistled) return "You are Whistled: you cannot ride on this turn.";
   return null;
@@ -234,11 +236,11 @@ function readTyped(typed: string): string | null {
  * it counts the same), or where she may not ride, a landing on the sturdiest foe she may land on. The forecast, the
  * screen's intents and the harness's walks end turns on it, so it must be one `problem` takes (T5 r3, looker-first-timer
  * 4: a landing on the first foe read "it will not live to act" over a landing she had not chosen). While the crowd of the
- * last fight waits for her call no turn ends, and it is still the ride: what they show is what comes of doing nothing.
+ * last fight waits for her call, or the Receiver for what it wants, no turn ends, and it is still the ride: what they show is what comes of doing nothing.
  */
 function noneOf(es: EncSim): string {
   const s = lineOfFight(es);
-  if (s === null || crowdAsks(es, s) || rideRefusal(es, s) === null) return payloadText({ t: "ride" });
+  if (s === null || answerFirst(es, s) !== null || rideRefusal(es, s) === null) return payloadText({ t: "ride" });
   const sturdy = (uid: number): number => {
     const e = enemyByUid(es, uid as EnemyUid);
     return e === null ? -1 : e.hp + e.block;
@@ -397,7 +399,10 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
   if (before !== null && es.enc.outcome === null && s.landedOn.includes(before.uid as number)) {
     const after = enemyByUid(es, before.uid);
-    if (before.hp <= t.velvetFloor) bringReceiver(es, s, before.uid);
+    if (before.hp <= t.velvetFloor) {
+      bringReceiver(es, s, before.uid);
+      risen(es, s);
+    }
     else if (after !== null && after.hp <= t.velvetFloor) emitMech(es, LINE, LINE_EV.velvet, after.hp, undefined, { foe: before.uid });
   }
   // The spot's trick, if this was it, before what they were holding over her: it may be the end of the fight.

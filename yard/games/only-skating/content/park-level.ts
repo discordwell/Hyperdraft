@@ -21,6 +21,7 @@ export type ParkLevel = {
   readonly card: number;
   readonly grows: number;
   readonly turn: { readonly first: number; readonly more: number; readonly most: number };
+  readonly tolls?: { readonly flat: number; readonly trick: number; readonly share: number; readonly hit: number };
   readonly reach: number;
   readonly hooks: number;
   readonly fast: number;
@@ -29,5 +30,5 @@ export type ParkLevel = {
 
 export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel } = {
   regular: { velvet: 60, arm: 10, parts: [300, 400, 550, 750], card: 1, grows: 3, turn: { first: 26, more: 7, most: 45 }, reach: 11, hooks: 2, fast: 9, block: 25 },
-  hard: { velvet: 60, arm: 14, parts: [600, 900, 1300, 1900], card: 1, grows: 4, turn: { first: 35, more: 10, most: 60 }, reach: 14, hooks: 3, fast: 11, block: 40 },
+  hard: { velvet: 60, arm: 14, parts: [600, 900, 1300, 1900], card: 0, tolls: { flat: 10, trick: 2, share: 4, hit: 2 }, grows: 4, turn: { first: 35, more: 10, most: 60 }, reach: 14, hooks: 3, fast: 11, block: 40 },
 };
