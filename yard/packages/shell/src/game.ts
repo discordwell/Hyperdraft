@@ -1360,7 +1360,10 @@ export type Drawn = (size: Size) => string;
  * opened with `?nowebgl`, and draws the 2D stage in its place there and when it throws (stage/Stage.tsx): the screen
  * checks read that stage. `part`: what draws it, where that comes behind the title (cinema/later.tsx `laterTheatre`).
  */
-export type Theatre = ComponentType<StageProps> & { readonly part?: Later<unknown> };
+export type Theatre = ComponentType<StageProps> & { readonly part?: Later<unknown>; /** Makes ready what the fight that comes next opens with, while another page stands; null: none comes next. */ readonly ahead?: (next: NextScene | null) => Promise<void> };
+
+/** The scene a fight will open with, told to its stage beforehand (app/next-fight.ts). `spare`: resolves in a moment the page has to spare, for one short piece of work in each. */
+export type NextScene = { readonly scene: StageScene; readonly scale: number; readonly form: Form; readonly spare: () => Promise<void> };
 
 export type StageTable = {
   /** A stage of the game's own (`Theatre`); absent, the 2D stage draws. */
@@ -1652,6 +1655,8 @@ export type FaceReads = {
   readonly one?: true;
   readonly first?: number;
   readonly nameLeast?: number;
+  /** With `one`, for a player who has the text larger: the size of a name that its row is as high as. A larger name stands over the row, above and below, so it takes nothing from the picture. */
+  readonly row?: number | undefined;
 };
 
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
@@ -1681,11 +1686,13 @@ export type CardSlots = {
    * text. The shell makes the words larger by that where the picture gives them the room, but on a face whose one size the
    * game says (`FaceReads.one`): there it is for the game to say a larger one.
    */
-  readonly reads?: (face: CardFace, w: number, h: number, larger: number) => FaceReads | null;
+  readonly reads?: (face: CardFace, w: number, h: number, larger: number, at?: SlotAt) => FaceReads | null;
   /** The mark a card wears for a term of the game's, by the term's id: drawn in the term's own tip, so its word and its mark are known as one. Null for a term with none. */
   readonly term?: (id: string) => ReactNode;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
   readonly pinned?: (what: string, h: number, at?: SlotAt) => ReactNode;
+  /** How far a face's words stand clear of what `pinned` draws over it, in px beside its margin: at its left, its right and its foot; undefined where it lies over none of them. `reads`: what the face has its letters at. */
+  readonly clear?: (face: CardFace, w: number, h: number, at: SlotAt, reads: FaceReads | null) => readonly [left: number, right: number, foot?: number] | undefined;
   /** The strip across the face's foot, or null for a card with none, whose words and picture have its height; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
   readonly band?: (face: CardFace, small?: boolean, at?: SlotAt) => ReactNode;
   /**

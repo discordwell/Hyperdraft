@@ -17,7 +17,7 @@ import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
 import { BarOff } from "./black-bar.tsx";
 import { ZONE, dueOf, handUp, lostBy, worksOf, thingFigure } from "./shape.tsx";
-import type { Asked, CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
+import type { Asked, CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works, ByName } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { rod } from "./skin/cage.ts";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
@@ -26,12 +26,14 @@ import { HeldSlip, filledBy } from "./slip.tsx";
 import { tipOf } from "./who.ts";
 
 /** A thing on the stage: its line's numbers, what the card held would make of it, its figure's box and the foot of its intent; `dial`, the setting a machine stands on, null with its move lost (`dialOf`). */
-export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number }; readonly dial?: string | null | undefined; /** Its move hits him as he ends the turn. */ readonly strikes?: boolean; /** Its kind flies in behind whoever runs in (`Foe.follows`), wherever nothing keeps it. */ readonly follows?: boolean };
+export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number }; readonly dial?: string | null | undefined; /** It stands in the cage by now, as the turn's end is told: what said that it would go in is done. */ readonly in?: boolean; /** Its move hits him as he ends the turn. */ readonly strikes?: boolean; /** Its kind flies in behind whoever runs in (`Foe.follows`), wherever nothing keeps it. */ readonly follows?: boolean };
 export type SignsProps = {
   readonly things: readonly Signed[];
   readonly cage: Rect;
   readonly stage: Rect;
   readonly preview: PlayPreview | null;
+  /** Whoever steps back into the cage with the card held, each where it stands in its cell (`WhoGoes`). */
+  readonly back?: readonly Rect[];
   /** What the card held does whichever thing it goes to (`sureOf`). */
   readonly sure: readonly FoeSign[];
   /** What it would do with each, over none of them yet (`fatesOf`); null over one, and with none picked up. */
@@ -53,6 +55,8 @@ export type SignsProps = {
   readonly block: { readonly now: number; readonly end: number };
   /** The Fright a Sound Man's noise gives each thing as the turn ends (`CageTurn.typed`), the card held played or not. */
   readonly typed: Readonly<Record<string, number>>;
+  /** What Monster in the Vents gives each thing as the turn ends (`aloneNow`). */
+  readonly alone: Readonly<Record<string, number>>;
   /** A card of his by uid, small, for the net that holds it; `w` wide with its picture, for a machine's booth; `out`: as it has come out of that. */
   readonly small: (card: number, booth?: { readonly w: number; readonly out?: true }) => Small | null;
   /** What came out of a machine as the turn ends (`CageTold.made`), and the discard pile it goes to; `still` with motion off. */
@@ -109,7 +113,7 @@ function HandUp(props: { readonly w: number; readonly faint: boolean }) {
 }
 
 /** A sign with its words on its hover. */
-function Said(props: { readonly tip: TipWords; readonly at: Rect; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode; readonly style?: CSSProperties }) {
+export function Said(props: { readonly tip: TipWords; readonly at: Rect; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const tip = useTip(props.tip);
   return (
     <span {...tip} {...props.attrs} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={place(props.at, { zIndex: "var(--z-live)", ...props.style })}>
@@ -119,13 +123,13 @@ function Said(props: { readonly tip: TipWords; readonly at: Rect; readonly attrs
 }
 
 /** A paper tag over a thing. */
-function Tag(props: { readonly faint: boolean; readonly u: number; readonly children: ReactNode }) {
+export function Tag(props: { readonly faint: boolean; readonly u: number; readonly children: ReactNode }) {
   const { u } = props;
   return <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: "0.25em", height: 30 * u, padding: `0 ${10 * u}px`, borderRadius: 4, background: "var(--chip)", color: "var(--on-chip)", border: props.faint ? `2px dashed ${PALETTE.pink}` : `2px solid ${INK}`, fontSize: 18 * u, lineHeight: 1, whiteSpace: "nowrap", transform: "rotate(-2deg)" }}>{props.children}</span>;
 }
 
 /** Where a paper tag stands over a thing: over its next move, or beside that where the thing is so tall that the tag would lie on the lines said over the stage. */
-function tagAt(t: Signed, stage: Rect, u: number): Rect {
+export function tagAt(t: Signed, stage: Rect, u: number): Rect {
   const over = { x: t.head.x - 74 * u, y: t.head.y - 78 * u, w: 148 * u, h: 34 * u };
   return over.y >= stage.y + 50 * u ? over : { ...over, x: Math.min(t.head.x + 34 * u, stage.x + stage.w - over.w - 4 * u), y: t.head.y - 32 * u };
 }
@@ -144,7 +148,7 @@ const pointAt = (at: Point, a: number, u: number): string => {
  * `swaps`: the one in the cage that gets out for it, so the way ends at it and points both ways (Switcheroo, as asked, 2026-12-24):
  * at its side, since its tag hangs over it. With nobody between the two (`over` is null) it goes from side to side.
  */
-function Goes(props: { readonly from: readonly Rect[]; readonly over: number | null; readonly cage: Rect; readonly swaps: Rect | null; readonly stage: Rect; readonly u: number }) {
+function Goes(props: { readonly from: readonly Rect[]; readonly over: number | null; readonly cage: Rect; readonly swaps: Rect | null; readonly stage: Rect; readonly u: number; readonly only?: WayPart }) {
   const { cage, stage, swaps, u } = props;
   const end = swaps === null ? { x: cage.x + cage.w * 0.82, y: cage.y + cage.h * 0.3 } : { x: swaps.x + swaps.w + 6 * u, y: swaps.y + swaps.h * 0.5 };
   if (props.over === null) {
@@ -177,19 +181,22 @@ function Goes(props: { readonly from: readonly Rect[]; readonly over: number | n
   });
   const d = `M${far.x} ${far.y}C${far.x - wide * 0.18} ${high} ${end.x + wide * 0.3} ${high} ${end.x} ${end.y}`;
   const points = [pointAt(end, Math.atan2(end.y - high, -wide * 0.3), u), ...(swaps === null ? [] : [pointAt(far, Math.atan2(far.y - high, wide * 0.18), u)])].join("");
-  return <Way attrs={{ "data-goes": String(props.from.length), ...(swaps === null ? {} : { "data-swaps": "" }) }} line={[d, ...joins].join("")} points={points} stage={stage} u={u} />;
+  return <Way attrs={{ [props.only === "line" ? "data-goes-under" : "data-goes"]: String(props.from.length), ...(swaps === null ? {} : { "data-swaps": "" }) }} line={[d, ...joins].join("")} points={points} stage={stage} u={u} only={props.only} />;
 }
 
+/** The part of a way that is drawn, where the two lie in layers of their own. */
+type WayPart = "line" | "points" | undefined;
+
 /** A way over the room as it is drawn while a card is held: dashes, whole at its points. */
-function Way(props: { readonly attrs: Readonly<Record<string, string>>; readonly line: string; readonly points: string; readonly stage: Rect; readonly u: number }) {
-  const { stage, u } = props;
+function Way(props: { readonly attrs: Readonly<Record<string, string>>; readonly line: string; readonly points: string; readonly stage: Rect; readonly u: number; readonly only?: WayPart }) {
+  const { stage, u, only } = props;
   return (
-    <svg {...props.attrs} data-preview="" aria-hidden="true" style={place(stage, { pointerEvents: "none", overflow: "visible", zIndex: 2 })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
+    <svg {...props.attrs} data-preview="" aria-hidden="true" style={place(stage, { pointerEvents: "none", overflow: "visible", zIndex: only === "line" ? 1 : 2 })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         {([[INK, 8], [PALETTE.pink, 5], [PALETTE.chalkLight, 1.4]] as const).map(([ink, w]) => (
           <g key={ink} stroke={ink} strokeWidth={w * u}>
-            <path d={props.line} strokeDasharray={`${14 * u} ${11 * u}`} />
-            <path d={props.points} />
+            {only !== "points" && <path d={props.line} strokeDasharray={`${14 * u} ${11 * u}`} />}
+            {only !== "line" && <path d={props.points} />}
           </g>
         ))}
       </g>
@@ -212,19 +219,33 @@ export function WayHome(props: { readonly cage: Rect; readonly card: Rect; reado
 const overHeads = (things: readonly Signed[], x: number, u: number): number => Math.min(...things.filter((t) => t.box.x <= x).map((t) => Math.min(t.box.y, t.head.y - 40 * u)));
 
 /**
+ * The way back into the open cage of whoever steps back into it with the card held (`back`: each where it stands in its cell),
+ * drawn under the cells, so that it goes behind what they pay and never over it (Group Photo, 2026-12-24); its point is over
+ * the open cage like every other (`WhoGoes`).
+ */
+export function StepsBack(props: { readonly things: readonly Signed[]; readonly back: readonly Rect[]; readonly cage: Rect; readonly stage: Rect; readonly u: number; readonly only?: "points" }) {
+  const { back, u } = props;
+  if (back.length === 0) return null;
+  const over = Math.min(overHeads(props.things.filter((t) => !t.x.inCage), Math.max(...back.map((b) => b.x)), u), ...back.map((b) => b.y - 40 * u));
+  return <Goes from={back} over={over} cage={props.cage} swaps={null} stage={props.stage} u={u} only={props.only ?? "line"} />;
+}
+
+/**
  * Everyone who runs in with the card held, each with its own way there, so that a moth is seen to fly in behind the thing it is
  * aimed at before it is played (mechanics/cage/foes/moth.ts); and over one of its kind that stays, asleep or held back,
- * that it does. Only a play aimed for good says so, never the least of several.
+ * that it does. Only a play aimed for good says so, never the least of several, and never over one that moves out by it
+ * (regression, seen on a still 2026-12-24: STAYS hung where the house goes).
  */
-export function WhoGoes(props: { readonly things: readonly Signed[]; readonly preview: PlayPreview | null; /** Over no thing yet: those that stay wherever it goes (`fatesOf`). */ readonly stays: readonly number[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
-  const { things, preview: pv, cage, stage, u } = props;
+export function WhoGoes(props: { readonly things: readonly Signed[]; readonly preview: PlayPreview | null; /** Over no thing yet: those that stay wherever it goes (`fatesOf`). */ readonly stays: readonly number[]; /** Whoever steps back into the cage with it, each where it stands in its cell (`PlayPreview.returns`). */ readonly back?: readonly Rect[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+  const { things, preview: pv, back = [], cage, stage, u } = props;
   const inside = pv === null ? new Set<number>() : goesIn(pv);
   const loose = things.filter((t) => !t.x.inCage), goes = loose.filter((t) => inside.has(t.x.uid));
-  const stays = loose.filter((t) => (pv === null ? props.stays.includes(t.x.uid) : goes.length > 0 && t.follows === true && !inside.has(t.x.uid)));
+  const stays = loose.filter((t) => (pv === null ? props.stays.includes(t.x.uid) : goes.length > 0 && t.follows === true && !inside.has(t.x.uid) && pv.moves?.uid !== t.x.uid));
   const swaps = things.find((t) => t.x.uid === pv?.swaps?.out)?.box ?? null, furthest = Math.max(...goes.map((t) => t.box.x));
   const between = goes.length > 1 || loose.some((t) => t.box.x < furthest);
   return (
     <>
+      <StepsBack things={things} back={back} cage={cage} stage={stage} u={u} only="points" />
       {goes.length > 0 && <Goes from={goes.map((t) => t.box)} over={swaps === null || between ? overHeads(loose, furthest, u) : null} cage={cage} swaps={swaps} stage={stage} u={u} />}
       {stays.map((t) => (
         <Said key={t.x.uid} tip={{ title: "It stays out", line: t.x.plain === true ? `In this room ${t.x.name} follows nobody.` : `Something holds ${t.x.name} back.` }} attrs={{ "data-stays": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
@@ -247,6 +268,31 @@ export function Prices(props: { readonly things: readonly Signed[]; readonly ask
     return price === undefined ? [] : [
       <Said key={t.x.uid} tip={{ title: `Asks ${price} prize money`, line: "Pay it that, and it walks into your cage." }} attrs={{ "data-asks": String(price), "data-asks-of": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
         <Tag faint u={u}><Glyph name="prize" size={20 * u} />{price}</Tag>
+      </Said>,
+    ];
+  });
+}
+
+/** What becomes of one that moves out (You Won a House!), for the hovers. */
+export const movesSays = (m: NonNullable<PlayPreview["moves"]>): TipWords => ({ title: "It moves out", line: m.caged ? "It waits in the cage in your next fight." : "It waits for you in your next fight." });
+
+/**
+ * A small house over the head of whoever moves out with the card held, dashed as all that will be is, and over whoever has
+ * moved into this fight, whole, from its first frame on (You Won a House!; as asked, 2026-12-24). What another card held
+ * says over that head is drawn after it, in its place.
+ */
+export function Houses(props: { readonly things: readonly Signed[]; readonly preview: PlayPreview | null; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+  const { cage, stage, u } = props, moves = props.preview?.moves;
+  const row = Math.min(cage.y - 4 * u, ...props.things.filter((t) => t.x.inCage).map((t) => t.head.y));
+  return props.things.flatMap((t) => {
+    const goes = moves?.uid === t.x.uid ? moves : null, came = t.x.marks.find((m) => m.id === "moved");
+    if (goes === null && came === undefined) return [];
+    // In the cage the next moves stand in a row over the bars, so it hangs over that row: at the thing's head it lay on what the
+    // door pays (regression, seen on a still 2026-12-24). Over the tag that says when one runs in, where it wears that.
+    const over = tagAt(t, stage, u), at = t.x.inCage ? { x: t.box.x + t.box.w / 2 - 24 * u, y: row - 72 * u, w: 48 * u, h: 34 * u } : dueOf(t.x) === null ? over : { ...over, y: over.y - 36 * u };
+    return [
+      <Said key={t.x.uid} tip={goes === null ? tipOf(t.x.name, { title: came!.name, line: came!.tip }) : movesSays(goes)} attrs={goes === null ? { "data-moved-in": String(t.x.uid) } : { "data-moves-out": String(t.x.uid), "data-preview": "" }} at={at} style={{ display: "flex", justifyContent: "center" }}>
+        <Tag faint={goes !== null} u={u}><Glyph name="house" size={22 * u} />{goes?.caged === true && <Glyph name="runs" size={18 * u} />}</Tag>
       </Said>,
     ];
   });
@@ -346,14 +392,14 @@ function Bends(props: { readonly hand: Point; readonly aimed: Rect; readonly big
   );
 }
 
-/** A thing that walks in by itself as his turn ends (mechanics/cage/foes/tapper.ts): its steps from where it stands to the open cage, and what it will push with. */
-function WalksIn(props: { readonly t: Signed; readonly faint: boolean; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+/** A thing that walks in by itself as his turn ends (mechanics/cage/foes/tapper.ts), or once it has hurt him (gorilla.ts, whose `tip` says so): its steps from where it stands to the open cage, and what it will push with. */
+export function WalksIn(props: { readonly t: Signed; readonly faint: boolean; readonly tip?: TipWords; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, faint, cage, stage, u } = props;
   const from = { x: t.box.x + t.box.w * 0.24, y: t.box.y + t.box.h - 16 * u };
   const to = { x: cage.x + cage.w + 34 * u, y: cage.y + cage.h - 14 * u };
   const n = Math.max(2, Math.round((from.x - to.x) / (44 * u)));
   const feet = Array.from({ length: n + 1 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / n, y: from.y + ((to.y - from.y) * i) / n + (i % 2 === 0 ? -7 : 7) * u }));
-  const tip = { title: "It walks in by itself", line: `Not one sound so far this turn, so as your turn ends it walks into the cage and pushes with ${t.x.push}. A Loud card stops it.` };
+  const tip = props.tip ?? { title: "It walks in by itself", line: `Not one sound so far this turn, so as your turn ends it walks into the cage and pushes with ${t.x.push}. A Loud card stops it.` };
   const mid = (from.x + to.x) / 2;
   return (
     <>
@@ -478,16 +524,16 @@ export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } |
 
 /**
  * The front Site Security's hold on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"): a
- * hook sits on the gate's edge for as long as he is loose, on a line from the end of the catch pole he carries (staff.ts).
+ * hook sits on the gate's edge for as long as he is loose, on a line from the hook of the pole he holds (units1.ts).
  * With a card held that runs something in, the way he throws the gate to, and over it that it shuts, or how many bars short it is.
  */
-function HisDoor(props: { readonly t: Signed; /** His pole says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+function HisDoor(props: { readonly t: Signed; /** The line says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, does, cage, stage, u } = props;
   // The gate stands open in the last fifth of the cage's box (skin/cage.ts `openCage`).
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
   const post = cage.x + cage.w * 0.79;
-  // Where his pole ends, and where it does with the net back over his head for a blow (skin/foe-acts.ts `cocks`), measured on the page.
-  const end = t.strikes === true ? { x: t.box.x + t.box.w * 0.284, y: t.box.y + t.box.h * 0.617 } : { x: t.box.x + t.box.w * 0.126, y: t.box.y + t.box.h * 0.69 };
+  // Where the hook is from his middle and over his feet, in his heights; with his pole up for a blow it is higher and nearer to him.
+  const [out, up] = t.strikes === true ? [0.3, 0.43] : [0.48, 0.335], end = { x: t.box.x + t.box.w / 2 - out * t.box.h, y: t.box.y + (1 - up) * t.box.h };
   const eye = { x: gate.x + 13 * u, y: gate.y - 9 * u };
   // Slack in the middle, the longer the more: a line and no second pole.
   const line = `M${end.x} ${end.y}Q${(end.x + eye.x) / 2} ${(end.y + eye.y) / 2 + Math.min(34 * u, Math.abs(end.x - eye.x) * 0.12)} ${eye.x} ${eye.y}`;
@@ -536,8 +582,8 @@ const walkOutOf = (does: readonly FoeSign[]): readonly number[] => does.flatMap(
 /** Who goes into the cage with a play: by itself, behind another or shut in, and who walks straight out again. */
 const goesIn = (pv: PlayPreview): ReadonlySet<number> => new Set([...pv.runsIn, ...pv.shutsIn, ...walkOutOf(pv.does)]);
 
-/** What a card picked up would do with the things it can go to, by uid: those its play there gets into the cage, those it misses, and the followers none of its plays takes along. */
-export type Fates = { readonly runs: readonly number[]; readonly misses: readonly number[]; readonly stays: readonly number[] };
+/** What a card picked up would do with the things it can go to, by uid: those its play there gets into the cage, those it misses, those its aim goes over (mechanics/cage/foes/suit.ts), and the followers none of its plays takes along. */
+export type Fates = { readonly runs: readonly number[]; readonly misses: readonly number[]; readonly over: readonly number[]; readonly stays: readonly number[] };
 /** The same of its plays, before it is over a thing: each is told from the others at once (as asked, 2026-12-24). */
 export function fatesOf(plays: readonly { readonly target: number | null; readonly pv: PlayPreview | null }[], followers: readonly number[]): Fates {
   const aimed = plays.flatMap(({ target, pv }) => (target === null || pv === null ? [] : [{ target, goes: goesIn(pv), out: walkOutOf(pv.does), missed: missedBy(pv.does) }]));
@@ -546,6 +592,7 @@ export function fatesOf(plays: readonly { readonly target: number | null; readon
   return {
     runs: aimed.filter((p) => p.goes.has(p.target) && !p.out.includes(p.target)).map((p) => p.target),
     misses,
+    over: plays.flatMap(({ target, pv }) => (target !== null && pv?.does.some((s) => s.kind === "overIt" && s.foe === target) === true ? [target] : [])),
     stays: opens.length === 0 ? [] : followers.filter((uid) => !misses.includes(uid) && !opens.some((p) => p.goes.has(uid))),
   };
 }
@@ -573,6 +620,23 @@ export function GetsOut(props: { readonly things: readonly Signed[]; readonly pr
         <Tag faint u={u}>GETS OUT</Tag>
       </Said>
     </>
+  );
+}
+
+/** Over those in the cage that a card held lets out of it, that they get out (Force It Shut, Not You); of two that change places the way between them says so. */
+export function LetsOut(props: { readonly things: readonly Signed[]; readonly preview: PlayPreview | null; readonly stage: Rect; readonly u: number }) {
+  const { things, preview: pv, stage, u } = props;
+  const out = things.flatMap((t) => {
+    const then = pv?.things[String(t.x.uid)];
+    return !t.x.inCage || then === undefined || then.inCage || pv?.swaps?.out === t.x.uid ? [] : [{ t, at: tagAt(t, stage, u), said: `${t.x.name} gets out, ${Math.max(0, t.x.nerve - then.fright)} short of breaking.` }];
+  });
+  if (out.length === 0) return null;
+  // One tag, in the middle over them all: they stand closer together than it is wide, and who stays has the ring.
+  const at = { ...out[0]!.at, x: out.reduce((n, o) => n + o.at.x, 0) / out.length };
+  return (
+    <Said tip={{ title: out.length === 1 ? "It gets out" : `${out.length} get out`, line: out.map((o) => o.said).join(" ") }} attrs={{ "data-let-out": out.map((o) => o.t.x.uid).join(" "), "data-preview": "" }} at={at} style={{ display: "flex", justifyContent: "center" }}>
+      <Tag faint u={u}>{out.length === 1 ? "GETS OUT" : `${out.length} GET OUT`}</Tag>
+    </Said>
   );
 }
 
@@ -774,6 +838,25 @@ export function SeenMark() {
     </span>
   );
 }
+/** What picking a card uses up while Clear the Shelves waits for his pick, in words. */
+export const allGoneTip = ({ cards, block }: ByName, name: string): { readonly title: string; readonly line: string } => ({
+  title: `Uses up ${cards === 1 ? "1 card" : `${cards} cards`}: ${block} Block`,
+  line: `Every ${name} in your hand, your draw pile and your discard pile, better ones too.`,
+});
+/** On a card of the hand, at its top edge, while Clear the Shelves waits for his pick: how many cards its name uses up, and the Block of them all. */
+export function AllGone(props: { readonly all: ByName; readonly name: string }) {
+  const { cards, block } = props.all;
+  const { title, line } = allGoneTip(props.all, props.name);
+  const tip = useTip({ title, line }, { focusable: false });
+  return (
+    <span {...tip} data-all-gone={cards} data-preview="" role="img" aria-label={`${props.name}: ${title}`} className="display" style={slipOnCard(PALETTE.cream)}>
+      <Glyph name="exhausted" size={16} />
+      {cards}
+      <Glyph name="block" size={16} style={{ marginLeft: 4 }} />
+      {block}
+    </span>
+  );
+}
 /** The same on a phone's tab, at its foot, and how wide it is there. */
 export const SEEN_W = 22;
 export const SeenTab = (props: { readonly right: number }) => (
@@ -949,7 +1032,7 @@ export function ComesBack(props: { readonly cards: readonly number[]; readonly f
 export const missedBy = (does: readonly FoeSign[]): readonly number[] => does.flatMap((s) => (s.kind === "misses" && "thing" in s.on ? [s.on.thing] : []));
 
 /** The signs drawn in the room on a phone too, so that no thing's line says one of them again. */
-export const IN_THE_ROOM: readonly FoeSign["kind"][] = ["pulled", "stepsOut", "sits", "strikes"];
+export const IN_THE_ROOM: readonly FoeSign["kind"][] = ["pulled", "stepsOut", "sits", "strikes", "sorry", "topples", "overIt", "pops"];
 /** The signs said over a thing on a desk, so that its plate says none of them again. A phone's line has the rest alone. */
 export const OVER_IT: readonly FoeSign["kind"][] = ["forgets", "caps", "misses", "rolls", "harder", "overflows", "caught", ...IN_THE_ROOM];
 
@@ -995,8 +1078,10 @@ export function Signs(props: SignsProps) {
       {props.things.map((t) => (t.x.foe?.ask === "scp_106" ? <Sunk key={`sunk-${t.x.uid}`} who={t.x.name} uid={t.x.uid} holds={t.x.foe.holds ?? []} told={props.told} small={props.small} of={thingFigure(t.x.uid)} figure={t.box} stage={props.stage} head={t.head} u={u} /> : null))}
       {loose.map((t) => {
         const cards = t.x.foe?.ask === "scp_106" ? [] : (t.x.foe?.holds ?? []).flatMap((c) => props.small(c) ?? []);
-        return cards.length === 0 ? null : <Net key={`net-${t.x.uid}`} who={t.x.name} cards={cards} by={t.box} stage={props.stage} u={u} />;
+        // On his way in he has let go of them: his place on the page is in the cage by then, and no net hangs before that.
+        return cards.length === 0 || t.box.x + t.box.w / 2 < props.cage.x + props.cage.w ? null : <Net key={`net-${t.x.uid}`} who={t.x.name} cards={cards} by={t.box} stage={props.stage} u={u} />;
       })}
+      <Houses things={props.things} preview={props.preview} cage={props.cage} stage={props.stage} u={u} />
       {loose.map((t) => {
         const cap = does.find((s) => s.kind === "caps" && "thing" in s.on && s.on.thing === t.x.uid)?.n;
         return cap === undefined ? null : (
@@ -1006,7 +1091,7 @@ export function Signs(props: SignsProps) {
         );
       })}
       {props.things.filter((t) => missedBy(does).includes(t.x.uid) || props.fates?.misses.includes(t.x.uid) === true).map((t) => <Misses key={`misses-${t.x.uid}`} who={t.x.name} uid={t.x.uid} at={tagAt(t, props.stage, u)} u={u} />)}
-      {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
+      {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe && t.in !== true).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
       <OtherDoorway things={props.things} out={doorwayOf(ending("stepsOut"))} door={props.preview?.door ?? props.door} held={props.preview !== null} cage={props.cage} u={u} />
       <Pulls things={props.things} ends={ending("pulled")} cage={props.cage} stage={props.stage} u={u} />
       <AtTheDoor things={props.things} him={props.atDoor} tips={props.held !== true} does={does} cage={props.cage} stage={props.stage} u={u} />
@@ -1034,8 +1119,9 @@ export function Signs(props: SignsProps) {
           </Said>
         );
       })}
-      <WhoGoes things={props.things} preview={props.preview} stays={props.fates?.stays ?? []} cage={props.cage} stage={props.stage} u={u} />
+      <WhoGoes things={props.things} preview={props.preview} stays={props.fates?.stays ?? []} back={props.back ?? []} cage={props.cage} stage={props.stage} u={u} />
       <GetsOut things={props.things} preview={props.preview} cage={props.cage} stage={props.stage} u={u} />
+      <LetsOut things={props.things} preview={props.preview} stage={props.stage} u={u} />
       {props.things.flatMap((t) => {
         const n = props.typed[String(t.x.uid)];
         if (n === undefined) return [];
@@ -1047,6 +1133,11 @@ export function Signs(props: SignsProps) {
             <TypedSlip n={n} u={u} />
           </Said>,
         ];
+      })}
+      {loose.map((t) => {
+        // By its next move, over what a Sound Man types on it where it has that too.
+        const at = { x: Math.max(props.stage.x + 4 * u, t.head.x - 112 * u), y: t.head.y - (props.typed[String(t.x.uid)] === undefined ? 32 : 66) * u, w: 66 * u, h: 32 * u };
+        return <Alone key={`alone-${t.x.uid}`} uid={t.x.uid} n={props.alone[String(t.x.uid)]} at={at} u={u} />;
       })}
       {props.things.flatMap((t) => {
         if (barks?.to?.includes(t.x.uid) !== true) return [];
@@ -1170,7 +1261,9 @@ function Leans(props: { readonly n: number; readonly who: readonly string[]; rea
   );
 }
 
-/** A guard's net with his cards in it (mechanics/cage/foes/security.ts), hung at the guard's side. */
+/** How far left of his middle the net under the Red Right Hand's gun hangs, and how high the hook it hangs on is over his feet, in his heights (skin/units2.ts). */
+const HOOK = { left: 0.28, up: 0.64 } as const;
+/** The Red Right Hand's net with his cards in it (mechanics/cage/foes/security.ts), where it hangs under his gun: over the one he holds. */
 function Net(props: { readonly who: string; readonly cards: readonly Small[]; readonly by: Rect; readonly stage: Rect; readonly u: number }) {
   const { cards, by, stage, u } = props;
   const [cw, ch] = [Math.max(...cards.map((c) => c.w)), Math.max(...cards.map((c) => c.h))];
@@ -1178,8 +1271,8 @@ function Net(props: { readonly who: string; readonly cards: readonly Small[]; re
   const [pad, top] = [12 * u, 30 * u];
   const w = cw + step * (cards.length - 1) + 2 * pad;
   const h = ch + top + pad;
-  const x = Math.max(stage.x + 4 * u, by.x - w * 0.45);
-  const y = Math.min(stage.y + stage.h - h - 4 * u, by.y + by.h * 0.36);
+  const x = Math.max(stage.x + 4 * u, by.x + by.w / 2 - HOOK.left * by.h - w / 2);
+  const y = Math.min(stage.y + stage.h - h - 4 * u, by.y + by.h * (1 - HOOK.up));
   const bag = `M${w / 2 - 9} 14C${w * 0.2} 18 2 ${top} 3 ${top + ch * 0.5}C4 ${h - 6} ${w * 0.2} ${h - 2} ${w / 2} ${h - 2}S${w - 4} ${h - 6} ${w - 3} ${top + ch * 0.5}C${w - 2} ${top} ${w * 0.8} 18 ${w / 2 + 9} 14Z`;
   const id = `net-${Math.round(by.x)}`;
   const gap = 25 * u;
@@ -1206,6 +1299,21 @@ function Net(props: { readonly who: string; readonly cards: readonly Small[]; re
         <path d={bag} fill="none" stroke={PALETTE.steel} strokeWidth={2 * u} strokeLinejoin="round" />
         <path d={`M${w / 2 - 9} 14L${w / 2} 0L${w / 2 + 9} 14Z`} fill={PALETTE.steel} stroke={INK} strokeWidth={3 * u} strokeLinejoin="round" />
       </svg>
+    </Said>
+  );
+}
+
+/** What Monster in the Vents gives each thing as the turn ends: with the card held played where there is one way to play it, else as the turn stands. */
+export const aloneNow = (held: readonly (PlayPreview | null)[], turn: CageTurn | null): Readonly<Record<string, number>> => (held.length === 1 ? held[0] : turn)?.alone ?? {};
+
+/** The Fright a thing left alone gets as the turn ends, or nothing where it gets none. */
+export function Alone(props: { readonly uid: number; readonly n: number | undefined; readonly at: Rect; readonly u: number }) {
+  const { uid, n, u } = props;
+  if (n === undefined) return null;
+  const tip = { title: `${n} Fright as your turn ends`, line: "Monster in the Vents scares whatever your cards have not frightened this turn." };
+  return (
+    <Said tip={tip} attrs={{ "data-alone-on": String(uid), "data-alone-n": String(n), "data-preview": "" }} at={props.at} style={{ display: "flex", justifyContent: "center" }}>
+      <Tag faint u={u}><Glyph name="scare" size={18 * u} />{n}</Tag>
     </Said>
   );
 }

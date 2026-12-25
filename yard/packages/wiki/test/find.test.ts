@@ -138,6 +138,14 @@ describe("what a player types", () => {
     expect(["arrow", "chain", "hammer"].map(to)).toEqual(["arrow", "c:hammer", "c:hammer"]);
   });
 
+  // Regression (Pelagic's lead, 2026-12-25): "looks up" was answered as "looks" is, and an arrow up and one down as one thing.
+  it("tells what goes up from what goes down, and either word is no more than half of what is asked", () => {
+    const at = indexOf({ ...wiki, signs: [{ sign: "less", name: "Shrinks", line: "Less each turn.", looks: "an arrow pointing down" }, { sign: "more", name: "Swells", line: "More each turn.", looks: "an arrow pointing up" }] });
+    const to = (line: string) => find(at, line)?.hits[0]?.doc.to, [less, more] = ["/words?sign=shrinks-less", "/words?sign=swells-more"];
+    expect(["arrow up", "arrow down", "pointing up", "a sign with an arrow pointing down"].map(to)).toEqual([more, less, more, less]);
+    expect(["how do I pick up the hammer", "do I put the hammer down"].map(to)).toEqual(["c:hammer", "c:hammer"]);
+  });
+
   // The card games' lead, 2026-12-24: "what does the snail mean" led to "What does it mean to counter a spell?".
   it("takes the words a sign is asked after with for no part of what is meant, unless there are no others", () => {
     const ask = (id: string, q: string) => ({ id, on: "t:drag" as const, q, a: "It is." }), at = indexOf({ ...wiki, asks: [ask("counter", "What does it mean to counter a spell here?"), ask("sign", "What is this sign?")] });
@@ -178,6 +186,21 @@ describe("what a player types", () => {
     expect(["how do I beat the dock boss", "how to beat old pincer"].map(of)).toEqual(["e:dock_boss", "e:crab"]);
     // And whoever asks what a thing is by its name, or by another name it goes by, wants that thing and no question about it.
     expect(["what is the hammer", "what does hammer do", "what is a chief"].map(of)).toEqual(["c:hammer", "c:hammer", "t:boss"]);
+  });
+
+  // Regressions (2026-12-24): "what is the boss" missed "The boss", and of two cards named in one question the second was often left out.
+  it("takes a name with its article or without, and leaves out no card that is named whole", () => {
+    const card = (name: string, text: string) => ({ id: name.toLowerCase(), name, kind: "Skill", tiers: [{ cost: "1", text: [{ text }] }] as const });
+    const town = indexOf({
+      ...noEntries({ id: "town", title: "Town" }),
+      words: [{ id: "boss", name: "The boss", short: "The last one." }, { id: "case", name: "A hard case", short: "Two at once." }, { id: "end", name: "End", short: "The boss stands there, a hard case before him." }],
+      foes: [{ id: "bailout", name: "Bailout", act: 1, role: "plain", health: { regular: "30" }, rule: "It pays nobody.", fights: [] }],
+      cards: [card("Bailout", "Pay for a card."), card("Loan", "Pay for a card later."), card("Tab", "Pay for a card twice."), card("Unicorn", "It flies."), card("Unicorn Horn", "It is sharp.")],
+    });
+    const of = (line: string) => shownOf(find(town, line)!).groups.flatMap((g) => g.hits.map((h) => h.doc.to));
+    expect(["what is the boss", "what is a hard case", "hard case"].map((line) => of(line)[0])).toEqual(["t:boss", "t:case", "t:case"]);
+    expect(["what does bailout do", "who is bailout"].map((line) => of(line)[0])).toEqual(["e:bailout", "e:bailout"]);
+    expect([of("does bailout pay for unicorn").includes("c:unicorn"), of("does bailout pay for unicorn horn").includes("c:unicorn")]).toEqual([true, false]);
   });
 
   it("finds nothing where there is nothing, and says so apart from an empty line", () => {

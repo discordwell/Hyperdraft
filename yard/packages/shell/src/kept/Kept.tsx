@@ -72,7 +72,8 @@ export function KeptRunPage(props: { readonly runId: string; readonly room: Room
 function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs: readonly KeptRun[]; readonly room: Room; readonly phone: boolean }) {
   const store = useShell();
   const told = useTold(store, run.runId, run.endedAt), story = told?.story ?? null;
-  const acts = story === null ? [] : [...new Set(story.stops.map((s) => s.act))];
+  // The act it ended in has its map also where none of its steps could be told.
+  const acts = story === null ? [] : [...new Set([...story.stops, ...(story.whole ? [] : story.acts)].map((s) => s.act))].sort((a, b) => a - b);
   const [picked, pick] = useState<number | "deck" | null>(null);
   // A lost run opens on the act it was lost in, any other where it began.
   const act = picked ?? (run.result === "lost" ? acts.at(-1) : acts[0]) ?? "deck";

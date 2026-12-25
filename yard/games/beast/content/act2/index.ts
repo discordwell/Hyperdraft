@@ -132,6 +132,9 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // Row 2 (the bible's day 2). Three typewriters typing the same page. 2026-12-23: one more at the door on Hard made it 12
   // health for the test player with a person's habits, where it cost 7, so nobody stands there.
   { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"] },
+  // Lunch Break (2026-12-24, the small fry): play a card or keep it. In the cage the gull counts every card he plays, and Law's
+  // Left Hand shoots for every card he keeps.
+  { key: "a2_lunch", scene: "a2-lunch", kind: "fight", things: ["gull", "clerk"] },
   // Left Hands in the drawers: one shows, one hides in its drawer.
   { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["clerk", "clerk"], hardDoor: true, hides: ["clerk"] },
   // One hand long (content/one-hand.ts): four asleep in the canteen queue, the front one badly.
@@ -149,6 +152,9 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // health on the same decks. Then two clerks and a third, which was the Filing Room's fight over again a row later. With
   // the rat, what he starts on it he has to finish today, and the clerk cuts for each card he keeps back. It costs 7.
   { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "lab_rat"], then: { things: ["clerk"], via: BACK_OFFICE }, hardDoor: true },
+  // Casual Friday (2026-12-24, the small fry), what his loudest card is: nothing he aims finds the cats, and the Sound Man
+  // between them plays that card again for him.
+  { key: "a2_casual", scene: "a2-casual", kind: "fight", things: ["suit", "typewriter", "suit"], waits: [0, 0, 1] },
   // Four of Lab Four's small things, which go in by twos (mechanics/cage/foes/specimen.ts).
   { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"], hardDoor: true },
   // One hand long: three asleep on the post.

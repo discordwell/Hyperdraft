@@ -43,8 +43,8 @@ import type { Taken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
-import { DEALS_DRESS, HandedContract } from "./deals.tsx";
-import { Card } from "./pictured.tsx";
+import { DEALS_DRESS, HandedContract, useContractH } from "./deals.tsx";
+import { Card, Together } from "./pictured.tsx";
 import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { PinnedRun } from "./ran.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
@@ -447,21 +447,15 @@ export const evenRow = (n: number, most: number): number => (n <= 0 ? 0 : Math.c
 
 /** Cards laid in rows of a fixed count, each the control `k` gives it. */
 function CardRows(props: { readonly cards: readonly Offered[]; readonly o: Observation | null; readonly zone: string; readonly size: { readonly w: number; readonly h: number; readonly perRow: number }; readonly still?: boolean }) {
-  const { w, h, perRow } = props.size;
-  if (props.still === true)
-    return (
-      <div className="row" data-zone={props.zone} data-glide="" style={{ gap: STILL.gap, flex: "none" }}>
+  const { w, h, perRow } = props.size, { still } = props;
+  return (
+    <Together cards={props.cards.map((c) => offeredFace(c.card, c.uid, props.o))}>
+      <div className="row" data-zone={props.zone} data-glide="" style={still === true ? { gap: STILL.gap, flex: "none" } : { justifyContent: "center", gap: 8, width: evenRow(props.cards.length, perRow) * (w + 8) - 8, flex: "none" }}>
         {props.cards.map((c) => (
-          <CardButton key={c.uid} card={c.card} uid={c.uid} o={props.o} k={c.k} zone={props.zone} w={w} h={h} still />
+          <CardButton key={c.uid} card={c.card} uid={c.uid} o={props.o} k={c.k} zone={props.zone} w={w} h={h} {...(still === true ? { still } : {})} />
         ))}
       </div>
-    );
-  return (
-    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: 8, width: evenRow(props.cards.length, perRow) * (w + 8) - 8, flex: "none" }}>
-      {props.cards.map((c) => (
-        <CardButton key={c.uid} card={c.card} uid={c.uid} o={props.o} k={c.k} zone={props.zone} w={w} h={h} />
-      ))}
-    </div>
+    </Together>
   );
 }
 
@@ -814,12 +808,15 @@ export function paidTitle(p: Paid): string {
  */
 export function paidLine(p: Paid): string {
   if (p.rungs === true) return cageLine("paidRungs", p.pay)!;
-  const fullest = [...p.cells].sort((a, b) => b.heads - a.heads || b.pays - a.pays)[0];
-  const each = fullest === undefined ? "" : `: a cell of ${fullest.heads} pays ${fullest.pays}`;
+  const fullest = [...p.cells].sort((a, b) => paidIn(b) - paidIn(a) || b.pays - a.pays)[0];
+  const each = fullest === undefined ? "" : `: a cell of ${paidIn(fullest)} pays ${fullest.pays}`;
+  const unpaid = p.cells.some((c) => paidIn(c) < c.heads) ? " Whoever came for the pizza is not counted." : "";
   const t = p.tier;
   const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of]} pays ${t.n} more.` : ` A ${TIER_SAID[t.of]} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
-  return `A cell pays the square of how many are in it${each}.${tier}`;
+  return `A cell pays the square of how many are in it${each}.${unpaid}${tier}`;
 }
+/** How many in a cell are paid for: all, but for those a card of his let in (FREE PIZZA!, 2026-12-24). */
+export const paidIn = (c: Paid["cells"][number]): number => c.paid ?? c.heads;
 
 /** How large what a fight paid in all is drawn, with its glyph: the first number the page is read for (end-screen.tsx). */
 const PAID_ALL = 36;
@@ -849,8 +846,8 @@ export function CellsPaid(props: { readonly paid: Paid; /** The fight is just wo
           {i > 0 && <span style={{ marginRight: 8 }}>+</span>}
           <Glyph name="shut" size={22} />
           <span>
-            {c.heads}×{c.heads}
-            {c.pays > c.heads * c.heads ? "×2" : ""}
+            {paidIn(c)}×{paidIn(c)}
+            {c.pays > paidIn(c) ** 2 ? "×2" : ""}
           </span>
         </span>
       ))}
@@ -1172,21 +1169,23 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
   return (
     // The machine stands in the dark behind it, in the page's own window.
     <div style={{ ...IN_THE_DARK, borderRadius: props.radius ?? 0 }}>
-      <TakeOut
-        cards={cards}
-        words={{ ...TAKE_OUT_WORDS, gone: "" }}
-        price={<Price n={parts.removal ?? 0} />}
-        zone="remove"
-        top={props.top}
-        onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
-        onTaken={(uid) => {
-          const { face } = cards.find((c) => c.uid === uid)!, at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
-          props.onTaken({ name: titleOf(face), card: { w, h, from: at, face: <Card face={face} w={w} h={h} zone="chute" /> } });
-        }}
-        holds
-        list={{ sizes: LIST, tabLeast: SAID_TAB.least, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
-        draw={({ face }, at) => (at.large ? <><DeckStep by={-1} /><Card face={face} w={at.w} h={at.h} zone={at.zone} tips read /></> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} />)}
-      />
+      <Together cards={cards.map((c) => c.face)}>
+        <TakeOut
+          cards={cards}
+          words={{ ...TAKE_OUT_WORDS, gone: "" }}
+          price={<Price n={parts.removal ?? 0} />}
+          zone="remove"
+          top={props.top}
+          onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
+          onTaken={(uid) => {
+            const { face } = cards.find((c) => c.uid === uid)!, at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
+            props.onTaken({ name: titleOf(face), card: { w, h, from: at, face: <Card face={face} among={[face]} w={w} h={h} zone="chute" /> } });
+          }}
+          holds
+          list={{ sizes: LIST, tabLeast: SAID_TAB.least, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
+          draw={({ face }, at) => (at.large ? <><DeckStep by={-1} /><Card face={face} among={[face]} w={at.w} h={at.h} zone={at.zone} tips read /></> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} />)}
+        />
+      </Together>
     </div>
   );
 }
@@ -1556,14 +1555,20 @@ const NOBODY: BeastObs["block"] = [];
 /** About how much of a phone's window a scene's picture takes, until it is measured (the shell's PhoneScene). */
 const PHONE_PICTURE = 0.6;
 
-/** What a phone's window keeps under the tape: the report in two rows, each `row` tall, and the row of controls. */
-const phoneTapeFoot = (row: number): number => Math.ceil(2 * row) + 54;
+/**
+ * What a phone's window keeps under the tape: the report in two rows and the row of controls. A row is as tall with larger
+ * words (`ROW_STANDS`): regression (712 by 300, 2026-12-24), a taller one lay over the empty cage's foot and its price.
+ */
+const PHONE_TAPE_FOOT = 2 * captionRow(CAPTION_PX) + 54;
+/** Its lines, each of one row on a phone, are set as close as at the normal size. */
+const ROW_STANDS = `[data-lost-rows] p[data-caption] { line-height: ${CAPTION_PX * 1.3}px !important; }`;
 
 /** A lost run's report under its tape: a line under the other; on a phone two to a row, its window as wide as the fight's. */
 function LostLines(props: { readonly lines: readonly Said[]; readonly phone: boolean }) {
   if (!props.phone) return <Captions lines={props.lines} words="story" />;
   return (
-    <div className="col" style={{ gap: 2, alignItems: "center" }}>
+    <div className="col" data-lost-rows="" style={{ gap: 2, alignItems: "center" }}>
+      <style>{ROW_STANDS}</style>
       {[props.lines.slice(0, 2), props.lines.slice(2)].map((two, i) => <Captions key={i} lines={two} words="story" style={{ flexDirection: "row" }} />)}
     </div>
   );
@@ -1643,7 +1648,9 @@ function Ending(props: Dressed) {
   // `SceneWindow`, ask T7-scene-steady).
   const rows = Math.max(SCENE_ROWS, ...pages.map((p) => p.lines.length));
   // Regression (every size of page, 2026-12-24): with the words at their largest the last of them stood under the ways on.
-  const said = captionRow(useTextPx()(CAPTION_PX)), belowPicture = endingFoot(rows, said);
+  const said = captionRow(useTextPx()(CAPTION_PX)), belowPicture = endingFoot(rows, said), contractH = useContractH(CONTRACT_H);
+  // On a phone the contract is higher by what a second row of its larger lines takes.
+  const line = useTextPx()(12), lowH = PHONE_CONTRACT.h + (line > 12 ? Math.ceil((2 * line - 12) * 1.2) : 0);
   // The end card says no line of the story: that the run is won stands where the lines stand. Regression (G2 r2 p0, the
   // looker-screen 4, 2026-12-17): it stood in small letters at the card's foot under an empty band of lines, a third of
   // the screen at 2560 wide.
@@ -1677,9 +1684,9 @@ function Ending(props: Dressed) {
   useCaughtPictures(won ? o.block : NOBODY);
   const blocked = last && o !== null && o.block.length > 0 && !backIn;
   // On a phone the picture has the whole of its window's height, or all of it over the tape's foot.
-  const footed = phone && tape !== null ? phoneTapeFoot(said) : 0, picture = { ...rect, h: rect.h - footed };
+  const footed = phone && tape !== null ? PHONE_TAPE_FOOT : 0, picture = { ...rect, h: rect.h - footed };
   // What his block's card may take of it: on a phone it ends over a contract that lies under it.
-  const pinnable = { ...picture, h: picture.h - (phone && fresh !== null && tape === null ? PHONE_CONTRACT.h + PHONE_BLOCK.pad : 0) };
+  const pinnable = { ...picture, h: picture.h - (phone && fresh !== null && tape === null ? lowH + PHONE_BLOCK.pad : 0) };
   // Those that are drawn: a card too small for all of them says how many more, and nothing is heard of those.
   const cells = o === null ? 0 : backIn ? whoIsIn(o.block).length : blocked ? blockFit(o.block.length, pinnedH(phone, pinnable, belowPicture)).shown : 0;
   // His block stands under the last thing he says too, so its doors light up from there; the line waits for the last page.
@@ -1695,7 +1702,7 @@ function Ending(props: Dressed) {
       {blocked && <PinnedBlock block={o.block} rect={pinnable} foot={belowPicture} lit={lit} />}
       {fresh !== null && !asked && (
         // Over the tape's room, whose empty cage and whose dark at its foot lay over it on a phone (2026-12-23).
-        <HandedContract key="contract" deal={fresh} send={props.send} low={phone} style={{ zIndex: 3, ...(phone ? { right: (tape === null ? 0 : PHONE_BLOCK.w + PHONE_BLOCK.pad) + PHONE_BLOCK.pad, bottom: PHONE_BLOCK.pad, width: PHONE_CONTRACT.w, maxWidth: `calc(100% - ${2 * PHONE_BLOCK.pad}px)`, height: PHONE_CONTRACT.h } : { right: 2 * PAD + BLOCK_W, bottom: 20, width: 300, height: CONTRACT_H }) }} />
+        <HandedContract key="contract" deal={fresh} send={props.send} low={phone} style={{ zIndex: 3, ...(phone ? { right: (tape === null ? 0 : PHONE_BLOCK.w + PHONE_BLOCK.pad) + PHONE_BLOCK.pad, bottom: PHONE_BLOCK.pad, width: PHONE_CONTRACT.w, maxWidth: `calc(100% - ${2 * PHONE_BLOCK.pad}px)`, height: lowH } : { right: 2 * PAD + BLOCK_W, bottom: 20, width: 300, ...contractH }) }} />
       )}
     </>
   );
@@ -1816,7 +1823,7 @@ function Ending(props: Dressed) {
           <span className="display" style={{ ...NAME, color: LETTERS, fontSize: overDeals, lineHeight: 1, padding: "3px 14px", background: GLASS }}>{WON_WORDS}</span>
         </div>
       )}
-      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + overDeals + 14, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + belowPicture + 20, height: CONTRACT_H }) }} />}
+      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + overDeals + 14, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + belowPicture + 20, ...contractH }) }} />}
     </div>
   );
 }

@@ -27,6 +27,7 @@ import { designRect, drags } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardData } from "../mechanics/course/data.ts";
@@ -59,6 +60,7 @@ import { INK } from "./skin.tsx";
 import { capsEms } from "./type.ts";
 import { burntBlocks, rolledBy, HAND_WIDEST, READ, NOBODY, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
 import { GasOnBlocks, gasOn } from "./gas.tsx";
+import type { Dealt } from "./hand.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -68,7 +70,7 @@ import { WorkLamp, nothingToLay } from "./work-lamp.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
-import { SmallCard } from "./phone/small.tsx";
+import { SmallCard, smallBy } from "./phone/small.tsx";
 import { LAID_BAND, SEAM_TAKEN_W, SIGN, SeamTaken, SignGround, SignMarks, SignTag, namesOn, seamTaken, signsAt, signsListed, signsOf, signsOn, spanOf, sparedBy, tagOf, wornBy, wornWidth } from "./signs.tsx";
 import type { Bearer, Names, Sign, Worn } from "./signs.tsx";
 import { cardPage, thingPage } from "./things.tsx";
@@ -517,6 +519,8 @@ export function laidFace(face: CardFace, cell: Pick<Rect, "w" | "h">): FaceAhead
   const { w, h } = laidBox(cell);
   return { face, w, h, kindWord: false, short: "first" };
 }
+/** The cards of a turn's hand as they would lie, all read at one size where the player has the text larger, whichever of them lie there. */
+export const laidRow = (l: FightLayout, dealt: readonly Dealt[]): readonly FaceAhead[] => dealt.map(({ face, takes }) => laidFace(face, cellAt(l.course, 0, takes)));
 
 /** How much of its block a card laid on a thing that stands takes, from the foot up (2026-12-24): the thing is seen over it. */
 const ON_THING = 0.44;
@@ -557,10 +561,10 @@ export function HeldOver(props: { readonly m: Model; readonly o: DelveObs; reado
 
 /** The card a finger holds in the air, as the small card it is wherever it is held, struck through where a foe stops it (2026-12-24: its tile on the block was and it was not). */
 export function HeldSmall(props: { readonly m: Model; readonly o: DelveObs; readonly face: CardFace; readonly w: number; readonly h: number }) {
-  const { w, h } = props, face = laysDown(props.o, props.face), { style, ...struck } = struckOn(face, stoppedOn(props.o, face.uid));
+  const { w, h } = props, face = laysDown(props.o, props.face), by = smallBy(face, props, useTextFactor()), { style, ...struck } = struckOn(face, stoppedOn(props.o, face.uid));
   return (
     <div {...struck} style={{ position: "relative", width: w, height: h, ...style }}>
-      <SmallCard face={face} w={w} style={{ position: "absolute", left: 0, bottom: 0 }} />
+      <SmallCard face={face} w={w} by={by} style={{ position: "absolute", left: 0, bottom: 0 }} />
       <HeldMark m={props.m} uid={face.uid} w={w} h={h} phone />
     </div>
   );
@@ -1287,7 +1291,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const onKey = useOnKey(), dragged = onKey ? null : inAir;
   // With Names on a row of marks is drawn whole: each chip's name (the shell's ChipFace) is wider than its chip, so the
   // row reaches over the gaps beside its block either way, and shrunk to fit it the names fell under the text floor
-  // (T7 r9 integrator, 2026-12-11, the input spec names.spec.ts: the Cairn's name under Drive Home's count chip read
+  // (T7 r9 integrator, 2026-12-11: the Cairn's name under Drive Home's count chip read
   // 6.7 px at 1024 by 768, and 12.9 against 13 at 2560 by 1440 with the row held at 0.74).
   const named = useSnap().shell.settings.labels;
   const held = onKey ? null : up, overDrop = useDropUnder(), places = useHeldPlaces(props.real, up);
@@ -1334,7 +1338,11 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // there itself what it takes ("Dig 2"), and the face has none (2026-12-23, as asked: "where the card says it, the older tag goes").
   const face = course.blocks.find((b) => b.face && course.seam.ore > 0 && under.has(b.at)) ?? null, faceSays = isPhone(l) || dig === null;
   // What lies on each block, and what will: over a card, a thing and a phone's block it is the first of the row's marks.
-  const onBlock = new Map(course.blocks.map((b) => [b.at, lyingOn(b, fired === 0 ? shownTurn?.after.blocks[b.at] : undefined)] as const).filter(([, x]) => x.length > 0));
+  // A stone that falls in the foes' turn where a card of hers lay is among it: the card covers its outline (signs.tsx
+  // `SignGround`), and only the block's words told it (2026-12-25, the Hod-carriers of The Low Gallery on Hard).
+  const told = signsOf(m), falls = new Set(told.flatMap((s) => (s.kind === "stone" && "block" in s.on && under.has(s.on.block) ? [s.on.block] : [])));
+  const willLie = (at: number) => { const after = fired === 0 ? shownTurn?.after.blocks[at] : undefined; return after !== undefined && falls.has(at) ? { ...after, stone: true as const } : after; };
+  const onBlock = new Map(course.blocks.map((b) => [b.at, lyingOn(b, willLie(b.at))] as const).filter(([, x]) => x.length > 0));
   const lyingOver = (at: number): boolean => onBlock.has(at) && (isPhone(l) || under.has(at) || course.blocks[at]!.stands !== null);
   // On a phone, the face a thing stands on: the seam's chip stands in the row of marks over its block, as a laid card's
   // face's does. Regression (delve-merge verify-r1, fell-face-wall at 750, 800 and 844): in a phone's block, a finger
@@ -1372,7 +1380,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // An empty block's own mark (2026-12-22; left.tsx): counted by Leave a Gap.
   const counts = (uid: number): string => labelOf(o.inner, uid) ?? "A card";
   const empties = new Map(fired === 0 ? course.blocks.map((b) => [b.at, emptyChips(shownTurn, b.at, counts)] as const).filter(([, c]) => c.length > 0) : []);
-  const told = signsOf(m), signs = signsOn(told), digs = seamTaken(signs, course.len - 1);
+  const signs = signsOn(told), digs = seamTaken(signs, course.len - 1);
   const crawlers = isPhone(l) ? overStanding(course, under, told) : NO_CRAWLERS;
   const rowAt = [...new Set([...[...onBlock.keys()].filter(lyingOver), ...digsBy.keys(), ...crawlers.keys(), ...empties.keys(), ...marks.keys(), ...idle.map((x) => x.at), ...(face === null || (!faceSays && digs === 0) ? [] : [face.at]), ...(seamOver === null ? [] : [seamOver.at]), ...walls.keys(), ...scaled.keys(), ...notes.keys(), ...(loosed === null ? [] : [loosed.at])])].sort((a, b) => a - b);
   const unfiredAt = (at: number): boolean => idle.some((x) => x.why === "unfired" && x.at <= at && at < x.at + (shownTurn?.widths[x.uid] ?? 1));

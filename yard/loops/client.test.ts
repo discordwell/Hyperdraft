@@ -272,8 +272,7 @@ describe("pnpm gfx:input", () => {
     expect(commands(gfxInputPlan(shellG, ["-g", "drag"], () => true))).toEqual([
       "node packages/shell/bin/build.ts --game probe  (stops its lane when it fails)",
       "node loops/resize.ts --game probe  (stops its lane when it fails)",
-      "node loops/play-plan.ts --game probe --out loops/.cache/probe/play-plan.json  (stops its lane when it fails)",
-      "YARD_GAME=probe YARD_PLAY_PLAN=loops/.cache/probe/play-plan.json pnpm --filter @yard/shell exec playwright test -c gfx/playwright.config.ts --project=input -g drag  (stops its lane when it fails)",
+      "YARD_GAME=probe pnpm --filter @yard/shell exec playwright test -c gfx/playwright.config.ts --project=input -g drag  (stops its lane when it fails)",
     ]);
   });
 });
@@ -289,14 +288,11 @@ describe("the play plan the run specs play", () => {
   });
 
   it("is derived once, by a gate just before the specs, into the file their environment names", () => {
-    const phone = gfxPlan(shellG, [], () => false, () => [], true).lanes.at(-1)!;
-    const input = gfxInputPlan(shellG, [], () => true).first;
-    for (const steps of [phone, input]) {
-      const at = steps.findIndex((s) => s.label === "play plan");
-      expect(at, steps.map((s) => s.label).join(", ")).toBe(steps.length - 2);
-      expect(steps[at]!.gate).toBe(true);
-      expect(steps[at + 1]!.env?.[PLAY_PLAN_ENV]).toBe(steps[at]!.args.at(-1));
-    }
+    const steps = gfxPlan(shellG, [], () => false, () => [], true).lanes.at(-1)!;
+    const at = steps.findIndex((s) => s.label === "play plan");
+    expect(at, steps.map((s) => s.label).join(", ")).toBe(steps.length - 2);
+    expect(steps[at]!.gate).toBe(true);
+    expect(steps[at + 1]!.env?.[PLAY_PLAN_ENV]).toBe(steps[at]!.args.at(-1));
     // What plays no plan derives none: a desk game's gfx, a loop that draws some frames alone, the first game's client.
     const all = (p: LoopPlan) => [...p.first, ...p.lanes.flat()].map((s) => s.label);
     expect(all(gfxPlan(shellG, [], () => false, () => []))).not.toContain("play plan");

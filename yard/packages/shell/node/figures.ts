@@ -98,11 +98,11 @@ export function overBudget(has: FigureCosts): readonly string[] {
   ];
 }
 
-/** What a game whose own code moves a body by its joints says it cannot do without: `needs.json` beside its files (`for`: which of them; `beside`: what else has to lie there; `fur`: they are to have fur, and stand without it where their file says nothing of one). */
+/** What a game whose own code moves a body by its joints says it cannot do without: `needs.json` beside its files, one row or several (`for`: which of them; `beside`: what else has to lie there; `fur`: they are to have fur, and stand without it where their file says nothing of one). */
 type Needs = { readonly for: readonly string[]; readonly joints: readonly string[]; readonly beside?: readonly string[]; readonly fur?: boolean };
 function needsOf(file: string): Needs | null {
-  const at = join(dirname(file), "needs.json"), needs = existsSync(at) ? (JSON.parse(readFileSync(at, "utf8")) as Needs) : null;
-  return needs !== null && needs.for.includes(basename(file)) ? needs : null;
+  const at = join(dirname(file), "needs.json"), rows = existsSync(at) ? [JSON.parse(readFileSync(at, "utf8")) as Needs | readonly Needs[]].flat() : [];
+  return rows.find((row) => row.for.includes(basename(file))) ?? null;
 }
 /** What of a figure is not as the game needs it, each in words: told as the game is built, for on the page the whole stage would be gone. */
 export function wanting(file: string, glb: Buffer): readonly string[] {

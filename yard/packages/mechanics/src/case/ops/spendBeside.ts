@@ -6,8 +6,7 @@
 
 import type { CardUid, EffectCtx, EncSim, OpModule } from "@yard/core";
 import { beginModuleChoice } from "@yard/core";
-import { spendableCards } from "../module.ts";
-import { SPEND_NOW, spendTells } from "../spend.ts";
+import { SPEND_NOW, spendTells, spendableCards } from "../spend.ts";
 
 function besideNow(es: EncSim, beside: NonNullable<EffectCtx["beside"]>): readonly CardUid[] {
   const [can, held] = [spendableCards(es), es.enc.piles.hand.map((h) => h.uid)];

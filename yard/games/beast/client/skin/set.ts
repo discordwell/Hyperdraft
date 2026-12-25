@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { light } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { NOTHING } from "../../../../packages/shell/src/cinema/sight.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
@@ -7,6 +8,7 @@ import { makeCast } from "./cast.ts";
 import { Piece, gloss, plum } from "./kit.ts";
 import { MOTIONS, READY } from "./motions.ts";
 import { HIGH, WIDE } from "./paint.ts";
+import { dressedAs } from "./prisoners.ts";
 import { ROOM, type Room } from "./places.ts";
 import { handSteps } from "./hands.ts";
 import { buildProp, type PropName } from "./props.ts";
@@ -21,8 +23,9 @@ import type { At, Shade, Staged, Turn } from "./staged.ts";
 export type Set = {
   readonly scene: THREE.Scene;
   readonly him: ReturnType<typeof makeCast>;
-  /** Whom he does it to, stood once in `crowd` for each that is in the picture. */
+  /** Whom he does it to, stood once in `crowd` for each that is in the picture; and the next of them, for they are different men (prisoners.ts), built as a picture first has so many. */
   readonly thing: ReturnType<typeof makeCast>;
+  readonly others: ReturnType<typeof makeCast>[];
   /** The hair on the back of his head, which no fight sees and so he is built without. */
   readonly mane: THREE.Object3D;
   readonly crowd: THREE.Group;
@@ -39,12 +42,27 @@ export type Set = {
 type Lamps = { readonly sky: THREE.HemisphereLight; readonly rim: THREE.DirectionalLight; readonly key: THREE.DirectionalLight; readonly spark: THREE.PointLight; /** As every picture has them. */ readonly own: { readonly sky: number; readonly rim: number; readonly key: number; readonly from: THREE.Vector3 } };
 
 export const castHim = (): Set["him"] => makeCast("hero", true, true);
-const THING = "enemy/hall_moth";
-export const castThing = (): Set["thing"] => makeCast(THING);
+export const castThing = (): Set["thing"] => makeCast(THING_ART);
+/** How many of them are different men. */
+const MEN = 3;
+/** The `k`th of a picture's people. */
+function manOf({ thing, others }: Set, k: number): Set["thing"] {
+  const which = k % MEN;
+  return which === 0 ? thing : (others[which - 1] ??= makeCast(dressedAs(THING_ART, which)));
+}
+const THING_ART = "enemy/beast_moth";
 /** Stands him as a picture has him, held still: afraid, 0 to 1 (his hands at his head and his mouth open), or asleep where he sits. */
 function stands(thing: Set["thing"], afraid: number, sleeps = false): void {
-  thing.becomes!(sleeps ? `${THING}+sleeps` : THING);
+  const { name } = thing.root;
+  thing.becomes!(sleeps ? `${name}+sleeps` : name);
   thing.animate(0, 0, afraid);
+}
+/** Another of him as he stands now, his bones his own (body/worn.ts). */
+const copied = (thing: Set["thing"]): THREE.Object3D => clone(thing.root);
+/** Lets go of whoever stood in the picture before. */
+function empties(crowd: THREE.Group): void {
+  crowd.traverse((node) => { if (node instanceof THREE.SkinnedMesh) node.skeleton.dispose(); });
+  crowd.clear();
 }
 
 export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
@@ -68,7 +86,7 @@ export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
   plain.visible = false;
   scene.add(him.root, crowd, spark, plain);
   return {
-    scene, him, thing, mane, crowd, material, built: new Map(), cast: new Map(),
+    scene, him, thing, others: [], mane, crowd, material, built: new Map(), cast: new Map(),
     flat: new THREE.OrthographicCamera(0, 1, 0, -1, .01, 60), eye: new THREE.PerspectiveCamera(40, WIDE / HIGH, .02, 60),
     lamps: { sky, rim, key, spark, own: { sky: sky.intensity, rim: rim.intensity, key: key.intensity, from: key.position.clone() } },
   };
@@ -93,7 +111,7 @@ export function pose(set: Set, card: string, shot: Shot): { readonly face: 1 | -
   worn(him.root, null);
   set.mane.visible = false;
   him.sees?.(NOTHING);
-  set.crowd.clear();
+  empties(set.crowd);
   return shot.staged === null ? act(set, card, shot) : staged(set, shot.staged);
 }
 
@@ -105,7 +123,7 @@ const CLEAR: Room = { ...ROOM, cage: [-3, -2] };
 
 /** Stands him and what is with him as the picture wants them; which way he faces in it. */
 function act(set: Set, card: string, shot: Shot): ReturnType<typeof pose> {
-  const { him, thing, flat: camera, crowd } = set;
+  const { him, flat: camera, crowd } = set;
   const name = `beast_${card}`, row = actNamed(name)!, stand = row.stand ?? MOTIONS[row.motion].stand;
   const face = stand === "behind" || stand === "end" || stand === "door" || (row.motion === "selfie" && stand !== "cage") ? -1 : 1;
   const room = stand === "cage" || stand === "door" ? ROOM : CLEAR;
@@ -130,14 +148,15 @@ function act(set: Set, card: string, shot: Shot): ReturnType<typeof pose> {
     it.scale.setScalar(tall * high);
   };
   const scared = shot.kind === "scare";
-  stands(thing, scared ? .8 : 0);
   shot.things.forEach((at, k) => {
-    const one = thing.root.clone();
+    const who = manOf(set, k);
+    stands(who, scared ? .8 : 0);
+    const one = copied(who);
+    stands(who, 0);
     put(one, at, head.z - .9 - .1 * k);
     one.rotation.z = face * (scared ? .3 - .22 * k : k * .1);
     crowd.add(one);
   });
-  stands(thing, 0);
   return { face, eye: camera };
 }
 
@@ -204,7 +223,7 @@ export const lacks = (set: Set, { staged: shot }: Shot): readonly (() => void)[]
 ];
 
 function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
-  const { him, thing, crowd, eye } = set, body = shot.him;
+  const { him, crowd, eye } = set, body = shot.him;
   him.root.visible = body !== undefined;
   set.mane.visible = true;
   if (body !== undefined) {
@@ -221,18 +240,19 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
     if (him.face !== undefined) nearer(set, shot, body);
     if (body.shade !== undefined) { worn(him.root, body.shade); him.shades?.(body.shade); }
   }
-  for (const who of shot.people ?? []) {
-    stands(thing, Math.max(who.thrown ?? 0, who.gasps === true ? .4 : 0), who.sleeps);
-    const one = thing.root.clone();
+  for (const [k, who] of (shot.people ?? []).entries()) {
+    const man = manOf(set, k);
+    stands(man, Math.max(who.thrown ?? 0, who.gasps === true ? .4 : 0), who.sleeps);
+    const one = copied(man);
     stood(one, who.at, who.tall, who.turn, who.shade);
     crowd.add(one);
+    // The flash of a blow is in the coat all of him share: out, or whoever is thrown makes every one of them white.
+    stands(man, 0);
   }
-  // The flash of a blow is in the coat all of them share: out, or whoever is thrown makes every one of them white.
-  stands(thing, 0);
   for (const { who, at, tall, turn, blow = 0 } of shot.others ?? []) {
     const it = other(set, who);
     it.animate(0, blow, 0);
-    const one = it.root.clone();
+    const one = copied(it);
     stood(one, at, tall, turn, undefined);
     crowd.add(one);
   }
@@ -251,8 +271,8 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
 }
 /** How much of what a picture of the drawn one shows a picture of him does, and how much larger he stands in one that has no floor under him. */
 const NEARER = 0.92, LARGER = 1.12;
-/** How high over the middle of his face his brow is, in his heights, and how far up a picture that may be, -1 to 1. */
-const BROW = 0.13, SEEN = 0.94;
+/** How high over the middle of his face his brow is and how high the top of his hair, in his heights; how far up a picture either may be, -1 to 1; and how much smaller he may be for it. */
+const BROW = 0.13, HAIR = 0.21, SEEN = 0.94, SMALLER = 0.8;
 /**
  * The pictures were taken of one whose head is two fifths of him (staged.ts): his is a third, with his horns. Where a picture
  * goes down to his feet he stands in it as he is; in any other he stands a little larger, his face where that one's is, so
@@ -267,10 +287,17 @@ function nearer({ him, eye }: Set, shot: Staged, body: NonNullable<Staged["him"]
   eye.updateProjectionMatrix();
   eye.updateMatrixWorld(true);
   const his = new THREE.Vector3();
-  if (feet.project(eye).y <= -1.02 || body.whole === false) {
+  const low = feet.clone().project(eye).y;
+  if (low <= -1.02 || body.whole === false) {
     him.root.scale.multiplyScalar(LARGER);
     him.face!.getWorldPosition(his);
     him.root.position.add(face).sub(his);
+  } else {
+    // All of him is to be seen, his hair too, which is how one knows him: he is that much smaller where he stands. Regression (seen, 2026-12-24): a shove, a slam and a jump cut him off at his eyes.
+    him.root.updateMatrixWorld(true);
+    const high = him.face!.localToWorld(his.set(0, HAIR, 0)).project(eye).y, fits = high > SEEN ? Math.max(SMALLER, (SEEN - low) / (high - low)) : 1;
+    him.root.scale.multiplyScalar(fits);
+    him.root.position.sub(feet).multiplyScalar(fits).add(feet);
   }
   // He is taller by his horns: where they would take his eyes and his brow out of the picture he comes down in it, but for one so near that his face is more than it holds.
   him.root.updateMatrixWorld(true);
@@ -282,5 +309,21 @@ function stood(one: THREE.Object3D, at: At, size: number, turn: Turn | undefined
   one.position.set(...at);
   one.scale.setScalar(size);
   turned(one, turn);
-  if (shade !== undefined) worn(one, shade);
+  if (shade === undefined) return;
+  worn(one, shade);
+  one.traverse((node) => { if (node instanceof THREE.SkinnedMesh) node.material = shadeOn(node.material as THREE.MeshStandardMaterial, shade); });
+}
+
+/** The same for a body out of a painting: one dark shape, a little of its own colours left in it. */
+function shadeOn({ map }: THREE.MeshStandardMaterial, [dark]: Shade): THREE.Material {
+  const name = `${dark} on ${map?.uuid}`, had = SHADES.get(name);
+  if (had !== undefined) return had;
+  const made = new THREE.MeshBasicMaterial({ map }), color = { value: new THREE.Color(dark) };
+  made.onBeforeCompile = (shader) => {
+    shader.uniforms["shadeDark"] = color;
+    shader.fragmentShader = `uniform vec3 shadeDark;\n${shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\tdiffuseColor.rgb = shadeDark + .07 * diffuseColor.rgb;")}`;
+  };
+  made.customProgramCacheKey = () => "beast-shade-on-a-body";
+  SHADES.set(name, made);
+  return made;
 }

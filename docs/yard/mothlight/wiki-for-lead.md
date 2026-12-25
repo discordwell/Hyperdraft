@@ -8,7 +8,7 @@ Paths are from `yard/games/mothlight/`. Written 2026-12-22 on `mothlight/main` w
 | --- | --- |
 | Each rule word: its popout (`short`), its page (`page`), the words a player may bring for it (`asks`) | `wiki/terms.ts` |
 | Five pages for what a player asks in none of the game's words: how to win, play a card, heal, take a card out, see an upgrade | `wiki/terms.ts`, `pages` |
-| Forty questions with their answers, and a played proof of each | `wiki/questions.ts`, `test/wiki-questions.test.ts` |
+| The questions a player asks with their answers, each played once before it is written | `wiki/questions.ts` |
 | The moves of the foes that answer the player: their rule in place of an order | `wiki/foes.ts` |
 | What is held back until a run has met it: foes from Act 2 on, and the page of what rises as a boss falls (that it comes back, the boss's own page says from the start, as its plate does) | `wiki/index.ts`: `foldsFrom`, `comesBack` |
 | Which page a tooltip leads to, by the words it opens with; why a card can't be played | `client/wiki.tsx` |
@@ -21,17 +21,17 @@ Numbers, cards, relics and foes are read from the game's data. Change a number a
 
 - **A popout or a page**: the term's `short` or `page` in `wiki/terms.ts`. The first line of `page` is what the box answers with.
 - **What counts as the word**: the term's `name` and `forms`. A new rule word is a new term there; its id goes in `T`.
-- **An answer**: `wiki/questions.ts`. Its proof has the same id; change both together.
+- **An answer**: `wiki/questions.ts`. Play it once in the game before you write it.
 - **A new tooltip that leads nowhere**: a row in `TITLED` in `client/wiki.tsx`. A title that is a term, a card, a relic or a foe needs none.
 
 ## How to turn a thing off
 
-- **A question**: delete it and its proof.
+- **A question**: delete it.
 - **One word's marks**: delete its term, and what names its id with it; the types say where.
 - **All of it**: take `terms`, `kinds` and `wiki` out of `client/index.tsx`. The words are then plain text, and nothing on the screens opens the wiki.
 - **The pages of what rises, open from their act on**: take `comesBack` out of `wiki/index.ts`.
 
-After a change: `pnpm wiki:check --game mothlight`, `test/terms.test.ts`, `test/wiki-questions.test.ts`, `client/test/wiki.test.tsx`.
+After a change: `pnpm wiki:check --game mothlight`, `test/wiki.test.ts`, `client/test/pages.test.tsx`.
 
 ## Found and left for you, worst first
 

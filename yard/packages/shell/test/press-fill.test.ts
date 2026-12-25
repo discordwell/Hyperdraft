@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Part } from "../src/ui/press-fill.ts";
-import { FILLS, FILLS_AFTER_MS, FIRST, fillPress, shareHere, wayThere } from "../src/ui/press-fill.ts";
+import { FILLS, FILLS_AFTER_MS, FIRST, fillPress, shareHere } from "../src/ui/press-fill.ts";
 
 /** How far a control is bright with so much here: a first piece is so before anything is. */
 const at = (share: number): number => Math.round((FIRST + (1 - FIRST) * share) * 100) / 100;
@@ -101,51 +101,5 @@ describe("how much of the files is here", () => {
     expect(share(parts(1000, 1900, 2500), 2500)).toBe(1);
     expect(shareHere([{ kb: 0, at: null }], 0, 500, 0)).toBe(0);
     expect(shareHere([], 0, 500, 0)).toBe(1);
-  });
-});
-
-describe("the way from his press to the page it leads to", () => {
-  it("is the script's files, then its start, then what that page is drawn with", () => {
-    let now = 0, here = 0.5;
-    const way = wayThere(() => now), done = () => Math.round(way.done() * 100) / 100;
-    expect(done()).toBe(0);
-    way.files(() => here);
-    expect(done()).toBe(0.35);
-    here = 1;
-    expect(done()).toBe(0.7);
-    // Nothing tells how far a script has read itself: time does, and never past where that ends.
-    now = 60_000;
-    expect(done()).toBe(0.8);
-    way.lacks(4);
-    expect(done()).toBe(0.8);
-    way.lacks(1);
-    expect(done()).toBe(0.95);
-    // One thing it shows may ask for another.
-    way.lacks(2);
-    expect(done()).toBe(0.95);
-    way.lacks(0);
-    expect(done()).toBe(1);
-  });
-
-  it("tells what gives the share when the script stands, whose own files are here then", () => {
-    let own = 0.5;
-    const way = wayThere(() => 0), done = () => Math.round(way.done() * 100) / 100;
-    // Half of it is the script's own, the other half a file the page needs besides, a quarter of which is here.
-    way.files((stands) => (stands ? 1 : own) * 0.5 + 0.25 * 0.5);
-    expect(done()).toBe(0.26);
-    way.lacks(2);
-    expect(done()).toBe(0.54);
-    own = 1;
-    expect(done()).toBe(0.54);
-  });
-
-  it("goes on by time where the page waits for one thing alone", () => {
-    let now = 0;
-    const way = wayThere(() => now);
-    way.lacks(1);
-    now = 2500;
-    way.lacks(1);
-    expect(way.done()).toBeGreaterThan(0.9);
-    expect(way.done()).toBeLessThan(1);
   });
 });

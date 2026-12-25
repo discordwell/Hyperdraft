@@ -415,7 +415,7 @@ export const PROOFS: Proofs = {
   },
   "toad-left-alone": {
     says: "fact",
-    shows: "left alone for five turns on both difficulties: its breath costs more each turn, and nothing while a wall stands; on the turn after the gas has the fifth block all of it goes off by itself, wall or no wall, for the number in the answer, three times that from the toad, and the air is clear",
+    shows: "left alone on both difficulties: its breath costs more each turn, and nothing while a wall stands, but on Hard as much as with none; on the turn after the gas has the fifth block, turn five and on Hard turn three, all of it goes off by itself, wall or no wall, for the number in the answer, three times that from the toad, and the air is clear",
     play: () => {
       for (const hard of [false, true]) {
         const meets = (deck: readonly Card[]) => fight(deck, { ...LONG, place: "salt", foes: [{ is: "toad" }], tier: "boss", ...(hard ? { hard: true as const } : {}) });
@@ -426,12 +426,12 @@ export const PROOFS: Proofs = {
           expect(bare.next()).toBe("Breathe Out");
           breaths.push(bare.costs());
         }
-        expect(breaths.length).toBeGreaterThan(1);
+        expect(bare.s.screen.screen === "encounter" && bare.s.screen.enc.turn, "the turn it goes off").toBe(hard ? 3 : 5);
         expect([...breaths].sort((a, b) => a - b), "harder each turn").toEqual(breaths);
         expect(new Set(breaths).size).toBe(breaths.length);
         const walled = meets([["wall", 4]]);
         walled.work("wall@1");
-        expect([walled.next(), walled.costs()], "a wall stops its breath").toEqual(["Breathe Out", 0]);
+        expect([walled.next(), walled.costs()], "a wall stops its breath, but not on Hard").toEqual(["Breathe Out", hard ? breaths[0] : 0]);
         const late = meets([["wall", 4]]);
         while (gas(late) < len) late.work();
         for (const [f, row] of [[bare, ""], [late, "wall@1"]] as const) {

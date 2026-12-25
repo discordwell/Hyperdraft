@@ -196,13 +196,13 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     expect([cageIn(after).inCage, cageIn(after).panic]).toEqual([[first], {}]);
     expect([moved(s, after, boss), moved(s, after, second)]).toEqual([0, 0]);
   },
-  // A3 r2 (judge-bold B21, judge-sameness 1.2): aimed, its floor and its number for each head in the cage on its thing.
+  // 2026-12-24: the push of everything else here, on its thing.
   peer_pressure: (t) => {
     const { s, uid } = one("eyes", "peer_pressure", t, inCage([1, 0]));
     const eyes = thingAt(s, 0);
     const after = play(s, uid, eyes).state;
-    // One moth in the cage: one head.
-    expect([moved(s, after, eyes), cageIn(after).panic]).toEqual([num("peer_pressure", t, "scare") + num("peer_pressure", t, "scareByHeads") + loud("peer_pressure", t), {}]);
+    // The one D-Class beside it, in the cage, pushes 4.
+    expect([moved(s, after, eyes), cageIn(after).panic]).toEqual([(4 * num("peer_pressure", t, "scareByPush")) / 100 + loud("peer_pressure", t), {}]);
   },
   never_seen: (t) => {
     const { s, uid } = one("eyes", "never_seen", t, (es, c) => {
@@ -228,8 +228,11 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   },
   house: (t) => {
     const { s, uid } = one("eyes", "house", t);
-    const after = play(s, uid).state;
-    expect([read(after).enc.enemies.map((e) => e.intent?.hesitate), cageIn(after).prized.length, exhausted(after, uid)]).toEqual([[true, true], 2, true]);
+    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
+    const after = play(s, uid, moth).state;
+    expect([read(after).enc.enemies.map((e) => e.uid), cageIn(after).cells, exhausted(after, uid)]).toEqual([[eyes], [], true]);
+    expect(cageIn(after).movedOut).toEqual([{ enemy: read(s).enc.enemies[1]!.enemy, ...(t > 0 ? { caged: true } : {}) }]);
+    expect(moved(s, after, eyes)).toBe(loud("house", t));
   },
 
   // ---- the cage: bars ----
@@ -307,7 +310,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const after = play(s, uid).state;
     expect(read(after).enc.enemies.map((e) => e.uid)).toEqual([eyes]);
     // A3 r2 (judge-sameness 1.1): the door, then its Fright on what is still loose, then its Loud.
-    expect([cageIn(after).bars, cageIn(after).cells.map((x) => x.heads), cageIn(after).marks, moved(s, after, eyes)]).toEqual([0, [1], [{ kind: "door", heads: 1, held: false, mid: true, spare: 6 }], num("slam", t, "scareLoose") + (t === 0 ? 0 : num("slam", t, "scareByShut")) + loud("slam", t)]);
+    expect([cageIn(after).bars, cageIn(after).cells.map((x) => x.heads), cageIn(after).marks, moved(s, after, eyes)]).toEqual([0, [1], [{ kind: "door", heads: 1, held: false, mid: true, spare: 6, hand: read(after).enc.piles.hand.length }], num("slam", t, "scareLoose") + (t === 0 ? 0 : num("slam", t, "scareByShut")) + loud("slam", t)]);
     // On short bars nothing shuts, no mark is made, and only its noise lands.
     const short = one("eyes", "slam", t, (es, c) => {
       putIn(es, c, es.enc.enemies[1]!.uid);
@@ -329,12 +332,10 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   },
 
   // ---- the Show ----
-  // T5 r8 (LN250): a card for every 4 Hype, its own gain counted.
   turn_it_up: (t) => {
     const { s, uid } = one("eyes", "turn_it_up", t);
-    const gain = num("turn_it_up", t, "hype");
     const after = play(s, uid).state;
-    expect([cageIn(after).hype, hand(after)]).toEqual([gain, hand(s) - 1 + Math.floor(gain / num("turn_it_up", t, "drawByHype"))]);
+    expect([cageIn(after).hype, hand(after)]).toEqual([num("turn_it_up", t, "trend"), hand(s) - 1]);
   },
   hype_man: (t) => {
     const { s, uid } = one("eyes", "hype_man", t);
@@ -365,10 +366,10 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     }), "press").state;
     expect(cageIn(shut).hype).toBe(gain + num("crowd_wild", t, "wild"));
   },
+  // What they do as the turn ends is test/pool/new-cards-3.test.ts's.
   reaction_shot: (t) => {
-    const { s, uid } = one("eyes", "reaction_shot", t, inCage([1, 3]));
-    const after = play(s, uid).state;
-    expect([cageIn(after).hype, cageIn(after).panic]).toEqual([Math.floor((3 * num("reaction_shot", t, "hypeByPanic")) / 100) + num("reaction_shot", t, "hype"), {}]);
+    const { s, uid } = one("eyes", "reaction_shot", t);
+    expect([cageIn(play(s, uid).state).hype, cageIn(endTurn(play(s, uid).state, "press").state).hype]).toEqual([0, 2 * num("reaction_shot", t, "hypeByHits")]);
   },
   unboxing: (t) => {
     const { s, uid } = one("eyes", "unboxing", t, (_es, c) => void (c.hype = 2));
@@ -379,7 +380,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   crowd_barrier: (t) => {
     const { s, uid } = one("eyes", "crowd_barrier", t, (_es, c) => void (c.hype = 3));
     const after = play(s, uid).state;
-    expect([cageIn(after).bars, cageIn(after).hype]).toEqual([num("crowd_barrier", t, "bars") + 3 * num("crowd_barrier", t, "barsByHype"), 3]);
+    expect([cageIn(after).bars, cageIn(after).hype]).toEqual([0, 3]);
   },
   big_reveal: (t) => {
     const price = num("big_reveal", t, "pickDraw");
@@ -418,15 +419,18 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     expect([moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1))]).toEqual([n, n]);
   },
   wall_of_sound: (t) => {
-    const { s, uid } = one("eyes", "wall_of_sound", t, (_es, c) => void (c.noise = 4));
-    expect(cageIn(play(s, uid).state).bars).toBe(num("wall_of_sound", t, "bars") + 4 * num("wall_of_sound", t, "barsByNoise"));
+    const { s, uids } = opening("eyes", [["wall_of_sound", t], ["lights_out", 0]], inCage([1, 0]));
+    const after = play(play(s, uids[0]!).state, uids[1]!).state;
+    expect([cageIn(after).bars, moved(s, after, thingAt(s, 0)), cageIn(after).panic]).toEqual([num("wall_of_sound", t, "wall") * loud("lights_out", 0), loud("lights_out", 0), {}]);
   },
   louder: (t) => {
-    const { s, uids } = opening("eyes_alone", [["louder", t], ["hello", 0]]);
-    const after = play(s, uids[0]!).state;
-    expect(cageIn(after).louder).toBe(1 + t);
-    // Its Loud counts once more, or twice more on the better face; its Fright on every loose thing is no Loud (T5 r9).
-    expect(moved(after, play(after, uids[1]!).state, thingAt(s, 0))).toBe((2 + t) * loud("hello", 0) + num("hello", 0, "scareLoose"));
+    const { s, uids } = opening("eyes", [["louder", t], ["hello", 0]]);
+    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
+    const after = play(s, uids[0]!, eyes).state;
+    expect([cageIn(after).louder, cageIn(after).ear]).toEqual([2 + t, eyes]);
+    // It hears each Loud three times over, or four on the better face, and the D-Class none; Fright on every loose thing is no Loud (T5 r9).
+    const said = play(after, uids[1]!).state;
+    expect([moved(after, said, eyes), moved(after, said, moth)]).toEqual([(3 + t) * loud("hello", 0) + num("hello", 0, "scareLoose"), num("hello", 0, "scareLoose")]);
   },
   encore: (t) => {
     const { s, uid } = one("eyes", "encore", t);
@@ -458,12 +462,9 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
 /** A3 r2 (judge-buildable 5): the pool's plain cards no test file named, played through the real step. */
 const UNNAMED: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   cardboard_box: (t) => {
-    const { s, uid } = one("eyes", "cardboard_box", t, undefined, { filler: 10 });
-    const asked = play(s, uid).state;
-    const in1 = read(asked).enc.piles.hand[0]!.uid;
-    const once = act(asked, `chooseCard:${in1}`).state;
-    const after = read(once).enc.pending === null ? once : act(once, "doneChoosing").state;
-    expect([cageIn(after).bars, hand(after), boxed(read(after))]).toEqual([num("cardboard_box", t, "bars"), hand(s) - 1 - 1, [in1]]);
+    const { s, uid } = one("eyes", "cardboard_box", t);
+    const after = play(s, uid).state;
+    expect([cageIn(after).bars, cageIn(after).leftAlone, exhausted(after, uid), endTurn(after, "press").state.run.hp]).toEqual([5 * t, true, true, s.run.hp]);
   },
   // 2026-12-22: twice, or three times on its better face, then its Loud once (test/pool/aims.test.ts plays each hit).
   over_shoulder: (t) => {

@@ -323,6 +323,7 @@ describe("the text game's map and board in the game's words (asks beast T7-unkno
   it("says what a stop hidden on purpose may hold, where the game says it", () => {
     expect(mapLines(MAP, { unknownHolds: "a fight, a find or a person" }).at(-1)).toBe("  1 stop is unknown until reached: it may be a fight, a find or a person.");
     expect(mapLines(MAP).at(-1)).toBe("  1 stop is unknown until reached.");
+    expect(mapLines(MAP, { unknownHolds: "a fight", unknownUntil: "until you come to the stop before" }).at(-1)).toBe("  1 stop is unknown until you come to the stop before: it may be a fight.");
   });
 
   // Regression (ask beast T4-zero-pay, 2026-12-13): the core words a fight's money in the game's own word, and the line
@@ -363,7 +364,7 @@ describe("the lead board's days ahead and its harder lead, in the game's words (
     expect(said).toContain("  Ahead: day 5, The Docks; day 9, The Ragman (the act's boss).");
     expect(said).toContain("  The act ends with The Ragman's Den, with The Ragman. On day 5: The Docks.");
     expect(said).toContain("  The Quiet Yard (harder)");
-    expect(said).toContain("  Big Sal (elite)");
+    expect(said).toContain("  Big Sal (hard case)");
     const plain = renderObservation(board({ ahead: undefined, harderMark: undefined } as unknown as Partial<Words>));
     expect(plain).not.toContain("Ahead:");
     expect(plain).not.toContain("(harder)");

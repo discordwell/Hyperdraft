@@ -48,14 +48,16 @@ export type NamedStep = NameStep & { readonly at: number; readonly over: number 
 /**
  * A name's steps with larger ones before the first of each row it stands in whole, beside the cost and on a row of its own
  * (`own`): it is as much larger as its line is long, and else as it was. On two lines it stays as it is, and its row is never
- * higher: seen in one game's hand, five px more of the name took a third of the picture.
+ * higher: seen in one game's hand, five px more of the name took a third of the picture. `row`: the size of a name the row is
+ * as high as, where the game says at what size a larger one is read (`FaceReads.row`).
  */
-export function largerNames(steps: readonly NameStep[], grow: number): readonly NamedStep[] {
+export function largerNames(steps: readonly NameStep[], grow: number, row = Infinity): readonly NamedStep[] {
+  const over = (px: number, high: number): number => ((NAME_LINE + 2 * NAME_INK) * Math.max(0, px - high)) / 2;
   const rows = new Set<boolean>();
   return steps.flatMap((step, at) => {
     const own = step.own === true, first = !step.wrap && !rows.has(own);
     if (first) rows.add(own);
-    const larger = first ? largerThan(step.px, grow).map((px) => ({ ...step, px, at, over: ((NAME_LINE + 2 * NAME_INK) * (px - step.px)) / 2 })) : [];
-    return [...larger, { ...step, at, over: 0 }];
+    const larger = first ? largerThan(step.px, grow).map((px) => ({ ...step, px, at, over: over(px, step.px) })) : [];
+    return [...larger, { ...step, at, over: over(step.px, row) }];
   });
 }

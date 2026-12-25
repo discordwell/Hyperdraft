@@ -84,8 +84,9 @@ describe("what waits", () => {
 
 describe("the file", () => {
   it("is read with what it lacks empty, and not at all where it is another file or a newer one", () => {
-    const got = readEntries(JSON.parse(JSON.stringify({ v: 1, game: { id: "tiny", title: "Tiny" }, cards: tiny.cards, foes: "none", how: null })));
-    expect(got?.cards).toEqual(tiny.cards);
+    const got = readEntries(JSON.parse(JSON.stringify({ v: 1, game: { id: "tiny", title: "Tiny" }, cards: tiny.cards, foes: "none", how: null, same: { mana: "energy" } })));
+    // Regression (2026-12-24): a game's own list of other games' words was dropped, and all were searched with the roguelikes'.
+    expect([got?.cards, got?.same]).toEqual([tiny.cards, { mana: "energy" }]);
     expect([got?.foes, got?.how, got?.say]).toEqual([[], null, {}]);
     expect([readEntries(null), readEntries([]), readEntries({ v: 2, game: { id: "tiny", title: "Tiny" } }), readEntries({ v: 1 })]).toEqual([null, null, null, null]);
   });

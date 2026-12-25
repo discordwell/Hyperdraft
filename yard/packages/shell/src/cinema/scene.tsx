@@ -14,7 +14,7 @@ import { lay, learn, reachOf } from "./ground.ts";
 import type { Footing, Lighting } from "./keyed.ts";
 import { paintedTexture } from "./painted-texture.ts";
 import { rehearsal } from "./rehearsal.ts";
-import { askAll, holdShaders } from "./shaders.ts";
+import { askAll, holdShaders, linked } from "./shaders.ts";
 import { isShared, join, leave } from "./shared.ts";
 import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
 
@@ -133,6 +133,10 @@ export interface Cinema {
   rim:number;
   key:number;
   accent:number;
+  /** How far behind a figure its glow, its streak of light and its shadow lie, in its heights: past the back of a stage where figures go about behind one another, or they lie over whoever is further back. Absent: close behind it. */
+  glows?:number;
+  /** What darkens the edges of the stage's picture, as a CSS background, in place of the shell's own, whose foot goes over the shoes of everybody who stands there. */
+  dusk?:string;
   lightWorld?:boolean;
   /** Drawn on nothing, for a stage that lays the cast over a picture of its own: no backdrop, no motes, and a glow lights what is under it. */
   over?:boolean;
@@ -312,7 +316,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
   const map = glow();
   const shade = new THREE.Sprite(new THREE.SpriteMaterial({map, color:0x050712, transparent:true, depthWrite:false}));
   shade.scale.set(1.85,.22,1);
-  shade.position.set(0,-.48,-.51);
+  shade.position.set(0,-.48,-(style.glows ?? .55)+.04);
   const dark = style.float === 0 ? .96 : .3;
   group.add(shade);
   const flare = (color: number) => {
@@ -321,7 +325,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     return sprite;
   };
   const halo = flare(hero ? style.accent : 0x66ccff);
-  halo.position.z = -.55;
+  halo.position.z = -(style.glows ?? .55);
   const streak = flare(hero ? style.accent : 0x91f4ff);
   const flash = flare(0xffdfae);
   flash.position.z = .6;
@@ -360,7 +364,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
       guard = 0;
     }
     // Its light goes with it; its shadow stays on the ground under it, thinner the higher it is.
-    halo.position.set(across,up,-.55);
+    halo.position.set(across,up,-(style.glows ?? .55));
     const aloft = 1 / (1 + Math.max(0,up));
     shade.position.x = across;
     shade.scale.set(1.85 * aloft,.22 * aloft,1);
@@ -370,7 +374,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     moves.bob.position.y = (style.float ?? .025) * Math.sin(time * (hero ? 3.6 : 2.2));
     halo.scale.setScalar(1.8 + .07 * Math.sin(time * 3));
     halo.material.opacity = (.42 + attack * .55) * alpha;
-    streak.position.set(across - trail * .45,up-low,-.45);
+    streak.position.set(across - trail * .45,up-low,-(style.glows ?? .55)+.1);
     streak.scale.set(2.2,.35,1);
     streak.material.opacity = attack * alpha * Math.abs(trail);
     const power = Math.max(hit,guard);
@@ -522,13 +526,14 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   // (gfx/input/resize.spec.ts "stretch" at 1920 by 1080).
   // The 3D caps are the function's (1.6 on desk, 1.5 on a phone, the buffer 2048 px across at most).
   // `whole`: the stage's own share of the canvas from its top, where the place goes on under its foot (game.ts `below`).
+  // `wide`, `high`: how large the canvas stands on the page, or will (ahead.ts).
   let wholeNow = 1;
-  function size(scale = 1, form: Form = "desk", whole = 1) {
-    const ratio = stageResolution(devicePixelRatio || 1,scale,form,"three",canvas.clientWidth,lit?.widest);
-    const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
-    const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
+  function size(scale = 1, form: Form = "desk", whole = 1, [wide,high]: Size = [canvas.clientWidth,canvas.clientHeight]) {
+    const ratio = stageResolution(devicePixelRatio || 1,scale,form,"three",wide,lit?.widest);
+    const nextWidth = Math.max(1,Math.round(wide * ratio));
+    const nextHeight = Math.max(1,Math.round(high * ratio));
     if (width === nextWidth && height === nextHeight && wholeNow === whole) return;
-    own = [nextWidth,Math.max(1,Math.round(Math.round(canvas.clientHeight * whole) * ratio))];
+    own = [nextWidth,Math.max(1,Math.round(Math.round(high * whole) * ratio))];
     wholeNow = whole;
     width = nextWidth;
     height = nextHeight;
@@ -705,6 +710,23 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     for (const one of hidden) one.visible = true;
     keyed?.lay([...cast.values()]);
   }
+  /** Asks for the shaders of whatever stands here and has none yet: the graphics card links them, and nothing waits for it (`linked`). */
+  function ask() {
+    if (!unasked) return;
+    unasked = false;
+    keyed?.lay([...cast.values()]);
+    askAll(renderer,[sky,seaCamera]);
+    keyed?.figures(true);
+    askAll(renderer,[actors,camera]);
+    unseen?.cast();
+    keyed?.figures(false);
+  }
+  /** Draws one thing of those that are not seen yet, over the picture there is. */
+  function rehearse() {
+    keyed?.figures(true);
+    unseen?.next();
+    keyed?.figures(false);
+  }
   let shaken = false;
   /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1; `quake`: how far it is out of its place, right and down, as shares of its width and height; `along`: how far to the right it is seen from, in the actors' units. */
   function draw(time:number, jolt=0, quake:readonly [right:number,down:number]=[0,0], mood?:Readonly<Record<string,number>>, says?:StageScene["scenery"], along=0) {
@@ -738,17 +760,9 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     const figures = [...cast.values()], faint = figures.filter(figure => figure.group.visible && figure.alpha < 1).map(({group,root,alpha}) => ({group,body:root,alpha}));
     if (keyed) for (const {halo} of figures) halo.material.opacity *= keyed.glow;
     keyed?.lay(figures);
-    const asks = unasked;
-    unasked = false;
-    if (asks) askAll(renderer,[sky,seaCamera]);
-    keyed?.figures(true);
-    if (asks) {
-      askAll(renderer,[actors,camera]);
-      unseen?.cast();
-    }
+    ask();
     // Before the lamp's shadows are asked for: whoever is drawn alone here would stand alone in them.
-    unseen?.next();
-    keyed?.figures(false);
+    rehearse();
     keyed?.shadows(faint.length > 0 || style.front != null);
     drawFront();
     renderer.clear();
@@ -791,7 +805,10 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,planted,falls,stays,deep,lain,rises,strikes,manned,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,endOf,chestOf,
+  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,planted,falls,stays,deep,lain,rises,strikes,manned,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,endOf,chestOf,stand,ask,
+    linked: () => linked(renderer),
+    /** Whether something stands here that has yet to be drawn once where nobody sees it (rehearsal.ts). */
+    rehearses: () => unseen?.waits() ?? false, rehearse,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
