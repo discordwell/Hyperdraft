@@ -72,7 +72,7 @@ export const SOUNDS = [
   "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "room.left", "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
-  "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
+  "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "coat.palms", "keys.jingle", "keys.clink",
   // Prize money and dares
   "cash.register", "cash.double", "coins.in", "coins.out", "dare.drumroll", "dare.won", "dare.lost", "dare.snaps", "dare.forfeit", "dare.mat",
   // His body
@@ -244,7 +244,7 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   popper: "show.popper",
   earplugs: "show.muffled",
   megaphoneHit: "megaphone.blast",
-  spareKey: "keys.jingle",
+  spareKey: "coat.palms",
   // A4 r1 (the fixer): a room's optional step done is the crowd's cheer; what it pays is heard as its own event (a heal,
   // prize money, a card to pick).
   step: "crowd.wild",

@@ -514,7 +514,7 @@ export const PROOFS: Proofs = {
   },
   "health-back": {
     says: "fact",
-    shows: "A Rest gives 21 of 70. A won fight gives none, the Tenant's bonus gives 7, and Snack Bag gives 4 at each win. The boss's heal is the next answer's.",
+    shows: "A Rest gives 21 of 70. A won fight gives none, the Tenant's bonus gives 7, and Never-Ending Pizza Box gives 4 at each win. The boss's heal is the next answer's.",
     plays: [
       { setup: { ...CLERKS([...many(3, "Hello", "hello"), ...many(2, "Bars", "put_up_bars")]), hp: 40 }, script: [play("Hello1"), play("Hello2"), play("Hello3"), play("Bars1"), play("Bars2"), end(), now(WON, hp(40))] },
       { setup: { ...TENANT([...HELLOS, ...many(2, "Duck", "duck")]), hp: 40 }, script: [play("Hello1"), play("Hello2"), play("Bars1"), end(), now(WON, hp(47))] },

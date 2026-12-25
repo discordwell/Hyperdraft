@@ -521,7 +521,7 @@ export const familyWords = (m: FamilyMark): TipWords => ({ title: m.title, line:
 /**
  * The cards' own marks a thing's line draws, each with its count: those on it, and, while a card is held or pointed at,
  * those the card would put on it (`n` 0 until then). Regression (a first-time player, 2026-12-22): the cage's view gave
- * them and no page read them, so a thing the Creepy Doll had Creeped Out 2 stood as a clean one all fight, and a card
+ * them and no page read them, so a thing Josie the Half-Cat had Creeped Out 2 stood as a clean one all fight, and a card
  * that says 5 was shown to land 7 for no reason on the page.
  */
 export function familyShown(x: CageThing, pv: ThingAfter | null): readonly { readonly id: FamilyMark["id"]; readonly n: number | null; readonly ghost: number | null; /** It lands with his next card, whatever that is. */ readonly lands: boolean; readonly tip: TipWords }[] {
@@ -991,7 +991,7 @@ export const RUN_ENDS = "That takes all your health, and the run ends.";
 /**
  * What the cell a door shuts takes of the bars, and why, as the module's own turn end on a copy splits them
  * (`EndOffer.barsLeft`, `cellBars`): every bar; only those it needs (Scaffolding, No Bar Wasted), when it leaves every
- * bar it did not need; fewer still with No Bar Wasted made better, said as their number; or half of those it did not need under The Old Padlock (`padlock`, the view's; A3 r1: every door, no first). Then
+ * bar it did not need; fewer still with No Bar Wasted made better, said as their number; or half of those it did not need under The Perfect Lock (`padlock`, the view's; A3 r1: every door, no first). Then
  * any that go up as the door shuts (Folding Fence, Scaffolding past the first). Regression (A3 r2, the verifier): the
  * reason was read from the Padlock alone, so with No Bar Wasted it named the Padlock for every spare bar left, and it
  * said the cell took only what it needed of bars Folding Fence put up.
@@ -1077,7 +1077,7 @@ const tramplesSaid = (n: number): string => `The burst frightens everything ${n}
 
 /**
  * What an end does, in sentences, for its control's hover: the door, its price, who it shuts in or lets out, the hits
- * after it and the dares it judges. `held`: The Old Padlock (a door leaves half the bars it did not need), as
+ * after it and the dares it judges. `held`: The Perfect Lock (a door leaves half the bars it did not need), as
  * the view has it. `noHold`: why the door is not his to hold (`heldOffLine`), said last on a press.
  */
 export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHold: string | null = null): string {
@@ -1620,7 +1620,7 @@ export const HYPE_UNREAD = `Some cards turn it into ${HYPE_INTO}. You have none 
 /**
  * Hype as the page draws it: the cage's view's, once a card in the deck reads it (`read`); else his Hype as the cage
  * holds it, once a card or a trophy has raised it, with what turns it into something behind its hover. Null while there
- * is none to show. Regression (G2 r1 p1, the first-timer, 2026-12-17): with The Biscuit Tin ("Start each fight with 3
+ * is none to show. Regression (G2 r1 p1, the first-timer, 2026-12-17): with The Tickle Monster ("Start each fight with 3
  * Hype") and Wait For It ("Gain 2 Hype") in a deck that read none, no Hype was on the page, and both looked broken.
  */
 export function hypeDrawn(cage: Pick<CageView, "hype"> | null, held: number | undefined): { readonly n: number; readonly read: boolean } | null {

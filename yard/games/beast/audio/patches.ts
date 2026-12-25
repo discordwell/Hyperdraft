@@ -935,7 +935,16 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.chain(o, s.filter("lowpass", 700, 1), s.swell(0.02, 0.05, 0.4, 0.1, 0.8));
     bell(s, 0.1, 3520, 0.3, 0.3);
   }, 1),
-  // Doorstop: a ring of keys.
+  // Many-Armed Coat: heavy wool pulled open, and its hands laid flat on the door, one after another.
+  "coat.palms": fx(560, -6, (s) => {
+    s.burst({ at: 0, dur: 0.2, type: "bandpass", freq: 700, to: 1500, q: 0.7, attack: 0.09, peak: 0.45 });
+    for (const [k, at] of [0.16, 0.21, 0.24, 0.29, 0.32, 0.36].entries()) {
+      s.burst({ at: s.vary(at, 0.04), dur: 0.028, type: "bandpass", freq: s.vary(1100 + (k % 3) * 260, 0.08), q: 1.1, attack: 0.0008, peak: 0.55 + (k % 2) * 0.25 });
+      s.modal(s.vary(at, 0.04), [{ f: s.vary(150 + (k % 3) * 34, 0.05), decay: 0.06, amp: 0.6 }]);
+    }
+    thump(s, 0.37, 92, 0.16, 0.8);
+  }),
+  // A ring of keys.
   "keys.jingle": fx(480, -6, (s) => {
     for (let i = 0; i < 9; i++) s.modal(i === 0 ? 0 : s.between(0, 0.35), [{ f: s.between(3000, 6500), decay: s.between(0.05, 0.12), amp: s.between(0.4, 1) }]);
   }, 1),
@@ -953,7 +962,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     bell(s, 0.08, 2093, 1.1);
     coins(s, 0.2, 0.3, 4, 0.35);
   }, 1),
-  // Mixed Bag doubles a cell: the register rings twice.
+  // A cell pays double: the register rings twice.
   "cash.double": fx(1100, -8, (s) => {
     s.burst({ at: 0, dur: 0.06, type: "bandpass", freq: 1200, q: 0.9, attack: 0.0006 });
     bell(s, 0.06, 2093, 0.4);

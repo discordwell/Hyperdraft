@@ -4,13 +4,13 @@
 // is left, and bars come up out of the floor round every SCP.
 
 import type { CSSProperties } from "react";
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { CAGED_ROOM, cagedStance, flatStance } from "./caged-how.ts";
+import { cagedHow, flatStance } from "./caged-how.ts";
 import { runInStep, useMoves, usePace } from "./door.tsx";
 import type { LockerForm } from "./in-locker.ts";
 import { TAKE, inLocker } from "./in-locker.ts";
@@ -18,41 +18,14 @@ import { Lockers, lockersInside, wound } from "./low-security.tsx";
 import { lineH } from "./phone/rect.tsx";
 import { HOLDS, PALETTE } from "./skin.tsx";
 import { ease, leap } from "./skin/foe-pose.ts";
-import { cagedComes, cagedNow } from "./skin/site.tsx";
 import type { Hands } from "./stop-moves.ts";
 import { jumps, kept, useStop } from "./stop-moves.ts";
 import type { Stop } from "./stops.ts";
 import { STOPS, cagedFrom, isScp } from "./stops.ts";
-import { TrophyPicture } from "./trophy-picture.tsx";
+import { TrophyPicture, cagedAt } from "./trophy-picture.tsx";
 import type { TrophyOffered } from "./views.tsx";
 import { keepWords, thingAttr, trophyPage } from "./wiki.tsx";
 import { GLASS, MAIN_FACE } from "./keys.ts";
-
-/** An SCP in its locker: its picture, and over it the canvas its half second behind the bars is laid on, drawn ahead of time. */
-function Scp(props: { readonly relic: string; readonly side: number }) {
-  const { relic, side } = props;
-  const [, come] = useReducer((n: number) => n + 1, 0);
-  // One that is met in a fight too stands here in that body from the start; laid once, for its half second lays the rest.
-  const [there, setThere] = useState(false);
-  const on = useRef<HTMLCanvasElement>(null);
-  const here = cagedNow();
-  useEffect(() => {
-    if (here === null) return cagedComes(come);
-    const first = (): void => setThere(here.isOfTheCast(relic) && on.current !== null && here.lay(relic, 0, on.current));
-    const lets = here.ask(relic, side * Math.min(2, devicePixelRatio || 1), first);
-    first();
-    return lets;
-  }, [here, relic, side]);
-  const out = -((CAGED_ROOM - 1) / 2) * 100;
-  return (
-    <span data-scp={relic} style={{ position: "relative", display: "block", width: side, height: side }}>
-      <span data-flat="" style={{ display: "block", transformOrigin: "50% 100%", visibility: there ? "hidden" : "visible" }}>
-        <TrophyPicture relic={relic} side={side} />
-      </span>
-      <canvas ref={on} data-caged="" style={{ position: "absolute", left: `${out}%`, top: `${out}%`, width: `${CAGED_ROOM * 100}%`, height: `${CAGED_ROOM * 100}%`, visibility: there ? "visible" : "hidden" }} />
-    </span>
-  );
-}
 
 const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, whiteSpace: "normal", color: "inherit", display: "block" };
 
@@ -77,7 +50,7 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
   const box: CSSProperties = { width: "100%", height: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "stretch", ...(props.out ? { opacity: 1 } : {}) };
   const picture = (
     <span aria-hidden="true" data-moved="trophy" style={{ flex: 1, minHeight: 0, display: "grid", placeItems: "center" }}>
-      {isScp(t.relic) ? <Scp relic={t.relic} side={at.thing} /> : <TrophyPicture relic={t.relic} side={at.thing} />}
+      <TrophyPicture relic={t.relic} side={at.thing} works={props.out ? 1 : 0} />
     </span>
   );
   const tag: CSSProperties = { flex: "none", boxSizing: "border-box", padding: at.pad, display: "flex", flexDirection: "column", gap: at.pad, background: GLASS, color: PALETTE.paper, textAlign: "center" };
@@ -144,17 +117,13 @@ function cage(p: Parts, h: number, t: number): void {
   for (const el of bars.querySelectorAll<SVGElement>("[data-rail]")) goes(el, 45);
 }
 
-/** The SCP itself as that happens: out of its own body where that is drawn, else its picture moved. */
+/** The SCP itself as that happens: its own body where that is drawn, else its picture moved. */
 function takesIt(locker: Element, hands: Hands): (t: number) => void {
-  const it = locker.querySelector<HTMLElement>("[data-scp]");
-  if (it === null) return () => {};
-  const on = hands.takes(it.querySelector<HTMLCanvasElement>("[data-caged]")!), flat = hands.takes(it.querySelector<HTMLElement>("[data-flat]")!), relic = it.dataset["scp"]!;
+  const it = hands.takes(locker.querySelector<HTMLElement>("[data-moved]")!), relic = locker.querySelector<HTMLElement>("[data-trophy-of]")!.dataset["trophyOf"]!;
   return (t) => {
-    if (t < 0) return;
-    const laid = cagedNow()?.lay(relic, t, on) === true;
-    on.style.visibility = laid ? "visible" : "hidden";
-    flat.style.visibility = laid ? "hidden" : "visible";
-    if (!laid) flat.style.transform = flatStance(cagedStance(relic, t));
+    if (t < 0 || cagedAt(it, t)) return;
+    it.style.transformOrigin = "50% 85%";
+    it.style.transform = flatStance(cagedHow(relic, t).stance);
   };
 }
 
@@ -245,7 +214,7 @@ function comesOut(host: HTMLElement, hands: Hands, taken: number): (t: number) =
   const locker = host.querySelector<HTMLElement>(`[data-locker="${taken}"]`)!, tag = hands.takes(locker.querySelector<HTMLElement>("[data-its-tag]")!);
   // What it stands in the middle of is moved, and not its picture: one that came meanwhile took the place of the sign on its way, and stood in the locker again.
   const thing = hands.takes(locker.querySelector<HTMLElement>("[data-moved]")!);
-  const from = hands.at(thing.querySelector("[data-scp], img, svg") ?? thing), to = kept(hands, "trophies"), small = IN_BAR / from.h;
+  const from = hands.at(thing.querySelector("[data-lives], img, svg") ?? thing), to = kept(hands, "trophies"), small = IN_BAR / from.h;
   hands.takes(locker).style.zIndex = "5";
   return (t) => {
     tag.style.opacity = String(1 - ease(t, 0, 110));

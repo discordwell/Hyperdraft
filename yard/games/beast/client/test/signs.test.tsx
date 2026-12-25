@@ -572,7 +572,7 @@ describe("SCP-106 behind a card", () => {
   });
 });
 
-describe("the card Sticky Note keeps", () => {
+describe("the card Butler's Hand Bell keeps", () => {
   const opts = { bars: 8, trophies: ["sticky_note"] } as const;
   /** The cards that wear the note, by their place in the hand as it was given. */
   const noted = (f: FoeFight, held: number | null = null): readonly number[] => {

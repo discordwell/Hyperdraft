@@ -164,8 +164,6 @@ export type RelicDef = {
   readonly id: RelicId;
   readonly name: string;
   readonly rarity: RelicRarity;
-  /** The number it goes by, for one that is a known thing of the game's own world ("SCP-4384"). Absent: an ordinary thing. */
-  readonly number?: string;
   readonly passives: Passives;
   /**
    * The relic's words as the pack writes them, for a relic a module reads by its id and whose passives say nothing (ask
@@ -195,6 +193,13 @@ export type RelicDef = {
   readonly fights?: number;
   /** It works in such a fight and in no other, and only such a fight counts against `fights`: "in your next hard case". Its triggers, that is; what it does to a run between fights it always does. */
   readonly against?: CaseTier;
+  /**
+   * What the pack's own pages say of a relic with a story of its own (Everybody Back In's trophies that are SCPs): its number, the
+   * line said of it, and the foe it is as well. Core reads none of them.
+   */
+  readonly number?: string;
+  readonly line?: string;
+  readonly scp?: string;
 };
 
 /**

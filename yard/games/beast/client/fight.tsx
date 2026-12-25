@@ -105,6 +105,8 @@ import { BarOff, StripEnd } from "./black-bar.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
 import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
+import { lifeOf, trophyKeyOf, worksOf } from "./trophy-lives.ts";
+import { TrophySign } from "./trophy-sign.tsx";
 import { SmallFry } from "./fry-signs.tsx";
 import { BlankSheet, CellFlame, CellOpens, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, overAgain, Prices, Signs, staysOut, sureOf, typedCard, WayHome, whoMinds, wishOf } from "./signs.tsx";
 import { wordsSize } from "./reads.ts";
@@ -337,7 +339,7 @@ function trophyRoom(shelf: HTMLElement): number | null {
  * when pointed at, as many as the bar has room for, and the rest in one chip that names each behind its hover. Fitted
  * before the page is painted, and again when the bar's width changes. The row under the battery keeps the chip its room (corners.ts `headOf`).
  */
-export function Held(props: { readonly o: Observation }) {
+export function Held(props: { readonly o: Observation; /** How often each has worked since the step began (trophy-lives.ts). */ readonly works?: ReturnType<typeof worksOf> }) {
   const relics = props.o.run.relics;
   const ref = useRef<HTMLSpanElement>(null);
   const [shown, setShown] = useState(relics.length);
@@ -360,7 +362,9 @@ export function Held(props: { readonly o: Observation }) {
   return (
     <span ref={ref} data-region="relics" className="row" style={{ gap: TROPHY_GAP, alignItems: "center", flexWrap: "nowrap", flex: "none", pointerEvents: "auto" }}>
       {relics.slice(0, n).map((r) => (
-        <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
+        <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }}>
+          {lifeOf(r.relic) === null ? undefined : <TrophySign relic={r.relic} size={TROPHY_SLOT - TROPHY_GAP} works={props.works?.[trophyKeyOf(r.relic)] ?? 0} />}
+        </ThingHeld>
       ))}
       {rest.length > 0 && <MoreTrophies rest={rest} all={relics.length} />}
     </span>
@@ -2287,7 +2291,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         plate={{ ...heroModel, statuses: [] }}
         money={{ gold: m.told?.purse ?? o.run.gold, tip: { title: `${m.told?.purse ?? o.run.gold} prize money`, line: PRIZE_LINE } }}
         deck={{ ...deckSays(o, true), open: () => send({ kind: "drawer", open: "deck" }) }}
-        held={<Held o={o} />}
+        held={<Held o={o} works={worksOf(m.told, keeps.length === 0 ? null : (keeper?.relic ?? null))} />}
         counts={<LeftBehind o={o} />}
       />
       {/* The picture darkened toward its foot, as a player's is (LN26): dress, under every line and intent. */}

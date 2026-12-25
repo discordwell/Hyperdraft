@@ -26,8 +26,7 @@ import { makeWorld } from "./world.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
 export { shots } from "./stills.ts";
-export { trophies } from "./trophies.ts";
-export { caged } from "./caged.ts";
+export { livesOn, trophies } from "./trophies.ts";
 export { Corridor } from "./corridor.tsx";
 export { TapeGround } from "./tape-ground.tsx";
 
