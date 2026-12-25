@@ -21,6 +21,7 @@ import { PersonFace, Portrait } from "../shared/ui/Face.tsx";
 import { Block } from "../shared/ui/His.tsx";
 import { RelicEmblem } from "../shared/ui/RelicTile.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { undoThere } from "../shared/ui/Undo.tsx";
 import { augieOffers, othersFor, unseenCases } from "./Bench.tsx";
 import { TypedLines, typedLength, useTyping } from "./hub/Close.tsx";
 import { useHold } from "./hub/parts.tsx";
@@ -188,7 +189,7 @@ export function Room9() {
             <ToTitle />
           </div>
         </div>
-        <div className="end-beside">
+        <div className="end-beside" data-undo={undoThere(snap) || undefined}>
           <KeepRun />
           {others !== null && run !== undefined && <Others {...others} act={run.act} />}
         </div>
