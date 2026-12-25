@@ -21,7 +21,7 @@ import { ACT_LEAD, BOSS_LANDS_MS, FALL_LANDS_MS, HARD_LEAD, HUGE, KNEE_MS, STAGG
 import type { Fells } from "../shared/timeline/blows.ts";
 import { BREATH, CLOSED_AT, DARK_EVERY, STAMP } from "../shared/timeline/durations.ts";
 import type { AugiePose, ThingId } from "../shared/theme/poses.ts";
-import { Channel, Steps, ease, strides } from "./motion.ts";
+import { Channel, Steps, ease, pulls, REACHES, strides } from "./motion.ts";
 import type { Ease } from "./motion.ts";
 import type { IdleSeed } from "./rig.ts";
 import { goneBack, hash01, idleSeed, REELS, shakeAt, TURNS } from "./rig.ts";
@@ -294,8 +294,14 @@ export type Throw = "blow" | "raise" | "shot" | "throw" | "bite" | "sweep";
 /** How far outside the picture's edge Augie waits before he comes into a case, as a share of his height: none of him is seen, and he is there with his first step. */
 const OUTSIDE = 0.35;
 
-/** How a figure gets from one place to another in `steps` strides: one who glides, in none. */
-const gaitOf = (r: Rig, steps: number): Ease => (mannerOf(r.id)?.goes === "glides" ? ease.inOut : strides(steps));
+/** How a figure gets from one place to another in `steps` strides: one who glides, in none; one who hauls himself, in as many pulls. */
+const gaitOf = (r: Rig, steps: number): Ease => {
+  const goes = mannerOf(r.id)?.goes;
+  return goes === "glides" ? ease.inOut : goes === "hauls" ? pulls(steps) : strides(steps);
+};
+
+/** How long one pull takes of one who hauls himself in along the floor (`pulls`), in ms at Normal. */
+const PULL_MS = 270;
 
 /** A blow struck hand to hand: its figure goes to its victim. A shot, a thrown bottle and a call stay where they stand. */
 function melee(t: Throw | null): boolean {
@@ -1272,15 +1278,21 @@ export class Director {
       r.slot.place(x);
       return;
     }
+    // His arms and his head lie toward you: he can only come out of the dark behind the others.
+    const hauls = mannerOf(r.id)?.goes === "hauls";
     const swarm = r.role === "swarm";
-    const waited = this.entries.length > 1 ? this.entries.shift()! : (this.entries[0] ?? null);
+    let waited = this.entries.length > 1 ? this.entries.shift()! : (this.entries[0] ?? null);
+    if (hauls) {
+      if (waited?.key !== undefined) this.letGo(waited.key, t);
+      mark = waited = null;
+    }
     // Its waiting figure stood until now (`waveIn`): this one takes its place on this frame.
     if (waited?.key !== undefined) this.rigs.delete(waited.key);
     const comes = mark === null || typeof mark === "number" ? undefined : mark.comes;
     const by = comes?.by === undefined ? null : standAt(this.picture, comes.by);
     const from = comes?.how === "door" ? by : (waited ?? (mark === null ? null : standAt(this.picture, mark)));
     const seen = comes?.how === "door" ? null : (waited?.height ?? null);
-    const start = from ?? { x: this.width + r.height * 0.6, y: r.feetY, scale: 1 };
+    const start = from ?? { x: this.width + (hauls ? (this.env.front?.(r.who, r.rest) ?? r.height) : r.height * 0.6), y: r.feetY, scale: 1 };
     const off = t;
     const jumps = from !== null && (comes?.how ?? (r.feetY - from.y > DROP.up * this.picture.h ? "jumps" : "walks")) === "jumps";
     r.way = jumps || comes?.how === "door" ? (comes?.how === "door" ? comes.by! : null) : mark;
@@ -1304,9 +1316,9 @@ export class Director {
     const legs = [...(first === null ? [] : [first]), { x, y: r.feetY, scale: 1 }];
     const long = legs.map((p, i) => Math.hypot(p.x - (i === 0 ? x0 : legs[0]!.x), p.y - (i === 0 ? r.feetY + r.dy.at(t) : legs[0]!.y)));
     const far = long.reduce((a, b) => a + b, 0);
-    const ms = from === null ? beat.walk : walkMs(far, this.width);
+    const ms = hauls ? PULL_MS * Math.max(2, Math.round(walkMs(far, this.width) / PULL_MS)) : from === null ? beat.walk : walkMs(far, this.width);
     // In strides, down and forward with each (`STRIDE`).
-    const steps = Math.max(legs.length, Math.round(ms / this.strideMs(r)));
+    const steps = Math.max(legs.length, Math.round(ms / (hauls ? PULL_MS : this.strideMs(r))));
     let at = t;
     for (const [i, p] of legs.entries()) {
       const part = i === legs.length - 1 ? t + ms - at : (ms * long[i]!) / far;
@@ -1317,6 +1329,10 @@ export class Director {
       at += part;
     }
     r.standsAt = t + ms;
+    if (hauls) {
+      r.value.set(off, skin.stage.waiting).to(off, ms, 1, ease.inOut);
+      if (this.has(r, "attack")) for (let i = 0; i < steps; i++) r.pose.cut(t + i * PULL_MS, "attack", REACHES * PULL_MS).cut(t + (i + REACHES) * PULL_MS, r.rest, (1 - REACHES) * PULL_MS);
+    }
     if (!jumps && from !== null) r.value.to(off, ms * (seen === null ? 0.6 : 0.4), 1, ease.inOut);
     // The walk's lean by class (notes/motion-design.md 4.7): a rat scurries, a man leans into the walk, a heavy figure
     // lands each step with a squash, a boss with dust.
@@ -3016,7 +3032,7 @@ export class Director {
   /**
    * Killed: a figure with a painting of its fall (a boss; Big Sal and the Peacoat since art top-up 4) falls into it and
    * holds it, the rest hold their hit pose and crumple; then each turns solid ink and drains into its shadow, with dust as
-   * it falls (4.7). Fled: turns round and runs (`runsOff`).
+   * it falls (4.7). Fled: turns round and runs (`runsOff`), unless he lies there beaten.
    */
   defeat(uid: number, how: "killed" | "fled", t: number, getsUp = false, last = false): void {
     const r = this.rigs.get(uid);
@@ -3032,6 +3048,13 @@ export class Director {
     }
     r.pool.to(t, beat.lampOff, 0, ease.in);
     if (this.lamp === uid) this.lamp = null;
+    if (r.lie.final() === 1) {
+      // He lies beaten there already: nobody gets up from that to run, his light goes out where he lies.
+      if (this.reduced) r.value.place(FALLEN.value);
+      else r.value.to(t, LIGHT_OFF, FALLEN.value, ease.inOut);
+      this.stays(r, this.reduced ? t : t + LIGHT_OFF);
+      return;
+    }
     const boss = r.role === "boss";
     // Killed out of the row (its own blow's step out, its walk home): it falls where it stands, never sliding home as it
     // drains.
@@ -3404,7 +3427,7 @@ export class Director {
       r.arm = null;
       r.holds = null;
       r.fall = null;
-      r.pose.place(lies ? "defeat" : r.rest);
+      r.pose.place(lies && r.lie.final() === 0 ? "defeat" : r.rest);
       r.ink.reset();
       r.shake = null;
       r.flash = null;
