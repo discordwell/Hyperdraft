@@ -6,7 +6,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { Puller, Size } from "./ink.tsx";
 import { Page, PULLERS, Reindeer, pullerSize, rnd } from "./ink.tsx";
 import { painted } from "./painted.ts";
-import { Scene } from "./places.tsx";
+import { Painting, Scene } from "./places.tsx";
 
 export type Pulls = { readonly id: string; readonly name: string; readonly text: string; readonly key: ActionKey | null };
 /** What is offered is the four of the stable, or some of them. */
@@ -39,7 +39,7 @@ export function StablePage(props: { readonly size: Size; readonly phone: boolean
   return (
     <Page act={props.act} region="reward">
       <style>{CSS}</style>
-      <Scene size={size}>{painted("stable") !== null ? <image href={painted("stable")!} width="1440" height="810" preserveAspectRatio="xMidYMid slice" /> : <><rect width="1440" height="810" fill="var(--board)" />{Array.from({ length: 25 }, (_, i) => <path key={i} d={`M${20 + i * 60} 0V810`} stroke="var(--k)" strokeWidth="4" />)}{Array.from({ length: 25 }, (_, i) => <path key={i} d={`M${48 + i * 60} ${rnd("stall", i) * 500}v${60 + rnd("stall", i + 30) * 160}`} stroke="var(--k)" strokeWidth="2" />)}<path d="M0 118H1440V146H0Z" fill="var(--board-2)" stroke="var(--k)" strokeWidth="6" /><path d="M0 612H1440V810H0Z" fill="var(--board-2)" stroke="var(--k)" strokeWidth="6" />{Array.from({ length: 60 }, (_, i) => <path key={i} d={`M${rnd("straw", i) * 1440} ${626 + rnd("straw", i + 70) * 170}l${10 + rnd("straw", i + 140) * 26} ${-8 + rnd("straw", i + 210) * 14}`} stroke="var(--wicker)" strokeWidth="4" strokeLinecap="round" />)}</>}</Scene>
+      <Scene size={size}>{painted("stable") !== null ? <Painting url={painted("stable")!} /> : <><rect width="1440" height="810" fill="var(--board)" />{Array.from({ length: 25 }, (_, i) => <path key={i} d={`M${20 + i * 60} 0V810`} stroke="var(--k)" strokeWidth="4" />)}{Array.from({ length: 25 }, (_, i) => <path key={i} d={`M${48 + i * 60} ${rnd("stall", i) * 500}v${60 + rnd("stall", i + 30) * 160}`} stroke="var(--k)" strokeWidth="2" />)}<path d="M0 118H1440V146H0Z" fill="var(--board-2)" stroke="var(--k)" strokeWidth="6" /><path d="M0 612H1440V810H0Z" fill="var(--board-2)" stroke="var(--k)" strokeWidth="6" />{Array.from({ length: 60 }, (_, i) => <path key={i} d={`M${rnd("straw", i) * 1440} ${626 + rnd("straw", i + 70) * 170}l${10 + rnd("straw", i + 140) * 26} ${-8 + rnd("straw", i + 210) * 14}`} stroke="var(--wicker)" strokeWidth="4" strokeLinecap="round" />)}</>}</Scene>
       <h1 className="display" style={{ position: "absolute", left: edge, top: bar + (phone ? 6 : 18), margin: 0, fontSize: phone ? 30 : 62, lineHeight: 1, textShadow: "3px 3px 0 var(--k), -1px -1px 0 var(--k)" }}>{props.again ? "Who pulls as well?" : "Who pulls tonight?"}</h1>
       {props.none !== null && <ActionButton actionKey={props.none} className="i-press" moveOn="leave" attrs={{ "data-quiet": "" }} style={{ position: "absolute", right: edge, top: bar + (phone ? 4 : 20), ...(phone ? { padding: "3px 14px", fontSize: "var(--fs-lg)", minHeight: 36 } : {}) }}>None of them</ActionButton>}
       <div data-region="options">
