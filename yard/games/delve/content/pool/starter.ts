@@ -1,6 +1,6 @@
 // The pool's starter cards (A3 r1; part P-rules): the starter's six kinds (LN109; the synthesis 6), each written in the
 // course's ops at draft numbers, its identity (name, width, kind, rarity, archetype) the decided pool's
-// (content/pool/skeleton.ts, which test/pool/contract.test.ts holds it to). The contract seat moved the kinds T3 and T5
+// (content/pool/skeleton.ts). The contract seat moved the kinds T3 and T5
 // built here from kinds.ts unchanged (2026-12-12).
 //
 // 2026-12-12, LN77 (the owner's row: "the starter's cards are weak basic attacks and blocks that any deck could hold, so

@@ -8,7 +8,7 @@ import { LEAST } from "../row.ts";
 import { stepAside } from "./steps.ts";
 
 /** The course has closed up over the block `gone`: what lay there is gone with it, and what lay right of it has come along. */
-export function closeOver(c: CourseState, gone: number): void {
+function closeOver(c: CourseState, gone: number): void {
   const now = (block: number): readonly number[] => (block === gone ? [] : [block > gone ? block - 1 : block]);
   for (const kind of ["sand", "stones", "marks", "holes"] as const) {
     const on = c[kind];

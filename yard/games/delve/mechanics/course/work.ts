@@ -66,9 +66,6 @@ const open = (b: Built, r: WorkRules): boolean => b.flat && r.t.wallFlat === "op
  */
 const PAYS_RUN: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["oreOnFall", "loose", "forgeFree", "mend"]);
 
-/** S38's read of what fells a foe (WorkPort `toFell`), which a fake fight gives as the real port does. */
-export type FellRead = Pick<WorkPort, "toFell">;
-
 /**
  * The blocks a word names from a card whose last block is `end`, on a course of `len` blocks (2.4). Nothing points left.
  * A thing beside the course fires before block 1: "next" reaches block 1 from there, and "right" every block (A3 r1

@@ -300,9 +300,6 @@ const CASE_ROWS: Readonly<Record<CaseId, number>> = Object.fromEntries(FIGHTS.fl
 /** Each follow-up and the piece it follows. */
 const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(FIGHTS.flatMap((f) => (f.follows === undefined ? [] : [[f.id, f.follows] as const])));
 
-/** Each case's story scene, by case: where its name comes from. */
-export const SCENE_OF: Readonly<Record<CaseId, string>> = Object.fromEntries(FIGHTS.map((f) => [f.id, f.scene] as const));
-
 /** Act one, for the pack's shared files to join. */
 export const ACT_ONE = {
   /** The act's new foe kinds (act1/foes.ts); the six kept kinds stay in content/foes.ts. */

@@ -14,7 +14,7 @@
 //
 // Each note opens with its status's name, as the chassis's own notes do: two notes under one foe could not be told apart
 // (T5 r2 looker-screen S7). Undermined's and Blinded's amounts are core's hit factors (T11: a note from the tuning, so
-// it moves with the number; test/pool/quarry.test.ts holds them to the game's tuning).
+// it moves with the number).
 
 import type { StatusDef, StatusId, StatusKey, StatusTable } from "../../../packages/core/src/index.ts";
 import { CLASSIC_STATUSES, RULE_FACTORS, ownStatus } from "../../../packages/core/src/index.ts";
@@ -47,9 +47,9 @@ export function shareWords(share: number): string {
 }
 
 /** What a takes-more factor in basis points adds to a hit, said: 15000 is "half again as much". */
-export const takesMoreWords = (bps: number): string => `${shareWords(bps / ONE_BPS - 1)} again as much`;
+const takesMoreWords = (bps: number): string => `${shareWords(bps / ONE_BPS - 1)} again as much`;
 /** What a deals-less factor in basis points takes off a hit, said: 6667 is "a third less". */
-export const dealsLessWords = (bps: number): string => `${shareWords(1 - bps / ONE_BPS)} less`;
+const dealsLessWords = (bps: number): string => `${shareWords(1 - bps / ONE_BPS)} less`;
 
 /** When a status that spares a fresh stack loses one (rule 76), said. */
 const FALLS = "It loses a point as each turn ends, but not on the turn you give it";

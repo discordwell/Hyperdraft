@@ -173,13 +173,13 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
 export const act3FightId = (n: number): CaseId => caseId(`delve_fight_${n}`);
 
 /** What the Old Country's noise wakes (6.2): Stone Hounds, and the King's own Hall Miners in his fight. */
-export const HALL_SENDS: { readonly plain: Act3Key; readonly king: Act3Key } = { plain: "hound", king: "hallminer" };
+const HALL_SENDS: { readonly plain: Act3Key; readonly king: Act3Key } = { plain: "hound", king: "hallminer" };
 
 /**
  * Each keeper's thing as its map stop says it before the stop is chosen (core `CaseDef.marks`, the case's own marks in
  * the game's words): the thing, as the kit's flags name it (kit.ts `KIT_FLAGS`).
  */
-export const PIECE_MARKS: Readonly<Record<Piece, string>> = {
+const PIECE_MARKS: Readonly<Record<Piece, string>> = {
   dew: "The menders' bucket",
   song: "The King's horn",
   colour: "The lamp-thief's sack",

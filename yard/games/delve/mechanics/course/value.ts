@@ -2,7 +2,7 @@
 // as docs/yard/harness/X4-contract.md says, from the game's own rules and never fitted to a win rate: the ore dug
 // at what the forge turns it into, and what stands at what it yields past the leaf, less the blocks it holds. Nothing
 // the leaf already counts: a wall's health against the coming hit is in the leaf's HP after the foes' turn. Checked by
-// behaviour (test/value.test.ts), never by a win rate. Owned by the T4 unit "player" (round 4).
+// behaviour (test/players.test.ts), never by a win rate. Owned by the T4 unit "player" (round 4).
 //
 // Sizes of the player, not rules (synthesis 6.1, 16.0 item 8, 16.1 item 5; LN64, LN89, LN90, LN92 (5)). Each is a
 // field of `Leaf`, so a break's test can plant a leaf with one of them off:
@@ -85,7 +85,7 @@ export const DRIVE_TERM = 0.25;
 export const FOLD_TERM = 0.25;
 
 /** The share of the free blocks next to walls a Work lays a card on (2026-12-22): the rest go to a wide card, or to none. */
-export const FOLD_LAID = 0.75;
+const FOLD_LAID = 0.75;
 
 /**
  * Round 5's term for Temper (`synthesis/r5/probe.patch`, `4 * routeTerm` under "chisels"): a Temper standing beside the
@@ -101,7 +101,7 @@ export const TEMPER_TERM = 1;
  * the leaf than one that never comes (the chassis's leaf prices a wave only by its turn, and this one has none). A4 r1
  * (the integrator, 2026-12-18): the pack states the chassis's `roomWaves` too, which prices the same wave at the
  * chassis's leaf; with this term alone the strongest player still held the last crawler of Crawlers' first wave for 100
- * turns on Hard run seed 1000773 (test/room-waves.test.ts).
+ * turns on Hard run seed 1000773.
  */
 export const WAVE_TERM = 1;
 
@@ -145,10 +145,10 @@ export const WALL_HOLD = 0.01;
  * lost, a raise Keld owes and the pack's ore their price in ore; the ore put in the pack beside the dig (P-lode); and a
  * tier a card keeps for the fight (Hone; P-edge).
  */
-export const LODE_TERM = 0.25;
+const LODE_TERM = 0.25;
 
 /** A block the course gained in the fight (Set a Prop) is worth a card's hit for this many turns (P-neutral's probe). */
-export const WIDER_TURNS = 3;
+const WIDER_TURNS = 3;
 
 /**
  * The cards round (2026-12-22; LN90): what this turn leaves for the next, which the leaf priced at nothing. A card that
@@ -207,7 +207,7 @@ const placeTier = (place: Place): number => placeIndex(place) + 1;
  * step at the place's metal to the card's hit each time it is drawn over the fights the act has left (half an act on
  * average), at the leaf's price of a foe's health.
  */
-export function orePrice(game: Game, run: RunState, place: Place, t: CourseTuning = courseTuning(game)): number {
+function orePrice(game: Game, run: RunState, place: Place, t: CourseTuning = courseTuning(game)): number {
   const pi = placeIndex(place);
   const metal = t.seamMetal[pi]!;
   const step = magnitudeAt(t, metal) - magnitudeAt(t, metal - 1);
@@ -235,7 +235,7 @@ export function digOnWorth(game: Game, run: RunState, d: { readonly ore: number;
 }
 
 /** The ore the pack will be paid for this fight as it stands: all of it by the ore; under "whole" the seam's share dug. */
-export function orePaid(c: CourseState, t: CourseTuning): number {
+function orePaid(c: CourseState, t: CourseTuning): number {
   // The integrator (2026-12-12; P-lode's open 2): the ore put in the pack beside what was dug (Ore Cart's, Lucky Find's
   // `extra`) is paid at the close as the rest is (index.ts `paid`).
   // 2026-12-22: what a Digger carries is hers when it falls, and a fight won has felled it.

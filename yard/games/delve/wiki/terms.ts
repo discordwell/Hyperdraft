@@ -381,17 +381,17 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
   {
     ref: { kind: "card", id: "delve_shalewall" },
     terms: [T.cracks],
-    why: "a wall's bite lands when a foe's hit strikes it, in the foes' turn, which the probe's Work never plays (mechanics/course/index.ts tellStruck; test/pool/rules.test.ts S16 bites)",
+    why: "a wall's bite lands when a foe's hit strikes it, in the foes' turn, which the probe's Work never plays (mechanics/course/index.ts tellStruck)",
   },
   {
     ref: { kind: "card", id: "delve_rampart" },
     terms: [T.guard],
-    why: "Rampart gives Guard equal to each gain, and a wall gains only from the turn after the one it is laid in, which the probe's one turn never reaches (mechanics/course/work.ts wall mend; test/pool/mason.test.ts)",
+    why: "Rampart gives Guard equal to each gain, and a wall gains only from the turn after the one it is laid in, which the probe's one turn never reaches (mechanics/course/work.ts wall mend)",
   },
   {
     ref: { kind: "trophy", id: "delve_colours" },
     terms: [T.undermined],
-    why: "it gives Undermined only to a foe that holds both Cracks and Blinded, which the replayed fights never reached (content/keepsakes/core.ts colours; test/pool/keepsakes.test.ts colours)",
+    why: "it gives Undermined only to a foe that holds both Cracks and Blinded, which the replayed fights never reached (content/keepsakes/core.ts colours)",
   },
 ];
 

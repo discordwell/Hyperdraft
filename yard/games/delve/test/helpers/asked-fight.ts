@@ -1,8 +1,8 @@
 // A fight for the proofs of the wiki's answers (test/questions/first.ts and against.ts): a deck small enough to be the whole
 // hand, against foes of the pack or of the proof's own, each turn the game's real `step`.
 
-import type { ActionDef, CardUid, CaseDef, CaseId, EnemyDef, EnemyState, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Op } from "../../../../packages/core/src/index.ts";
-import { SCHEMA, actionId, caseId, contentHash, createLog, endTurnPlan, enemyId, initialRun, legalAction, observe, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, CardUid, CaseDef, CaseId, EnemyDef, EnemyState, EventBlock, FlagId, Game, GameEvent, GameState, Json, Op } from "../../../../packages/core/src/index.ts";
+import { SCHEMA, actionId, caseId, contentHash, createLog, encSim, endTurnPlan, enemyId, gameForRun, initialRun, legalAction, newRun, observe, payloadsOf, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { IDS } from "../../content/act1/index.ts";
 import type { FoeKey } from "../../content/foes.ts";
 import { ENEMIES, foeId } from "../../content/foes.ts";
@@ -14,7 +14,7 @@ import type { CourseView } from "../../mechanics/course/words.ts";
 import type { NoiseView } from "../../mechanics/noise/index.ts";
 import type { CourseCaseData, CourseFoeData, CourseRun, CourseState, FoeSign, FoeState, HitFlag, Place } from "../../mechanics/types.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
-import { noneSleeps } from "./course-fixture.ts";
+import { flat, noneSleeps } from "./course-fixture.ts";
 
 // ---- the foes ----------------------------------------------------------------------------------------------------------
 
@@ -57,7 +57,11 @@ export type Setup = {
   readonly hp?: number;
   readonly seed?: number;
   readonly relics?: readonly string[];
+  /** What the keepers of the acts gave her (content/kit.ts). */
+  readonly flags?: readonly FlagId[];
   readonly hard?: true;
+  /** The deal the run is under, by its id (deals/). */
+  readonly deal?: string;
   readonly act?: 1 | 2 | 3;
   readonly tier?: "elite" | "boss";
   /** What the run holds of the modules' as the fight opens. */
@@ -68,17 +72,18 @@ export type Setup = {
 
 export const HP = 70;
 const ACT_OF: Readonly<Record<Place, 1 | 2 | 3>> = { fell: 1, salt: 2, hall: 3 };
-export const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
 /** A fight under way: a deck small enough to be the whole hand each turn, each card called by its kind ("pick", a second "pick2"). */
 export class Fight {
   readonly game: Game;
   s: GameState;
-  private said: readonly EventBlock[] = [];
+  /** The last action's log. */
+  said: readonly EventBlock[] = [];
 
   constructor(deck: readonly Card[], o: Setup = {}) {
+    const from = o.deal === undefined ? pack : gameForRun(pack, newRun(pack, { seed: seed(1), difficulty: "hard", tuning: `deal-${o.deal}` }).run);
     const place = o.place ?? "fell", act = o.act ?? ACT_OF[place];
-    const base = pack.content.cases[o.room ?? IDS.wolves] as CaseDef;
+    const base = from.content.cases[o.room ?? IDS.wolves] as CaseDef;
     const defs = [...(o.foes ?? [IDLE]), ...(o.wave?.foes ?? [])].map(defOf);
     const slot = (d: EnemyDef) => ({ enemy: d.id, cast: null, ownStep: null });
     const first = (o.foes ?? [IDLE]).length;
@@ -94,20 +99,20 @@ export class Fight {
             waves: o.wave === undefined ? [] : [{ enemies: defs.slice(first).map(slot) as never, turn: o.wave.turn ?? null }],
             mech: { ...base.mech, [COURSE]: { place, ...(o.seam === undefined ? {} : { seam: o.seam }) } },
           };
-    const map = pack.content.map!;
+    const map = from.content.map!;
     // It stands where the pack's cold open does, on every path, so it pays the ore dug in it and no more.
     const open = { ...map.kinds["open"]!, does: { does: "fight", tier: "normal", cases: [own.id] } } as const;
-    const enemies = { ...pack.content.enemies, ...(o.room === undefined ? Object.fromEntries(defs.map((d) => [d.id, d])) : {}) };
+    const enemies = { ...from.content.enemies, ...(o.room === undefined ? Object.fromEntries(defs.map((d) => [d.id, d])) : {}) };
     this.game = {
-      ...pack,
+      ...from,
       content: {
-        ...pack.content,
-        ...(o.room === undefined ? { map: { ...map, kinds: { ...map.kinds, open } }, cases: { ...pack.content.cases, [own.id]: own } } : {}),
+        ...from.content,
+        ...(o.room === undefined ? { map: { ...map, kinds: { ...map.kinds, open } }, cases: { ...from.content.cases, [own.id]: own } } : {}),
         enemies: o.weak === true ? Object.fromEntries(Object.entries<EnemyDef>(enemies).map(([k, v]) => [k, { ...v, hp: 1 }])) : enemies,
       },
     };
     const cards = deck.map((c) => (typeof c === "string" ? ([c, 1] as const) : c));
-    const run = initialRun(this.game, { seed: seed(o.seed ?? 1), difficulty: o.hard === true ? "hard" : "regular", forced: {}, deck: cards.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 1, tier })), relics: (o.relics ?? []).map((r) => relicId(`delve_${r}`)), flags: [], hp: o.hp ?? HP, gold: 0 });
+    const run = initialRun(this.game, { seed: seed(o.seed ?? 1), difficulty: o.hard === true ? "hard" : "regular", forced: {}, deck: cards.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 1, tier })), relics: (o.relics ?? []).map((r) => relicId(`delve_${r}`)), flags: o.flags ?? [], hp: o.hp ?? HP, gold: 0 });
     run.act = own.act;
     if ((o.hp ?? 0) > run.maxHp) run.maxHp = o.hp!;
     run.hp = o.hp ?? HP;
@@ -137,6 +142,32 @@ export class Fight {
     if (!r.ok) throw new Error(`${key} was refused`);
     this.s = r.state;
     this.said = r.events;
+    return this;
+  }
+  /** Why the course does not take a row, or null. */
+  problem(payload: string): string | null {
+    return payloadsOf(this.game).problem(encSim({ game: this.game, state: this.s, log: createLog(false) }), payload);
+  }
+  /** As much of the hand as fits, in this order from block 1; a null leaves a block empty. */
+  most(order: readonly (number | null)[] = this.enc.piles.hand.map((h) => h.uid)): string {
+    const { len } = this.state, held = new Set<number>(this.enc.piles.hand.map((h) => h.uid));
+    let row = "", at = 0;
+    for (const uid of order) {
+      if (uid === null) at++;
+      for (let b = at; uid !== null && held.has(uid) && b < len; b++) {
+        const next = `${row}${row === "" ? "" : ","}${uid}@${b}`;
+        if (this.problem(next) !== null) continue;
+        [row, at] = [next, b + 1];
+        held.delete(uid);
+      }
+    }
+    return row;
+  }
+  /** Presses Work on a row the course takes, without the list of every other that `act` reads. */
+  press(payload: string): this {
+    const r = step(this.game, this.s, { t: "endTurn", payload }, { events: true });
+    if (!r.ok) throw new Error(`${payload} was refused: ${r.rejected.reason}`);
+    [this.s, this.said] = [r.state, r.events];
     return this;
   }
   /** Lays the row and presses Work: the Work, the foes' turn, and the next turn's start. */

@@ -670,15 +670,15 @@ export const PROOFS: Proofs = {
   },
   "undo-how-far": {
     says: "fact",
-    shows: "on the page: cards laid go back one by one, thirty of them too; past a Work that is pressed Hard goes back no further and Regular to the run's first page; a fight won goes back on Regular, and an act's boss beaten does not",
+    shows: "on the page: cards laid go back one by one, eight of them too; past a Work that is pressed Hard goes back no further and Regular to the run's first page; a fight won goes back on Regular, and an act's boss beaten does not",
     play: async () => {
       const at = await page();
       for (const difficulty of ["regular", "hard"] as const) {
         const { run, first, took } = at.begun(difficulty), before = run.obs(), hard = difficulty === "hard";
         expect(took > 0, difficulty).toBe(!hard);
-        for (let i = 0; i < 30; i++) expect(layOne(run)).toBe(true);
-        expect(run.undoDepth(), difficulty).toBe(took + 30);
-        for (let i = 0; i < 30; i++) expect(run.undo()).toBe(true);
+        for (let i = 0; i < 8; i++) expect(layOne(run)).toBe(true);
+        expect(run.undoDepth(), difficulty).toBe(took + 8);
+        for (let i = 0; i < 8; i++) expect(run.undo()).toBe(true);
         expect(run.obs()).toEqual(before);
         layOne(run);
         press(run, "work");

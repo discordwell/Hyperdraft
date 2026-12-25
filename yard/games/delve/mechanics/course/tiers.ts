@@ -56,7 +56,7 @@ export function stepsAt(n: Whole, own: Tier): number {
 /** An op with each of its steps as the one number the card gives at its own metal. */
 export type Settled<Op> = { readonly [K in keyof Op]: Steps extends Op[K] ? Exclude<Op[K], Steps> | number : Op[K] };
 
-export const isTable = (v: unknown): v is Steps => Array.isArray(v) && v.length === 5 && v.every((n) => typeof n === "number");
+const isTable = (v: unknown): v is Steps => Array.isArray(v) && v.length === 5 && v.every((n) => typeof n === "number");
 
 /** `op` as a card of the metal `own` does it, fired at `tier`: its steps read (the page's lines, client/ops/). */
 export const settled = <Op extends CourseOp>(op: Op, own: Tier, tier: Tier = own): Settled<Op> => {

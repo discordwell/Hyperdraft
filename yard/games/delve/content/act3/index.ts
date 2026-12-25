@@ -13,7 +13,7 @@
 
 export { ACT3_CAST, ACT3_ENEMIES, ACT3_FOE_KEYS, GOLD, HOUSE, KING, KINGS, act3FoeId, stepOf } from "./foes.ts";
 export type { Act3Key } from "./foes.ts";
-export { ACT3_CASES, ACT3_FIGHTS, ACT3_PARTS, ACT3_PLACE_NAME, HALL_SENDS, PIECE_MARKS, act3FightId } from "./fights.ts";
+export { ACT3_CASES, ACT3_FIGHTS, ACT3_PARTS, ACT3_PLACE_NAME, act3FightId } from "./fights.ts";
 export type { Act3Fight, Act3Slot } from "./fights.ts";
 export { KINGS_DRAWN, KING_COMES } from "./ways.ts";
 export type { KingComes, KingsWay } from "./ways.ts";

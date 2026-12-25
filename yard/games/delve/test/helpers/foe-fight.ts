@@ -3,7 +3,7 @@
 // with the step itself, and `asShown` holds the two to each other: every sign, every hit on a foe and what Wren loses.
 
 import { expect } from "vitest";
-import type { ActionDef, CardUid, EncSim, EnemyOrigin, Game, GameState } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, CardUid, EncSim, EnemyOrigin, EventBlock, Game, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { addEnemy, enemyDef, enemyId, endTurnPlan } from "../../../../packages/core/src/index.ts";
 import { encounterState, hpAfterFight } from "../../../../packages/sim/src/index.ts";
 import { game as pack } from "../../content/index.ts";
@@ -108,14 +108,14 @@ const BLOWS: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "jumps", "bite", "
 /** Whether a sign is such a blow, and not a rock a wall of hers is there for. */
 const isBlow = (s: FoeSign): boolean => BLOWS.has(s.kind) && (s.n ?? 0) > 0 && !(s.kind === "rolls" && "card" in s.on);
 /** The health each such blow took in a turn as it was played: what she lost to the hits after it, up to its number. */
-function blowsIn(all: ReturnType<typeof flat>): Turn["blows"] {
+function blowsIn(all: ReturnType<typeof flat>, ends: readonly number[]): Turn["blows"] {
   // An eel's Shock is said as the Work ends and lands in its turn: the next hit of that size, each eel's its own.
   const shocks = new Set<number>();
   const shock = (from: number, n: number): number => {
     const at = all.findIndex((x, i) => i > from && !shocks.has(i) && x.e === "hit" && x.target.unit === "player" && x.amount === n);
     if (at < 0) return 0;
     shocks.add(at);
-    const next = all.slice(at + 1).find((x) => (x.e === "hit" && x.target.unit === "player") || (x.e === "hp" && x.unit.unit === "player"));
+    const next = all.slice(at + 1).find((x) => (x.e === "hit" && x.target.unit === "player") || (x.e === "hp" && x.unit.unit === "player" && x.cause === "damage"));
     return next?.e === "hp" ? -next.delta : 0;
   };
   return all.flatMap((e, i): Turn["blows"] => {
@@ -123,13 +123,26 @@ function blowsIn(all: ReturnType<typeof flat>): Turn["blows"] {
     if (s === null || !isBlow(s)) return [];
     if (s.kind === "stretch") return [[s.foe, s.kind, shock(i, s.n!)]];
     let left = s.n!, lost = 0;
-    for (const x of all.slice(i + 1)) {
+    // One a wall takes leaves alone the hits of whoever strikes after it.
+    for (const x of all.slice(i + 1, ends.find((end) => end > i))) {
+      if (x.e === "mech" && x.by === COURSE && x.ev === "sign" && isBlow(x.about!.own as unknown as FoeSign)) break;
       if (x.e === "hit" && x.target.unit === "player") {
         if (left <= 0) break;
         left -= x.amount;
       } else if (x.e === "hp" && x.unit.unit === "player" && x.cause === "damage") lost -= x.delta;
     }
     return [[s.foe, s.kind, lost]];
+  });
+}
+
+/** Where each block of the log ends among its events, the blocks inside it too. */
+function endsOf(entries: readonly LogEntry[], from = 0): number[] {
+  let at = from;
+  return entries.flatMap((x) => {
+    if (!("block" in x)) return (at++, []);
+    const inside = endsOf(x.children, at);
+    at += flat(x.children).length;
+    return [...inside, at];
   });
 }
 
@@ -151,15 +164,18 @@ export function shown(f: FoeFight, payload = f.payload): Turn {
 }
 
 /** The turn as the step plays it, and the fight after. */
-export function press(f: FoeFight, payload = f.payload): Turn & { readonly next: GameState; readonly said: readonly string[] } {
+export function press(f: FoeFight, payload = f.payload): Turn & { readonly next: GameState; readonly said: readonly string[]; readonly events: readonly EventBlock[] } {
   const { state, events } = work(f.s, payload, f.game);
-  const all = flat(events);
+  // What comes as her next turn starts is no part of this one, but for what strikes from behind them then: that is before
+  // any Cracks that hurt them there.
+  const all = flat(events), turn = flat(events.filter((b) => b.block !== "turnStart")), hurt = all.findIndex((e, i) => i >= turn.length && e.e === "hp" && e.cause === "bleeding");
   return {
-    signs: all.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.about!.own as unknown as FoeSign] : [])),
-    blows: blowsIn(all),
+    events,
+    signs: turn.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.about!.own as unknown as FoeSign] : [])),
+    blows: blowsIn(turn, endsOf(events)),
     said: all.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.told ?? ""] : [])),
-    hits: all.flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [[e.target.uid as number, e.amount] as const] : [])),
-    bites: bitesIn(all),
+    hits: all.slice(0, hurt < 0 ? all.length : hurt).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [[e.target.uid as number, e.amount] as const] : [])),
+    bites: bitesIn(turn),
     // Before what a won fight mends.
     lost: f.s.run.hp - hpAfterFight(all, f.s.run.hp),
     next: state,

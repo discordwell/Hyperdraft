@@ -93,8 +93,8 @@ const economy: Economy = {
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
-  // The offers' draft (A3 r1; the synthesis 6, which content/pool/skeleton.ts `RUN_POOL.offers` holds and
-  // test/pool/rules.test.ts holds these to; draft numbers). Her own two keepsakes are among hers (core fence.ts draws
+  // The offers' draft (A3 r1; the synthesis 6, which content/pool/skeleton.ts `RUN_POOL.offers` holds;
+  // draft numbers). Her own two keepsakes are among hers (core fence.ts draws
   // common to rare and "fence").
   // LN538, LN541 (the owner, 2026-12-19: "Shops should offer more cards ... the card selection is just the same 3 cards
   // you'd get after a fight"; "doing everything spirelike when it comes to eco is fine"): Spire's shop
