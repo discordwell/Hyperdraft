@@ -201,7 +201,7 @@ export function press(f: FoeFight, payload: "press" | "hold" = "press"): End & T
   // What stays in the cage is held by its bars with no door shut on it.
   const stays = read(f.s, f.game).enc.enemies.some((e) => staysIn(e.enemy) && cageIn(f.s, f.game).inCage.includes(e.uid));
   const does = open !== undefined ? "open" : burst !== undefined ? "burst" : shut !== undefined || evs.some((e) => e.ev === "taken") ? "shut" : stays ? "holds" : "none";
-  return { ...toldIn(thisTurn(events)), does, heads: (open ?? shut ?? burst)?.n ?? 0, lost: f.s.run.hp - state.run.hp, after: { ...f, s: state } };
+  return { ...toldIn(thisTurn(events)), does, heads: (open ?? shut ?? burst)?.n ?? 0, lost: flat(thisTurn(events)).reduce((n, e) => (e.e === "hp" && e.unit.unit === "player" ? n - e.delta : n), 0), after: { ...f, s: state } };
 }
 
 /** Ends the turn and holds it to what was shown before it; gives the turn. */
