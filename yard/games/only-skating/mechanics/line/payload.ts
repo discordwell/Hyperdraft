@@ -311,6 +311,23 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
 /** Whether a landing now leaves her turn going on: the first of a turn, under Double Set. */
 export const landsFree = (es: EncSim, s: LineState): boolean => s.landedOn.length === 0 && holds(es, "double_set");
 
+/** What pays for the landing that wins a fight. */
+function winPays(es: EncSim, s: LineState): void {
+  const t = lineTuning(es.game).parts;
+  for (const [key, coin] of [["hat_on_the_ground", t.hatWin], ["strongbox", t.strongboxPays]] as const) {
+    if (!holds(es, key)) continue;
+    gainGold(es, coin);
+    s.paid -= coin;
+    partDid(es, key, coin);
+  }
+}
+
+/** What the place does as her turn ends, and whether that has won the fight (the tram). */
+function spotWins(es: EncSim, s: LineState): boolean {
+  spotTurnEnds(es, s);
+  return es.enc.outcome === "victory";
+}
+
 /** The coin a landing would have thrown in the Hat on the Ground: nothing unless it wins the fight. */
 export const hatCoin = (es: EncSim, landing: Landing): number => (landing.endsFight && holds(es, "hat_on_the_ground") ? lineTuning(es.game).parts.hatWin : 0);
 
@@ -386,18 +403,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // The spot's trick, if this was it, before what they were holding over her: it may be the end of the fight.
   if (!tips) spotLands(spot, thing === undefined ? { t: "land", foe: foe as number, landing } : { t: "thing", landing });
   // What pays for the landing that wins a fight pays for one that wins it by the place too.
-  if (es.enc.outcome === "victory") {
-    if (holds(es, "hat_on_the_ground")) {
-      gainGold(es, t.parts.hatWin);
-      s.paid -= t.parts.hatWin;
-      partDid(es, "hat_on_the_ground", t.parts.hatWin);
-    }
-    if (holds(es, "strongbox")) {
-      gainGold(es, t.parts.strongboxPays);
-      s.paid -= t.parts.strongboxPays;
-      partDid(es, "strongbox", t.parts.strongboxPays);
-    }
-  }
+  if (es.enc.outcome === "victory") winPays(es, s);
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
   s.landings += 1;
@@ -554,6 +560,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   s.rode = false;
   s.tookOnRide = false;
   s.scratched = false;
+  s.landedWith = null;
   const p = payloadOf(end);
   guardsUp(es, s);
   notesFirstWin(es, s);
@@ -567,7 +574,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   else if (es.enc.outcome === null) rideOn(es, s);
   stepsInBeside(es, s);
   if (es.enc.outcome !== "loss") stamps(es, s, made);
-  if (es.enc.outcome === null) spotTurnEnds(es, s);
+  if (es.enc.outcome === null && spotWins(es, s) && s.landedWith !== null) winPays(es, s);
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
   if (es.enc.outcome === null) takesLeft(es, s);
   if (es.enc.outcome === null) breakAims(es, s);

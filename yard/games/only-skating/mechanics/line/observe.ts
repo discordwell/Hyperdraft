@@ -222,7 +222,8 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (landing.door !== undefined) words.push(landing.door.says);
   const gone = letGoWords(es, settled.letGo.map((x) => x.debt));
   if (gone !== "") words.push(gone);
-  const thrown = hatCoin(es, landing);
+  // The place may win the fight for it as the turn ends.
+  const thrown = hatCoin(es, landing) || (holds(es, "hat_on_the_ground") ? run().heard.find((h) => h.part === "hat_on_the_ground")?.n ?? 0 : 0);
   if (thrown > 0) words.push(`${thrown} coin in the hat.`);
   if (!goesOn || landing.endsFight) words.push(...stampWords(es, s));
   const all = landing.up.length === 0 && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || go.has(e.uid));
