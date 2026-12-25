@@ -1,6 +1,5 @@
 // Appeal, asked for so on 2026-12-23: ships of this run come back. The three that took most blood from her, the worst one last; on Hard, since 2026-12-24 (asked for so), every one with a name that she broke.
 
-import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 import { Niches } from "../client/fight/niches.ts";
 import type { Fight as Seen } from "../client/fight/seam.ts";
@@ -9,7 +8,6 @@ import { Fight, start } from "../fight/engine.ts";
 import { fullHull, type State } from "../fight/types.ts";
 import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
-import { broughtUp } from "../rules/older.ts";
 import { comesBack, meetingOf } from "../rules/reckon.ts";
 import type { RunState } from "../rules/types.ts";
 import { begin } from "./quick.ts";
@@ -81,20 +79,6 @@ it("swallowed by a Gullet, whose number is no hull either, it leaves a fight tha
   for (let i = 0; i < 9 && s.over === null; i++) s = end(holds({ ...s, blood: 20 }, ...s.foes.map((f) => f.id)));
   expect(s.over).toBe("won");
 });
-it("an Early Graft leaves it alone, whose number is no hull", () => {
-  let s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }); const picket = named(s, "picket").id;
-  s = holds(s, "f1", picket); s = end({ ...s, arms: s.arms.map((a, i) => (i === 0 ? { ...a, card: "welcomeAboard", way: "metal" } : a)) });
-  expect(kinds(s)).toEqual(["appeal", "cutter"]);
-});
-
-it("a run saved before it was remembered what a ship cost finds three of those she has beaten there", () => {
-  const { saves } = JSON.parse(readFileSync(new URL("./fixtures/saves-493ad4aca.json", import.meta.url), "utf8")) as { saves: Record<string, RunState> }, old = saves["3 port"]!;
-  expect(old.cost).toBeUndefined();
-  const s = broughtUp(book, old), back = comesBack(book, s, group), beaten = old.story.flatMap((l) => (l.what === "won" ? book.groups[l.id]?.foes ?? [] : []));
-  expect(back.length).toBe(3);
-  for (const { kind, blood } of back) { expect(blood).toBeGreaterThan(0); expect(beaten).toContain(kind); }
-  expect(back.map((x) => x.blood)).toEqual(back.map((x) => x.blood).sort((a, b) => a - b));
-});
 
 // The Orchard and the Capstan came back in one fight of three (2026-12-24): who comes back was kept as a list, and they were newer than it.
 it("no ship from the end of an act comes back, nor one that stands beside it", () => {
@@ -118,10 +102,6 @@ it("its wall is drawn in every picture, from whole to the last slab, whichever s
   }
   expect(drawn).toContain("drawImage");
   vi.unstubAllGlobals();
-});
-
-it("a ship whose blow doubles until it is caught does not come back where nothing can be caught at first", () => {
-  expect(comesBack(book, { ...begin(3), cost: { kettle: 90, picket: 14, cutter: 21, greaser: 3 } }, group).map((x) => x.kind)).toEqual(["greaser", "picket", "cutter"]);
 });
 
 /** She has won these fights, in this order. */

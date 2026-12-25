@@ -3,10 +3,11 @@
 
 import { beforeAll, describe, expect, it } from "vitest";
 import { BEGIN_WORDS } from "../content/words.ts";
-import { door } from "../fight/door.ts";
+import { door, resultOf } from "../fight/door.ts";
 import { forecast, type FightBook, heldBy, keys, know, RULES, start, step } from "../fight/engine.ts";
 import { roller } from "../fight/players.ts";
-import type { Arm, FoeKind, Part, Rule, State } from "../fight/types.ts";
+import { broughtUpFight } from "../fight/older.ts";
+import { type Arm, type FoeKind, onHard, type Part, type Rule, type State } from "../fight/types.ts";
 import { actText, tell, tellAll, textOf } from "../fight/words.ts";
 import type { Begin, Json } from "../rules/types.ts";
 import { BOOK, allowed, ask, board, end, night, press } from "./board.ts";
@@ -44,6 +45,9 @@ const frozen = <T>(x: T): T => {
 };
 const text = (x: unknown): string => JSON.stringify(x);
 const events = (all: readonly Json[], t: string): boolean => all.some((e) => (e as { t: string }).t === t);
+/** Which acts of which ship, in which of its forms, stood announced in a fight that was saved. */
+const saved = new Set<string>();
+const formIn = (s: State, f: State["foes"][number]): "hard" | "regular" => (s.hard === true && f.memo["blood"] === undefined ? "hard" : "regular");
 /** The first few of each kind of fault, with how to come to it. */
 const faults: Record<string, string[]> = {};
 const fault = (kind: string, how: string): void => { const had = (faults[kind] ??= []); if (had.length < 5) had.push(how); };
@@ -78,20 +82,25 @@ const deckOf = (seed: number): { uid: string; id: string; way: (typeof FACES)[nu
   });
 };
 const HOWS = Object.keys(BEGIN_WORDS) as Begin[];
-/** `whose`: somebody aboard, or a kind of place, that must be there. */
-function begin(seed: number, deck = deckOf(seed), whose = ""): State {
+/** `whose`: somebody aboard, a kind of place, or ships, that must be there; ships so asked for break soon. */
+function begin(seed: number, deck = deckOf(seed), whose: readonly string[] = []): State {
   const d = roller(seed * 31);
   const some = <T>(of: readonly T[], n: number): T[] => { const left = [...of]; return Array.from({ length: Math.min(n, left.length) }, () => left.splice(Math.floor(d() * left.length), 1)[0] as T); };
-  const foes = Array.from({ length: 1 + Math.floor(d() * 4) }, () => foeIds[Math.floor(d() * foeIds.length)] as string);
+  const foes = Array.from({ length: 1 + Math.floor(d() * 4) }, () => foeIds[Math.floor(d() * foeIds.length)] as string), asked = whose.filter((x) => x in KINDS);
+  foes.splice(0, asked.length, ...asked);
   return start(K, {
-    seed, group: "", act: 1, rank: "fight", foes, ...(foes.length > 1 && seed % 3 === 0 ? { arrives: [{ foe: foes.length - 1, turn: 3 + (seed % 2) }] } : {}), deck, people: [...new Set([...(whose in BOOK.people ? [whose] : []), ...some(personIds, 3), "watcher"])].map((id) => ({ id, counts: {} })),
-    places: [...Array.from({ length: 5 }, () => (whose in BOOK.places ? whose : "plain")), ...some(placeIds, 2)], blood: 30 + Math.floor(d() * 41), max: 70, containers: Math.floor(d() * 17), lights: Math.floor(d() * 41), city: d() < 0.15 ? 12 : 0, hits: d() < 0.3 ? 0.75 : 1, begins: d() < 0.4 ? [HOWS[Math.floor(d() * HOWS.length)] as Begin] : [], carry: {},
+    seed, group: "", act: 1, rank: "fight", foes, ...(foes.length > 1 && seed % 3 === 0 ? { arrives: [{ foe: foes.length - 1, turn: 3 + (seed % 2) }] } : {}), deck, people: [...new Set([...whose.filter((x) => x in BOOK.people), ...some(personIds, 3), "watcher"])].map((id) => ({ id, counts: {} })),
+    places: [...Array.from({ length: 5 }, () => whose.find((x) => x in BOOK.places) ?? "plain"), ...some(placeIds, 2)], blood: 30 + Math.floor(d() * 41), max: 70, containers: Math.floor(d() * 17), lights: Math.floor(d() * 41), city: d() < 0.15 ? 12 : 0, hits: d() < 0.3 ? 0.75 : 1, begins: d() < 0.4 ? [HOWS[Math.floor(d() * HOWS.length)] as Begin] : [], carry: {},
+    // Every second fight is on Hard, with the hull of a later act.
+    hard: seed % 2 === 0, hulls: asked.length > 0 ? 0.2 : seed % 2 === 0 ? 1.3 : 1,
+    // In some, ships come back that cost her blood.
+    ...(foes.length < 3 && seed % 3 !== 0 && seed % 5 < 2 ? { back: some(foeIds, 2).map((kind) => ({ kind, blood: 1 + Math.floor(d() * 30) })) } : {}),
   });
 }
 const OFTEN: Readonly<Record<string, number>> = { grab: 6, move: 1.5, pass: 1.5, strike: 3, throw: 4, put: 1, drop: 0.8, use: 3, sit: 0.5, end: 1.6 };
 
 /** One random fight. `look` is told of each step before it is done. */
-function romp(seed: number, look: (s: State, key: string, how: () => string) => void, deck = deckOf(seed), whose = ""): void {
+function romp(seed: number, look: (s: State, key: string, how: () => string) => void, deck = deckOf(seed), whose: readonly string[] = []): void {
   const d = roller(seed * 77);
   let s = begin(seed, deck, whose);
   const pressed: string[] = [];
@@ -135,13 +144,19 @@ const TIME = 180_000;
 /** So many fights for a rare moment at the most: a Chain Stopper never tires, and is made to slip in one of seven hundred. */
 const RARE = 4000;
 /** How often each comparison was made, so that none stands on nothing. */
-const compared = { acts: 0, ends: 0, wins: 0, caught: 0 };
+const compared = { acts: 0, ends: 0, wins: 0, caught: 0, broken: 0, left: 0 };
+/** What a ship does and no other kind, in either of its forms. */
+const ownActs = Object.entries(KINDS as Record<string, FoeKind>).flatMap(([id, k]) => [["regular", k], ["hard", onHard(k)]].flatMap(([form, x]) => Object.keys((x as FoeKind).does ?? {}).map((t) => `${id} ${form} ${t}`)));
 beforeAll(() => {
-  for (let seed = 1; seed <= FIGHTS; seed++) romp(seed, (s, key, how) => {
+  const look = (s: State, key: string, how: () => string): void => {
     frozen(s);
     const r = step(K, s, key);
     if (events(r.events, "fuse")) fault("a turn that does not end", how());
-    if (text(step(K, s, key)) !== text(r)) fault("the same act does something else", how());
+    // Saved here and opened by another build, it is the same fight, and the same act does the same in it. Clearance on Hard lost "No hand can grab it this turn" by that, and a Lyrebird that came back its hull (found 2026-12-25).
+    const opened = broughtUpFight(KINDS, JSON.parse(text(s)) as State);
+    for (const f of s.foes) for (const { t } of f.acts) saved.add(`${f.kind} ${formIn(s, f)} ${t}`);
+    if (text(opened) !== text(s)) fault("a saved fight opens as another", how());
+    if (text(step(K, opened, key)) !== text(r)) fault("the same act does something else", how());
     // What the page tries on what it was shown is what happens, unless the act says that it shows something.
     const seen = frozen(DOOR.see(s) as State);
     const a = DOOR.read(seen, key);
@@ -162,35 +177,48 @@ beforeAll(() => {
       const f = forecast(K, seen);
       if (!f.showed && !events(f.events, "unknown")) compared.ends++;
       if (f.state.over !== null) compared.wins++;
+      // A won fight pays what was foretold, whether the last ship breaks or leaves.
+      if (!f.showed && !events(f.events, "unknown") && f.state.over === "won") {
+        if (text(resultOf(K, f.state)) !== text(resultOf(K, r.state))) fault("a won fight does not pay what was foretold", how());
+        if (events(r.events, "leave")) compared.left++; else compared.broken++;
+      }
       if (!f.showed && !events(f.events, "unknown") && text(r.events.slice(0, f.events.length)) !== text(f.events)) fault("the end of the turn is not as foretold", how());
       // A blow at a place nobody knows yet can bring in what stops the next one: Petty's container before a rib.
       if (!f.showed && !(f.state.over === "lost" && events(f.events, "unknown")) && f.state.over !== r.state.over && f.state.over !== null) fault("the end of the fight is not as foretold", how());
       const other = step(K, { ...s, dice: 12345 }, "end");
       if (!f.showed && !events(f.events, "unknown") && text(other.events.slice(0, f.events.length)) !== text(f.events)) fault("the forecast hangs on hidden dice", how());
     }
-  });
+  };
+  for (let seed = 1; seed <= FIGHTS; seed++) romp(seed, look);
+  // Where a ship does another one's job (the Relief), that one is there too.
+  for (const act of ownActs) { const [id = "", , t = ""] = act.split(" "), whose = [id, ...foeIds.filter((x) => x !== id && Object.hasOwn(KINDS[x]?.does ?? {}, t)).slice(0, 1)]; for (let seed = 1; seed <= 400 && !saved.has(act); seed++) romp(seed, look, deckOf(seed), whose); }
   // What needs a rare moment gets decks, or places and company, of its own until it comes. What answers a ship's way past the bays (`hauled`) gets the hand that drags it.
   const drags = Array.from({ length: 5 }, (_, i) => ({ uid: `y${i}`, id: "keelhaul", way: null }));
   for (const p of Object.values(BOOK.parts)) if (!p.brief) for (const way of [null, "own", "metal"] as const) {
     for (let seed = 1; seed <= RARE && unseen(p, way).length > 0; seed++) romp(seed, () => {}, [...Array.from({ length: 5 }, (_, i) => ({ uid: `x${i}`, id: p.id, way })), ...(p.on?.hauled === undefined ? [] : drags), ...deckOf(seed).slice(0, 7)]);
   }
-  for (const h of ruleHooks) for (let seed = 1; seed <= 400 && !ran.has(h); seed++) romp(seed, () => {}, deckOf(seed), h.split(" ")[0]);
+  for (const h of ruleHooks) for (let seed = 1; seed <= 400 && !ran.has(h); seed++) romp(seed, () => {}, deckOf(seed), h.split(" ").slice(0, 1));
 }, TIME);
 
 describe("any fight", () => {
   for (const [kind, what] of Object.entries({
     "it throws": "no act that is offered throws, whoever plays it", "it is not sound": "nothing is there twice, held and not there, or less than nothing", "a turn that does not end": "no act sets off hooks without end",
-    "the same act does something else": "the same state and act give the same fight", "what she sees cannot be done": "every act can be tried on what she sees", "what she sees comes out differently": "an act that shows nothing comes to the same on what she sees",
+    "a saved fight opens as another": "a fight saved in the middle opens as it was", "the same act does something else": "the same state and act give the same fight, saved in between or not", "what she sees cannot be done": "every act can be tried on what she sees", "what she sees comes out differently": "an act that shows nothing comes to the same on what she sees",
     "a foe acts that does nothing this turn": "what does nothing this turn does nothing at all, not even what a caught one still does",
     "a caught foe acts": "what is caught when the turn is ended does not act that turn, but for what its own line says it does all the same",
-    "the end of the turn is not as foretold": "the end of a turn is what was foretold", "the end of the fight is not as foretold": "a fight foretold as over is over", "the forecast hangs on hidden dice": "a forecast that says so of nothing hangs on nothing hidden",
+    "the end of the turn is not as foretold": "the end of a turn is what was foretold", "the end of the fight is not as foretold": "a fight foretold as over is over", "a won fight does not pay what was foretold": "a won fight pays what was foretold, whichever way it was left", "the forecast hangs on hidden dice": "a forecast that says so of nothing hangs on nothing hidden",
   })) it(what, () => expect(faults[kind] ?? []).toEqual([]));
 
+  it("was saved while each ship was about to do each thing that only it does, on Regular and on Hard", () => {
+    expect(ownActs.filter((x) => !saved.has(x))).toEqual([]);
+  });
   it("was looked at often enough", () => {
     expect(compared.acts).toBeGreaterThan(5000);
     expect(compared.ends).toBeGreaterThan(1500);
     expect(compared.wins).toBeGreaterThan(100);
     expect(compared.caught).toBeGreaterThan(150);
+    expect(compared.broken).toBeGreaterThan(20);
+    expect(compared.left).toBeGreaterThan(2);
   });
   it("looks the same to her whatever the order of the deck and the dice", () => {
     for (let seed = 1; seed <= 40; seed++) {
