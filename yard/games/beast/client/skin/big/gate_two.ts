@@ -133,7 +133,8 @@ const handleShape = (lit: boolean): THREE.BufferGeometry => shaped(lit ? 'porter
 
 /** The light behind a door: a mist that moves. */
 let mist: THREE.DataTexture | null = null;
-const fog = (): THREE.DataTexture => (mist ??= painted(48, 48, (u, v) => { const k = .10 + 1.15 * step(.30, .78, lumps(u * 3, v * 3, 3) * .75 + .25 * lumps(u * 7, v * 7 + 3, 7)); return [k * .56, k * .76, k * .95, 1]; }));
+const fog = (): THREE.DataTexture => (mist ??= painted(48, 48, (u, v) => { // Without an edge, for it goes round and round.
+  const k = .10 + 1.05 * step(.22, .86, .5 + .27 * sin(TAU * (u + v) + 1.9 * sin(TAU * v + 1)) + .23 * sin(TAU * (2 * u - v) + 1.5 * sin(TAU * (u + 2 * v)))); return [k * .56, k * .76, k * .95, 1]; }));
 /** What of the light behind it one sees through a doorway: none at its posts, for it comes from far in, and most of it over its sill. */
 let deepIn: THREE.DataTexture | null = null;
 const within = (): THREE.DataTexture => (deepIn ??= painted(48, 96, (u, v) => { const x = abs(u * 2 - 1), k = (1 - .88 * step(.45, 1, x)) * (.42 + .58 * exp(-(((v - .42) / .34) ** 2))) * step(1.02, .86, v); return [k * .82, k * .93, k, 1]; }, false));

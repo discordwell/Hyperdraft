@@ -52,7 +52,7 @@ const MADE = `
     float rust = 0.;
     ${RODS.map(([, [x, y, z]]) => `{ vec3 d = p - vec3(${[x, y, z].map(n => n.toFixed(1)).join()}); float run = step(d.y, 2.) * smoothstep(2.9, .3, abs(d.x + (rough_ - .5) * 3.) - .035 * abs(d.y)) * smoothstep(.25, .55, lump(vec3(d.x * 1.7, d.y * .05, 3.))) * smoothstep(-26. + 12. * lump(vec3(d.x * 1.4, 2., 5.)), -2., d.y) * smoothstep(15., 8., abs(d.z)); rust = max(rust, max(run * 1.1, smoothstep(6.4, 2.2, length(d)))); }`).join('\n    ')}
     m.c = mix(m.c, mix(vec3(.185, .062, .018), vec3(.085, .030, .010), fine) * mix(.6, 1.1, sunk.x), rust * .86);
-    m.rough = .93 - .20 * smoothstep(13., 1., p.y); m.high = fine * .55 + rough_ * .9 + broken * stones * 2.0 - pits * 1.1; m.rim = .16;
+    m.rough = .93 - .20 * smoothstep(13., 1., p.y); m.high = fine * .32 + rough_ * .7 + broken * stones * 1.2 - pits * .8; m.rim = .16;
     // Its face, out of two cans: how far each place is over the paint. Regression (judged, 2026-12-25): the red was a round spot in its middle, a clown's nose.
     vec3 h = p - vec3(${HEAD.map(n => n.toFixed(1)).join()});
     if (faces.z > -.25 && p.z > 1.) {

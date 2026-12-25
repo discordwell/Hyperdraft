@@ -74,7 +74,7 @@ const MADE = `
   } else if (kind == ${SPARK}) {
     m.c = vec3(.1, .03, 0.); m.lit = vec3(2.4, 1.05, .22); m.rim = 0.;
   } else if (kind == ${SOOT}) {
-    m.c = vec3(.135, .120, .100) * (.6 + .8 * fine); m.rough = 1.; m.rim = .2;
+    m.c = vec3(.260, .235, .200) * (.6 + .8 * fine); m.rough = 1.; m.rim = .2;
   } else {
     m.c = vec3(.006, .005, .005); m.rough = .9; m.rim = -1.;
   }
@@ -299,7 +299,7 @@ function shapes(it: Forge, b: Bones): void {
   iron(turned([[4.4, 2.4], [8, 2.2], [8.4, 1.6], [8.4, -.4]], 26, .4).rotateZ(PI / 2), [-57.4, up, ram.position.z]);
   // What flies up under its feet as it is pushed over the floor, and what falls off its cornices as it is struck.
   for (const spark of b.sparks) it.put(spark, SPARK, 0xffffff, box(3.4, .34, .34, .1), { bare: true });
-  for (const bit of b.soot) it.put(bit, SOOT, 0xffffff, shard(throwOf, .35 + .8 * throwOf()), { bare: true });
+  for (const bit of b.soot) it.put(bit, SOOT, 0xffffff, shard(throwOf, .7 + 1.2 * throwOf()), { bare: true });
   // And for the finer work a wheel with teeth like a saw's, that comes round in front of the plate.
   const saw = Array.from({ length: 28 }, (_, k) => [[9.4, k], [12, k + .12], [9.6, k + .62]] as const).flat().map(([q, k]) => [q * cos(k / 28 * TAU), q * sin(k / 28 * TAU)] as const);
   it.put(blade, RAM, 0xffffff, plate(saw, .7, .15, [0, 1, 2, 3, 4].map(k => ring(1.9, 10, 5.8 * cos(k / 5 * TAU), 5.8 * sin(k / 5 * TAU)))), { bare: true });
