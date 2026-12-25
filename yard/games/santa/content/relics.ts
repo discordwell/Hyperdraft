@@ -56,7 +56,7 @@ const ALL: readonly Kept[] = [
   kept("common", "blanket", "Grey Blanket", 4, "Each time you leave a present at a desk, 8 minutes of the night come back."),
   kept("common", "string", "Cookie on a String", 2, "At each vending machine the first thing you buy costs half.", run("fenceFirst", { delta: 50 })),
   kept("uncommon", "cracker", "Party Cracker", 4, "Each time a present is opened, 14 damage to every foe.", when(everybody(14), "opened")),
-  kept("uncommon", "index", "Card Index", 5, "At each reset you draw 2 more cards."),
+  kept("uncommon", "cardindex", "Card Index", 5, "At each reset you draw 2 more cards."),
   kept("uncommon", "battery", "Spare Battery", 5, "Every reset gives 1 more of your limit."),
   kept("uncommon", "carbon", "Carbon Paper", 5, "Each turn the second card of the same name costs 1 less."),
   kept("uncommon", "pads", "Knee Pads", 5, "After each reset, the first blow that gets through costs you half."),

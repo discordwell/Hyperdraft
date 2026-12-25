@@ -167,7 +167,7 @@ describe("an artifact", () => {
   });
 
   it("deals more cards at a reset alone", () => {
-    const plain = into("clock"), s = into("clock", undefined, ["index"]), more = (...a: readonly Action[]): number => hand(after(s, ...a)).length - hand(after(plain, ...a)).length;
+    const plain = into("clock"), s = into("clock", undefined, ["cardindex"]), more = (...a: readonly Action[]): number => hand(after(s, ...a)).length - hand(after(plain, ...a)).length;
     expect(more()).toBe(more(OPEN));
     expect(more()).toBeGreaterThan(0);
     expect(more(END)).toBe(0);
@@ -184,4 +184,10 @@ describe("an artifact", () => {
 it("what lies on the road names cards that there are", () => {
   const named = EVENTS.flatMap((e) => e.choices.flatMap((c) => [...c.pays, ...c.gets])).flatMap((x) => ("card" in x ? [x.card] : "curse" in x ? [x.curse] : []));
   expect(named.filter((id) => game.content.cards[id as never] === undefined)).toEqual([]);
+});
+
+// Regression (the harness, 25 December 2026): an artifact called "index" had the page of the wiki's list, and the site could not be built.
+it("no thing has the name of the wiki's own list of them", () => {
+  const { cards, relics, enemies } = game.content;
+  expect([cards, relics, enemies].flatMap((things) => Object.keys(things)).filter((id) => id === "index")).toEqual([]);
 });
