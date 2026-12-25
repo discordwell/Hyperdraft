@@ -802,9 +802,9 @@ function notchesOf(fight: FightObs | null, then: LeverThen | null, foes: readonl
   const pull = (n: "highball" | "wide", name: string, does: string, hotkey: string): NotchFace => {
     const p = { ...(fight?.pulls[n] ?? { energy: 0, cinders: 0, why: null }), ...then?.pulls[n] };
     const would = then?.pulls[n]?.would ?? null;
-    // A pull a rule forbids has no number. Regression (a look, 2026-12-24): WIDE OPEN said 0 damage on a full train whose
-    // fitting says "You can't go Wide open."
-    const gives = then?.end == null || fight?.pulls[n].barred === true ? [] : givesInAll(would, till);
+    // A pull that can't be made whatever is paid has no number. Regression (a look, 2026-12-24; played, 2026-12-25): WIDE OPEN
+    // said 0 damage on a full train, where a fitting says "You can't go Wide open." and where all of it was alight already.
+    const gives = then?.end == null || then.pulls[n]?.barred === true ? [] : givesInAll(would, till);
     const fells = fellsOf(would, foes);
     const inAll = gives.length === 0 ? "" : `${givesLine(gives)}${fellsLine(fells, would?.won)}`.trim();
     return { key: live ? ends[n] : null, energy: p.energy, cinders: p.cinders, why: p.why, shuts: shuts.includes(n), burns: burns(n), gives, fells, lights: would?.lit ?? 0, title: `${name}: ${p.energy === 0 ? "no" : p.energy} energy`, line: p.why === ALIGHT_ALREADY ? "" : `${inAll === "" ? "" : `${inAll}\n`}${does}${p.cinders === 0 ? "" : throwsLine(p.cinders)}${burnsLine(burns(n))}`, hotkey };

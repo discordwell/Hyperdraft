@@ -344,8 +344,8 @@ describe("the signs on a card in the hand", () => {
     expect(gives("nobody_left_behind")).toBe("(cows 1) / hit 2, +");
   });
 
-  // Regression (a stranger's look, 2026-12-24): the better Twice Cooked, which sets two carriages alight, had a flame with
-  // no number beside the plain one's 1.
+  // Regression (a stranger's look, 2026-12-24): the better Twice Cooked, which sets one carriage more alight, had a flame
+  // with no number beside the plain one's.
   it("tell a card from its better one, where what the better one gives more of is what a sign counts", () => {
     for (const id of ["carry_on", "twice_cooked"]) expect(gives(id, 1), id).not.toBe(gives(id));
   });
@@ -368,7 +368,7 @@ describe("the signs on a card in the hand", () => {
     expect([gives("milk_it"), gives("milk_it", 1)]).toEqual(["play-line 1, + / for 1, couple play-line, +", "play-line 2, + / for 0, couple play-line, +"]);
     expect(gives("go_down_swinging")).toBe("play-line ×2, + / (play-line)");
     expect(gives("moove_over")).toBe("guard 7, move, + / move, +");
-    expect([gives("twice_cooked"), gives("twice_cooked", 1)]).toEqual(["upgrade 1, light 1, + / (hand 1)", "upgrade 2, light 2, + / (hand 1)"]);
+    expect([gives("twice_cooked"), gives("twice_cooked", 1)]).toEqual(["upgrade 2, light 2, + / (hand 1)", "upgrade 3, light 3, + / (hand 1)"]);
     expect(gives("all_change")).toBe("change / hand 1, +");
     expect([gives("dead_ringers"), gives("dead_ringers", 1)]).toEqual(["couple 2, + / cinder fire, +", "couple 3, + / cinder fire, +"]);
     expect([gives("look_no_hooves"), gives("look_no_hooves", 1)]).toEqual(["no-hand, passes 4, + / no-hand, passes 3, +", "no-hand, passes 6, + / no-hand, passes 4, +"]);

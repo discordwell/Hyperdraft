@@ -63,7 +63,7 @@ export type End = { readonly lever: Lever; readonly lay?: Lay; readonly lift?: n
 export type Held = { readonly lay: Lay } | { readonly play: ActionKey } | { readonly lift: number };
 
 /** The lever as a card held would leave it: what END TURN does then, and each pull's price and what it would do, were there the energy for it; a pull is null where the card ends the fight. */
-export type LeverThen = { readonly end: TurnAhead | null; readonly pulls: Readonly<Record<Pull, Pick<PullPrice, "energy" | "cinders" | "would"> | null>> };
+export type LeverThen = { readonly end: TurnAhead | null; readonly pulls: Readonly<Record<Pull, Pick<PullPrice, "energy" | "cinders" | "would" | "barred"> | null>> };
 
 /** What the cards of the hand would do played now, by their uid: those alone whose words turn on how things stand. */
 export type PlaysIn = ReadonlyMap<number, readonly Does[]>;

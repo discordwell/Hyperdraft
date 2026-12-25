@@ -56,9 +56,9 @@ export type StartId = "slag" | "milk" | "cook" | "hired" | "ringers" | "tutorial
  * line twice and its own blast. Milk It has Buckshot to go before, two empty carriages, and Moove Over changes who is hit.
  * Twice Cooked's has a carriage of each of its cards' uses: the Ladles set the front carriage alight and the one that hit
  * hardest, and Twice Cooked stands behind them, so both are back a turn later, upgraded and for nothing. A Headbutt stands
- * last, for the Twice Cooked in the hand. Dead Man's Switch, in front, goes first when All Change! takes the train off, and
- * sends the rest once more. Carry On is in the draw pile, and Cowhand on top of it, so the fight starts with the two coupled
- * by Carry On's own rule, on the carriages left for them.
+ * last, and goes with the carriage ahead of it for the Twice Cooked in the hand. Dead Man's Switch, in front, goes first
+ * when All Change! takes the train off, and sends the rest once more. Carry On is in the draw pile, and Cowhand on top of
+ * it, so the fight starts with the two coupled by Carry On's own rule, on the carriages left for them.
  * You're Hired's stands its foe ready: the train leaves the Bailiff 12 health on Regular, about to hit for 11, so the card
  * fells him and he rides along. The Déjà Moo coupled does it again as the next turn starts, or whatever was played last, and
  * the other in the hand holds the Repossessor to a move. Three empty carriages: one for the man hired, one for each card more.

@@ -149,12 +149,15 @@ function pullRefused(g: Game, s: GameState, lever: Pull): string | null {
  */
 const dropsOf = (ctx: TrainCtx, lever: Pull, would: TurnAhead | null): number => would?.drops ?? whistlePrice(ctx, { lays: [], lever }).cinders ?? 0;
 
+/** Whether no energy would pull the lever there: a fitting forbids it, or the whole train is alight already. */
+const barredIn = (g: Game, s: GameState, ctx: TrainCtx, lever: Pull): { readonly barred?: true } =>
+  lever === "wide" && (holdsNow(ctx, "noWideOpen") || pullRefused(g, paidFor(s, leverCost(ctx, lever)), lever) === ALIGHT_ALREADY) ? { barred: true } : {};
+
 /** A pull's price, why it can't be made, and what it would do. */
 function pullPrice(g: Game, s: GameState, ctx: TrainCtx, lever: Pull, pulled: TurnAhead | null): PullPrice {
   const energy = leverCost(ctx, lever);
   const would = pulled ?? wereItPaid(g, s, lever, energy);
-  const barred = lever === "wide" && holdsNow(ctx, "noWideOpen");
-  return { energy, cinders: dropsOf(ctx, lever, would), why: pullRefused(g, s, lever), would, ...(barred ? { barred } : {}) };
+  return { energy, cinders: dropsOf(ctx, lever, would), why: pullRefused(g, s, lever), would, ...barredIn(g, s, ctx, lever) };
 }
 
 /** What each card of the hand would do played now, for those whose words do not say it by themselves. */
@@ -202,7 +205,7 @@ function leverAfter(g: Game, s: GameState, held: Held): LeverThen | null {
     const ctx = ctxOf(es, ts);
     const energy = leverCost(ctx, lever);
     const would = pulls(g, paidFor(next, energy), lever) ? readEnd(g, s, { lever, ...held }, energy) : null;
-    return { energy, cinders: dropsOf(ctx, lever, would), would };
+    return { energy, cinders: dropsOf(ctx, lever, would), would, ...barredIn(g, next, ctx, lever) };
   };
   return { end, pulls: { highball: pull("highball"), wide: pull("wide") } };
 }

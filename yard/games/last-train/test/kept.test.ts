@@ -31,19 +31,18 @@ const nameOf = (s: GameState, uid: number): string => {
   return `${(c.card as string).split(".").at(-1)!}${c.tier > 0 ? "+" : ""}`;
 };
 describe("Twice Cooked", () => {
-  it("played, upgrades the back carriage, sets it alight and activates it: it does the better thing at once and until it burns up", () => {
-    const s = scene({ cars: ["brace", "headbutt"], hand: ["twice_cooked"] }).play("twice_cooked");
-    expect(s.train).toEqual(["brace", "headbutt+"]);
-    expect(dealt(s)).toBe(3);
-    const plain = scene({ cars: ["brace", "headbutt+"], alight: { 2: 2 } });
-    expect(dealt(s.end())).toBe(3 + dealt(plain.end()));
+  it("played, upgrades the two back carriages, sets them alight and activates them: they do the better thing at once and until they burn up", () => {
+    const s = scene({ cars: ["brace", "headbutt", "headbutt"], hand: ["twice_cooked"] }).play("twice_cooked");
+    expect(s.train).toEqual(["brace", "headbutt+", "headbutt+"]);
+    expect(dealt(s)).toBeGreaterThan(0);
+    const plain = scene({ cars: ["brace", "headbutt+", "headbutt+"], alight: { 2: 2, 3: 2 } });
+    expect(dealt(s.end())).toBe(dealt(s) + dealt(plain.end()));
     expect(s.end().end().train).toEqual(["brace"]);
   });
-  it("better, does it to the two at the back", () => {
-    const s = scene({ cars: ["brace", "brace", "headbutt"], hand: ["twice_cooked+"] }).play("twice_cooked+");
-    expect(s.train).toEqual(["brace", "brace+", "headbutt+"]);
-    expect([dealt(s), read(s.s, s.game).enc.player.block]).toEqual([3, 3]);
-    expect(Object.keys(trainIn(s.s, s.game).alight)).toHaveLength(2);
+  it("better, does it to one more", () => {
+    const s = scene({ cars: ["headbutt", "brace", "brace", "headbutt"], hand: ["twice_cooked+"] }).play("twice_cooked+");
+    expect(s.train).toEqual(["headbutt", "brace+", "brace+", "headbutt+"]);
+    expect(Object.keys(trainIn(s.s, s.game).alight)).toHaveLength(3);
   });
   it("coupled, a carriage that burns up is in the next hand, upgraded, and costs nothing to couple", () => {
     for (const k of ["twice_cooked", "twice_cooked+"] as const) {

@@ -250,16 +250,29 @@ describe("what stands on a notch", () => {
   });
 
   // Regression (a look, 2026-12-24): with the Herd Bull ("You can't go Wide open.") WIDE OPEN said 0 damage beside a full train.
-  it("has no number on a pull that a rule forbids", () => {
+  // So it did on the turn after a WIDE OPEN, with the whole train alight already (played, 2026-12-25).
+  it("has no number on a pull that can't be made whatever is paid", () => {
     const heads = Array.from({ length: 10 }, () => "headbutt" as const);
     const coupled = (relics: readonly FittingKey[]) => {
       const s = start("a1_gate", heads, 5, relics);
       const laid = press(s, keysOf(s).find((k) => /^lay:\d+@1$/.test(k))!);
-      return said(press(laid, keysOf(laid).find((k) => k.startsWith("endTurn"))!));
+      return press(laid, keysOf(laid).find((k) => k.startsWith("endTurn"))!);
     };
-    expect(coupled(["herd_bull"]).wide.gives).toEqual({});
-    expect(coupled(["herd_bull"]).highball.gives["hit"]).toMatch(/^[1-9]/);
-    expect(coupled([]).wide.gives["hit"]).toMatch(/^[1-9]/);
+    const barred = said(coupled(["herd_bull"])), free = coupled([]);
+    expect(barred.wide.gives).toEqual({});
+    expect(barred.highball.gives["hit"]).toMatch(/^[1-9]/);
+    expect(said(free).wide.gives["hit"]).toMatch(/^[1-9]/);
+    const lit = press(free, keysOf(free).find((k) => k.endsWith(":wo"))!);
+    for (const energy of [0, 6]) {
+      const alight = said({ ...lit, inner: withEnergy(lit.inner, energy) });
+      expect(alight.wide.gives, `${energy} energy`).toEqual({});
+      expect(alight.highball.gives["hit"], `${energy} energy`).toMatch(/^[1-9]/);
+    }
+    // And over a card held that sets it all alight itself (the deck's first card has the uid 1).
+    const one = press(start("a1_gate", ["twice_cooked", "headbutt", "headbutt", "headbutt", "headbutt"]), "lay:2@1");
+    const next = press(one, keysOf(one).find((k) => k.startsWith("endTurn"))!);
+    expect(said(next).wide.gives["hit"]).toMatch(/^[1-9]/);
+    expect(with_(next, { uid: 1, by: "drag", over: "there", key: "play:1" as ActionKey, marked: [] }).wide.gives).toEqual({});
   });
 });
 
