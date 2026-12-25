@@ -1828,10 +1828,10 @@ function Ending(props: Dressed) {
         </div>
       )}
       {/* After a win on Hard he holds out the next videos' contracts, over the picture's foot; on a phone, over all of it. */}
-      {/* Regression (the maker's own look, 2026-12-23): on a phone the deals took the picture whole, and nothing said the run was won. */}
+      {/* Regression (the maker's own look, 2026-12-23): on a phone the deals took the picture whole, and nothing said the run was won. Its strip is solid as they are: the days over a cell of his block showed through it (2026-12-25). */}
       {under && (
         <div data-ending="won" data-over-deals="" style={{ position: "absolute", left: rect.x, width: rect.w, top: rect.y + 3, display: "flex", justifyContent: "center" }}>
-          <span className="display" style={{ ...NAME, color: LETTERS, fontSize: overDeals, lineHeight: 1, padding: "3px 14px", background: GLASS }}>{WON_WORDS}</span>
+          <span className="display" style={{ ...NAME, color: LETTERS, fontSize: overDeals, lineHeight: 1, padding: "3px 14px", background: "var(--btn)" }}>{WON_WORDS}</span>
         </div>
       )}
       {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + overDeals + 14, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + belowPicture + 20, ...contractH }) }} />}

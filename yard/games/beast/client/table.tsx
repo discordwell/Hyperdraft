@@ -886,7 +886,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H + extra });
     const at = ranks?.get(uid);
     const own = at === undefined ? stand(thingFigure(uid), x, talls[k]!, size(uid).air, back) : stand(thingFigure(uid), at.x, at.height, Math.min(0, size(uid).air ?? 0), ground - at.lift);
-    const s: Stand = furnace === null ? own : { ...own, intent: { x: furnace.x + furnace.w / 2, y: furnace.y - 10 } };
+    const s: Stand = furnace === null ? own : { ...own, intent: { x: furnace.x + furnace.w / 2, y: furnace.y + 4 } };
     homes.push(boxOf(s, size(uid).reach), boxOf(s, Math.max(cellReach(size(uid).reach), rightOf(uid))), { x: Math.round(x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
     if (i.stands.get(uid) === "cage") return;
     const near = uid === i.atDoor && k === 0 ? s.height * DOOR_STEP : 0;

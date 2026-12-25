@@ -1,27 +1,30 @@
-# A careful reader's first run on Hard, game by game (25 December 2026, 12:36 UTC)
+# A careful reader's first run on Hard, game by game (25 December 2026, 14:09 UTC)
 
-- **It won 28 of 32.** A language model that had never seen the game played one whole run at a time from what the page tells, in text, without any tool, and thought as long as it liked. Eight games it won every time.
-- **Moult beats it: none of three.** All three came to Loy, the last fight, with full or nearly full health and with hits of hundreds, and had too little Shell left for his blows; two of them fell on turn 3. A floor under Loy's health keeps one great turn from ending him. In Last Train the only run that is over ended in Act 2, at The Auditor.
-- **Three games ask little of it once Act 1 is over.** Harrow takes about 1 health a fight in Acts 2 and 3, Pelagic about 3, Delve! about 4. In Harrow the program that knows such games loses 19 to 32 there.
-- **Four games come near without winning.** The least a won run had left was 5 of 70 in Everybody Back In, 8 of 70 in Only Skating, 12 of 74 in Mothlight and 6 of 16 rungs in Put It Down.
-- **It thinks longest in the last fight:** 15 of the 22 runs that were asked name a turn of it, ten of them the first or the second.
-- **What it calls dull are fights that are over at once:** 15 of the 22 lasted at most three turns. The other seven went on for four to seven turns with little to decide.
-- **The tools change little where it wins anyway.** With the look ahead and the weighing HOLD FAST was won 5 of 5 as without them, and took 2.5 blood a fight in Act 2 instead of 7.0. Four runs of Everybody Back In with them are still being played.
+- **It won 36 of 37 when it was told what the page tells.** A language model that had never seen the game played one whole run at a time, in text, without any tool, and thought as long as it liked. The one lost run ended at Loy, the last fight of Moult: a card that puts his blow off and doubles it was played twice in one turn.
+- **Six more runs, all lost, are not in that number, for our text had left out rules of the foes:** three of Moult without what is said of Loy, three of Last Train without the rules of the Devil and of the Vultures. With them told, Last Train was won three times of three, on the live build, which is harder than the one of the first three.
+- **It came to 68 of 108 last fights of an act with more than nine tenths of its health,** counted over the 37. Every time in PONDEROUS and Put It Down, four of five times in HOLD FAST, least often in Everybody Back In and Moult.
+- **Four games ask little of it once Act 1 is over.** Harrow takes about 1 health a fight in Acts 2 and 3, Pelagic about 3, Delve! about 4, PONDEROUS less than 1 of its 12 hull.
+- **How near it came to losing:** the least a won run had left was 5 of 70 in Everybody Back In, 8 of 70 in Only Skating, 12 of 74 in Mothlight, 18 of 70 in Delve! and 18 of 68 in Moult. In Only Skating our text did not say what the Receiver's prices take, which the page does.
+- **It thinks longest in the last fight, and calls dull what is over at once.** 24 of the 33 runs that were asked name a turn of the last fight, 13 of them its first or second. Of the fights they call dull 22 lasted at most three turns; the other eleven went on for four to twelve turns with little to decide.
+- **With the look ahead and the weighing it wins the same and keeps more health.** All ten runs with them were won, like the ten without from the same starts. A fight of Everybody Back In cost 3.4 health in place of 6.6, and one of HOLD FAST 2.6 blood in place of 3.7. They came to 26 of 30 last fights of an act with more than nine tenths of their health, the ten without to 16 of 30.
 
-| Game | Won | Health lost a fight, act 1 | Act 2 | Act 3 | Last act | Least health in each run | What ended a lost run |
-|---|---|---|---|---|---|---|---|
-| Mothlight | 3 of 3 | 10.0 | 8.4 | 14.1 | – | 12 of 74, 12 of 76, 40 of 78 | – |
-| Harrow | 3 of 3 | 2.6 | 0.8 | 1.3 | – | 63 of 74, 59 of 68, 47 of 84 | – |
-| Pelagic | 3 of 3 | 3.4 | 3.4 | 1.9 | – | 35 of 80, 50 of 80, 70 of 88 | – |
-| Delve! | 3 of 3 | 6.5 | 4.6 | 3.1 | – | 18 of 70, 52 of 70, 47 of 70 | – |
-| Only Skating | 3 of 3 | 1.4 | 6.2 | 8.5 | 48.3 | 15 of 70, 8 of 70, 8 of 70 | – |
-| Put It Down | 3 of 3 | 2.5 | – | – | – | 6 of 16, 7 of 16, 7 of 16 | – |
-| Moult | 0 of 3 | 4.0 | 5.7 | 15.0 | – | lost, lost, lost | Loy, in four shells, act 3; Loy, your squire, act 3; Loy, your squire, act 3 |
-| Last Train | 0 of 1 | 9.2 | 31.0 | – | – | lost | The Auditor, act 2 |
-| HOLD FAST | 5 of 5 | 2.7 | 7.0 | 2.2 | – | 55 of 75, 52 of 80, 60 of 70, 53 of 75, 54 of 70 | – |
-| Everybody Back In | 5 of 5 | 5.6 | 5.9 | 8.4 | – | 37 of 70, 5 of 70, 15 of 70, 29 of 70, 51 of 70 | – |
-| HOLD FAST, with the tools | 5 of 5 | 2.6 | 2.5 | 2.8 | – | 55 of 75, 50 of 70, 54 of 70, 50 of 80, 66 of 70 | – |
-| Everybody Back In, with the tools | 1 of 1 | 3.6 | 1.5 | 2.7 | – | 49 of 70 | – |
+| Game | Won | Came to an act's last fight with more than nine tenths of its health | Health lost a fight, act 1 | Act 2 | Act 3 | Last act | Least health in each run | What ended a lost run |
+|---|---|---|---|---|---|---|---|---|
+| Mothlight | 3 of 3 | 6 of 9 | 10.0 | 8.4 | 14.1 | – | 12 of 74, 12 of 76, 40 of 78 | – |
+| Harrow | 3 of 3 | 7 of 9 | 2.6 | 0.8 | 1.3 | – | 63 of 74, 59 of 68, 47 of 84 | – |
+| Pelagic | 3 of 3 | 6 of 9 | 3.4 | 3.4 | 1.9 | – | 35 of 80, 50 of 80, 70 of 88 | – |
+| Delve! | 3 of 3 | 7 of 9 | 6.5 | 4.6 | 3.1 | – | 18 of 70, 52 of 70, 47 of 70 | – |
+| Only Skating | 3 of 3 | 5 of 12 | 1.4 | 6.2 | 8.5 | 48.3 | 15 of 70, 8 of 70, 8 of 70 | – |
+| Put It Down | 3 of 3 | 3 of 3 | 2.5 | – | – | – | 6 of 16, 7 of 16, 7 of 16 | – |
+| PONDEROUS | 3 of 3 | 9 of 9 | 0.3 | 0.5 | 0.8 | – | 8 of 12, 5 of 12, 10 of 12 | – |
+| Moult | 2 of 3 | 3 of 9 | 4.7 | 3.6 | 10.8 | – | lost, 36 of 68, 18 of 68 | Loy, in four shells, act 3 |
+| Last Train | 3 of 3 | 6 of 9 | 6.7 | 7.3 | 12.8 | – | 35 of 80, 25 of 90, 67 of 80 | – |
+| HOLD FAST | 5 of 5 | 12 of 15 | 2.7 | 7.0 | 2.2 | – | 55 of 75, 52 of 80, 60 of 70, 53 of 75, 54 of 70 | – |
+| Everybody Back In | 5 of 5 | 4 of 15 | 5.6 | 5.9 | 8.4 | – | 37 of 70, 5 of 70, 15 of 70, 29 of 70, 51 of 70 | – |
+| HOLD FAST, with the tools | 5 of 5 | 15 of 15 | 2.6 | 2.5 | 2.8 | – | 55 of 75, 50 of 70, 54 of 70, 50 of 80, 66 of 70 | – |
+| Everybody Back In, with the tools | 5 of 5 | 11 of 15 | 3.1 | 4.4 | 2.6 | – | 39 of 70, 31 of 70, 49 of 70, 44 of 70, 50 of 70 | – |
+| Moult, rules left out | 0 of 3 | 4 of 9 | 4.0 | 5.7 | 15.0 | – | lost, lost, lost | Loy, in four shells, act 3; Loy, your squire, act 3; Loy, your squire, act 3 |
+| Last Train, rules left out | 0 of 3 | 2 of 6 | 8.8 | 18.6 | 30.0 | – | lost, lost, lost | Vultures, act 3; The Devil in the Moon, act 3; The Auditor, act 2 |
 
 | Game | Ended | Cost most health | Least health | Thought longest about | Called the dullest |
 |---|---|---|---|---|---|
@@ -43,10 +46,15 @@
 | Put It Down | won | Mind the Step 9, She Used to Play 1 | 6 of 16: Mind the Step, turn 6 | The lift, turn 3: stop at 7 squares, or 2 more rungs for a win one turn sooner | Shore Leave (floor 10) |
 | Put It Down | won | Mind the Step 8, House Rules 5, The House Meeting 3 | 7 of 16: Mind the Step, turn 5 | The lift, turn 1: all three home and 2 squares lit, or home for nothing and the piano still light | Also Moving (floor 1) |
 | Put It Down | won | Mind the Step 9, Night Shift 7, She Used to Play 1 | 7 of 16: Mind the Step, turn 6 | The lift, turn 4: light 1 square now for 3 rungs, or light nothing and wait | Also Moving (floor 1) |
-| Moult | lost to Loy, in four shells, act 3, turn 10 | Loy, in four shells 60 (act 3), The King at Nineteen 18 (act 3), Snail-hunter and Ked 6 (act 1) | 0 | After the Victualler: take Everything Must Go (cards free, each once a fight) or not | Three Victualler's Men (act 2) |
-| Moult | lost to Loy, your squire, act 3, turn 3 | Loy, your squire 65 (act 3), The Slater 18 (act 1), Taster and Headsman 16 (act 3) | 0 | Loy, turn 2: stay above a third of his health and face about 78 next turn, or cross it and hope | Trap-jaw (act 1) |
-| Moult | lost to Loy, your squire, act 3, turn 3 | Loy, your squire 88 (act 3), Sir Aubrey, Brooding 42 (act 3), Vinegaroon and Taster 28 (act 3) | 0 | Loy, turn 2: moult for 24 Might and go bare, or keep a way to have Shell on turn 3 | Watchman and Squire (act 1) |
-| Last Train | lost to The Auditor, act 2, turn 6 | Repossession 36 (act 2), The Auditor 35 (act 2), Model One 22 (act 2) | 0 | The Auditor, turn 3, 19 health and 19 coming: damage, or staying alive | Rustlers, the second time (act 1) |
+| PONDEROUS | won | Sealed 4 (act 1), Full Side 2 (act 2), Interceptor 1 (act 2) | 8 of 12: Sealed, turn 3 | The Salvo, act 2, turn 7: play safe for another turn or two, or find 14 hull in this one | Small Craft, act 1, three turns: weak foes that came straight at her |
+| PONDEROUS | won | The Other One 7 (act 3), Long Fuse 1 (act 1) | 5 of 12: The Other One, turn 12 | The Other One, act 3, turn 5: save one flight for an order, or spend it to save both Bombers+ | Escorts, act 1, five turns: nothing threatened her |
+| PONDEROUS | won | Spearhead 2 (act 2), The Halves 2 (act 2), Sealed 1 (act 1) | 10 of 12: Sealed, turn 3 | The Other One, act 3, turn 3: hold six flights back, or send all forward for one strike before he has his Bulkheads | Interceptor, act 2, twelve turns: for five of them he ran ahead and neither could reach the other |
+| Moult | lost to Loy, in four shells, act 3, turn 5 | Loy, in four shells 78 (act 3), Taster and Headsman 21 (act 3), Chinch and Sabre Wasp 7 (act 2) | 0 | Loy, act 3, turn 2: keep the Might for blows and stop his blow, or turn it into Shell; the card that did both put his blow off at four times its size | Snail-hunter and two Keds, act 1, one turn: the hand held the whole answer |
+| Moult | won | Loy, in four shells 26 (act 3), The Dowager 18 (act 3), Death-watch 16 (act 2) | 36 of 68: Loy, in four shells, turn 6 | Loy, act 3, turn 4: turn all Might into Shell now, or end the turn and trust Belt Hook to keep the card that does it | Bet Hannaway, act 3, four turns: two of them empty while the next foe was awaited |
+| Moult | won | The Wallfish 58 (act 1), Loy, your squire 41 (act 3), The Ant-lion 21 (act 1) | 18 of 68: The Wallfish, turn 6 | Loy, act 3, turn 3: how much health to sell for room in the shell against 44 four times | Two Blackbeetles, act 2, four turns: on two of them nothing could be hurt and almost nothing played |
+| Last Train | won | The Devil Himself 42 (act 3), The Company Town 21 (act 2), The Brand Inspector 20 (act 1) | 35 of 80: The Brand Inspector, turn 3 | The fitting after The Company Town, act 2: more energy without healing at stations, two boxcars, or coupling for nothing | Steer Clear, act 1, three turns: in each one play was plainly right |
+| Last Train | won | Burning Ties 53 (act 3), The Brand Crew 15 (act 1), The Company Town 15 (act 2) | 25 of 90: The Hounds, turn 2 | The Devil's bill of sale, act 2: a full heal and 10 more health for the best card and a carriage | Steer Clear for the second time, act 1, two turns: no choice could have gone wrong |
+| Last Train | won | The Brand Crew 8 (act 1), Cow Tippers 8 (act 1), Old Bessemer 7 (act 2) | 67 of 80: Cow Tippers, turn 3 | The Devil in the Moon, act 3, turn 1: end the turn with a safe train, or spend an energy to look for the big card first | Outriders, act 3, one turn: the train was built before the first move |
 | HOLD FAST | won | 2 Magpie, 2 Lurker 20 (act 2), Edict 14 (act 3), The Winter Garden 12 (act 2) | 55 of 75: 2 Magpie, 2 Lurker, turn 4 | 2 Magpie, 2 Lurker: throw a grown container at a Magpie and lose it, or keep it as a shield | not asked |
 | HOLD FAST | won | The Winter Garden 57 (act 2), Barrier, Champion, Eclipse 17 (act 3), Snatcher, Fuse, Scavenger 12 (act 1) | 52 of 80: The Winter Garden, turn 3 | The Winter Garden, turns 2 to 5: spend both passes at once while 23 a turn bleeds, or keep hitting | not asked |
 | HOLD FAST | won | The Orchard 7 (act 2), Eclipse, Looter, Halcyon 7 (act 3), Edict 7 (act 3) | 60 of 70: Eclipse, Looter, Halcyon, turn 2 | Absolute, turn 5: send the shutter's blow back, or take it so that the next throw is 22 harder | not asked |
@@ -62,6 +70,16 @@
 | HOLD FAST, with the tools | won | Eclipse, Looter, Halcyon 16 (act 3), Eider 3 (act 2), The Muster 1 (act 1) | 54 of 70: Eclipse, Looter, Halcyon, turn 2 | Eclipse, Looter, Halcyon, turn 1: keep the lance on Looter, or give a container for 7 blood | not asked |
 | HOLD FAST, with the tools | won | Precedent 20 (act 1), Maul, Looter, Eclipse, Barrier 7 (act 3), Eider 6 (act 2) | 50 of 80: Precedent, turn 4 | Precedent, turn 1: all four hands on it at once, or hold back and take the blow | not asked |
 | HOLD FAST, with the tools | won | none cost anything | 66 of 70: Successor, Eclipse, Looter, turn 1 | The dock of act 1: which way to better Long Lance | not asked |
+| Everybody Back In, with the tools | won | █████ O5 40 (act 2), The Plague Doctor 23 (act 2), Keep Looking 17 (act 1) | 39 of 70: Heart to Heart, turn 3 | O5, last fight of act 2: win at once with the door 20 bars short for 40 health, or take another turn | not asked |
+| Everybody Back In, with the tools | won | In Every Picture 21 (act 2), The Plague Doctor 19 (act 2), Loose Change 14 (act 1) | 31 of 70: In Every Picture, turn 3 | In Every Picture, turn 2 at about 50 health: where in the turn to put the card that eats the strike | not asked |
 | Everybody Back In, with the tools | won | The Loading Dock 16 (act 3), The Grey Man 15 (act 1), Don't Look 14 (act 1) | 49 of 70: The Grey Man, turn 3 | The Loading Dock, turn 2: bars right to one, or two of them walk out | not asked |
+| Everybody Back In, with the tools | won | The Machine Room 20 (act 3), One to One 15 (act 2), The Grey Man 5 (act 1) | 44 of 70: The Machine Room, turn 3 | The Machine Room, turn 3, 44 health and 40 coming: nine to thirteen cards so that every fourth is a strong one | not asked |
+| Everybody Back In, with the tools | won | Bear Hugs 16 (act 1), First One Out 4 (act 3), Is Now a Good Time? 2 (act 1) | 50 of 70: Quiet, Please, turn 4 | Bear Hugs, turn 2 at 68 health: shut two in for 8 health, or take 16 now for a sure finish | not asked |
+| Moult, rules left out | lost to Loy, in four shells, act 3, turn 10 | Loy, in four shells 60 (act 3), The King at Nineteen 18 (act 3), Snail-hunter and Ked 6 (act 1) | 0 | After the Victualler: take Everything Must Go (cards free, each once a fight) or not | Three Victualler's Men (act 2) |
+| Moult, rules left out | lost to Loy, your squire, act 3, turn 3 | Loy, your squire 65 (act 3), The Slater 18 (act 1), Taster and Headsman 16 (act 3) | 0 | Loy, turn 2: stay above a third of his health and face about 78 next turn, or cross it and hope | Trap-jaw (act 1) |
+| Moult, rules left out | lost to Loy, your squire, act 3, turn 3 | Loy, your squire 88 (act 3), Sir Aubrey, Brooding 42 (act 3), Vinegaroon and Taster 28 (act 3) | 0 | Loy, turn 2: moult for 24 Might and go bare, or keep a way to have Shell on turn 3 | Watchman and Squire (act 1) |
+| Last Train, rules left out | lost to Vultures, act 3, turn 3 | The Company Town 40 (act 2), Burning Ties 40 (act 3), Vultures 27 (act 3) | 0 | The Company Town, turn 3: keep the engine, or let the Town destroy it and blow up over everybody (worked out with a program of its own) | Cow Tippers (act 1) |
+| Last Train, rules left out | lost to The Devil in the Moon, act 3, turn 6 | The Devil in the Moon 70 (act 3), The Night Mail 42 (act 3), The Auditor 37 (act 2) | 0 | The Devil in the Moon, turn 3: 180 damage at once for the whole train, or a plain highball and the train kept | Fence Riders (act 1) |
+| Last Train, rules left out | lost to The Auditor, act 2, turn 6 | Repossession 36 (act 2), The Auditor 35 (act 2), Model One 22 (act 2) | 0 | The Auditor, turn 3, 19 health and 19 coming: damage, or staying alive | Rustlers, the second time (act 1) |
 
-How: one start for each run, the builds that were live on 25 December 2026, the reader a language model that got the page's words, the rules of play and what ten such games teach, and nothing of ours. "Health lost a fight" is over all fights of the act. In HOLD FAST health is blood, in Put It Down rungs, and its 13 floors are one act. Runs were not asked for the dullest fight in the two games that began first; there "Thought longest about" is the decision they called the hardest.
+How: one start for each run, the builds that were live on 25 December 2026, the reader a language model that got the page's words, the rules of play and what ten such games teach, and nothing of ours. "Health lost a fight" is over all fights of the act. At an act's last fight the health is what the run walked in with, so a rest just before it counts in. In HOLD FAST health is blood, in PONDEROUS hull, in Put It Down rungs, and its 13 floors are one act. Four runs worked out some turns with a small program of their own, against what a reader at the page would do: the first of Only Skating, the first of Last Train with rules left out, the second of Everybody Back In, and the third of it with the tools. Runs were not asked for the dullest fight in the two games that began first; there "Thought longest about" is the decision they called the hardest.

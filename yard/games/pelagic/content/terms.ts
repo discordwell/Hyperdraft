@@ -49,8 +49,8 @@ const VERB: Readonly<Record<string, readonly RoleOf[]>> = {
   vent: [makes(TERM.vent), reads(TERM.fall)],
   vent_each: [makes(TERM.vent), reads(TERM.fall)],
   down: [makes(TERM.sink), makes(TERM.vent), reads(TERM.fall)],
-  gulp: [makes(TERM.gulp), reads(TERM.fall)],
-  gulp_hungry: [makes(TERM.gulp), reads(TERM.fall)],
+  gulp: [makes(TERM.gulps), reads(TERM.fall)],
+  gulp_hungry: [makes(TERM.gulps), reads(TERM.fall)],
   grow: [makes(TERM.grows)],
   keepgrow: [makes(TERM.grows)],
   growguards: [makes(TERM.grows)],
@@ -216,7 +216,7 @@ export function termsOf(g: Game): GameTerms {
     ], "floor full-floor"),
     row(TERM.fry, "Fry", "term", ["fry"], "A 1/1 follower with no words and no card.", ["A fry has no card, so off the floor it is gone."], "fry full-floor"),
     row(TERM.pup, "Pup", "term", ["pups?"], "A plain follower of the size the card says, with no words and no card.", ["A pup has no card, so off the floor it is gone."], "fry"),
-    row(TERM.ghost, "Ghost", "term", ["ghosts?"], `A 0/${t.ink.ghost} follower made of ink.`, ["A ghost guards like any follower."], "ink-drift"),
+    row(TERM.ghost, "Ghost", "term", ["ghosts?"], `A 0/${t.ink.ghost} follower made of ink. It guards like any other, but it never eats, and it leaves no food.`, [], "ink-drift"),
     row(TERM.copy, "Copy", "term", ["cop(?:y|ies)", "twins?"], "Everything the creature has but its card.", ["A copy has the body, the words and the growth its card says.", "A copy has no card, so off the floor it is gone."], "copy"),
     // ---- what happens to a follower
     row(TERM.join, "Joins", "term", ["joins?", "joined", "joining"], "It comes on to your floor, from anywhere, in any way.", [
@@ -255,11 +255,14 @@ export function termsOf(g: Game): GameTerms {
     ], "eat fed tapped gulp"),
     // The owner's own model for a page (2026-12-21): "Eats up to N food while attacking or guarding, before damage is
     // calculated. (Is this synergistic with eat? ... Does waiting trigger gulp? ...)"
-    row(TERM.gulp, "Gulp N", "keyword", ["Gulp", "gulps?"], "Each time it strikes, it first eats up to N food and grows 1 for each. The eating does not tire it.", [
+    row(TERM.gulp, "Gulp N", "keyword", ["Gulp", "gulp", "gulps(?= as)"], "Each time it strikes, it first eats up to N food and grows 1 for each. The eating does not tire it.", [
       "A follower with Gulp eats as it strikes, before a kin blocks it and before any damage.",
       "A follower with Gulp that strikes more than once in a turn eats before each strike.",
-      "When a card says a follower gulps, it eats up to that much at once, on your turn, and does not tire.",
       "Gulps from several places do not add up: the largest counts.",
+    ], "gulp fed"),
+    // Tripod Fish "gulps 1", and the box said of it that it eats each time it strikes (a careful reader, 2026-12-25).
+    row(TERM.gulps, "Gulps", "term", ["gulps(?! as)"], "It eats that much at once, as far as there is food, and grows 1 for each. That does not tire it.", [
+      "A follower that a card makes gulp eats no more than the card says, whatever Gulp it has for its strikes.",
     ], "gulp fed"),
     row(TERM.vent, "Vent N", "keyword", ["Vent", "Vents", "Vented", "Venting"], `Burn up to N food out of the heap. The hunter takes ${t.vent} for each.`, [
       "What you Vent is gone from the heap, so nobody eats it.",
@@ -301,7 +304,7 @@ export function termsOf(g: Game): GameTerms {
       "A tired follower is rested again as your turn starts, and a tired kin as the hunt's turn starts.",
     ], "tapped wears"),
     row(TERM.quick, "Quick", "keyword", ["Quick"], "It can strike, eat and Act on the turn it joins.", [], "quick new"),
-    row(TERM.young, "Young N", "keyword", ["Young"], `You can cast it for ${t.young} mana as a 1/1. Until it has eaten N food it does nothing its card says, not even as it joins.`, [
+    row(TERM.young, "Young N", "keyword", ["Young"], `You can cast it for ${t.young} mana as a 1/1. Until it has eaten N food it does nothing its card says, not even as it joins. What it eats beyond that makes it grow.`, [
       `A Young follower can be cast whole for its cost, or small for ${t.young} mana.`,
       "Once a Young one has eaten enough it has its full body and words, and it joins: what its card does as it joins, it does then.",
       "Growing up does not make a Young one new: cast on an earlier turn, it can strike the turn it grows up.",

@@ -304,7 +304,8 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     },
     words: (op, s) => {
       const hits = op.at === "next" ? "each hit of the next card gives" : "each hit to its right gives";
-      return op.from === undefined ? `${hits} ${s.n(op.stacks)} ${statusName(op.status)}` : `${hits} a foe with ${statusName(op.status)} ${s.n(op.stacks)} more`;
+      // The number by its name: "gives a foe with Cracks 10 more" was read as harm (a reader, 2026-12-25).
+      return `${hits} ${s.n(op.stacks)} ${statusName(op.status)}${op.from === undefined ? "" : " to a foe that has some"}`;
     },
     // Each block to its right a hit at each Work, each giving its size to one foe; with
     // `from`, on a foe already cracked, which the leaf cannot see (ops/counts.ts `countAtLeaf`), so at half the hits.

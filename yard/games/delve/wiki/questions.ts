@@ -1122,7 +1122,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "topple-three-walls",
       q: "How much does Topple hit for with three walls?",
       a: `It hits for ${at(opOf("topple", "hit").size)}, then once for each wall it throws, each time for the health of all of them together. Three walls of ${WALL.health} make 3 hits of ${3 * WALL.health}.`,
-      also: ["Does Topple hit once or once for each wall?", "What does their total health mean on Topple?", "How is Topple's damage worked out?"],
+      also: ["Does Topple hit once or once for each wall?", "What does their total mean on Topple?", "How is Topple's damage worked out?"],
     },
   ],
   "c:delve_crust": [

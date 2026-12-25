@@ -151,7 +151,7 @@ export const HASP: Table<HaspRule> = {
   },
   undoes: { words: { name: "Undoes your straps", says: (r) => `For each strap it undoes, your shell holds ${r.n} less until you moult.` } },
   glues: {
-    words: { name: "Spits glue", says: () => "Its spit glues the cards left in your hand, or else the next one you draw. You cannot play them until you moult." },
+    words: { name: "Spits glue", says: () => "Its spit glues the cards left in your hand, or else the next one you draw. Until you moult you cannot play them, and you draw a card fewer for each." },
     rests: (a, r) => shows(a.e) !== r.on,
     keepsHand: (a, r) => shows(a.e) === r.on,
   },
@@ -301,7 +301,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: knocks since the last fall; more: falls so far; in: it listens, and each card is two.
   knocks: {
-    words: { name: "Answers knocks", says: (r) => `After ${r.first} cards or moults, then every ${r.at}, the ceiling falls on you both: ${r.falls}, and ${r.more} more each time.`, more: () => "An old shell in front of you does not stop it." },
+    words: { name: "Answers knocks", says: (r) => `After ${r.first} cards or moults, then every ${r.at}, the ceiling falls on you both, past an old shell: ${r.falls}, and ${r.more} more each time.` },
     card: knocked,
     // Her shell hits the floor. By hand and by `knows` this was the cheapest hard fight of the act, over on the turn of her first moult (2026-12-24).
     moulted: knocked,
@@ -349,7 +349,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: how red she is; more: how much hotter the water is; flat: this turn's red is on her.
   cooks: {
-    words: { name: "Cooks you", says: (r) => `You gain 1 Red a turn, and 1 more for every ${r.per} Shell. At ${r.at} it eats you for ${r.eats}, past Shell; a moult takes it all off.`, more: () => "After each moult you gain 1 more Red a turn. When it rakes the fire, each Red does 1 to you." },
+    words: { name: "Cooks you", says: (r) => `You gain 1 Red a turn, and 1 more for every ${r.per} Shell. At ${r.at} it eats you for ${r.eats}, past Shell; a moult takes it off, and then you gain 1 more a turn.`, more: () => "When it rakes the fire, each Red does 1 to you." },
     live: true,
     put: (a, r) => (a.mine.n + (a.mine.flat ? 0 : reddens(a, r)) >= r.at ? "eats" : null),
     turn: (a) => void (a.mine.flat = false),

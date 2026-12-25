@@ -15,7 +15,7 @@ import { art } from "./art.tsx";
 import type { Count } from "./engine.tsx";
 import { glyphs, markOf, wordGlyph } from "./glyphs.tsx";
 import type { Body, Placed } from "./stand.ts";
-import { standing } from "./stand.ts";
+import { hangs, sleeperAt, standing } from "./stand.ts";
 import { glyphOf, spokenText, terms } from "./pack.tsx";
 
 export const HERO: FigureId = "player";
@@ -61,7 +61,7 @@ const MARKS: readonly MarkRule[] = [
 export const BAR_H = 36;
 
 /** The sizes of the fight on a desk and on a phone on its side, where the limit is in the bar and all is closer. */
-const DESK = { bar: BAR_H, cards: { h: 194, w: 158, whole: 140 }, foot: 12, left: 118, right: 226, plate: 70, plateW: 216, name: 20, top: 120, limit: 54, him: 340, hero: 0.235, least: 330, sack: 184, signs: 1.6, pile: 50, reach: 144 } as const;
+const DESK = { bar: BAR_H, cards: { h: 194, w: 158, whole: 140 }, foot: 12, left: 118, right: 226, plate: 70, plateW: 216, name: 20, top: 120, limit: 54, him: 340, hero: 0.235, least: 330, sack: 184, signs: 1.6, pile: 50, reach: 124 } as const;
 const PHONE = { bar: 48, cards: { h: 122, w: 104, whole: 140, raised: 0 }, foot: 6, left: 92, right: 148, plate: 32, plateW: 150, name: 16, top: 36, limit: 40, him: 150, hero: 0.23, least: 170, sack: 112, signs: 1, pile: 46, reach: 74 } as const;
 
 /**
@@ -78,7 +78,7 @@ export function layoutOf(box: DesignBox, enemies: readonly Body[], framed: { rea
   const plateY = bandTop - D.plate - 4;
   const floor = plateY - D.name - 4;
   const room = floor - win.y - D.top;
-  const heroX = win.x + Math.max(D.least, w * D.hero), heroH = Math.min(D.him, room);
+  const heroX = win.x + Math.max(D.least, w * D.hero), heroH = Math.min(D.him, room), krampus = enemies.some((e) => e.enemy.startsWith("krampus_")), wide = w * 0.86;
   const hero: Placed = { id: HERO, art: "hero", feet: { x: heroX, y: floor }, height: heroH, width: heroH * 0.64, left: heroX - heroH * 0.32, plate: { x: Math.round(heroX - D.plateW / 2), y: plateY, w: D.plateW, h: D.plate }, intent: { x: heroX, y: floor - heroH - 12 } };
   return {
     bar,
@@ -88,8 +88,8 @@ export function layoutOf(box: DesignBox, enemies: readonly Body[], framed: { rea
     hand,
     cards: D.cards,
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
-    // They leave whoever sleeps there in sight, behind them at the right (room.tsx `sleeperAt`): one sees who one has come for.
-    figures: [hero, ...standing(enemies, { from: enemies.some((e) => e.enemy.startsWith("krampus_")) ? win.x + w * 0.56 : heroX + D.reach, to: win.x + 0.86 * w, edge: win.x + w - 16, floor, room, ceiling: win.y + D.top, plateY, plateH: D.plate, u: D.him / DESK.him })],
+    // They end where the place of whoever sleeps there begins, behind them at the right (stand.ts `sleeperAt`): one sees who one has come for. What hangs over somebody hides nobody, and Krampus has the last roof to himself.
+    figures: [hero, ...standing(enemies, { from: krampus ? win.x + w * 0.56 : heroX + D.reach, to: win.x + (krampus || hangs(enemies.at(-1)?.enemy) ? wide : Math.min(wide, sleeperAt(w, floor, heroH / DESK.him).x)), edge: win.x + w - 16, floor, room, ceiling: win.y + D.top, plateY, plateH: D.plate, u: D.him / DESK.him })],
     limit: phone ? { x: w * 0.36, y: 4, h: D.limit } : { x: win.x + w / 2, y: win.y + 8, h: D.limit },
     sack: { x: win.x + (phone ? 6 : 14), foot: floor + (phone ? 10 : 24), w: D.sack },
     held: phone ? { x: heroX + 34, y: win.y + 6, w: 140 } : { x: heroX + 50, y: win.y + 80, w: 210 },
