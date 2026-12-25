@@ -447,6 +447,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     // What a plain card counted was the landing's: what stays of it is plain.
     delete c.into;
     delete c.also;
+    delete c.grips;
     s.cards.push(c);
     if (c.plain) s.plainPoints += c.points;
     else s.trickPoints += c.points;

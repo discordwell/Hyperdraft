@@ -67,8 +67,11 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
         }
         if (op.op === "damage" && op.target.sel !== "player") break;
         const times = typeof op.times === "number" ? op.times : null;
-        const own = op.op === "attack" ? (hitGlyph?.(op.flags ?? [], foe) ?? null) : null;
-        out.push({ part: own === null ? { part: "hit", how } : { part: "mech", glyph: own }, family: "harm", n: `${times === null ? "X×" : times > 1 ? `${times}×` : ""}${num(op.amount)}`, note: "" });
+        const flags = op.op === "attack" ? (op.flags ?? []) : [];
+        const own = op.op === "attack" ? (hitGlyph?.(flags, foe) ?? null) : null;
+        // What a hit of nothing takes that the game has flagged is the game's to work out, as much as the Shell she wears: its words say it.
+        const n = flags.length > 0 && op.amount === 0 ? "" : `${times === null ? "X×" : times > 1 ? `${times}×` : ""}${num(op.amount)}`;
+        out.push({ part: own === null ? { part: "hit", how } : { part: "mech", glyph: own }, family: "harm", n, note: "" });
         break;
       }
       case "gainBlock":

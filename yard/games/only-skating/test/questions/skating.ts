@@ -9,7 +9,8 @@ import { FIGHTS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
 import { timesOf as standsAt } from "../../mechanics/line/bar.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
 import type { Bar, Kind } from "../../mechanics/types.ts";
-import { barSize, emptyBar } from "../../mechanics/types.ts";
+import { KINDS, barSize, emptyBar } from "../../mechanics/types.ts";
+import { spotSign } from "../../mechanics/line/spots.ts";
 import { plantHand } from "../helpers/fixture.ts";
 import { act, edit, fightOf, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
@@ -643,6 +644,23 @@ export const PROOFS: Proofs = {
         expect(kinds.length, key).toBeGreaterThan(0);
         expect(bar[kinds[0]!] - up([])[0][kinds[0]!], key).toBeGreaterThan(0);
       }
+    },
+  },
+  "price-tag": {
+    says: "fact",
+    shows: "in every room with a tag on Hard a first trick of the room's kind takes nothing, a first one of another kind the answer's number past her Block, a second of that kind nothing, and the first of the next turn again; on Regular nothing",
+    run: (a) => {
+      const each = Number(/any other kind costs you (\d+) health/.exec(a)![1]), one: Readonly<Record<Kind, CardKey>> = { spin: "three_sixty", grind: "fifty_fifty", hands: "tail_grab", flip: "kickflip" };
+      const rooms = FIGHT_KEYS.filter((k) => spotSign(k, true)?.figure.priced !== undefined);
+      expect(rooms.map((k) => FIGHTS[k]!.act).filter((act) => act !== 3)).toEqual([]);
+      expect(rooms.length).toBeGreaterThan(0);
+      for (const key of rooms)
+        for (const difficulty of ["hard", "regular"] as const) {
+          const { own } = spotSign(key, true)!.figure.priced!, other = KINDS.find((k) => k !== own)!, hand = [one[own], one[other], one[other], one[other]];
+          const s = edit(game, plantHand(game, fightOf(game, fight(key), hand, { difficulty, act: 3 }), hand, 9), (es) => void (es.enc.player.block = 99));
+          const costs = (x: GameState, k: Kind): number => hp(x) - hp(plays(x, [one[k]])), after = plays(s, [one[other]]);
+          expect([costs(s, own), costs(s, other), costs(after, other), costs(edit(game, after, (es) => void es.enc.turn++), other)], key).toEqual(difficulty === "hard" ? [0, each, 0, each] : [0, 0, 0, 0]);
+        }
     },
   },
   "razor-tail-costs": {

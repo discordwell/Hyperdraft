@@ -74,6 +74,8 @@ export type SpendLanding = {
   readonly theirs?: readonly { readonly step: StepKey; readonly after: number }[];
   /** How often what a step asks to be done has been done by then (`TurnForecast.deeds`); absent where none asks. */
   readonly deeds?: readonly { readonly step: StepKey; readonly times: number }[];
+  /** The steps that ask another number by then, and that number (`TurnForecast.asks`); absent where none does. */
+  readonly asks?: readonly { readonly step: StepKey; readonly size: number }[];
   /** How many symbols of the cards put on a step by hand, and of the wilds these made, lie on that very step, or are tried there and nobody knows yet. */
   readonly own: number;
   /** The steps it fills, in order: those it places on, and a Defeat step already true as its beat opens (rule 35). */
@@ -141,6 +143,8 @@ export type EndTurnPlan = {
   /** The run ends on it (`TurnForecast.falls`). */
   readonly falls: boolean;
   readonly landing: SpendLanding;
+  /** What the case's own count comes to (`TurnForecast.comesTo`); absent where it says none. */
+  readonly comesTo?: number;
   /** Rule 39 (or a pass, rule 181): the case closes at the end of your turn, before anyone acts but those who land a last blow (`total`; content CaseDef `lastBlows`). */
   readonly closes: boolean;
   /** It closes all the same before you play again, by what others do or what you have in play (`TurnForecast.closesThen`): Mrs. Abernathy's hatchet takes the last man, or Airtight Case as your next turn starts. Absent when it does not, and where something of it cannot be known. */
@@ -553,7 +557,7 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   const { actors, unknown } = planOf(es, fc);
   const last = trades.at(-1);
   const trade = last === undefined ? null : tradeOf(last);
-  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, ...(theirs.size === 0 ? {} : { theirs: [...theirs].map(([step, after]) => ({ step, after })) }), ...(fc.deeds.length === 0 ? {} : { deeds: fc.deeds }), own, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }) };
+  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, ...(theirs.size === 0 ? {} : { theirs: [...theirs].map(([step, after]) => ({ step, after })) }), ...(fc.deeds.length === 0 ? {} : { deeds: fc.deeds }), ...(fc.asks.length === 0 ? {} : { asks: fc.asks }), own, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, ...(fc.comesTo === null ? {} : { comesTo: fc.comesTo }), closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

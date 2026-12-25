@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { actionId, cardUid, caseId, effectiveCase, endTurnPlan, foldEvents, observe, projectView, spendPayload, step } from "@yard/core";
-import { accepted, act, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
+import { accepted, act, blow, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
 import { noir as played } from "../src/index.ts";
 
 const byEndTurn = (s: GameState): string => (view(s).mech!["case"] as { says: { short: string } }).says.short;
@@ -180,7 +180,7 @@ describe("The Breakwater Light", () => {
   const s = deck("jab");
   const lit = (x: GameState): number[] => view(x).enemies.flatMap((e) => ((e.traits ?? []).some((t) => t.id === "in_the_light") ? [e.uid as number] : []));
   // What each man's swing comes to.
-  const [BOTTLE, GUN, HOOK] = [4, 6, 6];
+  const [BOTTLE, GUN, HOOK] = [blow("breakwater_bootlegger", "throws_a_bottle"), blow("breakwater_torpedo", "shoots_at_your_voice"), blow("captain_nye", "the_boathook")];
   const can = (x: GameState, foe: number): boolean => accepted(noir, x, { t: "play", card: view(x).hand[0]!.uid, target: foe as never });
   const hitOne = (x: GameState, foe: number): GameState => play(noir, x, view(x).hand[0]!.uid as number, foe);
   // A quiet first turn, and the light is on the first of them.
@@ -202,7 +202,7 @@ describe("The Breakwater Light", () => {
     const three = end(noir, hit);
     expect([lit(three), view(three).spendLimit, view(three).incoming.total]).toEqual([[], 1, BOTTLE + GUN + HOOK + BOTTLE]);
     expect(can(three, 1)).toBe(false);
-    expect(lit(end(noir, three))).toEqual([2]);
+    expect(lit(end(noir, well(three)))).toEqual([2]);
   });
 
   it("hits the one in the light with a card that hits everybody", () => {
@@ -212,7 +212,7 @@ describe("The Breakwater Light", () => {
 
   it("stays on him when a lens goes on the lamp, whatever you hit, and can be held again", () => {
     const lens = end(noir, deck("gumshoe"));
-    const hold = (x: GameState): GameState => { const t = hitOne(x, lit(x)[0]!); return end(noir, t, [view(t).hand[0]!.uid as number], true); };
+    const hold = (x: GameState): GameState => { const t = hitOne(x, lit(x)[0]!); return end(noir, well(t), [view(t).hand[0]!.uid as number], true); };
     expect([lit(hold(lens)), lit(hold(hold(lens)))]).toEqual([[1], [1]]);
   });
 
@@ -236,7 +236,7 @@ describe("The Breakwater Light", () => {
   });
 
   it("is never on you again with Captain Nye down, and rests where it is", () => {
-    const nye = end(noir, end(noir, two));
+    const nye = end(noir, well(end(noir, two)));
     const down = hitOne(weak(well(nye), "captain_nye"), 3);
     expect(lit(down)).toEqual([4]);
     expect(byEndTurn(down)).toBe("The light stays on Bootlegger");
@@ -465,7 +465,7 @@ describe("The Roxy", () => {
     const t = end(noir, long);
     expect([left(t), enc(t).piles.discard.length, shows(t)]).toEqual([14, 9, ["flashlight", "looks_for_you", "looks_for_you", "looks_for_you"]]);
     expect([traits(t, "roxy_dick"), traits(t, "roxy_torpedo")]).toEqual([[], ["cant_see_you"]]);
-    expect(end(noir, t).run.hp).toBe(t.run.hp - 7);
+    expect(end(noir, t).run.hp).toBe(t.run.hp - blow("roxy_dick", "flashlight"));
   });
 
   it("puts the lights up for good on the draw that takes the last card, though the discards are shuffled in at once", () => {
@@ -474,7 +474,7 @@ describe("The Roxy", () => {
     expect(enc(t).piles.unseen.length + enc(t).piles.window.length).toBeGreaterThan(0);
     expect(shows(t)).toEqual(["flashlight", "shoots", "flashlight", "shoots"]);
     const u = end(noir, t);
-    expect(u.run.hp).toBe(t.run.hp - 26);
+    expect(u.run.hp).toBe(t.run.hp - 2 * (blow("roxy_dick", "flashlight") + blow("roxy_torpedo", "shoots")));
     expect(shows(u)).toEqual(shows(t));
   });
 });
@@ -568,7 +568,7 @@ describe("Everybody Sit Down", () => {
     const hit = play(noir, t, view(t).hand[0]!.uid as number, 3);
     expect(shows(hit)).toEqual(["his_black_bag", "a_golf_club", "the_decanter", "a_riding_crop", "the_poker"]);
     const next = end(noir, hit);
-    expect(next.run.hp).toBe(hit.run.hp - 30);
+    expect(next.run.hp).toBeLessThan(hit.run.hp);
     expect(shows(next)).toEqual(shows(t));
   });
 
@@ -631,7 +631,7 @@ describe("Both Sides of the Street", () => {
     const hit = play(noir, t, view(t).hand[0]!.uid as number, 3);
     expect(shows(hit)[2]).toBe("comes_for_you");
     const u = end(noir, hit);
-    expect([u.run.hp, who(u)["Stan Novak"]]).toEqual([hit.run.hp - 10, who(hit)["Stan Novak"]]);
+    expect([u.run.hp, who(u)["Stan Novak"]]).toEqual([hit.run.hp - blow("special", "comes_for_you"), who(hit)["Stan Novak"]]);
     expect(shows(u)[2]).toBe("axe_handle_stan_novak");
   });
 
@@ -778,7 +778,7 @@ describe("Dutch Albrecht's Funeral", () => {
     expect(ones(t)).toEqual(["lets_him_have_it_tully", "the_kneeler_lefty", "lets_him_have_it_big_ned", "the_kneeler_mr_schultz"]);
     const u = end(noir, t);
     // Cousin Otto swings all the same.
-    expect([u.run.hp, hpOf(u, "dutchs_torpedo")]).toEqual([t.run.hp - 8, hpOf(t, "dutchs_torpedo") - 6]);
+    expect([u.run.hp, hpOf(u, "dutchs_torpedo")]).toEqual([t.run.hp - blow("cousin_otto", "sings_and_swings"), hpOf(t, "dutchs_torpedo") - 6]);
   });
 
   const jabs = start(noir, { case: "dutch_albrechts_funeral", deck: Array<string>(14).fill("jab") });

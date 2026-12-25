@@ -384,11 +384,10 @@ export function PhoneFight(props: Props) {
   const cooks = endsOnTheCook(o?.run.map);
   useAnswered(enc?.turn ?? null, () => (setOverFoe(null), setAsksRide(false), setAsksThing(false)));
   if (o === null || enc === null || l === null) return null;
-  const boss = bossName(o), v = m.view;
+  const v = m.view, laid = laidFoes(m) ?? enc, boss = bossName(laid);
   const bossAt = boss.uid === null ? 0 : figureRect(placeOf(l, boss.uid).feet, placeOf(l, boss.uid).height, l.kerb.y).x, nameFrom = besideHer(l, box).x + SAID_LEAST + 6;
   const presented = v?.encounter ?? null;
   const dealt = presented !== null && presented.turn > 0;
-  const laid = laidFoes(m) ?? enc;
   const foes = standing(laid, v);
   const mech = lessOff(mechOf(o), m.crumpled);
   const crowd = mech?.line.crowd ?? null;

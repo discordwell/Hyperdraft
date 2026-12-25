@@ -715,6 +715,7 @@ export type DelayedEffect = { readonly effect: Effect; readonly source: EffectSo
 /** A paused resolution: the open choice and the frames to resume, top of the stack last. */
 export type Pending = { readonly choice: Choice; readonly stack: Frame[] };
 
+/** A fight. A field that goes from here is named in tunings.ts `asKeptNow`, or the runs saved with it lose their UNDO. */
 export type EncounterState = {
   readonly key: EncounterKey;
   /**

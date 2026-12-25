@@ -16,7 +16,7 @@ import { liftAt, lying, yielding } from "./lying.ts";
 import { MADE } from "./made.ts";
 import { untilTold } from "../shared/app/opening-first.ts";
 import { loadRelief } from "./relief.ts";
-import type { Bends, Stride } from "./rig.ts";
+import type { Bends, Stride, Wound } from "./rig.ts";
 import { goneBack, REELS, smooth } from "./rig.ts";
 
 export { JOINTS, unpack };
@@ -262,7 +262,7 @@ export type Move = {
   readonly does?: string;
   readonly did?: string;
   /** The blow he is winding up for, and how far into the wind-up he is, 0 to 1. */
-  readonly winds?: { readonly pose: string; readonly at: number } | null;
+  readonly winds?: Wound | null;
   /** How far the wind lifts his coat, radians, positive to the screen's right. */
   readonly wind?: number;
   /** What his blow is with a thing in his hand (things.ts), in place of his body's own `strike`; `shot`: the gun has just spoken, and throws it up. */
@@ -736,14 +736,16 @@ export function turnsOf(body: Body, m: Move): Pose {
     const raise = kind !== "contact" && MADE.has(m.file.replace(/\w+$/, "contact"));
     const strike = m.strike ?? body.strike;
     const through = strike?.takes ?? (raise ? 0.16 : 0.07);
-    const u = ease((s + (through > 0.07 ? 0.012 : 0.03)) / through);
+    // One who comes at his man in this painting has it drawn back until he is there; his legs are in it by then.
+    const comes = m.winds?.comes;
+    const u = comes !== undefined ? 0 : ease((s + (through > 0.07 ? 0.012 : 0.03)) / through);
     const rest = 1 - ease((s - through - 0.03) / 0.3);
     const its = (p: "wound" | "past"): Pose => strike?.[p] ?? (dir === -1 ? BLOW[p] : mirrored(BLOW[p]));
     const wound = its("wound");
     const past = its("past");
     // A gun comes level, and only its shot throws it past that.
     out = m.shot === undefined ? sum(sum(out, wound, 1 - u), past, u * rest) : m.shot ? sum(out, past, Math.exp(-7 * s)) : sum(out, wound, 1 - u);
-    if (before !== null) out = sum(out, before, 0.62 * (1 - u));
+    if (before !== null) out = sum(out, before, 0.62 * (1 - (comes === undefined ? u : ease(comes))));
   } else {
     if (m.wasIn != null && m.was !== null) {
       // He came down into it, and it is the floor that stops him: what hangs on him goes on a little, and comes back.

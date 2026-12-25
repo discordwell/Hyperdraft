@@ -21,6 +21,7 @@ import type { Frame, Point, Rect } from "../shared/layout/screens.ts";
 import { figureBox } from "../shared/layout/stand.ts";
 import { photoOnPhone } from "../shared/ui/photo.ts";
 import { artManifest, newcomer, personEntry } from "../shared/assets/resolve.ts";
+import { SPEAKS_FROM } from "../assets/cast.ts";
 import type { Lying } from "../stage/scene.ts";
 import { arrivalsOf, leanOf, roomIntentOf, standersOf, standingOf, wokenIn } from "../stage/scene.ts";
 import { stepsOf } from "./beats.ts";
@@ -234,7 +235,8 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     ...(tune === undefined ? {} : { tune: true as const }),
     owed: live ? (enc.rack?.length ?? 0) : 0,
     inPlay: pv.habits.length,
-    by: (snap.stage ?? enc.stage).people.map((p) => p.at),
+    // The place in the room for whoever is called to speak is kept whether he is in it or not.
+    by: [...(snap.stage ?? enc.stage).people.map((p) => p.at), ...(SPEAKS_FROM[enc.case.id] === undefined ? [] : [SPEAKS_FROM[enc.case.id]!])],
   });
   const { layout, lying } = splitRow(whole, row);
   // The play point (SPEC §8.4): high on the stage, in the gap between Augie's reach and the first enemy's slot, under the

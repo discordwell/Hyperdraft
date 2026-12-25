@@ -30,8 +30,11 @@ const got = (key: string) => [{ cond: "stepDone" as const, step: stepKey(key) }]
 const gold = { min: 14, max: 20 };
 const deepGold = { min: 35, max: 45 };
 const slab = [{ grant: "exhibit" as const, flag: BLACK_GLASS_SLAB }];
-/** Two relics, not the sheet's one (counted 2026-12-25): whoever got there paid what a hard case takes, and for one relic the trunk was always the better bet. */
-const strongroom = [{ grant: "relic" as const, tier: "normal" as const }, ...slab];
+/**
+ * Two relics, not the sheet's one (counted 2026-12-25): whoever got there paid what a hard case takes, and for one relic the
+ * trunk was always the better bet. Both are commons, which ask nothing of him: they are handed over, and he can't leave one.
+ */
+const strongroom = [{ grant: "relic" as const, tier: "common" as const }, ...slab];
 
 const diver: EnemyDef = {
   id: PIER_DIVER, name: "Diver", acts: [2], role: "bruiser", hp: 42, triggers: [],

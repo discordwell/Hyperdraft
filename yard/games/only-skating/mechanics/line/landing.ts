@@ -16,7 +16,7 @@ import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packag
 import { computeHit, dealHit, defOf, emitMech, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { Bar, BarRead, BlessingId, Kind, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
-import { KINDS, LINE, LINE_EV, emptyBar, kindsOn } from "../types.ts";
+import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
 import { barCounted, blessingSize, holds, ridesOf, spotPays, timesOf, timesParts } from "./bar.ts";
 import { encoreTimes } from "./boards.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
@@ -26,7 +26,7 @@ import { heldUp, partsLeft, wouldTake } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
-import { beforeBlow, bossesHere, spotCounts, spotMultiplies, spotOut, spotRestSkips, withTrick } from "./spots.ts";
+import { beforeBlow, bossesHere, spotAdds, spotCounts, spotMultiplies, spotOut, spotRestSkips, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
 import { numberWord } from "./words.ts";
 import type { Falls } from "./spot-verbs.ts";
@@ -98,16 +98,32 @@ function barsOf(s: LineState): readonly Bar[] {
   })];
 }
 
-/** What the multiplier is made of with this on the bar and the first `n` cards of the line in it. */
-function partsWith(es: EncSim, s: LineState, bar: Bar, n: number): readonly TimesPart[] {
-  const read = barCounted(es, bar), spins = spinsCounted(es, s, read);
-  return timesParts(lineTuning(es.game), read, spins, spotPays(s, "spin"), timesMore(es, s, read, spins, s.cards.slice(0, n)));
+/**
+ * The line with its first `n` cards in it: what the others brought beside their symbols is not there yet, which is a Grip for
+ * each hand trick and what their words gave, what they have put on the multiplier, and what holds while they lie there.
+ */
+function lineWith(s: LineState, bars: readonly Bar[], n: number): LineState {
+  const cards = s.cards.slice(0, n), rest = s.cards.slice(n), gave = { ...s.gave };
+  let { mult } = s;
+  for (const { uid } of rest) {
+    if (cards.some((c) => c.uid === uid)) continue;
+    mult -= gave[String(uid)] ?? 0;
+    delete gave[String(uid)];
+  }
+  const grips = bars.at(-1)!.hands - bars[n]!.hands + rest.reduce((g, c) => g + (c.grips ?? 0), 0);
+  return { ...s, cards, mult, gave, grip: Math.max(0, s.grip - grips) };
+}
+
+/** What the multiplier is made of with the first `n` cards of the line in it, and what the place adds there (`hour`). */
+function partsWith(es: EncSim, s: LineState, bars: readonly Bar[], n: number, hour: number): readonly TimesPart[] {
+  const line = lineWith(s, bars, n), read = barCounted(es, bars[n]!), spins = spinsCounted(es, line, read);
+  return timesParts(lineTuning(es.game), read, spins, spotPays(s, "spin"), timesMore(es, line, read, spins, hour));
 }
 
 /**
  * The line put together again a card at a time, for the landing's play-back: what the points and the multiplier stood at
  * once each card was in it (`barsOf`); what no card of the line put on the bar is there from the first. The last step is
- * the landing's own points and parts.
+ * the landing's own points and parts, and what the place adds comes in with it.
  */
 export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], line: Counted): readonly TallyStep[] {
   const bars = barsOf(s);
@@ -119,19 +135,20 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
       plain += all ? 0 : c.points - (c.into ?? 0);
       tricks += all ? c.points : (c.into ?? 0);
     } else tricks += c.points * line.times(c);
-    const last = i === s.cards.length - 1, parts = last ? whole : partsWith(es, s, bars[i + 1]!, i + 1);
+    const last = i === s.cards.length - 1, parts = last ? whole : partsWith(es, s, bars, i + 1, 0);
     return { uid: c.uid, key: c.key, points: last ? line.tricks : tricks, times: timesOf(parts), parts, plain: last ? line.plain : plain };
   });
 }
 
 /**
  * What the multiplier was made of before each card of the line, as everything but the line stands now: from one to the next,
- * and from the last to the whole (`whole`), is what a card brought to it. The hour is the place's and no card's, so it is
- * there from the first.
+ * and from the last to the whole, is what a card brought to it. A trick's hour is its own; one that stayed from an earlier
+ * landing has none, since the hand has dropped. Regression (somebody who foretold every line of Act 1, 2026-12-25): at the
+ * Town Clock an Ollie in the hand said +1.59 and over the line +0.59, and the line seemed to have begun at the hour it had now.
  */
-export function timesWas(es: EncSim, s: LineState, whole: readonly TimesPart[]): readonly (readonly TimesPart[])[] {
-  const bars = barsOf(s), place = whole.filter((p) => p.what === "hour");
-  return s.cards.map((_, i) => [...partsWith(es, s, bars[i]!, i), ...place]);
+export function timesWas(es: EncSim, s: LineState): readonly (readonly TimesPart[])[] {
+  const bars = barsOf(s);
+  return s.cards.map((_, i) => partsWith(es, s, bars, i, spotAdds(es, s, s.cards.slice(i).filter((c) => c.kept !== true && barSize(c.put) > 0).length)));
 }
 
 /** What the line's multiplier is made of as the bar stands, its line empty or not. */
@@ -271,7 +288,7 @@ function comesTo(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nu
 function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | null, told: boolean): Landing {
   const { deals, comes, falls, items, line, parts, times, seven20, carry } = comesTo(es, s, foe, on);
   const door = doorOf(es, s, (x) => (x === s ? carry : comesTo(es, x, foe, on).carry).clears), endsFight = carry.clears && lotsLeft(es) === (door?.shuts ?? 0);
-  const from = told && s.cards.length > 0 ? timesOf(partsWith(es, s, barsOf(s)[0]!, 0)) : 1;
+  const from = told && s.cards.length > 0 ? timesOf(partsWith(es, s, barsOf(s), 0, 0)) : 1;
   const landing: Landing = {
     deals,
     trickPoints: line.tricks,

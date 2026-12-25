@@ -364,7 +364,7 @@ function carries(a: At, _r: unknown, picked: string): string | null { return pic
 const shedGives = (a: At, sheds: number): number => Math.floor((sheds + Math.min(sheds, a.mine.n)) / TUNING.per);
 
 export const WOOD_DEEDS = {
-  winds: { ...NEXT, says: (n) => (n > 0 ? NEXT.says(n) : "winds up") },
+  winds: NEXT,
   // The same with a reason of its own: it stops to see, it sits behind its door, he takes hold of what moves the claw.
   looks: NEXT, behind: NEXT, ropes: NEXT,
   lies: { says: () => "does nothing" },
