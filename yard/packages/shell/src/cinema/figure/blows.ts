@@ -346,9 +346,9 @@ export const BLOWS = {
     ends: "borne", hooks: 0.2, at: 0.9, face: "roar",
     waits: { pose: { hips: { ahead: -0.02, down: 0.02, faces: 58 }, trunk: { bent: -4, turned: 4 }, head: { faces: 34, down: 4 }, front: foot(0.14), back: foot(-0.14), hand: hand(-74, 0.94, 0.03), holds: -78, other: hand(20, 0.9), bears: { ahead: 0.02, up: 0.3, tips: -30, out: 0.16, leans: -24 } }, open: 0 },
   },
-  /** The same lid off a pot on the boil: he has it over that at arm's length till then, his face away from what will come out; and has it off, and leans away from it himself. */
+  /** The same lid off a pot on the boil: he has it over that at arm's length till then, his face away from what will come out; lifts it, for all to see, halfway up; and has it off, and leans away from it himself. */
   dips: {
-    drawn: { hips: { ahead: -0.02, down: 0.03, faces: 50 }, trunk: { bent: 10, turned: -14 }, head: { faces: 92, down: 6 }, front: foot(0.16), back: foot(-0.15), hand: hand(-104, 0.9, 0.05), holds: -96, other: hand(0, 1), bears: { ahead: 0.6, up: 0.12, tips: -92, out: 0.28, leans: -80 } },
+    drawn: { hips: { ahead: -0.03, down: 0.03, faces: 55 }, trunk: { bent: 1, turned: -4 }, head: { faces: 104, down: 0 }, front: foot(0.165), back: foot(-0.155), hand: hand(-108, 0.9, 0.05), holds: -98, other: hand(18, 1), bears: { ahead: 0.56, up: 0.32, tips: -66, out: 0.25, leans: -54 } },
     lands: { hips: { ahead: -0.04, down: 0.02, faces: 60 }, trunk: { bent: -10, turned: 8 }, head: { faces: 118, down: -6 }, front: foot(0.17), back: foot(-0.16), hand: hand(-112, 0.9, 0.05), holds: -100, other: hand(40, 1), bears: { ahead: 0.42, up: 0.5, tips: -40, out: 0.2, leans: -30 } },
     hangs: { trunk: { bent: -5 }, bears: { up: 0.04 } },
     ends: "nothing", face: "worry",

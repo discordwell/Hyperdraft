@@ -360,7 +360,7 @@ between the two on Hard, and a little over the second on Regular; it was not cou
   sinks; neither goes up for a landing that fells him. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
   is, the larger is its head.
 - **His end:** he comes apart into the stones he was built of, to the left and to the right, and the way between is open.
-  The page of his fall shows it (`felled.giant.webp`: his two heaps before the gate as it is painted).
+  The page of his fall shows it (`felled.giant.print.webp`: his two heaps before the gate as it is painted; `felled.giant.webp` takes its place once it is painted, asks/2026-12-25-falls.json).
 - **There:** 850 health on Hard, 343 on Regular.
 - **To make it harder or easier:** his health, and then `HAMMERS.by`. If the hammers only grew a small deck would always be
   dead: it can't outlast them.
