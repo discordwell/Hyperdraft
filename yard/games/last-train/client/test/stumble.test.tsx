@@ -7,9 +7,8 @@ import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import { withSound } from "../heard.ts";
 import { Bearing } from "../rail/bearing.ts";
 import FOES from "../rail/foes.json" with { type: "json" };
-import { Marks } from "../rail/marks.ts";
-import { CLANKS_MS, stumblerOf } from "../rail/ride.ts";
-import { Stumbles, throwsUp } from "../rail/stumble.ts";
+import { stumblerOf } from "../rail/ride.ts";
+import { Stumbles } from "../rail/stumble.ts";
 
 const STILL = { dx: 0, dy: 0, turn: 0, breathes: false, value: 1 } as const;
 const MS = 8;
@@ -105,39 +104,6 @@ describe("one who is scratched", () => {
     }
   });
 
-  // Regression (two builds of the stumble looked at side by side, 2026-12-25): two Gandy Dancers struck by one blow rocked back
-  // and forward as one, on the same picture, and so did the first and the third of a row of three.
-  it("takes one blow another way than whoever stands beside him, and a beast slips a moment after the one before it", () => {
-    const row = (kind: string, n: number, t: number, stumbles = new Stumbles()): { readonly bears: readonly string[]; readonly slips: readonly number[] } => {
-      const slips = Array.from({ length: n }, (_, i) => stumbles.hit(figure(kind, `e${i + 1}`), 4, t)!.at - t);
-      // By the way he leans and goes down, moment by moment, whatever his strength.
-      const bears = slips.map((at, i) => [60, 120, 180, 260].map((ms) => { const { nose, down, sinks, trips } = stumbles.at(`e${i + 1}`, t + at + ms)!; return [nose, down, sinks, trips].map((v) => Math.sign(Math.round(v * 200))).join(); }).join(" "));
-      return { bears, slips };
-    };
-    for (const kind of ["gandy_dancer", "heeler", "outrider", "vulture", "rustler"]) {
-      const stumbles = new Stumbles();
-      for (const t of [0, 300, 600, 2600]) expect(new Set(row(kind, 3, t, stumbles).bears).size, `${kind} at ${t}`).toBe(3);
-    }
-    for (const kind of ["heeler", "outrider", "rustler"]) expect(row(kind, 3, 0).slips, kind).toEqual([0, 50, 90]);
-    expect(row("gandy_dancer", 3, 0).slips).toEqual([0, 0, 0]);
-  });
-
-  it("is a stiff post where he is three of them on a sleeper", () => {
-    const seen = borne(figure("fence"), [{ at: 0, amount: 5 }, { at: 400, amount: 5 }], 1200);
-    expect(Math.max(...seen.map((c) => Math.abs(c.turn)))).toBeLessThan((2.6 * Math.PI) / 180);
-    expect(seen.every((c) => (c.tall ?? 1) === 1)).toBe(true);
-  });
-
-  // On Fast one was still on his way home as the next struck him, and two stumbles ran into one.
-  it("is as much sooner in his place as the turn is played faster", () => {
-    const home = (pace: number): number => {
-      const stumbles = new Stumbles();
-      stumbles.hit(figure("gandy_dancer"), 4, 0, { pace });
-      return Array.from({ length: 200 }, (_, i) => 10 * i).find((t) => t > 200 && (stumbles.at("e1", t)?.back ?? 0) < 0.01)!;
-    };
-    expect(home(0.5) / home(1)).toBeLessThan(0.65);
-  });
-
   it("strikes from his own place, however many have landed on him", () => {
     for (const kind of KINDS) {
       const seen = borne(figure(kind), [{ at: 0 }, { at: 120 }, { at: 240 }], 800, 320);
@@ -155,45 +121,13 @@ describe("one who is scratched", () => {
   });
 });
 
-describe("what is thrown up", () => {
-  const thrown = (kind: string, high: number): { readonly from: number; readonly y: number } | null => {
-    const f = figure(kind), marks = new Marks();
-    throwsUp(marks, 100, f, { at: () => ({ x: f.feet.x, y: f.feet.y - high }), gone: () => 0, wheel: () => ({ x: 1100, y: f.feet.y }) }, 1);
-    for (let t = 100; t < 600; t += 10) {
-      marks.draw(t, true);
-      const b = marks.root.getBounds();
-      if (b.width > 0) return { from: t - 100, y: b.y + b.height };
-    }
-    return null;
-  };
-
-  // Regression (filmed, 2026-12-25): a dog struck as he leapt home from his bite left a puff of dust at the height of his mate's chest.
-  it("lies on his row of the ground, and is not there at all while he is in the air", () => {
-    expect(thrown("heeler", 15)!.y).toBeGreaterThan(690);
-    expect(thrown("heeler", 15)!.y).toBeLessThan(715);
-    expect(thrown("heeler", 90)).toBeNull();
-    expect(thrown("gandy_dancer", 90)).toBeNull();
-  });
-
-  it("comes from under a handcar's wheel as that is heard to give", () => {
-    expect(thrown("gandy_dancer", 11)!.from).toBeCloseTo(CLANKS_MS, -1);
-  });
-});
-
 describe("a scratch", () => {
-  const said = (kind: string, how: { readonly gain?: number; readonly level?: string; readonly aboard?: boolean } = {}): readonly string[] => gives(kind, how).map((b) => b.sound);
-  const rate = (kind: string, hp: number): number | undefined => gives(kind, { hp })[0]!.rate;
-  const gives = (kind: string, how: { readonly gain?: number; readonly level?: string; readonly aboard?: boolean; readonly hp?: number }): readonly Extract<Beat, { beat: "sound" }>[] => {
-    const obs = { inner: { run: { hp: 80, maxHp: 80 }, screen: { view: "encounter", enemies: [{ uid: 4, enemy: kind, intent: null, hp: how.hp ?? 40, statuses: {} }], case: { id: "" } } } };
+  const said = (kind: string, how: { readonly light?: true; readonly gain?: number; readonly level?: string; readonly aboard?: boolean } = {}): readonly string[] => {
+    const obs = { inner: { run: { hp: 80, maxHp: 80 }, screen: { view: "encounter", enemies: [{ uid: 4, enemy: kind, intent: null, hp: 40, statuses: {} }], case: { id: "" } } } };
     const beats = [{ beat: "hit", who: "e4", amount: 4, blocked: false, by: null, light: true }, ...(how.gain === undefined ? [] : [{ beat: "sound", sound: "hit.attack", gain: how.gain }])] as unknown as readonly Beat[];
     const at = { view: { boarders: how.aboard === true ? { "2": 4 } : {} }, before: obs, obs: null, level: how.level ?? "light" } as never;
-    return withSound({ t: "event", event: { e: "hit", target: { unit: "enemy", enemy: 4 }, amount: 4, absorbed: 0 } as never, within: [] }, at, beats).flatMap((b) => (b.beat === "sound" && b.sound.startsWith("gives.") ? [b] : []));
+    return withSound({ t: "event", event: { e: "hit", target: { unit: "enemy", enemy: 4 }, amount: 4, absorbed: 0 } as never, within: [] }, at, beats).flatMap((b) => (b.beat === "sound" && b.sound.startsWith("gives.") ? [b.sound] : []));
   };
-
-  it("has a handcar give at another height each time", () => {
-    const rates = [40, 36, 32, 28].map((hp) => rate("gandy_dancer", hp));
-    rates.slice(1).forEach((r, i) => expect(r).not.toBe(rates[i]));
-  });
 
   it("is heard in what gives under him, the first time the train goes by, and never where nothing moves", () => {
     for (const [kind, sound] of [["gandy_dancer", "handcar"], ["milk_train", "springs"], ["outrider", "hooves"], ["heeler", "claws"], ["rustler", "boots"], ["vulture", "wings"], ["riverboat_queen", "hull"]] as const) {

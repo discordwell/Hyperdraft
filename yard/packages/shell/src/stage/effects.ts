@@ -92,14 +92,14 @@ type Point = { readonly x: number; readonly y: number };
 const bowed = ({ width, side }: Spot, { bows }: Laid, x: number): number => Math.abs(bows) * Math.min(1, Math.max(0, 0.5 + (Math.sign(bows) * side * x) / Math.max(1, width)));
 
 /** The spot of a figure's drawing that is at `p` on the stage; and where that spot is, once the figure is laid another way. */
-export function spotOn(sp: Spot, on: Laid, p: Point): Point {
+function spotOn(sp: Spot, on: Laid, p: Point): Point {
   const [dx, dy] = [p.x - on.x, p.y - on.y];
   const x = Math.cos(on.turn) * dx + Math.sin(on.turn) * dy, y = Math.cos(on.turn) * dy - Math.sin(on.turn) * dx;
   // Laid leaning, what is up over its feet is that much to the side and lower.
   const up = y / Math.cos(on.lean), across = x + Math.sin(on.lean) * up;
   return { x: across, y: (up - bowed(sp, on, across)) / on.tall };
 }
-export function whereIs(sp: Spot, on: Laid, q: Point): Point {
+function whereIs(sp: Spot, on: Laid, q: Point): Point {
   const up = q.y * on.tall + bowed(sp, on, q.x);
   const x = q.x - Math.sin(on.lean) * up, y = Math.cos(on.lean) * up;
   return { x: on.x + Math.cos(on.turn) * x - Math.sin(on.turn) * y, y: on.y + Math.sin(on.turn) * x + Math.cos(on.turn) * y };

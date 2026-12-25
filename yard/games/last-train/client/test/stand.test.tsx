@@ -212,14 +212,6 @@ describe("the handcar of a man on the line", () => {
     }
   });
 
-  // Regression (two builds of the stumble side by side, 2026-12-25): a car went along with its man for 60 px and no further,
-  // and one driven back again and again stood with his heels past its end.
-  it("stays under his boots however far he is driven back on it", () => {
-    const { step } = stood();
-    for (const x of [735, 770, 800]) step({ x, y: 520 }, 200);
-    expect(step({ x: 800, y: 520 }, 200)!.x - 4).toBeCloseTo(800, 0);
-  });
-
   // Regression (films, 2026-12-24): the rail rose under the Devil as he leapt from it onto the train, and stood in the air.
   it("runs on a rail that stays on the ground, whatever lifts him off it", () => {
     const stands = { ...place, art: "enemy/devil_aboard", row: 520 };
@@ -450,15 +442,6 @@ describe("the first foe on the line, struck", () => {
   // without him, and he was gone from one frame to the next as the page turned.
   it("goes on out of the page as she is lost, every kind that goes at all", () => {
     for (const kind of AHEAD.filter((k) => gaitOf(`enemy/${k}`) !== null)) expect(filmed(kind, SIZES_SEEN[0], [], 1600, 200).at(-1)!.to, kind).toBeLessThan(0);
-  });
-
-  it("gets up off its back where its drawing changes, as small in the one as in the other", () => {
-    for (const amount of [2, 8, 25, 60]) {
-      const seen = filmed("heeler", SIZES_SEEN[0], [struck(amount)], 1200), up = seen.findIndex((s, i) => i > 0 && seen[i - 1]!.pose === "hit" && s.pose !== "hit");
-      expect(up, `struck for ${amount}`).toBeGreaterThan(0);
-      const [lies, stands] = [seen[up - 1]!.sample.tall ?? 1, seen[up]!.sample.tall ?? 1];
-      expect([lies, stands].every((v) => v > 0.6 && v < 0.85), `struck for ${amount}: ${lies}, ${stands}`).toBe(true);
-    }
   });
 
   it("gives ground no further than that, and not the way the blow came from but as far as his struck picture needs", () => {

@@ -40,7 +40,7 @@ const dips = (t: number, at: number, ms: number): number => Math.sin(Math.PI * o
 type Man = { /** He keeps his back to her while nothing is between them; and whether he has it to her this frame. */ readonly turned: boolean; about: boolean; /** Until when he minds her, and when he began to; the stage's time. */ until: number; from: number; /** The joints his car has crossed, and when he was last heard to. */ joints: number; heard: number };
 
 /** Whether he looks over at her at `t` of his own accord: since when, and until when. */
-export function looksAt(who: FigureId, t: number): { readonly from: number; readonly to: number } {
+function looksAt(who: FigureId, t: number): { readonly from: number; readonly to: number } {
   const every = between(LOOKS.every, hash01(who, 3)), i = Math.floor(t / every + hash01(who, 4));
   const lasts = between(LOOKS.lasts, hash01(who, 5 + i)), from = (i - hash01(who, 4)) * every + (every - lasts - LOOKS.back) * hash01(who, 6 + i);
   return { from, to: from + lasts };
