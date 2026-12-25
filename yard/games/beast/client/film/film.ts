@@ -3,7 +3,7 @@
 // it breathes, and the two leaves of the front door go to. One canvas, a shader and no scene: a page of it costs one draw.
 
 import type { Shot } from "./shots.ts";
-import { PAINTED, SHUTS, doorsAt, eyeAt, shownBy } from "./shots.ts";
+import { FRONT_DOOR, PAINTED, SHUTS, doorsAt, eyeAt, shownBy } from "./shots.ts";
 import type { Eye, Shown } from "./shots.ts";
 
 const LIGHTS = 3, BREATHS = 2;
@@ -100,7 +100,7 @@ type Uniform = "pic" | "deep" | "shown" | "runsTo" | "gone" | "t" | "shut" | "me
 /** One picture as it is drawn now: how long it has stood, whether its camera stands somewhere else than its shot says, and how much of it is there over the one under it. */
 export type Still = { readonly shot: Shot; readonly ms: number; readonly eye?: Eye; readonly red?: number; readonly alpha?: number; readonly dim?: number };
 
-export type Film = { ready(key: string): boolean; load(key: string, painting: string, deep: string): Promise<void>; draw(stills: readonly Still[]): void; size(w: number, h: number): void; end(): void };
+export type Film = { ready(key: string): boolean; /** `deep`: how far away each point of it is; null: all of it equally. */ load(key: string, painting: string, deep: string | null): Promise<void>; draw(stills: readonly Still[]): void; size(w: number, h: number): void; end(): void };
 
 const picture = async (url: string): Promise<HTMLImageElement> => {
   const img = new Image();
@@ -150,12 +150,21 @@ export function filmOn(canvas: HTMLCanvasElement): Film | null {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     return x;
   };
+  /** One dark point: a painting whose depth nobody has said. */
+  const flat = (): WebGLTexture => {
+    const x = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, x);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([0]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    return x;
+  };
   return {
     ready: (key) => kept.has(key),
     load: async (key, painting, deep) => {
       if (kept.has(key)) return;
-      const [a, b] = await Promise.all([picture(painting), picture(deep)]);
-      if (!over && !gl.isContextLost()) kept.set(key, [texture(a, false), texture(b, true)]);
+      const [a, b] = await Promise.all([picture(painting), deep === null ? null : picture(deep)]);
+      if (!over && !gl.isContextLost()) kept.set(key, [texture(a, false), b === null ? flat() : texture(b, true)]);
     },
     size: (w, h) => {
       if (canvas.width === w && canvas.height === h) return;
@@ -179,8 +188,8 @@ export function filmOn(canvas: HTMLCanvasElement): Film | null {
         gl.uniform2f(where.runsTo, ...(shot.runsTo as [number, number]));
         gl.uniform3f(where.gone, ...(eye.gone as [number, number, number]));
         gl.uniform1f(where.t, ms / 1000);
-        gl.uniform1f(where.shut, shot.key === "a3-front-door" ? doorsAt(ms) : 0);
-        gl.uniform1f(where.met, shot.key === "a3-front-door" ? (ms - SHUTS.meets) / 1000 : 0);
+        gl.uniform1f(where.shut, shot.key === FRONT_DOOR ? doorsAt(ms) : 0);
+        gl.uniform1f(where.met, shot.key === FRONT_DOOR ? (ms - SHUTS.meets) / 1000 : 0);
         gl.uniform1f(where.red, red);
         gl.uniform1f(where.alpha, alpha);
         gl.uniform1f(where.dim, dim);

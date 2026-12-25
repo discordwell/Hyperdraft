@@ -1,8 +1,10 @@
-// The scene after the Doorman as a film is told: for each of its pictures where the camera is and goes, what light in it
-// lives, and what happens in it when. The pictures are paintings (whole.ts `scene/<key>`); how far away each point of one is
-// stands in a small grey picture beside it (`deep.scene.<key>.webp`), so that the camera can go into it (film.ts). Pure.
+// The story's paintings as a film shows them (pages.tsx): for each where the camera is and goes, what light in it lives, and
+// what happens in it when. How far away each point of a painting is stands in a small grey picture beside it
+// (`deep.<its name>.webp`), so that the camera can go into it (film.ts); one with none is only gone nearer to. A painting with
+// no shot of its own here has the plain one: slowly up to the heads in it (framing.ts `PAGE_KEPT`). Pure.
 
 import type { Size } from "../../../../packages/shell/src/game.ts";
+import { PAGE_KEPT } from "../framing.ts";
 
 /** A point of a painting, as shares of its width and height from its upper left. */
 export type Spot = readonly [x: number, y: number];
@@ -14,7 +16,10 @@ export type Light = { readonly at: Spot; readonly far: number; readonly on: "war
 export type Breath = { readonly at: Spot; readonly far: number; readonly deep: number; readonly ms: number };
 
 export type Shot = {
-  readonly key: "a3-front-door" | "a3-not-this-one" | "a3-cell-3125" | "a3-the-log";
+  /** Its painting, by its art key. */
+  readonly key: string;
+  /** How long it takes to come in over the picture before it, ms (0: a cut); absent: as any (pages.tsx). */
+  readonly comes?: number;
   /** The point all lines of depth run to. */
   readonly runsTo: Spot;
   readonly from: Eye;
@@ -29,16 +34,19 @@ export type Shot = {
   readonly mist?: { readonly from: number; readonly to: number; readonly thick: number };
   /** Where a torn cable throws sparks, how far off that is, and when in each round of so many ms. */
   readonly sparks?: { readonly at: Spot; readonly away: number; readonly every: number; readonly when: readonly number[] };
-  /** When each piece of what is said comes, ms. */
-  readonly says: readonly number[];
+  /** When each piece of what is said comes, ms; absent: one after another, as long as each takes to say. */
+  readonly says?: readonly number[];
 };
 
+/** The two in which something happens: the front door shuts, and one lamp goes red. */
+export const FRONT_DOOR = "scene/a3-front-door", RED_LAMP = "scene/a3-not-this-one";
 /** The front door: when its two leaves begin to go to, and when they meet. */
 export const SHUTS = { from: 500, meets: 2500 } as const;
 /** The second picture: when the one lamp goes red. The music stops with it, and for so long nothing is heard at all. */
 export const RED_AT = 1500, STILL_MS = 1100;
-/** After what Ruth reads out, when the two buttons come by themselves. */
-export const CHOICE_AT = 7600;
+/** When the torn cable at the cell throws its sparks, in each round of so many ms, and the first of them that are heard. */
+const SPARKS_EVERY = 5200, SPARKS = [700, 2300, 2650] as const;
+export const SPARKS_AT: readonly number[] = [SPARKS[0], SPARKS[1], SPARKS_EVERY + SPARKS[0]];
 
 const wave = (ms: number, round: number, off = 0): number => Math.sin((2 * Math.PI * (ms + off)) / round);
 /** A lamp whose contact is bad: steady for seconds, then a dip or two, never more than two in a second. */
@@ -47,9 +55,9 @@ const bad = (ms: number, round: number, dips: readonly (readonly [at: number, ms
   return dip === undefined ? 0 : -dip[2];
 };
 
-export const SHOTS: readonly [Shot, Shot, Shot, Shot] = [
+const SHOTS: readonly Shot[] = [
   {
-    key: "a3-front-door",
+    key: FRONT_DOOR,
     runsTo: [0.575, 0.6],
     from: { at: [0.53, 0.47], near: 1.09, gone: [-0.1, 0, 0] },
     to: { at: [0.53, 0.43], near: 1.2, gone: [0.06, 0, 0.12] },
@@ -62,7 +70,9 @@ export const SHOTS: readonly [Shot, Shot, Shot, Shot] = [
     says: [3300],
   },
   {
-    key: "a3-not-this-one",
+    key: RED_LAMP,
+    // A cut, on the sound of the door still in the hall.
+    comes: 0,
     runsTo: [0.14, 0.5],
     from: { at: [0.47, 0.47], near: 1.03, gone: [0, 0, 0] },
     // Into the one red lamp, his face still in the picture.
@@ -74,7 +84,7 @@ export const SHOTS: readonly [Shot, Shot, Shot, Shot] = [
     says: [RED_AT + STILL_MS, RED_AT + STILL_MS + 1000, RED_AT + STILL_MS + 2700],
   },
   {
-    key: "a3-cell-3125",
+    key: "scene/a3-cell-3125",
     runsTo: [0.5, 0.52],
     from: { at: [0.5, 0.49], near: 1.0, gone: [0, 0, 0] },
     // Down the corridor, in through what is left of the outer hatch, to the one that is shut.
@@ -86,11 +96,11 @@ export const SHOTS: readonly [Shot, Shot, Shot, Shot] = [
     ],
     breathes: [],
     mist: { from: 0.56, to: 0.97, thick: 0.5 },
-    sparks: { at: [0.262, 0.24], away: 1.15, every: 5200, when: [700, 2300, 2650] },
+    sparks: { at: [0.262, 0.24], away: 1.15, every: SPARKS_EVERY, when: SPARKS },
     says: [1500, 3300],
   },
   {
-    key: "a3-the-log",
+    key: "scene/a3-the-log",
     runsTo: [0.12, 0.36],
     from: { at: [0.62, 0.5], near: 1.12, gone: [0.1, 0, 0] },
     to: { at: [0.53, 0.42], near: 1.03, gone: [-0.06, 0, 0.05] },
@@ -105,6 +115,58 @@ export const SHOTS: readonly [Shot, Shot, Shot, Shot] = [
   },
 ];
 
+/** The middle of the heads in a painting, or of all that must stay in it, as shares of it. */
+function headsOf(key: string): Spot {
+  const kept = Object.entries(PAGE_KEPT[key] ?? {}), heads = kept.filter(([what]) => /head|face|under his cap/.test(what)), boxes = (heads.length > 0 ? heads : kept).map(([, b]) => b);
+  if (boxes.length === 0) return [0.5, 0.42];
+  const middle = (i: 0 | 1, all: number): number => (Math.min(...boxes.map((b) => b[i])) + Math.max(...boxes.map((b) => b[(i + 2) as 2 | 3]))) / 2 / all;
+  return [middle(0, PAINTED.w), middle(1, PAINTED.h)];
+}
+
+const plain = new Map<string, Shot>();
+/** A painting's shot: its own, or the plain one. */
+export function shotOf(key: string): Shot {
+  const own = SHOTS.find((s) => s.key === key) ?? plain.get(key);
+  if (own !== undefined) return own;
+  const [x, y] = headsOf(key), side = x < 0.5 ? 1 : -1;
+  const made: Shot = {
+    key,
+    runsTo: [0.5, 0.5],
+    from: { at: [0.5, 0.48], near: 1.02, gone: [-0.1 * side, 0, 0] },
+    to: { at: [0.5 + (x - 0.5) * 0.6, Math.min(0.48, y)], near: 1.14, gone: [0.12 * side, 0, 0.12] },
+    still: { at: [0.5, 0.45], near: 1, gone: [0, 0, 0] },
+    goes: [0, 13000],
+    lights: [],
+    breathes: [],
+  };
+  plain.set(key, made);
+  return made;
+}
+
+/** The least a piece of what is said stands before the next comes, ms, and what each of its letters adds. */
+const BREATH = 550, LETTER = 42;
+/** When each piece of each line comes. */
+export function saidAt(shot: Shot, lines: readonly (readonly string[])[]): readonly (readonly number[])[] {
+  let ms = shot.says?.[0] ?? 450, i = 0;
+  return lines.map((pieces) =>
+    pieces.map((x) => {
+      const at = shot.says?.[i++] ?? ms;
+      ms = at + BREATH + LETTER * x.length;
+      return at;
+    }),
+  );
+}
+
+/** How red the one lamp is `ms` into its picture: not before its moment; 1 in every other. */
+export const isRed = (key: string, ms: number): number => (key === RED_LAMP ? Math.min(1, Math.max(0, (ms - RED_AT) / 40)) : 1);
+/** How far the picture is shaken out of its place `ms` into it, as shares of it: as the front door's leaves meet. */
+export const shakeAt = (key: string, ms: number): Spot => {
+  const t = ms - SHUTS.meets;
+  if (key !== FRONT_DOOR || t < 0 || t > 420) return [0, 0];
+  const far = 0.0055 * (1 - t / 420) ** 2;
+  return [far * Math.cos(ms / 11), far * Math.sin(ms / 9)];
+};
+
 const ease = (x: number): number => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 
@@ -113,7 +175,7 @@ export const doorsAt = (ms: number): number => Math.min(1, Math.max(0, (ms - SHU
 
 /** Where the camera is `ms` into a picture. It never quite stands still: it goes out fast enough to be felt and comes to its end slowly. */
 export function eyeAt(shot: Shot, ms: number): Eye {
-  const x = (ms - shot.goes[0]) / shot.goes[1], k = x <= 0 ? 0 : x >= 1 ? 1 : 1 - (1 - ease(Math.min(1, x * 1.0))) ** 1.5;
+  const x = (ms - shot.goes[0]) / shot.goes[1], k = 1 - (1 - ease(x)) ** 1.5;
   const [a, b] = [shot.from, shot.to];
   return { at: [mix(a.at[0], b.at[0], k), mix(a.at[1], b.at[1], k)], near: mix(a.near, b.near, k), gone: [mix(a.gone[0], b.gone[0], k), mix(a.gone[1], b.gone[1], k), mix(a.gone[2], b.gone[2], k)] };
 }

@@ -1948,7 +1948,7 @@ const atTheDoor = (m: Pick<Model, "obs">): boolean => m.obs?.screen.view === "en
 function AfterOver(props: Dressed) {
   const m = props.model, o = m.obs!;
   const key = (...keys: readonly string[]) => m.legal.find((l) => keys.includes(l.key))?.key ?? null;
-  return <AfterTheDoorman box={props.box} n={m.scene} facts={{ hp: o.run.hp, maxHp: o.run.maxHp, cards: o.run.deck.length, enter: key("mech:cage:enter", "endTurn:enter"), leave: key("mech:cage:leave", "endTurn:press") }} send={props.send} />;
+  return <AfterTheDoorman box={props.box} n={m.scene} facts={{ maxHp: o.run.maxHp, cards: o.run.deck.length, enter: key("mech:cage:enter", "endTurn:enter"), leave: key("mech:cage:leave", "endTurn:press") }} send={props.send} />;
 }
 
 // ---- the pages ----------------------------------------------------------------------------------------------------------
