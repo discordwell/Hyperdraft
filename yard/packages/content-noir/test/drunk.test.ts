@@ -194,6 +194,21 @@ describe("Drunk and Disorderly: a miss hits the whole room", () => {
     expect([lost(cheap), enc(cheap).enemies.map((e) => e.statuses.bleeding ?? 0)]).toEqual([[12, 12], [0, 3]]);
   });
 
+  // Regression (played, 2026-12-24): a Called Shot wore the sign and hit one man a turn later.
+  it("a blow that lands next turn lands on everybody then", () => {
+    // The Habit lies in play as the hand is drawn: a card is rolled as it joins the hand.
+    const laid = edit(begin([...DUCKS, "called_shot", "drunk_and_disorderly", "duck", "duck", "duck"], [], "d_two"), (c) => {
+      const { piles } = enc(c);
+      piles.unseen = piles.unseen.filter((u) => u !== cardUid(7));
+      piles.habits.push(cardUid(7));
+    });
+    const s = end(G, rolls(withDrunk(laid, 3), [0, NONE, NONE, NONE], five(NONE)));
+    expect(card(s, 6).miss).toBe("sweeps");
+    const [one, two] = lost(end(G, play(G, s, 6, 1)));
+    expect(one).toBeGreaterThan(0);
+    expect(two).toBe(one);
+  });
+
   it("it is still a miss for whatever waits for one, and a second copy adds nothing", () => {
     const s = drunkRoom(["jab", "drunk_and_disorderly", "duck", "duck"], [0], false, ["bootleggers_truck"]);
     expect(lost(play(G, play(G, s, 8), 7, 1))).toEqual(lost(play(G, s, 7, 1)));

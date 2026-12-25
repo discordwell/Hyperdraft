@@ -4,7 +4,8 @@
 // alone. On the owner's line a hand of five is a second sooner.
 
 import { ahead } from "./ahead.ts";
-import { FACE_NAME, fileAt, nameOf, SMALL, SMALL_NAME } from "./carried.ts";
+import { FACE_NAME, fileAt, nameOf, SMALL, SMALL_NAME, smallOf } from "./carried.ts";
+import { isReady } from "./ready.ts";
 import { artBase, artStatus } from "./resolve.ts";
 
 /** Where the small copy of the picture at `url` is, or null for one with none. */
@@ -28,8 +29,8 @@ function copyOf(url: string, name: string): string | null {
 export function pictureIn(url: string, within: { readonly w: number; readonly h: number } | undefined): { readonly url: string; readonly under: string | null } {
   const small = smallCopyOf(url);
   if (small === null) return { url, under: null };
-  const most = nameOf(url).startsWith("bust.") ? SMALL.bust : SMALL.card;
+  const most = smallOf(nameOf(url)) ?? SMALL.card;
   const k = typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
   if (within !== undefined && within.w * k <= most.w && within.h * k <= most.h) return { url: small, under: null };
-  return { url, under: ahead.has(small) ? small : null };
+  return { url, under: ahead.has(small) || isReady(small) ? small : null };
 }

@@ -16,7 +16,7 @@
 // effects fly between elements React placed. In Node there is no page, and
 // every effect that needs one is skipped.
 
-import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey, StepView, UnitRef, View } from "@yard/core";
+import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, RelicId, StepKey, StepView, UnitRef, View } from "@yard/core";
 import type { Store } from "../../shared/app/store.ts";
 import { leaves } from "../../shared/app/air.ts";
 import { sound } from "../../audio/door.ts";
@@ -68,8 +68,24 @@ export type Item =
   | { readonly kind: "disc"; readonly id: string; readonly keys: Key[]; readonly until: number }
   /** The energy's number on its way to the spend slots (`energy`), or theirs to it. */
   | { readonly kind: "trade"; readonly id: string; readonly what: "energy" | "spends"; readonly n: number; readonly starts: Point; readonly ends: Point; readonly from: number; readonly until: number }
+  /** A relic that has just become his, on its way to his others: from `starts`, as large as it is by then, to `to`, where it lies until the shelf has it (`until`). */
+  | { readonly kind: "relic"; readonly id: string; readonly relic: RelicId; readonly starts: Rect; readonly to: Rect; readonly from: number; readonly until: number }
   /** One of the coins a closed case pays, on its way to the purse. */
   | { readonly kind: "coin"; readonly id: string; readonly from: Point; readonly to: Point; readonly t0: number; until: number; readonly lands: () => void };
+
+/** How large a relic is seen in the middle of its way, px at 1440 wide; and the part of its time after which it lies on his shelf. */
+export const RELIC_SIZE = 110;
+const RELIC_LANDS = 0.8;
+
+/** Where a relic on its way is, and how large: up off the sign it lay on, large in the middle of its way, and small among his others. */
+export function relicAt(it: Extract<Item, { readonly kind: "relic" }>, t: number, size: number): Rect {
+  const f = Math.min(1, Math.max(0, (t - it.from) / Math.max(1, (it.until - it.from) * RELIC_LANDS)));
+  const s = f * f * (3 - 2 * f), by = 4 * f * (1 - f);
+  const [a, b] = [center(it.starts), center(it.to)];
+  const w = it.starts.h + (it.to.h - it.starts.h) * s;
+  const wide = w + Math.max(0, size - w) * by;
+  return around({ x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s - 60 * by }, wide, wide);
+}
 
 /** How long two numbers take to change places, ms at Normal. */
 const TRADE_MS = 460;
@@ -940,6 +956,16 @@ export class EncounterFx {
         this.pop(req.target, req.text, { x: at.x + at.w / 2, y: at.y + (req.dir === "up" ? at.h * 0.3 : 0) }, t0, t0 + Math.max(dur, req.hold ?? POP_MS), req.dir);
         return;
       }
+      case "kept": {
+        const lay = this.found(["[data-rule-sign]", "[data-region=says]", "[data-region=player-plate]"]);
+        const shelf = this.locate(".relic-shelf");
+        if (lay === null || shelf === null || this.still) return;
+        const last = this.locate(".relic-shelf > :last-child [data-relic-id], .relic-shelf > :last-child");
+        // At the end of the row, or on the one sign a phone has for them all.
+        const to = last === null || this.found([".relic-shelf [data-relic-count]"]) !== null ? shelf : { ...last, x: last.x + last.w + 8 };
+        this.items.push({ kind: "relic", id: this.id("relic"), relic: req.relic, starts: around({ x: lay.x + lay.h / 2, y: lay.y + lay.h / 2 }, lay.h, lay.h), to, from: t0, until: t0 + dur });
+        return;
+      }
       case "junk": {
         const junk = this.store.game.content.cards[req.card];
         const at = junk?.type === "junk" ? this.locate("[data-region=player-plate]") : null;
@@ -1025,6 +1051,7 @@ export class EncounterFx {
   /**
    * Where the number of what `who` loses stands: on the wall behind his back at his chest, or over his far shoulder where
    * the next man or the page's edge leaves no room there; over those of the same deed. Null while no stage tells of him.
+   * Over his shoulder it stands high, clear of the face of whoever strikes him, unless a foe's intent is there.
    */
   private behind(who: "augie" | number, chest: Chest, loss: Omit<Parameters<typeof lossBox>[0], "at">, small: number): Point | null {
     const reach = stageReach(this.store).get();
@@ -1036,11 +1063,21 @@ export class EncounterFx {
       const wall = reach?.wall(who, y - h / 2, y + h / 2 + LOSS.rise * small) ?? null;
       if (wall === null) return first;
       const room = Math.min(wall.room, wall.away === 1 ? this.page.w - wall.from : wall.from);
-      const at = room >= w + 2 * off ? { x: wall.from + wall.away * (w / 2 + off), y } : { x: chest.x + wall.away * 0.2 * chest.h, y: y - 0.18 * chest.h - h / 2 - off };
+      const over = (out: number, up: number): Point => ({ x: chest.x + wall.away * out * chest.h, y: y - up * chest.h - h / 2 - off });
+      const high = over(0.34, 0.33);
+      const at = room >= w + 2 * off ? { x: wall.from + wall.away * (w / 2 + off), y } : this.offWhatTheySay(lossBox({ ...loss, at: high })) ? high : over(0.2, 0.18);
       first ??= at;
       if (this.clear({ ...loss, at })) return at;
     }
     return first;
+  }
+
+  /** Whether `a` is on the page and on nothing that a foe is about to do. */
+  private offWhatTheySay(a: Rect): boolean {
+    return a.y >= 0 && a.x >= 0 && a.x + a.w <= this.page.w && (this.enc?.enemies ?? []).every((e) => {
+      const says = this.locate(`[data-intent-of="${e.uid}"]`);
+      return says === null || a.x >= says.x + says.w || says.x >= a.x + a.w || a.y >= says.y + says.h || says.y >= a.y + a.h;
+    });
   }
 
   /** What was in the fist flies off him, out over his head and down. */

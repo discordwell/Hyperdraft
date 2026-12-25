@@ -30,7 +30,7 @@ import { Lessons } from "./Lessons.tsx";
 import { dragOf, under } from "./drag.ts";
 import type { Held } from "./places.ts";
 import { SLOT, placesOf, stopsHim, thenOf } from "./places.ts";
-import { AimLayer } from "./AimLayer.tsx";
+import { AimLayer, FirstLayer } from "./AimLayer.tsx";
 import { Along } from "./Along.tsx";
 import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
@@ -52,7 +52,7 @@ import { currentModel, encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
 import { PlayerPlate } from "./PlayerPlate.tsx";
 import type { ScreenPlan } from "./plan.ts";
-import { asLetGo, fireAsEnds, heartOf, hookAsEnds, idleOf, overHisBox } from "./plan.ts";
+import { asLetGo, fireAsEnds, firstOf, heartOf, hookAsEnds, idleOf, overHisBox } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
 import { Tune } from "./Tune.tsx";
@@ -60,6 +60,7 @@ import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
 import type { LaidThen } from "./laid.ts";
+import { useOwed } from "./owed.ts";
 import { aimOf, betteredNext, callsIn, clearTags, clearsAll, hpCuts, leftBehind, pinnedOn, playAfter, provoked, putOn, rewrittenBy, sentOff, shownPlays, statusGhosts, stopAim } from "./targeting.ts";
 import { WayChips, fallsNow, sceneIntent } from "./WayChips.tsx";
 import { comingMoves } from "./IntentChips.tsx";
@@ -152,14 +153,16 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   }, [snap.busy]);
   const cuts = hpCuts(settled ? session : null, shownOptions);
   const pins = pinnedOn(settled ? session : null, shownOptions);
-  // Over the one man it would be pinned on, the steps show what his fall would put there.
-  const put = pins.size === 1 && shownOptions.length === 1 ? session!.pinPays(shownOptions[0]!.key) : putOn(settled ? session : null, shownOptions);
+  // Whoever it is pinned on owes the steps his wilds, and so does the one man the card is held over.
+  const pinning = pins.size === 1 && shownOptions.length === 1 ? shownOptions[0]!.key : null;
+  const owes = useOwed(settled ? session : null, pinning, m?.pv.enemies ?? []);
+  const put = putOn(settled ? session : null, shownOptions);
   // A raised card that is over nothing shows on the steps where it goes when it is spent as it is, by SPEND or its key,
   // unless playing it puts something there.
-  const alone = now === null || !settled || raised === null || dragging !== null || held?.zone != null || put.size > 0 || snap.staging.spend.includes(raised as CardUid) ? undefined : placesOf(store, now, raised as CardUid).get(SLOT);
+  const alone = now === null || !settled || raised === null || dragging !== null || held?.zone != null || put.size > 0 || pinning !== null || snap.staging.spend.includes(raised as CardUid) ? undefined : placesOf(store, now, raised as CardUid).get(SLOT);
   const spent = alone?.goes.zone === "spend" ? thenOf(store, now!, { uid: raised as CardUid, ...alone.goes }) : null;
   const steps = spent?.plan ?? shown?.plan ?? null;
-  const laidThen: LaidThen = { landing: steps?.landing ?? null, cuts, put };
+  const laidThen: LaidThen = { landing: steps?.landing ?? null, cuts, put, owes };
   // Whoever goes home with what is held out to his box goes as one a card sends off: his plate says so before it is let go.
   // Regression (Coffee in the Jungle, 2026-12-24): only the words under the box said that a cup sends a man away.
   const answered = held !== null && stopsHim(held.zone) && then !== null && then.plan !== null && !(held.target! in then.plan.foes) ? [held.target!] : [];
@@ -182,6 +185,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const falls = fallsNow(m, snap, shown, clears, all);
   // Over the box that stops him his own move is struck out as it is, not gone (IntentChips.tsx).
   const moves = plan !== null && shown !== null && held !== null && stopsHim(held.zone) && held.target !== null ? overHisBox(plan, shown, held.target) : swung;
+  const first = moves === null ? [] : firstOf(moves.plan);
   return (
     <div data-region="encounter" data-ends={ending ?? undefined} data-comes={reducedMotion ? undefined : (boss ?? table ?? undefined)} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
@@ -203,9 +207,10 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       </Leaves>
       {/* Under the plates and chips, so the line never hides a number it crosses. */}
       {m.live && previewUid !== null && <AimLayer m={m} options={options} aim={aim} held={held} carried={dragging !== null} swing={swing} />}
+      {first.length > 0 && <FirstLayer m={m} first={first} />}
       <Leaves by="top">
       <SceneChips m={m} plan={shown} reduced={reducedMotion} />
-      <EnemyHits m={m} aim={aim} reduced={reducedMotion} />
+      <EnemyHits m={m} aim={aim} plan={moves} reduced={reducedMotion} />
       {settled && dragging === null && <RoomTake m={m} />}
       <Enemies m={m} aim={aim} held={shownOptions.some((o) => o.target !== null)} cut={cuts} either={either} pins={pins} off={off} ghostChips={ghosts} clears={clears} plan={moves} laidThen={laidThen} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
@@ -213,7 +218,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       </Leaves>
       <Along uids={m.pv.enemies.map((e) => e.uid)} lying={m.lying.map((d) => d.uid)} reduced={reducedMotion} />
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(swung?.plan ?? ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
-      <LineBubble m={m} />
+      <LineBubble m={m} quiet={first.length > 0 && m.layout.phone === true} />
       <Leaves by="top">
         <Tune m={m} reduced={reducedMotion} />
       </Leaves>

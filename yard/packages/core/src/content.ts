@@ -1824,6 +1824,12 @@ export type DealRules = {
   /** An Attack card that does not miss does all it says twice. */
   readonly landsTwice?: true;
   /**
+   * You may spend more cards than your limit as your turn ends (engine/turn.ts `spendMost`): for each one more the first
+   * of them who has not moved makes his move before a symbol lands, and has no other that turn (engine/enemy-turn.ts
+   * `oneGoesFirst`).
+   */
+  readonly oneGoesFirst?: true;
+  /**
    * There is no energy: a card costs so much gold for each point, and what gives energy gives as much for each. In a
    * fight the energy a player has is the gold he has (engine/energy.ts `inPurse`).
    */

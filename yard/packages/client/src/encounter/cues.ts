@@ -4,7 +4,7 @@
 // compile until it has an entry; `null` means the redraw from the presented
 // View is all it needs.
 
-import type { CardId, CardSymbol, CardUid, EnemyUid, StepKey, UnitRef } from "@yard/core";
+import type { CardId, CardSymbol, CardUid, EnemyUid, RelicId, StepKey, UnitRef } from "@yard/core";
 import type { EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
 
 export type FxRequest =
@@ -47,6 +47,8 @@ export type FxRequest =
   | { readonly fx: "stamp"; readonly target: string; readonly text: string; readonly size: "sm" | "lg"; readonly id?: string; readonly hold?: number }
   /** `hold`: it stays up this long, ms, where it is words to read. */
   | { readonly fx: "pop"; readonly target: string; /** Where the energy has just become what this was, and this what the energy was, the two numbers are seen to change places instead (Switcheroo). */ readonly trades?: number; readonly text: string; readonly dir: "up" | "down"; readonly hold?: number }
+  /** A relic becomes his in the middle of a fight: from where it lay, on the rule's sign, it flies to his others. */
+  | { readonly fx: "kept"; readonly relic: RelicId }
   /** A card came into the deck: a dead one is said, by its name. */
   | { readonly fx: "junk"; readonly card: CardId }
   /** A card in play or a relic does its thing: a ring of light on it, or on what it is folded into, the first of these on the page. */
@@ -130,7 +132,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   actStarted: null,
   told: null,
   ending: null,
-  relic: null,
+  relic: (e) => ({ fx: "kept", relic: e.relic }),
   piece: null,
   pieceRefused: null,
   relicWorn: null,

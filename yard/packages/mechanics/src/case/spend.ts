@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, EnemyUid, GameEvent, HandCard, SentTo, StepKey, StepState, SymbolsGoal, Payroll, Sym, Tuning } from "@yard/core";
-import { SCREEN_SEED, activeTriggers, callWave, canPractise, choosable, cloneState, createLog, defeatEnemy, effectiveSymbols, encSim, faceOf, firstSeen, firstStep, giveAnswer, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, progressSteps, provoke, putAway, redrawPiles, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, takersOf, workStep } from "@yard/core";
+import { SCREEN_SEED, activeTriggers, callWave, canPractise, choosable, cloneState, createLog, defeatEnemy, effectiveSymbols, encSim, faceOf, firstSeen, firstStep, giveAnswer, hasStatic, inSymbolOrder, lying, noteSpent, oneGoesFirst, openSteps, progressSteps, provoke, putAway, redrawPiles, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, takersOf, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, shared, spareTake, symbolGoalOf, takeSize, withMade } from "./place.ts";
 import type { Pool, Take, Wish } from "./place.ts";
 import { layGiven } from "./given.ts";
@@ -98,7 +98,8 @@ type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly dea
  * Rule 21 steps 2 to 6, the middle of the end of the turn:
  *
  * 2. `turnEnd` triggers (V20), with energy still there. Their Fills wait in
- *    `turnState.pooledWilds` (V15).
+ *    `turnState.pooledWilds` (V15). Then, where a spend may go past the limit (core `spendMost`), one of them goes first
+ *    for each card it is over.
  * Spent cards go to the discard pile (rule 25): hand cards left to right,
  *    then the window's front card under spendFromWindow (V34a) and whoever owes you one, who leaves the run.
  * 3. Hunch (rule 26) from the spent and Both cards' symbols, then `hunch`
@@ -133,11 +134,15 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   // The last one put in closes it; one that can get no better (a coffee, a card with its plus) leaves that to the one before.
   if (put.length > 0) enc.closer = put.findLast((uid) => canPractise(es.game, es.run, uid)) ?? put.at(-1)!;
 
+  const limit = spendLimit(es);
   // Step 2. A trigger may count what is being spent, so it is noted first.
   noteSpent(es, cards);
   enc.turnState.pooledWilds = 0;
   fireAtOnce(es, { on: "turnEnd" });
   layGiven(es);
+  if (enc.outcome !== null) return [];
+  // Each card past the limit has one of them go first, before a symbol lands.
+  for (let n = spent.length - limit; n > 0 && enc.outcome === null; n--) oneGoesFirst(es);
   if (enc.outcome !== null) return [];
 
   const block = cards.length > 0;

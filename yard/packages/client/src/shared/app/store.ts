@@ -5,7 +5,7 @@
 // to the timeline's cues. No state library (SPEC §12).
 
 import type { Action, ActNo, CardUid, Difficulty, EncounterView, EnemyId, EventBlock, Game, GameState, IntentView, DealId, LogEntry, Observation, ScreenView, SentTo, StepKey, TuningName, View } from "@yard/core";
-import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, playerEvents, playerView, statusTableOf, tuningOf } from "@yard/core";
+import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, playerEvents, playerView, statusTableOf, takesMore, tuningOf } from "@yard/core";
 import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { NoteDay } from "../session/found.ts";
@@ -44,6 +44,8 @@ import { setText } from "../theme/text.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
 import { firstDeal } from "./opening.ts";
+import type { PageView } from "./hold.ts";
+import { plainView } from "./hold.ts";
 import { goesBack, paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
 import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
@@ -522,6 +524,9 @@ export class Store {
   };
 
   getSnapshot = (): Snapshot => this.snap;
+
+  /** The page as React draws it: the one before it while one waits for its pictures (hold.ts `holdPages`). */
+  drawn: PageView = plainView(this);
 
   private emit(): void {
     this.snap = this.build();
@@ -1656,7 +1661,7 @@ export class Store {
     if (!this.spendable().has(uid)) {
       // The card goes back to the hand and the screen says no: words beside it say nothing more (a reader, 2026-12-24).
       return this.refuse(null);
-    } else if (this.staging.spend.length >= obs.screen.spendLimit) {
+    } else if (!takesMore(obs.screen, this.staging.spend.length)) {
       return this.refuse("Your spend slots are full.");
     } else {
       this.staging = { ...this.staging, spend: [...this.staging.spend, uid], sent: to === null ? this.staging.sent : { ...this.staging.sent, [uid]: to } };

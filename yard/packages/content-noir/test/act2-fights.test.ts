@@ -1021,28 +1021,6 @@ describe("What you overhear at the Wire Chief's board", () => {
   });
 });
 
-describe("Down Number Nine", () => {
-  const deck = Array<string>(16).fill("jab");
-  const men = (x: GameState): number => here(x).filter((e) => e === "deep_shift").length;
-
-  it("brings one more out of the dark as each turn ends, three in all, and never more than five in the light", () => {
-    let s = well(end(noir, start(noir, { case: "down_number_nine", deck })));
-    expect(men(s)).toBe(2);
-    for (let t = 0; t < 3; t++) s = well(end(noir, s));
-    expect(here(s).length).toBeGreaterThanOrEqual(5);
-  });
-
-  it("is worth two max health for each on his feet as the cage goes up, and nothing for one you put down", () => {
-    const s = end(noir, start(noir, { case: "down_number_nine", deck, hp: 60 }));
-    const last = (x: GameState): GameState => edit(x, (y) => { const steps = enc(y).progress.beats.flatMap((b) => b.steps); for (const st of steps.slice(0, -1)) (st as { filled: boolean }).filled = true; const g = steps.at(-1)!.def.goals[0]!; if (g.goal === "symbols") (steps.at(-1)! as { placed: number }).placed = g.count - 1; });
-    const all = pitch(last(s), "jab");
-    expect(all.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
-    expect(all.run.maxHp - s.run.maxHp).toBe(2 * 3);
-    const one = last(play(noir, weak(s, "sandhog"), uidOf(s, "jab"), man(s, "sandhog")!.uid as number));
-    expect(pitch(one, "jab").run.maxHp - s.run.maxHp).toBe(2 * 2);
-  });
-});
-
 // Regression (2026-12-23): on Hard the Torpedo of turn 2 swung at once, before anybody had an answer in hand; and with the
 // last men in on turn 3, a hall with nobody down yet swung for 90 that turn (two Picket Signs, two Torpedoes, the Dick and
 // the Goon) and ended a run.

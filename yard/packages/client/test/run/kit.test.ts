@@ -16,7 +16,8 @@ import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { findSettled, receiptOf } from "../../src/shared/session/receipt.ts";
 import { FindPaid } from "../../src/run/Reward.tsx";
 import { landedKinds } from "../../src/shared/ui/Piece.tsx";
-import { assets, render, tagsWith } from "../encounter/helpers.ts";
+import { free } from "../../src/run/hub/Margin.tsx";
+import { assets, render, s1, tagsWith } from "../encounter/helpers.ts";
 
 const BOOK: KitPiece = { kind: "book", name: "The Trust's books", picture: "piece/page_one", from: "the_reading_room" as KitPiece["from"], elite: false };
 const CHALK: KitPiece = { kind: "chalk", name: "Tuesday's mark", from: "carried", elite: false };
@@ -187,5 +188,17 @@ describe("the kit's note", () => {
     expect(note.on(snap(board(3, [CHALK], [RAIN])))).toBe(true);
     expect(note.on(snap(board(3, [], [RAIN])))).toBe(false);
     expect(note.on(snap(board(2, null, [])))).toBe(false);
+  });
+});
+
+// Regression (a stranger with a phone, 2026-12-24): "These help in the last case, and you can carry four." came up in the
+// middle of an empty stage, before the people of the last case were drawn and before its arrow.
+describe("a note in a fight", () => {
+  it("waits until its people stand there, and only there", () => {
+    const now = { ...s1().store.getSnapshot(), mode: "run" as const, prologue: null, cutscene: null, seam: null, caseName: null, hook: false, drawer: null };
+    expect(now.screen).toBe("encounter");
+    expect(free(now, false)).toBe(false);
+    expect(free(now, true)).toBe(true);
+    expect(free({ ...now, screen: "board" }, false)).toBe(true);
   });
 });

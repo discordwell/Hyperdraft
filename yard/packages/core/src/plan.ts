@@ -117,6 +117,8 @@ export type PlanActor = {
    * part in the coming enemy turn; `intent` is its move in the enemy turn after, numbers as that turn would land them.
    */
   readonly justIn: boolean;
+  /** It moves before your cards land, for one of them spent past your limit (content `DealRules` oneGoesFirst). Absent for whoever does not. */
+  readonly first?: true;
   /** Its move cannot be known (`unknown` names why). */
   readonly unknown: boolean;
   /** Its hits on you, before Block and past it, as they land in order. */
@@ -405,7 +407,7 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
     // A hidden move of his is never read on the copy, and his cards lie on the table all the same.
     const plays = f.came ? hisCards(f.at, f.at.enc.enemies.reduce((n, x) => n + (x.uid === e.uid ? aboutToPlay(f.at, x) : 0), 0)).filter((uid) => known(es, uid)) : [];
     // A hidden intent (V34f; one a module hides) is not known, but whether its enemy is still there as its turn comes is.
-    return { uid: e.uid, arrival: null, intent: intentView(es, f, f.justIn), ...(f.next === undefined ? {} : { next: intentView(es, { ...f, ...f.next, shown: true, nothing: null }, true)! }), acts: hidden ? f.came : acts(f), justIn: f.justIn, unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, ...(plays.length === 0 ? {} : { plays }), statuses: { ...e.statuses } };
+    return { uid: e.uid, arrival: null, intent: intentView(es, f, f.justIn), ...(f.next === undefined ? {} : { next: intentView(es, { ...f, ...f.next, shown: true, nothing: null }, true)! }), acts: hidden ? f.came : acts(f), justIn: f.justIn, ...(f.first === true ? { first: true } : {}), unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, ...(plays.length === 0 ? {} : { plays }), statuses: { ...e.statuses } };
   });
   const arrivals = fc.arrivals.map((f): PlanActor => {
     const uid = f.actor.actor === "enemy" ? f.actor.uid : null;

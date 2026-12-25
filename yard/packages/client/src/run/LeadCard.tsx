@@ -35,6 +35,8 @@ import { PieceMark } from "../shared/ui/Piece.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { useForm } from "../shared/layout/phone.ts";
 import { useTextFactor } from "../shared/theme/text.ts";
+import type { Needs } from "../shared/app/hold.ts";
+import { fightNeeds } from "../shared/app/page-needs.ts";
 
 export type LeadCardProps = {
   readonly lead: LeadView;
@@ -408,10 +410,10 @@ function NewPin() {
 export const FOLLOW_SAYS = "The case begins now, and takes the day.";
 
 /** FOLLOW on a lead with one case. */
-function FollowButton(props: { readonly actionKey: string; readonly onPressed: () => void }) {
+function FollowButton(props: { readonly actionKey: string; readonly first: () => Needs; readonly onPressed: () => void }) {
   const tip = useTip({ page: "t:lead", title: "Follow", line: FOLLOW_SAYS, only: null });
   return (
-    <ActionButton actionKey={props.actionKey} moveOn="follow" onPressed={props.onPressed} tip={tip}>
+    <ActionButton actionKey={props.actionKey} moveOn="follow" first={props.first} onPressed={props.onPressed} tip={tip}>
       FOLLOW
     </ActionButton>
   );
@@ -422,14 +424,14 @@ function FollowButton(props: { readonly actionKey: string; readonly onPressed: (
  * don't pay alike, what this one does; then the button has the route's name and what it pays all the way, and what it
  * pays short of that is under the pointer.
  */
-function RouteButton(props: { readonly name: string; readonly other: string; readonly hint: Sym | null; readonly ways: readonly LeadPay[] | undefined; readonly elite: boolean; readonly phone: boolean; readonly actionKey: string | null; readonly onPressed: () => void }) {
+function RouteButton(props: { readonly name: string; readonly other: string; readonly hint: Sym | null; readonly ways: readonly LeadPay[] | undefined; readonly elite: boolean; readonly phone: boolean; readonly actionKey: string | null; readonly first: () => Needs; readonly onPressed: () => void }) {
   // The other route's name, which following this one closes (BUILD-WORDS W1: the table's line names it).
   const { other, ways } = props;
   const line = props.hint === null ? `If you follow this one, ${other} is gone.` : `Its case asks most for ${props.hint}. If you follow this one, ${other} is gone.`;
   const extra = ways === undefined ? {} : { width: 380, extra: { key: `ways-${props.name}`, node: <span className="lead-pays" data-ways="true">{ways.map((p, i) => <WayLine key={i} pay={p} elite={props.elite} phone={props.phone} />)}</span> } };
   const tip = useTip({ page: "t:split-lead", title: props.name, line, ...extra });
   return (
-    <ActionButton actionKey={props.actionKey} onPressed={props.onPressed} tip={tip} moveOn="follow">
+    <ActionButton actionKey={props.actionKey} first={props.first} onPressed={props.onPressed} tip={tip} moveOn="follow">
       {ways !== undefined ? (
         <>
           <span className="lead-route">{props.name}</span>
@@ -534,6 +536,8 @@ export function LeadCard(props: LeadCardProps) {
     : (split ? l.routes.map((route, i) => ({ route, i, key: keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === i) })) : [{ route: "", i: 0, key: keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === null) }]).filter(
         (g): g is { route: string; i: number; key: string } => g.key !== null,
       );
+  /** What the fight it goes to needs: his way there begins with the press, in the picture on this card. */
+  const fight = (i: number) => () => (cases[i] === undefined ? { parts: [], files: () => [] } : fightNeeds(props.content, act, cases[i], obs.run.deck.map((c) => c.card)));
   // A lead's own painted card where one exists (W13's `lead/<x>`), else its case's place.
   const own = leadPictures[l.lead];
   const picture = !split && own !== undefined && isReal(own) ? own : null;
@@ -600,9 +604,9 @@ export function LeadCard(props: LeadCardProps) {
           {go.length > 0 && (
             <div className="lead-go" data-split={split ? (l.routePays === undefined ? "true" : "pays") : undefined}>
               {!split ? (
-                <FollowButton actionKey={go[0]!.key} onPressed={props.onFollow} />
+                <FollowButton actionKey={go[0]!.key} first={fight(0)} onPressed={props.onFollow} />
               ) : (
-                go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} ways={l.routePays?.[g.i]} elite={l.redPencil} phone={phone} actionKey={g.key} onPressed={props.onFollow} />)
+                go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} ways={l.routePays?.[g.i]} elite={l.redPencil} phone={phone} actionKey={g.key} first={fight(g.i)} onPressed={props.onFollow} />)
               )}
             </div>
           )}
