@@ -17,6 +17,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "No one card should be run-winning by itself." (12-14)
 - "A few combos that are just good are fine, it's a roguelike, it feels good to break the game." (12-23) They are found late, not whole in
   the first fights.
+- A way of building that is too strong is weakened itself: "it's less about making [the foes] harder and more about curbing the power". (12-25)
 
 **Cards**
 - "The key principle here is action economy [...] it applies to pretty much all roguelike deckbuilders." (12-23) What gives an act, saves
@@ -44,6 +45,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - Against stalling, one plain clause: "Maybe after N turns fish start scaling?" (12-21) Never punish attacking.
 - A boss "has to do things to threaten you, the player". (12-11) "Bosses are supposed to be hard." (12-12, to Codex) They
   "are often just kinda there": an act gets several, "to give players some variety". (12-23)
+- A last boss that takes his cards is "the right kind of frustrating"; one that is a "huge sack of HP" is not. (12-25)
+- "If [the last boss] is tough then we need more damage scaling options!" (12-25)
 - "Ordinary hallway fights should cost health and often can cost a lot of health." (12-04)
 - A deck that plays fifteen cards a turn needs a foe that minds: "some sort of a time eater". (12-12, to Codex)
 
@@ -52,12 +55,18 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - A blind first run: "I kind of got my shit kicked in, which is as it should be." (12-10)
 - The strongest player wins "about 25% of the time" (12-02, "I'm just guessing"), "20% of the time" (12-12, to Codex).
 - Balance is tested by "agents that see an api-like interface for what the player-visible gamestate is + tools. Mouse play is for like a final quality pass." (12-25) How: [players/README.md](players/README.md).
+- A strong card that no test player takes "is a failure of the agent harness". (12-25) A thin deck has a worth too: "if you have an idea of how good each card is and you're drawing your more valuable cards every turn it increases value".
 
 **Screens and words**
 - "Make the mechanic something that a human will infer, without text, simply from how the visual elements work." (12-21)
 - "Too many words. I want the combat to be visual." (12-04) "Having a lot of text becomes annoying when you've played the game a bit, you have an
   idea of how most things work; an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki is good". That
   one learns what a creature does only by pointing at it "is fine because it's expected for new players". (12-23)
+- A complex card is slop when it is "trying to describe everything but also be concise [...] it should make sense to a human. This is where keywords are useful because they let you compress complexity."
+  A few, "around key mechanics", each explained carefully in the wiki, and "you should be able to explain a keyword without referencing other keywords". (12-25)
+- A map has to be "visually much more clear [about] which houses go to which ones while not losing the 'this actually looks like a town'". A harder stop has one sign "players can see quickly", and no word
+  explains it. (12-25)
+- What cannot be destroyed shows no health bar, "only [...] the HP that it needs to knock something out". (12-25)
 - "Every game should have a wiki button and help", next to the menu, the same in all: how to play, lists of cards and events, a search. "If it provides
   gameplay hints I think that's actually good." (12-24)
 - "You should always have a map button that you can pull up because sometimes when you're taking a card, you have to decide on the map." On every page of a
@@ -88,6 +97,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
   fine as a default but it can't just be that." (12-23)
 - "There are way too many teakettles in these games. [...] it doesn't need to be a thing." (12-24) No kettle or teapot anywhere, and no other homely
   thing that stands there only because something had to: it belongs to this very place, or tells the rule.
+- "I do think that agents do too much with light": nobody and nothing glows, shines or throws a beam because it matters. (12-25)
 - "The enemies are bit too goofy! They should look more alien." (12-22) A foe's look and name belong to the setting. In a serious one the
   jokes are the people's, never the monsters'.
 - The world's one idea is how its main thing is drawn: "really just think bioengineering that is how you draw the main ship". (12-23) "Half

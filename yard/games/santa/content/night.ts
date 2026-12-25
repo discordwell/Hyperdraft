@@ -13,8 +13,6 @@ export const WINDOW = 3;
 export const HAND = 5;
 /** Presents in the sack as an act begins; none can be found or bought. */
 export const SACK = 4;
-/** What the last one in the sack says when one tries to open it: it is for the last house. The rule only knows that it is there. */
-export const NAMED = "Not this one. It has a name on it.";
 
 /** The act of the last house: the one after all the others. */
 export const LAST_ACT = 4;
