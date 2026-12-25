@@ -123,6 +123,17 @@ describe("the soldiers' bodies", () => {
     for (const name of GOES) plays(key, name, (t) => name === FLEES || name === BURSTS ? [0, 0, act(name, t, null), { struck: null, walked: { ms: t * 1000, of: 700 } } as unknown as Told] : [0, 0, act(name, t, foeActOf(name)!.aim === "none" ? null : -2), null]);
   });
 
+  // The stage would lift all of one who does not say so with a breath of its own, his shoes too (the Beast did, filmed 2026-12-24).
+  it.each(IDS)("%s breathes with his shoes on the floor", (id) => {
+    foeIs(id, { figure: bonesOf(id), wears: worn });
+    const { root, animate, planted } = makeCast(dressedAs(`enemy/beast_${id}`, 0));
+    expect(planted).toBe(true);
+    const at = (name: string): THREE.Vector3 => { let bone: THREE.Object3D | null = null; root.traverse((o) => { if (o instanceof THREE.Bone && o.name === name) bone = o; }); return bone!.getWorldPosition(new THREE.Vector3()); };
+    const seen = Array.from({ length: 120 }, (_, k) => { animate(5 + k / 30, 0, 0); root.updateMatrixWorld(true); return { shoes: [at("shoe1").y, at("shoe-1").y], crown: at("crown") }; });
+    const over = (of: readonly number[]): number => Math.max(...of) - Math.min(...of);
+    for (const k of [0, 1]) expect(over(seen.map(({ shoes }) => shoes[k]!)), "a shoe goes up and down").toBeLessThan(0.004);
+    expect(Math.max(...seen.map(({ crown }) => crown.distanceTo(seen[0]!.crown))), "nothing of him moves").toBeGreaterThan(0.004);
+  });
   it("the drawn one is unseen under his body, and seen where there is none", () => {
     const seen = (): number => { let n = 0; makeCast("enemy/beast_guard").root.traverseVisible((o) => { if (o instanceof THREE.Mesh && !(o instanceof THREE.SkinnedMesh) && o.geometry.getAttribute("position") !== undefined) n++; }); return n; };
     expect(seen()).toBeGreaterThan(5);
