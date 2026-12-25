@@ -2,7 +2,7 @@
 // the text larger than normal.
 
 /** What a card has its letters at (the shell's `FaceReads`), in design px. */
-export type Reads = { readonly name: number; readonly words: number; readonly first: number; readonly one: true; /** The size of a name its row is as high as, where `name` is larger than that. */ readonly row?: number };
+export type Reads = { readonly name: number; readonly words: number; readonly first: number; readonly one: true; /** The size of a name its row is as high as, where `name` is larger than that. */ readonly row?: number | undefined };
 
 /** How many times as large as normal letters are tried at, for a player who has the text `larger`: that, then less by steps to normal. */
 export const sharesOf = (larger: number): readonly number[] => [...Array.from({ length: Math.max(0, Math.ceil(20 * (larger - 1) - 1e-6)) }, (_, i) => larger - i / 20), 1];

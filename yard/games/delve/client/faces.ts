@@ -90,7 +90,7 @@ export function facesOn(m: Model, o: DelveObs, box: DesignBox): readonly FaceAhe
 }
 
 /** The face of the card `uid` as it lies on the course of `o`, on a desk; a phone's is its picture alone. */
-export function laidOn(m: Model, o: DelveObs, uid: number, box: DesignBox): readonly FaceAhead[] {
+export function laidOn(m: Model, o: DelveObs, uid: number, box: DesignBox): readonly Ahead[] {
   const laid = o.row.find((x) => x.uid === uid), faced = laid === undefined ? null : rowFace(o, uid);
   if (box.form === "phone" || laid === undefined || faced === null) return none;
   const l = layoutOfModel({ ...m, obs: o, shown: o }, box), lies = laidFace(faced.face, cellAt(l.course, laid.at, o.turn?.widths[uid] ?? 1));

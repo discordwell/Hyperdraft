@@ -147,7 +147,7 @@ export function grown(cards: readonly AtNormal[], larger: number, phone = false)
 
 /** What a card on a face has its letters at for a player who has the text `larger`, read together with `row`: other cards of its row or list, or none for one that is read by itself. */
 export function largerOn(on: OnFace, row: readonly OnFace[], larger: number, phone = false): Reads {
-  const only = ({ face: { title, upgraded, plus, rarity, first, text, pinned }, w, h, short, wordsClear }: OnFace): OnFace => ({ face: { title, upgraded, plus, rarity, first, text, pinned }, w, h, short, wordsClear });
+  const only = ({ face: { title, upgraded, plus, rarity, first, text, pinned }, w, h, short, wordsClear }: OnFace): unknown => ({ face: { title, upgraded, plus, rarity, first, text, pinned }, w, h, short, wordsClear });
   const own = JSON.stringify(only(on)), all = row.map((x) => JSON.stringify(only(x))), key = (all.includes(own) ? all : [...all, own]).join();
   const by = rows.of(`${larger}|${phone}|${key}`, () => grown((JSON.parse(`[${key}]`) as OnFace[]).map((x) => ({ on: x, reads: readsAt(x.w, x.h) })), larger, phone));
   return largerBy(readsAt(on.w, on.h), by);
