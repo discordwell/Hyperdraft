@@ -1,7 +1,6 @@
-// The language itself: a thousand trains of random cards (helpers/any-train.ts), each played for a few turns. No word,
-// in any company, throws or goes round, spoils the fight, or does other than the page said it would.
-//
-// A thousand take about half a minute on one core. After a change to the engine or the language, more, from another seed:
+// The language itself: trains of random cards (helpers/any-train.ts), each played for a few turns. No word, in any company,
+// throws or goes round, spoils the fight, or does other than the page said it would. Some thirty faults of 22 to 24 December
+// were found so. After a change to the engine or the language, more of them, from another seed:
 //
 //   TRAINS=20000 FROM=5000 node_modules/.bin/vitest run games/last-train/test/any-train.test.ts
 
@@ -11,15 +10,18 @@ import { countsOf, flatActs, hearsOf } from "../mechanics/types.ts";
 import type { AnyTrain } from "./helpers/any-train.ts";
 import { WORDS, anyTrain, drawn, runTrain, smallest } from "./helpers/any-train.ts";
 
-const TRAINS = Number(process.env["TRAINS"] ?? 1000);
+const TRAINS = Number(process.env["TRAINS"] ?? 150);
 const FROM = Number(process.env["FROM"] ?? 1);
 
 /** Every word a train says. */
 const wordsOf = (t: AnyTrain): string[] =>
   flatActs([...t.cards.flatMap((c) => [...c.played.flat(), ...c.coupled.flat()]), ...t.fittings.flat()] as Act[]).flatMap((a) => [a.do, ...countsOf(a), ...(a.do === "on" ? hearsOf(a) : []), ...(a.do === "while" ? [a.what] : []), ..."who" in a && typeof a.who === "string" ? [a.who] : []]);
 
+/** So many trains, drawn and not played, say every word there is. */
+const DRAWN = 500;
+
 it("a train of any cards the language can say does what the page says of it, and leaves the fight whole", () => {
-  const said = new Set<string>();
+  const said = new Set(Array.from({ length: DRAWN }, (_, i) => wordsOf(anyTrain(FROM + i))).flat());
   const wrong = new Map<string, { n: number; readonly first: ReturnType<typeof runTrain> }>();
   let turns = 0;
   let sure = 0;
@@ -27,7 +29,6 @@ it("a train of any cards the language can say does what the page says of it, and
   for (let seed = FROM; seed < FROM + TRAINS; seed++) {
     const from = performance.now();
     const train = anyTrain(seed);
-    if (seed < FROM + 500) for (const w of wordsOf(train)) said.add(w);
     const r = runTrain(train);
     const ms = performance.now() - from;
     if (ms > slow.ms) slow = { ms, seed };

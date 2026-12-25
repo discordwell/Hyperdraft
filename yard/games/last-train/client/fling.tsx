@@ -29,10 +29,10 @@ export function lumpOf(legal: readonly Legal<Shape>[], places: readonly Place[])
 type LumpHeld = ReturnType<typeof lumpOf>;
 
 /** What letting it go at a point of the page does: nothing over the pan it came from. Pure. */
-export function dropLump(lump: LumpHeld, over: string | null, up: boolean): Then {
+function dropLump(lump: LumpHeld, over: string | null, up: boolean): Then {
   return dropCard(lump.card, lump.spots, over, { up, marked: [] });
 }
-export const lumpUnder = (lump: LumpHeld, pan: Rect, hand: Rect, ground: Rect, x: number, y: number, low: number | null = null, reach?: number): string | null => (holds(pan, x, y) ? null : spotUnder(lump.spots, hand, ground, x, y, low, reach));
+const lumpUnder = (lump: LumpHeld, pan: Rect, hand: Rect, ground: Rect, x: number, y: number, low: number | null = null, reach?: number): string | null => (holds(pan, x, y) ? null : spotUnder(lump.spots, hand, ground, x, y, low, reach));
 
 const overNow = (): string | null | undefined => {
   const d = drags.get();

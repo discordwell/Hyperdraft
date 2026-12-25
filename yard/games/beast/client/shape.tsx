@@ -30,7 +30,7 @@ import { BLAST } from "../mechanics/cage/foes/penguin.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import type { Awaited } from "./quiet.ts";
-import type { DoorPayload, FoeSign, GateStage, ThingClass } from "../mechanics/types.ts";
+import type { DoorPayload, FoeSign, GateStage, ThingClass, TrophyKey } from "../mechanics/types.ts";
 
 export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, FamilyMark, FoeSign, ThingClass, ThingMark };
 
@@ -110,7 +110,7 @@ export type EndOffer = {
    * The bars that stand once the door has shut (`does: "shut"`), or, after a burst, once what got out has broken its share
    * of them on the things' turn (A4 r3; LN717: the bars past its hits stay up), or, with nothing in the cage, all of them
    * but those a guard cuts. For a shut door: none where the cell takes every bar, more under
-   * Scaffolding, whose cell takes only the bars it needs, or The Old Padlock, whose door leaves half the bars it did not
+   * Scaffolding, whose cell takes only the bars it needs, or The Perfect Lock, whose door leaves half the bars it did not
    * need, and any that go up as the door shuts (Folding Fence, Scaffolding past the first). The module's own turn end,
    * on a copy.
    */
@@ -118,9 +118,9 @@ export type EndOffer = {
   /**
    * What the cell takes of the bars standing as the door shuts (`does: "shut"`; none otherwise), so its line gives the
    * reason the rules give: `spare`, the bars past the push, which the cell did not need; `kept`, those of the standing
-   * bars it leaves (none, all of `spare` under Scaffolding, half of them under The Old Padlock, every bar under No Bar
+   * bars it leaves (none, all of `spare` under Scaffolding, half of them under The Perfect Lock, every bar under No Bar
    * Wasted where the door needs them all); `taken`, the rest of them. The
-   * rest of `barsLeft` went up as the door shut. Regression (A3 r2, the verifier): the line named The Old Padlock while
+   * rest of `barsLeft` went up as the door shut. Regression (A3 r2, the verifier): the line named The Perfect Lock while
    * another card left the bars, and said the cell took only what it needed of bars Folding Fence put up.
    */
   readonly cellBars: { readonly spare: number; readonly kept: number; readonly taken: number };
@@ -155,10 +155,10 @@ export const rodsOf = (c: Pick<CageView, "bars" | "counted" | "things"> | null):
   wall: Math.max(0, ...(c?.things ?? []).map((x) => (x.foe?.bars !== undefined && "wall" in x.foe.bars ? x.foe.bars.wall : 0))),
 });
 
-/** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts, kennel_dog.ts): "tomorrow" today, then his next card; null for one that waits for none. */
-export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => ((x.foe?.ask !== "white" && x.foe?.ask !== "kennel_dog") || x.foe.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
+/** The day a thing waits for by its own rule (mechanics/cage/foes/squonk.ts, white.ts, kennel_dog.ts): "tomorrow" today, then his next card; null for one that waits for none. */
+export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => (!["squonk", "white", "kennel_dog"].includes(x.foe?.ask ?? "") || x.foe?.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
 /** Where Fright past its nerve goes by a thing's own rule, when that is no panic on it (mechanics/cage/foes `passes`): null for one it panics. */
-export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls" | null => (x.foe?.ask === "chair" ? "rolls" : x.foe?.ask === "white" && !x.inCage ? "lost" : null);
+export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls" | null => (x.foe?.ask === "chair" ? "rolls" : (x.foe?.ask === "squonk" || x.foe?.ask === "white") && !x.inCage ? "lost" : null);
 
 /** Why a thing loses its next move: by its own rule (`FoeState.lostBy`), or by the mark it wears (mechanics/cage/words.ts `MARKS`), a prize, that it stopped one short of its nerve (Cliffhanger), or that the Doorman who let it in hits this turn. Null for none of them. */
 /** `asked`: it waits because he aimed a card at it, and what its next explosion then is (mechanics/cage/foes/penguin.ts). `shoots`: it makes its move, but at another in place of him, for that much Fright (scout.ts). */
@@ -171,7 +171,7 @@ export function lostBy(x: Pick<CageThing, "marks" | "foe"> | null): LostBy {
 /**
  * The marks a thing's plate draws: all but the small house over its own head (signs.tsx `Houses`). With a card held, whether it
  * would be one of a pair in the cage or left over (A Cell for Two) is as the card leaves it. `onBody`: those its figure wears as
- * it is drawn now (the Doorman's keys on his belt), which need no second sign.
+ * it is drawn now (the net at a guard's side), which need no second sign.
  */
 export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, "pair"> | null = null, onBody: readonly ThingMark["id"][] = []): readonly ThingMark[] {
   const marks = x.marks.filter((m) => m.id !== "moved" && !onBody.includes(m.id));
@@ -311,7 +311,7 @@ export type CageTurn = {
   readonly runs: readonly number[];
   /** The Fright each thing would stand at once the cage has burst as the turn ends now, by uid (Stampede, 2026-12-24); none where the bars hold. */
   readonly tramples: Readonly<Record<string, number>>;
-  /** The cards of his hand that would stay in it as the turn ends (Sticky Note's), by uid; none where the whole hand stays. */
+  /** The cards of his hand that would stay in it as the turn ends (Butler's Hand Bell's), by uid; none where the whole hand stays. */
   readonly kept: readonly number[];
   /** What pressing END TURN now does to the Doorman by his own doors: the press's `EndOffer.doors`. */
   readonly doors: DoorsDo | null;
@@ -423,9 +423,9 @@ export type WasCut = { readonly card: number; readonly n: number };
  * after the run he chalks a cell's door as it lights up, and the lamps come on over the line (lights-up.tsx). `horn` and
  * `knocks`: on the title he sounds his horn, or knocks on the lens (cover.tsx).
  * `betters`: the black bar comes off a card SCP-914 has made better (black-bar.tsx). `winds`, `halts`: a lost run's tape runs
- * back, higher the faster it runs, and halts (rewind.tsx).
+ * back, higher the faster it runs, and halts (rewind.tsx). `hatch`: a lamp of the Shop's machine goes down (trays.tsx).
  */
-export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | "betters" | "winds" | "halts" | ScriptHeard; readonly step?: number };
+export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | "betters" | "winds" | "halts" | "hatch" | ScriptHeard; readonly step?: number };
 /** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
 export type ClosePart = "still" | "asks" | "finger" | "down";
 /** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER, and the ENTER that ends it. */
@@ -546,6 +546,8 @@ export type CageTold = {
   readonly hype?: number;
   /** What came out of SCP-914 as the turn ended (mechanics/cage/foes/scp_914.ts; 2026-12-22): the card it worked on, and what it did to it. */
   readonly made?: { readonly foe: number; readonly card: number; readonly kind: MadeSign };
+  /** How often each trophy has worked since the step began, by its key, and `ends` once his turn ends (trophy-lives.ts `worked`). */
+  readonly works?: Readonly<Partial<Record<TrophyKey | "ends", number>>>;
   /** The card that is being played, from when it leaves the hand until all it does is told. */
   readonly plays?: number;
   /** The card that was made better as it was played (Same Again Porridge): its black bar comes off it where it lies (fight.tsx `OutCards`). */
@@ -873,8 +875,8 @@ export const GLYPHS = [
   "mark", "aimed",
   // intents: a blow, a cut of the bars, a boss's call, a move lost, unread
   "hit", "cut", "noBars", "call", "lost", "unread",
-  // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and the keys on his ring
-  "swing", "key",
+  // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, the open doors in his coat, and his cell opened from inside
+  "swing", "litDoor", "opensOwn",
   // 2026-12-24: a thing that moves out and waits in his next fight (You Won a House!)
   "house",
   // 2026-12-24: a chain that comes off SCP-2317
@@ -912,7 +914,7 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A thing's class mark, by class (2.1: class is how hard it is to hold). */
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
-export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "key", stopped: "oneShort", moved: "house", turn: "waits", halved: "push", still: "push", net: "net", paired: "paired", leftOver: "leftOver" };
+export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "litDoor", stopped: "oneShort", moved: "house", turn: "waits", halved: "push", still: "push", net: "net", paired: "paired", leftOver: "leftOver" };
 /** What a thing's own rule will do to something, drawn on it before it happens. */
 export type SignMark = { readonly key: string; readonly glyph: GlyphName; readonly n: number | string | null; readonly tip: TipWords };
 /** The mark of what a thing's own rule does, by the sign's kind (mechanics/cage/foes; 2026-12-22): on whatever it touches before it happens, and its stamp as it does. */
@@ -922,6 +924,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   follows: "runs",
   shutsDoor: "shut",
   walksOut: "burst",
+  wearsDoor: "burst",
   noBars: "noBars",
   stepsOut: "burst",
   letOut: "burst",
@@ -983,6 +986,9 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   brings: "runs",
   overIt: "lost",
   strips: "noBars",
+  blanks: "scare",
+  drops: "discard",
+  fetches: "scare",
 };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
 export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };
@@ -1221,8 +1227,8 @@ export type Look = {
   cage: (size: Size, bent?: CageBent, bars?: Rods) => string;
   /** A shut cell with no tag, its bars at `at` of its width (rewind.tsx). */
   bareCell: (size: Size, at: readonly number[]) => string;
-  /** The Doorman's own key in his glove, in the lock of the cell he was shut in, drawn at the cell's size: how far `into` it, and how far `turned`. */
-  hisKey: (size: Size, o: { readonly into: number; readonly turned: number }) => string;
+  /** The lock of the cell the Doorman was shut in as he knocks on it, drawn at the cell's size: how lately it was `struck`, and whether it has `heard` him. */
+  hisKnock: (size: Size, o: { readonly struck: number; readonly heard: boolean }) => string;
   /** That cell with its whole front swung out (`open`, 0 to 1), and as it gives way round what stands up in it, `apart` ms into his change, his livery flying. */
   ownCell: (size: Size, o: { readonly open: number; readonly apart?: number }) => string;
   /** The open cage's gate by itself, as it flies off. */

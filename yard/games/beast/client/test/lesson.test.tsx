@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { DesignBox, GameShape, CoachedStep, TutorialSeen } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { INERT_MS, Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { CoachedLayer } from "../../../../packages/shell/src/wiki/Coached.tsx";
 import { targetOf } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
@@ -161,9 +161,11 @@ describe("the lesson's fight", () => {
 
   // Regression (2026-12-23): bars put up and the turn ended at the Loud sentence, it stood there again as it was, as if the press had been lost.
   it("says \"Again.\" before the sentence of a step begun over", () => {
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.openCoached();
+    // It opens as a fight does, whose first press waits for the still moment after it (as asked, 2026-12-25).
+    clock.advance(INERT_MS);
     const line = (): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CoachedLayer, { page: "fight", covered: false, frame: null, box: { w: 1728, h: 934 } }))).split('data-words="line"')[1]!;
     const step = (): CoachedStep<Shape> => coached.steps[store.getSnapshot().shell.coached!.at]!;
     const seen = (): Seen => ({ model: store.getSnapshot().model as Seen["model"], obs: store.getSnapshot().obs as BeastObs, page: "fight", step: store.lastStep() as Seen["step"], input: "mouse" });

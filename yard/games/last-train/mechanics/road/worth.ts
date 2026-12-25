@@ -34,7 +34,7 @@ export const once = (run: RunState, health: number): number => health / fightsLe
 const AT_A_SHOP = 40;
 
 /** The shops still to come: the most of them on one way from where she stands (that stop with them), and two for each act after this one. */
-export function shopsAhead(run: RunState): number {
+function shopsAhead(run: RunState): number {
   const later = 2 * (3 - run.act);
   const { map } = run;
   if (map === undefined) return later + 2;

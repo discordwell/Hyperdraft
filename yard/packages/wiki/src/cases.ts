@@ -264,6 +264,8 @@ export function describeWaves(game: Game, c: CaseDef, nextLot: WikiOwn["nextLot"
     // Only a game with a second way to finish a fight brings an elite's or boss's last wave again (engine/waves.ts checkCleared).
     const last = i !== all.length - 1 && i !== c.waves.length - 1 ? "" : i !== all.length - 1 ? " It is the last wave on Regular." : c.tier === "normal" || !game.rules.mechanics.defining.secondWay ? (waits ? ` The ${wordsOf(game).fight} is ${passed} once the room is clear and nobody is left to come (rule 181).` : ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is ${passed} (rule 181).`) : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times${stronger} (rule 182).`;
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
+    // One of Hard's own who is there from the start is no wave: nothing brings it in (run/difficulty.ts `onDifficulty`).
+    if (hard && w.hardFromTheStart === true) return `On Hard, ${who} ${n === 1 ? "is" : "are"} in the room from the start too${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.`;
     // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
     const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
     // What one of them does as he comes, on Hard (core `EnemySlot.hardOnIn`): the first who is there to do it.
@@ -307,7 +309,7 @@ export function foesOf(game: Game, c: CaseDef, sized?: WikiOwn["health"]): reado
   const when = (w: CaseDef["waves"][number], onHard = false): string => {
     const { turn, hardFromTheStart, hardTurn } = w;
     const at = `${turn === null ? "once the room is clear" : `on turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`}${hardFromTheStart === true ? "; on Hard from the start" : hardTurn === undefined ? "" : `; on Hard on turn ${turnOnHard(game, hardTurn, w)}`}`;
-    return onHard ? `On Hard, ${at}` : capitalize(at);
+    return onHard ? `On Hard, ${hardFromTheStart === true ? "from the start" : at}` : capitalize(at);
   };
   const slots = caseSlots(c);
   const called = [...enemiesOfCase(game.content, c)].filter((id) => enemies[id] !== undefined && !slots.some((s) => s.enemy === id));

@@ -35,13 +35,12 @@ export type ActTwoStep = {
 
 /** None says how many: on Hard one more may stand at the door (content/hard.ts). */
 export const ACT_TWO_STEPS: readonly ActTwoStep[] = [
-  { piece: "a2_typing", name: "Read the page", does: "Shut everything in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "tip" } },
+  { piece: "a2_typing", name: "Do it in one take", does: "Shut everything in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "tip" } },
   { piece: "a2_filing", name: "Shut every drawer", does: "Shut everything in, and let nothing out of the cage.", judge: { judge: "clean" }, pays: { kind: "gold" } },
-  // 2026-12-22: nobody goes in before the Head does (mechanics/cage/foes), so it can no longer be the last one in alone.
   { piece: "a2_meeting", name: "Take the minutes", does: "Shut the whole meeting in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "tip" } },
   { piece: "a2_overtime", name: "Give every one of them a prize", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "card" } },
   { piece: "a2_lab", name: "Give each of them a nicer cell than the lab did", does: "Shut everything in, and let nothing out of the cage.", judge: { judge: "clean" }, pays: { kind: "card" } },
-  { piece: "a2_white_room", name: "Give it its hundredth day", does: "Shut everything in, and let nothing out of the cage.", judge: { judge: "clean" }, pays: { kind: "gold" } },
+  { piece: "a2_white_room", name: "Get it off the walls", does: "Shut everything in, and let nothing out of the cage.", judge: { judge: "clean" }, pays: { kind: "gold" } },
   { piece: "a2_desk", name: "Read what she wrote about you", does: "Shut everything in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
   { piece: "a2_quiet_room", name: "Sit in the quiet for a minute", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "heal" } },
   { piece: "a2_department", name: "See what's ringed for tonight", does: "Shut all three in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "tip" } },

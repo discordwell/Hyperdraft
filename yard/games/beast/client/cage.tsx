@@ -490,7 +490,7 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
   const signs = pv === null ? (turn?.signs ?? []) : [...pv.does, ...pv.signs];
   const name = (u: number): string => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It";
   const caged = pv?.things[uid]?.inCage ?? turn?.cage.things.find((x) => x.uid === uid)?.inCage ?? false;
-  const here = (s: FoeSign): boolean => (isMade(s.kind) ? caged && s.foe === uid : s.kind === "explodes" ? s.to?.includes(uid) === true : "thing" in s.on && s.on.thing === uid);
+  const here = (s: FoeSign): boolean => (isMade(s.kind) ? caged && s.foe === uid : s.kind === "explodes" ? s.to?.includes(uid) === true : s.kind === "blanks" ? s.foe === uid : "thing" in s.on && s.on.thing === uid);
   const seen = new Map<string, number>();
   const keyOf = (s: FoeSign): string => {
     const key = `sign-${s.kind}-${s.foe}`;
@@ -501,7 +501,7 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
   const shut: readonly SignMark[] = pv?.shutsIn.includes(uid) === true ? [{ key: "shut-in", glyph: "shut", n: null, tip: { title: "With this card", line: SHUT_IN } }] : [];
   // One that flies in behind another has its tick already (`breakPreview`, "Runs in too"): a second one stood beside it until 2026-12-23.
   const told = (s: FoeSign, i: number): boolean => s.kind === "follows" && pv !== null && i < pv.does.length;
-  const ruled = signs.flatMap((s, i) => (here(s) && !told(s, i) && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: keyOf(s), glyph: SIGN_GLYPH[s.kind], n: s.kind === "blots" ? 0 : s.kind === "eatsMoney" ? `−${s.n ?? 0}` : (s.n ?? null), tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
+  const ruled = signs.flatMap((s, i) => (here(s) && !told(s, i) && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: keyOf(s), glyph: SIGN_GLYPH[s.kind], n: s.kind === "blots" ? 0 : s.kind === "eatsMoney" ? `−${s.n ?? 0}` : s.n === undefined ? null : s.n * ("cards" in s.on ? s.on.cards.length : 1), tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
   return [...ruled, ...shut];
 }
 
@@ -536,7 +536,7 @@ export const familyWords = (m: FamilyMark): TipWords => ({ title: m.title, line:
 /**
  * The cards' own marks a thing's line draws, each with its count: those on it, and, while a card is held or pointed at,
  * those the card would put on it (`n` 0 until then). Regression (a first-time player, 2026-12-22): the cage's view gave
- * them and no page read them, so a thing the Creepy Doll had Creeped Out 2 stood as a clean one all fight, and a card
+ * them and no page read them, so a thing Josie the Half-Cat had Creeped Out 2 stood as a clean one all fight, and a card
  * that says 5 was shown to land 7 for no reason on the page.
  */
 export function familyShown(x: CageThing, pv: ThingAfter | null): readonly { readonly id: FamilyMark["id"]; readonly n: number | null; readonly ghost: number | null; /** It lands with his next card, whatever that is. */ readonly lands: boolean; readonly tip: TipWords }[] {
@@ -937,7 +937,7 @@ export function ThingLine(props: ThingLineProps) {
   const barW = 104 + (shield === false ? 0 : 30);
   const fits = (up: readonly SignChip[], more: boolean): boolean =>
     rowsOf([...(compact ? (shield === false ? [] : [28]) : [barW]), ...up.map((c) => chipWide(c, px, chipSize <= 14)), ...(more ? [widthOf("+9", px, "loud") + 4] : [])], props.box.w - 2 * side - (compact ? 3 : 4), more ? FOLDED_GAP : gap) <= (compact ? rows : rows + 1);
-  const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0} ${props.onBody?.includes("keys") === true}`, own, props.held === true || pv !== null, fits);
+  const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0}`, own, props.held === true || pv !== null, fits);
   return (
     <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} {...(props.held === true ? { ...CLEAR, [TIP_OVER]: "" } : {})} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { height: undefined, transform: `translateY(calc(${props.box.h - PLATE_FOOT}px - 100%))` }), ...enamel(compact), display: "flex", ...(compact ? { flexDirection: "column", gap: 1, padding: `1px ${side}px` } : { flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: `0 ${gap}px`, padding: `3px ${side}px`, minHeight: PILL_H }), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       {screwed && <Screws />}
@@ -1014,7 +1014,7 @@ export const RUN_ENDS = "That takes all your health, and the run ends.";
 /**
  * What the cell a door shuts takes of the bars, and why, as the module's own turn end on a copy splits them
  * (`EndOffer.barsLeft`, `cellBars`): every bar; only those it needs (Scaffolding), when it leaves every
- * bar it did not need; none under No Bar Wasted where it needs them all, said as their number; or half of those it did not need under The Old Padlock (`padlock`, the view's; A3 r1: every door, no first). Then
+ * bar it did not need; none under No Bar Wasted where it needs them all, said as their number; or half of those it did not need under The Perfect Lock (`padlock`, the view's; A3 r1: every door, no first). Then
  * any that go up as the door shuts (Folding Fence, Scaffolding past the first). Regression (A3 r2, the verifier): the
  * reason was read from the Padlock alone, so with another card that left the bars it named the Padlock for every one, and it
  * said the cell took only what it needed of bars Folding Fence put up.
@@ -1102,7 +1102,7 @@ const tramplesSaid = (n: number): string => `The burst frightens everything ${n}
 
 /**
  * What an end does, in sentences, for its control's hover: the door, its price, who it shuts in or lets out, the hits
- * after it and the dares it judges. `held`: The Old Padlock (a door leaves half the bars it did not need), as
+ * after it and the dares it judges. `held`: The Perfect Lock (a door leaves half the bars it did not need), as
  * the view has it. `noHold`: why the door is not his to hold (`heldOffLine`), said last on a press.
  */
 export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHold: string | null = null): string {
@@ -1373,7 +1373,7 @@ function PaysUnder(props: Parameters<typeof CostUnder>[0]) {
 /** Whether an end does something else to the Doorman by his own door as the card in the air would have it. */
 export const doorsOther = (o: EndOffer, then: EndOffer | undefined): boolean => then !== undefined && (then.doors?.swings !== o.doors?.swings || then.doors?.shuts !== o.doors?.shuts || then.doors?.back !== o.doors?.back);
 
-/** What an end does to the Doorman by his own door, beside the hits that Block stops: the Fright, or the door shut on him; and the key where he comes back (2026-12-22). `then`: as `DoorUnder` has it. */
+/** What an end does to the Doorman by his own door, beside the hits that Block stops: the Fright, or the door shut on him; and his cell opened from inside where he comes back (2026-12-22). `then`: as `DoorUnder` has it. */
 function DoorsUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined; /** `Count`'s. */ readonly keeps: boolean }) {
   if (doorsOther(props.o, props.then)) return <span data-preview="" style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 3, ...IN_THE_AIR }}><DoorsUnder o={props.then!} keeps={props.keeps} /></span>;
   const d = props.o.doors;
@@ -1382,7 +1382,7 @@ function DoorsUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | un
   return (
     <>
       {d.shuts ? <Count glyph="shut" size={16} keeps={props.keeps} n={null} attrs={{ "data-own-door-under": "shuts" }} tip={tip} /> : d.swings > 0 && <Count glyph="swing" size={16} keeps={props.keeps} n={d.swings} attrs={{ "data-own-door-under": "swings" }} tip={tip} />}
-      {d.back && <Count glyph="key" size={16} keeps={props.keeps} n={null} attrs={{ "data-comes-back-under": "" }} tip={tip} />}
+      {d.back && <Count glyph="opensOwn" size={16} keeps={props.keeps} n={null} attrs={{ "data-comes-back-under": "" }} tip={tip} />}
     </>
   );
 }
@@ -1460,7 +1460,7 @@ function RoomUnder(props: { readonly o: EndOffer; readonly then: EndOffer | unde
 /** Whether what an end does to the cage draws anything (`DoorDoes`). */
 const doorShown = (o: EndOffer): boolean => (o.does === "holds" ? o.stays!.breaks > 0 : o.does !== "none" || o.hits.bars > 0);
 
-/** How many signs END TURN has beside its price of so much of `hp`: the prizes of a room one hand long, what the door does (there the button says that it shuts), Stampede's Fright, the bars that break, the Doorman's own door and his key, what stops the hits, the skull, his Hype. */
+/** How many signs END TURN has beside its price of so much of `hp`: the prizes of a room one hand long, what the door does (there the button says that it shuts), Stampede's Fright, the bars that break, the Doorman's own door and his cell opened from inside, what stops the hits, the skull, his Hype. */
 const signsBeside = (o: EndOffer, hp: number): number =>
   (o.oneHand?.pays.length ?? 0) + (hypeByPrice(o, hp) ? 0 : hypeSigns(o)) + [o.does === "burst" || o.does === "open" || (o.does === "shut" && o.oneHand === undefined), o.tramples !== undefined, barsGone(o) > 0, o.doors !== null && o.doors.swings > 0, o.doors?.back === true, stoppedBy(o) !== null, o.endsRun].filter((on) => on).length;
 
@@ -1885,7 +1885,7 @@ export const HYPE_UNREAD = "Some cards turn it into Fright, Block or cards, or h
 /**
  * Hype as the page draws it: the cage's view's, once a card in the deck reads it (`read`); else his Hype as the cage
  * holds it, once a card or a trophy has raised it, with what turns it into something behind its hover. Null while there
- * is none to show. Regression (G2 r1 p1, the first-timer, 2026-12-17): with The Biscuit Tin ("Start each fight with 3
+ * is none to show. Regression (G2 r1 p1, the first-timer, 2026-12-17): with The Tickle Monster ("Start each fight with 3
  * Hype") and Wait For It ("Gain 2 Hype") in a deck that read none, no Hype was on the page, and both looked broken.
  */
 export function hypeDrawn(cage: Pick<CageView, "hype"> | null, held: number | undefined): { readonly n: number; readonly read: boolean } | null {

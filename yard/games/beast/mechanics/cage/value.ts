@@ -65,7 +65,7 @@ export const BLOCK = 0.6;
  */
 const CHASSIS_DOLLAR = 0.1;
 const CHASSIS_COMMON = 50;
-/** The chance a loose thing short of half its nerve comes in on the next hand (`barsHeld`): the leaf cannot know which the next hand brings in. The Old Padlock's worth reads it as the share of a later door's cost its bars spare. */
+/** The chance a loose thing short of half its nerve comes in on the next hand (`barsHeld`): the leaf cannot know which the next hand brings in. The Perfect Lock's worth reads it as the share of a later door's cost its bars spare. */
 const LATER = 0.5;
 /** A power down, at `sim.py`'s `POWER_WORTH`, whole while anything is loose. */
 const POWER_WORTH = { scaffold: 5, echoAt25: 8, wildEach: 4, amp: 8 } as const;
@@ -373,7 +373,7 @@ function loudCards(game: Game, loud: number): number {
 /**
  * What a card meets as it lands, read from the pack on the probe's fight above (`A_FIGHT`): a regular thing's nerve and
  * push, the Loud the starter's hand makes, its big card and its bars card, and the Hype the Show's floor gives (The
- * Biscuit Tin). Each is the pack's own number; none is a win rate's.
+ * Tickle Monster). Each is the pack's own number; none is a win rate's.
  */
 export type CardFight = {
   readonly nerve: number;
@@ -389,7 +389,7 @@ export type CardFight = {
   readonly noise: number;
   /** The bars standing when a card that reads them lands: the starter's bars a hand, half of them put up before it. */
   readonly bars: number;
-  /** The Hype a reader meets where a deck makes any: the Show's floor (The Biscuit Tin), in the share of decks with a maker. */
+  /** The Hype a reader meets where a deck makes any: the Show's floor (The Tickle Monster), in the share of decks with a maker. */
   readonly hype: number;
   /** Aimed cards in a hand, at the starter's share. */
   readonly aimed: number;

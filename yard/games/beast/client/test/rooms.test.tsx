@@ -23,6 +23,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
 import { story } from "../../bible/story.ts";
+import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { queueOf } from "../../mechanics/cage/data.ts";
 import { CAPTION_LINES, DRESS, speakerName } from "../dress.tsx";
@@ -140,7 +141,7 @@ describe("a boss's trophies (screens.json 'Boss relic choice': one of three from
   // later: "SOMETHING NEW'S ROOM" after SCP-2006. They have his own, alone, as asked.
   it("has each boss's lockers under that boss's own name, whatever its room is called", () => {
     const signs = game.content.acts.slice(0, 2).flatMap((a) => bossesOf(a).map((b) => lockerSign(obsOf(bossTrophies(b.fallback)))));
-    expect(signs).toEqual(["THE GREY MAN", "SCP-939", "SCP-2006", "O-5", "SCP-1471", "SCP-3199"]);
+    expect(signs).toEqual(["THE GREY MAN", "SCP-939", "SCP-2006", O5, "SCP-1471", "SCP-3199"]);
   });
 
   it("heads the page by the boss's room, gives each trophy its control and the leave its own, with what it does", () => {

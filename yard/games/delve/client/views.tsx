@@ -452,7 +452,7 @@ export const paidWords = (ore: string): string => `The fight paid ${ore} on top 
 export const wonGoldWords = (n: number): string => `The fight paid ${n} gold.`;
 
 /** The ore a fight won put in the run, as its mark on the reward says it: what she dug, and what the fight paid on top. */
-export const oreWonWords = ({ n, metal, paid }: OreWon): string => {
+const oreWonWords = ({ n, metal, paid }: OreWon): string => {
   const ore = (x: number) => `${x} ${metalName(metal)} ore`;
   return paid === 0 ? `You dug ${ore(n)} in the fight.` : paid === n ? paidWords(ore(n)) : `You dug ${ore(n - paid)}, and the fight paid ${paid} more.`;
 };
@@ -615,7 +615,7 @@ const RUN_HEAD = 74;
 export const ON_SLAB: CSSProperties = { ...BOARD, padding: RUN_SLAB };
 
 /** Where the act's rooms lie on the run page: under the place's name, past her plate, left of the forge, inside the page's padding. */
-export function mapBox(box: Box): Rect {
+function mapBox(box: Box): Rect {
   const { from } = besideHer(box);
   return { x: from, y: RUN_HEAD, w: Math.max(1, box.size.w - runForge(box).clear - from), h: Math.max(1, overBelt(box.size, "desk").h - RUN_HEAD - PAD) };
 }
@@ -978,7 +978,7 @@ const bossAgain = (whom: "him" | "it") => `Fight ${whom} again`;
  * the map's stop she fell at for its glyph; null when the run was not lost in a fight. Regression (G2 r1 p1,
  * looker-first-timer F1): read off the map's stop, an act's boss (its map's last stop, which has no name) was never named.
  */
-export function tookWren(o: DelveObs): NonNullable<DelveObs["fell"]> | null {
+function tookWren(o: DelveObs): NonNullable<DelveObs["fell"]> | null {
   return o.fell ?? null;
 }
 
@@ -1273,7 +1273,7 @@ export const SMALL = { w: 112, h: 157 } as const;
  * hand (G2 r2, LN191, with Names on: laid out at 96 px, Temper's and Ring Wall's names took three and four lines,
  * and a face whose words stood at the edge of the shell's last two picture steps never came to rest, which blanks the
  * page). Regression (a fresh player's pack at the trader's, 2026-12-22): with Names off it was `SMALL`, where one card in
- * eight gave some of its picture to its words and Landslide gave it all (client/test/face-room.test.tsx).
+ * eight gave some of its picture to its words and Landslide gave it all.
  */
 export const SMALL_LAYOUT = { w: HAND_WIDEST, h: Math.round(HAND_WIDEST * 1.4) } as const;
 
@@ -1333,7 +1333,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
 /**
  * What the trader's page says stands on a tag of the place's shut stone, as the run page's words stand on slabs over its
  * section (ADDENDUM-15 item 1, 2026-12-20). Behind her shelves her scene's bluffs and yard stand as light as 2.2 to 1
- * against the paper ink (test/legible.ts), and words on them could not be read.
+ * against the paper ink, and words on them could not be read.
  */
 export const ON_TAG: CSSProperties = { background: "var(--board)", color: "var(--paper)", padding: "1px 8px" };
 

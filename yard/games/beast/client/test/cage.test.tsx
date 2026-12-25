@@ -32,6 +32,7 @@ import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { T, terms } from "../../wiki/terms.ts";
+import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { CLASS_NAME, CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, pushOfLine, statusesShown, thingPick } from "../cage.tsx";
 import { toldAfter } from "../slice.tsx";
 import { betOf, cardNumbers } from "../table.tsx";
@@ -52,7 +53,7 @@ const deckOf = (d: Deck) => d.flatMap(([k, n]) => Array.from({ length: n }, () =
 
 /** A fight of the moths' room (three D-Class that ask nothing of their own) with this deck, on a run seed, his trophies held. */
 function fight(d: Deck, runSeed = 1, caseKey: Parameters<typeof fightId>[0] = "moths", relics: readonly TrophyKey[] = []): GameState {
-  return plain(encounterState(game, { caseId: fightId(caseKey), difficulty: "regular", soured: false, deck: deckOf(d), relics: relics.map(trophyId), flags: [], hp: game.content.economy.maxHp }, runSeed));
+  return plain(encounterState(asItWas(game), { caseId: fightId(caseKey), difficulty: "regular", soured: false, deck: deckOf(d), relics: relics.map(trophyId), flags: [], hp: game.content.economy.maxHp }, runSeed));
 }
 
 /** The first run seed whose first hand holds at least these cards. */
@@ -676,7 +677,7 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const told: number[] = [];
     let cuts = 0;
     for (const [room, seed] of [["guards", 1], ["guards", 2], ["guards", 3], ["a2_rot", 1], ["a2_rot", 2], ["a2_rot", 3]] as const) {
-      let s = encounterState(game, { caseId: pieceCaseId({ key: room }), difficulty: "regular", soured: false, deck: deckOf([["put_up_bars", 10]]), relics: [], flags: [], hp: game.content.economy.maxHp }, seed);
+      let s = encounterState(asItWas(game), { caseId: pieceCaseId({ key: room }), difficulty: "regular", soured: false, deck: deckOf([["put_up_bars", 10]]), relics: [], flags: [], hp: game.content.economy.maxHp }, seed);
       for (let n = 0; n < 5 && s.screen.screen === "encounter"; n++) {
         const o = observe(game, s);
         if (o.legal.some((x) => x.action.t === "play")) s = play(s, "put_up_bars");
@@ -774,7 +775,7 @@ describe("a hold not offered", () => {
   it("is said in the next-video disc's tooltip, and only while it is not offered", () => {
     const price = turn(shortCage()).cage.door.hold!;
     expect(price).toBeGreaterThan(0);
-    const s0 = plain(encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deckOf(SURPRISES), relics: [], flags: [], hp: price }, 1));
+    const s0 = plain(encounterState(asItWas(game), { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deckOf(SURPRISES), relics: [], flags: [], hp: price }, 1));
     const moth = enemies(s0)[0]!.uid;
     const s = play(play(s0, "surprise", moth), "surprise", moth);
     const t = turn(s);

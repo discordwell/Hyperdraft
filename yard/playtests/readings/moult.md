@@ -1,9 +1,9 @@
-# Moult: whole runs on Hard (2492a99ef4), read by 05:49 UTC on 25 December 2026
+# Moult: first runs on Hard and on Regular (fa0e5946f), read by 07:57 UTC on 25 December 2026
 
-- **By habit the game is still nearly shut.** The player that chooses as people do won 3 of 37 runs, 2 of the same starts on the build before. The strongest won 14 of 40, 13 before.
-- **The four rooms made softer work.** By habit they ended 12 of 25 visits before and 4 of 22 now: Barber-Surgeon and Gentleman, Barber-Surgeon and Headsman, Petitioner and Headsman, Bet Hannaway.
-- **Other rooms of Act 3 end those runs instead.** Sir Aubrey three of seven, Doorhead and Vinegaroon three of six, Vinegaroon and Taster three of 17, The Dowager two of seven. All rooms before Loy together ended 21 runs by habit, 23 before.
-- **Two of the three Loys let nobody by habit through.** Your squire won all five fights, in four shells all three; card for card lost all three. The strongest lost eight of 12 to the squire, six of ten to the four shells and three of nine card for card.
-- **A first run ends in Act 2.** The player that knows the genre and not the game won 1 of 40: six ended in Act 1, 31 in Act 2, two in Act 3. Long-legs and Blackbeetle end the most.
-- **What to change first:** the next rooms of Act 3 as the four were changed, Sir Aubrey and Doorhead and Vinegaroon before the others. Loy stays: he is what holds the strongest.
-- How: the same forty starts as before for every player, 37 of them by habit. All see only what a player sees.
+- **Regular is nearly as shut as Hard for a first run.** Somebody who knows such games and has never seen this one won 3 of 40 on Regular, where about 30 of 100 is the aim, and none of 40 on Hard.
+- **Most of these runs end in Act 2:** 20 of 40 on Regular, 31 of 40 on Hard. Act 1 ended three and four.
+- **The plain rooms of Act 2 are the wall.** One takes 16 blood on Regular and 18 on Hard, where one of Act 1 takes 3 and 5. Long-legs and Blackbeetle ended six of the 12 that met them on Hard.
+- **Loy ends the rest on Regular:** nine of the 12 runs that reached him.
+- **For good players, on Hard:** the strongest won 19 of 96 and the one that chooses as people do 4 of 96, by its lead's count. Loy holds both.
+- **What to change first:** on Regular fewer sure hits for Loy, and kinder plain rooms in Act 2 on both levels.
+- How: forty whole runs on each level from the same starts. He sees only what a player sees, looks one turn ahead and slips now and then.

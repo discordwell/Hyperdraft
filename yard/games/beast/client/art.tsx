@@ -29,6 +29,8 @@ import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { GIVES_WAY } from "./unlocks.ts";
 import { chalk, inked } from "./ink.ts";
 import { box, ellipse, fine, flat, n, poly, stroke, svg } from "./lines.ts";
+import { SCP_DRAWN } from "./scp-drawn.ts";
+import { OBJECTS_DRAWN } from "./scp-objects-drawn.ts";
 import { PALETTE } from "./skin.tsx";
 import { CAGE_BODY } from "./shares.ts";
 import { roomNamed } from "./skin/brush.ts";
@@ -64,6 +66,7 @@ import { BOSSES_LATER } from "./acts.ts";
 import { RISEN } from "../content/act3/index.ts";
 import { actTwoThingId } from "../content/act2/things.ts";
 import { game as pack } from "../content/index.ts";
+import { firstOf } from "../content/units.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { story } from "../bible/story.ts";
@@ -375,6 +378,22 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_hut: 0.56,
   beast_lizard: 0.34,
   beast_a2_gull: 0.48,
+  // Fourteen more numbers (2026-12-24; skin/scps), by what their pages say of their size: a pig and a cat knee-high, a metre of robot, a bird on
+  // a loudspeaker, a door, a fur as high as the ceiling, a dog as big as a van and a truck half again as high as he is, as far as the stage has room.
+  beast_squonk: 0.48,
+  beast_a2_robot: 0.6,
+  beast_a2_brass: 0.54,
+  beast_a2_ink: 1.0,
+  beast_a2_grub: 1.0,
+  beast_a2_hawk: 0.98,
+  beast_a2_hider: 1.3,
+  beast_a2_snake: 1.15,
+  beast_a3_squid: 1.0,
+  beast_a3_corgi: 1.2,
+  beast_a3_goat: 1.15,
+  beast_a3_gator: 0.42,
+  beast_a3_truck: 1.3,
+  beast_a3_crab: 1.15,
   // The figure pass (2026-12-21): the bosses, the famous SCPs and SCP-3125's things, which stood at one size (0.7) before.
   beast_grey: 1.0,
   beast_scp_173: 0.98,
@@ -527,7 +546,7 @@ const lensShare = (grown: number): number => 0.13 + 0.2 * grown;
 
 /**
  * Where it begins across a picture that has somebody in its upper left corner on a phone, by the picture, never by its
- * scene: at the end of Act 2 it is on the wall between him and the cage, and between Ruth and O-5.
+ * scene: at the end of Act 2 it is on the wall between him and the cage, and between Ruth and O5.
  */
 const LENS_LEFT: Readonly<Record<string, number | undefined>> = { "scene/a2-close": 0.57, "scene/a2-close-1471": 0.57, "scene/a2-close-3199": 0.57, "scene/a2-close-book": 0.36 };
 
@@ -601,12 +620,16 @@ function cardStandIn(key: string): Drawn {
  * `beast_`, in a box of 100. Each has a picture of its own: two that look alike in the bar read as one control (the
  * looker-screen, T7 r3). A3 r1 and r2 (asks A3-client-reds item 1, A3-trophy-*, A3-dare-trophies, 2026-12-18): the pool's
  * 43 new trophies are drawn here as the first 15 are, until the 3D redo (LN193); no picture is painted for them.
+ *
+ * One that lives (2026-12-25; trophy-lives.ts) is drawn from two numbers, how far it is through what it does by itself and through
+ * its work, as its 3D is (skin/trophies.ts `Its`). The bar shows it in a circle 24 px across.
  */
-const TROPHY_DRAWN: Readonly<Record<string, string>> = {
-  padlock: stroke("M34 48V34a16 16 0 0 1 32 0v14", PALETTE.ink, 9) + stroke("M34 48V34a16 16 0 0 1 32 0v14", PALETTE.steel, 5) + inked("M24 46h52v38H24Z", PALETTE.steelDark) + flat(ellipse(50, 62, 4, 4), PALETTE.ink),
+const TROPHY_DRAWN: Readonly<Record<string, string | ((rest: number, work: number) => string)>> = {
+  ...OBJECTS_DRAWN,
+  // The ones that are SCPs, and live (scp-drawn.ts).
+  ...SCP_DRAWN,
   // The Stick of Chalk: a stick of his chalk, its worn end and the stroke it leaves.
   chalk: inked("M24 66L70 20L82 32L36 78Z", PALETTE.pink) + stroke("M70 20L82 32", PALETTE.chalkLight, 3) + chalk("M14 88C30 86 40 80 48 70", 4),
-  biscuit: inked(ellipse(50, 74, 34, 10), PALETTE.door) + inked("M16 46v28a34 10 0 0 0 68 0V46Z", PALETTE.door) + inked(ellipse(50, 46, 34, 10), PALETTE.doorDark),
   // A bullhorn, not a play control: its flared horn, the grip under it and the sound out of its mouth (the looker-screen,
   // T7 r2, 2026-12-11: a ringed triangle in the bar read as a video's back button).
   bullhorn: inked("M14 42h12l38-18v52L26 58H14Z", PALETTE.steel) + inked(ellipse(64, 50, 6, 26), PALETTE.steelDark, 2.4) + stroke("M28 58l4 22h10l-2-20", PALETTE.ink, 3) + stroke("M78 36q8 14 0 28M86 28q14 22 0 44", PALETTE.ink, 3),
@@ -616,8 +639,6 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   indoor: inked("M12 22h76v58H12Z", PALETTE.cream) + stroke("M24 66a26 26 0 0 1 52 0", PALETTE.ink, 3) + stroke("M66 47a26 26 0 0 1 10 19", PALETTE.pink, 6) + stroke("M28 52l5 4M38 43l3 5M50 40v6M62 43l-3 5", PALETTE.ink, 2.4) + stroke("M50 70L34 54", PALETTE.ink, 3.4) + flat(ellipse(50, 70, 4, 4), PALETTE.ink),
   // Two foam plugs, squashed and rounded.
   earplugs: inked("M20 40C20 28 40 26 44 38L46 66C46 78 22 78 22 66Z", PALETTE.lemon) + inked("M56 34C56 22 76 20 80 32L82 60C82 72 58 72 58 60Z", PALETTE.lemon) + stroke("M24 50h20M60 44h20", PALETTE.ink, 2),
-  // Doorstop: a door from its edge down, and the wedge that is under it.
-  spare_key: inked(box(44, 4, 44, 58), PALETTE.door) + inked(ellipse(56, 34, 5, 5), PALETTE.lemon, 2) + inked("M8 90L82 58V90Z", PALETTE.hazard) + stroke("M34 82v8M48 76v14M62 70v20", PALETTE.ink, 2.4),
   // The padded cage: a cage of bars with a quilted cushion in it.
   padded: inked(box(14, 30, 72, 52), PALETTE.creamLight) + stroke("M14 47h72M14 64h72M38 30v52M62 30v52", PALETTE.steelDark, 2) + stroke("M20 22v66M40 22v66M60 22v66M80 22v66", PALETTE.ink, 5) + stroke("M20 22v66M40 22v66M60 22v66M80 22v66", PALETTE.steel, 3) + inked(box(14, 16, 72, 8), PALETTE.steel) + inked(box(14, 84, 72, 8), PALETTE.steelDark),
   // A party popper: its cone and the streamers out of it.
@@ -632,33 +653,13 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   stunt_mat: inked("M10 66L50 52L90 66L50 80Z", PALETTE.door) + inked("M10 66V78L50 92V80Z", PALETTE.doorDark) + inked("M90 66V78L50 92V80Z", PALETTE.doorDark) + stroke("M30 59L70 73M30 73L70 59", PALETTE.doorLight, 2),
   // Double or Nothing: a coin with his two on it.
   double: inked(ellipse(50, 52, 34, 34), PALETTE.steel) + inked(ellipse(50, 52, 26, 26), PALETTE.creamLight, 2) + stroke("M38 40c0-8 16-8 16 0 0 8-16 14-16 24h16M60 46l12 14M72 46L60 60", PALETTE.ink, 4),
-  // Mixed Bag: a sack tied at the neck.
-  mixed_bag: inked("M30 30C20 50 14 70 22 86C40 94 60 94 78 86C86 70 80 50 70 30Z", PALETTE.cream) + inked("M32 22h36l-4 10H36Z", PALETTE.cream) + stroke("M34 32h32", PALETTE.pink, 4),
   // ---- the pool's (A3) -------------------------------------------------------------------------------------------------
-  // Old Boombox: its case, its handle and two speakers.
-  boombox: stroke("M28 30V20h44v10", PALETTE.ink, 4) + inked(box(10, 30, 80, 48), PALETTE.steelDark) + inked(ellipse(30, 56, 13, 13), PALETTE.steel) + inked(ellipse(70, 56, 13, 13), PALETTE.steel) + flat(ellipse(30, 56, 5, 5), PALETTE.ink) + flat(ellipse(70, 56, 5, 5), PALETTE.ink) + inked(box(42, 36, 16, 8), PALETTE.tile, 2),
-  // Creepy Doll: a round head with button eyes and a stitched mouth, a frock under it.
-  creepy_doll: inked("M32 92L38 58H62L68 92Z", PALETTE.lilac) + inked(ellipse(50, 38, 20, 20), PALETTE.creamLight) + flat(ellipse(42, 36, 4, 4), PALETTE.ink) + flat(ellipse(58, 36, 4, 4), PALETTE.ink) + stroke("M40 48h20M44 45v6M50 45v6M56 45v6", PALETTE.ink, 2) + stroke("M32 22q8-8 18-4q10-4 18 4", PALETTE.doorDark, 4),
   // Broken Heater: a radiator on its two feet, cracked from top to bottom, and cold.
   bedtime: inked("M20 78h10v12H20ZM70 78h10v12H70Z", PALETTE.steelDark, 2) + [12, 28, 44, 60, 76].map((x) => inked(`M${x - 2} 30a7 7 0 0 1 14 0v46a7 7 0 0 1-14 0Z`, PALETTE.tile)).join("") + stroke("M60 14L42 40L58 50L38 88", PALETTE.ink, 7) + stroke("M60 14L42 40L58 50L38 88", PALETTE.paper, 2.6),
-  // Ice Pack: a soft blue pack with a snowflake on it.
-  glow_stick: inked("M16 26C30 18 70 18 84 26C89 42 89 62 84 78C70 86 30 86 16 78C11 62 11 42 16 26Z", PALETTE.tile) + stroke("M50 32v40M33 42l34 20M67 42l-34 20", PALETTE.ink, 10) + stroke("M50 32v40M33 42l34 20M67 42l-34 20", PALETTE.paper, 5.4),
-  // Tally Counter: the one for the hand, its window of figures and its button.
-  clicker: inked(ellipse(50, 58, 30, 30), PALETTE.steel) + inked(box(36, 48, 28, 14), PALETTE.creamLight, 2) + stroke("M42 52v6M49 52v6M56 52v6", PALETTE.ink, 2) + inked(box(44, 18, 12, 12), PALETTE.steelDark, 2) + stroke("M78 70q10 6 4 18", PALETTE.ink, 3),
-  // Toolbox: a box with its lid's handle and a hammer's head out of it.
-  toolbox: inked(box(12, 44, 76, 40), PALETTE.door) + inked(box(12, 44, 76, 10), PALETTE.doorDark) + stroke("M36 44V32h28v12", PALETTE.ink, 4) + flat(box(44, 62, 12, 6), PALETTE.steel) + inked("M70 18l10 10-8 8-10-10Z", PALETTE.steel, 2),
   // Hard Hat: the hazard yellow dome, its brim and its ridge.
   hard_hat: inked("M18 66C18 38 82 38 82 66Z", PALETTE.hazard) + inked("M10 66h80v10H10Z", PALETTE.hazard) + stroke("M50 40v26M38 44l4 22M62 44l-4 22", PALETTE.ink, 2.4),
   // Poker Chip: a chip of the dare's table, notched round its edge, his pink in the ring.
   poker_chip: inked(ellipse(50, 50, 36, 36), PALETTE.pink) + stroke("M50 14v12M50 74v12M14 50h12M74 50h12M25 25l8 8M67 67l8 8M75 25l-8 8M33 67l-8 8", PALETTE.paper, 5) + inked(ellipse(50, 50, 20, 20), PALETTE.paper, 2) + flat(ellipse(50, 50, 6, 6), PALETTE.pink),
-  // Gift Bag: a paper bag, its rope handles and the tissue out of its top.
-  gift_bag: stroke("M36 36C36 18 48 18 48 36M52 36C52 18 64 18 64 36", PALETTE.ink, 3) + inked("M22 36h56l-4 54H26Z", PALETTE.lilac) + inked("M34 36l8-14 8 10 8-12 8 16Z", PALETTE.paper, 2),
-  // Donation Box: a box with a slot in its lid and a coin going in.
-  donation_box: inked(box(18, 44, 64, 46), PALETTE.sage) + inked("M18 44l10-10h64l-10 10Z", PALETTE.wallDark) + flat(box(42, 38, 20, 3), PALETTE.ink) + inked(ellipse(52, 22, 10, 10), PALETTE.lemon, 2) + stroke("M40 62h20M40 72h20", PALETTE.ink, 2),
-  // Snack Bag: a crinkled bag of crisps, sealed at both ends.
-  snack_bag: inked("M24 14h52l-4 8 4 8-4 50 4 8H24l4-8-4-50 4-8Z", PALETTE.hazard) + stroke("M24 22h52M24 80h52", PALETTE.ink, 2) + inked(ellipse(50, 52, 14, 10), PALETTE.creamLight, 2),
-  // Clipboard: a board, its steel clip and the lines of a form.
-  clipboard: inked(box(20, 16, 60, 78), PALETTE.door) + inked(box(28, 26, 44, 60), PALETTE.paper, 2) + inked(box(38, 10, 24, 12), PALETTE.steel) + stroke("M34 40h32M34 50h32M34 60h24M34 70h28", PALETTE.steelDark, 2.4),
   // Icicles: four of them, from the edge they hang on.
   night_vision: inked("M14 24h20L25 74ZM34 24h20L45 94ZM54 24h16L63 62ZM70 24h18L80 82Z", PALETTE.tile) + stroke("M22 30l2 22M42 30l2 34M77 30l2 26", PALETTE.paper, 3) + inked(box(8, 10, 84, 16), PALETTE.steelDark),
   // Whistle: a whistle's barrel, its mouthpiece and the ring for its cord.
@@ -681,20 +682,14 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   tally_wall: inked(box(8, 14, 84, 72), PALETTE.wall) + stroke("M8 38h84M8 62h84M30 14v24M66 14v24M48 38v24M20 62v24M76 62v24", PALETTE.wallDark, 2) + chalk("M22 44v14M30 44v14M38 44v14M46 44v14M18 54L50 46", 3),
   // Prop Box: a crate open at its top, a mask and a cane out of it.
   prop_box: inked(box(14, 50, 72, 40), PALETTE.cream) + stroke("M14 70h72M38 50v40M62 50v40", PALETTE.ink, 2) + inked("M28 50C26 30 50 28 50 42C50 28 74 30 72 50Z", PALETTE.lilac) + flat(ellipse(40, 42, 4, 3), PALETTE.ink) + flat(ellipse(60, 42, 4, 3), PALETTE.ink) + stroke("M80 50V14q0-6 6-6", PALETTE.ink, 3),
-  // Sticky Note: a square note in the highlighter's yellow, its corner curled.
-  sticky_note: inked("M16 16h68v52L68 84H16Z", PALETTE.highlight) + inked("M84 68L68 84V68Z", PALETTE.hazard, 2) + stroke("M26 34h44M26 46h36M26 58h28", PALETTE.grease, 2.4),
   // Teleprompter: a screen on its stand with lines of words, the glass leaning over it.
   teleprompter: inked(box(14, 18, 72, 46), PALETTE.night) + stroke("M24 30h52M24 40h44M24 50h48", PALETTE.paper, 3) + stroke("M50 64v20M34 90h32", PALETTE.ink, 4) + stroke("M14 18L30 4h56L86 18", PALETTE.tileLight, 2),
   // Studio Audience: two rows of heads in their seats.
   studio_audience: [20, 40, 60, 80].map((x) => inked(ellipse(x, 34, 8, 8), PALETTE.creamLight, 2)).join("") + inked(box(8, 44, 84, 12), PALETTE.door, 2) + [30, 50, 70].map((x) => inked(ellipse(x, 66, 9, 9), PALETTE.cream, 2)).join("") + inked(box(8, 76, 84, 14), PALETTE.doorDark, 2),
   // Echo Chamber: a sound and its echoes, ring after ring off one wall.
   echo_chamber: inked(box(8, 12, 12, 76), PALETTE.steel) + stroke("M30 38a14 14 0 0 1 0 24M42 28a28 28 0 0 1 0 44M54 18a42 42 0 0 1 0 64M66 10a56 56 0 0 1 0 80", PALETTE.ink, 3),
-  // Night Light: a small dome plugged into the wall, its glow round it.
-  night_light: flat(ellipse(50, 48, 40, 40), PALETTE.creamLight) + inked(box(36, 70, 28, 14), PALETTE.steel) + inked("M28 70C28 34 72 34 72 70Z", PALETTE.lemon) + stroke("M44 84v8M56 84v8", PALETTE.ink, 3),
   // Blackout Curtains: a window of night with its heavy curtains drawn almost to.
   blackout: inked(box(16, 16, 68, 74), PALETTE.night) + flat(ellipse(58, 34, 6, 6), PALETTE.paper) + inked("M10 10h40c-6 30-6 54 0 84H10Z", PALETTE.dusk) + inked("M90 10H58c4 30 4 54 0 84h32Z", PALETTE.dusk) + stroke("M8 10h84", PALETTE.ink, 4),
-  // Collector's Shelf: a shelf of three things each on its own stand.
-  collector_shelf: inked(box(8, 64, 84, 8), PALETTE.door) + stroke("M16 72v18M84 72v18", PALETTE.ink, 4) + inked("M18 64l8-22 8 22Z", PALETTE.lilac) + inked(ellipse(50, 54, 9, 10), PALETTE.tile) + inked(box(66, 40, 16, 24), PALETTE.lemon),
   // The Prize Wheel: a wheel of coloured slices and its pointer at the top.
   prize_wheel: inked(ellipse(50, 54, 38, 38), PALETTE.paper) + flat("M50 54L50 16A38 38 0 0 1 83 35Z", PALETTE.pink) + flat("M50 54L83 73A38 38 0 0 1 50 92Z", PALETTE.tile) + flat("M50 54L17 73A38 38 0 0 1 17 35Z", PALETTE.lemon) + stroke("M50 16v76M17 35l66 38M83 35L17 73", PALETTE.ink, 2) + inked("M44 4h12l-6 14Z", PALETTE.steelDark, 2),
   // Turnstile: its post and three arms.
@@ -705,8 +700,6 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   second_camera: inked(box(18, 22, 50, 30), PALETTE.creamLight) + inked("M68 28l18-8v34l-18-8Z", PALETTE.steel) + inked(ellipse(30, 30, 5, 5), PALETTE.pink, 2) + stroke("M42 52L26 92M42 52v40M42 52l16 40", PALETTE.ink, 3),
   // The Seeker's Lamp: a torch and the cone of its beam.
   seekers_lamp: flat("M54 40L96 16V84L54 60Z", PALETTE.highlight) + inked("M8 42h32l14-8v32l-14-8H8Z", PALETTE.steelDark) + inked(box(44, 36, 10, 28), PALETTE.steel, 2),
-  // Clown Car: a little car, too many heads in it.
-  clown_car: [30, 42, 54, 66].map((x, i) => inked(ellipse(x, 38 - (i % 2) * 6, 7, 7), PALETTE.creamLight, 2)).join("") + inked("M10 70V52h20l8-10h28l10 10h14v18Z", PALETTE.lilac) + inked(ellipse(28, 72, 9, 9), PALETTE.ink) + inked(ellipse(72, 72, 9, 9), PALETTE.ink),
   // Running Commentary: a desk microphone on its stand.
   commentary: inked("M38 14h24v34a12 12 0 0 1-24 0Z", PALETTE.steel) + stroke("M38 26h24M38 36h24", PALETTE.steelDark, 2) + stroke("M30 42a20 20 0 0 0 40 0M50 62v18", PALETTE.ink, 3) + inked(box(30, 80, 40, 8), PALETTE.steelDark),
   // Shoulder Pads: a pair of them as a player wears them, laced over the chest.
@@ -717,8 +710,6 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   found_footage: inked(box(8, 28, 84, 46), PALETTE.ink) + inked(box(28, 36, 44, 18), PALETTE.grey, 2) + inked(ellipse(38, 45, 6, 6), PALETTE.paper, 2) + inked(ellipse(62, 45, 6, 6), PALETTE.paper, 2) + inked(box(16, 60, 68, 8), PALETTE.creamLight, 2),
   // Clearance Sale: a price tag on its string, its old price struck through.
   clearance: inked("M30 20h44l16 16v44H30L14 50Z", PALETTE.highlight) + inked(ellipse(28, 50, 5, 5), PALETTE.paper, 2) + stroke("M46 42h28M46 58h28", PALETTE.ink, 3) + stroke("M44 64L76 36", PALETTE.grease, 3) + stroke("M23 50C14 40 8 30 10 18", PALETTE.ink, 2),
-  // Feedback Loop: a speaker and the loop its sound comes back round on.
-  feedback_loop: inked(box(10, 30, 30, 40), PALETTE.steelDark) + inked(ellipse(25, 50, 10, 10), PALETTE.steel) + stroke("M46 50C46 18 92 18 92 50C92 82 46 82 46 64", PALETTE.ink, 4) + inked("M40 58l6 12 8-10Z", PALETTE.ink, 2),
   // Everything Must Go: a sale board on its stake, every line of it shouting.
   must_go: inked(box(10, 14, 80, 48), PALETTE.hazard) + stroke("M50 62v32", PALETTE.ink, 6) + stroke("M20 30h40M20 44h52", PALETTE.ink, 4) + inked(box(70, 22, 10, 16), PALETTE.paper, 2),
 };
@@ -726,11 +717,13 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
 /** The cup a trophy with no drawing of its own takes. */
 const CUP = inked("M30 16h40v18a20 20 0 0 1-40 0Z", PALETTE.steel) + stroke("M30 22H20a10 10 0 0 0 10 16M70 22h10a10 10 0 0 1-10 16", PALETTE.ink, 3) + inked("M46 54h8v14h-8Z", PALETTE.steel) + inked("M32 68h36v12H32Z", PALETTE.steelDark) + inked("M50 64L40 80L50 76L60 80Z", PALETTE.pink, 2);
 
-/** A trophy not painted yet, as the object it is named for (`TROPHY_DRAWN`), else a cup. */
-function trophy(key: string): Drawn {
-  const body = TROPHY_DRAWN[key.slice("relic/".length).replace(/^beast_/, "")] ?? CUP;
-  return (size) => svg(size, body, "0 0 100 100", "xMidYMid meet");
+/** A trophy's small drawing, one that lives as it is at these two numbers (trophy-lives.ts), else a cup. */
+export function trophyDrawn(relic: string, size: Size, rest = 0, work = 0): string {
+  const of = TROPHY_DRAWN[relic.replace(/^beast_/, "")] ?? CUP;
+  return svg(size, typeof of === "string" ? of : of(rest, work), "0 0 100 100", "xMidYMid meet");
 }
+/** A trophy not painted yet, as the object it is named for (`TROPHY_DRAWN`). */
+const trophy = (key: string): Drawn => (size) => trophyDrawn(key.slice("relic/".length), size);
 
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const missing: Drawn = (size) => svg(size, inked(box(1, 1, size.w - 2, size.h - 2), PALETTE.creamLight, 2) + stroke(`M0 0L${n(size.w)} ${n(size.h)}`, PALETTE.ink, 1));
@@ -765,24 +758,14 @@ function tallyBody(count: number, size: Size, w: number): string {
 const tally = (count: number): Drawn => (size) => svg(size, tallyBody(count, size, Math.max(2, Math.min(size.w, size.h) * 0.08)), `0 0 ${n(size.w)} ${n(size.h)}`, "xMidYMid meet");
 
 /**
- * The Doorman's own key in the lock of the cell he was shut in, from inside, in his white glove, over the cell (`cell`):
- * `into` the lock, 0 to 1, and `turned` in it.
+ * The lock of the cell the Doorman was shut in, as he knocks on it from inside, over the cell (`cell`): its lamp jumps at a
+ * knock (`struck`, 1 as it lands and gone soon after), and is green once it has `heard` him.
  */
-const hisKey = (size: Size, o: { readonly into: number; readonly turned: number }): string => {
-  const { w, h } = size;
-  if (o.into <= 0) return "";
-  const u = Math.min(w, h * 0.8), lw = Math.max(1.5, u * 0.014);
-  const [x, y] = [w * 0.9 - 0.24 * u * (1 - o.into), h * 0.56];
-  const at = (dx: number, dy: number): readonly [number, number] => [x + dx * u, y + dy * u];
-  const lock = steel.lock(w * 0.9 - 0.075 * u, y - 0.085 * u, 0.15 * u, 0.17 * u);
-  const round = (dx: number, dy: number, r: number): string => { const [a, b] = at(dx, dy); return `M${n(a - r * u)} ${n(b)}a${n(r * u)} ${n(r * u)} 0 1 0 ${n(2 * r * u)} 0a${n(r * u)} ${n(r * u)} 0 1 0 ${n(-2 * r * u)} 0Z`; };
-  // It turns over in the lock: its teeth, down, come up.
-  const side = Math.cos(Math.PI * o.turned);
-  const teeth = [-0.075, -0.03].map((dx) => inked(poly([at(dx, 0), at(dx + 0.03, 0), at(dx + 0.03, 0.075 * side), at(dx, 0.075 * side)]), PALETTE.lemon, lw)).join("");
-  const shaft = inked(box(at(-0.26, -0.016)[0], at(0, -0.016)[1], 0.27 * u, 0.032 * u), PALETTE.lemon, lw);
-  const bow = inked(`${round(-0.33, 0, 0.085)}${round(-0.33, 0, 0.042)}`, PALETTE.lemon, lw).replace("<path ", '<path fill-rule="evenodd" ');
-  const glove = [[-0.47, 0.02, 0.085], [-0.4, -0.035, 0.034], [-0.385, 0.012, 0.034], [-0.4, 0.056, 0.032]].map(([dx, dy, r]) => inked(round(dx!, dy! * (0.6 + 0.4 * side), r!), PALETTE.paper, lw)).join("");
-  return svg(size, lock + teeth + shaft + bow + glove, `0 0 ${n(w)} ${n(h)}`, "none");
+const hisKnock = (size: Size, o: { readonly struck: number; readonly heard: boolean }): string => {
+  const { w, h } = size, u = Math.min(w, h * 0.8), [x, y] = [w * 0.9, h * 0.56], lamp = o.heard ? PALETTE.greenLight : PALETTE.chalkBright;
+  // As far as the cell's own edge, where its drawing ends.
+  const glow = `<radialGradient id="his-knock"><stop offset="0.25" stop-color="${lamp}"/><stop offset="1" stop-color="${lamp}" stop-opacity="0"/></radialGradient><path d="${ellipse(x, y, 0.1 * w, 0.1 * w)}" fill="url(#his-knock)" opacity="${n(0.7 * Math.max(o.struck, o.heard ? 0.6 : 0))}"/>`;
+  return svg(size, steel.lock(x - 0.075 * u, y - 0.085 * u, 0.15 * u, 0.17 * u, o.struck > 0.5 ? PALETTE.paper : lamp) + glow, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 
 /** Bits of his livery as it gives way: cloth in its two reds, and its gold buttons. */
@@ -818,7 +801,7 @@ const ownCell = (size: Size, o: { readonly open: number; readonly apart?: number
   const upright = (u: number): string => steel.bar(at(u, y0)[0], at(u, y0)[1], at(u, y1)[1], bar * (1 + 0.2 * sin * u));
   const across = (y: number): string => steel.across(at(0, y), at(1, y), rail * 0.6);
   const [lx, ly] = at(1, mid);
-  const front = across(y0 + rail * 0.3) + across(y1 - rail * 0.3) + [0.3375, 0.6625, 1].map(upright).join("") + steel.lock(lx - bar * 0.75, ly, bar * 1.5, 0.14 * h);
+  const front = across(y0 + rail * 0.3) + across(y1 - rail * 0.3) + [0.3375, 0.6625, 1].map(upright).join("") + steel.lock(lx - bar * 0.75, ly, bar * 1.5, 0.14 * h, PALETTE.greenLight);
   const tag = steel.tag(w * 0.9, rail, w, h);
   const cell = (flown === 0 ? steel.shadow(w / 2, h - rail * 0.4, w * 0.5, rail * 0.8) : "") + part(post(0.1, -1), -1.5, -1.3, -330, [w * 0.1, mid]) + part(post(0.9, 1), 1.7, -1.4, 380, [w * 0.9, mid]) + base + part(top + tag, 0.35, -2.5, 170, [w / 2, rail]) + part(front, -2, -0.9, -240, at(0.5, mid));
   // It goes off him all over at once, and comes down.
@@ -870,7 +853,7 @@ const plainName = (s: string): string => s.trim().toLowerCase().replace(/^the\s+
 /**
  * The figure each of the story's people with no picture stands in as, by their role in the bible's cast, found by the
  * later acts' bosses' ids (acts.ts `BOSSES_LATER`) or by their enemy's name:
- * - O-5, the Director (art/tables.ts `beast_boss_2`), drawn in code (`director`) and built in 3D in skin/o5.ts;
+ * - O5, the Director (art/tables.ts `beast_boss_2`), drawn in code (`director`) and built in 3D in skin/o5.ts;
  * - SCP-3125 as a smudge in the flat illustrations and a hand of five in the 3D cast.
  */
 export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE, villain: PORTER };
@@ -1001,10 +984,10 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_pair: "next_door",
   beast_guards: "corner",
   beast_chairs: "lengthwise",
-  beast_coat_rack: "cloakroom",
+  beast_coat_rack: "coat_rack",
   beast_room_096: "cube",
   beast_room_1048: "bench",
-  beast_third_chair: "ramp",
+  beast_third_chair: "rammed_door",
   beast_a2_quiet_room: "quiet",
   beast_a2_late: "control",
   beast_a2_surgery: "ward",
@@ -1020,7 +1003,7 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_feeding: "kitchen",
   beast_lift: "service_lift",
   beast_tenant: "paper_cell",
-  beast_wish: "gold_cell",
+  beast_wish: "wish_cell",
   beast_mirror: "mirror",
   beast_a3_dogs: "lamp_post",
   beast_a3_fence: "long_legs",
@@ -1033,7 +1016,7 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a2_boss_1471: "garage",
   beast_a3_mask: "curtain",
   beast_a2_nets: "shadow_board",
-  beast_a2_rats: "rat_hole",
+  beast_a2_rats: "name_plate",
   beast_a2_copies: "copier",
   beast_a2_overtime: "night_shift",
   beast_a2_mid: "spare_room",
@@ -1049,6 +1032,7 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a2_typing: "typing",
   beast_a2_desk: "typing",
   beast_a2_burned: "burned",
+  beast_a2_white_room: "white_room",
   // The Yard's.
   beast_a3_floodlights: "floodlights",
   beast_a3_kennels: "kennels",
@@ -1060,12 +1044,12 @@ export const ROOMS: Readonly<Record<string, string>> = {
   // 2026-12-24: the small fry's fights, in rooms that were built for others.
   beast_gorillas: "cloakroom",
   beast_balloons: "kitchen",
-  beast_huts: "own_cell",
+  beast_huts: "neighbours",
   beast_change: "cupboard",
   beast_league: "gym",
-  beast_good_time: "padded",
+  beast_good_time: "good_time",
   beast_small_arms: "ramp",
-  beast_hold_these: "corner",
+  beast_hold_these: "corner_balloons",
   beast_a2_lunch: "canteen",
   beast_a2_casual: "typing",
   beast_a3_parts: "lamp_post",
@@ -1095,8 +1079,8 @@ const STYLE_HEIGHT: Readonly<Record<string, number>> = {
 };
 
 export const look: Look = {
-  figureArt: (enemy) => {
-    const key = enemy.startsWith("beast_") ? enemy.slice("beast_".length) : enemy;
+  figureArt: (id) => {
+    const enemy = firstOf(id), key = enemy.startsWith("beast_") ? enemy.slice("beast_".length) : enemy;
     const own = (THING_ART as Readonly<Record<string, string>>)[key] ?? STYLE_ART[key];
     return own !== undefined ? `enemy/${own}` : (stoodIn(enemy) ?? `enemy/${enemy}`);
   },
@@ -1111,7 +1095,7 @@ export const look: Look = {
     return plate === undefined || FINALS[plate.replaceAll("/", ".")] === undefined ? ART.hall : plate;
   },
   cage: (size, bent = { bow: 0, gate: 1 }, bars) => steel.openCage(size, bent, CAGE_BODY, bars),
-  hisKey,
+  hisKnock,
   ownCell,
   gate: steel.gate,
   star,

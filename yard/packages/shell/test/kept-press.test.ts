@@ -127,6 +127,7 @@ it("a press kept for a page that begins with something that plays ends it, and i
 
 // Regressions (`yard playable` and two who took a step back, 2026-12-24): pressed as the page turned it took nothing back; of six quick presses over one change of page
 // five took a step back; and where the next page has its UNDO elsewhere, one did, and the others fell on what a fight has there.
+// (2026-12-25, a player's look by finger): pressed twice a third of a second apart, it took one step back and opened the map.
 it("UNDO pressed while the page turns takes a step back for each press, whatever turned the page and wherever the next one has it", () => {
   const undo = [control("undo"), control("undo")] as const, replay = { undo, interceptsInput: () => true };
   cases([
@@ -138,6 +139,6 @@ it("UNDO pressed while the page turns takes a step back for each press, whatever
     ["the page's own UNDO has taken it", { undo, goes: control("undo") }, "press comes", "|"],
     ["three steps within one page", { undo }, "press press press comes", "| undone undone undone"],
     ["each step leads to another page", { undo, leads: true }, "press press press comes comes comes comes", "| undone | undone | undone |"],
-    ["pressed again where it stood, and later on what stands there", { goes: control("undo"), comes: action("play:1"), undo: [control("undo"), control("undo", 800)] }, "press drawn press comes press press rests press", "beneath | undone undone undone beneath"],
+    ["pressed again where it stood, slower than a double click too, and later on what stands there", { goes: control("undo"), comes: action("play:1"), undo: [control("undo"), control("undo", 800)] }, "press drawn press comes press press rests press rests rests rests rests rests rests press", "beneath | undone undone undone undone beneath"],
   ]);
 });

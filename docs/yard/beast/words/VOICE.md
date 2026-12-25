@@ -4,9 +4,9 @@ The game's voice page (`docs/yard/harness/WORDS.md`, "A game's voice"). Every st
 page's ten rules. This page says how this game's people talk, so a writer can hear a wrong line, and it tells the cold
 read the game's period and trade.
 
-There are two voices, and the game is the gap between them (LN11). The Site talks flat: its Director, its book, its
+There are two voices, and the game is the gap between them (LN11). The Site talks flat: █████ O5, its book, its
 guards and its reports treat the night as the disaster it is. The Beast talks like the host of a challenge video, and
-he is having the best day of his life. The Site's own voice never jokes: not the Director, not the book, not a guard
+he is having the best day of his life. The Site's own voice never jokes: not █████ O5, not the book, not a guard
 on duty, not a report. The jokes are the Beast's, because the whole run is told by him. Nan and Gus can be dry, as
 people are on a bad night ("Prices have gone up, dear. There's a breach on."); neither is having a good one. Nobody
 explains the world.
@@ -33,7 +33,7 @@ the night shift, the burned cage, the guards in the fog. He says what is there, 
 - **The Beast** talks in whole, cheerful sentences, to his camera or to whatever is in front of him: a rule, a prize,
   a count, one more day. He calls whoever is watching "everybody". He talks to the things he catches as contestants.
   He never says a real person's words, and he never names a video site: the site is the game's own and has no name.
-  "Congratulations, Director. You've won a hundred days in a cell!"
+  "Congratulations, █████ O5. You've won a hundred days in a cell!"
 - **The Porter** is soft and old-fashioned, and never rude. He says one short, polite thing and waits. He is never
   funny, and he never looks at the camera. "Everyone's leaving. You could go too."
 - **Ruth** is frightened, careful and dry. She reads the book's pages aloud in the book's voice and talks plainly
@@ -41,7 +41,7 @@ the night shift, the burned cage, the guards in the fog. He says what is there, 
 - **Nan** talks like somebody's grandmother, and knows more than she says. "Shut the door behind you, dear. There's a
   draught."
 - **Gus** talks like a man who wants to go home. "Lock me in something. Please."
-- **The Director** is flat, cold and exact, on the speakers and off them. She never jokes and never raises her voice.
+- **█████ O5** (content/her-name.ts: a black box stands before O5 wherever she is named, and she has no other name) is flat, cold and exact, on the speakers and off them. She never jokes and never raises her voice.
   She says who she is once. "The shelters are shut, and they stay shut. If you are not in one, I'm sorry."
 - **The Counting Man** counts, and says almost nothing else. Its two other lines are short, and frightened: "No.
   You're meant to hide." "Is he gone?"

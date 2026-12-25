@@ -87,7 +87,7 @@ html[data-turn-from="title"]:not([data-turn-to="title"], [data-turn-to^="drawer"
 html[data-turn-from="intro"]:not([data-turn-to="title"])::view-transition-old(root) { transform-origin: 56% 42%; animation: lt-aboard var(--turn-ms) cubic-bezier(.5, 0, .8, .7) both, lt-hole var(--turn-ms) cubic-bezier(.5, 0, .75, .4) both; ${holeAt("56%", "42%")} }
 `;
 
-export const TURNS_CSS = `
+const TURNS_CSS = `
 @property --hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @keyframes lt-out { 20%, to { opacity: 0 } }
 @keyframes lt-gone { from, to { opacity: 0 } }

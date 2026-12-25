@@ -2,7 +2,7 @@
 // question's id: the answer played through the game's real `step`, and the contrast with it (helpers/proof.ts).
 //
 // What an answer says of the page's own controls (UNDO, a press on a laid card) is played on the page's session
-// (against.ts `page`). The words of a button are held where the button is drawn, client/test/wiki.test.tsx.
+// (against.ts `page`). The words of a button are held where the button is drawn, client/test/things.test.tsx.
 
 import { expect } from "vitest";
 import type { ActNo, CaseId, CaseTier, Difficulty, GameState } from "../../../../packages/core/src/index.ts";
@@ -93,7 +93,7 @@ export const PROOFS: Proofs = {
   },
   "see-deck": {
     says: "fact",
-    shows: "in a fight the page is given the hand, the discard pile card by card and how many are left to draw, which together are the deck, turn after turn; that the corner's sign and D open the deck is client/test/wiki.test.tsx's",
+    shows: "in a fight the page is given the hand, the discard pile card by card and how many are left to draw, which together are the deck, turn after turn; that the corner's sign and D open the deck is client/test/things.test.tsx's",
     play: () => {
       const deck = [...STARTER, ...STARTER], f = fight(deck, LONG);
       for (let i = 0; i < 4; i++, f.work()) {
@@ -333,7 +333,7 @@ export const PROOFS: Proofs = {
   },
   "why-lost": {
     says: "fact",
-    shows: "a run lost on the page has a fight the button can be asked about, on Regular and on Hard, and one that goes on has none; that it names the turn and the better way is played in client/test/lookback.test.tsx",
+    shows: "a run lost on the page has a fight the button can be asked about, on Regular and on Hard, and one that goes on has none; that it names the turn and the better way is played in client/test/ending.test.tsx",
     play: async () => {
       for (const difficulty of ["regular", "hard"] as const) expect((await lostRun(difficulty)).run.lostFight(), difficulty).not.toBeNull();
     },

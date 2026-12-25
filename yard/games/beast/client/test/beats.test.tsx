@@ -875,7 +875,7 @@ describe("beast's cue table on the cage", () => {
     const blow = eventOf(hit.c);
     expect(threw!.b).toMatchObject({ swing: "sweep", sends: throwsFire(blow?.e === "hit" ? blow.amount : 0) });
     const heard = beatsOf(threw!.c, "sound");
-    expect(heard.map((b) => b.sound)).toEqual(["keys.clink", "fire.throws"]);
+    expect(heard.map((b) => b.sound)).toEqual(["door.latch", "fire.throws"]);
     expect(Math.abs(threw!.c.at + heard[1]!.after! + FIRE_LANDS / heard[1]!.rate! - hit.c.at)).toBeLessThan(20);
   });
 
