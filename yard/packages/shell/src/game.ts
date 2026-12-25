@@ -1681,11 +1681,13 @@ export type CardSlots = {
    * text. The shell makes the words larger by that where the picture gives them the room, but on a face whose one size the
    * game says (`FaceReads.one`): there it is for the game to say a larger one.
    */
-  readonly reads?: (face: CardFace, w: number, h: number, larger: number) => FaceReads | null;
+  readonly reads?: (face: CardFace, w: number, h: number, larger: number, at?: SlotAt) => FaceReads | null;
   /** The mark a card wears for a term of the game's, by the term's id: drawn in the term's own tip, so its word and its mark are known as one. Null for a term with none. */
   readonly term?: (id: string) => ReactNode;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
   readonly pinned?: (what: string, h: number, at?: SlotAt) => ReactNode;
+  /** How far a face's words stand clear of what `pinned` draws over it, in px beside its margin: at its left, its right and its foot; undefined where it lies over none of them. `reads`: what the face has its letters at. */
+  readonly clear?: (face: CardFace, w: number, h: number, at: SlotAt, reads: FaceReads | null) => readonly [left: number, right: number, foot: number] | undefined;
   /** The strip across the face's foot, or null for a card with none, whose words and picture have its height; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
   readonly band?: (face: CardFace, small?: boolean, at?: SlotAt) => ReactNode;
   /**

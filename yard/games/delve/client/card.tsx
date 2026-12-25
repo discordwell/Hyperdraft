@@ -3,13 +3,16 @@
 // fades in over both; the sign stands on the card's own face only where nothing can draw a still.
 
 import type { CSSProperties, ComponentProps, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card as ShellCard } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { plusesOf } from "../../../packages/shell/src/ui/card/name.ts";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { glyphs } from "./glyphs.tsx";
+import type { OnFace } from "./reckon.ts";
+import { largerOn } from "./reckon.ts";
 import type { GlyphName } from "./shape.tsx";
 import { INK, tone } from "./skin.tsx";
 import { BEHIND, UNDER, jobOf, type Job } from "./skin/still.ts";
@@ -93,9 +96,25 @@ export function useStillsAhead(cards: readonly string[], w: number, h: number): 
   }, [all, w, h, px]);
 }
 
-/** `ahead`: the ids of the cards that may come to this one's place, a space between them, pictured once the page's own are. */
-export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?: string }) {
-  const { ahead, ...card } = props, at = useRef<HTMLSpanElement>(null);
+/** No cards: one that is read by itself. */
+export const ALONE: readonly OnFace[] = [];
+const Row = createContext(ALONE);
+/**
+ * Cards that stand in one row or list, each as it is drawn there. For a player who has the text larger than normal they are
+ * all read at one size, as large as the wordiest of them has room for (reckon.ts `grown`).
+ */
+export const Together = (props: { readonly faces: readonly OnFace[]; readonly children: ReactNode }) => <Row.Provider value={props.faces}>{props.children}</Row.Provider>;
+/** Where a card is held up to be read, so by itself, over the row it is of. */
+const HELD_UP: ReadonlySet<string | undefined> = new Set(["peek", "sheet"]);
+
+/**
+ * `ahead`: the ids of the cards that may come to this one's place, a space between them, pictured once the page's own are.
+ * `among`: the cards it is read with, where they are others than its row's. One with `reads` of its own has them as large already as the player has the text.
+ */
+export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?: string; readonly among?: readonly OnFace[] | undefined }) {
+  const { ahead, among, ...card } = props, at = useRef<HTMLSpanElement>(null), row = useContext(Row), larger = useTextFactor(), phone = useForm() === "phone";
+  const by = among ?? (HELD_UP.has(card.zone) ? ALONE : row);
+  const reads = useMemo(() => card.reads ?? (larger <= 1 ? undefined : largerOn(card, by, larger, phone)), [card.reads, card.face, card.w, card.h, card.short, card.wordsClear, by, larger, phone]);
   const [size, setSize] = useState<{ readonly w: number; readonly h: number } | null>(null);
   // The window is as tall as the card's words leave it (the shell's `fitText`), so its picture is made for what it is.
   useLayoutEffect(() => {
@@ -110,7 +129,7 @@ export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?
   const { art, attrs } = useStill(card.face.id, size, ahead);
   return (
     <span ref={at} {...attrs} style={{ display: "contents", ...("data-still" in attrs && card.face.glyph !== null ? { "--still-sign": signOf(card.face.glyph) } : {}) } as CSSProperties}>
-      <ShellCard {...card} face={{ ...card.face, art }} />
+      <ShellCard {...card} reads={reads} face={{ ...card.face, art }} />
     </span>
   );
 }
