@@ -44,7 +44,8 @@ A first run's player on 194 real boards out of both counts, each played as print
 | All | 194 | 11.7 | 13.5 (+1.8 ± 0.8) | 14.2 (+2.5 ± 0.9) |
 
 - Hard's own hits take 0.7 ± 0.7 more a fight than 1.4 does, which this many boards cannot tell from nothing, so the smaller number stands. The worst single turn on any of these boards took 42 health as printed, 48 at 1.4 and 59 with Hard's hits.
-- **No size of this number reaches 40 of 100.** That would take about 9 health more from every fight. Runs drawn anew say 60 where they say 64 for the game before, and they are about 7 too kind; the very runs say 52 and 53 where they say 55. With Hard's hits it is 58, and 51 and 52. So expect a little over 50 first runs won of 100.
+- **No size of this number reaches 40 of 100.** That would take about 9 health more from every fight. Runs drawn anew say 58 where they say 64 for the game before, and they are about 7 too kind; the very runs say 51 and 53 where they say 55. With Hard's hits it is 56, and 51 and 52. So expect about 50 first runs won of 100.
+- The last bosses feel it most. On 36 of their boards a first run's player fell 6 times as printed and 12 times at 1.4 (8 new falls, 2 fewer). Most of these decks came in hurt, with 65 of 100 of their health. If whole runs show the same, fewer than 50 are won.
 - The free cases stay free: 56 of 100 fights cost 5 or less before, 54 at 1.4. On Regular a case closes before its people act, so whoever closes it on turn 2 never meets the blow, however heavy it is. What would reach them is how long an ordinary case holds before it closes (what its steps ask), or Hard's rule that a blow already shown lands as the case closes.
 
 Regular rests now until the owner has said what it should be.

@@ -658,6 +658,7 @@ describe("Act 3's rooms", () => {
     for (let t = 2; t < 4; t++) {
       const { hp } = s.run;
       const swing = seen(s).incoming.total;
+      if (swing >= hp) { expect(t).toBeGreaterThan(2); break; }
       s = act(s, "endTurn:");
       expect([s.run.hp, seen(s).enemies[0]!.hp]).toEqual([hp - swing, 60]);
     }

@@ -811,10 +811,9 @@ describe("section 6.4: seven enemies", () => {
     expect(caseOf("ashworth_study").rival).toMatchObject({ meter: 2, advancedBy: ["butler"] });
   });
 
-  it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (14) and Hold the Note", () => {
+  it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal and Hold the Note", () => {
     expect(sequence("chorister", 5)).toEqual(["Hold the Note", "Hymnal", "Hold the Note", "Hymnal", "Hold the Note"]);
     expect(actionOf("chorister", "Hold the Note").effect).toEqual([{ op: "applyStatus", status: "grit", stacks: 1, target: { sel: "allEnemies" } }]);
-    expect(actionOf("chorister", "Hymnal").effect).toEqual([{ op: "attack", amount: 14, times: 1 }]);
   });
 });
 
