@@ -19,7 +19,7 @@ import { numberOn } from "../wiki/reads.ts";
 import { braces, does, same } from "./helpers/foe-work.ts";
 import type { Held, Scene } from "./helpers/scene.ts";
 import { bites, foe, hits, idle, scene } from "./helpers/scene.ts";
-import { edit, nextFight, read, trainIn } from "./helpers/train-fixture.ts";
+import { edit, trainIn } from "./helpers/train-fixture.ts";
 
 const helps: Readonly<Partial<Record<FoeKey, string>>> = hints.helps;
 const line = (k: FoeKey): string => helps[k] ?? "";
@@ -109,6 +109,7 @@ const FACTS: Readonly<Record<string, (rows: Readonly<Record<FoeKey, FoeRow>>) =>
   "milk_train: very hard every third turn, light between": (r) => Math.min(dealt(movesOf(r.milk_train, 0)[2]!), dealt(movesOf(r.milk_train, 0)[5]!)) > 3 * dealt(movesOf(r.milk_train, 0)[1]!),
   "hook_car: it takes the back carriage every other turn, and has little health": (r) => when("hook_car", word("hook:rear")).join() === "1,3,5,7" && r.hook_car.hp < r.hangman.hp / 2,
   "model_one: it grows faster than any foe before it": (r) => r.model_one.cycle.every((m) => (m.grow ?? 0) > Math.max(...FOE_KEYS.filter((k) => FOES[k].act === 1).flatMap((k) => r[k].cycle).map((x) => x.grow ?? 0))),
+  "model_one: on Hard, and on Hard alone, it moves before a Highball": () => HARD.model_one.data.quick === true && FOES.model_one.data.quick !== true,
   "rail_gang: Drag one turn, the big hit the next": () => when("rail_gang", word("drag")).join() === "1,3,5,7",
   "committee_man and chair: the front carriage and the third": () => when("committee_man", onCar("front")).length > 0 && when("chair", onCar("third")).length > 0,
   "wire_stringer: she calls the Fence, which stands in the way and pricks": (r) => r.wire_stringer.data.calls!.foe === "fence" && r.fence.data.inWay === true && r.fence.data.pricks !== undefined,
@@ -125,6 +126,7 @@ const FACTS: Readonly<Record<string, (rows: Readonly<Record<FoeKey, FoeRow>>) =>
   },
   "tie_burner: the front carriage": () => when("tie_burner", word("light:front"))[0] === 1,
   "coyote: the other goes mad": (r) => starts("coyote").length === 2 && r.coyote.data.mad! > 20,
+  "vulture: on Hard, and on Hard alone, each moves before it falls": () => [HARD.vulture, FOES.vulture].map((f) => f.data.parting === true).join() === "true,false",
   "vulture: it flies, and hits hardest the turn after it takes one": (r) => r.vulture.data.air === true && movesOf(r.vulture, 0).every((m, i) => i === 0 || (dealt(m) === Math.max(...r.vulture.cycle.map((x) => dealt([x])))) === all(movesOf(r.vulture, 0)[i - 1]!).some(word("hook:blocker"))),
   "gun_car: the most hits, so the most from Strength": (r) => {
     const count = (k: FoeKey): number => Math.min(...movesOf(r[k], 0).map((m) => all(m).reduce((n, d) => n + ("hit" in d ? (d.times ?? 1) : 0), 0)));
@@ -362,11 +364,12 @@ const PLAYED: Readonly<Record<keyof typeof hints.pairs, () => void>> = {
     expect([200 - with_!.foes[0]!, 200 - without!.foes[0]!, with_!.hand]).toEqual([2 * 2, 0, ["dead_mans_switch", "headbutt", "headbutt"]]);
   },
   carry_on: () => {
-    const won = scene({ cars: ["mail_car", "carry_on", "headbutt"], foes: [idle(2)] }).end();
-    const next = nextFight(won.s, "second", won.game);
-    expect(Object.keys(trainIn(next, won.game).cars)).toEqual(["1", "2"]);
-    // Five, and the Mail Car's.
-    expect(read(next, won.game).enc.piles.hand).toHaveLength(6);
+    /** The passes the turn after an idle one has, by the hits of a Headbutt that stands behind. */
+    const passes = (first: Held): number => {
+      const s = scene({ cars: [first, "headbutt"], draw: ["till_the_cows_come_home"], energy: 2 }).end();
+      return (s.foes[0]! - s.play("till_the_cows_come_home").foes[0]!) / 2;
+    };
+    expect(passes("carry_on") - passes("brace")).toBe(2);
   },
   fire_drill: () => {
     const [with_, without] = [["headbutt", "fire_drill"], ["headbutt", "brace"]].map((cars) => scene({ cars: cars as readonly Held[] }).end({ lever: "wide" }).end());

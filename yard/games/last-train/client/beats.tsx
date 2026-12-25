@@ -167,11 +167,14 @@ function kindOf(uid: number, at: At): string | null {
 }
 
 /**
- * The foe an `enemyAct` block is: the foes act left to right, those just in sitting it out (rule 54), and each block is
- * labelled with its foe's name, so the k-th block is the k-th foe of the row standing at its cue whose name it bears.
+ * The foe an `enemyAct` block is. One that moves in her turn is named by the event before its block. In their own the foes
+ * act left to right, those just in sitting it out (rule 54), and each block is labelled with its foe's name, so the k-th
+ * block is the k-th foe of the row standing at its cue whose name it bears.
  */
 function actorOf(block: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): EnemyView | null {
   const turn = within.at(-1);
+  const told = turn?.children[turn.children.indexOf(block) - 1];
+  if (told !== undefined && !isBlock(told) && isTrain(told) && (told.ev === "quick" || told.ev === "parting")) return foeAt(told.about!.foe as number, at);
   const acts = turn?.children.filter((c): c is Block<LtEvent> => isBlock(c) && c.block === "enemyAct") ?? [block];
   const k = Math.max(0, acts.indexOf(block));
   const first = seen(at)[0];
@@ -840,7 +843,10 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       const last = !after.some((x) => isTrain(x) && x.ev === "couple");
       // A foe that joins the train comes from no hand: it stands there itself.
       const joins = before.some((x) => isTrain(x) && x.ev === "hire" && x.about?.card === card);
-      return [...(joins ? [] : [{ beat: "card", uid: card, from: inTurn ? ZONE.hand : ZONE.lay(n), to: ZONE.car(n) } as Beat]), { beat: "scenery", cue: "couple", who: FIG.car(n) }, heard("train.couple", { after: COUPLES_MS }), ...(last ? [waits(COUPLED_MS)] : [])];
+      // One that couples by itself (Carry On as a fight starts, Yardmaster) comes out of its pile, as the move before tells.
+      const moved = before.find((x) => x.e === "cardMoved" && (x.card as number) === card);
+      const from = (moved?.e === "cardMoved" ? PILE[moved.from] : undefined) ?? (inTurn ? ZONE.hand : ZONE.lay(n));
+      return [...(joins ? [] : [{ beat: "card", uid: card, from, to: ZONE.car(n) } as Beat]), { beat: "scenery", cue: "couple", who: FIG.car(n) }, heard("train.couple", { after: COUPLES_MS }), ...(last ? [waits(COUPLED_MS)] : [])];
     }
     case "loose":
     case "saved":
@@ -911,17 +917,18 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     // Moved by hand it comes down there as one coupled does, and what it does there comes next.
     case "moved":
       return n === null ? [] : [{ beat: "scenery", cue: "couple", who: FIG.car(n) }, heard("train.couple", { after: COUPLES_MS }), { beat: "hold", ms: 60 }];
-    // A card made better for the fight, on its carriage or off it: the shed's ratchet, quicker. Carry On ties its label on.
+    // A card made better for the fight, on its carriage or off it: the shed's ratchet, quicker.
     case "tuned":
       return [heard("hand.better", { rate: 1.25, gain: -2 }), { beat: "hold", ms: at.level === "off" ? 60 : 190 }];
-    case "carried":
-      return [heard("card.slide", { rate: 0.8 }), heard("hand.latch", { after: 90 }), { beat: "hold", ms: at.level === "off" ? 60 : 190 }];
     // The first to move before her Highball is seen to start, with a crack; those after it follow on its heels.
     case "quick": {
       const foe = e.about?.foe as number | undefined;
       if (foe === undefined || beside(e, parent).before.some((x) => isTrain(x) && x.ev === "quick")) return [];
       return [{ beat: "turn", who: FIG.foe(foe) }, heard("by.whip", { rate: 1.2, gain: -2, dip: 8 }), { beat: "hold", ms: at.level === "off" ? 0 : QUICK_MS }];
     }
+    // One that moves before it falls is seen to start as the hit that fells it is on its way.
+    case "parting":
+      return [{ beat: "turn", who: FIG.foe(e.about!.foe as number) }, heard("by.whip", { rate: 0.9, gain: -2, dip: 8 }), { beat: "hold", ms: at.level === "off" ? 0 : QUICK_MS }];
     // Those left have no hit of their own: seen to stand alone before they go.
     case "flees":
       return [{ beat: "hold", ms: 320 }];

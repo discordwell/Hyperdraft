@@ -38,7 +38,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `line`: the card of a carriage does its Play line, or another card's (`n` not 0), its hits the chassis's lines after; `lined`: it has, and says no line.
  *   `moved`: a carriage moved by hand (`n` the place it came from).
  * - `lay`, `lift`: a card laid in the turn, or taken back; `rest`: a carriage misses its turn in the pass; `out`: a fire goes
- *   out; `returned`: a card is back in the hand; `tuned`: a card is upgraded for the fight; `carried`: a carriage will start the next fight coupled; `flees`: the foes left have no hit of their own, and leave (`n` how many); `laterBlock`: Block promised; `eased`: Drag taken off (`n`).
+ *   out; `returned`: a card is back in the hand; `tuned`: a card is upgraded for the fight; `flees`: the foes left have no hit of their own, and leave (`n` how many); `laterBlock`: Block promised; `eased`: Drag taken off (`n`).
  * - `still`: no pass this turn. `tip`, `cut`, `kick`, `saved`: a carriage gone (`about` its card and carriage), and how.
  *   `worn`: one that stands where it would be (`n` the damage it took). `freeze`: one stopped for the next pass.
  *   `halve`: Heat a foe let out (`n`). `turned`: the train is turned round. `off`: a foe thrown off a carriage. `prick`,
@@ -49,7 +49,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `beside`: so many of her front places are beside the foe's train from now on (`n`).
  *   `comesBack`: all of them, at half its health and in place of its move.
  * - `lampOut`: the Devil in the moon puts the light out at half his health.
- * - `quick`: a foe makes its move before a Highball, its hits the chassis's lines after.
+ * - `quick`: a foe makes its move before a Highball, its hits the chassis's lines after. `parting`: before it falls.
  * - `betMet`, `betMissed`: a foe's bet (`n`) is settled; what it costs either side is the chassis's next line. `newGame`: at
  *   two thirds of her health she bets on Block instead (`n` what she bets).
  * - `handsOut`, `encore`, `swigs`: a bottle comes to the hand, is drunk by the player (`n` how many times he does his act
@@ -122,7 +122,6 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   laterBlock: (ev) => `You have ${ev.n} more Block next turn.`,
   eased: (ev) => `${ev.n} Drag off your train.`,
   tuned: (_ev, _w, card) => `${card ?? "A card"} is upgraded for this fight.`,
-  carried: (ev, _w, card) => `${cardOn(ev, card)} will start the next fight coupled.`,
   flees: (ev) => (ev.n === 1 ? "It won't fight alone, and leaves." : "They won't fight alone, and leave."),
   still: () => "Your train doesn't activate this turn.",
   tip: (ev, _w, card) => `${cardOn(ev, card)} is destroyed.`,
@@ -152,6 +151,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   beside: (ev) => `Your front ${ev.n === 1 ? "carriage is" : `${ev.n} carriages are`} beside him now.`,
   comesBack: () => "He doesn't attack. His train drops back along the whole of yours, and every carriage is beside him.",
   quick: () => "It moves before your Highball.",
+  parting: () => "It moves before it falls.",
   lampOut: () => "He pulls the cord, and the moon goes dark. Nothing more can hurt him this turn.",
   betMet: (ev) => `You met her bet of ${ev.n}.`,
   betMissed: (ev) => `You didn't meet her bet of ${ev.n}.`,

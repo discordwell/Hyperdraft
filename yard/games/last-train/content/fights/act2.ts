@@ -3,7 +3,7 @@
 import type { FightRows } from "./rows.ts";
 
 export const ACT2_FIGHTS = {
-  // Every turn it hits 3 harder. When do you stop building the train and hit it?
+  // Every turn it hits 3 harder, and before a Highball, not after. When do you stop building the train and hit it?
   a2_model: { kind: "open", trouble: "alongside", scene: "a2-first-model", room: ["model_one"] },
   // Drag, then the big one. Is this the turn for the Highball?
   a2_gang: { kind: "open", trouble: "ahead", scene: "a2-first-gang", room: ["rail_gang"] },

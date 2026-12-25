@@ -56,6 +56,7 @@ import {
   toExhausted,
   toHandOrDiscard,
   wordsOf,
+  wouldFell,
 } from "../../../../packages/core/src/index.ts";
 import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, TrainCtx, TrainPort, TrainState, Word } from "../types.ts";
 import { TRAIN, at, carsNamed, flatActs, hearsOf } from "../types.ts";
@@ -178,13 +179,13 @@ function asItFinds(es: EncSim, ctx: TrainCtx, foe: number): TrainCtx {
 /** The words a list of acts says that something is asked by its name for: what it hears, and what it holds. One that `saves` for the `rest` of the turn leaves a `noHits`. */
 const wordsIn = (acts: readonly Act[]): Word[] => flatActs(acts).flatMap((a): readonly Word[] => (a.do === "on" ? hearsOf(a) : a.do === "hire" ? [a.do] : a.do !== "while" ? [] : a.what === "saves" && a.rest === true ? [a.what, "noHits"] : [a.what]));
 
-/** The words each card says, on either side at either tier. */
+/** The words each card says, on either side and by being in the deck, at either tier. */
 const cardsWords = new WeakMap<CardDef, readonly Word[]>();
 function wordsOfCard(def: CardDef): readonly Word[] {
   let words = cardsWords.get(def);
   if (words === undefined) {
     const d = cardData(def);
-    words = d === null ? [] : [...new Set([...d.played, ...d.coupled].flatMap(wordsIn))];
+    words = d === null ? [] : [...new Set([...d.played, ...d.coupled, ...(d.inDeck ?? [])].flatMap(wordsIn))];
     cardsWords.set(def, words);
   }
   return words;
@@ -285,7 +286,7 @@ export function portOf(es: EncSim): TrainPort {
       return { key: kind.key, tier: c.tier, cinder: kind.cinder };
     },
     cost: (uid) => faceOf(es.game, es.run, uid as CardUid)?.cost ?? 0,
-    topCard: () => es.enc.piles.window[0] ?? es.enc.piles.unseen[0] ?? null,
+    drawPile: () => [...es.enc.piles.window, ...es.enc.piles.unseen],
     discarded: () => es.enc.piles.discard,
     inDrawPile: (uid) => es.enc.piles.window.includes(uid as CardUid) || es.enc.piles.unseen.includes(uid as CardUid),
     bolted,
@@ -383,6 +384,8 @@ export function portOf(es: EncSim): TrainPort {
     },
     showsNext: (foe, moves, turns) => showsNext(es, foe as EnemyUid, moves as readonly ActionId[], turns),
     movesNow: (foe) => movesNow(es, foe as EnemyUid),
+    fells: (foe, n, by, attack, most) => wouldFell(es, sourceOf(by, attack), foe as EnemyUid, n, attack, most),
+    bares: (foe) => void loseBlock(es, enemy(foe), Infinity),
     addFoe: (key, hp) => {
       const id = enemyId(key);
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });

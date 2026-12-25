@@ -36,7 +36,7 @@ export type FakeEntry =
   | { readonly e: "sendOff"; readonly foes: readonly number[] }
   | { readonly e: "pay" | "mend"; readonly foe: number; readonly n: number }
   | { readonly e: "showsNext"; readonly foe: number; readonly moves: readonly string[]; readonly turns: number }
-  | { readonly e: "movesNow"; readonly foe: number }
+  | { readonly e: "movesNow" | "bares"; readonly foe: number }
   | { readonly e: "mech"; readonly ev: string; readonly n: number; readonly about?: { readonly card?: number; readonly flatcar?: number; readonly foe?: number } };
 
 export type FakeFight = {
@@ -175,7 +175,7 @@ export function fakePort(f: FakeFight): TrainPort {
       const c = f.cards.get(uid)!;
       return c.cinder ? 0 : (KINDS[c.key as CardKey]?.cost[c.tier > 0 ? 1 : 0] ?? 1);
     },
-    topCard: () => f.draws[0] ?? null,
+    drawPile: () => f.draws,
     discarded: () => f.discard,
     inDrawPile: (uid) => f.draws.includes(uid),
     bolted: () => [...bolted(...f.fittings), ...f.bolted],
@@ -336,6 +336,8 @@ export function fakePort(f: FakeFight): TrainPort {
     move: (foe) => f.foes.find((x) => x.uid === foe && x.hp > 0)?.move ?? null,
     showsNext: (foe, moves, turns) => void f.log.push({ e: "showsNext", foe, moves: [...moves], turns }),
     movesNow: (foe) => void f.log.push({ e: "movesNow", foe }),
+    fells: (foe, n) => f.foes.some((x) => x.uid === foe && x.hp > 0 && n >= x.hp),
+    bares: (foe) => void f.log.push({ e: "bares", foe }),
   };
 }
 

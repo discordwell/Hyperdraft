@@ -30,6 +30,7 @@ import type { TrainView } from "../../mechanics/train/view.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
 import { beatBoss, fightTrain, firstFight, take, toNextAct, winFight } from "../helpers/chart-walk.ts";
+import { couplesItself } from "../helpers/own-cards.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layNow, many, now, play, seen, townAfter } from "../helpers/proof.ts";
 import type { Sign } from "../helpers/signs.ts";
@@ -363,7 +364,7 @@ export const PROOFS: Proofs = {
     ],
     run: () => {
       const throws = new Set<string>();
-      for (const key of Object.keys(KINDS) as CardKey[]) {
+      for (const key of (Object.keys(KINDS) as CardKey[]).filter((k) => !couplesItself(k))) {
         const dealt = buildExampleState(game, fightOf("a2_model", ONE, [c("Card", key), ...spare(14)]));
         const played = observe(game, dealt).legal.find((l) => /^play:1(:|$)/.test(l.key))?.key;
         const mid = played === undefined ? null : take(dealt, played).state;
@@ -608,8 +609,11 @@ export const PROOFS: Proofs = {
   },
   "energy-carries": {
     says: "no",
-    shows: `Two of ${eco.energy} energy left: gone as the turn ends, and the next turn starts with ${eco.energy}.`,
-    plays: [{ setup: fightOf("a2_model", ONE, spare(10)), script: [play("Spare1"), now(energy(eco.energy - 1)), end(), after(energy(0)), now(energy(eco.energy))] }],
+    shows: `Two of ${eco.energy} energy left: gone as the turn ends, and the next turn starts with ${eco.energy}. With a Carry On coupled they are there next turn.`,
+    plays: [
+      { setup: fightOf("a2_model", ONE, spare(10)), script: [play("Spare1"), now(energy(eco.energy - 1)), end(), after(energy(0)), now(energy(eco.energy))] },
+      { setup: fightOf("a2_model", ONE, [c("Top", "brace"), c("Carry", "carry_on"), ...spare(8)]), script: [play("Spare1"), now(energy(eco.energy - 1)), end(), now(energy(2 * eco.energy - 1))] },
+    ],
   },
   "energy-coupled": {
     says: "yes",
@@ -1020,6 +1024,26 @@ export const PROOFS: Proofs = {
       { setup: fightOf("a2_committee", COMMITTEE, spare(10)), script: [end(), now(hp(HP - MAN_FRONT - MAN_YOU))] },
       { setup: fightOf("a1_heelers", HEELERS, spare(15)), script: [end(), now(hp(HP - SNAP), seen("named", [])), end(), now(hp(HP - SNAP - NIP))] },
     ],
+  },
+  "intent-falls": {
+    says: "fact",
+    shows: "On Hard the third Vulture, felled on turn 1 from all its health, bites first; on Regular it falls without a bite. The second on Hard, felled on turn 2, bites first where it starts that turn with 1 more than half its health, and not where it starts it with half.",
+    plays: (["regular", "hard"] as const).map((difficulty): Play => ({
+      setup: fightOf("a3_birds", VULTURES, [...KILLER, ...spare(10)], { difficulty }),
+      script: [...kill("VultureC"), now(foesAre("VultureA", "VultureB"), hp(HP - (difficulty === "hard" ? blow("vulture", 1, 2, HARD) : 0)))],
+    })),
+    run: () => {
+      const half = Math.floor(HARD.vulture.hp / 2);
+      /** What felling the second bird on turn 2 costs her, begun with this health. The deck's cards have the uids of their places. */
+      const costs = (health: number): number => {
+        const whole = buildExampleState(game, fightOf("a3_birds", VULTURES, [...spare(5), ...KILLER, ...spare(5, 6)], { difficulty: "hard" }));
+        const two = take(edit(whole, (es) => void (es.enc.enemies[1]!.hp = health), game), "endTurn:").state;
+        const felled = ["play:6", "play:7", "play:8", "play:9", "play:10:e2"].reduce((s, key) => take(s, key).state, two);
+        expect(felled.screen.screen === "encounter" && felled.screen.enc.enemies.map((e) => e.uid as number)).toEqual([1, 3]);
+        return two.run.hp - felled.run.hp;
+      };
+      expect([costs(half), costs(half + 1)]).toEqual([0, blow("vulture", 2, 1, HARD)]);
+    },
   },
   "intent-two": {
     says: "no",

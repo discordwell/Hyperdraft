@@ -137,8 +137,6 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   move: { svg: `${FLATCAR}${line("M5 7.5h14M8 4L4.500 7.500 8 11M16 4l3.500 3.500L16 11", 2.2)}`, title: "Move a carriage" },
   // Up into the hand and down onto the train.
   change: { svg: `${FLATCAR}${line("M8 12V2.500M4.500 6L8 2.500L11.500 6M16 2.500V12M12.500 8.500L16 12L19.500 8.500", 2.2)}`, title: "Hand and train change places" },
-  // A luggage label on its string: a carriage that stays coupled for the next fight.
-  label: { svg: `<path d="M8 6.500h13.500v11H8l-4.700-5.500Z" fill="currentColor"/><circle cx="7.800" cy="12" r="1.500" fill="var(--plate)"/>${line("M7.800 12C5 9 3.500 6 2 2.500", 1.6)}`, title: "Stays for the next fight" },
   aim: { svg: `${ring(12, 12, 7, 2)}${line("M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6", 2)}${dot(12, 12, 1.6)}`, title: "Hit first" },
 
   // Alight: a tongue of fire off the deck of a carriage (Heat is the boiler's own flame).
@@ -163,6 +161,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   twice: { svg: line("M3.2 19.5C1.2 15 1.4 8.5 5.8 8.5S10.4 15 8.4 19.5M13.6 13.5C11.6 9 11.8 2.5 16.2 2.5S20.8 9 18.8 13.5", 2.6), title: "Two moves a turn" },
   // Moves before a Highball: a horseshoe, and the signal ball after it.
   quick: { svg: `${line("M3.2 19.5C1.2 15 1.4 8.5 5.8 8.5S10.4 15 8.4 19.5", 2.6)}${line("M15 22V2.5M12.500 22h5")}${dot(20, 6.200, 3.6)}`, title: "Moves before a Highball" },
+  // Moves before it falls: a horseshoe, and a skull after it.
+  parting: { svg: `${line("M3.2 19.5C1.2 15 1.4 8.5 5.8 8.5S10.4 15 8.4 19.5", 2.6)}<g transform="translate(9.6 6.4) scale(.6)">${SKULL}</g>`, title: "Moves before it falls" },
   // Goes mad: a jaw, its teeth out.
   mad: { svg: `${line("M2.5 6c6 2.5 13 2.5 19 0M4 18.5c5-2 11-2 16 0", 2)}${fill("M4 7.5l2.8 6 2.6-5 2.6 6.5 2.6-6.5 2.6 5 2.8-6c-5 1.7-11 1.7-16 0Z")}`, title: "Goes mad" },
   // Fights on: a second heart behind the first.

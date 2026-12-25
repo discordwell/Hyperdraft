@@ -314,15 +314,23 @@ export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick
   const traits = traitsOf(own);
   const goes = turn?.acts.find((a) => a.comesBack !== undefined)?.comesBack ?? turn?.beside;
   const then = own.beside === undefined || goes == null || goes === own.beside.n ? {} : { then: goes };
-  // It moves before the Highball the lever stands at.
-  const first = turn?.acts.some((a) => a.foe === uid && a.first === true) === true;
+  // It moves before the Highball the lever stands at, or before the turn as it is laid out fells it.
+  const first = turn?.acts.some((a) => a.foe === uid && a.during !== undefined) === true;
   const says = up ? [COMING_DOWN] : foeTraitsSay(own, (k) => one(foeTable[k]?.name ?? k));
-  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}), ...(t === "quick" && first ? { lit: true as const } : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
+  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}), ...((t === "quick" || t === "parting") && first ? { lit: true as const } : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
 }
 
-/** A foe's own things where the replay has got to: the places beside it and the light of the moon behind it change as the turn plays (shape.tsx `LtView`). */
-export function foeNow(data: FoeData | null | undefined, view: Pick<LtView, "beside" | "moon"> | null): FoeData | null {
+/**
+ * A foe's own things where the replay has got to: the places beside it and the light of the moon behind it change as the
+ * turn plays (shape.tsx `LtView`). `owes`: it is one that moves before it falls this turn (view.ts `TrainView.parting`); one
+ * that began the turn with half its health or less has nothing of that.
+ */
+export function foeNow(data: FoeData | null | undefined, view: Pick<LtView, "beside" | "moon"> | null, owes = false): FoeData | null {
   if (data == null) return null;
+  if (data.parting !== undefined && !owes) {
+    const { parting: _done, ...rest } = data;
+    return rest;
+  }
   if (data.beside !== undefined && view?.beside != null) return { ...data, beside: { ...data.beside, n: view.beside } };
   return data.moon !== undefined && view?.moon?.light != null ? { ...data, moon: { ...data.moon, now: view.moon.light } } : data;
 }
@@ -592,7 +600,7 @@ export const fellsOf = (turn: TurnAhead | null, foes: readonly { readonly uid: n
 
 /** Who moves before the train goes round, as the lever stands (foe-words/round.ts `quick`), by name in their order. */
 export const firstOf = (turn: TurnAhead | null, foes: readonly { readonly uid: number; readonly kind: string }[]): readonly string[] =>
-  (turn?.acts ?? []).flatMap((a) => (a.first === true ? (foes.find((f) => f.uid === a.foe)?.kind ?? []) : [])).map((kind) => foeTable[kind]?.name ?? kind);
+  (turn?.acts ?? []).flatMap((a) => (a.during === "first" ? (foes.find((f) => f.uid === a.foe)?.kind ?? []) : [])).map((kind) => foeTable[kind]?.name ?? kind);
 
 /**
  * The Town's word as its chips: the crane with the health its model costs it, where it builds one, and the two shells as
@@ -697,7 +705,7 @@ export const NOW = / \((\d+) now\)/;
 export function meantBy(o: LtObs, foe: number): readonly Meant[] | null {
   const e = encounterOf(o.inner)?.enemies.find((x) => (x.uid as unknown as number) === foe);
   if (e === undefined || e.intent === null) return null;
-  const again = o.fight?.end?.acts.filter((a) => a.foe === foe)[1]?.move ?? null;
+  const again = o.fight?.end?.acts.filter((a) => a.foe === foe && a.during !== "pass")[1]?.move ?? null;
   const bet = o.fight?.train.bets.find((b) => b.foe === foe) ?? null;
   return [e.intent, ...(again === null ? [] : [again])].flatMap((i) => meantIn(i, String(e.enemy), townWork(o.fight?.end ?? null, foe), bet));
 }
