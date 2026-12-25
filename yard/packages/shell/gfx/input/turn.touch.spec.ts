@@ -1,8 +1,10 @@
 // One page gives way to the next in the browser itself (src/app/turn.ts; test/turn.test.ts holds its rules on stand-ins):
 // the page that goes is seen going over the one that comes, and the one that comes takes a press meanwhile. A browser that
 // draws a page as a picture lets no press through to it, and both engines did that to the page that comes as well at first
-// (2026-12-23), so a quick player's press would have been lost. The turn is slowed by the page's own sheet, as a game's may.
+// (2026-12-23), so a quick player's press would have been lost. The turn is slowed by the page's own sheet, as a game's may. Why each of these
+// is kept: test/KEEP.md.
 
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { LATEST_MS } from "../../src/app/turn.ts";
 import type { ShellHooks } from "../../src/page.ts";
@@ -12,13 +14,19 @@ import { finger, tap } from "./finger.ts";
 
 type Win = { __yard: ShellHooks };
 
-test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no pages to turn");
-
-test("the page that goes is seen over the one that comes, which takes a press at once", async ({ page, browserName }) => {
+/** The game on its title, at rest. */
+async function title(page: Page): Promise<void> {
   await page.goto("index.html?hooks=1");
   await page.waitForFunction(() => "__yard" in window);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  await page.evaluate(() => (window as unknown as Win).__yard.settled());
   test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
+}
+
+test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no pages to turn");
+
+test("the page that goes is seen over the one that comes, which takes a press at once", async ({ page, browserName }) => {
+  await title(page);
   await page.addStyleTag({ content: ":root { --turn-ms: 4000ms !important; }" });
   const f = await finger(page, browserName);
   const now = () =>
@@ -64,10 +72,7 @@ test("the page that goes is seen over the one that comes, which takes a press at
 // Regression (the end of a fight in one game, filmed 2026-12-23): WebKit counted the fade from before the page that came was
 // drawn, so a page whose first frame took as long as its turn cut to it.
 test("the page that goes fades whole over one that is slow to draw", async ({ page }) => {
-  await page.goto("index.html?hooks=1");
-  await page.waitForFunction(() => "__yard" in window);
-  await page.evaluate(() => (window as unknown as Win).__yard.ready());
-  test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
+  await title(page);
   const left = await page.evaluate(async (first) => {
     const root = document.documentElement;
     const frame = () => new Promise((then) => requestAnimationFrame(then));
@@ -92,10 +97,7 @@ test("the page that goes fades whole over one that is slow to draw", async ({ pa
 // Regression (a game's walk from its title into its first fight, seen 2026-12-23): what a turn moves is held until the page
 // is on the glass, and what had been cancelled meanwhile was started anew, so a page slid once more after its turn.
 test("what a turn moves on the page that comes leaves the page that goes alone, and stays over once its rule has gone", async ({ page }) => {
-  await page.goto("index.html?hooks=1");
-  await page.waitForFunction(() => "__yard" in window);
-  await page.evaluate(() => (window as unknown as Win).__yard.ready());
-  test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
+  await title(page);
   const saw = await page.evaluate(async (first) => {
     const root = document.documentElement;
     const frame = () => new Promise((then) => requestAnimationFrame(then));
@@ -136,18 +138,11 @@ test("a press made while the page turns is a press of the page that comes, and t
       return { updateCallbackDone: part("updateCallbackDone"), ready: part("ready"), finished: part("finished"), skipTransition: () => void t.then((x) => x.skipTransition()) };
     }) as typeof document.startViewTransition;
   });
-  const title = async () => {
-    await page.goto("index.html?hooks=1");
-    await page.waitForFunction(() => "__yard" in window);
-    await page.evaluate(() => (window as unknown as Win).__yard.ready());
-    await page.evaluate(() => (window as unknown as Win).__yard.settled());
-  };
   const kind = () => page.evaluate(() => document.body.getAttribute("data-page-kind"));
   const middle = async (what: string) => ((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))((await page.locator(what).first().boundingBox())!);
   /** What a press on the page that comes changes. */
   const stands = () => page.evaluate(() => [document.body.getAttribute("data-page-kind"), document.querySelectorAll("[data-region=intro]").length, document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen")].join());
-  await title();
-  test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
+  await title(page);
   const f = await finger(page, browserName);
   const goes = await middle(FIRST_PRESS);
   await tap(f, goes);
@@ -156,7 +151,7 @@ test("a press made while the page turns is a press of the page that comes, and t
   const on = page.locator('[data-control="start"], [data-region="intro"] [data-move-on]');
   test.skip((await on.count()) === 0, "the page that comes has no way on that a quick player knows");
   const came = await stands(), start = await middle('[data-control="start"], [data-region="intro"] [data-move-on]');
-  await title();
+  await title(page);
   test.skip(Math.hypot(start.x - goes.x, start.y - goes.y) <= 24, "START comes to stand where the press that turns the page is made");
   // What stands there on the title is put out of sight, or the press would be that control's.
   const bare = () =>
@@ -185,7 +180,7 @@ test("a press made while the page turns is a press of the page that comes, and t
   await expect.poll(kind).not.toBe("title");
   await page.evaluate(() => (window as unknown as Win).__yard.settled());
   expect(await stands(), "the second of two").toBe(came);
-  await title();
+  await title(page);
   await bare();
   await both(start);
   expect(await kind(), "made on the page that goes").toBe("title");
