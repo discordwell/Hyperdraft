@@ -14,7 +14,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Developer } from "../content/developers.ts";
 import { HOMES, krampusTold, sackTold, stopTold } from "../content/stops.ts";
 import type { Box, Lot } from "./board.ts";
-import { boardOf, boxOf, track, windowIn } from "./board.ts";
+import { boardOf, boxOf, track, windowIn, windowOn } from "./board.ts";
 import type { Light, Row, Size } from "./ink.tsx";
 import { Ink, Krampus, Page, Pane, Piece, Sheet, Sleigh, Snow, pullerSize, sleighLong } from "./ink.tsx";
 import { PICTURES, painted } from "./painted.ts";
@@ -137,7 +137,7 @@ function reach(from: readonly string[], ways: readonly (readonly [string, string
 
 const shared = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 /** What is looked at in a stop: a home's window; of what is no home its upper part, where the clock, the lid and the wares are. */
-const tellsOf = (l: Lot, place: Place): Box => { const b = boxOf(l), win = HOMES.includes(place) ? windowIn(l) : null; return win === null ? { ...b, h: b.h * 0.6 } : { x: b.x + win.x * l.s, y: b.y + win.y * l.s, w: win.w * l.s, h: win.h * l.s }; };
+const tellsOf = (l: Lot, place: Place): Box => { const b = boxOf(l); return (HOMES.includes(place) ? windowOn(l) : null) ?? { ...b, h: b.h * 0.6 }; };
 
 export type RoofsProps = { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly size: Size; readonly act: number; readonly night: Night; readonly phone: boolean; readonly moves: boolean; /** Looked at from another page: nothing goes out as it comes. */ readonly still?: boolean; /** What the way into this act has given back of his minutes. */ readonly back?: number | null; readonly children?: ReactNode };
 
