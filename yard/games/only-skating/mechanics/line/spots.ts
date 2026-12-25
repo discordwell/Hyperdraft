@@ -17,6 +17,7 @@ import { settle } from "../feats.ts";
 import { arrives, comesToMuch } from "./arrives.ts";
 import { barCounted, withFirst } from "./bar.ts";
 import { evenShare } from "./data.ts";
+import { numberWord } from "./say.ts";
 import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
 import type { ActMark, ActMarks, CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNet, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
@@ -116,8 +117,12 @@ export function swingsHere(es: EncSim, s: LineState, landing: Landing | null): S
   return at?.row.swings?.(at, landing) ?? null;
 }
 
-/** How whoever is next comes in, where the place has its own way, or null for as the room is cleared. */
-export const spotComes = (es: EncSim, s: LineState): string | null => here(es, s)?.row.comes ?? null;
+/** Whether whoever is next steps in here as soon as only one of them is left. */
+export const spotBeside = (es: EncSim, s: LineState): boolean => isHard(es) && here(es, s)?.row.beside === true;
+/** So many come at once, as a sentence goes on: "the next steps in", "the next two step in". */
+export const stepIn = (n: number): string => (n === 1 ? "the next steps in" : `the next ${numberWord(n)} step in`);
+/** How whoever is next, `n` of them, comes in, where the place has its own way, or null for as the room is cleared. */
+export const spotComes = (es: EncSim, s: LineState, n: number): string | null => (spotBeside(es, s) ? `With only one of them left, or none, ${stepIn(n)} as your turn ends.` : (here(es, s)?.row.comes ?? null));
 /** Whether what he then does goes by his place among them. */
 export const spotByPlace = (es: EncSim, s: LineState): boolean => here(es, s)?.row.byPlace === true;
 

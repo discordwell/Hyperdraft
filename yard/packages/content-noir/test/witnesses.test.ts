@@ -4,11 +4,12 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Action, CaseDef, Game, GameState, PlayableCardDef } from "@yard/core";
-import { cardText, continueRetired, contentHash, createLog, dealsOf, fightOffer, gameForRun, isOffered, legalActions, newRun, observe, relicPool, rewardsOf, seed, step, withNamedTuning } from "@yard/core";
+import type { Action, CaseDef, Game, GameState, LogEntry, PlayableCardDef } from "@yard/core";
+import { cardText, cardUid, continueRetired, contentHash, createLog, dealsOf, endTurnPlan, fightOffer, gameForRun, isOffered, legalActions, newRun, observe, relicPool, rewardsOf, seed, spendAction, spendPayload, step, withNamedTuning } from "@yard/core";
 import { damage } from "../src/dsl.ts";
 import { WITNESSES, content, noir as shipped, witnessOf } from "../src/index.ts";
-import { POST, attackCard, caseOf, caseShape, edit, enc, end, gameWith, play, skill, start, symbolsGoal } from "./verify/helpers.ts";
+import { DOT } from "../src/witnesses/dot.ts";
+import { BITER, POST, act, attackCard, caseOf, caseShape, edit, enc, end, gameWith, play, setHand, skill, start, symbolsGoal } from "./verify/helpers.ts";
 
 const opened = (id: string, n = 1): GameState => newRun(shipped, { seed: seed(n), difficulty: "hard", tuning: `deal-${id}` });
 const gameOf = (s: GameState): Game => gameForRun(shipped, s.run);
@@ -72,12 +73,12 @@ describe("June Lacey", () => {
 /** One ordinary case with a man in it, a step of three boots and one that asks for a single key; and a hard one that asks for him by name and for two boots. */
 const QUIET = caseOf("verify_quiet", { enemies: [POST], steps: [{ key: "legs", goals: [symbolsGoal(3, "boot")] }, { key: "knock", goals: [symbolsGoal(1, "key")] }], beats: [[0, 1]] });
 const HARD: CaseDef = { ...caseOf("verify_hard", { enemies: [POST], steps: [{ key: "him", goals: [{ goal: "defeat", enemy: POST }] }, { key: "legs", goals: [symbolsGoal(2, "boot")] }], beats: [[0, 1]] }), tier: "elite" };
+const FOUR: CaseDef = { ...caseOf("verify_four", { enemies: [BITER, BITER, BITER, BITER], steps: [{ key: "legs", goals: [symbolsGoal(20, "boot")] }], beats: [[0]] }), lastBlows: true };
 const BARE: CaseDef = { ...QUIET, id: "verify_bare" as CaseDef["id"], beats: [] };
 const HIT = attackCard("verify_hit", ["boot"], [damage(200)]);
-const pack = gameWith({ cases: [QUIET, HARD, BARE], cards: [HIT] });
+const pack = gameWith({ cases: [QUIET, HARD, BARE, FOUR], cards: [HIT] });
 const under = (id: string): Game => withNamedTuning({ ...pack, tunings: { ...shipped.tunings!, base: pack.content } }, `deal-${id}`);
 const HITS = Array<string>(12).fill("verify_hit");
-const sizes = (s: GameState) => caseShape(s).flatMap((x) => (x.includes("/") ? [Number(x.split("/")[1])] : []));
 
 describe("Dot Pruitt", () => {
   const game = under("dot");
@@ -121,10 +122,9 @@ describe("Dot Pruitt", () => {
     expect(fell).toBeGreaterThan(50);
   });
 
-  it("a step of two symbols or more asks half as much again, the page says so, and no page offers to close it by fighting", () => {
-    expect([sizes(start(pack, { case: "verify_quiet", deck: HITS })), sizes(start(game, { case: "verify_quiet", deck: HITS }))]).toEqual([[3, 1], [5, 1]]);
+  it("no page offers to close a case by fighting", () => {
     const o = observe(game, start(game, { case: "verify_quiet", deck: HITS })).screen;
-    expect(o.view === "encounter" ? [o.fightThrough, o.beats[0]!.steps[0]!.goals[0]] : null).toMatchObject([null, { count: 5 }]);
+    expect(o.view === "encounter" ? o.fightThrough : undefined).toBeNull();
   });
 
   it("the whole hand may be spent on the steps, and that closes the case", () => {
@@ -134,6 +134,49 @@ describe("Dot Pruitt", () => {
     expect(hand.length).toBe(5);
     expect(() => end(pack, start(pack, { case: "verify_quiet", deck }), hand)).toThrow();
     expect(caseShape(end(game, s, hand))[0]).toBe("done");
+  });
+
+  // A promise of the game: what the page foretells is what happens (2026-12-24, room-turns.md 9). For each card past the limit
+  // the page lights one more of them, and those and nobody else move before a symbol lands, once each, for what the number says.
+  it("past the limit whoever the page lights goes first, and takes what it says", () => {
+    /** The game as it is played: nobody the case opens with swings on turn 1 (content `Tuning.firstInWait`). */
+    const waits: Game = { ...game, content: { ...game.content, tuning: { ...game.content.tuning, firstInWait: true } } };
+    const four = (turn: number): GameState => {
+      let s = start(waits, { case: "verify_four", deck: Array<string>(14).fill("verify_hit"), hp: 60 });
+      for (let i = 1; i < turn; i++) s = end(waits, s);
+      return setHand(s, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    };
+    const second = four(2);
+    const rooms: readonly (readonly [string, GameState, number])[] = [
+      ["on turn 1", four(1), 4],
+      ["on turn 2", second, 4],
+      ["one of them down", play(waits, second, 10, 1), 3],
+      ["one of them stopped", edit(second, (x) => { enc(x).enemies[1]!.intent!.hesitate = true; }), 3],
+      ["one of them just come in", edit(second, (x) => { enc(x).enemies[0]!.justIn = true; }), 3],
+      ["the last blows on Hard", edit(second, (x) => { Object.assign(x.run, { difficulty: "hard" }); for (const st of enc(x).progress.beats[0]!.steps) st.placed = 21; }), 4],
+    ];
+    for (const [room, s, able] of rooms) {
+      const { spendLimit: limit } = observe(waits, s).screen as { readonly spendLimit: number };
+      const hand = enc(s).piles.hand.map((h) => h.uid);
+      for (let n = limit; n <= hand.length; n++) {
+        const laid = hand.slice(0, n), plan = endTurnPlan(waits, s, spendPayload(laid, false))!;
+        const lit = plan.actors.flatMap((x) => (x.first === true ? [x.uid as number] : []));
+        const before: number[] = [], after: number[] = [];
+        let landed = false;
+        const walk = (xs: readonly LogEntry[]): void => xs.forEach((x) => {
+          if ("block" in x && x.block === "enemyAct") (landed ? after : before).push(x.actor!);
+          else if ("block" in x) walk(x.children);
+          else landed ||= x.e === "placed";
+        });
+        const r = act(waits, s, spendAction(laid, false));
+        walk(r.events);
+        const said = `${room}, ${n} laid at a limit of ${limit}`;
+        expect(before, said).toEqual(lit);
+        expect(lit, said).toHaveLength(Math.min(n - limit, able));
+        expect(new Set([...before, ...after]).size, said).toBe(before.length + after.length);
+        if (r.state.screen.screen === "encounter") expect(s.run.hp - r.state.run.hp, said).toBe(plan.lost);
+      }
+    }
   });
 
   it("a step that asks for a man fills the first time he goes down, in a hard case too, and he gets up all the same", () => {

@@ -1,9 +1,10 @@
 // The run between the fights, for a player who asks of it: the map's stops in the glossary (index.ts), and the pages the
 // Rules' ask box finds by the words a player brings (terms.ts `pages`), each number read from the economy.
 
-import { healOnHard } from "../../../packages/wiki/src/heals.ts";
+import { healOnHard, healsBetween } from "../../../packages/wiki/src/heals.ts";
 import type { OwnPage } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
+import { shareWords } from "../content/statuses.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 
 const ECO = game.content.economy;
@@ -19,6 +20,8 @@ export const said = (n: number): string => ["no", "one", "two", "three", "four",
 export const pct = (bps: number): string => `${Math.round(bps / 100)}%`;
 /** A list as a person says it: "a, b and c". */
 export const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+/** What a beaten boss gives back, as every page that says it says it: all she is missing on Regular, and on Hard a share by the act it opens (2026-12-24: half into Act 3). */
+export const BOSS_HEALS = `all the health you are missing (on Hard ${listed(healsBetween(game).map(({ into, share }) => `${shareWords(share.hard / 10000)} of it as Act ${into} starts`))})`;
 /** How high a night at a Rest raises a card: as high as the ore of that act's own seams does (mechanics/course/forge.ts). */
 export const REST_RAISES = `up to ${listed(COURSE_TUNING.seamMetal.map((m, a) => `level ${m} in Act ${a + 1}`))}`;
 /** What every path of an act's map passes, as each page that says it says it. */
@@ -43,7 +46,6 @@ export const STOPS: readonly { readonly id: string; readonly name: string; reado
 
 /** What a stop holds, as the glossary says it. */
 const stop = (id: string): string => STOPS.find((x) => x.id === id)!.line;
-const missing = (bps: number): string => (bps === 10000 ? "all" : `${pct(bps)} of`);
 const SLEEP = Math.floor((ECO.maxHp * ECO.restHeal) / 10000);
 
 /**
@@ -71,13 +73,13 @@ export const RUN_PAGES: readonly OwnPage[] = [
   {
     id: "run.boss",
     title: "Boss",
-    text: `The last fight of each act is with its boss. It pays more gold than any other fight and one of ${said(BOSS_KEEPSAKES)} keepsakes, and offers rare cards only. Then you heal ${missing(ECO.bossHealMissing.regular)} the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard), and the next act starts. Beat the third boss and you win the run.`,
+    text: `The last fight of each act is with its boss. It pays more gold than any other fight and one of ${said(BOSS_KEEPSAKES)} keepsakes, and offers rare cards only. Then you heal ${BOSS_HEALS}, and the next act starts. Beat the third boss and you win the run.`,
     asks: ["bosses", "last fight", "final fight"],
   },
   {
     id: "run.healing",
     title: "Healing",
-    text: `After each fight won you heal up to ${FIGHT_HEALS}. Sleep at a Rest to heal ${SLEEP}. A boss beaten heals ${missing(ECO.bossHealMissing.regular)} the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard). In a fight, lay Crust of Bread; Bread Crock heals you after each one. You never heal past your most.`,
+    text: `After each fight won you heal up to ${FIGHT_HEALS}. Sleep at a Rest to heal ${SLEEP}. A boss beaten heals ${BOSS_HEALS}. In a fight, lay Crust of Bread; Bread Crock heals you after each one. You never heal past your most.`,
     asks: ["heal", "heals", "recover", "health back", "more health", "get health", "how do I heal", "how do I get health back", "do I heal after a fight", "do I heal after a boss", "where can I heal"],
   },
   {

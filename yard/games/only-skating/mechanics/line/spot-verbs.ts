@@ -79,6 +79,8 @@ export type SpotRow = {
   readonly more?: Says;
   /** How whoever is next comes in, a sentence under the pointer on his sign, where it isn't as the room is cleared. */
   readonly comes?: string;
+  /** On Hard whoever is next steps in as soon as only one of them is left, beside him (`payload.ts` `stepsInBeside`). */
+  readonly beside?: true;
   /** What he then does goes by his place among them, so his sign says no hit of his. */
   readonly byPlace?: true;
   /** What the rule leaves alone of whoever stands here and is none of theirs (`theirs`: a debt's Bailiff), in one short sentence on his own sign. A row without it has a rule that holds for him too, or names whom it is about. */

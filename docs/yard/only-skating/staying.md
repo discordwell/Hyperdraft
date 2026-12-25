@@ -32,9 +32,9 @@ Paths below are inside `yard/games/only-skating/`. "Never stays" is the game's q
 
 **Steps.**
 
-1. `mechanics/types.ts`, beside `wonWith`: an optional `firstWin`, a bar. `mechanics/line/state.ts` copies it with the rest. A saved fight has none and goes on as it was.
+1. `mechanics/types.ts`, beside `landedWith`: an optional `firstWin`, a bar. `mechanics/line/state.ts` copies it with the rest. A saved fight has none and goes on as it was.
 2. `mechanics/line/payload.ts`, `lineTurnEnd`, before anything is landed or ridden: if she rides on, nothing is noted yet and `landRefusal(es, s)` is null, note `{ ...s.bar }` where one of her landings would end the fight. That is `endsFight` of `landingUntold` for each foe in `landable`, and for the thing in the row.
-3. `state.ts`, `keepLine`: `s.firstWin ?? s.wonWith ?? s.bar`. The "after turn 1" there stays.
+3. `state.ts`, `keepLine`: `s.firstWin ?? s.landedWith ?? s.bar`. The "after turn 1" there stays.
 4. The sentence in `mechanics/line/parts.ts`, and `players/acts.ts`.
 5. `wiki/hints.ts` tells people to stay. It says then: "A ride takes nothing off the bar with Folded Deck, so the bar you start on is still whole when your line can win."
 6. `pool.md` (its row and its note), `acts.md`, `pairs.md` ("Between two fights").

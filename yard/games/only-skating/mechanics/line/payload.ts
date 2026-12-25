@@ -9,7 +9,7 @@
 // same (2.1; LN652).
 
 import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Json, TurnEnd } from "../../../../packages/core/src/index.ts";
-import { addBlock, capitalize, cloneState, createLog, defeatEnemies, emitMech, encSim, enemyByUid, enemyDef, gainGold } from "../../../../packages/core/src/index.ts";
+import { addBlock, callWave, capitalize, cloneState, createLog, defeatEnemies, emitMech, encSim, enemyByUid, enemyDef, gainGold, waveSlots } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { featsOn, nearer, settle } from "../feats.ts";
 import { blessingWorks, blessingsHeld, debtsOwed, featsInput, lineOf } from "../state.ts";
@@ -30,7 +30,7 @@ import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struck, throwsThem, velvetOf, weigh } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
-import { bringingIn, landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotOutSays, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
+import { bringingIn, landCost, landCosts, spotBehind, spotBeside, spotLands, spotNow, spotOut, spotOutSays, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
 import type { ThingNow } from "./spots.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -311,6 +311,23 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
 /** Whether a landing now leaves her turn going on: the first of a turn, under Double Set. */
 export const landsFree = (es: EncSim, s: LineState): boolean => s.landedOn.length === 0 && holds(es, "double_set");
 
+/** What pays for the landing that wins a fight. */
+function winPays(es: EncSim, s: LineState): void {
+  const t = lineTuning(es.game).parts;
+  for (const [key, coin] of [["hat_on_the_ground", t.hatWin], ["strongbox", t.strongboxPays]] as const) {
+    if (!holds(es, key)) continue;
+    gainGold(es, coin);
+    s.paid -= coin;
+    partDid(es, key, coin);
+  }
+}
+
+/** What the place does as her turn ends, and whether that has won the fight (the tram). */
+function spotWins(es: EncSim, s: LineState): boolean {
+  spotTurnEnds(es, s);
+  return es.enc.outcome === "victory";
+}
+
 /** The coin a landing would have thrown in the Hat on the Ground: nothing unless it wins the fight. */
 export const hatCoin = (es: EncSim, landing: Landing): number => (landing.endsFight && holds(es, "hat_on_the_ground") ? lineTuning(es.game).parts.hatWin : 0);
 
@@ -386,18 +403,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // The spot's trick, if this was it, before what they were holding over her: it may be the end of the fight.
   if (!tips) spotLands(spot, thing === undefined ? { t: "land", foe: foe as number, landing } : { t: "thing", landing });
   // What pays for the landing that wins a fight pays for one that wins it by the place too.
-  if (es.enc.outcome === "victory") {
-    if (holds(es, "hat_on_the_ground")) {
-      gainGold(es, t.parts.hatWin);
-      s.paid -= t.parts.hatWin;
-      partDid(es, "hat_on_the_ground", t.parts.hatWin);
-    }
-    if (holds(es, "strongbox")) {
-      gainGold(es, t.parts.strongboxPays);
-      s.paid -= t.parts.strongboxPays;
-      partDid(es, "strongbox", t.parts.strongboxPays);
-    }
-  }
+  if (es.enc.outcome === "victory") winPays(es, s);
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
   s.landings += 1;
@@ -409,7 +415,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     const kinds = kindsOn(bar).length;
     if (kinds >= 3 && holds(es, "patchwork_deck")) partBlock(es, "patchwork_deck", kinds >= 4 ? t.parts.patchworkFour : t.parts.patchworkDeck);
   }
-  if (es.enc.outcome === "victory") s.wonWith = { ...lies };
+  // What comes later in the same turn may end the fight (the tram): the line she landed won it all the same.
+  s.landedWith = { ...lies };
   const landed = s.cards;
   // Bolts: the trick that stays is worth more each time.
   const bolted = holds(es, "bolts") ? lastTrick(s) : null;
@@ -531,6 +538,18 @@ export function asItEnds<Foe extends EnemyUid | null>(es: EncSim, s: LineState, 
 }
 
 /**
+ * Act 2's rule on Hard (docs/yard/only-skating/hard-round-2.md): with only one of them left as her turn ends, whoever is next
+ * steps in beside him and hits her at once. Not beside one who has only just come in: he is the room she has still to clear.
+ * Whoever stands counts, a debt's Bailiff too.
+ */
+function stepsInBeside(es: EncSim, s: LineState): void {
+  const up = es.enc.enemies.filter((e) => e.hp > 0), next = es.enc.waves.findIndex((w) => w.came === 0);
+  if (es.enc.outcome !== null || next === -1 || up.length !== 1 || up[0]!.justIn === true || !spotBeside(es, s)) return;
+  emitMech(es, LINE, LINE_EV.beside, waveSlots(es, next).length);
+  callWave(es);
+}
+
+/**
  * The turn's end (see the header). A landing deals (`landing.ts` `deal`) after `landed` and each `ultimate`, brings the
  * Receiver when Velvet is hit at 1 (promise 31), pays Dead Hang's held hit if a foe stands, gives Marble Bearings' and
  * Patchwork Deck's Block, then empties the line. Before either, On Guard gives its Block for the Grip she has, then Spare Pads give a turn that ended with no Block theirs. A ride takes the closing-in hit or holds it, sets the ride's god trick
@@ -541,6 +560,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   s.rode = false;
   s.tookOnRide = false;
   s.scratched = false;
+  s.landedWith = null;
   const p = payloadOf(end);
   guardsUp(es, s);
   notesFirstWin(es, s);
@@ -552,8 +572,9 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
     if (es.enc.outcome === null) closeInAnyway(es, s);
   } else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
   else if (es.enc.outcome === null) rideOn(es, s);
+  stepsInBeside(es, s);
   if (es.enc.outcome !== "loss") stamps(es, s, made);
-  if (es.enc.outcome === null) spotTurnEnds(es, s);
+  if (es.enc.outcome === null && spotWins(es, s) && s.landedWith !== null) winPays(es, s);
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
   if (es.enc.outcome === null) takesLeft(es, s);
   if (es.enc.outcome === null) breakAims(es, s);

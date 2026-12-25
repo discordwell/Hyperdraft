@@ -55,7 +55,7 @@ export const hints: Hints = {
     "You land first and think of Block after. Landing ends your turn, so play the Block for what the others will do before you land.",
     "You ride on with no Grip and too little Block. Play a hand trick before you ride, or have enough Block that nothing gets through.",
     "You think the bar stays as it is when you ride. It loses one symbol of each kind, and only the points all stay. Each flip on the bar saves one symbol, so have flips up before you ride with a big bar.",
-    "You clear the room with no Block left. From Act 2 on many of those who come next hit you as they step in. The sign of who is next in shows the hit, so land with that much Block.",
+    "You clear the room with no Block left. From Act 2 on many of those who come next hit you as they step in. The sign of who is next in shows the hit, so land with that much Block. On Hard, where it says “at 1 left”, they come while one still stands.",
     "You play the same card again and again in one line. The second time it counts half, then a quarter, then nothing. Another card counts whole, even one of the same name.",
     "You knock a Bailiff out and think the debt is paid. He is back in the next fight. Land what his god asks for, on anybody, and he is gone for good.",
     "You take a card because it is strong. Take the one that goes with the tricks you already have, because those work together in one landing.",
@@ -119,7 +119,7 @@ export const hints: Hints = {
   pairs: {
     flat_bar: { cards: ["triple_flip", "impossible", "nine_hundred", "long_rail", "double_flip"], line: "You pay 1 for every card, so the dear ones are the ones to have." },
     blood_tape: { cards: ["triple_flip"], line: "You can play it with too little energy, for health." },
-    sponsors_sticker: { cards: ["triple_flip"], line: "It costs 3, and the Sticker gives you more energy every turn." },
+    sponsors_sticker: { cards: ["triple_flip"], line: "It costs 3, and Pay to Play gives you more energy every turn." },
     sawdust: { cards: ["powerslide", "push", "bank_it"], line: "These empty the bar, and Sawdust adds points to the line for each symbol you lose." },
     pro_model: { cards: ["too_easy", "red_mist", "kinetic", "vertigo", "ambidextrous", "hangtime"], line: "These are Styles, and Pro Model has them in play from the start of each fight." },
     double_set: { cards: ["broken_record"], relics: ["bolts"], line: "You can land twice in a turn, and each of these keeps a trick in the line for the second landing." },

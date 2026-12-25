@@ -3,11 +3,12 @@
 // it. The Hall Monitor and the Thousand Eyes have no rule of their own.
 
 import { describe, expect, it } from "vitest";
-import { enemyDef, legalActions } from "../../../../packages/core/src/index.ts";
+import { enemyDef, legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CHAINS } from "../../mechanics/cage/foes/scp_2317.ts";
+import { NOBODY_LOOSE } from "../../mechanics/cage/ops/build.ts";
 import { cagePush } from "../../mechanics/cage/rules.ts";
 import { STORAGE } from "../../mechanics/cage/tuning.ts";
 import { cageCardText, endForecast, payloadName } from "../../mechanics/cage/words.ts";
@@ -40,7 +41,7 @@ describe("the three door cards", () => {
   });
 
   it("the list of what this turn holds says them without a second \"this turn\"", () => {
-    const turn = (k: KindKey) => viewOf(playIn(foeFight([caged("moth")], [k], { bars: 40 }), 0)).turn;
+    const turn = (k: KindKey) => viewOf(playIn(foeFight([caged("moth"), "eyes"], [k], { bars: 40 }), 0)).turn;
     expect(turn("foot_in_the_door")).toEqual(["the door stays open. If the bars hold, everything in the cage waits there for next turn"]);
     expect(turn("traffic_jam")).toEqual(["only the hardest push in the cage counts"]);
     expect(turn("stampede")).toEqual(["a burst frightens everything by its push, and what got out loses its move"]);
@@ -49,13 +50,12 @@ describe("the three door cards", () => {
 
 describe("Foot in the Door", () => {
   it.each(TIERS)("keeps the door open where the bars hold: who is in there waits with every bar up, and next turn one door shuts on all of them (tier %i)", (tier) => {
-    const f = foeFight([caged("moth"), caged("eyes")], [["foot_in_the_door", tier]], { bars: 40 });
+    const f = foeFight([caged("moth"), caged("eyes"), "monitor"], [["foot_in_the_door", tier]], { bars: 40 });
     const g = playIn(f, 0);
     expect(doorOf(g)).toMatchObject({ press: "open", heads: 2, takes: 0, hold: null });
     expect(ends(g)).toBe("End turn: the door stays open");
-    const { after, lost } = asShown(g);
-    // Nobody is loose, and who waits makes no move.
-    expect([lost, cage(after).inCage, cage(after).cells, cage(after).marks]).toEqual([0, f.things, [], []]);
+    const { after } = asShown(g);
+    expect([cage(after).inCage, cage(after).cells, cage(after).marks]).toEqual([f.things.slice(0, 2), [], []]);
     expect(cage(after).bars).toBe(40 + tier * 4 * 2);
     // One turn long.
     expect(doorOf(after)).toMatchObject({ press: "shut", heads: 2 });
@@ -107,9 +107,22 @@ describe("Foot in the Door", () => {
   });
 
   it("is refused in a room one hand long, which has no next turn", () => {
-    const f = foeFight([caged("moth")], ["foot_in_the_door"]);
+    const f = foeFight([caged("moth"), "eyes"], ["foot_in_the_door"]);
     expect(plays(f)).toBe(true);
     expect(plays({ ...f, s: edit(f.s, (_es, c) => void (c.oneHand = { woken: [], trophies: [] }), f.game) })).toBe(false);
+  });
+
+  // Regression (2026-12-24, BRIEF 5.160): the last thing sat in there turn after turn and hurt nobody, while he drew for his dares.
+  it("is refused with nobody loose, and is not while somebody is still to come", () => {
+    const f = foeFight([caged("moth"), caged("eyes")], ["foot_in_the_door"], { bars: 40 });
+    const why = (x: FoeFight): string | null => {
+      const { screen } = observe(x.game, x.s);
+      return screen.view === "encounter" ? screen.hand[0]!.why : null;
+    };
+    expect([plays(f), why(f)]).toEqual([false, NOBODY_LOOSE]);
+    expect(plays({ ...f, s: edit(f.s, (_es, c) => void (c.waiting = [thingId("monitor")]), f.game) })).toBe(true);
+    const more = read(f.s, f.game).enc.waves[0] ?? { came: 0, due: null };
+    expect(plays({ ...f, s: edit(f.s, (es) => void (es.enc.waves = [{ ...more, came: 0 }] as typeof es.enc.waves), f.game) })).toBe(true);
   });
 });
 

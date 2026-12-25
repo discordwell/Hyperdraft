@@ -307,7 +307,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     rows.push(row({ key: `char/augie/${pose}`, kind: "char", contentId: "augie", pose, file: `char.augie.${pose}`, standin: AUGIE_STANDIN[pose], facing: "right", poseScale: AUGIE_STANDIN[pose] === "detective_examine" ? 0.86 : 1, role: null, act: null }));
   }
   // As he is dressed for one fight (cast.ts DRESSED_IN): he stands, strikes and is hurt; the rest his standing body does.
-  for (const dress of Object.values(DRESSED_IN)) for (const pose of DRESSED_POSES) rows.push(row({ key: `char/${dress}/${pose}`, kind: "char", contentId: dress, pose, file: enemyFile(dress, pose), standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const dress of new Set(Object.values(DRESSED_IN))) for (const pose of DRESSED_POSES) rows.push(row({ key: `char/${dress}/${pose}`, kind: "char", contentId: dress, pose, file: enemyFile(dress, pose), standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   const enemies = Object.values(content.enemies).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const def of enemies) {
     const poses = def.role === "boss" ? BOSS_POSES : ENEMY_POSES;

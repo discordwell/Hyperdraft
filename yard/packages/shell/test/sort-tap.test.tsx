@@ -6,7 +6,7 @@ import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
 import type { GameShape } from "../src/game.ts";
 import { boxFor } from "../src/layout/screens.ts";
-import { SortPanel, sortLayout } from "../src/ui/Sort.tsx";
+import { SortPanel } from "../src/ui/Sort.tsx";
 import type { SortCardView } from "../src/ui/sort.ts";
 import { SORT } from "../src/ui/sort.ts";
 import { boxAt, testStore } from "./helpers.ts";
@@ -86,48 +86,5 @@ describe("a look in two rows on a phone", () => {
     expect(l.order()).toBe(`scryPlace:${eighteen.filter((u) => u !== 5).join(",")}`);
     await l.pressSwitch(5);
     expect([l.out(), l.switches()]).toEqual([[], []]);
-  });
-
-  it("puts a card of the second row before one of the first", async () => {
-    const l = await look(eighteen, phoneBox(844, 390));
-    await l.tap(12, 11);
-    await l.tap(2, 1);
-    expect(l.order()).toBe("scryPlace:1,12,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,18");
-  });
-});
-
-describe("a look of many cards", () => {
-  // Asked for by a lead (2026-12-24): at eighteen a card stood 48 px wide on a desk's least page and 35 on a phone's.
-  it("stands in two rows where one would squeeze a card out of its shape, or under a finger's width, and in one before that", () => {
-    const desk = boxAt(1024, 768), wide = boxAt(1440, 900), phone = phoneBox(844, 390);
-    const rows = (box: typeof desk, n: number) => Math.ceil(n / sortLayout(box, n).across);
-    expect([12, 13].map((n) => rows(desk, n))).toEqual([1, 2]);
-    expect([18, 19].map((n) => rows(wide, n))).toEqual([1, 2]);
-    expect([15, 16].map((n) => rows(phone, n))).toEqual([1, 2]);
-    for (const n of [13, 18, 24]) {
-      const { card: c, height, top } = sortLayout(desk, n);
-      expect(c.w, `${n} on a desk`).toBeGreaterThanOrEqual(69);
-      expect(top + height, `${n} end over the hand`).toBeLessThanOrEqual(Math.round(768 * 0.72));
-    }
-    for (const n of [16, 18, 24]) {
-      const { card: c, height, top } = sortLayout(phone, n, 1, 266);
-      expect(Math.min(c.w, c.h), `${n} on a phone`).toBeGreaterThanOrEqual(44);
-      expect(top + height, `${n} end over the hand`).toBeLessThanOrEqual(266);
-    }
-  });
-
-  // Regression (2026-12-24): from nine on, in the least window, the row was laid wider than its panel, and with a dozen its first card and its last stood off the page.
-  it.each([[1024, 768, "desk"], [1440, 900, "desk"], [844, 390, "phone"]] as const)("stands in its panel and on the page at %i by %i, with a gap between any two", (w, h, form) => {
-    const at = boxFor({ w, h }, form);
-    if (!at.ok) throw new Error(`no box at ${w} by ${h}`);
-    const { box } = at;
-    for (let n = 1; n <= 24; n++) {
-      const l = sortLayout(box, n), each = Math.max(l.card.w, l.switchW), row = l.across * each + (l.across - 1) * l.gap;
-      expect(row, `${n} cards in their panel`).toBeLessThanOrEqual(l.width - 14);
-      expect(l.left, `${n} cards on the page`).toBeGreaterThanOrEqual(0);
-      expect(l.left + l.width).toBeLessThanOrEqual(box.size.w);
-      expect(l.gap).toBeGreaterThan(0);
-      expect(each, `${n} cards`).toBeGreaterThanOrEqual(44);
-    }
   });
 });

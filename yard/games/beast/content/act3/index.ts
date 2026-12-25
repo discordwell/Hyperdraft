@@ -180,6 +180,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // strongest test player 4 health, too little for this act. Now the second opens with a leg up while the first steps over twice:
   // 9, then 23, the 14 of it seen from turn one, then 9, then 14.
   { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], hardDoor: true, twoOnTwo: true, people: [RUTH_BEHIND] },
+  // Row 2 (2026-12-24, the small fry): Spare Parts, whether to put them all away before he builds. While one of them flies every
+  // card of bars is worth half.
+  { key: "a3_parts", scene: "a3-parts", kind: "fight", things: ["scrap", "scrap", "scrap"], hitFirst: 1, people: [RUTH_BEHIND] },
   // Row 2: the Radio Room (an Unknown room): a guard at the set, and something in the static, hiding.
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], hardDoor: ["scp_1048", "moth"], people: [RUTH_BEHIND] },
   // Row 2, one hand long (content/one-hand.ts): four asleep by the kennels' bowls.
@@ -189,6 +192,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
 
   // Row 3. Two car-sized moths at the lights, then one more off the pole (`LIGHTER`: three at once before).
   { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["big_moth", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], hardDoor: ["moth", "crawler"], people: [RUTH_BEHIND] },
+  // Some Assembly Required (2026-12-24, the small fry), when to build: Hammer Down wants the bars up before anyone runs in, and
+  // the two over his head take half of them while they fly.
+  { key: "a3_assembly", scene: "a3-assembly", kind: "fight", things: ["gate_guard", "scrap", "scrap"], hitFirst: 1, people: [RUTH_BEHIND] },
   // The tracking dogs: two out, two more down the run (`LIGHTER`: three and two before), one of which growls as it comes in
   // (2026-12-22: both bit at once, with no turn to see it coming). He counts them back in, and there is one too many.
   { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN, hitFirst: 1 }], hardDoor: ["crawler"], people: [RUTH_BEHIND] },

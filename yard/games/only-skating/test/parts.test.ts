@@ -282,6 +282,19 @@ describe("the parts at work", () => {
     expect(barSize(second.won)).toBeGreaterThan(barSize(first.won));
   });
 
+  // Regression (2026-12-25): the fight was won after her landing, by the tram at that turn's end, and an empty bar was kept: one more turn paid a whole bar.
+  it("Long Ride Home: a line she lands is kept too when the place ends the fight after it", () => {
+    let s = endTurn(game, fightOf(game, fight("a1-again"), DECK, { parts: ["long_ride_home"] }), "ride").state;
+    s = plantHand(game, s, ["kickflip", "fifty_fifty"]);
+    for (const k of ["kickflip", "fifty_fifty"]) s = play(game, s, one(s, k)).state;
+    const { bar } = lineIn(game, s);
+    // The landing fells nobody, and the tram all of them.
+    s = edit(game, s, (es) => es.enc.enemies.forEach((e, i) => (e.hp = i === 0 ? 30 : 10)));
+    s = endTurn(game, s, `land:${firstFoe(s)}`).state;
+    expect(s.screen.screen).not.toBe("encounter");
+    expect(s.run.mech!["line"]).toMatchObject({ bar });
+  });
+
   // Regression (2026-12-24): it kept the bar of a win on turn 1 too, which grew from fight to fight and won most of Act 1 on turn 1 for no health.
   it("Long Ride Home: a fight won on its first turn leaves nothing for the next", () => {
     const first = wonOn(at(["long_ride_home"], []), 2);

@@ -12,7 +12,7 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { swallowAgain, useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
-import { Card } from "./card.tsx";
+import { Card, Together } from "./card.tsx";
 import { changes } from "./found.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { VALUE } from "./shape.tsx";
@@ -61,6 +61,7 @@ export function TradePair(props: { readonly give: PairCard; readonly get: PairCa
   return (
     <div data-region="trade-pair" {...changes({ adds: [props.get.card.card], drops: [props.give.uid] }, true)} role="dialog" aria-label="Trade" className="col" onClick={outside} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: 0, zIndex: 3, alignItems: "center", justifyContent: "center", gap: at.gap, padding: at.edge, boxSizing: "border-box", background: `color-mix(in srgb, var(--back) ${phone ? 96 : 84}%, transparent)`, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", color: "var(--paper)" }}>
       <div className="row" style={{ alignItems: "flex-end", flexWrap: "nowrap", gap: phone ? 20 : 36 }}>
+        <Together faces={([[props.give, give], [props.get, get]] as const).map(([c, size]) => ({ face: faceOf(c.card, c.uid, props.o).face, ...laidAs(size, CARD) }))}>
         <Captioned text="You give" h={at.caption} side="give">
           <Large of={props.give} o={props.o} size={give} />
         </Captioned>
@@ -70,6 +71,7 @@ export function TradePair(props: { readonly give: PairCard; readonly get: PairCa
         <Captioned text="You get" h={at.caption} side="get">
           <Large of={props.get} o={props.o} size={get} />
         </Captioned>
+        </Together>
       </div>
       <div className="row" onClickCapture={once} style={{ flexWrap: "nowrap", alignItems: "center", gap: 12 }}>
         <ActionButton pays actionKey={props.actionKey} control={TRADE.take} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...tall }}>

@@ -70,6 +70,16 @@ many authors who write it. The game takes these entries by name:
   BY-SA 3.0. A fight of Act 3 is based on it.
 - "SCP-2662" ("cthulhu f'UCK OFF!") by SoullessSingularity, from the SCP Wiki, page scp-2662, licensed under CC BY-SA
   3.0. Fights of Act 3 are based on it.
+- "SCP-4743" ("A Proud Product of Vandelay Industries") by DrChandra, from the SCP Wiki, page scp-4743, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.
+- "SCP-3168" ("House Chickens") by Voct, from the SCP Wiki, page scp-3168, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.
+- "SCP-3092" ("Gorilla Warfare") by HunkyChunky, from the SCP Wiki, page scp-3092, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.
+- "SCP-6409" ("Sovereign Reign, Memory Lane") by Boogey_Man23 and Nickthebrick1, from the SCP Wiki, page scp-6409, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.
+- "SCP-1779" ("Dime Consumers") by Dexanote, from the SCP Wiki, page scp-1779, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.
+- "SCP-7598" ("Splodey the Penguin") by daveyoufool, from the SCP Wiki, page scp-7598, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.
+- "SCP-3198" ("Miniature Task Force") by ChrisAKAPiefish, from the SCP Wiki, page scp-3198, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.
+- "SCP-3586" ("Gourmet Gull") by IAmTheOoga, from the SCP Wiki, page scp-3586, licensed under CC BY-SA 3.0. A fight of Act 2 is based on it.
+- "SCP-4723" ("Reservoir Cats") by JackalRelated, from the SCP Wiki, page scp-4723, licensed under CC BY-SA 3.0. A fight of Act 2 is based on it.
+- "SCP-1661" ("Gremlins") by Adam Henderson, rewritten by S D Locke, from the SCP Wiki, page scp-1661, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.
 - "Mobile Task Forces" by Anonymous and various authors, from the SCP Wiki, page task-forces, licensed under CC BY-SA
   3.0. The names of the Mobile Task Forces come from it.
 - "MTF Theta-90 Hub Page" by Mr Carbon, from the SCP Wiki, page mtf-theta-90-hub-page, licensed under CC BY-SA 3.0.

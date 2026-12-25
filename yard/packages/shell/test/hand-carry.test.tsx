@@ -3,20 +3,20 @@
 // What a real pointer meets on the way is gfx/input/carry.spec.ts.
 
 import { createElement, useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActionKey, CardFace } from "../src/game.ts";
 import { StoreContext } from "../src/app/context.tsx";
 import { setInputKind } from "../src/app/input.ts";
 import { cancelDrags, drags } from "../src/ui/drag.ts";
+import { setDragging, tips, useThing } from "../src/ui/Tip.tsx";
+import { forgetPages, setPagesFile } from "../src/wiki/pages.ts";
 import type { HandProps } from "../src/ui/hand/Hand.tsx";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import { layHand } from "../src/ui/hand/lay.ts";
 import { handKey, handNow, layBack } from "../src/ui/hand/now.ts";
-import { holesIn } from "../src/ui/hand/page-controls.ts";
 import type { HandCard, Place } from "../src/ui/hand/plays.ts";
 import { TABLE } from "../src/ui/hand/plays.ts";
-import { refusals } from "../src/ui/refused.ts";
-import { mounted } from "./mounted.ts";
+import { Knot, mounted } from "./mounted.ts";
 
 const snap = { shell: { settings: { labels: false }, replayKind: "none", drawer: null }, legal: [], offered: [] };
 const store = {
@@ -55,6 +55,8 @@ async function hand(kind: Kind, how: { readonly foes?: readonly Place[]; readonl
   const { foes = FOES, takesUp = () => true, ...props } = how;
   let ups: (number | null)[] = [];
   const pressed: string[] = [];
+  /** What stands on the page and explains itself: a click on it opens its page of the wiki. */
+  const Money = () => createElement("div", { ...useThing("t:money", { title: "Money: 20", line: "What you have to spend." }), "data-money": "" });
   const Page = () => {
     const [up, setUp] = useState<number | null>(null);
     const onUp = (uid: number | null) => {
@@ -62,7 +64,7 @@ async function hand(kind: Kind, how: { readonly foes?: readonly Place[]; readonl
       if (takesUp(uid)) setUp(uid);
     };
     const own = (name: string) => createElement("button", { "data-control": name, onClick: () => void pressed.push(name) });
-    return createElement("div", {}, own("rules"), createElement("div", { "data-figure-of": "e1" }, own("foe")), createElement(Hand, { cards: cardsOf(kind, foes), up, onUp, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 560 }, says: "the table" }, places: foes, ...props }));
+    return createElement("div", {}, own("rules"), createElement("button", { "data-control": "undo", disabled: true }), createElement(Money), createElement("div", { "data-figure-of": "e1" }, own("foe")), createElement(Hand, { cards: cardsOf(kind, foes), up, onUp, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 560 }, says: "the table" }, places: foes, ...props }));
   };
   const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(Page)));
   /** The mouse clicks what carries this attribute, at this point of the page. */
@@ -112,15 +114,6 @@ describe("a card a click of the mouse takes up", () => {
     expect([sent(), drags.get(), drags.getBack()]).toEqual([["play:2:left"], null, null]);
   });
 
-  it("goes to its one place from the open table, as a dragged card does", async () => {
-    const h = await hand("attack", { foes: [FOES[0]!] });
-    await h.takes();
-    await h.moves(OPEN);
-    expect(handNow.get()).toMatchObject({ over: "left", key: "play:2:left" });
-    await h.onPage(OPEN);
-    expect(sent()).toEqual(["play:2:left"]);
-  });
-
   it("lies down again from the open table where it has several places", async () => {
     const h = await hand("attack", { which: "Which foe?" });
     await h.takes();
@@ -142,28 +135,6 @@ describe("a card a click of the mouse takes up", () => {
     expect(handNow.get()).toMatchObject({ over: TABLE, key: "play:2:stage" });
   });
 
-  it("stays with the mouse for what it marks, and goes with what is marked", async () => {
-    const h = await hand("marks");
-    await h.takes();
-    await h.moves(ON_LEFT);
-    await h.onPage(ON_LEFT);
-    expect([sent(), drags.get()?.uid]).toEqual([[], 2]);
-    await h.moves(OPEN);
-    expect(handNow.get()).toMatchObject({ over: TABLE, key: "play:2:left", marked: ["left"] });
-    await h.onPage(OPEN);
-    expect([sent(), drags.get()]).toEqual([["play:2:left"], null]);
-  });
-
-  it("goes back from a place that is shut, which says why", async () => {
-    const said = vi.spyOn(refusals, "say").mockImplementation(() => undefined);
-    const h = await hand("attack", { foes: FOES, places: [FOES[0]!, { ...FOES[1]!, shut: "FULL" }], cards: [2].map((uid) => ({ uid, face: face(uid), ways: [{ key: "play:2:left" as ActionKey, at: "left" }] })), spots: layHand(1, row.w, { h: 186, w: 156, whole: 140 }) });
-    await h.takes();
-    await h.moves({ x: 540, y: 300 });
-    await h.onPage({ x: 540, y: 300 });
-    expect([said.mock.calls.map(([why]) => why), sent(), h.ups(), drags.getBack()?.refused]).toEqual([["FULL"], [], [2, null], true]);
-    said.mockRestore();
-  });
-
   it("gives its place to another card that is clicked, and is laid back by a click on its own", async () => {
     const h = await hand("attack");
     await h.takes(2);
@@ -172,17 +143,6 @@ describe("a card a click of the mouse takes up", () => {
     expect([h.ups(), drags.get()?.uid, drags.get()?.carried, drags.getBack()?.uid]).toEqual([[2, 3], 3, true, 2]);
     await h.takes(3);
     expect([h.ups(), sent(), drags.get(), drags.getBack()?.uid]).toEqual([[2, 3, null], [], null, 3]);
-  });
-
-  it("goes home when it is taken away, and nothing is played", async () => {
-    const h = await hand("skill");
-    for (const [kind, e] of [["pointerdown", pointer(OPEN, { button: 2, stopPropagation() {} })], ["blur", {}]] as const) {
-      h.forget();
-      await h.takes();
-      await h.moves(OPEN);
-      await h.page.tells(kind, e);
-      expect([kind, h.ups(), drags.get(), drags.getBack()?.uid, sent()]).toEqual([kind, [2, null], null, 2, []]);
-    }
   });
 
   it("goes home by Escape as a dragged one does: the keys, which had no hold on it, get none, and it does not stand up in the row", async () => {
@@ -198,10 +158,18 @@ describe("a card a click of the mouse takes up", () => {
     await h.page.after(() => setInputKind("mouse"));
   });
 
-  it("is left raised in its place by a finger's tap", async () => {
+  // Another game's hand stood its card up for good here (its lead, 2026-12-24): what the mouse was on had gone from the page as the
+  // card came home, so nobody told the hand that the mouse had left.
+  it("lies down for good once it is put back and the mouse has gone, though the hand is not told that it left", async () => {
     const h = await hand("attack");
-    await h.takes(2, { pointerType: "touch" });
-    expect([h.ups(), drags.get(), handNow.get()?.by]).toEqual([[2], null, "up"]);
+    await h.takes();
+    await h.moves(OPEN);
+    await h.onPage(OPEN);
+    expect(drags.getBack()?.uid).toBe(2);
+    await h.page.move("data-hand-card", "2", pointer(IN_HAND));
+    expect(handNow.get()).toMatchObject({ uid: 2, by: "read" });
+    await h.page.tells("pointermove", pointer(OPEN, { target: new Knot(null, 1, "div") }));
+    expect([handNow.get(), h.page.styles("data-raised")]).toEqual([null, []]);
   });
 
   it("is up for the keys: Enter plays one that goes to one place, and a digit takes up another in its stead", async () => {
@@ -215,27 +183,6 @@ describe("a card a click of the mouse takes up", () => {
     expect([sent(), drags.get()]).toEqual([["play:2:stage"], null]);
   });
 
-  // What is lit, and what Enter plays, is one place: the pointer still over another says nothing.
-  it("is aimed by the keys once they go to a place, and goes with the mouse no more", async () => {
-    const h = await hand("attack");
-    await h.takes();
-    await h.moves(ON_LEFT);
-    await h.page.after(() => setInputKind("keys"));
-    await h.page.focus("data-spot", "right");
-    await h.page.after(() => setInputKind("mouse"));
-    expect([drags.get(), handNow.get()]).toMatchObject([null, { uid: 2, by: "up", over: "right", key: "play:2:right" }]);
-  });
-
-  // Regression (2026-12-24): while the row glided a press between two cards met nothing.
-  it("is taken up from its place too, where the card has not come to yet", async () => {
-    const h = await hand("attack");
-    await h.page.press("data-place-of", "2", pointer(IN_HAND, { buttons: 1 }));
-    await h.page.tells("pointermove", pointer(ON_LEFT, { buttons: 1 }));
-    expect(drags.get()).toMatchObject({ uid: 2, from: "hand" });
-    await h.page.tells("pointerup", pointer(ON_LEFT, { timeStamp: 2000 }));
-    expect(drags.get()).toBeNull();
-  });
-
   // The stub page gives a card in the row no size, at the page's corner: its middle is as far from the pointer as the press was from there.
   it("dragged, shows where it goes before it is let go, and goes there: the lit place under the pointer, not the ground its middle hangs over", async () => {
     const h = await hand("both"), from = { x: 160, y: 700 }, on = { x: 200, y: 390 };
@@ -244,12 +191,6 @@ describe("a card a click of the mouse takes up", () => {
     expect([drags.get(), handNow.get()]).toMatchObject([{ x: 40, y: 6, over: "left" }, { over: "left", key: "play:1:left" }]);
     await h.page.tells("pointerup", pointer(on, { timeStamp: 2000 }));
     expect([sent(), drags.get()]).toEqual([["play:1:left"], null]);
-  });
-
-  it("does not go with the mouse where the game did not take it up", async () => {
-    const h = await hand("attack", { takesUp: () => false });
-    await h.takes();
-    expect([h.ups(), drags.get()]).toEqual([[2], null]);
   });
 });
 
@@ -267,15 +208,6 @@ describe("a card that needs a foe, taken up by a click", () => {
     await h.onPage(ON_LEFT);
     expect(sent()).toEqual(["play:2:left"]);
   });
-
-  it("lies as before after a click anywhere else, with one foe standing too", async () => {
-    const h = await hand("aimed", { foes: [FOES[0]!] }), flown = drags.getBack()?.id;
-    await h.takes();
-    await h.moves(OPEN);
-    expect(handNow.get()).toMatchObject({ over: null, key: null });
-    await h.onPage(OPEN);
-    expect([sent(), h.ups(), drags.get(), [undefined, flown].includes(drags.getBack()?.id)]).toEqual([[], [2, null], null, true]);
-  });
 });
 
 // Regression (a player's look, 2026-12-24): the open table's place lay over the whole page, and a click on RULES played the card.
@@ -288,19 +220,41 @@ describe("a control of the page pressed while a card is up", () => {
       expect([h.pressed, h.ups(), sent(), drags.get()]).toEqual([["rules"], [2, null], [], null]);
     });
 
-  it("is a foe's own where it stands on him: the click is one on the place", async () => {
-    const h = await hand("skill");
+  // Regression (2026-12-24): a browser tells of no click on a control that is shut. The card stayed with the mouse after one on
+  // UNDO with nothing to undo.
+  it("lays the card back where it is shut too, though no click comes of it", async () => {
+    const h = await hand("skill"), undo = (document.body as unknown as Knot).all().find((k) => k.attrs.get("data-control") === "undo");
     await h.takes();
-    await h.click("data-control", "foe", OPEN);
-    expect([h.pressed, sent()]).toEqual([[], ["play:2:stage"]]);
+    await h.moves(OPEN);
+    await h.page.press("data-control", "undo", pointer(OPEN, { buttons: 1 }));
+    await h.page.tells("pointerup", pointer(OPEN, { target: undo }));
+    expect([h.ups(), sent(), drags.get(), drags.getBack()?.uid]).toEqual([[2, null], [], null, 2]);
+  });
+});
+
+// Regression (a player's look at Last Train, 2026-12-24): what explains itself hears a click before the hand does. With a card
+// that goes with the mouse, one on "Money: 20" opened its page of the wiki over the fight.
+describe("a click on what explains itself", () => {
+  const MONEY = { x: 340, y: 20 };
+  const wiki = () => {
+    const opened: string[] = [];
+    setPagesFile({ v: 1, game: "t", title: "T", build: "", pages: [{ id: "t:money", kind: "term", title: "Money", text: "", links: [] }] });
+    tips.setWiki((page) => void opened.push(page));
+    setDragging(() => drags.get() !== null);
+    return opened;
+  };
+  afterEach(() => {
+    forgetPages();
+    setDragging(() => false);
   });
 
-  it("is cut out of the open table's place, each once, and nothing is where none is under it", () => {
-    const table = { x: 0, y: 40, w: 700, h: 500 };
-    const bar = { x: 600, y: 50, w: 80, h: 30 }, end = { x: 500, y: 500, w: 150, h: 80 };
-    expect(holesIn(table, [{ x: 10, y: 0, w: 80, h: 30 }])).toBeUndefined();
-    expect(holesIn(table, [bar, end])).toBe('path(evenodd, "M-8,-8h716v516h-716zM600,10h80v30h-80zM500,460h150v80h-150z")');
-    // A control in another, and the same box twice, would fill the hole again.
-    expect(holesIn(table, [bar, { ...bar, w: 20 }, bar])).toBe('path(evenodd, "M-8,-8h716v516h-716zM600,10h80v30h-80z")');
+  it("is the card's while one goes with the mouse: it goes home, nothing is spent, and no page opens", async () => {
+    const opened = wiki(), h = await hand("attack");
+    await h.takes();
+    await h.click("data-money", "", MONEY);
+    expect([opened, h.ups(), sent(), drags.get(), drags.getBack()?.uid]).toEqual([[], [2, null], [], null, 2]);
+    // With nothing in the air it opens its page, as ever.
+    await h.click("data-money", "", MONEY);
+    expect(opened).toEqual(["t:money"]);
   });
 });

@@ -1,6 +1,6 @@
 export type Act = 'blue' | 'sparks' | 'bottom'
 // Each depth's water as a fight paints it, top to foot, and the ground the figures stand on (the packet's table "Each
-// place"; art/packet.test.ts holds the table to what the places paint).
+// place").
 export const water = {
   blue: { high: '#5ea879', mid: '#388568', low: '#215642', ground: '#c4c5b0', fog: '#659273' },
   sparks: { high: '#4e426d', mid: '#43365c', low: '#3e3556', ground: '#54395e', fog: '#48395d' },

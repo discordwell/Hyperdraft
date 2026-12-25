@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Game, RunState, Seed } from "../../../../packages/core/src/index.ts";
-import { cardTextAt, effectiveCase, enemyMaxHp, initialRun, relicText, setPath, topTier } from "../../../../packages/core/src/index.ts";
+import { cardTextAt, enemyMaxHp, initialRun, relicText, setPath, topTier } from "../../../../packages/core/src/index.ts";
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { periodWordsIn, readVoice } from "../../../../packages/lint/src/voice.ts";
@@ -125,12 +125,10 @@ describe("HARD", () => {
     // The verifier's break M52 (T7 r1, 2026-12-15): HARD's words lost that the junk stays, and no test saw it.
     expect(junk.type === "junk" && junk.leaves).toBe("never");
     expect(words.hard).toContain("It does nothing and can't be removed.");
-    // The acts' foes have more health and hit harder on Hard (content/level.ts); no fight's waves or steps differ, and no
-    // fight heals after it on either.
+    // The acts' foes have more health and hit harder on Hard (content/level.ts), and no fight heals after it on either.
     const foes = Object.values(game.content.enemies);
     for (const e of foes) expect(enemyMaxHp(game, hard, e), e.name).toBeGreaterThanOrEqual(enemyMaxHp(game, regular, e));
     expect(foes.some((e) => enemyMaxHp(game, hard, e) > enemyMaxHp(game, regular, e))).toBe(true);
-    for (const c of Object.values(game.content.cases)) expect(effectiveCase(game, hard, c.id, false)).toEqual(effectiveCase(game, regular, c.id, false));
     const e = game.content.economy;
     expect(e.healAfterCase.hard).toBe(e.healAfterCase.regular);
     expect(e.bossHealMissing.hard).toBeLessThan(e.bossHealMissing.regular);

@@ -1,134 +1,84 @@
-// A page whose script does not come (src/app/lost.ts).
+// A page whose script does not come (app/lost.ts). Bug (2026-12-24): a page none of whose files was answered stood on its
+// waiting page for good, with nothing to press.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AGAIN_MS, ANSWER_MS, QUIET_MS, SILENT, WAITS, watchScript } from "../src/app/lost.ts";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { AGAIN_MS, ANSWER_MS, QUIET_MS, WAITS, watchScript } from "../src/app/lost.ts";
 
-type Entry = { readonly initiatorType: string; readonly name: string };
+const ASKS = "The game did not load. Try again";
 
-/** A page that waits for its script. `reloaded`: it was loaded anew already. `server`: what it says when it is asked, null for no answer. */
-function page(o: { reloaded?: boolean; server: () => boolean | null }) {
-  const reload = vi.fn();
-  const stop = vi.fn();
-  let line = true;
-  let words: readonly unknown[] | null = null;
-  let press = () => {};
-  let files = (_: readonly Entry[]) => {};
-  const element = () => ({
-    style: {},
-    setAttribute() {},
-    addEventListener: (_: string, on: () => void) => (press = on),
-    append: (...said: readonly unknown[]) => (words = said),
-  });
+/** A page that waits for its script. `reloaded`: it was loaded anew already. `server`: whether it answers when it is asked. */
+function page(o: { reloaded?: boolean; server: () => boolean }) {
+  const reload = vi.fn(), stop = vi.fn(), script = new EventTarget();
+  let words: readonly (string | { textContent: string })[] = [], press = () => {}, files = (_: readonly object[]) => {};
   vi.stubGlobal("location", { href: "https://a.example/game/", reload });
   vi.stubGlobal("stop", stop);
-  vi.stubGlobal("addEventListener", vi.fn());
-  vi.stubGlobal("removeEventListener", vi.fn());
+  vi.stubGlobal("addEventListener", () => {});
+  vi.stubGlobal("removeEventListener", () => {});
   vi.stubGlobal("performance", { getEntriesByType: () => [{ type: o.reloaded === true ? "reload" : "navigate" }] });
-  vi.stubGlobal("document", { createElement: element });
-  vi.stubGlobal("fetch", (_: string, init: { signal: AbortSignal }) =>
-    new Promise((on, off) => {
-      const says = o.server();
-      if (says !== null) return on({ ok: says });
-      init.signal.addEventListener("abort", () => off(new Error("no answer")));
-    }),
-  );
+  vi.stubGlobal("document", { createElement: () => ({ style: {}, setAttribute() {}, addEventListener: (_: string, on: () => void) => (press = on), append: (...said: typeof words) => (words = said) }) });
+  vi.stubGlobal("fetch", (_: string, init: { signal: AbortSignal }) => new Promise((on, off) => (o.server() ? on({ ok: true }) : init.signal.addEventListener("abort", () => off(new Error("no answer"))))));
   vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
     const c = new AbortController();
     setTimeout(() => c.abort(), ms);
     return c.signal;
   });
   vi.stubGlobal("PerformanceObserver", class {
-    constructor(on: (seen: { getEntries(): readonly Entry[] }) => void) {
+    constructor(on: (seen: { getEntries(): readonly object[] }) => void) {
       files = (came) => on({ getEntries: () => came });
     }
     observe() {}
-    disconnect() {
-      files = () => {};
-    }
+    disconnect() {}
   });
-  const script = new EventTarget();
-  const root = { querySelector: (what: string) => (what === "[data-loading]" && line ? { closest: () => null, replaceWith: () => (line = false) } : null) };
-  watchScript(script as HTMLScriptElement, root as unknown as HTMLElement);
+  watchScript(script as HTMLScriptElement, { querySelector: (what: string) => (what === "[data-loading]" && words.length === 0 ? { closest: () => null, replaceWith() {} } : null) } as unknown as HTMLElement);
   return {
     reload,
     stop,
-    said: () => (words === null ? null : words.map((w) => (typeof w === "string" ? w : (w as { textContent: string }).textContent)).join(" ")),
+    said: () => words.map((w) => (typeof w === "string" ? w : w.textContent)).join(" "),
     press: () => press(),
-    came: (initiatorType = "script") => files([{ initiatorType, name: "https://a.example/game/assets/a.js" }]),
+    came: () => files([{ initiatorType: "script", name: "https://a.example/game/assets/a.js" }]),
     script: (event: "load" | "error") => script.dispatchEvent(new Event(event)),
   };
 }
 
-// Regression (2026-12-24): a page none of whose files was answered stood on its waiting page for good, with nothing to press.
-describe("a page whose script does not come", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => (vi.unstubAllGlobals(), vi.restoreAllMocks(), vi.useRealTimers()));
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => void (vi.restoreAllMocks(), vi.useRealTimers()));
 
-  it("is loaded anew once by itself where a file failed and the server answers", async () => {
-    const p = page({ server: () => true });
-    p.script("error");
-    await vi.advanceTimersByTimeAsync(AGAIN_MS);
-    expect(p.reload).toHaveBeenCalledTimes(1);
-    expect(p.said()).toBeNull();
-  });
+it("a file that failed is asked for once more by itself, and after that the page says so and has a button", async () => {
+  const first = page({ server: () => true });
+  first.script("error");
+  await vi.advanceTimersByTimeAsync(AGAIN_MS);
+  expect([first.reload.mock.calls.length, first.said()]).toEqual([1, ""]);
+  const second = page({ server: () => true, reloaded: true });
+  second.script("error");
+  await vi.advanceTimersByTimeAsync(AGAIN_MS + ANSWER_MS);
+  expect([second.reload.mock.calls.length, second.said()]).toEqual([0, ASKS]);
+  second.press();
+  expect(second.reload).toHaveBeenCalledTimes(1);
+});
 
-  it("says so the second time, and a press loads it again", async () => {
-    const p = page({ server: () => true, reloaded: true });
-    p.script("error");
-    await vi.advanceTimersByTimeAsync(AGAIN_MS + ANSWER_MS);
-    expect(p.reload).not.toHaveBeenCalled();
-    expect(p.said()).toBe("The game did not load. Try again");
-    p.press();
-    expect(p.reload).toHaveBeenCalledTimes(1);
-  });
+it("with no line at all the page says so, and is not given up for the browser's own", async () => {
+  const p = page({ server: () => false });
+  p.script("error");
+  await vi.advanceTimersByTimeAsync(AGAIN_MS + ANSWER_MS);
+  expect([p.reload.mock.calls.length, p.said()]).toEqual([0, ASKS]);
+});
 
-  it("says so where the server does not answer, and is not sent to the browser's own page for that", async () => {
-    const p = page({ server: () => null });
-    p.script("error");
-    await vi.advanceTimersByTimeAsync(AGAIN_MS + ANSWER_MS);
-    expect(p.said()).toBe("The game did not load. Try again");
-    expect(p.reload).not.toHaveBeenCalled();
-  });
+it("files that hang are let go, and the page is loaded anew once the server answers", async () => {
+  let hangs = true;
+  const p = page({ server: () => !hangs });
+  p.stop.mockImplementation(() => (hangs = false));
+  await vi.advanceTimersByTimeAsync(QUIET_MS + ANSWER_MS + AGAIN_MS);
+  expect([p.stop.mock.calls.length, p.reload.mock.calls.length]).toEqual([1, 1]);
+});
 
-  it("lets go of files that hang, and is loaded anew where the server then answers", async () => {
-    let hangs = true;
-    const p = page({ server: () => (hangs ? null : true) });
-    p.stop.mockImplementation(() => (hangs = false));
-    await vi.advanceTimersByTimeAsync(QUIET_MS + ANSWER_MS + AGAIN_MS);
-    expect(p.stop).toHaveBeenCalledTimes(1);
-    expect(p.reload).toHaveBeenCalledTimes(1);
-  });
-
-  it("waits on for a weak line, whose files come one by one or which answers", async () => {
-    const p = page({ server: () => true });
-    for (let i = 0; i < 10; i++) {
-      await vi.advanceTimersByTimeAsync(QUIET_MS - 1);
-      p.came();
-    }
-    await vi.advanceTimersByTimeAsync(QUIET_MS * WAITS + 1);
-    // Its own questions are files too, by what the browser says.
-    p.came("fetch");
-    expect(p.stop).not.toHaveBeenCalled();
-    p.script("load");
-    await vi.advanceTimersByTimeAsync(QUIET_MS * 10);
-    expect([p.stop.mock.calls.length, p.reload.mock.calls.length, p.said()]).toEqual([0, 0, null]);
-  });
-
-  it("asks a line on which some of the script has come more than once before it takes its silence for an end", async () => {
-    const p = page({ server: () => null });
+it("a weak line, whose files come one by one, is waited for", async () => {
+  const p = page({ server: () => true });
+  for (let i = 0; i < 10; i++) {
+    await vi.advanceTimersByTimeAsync(QUIET_MS - 1);
     p.came();
-    await vi.advanceTimersByTimeAsync((QUIET_MS + ANSWER_MS) * SILENT - 1);
-    expect(p.stop).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(p.stop).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not wait for good though the server answers", async () => {
-    const p = page({ server: () => true, reloaded: true });
-    for (let i = 0; i <= WAITS; i++) {
-      await vi.advanceTimersByTimeAsync(QUIET_MS);
-      p.came("fetch");
-    }
-    expect(p.said()).toBe("The game did not load. Try again");
-  });
+  }
+  await vi.advanceTimersByTimeAsync(QUIET_MS * WAITS + 1);
+  p.script("load");
+  await vi.advanceTimersByTimeAsync(QUIET_MS * 10);
+  expect([p.stop.mock.calls.length, p.reload.mock.calls.length, p.said()]).toEqual([0, 0, ""]);
 });

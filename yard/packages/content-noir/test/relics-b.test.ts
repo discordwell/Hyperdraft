@@ -114,7 +114,8 @@ describe("text: every relic prints the bible's text", () => {
     violin_case: "Gain 1 more energy each turn. Your spend limit is 1 lower.",
     blank_check: "Your spend limit is 1 higher. At the start of each case, apply 1 Grit to all enemies.",
     lamp_pin: "Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens.",
-    float: "You heal no HP when you close a case. At the start of each case, Fill 2.",
+    // With no run it says what it is on Hard too, where a Rest heals more for anybody without it (2026-12-25).
+    float: "You heal no HP when you close a case. On Hard a Rest heals 30% of your HP, not 45%. At the start of each case, Fill 2.",
     // The doubled pool (2026-12-19), as the renderer prints it (T4).
     gossip_column: "Whenever you spend 2 or more cards and none fits, apply 2 Shaken to all enemies.",
     gold_tooth: "Whenever an enemy is defeated or flees on your turn, Fill 1.",

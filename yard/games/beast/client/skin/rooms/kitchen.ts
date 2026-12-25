@@ -10,7 +10,7 @@ const { deep, light, signal } = ROOM_INKS.kitchen;
 
 /** The pot: the middle of its foot, half its width, how tall; the range it stands on. */
 const POT = { x: 884, foot: 488, half: 172, tall: 204 } as const, RANGE = { x0: 540, x1: 1270, top: 506 } as const;
-const RIM = POT.foot - POT.tall, LID = { w: POT.half * 2 + 30, h: 116 } as const;
+const RIM = POT.foot - POT.tall, BOARD = { w: POT.half * 2 + 30, h: 116 } as const;
 
 function tiles(b: Brush, pen: Pen, random: () => number): void {
   b.rect(-1920, 0, 3840, 1080, b.shade(0, FLOOR, "#c4848c", "#d8979a", "#8a5660"));
@@ -80,12 +80,12 @@ function pot(b: Brush, pen: Pen): void {
   for (const [at, y, l] of [[-126, 20, 110], [30, 16, 74], [118, 14, 40], [-68, 18, 48]] as const) b.stroke("#f0ffa8", 6, [x + at, RIM + y], [x + at - 1, RIM + y + l]);
   b.oval(x - 130, RANGE.top + 2, 54, 7, "#1c2c14"); b.oval(x - 130, RANGE.top, 48, 6, "#b4d848");
 }
-/** The lid, by the middle of its rim at 0,0; a ladle is caught under it. */
-function lid(b: Brush): void {
-  const h = POT.half - 4;
-  b.form("#1c0c14", `M${-h - 7} 8C${-h * 0.9} -52 ${-h * 0.4} -70 0 -70C${h * 0.4} -70 ${h * 0.9} -52 ${h + 7} 8Z`, 0, 0, 1);
-  b.form(b.across(-h, h, "#8a4a30", "#ffc090", "#c87850", "#5a2c22"), `M${-h} 2C${-h * 0.86} -48 ${-h * 0.4} -63 0 -63C${h * 0.4} -63 ${h * 0.86} -48 ${h} 2Z`, 0, 0, 1);
-  b.round(-26, -94, 52, 34, 14, "#1c0c14"); b.round(-20, -89, 40, 23, 10, "#4a3038"); b.stroke("#ffe8d0", 6, [-h * 0.66, -30], [-h * 0.34, -48]);
+/** What keeps it in, by the middle of the pot's rim at 0,0: a board, and on the board two bricks. */
+function board(b: Brush): void {
+  const ink = "#1c0c14", half = POT.half + 8;
+  b.round(-half - 6, -18, half * 2 + 12, 28, 6, ink); b.round(-half, -12, half * 2, 16, 3, b.across(-half, half, "#b87c48", "#eabc80", "#c08850", "#6e4426"));
+  for (const [x, y, w] of [[-160, -7, 96], [-30, -3, 130], [96, -8, 60]] as const) b.rect(x, y, w, 2.5, "#6e442690");
+  for (const [x, y] of [[-48, -51], [-26, -85]] as const) { b.round(x - 5, y - 5, 130, 40, 5, ink); b.round(x, y, 120, 30, 3, b.across(x, x + 120, "#a84c38", "#dc7c5c", "#8c3c30")); b.rect(x + 8, y + 3, 74, 4, "#ffd8c070"); }
 }
 
 function wall(pen: Pen): void {
@@ -120,8 +120,8 @@ export const kitchen: Room = {
   }`,
   moves: [
     ...[[-78, 0.34], [70, 0]].map(([dx, late]): Part => ({ w: 200, h: 200, at: [POT.x + dx!, RIM - 50], color: "#f4ffd8", does: steam({ up: 180, sways: 26, every: 5.4, late: late!, seen: 0.17, grows: 1.3 }) })),
-    // It lifts its lid at one side, and lets it down, and lifts it at the other.
-    { w: LID.w, h: LID.h, at: [POT.x, RIM - 30], hold: [LID.w / 2, LID.h - 14], does: twitch({ turn: 0.055, down: -13, every: 2.8, times: 3, about: true }), paint: (pen) => placed(pen, LID.w / 2, LID.h - 14, -0.03, 1, () => lid(brush(pen, ROOM_INKS.kitchen))) },
+    // It lifts the board at one side, and lets it down, and lifts it at the other.
+    { w: BOARD.w, h: BOARD.h, at: [POT.x, RIM - 30], hold: [BOARD.w / 2, BOARD.h - 14], does: twitch({ turn: 0.055, down: -13, every: 2.8, times: 3, about: true }), paint: (pen) => placed(pen, BOARD.w / 2, BOARD.h - 14, -0.03, 1, () => board(brush(pen, ROOM_INKS.kitchen))) },
     ...[[-104, 17, 2.3, 0.2], [14, 22, 3.1, 0], [98, 15, 2.7, 0.6]].map(([dx, r, every, late]): Part => ({
       w: 60, h: 60, at: [POT.x + dx!, RIM + 12], hold: [30, 56], does: bubble({ every: every!, late: late! }),
       paint(pen) { disc(pen, 30, 56 - r!, r! + 4, "#1c2c14"); disc(pen, 30, 56 - r!, r!, "#b4d848"); disc(pen, 30 - r! * 0.35, 56 - r! * 1.4, r! * 0.24, "#f0ffa8"); },

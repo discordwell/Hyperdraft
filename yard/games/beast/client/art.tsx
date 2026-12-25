@@ -28,31 +28,36 @@ import type { FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { GIVES_WAY } from "./unlocks.ts";
 import { chalk, inked } from "./ink.ts";
-import type { Drawn as DrawnOver, Him, Others } from "./lines.ts";
 import { box, ellipse, fine, flat, n, poly, stroke, svg } from "./lines.ts";
 import { PALETTE } from "./skin.tsx";
 import { CAGE_BODY } from "./shares.ts";
 import { roomNamed } from "./skin/brush.ts";
 import * as steel from "./skin/cage.ts";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
-import { DIRECTOR, PORTER, ROOM_DOOR_ART, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
+import { DIRECTOR, PIZZA_BOX, PORTER, ROOM_DOOR_ART, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import type { View } from "./framing.ts";
 import { PAGE_KEPT, carriedOn, layIn } from "./framing.ts";
 import type { Wholes } from "./whole.ts";
 import { DAY_ONE, wholeOf, wholesIn, withPainting } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
-import { heldByTheBook, onEveryScreenLoose } from "./skin/leaving.ts";
 import type { Round } from "./skin/cast-drawn.ts";
 import { CAST_DRAWN } from "./skin/cast-drawn.ts";
 import { CAST_AIR, CAST_FEET, CAST_REACH, CAST_RIGHT, FIRST_REACH } from "./skin/reach.ts";
 import { outlined } from "./skin/outline.ts";
 import { Theatre } from "./skin/site.tsx";
 import hisFace from "./skin/face.jpg?inline";
-import titleHall from "./skin/title-hall.jpg?url";
-import { titleSoft } from "./skin/title-soft.ts";
+import titleBagSmall from "./skin/title/bag-small.webp?url";
+import titleBag from "./skin/title/bag.webp?url";
+import titleBeastSmall from "./skin/title/beast-small.webp?url";
+import titleBeast from "./skin/title/beast.webp?url";
+import titleCageSmall from "./skin/title/cage-small.webp?url";
+import titleCage from "./skin/title/cage.webp?url";
 import titleGoing from "./skin/title/going.jpg?url";
+import titleHall from "./skin/title/hall.webp?url";
 import titleHard from "./skin/title/hard.jpg?url";
+import titleHostSmall from "./skin/title/host-small.webp?url";
+import titleHost from "./skin/title/host.webp?url";
 import titleRegular from "./skin/title/regular.jpg?url";
 import titleTutorial from "./skin/title/tutorial.jpg?url";
 import { BOSSES_LATER } from "./acts.ts";
@@ -69,10 +74,11 @@ import { story } from "../bible/story.ts";
  * Every picture of the kept style, by its name in the art run (`char.beast_moth.idle`), each the URL of its file as the
  * build serves it. Read from the folder, so the packet's batch is drawn as soon as its finals are kept; a name kept both
  * as a PNG and a WebP draws the WebP. The pictures no page shows are left out, so nobody fetches them (2026-12-22): the
- * cards' paintings, whose cards the game draws itself (skin/stills.ts, and skin/plain/cards.ts for the wiki), and the
- * painted figures, whose places the 3D cast has (2026-12-24: "a drawing that was replaced leaves the build").
+ * cards' paintings, whose cards the game draws itself (skin/stills.ts, and skin/plain/cards.ts for the wiki), the painted
+ * figures, whose places the 3D cast has, and the opening's first paintings, whose places the whole ones have (whole.ts;
+ * 2026-12-24: "a drawing that was replaced leaves the build").
  */
-const FILES: Readonly<Record<string, string>> = import.meta.glob(["../../../../art-runs/yard-beast/final/gloss/*.{png,webp}", "!../../../../art-runs/yard-beast/final/gloss/{card,char}.*"], { eager: true, query: "?url", import: "default" });
+const FILES: Readonly<Record<string, string>> = import.meta.glob(["../../../../art-runs/yard-beast/final/gloss/*.{png,webp}", "!../../../../art-runs/yard-beast/final/gloss/{card,char,panel}.*"], { eager: true, query: "?url", import: "default" });
 
 const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(FILES)
@@ -101,39 +107,7 @@ const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast
     }
   | undefined;
 
-/**
- * The painted figures a story picture drawn in code stands in its room (a scene's stand-in, the lost ending), each named
- * by its file: the shell writes them into the drawing as the page shows it (packages/shell/src/art/held.ts). Held in the
- * script, they and the plates below were 858 KB of the first page (2026-12-22).
- */
-export const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(
-  // Only those a page the game shows still draws: test/look.test.tsx reads every page and says when this line holds another.
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.player.camattack.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
-    ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
-  ),
-);
 export const PLATE = { w: 1672, h: 941 } as const;
-
-/**
- * The two pages of the story with no painting of their own yet (whole.ts): each drawn over a painting the style kept, by
- * the key the story shows it under, and laid in its frame so that what it names stays in it (framing.ts `PAGE_KEPT`).
- */
-const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on: DrawnOver } | undefined>> = {
-  "scene/a2-close-book": { painting: "panel.act1_close", on: heldByTheBook },
-  "scene/a3-end-loose": { painting: "bg.yard.gate", on: onEveryScreenLoose },
-};
-
-/** Him as he is painted, for those pictures: `tall` is his body's, his feet's middle at (`x`, `foot`). */
-const himIn: Him = (pose, x, foot, tall, left = false) => {
-  const hero = MANIFEST?.characters?.[HERO_ART]?.height ?? 0;
-  return `<g data-who="player">${(hero > 0 ? painted(HERO_ART, pose, x, foot, tall / hero, left) : null) ?? ""}</g>`;
-};
-
-/** Everybody else painted, `tall` in the drawing's measure, and a painting of the story's by its name. */
-const othersIn: Others = {
-  as: (who, pose, x, foot, tall, left = false) => painted(who, pose, x, foot, tall / (MANIFEST?.characters?.[who]?.height ?? 1), left) ?? "",
-  painting: (name) => FINALS[name] ?? "",
-};
 
 /** His cell on day one as markup in the plates' measure (`PLATE`), for the ending's last picture (back_in.tsx); null until its painting is kept. */
 export const dayOneCell = (wholes: Wholes = WHOLES): string | null => wholeOf(DAY_ONE, wholes, PLATE);
@@ -195,7 +169,7 @@ export function figureScale(key: string): number {
   return fallenRoleOf(key) !== null ? FALLEN_HEIGHT : (HEIGHTS[id ?? key] ?? 0.7);
 }
 
-/** How far off the floor a thing that hops is in the air, in its own heights (skin/reach.ts `CAST_AIR`); 0 for one that does not. */
+/** How far off the floor a thing that hops is in the air, in its own heights (skin/reach.ts `CAST_AIR`); 0 for one that does not, and under 0 for one whose gear stands higher than his head. */
 export const figureAir = (key: string): number => CAST_AIR[key] ?? 0;
 
 /** How far right of its place in the row it is drawn at the most (skin/reach.ts `CAST_RIGHT`); as far as it reaches, where nobody has measured it. */
@@ -275,6 +249,14 @@ function doorway(open: boolean): Drawing {
   return { box: "-14 0 128 120", body: frame + leaf };
 }
 
+/** FREE PIZZA!'s box on the floor, its lid up behind it. */
+function pizzaBox(): Drawing {
+  const lid = inked("M10 0H90L96 44H4Z", PALETTE.cream) + flat(box(24, 12, 52, 12), PALETTE.greaseRed) + flat(box(34, 29, 32, 5), PALETTE.ink);
+  const tray = inked("M4 44H96L104 70H-4Z", PALETTE.creamLight) + inked(box(-4, 70, 108, 8), PALETTE.cream);
+  const pizza = inked(ellipse(50, 57, 33, 10), PALETTE.cream, 2) + flat(ellipse(50, 56, 27, 7), PALETTE.lemon) + [[36, 55], [52, 53], [63, 58], [46, 60]].map(([x, y]) => flat(ellipse(x!, y!, 4, 1.8), PALETTE.greaseRed)).join("");
+  return { box: "-8 -2 116 82", body: lid + tray + pizza };
+}
+
 /** The door of SCP-3125's room: shut, one steel leaf; open, all light. */
 function roomDoor(open: boolean): Drawing {
   const housing = inked("M4 0H96V120H4Z", PALETTE.steelDark) + flat(ellipse(50, 7, 9, 2.6), open ? PALETTE.paper : PALETTE.door);
@@ -288,8 +270,11 @@ function hopped(d: Drawing): Drawing {
   return { box: d.box, body: `<g opacity="0.45">${flat(ellipse(x + w / 2, y + h * 0.95, w * 0.3, h * 0.04), PALETTE.ink)}</g><g transform="translate(${n(x + w * 0.14)} ${n(y)}) scale(0.72)">${d.body}</g>` };
 }
 
-/** SCP-3125's five arms, clockwise from the top, no two alike: how long each is, how far it bends over at its end, and how far off its fifth it starts. */
-const ARMS: readonly (readonly [long: number, bend: number, off: number])[] = [[1, 1, -0.14], [0.97, 1.15, 0.1], [0.86, 0.8, -0.06], [0.93, 1.2, 0.12], [0.9, 0.95, -0.1]];
+/**
+ * SCP-3125's five arms, clockwise from the top, no two alike: how long each is, how far it bends over at its end, and how
+ * far off its fifth it starts. They bend to either side (2026-12-24: all to one, they made a hooked wheel on the dark pages).
+ */
+const ARMS: readonly (readonly [long: number, bend: number, off: number])[] = [[1, 0.7, -0.14], [0.97, -0.75, 0.16], [0.86, 0.6, -0.1], [0.93, -0.8, 0.02], [0.9, 0.35, -0.12]];
 
 /** One arm as an outline, thick at its middle and thin at its end; `grown` as `smudge` has it. */
 function arm(k: number, grown: number): string {
@@ -375,6 +360,21 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a3_extra_dog: 0.74,
   beast_a3_extra_dog_up: 0.74,
   beast_a3_pole: 1.0,
+  // The small fry (2026-12-24): on all fours and half a man high, both of them, and a man as tall as the others.
+  // A squad as high as a hand, a ball knee-high and its pins a little higher; and two that hang in the air, the floor under them reckoned in.
+  // Half as large again as a hand (2026-12-24): at 0.34 of him, grey on black, a player took it for a toy left on the floor.
+  beast_scout: 0.5,
+  beast_king: 0.36,
+  beast_pin: 0.42,
+  beast_balloons: 0.88,
+  beast_a3_scrap: 1.05,
+  beast_gorilla: 0.46,
+  beast_penguin: 0.5,
+  beast_a2_suit: 0.92,
+  // Half a man high to the top of the tallest of the three, as high as a man's knee, and the same bird the page has at 29 cm (houses.ts, lizard.ts, gull.ts).
+  beast_hut: 0.56,
+  beast_lizard: 0.34,
+  beast_a2_gull: 0.48,
   // The figure pass (2026-12-21): the bosses, the famous SCPs and SCP-3125's things, which stood at one size (0.7) before.
   beast_grey: 1.0,
   beast_scp_173: 0.98,
@@ -420,6 +420,7 @@ function drawingFor(key: string): Drawing {
   if (role !== null) return fallen(role);
   if (key.startsWith(ROOM_DOOR_ART)) return roomDoor(key === ROOM_DOOR_ART);
   if (key.startsWith(SIDE_DOOR)) return doorway(key !== SIDE_DOOR);
+  if (key === PIZZA_BOX) return pizzaBox();
   if (key.endsWith("_up") && figureAir(key.slice(0, -3)) > 0) return hopped(drawingOf(key.slice(0, -3)));
   return outlined(baseOf(key));
 }
@@ -480,25 +481,6 @@ function hall(place: string): Drawn {
  */
 const face: Drawn = (size) => svg(size, `<image href="${hisFace}" width="100" height="100"/>`, "0 0 100 100", "xMidYMid slice");
 
-/**
- * A painted figure stood in a story picture drawn in code: its picture named by its file, its feet at (`x`, `foot`), at `s`
- * drawing units a unit of the style's stage (the manifest's heights), turned toward screen-left when `left`. Null where
- * the figure is not painted: the drawing in code stands for it.
- */
-function painted(id: string, pose: string, x: number, foot: number, s: number, left = false): string | null {
-  const href = PAINTED[`char.${id}.${pose}`];
-  const c = MANIFEST?.characters?.[id];
-  const perUnit = MANIFEST?.stage?.spritePxPerUnit;
-  if (href === undefined || c?.canvas === undefined || c.anchor === undefined || perUnit === undefined) return null;
-  const k = s / perUnit;
-  const [cw, ch] = c.canvas;
-  const base = (c as { readonly baseline?: number }).baseline ?? ch;
-  const facesRight = (c as { readonly facing?: string }).facing !== "left";
-  const flip = left === facesRight;
-  const img = `<image href="${href}" x="${n(-c.anchor * k)}" y="${n(-base * k)}" width="${n(cw * k)}" height="${n(ch * k)}" preserveAspectRatio="none"/>`;
-  return `<g data-who-painted="${id}" transform="translate(${n(x)} ${n(foot)})${flip ? " scale(-1 1)" : ""}">${img}</g>`;
-}
-
 type Scene = (typeof story.scenes)[number];
 
 /** What a picture's key ends in once its scene's fight is over. */
@@ -544,10 +526,10 @@ export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged
 const lensShare = (grown: number): number => 0.13 + 0.2 * grown;
 
 /**
- * Where it begins across a picture whose upper left corner has his raised hand with the camera, which it lay over. By the
- * picture, never by its scene: the next one of Act 2's close has Ruth's head there (2026-12-23).
+ * Where it begins across a picture that has somebody in its upper left corner on a phone, by the picture, never by its
+ * scene: at the end of Act 2 it is on the wall between him and the cage, and between Ruth and O-5.
  */
-const LENS_LEFT: Readonly<Record<string, number | undefined>> = { "scene/a2-close": 0.205, "scene/a2-close-1471": 0.205, "scene/a2-close-3199": 0.205 };
+const LENS_LEFT: Readonly<Record<string, number | undefined>> = { "scene/a2-close": 0.57, "scene/a2-close-1471": 0.57, "scene/a2-close-3199": 0.57, "scene/a2-close-book": 0.36 };
 
 /** SCP-3125 on his lens in a story picture's upper left corner, larger every day; nothing on a day it is not there. */
 function onHisLens(scene: Scene | undefined, view: View, left = 0.03): string {
@@ -590,17 +572,15 @@ const framed = (key: string, page: string, onIt: (drawn: string) => string = (dr
   return svg(size, carriedOn(page, PLATE, view, size) + onIt(onHisLens(sceneOf(key), view, LENS_LEFT[key])), `${fine(view.x)} ${fine(view.y)} ${fine(view.w)} ${fine(view.h)}`, "none");
 };
 
-/** A page of the story: painted whole (whole.ts), drawn over a painting (`REDRAWN`), or its dark ground alone where the style's pictures are not there. */
+/** A page of the story: painted whole (whole.ts), or its dark ground alone where the style's pictures are not there. */
 function panel(key: string, wholes: Wholes): Drawn {
   const page = wholeOf(key, wholes, PLATE);
   if (page !== null) return framed(key, page, withPainting);
-  const on = REDRAWN[key], under = on === undefined ? undefined : FINALS[on.painting];
-  if (under !== undefined) return framed(key, on!.on(under, PLATE, himIn, othersIn));
   return (size) => svg(size, flat(box(0, 0, size.w, size.h), PALETTE.wallDark), `0 0 ${n(size.w)} ${n(size.h)}`, "none");
 }
 
 /** Where the shut cell of the lesson's last picture stands in a frame of it, in the painting's own measure first (`PLATE`). */
-const TOGETHER_CELL = { x: 844.6, y: 381.1, w: 685.1, h: 527 } as const;
+const TOGETHER_CELL = { x: 805, y: 348, w: 685, h: 520 } as const;
 export const togetherCell = (size: Size): Rect => {
   const view = viewOf(ART.together, size), k = size.w / view.w, at = TOGETHER_CELL;
   return { x: (at.x - view.x) * k, y: (at.y - view.y) * k, w: at.w * k, h: at.h * k };
@@ -875,7 +855,7 @@ const camera: Drawn = (size) => {
   return svg(size, `<g transform="translate(120 0) scale(-1 1)">${stands + hood + body + lens}</g>`, "0 0 120 88", "xMidYMax meet");
 };
 
-/** The Cardboard Box's front, its two side flaps folded out, drawn over the cards that stand in it (fight.tsx `CardBox`). */
+/** The front of Wait For It's box, its two side flaps folded out, drawn over the cards that stand in it (fight.tsx `CardBox`). */
 const cardBox: Drawn = (size) => {
   const flaps = inked("M8 12L0 2L13 2L20 12Z", PALETTE.creamLight, 2.4) + inked("M52 12L60 2L47 2L40 12Z", PALETTE.creamLight, 2.4);
   return svg(size, flaps + inked(box(8, 12, 44, 26), PALETTE.cream, 2.4) + flat(box(27, 13.2, 6, 5), PALETTE.creamLight), "-1 0 62 40", "xMidYMax meet");
@@ -927,7 +907,9 @@ function actPlateOf(caseId: string): string | null {
 
 /** The flat plate a fight stands before where the 3D cannot be: its room's, or its act's hall for a room that has none (the Old Wing, the later acts' rooms). */
 const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] !== undefined || roomNamed(key) === null ? key : (actPlateOf(Object.keys(ROOMS).find((c) => roomOf(c) === key) ?? "") ?? ART.hall));
-const drawnBackdrop = (key: string): Drawn => (key === ART.title ? titleSoft : key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-")));
+/** The title's hall by its lamps alone, where a page has neither the picture nor its small copy. */
+const titleDusk: Drawn = ({ w, h }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}"><radialGradient id="g" cx="52%" cy="50%" r="60%"><stop offset="0" stop-color="#23456e"/><stop offset="1" stop-color="#050b16"/></radialGradient><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
+const drawnBackdrop = (key: string): Drawn => (key === ART.title ? titleDusk : key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-")));
 
 /** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */
 export const pictureGround = (card: string): Drawn => ({ w, h }) => {
@@ -935,15 +917,26 @@ export const pictureGround = (card: string): Drawn => ({ w, h }) => {
   return svg({ w, h }, flat(box(0, 0, w, h), scare ? PALETTE.lemon : PALETTE.pool) + (scare ? flat(ellipse(0.8 * w, 0.5 * h, 0.4 * h, 0.4 * h), PALETTE.creamLight) : flat(box(0, 0.76 * h, w, 0.24 * h), PALETTE.tile)));
 };
 
-/** The title's own pictures: its hall with him in it, and the stills of its ways to begin. */
-const TITLES: Readonly<Record<string, string | undefined>> = { [ART.title]: titleHall, [ART.titleGoing]: titleGoing, [ART.titleRegular]: titleRegular, [ART.titleHard]: titleHard, [ART.titleTutorial]: titleTutorial };
+/** Whoever stands on the title, cut out on its hall (title-line.tsx): where one is not here yet the hall is seen. */
+const TITLE_CUT: Readonly<Record<string, string | undefined>> = {
+  [ART.titleHost]: titleHost,
+  [ART.titleBeast]: titleBeast,
+  [ART.titleBag]: titleBag,
+  [ART.titleCage]: titleCage,
+  [ART.titleHostSmall]: titleHostSmall,
+  [ART.titleBeastSmall]: titleBeastSmall,
+  [ART.titleBagSmall]: titleBagSmall,
+  [ART.titleCageSmall]: titleCageSmall,
+};
+/** The title's own pictures: its hall, who stands in it, and the stills of its ways to begin. */
+const TITLES: Readonly<Record<string, string | undefined>> = { ...TITLE_CUT, [ART.title]: titleHall, [ART.titleGoing]: titleGoing, [ART.titleRegular]: titleRegular, [ART.titleHard]: titleHard, [ART.titleTutorial]: titleTutorial };
 
 /** The ground of each still, until it is here. */
 const TITLE_GROUND: Readonly<Record<string, string | undefined>> = { [ART.titleGoing]: PALETTE.nightLight, [ART.titleHard]: PALETTE.lemon, [ART.titleTutorial]: PALETTE.sage };
 
 /** The art table with these pages painted whole: the game's own has every one there is a file of. */
 export const artWith = (wholes: Wholes): ArtTable => ({
-  picture: (key) => TITLES[key] ?? (REDRAWN[key] !== undefined || wholes[key] !== undefined ? null : (FINALS[plateOf(key).replaceAll("/", ".")] ?? drawnPicture(key))),
+  picture: (key) => TITLES[key] ?? (wholes[key] !== undefined ? null : (FINALS[plateOf(key).replaceAll("/", ".")] ?? drawnPicture(key))),
   // The 3D cast draws the figures, and where a page has none of it their outlines stand (`standIn`).
   figure: () => null,
   hero: HERO_ART,
@@ -951,6 +944,7 @@ export const artWith = (wholes: Wholes): ArtTable => ({
     if (key === "hero" || key.startsWith("enemy/") || fallenRoleOf(key) !== null) return silhouette(key);
     if (key.startsWith("bg/")) return drawnBackdrop(key);
     if (key === ART.face) return face;
+    if (TITLE_CUT[key] !== undefined) return ({ w, h }) => svg({ w, h }, "");
     if (key.startsWith("title/")) return ({ w, h }) => svg({ w, h }, flat(box(0, 0, w, h), TITLE_GROUND[key] ?? PALETTE.pool));
     if (key.startsWith("panel/") || key.startsWith("scene/")) return panel(key, wholes);
     if (key.startsWith("card/")) return cardStandIn(key);
@@ -1063,6 +1057,19 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a3_dock: "dock",
   // 2026-12-23: the corridor before its chamber, half mopped.
   beast_room_173: "chamber",
+  // 2026-12-24: the small fry's fights, in rooms that were built for others.
+  beast_gorillas: "cloakroom",
+  beast_balloons: "kitchen",
+  beast_huts: "own_cell",
+  beast_change: "cupboard",
+  beast_league: "gym",
+  beast_good_time: "padded",
+  beast_small_arms: "ramp",
+  beast_hold_these: "corner",
+  beast_a2_lunch: "canteen",
+  beast_a2_casual: "typing",
+  beast_a3_parts: "lamp_post",
+  beast_a3_assembly: "gatehouse",
 };
 
 /**

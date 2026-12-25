@@ -66,6 +66,7 @@ or a finger held on it, brings it back with the exact rule under it and each pic
   Park. It is clear of her head and of every foe's badge.
 - *Next in,* at the page's right edge, has who steps in once the room is cleared with what he does to her as he comes, his
   hit and the sign of anything else; under it, smaller, whoever comes after those, or how many lots where there are more.
+  `At 1 left` stands before them where they come as soon as only one is left (Act 2, on Hard).
   On a phone it is how many, "4+2".
 - *Phone, 844 by 390:* two lines at 15 px over a sign 32 high; the finger's place reaches past it to the page's edge.
 - So **no sentence is longer than 75 characters**.
@@ -468,6 +469,13 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
 (Since 24 December 2026 whoever steps in hits for 3 or 4 on Hard, less than the 11 or 13 told of below, and a man's moves after his
 first hit 2.4 times harder: [level.md](level.md).)
 
+**On Hard, in seven of these rooms, the next lot steps in as soon as only one of them is left,** and hits her for 15, which Block
+stops. It is said on NEXT from turn 1 (`at 1 left`, before their heads) and on LAND and RIDE ON when it would happen. One more man
+comes there than on Regular, last of all. The rooms are The Long Trench, The Licensed, The Floating Man, The Bought, Gravy, Two
+Licences and The Larder (`beside` in `mechanics/line/spots2.ts`, `THIRD2` and `BESIDE2` in `content/act2.ts`). It acts as her turn
+ends, after the landing or the ride and before anybody moves, and not beside somebody who stepped in that turn. Why, and what was
+counted: [hard-round-2.md](hard-round-2.md).
+
 ### 1. Scouts (`a2-first-scouts`, ramp; an opening fight)
 > **Landing costs 5 health. Ride on: he takes half the damage, and bites you.**
 - **On the stage:** she rides the dropped ramp of a landing ship that is nose down in the mud. He is towed down it on
@@ -526,6 +534,7 @@ first hit 2.4 times harder: [level.md](level.md).)
 - **Why:** a trench goes somewhere, they are on foot and she isn't. Two rides is as far as it is to the end.
 - **Pays:** a second card of three.
 - **There:** a Greedygut (144) and a Front Trooper (72), then two Front Troopers, who hit her for 11 each as they step in.
+  On Hard then a Greedygut.
   The Greedygut ties his bib on before he bites, so his 21 isn't the turn after his 13.
 - **The turn:** *a deck that rides* has 182 with 22 Block now, or rides behind a Duck for 2. *A grind deck* has 82, and
   21 gets at it on the way. The two at the far end of the fight are 144 more to land through, so it is two hard turns or
@@ -549,6 +558,7 @@ first hit 2.4 times harder: [level.md](level.md).)
 - **Why:** the licence is a paper in his hand, and whoever has it may charge the others.
 - **Pays:** 15 coin at once, and for the rest of the act no Privateer charges her for riding.
 - **There:** a Privateer (120) and a Front Trooper (72), then a Privateer, who hits her for 13 as he steps in.
+  On Hard then a Front Trooper.
 - **The turn:** *a grind deck* has 261 and *a spin deck* 205, and both clear the room. To take the licence they have to
   keep it under 120 and spend it on the man they wanted gone, with his Trooper still up. A weak deck only has to aim.
 - **Clears on turn 1:** 192, or a licence. The act may have two more fights with Privateers in them, and the map shows
@@ -617,8 +627,8 @@ first hit 2.4 times harder: [level.md](level.md).)
 - **Why:** he can't come down, so somebody has to come up to him, and nobody has.
 - **Pays:** he takes the next of the Bought by the collar as he comes in, and keeps him
   up there; and 25 coin falls out of his pockets.
-- **There:** two of the Bought (112), then one more, who hits her for 11 as he steps in, unless. From the second turn one
-  lashes out while the other passes it on: 22, 26, 26 for 22, 30, 22.
+- **There:** two of the Bought (112), then one more, who hits her for 11 as he steps in, unless. On Hard then one more
+  again. From the second turn one lashes out while the other passes it on: 22, 26, 26 for 22, 30, 22.
 - **The turn:** *a grind deck* has 221 with three rising for nothing and no fourth in its hand: land it, or ride for the
   fourth. *A flip deck* has 138 and four small ones, and has to see which goes first. The dearest card in the hand is no
   use here on turn 1, and worth everything last.
@@ -642,7 +652,8 @@ first hit 2.4 times harder: [level.md](level.md).)
   reaches him. Else 4 health."
 - **Why:** it is the game skaters play with each other, and he was one before he was bought.
 - **Pays:** that.
-- **There:** two of the Bought (112), then one more, who hits her for 11 as he steps in.
+- **There:** two of the Bought (112), then one more, who hits her for 11 as he steps in. On Hard then one more again, and
+  he is the last whom only his own trick fells.
 - **The turn:** *a hands deck* has 115, and can end on a spin or a flip for nothing, on hands for 97, on a grind for 82.
   *A spin deck* has 253, which clears both, so to play it has to not. It is a game of three turns in a fight that wants
   to be two.
@@ -667,6 +678,7 @@ first hit 2.4 times harder: [level.md](level.md).)
 - **Pays:** 80 on every one of them.
 - **There:** a Greedygut (144) and one of the Bought (112), then a Greedygut, who hits her for 13 as he steps in. The
   first one ties his bib on before he bites, so his 21 isn't the turn the Bought lashes out: 24, 15, 32 for 24, 36, 11.
+  On Hard then one of the Bought.
 - **The turn:** *a grind deck* plays five cards for 203 now, so the third of next turn boils it over: Block first, then
   that one, then the rest. *A flip deck* gets there on turn 1 if it empties its hand, with nothing up. Seven, and stop,
   is a turn as well: the next one starts with its Block and then the gravy.
@@ -689,6 +701,7 @@ first hit 2.4 times harder: [level.md](level.md).)
 - **Why:** each man's licence is good for his own side of the road, and she is on neither.
 - **Pays:** that.
 - **There:** two Privateers (120), then a Front Trooper (72), who needs no licence and hits her for 11 as he steps in.
+  On Hard then a Privateer.
   They were to have 160 here, and have what they have anywhere: no fight gets harder by more health on who is there.
 - **The turn:** *a spin deck* has 262, dead level as it lies, and one of them is down. *A hands deck* has 111 with four
   hands up and one of something else: level is a card it leaves out, or an odd one it puts in. A deck of one kind has to
@@ -713,7 +726,7 @@ first hit 2.4 times harder: [level.md](level.md).)
 - **Why:** the shelves are the Cook's, and each is as long as one good trick.
 - **Pays:** 20 coin a shelf.
 - **There:** two Greedyguts (144), then one more, who hits her for 13 as he steps in. They bite in turns: one ties his bib
-  on while the other has his mouth full, so it is 26, 21, 21 and no longer 26, 42, 0.
+  on while the other has his mouth full, so it is 26, 21, 21 and no longer 26, 42, 0. On Hard then one more again.
 - **The turn:** *a grind deck* has 183, which fells one. Or 86, all grinds, with 29 Block and a ham. *A flip deck* has
   53 all in flips for a Fix, and gives up what more kinds multiply. What she wants decides what she plays, for a turn.
 - **Clears on turn 1:** 288. A deck that does it in one kind takes a shelf as it goes. It was built for that.

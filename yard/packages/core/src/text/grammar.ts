@@ -4,12 +4,14 @@
 
 import type { EnemyDef } from "../content.ts";
 import type { Amount, Count, Sel } from "../ops.ts";
-import type { Game, TextCtx } from "../rules.ts";
+import type { EncSim, Game, TextCtx } from "../rules.ts";
+import type { EffectCtx } from "../state.ts";
 import type { StatusKey } from "../statuses.ts";
 import { CLASSIC_STATUSES, statusNameIn, statusTableOf } from "../statuses.ts";
 import type { EnemyId } from "../ids.ts";
 import { idiv } from "../math.ts";
 import { cardDef, enemyDef } from "../engine/lookup.ts";
+import { intentHidden } from "../engine/intents.ts";
 import { evalAmount, selectUnits } from "../engine/interpreter.ts";
 import { blockWord, encounterWord, pluralOf, wordsOf } from "./words.ts";
 
@@ -500,7 +502,27 @@ export function shownAmount(tc: TextCtx, amount: Amount): number | null {
   if (combat === null || combat.countsUnknown === true) return null;
   const of = amount.of;
   if ((of.count === "differentStatusesOn" || of.count === "statusStacks" || of.count === "blow") && selectUnits(combat.es, of.target, combat.ctx).length === 0) return null;
+  if (movesHidden(combat.es, of, combat.ctx)) return null;
   return evalAmount(combat.es, amount, combat.ctx);
+}
+
+/**
+ * Whether a count turns on what somebody means to do and the player cannot see it. Bug (the played runs, 2026-12-25): with
+ * Smoked Glasses an upgraded Telegraphed said the coming blow in the hand ("Gain 14 Block"), and so did every card that
+ * counts those about to attack, or how many it makes attack.
+ */
+function movesHidden(es: EncSim, of: Count, ctx: EffectCtx): boolean {
+  switch (of.count) {
+    case "blow":
+      return selectUnits(es, of.target, ctx).some((u) => u.unit === "enemy" && intentHidden(es, u.uid));
+    case "blows":
+    case "quiet":
+    case "aboutToAttack":
+    case "goaded":
+      return es.enc.enemies.some((e) => intentHidden(es, e.uid));
+    default:
+      return false;
+  }
 }
 
 /**

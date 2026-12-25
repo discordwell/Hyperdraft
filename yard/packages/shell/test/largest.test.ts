@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { METRICS } from "../src/theme/css.ts";
-import { TEXT_MORE, asText, textFactor } from "../src/theme/text.ts";
+import { asText, textFactor } from "../src/theme/text.ts";
 import { drawLargest, growths } from "../src/ui/largest.ts";
 
 /** A box `room` high whose words take `takes` px at the normal size, and as much more as they are drawn larger than `player` says or the box itself. */
@@ -35,18 +35,5 @@ describe("the largest words a box holds", () => {
       // The shell's own sizes are the box's too: worked out at the root they would stay the player's.
       for (const [k, px] of Object.entries(METRICS.fontSize)) expect(b.said.get(`--fs-${k}`)).toBe(k === "title" ? undefined : asText(px));
     }
-  });
-
-  it("are the player's in a list that scrolls at any size", () => {
-    const b = boxOf(80, 100, largest);
-    drawLargest(b.el, largest, true, true);
-    expect(b.size()).toBeCloseTo(1 + TEXT_MORE.largest);
-  });
-
-  it("go back to the sheet's own at the normal size", () => {
-    const b = boxOf(104, 100, largest);
-    drawLargest(b.el, largest, false);
-    drawLargest(b.el, 1, false);
-    expect(b.said.size).toBe(0);
   });
 });

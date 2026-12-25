@@ -227,8 +227,7 @@ button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease
 @keyframes skate-sticks { from { scale: 1.3; opacity: 0; } }
 ${PLAIN}${HELD} { translate: 0 2px; filter: brightness(0.8); transition-duration: 0s; }
 ${PLAIN}[${FILLS}] { filter: none; }
-/* What she pressed is the one lit thing until the next page stands: while it fills, every other button steps back, as on the title, and so they stand in the browser's picture of the page that goes (packages/shell/src/app/turn.ts). */
-:root:is([data-waits]:has([${FILLS}]), [data-goes-to]:has([${DOWN}])) button:not([${FILLS}], [${DOWN}], :has([${DOWN}])) { filter: brightness(.6) saturate(.8); transition: filter 200ms linear; }
+/* What she pressed is the one lit thing until the next page stands: the other buttons step back meanwhile (packages/shell/src/app/his-press.ts). */
 :root[data-goes-to] button[${DOWN}]:not(:disabled) { filter: none; }
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;

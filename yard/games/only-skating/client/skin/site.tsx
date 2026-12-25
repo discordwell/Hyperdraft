@@ -211,7 +211,7 @@ function Standing(props: StageProps) {
   return place === null || settled(place) ? <Here {...props} /> : <Coming {...props} />;
 }
 
-export const Theatre = Object.assign(Standing, { part: STAGE });
+export const Theatre = Object.assign(Standing, { part: STAGE, ahead: Here.ahead! });
 
 /** The title's picture: the city, and her in the body she has in the fights, which comes next behind it (first.ts). Until both are here, and where her body will not come, the still of her stands. */
 const HER = bodyOf("scuff");

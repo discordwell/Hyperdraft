@@ -3,8 +3,8 @@ import { light as shines, spell, swing, turn } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk, placed } from "./strokes.ts";
 
-// One to One (2026-12-23): the machine goes on behind this wall, wheel in wheel. What it has made comes out by its hatch, dressed
-// for the block: there hangs the next one's overall, the Beast's own but for what it got wrong. It has three arms and a leg over.
+// One to One (2026-12-23): the machine goes on behind this wall, wheel in wheel. What it has made comes out by its hatch, dressed:
+// there hangs the next one's hoodie, the Beast's own but for what it got wrong. It has three sleeves.
 
 const { deep, light, signal } = ROOM_INKS.clockworks;
 
@@ -60,27 +60,29 @@ function hatch(b: Brush, pen: Pen): void {
   b.rect(x - half - 46, sill, half * 2 + 92, 24, "#0a1610"); b.rect(x - half - 42, sill + 3, half * 2 + 84, 15, b.shade(sill, sill + 18, "#fff0c0", "#b08a44"));
 }
 
-/** The overall on its hanger, by the hook at 0,0: teal, zipped, the chalk on the wrong side, an arm in the middle and a leg over. */
-function overall(b: Brush, pen: Pen): void {
-  const ink = "#0a1c1a", cloth = b.shade(30, 330, "#5fcab0", "#2f9a86", "#1c6a5e");
+/** The hoodie on its hanger, by the hook at 0,0: turquoise, one sleeve too long, one too many, a cord too many and its pocket crooked. */
+function hoodie(b: Brush, pen: Pen): void {
+  const ink = "#06201f", cloth = b.shade(30, 320, "#3fd0c8", "#1c9c98", "#0f625f"), dark = "#0d5553", rib = b.shade(270, 300, "#1a8a86", "#0c4b49");
   pen.lineCap = "round"; pen.lineJoin = "round";
   b.stroke("#5a4018", 8, [0, -6], [10, 4], [4, 18], [0, 26]);
-  b.stroke("#5a4018", 9, [-58, 54], [0, 26], [58, 54]);
-  // The arm at the back first, for it comes out between the other two.
-  b.form(cloth, "M44 60C92 54 126 26 134 -8L166 6C162 58 126 104 70 116Z", 0, 0, 1, [ink, 7]); b.form("#17584e", "M130 -14L172 4L166 22L126 4Z", 0, 0, 1, [ink, 5]);
-  // Three legs.
-  for (const [a, z] of [["M-60 196L-66 322L-26 326L-10 220Z", 1], ["M-20 214L-22 330L20 330L22 214Z", 0.9], ["M12 220L28 326L68 320L60 196Z", 1]] as const) { void z; b.form(cloth, a, 0, 0, 1, [ink, 7]); }
-  for (const [x0, x1, y] of [[-67, -25, 316], [-23, 21, 322], [27, 69, 314]] as const) b.round(x0, y, x1 - x0, 14, 4, "#17584e");
-  b.form(cloth, "M-62 48C-34 34 34 34 62 48L66 120L62 224L-62 224L-66 120Z", 0, 0, 1, [ink, 7]);
-  // His two arms, hanging; the left one is much too long.
-  b.form(cloth, "M-60 48C-96 58 -106 110 -108 262L-74 264C-72 180 -62 132 -52 112Z", 0, 0, 1, [ink, 7]); b.round(-112, 256, 42, 14, 4, "#17584e");
-  b.form(cloth, "M60 48C90 60 98 96 100 172L68 174C66 140 60 122 52 112Z", 0, 0, 1, [ink, 7]); b.round(64, 166, 40, 13, 4, "#17584e");
-  b.form("#17584e", "M-34 40C-20 60 20 60 34 40L26 32C14 44 -14 44 -26 32Z", 0, 0, 1, [ink, 5]);
-  // The zip goes round a corner. The chalk he has over his heart is on the other side, and one too many.
-  b.stroke(ink, 7, [0, 56], [2, 120], [20, 150], [16, 220]); b.stroke("#d8e8d8", 2.5, [0, 58], [2, 120], [20, 150], [16, 218]);
-  b.shape("#f0d8a4", [24, 78], [58, 74], [60, 98], [26, 102]);
-  for (let k = 0; k < 5; k++) b.stroke("#e8389c", 4, [29 + k * 6, 82], [28 + k * 6, 96]); b.stroke("#e8389c", 4, [25, 94], [58, 80]);
-  b.stroke("#b8ffe870", 5, [-52, 60], [-56, 120], [-52, 190]);
+  b.stroke("#5a4018", 9, [-64, 60], [0, 26], [64, 60]);
+  const cuff = (d: string): void => b.form("#0f625f", d, 0, 0, 1, [ink, 5]);
+  // The sleeve at the back first, for it comes out behind the other two.
+  b.form(cloth, "M44 72C94 62 122 28 126 -2L168 10C168 70 134 116 76 128Z", 0, 0, 1, [ink, 7]); cuff("M120 -10L174 6L168 26L116 12Z");
+  // Two that hang; the left one is much too long.
+  b.form(cloth, "M-66 58C-108 72 -122 130 -124 300L-76 302C-76 200 -68 148 -54 124Z", 0, 0, 1, [ink, 7]); cuff("M-128 294H-72V314H-128Z");
+  b.form(cloth, "M66 58C100 72 116 108 120 176L76 180C74 148 66 132 54 124Z", 0, 0, 1, [ink, 7]); cuff("M72 170L124 166L125 185L74 190Z");
+  // As wide as he is.
+  b.form(cloth, "M-68 56C-34 40 34 40 68 56C86 106 92 196 88 280C48 292 -48 292 -88 280C-92 196 -86 106 -68 56Z", 0, 0, 1, [ink, 7]);
+  b.form(rib, "M-88 276C-48 288 48 288 88 276L87 296C48 308 -48 308 -87 296Z", 0, 0, 1, [ink, 5]);
+  for (let k = -5; k <= 5; k++) b.stroke("#06201f70", 2.5, [k * 15, 287 - Math.abs(k) * 0.9], [k * 15, 301 - Math.abs(k) * 0.9]);
+  // The hood lies back; under it is what is left of the hanger.
+  b.form(b.shade(16, 84, "#3fd0c8", "#178480"), "M-56 58C-70 14 -26 6 0 10C26 6 70 14 56 58C40 90 -40 90 -56 58Z", 0, 0, 1, [ink, 6]);
+  b.form(dark, "M-38 50C-42 28 42 28 38 50C28 76 -28 76 -38 50Z", 0, 0, 1, [ink, 4]);
+  for (const [x, y1, bend] of [[-20, 140, -3], [18, 128, 4], [28, 222, 9]] as const) { b.stroke(ink, 8, [x, 72], [x + bend, (72 + y1) / 2], [x, y1]); b.stroke("#bff5ee", 4, [x, 72], [x + bend, (72 + y1) / 2], [x, y1]); b.round(x - 4, y1, 8, 13, 3, "#e8fbf8"); }
+  // His pocket, and it has slipped.
+  b.form("#178a86", "M-52 256L-34 200L38 186L58 238L54 256L-46 272Z", 0, 0, 1, [ink, 5]);
+  b.stroke("#b8fff070", 5, [-60, 78], [-72, 150], [-74, 220]);
 }
 
 /** What came out before it: wet feet over the sill and down the plates, and no two of them from the same pair. */
@@ -122,7 +124,7 @@ export const clockworks: Room = {
       w: TURNS.r * 2 + 40, h: TURNS.r * 2 + 40, at: [TURNS.x, TURNS.y], does: spell({ every: 17, from: 0.1, to: 9.1 }, turn({ every: 36, teeth: TURNS.teeth })),
       paint: (pen) => placed(pen, TURNS.r + 20, TURNS.r + 20, 0, 1, () => { wheel(pen, TURNS.r, TURNS.teeth, 5, BRASS); pen.fillStyle = "#050f0b9c"; pen.beginPath(); pen.arc(0, 0, TURNS.r + 14, 0, TAU); pen.fill(); }),
     },
-    { w: 320, h: 370, at: [HOOK.x, HOOK.y], hold: [140, 26], does: spell({ every: 17, from: 9.1, to: 16.7 }, swing({ by: 0.045, every: 3.8 })), paint: (pen) => placed(pen, 140, 26, 0, 1, () => overall(brush(pen, ROOM_INKS.clockworks), pen)) },
+    { w: 320, h: 370, at: [HOOK.x, HOOK.y], hold: [140, 26], does: spell({ every: 17, from: 9.1, to: 16.7 }, swing({ by: 0.045, every: 3.8 })), paint: (pen) => placed(pen, 140, 26, 0, 1, () => hoodie(brush(pen, ROOM_INKS.clockworks), pen)) },
     { w: 760, h: 620, at: [HATCH.x, 310], color: signal, lit: true, does: shines({ seen: 0.105, by: 0.012, every: 5.1 }) },
   ],
 };
