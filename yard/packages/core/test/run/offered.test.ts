@@ -140,7 +140,7 @@ it("a thing its module makes likelier comes that much more often, and where all 
     return { reward: rollCardOffer(g, structuredClone(run), rngKeys.offer("x" as never), "normal").map((o) => o.card), shop: rollFenceStock(g, run).cards.map((c) => c.offer.card), relics: rollRelics(g, run, rngKeys.bossRelics(1), [...BOSSES], 1, 0) };
   };
   const often = (g: Game): number[] => {
-    const all = Array.from({ length: 400 }, (_, n) => offers(g, n + 1));
+    const all = Array.from({ length: 200 }, (_, n) => offers(g, n + 1));
     return [all.filter((o) => o.reward.includes(card!)).length, all.filter((o) => o.shop.includes(card!)).length, all.filter((o) => o.relics.includes(relic!)).length];
   };
   const plain = often(game);

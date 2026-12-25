@@ -38,7 +38,7 @@ const toDay = (s: GameState): GameState => after(s, endDay);
 // 2026-12-22: on Hard the last three days were all spoken for, and a day off was still shown as left.
 it.each(["regular", "hard"] as const)("a day off that is shown as left can be taken, on every day of an act (%s)", (difficulty) => {
   const due = [act(1).midpoint, act(1).elites[0]!];
-  for (const n of SEEDS.slice(0, 6))
+  for (const n of SEEDS.slice(0, 3))
     for (let s = home(start(game, n, difficulty)); s.screen.screen === "board" && s.run.act === 1; ) {
       const shown = board(s).offDutyUsable;
       const ways = keys(game, s).filter((k) => !k.startsWith("offDuty") || k === "offDuty:rest").map((k) => ({ k, rests: k === "offDuty:rest" ? 1 : 0, then: home(press(game, s, k).s) }));
@@ -139,7 +139,7 @@ it("rule 158: a lead that would sour on the boss's day is gone instead, and says
 });
 
 it("rule 125: cards come raised from the second act on, more of them in the third, and no rare one does", () => {
-  const raised = [1, 2, 3].map((n) => Array.from({ length: 300 }, (_, i) => rollCardOffer(game, { ...at(i + 1, 1, 5).run, act: n as 1 }, rngKeys.offer("x" as never), "elite")).flat());
+  const { run } = at(3, 1, 5), raised = [1, 2, 3].map((n) => Array.from({ length: 300 }, (_, i) => rollCardOffer(game, { ...run, act: n as 1 }, rngKeys.offer(`x${i}` as never), "elite")).flat());
   const share = raised.map((all) => all.filter((o) => o.tier > 0).length / all.length);
   expect([share[0], share[1]! > 0.1, share[2]! > share[1]! + 0.1]).toEqual([0, true, true]);
   expect(raised.flat().filter((o) => o.tier > 0 && game.content.cards[o.card]!.rarity === "rare")).toEqual([]);

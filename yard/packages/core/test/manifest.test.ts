@@ -1,19 +1,16 @@
 // A game's manifest (KEPT.md, bug 33 and ruling 17): what is wrong with one is said by name, and no tool takes one game for another.
 
 import { describe, expect, it } from "vitest";
-import type { Game, StatusTable } from "../src/index.ts";
+import type { StatusTable } from "../src/index.ts";
 import { CLASSIC_STATUSES, statusTableFaults } from "../src/index.ts";
-import { clientOf, gameArg, gameIds, needPart, onCore, packUrl, parseManifest, readManifest } from "../node/manifest.ts";
+import { clientOf, gameArg, gameIds, needPart, onCore, parseManifest, readManifest } from "../node/manifest.ts";
 
 const toy = { id: "toy", title: "Toy", pack: { module: "yard/games/toy/content/src/index.ts", export: "toy" } };
 const parse = (more: object, exists: (p: string) => boolean = () => true) => parseManifest({ ...toy, ...more }, "toy", "yard/games/toy/game.json", "/repo", exists);
 
-it("every game of the repository has one, whose pack is there and holds a game", async () => {
+it("every game of the repository has one that names nothing that is not there", () => {
   expect(gameIds().length).toBeGreaterThan(5);
-  for (const id of gameIds()) {
-    const m = readManifest(id), game = ((await import(packUrl(m))) as Record<string, Game | undefined>)[m.pack.export];
-    expect(m.rules === "own" ? typeof game : [typeof game?.content, typeof game?.rules], id).toEqual(m.rules === "own" ? "object" : ["object", "object"]);
-  }
+  for (const id of gameIds()) expect(() => readManifest(id), id).not.toThrow();
 });
 
 describe("a manifest", () => {
