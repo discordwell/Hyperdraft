@@ -8,7 +8,6 @@
 
 import type { CardUid } from "@yard/core";
 import type { CSSProperties } from "react";
-import { useEffect, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useInputKind } from "../shared/app/input.ts";
 import { keyOf } from "../shared/app/legal.ts";
@@ -30,7 +29,7 @@ import { askedOf, pickingOf, reachedBy } from "./asked.ts";
 import { dragOf, pressCard, startPress } from "./drag.ts";
 import { drinkMarks, drinkSaid } from "./drink-marks.ts";
 import { guideMarks } from "./guide.ts";
-import { KEEPS_MS, handPlaces } from "./hand-places.ts";
+import { handPlaces } from "./hand-places.ts";
 import { Cuffs, Reach, pullsOf } from "./Hand.tsx";
 import { SlotNo, slotKey } from "./HandCard.tsx";
 import type { HandTag } from "./Holds.tsx";
@@ -58,19 +57,8 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
   const spendable = store.spendable();
   const veiled = m.live && m.enc.pending?.choice === "scryPlace";
   const area = m.layout.hand;
-  const places = handPlaces(store);
-  useSyncExternalStore(places.subscribe, places.slides, places.slides);
-  const laid = places.of(m);
+  const laid = handPlaces(store).of(m);
   const spots = m.hand.map((h) => laid.get(h.uid as CardUid));
-  const open = places.isOpen();
-  const drag = dragOf(store);
-  // While a card is up or in his hand the row waits on.
-  const busy = snap.selected !== null || drag.get() !== null;
-  useEffect(() => {
-    if (!open || busy) return;
-    const t = setInterval(() => drag.busy() || places.closes(), KEEPS_MS);
-    return () => clearInterval(t);
-  }, [open, busy, m.hand.length]);
   const veil = useVeil(m, spots);
   const tags = handTags(m);
   const pulls = new Set(m.live ? pullsOf(m) : []);

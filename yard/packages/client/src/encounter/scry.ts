@@ -305,6 +305,8 @@ export function slotRect(g: ScryGeometry, i: number): Rect {
 
 /** How large a card is in the air over the panel, against its size in the row: the places round it are seen. */
 export const IN_AIR = 0.8;
+/** How long the row keeps the place of a card that went to the tray, in ms: longer than a thumb that throws out one after the other takes to come back. */
+export const KEEPS_MS = 2500;
 
 /**
  * Where the card `uid` would lie, let go with its middle at this point inside the panel: the nearest place of the row or

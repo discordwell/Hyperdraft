@@ -37,8 +37,7 @@ import { BACK_MS, designPoint, drawnRect } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import type { Arrangement, Place, ScryGeometry, ScryPending } from "./scry.ts";
-import { IN_AIR, answerKey, arrangerOf, discard, fresh, gapAt, moveTo, pick, placeAt, put, scryGeometry, scryId, shownOf, slotRect, trayRect, trayStack, unchanged } from "./scry.ts";
-import { KEEPS_MS } from "./hand-places.ts";
+import { IN_AIR, KEEPS_MS, answerKey, arrangerOf, discard, fresh, gapAt, moveTo, pick, placeAt, put, scryGeometry, scryId, shownOf, slotRect, trayRect, trayStack, unchanged } from "./scry.ts";
 import type { Belongs } from "./useCarried.ts";
 import { useCarried } from "./useCarried.ts";
 

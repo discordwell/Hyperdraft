@@ -13,7 +13,7 @@
 // - Every number is read from the pack (numbers.ts, reads.ts).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { ACTS, CASES_GROW, DEAD_FROM, HARD_BETWEEN, LESS, MISS_FROM, MORE, NO_HEAL_FROM, ON_HIM, ON_HIM_IN_ACT_3, POURS, REST, REST_HEAD_START, REST_HEAD_START_ON_HARD, REST_ON_HARD, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, cardName, eco, floor, missAt, pays, relicName, tune } from "./numbers.ts";
+import { ACTS, CASES_GROW, DEAD_FROM, HARD_BETWEEN, LESS, MISS_FROM, MORE, NO_HEAL_FROM, ON_HIM, ON_HIM_IN_ACT_3, POURS, REST, REST_HEAD_START, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, cardName, eco, floor, missAt, pays, relicName, tune } from "./numbers.ts";
 import { A_BOX, BRAKE, CASH, CRASH, DRINK, ERRAND_PAYS, GRAB, GUARD, HAY, HEAVIER, INTEREST, JAB, KID, LAST_TAG, LIES, MEAN, MORE_MEN, PAPER, PIPE, PLUMB, PROOF, PUNCH, ROUGH_UP, SNOOP, SWEET_TALK, SWING, everyTurn, exposed, hug, says, shaken, stepName } from "./reads.ts";
 
 const card = cardName;
@@ -239,7 +239,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "r:hip_flask": [{ id: "flask-drink", q: "Does the free drink from Hip Flask still set off Mean Drunk?", a: "Yes. It adds no Drunk, but it is still a Drink card you played.", also: ["does a drink with no drunk count as a drink", "hip flask and bar tab", "is the hip flask drink still a drink card"] }],
   "r:ashtray": [{ id: "ashtray-pocket", q: "Will the Ashtray burn a card I meant to keep with Pocket?", a: "Yes. It Exhausts the leftmost card left in your hand, and Pocket doesn't save that one.", also: ["ashtray exhausted my blackjack", "does the ashtray take a pocket card", "ashtray and pocket"] }],
   "r:smoked_glasses": [{ id: "glasses-heart", q: "With Smoked Glasses, does the number by the broken heart still show what I'll lose?", a: "No. It still counts what the room does, but no enemy's hit, so you can lose more than it says.", also: ["can I see damage without intents", "how do I know what hits me with smoked glasses", "heart number shows 0 with smoked glasses"] }],
-  "r:float": [{ id: "headstart-heal", q: "Does Head Start stop all my healing?", a: `No. It stops only what would heal you as a case closes, and the ${relic("shoeshine_kit")} counts as that. A Rest still heals you, ${REST_HEAD_START} of your HP and not ${REST} (on Hard ${REST_HEAD_START_ON_HARD} and not ${REST_ON_HARD}), and so does the end of an act.`, also: ["does Shoeshine Kit still heal me with Head Start", "does Head Start stop the heal between acts", "does Head Start stop Rest"] }],
+  "r:float": [{ id: "headstart-heal", q: "Does Head Start stop all my healing?", a: `No. It stops only what would heal you as a case closes, and the ${relic("shoeshine_kit")} counts as that. A Rest still heals you, ${REST_HEAD_START} of your HP and not ${REST}, and so does the end of an act.`, also: ["does Shoeshine Kit still heal me with Head Start", "does Head Start stop the heal between acts", "does Head Start stop Rest"] }],
 
   // ---- Block and the statuses -------------------------------------------------------------------------------------------------
   "t:block": [
@@ -329,7 +329,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
 
   // ---- the days and the leads -------------------------------------------------------------------------------------------------
   "t:hp": [
-    { id: "hp-back", q: "How do I get HP back?", a: `Closing a case heals ${eco.healAfterCase.regular} in Act 1, or ${eco.healAfterCase.hard} on Hard, and nothing from Act ${NO_HEAL_FROM} on. Rest, on a day off, heals ${REST} of your full HP, or ${REST_ON_HARD} on Hard.`, also: ["how do I heal", "when do I heal", "how do I get health back", "where can I heal", "is there a way to heal"] },
+    { id: "hp-back", q: "How do I get HP back?", a: `Closing a case heals ${eco.healAfterCase.regular} in Act 1, or ${eco.healAfterCase.hard} on Hard, and nothing from Act ${NO_HEAL_FROM} on. Rest, on a day off, heals ${REST} of your full HP.`, also: ["how do I heal", "when do I heal", "how do I get health back", "where can I heal", "is there a way to heal"] },
   ],
   "t:day": [
     { id: "day-harder", q: "Do cases get harder if I wait?", a: `Yes. In Act 1 some have one man more from day ${MORE_MEN}, and in others everybody has ${HEAVIER.by} more HP from day ${HEAVIER.from}. In ${CASES_GROW.acts} their HP goes up day by day until day ${CASES_GROW.until}.`, also: ["why do Goons have more health now", "one of his men is in some of your cases, what does that mean", `why is there one more man from day ${MORE_MEN}`] },

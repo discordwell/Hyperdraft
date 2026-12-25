@@ -58,7 +58,7 @@ export const bossRelics: readonly RelicDef[] = [
     id: relicId("float"), name: "Head Start", rarity: "boss",
     passives: {
       triggers: [{ on: "encounterStart", when: null, effect: [fill(2)] }],
-      // From Act 2 on, where nothing heals after a case anyway, his price is a smaller Rest: 30 of 100 on Hard, 15 on Regular (level.md, Between the fights).
+      // From Act 2 on, where nothing heals after a case anyway, his price is a smaller Rest: 30 of 100 (level.md, Between the fights).
       statics: [{ mod: "economy", field: "healAfterCase", set: 0 }, { mod: "economy", field: "restHeal", delta: -1500 }],
     },
   },

@@ -197,13 +197,13 @@ Behind a cigar store on Lantern Row · plate `case/rosa_hears_things`, mirrored
 
 *What you don't use is your poker hand.*
 
-- **Says:** "As your turn ends, add up what the cards left in your hand cost. Reach his number and you win 8 gold. Miss it and you pay 4." Beside End Turn, all the while: "He has 4, you hold 3: -4".
-- **Who:** Silk Dunphy, dealer, 45, never swings. His number is up as your turn starts: 3, 4, 5, 4, 5, and round again. Two Goons on the door, both here when you walk in.
-- **Asks:** three pots won, or *Clean him out*, lens or key 8. Put Silk down and the table is over: *Open his cash drawer*, lens or key 5.
-- **Pays:** the pots and a card.
+- **Says:** "End a turn with cards left in your hand that cost his number or more, and you clean him out. His number drops by 1 every turn." On the sign, all the while, what you hold against it: 4/7, and a tick once it is enough.
+- **Who:** Silk Dunphy, dealer, 45, never swings. His number is 7 on T1, then 6, 5, 4, and 3 from T5 on. Two Goons on the door, both here when you walk in.
+- **Asks:** *Clean him out*: one hand won, or lens or key 8. Put Silk down and the table is over: *Open his cash drawer*, lens or key 5.
+- **Pays:** what any case of the act pays, 12 to 20 gold and a card, however it is closed. A hand that falls short costs nothing.
 - **Breaks:** play the good cards, throw the scraps at the case. Here the dear cards you hold back are the play.
-- **Best:** hold one dear card, block with the rest, out by T4 with 24 gold. Doing nothing for three turns wins too, and costs 13. **Wrong:** hit Silk.
-- **Cost** 6 · its own pay · Built
+- **Best:** hold the dear cards, Block with the cheap ones, and be out on T3 or T4. **Wrong:** hit Silk.
+- **Cost** 6 · Built (rule `his_number`)
 - **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 18/8/4, a person's decks and health 9/4/1, careful 6/3/3; nobody lost, in about four turns; the careful one came out 2 to 9 gold down, since the test players put no price on a pot. His numbers were 2, 3, 3, 4, 3: any hand of five beat them, so nobody had to choose.
 
 #### 10. He Can't Talk With His Jaw Broke
@@ -339,14 +339,14 @@ The man who would have to pay has sent two fellows with a saw.
 #### 19. The Pot
 A dice game behind the fish market · plate `act/2`
 
-*The bigger the pot, the harder they hit, and you can leave whenever you like.*
+*All of it lies there as you walk in. The question is how much of it is left at the corner.*
 
-- **Says:** "The pot grows 10 gold a turn while they both roll. Each of them hits for 4, and 1 more for every 10 in it."
-- **Who:** Nickels, 22, and the Butcher, 30. The pot starts at 10 and grows to 100. From T2 both swing. It takes two to roll: put one of them down and the pot stays as it is.
-- **Asks:** *Take the pot and go*, boot or key 6, whenever you like. Optional *Switch his dice*, lens or lips 3: 20 more in the pot, at once.
+- **Says:** "There's 40 gold in the pot. Every blow that hurts you knocks 10 out of it."
+- **Who:** Nickels, 22, who hits for 5, and the Butcher, 30, who hits for 7, on both settings. From T2 both swing. A blow your Block stops whole takes nothing, and nothing puts anything back.
+- **Asks:** *Take the pot and go*, boot or key 6, whenever you like.
 - **Pays:** the pot, and no card. What it holds stands beside END TURN.
-- **Rewards:** Block, and knowing when you have enough.
-- **Best:** fill the way out to 5 of 6, then stay one turn longer than feels right. **Wrong:** knock one down early and find you are fighting for 20 gold.
+- **Rewards:** being quick, and Block while you are not.
+- **Best:** all your cards on the way out, and Block for one of the two. **Wrong:** a fight to the end over an empty pot.
 - **Cost** as much as you like · its own pay · Built (rule `the_pot`, `PayWay.counts`)
 - **Built** 2026-12-22. At 3 to leave, and hits of 2, everybody was out on turn 2 with 32 gold and not a scratch, so leaving asks 6 now. On Hard, days 2 to 11: 2.4 played carefully (16), 3.3 on a person's decks (18), 3.3 blind (42), out on turn 3 with 28 to 34 gold. Made to stay until turn 5 or 6, careful hands come out with 51 gold and 15.6 health down.
 
