@@ -68,11 +68,11 @@ export function tells(first: Observation): { readonly step: (key: ActionKey, a: 
   const person = (id: string): string => named(id, tongue.personWords(id));
 
   /** The chart as it is, with the ways she has sailed on it. */
-  const actOf = ({ act, chart }: Observation): Act => {
+  const actOf = ({ act, chart, difficulty }: Observation): Act => {
     const had = acts.find((x) => x.act === act); if (had !== undefined) return had;
     const told: Act = {
       act, ways: [],
-      stops: chart.stops.map(({ id, x, y, kind, group, foes }) => ({ id, x, y, kind, lead: foes[0] === undefined ? null : named(foes[0].id), group: group === null ? null : named(group, "", groupName(group, obs.difficulty)) })),
+      stops: chart.stops.map(({ id, x, y, kind, group, foes }) => ({ id, x, y, kind, lead: foes[0] === undefined ? null : named(foes[0].id), group: group === null ? null : named(group, "", groupName(group, difficulty)) })),
       lanes: chart.stops.flatMap((s) => s.lanes.filter((l) => s.id < l.to).map((l) => [s.id, l.to, l.days] as const)),
     };
     acts.push(told); return told;
