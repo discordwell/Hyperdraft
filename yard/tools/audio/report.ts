@@ -112,7 +112,7 @@ export function auditCues(t: Pick<AudioTable, "cues" | "sounds">, events: readon
 }
 
 /** The rules a rendered effect must meet: heard, at its bus's peak or its loudness ceiling, never over either, and starting at once. */
-export function effectProblems(m: { readonly peak: number; readonly momentary: number; readonly leadMs: number }, busPeak: number, level: number, underPeak: number, leadMs = 5): string[] {
+function effectProblems(m: { readonly peak: number; readonly momentary: number; readonly leadMs: number }, busPeak: number, level: number, underPeak: number, leadMs = 5): string[] {
   const out: string[] = [];
   const peakDb = busPeak + level;
   const ceiling = peakDb - underPeak;
@@ -125,7 +125,7 @@ export function effectProblems(m: { readonly peak: number; readonly momentary: n
 }
 
 /** Every variant of every sound, rendered by the game and measured here. */
-export async function auditEffects(t: AudioTable): Promise<readonly Line[]> {
+async function auditEffects(t: AudioTable): Promise<readonly Line[]> {
   const lines: Line[] = [];
   for (const [id, s] of Object.entries(t.sounds)) {
     const peak = t.targets.busPeak[s.bus];
@@ -158,7 +158,7 @@ export function ebur128(path: string): { readonly integrated: number; readonly t
 const sha256 = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
 
 /** Every bed: CC0 with its page, a pinned hash the source still has, and its built files' loudness in range. */
-export function auditBeds(t: AudioTable, o: { readonly bedDir: string | null; readonly sourceDir: string | null; readonly loudness?: (path: string) => { readonly integrated: number; readonly truePeak: number } }): readonly Line[] {
+function auditBeds(t: AudioTable, o: { readonly bedDir: string | null; readonly sourceDir: string | null; readonly loudness?: (path: string) => { readonly integrated: number; readonly truePeak: number } }): readonly Line[] {
   const loud = o.loudness ?? ebur128;
   return t.beds.map((b) => {
     const problems: string[] = [];
@@ -183,10 +183,10 @@ export function auditBeds(t: AudioTable, o: { readonly bedDir: string | null; re
   });
 }
 
-export const NOT_JUDGED = "Whether the music suits the game is not judged.";
+const NOT_JUDGED = "Whether the music suits the game is not judged.";
 
 /** The line a bed not built here carries. */
-export const NOT_BUILT = "not built here: its loudness is not measured";
+const NOT_BUILT = "not built here: its loudness is not measured";
 
 /** The two files a bed is built as, for the browsers that play one and not the other. */
 export const FORMATS = ["webm", "m4a"] as const;
@@ -196,7 +196,7 @@ export const builtHere = (t: Pick<AudioTable, "bedDir">, b: Bed): boolean => t.b
 export const keptHere = (t: Pick<AudioTable, "sourceDir" | "sourceFile">, b: Bed): boolean => t.sourceDir !== null && existsSync(join(t.sourceDir, t.sourceFile(b))) && sha256(join(t.sourceDir, t.sourceFile(b))) === b.sha256;
 
 /** How a command runs: its exit code and the end of what it said. */
-export type RunCommand = (cmd: readonly string[], cwd: string) => { readonly code: number; readonly said: string };
+type RunCommand = (cmd: readonly string[], cwd: string) => { readonly code: number; readonly said: string };
 
 const runCommand: RunCommand = (cmd, cwd) => {
   const r = spawnSync(cmd[0]!, cmd.slice(1), { cwd, encoding: "utf8", timeout: 20 * 60_000 });

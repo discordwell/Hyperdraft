@@ -76,7 +76,7 @@ export type ActTwoFoe = {
 // ---- the act's foes ------------------------------------------------------------------------------------------------
 
 /** What the Gas Toad's breath hits for, for each block its gas lies over (mechanics/course/foes/toad.ts). */
-export const BREATH = [5, 8] as const;
+export const BREATH = [5, 10] as const;
 
 /** The Foreman's blow at her walls, which two of his ids name (below). */
 const DRIVE = move("Drive", "club", batter([14, 22]));
@@ -129,9 +129,8 @@ export const FOES_TWO = {
   },
   // The Gas Toad (boss, 2026-12-24): its gas is its rule (mechanics/course/foes/toad.ts). Its blows come only while that
   // lies over one block. With more of it out it Breathes Out in their place, which its order leaves to the rule: the number
-  // for each block of gas. Her walls stop both, and not the blast. It has no Guard: what the blast would take from it is what it loses.
-  // The seventeen packs players carried to it on Hard (playtests/decks/delve-act2-packs.json), played by the strongest player:
-  // nobody ended, 19 health lost, 5.6 turns, five of them lost nothing. While walls stopped the blast nine lost nothing.
+  // for each block of gas. Her walls stop its blows, on Regular its breath, and never the blast. It has no Guard: what the blast would take from it is what it loses.
+  // What it costs on Hard, and why its breath goes past her walls there, stands in toad.ts.
   toad: {
     name: "The Gas Toad", hp: [540, 950], night: false, role: "boss",
     opener: move("Lick", "reach", hit([19, 30])),

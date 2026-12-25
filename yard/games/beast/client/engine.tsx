@@ -22,16 +22,17 @@ import { famsFilled } from "../mechanics/cage/ops/index.ts";
 import { firstPick } from "../mechanics/cage/ops/picks.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
-import { cellPay } from "../mechanics/cage/value.ts";
+import { cellPay, paidHeads } from "../mechanics/cage/value.ts";
 import { cageAmounts } from "../mechanics/cage/words.ts";
 import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt, gameOf, runOf } from "./acts.ts";
 import { GATE_STARTS } from "./gate.ts";
-import { TRY_STARTS } from "./try-cards.ts";
+import { POOL_STARTS } from "./try-pool.ts";
+import { ROOM_STARTS, TRY_STARTS } from "./try-cards.ts";
 import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { wordsNow } from "./card-now.ts";
-import { turnFrom, withNone } from "./turn.tsx";
+import { byName, turnFrom, withNone } from "./turn.tsx";
 
 /** The template's tests import these two from here. */
 export type { Model, Shape } from "./shape.tsx";
@@ -173,7 +174,7 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const now = runRow(played(state), state.run);
   let at = cells.length;
   while (at > 0 && cells[at - 1]!.row === now) at--;
-  const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c) }));
+  const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c), ...(c.letIn === undefined ? {} : { paid: paidHeads(c) }) }));
   const pay = shut.reduce((n, c) => n + c.pays, 0);
   // A Hard fight's and an act's boss's own pay (core rewards.ts `closeCase`, the pack's `economy.gold`; LN540): the
   // number its close drew from the tier's range (`caseGold`), on the fight's key, as the plan entered it (run/map.ts
@@ -297,7 +298,7 @@ function observed(state: BeastState, ahead = true): BeastObs {
   const block = blockOf(state);
   const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
   const owed = (dares?.owed ?? []).slice();
-  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellSizes: cellSizesOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype, numbers: numbersIn(state) }), ...((w) => (w === null ? {} : { withNone: w }))(withNone(g, state)), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
+  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellSizes: cellSizesOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype, numbers: numbersIn(state) }), ...((w) => (w === null ? {} : { withNone: w }))(withNone(g, state)), ...((b) => (b === null ? {} : { byName: b }))(ahead ? byName(g, state, o.legal) : null), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
   seen.set(page, state);
   return page;
 }
@@ -319,7 +320,7 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
-  starts: { ...GATE_STARTS, ...TRY_STARTS },
+  starts: { ...GATE_STARTS, ...POOL_STARTS, ...TRY_STARTS, ...ROOM_STARTS },
   migrateSave: (state) => goesOn(state as GameState),
   newRun: (setup, profile) => newRun(game, runOf(setup, profile)),
   begins: (setup, profile) => {

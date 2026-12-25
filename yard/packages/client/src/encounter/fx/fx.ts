@@ -16,7 +16,7 @@
 // effects fly between elements React placed. In Node there is no page, and
 // every effect that needs one is skipped.
 
-import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey, StepView, UnitRef, View } from "@yard/core";
+import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, RelicId, StepKey, StepView, UnitRef, View } from "@yard/core";
 import type { Store } from "../../shared/app/store.ts";
 import { leaves } from "../../shared/app/air.ts";
 import { sound } from "../../audio/door.ts";
@@ -68,8 +68,24 @@ export type Item =
   | { readonly kind: "disc"; readonly id: string; readonly keys: Key[]; readonly until: number }
   /** The energy's number on its way to the spend slots (`energy`), or theirs to it. */
   | { readonly kind: "trade"; readonly id: string; readonly what: "energy" | "spends"; readonly n: number; readonly starts: Point; readonly ends: Point; readonly from: number; readonly until: number }
+  /** A relic that has just become his, on its way to his others: from `starts` to `to`, where the shelf has it from `until` on (`getLanded`). */
+  | { readonly kind: "relic"; readonly id: string; readonly relic: RelicId; readonly starts: Rect; readonly to: Rect; readonly from: number; readonly until: number }
   /** One of the coins a closed case pays, on its way to the purse. */
   | { readonly kind: "coin"; readonly id: string; readonly from: Point; readonly to: Point; readonly t0: number; until: number; readonly lands: () => void };
+
+/** How large a relic is seen in the middle of its way, px at 1440 wide; and how long it is on it, in parts of its event's time. */
+export const RELIC_SIZE = 110;
+const RELIC_FLIES = 1.6;
+
+/** Where a relic on its way is, and how large: off the sign it lay on, large and slow in the middle, and small among his others. Both ends are at the top of the page, so it hangs below them to be seen whole. */
+export function relicAt(it: Extract<Item, { readonly kind: "relic" }>, t: number, size: number): Rect {
+  const f = Math.min(1, Math.max(0, (t - it.from) / Math.max(1, it.until - it.from)));
+  const s = f + (0.8 * Math.sin(2 * Math.PI * f)) / (2 * Math.PI), mid = Math.sin(Math.PI * f);
+  const [a, b] = [center(it.starts), center(it.to)];
+  const w = it.starts.h + (it.to.h - it.starts.h) * s;
+  const wide = w + Math.max(0, size - w) * mid;
+  return around({ x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s + 0.9 * size * mid }, wide, wide);
+}
 
 /** How long two numbers take to change places, ms at Normal. */
 const TRADE_MS = 460;
@@ -257,6 +273,8 @@ export class EncounterFx {
   private readonly store: Store;
   private readonly locate: Locate;
   private items: Item[] = [];
+  /** The relics of this replay that have come down on the shelf. */
+  private landed: readonly RelicId[] = [];
   /** The first number of the deed under way on somebody, which the others fan out from. */
   private fan: { readonly who: "augie" | number; readonly away: number; readonly x: number; readonly y: number } | null = null;
   private arrivals = new Map<CardUid, Arrival>();
@@ -328,6 +346,7 @@ export class EncounterFx {
     store.timeline.onDrop(() => {
       this.letGo();
       this.items = [];
+      this.landed = [];
       this.deeds.clear();
       this.ending = null;
       this.boss = null;
@@ -388,6 +407,9 @@ export class EncounterFx {
     const a = this.arrivals.get(uid);
     return a === undefined || this.now() >= a.t1 ? null : a;
   }
+
+  /** The relics that have come down among his others in what is being shown: the page has them there before it is over. */
+  readonly getLanded = (): readonly RelicId[] => this.landed;
 
   /** How much of the Block of `who` is still on its way to him. */
   inAir(who: "augie" | number): number {
@@ -597,6 +619,8 @@ export class EncounterFx {
     this.store.clock.loop(() => {
       const t = this.now();
       for (const it of this.items) if (it.kind === "coin" && it.until <= t) it.lands();
+      const landed = this.items.flatMap((it) => (it.kind === "relic" && it.until <= t ? [it.relic] : []));
+      if (landed.length > 0) this.landed = [...this.landed, ...landed];
       this.items = this.items.filter((it) => it.until > t);
       for (const it of this.items) {
         if (it.kind === "card") it.keys.forEach((k, i) => k.held !== undefined && (it.keys[i] = { ...k, r: this.inHand(k.held) ?? k.r }));
@@ -642,6 +666,7 @@ export class EncounterFx {
    */
   private hears(replay: number, view: View): void {
     this.replay = replay;
+    this.landed = [];
     this.awaitBoss();
     // A replay starts on a block or its first event, before any `held` has folded: the tray as it stood.
     this.holds(view);
@@ -936,8 +961,18 @@ export class EncounterFx {
           }
         }
         const at = this.locate(req.target);
-        if (at === null) return;
+        // Nothing comes up over him once he is out of the room: what the case gives back to his health is seen on his leaf (run/Reward.tsx).
+        if (at === null || (req.target === "[data-region=player-plate]" && (stageReach(this.store).get()?.foot("augie") ?? null) !== null)) return;
         this.pop(req.target, req.text, { x: at.x + at.w / 2, y: at.y + (req.dir === "up" ? at.h * 0.3 : 0) }, t0, t0 + Math.max(dur, req.hold ?? POP_MS), req.dir);
+        return;
+      }
+      case "kept": {
+        const lay = this.found(["[data-rule-sign]", "[data-region=says]", "[data-region=player-plate]"]);
+        const shelf = this.locate(".relic-shelf");
+        if (lay === null || shelf === null || this.still) return;
+        // The row ends at the same place with one more in it; a phone has one sign for them all.
+        const to = this.found([".relic-shelf [data-relic-count]"]) !== null ? shelf : (this.found([".relic-shelf > :last-child [data-relic-id]", ".relic-shelf > :last-child"]) ?? shelf);
+        this.items.push({ kind: "relic", id: this.id("relic"), relic: req.relic, starts: around({ x: lay.x + lay.h / 2, y: lay.y + lay.h / 2 }, lay.h, lay.h), to, from: t0, until: t0 + dur * RELIC_FLIES });
         return;
       }
       case "junk": {
@@ -1025,6 +1060,7 @@ export class EncounterFx {
   /**
    * Where the number of what `who` loses stands: on the wall behind his back at his chest, or over his far shoulder where
    * the next man or the page's edge leaves no room there; over those of the same deed. Null while no stage tells of him.
+   * Over his shoulder it stands high, clear of the face of whoever strikes him, unless a foe's intent is there.
    */
   private behind(who: "augie" | number, chest: Chest, loss: Omit<Parameters<typeof lossBox>[0], "at">, small: number): Point | null {
     const reach = stageReach(this.store).get();
@@ -1036,11 +1072,21 @@ export class EncounterFx {
       const wall = reach?.wall(who, y - h / 2, y + h / 2 + LOSS.rise * small) ?? null;
       if (wall === null) return first;
       const room = Math.min(wall.room, wall.away === 1 ? this.page.w - wall.from : wall.from);
-      const at = room >= w + 2 * off ? { x: wall.from + wall.away * (w / 2 + off), y } : { x: chest.x + wall.away * 0.2 * chest.h, y: y - 0.18 * chest.h - h / 2 - off };
+      const over = (out: number, up: number): Point => ({ x: chest.x + wall.away * out * chest.h, y: y - up * chest.h - h / 2 - off });
+      const high = over(0.34, 0.33);
+      const at = room >= w + 2 * off ? { x: wall.from + wall.away * (w / 2 + off), y } : this.offWhatTheySay(lossBox({ ...loss, at: high })) ? high : over(0.2, 0.18);
       first ??= at;
       if (this.clear({ ...loss, at })) return at;
     }
     return first;
+  }
+
+  /** Whether `a` is on the page and on nothing that a foe is about to do. */
+  private offWhatTheySay(a: Rect): boolean {
+    return a.y >= 0 && a.x >= 0 && a.x + a.w <= this.page.w && (this.enc?.enemies ?? []).every((e) => {
+      const says = this.locate(`[data-intent-of="${e.uid}"]`);
+      return says === null || a.x >= says.x + says.w || says.x >= a.x + a.w || a.y >= says.y + says.h || says.y >= a.y + a.h;
+    });
   }
 
   /** What was in the fist flies off him, out over his head and down. */

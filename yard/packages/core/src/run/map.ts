@@ -683,7 +683,7 @@ export function choosingAt(game: Game, run: RunState): readonly EitherDoes[] | n
 
 /** What a stop of one thing or another offers this run: a relic that keeps it from resting (`Economy` "noRest"), or a game whose rest heals nothing, takes the rest out, where the stop has anything else. */
 function eitherOf(game: Game, run: RunState, of: readonly EitherDoes[]): readonly EitherDoes[] {
-  const left = economyValue(game, run, "noRest") > 0 || game.content.economy.restHeal === 0 ? of.filter((x) => x !== "rest") : of;
+  const left = economyValue(game, run, "noRest") > 0 || economyValue(game, run, "restHeal") === 0 ? of.filter((x) => x !== "rest") : of;
   return left.length > 0 ? left : of;
 }
 
@@ -838,6 +838,25 @@ function ofItsList(run: RunState, rules: MapRules, map: MapState, s: MapStop, po
 }
 
 /**
+ * The rooms this stop deals first (content `MapRules.early`), in the order this run was dealt them; none where it is none of theirs. A run saved before
+ * there was a list goes on without it.
+ */
+function earlyOnes(run: RunState, rules: MapRules, map: MapState, s: MapStop): readonly CaseId[] {
+  const e = rules.early?.find((x) => x.act === map.act && x.kind === s.kind && s.row < x.before), order = run.deal?.places[map.act]?.early;
+  if (e === undefined || order === undefined) return [];
+  const byId = new Map(map.stops.map((x) => [x.id, x]));
+  const met = map.taken.filter((id) => id !== s.id && e.rooms.includes((map.dealt?.[id] ?? byId.get(id)?.case) as CaseId)).length;
+  if (met >= e.most) return [];
+  /** The fewest stops of the kind a way on from here still comes to before the row. */
+  const ahead = (id: StopId): number => {
+    const on = byId.get(id);
+    return on === undefined || on.row >= e.before ? 0 : (on.kind === e.kind ? 1 : 0) + Math.min(...(on.to.length === 0 ? [0] : on.to.map(ahead)));
+  };
+  const left = Math.min(...(s.to.length === 0 ? [0] : s.to.map(ahead)));
+  return e.least - met > left || rollBelow(run.seed, rngKeys.mapCases(map.act, `early/${s.id}`), 0, 10000) < e.bps ? order.filter((c) => e.rooms.includes(c)) : [];
+}
+
+/**
  * A fight's case dealt as the player enters its stop (content `StopKindDef.dealt`): its kind's pool in the map's own
  * order for the kind, the first that may stand on the stop's row (`caseRows`) and whose first piece, for a follow-up
  * (`follows`), has been closed this run, and that this act's road has not met (dealt as entered, or bound on a stop it
@@ -848,7 +867,8 @@ function ofItsList(run: RunState, rules: MapRules, map: MapState, s: MapStop, po
 export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop): CaseId | null {
   const rules = mapRulesOf(game);
   if (rules === null) return null;
-  const order = ofItsList(run, rules, map, s, shuffled(run.seed, rngKeys.mapCases(map.act, s.kind), [...entryCases(game, rules, s.kind, map.act)]));
+  const pool = ofItsList(run, rules, map, s, shuffled(run.seed, rngKeys.mapCases(map.act, s.kind), [...entryCases(game, rules, s.kind, map.act)]));
+  const first = earlyOnes(run, rules, map, s).filter((c) => pool.includes(c)), order = first.length === 0 ? pool : [...first, ...pool.filter((c) => !first.includes(c))];
   const byId = new Map(map.stops.map((x) => [x.id, x]));
   const bound = (id: StopId): CaseId[] => {
     const c = byId.get(id)?.case;
@@ -1193,7 +1213,7 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
     }
     case "rest":
       // What a rest heals from empty: what it heals is no more than is missing when it is reached (rule 110).
-      return { says: `heal ${mulBps(run.maxHp, game.content.economy.restHeal)} at most` };
+      return { says: `heal ${mulBps(run.maxHp, economyValue(game, run, "restHeal"))} at most` };
     case "study":
     case "fence":
       return { says: doesSays(game, run, d.does.does) };
@@ -1232,7 +1252,7 @@ export function shopAhead(game: Game, run: RunState): boolean {
 
 /** What a rest, a study or a shop offers, in the map's words (saysOf's), for a stop of one or the other. */
 function doesSays(game: Game, run: RunState, does: EitherDoes): string {
-  if (does === "rest") return `heal ${mulBps(run.maxHp, game.content.economy.restHeal)} at most`;
+  if (does === "rest") return `heal ${mulBps(run.maxHp, economyValue(game, run, "restHeal"))} at most`;
   if (does === "study") {
     const n = economyValue(game, run, "studyUpgrades");
     return `make ${n} ${n === 1 ? "card" : "cards"} better`;

@@ -116,7 +116,7 @@ describe("a card's preview (LN675)", () => {
   // 2026-12-21 (LN743): Duck's calm leaves half and a found one pays by what it takes off, so each is held with a thing in
   // the cage: at its nerve, one step past it, and a long way past it, with a loose one a point from its nerve beside it.
   it("shows what each calm takes off, what it leaves and what it pays, at no panic, at a little and at a lot", () => {
-    const calms: readonly KindKey[] = ["duck", "hold_still", "quiet_set", "mosh_pit", "mic_drop", "reaction_shot"];
+    const calms: readonly KindKey[] = ["duck", "hold_still", "quiet_set", "mosh_pit", "mic_drop"];
     for (const k of calms)
       for (const upgraded of [false, true])
         for (const panic of [0, 1, 3, 40]) {
@@ -266,7 +266,7 @@ const ghost = (n: number): RegExp => new RegExp(`data-preview=""[^>]*>→${n}<`)
 
 describe("the counts by his plate, with a card held", () => {
   it("draw the Hype a card would give, in a deck that reads none and from none", () => {
-    const s = fightOf("reaction_shot", false);
+    const s = fightOf("turn_it_up", false);
     const o = look(s);
     const t = o.turn!;
     expect(t.cage.hype).toBeNull();

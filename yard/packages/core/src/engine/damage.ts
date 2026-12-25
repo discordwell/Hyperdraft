@@ -165,12 +165,15 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const passed = answer.pass;
   const dealt = answer.amount ?? amount;
   const block = e === null ? es.enc.player.block : e.block;
-  const absorbed = answer.block ? Math.min(block, passed) : 0;
+  // Half Block (HitAnswer `half`): each 2 of it stop 1, and both are spent.
+  const half = answer.half === true;
+  const absorbed = answer.block ? Math.min(half ? Math.floor(block / 2) : block, passed) : 0;
+  const spent = half ? absorbed * 2 : absorbed;
   if (dealt > 0 || amount === 0) es.log.emit(passed === dealt ? { e: "hit", target, amount: dealt, attack, absorbed } : { e: "hit", target, amount: dealt, attack, absorbed, taken: dealt - passed, ...(answer.gold === undefined ? {} : { gold: answer.gold }) });
   if (absorbed > 0) {
-    if (e === null) es.enc.player.block -= absorbed;
-    else e.block -= absorbed;
-    es.log.emit({ e: "block", unit: target, delta: -absorbed, after: block - absorbed });
+    if (e === null) es.enc.player.block -= spent;
+    else e.block -= spent;
+    es.log.emit({ e: "block", unit: target, delta: -spent, after: block - spent });
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
   // Counted only while an enemy makes its move (enemy-turn.ts), so a hit outside one leaves nothing on the fight.

@@ -63,7 +63,7 @@ describe("SCP-076-2", () => {
 
   it("no card of the game gives it more, whatever it does", () => {
     // Its Creeped Out is no card's Fright, and one that runs it in now does.
-    const others = /creep|runAll|runNow/i;
+    const others = /creep|eitherSide|runAll|runNow/i;
     const over: string[] = [];
     let played = 0;
     for (const k of KIND_KEYS)

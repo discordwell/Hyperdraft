@@ -4,7 +4,7 @@
 //
 //   LEVEL  what Hard makes of a man's health, of each of his hits, and of what a step of his case asks
 //   GROWS  the health the days add, for whoever is walked in on late, on both settings (core `CaseDef.grows`)
-//   LAST BLOWS  on Hard whoever shows a blow as an ordinary case closes lands it first (core `CaseDef.lastBlows`)
+//   LAST BLOWS  on Hard whoever shows a blow as an ordinary case closes lands it first, and as some hard ones do (core `CaseDef.lastBlows`)
 //   STEPS_IN  what whoever comes into a case of Act 3 later does as he comes, on Hard (core `EnemySlot.hardOnIn`)
 //   MEANWHILE  what the man of a hard case hits for, on Hard, with a move that only gets him ready (a boss: his own, in MEN)
 //   HARD   what else Hard adds, in every act (economy.ts)
@@ -39,7 +39,11 @@ export const GROWS: Readonly<Record<2 | 3, Readonly<Partial<Record<Who, Growth>>
   3: { ordinary: { days: [2, 9], healthBps: [10000, 14000] }, hard: { days: [2, 9], healthBps: [10000, 14000] } },
 };
 
-export const HARD: Economy["hard"] = { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 9, largestStepExtra: 0, waveEarlier: 1 };
+/**
+ * 2026-12-25 (docs/yard/four-dollars/hard-round-2.md, 1): a Rest heals 45 of 100 on Hard where Regular's heals 30, in every
+ * act, for from Act 2 on a closed case heals nothing there (`healAfterCase` in act2/act.ts and act3/act.ts).
+ */
+export const HARD: Economy["hard"] = { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 9, largestStepExtra: 0, waveEarlier: 1, restHeal: 4500 };
 
 /** A hard case has no free turn in it on Hard: he pours, prays or puts his guard up, and hits for this much with it. A move that brings somebody, and one that is a rest, stays what it is. */
 const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 6, 3: 12 };
@@ -74,14 +78,16 @@ export const MEN: Readonly<Record<string, Own>> = {
   soldier_dace: { hp: 1.3, hit: 1.3, meanwhile: 12 },
   // What they gather up as they go, or who comes to them, does the rest.
   lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.5 }, amos_crale: { hp: 1.3 },
-  // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands.
-  ezra_lott: { hp: 1.9, hit: 1.6 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 1.6, hit: 1.4 },
+  // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands. Your Block only half stops Lott, so he hits for less than his row.
+  ezra_lott: { hp: 1.9, hit: 1.2 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 2.1, hit: 1.4 },
   // Felled together on turn 2 or 3 they left nobody to spend a card on, and the room asked nothing. Now somebody still stands on turn 3, and the steps are as quick a way out.
   usher_at_the_station: { hp: 1.92 }, guy_merrill: { hp: 1.92 },
   // She takes your health herself; her men need not.
   orderly: { hp: 1, hit: 1 },
+  // The room asks its question on turn 1 or 2, and a man you leave on his feet is worth health to you: so his blow has to be felt.
+  deep_shift: { hit: 1.8 },
   // Six asleep, and she is the seventh.
-  matron_pruce: { hit: 1.15 },
+  matron_pruce: { hp: 2, hit: 1.15 },
   // Alone at the end, or slow to start: a deck has time for them.
   benny_lusk: { hp: 1.5, hit: 1.5 }, gus: { hp: 1.4, hit: 1.7, meanwhile: 14 }, mayor_hale: { hp: 1.25, hit: 1.4, meanwhile: 10 }, graves: { hit: 1.6, meanwhile: 18 },
   // Each piece you carried in turns one of his moves into a small one, so the small ones have to count, and so does what he does behind the glass. His was the cheapest of the last three.
@@ -159,13 +165,14 @@ function askingMore<T>(x: T, k: number): T {
 const from = (least: number, most: number): Growth => ({ days: [2, 9], healthBps: [least, most] });
 
 /** Cases with a level of their own, over their row's; `grows` too. One symbol more is often one turn more, and in a full room that is the fight. */
-export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth; /** False: nobody has a last blow here as it closes. */ readonly lastBlows?: false; /** False: whoever comes in later only comes in. */ readonly stepsIn?: false }>> = {
+export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth; /** Whether somebody has a last blow here as it closes; an ordinary case has, a hard one has not. */ readonly lastBlows?: boolean; /** False: whoever comes in later only comes in. */ readonly stepsIn?: false }>> = {
   // Dear enough as they stand; a wake, whose mourners are no foes once it is held; and a dinner that ends on one man's shot.
-  the_women_at_the_gate: { lastBlows: false }, air: { asks: 1.35, lastBlows: false }, the_wake_for_augie_sloane: { lastBlows: false }, everybody_sit_down: { lastBlows: false },
+  the_women_at_the_gate: { lastBlows: false }, air: { asks: 1.35, lastBlows: false }, air_to_the_strongroom: { asks: 1.35, lastBlows: false }, the_wake_for_augie_sloane: { lastBlows: false }, everybody_sit_down: { lastBlows: false },
   // All in one turn, with a watchman on his rounds. Out of ten cards.
   the_old_mans_last_box: { asks: 1.17 }, ten_cards: { asks: 1.08, lastBlows: false },
-  // A line that lasts one turn. The number is in the line that is read before the first card.
-  the_night_exchange: { asks: 1 }, the_judges_private_bottle: { asks: 1 },
+  // A line that lasts one turn. The number is in the line that is read before the first card. At the Night Exchange nobody
+  // has a last blow: what still rings on the last turn is the room's own, and its rule holds the case open for it.
+  the_night_exchange: { asks: 1, lastBlows: false }, the_judges_private_bottle: { asks: 1 },
   // Full rooms: a turn more in them costs a third of your health.
   rosa_hears_things: { asks: 1.1 }, the_breakwater_light: { asks: 1, grows: from(10000, 15000) }, knock_three_times: { asks: 1.35 }, nobody_move: { asks: 1.15 },
   down_number_nine: { asks: 1, grows: from(7000, 10000) }, the_wire_chief: { asks: 1.15 },
@@ -184,6 +191,8 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   stop_press: { stepsIn: false }, the_athenaeum_choir: { stepsIn: false },
   // Five witnesses are turns enough; five sleepers of three symbols each are not.
   pruitt_against_the_ashworth_trust: { asks: 1.15 }, the_midnight_incline: { asks: 1.3 },
+  // Counsel gets his question in before a long answer closes the case.
+  yes_or_no: { lastBlows: true },
   // A step more on Hard (core `CaseDef.hardBeats`), so the two before it ask less.
   the_midnight_reading: { asks: 1.1 },
   // The last fight before each boss comes by itself, to whoever is left: less than its row, so that the boss is met with a hand to play.

@@ -6,8 +6,7 @@ player would learn.
 It is handed a `Game` (content plus rules) and the shipped strongest preset. It
 knows the engine's schema: a deck, a card face, an operation, a fight, a legal
 action. It knows no content. No card, relic, enemy, status, case, lead, flag or
-person id or name appears in `src/` or `bin/`, comments included, and
-`test/no-ids.test.ts` fails if one does.
+person id or name appears in `src/` or `bin/`, comments included.
 
 ## Run it
 
@@ -102,7 +101,7 @@ weak text on being spent, an upgrade that changes nothing). Which card holds
 which role, and the numbers, come from the seed.
 
 `pnpm discover:plant` runs the tool on planted games and prints a verdict.
-`test/plant.soak.test.ts` holds one seed. On seeds 1 to 6 the tool found all
+`test/plant.test.ts` holds one small game of it. On seeds 1 to 6 the tool found all
 three plants and called no decoy good (`yard/notes/discover.notes.md`).
 
 ## The second proof: a game the builder never saw
@@ -111,8 +110,7 @@ three plants and called no decoy good (`yard/notes/discover.notes.md`).
 shapes: a pair by enabling (one card costs more energy than a turn gives and cannot be played without the other), a
 card that pays only at three copies, a trap (the biggest printed hit, which makes its target hit harder for the rest
 of the fight), and a day off that beats the reference's own mix. `pnpm discover:probe-truth` measures each plant
-without the tool; `pnpm discover:probe` runs the tool and prints what its report says and read;
-`test/probe.soak.test.ts` holds it.
+without the tool; `pnpm discover:probe` runs the tool and prints what its report says and read.
 
 | Plant | Fights given (13 runs) | Whole runs (5 runs) |
 |---|---|---|

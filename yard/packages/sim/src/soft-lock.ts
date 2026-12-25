@@ -83,7 +83,7 @@ export function trapOf(mine: Played, theirs: Played, start?: Played, healthy = f
  * led there, not his health, lost it. Ask beast T5-lock-healthy: read against the health he began the fight with, a hero
  * who began it at 13 of 70 and lost in two turns to a blow of 14 read healthy, and his lost position a soft lock.
  */
-export const healthyAt = (from: GameState): boolean => from.run.hp * 2 >= from.run.maxHp;
+const healthyAt = (from: GameState): boolean => from.run.hp * 2 >= from.run.maxHp;
 
 const endSaid = (p: FightPlay): string => (p.end === "won" ? `won in ${p.turns} turns` : p.end === "lost" ? `lost in ${p.turns} turns` : `still going at turn ${p.turns}`);
 

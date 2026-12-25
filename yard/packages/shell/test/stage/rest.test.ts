@@ -2,6 +2,7 @@
 
 import { expect, it } from "vitest";
 import { Told } from "../../src/stage/told.ts";
+import { ARRIVE_FADE_MS } from "../../src/ui/presence.ts";
 import type { Cast } from "./fixture.ts";
 import { act } from "./fixture.ts";
 import { mount } from "./stage-harness.ts";
@@ -23,11 +24,12 @@ it.each(["full", "lively", "reduced"] as const)("rests as the last walk ends, of
   for (let t = at; t < at + 2000; t += 16) drawn(t).forEach((x, i) => expect(Math.abs(x - stands[i]!), "nobody moves after").toBeLessThan(0.5));
 });
 
-// Regression (2026-12-22): where one frame outlasted a newcomer's whole walk in, the page rested with a foe whose plate it had yet to show.
-it.each([16, 900, 4000])("does not rest before the page has shown the parts of a foe who came last, at %i ms a frame", (frame) => {
+// Regressions: on a slow machine the page rested with the plates still coming up (2026-12-11); where one frame outlasted a newcomer's whole walk in, the page
+// rested with a foe whose plate it had yet to show (2026-12-22).
+it.each([16, 120, 900, 4000])("does not rest before the page has shown the parts of a foe who came last, at %i ms a frame", (frame) => {
   const m = mount(TWO, { gone: ["e2"], prune: true }), d = m.driver.director;
-  let shown: readonly string[] = [];
-  const told = new Told(m.clock, (ids) => (shown = ids));
+  let shown: readonly string[] = [], at = 0;
+  const told = new Told(m.clock, (ids) => ([shown, at] = [ids, m.clock.now()]));
   m.replayer.setPlaced(() => d.placed(m.now()) && told.shown(d.present(m.now())));
   m.run(3000);
   told.tell(d.present(m.now()));
@@ -38,7 +40,7 @@ it.each([16, 900, 4000])("does not rest before the page has shown the parts of a
   }
   expect(m.replayer.busy()).toBe(false);
   expect([...shown].sort()).toEqual(["e1", "e2", "hero"]);
-  expect(told.shown(d.present(m.now())), "and their fade is over").toBe(true);
+  expect(m.clock.now() - at, "and their fade is over").toBeGreaterThanOrEqual(ARRIVE_FADE_MS);
 });
 
 it("rests all the same where somebody never comes to his place", () => {

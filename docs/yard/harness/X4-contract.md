@@ -63,7 +63,7 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
 
 ## What X4b added (the X4 check's findings 1 to 13)
 
-Each member below has a test on the fixture game (`packages/sim/test/contract/contract.test.ts`, "X4b 1" to "X4b 6")
+Each member below has a test on the fixture game (`packages/sim/test/contract/contract.test.ts`, named after the member)
 that fails with the member taken out (`yard/notes/x4b-tools/plants.py`). The first game's modules state none of them, so
 its play and its words are unchanged (the trace gate and the full text digest, `yard/notes/harness-X4b.notes.md`).
 
@@ -146,7 +146,7 @@ no track. A cleared room is named in the game's words ("the fight is passed").
 
 ## What X4c added (the second game's T4 asks)
 
-Each has a test on the fixture game (`packages/sim/test/contract/contract.test.ts`, "X4c 1" to "X4c 7") that fails with
+Each has a test on the fixture game (`packages/sim/test/contract/contract.test.ts`, named after the member) that fails with
 it taken out, and the gate holds each where a break would be silent. The first game's modules state none of them and its
 words keep its own, so its play and its words are unchanged (the full text digest and the trace gate,
 `yard/notes/harness-X4c.md`).
@@ -203,7 +203,7 @@ what it told and what the winning Work woke, under a switch of the noise's tunin
 
 The second game's T5 rounds added members in the gameplay lane, and its T7 slice asked for two more. Each is optional, so
 the first game states none of them and plays and reads as before. Each has a test on the fixture game
-(`packages/sim/test/contract/contract.test.ts`, "HG 1" to "HG 3") or a hold in the gate
+(`packages/sim/test/contract/contract.test.ts`, named after the member) or a hold in the gate
 (`harness/test/mechanic-contract.test.ts`, "HG's holds") that fails with it taken out.
 
 ### What T5 added to a module
@@ -292,8 +292,8 @@ Each is optional. Absent, it says what the first game said, so the first game re
   read).
 
 Tests: `packages/protocol/test/chassis-words.test.ts`, `packages/core/test/standing.test.ts`,
-`packages/players/test/story.test.ts`, `packages/shell/test/stage/timeline.test.ts`. The scaffold's pack keeps the
-chassis's words, which the mechanic contract's fixture reads; a new game states the new words in its own pack.
+`packages/shell/test/stage/timeline.test.ts`. The scaffold's pack keeps the chassis's words, which the mechanic
+contract's fixture reads; a new game states the new words in its own pack.
 
 ## What HJ added (BRIEF 5.24: how the game scales)
 
@@ -321,8 +321,8 @@ grows is the measure's.
 
 The third game's fights are won by caging, and nothing in them is killed. Each member below is generic: a game states
 it, and a game that states nothing plays as before (the first two games' traces and text do not move). The worked
-example of all of them is the herd fixture, `yard/packages/sim/test/contract/herd.ts` (its proof is `herd.test.ts`
-beside it): foes that stay at 0, a fold the turn's end closes on every foe at 0 as one batch, cards that speak to the
+example of all of them is the herd fixture, `yard/packages/sim/test/contract/herd.ts` (its proof is the end of
+`contract.test.ts` beside it): foes that stay at 0, a fold the turn's end closes on every foe at 0 as one batch, cards that speak to the
 module with a count core keeps and with their target, a risk module that hears a wager, and a played card kept out of a
 shuffle.
 
@@ -421,7 +421,7 @@ module can lay, A before B, and plants both halves on a leaf of its own. For the
 alone pays, and A before B pays more. For the pay-off, B alone is worth nothing. It then runs the search's own beam
 (`growUnderBeam`), narrowed to the payloads of the card that pays alone. A module that never reaches A before B fails
 with `search.one-order`, which names the half and the pairs missed. On the fixture, growth upward only fails the
-set-up and growth downward only fails the pay-off (`grow-order.test.ts`). On the second game, the course as the owner
+set-up and growth downward only fails the pay-off (`contract.test.ts`, "finds a set-up card"). On the second game, the course as the owner
 played it (rightward) fails 444 pairs, and the course on the trunk (insertion) passes. A narrow beam is also where
 the player shows it: at a beam of 2, the cairn grown upward stacks its guard on top of two strikes, and grown in every
 order it lays the guard under them.
@@ -515,21 +515,21 @@ Each is absent on the first game's modules, so its play and words are unchanged;
 - **`hooks.afterDraw(es, s)`** (ask last-train T3-run-after-draw, built at its T4): after rule 13's energy and the
   turn's draw, before the turn-start triggers and the first play; defining then risk, the risk module's under the L62
   comparison. `mechanic.contract` holds it, and every member below, to be a function where stated
-  (`packages/sim/test/contract/after-draw.test.ts`).
+  (`packages/sim/test/contract/contract.test.ts`, "a turn's start").
 - **`keepsBlock(es, s)`** (ask delve A3-guard-stays): the hero's Block kept through the next turn's start, read before
   rule 13 drops the rest (`packages/core/test/engine/module-verbs.test.ts`).
 - **`amountNow(es, s, card)`** (ask beast T5-card-now, core's half): the amount a card's number reads now, or null.
 - **`relicWorth(game, relic)`** (ask beast T5-relic-value): what a relic the module reads by its id is worth a fight, in
-  the leaf's unit; the run policy weighs it as a passive that heals as much (`packages/sim/test/relic-worth.test.ts`).
+  the leaf's unit; the run policy weighs it as a passive that heals as much (`packages/sim/test/card-worth.test.ts`).
 - **`cause`** (ask beast T7-pen-source, core's half): the words a module's own effects are named by, an `EffectSource`
   `{ src: "module", id }`.
 - **`endTurn.before`** (ask delve A1-forecast-bounds): what a forecast fire at place -1 is, in the module's words; a
   fire's tier is any whole number from 0.
 - **`CountDef.empties: "turn-end"`** (asks beast T5-loss-read-as-lock, T5-lock-healthy): a count the module empties at
   every turn's end by rule, which `fights.every-fight-ends` never reads as work undone
-  (`packages/sim/test/lost-not-locked.test.ts`).
+  (`packages/sim/test/fight-ends.test.ts`).
 - **`CountMove` `"pays"` and `"charges"`** (ask beast T5-count-money): the run's money a step pays or takes, read only
-  where both steps end the fight alike (`yard/harness/test/counts-reading.test.ts`).
+  where both steps end the fight alike.
 - **Core verbs** `loseBlock`, `moveEnemy` and `loseForRun` (asks delve A3-block-strip, A3-move-foe, last-train
   T3-lose-for-run).
 - **A foe at 0 that stays**: the probe fells a room through `defeatEnemies` where the defining module keeps foes at 0,
@@ -547,7 +547,7 @@ function where stated.
   operations, in the leaf's unit; the run policy weighs it as it weighs `relicWorth` (`packages/sim/test/card-worth.test.ts`).
 - **`hub.leave`, with an optional `worth(game, payload)`** (ask only-skating T3-hub-refuse): the module's offers between
   fights are ones a player may leave; the run policy takes one only where its worth is above 0, and the lookahead weighs
-  each against leaving it (`packages/sim/test/hub-leave.test.ts`).
+  each against leaving it (`packages/sim/test/hub.test.ts`).
 - **`CountDef.standsIn`** (ask last-train T4-counts-reading): the cases whose fights alone a count stands in (a boss's own
   count); `content.counts-explained` lists such a count apart when no run met those fights.
 
@@ -560,7 +560,7 @@ Each is absent on the modules built before it, so their play and their readings 
   as made through the rest of that turn and `lands` turns more, stopping where the copy refuses a play or a turn's end,
   and reads every later step for what that step itself did, each move at the gate where its own reading parts, a foe
   one foe in both fights by its origin (rule 129, not its uid), a foe only one of the two fights holds read by what it
-  does (`yard/harness/test/counts-reading.test.ts`). The stand-ins of `content.count-twice` still compare the one step,
+  does. The stand-ins of `content.count-twice` still compare the one step,
   and are tried only for the moves the one step shows.
 
 ## What the measures read of a board game (`measures`)
@@ -573,15 +573,15 @@ same numbers, rolls and result). Each key has its test.
   count, as a hunt's kin feed the fall. The measures' stress (discover `shaped`: the routes measure, the later horizon)
   raises the health of the foes the module's `fellToWin` names as each case's fight opens, and every other foe keeps
   its own, so the kin still fall inside the windows the routes measure reads. A game whose `fellToWin` names no foe
-  is refused. The routes result says so (`stressBy: "named"`). `yard/packages/discover/test/routes-hunt.test.ts`.
+  is refused. The routes result says so (`stressBy: "named"`). `yard/packages/discover/test/routes.test.ts`.
 - **`baseWindow: "late"`** (ask T3-routes-board-growth), for a game whose creatures stay on the board: a new one cannot
   strike the turn it joins and one card is drawn a turn, so the board fills up as a fight runs, and every deck, the
   starter's too, cleared `routes.line` against the base's early turns. The routes measure then reads the base over the
   late window, as every deck: growth is a deck's late damage a turn against the base's late damage a turn. The line's
   number is the same; it was set on controls of the first games' kind. The result says so (`baseWindow: "late"`) and
-  its page words it. `yard/packages/discover/test/routes-seed.test.ts`, "a game whose creatures stay on the board".
+  its page words it. `yard/packages/discover/test/routes.test.ts`.
 - **`strikesFrom`** (ask T3-wait-first-strike), for a game whose creatures cannot strike the turn they join: the first
   turn of a fight a creature of the player's could strike, a whole number from 1 (2 where one joins on turn 1).
   `fights.safe-wait`'s waiter plays as the plain player before it and holds back its `wait.turns` turns from it, so
   its window holds attacks to hold back; absent, it holds back from turn 1. The reading says so (`from`) and the
-  check's evidence names the turn. `yard/packages/sim/test/wait-window.test.ts`.
+  check's evidence names the turn. `yard/packages/sim/test/numbers-told.test.ts`.

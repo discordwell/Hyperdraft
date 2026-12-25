@@ -136,12 +136,12 @@ describe("P-dread: each word played", () => {
   it("doubleCreepLoose: Look Behind You frightens its thing and doubles the stack on every loose thing, and none in the cage", () => {
     const r = fakeRoom([BIG, BIG, BIG, { nerve: 10, push: 3, fright: 10 }], { inside: [4] });
     playKind(r, "under_bed", 1);
-    playKind(r, "monster_vents", 2);
+    playKind(r, "night_terrors", 2);
     const before = [1, 2, 3, 4].map((uid) => creepOf(r.s, uid));
     const fright = r.fright(1);
     playKind(r, "look_behind", 1);
-    expect(before.slice(0, 2)).toEqual([4, 3]);
-    expect([1, 2, 3, 4].map((uid) => creepOf(r.s, uid))).toEqual([2 * 4, 2 * 3, 0, 0]);
+    expect(before.slice(0, 2)).toEqual([4, 2 * 2]);
+    expect([1, 2, 3, 4].map((uid) => creepOf(r.s, uid))).toEqual([2 * 4, 2 * 2 * 2, 0, 0]);
     expect(r.fright(1) - fright).toBe(5 + 1);
   });
 
@@ -190,13 +190,13 @@ describe("P-dread: each word played", () => {
     expect(r.said("dread:none")).toHaveLength(1);
   });
 
-  it("scareByCreep: Boo! frightens its thing twice its Creeped Out, and the stack stays", () => {
+  it("scareByCreep: Under the Bed made better frightens its thing by its Creeped Out, its own in it, and the stack stays", () => {
     const r = fakeRoom([BIG]);
     playKind(r, "under_bed", 1);
     const f0 = r.fright(1);
-    playKind(r, "boo", 1);
-    expect(r.fright(1) - f0).toBe(4 + 2 * 4 + 2);
-    expect(creepOf(r.s, 1)).toBe(4);
+    playKind(r, "under_bed", 1, undefined, "upgraded");
+    expect(r.fright(1) - f0).toBe(2 * 4 + DREAD_KINDS.under_bed.upgraded.loud);
+    expect(creepOf(r.s, 1)).toBe(2 * 4);
   });
 
   it("creepByFright: Ghost Story gives every loose thing half its Fright as Creeped Out, after its floor", () => {
@@ -549,17 +549,16 @@ describe("P-dread: words and worth", () => {
   const text = (k: KindKey, tier: number): string => cardTextAt({ game, combat: null }, game.content.cards[kindId(k)]!, tier);
 
   // Each card says what its words do, in its own words, at both faces (L52: the words are rendered from the effects).
-  it("each card says its Dread words", () => {
-    const said: Readonly<Record<keyof typeof DREAD_KINDS, readonly [string, string]>> = {
+  it("each card says its Dread words, and Boo!, which reads no Chill, none", () => {
+    const said: Readonly<Record<Exclude<keyof typeof DREAD_KINDS, "boo">, readonly [string, string]>> = {
       under_bed: ["Give a thing 4 Chills. Frighten it 2.", "Give a thing 4 Chills. Frighten it by its Chills."],
       cold_spot: ["Give every loose thing 1 Chill, +1 for every 2 quiet cards played before it this turn.", "Give every loose thing 1 Chill, +1 for each quiet card played before it this turn."],
       look_behind: ["Frighten a thing 6. All Chills double.", "Frighten a thing 10. All Chills double."],
       overnight: ["each turn's first card gives every loose thing 1 Chill.", "your first 2 cards each turn both give every loose thing 1 Chill."],
       night_terrors: ["Double its Chills.", "Give a thing 4 Chills."],
       flicker: ["Each Chill becomes 3 Fright.", "Each Chill becomes 4 Fright."],
-      boo: ["Frighten a thing 6, +2 for each Chill on it.", "Frighten a thing 6, +3 for each Chill on it."],
       ghost_story: ["plus half its Fright", "plus ¾ of its Fright"],
-      monster_vents: ["Give a thing 3 Chills.", "Give a thing 5 Chills."],
+      monster_vents: ["whatever you did not frighten takes 6 Fright", "whatever you did not frighten takes 9 Fright"],
       under_covers: ["Gain 4 Block, plus half the Chills on loose things.", "plus ¾ of the Chills on loose things"],
       across_hall: ["Copy half its Chills onto the rest.", "Copy ¾ of its Chills"],
       contagious: ["what runs in copies its Chills onto the rest. Give all 1 now.", "what runs in copies 1½ times its Chills onto the rest"],
@@ -663,10 +662,6 @@ describe("P-dread: the measuring player fires the Dread", () => {
 
   // Two of the Same Thing (Side by Side), of one nerve, the second Creeped Out: the reader and the multiplier go where the stack is. (On a
   // small thing the stack it would double already runs it in, so the leaf rightly prices a fresh big thing over it.)
-  it("Boo! at the Same Thing Creeped Out 5, not at its twin with none", () => {
-    expect(plays(position("pair", ["boo"], [0, 5]))).toEqual(["boo@2"]);
-  });
-
   it("Night Terrors on the Same Thing Creeped Out 3, not on its twin with none", () => {
     expect(plays(position("pair", ["night_terrors"], [0, 3]))).toEqual(["night_terrors@2"]);
   });

@@ -1,4 +1,5 @@
-// The small face of a card in a spend slot: its picture over the band of its symbols, those that will be lost struck.
+// The small face of a card in a spend slot: its picture over the band of its symbols, those that will be lost struck, those
+// that earn a wild on the yellow it stands on beside the clip.
 // The slot draws it (SpendClip.tsx), and so does the card as it leaves the slot, whose symbols have gone ahead of it
 // (fx/FxLayer.tsx).
 
@@ -6,7 +7,7 @@ import type { CardFaceView, CardSymbol } from "@yard/core";
 import { CARD_SYMBOL } from "../shared/theme/symbols.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { StruckSymbol } from "../shared/ui/Glyph.tsx";
-import { Sym } from "../shared/ui/Sym.tsx";
+import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import { Plus } from "../shared/ui/card/Name.tsx";
 
 const NONE: ReadonlySet<number> = new Set();
@@ -16,6 +17,8 @@ type Props = {
   readonly symbols: readonly CardSymbol[];
   /** The places among `symbols` of those that will be lost. */
   readonly struck?: ReadonlySet<number> | undefined;
+  /** Of those no step takes, the ones that earn a wild together. */
+  readonly earns?: ReadonlySet<number> | undefined;
   /** Its own that count for nothing now, crossed out as they are in the hand. */
   readonly dead?: readonly CardSymbol[] | undefined;
   readonly act: number;
@@ -34,7 +37,7 @@ const SLIP = 40;
  * them where it is long enough. A card with no symbol of its own is spent as a wild, and says so.
  */
 function SlipFace(props: Props) {
-  const { w, h, symbols, struck = NONE, dead = [] } = props;
+  const { w, h, symbols, struck = NONE, earns = NONE, dead = [] } = props;
   const picture = w >= 80 ? Math.round(w * 0.36) : 0;
   const n = Math.max(1, symbols.length + dead.length);
   const size = Math.floor(Math.min(h - 3, (w - picture - 4) / n - 1));
@@ -46,7 +49,7 @@ function SlipFace(props: Props) {
         </span>
       )}
       <span style={{ position: "absolute", left: picture, right: 0, top: 0, bottom: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 1, background: "var(--slip)", color: "var(--slip-ink)", ...({ "--cut": "var(--slip)", "--glyph": "var(--slip-ink)" } as object) }}>
-        {symbols.map((s, k) => (struck.has(k) ? <StruckSym key={k} sym={s} size={size} color="var(--slip-ink)" /> : <Sym key={k} name={CARD_SYMBOL[s]} size={size} />))}
+        {symbols.map((s, k) => (struck.has(k) ? <StruckSym key={k} sym={s} size={size} color="var(--slip-ink)" /> : earns.has(k) ? <EarnsSym key={k} sym={s} size={size} /> : <Sym key={k} name={CARD_SYMBOL[s]} size={size} />))}
         {dead.map((s, k) => (
           <StruckSymbol key={`dead-${k}`} name={s} size={size} />
         ))}
@@ -57,7 +60,7 @@ function SlipFace(props: Props) {
 }
 
 export function ClipFace(props: Props) {
-  const { w, h, symbols, struck = NONE, dead = [] } = props;
+  const { w, h, symbols, struck = NONE, earns = NONE, dead = [] } = props;
   if (h < SLIP) return <SlipFace {...props} />;
   const n = Math.max(1, symbols.length + dead.length);
   // More than lie side by side at a size that reads lie in two rows, and the picture gives them the room. Regression (a first
@@ -72,12 +75,22 @@ export function ClipFace(props: Props) {
         <Plus face={props.face} corner />
       </span>
       <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, alignItems: "center", justifyContent: "center", alignContent: "center", gap: 1, ...(rows === 1 ? { display: "flex" } : { display: "grid", gridTemplateColumns: `repeat(${Math.ceil(n / 2)}, ${size}px)` }), background: "var(--band)", color: "var(--on-band)" }}>
-        {symbols.map((s, k) => (struck.has(k) ? <StruckSym key={k} sym={s} size={size} color="var(--on-band)" /> : <Sym key={k} name={CARD_SYMBOL[s]} size={size} />))}
+        {symbols.map((s, k) => (struck.has(k) ? <StruckSym key={k} sym={s} size={size} color="var(--on-band)" /> : earns.has(k) ? <EarnsSym key={k} sym={s} size={size} /> : <Sym key={k} name={CARD_SYMBOL[s]} size={size} />))}
         {dead.map((s, k) => (
           <StruckSymbol key={`dead-${k}`} name={s} size={size} />
         ))}
       </span>
     </>
+  );
+}
+
+/** A symbol no step takes that earns a wild with others: on the wild's own yellow (SpendClip.tsx). */
+function EarnsSym(props: { readonly sym: CardSymbol; readonly size: number }) {
+  const { sym, size } = props;
+  return (
+    <span data-earns-symbol={sym} style={{ ...chipColours("case"), display: "inline-flex", borderRadius: 3, outline: "1px solid var(--chip-ring)" }}>
+      <Sym name={CARD_SYMBOL[sym]} size={size} style={{ color: "var(--glyph)" }} />
+    </span>
   );
 }
 

@@ -11,6 +11,7 @@ import { useAsLeft } from "../app/as-left.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { KeptRun } from "../kept/shelf.ts";
+import { keptOf } from "../kept/shelf.ts";
 import type { PastRun } from "../session/past.ts";
 import { DIFFICULTIES, endLine, givesUpLine, PAST_RUNS, pastRunWords, streakLine } from "../session/past.ts";
 import { PHONE } from "../theme/css.ts";
@@ -72,14 +73,6 @@ export function RunMark(props: { readonly won: boolean; readonly words: TipWords
       {drawn}
     </span>
   );
-}
-
-/** How far apart, in ms, the two clocks may stand that a run's mark and its log were dated by, of a run from before a mark named its run. */
-const SAME_MS = 5000;
-/** The run he kept that a mark stands for, or null. */
-function keptOf(run: PastRun, kept: readonly KeptRun[]): KeptRun | null {
-  const of = run.run === undefined ? kept.find((k) => run.at !== null && k.endedAt !== null && k.difficulty === run.difficulty && k.result === (run.won ? "won" : "lost") && Math.abs(Date.parse(k.endedAt) - Date.parse(run.at)) < SAME_MS) : kept.find((k) => k.runId === run.run);
-  return of ?? null;
 }
 
 /**

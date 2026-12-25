@@ -29,6 +29,7 @@ import type { Move } from "../client/turns.ts";
 import { SPRINGS } from "../client/unlocks.ts";
 import type { BedId } from "./beds.ts";
 import { type Refuses, refusedBy } from "../client/skin/no.ts";
+import { FRY_SOUNDS } from "./fry.ts";
 import { KIND_ENTERS, KIND_LANDS } from "./kinds.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
@@ -39,14 +40,16 @@ export const SOUNDS = [
   "rot.comes", "rot.takes", "rot.gives",
   // His scare, and what it does to a thing
   "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
-  // What a card of his is heard as, where it is a sound of its own (`NOSE`, `CARD_SOUND`): a nose squeezed, a rope that holds, two who change places
-  "nose.honk", "rope.creaks", "swap.pop",
+  // What a card of his is heard as, where it is a sound of its own (`NOSE`, `CARD_SOUND`): a nose squeezed, a rope that holds, two who change places, a flash lamp, a front door's bell and its keys
+  "nose.honk", "rope.creaks", "swap.pop", "photo.flash", "house.won",
   // It comes for him, by the kind of body it has (`COMES_SOUND`)
   "comes.paws", "comes.heap", "comes.stone", "comes.person",
   // and two bosses' own (`BOSS_FIRST`, `BOSS_LUNGES`): the flap of SCP-2006's sheet, SCP-3199's long dry legs
   "comes.rug", "comes.legs",
   // It walks into the room, and its blow lands on him, by the same (kinds.ts)
   ...KIND_ENTERS, ...KIND_LANDS,
+  // The small fry, each with a voice of its own (fry.ts)
+  ...FRY_SOUNDS,
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
   "cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut",
@@ -305,6 +308,9 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // SCP-3199's egg, set down and opened: `EGG` below has the whole of each.
   lays: "lens.lands", hatches: "dare.snaps",
   learns: "status.other", ticks: "status.other", blots: "status.other", fills: "status.other",
+  // The small fry's rules, each in its own voice (fry.ts; 2026-12-24).
+  pops: "fry.scream", eatsBar: "fry.shutters", sorry: "fry.plush", topples: "fry.pins", eatsMoney: "fry.jar", coughsUp: "fry.jar",
+  politely: "fry.coo", explodes: "fry.whoomp", shoots: "fry.wasps", brings: "fry.gulls", overIt: "fry.cat", strips: "fry.driver",
 };
 
 /**
@@ -444,11 +450,13 @@ export function struck(sound: "hit.beast" | "fright.land", force: number): reado
 /**
  * What a card is heard as as it lands, where it is no plain scare (2026-12-24, as asked: "each card is heard for what it is
  * and could be named with closed eyes"). Tug of War's rope is hauled taut, creaks and gives a little; Switcheroo's two
- * change places with one pop.
+ * change places with one pop; Group Photo's old camera goes off; and You Won a House! rings at its door and hands over the keys.
  */
 export const CARD_SOUND: Readonly<Record<string, SoundAsk & { readonly sound: BeastSound }>> = {
   [kindId("tug_of_war")]: { sound: "rope.creaks" },
   [kindId("switcheroo")]: { sound: "swap.pop" },
+  [kindId("group_photo")]: { sound: "photo.flash" },
+  [kindId("house")]: { sound: "house.won" },
 };
 /** And the horn of his scare, where the card has another: Got Your Nose! squeezes the thing's own, and only then does it take Fright (ms). */
 export const CARD_HORN: Readonly<Record<string, { readonly horn: SoundAsk & { readonly sound: BeastSound }; readonly then: number }>> = {

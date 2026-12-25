@@ -267,7 +267,7 @@ export type DrawOp = { readonly op: "draw"; readonly n: Amount; readonly free?: 
 export type ScryOp = { readonly op: "scry"; readonly n: Amount };
 export type GainEnergyOp = { readonly op: "gainEnergy"; readonly n: Amount };
 /** Rule 80. Lint 3 (no Drink above 2) is the type. */
-export type DrinkOp = { readonly op: "drink"; readonly n: 1 | 2 };
+export type DrinkOp = { readonly op: "drink"; readonly n: 1 | 2 | 5 };
 export type ApplyStatusOp = {
   readonly op: "applyStatus";
   readonly status: StatusId;
@@ -442,9 +442,10 @@ export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef
 /**
  * Rules 138, 176: the next wave still to come comes in now; nothing when none is left. With `upTo`, wave after wave comes
  * in until that many enemies stand in the room: a car that holds three (Harrow's Going Up). With `waves`, so many of them
- * come at once, one that brings nobody not counted. A card with one (Come On In) cannot be played with nobody left to come.
+ * come at once, one that brings nobody not counted. A card with one (Come On In) cannot be played with nobody left to come;
+ * with `again` the last to have come comes once more then, once a case.
  */
-export type CallOp = { readonly op: "call"; readonly upTo?: number; readonly waves?: number };
+export type CallOp = { readonly op: "call"; readonly upTo?: number; readonly waves?: number; readonly again?: true };
 /**
  * The hot tip (story v2 BUILD R7; story v3 10.3): the act's next elite lead that has not arrived, other than Hard's first,
  * joins the board as the case closes, open the next day only; with none left, 15 gold at once (run/leads.ts tipLead).
@@ -742,7 +743,7 @@ export type StaticMod =
  * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study. `passCosts`
  * is the money each card that `passRemoves` takes out costs.
  */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "restHeal" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
 
 export type StaticModKind = StaticMod["mod"];
 

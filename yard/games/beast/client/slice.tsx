@@ -19,7 +19,7 @@ import { playing, seamAt, seamOf, unseen } from "./seam.ts";
 import { scriptTurn } from "./script-shots.ts";
 import { LEAVES } from "./skin/acts.ts";
 import type { RoomAct } from "./skin/room-acts.ts";
-import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { backIn, outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { HERO, ZONE, isMade, thingFigure } from "./shape.tsx";
 import type { BeastEvent, BeastObs, CageTold, DareTold, Healed, Local, LostRoom, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
 
@@ -38,7 +38,7 @@ const COUNTS_BY: Readonly<Partial<Record<string, readonly ["bars" | "hype", 1 | 
   "trophies:toolbox": ["bars", 1], "trophies:whistle": ["bars", 1], "trophies:night_vision": ["bars", 1], "trophies:folding_chairs": ["bars", 1],
   "crowd:helped": ["bars", 1], "giveaway:tape": ["bars", 1],
   "trophies:studio_audience": ["hype", 1], "trophies:foam_finger": ["hype", 1], "trophies:catch_release": ["hype", 1], "trophies:laugh_track": ["hype", 1],
-  hypeUp: ["hype", 1], tinHype: ["hype", 1], ringHype: ["hype", 1], pleaserHype: ["hype", 1], wildHype: ["hype", 1], hypeSpent: ["hype", -1],
+  hypeUp: ["hype", 1], tinHype: ["hype", 1], ringHype: ["hype", 1], pleaserHype: ["hype", 1], wildHype: ["hype", 1], "show:filmed": ["hype", 1], hypeSpent: ["hype", -1],
 };
 
 /**
@@ -115,7 +115,12 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     const was = told ?? { ran: [], burst: false };
     return { ...was, dares: [...(was.dares ?? []), { now: dare, n: e.n }] };
   }
+  // What a won fight pays is counted on its own page (views.tsx `usePurseWaits`).
+  if (e.e === "gold" && !d.cue.within.some((b) => b.block === "encounterEnd")) return { ...(told ?? { ran: [], burst: false }), purse: e.after };
   if (e.e === "cardUpgraded" && d.cue.within.some((b) => b.block === "play")) return { ...(told ?? { ran: [], burst: false }), better: e.card as unknown as number };
+  // Out of a cell again by a card of his, it stands in the open cage at once (Group Photo, 2026-12-24).
+  const back = backIn(e as unknown as GameEvent);
+  if (back !== null) return { ...(told ?? { ran: [], burst: false }), ran: [...(told?.ran ?? []), back.uid] };
   if (e.e === "arrived" && isRisen(e.def)) return { ...(told ?? { ran: [], burst: false }), gate: "open" };
   if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.scp3125) return { ...(told ?? { ran: [], burst: false }), gate: "goes" };
   // Half of it goes with the health it loses, as its egg stands there.
@@ -125,11 +130,13 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   }
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
+  if (e.ev === "crowd:letsIn") return { ...was, pizza: true };
   if (e.ev === "unlocked") return { ...was, gate: "changes", gateAt: d.at ?? 0 };
   // Where nothing moves, nothing holds this cue, and all of it is there at once.
   if (e.ev === "entered") return { ...was, gate: d.beats?.length === 0 ? "stands" : "in", gateAt: d.at ?? 0 };
   const sign = signIn(e);
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
+  if (sign?.kind === "eatsMoney" || sign?.kind === "coughsUp") return { ...was, coins: { foe: sign.foe, n: (sign.kind === "eatsMoney" ? -1 : 1) * (sign.n ?? 0), nth: (was.coins?.nth ?? 0) + 1 } };
   if (sign?.kind === "sinks" && "card" in sign.on) return { ...was, sunk: [...(was.sunk ?? []), sign.on.card] };
   if (sign?.kind === "comesUp" && "card" in sign.on) return { ...was, behind: sign.on.card };
   // The bars it breaks go as it pushes: this sign is all that tells of them, where one that comes through has `breaks` told.
@@ -151,6 +158,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     return { ...was, ran: [...was.ran, uid], ...(was.out === undefined ? {} : { out: was.out.filter((x) => x !== uid) }) };
   }
   if (e.ev === "prized" && e.about?.foe !== undefined) return { ...was, prized: [...(was.prized ?? []), e.about.foe as unknown as number] };
+  if (e.ev === "crowd:hides" || e.ev === "crowd:comesOut") return { ...was, hides: e.ev === "crowd:hides" };
   if (e.ev === "burst") return { ...was, ran: [], burst: true };
   // A door shuts on everything in the cage (rules.ts `door`: `shut`, then the bars its cell `taken`).
   if (e.ev === "shut") return { ...was, shut: was.shut ?? 0 };

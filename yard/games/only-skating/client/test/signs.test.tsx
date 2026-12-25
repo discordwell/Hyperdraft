@@ -7,24 +7,28 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CardFaceView } from "../../../../packages/core/src/index.ts";
-import { cardTextAt, tierMark } from "../../../../packages/core/src/index.ts";
+import type { CardFaceView, GameState } from "../../../../packages/core/src/index.ts";
+import { cardTextAt, gameForRun, legalActions, observe, tierMark } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { wordsOf } from "../../../../packages/shell/src/ui/card/faces.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import type { CardKey } from "../../content/keys.ts";
+import { STARTER, fight } from "../../content/keys.ts";
 import { PRINTED } from "../../mechanics/line/data.ts";
-import { glanceOf, pointsSaid } from "../../mechanics/line/glance.ts";
+import { countSaidNow, glanceOf, pointsSaid } from "../../mechanics/line/glance.ts";
+import { act, edit, fightOf } from "../../test/helpers/fight.ts";
 import { EDGES, HandFace, cardTop, handLine, pictureOf, stampTop, wordsRoom } from "../hand-face.tsx";
 import { SlimFace, middleIn } from "../hand-slim.tsx";
 import client from "../index.tsx";
 import { UNTIL_PAINTED } from "../middles.ts";
 import type { Shape } from "../shape.tsx";
-import { KINDS, TERM } from "../shape.tsx";
+import { KINDS, TERM, mechOf } from "../shape.tsx";
 import { STICKERS, cutName } from "../stickers.ts";
-import { HAND_ROW, SLOT_MOST, cardMarks, faceOf } from "../table.tsx";
+import { HAND_ROW, SLOT_MOST, cardMarks, encounterOf, faceOf } from "../table.tsx";
+import { lay, plantHand } from "./pack.tsx";
 
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
 const draw = (c: CardFaceView, spine: boolean): string =>
@@ -101,7 +105,7 @@ describe("the picture of a card in the hand", () => {
   it("cuts no head that is at the top of its picture, and none at the foot of one she is upside down in", () => {
     const top = (k: string): number => client.art.middle!(`card/${k}`)![1] * (1 - 0.84);
     for (const k of ["easy_come", "push", "nosebone", "blur"]) expect(top(k), k).toBeLessThan(0.04);
-    for (const k of ["backspin", "where_am_i"]) expect(1 - 0.84 - top(k), k).toBeLessThan(0.04);
+    for (const k of ["handplant", "where_am_i"]) expect(1 - 0.84 - top(k), k).toBeLessThan(0.04);
   });
   // The middle of a picture is said once (middles.ts), and every place that shows a card asks it there.
   it("lies by the card's own middle, and on one half under the next by the middle of what is in sight", () => {
@@ -153,6 +157,28 @@ describe("a card where its words have no room", () => {
         expect(marks.length, `${k} at ${tier}`).toBeGreaterThan(0);
         for (const m of marks) if (m.glyph !== undefined) expect(client.glyphs[m.glyph], `${k}: ${m.glyph}`).toBeDefined();
       }
+  });
+  // Regression (a cold reader, 2026-12-25): on a phone Duck! showed the card it draws and no Block, and it would have given 24.
+  it("shows the Block and the points a card's words count to now: what playing it then brings, by the rules", () => {
+    const seen = new Set<string>(), LINES: readonly (readonly CardKey[])[] = [[], ["ollie_180", "five_o", "kickflip", "nose_grab"], ["five_o", "handrail", "kickflip", "kickflip", "nose_grab"]];
+    const has = (s: GameState) => { const o = observe(game, s), line = mechOf(o as never)!.line, enc = encounterOf(o as never)!; return { o, enc, block: enc.block, points: line.points.tricks }; };
+    for (const plays of LINES) {
+      const from = lay(edit(game, fightOf(game, fight("a1-first-boots"), STARTER), (es) => { es.enc.player.block = 7; }), plays, plays);
+      for (const [k, def] of Object.entries(game.content.cards))
+        for (const tier of [0, 1]) {
+          if (def.type === "junk") continue;
+          const s = edit(game, plantHand(from, [k, "ollie", "smith"]), (es) => { (es.run.deck[es.enc.piles.hand[0]!.uid] as { tier: number }).tier = tier; }), before = has(s), card = before.enc.hand[0]!;
+          const { counts } = glanceOf(game, def, tier), now = countSaidNow(card.text);
+          if (counts === null || now === null) continue;
+          const key = legalActions(gameForRun(game, s.run), s).map((x) => x.key as string).find((x) => x === `play:${card.uid}` || x.startsWith(`play:${card.uid}:`));
+          if (key === undefined) continue;
+          const marks = cardMarks(card).flat(), after = has(act(game, s, key).state), name = `${k} at ${tier} after ${plays.length}: ${card.text}`;
+          const shown = counts === "block" ? marks.find((m) => m.glyph === "guard")?.text : (marks.find((m) => m.glyph === "line") ?? marks.find((m) => m.glyph === undefined && m.text!.startsWith("+")))?.text;
+          expect(shown, name).toBe(counts === "block" ? String(after.block - before.block) : `+${after.points - before.points}`);
+          seen.add(k);
+        }
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(["duck", "come_at_me", "barricade", "bank_it", "let_go", "dig_in", "carve", "owe_it"]));
   });
   it("asks nothing for each of something there is none of yet", () => {
     const def = game.content.cards["primo" as keyof typeof game.content.cards]!, health = (flips: number) => glanceOf(game, def, 0, { ...PRINTED, flipsThisTurn: flips }).takes.map((t) => t.n);

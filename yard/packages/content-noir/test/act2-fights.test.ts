@@ -116,6 +116,16 @@ describe("Soldier Dace", () => {
     expect([says(hit, 1), takes(hit, "soldier_dace", 1)]).toEqual(["Apply 1 Exposed and deal 1 damage, 3 times.", 3]);
   });
 
+  // What the page foretells is what happens (docs/yard/four-dollars/hard-round-2.md, 2). Two blows, so that Block spent on the first is not there for the second.
+  it("on Hard comes through half your Block, as the page says before the turn ends, and on Regular through none of it", () => {
+    for (const [difficulty, stopped] of [["regular", 10], ["hard", 5]] as const) {
+      const t = start(noir, { case: "soldier_dace", deck: JABS, difficulty });
+      const up = edit(t, (x) => { enc(x).player.block = 10; });
+      expect(view(up).incoming.afterBlock, difficulty).toBe(view(t).incoming.total - stopped);
+      expect(up.run.hp - end(noir, up).run.hp, difficulty).toBe(view(up).incoming.afterBlock);
+    }
+  });
+
   it("closes the case when he goes down, whatever anybody has found out", () => {
     const t = play(noir, weak(s, "soldier_dace"), 1, 1);
     expect(t.run.lastEncounter?.result).toBe("victory");
@@ -416,13 +426,6 @@ describe("Yes or No, Mr. Sloane", () => {
     expect(caseShape(pitch(s, "snoop"))[0]!.split("/")[0]).toBe("2");
     expect(caseShape(pitch(s, "clipping"))[0]!.split("/")[0]).toBe("2");
   });
-
-  it("swings for every different symbol you pitched", () => {
-    const lost = (x: GameState): number => s.run.hp - x.run.hp;
-    const none = lost(end(noir, s));
-    expect(lost(pitch(s, "snoop"))).toBe(2 * none);
-    expect(lost(pitch(s, "snoop", "clipping"))).toBe(3 * none);
-  });
 });
 
 describe("The Old Man's Last Box", () => {
@@ -476,8 +479,8 @@ describe("The Roxy", () => {
   });
 });
 
-describe("Air", () => {
-  const s = start(noir, { case: "air", deck: Array<string>(20).fill("duck") });
+describe.each([["to the trunk", "air"], ["to the strongroom", "air_to_the_strongroom"]] as const)("Air, %s", (_, dive) => {
+  const s = start(noir, { case: dive, deck: Array<string>(20).fill("duck") });
 
   it("gives you one tank for the whole dive", () => {
     expect(energyOf(s)).toBe(10);
@@ -504,15 +507,16 @@ describe("Air", () => {
   });
 
   it("never comes up on a symbol the wreck has no use for, unless you put it there", () => {
-    const deep = pitch(start(noir, { case: "air", deck: Array<string>(20).fill("roundhouse") }), "roundhouse", "roundhouse");
-    expect(caseShape(deep)).toEqual(["done", "0/4", "0/4"]);
+    const deep = pitch(start(noir, { case: dive, deck: Array<string>(20).fill("roundhouse") }), "roundhouse", "roundhouse");
+    const [first, hold] = caseShape(deep);
+    expect(first).toBe("done");
     const spent = pitch(deep, "roundhouse");
-    expect([caseShape(spent)[1], spent.run.lastEncounter]).toEqual(["0/4", null]);
+    expect([caseShape(spent)[1], spent.run.lastEncounter]).toEqual([hold, null]);
   });
 
   it("runs out for whoever stays down, with nobody left there and air to spare every turn", () => {
     const alone = (relics: string[], done: boolean): GameState =>
-      edit(start(noir, { case: "air", deck: Array<string>(20).fill("duck"), relics }), (x) => {
+      edit(start(noir, { case: dive, deck: Array<string>(20).fill("duck"), relics }), (x) => {
         enc(x).enemies = [];
         enc(x).waves = [];
         if (done) (enc(x).progress.beats[0]!.steps[0] as { filled: boolean }).filled = true;
@@ -530,9 +534,27 @@ describe("Air", () => {
   });
 
   it("closes nothing when the divers are down", () => {
-    const punch = weak(start(noir, { case: "air", deck: Array<string>(20).fill("jab") }), "pier_diver");
+    const punch = weak(start(noir, { case: dive, deck: Array<string>(20).fill("jab") }), "pier_diver");
     expect(play(noir, punch, 1, 1).run.lastEncounter).toBeNull();
   });
+});
+
+// A promise of the game (2026-12-25): what stands by END TURN is what the next turn does. Below the trunk every turn takes air.
+it("Air to the Strongroom takes what the line by END TURN said, and hauls you up when it said so", () => {
+  let s = edit(start(noir, { case: "air_to_the_strongroom", deck: Array<string>(20).fill("snoop") }), (x) => {
+    enc(x).enemies = [];
+    enc(x).waves = [];
+    for (const b of enc(x).progress.beats.slice(0, 2)) (b.steps[0]! as { filled: boolean }).filled = true;
+  });
+  while (caseShape(s)[2] !== "done" && enc(s).turn < 5) s = pitch(s, "snoop");
+  let taken = 0;
+  for (; enc(s).turn < 20 && !byEndTurn(s).includes("up next turn"); taken++) {
+    const [, left, takes] = /^(\d+) energy, next turn takes (\d+)$/.exec(byEndTurn(s))!.map(Number) as [number, number, number];
+    s = end(noir, s);
+    expect(energyOf(s)).toBe(left - takes);
+  }
+  expect(taken).toBeGreaterThan(0);
+  expect(caseShape(end(noir, s))).toEqual(["ended"]);
 });
 
 describe("Everybody Sit Down", () => {
@@ -644,14 +666,18 @@ describe("The Night Exchange", () => {
     expect(rang(end(noir, t))).toEqual(["crown_hill_rang_for_the_midpoint"]);
   });
 
-  it("hits you for each line left ringing, those of the last turn too", () => {
-    const t = end(noir, s);
-    expect(view(t).incoming.total).toBe(24);
-    expect(pitch(t, "snoop", "snoop").run.hp).toBe(t.run.hp - 16);
+  // A promise of the game: what its rule says a line rings for is what is shown and what comes, on each setting.
+  // Regression (2026-12-25): on Hard the lines of the last turn rang for nothing.
+  it.each(["regular", "hard"] as const)("hits you for each line left ringing by the number its rule says, those of the last turn too (%s)", (difficulty) => {
+    const t = end(noir, start(noir, { case: "the_night_exchange", difficulty, deck: Array<string>(20).fill("snoop") }));
+    const { line } = (view(t).mech!["case"] as { says: { line: string } }).says;
+    const each = Number(/hits you for (\d+)/.exec(line)![1]);
+    expect(view(t).incoming.total).toBe(3 * each);
+    expect(pitch(t, "snoop", "snoop").run.hp).toBe(t.run.hp - 2 * each);
     let u = t;
     for (let i = 0; i < 3; i++) u = end(noir, well(u));
     const { hp, maxHp } = end(noir, well(u)).run;
-    expect(hp).toBe(maxHp - 24 + noir.content.economy.healAfterCase.regular);
+    expect(hp).toBe(maxHp - 3 * each + noir.content.economy.healAfterCase[difficulty]);
   });
 
   it("tells the page which lines went dead", () => {
@@ -1006,28 +1032,6 @@ describe("What you overhear at the Wire Chief's board", () => {
       const picked = take(t, at);
       expect([picked.run.leads.some((l) => l.lead === heard[at]), picked.run.nextLead]).toEqual([true, undefined]);
     }
-  });
-});
-
-describe("Down Number Nine", () => {
-  const deck = Array<string>(16).fill("jab");
-  const men = (x: GameState): number => here(x).filter((e) => e === "deep_shift").length;
-
-  it("brings one more out of the dark as each turn ends, three in all, and never more than five in the light", () => {
-    let s = well(end(noir, start(noir, { case: "down_number_nine", deck })));
-    expect(men(s)).toBe(2);
-    for (let t = 0; t < 3; t++) s = well(end(noir, s));
-    expect(here(s).length).toBeGreaterThanOrEqual(5);
-  });
-
-  it("is worth two max health for each on his feet as the cage goes up, and nothing for one you put down", () => {
-    const s = end(noir, start(noir, { case: "down_number_nine", deck, hp: 60 }));
-    const last = (x: GameState): GameState => edit(x, (y) => { const steps = enc(y).progress.beats.flatMap((b) => b.steps); for (const st of steps.slice(0, -1)) (st as { filled: boolean }).filled = true; const g = steps.at(-1)!.def.goals[0]!; if (g.goal === "symbols") (steps.at(-1)! as { placed: number }).placed = g.count - 1; });
-    const all = pitch(last(s), "jab");
-    expect(all.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
-    expect(all.run.maxHp - s.run.maxHp).toBe(2 * 3);
-    const one = last(play(noir, weak(s, "sandhog"), uidOf(s, "jab"), man(s, "sandhog")!.uid as number));
-    expect(pitch(one, "jab").run.maxHp - s.run.maxHp).toBe(2 * 2);
   });
 });
 

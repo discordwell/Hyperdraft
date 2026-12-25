@@ -79,8 +79,12 @@ const OVER_CSS = `html[data-goes-from="fight"]:is([data-goes-to^="reward"], [dat
  * From one page of a run to the next her belt, the rock at the right edge and the corner's stones stay where they are: each is a
  * picture of its own over the one that closes in or goes off, whole until that one is all but gone, and under it the next
  * page's takes presses.
+ *
+ * Not on a turn the shell calls a cut, as it does the first one from the title that stands before the script. Regression (a
+ * first press filmed on a slow line, 2026-12-25): the belt and the stones of the page that came stood over the title before
+ * the rest of that page.
  */
-const IN_RUN = `html[data-goes-from]${PAGE("from", "goes")}${PAGE("to", "goes")}`;
+const IN_RUN = `html[data-goes-from]:not([data-goes-from="cut"])${PAGE("from", "goes")}${PAGE("to", "goes")}`;
 const STAYS_CSS = ['[data-region="run-bar"] > [data-region="belt"]', '[data-region="run-bar"] > [data-region="depth"]', '[data-region="corner"]']
   .map((piece, i) => `${IN_RUN} ${piece} { view-transition-name: delve-stays-${i} !important; }
 ::view-transition-old(delve-stays-${i}) { animation: delve-stays var(--turn-ms) both; }\n`)

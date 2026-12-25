@@ -32,6 +32,7 @@ import { delver, kingsDelver } from "./delver.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx, Struck } from "./foe.ts";
 import { struckInWork } from "./foe.ts";
+import { filler } from "./filler.ts";
 import { flood } from "./flood.ts";
 import { foreman } from "./foreman.ts";
 import { geode } from "./geode.ts";
@@ -104,6 +105,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   watch,
   // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
   coiled,
+  filler,
   flood,
   grazer,
   rider,

@@ -22,7 +22,7 @@ import { cardText, neverRaised } from "../../mechanics/course/words.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { nextFace } from "../peek.tsx";
-import { tierPinned } from "../skin.tsx";
+import { tierPinned } from "../pins.ts";
 import { faceOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";

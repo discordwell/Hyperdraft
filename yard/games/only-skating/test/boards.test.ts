@@ -297,7 +297,7 @@ describe("The Same Ten", () => {
   const g = under("the-same-ten");
 
   // An Ollie never grew under it, and nothing said so.
-  it("makes a card worth more each time it goes on the line, for good, an Ollie as much as a trick", () => {
+  it("makes a card worth more each time it goes on the line on turn 1, for good, an Ollie as much as a trick", () => {
     const { trickPoints: base, plainPoints: plain } = lineIn(game, plays(game, plays(game, table(game, ["kickflip", "ollie"]), "kickflip"), "ollie"));
     const s = plays(g, plays(g, table(g, ["kickflip", "ollie"]), "kickflip"), "ollie");
     const [kickflip, ollie] = lineIn(g, s).cards.map((c) => c.uid);

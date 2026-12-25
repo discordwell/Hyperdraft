@@ -149,10 +149,10 @@ const STRETCH = 0.985;
 
 /**
  * His hands as he only stands there: the one at his back open to whoever watches, as one who shows something, the other
- * hanging heavy beside his belly. From his shoulder, in his arm's length: out to its side, up, to the front.
+ * hanging heavy beside his belly. Its pads look at us: held flat with its fingers to us it was a brown lump (2026-12-24). From his shoulder, in his arm's length: out to its side, up, to the front.
  */
 const AT_REST = [
-  { at: [0.36, -0.52, 0.56], along: [-0.55, 0.1, 0.84], palm: [0.12, 0.97, 0.12], own: 1, shut: [0, 0.1, 0.14, 0.2, 0.28] },
+  { at: [0.5, -0.42, 0.55], along: [-0.8, 0.45, 0.4], palm: [0.2, 0.5, 0.85], own: 1, shut: [0, 0.05, 0.1, 0.15, 0.2] },
   { at: [0.3, -0.84, 0.2], along: [0.06, -0.97, 0.22], palm: [-0.85, -0.1, -0.5], own: 0.6, shut: [0.25, 0.4, 0.45, 0.5, 0.55] },
 ] as const;
 

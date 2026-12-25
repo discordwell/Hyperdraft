@@ -2,8 +2,8 @@
 // fixed set of seeds is played by every named skill (cli.ts SKILLS): whole runs through the harness the sims
 // measure with, sampled single encounters over every case, and one build on the STAND-IN bench. Each item gives
 // one line: a digest of every action taken, every decision's search result, every event, the final state, and
-// the run's measured row and stats (timings left out). The lines recorded at a commit are the gate
-// (test/trace/digest.txt); bin/trace.ts checks or records them, and test/trace.soak.test.ts checks them.
+// the run's measured row and stats (timings left out). The lines recorded at a commit are the gate, in the file the
+// game's manifest names; bin/trace.ts records them before a speed-up and checks them after it, by hand.
 
 import { createHash } from "node:crypto";
 import type { Difficulty, Game, GameState } from "@yard/core";
@@ -182,17 +182,6 @@ export function traceJobsOf(game: GameRef, items: readonly TraceItem[]): TraceJo
 export function inItemOrder(items: readonly TraceItem[], lines: readonly string[]): string[] {
   const by = new Map(lines.map((l) => [l.slice(0, l.indexOf(":")), l]));
   return items.map((it) => by.get(traceLabel(it)) ?? `${traceLabel(it)}: (not played)`);
-}
-
-/** Where the gate's lines are recorded: the default tuning's. */
-export const TRACE_FILE = new URL("../test/trace/digest.txt", import.meta.url);
-
-/**
- * Where the gate's lines for a named tuning are recorded (BRIEF 5.11): the default's file when `tuning` is absent, and
- * `digest.<name>.txt` for any other, so each tuning keeps its own gate.
- */
-export function traceFile(tuning: string | undefined): URL {
-  return tuning === undefined ? TRACE_FILE : new URL(`../test/trace/digest.${tuning}.txt`, import.meta.url);
 }
 
 /**

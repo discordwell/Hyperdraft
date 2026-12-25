@@ -24,7 +24,7 @@ import { printOf } from "../skin/body/print.ts";
 import { stanced } from "../skin/foe-acts.ts";
 import { MOTIONS, type MotionName } from "../skin/motions.ts";
 import { WIDE } from "../skin/paint.ts";
-import { DULL, markOf, plainBody, type Paint } from "../skin/plain/body.ts";
+import { DULL, markOf, plainBody, plainFiles, type Paint } from "../skin/plain/body.ts";
 import { plateOf } from "../skin/plain/plate.ts";
 import { HANDS, handSteps } from "../skin/hands.ts";
 import { buildScenery, isHeld, type SceneryName } from "../skin/scenery.ts";
@@ -165,6 +165,43 @@ describe("his body", () => {
     expect(inFight("hero")).toHaveProperty("planted", true);
     const feet = Array.from({ length: 90 }, (_, k) => { hero.animate(10 + k / 30, 0, 0); return one!.body.at("shoe1").y; });
     expect(Math.max(...feet) - Math.min(...feet)).toBeLessThan(0.003);
+  });
+
+  it("falls with his head in the window", () => {
+    // Regression (seen, 2026-12-24): he went over with his feet where they were, and his face lay past the window's left edge.
+    let one: One | null = null;
+    bodyIs(body(), (file) => (one = makeOne(file)));
+    const hero = inFight("hero"), root = new THREE.Group().add(hero.root);
+    for (let t = 0; t <= 1; t += 0.02) hero.animate(1 + t * 2.4, 0, 0, act(FALLS, t, 1, 0));
+    root.updateMatrixWorld(true);
+    // So far left of his feet the window ends (table.tsx), and so far his hair is from his neck, in his heights.
+    const edge = -0.55, hair = 0.38, at = one!.body.model.localToWorld(new THREE.Vector3());
+    one!.body.model.traverse((n) => { if (n.name === "crown") n.getWorldPosition(at); });
+    expect(at.x - hair).toBeGreaterThan(edge);
+  });
+
+  it("stands in a lamp of his own, his skin and his shoes too", () => {
+    // Regression (2026-12-24): the shell writes the lamps' part of a figure's surface out by itself, so a word put in where that part is named changed nothing, and nobody was told.
+    const { one } = him(), { physical } = THREE.ShaderLib, seen: string[] = [];
+    one.root.traverse((n) => {
+      if (!(n instanceof THREE.SkinnedMesh)) return;
+      const shader = { uniforms: {}, vertexShader: physical.vertexShader, fragmentShader: physical.fragmentShader };
+      (n.material as THREE.Material).onBeforeCompile(shader as never, null as never);
+      seen.push(n.name);
+      for (const word of ["hisLight", "directLight.color = min(", "directLight.color = mix("]) expect(shader.fragmentShader, n.name).toContain(word);
+    });
+    expect(seen.length).toBeGreaterThan(0);
+  });
+
+  it("has his hair in every card's picture that has his feet", () => {
+    // Regression (seen, 2026-12-24): a shove, a slam and a jump cut him off at his eyes.
+    bodyIs(body(), makeOne, paws);
+    const set = makeSet(makeCast("hero", true, true), makeCast("enemy/hall_moth"));
+    for (const key of ["bump", "slam", "lean_on_it", "cut_to_black"]) {
+      pose(set, key, shotOf(key));
+      set.him.root.updateMatrixWorld(true);
+      expect(set.him.face!.localToWorld(new THREE.Vector3(0, 0.2, 0)).project(set.eye).y, key).toBeLessThan(1);
+    }
   });
 
   it("begins as his picture has him, and gets up from the floor of his cell without a jump", () => {
@@ -385,6 +422,27 @@ describe("his paws by themselves on the cards", () => {
     const shape = (steps: boolean): readonly number[] => { bodyIs(body(), makeOne, paws); if (steps) for (const step of handSteps("wave")) step(); const all: number[] = []; held("wave").traverse((n) => { if (n instanceof THREE.SkinnedMesh) all.push(...n.geometry.getAttribute("position").array); }); return all; };
     expect(handSteps("shut_door")).toEqual([]);
     expect(shape(true)).toEqual(shape(false));
+  });
+});
+
+describe("his fur as flat blades, for a page that draws no strands", () => {
+  it("has each blade go with the limb it lies on", async () => {
+    // Regression (seen on the wiki's cards, 2026-12-24): those under his hem had the bones of his arms, and stood out of him like brooms as he raised them.
+    const files = await plainFiles();
+    if (files === null) return;
+    const file = await plainBody(files), tufts = file.scene.getObjectByName("tufts") as THREE.SkinnedMesh | undefined;
+    expect(tufts).toBeDefined();
+    const { position, skinIndex, skinWeight } = tufts!.geometry.attributes, names = tufts!.skeleton.bones.map((bone) => bone.name), hips = names.findIndex((name) => name === "leg1"), at = new THREE.Vector3();
+    file.scene.updateMatrixWorld(true);
+    const thigh = Math.abs(tufts!.skeleton.bones[hips]!.getWorldPosition(new THREE.Vector3()).x);
+    let odd = 0;
+    for (let k = 0; k < position!.count; k++) {
+      // Under his hips and no further out than his own legs is no arm of his as he stands in his file.
+      at.fromBufferAttribute(position!, k);
+      if (at.y > 0.9 || Math.abs(at.x) > 1.6 * thigh) continue;
+      for (let c = 0; c < 4; c++) if (skinWeight!.getComponent(k, c) > 0.05 && /^(sleeve|fore|fist|curl|thumb)/.test(names[skinIndex!.getComponent(k, c)]!)) odd++;
+    }
+    expect(odd).toBe(0);
   });
 });
 
