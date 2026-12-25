@@ -502,7 +502,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   duellist: ["Taking over from another hand is one, and so is a hit. Letting go is not. Hands that are on it already stay, and go on squeezing.", "It shows that it leaves on the first turn that begins with no other ship there, and is gone as that turn ends, with no wreck. A Barrier that is still there keeps it, too."],
   fireship: ["Thrown, it hurts by as much as it would go off for on that turn, and is broken by it."],
   greaser: ["Hands squeeze it first and then slide off, all but one that never lets go. The half is rounded up. A throw or a hit hurts it whole."],
-  hospital: ["Throws and hits do hurt it. It mends neither itself nor another Halcyon."],
+  hospital: ["Throws and hits do hurt it. It mends neither itself nor another Halcyon.", "Of a ship that breaks in pieces it mends only the piece you are at. One that is gone stays gone."],
   lighter: ["It takes one from your fullest bay, and none out of a hand. Caught, it takes none. If it is still caught when the hands have tired, it drops what it has."],
   limpet: ["The strongest hand is the one with the most grip, whether it holds something or not. As the turn ends it lets go. It keeps its place and can do nothing until the Boarder is caught or broken."],
   loft: ["The {rest:word} come even if it was caught as it broke."],

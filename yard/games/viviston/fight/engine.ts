@@ -7,7 +7,7 @@
 import { STACKING, TURNS, bayAt } from "../rules/cubicles.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { Arrives, ComesBack, Json, Use, Way } from "../rules/types.ts";
-import { GUARDED, hullHere, leastHull, onHard } from "./types.ts";
+import { GUARDED, hullHere, leastHull, mendable, onHard } from "./types.ts";
 import type { Act, Arm, Broken, C, Card, Coming, Did, Face, Foe, FoeHooks, FoeKind, Hand, Hit, Hooks, Let, Memo, Now, Numbers, Part, Put, Rule, SeenFoe, SeenThing, State, Stir, Thing, ThingKind, Throw, Why, Wound } from "./types.ts";
 
 export const RULES = {
@@ -834,8 +834,10 @@ export class Fight implements C {
     this.stir({ t: "broke", what });
   }
   mendFoe(f: SeenFoe, x: number): void {
-    (f as Foe).hull += x;
-    this.ev.push({ t: "mend", id: f.id, n: x });
+    const y = Math.min(x, mendable(this.kind(f as Foe), f));
+    if (y < x && y <= 0) return;
+    (f as Foe).hull += y;
+    this.ev.push({ t: "mend", id: f.id, n: y });
   }
   pull(f: SeenFoe, by: number): void {
     (f as Foe).pull = Math.max(0, f.pull + by);
