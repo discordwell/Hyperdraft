@@ -45,7 +45,7 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
   const box: CSSProperties = { width: "100%", height: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "stretch", ...(props.out ? { opacity: 1 } : {}) };
   const picture = (
     <span aria-hidden="true" data-moved="trophy" style={{ flex: 1, minHeight: 0, display: "grid", placeItems: "center" }}>
-      <TrophyPicture relic={t.relic} side={at.thing} />
+      <TrophyPicture relic={t.relic} side={at.thing} works={props.out ? 1 : 0} />
     </span>
   );
   const tag: CSSProperties = { flex: "none", boxSizing: "border-box", padding: at.pad, display: "flex", flexDirection: "column", gap: at.pad, background: GLASS, color: PALETTE.paper, textAlign: "center" };
@@ -86,7 +86,7 @@ export function Storeroom(props: { readonly things: readonly TrophyOffered[]; re
   const taken = stop?.on === "chooses" ? things.findIndex((t) => t.relic === stop.relic) : -1;
   useStop(all, taken < 0 ? null : things[taken]!.relic, (host, hands) => {
     const { shuts, out, lands } = STOPS.chooses;
-    const locker = host.querySelector<HTMLElement>(`[data-locker="${taken}"]`)!, stands = locker.querySelector<HTMLElement>("[data-moved]")!, thing = hands.takes(stands.querySelector<HTMLElement | SVGElement>("img, svg") ?? stands), tag = hands.takes(locker.querySelector<HTMLElement>("[data-its-tag]")!);
+    const locker = host.querySelector<HTMLElement>(`[data-locker="${taken}"]`)!, stands = locker.querySelector<HTMLElement>("[data-moved]")!, thing = hands.takes(stands.querySelector<HTMLElement | SVGElement>("[data-lives], img, svg") ?? stands), tag = hands.takes(locker.querySelector<HTMLElement>("[data-its-tag]")!);
     const shutters = [...host.querySelectorAll<HTMLElement>('[data-shutter="down"] > *')].map(hands.takes);
     const from = hands.at(thing), to = kept(hands, "trophies"), small = IN_BAR / from.h;
     hands.takes(locker).style.zIndex = "5";

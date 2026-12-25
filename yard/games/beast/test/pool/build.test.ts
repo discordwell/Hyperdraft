@@ -133,7 +133,7 @@ describe("P-build: the Build's rules, played", () => {
     expect([end.paid, r.hero.health, end.shut]).toEqual([6, 4, [1]]);
   });
 
-  it("Brace Yourself under Doorstop changes nothing: the key's price is already 1 a bar", () => {
+  it("Brace Yourself under Many-Armed Coat changes nothing: the key's price is already 1 a bar", () => {
     const r = fakeRoom([IN(10)], { inside: [1], s: { bars: 4 }, ctx: ctxOf({}, ["spare_key"]) });
     playKind(r, "brace", null);
     expect(holdPrice(r.s, r.port, r.ctx)).toBe(6);
@@ -256,7 +256,7 @@ describe("P-build: the words", () => {
   });
 
   it("Force It Shut's word says the door shuts now and the hold's price", () => {
-    // A3 r2 (judge-true-text, minor): the hold's price a bar, as Brace Yourself and Doorstop print theirs.
+    // A3 r2 (judge-true-text, minor): the hold's price a bar, as Brace Yourself and Many-Armed Coat print theirs.
     expect([textOf("final_round", 0), textOf("final_round", 1)]).toEqual(["Shut the door. Each bar short costs 1 health. Loud 1.", "Shut the door. Every 2 bars short cost 1 health. Loud 1."]);
   });
 

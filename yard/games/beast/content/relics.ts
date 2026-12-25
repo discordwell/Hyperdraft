@@ -50,13 +50,13 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   boombox: { name: "Eric's Toy", rarity: "common", number: "SCP-066", line: "It wants Eric. Everybody else gets Beethoven, very loud." },
   creepy_doll: { name: "Josie the Half-Cat", rarity: "common", number: "SCP-529", line: "The front half of a cat. She walks as if nothing's missing." },
   bedtime: { name: "Broken Heater", rarity: "common" },
-  glow_stick: { name: "Ice Pack", rarity: "common" },
-  clicker: { name: "Tally Counter", rarity: "common" },
-  toolbox: { name: "Toolbox", rarity: "common" },
+  glow_stick: { name: "Matchbox of Winter", rarity: "common", number: "SCP-649", line: "Strike one and it snows. Shut the box and it stops." },
+  clicker: { name: "Platypus Accountant", rarity: "common", number: "SCP-8042", line: "He does their taxes, whatever they are. He always finds more dependants." },
+  toolbox: { name: "Complete Multitool", rarity: "common", number: "SCP-117", line: "Whatever the job is, the right tool folds out of it." },
   hard_hat: { name: "Hard Hat", rarity: "common" },
   poker_chip: { name: "Poker Chip", rarity: "common" },
   gift_bag: { name: "Patchwork Bear", rarity: "common", number: "SCP-2295", line: "It mends people with whatever cloth is lying about, or with itself." },
-  donation_box: { name: "Donation Box", rarity: "common" },
+  donation_box: { name: "The Money Cat", rarity: "common", number: "SCP-4602", line: "Give it something and your luck turns. It sends a receipt." },
   snack_bag: { name: "Never-Ending Pizza Box", rarity: "common", number: "SCP-458", line: "Whoever holds it gets their favourite pizza. It never runs out." },
   clipboard: { name: "The Eye Pods", rarity: "common", number: "SCP-131", line: "They never blink and they can't brake. They've decided they're yours." },
   night_vision: { name: "Icicles", rarity: "common" },
@@ -64,8 +64,8 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   indoor: { name: "Indoor Voice", rarity: "uncommon" },
   // Synthesis 6.2 (B8): it draws on every big card now, so it moves up from common.
   popper: { name: "Party Popper", rarity: "uncommon", acts: FROM_ACT_2 },
-  padlock: { name: "The Old Padlock", rarity: "uncommon" },
-  spare_key: { name: "Doorstop", rarity: "uncommon" },
+  padlock: { name: "The Perfect Lock", rarity: "uncommon", number: "SCP-159", line: "Pull the plug and nobody gets in. It still says OPEN." },
+  spare_key: { name: "Many-Armed Coat", rarity: "uncommon", number: "SCP-262", line: "Open it and there are hands inside. Not all of them agree." },
   padded: { name: "The Padded Cage", rarity: "uncommon" },
   confetti: { name: "Confetti Cannon", rarity: "uncommon" },
   pleaser: { name: "Crowd Pleaser", rarity: "uncommon" },
@@ -83,11 +83,11 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   sticky_note: { name: "Butler's Hand Bell", rarity: "uncommon", number: "SCP-662", line: "Ring it and Mr. Deeds comes round the corner. He'll hold that." },
   // ---- rare (12) ----
   earplugs: { name: "Earplugs", rarity: "rare" },
-  mixed_bag: { name: "Mixed Bag", rarity: "rare" },
+  mixed_bag: { name: "Party Box", rarity: "rare", number: "SCP-465", line: "Take the lid off and twenty guests are dancing. Don't drink." },
   teleprompter: { name: "Teleprompter", rarity: "rare", acts: FROM_ACT_2 },
   studio_audience: { name: "Studio Audience", rarity: "rare" },
   echo_chamber: { name: "Echo Chamber", rarity: "rare" },
-  night_light: { name: "Night Light", rarity: "rare" },
+  night_light: { name: "Devil's Nightlight", rarity: "rare", number: "SCP-2980", line: "Plug it in and a devil reads you a bedtime story." },
   blackout: { name: "Blackout Curtains", rarity: "rare", acts: FROM_ACT_2 },
   collector_shelf: { name: "Lord Blackwood", rarity: "rare", acts: FROM_ACT_2, number: "SCP-1867", line: "A sea slug who collects things. Don't tell him he's a slug." },
   prize_wheel: { name: "The Prize Wheel", rarity: "rare", acts: FROM_ACT_2 },
@@ -100,7 +100,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   bullhorn: { name: "The Bullhorn", rarity: "boss" },
   second_camera: { name: "Second Camera", rarity: "boss" },
   seekers_lamp: { name: "The Seeker's Lamp", rarity: "boss" },
-  clown_car: { name: "Clown Car", rarity: "boss" },
+  clown_car: { name: "The Architect", rarity: "boss", number: "SCP-184", line: "Put it in a room and the room gets bigger. Only inside." },
   commentary: { name: "Running Commentary", rarity: "boss" },
   late_checkout: { name: "Shoulder Pads", rarity: "boss" },
   prize_budget: { name: "Prize Budget", rarity: "boss" },
@@ -117,12 +117,12 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
  */
 export const TROPHY_NUMBERS = {
   /**
-   * Tally Counter: the heads a card that counts heads in the cage counts more than there are, on an empty cage too. 2026-12-22 (the
+   * Platypus Accountant: the heads a card that counts heads in the cage counts more than there are, on an empty cage too. 2026-12-22 (the
    * trophies round): it gave 2 Block for each thing that ran in, the same small help to every deck, and saved a Crowd deck
    * no health at all (68 fights).
    */
   clicker: { heads: 2 },
-  /** Toolbox: bars up as each fight starts. */
+  /** Complete Multitool: bars up as each fight starts. */
   toolbox: { bars: 8 },
   /**
    * Hard Hat: Block as each turn ends for every `per` bars up, before the door takes any. 2026-12-22 (the trophies round): it
@@ -253,7 +253,7 @@ export const PLAIN = {
   pleaser: { on: "fight", block: 2, each: "loose" },
   double: { on: "unhurt", money: 3 },
   whistle: { on: "card", once: "fight", bars: 3 },
-  // 2026-12-23, the same day: Library Card, Hard Hat, Mixed Bag and Donation Box, with the Chalk and Velvet Rope, still did
+  // 2026-12-23, the same day: Library Card, Hard Hat, Party Box and The Money Cat, with the Chalk and Velvet Rope, still did
   // something in under half the fights, and a player would call them duds. Each does it with cards every deck holds, or at once.
   laugh_track: { on: "quiet", once: "turn", fright: 2 },
   hard_hat: { on: "bars", block: 2 },

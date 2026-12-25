@@ -26,7 +26,7 @@
 //   that asks for more than he has, stays out and is paid nothing.
 // - Trophies: Velvet Rope (a guest pushes half), Funhouse Mirror (each thing that runs in after another in a turn is a guest;
 //   2026-12-22: only what Everybody Back In ran in was, a card 15 runs of 100 are offered in Act 1), Lord Blackwood
-//   (each guest two more heads, not one), Clown Car (things push a quarter less; a held door costs twice). Their numbers
+//   (each guest two more heads, not one), The Architect (things push a quarter less; a held door costs twice). Their numbers
 //   are `CROWD_TROPHIES`, read by their rules and their words alike (TT-0.3). 2026-12-23: the first thing to run in each
 //   turn is held by Velvet Rope as a guest is, and Lord Blackwood pays for each kind of thing shut in first (plain.ts).
 //
@@ -93,7 +93,7 @@ export const CROWD_TROPHIES = {
   velvetRope: 50,
   /** Lord Blackwood: the heads each Special Guest counts (one without it). */
   shelf: 2,
-  /** Clown Car: the share less every thing pushes in the cage, in percent, and how many times its price a held door costs. */
+  /** The Architect: the share less every thing pushes in the cage, in percent, and how many times its price a held door costs. */
   clownCar: 25,
   clownPrice: 2,
 } as const;
@@ -116,7 +116,7 @@ function makeGuest(st: CrowdState, uid: number): void {
 /** The Special Guests on the board, loose or caged. */
 const guestsHere = (s: CageState, port: WordAct["port"]): number => port.things().filter((th) => guestsOf(s, th.uid) > 0).length;
 
-/** A thing's push with Clown Car's and Velvet Rope's shares taken off (each rounded down). */
+/** A thing's push with The Architect's and Velvet Rope's shares taken off (each rounded down). */
 function pushIn(push: number, soft: boolean, ctx: RuleCtx, told?: PushTold): number {
   let p = push;
   const now = (by: TrophyKey, n: number): void => {

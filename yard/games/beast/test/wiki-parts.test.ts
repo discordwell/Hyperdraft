@@ -25,6 +25,7 @@ import { GATE_WAYS } from "../mechanics/types.ts";
 import { CREDITS } from "../client/credits.ts";
 import { examples as EXAMPLES } from "../examples/index.ts";
 import { creditLines } from "../../../packages/protocol/src/credits.ts";
+import { entries } from "../wiki/entries.ts";
 import { FROM_THE_WIKI } from "../wiki/notice.ts";
 import { dare, hardMore } from "../wiki/pack.ts";
 import { caseParts, enemyParts, oneHandPays, runParts } from "../wiki/parts.ts";
@@ -251,6 +252,13 @@ describe("the pages' words", () => {
     const said = [...Object.values(FOES).flatMap((f) => f.more ?? []), ...Object.values(QUESTIONS).flatMap((qs) => qs.map((q) => q.a))];
     expect(said.filter((s) => advice.test(s))).toEqual([]);
   });
+});
+
+// The licence's promise, for the trophies that are SCPs (BRIEF 5.164, 2026-12-25): whoever wrote the page is named with the thing.
+it("credits the page of every trophy that is an SCP, and links it on that trophy's own", () => {
+  const scps = Object.values(game.content.relics).filter((r) => r.number !== undefined);
+  expect(scps.length).toBeGreaterThan(0);
+  expect(scps.filter((r) => entries.relics?.[r.id]?.source?.page.endsWith(`/${r.number!.toLowerCase()}`) !== true).map((r) => r.name)).toEqual([]);
 });
 
 // Regression (2026-12-24): with the rooms dealt anew, fifteen credits named an act their number is not met in any more, or left one out.

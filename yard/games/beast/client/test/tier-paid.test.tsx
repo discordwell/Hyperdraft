@@ -153,7 +153,7 @@ describe("the reward page's sum is what the purse gained", () => {
     expect(paidTitle(paid)).toBe(`${gained(state)} prize money: ${paid.pay} for your cells and ${gained(state) - paid.pay} for ${bonus}`);
   });
 
-  // Regression (2026-12-23): the page called every trophy's money the Donation Box's, so a player with the Poker Chip alone
+  // Regression (2026-12-23): the page called every trophy's money The Money Cat's, so a player with the Poker Chip alone
   // read of one he did not have.
   it("with a trophy's money, by the name of the one that paid it, and by no one's where two did", () => {
     const paidWith = (...held: readonly Parameters<typeof trophyId>[0][]) => engine.observe(wonIn(PLAIN, 1, (es) => void es.run.relics.push(...held.map(trophyId)))).paid!.extra;
@@ -161,7 +161,7 @@ describe("the reward page's sum is what the purse gained", () => {
     expect(paidWith("poker_chip", "prize_budget")).toMatchObject([{ name: "Trophies", n: PLAIN_USES.poker_chip.money + PLAIN_USES.prize_budget.money }]);
   });
 
-  it("with the Donation Box's money and a dare won as the room cleared, each by its name", () => {
+  it("with The Money Cat's money and a dare won as the room cleared, each by its name", () => {
     const state = wonIn(PLAIN, 1, (es) => {
       es.run.relics.push(trophyId("donation_box"));
       es.enc.piles.exhausted.push(es.enc.piles.hand.pop()!.uid);
@@ -170,7 +170,7 @@ describe("the reward page's sum is what the purse gained", () => {
       (es.enc.mech![DARE] as unknown as DareState).open = [{ bet: 2, forfeit: 5, pays: 4, card: 0, from: 0 }];
     });
     const paid = engine.observe(state).paid!;
-    expect(paid.extra).toMatchObject([{ name: "Dares won", n: 4 }, { name: "Donation Box", n: 4 }]);
+    expect(paid.extra).toMatchObject([{ name: "Dares won", n: 4 }, { name: "The Money Cat", n: 4 }]);
     expect(paidAll(paid)).toBe(gained(state));
     const markup = page(state);
     for (const x of paid.extra!) expect(markup).toContain(x.name);
@@ -228,7 +228,7 @@ describe("the reward page's sum is what the purse gained", () => {
   it.each([
     ["its cells and its own pay", [], false],
     ["a dare won", [], true],
-    ["the Donation Box", ["donation_box"], false],
+    ["The Money Cat", ["donation_box"], false],
     ["both of them", ["donation_box"], true],
   ] as const)("in every room, with %s", (_, trophies, dare) => {
     const wrong = (Object.keys(game.content.cases) as CaseId[]).flatMap((id) => {

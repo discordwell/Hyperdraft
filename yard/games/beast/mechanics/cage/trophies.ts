@@ -4,7 +4,7 @@
 // at the points of ops/family.ts. Each acts on the numbers content/relics.ts `TROPHY_NUMBERS` gives it, and its words
 // are rendered from the same numbers (TT-0.3), so what a trophy says is what it does.
 //
-// - A fight's start, with its first turn: Eric's Toy's Loud, Toolbox's bars, The Tally Wall's bars and Studio
+// - A fight's start, with its first turn: Eric's Toy's Loud, Complete Multitool's bars, The Tally Wall's bars and Studio
 //   Audience's Hype (these two read the block as the fight begins: the `init` point is given it).
 // - Every turn's start, after the cage's own: Echo Chamber and The Loud Hawk land the turn before's Loud again, each its
 //   share; Teleprompter draws for the Hype he holds. The cage's turn start runs before the turn's deal (core `startPlayerTurn`),
@@ -18,7 +18,7 @@
 //   Catch and Release's Hype for each thing let out. A calm: Library Card's Hype. A held door: Shoulder Pads' price and
 //   its Block.
 // - Hype as he gains it: Double or Nothing's twice, once he has enough. Hype as a card reads it: Second Camera's twice.
-//   The heads in the cage as a card counts them: Tally Counter's more.
+//   The heads in the cage as a card counts them: Platypus Accountant's more.
 //
 // Never-Ending Pizza Box, The Eye Pods, Butler's Hand Bell and Reading Glasses act through core's passives (content/relics.ts
 // `TROPHY_PASSIVES`): this family words them from those passives and states no worth for them, for the run policy weighs
@@ -498,7 +498,10 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "whistle":
       return `${name}: you put up ${barsWord(n)}.`;
     case "folding_chairs":
-      return `${name}: ${barsWord(n)} stay standing.`;
+    case "padlock":
+      return `${name}: ${barsWord(n)} ${n === 1 ? "stays" : "stay"} standing.`;
+    case "clown_car":
+      return `${name}: the cage pushes ${n} less.`;
     case "studio_audience":
     case "foam_finger":
     case "catch_release":

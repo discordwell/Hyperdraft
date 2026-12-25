@@ -47,7 +47,8 @@ const SHOULDER = (side: number): Point => [-9, 42, side * 10];
 const AGAIN = .294;
 const ARM = 13, FORE = 15, HAND = 9, FIRSTS = 9, SECONDS = 10, SHANK = 10.5;
 
-export const hawk: Build = kit => {
+/** The hawk on its loudspeaker, that as high as `low` of what it is in the fight. */
+const hawkOn = (low: number): Build => kit => {
   kit.turn(0);
   const waves: Wave[] = Array.from({ length: 4 }, () => ({ x: 0, y: -999, z: 0, far: 0, high: 0 })), p = new Hide(kit, sheen(kit, { waves })), all = p.bone(), box = p.bone([2, 0, 0], all, [0, -.52, 0]), cone = p.bone([0, 32, DEEP / 2], box), drum = p.bone([0, 0, 0], cone), bird = p.bone([0, BOX, 0], all), trunk = p.bone([0, STANDS, 0], bird), chest = p.bone(BREAST, trunk), neck = [0, 1, 2].map(k => p.bone([-15 - k * 2.4, 45 + k * 3.6, 0], trunk)), head = p.bone([-21.6, 55, 0], trunk), beak = p.bone([-7.4, 1.6, 0], head), tail = p.bone([19, 10, 0], trunk);
   const wings = sides.map(side => { const arm = p.bone([-9, 41, side * 10], trunk), fore = p.bone([ARM, 0, 0], arm), hand = p.bone([FORE, 0, 0], fore); return { side, shut: p.bone(SHOULDER(side), trunk), arm, fore, hand, quills: [...Array.from({ length: SECONDS }, (_, k) => ({ bone: p.bone([FORE * (k + .3) / SECONDS, 0, 0], fore), u: k / (SECONDS - 1), first: false })), ...Array.from({ length: FIRSTS }, (_, k) => ({ bone: p.bone([HAND * k / (FIRSTS - 1), 0, 0], hand), u: k / (FIRSTS - 1), first: true }))] }; });
@@ -158,8 +159,8 @@ export const hawk: Build = kit => {
     planted.still(p.root, stand.setFromEuler(e.set(.1, .16, 0)));
     // It leaves its loudspeaker where that is, and in the cage it has none.
     kit.body.updateWorldMatrix(true, false); const m = kit.body.matrixWorld.elements, x = m[12]!, scale = hypot(m[0]!, m[1]!, m[2]!) || 1; if (runs < .02 || home === null) home = x;
-    const flies = runs, caged = max(penned, down), stays = flees < 0 ? 0 : flies; box.position.x = 2 + stays * (home - x) / scale; const there = max(.0001, (1 - caged) * (flees < 0 ? 1 - flies : 1 - ease(flies, 1.1, 1.2))); box.scale.set(there > .5 ? 1 : max(.0001, there), max(.0001, there), there > .5 ? 1 : max(.0001, there));
-    const perch = BOX * (1 - caged);
+    const flies = runs, caged = max(penned, down), stays = flees < 0 ? 0 : flies; box.position.x = 2 + stays * (home - x) / scale; const there = max(.0001, (1 - caged) * (flees < 0 ? 1 - flies : 1 - ease(flies, 1.1, 1.2))); box.scale.set(there > .5 ? 1 : max(.0001, there), max(.0001, there * low), there > .5 ? 1 : max(.0001, there)); if (low < 1) cone.scale.set(1.2 * low, 1.2, 1);
+    const perch = BOX * low * (1 - caged);
     const flap = still ? 0 : sin(time * 13);
     const thin = 1 - .3 * fright - .1 * down, tall = 1 + .06 * fright, puffs = 1 + .05 * sleeps + .02 * swells;
     bird.position.set(3 * hit - 2.4 * cry + 1.6 * swells, perch + flies * (6 + 3 * flap) + .4 * shoves, 0); bird.rotation.set(0, (caged > .5 ? .1 : 0) + (flees < 0 ? PI * .75 * runs : 0), .1 * cry - .16 * hit - .07 * swells + .34 * flies - .06 * fright);
@@ -203,3 +204,6 @@ export const hawk: Build = kit => {
     loose.forEach((b, k) => { const u = rang / .9; if (u > 1 || still) { b.scale.setScalar(.0001); b.position.set(0, 0, 0); return; } const a = k * 2.1 + lands; b.scale.setScalar(min(1, (1 - u) * 3)); b.position.set(-12 + 26 * cos(a) * sqrt(u), perch + 40 + 20 * sin(a) * sqrt(u) - 30 * u * u, 14 + 5 * sin(k)); b.rotation.set(4 * u + k, 3 * u, 5 * u + k); });
   });
 };
+export const hawk = hawkOn(1);
+/** As a trophy (../scp-trophies.ts): the bird large and its loudspeaker low. */
+export const hawkLow = hawkOn(.46);

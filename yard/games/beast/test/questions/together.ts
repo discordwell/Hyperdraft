@@ -571,7 +571,7 @@ export const PROOFS: Proofs = {
   },
   "extra-card": {
     says: "fact",
-    shows: "Extra! Extra! frightens its thing 4 where five cards were dealt and no more. It is 3 more for each of Clipboard's two on the first turn, for one Quiet on Set! drew, and for the card out of the box. The hand Wait For It kept adds none.",
+    shows: "Extra! Extra! frightens its thing 4 where five cards were dealt and no more. It is 3 more for each of The Eye Pods' two on the first turn, for one Quiet on Set! drew, and for the card out of the box. The hand Wait For It kept adds none.",
     plays: ((): Play[] => {
       const by = (extra: number, first: readonly DeckEntry[], script: readonly Step[] = [], more: Partial<ExampleSetup> = {}): Play => ({
         setup: EYES([...first, card("Extra", "previously_on"), ...rest(8, "More")], more),

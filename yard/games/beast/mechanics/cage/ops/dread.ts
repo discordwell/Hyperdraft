@@ -467,7 +467,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "dread:doll":
       return `Josie the Half-Cat: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
     case "dread:glow":
-      return `Ice Pack: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
+      return `Matchbox of Winter: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
     case "dread:ticked":
       return `Chills frighten ${it ?? "a thing"}: ${n} Fright.`;
     case "dread:cashed":

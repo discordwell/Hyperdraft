@@ -18,6 +18,7 @@ import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, withScene
 import { playing, seamAt, seamOf, unseen } from "./seam.ts";
 import { scriptTurn } from "./script-shots.ts";
 import { LEAVES } from "./skin/acts.ts";
+import { worked } from "./trophy-lives.ts";
 import type { RoomAct } from "./skin/room-acts.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { HERO, ZONE, isMade } from "./shape.tsx";
@@ -371,7 +372,7 @@ export const slice: Slice<Shape> = {
     };
   },
   onCue: (d, local, view) => {
-    const told = toldAfter(filmed(local.told), d);
+    const told = worked(toldAfter(filmed(local.told), d), d.cue);
     const was = local.cuts ?? [];
     const cuts = cutsAfter(was, d);
     const won = local.won === undefined || local.won.leaves === true ? local.won : healedWon(roomTold(local.won, view, told), d, view);

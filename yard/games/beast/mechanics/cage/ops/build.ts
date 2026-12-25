@@ -6,7 +6,7 @@
 //   does for the fight. A held door has used every bar. `spareHalf` n: it leaves n percent of the bars it did need too,
 //   a held door's among them.
 // - `cheapHold` n (Brace Yourself): this turn, holding the door costs n health a bar short (`holdPrice`), the lowest n of
-//   the turn. It sets the cage's own price a bar and leaves what a trophy does to it standing: Clown Car's twice is
+//   the turn. It sets the cage's own price a bar and leaves what a trophy does to it standing: The Architect's twice is
 //   twice n. `halfHold` n: 1 health for every n bars short.
 // - `releaseOne` (Not You; the fixer's F7): the thing in the cage that pushes least, the first in on a tie, goes back
 //   out at half its nerve, its panic gone. It is not Cornered and its escapes do not rise; it is no burst, so no trophy
@@ -23,7 +23,7 @@
 // - `barsUp` n (Deluxe Cage, a power; F4: copies add): every card that puts up bars puts up n percent more, rounded
 //   down. Where a card's bars go up is rules.ts `addBars`, which folds a card's bars through the `barsPut` point.
 // - `holdNow` (Force It Shut; synthesis 9.12): the door shuts now on everything in the cage, held at the door's price for
-//   each bar short (`holdPrice`, so Doorstop, Brace Yourself and the trophies' prices hold), or at 1 health for
+//   each bar short (`holdPrice`, so Many-Armed Coat, Brace Yourself and the trophies' prices hold), or at 1 health for
 //   every n bars short where n is above 0 and that is lower, a door in the middle of the turn the dare judges (LN248). Refused on an empty cage and when the price would end the run (promise 6), as A
 //   Hundred Days is: `holdNowRefusal` is the refusal, which index.ts `canPlay` reads (the family's `refuse`); the word
 //   itself does nothing then and says why.
@@ -448,7 +448,7 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
       return `turn ${shareBefore(k, "your Block")} into bars`;
     case "barsUp":
       return `this fight, cards put up ${liftWords(k)}`;
-    // A3 r2 (judge-true-text, minor): the number, as Brace Yourself and Doorstop print theirs.
+    // A3 r2 (judge-true-text, minor): the number, as Brace Yourself and Many-Armed Coat print theirs.
     case "holdNow":
       return `shut the door. ${k > 1 ? `Every ${num} bars short cost 1 health` : `Each bar short costs ${k === 1 ? num : said.doorPrice} health`}`;
     default:

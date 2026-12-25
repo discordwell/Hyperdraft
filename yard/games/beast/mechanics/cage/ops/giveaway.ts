@@ -191,7 +191,7 @@ function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null
   }
 }
 
-/** Donation Box, as a fight closes: prize money for each card used up in it, paid on a win. */
+/** The Money Cat, as a fight closes: prize money for each card used up in it, paid on a win. */
 function close(p: { readonly es: EncSim; readonly s: CageState; readonly ctx: RuleCtx; readonly won: boolean }): number {
   if (!p.won || !p.ctx.r.donation_box) return 0;
   // The last card may close the fight before it reaches the pile: what was heard counts it.
@@ -253,7 +253,7 @@ function line(ev: string, n: number): string | null {
     case "giveaway:price":
       return `Clearance Sale: it costs you ${n} health.`;
     case "giveaway:donation":
-      return `Donation Box: ${n} prize money for the cards used up this fight.`;
+      return `The Money Cat: ${n} prize money for the cards used up this fight.`;
     default:
       return null;
   }

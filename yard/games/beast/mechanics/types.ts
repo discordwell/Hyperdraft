@@ -664,7 +664,7 @@ export type CageState = {
   cells: Cell[];
   /** Dares taken this fight (Crowd Pleaser), told by each dare card's own `dared` operation. */
   dares: number;
-  /** Trophies that act once a fight, each true once spent: The Old Padlock's first door, The Padded Cage's first burst. */
+  /** Trophies that act once a fight, each true once spent: The Perfect Lock's first door, The Padded Cage's first burst. */
   spent: { padlock: boolean; padded: boolean };
   /** The things the fight writes, counted as it starts, the case's call list included: `progress`'s denominator. */
   written: number;
@@ -1211,7 +1211,7 @@ export type CageTuning = {
   readonly doorPrice: number;
   /** Fork door-price's third arm: "none" offers no held door. */
   readonly door: "held" | "none";
-  /** Fork cell-bars: a cell takes every bar, or only the bars it needs (Scaffolding and The Old Padlock are this arm, for a door or a fight). */
+  /** Fork cell-bars: a cell takes every bar, or only the bars it needs (Scaffolding and The Perfect Lock are this arm, for a door or a fight). */
   readonly cellBars: "every" | "needed";
   /** Fork hype-rule: Hype read by named cards only, or every aimed card frightens its target by his Hype too. */
   readonly hypeRule: "none" | "aimed";
@@ -1233,7 +1233,7 @@ export type CageTuning = {
   readonly bigLoud: number;
   /** The first hand holds a quiet Block card when the deck has one (2.2, promise 13). */
   readonly firstHandBlock: boolean;
-  /** The Tickle Monster's Hype at a fight's start; The Bullhorn's Loud more; The Stick of Chalk's Fright; Ring Light's Hype; Crowd Pleaser's Hype; Doorstop's door price (3.1, 3.2, 8.4). */
+  /** The Tickle Monster's Hype at a fight's start; The Bullhorn's Loud more; The Stick of Chalk's Fright; Ring Light's Hype; Crowd Pleaser's Hype; Many-Armed Coat's door price (3.1, 3.2, 8.4). */
   readonly tin: number;
   readonly bullhorn: number;
   readonly chalk: number;
