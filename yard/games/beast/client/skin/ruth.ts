@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Build, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, sides, steel, white } from './kit.ts';
 import { room } from './fodder/coats.ts';
-import { DESK_ROOM, RUTH_AT, type RuthPose, ruthAt, ruthWorks } from './room-acts.ts';
+import { DESK_ROOM, RUTH_AT, type RuthPose, ruthAt, ruthBehind, ruthWorks } from './room-acts.ts';
 import { mouthOf } from './saying.ts';
 import { hatchIs, thereNow } from './whole-now.ts';
 
@@ -229,7 +229,7 @@ export const ruth: Build = ({ body, joint, face, move, turn, mood, wears }) => {
     const stands = wears('talks', t) > .5;
     if (stands && sits) since = t;
     sits = !stands;
-    const p = mood.comes !== null ? ruthAt(mood.comes) : stands ? ruthAt('talks', (t - (since ?? t)) * 1000) : ruthWorks(t, thereNow().nth);
+    const p = wears('behind', t) > .5 ? ruthBehind(t) : mood.comes !== null ? ruthAt(mood.comes) : stands ? ruthAt('talks', (t - (since ?? t)) * 1000) : ruthWorks(t, thereNow().nth);
     hatchIs(p.hatch);
     // From where the stool has her feet.
     way.position.set(p.x - RUTH_AT.stool.x*p.size, p.y - RUTH_AT.stool.y*p.size, 0);
