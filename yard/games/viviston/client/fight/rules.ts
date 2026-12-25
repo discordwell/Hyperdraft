@@ -4,6 +4,7 @@
 import { ARMS } from "../../content/arms.ts";
 import { CARDS, PARTS } from "../../content/cards.ts";
 import { KINDS } from "../../content/foes.ts";
+import { glassOn, lastOfRow } from "../../content/foes/glasshouse.ts";
 import { book, tongue } from "../../content/game.ts";
 import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
@@ -54,6 +55,8 @@ const PARTS_OF: Readonly<Record<string, (foe: Foe) => readonly Sign[]>> = {
   cable: () => [{ icon: "hauls", n: KINDS["cable"]?.n["haul"] as number, says: line("cable") }],
   station: (foe) => (foe.acts.some((a) => a.t === "load") ? [{ icon: "block", dots: 1, says: "Opens next turn and strikes, unless a hand holds it shut." }] : []),
 };
+/** In the turn one of the row breaks nothing hurts the others on Hard: the sign of a limit, with 0, until the turn ends (asked for so, 2026-12-25). No other ship keeps `gone`. */
+const spared = (f: Fight, foe: Foe): readonly Sign[] => (foe.memo?.["gone"] === f.turn ? [{ icon: "limits", n: 0, says: "Can't be hurt this turn: one of the row broke." }] : []);
 /** What stands at an icon where the act itself has no number for it, or its own words leave out what then happens. The number is what comes of it as things lie. */
 const TOLD: Readonly<Record<string, (f: Fight, foe: Foe, a: Act, end: Tried) => Partial<Sign>>> = {
   snip: () => ({ says: "Cuts the strongest hand that's holding: it lets go, and is no use next turn." }),
@@ -350,7 +353,7 @@ export const rules: Rules = {
     return often.length === 0 ? null : often.join(" ");
   },
   signs(f, foe, end) {
-    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe) ?? [])], words: string[] = [];
+    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe) ?? []), ...spared(f, foe)], words: string[] = [];
     for (const a of foe.acts) {
       if (SHOWN.has(a.t) || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, ask(f).caught)) continue;
       const text = actOf(f, foe, a, a.t === "call" && !caught), icon = ICON_OF[a.t]; if (text === "") continue;
@@ -364,6 +367,10 @@ export const rules: Rules = {
     // What it took is hers again once it is broken.
     icons.push(...rules.owes(Number(foe.memo?.["blood"] ?? 0)));
     return { icons, words: words.length === 0 ? null : [...new Set(words)].join(" ") };
+  },
+  returns(f, id) {
+    const it = (f.comes ?? []).find((q) => q.again === id);
+    return it === undefined ? null : { icon: "comes", of: it.kind, dots: it.in, apart: true, says: `It breaks, and is back whole ${it.in === 1 ? "next turn" : `in ${it.in} turns`}.` };
   },
   gets: getsIn,
   blunt(f, foe, a) {
@@ -384,6 +391,10 @@ export const rules: Rules = {
   },
   pieces: (f, foe) => { const k = KINDS[foe.kind]; return k === undefined ? null : piecesOf(f.hard === true && foe.memo?.["blood"] === undefined ? onHard(k) : k, { ...foe, lost: foe.lost ?? 0 }); },
   haulers: (kind) => { const k = KINDS[kind], n = (k?.n as Record<string, number> | undefined)?.["hands"]; return k?.bars === 1 && n !== undefined ? n : null; },
+  glass(f, foe) {
+    const s = state(f), fall = (kindIn(door.known, s, foe.kind, foe.memo?.["blood"])?.n as Record<string, number> | undefined)?.["fall"] ?? 0; if (fall === 0 || !lastOfRow(foe.hull)) return null;
+    const n = glassOn({ s }, { weak: s.foes.find((x) => x.id === foe.id)?.weak ?? 0 }, fall); return { icon: "edge", n, dots: 1, says: `When this pane breaks, the glass of its row falls on every bay next turn: ${n} each, caught or not.` };
+  },
   means(f, foe, icon, a) {
     const own = (): string => lineIn(f, foe).split(/(?<=[.!?])\s+/)[0] ?? "";
     switch (icon) {
