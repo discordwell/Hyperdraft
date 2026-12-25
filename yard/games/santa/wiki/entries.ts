@@ -33,7 +33,7 @@ const HOW: OwnEntries["how"] = {
   run: [
     { head: "Who goes in front", text: "Before the first house you choose one of four reindeer. Each changes how your limit works.", shows: REINDEER.slice(0, 2).map((id): Address => `r:${id}`) },
     { head: "The roofs", text: "The map shows every house of the act from the first step on: who sleeps there, and what they would give you.", shows: ["glyph:map"] },
-    { head: "On the way", text: "An [s:rest] gives minutes back or improves a card. A [s:shop] sells cards for cookies. Under a [s:event] there is something to choose.", shows: ["glyph:rest", "glyph:gold", "glyph:event"] },
+    { head: "On the way", text: "An [s:rest] gives minutes back or improves a card. A [s:shop] sells cards and artifacts for cookies. Under a [s:event] there is something to choose.", shows: ["glyph:rest", "glyph:gold", "glyph:event"] },
     { head: "The last house of the act", text: "The map shows who waits there. Afterwards the sack is full again, and one more reindeer goes in front.", shows: ["glyph:last"] },
   ],
 };
