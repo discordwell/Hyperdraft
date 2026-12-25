@@ -313,8 +313,12 @@ const takeOver = (page: HTMLElement): void => {
   if (run !== null) store.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
   const inRun = run !== null || (back && goOn());
   if (told?.goes === true) store.closeIntro();
-  // The second of two quick presses, made as the script took the page over, is no press on what the first brought.
-  else if (told?.turned != null) swallowAgain(told.turned);
+  // The second of two quick presses, made as the script took the page over, is no press on what the first brought. That has
+  // stood there since: a press on it now is one.
+  else if (told?.turned != null) {
+    const { by, drawn } = told.turned;
+    swallowAgain(by, window, (then) => then(drawn));
+  }
   // React listens for every event there is. Each round of an endless animation would wake the page for one that nobody hears.
   const listen = root.addEventListener.bind(root) as (type: string, ...rest: unknown[]) => void;
   root.addEventListener = ((type: string, ...rest: unknown[]) => (type === "animationiteration" ? undefined : listen(type, ...rest))) as typeof root.addEventListener;

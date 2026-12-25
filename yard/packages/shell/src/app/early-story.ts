@@ -96,6 +96,12 @@ export function drawingFor(d: StoryDrawing, shape: number): string {
   return markupAt(d.page, rowsOf(d.rows, grid), grid, () => "", { w: shape, h: 1 });
 }
 
+/** A page of it at a size, `wide` across (`StoryForm.grid`): the box's markup. `picture`: what stands in the place of each of its pictures; a drawing has its mark, for its place is yet to be measured. */
+export function storyMarkup(data: Pick<StoryData, "bits">, form: StoryForm, page: StoryPage, box: DesignBox, wide: number, picture: (n: number) => string): string {
+  const known = (n: number): string => (n < DRAWS ? picture(n) : n < BITS ? `drawing:${n - DRAWS}` : data.bits[n - BITS]!.replace(/\ue001(\d+)\ue002/g, (_, k: string) => known(Number(k))));
+  return markupAt(page, bledRows(form, box.bleed), form.grid, known, { w: wide, h: box.size.h });
+}
+
 /** Stands the story over the title it is asked for on. `file`: this file's own address, which its pictures lie beside. */
 export function standStory(data: StoryData, file: string, lent: StoryLent): StoryStands {
   const { over, root, early, still } = lent, world = browserTurns((change) => change(), () => turned);
@@ -152,9 +158,8 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
       return page.innerHTML === "" ? null : page;
     }
     const { box, form, wide } = now, { size, offset, scale } = box;
-    const known = (p: number): string => (p < DRAWS ? (here.get(p) ?? data.pictures[p]!.still) : p < BITS ? `drawing:${p - DRAWS}` : data.bits[p - BITS]!.replace(/\ue001(\d+)\ue002/g, (_, n: string) => known(Number(n))));
     const style = `position:absolute;left:${offset.x}px;top:${offset.y}px;width:${size.w}px;height:${size.h}px;transform:scale(${scale});transform-origin:0 0;overflow:${box.bleed === undefined ? "clip" : "visible"}`;
-    page.innerHTML = `<div data-form="${box.form ?? "desk"}"${data.fills === true ? ' data-fills="true"' : ""} style="${style}">${markupAt(pageOf(form, n), bledRows(form, box.bleed), form.grid, known, { w: wide, h: size.h })}</div>`;
+    page.innerHTML = `<div data-form="${box.form ?? "desk"}"${data.fills === true ? ' data-fills="true"' : ""} style="${style}">${storyMarkup(data, form, pageOf(form, n), box, wide, (p) => here.get(p) ?? data.pictures[p]!.still)}</div>`;
     for (const button of page.querySelectorAll("button")) button.setAttribute(ANSWERS, "");
     for (const image of page.querySelectorAll("img")) image.decoding = "sync";
     return page;
@@ -289,6 +294,7 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
   const leave = (by: string): void => {
     latest++;
     [turning, waits, goes, kept] = [null, false, true, null];
+    lent.leaves();
     lent.keeps(by);
   };
   /** A press on this control of the page, or on the page itself (null), which goes on as CONTINUE does. */
@@ -332,7 +338,7 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
       if (boxNow() === null) lent.keeps(asked.by);
       else goTo(0, asked.by, asked.at.at);
     },
-    left: () => (at < 0 ? null : { hard, at, goes, kept, turned }),
+    left: () => (at < 0 ? null : { hard, at, goes, kept, turned: turned === null ? null : { by: turned, drawn: drawnAt } }),
     turning: () => turning,
   };
 }

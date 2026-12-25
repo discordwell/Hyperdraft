@@ -27,6 +27,11 @@ const SHAPES = [0.3, 2] as const;
 const PLACE_W = 100_000;
 /** How far a drawing between two of its shapes may lie off what is read there, in its own px, and how near two shapes are at the nearest. */
 const OFF = 0.2, NEAR = 0.002;
+/**
+ * How far a page's numbers may lie off: nothing is to be seen of the change to the script's page. What a title's may (node/early.ts)
+ * is too far for one that others are counted from, as the length by which a whole page is drawn larger.
+ */
+const EXACT = { px: 0.005, share: 0.00002, digits: 7 };
 /** How wide a picture's small copy is, px: it stands there only where the picture does not come within five seconds. */
 const COPY_W = 96;
 /**
@@ -55,7 +60,7 @@ type Read = { readonly text: string; readonly waits: readonly number[]; readonly
 const LONG = 80;
 /** A piece of a page between two tags' beginnings, so long, with no number in it that follows the page's size. */
 const PIECE = /(?<!\ue000\d*)[^<\ue000]{80,}(?=<)/g;
-function readPage(html: string, pictureAt: (url: string) => number, bitAt: (address: string) => number): Read {
+export function readPage(html: string, pictureAt: (url: string) => number, bitAt: (address: string) => number): Read {
   const waits = new Set<number>(), drawings: string[] = [], bits: number[] = [];
   /** What lies written in the page itself: a drawing in SVG without the size of its place, which that gives it again. */
   const bit = (address: string): string => {
@@ -151,7 +156,7 @@ function formOf(form: Form, fills: Fills, draws: readonly StoryDrawn[], bleeds: 
     if ([a! - a0!, b! - b0!].some((x) => Math.abs(x - moves) > OFF)) throw new Error("it follows the window past its box unevenly");
     if (by.some((x) => x !== 0)) bled[n] = by;
   }
-  return { grid, wide, rows: toldOf(lines.map((row) => row.slice(0, boxes.length)), grid), bled, pages, at };
+  return { grid, wide, rows: toldOf(lines.map((row) => row.slice(0, boxes.length)), grid, EXACT), bled, pages, at };
 }
 
 /** The pages with every long piece of markup that stands in more than one of them written once: a form's are mostly the other's, and one that moves the one that stands still. */
@@ -162,8 +167,8 @@ function onceEach(by: Record<string, StoryForm>, bitAt: (piece: string) => numbe
   return { forms: Object.fromEntries(Object.entries(by).map(([form, f]) => [form, { ...f, pages: f.pages.map((p) => ({ ...p, texts: p.texts.map(once) })) }])), pages: pages.length };
 }
 
-/** What a build puts beside its page for the story, and what the page names of it. */
-export type Story = { readonly code: string; readonly first: EarlyStory["first"]; readonly said: string };
+/** What a build puts beside its page for the story, and what the page names of it. `data`: what the file is written with. */
+export type Story = { readonly code: string; readonly first: EarlyStory["first"]; readonly said: string; readonly data: StoryData };
 
 /**
  * The story of a game whose client is loaded with src/app/early-draw.tsx and the parts its pictures are drawn with; null for a
@@ -223,7 +228,7 @@ export async function storyOf(game: Client, draw: Draw, { urlOf = () => null, kb
     }),
   );
   const code = await fileWith(data);
-  return { code, first, said: `${one.screens} pages, ${pages} drawn, ${pictures.length} pictures${bare.length > 0 ? `; classes that nothing dresses: ${bare.join(" ")}` : ""}` };
+  return { code, first, data, said: `${one.screens} pages, ${pages} drawn, ${pictures.length} pictures${bare.length > 0 ? `; classes that nothing dresses: ${bare.join(" ")}` : ""}` };
 }
 
 /** The story's file, whole in itself. */

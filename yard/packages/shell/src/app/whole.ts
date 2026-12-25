@@ -13,7 +13,7 @@ import { preloadArt } from "../art/resolve.ts";
 import type { Needs, StageApi } from "../game.ts";
 import type { Part } from "../ui/press-fill.ts";
 import { notBegun } from "../ui/seen-first.ts";
-import { PICTURES_MS, takes } from "./early.ts";
+import { PICTURES_MS, PICTURE_KB, takes } from "./early.ts";
 
 /** The longest a page is waited for, ms, from when it was to come. */
 export const LONGEST_MS = 5000;
@@ -21,8 +21,6 @@ export const LONGEST_MS = 5000;
 export const MADE_MS = 700;
 /** What a stage may fetch and not say so, KB: on a slow line its first drawing is waited for as long as this takes besides. */
 const UNTOLD_KB = 200;
-/** A line that brings so many KB, one picture, in more than `PICTURES_MS` is a slow one. */
-const PICTURE_KB = 100;
 /** How many looks in a row find nothing missing: a picture that lands may have the page ask for one more. */
 const CALM = 2;
 /** How often what the page's sheets lay in it is read, ms: a part of the script that comes meanwhile brings more of it. */

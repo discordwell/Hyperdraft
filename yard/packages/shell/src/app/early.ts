@@ -144,8 +144,8 @@ export type EarlyStory = { readonly src: string; readonly kb: number; readonly f
 export type Fetched = { readonly part: Part; readonly here: Promise<Blob | boolean>; readonly image: HTMLImageElement | null; readonly letGo: () => void };
 /** The way he asked for a run: the button, the difficulty, and the press. */
 export type StoryAsked = { readonly by: string; readonly hard: boolean; readonly at: PressAt };
-/** Where he is in the story as the script comes: the screen he is on, whether he has pressed what leaves it, another control he pressed that only the script answers, and the last press that turned a page. */
-export type StoryLeft = { readonly hard: boolean; readonly at: number; readonly goes: boolean; readonly kept: string | null; readonly turned: PressAt | null };
+/** Where he is in the story as the script comes: the screen he is on, whether he has pressed what leaves it, another control he pressed that only the script answers, and the last press that turned a page with when that page was drawn. */
+export type StoryLeft = { readonly hard: boolean; readonly at: number; readonly goes: boolean; readonly kept: string | null; readonly turned: { readonly by: PressAt; readonly drawn: number } | null };
 /** What the story's file does with the page (early-story.ts `standStory`). */
 export type StoryStands = { readonly opens: (asked: StoryAsked | null) => void; readonly left: () => StoryLeft | null; readonly turning: () => Promise<unknown> | null };
 /** What the page before the script lends it. */
@@ -162,12 +162,17 @@ export type StoryLent = {
   readonly upright: () => string | null;
   /** What says the game is on its way, for a window no page is drawn for. */
   readonly loading: string;
+  /** He goes on to the run: the script's files wait for the story no more. */
+  readonly leaves: () => void;
 };
 /** The story on its way (`storyComes`), for what orders the line. */
 export type StoryComes = {
   readonly ask: () => void;
-  /** Once nothing he needs next is on its way, which the script's files not asked for yet wait for; null: nothing is. */
-  readonly coming: () => Promise<unknown> | null;
+  /** Once nothing he needs next is on its way, which the script's files not asked for yet wait for; null: nothing is. `soon`: or will be by the time an answer comes. */
+  readonly coming: (soon: boolean) => Promise<unknown> | null;
+  /** Once he reads no more of it, and whether he does. */
+  readonly over: Promise<void>;
+  readonly isOver: () => boolean;
   /** The story's file calls this as it is read. */
   readonly comes: (stand: (lent: StoryLent) => StoryStands) => void;
   readonly stands: () => StoryStands | null;
@@ -357,6 +362,34 @@ function standsOver(root: HTMLElement): Over {
   return { page, lacks: () => {}, whole: () => {}, off: (ms) => goesOff(page, ms) };
 }
 
+/** How far a thing may lie from where the page before the script has it, px: no eye sees it. */
+const NEAR_PX = 0.5;
+/** Whether every thing of the story's page lies where the one before the script has it, and what is laid in it by an address too. */
+function liesAs(mine: HTMLElement, its: HTMLElement): boolean {
+  const [a, b] = [mine, its].map((page) =>
+    [...page.querySelectorAll<HTMLElement>('[data-region="intro"] :is(div, p, span, img, button)')].map((e) => {
+      const { left, top, right, bottom } = e.getBoundingClientRect();
+      return [left, top, right, bottom, ...(`${e.style.backgroundPosition} ${e.style.backgroundSize}`.match(/-?[\d.]+(?=px)/g) ?? []).map(Number)];
+    }),
+  ) as [number[][], number[][]];
+  return a.length === b.length && a.every((at, n) => at.length === b[n]!.length && at.every((x, i) => Math.abs(x - b[n]![i]!) < NEAR_PX));
+}
+
+/**
+ * The page before the script, which goes off the glass once nothing is seen of that. It was drawn at some sizes and is read
+ * between them (node/early-story.ts), and a game that lays a page out in steps has a thing some px elsewhere in a window of a
+ * size between: there this one stands on, over the script's, until he goes on or takes to the keys. A press on it goes to
+ * the script's page (early-story.ts), and what that brings is another page.
+ */
+const unseen = (root: HTMLElement, over: Over): Over => ({
+  ...over,
+  off: (ms) => {
+    if (document.documentElement.dataset["input"] === "keys" || liesAs(root, over.page)) return over.off(ms);
+    const heard = new AbortController();
+    for (const kind of ["click", "keydown", "resize"]) addEventListener(kind, () => (heard.abort(), over.off()), { signal: heard.signal });
+  },
+});
+
 /**
  * The script takes the page over: `draw` draws its own under the one that stood before it. Where he asked for a page there, or
  * goes on to one from the page he came by (`goesOn`), that one stands as he left it, his button filling, until the page he
@@ -379,7 +412,7 @@ export async function giveOver(root: HTMLElement, first: AtOnce["first"], goesOn
     tells(story);
     if (story.goes) return first(() => draw(over.page), over);
     const { kept } = story;
-    return first(() => draw(over.page), over, { busy, moves: () => goOnMoving(root, early!.moves()), stands: () => kept !== null && root.querySelector<HTMLElement>(kept)?.click() });
+    return first(() => draw(over.page), unseen(root, over), { busy, moves: () => goOnMoving(root, early!.moves()), stands: () => kept !== null && root.querySelector<HTMLElement>(kept)?.click() });
   }
   if (goesOn() || leaves(pressedSoFar())) return first(() => draw(over.page), over);
   try {
@@ -541,16 +574,23 @@ const pressEnds = (): Promise<unknown> =>
   });
 
 /** The story on its way. `keeps` and `lent`: what of the page before the script it has. */
-function storyComes(s: EarlyStory, form: () => Form | null, lent: Omit<StoryLent, "fetched">): StoryComes & { readonly opens: (asked: StoryAsked | null) => boolean; readonly drop: () => void } {
-  const all = new Map<string, Fetched>();
-  let asked = false, dropped = false, stands: StoryStands | null = null, press: StoryAsked | null = null;
+function storyComes(s: EarlyStory, form: () => Form | null, lent: Omit<StoryLent, "fetched" | "leaves">): StoryComes & { readonly opens: (asked: StoryAsked | null) => boolean; readonly drop: () => void } {
+  const all = new Map<string, Fetched & { readonly since: number }>();
+  let asked = false, dropped = false, goes = false, stands: StoryStands | null = null, press: StoryAsked | null = null;
+  let leaves = (): void => {};
+  const over = new Promise<void>((on) => (leaves = () => ((goes = true), on())));
+  /** An answer's way there and back, and when all that is asked for so far will have come if it has the line to itself, ms. */
+  const way = 2 * takes(1) - takes(2);
+  let lands = 0;
   const put = (url: string, kb: number, here: Promise<Blob | boolean>, image: HTMLImageElement | null = null, letGo = () => {}): Fetched => {
     const part: Part = { kb, at: null };
     const comes = here.then(
       (it) => ((part.at = performance.now()), it),
       () => (all.delete(url), false),
     );
-    const one = { part, here: comes, image, letGo: () => void (part.at === null && (all.delete(url), letGo())) };
+    const since = performance.now();
+    lands = Math.max(lands, since + way) + takes(kb) - way;
+    const one = { part, here: comes, image, since, letGo: () => void (part.at === null && (all.delete(url), letGo())) };
     all.set(url, one);
     return one;
   };
@@ -570,6 +610,7 @@ function storyComes(s: EarlyStory, form: () => Form | null, lent: Omit<StoryLent
   const drop = () => {
     dropped = true;
     press = null;
+    leaves();
     for (const one of all.values()) one.letGo();
   };
   const left = () => [...all.values()].filter(({ part }) => part.at === null);
@@ -592,11 +633,17 @@ function storyComes(s: EarlyStory, form: () => Form | null, lent: Omit<StoryLent
   return {
     ask,
     drop,
-    coming: () => (left().length === 0 ? null : Promise.all(left().map(({ here }) => here))),
+    coming: (soon) => {
+      const now = performance.now(), on = goes ? [] : left().filter(({ since }) => now - since < STORY_MS), until = soon ? lands - way : Infinity;
+      if (on.length === 0 || until <= now) return null;
+      return Promise.race([Promise.all(on.map(({ here }) => here)), over, new Promise((then) => setTimeout(then, Math.min(until, on[0]!.since + STORY_MS) - now))]);
+    },
+    over,
+    isOver: () => goes,
     stands: () => stands,
     pictures: () => ({ here: [...all].flatMap(([url, { part }]) => (part.at === null || url === s.src ? [] : [url])), coming: left().flatMap(({ image }) => image ?? []) }),
     comes: (stand) => {
-      stands = stand({ ...lent, fetched });
+      stands = stand({ ...lent, fetched, leaves });
       if (press !== null) stands.opens(press);
     },
     opens: (now) => {
@@ -662,14 +709,16 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   // His run is on its way, and the title is no page of it: where the new-run page cannot be drawn, the page waits.
   if (kept === null || (hard !== null && ask === null)) return;
   const known = kept;
-  const { motion: still, text, speed } = readSettings(storage, t.ns);
+  const { motion: still, text } = readSettings(storage, t.ns);
   showText(text);
   const loading = root.innerHTML, over = overPage();
   const button = (name: string | null) => (name === null ? null : over.querySelector<HTMLElement>(`[${EARLY}] ${name}`));
   let filling: Filling | null = null;
-  const fill = (done = soFar.done) => {
+  /** How far what the pressed button waits for of the story has come. */
+  let itsStory: (() => number) | undefined;
+  const fill = () => {
     filling?.ends();
-    filling = pressed === null ? null : fillPress(() => button(pressed), done);
+    filling = pressed === null ? null : fillPress(() => button(pressed), STORY ? (itsStory ?? soFar.done) : soFar.done);
   };
   leaves.over = {
     page: over,
@@ -729,7 +778,7 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   };
   // The story is for somebody new, whose run opens with it (store.ts `told`); at another speed or with livelier moves the script draws it.
   const story =
-    STORY && t.story !== undefined && next === null && known.save === false && known.runs === 0 && speed === "normal" && still !== "lively"
+    STORY && t.story !== undefined && next === null && known.save === false && known.runs === 0 && readSettings(storage, t.ns).speed === "normal" && still !== "lively"
       ? storyComes(
           t.story,
           () => {
@@ -745,7 +794,8 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
             loading,
             keeps: (by, done) => {
               pressed = by;
-              fill(done);
+              itsStory = done;
+              fill();
               mark();
             },
             draws: (its) => void (drawStory = its),
@@ -770,6 +820,7 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
       if (STORY && story !== null) {
         const asks = name === BEGINS.hard || (name === START && hard === true);
         if ((asks || name === BEGINS.regular || name === START) && story.opens({ by: name, hard: asks, at })) return pictures.stop();
+        itsStory = undefined;
         if (WAYS.includes(name)) story.drop();
       }
       const again = pressed === name;
@@ -797,8 +848,12 @@ const PICTURE_MS = 500;
 export const FILES_MS = 4000;
 /** How long they leave it to what somebody new sees next of the story, ms: one of its pictures that never comes does not keep the game away. */
 const STORY_MS = 8000;
+/** So many KB of the script's files are under way while he reads the story, more than any line brings before the next is asked for: what he comes to next shares the line with no more. */
+const LINE_KB = 100;
 /** The title's own pictures come before the script's files where the line brings them within this, ms; else after them. */
 export const PICTURES_MS = 600;
+/** A line that brings so many KB, one picture, in more than that is a slow one. */
+export const PICTURE_KB = 100;
 
 /**
  * How long this line takes to bring so many KB, ms, as it brought the page itself: the way there and back, and then at the
@@ -844,8 +899,11 @@ const lastComes = (files: readonly Linked[]): Promise<void> =>
 export function startScript(root: HTMLElement): void {
   // The files are the page's last word (node/early.ts), and this runs just before it is read.
   if (document.readyState === "loading") return addEventListener("DOMContentLoaded", () => startScript(root), { once: true });
-  const { pictures, story } = (globalThis as Leaves).yardEarly ?? {};
+  const pictures = (globalThis as Leaves).yardEarly?.pictures;
+  const story = STORY ? (globalThis as Leaves).yardEarly?.story : undefined;
   const first = takes(pictures?.kb() ?? 0) <= PICTURES_MS;
+  /** A title with no picture of its own says nothing of the line, and the story behind it has one. */
+  const slow = STORY && story !== undefined && takes(PICTURE_KB) > PICTURES_MS;
   if (first) pictures?.ask();
   const files = document.querySelector<HTMLTemplateElement>(`template[${LATER}]`)?.content;
   const link = files?.querySelector<HTMLLinkElement>(`link[${LATER}]`);
@@ -858,84 +916,80 @@ export function startScript(root: HTMLElement): void {
   const [parts, besides] = [false, true].map((is) => all.filter(({ it }) => it.hasAttribute(BESIDES) === is)) as [typeof all, typeof all];
   const knows = link.relList.supports("modulepreload");
   let [asks, begun] = [false, false];
-  const askMap = () => {
+  /** On a slow line the story, where there is one: what he looks at next of it comes before the script's files. */
+  let behind: StoryComes | undefined;
+  const ask = (): Promise<void> | undefined => {
+    if (asks) return;
+    asks = true;
     // The import map goes in by itself, first. Put in together with them, a script the browser has kept is read before the map
     // counts, and asks for its parts by names no file has: whoever came a second time had a title that answered nothing (2026-12-24).
     const map = files.querySelector('script[type="importmap"]');
     if (map !== null) document.head.append(map);
-  };
-  const askLast = () => {
+    let last: Promise<void> | undefined;
+    const own = onTheWay(parts, knows);
+    let rest = { kb: weightOf(besides), here: () => 0 };
+    if (STORY && behind !== undefined) last = askBehind(behind);
+    else {
+      soFar.files((stands) => {
+        const here = stands ? 1 : own.here();
+        return rest.kb === 0 ? here : (here * own.kb + rest.here() * rest.kb) / (own.kb + rest.kb);
+      });
+      for (const { it } of besides) it.remove();
+      document.head.append(files);
+      // They come behind the script, which they would hold up, and are asked for while its last file is still on its way: after
+      // that the line would have nothing to bring for as long as an answer takes.
+      if (besides.length > 0)
+        void (knows ? lastComes(parts) : Promise.resolve()).then(() => {
+          rest = onTheWay(besides, true);
+          document.head.append(...besides.map(({ it }) => it));
+        });
+    }
     // The letters of the pages after the title. Regression (measured on the owner's line, 2026-12-24): the script asked for the
     // last face of a game as it stood there, 16 KB, and waited 1.1 s for it before its first page.
     document.fonts.forEach((face) => face.status === "unloaded" && void face.load().catch(() => {}));
     const build = ((globalThis as Leaves).yardBuild = fetch(new URL(BUILD_FILE, document.baseURI), { cache: "no-store" }));
     // Without it the page does not know its build, and says so where it reads it.
     build.catch(() => {});
-  };
-  const ask = () => {
-    if (asks) return;
-    asks = true;
-    askMap();
-    const own = onTheWay(parts, knows);
-    let rest = { kb: weightOf(besides), here: () => 0 };
-    soFar.files((stands) => {
-      const here = stands ? 1 : own.here();
-      return rest.kb === 0 ? here : (here * own.kb + rest.here() * rest.kb) / (own.kb + rest.kb);
-    });
-    for (const { it } of besides) it.remove();
-    document.head.append(files);
-    // They come behind the script, which they would hold up, and are asked for while its last file is still on its way: after
-    // that the line would have nothing to bring for as long as an answer takes.
-    if (besides.length > 0)
-      void (knows ? lastComes(parts) : Promise.resolve()).then(() => {
-        rest = onTheWay(besides, true);
-        document.head.append(...besides.map(({ it }) => it));
-      });
-    askLast();
+    return STORY ? last : undefined;
   };
   /**
    * On a slow line, while somebody new may read the story: what he looks at next comes first, its file and a page's pictures, and
-   * the script's files wait for it, those that are not asked for yet. So they are asked for two at a time, which leaves the
-   * line no more empty than all at once: while one answer is on its way the other file comes. Resolved once the last of the
-   * script's own is asked for.
+   * the script's files wait for it, those that are not asked for yet. So few are asked for at a time, and never fewer than two
+   * where there are more: while one answer is on its way the other file comes, and the line is no more empty than with all at
+   * once. Once he goes on to the run or to the tutorial they are all asked for. Resolved as the last of the script's own is.
    */
-  const askBehind = async (comes: StoryComes): Promise<void> => {
-    asks = true;
-    askMap();
-    askLast();
+  const askBehind = (comes: StoryComes): Promise<void> => {
     for (const { it } of all) it.remove();
-    const [flying, kb] = [new Set<Part>(), weightOf(all)], ms = takes(kb);
+    const flying = new Set<Linked>(), kb = weightOf(all), ms = takes(kb);
     let [here, last] = [0, performance.now()];
     soFar.files((stands) => {
       if (stands) return 1;
-      const under = [...flying].reduce((sum, p) => sum + p.kb, 0);
-      return kb === 0 ? 0 : (here + Math.min(0.97 * under, ((performance.now() - last) * kb) / ms)) / kb;
+      return kb === 0 ? 0 : (here + Math.min(0.97 * weightOf([...flying]), ((performance.now() - last) * kb) / ms)) / kb;
     });
-    const next = [...parts, ...besides].values();
-    await new Promise<void>((asked) => {
-      let left = parts.length;
-      const lane = async (): Promise<void> => {
-        for (;;) {
-          const late = new Promise((on) => setTimeout(on, STORY_MS));
-          for (let its, waits = true; waits && (its = comes.coming()) !== null; ) waits = await Promise.race([its.then(() => true), late.then(() => false)]);
-          const { value: file } = next.next();
-          if (file === undefined) return asked();
-          flying.add(file.part);
+    return new Promise<void>((asked) => {
+      void (async () => {
+        for (const [n, file] of [...parts, ...besides].entries()) {
+          if (n === parts.length) asked();
+          for (;;) {
+            const its = comes.coming(flying.size === 0), full = !comes.isOver() && flying.size > 1 && weightOf([...flying]) > LINE_KB;
+            if (its === null && !full) break;
+            await (its ?? Promise.race([comes.over, ...[...flying].map((f) => f.here)]));
+          }
+          flying.add(file);
           document.head.append(file.it);
-          if (--left === 0) asked();
-          await file.here;
-          flying.delete(file.part);
-          [here, last] = [here + file.part.kb, performance.now()];
+          void file.here.then(() => {
+            flying.delete(file);
+            [here, last] = [here + file.part.kb, performance.now()];
+          });
         }
-      };
-      void lane();
-      void lane();
+        asked();
+      })();
     });
   };
   const begin = () => {
     if (begun) return;
     begun = true;
-    ask();
+    void ask();
     const script = document.createElement("script");
     script.type = "module";
     script.crossOrigin = link.crossOrigin;
@@ -949,19 +1003,17 @@ export function startScript(root: HTMLElement): void {
     return begin();
   }
   let asked: Promise<unknown> | undefined;
-  if (first) {
+  if (first && !slow) {
     const pressed = new Promise((on) => ["pointerdown", "keydown"].forEach((kind) => addEventListener(kind, on, { once: true })));
     const late = new Promise((on) => setTimeout(on, FILES_MS));
-    asked = Promise.race([pictures?.settled(), pressed, late]).then(() => {
-      if (STORY) story?.ask();
-      ask();
-    });
+    asked = Promise.race([pictures?.settled(), pressed, late]).then(STORY ? () => (story?.ask(), ask()) : ask);
   } else {
     void Promise.all(parts.map(({ here }) => here)).then(() => pictures?.ask());
-    if (STORY && story !== undefined) {
-      story.ask();
-      asked = askBehind(story);
-    } else ask();
+    if (STORY) {
+      story?.ask();
+      behind = story;
+      asked = ask();
+    } else void ask();
   }
   const seen = new Promise<void>((on) => {
     new PerformanceObserver((list) => {

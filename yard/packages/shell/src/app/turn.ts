@@ -450,9 +450,10 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     /** What the page he is on lacks. One he has gone on from there meanwhile is waited for no more: that press was made on it. */
     const its = looks.lacks(store, looks.slow()), at = nameOf(shown);
     const lacks = same === undefined ? lacksFrom(from) : () => (nameOf(shown) === at ? its() : LACKS_NOTHING);
-    const here = nobody() ? null : untilWhole(lacks, { ...looks, until: () => (goes ? Infinity : until), told: ({ files, made }) => (still(), over.lacks(files.length + Number(made))) });
+    const here = nobody() ? null : untilWhole(lacks, { ...looks, until: () => (goes || same !== undefined ? Infinity : until), told: ({ files, made }) => (still(), over.lacks(files.length + Number(made))) });
     if (here === null) return gives();
-    stand(true);
+    // The very page he is on he may press on, and what it still lacks has the line: nothing waits for it to stand.
+    if (same === undefined) stand(true);
     void here.then(gives);
   };
   return Object.assign(atOnce, { first });

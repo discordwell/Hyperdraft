@@ -125,23 +125,25 @@ function sharesOf(parts: readonly Row[], row: Row): readonly number[] | null {
   return m.map((r, i) => r.at(-1)! / r[i]!);
 }
 
-/** How far a told row may lie off its numbers: a twentieth of a pixel, and two thousandths of what is small. */
-const OFF = { px: 0.05, share: 0.002 } as const;
+/** How far a told row may lie off its numbers, and how many digits its shares may have. */
+type Off = { readonly px: number; readonly share: number; readonly digits: number };
+/** A twentieth of a pixel, and two thousandths of what is small. */
+const OFF: Off = { px: 0.05, share: 0.002, digits: 5 };
 /** How many of the rows written in full another is looked for in. */
 const FULL = 8;
 
 /** A form's rows as the page has them written (early.ts `Told`): in as few shares as say them, each as short as will do. */
-export function toldOf(rows: readonly Row[], grid: Grid): readonly Told[] {
+export function toldOf(rows: readonly Row[], grid: Grid, off = OFF): readonly Told[] {
   const full: number[] = [];
   const read: Row[] = [];
   return rows.map((row, n) => {
-    const least = Math.min(OFF.px, OFF.share * Math.max(...row.map(Math.abs)));
+    const least = Math.min(off.px, off.share * Math.max(...row.map(Math.abs)));
     const names = full.slice(0, FULL);
     for (const of of [[], ...names.map((a) => [a]), ...names.flatMap((a) => names.flatMap((b) => (a < b ? [[a, b]] : [])))]) {
       const parts = partsOf(of, read, grid);
       const shares = sharesOf(parts, row);
-      for (const digits of shares === null ? [] : [2, 3, 4, 5]) {
-        const by = shares!.map((x) => Number(x.toFixed(digits)));
+      for (let digits = 2; shares !== null && digits <= off.digits; digits++) {
+        const by = shares.map((x) => Number(x.toFixed(digits)));
         const made = madeOf(parts, by);
         if (made.some((x, i) => Math.abs(x - row[i]!) > least)) continue;
         read.push(made);
@@ -297,7 +299,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
  * room and nothing in it. Where the title has a Rules control of its own the shell's stands down, as theme/css.ts has it
  * for the app. A finger held on it selects no words, as on the app (theme/touch.ts).
  */
-const EARLY_CSS = `[${EARLY}] button { opacity: 0.5; cursor: progress; }
+export const EARLY_CSS = `[${EARLY}] button { opacity: 0.5; cursor: progress; }
 [${EARLY}] :is([${ANSWERS}], [${KEPT_PRESS}], [${DOWN}]) { opacity: 1; }
 /* The script's own title while it is only gone through (App.tsx): nobody sees it, so nothing on it changes by and by. */
 [data-region="app"][${EARLY}] * { transition: none !important; }

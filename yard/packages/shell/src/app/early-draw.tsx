@@ -168,8 +168,9 @@ export function storyOf(game: Game, as: StoryAs, by: { readonly seed: number; re
           ),
         ),
       );
-    const own = new Set<string>();
-    return heldAs(held, () => asIfPlaced(place, () => (asking({ picture: (url) => own.add(url), painting: () => {} }, () => asIfNoneCame(draw)), asIfNoneCame(draw, own))));
+    // Its own pictures are here when it stands, and are drawn so: every one its markup has, for one whose small copy the
+    // game brings itself is told of by nothing else (2026-12-25: such a page stood without its picture).
+    return heldAs(held, () => asIfPlaced(place, () => asIfNoneCame(draw, new Set([...asIfNoneCame(draw).matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/g)].map(([, src]) => src!.replace(/&amp;/g, "&"))))));
   };
   return { screens: introScreens(intro).length, framed: intro.draw === undefined, kind: game.views.route(snap.model, snap.shell).view, turn: turnOf(game, title, standing(game.views, snap), snap.shell.settings.speed), comesMs: SCENE_IN_MS[level], page };
 }
