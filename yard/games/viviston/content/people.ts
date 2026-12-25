@@ -99,7 +99,7 @@ export const PEOPLE = {
           const pairs = String(c.noted("keepDry", "pairs") ?? "");
           if (!pairs.includes(`,${what.id},`)) return;
           c.note("keepDry", "pairs", pairs.replace(`,${what.id},`, ""));
-          c.stow(c.crate());
+          c.stow(c.crate({ for: what.id }));
         },
       },
     }),

@@ -17,6 +17,7 @@ import { foeOf, goesIn, handOf, holds, isWound, thingOf } from "./seam.ts";
 import { CLENCH, EACH, LANDS, rows } from "./rows.ts";
 import type { Stage } from "./stage.ts";
 import { FALLS, HANGS, LIES, LIFTS, RESTS } from "./blocks.ts";
+import { HAULS } from "../../look/hauled.ts";
 
 /** Milliseconds until the next thing happens. What is not here takes no time. */
 const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, ram: 430, lost: DEATH.over, swallow: 950, haul: 230, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140, /* the saw comes, and goes through (asked for so, 2026-12-24) */ saw: 640 };
@@ -58,6 +59,8 @@ function tosses(events: readonly Ev[]): Tossed {
     else if (e.t === "hurt" && e.by != null && (e.by === of.id || (e.id === of.id && e.by === of.to))) along.set(e, { of, after: hits });
     // It is gone only where it hits last.
     else if (e.t === "gone" && e.id === of.id) along.set(e, { of: last, after: flies.get(last) as number });
+    // What is not used up of several that were one comes loose there.
+    else if (e.t === "loose" && e.off === of.id) along.set(e, { of: last, after: flies.get(last) as number });
     // What goes through a ship is larger as it comes out of it.
     else if (e.t === "grow" && e.id === of.id && of !== last) along.set(e, { of, after: hits });
     else if (e.t === "home" && e.id === of.id) along.set(e, { of: last, after: (flies.get(last) as number) + 40 });
@@ -132,6 +135,16 @@ export function gathered(told: readonly Ev[]): Gathered {
   const out: Gathered = { events, quick, goesOn, sweeps, blunt }; known.set(told, out); known.set(events, out); return out;
 }
 
+/** What she threw as the last ship broke drifts off for so long before a hand has it, and is brought in; another hand sets out so long after the one before; and all of it takes no longer than this (asked for so, 2026-12-24). */
+const DRIFTS_OFF = 320, FETCHES = 1000 * HAULS, AFTER_ONE = 110, ALL_HOME = 1500;
+type Fetched = { readonly goes: number; readonly has: number; readonly lands: number };
+/** For each that comes back to her, by its id: when its hand sets out, when it has it, and when it stands in its cubicle. A hand that brings two goes twice. */
+function fetched(events: readonly Ev[], brief: boolean): { readonly of: ReadonlyMap<string, Fetched>; readonly ms: number } {
+  const all = events.filter((e) => e.t === "returns"), hands = [...new Set(all.map((e) => e.arm ?? e.id))], one = DRIFTS_OFF + FETCHES;
+  const trips = all.map((e, i) => all.slice(0, i).filter((q) => q.arm !== undefined && q.arm === e.arm).length), whole = one * (Math.max(-1, ...trips) + 1) + AFTER_ONE * Math.max(0, hands.length - 1), k = Math.min(1, (brief ? 0.6 : 1) * (ALL_HOME / Math.max(1, whole)));
+  return { of: new Map(all.map((e, i) => { const goes = k * (one * trips[i]! + AFTER_ONE * hands.indexOf(e.arm ?? e.id)); return [e.id ?? "", { goes, has: goes + k * DRIFTS_OFF, lands: goes + k * one }]; })), ms: k * whole };
+}
+
 /** `takes`: milliseconds until what comes of it: what is thrown hits, a hull that is pressed gives. `struck`: it breaks in the grip or the hit itself. `last`: with it nobody is left. */
 type Beat = { readonly at: number; readonly e: Ev; readonly takes: number; readonly struck?: true; /** What was struck did not hold. */ readonly shatters?: true; /** What a hull has left then, where that is not as it was told. */ readonly hull?: number; readonly last?: Leaves; /** A ship's blow: for so long before it lands it is wound up, and so long it stays there. */ readonly winds?: number; readonly rests?: number };
 /** So many ms longer than the others this ship is on its way to its first blow of a turn. The page, the board and what is said beside it are told the same. */
@@ -144,8 +157,9 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
   const { events, quick, goesOn } = gathered(told_);
   // What somebody aboard gives to a hand grows on the way there: nothing waits for that.
   const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), broken = shatters(events), off = goesOff(events), row = rows(events), within = new Map([...broken].flatMap(([e, b]) => b.with.map((q) => [q, e] as const)));
+  const home = fetched(events, brief), isBack = (e: Ev): boolean => home.of.has(e.id ?? "") && (e.t === "returns" || (e.t === "stow" && events.findLastIndex((q) => q.t === "returns" && q.id === e.id) < events.indexOf(e)));
   const lastly = !brief && events.some((e) => e.t === "won"), runs = (e: Ev): boolean => e.t === "bleed" && e.rib != null;
-  const takes = (e: Ev): number => { const far = flies.get(e), hands = row.get(e); if (hands !== undefined && !along.has(e)) return hands.takes - hands.soon; return falling(e) > 0 ? falling(e) : far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) || off.has(e) ? 0 : quick.has(e) ? quick.get(e)! : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : lastly && runs(e) ? RUNS_OUT : called(events, e) ? BURNS : crosses(e) && crosses(events[events.indexOf(e) + 1]) ? 0 : ofItself(e); };
+  const takes = (e: Ev): number => { const far = flies.get(e), hands = row.get(e); if (hands !== undefined && !along.has(e)) return hands.takes - hands.soon; return isBack(e) ? 0 : falling(e) > 0 ? falling(e) : far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) || off.has(e) ? 0 : quick.has(e) ? quick.get(e)! : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : lastly && runs(e) ? RUNS_OUT : called(events, e) ? BURNS : crosses(e) && crosses(events[events.indexOf(e) + 1]) ? 0 : ofItself(e); };
   if (events.every((e) => QUIET.has(e.t) || (e.t === "stow" && e.arm === undefined) || (TAKES[e.t] === undefined && e.t !== "won" && !flies.has(e)) || given.has(e))) return { list: [], ms: 0 };
   // What she won goes home at its own pace, however much came before it; and so she dies, one wound after another.
   const dies = events.some((e) => e.t === "lost"), slow = (e: Ev): boolean => LAST.has(e.t) || falling(e) > 0 || ((dies || lastly) && runs(e));
@@ -178,6 +192,13 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
     if (far !== undefined) thrown.set(e, { at, pace });
     const tears_ = flings.get(e); if (tears_?.first === true) more.push({ at, e: { t: "tears", id: e.from ?? "", n: longer(e.from ?? "", "tears") }, takes: 0 });
     const hands = row.get(e), answers = hands === undefined ? undefined : along.get(e), opens = answers === undefined ? undefined : thrown.get(answers.of), from = answers !== undefined && opens !== undefined ? opens.at + answers.after * opens.pace : at - (hands?.soon ?? 0) * pace + (tears_?.after ?? 0);
+    if (isBack(e)) {
+      const { goes, has, lands } = home.of.get(e.id ?? "")!, from = at;
+      if (e.t === "returns") { if (e.arm !== undefined) more.push({ at: at + goes, e: { t: "reaches", id: e.id ?? "", arm: e.arm }, takes: 0 }); }
+      else if (e.arm !== undefined) more.push({ at: at + lands, e: { ...e, t: "stowed" }, takes: 0 });
+      if (!events.slice(i + 1).some(isBack)) at += home.ms;
+      return { at: from + (e.t === "returns" ? 0 : has), e, takes: lands - has };
+    }
     if (e.t === "stow" && e.arm !== undefined) more.push({ at: at + Math.max(0, own(e) * pace - AHEAD), e: { t: "down", id: e.id ?? "", in: Math.min(AHEAD, own(e) * pace) }, takes: 0 }, { at: at + own(e) * pace, e: { ...e, t: "stowed" }, takes: 0 });
     for (const [nth, { arm, n, more: again, step, after: then, stays }] of (hands?.parts ?? []).entries()) {
       const one = { ...(e.id === undefined ? {} : { id: e.id }), ...(arm === null ? {} : { arm }), n, ...(again ? { why: "more" } : {}) };
@@ -311,6 +332,8 @@ const takesOff = (foe: Foe, to: number): void => { if (foe.lost !== undefined &&
 /** A thing that was not there before, with all that the rules may ask of it. */
 const aThing = (id: string, kind: string, n: number, more: Partial<Thing>): Thing => ({ ...{ stands: false, held: 0, aim: null, bag: [], by: null, air: 0, words: null, card: null, plan: [], memo: {} }, id, kind, n, of: null, rib: null, home: null, left: null, land: null, ...more });
 
+/** It is told in these that it comes back to her: it does not go to pieces where it strikes. */
+const nthHome = (events: readonly Ev[], id: string): number => events.filter((e) => e.t === "returns").findIndex((e) => e.id === id), comesHome = (events: readonly Ev[], id: string): boolean => nthHome(events, id) >= 0, comesIn = (events: readonly Ev[], id: string): boolean => events.some((e) => e.t === "stow" && e.id === id);
 /** `room`: milliseconds until she is struck again; null: the turn was cut short, and nothing of it moves her any more. */
 function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: Fight, later: readonly Beat[], { quick, blunt: dents, events }: Gathered, room: number | null): void {
   const told = broken === true ? { ...e, left: 0 } : last === undefined ? e : { ...e, why: last }; if (e.t !== "break") s.voice(/* cut short, it stands there at once */ e.t === "down" && room === null ? { ...told, in: 0 } : e.t === "haul" ? { ...told, in: room === null ? 0 : CROSSES * takes } : told);
@@ -324,7 +347,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
   /** What it takes off the ship it hits. */
   const harm = (): number => { const hits = later.filter((q) => q.e.t === "hurt" && q.e.id === e.to); return (hits.find((q) => q.e.by === (e.t === "throw" ? id : e.arm)) ?? hits[0])?.e.n ?? 0; };
   switch (e.t) {
-    case "throw": s.flings(id, e.to ?? "", takes / 1000, harm(), later.some((q) => netted(e, q.e)), later.some((q) => q.e.t === "back" && q.e.id === id && q.e.held !== true)); break;
+    case "throw": if (thing !== undefined && comesHome(events, id)) s.staysWhole(id); s.flings(id, e.to ?? "", takes / 1000, harm(), later.some((q) => netted(e, q.e)), later.some((q) => q.e.t === "back" && q.e.id === id && q.e.held !== true)); break;
     case "back": s.comesBack(id, takes / 1000, e.held === true); break;
     case "strike": if (s.her.rests === true && e.arm != null) s.flings(e.arm, e.to ?? "", takes / 1000, harm()); /* on trial her fist is drawn back and swung as what she throws is */ else lunge(e.arm, at(e.to ?? ""), 14); break;
     case "squeeze": s.presses(id, takes / 1000, foe === undefined ? 0 : n / Math.max(1, foe.hull)); break;
@@ -385,6 +408,14 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "grow": if (thing !== undefined) thing.n = e.now ?? thing.n + n; else if (foe !== undefined) { foe.hull += n; s.counts(id, n); break; } if (s.owes(id) || /* one that is cut in two has lost nothing: the other half has the rest */ events[events.indexOf(e) - 1]?.off === id) break; say(at(id), `${n < 0 ? "−" : "+"}${Math.abs(n)}`, n < 0 ? "#ffb3a5" : "#a9ecc6"); break;
     case "change": if (thing !== undefined) { s.offBough(id, true); thing.kind = e.kind ?? thing.kind; thing.n = n; bits(at(id), "#e8dccb", 8); } break;
     case "bundle": if (thing !== undefined) thing.n = n; break;
+    // It comes off the ship it struck, in this act or in one before it, and her hand is on its way there.
+    case "returns": {
+      if (thing === undefined) v.things.push(aThing(id, "crate", n, { ...(e.bag === undefined ? {} : { bag: e.bag }), ...(e.memo === undefined ? {} : { memo: e.memo }) })); else { thing.n = n; if (thing.home !== null) break; }
+      const wreck = events.find((q) => q.t === "break" && q.id === e.from)?.wreck; s.comesOffWhole(id, nthHome(events, id), at(foeOf(v, e.from ?? "")?.id ?? wreck ?? ""), e.off); if (e.arm === undefined && !comesIn(events, id)) s.fetched(id); break;
+    }
+    // Where the last ship breaks they are part again of what comes back whole.
+    case "loose": if (thing === undefined && !events.some((q) => q.t === "into" && q.id === id)) { v.things.push(aThing(id, "crate", n, { left: thingOf(next, id)?.left ?? null })); s.comesLoose(id, events.filter((q) => q.t === "loose").indexOf(e), e.off ?? "", at(e.from ?? "")); } break;
+    case "reaches": if (thing !== undefined && thing.home === null) setHand(v, e.arm, { on: id, limp: false }); /* no cubicle is free: the hand keeps it */ if (!comesIn(events, id)) s.fetched(id); break;
     case "into": v.things = v.things.filter((q) => q.id !== id); break;
     case "knit": if (rib !== null) { open(e.left ?? 0); } break;
     case "bleed": {
@@ -456,9 +487,9 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "give": { const a = v.arms.find((q) => q.id === e.arm); if (a !== undefined && e.to != null && !holds(a, e.to)) setHand(v, a.id, { on: e.to }); break; }
     case "put": if (thing !== undefined) thing.rib = ribAt; else if (foe !== undefined) foe.rib = ribAt; if (ribAt !== null) s.gains(id, ribAt); break;
     // A hand carries it in: it is hers when it stands there (asked for so, 2026-12-23).
-    case "stow": if (thing !== undefined) { thing.rib = null; thing.left = null; if (e.arm !== undefined && e.rack !== undefined && !s.calmly) s.stows(e.arm, id, e.rack, takes / 1000); else { if (e.arm === undefined && thing.kind === "wreck") s.sinksIn(id); thing.home = ribAt; Object.assign(thing, { rack: e.rack }); if (e.arm !== undefined) setHand(v, e.arm, { on: null, ...stowed(e.rack) }); } } break;
-    case "stowed": if (thing !== undefined) { thing.home = ribAt; Object.assign(thing, { rack: e.rack }); } setHand(v, e.arm, { on: null, ...stowed(e.rack) }); s.opens(e.arm ?? ""); break;
-    case "gone": if (thing !== undefined) { if (thing.kind === "fruit") s.offBough(id, !later.some((q) => q.e.t === "spent" || q.e.t === "mend" || q.e.t === "pull")); else /* a missile bursts where it struck, and a planter breaks */ if (s.dived(id)) { if (!s.pots(id)) { const p = at(id); bits(p, "#ffb27a", 26); s.add({ k: "ring", x: p.x, y: p.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); } } else if (!s.flies(id) && !s.pots(id)) bits(at(id), "#b99b7c", 12); v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); } break;
+    case "stow": if (thing !== undefined) { thing.rib = null; thing.left = null; if (e.arm !== undefined && e.rack !== undefined && s.fetching(id)) s.fetches(e.arm, id, e.rack, takes / 1000); else if (e.arm !== undefined && e.rack !== undefined && !s.calmly) s.stows(e.arm, id, e.rack, takes / 1000); else { if (e.arm === undefined && (thing.kind === "wreck" || s.fetching(id))) s.sinksIn(id); thing.home = ribAt; Object.assign(thing, { rack: e.rack }); if (e.arm !== undefined) setHand(v, e.arm, { on: null, ...stowed(e.rack) }); } } break;
+    case "stowed": s.fetched(id); if (thing !== undefined) { thing.home = ribAt; Object.assign(thing, { rack: e.rack }); } setHand(v, e.arm, { on: null, ...stowed(e.rack) }); s.opens(e.arm ?? ""); break;
+    case "gone": if (thing !== undefined && comesHome(events, id)) { Object.assign(thing, { home: null, rib: null, left: null, land: null }); s.comesOffWhole(id, nthHome(events, id), at(id)); break; } if (thing !== undefined) { if (thing.kind === "fruit") s.offBough(id, !later.some((q) => q.e.t === "spent" || q.e.t === "mend" || q.e.t === "pull")); else /* a missile bursts where it struck, and a planter breaks */ if (s.dived(id)) { if (!s.pots(id)) { const p = at(id); bits(p, "#ffb27a", 26); s.add({ k: "ring", x: p.x, y: p.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); } } else if (!s.flies(id) && !s.pots(id)) bits(at(id), "#b99b7c", 12); v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); } break;
     default: break;
   }
 }

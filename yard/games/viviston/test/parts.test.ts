@@ -39,8 +39,8 @@ describe("the last ship", () => {
 
 describe("a Locking Tendon", () => {
   /** The first turn of a fight of a run in which she has seven containers and has beaten a ship. */
-  const first = (way: "own" | "metal" | "both" | null, carry: State["carry"] = {}): State => start(K, {
-    seed: 1, group: "", act: 1, rank: "fight", foes: ["post"], deck: ["neverLetGo", "palm", "palm", "palm", "palm"].map((id, i) => ({ uid: `u${i}`, id, way: i === 0 ? way : null })),
+  const first = (way: "own" | "metal" | "both" | null, carry: State["carry"] = {}, foes = ["post"]): State => start(K, {
+    seed: 1, group: "", act: 1, rank: "fight", foes, deck: ["neverLetGo", "palm", "palm", "palm", "palm"].map((id, i) => ({ uid: `u${i}`, id, way: i === 0 ? way : null })),
     people: [], places: ["plain", "plain", "plain", "plain", "plain"], blood: 70, max: 70, containers: 7, lights: 40, city: 0, hits: 1, begins: [], beaten: ["picket"], carry,
   });
   // Nothing that is kept past a fight gets better by staying in it (asked for so, 2026-12-24).
@@ -54,6 +54,17 @@ describe("a Locking Tendon", () => {
     const s = first(null, { "neverLetGo:u0": [{ kind: "wreck", of: "post", n: 6, bag: [], was: "k1", paid: true }] });
     expect([s.things.find((x) => x.id === s.arms.find((a) => a.uid === "u0")?.on)?.kind, Object.values(s.carry).filter((x) => x !== null)]).toEqual(["crate", []]);
   });
+  // Of containers that are tied together only as many break as the ship needs, and the others come loose (asked for so, 2026-12-25).
+  it("thrown with containers tied together, it breaks no more of them than the ship needs", () => {
+    const many = (s: State): number => s.things.reduce((n, x) => n + (x.kind === "crate" ? Math.max(1, x.bag.filter((b) => b === "crate").length) : 0), 0);
+    const s = first("own", {}, ["post", "post"]), small = { ...s, foes: s.foes.map((f, i) => (i === 0 ? { ...f, hull: 8, max: 8 } : f)) }, thrown = press(small, `throw:${s.arms.find((a) => a.uid === "u0")!.on}:f1`);
+    expect([many(s), many(thrown), hulls(thrown)]).toEqual([7, 5, [100]]);
+  });
+});
+// What she throws as the last ship breaks is hers again, whatever throws it (asked for so, 2026-12-24). For every other hand: stay.test.ts.
+it.each(["", "+own"])("a Church Organ%s that breaks the last ship has all of its containers back", (way) => {
+  const s = press(board({ hand: [`churchOrgan${way}`], foes: [{ hull: 14 }], crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1");
+  expect([s.foes.length, s.things.filter((x) => x.home !== null).length]).toEqual([0, 4]);
 });
 
 // The hands beside it let go first, the ship was free by then, and Hold Still kept nothing (2026-12-22).
