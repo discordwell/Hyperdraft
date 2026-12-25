@@ -637,8 +637,6 @@ export type EncounterView = {
    * way it can. `byDeed`: which it will be is settled by what closes it, so `now` says nothing yet.
    */
   readonly paying?: { readonly now: PayingView; readonly ways: readonly PayingView[]; readonly byDeed?: true };
-  /** The kind of lead that brought you here, where it says something of how the fight ends. */
-  readonly job?: JobView;
   /** What each module shows of its state (mechanic.ts observe), by module id; absent when none shows anything. */
   readonly mech?: Readonly<Record<string, Json>>;
   /** Each module's lines for the text game (mechanic.ts narrate of its view), in the modules' order; absent when none has any. */
@@ -1818,7 +1816,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
             : { choice: pending.choice.choice, remaining: pending.choice.remaining, ...ownChoice(es, pending, pending.choice) },
     intentsHidden: hidden,
     ...payingView(es),
-    ...(enc.job !== undefined && jobDef(game, enc.job.id).closer === true ? { job: jobViewOf(game, es.run, enc.job.id, enc.job) } : {}),
     ...mechView(es),
     ...unusedView(game),
     // V11: they happen next turn, so a count in them prints as its rule.

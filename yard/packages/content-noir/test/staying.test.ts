@@ -1,0 +1,55 @@
+// A case that is won pays the same whether he closes it now or three turns later (the owner, 24 December 2026, of a card
+// that waited beside a finished case: "this leads to optimal play being unfun where people cycle through their decks to
+// pick the right card").
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "@yard/core";
+import { progressSteps } from "@yard/core";
+import { LESSON, noir } from "../src/index.ts";
+import { edit, enc, end, setHand, start } from "./verify/helpers.ts";
+
+/** Two cards that fill every step that is one symbol short, spent together, and two others that do as well. */
+const ONE = [1, 2], OTHER = [3, 4];
+const DECK = ["cross_reference", "index_cards", "cross_reference", "index_cards", ...Array<string>(30).fill("jab")];
+
+type Room = {
+  readonly case: string;
+  /** What else is so as it opens. */
+  readonly as?: (s: GameState) => void;
+  /** What he does in a turn he stays, before he ends it with nothing spent. */
+  readonly stays?: (s: GameState) => GameState;
+  /** How he closes it after that, where it is not with two other cards. */
+  readonly then?: (s: GameState) => GameState;
+};
+const rooms: readonly Room[] = [
+  // The last card laid was made better: he waited for his best.
+  { case: "nobody_touches_him", as: (s) => { (enc(s) as { job?: unknown }).job = { id: LESSON, since: s.run.day }; } },
+];
+
+/** The room with every step one symbol short, and he can take whatever hits him. */
+const won = (r: Room): GameState => edit(start(noir, { case: r.case, deck: DECK }), (s) => {
+  s.run.hp = s.run.maxHp = 900;
+  for (const st of progressSteps(enc(s).progress)) for (const g of st.def.goals) if (g.goal === "symbols") st.placed = g.count - 1;
+  r.as?.(s);
+});
+const closes = (s: GameState, cards: number[]): GameState => end(noir, setHand(s, cards), cards);
+
+/** All he has of it that is not health, before he picks anything. */
+const pays = (s: GameState) => {
+  expect(s.run.lastEncounter?.result).toBe("victory");
+  const { screen, run } = s;
+  if (screen.screen !== "reward" && screen.screen !== "study") throw new Error(`no pay on the page: ${screen.screen}`);
+  return { gold: run.gold, deck: Object.values(run.deck), relics: run.relics, favors: run.favors ?? [], maxHp: run.maxHp, screen };
+};
+
+describe("a case that is won", () => {
+  it.each(rooms)("pays the same now and three turns later: $case", (r) => {
+    const now = won(r);
+    let s = now;
+    for (let turn = 0; turn < 3; turn++) {
+      s = end(noir, (r.stays ?? ((x) => x))(setHand(s, [10 + turn, 20 + turn])));
+      expect(s.screen.screen).toBe("encounter");
+    }
+    expect(pays((r.then ?? ((x) => closes(x, OTHER)))(s))).toEqual(pays(closes(now, ONE)));
+  });
+});

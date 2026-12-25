@@ -1,6 +1,6 @@
 # Staying in a case that is won: what pays for it, and what changes
 
-Written on 2026-12-25, before any of it was built.
+Written on 2026-12-25, before any of it was built. A change that is in the game says **Built** under its title.
 
 **The question** (the owner, 24 December 2026, on the last card of a case coming along to the next: "this leads to optimal play being unfun where people cycle through their decks to pick the right card"). Would somebody who plays as well as possible stay a turn longer for it, or lay a card for nothing? If yes, it goes or it is mended.
 
@@ -39,6 +39,8 @@ Ten ways were weighed, and each was held against the question.
 The most-met first. Each can be built without asking. Paths are inside `yard/packages/` unless they begin with `games/`.
 
 ### 1. A Lesson
+
+**Built** 2026-12-25. The stamp has to say something under the pointer (`holds-say.test.ts`), so it says what the lead pays: "Pays $8 to $12 and a card made better."
 
 **Now.** "The card you close it with is upgraded: the last one you play or spend." It pays $8 to $12.
 

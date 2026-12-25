@@ -1515,8 +1515,8 @@ A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its o
 
 #### A Lesson
 *Somebody better than you wants to see it done properly.*
-- **Pays:** 8 to 12 gold, no new card, and the card that closes the case, by the last symbol or the last blow, is upgraded for good. **Risks:** you wait a turn for the right card. **Changes:** that card.
-- **Best:** with one card your deck lives on. **Wrong:** closing in a hurry with a Duck.
+- **Pays:** 8 to 12 gold, no new card, and one card of yours upgraded for good, the one you pick. **Risks:** none of its own. **Changes:** that card.
+- **Best:** with one card your deck lives on. **Wrong:** when the deck wants a new card more.
 
 #### A Grudge
 *He wants you, and the lead says what about you he can't stand.*
