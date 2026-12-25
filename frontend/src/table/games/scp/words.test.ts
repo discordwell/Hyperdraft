@@ -90,10 +90,7 @@ it('says what closing a door takes, and who has made it less', () => {
 
 // Archive Sprint takes two of five cards. It said "Choose one", twice (2026-12-24).
 it('says how many cards it asks for, and after the first how many more', () => {
-  const asks = (left: number, card = 'k1', kind = 'find') => ({ question: { who: 'you', kind, card, cards: [], left } }) as unknown as Scp;
-  const none = { question: null } as Scp;
-  expect([asksFor(asks(2), none), asksFor(asks(1), asks(2)), asksFor(asks(1), undefined), asksFor(asks(1), asks(1, 'k2'))]).toEqual(['Choose two', 'Choose one more', 'Choose one', 'Choose one']);
-  expect(asksFor(none, asks(1))).toBeUndefined();
+  expect([asksFor(2, 2), asksFor(1, 2), asksFor(1, 1)]).toEqual(['Choose two', 'Choose one more', 'Choose one']);
 });
 
 // The same Paperclip Colony filled the page for 1.6 seconds three times (2026-12-24).

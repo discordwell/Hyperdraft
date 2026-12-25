@@ -42,6 +42,27 @@ def pool(s: Site) -> tuple[float, float, list[int]]:
     return m / n, w / m, need
 
 
+def since_shown(s: Site) -> Optional[tuple[float, float]]:
+    """What the thieves can say of the cards that have left the guards' hand face down since they saw into it: the share of monsters
+    among all that lay there and has come to it since, and the most that leaves for each cell. What lies there cannot be more
+    monsters than there were: of four cards they had been shown, no monster among them, two were laid as lies, and were
+    believed like any other card (2026-12-24). None: nothing they have seen there is out of their sight."""
+    known = s.unplaced()
+    if not known:
+        return None
+    cards, seen, since = s.cards, s.seen, s.since
+    places = sum(c not in seen for c in s.hand[GUARDS])
+    cells = sum(c.card in since and c.card not in seen for c in s.cells)
+    if not cells:
+        return None
+    doors = sum(d in since and d not in seen and d not in s.shut for c in s.cells for d in c.doors)
+    rest = [c for zone in (s.deck[GUARDS], s.hand[GUARDS], [c.card for c in s.cells if c.card >= 0]) for c in zone if c not in seen and c not in known]
+    share = sum(cards[c].kind == MONSTER for c in rest) / len(rest) if rest else 0.0
+    others = places + cells - (len(known) - min(doors, sum(bool(cards[c].door) for c in known)))
+    monsters = sum(cards[c].kind == MONSTER for c in known) + max(0, others) * share
+    return min(1.0, monsters / (places + cells)), min(1.0, monsters / cells)
+
+
 def belief(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]]) -> float:
     """The chance, to the thieves, that a monster lies in ``place``. In a world somebody dealt, ``p["peek"]`` moves it that
     far to the truth: so thieves are played who read a site better than this rule of thumb does."""
@@ -63,6 +84,11 @@ def _guess(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]])
         turn, known = p["read"]
         if turn == s.turn and place in known and known[place][0] == cell.laid:
             return known[place][1]
+    most = 1.0
+    if "shown" in p and cell.card in s.since:
+        held = since_shown(s)
+        if held is not None:
+            share, most = held
     if share <= 0:
         return 0.0
     if cell.laid < s.turn - 1 - (s.seat == GUARDS):
@@ -84,7 +110,7 @@ def _guess(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]])
     z = (p["b0"] + p["bheat"] * (cell.heat - 2) + p["bnight"] * ((s.turn - cell.laid) // 2 - 1) + p["bdoor"] * (len(cell.doors) - 1)
          + (p["bmoved"] if cell.moved == s.turn - 1 else 0.0) + p["bpool"] * math.log(share / (1 - share))
          + p["balarm"] * alarms + p["bstop"] * stops + p["bnear"] * near)
-    return 1 / (1 + math.exp(-z)) if z > -30 else 0.0
+    return min(most, 1 / (1 + math.exp(-z))) if z > -30 else 0.0
 
 
 def _urgent(s: Site, side: int) -> float:
@@ -479,10 +505,11 @@ def guards_main(s: Site, r: Any, p: dict) -> tuple:
         guard = _site(s, spot)
         full = len(laid)
         bonus = 1 - s.lay_cost()
+        come = p.get("warm", 0.0) * (len(s.won[THIEVES]) if any(cards[x].key == "ward" for x in s.table[GUARDS]) else 0)
         for c in monsters:
             card = cards[c]
             offer(p["moncell"] - p["wide"] * full + .35 * min(guard, 4) - p["bare"] * (guard < 1) * card.worth * .5
-                  - .15 * card.need + bonus, ("lay", c, spot))
+                  - .15 * card.need + min(come, p.get("warm", 0.0) * card.need) + bonus, ("lay", c, spot))
         if rnd() < p["lie"]:
             lies = [c for c in hand if cards[c].kind != MONSTER]
             if lies:
@@ -598,6 +625,8 @@ def guards_close(s: Site, r: Any, p: dict) -> tuple:
     x = s.cells[place].card if place != OFFICE else -1
     price = s.price(door, place)
     real = x >= 0 and s.cards[x].kind == MONSTER
+    if "leave" in p and x in s.seen and not real and not run.met and not any(d in s.shut for d in run.path[run.at:]):
+        return ("leave",)  # they know what lies there and are in it to turn back: with no door closed nobody asks them
     if place == OFFICE:
         stake = 1.6 * sum(s.cards[c].worth for c in s.hand[GUARDS] if s.cards[c].kind == MONSTER) / max(1, len(s.hand[GUARDS]))
     elif real:

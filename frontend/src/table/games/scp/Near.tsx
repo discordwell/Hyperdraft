@@ -4,6 +4,7 @@ import { Controls, Hand, MoveButton, Painting, Pile, Stat, usePlay } from '../..
 import { Carried, Left, Match, type LetGo } from './Carried';
 import { Face } from './Face';
 import { Sign } from './marks';
+import { Offers, offers } from './Offers';
 import { box, rowOf, unit, type Rect, type Row, type Site } from './plan';
 import { SAYS } from './words';
 import { moveAt, type Scp } from './types';
@@ -99,7 +100,7 @@ function Late() {
 
 /** `away`: they are in the corridor, and what can be pressed is there. `over`: the match is, and nothing can. */
 export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void; away: boolean; over: boolean }) {
-  const { board } = usePlay<Scp>(), guards = board.you.side === 'guards';
+  const { board } = usePlay<Scp>(), guards = board.you.side === 'guards', asked = offers(board) !== null;
   const flame = useCallback(onFlame, [onFlame]), row = rowOf(s, !guards), [x, y, width] = row.hand, own = { '--u': `${row.u}px` };
   return (
     <div className="scp-near" data-side={board.you.side} data-thumb={row.u === s.u && !s.phone ? undefined : ''}>
@@ -116,7 +117,8 @@ export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: n
           </div>
         )}
       </div>
-      <div className="scp-hand" style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={!board.cards[c.id]?.door && (board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /></>}</Hand></div>
+      <div className="scp-hand" data-low={asked ? '' : undefined} style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={!board.cards[c.id]?.door && (board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /></>}</Hand></div>
+      <Offers s={s} row={row} />
     </div>
   );
 }
