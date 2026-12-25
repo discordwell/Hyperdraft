@@ -41,7 +41,7 @@ const HOW: OwnEntries["how"] = {
 const PLAIN: OwnEntries["plain"] = {
   limit: `What you play cards with. You have ${LIMIT} for ${WINDOW} turns, not for each turn.`,
   reset: `Everything you used is there again. It comes by itself every ${WINDOW} turns.`,
-  present: "One of the white parcels in your sack. You can use it up yourself, or leave it for somebody who needs it.",
+  present: "One of the parcels in your sack. You can use it up yourself, or leave it for somebody who needs it.",
   minutes: "How much of the night is left. It is what you lose when something hits you.",
   block: "It stops that much of a hit. What is left of it is gone when your next turn starts.",
   full: "The turn on which you have everything again.",

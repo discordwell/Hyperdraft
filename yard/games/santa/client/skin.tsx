@@ -31,6 +31,12 @@ export const INK = {
   // What a green lamp and a red one shine on beside them.
   leaf: "#9fd0ae",
   blush: "#f2968a",
+  // A present and the sack, as they are painted in his hands (the owner, 2026-12-25: ordinary light, nothing shines).
+  cream: "#fce4c4",
+  creamDark: "#d8b88c",
+  ribbon: "#345424",
+  cloth: "#a45c34",
+  clothDark: "#6f3a1f",
 } as const;
 
 const CUT = "Sofia Cut", WORDS = "Sofia Words";
