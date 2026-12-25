@@ -100,6 +100,8 @@ The most-met first. Each can be built without asking. Paths are inside `yard/pac
 
 ### 3. Ring the Bell
 
+**Built** 2026-12-25.
+
 **Now.** "One blow of 18 rings the bell. A better blow, a better prize: 26, then 34." It pays $12 to $20 and a card. From 26 it is $32 to $40, and at 34 a relic too.
 
 **Then.** "One blow of 18 rings the bell." Its short form is "One blow of 18". It pays $20 to $30 and a card, whichever way the bell is rung.

@@ -108,7 +108,7 @@ export const hints: Hints = {
     roy_dolan: "Bring him down level with Ray, and beat both in one turn. The last one standing swings twice.",
     fingers_farrow: "Play your dearest card and leave him a cheap one: he takes the dearest in your hand as the turn ends. “Turn out his pockets” gets them all back, free.",
     kid_donnelly: "Don't beat him before turn 3. He is Exposed then, and that is the turn to do it.",
-    great_magnus: "Get ready first and hit him once: Grit on you, Exposed on him, then your biggest single hit.",
+    great_magnus: "One hit of 18 ends it on the spot: Grit on you and Exposed on him count toward it. Without such a hit, spend keys and boots on the bell.",
     skeets_marsh: "Bring him to 8 health or less and stop. Then beat his pal, so that he is alone when your turn ends.",
     visitor: "Every card you play is 1 on the step, so play the small ones and spend the rest. More cards in a turn than there are visitors, and they stand still.",
     pick_hanratty: "Beat him if you back another horse. While he stands he brings the Favorite, which pays least, one length nearer every turn.",

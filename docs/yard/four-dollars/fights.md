@@ -266,15 +266,15 @@ The iron stairs of the Cable Street El · plate `case/twelve_dollars_and_a_watch
 #### 14. Ring the Bell
 Lakeside Park, the last week of the season · plate `case/coffee_in_the_jungle_act1`
 
-*One blow of 18 rings the bell, and a better blow has a better prize.*
+*One blow of 18 rings the bell.*
 
-- **Says:** "One blow of 18 rings the bell. A better blow, a better prize: 26, then 34."
+- **Says:** "One blow of 18 rings the bell."
 - **Who:** the Great Magnus, strongman, 90. T1 he flexes; then 7, 7, 11, and round again. A Goon on T4 and another on T6.
 - **Asks:** one blow of 18 on Magnus, or *Ring the bell*, key or boot 7.
-- **Pays:** at 18, or by the symbols, 12 to 20 gold and a card. At 26, 20 gold more. At 34, a common relic off the prize shelf as well.
+- **Pays:** 20 to 30 gold and a card, whichever way the bell is rung.
 - **Rewards:** Grit and Exposed behind one card. A fighter can solve this one with his fists.
-- **Best:** two or three turns of getting ready and one Haymaker. **Wrong:** ring it at 19 when one more turn makes it 35.
-- **Cost** 8 to 16, for the size of the prize · its own pay · Built
+- **Best:** the big blow as soon as it is in the hand. **Wrong:** seven symbols while it lies there.
+- **Cost** 8 to 16 · its own pay · Built
 - **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 19/9/2, a person's decks and health 9/4/1, careful 8/3/0; nobody lost, in three to five turns. With 9 symbols to ask, 9, 9 and 14 for his swings and the Goons a turn sooner it was 46/25/10 blind and 35/14/6 careful. He laughed off any hit under 18 at first; then half the cards in the hand read "Deal 0 damage", and it went. The small hits still count against his 90.
 
 #### 15. Down in the Third

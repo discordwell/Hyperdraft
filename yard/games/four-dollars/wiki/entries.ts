@@ -225,7 +225,7 @@ const RULES: Readonly<Record<string, string>> = {
   roy_dolan: "One of two brothers. If you hit only one of them in a turn, the other gains Grit.",
   fingers_farrow: "He takes the card that costs most out of your hand as your turn ends.",
   kid_donnelly: "He has been paid to lose, and not before the third round.",
-  great_magnus: "Only your biggest single hit counts.",
+  great_magnus: "One hit of 18 on him rings the bell.",
   pick_hanratty: "He helps the favorite along, one length a turn.",
   sawyer: "He saws at the pole you are sitting on. It shakes a little more each time.",
   stitch: "He is in the car with you. Grab the wheel, and it hits everybody inside.",

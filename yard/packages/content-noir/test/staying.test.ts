@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { progressSteps } from "@yard/core";
 import { LESSON, noir } from "../src/index.ts";
-import { edit, enc, end, setHand, start } from "./verify/helpers.ts";
+import { edit, enc, end, play, setHand, start } from "./verify/helpers.ts";
 
 /** Two cards that fill every step that is one symbol short, spent together, and two others that do as well. */
 const ONE = [1, 2], OTHER = [3, 4];
@@ -26,6 +26,8 @@ const rooms: readonly Room[] = [
   { case: "nobody_touches_him", as: (s) => { (enc(s) as { job?: unknown }).job = { id: LESSON, since: s.run.day }; } },
   // The fire took a poor card out of the deck for nothing, one a turn. He keeps his hand, so that it burns a card and no book.
   { case: "the_reading_room" },
+  // A better blow had a better prize: he went through his deck for the biggest, the last symbol in his hand.
+  { case: "ring_the_bell", then: (s) => play(noir, edit(setHand(s, [10]), (c) => { enc(c).player.statuses.grit = 40; }), 10, enc(s).enemies[0]!.uid) },
 ];
 
 /** The room with every step one symbol short. */
