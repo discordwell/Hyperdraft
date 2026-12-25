@@ -156,6 +156,6 @@ describe("the page with a card in the air", () => {
     }
     expect(wrong.slice(0, 20), String(wrong.length)).toEqual([]);
     // Each of these is there before the card is let go, for the thing it is about.
-    expect("aim-over barks-on blank blanks-of burns cap comes-back comes-in cut due eats fingers-would gets-out goes hush offer-cards pops rolls rung runs-after runs-in short-then sign=into sign=prize sign=quiet sign=runs sign=scare sign=waits sign=winds stays-open stripped too-new".split(" ").filter((x) => !lit.has(x)), "signs no card lit").toEqual([]);
+    expect("aim-over barks-n barks-on blank blanks blanks-of burns burns-n cap comes-back comes-in cut due due-of eats fingers-would gets-out goes hush hushed offer-cards offer-fan pops rolls rolls-to rung runs-after runs-in short-then sign-on sign=draw sign=into sign=prize sign=quiet sign=runs sign=scare sign=waits sign=winds stays-open stripped too-new".split(" ").filter((x) => !lit.has(x)), "signs no card lit").toEqual([]);
   });
 });

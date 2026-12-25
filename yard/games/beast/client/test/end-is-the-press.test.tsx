@@ -25,7 +25,8 @@ import type { CageTurn, EndOffer, Model } from "../shape.tsx";
 import { encounterOf, fightLayout } from "../table.tsx";
 import { turnFrom, turnOf } from "../turn.tsx";
 import type { Form } from "./page.tsx";
-import { FORMS, boxAt, frame, local, pageOf, storeAt, words } from "./page.tsx";
+import { FORMS, boxAt, frame, local, pageOf, storeAt, tagged, words } from "./page.tsx";
+import { stand } from "./stand.tsx";
 
 const DUCKS = Array.from({ length: 6 }, () => ({ card: kindId("duck"), upgraded: false, tier: 0 as const }));
 const room = (id: CaseId, difficulty: "regular" | "hard" = "hard", n = 1): GameState => encounterState(pack, { caseId: id, difficulty, soured: false, deck: DUCKS, relics: [], flags: [], hp: 70 } as never, n);
@@ -133,6 +134,31 @@ describe("what stands under END TURN and HOLD DOOR", () => {
     for (const form of FORMS) {
       expect(under(pageOf(storeAt(hidden), form), "press")).toBe(o!.costs === 0 ? "−?HEALTH" : `−${o!.costs}+?HEALTH`);
       expect([given(room("beast_moths" as CaseId), { caged: 1, bars: 100 }), spent({ caged: 1, bars: 100 }), spent({ caged: 1, bars: 2 })].map((s) => pageOf(storeAt(s), form).includes("data-nothing-left"))).toEqual([false, true, false]);
+    }
+  });
+
+  // As asked, 2026-12-24: "58 → 4" on his battery, and the cells hollow for what goes.
+  it.each(FORMS)("stands on his battery as the health the press leaves him, from half of it on, and on a desk for any price while its key is pointed at (%s)", async (form) => {
+    const moths = room("beast_moths" as CaseId), n = turn(given(moths, {})).ends[0]!.costs;
+    const battery = (says: string, lost: readonly (string | undefined)[]) => [/(\d+)\s*→\s*(\d+)/.exec(says)?.slice(1).map(Number) ?? null, lost.map(Number)];
+    const still = (s: GameState) => { const page = pageOf(storeAt(s), form); return battery(words(page), tagged(page, "data-hp-lost").map((t) => t.v)); };
+    const leaves = (s: GameState) => [[s.run.hp, end(s).run.hp], [did(s, "press").costs]];
+    const [half, less] = [given(moths, { hp: 2 * n }), given(moths, { hp: 2 * n + 1 })];
+    expect(still(half)).toEqual(leaves(half));
+    expect(still(less)).toEqual([null, []]);
+    if (form === "phone") return;
+    const page = await stand(storeAt(less), boxAt(form));
+    await page.point("data-control", "end-turn");
+    expect(battery(page.says(), page.having("data-hp-lost").map((k) => k.attrs.get("data-hp-lost")))).toEqual(leaves(less));
+  });
+
+  // BRIEF 5.99 (2026-12-22): every card is free, and "a short reminder stays by the button".
+  it("has by it on a desk and a phone how many cards he can still play, and nothing once there are none", () => {
+    for (const keeps of [5, 1, 0]) {
+      const s = edit(given(room("beast_moths" as CaseId), {}), (es) => void es.enc.piles.discard.push(...es.enc.piles.hand.splice(keeps).map((h) => h.uid)), pack);
+      const plays = new Set(observe(pack, s).legal.flatMap((l) => (l.action.t === "play" ? [l.action.card] : []))).size;
+      expect(plays).toBe(keeps);
+      for (const form of FORMS) expect(tagged(pageOf(storeAt(s), form), "data-free-cards").map((t) => Number(t.v)), form).toEqual(plays === 0 ? [] : [plays]);
     }
   });
 

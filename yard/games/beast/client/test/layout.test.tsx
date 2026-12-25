@@ -41,7 +41,7 @@ import { type FightNeeds, phoneFightPage, phoneRewardLayout, phoneShopLayout, ph
 import { BAR_H, inside, type Page as Laid, least, lineH, meets, type Part, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, wrap } from "../phone/rect.tsx";
 import { barNeedsOf, BONUS_PX, BONUS_REST } from "../phone/views.tsx";
 import { nameW, setW, wordsSize } from "../reads.ts";
-import { type BeastState, CONTROL, DRAWER, type EndOffer, HERO, type Model, thingFigure, type ThingStand, VALUE } from "../shape.tsx";
+import { type BeastState, CONTROL, DRAWER, type EndOffer, HERO, type Model, thingFigure, type ThingStand, VALUE, ZONE } from "../shape.tsx";
 import { CAGE_BODY } from "../shares.ts";
 import { READ } from "../skin.tsx";
 import { encounterOf, ENDS_UNDER, endTurnColumn, type FightLayout, fightLayout, framedOf, INTENT_REACH, INTENT_ROOM, layoutFrom, layoutOf, pageObs, presentedHand, sceneWith, sizeOf, slotOf, UNDER_ROOM } from "../table.tsx";
@@ -189,6 +189,17 @@ it("opens each pile from its count: as many cards as it says, sorted by name; an
     expect(names, pile).toEqual([...names].sort((a, b) => a.localeCompare(b, "en")));
   }
   expect(tagged(pageOf(storeAt(foeFight(["moth"], ["duck"]).s)), "data-control").some((t) => t.v === CONTROL.discard)).toBe(false);
+});
+
+// Regression (2026-12-17): the drawer held the discard pile alone, so which cards were out this turn stood nowhere on a phone.
+it("has in the discard pile's drawer on a phone the cards played this turn and those used up, each lot by itself", () => {
+  const store = storeAt(frame("marks").save), box = boxAt("phone"), m = modelOf(store), Drawer = client.views.drawers[DRAWER.discard]!;
+  const [, ...lots] = inPage(store, box, createElement(Drawer as never, { model: m, send: () => {}, box } as never)).split("data-pile-section=\"").map(plain), cards = { [ZONE.played]: presentedHand(m)!.out, [ZONE.exhausted]: encounterOf(m.obs!)!.exhausted };
+  expect(lots.map((lot) => lot.split("\"")[0])).toEqual(Object.keys(cards));
+  for (const [i, [zone, is]] of Object.entries(cards).entries()) {
+    expect(is.length, zone).toBeGreaterThan(0);
+    for (const c of is) expect(lots[i], zone).toContain(c.name);
+  }
 });
 
 /** Cards that say no reason of their own yet; the page of their Why does (told 2026-12-25, to be mended). */
