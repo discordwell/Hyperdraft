@@ -63,7 +63,7 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
 
 ## What X4b added (the X4 check's findings 1 to 13)
 
-Each member below has a test on the fixture game (`packages/sim/test/contract/contract.test.ts`, "X4b 1" to "X4b 6")
+Each member below has a test on the fixture game (`packages/sim/test/contract/contract.test.ts`, named after the member)
 that fails with the member taken out (`yard/notes/x4b-tools/plants.py`). The first game's modules state none of them, so
 its play and its words are unchanged (the trace gate and the full text digest, `yard/notes/harness-X4b.notes.md`).
 
@@ -146,7 +146,7 @@ no track. A cleared room is named in the game's words ("the fight is passed").
 
 ## What X4c added (the second game's T4 asks)
 
-Each has a test on the fixture game (`packages/sim/test/contract/contract.test.ts`, "X4c 1" to "X4c 7") that fails with
+Each has a test on the fixture game (`packages/sim/test/contract/contract.test.ts`, named after the member) that fails with
 it taken out, and the gate holds each where a break would be silent. The first game's modules state none of them and its
 words keep its own, so its play and its words are unchanged (the full text digest and the trace gate,
 `yard/notes/harness-X4c.md`).
@@ -203,7 +203,7 @@ what it told and what the winning Work woke, under a switch of the noise's tunin
 
 The second game's T5 rounds added members in the gameplay lane, and its T7 slice asked for two more. Each is optional, so
 the first game states none of them and plays and reads as before. Each has a test on the fixture game
-(`packages/sim/test/contract/contract.test.ts`, "HG 1" to "HG 3") or a hold in the gate
+(`packages/sim/test/contract/contract.test.ts`, named after the member) or a hold in the gate
 (`harness/test/mechanic-contract.test.ts`, "HG's holds") that fails with it taken out.
 
 ### What T5 added to a module
@@ -321,8 +321,8 @@ grows is the measure's.
 
 The third game's fights are won by caging, and nothing in them is killed. Each member below is generic: a game states
 it, and a game that states nothing plays as before (the first two games' traces and text do not move). The worked
-example of all of them is the herd fixture, `yard/packages/sim/test/contract/herd.ts` (its proof is `herd.test.ts`
-beside it): foes that stay at 0, a fold the turn's end closes on every foe at 0 as one batch, cards that speak to the
+example of all of them is the herd fixture, `yard/packages/sim/test/contract/herd.ts` (its proof is the end of
+`contract.test.ts` beside it): foes that stay at 0, a fold the turn's end closes on every foe at 0 as one batch, cards that speak to the
 module with a count core keeps and with their target, a risk module that hears a wager, and a played card kept out of a
 shuffle.
 
@@ -421,7 +421,7 @@ module can lay, A before B, and plants both halves on a leaf of its own. For the
 alone pays, and A before B pays more. For the pay-off, B alone is worth nothing. It then runs the search's own beam
 (`growUnderBeam`), narrowed to the payloads of the card that pays alone. A module that never reaches A before B fails
 with `search.one-order`, which names the half and the pairs missed. On the fixture, growth upward only fails the
-set-up and growth downward only fails the pay-off (`grow-order.test.ts`). On the second game, the course as the owner
+set-up and growth downward only fails the pay-off (`contract.test.ts`, "finds a set-up card"). On the second game, the course as the owner
 played it (rightward) fails 444 pairs, and the course on the trunk (insertion) passes. A narrow beam is also where
 the player shows it: at a beam of 2, the cairn grown upward stacks its guard on top of two strikes, and grown in every
 order it lays the guard under them.
@@ -515,7 +515,7 @@ Each is absent on the first game's modules, so its play and words are unchanged;
 - **`hooks.afterDraw(es, s)`** (ask last-train T3-run-after-draw, built at its T4): after rule 13's energy and the
   turn's draw, before the turn-start triggers and the first play; defining then risk, the risk module's under the L62
   comparison. `mechanic.contract` holds it, and every member below, to be a function where stated
-  (`packages/sim/test/contract/after-draw.test.ts`).
+  (`packages/sim/test/contract/contract.test.ts`, "a turn's start").
 - **`keepsBlock(es, s)`** (ask delve A3-guard-stays): the hero's Block kept through the next turn's start, read before
   rule 13 drops the rest (`packages/core/test/engine/module-verbs.test.ts`).
 - **`amountNow(es, s, card)`** (ask beast T5-card-now, core's half): the amount a card's number reads now, or null.
@@ -529,7 +529,7 @@ Each is absent on the first game's modules, so its play and words are unchanged;
   every turn's end by rule, which `fights.every-fight-ends` never reads as work undone
   (`packages/sim/test/fight-ends.test.ts`).
 - **`CountMove` `"pays"` and `"charges"`** (ask beast T5-count-money): the run's money a step pays or takes, read only
-  where both steps end the fight alike (`yard/harness/test/counts-reading.test.ts`).
+  where both steps end the fight alike.
 - **Core verbs** `loseBlock`, `moveEnemy` and `loseForRun` (asks delve A3-block-strip, A3-move-foe, last-train
   T3-lose-for-run).
 - **A foe at 0 that stays**: the probe fells a room through `defeatEnemies` where the defining module keeps foes at 0,
@@ -560,7 +560,7 @@ Each is absent on the modules built before it, so their play and their readings 
   as made through the rest of that turn and `lands` turns more, stopping where the copy refuses a play or a turn's end,
   and reads every later step for what that step itself did, each move at the gate where its own reading parts, a foe
   one foe in both fights by its origin (rule 129, not its uid), a foe only one of the two fights holds read by what it
-  does (`yard/harness/test/counts-reading.test.ts`). The stand-ins of `content.count-twice` still compare the one step,
+  does. The stand-ins of `content.count-twice` still compare the one step,
   and are tried only for the moves the one step shows.
 
 ## What the measures read of a board game (`measures`)
