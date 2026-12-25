@@ -491,16 +491,16 @@ export const PROOFS: Proofs = {
     shows: `with nothing on the broken block the blow costs all of it, behind a wall elsewhere and behind more Guard than it is; a Cairn there holds off ${KING.held}, a small wall its health and a tall one all of it`,
     play: () => {
       const deck: Card[] = ["cairn", ["wall", 2], ["wall", 4], ["brace", 4], ["brace", 4]];
-      const second = (row: string, deep = 3) => {
+      const second = (row: string, deep = 2) => {
         const f = fight(deck, { ...LONG, room: act3FightId(20) }).work();
         const king = f.own(f.foe("stowe")), at = king.at! + 1;
-        // As in a long fight: he has set his staff three times more.
+        // As in a long fight: he has set his staff twice more.
         king.own = { ...king.own, deep };
         for (const e of f.foes) if (e.enemy !== "delve_stowe") e.intent = null;
         return f.costs(row.replace("staff", String(at)));
       };
       const all = second("");
-      expect(all - second("", 0)).toBe(3 * KING.deeper[0]);
+      expect(all - second("", 0)).toBe(2 * KING.deeper[0]);
       const [small, tall] = [wallHealth(2), wallHealth(4)];
       expect([KING.held < small, small < all, all < tall]).toEqual([true, true, true]);
       expect(fight(deck, { ...LONG, foes: [{ hit: all }] }).costs("brace@1 brace2@2"), "the Guard would take a plain blow").toBe(0);

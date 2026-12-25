@@ -298,22 +298,22 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "guard-first",
     title: "Each hit meets Guard first, then the wall nearer the foes, then Wren, while a reach passes the walls and a batter strikes them twice as hard",
     teaches: [],
-    // The Lamp-thief: Slip In (a blow of 11), then Snatch (a reach of 11, once for each of the three lights in his sack) and Cosh (a batter of 31).
+    // The Lamp-thief: Slip In (a blow of 12), then Snatch (a reach of 12, once for each of the three lights in his sack) and Cosh (a batter of 33).
     setup: fight(306, [card("WallA", "wall"), card("WallB", "wall"), card("BraceA", "brace")], { enemies: { Thief: 1 } }),
     script: [
-      // The blow of 11 as he slips in: Guard 6, then 5 on WallB, the nearer the foes.
+      // The blow of 12 as he slips in: Guard 6, then 6 on WallB, the nearer the foes.
       work("{WallA}@0,{WallB}@1,{BraceA}@2"),
-      { expect: [{ check: "hp", is: 70 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 5)] },
-      // The walls mend to 15 and 10. The Snatch's three reaches of 11: Guard 6 meets the first, and all pass the walls.
+      { expect: [{ check: "hp", is: 70 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 4)] },
+      // The walls mend to 15 and 9. The Snatch's three reaches of 12: Guard 6 meets the first, and all pass the walls.
       work("{BraceA}@2"),
-      { expect: [{ check: "hp", is: 43 }, seen("blocks.0.stands.health", 15), seen("blocks.1.stands.health", 10)] },
-      // The walls mend to 20 and 15. The Cosh of 31, and no Guard: it batters WallB's 15 down at twice the strike (8 of
-      // it) and WallA's 20 (10 of it), and 13 land on Wren.
+      { expect: [{ check: "hp", is: 40 }, seen("blocks.0.stands.health", 15), seen("blocks.1.stands.health", 9)] },
+      // The walls mend to 20 and 14. The Cosh of 33, and no Guard: it batters WallB's 14 down at twice the strike (7 of
+      // it) and WallA's 20 (10 of it), and 16 land on Wren.
       work(""),
       {
         expect: [
-          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "walled:15@1/WallB", "broke:1@1/WallB", "walled:20@0/WallA", "broke:1@0/WallA"),
-          { check: "hp", is: 30 },
+          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "walled:14@1/WallB", "broke:1@1/WallB", "walled:20@0/WallA", "broke:1@0/WallA"),
+          { check: "hp", is: 24 },
           seen("blocks.0.stands", null),
           seen("blocks.1.stands", null),
         ],
@@ -618,8 +618,8 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       work("{PickA}@0"),
       { expect: [seen("blocks.1.stone", true), seen("blocks.4.stone", true)] },
       work("{BraceA}@1,{Mattock}@3"),
-      // The Mattock digs in the Stair Watch's lamplight and draws his spear of 11.
-      { expect: [events("sign:1@1", "sign:1/BraceA", "sign:1@3", "sign:1@4", "fired:2@3/Mattock", "dug:6@3/Mattock", "sign:11/Mattock", "sign:1@2", "sign:1@0"), seen("blocks.0.stone", true), seen("blocks.2.stone", true)] },
+      // The Mattock digs in the Stair Watch's lamplight and draws his spear of 12.
+      { expect: [events("sign:1@1", "sign:1/BraceA", "sign:1@3", "sign:1@4", "fired:2@3/Mattock", "dug:6@3/Mattock", "sign:12/Mattock", "sign:1@2", "sign:1@0"), seen("blocks.0.stone", true), seen("blocks.2.stone", true)] },
     ],
   },
 

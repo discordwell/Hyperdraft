@@ -216,11 +216,11 @@ const FOLD_TWO: ModuleExample = {
     shuffles: [["FoldA", "WallA", "WallB", "FoldB", "BraceA", "BraceB", "BraceC"], ["BraceA", "BraceB", "BraceC"]],
   },
   script: [
-    // FoldA, laid to the right of WallB, has it hit for 24. FoldB is laid to the right of FoldA, and by then both count: 24 and 15. His blow of 11 knocks FoldB flat and lands on FoldA for 1.
+    // FoldA, laid to the right of WallB, has it hit for 24. FoldB is laid to the right of FoldA, and by then both count: 24 and 15. His blow of 12 knocks FoldB flat and lands on FoldA for 2.
     { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1,{FoldA}@2,{FoldB}@3" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "wallHits:24@1/WallB", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB", "wallHits:39@2/FoldA", ...shaken("FoldA"), "walled:10@3/FoldB", "flat:1@3/FoldB", "walled:1@2/FoldA", LIGHT_OUT] },
+        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "wallHits:24@1/WallB", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB", "wallHits:39@2/FoldA", ...shaken("FoldA"), "walled:10@3/FoldB", "flat:1@3/FoldB", "walled:2@2/FoldA", LIGHT_OUT] },
         { check: "observed", id: "noise", at: "heard", is: 2 },
         { check: "enemyHp", enemy: "M", is: 507 },
       ],
@@ -498,12 +498,12 @@ const RAVENOUS: ModuleExample = {
   },
   script: [
     { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 3 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 3 }] },
-    // Nothing on the course is no Shock, and the second Lake Eel opens on Coil. Then the front one shows its Bite, 15 and 3 more.
+    // Nothing on the course is no Shock, and the second Lake Eel opens on Coil. Then the front one shows its Bite, 17 and 3 more.
     { act: { do: "endTurn", payload: "" } },
-    { expect: [{ check: "hp", is: 70 }, { check: "intent", actor: "E1", is: "Bite 18" }] },
-    // The light settles them before they act: a Bite of 15, and a Shock of 6 and the Coil's 2 along the Lampstone's one block.
+    { expect: [{ check: "hp", is: 70 }, { check: "intent", actor: "E1", is: "Bite 20" }] },
+    // The light settles them before they act: a Bite of 17, and a Shock of 6 and the Coil's 2 along the Lampstone's one block.
     { act: { do: "endTurn", payload: "{Lamp}@0" } },
-    { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 0 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 0 }, { check: "hp", is: 47 }] },
+    { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 0 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 0 }, { check: "hp", is: 45 }] },
   ],
 };
 
@@ -524,7 +524,7 @@ const HALL_DARK: ModuleExample = {
     enemies: { F1: 1, F2: 2, F3: 3 },
   },
   script: [
-    { expect: [{ check: "intent", actor: "F1", is: "Pick 17" }, { check: "intent", actor: "F2", is: "none" }, { check: "intent", actor: "F3", is: "none" }, { check: "observed", id: "course", at: "lit", is: false }] },
+    { expect: [{ check: "intent", actor: "F1", is: "Pick 18" }, { check: "intent", actor: "F2", is: "none" }, { check: "intent", actor: "F3", is: "none" }, { check: "observed", id: "course", at: "lit", is: false }] },
     { act: { do: "endTurn", payload: "{Lamp}@0" } },
     {
       expect: [
@@ -540,13 +540,14 @@ const HALL_DARK: ModuleExample = {
 // light.order, promise 27: the dark hides the Mender's next move, never the order of its moves. It sits turn one out here
 // (2026-12-22). Unread, it opens on its first (Tend: 20 Guard and 3 Rise), then its second (Hammer, 14 and its Rise); a
 // light then shows the third as its next.
-// The King's Miner in front of him (2026-12-22) strikes each Work with his pick, for 17.
+// The King's Miner in front of him (2026-12-22) strikes each Work with his pick, for 18.
 const MOVES_ORDER: ModuleExample = {
   id: "moves-order",
   title: "The dark hides a foe's next move, never the order of its moves: a Mender in the dark opens on its first move and goes on in order",
   teaches: [],
   setup: {
     ...base,
+    hp: 90,
     case: fightId(16),
     deck: [card("Lamp", "lamp"), ...braces(7)],
     shuffles: [["BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF", "BraceG", "Lamp"], ["Lamp", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF", "BraceG"]],
@@ -560,7 +561,7 @@ const MOVES_ORDER: ModuleExample = {
     { afterEnemyTurn: [{ check: "enemyBlock", enemy: "M", is: 20 }, { check: "status", unit: "M", status: RISE, is: 3 }] },
     { expect: [{ check: "intent", actor: "M", is: "none" }] },
     { act: { do: "endTurn", payload: "{Lamp}@0" } },
-    { afterEnemyTurn: [{ check: "hp", is: 2 }] },
+    { afterEnemyTurn: [{ check: "hp", is: 19 }] },
     { expect: [{ check: "intent", actor: "M", is: "Tongs 10x3" }] },
   ],
 };

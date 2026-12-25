@@ -1399,7 +1399,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "on-hard",
       q: "What is different on Hard?",
-      a: `From Act 2 on every fight's foes have far more health and hit harder, and in most fights ${HALF} of each blow comes from behind you, where no wall stands. In every act a fight heals you less, ${ECO.healAfterCase.hard} health and not ${ECO.healAfterCase.regular}, and the boss of Act 2 gives back ${INTO_THREE} of the health you are missing, not all of it. Your deck starts with a ${game.content.cards[game.content.hardJunk]!.name}, and UNDO goes back no further than your last Work.`,
+      a: `From Act 2 on every fight's foes have far more health, and some hit harder. In most of those fights ${HALF} of each blow comes from behind you, where no wall stands. In every act a fight heals you less, ${ECO.healAfterCase.hard} health and not ${ECO.healAfterCase.regular}, and the boss of Act 2 gives back ${INTO_THREE} of the health you are missing, not all of it. Your deck starts with a ${game.content.cards[game.content.hardJunk]!.name}, and UNDO goes back no further than your last Work.`,
       also: ["What does Hard change?", "How much harder is Hard?", "What is the difference between Regular and Hard?", "What makes Hard harder?", "What happens if I play on Hard?"],
     },
     {

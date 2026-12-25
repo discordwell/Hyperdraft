@@ -125,8 +125,9 @@ function grown(ops: readonly Op[], g: Growth, gain: MoveGain): Op[] {
  * 2026-12-25, as asked (of a hundred first runs on Regular about thirty are to be won): 1 until then, and the test player who plays as
  * somebody on a first run won 24 of 40. With the rules' own blows (`rulesBlow`) left as they were it won 21 of the same 40 at 1.3 and 19
  * at 1.5. So they grow too, but for the Gas Toad's blast, which strikes the toad as well, and what a light adds to the Lamp-eater's blow.
+ * At 1.4 with them it won 10 of the first 18, as at 1.3 without.
  */
-export const HITS_ON_REGULAR = 1.4;
+export const HITS_ON_REGULAR = 1.5;
 
 /** A blow that is a foe's own rule and stands in its words by this number, Regular and Hard. */
 export const rulesBlow = (regular: number, hard: number): readonly [regular: number, hard: number] => [Math.min(Math.round(regular * HITS_ON_REGULAR), hard), hard];
@@ -159,7 +160,11 @@ function harder(ops: readonly Op[], most: number[]): Op[] {
 
 function onRegular(key: FoeKey, def: EnemyDef): EnemyDef {
   if (def.acts.includes(1)) return def;
-  const actions = def.pattern.actions.map((a): ActionDef => (RULES_OWN[key]?.includes(a.name) === true ? a : { ...a, effect: harder(a.effect, blowsIn(a.hardEffect ?? a.effect)) })) as [ActionDef, ...ActionDef[]];
+  const actions = def.pattern.actions.map(({ hardEffect, ...a }): ActionDef => {
+    const effect = RULES_OWN[key]?.includes(a.name) === true ? a.effect : harder(a.effect, blowsIn(hardEffect ?? a.effect));
+    // A page gives a move a number on Hard only where that is another (wiki/index.ts).
+    return { ...a, effect, ...(hardEffect === undefined || JSON.stringify(hardEffect) === JSON.stringify(effect) ? {} : { hardEffect }) };
+  }) as [ActionDef, ...ActionDef[]];
   return { ...def, pattern: { ...def.pattern, actions } };
 }
 
