@@ -202,6 +202,10 @@ button:where([data-asking]) { background: var(--hot); color: var(--on-hot); }
 :where([data-region="goes-on"]) { display: block; font: 600 max(var(--fs-md), 0.5em)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; }
 :where([data-start-line]) > [data-region="goes-on"] { font: inherit; }
 button[data-selected="true"] { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
+/* On the page of a kept run every button is quiet, in the page's own ink; under any rule of the game's, so a game's own buttons are its own there too. */
+:where([data-region="drawer-kept"]) button:where(:not([data-selected="true"], [data-asking])) { background: transparent; color: inherit; border-color: currentColor; }
+/* The large one round a small one (ui/Glyph.tsx \`MostGlyph\`), whatever the game's glyph is drawn with. */
+[data-most] > :first-child * { fill: none !important; stroke: currentColor !important; stroke-width: 2 !important; }
 button[data-danger="true"] { background: var(--hot); color: var(--on-hot); border-width: var(--stroke-heavy); }
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }
 /* Laid out here and not in its own style, which would outdo the \`display: none\` under it. */

@@ -70,7 +70,7 @@ export type OwnEntries = {
    * head over the ones that give it and over the ones that use it. Absent: every word that both have, as "These give Flame".
    */
   readonly pairsBy?: Readonly<Record<string, readonly [gives: string, uses: string]>>;
-  /** Cards, relics, foes and the terms' own pages that have no entry, each with the reason: a page may be told as a stop. */
+  /** Cards, relics, foes and the terms' own pages that have no entry, each with the reason: a page may be told as a stop. A card no run is offered (core `Content.notOffered`) has none by itself, and no row names one of these. */
   readonly without?: Readonly<Record<Address, string>>;
   /** Where a rule's old address leads that a sign of the game's still names, if not to the word with the fewest rules that has it (made/moved.ts). */
   readonly moved?: Readonly<Partial<Record<Address, Address>>>;
@@ -123,3 +123,6 @@ export type OwnEntries = {
   /** Signs of the game's page with their names and lines. What foes show beside them is added, with the names and lines the wiki has for it. */
   readonly signs?: readonly SignEntry[];
 };
+
+/** Whether a thing has an entry of its own in the game's wiki: everything has but for what is left out by name (`without`). */
+export const standsIn = (own: Pick<OwnEntries, "without">, to: Address): boolean => own.without?.[to] === undefined;

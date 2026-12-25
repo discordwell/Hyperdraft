@@ -179,8 +179,8 @@ test("the script takes it over on the page he is on: its moves go on, the keyboa
   // It has gone on by as long as has gone by. Regression (2026-12-25): on a busy machine it went back by a sixth of a second, as long as the script's page took to be painted.
   expect(Math.abs(is.move - was.move - (is.at - was.at))).toBeLessThan(5);
   expect(await page.evaluate(() => document.activeElement?.getAttribute("data-control"))).toBe("intro-continue");
-  // The page of the run is drawn under it by and by, and nothing of that comes over it.
-  await page.locator("[data-curtain]").waitFor({ state: "attached" });
+  // The page of the run is drawn under it by and by, strip by strip (src/app/Under.tsx), and nothing of that comes over it.
+  await page.waitForFunction(() => document.querySelector("[data-curtain]")?.closest('[style*="clip:"]') === null);
   expect((await plate()).equals(stood)).toBe(true);
   await tap(page, CONTINUE);
   await expect.poll(() => glass(page)).toMatchObject({ on: 3, by: "the script" });

@@ -458,11 +458,11 @@ function roomDoes(moves: PatternDef["actions"], { intent, name }: { readonly int
   return `${bare(intent)}, ${other.length === 1 ? other[0]! : bare(hard.intent)} on Hard`;
 }
 
-/** What the room itself does: each sentence with what it does, and no word of the turns it does nothing. */
+/** What the room itself does: each sentence with what it does, and no word of the turns it does nothing. The sentence of Hard's numbers is left out: `roomDoes` has said them. */
 function sceneLines({ scene, def }: CaseFacts): readonly string[] {
   if (scene.behaviour === null || def.scene.pattern === null) return [];
   const { actions } = def.scene.pattern;
-  const all = scene.behaviour.sentences.map((s) => s.map((p) => (typeof p === "string" ? p.replace(/: $/, ", ") : roomDoes(actions, p))).join("")).filter((s) => !/^On other turns|it does nothing\.$/.test(s));
+  const all = scene.behaviour.sentences.map((s) => s.map((p) => (typeof p === "string" ? p.replace(/: $/, ", ") : roomDoes(actions, p))).join("")).filter((s) => !/^On other turns|^On Hard, |it does nothing\.$/.test(s));
   return all.map((s) => {
     const swap = /^Once the step (“[^”]+”) has filled, (.*) in place of /.exec(s);
     if (swap !== null) return swap[2] === "it does nothing" ? `When ${swap[1]!} is full, that stops.` : `When ${swap[1]!} is full, ${swap[2]!.replace(/^(\d+) damage to you/, `the ${scene.name.replace(/^The /, "")} hits you for $1`).replace(/(, \d+ on Hard)?$/, " instead$1")}.`;
