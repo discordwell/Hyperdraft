@@ -13,11 +13,9 @@ import { DEPTHS, DEPTH_NAMES } from './board-state';
 import { PENNANTS } from './scene/layout';
 import { clamp, mix, rng } from './scene/maths';
 
-export const PLATES = ['power', 'hull', 'torpedo', 'sonar'] as const;
-export type PlateKind = (typeof PLATES)[number];
+export type PlateKind = 'power' | 'hull' | 'torpedo' | 'sonar';
 /** How a boat's torpedo stands; plain red: it lies ready, and nothing it could hit is in sight. */
-export const TUBES = ['fires', 'waits', 'spent'] as const;
-export type Tube = (typeof TUBES)[number];
+export type Tube = 'fires' | 'waits' | 'spent';
 
 type P = [number, number];
 const bezier = (p: number[], n = 9): P[] => Array.from({ length: n }, (_, k) => {
@@ -177,8 +175,7 @@ export const Loss = ({ n }: { n: number }) => (
 
 /** Who can step into a torpedo's way and take it: this one; the one it is meant for, which is hit all the same and only fires back; perhaps, for
  * nobody can know; this one, once it is known who fired; nobody. */
-export const GUARDS = ['can', 'back', 'may', 'later', 'nobody'] as const;
-export type Guards = (typeof GUARDS)[number];
+export type Guards = 'can' | 'back' | 'may' | 'later' | 'nobody';
 const SHIELDS: Record<Guards, { fill: string; dash?: string; on: ReactNode }> = {
   can: { fill: '#2d7377', on: <path d="M14 22H32M25 14L33 22L25 30" fill="none" stroke="#f1ead3" strokeWidth="4" /> },
   back: { fill: '#2d7377', on: <><path d="M20 14H27C33.500 14 38 18 38.500 22C38 26 33.500 30 27 30H20Z" fill="#c24b31" stroke="#f1ead3" strokeWidth="2.400" strokeLinejoin="round" /><path d="M10 17.500H15M8.500 22H15M10 26.500H15" stroke="#f1ead3" strokeWidth="2.600" strokeLinecap="round" /></> },
@@ -241,8 +238,9 @@ export const Wreck = ({ className = '' }: { className?: string }) => (
 );
 
 /** Every sign of the table by its name in the wiki (`{{head}}` in `src/wiki/depths.py`), with a number where it has one. A name is none of the
- * game's words, which the wiki makes links of. Tests hold that none is missing here (`signs.test.tsx`) or there (`tests/table/test_depths_rules.py`). */
-export const SIGNS: Readonly<Record<string, (n?: number) => ReactNode>> = {
+ * game's words, which the wiki makes links of. A test holds that the wiki tells each of them
+ * (`tests/table/test_depths_rules.py`). */
+const SIGNS: Readonly<Record<string, (n?: number) => ReactNode>> = {
   plate: (n = 12) => <Plate is="hull" max={20}>{n}</Plate>,
   head: (n = 3) => <Plate is="power">{n}</Plate>,
   ready: (n = 3) => <Plate is="power" tube="fires">{n}</Plate>,

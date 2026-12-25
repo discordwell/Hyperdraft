@@ -205,7 +205,7 @@ def test_the_start_as_the_wiki_tells_it():
 def test_the_signs_as_the_wiki_tells_it():
     """Every sign the table can draw is explained, and none that it cannot."""
     source, page = client_source("games/depths/signs.tsx"), wiki.build()
-    table = source[source.index("export const SIGNS"):]
+    table = source[source.index("const SIGNS"):]
     drawn = re.findall(r"^  (\w+): \(", table[:table.index("\n};")], re.M)
     told = " ".join(next(s for s in page.manual if s.id == "signs").paragraphs)
     assert sorted(set(re.findall(r"\{(\w+)", told))) == sorted(drawn)
