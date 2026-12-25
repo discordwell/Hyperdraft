@@ -51,5 +51,7 @@ They rest since 2026-12-25. For the day they move again, from forty runs of each
 
 - One to One ended 4 of the 12 strong runs that met it, and they came in with 22, 43, 60 and 70 health. In Every Picture ended 3
   of 9, the Front Gate in its first shape 3 of 5.
+- Act 2 ends most runs: of the 64 of all four kinds that ended there, O-5 ended 11, In Every Picture 10 and One to One 10. Few end
+  in Act 1, and five of those seven at Something New.
 - On Regular a first run loses 6 health in a plain fight of Act 3 and 16 at its boss, on Hard 13 and 26: if Regular is to be harder,
   begin there, and never in Act 1.
