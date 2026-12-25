@@ -116,8 +116,8 @@ export type End = {
   readonly name: string;
   /** The line's words for it: the landing's items and what it lets go, or the ride's whole price (LN502). */
   readonly words: string;
-  /** The spot's trick, where this end does it: its name, what comes of it, the place's thing, what it does where that has a number of its own, and what it pays where that differs from one doing of it to the next. */
-  readonly trick?: { readonly name: string; readonly says: string; readonly thing: string; readonly then?: string; readonly mark?: SpotMark; readonly pays?: readonly SpotPay[] };
+  /** The spot's trick, where this end does it: its name, what comes of it, the place's thing, how much of it is done (`SpotDid.n`), what it does where that has a number of its own, and what it pays where that differs from one doing of it to the next. */
+  readonly trick?: { readonly name: string; readonly says: string; readonly thing: string; readonly n?: number; readonly then?: string; readonly mark?: SpotMark; readonly pays?: readonly SpotPay[] };
   /** A landing: what it deals before any foe's Block (`LandPrice.landing.deals`), or what each of them gets of one on the spot's thing; null for a ride or a skate. */
   readonly deals: number | null;
   /** A landing: each kind it lands four or more of, an Ultimate (LN509), in `KINDS` order. */
@@ -195,6 +195,8 @@ export type LineTurn = {
   readonly noRide: string | null;
   /** Whose blow is another with every ride (mechanics/line/spot-verbs.ts `wholeOnLand`): over him stands the ride's, and a landing's is on LAND, with the place's price. */
   readonly wholeOnLand?: readonly { readonly uid: number; readonly name: string }[];
+  /** Whose blow stands on every LAND as the place's own sign and the number of it (`asksAfter` there): RIDE ON has the one that riding brings beside it. */
+  readonly hitsBack?: readonly { readonly uid: number; readonly name: string }[];
   /** Those of whom one hits her a turn, whichever a landing makes it (`oneBlow` there). */
   readonly oneBlow?: readonly number[];
 };
@@ -484,6 +486,8 @@ export const SET: Readonly<Record<FightPlace, SetLevels>> = { ...LEVELS, ...SPOT
  */
 export const FEET_DROP = 0.07;
 export const DRAWN_SHARE = 0.92;
+/** How high a blow's splash is over a foe at a desk, in px of the page as drawn. */
+export const BLOW_H = 68;
 
 /** The still of her on the title, which is the first frame of its live picture with her alone in it: how wide and high it is, in her heights there, and where her middle and her wheels are in it, as shares of that. */
 export const TITLE_STILL = { pose: "title", wide: 1.68, high: 1.24, x: 0.44, wheels: 0.94 } as const;

@@ -78,7 +78,15 @@ describe("LAND's strip", () => {
   // LAND had the number of the blow that comes back for it, with nothing else on any of them.
   it("has the number a whole fight is about, against up to four of them on every page", () => {
     for (const { l, phone, box, at } of pages([1, 2, 3, 4]))
-      for (const tells of [1, 2]) expect(landLook(l, { phone, w: box.size.w, to: box.size.w - (phone ? 0 : tailW(box)) }, { tells }).tells, at).toBe(tells);
+      for (const tells of [1, 2]) for (const ends of [false, true]) expect(landLook(l, { phone, w: box.size.w, to: box.size.w - (phone ? 0 : tailW(box)) }, { tells, ends }).tells, at).toBe(tells);
+  });
+  // Regression (2026-12-25, the same fight with less health): who goes down with a landing lies in the plaster's place, which had
+  // given way to that number, and -73 read as -7 on the first three.
+  it("ends before the next one's begins with her lying on it too, up to four of them", () => {
+    for (const { l, phone, box, at } of pages([2, 3, 4])) for (const tells of [undefined, 1, 2]) for (const parts of [0, 1, 2]) {
+      const { bare: _, ends: __, ...look } = landLook(l, { phone, w: box.size.w, to: box.size.w - (phone ? 0 : tailW(box)) }, { parts, ends: true, ...(tells === undefined ? {} : { tells }) });
+      expect(landWide({ ...look, stacked: true }) + landOut(look), `${at}: ${JSON.stringify(look)}`).toBeLessThanOrEqual(nearest(l));
+    }
   });
   // Regressions (2026-12-24, four on a phone): each of the first three prices lay under the next man's strip, and -39 read as -3;
   // and where a landing on each of them won, under the next one's flag.

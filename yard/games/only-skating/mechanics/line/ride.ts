@@ -31,7 +31,7 @@ import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE, owedBy } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
-import { landsNow, spotDrags, spotFell, spotQuiet, spotRides, spotTurnStarts, would } from "./spots.ts";
+import { landsNow, spotDrags, spotFell, spotQuiet, spotRides, spotStays, spotTurnStarts, would } from "./spots.ts";
 import { staleTurns } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -510,8 +510,8 @@ export const lineShortOf = {
   },
 };
 
-/** What stays in her hand as her turn ends: all of it with Cargo Shorts, and the card Lost Property holds for her. */
-export const lineKeepsHand = (es: EncSim, s: LineState): readonly CardUid[] => (holds(es, "cargo_shorts") ? es.enc.piles.hand.map((h) => h.uid) : waitsNow(es, s) === null ? [] : [s.company.waits!.uid as CardUid]);
+/** What stays in her hand as her turn ends: all of it with Cargo Shorts, the card Lost Property holds for her, and what the place leaves there. */
+export const lineKeepsHand = (es: EncSim, s: LineState): readonly CardUid[] => (holds(es, "cargo_shorts") ? es.enc.piles.hand.map((h) => h.uid) : [...(waitsNow(es, s) === null ? [] : [s.company.waits!.uid as CardUid]), ...spotStays(es, s)]);
 
 /** Block kept through her next turn's start: all of it (`keepsAll`, or the Unbending Plate), or none. */
 export const lineKeepsBlock = (es: EncSim, s: LineState): number => (keepsAll(s) || holds(es, "unbending_plate") ? es.enc.player.block : 0);

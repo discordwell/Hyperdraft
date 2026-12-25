@@ -34,11 +34,11 @@ import { GREETING, handAsks, handAt, handFor, handWords, tricksIn } from "./hand
 import { FOE_EV } from "./foes.ts";
 import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitHits, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
-import { counted, foursOf, landingOf, landingUntold, isVelvet, standsAt, timesNow } from "./landing.ts";
+import { counted, foursOf, landingOf, landingUntold, isVelvet, standsAt, timesNow, timesWas } from "./landing.ts";
 import { atHer, heldUp, velvetOf } from "./park.ts";
 import { asItEnds, asItRides, hatCoin, heldTo, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor, thingInReach, unreached } from "./payload.ts";
 import { comesToMuch, takesBlock } from "./arrives.ts";
-import { arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, payWords, rowOf, spotComes, spotAsksAfter, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
+import { arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, payWords, rowOf, spotComes, spotAsksAfter, spotByPlace, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { pastShut } from "./spot-verbs.ts";
 import { shutsOut } from "./shuts.ts";
@@ -326,11 +326,11 @@ function lotOf(es: EncSim, i: number): Lot {
 /**
  * What those who come in next hit for, all told, on the first turn they do anything: they are let into the empty room on a
  * copy and her next turn starts there, so the place has had its say of them (a Privateer who has his licence to read out
- * first hits nobody). Null where nobody is to come, where that turn has no hit in it, and where the place has its own way
- * of bringing them in.
+ * first hits nobody). Null where nobody is to come, where that turn has no hit in it, and where it goes by his place among
+ * the others.
  */
 function firstTurnHits(es: EncSim, s: LineState): number | null {
-  if (!es.enc.waves.some((w) => w.came === 0) || spotComes(es, s) !== null) return null;
+  if (!es.enc.waves.some((w) => w.came === 0) || spotByPlace(es, s)) return null;
   const state = cloneState(es.state);
   redrawPiles(state, SCREEN_SEED);
   const copy = encSim({ game: es.game, state, log: listening([], new Set()) });
@@ -589,7 +589,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const view: LineView = {
     cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...(x.plain && basics ? { into: x.points } : (x.into ?? 0) > 0 ? { into: x.into! } : {}), ...(line.framed.has(x) ? { framed: x.framed! } : {}), ...(x.share === undefined ? {} : { stale: x.share }), put: Object.fromEntries(KINDS.map((k) => [k, x.put[k] + (x.also?.[k] ?? 0)] as const).filter(([, n]) => n > 0)) })),
     points: { tricks: line.tricks, plain: line.plain },
-    times: { n: timesOf(parts), parts },
+    times: { n: timesOf(parts), parts, was: timesWas(es, s, parts) },
     bar: { ...s.bar },
     stars: foursOf(es, s),
     lead: leadOf(barCounted(es, s.bar)),
