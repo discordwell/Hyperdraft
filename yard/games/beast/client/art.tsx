@@ -401,7 +401,8 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_scp_096: 0.92,
   beast_scp_1048: 0.5,
   beast_bear: 0.34,
-  beast_scp_939: 0.86,
+  // Its ears are as long as its neck and its head together; its body is as large as it was at 0.86 (2026-12-25).
+  beast_scp_939: 1.03,
   beast_scp_2006: 1.25,
   // At a man and a half's height, as it stands right behind him; from how far it comes is from-far.ts's.
   beast_a2_scp_1471: 1.2,
