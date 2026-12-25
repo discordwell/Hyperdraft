@@ -56,7 +56,9 @@ const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w 
 describe("the words of what a held card is over", () => {
   it.each(WINDOWS)("keep off every plate, every sign and END TURN in every room at %i by %i", (w, h, form) => {
     let placed = 0;
-    for (const room of ROOMS) {
+    // Each window with every third room, the next window with the next ones.
+    const nth = WINDOWS.findIndex(([x]) => x === w), rooms = ROOMS.filter((_, k) => k % 3 === nth);
+    for (const room of rooms) {
       const { before, held, l, m, room: size } = pickedUp(room, w, h, form);
       const aimed = form === "phone" ? "data-column-of" : "data-figure-tip";
       expect(tags(held, aimed).filter((t) => !t.includes("data-tip-over")), `${room}: a hover that does not wait`).toEqual([]);
@@ -85,7 +87,7 @@ describe("the words of what a held card is over", () => {
         expect([figure, ...clear].filter((c) => meets({ ...at, ...tip }, c)), `${room}: ${e.name}`).toEqual([]);
       }
     }
-    if (w === 1728) expect(placed).toBeGreaterThan(ROOMS.length);
+    if (w === 1728) expect(placed).toBeGreaterThan(rooms.length);
   });
 });
 

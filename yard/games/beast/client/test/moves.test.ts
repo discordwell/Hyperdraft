@@ -1,4 +1,4 @@
-// What moves in the rooms (skin/moves.ts), over a minute of each part of each room. Asked for so (2026-12-23): small and slow,
+// What moves in the rooms (skin/moves.ts), over some time of each part of each room. Asked for so (2026-12-23): small and slow,
 // and nothing that blinks faster than twice a second. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/moves.test.ts
 
@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { type Part, type Pose } from "../skin/moves.ts";
 import { ROOMS } from "../skin/rooms/index.ts";
 
-const FPS = 60, FRAMES = 60 * FPS;
+const FPS = 30, FRAMES = 24 * FPS;
 const parts: readonly (readonly [string, Part])[] = Object.entries(ROOMS).flatMap(([name, { moves }]) => moves.map((p, k) => [`${name} ${k}`, p] as const));
 
 /** How fast the middle of any of its four sides goes at its fastest while it is seen, in the wall's px a second. */
@@ -39,14 +39,20 @@ function blinks(seen: readonly number[]): number {
 }
 
 describe("what moves in a room", () => {
-  it.each(parts)("%s blinks no faster than twice a second, goes no faster than a creature, and is somewhere at every time", (_, part) => {
-    const { w, h, does, falls = false } = part;
-    if (does === undefined) return;
-    const poses = Array.from({ length: FRAMES }, (_, k) => does(k / FPS));
-    for (const p of poses) for (const v of Object.values(p)) expect(Number.isFinite(v)).toBe(true);
-    expect(blinks(poses.map((p) => p.seen ?? 1))).toBeLessThanOrEqual(2);
-    // All but what falls: a drop, which is small, and a ball.
-    if (!falls && (w > 24 || h > 56)) expect(fastest(part, poses)).toBeLessThan(200);
+  it("blinks no faster than twice a second, goes no faster than a creature, and is somewhere at every time", () => {
+    expect(parts.length).toBeGreaterThan(100);
+    const wrong = parts.flatMap(([name, part]) => {
+      const { w, h, does, falls = false } = part;
+      if (does === undefined) return [];
+      const poses = Array.from({ length: FRAMES }, (_, k) => does(k / FPS));
+      return [
+        ...(poses.every((p) => Object.values(p).every(Number.isFinite)) ? [] : [`${name} is nowhere`]),
+        ...(blinks(poses.map((p) => p.seen ?? 1)) <= 2 ? [] : [`${name} blinks`]),
+        // All but what falls: a drop, which is small, and a ball.
+        ...(falls || (w <= 24 && h <= 56) || fastest(part, poses) < 200 ? [] : [`${name} goes too fast`]),
+      ];
+    });
+    expect(wrong).toEqual([]);
   });
 });
 

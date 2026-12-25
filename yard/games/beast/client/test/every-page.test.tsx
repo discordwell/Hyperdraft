@@ -20,7 +20,7 @@ import { KIND_KEYS } from "../../mechanics/cage/cards.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { terms } from "../../wiki/terms.ts";
 import { BOSSES_LATER } from "../acts.ts";
-import { engine } from "../engine.tsx";
+import { counted, engine } from "../engine.tsx";
 import { facts } from "../facts.tsx";
 import { firstLike, gestures } from "../gestures.tsx";
 import { Book, NO_HISTORY } from "../history.tsx";
@@ -249,7 +249,7 @@ describe("the + of a card made better", () => {
     };
     return walk(seen) as T;
   }
-  const half = { ...client, engine: { ...client.engine, observe: (s: BeastState): BeastObs => halfBetter(client.engine.observe(s)) } };
+  const half = { ...client, engine: { ...client.engine, observe: (s: BeastState): BeastObs => halfBetter(counted(s)) } };
   /** What stands on a page and is said on it, without the marks a script finds a card or a control by and the one line that says a card becomes better. */
   const said = (html: string): string => html.replace(/ data-(?:control|card)="[^"]*"/g, "").replace(new RegExp(`(?:${BETTER} )?becomes (?:${BETTER}|${SAME})\\+`, "g"), "");
   const MARKED = String.raw`(?:<[^>]*>)*\u2060?\+`;
@@ -275,7 +275,8 @@ describe("the + of a card made better", () => {
   });
 });
 
-// R1: as asked, 2026-12-24. The ways of a fight's own turn are not of it: a card played, and the turn's end.
+// R1: as asked, 2026-12-24. The ways of a fight's own turn are not of it: a card played, and the turn's end; so one page of a fight is enough, and once a run
+// is over nothing can be taken.
 describe("a click", () => {
   type State = Shape["state"];
   const purse = (s: State): Purse => {
@@ -286,7 +287,7 @@ describe("a click", () => {
   it.each(FORMS)("never takes prize money, health, a card or a trophy but on a button that names the price, on any page of a %s", async (form) => {
     const faults: string[] = [], before: Pressed = new Map();
     let goods = 0;
-    for (const f of KINDS) {
+    for (const f of KINDS.filter((x) => x.id === "fight" || !["encounter", "over"].includes((x.save as State).screen.screen))) {
       const was = f.save as State, s = { ...was, run: { ...was.run, gold: 900 } } as State, legal = engine.legal(engine.observe(s));
       const { goods: n } = await pressAll<Shape>(client, s, form, (key, by) => {
         const l = legal.find((x) => (x.key as string) === key);

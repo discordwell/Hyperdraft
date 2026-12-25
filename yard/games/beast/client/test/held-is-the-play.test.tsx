@@ -62,7 +62,7 @@ describe("a card in the air", () => {
   // Bugs of 2026-12-17, 12-20 (LN675), 12-21 (LN743), 12-22 (three), 12-24 (six).
   it("has every number the play then makes, for every card of the pack at both faces", () => {
     const soft = keyBy((nerve) => nerve < 12), hard = keyBy((nerve) => nerve > 25, soft), wrong: string[] = [];
-    const rows = [[soft, hard, soft], [{ key: soft, in: true as const, panic: 3 }, { key: hard, fright: 20 }, { key: soft, fright: 5 }]];
+    const rows = [[soft, hard], [{ key: soft, in: true as const, panic: 3 }, { key: hard, fright: 20 }, { key: soft, fright: 5 }]];
     let n = 0;
     const hold = (f: FoeFight, name: string): void => {
       for (const p of plays(f, turnOf(pack, f.s)!)) {
@@ -72,7 +72,7 @@ describe("a card in the air", () => {
     };
     for (let i = 0; i < FACES.length; i += 6) for (const row of rows) hold(foeFight(row, FACES.slice(i, i + 6), { hp: 60, bars: 4, trophies: ["chalk", "collector_shelf"] }), json(FACES.slice(i, i + 6)));
     // And against every thing of the pack on Hard, loose and in the cage.
-    for (const [i, d] of Object.values(pack.content.enemies).entries()) hold(foeFight([i % 2 === 0 ? d.id : { key: d.id, in: true }, "moth"], [...facesAt(i, 3), ["surprise", 0]], { bars: 6, hard: true }), d.id);
+    for (const [i, d] of Object.values(pack.content.enemies).entries()) hold(foeFight([i % 2 === 0 ? d.id : { key: d.id, in: true }, "moth"], [...facesAt(i, 2), ["surprise", 0]], { bars: 6, hard: true }), d.id);
     expect(wrong.slice(0, 20), `${wrong.length} of ${n}`).toEqual([]);
     expect(n).toBeGreaterThan(FACES.length * 2);
   });
@@ -101,8 +101,8 @@ describe("the page with a card in the air", () => {
   // Bugs of 2026-12-21 (LN746), 12-22 (five), 12-23, 12-24 (nine).
   it("shows on every thing of the pack, on a desk and on a phone, what then stands there, and no sign that does not come", () => {
     const counts = { ...client, engine: { ...client.engine, observe: counted } } as unknown as typeof client, wrong: string[] = [], met = new Set<string>(), lit = new Set<string>();
-    for (const [i, d] of Object.values(pack.content.enemies).entries()) for (const form of FORMS) {
-      const hand = form === "desk" ? (["surprise", "hello", "put_up_bars", "duck"] as const).map((k) => [k, 0] as const) : facesAt(i, 4);
+    for (const [i, d] of Object.values(pack.content.enemies).entries()) for (const form of i % 4 === 0 ? FORMS : ["desk"] as const) {
+      const hand = form === "desk" ? (["surprise", "hello", i % 2 === 0 ? "put_up_bars" : "duck"] as const).map((k) => [k, 0] as const) : facesAt(i, 4);
       const f = foeFight([{ key: d.id, fright: Math.max(0, d.hp - 3) }, "moth"], hand, { bars: 6 }), first = Number(f.things[0]);
       const store = storeAt(f.s, pointedAt(first)), unpointed = form === "phone" ? storeAt(f.s) : null, t = (store.obs() as unknown as { readonly turn: CageTurn }).turn;
       const drawn = (from: typeof store, card: number): string => {

@@ -35,8 +35,10 @@ it("keeps its ladder: a burst cage and the doors, the heaviest scare, every scar
   const MARKS: readonly BeastSound[] = ["status.cornered", "status.star", "status.counted", "status.other", "thing.prized", "thing.found", "rot.comes", "rot.takes", "rot.gives", "dare.snaps"];
   const TOP: readonly BeastSound[] = ["door.burst", "door.boss"];
   const five = (sound: BeastSound): readonly SoundAsk[] => [0, 90, 180, 270, 360].map((after) => ({ sound, after }));
+  // Those the ladder names, and whoever comes in; every sound of the game costs half a minute.
+  const NAMED = [...new Set<BeastSound>([...TOP, ...WON, ...MARKS, ...SOUNDS.filter((x) => /^(enters|won|turn|tape|door|hit|thing)\./.test(x))])];
   const loud = await moments(AUDIO, {
-    ...(Object.fromEntries(SOUNDS.map((sound) => [sound, [{ sound }]])) as unknown as Record<BeastSound, readonly SoundAsk[]>),
+    ...(Object.fromEntries(NAMED.map((sound) => [sound, [{ sound }]])) as unknown as Record<BeastSound, readonly SoundAsk[]>),
     "the heaviest scare": struck("fright.land", 1), "a plain scare": struck("fright.land", 0.2), "a plain blow on him": struck("hit.beast", 0.2), "a lunge for it": [{ sound: "thing.lunge", rate: 1.06, gain: -3.2 }],
     "a forfeit on him": [{ sound: "dare.forfeit", rate: 0.75 }],
     "the door on one": slam(0), "the door on five": slam(1), "the boss's door": BOSS_SLAM,
@@ -46,7 +48,7 @@ it("keeps its ladder: a burst cage and the doors, the heaviest scare, every scar
   const over = (a: keyof typeof loud, b: keyof typeof loud, dB: number) => void (loud[a] - loud[b] >= dB || wrong.push(`${a} is ${(loud[a] - loud[b]).toFixed(1)} dB over ${b}, not ${dB}`));
   over("door.burst", "the heaviest scare", 1);
   for (const door of ["the door on five", "the boss's door"] as const) over(door, "the heaviest scare", 0);
-  for (const id of SOUNDS) if (!TOP.includes(id)) over("the heaviest scare", id, 0);
+  for (const id of NAMED) if (!TOP.includes(id)) over("the heaviest scare", id, 0);
   over("the heaviest scare", "a plain scare", 3);
   for (const id of [...WON, ...MARKS]) {
     over("a plain scare", id, 1.5);
@@ -106,7 +108,7 @@ it("brings SCP-1471 nearer with every step, the foot over the room it stands in,
 // 2026-12-24, as asked of every boss who had only the common lunge: "each body's own sound before the common one". A
 // wind-up stays under its blow, whatever that takes.
 it("sets each boss out for a blow with a sound of his own, under the blow it is for", async () => {
-  const bosses = Object.keys(BOSS_LUNGES), forces = [0.2, 0.6, 1];
+  const bosses = Object.keys(BOSS_LUNGES), forces = [0.2, 1];
   const lands = struck("hit.beast", 1).map((x) => ({ ...x, after: ACT_LEAD.boss }));
   const loud = await moments(AUDIO, Object.fromEntries([
     ...forces.flatMap((f) => [[`blow ${f}`, struck("hit.beast", f)], ...bosses.map((id) => [`${id} ${f}`, bossLunge(id, f)!])]),

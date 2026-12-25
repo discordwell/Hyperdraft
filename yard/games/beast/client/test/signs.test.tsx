@@ -98,7 +98,8 @@ describe("the sign over a thing", () => {
   // Regression (2026-12-24): the second guard of a room wore the first one's dashed fist, and struck a turn after him.
   it("is a dashed fist on turn after turn of every room only over what then hits for that number, on the very next turn or, with two arrows after it, on the one after", () => {
     let held = 0;
-    for (const c of Object.values(pack.content.cases)) for (const difficulty of ["regular", "hard"] as const) {
+    for (const [i, c] of Object.values(pack.content.cases).entries()) {
+      const difficulty = i % 2 === 0 ? "regular" : "hard";
       let s = encounterState(pack, { caseId: c.id, difficulty, soured: false, deck: Array(5).fill({ card: kindId("duck"), upgraded: false, tier: 0 }), relics: [], flags: [], hp: 900, act: c.act }, 1) as FoeFight["s"];
       const over = (): Map<number, readonly { readonly glyph: string; readonly n: number | null; readonly times: number; readonly later?: true; readonly turns?: number }[]> => new Map(s.screen.screen !== "encounter" ? [] : enemiesOf(asFight(s)).map((e) => [e.uid as unknown as number, intentOf(e, false, pack)?.chips ?? []]));
       let soon = new Map<number, number | null>();

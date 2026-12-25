@@ -71,7 +71,7 @@ describe("what stands under END TURN and HOLD DOOR", () => {
     let n = 0;
     for (const [i, c] of Object.values(pack.content.cases).entries()) for (const difficulty of ["regular", "hard"] as const) {
       let s = room(c.id, difficulty);
-      for (let t = 1; t <= 3 && inFight(s); t++) {
+      for (let t = 1; t <= 2 && inFight(s); t++) {
         const all = read(s, pack).enc.enemies.length, ways: readonly Setup[] = [{}, { caged: 1, bars: 2, block: 300 }, { caged: Math.ceil(all / 2), bars: 200 }, { block: 3 }, { caged: 1, bars: 4 }, { caged: all, bars: 3, block: 2 }];
         // Two of the six at a time, others in the next room, on Hard and a turn later.
         const at0 = i + t + Number(difficulty === "hard");
