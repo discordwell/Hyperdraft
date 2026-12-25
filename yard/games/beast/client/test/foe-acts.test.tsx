@@ -32,7 +32,7 @@ import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
 import { ACT_LEAD } from "../../../../packages/shell/src/stage/weight.ts";
-import { ANSWERS, BARES, BARES_FOR, DOORMAN_READY, FOE_ACTS, FOE_LEAD, LEAPS, POUNCE, POUNCES, READY, SEARCHES, STANCES, foeActOf, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
+import { ANSWERS, BARES, BARES_FOR, DOORMAN_READY, FOE_ACTS, FOE_LEAD, GOES_OVER, LEAPS, SWEPT, POUNCE, POUNCES, READY, SEARCHES, STANCES, foeActOf, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import type { CagedScene } from "../skin/theatre.tsx";
 import { sceneOf } from "../table.tsx";
@@ -348,7 +348,7 @@ describe("how a thing stands while its rule holds it so", () => {
   it("starts where the figure stood, and is the figure's own in every other way", () => {
     // SCP-1471 never moves: its two hands alone do (skin/scp_1471.ts). SCP-3199's egg, its hands on the cage's rim and its hat are what its own figure makes of them (skin/scp_3199.ts), SCP-939 hears and lies in its own limbs (skin/scp_939.ts),
     // and SCP-2006's arms, lids and knees are its own (skin/scp_2006.ts). The men and the dogs stand on their own bones (skin/drill.ts).
-    const OWN_PARTS: readonly Stance[] = ["lays", "lays_by", "egg", "peers", "tiny", "hears", "curls", "boos", "seen_it", "huddles", "braced", "holds", "snaps", "order", "listens"];
+    const OWN_PARTS: readonly Stance[] = ["lays", "lays_by", "egg", "peers", "tiny", "hears", "curls", "boos", "seen_it", "huddles", "braced", "braced_2", "braced_3", "penned", "popped", "holds", "snaps", "order", "listens"];
     // One built behind a shut door is down from the first (foe-bodies.test.tsx).
     for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so) && !isKey(so) && !OWN_PARTS.includes(so))) {
       const [plain, held] = ["enemy/beast_a2_copy", stanced("enemy/beast_a2_copy", name)].map((key) => makeCast(key));
@@ -619,6 +619,60 @@ describe("the rules as they are played", () => {
       const [ran, guard] = f.things.map(thingFigure);
       expect(acts(cuesOf(f, playKey(f, 0, 0)), kind), kind).toEqual([{ who: guard, at: [ran], answers: [ran], waits: true }]);
     }
+  });
+
+  // Regression (filmed in the game, 2026-12-24): the pins started back one after another as the ball ran in, stood there, and slid out of the
+  // picture upright; then the ball rolled through all of them standing, and they lay down by themselves, in silence, once it was in the cage.
+  it("have every loose pin struck as the ball comes to it, with the crash then, and none of them wear a mark for it", () => {
+    const f = foeFight(["pin", { key: "pin", in: true }, "pin", { key: "king", fright: 13 }], ["surprise"], { bars: 20 }), laid = cuesOf(f, playKey(f, 0, 3)), ball = thingFigure(f.things[3]!);
+    const goes = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "defeat" ? [{ who: b.who, by: b.by?.pose, at: b.by?.at, waits: b.by?.waits }] : [])));
+    expect(goes).toEqual([{ who: thingFigure(f.things[0]!), by: GOES_OVER, at: [ball], waits: 0 }, { who: thingFigure(f.things[2]!), by: GOES_OVER, at: [ball], waits: SWEPT + 70 }]);
+    expect(laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.pose === ANSWERS ? [b.who] : [])))).toEqual([]);
+    const when = (is: (b: (typeof laid)[number]["beats"][number]) => boolean): number => laid.find((c) => c.beats.some(is))!.at;
+    const sets = when((b) => b.beat === "pose" && b.who === ball && b.pose === "flees");
+    const crash = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === "fry.pins" ? [c.at + (b.after ?? 0) - sets] : [])));
+    // The stage takes it 900 ms there, slow, quick and slow again: it is on the first pin after a quarter of that, and past the last before it is in the cage.
+    expect(crash.length).toBe(2);
+    expect(crash[0]).toBeGreaterThan(180);
+    expect(crash[0]).toBeLessThan(330);
+    expect(crash[1]).toBeLessThan(620);
+    expect(laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "status" && goes.some((g) => g.who === b.who) ? [b.glyph] : [])))).toEqual([]);
+  });
+
+  it("have a pin stand till the ball is on it, fly, and lie there though the stage's own clock stands still", () => {
+    const { root, animate } = makeCast("enemy/beast_pin"), rest = [root.position.clone(), root.rotation.clone(), root.scale.clone()] as const;
+    const box = (ms: number, ball: number | null): THREE.Box3 => {
+      root.position.copy(rest[0]); root.rotation.copy(rest[1]); root.scale.copy(rest[2]);
+      animate(0.4, 0, 0, { name: GOES_OVER, began: 0, at: ms / foeActOf(GOES_OVER)!.ms, to: ball === null ? null : { across: ball, up: 0, tall: 0.86 }, blows: { landed: 0, of: 0, next: 0 } });
+      root.updateMatrixWorld(true);
+      const b = new THREE.Box3();
+      root.traverse((x) => { if (x instanceof THREE.Mesh && (x.material as THREE.Material).colorWrite) b.expandByObject(x, true); });
+      return b;
+    };
+    const tall = (b: THREE.Box3): number => b.max.y - b.min.y, floor = box(50, 3).min.y;
+    expect(tall(box(200, 1.4))).toBeGreaterThan(0.95);
+    box(300, 0.5);
+    expect(box(420, -1).min.y - floor).toBeGreaterThan(0.2);
+    expect([tall(box(1000, -4)) < 0.5, Math.abs(box(1000, -4).min.y - floor) < 0.08]).toEqual([true, true]);
+  });
+
+  // Regression (filmed, 2026-12-24): a second bang was heard half a second after SCP-7598's flash with nothing to see, and those behind it were thrown back later still.
+  it("have SCP-7598 go off once: one bang, and everybody it reaches hit in that moment", () => {
+    const f = foeFight(["penguin", "monitor", "monitor"]), laid = cuesOf(f, "endTurn:press");
+    const heard = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === "fry.whoomp" ? [c.at + (b.after ?? 0)] : [])));
+    expect(heard.length).toBe(1);
+    const hits = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "hit" ? [{ who: b.who, at: c.at + (b.after ?? 0) }] : [])));
+    const his = hits.find((h) => h.who === HERO)!.at;
+    expect(hits.filter((h) => h.who !== HERO).map((h) => h.at - his).every((ms) => ms >= 0 && ms < 120)).toBe(true);
+    expect(hits.length).toBeGreaterThan(2);
+  });
+
+  // Regression (filmed, 2026-12-24): the scream was heard 0.9 s after the scare, over a whole animal already on its way to the cage.
+  it("have SCP-4743 pop and scream as it breaks, before it is on its way, and only where it breaks", () => {
+    const f = foeFight([{ key: "balloons", fright: 6 }, "monitor"], ["surprise", "pay_you_to_get_in"], { bars: 20 }), who = thingFigure(f.things[0]!);
+    const poses = (key: string) => cuesOf(f, key).flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.who === who ? [{ pose: b.pose, screams: c.beats.some((x) => x.beat === "sound" && x.sound === "fry.scream") }] : [])));
+    expect(poses(playKey(f, 0, 0))).toEqual([{ pose: "pops", screams: true }]);
+    expect(poses(playKey(f, 1, 0))).toEqual([{ pose: "flees", screams: false }]);
   });
 
   it("have SCP-2662 step before the one he aims at, the Hammer Down keep his bars down, and everything that hears the Foxhound start at its bark", () => {

@@ -35,6 +35,7 @@ import { HERO, thingFigure } from "../shape.tsx";
 import { TAG_ABOVE } from "../skin.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
+import { underRoof } from "../table.tsx";
 import { CAGE_BODY, HAND_ON, HUDDLE, backFirst, cageLeast, cagedLines, halfIn, barsRound, gapStand, inRanks, lastRoom, rowRoom, sharesOf, cellReach } from "../shares.ts";
 import { rightCorner } from "./bar.tsx";
 import { nameIn, nameSize } from "../reads.ts";
@@ -335,6 +336,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   });
   const cageH = Math.round(high);
   const cage: Rect = { x: cageFrom, y: Math.round(ground + 2 - cageH), w: cageW, h: cageH };
+  underRoof(inCage.filter((uid) => size(uid).roof === true), cage, stands, things);
   const inGap = gapStand(i, cage, tall);
   if (inGap !== null) {
     const { uid, stand: s } = inGap;

@@ -18,6 +18,7 @@ import type { Synth } from "../../../packages/client/tools/audio/synth.ts";
 import { FURNACE_SHUTS, SPRINGS } from "../client/unlocks.ts";
 import { CHAINS } from "../mechanics/cage/foes/scp_2317.ts";
 import type { BeastSound } from "./cues.ts";
+import { FRY_PATCHES } from "./fry.ts";
 import { ENTERS_PATCHES, LANDS_PATCHES } from "./kinds.ts";
 
 const fx = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Patch => ({ ms, variants, level, draw });
@@ -1023,6 +1024,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   }),
   ...ENTERS_PATCHES,
   ...LANDS_PATCHES,
+  ...FRY_PATCHES,
   // Block took all of it: he ducked, and it hits the cushion.
   "hit.blocked": fx(200, -2, (s) => {
     s.burst({ at: 0, dur: 0.06, type: "lowpass", freq: 700, q: 0.7, attack: 0.001 });
@@ -1433,7 +1435,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
  * again when a sound here is drawn anew.
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {
-  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2,
+  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2, "fry.scream": 3, "fry.band": 1, "fry.coo": 1,
   "hit.blocked": 6, "block.breaks": 2, "plan.walks": 2, "plan.lands": 1, "tape.winds": 1,
 };
 

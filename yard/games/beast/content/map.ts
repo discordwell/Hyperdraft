@@ -13,6 +13,7 @@
 // boss, stands alone after the last row.
 
 import type { MapRules } from "../../../packages/core/src/index.ts";
+import { SMALL_FRY_ROOMS } from "./act1/index.ts";
 import { FOLLOWS, KINDS, LOOSE, ONE_HAND, OWN_ROWS, PEOPLE, SCENES } from "./fights.ts";
 
 /** The scenes played as he comes to a row, and the people they show, as the three acts write them (content/fights.ts). */
@@ -74,6 +75,9 @@ export const PLAN: MapRules = {
   // fight (`apart`), and of the others every second one. They had been fights two times in three, and four runs in five
   // opened two such in a row. A room of a kind the run has not met comes first, and none twice in an act.
   some: { odd: { bps: 5000, apart: true, rooms: ONE_HAND } },
+  // 2026-12-24: a run meets one of the small numbers in its first four rooms, and most meet two: the owner asked for "lesser known ones that would make for
+  // good early hallway fights", and of four runs to row four one met none and three met one. The one he has not met, or met longest ago, comes first.
+  early: [{ act: 1, kind: "fight", rooms: SMALL_FRY_ROOMS, before: 4, least: 1, most: 2, bps: 7500 }],
   // 2026-12-11, beast LN39: "Write the map's hard rooms as a count, counts: { hard: { least: 3, most: 3, ways: 2 } }":
   // three Hard rooms a floor, one for each of the act's Hard rooms, each reached by more than one way.
   // 2026-12-21, beast LN729 (the owner: "one elite before the midpoint choke / then 2 after"): one of the three before
