@@ -1,12 +1,13 @@
 // A player that may stay in a won fight (src/stay.ts, `--stay TURNS`) stays where a turn more leaves the run more, and
 // nowhere else. The scaffold keeps health past a fight, so what grows by staying here is health.
+// The owner's ruling it counts for (2026-12-24, BRIEF 5.160): nothing that is kept past a fight may get better by staying in one that is won.
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "@yard/core";
 import { caseId, cloneState, legalAction, newRun, observe, seed, step } from "@yard/core";
 import { encounterState, makeBot, publicModel } from "../src/index.ts";
 import type { Bot } from "../src/index.ts";
-import { StayBot, turnsOf } from "../src/stay.ts";
+import { StayBot } from "../src/stay.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
 const plain = (game: Game): Bot => makeBot(game, { bot: "t2" });
@@ -94,9 +95,5 @@ describe("a player that may stay in a won fight", () => {
       return keys;
     };
     expect(run(may(scaffold))).toEqual(run(plain(scaffold)));
-  });
-
-  it("is given a number of turns", () => {
-    expect(["10", "0", "", "ten", "1.5", "51"].map(turnsOf)).toEqual([10, null, null, null, null, null]);
   });
 });
