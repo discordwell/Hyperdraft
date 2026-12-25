@@ -17,7 +17,7 @@ export const trait = (id: string, name: string, says: string): TraitDef => ({ id
 
 type Role = "regular" | "elite" | "boss";
 /** What Hard makes of a foe's health and of its blows, act by act. The first act is the same one on both, but for a little health: whoever loses there has seen nothing yet. */
-const HARD: readonly { readonly health: number; readonly blows: number }[] = [{ health: 1.15, blows: 1 }, { health: 1.15, blows: 1.15 }, { health: 1.15, blows: 1.15 }, { health: 1.2, blows: 1.1 }];
+const HARD: readonly { readonly health: number; readonly blows: number }[] = [{ health: 1.15, blows: 1 }, { health: 1.15, blows: 1.15 }, { health: 1.1, blows: 1.1 }, { health: 1.2, blows: 1 }];
 const hardOf = (act: ActNo) => HARD[act - 1]!;
 /** A move as Hard makes it: its blows harder, whatever they count, and the rest of it as it is. */
 function harder(m: ActionDef, by: number): ActionDef {
