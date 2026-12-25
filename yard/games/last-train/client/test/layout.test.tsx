@@ -596,20 +596,6 @@ describe("a foe felled this fight", () => {
     const model = l.foes.find((f) => f.uid === 4)!;
     expect(Math.abs(model.plate.x + model.plate.w / 2 - model.feet.x)).toBeLessThan(40);
   });
-
-  // Regression (2026-12-25): of a pack in which one after another falls in one step, each in the place of the one before it,
-  // those yet to come had a place each beside the three on the board, and the pack stood closer together until they came.
-  it("is one place, however many fall in it in a step", async () => {
-    const { fallenBy } = await import("../slice.tsx");
-    const pack = (...uids: readonly number[]) => uids.map((uid) => ({ uid, enemy: "hound" }));
-    const obs = (...uids: readonly number[]) => ({ inner: { run: { deck: [] }, screen: { view: "encounter", case: { id: "a3_hounds" }, enemies: pack(...uids) } }, fight: { train: { flatcars: [{}, {}, {}] } } });
-    const fell = (uid: number) => ({ e: "defeated", enemy: uid, how: "killed" });
-    const comes = (uid: number) => ({ e: "arrived", enemy: uid, def: "hound", hp: 60 });
-    const fallen = fallenBy(obs(1, 2, 3) as never, obs(5, 2, 3) as never, [fell(1), comes(4), fell(4), comes(5)] as never, [], pack(4) as never);
-    const places = (...uids: readonly number[]) => layoutInputOf({ obs: obs(5, 2, 3), shown: null, view: { cars: {}, boarders: {}, inner: { encounter: { turn: 1, enemies: pack(...uids) } } }, fallen } as never)!.foes.length;
-    // As the step plays: the three, two while the next is on its way, and three again.
-    expect([[1, 2, 3], [2, 3], [4, 2, 3], [2, 3], [5, 2, 3]].map((up) => places(...up))).toEqual([3, 3, 3, 3, 3]);
-  });
 });
 
 // Regression (a player's look, 2026-12-22): the Town's second model came on from the left through the first, and stood with

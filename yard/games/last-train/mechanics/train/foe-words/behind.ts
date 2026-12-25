@@ -15,6 +15,15 @@ export const BEHIND = "behind";
 /** How many wait still behind a foe with this of its own, and the others of its kind. */
 export const waiting = (ctx: Pick<TrainCtx, "s">, own: FoeData | null): number => (own?.behind === undefined ? 0 : (ctx.s.fight.notes[BEHIND] ?? own.behind));
 
+/** How many wait behind the foes on the board now, or null where none there has others behind it. */
+export function behindNow(ctx: TrainCtx): number | null {
+  for (const f of ctx.port.foes()) {
+    const own = ctx.foe(f.key);
+    if (own?.behind !== undefined) return waiting(ctx, own);
+  }
+  return null;
+}
+
 /** A foe with this of its own has fallen, and is off the board: where one waits, `comes` brings it in. Told with how many wait after it. */
 export function nextComes(ctx: TrainCtx, foe: number, own: FoeData | null, comes: () => void): void {
   const left = waiting(ctx, own) - 1;
@@ -31,7 +40,8 @@ export const BEHIND_TRAITS: Readonly<Record<Extract<FoeTrait, "behind">, FoeTrai
       const left = waiting(ctx, data);
       return left === 0 ? rest : { ...rest, behind: left };
     },
-    says: ({ behind }) => `As one falls, the next leaps into its place at once and moves with the others. ${behind} more ${behind === 1 ? "waits" : "wait"}.`,
+    // Every hound's badge has the number that waits for all of them together.
+    says: ({ behind }) => `As one falls, the next leaps into its place at once and moves with the others. In all, ${behind} more ${behind === 1 ? "waits" : "wait"}.`,
     more: () => "Fell as many as you can in one turn: once none waits, each that falls leaves one fewer.",
   },
 };

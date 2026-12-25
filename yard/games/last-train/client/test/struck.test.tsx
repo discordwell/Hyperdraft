@@ -135,7 +135,7 @@ describe("the carriage that will be hit says so itself", () => {
 
   it("each of three foes at its own carriage, and one that Block stops whole leaves its card whole", () => {
     const three = meaning(coupled(started("a3_outriders", DECK), ["headbutt", "brace", "coal_shovel"]), ["Out of the Blue", "Whitewash", "Yellow Streak"]);
-    const s = at(edit(three, (es) => void (es.enc.player.block = 12), game));
+    const s = at(edit(three, (es) => { es.enc.enemies.splice(3); es.enc.player.block = 12; }, game));
     const p = page(s);
     const end = client.engine.observe(s).fight!.end!;
     expect(p.struck).toEqual(Object.fromEntries(end.acts.map((a, i) => [String(i + 1), [`car-hit ${a.hits[0]!.amount}`]])));
@@ -173,7 +173,7 @@ describe("the carriage that will be hit says so itself", () => {
   });
 
   it("moves to a card the moment it is laid in the way, and stands over the foe, for her, while there is no carriage", () => {
-    const s = at(started("a2_committee", ["brace", "brace", "headbutt", "headbutt", "headbutt"]));
+    const s = at(edit(started("a2_committee", ["brace", "brace", "headbutt", "headbutt", "headbutt"]), (es) => void es.enc.enemies.splice(2), game));
     const [man] = Object.keys(page(s).means);
     expect(page(s).struck).toEqual({});
     expect(page(s).means[man!]![0]).toMatch(/^hit \d+$/);

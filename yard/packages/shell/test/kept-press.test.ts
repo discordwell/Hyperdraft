@@ -193,8 +193,9 @@ it("UNDO pressed over and over while the page turns takes a step back for each, 
 });
 
 // Regression (2026-12-24, in a browser): a reward has its UNDO on one side and the fight it leads back to on the other. Of six
-// quick presses one took a step back, and the others fell on what the fight has there.
-it("UNDO pressed quickly again where it stood is UNDO's, wherever the page it led to has its own", () => {
+// quick presses one took a step back, and the others fell on what the fight has there. (2026-12-25, a player's look by finger):
+// pressed twice a third of a second apart, or slower, on a held card's sheet, it took one step back and opened the map.
+it("UNDO pressed again where it stood is UNDO's, wherever the page it led to has its own", () => {
   const undo = control("undo"), page = turning(undo, action("play:1"), {}, null, { goes: undo, comes: control("undo", 800) });
   const press = () => (page.down(), page.up());
   press();
@@ -206,9 +207,12 @@ it("UNDO pressed quickly again where it stood is UNDO's, wherever the page it le
   press();
   press();
   expect([page.clicks, page.beneath()], "made on the page that came").toEqual([["undone", "undone", "undone"], 1]);
-  page.rests(400);
+  page.rests(600);
   press();
-  expect([page.clicks.length, page.beneath()], "later it is a press on what stands there").toEqual([3, 2]);
+  expect([page.clicks.length, page.beneath()], "slower than a double click").toEqual([4, 1]);
+  page.rests(2000);
+  press();
+  expect([page.clicks.length, page.beneath()], "later it is a press on what stands there").toEqual([4, 2]);
 });
 
 // Regression (2026-12-24, in a browser): the page that comes is drawn for a while before it stands on the glass, and a press

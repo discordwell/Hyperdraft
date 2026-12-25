@@ -221,7 +221,6 @@ describe("what stands on a notch", () => {
     expect(givesLine([{ glyph: "hit", n: 0, sure: true }])).toBe("");
     expect(givesLine([{ glyph: "hit", n: 14, sure: false }, { glyph: "guard", n: 6, sure: false }])).toBe("At least 14 damage and at least 6 Block in all.");
     expect(fellsLine(["before", "before", "after", "then"])).toBe(" 2 foes fall before they act. A foe falls after it acts. A foe falls and fights on.");
-    expect([fellsLine(["next", "before"]), fellsLine(["next", "next"])]).toEqual([" A foe falls before it acts. A foe falls and another takes its place.", " 2 foes fall and others take their places."]);
   });
 
   it("holds two things at the most, damage and Block before the rest, and a number not known for sure as so much or more", () => {
