@@ -49,10 +49,13 @@ function nextThree(es: EncSim): readonly [number, number, number] {
 }
 /** What a reset gives less with Scale Up in play. */
 export const scaled = (es: EncSim): number => 3 * staticsOf(es, "mech").filter((m) => m.id === "limit" && m.of === "scale").length;
+/** What a present gives now, whoever's it was. */
+export const presentGives = (es: EncSim): number => Math.max(0, fullOf(es.run) - scaled(es));
 /** What a clock reset of `n` tokens comes to, with that and with the Extension Cord. */
 export const comesTo = (es: EncSim, n: number): number => lengthened(es, Math.max(0, n - scaled(es)));
 /** The same for the page; null where he is not. */
 export const clockAhead = (game: Game, state: GameState): readonly [number, number, number] | null => (fightOf(state)?.last === undefined ? null : nextThree(encSim({ game, state, log: createLog(false) })));
+export const presentAhead = (game: Game, state: GameState): number => presentGives(encSim({ game, state, log: createLog(false) }));
 export const linksAhead = (state: GameState): number => { const s = fightOf(state); return s === null || state.screen.screen !== "encounter" ? 0 : toCome(s, state.screen.enc.enemies); };
 
 /** As the last fight begins: a bar of health for each of his things; and whoever had to look for his basket is a tenth weaker for it. */
@@ -179,7 +182,7 @@ const THINGS: Readonly<Record<Last["way"], string>> = { list: "his list", basket
 const clock = (es: EncSim): FoeTrait => {
   const [next, then, last] = nextThree(es);
   const gives = then !== last ? `The next clock resets give you ${next}, ${then} and ${tokens(last)}, and after that always ${last}.` : next !== last ? `The next clock reset gives you ${tokens(next)}, and after that always ${last}.` : `Each clock reset from now on gives you ${tokens(last)}.`;
-  return { id: "clock", name: "Sitting on the clock", says: `${gives} A present still gives you ${fullOf(es.run)}.`, n: next };
+  return { id: "clock", name: "Sitting on the clock", says: `${gives} A present still gives you ${presentGives(es)}.`, n: next };
 };
 /** His hit on the dry turn, by what he came with. */
 const HIT: Readonly<Record<Last["way"], string>> = { list: "roll", basket: "swing", chain: "pull" };
