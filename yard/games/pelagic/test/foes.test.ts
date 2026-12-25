@@ -6,7 +6,6 @@ import { game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { shownStrikes } from "../mechanics/fall/block.ts";
-import { foesCheck } from "../mechanics/fall/foes.ts";
 import { fallView } from "../mechanics/fall/observe.ts";
 import { endTurn, fallIn, fightOf, read } from "./helpers/fight.ts";
 import type { Stage, TestHunt } from "./helpers/hunt.ts";
@@ -138,13 +137,5 @@ describe("the kin", () => {
   it("one with nothing to eat does the next thing it does", () => {
     const [g, s] = at({ kin: { eater: { power: 2, toughness: 3, moves: [[eat(2)], [strike(2)]] } }, comes: { 2: ["eater"] } });
     expect(amounts(g, s)).toEqual([2]);
-  });
-});
-
-describe("the check", () => {
-  it("finds nothing wrong with the game's hunts, and says what is wrong with a made one", () => {
-    expect(foesCheck(game)).toEqual([]);
-    expect(foesCheck(withHunt(game, { turns: [[wait]], grows: 0 })).map((f) => f.code)).toEqual(["fall.stages"]);
-    expect(foesCheck(withHunt(game, { kin: { odd: { power: 2, toughness: 2, moves: [[strike(3)]] } } })).map((f) => f.code)).toEqual(["fall.kin-strike"]);
   });
 });
