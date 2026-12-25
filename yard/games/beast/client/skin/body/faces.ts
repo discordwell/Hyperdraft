@@ -123,6 +123,6 @@ export function faceClock(): (does: Does) => Face {
 
 /** The motions in which he talks to whoever watches: his eyes are in the camera, from when on, to when. */
 const TALKS: Readonly<Partial<Record<MotionName, readonly [from: number, to: number]>>> = {
-  wave: [0.3, 1], selfie: [0, 1], dare: [0.3, 1], read: [0.4, 0.7], dance: [0.2, 1], hush: [0.3, 0.9], gift: [0, 0.25], thumb: [0, 1], leans: [0, 1], over_there: [0, 1], wipes: [0.2, 1], so_tall: [0, 1], counts: [0, 1], rears: [0, 1],
+  wave: [0.3, 1], empty: [0.3, 1], selfie: [0, 1], dare: [0.3, 1], read: [0.4, 0.7], dance: [0.2, 1], hush: [0.3, 0.9], gift: [0, 0.25], thumb: [0, 1], leans: [0, 1], over_there: [0, 1], wipes: [0.2, 1], so_tall: [0, 1], counts: [0, 1], rears: [0, 1],
 };
 export const talksIn = (motion: MotionName | null, at: number): boolean => { const of = motion === null ? undefined : TALKS[motion]; return of !== undefined && at >= of[0] && at <= of[1]; };

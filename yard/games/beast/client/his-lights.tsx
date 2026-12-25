@@ -13,7 +13,7 @@ import { DARK, GREY_MAN, laysDark } from "./all-along.ts";
 import { runInStep, useMoves } from "./door.tsx";
 import { HERO, type Model, thingFigure } from "./shape.tsx";
 import { ease, swell } from "./skin/foe-pose.ts";
-import { LAYS, WIPES } from "./skin/room-acts.ts";
+import { LAYS, WIPES, wipesOff } from "./skin/room-acts.ts";
 import { type FightLayout, type HisLamps, hisLamps, hisStep, overCage, stood } from "./table.tsx";
 
 /** How dark the room is: round him, and everywhere else. */
@@ -31,8 +31,8 @@ export function hisDark(from: HisLamps | null, now: HisLamps | null, ms: number)
 }
 /** How much of the dark is off his hand and the Beast's face `ms` into Wipe It Clean, 0 to 1: a little as it comes, most as it lands, and none again before the lamps are back. Pure. */
 export const handLit = (ms: number): number => 0.62 * ease(ms, WIPES.hand, WIPES.on) * (1 - ease(ms, WIPES.off, WIPES.gone)) + 0.3 * swell(ms, WIPES.hit - 60, WIPES.hit, WIPES.off);
-/** Where that is: from the Beast's feet toward him, up from them, and how far it reaches, in the Beast's heights. */
-const FACE = { right: 0.03, up: 0.72, wide: 0.37, tall: 0.36 } as const;
+/** Where that is: from the Beast's feet toward him, up from them, how far it reaches, and how far it goes off with his face as that is hit, in the Beast's heights. */
+const FACE = { right: 0.03, up: 0.72, wide: 0.37, tall: 0.36, after: 0.14 } as const;
 /** When each has come to stay as it is, in ms at Normal. */
 const ENDS = { lays: LAYS.ends, sunk: WIPES.sunk, out: WIPES.gone, null: WIPES.back + WIPES.up } as const;
 
@@ -53,7 +53,7 @@ export function HisLights(props: { readonly m: Pick<Model, "obs" | "shown" | "vi
       const { him, room } = hisDark(from ?? null, now, ms), { x, y, h } = at.current;
       if (shade.current === null) return;
       if (now === "out" && hero !== undefined) {
-        const hx = hero.feet.x - stage.x + FACE.right * hero.height, hy = hero.feet.y - stage.y - FACE.up * hero.height;
+        const hx = hero.feet.x - stage.x + (FACE.right - FACE.after * wipesOff(ms)) * hero.height, hy = hero.feet.y - stage.y - FACE.up * hero.height;
         const dark = (k: number): string => `rgb(1 4 10 / ${(room * (1 - k * handLit(ms))).toFixed(3)})`;
         shade.current.style.background = `radial-gradient(ellipse ${(FACE.wide * hero.height).toFixed(0)}px ${(FACE.tall * hero.height).toFixed(0)}px at ${hx.toFixed(0)}px ${hy.toFixed(0)}px, ${dark(1)} 30%, ${dark(0.45)} 68%, ${dark(0)})`;
         return;

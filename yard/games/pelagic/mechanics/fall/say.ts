@@ -484,7 +484,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.cannibal:
       return `the hunter eats ${who}, and strikes once more each turn`;
     case FALL_EV.fattens:
-      return "the hunter sleeps on, and puts on fat";
+      return "the hunter sleeps on, gets fatter and will strike harder";
     case FALL_EV.curls:
       return "the hunter curls up, and nothing hurts it in your next turn";
     case FALL_EV.hushes:

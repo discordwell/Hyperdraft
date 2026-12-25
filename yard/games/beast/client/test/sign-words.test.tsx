@@ -50,8 +50,8 @@ const OWN = new Set([...CARDS, ...CARDS.flatMap((x) => [`${x}+`, `${x}+, made be
 const givesTrophy = (said: string): boolean => TROPHIES.some((x) => said.includes(`${x}: `));
 /** What a press does there, which the shell says last. */
 const PRESS = /\s*(?:Right-click|Click) [^.]*\.$/;
-/** What is left of a line without the names of cards and trophies in it. */
-const unnamed = (said: string): string => [...CARDS, ...TROPHIES].reduce((x, name) => x.replaceAll(name, ""), said).replace(/^(?: and |[,.\s])+/, "");
+/** What is left of a line without the names of cards, trophies and rooms in it. */
+const unnamed = (said: string): string => [...CARDS, ...TROPHIES, ...names(game.content.cases)].reduce((x, name) => x.replaceAll(name, ""), said).replace(/^(?: and |[,.\s])+/, "");
 
 const plain = (s: string): string => s.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&").replaceAll("⁠", "").replace(/\s+/g, " ").trim();
 const sentences = (s: string): number => s.split(/(?<=[.!?]["”]?)\s+(?=[A-Z"“\d])/).filter((x) => x !== "").length;

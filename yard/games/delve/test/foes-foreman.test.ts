@@ -39,6 +39,13 @@ describe("Foreman", () => {
     expect(read(asShown(foeFight([{ key: "watch", stilled: true }, BELLOW], picks(4), HARD)).next, game).enc.enemies).toHaveLength(2);
   });
 
+  it("off his number on Hard, all of it goes past her walls; on it, and on Regular, the walls meet him", () => {
+    const wall = (n: number): Row => [{ stands: { kind: "wall", health: 200 } }, ...picks(n)];
+    expect([3, 2, 4, 1].map((n) => turn(DRIVE, wall(n)))).toEqual([[3, 0], [3, 44], [3, 44], [3, 66]]);
+    expect([4, 3].map((n) => turn(BELLOW, wall(n)))).toEqual([[4, 0], [4, 28]]);
+    expect([3, 2, 1].map((n) => turn(DRIVE, wall(n), {}))).toEqual([[3, 0], [3, 0], [3, 0]]);
+  });
+
   it("a wide card is one card, and he never calls more than the blocks that are free, nor less than one", () => {
     expect(turn(DRIVE, ["pick", "mattock", "pick"])).toEqual([3, 22]);
     const stood = (n: number): Row => Array.from({ length: n }, () => ({ stands: "cairn" as const }));
@@ -67,7 +74,7 @@ describe("Foreman", () => {
     };
     expect([DRIVE, SWEEP, BELLOW].map((foe) => says(foe)!.split(". ")[0])).toEqual([3, 2, 4].map((n) => `He calls ${n} cards this turn`));
     expect(says({ ...DRIVE, stilled: true })).toMatch(/^He calls a number\. /);
-    expect(ruleOf("delve_foreman")[0]).toMatch(/^He calls a number\. /);
+    expect(ruleOf("delve_foreman")[0]).toMatch(/^On Regular: He calls a number\. /);
   });
 
   it("calls three, then two, then four, and nothing on a turn he has lost his move", () => {

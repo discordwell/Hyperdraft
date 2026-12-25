@@ -462,9 +462,9 @@ const TAB_MARKS_H = 13;
 const TAB_WIDE = 140;
 export const TAB_SAYS_W = 84;
 
-/** The size of all names of a row of tabs `w` px wide, and a card's own on its tab. */
-export const tabNamePx = (w: number): number => Math.max(TAB_NAME.least, nameSize(tabNameRoom(w), TAB_NAME.most));
-export const tabName = (name: string, w: number): NameSet => nameIn(name, tabNameRoom(w), tabNamePx(w));
+/** The size of all names of a row of tabs `w` px wide, and a card's own on its tab. `larger`: how many times the normal size the player has the text. */
+export const tabNamePx = (w: number, larger = 1): number => Math.max(TAB_NAME.least, nameSize(tabNameRoom(w), TAB_NAME.most * larger));
+export const tabName = (name: string, w: number, larger = 1): NameSet => nameIn(name, tabNameRoom(w), tabNamePx(w, larger));
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and whether they reach past it. */
 export type HandTabs = { readonly slots: readonly Rect[]; readonly scrolls: boolean; readonly span: number };
@@ -566,9 +566,9 @@ export const END_ROW = { gap: 5, glyph: 12 } as const;
  * fight by finger, 2026-12-23): with three in a short cage "−14 −28 HEALTH" and what stood before it ran past both of
  * END TURN's edges. The bars lost are in the button's own words too.
  */
-export function endRow(w: number, of: { readonly broken: number; readonly price: string; readonly rare: number }, most: number = CAPTION_PX - 1): { readonly px: number; readonly bars: boolean } {
+export function endRow(w: number, of: { readonly broken: number; readonly price: string; readonly rare: number; /** What it does to his Hype, "−3", "+9". */ readonly hype?: readonly string[] }, most: number = CAPTION_PX - 1): { readonly px: number; readonly bars: boolean } {
   const wide = (px: number, bars: boolean): number => {
-    const parts = [...(bars ? [END_ROW.glyph + textW(`−${of.broken}`, px, "display")] : []), ...Array.from({ length: of.rare }, () => END_ROW.glyph + textW("2", px, "display")), ...(of.price !== "" ? [textW(of.price, px, "display")] : [])];
+    const parts = [...(bars ? [END_ROW.glyph + textW(`−${of.broken}`, px, "display")] : []), ...Array.from({ length: of.rare }, () => END_ROW.glyph + textW("2", px, "display")), ...(of.hype ?? []).map((x) => END_ROW.glyph + textW(x, px, "display")), ...(of.price !== "" ? [textW(of.price, px, "display")] : [])];
     return parts.reduce((n, x) => n + x, 0) + END_ROW.gap * Math.max(0, parts.length - 1);
   };
   for (const bars of of.broken > 0 ? [true, false] : [false]) for (const px of [most, CAPTION_PX - 1, TEXT_LEAST]) if (wide(px, bars) <= w) return { px, bars };
@@ -577,9 +577,10 @@ export function endRow(w: number, of: { readonly broken: number; readonly price:
 
 /** The most the price of an end that takes half or more of his health is written at, and what its colour has at each side. */
 const HALF = { px: 18, side: 5 } as const;
-/** The same row for such an end (cage.tsx `takesHalf`): the price as large as there is room for in `w`, and the rare marks; the bars lost are in the button's words. */
-export function halfRow(w: number, of: { readonly price: string; readonly rare: number }): { readonly px: number; readonly side: number } {
-  const room = w - 2 * HALF.side - of.rare * (END_ROW.glyph + textW("2", TEXT_LEAST, "display") + END_ROW.gap);
+/** The same row for such an end (cage.tsx `takesHalf`): the price as large as there is room for in `w`, the rare marks and the Hype; the bars lost are in the button's words. */
+export function halfRow(w: number, of: { readonly price: string; readonly rare: number; readonly hype?: readonly string[] }): { readonly px: number; readonly side: number } {
+  const marks = [...Array.from({ length: of.rare }, () => "2"), ...(of.hype ?? [])].reduce((n, x) => n + END_ROW.glyph + textW(x, TEXT_LEAST, "display") + END_ROW.gap, 0);
+  const room = w - 2 * HALF.side - marks;
   let px: number = HALF.px;
   while (px > TEXT_LEAST && textW(of.price, px, "display") > room) px--;
   return { px, side: HALF.side };

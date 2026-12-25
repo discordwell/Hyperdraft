@@ -9,6 +9,7 @@ import { MINERS_PICK } from "../../../content/act3/foes.ts";
 import { onEither } from "../../../content/hard.ts";
 import { thickestWall } from "../ops/walls.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
+import { struckInWork } from "./foe.ts";
 
 /** The move he shows while his pick lies on the course, never one of his order (content/act3/foes.ts). */
 const MOVE = "Pick";
@@ -34,13 +35,15 @@ function nearest(want: number, free: readonly number[]): number | null {
  * can be holds for all its fires together (2026-12-22: Double Shift after an Anvil made it 80, and killed from full
  * health on turn 1). His Rise is added after, so the most holds with it in, and once it is past the most this is below
  * nothing (2026-12-24: cut at nothing, the pick struck for nothing while his sign said his Rise).
+ *
+ * On Regular the dark's own steps raise the most, once it has drawn in (as asked, 2026-12-24): nine cards that make walls and
+ * Guard met 30 a turn for as long as she liked, and the fight at The Miners had no end.
  */
 function struck(x: FoeCtx, tiers: number, times = 1): number {
   const n = (k: keyof typeof MINERS_PICK): number => onEither(MINERS_PICK[k], x.hard ? "hard" : "regular");
-  return Math.min((n("from") + n("tier") * tiers + x.rise) * times, n("most")) - x.rise;
+  return Math.min((n("from") + n("tier") * tiers + x.rise) * times, n("most") + (x.hard ? 0 : x.darkRise)) - x.rise;
 }
 
-const fired = (x: FoeCtx): boolean => x.me.own?.["fired"] === x.es.enc.turn;
 const [from, tier, most] = [MINERS_PICK.from, MINERS_PICK.tier, MINERS_PICK.most];
 
 export const household: Foe = {
@@ -52,6 +55,7 @@ export const household: Foe = {
     "In the Old Country the pick he lays on turns 2 and 4 goes in under a wall of yours. That is the wall with the most health as your turn starts, of two alike the one further right. His pick strikes as the Work comes to that block, and that wall does not meet it: your Guard so far does, and every other wall. With no wall standing it is block 3.",
     `It activates when the Work comes to its block, for ${from[0]} and ${tier[0]} more a level, at most ${most[0]} in one Work; on Hard for ${from[1]} and ${tier[1]} more a level, at most ${most[1]} in one Work. Your Guard so far meets it, then the walls standing by then.`,
     "It gains what a Pick laid there would gain, and a card that has the next one activate twice doubles it, up to the same most. It is no tool of yours, so Temper lifts it and does not count it.",
+    "On Regular that most goes up by the Rise the dark has given him, once it has drawn in.",
     "That is all he does that turn. Felled or stilled before the Work comes to it, it does not activate. The Miners behind him make their moves. Of two who came in together, the second opened further on in the order of his moves.",
   ],
   has: ({ mines }, thing) => (mines === undefined ? null : mines === "next" ? "Next turn he digs under your thickest wall." : `His pick is under your ${thing(mines)}, which does not meet it.`),
@@ -59,6 +63,7 @@ export const household: Foe = {
     const { me, es } = x, { turn } = es.enc;
     delete me.at;
     delete me.mines;
+    delete me.own;
     if (x.nth > 0 || rests(x, turn)) return;
     const wall = digsUnder(x, turn) ? thickestWall(x.c, x.data) : null;
     const at = wall?.at ?? nearest(PLACES[(turn - 1) % PLACES.length]!, x.open());
@@ -76,14 +81,12 @@ export const household: Foe = {
     const under = typeof me.mines === "number" ? me.mines : undefined;
     delete me.at;
     if (under !== undefined) delete me.mines;
-    const n = struck(x, at.gain + at.edge, at.times);
-    me.own = { fired: x.es.enc.turn, n };
+    me.own = { n: struck(x, at.gain + at.edge, at.times) };
     if (under !== undefined && x.c.built.some((b) => b.uid === under)) x.sign("past", { card: under });
     // He makes the move he shows, so his sign and his blow are one number, whatever a keepsake of hers takes off it.
     x.sign("pick", { block: at.block }, x.lands());
     x.make(undefined, under === undefined ? undefined : [under]);
   },
-  // His head says what his pick will strike for, as raised by the row once the Work is played on the copy.
-  blow: (x) => (x.move !== MOVE ? null : { amount: fired(x) ? Number(x.me.own!["n"]) : struck(x, 0), times: 1 }),
-  acts: fired,
+  blow: (x) => (x.move !== MOVE ? null : { amount: (x.me.own?.["n"] as number | undefined) ?? struck(x, 0), times: 1 }),
+  acts: (x) => struckInWork(x) !== undefined,
 };

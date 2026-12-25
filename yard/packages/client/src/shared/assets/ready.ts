@@ -26,6 +26,11 @@ export function makeReady(url: string): Promise<void> {
   return here;
 }
 
+/** These have been waited for long enough: the page that wants them comes with what there is. */
+export function waitedFor(urls: readonly string[]): void {
+  for (const url of urls) if (!ready.has(url)) ready.set(url, null);
+}
+
 /** Whether these pictures are ready, or have been waited for long enough. Asked again with others, it begins again. */
 export function useReady(urls: readonly string[], ms = PATIENCE_MS): boolean {
   const key = urls.join(" ");

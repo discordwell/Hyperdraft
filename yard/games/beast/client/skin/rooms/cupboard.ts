@@ -85,17 +85,17 @@ function thing(b: Brush, pen: Pen, kind: number, x: number, y: number, room: num
     case 8: // A hat, on another hat.
       for (const [lift, ink] of [[0, a], [34, c]] as const) { b.form(ink, "M-36 -8C-38 -58 38 -58 36 -8Z", x, y - lift, 1); b.form("#1a1224b0", "M-37 -20H37V-8H-37Z", x, y - lift, 1); b.oval(x, y - 7 - lift, 62, 8, ink); }
       return;
-    default: // Keys to nothing, on their hooks.
+    default: // Chargers that fit nothing, on their hooks.
       for (let k = 0; k < 6; k++) {
-        const kx = x - 60 + (k % 3) * 60, ky = y - room + 26 + Math.floor(k / 3) * 62, ink = k % 2 === 0 ? "#e8c164" : "#b9c2d6";
-        pen.strokeStyle = ink;
-        pen.lineWidth = 6;
+        const kx = x - 60 + (k % 3) * 60, ky = y - room + 26 + Math.floor(k / 3) * 62, ink = k % 2 === 0 ? "#e8d9b4" : "#b9c2d6";
+        pen.strokeStyle = "#6b7187";
+        pen.lineWidth = 4;
         pen.beginPath();
         pen.arc(kx, ky, 11, 0, 7);
         pen.stroke();
-        b.stroke(ink, 6, [kx, ky + 12], [kx + 2, ky + 44]);
-        b.stroke(ink, 5, [kx + 2, ky + 42], [kx + 12, ky + 42]);
-        b.stroke(ink, 5, [kx + 2, ky + 33], [kx + 10, ky + 33]);
+        b.stroke("#6b7187", 4, [kx + 1, ky + 11], [kx + 3, ky + 24]);
+        for (const at of [-3, 7]) b.stroke("#d6dbe6", 3.4, [kx + at, ky + 38], [kx + at, ky + 49]);
+        b.round(kx - 9, ky + 22, 22, 18, 5, ink);
       }
   }
 }

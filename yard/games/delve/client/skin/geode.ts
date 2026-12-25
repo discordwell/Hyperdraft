@@ -20,15 +20,19 @@ export const POINTS = 14;
 
 const bump = (i: number, j: number): number => ((i*7+j*13+((i*j)%5)*3)%5)/5;
 
-/** A stone egg about `c`, half its sizes `r`, from height `lo` to `hi` (of -1 to 1); hollow where it has a wall `t` thick. */
-function egg(m: Model, c: Three, r: Three, lo: number, hi: number, ink: string, t = 0) {
+/** A stone egg about `c`, half its sizes `r`, from height `lo` to `hi` (of -1 to 1); hollow where it has a wall `t` thick, and broken off left of `whole`. */
+function egg(m: Model, c: Three, r: Three, lo: number, hi: number, ink: string, t = 0, whole = -Infinity) {
   const st = 3, [cx,cy,cz] = c, [a,b,d] = r;
   const run = (y: number, z: number, k: number): number => { const q = 1-(y/(b-k))**2-(z/(d-k))**2; return q > 0 ? (a-k)*Math.sqrt(q) : 0; };
   for (let y = Math.round(lo*b); y < hi*b-.1; y += st) for (let z = -d; z < d; z += st) {
     const w = run(y+st/2,z+st/2,0)-bump(Math.round(y),Math.round(z))*1.4, h = Math.min(st, hi*b-y);
     if (w < 1) continue;
     const inner = t > 0 ? run(y+st/2,z+st/2,t) : 0, light = (Math.round(y/st)+Math.round(z/st))%3 ? 0 : -1;
-    const put = (from: number, to: number) => { if (to-from > .4) m.add(ink, cx+from,cy+y,cz+z, to-from,h,st, "rock", light); };
+    const put = (from: number, to: number) => {
+      const x = Math.max(from, whole);
+      if (to-x > .4) m.add(ink, cx+x,cy+y,cz+z, to-x,h,st, "rock", light);
+      if (x > from && x < to) m.add(BOWL, cx+x-.6,cy+y,cz+z, 1.2,h,st, "rock", light-1);
+    };
     if (inner <= 0) put(-w,w); else { put(-w,-inner); put(inner,w); }
   }
 }
@@ -48,7 +52,7 @@ function point(m: Model, about: Turn, [x,y,z,leans,long,t]: (typeof PLACES)[numb
   });
 }
 
-/** A point of its ore by itself, about its own middle, and its lid the same, hollow and open downward (geode-room.ts). */
+/** A point of its ore by itself, about its own middle, and its lid the same, hollow and open downward and broken as her last blow leaves it (geode-room.ts). */
 export function onePoint(m: Model, long: number) {
   const t = 5;
   m.add(I.lakeIron, -t/2,-long*.5,-t/2, t,long*.55,t, "glass");
@@ -56,8 +60,8 @@ export function onePoint(m: Model, long: number) {
   m.add(I.lakeIron, -t*.2,long*.24,-t*.2, t*.4,long*.28,t*.4, "glass", 2);
 }
 export function itsLid(m: Model) {
-  egg(m, [0,-10,0], [23,21,14], .02,.98, ROCK, 6);
-  egg(m, [0,-10,0], [17.5,15.5,8.5], .4,.98, BOWL);
+  egg(m, [0,-10,0], [23,21,14], .02,.98, ROCK, 6, BROKEN[2]);
+  egg(m, [0,-10,0], [17.5,15.5,8.5], .4,.98, BOWL, 0, BROKEN[2]);
 }
 /** What of it is left standing as its lid is gone: its bowl, bare, and the pick in its flank. */
 export function itsBowl(m: Model, about: Turn, tilt: number) {
@@ -69,8 +73,10 @@ export function itsBowl(m: Model, about: Turn, tilt: number) {
   });
 }
 
+/** Her blows break its lid off from the end it opens at (as asked, 2026-12-24): how far from its middle that then is, whole, broken once and twice. */
+const BROKEN = [-Infinity, -8, 4] as const;
 /** Where its lid comes to rest, on its back: so many cells to its right, and its middle so high. */
-export const BESIDE = { x: 50, up: 10 } as const;
+export const BESIDE = { x: 57, up: 10 } as const;
 /** Felled: its lid is off it and lies beside it, both hollow side up and bare. It lies half as far back as to the right, which puts it as high on the page as the bowl. */
 export function halves(m: Model, about: Turn) {
   const x = BESIDE.x/1.3125;
@@ -95,21 +101,41 @@ function pick(m: Model, about: Turn) {
   });
 }
 
-export function geode(m: Model, s: Blow & { readonly doing: string }, about: Turn) {
+/** As it rolls (`rolls-73`: so many degrees still to go) its lid is shut and the stones it lies on are not under it. */
+const ROLLS = /^rolls-(-?\d+)$/;
+/** The haft that hangs out of its flank reaches the ground so many degrees before it stands, so far from its middle: it goes up over it. */
+export const HAFT = { at: 73, long: 35 } as const;
+/** How high its middle is over the ground with so many degrees to go. */
+export const rollsAt = (degrees: number): number => {
+  const a = degrees*Math.PI/180, [s, c] = [Math.sin(a), Math.cos(a)];
+  return Math.max(Math.hypot(23*s, (c > 0 ? 18 : 21)*c), HAFT.long*Math.cos((degrees-HAFT.at)*Math.PI/180));
+};
+export function geode(m: Model, s: Blow & { readonly doing: string; readonly worn: number }, about: Turn) {
+  const to = ROLLS.exec(s.doing)?.[1];
+  if (to !== undefined) return m.joint(0,rollsAt(Number(to))-17,0, () => about(m, 0,17, Number(to), () => {
+    egg(m, [0,17,0], [23,18,14], -.98,.04, ROCK);
+    egg(m, [0,17,0], [21,6,12], 0,.3, I.coal);
+    egg(m, [0,18,0], [23,21,14], .06,.98, ROCK);
+    pick(m, about);
+  }));
   const { points, stay, open, lid } = heldOf(s.doing), up = lidAt(lid, s.jaw), a = 23, b = 21, d = 14, y = 17-s.low*.5;
-  for (const [x,z,w] of FEET) m.add(I.basalt, x,0,z, w,3,6, "rock");
-  about(m, 0,0, s.tilt, () => {
+  // Twice broken it has lost the stone under one side of it, and leans.
+  const last = s.worn === 2, broken = BROKEN[s.worn as 0 | 1 | 2];
+  for (const [x,z,w] of last ? FEET.slice(1) : FEET) m.add(I.basalt, x,0,z, w,3,6, "rock");
+  about(m, last ? 7 : 0,0, s.tilt-(last ? 9 : 0), () => {
     egg(m, [0,y,0], [a,b*.86,d], -.95,.04, ROCK, open ? 6 : 0);
     pick(m, about);
     if (open) egg(m, [0,y,0], [a-6,b*.86-6,d-6], -.98,-.35, BOWL);
     else egg(m, [0,y,0], [a-2,6,d-2], 0,.3, I.coal);
     about(m, a-5,y+1, up, () => {
-      egg(m, [0,y+1,0], [a,b,d], .02,.98, ROCK, open ? 6 : 0);
-      if (open) egg(m, [0,y+1,0], [a-5.5,b-5.5,d-5.5], .4,.98, BOWL);
+      egg(m, [0,y+1,0], [a,b,d], .02,.98, ROCK, open ? 6 : 0, broken);
+      if (open) egg(m, [0,y+1,0], [a-5.5,b-5.5,d-5.5], .4,.98, BOWL, 0, broken);
       else egg(m, [0,y+2,0], [a-2,6,d-2], -.3,0, I.coal);
     });
     PLACES.slice(0, points).forEach((p, i) => {
-      const grows = () => point(m, about, p, i >= stay);
+      // One that stood where the lid is broken off sits so much deeper in it.
+      const deep = p[0] < broken+1 && p[1] > 25 ? 8+4*s.worn : 0, lean = p[3]*Math.PI/180, at = [p[0]-deep*Math.sin(lean), p[1]-deep*Math.cos(lean), p[2], p[3], p[4], p[5]] as const;
+      const grows = () => point(m, about, at, i >= stay);
       // Those over the mouth are on the lid, and go with it.
       if (p[1] > 25) about(m, a-5,y+1, up-AJAR, grows); else grows();
     });

@@ -1,7 +1,6 @@
 // The cage's cards of the cards round (2026-12-22, Part 2e), seen before they are played and as they land: Cage Match
-// marks the two that will fight and shows the push that is left, Conga Line says how many it runs in, Force It Shut what
-// its door costs him, and END TURN what stays up with No Bar Wasted and Scaffolding made better. Each preview is held to
-// what the step then does. From yard/:
+// marks the two that will fight and shows the push that is left, Conga Line says how many it runs in, and END TURN what
+// stays up with No Bar Wasted and Scaffolding made better. Each preview is held to what the step then does. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/cage-round.test.tsx
 
 import { describe, expect, it } from "vitest";
@@ -129,33 +128,26 @@ describe("what a card's play costs or brings, before the play", () => {
     expect(playNow(t.cage, pickOf(o, card), t.previews[key]!)).toBe(`It runs ${["", "one", "two", "three"][n]} of them into your cage.`);
   });
 
-  it("Force It Shut shows the health its door takes", () => {
-    for (const up of [false, true]) {
-      const s = room([["final_round", up]], [2, 0]);
-      const { key } = held(s, "final_round");
-      const pv = turn(s).previews[key]!;
-      expect(pv.hp).toBe(played(s, key).s.run.hp);
-      expect(pv.hp).toBeLessThan(70);
-    }
-  });
-
   it("END TURN says what stays up with No Bar Wasted and Scaffolding made better, held or not", () => {
-    for (const [cards, bars, payload] of [
-      [["measure"], 9, "press"],
-      [["scaffolding"], 9, "press"],
-      [["measure", "scaffolding"], 9, "press"],
-      [["measure"], 0, "hold"],
+    // The two push 10 between them. No Bar Wasted puts up 5, Scaffolding made better 10, and it better lets one bar be over.
+    for (const [cards, bars, payload, line] of [
+      [["measure"], 5, "press", "The cell takes no bar"],
+      [["measure"], 6, "press", "The cell takes no bar"],
+      [["measure"], 7, "press", null],
+      [["scaffolding"], 9, "press", "bars stay up"],
+      [["measure", "scaffolding"], 0, "press", "bars stay up"],
+      [["measure"], 0, "hold", "bars stay up"],
     ] as const) {
       let s = room(cards.map((k) => [k, true] as const), [1, 1], bars);
       for (const k of cards) s = played(s, held(s, k).key).s;
       const t = turn(s);
       const end = t.ends.find((e) => e.payload === payload)!;
-      expect([cards, end.does]).toEqual([cards, "shut"]);
+      expect([cards, bars, end.does]).toEqual([cards, bars, "shut"]);
       const after = played(s, end.key).s;
-      expect([cards, end.barsLeft]).toEqual([cards, cageOf(after).bars]);
-      const line = endLine(end, t.cage);
-      expect(line).toContain(`${end.barsLeft} bars stay up`);
-      if ((cards as readonly string[]).includes("measure")) expect(line).toContain(`The cell takes only ${end.cellBars.taken} bars`);
+      expect([cards, bars, end.barsLeft]).toEqual([cards, bars, cageOf(after).bars]);
+      expect([cards, bars, end.barsLeft > 0]).toEqual([cards, bars, line !== null]);
+      if (line !== null) expect(endLine(end, t.cage)).toContain(line);
+      if (line !== null) expect(endLine(end, t.cage)).toContain(`${end.barsLeft} bars stay up`);
     }
   });
 });

@@ -581,6 +581,8 @@ export type CaseStepDef = StepDef & {
   readonly faces?: Facing;
   /** What he works there, which `faces` faces (lint 20's facing clause); every step on a person and every force step says it. */
   readonly subject?: StepSubject;
+  /** The step is a way out of the room, and where in the picture its sill is: he goes to it as its symbols come home, and through it as the case closes. No rule reads it. */
+  readonly out?: Mark;
   /**
    * Lint 21 (the maintainer's ruling 12, 2026-12-04: "A step that names a person fills only while that person is there,
    * or has a second way"): the enemy the step is worked with, such as Big Sal for "Talk terms". No rule reads it; the

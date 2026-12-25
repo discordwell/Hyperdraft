@@ -41,8 +41,13 @@ const TOLD: { readonly [N in DoorName]: (t: Told) => readonly Heard[] } = {
   place: row("door.open", 0),
   painting: row("paint.lay", 0),
   act: () => [{ sound: "act.card", note: 0 }],
+  fileShuts: () => [{ sound: "book.shut", db: -8 }],
+  fileGoes: row("card.slide", 0),
   // Lighter than those who come at him.
-  tread: (t) => [{ sound: `step.${t.floor ?? "wood"}`, db: -3 }],
+  tread: (t) => [{ sound: `step.${t.floor ?? "wood"}`, db: -3 - (t.less ?? 0) }],
+  // Ten under the shop's bell: he lays them out while it still rings.
+  laid: () => [{ sound: "card.flick", db: -5 }],
+  lampOff: row("lamp.off", 0),
   file: () => [{ sound: "case.open", ...CASE_OPENS }],
   bell: row("phone.ring", 0),
   knock: row("door.knock", 0),

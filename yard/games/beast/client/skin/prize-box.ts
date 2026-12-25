@@ -10,8 +10,12 @@ import { Piece, chalk, gloss, pool, sides } from './kit.ts';
 
 /** Where it stands and how big it is as he lets it go (hero.ts `hold`), in his heights: its middle over the floor and before the thing, and its width; and beside the thing's middle, in the thing's own. */
 const STANDS = { up: .145, ahead: .4, wide: .372, beside: .5 } as const;
-/** When his own goes out of his act's picture (hero.ts `hold`), and this one is in its place, 0 to 1 of that act, which is longer with one card than with another; and how fast one comes that no act of his brings, in ms. */
-const SWAPS = { from: .81, to: .91, alone: 130 } as const;
+/**
+ * When this one comes, inside his own, and is whole, 0 to 1 of his act, which is longer with one card than with another; his goes out
+ * of the picture from there on (hero.ts `hold`). And how fast one comes that no act of his brings, in ms. Regression (filmed,
+ * 2026-12-25): one grew while the other shrank, and for a picture both were half as big.
+ */
+const SWAPS = { from: .76, to: .82, alone: 130 } as const;
 /** His act with it, as a card's pose names it. */
 export const GIVES = 'beast_prize';
 /** When its lid is off, and when it is put away, in ms of the thing's look into it. */

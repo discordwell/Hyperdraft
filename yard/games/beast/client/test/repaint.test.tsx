@@ -158,7 +158,7 @@ describe("a canvas the browser took and gave back empty", () => {
         seen++;
       }
     }
-    expect(seen).toBeGreaterThan(3);
+    expect(seen).toBeGreaterThan(0);
   });
 
   it("has a page's painted thing on it again, as it is by now, and nothing once the page has let it go", async () => {

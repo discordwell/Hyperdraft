@@ -136,8 +136,8 @@ function pageContext(ctx: OfflineAudioContext, now: () => number): AudioContext 
 async function asPage<T>(ctx: OfflineAudioContext, clock: ManualClock, fn: () => Promise<T>): Promise<T> {
   const nothing = { addEventListener: () => undefined, removeEventListener: () => undefined }, g = globalThis as unknown as Record<string, unknown>;
   const put: Record<string, unknown> = {
-    window: { ...nothing, location: { search: "" } },
-    document: { ...nothing, visibilityState: "visible", documentElement: { clientWidth: 1728 }, createElement: () => ({ canPlayType: () => "probably" }) },
+    window: { ...nothing, location: { search: "" }, requestIdleCallback: (go: () => void) => setTimeout(go, 0) },
+    document: { ...nothing, visibilityState: "visible", documentElement: { clientWidth: 1728, getAttribute: () => null, setAttribute: () => {}, removeAttribute: () => {} }, createElement: () => ({ canPlayType: () => "probably" }) },
     navigator: {},
     performance: Object.assign(Object.create(performance) as object, { now: () => clock.now() }),
     AudioContext: class {

@@ -1,7 +1,13 @@
 // The way to set out at a boss (client/boss-start.ts; 2026-12-23, asked for so, for The King): what stands there, what a press brings,
 // and what it leaves alone.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
@@ -9,7 +15,9 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { ACT_ONE_DECKS, ACT_TWO_DECKS, KING_DECKS } from "../../content/boss-decks.ts";
 import { game } from "../../content/index.ts";
 import { KIT } from "../../content/kit.ts";
+import { BossPacks } from "../boss-page.tsx";
 import { BOSS_PAGES, BOSS_STARTS, bossAsked, cardOf, packName, startName, startOf } from "../boss-start.ts";
+import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
@@ -48,6 +56,21 @@ describe("a start at a boss", () => {
       }
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  // Regression (2026-12-24): on a phone the page had his room, and nobody in it.
+  it.each([[1728, 934, "desk"], [1024, 768, "desk"], [932, 430, "phone"], [844, 390, "phone"], [712, 300, "phone"]] as const)("has him in his room, whole and under the page's buttons, at %i by %i", (w, h, form) => {
+    const at = boxFor({ w, h }, form, client.fillsWindow), { store } = page();
+    if (!at.ok) throw new Error("no box");
+    for (const boss of BOSS_PAGES) {
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: at.box }, createElement(BossPacks, { box: at.box, boss, send: () => null, onTitle: () => {} }))));
+      const style = new RegExp(`data-boss="${boss.foe}" style="([^"]*)"`).exec(html)![1]!, of = (k: string) => Number(new RegExp(`(?:^|;)${k}:(-?[\\d.]+)px`).exec(style)![1]);
+      expect(of("left"), boss.page).toBeGreaterThanOrEqual(0);
+      expect(of("left") + of("width"), boss.page).toBeLessThanOrEqual(at.box.size.w);
+      expect(of("top"), boss.page).toBeGreaterThanOrEqual(form === "phone" ? 56 : 0);
+      expect(of("height"), boss.page).toBeGreaterThan(at.box.size.h * 0.2);
+      expect(html).toContain(`data-art="${look.figureArt(boss.foe)}`);
     }
   });
 
