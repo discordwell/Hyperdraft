@@ -87,7 +87,7 @@ const UNCOMMON: readonly CardDef[] = [
   card("useit", "Use It or Lose It", "attack", "uncommon", face(0, hit(plus(0, 6, left)), limit("allLeft", 0)), face(0, sweep(plus(0, 6, left)), limit("allLeft", 0))),
   power("dnd", "Do Not Disturb", "uncommon", [2, 2], whenEmpty(block(12)), whenEmpty(block(16))),
   card("samefix", "Same Fix Again", "attack", "uncommon", face(1, hit(plus(4, 4, played)), limit("cached", 0)), face(1, hit(plus(5, 6, played)), limit("cached", 0))),
-  card("memoize", "Memoize", "skill", "uncommon", once(face(1, limit("memo", 0))), face(1, limit("memo", 0))),
+  card("memoize", "Memoize", "skill", "uncommon", once(face(1, limit("memo", 0))), once(face(0, limit("memo", 0)))),
   card("standup", "Stand-up", "skill", "uncommon", face(1, block(5), limit("callHome", 0)), face(1, block(5), limit("callHome", 1))),
   power("sync", "Sync Up", "uncommon", [2, 2], holds("sync", 3), holds("sync", 5)),
   card("borrow", "Borrow from Tomorrow", "skill", "uncommon", face(0, limit("gain", 4), limit("owe", 5)), face(0, limit("gain", 5), limit("owe", 5))),
