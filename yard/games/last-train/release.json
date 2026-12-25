@@ -1,14 +1,14 @@
 {
- "commit": "76101fd0d542d570189e471f89f0dcac0e28b453",
+ "commit": "74a41625e57aff736b35bc737e863b7dd5bec1b6",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T23:33:07Z",
+ "moved": "2026-12-25T00:01:01Z",
  "news": {
-  "said": "72 carriages painted anew",
-  "at": "2026-12-24T23:33:07Z"
+  "said": "Hard asks more in Act 2 and 3",
+  "at": "2026-12-25T00:01:01Z"
  }
 }
