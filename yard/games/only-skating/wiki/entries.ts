@@ -89,7 +89,7 @@ const PLAIN: OwnEntries["plain"] = {
   energy: `What you pay for cards with. You get ${numberWord(eco.energy)} every turn, and what is left over is gone.`,
   health: "At 0 the run is over. What you lose in a fight stays lost after it.",
   "most-health": "How much health you can have. Nothing heals you past it.",
-  grabbed: "He is holding you. You can hit only him, and to wait a turn you have to tear yourself loose.",
+  grabbed: "He is holding you. You can hit nobody else, and to wait a turn you have to tear yourself loose.",
   roped: "You can't play one kind of trick on your next turn. Mostly it's grinds.",
   whistled: "You can't wait on your next turn: you have to hit somebody.",
   marked: "Your next hit is a fifth smaller, whenever it comes.",
@@ -217,7 +217,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   sister: "nun pointed white hood beard sword bell door shield", wright: "hood one glowing eye mechanic wrench censer smoke robe",
   attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "knight armour hammer bell door", knight_captain: "knight armour hammer bell door", oathless: "old man armour book sword paper",
   shrine_walker: "church house on legs", pay_wagon: "tank cannon tracks cage chest", many: "monk hood brown robe worms fingers", handful: "pink fingers hand spider", bedtime: "grandfather clock nightcap candle eye", inspector: "many eyes hard hat orange vest clipboard", quiet: "pink face green grey robe librarian", lost: "treasure chest arms legs eyes", old_no: "black sack heap eyes red no entry signs",
-  no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big crate armour bib", cook: "orc ogre big red apron cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "blue skater claws long fingers cap board", privateer: "pirate hat cutlass paper", huntsman: "green hood cloak rifle wheels belt",
+  no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big crate armour bib pot on his head helmet", cook: "orc ogre big red apron cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "blue skater claws long fingers cap board", privateer: "pirate hat cutlass paper", huntsman: "green hood cloak rifle wheels belt",
   mummer: "straw man scarecrow thatch roof planks", seer: "long white mask spear cape", critic: "top hat long nose red coat giant feather quill pen", framer: "skeleton cap black coat gold picture frame", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman purple coat horns collar skateboard", receiver: "black shadow devil horns scythe", town_clock: "tower clock face iron man hat hammer", giant: "stone giant statue golem castle wall battlements two hammers gate", prizefighter: "huge old man boxer white moustache taped fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
 };
 /**
@@ -310,7 +310,7 @@ const signs: readonly SignEntry[] = [
   { sign: "kept", name: "Keeps a card", line: "It takes the top trick of your discard pile. You get it back when it falls." },
   { sign: "whistle", name: "Whistle", line: "You can't ride on next turn.", to: "t:whistled" },
   { sign: "roped", name: "Rope", line: "One kind of trick is roped off next turn, mostly grinds. On somebody who stands at the back: no landing reaches him yet.", to: "t:roped" },
-  { sign: "grabbed", name: "Grabs you", line: "You can land only on him until he falls. To ride on you have to tear loose.", to: "t:grabbed" },
+  { sign: "grabbed", name: "Grabs you", line: "You can land on no other foe until he falls. To ride on you have to tear loose.", to: "t:grabbed" },
   { sign: "marked", name: "Marks you", line: "Your next landing is a fifth smaller.", to: "t:marked" },
   { sign: "heckled", name: "Heckles you", line: "Next turn, a trick of the same kind as the one before it scores nothing.", to: "t:heckled" },
   { sign: "shorthanded", name: "Takes a card", line: "You draw that many cards fewer next turn, but always one.", to: "t:shorthanded" },
@@ -361,7 +361,7 @@ const PEOPLE: OwnEntries["pages"] = [
   },
   {
     id: "alabaster", name: "Lord Alabaster", under: MEET, pic: "e:lord", looks: ALABASTER, asks: ["the villain", "the bad guy", "the last boss", "who is the lord"],
-    text: ["He takes the best places to skate out of the world and keeps them in his dome, so that nobody ever touches them. The Deep End is in there.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep End]]. The map shows which."],
+    text: ["He takes the best places to skate out of the world and keeps them in his dome, so that nobody ever touches them. The Deep End is in there.", "On the map his men come behind you: every place you've skated is roped off and shut.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep End]]. The map shows which."],
   },
 ];
 /** The sign a word has on the game's pages, where the word does not name it itself. */

@@ -125,10 +125,11 @@ describe("a moment of the gods", () => {
     // The turn goes on under the line of a debt let go, and it is there to be read until she acts.
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBe(said);
     expect(saidAt(at(mech(DEBT_EV.bailiff), [{ beat: "hold" }]), null)).toEqual({ ev: "bailiff", n: 1 });
-    // A Bailiff come in stays through their turn, to her own.
+    // A Bailiff come in stays through their turn and while her cards come, until she can act.
     const bailiff = { ev: "bailiff" as const, n: 1 };
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: "e2" } as never]), bailiff)).toBe(bailiff);
-    expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: FIG.hero } as never]), bailiff)).toBeNull();
+    expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: FIG.hero } as never]), bailiff)).toBe(bailiff);
+    expect(saidAt(at({ e: "encounterEnded" } as unknown as GameEvent, [{ beat: "cut" }]), bailiff)).toBeNull();
     expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said: bailiff }).said).toBeNull();
     expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said }).said).toBe(said);
   });
@@ -334,7 +335,7 @@ describe("the debt's price", () => {
       expect(shown.length, id).toBeGreaterThan(0);
       for (const g of shown) {
         const tag = unescape(g.tag);
-        expect((/data-tip-line="([^"]*)"/.exec(tag)?.[1] ?? "").split("Until then his Bailiff is in every fight").length - 1, `${id} ${g.value}'s tooltip: ${tag}`).toBe(1);
+        expect((/data-tip-line="([^"]*)"/.exec(tag)?.[1] ?? "").split("'s Bailiff is in every fight").length - 1, `${id} ${g.value}'s tooltip: ${tag}`).toBe(1);
         const at = m.indexOf(g.tag);
         const inner = m.slice(at + g.tag.length, m.indexOf("</button>", at));
         const rest = words(inner);

@@ -9,7 +9,7 @@ export function hauling(q, all, who, seen, at) {
   const list = bodies(seen); return [...q.hauls.filter((t) => t.cells.length).map((t) => ({ pick: t.id, who: list.find((b) => b.id === t.id) ?? { id: t.id, at: t.cell, cells: [t.cell], block: true }, cells: [t.cell], pts: [at(t.cell)] })), ...all.filter((t) => !t.of)]
 }
 /** The ring round a thing that can be taken along, open where the two arms come from. */
-export function ring({ low, flat, S }, c, color, on) {
+export function ring({ low, flat, S, unit }, c, color, on) {
   const [x, z] = flat(c), r = S * 0.6, arc = (a) => Array.from({ length: 13 }, (_, i) => { const t = a - 1.2 + i * 0.2; return [x + Math.cos(t) * r, z + Math.sin(t) * r] })
-  for (const a of [0, Math.PI]) low.line(arc(a + Math.PI / 4), on ? 6 : 4, color, 1, { y: 1.6 })
+  for (const a of [0, Math.PI]) low.line(arc(a + Math.PI / 4), (on ? 6 : 4) * unit, color, 1, { y: 1.6 })
 }

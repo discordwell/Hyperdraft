@@ -107,12 +107,12 @@ function Cloud(props: { readonly r: Rect; readonly cell: number; readonly from: 
 }
 
 const GAS_CSS = `@keyframes delve-gas-comes{from{transform:translateX(28%) scaleX(.5);opacity:0}}
-@keyframes delve-gas-bursts{0%{opacity:1;transform:scale(.9)}35%{opacity:.9;transform:scale(1.12)}100%{opacity:0;transform:scale(1.2)}}
+@keyframes delve-gas-burns{from{opacity:1}}
 @keyframes delve-gas-lifts{from{opacity:1;transform:none}}`;
 /** The toad is down: what lies over her blocks goes up off them, as the last of it goes out of him (skin/toad-falls.ts). */
 const LIFTS: CSSProperties = { opacity: 0, transform: "translateY(-46px)", animation: "delve-gas-lifts calc(var(--t-slow) * 3.4) ease-in" };
 
-/** The gas over her blocks, behind the cards laid on them; and, as it goes off in a replay, the blast. */
+/** The gas over her blocks, behind the cards laid on them. As it goes off it goes out under the fire that runs over it (skin/gas-fire.ts). */
 export function GasOnBlocks(props: { readonly gas: GasOn; /** The blocks of the card that sets it off. */ readonly lit: { readonly at: number; readonly width: number } | null; /** The blocks something stands on. */ readonly full: ReadonlySet<number>; readonly course: CourseBox; readonly phone: boolean }) {
   const { gas, course, phone, lit, full } = props, out = phone ? 5 : 15, cell = phone ? 3.5 : 8;
   const came = (b: number): boolean => gas.lies.includes(b) && !gas.went.includes(b);
@@ -123,7 +123,6 @@ export function GasOnBlocks(props: { readonly gas: GasOn; /** The blocks of the 
     return { r: { x: r.x - l, y: r.y + top, w: r.w + l + w, h: r.h + out - top }, ends: { left, right } };
   };
   const tile = (b: number, thin: boolean, has: (b: number) => boolean) => <Cloud key={`${b}-${thin}`} {...boxOf(b, has)} from={b} cell={cell} thin={thin} name={thin ? "next" : "lies"} style={!thin && gas.burns.includes(b) ? { opacity: 0.35 } : !thin && came(b) && gas.went.length > 0 ? { animation: "delve-gas-comes var(--t-slow) ease-out" } : {}} />;
-  const last = gas.went.length;
   return (
     <>
       <style>{GAS_CSS}</style>
@@ -131,9 +130,7 @@ export function GasOnBlocks(props: { readonly gas: GasOn; /** The blocks of the 
       {gas.next !== null && !gas.felled && tile(gas.next, true, () => false)}
       {/* The card that sets it off, aglow all round. */}
       {lit !== null && <span data-gas="lit" data-over={lit.at} aria-hidden="true" style={{ ...place(cellAt(course, lit.at, lit.width)), borderRadius: 6, pointerEvents: "none", boxShadow: `0 0 0 ${phone ? 2 : 4}px ${INK.flame}, 0 0 ${phone ? 9 : 22}px ${phone ? 5 : 11}px ${INK.amber}` }} />}
-      {gas.went.map((b) => (
-        <span key={`went-${last}-${b}`} data-gas="went" aria-hidden="true" style={{ ...place(cellAt(course, b)), pointerEvents: "none", zIndex: 3, opacity: 0, background: `radial-gradient(${INK.flame} 20%, ${INK.amber} 52%, transparent 74%)`, animation: "delve-gas-bursts var(--t-slow) ease-out" }} />
-      ))}
+      <div key={gas.went.length} style={{ opacity: 0, animation: "delve-gas-burns var(--t-slow) ease-in" }}>{gas.went.map((b) => <Cloud key={b} {...boxOf(b, (x) => gas.went.includes(x))} from={b} cell={cell} thin={false} name="went" />)}</div>
     </>
   );
 }

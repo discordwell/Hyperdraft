@@ -425,14 +425,14 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       // Pulp looker (2026-12-03): the coat "high on the right" hung from 2% to 50% of the height, behind the third enemy's head.
       "An old fur coat lies folded on the high shelf at the left beside the trumpet and the clock, above the band; the right wall above and inside the band is plain.",
       // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): the silver the step Who buys the silver names, a blank ticket tied to each.
-      "On a long high shelf across the right of the back wall, above the band, stands pawned silver: an open prize cup with two handles and no lid, the winner's name scratched out, two tall candlesticks, a stack of platters and a hand mirror lying on its face, cool grey with white highlights, each with a small plain white paper ticket tied on by a string, the tickets blank.",
+      "On a long high shelf across the right of the back wall, above the band, stands pawned silver: a tall open prize cup on a thin stem with two handles and no lid, the winner's name scratched out, two tall candlesticks, a stack of platters and a hand mirror lying on its face, cool grey with white highlights, each with a small plain white paper ticket tied on by a string, the tickets blank.",
     ],
     ground: "The ground colour is a strong crimson: the old flock wallpaper of the upper walls is a clear, saturated crimson red.",
     band: bottle,
     floor: boards(bottle),
     repaint: {
       from: "bg.case.sorkin_writes_everything_down.a2.png",
-      change: "a long high shelf now runs across the right of the back wall above the band, holding pawned silver (an open prize cup with two handles and no lid, the winner's name scratched out, two tall candlesticks, a stack of platters, a hand mirror lying on its face), cool grey with white highlights, each with a small plain white paper ticket tied on by a string, the tickets blank; everything else stays exactly where and as it is",
+      change: "a long high shelf now runs across the right of the back wall above the band, holding pawned silver (a tall open prize cup on a thin stem with two handles and no lid, the winner's name scratched out, two tall candlesticks, a stack of platters, a hand mirror lying on its face), cool grey with white highlights, each with a small plain white paper ticket tied on by a string, the tickets blank; everything else stays exactly where and as it is",
     },
   },
   "bg/case/big_sals_back_office": {
@@ -568,7 +568,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     place: "the Kessler rail yards in the Flats at night, by a railway water tower",
     light: lampPost("the water tower's tank and the roof of the yard office", "A yard lamp"),
     // Audit §5.5: "a fresh chalk hobo mark at eye height on one leg". Eye height is inside the band, where nothing pale stands, so the mark sits on the leg just above the heads.
-    focal: `Between 24% and 44% of the width, between where the characters stand, the round wooden tank of a railway water tower stands high on its timber trestle above the band, its iron hoops and its spout lit on their left; it is the focal point. On its nearest leg, just above the band, a small fresh chalk mark, a plain circle crossed by one stroke, shows pale on the dark wood. ${darkBelow("The legs inside the band", peacock, true)}`,
+    focal: `Between 24% and 44% of the width, between where the characters stand, the round wooden tank of a railway water tower stands high on its timber trestle above the band, its iron hoops lit on their left, with no pipe on it anywhere; it is the focal point. On its nearest leg, just above the band, a small fresh chalk mark, a plain circle crossed by one stroke, shows pale on the dark wood. ${darkBelow("The legs inside the band", peacock, true)}`,
     others: [
       "At the back on the right, beyond the fence, a small wooden yard office with a pitched roof stands with its roof and one small window above the band, the window dark; its walls below stay in shadow.",
       "A tall chain-link fence on iron posts runs across the right third with a wide gate in it, unlit, its mesh suggested by a few broad strokes; only its top, with one strand of barbed wire, stands just above the band against the sky, dark.",

@@ -186,6 +186,9 @@ it("names no blow on End turn while the card held would fell the last foe", () =
   const obs = client.engine.observe(state), m = { shown: null, obs } as unknown as Parameters<typeof endingOf>[0], fells = obs.legal.filter((l) => l.action.t === "play").map((l) => l.key);
   const held = endingOf(m, encounterOf(obs)!, fells.slice(0, 1));
   expect([endingOf(m, encounterOf(obs)!, []).cost.short, held.cost.short, held.would, held.glows]).toEqual([expect.stringMatching(/^−\d+/), "You win", true, false]);
+  // Let go of, its blow is still to be seen to land (from film, 2026-12-25: "−9 health" again, until the foe was gone).
+  const lands = endingOf({ shown: obs, obs: client.engine.observe(play(state, fells[0]!)) } as unknown as Parameters<typeof endingOf>[0], encounterOf(obs)!, []);
+  expect([lands.cost.short, lands.wins, lands.would]).toEqual(["You win", held.wins, false]);
 });
 
 // From film, 2026-12-23: with 7 health left a Cocoon was lifted, End turn said "−5 health", and the press on it ended the turn without the card: 11 health, and the run. The shell's `TurnEnds` lays the card back where this says that the words count one.

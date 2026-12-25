@@ -67,12 +67,11 @@ const isWall = (x: FoeCtx, b: Built): boolean => b.health > 0 && x.data(b.card).
 /** One foot comes down on a block, on what stands there first; what that can't take goes on to her and meets her Guard alone. Whether a wall holds it. */
 function step(x: FoeCtx, block: number, as: "stomps" | "kicks" = "stomps"): boolean {
   const { c } = x, amount = x.first() ?? 0, n = x.lands(amount);
-  const hitsHer = (left?: number): void => x.strike(amount, [], c.built.map((b) => b.uid), left);
   x.sign(as, { block }, n);
   const there = under(c, block);
   if (there === undefined || there.flat || !isWall(x, there)) {
     if (there !== undefined && !there.flat) x.throwDown(there.uid);
-    hitsHer();
+    x.strikeOver(amount);
     return false;
   }
   const held = Math.min(n, there.health);
@@ -81,7 +80,7 @@ function step(x: FoeCtx, block: number, as: "stomps" | "kicks" = "stomps"): bool
     x.sign("trips", { block }, undefined, there.uid);
     return true;
   }
-  if (n > held) hitsHer(n - held);
+  if (n > held) x.strikeOver(amount, n - held);
   return false;
 }
 

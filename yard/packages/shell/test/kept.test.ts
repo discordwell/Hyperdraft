@@ -222,6 +222,17 @@ describe("a kept run's story", async () => {
     expect(own.map((f) => f.took)).toEqual(all.map((f) => f.turns.at(-1)!.n));
   });
 
+  it("is told by the game itself where it has a telling of its own, which is stored with the rest and handed back to it", () => {
+    const own = { tells: (first: unknown) => { const keys: string[] = []; return { step: (key: string) => void keys.push(key), story: (last: unknown) => ({ keys, began: first !== null, ended: last !== null }) }; }, Page: () => null };
+    const steps = tellRun(template, readRunLog(text).log, null, own);
+    let at = steps.next();
+    while (at.done !== true) at = steps.next();
+    const by = at.value!.story, played = readRunLog(text).log.actions.map((x) => x.key);
+    expect(by).toMatchObject({ whole: true, stops: [], end: null, own: { began: true, ended: true } });
+    expect((by.own as { keys: string[] }).keys).toEqual(played);
+    expect(storyOf(JSON.stringify(by))).toEqual(by);
+  });
+
   it("is not told by a build with other content, which says what the run's last line does", () => {
     const later: GameClient<GameShape> = { ...template, engine: { ...engine, contentHash: () => "another" } }, { log } = readRunLog(text);
     expect([sameBuild(template, log.header), sameBuild(later, log.header)]).toEqual([true, false]);

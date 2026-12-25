@@ -104,19 +104,18 @@ const ROWS: readonly Row[] = [
   // Its own Jittery answers its next hits: 1, then 1 + 1, then 2 + 1, then 3 + 1.
   { card: "peekaboo", plain: { him: 1 + 2 + 3 }, better: { him: 1 + 2 + 3 + 4 } },
   { card: "shout_out", from: { stars: 2, creep: 3, prized: true }, plain: { him: 5 + 1, hype: 1 + 2 * 3 }, better: { him: 5 + 1, hype: 1 + 3 * 3 } },
-  { card: "trick_or_treat", plain: { him: 2 * 2, creep: 2 }, better: { him: 2 * 3, creep: 2 } },
+  { card: "trick_or_treat", plain: { him: 0, creep: 6, hand: 0 }, better: { him: 0, creep: 6, hand: 1 } },
   { card: "slam", from: { caged: [0], bars: 4 }, plain: { him: 4 + 3, cells: 1 }, better: { him: 4 + 2 + 3, cells: 1 } },
   { card: "hundred_days", from: { caged: [5, 3] }, plain: { cells: 1, panic: 3, hand: 0 }, better: { cells: 1, panic: 0, hand: 0 } },
-  { card: "final_round", from: { caged: [0], bars: 1 }, plain: { him: 1, cells: 1, health: 70 - 3 }, better: { him: 1, cells: 1, health: 70 - 1 } },
+  // Its 4 bars hold one D-Class, and the other gets out at half of 8.
+  { card: "final_round", from: { caged: [0, 0], bars: 4 }, plain: { him: 1, cells: 1, moth: 4 + 1, bars: 0 }, better: { him: 1, cells: 1, moth: 4 + 1, bars: 0 } },
   // The Show.
   { card: "thumbnail", from: { hype: 5 }, plain: { him: 6 + 1, camera: 1, hype: 5 + 1 }, better: { him: 6 + 1, camera: 2, hype: 5 + 2 } },
   { card: "unboxing", from: { hype: 5 }, plain: { him: 6 + 3 * 5 + 1 }, better: { him: 6 + 4 * 5 + 1 } },
-  { card: "crowd_barrier", from: { hype: 5 }, plain: { bars: 6 + 2 * 5, him: 1 }, better: { bars: 6 + 3 * 5, him: 1 } },
   { card: "cool_down", from: { hype: 5 }, plain: { block: 5 + 3 * 5, hype: 0 }, better: { block: 5 + 4 * 5, hype: 0 } },
-  // Half again of 4 + 3, rounded down.
-  { card: "reaction_shot", from: { caged: [4, 3] }, plain: { block: 0, hype: 4 + 7, panic: 0 }, better: { block: 0, hype: 4 + 10, panic: 0 } },
+  { card: "reaction_shot", then: ["door"], plain: { hype: 3 * 3 }, better: { hype: 5 * 3 } },
   { card: "like_sub", from: { caged: [0] }, plain: { camera: 1, hype: 2, panic: 2 }, better: { camera: 1, hype: 2 + 2, panic: 2 } },
-  { card: "turn_it_up", from: { hype: 6 }, plain: { hype: 9, hand: 2 }, better: { hype: 9, hand: 3 } },
+  { card: "turn_it_up", from: { hype: 6 }, plain: { hype: 8, him: 1 }, better: { hype: 9, him: 1 } },
   { card: "hype_man", from: { caged: [0] }, plain: { hype: 2 + 2 * 2, him: 3, panic: 3 }, better: { hype: 2 + 3 * 2, him: 3, panic: 3 } },
   { card: "going_live", from: { noise: 9 }, plain: { hype: 1 + 9, hand: 0, him: 0 }, better: { hype: 1 + 9, hand: 1, him: 0 } },
   // The turn's start gives 1 for each of the three loose, and the better face's 1 beside them (2026-12-24: for each On Camera).
@@ -129,26 +128,28 @@ const ROWS: readonly Row[] = [
   { card: "megaphone", from: { hype: 5 }, plain: { hype: 5, him: 1, hand: 1 }, better: { hype: 5, him: 1, hand: 2 } },
   // Like and Subscribe's Loud reaches three things that give Hype, so its card pays Hype three times, and the 1 more comes once.
   { card: "front_row", then: ["like_sub"], plain: { hype: 3, block: 3 }, better: { hype: 3, block: 3 + 1 } },
-  { card: "superfan", from: { caged: [0] }, then: ["turn_it_up"], plain: { hype: 2 + 3, him: 2 + 2 + 3 + 1 }, better: { hype: 3 + 4, him: 2 + 3 + 4 + 1 } },
+  { card: "superfan", from: { caged: [0] }, then: ["turn_it_up"], plain: { hype: 2 + 2, him: 2 + 2 + 2 + 1 }, better: { hype: 3 + 3, him: 2 + 3 + 3 + 1 } },
   // The Volume.
   { card: "air_horn", from: { noise: 4 }, plain: { him: 3 + 3 * 4 }, better: { him: 3 + 4 * 4 } },
-  { card: "wall_of_sound", from: { noise: 4 }, plain: { bars: 6 + 2 * 4 }, better: { bars: 6 + 3 * 4 } },
-  { card: "louder", from: { caged: [0] }, then: ["lights_out"], plain: { him: 2 * 1 + 2 * 5, noise: 1 + 5 }, better: { him: 3 * 1 + 3 * 5, noise: 1 + 5 } },
+  { card: "wall_of_sound", from: { caged: [0] }, then: ["lights_out"], plain: { bars: 5, him: 5, panic: 0 }, better: { bars: 2 * 5, him: 5, panic: 0 } },
+  { card: "louder", from: { caged: [0] }, then: ["lights_out"], plain: { him: 3 * 1 + 3 * 5, noise: 1 + 5, panic: 0, moth: 0 }, better: { him: 4 * 1 + 4 * 5, noise: 1 + 5, panic: 0, moth: 0 } },
+  { card: "stage_dive", from: { caged: [0] }, plain: { him: 18, health: 70 }, better: { him: 26, health: 70 } },
   { card: "speaker_stack", then: ["lights_out"], plain: { bars: 4 + 5, him: 2 + 5 }, better: { bars: 4 + 7, him: 2 + 5 } },
   // The Dread.
   { card: "look_behind", from: { creep: 3 }, plain: { him: 5 + 1, creep: 6 }, better: { him: 9 + 1, creep: 6 } },
-  { card: "boo", from: { creep: 5 }, plain: { him: 4 + 2 * 5 + 2 }, better: { him: 4 + 3 * 5 + 2 } },
+  // The Counting Man is about to hit for 6.
+  { card: "boo", from: { creep: 5 }, plain: { him: 6 }, better: { him: 2 * 6 } },
   // The moth holds 4, and 1 more from the card; a scare runs it in, and it copies all of its 5, or one and a half times it.
   { card: "contagious", from: { caged: [0], moth: 6, mothCreep: 4 }, then: ["surprise"], plain: { creep: 1 + 5 }, better: { creep: 1 + 7 } },
   { card: "nightmare_fuel", from: { creep: 3 }, plain: { him: 2, creep: 3 }, better: { him: 2, creep: 6 } },
+  { card: "monster_vents", then: ["door"], plain: { him: 6 }, better: { him: 9 } },
   { card: "double_feature", plain: { him: 1, creep: 1 }, better: { him: 1, creep: 3 } },
   // The Crowd.
   { card: "plus_one", plain: { him: 5 + 1, guest: 1 }, better: { him: 5 + 4 + 1, guest: 1 } },
   { card: "lean_in_hard", from: { caged: [0, 0] }, plain: { bars: 6, block: 2 * 2 }, better: { bars: 6, block: 4 * 2 } },
   { card: "squeeze_in", from: { caged: [4] }, plain: { bars: 4 + 4 + 3, used: 1 }, better: { bars: 4 + 4 + 3, used: 0 } },
   { card: "mixed_company", from: { caged: [0, 0] }, plain: { bars: 3 + 6 }, better: { bars: 3 + 9 } },
-  { card: "peer_pressure", from: { caged: [0, 0] }, plain: { him: 2 + 3 * 2 }, better: { him: 2 + 5 * 2 } },
-  { card: "group_photo", from: { caged: [0, 0] }, plain: { hype: 1 + 2 * 2 }, better: { hype: 1 + 3 * 2 } },
+  { card: "peer_pressure", from: { caged: [0, 0] }, plain: { him: 4 + 4 }, better: { him: 12 } },
   { card: "bring_friend", plain: { him: 5 + 5 + 1, moth: 1 }, better: { him: 5 + 9 + 1, moth: 1 } },
   // The card's own Loud runs the loose moth in: a third of its nerve of 8, or half.
   { card: "pile_in", from: { caged: [0], moth: 7 }, plain: { him: 1 + 2, panic: 1 }, better: { him: 1 + 4, panic: 1 } },
@@ -161,7 +162,8 @@ const ROWS: readonly Row[] = [
   // The Giveaway: it gives away as many as it may.
   { card: "give_away", then: [], plain: { used: 1 }, better: { used: 2 } },
   { card: "bargain_bin", from: { used: 2 }, plain: { him: 4 + 4 * 3 + 1, used: 3 }, better: { him: 4 + 6 * 3 + 1, used: 3 } },
-  { card: "clear_shelves", plain: { used: 2, block: 8 }, better: { used: 3, block: 8 } },
+  // Every one of the fourteen Ducks, wherever it is.
+  { card: "clear_shelves", plain: { used: 14, block: 14 * 4 }, better: { used: 14, block: 14 * 6 } },
   { card: "bars_house", from: { used: 3 }, plain: { bars: 6 + 3 * 3 }, better: { bars: 6 + 5 * 3 } },
   { card: "giveaway", then: ["gift_card"], plain: { him: 2 + 3 * 2 }, better: { him: 2 + 4 * 2 } },
   { card: "bury_tape", from: { used: 3 }, plain: { hand: 1, used: 3 }, better: { hand: 2, used: 2 } },
