@@ -95,15 +95,16 @@ describe('the shelf', () => {
     expect(await screen.findByText('The docks are open.')).toBeInTheDocument();
   });
 
-  // The Mac asked for "polish:" in these lines and then, seeing them on the front page, for lines without it (2026-12-23).
-  it('leaves the workshop\'s word out of what is new', async () => {
+  // The Mac asked for "polish:" in these lines and then, seeing them on the front page, for lines without it: the page
+  // said "New New: a first lesson" as well (2026-12-23).
+  it('leaves the workshop\'s word out of what is new, and says New once', async () => {
     const at = '2026-12-23T08:00:00Z';
     localStorage.setItem('hyperdraft:shelf:opened', '{"cats":1}');
     served[SHELF_URL] = { games: [{ ...NOIR, news: { said: 'polish: blows weigh, Augie falls', at } }, { ...DELVE, news: { said: 'Polish the lamp: it burns', at } }] };
     open();
     expect(await screen.findByText('Blows weigh, Augie falls')).toBeInTheDocument();
     expect(box('delve').getByText('Polish the lamp: it burns')).toBeInTheDocument();
-    for (const g of CARD_GAMES) expect(g.news?.said ?? '', g.id).not.toMatch(/^\s*polish:/i);
+    for (const g of CARD_GAMES) expect(g.news?.said ?? '', g.id).not.toMatch(/^\s*(polish:|new\b)/i);
   });
 
   // The front page showed pictures of the day before under games that had changed since (2026-12-23).
@@ -203,6 +204,15 @@ describe('the shelf', () => {
 });
 
 describe('a card game on the shelf', () => {
+  // owner 2026-12-22: "I do want it to be something where people can hook up their own AI and it will actually play them well."
+  it('offers a match against one\'s own AI, on both pages, at a door with that choice made', () => {
+    for (const page of [<ShelfPage />, <CardShelfPage />]) {
+      const { unmount } = open(page);
+      expect(screen.getByRole('link', { name: 'Hook it up' })).toHaveAttribute('href', '/draft/hearthstone?guest=foe');
+      unmount();
+    }
+  });
+
   // Every Play asked the table for its list first; one list that never came turned all of them off for good (2026-12-22).
   it('deals its even first match at once and opens it, and waits for no list of games', async () => {
     served['/api/table/games'] = 'silent';
@@ -246,6 +256,18 @@ describe('a card game on the shelf', () => {
     answer({ id: 'm1' });
     await soon();
     expect(screen.getByRole('status')).toHaveTextContent('/draft/cats');
+  });
+
+  it('opens the game pressed last when the first is slow', async () => {
+    const answers: ((match: unknown) => void)[] = [];
+    Object.defineProperty(served, '/api/table', { get: () => new Promise((ok) => answers.push(ok)) });
+    open(<CardShelfPage />);
+    for (const [id, name] of [['hearthstone', 'Nine Fires'], ['cats', 'Cats']] as const) fireEvent.click(box(id).getByRole('button', { name: `Play ${name}` }));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    answers[0]!({ id: 'the-first' });
+    await soon();
+    answers[1]!({ id: 'the-last' });
+    expect(await screen.findByRole('status')).toHaveTextContent('/play/the-last');
   });
 
   it('says so when no answer ever comes', async () => {
