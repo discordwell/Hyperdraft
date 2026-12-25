@@ -39,6 +39,8 @@ def test_you_are_asked_when_you_could_answer_and_only_then():
     assert may(match, "Cast It'll Quench Ya!") and not may(match, "Cast Negate"), "it counters no creature spell"
     match = table({"board": ["Island"] * 2, "hand": ["Negate"]}, FOREST, active="foe", bot=lambda: Passer([f"Cast {SENTINEL}"]))
     assert match.board()["active"] == "you" and "cast" in [s.kind for s in match.steps], "their whole turn went by with nothing to ask"
+    match = after({"board": ["Mountain"], "hand": ["Shock"]}, {"board": ["Forest"]}, "Go on", active="foe")
+    assert (match.board()["active"], match.board()["step"]) == ("foe", "end"), "and once more before their turn is over"
 
 
 # 2026-12-22: with the last mana spent, or nothing left to play, the other side's turn began at once and nothing could be taken back.
@@ -137,6 +139,7 @@ def test_cards_exiled_face_down_are_a_number_and_a_preview_keeps_them_so():
     match = after({"board": ["Swamp"] * 6, "hand": ["Doomsday Excruciator"], "library": ["Swamp"] * 9}, {"library": ["Shock", "Mountain"] * 6}, "Cast Doomsday Excruciator")
     for board in (match.board(), match.preview("go:end")["board"]):     # a copy dealt anew put other cards there, face up
         assert [(board[who]["exile"], board[who]["exile_face_down"]) for who in ("you", "foe")] == [([], 3), ([], 6)]
+    assert not any(name in s.label for s in match.steps for name in ("Swamp", "Shock", "Mountain")), "the record named them (2026-12-22)"
 
 
 # A Map had read the top card of the library, and the move could be taken back.
