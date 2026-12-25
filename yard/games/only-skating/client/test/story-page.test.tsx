@@ -86,7 +86,7 @@ describe("a picture of the story", () => {
       const fall = fallOf({ enemy, name });
       expect(fall.lines.map((l) => l.text)).toEqual([`${name.charAt(0).toUpperCase()}${name.slice(1)} is down.`]);
       for (const [w, h, form] of [[844, 390, "phone"], [712, 300, "phone"], [1728, 934, "desk"], [1024, 768, "desk"]] as const) {
-        const box = boxOf(w, h, form), H = box.size.h - kerbH(box), page = drawnAs(fall, "bg/city/stair"), { picture, said } = drawn(box, { picture: page, strips: false }), at = `${enemy} at ${w} by ${h}`, wide = picture.to - picture.x, high = picture.foot - picture.y;
+        const box = boxOf(w, h, form), H = box.size.h - kerbH(box), page = drawnAs(fall, "bg/city/stair", client.art), { picture, said } = drawn(box, { picture: page, strips: false }), at = `${enemy} at ${w} by ${h}`, wide = picture.to - picture.x, high = picture.foot - picture.y;
         expect(high / H, at).toBeGreaterThan(0.7);
         if (page.wide !== undefined) expect(Math.abs(wide / high - page.wide), `${at}: nothing of it is cut`).toBeLessThan(0.02);
         if (form === "phone") expect(picture.to, `${at}: under the words`).toBeLessThanOrEqual(said.x);

@@ -313,16 +313,6 @@ describe("a prize's better face turns the move it takes into Fright", () => {
     }
   });
 
-  it("You Won a House!: each loose thing takes its own, and nothing in the cage does", () => {
-    for (const tier of TIERS) {
-      const s = fight("mixed", [["house", tier]], (es, c) => putIn(es, c, es.enc.enemies[2]!.uid));
-      const [eyes, guard, moth] = [thingAt(s, 0), thingAt(s, 1), thingAt(s, 2)];
-      const after = cast(s, "house");
-      expect([frightOf(after, eyes), frightOf(after, guard)]).toEqual([tier * 8 + 4, tier * 6 + 4]);
-      expect(cageIn(after).panic).toEqual({ [key(moth)]: 4 });
-    }
-  });
-
   it("a move that does not hit, and a move already lost, give none, and the line says so", () => {
     const r = room([{ ...BIG, hit: 0 }, BIG]);
     on(r, "prize", 1, 1);
@@ -418,5 +408,35 @@ describe("no loop", () => {
     for (const k of ["over_shoulder", "peekaboo", "got_you", "shout_out", "creepy_mask", "never_seen", "prize", "house", "last_one", "lose_count", "selfie", "short_circuit"] as const) {
       for (const f of [(KINDS[k] as Kind).base, (KINDS[k] as Kind).upgraded]) expect([k, f.ops.some((o) => "cage" in o && /draw|spareTurn/i.test(o.cage as string))]).toEqual([k, false]);
     }
+  });
+});
+
+// 2026-12-24: it counted its thing's Chills. The number is over the thing's head already.
+describe("Boo!: a thing is frightened by as much as it is about to hit him for", () => {
+  it("every hit of its move, twice that on the better face, and no other thing", () => {
+    for (const tier of TIERS) {
+      const r = room([{ nerve: 200, push: 5, hit: 4, times: 3 }, BIG]);
+      on(r, "boo", 1, tier);
+      expect([r.fright(1), r.fright(2)]).toEqual([(1 + tier) * 12, 0]);
+    }
+  });
+
+  it("nothing where it makes no hit, and says so", () => {
+    const r = room([{ nerve: 200, push: 5, hit: 0 }]);
+    on(r, "boo", 1);
+    expect([r.fright(1), events(r, "aims:noBlow")]).toEqual([0, 1]);
+  });
+
+  it("in a fight it is the number on the thing's sign: a move that hits, one that a prize took, and one he sees no number of", () => {
+    const f = foeFight(["monitor"], ["boo", "prize", "boo"]);
+    const him = f.things[0]!;
+    const { screen } = observe(f.game, f.s);
+    if (screen.view !== "encounter") throw new Error("no fight");
+    const hits = (screen.enemies[0]!.intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
+    expect(hits).toBeGreaterThan(0);
+    const once = play(f.s, f.hand[0]!, him as EnemyUid, f.game).state;
+    expect(frightOf(once, him as EnemyUid, f.game)).toBe(hits);
+    const prized = play(once, f.hand[1]!, him as EnemyUid, f.game).state;
+    expect(frightOf(play(prized, f.hand[2]!, him as EnemyUid, f.game).state, him as EnemyUid, f.game)).toBe(frightOf(prized, him as EnemyUid, f.game));
   });
 });

@@ -136,7 +136,8 @@ describe("the pool", () => {
 
 describe("a fix (promise 36)", () => {
   it("promise 36: every card's fix changes its cost, its symbols or its clause, never a number alone", () => {
-    expect(numberAloneFixes(CARD_DEFS)).toEqual([]);
+    // But for two that pay coin once a fight, whose fixes counted what a fight ridden out makes more of (docs/yard/only-skating/staying.md, 4).
+    expect(numberAloneFixes(CARD_DEFS)).toEqual(["cover_shot", "whiplash_claim"]);
   });
 
   it("promise 36: 6.3's ten fixes that raised a number alone each change the card's cost, symbols or clause now (LN650)", () => {

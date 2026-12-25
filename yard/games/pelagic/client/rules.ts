@@ -17,7 +17,7 @@ const SIDE = "max(48px, calc(50% - 620px))";
 /**
  * A card with its face, which has its name as a label; one that is only named, under SEE, is a button as every other page
  * there. Asked of the link itself, and not `:has([data-card])`: with that every card that came anywhere had its whole page
- * styled anew (test/raised.test.tsx).
+ * styled anew.
  */
 const FACED = `[data-wiki-link^="c:"][aria-label]`;
 /** What is pressed and is none of the things told of: a stone. */

@@ -386,14 +386,14 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
  * blocks at the left hid Wren's plate, her health and what the course will leave her. `clear`: a card picked up, whose words they stand beside.
  * They end before the corner's stones. Regression (2026-12-24): "Lay it on a block." ran under them, its sheet cut at the page's edge.
  */
-export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">, block: number, point?: { readonly x: number; readonly y: number }, clear: Rect | null = null): Rect {
+export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures" | "hand">, block: number, point?: { readonly x: number; readonly y: number }, clear: Rect | null = null): Rect {
   const left = clear === null ? SIDE : clear.x + clear.w + GAP, right = l.size.w - STONE.phone.w - GAP, w = Math.min(300, right - left);
   const mid = point?.x ?? l.course.x + block * (l.course.block + l.course.gap) + l.course.block / 2;
   const h = 2 * lineH(13) + 8;
   const plates = Math.min(l.course.y, ...l.figures.map((f) => f.plate.y));
   // A card let go away from every block (the lane's `refusalBox`): its words over the point, clear of the finger and of
-  // the card flying back from there, inside the page; under the point where the page leaves no room over it.
-  const above = point === undefined ? 0 : point.y - AWAY_OVER - h;
+  // the card flying back from there, inside the page, and of the hand's other cards; under the point where the page leaves no room over it.
+  const above = point === undefined ? 0 : Math.min(point.y - AWAY_OVER, l.hand.y - GAP) - h;
   const y = point === undefined ? plates - GAP - h : above >= GAP ? above : Math.min(point.y + AWAY_OVER, l.size.h - FOOT - h);
   return { x: Math.round(Math.max(left, Math.min(mid - w / 2, right - w))), y: Math.max(GAP, y), w, h };
 }
@@ -427,14 +427,16 @@ export const nameNeed = (name: string, t: Pick<Setting, "px" | "pad">): number =
  * or three (as asked, 2026-12-23), a finger's width a block at least, all in one row. Its name stands whole on it, on one
  * line, with the first thing its card does under it (as asked, 2026-12-23: a tab says its name and that): at the largest
  * size at which the row has room for them all. In a full hand a tab whose name needs more than its blocks has it from the
- * others; where even that has no room the row scrolls (`scrolls`): no name is ever cut.
+ * others; where even that has no room the row scrolls (`scrolls`): no name is ever cut. For a player who has the text
+ * `larger` its names stand as much larger as the row holds them all, and what is under them stands no smaller than at normal.
  */
-export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[], takes: readonly number[]): HandTabs {
+export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[], takes: readonly number[], larger = 1): HandTabs {
   const blocks = takes.reduce((a, n) => a + n, 0), high = l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER), room = l.hand.w - (names.length - 1) * TAB_GAP;
-  const set = (px: number, pad: number): Setting => ({ px, pad, lh: Math.ceil(px * TAB_NAME.line), first: Math.min(TAB_FIRST.most, high - Math.ceil(px * TAB_NAME.line)) });
+  const set = (px: number, pad: number): Setting => ({ px, pad, lh: Math.ceil(px * TAB_NAME.line), first: Math.min(Math.floor(TAB_FIRST.most * larger), high - Math.ceil(px * TAB_NAME.line)) });
   if (names.length === 0) return { slots: [], ...set(TAB_NAME.most, TAB_PAD), scrolls: false, span: 0 };
   const all: Setting[] = [];
-  for (let px: number = TAB_NAME.most; px >= TAB_NAME.least; px -= 0.5) all.push(set(px, px > 12 ? TAB_PAD : TAB_PAD / 2));
+  const least = Math.min(TAB_FIRST.most, set(TAB_NAME.most, TAB_PAD).first);
+  for (let px = Math.floor(2 * TAB_NAME.most * larger) / 2; px >= TAB_NAME.least; px -= 0.5) if (px <= TAB_NAME.most || set(px, TAB_PAD).first >= least) all.push(set(px, px > 12 ? TAB_PAD : TAB_PAD / 2));
   const wide = (n: number, one: number): number => n * (one + TAB_GAP) - TAB_GAP;
   const widths = (t: Setting, one: number): readonly number[] => takes.map((n, i) => Math.max(wide(n, one), nameNeed(names[i]!, t)));
   const sum = (w: readonly number[]): number => w.reduce((a, b) => a + b, 0);

@@ -11,7 +11,7 @@ import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, ONCE, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
 import { keptOf, tornBy } from "./beasts.ts";
-import { TUNING, answered, fightOf, gets, getsOf, mightOf, moultCost, numbersOf, pressesAgain, twiceOver, worth } from "./moult.ts";
+import { TUNING, answered, fightOf, gets, getsOf, holdsRule, mightOf, moultCost, numbersOf, pressesAgain, twiceOver, worth } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
 
@@ -443,6 +443,18 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       return { ...(r as object), sold: [...(carried(r).sold ?? []), payload] };
     },
   };
+  const observe = (es: EncSim, s: Json): Json => {
+    const at = of(s);
+    const view = eased(es, () => inner.observe!(es, s)) as unknown as MoultView;
+    const shell = es.enc.player.block;
+    const lent = bareMoult(es) ? sum(es, "shoehorn") : 0, gives = mightOf(es, at, lent + shell), kept = keptOf(es, gives), hurt = apronOn(es) ? at.things.lost : 0, cord = at.moults === 0 && view.old > 0 && at.wind == null ? trophyMight(es) : 0, wind = getsOf(es, at, lent + shell + hurt);
+    const might = kept + (hurt > 0 ? apronMight(es, at, lent + shell) : 0) + cord;
+    // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
+    const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
+    const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief, bed: abed(es, s) };
+    const why = dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? view.moult.why, torn = tornBy(es, gives);
+    return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn + pressHealth(es, s) : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord, ...(wind === null ? {} : { gets: wind }) }, ...mine } as unknown as Json;
+  };
   const { hooks } = inner;
   return {
     ...inner,
@@ -503,6 +515,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     acts: {
       ...inner.acts!,
       menu: (es, s) => (dries(es, s) === null && shoeKills(es, pressHealth(es, s)) === null ? eased(es, () => inner.acts!.menu(es, s)) : []),
+      // What a relic lends or adds counts: it said "0 Shell for 0 Might" in the Shoehorn, and Might came (2026-12-25).
+      name: (es, s) => ((v) => `moult: ${v.shell + (v.moult.lent ?? 0)} Shell for ${v.moult.might} Might`)(observe(es, s) as unknown as MoultView),
       problem: (es, s, payload) => dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? eased(es, () => inner.acts!.problem(es, s, payload)),
       apply(es, s, payload) {
         const at = of(s);
@@ -549,7 +563,9 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const fight = now?.fight ?? null, uid = now?.inHand ?? null;
       const on = (of: ThingRule): boolean => (fight !== null ? relicsOn(fight) : relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, of));
       const played = card.type !== "habit" && !("favor" in card && card.favor === true);
-      const none = (on("rasp") && played) || (on("bed") && card.type !== "habit" && fight !== null && abed(fight, fight.enc.mech![MOULT]!) && !said.includes("next two turns"));
+      const none = (on("rasp") && played) || (on("bed") && card.type !== "habit" && fight !== null && abed(fight, fight.enc.mech![MOULT]!) && !said.includes("next two turns")) ||
+        // Don't Let It Set: Borrowed Door+ and Layer on Layer+ still promised Shell beside it (2026-12-25).
+        (card.type !== "habit" && fight !== null && holdsRule(fight, "noShell"));
       const words = on("grease") ? reword(said, GREASY) : none ? reword(said, RASPED) : on("bed") ? said.replace(/gain \d+ Shell straight after/, "gain 0 Shell").replace(/gain back half the Shell you shed, \d+ at least/, "gain 0 Shell") : said;
       if (fight === null || uid === null || ("favor" in card && card.favor === true) || fight.enc.piles.hand.find((h) => h.uid === uid)?.free === true) return words;
       const face = faceOf(fight.game, fight.run, uid);
@@ -578,7 +594,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       // A jar is no card: it does not use up what the next card has coming.
       if (isFavor(es.run, card)) return has(es, "funnel") ? [...effect, ...effect] : effect;
       const at = of(s), limb = cost === 0 && !at.things.free.includes(card) && byLimb(es, s, card, faceOf(es.game, es.run, card)!);
-      // Paid before what made it free is used up: Pay in Shell took 8 Shell for a card that showed 0 (2026-12-24, test/plated.test.ts).
+      // Paid before what made it free is used up: Pay in Shell took 8 Shell for a card that showed 0 (2026-12-24, test/cards.test.ts).
       let played = inner.playing!(es, s, card, cost, has(es, "rasp") ? noShell(effect) : effect);
       if (limb) does(es, at, "limb", 1);
       if (defOf(es.game, es.run, card).type === "attack") at.things.led = true;
@@ -724,18 +740,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         at.things.lent = 0;
       },
     },
-    observe: (es, s) => {
-      const at = of(s);
-      const view = eased(es, () => inner.observe!(es, s)) as unknown as MoultView;
-      const shell = es.enc.player.block;
-      const lent = bareMoult(es) ? sum(es, "shoehorn") : 0, gives = mightOf(es, at, lent + shell), kept = keptOf(es, gives), hurt = apronOn(es) ? at.things.lost : 0, cord = at.moults === 0 && view.old > 0 && at.wind == null ? trophyMight(es) : 0, wind = getsOf(es, at, lent + shell + hurt);
-      const might = kept + (hurt > 0 ? apronMight(es, at, lent + shell) : 0) + cord;
-      // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
-      const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
-      const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief, bed: abed(es, s) };
-      const why = dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? view.moult.why, torn = tornBy(es, gives);
-      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn + pressHealth(es, s) : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord, ...(wind === null ? {} : { gets: wind }) }, ...mine } as unknown as Json;
-    },
+    observe,
   };
 }
 

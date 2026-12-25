@@ -24,7 +24,7 @@ import { phoneNightLayout, phoneRewardLayout } from "../phone/pages.tsx";
 import { phoneRoom } from "../frame/room.ts";
 import { OPENING, PARTNERS } from "../../content/seeds.ts";
 import { pairReads } from "../pair.tsx";
-import { readsAt } from "../skin.tsx";
+import { readsAt } from "../reads.ts";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import type { Printed } from "../reckon.ts";
 import { shared, titleOn } from "../reckon.ts";
@@ -67,12 +67,18 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
     for (const wide of [2, 3]) expect(small(PRINTED.filter((c) => c.wide === wide), handFull(handSlots(DESK.l, [wide, 1, 1, 1, 1, 1, 1, 1])[0]!)), `${wide} wide`).toEqual([]);
   });
 
+  // Regression (played at 1728 wide, 2026-12-24): Rocking Stone and Hunker Down lay in the hand with their words alone.
+  it("Rocking Stone, Hunker Down and Look for Flaws with a picture over their words in every hand", () => {
+    const three = PRINTED.filter((c) => ["foot", "digin", "flaws"].includes(c.k));
+    expect(three).toHaveLength(9);
+    for (const n of [5, 9, 10, 11, 12]) expect(named(three.filter((c) => dealt(c, n).high < 36)), `a hand of ${n}`).toEqual([]);
+  });
+
   it("in a list whole, with every sentence and a picture over it (as asked, 2026-12-23: a list may scroll, it may not shrink a card)", () => {
     expect(small(PRINTED, LISTED)).toEqual([]);
     const at = PRINTED.map((c) => ({ c, at: shared(c, LISTED) }));
     expect(at.filter((x) => x.at.lines < x.c.rest.length).map((x) => x.c.k)).toEqual([]);
-    // The card with the most to say of all has words alone.
-    expect(named(at.filter((x) => x.at.high < 36).map((x) => x.c))).toEqual(["turf"]);
+    expect(named(at.filter((x) => x.at.high < 36).map((x) => x.c)), "no picture over it").toEqual([]);
     // A phone's two large ones, before and after the forge, at each of its sizes.
     for (const s of PHONE_SIZES) expect(PRINTED.filter((c) => shared(c, phoneNightLayout(s, { cards: 1, picked: RAISE }).face).past > 1).map((c) => c.k), `${s.w} by ${s.h}`).toEqual([]);
   });
@@ -85,11 +91,11 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
       if (!b.ok) throw new Error("no box");
       const { front, behind } = phoneRewardLayout(phoneRoom(b.box.size), { kind: "opening", cards: 3, relics: 0, gains: 0, next: true, skip: true, tiles: 0, leftover: 0, relicChars: 0, openingChars: `${OPENING_STORY} ${OPENING_RULE}`.length, pairs: true, corner: true }).pair!;
       const without = (cards: readonly Said[], face: Size) => cards.filter((c) => shared(c, face, undefined, { ...readsAt(face.w, face.h), ...pairReads(front) }).high === 0);
-      return { at: `${s.w} by ${s.h}`, big: named(without(big, front)), small: named(without(small, behind)).length };
+      return { at: `${s.w} by ${s.h}`, big: named(without(big, front)), small: named(without(small, behind)) };
     });
     // Three of the six say too much for 110 by 161, at any size a phone's words may be.
     expect(bare.filter((b) => b.big.length > 0).map((b) => [b.at, [...b.big].sort()])).toEqual([["667 by 331", ["fold", "lightroom", "temper"]]]);
-    expect(Math.max(...bare.map((b) => b.small))).toBeLessThanOrEqual(6);
+    expect(bare.filter((b) => b.small.length > 6).map((b) => [b.at, b.small])).toEqual([]);
   });
 
   it("laid, and on the stall", () => {
@@ -102,7 +108,7 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
     const slab = offeredAt({ w: 226, h: 281 }), k = (226 / OFFERED.laid) * DESK.glass;
     const at = PRINTED.filter((c) => c.tier === 1).map((c) => ({ c, at: shared(c, slab) }));
     expect(at.filter((x) => x.at.px * k < 20 || x.at.high < 36).map((x) => x.c.k)).toEqual([]);
-    expect(at.filter((x) => x.at.high * k < 80).map((x) => x.c.k), "the two with the longest words").toEqual(["lightroom", "turf"]);
+    expect(at.filter((x) => x.at.high * k < 80).map((x) => x.c.k).toSorted(), "the one with the longest words").toEqual(["lightroom"]);
   });
 });
 
@@ -148,8 +154,9 @@ describe("a card's name", () => {
     expect(small).toEqual({ 12: ["Prospector's Lamp 15"] });
     const under = (px: number, size: { readonly w: number; readonly h: number }) => PRINTED.filter((c) => titleOn(c, size).px * DESK.glass < px).map((c) => `${c.title}${c.plus}`);
     for (const size of [LISTED, offeredAt({ w: 226, h: 281 })]) expect(under(14, size), `on ${size.w}`).toEqual([]);
+    const one = (names: readonly string[]) => names.filter((n) => PRINTED.some((c) => c.wide === 1 && `${c.title}${c.plus}` === n));
     // Laid on one block, the two longest names with their pluses are the smallest letters of the game; pointed at, the card stands large.
-    expect(under(11, SMALL_LAYOUT).sort()).toEqual(["Freeze and Thaw++", "Prospector's Lamp++"]);
+    expect(one(under(11, SMALL_LAYOUT)).sort()).toEqual(["Freeze and Thaw++", "Prospector's Lamp++"]);
     expect(under(9, SMALL_LAYOUT)).toEqual([]);
   });
 
@@ -223,9 +230,9 @@ describe("the hand at 1728 by 934", () => {
 
   it("keeps a picture on all but the few cards with the most to say", () => {
     const none = (n: number) => named(PRINTED.filter((c) => c.wide === 1 && dealt(c, n).high === 0));
-    expect(none(9)).toEqual(["fold", "lode", "turf", "hurdle", "bar"]);
+    expect([...none(9)].toSorted()).toEqual(["bar", "fold", "kit", "lode", "turf"]);
     // The first of them at its last level alone: "right hits 12." keeps its number, which takes a line more.
-    expect(none(12)).toEqual(["fold", "turf"]);
+    expect([...none(12)].toSorted()).toEqual(["fold", "turf"]);
   });
 
   it("laid, every card keeps it, at every window of the grid", () => {

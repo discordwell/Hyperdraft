@@ -80,8 +80,12 @@ export type KeptStory = {
   readonly end: { readonly hp: number; readonly most: number; readonly gold: number; readonly deck: readonly { readonly card: CardKey; readonly n: number }[]; readonly relics: readonly string[] } | null;
   /** The story goes to the run's end; false where this build could step only the first part of it. */
   readonly whole: boolean;
+  /** No step of it could be told, for it was begun on another build than it ended on: it has what the run's last page showed and what its last line says. */
+  readonly summed?: true;
   /** The answer to "Why did I lose?", in its lines, once it was asked. */
   readonly why?: readonly string[];
+  /** The run as the game itself wrote it down, for the game's own page (game.ts `KeptOwn`): the rest of the story is empty then. */
+  readonly own?: unknown;
 };
 
 /** Whether a step gave or took anything. */

@@ -38,7 +38,7 @@ export function KeepRun() {
     const kept = shelf.keep(lines);
     if (kept !== "kept") return setNo({ of: run.runId, why: kept });
     sound("leaf");
-    void tellKept(keeps, run.runId, run.endedAt);
+    void tellKept(keeps, run.runId, run.endedAt, store.getSnapshot().obs);
   };
   const why = no?.of === run.runId ? no.why : null;
   return (

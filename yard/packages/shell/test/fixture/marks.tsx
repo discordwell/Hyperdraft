@@ -1,7 +1,6 @@
-// Every mark on a game's pages that a click takes to its wiki, read from pages drawn in Node: each frame the game
-// scripts for the graphics loop (game.ts `FrameSource`), its drawers, and a run played through its own engine, with what
-// stands over each page. Loaded beside the game's client (node/load.ts `loadClientWith`) by test/marks.test.ts, so both
-// draw with one React.
+// A game's pages drawn in Node: each frame the game scripts for the graphics loop (game.ts `FrameSource`), its drawers, and a
+// run played through its own engine, with what stands over each page. Loaded beside the game's client (node/load.ts
+// `loadClientWith`) by fixture/hand-words.tsx, so both draw with one React.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -14,32 +13,10 @@ import type { DesignBox, GameClient, GameShape } from "../../src/game.ts";
 import { boxOf } from "../../src/layout/screens.ts";
 import { dealsDrawn } from "../../src/page.ts";
 import { CREDITS_DRAWER } from "../../src/ui/Credits.tsx";
-import { pageOfOpen } from "../../src/ui/Tip.tsx";
 import { setGameTerms, setThingPages } from "../../src/wiki/pages.ts";
 import { ManualClock, fakeReplayer } from "./replayer.ts";
 
 type Game = GameClient<GameShape>;
-
-/** A page of the wiki a mark leads to: what the mark says, where it first stood, and whether a run was played there or a frame scripted. */
-export type Mark = { readonly says: string; readonly page: string; readonly where: string; readonly played: boolean };
-
-const plain = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-
-/** An anchor as the tooltip layer reads one, from its opening tag. A card it holds is read from its own tag. */
-function anchorOf(tag: string): HTMLElement {
-  const attrs = new Map([...tag.matchAll(/ ([a-z-]+)="([^"]*)"/g)].map((m) => [m[1]!, plain(m[2]!)]));
-  return { getAttribute: (n: string) => attrs.get(n) ?? null, querySelectorAll: () => [] } as unknown as HTMLElement;
-}
-
-/** What the marks in a page's markup lead to, as a click on each is read (ui/Tip.tsx `pageOfOpen`), a link's own page beside it. */
-export function marksIn(markup: string): { readonly says: string; readonly page: string }[] {
-  return [...markup.matchAll(/<[a-z][^>]* data-(?:tip|thing|term|term-of|wiki-link)="[^>]*>/g)].flatMap(([tag]) => {
-    const el = anchorOf(tag);
-    const title = el.getAttribute("data-tip") ?? el.getAttribute("data-card") ?? el.getAttribute("data-keyword") ?? "";
-    const page = el.getAttribute("data-wiki-link") ?? pageOfOpen({ el, words: { title, line: "" } });
-    return page === null ? [] : [{ says: title, page }];
-  });
-}
 
 /** The windows a page is drawn in: a desk's, and an iPhone's in Safari held sideways for a game with a phone's form. */
 export type Window = { readonly w: number; readonly h: number; readonly form: "desk" | "phone"; readonly by: "mouse" | "touch" };
@@ -115,23 +92,4 @@ export function drawPages(game: Game, steps: number, windows: (kind: string) => 
     store.press(legal[Math.floor((x / 4294967296) * legal.length)]!.key);
     store.settleNow();
   }
-}
-
-/**
- * The marks on a game's pages, the first place each page is named from: every page drawn on the desk (`drawPages`), and
- * the first of each kind on a phone too.
- */
-export function marksOf(game: Game, steps: number): { readonly marks: readonly Mark[]; readonly drawn: number } {
-  const marks = new Map<string, Mark>();
-  let drawn = 0;
-  const onPhone = new Set<string>();
-  const windows = (kind: string): readonly Window[] => (onPhone.has(kind) ? [DESK] : (onPhone.add(kind), [DESK, PHONE]));
-  drawPages(game, steps, windows, (markup, { form }, where, played) => {
-    drawn++;
-    for (const m of marksIn(markup)) {
-      const had = marks.get(m.page);
-      if (had === undefined || (played && !had.played)) marks.set(m.page, { ...m, where: `${where}, ${form}`, played });
-    }
-  });
-  return { marks: [...marks.values()], drawn };
 }

@@ -119,8 +119,10 @@ export type RuleKit = {
   readonly calmHardest: () => { readonly uid: number; readonly taken: number } | null;
   /** What this card pays for the panic its calms take off, paid as it is done. */
   readonly payByCalm: (ev: CalmPay, n: number) => void;
-  /** Every loose thing at its nerve runs in, Everybody Back In's echo with it, until no one else runs; `first`: a thing that runs in before them, whatever its Fright. */
-  readonly runIn: (first?: number) => void;
+  /** Every loose thing at its nerve runs in, Everybody Back In's echo with it, until no one else runs; `first`: who runs in before them, whatever its Fright and whatever would keep it waiting. */
+  readonly runIn: (...first: readonly number[]) => void;
+  /** Everything a door can shut in runs out of the cage and straight back in, each a run-in like any other. */
+  readonly runAgain: () => void;
   /** A door shuts now on `who` (the `mid` door of Slam the Door; `held` pays nothing here: the caller hurts him first). */
   readonly door: (who: readonly number[], how: { readonly held: boolean; readonly mid: boolean }) => TurnMark | null;
   /**
@@ -132,8 +134,14 @@ export type RuleKit = {
   readonly getOut: (uid: number, by: { readonly foe: number; readonly kind: OutKind; readonly n?: number }) => boolean;
   /** The last cell shut is a cell no more, and what was in it is on the board at half its nerve; the place it had, or null with none (cage/foes). */
   readonly openCell: () => number | null;
+  /** Everything shut in this fight but a boss is in the cage again, calm, and in no cell: who, by uid (Group Photo). */
+  readonly stepBack: () => readonly number[];
+  /** A loose thing leaves the fight, to wait for him in the next, `caged`: in the cage there (You Won a House!). */
+  readonly moveOut: (uid: number, caged: boolean) => void;
   /** A noise that is no card's lands on everything not shut in, as loud as it is given: nothing raises it, and it counts in no turn's Loud. */
-  readonly noise: (n: { readonly landed: number; readonly rough: number }) => void;
+  readonly noise: (n: { readonly landed: number; readonly rough: number; /** Who does not hear it, by uid: the one that makes it. */ readonly but?: number }) => readonly number[];
+  /** These things are out of the fight with no cell to be in, by uid: nothing is paid for them, and no cell counts them (cage/foes/king.ts). */
+  readonly fall: (uids: readonly number[]) => void;
   /**
    * The card's next hit begins: its thing is aimed at once more, with all a card aimed at it does (a hider found, SCP-173
    * looked at, SCP-096's count, Star Power, every family's `aim`), after the families' `again`.
@@ -257,7 +265,7 @@ export type Points = {
   readonly burst?: (p: PointCtx & { readonly th: ThingView }) => void;
   /** The cage has burst and everybody it let out (`out`) is out: Stampede. `push`: what the cage pushed as it burst. */
   readonly burstOver?: (p: PointCtx & { readonly push: number; readonly out: readonly number[] }) => void;
-  /** The health holding the door costs, `price` as the cage prices it for `short` bars: Brace Yourself, Clown Car's and Shoulder Pads' prices. Returns the price. */
+  /** The health holding the door costs, `price` as the cage prices it for `short` bars: Clown Car's and Shoulder Pads' prices. Returns the price. */
   readonly holdPrice?: (p: FoldCtx & { readonly short: number; readonly price: number }) => number;
   /** A held door cost `paid` health: Shoulder Pads' Block. */
   readonly held?: (p: PointCtx & { readonly paid: number }) => void;
@@ -300,8 +308,8 @@ export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[];
 
 // ---- a family -------------------------------------------------------------------------------------------------------
 
-/** A trophy a family builds: its words from data (core `Mechanic.relicText`; TT-0.3) and its worth to a run a fight, in health. */
-export type TrophyRule = { readonly text: (game: Game) => string; readonly worth: (game: Game) => number };
+/** A trophy a family builds: its words from data (core `Mechanic.relicText`; TT-0.3), with what it comes to in `run` where it says that, and its worth to a run a fight, in health. */
+export type TrophyRule = { readonly text: (game: Game, run?: RunState) => string; readonly worth: (game: Game) => number };
 
 export type Family = {
   readonly id: FamilyName;
@@ -341,9 +349,10 @@ export type Family = {
   // are the integrator's.
   /**
    * Why a card carrying its word cannot be played now, or null where it can (index.ts `canPlay`, as A Hundred Days is
-   * refused on an empty cage): Force It Shut on an empty cage, or at a price that would end the run (synthesis 9.12).
+   * refused on an empty cage): Force It Shut where its bars hold nobody.
+   * `more`: somebody is still to come into this fight.
    */
-  readonly refuse?: (ev: PoolCardEv, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number }) => string | null;
+  readonly refuse?: (ev: PoolCardEv, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number; readonly more: boolean }) => string | null;
   /**
    * What it has down on the fight's screen, each in a card's words (words.ts `cageView` `fight` and `turn`): its powers
    * for the rest of the fight, and this turn's effects. `say` words one of its words at a number as the card does, with

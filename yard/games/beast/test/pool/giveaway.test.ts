@@ -8,6 +8,7 @@ import { applyCardEv } from "../../mechanics/cage/rules.ts";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
 import { cardId, cardTextAt, legalAction, moduleRelicText, observe, relicId, step, toExhausted } from "../../../../packages/core/src/index.ts";
 import { countRefs, movesOf, withCount } from "../../../../packages/sim/src/index.ts";
+import { handChoice } from "../../../../packages/sim/src/turn-search.ts";
 import { GIVEAWAY_TROPHIES } from "../../mechanics/cage/ops/giveaway.ts";
 import { PREFIX } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
@@ -287,9 +288,9 @@ describe("P-giveaway in a fixture fight", () => {
     expect([usedPile(s), frightOf(s, eyes)]).toEqual([3, 5 * 2 + 3]);
   });
 
-  it("Donation Box pays 2 prize money as a won fight closes, and 2 more for each card used up", () => {
+  it("Donation Box pays 2 prize money as a won fight closes, and 1 more for each card in the deck that uses up cards, played or not", () => {
     const close = (trophies: readonly ("donation_box")[]): number => {
-      let s = dealt("moth", ["gift_card", "put_up_bars", ...surprises(8)], ["gift_card"], { trophies });
+      let s = dealt("moth", ["gift_card", ["squeeze_in", 1], "give_away", "put_up_bars", ...surprises(6)], ["gift_card"], { trophies });
       s = edit(s, (es, c) => {
         const moth = es.enc.enemies[0]!;
         moth.hp = 0;
@@ -301,7 +302,18 @@ describe("P-giveaway in a fixture fight", () => {
       expect(won(s)).toBe(true);
       return s.run.gold;
     };
-    expect(close(["donation_box"]) - close([])).toBe(PLAIN.donation_box.money + GIVEAWAY_TROPHIES.donation_box.money * 1);
+    expect(close(["donation_box"]) - close([])).toBe(PLAIN.donation_box.money + GIVEAWAY_TROPHIES.donation_box.money * 3);
+  });
+
+  it("Donation Box says what it pays in the run it is in, and a card lent for the fight is none of his", () => {
+    const box = game.content.relics[relicId(`${PREFIX}donation_box`)]!;
+    const s = fightOf("moth", ["gift_card", "give_away", "put_up_bars", ...surprises(4)], { trophies: ["donation_box"] });
+    const says = (run: GameState["run"]): string => moduleRelicText(game, box, run)!;
+    expect(says(s.run)).toBe("Each fight you win pays 2 prize money, and 1 more for each card in your deck that uses up cards. Now 4 a fight.");
+    const [lent] = Object.values(s.run.deck);
+    const more = structuredClone(s.run);
+    more.deck[999 as CardUid] = { ...lent!, uid: 999 as CardUid, card: cardId(`${PREFIX}gift_card`), lifetime: "encounter" };
+    expect(says(more)).toBe(says(s.run));
   });
 
   // A3 r1's integrator (P-giveaway's report 4.3): the cells' line said the square of their heads while its number held
@@ -400,7 +412,7 @@ describe("P-giveaway: words and worth", () => {
     const want: Readonly<Record<string, string>> = {
       gift_bag: `Each fight starts with ${PLAIN.gift_bag.block} Block. Each time a card is used up, gain ${t.gift_bag.block} more.`,
       gaffer: "Cards that put up bars put up 1 more. Each card used up puts up 1 more than the last.",
-      donation_box: `Each fight you win pays ${PLAIN.donation_box.money} prize money, and ${t.donation_box.money} more for each card used up.`,
+      donation_box: `Each fight you win pays ${PLAIN.donation_box.money} prize money, and ${t.donation_box.money} more for each card in your deck that uses up cards.`,
       prize_wheel: "The first thing to run in each fight draws you a card, and so does each card used up.",
       clearance: `Each card used up frightens every loose thing ${t.clearance.fright}. Price: each costs ${t.clearance.price} health.`,
       must_go: "Each fight you win pays 3 prize money more. Each card used up counts as 2.",
@@ -428,5 +440,61 @@ describe("P-giveaway: words and worth", () => {
     const c = cageIn(s) as CageState;
     expect(c.fam?.giveaway?.giveaway).toBe(3);
     expect(cage.value!(read(s), read(s).enc.mech![CAGE]!, 1)).toBeGreaterThan(before);
+  });
+});
+
+// 2026-12-24: it used up any two cards of the hand for 8 Block.
+describe("Clear the Shelves: he picks a card of his hand, and every card of that name is used up", () => {
+  const DECK: readonly Entry[] = ["clear_shelves", "duck", ["duck", 1], "surprise", "duck", "duck", "surprise", "clear_shelves"];
+  /** Its first five in his hand, one Duck in the discard pile and the rest to draw. */
+  const dealt = (tier: 0 | 1 = 0): GameState =>
+    edit(fightOf("eyes", tier === 0 ? DECK : [["clear_shelves", 1], ...DECK.slice(1)]), (es) => {
+      const p = es.enc.piles;
+      for (const h of p.hand.splice(0)) p.unseen.push(h.uid);
+      p.unseen.push(...p.window.splice(0), ...p.discard.splice(0));
+      p.unseen.sort((a, b) => a - b);
+      for (const uid of p.unseen.slice(0, 4)) toHand(es, uid);
+      p.discard.push(p.unseen.splice(p.unseen.indexOf(5 as CardUid), 1)[0]!);
+    });
+  const cast = (s: GameState): GameState => play(s, inHand(s, "clear_shelves")[0]!).state;
+  const names = (s: GameState): string[] => read(s).enc.piles.exhausted.map((uid) => s.run.deck[uid]!.card.slice(PREFIX.length)).sort();
+  const block = (s: GameState): number => read(s).enc.player.block;
+
+  it("in his hand, his draw pile and his discard pile, better ones too, and gives its Block for each", () => {
+    for (const tier of [0, 1] as const) {
+      const asked = cast(dealt(tier));
+      const done = act(asked, `chooseCard:${inHand(asked, "duck")[0]!}`).state;
+      expect([names(done), block(done)]).toEqual([["duck", "duck", "duck", "duck"], 4 * [4, 6][tier]!]);
+      expect([...read(done).enc.piles.hand.map((h) => h.uid), ...read(done).enc.piles.unseen, ...read(done).enc.piles.discard]).toHaveLength(4);
+    }
+  });
+
+  it("picking another of its own name uses up the one just played too", () => {
+    const both = edit(dealt(), (es) => toHand(es, 8 as CardUid));
+    const asked = play(both, 1 as CardUid).state;
+    const done = act(asked, "chooseCard:8").state;
+    expect([names(done), block(done)]).toEqual([["clear_shelves", "clear_shelves"], 8]);
+  });
+
+  it("he has to pick one, the choice says so, and an empty hand asks nothing", () => {
+    const asked = cast(dealt());
+    const obs = observe(fixture, asked);
+    expect(obs.legal.map((l) => l.action.t)).toEqual(["chooseCard", "chooseCard", "chooseCard"]);
+    expect(obs.screen).toMatchObject({ pending: { choice: "exhaustFromHand", remaining: 1, must: true, own: { ev: "clearName", pick: "use up every" } } });
+    const alone = edit(dealt(), (es) => void es.enc.piles.discard.push(...es.enc.piles.hand.splice(0).map((h) => h.uid)));
+    const done = play(edit(alone, (es) => toHand(es, 1 as CardUid)), 1 as CardUid).state;
+    expect([read(done).enc.pending, block(done), names(done)]).toEqual([null, 0, []]);
+  });
+
+  it("a save in the middle of the choice plays on alike, and each trophy that hears a card used up hears them all", () => {
+    const asked = cast(dealt());
+    const key = `chooseCard:${inHand(asked, "duck")[0]!}`;
+    expect(act(JSON.parse(JSON.stringify(asked)) as GameState, key).state).toEqual(act(asked, key).state);
+  });
+
+  it("the test players answer it with a card of the hand", () => {
+    const asked = cast(dealt());
+    const a = handChoice(read(asked));
+    expect(a.t === "chooseCard" && read(asked).enc.piles.hand.some((h) => h.uid === a.card)).toBe(true);
   });
 });

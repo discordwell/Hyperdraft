@@ -40,7 +40,10 @@ function after(still: number): DelveState {
   if (inner.screen.screen !== "encounter") throw new Error("no fight");
   const noise = inner.screen.enc.mech![NOISE] as unknown as NoiseFight;
   noise.still = still;
-  noise.came = [{ uid: inner.screen.enc.enemies.at(-1)!.uid as unknown as number, level: 1 }];
+  // As the noise brings one in: named in `came`, and with an arrival's origin (core `arrivalOrigin`), by which the rule tells him from the fight's own.
+  const woken = inner.screen.enc.enemies.at(-1)!;
+  Object.assign(woken, { origin: `t1p/${woken.enemy}#0` });
+  noise.came = [{ uid: woken.uid as unknown as number, level: 1 }];
   return { inner, row: [] };
 }
 

@@ -176,6 +176,14 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(play("none.jsonl", ...random, "--turned", "rather skipCard").said).toContain("--turned takes never");
   }, 60_000);
 
+  // Promise, 2026-12-24: the same start gives the same run. What it overlooks in a turn: overlooks.test.ts.
+  it("plays a run that overlooks things the same twice, and another than the player that overlooks none", () => {
+    const who = ["--player", "--bot greedy", "--habits", "full", "--runs", "3"];
+    const played = [[], ["--overlooks", "2"], ["--overlooks", "2"]].map((more, i) => (play(`overlooks-${i}.jsonl`, ...who, ...more), same(rowsOf(`overlooks-${i}.jsonl`))));
+    expect(played[2]).toEqual(played[1]);
+    expect(played[1]!.map((r) => r.fights)).not.toEqual(played[0]!.map((r) => r.fights));
+  }, 60_000);
+
   it("goes through runs again by their own actions, whoever is named as the player", () => {
     const again = play("again.jsonl", "--player", "--bot greedy", "--acts", "--again", join(dir, "acts.jsonl"));
     expect(again.code).toBe(0);

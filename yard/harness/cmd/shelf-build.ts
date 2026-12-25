@@ -89,26 +89,17 @@ export function shelfEntry(m: Manifest, built: { readonly game: string; readonly
   };
 }
 
-/** What the first game's own client's layout module says of its windows (packages/client/src/shared/layout/screens.ts). */
-export type ClientScreens = { readonly NARROW?: { readonly w: number; readonly h: number }; readonly MIN_SCALE?: number; readonly CLIENT_FORMS?: readonly string[] };
-
 /**
- * The smallest window the first game's own client draws in: the smallest its forms draw in where it names its forms
- * (`CLIENT_FORMS`, the shell's forms: `smallestFor`), else its narrow design size times the smallest scale it draws at;
- * null where it says neither. Regression (shell-mend, 2026-12-20; Her Mark's third touch player): the entry said
- * 615x461, the desk's smallest window, for a client that plays on a phone.
+ * The smallest window the first game's own client draws in: the smallest of the forms its layout module `file` names
+ * (packages/client/src/shared/layout/screens.ts `CLIENT_FORMS`); null with none. 2026-12-20: the entry said 615x461, the
+ * desk's smallest window, for a client that plays on a phone.
  */
-export function clientScreen(s: ClientScreens): ShelfEntry["screen"] {
-  const forms = (s.CLIENT_FORMS ?? []).filter((f): f is Form => Object.hasOwn(FORMS, f));
-  if (forms.length > 0) return ((z) => ({ width: z.w, height: z.h }))(smallestFor(forms));
-  if (s.NARROW === undefined || s.MIN_SCALE === undefined) return null;
-  return { width: Math.ceil(s.NARROW.w * s.MIN_SCALE), height: Math.ceil(s.NARROW.h * s.MIN_SCALE) };
-}
-
-/** The first game's own client's smallest window (`clientScreen`) from its layout module `file`; null with none. */
 async function screenOf(file: string): Promise<ShelfEntry["screen"]> {
   if (!existsSync(file)) return null;
-  return clientScreen((await import(file)) as ClientScreens);
+  const said = ((await import(file)) as { readonly CLIENT_FORMS?: readonly string[] }).CLIENT_FORMS ?? [], forms = said.filter((f): f is Form => Object.hasOwn(FORMS, f));
+  if (forms.length === 0) return null;
+  const { w, h } = smallestFor(forms);
+  return { width: w, height: h };
 }
 
 /**

@@ -19,13 +19,6 @@ const PROTECTS: ReadonlySet<string> = new Set([...STARTS, ...PICKS].map(kindId))
 /** More blocks than any course has. */
 const BLOCKS = 12;
 
-/**
- * What a deck full of walls and Guard still stands out, waiting for a word on what is to end it. The Miners on Regular:
- * one King's Miner at a time, and his pick is never more than 30 a turn (content/act3/foes.ts `MINERS_PICK`), which nine
- * more such cards hold. Whoever gives it its end takes it off this list, and this test holds it from then on.
- */
-const STANDS_STILL: readonly string[] = ["delve_fight_15, regular"];
-
 const fights = Object.values(game.content.cases);
 
 /** The turn's payload: nothing laid, or each card of the hand that protects her on the first block that takes it. */
@@ -68,6 +61,6 @@ describe("no fight can be stood out for ever", () => {
   });
 
   it("by one who lays only walls and Guard: nine more she has picked", () => {
-    expect(stoodOut(PICKS, true)).toEqual(STANDS_STILL);
+    expect(stoodOut(PICKS, true)).toEqual([]);
   });
 });

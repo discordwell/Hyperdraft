@@ -6,6 +6,8 @@ import { Piece, blue, chalk, coat, cream, emerald, gloss, grape, ink, lilac, nav
 import { buildProp, type PropName } from "./props.ts";
 import { idleMoment, pictureQueue, type Pictures } from "./queue.ts";
 import { CAGE_THINGS } from "./chain_things.ts";
+import { hasBody } from "./body/man.ts";
+import { hisFace } from "./paws.ts";
 import { SECTION_THINGS, buildSectionThing } from "./wiki-things.ts";
 
 // Each trophy as the object it is named for, built from the shapes the cast and his props are (kit.ts), and its picture
@@ -354,7 +356,7 @@ export const ROOM_THINGS = {
     p.box(wood, 0, 43, 0, 120, 7, 58); p.box(card, 0, 46.4, 0, 112, 1.6, 50); p.box(wood, 26, 31, 3, 46, 17, 48); p.box(card, 26, 31, 27, 40, 12, 3); p.ball(gold, 26, 31, 30, 3);
     for (const [k, face] of [pool, lemon, lilac].entries()) {
       const x = -35 + k * 28, lean = (1 - k) * .07;
-      p.box(white, x, 66, -4 + k * 2, 25, 37, 3, lean); p.box(face, x + lean * -7, 72.6, -2 + k * 2, 20, 16, 1.6, lean); p.ball(grape, x + lean * -7, 71, -1 + k * 2, 6, 5.4, 1.6);
+      p.box(white, x, 66, -4 + k * 2, 25, 37, 3, lean); p.box(face, x + lean * -7, 72.6, -2 + k * 2, 20, 16, 1.6, lean); if (hasBody()) hisFace(p, x + lean * -7, 71, k * 2, 5.2); else p.ball(grape, x + lean * -7, 71, -1 + k * 2, 6, 5.4, 1.6);
       for (const [up, wide] of [[59, 17], [55, 13]] as const) p.box(slate, x + lean * 9, up, -2 + k * 2, wide, 1.8, 1.4, lean);
       p.ball(chalk, x + 10, 84, 1 + k * 2, 7.4, 7.4, 2.6); for (const [w, h] of [[8.4, 2.4], [2.4, 8.4]] as const) p.box(white, x + 10, 84, 3.4 + k * 2, w, h, 1.4);
     }

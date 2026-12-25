@@ -9,7 +9,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { LitThing, Part, Stands } from "../lit-thing.ts";
 import { ROOM } from "../room.ts";
 import { cls, useShut } from "./bits.tsx";
-import { cap } from "./made.ts";
+import { cap, nameAt, tierOf } from "./made.ts";
 import type { LitPage } from "./state.ts";
 import { useFrame } from "./state.ts";
 
@@ -171,7 +171,7 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
       {order.map((i) => {
         const t = lit.things[i]!, b = at[i]!, x = w.at.get(t.to);
         // What is still ahead is called what the page itself calls it.
-        const own = draw.own?.includes(t.to) === true && t.title !== "", name = x === undefined ? "" : own ? t.title : shut(x) === null ? cap(x.it.name) : t.title;
+        const own = draw.own?.includes(t.to) === true && t.title !== "", name = x === undefined ? "" : own ? t.title : shut(x) === null ? cap(nameAt(x, tierOf(t))) : t.title;
         const as = own ? `${t.to} ${t.title}` : namedAs(t, i), tag = tagOf(t, name, seen.has(as), draw.bare);
         if (t.way === undefined) seen.add(as);
         return (
