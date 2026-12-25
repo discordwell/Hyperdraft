@@ -16,7 +16,7 @@
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, capitalize, gameForRun } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, andList, capitalize, gameForRun } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
@@ -42,6 +42,7 @@ import { wayOf } from "../content/keys.ts";
 import type { LeftAt } from "../mechanics/line/spots.ts";
 import { leftAt, readsKinds, rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
 import { shareOf } from "../mechanics/line/effects.ts";
+import { numberWord } from "../mechanics/line/say.ts";
 import type { ActMark, ActMarks, CaseLine, SpotPay } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { COSTS, MAP, POCKET } from "./skin/palette.ts";
@@ -50,6 +51,7 @@ import { Deed, Plaster, unit as unitStyle } from "./cost.tsx";
 import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, baseEnds, baseSize, handOf, sheetOf } from "./paper-map.tsx";
 import { cutOut } from "./art.tsx";
 import { HER, StopFigure, bossFoe, caseAt, endsOnTheCook, leadOf, nameOfFoe, standsAt } from "./stop-figure.tsx";
+import { partyOf } from "./foe-signs.ts";
 import { NoWayBack, ROPED, Sweeps, behindWords, sweptOf } from "./roped.tsx";
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
@@ -192,6 +194,17 @@ const KIND_SAID: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind"
 const KIND_GIVES: Readonly<Record<Kind, string>> = { spin: "damage", grind: "Block", hands: "Grip", flip: "keeping the bar" };
 
 /**
+ * Everybody in a room, by their names: "A Provost's Man and a Sister of the Stair". Regression (somebody new to it,
+ * 2026-12-25): where the one who stands on the map for a fight was of another party than the fight's, its words told of that
+ * party alone: over a Provost's Man, "The Sisters of the Stair".
+ */
+function inRoom(names: readonly string[]): string {
+  return capitalize(andList([...new Set(names)].map((name) => {
+    const n = names.filter((x) => x === name).length;
+    return /^the /i.test(name) ? name : n > 1 ? `${numberWord(n)} ${name}s` : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
+  })));
+}
+/**
  * Who a fight is against, as somebody can know them who has read the story's first pages: a party by its name, the giants
  * with whose they are where they are the Cook's, the Levy by the men one sees, Lord Alabaster's as Attendants alone where
  * the place's own words name him (`told`); and one of the undercity's by his own name, who tells more of himself than the
@@ -201,6 +214,8 @@ const KIND_GIVES: Readonly<Record<Kind, string>> = { spin: "damage", grind: "Blo
 function whoFights(p: PartyId, s: Pick<Stop, "name" | "case">, cooks: boolean, told: string): string {
   const kase = p === "undercity" ? caseAt(s) : undefined, first = kase === undefined ? null : leadOf(kase.enemies);
   if (first !== null) return game.content.enemies[first as keyof typeof game.content.enemies]!.name;
+  const room = caseAt(s)?.enemies ?? [], lead = leadOf(room), from = lead === null ? null : partyOf(lead);
+  if (from !== null && from !== p) return inRoom(room.map((e) => nameOfFoe(String(e.enemy))));
   if (p === "keepers" && told.includes(parties[p].name.replace(/ \S+$/, ""))) return parties[p].name.replace(/^.* /, "");
   return capitalize(p === "conscripts" ? `${parties[p].name}'s troopers` : p === "brutes" && cooks ? parties[p].name.replace(/^the /, "the Cook's ") : parties[p].name);
 }
