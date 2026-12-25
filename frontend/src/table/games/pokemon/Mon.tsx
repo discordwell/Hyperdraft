@@ -70,6 +70,7 @@ function Hp({ id, card, left }: { id: string; card: Card; left: number }) {
   return (
     <div className="pk-hp" data-health={health(now, hp)} data-change={!will ? undefined : will.sure > now ? 'good' : 'bad'} data-came={came ? '' : undefined} aria-label={`${now} of ${hp} HP${then ? `, would be ${says}` : ''}`}>
       <b ref={bind(`hp:${id}`)}>{now}</b>
+      {now < hp && !will && <small aria-hidden>/{hp}</small>}
       {will && <em data-went={then ? undefined : ''} data-last={will.sure === 0 ? '' : undefined}>{says}</em>}
       <span className="pk-hp-bar">
         <i data-cut="" style={{ width: `${share(now, hp)}%` }} />
@@ -457,6 +458,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
         {(card.under ?? []).map((_, i) => <span key={i} className="pk-under" style={{ '--under': (card.under?.length ?? 0) - i } as CSSProperties} />)}
         <Scan card={card} width={active ? FRONT : 150} />
         {instead && <Scan card={instead} width={active ? FRONT : 150} className="pk-becomes" />}
+        {active && <b className="pk-title" style={{ '--n': (instead ?? card).name.length } as CSSProperties} aria-hidden>{(instead ?? card).name}</b>}
         {tool && <span className="pk-tool" data-ghost={card.tool ? undefined : ''} {...(active && card.tool ? told(tool.name, tool.text) : undefined)}><Painting art={tool.art} width={150} /></span>}
         {active ? <Strikes id={id} card={card} whose={evolves && !evolves.open ? 'foe' : whose} /> : <AbilityTag id={id} card={card} active={false} />}
         {active && evolves && !evolves.open && <div hidden><Strikes id={id} card={evolves.is} whose={whose} /></div>} {/* what it can do from now on has its place already: the frame asks for what lies nowhere */}
