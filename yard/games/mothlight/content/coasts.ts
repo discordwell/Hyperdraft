@@ -46,6 +46,25 @@ const BARE: Readonly<Partial<Record<EnemyId, Bare>>> = {
   [cast[3].urchin]: { hold: "cards", n: 3 }, [cast[3].lamprey]: { hold: "cards", n: 3 }, [cast[3].pearl]: { hold: "block", n: 20 },
 };
 
+/**
+ * Who comes after on Hard, where nobody does on Regular or somebody else: the rooms of two or three whom a good hand felled in
+ * two turns, and those that asked nothing of a good player (5 health or less in 89 of 200 fights of Act 2, the players' lead,
+ * 2026-12-24). Each asks for what the first of them did not: many small foes and then one that counts cards, a hide after those who
+ * fall to light hits.
+ */
+const HARD_THEN: Readonly<Partial<Record<ActNo, Readonly<Record<string, readonly EnemyId[]>>>>> = {
+  2: {
+    mast: [cast[2].leech, cast[2].chorister], shoal: [cast[2].beadle, cast[2].chorister],
+    pier: [cast[2].acolyte], pool: [cast[2].beadle], font: [cast[2].gargoyle], nave: [cast[2].chorister, cast[2].chorister], crypt: [cast[2].barnacle],
+    aisle: [cast[2].gull], jetty: [cast[2].chorister, cast[2].chorister], reef: [cast[2].chorister, cast[2].chorister], racks: [cast[2].leech], vestry: [cast[2].beadle],
+    rafters: [cast[2].barnacle], pulpit: [cast[2].gargoyle], gate: [cast[2].acolyte], stoup: [cast[2].effigy], evensong: [cast[2].gargoyle], bones: [cast[2].gull],
+  },
+  3: {
+    shore: [cast[3].gloam, cast[3].droplet], drop: [cast[3].gloam, cast[3].droplet], vent: [cast[3].pearl, cast[3].droplet],
+    pier: [cast[3].urchin], pool: [cast[3].urchin], lights: [cast[3].pearl], trench: [cast[3].moon], kelp: [cast[3].pearl], fall: [cast[3].urchin], bank: [cast[3].lamprey],
+  },
+};
+
 /** A coast and its fights: the road (content/road.ts) deals them by act and tier, the heavier half of the plain ones later. */
 function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
   const cases = new Map<Fight, CaseId>();
@@ -54,13 +73,14 @@ function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
     cases.set(f, id);
     const written = 10_000 + 100 * f.more, waits = f.foes.reduce((sum, at) => sum + enemies.find((e) => e.id === (typeof at === "string" ? at : at[0]))!.hardBaseHp!, 0);
     const late = f.tier === "normal" ? Math.max(written, Math.round(Math.min(MOST, (LATE[act] ?? 0) / waits) * 100) * 100) : written;
+    const comes = (then: readonly EnemyId[]) => ({ then: [then], ...(BARE[then[0]!] === undefined ? {} : { bare: BARE[then[0]!]! }) }), onHard = HARD_THEN[act]?.[f.key];
     const dark = DARK[act]?.[f.tier === "normal" && f.foes.length === 1 && f.then.length < 2 ? "alone" : f.tier as "normal" | "elite" | "boss"] ?? 0;
     fights.push({
       id, name: f.title, act, tier: f.tier, street: false,
       place: { plate: `bg/district/moth_${act}_coast`, mirror: false, ways: [] }, opening: null, people: [],
       enemies: f.foes.map((at) => (typeof at === "string" ? { enemy: at, cast: null, ownStep: null } : { enemy: at[0], cast: null, ownStep: null, skip: at[1] })), waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null,
       onClose: [], followUps: [],
-      ...(dark === 0 && f.then.length === 0 ? {} : { mech: { foes: { dark, ...(f.then.length === 0 ? {} : { then: [f.then] }), ...(BARE[f.then[0]!] === undefined ? {} : { bare: BARE[f.then[0]!] }) } satisfies Room } }),
+      ...(dark === 0 && f.then.length === 0 && onHard === undefined ? {} : { mech: { foes: { dark, ...(f.then.length === 0 ? {} : comes(f.then)), ...(onHard === undefined ? {} : { onHard: comes(onHard) }) } satisfies Room } }),
       ...(late === 10_000 ? {} : { grows: { days: late === written ? [1, 1] : GROWS, healthBps: [written, late], everybody: true } }),
     });
   }
@@ -151,10 +171,10 @@ export const acts = [
     plain("pool", "Moon Pools", [c.moon, [c.moon, 1]], -32),
     // Two ordinary rooms that cost what a hard fight costs, 28 and 22 health, and each ended 2 of the few runs that met it (players' lead, 2026-12-23): Two Lights was at -20, Glass Shallows at -8.
     // At -30 Two Lights cost as much: both struck on turn 1 in 80 of 80 fights, and every fight lost was lost there (players' lead, 2026-12-23). So the Angler hangs still in that turn.
-    plain("lights", "Two Lights", [[c.angler, 2], c.gloam], -20),
+    plain("lights", "Two Lights", [[c.angler, 2], [c.gloam, 2]], -20),
     plain("trench", "The Trench", [[c.urchin, 1], c.lamprey], -22),
     plain("wreck", "The Wreck", [c.weight, c.urchin], -10),
-    plain("kelp", "Black Kelp", [[c.lamprey, 2], c.gloam], -12),
+    plain("kelp", "Black Kelp", [[c.lamprey, 2], [c.gloam, 2]], -12),
     plain("jetty", "Cold Mooring", [[c.heron, 1], [c.pearl, 1]], -22),
     // It ended 9 of the strongest player's 18 (2026-12-24), one from 46 health on turn 2, when the Drop and the Stab came down together. So the Heron begins with Bank.
     plain("reef", "Anchor Ground", [c.weight, [c.heron, 2]], -30),

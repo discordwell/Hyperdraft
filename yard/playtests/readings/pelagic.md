@@ -1,10 +1,10 @@
-# Pelagic: gentler hard fights in Act 1 on Regular (live since 20:48, 76e2e7520), read by 20:51 UTC on 24 December 2026
+# Pelagic: Hard on the live fights (b946005ba), read by 02:33 UTC on 25 December 2026
 
-- **Regular can be won by somebody new now, seldom.** A beginner won 2 of 20 where it won none. Six runs end in Act 1, it was 11.
-- **The hard fights of Act 1 no longer end a new player on Regular.** They take 18 health where they took 33, and ended one of 30. Blue Shark ended five runs before and one now.
-- **What ends a beginner on Regular now is Gloves, and then Act 2.** Gloves ended three of the eight that met him. An ordinary fight of Act 2 takes 18 health, three times what one in Act 1 takes.
-- **A strong human should win a little under half the runs on Hard.** Our strongest test player won 9 of 20 and the one that chooses as people do 7.
-- **On Hard somebody new does not win, and mostly ends in Act 1.** None of a beginner's 40 runs was won and 33 ended there. Mind the Tail, Carmine's Biggest and Blue Shark each take more than half its health.
-- **Stargazer is the best of the new cards.** No Vacancy, Paid in Fish, Cuttlefish and Manta mostly lie in the hand.
-- **What to change first:** the ordinary fights of Act 2 on Regular, for somebody new.
-- How: twenty whole runs on Regular by the beginner on this build, the same starts as before. The runs on Hard are of aa7fa108f and 2f8cee671; the foes on Hard are the same since. The players see only what a player sees.
+- **A strong human should win about a third of the runs on Hard.** Our strongest test player won 14 of 40. The one that chooses as people do won 5 of 40.
+- **A first run ends in Act 2 now.** A beginner lost 6 of 40 runs in Act 1, 31 in Act 2 and 2 in Act 3, and won one. The beginner of our earlier pages left mana sources in hand, so those pages made Act 1 look darker than it was.
+- **Act 1 is kind enough.** No plain or hard hunt there ended one of the beginner's runs. Its last fights did, six times, Man o' War three of them.
+- **Carmine is the wall for somebody good.** He ended 9 of the strongest's 23 meetings with him.
+- **The hunts that used to ask nothing ask now.** Something in the Mud, Frozen Squid, Don't Wake It and Shell and Legs take the strongest 15 to 20 health.
+- **What to change first:** nothing. If one more hunt should ask something, They Can Smell It is the place: in 16 of 22 meetings the strongest paid 5 health or less.
+- How: whole runs on Hard, forty by each of the three players on the same starts. The players see only what a player sees.
+- The build 318bcad93, hosted after it, has the same rules, so this page stands for it: only what is seen or heard changed.

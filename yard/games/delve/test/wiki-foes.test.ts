@@ -126,9 +126,9 @@ describe("The King's page", () => {
   it("says of his house what its steps strike for the first time, how they grow, and when it kicks", () => {
     const [house] = turnsOf(act3FoeId("kinghouse")), [regular, hard] = HOUSE.step;
     expect(house!.lines).toEqual([
-      "Turn 1, Come Nearer: it comes up to your blocks and strikes nobody.",
+      "Turn 1, Come Nearer: it comes up to your blocks and strikes nobody. On Hard its left foot comes down on your first block then, for 30.",
       `From turn 2 on, Step: ${regular} damage twice, once with each foot, or ${hard} on Hard. From then on its steps get twice as hard every turn, also while it lies.`,
-      `Kick: one foot strikes as hard as a step of that turn. Then it gets up and heals ${HOUSE.patch[0]}, or ${HOUSE.patch[1]} on Hard. It does this only in the turn after a wall has held its foot.`,
+      `Kick: ${regular} damage and heals ${HOUSE.patch[0]}, or ${hard} and ${HOUSE.patch[1]} on Hard. Its damage grows with the steps, so a kick is as hard as a step of that turn. It kicks only in the turn after a wall has held its foot, once and with one foot, and then gets up.`,
     ]);
   });
   it("is told so of nobody else", () => {

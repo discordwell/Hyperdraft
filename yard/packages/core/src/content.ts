@@ -581,6 +581,8 @@ export type CaseStepDef = StepDef & {
   readonly faces?: Facing;
   /** What he works there, which `faces` faces (lint 20's facing clause); every step on a person and every force step says it. */
   readonly subject?: StepSubject;
+  /** The step is a way out of the room, and where in the picture its sill is: he goes to it as its symbols come home, and through it as the case closes. No rule reads it. */
+  readonly out?: Mark;
   /**
    * Lint 21 (the maintainer's ruling 12, 2026-12-04: "A step that names a person fills only while that person is there,
    * or has a second way"): the enemy the step is worked with, such as Big Sal for "Talk terms". No rule reads it; the
@@ -732,6 +734,12 @@ export type WaveDef = {
   readonly hardFromTheStart?: true;
   /** On Hard it has this turn in place of `turn`; like any wave's there it is then a turn earlier (run/difficulty.ts `onDifficulty`). */
   readonly hardTurn?: number;
+  /**
+   * On Hard, coming in on its turn, they sit that turn out as one just in does (rule 54), their next move over their heads.
+   * With `hardTurn` a turn sooner they are seen a whole turn before they do anything, and their moves keep their turns
+   * (delve, 2026-12-24). Whoever the cleared room brings in has sat out the turn it was cleared in, and sits out no other.
+   */
+  readonly hardLate?: true;
 };
 
 /**
@@ -1450,7 +1458,7 @@ export type StopKindDef = {
   readonly word: string;
   /** How often it is drawn where the spacing lets it stand, against the other kinds' weights. */
   readonly weight: number;
-  /** Hidden on purpose: the map shows `UNKNOWN_STOP` there until the stop is reached, and the map's check counts it. */
+  /** Hidden on purpose: the map shows `UNKNOWN_STOP` there until the stop is reached (or its case is dealt from beside it, `dealt`), and the map's check counts it. */
   readonly hidden?: true;
   /** The map names the case behind the stop (what is behind the door) beside its kind. */
   readonly named?: true;
@@ -1458,8 +1466,10 @@ export type StopKindDef = {
    * When a fight's case is dealt. Absent: as the map is made, so a stop walked past says what was behind it (its
    * `passed` flag). `entered`: as the player enters the stop, so a follow-up (`MapRules.follows`) can stand only after
    * its first piece; the map shows the kind and what its tier pays, and a stop of it walked past holds nothing.
+   * `beside`: the same deal, made as the player comes to a stop it can be gone to from (or as the act opens on one), so
+   * the map shows from there on what the stop is, `hidden` or not. Walked past, it still holds nothing: its case is not met.
    */
-  readonly dealt?: "entered";
+  readonly dealt?: "entered" | "beside";
   /**
    * The acts whose maps hold the kind (last-train A1: The Offer is an Act 2 stop, story 6.2). Absent: every act. A kind's
    * `counts` and the spacing's rows hold only on the maps of the acts it stands in.

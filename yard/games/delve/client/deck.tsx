@@ -20,6 +20,8 @@ import type { Shape } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import { faceOf } from "./table.tsx";
 import { CARD } from "./views.tsx";
+import { largeOf } from "./wide.ts";
+import { widthOf } from "./plays.ts";
 
 /** A kind of card in a drawer. A press on it opens its page, where its next levels stand; its next level is its peek too. */
 function Kind(props: { readonly each: Each; readonly o: Observation }) {
@@ -39,7 +41,7 @@ export const PANE_PAD = 14;
 export const PANE: CSSProperties = { position: "absolute", zIndex: 5, pointerEvents: "none", ...BOARD, padding: PANE_PAD, gap: 10, alignItems: "center" };
 /** The card pointed at in a list, large, in the place the list has for it; `uid`: what it is drawn by, where it is none of the deck's; `line`: what its page says of it. */
 export function CardPane(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly line?: string; readonly style: CSSProperties }) {
-  const { card: c, uid } = props, box = useDesignBox(), size = paneFace(overBelt(box?.size ?? { w: 1024, h: 768 }, "desk"));
+  const { card: c, uid } = props, box = useDesignBox(), room = overBelt(box?.size ?? { w: 1024, h: 768 }, "desk"), size = largeOf(paneFace(room), widthOf(c.card), room.w * 0.3);
   return (
     <div data-card-pane={uid} aria-hidden="true" className="col" style={{ ...PANE, ...props.style }}>
       <PaneFace faced={faceOf(c, uid, props.o)} tier={c.tier} size={size} />

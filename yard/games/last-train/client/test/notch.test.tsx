@@ -33,6 +33,7 @@ import { fellsLine, givesLine } from "../words.tsx";
 
 const desk = boxFor({ w: 1728, h: 934 }, "desk", true);
 const box = desk.ok ? desk.box : null!;
+const phones = [{ w: 844, h: 390 }, { w: 712, h: 300 }].map((size) => { const at = boxFor(size, "phone", true); return at.ok ? at.box : null!; });
 
 const start = (key: FightKey, deck: readonly CardKey[], flatcars = 5, relics: readonly FittingKey[] = []): LtState => ({
   inner: fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: relics.map(fitting), hp: 70, maxHp: 80, flatcars, seed: 11 }),
@@ -59,10 +60,10 @@ const sizeOf = (face: string): number | null => {
   return all.length === 0 ? null : Math.min(...all);
 };
 /** The page of a fight. */
-function pageOf(s: LtState): string {
+function pageOf(s: LtState, on = box): string {
   const store = new Store<Shape>({ game: client, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
   store.loadFixture(s);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model as Model, send: sendOf(store) })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box: on, model: store.getSnapshot().model as Model, send: sendOf(store) })));
 }
 /** What each notch says on the page, off its own marks. */
 function said(s: LtState): Readonly<Record<(typeof NOTCHES)[number], Said>> {
@@ -150,8 +151,8 @@ describe("what stands on a notch", () => {
     expect(met.lights).toBeGreaterThan(100);
   });
 
-  it("stands in digits of 16 px and more at 1728 wide, two numbers of two digits too", () => {
-    // Regression (a player's look, 2026-12-24): they were 13.6 px wide of type on Wide open, on a long train, where the pull is worth most.
+  /** A fight whose Wide open gives two numbers of two digits. */
+  const twoLong = (): LtState => {
     let s = start("a2_gang", ["rivet_gun", "rivet_gun", "rivet_gun", "brace", "brace", "brace", "brace"], 9);
     const long = (n: "highball" | "wide"): boolean => { const { gives } = said(s)[n]; return Object.keys(gives).length === 2 && Object.values(gives).every((x) => x.length === 2); };
     for (let turn = 0; turn < 8 && !long("wide"); turn++) {
@@ -160,9 +161,39 @@ describe("what stands on a notch", () => {
       if (encOf(s) === null) break;
       s = { ...s, inner: withEnergy(s.inner, 9) };
     }
+    return s;
+  };
+
+  it("stands in digits of 16 px and more at 1728 wide, two numbers of two digits too", () => {
+    // Regression (a player's look, 2026-12-24): they were 13.6 px wide of type on Wide open, on a long train, where the pull is worth most.
+    const s = twoLong();
     expect(said(s).wide.gives).toEqual({ hit: expect.stringMatching(/^\d\d$/), guard: expect.stringMatching(/^\d\d$/) });
     const markup = pageOf(s);
     for (const n of ["highball", "wide"]) expect(sizeOf(markup.split('<g class="notch"').find((x) => x.startsWith(` data-notch="${n}"`))!), n).toBeGreaterThan(16);
+  });
+
+  // Regression (a stranger's look by finger, 2026-12-24): with two numbers on Wide open the strap before it lay over the sword
+  // that says what the first one is, and the last letter of HIGHBALL ran into it.
+  it("stands clear of the strap before a notch that can't be paid, on a desk and on phones", () => {
+    const s = twoLong();
+    for (const [form, at] of [["desk", box], ...phones.map((b) => [`${b.size.w} by ${b.size.h}`, b] as const)] as const)
+      for (const energy of [0, 1]) {
+        const markup = pageOf({ ...s, inner: withEnergy(s.inner, energy) }, at);
+        const strap = /class="strap" data-strap="(\w+)" transform="rotate\(([\d.]+)\) translate\(0 ([-\d.]+)\)"><rect x="[-\d.]+" y="([-\d.]+)" width="[\d.]+" height="([\d.]+)"/.exec(markup)!;
+        expect(strap[1]).toBe(energy === 0 ? "highball" : "wide");
+        const [turn, down, y, high] = strap.slice(2).map(Number) as [number, number, number, number];
+        /** How far a point stands off the strap's middle line, its own edge and rim taken off: over it (toward its notch) and under it. */
+        const off = (px: number, py: number) => { const a = (turn * Math.PI) / 180, ly = py * Math.cos(a) - px * Math.sin(a) - down; return { over: y - 1.3 - ly, under: ly - (y + high + 1.3) }; };
+        const face = (n: string): string => markup.split('<g class="notch"').find((x) => x.startsWith(` data-notch="${n}"`))!.split("</button>")[0]!;
+        const name = (n: string, word: string) => { const m = new RegExp(`<text x="([-\\d.]+)" y="([-\\d.]+)" font-size="([\\d.]+)" textLength="([\\d.]+)"[^>]*>${word}<`).exec(face(n))!; const [x, base, size, w] = m.slice(1).map(Number) as [number, number, number, number]; return { right: x + w / 2, top: base - 0.7 * size, size }; };
+        // The foot of the first sign's left side, where a sword has its hilt.
+        const [, sx, sy, tall, size] = /class="gives"[^>]*><g transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(1 ([\d.]+)\)"><g transform="translate\(0 0\) scale\(([\d.]+)\)/.exec(face(strap[1]!))!.map(Number) as [number, number, number, number, number];
+        expect(off(sx, sy + 24 * size * tall).over, `${form}, the sign on ${strap[1]}`).toBeGreaterThan(-0.5);
+        const { right, top } = name("highball", "HIGHBALL");
+        if (strap[1] === "wide") expect(off(right, top).under, `${form}, HIGHBALL`).toBeGreaterThan(-0.5);
+        const k = 1 / Number(/viewBox="0 0 ([\d.]+) [^>]*><g class="notch" data-notch="wide"/.exec(markup)![1]);
+        for (const [n, word] of [["highball", "HIGHBALL"], ["wide", "WIDE OPEN"]] as const) expect(name(n, word).size * k, `${form}, ${word}`).toBeGreaterThanOrEqual(10.99);
+      }
   });
 
   it("changes as a card is laid and taken back", () => {
@@ -187,7 +218,7 @@ describe("what stands on a notch", () => {
 
   it("says the same in words where it is pointed at", () => {
     expect(givesLine([{ glyph: "hit", n: 14, sure: true }, { glyph: "guard", n: 6, sure: true }])).toBe("14 damage and 6 Block in all.");
-    expect(givesLine([{ glyph: "hit", n: 0, sure: true }])).toBe("No damage in all.");
+    expect(givesLine([{ glyph: "hit", n: 0, sure: true }])).toBe("");
     expect(givesLine([{ glyph: "hit", n: 14, sure: false }, { glyph: "guard", n: 6, sure: false }])).toBe("At least 14 damage and at least 6 Block in all.");
     expect(fellsLine(["before", "before", "after", "then"])).toBe(" 2 foes fall before they act. A foe falls after it acts. A foe falls and fights on.");
   });

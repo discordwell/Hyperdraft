@@ -10,9 +10,9 @@
 // BUILD-WORDS W6 (2026-12-09): no heading over the cards; an elite's or a boss's
 // portrait heads the receipt and says whose take they are.
 
-import { useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
-import type { Action, CardFaceView, CardSymbol, Content, Observation, PartView, ThingView } from "@yard/core";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
+import type { Action, CardFaceView, Content, OfferedFaceView, Observation, PartView, ThingView } from "@yard/core";
 import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { sound } from "../audio/door.ts";
@@ -20,7 +20,9 @@ import { paced } from "../shared/app/pace.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import type { CaseReceipt } from "../shared/session/receipt.ts";
+import { useFrameNow } from "../shared/layout/phone.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
+import { useFontsIn } from "../shared/ui/fonts.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { ClosedStamp } from "../shared/ui/ClosedStamp.tsx";
 import { closedAt } from "../shared/layout/closed.ts";
@@ -38,6 +40,7 @@ import { Sym } from "../shared/ui/Sym.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { grantMark } from "../shared/theme/symbols.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { undoPlace } from "../shared/ui/Undo.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt, useRoom } from "./parts.tsx";
@@ -93,7 +96,7 @@ function StampComes(props: { readonly size: Size; readonly text: string }) {
     head.style.visibility = "hidden";
     const x = (to.left + to.width / 2 - page.left) / zoom - at.x;
     const y = (to.top + to.height / 2 - page.top) / zoom - at.y;
-    const small = parseFloat(getComputedStyle(head).fontSize) / at.letters;
+    const small = (parseFloat(getComputedStyle(head).fontSize) * (Number(head.parentElement?.style.zoom) || 1)) / at.letters;
     const goes = el.current.animate([{ translate: "0 0", scale: "1", rotate: "0deg" }, { translate: `${x}px ${y}px`, scale: String(small), rotate: `${STAMP_TURN - at.turn}deg` }], { duration: paced(STAMP.fly), easing: "cubic-bezier(0.4, 0, 0.9, 0.7)", fill: "forwards" });
     const lands = () => {
       head.style.visibility = "";
@@ -117,13 +120,38 @@ function StampComes(props: { readonly size: Size; readonly text: string }) {
 /** The turn of the receipt's own stamp, in degrees (style.ts `.stamp-big`). */
 const STAMP_TURN = -4;
 
+/** The smallest the receipt is drawn where it lies along the file's upper edge. */
+const EDGE_LEAST = 0.6;
+
+/**
+ * The receipt's size where it lies along the file's upper edge, beside the tabs: whole, or as much smaller as it has to be
+ * to end before them. Regression (2026-12-24): on the smallest phone what an optional step paid lay under the first tab.
+ */
+function useBeforeTabs(): RefObject<HTMLDivElement | null> {
+  const receipt = useRef<HTMLDivElement>(null);
+  useFrameNow();
+  useFontsIn();
+  useLayoutEffect(() => {
+    const el = receipt.current;
+    if (el === null || el.closest('[data-sheet="edge"]') === null) return;
+    el.style.zoom = "1";
+    const tabs = document.querySelector('[data-region="corner"]')?.getBoundingClientRect();
+    const last = el.lastElementChild?.getBoundingClientRect();
+    if (tabs === undefined || last === undefined || last.right + 8 <= tabs.left || last.top >= tabs.bottom) return;
+    const from = el.getBoundingClientRect().left;
+    el.style.zoom = String(Math.max(EDGE_LEAST, (tabs.left - 8 - from) / (last.right - from)));
+  });
+  return receipt;
+}
+
 export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; /** The place it happened in, painted: the picture on the file's sheet. */ readonly place?: string | undefined; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
   const head = useReceiptHead(r.caseName);
   const exhibits = useExhibits(r.flags ?? []);
   const favors = useStore().game.content.favors ?? {};
+  const edge = useBeforeTabs();
   return (
-    <div data-region="receipt" className="receipt">
+    <div ref={edge} data-region="receipt" className="receipt">
       {props.place !== undefined && (
         <span className="receipt-place" aria-hidden="true">
           <Art assetKey={props.place} act={props.act} fit="cover" />
@@ -286,13 +314,13 @@ export function rewardFaceScale(boxWidth: number, n: number): number {
 /** Whether `a` answers this page's choice: what is not taken drops off it. */
 const answers = (a: Action | null): boolean => a !== null && ["takeCard", "skipCard", "takeRelic", "leaveRelic", "takeThing"].includes(a.t);
 
-/** A card offered: the button that takes it. */
-function Offer(props: { readonly nth: number; readonly taken: boolean; readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void; readonly textFloor?: number | undefined }) {
+/** A card offered: the button that takes it. `onPoint`: a mouse is on it, or the keys are, and its symbols stand in the deck's strip. */
+function Offer(props: { readonly nth: number; readonly taken: boolean; readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onPoint: (at: number | null) => void; readonly textFloor?: number | undefined }) {
   const { obs, profile } = useSnap();
   useTerms();
   const tip = useTip({ ...cardWords(props.face), title: `Take ${cardName(props.face)}`, only: newOn(props.face, obs?.run.deck ?? [], profile.taught) });
   return (
-    <div className="offer" data-offer={props.face.card} data-taken={props.taken ? "true" : undefined} style={nth(props.nth)} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
+    <div className="offer" data-offer={props.face.card} data-taken={props.taken ? "true" : undefined} style={nth(props.nth)} onPointerEnter={() => props.onPoint(props.nth)} onPointerLeave={() => props.onPoint(null)} onFocus={(e) => e.target.matches(":focus-visible") && props.onPoint(props.nth)} onBlur={() => props.onPoint(null)}>
       <Clip className="offer-clip" />
       <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take" pick>
         <TurnUp nth={props.nth}>
@@ -309,6 +337,36 @@ function Offer(props: { readonly nth: number; readonly taken: boolean; readonly 
 
 /** Its place in the row, by which it comes, turns over and drops after the one before it. */
 const nth = (n: number): CSSProperties => ({ ["--nth" as string]: n });
+
+/** The cards on the page in the places they came in, null where one was taken; `left`: how many may still be taken; `page`: another for every new choice. */
+export type Row = { readonly page: number; readonly left: number; readonly places: readonly (OfferedFaceView | null)[] };
+
+/**
+ * The row after `was`, now that `options` are offered and `left` of them may be taken. A card taken leaves its place
+ * empty and the others lie where they lay. Regression (a stranger on a phone, 2026-12-24): of a job that pays two cards
+ * the ones left moved up as the first was taken, and the second tap took a card he had not meant.
+ */
+export function rowAfter(was: Row | null, options: readonly OfferedFaceView[], left: number): Row {
+  const lay = was?.places.filter((o) => o !== null).length;
+  if (was !== null && lay !== undefined && ((left === was.left && options.length === lay) || (left === was.left - 1 && options.length === lay - 1))) {
+    // From the end: of two alike the first is the one that goes.
+    let next = options.length - 1;
+    const places = was.places.map(() => null as OfferedFaceView | null);
+    for (let at = places.length - 1; at >= 0; at--) if (next >= 0 && was.places[at]?.card === options[next]!.card) places[at] = options[next--]!;
+    if (next < 0) return { page: was.page, left, places };
+  }
+  return { page: (was?.page ?? 0) + 1, left, places: options };
+}
+
+/** Where a card lay that he took, of several he may take; the words on the first such place say how many more. */
+function Taken(props: { readonly k: number; readonly children: ReactNode }) {
+  const { w, h } = skin.card.wide;
+  return (
+    <div data-took="true" className="display enc-line" style={{ flex: "none", boxSizing: "border-box", width: w * props.k, height: h * props.k, margin: OFFER_WARE / 2, display: "grid", placeItems: "center", textAlign: "center", border: "var(--stroke) dashed currentColor", borderRadius: 10, fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
+      {props.children}
+    </div>
+  );
+}
 
 /** The relics held that keep a card back from every choice (economy `offerSize`), each once for every card it keeps. */
 function keepsBack(content: Content, obs: Observation): Observation["run"]["relics"] {
@@ -384,7 +442,7 @@ function ThingOffer(props: { readonly taken: boolean; readonly thing: ThingView;
     case "lead":
       return <LeadCard lead={t.lead} obs={props.obs} content={game.content} must={false} follow={false} pick={key} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "relative", flex: `0 1 ${width}px`, minWidth: 0, height: props.height, ...nth(props.at) }} />;
     case "card":
-      return <Offer {...row} face={t.card} actionKey={key} act={act} onGhost={() => undefined} textFloor={props.textFloor} />;
+      return <Offer {...row} face={t.card} actionKey={key} act={act} onPoint={() => undefined} textFloor={props.textFloor} />;
     case "relic":
       return <RelicOffer {...row} relic={t.relic} name={t.name} text={t.text} act={act} width={width} actionKey={key} />;
     case "exhibit":
@@ -422,11 +480,12 @@ function FileString() {
   );
 }
 
-function Skip(props: { readonly actionKey: string | null }) {
-  const tip = useTip({ page: "t:card-reward", title: "Skip", line: "Take none of these cards." });
+/** The way past the cards. Where he may take several it says how many he leaves; `some`: he has taken one of them already. */
+function Skip(props: { readonly actionKey: string | null; readonly left: number; readonly some: boolean }) {
+  const tip = useTip({ page: "t:card-reward", title: "Skip", line: props.some ? "Take no more of these cards." : "Take none of these cards." });
   return (
     <ActionButton actionKey={props.actionKey} className="btn-big tag-out" tip={tip} moveOn="skip">
-      <Tag>SKIP</Tag>
+      <Tag>{props.left > 1 || props.some ? `SKIP ${props.left}` : "SKIP"}</Tag>
     </ActionButton>
   );
 }
@@ -440,10 +499,22 @@ function Leave(props: { readonly actionKey: string | null; readonly one: boolean
   );
 }
 
+/** When the case's file is shut over what he left in it, ms at Normal (style.ts `file-shuts`): from then on it goes off the table (`.paid`). */
+const SHUT = 230;
+
+function Shuts() {
+  useEffect(() => {
+    sound("fileShuts", { inMs: paced(SHUT) });
+    sound("fileGoes", { inMs: paced(SHUT) });
+  }, []);
+  return <span className="file-cover" aria-hidden="true" />;
+}
+
 export function Reward(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const { content } = useStore().game;
-  const [ghost, setGhost] = useState<readonly CardSymbol[] | null>(null);
+  const [pointed, setPointed] = useState<number | null>(null);
+  const row = useRef<Row | null>(null);
   const room = useRoom(props.frame);
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "reward") return null;
@@ -456,12 +527,15 @@ export function Reward(props: { readonly frame: Frame }) {
   const more = choice.choice === "card" && (choice.picks ?? 1) > 1;
   const goes = answers(acting) && !more;
   const taken = new Set<string>();
+  row.current = choice.choice === "card" ? rowAfter(row.current, choice.options, choice.picks ?? 1) : null;
+  const places = row.current?.places ?? [];
+  const some = places.includes(null);
   // One relic stands wide, two and three narrower, so three fit beside each other at 1024.
   const relicWidth = choice.choice === "card" ? 0 : (choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300) * Math.max(1, props.frame.size.w / WIDE.w);
   // The offers' scale, continuous across the layout's step at 1280 (parts.tsx faceScaleAt), never wider than the row.
   // A case's own cards, and not somebody's gift.
   const kept = choice.choice === "card" && obs.screen.from === undefined && obs.screen.opening !== true && choice.own !== true ? keepsBack(content, obs) : [];
-  const n = choice.choice === "card" ? choice.options.length + kept.length : 0;
+  const n = places.length + kept.length;
   // On a phone the receipt is a column at the left and the offers are as large as the height holds (run-phone.ts).
   const phone = props.frame.form === "phone";
   const leads = choice.choice === "thing" && choice.options[0]?.gives === "lead";
@@ -473,17 +547,19 @@ export function Reward(props: { readonly frame: Frame }) {
   const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK, filed);
   // Three leads want a phone's whole width; the case's pay stood beside the choices before this one.
   const receipt = phone && leads ? null : obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} place={snap.room ?? undefined} />;
-  // How many of them you take: over them, and on a phone, whose cards leave no room there, in the foot. The button on a
-  // card names one card, and where they all come one press takes them all (a player's log, 2026-12-23).
+  // How many of them you take: over them; on a phone, whose cards leave no room there, in the foot, and then where the
+  // first one lay. The button on a card names one card, and where they all come one press takes them all (a player's log, 2026-12-23).
   const all = choice.choice === "card" && choice.all === true && choice.options.length > 1;
-  const many = choice.choice === "card" && (choice.picks !== undefined || all) && (
-    <div className="display enc-line" data-picks={choice.picks} data-takes-all={all ? choice.options.length : undefined} style={{ fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", whiteSpace: "nowrap" }}>
-      {choice.picks !== undefined ? `TAKE ${choice.picks}` : `YOU GET ALL ${choice.options.length}`}
+  const left = choice.choice === "card" ? (choice.picks ?? 1) : 1;
+  const many = choice.choice === "card" && (choice.picks !== undefined || some || all) && (
+    <div className="display enc-line" data-picks={left} data-takes-all={all ? choice.options.length : undefined} style={{ fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", whiteSpace: "nowrap", ...(phone ? { marginRight: props.frame.size.w - undoPlace(props.frame).x + 4 } : {}) }}>
+      {some ? `TAKE ${left} MORE` : choice.picks !== undefined ? `TAKE ${left}` : `YOU GET ALL ${choice.options.length}`}
     </div>
   );
   return (
     <RunScreen region="reward" room={room}>
       <div className={filed ? "reward-grid open-file" : "reward-grid"} data-glide="" data-sheet={sheet} data-many={filed && n > 3 ? "true" : undefined} style={filed ? { ["--file" as string]: `url(${FILE})` } : undefined}>
+        {goes && filed && <Shuts />}
         {sheet === "side" && <FileString />}
         <div className="reward-receipt">{receipt}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
@@ -493,14 +569,15 @@ export function Reward(props: { readonly frame: Frame }) {
               {leads ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}
             </div>
           )}
-          <div key={more ? "more" : JSON.stringify(choice)} data-region="options" data-card-list={n > 4 ? "" : undefined} data-choice={choice.choice} data-goes={goes ? "true" : undefined} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls || (filed && phone) ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
+          <div key={row.current?.page ?? JSON.stringify(choice)} data-region="options" data-card-list={n > 4 ? "" : undefined} data-choice={choice.choice} data-goes={goes ? "true" : undefined} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls || (filed && phone) ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
             {choice.choice === "card"
-              ? [...choice.options.map((o, i) => {
+              ? [...places.map((o, i) => {
+                  if (o === null) return <Taken key={`taken.${i}`} k={faceK}>{phone && i === places.indexOf(null) && <>TAKE<br />{left} MORE</>}</Taken>;
                   // Two offers of one card share a key; the first carries it (one control per key, SPEC §14.1).
                   const first = !taken.has(o.card);
                   const key = first ? keyOf(obs, "takeCard", (a) => a.card === o.card) : null;
                   taken.add(o.card);
-                  return <Offer key={`${o.card}.${i}`} nth={i} taken={first && acting?.t === "takeCard" && acting.card === o.card} face={o} actionKey={key} act={act} onGhost={setGhost} textFloor={floor} />;
+                  return <Offer key={`${o.card}.${i}`} nth={i} taken={first && acting?.t === "takeCard" && acting.card === o.card} face={o} actionKey={key} act={act} onPoint={setPointed} textFloor={floor} />;
                 }), ...kept.map((r, i) => <KeptBack key={`kept${i}`} relic={r} act={act} k={faceK} />)]
               : choice.choice === "thing"
                 ? choice.options.map((t, i) => <ThingOffer key={i} taken={acting?.t === "takeThing" && acting.at === i} thing={t} at={i} obs={obs} width={relicWidth} height={phone ? props.frame.size.h - RUN_PHONE.bar - 2 * RUN_PHONE.pad - RUN_PHONE.foot - RUN_PHONE.gap - 48 : 430} textFloor={floor} />)
@@ -508,9 +585,10 @@ export function Reward(props: { readonly frame: Frame }) {
           </div>
         </div>
         <div className="reward-foot">
-          <DeckStrip deck={obs.run.deck} ghost={ghost} />
-          {phone && many}
-          {choice.choice === "card" && <Skip actionKey={keyOf(obs, "skipCard")} />}
+          {/* On a phone it ends before UNDO (2026-12-24: beside what somebody gives him, its fifth count lay under it). */}
+          <DeckStrip deck={obs.run.deck} ghost={pointed === null ? null : (places[pointed]?.symbols ?? null)} {...(phone ? { style: { maxWidth: `calc(100% - ${props.frame.size.w - undoPlace(props.frame).x - RUN_PHONE.pad + 6}px)` } } : {})} />
+          {phone && !some && many}
+          {choice.choice === "card" && <Skip actionKey={keyOf(obs, "skipCard")} left={left} some={some} />}
           {keyOf(obs, "leaveRelic") !== null && <Leave actionKey={keyOf(obs, "leaveRelic")} one={choice.options.length === 1} />}
         </div>
       </div>

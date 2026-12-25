@@ -5921,3 +5921,119 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 - The class, for every game: nothing that is kept past a fight gets better by staying in a fight that
   is won. Asked of every rule before it is built: would somebody who plays as well as possible stay a
   turn longer for it, lay a card for nothing, or go through the deck for the right one? Then it is out.
+
+### 5.161 The Beast: an SCP is met once, and one walked past may get out (2026-12-25)
+
+> one rule I want to be idiosyncratic to Beast is that if you meet a SCP earlier in the run then you'll never meet that same SCP later in the run, *unless* canonically there are multiple instances of it! If there's a named SCP in a cage, like an act 1 elite, you *can* encouter that elite as a normal enemy later (scale for difficulty appropriate) as long as you don't fight it; this is because if you don't cage it back up it just might try escaping. You're not *required* to fight it but it's added to the encounter pool, and anything that isn't canonically multiple-of is permanently removed from the pool once you cage it.
+
+- Caged once, an SCP is out of the pool for the rest of the run, unless its own page says there are
+  several of it. The table of which are several stands in the game with the sentence it goes by.
+- A Hard room's SCP that one has walked past joins the ordinary fights of the rows and acts after it,
+  as strong as an ordinary foe there. Nobody has to fight it. Caged there, it is out for good.
+> meet-once for *all* SCPs, non-elites included! / except for ones that, in lore, there are multiple instances of!
+
+- **Quietly.** The wiki says it and nothing else does: no sign on the plan, no line in a fight, no word
+  on the page (his reason stands in 5.164). An order written before that says otherwise is out of date.
+- This rule is the Beast's own and goes into no other game.
+- On our sentence that every run meets at least one of the ten small SCPs early:
+
+> this is fine; we can use the variety later as well.
+
+### 5.162 The Beast: SCP-173 hits for 40 when three cards in a row are not aimed at it (2026-12-25)
+
+> peanut's drawback is significant; I think it would be interesting to balance the fight around him hitting like an aboslute truck (think 40 damage) but only if you *don't* play a card targeting him for 3 turns in a row. End turn also acts as a reset. You're early in the game and you absolutely will have target damage cards; the difficulty is that you won't be able to focus the other mobs in the same way.
+> It makes for a good secondary late-game challenge too!
+
+- Read as three cards in a row, for the end of a turn sets the count back to nothing. A card aimed at
+  it sets it back too. In place of the rule that the last card of a turn has to be aimed at it.
+- The difficulty is the attention it takes from the others in the room. So it is a good second foe in
+  a late room as well.
+
+> Peanut it's fine to have him stay the same stats and damage-wise. You will have bettter tools and maybe dealing with him first is fine!
+
+- So SCP-173 is the same in every act: 40, and the same nerve and push. The 50 and 60 of an earlier
+  order are out. (The others who got out are as strong as an ordinary foe of their act, 5.161.)
+
+### 5.163 Fewer and better tests; no work for its own sake (2026-12-25)
+
+> If you've been writing a lot of slop tests for these games then it's probably worth cleaning them.
+> you don't need to be doing projects just for the sake of doing projects, though it's worth finishing the existing work.
+
+- When a test is worth writing, and how a suite is cleaned: docs/yard/TESTS.md.
+- What is begun is finished. Nothing new is begun because there is room for it.
+
+### 5.164 The Beast: some trophies are SCPs, each offered once a run (2026-12-25)
+
+> also for artifacts it would be cool to make some of them SCPs! Like Loud Hawk probably could replace one of the loudness artifacts!
+
+> those also have the uniqueness property; IDK if the game makes it so you can never see the same artifact again if you turn it down but SCP trophies should be unique.
+> this is something that you can mention in the wiki, though it's not going to change game balance and TBQH most players won't notice! It's simply an example of gameplay reflecting lore. *because* SCPs are, generally, one-of-a-kind we're simply having gameplay reflect this without shoving it in the player's face!
+
+- A trophy that is an SCP is offered once a run, wherever that is (lockers, shop, a Hard room, an
+  event): taken or turned down, it is not seen again. The other trophies stay as they are.
+- One he carries is not met as a foe, one he has caged is not offered, unless there are several of it.
+- The class, for this game: what is true of a thing in the lore is true of it in the rules, and the
+  page does not point at it.
+- In the code every trophy that is an SCP carries its number on its definition (`number`, as "SCP-4384").
+
+> The lockers shouldn't have a random key inside of them, it should look more like electronic controlled. If you don't take a SCP trophy in one of the visuals where you see both then, after you make your choice, for like half a second you see bars coming up and caging the unpicked SCP trophy!
+
+- No keys, no padlock: each locker has an electronic lock one sees change as it opens and shuts.
+- Wherever several trophies stand side by side to choose from: once he has chosen (or left them all),
+  bars come up for about half a second and cage every SCP he did not take. Then on.
+
+### 5.165 The Beast: no keys (2026-12-25)
+
+> Okay there are way too many keys; I know it's a game about locking SCPs up but I didn't particularly want keys. O5 has no reason to carry a brass key around!
+
+- Keys go from bodies, belts, hands, props, rooms, pictures, signs and words of the game. O5's pendant,
+  the Doorman's ring, the keys in the hands of his second form, the ring in the lockers.
+- What the Doorman's ring told, how many cards are at work, his coat tells: that many doors of the
+  corridor in it stand open and lit.
+- His line "I am the key and guardian of the gate" is the owner's own (5.69) and stays.
+
+### 5.166 The Beast: O5's name is a black box, everywhere (2026-12-25)
+
+> O5 should have her name redacted--no, seriously, everywhere it shows up as a black box followed by "O5" Like even in the wiki it shows up as a black box!
+
+- Wherever she is named (over her, in explanations, in what people say, on the plan, in the log, the
+  run's page, the wiki and its search): a black box, then O5. No name stands behind it in the code.
+
+### 5.167 The Beast: the story and its cutscenes get a thorough polish (2026-12-25)
+
+> The story needs a lot of polish--many of the cutscenes do. I'd like the initial meeting with Ruth to go something like this:
+> "Oh! A subscriber! Can you help me find a camera?"
+> "Wait you can see me? How did you know... you know what, never mind. We don't exactly do security cameras but there's one outside <lore-accurate SCP>
+> later in act 1 she introduces herself. Ruth, Antimemetics. It's my first day."
+> Beast is like "No it isn't. Why do you all say that, anyways?"
+> "Sorry. Inside joke/occupational hazard, I guess."
+
+- Ruth is of the Antimemetics Division: nobody sees her or keeps her in mind, and he does at once.
+- These lines are the measure for all the others: two people who talk past each other and like each
+  other, short, quick, funny because they mean it. "Something like this": they may be trimmed to be
+  spoken, not explained.
+
+### 5.168 The Beast: SCP-3125 is two fights, and Beast Mode (2026-12-25)
+
+> Then with the fight with 3125, there are two separate fights so your deck & properties are reset after each one.
+> After you beat the first one there's a cutscene; you can fully perceive 3125 now; for the rest of the fight the world will occasionally flicker to show 3125's horrible native dimension. I loved the grey man screen-darkening effect; this is going to be kinda like that!
+> The final fight changes slightly; phase 2 the spider raises their antimemetic effect to discard 2 every time you play; it should be like an in-game custscene (so not slides) where it zooms in and the little number by the icond changes from 1 to 2). Then it pans to over your head where get a buff icon. When you hover over it, it says Beast Mode: Draw a replacement for every forced discard. Enemies that burst are stunned instead of enraging.
+> Suffice it to say this is a bit of a power boost because you can now sift through your deck, even if you haven't build a draw engine so the fight will need to be balanced around this.
+> It also isn't necessarily spiders; in the lore the whole of 3125 is kinda like a giant spider you're perceiving its limbs. So you're fighting parts of a giant spider the whole time.
+> Ruth comes in after the first end-turn of phase 2 (since it's effectively a new fight, you get a chance to prepare) and is like "What do I do?" and Beast is like "What do you normally do?" "Honestly? I ask Claude." "Well, do that!" and then she gets on the terminal. The computer should be there the whole time; it's showing the bouncing windows icon screensaver during the first part of the fight.
+
+- The Doorman, SCP-3125's first part and its second are three fights of their own: each begins with the
+  whole deck, a new hand, full health (5.157) and what a fight's start gives.
+- Between the first and the second a cutscene: now one sees all of it. From then on the world flickers
+  into its own place now and then, as the Grey Man darkens the screen. Never so that a number cannot
+  be read, never more than three flashes in a second, and not at all where motion is switched off.
+- The second begins in the game itself, without pictures to click through: the camera goes to its
+  field, the number beside the sign goes from 1 to 2; then to him, and a sign appears over his head.
+  Its words, exactly: "Beast Mode: Draw a replacement for every forced discard. Enemies that burst are
+  stunned instead of enraging."
+- Its first turn is his to prepare. As it ends Ruth comes in; the four lines above, then the terminal
+  and the script of 5.69 to 5.72 as it stands. The computer stands there from the first fight's
+  beginning, with a little window bouncing from edge to edge of its screen (a window of nobody's brand).
+- The five that come are limbs of one giant thing, in the first fight too. No word says spider.
+- Balanced anew around Beast Mode: of decks that have just beaten the Doorman on Hard, the strongest
+  player takes about four in ten through.

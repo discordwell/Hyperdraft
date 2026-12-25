@@ -144,7 +144,7 @@ const PLAIN = `button:where(:not([class], [style*="background"], [style*="border
 const named = (names: readonly string[]): string => `:not([data-press]):is(${names.map((n) => `[data-control="${n}"]`).join(", ")})`;
 /** Lemon: what moves on, and what warns; plum: the way back, and the one of several that is not the chosen one. */
 const LIT = `:is([data-press="next"], [data-danger="true"], ${named(["continue", "start", "again", "intro-continue", "scene-continue"])})`;
-const SHADE = `:is([data-press="back"], [role="radio"][aria-checked="false"], ${named(["back", "intro-skip"])})`;
+const SHADE = `:is([data-press="back"], [role="radio"][aria-checked="false"], ${named(["back", "intro-skip", "keep-run", "kept-open"])})`;
 
 /** The plum round cut letters: their own shape, once round and once more under it, each a touch soft, or their edges together make steps. */
 const ROUND = (() => {

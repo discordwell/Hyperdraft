@@ -5,8 +5,8 @@ import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
 import { adder } from "./adder.ts";
 import { bodyOf } from "./bodies.ts";
-import { BLOW, FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
-import { about, type Stance } from "./joints.ts";
+import { BLOW, FOE_BLOWS, STILL, type Blow, type BlowName, type Going } from "./foes.ts";
+import { about, legAt, type Stance } from "./joints.ts";
 import { leftBehind } from "./men.ts";
 import { gilded } from "./gilded.ts";
 import { poseAt } from "./motions.ts";
@@ -70,6 +70,12 @@ const nameOf = (key: string) => plain(key).replace(/^enemy\//, "").replace(/^del
 const look = (key: string) => cast[nameOf(key)] ?? cast["household"]!;
 export const ownLook = (key: string) => Object.hasOwn(cast, nameOf(key));
 export const familyOf = (key: string): Family => look(key).family;
+/** Whether it goes on four legs that swing (../gaits.ts). */
+export const onFours = (key: string): boolean => ["beast", "bear", "thaw"].includes(familyOf(key));
+/** Whether it goes on a man's two. */
+export const onTwo = (key: string): boolean => familyOf(key) === "person";
+/** Whether it goes on two cut stones and a hammer as big as he is (../gaits.ts `HAULS`). */
+export const hauls = (key: string): boolean => nameOf(key) === "foreman";
 /** What flies off it where it is struck. */
 export function inksOf(key: string): readonly string[] {
   const l = look(key);
@@ -114,14 +120,14 @@ const wokenOf = (s: { readonly doing: string }): number => Number(/^woken-(\d)$/
 export const MOST_FED = 6;
 
 /** Three poses of a strike, the recoil and the fall, for a picture; or a blow's body as it is on this frame, its eyes closed where it is `felled`. The shell moves the feet. */
-function stance(pose: string, blow: Blow = STILL, key = ""): Stance {
-  const doing = key.split("+")[1] ?? "", body = blow === STILL && pose === "idle" ? DOING[doing] : undefined;
+function stance(pose: string, blow: Going = STILL, key = ""): Stance {
+  const doing = key.split("+")[1] ?? "", worn = Number(/\+worn-(\d)/.exec(key)?.[1] ?? 0), body = blow === STILL && pose === "idle" ? DOING[doing] : undefined;
   if (body !== undefined) blow = { ...STILL, ...body };
-  if (blow !== STILL) return { ...blow, doing, strike: false, lift: blow.jaw >= 2, down: false, hit: pose === "felled" };
+  if (blow !== STILL) return { ...blow, doing, worn, strike: false, lift: blow.jaw >= 2, down: false, hit: pose === "felled" };
   const strike = pose === "contact", lift = pose === "attack", down = pose === "defeat", hit = pose === "hit";
   return {
     ...STILL,
-    doing,
+    doing, worn,
     strike, lift, down, hit,
     reach: strike ? -4 : hit ? 2 : lift ? 1 : pose === "recover" ? -1 : 0,
     rise: lift ? 3 : hit ? 1 : down ? -5 : strike ? -2 : 0,
@@ -199,11 +205,11 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   const leg = (s.down ? 3 : guard || toll ? 7 : hero ? 10 : smith ? 8 : 11)-s.low;
   const neck = leg + (toll ? 15 : elder ? 14 : wide ? 12 : tender ? 9 : 10);
   const boot = wide ? 5 : 4;
-  for (const x of [-1, size-boot+1]) about(m, x+boot/2,leg, x < 0 ? s.stride : -s.stride, () => {
-    b(tender || guard ? I.furDeep : I.trouser, x,1,1, boot,leg,5, "weave");
-    b(I.peat, x,0,-1, boot,4,7, "hide");
-    b(I.oak, x,2,-1, boot,1,7, "grain");
-    b(I.coal, x,0,-1, boot,1,7);
+  for (const x of [-1, size-boot+1]) legAt(m, s, x < 0 ? "near" : "far", x+boot/2,leg, x < 0 ? s.stride : -s.stride, up => {
+    b(tender || guard ? I.furDeep : I.trouser, x,1+up,1, boot,Math.max(1, leg-up),5, "weave");
+    b(I.peat, x,up,-1, boot,4,7, "hide");
+    b(I.oak, x,2+up,-1, boot,1,7, "grain");
+    b(I.coal, x,up,-1, boot,1,7);
   });
   const arm = wide ? 5 : hero ? 3 : 4;
   /** What hangs from her side's shoulder: it is swung as one. */
@@ -262,7 +268,8 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(p.coat, Math.min(gripX,-1),gripY,0, 3-Math.min(gripX,-1),4,4, "weave");
   });
   if (smith) {
-    for (const x of [-4, size-1]) {
+    // Worn by her blows he loses one of his shoulder stones, and then the other.
+    for (const x of [-4, size-1].slice(0, 2-s.worn)) {
       b(I.granite, x,neck-3,0, 7,4,8, "steel");
       b(I.iron, x,neck-3,-1, 7,1,9, "steel");
     }
@@ -273,14 +280,22 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.scarf, 9,neck-7,4, 7,3,3, "weave");
     b(I.scarf, 14,neck-11,4, 2,5,3, "weave");
   }
-  m.joint(s.reach, neck + (s.down ? -2 : s.hit ? 1 : 0), 0, () => about(m, 5,0, s.nod-s.tilt*.6, () => {
+  // At his last he hangs his head.
+  const hangs = smith && s.worn === 2 ? 17 : 0;
+  m.joint(s.reach-hangs*.12, neck + (s.down ? -2 : s.hit ? 1 : 0), 0, () => about(m, 5,0, s.nod-s.tilt*.6-hangs, () => {
     if (hero) {
       face(m, s.hit || s.down, 0);
       // A blow throws it forward over her shoulder, so her hit pose takes no more room behind her than her body does (table.tsx `HIT_REACH`).
       return s.hit ? braid(m, NAPE, 12, 18, 3) : braid(m, NAPE, ...HANGS);
     }
     const head = guard ? 13 : tender ? 10 : 11;
-    b(p.hood, -1,0,0, head,11,10, "weave");
+    if (smith && s.worn > 0) {
+      // His hood is off him: a bald crown, and his hair round it.
+      b(p.face, 0,0,1, 8,8.6,7, "hide");
+      b(p.face, 1,8.6,2, 6,1.4,5, "hide", 1);
+      b(I.greyHair, 6,1,0, 3,5,9, "hide");
+      b(I.greyHair, 2,1,7, 6,5,2, "hide", -2);
+    } else b(p.hood, -1,0,0, head,11,10, "weave");
     b(p.face, 0,0,-1, head-3,8,2, mask ? "rock" : "hide");
     if (tender) {
       b(I.beard,-4,7,-3,16,3,14,"weave");
@@ -386,11 +401,11 @@ function beast(m: Model, id: string, p: Creature, s: Stance) {
   const foot = bear || thaw ? 5 : 3;
   // The hind legs stand under it; the rest of it is turned about their hips.
   const hip = length-foot/2, trunk = (build: () => void) => about(m, hip,leg+2, s.tilt, build);
-  for (const x of [0, length-foot]) for (const z of [0,6]) (x === 0 ? trunk : (build: () => void) => build())(() => about(m, x+foot/2,leg+2, (x === 0 ? 1 : -1)*(z ? .65 : 1)*s.stride, () => {
+  for (const x of [0, length-foot]) for (const z of [0,6]) (x === 0 ? trunk : (build: () => void) => build())(() => legAt(m, s, x === 0 ? z ? "far front" : "front" : z ? "far hind" : "hind", x+foot/2,leg+2, (x === 0 ? 1 : -1)*(z ? .65 : 1)*s.stride, (up) => {
     const a = z ? x-2 : x;
-    b(p.hide, a,0,z, foot,leg+3,3, grain, z ? -4 : -1);
-    b(stone ? I.slateDeep : p.accent, a-1,0,z, foot+1,2,4, grain, z ? -4 : 0);
-    if (bear || thaw) for (let i = 0; i < 3; i++) b(I.rime, a-1+i*2,0,z-1, 1,2,1);
+    b(p.hide, a,up,z, foot,leg+3-up,3, grain, z ? -4 : -1);
+    b(stone ? I.slateDeep : p.accent, a-1,up,z, foot+1,2,4, grain, z ? -4 : 0);
+    if (bear || thaw) for (let i = 0; i < 3; i++) b(I.rime, a-1+i*2,up,z-1, 1,2,1);
   }));
   trunk(() => {
   b(p.hide, -1,leg,0, length+1,high,9, grain);
@@ -592,7 +607,7 @@ const GAS = I.moss;
  * sack under its chin as big as its gas is wide (`gas-3`: over three blocks).
  */
 function squat(m: Model, p: Creature, s: Stance) {
-  const b = m.add.bind(m), gas = Number(/^gas-(\d)$/.exec(s.doing)?.[1] ?? 0), low = s.down ? 5 : s.low;
+  const b = m.add.bind(m), gas = Number(/^gas-(\d)$/.exec(s.doing)?.[1] ?? 0), last = s.worn === 2 && !s.down, low = (s.down ? 5 : s.low)+(last ? 3 : 0);
   // The hind leg folded at its side, and the feet out before it.
   b(p.hide, 20,0,-3, 17,13-low/2,5, "hide", 1);
   b(p.hide, 14,0,-4, 21,3,7, "hide", -1);
@@ -602,13 +617,22 @@ function squat(m: Model, p: Creature, s: Stance) {
   });
   about(m, 26,4, s.tilt, () => {
     b(p.hide, 3,3-low/3,0, 34,13-low/2,13, "hide");
-    b(p.hide, 5,16-low,1, 28,6,11, "hide", 1);
-    b(p.hide, 9,22-low,2, 18,3,9, "hide", 2);
+    if (s.worn === 0) {
+      b(p.hide, 5,16-low,1, 28,6,11, "hide", 1);
+      b(p.hide, 9,22-low,2, 18,3,9, "hide", 2);
+    } else {
+      // Her blows have its back caved in.
+      b(p.hide, 5,16-low,1, 7,6,11, "hide", 1);
+      b(p.hide, 12,16-low,1, 12,1.6,11, "hide", -3);
+      b(p.hide, 24,16-low,1, 9,4.4,11, "hide", 1);
+    }
     b(p.accent, 3,3-low/3,-.6, 13,9-low/2,3, "hide", -2);
     // Warts along its back.
-    for (const [x,y] of [[12,24],[18,25],[24,23],[30,20],[34,15],[27,17],[21,20]] as const) b(I.turf, x,y-low,1, 3,2.4,3, "leaf", 1);
-    m.joint(s.reach, 14-low+s.rise, 0, () => about(m, 10,4, s.nod, () => {
-      const gape = 2.4+s.jaw*.8;
+    for (const [x,y] of s.worn === 0 ? [[12,24],[18,25],[24,23],[30,20],[34,15],[27,17],[21,20]] as const : [[8,21],[29,19],[34,15],[27,17]] as const) b(I.turf, x,y-low,1, 3,2.4,3, "leaf", 1);
+    m.joint(s.reach, (last ? 17 : 14)-low+s.rise, 0, () => about(m, 10,4, s.nod-(last ? 9 : 0), () => {
+      const gape = 2.4+s.jaw*.8+(last ? 2.6 : 0);
+      // At its last its tongue hangs out of it.
+      if (last) { b(I.dress, -15,.4-gape,1, 11,1.6,6, "hide", 1); b(I.dress, -16,-8.6-gape,1, 2.4,10.6,6, "hide"); }
       // The sack hangs from its jaw, and the more it holds the further it stands out towards her.
       const w = 7+2.6*gas, h = 4+2.5*gas;
       if (!s.down) b(gas === 0 ? p.accent : GAS, 7-w,1-gape-h,-1.4-gas*.5, w,h,8+gas, gas === 0 ? "hide" : "glass", gas === 0 ? -1 : 1);
@@ -617,8 +641,11 @@ function squat(m: Model, p: Creature, s: Stance) {
       b(I.dress, -6,2-gape,.2, 11,1,8, "hide");
       b(p.hide, -9,2,0, 22,7,12, "hide");
       for (const z of [-1,8]) {
-        b(p.hide, 0,8,z, 8,5,5, "hide", z < 0 ? 1 : -2);
-        if (!s.hit && !s.down) { b(I.litEye, 0,9,z-.6, 5,3,4, "glass"); b(I.coal, 1,10,z-1, 3,1,1); }
+        // One eye is swollen shut.
+        const shut = s.worn > 0 && z < 0;
+        b(p.hide, 0,8,z, 8,shut ? 2.6 : 5,5, "hide", z < 0 ? 1 : -2);
+        if (shut) b(I.coal, 0,9,z-.4, 5,.8,1);
+        else if (!s.hit && !s.down) { b(I.litEye, 0,9,z-.6, 5,3,4, "glass"); b(I.coal, 1,10,z-1, 3,1,1); }
       }
       b(I.coal, -9.4,6,2, 1,1.4,2);
     }));
@@ -650,7 +677,7 @@ function heap(m: Model, id: string, bare: boolean) {
 const SLUMPS = { low: 3, tilt: -12, nod: -16, reach: 0, rise: 0 } as const;
 
 /** A whole figure, as part of a model. */
-export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
+export function standIn(m: Model, key: string, pose: string, blow?: Going) {
   const id = nameOf(key), p = look(key), lies = pose === "defeat" && key.endsWith(`+${LIES}`) && p.family === "person";
   const s = stance(lies ? "hit" : pose, blow, key), body = bodyOf(id);
   // One who lies there for the Mender is flat on his back, his feet to her.
@@ -683,7 +710,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   }));
 }
 
-export function modelOf(key: string, pose: string, blow?: Blow) {
+export function modelOf(key: string, pose: string, blow?: Going) {
   const m = new Model();
   standIn(m, key, pose, blow);
   return m;

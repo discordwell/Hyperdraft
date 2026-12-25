@@ -1,0 +1,4 @@
+# Painted over here and put in as plain files, not through Git LFS.
+dayoff.library.webp -filter -diff -merge
+person.old_sandhog.webp -filter -diff -merge
+bg.case.chalk_on_the_water_tower.webp -filter -diff -merge

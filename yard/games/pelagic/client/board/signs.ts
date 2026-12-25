@@ -18,6 +18,7 @@ import type { GlyphName } from "../shape.tsx";
 import { ART, VALUE } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin } from "./board.ts";
 import type { Own } from "./own.ts";
+import { sleepsOn } from "./own.ts";
 
 export type Part = {
   /** A mark, or a figure's picture with how wide it is for its letters. */
@@ -35,8 +36,10 @@ export type Part = {
 /** `lit`: this turn does it. `now`: what it comes to, for whoever points at it, in one sentence. */
 export type Sign = { readonly left: readonly Part[]; readonly right: readonly Part[]; readonly lit: boolean; readonly now: string | null; /** What it does each turn that this one counts, on a turn that it does not: so how fast is known from the first. */ readonly by?: Sign | undefined };
 
-type At<R> = { readonly b: Board; readonly h: Hunter; readonly own: Own; readonly rule: R; /** The count of its rule, now and by the plan. */ readonly n: number; readonly to: number };
+type At<R> = { readonly b: Seen; readonly h: Hunter; readonly own: Own; readonly rule: R; /** The count of its rule, now and by the plan. */ readonly n: number; readonly to: number };
 
+/** What a sign reads of a board; a wiki page makes one with nothing happening on it (lore/rule.ts). */
+export type Seen = Pick<Board, "hunter" | "turn" | "fish" | "kin" | "lanes" | "comes" | "outcome">;
 const names = (fish: readonly Fish[]): string => andList(fish.map((f) => f.name));
 const hers = (mark: GlyphName, x: Partial<Part> = {}): Part => ({ mark, of: "hers", ...x });
 const its = (mark: GlyphName, x: Partial<Part> = {}): Part => ({ mark, of: "hunt", ...x });
@@ -53,7 +56,7 @@ const owed = (own: Own, n: number): Partial<Part> => ({ n: `${own.owes ?? 0}${n 
 const more = (n: number): string => (n === 1 ? "one strike more" : `${n} strikes more`);
 const isOf = (k: Kin, key: string): boolean => k.foe.enemy === idOf(key);
 /** So many of its kin that are there as her next turn begins: those the plan leaves, and who joins then. Regression (a sign that counted only the first, 2026-12-24): "3 shine now, and 1 after this turn", and two shone. */
-const andWhoJoins = (b: Board, left: number, key?: string): number =>
+const andWhoJoins = (b: Seen, left: number, key?: string): number =>
   left + b.comes.filter((x) => x.turn === b.turn + 1).flatMap((x) => x.kin).filter((k) => key === undefined || k.name === enemyDef(game.content, idOf(key) as EnemyId).name).length;
 
 type Of<W extends OwnWord> = Extract<OwnRule, { readonly word: W }>;
@@ -140,7 +143,7 @@ const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null 
   sleeps: ({ own, rule }) =>
     own.until === null && own.wakes === null ? null
     : own.wakes !== null ? { left: [its("wakes")], right: [its("strike")], lit: true, now: `This wakes it, and it strikes from turn ${own.wakes}.` }
-    : { left: [its("wait")], right: [its("life", { n: plus(rule.fat) })], lit: true, now: `A hit of ${rule.from} or more wakes it, or turn ${rule.until}.` },
+    : { left: [its("wait")], right: [its("life", { n: plus(rule.fat) }), its("strike", { n: plus(rule.harder) })], lit: true, now: `A hit of ${rule.from} or more wakes it, or turn ${rule.until}.` },
   // ---- what ends the hunt
   leaves: ({ b, n, to, rule, h }) => {
     const meal = h.eats === null ? actsOf(h)[b.turn]?.evs.get("eat") : undefined;
@@ -193,7 +196,7 @@ const TOLD: { readonly [T in Tells]: (at: At<Of<"told">>) => Sign | null } = {
 export const ruleOf = (h: Pick<Hunter, "foe">): OwnRule | null => foeOf(game, h.foe.enemy)?.own ?? null;
 
 /** The sign of the hunter's own rule on this board, or null where it has none. */
-export function signOf(b: Board): Sign | null {
+export function signOf(b: Seen): Sign | null {
   const h = b.hunter;
   const rule = h === null ? null : ruleOf(h);
   if (h === null || h.own === null || rule === null) return null;
@@ -210,6 +213,8 @@ export function signOf(b: Board): Sign | null {
  * an arrow up with a number for the turn it grows in: "no idea", of both (a stranger, 2026-12-23).
  */
 export function grownSign(h: Hunter): Sign | null {
+  // Its own sign says it while it sleeps, and nothing strikes yet.
+  if (h.own !== null && sleepsOn(h.own)) return null;
   const { now, then } = h.grown;
   const more = then - now;
   const right = its("strike", { n: plus(now === 0 ? then : now), then: now > 0 && more > 0 ? plus(then) : undefined });

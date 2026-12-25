@@ -81,7 +81,7 @@ export const hints: Hints = {
     beast_scp_096: "It runs at you from the moment you aim a card at it. Use noise and cards that frighten every loose thing, and aim only in the turn that breaks it.",
     beast_scp_1048: "It builds a Little Bear, and a bear in the cage halves the push of the strongest in there. Shut them in with one door.",
     beast_bear: "In the cage it halves the push of whatever pushes hardest. Run it in together with something big.",
-    beast_scp_939: "It bites once for each Loud card you play in a turn, however loud each is, and after a turn without one it can't find you. Put up its 23 bars on quiet turns: the empty cage keeps them.",
+    beast_scp_939: "It bites once for each Loud card you play in a turn, however loud each is. Put up its 23 bars on quiet turns: the empty cage keeps them. But don't wait too long: from turn 12 it hears you breathe, and bites once more each turn.",
     // Read off twenty decks played against it on Hard (2026-12-24): the ten with the most different cards paid 17 health, the ten with the fewest 29, and two of those were lost.
     beast_scp_2006: "A card frightens it in full only once, and a copy counts as the same card, so in a fight this long many different cards do more than a few played twice. Chills always count in full. Every second turn it hits hardest: have your Block for that one.",
     // ---- Act 2
@@ -122,11 +122,11 @@ export const hints: Hints = {
     beast_a3_gate_chains: "His big hit comes every second turn. Block the whole of it, and his own door swings back on him for 65 Fright. If that breaks him, he is shut in, whatever SCP-2317 pushes. On the turn between he only throws a lock: put up bars then, and a little Block.",
     beast_a3_scp_2317: "It breaks as many bars as it pushes, and the rest stay up, so put up more than this turn asks for. It pushes 3 harder each turn: break the Doorman early, since the door that takes him has to hold them both.",
     beast_a3_gate_fire: "He burns the last card you play each turn and hits harder by the biggest number on it. Play your large cards first and end on a small one you can do without. Play nothing, and he takes the largest from your hand.",
-    beast_a3_scp_3125: "Each card you play costs you another from your hand and gives 5 Block. Of a hand of five you will play three, so start with the one you need most.",
-    beast_a3_spider: "Only the one in front reaches you. You need not shut them all in: hold out until the terminal is done. A Hundred Days takes one, whatever the bars.",
-    beast_a3_door: "You have won the night already. Go in only with health to spare: lose in there, and you lose that too.",
+    beast_a3_scp_3125: "Each card you play costs you another from your hand and gives 2 Block. Of a hand of five you will play three, so start with the one you need most.",
+    beast_a3_spider: "Every one that is loose hits you, every turn. You need not shut them all in: hold out until the terminal is done. A Hundred Days takes one, whatever the bars.",
+    beast_a3_door: "You go in at full health, so your deck decides it. Once its part is shut in, what comes through hits you hard for five turns, so you need Block as much as Fright. Lose in there, and you lose the night you have already won.",
     beast_a3_terminal: "Nothing you play reaches it. Let it work: when it asks for permission, the spiders are gone.",
-    beast_a3_portal: "Something comes through it as your next turn starts. An empty cage keeps its bars, so put some up now.",
+    beast_a3_portal: "Something comes through it as your next turn starts, and the first one hits you as that turn ends. An empty cage keeps its bars, so put some up now.",
   },
   pairs: {
     beast_wait_for_it: { cards: cards("unboxing", "crowd_barrier"), line: `It looks like a lost turn. Play it first: the four cards you keep give ${4 * cardSays("wait_for_it", "hypeByLeft")} Hype and ${4 * cardSays("wait_for_it", "blockByLeft")} Block, and next turn they stand beside five new ones.` },
@@ -143,7 +143,7 @@ export const hints: Hints = {
     beast_tug_of_war: { cards: cards("surprise", "slam"), line: "Run the small ones in and leave the largest outside: it holds the door on them. Once it is in the cage itself it pulls no more." },
     beast_switcheroo: { cards: cards("surprise", "put_up_bars"), line: "It asks for no Fright at all, so keep it for the one that is hardest to break. Run a small one in first, then change them, and have bars for the large one." },
     beast_encore: { cards: cards("lights_out", "mic_drop"), line: "Made better, play it after your loudest card. It goes by the Loud printed on that card, and leaves out what other cards add to it and what Hold It In lets out." },
-    beast_foot_in_the_door: { cards: cards("triple_dog", "head_count", "group_photo"), relics: trophies("night_light"), line: "A dare is judged by your next door, so with this one kept open you have two turns to fill the cage. What waits in there is counted by your cards before you frighten anything." },
+    beast_foot_in_the_door: { cards: cards("triple_dog", "head_count", "group_photo"), relics: trophies("night_light"), line: "A dare is judged by your next door, so with this one kept open you have two turns to fill the cage. What waits in there is counted by your cards before you frighten anything. With nobody loose and nobody still to come it can't be played." },
     beast_traffic_jam: { cards: cards("lights_out", "mic_drop", "triple_dog"), line: "Fill the cage first. Every thing in there after the one that pushes hardest is free, and noise makes only that one harder to hold. With one thing inside it does nothing." },
     beast_stampede: { cards: cards("lights_out", "hello"), relics: trophies("feedback_loop", "catch_release"), line: `Play it when your bars can't hold the cage, and be as loud as you can: the harder the cage pushes, the more it frightens. It leaves everything at least 1 short of breaking, and next turn ${cardName("hello")} can bring them all in.` },
     beast_hold_it_in: { cards: cards("encore", "air_horn"), line: "Hold it while things are in the cage: your loud cards make none of them push harder. Play it when the cage is empty, and every loose thing takes all that Loud at once. Echo counts it too, if you play Echo after it." },

@@ -44,7 +44,7 @@ export type Chip = {
   readonly nothing: boolean;
   readonly riders: readonly Rider[];
   /** Who comes in, one face for each kind. */
-  readonly faces: readonly EnemyId[];
+  readonly faces: readonly string[];
   /** The symbols a step takes from now on, where a move turns it round. */
   readonly takes?: readonly Sym[];
   readonly tip: TipWords;
@@ -189,7 +189,7 @@ const IDLE = words("hesitate").line;
 /** One whose move only passes the time: the name of it, where it is known. */
 export const passes = (name: string | null, inLine = false): Chip => {
   const { title, line, ...rest } = words("hesitate");
-  return pause({ ...rest, title: name ?? title, line: inLine ? `${line} He waits in line, and hits once he stands in front.` : line });
+  return pause({ ...rest, title: name ?? title, line: inLine ? "He waits in line, and hits once he stands in front." : line });
 };
 
 /**
@@ -493,7 +493,7 @@ export function calledChips(c: CalledIn): Chip[] {
 }
 
 /** At the door, once one blow can clear the room: whom to beat (none: a card that fells everybody), and who comes in as he falls. */
-export function fallChips(c: IfClearedView, last: EnemyId | null): Chip[] {
+export function fallChips(c: IfClearedView, last: string | null): Chip[] {
   const tip: TipWords = { title: `${c.text.slice(0, 1).toUpperCase()}${c.text.slice(1)}`, line: c.then === "again" ? "They come back each time nobody is left standing." : "They come in as soon as nobody is left standing.", page: "t:wave" };
   const who: Chip = { family: "none", sym: "fist", times: null, n: null, byThen: null, nothing: false, riders: [], faces: last === null ? [] : [last], tip, hit: null };
   return [who, { ...aimChip(c), tip }];

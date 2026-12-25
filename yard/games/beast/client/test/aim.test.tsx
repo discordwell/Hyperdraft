@@ -41,7 +41,7 @@ import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { bodies, landsAt, plateUnder, roomOf } from "../aim.ts";
 import { HEAD } from "../corners.ts";
-import { dropKey, figureBox, goesFrom, goesOn, staysOutOn } from "../fight.tsx";
+import { dropKey, figureBox, goesFrom, goesOn, playsAt, staysOutOn } from "../fight.tsx";
 import { handCard } from "../gestures.tsx";
 import { fatesOf } from "../signs.tsx";
 import client from "../index.tsx";
@@ -380,6 +380,8 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     expect([on(DROP.stage, false), on(DROP.thing(moth!), false), on(DROP.stage, true), on(DROP.thing(moth!), true)]).toEqual([moth, moth, null, moth]);
     // Off the stage (over the hand, the bar) nothing takes it.
     expect(dropKey(t.model().legal, card, null)).toBeNull();
+    // The shell is told the same places as take it.
+    expect([DROP.stage, DROP.thing(moth!)].map((to) => playsAt(t.model().legal, card, to))).toEqual([true, true]);
   });
 
   it("is played at once by Enter on the focused card, and held, a second click on it puts it back", () => {
@@ -803,6 +805,7 @@ describe("a card that takes a thing, with two things standing", () => {
     expect(t.acts()).toEqual([]);
     expect(dropKey(t.model().legal, card, DROP.stage)).toBeNull();
     expect(goesFrom(t.model().legal, card, DROP.stage, false)).toBeNull();
+    expect(playsAt(t.model().legal, card, DROP.stage)).toBe(false);
   });
 });
 
@@ -830,14 +833,14 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
   };
   const DESK = boxAt(1728, 934);
 
-  it("on the Site Security's middle it is on him, and the line from his pole to the gate takes no press", () => {
+  it("on the Site Security it is on him, where the line from his hook to the door lies over him as well", () => {
     const { t, uid, card, own } = fight("guard", DESK);
     const held = t.draw();
-    // The pole is his body's own since 2026-12-24: drawn here is the line from its end to the gate, clear of his middle.
-    const line = `[data-his-door="${uid}"]`;
-    expect(holds(boxOf(held, line), mid(own)), "the line's box lies over his middle").toBe(false);
-    expect(pathTo(held, line)!.at(-1), "a pointer goes through it").toContain("pointer-events:none");
-    press(held, line, MOUSE, mid(own));
+    const line = `[data-his-door="${uid}"]`, at = boxOf(held, line);
+    const spot = { x: (Math.max(own.x, at.x) + Math.min(own.x + own.w, at.x + at.w)) / 2, y: (Math.max(own.y, at.y) + Math.min(own.y + own.h, at.y + at.h)) / 2 };
+    expect([holds(at, spot), holds(own, spot)], "the line's box lies over a part of him").toEqual([true, true]);
+    expect(pathTo(held, line)!.at(-1), "a pointer goes through it to him").toContain("pointer-events:none");
+    press(held, line, MOUSE, spot);
     expect(t.acts()).toEqual([playOn(card, uid)]);
   });
 

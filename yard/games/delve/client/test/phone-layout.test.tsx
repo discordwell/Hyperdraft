@@ -17,6 +17,7 @@ import { HERO } from "../shape.tsx";
 import { hitRoom, tallOf } from "../table.tsx";
 import { PARTNERS } from "../../content/seeds.ts";
 import { STALL_WHYS } from "./stall-whys.ts";
+import { TEXT_MORE } from "../../../../packages/shell/src/theme/text.ts";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
@@ -37,9 +38,10 @@ import { eventAt } from "./event-at.ts";
 import { EVENTS } from "../../content/events.ts";
 import { atDigs, digPage, digStep } from "../../test/helpers/dig-site.ts";
 import { byHer, digLayout, pressRect, signsRoom } from "../dig.tsx";
-import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
+import { BESIDE, COL_W, DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { LIP, PAST, STONE, phoneRoom } from "../frame/room.ts";
+import { SKIP_H, skipLift } from "../slabs.tsx";
 import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
 
 // ---- the boxes and the pool --------------------------------------------------------------------------------------
@@ -376,14 +378,14 @@ describe("the pages on a phone", () => {
               expect(r.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
               if (cards <= 3) expect(r.cardsScroll, `${at(s)} ${cards} cards`).toBe(false);
             }
-            for (let relics = 1; relics <= 3; relics++) {
-              const corner = kind === "fight" || !besideOffer(s, 0, relics), r = phoneRewardLayout(corner ? phoneRoom(s) : past(s), { kind, corner, cards: 0, relics, gains: 5, digOn: kind === "fight" && !waits, waits: kind === "fight" && waits, next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
-              keep(r, `the reward, ${relics} keepsakes`);
-              // A boss's three keepsakes stand whole, words and all, on every phone: the longest's words broken at spaces.
-              expect(r.relicsScroll, `${at(s)} ${relics} keepsakes, next ${next}`).toBe(false);
+            for (const more of Object.values(TEXT_MORE)) for (let relics = 1; relics <= 3; relics++) {
+              const corner = kind === "fight" || !besideOffer(s, 0, relics), r = phoneRewardLayout(corner ? phoneRoom(s) : past(s), { kind, corner, cards: 0, relics, gains: 5, digOn: kind === "fight" && !waits, waits: kind === "fight" && waits, next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS, more });
+              keep(r, `the reward, ${relics} keepsakes, ${more} larger`);
+              // A boss's three keepsakes stand whole, words and all, on every phone: the longest's words broken at spaces. Larger words may scroll.
+              if (more === 0) expect(r.relicsScroll, `${at(s)} ${relics} keepsakes, next ${next}`).toBe(false);
               for (const p of r.parts.filter((x) => x.name.endsWith(" words"))) {
-                const w = wrap(RELIC_TEXT, 12, p.r.w);
-                expect(w.fits && w.lines * Math.ceil(12 * 1.32) <= p.r.h - 4, `${at(s)} "${RELIC_TEXT}" in ${JSON.stringify(p.r)}`).toBe(true);
+                const w = wrap(RELIC_TEXT, p.px!, p.r.w);
+                expect(w.fits && w.lines * Math.ceil(p.px! * 1.32) <= p.r.h - 4, `${at(s)} "${RELIC_TEXT}" at ${p.px} px in ${JSON.stringify(p.r)}`).toBe(true);
               }
             }
           }
@@ -396,10 +398,17 @@ describe("the pages on a phone", () => {
       const places = [0, 1, 3, 4, 5].flatMap((gains) =>
         [{ cards: 3, relics: 0 }, { cards: 0, relics: 1 }].map((offer) => {
           const r = phoneRewardLayout(phoneRoom(s), { kind: "fight", corner: true, ...offer, gains, digOn: true, next: false, skip: true, tiles: 10, leftover: 0, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
-          const rect = (name: string) => r.parts.find((p) => p.name === name)?.r;
-          return JSON.stringify([rect("forge")?.y, rect("dig on")?.y, rect("skip")?.y]);
+          const rect = (name: string) => r.parts.find((p) => p.name === name)?.r, forge = rect("forge"), last = rect("gain 5");
+          // Beside the pack, not over its row: a card of it stands whole. Regression (2026-12-24): at 712 by 300 its room was 84 px, for a mark that stood elsewhere.
+          const column = forge !== undefined && forge.w === COL_W, marked = column && last !== undefined && last.x === forge.x;
+          if (column && !marked) expect(forge.h, `${at(s)}, ${gains} marks`).toBe(BESIDE);
+          // What the forge takes, the way out loses: its word stands whole in it all the same.
+          const way = rect("skip")!;
+          expect(way.h - skipLift(way) - SKIP_H, `${at(s)}, ${gains} marks`).toBeGreaterThanOrEqual(0);
+          // Beside a keepsake the fifth mark has no other place than over it there, on the lowest phone alone.
+          return marked ? "" : JSON.stringify([forge?.y, rect("dig on")?.y, rect("skip")?.y]);
         }),
-      );
+      ).filter((p) => p !== "");
       // A phone too short for all of them gives a second row of gains the room of the forge.
       expect(new Set(places.filter((p) => !p.startsWith("[null"))).size, `${at(s)}: ${places.join(" ")}`).toBe(1);
     }
@@ -408,9 +417,9 @@ describe("the pages on a phone", () => {
   // 2026-12-22 (docs/yard/BRIEF.md 5.95): the first morning lays out three pairs, six cards where the opening held three.
   it("keeps the first morning's three pairs whole and unscrolled on every phone, each card a finger's size and wide enough to read", () => {
     for (const s of SIZES)
-      for (const next of [false, true]) {
-        const r = phoneRewardLayout(phoneRoom(s), { kind: "opening", corner: true, cards: 3, relics: 0, gains: 0, next, skip: true, tiles: 0, leftover: 0, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS, pairs: true });
-        keep(r, `the first morning, next ${next}`);
+      for (const more of Object.values(TEXT_MORE)) for (const next of [false, true]) {
+        const r = phoneRewardLayout(phoneRoom(s), { kind: "opening", corner: true, cards: 3, relics: 0, gains: 0, next, skip: true, tiles: 0, leftover: 0, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS, pairs: true, more });
+        keep(r, `the first morning, next ${next}, ${more} larger`);
         expect(r.cardsScroll, at(s)).toBe(false);
         for (const n of [1, 2, 3]) {
           const [card, partner] = [`card ${n}`, `partner ${n}`].map((name) => r.parts.find((p) => p.name === name)!.r);
@@ -418,8 +427,8 @@ describe("the pages on a phone", () => {
           expect(card!.w, `${at(s)} pair ${n}`).toBeGreaterThan(partner!.w);
         }
         const lines = r.parts.find((p) => p.name === "opening lines")!;
-        expect(wrap(`${OPENING_STORY} ${OPENING_RULE}`, lines.px!, lines.r.w).lines * PAIRS_LINES_H, at(s)).toBeLessThanOrEqual(lines.r.h);
-        expect(LINES.filter((says) => wrap(says, 12, r.pair!.says.w).lines * 15 > r.pair!.says.h), at(s)).toEqual([]);
+        expect(wrap(`${OPENING_STORY} ${OPENING_RULE}`, lines.px!, lines.r.w).lines * PAIRS_LINES_H * (lines.px! / 12), `${at(s)}, ${more} larger`).toBeLessThanOrEqual(lines.r.h);
+        expect(LINES.filter((says) => wrap(says, r.pair!.px, r.pair!.says.w).lines * 15 * (1 + more) > r.pair!.says.h), `${at(s)}, ${more} larger`).toEqual([]);
       }
   });
 
@@ -577,9 +586,11 @@ describe("the fight on a phone, what the second touch player left open (delve-me
   it("stands a let-go card's words by the point it left, inside the page, a finger's room from it", () => {
     for (const s of SIZES) {
       const l = phoneFightLayout({ size: s }, [1, 2, 3], 0, 8, 0);
-      for (let y = 0; y < l.hand.y; y += 17)
+      // Down to the page's foot: a card that no block takes is pressed in the hand, and its words lie over none beside it (2026-12-24).
+      for (let y = 0; y < s.h; y += 17)
         for (let x = 0; x <= s.w; x += 53) {
           const r = phoneRefusal(l, 0, { x, y });
+          expect(r.y + r.h, `${at(s)} let go at ${x},${y}, over the hand`).toBeLessThanOrEqual(l.hand.y);
           expect(r.y, `${at(s)} let go at ${x},${y}`).toBeGreaterThanOrEqual(0);
           expect(r.y + r.h, `${at(s)} let go at ${x},${y}`).toBeLessThanOrEqual(s.h);
           // Before the corner's stones (2026-12-24): at the right "Lay it on a block." ran under them.

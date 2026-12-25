@@ -7,7 +7,7 @@
 import type { Content } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { ArtManifest, ArtStatus, CatalogRow, HubManifest, ManifestPerson, Polygon } from "./catalog.ts";
-import { artIdOf, buildCatalog, parseManifest, selvesOf, standsAsHimself } from "./catalog.ts";
+import { artIdOf, buildCatalog, parseManifest, peopleOf, selvesOf, standsAsHimself } from "./catalog.ts";
 import { HASHES, fileAt } from "./carried.ts";
 import { svgUrl } from "./draw/seed.ts";
 import { KNOWN } from "./known.ts";
@@ -210,29 +210,50 @@ export function wayOpening(key: string, way: string): Polygon | null {
  */
 const STRANGERS = "a yard man";
 
-/** How many of these foes are drawn in the painting `id` is. */
-export const wearing = (foes: Iterable<{ readonly figure: string | null; readonly enemy: string }>, id: string): number => [...foes].filter((f) => artIdOf(f.figure ?? f.enemy) === artIdOf(id)).length;
+/** Somebody seen in a fight: his kind, and the figure he is drawn as where that is not his kind's own. */
+export type Seen = { readonly figure: string | null; readonly enemy: string };
+const pictureOf = (k: Seen): string => artIdOf(k.figure ?? k.enemy);
+
+/** The figures a name has of its own. One person is one figure whatever enemy shows them (screen look 5, defect 5, 2026-12-05: Stanley Kowalczyk as a Pickpocket and Fritz Haller as a Mugger were the generic figures, though each has his own painting as a Debtor). A name with several figures ("a yard man") is a kind of person, not one, and stays its own enemy's. */
+function figuresOf(m: ArtManifest, enemy: string, cast: string): readonly string[] {
+  const himself = CAST_AS[cast];
+  if (himself !== undefined) return standsAsHimself(himself) ? [himself] : [];
+  return [...(m.casts[enemy]?.[cast] ?? []), ...(Object.values(m.casts).find((names) => names[cast]?.length === 1)?.[cast] ?? [])];
+}
 
 /**
- * The figure a cast enemy is drawn as (art top-up 3, 2026-12-05): an enemy shown under name `cast` takes the first
- * figure the finals' manifest lists for it (`casts[enemy][cast]`) that no other standing enemy is drawn as (`taken`)
- * and whose idle is on disk; one shown under no name takes a stranger's (`STRANGERS`), or the next of the people its kind
- * is painted as (assets/acts/ `painted`), and round again; null when there is none, and it is drawn as its own kind.
+ * The figure an enemy is drawn as (art top-up 3, 2026-12-05): one shown under a name with figures of its own takes the
+ * first of them that nobody else is drawn as (`taken`) and whose idle is on disk, and so does one of a kind of strangers
+ * under no name (`STRANGERS`). Any other is the next of the people his kind is drawn as (catalog.ts `peopleOf`), whom the
+ * fewest of `taken` are, and round again. Null when he is drawn as his own kind.
  */
 export function castFigure(enemy: string, cast: string | null, taken: Iterable<string>): string | null {
   if (manifest === null) return null;
   const drawn = [...taken];
-  const selves = cast === null ? selvesOf(enemy) : [];
+  const figures = cast === null ? (manifest.casts[enemy]?.[STRANGERS] ?? []) : figuresOf(manifest, enemy, cast);
+  if (figures.length > 0) return figures.find((f) => !drawn.includes(f) && status.real[`char.${f}.idle`] !== undefined) ?? null;
   const times = (f: string) => drawn.filter((d) => d === f).length;
-  if (selves.length > 0) return selves.reduce((a, b) => (times(b) < times(a) ? b : a));
-  const free = (figs: readonly string[] | undefined) => figs?.find((f) => !drawn.includes(f) && status.real[`char.${f}.idle`] !== undefined) ?? null;
-  if (cast === null) return free(manifest.casts[enemy]?.[STRANGERS]);
-  const himself = CAST_AS[cast];
-  if (himself !== undefined) return standsAsHimself(himself) ? free([himself]) : null;
-  // One person is one figure whatever enemy shows them (screen look 5, defect 5, 2026-12-05: Stanley Kowalczyk as a
-  // Pickpocket and Fritz Haller as a Mugger were the generic figures, though each has his own painting as a Debtor). A
-  // name with several figures ("a yard man") is a kind of person, not one, and stays its own enemy's.
-  return free(manifest.casts[enemy]?.[cast]) ?? free(Object.values(manifest.casts).find((names) => names[cast]?.length === 1)?.[cast]);
+  const next = peopleOf(enemy).reduce((a, b) => (times(b) < times(a) ? b : a));
+  return next === artIdOf(enemy) && selvesOf(enemy).length === 0 ? null : next;
+}
+
+/**
+ * What tells one new in a fight from those `before` him: a figure none of them has, while there is one, else the coat of the
+ * next to wear it (stage/coats.ts): how many wore it before him. One with a figure of his own who comes back is the same man,
+ * unless he is `there` still. Regression (2026-12-24): of the beaten nothing was counted, and the next man was the same man.
+ */
+export function newcomer(enemy: string, cast: string | null, before: readonly Seen[], there: readonly Seen[]): { readonly figure: string | null; readonly coat: number } {
+  const again = manifest !== null && cast !== null && figuresOf(manifest, enemy, cast).length > 0;
+  const figure = castFigure(enemy, cast, before.map(pictureOf)) ?? (again ? castFigure(enemy, cast, there.map(pictureOf)) : null);
+  const drawn = artIdOf(figure ?? enemy);
+  return { figure, coat: before.filter((k) => pictureOf(k) === drawn).length };
+}
+
+/** Whom the next of a kind is drawn as with `n` of it before him, under no name (`newcomer`): the wiki's rows of a fight. Null for the first, and for one drawn as his own kind. */
+export function nthOf(enemy: string, n: number): string | null {
+  const before: Seen[] = [];
+  while (before.length < n) before.push({ enemy, figure: newcomer(enemy, null, before, []).figure });
+  return n === 0 ? null : newcomer(enemy, null, before, []).figure;
 }
 
 /** Whether an enemy kind is drawn as the people it is cast as (the manifest lists figures for it): its own face is no one's. */

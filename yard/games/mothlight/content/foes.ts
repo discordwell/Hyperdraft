@@ -166,7 +166,9 @@ const sound = {
   pearl: foe(3, "crab", "Black Pearl", "regular", 142, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(21)], ["Black nacre", block(16), shadow], ["Scuttle", hit(10, 2)]),
   heron: foe(3, "gull", "Night Heron", "regular", 172, [{ is: "cornered" }], ["Snatch", shadow, hit(13)], ["Stab", hit(18)], ["Bank", block(8), hit(13)]),
   angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "baits", n: 4 }], ["Lure", hit(13)], ["Bite", hit(18)], ["Hang still", block(12), hit(5)]),
-  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Smother", on("bleeding"), hit(16)], ["Close in", hit(26)]),
+  // Thicken came on 2026-12-24: it struck for 20 or 32 every turn, and Two Lights and Black Kelp ended 5 of the 16 runs that came to them, all by
+  // turn 2 (the players' lead). Its soft turn is also the one to fell it on, since it still makes its move.
+  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Smother", on("bleeding"), hit(16)], ["Close in", hit(26)], ["Thicken", block(14), hit(6)]),
   urchin: foe(3, "urchin", "Black Urchin", "regular", 112, [{ is: "spines", n: 3 }], ["Roll", hit(16)], ["Bristle", block(12), hit(9)]),
   // Two of three guests struck 200 to 300 with a dozen small hits and never met its blow (2026-12-22): here a few great ones count.
   weight: foe(3, "weight", "Deadweight", "regular", 180, [{ is: "heavy", n: 5 }], ["Haul up", block(14), hit(8)], ["Drop", hit(24)]),
@@ -186,7 +188,7 @@ const last = foe(3, "last", "The Last Dark", "boss", 240, [{ is: "dims" }], ["Ni
 const ring = foe(3, "ring", "The Diamond Ring", "boss", 185, [{ is: "spines", n: 2 }], ["Glitter", hit(6, 4)], ["Flare", hit(26)]);
 const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], ["Black noon", hit(30)], ["Cold wind", hit(12, 2)]);
 const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 215, [
-  returns("When it falls, the Diamond Ring comes if you still hold energy: it has spines. If you hold none, Totality comes: it has a hide. Then the Last Dark, who puts out Flame.", { held: [ring], spent: [total] }, [last])],
+  returns("When it falls, the Diamond Ring (spines) comes if you have energy left, Totality (a hide) if you have none. Then the Last Dark, who puts out Flame.", { held: [ring], spent: [total] }, [last])],
   ["Black tide", hit(22), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
 // It struck for a third more than the last shapes of the other two, and cost twice the health (test players, 2026-12-24).
 const lit = foe(3, "lit", "The Ring of Fire", "boss", 250, [{ is: "drinks", n: 8 }], ["Beam", hit(28)], ["Sweep", hit(14, 2)]);

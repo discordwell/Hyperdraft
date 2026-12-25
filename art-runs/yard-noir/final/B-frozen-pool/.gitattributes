@@ -37,6 +37,7 @@ bg.case.one_of_each.webp -filter -diff -merge
 bg.case.pruitt_against_the_ashworth_trust.webp -filter -diff -merge
 bg.case.ring_the_bell.webp -filter -diff -merge
 bg.case.soldier_dace.webp -filter -diff -merge
+bg.case.sorkin_writes_everything_down.webp -filter -diff -merge
 bg.case.taken_for_a_ride.webp -filter -diff -merge
 bg.case.ten_cards.webp -filter -diff -merge
 bg.case.the_back_room_at_dunphys.webp -filter -diff -merge
@@ -514,13 +515,18 @@ char.well_wisher.attack.webp -filter -diff -merge
 char.well_wisher.idle.webp -filter -diff -merge
 char.window_dummy_1.idle.webp -filter -diff -merge
 char.window_dummy_2.idle.webp -filter -diff -merge
+close.coffee.webp -filter -diff -merge
+close.picket.webp -filter -diff -merge
+close.study.webp -filter -diff -merge
 dayoff.barber.webp -filter -diff -merge
 dayoff.coat_check.webp -filter -diff -merge
 dayoff.cobbler.webp -filter -diff -merge
 dayoff.darkroom.webp -filter -diff -merge
+dayoff.desk.webp -filter -diff -merge
 dayoff.doorstep.webp -filter -diff -merge
 dayoff.dot_doorway.webp -filter -diff -merge
 dayoff.dot_stairs.webp -filter -diff -merge
+dayoff.library.webp -filter -diff -merge
 dayoff.lit_window.webp -filter -diff -merge
 dayoff.mirrors.webp -filter -diff -merge
 dayoff.newsroom.webp -filter -diff -merge
@@ -535,6 +541,7 @@ dayoff.toole_table.webp -filter -diff -merge
 person.captain_toomey.webp -filter -diff -merge
 person.carmine.webp -filter -diff -merge
 person.cleo.webp -filter -diff -merge
+person.coffee_wagon.webp -filter -diff -merge
 person.colonel_bixby.webp -filter -diff -merge
 person.company_doctor.webp -filter -diff -merge
 person.dead_watchman.webp -filter -diff -merge
@@ -554,6 +561,7 @@ person.mrs_toth.webp -filter -diff -merge
 person.nell_asleep.webp -filter -diff -merge
 person.ninth_ward_voters.webp -filter -diff -merge
 person.nurse_marrow.webp -filter -diff -merge
+person.old_sandhog.webp -filter -diff -merge
 person.opal_finch.webp -filter -diff -merge
 person.rosa_asleep.webp -filter -diff -merge
 person.sid_pomeroy.webp -filter -diff -merge
@@ -582,3 +590,5 @@ relic.the_first_call.webp -filter -diff -merge
 relic.the_local_goes_in_first.webp -filter -diff -merge
 relic.the_man_from_the_window.webp -filter -diff -merge
 relic.your_picture_in_the_ledger.webp -filter -diff -merge
+bg.case.chalk_on_the_water_tower.webp -filter -diff -merge
+close.water_tower.fought.webp -filter -diff -merge

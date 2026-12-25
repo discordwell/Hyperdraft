@@ -40,7 +40,8 @@ import { chipNamePx, encounterOf, foeSaid, movesLine, movesOfKind, playedGame, w
 import { NAMED_PX, voxel } from "../skin.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, marksHere, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
-import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, rowFace, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, softWords } from "../course.tsx";
+import { IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, rowFace, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, softWords } from "../course.tsx";
+import { frozenLine } from "../on-block.tsx";
 import { foeTouched } from "../answers.ts";
 import { sleeperWords } from "../den.tsx";
 import client from "../index.tsx";
@@ -706,7 +707,7 @@ describe("a frozen block", () => {
     const frozen = course.blocks.filter((b) => b.rime).map((b) => b.at);
     expect(frozen.length).toBeGreaterThan(0);
     const page = render(s);
-    expect(page).toContain(html(FROZEN_LINE));
+    expect(page).toContain(html(frozenLine()));
     expect(page).not.toContain("until after your next turn");
     for (const at of frozen) expect(blockWords(course.blocks[at]!, course, null).line).toContain("this turn");
     const w = engine.step(s, KEY.work);
@@ -1538,8 +1539,10 @@ describe("the one more foe of a fight on Hard", () => {
     expect([more, him!.from, him!.second?.turn]).toEqual([[], "wave", 2]);
     const own = page.slice(page.indexOf('data-waiting="wave0"')).replace(/<svg[\s\S]*?<\/svg>/g, "");
     expect(own.slice(own.indexOf(">") + 1).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().startsWith(`${him!.name} turn 2 ${him!.hp}`), own.slice(0, 400)).toBe(true);
-    const first = movesOfKind(o.inner, him!.enemy)!;
-    const says = `${him!.hp} health. It opens with ${[...first.opener, ...(first.then.kind === "cycle" ? first.then.order : [])][0]}.`;
+    // The eel of The Thing in the Lake coils first, where his kind opens on another move (2026-12-24).
+    const { cases, enemies } = playedGame(o.inner).content, slot = cases[encounterOf(o.inner)!.case.id]!.hardWaves![0].enemies[0];
+    expect(slot.opensWith?.[0]).toBe("eel_2");
+    const says = `${him!.hp} health. It opens with ${enemies[slot.enemy]!.pattern.actions.find((a) => a.id === "eel_2")!.name}.`;
     const tips = tagsWith(page, { "data-figure-tip": "wave0" });
     expect(tips).toHaveLength(1);
     for (const x of [`data-tip="${him!.name}"`, `data-tip-line="${says}"`]) expect(tips[0]).toContain(x);
@@ -1922,6 +1925,27 @@ describe("a reward whose choice opens the next fight at once", () => {
     const mark = tagsWith(page, { "data-act-heal": String(heal) });
     expect(mark).toHaveLength(1);
     expect(mark[0]).toContain(`aria-label="${html(nextTip(o.next!).line)}"`);
+  });
+
+  // 2026-12-24, as asked: on Hard the boss of Act 2 gives back a part of what she has lost, by one plain rule, "true on the
+  // page where she gets it". The boss of Act 1, and every boss on Regular, says what it said.
+  it.each([["hard", 2, ", half of what you have lost"], ["hard", 1, ""], ["regular", 2, ""]] as const)("says on %s how much of what she has lost the boss of act %i gives back", (difficulty, act, rule) => {
+    const s = frame(act === 1 ? "encounter-delve_fight_7" : "encounter-delve_fight_14");
+    if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+    const enc = s.inner.screen.enc;
+    let x: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, act, difficulty, hp: 41, day: game.content.economy.daysPerAct }, screen: { ...s.inner.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp: 1 })) } } } };
+    for (let i = 0; i < 6 && x.inner.screen.screen === "encounter"; i++) {
+      const lay = engine.observe(x).legal.find((l) => l.action.t === "lay");
+      const r = engine.step(x, lay === undefined ? KEY.work : x.row.length === 0 ? lay.key : KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      x = r.state;
+    }
+    x = pastKeepsakes(x);
+    const { next } = engine.observe(x), left = x.inner.run.hp;
+    const back = difficulty === "regular" ? 70 - left : Math.floor(((70 - left) * (act === 2 ? 5 : 9)) / 10);
+    expect(next!.heal).toBe(back);
+    expect(nextTip(next!).line).toBe(`It starts as soon as you take a card or skip, and you get back ${back} more health${rule}.`);
+    expect(render(x)).toContain(html(nextTip(next!).line));
   });
 });
 
@@ -2466,7 +2490,7 @@ describe("the roads' counts (asks T4-drive-op, T4-road-ops, T5-fold-chip; LN107)
     for (const b of folds) {
       const sc = o.turn!.scales[b.stands!.uid]!;
       expect(sc.op).toBe("foldMend");
-      expect(page).toContain(`data-value-of="${VALUE.scale(b.stands!.uid)}">${sc.count}<`);
+      expect(page).toContain(`data-value-of="${VALUE.scale(b.stands!.uid)}">${"count" in sc ? sc.count : ""}<`);
       // A spike that never grows shows no number (it read 0, "grows each time it fires").
       expect(page).not.toContain(`data-value-of="${VALUE.spike(b.at)}"`);
       const chip = tagsWith(page, { "data-scale-of": String(b.stands!.uid) })[0]!;

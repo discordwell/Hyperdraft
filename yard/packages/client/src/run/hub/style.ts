@@ -13,6 +13,8 @@ export const HUB_CSS = `
 .hot { position: absolute; background: transparent; border: 2px solid transparent; border-radius: 6px; padding: 0; cursor: pointer; color: inherit; }
 .hot:hover, .hot:focus-visible { border-color: var(--spot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--spot) 25%, transparent); outline: none; }
 .hot[disabled], .hot[data-closed="true"] { cursor: default; }
+/* A painted thing keeps its paint as it is pressed, though the page takes no second press while it goes on. */
+:is(.hot, .day-place):disabled { background: none; border-style: solid; color: inherit; }
 /* Each thing's name shows on a small plaque under it only under the pointer or the keyboard's focus (first-run.new.md 18:
    "nothing carries a plaque"; it stood at rest since the hub look's defect 1); hover lights its outline. The plaque is
    part of its button, so pressing it presses the thing (tidy, 2026-12-06: the plaques hung below their boxes and let
@@ -26,8 +28,10 @@ export const HUB_CSS = `
 .hot[data-dayoff][data-closed="true"] { background: radial-gradient(ellipse 60% 60% at 50% 50%, color-mix(in srgb, var(--ink) 48%, transparent) 0%, color-mix(in srgb, var(--ink) 30%, transparent) 55%, transparent 100%); }
 .padlock { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; padding: 6px; border-radius: 50%; color: var(--paper); background: color-mix(in srgb, var(--ink) 82%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--paper) 55%, transparent); pointer-events: none; }
 .hot[data-lit="true"], .hot.hot-lit { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent), inset 0 0 40px color-mix(in srgb, var(--spot) 35%, transparent); }
-/* Today's number in ink on the wall calendar's blank pad, over a strip of the act's twelve days: today's in red pencil,
-   those gone inked, the boss's last square dark (first-run.new.md 18). */
+/* What the office marks, it marks once he is there, not while he is still on his way over it. */
+.hub .padlock { transition: opacity calc(160ms * var(--pace)); }
+.hub[data-on-the-way="true"] .hot { border-color: transparent; box-shadow: none; }
+.hub[data-on-the-way="true"] :is(.padlock, .hot-label) { opacity: 0 !important; }
 .cal-pad { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cal-pad text { font-family: var(--font-display); fill: color-mix(in srgb, var(--ink) 88%, transparent); }
 .cal-pad rect { fill: none; stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 0.8; }
@@ -49,7 +53,7 @@ export const HUB_CSS = `
    wide at 750 by 340). */
 [data-form="phone"] [data-region="calendar-big"] .cal-thumb { height: 44px; min-width: 44px; }
 [data-form="phone"] [data-region="calendar-big"] .cal-day > .cal-thumb { min-height: 44px; }
-.office-shade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: var(--ink); opacity: 0.46; }
+.office-shade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: var(--ink); }
 .office-night { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 80% at 22% 62%, color-mix(in srgb, var(--ink) 0%, transparent) 0%, color-mix(in srgb, var(--ink) 18%, transparent) 55%, color-mix(in srgb, var(--ink) 52%, transparent) 100%); }
 /* A night ends (Dawn.tsx): the lamp goes out, grey comes up at the window, and the light over the room after it. */
 .dawn, .dawn > span { position: absolute; inset: 0; pointer-events: none; }
@@ -73,7 +77,9 @@ export const HUB_CSS = `
 @keyframes mini-pin { from { visibility: hidden; transform: translate(-50%, -50%) translate(10px, -46px) scale(2.6); } 1% { visibility: visible; } }
 /* Yesterday's leaf off the wall calendar: its foot lifts, it tears along the top and falls behind the desk. */
 .cal-fall { position: absolute; overflow: hidden; pointer-events: none; }
-.cal-leaf { position: absolute; background: var(--paper); box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 40%, transparent); transform-origin: 100% 0; animation: cal-leaf calc(320ms * var(--pace)) linear calc(var(--at) * var(--pace)) both; }
+/* The wall or the desk with nothing of his on it, over the painted thing. */
+.room-bare { position: absolute; overflow: hidden; pointer-events: none; mask: linear-gradient(90deg, transparent, var(--ink) 16%, var(--ink) 84%, transparent), linear-gradient(transparent, var(--ink) 11%, var(--ink) 89%, transparent); mask-composite: intersect; }
+.cal-leaf { position: absolute; box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 40%, transparent); transform-origin: 100% 0; animation: cal-leaf calc(320ms * var(--pace)) linear calc(var(--at) * var(--pace)) both; }
 @keyframes cal-leaf { 0% { transform: none; animation-timing-function: ease-out; } 25% { transform: rotate(5deg) scaleY(0.9); animation-timing-function: linear; } 60% { transform: translate(-75%, 80%) rotate(-16deg); animation-timing-function: linear; } 100% { transform: translate(-125%, 330%) rotate(-42deg); } }
 /* The door's lettering, gilt on the frosted pane and read from inside, reversed. */
 .door-letters text { font-family: var(--font-display); fill: color-mix(in srgb, var(--ink) 55%, var(--spot)); opacity: 0.72; }
@@ -246,8 +252,18 @@ export const HUB_CSS = `
 .laid[data-laid="comes"] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
 .laid[data-laid="fades"] { pointer-events: none; animation: sheet-fades calc(200ms * var(--pace)) linear forwards; }
 @keyframes sheet-fades { to { opacity: 0; } }
+/* What was found goes to its pin (Close.tsx): its place is dark with the press, what was said goes off by the lower edge. */
+.laid[data-laid="pin"] { pointer-events: none; }
+.laid[data-laid="pin"] .hub { background: none; }
+.laid[data-laid="pin"] :is(.hub-pic:not([data-close-picture]), .hub-backdrop, .dim, .go-on) { visibility: hidden; }
+.laid[data-laid="pin"] :is(.close-card, .close-slip) { animation: sheet-falls calc(160ms * var(--pace)) var(--ease-in) forwards; }
+@keyframes sheet-falls { to { translate: 0 60vh; } }
 .laid[data-laid="leaves"] { pointer-events: none; animation: sheet-leaves calc(160ms * var(--pace)) var(--ease-in) forwards; }
 @keyframes sheet-leaves { to { translate: 100% 0; } }
+/* A day off's page goes into its place again (Laid.tsx): nothing in it takes a press, and the cot is drawn as it stands there. */
+.laid[data-laid="shrinks"] { pointer-events: none; }
+.laid[data-laid="shrinks"] .rest-scene > .hub-pic { animation: from-the-cot calc(160ms * var(--pace)) var(--ease-in) forwards; }
+@keyframes from-the-cot { to { transform: none; filter: none; } }
 .dayoff-look { position: absolute; inset: 0; background: var(--ink); }
 .day-mark { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); letter-spacing: var(--track-display); font-size: var(--fs-md); color: var(--paper); background: var(--ink); padding: 2px 8px; border: var(--stroke-hair) solid var(--paper); white-space: nowrap; }
 .day-mark[data-day-mark="look"] { border-style: dashed; }
@@ -267,7 +283,7 @@ export const HUB_CSS = `
 .station .figure-bust { border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--paper); box-shadow: 0 6px 14px color-mix(in srgb, var(--ink) 55%, transparent); filter: none; }
 .station .contact { position: absolute; right: -18px; bottom: -6px; width: 64px; height: 64px; border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--paper); }
 .station .tag { background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 4px 8px; font-family: var(--font-type); font-size: var(--fs-xs); line-height: 1.25; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.station .tag .facts { display: flex; gap: 4px; align-items: center; }
+.station .tag .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; align-items: center; }
 /* On a phone a station's words are cut to two lines: a hold on it reads them whole, a tap opens its card. */
 [data-form="phone"] .station .tag [data-hook] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .station .pencil-ring { position: absolute; inset: -8px; pointer-events: none; }
@@ -277,7 +293,9 @@ export const HUB_CSS = `
 .close-scene { position: absolute; inset: 0; cursor: pointer; }
 .close-scene .dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 60%, transparent); }
 .close-slip { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
-.close-card { position: absolute; display: flex; flex-direction: column; gap: 10px; }
+.close-card { position: absolute; z-index: 1; display: flex; flex-direction: column; gap: 10px; }
+:is(.close-card, .close-slip) { animation: sheet-rises calc(160ms * var(--pace)) var(--ease-out) calc(98ms * var(--pace)) backwards; }
+@keyframes sheet-rises { from { translate: 0 60vh; } }
 .close-speech { display: flex; gap: 22px; align-items: flex-start; }
 .close-speech .who, .at-glass .who { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
 .close-card .bust { width: 168px; height: 168px; border: var(--stroke) solid var(--paper); flex: none; background: var(--paper); }
@@ -287,7 +305,8 @@ export const HUB_CSS = `
 .close-card[data-under-found="true"] .close-speech { gap: 14px; align-items: center; }
 .close-card[data-under-found="true"] .bust { width: 96px; height: 96px; }
 .close-card[data-under-found="true"] .words { flex: 1 1 auto; padding: 12px 18px; }
-.close-found { position: absolute; border: var(--stroke) solid var(--paper); box-shadow: var(--shadow-hard); background: var(--ink); }
+/* Over the case's file, out of which it is drawn (Close.tsx). */
+.close-found { position: absolute; z-index: 1; border: var(--stroke) solid var(--paper); box-shadow: var(--shadow-hard); background: var(--ink); }
 .close-card .handed { display: flex; gap: 12px; align-items: center; }
 .close-card .handed + .handed { margin-top: 8px; }
 .close-card .handed .lead-name { font-size: var(--fs-lg); letter-spacing: var(--track-display); text-transform: uppercase; line-height: 1.05; }
@@ -312,6 +331,12 @@ export const HUB_CSS = `
 @keyframes carry-comes { from { transform: var(--wall); } to { transform: none; } }
 @keyframes carry-goes { from { transform: none; } to { transform: var(--wall); } }
 .walk-from { cursor: default; }
+/* The light comes up on the city, and as what was found sits on the pin, the pin's own picture takes its place. */
+[data-region="walk"] > .hub-pic::after { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0; animation: city-dark calc(240ms * var(--pace)) linear backwards; }
+@keyframes city-dark { from { opacity: 0.75; } }
+.pin.walk-from { animation: pin-sits calc(60ms * var(--pace)) linear calc(180ms * var(--pace)) backwards; }
+@keyframes pin-sits { from { opacity: 0; } }
+[data-region="walk"][data-left="true"] > .hub-pic::after, [data-region="walk"][data-left="true"] .walk-from { animation: none; }
 
 /* The opening (§1.2). */
 .prologue { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; }
@@ -330,6 +355,8 @@ export const HUB_CSS = `
 .prologue[data-phase="black"], .panel-sheet { padding: 12px 16px; }
 .panel-sheet { position: absolute; inset: 0; box-sizing: border-box; }
 .panel-sheet[data-comes] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
+/* The owner, 2026-12-08 (BRIEF 5.17): black opens every run. The first picture comes in over it. */
+.prologue .panel-sheet[data-first][data-comes] { animation-delay: calc(500ms * var(--pace)); }
 @keyframes sheet-comes { from { translate: 100% 0; } }
 /* A picture as large as the window leaves room for over its lines, the opening's and those between acts alike. */
 .pic-room { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
@@ -352,6 +379,9 @@ export const HUB_CSS = `
 [data-form="phone"] .cutscene .cutscene-lines { flex-wrap: nowrap; gap: 20px; padding: 0 36px; }
 .prologue .panel-said { display: flex; gap: 14px; align-items: center; }
 .prologue .panel-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
+/* How hard the run is and who tells it, over his line. */
+.prologue .hook-run { margin: 0 0 10px; color: var(--spot); font-size: var(--fs-xl); line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
+[data-form="desk"] .prologue .hook-run { margin: 0 0 26px 120px; font-size: ${asText(44)}; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-line { font-size: ${asText(30)}; line-height: 1.35; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-face { width: 96px; height: 96px; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-said { gap: 24px; }
@@ -362,6 +392,9 @@ export const HUB_CSS = `
 /* Each page slides over the one before it as the opening's do, and its painting comes a little closer for as long as it stands. */
 .cutscene[data-over] { pointer-events: none; }
 .cutscene .act-card { animation: none; }
+/* The corner's tabs hang beside its picture on a phone and over it on a desk. Regression (a stranger on a phone, 2026-12-24): they lay on the picture's corner. */
+.cutscene .pic-room { box-sizing: border-box; padding-top: calc(var(--his-head) - 4px); }
+[data-form="phone"] .cutscene .pic-room { padding: 0 calc(var(--his-signs) - 8px) 0 0; }
 /* The next act is a larger thing than the next page: it is seen to come, and its number after it. */
 .cutscene[data-region="act-beat"] .laid[data-laid="comes"] { animation-duration: calc(480ms * var(--pace)); animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1); }
 .cutscene .act-word { animation-delay: calc(420ms * var(--pace)); }
@@ -490,6 +523,8 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 @keyframes to-the-cot { from { transform: none; filter: none; } }
 .falls-dark { position: absolute; inset: 0; animation: falls-dark calc(var(--falls) * var(--pace)) linear; }
 @keyframes falls-dark { from { opacity: 0; } }
+/* The night comes up under his pad and his deck: they are his, not the room's. */
+.close-scene > .lamp-up { z-index: auto; }
 /* A day off's night: its light sinks at its end, and the office comes out of that dark (Dawn.tsx). */
 .night { animation: night calc(var(--turns) * var(--pace)) ease-in calc(var(--comes) * var(--pace)) both; }
 @keyframes night { from, 55% { filter: none; } to { filter: brightness(0.6) saturate(0.85); } }

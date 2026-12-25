@@ -4,11 +4,11 @@
 // picture tells itself (door.ts, told.ts).
 
 import type { BlockKind, CardId, Content, GameEvent, GameEventKind, HowDone, UnitRef } from "@yard/core";
-import type { Actor, EventOf, MarkKind } from "../shared/timeline/cue.ts";
+import type { Actor, EventOf, Flash, MarkKind } from "../shared/timeline/cue.ts";
 import type { ScreenKind } from "../shared/app/store.ts";
 import type { Blow } from "../shared/timeline/blows.ts";
 import { goesOn } from "../shared/timeline/blows.ts";
-import { BOSS, CLOSED_AT, DARK_EVERY, HAND_OUT_EVERY, QUIET, SHIELD_FLIGHT, STAMP } from "../shared/timeline/durations.ts";
+import { BOSS, CLOSED_AT, DARK_EVERY, FLASH_EVERY, HAND_OUT_EVERY, QUIET, SHIELD_FLIGHT, STAMP } from "../shared/timeline/durations.ts";
 import { BOSS_LANDS_MS, FALL_LANDS_MS, KNEE_MS, STAGGER_AT, weightOf } from "../shared/theme/weight.ts";
 import { DEEP, cardBlow, deepOf, foeBlow, guardOf, heftOf, loudOf, lowOf } from "./blows.ts";
 import type { SoundId } from "./patches.ts";
@@ -58,6 +58,7 @@ export type Heard = {
   readonly db?: number;
   readonly note?: number;
   readonly detune?: number;
+  readonly duck?: Duck;
 };
 
 /** What a sound may read besides its event. Never game state. */
@@ -82,10 +83,16 @@ export type SoundCtx = {
   readonly knelt?: boolean;
   /** How many events of this kind came at this same moment before this one: a hand that goes together is one flick after another. */
   readonly nth: number;
+  /** How many of this kind have just come before it, one on the heels of the other (`ON_ITS_HEELS`). */
+  readonly row?: number;
+  /** Of a keepsake or a card in play that does its thing: what is lit already. */
+  readonly flash?: Flash;
   /** Whether anything of yours goes by pairs. */
   readonly pairs: boolean;
   /** What he stands on. */
   readonly floor: "wood" | "stone";
+  /** He walks into this case: its file is laid under his walk and tells itself then (told.ts `file`). */
+  readonly laid?: true;
   /** The page this is heard over: a calendar's leaf is torn where there is a calendar. */
   readonly screen: ScreenKind;
   /** A picture has just told that something flies to where he keeps it (`fly`). */
@@ -100,8 +107,16 @@ type Pick<K extends GameEventKind> = (e: EventOf<K>, c: SoundCtx) => readonly So
 const one = (id: SoundId, more: Omit<Sound, "id"> = {}): readonly Sound[] => [{ id, ...more }];
 const none: readonly Sound[] = [];
 
+/** A case's file on the table: what is played gives way to it. */
+export const CASE_OPENS = { note: 0, duck: { db: -6, holdMs: 700 } } as const;
+
 /** How long after the last each of several goes that go together, where no picture says it. */
 const EACH = 46;
+
+/** So soon after the last of its kind one is a row with it, ms of the replay. */
+export const ON_ITS_HEELS = 120;
+/** A row of what his things do for him climbs, each a step higher and softer than the one before it, and is told by its first three: twelve in one moment are one run, not twelve sounds. */
+const climbs = (nth: number, sounds: readonly Sound[]): readonly Sound[] => (nth > 2 ? none : nth === 0 ? sounds : sounds.map((s) => ({ ...s, db: (s.db ?? 0) - 3 * nth, detune: (s.detune ?? 0) + 100 * nth })));
 
 const roleOf = (c: SoundCtx, uid: number): string => c.content.enemies[(c.kind(uid) ?? "") as keyof Content["enemies"]]?.role ?? "";
 
@@ -179,18 +194,18 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   hit: hitSounds,
   hp: (e) => (e.cause === "bleeding" ? one("status.bleed", { db: onHim(e.unit) ? 2 : 0 }) : e.cause === "heal" ? one("heal", { note: 0 }) : none),
   // One that comes from somebody else is heard as it lands.
-  block: (e) => (e.delta > 0 ? one("block.gain", { ...(e.from === undefined ? {} : { delay: SHIELD_FLIGHT }), db: Math.min(5, 3 * Math.log2(Math.max(2, e.delta) / 6)), detune: Math.max(-300, -60 * Math.log2(Math.max(2, e.delta) / 6)) }) : none),
-  status: (e) => {
+  block: (e, c) => (e.delta > 0 ? climbs(c.row ?? 0, one("block.gain", { ...(e.from === undefined ? {} : { delay: SHIELD_FLIGHT }), db: Math.min(5, 3 * Math.log2(Math.max(2, e.delta) / 6)), detune: Math.max(-300, -60 * Math.log2(Math.max(2, e.delta) / 6)) })) : none),
+  status: (e, c) => {
     if (e.delta <= 0) return none;
     switch (e.status) {
       case "grit":
-        return one("status.grit");
+        return climbs(c.row ?? 0, one("status.grit"));
       case "exposed":
-        return one("status.exposed");
+        return climbs(c.row ?? 0, one("status.exposed"));
       case "shaken":
-        return one("status.shaken");
+        return climbs(c.row ?? 0, one("status.shaken"));
       case "bleeding":
-        return one("status.bleed");
+        return climbs(c.row ?? 0, one("status.bleed"));
     }
   },
   // The turn's own comes back just before the first of the new hand, and quieter: it is no gain.
@@ -220,7 +235,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   keptOut: () => one("door.shut"),
   moved: (_, c) => one(`step.${c.floor}`, { db: -3 }),
   defeated: fallSounds,
-  triggered: (e, c) => (e.by.src === "relic" ? one("relic.tick", { delay: 60 * c.nth }) : e.by.src === "habit" ? one("card.pin") : none),
+  // One light is heard once, however often its thing does what it does while it stands.
+  triggered: (e, c) => (e.by.src === "enemy" || (c.flash?.times ?? 1) > 1 ? none : climbs(c.flash?.among ?? 0, one(e.by.src === "relic" ? "relic.tick" : "card.pin", { delay: FLASH_EVERY * c.nth }))),
   // Every bubble flips together at the end of an enemy turn, and is heard once.
   intent: (_, c) => (c.nth === 0 ? one("paper.flick") : none),
   // The symbols that leave their cards, fly and go home are the picture's to ask for (encounter/fx/fx.ts).
@@ -250,7 +266,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   meter: (e) => Array.from({ length: Math.min(Math.abs(e.delta), 6) }, (_, i) => ({ id: "pen.scratch" as const, delay: 200 * i })),
   meterFull: () => one("case.sting", { note: 0, duck: { db: -12, holdMs: 500 } }),
   // A boss's own steps open his (`arrived`): nothing sounds before them.
-  encounterStarted: (e, c) => (c.content.cases[e.case]?.tier === "boss" ? none : one("case.open", { note: 0, duck: { db: -6, holdMs: 700 } })),
+  encounterStarted: (e, c) => (c.laid === true || c.content.cases[e.case]?.tier === "boss" ? none : one("case.open", CASE_OPENS)),
   // Silent: a tick every turn was the sound of a timer (screen look 3, defect 10, 2026-12-05; the owner, 2026-12-04,
   // BRIEF 5.4: "I don't want a timer"). The new hand's cards make their draws.
   turnStarted: "silent",

@@ -6,8 +6,9 @@ import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseView } from "./shape.tsx";
 import { POINTS } from "./skin/geode.ts";
 import { HOD_FULL } from "./skin/men.ts";
+import { boardAs } from "./skin/slate.ts";
 
-type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "from" | "under" | "n" | "holds" | "asleep" | "gas">;
+type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "from" | "under" | "closed" | "n" | "holds" | "asleep" | "gas">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
 export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** The foe a light of hers, or his own shield, is on its way to now. */ readonly carries?: number | undefined; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** It sits on another foe's back as the page stands. */ readonly rides?: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** The ore in the fight's seam now, and how much of it the row will take. */ readonly ore: { readonly left: number; readonly goes: number; /** It stands open: nothing was in it as the turn started, or its lid has fallen back since. */ readonly open: boolean }; /** On how many blocks a stone lies as the turn starts. */ readonly stones: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
@@ -45,10 +46,10 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
   if (f?.ask === undefined) return null;
   const said = (list: readonly FoeSign[], kind: FoeSign["kind"]): number => list.filter((s) => s.foe === f.uid && s.kind === kind).length;
   switch (f.ask) {
-    // Shut from the first card it stops until the Work is over. A ring for each on it, one less as each breaks.
+    // Shut from the first card it stops until the Work is over, or from the start of a turn in which none gets in. A ring for each on it, one less as each breaks.
     case "shell": {
       const broke = said(told.done, "ring"), rings = (f.n ?? 0) - broke;
-      const shut = broke + said(told.done, "stops") > 0;
+      const shut = f.closed === true || broke + said(told.done, "stops") > 0;
       return rings > 0 ? `${shut ? "shut" : "rings"}-${rings}` : shut ? "shut" : null;
     }
     case "hornblower": return said(told.will, "calls") > 0 ? "horn" : null;
@@ -56,13 +57,13 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "hod": { const gone = told.stones + said(told.done, "stone"); return gone === 0 ? null : `tower-${Math.max(0, HOD_FULL - gone)}`; }
     // His pick is out of his hand while it lies on her block; as it strikes he has the next out of his fan (2026-12-24, as asked: "the King's Miner takes the next pick out of the fan").
     case "household": return said(told.done, "pick") > 0 ? "drew" : f.at === undefined ? null : "laid";
-    // On the Shell-Beast's back it holds on with every hook it has, and its arm goes up while the Work as laid brings it down on her (2026-12-24).
-    case "climber": return told.rides === true ? (said(told.will, "jumps") > said(told.done, "jumps") ? "rides-grab" : "rides") : told.reaches ? "grab" : null;
+    // On the Shell-Beast's back it holds on with every hook it has, and its arm goes up while the Work as laid brings it down on her, or lets it reach her from there (2026-12-24).
+    case "climber": return told.rides === true ? (told.reaches || said(told.will, "jumps") > said(told.done, "jumps") ? "rides-grab" : "rides") : told.reaches ? "grab" : null;
     case "crawler": return f.at === undefined ? null : "hangs";
-    case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : `calls-${f.n}`;
+    case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : boardAs(f.n);
     case "hungry": return said(told.will, "eats") > 0 && said(told.done, "eats") === 0 ? "reach" : null;
-    // Those he came with are no card of hers, so the sack is counted by its number: fuller once the light he takes is in it.
-    case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done, "takes") - (told.carries === f.uid ? 1 : 0)))}`;
+    // Those he came with are no card of hers, so the sack is counted by its number: fuller once the light he takes is in it, and no fuller for a wall.
+    case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done.filter((s) => "light" in s.on), "takes") - (told.carries === f.uid ? 1 : 0)))}`;
     // His shield is off his arm while it stands behind her blocks (foe-things.tsx `shieldAt`), and until it is back on it.
     case "bearer": {
       const did = told.done.findLast((s) => s.foe === f.uid && (s.kind === "turns" || s.kind === "lowers"));
@@ -173,6 +174,9 @@ export const GNAWS = "gnaws";
 /** The Thaw's own move as its turn starts: it draws breath and blows cold down over the course; and the cold on its way to one block, the beat's `n`. */
 export const FREEZES = "freezes";
 export const COLD_TO = "cold-to";
+/** The Gas Toad's gas goes off (2026-12-24): a block of it catches (the beat's `n`), a beat for each in the order they do; and what comes back of it to her lands. */
+export const GAS_CATCHES = "gas-catches";
+export const GAS_SCORCHES = "gas-scorches";
 /** A Standing Stone her hit has just moved goes round behind the others to the back of the ring, and they each come a place nearer. */
 export const ROUNDS = "rounds";
 /**
@@ -185,13 +189,38 @@ export const FELLED = "felled";
 export const WREN_FALLS = "wren-falls";
 /** The last block of a row of two or more fires (2026-12-23, as asked: "the last deep, with dust off all blocks"). Its beat's `who` is Wren, whose row it is. */
 export const ROW_LANDS = "row-lands";
+/**
+ * A foe whose every blow of this turn falls into the gap of a burnt block (Burn That Bridge, 2026-12-24): he runs out over
+ * that block (the beat's `n`) at her and stands there on nothing; he goes down; he is up in it again, for his next blow, and
+ * down once more. And the course closes up over it, as her next turn starts: that beat's `who` is Wren, whose course it is.
+ */
+export const RUNS_OUT = "runs-out", FALLS_IN = "falls-in", FALLS_AGAIN = "falls-again", CLOSES_UP = "closes-up";
+/** The floor opens under a foe and he drops through it, as he stands (See You Downstairs, 2026-12-24); and in the next fight he drops in from over it. The ways out and in of a "defeat" and an "arrive". */
+export const GOES_DOWN = "goes-down", DROPS_IN = "drops-in";
+/** How long (ms) he hangs over the hole before he falls (`FALLS_FOR`); how long he falls into the next fight, and stands there bent from it. */
+export const HANGS_OVER = 150, DROPS = { falls: 300, bends: 260 } as const;
+/** A cart of hers is off her boot, on to the block `n` (Runaway Cart, 2026-12-24): the course shows it there from then on. Its beat's `who` is Wren, whose it is. */
+export const CART_ROLLS = "cart-rolls";
+/** How long (ms) he is on his way down, from when he drops to when he lands. */
+export const FALLS_FOR = 170;
 /** What her One Last Job lies on has gone its last times (2026-12-24): it leans at them, breaks and is gone. Its beat's `who` is Wren, whose it was. */
 export const JOB_DONE = "job-done";
+/** The Foreman calls another number as her turn starts, `n` of its beat (skin/slate.ts). */
+export const CALLS_ANEW = "calls-anew";
 /** The blow that fells the last foe of a fight, and that he is down and the fight won, `n` ms on (2026-12-23). */
 export const LAST_BLOW = "last-blow";
 export const FIGHT_WON = "fight-won";
+/**
+ * How a board of the lesson is won, ms at Normal: the first of the next board sets out so long after the last blow, as whom it
+ * felled comes down on the ground (skin/stage.ts `callsNext`), each other so much after him; and the mark at the top fills so
+ * long after the chime, so that the next board opens as he stands.
+ */
+export const NEXT_COMES = { after: 290, apart: 90, seen: 160 } as const;
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
+/** How hard that stone hits (`n`): more and larger ones fly as the blow grows, in three sizes (2026-12-24, as asked), each from where a number's own digits step up (numbers.tsx `TALL`). */
+export const STONE_HITS = "stone-hits";
+export const thrownFor = (amount: number): 0 | 1 | 2 => (amount >= 80 ? 2 : amount >= 30 ? 1 : 0);
 /**
  * A boss's own moves (2026-12-22, the coordinator, of The King: "make each of his five moves a thing of its own that is read
  * without words"; of the other two: "Each of their moves a thing of its own that reads without a word"). Each beat only
@@ -217,6 +246,12 @@ export const KING_CRASHES = "king-crashes";
  * it is open, his staff is down on the sill, he sets out, and he is in his place (ms after his cue starts), a step of his in between every `step`.
  */
 export const KING_COMES = "king-comes";
+/**
+ * The Adder comes up at the left end of her row and over it to its place (skin/adder-comes.ts): its head is there, it turns to
+ * her between two times, and it is still (ms after its cue starts). The turn goes on after `waits` of it, as while any foe walks in.
+ */
+export const ADDER_COMES = "adder-comes";
+export const SLIDES = { there: 620, turns: [540, 720], ms: 800, waits: 350 } as const;
 /**
  * What goes before a boss (2026-12-23, as asked: "Find your own length"; under the ground quiet is no silence, it is a drip and
  * grit that trickles, and then even that stops): the act's music goes, water drips, small stones run down where he will stand, the last
@@ -246,6 +281,9 @@ export const TOR_SNAPS = "tor-snaps";
 export const TOR_RISES = "tor-rises";
 /** Who comes so, by content id: named once it stands there (fight.tsx). */
 export const HEAVES_UP: ReadonlySet<string> = new Set(["delve_tor"]);
+/** The Badger, the Toad and the Geode come to their fight each by a way of its own (skin/boss-comes.ts, 2026-12-24, as asked): the turn goes on, and the plate is there, as they were when they walked in. */
+export const BOSS_COMES = "boss-comes";
+export const COMES_ITS_WAY: ReadonlySet<string> = new Set(["delve_badger", "delve_toad", "delve_geode"]);
 /** The three heaves, as shares of its rising: when each begins, and when its whole weight is on its feet. */
 export const HEAVES = { first: 0, second: .32, third: .58, stands: .88 } as const;
 /** The Mason drags the course to him, then he swings his maul up from the floor, thrusts his long bar past her walls, strikes and rings for the Watch, pokes and takes his stand, or brings the maul round and down. */

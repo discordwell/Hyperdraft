@@ -57,7 +57,7 @@ function stage(page: Page, blocks: number, seen: HouseSeen = STANDS) {
     const all = new Cells(p.unit), low = new Cells(p.unit), hall: Hall = { stamp: all.by("house"), w: p.w, h: p.h, unit: p.unit, k: Math.round(p.tall / p.unit) / figure("hero").h, floor: p.floor, t, her: { x: p.her, y: p.floor, tall: p.tall }, spots, tread };
     const wren = () => standWren(all.by("wren"), REST, { lead: { kind: "pick" }, off: null } as never, p.her, p.floor, hall), behind = house.isBehind(t);
     if (!behind) wren();
-    house.draws({ hall, over: low.by("house"), home: p.home, y: p.floor, height: p.his, light: 0, alpha: 1, edge: null, tilt: 0, still });
+    house.draws({ hall, over: low.by("house"), home: p.home, y: p.floor, height: p.his, light: 0, alpha: 1, edge: null, tilt: 0, still, wren: hall.her.x });
     if (behind) wren();
     house.before(hall);
     return { all, low };

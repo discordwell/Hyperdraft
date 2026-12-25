@@ -13,10 +13,11 @@ import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { GOES_DOWN, READ_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { melee } from "../../../../packages/shell/src/stage/beats.ts";
 import { ACT_LEAD, blowPause } from "../../../../packages/shell/src/stage/weight.ts";
+import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
-import { STARTER, fight, foe, part } from "../../content/keys.ts";
+import { STARTER, card, fight, foe, part } from "../../content/keys.ts";
 import { lineTuning } from "../../mechanics/line/tuning.ts";
 import { FOE_EV } from "../../mechanics/line/foes.ts";
 import { UP_SAYS } from "../../mechanics/line/habits.ts";
@@ -37,7 +38,8 @@ import { landingOn, playbackOf } from "../playback.ts";
 import { art, look } from "../art.tsx";
 import { lineChips } from "../fight.tsx";
 import { TIPS } from "../tips.ts";
-import { fightIn, position } from "../lesson.ts";
+import { fightIn, lesson, position, steps } from "../lesson.ts";
+import { SHEET } from "../sheet.ts";
 import { fallenAt, slice } from "../slice.tsx";
 import { darkAt, lastPicture, lightOf } from "../last.tsx";
 import { encounterOf, layoutFor, sceneOf } from "../table.tsx";
@@ -167,7 +169,7 @@ describe("a landing on Suet's pots", () => {
       blows.slice(1).forEach((b, i) => expect(b.at - blows[i]!.at, `${points}, pot ${i + 2}`).toBeGreaterThanOrEqual(TIPS.apart - TIPS.along));
       expect(blows.at(-1)!.at).toBeLessThanOrEqual(1750);
       // LAND says how many go.
-      expect(turnOf(worth(points))!.ends.find((e) => e.kind === "thing")!.pours).toBe(heats.length);
+      expect(turnOf(worth(points))!.ends.find((e) => e.kind === "thing")!.gives?.pours).toBe(heats.length);
     }
   });
   it("gives each its own number with motion off as well", () => {
@@ -437,6 +439,17 @@ describe("the golden hand", () => {
     }
   });
 
+  it("stamps on her what High Five has it make better, once the coin's stamp is off that place", () => {
+    const { laid } = take(edit(game, lineOfThree("light").state, (es) => {
+      const l = es.enc.mech![LINE] as unknown as { cards: { uid: number; plain: boolean }[] }, first = { ...l.cards[0]!, plain: false }, last = { ...l.cards[2]!, plain: false };
+      Object.assign(es.run.deck[last.uid as never]!, { card: card("high_five") });
+      l.cards = [first, first, first, first, last];
+    }), "endTurn:land:1");
+    const at = (glyph: string): number => only(laid.flatMap((c) => c.beats.flatMap((b, i) => (b.beat === "status" && b.who === FIG.hero && b.glyph === glyph ? [c.at + c.beats.slice(0, i).reduce((n, x) => n + (x.beat === "hold" ? x.ms : 0), 0)] : []))), glyph);
+    expect(at("upgrade") - at("gold")).toBeGreaterThanOrEqual(STAMP_MS);
+    expect(at("upgrade") - at("gold")).toBeLessThan(2 * STAMP_MS);
+  });
+
   it("with motion off, holds the two hands together long enough to be seen", () => {
     expect(cueOf(landed(5, "off")).beats).toMatchObject([{ beat: "pose", pose: "golden_five", ms: HOLD.handStill }, { beat: "hold", ms: HOLD.handStill }]);
   });
@@ -702,6 +715,23 @@ describe("a ride and their turn", () => {
     }
   });
 
+  // Seen on a phone, 2026-12-24: the lesson's words lay over the captain's head and hammer all through his kick and his blow.
+  it("puts the lesson's words away as the first of them sets out for her, till she can act, and for no card of hers", () => {
+    const ride = lesson.run(steps()[2]!.state) as GameState, card = lesson.run(steps()[0]!.state) as GameState;
+    const away = (s: GameState, key: string) => {
+      const { state, laid } = take(s, key);
+      let local = slice.init();
+      const on = laid.map((d) => ({ at: d.at, comes: d.beats.some((b) => b.beat === "attack" && b.who !== FIG.hero), away: (local = slice.onCue!({ ...d, replay: 1 } as never, local)).theirs === true }));
+      return { on, after: slice.onSettle!(skate(observe(game, state)), local).theirs };
+    };
+    const { on, after } = away(ride, "endTurn:ride"), first = on.findIndex((x) => x.comes);
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(on.map((x) => x.away)).toEqual(on.map((_, i) => i >= first));
+    expect(after).toBe(false);
+    expect(away(card, "play:1").on.some((x) => x.away)).toBe(false);
+    expect(SHEET).toMatch(/body:has\(\[data-region="fight"\]:is\([^)]*\[data-theirs\]\)\) \[data-region="lesson"\] \{ visibility: hidden; \}/);
+  });
+
   // Seen on film, 2026-12-23: he wiped at her line, and the trick he took lay on it until his whole turn was over.
   it("takes the trick an Attendant polishes off her line off the page as his blow lands, and no other", () => {
     const riding = position({ foes: [{ foe: "attendant", shows: 0 }], line: ["ollie_flip", "ollie_180"], energy: 0 });
@@ -761,7 +791,7 @@ describe("a ride and their turn", () => {
       es.run.hp = 3;
     }), "endTurn:ride");
     const blow = laid.findLast((c) => c.beats.some((b) => b.beat === "hit"))!;
-    expect(posesOf(blow).map((b) => [b.who, b.pose])).toEqual([[FIG.hero, "falls"]]);
+    expect(posesOf(blow).map((b) => [b.who, b.pose])).toEqual([[FIG.hero, "falls/folds"]]);
     const cut = laid.find((c) => c.beats.some((b) => b.beat === "cut"))!;
     expect(cut.at - blow.at).toBeGreaterThanOrEqual(1200);
     expect(cut.at - blow.at).toBeLessThanOrEqual(1500);
@@ -854,7 +884,7 @@ describe("a ride and their turn", () => {
       const ends = laid.filter((c) => endingIn({ ...c, replay: 1 }) !== null);
       expect(ends.map((c) => endingIn({ ...c, replay: 1 })!.how)).toEqual(["lost"]);
       expect(eventOf(ends[0]!)).toMatchObject({ e: "hp" });
-      expect(laid.filter((c) => posesOf(c).some((b) => b.pose === "falls"))).toHaveLength(1);
+      expect(laid.flatMap((c) => posesOf(c).flatMap((b) => (b.who === FIG.hero && b.pose.startsWith("falls") ? [b.pose] : [])))).toEqual(["falls/under"]);
     });
   });
 

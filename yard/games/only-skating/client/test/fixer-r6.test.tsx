@@ -2,7 +2,8 @@
 // without its fix. From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/fixer-r6.test.tsx
 
-import { createElement } from "react";
+import type { ReactNode } from "react";
+import { Fragment, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
@@ -16,6 +17,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { story } from "../../bible/story.ts";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { game } from "../../content/index.ts";
 import { BOSSES, STARTER, fight } from "../../content/keys.ts";
 import { edit, fightOf, inHand, play } from "../../test/helpers/fight.ts";
@@ -27,6 +29,7 @@ import client from "../index.tsx";
 import { SKATE_H } from "../land.tsx";
 import { afterLine, partLine, rideLine } from "../bill-words.ts";
 import { vigil } from "../skin.tsx";
+import { drawnAs, fallOf } from "../fall.tsx";
 import type { Shape, Took } from "../shape.tsx";
 import { mechOf, pageObs } from "../shape.tsx";
 import { beatenOf, wonOf } from "../diary.ts";
@@ -100,6 +103,10 @@ describe("a mend on their turn (looker-rules 3)", () => {
     expect(says({ uid: 1, hp: 0, falls: false, healed: 6 })).toBe("Their turn heals Wright 1 back up by 6. You take nothing.");
     expect(says({ uid: 1, hp: 2, falls: false, healed: 4 })).toBe("Wright 1 takes 6, and their turn heals 4 of it. You take nothing.");
     expect(says({ uid: 1, hp: 6, falls: false })).toBe("Wright 1 takes 6. You take nothing.");
+    // Two of them, by as much, in one.
+    const both = (a: number, b: number): string => rideLine({ took: [{ uid: 1, hp: 0, falls: false, healed: a }, { uid: 2, hp: 0, falls: false, healed: b }], after: { takes: 0, blocked: 0, coin: 0, grip: 0, wipeOut: false, held: 0 }, bill: { blows: [], parts: [] } }, (uid) => `Wright ${uid}`, 60);
+    expect(both(3, 3)).toBe("Their turn heals Wright 1 and Wright 2 back up by 3. You take nothing.");
+    expect(both(3, 4)).toBe("Their turn heals Wright 1 back up by 3 and their turn heals Wright 2 back up by 4. You take nothing.");
   });
 });
 
@@ -276,14 +283,18 @@ describe("a boss beaten", () => {
   });
 
   // Regression (seen on the page after The Deep End, 2026-12-24): he who fights in another way than his first had a blank slab lying beside his name.
-  it("lies beside his name in a picture of him, whichever way he fought", () => {
+  it("lies in a picture of him, beside his name and on the page of his fall, whichever way he fought", () => {
     const store = storeOf(fightOf(game, fight("a3-boss"), STARTER, { act: 3 }));
-    const lies = (enemy: string, phone: boolean): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(FightWon, { coin: 0, boss: { enemy, name: "he" }, phone })));
-    for (const phone of [false, true]) {
-      for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!, phone), kase).toContain("<img");
+    const boss = (enemy: string) => ({ enemy, name: "he" }), html = (what: ReactNode): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, what));
+    const ways: readonly ((enemy: string) => string)[] = [
+      (enemy) => html(createElement(FightWon, { coin: 0, boss: boss(enemy) })),
+      (enemy) => ((page) => html(createElement(Fragment, null, createElement(Art, { artKey: page.picture!, w: 720, h: 480 }), page.front)))(drawnAs(fallOf(boss(enemy)), "bg/city/stair")),
+    ];
+    for (const lies of ways) {
+      for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!), kase).toContain("<img");
       // Regression (2026-12-24): the Two Brothers, who have neither a lying picture nor a standing one, had the grey slab of a missing picture there.
-      for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!, phone), kase).not.toContain("data:image/svg");
-      const pictures = ["lord", "lord_deep", "lord_collection"].map((k) => /src="([^"]+)"/.exec(lies(k, phone))?.[1]);
+      for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!), kase).not.toContain("data:image/svg");
+      const pictures = ["lord", "lord_deep", "lord_collection"].map((k) => [...lies(k).matchAll(/src="([^"]+)"/g)].at(-1)?.[1]);
       expect(new Set(pictures).size).toBe(1);
     }
   });

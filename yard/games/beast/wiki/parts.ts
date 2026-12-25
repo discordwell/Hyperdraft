@@ -203,6 +203,14 @@ function hardBlowSaid(game: Game, id: string): string | null {
   return `On Hard, each of its moves that hits you hits ${there.every((b) => b.n === most) ? "" : "up to "}${most} harder${where} from turn two on, shared out over its hits.`;
 }
 
+/** The Fright each of those that come through SCP-3125's portal takes to break, first to last (mechanics/types.ts `GateData.nerves`), on the page of the thing they are, which gives the first one's alone. Null for any other thing. */
+function nervesSaid(game: Game, id: string): string | null {
+  const nerves = Object.values(game.content.cases).map((c) => caseDataOf(game, c.id).gate).find((g) => g?.spider === id)?.nerves;
+  if (nerves === undefined) return null;
+  const [regular, hard] = [nerves.regular, nerves.hard].map((all) => and(all.map(String)));
+  return `Each one that comes through takes more Fright to break than the one before it: ${regular}${hard === regular ? "" : `, and on Hard ${hard}`}.`;
+}
+
 /** The fights a thing is met in, the one it rises in when another falls among them. */
 const fightsOf = (game: Game, id: string): CaseDef[] => Object.values(game.content.cases).filter((c) => caseDataOf(game, c.id).gate?.risen === id || roomOf(game, c).includes(id));
 
@@ -227,6 +235,8 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   }
   const harder = hardBlowSaid(game, enemyId);
   if (harder !== null) lines.push(harder);
+  const later = nervesSaid(game, enemyId);
+  if (later !== null) lines.push(later);
   if (neverMet(game, enemyId)) lines.push("No stop on any map holds it, so a run never meets it.");
   if (t.counts !== undefined) lines.push(`Each of its moves, even one a prize takes, makes every hit after it ${t.counts} harder.`);
   return [{ title: "In the cage", lines }];
@@ -255,7 +265,7 @@ export function mapStops(game: Game): OwnStop[] {
     const line =
       d.does === "fight"
         ? k.hidden === true
-          ? `It shows as ${k.word} until you reach it${mostOneHand(game) ? `. ${ONE_HAND_ROOMS}` : ", and holds a fight."}`
+          ? `It shows as ${k.word} until you are in the room before it${mostOneHand(game) ? `. ${ONE_HAND_ROOMS}` : ", and holds a fight."}`
           : d.tier === "elite"
             ? "It holds a Hard fight. If you take any other stop on its row, its thing goes on ahead to the front gate at the end of Act 3, and comes in there in a run where the last boss opens his door to it."
             : "It holds a fight."
@@ -333,7 +343,7 @@ export function runParts(game: Game): OwnPart[] {
       title: "The map",
       lines: [
         "Each act is a map of rows. You choose one stop a row, along the paths between them, and you see every stop's kind before you choose it. The act's boss stands at the end, where every path meets.",
-        `A Fight or Hard fight stop holds a fight. ${mostOneHand(game) ? "Most Unknown stops are one hand long, and the rest are fights, never two in a row" : "Every Unknown stop holds a fight too"}.`,
+        `A Fight or Hard fight stop holds a fight. ${mostOneHand(game) ? "Most Unknown stops are one hand long, and the rest are fights, never two in a row. From the room before one you see which it is" : "Every Unknown stop holds a fight too"}.`,
         ...(storeSays === null ? [] : [storeSays]),
         `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your full health, rounded down; or Read, and make as many as ${eco.studyUpgrades} of your cards better.`,
         ...plannedStops(game),

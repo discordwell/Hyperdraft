@@ -23,7 +23,7 @@ const PAIR = `${DESK}:has(.shore, .road-pick, ${SHEET}) .tip[data-pinned]:has([d
 const u = (n: number, least?: number): string => (least === undefined ? `calc(${n} * var(--u))` : `max(${least}px, calc(${n} * var(--u)))`);
 const fireInks = Object.entries(fires).map(([name, f]) => `[data-fire="${name}"] { --fire: ${f.light}; --heart: ${f.heart}; }`).join("\n");
 
-export const PAGE_CSS = `
+const PAGE_CSS = `
 /* The type, everywhere in the game: words as they are written, never in capitals. */
 body h1, body h2, body h3, body .display, body button { text-transform: none; letter-spacing: 0.005em; }
 body .card { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
@@ -36,7 +36,7 @@ body .keycap { font-size: 16px; height: 20px; min-width: 20px; line-height: 20px
 body [data-hand-key] { font-size: 16px !important; }
 /* A page of a few large cards draws them larger as a whole. */
 body .deal-card .card-kind { font-size: 11.6px; height: 14px; line-height: 14px; padding: 0 7px; }
-/* A long text leaves its picture a lower window: it shows the picture's middle, where the thing itself stands (card-art/kit.ts). */
+/* A long text leaves its picture a lower window: it shows the picture's middle, where the thing itself stands. */
 body .card-window { border-radius: 4px !important; border-color: var(--kind, var(--card-frame)); grid-template-rows: minmax(0, 1fr); }
 /* What an explanation says: a card's upgrade stands beside the card, whose own words are there to read. */
 body .tip { padding: 10px 14px !important; --fs-sm: ${asText(16)}; --fs-xs: ${asText(16)}; }

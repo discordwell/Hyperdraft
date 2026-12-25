@@ -5,13 +5,15 @@
 // has not built them plays no music.
 
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
-import { sharedAudio, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
+import { bedsOf, sharedAudio, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
+import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import type { AudioSound, GameAudio, HeardAs, ModelOf, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
 import { AIR, GATE, airOf } from "../audio/beds.ts";
 import { MIX } from "../audio/mix.ts";
 import type { SkateSound } from "../audio/patches.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { FIGHTS } from "../content/keys.ts";
+import { waitedForHere } from "./first.ts";
 import { goesAt, rodeThere } from "./heard.ts";
 import { onSmall, thingAt } from "./life.ts";
 import type { Seen, SmallThing } from "./life.ts";
@@ -19,8 +21,10 @@ import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder, mechOf } from "./shape.tsx";
 import { OWN_SOUNDS, droppedSound, offeredSound } from "./sounds.ts";
 import { askedOf, pressAnswered } from "./touches.ts";
+import { tuneOf } from "./tune.ts";
 
 const shared: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
+const tune = tuneOf(shared.beds, bedsOf(import.meta.glob<string>("../audio/lean/*.{webm,m4a}", { eager: true, query: "?url", import: "default" })), waitedForHere);
 
 /** A choice or a play taken back, on the page it was made on; another page one goes back to stands there without a sound (the shell's audio/install.ts). */
 const TAKEN_BACK: SoundAsk = { sound: "card.back", gain: 4 };
@@ -38,11 +42,11 @@ function turned(from: PageKind, to: PageKind, o: SkateObs | null): SoundAsk | re
   return from === "fight" ? null : { sound: from === "run" ? "board.push" : "page.turn" };
 }
 
-/** What lies over the page turns: a picture of the introduction or of a scene as a page of the zine; past the introduction's last she rolls into her first fight. */
+/** What lies over the page turns: a picture of the introduction or of a scene as a page of the zine; past the last of them she pushes off, and the page goes by with her. */
 function overTurned(from: string | null, to: string | null, o: SkateObs | null): SoundAsk | null {
   const offered = offeredSound(from, to, o);
   if (offered !== null || to !== null) return offered ?? { sound: "page.turn" };
-  return from?.startsWith("intro:") === true ? { sound: "board.push" } : null;
+  return from !== null && (from.startsWith("intro:") || from.startsWith(SCENE_OVER)) ? { sound: "board.push" } : null;
 }
 
 /** What changes on the page that no step tells and no hand is on: a play taken back, the map, the deck or the rules opened over the page and closed. */
@@ -112,11 +116,15 @@ function atGate(o: SkateObs): boolean {
 
 export const audio: GameAudio<Shape> = {
   sounds: { ...Object.fromEntries(FIRST.map((id) => [id, sounds[id]!])), ...sounds },
-  beds: { ...AIR, ...GATE, ...shared.beds },
+  beds: { ...AIR, ...GATE, ...tune.beds },
   // `part`: below the city's streets, where the act's own air does not reach.
   at: (o) => ({ act: o.run.act, boss: atGate(o), part: isUnder(o) || (o.screen.view === "encounter" && FIGHTS[o.screen.case.id.replace(/_/g, "-")]?.under === true) ? 1 : 0 }),
   // `boss`: at his gate the song has stopped, and it begins from its first bar as he is there.
-  bed: (page, at) => [airOf(at.act, at.part === 1), ...(at.boss ? ["drum.gate"] : [shared.bed(page, at) ?? []].flat())],
+  bed: (page, at) => {
+    const plays = tune.plays(page, at.boss || !OPEN.includes(page));
+    return [airOf(at.act, at.part === 1), ...(at.boss ? ["drum.gate"] : plays === null ? [] : [plays])];
+  },
+  fetches: tune.fetches,
   soon: () => ["drum.gate"],
   heard: (page, at) => (at.boss || OPEN.includes(page) ? null : RADIO),
   mix: MIX,

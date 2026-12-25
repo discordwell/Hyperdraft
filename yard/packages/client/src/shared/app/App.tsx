@@ -6,8 +6,8 @@
 import type { HTMLAttributes } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { beatOf } from "./seam.ts";
-import type { Snapshot } from "./store.ts";
-import { useSnap, useStore } from "./context.tsx";
+import type { Snapshot, Store } from "./store.ts";
+import { StoreContext, useSnap, useStore } from "./context.tsx";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
 import { AskLayer, DesignBox, useFrame } from "./frame.tsx";
 import { useLater } from "./later.tsx";
@@ -25,7 +25,7 @@ import { speedFactor } from "../timeline/durations.ts";
 import { motionLevel } from "../../stage/level.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
-import { TIP_PRESS_MS, TIP_SLOP, tips } from "../ui/Tip.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, focusQuietly, tips } from "../ui/Tip.tsx";
 import { aim } from "../ui/aim.ts";
 import { useGlide } from "../../../../shell/src/ui/glide.ts";
 import { setSpotAct } from "../theme/css.ts";
@@ -69,17 +69,18 @@ export function Screen(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const frame = props.frame;
   // A lesson's fight stands as its last moment left it until the player goes on (run/teach/Teach.tsx).
-  const inFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title" && snap.screen !== "tellers");
-  const run = useLater(BETWEEN, !inFight && !["title", "tellers"].includes(snap.screen));
+  const inFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title");
+  const run = useLater(BETWEEN, !inFight && snap.screen !== "title");
   // A won one stands, its file closed, until what it pays can be seen: that page came with empty frames.
   const seen = useReady(snap.screen === "reward" ? rewardPictures(snap) : []);
   const fought = useRef(false);
   const onFight = inFight || (snap.screen === "reward" && fought.current && (run === null || !seen));
   fought.current = onFight;
   const lies = useLiesUnder(onFight, snap.screen === "reward");
+  const paid = usePaid();
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
   const [placeHere, setPlaceHere] = useState(false);
-  const fight = useLater(FIGHT, onFight ? placeHere : !["title", "tellers"].includes(snap.screen));
+  const fight = useLater(FIGHT, onFight ? placeHere : snap.screen !== "title");
   // The opening's pictures are known from the start; a run gone on with waits for the others to be.
   const unknown = onFight && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
   useLater(PICTURES, unknown);
@@ -99,6 +100,13 @@ export function Screen(props: { readonly frame: Frame }) {
         </div>
       )}
       {!onFight && <Page frame={frame} run={run} />}
+      {!onFight && paid !== null && run !== null && (
+        <div key="paid" className="paid" data-over={paid.over ? "true" : undefined} aria-hidden={paid.over ? true : undefined} inert={paid.over}>
+          <StoreContext.Provider value={paid.store}>
+            <run.Reward frame={frame} />
+          </StoreContext.Provider>
+        </div>
+      )}
     </>
   );
 }
@@ -119,11 +127,35 @@ function useLiesUnder(onFight: boolean, paid: boolean): boolean {
   return now.lies && paid;
 }
 
-/** Every page but the fight's own. */
+/** How long the file a case was paid from still lies over the page after it, ms at Normal: shut, it goes off the table (run/style.ts `.paid`). */
+const FILE_GOES = 260;
+
+/** The store as it stood at `at`, for a page that is left and still seen. */
+const stoodAt = (store: Store, at: Snapshot): Store => Object.create(store, { getSnapshot: { value: () => at } }) as Store;
+
+/** The page of what a case paid: live while it is his, and then for as long as its file takes to go, as it last stood, over the page he has come to. */
+function usePaid(): { readonly store: Store; readonly over: boolean } | null {
+  const store = useStore();
+  const snap = useSnap();
+  const here = snap.screen === "reward";
+  const last = useRef<Snapshot | null>(null);
+  if (here) last.current = snap;
+  const [was, setWas] = useState<{ readonly here: boolean; readonly left: Store | null }>({ here, left: null });
+  const now = was.here === here ? was : { here, left: !here && snap.screen === "board" && last.current !== null && paced(1) > 0 ? stoodAt(store, last.current) : null };
+  if (now !== was) setWas(now);
+  useEffect(() => {
+    if (now.left === null) return;
+    const t = setTimeout(() => setWas((w) => ({ ...w, left: null })), paced(FILE_GOES));
+    return () => clearTimeout(t);
+  }, [now.left]);
+  return here ? { store, over: false } : now.left !== null && snap.screen === "board" ? { store: now.left, over: true } : null;
+}
+
+/** Every page but the fight's own, and what a case paid (`usePaid`). */
 function Page(props: { readonly frame: Frame; readonly run: ReturnType<typeof BETWEEN.got> }) {
   const snap = useSnap();
   const { frame, run } = props;
-  if (snap.screen === "title" || snap.screen === "tellers") return <Front />;
+  if (snap.screen === "title") return <Front />;
   if (run === null) return null;
   switch (snap.screen) {
     case "encounter":
@@ -131,7 +163,7 @@ function Page(props: { readonly frame: Frame; readonly run: ReturnType<typeof BE
     case "board":
       return <run.Hub frame={frame} />;
     case "reward":
-      return <run.Reward frame={frame} />;
+      return null;
     case "fence":
       return <run.Fence frame={frame} />;
     case "study":
@@ -176,7 +208,7 @@ export function App() {
     }
     const held = heldFocus.current;
     heldFocus.current = null;
-    if (held !== null && held.isConnected && document.activeElement !== held) held.focus({ preventScroll: true });
+    if (held !== null && held.isConnected && document.activeElement !== held) focusQuietly(held, { preventScroll: true });
   }, [ask !== null]);
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, snap.settings.speed !== "instant" && snap.settings.motion !== "reduced" && !(snap.settings.motion === "system" && systemReduced()));
@@ -315,7 +347,7 @@ export function App() {
     },
   };
   return (
-    <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on} open={snap.screen === "title" || snap.screen === "tellers"}>
+    <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on} open={snap.screen === "title"}>
       <div ref={under} inert={wikiOpen} data-region="under" data-opening={snap.prologue === null ? undefined : "true"} style={{ position: "absolute", inset: 0 }}>
       <Screen frame={f} />
       {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}

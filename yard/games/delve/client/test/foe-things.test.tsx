@@ -13,7 +13,7 @@ import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, TUNNELS, WOKEN_UP, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
-import { CHIPS_H, FoeThings, doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
+import { CHIPS_H, FoeThings, carriedTo, doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { asShown, foeFight } from "../../test/helpers/foe-fight.ts";
 import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView, Shape } from "../shape.tsx";
@@ -21,6 +21,7 @@ import { BELOW, lastOf } from "../plan.ts";
 import { HERO, HERO_OUT, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, modelOf, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
+import type { FightLayout } from "../table.tsx";
 import { besideShown, cellAt, courseNow, fightLayout, foesDid, layoutOfModel, lying, stillDone, wallsHit } from "../table.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import { signsOf } from "../signs.tsx";
@@ -170,6 +171,14 @@ describe("what the foes have on the course", () => {
     expect(goesBy(doneTo([{ foe: 7, kind: "rolls", on: { card: 5 } }, { foe: 7, kind: "throws", on: { card: 5 } }]), 5, 60)?.opacity).toBe(0);
   });
 
+  // Regression (a film of its turn, 2026-12-24): the Lamp-eater had leapt at her, and the light flew to the place it had left.
+  it("sends a light to where the foe who takes it is by then: home with the thief, at her with the Lamp-eater", () => {
+    const [her, home] = [100, 900], l = { figures: [[HERO, her], [foeFigure(7), home]].map(([id, x]) => ({ id, feet: { x, y: 300 }, height: 200 })) } as unknown as FightLayout;
+    const lands = (ask: string): number => Number.parseInt(String((carriedTo(7, { x: 0, y: 400, w: 50, h: 50 }, course([{ uid: 7, ask }]), l) as Record<string, unknown>)["--to-x"])) + 25;
+    expect(Math.abs(lands("thief") - home)).toBeLessThan(100);
+    expect(Math.abs(lands("hungry") - her)).toBeLessThan(200);
+  });
+
   it("has a drawing for each", () => {
     for (const kind of FOE_THINGS) expect(foeThing(kind).svg, kind).toContain("<path");
   });
@@ -213,12 +222,12 @@ describe("what a foe holds or does on the stage", () => {
   it("reaches over her walls while its move passes them, and shows the number called and the lights in the sack", () => {
     expect(does({ ask: "climber" }, { reaches: true })).toBe("grab");
     expect(does({ ask: "climber" })).toBeNull();
-    // On the Shell-Beast's back it holds on, whatever its move, and reaches while the row brings it down on her.
-    expect([does({ ask: "climber" }, { rides: true, reaches: true }), does({ ask: "climber" }, { rides: true, will: [sign("jumps")] }), does({ ask: "climber" }, { will: [sign("jumps")], done: [sign("jumps")] })]).toEqual(["rides", "rides-grab", null]);
+    // On the Shell-Beast's back it holds on, and its arm is out while the row brings it down on her, or on Hard while it grabs from up there.
+    expect([does({ ask: "climber" }, { rides: true }), does({ ask: "climber" }, { rides: true, reaches: true }), does({ ask: "climber" }, { rides: true, will: [sign("jumps")] }), does({ ask: "climber" }, { will: [sign("jumps")], done: [sign("jumps")] })]).toEqual(["rides", "rides-grab", "rides-grab", null]);
     expect(does({ ask: "foreman", n: 3 })).toBe("calls-3");
     expect(does({ ask: "thief", n: 3 }, { done: [sign("shakes")] })).toBe("sack-2");
-    expect(does({ ask: "thief", n: 3 }, { done: [sign("takes")] })).toBe("sack-4");
-    expect(does({ uid: 7, ask: "thief", n: 3 }, { done: [{ ...sign("takes"), foe: 7 }], carries: 7 }), "fuller once the light is in it").toBe("sack-3");
+    expect([{ light: 1 }, { card: 1 }].map((on) => does({ ask: "thief", n: 3 }, { done: [{ ...sign("takes"), on }] })), "a light, and a wall of hers").toEqual(["sack-4", "sack-3"]);
+    expect(does({ uid: 7, ask: "thief", n: 3 }, { done: [{ ...sign("takes"), foe: 7, on: { light: 1 } }], carries: 7 }), "fuller once the light is in it").toBe("sack-3");
     // The Shield-bearer has it on his arm or behind her blocks, never both.
     expect([does({ ask: "bearer" }), does({ ask: "bearer", from: 3, to: 5 }), does({ ask: "bearer" }, { done: [{ ...sign("turns"), on: { block: 3, to: 5 } }] }), does({ ask: "bearer", from: 3, to: 5 }, { done: [sign("lowers")] }), does({ uid: 7, ask: "bearer", from: 3, to: 5 }, { done: [{ ...sign("lowers"), foe: 7 }], carries: 7 })]).toEqual([null, "set", "set", null, "set"]);
     expect(does({ ask: "crawler", at: 3 })).toBe("hangs");

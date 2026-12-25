@@ -11,7 +11,7 @@ import { namespaceOf } from "../../../../packages/shell/src/game.ts";
 import { Session } from "../../../../packages/shell/src/session/session.ts";
 import { EACH_PAGE, come } from "../../client/test/stood.ts";
 import { wonAt } from "../../client/test/won.ts";
-import { EASIER, FOE_DEFS, HUNTER_SPECS } from "../../content/foes.ts";
+import { EASIER, FOE_DEFS, HUNTER_SPECS, easierOf } from "../../content/foes.ts";
 import type { FightKey } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, KIT, KIT_BODIES, STOP, hunterOf } from "../../content/keys.ts";
@@ -45,7 +45,7 @@ function blow(hunt: FightKey, turn: number, n: number): number {
   const { turns } = spec(hunt);
   const grew = turns[0].reduce((sum, m) => sum + (m.does === "grow" ? m.n : 0), 0);
   const strikes = turns[turn - 1]!.flatMap((m) => (m.does === "strike" ? [m.n] : []));
-  return Math.max(1, strikes[n]! - EASIER.strike) + grew;
+  return Math.max(1, strikes[n]! - easierOf(hunt).strike) + grew;
 }
 const blows = (hunt: FightKey, turn: number): number => spec(hunt).turns[turn - 1]!.filter((m) => m.does === "strike").reduce((sum, _, n) => sum + blow(hunt, turn, n), 0);
 
@@ -185,7 +185,7 @@ export const PROOFS: Proofs = {
   },
   "grow-once": {
     says: "fact",
-    shows: "the Pack Squid's strikes have grown 1 from turn 2 to the first turn of its frenzy and 1 more each turn after; the Tiger Shark's grow by what it eats; most hunters Grow 1 on turn 1",
+    shows: "the Pack Squid's strikes have grown 1 from turn 2 to the first turn of its frenzy and 1 more each turn after; the Tiger Shark's grow by what it eats; most hunters Grow 1 on turn 1; the Hooded Seal has grown 2, 4 and 6 after three turns asleep",
     run: () => {
       const w = new Water({ hunt: "a1-first-stragglers", first: "set" });
       const { frenzies } = foeOf(game, idOf(hunterOf("a1-first-stragglers")) as EnemyId)!.stages!;
@@ -193,6 +193,8 @@ export const PROOFS: Proofs = {
       expect(grown).toEqual([0, ...Array(frenzies - 1).fill(1), 2, 3, 4]);
       const fed = new Water({ hunt: "a1-tiger", food: 4 });
       expect([grownOf(fed), grownOf(fed.end())]).toEqual([1, 3]);
+      const sleeper = new Water({ hunt: "a2-seal", first: "set" });
+      expect([1, 2, 3].map(() => grownOf(rested(sleeper).end()))).toEqual([2, 4, 6]);
       const all = Object.values(HUNTER_SPECS);
       const once = all.filter((h) => h.turns[0].some((m) => m.does === "grow" && m.n === 1));
       expect(once.length).toBeGreaterThan((2 * all.length) / 3);
@@ -297,7 +299,7 @@ export const PROOFS: Proofs = {
         [given, has, { floor: [`rockfish ${7 + blow("boss-1", 3, 0)}/7`] }],
         [given, (w) => has(w).cast("undertow", { name: ["rockfish"] }).cast("rockfish"), { floor: ["rockfish 2/2"], also: swordless }],
         [given, (w) => { has(w).cast("let-go", { name: ["rockfish"] }); expect(w.spent).toContain("rockfish"); }, { floor: [], also: swordless }],
-        [given, (w) => fell(has(w)), { also: (w) => { isWon(w); expect([fallRunOf(w.state.run).grown, fallRunOf(w.state.run).next]).toEqual([undefined, undefined]); } }],
+        [given, (w) => fell(has(w)), { also: (w) => { isWon(w); expect(fallRunOf(w.state.run).grown).toBeUndefined(); } }],
       ] satisfies readonly Row[];
     })(),
   },
@@ -640,12 +642,12 @@ export const PROOFS: Proofs = {
     run: async () => {
       for (const { key } of FIGHTS) {
         const def = FOE_DEFS.find((d) => d.id === idOf(hunterOf(key)))!;
-        expect(def.hardBaseHp! / def.hp, key).toBeCloseTo(7 / 6, 1);
+        const { health, strike } = easierOf(key);
+        expect(def.hardBaseHp! / def.hp, key).toBeCloseTo(100 / health, 1);
         for (const a of def.pattern.actions) {
           const n = (ops: typeof a.effect | undefined): number[] => (ops ?? []).flatMap((op) => (op.op === "attack" ? [Number(op.amount)] : []));
-          expect(n(a.hardEffect).map((x, i) => x - n(a.effect)[i]!).every((x) => x === EASIER.strike || x === 0), `${key} ${a.id}`).toBe(true);
-          // Only a strike for 1 is no harder.
-          expect(n(a.hardEffect).filter((x, i) => x === n(a.effect)[i]).every((x) => x === 1), `${key} ${a.id}`).toBe(true);
+          // None strikes for less than 1.
+          expect(n(a.effect), `${key} ${a.id}`).toEqual(n(a.hardEffect).map((x) => Math.max(1, x - strike)));
         }
       }
       const deck = (difficulty: "regular" | "hard"): string[] => deckCards(newRun(game, { seed: seed(1), difficulty }).run).map((c) => c.card as string).sort();

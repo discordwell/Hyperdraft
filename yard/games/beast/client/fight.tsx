@@ -60,6 +60,7 @@ import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.
 import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
 import { NOTHING_BACK } from "../mechanics/cage/ops/turn.ts";
 import { NOBODY_TO_SWAP } from "../mechanics/cage/rules.ts";
+import { NOBODY_LOOSE } from "../mechanics/cage/ops/build.ts";
 import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import type { Lights } from "../mechanics/cage/lights.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
@@ -71,7 +72,7 @@ import { CardArrow } from "./arrow.tsx";
 import { DareNoWin, noWinOf } from "./dare-no-win.tsx";
 import { behindCount, behindHisDoors, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensGrown, look } from "./art.tsx";
-import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, daresLost, endShown, leftBy, NextUp, ThingLine, STAMPS, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
+import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, endsThen, endShown, leftBy, NextUp, ThingLine, STAMPS, stampOn, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import type { Door, HisCell, Inside } from "./door.tsx";
 import { CageBars, CellGoes, CellLeft, Slammed, useCounted } from "./door.tsx";
@@ -107,9 +108,10 @@ import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, overAgain, Prices, Signs, staysOut, sureOf, typedCard, WayHome, wishOf } from "./signs.tsx";
 import { wordsSize } from "./reads.ts";
-import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, hornOf, noiseInOf, useRead, withoutLoud } from "./skin.tsx";
+import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, hornOf, noiseInOf, useLarger, useRead, withoutLoud } from "./skin.tsx";
 import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
+import { aimsAt as eyesAt } from "./skin/body/aims.ts";
 import { floorOf, litBy } from "./skin/brush.ts";
 import type { Stood } from "./skin/cage-back.ts";
 import { stoodOn } from "./skin/cage-back.ts";
@@ -267,6 +269,12 @@ export function overOf(legal: readonly Legal<Shape>[], drag: { readonly uid: num
   const on = playsOf(legal, card).find((p) => (drag === null ? overThing !== null && p.target === overThing : drop !== null && "key" in drop && p.key === drop.key));
   return on === undefined ? null : (on.target ?? "room");
 }
+
+/** Whether a card let go on a place is played there: what `startDrag` is told as `takes`. The page's own marks say the same, and the shell draws none by it. */
+export const playsAt = (legal: readonly Legal<Shape>[], card: number, target: string): boolean => {
+  const drop = dropKey(legal, card, target);
+  return drop !== null && "key" in drop;
+};
 
 /** The thing a card aimed goes to from what its arrow is over (`DROP`): let go there, or, taken up by a click (`carried`), pressed there. */
 export function goesFrom(legal: readonly Legal<Shape>[], card: number, over: string, carried: boolean): number | null {
@@ -478,8 +486,7 @@ export const PILE_TIPS = {
 /** A pile's words in this run (mechanics/cage/deals.ts): a deal that changes when a pile's cards come back says so here. */
 export function pileTip(pile: keyof typeof PILE_TIPS, g: Game): TipWords {
   const words = PILE_TIPS[pile];
-  if (pile === "discard" && holdsWholeDeck(g)) return { ...words, line: "What you have played. It comes back once nothing you hold can be played, even if that is in the next fight." };
-  if (pile === "exhausted" && holdsWholeDeck(g)) return { ...words, line: "Cards used up this fight. They start the next one in the discard pile." };
+  if (pile === "discard" && holdsWholeDeck(g)) return { ...words, line: "What you have played. It comes back once nothing you hold can be played." };
   if (pile === "draw" && holdsOne(g)) return { ...words, line: "Cards still to come up. The next one does as you play the card you hold." };
   if (pile === "exhausted" && eatsPorridge(g)) return { ...words, line: "Cards used up this fight. The ones you played are out of your deck for good." };
   return words;
@@ -620,9 +627,11 @@ function PickPrompt(props: { readonly choice: HandChoice; readonly none: WithNon
   const upTo = props.choice.choice === "exhaustFromHand" && props.choice.must !== true;
   const says = CHOICE_SAYS[props.choice.own?.ev ?? props.choice.choice]!;
   const tip = useTip({ title: says.title, line: props.none === null ? says.line : `${says.line} With none, the card frightens it ${props.none.n}.` }, { focusable: false });
+  // Two rows with larger words stand on a phone where they do at the normal size: over the signs above its things' heads.
+  const close = useLarger() && props.oneRow;
   return (
-    <span {...tip} data-region="choice" className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
-      <span data-words="prompt" style={{ display: "flex", flexDirection: props.oneRow ? "row" : "column", columnGap: 10, fontSize: "var(--fs-lg)", lineHeight: 1.15 }}>
+    <span {...tip} data-region="choice" className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", flexDirection: "column", alignItems: "center", gap: close ? 0 : 4, textAlign: "center" }}>
+      <span data-words="prompt" style={{ display: "flex", flexDirection: props.oneRow ? "row" : "column", columnGap: 10, fontSize: "var(--fs-lg)", lineHeight: close ? 1 : 1.15 }}>
         {upTo && <span>{says.asks}</span>}
         <span>
           {upTo ? (props.choice.remaining > 1 ? "AT MOST " : "") : `${says.asks} `}
@@ -637,7 +646,7 @@ function PickPrompt(props: { readonly choice: HandChoice; readonly none: WithNon
         )}
       </span>
       {says.under !== undefined && (
-        <span data-words="prompt" className="small" style={{ fontSize: "var(--fs-sm)" }}>
+        <span data-words="prompt" className="small" style={{ fontSize: "var(--fs-sm)", ...(close ? { lineHeight: 1 } : {}) }}>
           {says.under}
         </span>
       )}
@@ -846,7 +855,7 @@ export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { r
   if (h.type === "junk") return { never: true, line: "This card can't be played." };
   const why = h.why ?? "";
   // 2026-12-24: what is missing for the cards of that day too, which sent him to a page for it.
-  const own = [REFUSED.lockEmpty(), REFUSED.runNone(), NOT_TWICE, NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept()].find((x) => why.includes(x)) ?? /the cheapest here asks \d+ .*/.exec(why)?.[0];
+  const own = [REFUSED.lockEmpty(), REFUSED.runNone(), NOT_TWICE, NOBODY_TO_SWAP, NOBODY_LOOSE, NOTHING_BACK, REFUSED.allKept()].find((x) => why.includes(x)) ?? /the cheapest here asks \d+ .*/.exec(why)?.[0];
   // The engine's reason goes on inside a sentence of its own. Regression (played, 2026-12-24): a tip read "no card you played
   // this turn is in your discard pile Right-click it, or hold it, to see it made better."
   if (own !== undefined) return { never: false, line: sentence(own) };
@@ -1310,12 +1319,29 @@ export function scriptRoom(props: { readonly m: Model; readonly l: FightLayout; 
 const motionOff = (m: Model): boolean => levelOf(m.shell.settings.motion) === "off";
 
 /**
+ * The box each of the shut `cells` sets out from: the open cage as it was drawn before the door shut, with them in it, and
+ * not as it is laid out by now, with nobody. Regression (filmed, 2026-12-24): the door shut on O-5's guard, and the cage
+ * round him was half as tall in one frame.
+ */
+export function useSetsOut(cells: readonly FigureId[], cage: Rect): (cell: FigureId) => Rect {
+  const from = useRef(new Map<FigureId, Rect>()), was = useRef(cage);
+  useLayoutEffect(() => {
+    for (const c of cells) if (!from.current.has(c)) from.current.set(c, was.current);
+    was.current = cage;
+  });
+  return (cell) => setsOutFrom(from.current.get(cell) ?? was.current, cage);
+}
+/** The cage as it stood, unless the page has been laid out anew since: on the same floor and as wide, only taller or lower. */
+const setsOutFrom = (stood: Rect, cage: Rect): Rect => (stood.x === cage.x && stood.w === cage.w && Math.abs(stood.y + stood.h - cage.y - cage.h) < 2 ? stood : cage);
+
+/**
  * The fight's shut cells: each drawn round what stands in it, and what it pays (`cage`, null before the
  * hand is dealt). `door`: where the one just shut is on its way (door.tsx), which carries its cards with it. `tally`: the
  * counting of what the last of them pays, as it shuts.
  */
 export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayout, "cells" | "things" | "stands" | "cage" | "stage" | "stood">; readonly enemyOf: (uid: number) => string; readonly g: Game; readonly cage: CageTurn["cage"] | null; readonly door: Door; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly tally: Tally | null; /** What burns a cell open as the turn ends (signs.tsx `endingOf`). */ readonly burns: ReturnType<typeof endingOf> }) {
   const { l, cage, door, burns } = props;
+  const sets = useSetsOut(l.cells.map((c) => c[0]!), l.stood ?? l.cage);
   const groups = cellGroups(props.m);
   const own = ownKey(props.m);
   const cells = l.cells.map((cell) => {
@@ -1337,14 +1363,14 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
         figure={cell[0]!}
         home={inside.stands[0]!.feet.x - l.stage.x}
         box={b}
-        cage={l.stood ?? l.cage}
+        cage={sets(cell[0]!)}
         onDoor={props.onDoor}
         onHeard={props.onHeard}
         big={tally?.big ?? 0}
         of={tally?.prices.length ?? 1}
         stood={stood}
         rides={i === groups.length - 1 && sprungNow(props.m) === "over" ? <OpenLocks cage={l.stood ?? l.cage} thrown={chainedNow(props.m, turnShown(props.m)?.cage ?? null)?.foe.chains.thrown ?? []} /> : null}
-        shut={<DrawnBox svg={look.cell({ w: (l.stood ?? l.cage).w, h: (l.stood ?? l.cage).h })} w={(l.stood ?? l.cage).w} h={(l.stood ?? l.cage).h} />}
+        shut={<DrawnBox svg={look.cell({ w: sets(cell[0]!).w, h: sets(cell[0]!).h })} w={sets(cell[0]!).w} h={sets(cell[0]!).h} />}
         cell={
           his !== null ? (
             <div style={{ ...at(b), zIndex: 1 }}>
@@ -1762,15 +1788,18 @@ const asItComesBack = (f: BeastFace, then: TakenBack | undefined): BeastFace =>
 /**
  * Where what a figure loses and gains is born (the shell's effects): over its chest, and up from there. At its plate his
  * was born under the bonus at his feet (2026-12-22), and a thing's stood on the plate's edge, white on its paper (2026-12-23).
- * As tall as a plate, or the shell keeps a heavy blow's number small. A thing's stamps come down on its head, clear of them.
+ * As tall as a plate, or the shell keeps a heavy blow's number small. A thing's stamps come down on its head, clear of them,
+ * and smaller on a small one, whose next move stands right over it. Regression (filmed on a phone, 2026-12-23): Cornered
+ * stood on the signs over five heads for 0.4 s.
  */
 export function NumbersOf(props: { readonly figure: string; readonly box: Rect }) {
   const b = props.box, chest: CSSProperties = { position: "absolute", left: b.x, top: b.y + b.h * 0.62, width: b.w, height: Math.min(64, b.h / 2), pointerEvents: "none" };
   if (props.figure === HERO) return <span data-numbers-of={HERO} data-lands-on={HERO} aria-hidden="true" style={chest} />;
+  const mark = Math.min(STAMPS, b.h * 0.15), stamp = stampOn(mark);
   return (
     <>
       <span data-lands-on={props.figure} aria-hidden="true" style={chest} />
-      <span data-numbers-of={props.figure} aria-hidden="true" style={{ ...chest, top: b.y + b.h * 0.12 + STAMPS / 2 + 6, height: STAMPS }} />
+      <span data-numbers-of={props.figure} aria-hidden="true" style={{ ...chest, top: b.y + Math.max(2, b.h * 0.12 - 29) + stamp.size + stamp.over, height: mark }} />
     </>
   );
 }
@@ -1987,6 +2016,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const aimedOver = near !== null && playsOf(m.legal, carries!.uid).some((p) => p.target === near) ? near : overThing;
   const playsOn = overOf(m.legal, drag, m.aim, aimedOver);
   const dragOver = drag === null ? null : drag.over !== null && drag.over.startsWith("e") ? Number(drag.over.slice(1)) : null;
+  // His eyes go to whom the card in the air goes to (skin/body/aims.ts).
+  const eyesOn = inAir === null ? null : drag !== null ? dragOver : aimedOver;
+  useEffect(() => { eyesAt(eyesOn === null ? null : thingFigure(eyesOn)); return () => eyesAt(null); }, [eyesOn]);
   const heldKey = drag !== null ? previewKey(m.legal, drag.uid, dragOver) : previewKey(m.legal, m.aim, aimedOver);
   useEffect(() => props.send({ kind: "local", msg: { t: "over", on: playsOn, play: heldKey } }), [playsOn, heldKey]);
   // Which end's key is pointed at, for what it leaves on his battery; nothing of a boss's price before he is in the room.
@@ -2102,6 +2134,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       card: designRect(cardOf((uid === pressed ? undefined : cardEls.current.get(uid)) ?? e.currentTarget)),
       blocked: () => latest.current.shell.replayKind === "other",
       ...aimsAt(uid),
+      takes: (target) => playsAt(latest.current.legal, uid, target),
       onDrop: (c, target, at) => {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
@@ -2214,7 +2247,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const landed = forfeitLanded(o, dare, v?.turn ?? enc.turn);
   const offers = !dealt || shownTurn === null || choice !== null || m.told?.gate === "leaves" ? [] : endsNow(shownTurn, m.legal);
   // As the prices stand under the keys, with the card in the air where one is.
-  const thenEnds = daresLost(heldPlays);
+  const thenEnds = endsThen(heldPlays, offers);
   const left = priceWaits ? undefined : leftBy(endShown(offers.map((o) => thenEnds.find((x) => x.payload === o.payload) ?? o), hp, onEnd), hp);
   const heroModel: PlateModel = { ...heroPlate(o, enc, v, hp), ...(left === undefined ? {} : { after: left }) };
   const owed = owedStill(o, v?.turn ?? enc.turn);

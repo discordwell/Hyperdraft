@@ -10,3 +10,6 @@ const HALF = 8;
 export type Grows = (px: number, phone: boolean) => number;
 export const asItIs: Grows = (px) => px;
 export const growsBy = (more: number): Grows => (px, phone) => px + Math.min(px, phone ? HALF : 16) * more;
+
+/** What the button to keep a run has of the run's line on a phone (ending.tsx, phone.ts `.m-run`). */
+export const KEEP_WIDE = 118;

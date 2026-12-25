@@ -7,6 +7,7 @@
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { COMES_UP, DIGS_IN, DIGS_SEAM, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_NOTCH, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, TUNNELS, WAKES_UP, WOKEN_UP } from "../foe-looks.ts";
+import type { Steps } from "../gaits.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -17,9 +18,15 @@ export type Blow = {
   /** The arms about the shoulder, from hanging (0) to over the head (170); the hand back from her, and what it holds about the hand. */
   readonly arm: number; readonly hand: number; readonly wrist: number;
 };
+/** One on its way on its legs (../gaits.ts): each goes by itself; without `legs`, as `stride` has them. */
+export type Going = Blow & {
+  readonly legs?: Steps;
+  /** Where the Foreman has the block of his hammer (hauls.ts): so many cells further out before him than where it stands beside him, and so far off the ground. `much` of that, and the rest of it as his arm has it. */
+  readonly sets?: { readonly ahead: number; readonly up: number; readonly much: number };
+};
 export const STILL: Blow = { tilt: 0, up: 0, spin: 0, low: 0, stride: 0, reach: 0, rise: 0, nod: 0, jaw: 0, bend: 0, arm: 0, hand: 0, wrist: 0 };
 
-const between = (a: Blow, b: Blow, u: number): Blow => Object.fromEntries((Object.keys(b) as (keyof Blow)[]).map((k) => [k, a[k]+(b[k]-a[k])*u])) as Blow;
+export const between = (a: Blow, b: Blow, u: number): Blow => Object.fromEntries((Object.keys(b) as (keyof Blow)[]).map((k) => [k, a[k]+(b[k]-a[k])*u])) as Blow;
 const fall = (u: number) => u**2.6;
 const out = (u: number) => 1-(1-u)**3;
 
@@ -68,6 +75,8 @@ const BLOWS = {
   shove: { keys: [[0,STILL],[.3,{hand:5,tilt:12,low:2,stride:-10},out],[.5,{hand:-8,tilt:-24,stride:36,low:1},fall],[.66,{hand:-6,tilt:-20}],[1,STILL]], backs: { hand: 4, tilt: 0 } },
   /** The neck goes back like a bow, and lets go. */
   lash: { keys: [[0,STILL],[.34,{bend:52,nod:-26,jaw:1},out],[.44,{jaw:4}],[.5,{bend:-84,nod:48,jaw:2},fall],[.64,{bend:-78,nod:40,jaw:0}],[1,STILL]], backs: { bend: 24, nod: -8, jaw: 4 } },
+  /** The Adder's: its head goes back on its neck, its mouth is as wide open as it goes on the way to her (adder-bites.ts), and shuts on her. */
+  darts: { keys: [[0,STILL],[.34,{bend:52,nod:-26,jaw:2},out],[.4,{jaw:7}],[.48,{bend:0,nod:0,jaw:9}],[.5,{jaw:0,nod:10},fall],[.6,{nod:4}],[1,STILL]], backs: { nod: -6, jaw: 8 } },
   /** The head goes in, the shell comes up, and down. */
   drop: { keys: [[0,STILL],[.34,{reach:8,tilt:36,low:0},out],[.5,{reach:2,tilt:-8,low:1},fall],[.6,{reach:-4,tilt:-3}],[1,STILL]], backs: { tilt: 26, reach: 7 } },
   /** Its front legs go up, and both points come down. */
@@ -186,6 +195,8 @@ const BLOWS = {
 
   /** What strikes at no one: a call with the head thrown up, a roar on the hind legs, and a stand taken. */
   howl: { keys: [[0,STILL],[.18,{nod:-14,low:2}],[.42,{nod:58,rise:3,jaw:4,low:0,tilt:9},out],[.72,{nod:62,jaw:5}],[1,STILL]] },
+  /** Out of the hole he lay in, and up on his hind legs with the last of it off him. */
+  rouses: { keys: [[0,{low:9,nod:14}],[.12,{low:9,nod:14,tilt:-3}],[.4,{tilt:66,low:0,nod:-22,jaw:5,stride:44},out],[.74,{tilt:60,nod:-30,jaw:6,stride:30}],[1,STILL]] },
   roar: { keys: [[0,STILL],[.18,{low:3}],[.42,{tilt:64,low:0,nod:-22,jaw:5,stride:44},out],[.74,{tilt:60,nod:-30,jaw:6,stride:30}],[1,STILL]] },
   stand: { keys: [[0,STILL],[.25,{up:4,tilt:6,arm:24,bend:12},out],[.42,{up:0,low:3,tilt:-6,stride:16,arm:-6,bend:-10},fall],[.76,{low:3,tilt:-5,stride:16,bend:-8}],[1,STILL]] },
 } as const satisfies Record<string, Motion<Blow>>;
@@ -200,12 +211,12 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   noonman: ["hew", "stand"], delver: ["fells", "stand"], delver2: ["fells", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["sweeps", "stand"],
   hod: ["tips", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"], kinghouse: ["drop", "stand"],
   household: ["draws", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
-  eel: ["lash", "stand"], serpent: ["lash", "stand"], adder: ["lash", "stand"],
+  eel: ["lash", "stand"], serpent: ["lash", "stand"], adder: ["darts", "stand"],
   shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["hooks", "stand"], toad: ["gulp", "stand"],
 };
 
 /** How each takes a blow of hers, by how it strikes: what bites is a beast, what lashes has a neck to whip. */
-const TAKES: Readonly<Partial<Record<BlowName, BlowName>>> = { bite: "yelp", nip: "yelp", gulp: "yelp", gore: "yelp", snatch: "yelp", maul: "yelp", slam: "rock", leans: "rock", snap: "rock", roll: "rock", lash: "whip", drop: "tuck", stab: "tuck" };
+const TAKES: Readonly<Partial<Record<BlowName, BlowName>>> = { bite: "yelp", nip: "yelp", gulp: "yelp", gore: "yelp", snatch: "yelp", maul: "yelp", slam: "rock", leans: "rock", snap: "rock", roll: "rock", lash: "whip", darts: "whip", drop: "tuck", stab: "tuck" };
 /** The motion of a foe struck for `amount` (none of it where its Guard or a wall takes all), how far it goes (0 to 1) and for how long, ms. */
 export function takesBlow(strikes: BlowName, amount: number, blocked: boolean): { readonly blow: BlowName; readonly much: number; readonly ms: number } {
   if (blocked || amount <= 0) return { blow: "jar", much: 1, ms: 260 };
@@ -260,7 +271,7 @@ export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; reado
   [DIGS_IN]: { blow: "scrape", held: 1 },
   [GEODE_OPENS]: { blow: "gapes", held: .5 },
   [GEODE_FILLS]: { blow: "fills", held: 1, ms: 420 },
-  [WOKEN_UP]: { blow: "roar", held: 1, ms: 520 },
+  [WOKEN_UP]: { blow: "rouses", held: 1, ms: 520 },
   [FREEZES]: { blow: "breathe", held: .8 },
   [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },
 };
@@ -276,7 +287,7 @@ export const RING = { after: 30, struck: { blow: "grind", ms: 430 }, next: { blo
 const AFTER = 360, CALL = 680;
 
 type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** How much of its motion it makes, 0 to 1; absent: all of it. */ readonly much?: number; /** Felled: how far back it is thrown, and how far down the stage. It lies there until it is gone. */ readonly thrown?: Thrown; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way; /** What it was about as this began, where it was off its own place. */ readonly from?: { readonly way: Way; readonly body: Blow } };
-export type Thrown = { readonly x: number; readonly y: number };
+export type Thrown = { readonly x: number; readonly y: number; /** It is thrown up out of the ground, so far from its own place and so high. */ readonly out?: { readonly from: number; readonly up: number } };
 /** How far across and down from its own place, and how much of the act is over as it turns for home. */
 type Way = { readonly x: number; readonly y: number; readonly stays: number; /** It is there from the start, or from so much of the act on (`after`): it comes up out of the ground. */ readonly there?: true; readonly after?: number; /** It comes in from there, facing the way it goes: with so much of the act over it is home, up on the stage's floor well before. */ readonly home?: number };
 const NOWHERE = { x: 0, y: 0 } as const;
@@ -308,7 +319,8 @@ export class Foes {
     const a = this.acts.get(who);
     if (a?.thrown !== undefined) {
       const u = Math.min(1, Math.max(0, (t-a.began)/(a.over!-a.began))/FALLS.down);
-      return { x: a.thrown.x*out(u), y: a.thrown.y*u };
+      const { x, y, out: hole } = a.thrown;
+      return hole === undefined ? { x: x*out(u), y: y*u } : { x: hole.from+(x-hole.from)*u, y: y*u-Math.sin(Math.PI*u)*hole.up };
     }
     if (a?.from !== undefined) {
       const left = 1-Math.min(1, Math.max(0, (t-a.began)/ONWARD));

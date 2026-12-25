@@ -1,10 +1,10 @@
-# Moult: whole runs on Hard (live since 19:57, ea4fbd31a8), read by 19:58 UTC on 24 December 2026
+# Moult: whole runs on Hard (0574a5107a), read by 01:56 UTC on 25 December 2026
 
-- **A strong human should win two runs in three on Hard.** Our strongest test player won 26 of 40. Before the last fight most of its fights cost nothing, and ten of its fourteen lost runs ended in Act 3.
-- **The deck decides it.** The same player with cards and relics chosen by the game's own player won 10 of 40. An ordinary fight of Act 3 then takes 8 health instead of 1.
-- **The cards that win take a whole attack away or turn it on another foe:** Here It Comes, Hold Him in Front, Through His Legs. Leave the Claw In It was taken every time. The Old Claw Will Do, Drag One Over, Straight Off the Stool and Push It Over make a deck worse.
-- **Act 2's hard fights ask for a good deck.** With one the Death-watch takes 3 health and The Queue 2. With a middling one they take 24 and 18 and end one try in five. Thumb-splitter asks little of either.
-- **Loy in four shells is the hardest end.** He takes about 42 health, over eighteen turns, and ended six tries in eighteen.
-- **Somebody new does not get through Act 1 yet.** The first two fights are fair now, 16 and 17 health. The third takes 25 and ends more than one run in three.
-- **What to change first:** the ordinary fights of Act 3. Three of them give a good deck health back.
-- How: forty runs by the strongest player on 8af1c3afe, where somebody still joined the second fight, the same forty starts with the game's own choices between fights, and 72 on the live build by a player that looks at one card at a time. The players see only what a player sees. The King's Tongue is left out: our players do not yet get the orders the page shows.
+- **Hard is too kind to a strong player again.** Our strongest test player won 23 of 40 runs, 17 on the build before. The one that chooses as people do won 5 of 40, 3 before.
+- **Act 2 asks a strong hand nothing.** The strongest lost one run there, to The Porter. Three of four fights cost it 5 health or less.
+- **By habit Act 2 is a real act.** Seven runs ended there, four of them at a boss, and each of its bosses takes 10 to 19 health.
+- **The door of Act 3 is open now.** The Three Gentlemen of the Seam end nobody any more. What still ends runs there: Doorhead and Master Gunner, Two Coursers, The King Scratches, and Loy.
+- **Somebody new sees more of the game.** One who thinks before each card came through Act 1 in 13 of 40 runs, 4 before. The Stag still stops six of eight.
+- **What to change first:** the rooms of Act 2 that both strong players walk through: Dubber and Sabre Wasp, Earwig and Blackbeetle, Two Blackbeetles, Dubber and Chucker-out, Spitter and Long-legs.
+- **After that:** give the Three Gentlemen a part of their question back.
+- How: forty runs by each of the two strong players on the same starts as before (on 1411770c6), 72 and 40 by two newcomers. All see only what a player sees.

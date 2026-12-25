@@ -1,12 +1,13 @@
 // The window the game's page runs in, as the shell's side knows it (play.tsx opens it, menu.tsx asks it for its pages).
 
 import type { Settings } from "../../../packages/shell/src/game.ts";
+import { textFactor } from "../../../packages/shell/src/theme/text.ts";
 import type { Run } from "../play/run/road.mjs";
 
-/** What a player sets for the page: how loud she is and how loud the room round her, 0 to 1, and whether a turn plays quicker. */
-export type Tuned = { readonly ship: number; readonly room: number; readonly quick: boolean };
+/** What a player sets for the page: how loud she is and how loud the room round her, 0 to 1, whether a turn plays quicker, and how large the words stand, 1 at Normal. */
+export type Tuned = { readonly ship: number; readonly room: number; readonly quick: boolean; readonly text: number };
 /** The shell keeps it, under its own names. */
-export const tunedOf = ({ effects, music, speed }: Settings): Tuned => ({ ship: effects, room: music, quick: speed !== "normal" });
+export const tunedOf = ({ effects, music, speed, text }: Settings): Tuned => ({ ship: effects, room: music, quick: speed !== "normal", text: textFactor(text) });
 
 /** What the page may ask of whoever holds the run (play/grid/board/road.js, `table.host`). */
 export type Host = {
@@ -37,6 +38,10 @@ export type Host = {
   tutorial(): boolean;
   /** The tutorial is over, or was left: back to the title. */
   taught(): void;
+  /** What a press can do with this run now that it is over: keep it in this browser, open its page once it is kept, or save it as a file where the browser has no room (`full`) or stores nothing (`shut`). Null for a run that goes on, and for one that is none of the player's. */
+  kept(): "keep" | "open" | "full" | "shut" | null;
+  /** That, done. (The owner, 2026-12-24: "we should store run histories locally but only on demand".) */
+  keeps(): void;
   /** The first page is drawn, and the picture of it may go. */
   stands(): void;
 };

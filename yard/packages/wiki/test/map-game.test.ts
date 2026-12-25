@@ -8,8 +8,8 @@ import { closeSync, existsSync, mkdirSync, openSync, readSync, readdirSync, rmSy
 import { join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { pathIn, readManifest } from "../../core/node/manifest.ts";
-import type { ActionDef, EnemyId } from "@yard/core";
-import { actionId } from "@yard/core";
+import type { ActionDef, CaseId, EnemyId } from "@yard/core";
+import { actionId, enemiesOfCase } from "@yard/core";
 import { wikiFrom } from "../bin/which-game.ts";
 import { buildWiki, report } from "../src/build.ts";
 import { describeScene, flagFacts, hasSteps, onMap } from "../src/cases.ts";
@@ -281,8 +281,9 @@ describe("a game's own words", () => {
     const hard = Math.ceil(hp * 1.1);
     const room = shown(html("cases/beast-room-173.html"));
     expect(room).toContain(`${name} Hard fight · ${hp} Fright to break, ${hard} on Hard`);
-    // A moth beside it breaks where it does on Regular, and says no second figure.
-    expect(room).toContain("Hall Moth Regular · 8 Fright to break Hit");
+    // What stands beside it breaks where it does on Regular, and says no second figure.
+    const beside = [...enemiesOfCase(game.content, game.content.cases["beast_room_173" as CaseId]!)].map((id) => game.content.enemies[id]!).find((d) => d.name !== name)!;
+    expect(room).toContain(`${beside.name} Regular · ${beside.hp} Fright to break Hit`);
     expect(shown(html("enemies/beast-scp-173.html"))).toContain(`Role Hard fight Fright to break ${hp}; on Hard ${hard}`);
     // A thing's nerve as its tile says it is its nerve; "nerve left" is how much it has in a fight.
     for (const [path, h] of pages) expect(shown(h), path).not.toMatch(/\bHard · \d|· \d+ nerve left|Nerve left \d/);
@@ -307,7 +308,8 @@ describe("a game's own words", () => {
 
   it("say a bonus pays once done by the win, and a call's thing with its article (W1 r2, looker-rules F13)", () => {
     expect(shown(html("cases/beast-a2-filing.html"))).toContain("Done by the time the fight is won, it pays 5 prize money.");
-    expect(shown(html("cases/beast-a2-boss.html"))).toContain("calls in an Office Security.");
+    const called = game.content.enemies["beast_a2_security" as EnemyId]!.name;
+    expect(shown(html("cases/beast-a2-boss.html"))).toContain(`calls in ${/^[AEIOU]/.test(called) ? "an" : "a"} ${called}.`);
     for (const [path, h] of cases) expect(shown(h), path).not.toMatch(/if the fight shows it|\ba [AEIOU]\w+ Security/);
   });
 
@@ -352,7 +354,7 @@ describe("a map's stops", () => {
     }
     expect(shown(glossary)).toContain("Lockers Map stop It holds no fight: it offers a choice of 2 trophies, and you take one or leave both.");
     // What it holds is the game's to say, and it has said it in three ways so far.
-    expect(shown(glossary)).toContain("Unknown Map stop It shows as Unknown until you reach it");
+    expect(shown(glossary)).toContain("Unknown Map stop It shows as Unknown until you are in the room before it");
   });
 });
 
@@ -415,7 +417,9 @@ describe("the site's frame", () => {
 
   // 2026-12-23: the wiki showed three cards by paintings the game no longer has, and the other 124 by an empty frame.
   it("shows each card by the shot the game shows it by", () => {
-    for (const id of Object.keys(game.content.cards)) expect(html(`cards/${slugOf(id)}.html`), id).toContain(`<img src="../art/card.${id}.svg" data-art="card/${id}"`);
+    // A card the game offers no more has no page (model.ts `metGame`).
+    const gone = new Set<string>(game.content.notOffered ?? []);
+    for (const id of Object.keys(game.content.cards).filter((x) => !gone.has(x))) expect(html(`cards/${slugOf(id)}.html`), id).toContain(`<img src="../art/card.${id}.svg" data-art="card/${id}"`);
     const [prize, last] = ["beast_prize", "beast_last_to_leave"].map((id) => beast.draw!(`card/${id}`, { w: 480, h: 288 }));
     expect(prize).toMatch(/^<svg [^>]*viewBox="0 0 210 126"><image width="210" height="126" href="data:image\/png;base64,/);
     expect(last).not.toBe(prize);

@@ -45,9 +45,8 @@ const t = lineTuning(game);
 const d = debtTuning(game);
 const eco = game.content.economy;
 const draw = game.content.tuning.draw;
-/** What the nth spin on the bar adds to the multiplier, and what the nth kind adds beside its symbol. */
+/** What the nth spin on the bar adds to the multiplier. */
 const spinAdds = (n: number): number => spinTimes(t, n, false) - spinTimes(t, n - 1, false) + t.adds.perTrick;
-const kindAdds = (n: 2 | 3 | 4): number => t.adds.kinds[n] - (n === 2 ? 0 : t.adds.kinds[(n - 1) as 2 | 3]);
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const times = (x: number): string => `×${Number(x.toFixed(2))}`;
 
@@ -67,6 +66,8 @@ const reads = (k: CardKey, n: number): number => points(k) + POOL[k].reader!.per
 const slow = (rides: number): number => points("slow_grind") * says("slow_grind", "times") ** rides;
 /** What a landing's tricks are multiplied by with so many spins and so many other symbols on the bar, of `kinds` kinds in all. */
 const lands = (spins: number, others = 0, kinds = 1): number => spinTimes(t, spins, false) + (spins + others) * t.adds.perTrick + (t.adds.kinds[kinds] ?? 0);
+/** Two tricks of a new deck, of two kinds: their points, and what they land for. */
+export const PAIR = { cards: [card("ollie_180"), card("ollie_flip")], points: points("ollie_180") + points("ollie_flip"), lands: Math.floor((points("ollie_180") + points("ollie_flip")) * lands(1, 1, 2)) } as const;
 /** One flip on the bar, and a Kickflip landed with it. */
 const one = lands(0, 1);
 const kick = points("kickflip") * one;
@@ -659,9 +660,15 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the bar ---------------------------------------------------------------------------------------------------------------
   "t:bar": [
     {
+      id: "what-times-means",
+      q: "What does the ×2 mean?",
+      a: "It's the multiplier. As you land, the points of your tricks count that many times. Damage goes on after it as it is.",
+      also: ["What does ×2.25 mean?", "What does x2.25 mean?", "What does x1 mean?", "What does the × number mean?", "What does the x mean?", "What is the x number?", "Why is my line only x1?"],
+    },
+    {
       id: "bigger-multiplier",
       q: "How do I get a bigger multiplier?",
-      a: `Put more symbols on the bar. A spin adds ${spinAdds(1)} and any other symbol ${t.adds.perTrick}. The big steps are your fourth spin, which adds ${spinAdds(4)} at once, and each new kind: ${kindAdds(2)} more for the second, ${kindAdds(3)} for the third, ${kindAdds(4)} for the fourth. There's no top to it.`,
+      a: `Put up more symbols. The big steps are each new kind, and your fourth spin: ${spinAdds(4)} at once. There's no top to it.`,
       also: [
         "How do I raise the multiplier?", "How do I raise my multiplier?", "How do I get a higher multiplier?", "How do I get a big multiplier?", "How does the multiplier work?", "How is the multiplier worked out?", "How do I do more damage?", "How do I do big damage?", "How do I deal more damage?", "How do I hit harder?", "How do I get bigger landings?",
         "What's the biggest multiplier I can get?", "What's the biggest multiplier?", "What's the highest multiplier?", "What's the best multiplier?", "What raises the multiplier?", "What makes the multiplier go up?", "What does the multiplier count?", "Is there a limit to the multiplier?", "How big can the multiplier get?", "How high can the multiplier go?",
@@ -671,20 +678,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "one-kind-or-a-mix",
       q: "Should I play one kind of trick or a mix?",
-      a: `Either works. Four spins land at ${times(lands(t.seven20))}, one of each kind at ${times(lands(1, 3, 4))}. Look at what your parts want and go that way.`,
+      a: `Either. Four spins land at ${times(lands(t.seven20))}, one of each kind at ${times(lands(1, 3, 4))}. Go by what your parts want.`,
       also: ["Should I play one kind or mix?", "Should I mix my tricks?", "Should I mix kinds?", "Should I mix tricks?", "Should I stick to one kind?", "Should I stick to one kind of trick?", "Is it better to mix or play one kind?", "Is it better to play one kind of trick?", "Is it good to mix kinds?", "Which kind is best?", "Which kind of trick is best?", "Which kind should I play?", "What kind of trick is best?"],
-    },
-    {
-      id: "own-symbol",
-      q: "Does a card count the symbol it puts on the bar itself?",
-      a: `Yes. Its own symbol goes up first, so ${card("roast_beef")} on an empty bar gives you ${1 + says("roast_beef", "grip")} Grip: one for its hand trick and one for counting it. Only a card that says “other”, like ${card("carve")}, leaves its own out.`,
-      also: ["Does Roast Beef count its own hand trick?", "Does Where Am I? count its own spin?", "Does Flip Out count itself?", "What does “each other spin” mean?"],
-    },
-    {
-      id: "what-times-means",
-      q: "What does the ×2 mean?",
-      a: "It's the multiplier. When you land, the points of your tricks count that many times. Damage goes on after it as it is. More symbols on the bar make it bigger.",
-      also: ["What does ×2.25 mean?", "What does x2.25 mean?", "What does x1 mean?", "What does the × number mean?", "What does the x mean?", "What is the x number?", "Why is my line only x1?"],
     },
   ],
   "t:spin": [
@@ -786,6 +781,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Does a repeated trick count as another trick?",
       a: `Yes. A ${card("kickflip")} and a ${card("double_take")} make ${numberWord(THIRD)} tricks: the ${card("kickflip")}, the ${card("double_take")}, and the ${card("kickflip")} again. That sets off ${card("quick_feet")}.`,
       also: ["Does Double Take count towards every third trick?", "Do repeats count for Quick Feet?", "If Déjà Vu does my first trick twice, is that two tricks?", "Does a copied trick count as a trick?"],
+    },
+    {
+      id: "own-symbol",
+      q: "Does a card count the symbol it puts on the bar itself?",
+      a: `Yes. Its own symbol goes up first, so ${card("roast_beef")} on an empty bar gives you ${1 + says("roast_beef", "grip")} Grip: one for its hand trick and one for counting it. Only a card that says “other”, like ${card("carve")}, leaves its own out.`,
+      also: ["Does Roast Beef count its own hand trick?", "Does Where Am I? count its own spin?", "Does Flip Out count itself?", "What does “each other spin” mean?"],
     },
   ],
   "t:stale": [
@@ -1077,8 +1078,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:high_five": [
     {
       id: "when-the-hand-comes",
-      q: `When does the golden hand come for ${card("high_five")}?`,
-      a: `When you land more tricks in one line than ever before in the run, five at the least. The card says how many the next one takes. You get the Fix on a page after the fight, for the trick before it alone. If that trick is Fixed already, it gets 4 more points for good.`,
+      q: `When does ${card("high_five")} fix a trick?`,
+      a: `When you land more tricks in one line than ever before in the run, five at the least: a golden hand comes down for it. The card says how many the next one takes, and in the line it counts them. You get the Fix on a page after the fight, for the trick before it alone. If that trick is Fixed already, it gets 4 more points for good.`,
       also: ["Does the golden hand come more than once?", "Do tricks from earlier turns count for the golden hand?", "Is the card fixed at once?", "What if the trick before High Five is already fixed?"],
     },
   ],
@@ -1400,7 +1401,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "clock-land-or-ride",
       q: "Do I land or ride on at the Town Clock?",
-      a: "Look at the hour. The turn costs you that much health either way, or half of it on Regular. A landing has the hour added to its multiplier, and then the hand drops back to one. If you ride on, it stays where it is, and your next tricks move it on from there.",
+      a: "Look at the hour. The turn costs you that much health either way, or half of it on Regular. A landing has the hour added to its multiplier, and once your turn has ended the hand drops back to one: land in the middle of a turn, and the next landing of that turn has the hour too. If you ride on, it stays where it is, and your next tricks move it on from there.",
       also: ["When do I land on the clock?", "Does a landing move the hand of the clock?", "Why did the clock go back to one?", "What is the clock on my multiplier?", "Does riding on stop the clock?", "How do I beat the Town Clock?"],
     },
   ],
@@ -1509,9 +1510,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "sign-went-dark",
-      q: "The sign went dark. Can I still do the trick?",
-      a: "No. Either you've done it, or it can't be done any more in this fight. Many only work until the first of them falls.",
-      also: ["I did what the sign said and got nothing", "How long do I have for the trick of the place?", "Why did the place's trick not count?", "Why is the sign grey?", "Why is the sign faded?", "Can I do the spot's trick twice?"],
+      q: "There's a line through the sign. Can I still do the trick?",
+      a: "No. The line says it can't be done any more in this fight: many only work while nobody has fallen yet. A tick says you've done it. Point at LAND or RIDE ON, and the line is there already if that would lose it.",
+      also: ["The sign went dark. Can I still do the trick?", "What does the tick on the sign mean?", "Why is what the place pays crossed out?", "I did what the sign said and got nothing", "How long do I have for the trick of the place?", "Why did the place's trick not count?", "Why is the sign grey?", "Why is the sign faded?", "Can I do the spot's trick twice?"],
     },
     {
       id: "when-a-spot-pays",
@@ -1533,9 +1534,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "this-spots-kind",
-      q: "What does “this spot's kind” mean?",
-      a: `Every spot goes with a kind of trick or two: spins, grinds, hand tricks or flips. ${PARTS.locals_only.name} makes your plain cards tricks of that kind, so an ${card("ollie")} shows its symbol. Where there are two, the first counts.`,
-      also: ["What is this spot's kind?", "Which kind is this spot?", "Which kind does this spot want?", "What kind is the spot?", `Why is my ${card("ollie")} a grind now?`, `What does ${PARTS.locals_only.name} do?`],
+      q: "Which kind of trick does a spot favour?",
+      a: `One or two of spins, grinds, hand tricks and flips. They stand at the end of its sign, at the top left, where they count for more. ${PARTS.locals_only.name} makes your plain cards tricks of the first, so an ${card("ollie")} shows its symbol.`,
+      also: ["What does “this spot's kind” mean?", "What is this spot's kind?", "Which kind is this spot?", "Which kind does this spot want?", "What kind is the spot?", `Why is my ${card("ollie")} a grind now?`, `What does ${PARTS.locals_only.name} do?`],
     },
   ],
   "t:act": [
@@ -1548,8 +1549,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "no-way-back",
       q: "Can I go back to a stop I passed?",
-      a: "No. Every road on the map goes one way, and you visit one stop of a row. Only Undo takes you back, on Regular. The next act has a map of its own.",
-      also: ["Can I go back on the map?", "Can I visit every stop?", "Can I turn around on the map?", "Can I do both stops?", "I took the wrong road", "Can I change to another road on the map?", "Can I go to every stop?"],
+      a: "No. Every road on the map goes one way, and you visit one stop of a row. Lord Alabaster ropes off each one behind you. Only Undo takes you back, on Regular. The next act has a map of its own.",
+      also: ["Can I go back on the map?", "Can I visit every stop?", "Can I turn around on the map?", "Can I do both stops?", "I took the wrong road", "Can I change to another road on the map?", "Can I go to every stop?", "What is the red rope on the map?", "Why is a stop shut?"],
     },
     {
       id: "new-act-keeps",

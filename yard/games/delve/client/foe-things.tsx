@@ -8,7 +8,7 @@ import { useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
-import type { CourseView, WallsHit } from "./shape.tsx";
+import type { CourseView, WallsHit, WallHow } from "./shape.tsx";
 import { HERO, ZONE, foeFigure } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import { menOn } from "./foe-looks.ts";
@@ -152,10 +152,10 @@ function stonesNow(course: Pick<CourseView, "blocks">, signs: readonly FoeSign[]
 }
 
 /** What the foes have done so far to her things and her blocks: how far the Mason has pushed each thing, what is taken or eaten or stuck in one of them, what is thrown down, and the blocks carried off. */
-export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number>; /** What a Root Gnawer has brought down. */ readonly gnawn: ReadonlySet<number>; /** The blocks frozen for her next turn. */ readonly frozen: ReadonlySet<number>; /** Her walls a blow has landed on, each cracked or down. */ readonly walls: WallsHit; /** How often each of her walls has hit a foe. */ readonly threw: Readonly<Record<number, number>>; /** Her lights in a foe's hands, by uid, and whose. */ readonly lights: ReadonlyMap<number, number> };
+export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number>; /** What a Root Gnawer has brought down. */ readonly gnawn: ReadonlySet<number>; /** The blocks frozen for her next turn. */ readonly frozen: ReadonlySet<number>; /** Her walls a blow has landed on, each cracked or down. */ readonly walls: WallsHit; /** How often each of her walls has hit a foe. */ readonly threw: Readonly<Record<number, number>>; /** How many blocks each thing that rolls has gone, and whether it is off the end (Runaway Cart). */ readonly rolls: ReadonlyMap<number, { readonly by: number; readonly off: boolean }>; /** Her lights in a foe's hands, by uid, and whose. */ readonly lights: ReadonlyMap<number, number> };
 
-export function doneTo(signs: readonly FoeSign[], walls: WallsHit = {}, threw: DoneTo["threw"] = {}): DoneTo {
-  const pushed = new Map<number, number>(), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>(), rolledAt = new Set<number>(), gnawn = new Set<number>(), frozen = new Set<number>(), lights = new Map<number, number>();
+export function doneTo(signs: readonly FoeSign[], walls: WallsHit = {}, threw: DoneTo["threw"] = {}, rolls: DoneTo["rolls"] = new Map()): DoneTo {
+  const pushed = new Map<number, number>([...rolls].map(([uid, r]) => [uid, r.by])), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>(), rolledAt = new Set<number>(), gnawn = new Set<number>(), frozen = new Set<number>(), lights = new Map<number, number>();
   for (const { foe, kind, on } of signs) {
     if (kind === "pushes" && "card" in on) pushed.set(on.card, (pushed.get(on.card) ?? 0) + 1);
     if (kind === "throws" && "card" in on) thrown.add(on.card);
@@ -167,7 +167,7 @@ export function doneTo(signs: readonly FoeSign[], walls: WallsHit = {}, threw: D
     if ("light" in on) lights.set(on.light, foe);
     if ("block" in on) blocks.add(on.block);
   }
-  return { pushed, gone, thrown, blocks, rolledAt, gnawn, frozen, walls, threw, lights };
+  return { pushed, gone, thrown, blocks, rolledAt, gnawn, frozen, walls, threw, rolls, lights };
 }
 
 /** Two names for one motion, so that a wall that hits again heaves again. */
@@ -184,7 +184,7 @@ const CARRIED_CSS = "@keyframes delve-carried{0%{transform:none;opacity:1;animat
 const SET_CSS = "@keyframes delve-set{0%{transform:var(--arm);animation-timing-function:ease-out}62%{transform:translate(0,-22%)}78%{transform:translate(0,-22%);animation-timing-function:ease-in}}@keyframes delve-unset{0%{transform:none}100%{transform:var(--arm)}}";
 
 /** How a thing or a block goes as it is pushed along, thrown down or carried off, over the shell's own time for a small move; at once with motion off. */
-export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}${HEAVES_CSS}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}${OPENS_CSS}@keyframes delve-gnawn{0%{transform:none;opacity:1}14%{transform:rotate(-7deg)}28%{transform:rotate(6deg)}42%{transform:rotate(-5deg)}85%{opacity:1}}@keyframes delve-creeps{from{clip-path:inset(-20% -20% -20% 100%)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}${CARRIED_CSS}${SET_CSS}`;
+export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-off{from{transform:none;opacity:1}75%{opacity:1}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}${HEAVES_CSS}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}${OPENS_CSS}@keyframes delve-gnawn{0%{transform:none;opacity:1}14%{transform:rotate(-7deg)}28%{transform:rotate(6deg)}42%{transform:rotate(-5deg)}85%{opacity:1}}@keyframes delve-creeps{from{clip-path:inset(-20% -20% -20% 100%)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}${CARRIED_CSS}${SET_CSS}`;
 // Over the blocks it goes onto: those come after its own on the page, and a wall the Mason pushed went behind the next stone (2026-12-22, seen on the page).
 export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transform: `translateX(${px}px)`, animation: "delve-moved var(--t-slow) ease-in-out", zIndex: 1 });
 export const GONE: CSSProperties = { opacity: 0, animation: "delve-gone var(--t-slow) ease-in" };
@@ -208,18 +208,40 @@ export const STIRS_CSS = "@keyframes delve-stirs{0%,100%{transform:none}22%{tran
 export const LEAVES: CSSProperties = { opacity: 0, transform: "translate(180%, -260%) scale(.7)", animation: "delve-ore var(--t-slow) ease-out" };
 /** What the foes have done so far to one thing of hers, `step` px from block to block; null while it stands as it was. */
 export const goesBy = (done: DoneTo, uid: number, step: number): CSSProperties | null =>
-  done.thrown.has(uid) ? THROWN : done.gnawn.has(uid) ? GNAWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : done.rolledAt.has(uid) ? JOLTED : null;
+  done.rolls.get(uid)?.off === true ? { ...movedBy(done.rolls.get(uid)!.by * step), opacity: 0, animation: "delve-off var(--t-slow) 160ms ease-in both" } : done.thrown.has(uid) ? THROWN : done.gnawn.has(uid) ? GNAWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : done.rolledAt.has(uid) ? JOLTED : null;
 
-/** Where a foe who takes her lights keeps them, from his feet, in his own heights: the Lamp-thief's open sack, the Lamp-eater's mouth. */
-const KEEPS_LIGHTS: Readonly<Record<string, readonly [number, number]>> = { thief: [.1, -.56], hungry: [-.34, -.5] };
+/** Where the stones a foe's blow leaves in a wall come from and where they sit, in hundredths of its block, and their size. */
+const JAMS = [[96, 22, 60, 38, 13], [104, 50, 70, 58, 16], [92, 70, 50, 76, 12], [108, 36, 34, 24, 10]] as const;
+const JAMS_CSS = [0, 1].map((k) => `@keyframes delve-jams-${k}{16%{transform:translateX(-7%) scale(.86,1.1);filter:brightness(1.7)}46%{transform:translateX(2%) scale(1.07,1.03)}}@keyframes delve-lodges-${k}{from{opacity:1;transform:translate(var(--fx),var(--fy)) rotate(80deg)}40%{opacity:1;transform:none}100%{opacity:0;transform:none}}`).join("");
+/**
+ * A wall that a blow makes no hole in (Is That All?, 2026-12-24; its picture: "the stones only jammed tighter by its
+ * skull"): it is squeezed short and tall, what the blow brought is lodged in it, and it stands there as sound as it was.
+ */
+function Jammed(props: { readonly again: boolean; readonly children: ReactNode }) {
+  const k = props.again ? 1 : 0;
+  return (
+    <div data-wall-struck="jams" style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%", animation: `delve-jams-${k} var(--t-slow) ease-out` }}>
+      {props.children}
+      <style>{JAMS_CSS}</style>
+      {JAMS.map(([fx, fy, x, y, size], i) => (
+        <span key={`${k}:${i}`} aria-hidden="true" style={{ position: "absolute", left: `${x}%`, top: `${y}%`, width: `${size}%`, aspectRatio: "1", background: i % 2 === 0 ? INK.stone : INK.slateLight, boxShadow: `inset 0 0 0 2px ${INK.coal}`, opacity: 0, pointerEvents: "none", "--fx": `${((fx - x) * 100) / size}%`, "--fy": `${((fy - y) * 100) / size}%`, animation: `delve-lodges-${k} calc(var(--t-slow) * 1.8) ease-in` } as CSSProperties} />
+      ))}
+    </div>
+  );
+}
+
+/** Where a foe who takes her lights has what he keeps them in as one comes, from whose feet, in his own heights: the Lamp-thief's open sack, for he goes home as he takes it; the Lamp-eater's mouth, which is at her by then, for it leaps as it eats. */
+const KEEPS_LIGHTS: Readonly<Record<string, { readonly from: "him" | "her"; readonly x: number; readonly y: number }>> = { thief: { from: "him", x: .1, y: -.56 }, hungry: { from: "her", x: .75, y: -.36 } };
 /**
  * A light of hers from `r` to the foe who takes it. Regression (the second half played through, 2026-12-24): it faded where
  * it stood, with the thief home again across the room, and nothing said that he had it.
  */
 export function carriedTo(foe: number, r: Rect, course: Pick<CourseView, "foes">, l: FightLayout): CSSProperties {
-  const at = l.figures.find((f) => f.id === foeFigure(foe)), [x, y] = KEEPS_LIGHTS[course.foes.find((f) => f.uid === foe)?.ask ?? ""] ?? [0, -.5];
-  if (at === undefined) return GONE;
-  const to = { "--to-x": `${Math.round(at.feet.x + x*at.height - r.x - r.w/2)}px`, "--to-y": `${Math.round(at.feet.y + y*at.height - r.y - r.h/2)}px` };
+  const figure = (id: string) => l.figures.find((f) => f.id === id);
+  const { from, x, y } = KEEPS_LIGHTS[course.foes.find((f) => f.uid === foe)?.ask ?? ""] ?? { from: "him", x: 0, y: -.5 };
+  const his = figure(foeFigure(foe)), feet = (from === "her" ? figure(HERO) : his)?.feet;
+  if (his === undefined || feet === undefined) return GONE;
+  const to = { "--to-x": `${Math.round(feet.x + x*his.height - r.x - r.w/2)}px`, "--to-y": `${Math.round(feet.y + y*his.height - r.y - r.h/2)}px` };
   return { ...to, opacity: 0, animation: "delve-carried var(--t-slow) linear", zIndex: 6 } as CSSProperties;
 }
 
@@ -231,8 +253,9 @@ const SPLIT = "M52 6L43 24L55 36L38 55L50 68L41 92M55 36L70 45M38 55L22 62";
  * it. Inside what its block does (`goesBy`), so a wall the Mason has pushed is struck where it stands now. Before that, in
  * her own Work, it heaves for each foe it hits (`threw`: how often so far).
  */
-export function WallStruck(props: { readonly how: "cracks" | "falls" | undefined; readonly threw?: number | undefined; readonly children: ReactNode }) {
+export function WallStruck(props: { readonly how: WallHow | undefined; readonly threw?: number | undefined; readonly children: ReactNode }) {
   const { how, threw = 0, children } = props;
+  if (how === "jams" || how === "jams again") return <Jammed again={how === "jams again"}>{children}</Jammed>;
   if (how === undefined) return threw === 0 ? children : <div data-wall-hits={threw} style={{ position: "absolute", inset: 0, ...heaves(threw) }}>{children}</div>;
   return (
     <div data-wall-struck={how} style={{ position: "absolute", inset: 0, ...(how === "falls" ? GNAWN : JOLTED) }}>

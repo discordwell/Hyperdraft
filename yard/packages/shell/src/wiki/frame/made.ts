@@ -3,8 +3,9 @@
 
 import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, HintAt, Kind, Pic, Reached, RelicEntry, SectionId, SignEntry, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
 import { SECTIONS, allEntries, bare, hintsOf, isOpen, linksOf, pathOf, placeOf, signsOf, wayIn, wayName } from "../../../../wiki/src/entries.ts";
-import type { Index } from "../../../../wiki/src/find.ts";
+import type { AskHit, Index } from "../../../../wiki/src/find.ts";
 import { indexOf } from "../../../../wiki/src/find.ts";
+import type { LitThing, Reason } from "../lit-thing.ts";
 import { PLAN_PAGE, WHY_PAGE, questionOf } from "../places.ts";
 
 type OfKind<K extends Kind> = Extract<AnyEntry, { readonly kind: K }>["it"];
@@ -236,6 +237,12 @@ export const shutBy = (x: { readonly waits?: { readonly act?: number; readonly m
 /** What nobody is told of yet: no list, no search and no link says that it exists. */
 export const untold = (x: AnyEntry | undefined, at: Reached): boolean => x?.it.waits?.unsaid === true && !isOpen(x.it.waits, at);
 
+/** The same of a sign: it waits with what it leads to, for its name and its line say what that does. */
+export const signTold = (w: Wiki, s: SignEntry, at: Reached, opened: ReadonlySet<string>): boolean => {
+  const x = s.to === undefined ? undefined : w.at.get(s.to);
+  return !untold(x, at) && shutBy(x?.it, at, opened, s.to ?? "") === null;
+};
+
 // ---- two of one name --------------------------------------------------------------------------------------------------
 
 /** What one line says of an entry; of a card, on the level it has. */
@@ -287,7 +294,27 @@ export function apartIn(w: Wiki, tos: readonly string[], hard: boolean): Readonl
 
 // ---- odds and ends ---------------------------------------------------------------------------------------------------
 
+/** Questions with those before the others whose reason stands on the page now. */
+export function byReason<T>(all: readonly T[], id: (x: T) => string, reasons: readonly Reason[]): readonly T[] {
+  const known = new Set(reasons.map((r) => r.ask));
+  return [...all].sort((a, b) => Number(known.has(id(b))) - Number(known.has(id(a))));
+}
+/** Whether a question that was found may be answered: one about what is still ahead waits with it, unless it was typed as it stands in the wiki. */
+export const answersNow = (w: Wiki, { ask, itself }: AskHit, at: Reached, opened: ReadonlySet<string>): boolean => (itself ? !untold(w.at.get(ask.on), at) : shutBy(w.at.get(ask.on)?.it, at, opened, ask.on) === null);
+
+/** The level a card stands on where it is lit: 0 as found. */
+export const tierOf = (t: Pick<LitThing, "face">): number => t.face?.tier ?? (t.face?.upgraded === true ? 1 : 0);
+/** What it is called on that level. */
+export const nameAt = (x: AnyEntry, tier: number): string => (x.kind !== "c" || tier === 0 ? x.it.name : (x.it.tiers[tier]?.name ?? `${x.it.name}+`));
+
 export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/**
+ * What a way of an event asks, where a line says it beside what the way gives: a bare price ("50 gold", "a card") after the
+ * word that tells it from a gain, which is as bare (a game's lead, 2026-12-24: "30 gold" was what one choice costs and what
+ * the next one gives); one that says itself what it is ("Lose 5 health.", "If you kept the key") as it stands.
+ */
+export const costs = (asks: string): string => (BARE_PRICE.test(bare(asks)) ? `Costs ${asks.replace(/^[A-Z][a-z]*/, (first) => first.toLowerCase())}` : cap(asks));
+const BARE_PRICE = /^(?:\d|(?:an?|the|your|all|one|half|every|each|any|some)\b).*[^.!?]$/is;
 /** The names of what a text leads to, for what cannot hold a link. */
 export const leadsOf = (w: Wiki, text: string): readonly string[] => linksOf(text).map((to) => w.at.get(to)?.it.name ?? "").filter((n) => n !== "");
 export const wordsOfCard = (w: Wiki, ids: readonly string[] | undefined): readonly WordEntry[] => (ids ?? []).flatMap((id) => entry(w, "t", id) ?? []);

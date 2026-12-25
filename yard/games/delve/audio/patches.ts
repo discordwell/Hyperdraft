@@ -439,6 +439,25 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0, 160, 0.1, 0.8);
     grit(s, 0.01, 0.1, 10, 500, 1800, [-16, -8]);
   }),
+  // A paw comes down with the beast's weight on it: a thud in the turf, and its claws after.
+  "foe.paw": fx(190, -2, (s) => {
+    thump(s, 0, 105, 0.12, 1);
+    s.footfall(0, 0.9, s.vary(420, 0.1));
+    grit(s, 0.012, 0.06, 7, 700, 2400, [-18, -9]);
+  }),
+  // A man's boot on the ground: its heel, with him on it, and its sole after.
+  "foe.boot": fx(200, -3, (s) => {
+    thump(s, 0, 118, 0.09, 0.9);
+    s.footfall(0, 1, s.vary(640, 0.1));
+    s.burst({ at: 0.052, dur: 0.03, type: "bandpass", freq: s.vary(1150, 0.1), q: 0.9, attack: 0.002, peak: 0.42 });
+    grit(s, 0.05, 0.07, 6, 900, 2600, [-20, -11]);
+  }),
+  // The Foreman's chalk: a short stroke, and the knock at its end, on a board he holds up.
+  "foe.chalk": fx(190, -5, (s) => {
+    scrape(s, 0, 0.07, 2300, 3200, 0.4);
+    knock(s, 0.085, 560, 0.05, 1);
+    s.burst({ at: 0.085, dur: 0.012, type: "bandpass", freq: s.vary(2100, 0.08), q: 1.4, attack: 0.0008, peak: 0.7 });
+  }),
   // A boss comes up: the ground itself moves.
   "foe.arrive.boss": fx(1150, 0, (s) => {
     rumble(s, 0, 1.0, 55, 75, 0.8);
@@ -830,7 +849,7 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
  */
 const THROWS: { readonly [K in DelveSound]?: number } = {
   "card.shuffle": 1, "card.over": 2, "card.home": 1, "card.spent": 4, "course.quiet": 2, "course.frost": 2, "ore.lands": 1, "noise.stirs": 2, "fire.stone": 16, "noise.tell": 1, "hit.guarded": 5, "hero.lamp": 5, "foe.climbs": 1,
-  "foe.flee": 1, "swing.light": 2, "wind.arm": 2, "wind.shell": 10, "body.man": 6, "blow.deep": 1, "move.dig": 1, "night.lamp": 4, "night.burn": 2, "stall.sways": 1, "walk.step": 2, "ui.over": 2,
+  "foe.chalk": 1, "foe.flee": 1, "swing.light": 2, "wind.arm": 2, "wind.shell": 10, "body.man": 6, "blow.deep": 1, "move.dig": 1, "night.lamp": 4, "night.burn": 2, "stall.sways": 1, "walk.step": 2, "ui.over": 2,
 };
 
 export const PATCHES = Object.fromEntries(

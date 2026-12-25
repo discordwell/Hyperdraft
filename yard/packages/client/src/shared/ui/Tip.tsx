@@ -496,6 +496,7 @@ export class Tips {
     const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
     if (!again && (open?.words.through === true || (anchor !== null && !actsOf(anchor)))) return;
     if (mouse && t?.closest("[data-hand-uid]") != null) return;
+    if (!mouse && anchor?.hasAttribute("data-tip-tells") === true) return;
     e.preventDefault();
     e.stopPropagation();
     if (this.on.win !== null) swallowReleaseClick(this.on.win);
@@ -775,7 +776,7 @@ export class Tips {
     this.disarm();
     const show = () => {
       // The page took the element away while its tooltip waited: it opens none. Nor over a held one or a carried card.
-      if (this.quiet(h.el)) this.waiting = h.id;
+      if (this.quiet(h.el, h.words())) this.waiting = h.id;
       else if (h.el.isConnected && this.open?.pinned !== true && !this.carrying && !this.dropped.has(h.id)) this.show(h.id, h.words(), h.anchor(), false, h.el);
     };
     this.arming = h.id;
@@ -789,12 +790,14 @@ export class Tips {
   /** While `anchors` (a selector) is set, nothing in them opens by hovering, and what one of them has open closes: a deed is played there, and he looks at it. */
   hush(anchors: string | null): void {
     this.hushed = anchors;
-    if (this.open !== null && !this.open.pinned && this.quiet(this.open.from ?? this.open.el)) this.clear();
+    if (this.open !== null && !this.open.pinned && this.quiet(this.open.from ?? this.open.el, this.open.words)) this.clear();
   }
-  private quiet(el: HTMLElement): boolean {
+  private quiet(el: HTMLElement, words: TipWords): boolean {
     // A list's cards are read at once, and the one pointed at stands large beside it where there is room (run/CardRoom.tsx):
     // its explanation would lie over its neighbours. A word on it still says what it means, and a hold or a right press the whole.
-    return (this.hushed !== null && el.closest?.(this.hushed) != null) || (el.matches?.(".enc-card, .pick, .study-card, .ware") === true && el.closest("[data-card-list]") !== null);
+    // A word that is new to him is said there too (`only`): of five cards offered two said "Paired:", and nothing what it is.
+    const news = (words.only ?? []).length > 0;
+    return (this.hushed !== null && el.closest?.(this.hushed) != null) || (!news && el.matches?.(".enc-card, .pick, .study-card, .ware") === true && el.closest("[data-card-list]") !== null);
   }
   private disarm(): void {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
@@ -818,11 +821,11 @@ const tabStop = (el: HTMLElement): boolean => el.tabIndex >= 0 && el.closest("[i
 let quietFocus: Element | null = null;
 
 /** Gives `el` focus back without opening its tooltip, which would stand over what the player went back to. */
-export function focusQuietly(el: HTMLElement | null): void {
+export function focusQuietly(el: HTMLElement | null, how?: FocusOptions): void {
   if (el === null || typeof el.focus !== "function") return;
   quietFocus = el;
   try {
-    el.focus();
+    el.focus(how);
   } finally {
     quietFocus = null;
   }
@@ -853,6 +856,8 @@ export type TipProps = TipHandlers & {
   readonly "data-tip-line": string;
   /** Whether it acts when tapped, where the anchor says (`useTip`'s `acts`); absent, its kind says (`actsOf`). */
   readonly "data-tip-acts"?: "true" | "false";
+  /** Whether a finger's tap opens its words and goes through open ones (`TipOpts.tells`). */
+  readonly "data-tip-tells"?: "";
   /** The wiki page of what it explains. */
   readonly "data-thing"?: string;
   /** Inside a held explanation: how deep it stands, its page, and whether it opened the one beside it. */
@@ -884,6 +889,11 @@ export type TipOpts = {
    * 2026-12-19: "right clicking on a card selection should show upgrades".
    */
   readonly word?: boolean;
+  /**
+   * It acts when tapped, and a finger's tap opens its words too, for there the first tap asks and the next one acts (who
+   * tells the next run, on the title). A tap on it goes through whatever words are open.
+   */
+  readonly tells?: boolean;
 };
 
 /**
@@ -958,6 +968,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
     "data-tip": words.title,
     "data-tip-line": words.line,
     ...(opts.acts === undefined ? {} : { "data-tip-acts": opts.acts ? "true" : "false" }),
+    ...(opts.tells === true ? { "data-tip-tells": "" as const } : {}),
     ...(page === null || opts.word === true ? {} : { "data-thing": page }),
     ...(chain[0]?.id === id.current ? { "aria-describedby": TIP_ID } : {}),
     onPointerEnter: (e) => {
@@ -1005,6 +1016,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
         e.preventDefault();
         return;
       }
+      if (opts.tells === true && by.current !== "" && by.current !== "mouse" && e.detail > 0) tips.hold(held(e.currentTarget), "touch");
       // The owner, 2026-12-19: "hovering over something should bring up a tooltip and clicking should bring up the wiki."
       // Changed for him 2026-12-24: the first click shows the words where they stand, and the page is the second press, on those
       // words (TipLayer.tsx). Regression: a click on the +1 under a slot threw the player out of the fight into the wiki.

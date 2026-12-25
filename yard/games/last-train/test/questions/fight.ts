@@ -14,14 +14,15 @@ import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deck
 import { BOTTLES } from "../../content/bottles.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
-import { FOES, PRESS, RATTLED, STRENGTH, startOf } from "../../content/foes.ts";
+import { FOES, HARD, PRESS, RATTLED, STRENGTH, startOf } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
-import { BERTH, CINDER, FIGHTS, FIGHT_KEYS, foe } from "../../content/keys.ts";
+import { BERTH, CINDER, FIGHTS, FIGHT_KEYS, FOE_KEYS, foe } from "../../content/keys.ts";
 import { foeOrder } from "../../../../packages/wiki/src/behaviour.ts";
 import { ashTuning } from "../../mechanics/ash/tuning.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
 import { changesAt } from "../../mechanics/train/foe-words/bets.ts";
+import { traitsOf } from "../../mechanics/train/foe-words/table.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { terms } from "../../wiki/terms.ts";
 import type { AshState, TrainRun } from "../../mechanics/types.ts";
@@ -1020,6 +1021,26 @@ export const PROOFS: Proofs = {
       { setup: fightOf("a1_heelers", HEELERS, spare(15)), script: [end(), now(hp(HP - SNAP), seen("named", [])), end(), now(hp(HP - SNAP - NIP))] },
     ],
   },
+  "intent-falls": {
+    says: "fact",
+    shows: "On Hard the third Vulture, felled on turn 1 from all its health, bites first; on Regular it falls without a bite. The second on Hard, felled on turn 2, bites first where it starts that turn with 1 more than half its health, and not where it starts it with half.",
+    plays: (["regular", "hard"] as const).map((difficulty): Play => ({
+      setup: fightOf("a3_birds", VULTURES, [...KILLER, ...spare(10)], { difficulty }),
+      script: [...kill("VultureC"), now(foesAre("VultureA", "VultureB"), hp(HP - (difficulty === "hard" ? blow("vulture", 1, 2, HARD) : 0)))],
+    })),
+    run: () => {
+      const half = Math.floor(HARD.vulture.hp / 2);
+      /** What felling the second bird on turn 2 costs her, begun with this health. The deck's cards have the uids of their places. */
+      const costs = (health: number): number => {
+        const whole = buildExampleState(game, fightOf("a3_birds", VULTURES, [...spare(5), ...KILLER, ...spare(5, 6)], { difficulty: "hard" }));
+        const two = take(edit(whole, (es) => void (es.enc.enemies[1]!.hp = health), game), "endTurn:").state;
+        const felled = ["play:6", "play:7", "play:8", "play:9", "play:10:e2"].reduce((s, key) => take(s, key).state, two);
+        expect(felled.screen.screen === "encounter" && felled.screen.enc.enemies.map((e) => e.uid as number)).toEqual([1, 3]);
+        return two.run.hp - felled.run.hp;
+      };
+      expect([costs(half), costs(half + 1)]).toEqual([0, blow("vulture", 2, 1, HARD)]);
+    },
+  },
   "intent-two": {
     says: "no",
     shows: "Two carriages are laid on turn 3, and the Company Town and its first model both go for the back one. The Town's hit destroys it, the model's lands on you, and the carriage ahead is untouched.",
@@ -1782,7 +1803,7 @@ export const PROOFS: Proofs = {
   },
   "hard-what": {
     says: "fact",
-    shows: `In every fight of the pack each foe has more health on Hard, and each hit of the first turn does more. A fight heals ${eco.healAfterCase.hard} for ${eco.healAfterCase.regular}, the way to the next act less than all, and a Hard run starts with an Ear Tag.`,
+    shows: `In every fight of the pack each foe has more health on Hard, and each hit of the first turn does more; from Act 2 on some have words of their own there. A fight heals ${eco.healAfterCase.hard} for ${eco.healAfterCase.regular}, the way to the next act less than all, and a Hard run starts with an Ear Tag.`,
     run: () => {
       for (const [room, foes] of Object.entries(ROOMS)) {
         const dealt = (difficulty: Difficulty): { readonly health: readonly number[]; readonly lost: number } => {
@@ -1799,6 +1820,8 @@ export const PROOFS: Proofs = {
         });
         expect(hard.lost - plain.lost, room).toBeGreaterThanOrEqual(hits.reduce((n, x) => n + x, 0));
       }
+      const more = FOE_KEYS.filter((k) => traitsOf(HARD[k].data).length > traitsOf(FOES[k].data).length);
+      expect([more.length > 0, more.filter((k) => FOES[k].act === 1)]).toEqual([true, []]);
       const healed = (difficulty: Difficulty) => {
         const won = afterFight(20, {}, difficulty);
         const boss = winFight(stopAt(won, LAST_STOP)).state;
@@ -1923,7 +1946,7 @@ export const PROOFS: Proofs = {
   },
   "moon-out": {
     says: "fact",
-    shows: "Under the full moon a Headbutt takes him to half and no further, and the one after it takes nothing. His hit that turn is the full moon's. The next turn a Headbutt deals nothing, the one after its number, and the third twice that.",
+    shows: "Under the full moon a Headbutt takes him to half and no further, and the one after it takes nothing. His hit that turn is the full moon's. The next turn a Headbutt deals nothing, the one after its number, and the third twice that. Where the pass that opens a turn takes him there, a Headbutt deals nothing in that turn, and its number in the next.",
     run: () => {
       const half = Math.floor(MOONS / 2);
       const dark = buildExampleState(game, underMoon(...many("Head", "headbutt", 5)));
@@ -1936,6 +1959,10 @@ export const PROOFS: Proofs = {
       const turns = [1, 2, 3].reduce<GameState[]>((xs) => [...xs, take(butts(xs.at(-1)!, xs.length === 1 ? 0 : 1).state, "endTurn:").state], [out.state]);
       expect([out.takes, turns.slice(1).flatMap((s) => butts(s, 1).takes)]).toEqual([[HEADBUTT, 0], [0, HEADBUTT, 2 * HEADBUTT]]);
       expect(out.state.run.hp - turns[1]!.run.hp).toBeGreaterThan(blow("devil_moon", 3));
+      // Two coupled, the last of them for his bite; then the full moon opens with him a point over half.
+      const [front, back] = Object.values(dark.run.deck).map((x) => x.uid);
+      const opens = take(edit(take(dark, `endTurn:${front}@1,${back}@2`).state, (es) => void (es.enc.enemies[0]!.hp = half + 1), game), "endTurn:").state;
+      expect([him(opens), butts(opens, 1).takes, butts(take(opens, "endTurn:").state, 1).takes]).toEqual([half, [0], [HEADBUTT]]);
     },
   },
   "moon-marks": {

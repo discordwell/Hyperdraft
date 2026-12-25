@@ -40,8 +40,9 @@ import { marksOf } from "./marks.ts";
 import type { LastPress } from "../../run/hindsight.ts";
 import { readBack } from "../../run/hindsight.ts";
 import type { Told } from "@yard/content-noir";
-import { noirCity, noirStory, toldFromState, toldOf } from "@yard/content-noir";
+import { noirCity, toldFromState, toldOf } from "@yard/content-noir";
 import { plateKeyOf } from "../assets/resolve.ts";
+import { pageStory, withoutHeld } from "../told.ts";
 import type { Cutscene, CutsceneId } from "../app/seam.ts";
 import type { Place } from "../app/store.ts";
 import { flatEvents, sceneOf, scenesOf } from "../app/seam.ts";
@@ -224,10 +225,10 @@ export class Session {
   /** The journal's last telling, or for a save with none (a frame) the day rebuilt from the state. */
   private toldOfJournal(): { readonly told: Told; readonly place: string | null } | null {
     const last = this.journal.findLast((e) => e.told !== undefined);
-    if (last?.told !== undefined) return { told: last.told, place: last.place ?? null };
+    if (last?.told !== undefined) return { told: withoutHeld(last.told), place: last.place ?? null };
     const r = this.state.run;
     if (this.state.screen.screen !== "board") return null;
-    return toldFromState(noirStory, this.game.content, {
+    return toldFromState(pageStory, this.game.content, {
       act: r.act,
       day: r.day,
       flags: r.flags,
@@ -520,7 +521,7 @@ export class Session {
     const findings = found === null || before.screen.view !== "encounter" ? [] : findingsOf(before.screen, [...this.filled(before.screen.case.id).flat(), ...steps]);
     const favors = found === null ? [] : owedBy(r.events, r.state.screen);
     const receipt = found === null ? null : { ...found, ...(favors.length === 0 ? {} : { favors }), ...(title === null ? {} : { caseName: title }), ...(findings.length === 0 ? {} : { findings }) };
-    const told = toldOf(noirStory, this.game.content, { before, after, action: legal.action, events: r.events, last: r.state.run.lastEncounter });
+    const told = toldOf(pageStory, this.game.content, { before, after, action: legal.action, events: r.events, last: r.state.run.lastEncounter });
     const action = legal.action;
     const lead = action.t === "follow" && before.screen.view === "board" ? before.screen.leads.find((l) => l.lead === action.lead) : undefined;
     const entry: JournalEntry = {
@@ -847,6 +848,12 @@ export class Session {
     box.keep(rec.allLines());
     this.sendChunk();
     this.save();
+  }
+
+  /** The run is given up and none takes its place: its record is kept, and of the slot his profile alone. */
+  giveUp(): void {
+    this.abandon();
+    if (this.store !== null) this.saveError = writeSave(this.store, { v: 1, left: true, profile: this.profile });
   }
 
   /** The page is being hidden: what is settled goes now, by beacon. */

@@ -20,18 +20,19 @@ export function reach(t) {
     for (let y = 20; y < innerHeight; y += 28) for (let x = 20; x < innerWidth; x += 28) if (is([x, y])) return [x, y]
     return null
   }
-  const press = (p) => p && { press: p }, middles = (way) => { const of = way.of && sc.cellOf(way.of); return [...way.pts, ...(of ? [sc.px(sc.flat(of))] : [])] }
+  const press = (p) => p && { press: p }, middles = (way) => { const of = way.from ?? (way.of && sc.cellOf(way.of)); return [...way.pts, ...(of ? [sc.px(sc.flat(of))] : [])] }
   const nobody = (x, y) => !t.held || !t.under(x, y), empty = () => point([], (x, y) => !t.who(x, y) && nobody(x, y))
   function board(key) {
-    const [what, id] = key.split(':'), given = button(key === 'end' ? '.tb-end' : `[data-key="${key}"]`); if (given || !['card', 'send'].includes(what)) return press(given)
-    const way = t.ways(id).find((q) => q.key === key), to = way && middles(way)[0], over = to && document.elementFromPoint(...to), up = (p) => (p && over && over !== canvas && !t.held ? { drag: [p, to] } : press(p))
-    // a space that no point of the glass shows is in nobody's reach, and nothing is taken up for it
-    if (way?.cells && !over && !point(middles(way), (x, y) => { const at = sc.cellUnder(x, y, way.own || way.him != null ? sc.UP : 0); return way.cells.some((c) => [0, 1].every((i) => Math.abs(c[i] - at[i]) <= 0.5)) })) return null
-    if (t.held === id) return way ? press(point(middles(way), (x, y) => { const q = t.under(x, y); return q?.key === key || (!!q?.pick && q.pick === way.of) })) : null
+    const [what, id] = key.split(':'), at = key === 'end' ? '.tb-end' : `[data-key="${key}"]`; let given = button(at); if (!given && what === 'twice') { t.points(id); given = button(at) } /* it stands there only while one points at the ship */ if (given || !['card', 'send'].includes(what)) return press(given)
+    const all = t.ways(id), own = all.find((q) => q.key === key), way = all.find((q) => q.key === own?.below) ?? own /* where another place goes before it at the same points, that one is given first, and then the next press there gives this one */, to = way && middles(way)[0], over = to && document.elementFromPoint(...to), bare = way?.cells && point(middles(way), (x, y) => { const at = sc.cellUnder(x, y, way.own || way.him != null ? sc.UP : 0); return way.cells.some((c) => [0, 1].every((i) => Math.abs(c[i] - at[i]) <= 0.5)) }), up = (p) => (p && over && over !== canvas && !t.held && !bare /* only its middle is under something, the ×2 of the ship that lies there: a press beside that is surer */ ? { drag: [p, to] } : press(p))
+    if (way?.cells && !over && !bare) return null // a space that no point of the glass shows is in nobody's reach, and nothing is taken up for it
+    if (t.held === id) return way ? press(point(middles(way), (x, y) => { const q = t.under(x, y); return q?.key === way.key || (!!q?.pick && q.pick === way.of) })) : null
     if (what === 'card') { const e = root.querySelector(`.tb-hand .card[data-uid="${id}"]`); return e && up(met(e)) }
     // while something else is in the hand, a press on her ship may send that there: then it is put down first
     const q = t.ship(id); return q ? up(point([sc.px(sc.flat(q.cell))], (x, y) => t.takes(x, y) === id && !(t.held && t.under(x, y)?.key))) ?? (t.held ? press(empty()) : null) : null
   }
+  /** That thing of the run's pages is still coming up, itself or with what it lies in: with few pictures a second that takes longer than COMES. What moves for ever comes to no end and is not waited for. */
+  const comes = (key) => { const e = root.querySelector(`[data-road="${key}"]`); return !!e && root.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity && a.effect.target?.contains(e)) }
   /** The pages of the run: what is not on this one is on the other, the chart or what lies at the stop, or in one of its lists. late: what is there and not yet seen is no longer waited for. */
   function page(key, late) {
     const [what] = key.split(':'), at = (k) => `[data-road="${k}"]`, own = button(at(key)); if (!own && !late && root.querySelector(at(key))) return null
@@ -45,6 +46,6 @@ export function reach(t) {
   }
   return async (key) => {
     for (const from = performance.now(); t.moves; await wait(50)) if (performance.now() - from > PATIENCE) return null
-    for (const from = performance.now(); ; await wait(100)) { const late = performance.now() - from > COMES, does = next(key, late); if (does || late) return does } // a page or a card may still be coming up
+    for (const from = performance.now(); ; await wait(100)) { const past = performance.now() - from, late = past > PATIENCE || (past > COMES && !comes(key)), does = next(key, late); if (does || late) return does } // a page or a card may still be coming up
   }
 }

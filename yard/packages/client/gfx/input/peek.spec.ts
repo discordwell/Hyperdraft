@@ -136,6 +136,25 @@ for (const size of [
   });
 }
 
+test("the wiki that a card's words led to, shut by Esc, leaves no words standing over the hand", async ({ page }) => {
+  const errors = watchErrors(page);
+  // The drawn stage has no part in it.
+  await page.goto("index.html?hooks=1&nowebgl=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await page.evaluate(() => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ reference: "v2-first-turn" }));
+  await waitIdle(page);
+  await page.locator("[data-hand-uid] [data-select]").first().click({ button: "right", position: { x: 12, y: 60 } });
+  await page.locator(`${HELD} [data-tip-wiki]`).click();
+  await expect(page.locator("[data-region=wiki]")).toBeVisible();
+  await page.mouse.move(2, 2);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-region=wiki]")).toHaveCount(0);
+  await page.waitForTimeout(500);
+  await expect(page.locator("[data-tip-open]")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("a right press holds, and stays as it is let go; U holds the card under the pointer until Escape; an upgraded card says so", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
@@ -592,5 +611,29 @@ test("a closed day's Study opens a look marked closed with nothing to press, and
   await page.keyboard.press("Escape");
   await expect(study).toHaveCount(0);
   expect(await hooks(page, (y) => y.observation())).toEqual(board);
+  expect(errors).toEqual([]);
+});
+
+// Regression (a stranger on a phone, 2026-12-24): the shop's list jumped back to its top as BUY was pressed.
+test("the shop's list stays where it was when the first thing bought takes the day", async ({ page }) => {
+  const errors = await open(page, { width: 1024, height: 768 });
+  const morning = frameObs(["screen:office"], (o) => o.legal.some((l) => l.action.t === "offDuty" && l.action.what === "fence"));
+  await page.evaluate(`window.__yard.loadSave(${JSON.stringify({ ...morning.save, run: { ...morning.save.run, gold: 500 } })})`);
+  await waitIdle(page);
+  await page.keyboard.press("Escape");
+  await openDayOff(page, "fence");
+  // The last of its goods is below the edge: the list is scrolled to reach it.
+  await page.locator("[data-region=dayoff-look] .fence-list [data-pick-up]").last().click();
+  // What has just come up takes no press yet (shared/ui/aim.ts).
+  await waitIdle(page);
+  const scrolled = await page.locator("[data-region=dayoff-look] .fence-list").evaluate((l) => l.scrollTop);
+  expect(scrolled).toBeGreaterThan(40);
+  await page.locator("[data-region=picked-up] .btn-big").click();
+  await waitIdle(page);
+  expect((await hooks(page, (y) => y.observation())).screen.view).toBe("fence");
+  // Or at its end, where what was sold has left it shorter than that.
+  const now = await page.locator("[data-region=fence] .fence-list").evaluate((l) => ({ top: l.scrollTop, end: l.scrollHeight - l.clientHeight }));
+  expect(now.end).toBeGreaterThan(40);
+  expect(now.top).toBe(Math.min(scrolled, now.end));
   expect(errors).toEqual([]);
 });

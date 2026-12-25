@@ -42,7 +42,7 @@ export type SpeakerId = (typeof SPEAKERS)[number];
  * brakeman, Doc at the edge). A test fails when content names a person in neither list.
  */
 // Act 2's (Her Mark 4b, W13): Strand and the company guard at Section Four's gate, Nell at the cage, Dunne on the rally's
-// floor, the strikers waist-deep at the sluice gate, and the strikers' coffee urn on the scabs' wagon, a thing (it stands
+// floor, the strikers waist-deep at the sluice gate, and the strikers' can of coffee on the scabs' wagon, a thing (it stands
 // still: stage/rig.ts STILL).
 // Act 3's (Her Mark 4c, W13): the mayor's portrait in crepe and the black candle (things: they stand still), the laundry
 // truck's own driver and the marked man on the Last Car.
@@ -134,9 +134,11 @@ export const CAST_FIGURES = ["debtor_june", "debtor_leon", "debtor_haller", "deb
 
 /**
  * Two of one kind who are two people, each with his own painting: the name on his plate, to the name his paintings go by.
- * He is drawn as himself once he has a body (stage/casting.ts), and has his own face at once (`CAST`).
+ * He is drawn as himself once he has a body (stage/casting.ts), and has his own face at once (`CAST`). And one whose kind's
+ * picture is not his trade: Coyle's stoker, a Bootlegger with a crate of bottles in his arms at the furnace door, goes by the
+ * striker's, a man in work clothes with his hands empty, until he is painted with a shovel.
  */
-export const CAST_AS: Readonly<Record<string, string>> = { Dominic: "dominic", Cap: "cap" };
+export const CAST_AS: Readonly<Record<string, string>> = { Dominic: "dominic", Cap: "cap", "the stoker": "striker" };
 
 /**
  * Each cast name in content, to the person whose bust it shows, or null for a name with no portrait. The names are the

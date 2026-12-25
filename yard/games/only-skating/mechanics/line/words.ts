@@ -89,13 +89,13 @@ function plusOf(fx: readonly Clause[], points: number): { readonly plus: Do | nu
   return { plus: d, fx: left.length === 0 ? rest : [{ ...c, do: left }, ...rest] };
 }
 
-/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap; `more`: the points one of them adds to it; `share`: how much of itself it counts for now, `d` at that share already; `lined`: her line multiplies her plain cards' damage too, so it goes "to the line"). */
-export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false, more = 0, share = 1, lined = false): string {
+/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap; `more`: the points one of them adds to it; `share`: how much of itself it counts for now, `d` at that share already; `lined`: her line multiplies her plain cards' damage too, so it goes "to the line"; `trick`: whether it is one, where no symbol of it is left in `d`). */
+export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false, more = 0, share = 1, lined = false, trick = !isPlain(d, tier)): string {
   const whole = tier > 0 ? card.upgraded : card.base;
   const face = share === 1 ? whole : { ...whole, effect: wornOps(whole.effect, share) };
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
   const out: string[] = [];
-  const plain = isPlain(d, tier) && !lined;
+  const plain = !trick && !lined;
   const { plus, fx } = plusOf(d.fx?.[at(tier)] ?? [], plain ? 0 : (pointsOf(face) ?? 0));
   // A card act is said after the face's other operations ("Gain 6 Block. Your Block lasts another turn."): it acts on a
   // later moment of the turn, and none reads what the others did.
@@ -106,7 +106,7 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
     if (op === own) continue;
     if (op.op === "mech" && op.id === LINE && typeof op.n === "number") {
       if (op.ev === "trick") {
-        out.push(...trickSentences(d, tier, op.n * countsTimes(game, !isPlain(d, tier)) + more, plus, own?.op === "block" ? (own.amount as number) : 0, plain));
+        out.push(...trickSentences(d, tier, op.n * countsTimes(game, trick) + more, plus, own?.op === "block" ? (own.amount as number) : 0, plain));
         continue;
       }
       if (op.ev === "fx") {
@@ -154,7 +154,7 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   // The ground she skates it on, and what the fight makes of it, are known only in a fight.
   const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(share === 1 ? {} : { worn: { [now!.card!]: share } }), ...(s === null ? {} : { brings: { [now!.card!]: bringsNow(now!.fight!, s, now!.card!) } }) }, now?.card);
   const d = her !== null ? her.d : own === null ? (share === 1 ? null : { kind: null, symbols: [{}, {}] as const }) : { ...own, symbols: [{}, {}] as const, ...(share === 1 ? {} : { fx: wornFx(own.fx, share) }) };
-  return d === null ? null : withMedal(dataWords(game, card, d, tier, held, snaps, her?.more, share, s !== null && plainCounts(now!.fight!, s)), held);
+  return d === null ? null : withMedal(dataWords(game, card, d, tier, held, snaps, her?.more, share, s !== null && plainCounts(now!.fight!, s), her?.trick), held);
 }
 
 /**
@@ -263,7 +263,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.spot-flip", text: `At a flip spot, each flip saves ${numberWord(t.spot.flipSaves)} more symbol${t.spot.flipSaves === 1 ? "" : "s"} from decay.` },
     { id: "line.spot-hands", text: `At a Hands spot, each Grip you hold takes ${t.spot.handsOff} off the closing-in hit.` },
     { id: "line.ultimate-bonus", text: `At a spot with the Ultimate bonus, the second trick of a kind you play in a turn puts ${numberWord(t.spot.ultimateExtra)} more symbol of that kind on the bar.` },
-    { id: "line.marks", text: `Grabbed: you land only on the foe who has you. To ride on you tear loose of it, for ${t.tearLoose.grip} Grip. Without that much you wipe out. Roped: one kind of trick is roped off, and you cannot play it next turn. Whistled: you cannot ride next turn. Sand takes from your next landing. Off Balance: your next landing is a fifth smaller. Heckled: next turn a trick of the same kind as the one before it scores nothing. Shorthanded: next turn you draw 1 card fewer for each one a foe has taken, but never none. Framed: your best trick scores only when you land on the foe who framed it.` },
+    { id: "line.marks", text: `Grabbed: you can land on no foe but the one who has you. To ride on you tear loose of it, for ${t.tearLoose.grip} Grip. Without that much you wipe out. Roped: one kind of trick is roped off, and you cannot play it next turn. Whistled: you cannot ride next turn. Sand takes from your next landing. Off Balance: your next landing is a fifth smaller. Heckled: next turn a trick of the same kind as the one before it scores nothing. Shorthanded: next turn you draw 1 card fewer for each one a foe has taken, but never none. Framed: your best trick scores only when you land on the foe who framed it.` },
     { id: "line.hidden", text: "Every foe's next move shows before you end your turn. Some, later on, hide theirs while your line rides. Land to see them." },
     { id: "line.crowd", text: `At the Last Park a crowd asks what you came to do, before your first card. From then on each trick of the kind you call adds to the line's multiplier: +${figure(crowdAdds(t, 1))} for the first, +${figure(crowdAdds(t, 2) - crowdAdds(t, 1))} for the second, +${figure(crowdAdds(t, 3) - crowdAdds(t, 2))} for the third, and on up with no limit. Your turn doesn't end before you answer. There, an arm can reach for a line that rides and take a trick off it, one of the other kinds while you have one.` },
     { id: "line.velvet", text: `The last boss's health stops at ${t.velvetFloor}. A landing that takes her down carries nothing past her. Then an arm reaches out of her, harder every turn, until you land on her again and what it belongs to comes out at full health.` },

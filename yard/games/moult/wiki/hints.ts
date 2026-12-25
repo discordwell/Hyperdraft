@@ -5,7 +5,7 @@
 //   mistakes  what beginners get wrong: what they do, and what comes of it.
 //   helps     by the id of the foe (content/foes): what to do about it. Its rule stands beside it on its page, and is not said again.
 //
-// Every number is taken from the game, so that none can be wrong after the game has changed (test/hints.test.ts). A boss of the first
+// Every number is taken from the game, so that none can be wrong after the game has changed (test/wiki.test.ts). A boss of the first
 // two acts is named on its own line and nowhere else. The man on the floor after the last fight, `loy`, has no line: it would tell the end.
 
 import type { ActionDef, CardId, EnemyDef, EnemyId, RelicId } from "../../../packages/core/src/index.ts";
@@ -108,7 +108,7 @@ export const hints: Hints = {
     "Running out of Shell while limbs are missing. With no Shell you cannot moult, and without a moult the limbs do not grow back. Save a card that gives Shell for the next turn.",
     `Feeding a foe and then moulting. ${card("chew")} and ${card("worry")} keep a foe busy for the turn, but when it smells a moult it comes for you after all. Moult first, then feed it.`,
     "Hitting a foe before reading its rule. Some answer a hit at once, in the middle of your turn. Read what stands on a new foe before your first attack.",
-    `Drawing a fight out behind your Shell. From turn ${DRAGS.from} on every foe gains Might each turn, and in a boss fight from turn ${DRAGS.boss} on.`,
+    `Drawing a fight out behind your Shell. From turn ${DRAGS.from} on every foe gains Might each turn, and in a boss fight from turn ${DRAGS.boss} on. On Hard the ordinary and the hard fights of the third act drag on sooner.`,
     "Upgrading a card at the last rest while badly hurt. The boss is the next stop, and those who lose the last fight walk into it with less health than those who win it.",
   ],
 
@@ -128,7 +128,7 @@ export const hints: Hints = {
     antlion: "Hit it hardest when you are far down, where your hits do most. Then moult on the turn it shows its Jaws. You are back at the top and it only flings sand.",
     slater: "Break its Shell before each turn in which it sheds a half, because only what is left of it turns into Might, and what it kept on from its last turn counts double. Leave no old shell lying when it sheds the front half, or it eats that and heals.",
     annis: "She shows two blows each turn, one for if you end in Shell and one for if you end Soft. Read both and end the turn in the way that costs you less.",
-    stag: "Moult on the turn it Throws you and the fall takes nothing, but then it throws your old shell at you, and that hits for the Shell left in it. Stop it with new Shell, a little less than the old shell holds, or it throws you after all. Then put on all you can for the next turn, when it comes down on you.",
+    stag: "Moult on the turn it Throws you, and the fall takes nothing. Then put on all you can for the next turn, when it comes down on you.",
     wallfish: "Do not bring it to half its health before you can break the lid soon after, because each turn it stays in there it shoots one dart more. The hit that breaks the lid is spent on it, so break it with a small card and keep the large one. Moult while it is in there, since it cannot smell you, but have some Shell on again before you end the turn.",
     hornet: `Have ${rule("hornet", "limbs").left} Shell more on than it hits you for, and you keep your limbs. A moult gives back every limb it has taken, so moult while you still have one to spare.`,
     dor: "Hit it every turn, even if only a little, because what you do not roll away comes back heavier. On a turn when the ball will reach you, have Shell on for its whole weight.",
@@ -162,7 +162,7 @@ export const hints: Hints = {
     seam_louse: `Hit each of them once before you moult. ${card("swing")}, or anything else that hits every foe, does it with one card.`,
     courser: `When it stops to look, end that turn in ${rule("courser", "courses").under} Shell or hit it once for ${rule("courser", "courses").least} or more. It does not come for you when it smells a moult, so you can moult on that turn for the Might and then hit it.`,
     doorhead: `Keep each hit on it under ${rule("doorhead", "doors").least} and it stays open, so you can reach the foe behind it. On a turn when its blow would hurt too much, shut it with one hit of ${rule("doorhead", "doors").least} or more.`,
-    master_gunner: "Moult on the turn after he has fired, when there is least in his claw. Kill him on a turn when he loads. On a turn when he fires, have Shell on before you kill him.",
+    master_gunner: "What you throw off, he throws back. Use up your old shell or stand it in front of you before the turn ends, and he has nothing but his own to load. Moult on the turn after he has fired, when there is least in his claw. Kill him on a turn when he loads. On a turn when he fires, have Shell on before you kill him.",
     barber_surgeon: "Every limb you grow back is one more for him to sew on, so kill him first and be quick. Make your big moult before you end a turn in Shell. If he has sewn you up, make the next moult a small one, or kill him first and the moult costs you nothing.",
     taster: "Play the card you need least first each turn. A moult is no card, so you can moult before that.",
     headsman: "When he Sways, see that another foe has lost more health than you have. Then he cuts that one.",
@@ -175,7 +175,7 @@ export const hints: Hints = {
     lord_right: "Keep Shell for the turn after the leg has come down. It and the Lord of the Left Seam then hit you three times each.",
     lord_nape: "Hit the other two first, because this one cannot fall before the leg has come down once.",
     kings_leg: "On the turn it comes down, make no hit harder than the hardest blow the Lords show. Then it lands on one of them.",
-    kings_tongue: "It shows this turn's order and the next one, so plan a turn ahead. Put on Shell the turn before nobody may, and moult the turn before nobody may do that.",
+    kings_tongue: "Each order holds for two turns, so from the second turn on there are always two. The guards come only once a turn. If you have to break one, do it first and with Shell on, and after that do all you like.",
     dowager_1: "When it climbs out, break the empty one in front of it in the same turn, with small hits. Then use your biggest hits on the Dowager, because it is Cracked.",
     dowager_2: "Do the same again when this one climbs out. Break the empty one first and it gets no Shell and stays Cracked.",
     dowager_3: `This one cannot fall before it has struck you once. That is ${hits("dowager_3", "stick")} in all, in the turn after it has climbed out, so have Shell for it before you break the one before. If you moult in the turn it climbs out, it comes for you at once instead, for ${hits("dowager_3", "lunge")}.`,

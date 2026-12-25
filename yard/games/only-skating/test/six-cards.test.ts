@@ -12,7 +12,7 @@ import { STARTER, card, fight, part } from "../content/keys.ts";
 import { lineRunOf } from "../mechanics/state.ts";
 import type { LineState, LineView } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
-import { edit, endTurn, fightOf, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
+import { edit, endTurn, fightOf, flat, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { testFight, withTestFoes } from "./helpers/foes.ts";
 
@@ -76,8 +76,8 @@ describe("their words", () => {
           "Pocket. +7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next stays out.",
         ],
         [
-          "+2 to the line. A hand trick. Land: if the golden hand comes, it fixes the trick before this for good.",
-          "+2 to the line. A hand trick. Land: if the golden hand comes, it fixes the two tricks before this for good.",
+          "+2 to the line. A hand trick. Land: if it's your longest line yet, fix the trick before this for good.",
+          "+2 to the line. A hand trick. Land: if it's your longest line yet, fix the two tricks before this for good.",
         ],
       ]
     `);
@@ -295,6 +295,9 @@ describe("High Five", () => {
     // The landing says it before, and for as long as it is so the page can light them.
     expect(seen(better).lands[0]!.fixes).toEqual({ of: uids(better, ["smith", "nose_grab"]), says: "Smith and Nose Grab are Fixed for good." });
     expect([seen(short).lands[0]!.fixes, seen(s).lands[0]!.words.includes("Smith is Fixed for good.")]).toEqual([undefined, true]);
+    // And what it did is told as it does it, after the hand has come.
+    const told = (x: GameState): string[] => flat(endTurn(game, x, `land:${foes(x)[0]!}`).events).flatMap((e) => (e.e === "gold" ? [`${e.delta}`] : e.e === "mech" && (e.ev === LINE_EV.hand || e.ev === LINE_EV.fixed) ? [e.told ?? ""] : []));
+    expect([told(better), told(short)]).toEqual([["A golden hand comes down: a fist bump.", "20", "Smith and Nose Grab are Fixed for good."], []]);
   });
 
   it("does it where the landing wins the fight, on a page after it", () => {
@@ -314,7 +317,7 @@ describe("High Five", () => {
 
   it("says in her hand how many tricks the next hand asks for", () => {
     const s = at(["high_five"]);
-    expect(handText(s, "high_five")).toContain("if the golden hand comes (5 tricks), it fixes");
+    expect(handText(s, "high_five")).toContain("if it's your longest line yet (5 tricks), fix");
     expect(handText(edit(game, s, (es) => void (lineIn(game, es.state).longest = 8)), "high_five")).toContain("(9 tricks)");
   });
 });

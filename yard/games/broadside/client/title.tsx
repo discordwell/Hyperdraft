@@ -13,14 +13,16 @@ import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import type { Way } from "../../../packages/shell/src/app/Starts.tsx";
 import { StartLine, useStarts } from "../../../packages/shell/src/app/Starts.tsx";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
+import { LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import type { Shape } from "./engine.ts";
+import { lettered } from "../play/grid/board/letters.js";
 import { INK } from "../play/grid/pieces/palette.js";
 import { plate } from "../play/grid/pieces/plate.js";
 import { placeOf, savedRun } from "./saved.ts";
 import { MENU } from "./window.ts";
 
-const CSS = `
+const CSS = lettered(`
 .sa-title{position:absolute;inset:0;color:var(--game-white)}
 .sa-title .sa-in{position:absolute;inset:0;padding:clamp(10px,5vh,52px) clamp(16px,5vw,90px);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:clamp(6px,2vh,20px);box-sizing:border-box}
 .sa-title h1{font:700 clamp(44px,14vh,132px)/.9 var(--font-display);margin:0;letter-spacing:normal;text-transform:none}
@@ -53,7 +55,7 @@ ${plate(".sa-title button")}
 .sa-title .sa-go [data-asking],.sa-title .sa-go [data-asking]:hover:not(:disabled){--plate:${INK.himToo};--lit:${INK.himEdge};--seam:${INK.himEdge};color:#fff}
 /* The signs: his ship from above and where he looks, and a hand on a card. */
 .sa-sign .his{fill:${INK.foe}}.sa-sign .his2{fill:${INK.himToo}}.sa-sign .pit{fill:${INK.himDark}}
-.sa-sign .then{fill:${INK.himPane};fill-opacity:.34;stroke:${INK.himEdge};stroke-width:1.5;stroke-dasharray:5 3}
+.sa-sign .then{fill:${INK.foe};fill-opacity:.4;stroke:${INK.foeMark};stroke-width:1.5}
 .sa-sign .card{fill:${INK.craft}}.sa-sign .card2{fill:${INK.escort}}.sa-sign .hers{fill:${INK.hers}}.sa-sign .hers2{fill:${INK.hersSide}}
 .sa-sign .way{fill:none;stroke:${INK.hersMark};stroke-width:2;stroke-dasharray:5 4}.sa-sign .open{fill:${INK.hersMark}}.sa-sign .hand{fill:${INK.herEdge};stroke:${INK.herDark};stroke-width:1.5;stroke-linejoin:round}
 [data-lit] .then{stroke:${INK.him}}[data-lit] .way{stroke:${INK.craft}}[data-lit] .hull{fill:${INK.herToo}}[data-lit] .hull2{fill:${INK.herSide}}
@@ -66,13 +68,18 @@ ${plate(".sa-title button")}
 .sa-title .sa-in{padding:6px 16px;gap:5px}.sa-title h1{font-size:40px}.sa-title :is(.sa-go,.sa-foot){width:480px}
 .sa-title .sa-go button{padding-block:6px}.sa-title .sa-go small{line-height:1.2}.sa-title .sa-sure small{min-height:4.8em/* four lines, which the longest question has */}.sa-title .sa-sign{width:115px}
 .sa-title .sa-go .sa-wide{margin-right:40px}.sa-title:has(.sa-wide) h1{font-size:34px}
+:root[data-text] .sa-title:has(.sa-wide) .sa-sign{display:none}/* larger letters need the room, and the words say it all */
 .sa-title button{--thick:3px}.sa-title .sa-foot button{min-height:44px}
 }
+.sa-last{position:absolute;right:clamp(16px,5vw,90px);bottom:clamp(10px,5vh,52px);min-height:44px;display:flex;align-items:center}
+@media (max-height:480px){.sa-last{right:16px;bottom:6px}}
 .sa-title.sa-leaves{pointer-events:none;animation:sa-leaves .3s ease-out forwards}
+/* The shell dims every button of a page that takes no press ([inert], theme/css.ts): here they would all go pale before the words go. */
+.sa-title.sa-leaves button{opacity:1!important}
 @keyframes sa-leaves{to{opacity:0}}
 [data-early] button{opacity:1!important;cursor:pointer}
 [data-early] [data-kept-press]{outline:3px solid var(--game-blue);outline-offset:2px}
-`;
+`);
 
 /** His ship from above, going to the right, and where it will lie in so many turns: that far he looks. */
 const HULL = "M0 13L5 9H36L50 17V27L36 35H5L0 31Z";
@@ -141,6 +148,7 @@ export function Title({ model, send }: ViewProps<Shape>) {
     };
   }, []);
   return (
+    <>
     <div className="sa-title" data-region="title" ref={page}>
       <style>{CSS}</style>
       <div className="sa-in">
@@ -159,5 +167,8 @@ export function Title({ model, send }: ViewProps<Shape>) {
         </div>
       </div>
     </div>
+    {/* The runs that are over, and the way back to one that was kept (road.js, KEEPS). It is not of the page above, whose buttons are all plates, and it is nothing in a browser that never finished a run. */}
+    <div className="sa-last"><LastRuns /></div>
+    </>
   );
 }

@@ -20,6 +20,7 @@ import { extname, join, resolve } from 'node:path'
 import { brotliCompressSync } from 'node:zlib'
 import * as fight from '../play/grid/shadow/rules.mjs'
 import { road } from '../play/run/road.mjs'
+import { sailor } from '../play/run/sailor.mjs'
 import { differs, learns, sail as sailAct, whole } from './act.mjs'
 import { speed } from './speed.mjs'
 
@@ -29,11 +30,12 @@ const shell = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-/.
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' }
 /** The host sends every script, style sheet and JSON file as the build of the site left it beside itself, pressed with brotli at its hardest (src/server/cache_headers.py). Only --speed asks how long that takes, so only there it is so here, and pressed before anybody waits: what this build's page can reach, not what thirty builds before it left in the folder. */
 const pressed = new Map(); if (process.argv.includes('--speed')) { const names = readdirSync(join(dist, 'assets')).filter((f) => !f.endsWith('.map')), press = (f, text = readFileSync(join(dist, f), 'utf8')) => { pressed.set(join(dist, f), /\.(js|css|json)$/.test(f) ? brotliCompressSync(text) : null); if (/\.(js|css|html)$/.test(f)) for (const n of names) if (!pressed.has(join(dist, 'assets', n)) && text.includes(n)) press(`assets/${n}`) }; press('index.html') }
-const server = createServer((q, r) => { if (q.url === `${AT}runlog`) return r.writeHead(204).end() // the host keeps the runs
-  const p = decodeURIComponent(q.url.split('?')[0]), f = p.startsWith(AT) && join(dist, p.slice(AT.length) || 'index.html'); if (!f || !existsSync(f) || statSync(f).isDirectory()) return r.writeHead(404).end(); const small = /\bbr\b/.test(q.headers['accept-encoding'] ?? '') && pressed.get(f); r.writeHead(200, { 'content-type': TYPE[extname(f)] ?? 'application/octet-stream', 'cache-control': p.startsWith(`${AT}assets/`) ? 'public, max-age=31536000, immutable' : 'no-cache', ...(small && { 'content-encoding': 'br', vary: 'accept-encoding' }) }); if (small) r.end(small); else createReadStream(f).pipe(r) })
-await new Promise((go) => server.listen(0, '127.0.0.1', go))
+const answers = (q, r) => { if (q.url === `${AT}runlog`) return r.writeHead(204).end() // the host keeps the runs
+  const p = decodeURIComponent(q.url.split('?')[0]), f = p.startsWith(AT) && join(dist, p.slice(AT.length) || 'index.html'); if (!f || !existsSync(f) || statSync(f).isDirectory()) return r.writeHead(404).end(); const small = /\bbr\b/.test(q.headers['accept-encoding'] ?? '') && pressed.get(f); r.writeHead(200, { 'content-type': TYPE[extname(f)] ?? 'application/octet-stream', 'cache-control': p.startsWith(`${AT}assets/`) ? 'public, max-age=31536000, immutable' : 'no-cache', ...(small && { 'content-encoding': 'br', vary: 'accept-encoding' }) }); if (small) r.end(small); else createReadStream(f).pipe(r) }
+const server = createServer(answers), beside = createServer(answers) /* the same files at a second address */
+for (const s of [server, beside]) await new Promise((go) => s.listen(0, '127.0.0.1', go))
 const address = `http://127.0.0.1:${server.address().port}${AT}`
-const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = []
+const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=document-user-activation-required' /* as in a player's browser: nothing is heard before a press */] }), errors = []
 const shows = process.argv.includes('--title'), act = arg('--act'), run = process.argv.includes('--run'), begins = `new-${process.argv.includes('--regular') ? 'regular' : 'hard'}`, match = !!act || run || process.argv.includes('--match')
 const R = road(fight)
 /** The first run played by lot in which this is so: how it stood there, and one key before. */
@@ -52,7 +54,7 @@ check: try {
   const there = async () => { await page.waitForSelector('[data-region=play]', { state: 'attached' }); for (let i = 0; i < 200; i++) { if (await T(() => !!window.table?.road).catch(() => false)) return; await page.waitForTimeout(200) } throw new Error('the page never came') }
   /** The run as it is saved, and as the page has it. */
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('yard.broadside.save')).state), mine = () => T(() => JSON.parse(JSON.stringify(window.table.road.state)))
-  const agree = async (when) => { const [a, b] = [await saved(), await mine()]; must(JSON.stringify(a) === JSON.stringify(b), `the page and the saved run differ ${when}: saved, ${differs(a, b)}`) }
+  const agree = async (when) => { let a, b; for (const t = Date.now(); ; await page.waitForTimeout(100)) { [a, b] = [await saved(), await mine()]; if (JSON.stringify(a) === JSON.stringify(b) || Date.now() - t > 6000) break } /* the two are read one after the other, and he may give his orders in between: only what stays different is wrong (24 December) */ must(JSON.stringify(a) === JSON.stringify(b), `the page and the saved run differ ${when}: saved, ${differs(a, b)}`) }
   const rest = () => frame().waitForFunction(() => !window.table.busy && !window.table.scene.flying, null, { polling: 100 /* by its frames the driver asked once and never again, while the page drew on */, timeout: 40000 }).catch(async (e) => { await shot('stuck'); throw new Error(`the page never came to rest: ${JSON.stringify(await T(() => ({ guided: window.table?.guided, on: window.table?.road?.on, place: window.table?.road?.state?.place, busy: window.table?.busy, flies: window.table?.scene?.flying, still: window.table?.scene?.still, turn: window.table?.state?.turn, waits: window.table?.state?.waits })).catch((e) => String(e)))}, ${e.message}`) })
 
   if (process.argv.includes('--speed')) { await speed({ page, address, phone, shot }, { slow: +(arg('--slow') ?? 4), net: +(arg('--net') ?? 0), reads: +(arg('--reads') ?? 0) }); if (errors.length) throw new Error(errors.join('\n')); break check }
@@ -85,6 +87,19 @@ check: try {
   }
   await press(title(begins)); await there(); await page.waitForTimeout(2500); must(await T(() => !window.table.guided && window.table.road.on), 'the run did not begin on the map'); await shot('first')
   const over = async () => { must(!errors.length, errors.join('\n')) }
+  // --keep: a run is lost in earnest, End turn after End turn, kept on its last page, opened there and from the title. (The owner, 2026-12-24: "we should store run histories locally but only on demand".)
+  if (process.argv.includes('--keep')) {
+    const until = async (is, why) => { for (let i = 0; i < 300; i++) { if (await is().catch(() => false)) return; await page.waitForTimeout(100) } await shot('stood still'); throw new Error(why) }, button = () => game().locator('.tb-panel:not([hidden]) [data-road=keep]'), page_ = page.locator('[data-spread]')
+    const sails = sailor(road(fight), fight, 'knows')
+    for (const late = Date.now() + 400000; ;) { // an order is given where one can be given, and whatever moves is cut short
+      const s = await mine(); if (s.end) break; must(Date.now() < late, `the run came to no end: it stands at act ${s.act + 1}, stop ${s.at}, ${s.place}`)
+      await T((keys) => { const t = window.table, r = document.querySelector('.road'), on = document.querySelector('.tb-panel:not([hidden]) [data-do=on]'); if (on) return on.click(); if (t.road.state.place === 'fight') return void (t.skip() || t.busy || t.moves || t.press('end')); for (const k of keys) { if (t.road.state.place !== 'stop') break; t.road.act(k); if (t.road.moves) r.click() } }, s.place === 'stop' ? sails.keys(s) : []); await page.waitForTimeout(80)
+    }
+    await until(() => button().isVisible(), 'the last page has no button to keep the run'); await page.waitForTimeout(1200); await shot('last page'); await press(button()); await until(async () => (await button().getAttribute('data-is')) === 'open', 'the run was not kept'); await shot('kept')
+    await press(button()); await until(() => page_.first().isVisible(), 'the page of the kept run did not open'); await page.waitForTimeout(2500); await shot('page of the kept run'); await press(page_.locator('[data-control=drawer-close]').first()); await until(async () => !(await page_.count()), 'the page of the kept run did not close')
+    await page.goto(address); await title(begins).waitFor(); await page.waitForTimeout(1500); await shot('title with last runs'); await press(page.locator('.sa-last [data-control^="kept-"]').last()); await until(() => page_.first().isVisible(), 'the mark on the title did not open the kept run')
+    await over(); console.log(`holds: a lost run was kept, its page opened from the last page and from the title, ${phone ? 'by touch' : 'on the desk'}`); break check
+  }
   if (match) {
     /** The run opened again from what is saved: it stands where it stood. state: this one is put in its place first, from another page of the site, for the shell saves its own run as it goes. */
     const again = async (state) => { if (state) { await page.goto(`${address}wiki/index.html`); await page.evaluate((s) => { const k = 'yard.broadside.save'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), state: s, rec: null, undo: null })) }, state); await page.goto(address) } else await page.reload(); await title('continue').waitFor(); await press(title('continue')); await there(); if (state) must((await mine()).seed === state.seed && (await mine()).at === state.at, 'the run that was put in did not open') }
@@ -157,5 +172,15 @@ check: try {
   // The run that was put by is saved again, however that fight ended: the second press gives it up, and a run on Regular begins
   await page.goto(`${address}wiki/index.html`); await page.evaluate((s) => localStorage.setItem('yard.broadside.save', s), kept); await page.goto(address); await title('continue').waitFor(); await page.waitForTimeout(600)
   await press(way); await page.waitForTimeout(500); must((await asks()) === 1, 'it did not ask for another run'); await press(way); await there(); await page.waitForTimeout(1500); { const now = await saved(); must(now.hard === 'regular' && now.at === 0 && !now.log.length, 'the second press began no run') }
+  if (!phone) { // A first press that comes before the game's own page is there is not lost: she is heard with no other one. (yardkit, 2026-12-24: whoever pressed as soon as the title stood heard nothing)
+    await page.goto('about:blank') // the walk's own page went on drawing the whole game beside this one: on a busy machine without a graphics card she was heard after 24 s and not after 3 (24 December 2026)
+    const first = await browser.newPage({ viewport: { width: 1152, height: 648 } }); first.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 700))); let comes; const held = new Promise((go) => (comes = go)); await first.route(/assets\/page-[^/]*\.js$/, async (r) => { await held; await r.continue() })
+    await first.addInitScript(() => { const own = AudioNode.prototype.connect; AudioNode.prototype.connect = function (to, ...how) { if (to instanceof AudioDestinationNode && !(this.context instanceof OfflineAudioContext)) { const n = this.context.createAnalyser(); n.fftSize = 32768; own.call(this, n); (window.top.heard ??= []).push(n) } return own.call(this, to, ...how) } })
+    // Her sound's file lies at another address than the page, as the host will have it: it is made beside the page all the same, and not in the middle of the first pictures
+    await first.addInitScript((port) => { const W = window.Worker; window.Worker = class extends W { constructor(...how) { super(...how); this.addEventListener('message', () => (window.top.given = (window.top.given ?? 0) + 1)) } }; let host; Object.defineProperty(window, 'host', { configurable: true, get: () => host, set: (h) => { const at = new URL(h.steel, document.baseURI); at.port = port; host = { ...h, steel: at.href } } }) }, String(beside.address().port))
+    await first.goto(address); const go = first.locator('[data-control="new-hard"]'); await go.waitFor(); await go.click(); await first.waitForTimeout(400); must(!(await first.evaluate(() => !!window.heard)), 'the page was there before the press: this proves nothing'); comes()
+    const loud = await first.waitForFunction(() => (window.heard ?? []).some((n) => { const x = new Float32Array(n.fftSize); n.getFloatTimeDomainData(x); return n.context.state === 'running' && x.some((v) => Math.abs(v) > 0.003) }), null, { polling: 250, timeout: 25000 }).then(() => true, () => false)
+    must(loud, 'whoever presses before the page is there hears nothing'); must(await first.waitForFunction(() => window.given > 20, null, { polling: 250, timeout: 15000 }).then(() => true, () => false), 'her sound was not made beside the page, with its file at another address'); console.log('a press before the page is there is heard'); await first.close()
+  }
   await over(); console.log(`holds: ${phone ? 'by touch at 844 by 390' : 'at 1728 by 934'}, a run began, a card was laid, taken back and laid, a turn ended, the page was read again and the run went on, no error`)
-} catch (e) { console.error(e.message, errors.length ? `\nThe page said:\n${errors.join('\n')}` : ''); process.exitCode = 1 } finally { await browser.close(); server.close() }
+} catch (e) { console.error(e.message, errors.length ? `\nThe page said:\n${errors.join('\n')}` : ''); process.exitCode = 1 } finally { await browser.close(); server.close(); beside.close() }

@@ -13,7 +13,7 @@ import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx"
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { Pluses, Still } from "./card.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { cardFrame, voxel } from "./skin.tsx";
+import { Blocks, blocksPinned, cardFrame, voxel } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
 import { faceOf } from "./table.tsx";
 
@@ -42,8 +42,8 @@ export function useListed(words: TipWords, page: string | null = null): TipProps
 /** The least a card is drawn at in a desk's list: every card at every level says all it says here at the hand's size, under a picture (test/face-room.test.tsx). */
 export const LISTED = { w: 160, h: 224 } as const satisfies Size;
 
-/** The least a strip is tall, and wide with its words beside its picture; its picture's width, its name's size and its words', and the frame and room beside its words, in px. */
-export const STRIP = { least: 64, wide: 240, pic: 54, name: 15, words: 15.5, round: 20 } as const;
+/** The least a strip is tall, and wide with its words beside its picture; its picture's width, a phone's sizes of its name and its words, the one size of both on a desk, and the frame and room beside its words, in px. As asked (2026-12-24): 16 px on the glass at least on a desk, at 1280 by 720 too, where the page is drawn at 15/16. */
+export const STRIP = { least: 64, wide: 240, pic: 54, name: 15, words: 15.5, desk: 17.1, round: 20 } as const;
 
 /** A strip in a phone's one row, which is low (phone/views.tsx `LedgeTiles`): its picture's width, its name's size and the most its words stand at, two lines of them under the name. */
 export const LOW = { pic: 44, name: 14, words: 14 } as const;
@@ -106,13 +106,13 @@ function Says(props: { readonly says: readonly Say[]; readonly done?: boolean })
  * under its picture and its name, for a phone's column; `low`: in a phone's one row, as tall as that is, its words at this size. `rarity`: with the corner of its rarity, where a list goes by that. `children`: what the list says of it under that.
  */
 export function Strip(props: { readonly card: CardView; readonly o: Observation; readonly says?: readonly Say[]; readonly done?: boolean; readonly alike?: number; readonly aside?: ReactNode; readonly rarity?: boolean; readonly dim?: boolean; readonly narrow?: boolean; readonly low?: number | undefined; readonly style?: CSSProperties; readonly children?: ReactNode }) {
-  const { card: c, narrow = false, low, alike = 1 } = props;
+  const { card: c, narrow = false, low, alike = 1 } = props, desk = useForm() !== "phone";
   const { face } = faceOf(c, c.uid as unknown as number, props.o);
   const says = props.says ?? changed(face, face), pic = low === undefined ? stripPic(narrow) : { w: LOW.pic, h: STRIP.least };
   const words = (
     // Its rules' words are marked as a card's own are (the shell's card/style.ts), bold where they have to be learned. None
     // opens as the pointer passes: at 1024 wide the words of "last foe" lay over three cards of the pack (2026-12-23). They open in the words a right click or a finger's hold keeps.
-    <span className="card-text" data-words="rules" data-worded="" style={{ display: "grid", fontFamily: "var(--font-body)", fontWeight: 500, fontSize: low ?? STRIP.words, lineHeight: 1.18, ...(narrow ? { padding: "2px 6px 4px" } : {}) }}>
+    <span className="card-text" data-words="rules" data-worded="" style={{ display: "grid", fontFamily: "var(--font-body)", fontWeight: 500, fontSize: low ?? (desk ? STRIP.desk : STRIP.words), lineHeight: 1.18, ...(narrow ? { padding: "2px 6px 4px" } : {}) }}>
       {props.done === true && <span aria-hidden="true" style={{ gridArea: "1/1", visibility: "hidden" }}><Says says={says} /></span>}
       <span style={{ gridArea: "1/1" }}><Says says={says} done={props.done === true} /></span>
     </span>
@@ -127,9 +127,10 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
           {/* The notches hang where a whole face has them, under its name; here from the picture's top. */}
           {props.rarity === true && <RarityCorner rarity={c.rarity} w={96} radius={0} words={false} />}
           {face.pinned !== undefined && <span style={{ position: "absolute", left: 6, top: -36 }}>{voxel.card?.pinned?.(face.pinned, 157)}</span>}
+          <span style={{ position: "absolute", left: 0, right: 0, top: pic.h - 9 }}><Blocks n={blocksPinned(face.pinned)} w={Math.min(pic.w, 72)} h={pic.h} /></span>
         </span>
         <span className="col" style={{ flex: "1 1 0", minWidth: 0, justifyContent: "center", gap: 1, padding: narrow ? "2px 6px" : low === undefined ? "4px 8px" : "2px 8px" }}>
-          <span className="display" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: narrow ? "1px 6px" : "0 8px", fontSize: narrow ? 13 : low === undefined ? STRIP.name : LOW.name, lineHeight: 1.1 }}>
+          <span className="display" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: narrow ? "1px 6px" : "0 8px", fontSize: desk ? STRIP.desk : narrow ? 13 : low === undefined ? STRIP.name : LOW.name, lineHeight: 1.1 }}>
             <span data-tile-name="">{c.name}<Pluses of={face} /></span>
             {(props.aside != null || alike > 1) && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 8, ...(narrow ? {} : { marginLeft: "auto" }) }}>

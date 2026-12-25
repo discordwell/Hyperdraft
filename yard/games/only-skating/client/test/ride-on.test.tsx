@@ -34,7 +34,8 @@ import { costsOf, isAll, leftsOf } from "../costs.ts";
 import { PartSign } from "../cost.tsx";
 import { COSTS } from "../skin/palette.ts";
 import { endsOn } from "../fight.tsx";
-import { encounterOf, foePlate, intentOf } from "../table.tsx";
+import { encounterOf, foePlate, intentOf, layoutFor } from "../table.tsx";
+import { Line } from "../kerb-line.tsx";
 import { LandMark } from "../land.tsx";
 import { afterLine, landLine, partLine, rideLine, sumLine } from "../bill-words.ts";
 import { engine } from "../engine.tsx";
@@ -50,7 +51,7 @@ const inPage = (what: ReactNode): string => renderToStaticMarkup(createElement(S
 /** The tail on the page for a state. */
 function page(s: GameState, parts?: readonly SeenPart[]): string {
   const turn = turnOf(s), block = read(gameOf(s), s).enc.player.block, c = costsOf(turn, null, null, { hp: s.run.hp, block }, null);
-  return inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: parts ?? c.tail, thing: null, block, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
+  return inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: parts ?? c.tail, thing: null, block, open: true, offSign: null, choosing: null, asked: false, over: false, playing: false, noGrip: false, hp: s.run.hp }));
 }
 /** What is written on it. */
 function face(s: GameState): { readonly price: string; readonly parts: readonly string[]; /** Written under the price. */ readonly numbers: readonly string[] } {
@@ -468,6 +469,17 @@ describe("a ride past Crumple Zone and One of These Days", () => {
     expect(lessOff(mechOf(o), hits)!.line.cards.map((c) => c.points)).toEqual(line(endTurn(s)).cards.map((c) => c.points));
   });
 
+  // Regression (somebody new to it, 2026-12-24): they rode on for the line of 20 to stay, and it was 13; the ride had only its health on it.
+  it("strikes the sign that would go off the bar on its card, and the number she has before the smaller one", () => {
+    const s = up(["ollie_flip", "ollie_180"]), o = engine.observe(s), v = mechOf(o)!.line, left = ridden(o)!, chips = laidChips(v, o, [], left, true), after = mechOf(engine.observe(endTurn(s)))!.line;
+    expect(chips.map((c) => c.going)).toEqual([{ flip: 1 }, undefined]);
+    expect([v.bar.flip, after.bar.flip, after.bar.spin]).toEqual([1, 0, 1]);
+    const lies = layoutFor({ size: { w: 1728, h: 934 }, form: "desk" } as Parameters<typeof layoutFor>[0], encounterOf(o)!).line, lineSeen = (then: typeof left | null) => inPage(createElement(Line, { line: v, lies, cards: then === null ? laidChips(v, o, [], null) : chips, turn: o.turn, dealt: true, land: () => undefined, blocked: () => false, then, k: 1 }));
+    expect(lineSeen(left)).toMatch(/data-puts="flip:1" data-goes-off=""/);
+    expect(/data-total-had="(\d+)"/.exec(lineSeen(left))?.[1]).toBe(String(Math.round(numbersOf(o)!.line.total as number)));
+    expect(lineSeen(null)).not.toMatch(/data-goes-off|data-total-had/);
+  });
+
   it("says beside the fall what it makes One of These Days, the once", () => {
     const s = up(["one_of_these_days"]), after = endTurn(s);
     expect(face(s).parts).toContain("learns 5");
@@ -486,4 +498,15 @@ it("lights the tricks that From the Top would bring back while it is held, and t
   const three = put(two, "from_the_top"), on = engine.observe(three), land = on.turn!.ends.find((e) => e.kind === "land")!.key;
   expect([...litTricks(on, null, land)].sort()).toEqual([uids(three)[0], uids(three)[2]].sort());
   expect(laidChips(mechOf(on)!.line, on, [], null, false, litTricks(on, null, land)).map((c) => c.lit === true)).toEqual([true, false, true]);
+});
+
+it("whoever a landing fells and is up again is told of with the health he is left, once all it sets off is over", () => {
+  // Under Encore all of them get up, and Dominoes then takes the health of each off the others: the small ones are down for good, the big one has a little less, and loses nothing for his own.
+  const tuning = "deal-encore", dealt = plantHand(game, unhurt(fightOf(game, fight("a1-first-boots"), [...STARTER, "dominoes", "nine_hundred"])), ["dominoes", "nine_hundred"], 9);
+  const line = (["dominoes", "nine_hundred"] as const).reduce((s, k) => play(game, s, inHand(game, s, k)[0]!).state, dealt);
+  const s = edit(game, { ...line, run: { ...line.run, tuning } }, (es) => es.enc.enemies.forEach((e, i) => Object.assign(e, { hp: 5, maxHp: i < 2 ? 20 : 2000 })));
+  const foe = read(gameOf(s), s).enc.enemies[0]!.uid as number, end = turnOf(s)!.ends.find((e) => e.key === `endTurn:land:${foe}`)!;
+  const left = read(gameOf(s), endTurnIn(gameOf(s), s, `land:${foe}`).state).enc.enemies.map((e) => [e.uid as number, e.hp]);
+  expect(end.took.flatMap((t) => (t.twice === true ? [] : [[t.uid, t.up]]))).toEqual(left);
+  expect(left).toEqual([[end.took.at(-1)!.uid, 420]]);
 });

@@ -141,8 +141,8 @@ type Kept = {
   pegged: boolean; led: boolean; wound: number; alone: EnemyUid | null;
 };
 type Fought = Fight & { things: Kept };
-/** What is kept through a run: the shell she walked out in, hard fights won with the cord on, jars sold at the shop she stands in. */
-type Carried = { readonly wore?: number; /** The health the last foe to fall had started with (moult.ts `fell`). */ readonly slain?: number; readonly trophies?: number; readonly sold?: readonly string[]; readonly left?: Left; readonly dawn?: Dawn; readonly frail?: number };
+/** What is kept through a run: hard fights won with the cord on, jars sold at the shop she stands in. */
+type Carried = { /** The health the last foe to fall had started with (moult.ts `fell`). */ readonly slain?: number; readonly trophies?: number; readonly sold?: readonly string[]; readonly left?: Left; readonly dawn?: Dawn; readonly frail?: number };
 /** The relics she has had in sight in this act and gone on without. */
 type Left = { readonly act: number; readonly relics: readonly RelicId[] };
 /** As this day began: the stop she had come from, and how many relics she had. What a chest or a shop showed her in it is dealt again from this. */
@@ -491,13 +491,12 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         const c = carried(r);
         const won = es.enc.tier === "elite" && has(es, "trophy") ? 1 : 0;
         const dealt = s === null ? [] : of(s).things.dealt, slain = fightOf(es)?.fell ?? 0;
-        return { ...((inner.run?.close(es, s, r) ?? r) as object), wore: es.enc.player.block, ...(slain > 0 ? { slain } : {}), ...(dealt.length > 0 ? { left: passedBy(es.run, c, dealt) } : {}), ...(won + (c.trophies ?? 0) > 0 ? { trophies: (c.trophies ?? 0) + won } : {}) };
+        return { ...((inner.run?.close(es, s, r) ?? r) as object), ...(slain > 0 ? { slain } : {}), ...(dealt.length > 0 ? { left: passedBy(es.run, c, dealt) } : {}), ...(won + (c.trophies ?? 0) > 0 ? { trophies: (c.trophies ?? 0) + won } : {}) };
       },
       carried: (game, r, fight, run) => {
         const c = carried(r);
         const cord = run === undefined ? 0 : (c.trophies ?? 0) * held(game, run, "trophy");
-        const cover = run !== undefined && fight === undefined && held(game, run, "cover") > 0 && (c.wore ?? 0) > 0;
-        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight; it needs Shell from last turn in it` : "", cover ? `walks in wearing ${TUNING.wears - held(game, run, "lighter") + (c.wore ?? 0)}` : ""].filter((x) => x !== "").join("; ") || null;
+        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight; it needs Shell from last turn in it` : ""].filter((x) => x !== "").join("; ") || null;
       },
     },
     hub: shop,
@@ -579,7 +578,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       // A jar is no card: it does not use up what the next card has coming.
       if (isFavor(es.run, card)) return has(es, "funnel") ? [...effect, ...effect] : effect;
       const at = of(s), limb = cost === 0 && !at.things.free.includes(card) && byLimb(es, s, card, faceOf(es.game, es.run, card)!);
-      // Paid before what made it free is used up: Pay in Shell took 8 Shell for a card that showed 0 (2026-12-24, test/plated.test.ts).
+      // Paid before what made it free is used up: Pay in Shell took 8 Shell for a card that showed 0 (2026-12-24, test/cards.test.ts).
       let played = inner.playing!(es, s, card, cost, has(es, "rasp") ? noShell(effect) : effect);
       if (limb) does(es, at, "limb", 1);
       if (defOf(es.game, es.run, card).type === "attack") at.things.led = true;
@@ -660,7 +659,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         if (resolving !== null && favorOf(es, resolving) !== null) useFavor(es, resolving);
         if (at.things.looked) return;
         at.things.looked = true;
-        const per = sum(es, "token"), paid = per > 0 ? Math.floor(at.shedMost / per) : 0;
+        const per = sum(es, "token"), paid = per > 0 ? Math.floor((at.shedFirst ?? 0) / per) : 0;
         if (paid > 0) gainGold(es, paid);
         if (es.enc.tier === "elite" && has(es, "contract")) {
           const picks = sum(es, "contract");
@@ -696,10 +695,10 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         lone(es, at);
         if (es.enc.turn !== 1) return;
         const { block } = es.enc.player;
-        const wore = has(es, "cover") ? (carried(es.run.mech?.[MOULT] ?? null).wore ?? 0) : 0;
-        const more = Math.max(has(es, "full") ? at.holds - block : 0, wore);
+        const dry = sum(es, "cover"), more = Math.max(has(es, "full") ? at.holds - block : 0, dry);
         if (more > 0) addBlock(es, PLAYER, more, SELF.source);
-        if (has(es, "full")) at.idle = Math.max(0, es.enc.player.block - block - wore);
+        if (has(es, "full")) at.idle = Math.max(0, es.enc.player.block - block - dry);
+        if (dry > 0) at.old = es.enc.player.block;
         if (!has(es, "left")) return;
         DOES.hush(es, at, 1, SELF);
         does(es, at, "react", 1);

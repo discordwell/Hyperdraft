@@ -234,10 +234,11 @@ export const story: Bible = {
   scenes: [...act1, ...ACT_TWO_SCENES, ...ACT3_SCENES],
   // Rule 9's table waits for G1: no person or kind has a picture yet.
   pictures: [],
-  // 8: the order between acts. The heal's share is A6's; the story asks for full on Regular and near-full on Hard.
+  // 8: the order between acts. The heal's share is A6's; the story asks for full on Regular and near-full on Hard,
+  // and into Act 3 for half on Hard (2026-12-24, as asked; content/index.ts `HARD_BOSS_HEALS`).
   seams: [
     { from: 1, to: 2, steps: [{ kind: "boss-close", scene: "a1.boss" }, { kind: "rewards" }, { kind: "closing", scene: "a1.close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "Act Two: The King's Stair" }, { kind: "opening", scene: "a2.open" }, { kind: "safe", place: "the house" }, { kind: "case", scene: "a2.open.crawlers" }] },
-    { from: 2, to: 3, steps: [{ kind: "boss-close", scene: "a2.boss" }, { kind: "rewards" }, { kind: "closing", scene: "a2.close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "Act Three: The Old Country" }, { kind: "opening", scene: "a3.open" }, { kind: "safe", place: "the house" }, { kind: "case", scene: "a3.open.folk" }] },
+    { from: 2, to: 3, steps: [{ kind: "boss-close", scene: "a2.boss" }, { kind: "rewards" }, { kind: "closing", scene: "a2.close" }, { kind: "heal", regular: 1, hard: 0.5 }, { kind: "act-card", words: "Act Three: The Old Country" }, { kind: "opening", scene: "a3.open" }, { kind: "safe", place: "the house" }, { kind: "case", scene: "a3.open.folk" }] },
   ],
   // 1 and 8: the house carries the hook from the second picture to the last block on its roof. No other building is
   // called a house: Keld's is a cottage and the King's is a hall.

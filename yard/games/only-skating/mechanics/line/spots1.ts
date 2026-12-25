@@ -11,7 +11,7 @@ import { cardName } from "./card-name.ts";
 import { FOE_EV, foeName } from "./foes.ts";
 import { KIND_WORD, NTH, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, bad, costs, figure, gateOf, goes, isDoing, isHard, kindOf, leavesDown, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff, wordsOnly } from "./spot-verbs.ts";
+import { OVER, SPARES, bad, costs, figure, gateOf, goes, isDoing, isHard, kindOf, leavesDown, lost, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff, wordsOnly } from "./spot-verbs.ts";
 import { GOLDER } from "./effects.ts";
 
 /** A landing's number of tricks, or null for a ride. */
@@ -81,9 +81,9 @@ const onAndOff = (s: LineState | undefined): { readonly n: number; readonly on: 
 
 export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-first-boots": {
-    says: "Ride on, and the back two fall down the stairs: neither hits you that turn.",
+    says: "On your first ride the back two fall down the stairs and don't hit you.",
     rule: "Once, while two or more of them stand: ride on, and everybody behind the front one falls down the stairs and loses the move he shows. The front one still hits you, and they still close in.",
-    more: "It works once, while two or more of them stand. The front one still hits you, and they still close in.",
+    more: "It works once, while two or more of them stand: they lose the move they show. The front one still hits you, and they still close in.",
     passes: "He doesn't fall down the stairs: he hits you when you ride on.",
     name: "Down the stairs",
     thing: "helmets",
@@ -95,8 +95,8 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       return end.t === "ride" && n > 0 ? { n, says: n === 1 ? "The back one falls down the stairs." : `The back ${numberWord(n)} fall down the stairs.` } : null;
     },
     did: ({ es }) => theirs(es).slice(1).forEach((uid) => waits(es, uid)),
-    gone: ({ es, now }) => {
-      if (theirs(es).length < 2) now.state = "gone";
+    gone: (at) => {
+      if (theirs(at.es).length < 2) lost(at);
     },
   },
   "a1-first-shrine": {
@@ -150,16 +150,17 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       mark(s, "home", did.n);
       walkOff(es);
     },
-    gone: ({ es, now }, uid) => {
+    gone: (at, uid) => {
+      const { es } = at;
       const men = kindOf(es, "trooper").filter((x) => x !== uid).length;
-      if (men === 0) now.state = "gone";
+      if (men === 0) lost(at);
       return kindOf(es, "sergeant").some((x) => x !== uid) ? null : homes(men, isHard(es));
     },
   },
   "a1-pilgrims": {
-    says: "Land a line with exactly one trick in it. Plain cards don't count.",
+    says: "While both stand, land exactly one trick. Plain cards don't count.",
     rule: "Once, while both of them stand: land a line with exactly one trick in it, and as many plain cards as you like.",
-    more: "Do it once, while both of them stand, with as many plain cards as you like.",
+    more: "It pays once, and as many plain cards as you like may be in the line.",
     name: "The whole stair",
     thing: "steps",
     sign: () => figure("=1"),
@@ -193,9 +194,9 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     worth: ({ now }) => (now.n / FLIGHTS) * 0.6,
   },
   "a1-hung": {
-    says: "Land three tricks or more that start and end with the same kind.",
+    says: "While both stand, land three tricks or more, first and last the same kind.",
     rule: "Once, while both of them stand: land a line of three tricks or more, the first and the last of the same kind. Plain cards don't count.",
-    more: "Do it once, while both of them stand. Plain cards don't count.",
+    more: "It pays once, and nothing any more when one of them has fallen. Plain cards don't count.",
     name: "Same on, same off",
     thing: "wheels",
     // With the kind it has to end with, and not full while it ends with another. Regression (played by thumb, 2026-12-24): it
@@ -233,7 +234,8 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       const last = tricksOf(s).at(-1);
       if (now.on.length < 2 && last !== undefined && hers(es, last.uid)) now.on = [last.uid];
     },
-    does: (at, end) => blesses(at, leftOf(at.es, "wright", end)),
+    // He lets go of it as he falls, and has none of it when he is up again.
+    does: (at, end) => (end.t !== "ride" && end.landing.fells.includes(at.now.n) ? null : blesses(at, kindOf(at.es, "wright"))),
     turnEnds: (at) => blesses(at, kindOf(at.es, "wright")),
     did: ({ es, s, now }, _, did) => {
       const uid = now.on[0]! as CardUid;
@@ -251,8 +253,8 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     },
     // Neither of them helps himself to a trick here: the front one asks for hers, and the other only hits.
     shows: (_, __, picked) => (picked === SEIZE ? GRAB : picked),
-    gone: ({ now }, uid) => {
-      if (uid === now.n) now.state = "gone";
+    gone: (at, uid) => {
+      if (uid === at.now.n) lost(at);
     },
     at: ({ now }) => (now.on.length > 1 ? 0.5 : 0),
     note: ({ es, now }) => (now.on.length > 1 ? `he has your ${cardName(es, now.on[0]!)}` : null),
@@ -280,9 +282,10 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     },
     stills: ["provost"],
     turnStarts: ({ es }) => kindOf(es, "provost").forEach((uid) => waits(es, uid)),
-    played: ({ es, s, now }) => {
+    played: (at) => {
+      const { es, s, now } = at;
       if ((s.cards.at(-1)?.put[KINDS[now.on[0]!]!] ?? 0) === 0) return;
-      now.state = "gone";
+      lost(at);
       kindOf(es, "provost").forEach((uid) => wakes(es, uid));
     },
     does: (_, end) => (end.t !== "ride" && end.landing.endsFight ? { n: 1, says: "Nobody can say it was you." } : null),
@@ -330,7 +333,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       if (end.t === "ride") return theirs(at.es).forEach((uid) => waits(at.es, uid));
       at.now.n = 1;
       moved(at.es, 1, 1, () => "Every window lights up.", undefined, "windows");
-      at.now.state = "gone";
+      lost(at);
     },
     at: ({ now }) => now.n,
   },
@@ -378,9 +381,9 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     note: (at) => (second(at) ? "this turn" : "next turn"),
   },
   "a1-marble": {
-    says: "Ride on. They wipe tricks off the end: if your first stays, you Double it.",
+    says: "While both stand, ride on: if they leave your first trick, you Double it.",
     rule: "Once, while both of them stand: ride on with more tricks up than they polish off the end of the line, so that your first is still there when they've finished. You can Double that card after the fight.",
-    more: "Have more tricks up than they polish off the end of your line. After the fight you can Double that card.",
+    more: "They polish tricks off the end of your line, so have more up than they take. After the fight you can Double that card.",
     name: "Keep its reflection",
     thing: "reflection",
     sign: () => figure(null),
@@ -420,7 +423,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a1-statue": {
-    says: `Land on the knight for ${TAP} or less: a falling statue takes the other out.`,
+    says: `Land ${TAP} or less on the knight: a statue falls on Lord Alabaster's man.`,
     rule: `Once, while both of them stand: land on the knight for ${TAP} or less, before his Block. He trips backwards into the statue and loses the move he shows, and it falls on the Attendant, who is out of the fight.`,
     more: "Do it while both of them stand. The knight loses the move he shows, and the other one is out of the fight.",
     name: "Just a tap",

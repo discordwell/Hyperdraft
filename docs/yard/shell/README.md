@@ -27,12 +27,14 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | Words on a card that stay large whatever it costs the picture | `textLeast` with `wordsFirst` | [pages.md](pages.md) |
 | Wins in a row, his best, his last runs and what beat him | `runSaid`, and three small components on pages the game draws itself | [pages.md](pages.md) |
 | WHY DID I LOSE? on a lost run: the turn that lost it, and the one change that wins | `lookback`, one line, and a worker file of a few; `<WhyLost>` on an ending the game draws itself | [looking-back.md](looking-back.md) |
+| KEEP THIS RUN on an ending: the whole run stays in his browser, and its mark in the row of last runs opens its page | nothing; `<KeepRun>` on an ending the game draws itself | [kept-runs.md](kept-runs.md) |
 | Where the run he left stands, under CONTINUE | nothing, or `goesOn`; `<GoesOn>` in the button of a title the game draws itself | [pages.md](pages.md) |
 | A bar, an ending or a map of the game's own, with the shell's buttons in it | `<SettingsButton>`, `<RulesButton>` and `<AgainButton>` with its drawing inside, `useCourse` for the plotted way | `src/ui/RunBar.tsx`, `Again.tsx`, `RunMap.tsx` |
 | Words as large as he needs them: TEXT, normal, large, largest | nothing where the game writes its sizes as `var(--fs-…)`; `asText(13)` for one of its own; `useTextFactor()` or `textFactor` for a canvas or a window of its own | [pages.md](pages.md) |
 | The settings on a thing of the game's own: a lamp room, a tape deck | `views.settings`, hung with the rows and ways of `useSettings()` | [pages.md](pages.md) |
 | The credits and the rules on it as well | `views.credits`, `views.rules`, `wiki.lettered` | [pages.md](pages.md), [wiki.md](wiki.md) |
 | The title before the script has come | nothing, while it can be drawn in Node | [pages.md](pages.md) |
+| The opening story before the script has come | nothing, while `Intro.draw` counts from its box alone | [pages.md](pages.md) |
 | A new run on the newest build, in a tab he left open too | nothing | [pages.md](pages.md) |
 | A page that threw says so and goes on in the run by one press | nothing | [pages.md](pages.md) |
 | Pictures no larger than they are drawn, fetched before they are needed | `sent` and `nextPictures`, or nothing | [pages.md](pages.md) |

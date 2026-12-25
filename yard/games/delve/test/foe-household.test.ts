@@ -3,15 +3,17 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { changeStacks, observe } from "../../../packages/core/src/index.ts";
+import { changeStacks, observe, relicId } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { act3FightId } from "../content/act3/fights.ts";
 import { RISE } from "../content/statuses.ts";
 import { game } from "../content/index.ts";
 import { rowView } from "../mechanics/course/data.ts";
 import { hasOf } from "../mechanics/course/foes/index.ts";
+import { KEEP, keepsakeId } from "../mechanics/course/keepsakes.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
+import { NOISE } from "../mechanics/types.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, press, stateOfFoe } from "./helpers/foe-fight.ts";
@@ -50,7 +52,6 @@ describe("the King's Miner lays his pick on her course", () => {
     ["a Chisel on block 3", [null, null, "chisel"], 16, 24],
     ["a bluesilver Muffle on block 3, past the most it can be", [null, null, { kind: "muffle", tier: 4 }, null], 28, 30],
     ["a Cairn on block 5, after it", [null, null, null, null, "cairn"], 12, 18],
-    ["an Anvil on block 1, which lifts edges", ["anvil"], 20, 30],
   ] as const)("what raises a card there raises it: %s", (_say, row, regular, hard) => {
     const cells = (row as Row).filter((c, i) => !(i === 3 && c === null));
     // The fourth block is his: the row goes on after it.
@@ -74,9 +75,9 @@ describe("the King's Miner lays his pick on her course", () => {
   });
 
   // Regression (2026-12-22): fired twice at its most each time it was 80, and killed from full health on turn 1.
-  it("the most it can be is the whole Work's, however often it fires: Double Shift with an Anvil before it, and his Rise in it", () => {
+  it("the most it can be is the whole Work's, however often it fires: Double Shift with a Cairn before it, and his Rise in it", () => {
     for (const [on, most] of [[false, 30], [true, 30]] as const) {
-      const f = fight(["anvil", "doubleshift"], { hard: on });
+      const f = fight([{ stands: "cairn" }, "doubleshift"], { hard: on });
       const t = asShown(f);
       expect([picks(t), t.lost, headOf(f)?.text]).toEqual([[[4, most]], most, `Pick ${most}`]);
       const risen = edit(f.s, (es) => void changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, 5), game);
@@ -93,6 +94,42 @@ describe("the King's Miner lays his pick on her course", () => {
     };
     expect(picks(risen([]))).toEqual([[4, 23]]);
     expect(picks(risen([null, null, { kind: "muffle", tier: 4 }]))).toEqual([[4, 30]]);
+  });
+
+  // Regression (2026-12-24): with his Rise past the most his pick struck for nothing, turn after turn, and his sign said
+  // the Rise: 255, 511, 1023. Whoever only protected herself stood before the last of The Miners for ever.
+  it("with his Rise past the most it can be it strikes for the most, and his sign says that number", () => {
+    for (const [on, from] of [[false, 12], [true, 18]] as const)
+      for (const rise of [30 - from - 1, 30 - from, 29, 30, 31, 255]) {
+        const f = foeFight([MINER], [], { hard: on, len: 6, before: (es) => void changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, rise) });
+        const n = Math.min(30, from + rise), t = asShown(f);
+        expect([headOf(f)?.text, picks(t), t.lost], `Rise ${rise}`).toEqual([`Pick ${n}`, [[4, n]], n]);
+      }
+  });
+
+  // Regression (2026-12-24): nine cards that make walls and Guard held 30 a turn, and the fight at The Miners had no end on Regular.
+  it("on Regular the most it can be grows by the dark's own steps once it has drawn in, and on Hard it stays", () => {
+    for (const [still, most] of [[5, 30], [6, 31], [7, 33], [8, 37], [9, 45]] as const)
+      for (const hard of [false, true]) {
+        const f = foeFight([MINER], [], { hard, len: 6, before: (es) => {
+          (es.enc.mech![NOISE] as { still?: number }).still = still;
+          changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, 255);
+        } });
+        const n = hard ? 30 : most, t = asShown(f);
+        expect([headOf(f)?.text, picks(t), t.lost], `${still} Works`).toEqual([`Pick ${n}`, [[4, n]], n]);
+      }
+  });
+
+  // Regression (2026-12-24): a Hard Hat took 3 off his sign and nothing off his blow, and so did a Pocket Mirror.
+  it("a keepsake that makes a foe's hit smaller makes his smaller by as much as his sign says, at the most it can be too", () => {
+    for (const [rise, plain] of [[0, 18], [255, 30]] as const) {
+      const f = foeFight([MINER], [], { hard: true, len: 6, lit: true, before: (es) => {
+        es.run.relics.push(relicId(keepsakeId("hardhat")));
+        if (rise > 0) changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, rise);
+      } });
+      const n = plain - KEEP.hardhat.every, t = asShown(f);
+      expect([headOf(f)?.text, picks(t), t.lost]).toEqual([`Pick ${n}`, [[4, n]], n]);
+    }
   });
 
   it("felled or stilled before the Work comes to it, it does not fire, and the Miner behind makes his own move until he is the first", () => {

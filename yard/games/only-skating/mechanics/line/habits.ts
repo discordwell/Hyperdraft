@@ -166,11 +166,17 @@ export function seenShare(es: EncSim, s: LineState, uid: EnemyUid, n: number): n
   return h?.does === "seen" && n <= (s.biggestOn[uid - 1] ?? 0) ? h.n : 1;
 }
 
-/** What spits back at her for a landing that takes `took` health off a foe. */
+/** What spits back at her for a landing that takes `took` health off a foe, before what makes his hits less or more. */
 export function spitsBack(es: EncSim, uid: EnemyUid, took: number): number {
   const e = enemyByUid(es, uid);
   const h = e === null ? null : habitOf(es.game, e.enemy);
   return h?.does === "fat" ? Math.floor(took / h.n) : 0;
+}
+
+/** The same as it hits her: Disarmed, he spits half. */
+export function spitHits(es: EncSim, uid: EnemyUid, took: number): number {
+  const e = enemyByUid(es, uid), n = spitsBack(es, uid, took);
+  return e === null || n === 0 ? 0 : hitOf(es, e, n);
 }
 
 /**

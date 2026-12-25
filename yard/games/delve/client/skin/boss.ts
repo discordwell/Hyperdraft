@@ -69,12 +69,12 @@ export type Rests = { readonly x: number; readonly y: number; readonly height: n
 /** He comes to the size he has there in so many steps, for each is a picture of its own. */
 const SIZES = 4;
 /** How the stage would have a boss who draws himself (`draws`): his place, his height and the light on him, the rim of one pointed at, how far a blow has him lean, and whether nothing moves on this page. `over`: the page's picture over the course, where it has one. */
-export type Drawn = { readonly hall: Hall; readonly over: Stamp | null; readonly home: number; readonly y: number; readonly height: number; readonly light: Lighting; readonly alpha: number; readonly edge: string | null; readonly tilt: number; readonly still: boolean };
+export type Drawn = { readonly hall: Hall; readonly over: Stamp | null; readonly home: number; readonly y: number; readonly height: number; readonly light: Lighting; readonly alpha: number; readonly edge: string | null; readonly tilt: number; readonly still: boolean; /** Where Wren is by now, out in her row or in her place. */ readonly wren: number };
 /** Stands a figure on the stage, as the stage stands the others. */
 export type Stands = (art: string, height: number, pose: string, body: Blow, x: number, y: number, light: Lighting, ground: number) => void;
 export type Body = { readonly who: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly height: number; /** Where Wren stands. */ readonly her: number };
 /** One who comes in by a way of his own: where he is, how far off he still is (1 to 0), how he goes, and how much of his size he has there. */
-export type Coming = { readonly x: number; readonly y: number; readonly far: number; readonly body: Blow; readonly size?: number; /** How much of him is to be seen (all of him, where it is not said). */ readonly alpha?: number };
+export type Coming = { readonly x: number; readonly y: number; readonly far: number; readonly body: Blow | null; readonly size?: number; /** How much of him is to be seen (all of him, where it is not said). */ readonly alpha?: number };
 /** How far (px) up a block of the course is thrown, and how far round, in degrees. */
 export type Thrown = { readonly up: number; readonly turn: number };
 /** A move of his: which, when each of its blows lands, when it begins and how long its beat is (to the first blow, where it has one), and where he and Wren stand (px). */
@@ -83,8 +83,18 @@ export type Doing = { readonly move: string; readonly lands: readonly number[]; 
 export const flights = (lands: readonly number[], t: number, first: number, next: number): { readonly t0: number; readonly t1: number }[] =>
   lands.map((t1, i) => ({ t0: i === 0 ? t+(t1-t)*first : lands[i-1]!+(t1-lands[i-1]!)*next, t1 }));
 
+/** How far he is broken with so much of his health left (0 to 1): at two thirds of it, and at one (2026-12-23 the Great Tor, 2026-12-24 the others, as asked). */
+export const brokenAt = (share: number): 0 | 1 | 2 => share <= 1/3 ? 2 : share <= 2/3 ? 1 : 0;
+/** His picture so, whatever he had on him: as her last blow leaves him. */
+export const BEATEN = "+worn-2";
+/** What comes off him as he takes a step of it is in the air so long (ms). */
+const COMES_OFF = 420;
+
 /** He is in his new place after this (ms), as the line makes room. */
 const YIELDS = 380;
+
+/** A place along one who lies on the page beside the stage: where on the stage (px), and half as thick as he is there, in cells of his own. */
+export type Lain = readonly [x: number, y: number, r: number];
 
 /** One with nothing of his own stands in for the fight that has no boss. */
 export class Boss {
@@ -98,6 +108,9 @@ export class Boss {
   protected readonly thrown: readonly [number, number] = [0, 0];
   /** How long (ms) his fall takes. */
   protected readonly falls: number = 0;
+  /** What flies off him as her blows wear him down a step, for one whose figure has the two steps (cast.ts `worn`). */
+  protected readonly bits: readonly string[] = [];
+  protected wear: { readonly to: 0 | 1 | 2; readonly t0: number } = { to: 0, t0: -Infinity };
   /** The ore of the fight is in him, and is dug out of him. */
   readonly holdsOre: boolean = false;
 
@@ -118,10 +131,15 @@ export class Boss {
     const fresh = jump || this.who !== k.who;
     if (fresh) this.clear();
     this.who = k.who;
+    const to = brokenAt(k.share);
+    if (fresh || to !== this.wear.to) this.wear = { to, t0: fresh || !playing || to < this.wear.to ? -Infinity : now };
     this.shows(k, now, playing, fresh);
   }
 
   does(_: Doing) {}
+  /** His blows at her from where he stands (`him`) land at `lands`; and whether he stays rooted there through them, whatever the director would have him lean. */
+  strikes(_lands: readonly number[], _him: Body, _her: { readonly x: number; readonly y: number; readonly tall: number }, _unit: number) {}
+  readonly rooted: boolean = false;
   /** The page has a new place for him, `off` px from where he is: he goes there, and his plate goes with him. */
   yields(off: number, t: number) { this.aside = { from: off+this.off(t), to: 0, t0: t, ms: YIELDS }; }
   off(now: number): number { return this.aside.from*(1-both(clamp((now-this.aside.t0)/this.aside.ms))); }
@@ -147,12 +165,24 @@ export class Boss {
     const u = both(part(now-f.t0, ...this.thrown)), size = Math.ceil(u*SIZES)/SIZES;
     return { ...f, x: f.x+(to.x-f.x)*u, y: f.y+(to.y-f.y)*u, height: f.height+(to.height-f.height)*size };
   }
+  /** Where he is on the stage as he goes down, for the number of the blow that felled him, and how wide; null for one who stands. */
+  goesBy(who: string, now: number): { readonly x: number; readonly y: number; readonly w: number } | null {
+    const f = this.fell?.who === who ? this.goingTo(now) : null;
+    return f === null ? null : { x: f.x, y: f.y, w: f.height };
+  }
   /** What of his the page drew beside the stage goes down with him from now on, and is drawn here (../adder.tsx `NeckOf`). */
   hasNeck(): boolean { return false; }
-  moving(now: number): boolean { return onWay(this.aside, now) || (this.fell !== null && now < this.fell.t0+this.falls); }
+  /** He comes in by what the page draws of him beside the stage, and does not know yet how that lies; and he is told: from his end on, on the stage. */
+  asksHowHeLies(): boolean { return false; }
+  toldHowHeLies(_line: readonly Lain[]) {}
+  moving(now: number): boolean { return onWay(this.aside, now) || (this.bits.length > 0 && now < this.wear.t0+COMES_OFF) || (this.fell !== null && now < this.fell.t0+this.falls); }
 
   /** His picture with what he has on him now. */
   art(art: string, _now: number): string { return art; }
+  /** The same with the wear of the fight on it. */
+  picture(art: string): string { return this.bits.length === 0 || this.wear.to === 0 ? art : `${art}+worn-${this.wear.to}`; }
+  /** What comes off him flies from the upper half of him, away from her. */
+  sheds(v: View, home: number, y: number, height: number) { if (this.bits.length > 0) burst(v, part(v.t, this.wear.t0, this.wear.t0+COMES_OFF), 200+this.wear.to, 18+12*this.wear.to, home+height*.1, y-height*.45, height*.6, height*.3, this.bits); }
   /** How tall he is, how far under the place the page has for his feet, `gone` px from his place, how much of him (0 to 1) is in the ground, and how wide his shadow is, of what his whole picture has. */
   stands(height: number, _gone: number, _unit: number, _now: number): { readonly height: number; readonly down: number; readonly under?: number; readonly shade?: number } { return { height, down: 0 }; }
   /** He is drawn now with his body so, `x` and `y` px off his place, `cell` px to a cell of his: for one who has a thing of the page's on him. And where that is now, off its place there and turned so many degrees. */
@@ -172,7 +202,7 @@ export class Boss {
   beside(_v: View, _home: number, _y: number, _height: number) {}
   before(_v: View, _home: number, _y: number, _height: number) {}
   /** Where one of his is on the way in to its place at (`home`, `y`); null for one that stands. The page slides a figure in from the side for longer than that: it is `there` once that is over. */
-  way(_who: FigureId, _home: number, _y: number, _v: View, _there: boolean): Coming | null { return null; }
+  way(_who: FigureId, _home: number, _y: number, _v: View, _there: boolean, _height: number): Coming | null { return null; }
   /** How far (px) up one so tall is thrown that stands at `x`; and each block of the course. */
   tossed(_x: number, _height: number, _now: number): number { return 0; }
   shaken(_spots: readonly number[], _unit: number, _now: number): ReadonlyMap<number, Thrown> { return new Map(); }

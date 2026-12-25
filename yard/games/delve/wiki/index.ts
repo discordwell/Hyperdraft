@@ -59,7 +59,7 @@ import { called } from "./called.ts";
 import { roomsOf } from "./foes.ts";
 import { turnsOf } from "./king.ts";
 import { READINGS, STRONG_DECK } from "./readings.ts";
-import { FIGHT_HEALS, ON_EVERY_PATH, STOPS, listed, pct, said } from "./run.ts";
+import { BOSS_HEALS, FIGHT_HEALS, ON_EVERY_PATH, STOPS, listed, pct, said } from "./run.ts";
 
 /** The rule sections by the player's words: the course's rules, and the noise's. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { course: "The blocks", noise: "Noise" };
@@ -304,7 +304,7 @@ function runParts(): OwnPart[] {
         "In the first act Landslide and Capstone come only to a deck with a Cairn in it, and Shatter and Brittle Ground to one that gives Cracks, or beside a card that does.",
         `Each common card shown adds ${pct(ECO.rarePity.perCommon)} to the chance that the next card is rare, and a rare shown takes that back to ${pct(ECO.rarePity.start)}.`,
         `A card offered by a reward or an event, or sold at a stall, comes ${acts.map(tierSaid).join("; ")}.`,
-        `Between the acts you heal ${pct(ECO.bossHealMissing.regular)} of the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard).`,
+        `Between the acts you heal ${BOSS_HEALS}.`,
       ],
     },
     {
@@ -327,7 +327,7 @@ export const DARK: Readonly<Record<Place, string>> = {
   hall: "No foe's intent shows until a light stands.",
 };
 
-/** What the forty-two cards and keepsakes named again on 2026-12-24 were called before: the search finds each by its old name too. */
+/** What the cards and keepsakes named again on 2026-12-24 were called before, those still in the game: the search finds each by its old name too. */
 const WAS: Was = {
   cards: {
     delve_adze: "Adze",
@@ -342,11 +342,9 @@ const WAS: Was = {
     delve_dowsing: "Dowsing",
     delve_drill: "Plug Drill",
     delve_featherplug: "Feather and Plug",
-    delve_findgrain: "Find the Grain",
     delve_fold: "Raise the Fold",
     delve_gad: "Hammer and Gad",
     delve_grain: "Read the Grain",
-    delve_guide: "Guide Stone",
     delve_holdsplit: "Hold the Split",
     delve_hurdle: "Gate Hurdle",
     delve_kit: "Tinker's Kit",
@@ -358,7 +356,6 @@ const WAS: Was = {
     delve_scoring: "Scoring Iron",
     delve_shim: "Shim",
     delve_sledge: "Sledge",
-    delve_spalling: "Spalling Hammer",
     delve_staggered: "Staggered Stones",
     delve_swing: "Swing Through",
     delve_tailings: "Tailings Heap",

@@ -4,7 +4,7 @@
 // such men on their foreheads; and three men carried a dozen signs between them (two players, 2026-12-23).
 // A sign and its number, and no word: what it means is said where it is pointed at (the owner, 2026-12-23).
 
-import type { Intent, IntentChip, Rect } from "../../../packages/shell/src/game.ts";
+import type { Intent, IntentChip, Point, Rect } from "../../../packages/shell/src/game.ts";
 
 type Form = "desk" | "phone";
 /** A foe's sign on the page, px, a hair more than measured there: its edges, a picture, what is between a picture and its number, each figure of it, the 2× before it, and what is between two things in it. */
@@ -31,6 +31,10 @@ export type Over = { readonly id: string; readonly x: number; readonly foot: num
 /** Where it stands: the middle of what comes, its foot, how large; where the other blow is, and so far over the foot it begins there before they are made smaller; and how much larger they could be. */
 export type Stands = { readonly x: number; readonly foot: number; readonly scale: number; readonly other: "beside" | "over"; readonly second: number; readonly most: number };
 export type Sky = { readonly from: number; readonly to: number; readonly top: number };
+/** The picture's border. */
+export const rimOf = (phone: boolean): number => (phone ? 0 : 28);
+/** Where signs may stand in the picture: beside her, and on a phone, where a low one is as low as her head, clear of her face too: the Victualler's was on it, with his Men beside him (2026-12-25). */
+export const skyBeside = (hero: { readonly feet: Point; readonly height: number }, pic: Rect, phone: boolean): Sky => ({ from: hero.feet.x + hero.height * (phone ? 0.27 : 0.16), to: pic.x + pic.w - rimOf(phone), top: pic.y + rimOf(phone) });
 
 const figures = (n: number | null): number => (n === null ? 0 : String(n).length);
 const wide = (c: IntentChip): number => SIGN.picture + (c.n === null ? 0 : SIGN.number + SIGN.figure * figures(c.n)) + (c.times > 1 ? SIGN.times : 0);

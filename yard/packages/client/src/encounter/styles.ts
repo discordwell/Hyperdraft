@@ -4,7 +4,7 @@
 // motion of a game event comes from the effects layer on the replay's clock.
 
 import { PAYS } from "../shared/layout/encounter.ts";
-import { TURNED } from "../shared/timeline/durations.ts";
+import { LAID, TURNED } from "../shared/timeline/durations.ts";
 import { asText, asTextOf } from "../shared/theme/text.ts";
 import { RAISED_K } from "../shared/layout/encounter.ts";
 
@@ -48,6 +48,18 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 @keyframes boss-table { from { opacity: 0; } }
 [data-comes="steps"] > :is([data-region="backdrop"], .boss-comes) { animation: boss-steps calc(780ms * var(--pace)) linear; }
 @keyframes boss-steps { 0% { translate: 0 0; } 4% { translate: 0 4px; } 14%, 33.3% { translate: 0 0; } 37% { translate: 0 7px; } 48%, 66.6% { translate: 0 0; } 70% { translate: 0 12px; } 84% { translate: 0 0; } }
+/* He walks into a case: outside it nothing of his is there but the block of cards he came with; then the table is laid under
+   his walk, each thing from the edge it lies nearest, and what is said is said once he stands. */
+[data-comes="away"] > :not([data-region="backdrop"], .enc-leaves[data-by="left"]),
+[data-comes="away"] > .enc-leaves > :not([data-region="left-column"]),
+[data-comes="away"] [data-region="left-column"] > :not([data-region="piles"]),
+[data-comes="laid"] > .enc-say { visibility: hidden !important; opacity: 0; }
+[data-comes="laid"] :is(.enc-case, .enc-leaves:not([data-by="left"]), [data-region="left-column"] > :not([data-region="piles"]), .enc-leaves > [data-region="in-play"], [data-region="player-plate"], [data-region="his-health"], [data-region="run-bar"]) { animation: enc-laid calc(${LAID.each}ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1) calc((${LAID.after}ms + var(--nth, 0) * ${LAID.apart}ms) * var(--pace)) backwards; }
+[data-comes="laid"] :is(.enc-case, [data-region="run-bar"]) { --off: 0 -240px; }
+[data-comes="laid"] :is([data-region="player-plate"], .enc-leaves[data-by="bottom"]) { --off: 0 420px; --nth: 1; }
+[data-comes="laid"] :is([data-region="left-column"] > *, [data-region="in-play"], [data-region="his-health"]) { --off: -240px 0; --nth: 2; }
+[data-comes="laid"] .enc-leaves[data-by="right"] { --nth: 3; }
+@keyframes enc-laid { from { translate: var(--off); } }
 /* As a fight ends what lies on the table slides off it by the nearest edge, one after another, slow first (fx.ts
    getEnding). Won, his own bar stays, and the case's file, which comes to the middle; lost, nothing does. */
 [data-along] { --walk: 0px; translate: var(--walk); transition: opacity calc(90ms * var(--pace)); }
@@ -88,7 +100,9 @@ button.enc-block { --tick: 1.05; }
 .enc-leaves[data-by="right"] { --off: 420px 0; --after: 35ms; }
 .enc-leaves[data-by="bottom"] { --off: 0 320px; --after: 0ms; }
 [data-ends] .enc-leaves { translate: var(--off); visibility: hidden; transition: translate calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--after) * var(--pace)), visibility 0s calc((160ms + var(--after)) * var(--pace)); }
-[data-ends] .enc-leaves [data-enemy-uid] { transform: translateY(840px); transition: transform calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(105ms * var(--pace)); }
+/* Their bars go out where they stand, with their light (Along.tsx). */
+[data-ends="won"] .enc-leaves [data-enemy-uid] { visibility: hidden; }
+[data-ends="lost"] .enc-leaves [data-enemy-uid] { transform: translateY(840px); transition: transform calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(105ms * var(--pace)); }
 [data-ends] .enc-pays-list { display: none; }
 [data-ends="lost"] .enc-leaves { --after: 0ms; }
 [data-ends="lost"] :is([data-region="player-plate"], .enc-case, [data-region="run-bar"]) { translate: 0 var(--gone); visibility: hidden; transition: translate calc(240ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(240ms * var(--pace)); }
@@ -138,10 +152,10 @@ button.enc-block { --tick: 1.05; }
 .enc-slip { --in: translateY(calc(-100% - 8px)); position: absolute; z-index: -1; transform-origin: 0 0; clip-path: inset(0 -12px -12px -12px); pointer-events: none; }
 .enc-says { display: block; padding: 0 0.7em 0.5em; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); color: var(--on-spot); font-family: var(--font-body); font-weight: 700; line-height: 1.22; text-wrap: pretty; white-space: normal; box-shadow: var(--shadow-hard); transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
 .enc-slip[data-beside] { --in: translateX(calc(-100% - 8px)); clip-path: inset(-12px -12px -12px 0); }
-.enc-slip[data-beside] > .enc-says { padding: 0.5em 0.7em 0.5em 0.9em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); }
+.enc-slip[data-beside] > .enc-says { padding: 0.5em 0.6em 0.5em 0.8em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); }
 .enc-slip[data-out] > .enc-says { transform: none; visibility: visible; transition: transform calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 /* It is back under the file before the file comes out into the middle, as the case ends. */
-[data-ends] .enc-slip > .enc-says { transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
+:is([data-ends], [data-comes="laid"]) .enc-slip > .enc-says { transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
 /* What it folds into (RuleSign.tsx): a tab of the same paper, out from under the file's end. Only what is out from under it shows. */
 .enc-sign { position: absolute; z-index: -1; left: 100%; top: calc(8 * var(--u)); transform-origin: 0 0; clip-path: inset(-12px -12px -12px 0); }
 .enc-sign[data-under] { left: auto; right: 0; top: 100%; transform-origin: 100% 0; clip-path: inset(0 -12px -12px -12px); }
@@ -187,9 +201,10 @@ button.enc-block { --tick: 1.05; }
 .enc-held-name { min-width: 0; overflow-wrap: anywhere; }
 .enc-held-cost { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; background: var(--cost); color: var(--on-cost); border: 1.5px solid var(--cost-ring); }
 .enc-wanted { display: inline-flex; --cut: var(--ink); position: absolute; left: 50%; top: 0; transform: translate(-50%, -88%); z-index: 3; padding: 0.18em 0.5em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
-.enc-phone-tab .enc-wanted { left: auto; right: 0; top: auto; bottom: 0; transform: none; padding: 1px 3px; border-radius: 3px 0 0 0; box-shadow: none; }
+.enc-tab-marks { position: absolute; right: 0; bottom: 0; z-index: 3; display: flex; align-items: stretch; border-radius: 3px 0 0 0; overflow: hidden; }
+.enc-phone-tab .enc-wanted { position: static; transform: none; align-items: center; padding: 1px 3px; border-radius: 0; box-shadow: none; }
 /* Over the tab's picture where it has one, clear of the name. */
-.enc-phone-tab:has([data-tab-picture]) .enc-wanted { top: 0; bottom: auto; border-radius: 0 0 0 3px; }
+.enc-phone-tab:has([data-tab-picture]) .enc-tab-marks { top: 0; bottom: auto; border-radius: 0 0 0 3px; }
 /* On a tab, whose line is measured for its symbols alone, a lit one is no wider than the rest. */
 .enc-phone-tab .sym-lit { padding: 0; border-radius: 1px; box-shadow: 0 0 0 1px var(--sym-lit); }
 /* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
@@ -238,6 +253,10 @@ button.enc-block { --tick: 1.05; }
   padding: calc(5 * var(--u)) calc(8 * var(--u)) calc(4 * var(--u)); border-radius: calc(7 * var(--u)); cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(4 * var(--u));
 }
+/* What is done is a tick and no more, and steps done together stand close; so do those that wait, where the band is crowded. */
+.enc-tile[data-tone="done"] { min-width: calc(40 * var(--u)); padding-inline: calc(4 * var(--u)); }
+.enc-tray:is([data-beat-state="done"], [data-folded]) > .enc-join[data-join="plus"] { display: none; }
+[data-folded] > .enc-tile { min-width: calc(50 * var(--u)); padding-inline: calc(5 * var(--u)); }
 .enc-tile[data-tone="now"] { background: var(--step-now); color: var(--on-step-now); border: 3px solid var(--step-ring); box-shadow: 0 0 0 3px var(--step-halo); --cut: var(--step-now); }
 /* While symbols are on their way to it a step stands out over the place, from its corner so that it stays on the page, and each ring closes on its own. */
 .enc-tile { transform-origin: 0 0; transition: translate calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), scale calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), box-shadow calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
@@ -272,14 +291,14 @@ button.enc-block { --tick: 1.05; }
 .enc-optional:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
 .enc-optional[data-control] .enc-pay { border-radius: calc(5 * var(--u)); padding-right: calc(5 * var(--u)); }
 /* The next press closes the case without it: struck through, its pay too. */
-.enc-optional[data-leaves="true"]::after { content: ""; position: absolute; inset: calc(-2 * var(--u)); border-radius: inherit; pointer-events: none; z-index: 1; background: linear-gradient(to top right, transparent calc(50% - 2.5px), var(--chip-harm-rim) calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px)); }
+.enc-optional[data-leaves="true"]::after { content: ""; position: absolute; inset: calc(-2 * var(--u)); border-radius: inherit; pointer-events: none; z-index: 1; background: linear-gradient(to top right, transparent calc(50% - 2.5px), var(--chip-harm) calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px)); }
 .enc-optional[data-leaves="true"] .enc-tile, .enc-optional[data-leaves="true"] .enc-pay { opacity: 0.6; }
 .enc-optional[data-fills="true"] .enc-pay { background: var(--step-done); }
 .enc-optional[data-fills="true"] .enc-reward { color: var(--on-step-done); --cut: var(--step-done); }
-/* On the step pressed to go first, at its corner: a name begins 11 of its units in, so the sign ends there. */
-.enc-first { position: absolute; left: calc(-11 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(2 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(${asTextOf(15)} * var(--u)); line-height: 1.1; pointer-events: none; z-index: 1; }
+/* On the step pressed to go first, at its corner: a name begins 11 units from the tile's edge, so the sign ends there (3px: the tile's border). */
+.enc-first { position: absolute; left: calc(-11 * var(--u) - 3px); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(2 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(${asTextOf(15)} * var(--u)); line-height: 1.1; pointer-events: none; z-index: 1; }
 .enc-put { position: absolute; left: calc(-3 * var(--u)); top: calc(100% - 1 * var(--u)); display: flex; gap: calc(2 * var(--u)); pointer-events: none; z-index: 1; }
-.enc-put > span { width: calc(26 * var(--u)); height: calc(20 * var(--u)); overflow: hidden; border: calc(1.5 * var(--u)) solid var(--ink); border-radius: calc(3 * var(--u)); box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--spot); }
+.enc-put > span { position: relative; width: calc(26 * var(--u)); height: calc(20 * var(--u)); overflow: hidden; border: calc(1.5 * var(--u)) solid var(--ink); border-radius: calc(3 * var(--u)); box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--spot); }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
 /* A larger name (Settings' TEXT; CaseBand.tsx says how large) stands in the row it had, its capitals' head where it was: they have the room there. */
@@ -328,6 +347,8 @@ button.enc-block { --tick: 1.05; }
 .enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: 0 calc(3 * var(--u)); top: calc(-1 * min(21 * var(--u), var(--over))); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
 /* It is low, and the step's name stands a little lower for it, so that it ends over the letters. */
 .enc-tile:has(> .enc-tile-coming) .enc-tile-name { translate: 0 calc(3 * var(--u)); }
+/* A phone's file hangs nearer the page's edge, so the tag reaches lower on its step. */
+[data-form="phone"] .enc-tile:has(> .enc-tile-coming) .enc-tile-name { translate: 0 calc(6 * var(--u)); }
 /* Yellow is for what is done for you: longer, or something off it, is against you. */
 .enc-tile-coming[data-against] { background: var(--chip-harm); color: var(--on-chip-harm); --glyph: var(--on-chip-harm); --cut: var(--chip-harm); border-color: var(--chip-harm-rim); }
 /* Next turn's, in the grey of a move that is not this turn's; and what stops it, in the slot it is given in on him. */

@@ -3,16 +3,17 @@
 // C10, Her Mark 4c: house.ts), with the ending as data. run-whole.md section 9 (Act 2 item 1, 2026-12-06): one cold open
 // for the later acts.
 
-import type { CaseDef, EndingSlot, EnemySlot, FlagId, NonEmpty, Place } from "@yard/core";
+import type { CaseDef, EndingSays, EndingSlot, EnemySlot, FlagId, NonEmpty, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import type { CaseRules } from "@yard/mechanics";
+import { TUESDAY } from "../act1/people.ts";
 import { ASHWORTH_PERSON, DOT, HALE_CREPE, IDA } from "../act2/people.ts";
 import { BURIAL_SLIP } from "../act1/fights/box-forty-one.ts";
 import { SIDS_TESTIMONY } from "../act1/fights/cuffed.ts";
 import { COYLE_PAGES, HILL_SIGNED, DROWNED_MEN, LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "../act2/flags.ts";
 import { JOE_NAMED, LETTER_FOUND, MARK_COPIED, SAL_PAGE, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../act1/flags.ts";
 import { BLACK_GLASS_SLAB, FELDS_NAMES, KIND_EXHIBITS, MERCHANTS_LETTERS, TONIC_BOTTLE } from "../exhibits.ts";
-import { JOE_PUT_DOWN, LEAGUE_KNOWS, TENANTS_OUT, TUESDAY_TAKEN } from "./flags.ts";
+import { JOE_PUT_DOWN, JOE_WALKED, LEAGUE_KNOWS, TENANTS_OUT, TUESDAY_TAKEN } from "./flags.ts";
 import { LAST_WAVE_TURN, call, later, rewrite, rewritten, says, saysOnHard, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
 import { GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, USHER } from "./enemies.ts";
 
@@ -88,7 +89,7 @@ export const theCivicImprovementBall: CaseDef = {
       people: [hisPortrait],
       panel: "panel.ball",
     },
-    { steps: [step("out_of_the_ballroom", "Out of the ballroom", [symbols(2, "boot", "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the French doors", at: 0.03 } })] },
+    { steps: [step("out_of_the_ballroom", "Out of the ballroom", [symbols(2, "boot", "key")], { at: 0.12, out: 0.03, pose: "force", faces: "left", subject: { thing: "the French doors", at: 0.03 } })] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -158,6 +159,8 @@ export const theReadingRoom: CaseDef = {
   find: { kind: "book", name: "The Trust's books", picture: "piece/page_one" },
 };
 
+const HIS_NAME: EndingSays = [{ who: { by: "person", person: TUESDAY }, says: "Whistling Joe Mercer." }];
+
 /**
  * Act3-staged.md section 3.10 and run-whole.md R9 (2026-12-06): after Back through the glass, no rewards; the Ledger's
  * headline, Ida's doorstep, and the last image two ways by joe_put_down. The headline's words are code (the panel paints
@@ -167,6 +170,10 @@ export const theReadingRoom: CaseDef = {
  * asking what her carbon says and Dot answering; the dot_willing choice and the shut door go. The court comes just
  * before it, Augie's narration under it, so "Nothing now, Ma." follows the voiding it answers (Her Mark stage 1's look,
  * defect 3: after the Ledger alone the line needed the documents).
+ *
+ * The last image is for a run that has met him, and Tuesday says who he is, by the name Doc put on his tag two acts before
+ * (a first player's evening, 2026-12-24: he had put that name on the tag himself and did not know the man at the fire). A
+ * run that never met him ends on the doorstep.
  */
 export const act3Ending: readonly EndingSlot[] = [
   [{ when: [], panel: "panel.ledger", says: [] }],
@@ -175,7 +182,8 @@ export const act3Ending: readonly EndingSlot[] = [
   [
     { when: [{ cond: "flag", flag: JOE_PUT_DOWN, set: true }], panel: "panel.last_image_alone", says: [] },
     { when: [{ cond: "flag", flag: TUESDAY_TAKEN, set: true }], panel: "panel.last_image_alone", says: [] },
-    { when: [], panel: "panel.last_image", says: [] },
+    { when: [{ cond: "flag", flag: JOE_NAMED, set: true }], panel: "panel.last_image", says: HIS_NAME },
+    { when: [{ cond: "flag", flag: JOE_WALKED, set: true }], panel: "panel.last_image", says: HIS_NAME },
   ],
 ];
 

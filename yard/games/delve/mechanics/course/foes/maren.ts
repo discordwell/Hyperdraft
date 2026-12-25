@@ -30,14 +30,13 @@ export const BREAKS_FOR = [25, 38] as const;
 const LAYS: ReadonlySet<string> = new Set(["First Step", "Break", "Stand and Jab"]);
 const STEPS = 2;
 export const TREADS_FOR = [7, 8] as const;
-/** What a step strikes for as he treads it now, his Rise in it. */
-const treadsFor = (x: FoeCtx): number => x.lands(TREADS_FOR[x.hard ? 1 : 0]);
 /** The ore dug since his last Break, or since he came. */
 const dugSince = ({ c, me }: Pick<FoeCtx, "c" | "me">): number => oreDugOf(c) - Number(me.own?.["from"] ?? 0);
 
 export const maren: Foe = {
-  says: (hard) => `Each turn all that stands on your blocks moves a block right, and off the end. Some turns he lays ${STEPS} steps there, and next turn treads each for ${TREADS_FOR[hard ? 1 : 0]}, past walls. Any card laid on one breaks it. Each ore you dig takes ${ORE_OFF_BREAK} off his ${BREAK}.`,
-  brief: (hard) => `Each turn all on your blocks moves one right; each ore dug takes ${ORE_OFF_BREAK} off his ${BREAK}. Cards on his steps break them, or he treads each for ${TREADS_FOR[hard ? 1 : 0]}.`,
+  says: (hard, n = TREADS_FOR[hard ? 1 : 0]) => `Each turn all that stands on your blocks moves a block right, and off the end. Some turns he lays ${STEPS} steps there, and next turn treads each for ${n}, past walls. Any card laid on one breaks it. Each ore you dig takes ${ORE_OFF_BREAK} off his ${BREAK}.`,
+  beside: { n: TREADS_FOR, flags: ["reach"] },
+  brief: (hard, n = TREADS_FOR[hard ? 1 : 0]) => `Each turn all on your blocks moves one right; each ore dug takes ${ORE_OFF_BREAK} off his ${BREAK}. Cards on his steps break them, or he treads each for ${n}.`,
   more: [
     "It all moves at once, before his blow, whether or not things touch. A wall that is down moves too, and a wall keeps its health.",
     "What has fallen off is thrown down like anything else. Things beside the blocks do not move, and a card that leaves its block after the Work is gone before he pushes.",
@@ -49,22 +48,15 @@ export const maren: Foe = {
   ],
   has: (me) => ((me.n ?? 0) === 0 ? null : `You have dug ${me.n} ore since his last ${BREAK}, so the next is ${ORE_OFF_BREAK * me.n!} less.`),
   ends: (x) => void (x.me.n = dugSince(x)),
-  spares: treadsFor,
+  spares: (x) => x.beside(),
   acts: (x) => {
     for (const [block, by] of Object.entries(x.c.stones ?? {})) {
       if (by !== x.foe) continue;
       delete x.c.stones![block];
-      x.sign("treads", { block: Number(block) }, treadsFor(x));
-      x.strike(TREADS_FOR[x.hard ? 1 : 0], ["reach"]);
+      x.strike("treads", { block: Number(block) });
     }
     // From the right, so a thing moves into the block the one before it has left.
-    for (const thing of x.c.built.filter((b) => b.at >= 0).sort((a, b) => b.at - a.at)) {
-      if (thing.at + thing.width >= x.c.len) x.throwDown(thing.uid);
-      else {
-        x.sign("pushes", { card: thing.uid });
-        thing.at++;
-      }
-    }
+    for (const thing of x.c.built.filter((b) => b.at >= 0).sort((a, b) => b.at - a.at)) x.pushes(thing.uid);
   },
   enters: ({ c, me }) => void (me.own = { from: oreDugOf(c) }),
   blow: (x, as) => (x.move !== BREAK ? null : { amount: Math.max(0, as.amount - ORE_OFF_BREAK * dugSince(x)), times: as.times }),

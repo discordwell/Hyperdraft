@@ -1,5 +1,6 @@
 // explains.js: the one place that opens the box of a sign (icons.js), on every page: for the pointer, for the keyboard and for a finger that is held on it.
 import { box } from './icons.js'
+import { sheet } from './letters.js'
 import CSS from './icons.css?inline'
 
 const read = (e) => { const { icon: id, n = null, says = '', more = '', name = '', cap = '', turns = null } = e.dataset; return { id, n, says, more, name, cap, turns: turns === null ? null : Number(turns), his: e.classList.contains('his'), harm: e.classList.contains('harm') } }
@@ -7,7 +8,7 @@ const read = (e) => { const { icon: id, n = null, says = '', more = '', name = '
 /** Opens the box of whatever sign the pointer is on, the keyboard has come to or a finger is held on, for everything that ever stands under `root`. A finger that was held presses nothing when it is let go, and the box stays until the next touch. */
 const HOLD = 330 /* milliseconds a finger rests */, ROOM = 24 /* so near it has hit a sign */
 export function explains(root) {
-  const e = document.createElement('div'); e.className = 'ic-box'; e.hidden = true; root.append(e); document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
+  const e = document.createElement('div'); e.className = 'ic-box'; e.hidden = true; root.append(e); sheet(CSS)
   let at = null, finger = null, rests = 0, kept = false, eats = false /* the click that may come of a finger that was held */, last = null /* where the pointer is */
   const seen = (q) => q.isConnected && q.checkVisibility({ opacityProperty: true, visibilityProperty: true }), far = (q, x, y) => { const r = q.getBoundingClientRect(); return r.width ? Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) : 1e9 }
   /** A card in the row is raised when it is pointed at, and grows to both sides: its signs move from under the pointer, and the one that was pointed at is still meant. */
@@ -21,7 +22,7 @@ export function explains(root) {
   }
   root.addEventListener('pointermove', (v) => { if (v.pointerType === 'touch') { if (finger && Math.hypot(v.clientX - finger.x, v.clientY - finger.y) > 9) { clearTimeout(rests); finger = null } return } last = [v.clientX, v.clientY]; if (v.buttons) return shuts(); const q = sign(v.target, v.clientX, v.clientY); q ? opens(q) : shuts() })
   root.addEventListener('pointerleave', (v) => { if (v.pointerType !== 'touch') { last = null; shuts() } })
-  root.addEventListener('pointerdown', (v) => { clearTimeout(rests); shuts(); finger = null; eats = false; if (v.pointerType !== 'touch') return; const on = (t) => sign(t, v.clientX, v.clientY, ROOM) ?? t?.closest?.('.tb-end')?.querySelector('[data-icon]') /* wherever a finger rests on End turn it is told what comes, and no turn is ended by letting go */, q = on(v.target); if (!q) return; finger = { x: v.clientX, y: v.clientY, since: v.timeStamp }; rests = setTimeout(() => { const now = q.isConnected ? q : on(document.elementFromPoint(v.clientX, v.clientY)) /* written anew meanwhile */; if (!finger || !now) return; opens(now, [now], true); kept = eats = true; e.classList.add('kept') }, HOLD) }, true)
+  root.addEventListener('pointerdown', (v) => { clearTimeout(rests); shuts(); finger = null; eats = false; if (v.pointerType !== 'touch') return; const on = (t) => sign(t, v.clientX, v.clientY, ROOM) /* a finger that rests on End turn sees the turn played once (table.js, rehearse), and lets go without ending it */, q = on(v.target); if (!q) return; finger = { x: v.clientX, y: v.clientY, since: v.timeStamp }; rests = setTimeout(() => { const now = q.isConnected ? q : on(document.elementFromPoint(v.clientX, v.clientY)) /* written anew meanwhile */; if (!finger || !now) return; opens(now, [now], true); kept = eats = true; e.classList.add('kept') }, HOLD) }, true)
   for (const what of ['pointerup', 'pointercancel']) root.addEventListener(what, (v) => { clearTimeout(rests); if (kept && finger && v.timeStamp - finger.since < HOLD) shuts() /* the page was busy and heard of a tap too late: it is a press, and not a finger that was held */; finger = null; if (!kept) eats = false; else if (eats) setTimeout(() => { eats = false }, 120) }, true)
   root.addEventListener('click', (v) => { if (!eats) return; eats = false; v.stopImmediatePropagation(); v.preventDefault() }, true)
   root.addEventListener('click', (v) => { const q = v.target.closest?.('.tb-orders .early[data-icon]'); if (q) opens(q) }) // a dark order that is pressed says why it is none, as where one points at it: the press itself had shut the box (act 3 by hand, 2026-12-24: five presses on Fire, both guns lost before they fire, and not a word)

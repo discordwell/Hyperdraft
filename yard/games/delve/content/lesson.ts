@@ -3,7 +3,7 @@
 // its own cards, so the engine plays them and nothing here says what comes of a row. The page's words and what ends a step
 // are client/lesson.ts's; test/lesson.test.ts plays every row of every board and holds what solves it.
 
-import type { ActionDef, CardUid, EncSim, EnemyOrigin, GameState } from "../../../packages/core/src/index.ts";
+import type { ActionDef, CardUid, EncSim, EnemyOrigin, FlagId, GameState } from "../../../packages/core/src/index.ts";
 import { SCHEMA, addEnemy, contentHash, createLog, encSim, enemyDef, initialRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import { foesReady } from "../mechanics/course/foes/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
@@ -21,6 +21,10 @@ export type LessonStep = (typeof LESSON_STEPS)[number];
 
 /** The name a step's board opens by (the shell's `Engine.starts`; `?start=lesson-dig` in the page's address). */
 export const lessonStart = (step: LessonStep): string => `lesson-${step}`;
+/** Which step's board a run stands on, by the flag it carries (`lessonBoard`); null for any run but the lesson's. */
+export const lessonOf = (run: { readonly flags: readonly string[] }): LessonStep | null => LESSON_STEPS.find((step) => run.flags.includes(lessonStart(step))) ?? null;
+/** The step after `step`, or null after the last. */
+export const lessonNext = (step: LessonStep): LessonStep | null => LESSON_STEPS[LESSON_STEPS.indexOf(step) + 1] ?? null;
 
 /** The row that solves each board, shown after two wrong tries: a card, and its block from 0. */
 export const LESSON_ROWS: Readonly<Record<LessonStep, readonly (readonly [card: KindKey, at: number])[]>> = {
@@ -29,7 +33,7 @@ export const LESSON_ROWS: Readonly<Record<LessonStep, readonly (readonly [card: 
   wall: [["wall", 0]],
   dig: [["pick", 3]],
   noise: [["pick", 3]],
-  two: [["swing", 0], ["hail", 1]],
+  two: [["swing", 0], ["sledge", 1]],
 };
 
 type Board = {
@@ -49,7 +53,7 @@ const BOARDS: Readonly<Record<LessonStep, Board>> = {
   wall: { foes: [[23, "Strike"]], hand: ["pick", "wall"], blocks: 3, ore: 0 },
   dig: { foes: [[23, "Stand Firm"]], hand: ["pick"], blocks: 4, ore: 4 },
   noise: { foes: [[23, "Stand Firm"]], hand: ["pick", "mattock"], blocks: 4, ore: 6, sleeps: true },
-  two: { foes: [[20, "Strike"], [20, "Strike"]], hand: ["pick", "hail", "swing"], blocks: 4, ore: 4 },
+  two: { foes: [[20, "Strike"], [20, "Strike"]], hand: ["pick", "sledge", "swing"], blocks: 4, ore: 4 },
 };
 
 /** Every card the boards deal, in the order he meets them. */
@@ -58,7 +62,7 @@ export const LESSON_CARDS: readonly string[] = [...new Set(LESSON_STEPS.flatMap(
 /** The board of a step, as Wren's turn has started. */
 export function lessonBoard(step: LessonStep, of = 1): GameState {
   const b = BOARDS[step];
-  const run = initialRun(game, { seed: seed(of >>> 0), difficulty: "regular", forced: {}, deck: b.hand.map((k) => ({ card: kindId(k), upgraded: true, tier: 1 })), hp: 70, gold: 99, relics: [], flags: [] });
+  const run = initialRun(game, { seed: seed(of >>> 0), difficulty: "regular", forced: {}, deck: b.hand.map((k) => ({ card: kindId(k), upgraded: true, tier: 1 })), hp: 70, gold: 99, relics: [], flags: [lessonStart(step) as FlagId] });
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const sim = { game, state, log: createLog(false) };
   startEncounter(sim, { caseId: IDS.burrow, soured: false, street: null });

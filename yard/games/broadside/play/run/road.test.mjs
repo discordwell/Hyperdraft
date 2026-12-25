@@ -1,11 +1,14 @@
 // node --test run/road.test.mjs, from play/. What whoever sails a run can see, with every toy that brings ROAD (README.md). A few seconds.
-import test from 'node:test'
+import { test } from '../_bench/parts.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
 import { on, ways } from './chart.mjs'
 import { fresh, pairs, road, struck, VERSION } from './road.mjs'
-import { hung } from '../grid/board/hangs.js'
+import { bodyOf, hung } from '../grid/board/hangs.js'
+import { fleet } from '../grid/pieces/fleet.js'
+import { CARDS } from '../grid/shadow/cards.mjs'
+import { FOES } from '../grid/shadow/foes.mjs'
 import { dull } from '../grid/shadow/captain.mjs'
 import { shipIn } from '../grid/shadow/ships.mjs'
 import { PLACES, ACTS, CAPTAIN, END, FIGHT, HULL, JAM, QUIET, REFUSED, REGULAR, SIGNALS, START, TAKEN, TURNED, WRECK, YARD } from './table.mjs'
@@ -34,14 +37,14 @@ function to(R, kind, seed0 = 1, act = 0) {
 }
 
 for (const { id, rules, words } of toys) {
-  const T = rules.ROAD, all = road(rules), acts = T.acts.map((_, i) => all.act(i)), fights = [...new Set([...acts.flatMap((a) => [...(a.first ?? []), ...a.kinds.flat(), ...a.captains, ...a.end]), ...Object.values(T.again ?? {})])]
+  const T = rules.ROAD, all = road(rules), acts = T.acts.map((_, i) => all.act(i)), fights = [...new Set([...acts.flatMap((a) => [...(a.first ?? []), ...a.kinds.flat(), ...a.captains, ...a.end]), ...Object.values(T.again ?? {}), ...Object.values(T.harder ?? {})])]
   test(`${id}: every id its ROAD names is there, and has its words`, () => {
     const cards = [...Object.keys(T.cards), ...Object.entries(all.REFITTED).flat(), 'jammed'], parts = Object.keys(all.PARTS); assert.equal(T.trades.length, 3)
     for (const c of cards) { assert.ok(rules.NAMES[c], `NAMES has no ${c}`); assert.ok(words.cards[c]?.text, `WORDS.cards has no text for ${c}`) }
     for (const [plain, better] of Object.entries(all.REFITTED)) { assert.equal(words.cards[better].name, `${words.cards[plain].name}+`, `${better} has another name`); /* the owner, 2026-12-24: "Little + next to the card title!" */ assert.ok(fresh(words.cards[plain].text, words.cards[better].text).some(([, how]) => how), `${better} reads like ${plain}`) }
     for (const p of parts) { assert.ok((words.parts?.[p] ?? words.cards[p])?.text, `no words for the part ${p}`); assert.ok(['small', 'great'].includes(all.PARTS[p]), p) }
     for (const [c, [kind, rarity]] of Object.entries(T.cards)) assert.ok([0, 1, 2].includes(kind) && ['plain', 'seldom', 'old'].includes(rarity), `${c} is ${kind}, ${rarity}`)
-    for (const [n, a] of acts.entries()) { for (const id of [...a.captains, ...a.end, ...(n ? Object.values(T.again ?? {}) : [])]) { const c = all.captain(id); assert.ok(c.name && c.hull > 0, id); assert.ok(new Set(c.deck).size >= CAPTAIN.cards && c.deck.every((q) => rules.NAMES[q]), `the deck of ${id}`); assert.ok(c.parts.every((p) => all.PARTS[p]), `the parts of ${id}`); for (const q of c.deck /* a part of his can be ahead of its act: Held Fire has a Throttle in act 1 and leaves it (the lead, letter 44, 24 December 2026) */) assert.ok((T.from?.[q] ?? 1) <= n + 1, `${id} brings ${q} in act ${n + 1}`) } assert.ok(a.kinds.length === 3 && a.kinds.every((k) => k.length) && a.captains.length && a.end.length, 'somebody waits everywhere') }
+    for (const [n, a] of acts.entries()) { for (const id of [...a.captains, ...a.end, ...(n ? Object.values(T.again ?? {}) : [])].flatMap((id) => [id, T.harder?.[id]].filter(Boolean))) { const c = all.captain(id); assert.ok(c.name && c.hull > 0, id); assert.ok(new Set(c.deck).size >= CAPTAIN.cards && c.deck.every((q) => rules.NAMES[q]), `the deck of ${id}`); assert.ok(c.parts.every((p) => all.PARTS[p]), `the parts of ${id}`); for (const q of c.deck /* a part of his can be ahead of its act: Held Fire has a Throttle in act 1 and leaves it (the lead, letter 44, 24 December 2026) */) assert.ok((T.from?.[q] ?? 1) <= n + 1, `${id} brings ${q} in act ${n + 1}`) } assert.ok(a.kinds.length === 3 && a.kinds.every((k) => k.length) && a.captains.length && a.end.length, 'somebody waits everywhere') }
     for (const f of fights) assert.ok(all.lineup(f), `no fight ${f}`)
   })
   test(`${id}: every fight begins with what she brings, whatever part she has`, () => {
@@ -140,14 +143,15 @@ test('no offer of a short fight shows a card left lying at one of the last two, 
     for (const c of now) if (late.includes(c)) assert.ok(Object.keys(full.ROAD.cards).every((q) => full.ROAD.from?.[q] > 1 || full.ROAD.cards[q][0] !== full.ROAD.cards[c][0] || late.includes(q) || now.includes(q)), `run ${seed}: ${c} came again after ${late}, and there were others`)
   }) }
 })
-test('no captain waits twice on one way or abreast, in any act, and nobody comes again whom she has met; whoever is met an act later than his own comes in his later form', () => {
-  const later = full.ROAD.again, first = (id) => Object.keys(later).find((q) => later[q] === id) ?? id; let grown = 0
-  for (let seed = 1; seed <= 12; seed++) goes(R, R.start(seed), (v) => v.act === 2, dice(seed, 'faces'), (s) => {
+test('no captain waits twice on one way or abreast, in any act, and nobody comes again whom she has met; whoever is met an act later than his own comes in his later form, and on Hard, and only there, in the one he has there', () => {
+  const later = full.ROAD.again, harder = full.ROAD.harder, as = (forms, id) => Object.keys(forms).find((q) => forms[q] === id) ?? id, first = (id) => as(later, as(harder, id)); let grown = 0, sharper = 0; assert.ok(![0, 1, 2].some((n) => R.act(n).end.some((id) => harder[id])), 'nobody deals the one at an end in another form')
+  for (let seed = 1; seed <= 12; seed++) for (const hard of seed > 8 ? ['hard', 'regular'] : ['hard']) goes(R, R.start(seed, hard), (v) => v.act === 2, dice(seed, 'faces'), (s) => {
     if (s.at || s.place !== 'stop') return; const rows = s.chart.rows.map((row) => row.map((q) => q.kind === 'captain' && q.id)), met = s.log.map((q) => first(q.id)), alike = (l) => { const ids = l.filter(Boolean).map(first); assert.equal(new Set(ids).size, ids.length, `seed ${seed}, act ${s.act + 1}: ${ids}`) }
     rows.forEach(alike); for (const way of ways(s.chart)) alike(way.map((l, r) => rows[r][l])); assert.ok(!rows.flat().some((q) => q && met.includes(first(q))), `seed ${seed}, act ${s.act + 1}`)
-    for (const q of rows.flat().filter((q) => q && !R.act(s.act).captains.includes(q))) { assert.ok(!later[q], `${q} in act ${s.act + 1} as he was`); if (first(q) !== q) grown++ }
+    for (const { id } of s.chart.rows.flat().filter((q) => q.id)) { assert.ok(hard === 'hard' ? !harder[id] : as(harder, id) === id, `${id} on ${hard}`); if (as(harder, id) !== id) sharper++ } // captains and short fights
+    for (const q of rows.flat().filter((q) => q && !R.act(s.act).captains.includes(as(harder, q)))) { assert.ok(!later[q], `${q} in act ${s.act + 1} as he was`); if (first(q) !== q) grown++ }
   })
-  assert.ok(grown, 'in twelve runs nobody was met later than in his own act')
+  assert.ok(grown, 'in twelve runs nobody was met later than in his own act'); assert.ok(sharper || !Object.keys(harder).length, 'nobody came in the form for Hard')
 })
 test('a captain who is beaten leaves one card of three or none, uncommon, rare or refitted, and besides that his part, his yard crew, or neither; whoever has got away leaves steel and no choice', () => {
   const good = (c) => full.ROAD.cards[R.plain(c)][1] !== 'plain' || R.plain(c) !== c
@@ -217,6 +221,10 @@ test('every choice of a signal costs and gives what the table says', () => {
   assert.ok(seen >= 20)
 })
 // (23 December: "one ship still in its hangar" gave an order card, and whoever picked mines up had a Spread.)
+test('a card that a signal names by its kind and how rare it is exists for whoever comes there', () => {
+  for (const [signal, { acts, choices }] of Object.entries(SIGNALS)) for (const [, , { card }] of Object.values(choices)) for (const act of acts) { if (!card) continue
+    const [kind, how, { is } = {}] = card, T = full.ROAD; assert.ok(Object.entries(T.cards).some(([id, [k, r]]) => k === kind && r === how && (is ?? id) === id && (T.from?.[id] ?? 1) <= act + 1), `${signal}, act ${act + 1}: no card is of kind ${kind} and ${how}`) }
+})
 test('what a signal says lies there is what one gets', () => {
   for (const id of Object.keys(SIGNALS)) if (Object.values(SIGNALS[id].choices).some(([, , g]) => g.card?.[2])) {
     let n = 0; for (let seed = 1; n < 4; seed++) { const s = goes(R, R.start(seed), (v) => v.act > SIGNALS[id].acts.at(-1) || v.choices && v.stop.signal === id, dice(seed, id)); if (s?.here?.signal === id) { n++; assert.ok(id === 'mines' ? s.here.card === R.refitted('mine') : R.isShip(s.here.card), `${id}: ${s.here.card}`) } }
@@ -272,10 +280,16 @@ test('a run saved while 20 steel bought 3 hull has as much in the steel of today
 test('as many claws of their own as ships were taken, and none where none was', () => {
   for (const prizes of [0, 1, 2]) assert.equal(hung([[false, false, false, true]], { W: 1728, H: 934, k: 1, phone: false, prizes }).won.length, prizes)
 })
-test('each ship of theirs that is taken brings steel when the fight is won, and nothing when it is lost', () => {
+// (24 December: a refitted Corvette of a captain was taken, and after he was beaten the page threw and stood still: only the plain card has a body.)
+test('whoever can be taken has a body to hang over the wreck, refitted or not', () => {
+  const words = JSON.parse(readFileSync(new URL('../grid/names/shadow.json', import.meta.url))), has = fleet({}), taken = [...Object.keys(CARDS).filter((id) => CARDS[id].ship && id !== 'claw'), ...Object.keys(FOES).filter((id) => !FOES[id].great)]
+  assert.ok(taken.includes('corvette2')); assert.deepEqual(taken.filter((id) => !has[bodyOf(id, words)]), [])
+})
+// (24 December: a captain sends small ships until the last turn. With a steel for each, whoever had him beaten did best to leave him alive.)
+test('the first ship of theirs that is taken brings steel when the fight is won, those after it no more, and nothing when it is lost', () => {
   const s = to(R, 'fight'), has = { deck: ['boat', 'boat'] }, begins = () => { const f = full.start(1, 'road.picket', 'hard', has); for (const q of f.foes) { q.held = 3; shipIn(f, 'boat', [q.x, q.y - 1]); Object.assign(f.ships.at(-1), { on: q.id, boards: q.id, boarded: 1 }) } return f }
   const taken = full.step(begins(), 'end').state; assert.deepEqual(full.see(taken).prizes, ['flight', 'gunboat'])
-  const won = (f) => R.stands({ ...s, fighting: 'road.picket' }, { ...f, ended: 9 }, true), two = won(taken), none = won(begins()); assert.equal(two.steel, none.steel + 2 * TAKEN.steel); assert.equal(two.here.won.steel, FIGHT.steel + 2 * TAKEN.steel); assert.deepEqual(two.here.won.prizes, ['flight', 'gunboat'])
+  const won = (f) => R.stands({ ...s, fighting: 'road.picket' }, { ...f, ended: 9 }, true), two = won(taken), none = won(begins()); assert.equal(two.steel, none.steel + TAKEN.steel); assert.equal(two.here.won.steel, FIGHT.steel + TAKEN.steel); assert.deepEqual(two.here.won.prizes, ['flight'])
   const lost = R.stands(s, { ...taken, ended: 0 }, true); assert.equal(lost.end, 'lost'); assert.equal(lost.steel, s.steel)
 })
 test('of a refitted card the page knows what is new and what is gone', () => {

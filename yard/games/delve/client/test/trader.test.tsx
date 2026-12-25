@@ -206,6 +206,17 @@ describe("the Trader's shelves (LN538, LN541)", () => {
     }
   });
 
+  // As asked (2026-12-24): 16 at least. Regression: a list's rows stood at 14.1 to 15.5 px at a desk, Wall on Wall and Leave a Gap among them.
+  it("writes the name and the words of every card of the pack at 16 px on the glass at least, at every desk size", () => {
+    for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1728, 934], [1920, 1080]] as const) {
+      const rows = pageOf(storeOf(base), w, h).split("data-strip=").slice(1).map((row) => row.slice(0, row.indexOf("</button>")));
+      const sizes = rows.map((row) => [...row.matchAll(/font-size:([\d.]+)px/g)].map((m) => Number(m[1]) * boxOf(w, h).scale));
+      expect(rows.length, `${w}x${h}`).toBeGreaterThan(5);
+      expect(Math.min(...sizes.map((s) => s.length)), `${w}x${h}`).toBeGreaterThanOrEqual(2);
+      expect(Math.min(...sizes.flat()), `${w}x${h}`).toBeGreaterThanOrEqual(16);
+    }
+  });
+
   // 2026-12-23, as asked: "the empty place is left standing empty". It stood faded under a mark until then.
   it("leaves the place of a keepsake bought on this visit empty, and says where it is", () => {
     const r0 = [...fence.relics].sort((a, b) => a.price - b.price)[0]!;
@@ -226,9 +237,11 @@ describe("the Trader's shelves (LN538, LN541)", () => {
 
   it("stands her wares and the whole pack in the window, side by side, at every size the game is played at", () => {
     const n = { first: fence.cards.length, own: fence.secondShelf!.length, keepsakes: fence.relics.length };
-    for (const [w, h] of [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 934], [1920, 1080]] as const) {
+    // Cards of two and three blocks among them, which stand as wide as they are (2026-12-24).
+    const shelves = [[[1, 1, 1, 1], [1, 1]], [[1, 3, 1, 1], [1, 1]], [[2, 1, 1, 1], [1, 2]], [[3, 1, 2, 1], [1, 3]], [[1, 1, 1, 1], [3, 1]]] as const;
+    for (const [w, h] of [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 934], [1920, 1080]] as const) for (const [first, own] of shelves) {
       const box = boxOf(w, h);
-      const l = stallLayout(box.size, n);
+      const l = stallLayout(box.size, { ...n, takes: { first, own } });
       const { h: high } = overBelt(box.size, "desk"), room = { w: box.size.w - WALL.desk + 8, h: high };
       expect([w, h, l.stall + 16 + l.pack.w <= room.w - 32]).toEqual([w, h, true]);
       // Everything stands in the window, and nothing over anything else: the tag under a ware is on its shelf's board.

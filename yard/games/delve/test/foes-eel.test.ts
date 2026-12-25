@@ -4,12 +4,14 @@ import { describe, expect, it } from "vitest";
 import { alone } from "./helpers/alone.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, press, stateOfFoe } from "./helpers/foe-fight.ts";
-import { edit, read, work } from "./helpers/course-fixture.ts";
-import type { EncSim } from "../../../packages/core/src/index.ts";
-import { changeStacks } from "../../../packages/core/src/index.ts";
+import { deckOf, edit, raise, read, work } from "./helpers/course-fixture.ts";
+import type { EncSim, Game, GameState, WaveDef } from "../../../packages/core/src/index.ts";
+import { changeStacks, observe } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
+import { sooner } from "../content/second.ts";
 import { RISE } from "../content/statuses.ts";
+import { kindId } from "../mechanics/course/kinds.ts";
 import { saysOf } from "../mechanics/course/foes/index.ts";
 
 const EEL: FoePut = { key: "eel", move: "Shock" };
@@ -43,6 +45,13 @@ describe("the Lake Eel's Shock", () => {
     expect(shock([null, { stands: "cairn" }, null]).signs).toEqual([[1, 1, 6]]);
   });
 
+  it("goes past her walls in The Flooded Stair on Hard, and a gap still ends its stretch; in another room and on Regular they meet it", () => {
+    const wall = { stands: { kind: "wall", health: 90 } } as const, room = "delve_a2_mid_pack";
+    expect([shock([wall, wall, wall], { room }).lost, shock([wall, null, wall], { room }).lost]).toEqual([18, 6]);
+    expect([shock([wall, wall, wall], { room, hard: false }).lost, shock([wall, wall, wall], { room: "delve_fight_8" }).lost]).toEqual([0, 0]);
+    expect(shock([wall, wall, wall], { room }, [BITE]).lost, "its Bite meets them").toBe(0);
+  });
+
   it("is shown for what gets past her Guard, and each eel's for what the one before it left of that", () => {
     const blows = (row: Row, foes: readonly FoePut[] = [EEL]) => asShown(foeFight(foes, row, { hard: true, lit: true })).blows.map(([, kind, lost]) => [kind, lost]);
     expect(blows(["brace", "pick", "pick"])).toEqual([["stretch", 12]]);
@@ -60,6 +69,22 @@ describe("the Lake Eel's Shock", () => {
       before: (es) => changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, 2),
     });
     expect(risen).toEqual({ signs: [[0, 2, 20]], lost: 20 });
+  });
+
+  // Regression, 2026-12-24: the eel just in on turn two of Shell and Eel, as the room was then, read "Shock 9 (for each block ...)", its Ravenous on every block, and struck for 21.
+  it.each([[0, 9, "for one block, 6 for each more of your longest unbroken stretch; "], [1, 9, ""], [3, 21, ""]])("reads for one just in as it will land: with %i walls standing Shock %i", (walls, n, each) => {
+    const kase = game.content.cases["delve_fight_12" as never]!, [{ enemies: [eel] }] = kase.waves as [WaveDef];
+    const then: Game = { ...game, content: { ...game.content, cases: { ...game.content.cases, [kase.id]: { ...kase, waves: [{ enemies: [{ ...eel, hardOpensWith: undefined }], turn: 3, ...sooner(3), afterTurnEnd: true }] } } } };
+    const open = encounterState(then, { caseId: "delve_fight_12" as never, difficulty: "hard", soured: false, deck: Array.from({ length: 5 }, () => ({ card: kindId("wall"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 5000 }, 1);
+    const stand = (s: GameState): GameState => edit(s, (es, c) => {
+      Object.assign(es.run, { hp: 5000, maxHp: 5000 });
+      c.built.splice(0);
+      deckOf(open, "wall").slice(0, walls).forEach((uid, i) => raise(es, c, uid, i, { health: 999 }));
+    }, then);
+    const eelIn = (s: GameState) => (observe(then, s).screen as { enemies: readonly { name: string; justIn: boolean; intent: { text: string } }[] }).enemies.find((e) => e.name === "Lake Eel")!;
+    const seen = stand(work(open, "", then).state);
+    expect([eelIn(seen).justIn, eelIn(seen).intent.text]).toEqual([true, `Shock ${n} (${each}half of it from behind)`]);
+    if (walls > 0) expect(eelIn(stand(work(seen, "", then).state)), "and so it does as her next turn opens").toMatchObject({ justIn: false, intent: { text: eelIn(seen).intent.text } });
   });
 
   it("is each eel's own on the same stretch, and no eel's that Bites or has lost its move", () => {

@@ -300,8 +300,8 @@ export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[];
 
 // ---- a family -------------------------------------------------------------------------------------------------------
 
-/** A trophy a family builds: its words from data (core `Mechanic.relicText`; TT-0.3) and its worth to a run a fight, in health. */
-export type TrophyRule = { readonly text: (game: Game) => string; readonly worth: (game: Game) => number };
+/** A trophy a family builds: its words from data (core `Mechanic.relicText`; TT-0.3), with what it comes to in `run` where it says that, and its worth to a run a fight, in health. */
+export type TrophyRule = { readonly text: (game: Game, run?: RunState) => string; readonly worth: (game: Game) => number };
 
 export type Family = {
   readonly id: FamilyName;
@@ -342,8 +342,9 @@ export type Family = {
   /**
    * Why a card carrying its word cannot be played now, or null where it can (index.ts `canPlay`, as A Hundred Days is
    * refused on an empty cage): Force It Shut on an empty cage, or at a price that would end the run (synthesis 9.12).
+   * `more`: somebody is still to come into this fight.
    */
-  readonly refuse?: (ev: PoolCardEv, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number }) => string | null;
+  readonly refuse?: (ev: PoolCardEv, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number; readonly more: boolean }) => string | null;
   /**
    * What it has down on the fight's screen, each in a card's words (words.ts `cageView` `fight` and `turn`): its powers
    * for the rest of the fight, and this turn's effects. `say` words one of its words at a number as the card does, with

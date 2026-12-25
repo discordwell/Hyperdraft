@@ -28,6 +28,7 @@ import { TROPHIES } from "../content/relics.ts";
 import { THINGS } from "../content/things.ts";
 import { unitOf } from "../content/units.ts";
 import { EACH } from "../mechanics/cage/foes/captain.ts";
+import { BREATH_FROM } from "../mechanics/cage/foes/scp_939.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { DREAD_TROPHY } from "../mechanics/cage/ops/dread.ts";
@@ -294,7 +295,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "just-came-in",
       q: "Does the one that just came in hit me this turn?",
-      a: "Not if it came in during your turn or as you ended it: the sign over it is what it does next turn. One that comes in as a turn starts, as some do on Hard, makes its move that same turn.",
+      a: "Not if it came in during your turn or as you ended it: the sign over it is what it does next turn. One that comes in as a turn starts, as some do on Hard and late in Act 3, makes its move that same turn.",
       also: ["Does a new one attack right away?", "Do I need Block when another comes in?"],
     },
     {
@@ -664,7 +665,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "asleep-left",
       q: "What if I do nothing in the room where they're all asleep?",
-      a: "End your turn without playing a card, and the room is over. Nothing hits you, and you win nothing.",
+      a: "Press WALK ON, and the room is over. It costs nothing, and you win nothing. With things in your cage already the button says SHUT THE DOOR, and that costs nothing either while nobody is awake.",
       also: ["Can I just leave the sleeping ones?", "Do I lose anything if I walk past them?", "Can I skip a question mark room?"],
     },
     {
@@ -1210,6 +1211,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
   "e:beast_scp_939": [
+    {
+      id: "blind-breath",
+      q: "Why does SCP-939 bite me when I play nothing Loud?",
+      a: `From turn ${BREATH_FROM}, SCP-939 hears you breathe. It bites once in turn ${BREATH_FROM}, twice in turn ${BREATH_FROM + 1}, and once more in each turn after that.`,
+      also: ["Why did 939 bite me after a quiet turn?", "How long can I stay quiet before SCP-939 finds me?", "How many turns do I have in front of SCP-939?"],
+    },
     {
       id: "blind-hushed",
       q: "If something takes my noise away, does SCP-939 still bite?",

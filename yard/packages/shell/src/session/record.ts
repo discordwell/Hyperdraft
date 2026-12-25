@@ -83,6 +83,11 @@ export type RecordState = {
   readonly wait?: number;
   /** The number of the last settled action that stands, where the run was gone back into after its end; absent: they all do. */
   readonly back?: number;
+  /**
+   * The run is recorded for this browser alone, so that its player can keep it: no line of it is handed out from here on,
+   * though recording be switched on again.
+   */
+  readonly home?: true;
   /** Lines already handed out in chunks, and the next chunk's number. */
   readonly sent: number;
   readonly chunk: number;
@@ -136,9 +141,9 @@ export class RunRecord<G extends GameShape> {
     this.now = now;
   }
 
-  /** A record of a run that starts in `state`, from the profile the engine read. */
-  static start<G extends GameShape>(game: RecordGame<G>, init: RecordStart, state: StateOf<G>, profile: unknown, now: (() => number) | null): RunRecord<G> {
-    return new RunRecord<G>({ lines: [recordHeader(game, init, state, profile)], tentative: [], undo: [], look: [], lastAt: now?.() ?? null, sent: 0, chunk: 0 }, now);
+  /** A record of a run that starts in `state`, from the profile the engine read. `home`: for this browser alone. */
+  static start<G extends GameShape>(game: RecordGame<G>, init: RecordStart, state: StateOf<G>, profile: unknown, now: (() => number) | null, home = false): RunRecord<G> {
+    return new RunRecord<G>({ lines: [recordHeader(game, init, state, profile)], tentative: [], undo: [], look: [], lastAt: now?.() ?? null, sent: 0, chunk: 0, ...(home ? { home } : {}) }, now);
   }
 
   /** A record saved with `snapshot()`, or null when it cannot be read (the run is then played on unrecorded). */
@@ -155,6 +160,16 @@ export class RunRecord<G extends GameShape> {
 
   get header(): RecordHeader {
     return this.s.lines[0] as RecordHeader;
+  }
+
+  /** Whether it is for this browser alone. */
+  get home(): boolean {
+    return this.s.home === true;
+  }
+
+  /** From here on it is for this browser alone. */
+  stayHome(): void {
+    this.s = { ...this.s, home: true };
   }
 
   /** The settled actions, and all of them that stand where none was gone back over since. */
@@ -282,8 +297,9 @@ export class RunRecord<G extends GameShape> {
     this.s = { ...goneTo(this.s, undefined), lines: [...lines, footer], tentative: [], undo: [], look: [] };
   }
 
-  /** The settled lines not yet handed out, as the next chunks; none when there are none. */
+  /** The settled lines not yet handed out, as the next chunks; none when there are none, and none of a record that stays home. */
   takeChunks(): RecordChunk[] {
+    if (this.home) return [];
     const out: RecordLine[][] = [];
     let room = 0;
     for (const l of this.s.lines.slice(this.s.sent)) {
@@ -300,7 +316,7 @@ export class RunRecord<G extends GameShape> {
     return chunks;
   }
 
-  /** Every line so far, tentative actions included (the browser's history, a test). */
+  /** Every line so far, tentative actions included (a run its player keeps, a test). */
   allLines(): RecordLine[] {
     if (this.finished) return [...this.s.lines];
     return [...this.s.lines, ...this.s.tentative.map((x) => x.line)];

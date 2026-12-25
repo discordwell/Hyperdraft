@@ -106,6 +106,8 @@ export type SpotRow = {
   readonly boss?: FoeKey;
   /** Every ride makes its boss's blow another than a landing's is: the one over him is what he hits for if she rides, on every turn, and all that a landing costs her stands on LAND, his blow and the place's price. */
   readonly wholeOnLand?: true;
+  /** Of the two who are its boss one hits her a turn, and a landing says which: over them stands what comes as things stand, what a landing makes of it on that LAND, and over them only while she points at it. */
+  readonly oneBlow?: true;
   /** What her count is of the one from which its boss stays down when he falls, `2/3`, and null from there on: it stands by the words over him as he gets back up. */
   readonly fallsShort?: (n: number) => string | null;
   /** A hard fight's: the spot keeps its bonus by kind beside it. */
@@ -342,6 +344,19 @@ export const heHitsHer = (es: EncSim, uid: number, n: number): void => {
 /** The row's own thing on the stage moves, so far along, or `thing` does, whole; and the log says why. */
 export const moved = (es: EncSim, n: number, at: number, says: () => string, foe?: number, thing?: string): void => {
   if (es.enc.outcome === null) emitMech(es, LINE, LINE_EV.spotMoved, n, says, { own: { at, ...(thing === undefined ? {} : { thing }) } satisfies SpotMoved, ...(foe === undefined ? {} : { foe: foe as EnemyUid }) });
+};
+
+/**
+ * The trick can't be done here any more, and wasn't. Regression (2026-12-24, somebody new to it): three tricks landed as
+ * the Hung Tram's sign asks, after one of the two had fallen, paid nothing, and nothing had said that they wouldn't.
+ */
+export const lost = (at: Pick<SpotAt, "es" | "now">): void => {
+  if (at.now.state !== "open") return;
+  at.now.state = "gone";
+  saysLost(at);
+};
+export const saysLost = ({ es, now }: Pick<SpotAt, "es" | "now">): void => {
+  if (es.enc.outcome === null) emitMech(es, LINE, LINE_EV.spotLost, now.n, () => "That can't be done here any more.");
 };
 
 /** He does nothing this turn: the move he shows is lost; and it is his again, but for one the Provost's Whistle has taken. */

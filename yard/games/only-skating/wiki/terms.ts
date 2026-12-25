@@ -348,7 +348,8 @@ export function termsFor(g: Game): GameTerms {
       short: "A card that puts a symbol on the bar. A plain Ollie puts none.",
       rules: only("line.trick"),
     },
-    { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks' symbols go. It empties when you land.", rules: only("line.trick", "line.decay", "line.landing") },
+    // What a beginner opens first: what makes the multiplier, and no rule that a trick, Decay or a landing says on a page of its own.
+    { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks' symbols go. It empties when you land.", rules: only("line.mix", "line.spin", "line.decay"), page: [...only("line.mix").map((id) => rules.get(id)!), ...about("line.decay", "the bar loses")] },
     { id: "line", name: "Line", kind: "term", forms: ["line"], short: "What your cards add up to. Nothing hits until you land it.", rules: only("line.trick", "line.end", "line.end-of-fight"), glyph: "line" },
     { id: "land", name: "Land", kind: "term", forms: ["land", "lands", "landing", "landings", "landed"], short: "Landing ends your turn. The whole line hits the foe you pick.", rules: only("line.landing", "line.end", "line.spin", "line.words"), glyph: "land" },
     { id: "style", name: STYLE, kind: "keyword", forms: [STYLE, `${STYLE}s`], short: "It stays in play until the fight ends.", rules: only("line.style") },
@@ -420,7 +421,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Spot",
       kind: "term",
       forms: ["spot", "spots"],
-      short: "Where a fight is skated. The sign at the top left says what it does.",
+      short: "Where a fight is skated. The sign at the top left says what it does, and at its end which kinds of trick count for more.",
       rules: only("line.spot", "line.spot-spin", "line.spot-grind", "line.spot-hands", "line.spot-flip", "line.ultimate-bonus"),
     },
     mark("grabbed", "Grabbed"),

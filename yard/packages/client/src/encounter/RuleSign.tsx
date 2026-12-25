@@ -5,6 +5,7 @@
 
 import type { Sym as CardSym } from "@yard/core";
 import type { CaseView, RuleSign as Sign } from "@yard/mechanics";
+import { wholeRule } from "@yard/mechanics";
 import { StruckSymbol } from "../shared/ui/Glyph.tsx";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { Drawing, Strike, Sym } from "../shared/ui/Sym.tsx";
@@ -29,9 +30,9 @@ export function signWords(m: EncounterModel): TipWords | null {
   if (says === undefined || (says.sign.off === true && says.short === "")) return null;
   const pot = potNow(m), page = pageOfCase(m.enc.case.id);
   // Where the number counts what is left, it is said first what it counts, and the rule after it.
-  if (says.count !== undefined) return { page, title: says.count, line: says.news === true ? `${says.short}. ${says.line}` : says.line };
+  if (says.count !== undefined) return { page, title: says.count, line: says.news === true ? `${says.short}. ${wholeRule(says)}` : wholeRule(says) };
   const title = pot !== null ? `He has ${pot.number}, you hold ${pot.yours}` : says.short === "" ? "The odd rule here" : says.short;
-  return { page, title, line: says.line };
+  return { page, title, line: wholeRule(says) };
 }
 
 /** What you hold against the dealer's number if the turn ends with this pitch, and what comes of it. */
@@ -131,11 +132,17 @@ export function SignHead(props: { readonly m: EncounterModel; /** The slip's let
 }
 
 /** How many letters of the slip's own that sign takes the place of. */
-export function headLetters(view: CaseView | undefined): number {
+function headLetters(view: CaseView | undefined): number {
   const sign = view?.says?.sign;
   if (sign === undefined) return 0;
   const pot = (view!.now as Now | null | undefined)?.pot;
   const written = pot !== undefined ? 9 : sign.off === true ? 0 : String(sign.n ?? "").length + (sign.word?.length ?? 0) + (sign.who === undefined ? 0 : 3) + (sign.then === undefined ? 0 : 3) + (sign.done === true ? 2 : 0);
   const dead = (view!.now as Now | null | undefined)?.dead?.length ?? 0;
   return Math.ceil(((1.3 + 0.42 * written + 1.1 * dead) * HEAD + 1.3) / SLIP.wide);
+}
+
+/** The rule's line as its slip is reckoned with it (shared/layout/encounter.ts `slipTall`): the sign at its head is one long word. */
+export function ruleWords(view: CaseView | undefined, line: string): string {
+  const n = headLetters(view);
+  return n === 0 ? line : `${"#".repeat(n)} ${line}`;
 }

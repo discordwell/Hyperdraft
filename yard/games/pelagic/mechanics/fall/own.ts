@@ -17,7 +17,7 @@ import { bodyOf, partsOf } from "./parts.ts";
 import { blindNext, lostTo } from "./mana.ts";
 import { ENDED, makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
-import { cheaper, eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut } from "./verbs/join.ts";
+import { cheaper, eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut, willSwimOut } from "./verbs/join.ts";
 import { dearestNow, lies, moveCard } from "./verbs/card.ts";
 import { BLIND, blindTo } from "./verbs/ground.ts";
 import { numberWord } from "./words.ts";
@@ -431,6 +431,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       if (s.flags[WOKE] !== undefined) return;
       (e as { maxHp: number }).maxHp += own.fat;
       healEnemy(es, e.uid, own.fat);
+      foeGrows(es, s, e.uid, own.harder);
       s.flags[FED] = (s.flags[FED] ?? 0) + own.fat;
       tell(es, s, FALL_EV.fattens, own.fat, { who: { e: e.uid }, cause: ruleCause("own") });
     },
@@ -587,7 +588,13 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     idle: ({ es, s }) => (s.flags[TURNED] ?? Infinity) <= es.enc.turn,
     count: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? { n: Math.max(0, e.hp - onHealth(es, e, own.at)), of: e.maxHp - onHealth(es, e, own.at), what: "health to go" } : null),
     later: (own, at) => `At ${at(own.at)} health her light goes out, and all who struck her swim out. That turn she strikes ${numberWord(own.answers)} times more, then frenzies.`,
-    now: ({ es, s, own }) => (s.flags[TURNED] === undefined ? null : s.flags[TURNED] > es.enc.turn && es.enc.turn > 1 ? `Her light is out: she strikes ${numberWord(own.answers)} times more this turn.` : "Her light is out."),
+    // Regression (a stranger, 2026-12-24): Whisk was in there from the start and stayed as the others swam out, and nothing said why.
+    now: ({ es, s, own }) => {
+      const stays = (s.mouth ?? []).length > willSwimOut(s).length ? "She has Whisk in there until you beat her." : null;
+      if (s.flags[TURNED] === undefined) return stays;
+      const dark = s.flags[TURNED] > es.enc.turn && es.enc.turn > 1 ? `Her light is out: she strikes ${numberWord(own.answers)} times more this turn.` : "Her light is out.";
+      return stays === null ? dark : `${dark} ${stays}`;
+    },
     // How much of her light is left, of 5.
     figure: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? Math.ceil((5 * Math.max(0, e.hp - onHealth(es, e, own.at))) / (e.maxHp - onHealth(es, e, own.at))) : 0),
     opens: ({ es, s, e, own }) => heldAtFirst(es, s, own.holds, { e: e.uid }),
@@ -670,8 +677,9 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       starts: (at) => WORDS.smallest.starts!(at), begins: ({ s, e }) => void (foeMark(s, e.uid).roused = s.flags[PACK_NOW] ?? 0), rose: (at, kin, power) => WORDS.smallest.rose!(at, kin, power),
     },
     later: (own) => `When he falls he eats his pack and rises, safe until your next turn. Then each turn he strikes three times, eats ${numberWord(own.risen)} and one for each he ate, and takes ${own.jets} at most.`,
-    // Any guard stops a heavy strike of his, and only a thick one a light one, so which comes next is told a turn ahead.
-    now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn. ${!rising(at.es, at.s) && mayTake(at) === 0 ? "He is out of reach until your next turn." : jetsSaid(at.own.jets)} Next turn his strikes are ${strikeNext(at, (f) => f === "heavy") > 0 ? "heavy" : "light"}.` : null),
+    // Told a turn ahead, for any guard stops a heavy strike and only a thick one a light one. Not as "heavy" and "light": a
+    // stranger (2026-12-24) read "light" and was hit for 19, 38 and 37.
+    now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn. ${!rising(at.es, at.s) && mayTake(at) === 0 ? "He is out of reach until your next turn." : jetsSaid(at.own.jets)} ${strikeNext(at, (f) => f === "heavy") > 0 ? "Next turn any guard stops a strike of his." : "Next turn his strikes have Through."}` : null),
     // Of his second body: it jets off as the Long Arms do, so that nobody ends it in one turn.
     count: ({ es, s, own }) => (s.risen && !rising(es, s) ? taken(s, own.jets) : null),
     figure: ({ s, own }) => (s.risen ? own.risen + (s.flags[PACK] ?? 0) : 0),

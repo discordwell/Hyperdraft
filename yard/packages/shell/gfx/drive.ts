@@ -1,6 +1,6 @@
 // A legal action made on a shell page by the game's own gesture for it (page.ts `ShellHooks.gesture`, the game's
 // gesture table): a click on its control, a drag of a card onto its target, a key, or several of them in turn. Never by
-// the hooks' `act`. The play spec of the graphics loop (input/play.spec.ts) and the whole-game test (loops/whole.ts)
+// the hooks' `act`. The phone's run (input/phone-play.touch.spec.ts) and the whole-game test (loops/whole.ts)
 // make every action this way.
 // On a phone (input/phone-play.touch.spec.ts; the YARD kit, DESIGN 1.1) the same gestures are made by a finger alone
 // (input/finger.ts): a click is a tap, a drag is a finger drawn from the card to its target, and a key cannot be made:
@@ -31,6 +31,11 @@ type Win = { __yard: ShellHooks };
  */
 export async function still(page: Page, timeout = 30_000): Promise<void> {
   await page.waitForFunction(() => ((y) => y.idle() && y.pressable?.() !== false)((window as unknown as Win).__yard), null, { timeout });
+}
+
+/** Waits until a press at `p` is not the second of two quick ones, made where the last took a step (page.ts `pressable`): a machine may be there at once. */
+export async function free(page: Page, p: { readonly x: number; readonly y: number }): Promise<void> {
+  await page.waitForFunction((p) => (window as unknown as Win).__yard?.pressable?.(p) !== false, { x: p.x, y: p.y }, { timeout: 3000 }).catch(() => undefined);
 }
 
 /** A control of the title the script draws, never of the one that stands before it (src/app/early.ts). */
@@ -240,6 +245,7 @@ async function press(page: Page, s: string, by: By, what: string, nth = 0, befor
   if (by.kind === "touch") await lain(page, s, nth);
   const p = await seenPoint(page, s, nth);
   if (p === null) throw new Error(`${what} ${s} is drawn where no point of it can be pressed`);
+  await free(page, p);
   await before?.({ x: p.x, y: p.y });
   const reads = by.kind === "touch" && (await control.getAttribute(ACTS)) === "false";
   if (by.kind === "touch") {

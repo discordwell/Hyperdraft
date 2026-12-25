@@ -397,7 +397,7 @@ export type FallFoe = {
  * - `ring`: each turn after the first closes one of her places, down to `least`.
  * - `told`: its turns say it themselves (a dive, a tail), and the fall does nothing more.
  * - `sleeps`: it does nothing until one hit takes `from` of its health or more, or until turn `until`; then come its `turns`
- *   waking turns, round and round. Each round it ends asleep it has `fat` more health.
+ *   waking turns, round and round. Each round it ends asleep it has `fat` more health and has grown `harder`.
  * - `cap`: each hit on it takes `most` of its health at the most.
  * - `cuts`: each of hers that took health off it, once its strikes of the moment are done, is hit for as many as struck this
  *   turn, itself too: a hit as a Rake is, and no strike.
@@ -480,7 +480,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "hooks" }
   | { readonly word: "slimes" }
   | { readonly word: "keeps"; readonly each: number; readonly most: number }
-  | { readonly word: "sleeps"; readonly from: number; readonly until: number; readonly turns: number; readonly fat: number }
+  | { readonly word: "sleeps"; readonly from: number; readonly until: number; readonly turns: number; readonly fat: number; readonly harder: number }
   | { readonly word: "cap"; readonly most: number }
   | { readonly word: "cuts" }
   | { readonly word: "jets"; readonly most: number }
@@ -516,7 +516,7 @@ export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake", "rest",
 /** The words on a foe's strike. `light` and `heavy` say its weight; a heavy one stops at a guard unless it says `through`. `sword`: it is made with his sword (`OwnRule`). */
 export type HitFlag = "light" | "heavy" | "through" | "beckon" | "gape" | "sting" | "sword" | "squeeze" | "lamp" | "eaten";
 export const HIT_FLAGS: readonly HitFlag[] = ["light", "heavy", "through", "beckon", "gape", "sting", "sword", "squeeze", "lamp", "eaten"];
-export type FightDeed = "together" | "untouched" | "crowd";
+export type FightDeed = "together" | "untouched";
 /** `mech.fall` on a case: the food it opens on, whether the kit stands with her, its deeds, and the kin that come, by turn. `every`: one more as each turn starts, from that turn on. */
 export type FallCase = { readonly fall?: number; readonly kit?: true; readonly deeds?: readonly FightDeed[]; readonly arrivals?: Readonly<Record<string, readonly string[]>>; readonly every?: { readonly from: number; readonly kin: string } };
 
@@ -551,7 +551,6 @@ export type FallRun = {
   readonly pending?: Pending;
   /** What cards have grown in fights won, by their numbers in the deck: `grown` for the rest of the run, `next` for the next fight they join. */
   readonly grown?: Readonly<Record<string, number>>;
-  readonly next?: Readonly<Record<string, number>>;
   /** The halves of a pair she held as this act began (mechanics/fall/pairs.ts); absent for none. */
   readonly halves?: { readonly act: number; readonly held: readonly string[] };
   /** The hunter of the hunt won last went away alive, by its own rule; absent for one that sank. */
@@ -682,7 +681,7 @@ export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: C
  * strikes at her that miss, the next trick again or for nothing, her next follower to sink back, all her followers Rise.
  * A card in her hand: another cost, `n` mana in all; one whose follower stands as a fight is won: growth for the rest of the run, or for the next fight it joins. A foe: its Sting off its strikes.
  */
-export type Gives = "strikes" | "guards" | "allrise" | "lays" | "misses" | "again" | "free" | "saves" | "costs" | "weaker" | "run" | "next" | "coils" | "toughness" | "dry";
+export type Gives = "strikes" | "guards" | "allrise" | "lays" | "misses" | "again" | "free" | "saves" | "costs" | "weaker" | "run" | "coils" | "toughness" | "dry";
 
 // ---- what a play would do (rules 12, "What the screen must show") ----------------------------------------------------------
 

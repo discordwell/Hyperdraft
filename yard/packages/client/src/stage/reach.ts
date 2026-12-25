@@ -6,8 +6,13 @@
 
 export type Chest = { readonly x: number; readonly y: number; readonly w: number; /** How tall he is. */ readonly h: number; readonly side: 1 | -1 };
 
+/** The wall behind somebody at some height: from his back on, `room` px of it, the way `away` from him. */
+export type Wall = { readonly from: number; readonly room: number; readonly away: 1 | -1 };
+
 /** Where a foe is on his way: px from where his place is, whether he is still on his way in, and how much of his light is left once he is beaten (1 to 0). `runs`: he runs out of the fight. */
 export type Foot = { readonly off: number; readonly comes: boolean; readonly light: number; readonly runs?: true };
+
+export type Walks = { readonly ms: number; readonly lands: readonly number[] };
 
 export type StageReach = {
   readonly step: (uid: number) => number;
@@ -16,41 +21,59 @@ export type StageReach = {
   readonly hand: () => { readonly x: number; readonly y: number } | null;
   /** The chest of Augie or of a foe where he stands now, how wide he is, and the way he looks, in the screen's px; null for one who is not there. */
   readonly chest: (who: "augie" | number) => Chest | null;
+  /** The wall behind somebody between two heights, in the screen's px (director.ts `wall`), or null while he is not drawn. */
+  readonly wall: (who: "augie" | number, top: number, foot: number) => Wall | null;
+  /** The small of Augie's back as he is drawn now, in the screen's px: where the hand is that does not strike. */
+  readonly hip: () => { readonly x: number; readonly y: number } | null;
   /** Augie's face in the pose he rests in, in the screen's px, or null while he is not drawn: not where a blow of his takes him, so what keeps off it does not hop with him. */
   readonly face: () => { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   /** Where the blow that has just fallen on somebody landed, in the screen's px, or null while none is drawn. */
   readonly struck: (who: "augie" | number) => { readonly x: number; readonly y: number } | null;
+  /** Augie on his way over the floor: how much longer it takes him, and when each of his feet comes down, in ms from now; null while he stands. */
+  readonly walks: () => Walks | null;
+  /** What is still to be heard of his steps on his way out of the room, each told once: in how many ms, and how much less than a step of his, in dB. */
+  readonly leaves: () => readonly { readonly ms: number; readonly less: number }[];
   /** A foe who stands in the room unseen comes in from its edge now (a boss, as his light comes). */
   readonly enters: (uid: number) => void;
   /** Where a foe is on his way now, or null for one who is not on the stage: his bar and his chips go with him (encounter/Along.tsx). */
   readonly foot: (uid: number) => Foot | null;
 };
 
-/** Whether the stage of a store has drawn its people: whoever lies over it on the way in waits for it. */
-type Stands = { readonly get: () => boolean; readonly set: (drawn: boolean) => void; readonly heard: (fn: () => void) => () => void };
+/** A thing told of a store, and whoever listens for it. */
+type Told<T> = { readonly get: () => T; readonly set: (next: T) => void; readonly heard: (fn: () => void) => () => void };
 
-const stands = new WeakMap<object, Stands>();
-
-export function stageStands(store: object): Stands {
-  let s = stands.get(store);
-  if (s !== undefined) return s;
-  let drawn = false;
-  const listeners = new Set<() => void>();
-  s = {
-    get: () => drawn,
-    set: (next) => {
-      if (next === drawn) return;
-      drawn = next;
-      for (const fn of listeners) fn();
-    },
-    heard: (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
+function toldOf<T>(first: T): (store: object) => Told<T> {
+  const all = new WeakMap<object, Told<T>>();
+  return (store) => {
+    const had = all.get(store);
+    if (had !== undefined) return had;
+    let now = first;
+    const listeners = new Set<() => void>();
+    const told: Told<T> = {
+      get: () => now,
+      set: (next) => {
+        if (next === now) return;
+        now = next;
+        for (const fn of listeners) fn();
+      },
+      heard: (fn) => {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+    };
+    all.set(store, told);
+    return told;
   };
-  stands.set(store, s);
-  return s;
 }
+
+/** Whether the stage of a store has drawn its people: whoever lies over it on the way in waits for it. */
+export const stageStands = toldOf(false);
+
+/**
+ * His way into a case he walks into (run/GoThere.tsx): `outside` its picture, with nothing of his on the table yet, until the
+ * stage has drawn the place; then he `comes`, and the table is laid under his walk (encounter/fx/fx.ts). Null: he is there.
+ */
+export const wayIn = toldOf<"outside" | "comes" | null>(null);
 
 type Reach = { readonly get: () => StageReach | null; readonly set: (fns: StageReach | null) => void };
 

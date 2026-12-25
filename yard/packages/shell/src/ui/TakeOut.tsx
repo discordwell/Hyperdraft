@@ -16,7 +16,7 @@ import { WAY_BACK } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
 import { ActionButton, UiButton } from "./Button.tsx";
 import type { ListSizes } from "./CardList.tsx";
-import { CardList, listArrows, listLay, usePutBack } from "./CardList.tsx";
+import { CardList, listArrows, listLay, spanned, usePutBack } from "./CardList.tsx";
 import type { ListedCard } from "./CardsBeside.tsx";
 import { CardsBeside, LISTS } from "./CardsBeside.tsx";
 import { Card, saidText } from "./card/Card.tsx";
@@ -40,6 +40,8 @@ export type TakeOutCard = {
   readonly why?: string | null;
   /** What its copies share, which stand once with their count, in the place of the first. Absent, in the shell's list: all that is seen of them; in a game's own, each stands by itself. */
   readonly copy?: string;
+  /** How many places of its row it takes in a game's own list on a desk, for a game with cards wider than others; one where it is not given. */
+  readonly spans?: number;
   /** The card it would be, where the deck is opened to change one and not to take it out: the two stand side by side. The shell's list alone. */
   readonly becomes?: CardFace;
   /** What is said of this one once it is picked, where the cards of a deck are given for different things: what comes of it, the button, and what it costs or pays. Else the page's own words say it. */
@@ -237,7 +239,7 @@ function GamesDeck(props: TakeOutProps & { readonly list: TakeOutList }) {
   const listed = pilesOf(props.cards);
   const row = (pile: readonly TakeOutCard[]) => {
     const c = pile[0]!, n = pile.length, selected = pile.some((x) => x.uid === picked);
-    const drawn = lay === null ? props.list.tab(c, { n, selected }) : draw(c, { ...lay.card, n, zone: props.zone, large: false, selected });
+    const drawn = lay === null ? props.list.tab(c, { n, selected }) : draw(c, { h: lay.card.h, w: spanned(lay, sizes, c.spans), n, zone: props.zone, large: false, selected });
     // One that stays in is pressed to be read, and says why beside the list.
     return (
       <UiButton key={c.uid} control={c.key === null ? `${TAKE_OUT.reads}${c.uid}` : TAKE_OUT.pick(c.uid)} label={`${c.key === null ? "Read" : "Pick"} ${titleOf(c.face)}. ${[saidText(c.face.text, store.game.glyphs), c.key === null ? (c.why ?? "It stays in your deck.") : ""].join(" ").trim()}`} selected={selected} onClick={(e) => (selected ? holds && !(e.detail > 1) && putBack() : setPicked(c.uid))} attrs={{ [TAP_WHOLE]: "", ...(phone ? { "data-list-card": "" } : {}), ...(c.key === null ? { "data-stays-in": "" } : {}) }} style={{ ...BARE, ...(phone ? { display: "block", width: "100%", textAlign: "left" } : { display: "flex" }), ...(c.key === null ? { opacity: 0.6 } : {}) }}>
@@ -264,7 +266,7 @@ function GamesDeck(props: TakeOutProps & { readonly list: TakeOutList }) {
         )}
         {lay !== null ? (
           <div data-take-out-deck="" style={{ display: "flex", minHeight: 0 }}>
-            <CardList items={listed} keyOf={(p) => String(p[0]!.uid)} draw={row} lay={lay} sizes={sizes} tall={page.h} name="take-out-deck" point={(p) => point(p?.[0]!.uid ?? null)} rests attrs={{ "data-region": "take-out-deck" }} />
+            <CardList items={listed} keyOf={(p) => String(p[0]!.uid)} draw={row} lay={lay} sizes={sizes} spans={(p) => p[0]!.spans ?? 1} tall={page.h} name="take-out-deck" point={(p) => point(p?.[0]!.uid ?? null)} rests attrs={{ "data-region": "take-out-deck" }} />
           </div>
         ) : (
           <div data-take-out-deck="" className="col" style={{ flex: "0 1 auto", minHeight: 0, alignSelf: "stretch" }}>

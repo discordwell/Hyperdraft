@@ -19,6 +19,7 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { isPhone } from "../../shared/layout/screens.ts";
 import { PHONE } from "../../shared/layout/phone.ts";
+import { useTextFactor } from "../../shared/theme/text.ts";
 import { useTapPad } from "../../shared/ui/TapPad.tsx";
 import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
@@ -30,7 +31,7 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import { undoPlace } from "../../shared/ui/Undo.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
-import { LeadCard, OpenDays, SOURED, daysOf, useCardWords } from "../LeadCard.tsx";
+import { LeadCard, OpenDays, SOURED, daysOf, jobSays, useCardWords } from "../LeadCard.tsx";
 import { dayWayOn, mustToday } from "./way-on.ts";
 import { DayPlace } from "./WayPress.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
@@ -75,18 +76,19 @@ export function TipMark(props: { readonly size: number }) {
 const CaseHint = (props: { readonly sym: LeadView["hints"][number]; readonly tone?: "paper" }) => <Fact sym={props.sym} size={14} tone={props.tone ?? "ink"} focusable={false} tip={{ title: `Hint: ${props.sym}`, line: "The symbol its case asks for most." }} />;
 
 /** The kind of lead under its pin's marks, and what that changes under the pointer. */
-function PinJob(props: { readonly job: JobView }) {
-  const { name, says } = props.job;
-  const tip = useTip({ page: "t:lead", title: name, line: says }, { focusable: false });
+function PinJob(props: { readonly lead: LeadView; readonly job: JobView }) {
+  const { game } = useStore();
+  const { name, id } = props.job;
+  const tip = useTip({ page: "t:lead", title: name, line: jobSays(game, props.lead, props.job) }, { focusable: false });
   return (
-    <span {...(says === "" ? {} : tip)} className="pin-job" data-pin-job={props.job.id}>
+    <span {...tip} className="pin-job" data-pin-job={id}>
       {name}
     </span>
   );
 }
 
 /** The pin's small tag: the hint, its last day, the hot tip, the pay, what going cold does (§3.3), as symbols, each with its words under the pointer. */
-function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly act: number }) {
+function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly act: number; readonly who: string | null }) {
   const l = props.lead;
   const pay = l.pays[0];
   // A walk-in is a case like any other and says nothing, here as on its card.
@@ -105,7 +107,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
         {l.goesCold.cold === "sours" && <Fact sym="sour" tone="spot" size={14} focusable={false} tip={{ title: "Goes sour", line: daysOf(l, props.day).after }} />}
         {l.goesCold.cold === "consequence" && <Fact sym="consequence" size={14} focusable={false} tip={{ title: "If it goes cold", line: l.goesCold.says }} />}
       </span>
-      {job !== null && <PinJob job={job} />}
+      {job !== null ? <PinJob lead={l} job={job} /> : props.who !== null && <span className="pin-job" data-pin-who="true">{props.who}</span>}
     </span>
   );
 }
@@ -115,7 +117,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
  * its card's speech on hover; a click turns up its card. One lead has one face on the pin, the card and a close's pin
  * (the words build's lookers, 2026-12-09: the Fire Bell's pin was Lottie and its card the landlady).
  */
-function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; /** Why it cannot be followed today, or null. */ readonly shut: string | null; /** It is the day's one way on. */ readonly way: boolean; /** Which of the pins from the west it is, from 0. */ readonly nth: number; readonly arrived: boolean; readonly lift: number | null; readonly onOpen: () => void }) {
+function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; /** Why it cannot be followed today, or null. */ readonly shut: string | null; /** It is the day's one way on. */ readonly way: boolean; /** Whom it leads to, where his face stood over the act's days till this lead came. */ readonly who: string | null; /** Which of the pins from the west it is, from 0. */ readonly nth: number; readonly arrived: boolean; readonly lift: number | null; readonly onOpen: () => void }) {
   const p = props.pin;
   const l = p.lead;
   const words = useCardWords(l.lead);
@@ -157,7 +159,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
           <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: SOURED }} />
         </span>
       )}
-      <PinTag lead={l} day={props.day} act={props.act} />
+      <PinTag lead={l} day={props.day} act={props.act} who={props.who} />
     </button>
   );
 }
@@ -214,7 +216,9 @@ export function DayStrip(props: { readonly day: number; /** The days off he can 
  * The two the act is about, over their days on the strip from its first morning: who comes on day 4 and who waits on day
  * 12 (core observe.ts `AheadView.people`), a face and its name each; the case's name is in the tip, since "The Eleventh Day of
  * the Dance" over a row of days was read as one of them. A run is dealt them, so two runs of an act differ here
- * first. Each goes once it stands on the map itself: the midpoint's lead as a pin, the boss on his day (DayPlace).
+ * first. Each goes once it stands on the map itself: the midpoint's lead as a pin, with his name on its tag, the boss on
+ * his day (DayPlace). Regression (a stranger, 2026-12-24): the pin has the face of whoever brought the lead, so Major
+ * Farrell's plate was gone one morning and nothing said where to.
  */
 function AheadFaces(props: { readonly ahead: AheadView | undefined; readonly act: number; readonly stripW: number; /** How far the strip's end is from the screen's. */ readonly from: number; readonly phone: boolean }) {
   if (props.ahead === undefined) return null;
@@ -320,14 +324,17 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
     if (over === undefined) store.readLead(reading);
   }, [reading, store, over === undefined]);
   // The pins' tags and the faces of the days ahead are as wide as their words: measured as they are drawn, before anybody
-  // sees them, and the pins part by that. Regression (a player's log, 2026-12-22): a face with its case's name lay on
-  // the pay of a pin at the map's foot.
+  // sees them, and the pins part by that; so is how far down what he keeps reaches under his leaf. Regressions: a face with
+  // its case's name lay on the pay of a pin at the map's foot (a player's log, 2026-12-22); three relics take two rows in a
+  // window 1024 wide, and the second lay over a pin, which a press could not reach (2026-12-24, gfx/input/pages.spec.ts).
   const map = useRef<HTMLDivElement>(null);
-  const [drawn, setDrawn] = useState<{ readonly tags: readonly Tag[]; readonly faces: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[] }>({ tags: [], faces: [] });
+  const [drawn, setDrawn] = useState<{ readonly tags: readonly Tag[]; readonly faces: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[]; readonly kept: number }>({ tags: [], faces: [], kept: 0 });
   useLayoutEffect(() => {
     if (map.current === null) return;
     const all = (sel: string) => [...map.current!.querySelectorAll<HTMLElement>(sel)];
-    const now = { tags: all("[data-pin-tag]").map((e) => ({ w: e.offsetWidth, h: e.offsetHeight, loose: e.closest("[data-loose]") !== null })), faces: all("[data-ahead]").map((e) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
+    const under = map.current.querySelector<HTMLElement>(".his-under");
+    const kept = Math.max(0, ...[...(under?.children ?? [])].map((e) => under!.offsetTop + (e as HTMLElement).offsetTop + (e as HTMLElement).offsetHeight));
+    const now = { kept, tags: all("[data-pin-tag]").map((e) => ({ w: e.offsetWidth, h: e.offsetHeight, loose: e.closest("[data-loose]") !== null })), faces: all("[data-ahead]").map((e) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
     if (JSON.stringify(now) !== JSON.stringify(drawn)) setDrawn(now);
   });
   const his = useHis();
@@ -339,6 +346,7 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
   const pic = mapRect(props.frame);
   const town = harrow();
   const pins = pinsOf(board, content, town);
+  const came = board.ahead?.people.midpoint;
   const city = noirCity.acts[act];
   const office = town.buildings.office;
   // A day with one way on has nothing to choose, and the map says so: the way on stands at its own place, lit, and what
@@ -376,7 +384,7 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
   // phone the picture runs under them.
   // His leaf, what he keeps under it, his block and THE OFFICE beside it, and his tabs.
   const { w: screenW, h: screenH } = props.frame.size;
-  const things = over !== undefined ? [] : [{ x: 0, y: 0, w: his.column, h: his.leaf.h + 76 * his.k }, { x: 0, y: his.block.y - 8, w: his.column + 130, h: screenH - his.block.y + 8 }, { x: screenW - his.tabs, y: 0, w: his.tabs, h: his.head + 8 }];
+  const things = over !== undefined ? [] : [{ x: 0, y: 0, w: his.column, h: Math.max(his.leaf.h + 76 * his.k, drawn.kept + 8) }, { x: 0, y: his.block.y - 8, w: his.column + 130, h: screenH - his.block.y + 8 }, { x: screenW - his.tabs, y: 0, w: his.tabs, h: his.head + 8 }];
   const stripW = Math.min(360, screenW * 0.3);
   // The days off left stand beside it on any day with something to choose.
   const offs = way === null && board.noDaysOff !== true;
@@ -457,6 +465,7 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
         <PinButton
           key={`${p.lead.lead}:${p.route ?? 0}`}
           pin={p}
+          who={came !== undefined && came !== null && came.day <= board.ahead!.day && came.case === p.caseId ? (came.who?.name ?? null) : null}
           at={at[i]!}
           nth={at.filter((o) => o.x < at[i]!.x).length}
           day={obs.run.day}
@@ -565,7 +574,9 @@ export function leadPopAt(frame: Frame, by: { readonly x: number; readonly y: nu
 /** A lead's card turned up beside its pin (§3.3) or what brought it, kept on screen. */
 export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observation; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly frame: Frame; readonly must: boolean; /** Whether it can be followed from here. */ readonly follow?: boolean; readonly onClose: () => void }) {
   const store = useStore();
-  const at = leadPopAt(props.frame, props);
+  // The card grows with his words, as far as the page has room.
+  const more = useTextFactor();
+  const at = leadPopAt(props.frame, { ...props, w: props.w * more, h: Math.min(props.h * more, Math.max(props.h, props.frame.size.h - POP_TOP - 8)) });
   // Esc puts the card back, and the map stays. Regression (2026-12-24, somebody who opened the map over every page): it shut the map.
   useEscape(true, props.onClose, props.follow === false ? "map" : null);
   return (

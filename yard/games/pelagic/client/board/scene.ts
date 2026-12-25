@@ -43,7 +43,7 @@ import type { Does, Refusal } from "./hold.ts";
 import type { Looms } from "./looms.ts";
 import { comesIn, gloomAt, isOver, looms } from "./looms.ts";
 import type { Fore, Measure, Pt, Way } from "./measure.ts";
-import { COUNTED, FORE, TAU, along, clamp, inZone, lerp, lowest, reachX, smooth, straight, swimway } from "./measure.ts";
+import { COUNTED, FORE, TAU, along, clamp, inZone, lerp, lowest, reachX, rowFoot, smooth, straight, swimway } from "./measure.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Score } from "./rehearse.ts";
 import { GORE } from "./skin-gloves.ts";
@@ -193,7 +193,7 @@ export type RunNow = Moving & {
 };
 export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise"; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
 /** Food. `of`: whose mouth it is meant for; `hop`: when it sets out for it; `by`: who has it now and swallows it. */
-export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null; /** On its way down to the heap, or up from there to whoever gulps it: from where and since when. */ falls: (Pt & { readonly at: number; readonly secs: number }) | null; /** Her Kettle burns it as her turn ends: it simmers, `heat` of the way. */ hot: boolean; heat: number; /** The held card would take it for its cost, so far lit; and where the card is that has taken it (Paid in Fish). */ lit: number; paid: Pt | null };
+export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null; /** On its way down to the heap, or up from there to whoever gulps it: from where and since when. */ falls: (Pt & { readonly at: number; readonly secs: number }) | null; /** Her stove burns it as her turn ends: it simmers, `heat` of the way. */ hot: boolean; heat: number; /** The held card would take it for its cost, so far lit; and where the card is that has taken it (Paid in Fish). */ lit: number; paid: Pt | null };
 /** Her current as it breaks on the kin that holds the fish that throws it, and the still water behind that kin. */
 export type StopNow = Moving & { open: number; fish: number; way: Way | null; rest: Way | null };
 /** A mote of what happens. */
@@ -679,7 +679,7 @@ export class Scene {
     this.simmer();
   }
 
-  /** Her Kettle burns the food that fell this turn, and it is seen which that is: the newest, where it was not seen to fall. */
+  /** Her stove burns the food that fell this turn, and it is seen which that is: the newest, where it was not seen to fall. */
   private simmer(): void {
     const loose = this.loose();
     const more = this.board.food.simmers - loose.filter((p) => p.hot).length;
@@ -931,7 +931,7 @@ export class Scene {
   over(): Over {
     const px = Math.max(34, 22 / this.m.k);
     // On a phone that writes a rule along the top of the water, none goes up behind that.
-    return { px, wide: this.m.W, top: folds(this.board, this.m) ? 58 + px * 0.5 + 24 / this.m.k : 0, written: writtenNow(this) };
+    return { px, wide: this.m.W, top: folds(this.board, this.m) ? rowFoot(this.m) / this.m.k + px * 0.5 : 0, written: writtenNow(this) };
   }
   /** A number comes up, and those there make room for it. */
   tells(now: Drop): void {
@@ -2725,12 +2725,12 @@ export class Scene {
     // The line of defenders keeps its order while a fish is moved about; it untangles when the fish rests or is let go.
     const holdOf = new Map<number, number>();
     const heldBy = new Map<number, number>();
-    if (!past.attack) for (const k of b.kin) if (k.holds !== null && !past.met.has(k.uid)) {
-      holdOf.set(k.uid, k.holds.fish);
-      heldBy.set(k.holds.fish, k.uid);
-    }
+    // With a card held over one of them they stand by the fight without it, as in restOf (stand.ts); who is held it tells already.
+    const stood = b.stood ?? b;
+    if (!past.attack) for (const k of stood.kin) if (k.holds !== null && !past.met.has(k.uid)) holdOf.set(k.uid, k.holds.fish);
+    if (!past.attack) for (const k of b.kin) if (k.holds !== null && !past.met.has(k.uid)) heldBy.set(k.holds.fish, k.uid);
     const pack = b.fish.filter((f) => sameKind(f.order, "s"));
-    const packed = (this.packed = attackers(pack, this.spots, m, hand?.id ?? null, roomIn(b, m)));
+    const packed = (this.packed = attackers(pack, this.spots, m, hand?.id ?? null, roomIn(stood, m)));
     const yOf = (fish: number): number => (hand?.id === fish ? hand.y : (packed.get(fish)?.y ?? this.actor(FIG.follower(fish))?.y ?? 0));
     const line = this.lineup.filter((k) => holdOf.has(k));
     for (const k of holdOf.keys()) if (!line.includes(k)) {
@@ -3262,7 +3262,7 @@ export class Scene {
 
   /** `n` food is burned, that which lies deepest first: where each lay. Of what is still on its way down with a body, where it would lie. */
   burns(n: number): readonly Pt[] {
-    // Her cards burn what lay there before what fell this turn; as her turn ends her Kettle burns just that.
+    // Her cards burn what lay there before what fell this turn; as her turn ends her stove burns just that.
     const last = this.board.food.simmers === 0 ? -1 : 1;
     const all = this.loose().sort((a, z) => last * (Number(a.hot) - Number(z.hot)) || z.y - a.y).slice(0, n);
     for (const p of all) p.gone = true;

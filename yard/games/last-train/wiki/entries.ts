@@ -23,6 +23,7 @@ import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN, flatActs } from "../mechanics/types.ts";
 import { eventKinds, events, stops } from "./happenings.ts";
 import type { TermId } from "./reads.ts";
+import { signs } from "./signs.ts";
 
 const { herd: HERD } = ACT3_FOES.night_herd.data;
 /** What the Bailiff's bag takes. */
@@ -55,7 +56,7 @@ const FOES: OwnEntries["foes"] = {
   },
   cow_tipper: {
     rule: "He climbs onto your middle carriage, and two turns later he tips it off the train.",
-    looks: "strongman ogre big green man striped moustache muscles",
+    looks: "ogre farm boy straw hat overalls barefoot big hands",
   },
   notice_imp: {
     rule: "He climbs onto your third carriage. Then he bills you 3 for every loaded carriage on one turn, and hits you hard on the next.",
@@ -75,7 +76,7 @@ const FOES: OwnEntries["foes"] = {
   },
   brand_inspector: {
     rule: "He climbs onto your front carriage on turn 1 and every third turn after. The turn before he climbs again, he hits the one he stands on.",
-    looks: "detective magnifying glass sherlock coat",
+    looks: "goblin big book branding irons horns hat coat",
   },
   ramrod: {
     rule: "On turn 2 and every third turn after he hits both ends of your train at once. On turn 3 he whistles for a Fence Rider. While one stands, he hits you twice instead of whistling.",
@@ -83,7 +84,7 @@ const FOES: OwnEntries["foes"] = {
   },
   milk_train: {
     rule: "Every third turn it delivers one enormous hit.",
-    looks: "milk churn little engine kettle train tank",
+    looks: "milk can churn little engine train sleeping imp",
   },
   hangman: {
     rule: "Its Hook Car lifts off your back carriage every second turn, and the engine hits 1 harder for each one it holds.",
@@ -107,7 +108,7 @@ const FOES: OwnEntries["foes"] = {
   },
   chair: {
     rule: "It goes for your third carriage on even turns and for you on odd ones. The Committee Man takes the other turns, for your front.",
-    looks: "armchair red chair old man seat throne",
+    looks: "tall chair horns old man whiskers hand bell wagon boiler throne",
   },
   wire_stringer: {
     rule: `It puts The Fence in your train's way, and every hit on The Fence costs you ${ACT2_FOES.fence.data.pricks} health, Block or no Block.`,
@@ -115,7 +116,7 @@ const FOES: OwnEntries["foes"] = {
   },
   fence: {
     rule: `It never hits. It stands in the way, and each hit on it costs you ${ACT2_FOES.fence.data.pricks} health that no Block stops. Once every other foe is down, it leaves.`,
-    looks: "scarecrow coat hat barbed wire gate cloak",
+    looks: "barbed wire posts sleeper collar bell gate",
   },
   repo_man: {
     rule: "He climbs onto your third carriage and hits it on turns 2, 4 and 6.",
@@ -127,7 +128,7 @@ const FOES: OwnEntries["foes"] = {
   },
   slag_ladle: {
     rule: "Each pour sets a carriage alight: it works twice next turn, and then it burns up.",
-    looks: "gravy boat sauce pot cauldron ladle bowl bucket fire",
+    looks: "big pot cauldron bucket bowl lava fire cogwheel",
   },
   tuba: {
     rule: "It sits on your back carriage, and on turn 3 and every second turn after it hits what it sits on.",
@@ -139,11 +140,11 @@ const FOES: OwnEntries["foes"] = {
   },
   cold_front: {
     rule: "It halves your Heat, and the carriage you coupled last sits out once.",
-    looks: "snowman ice cold umbrella winter snow",
+    looks: "refrigerator freezer boxcar ice block tongs fur hat snow icicles cold",
   },
   model_two: {
     rule: "On turn 3 and every third turn after it rolls in from the front, through as many carriages as it takes to stop it.",
-    looks: "steamroller rolling pin roller robot",
+    looks: "steamroller rollers press mangle hand wheel butter boiler",
   },
   auditor: {
     rule: "He charges for every loaded carriage: 3 each, then two turns later 5 each.",
@@ -151,7 +152,7 @@ const FOES: OwnEntries["foes"] = {
   },
   turntable: {
     rule: "On turn 2 and every third turn after it turns your train end for end.",
-    looks: "gramophone record player phonograph music",
+    looks: "railway bridge arch steer horns tub pan plank flat cap lever",
   },
   company_town: {
     rule: "It builds models out of its own health until two stand. And every turn, building or not, it hits you and your back carriage.",
@@ -172,7 +173,7 @@ const FOES: OwnEntries["foes"] = {
   },
   town_model: {
     rule: "It stands in your train's way and hits 2 harder every turn it lives, and later more.",
-    looks: "carriage cart buggy bone car",
+    looks: "bone press screw clamp vice stamp",
   },
   outrider: {
     rule: "On turns 2, 4 and 6 it shoots your first blue carriage. If you have none, it shoots you.",
@@ -212,26 +213,26 @@ const FOES: OwnEntries["foes"] = {
   },
   mail_engine: {
     rule: "It hits you every turn and does nothing else. Every second hit is the big one.",
-    looks: "present gift wrapped train ribbon parcel",
+    looks: "postman train big wheel letters envelopes sacks shovel",
   },
   gun_car: {
     rule: "It hits three times, then twice, so any Strength it is given counts on every shot.",
-    looks: "cannon gift ribbon gun present",
+    looks: "cannon gun turret tank postman parcel present",
   },
   mail_van: {
     rule: "It never hits you. On one turn it stops your third carriage, so that it sits out once; on the next it makes every foe 2 stronger. Once every other foe is down, it leaves.",
-    looks: "present box parcel gift wagon",
+    looks: "letter box envelope mail sack crane arm hook",
   },
   drover: {
     rule: "They ride in the smoke: you don't see their next move until something hits them that turn.",
     looks: "three riders skeleton smoke fog horses",
   },
   trestle_foreman: {
-    rule: "He hits you every turn, while his two Sawyers cut off your back carriages every second one.",
-    looks: "saw sawhorse old man carpenter",
+    rule: "He hits you every turn, and while both his Sawyers stand each Highball or Wide open costs you your back carriage.",
+    looks: "two man saw apron moustache paper hat old man carpenter",
   },
   sawyer: {
-    rule: "On turns 1, 3 and 5 it cuts off your back carriage, unless you Highball that turn.",
+    rule: "Every second turn it cuts off your back carriage, but only if you Highball or go Wide open that turn. The two take turns.",
     looks: "beaver wood teeth",
   },
   hangmans_widow: {
@@ -240,7 +241,7 @@ const FOES: OwnEntries["foes"] = {
   },
   her_hook: {
     rule: "It takes your back carriage every second turn and keeps it until it falls.",
-    looks: "crane spool thread winch red needle",
+    looks: "crane spool rope winch red bow ribbon",
   },
   devil: {
     rule: "He makes two moves a turn: a hit and 1 Drag on one turn, and on the next he destroys the carriage that hits hardest, hits you and hides behind Block.",
@@ -255,7 +256,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "devil satan dinner table fork napkin dining train kitchen boss final act 3",
   },
   devil_moon: {
-    rule: "The moon behind him goes dark, half and full, a turn each. In the dark nothing can hurt him. At full moon he takes double damage, and hits you hardest. At half his health he puts the moon out, and the next turn is a dark one too. The energy and the cards you don't use stay yours for the next turn, but he hits harder for each card you keep.",
+    rule: "The moon behind him goes dark, half and full, a turn each. In the dark nothing can hurt him. At full moon he takes double damage, and hits you hardest. At half his health he puts the moon out, and your next turn is a dark one. The energy and the cards you don't use stay yours for the next turn, but he hits harder for each card you keep.",
     looks: "devil satan moon night cord shadow eyes boss final act 3",
   },
 };
@@ -395,10 +396,10 @@ const WORD_SIGNS: OwnEntries["wordSigns"] = {
 const SIGN_LOOKS: OwnEntries["signLooks"] = {
   // Over a foe.
   hit: "a sword pointing up",
-  "car-hit": "a sword over a skateboard",
+  "car-hit": "sword over skateboard, cart, wheels",
   guard: "a plain shield",
   drag: "a wheel under a bucket",
-  board: "a boot on a skateboard",
+  board: "boot on skateboard, cart, wheels",
   hook: "a fish hook",
   pull: "a lamp post on wheels",
   light: "a flame on a line",
@@ -490,6 +491,30 @@ const HOW: OwnEntries["how"] = {
 };
 
 const LOOKS: OwnEntries["looks"] = {
+  // What a stranger took these signs for, besides what is drawn (`SIGN_LOOKS`).
+  "t:drag": "a ball and chain, a whistle",
+  "t:alight": "a campfire",
+  "c:fire_drill": "shower water lever",
+  "c:kerosene": "square tin jerrycan fuel can",
+  "c:burnt_ends": "candle twisted two cows tails",
+  "c:carry_on": "suitcase luggage tag",
+  "c:youre_hired": "shovels crate feather quill contract",
+  "c:spare_parts": "big wheel wagon house window",
+  "c:scalding_jet": "fire hose nozzle steam",
+  "c:condenser": "cooker hood coil pipe",
+  "c:flywheel": "big blue wheel spokes",
+  "c:wrecking_crane": "crane hook blue cab",
+  "c:nobody_left_behind": "cow sling hammock winch",
+  "c:stampede": "ramp barn stall three cows",
+  "c:all_aboard": "station platform roof bench bell",
+  "c:ashes_to_ashes": "chimney ash smoke cow",
+  "c:crankshaft": "three blue wheels ram",
+  "c:holy_cow": "sun lamp rays",
+  "c:meltdown": "melted boiler oven door",
+  "c:perpetual_mootion": "fan windmill propeller",
+  "c:rolling_blaze": "three braziers torches fire",
+  "c:stokers_pride": "coal heap yellow shovel",
+  "c:till_the_cows_come_home": "big cowbell in a frame",
   "r:big_stack": "chimney funnel smokestack",
   "r:brass_boiler": "gas bottle cylinder yellow",
   "r:pressure_gauge": "dial clock meter",
@@ -513,7 +538,7 @@ const LOOKS: OwnEntries["looks"] = {
   "r:bigger_whistle": "whistle pipes organ",
   "r:ash_pan": "grill brazier tray",
   "r:calf_bell": "small bell pink bow rattle",
-  "r:steam_dome": "kettle coffee pot dome",
+  "r:steam_dome": "lid bell dish cover dome steam valve",
   "r:time_clock": "cuckoo clock cow",
   "r:clinkers_cap": "jester hat cap striped",
   "r:shock_absorber": "spring stool cushion",
@@ -658,6 +683,7 @@ export const entries: OwnEntries = {
   moved: { "u:train.car-hit": "t:carriage" },
   without: { "c:boxcar": "an empty boxcar is no card of a deck: it stands on the train at the start of some fights" },
   looks: LOOKS,
+  signs,
   signLooks: SIGN_LOOKS,
   foes: FOES,
   unhidden,

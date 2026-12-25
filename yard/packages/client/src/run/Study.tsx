@@ -7,7 +7,6 @@
 // again: 152 to 229 words (screen look 3).
 // Study as a place (office-and-city.md §5.1): the desk lamp at home behind the panel, in every act (story v3 10.1).
 
-import { useLayoutEffect, useRef } from "react";
 import type { CardView, Observation } from "@yard/core";
 import { actionKey } from "@yard/core";
 import type { JournalEntry } from "../shared/session/journal.ts";
@@ -21,14 +20,14 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { Listed } from "./CardRoom.tsx";
 import { CardRoom, Many, listFace, once } from "./CardRoom.tsx";
 import { InHandPresses, PickTile, PickedUp } from "./PickedUp.tsx";
+import type { Good } from "./goods.ts";
+import { DEALT, drawn, useGoods } from "./goods.ts";
+import { useKeptScroll, visitOf } from "./kept-scroll.ts";
 import { CountPips, Fact, RunScreen } from "./parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import { spare } from "../shared/layout/screens.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { DayMark, LookBack, useClosed } from "./hub/dayoff.tsx";
-
-/** Where Study's grid was scrolled, by visit (act and day), so the look's scroll carries into the visit it starts. */
-let kept: { readonly visit: string; readonly top: number } = { visit: "", top: 0 };
 
 /** The room Study is taken in (§5): the desk lamp at home, every act. */
 export const STUDY_ROOM = "duty/study";
@@ -67,6 +66,27 @@ function Upgrade(props: { readonly now: CardView; readonly actionKey: string | n
   );
 }
 
+/** How his cards are dealt from his deck to their places: from when, the last by when, each how long, in ms at Normal; and the one that stands large beside them after them. */
+const DEALS = { from: DEALT, last: 320, apart: 35, ms: 160 } as const;
+
+/** His cards on their way from his deck to where they lie on `grid`, as far down as the page shows them. */
+function dealt(grid: HTMLElement): readonly Good[] {
+  const page = grid.closest<HTMLElement>(".run-screen");
+  const deck = page?.querySelector(".his-block-at")?.getBoundingClientRect();
+  if (page === null || page === undefined || deck === undefined) return [];
+  const box = page.getBoundingClientRect();
+  const k = box.width / (page.offsetWidth || 1) || 1;
+  const slots = [...grid.querySelectorAll(".study-slot")].filter((s) => s.getBoundingClientRect().top < box.bottom);
+  const apart = Math.min(DEALS.apart, (DEALS.last - DEALS.from) / Math.max(1, slots.length - 1));
+  const cards = slots.flatMap((s, nth) => {
+    const r = s.getBoundingClientRect();
+    const from = `translate(${(deck.left + deck.width / 2 - r.left - r.width / 2) / k}px, ${(deck.top + deck.height / 2 - r.top - r.height / 2) / k}px) scale(${(0.6 * deck.width) / r.width})`;
+    return [...s.children].flatMap((c) => (c.matches("button") ? [...c.children] : [c])).flatMap(drawn).map((el) => ({ el, from, at: DEALS.from + apart * nth, ms: DEALS.ms }));
+  });
+  const large = page.querySelector(".beside-in");
+  return large === null ? cards : [...cards, { el: large, from: `translate(${(box.right - large.getBoundingClientRect().left) / k + 20}px, 0)`, at: DEALS.last, ms: DEALS.ms }];
+}
+
 /**
  * `look`: Study as entering would show it, the day off not yet taken (the owner, 2026-12-06): BACK for DONE, and the
  * first upgrade takes the day off (run/hub/dayoff.tsx's DayOffLook routes the press).
@@ -78,26 +98,10 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
   // padlock, "as if my two upgrades were still to be spent".
   const closed = useClosed() !== null;
   const obs = props.look ?? snap.shown;
-  const visit = obs === null ? "" : `${obs.run.act}|${obs.run.day}`;
-  const grid = useRef<HTMLDivElement>(null);
+  const grid = useKeptScroll("study", obs, look);
+  useGoods(grid.ref, look ? `${snap.session}|${visitOf("study", obs)}` : null, dealt);
   const phone = props.frame.form === "phone";
   const { k: faceK, floor } = listFace(phone);
-  useLayoutEffect(() => {
-    const g = grid.current;
-    if (g === null) return;
-    // A look starts at the top; the screen after it opens where the look was.
-    if (look || kept.visit !== visit) kept = { visit, top: 0 };
-    const target = kept.top;
-    g.scrollTop = target;
-    if (target === 0 || typeof requestAnimationFrame === "undefined") return;
-    // The scroll cue's strip comes under the grid in the commit after this one (ScrollMore), and until then the grid is
-    // 44 px taller, so the scroll is cut short: set it again next frame. Regression (2026-12-07, gfx:input peek.spec
-    // "Study keeps ... its scroll", defect 5): the Study after the first upgrade opened 44 px above where the look was.
-    const id = requestAnimationFrame(() => {
-      if (g.scrollTop < target - 1) g.scrollTop = target;
-    });
-    return () => cancelAnimationFrame(id);
-  }, [look, visit]);
   if (obs === null || obs.screen.view !== "study") return null;
   const s = obs.screen;
   const act = obs.run.act;
@@ -136,7 +140,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
           {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}
         </header>
         <CardRoom cards={cards} act={act} held={picked?.id} label={label} foot={picked === undefined ? undefined : <InHandPresses actionKey={picked.key} press="UPGRADE" />}>
-          <div className="study-grid" data-glide="" data-closed={closed ? "true" : undefined} ref={grid} style={{ ["--face-k" as string]: faceK }} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
+          <div className="study-grid" data-glide="" data-closed={closed ? "true" : undefined} {...grid} style={{ ["--face-k" as string]: faceK }}>
             {cards.map((c) =>
               c.up !== undefined ? (
                 <div key={c.uid} className="study-slot" data-card-uid={c.uid} data-listed={c.id}>
@@ -153,7 +157,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
               ),
             )}
           </div>
-          {!phone && <ScrollMore list={grid} name="study" />}
+          {!phone && <ScrollMore list={grid.ref} name="study" />}
         </CardRoom>
       </div>
       {phone && picked?.up !== undefined && <PickedUp actionKey={picked.key} label={label!} press="UPGRADE" now={picked.now} up={picked.up} act={act} frame={props.frame} />}

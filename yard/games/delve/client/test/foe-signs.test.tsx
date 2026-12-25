@@ -222,6 +222,11 @@ describe("the harder foes of the caves on the page", () => {
     expect([1, 2, 3, 4].map((n) => engine.observe(blows(n)).turn!.after.foes[0]!.counted!.parts.map((p) => (p.part === "hit" ? [p.perHit, p.hits] : p.part)))).toEqual([[[14, 2]], [[14, 1]], [[14, 2]], [[14, 3]]]);
   });
 
+  it("the Foreman's Drive wears that it passes her walls while the cards laid are off his number, on Hard alone", () => {
+    const heads = (on: "regular" | "hard") => [2, 3, 4].map((n) => head(laid([{ key: "foreman", move: "Drive" }], Array.from({ length: n }, () => "brace" as const), { hard: on === "hard" }))[0]![0]);
+    expect([heads("hard"), heads("regular")]).toEqual([["reach", "batter", "reach"], ["batter", "batter", "batter"]]);
+  });
+
   it("the Lake Serpent's health is cut in six", () => {
     for (const box of ["desk", "phone"] as const) expect([...render(laid([{ key: "serpent" }], [null]), box).matchAll(/data-hp-cut="(\d+)"/g)].map((m) => Number(m[1])), box).toEqual([40, 80, 120, 160, 200]);
   });
@@ -295,8 +300,15 @@ describe("a laid card that a foe stops", () => {
     expect([stoppedOn(shut, second), rowFace(shut, second)!.face]).toEqual(["hit", expect.objectContaining({ first: expect.stringMatching(/^Hit [1-9]/), stopped: true })]);
   });
 
+  // Regression (a run by mouse, 2026-12-24): the stroke lay through numbers alone, so "Guard hits" and "Level up" on a stone looked as if they worked.
+  it.each([["counterweight", "Guard hits", true], ["drawedge", "Level up", true], ["brace", "Guard 6", false]] as const)("strikes the first thing of a %s on a stone, its words where it has no number", (kind, first, words) => {
+    const on = (stone: boolean) => laid([{ key: "maren" }], [kind, "brace"], { before: (es, c) => void (stone && (c.stones = { 0: es.enc.enemies[0]!.uid as unknown as number })) });
+    const s = on(true);
+    expect([rowFace(engine.observe(s), from(s, 0))!.face.first, render(s, "desk").includes('data-stopped-first=""'), render(on(false), "desk").includes('data-stopped-first=""')]).toEqual([first, words, false]);
+  });
+
   it("strikes out the sentence that says its hit, where the card says another thing first", () => {
-    const s = laid([{ key: "stone", move: "Settle" }], ["counterweight"], { meadow: true }), page = render(s, "desk");
+    const s = laid([{ key: "stone", move: "Settle" }], ["spalling"], { meadow: true }), page = render(s, "desk");
     expect([rowFace(engine.observe(s), from(s, 0))!.face.stopped, /data-stopped="hit" data-stopped-line="(\d)"/.exec(page)?.[1]]).toEqual([undefined, "1"]);
   });
 });
@@ -589,7 +601,7 @@ describe("the Great Digger on the page before Work", () => {
     const left = (at: number) => engine.observe(lay([pick!, at])).turn!.after.foes[0]!.hp;
     expect(left(0) - left(2)).toBeGreaterThan(0);
     const m = { obs: engine.observe(lay()), shown: null, view: null } as never;
-    expect(signsListed(signsAt(signsOn(signsOf(m)), 1, null), namesOn(m)).map((x) => [x.title, x.n, x.line])).toEqual([["Comes up here", 28, "Great Digger comes up through block 2 for 28. It does so in your Work, right after this block activates, and only the Guard you have by then meets it."], ["Stone", undefined, "Great Digger leaves a stone on block 2."]]);
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 1, null), namesOn(m)).map((x) => [x.title, x.n, x.line])).toEqual([["Comes up here", 28, "Great Digger comes up through block 2 for 28. It does so in your Work, right after this block activates, and only the Guard you have by then meets it."], ["Stone", undefined, "Great Digger leaves a stone on block 2."], ["Breaks open next", undefined, "Great Digger goes under. Next turn block 2 breaks open, and it comes up there."]]);
   });
 
   // Regression (2026-12-23, seen in The Low Gallery): with a card picked up the 28 lay under the mark of the wall he throws down.
@@ -662,6 +674,17 @@ describe("the Lamp-thief on the page", () => {
     };
     expect([asks({}), asks({ asks: 80 }), asks({ n: 0 })]).toEqual([["40", "40"], ["80", "80"], []]);
   });
+
+  // As asked, 2026-12-24: with none of her lights lit he takes her thickest wall on Hard, and that is seen before Work.
+  it("has his mark on the wall he will take, and on the light in its place once one is laid", () => {
+    const f = foeFight([{ key: "thief", move: "Snatch" }], [{ stands: { kind: "wall", health: 9 } }, { stands: { kind: "wall", health: 40 } }, "lamp"], { hard: true, lit: true, len: 5, before: (es) => void (es.enc.turn = 2) });
+    const [, thick, lamp] = f.uids.map(Number) as [number, number, number], s: DelveState = { inner: f.s, row: [] };
+    const laidIt = engine.step(s, KEY.lay(lamp, 3));
+    if (!laidIt.ok) throw new Error(laidIt.reason);
+    const taken = (x: DelveState) => signsOf({ obs: engine.observe(x), shown: null, view: engine.present(x) }).filter((y) => y.kind === "takes").map((y) => y.on);
+    expect([taken(s), taken(laidIt.state)]).toEqual([[{ card: thick }], [{ light: lamp }]]);
+    for (const box of ["desk", "phone"] as const) expect(render(s, box), box).toContain('data-sign="takes"');
+  });
 });
 
 // As asked on 2026-12-22: "the row must show where each Hound stands next turn before he commits a card."
@@ -702,6 +725,12 @@ describe("the King in gold on the page", () => {
     expect(seen(he("Two Blows", ["pick", "hail"]), box)).toEqual({ gold: [9], blows: [["hit", false], ["hit", false]] });
     expect(seen(he("The Great Blow", ["pick"]), box)).toEqual({ gold: [19], blows: [["reach", false]] });
   });
+  // 2026-12-24, as asked: "as long as it stands on the page a turn before". On turn two of Hard his Great Blow of turn three is over him, and falls with each small hit.
+  it.each(["desk", "phone"] as const)("has the number of his next turn on him, as the cards laid leave it (%s)", (box) => {
+    const second = (row: Row): DelveState => laid([{ key: "kinggold", move: "First Blow" }], row, { len: 6, hard: true, before: (es, c) => { Object.assign(Object.values(c.foes!)[0]!, { n: 24, whole: 24, own: { past: 0, hung: 1 } }); es.enc.turn = 2; } });
+    const next = (row: Row) => [...render(second(row), box).matchAll(/data-sign="gilds" data-sign-n="([^"]+)"/g)].map((m) => m[1]);
+    expect([next([]), next(["pick"])]).toEqual([["72"], ["67"]]);
+  });
   it("says on each card what it takes off the number, all its hits together, and nothing on one that gets in", () => {
     const marks = (row: Row) => [...render(he("Two Blows", row), "desk").matchAll(/data-sign="chips" data-sign-n="([^"]+)"/g)].map((m) => m[1]);
     expect(marks(["pick", "hail", { kind: "mattock", tier: 3 }])).toEqual(["−5", "−10"]);
@@ -721,7 +750,7 @@ describe("the King in gold on the page", () => {
 });
 
 describe("the King's walking house on the page", () => {
-  const steps = (row: Row): DelveState => laid([{ key: "kinghouse", move: "Step" }], row, { len: 6, before: (_, c) => void Object.assign(Object.values(c.foes!)[0]!, { at: 0, next: 2 }) });
+  const steps = (row: Row): DelveState => laid([{ key: "kinghouse", move: "Step" }], row, { len: 6, before: (_, c) => void Object.assign(Object.values(c.foes!)[0]!, { at: 0, next: 2, own: { past: 0, stepped: 0 } }) });
   const seen = (row: Row, box: "desk" | "phone") => {
     const html = render(steps(row), box);
     return { feet: [...html.matchAll(/data-foot="(\w+)" data-over="(\d)"/g)].map((m) => [Number(m[2]) + 1, m[1]]), numbers: [...html.matchAll(/data-sign="(stomps|trips)" data-sign-n="(\d+)"/g)].map((m) => [m[1], Number(m[2])]), over: /data-sign="falls"/.test(html) };
@@ -732,9 +761,20 @@ describe("the King's walking house on the page", () => {
     expect(seen([{ kind: "wall", tier: 5 }], box)).toEqual({ feet: [[1, "held"], [3, "falls"]], numbers: [["trips", n], ["stomps", n]], over: true });
   });
 
+  // As asked, 2026-12-24: "The block and its number stand on the page before she lays a card."
+  it.each(["desk", "phone"] as const)("has on turn one on Hard the left foot alone over block 1 with its 30, struck out where a wall laid there holds it (%s)", (box) => {
+    const first = (row: Row) => {
+      const f = foeFight([{ key: "kinghouse", move: "Come Nearer" }], row, { hard: true, lit: true, len: 6 });
+      const html = render(row.length === 0 ? { inner: f.s, row: [] } : laid([{ key: "kinghouse", move: "Come Nearer" }], row, { hard: true, lit: true, len: 6 }), box);
+      return { feet: [...html.matchAll(/data-foot="(\w+)" data-over="(\d)"/g)].map((m) => [Number(m[2]) + 1, m[1]]), numbers: [...html.matchAll(/data-sign="(stomps|trips)" data-sign-n="(\d+)"/g)].map((m) => [m[1], Number(m[2])]), over: /data-sign="falls"/.test(html) };
+    };
+    expect(first([])).toEqual({ feet: [[1, "falls"]], numbers: [["stomps", 30]], over: false });
+    expect(first([{ kind: "wall", tier: 5 }])).toEqual({ feet: [[1, "held"]], numbers: [["trips", 30]], over: true });
+  });
+
   // As asked (2026-12-24): "If the two blocks are not marked, mark them with the same foot's shadow as an outline only, with its number".
   it.each(["desk", "phone"] as const)("marks while it lies the block it kicks in full, and the two blocks its next step comes down on as an outline with the number they are struck for then (%s)", (box) => {
-    const lies = (row: Row = []) => laid([{ key: "kinghouse", move: "Kick" }], row, { len: 6, before: (es, c) => void Object.assign(Object.values(c.foes!)[0]!, { down: true, next: 2, own: { past: 0, stepped: 1, first: es.enc.turn - 1 } }) });
+    const lies = (row: Row = []) => laid([{ key: "kinghouse", move: "Kick" }], row, { len: 6, before: (es, c) => void Object.assign(Object.values(c.foes!)[0]!, { down: true, at: undefined, next: 2, own: { past: 0, stepped: 1, first: es.enc.turn - 1 } }) });
     const html = render(lies(), box), marks = [...html.matchAll(/data-foot="(\w+)" data-over="(\d)"[^>]*style="([^"]*)"/g)];
     expect(marks.map((m) => [Number(m[2]) + 1, m[1], /dashed/.test(m[3]!), /gradient/.test(m[3]!)])).toEqual([[2, "next", true, false], [4, "next", true, false], [3, "falls", false, true]]);
     expect([...html.matchAll(/data-sign="foot-next" data-sign-n="(\d+)"/g)].map((m) => Number(m[1]))).toEqual([stepOf(true, 2), stepOf(true, 2)]);

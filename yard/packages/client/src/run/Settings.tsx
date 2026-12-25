@@ -5,6 +5,8 @@
 // filled in by hand: a loudness is ten boxes and so many pencilled full, a choice is a word with a red ring round it.
 
 import type { CSSProperties } from "react";
+import { useState } from "react";
+import { SURE_MS } from "../../../shell/src/app/starts.ts";
 import { RECORD_NOTE } from "@yard/protocol";
 import type { Settings as SettingsT, Volumes } from "../shared/session/save.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -14,6 +16,7 @@ import { useCornerRoom } from "../shared/ui/Corner.tsx";
 import { Sheet } from "../shared/ui/Drawer.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { openWiki } from "../shared/wiki/store.ts";
+import { givesUpOf } from "./starts.ts";
 import { startLessons } from "./teach/course.ts";
 import NAVY from "./pocket/navy.webp";
 import PAPER from "./pocket/paper.webp";
@@ -99,7 +102,7 @@ function Loudness(props: { readonly bus: keyof Volumes; readonly label: string; 
   );
 }
 
-/** One choice: its words in a row, the red pencil round the one that holds. What it does is its name's tooltip. */
+/** One choice: its words in a row, the red pencil round the one that holds. What it does is the tooltip of its name and of each of them. */
 function Choice<T extends string>(props: { readonly name: string; readonly title: string; readonly note?: string; /** The key that does the same, as its tooltip shows it. */ readonly keyed?: string; readonly options: readonly Option<T>[]; readonly value: T; readonly onPick: (v: T) => void }) {
   const tip = useTip({ page: null, title: props.title, line: props.note ?? "", ...(props.keyed === undefined ? {} : { key: props.keyed }) });
   return (
@@ -109,7 +112,7 @@ function Choice<T extends string>(props: { readonly name: string; readonly title
       </span>
       <div className="pad-words" role="radiogroup" aria-label={props.name} data-many={props.options.length > 3 ? "true" : undefined}>
         {props.options.map((o) => (
-          <button key={o.v} type="button" role="radio" aria-checked={props.value === o.v} data-setting={`${props.name}-${o.v}`} onClick={() => props.onPick(o.v)}>
+          <button key={o.v} type="button" role="radio" {...(props.note === undefined ? {} : tip)} aria-checked={props.value === o.v} data-setting={`${props.name}-${o.v}`} onClick={() => props.onPick(o.v)}>
             {o.label}
             {props.value === o.v && (
               <svg className="pad-ring" viewBox="0 0 100 54" preserveAspectRatio="none" aria-hidden="true">
@@ -135,6 +138,22 @@ export function Settings() {
   // The corner's signs lie over its binding, the menu's own among them: the press that let the pad down draws it up.
   const corner = useCornerRoom();
   const lesson = useTip({ page: null, title: "TUTORIAL", line: `Six turns that show you how to play, in about three minutes.${inRun ? " Your run waits where it is." : ""}` });
+  // The run on the page, and when he was asked whether he gives it up: the press after that does it, as on the title.
+  const run = snap.obs?.run;
+  const over = snap.obs?.screen.view === "over";
+  const [asked, setAsked] = useState<number | null>(null);
+  const givesUp = useTip({ page: null, title: "GIVE UP", line: "The run ends here and counts as lost. It asks before it does." });
+  const giveUp = (e: { readonly timeStamp: number }): void => {
+    if (asked === null) setAsked(e.timeStamp);
+    else if (e.timeStamp - asked >= SURE_MS) store.giveUp();
+  };
+  // On a phone, where nothing has room under the foot, it stands beside its button in place of the foot's other words.
+  const asks =
+    asked === null || run === undefined ? null : (
+      <span className="pad-say pad-asks" role="alert">
+        {givesUpOf(run, store.givesUp()?.ends ?? 0)}.
+      </span>
+    );
   const title = useTip({ page: null, title: "TITLE", line: "The run is saved after every action. CONTINUE on the title returns to this moment." });
   const at: CSSProperties = phone ? {} : { width: SHEET.w, height: SHEET.h, right: 40 * k, transform: `scale(${k})` };
   return (
@@ -175,7 +194,7 @@ export function Settings() {
           <div className="pad-part">
             <Choice name="speed" title="REPLAY SPEED" note="How fast each step plays out. Instant shows the end at once." options={SPEEDS} value={s.speed} onPick={(v) => store.setSettings({ speed: v })} />
             <Choice name="motion" title="MOTION" note="Reduced turns off the shaking and sliding. Every number still shows." options={MOTIONS} value={s.motion} onPick={(v) => store.setSettings({ motion: v })} />
-            <Choice name="labels" title="NAMES" note="Shows each symbol's name under it during a case." keyed="N" options={ON_OFF} value={s.labels ? "on" : "off"} onPick={(v) => store.setSettings({ labels: v === "on" })} />
+            <Choice name="labels" title="SYMBOL NAMES" note="Shows each symbol's name under it during a case." keyed="N" options={ON_OFF} value={s.labels ? "on" : "off"} onPick={(v) => store.setSettings({ labels: v === "on" })} />
             <Choice name="text" title="TEXT" note="How large the words are. Signs and numbers stay as they are." options={TEXTS} value={s.text} onPick={(v) => store.setSettings({ text: v })} />
           </div>
           {/* 2026-12-06, the owner (BRIEF 5.13): "Are you tracking analytics for the game, tracking to see what players do?" The
@@ -184,7 +203,7 @@ export function Settings() {
             <Choice name="record" title="RECORD RUNS" options={ON_OFF} value={s.record ? "on" : "off"} onPick={(v) => store.setSettings({ record: v === "on" })} />
             <p className="pad-say">{RECORD_NOTE}</p>
           </div>
-          <div className="pad-foot">
+          <div className="pad-foot" data-asks={asks !== null || undefined}>
             {/* In a phone's fight the corner has no room for it (shared/ui/Corner.tsx). */}
             {phone && snap.screen === "encounter" && (
               <button type="button" data-control="casebook" onClick={() => store.openDrawer("casebook")}>
@@ -214,12 +233,21 @@ export function Settings() {
                 KEYS
               </button>
             )}
+            {inRun && !over && (
+              <span className="pad-ends">
+                <button type="button" data-control="give-up" {...givesUp} aria-pressed={asked !== null} onClick={giveUp}>
+                  GIVE UP
+                </button>
+                {phone && asks}
+              </span>
+            )}
             {snap.obs !== null && (
               <button type="button" data-control="to-title" {...(inRun ? title : {})} onClick={() => store.toTitle()}>
                 TITLE
               </button>
             )}
           </div>
+          {!phone && asks}
         </div>
       </div>
     </Sheet>

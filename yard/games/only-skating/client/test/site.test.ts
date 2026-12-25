@@ -5,8 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { StageProps } from "../../../../packages/shell/src/game.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 
-/** How the line is, whose bodies are asked for, what brings each, who is here, and with whom a stage was built, each time one was. */
-const line = { slow: false }, asked: string[] = [], come = new Map<string, () => void>(), here = new Set<string>(), built: string[] = [];
+/** How the line is, whose bodies are asked for, what brings each, what has its file come over the line before that, who is here, and with whom a stage was built, each time one was. */
+const line = { slow: false }, asked: string[] = [], come = new Map<string, () => void>(), over = new Map<string, () => void>(), here = new Set<string>(), built: string[] = [];
 vi.mock("../../../../packages/shell/src/cinema/available.ts", async (real) => ({ ...(await real<object>()), ownStage: () => true, unavailable: () => false }));
 vi.mock("../../../../packages/shell/src/art/line.ts", () => ({ slowLine: () => line.slow }));
 // The page's own drawing of a stage that is on its way.
@@ -20,6 +20,7 @@ vi.mock("../skin/city.ts", () => ({
   fetchSet: async () => ({}),
   fetchBody,
   fetchFirstCopy: (id: string) => fetchBody(`${id} first`),
+  cameOver: (id: string, read: Promise<unknown>) => Promise.race([read, new Promise((r) => over.set(id, r as () => void))]),
   Theatre: () => (useState(() => built.push([...here].join(" "))), null),
 }));
 
@@ -28,6 +29,7 @@ beforeEach(() => {
   line.slow = false;
   asked.length = built.length = 0;
   come.clear();
+  over.clear();
   here.clear();
 });
 afterEach(() => void vi.useRealTimers());
@@ -37,8 +39,8 @@ it.each([
   ["in a place that is no spot", null],
 ] as const)("waits for the bodies of who is in it, %s", async (_, spot) => {
   // Regression: a run gone on with there had seen no map, which fetches them: nobody asked for them, and everyone stood as he is drawn in code to the end of the fight.
-  const { fightNeeds, wantSets } = await import("../skin/site.tsx");
-  await fightNeeds(spot, []);
+  const { fightNeeds, Theatre, wantSets } = await import("../skin/site.tsx");
+  await Theatre.part.want();
   if (spot !== null) await wantSets([spot]);
   const foes = ["trooper", "bailiff_flip"], waits = fightNeeds(spot, foes);
   expect(waits, "it does not stand there without them").not.toBeNull();
@@ -68,6 +70,34 @@ it("stands a fight in the first copies on a slow line, all but one whose body is
   // The map brings the rest.
   fetchBodies(["scuff", "trooper", "bailiff"]);
   await vi.waitFor(() => expect(asked).toEqual(["trooper", "scuff first", "bailiff first", "scuff"]));
+});
+
+it("asks for the next body as the last one's file has come, while that is unpacked, and waits for whom it is asked", async () => {
+  // Regression (130 KB a second and 350 ms away, 2026-12-24): between her body and the first foe's the line stood still for one to two seconds, and the first fight waits for both.
+  line.slow = true;
+  const { wantBodiesSoon } = await import("../skin/site.tsx");
+  let hers = false;
+  void wantBodiesSoon(["scuff"], () => void wantBodiesSoon(["trooper"])).then(() => (hers = true));
+  await vi.waitFor(() => expect(asked).toEqual(["scuff first"]));
+  over.get("scuff")!();
+  await vi.waitFor(() => expect(asked).toEqual(["scuff first", "trooper first"]));
+  expect(hers, "hers is not unpacked yet").toBe(false);
+  come.get("scuff first")!();
+  await vi.waitFor(() => expect(hers, "nobody waits for his").toBe(true));
+});
+
+it("waits for them behind the city, where the fight is pressed before that is here", async () => {
+  // Regression (90 KB a second, 2026-12-24): whoever read fast waited for the city alone, and the pictures of her cards and of the kerb, 170 KB, had the line before her body.
+  line.slow = true;
+  const { fightNeeds } = await import("../skin/site.tsx");
+  let over = false;
+  void fightNeeds(null, ["trooper"])!.then(() => (over = true));
+  for (const id of ["scuff first", "trooper first"]) {
+    await vi.waitFor(() => expect(come.has(id), id).toBe(true));
+    expect(over).toBe(false);
+    come.get(id)!();
+  }
+  await vi.waitFor(() => expect(over).toBe(true));
 });
 
 it("waits five seconds for them and no longer, whatever of them is here", async () => {

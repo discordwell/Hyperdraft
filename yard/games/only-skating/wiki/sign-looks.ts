@@ -19,7 +19,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   hit: "red splash, splat, blot", hit_coin: "red splash and a coin", cue: "two red splashes", penance: "red splash on a card", spares: "red splash crossed out",
   grows: "white arrow pointing up", aim: "crosshair, target", armour: "white shield", mend: "white plus, cross", arrive: "man in an open door", flee: "man running away",
   seized: "card and a minus", kept: "fist holding a card", whistle: "red stop sign, octagon", grabbed: "man in a giant fist", roped: "rope round an orange bench",
-  marked: "skateboard tipped up, falling", heckled: "speech bubble with a cross", shorthanded: "three cards and a minus", framed: "empty picture frame", fee: "bill and a coin, receipt",
+  marked: "skateboard tipped up, falling", heckled: "speech bubble with a cross", shorthanded: "three cards and a minus", framed: "empty picture frame on a nail", fee: "bill and a coin, receipt",
   net: "fishing net, web", collect: "shield and a minus", cleared: "map pin and a minus", sand: "heap of sand, pile", sign: "pencil, pen writing", letter: "closed envelope", first: "number one",
   // what stands on somebody
   dues: "purple cracked ring", lantern: "lantern with a purple flame", oath: "two links, chain", yanked: "broken sword", interest: "percent sign", up_late: "moon and a star", seen: "open eye",
@@ -37,7 +37,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   // on the page
   deck: "box of cards", map: "folded map", relic: "cog over a skateboard", upgrade: "spanner, wrench", shut: "closed door", "no-land": "arrow down crossed out red",
   // what a place's rule does
-  strikes: "man and a white burst", over: "chequered flag, finish", nobody: "man crossed out red", heavier: "hammer, mallet", plate: "strongbox on wheels, safe, wagon", prize: "wrapped present, gift",
+  strikes: "man and a white burst", over: "chequered flag, finish", nobody: "man crossed out red", heavier: "hammer, mallet", lighter: "small hammer, mallet", plate: "strongbox on wheels, safe, wagon", prize: "wrapped present, gift",
 };
 
 /** Each place's sign, by the thing it is drawn as. */
@@ -47,7 +47,7 @@ const THINGS: Readonly<Record<string, string>> = {
   bones: "bone", rules: "notice hanging, list", lamp: "table lamp", signs: "red road sign, post", hour: "clock, dial", hammers: "two hammers",
   furrow: "man dragged, sliding", holes: "three holes in a row", daylight: "light through a wall", stamp: "rubber stamp", forms: "stack of papers, forms", chains: "bowl on two chains", floater: "man floating over a ring", letters: "the letters OWE", lid: "pot, lid coming off",
   poles: "two striped poles", shelves: "shelves", pots: "stack of cooking pots", gap: "arrow jumping a gap", eyes: "eyes in the dark", pot: "steaming cauldron, pot on legs", fists: "raised fist", plank: "seesaw, two people",
-  case: "glass case, dome", sea: "two rows of waves", ledges: "six squares", rope: "rope between two posts", shadow: "sundial", water: "pipe pouring water, waves", stars: "three stars", frame: "empty picture frame", letter: "closed envelope", number: "ticket machine, three noughts",
+  case: "glass case, dome", sea: "two rows of waves", ledges: "six squares", rope: "rope between two posts", shadow: "sundial", water: "pipe pouring water, waves", stars: "three stars", frame: "empty picture frame on a nail", letter: "closed envelope", number: "ticket machine, three noughts",
   paddle: "auction paddle, round", cloth: "mirror under a cloth", hand: "stone hand, broken fingers", shapes: "dashed outlines, dotted squares", curtain: "theatre curtain", bag: "backpack, rucksack", wall: "notice board, writing", marks: "floor with two streaks", hung: "hanging hook, coat hanger", deep: "steps down, arrow",
   receiver: "hook and two cards",
 };
@@ -55,8 +55,8 @@ const THINGS: Readonly<Record<string, string>> = {
 const CARD = "On a card", PAGE = "On the page", RULE = "In a place's rule", PLACES = "The places";
 
 /** What a place's rule can do, whose sign is none of those over a foe (client/place-marks.ts says each). */
-const IN_A_RULE: readonly SpotDoes[] = ["strikes", "over", "nobody", "heavier", "plate"];
-const NAMED: { readonly [K in SpotDoes]?: string } = { strikes: "Hits them", over: "Over", nobody: "Nobody comes", heavier: "Heavier", plate: "Off the Wagon" };
+const IN_A_RULE: readonly SpotDoes[] = ["strikes", "over", "nobody", "heavier", "lighter", "plate"];
+const NAMED: { readonly [K in SpotDoes]?: string } = { strikes: "Hits them", over: "Over", nobody: "Nobody comes", heavier: "Heavier", lighter: "Lighter", plate: "Off the Wagon" };
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**

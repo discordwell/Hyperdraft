@@ -45,7 +45,7 @@ import { ALL, aimed as aimedAt, alone, did, dry, fell, laid, meant, named, spoke
 import { wouldWear } from "./stage/worth.ts";
 import { quiet } from "./stage/quiet.ts";
 import type { Over } from "./overhead.ts";
-import { GAP as BESIDE, SWELLS, boxOf, overHeads } from "./overhead.ts";
+import { GAP as BESIDE, SWELLS, boxOf, overHeads, rimOf, skyBeside } from "./overhead.ts";
 import { meets } from "./stage/deeds.ts";
 import { Ball } from "./stage/Ball.tsx";
 import { HurdleSays } from "./stage/Hurdle.tsx";
@@ -173,16 +173,15 @@ function orderAt(her: Placed, f: Placed): { readonly x: number; readonly w: numb
   const from = her.feet.x + her.height * 0.17, room = f.feet.x - f.before - 10 - from, w = Math.max(190, Math.min(330, room));
   return { x: from + (room - w) / 2, w };
 }
-/** The order of this turn, and of the next, of one that gives them: a scroll that hangs from the border between her and it, clear of both. What breaks it is said where it is pointed at. */
+/** The two orders that hold this turn, of one that gives them, the new one first: a scroll that hangs from the border between her and it, clear of both. What breaks it is said where it is pointed at. */
 function Orders(props: { readonly e: EncounterView["enemies"][number]; readonly at: Layout["window"]; readonly her: Placed; readonly f: Placed }) {
-  const of = (id: string) => (props.e.traits ?? []).find((t) => t.id === id), now = of("order"), next = of("orderNext");
-  const tip = useTip({ title: now?.name ?? "", line: `${now?.says ?? ""}${next === undefined ? "" : ` ${next.name}. ${next.says}`}` });
+  const of = (id: string) => (props.e.traits ?? []).find((t) => t.id === id), now = of("order"), still = of("orderStill"), broken = now?.says.startsWith("Broken") === true;
+  const tip = useTip({ title: now?.name ?? "", line: `${now?.says ?? ""}${still === undefined || broken ? "" : ` ${still.name}: ${still.says}`}` });
   if (now === undefined) return null;
-  const broken = now.says.startsWith("Broken"), { x, w } = orderAt(props.her, props.f);
+  const { x, w } = orderAt(props.her, props.f), all = still === undefined ? [now] : [now, still];
   return (
-    <div {...tip} data-region="orders" role="status" aria-label={`${now.name}. ${now.says}`} style={{ ...VELLUM, position: "absolute", left: Math.round(x), width: Math.round(w), boxSizing: "border-box", top: props.at.y + 22, padding: "8px 10px 10px", textAlign: "center", textWrap: "balance", zIndex: "calc(var(--z-live) + 1)", ...(broken ? { borderColor: "var(--hot)" } : {}) }}>
-      <span className="display" style={{ display: "block", fontSize: "var(--fs-2xl, 30px)", lineHeight: 1.1, ...(broken ? { color: "var(--hot)", textDecoration: "line-through", textDecorationThickness: 2 } : {}) }}>{now.name}</span>
-      {next !== undefined && <span style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 7, marginTop: 4, fontSize: "var(--fs-md)", lineHeight: 1.2 }}><Glyph name="orderNext" size={24} /><span style={{ opacity: 0.75 }}>{next.name.replace(/^Next turn: /, "")}</span></span>}
+    <div {...tip} data-region="orders" role="status" aria-label={all.map(({ name, says }) => `${name}. ${says}`).join(" ")} style={{ ...VELLUM, position: "absolute", left: Math.round(x), width: Math.round(w), boxSizing: "border-box", top: props.at.y + 22, padding: "8px 10px 10px", textAlign: "center", textWrap: "balance", zIndex: "calc(var(--z-live) + 1)", ...(broken ? { borderColor: "var(--hot)" } : {}) }}>
+      {all.map(({ id, name }, i) => <span key={id} className="display" style={{ display: "block", fontSize: all.length === 1 ? "var(--fs-2xl, 30px)" : "var(--fs-xl, 25px)", lineHeight: 1.1, ...(i === 0 ? {} : { marginTop: 6, paddingTop: 6, borderTop: "1px solid var(--chip-frame)" }), ...(broken ? { color: "var(--hot)", textDecoration: "line-through", textDecorationThickness: 2 } : {}) }}>{name}</span>)}
     </div>
   );
 }
@@ -590,9 +589,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     return { x, y: r.y + l.stage.y, w: Math.min(r.w, l.window.x + l.window.w - x), h: r.h };
   };
   const signs = new Map(enemies.filter((e) => !climbs(e) && (e.enemy as string) !== MAN).map((e) => [e.uid, signsOf(e)]));
-  const pic = miniatureOn(l.stage, l.floor - l.stage.y), rim = phone ? 0 : 28;
+  const pic = miniatureOn(l.stage, l.floor - l.stage.y);
   const overs = [...signs].flatMap(([uid, { sign, across }]): Over[] => ((f) => (sign === null || f.face !== undefined ? [] : [{ id: f.id, x: f.intent.x, foot: f.intent.y, intent: sign, other: across }]))(placed(enemyId(uid))));
-  const heads = overHeads(overs, { from: hero.feet.x + hero.height * 0.16, to: pic.x + pic.w - rim, top: pic.y + rim }, phone);
+  const heads = overHeads(overs, skyBeside(hero, pic, phone), phone);
   const habits = enc.habits.map((h) => faceOf(h)), tagged = phone ? tagsAt(box.size) : l.stage.y + INSIDE.y, moulting: Climb = { then: climb, hit: atMoult(o, enemies) };
   // The note of the moult lies on nothing that the moult changes: no card's words, not her nor a shell of hers, no foe and no sign.
   const first = enemies[0] === undefined ? undefined : placed(enemyId(enemies[0].uid)), order = enemies.find((e) => (e.traits ?? []).some((t) => t.id === "order")), hung = order === undefined || phone ? undefined : orderAt(hero, placed(enemyId(order.uid)));
@@ -663,7 +662,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* A card held says there what it would do. */}
       {heldWays.length === 0 && deeds.map((d) => { const f = l.figures.find((x) => x.id === d.who) ?? stood.current.get(d.who); return f === undefined ? null : <Did key={d.who} deed={d} f={f} phone={phone} />; })}
       {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} her={hero} clear={l.window} phone={phone} />}
-      {onTheWay !== null && <OnTheWay more={onTheWay} turn={enc.turn} frame={pic} rim={rim} heads={overs.map((x) => boxOf(x, heads.get(x.id)!, phone))} phone={phone} />}
+      {onTheWay !== null && <OnTheWay more={onTheWay} turn={enc.turn} frame={pic} rim={rimOf(phone)} heads={overs.map((x) => boxOf(x, heads.get(x.id)!, phone))} phone={phone} />}
       {beasts?.eats === true && choice === null && enemies[0] !== undefined && <Eats at={l.window} her={hero} f={placed(enemyId(enemies[0].uid))} phone={phone} />}
       {/* The ball is still there where the Dor has just gone down. */}
       {beasts?.ball != null && whose !== undefined && <Ball ball={beasts.ball} then={asks.length === 0 ? null : asked.balls?.[asks[0] as string] ?? null} her={hero} foe={whose} who={enemies.find((e) => e.uid === beasts.ball!.foe)?.name.replace(/^The /, "the ").replace(/^Loy .*/, "Loy") ?? ""} floor={l.floor} held={heldUid !== null} rolls={theirs} />}

@@ -16,7 +16,7 @@ import type { Form, Size } from "../../layout/screens.ts";
 import { sheetAsText } from "../../theme/text.ts";
 import type { WhyBody } from "../ask-site.ts";
 import { QUESTION } from "../places.ts";
-import { ROOM, holeOf, holeWide, wikiForm } from "../room.ts";
+import { ROOM, holeOf, holeWide, railOf, wikiForm } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
 import { Head, Pic, To, cls } from "./bits.tsx";
 import { FRAME_CSS } from "./css.ts";
@@ -36,7 +36,7 @@ import { NowPage } from "./pages/now.tsx";
 import { RelicPage, RelicsPage } from "./pages/relics.tsx";
 import { WordPage, WordsPage } from "./pages/words.tsx";
 import type { Frame, LitPage } from "./state.ts";
-import { FrameContext, pageOfLit, reading, useFrame, useReading } from "./state.ts";
+import { FrameContext, pageOfLit, reading, useFrame, useGrown, useReading } from "./state.ts";
 import { Table } from "./Table.tsx";
 
 /** How the wiki is walked and left; the shell's is its store (wiki/store.ts). */
@@ -202,10 +202,10 @@ export function WikiRoot(props: WikiRootProps) {
   };
   const tutorial = props.tutorial;
   // Where the frame shuts itself, and on a phone held upright, no column of the game's signs stands over it.
-  const right = props.shuts === true || form === "tall" ? 0 : (draw.right?.[form] ?? 0), wide = box.w - ROOM[form].rail - 2 * ROOM[form].gut - right;
+  const right = props.shuts === true || form === "tall" ? 0 : (draw.right?.[form] ?? 0), wide = box.w - railOf(form) - 2 * ROOM[form].gut - right;
   const frame = useMemo(
-    (): Frame => ({ w, draw, place, page, go, close: nav.close, form, box, leaf: wide, hard, reached, home, ...(lost === undefined ? {} : { lost }), ...(tutorial === undefined ? {} : { tutorial }) }),
-    [w, draw, place, page, nav, form, box.w, box.h, wide, hard, reached, home, lost, tutorial],
+    (): Frame => ({ w, draw, place, page, go, close: nav.close, form, box, leaf: wide, hard, reached, reasons: lit.reasons ?? [], home, ...(lost === undefined ? {} : { lost }), ...(tutorial === undefined ? {} : { tutorial }) }),
+    [w, draw, place, page, nav, form, box.w, box.h, wide, hard, reached, lit.reasons, home, lost, tutorial],
   );
   useEffect(() => () => (clear(), pick(null)), []);
   useEffect(() => {
@@ -573,30 +573,47 @@ const AskWhole = (props: { readonly q: string }) => (
 const TAB = { desk: { word: 34, back: 38, most: 62, px: 17, bare: 19, edge: 7 }, phone: { word: 17, back: 19, most: 30, px: 13, bare: 15, edge: 4 } } as const;
 /** How high a picture is over its word along the foot. */
 const FOOT_PIC = 30;
-/** A picture smaller than this says nothing: the tab is its word. */
+/** A picture smaller than this says nothing: the tab is its word, which may stand in two lines. */
 const LEAST_PIC = 24;
+/** How high a line of that is, of its letters' size. */
+const TAB_LINE = 1.05;
 
-/** Whose letters are as large as the shelf is wide for, at every size of the text. */
-const AS_SHELF = /\.wk-tab b\b/;
+/** Whose letters the shelf sizes itself, as large as it is wide for (`useTabWords`); along the foot of an upright phone they grow with the text. */
+const AS_SHELF = /^(?![^]*="tall")[^]*\.wk-tab b\b/;
 
-/** The words of the tabs in one size, the largest in which the longest of them stands clear of the shelf's edges. */
-function useTabWords(px: number, edge: number, anew: readonly unknown[]) {
+/**
+ * The words of the tabs in one size, the largest in which the longest of them stands clear of the shelf's edges: `px`, or what
+ * the game's dress says, as much more as the player has the text (`grown`), and `most` where the rows are low.
+ * Regression (a stranger on a phone, 2026-12-24): with the text at Largest these alone stayed at 13 px.
+ */
+function useTabWords({ px, edge, most, grown }: { readonly px: number; readonly edge: number; readonly most: number; readonly grown: (px: number) => number }, anew: readonly unknown[]) {
   const tabs = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = tabs.current;
     if (el === null) return;
     let live = true;
+    const words = [...el.querySelectorAll<HTMLElement>(".wk-tab b")];
+    const tenth = (size: number): string => `${Math.floor(10 * size) / 10}px`;
+    const sheet = (size: number): void => el.style.setProperty("--w-tab", tenth(size));
+    const each = (size: number | null): void => words.forEach((b) => (b.style.fontSize = size === null ? "" : tenth(size)));
+    // A name in two lines is as wide as it may be, and one word too long for that stands out of it.
+    const widest = (): number => Math.max(1, ...words.map((b) => Math.max(b.offsetWidth, b.scrollWidth)));
     const fit = (): void => {
-      if (!live) return;
-      el.style.setProperty("--w-tab", `${px}px`);
-      const widest = Math.max(1, ...[...el.querySelectorAll<HTMLElement>(".wk-tab b")].map((b) => b.offsetWidth)), room = el.clientWidth - 2 * edge;
-      if (widest > room) el.style.setProperty("--w-tab", `${Math.floor((10 * px * room) / widest) / 10}px`);
+      if (!live || words.length === 0) return;
+      each(null);
+      sheet(px);
+      const own = Number.parseFloat(getComputedStyle(words[0]!).fontSize) || px, larger = Math.min(grown(own), Math.max(own, most)), more = larger > own;
+      // A size the game's dress says stands as it is, or larger.
+      const least = own === px ? 0 : own, draw = more ? each : sheet, room = el.clientWidth - 2 * edge;
+      if (more) each(larger);
+      // Letters a tenth smaller are not always a tenth narrower: a browser may round each to whole px.
+      for (let size = larger, tries = 0; tries < 6 && size > least && widest() > room; tries++) draw((size = Math.max(least, Math.min(size - 0.2, (size * room) / widest()))));
     };
     fit();
     // The game's letters may come after the page.
     void document.fonts?.ready.then(fit);
     return () => void (live = false);
-  }, [px, edge, ...anew]);
+  }, [px, edge, most, grown(px), ...anew]);
   return tabs;
 }
 
@@ -675,10 +692,12 @@ function Foot(props: { readonly on: SectionId | null; readonly over: Over }) {
 
 /** The shelf: over it the page the player was on, small, whose press leads back to it (the page itself stands there, wiki/StepBack.tsx), or on that page the way to its list, and under it a tab for each section. */
 function Shelf(props: { readonly form: Form; readonly on: SectionId | null; readonly over: Over }) {
-  const { w, box } = useFrame(), { form, over } = props;
-  const hole = holeOf(box, form), t = TAB[form];
-  const pic = Math.min(t.most, Math.floor((box.h - ROOM[form].back.y - hole - t.back) / Math.max(1, w.sections.length) - t.word)), drawn = pic >= LEAST_PIC;
-  const tabs = useTabWords(drawn ? t.px : t.bare, t.edge, [w]);
+  const { w, box } = useFrame(), { form, over } = props, grown = useGrown();
+  const hole = holeOf(box, form), t = TAB[form], back = grown(t.back);
+  // How high each tab is, and what is left of that for a picture over its word.
+  const high = (box.h - ROOM[form].back.y - hole - back) / Math.max(1, w.sections.length);
+  const pic = Math.min(t.most, Math.floor(high - grown(t.word))), drawn = pic >= LEAST_PIC;
+  const tabs = useTabWords({ px: drawn ? t.px : t.bare, edge: t.edge, most: drawn ? Infinity : (high - 4) / (2 * TAB_LINE), grown }, [w]);
   return (
     <nav className="wk-rail" aria-label="Sections of the wiki">
       {"back" in over ? (
@@ -687,7 +706,7 @@ function Shelf(props: { readonly form: Form; readonly on: SectionId | null; read
           <span className="wk-lab">Back</span>
         </button>
       ) : "list" in over && over.list === null ? (
-        <span className="wk-back" style={{ height: hole + t.back }} />
+        <span className="wk-back" style={{ height: hole + back }} />
       ) : (
         <Beside
           over={over}
@@ -698,7 +717,7 @@ function Shelf(props: { readonly form: Form; readonly on: SectionId | null; read
           )}
         />
       )}
-      <div className="wk-tabs" ref={tabs}>
+      <div className="wk-tabs" {...(drawn ? {} : { "data-wk-bare": "" })} ref={tabs}>
         {w.sections.map((s) => (
           <Tab key={s} s={s} on={s === props.on} pic={drawn ? pic : null} />
         ))}

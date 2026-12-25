@@ -52,15 +52,16 @@ import { keptPays } from "./ops/turn.ts";
 import type { AmountNow, ClauseAt } from "./now.ts";
 import { landsNow, onCopy } from "./lands.ts";
 import { FRIGHTENS, countsNow } from "./now.ts";
-import { blowLost, cagePort, comingBlows } from "./port.ts";
+import { cagePort, comingBlows } from "./port.ts";
 import { plainSaid } from "./plain.ts";
 import { ringTip } from "./ring.ts";
 import { freeCards } from "./bag.ts";
 import { FREE_CARDS, bagRule } from "./bag-words.ts";
-import { FIELD_BLOCK, LOST_THERE, waitsBehind } from "./room-words.ts";
+import { FIELD_BLOCK, HEALS_FIRST, LOST_THERE } from "./room-words.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import type { AtDoor, OneHandView, OneMore, RungView } from "./one-hand.ts";
+import { walksOn } from "./one-hand.ts";
 import type { HoldRefused } from "./rules.ts";
 import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, brokenOpen, cagePush, countsAlone, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickCalm, pickLock, pickRunners, pullAs, pullOf, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf, caged, headsOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
@@ -937,7 +938,7 @@ export function cageRulesAt(game: Game): readonly MechRule[] {
   const said = new Map<string, string | null>();
   if (holdsWholeDeck(game)) {
     const plays = numberWord(game.content.economy.playsPerTurn.limit);
-    said.set("cage.hand", `Your whole deck is your hand, and it stays there as your turn ends. You can play ${plays} cards a turn. There is no energy: every card is free. What you play waits in the discard pile until nothing you hold can be played, even if that is in the next fight.`);
+    said.set("cage.hand", `Your whole deck is your hand, and it stays there as your turn ends. You can play ${plays} cards a turn. There is no energy: every card is free. What you play waits in the discard pile until nothing you hold can be played.`);
     said.set("cage.first-hand", null);
   }
   if (holdsOne(game)) {
@@ -1282,8 +1283,12 @@ export function panicNow(es: EncSim): number {
   return stateOf(es) === null ? 0 : panicIn(stateOf(atTheDoor(es))!);
 }
 
-/** The control's words for a payload, given the door's forecast (or none, off a fight): LN17, LN24, it says what it does. */
-export function doorName(payload: DoorPayload | string, f: DoorForecast | null): string {
+/**
+ * The control's words for a payload, given the door's forecast (or none, off a fight): LN17, LN24, it says what it does.
+ * `walks`: in a room one hand long, whether ending the turn only walks on (one-hand.ts `walksOn`; as asked, 2026-12-24).
+ */
+export function doorName(payload: DoorPayload | string, f: DoorForecast | null, walks: boolean | null = null): string {
+  if (payload !== "hold" && f !== null && walks !== null && f.press !== "open") return walks ? "Walk on" : `Shut the door${f.press === "none" ? "" : f.press === "shut" ? ` on ${f.heads === 0 ? "nobody" : numberWord(f.heads)}` : `: ${burstsName(f)}`}`;
   if (payload === "hold") return `End turn: hold the door${f?.foot === true ? ", foot out" : ""}${f === null || f.hold === null ? "" : ` (take ${f.hold})`}`;
   if (f === null || f.press === "none") return "End turn";
   if (f.press === "shut") return `End turn: shut the door on ${f.heads === 0 ? "nobody" : numberWord(f.heads)}`;
@@ -1291,16 +1296,23 @@ export function doorName(payload: DoorPayload | string, f: DoorForecast | null):
   if (f.press === "open") return "End turn: the door stays open";
   if (f.press === "holds") return `End turn: the bars hold (${f.takes} ${f.takes === 1 ? "breaks" : "break"})`;
   if (f.stays !== undefined && f.heads === 0) return `End turn: the bars give (it hits for ${f.stays.hits})`;
-  return `End turn: the cage bursts (${f.heads} ${f.heads === 1 ? "gets" : "get"} out)`;
+  return `End turn: ${burstsName(f)}`;
+}
+const burstsName = (f: DoorForecast): string => `the cage bursts (${f.heads} ${f.heads === 1 ? "gets" : "get"} out)`;
+
+/** `walksOn` with the cage as this turn's end will judge it. */
+export function walksNow(es: EncSim): boolean | null {
+  const s = stateOf(es);
+  return s === null ? null : walksOn(es, s, stateOf(atTheDoor(es))!.inCage);
 }
 
 /**
  * The end-turn control's words for a payload in the fight under way (`endTurn.name`; LN17, LN24: it says what it does):
  * "End turn: shut the door on two", "End turn: hold the door (take 4)", "End turn: the cage bursts (2 get out)", and
- * plain "End turn" for an empty cage.
+ * plain "End turn" for an empty cage; in a room one hand long "Walk on", "Shut the door", "Shut the door on two".
  */
 export function payloadName(payload: DoorPayload | string, fight?: EncSim): string {
-  return doorName(payload, fight === undefined ? null : endForecast(fight));
+  return fight === undefined ? doorName(payload, null) : doorName(payload, endForecast(fight), walksNow(fight));
 }
 
 const NO_NOISE = ", and its noise would frighten nothing";
@@ -1314,6 +1326,8 @@ export const REFUSED = {
       "keeps-nobody": "Holding the door would keep nobody in.",
       "no-held-door": "The door cannot be held in this fight.",
     })[why],
+  /** "Walk on" typed where ending the turn would do more (one-hand.ts `walksOn`). */
+  walk: (): string => "You can't walk on now: somebody is awake, or something is in the cage.",
   unknown: (payload: string): string => `"${payload}" does not end the turn: press, or hold the door.`,
   /** A press typed as what it does (`shut`, `burst`) where press would do `does`: what the end of the turn does now. */
   press: (typed: "shut" | "burst", does: DoorForecast["press"]): string =>
@@ -1342,7 +1356,7 @@ export const REFUSED = {
  * A mark the cage keeps on a thing (not a core status; ask T4-cage-marks): its chip's name and its hover's words, and
  * `n` where the mark stacks (A3 r1, B7: Jumpy N).
  */
-export type ThingMark = { readonly id: "spooked" | "prize" | "hiding" | "doors" | "keys" | "stopped" | "halved" | "net" | "turn" | "behind" | "paired" | "leftOver"; readonly name: string; readonly tip: string; readonly n?: number };
+export type ThingMark = { readonly id: "spooked" | "prize" | "hiding" | "doors" | "keys" | "stopped" | "halved" | "net" | "turn" | "paired" | "leftOver"; readonly name: string; readonly tip: string; readonly n?: number };
 
 /**
  * A mark of a pool family's on a thing (A3 r1: Creeped Out, Special Guest, Jittery, On Camera): one of the family's counts
@@ -1372,8 +1386,6 @@ export const MARKS: Readonly<Record<Exclude<ThingMark["id"], "doors" | "keys" | 
   leftOver: { id: "leftOver", name: "Left over", tip: "It has nobody in there with it, so it pushes twice as hard, extra push too." },
   // The Doorman Unlocked and what he let in take turns (2026-12-22; gate.ts `takeTurns`).
   turn: { id: "turn", name: "Waits its turn", tip: "The Doorman hits this turn, so it makes no move." },
-  // The spiders of SCP-3125's room come one at a time (2026-12-22; gate.ts `inLine`): `n` is what it would hit for now.
-  behind: { id: "behind", name: "Waits behind", tip: "Another one is in front of it, so it makes no move." },
   // In the cage no card can aim at it (promise 3), so its hint says what holds there (T5 r7, looker-screen S8).
   hidingCaged: { id: "hiding", name: "Hiding", tip: "Its intent stays hidden while it is in the cage, where no card can aim at it." },
 };
@@ -1606,7 +1618,6 @@ export function cageView(
   doorman: number | null = null,
   runs = 1,
   walked = 0,
-  behind: ReadonlyMap<number, number> = new Map(),
   keyStep = 0,
 ): CageView {
   const [runNow, runNext] = hand.has("runNow") ? pickRunners(s, port, runs) : [];
@@ -1622,7 +1633,6 @@ export function cageView(
     if (s.prized.includes(th.uid)) marks.push(MARKS.prize);
     if (stoppedNow(s, th.uid)) marks.push(MARKS.stopped);
     if (s.gate?.hits === true && th.uid !== doorman && !inCage(s, th.uid)) marks.push(MARKS.turn);
-    if (behind.has(th.uid) && !inCage(s, th.uid)) marks.push({ ...MARKS.behind, n: behind.get(th.uid)!, tip: waitsBehind(behind.get(th.uid)!) });
     if (halvedNow(s, th.uid)) marks.push(MARKS.halved);
     else if (hugged?.on === th.uid) marks.push({ ...MARKS.halved, tip: `${names.get(hugged.by) ?? "Another thing"} is hugging it, so it pushes half as hard.` });
     // A4 (12.4): a thing that forgets says so on its plate before the turn ends, while no card has been aimed at it.
@@ -1743,7 +1753,7 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const past = queueOf(es.game, es.run.flags);
   const waiting = line.map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
   const hand = es.enc.piles.hand.map((h) => h.uid);
-  const view = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length, new Map((s.gate?.behind ?? []).map((uid) => [uid, blowLost(es, uid as EnemyUid)])), keyStepIn(es.game, es.enc.caseId));
+  const view = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length, keyStepIn(es.game, es.enc.caseId));
   const seen = hand.filter((uid) => things.some((th) => foeKnows(s, th.uid, es.run.deck[uid]!.card)));
   const made = madeSeen(es);
   const better = betterNow(es, s);
@@ -1950,6 +1960,10 @@ function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
   ];
 }
 
+/** The same pay in a few words, for the end of the turn that wins it (as asked, 2026-12-24). */
+export const takesHome = (r: Pick<RungView, "pays" | "n" | "trophies" | "card">): string =>
+  r.pays === "money" ? rungPays(r) : r.pays === "page" ? "a card made better" : r.pays === "off" ? "a card out of your deck" : r.pays === "trophy" ? "a trophy" : r.card === undefined || r.card === null ? "a second one of your last card" : rungPays(r);
+
 /** What the step asks and what it pays, or where it stands now: what is said after its name. */
 export function stepSays(v: Omit<StepView, "name">): string {
   if (v.now === "lost") return "missed.";
@@ -2065,10 +2079,10 @@ export function gateEndName(payload: string): string {
   return payload === "enter" ? `${ENTER_TIP.title}. ${ENTER_TIP.line}` : "End turn: walk away, and leave its door open";
 }
 
-/** Going in, as its control's hover says it: what it does, and under it what the room asks and what a loss there costs. */
+/** Going in, as its control's hover says it: what it does, and under it what it gives, what the room asks and what a loss there costs. */
 export const ENTER_TIP = {
   title: "End turn: go into SCP-3125's room",
-  line: `Each card you play there discards a random card from your hand and gives you ${FIELD_BLOCK} Block for it, until its part is shut in. Then five turns of what comes through. ${LOST_THERE}`,
+  line: `${cap(HEALS_FIRST)}. Each card you play there discards a random card from your hand and gives you ${FIELD_BLOCK} Block for it, until its part is shut in. Then five turns of what comes through. ${LOST_THERE}`,
 } as const;
 
 /** Why `enter` is refused: the room's door stands open only once the Doorman is in a cell for good. */

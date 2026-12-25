@@ -75,11 +75,22 @@ export async function wantBodies(ids: readonly BodyId[]): Promise<void> {
   for (const id of new Set(ids)) await bodyOf(id).want();
 }
 
-/** The same for the fight that is next: on a slow line the first copies of those that are not on their way yet, which are here in half the time. */
-export async function wantBodiesSoon(ids: readonly BodyId[]): Promise<void> {
+/**
+ * The same for the fight that is next: on a slow line the first copies of those that are not on their way yet, which are here in half the time.
+ * The next is asked for as the last has come over the line and not once it is unpacked, or the line stands still meanwhile and for a way there
+ * and back. `free`: called then, as the line is free of the last of these.
+ */
+export async function wantBodiesSoon(ids: readonly BodyId[], free: () => void = () => {}): Promise<void> {
   if (!(await CITY.want())) return;
+  const { cameOver } = CITY.now().it!, reads: Promise<unknown>[] = [];
   if (slowLine()) for (const id of ids) if (!FIRST.has(id) && !begun.has(id)) FIRST.set(id, bodyPart((city) => city.fetchFirstCopy(id)));
-  for (const id of new Set(ids)) await soonest(id).want();
+  for (const id of new Set(ids)) {
+    const read = soonest(id).want();
+    reads.push(read);
+    await cameOver(id, read);
+  }
+  free();
+  await Promise.all(reads);
   tell();
 }
 
@@ -88,6 +99,9 @@ let first: Later<unknown> | null = null, mayStand: () => boolean = () => true;
 export const comesFirst = (part: Later<unknown>, stands: () => boolean): void => void ([first, mayStand] = [part, stands]);
 /** Whether these spots' sets and these bodies are here, or will not come. */
 export const allCame = (spots: readonly SpotId[], bodies: readonly BodyId[]): boolean => spots.every((id) => settled(setOf(id))) && allHere(bodies);
+
+/** Whether nobody waits for these bodies any more: they are here or will not come, or this page draws none. */
+export const bodiesCame = (bodies: readonly BodyId[]): boolean => !ownStage() || CITY.now().lost || allHere(bodies);
 
 const COMING: Now<never> = { it: null, lost: false };
 const settled = (part: Later<unknown>): boolean => part.now().it !== null || part.now().lost;
@@ -168,7 +182,8 @@ const ownSet = (spot: SpotId | null): SpotId | null => (spot === null || CITY.no
 /** What a fight at this spot is still waiting for, these standing in it (their keys), while it is on its way; null once it can stand there, or where it will not come. */
 export function fightNeeds(spot: SpotId | null, foes: readonly string[]): Promise<unknown> | null {
   if (!ownStage()) return null;
-  if (!settled(CITY)) return STAGE.want();
+  // Who is in it is waited for behind the city too: else what comes after them, her cards and the kerb, has the line before them.
+  if (!settled(CITY)) return STAGE.want().then(() => fightNeeds(spot, foes));
   if (CITY.now().it === null) return null;
   const id = ownSet(spot), bodies = bodiesThere(id, bodiesOf(foes)), place = placeOf(id, bodies);
   // The stage may have stood under the story for longer than it waits by itself: the page that is pressed away waits its own time.

@@ -3,7 +3,7 @@
 // second START stands behind it). Which is lit, what a press does and what it asks first is the shell's (app/Starts.tsx);
 // where all of it stands is the sheet's (skin/title-page.ts). What else the title holds stands small at its foot.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { Way as Start } from "../../../packages/shell/src/app/Starts.tsx";
 import { StartLine, useStarts } from "../../../packages/shell/src/app/Starts.tsx";
@@ -11,6 +11,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { DealOffer, DealWall } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -28,6 +29,12 @@ function Block({ way }: { readonly way: Start }) {
       <span aria-live="polite">{way.asking ? way.asks : way.word}</span>
     </button>
   );
+}
+
+/** On a phone, where a saved run's button stands in the place of his last runs: the marks that open a run he kept, once there is one. */
+function KeptMarks() {
+  const { shelf } = useStore(), kept = useSyncExternalStore(shelf.subscribe, shelf.runs, shelf.runs);
+  return kept.length === 0 ? null : <LastRuns most={2} />;
 }
 
 export function TitlePage(props: { readonly box: DesignBox }) {
@@ -91,6 +98,7 @@ export function TitlePage(props: { readonly box: DesignBox }) {
           {/* The mark that says what opens the wagers, until he has met one. */}
           {deals !== null && deals.offered.length === 0 && !deals.wall.some((m) => m.seen) && <DealWall />}
           {!phone && seeEnding}
+          {phone && over !== "past" && <KeptMarks />}
           <TipButton words={SETTINGS_TIP} className="less" data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
             SETTINGS
           </TipButton>
@@ -118,13 +126,13 @@ export function WagersPage(props: { readonly box: DesignBox }) {
   const says = (
     <>
       <StreakLine difficulty="hard" />
-      <GivesUp style={phone ? undefined : { fontSize: 20 }} />
+      <GivesUp style={phone ? undefined : { fontSize: asText(20) }} />
     </>
   );
   return (
     <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: phone ? 8 : 18, padding: phone ? PHONE.edge : 24, boxSizing: "border-box" }}>
       {phone ? <div className="row" style={{ alignSelf: "stretch", gap: 10, alignItems: "center", flexWrap: "nowrap" }}>{back}{says}</div> : <><h2>{store.game.words.title}</h2>{says}</>}
-      <DealOffer send={store.send} style={{ alignSelf: "stretch", ...(phone ? { flex: "0 1 196px", minHeight: 0 } : { minHeight: 280 }) }} />
+      <DealOffer send={store.send} style={{ alignSelf: "stretch", ...(phone ? { flex: "0 1 calc(196px + 160px*var(--text-more, 0))", minHeight: 0 } : { minHeight: 280 }) }} />
       {!(phone && props.box.size.h < 330) && <DealWall />}
       {!phone && back}
     </div>

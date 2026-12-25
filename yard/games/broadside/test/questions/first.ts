@@ -243,7 +243,7 @@ export const PROOFS: Proofs = {
   },
   "swing-back": {
     says: "no",
-    shows: "The turn after a swing was ordered, with one of every card in the hand, a ship out, Bow Thrusters and a Throttle: whatever is pressed, she swings.",
+    shows: "The turn after a swing was ordered, with one of every card in the hand, a ship out, Bow Thrusters and a Throttle: whatever is pressed, she swings, and after a Sidestep she does it a turn later.",
     run: () => {
       const s = turns(press(small([["carrier", 12, 8, 2, { held: 99 }]], { parts: ["bowTugs", "telegraph"] }), "wheel:1"), 1);
       hand(s, ...Object.keys(ALL).filter((id) => id !== "claw"));
@@ -251,7 +251,8 @@ export const PROOFS: Proofs = {
       out(s, s, "corvette", at(s, 0, 3));
       const all = keys(s).filter((k) => k !== "end");
       expect(all.length).toBeGreaterThan(100);
-      for (const key of all) expect(end(press(s, key)).state.face, key).toBe((s.face + 1) % 4);
+      for (const key of all) { const then = end(press(s, key)).state; expect((/:go-?1$/.test(key) ? end(then).state : then).face, key).toBe((s.face + 1) % 4); }
+      expect(end(press(s, all.find((k) => k.endsWith(":go1"))!)).state.face).toBe(s.face);
     },
   },
   "breaks-first": {
@@ -823,9 +824,9 @@ export const PROOFS: Proofs = {
       expect(end(next).state.him.face).toBe((s.him.face + 1) % 4);
     },
   },
-  "red-frame": {
-    says: "no",
-    shows: "The places the page marks for a Chaser and a Gunship are those they lie at after End turn, and she lies two spaces on. The way of a Torpedo that was just laid begins at her bay two spaces on.",
+  "pale-ship": {
+    says: "fact",
+    shows: "The places where the page has a Chaser and a Gunship pale are those they lie at after End turn, and she lies two spaces on. The way of a Torpedo that was just laid begins at her bay two spaces on.",
     run: () => {
       const s = small([["chaser", 5, 6, 0], ["gunboat", 0, 8, 0]]);
       for (const f of s.foes) { const [t, o] = from(s, [f.x, f.y]), [x, y] = at(s, t + 3, o); f.to = { x, y, face: f.face, count: 0 }; }
@@ -842,7 +843,7 @@ export const PROOFS: Proofs = {
   },
   "end-second": {
     says: "fact",
-    shows: "A torpedo that arrives in the turn after this one: 0 and 4 on End turn, and so it comes when nothing is done. Fighters sent to it in this turn, or in the next, and it takes nothing.",
+    shows: "A torpedo that arrives in the turn after this one: nothing goes now and 4 in the turn after, and so it comes when nothing is done. Fighters sent to it in this turn, or in the next, and it takes nothing.",
     run: () => {
       const s = small([FAR_OFF]), torpedo = comes(s, 2, 6, 3), costs = (q: State): readonly number[] => rules.losses(q).slice(0, 2).map((l) => l.n), first = end(s).state, second = end(first).state;
       const [now, next] = costs(s);

@@ -3,6 +3,7 @@
 
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RngKey, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
 import { caseSlots, fact, rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { SPIDERS } from "../../content/act3/script.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
 import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, GATE_WAYS, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
@@ -139,10 +140,10 @@ function readOneHand(raw: Json): OneHand | string {
 /** The keys of the front gate's chain (types.ts `GateData`; A4 r3, the act-three author): each an id, as a string. */
 const GATE_KEYS = ["risen", "door", "part", "terminal", "portal", "spider", "won", "kept"] as const;
 
-/** A case's front gate chain (types.ts `GateData`), or why it does not parse: each of its keys an id, `comes` a way the gate knows, `blow` a count, and nothing else. */
+/** A case's front gate chain (types.ts `GateData`), or why it does not parse: each of its keys an id, `comes` a way the gate knows, `blow` a count, `nerves` five counts for each difficulty, and nothing else. */
 function readGate(raw: Json): GateData | string {
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, [...GATE_KEYS, "comes", "with", "blow"]);
+  const bad = extra(raw, [...GATE_KEYS, "comes", "with", "blow", "nerves"]);
   if (bad !== null) return bad;
   const comes = GATE_WAYS.find((w) => w === raw["comes"]);
   if (comes === undefined) return `says no way he comes (${GATE_WAYS.join(", ")})`;
@@ -151,7 +152,10 @@ function readGate(raw: Json): GateData | string {
   if (raw["with"] !== undefined && (typeof raw["with"] !== "string" || raw["with"] === "")) return "has him come back with nobody it names";
   const blow = raw["blow"];
   if (blow !== undefined && !isCount(blow)) return "has his second form hit harder on Hard by no whole number";
-  return { comes, ...(raw["with"] === undefined ? {} : { with: raw["with"] as string }), ...(blow === undefined ? {} : { blow }), ...(Object.fromEntries(GATE_KEYS.map((k) => [k, raw[k] as string])) as Omit<GateData, "comes" | "blow">) };
+  const of = isObj(raw["nerves"]) ? raw["nerves"] : {};
+  const nerves = (["regular", "hard"] as const).map((on) => of[on]).filter((xs): xs is number[] => Array.isArray(xs) && xs.length === SPIDERS && xs.every((n) => isCount(n) && n > 0));
+  if (nerves.length !== 2 || Object.keys(of).length !== 2) return `has no nerve for each of its ${SPIDERS} spiders, on Regular and on Hard`;
+  return { comes, nerves: { regular: nerves[0]!, hard: nerves[1]! }, ...(raw["with"] === undefined ? {} : { with: raw["with"] as string }), ...(blow === undefined ? {} : { blow }), ...(Object.fromEntries(GATE_KEYS.map((k) => [k, raw[k] as string])) as Omit<GateData, "comes" | "blow" | "nerves">) };
 }
 
 /** A case's optional step (types.ts `CageStep`), or why it does not parse: a name, what to do, a judge the cage knows and a pay. */

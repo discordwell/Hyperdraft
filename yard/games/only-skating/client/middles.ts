@@ -15,8 +15,12 @@ export const MIDDLES: Readonly<Record<string, number>> = {
   any_second_now: 0.42,
   axle_stall: 0.5,
   bank_it: 0.5,
+  barricade: 0.4,
   big_spin: 0.38,
   bluntslide: 0.5,
+  blur: 0.49,
+  body_armour: 0.42,
+  body_varial: 0.51,
   boneless: 0.5,
   brace: 0.5,
   call_it_a_night: 0.36,
@@ -24,52 +28,86 @@ export const MIDDLES: Readonly<Record<string, number>> = {
   crumple_zone: 0.54,
   curl_up: 0.48,
   death_grip: 0.52,
+  disaster: 0.44,
   do_a_kickflip: 0.36,
   doing_great: 0.48,
   drop_in: 0.47,
   duck: 0.38,
+  eat_it: 0.5,
+  energy_drink: 0.47,
   five_o: 0.46,
   from_the_top: 0.46,
+  frontside_180: 0.45,
+  getting_warmer: 0.48,
+  handrail: 0.44,
+  hang_on: 0.39,
   hospital_flip: 0.47,
   kickflip: 0.46,
+  layback: 0.42,
   ledge_hog: 0.42,
+  let_it_ride: 0.48,
+  long_game: 0.48,
+  look_no_hands: 0.5,
+  lunch_money: 0.43,
+  manual: 0.46,
+  nightmare_flip: 0.42,
   nose_grab: 0.42,
+  nosebone: 0.41,
+  not_a_scratch: 0.49,
+  not_yet: 0.31,
   ollie_flip: 0.465,
   on_the_nose: 0.47,
   one_of_these_days: 0.4,
+  overrotate: 0.41,
+  photo_incentive: 0.38,
+  pop_out: 0.51,
+  pop_shove_it: 0.37,
+  powerslide: 0.41,
+  quick_feet: 0.4,
+  rail_burn: 0.38,
   rail_ride: 0.42,
+  revert: 0.33,
+  roast_beef: 0.4,
   say_yes: 0.49,
+  scout: 0.31,
+  show_off: 0.24,
+  smith: 0.38,
   victory_lap: 0.5,
   wax: 0.52,
   yank: 0.5,
 };
 
 export const UNTIL_PAINTED: Readonly<Record<string, number>> = {
-  ambidextrous: 0.6, barricade: 0.4, blindside: 0.47, blur: 0.66, body_varial: 0.37, bomb_the_hill: 0.46, break_a_leg: 0.48, broken_record: 0.49,
+  ambidextrous: 0.6, blindside: 0.47, bomb_the_hill: 0.46, break_a_leg: 0.48, broken_record: 0.49,
   cannonball: 0.48, carve: 0.58, casper: 0.52, caveman: 0.33, clean_catch: 0.38, come_at_me: 0.36, cover_shot: 0.54, crash_test: 0.49,
-  crowd_surf: 0.5, darkslide: 0.56, dead_weight: 0.52, deja_vu: 0.66, did_you_see_that: 0.5, disaster: 0.5, dominoes: 0.48, double_flip: 0.42,
-  double_take: 0.52, easy_come: 0.49, eat_it: 0.54, encore: 0.36, energy_drink: 0.5, everything_at_once: 0.52, everything_is_a_ledge: 0.38,
-  fakie_360: 0.4, fingerflip: 0.58, flip_out: 0.52, frontside_180: 0.49, gazelle_flip: 0.4, getting_warmer: 0.5, gravel_rash: 0.6, grudge: 0.34,
+  crowd_surf: 0.5, darkslide: 0.56, dead_weight: 0.52, deja_vu: 0.66, did_you_see_that: 0.5, dominoes: 0.42, double_flip: 0.42,
+  double_take: 0.52, easy_come: 0.49, encore: 0.36, everything_at_once: 0.52, everything_is_a_ledge: 0.38,
+  fakie_360: 0.4, fingerflip: 0.58, flip_out: 0.52, full_send: 0.53, gazelle_flip: 0.4, gravel_rash: 0.6, grudge: 0.34,
   hair_trigger: 0.66, handplant: 0.4, hardflip: 0.36, heelflip: 0.5, hold_my_drink: 0.6, hold_tight: 0.57, hung_up: 0.53, hurricane: 0.4,
-  impossible: 0.5, indy: 0.47, inverted_540: 0.4, japan: 0.51, juggling_act: 0.53, kinetic: 0.52, kitchen_sink: 0.48, late_grab: 0.53, layback: 0.36,
-  let_go: 0.5, let_it_ride: 0.58, lockdown: 0.38, long_game: 0.52, long_way_round: 0.52, look_no_hands: 0.5, loose_board: 0.5, lunch_money: 0.5,
-  madonna: 0.53, melon: 0.47, method: 0.55, mixtape: 0.52, money_talks: 0.52, muscle_memory: 0.55, nightmare_flip: 0.5, nine_hundred: 0.47,
-  noise_complaint: 0.48, nosegrind: 0.46, not_a_scratch: 0.34, not_yet: 0.48, on_a_roll: 0.52, one_foot: 0.48, pay_them_back: 0.42,
-  photo_incentive: 0.6, pivot: 0.51, pop_out: 0.4, pop_shove_it: 0.5, powerslide: 0.53, pressure_flip: 0.5, primo: 0.5, push: 0.47,
-  put_money_on_it: 0.5, quick_feet: 0.48, rail_burn: 0.4, revert: 0.52, roast_beef: 0.52, rot: 0.51, run_it_back: 0.56, salad_grind: 0.48,
-  scab_over: 0.52, seeing_stars: 0.52, show_off: 0.58, sign_here: 0.54, sleep_when_youre_dead: 0.5, slow_grind: 0.54, sparks: 0.55, stalefish: 0.52,
+  impossible: 0.5, indy: 0.47, inverted_540: 0.4, japan: 0.51, juggling_act: 0.53, kinetic: 0.52, kitchen_sink: 0.48, late_grab: 0.53,
+  let_go: 0.5, lockdown: 0.38, long_way_round: 0.52, loose_board: 0.5,
+  madonna: 0.53, melon: 0.47, method: 0.55, mixtape: 0.52, money_talks: 0.52, muscle_memory: 0.55, nine_hundred: 0.47,
+  noise_complaint: 0.48, nosegrind: 0.46, on_a_roll: 0.52, one_foot: 0.48, pay_them_back: 0.42,
+  pivot: 0.51, pressure_flip: 0.5, primo: 0.5, push: 0.47,
+  put_money_on_it: 0.5, rot: 0.51, run_it_back: 0.56, salad_grind: 0.48,
+  scab_over: 0.52, seeing_stars: 0.52, sign_here: 0.54, sleep_when_youre_dead: 0.5, slow_grind: 0.54, sparks: 0.55, stalefish: 0.52,
   steeze: 0.47, sticky_feet: 0.5, stomp: 0.47, storm_eye: 0.47, stunt_double: 0.55, sweep_the_spot: 0.48, switch_up: 0.48, tail_grab: 0.51,
-  take_the_hit: 0.54, too_easy: 0.5, tre_flip: 0.5, triple_flip: 0.5, varial: 0.38, vertigo: 0.49, wallride: 0.48, when_in_rome: 0.5,
+  take_the_hit: 0.3, too_easy: 0.5, tre_flip: 0.5, triple_flip: 0.5, varial: 0.38, vertigo: 0.49, wallride: 0.48, when_in_rome: 0.5,
   where_am_i: 0.51, whiplash_claim: 0.48, white_knuckles: 0.48, wind_up: 0.5, windmill: 0.5,
 };
 
 /** How much of a picture's width a card shows, about, for which the place it lies at is reckoned. */
 const SHOWN = 0.6;
-/** Its height is cut nowhere but by a hair. */
-const DOWN = 0.45;
+/**
+ * Where its height is cut, over many lines of words and on a card of her line, most of it goes at the foot: heads are high in
+ * these pictures. In those of `UPSIDE_DOWN` the head is at the foot, and there the top goes. Regression (2026-12-24): it went from
+ * both alike, and in the hand Easy Come and Push had the top of her head off.
+ */
+const DOWN = 0.2;
+const UPSIDE_DOWN: ReadonlySet<string> = new Set(["backspin", "handplant", "inverted_540", "lunch_money", "where_am_i"]);
 
-/** The same for a picture by its key (`card/kickflip`), as a page asks it: in shares of what is cut off. */
-export function cardMiddle(art: string): readonly [across: number, down: number] {
+/** The same for a picture by its key (`card/kickflip`), as a page asks it: in shares of what is cut off, where `shown` of its width is seen. */
+export function cardMiddle(art: string, shown = SHOWN): readonly [across: number, down: number] {
   const key = art.slice("card/".length), at = MIDDLES[key] ?? UNTIL_PAINTED[key] ?? MIDDLE;
-  return [Math.round(100 * Math.min(1, Math.max(0, (at - SHOWN / 2) / (1 - SHOWN)))) / 100, DOWN];
+  return [Math.round(100 * Math.min(1, Math.max(0, (at - shown / 2) / (1 - shown)))) / 100, UPSIDE_DOWN.has(key) ? 1 - DOWN : DOWN];
 }

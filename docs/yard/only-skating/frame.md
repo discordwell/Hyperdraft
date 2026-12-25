@@ -52,7 +52,7 @@ number to watch: those four stand together at the top right (The corner, below).
 - Grip, y 694 to 914: Energy as a wheel, the cards to draw, UNDO, the hand, the cards played. The tail stands at its right end.
 
 **Her line** (`client/kerb-line.tsx`) sticks on a waxed stretch of the stone, small cards from the left, its total always at the same place at the right end, the
-sum it comes from over it. Without a line only the wax is seen. Tricks lie over each other when they are many, each with sign and number in sight; a line too long
+sum it comes from over it. Without a line only the wax is seen. Each shows its picture above a dark band with its number, never under it. Tricks lie over each other when they are many, each with sign and number in sight; a line too long
 to read so lies as one pile that adds up. Dragged, the tricks and the total themselves go along under the pointer, on the iron under whoever would take
 them. Where her part is too narrow for it (the Last Park) it stands on the iron's free left end.
 
@@ -132,8 +132,10 @@ side, the switches in one row, the keys along its foot.
 
 **What it is.** A trick is a sticker, cut out round its picture: bone edge, picture, name on black, the rule on cream.
 
-- **The cut says the kind**: a dome is a spin, a slanted rail a grind, a halfpipe a flip, knuckles a hand trick, a plain
+- **The cut says the kind**: a dome is a spin, a slanted rail a grind, a round bite out of a corner a flip, knuckles a hand trick, a plain
   square has no kind. Mixing kinds is what a line lives from; now one sees it without reading.
+  No cut comes down in the middle of the upper edge, for her head is there (`client/stickers.ts`, `HEAD`): every one takes what
+  it takes from the corners, and a card of two kinds has the first at its left and the second at its right.
 - **The dearer the trick, the taller its sticker**: 193, 204, 221, 238 px for a cost of 0, 1, 2, 3. So it is no row of equal boxes, and a 900
   stands out.
 - **Order**: picture, then cost and name, then the rule. The cost is a wheel at the left edge, where a fanned hand shows it,
@@ -355,7 +357,7 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   - A trick's points are gold, on the card, on its sticker and in the sum, as the multiplier that takes them is; a plain card's are bone and stand after it,
     since they are added when the rest is multiplied.
   - On a phone the place's rule hangs at the top left over Scuff, up to the foes' part; so does a choice the hand has to answer. Her Block stands after
-    her plasters, the marks on her over the iron. A foe's marks stand over the iron before his feet, where nobody else stands: over his shins they hid his legs. What a debt asks stands on his Bailiff, or just over the iron while he is not there.
+    her plasters, the marks on her over the iron. A foe's marks stand over the iron before his feet, where nobody else stands: over his shins they hid his legs. What a debt asks stands over what his Bailiff will do, in one of two rows where Bailiffs stand close, or beside her just over the iron while he is not there or has no room (`asks.tsx` `pricesOver`).
   - By the last boss the place's words hang beside him: over him they hid what he is about to do.
   - A phone's card held up ends under the iron, so that what it makes of the line can be read over it.
   - A trick a foe has roped off has its picture out in the hand, with the

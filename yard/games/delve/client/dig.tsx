@@ -10,6 +10,7 @@
 import type { CSSProperties, MouseEvent, ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Size, ViewProps } from "../../../packages/shell/src/game.ts";
+import { keepPainted } from "../../../packages/shell/src/stage/graphics.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -43,9 +44,10 @@ import { rimOf } from "./skin/paint.ts";
 import { INK, LIGHT } from "./skin.tsx";
 import { LOOK, PlaceName } from "./places.tsx";
 import { faceOf, pageObs } from "./table.tsx";
-import { foePage, keepsakePage } from "./things.tsx";
+import { keepsakePage } from "./things.tsx";
 import { CARD_BUTTON, Gain, Leftover, leftOver, pageLegal } from "./views.tsx";
-import { WaitFigure, nextWords } from "./waits.tsx";
+import { useSignPx } from "./sign-px.ts";
+import { CHIP, WaitFigure, WaitMarks } from "./waits.tsx";
 import { enamel } from "./enamel.ts";
 import { BlockSigns, ChoiceKey, ChoiceSigns, ROAD, SIGNS, keyAt, roadWide } from "./choice-signs.tsx";
 import { edgeOf } from "./answers.ts";
@@ -217,7 +219,21 @@ function LiftedOut(props: { readonly rock: RefObject<HTMLCanvasElement | null>; 
     if (from === null || from.width === 0) return;
     const kx = from.width / room.w, ky = from.height / room.h;
     Object.assign(to, { width: Math.round(at.w * kx), height: Math.round(at.h * ky) });
-    to.getContext("2d")?.drawImage(from, Math.round(at.x * kx), Math.round(at.y * ky), to.width, to.height, 0, 0, to.width, to.height);
+    const lifts = () => {
+      const pen = to.getContext("2d");
+      if (pen === null) return;
+      pen.imageSmoothingEnabled = false;
+      pen.drawImage(from, Math.round(at.x * kx), Math.round(at.y * ky), to.width, to.height, 0, 0, to.width, to.height);
+    };
+    let frame = 0;
+    // Given back empty, it is copied again once the rock it comes from has been painted again.
+    const again = () => void (frame = requestAnimationFrame(lifts));
+    lifts();
+    for (const el of [from, to]) el.addEventListener("contextrestored", again);
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const el of [from, to]) el.removeEventListener("contextrestored", again);
+    };
   }, []);
   return (
     <span aria-hidden="true" data-lifted="" style={{ position: "absolute", left: "50%", top: "50%", width: at.w, height: at.h, translate: "-50% -50%", background: INK.coal }}>
@@ -259,7 +275,7 @@ function Shut(props: { readonly words: TipWords; readonly r: Rect; readonly attr
 function Noise(props: { readonly noise: DigView["noise"]; readonly place: Place; readonly size: number }) {
   const { noise, size } = props;
   const tip = useTip({ title: "Noise", line: noiseLine(noise) });
-  const inner = Math.round(size * 0.72), edge = (size - inner) / 2;
+  const inner = Math.round(size * 0.72), edge = (size - inner) / 2, chip = useSignPx()(CHIP.px);
   return (
     <span {...tip} role="img" aria-label={noiseLine(noise)} data-dig-noise={noise.heard} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.14) }}>
       <span key={noise.heard} data-dig-heard="" style={{ position: "relative", width: size, height: size, flex: "none" }}>
@@ -268,7 +284,7 @@ function Noise(props: { readonly noise: DigView["noise"]; readonly place: Place;
       </span>
       <span className="display num" style={{ fontSize: Math.round(size * 0.28), lineHeight: 1, whiteSpace: "nowrap" }}>{`${noise.heard}/${noise.of}`}</span>
       {/* His chip is wider than he is, toward the count. */}
-      <span aria-hidden="true" style={{ display: "inline-flex", marginLeft: 22 }}>
+      <span aria-hidden="true" style={{ display: "inline-flex", marginLeft: 22 + 6 * (chip - CHIP.px) }}>
         <WaitFigure who={noise.now} to={noise.then.hp} h={Math.round(size * 0.72)} />
       </span>
     </span>
@@ -302,17 +318,12 @@ function WayOut(props: { readonly v: DigView["out"]; readonly l: DigLayout; read
 }
 
 /** Who has gone on to the next fight. */
-function InNext(props: { readonly who: NonNullable<DigView["next"]>; readonly h: number }) {
-  const { who } = props;
-  const words = nextWords(who);
-  const tip = useTip(words, { focusable: false, page: foePage(who.kind) });
-  return (
-    <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} data-next-wait="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-      <Glyph name="fight" size={Math.round(props.h * 0.5)} />
-      <WaitFigure who={who} h={props.h} />
-    </span>
-  );
-}
+const InNext = ({ who, h }: { readonly who: readonly NonNullable<DigView["next"]>[]; readonly h: number }) => (
+  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+    <Glyph name="fight" size={Math.round(h * 0.5)} />
+    <WaitMarks who={who} h={h} />
+  </span>
+);
 
 /** How large a thing found stands by her plate, and `bare`, as on a phone, without its name beside it. */
 type FoundLook = { readonly size: number; readonly bare: boolean };
@@ -393,8 +404,14 @@ function Rock(props: { readonly canvas: RefObject<HTMLCanvasElement | null>; rea
       ctx.setTransform(width / w, 0, 0, height / h, 0, 0);
       if (stage.draw(ctx, w, h, performance.now())) frame = requestAnimationFrame(draw);
     };
-    draw();
-    return () => cancelAnimationFrame(frame);
+    const over = keepPainted(el, () => {
+      cancelAnimationFrame(frame);
+      draw();
+    });
+    return () => {
+      over();
+      cancelAnimationFrame(frame);
+    };
   });
   return <canvas ref={canvas} data-cinema="dig" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", imageRendering: "pixelated", fontFamily: "var(--font-display)" }} />;
 }
@@ -438,7 +455,12 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   const form = phone ? "phone" : "desk", { gap, found: large } = BY_HER[form], by = byHer(l, hersIn(props.box).plate, form);
   // Who woke is seen going before it stands among those who wait. Its place is there from the press on, since what is found stands beside it and flies from there (gave.tsx).
   const early = come === 2 ? null : swung, waits = early === null ? v.next : early.was.next ?? v.next;
-  const next = waits === null ? null : <span style={{ display: "inline-flex", ...(early?.was.next === null ? UNSEEN : {}) }}><InNext who={waits} h={large} /></span>, found = o === null ? null : <FoundHere gave={ev.gave} comes={comes} o={o} size={large} bare={phone} />;
+  const next = waits === null && v.down.length === 0 ? null : (
+    <>
+      {waits !== null && <span style={{ display: "inline-flex", ...(early?.was.next === null ? UNSEEN : {}) }}><InNext who={[waits]} h={large} /></span>}
+      {v.down.length > 0 && <InNext who={v.down} h={large} />}
+    </>
+  ), found = o === null ? null : <FoundHere gave={ev.gave} comes={comes} o={o} size={large} bare={phone} />;
   return (
     <div data-region="dig" data-dig={v.key} style={{ position: "absolute", left: 0, top: 0, width: l.room.w, height: l.room.h, overflow: "hidden" }}>
       <style>{CSS}</style>

@@ -1,12 +1,12 @@
 // Mothlight's terms (packages/wiki/src/registry.ts): the one list the marked words and their popouts, the wiki in the
 // game and the ask box read. Each is a word the cards, the relics, the foes or the pages say with one meaning. The
-// questions a player asks about them, each answered in a line a test plays, are questions.ts.
+// questions a player asks about them, each answered in a line, are questions.ts.
 //
 // - `short` is the popout, one or two plain sentences. `page` says exactly how it works, one rule a sentence.
 // - Every number is read from the game's data (content/economy.ts, content/road.ts, mechanics/wick.ts), never typed.
 // - `makes` and `reads` are read from the cards, the relics and the foes (packages/wiki/src/roles.ts).
 // - No page here tells a surprise of the game's lead: what a boss becomes when it falls, what an answer in the dark
-//   water gives, or any foe of Act 2 or after. test/terms.test.ts holds the file to that.
+//   water gives, or any foe of Act 2 or after. test/wiki.test.ts holds the file to that.
 // - The client reads this file, and so does Node: it imports no .tsx.
 
 import type { CardDef, StaticMod, Statuses, Trigger } from "../../../packages/core/src/index.ts";
@@ -160,9 +160,8 @@ function ofCard(def: CardDef, tier: number): RoleOf[] {
   // What it does when it burns, and what brings its cost down.
   const own = side === undefined ? [] : [...coreRoles(side.whenBurns ?? [], game, "you", T.block), ...saysOf([side.whenBurns ?? [], side.less ?? []]), ...(side.whenBurns === undefined ? [] : reads(T.burn)), ...(side.less === undefined ? [] : makes(T.free))];
   // Held as the fight is won (kinds.ts `Held`).
-  const over: readonly RoleOf[] = side?.over === undefined ? [] : reads(T.fight);
-  const held: RoleOf[] = side?.held === undefined ? [] : [{ term: T.flame, role: "makes", on: "you", way: "puts" }, ...reads(T.energy), ...(side.held.keeps ? makes(T.light) : [])];
-  return [...keywords, ...own, ...held, ...over, ...saysOf([face.effect, "passives" in face ? face.passives : []])];
+  const held: RoleOf[] = side?.held === undefined ? [] : [...makes(T.light), ...(side.held.least > 0 ? reads(T.energy) : [])];
+  return [...keywords, ...own, ...held, ...saysOf([face.effect, "passives" in face ? face.passives : []])];
 }
 
 /** What of the game makes and reads a term, beside core's own statuses (packages/wiki/src/roles.ts). */
@@ -357,7 +356,7 @@ export const terms: GameTerms = {
         `A win that adds a light also shows more of the chart: ${word(reachOf(1))} rows ahead with one light, and one row more for each light after.`,
         "What it has shown on the chart stays shown when it goes out.",
         `Win at a beacon with exactly 1 energy left and gain ${WICK_TUNING.beacon} max health for each light, the new one too. Then all but one go out.`,
-        `Win with an upgraded ${card("leftlight")} in your hand, and any energy but none keeps it lit.`,
+        `Win with ${card("leftlight")} in your hand, and any energy but none keeps it lit. Upgraded, it keeps it lit on none too.`,
         ...each(RELICS.fee, (it, n) => `${it} keeps it lit too, for ${buttons(n)}.`),
         ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit, but in a fight the dark costs you nothing.`),
         `The ${word(lanterns.length)} relics you choose from as you set out are called lanterns too: ${and(lanterns.map((l) => l.name))}. They are other things, and work whether your own lantern is lit or dark.`,
@@ -379,7 +378,7 @@ export const terms: GameTerms = {
         "A card can put lights out in the middle of a fight. The Flame they gave you stays, but the lights are gone after the fight too, and heal nothing.",
         `When you win, the first of these that holds sets the lights of the next fight.`,
         ...each(RELICS.neverLit, (it) => `You hold the ${it}: none.`),
-        `You have exactly 1 energy left, or any energy at all and an upgraded ${card("leftlight")} in your hand: one more than you have now.`,
+        `You have exactly 1 energy left, or any energy but none and ${card("leftlight")} in your hand: one more than you have now.`,
         ...each(RELICS.fee, (it, n) => `You hold ${it}, your lantern is lit and you have ${buttons(n)}: as many as you have now, for ${buttons(n)}.`),
         "None of these: none.",
         ...each(RELICS.stone, (it, n) => `Resting with a ${it} adds ${n}.`),

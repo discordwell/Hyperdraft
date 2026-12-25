@@ -15,7 +15,7 @@ export const LIT_MOST = 2;
 
 /** The move it makes while there is a light to eat, never one of its order (content/act3/foes.ts). */
 const FEED = "Feed";
-/** The move it opens on where it joins a fight late (content/act3/fights.ts `hardLater`): it eats nothing and strikes nobody. */
+/** The move it opens on where it joins a fight late (content/act3/fights.ts `hardOpens`): it eats nothing and strikes nobody. */
 const CREEPS = "Creep In";
 
 /** The light it will eat: the newest but for one each that the Lamp-eaters before it in the line will have eaten by then. */
@@ -29,6 +29,8 @@ const paired = (x: FoeCtx): boolean => {
   const kind = enemyByUid(x.es, x.foe as EnemyUid)?.enemy;
   return caseDef(x.es.game.content, x.es.enc.caseId).enemies.filter((e) => e.enemy === kind).length > 1;
 };
+/** The light it eats as its turn comes, until it has. */
+const meal = (x: FoeCtx): Built | undefined => (x.move !== FEED || x.me.own?.["ate"] === x.es.enc.turn ? undefined : lightsByAge(x.c, x.data)[0]);
 /** Shows the move the lights give it now. */
 const look = (x: FoeCtx): void => {
   if (x.move !== null && x.move !== CREEPS) x.show(its(x) === undefined ? x.order : FEED);
@@ -46,7 +48,7 @@ export const hungry: Foe = {
     "The light of a wall or of a Lamp Cairn goes out, and the thing itself stays where it stands. It burns there again when the Lamp-eater falls.",
     "Two Lamp-eaters eat a light each. With one light between them, the second finds none and makes its whole move.",
     "Two together strike half as hard.",
-    "Beside the Lamp-thief, on Hard, it creeps in on turn 3 and strikes from turn 4.",
+    "Beside the Lamp-thief, on Hard, it creeps in on turn 2 and strikes from turn 3.",
     "It cannot eat the light of a fight that is lit from the start. If it loses its move, it eats nothing that turn.",
   ],
   puts: { move: FEED, says: "It Feeds whenever a light of yours is left for it as your Work ends." },
@@ -57,9 +59,10 @@ export const hungry: Foe = {
   blows: burns,
   // One before it that falls leaves it a light, and gives back those it had eaten.
   sees: look,
+  snuffs: meal,
   acts: (x) => {
-    const light = lightsByAge(x.c, x.data)[0];
-    if (x.move !== FEED || light === undefined) return;
+    const light = meal(x);
+    if (light === undefined) return;
     const now = [...held(x), takeLight(x.c, x.data, light)];
     x.me.own = { held: now as never, ate: x.es.enc.turn };
     x.me.holds = now.map((l) => l.uid);

@@ -6,11 +6,12 @@
 import type { ReactNode } from "react";
 import type { Effect, EnemyId, IntentView, MovesView, Observation, PartView } from "../../../packages/core/src/index.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import type { CourseView } from "./shape.tsx";
 import type { Mark } from "./table.tsx";
-import { HOUSED, bothSides, encounterOf, metByWalls, movesLine, partsOf, playedGame, stepSign } from "./table.tsx";
+import { HOUSED, bothSides, encounterOf, metByWalls, movesLine, partsOf, playedGame, stepSign, turnedMove } from "./table.tsx";
 
 type MoveSign = { readonly glyph: string; readonly n: number | null; readonly times: number };
 type Move = { readonly signs: readonly MoveSign[]; readonly next: boolean };
@@ -59,7 +60,7 @@ function signsOf(enemy: EnemyId, parts: readonly PartView[], dark: boolean): rea
 }
 
 /** What a foe on the page brings to its row: its move as its head shows it, and what the course says of it (none of a foe who has not come in). */
-type Here = { readonly intent: IntentView | null; readonly course: CourseView | null; readonly uid: number; /** Her walls meet every hit now (`reachHeld`). */ readonly held: boolean };
+type Here = { readonly intent: IntentView | null; readonly course: CourseView | null; readonly uid: number; /** Her walls meet every hit now (`reachHeld`). */ readonly held: boolean; /** How many times as hard it hits the front foe in Wren's place (`turnedIn`). Absent: it hits her. */ readonly turned?: number };
 
 /** A foe's moves as its row; null where the game does not show them. */
 export function movesRow(o: Observation, enemy: EnemyId, m: MovesView | undefined, here?: Here): MovesRow | null {
@@ -73,7 +74,7 @@ export function movesRow(o: Observation, enemy: EnemyId, m: MovesView | undefine
     const at = i === null ? undefined : now?.[i];
     // The same blow from behind her, and past her walls, as its head shows them.
     const read = (parts: readonly PartView[]): readonly PartView[] => {
-      const it = bothSides({ action: "" as IntentView["action"], name, text: name, hesitate: false, nothing: null, parts }, here?.course);
+      const it = bothSides(turnedMove({ action: "" as IntentView["action"], name, text: name, hesitate: false, nothing: null, parts }, here?.turned ?? 0), here?.course);
       return (here?.held === true ? metByWalls(it) : it)!.parts;
     };
     return { signs: signsOf(enemy, at === undefined ? writtenMove(o, enemy, i, name, here !== undefined) : read(at), dark), next };
@@ -102,12 +103,12 @@ const Turning = (props: { readonly random: boolean }): ReactNode => (
 
 /** The row as it stands in a tooltip: each move in a frame of its own, the next one's filled and heavier. */
 function MovesStrip(props: { readonly row: MovesRow }): ReactNode {
-  const { once, round, random, said } = props.row;
+  const { once, round, random, said } = props.row, larger = useTextFactor();
   const move = (m: Move, key: string): ReactNode => (
     <span key={key} data-move={m.signs.map((s) => `${s.glyph}${s.n === null ? "" : `:${s.times > 1 ? `${s.times}x` : ""}${s.n}`}`).join(" ")} data-next={m.next ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 5, minHeight: 24, padding: "1px 5px", borderRadius: 5, border: `2px solid ${m.next ? "currentColor" : "color-mix(in srgb, currentColor 28%, transparent)"}`, background: m.next ? "color-mix(in srgb, currentColor 20%, transparent)" : undefined }}>
       {m.signs.map((s, i) => (
-        <span key={i} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 15, lineHeight: 1 }}>
-          <Glyph name={s.glyph} size={18} />
+        <span key={i} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 15 * larger, lineHeight: 1 }}>
+          <Glyph name={s.glyph} size={18 * larger} />
           {s.n !== null && <span>{s.times > 1 && <span style={{ fontSize: "0.8em" }}>{s.times}×</span>}{s.n}</span>}
         </span>
       ))}

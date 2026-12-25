@@ -87,7 +87,8 @@ function passing(read: Shown, o: Observation | undefined): Shown {
 function readPage(page: Page): Promise<Shown> {
   return page.evaluate(async () => {
     await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-    const all = (css: string, root: ParentNode = document) => [...root.querySelectorAll<HTMLElement>(css)];
+    // A page he has left still stands beside the one he came to, for as long as it takes to go; that it goes is laid.test.ts's.
+    const all = (css: string, root: ParentNode = document) => [...root.querySelectorAll<HTMLElement>(css)].filter((e) => e.closest("[inert]") === null);
     const num = (el: Element | null | undefined, attr: string): number => Number(el?.getAttribute(attr) ?? Number.NaN);
     const chips = (row: ParentNode): HTMLElement[] => all("[data-chip-sym]", row);
     const said = (c: HTMLElement): string => `${c.dataset["chipSym"]}:${c.dataset["chipN"] ?? ""}:${c.dataset["chipHits"] ?? ""}`;
@@ -118,7 +119,7 @@ function readPage(page: Page): Promise<Shown> {
         // The scry panel shows every card at once (BRIEF 5.12), its new ones counted «+N» (ScryPanel's Count "new").
         remaining: document.querySelector("[data-scry-count=new]") === null ? null : Number((document.querySelector("[data-scry-count=new]")?.textContent ?? "").replace("+", "")),
       };
-    } else if (screen !== "title" && screen !== "tellers") {
+    } else if (screen !== "title") {
       // A card at the desk is picked up first; its key is on the press that upgrades it.
       out["keys"] = all("[data-action-key]:not([disabled]), [data-pick-up]")
         .map((e) => e.dataset["actionKey"] ?? e.dataset["pickUp"]!)
@@ -154,7 +155,9 @@ export function expected(o: Observation, room9: boolean): Shown {
   const as = stacks(o);
   const keys = [...new Set(o.legal.map((l) => as.get(l.key) ?? l.key))].sort();
   switch (s.view) {
-    case "encounter":
+    case "encounter": {
+      // One just in who falls before his move has the pause of a move that comes to nothing, and no mark (plan.ts `plannedIntent`).
+      const waits = (e: (typeof s.enemies)[number]): boolean => e.justIn && (e.intent?.nothing ?? null) === null;
       return {
         screen,
         ...run,
@@ -172,15 +175,16 @@ export function expected(o: Observation, room9: boolean): Shown {
             // What he does instead if you make him stands beside his move (SecondMove.tsx), of one who acts this turn.
             const second = e.intent?.second === undefined || e.justIn ? [] : intentChips({ action: "second" as never, name: e.intent.second.name, text: e.intent.second.text, hesitate: false, nothing: null, parts: e.intent.second.parts }, ctx);
             const chips: readonly Chip[] = s.intentsHidden ? [HIDDEN_CHIP] : e.intent === null ? [] : [...intentChips(e.intent, ctx), ...second];
-            return chips.length === 0 ? [] : [{ uid: e.uid, justIn: e.justIn, chips: said(chips) }];
+            return chips.length === 0 ? [] : [{ uid: e.uid, justIn: waits(e), chips: said(chips) }];
           }),
-          ahead: s.intentsHidden ? [] : s.enemies.flatMap((e) => (e.next === undefined || e.justIn ? [] : [{ uid: e.uid, action: e.next.action, chips: said(intentChips(e.next, contextOf(s, e))) }])),
+          ahead: s.intentsHidden ? [] : s.enemies.flatMap((e) => (e.next === undefined || waits(e) ? [] : [{ uid: e.uid, action: e.next.action, chips: said(intentChips(e.next, contextOf(s, e))) }])),
           // More of them than are counted lie in one place (SpendClip.tsx `Slips`), which is one slot open.
           spendLimit: s.spendLimit > 6 ? 1 : s.spendLimit,
           steps: s.beats.flatMap((b) => b.steps).map((x) => ({ key: x.key, filled: x.filled })),
           remaining: s.pending?.choice === "scryPlace" && s.pending.revealed.length > 0 ? s.pending.revealed.length : null,
         },
       };
+    }
     case "board":
       // Read in the case file (act1.spec's playThrough opens it): its FOLLOWs; a day off asks at its place first (the
       // cot, the lamp, the shop's sign: hub look, defect 2), so its key shows only in its look. While somebody calls at

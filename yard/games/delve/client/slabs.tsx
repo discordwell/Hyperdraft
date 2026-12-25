@@ -12,7 +12,7 @@ import { type TipProps, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { HpBar, HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { figureAspect, look } from "./art.tsx";
-import { holeOf, useOpenFace } from "./digon.tsx";
+import { holeOf, useOpenFace, useWaySign } from "./digon.tsx";
 import { WALL, overBelt } from "./frame/room.ts";
 import { useFilms, useLively, usePace } from "./lively.ts";
 import { DUSK, groundOf, type Hour } from "./plan.ts";
@@ -26,9 +26,10 @@ import { asideOf, liesAcross, type Cells, type Rock } from "./skin/rock.ts";
 import { unitOf } from "./skin/rooms.ts";
 import { WonRoom, type Strikes } from "./skin/theatre.tsx";
 import { BOSSES, fightLayout, heroSaid, hourAt, tallOf, weightOf } from "./table.tsx";
-import { OUT } from "./taken.tsx";
+import { goesOutIn } from "./taken.tsx";
 import { BREAKS, WON, atParting } from "./won.tsx";
 import { PRESS, enamel } from "./enamel.ts";
+import { placesOf, widths } from "./wide.ts";
 
 /** So many cells under a room's foot its ground is paving, its edge and the beds under that (skin/rooms.ts `brink`); from there down it is rock. */
 const BRINK = 70;
@@ -56,7 +57,7 @@ export type WonPlaces = {
   readonly foot: number;
 };
 /** What a room has to hold: what is offered, each as wide and as tall as it is at the least and at the most. */
-export type WonNeeds = { readonly n: number; readonly least: { readonly w: number; readonly h: number }; readonly most: number; readonly dig: boolean; /** How tall one so wide has to be. */ readonly tall?: (w: number) => number };
+export type WonNeeds = { readonly n: number; /** How many blocks each card offered takes; one each where that is not said. */ readonly takes?: readonly number[]; readonly least: { readonly w: number; readonly h: number }; readonly most: number; readonly dig: boolean; /** How tall one so wide has to be. */ readonly tall?: (w: number) => number };
 
 const mix = (a: number, b: number, u: number): number => a + (b - a) * Math.min(1, Math.max(0, u));
 
@@ -88,7 +89,7 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
   const left = (from + 9) * unit, span = way.x - 4 * unit - left, gap = Math.round(mix(18, 34, (w - 1024) / 416));
   const { n, least, most } = need, shape = least.h / least.w;
   const cw = n === 0 ? 0 : Math.round(Math.max(Math.min(least.w, (span - (n - 1) * gap) / n), Math.min(most, (span - (n - 1) * gap) / n, (foot - 34) / shape)));
-  const ch = Math.max(Math.round(cw * shape), need.tall?.(cw) ?? 0), all = n * cw + (n - 1) * gap, x0 = Math.round(left + (span - all) / 2), top = Math.max(12, Math.min(18, Math.round((foot - ch) / 2)));
+  const ch = Math.max(Math.round(cw * shape), need.tall?.(cw) ?? 0), wide = widths(need.takes ?? Array.from({ length: n }, () => 1), span, { one: cw, least: Math.round(cw * 0.86), gap }), all = wide.reduce((a, b) => a + b, 0) + (n - 1) * gap, x0 = Math.round(left + (span - all) / 2), top = Math.max(12, Math.min(18, Math.round((foot - ch) / 2)));
   const ledge = l.bandTop, high = l.stage.h, front = Math.min(ledge - 2 * unit, high + CUT * unit);
   // He lies clear of the slabs, his head whole (2026-12-23, asked for), and of the hole and him who waits by it (digon.tsx): before it, or right of it where there is no room for that.
   const pitX = Math.max(Math.round(face - 4) * unit, her.plate.x + her.plate.w + 10 * unit), pitW = Math.min(500, w - 40), right = pitX + pitW + 7 * unit, pitY = Math.max(ground + 5 * unit, front - 82), pitH = front - pitY;
@@ -99,7 +100,7 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
   return {
     room: { w: w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, unit, rows: h / unit, k, sill },
     unit, high, ledge, from, foot, way,
-    offers: Array.from({ length: n }, (_, i) => ({ x: x0 + i * (cw + gap), y: top, w: cw, h: ch })),
+    offers: placesOf(wide, gap).map((by, i) => ({ x: x0 + by, y: top, w: wide[i]!, h: ch })),
     plate: her.plate,
     pit: need.dig ? { x: pitX, y: pitY, w: pitW, h: pitH } : null,
     lies: { x: lieX, y: lieY, tall },
@@ -144,8 +145,9 @@ export function wonStone({ room, unit }: WonPlaces): Stone {
   return { x: (on.x + w / 2) * unit, y: (on.y + 7) * unit, w: w * unit };
 }
 
-/** Who lies there: the last one she felled, or on a page come back to with no word of it, the last the fight names. */
+/** Who lies there: the last one she felled, or on a page come back to with no word of it, the last the fight names; null where the last of them left. */
 export function fellOn(m: Model): Fell | null {
+  if (m.fell === "nobody") return null;
   if (m.fell != null) return m.fell;
   const last = (m.shown ?? m.obs)?.won?.last ?? null;
   return last === null ? null : { enemy: last, i: 0, of: 1 };
@@ -167,12 +169,12 @@ export function WonPlace(props: { readonly model: Model; readonly size: DesignBo
   const act = o.inner.run.act, place = placeOfAct(act);
   const hour: Hour = o.won === undefined ? DUSK : hourAt(place, o.inner.run.map, o.won.fight), ground = groundOf(place, hour);
   const open = useOpenFace(props.face, p.room, lively);
-  const art = fell === null || p.lies.tall === 0 ? null : look.figureArt(fell.enemy), out = m.took != null && m.took.cards.length === 0 && m.took.relic === null;
+  const art = fell === null || p.lies.tall === 0 ? null : look.figureArt(fell.enemy), out = m.took == null ? null : goesOutIn(m.took);
   const rock: Rock = { w: Math.ceil(size.w / unit), h: Math.ceil(size.h / unit), from: p.from, foot: Math.round(p.foot / unit), ground, beds: p.offers.map((r) => cells(r, unit)), way: cells(p.way, unit), pit: p.pit === null ? null : cells(holeOf(p.pit), unit), lamp: { x: Math.round(p.room.home + 8), y: Math.round(p.room.floor - 44 * p.room.k) }, deep: Math.round(p.high / unit) + BRINK };
   const body = art === null ? NOBODY : lieIn(fell!.enemy, p.lies.tall, unit);
   return (
     <>
-      <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit, edge: edgeOf(p) }, out: out && pace > 0 ? OUT * pace : null, breaks: films ? { first: BREAKS.first * pace, next: BREAKS.next * pace } : null }} />
+      <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit, edge: edgeOf(p) }, out: out !== null && pace > 0 ? out * pace : null, breaks: films ? { first: BREAKS.first * pace, next: BREAKS.next * pace } : null }} />
       {/* The gold comes out of him (won.tsx). */}
       {art !== null && <span data-fell={fell!.enemy} aria-hidden="true" style={{ position: "absolute", left: p.lies.x - GOLD / 2, top: p.lies.y - body.h / 2 - GOLD / 2, width: GOLD, height: GOLD, pointerEvents: "none" }} />}
     </>
@@ -219,11 +221,17 @@ export function HerPlate(props: { readonly r: Rect; readonly hp: number; readonl
   );
 }
 
+/** How high the way out's word stands with its plate, at 18 px. */
+export const SKIP_H = 36;
+/** How far that plate stands over the opening's floor: a share of its width, and midway between its floor and its crown where the opening is low. */
+export const skipLift = (r: Rect): number => Math.max(2, Math.min(r.w * 0.18, (r.h - 12 - SKIP_H) / 2));
+
 /** The black way out: the whole of it is pressed, and its one word says what it is. */
-export function WayOn(props: { readonly r: Rect; readonly k: ActionKey; readonly tip: TipProps; readonly px?: number }) {
+export function WayOn(props: { readonly r: Rect; readonly k: ActionKey; readonly tip: TipProps; readonly face: OpenFace | undefined; readonly took: Model["took"]; readonly px?: number }) {
+  const sign = useWaySign(props.face, props.took != null && goesOutIn(props.took) !== null);
   return (
     <ActionButton actionKey={props.k} moveOn="skip" tip={props.tip} attrs={{ "data-tip-clear": "others", "data-way-on": "" }} style={{ ...at(props.r), minHeight: 0, minWidth: 0, padding: 0, border: "none", boxShadow: "none", background: "transparent", display: "flex", alignItems: "flex-end", justifyContent: "center", borderRadius: `${props.r.w / 2}px ${props.r.w / 2}px 0 0` }}>
-      <span {...PRESS} className="display" style={{ marginBottom: "18%", paddingInline: 10, paddingTop: 5, fontSize: props.px ?? 20, lineHeight: 1.1 }}>
+      <span {...PRESS} className="display" style={{ marginBottom: skipLift(props.r), paddingInline: 10, paddingTop: 5, fontSize: props.px ?? 20, lineHeight: 1.1, ...sign }}>
         Skip
       </span>
     </ActionButton>

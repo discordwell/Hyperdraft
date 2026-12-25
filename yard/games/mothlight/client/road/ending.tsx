@@ -7,6 +7,7 @@ import type { Observation, RunView } from "../../../../packages/core/src/index.t
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, Send } from "../../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { KeepRun } from "../../../../packages/shell/src/kept/Keep.tsx";
 import { WhyLost } from "../../../../packages/shell/src/lookback/WhyLost.tsx";
 import { AgainButton, OtherButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -71,6 +72,7 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
               </p>
             </div>
             <Why />
+            <Keep />
             <span style={{ flex: 1 }} />
             <div style={{ flex: "none", display: "grid", justifyItems: "end", gap: 6, fontSize: asText(18) }}>
               {kept.over && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 12, width: Math.ceil(run.relics.length / 2) * (kept.size + 12) }}>{relics}</span>}
@@ -99,12 +101,15 @@ const OWN_BOARD: CSSProperties = { background: undefined, border: undefined, col
 const BARE: CSSProperties = {};
 const WHY = { ask: "Why did I lose?", show: "Show me" } as const;
 export const Why = () => <WhyLost style={OWN_BOARD} box={BARE} labels={WHY} />;
+/** "Keep this run", won or lost (the owner, 2026-12-24: "we should store run histories locally but only on demand"): the same board beside it. */
+const KEEP = { keep: "Keep this run", open: "Open this run" } as const;
+export const Keep = () => <KeepRun style={OWN_BOARD} box={BARE} labels={KEEP} />;
 
 /**
  * Where the relics of a run stand on its last page: left of the ways on, as large as those leave them room, or, where that
  * is too little, over the ways in two rows. In a window of 1440 by 900 seven were dots of 4 px (2026-12-24).
  */
-export const keptAt = (room: number, relics: number): { readonly size: number; readonly over: boolean } => {
+const keptAt = (room: number, relics: number): { readonly size: number; readonly over: boolean } => {
   const size = Math.min(54, room / Math.max(1, relics) - 14);
   return size < 40 ? { size: 44, over: true } : { size, over: false };
 };
@@ -113,7 +118,7 @@ export const keptAt = (room: number, relics: number): { readonly size: number; r
 export const lostTo = (foe: string | null): string => (standsOver(foe) ? `lost:${foe}` : "lost");
 
 /** Every picture the last page may stand on if the run ends in a fight with `foes`; `last`: it is the run's last fight. */
-export const endsOf = (foes: readonly string[], act: number, last: boolean): readonly Picture[] => [...new Set(foes)].map((foe) => pictureOf(lostTo(foe), act)).concat(last ? [pictureOf("won", act), ...HER_LAYERS] : []);
+const endsOf = (foes: readonly string[], act: number, last: boolean): readonly Picture[] => [...new Set(foes)].map((foe) => pictureOf(lostTo(foe), act)).concat(last ? [pictureOf("won", act), ...HER_LAYERS] : []);
 
 /** Those, painted while the fight goes on (a film of a run's end, 2026-12-23: the page stood empty for four seconds). */
 export function EndAhead({ o }: { readonly o: Observation | null }) {

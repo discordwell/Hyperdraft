@@ -3,14 +3,12 @@
 // them, the likeliest first, in the game and on the hosted wiki, and the ask box gives the answer to one asked in other
 // words at once.
 //
-// - Every answer is played: test/questions/*.ts hold a proof for each id here, a fight or a stop through the real `step`,
-//   and client/test/wiki-questions.test.tsx for the few about the page itself (Undo, the save, where a card is let go).
-//   test/wiki-questions.test.ts fails for a question with none. Change an answer and its proof together.
+// - An answer is played once before it is written, in the game itself, and again where a rule it speaks of changes.
 // - An answer is whole without the page round it, and opens with "Yes." or "No." where the question can be answered so.
 // - `also` are other ways to say the question. Nothing shows them. They get the same answer, so one that a "Yes" would
 //   answer the wrong way round is no other way to say it.
 // - Every number is read from the pack, every name too. No answer says what is good to play.
-// - A page that is open from the start names nobody of a later act and no choice in the dark water (test/terms.test.ts).
+// - A page that is open from the start names nobody of a later act and no choice in the dark water (test/wiki.test.ts).
 
 import { cardTextAt, computeHit } from "../../../packages/core/src/index.ts";
 import type { Question } from "../../../packages/wiki/src/registry.ts";
@@ -168,8 +166,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "match-dark", q: `Does ${card("match")} count my lantern as dark if I just put it out?`, a: `Yes. After ${card("furnace")} it gives you ${n("match", 1)} Flame. ${card("ends")} puts out one light, so after that your lantern is dark only if it had no other.`, also: [`does ${card("furnace")} work with ${card("match")}`, `what does ${card("match")} give after ${card("ends")}`, "when is my lantern dark in a fight"] },
   ],
   "c:moth_leftlight": [
-    { id: "leftlight-lantern", q: `Does ${card("leftlight")} keep my lantern lit?`, a: `Only upgraded: then any energy but none keeps it lit. As you find it, it gives you Flame for each energy left, and your lantern still asks for exactly 1.`, also: [`can I win on 3 energy with ${card("leftlight")}`, `what does ${card("leftlight")}+ do for my lantern`] },
-    { id: "leftlight-two", q: `Do two ${card("leftlight")} in my hand give twice the Flame?`, a: `No. Each energy left is ${n("leftlight", 1)} Flame, however many of them you hold.`, also: [`does ${card("leftlight")} stack`, `do I get two lights with two ${card("leftlight")}+`] },
+    { id: "leftlight-lantern", q: `Can I win on 3 energy with ${card("leftlight")} in my hand and stay lit?`, a: `Yes, on any energy but none, and upgraded on none too. Your lantern gets one more light, as on exactly 1.`, also: [`does ${card("leftlight")} keep my lantern lit`, `what does ${card("leftlight")}+ do for my lantern`] },
+    { id: "leftlight-two", q: `Do two ${card("leftlight")} in my hand give two lights?`, a: "No. A win gives one light, however many of them you hold.", also: [`does ${card("leftlight")} stack`, `do I get two lights with two ${card("leftlight")}+`, `does ${card("leftlight")} work if I play it`] },
   ],
   "c:moth_toflame": [
     { id: "toflame-own-hit", q: `Does the Flame I take with ${card("toflame")} count for its own hit?`, a: `Yes. You take it first. From a foe with 6 Flame the hit does ${n("toflame") + 6}, and every later hit has that Flame too.`, also: [`what does ${card("toflame")} do to a foe with no Flame`, "can I steal a foe's Flame"] },
@@ -180,8 +178,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "decoy-thief", q: `Does a thief still take my card after ${card("lookthere")}?`, a: "Yes. Only the hits go to someone else. What a move does to your cards and the marks it puts on you still come to you.", also: [`do I still get Shaken after ${card("lookthere")}`] },
   ],
   "c:moth_bow": [
-    { id: "bow-counted", q: `Does my Flame count in ${card("bow")}'s damage in the next fight?`, a: `It is in it already. What is left over is worked out from the blow as it landed, with your Flame and the foe's Exposed. In the next fight every foe takes that number and nothing is added again. Block still stops it.`, also: [`does Exposed make ${card("bow")} bigger`, `how much does ${card("bow")} do in the next fight`, `does Block stop ${card("bow")}`] },
-    { id: "bow-wins", q: `What happens to my lantern if ${card("bow")} wins the next fight by itself?`, a: "It stays as it was, lit or dark. You had no turn to hold energy back in.", also: ["can I win a fight before my first turn", `does ${card("bow")} put my lantern out`] },
+    { id: "bow-counted", q: `Does my Flame count in what ${card("bow")} has left over?`, a: `It is in it already. What is left over is worked out from the blow as it landed, with your Flame and the foe's Exposed, less the foe's Block and health. The others take that number and nothing is added again. Block still stops it.`, also: [`does Exposed make ${card("bow")} bigger`, `how much does ${card("bow")} do to the others`, `does Block stop ${card("bow")}`] },
+    { id: "bow-next", q: `Does ${card("bow")} go on into the next fight?`, a: "No. What is left over hits who is there now, or who comes in as the last of them falls. Where nobody comes, the fight is won and the rest is lost.", also: [`what does ${card("bow")} do to the last foe`, `does ${card("bow")} hit who comes next`] },
   ],
   "c:moth_drink": [
     { id: "drink-price", q: `Does ${card("drink")} stay as dear as it gets?`, a: `No. Next turn the first one costs ${n("drink")} Flame again. Within a turn all of them count together, so a second one costs what the first has come to.`, also: [`how often can I play ${card("drink")}`, `do two ${card("drink")} share the price`] },
@@ -252,7 +250,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "over-foe-or-end", q: "Why is the number on End turn not the one over the foe?", a: "The number over a foe is its hit before your Block. End turn says the health you will lose: the hits of all foes less your Block, and your Bleeding on top.", also: ["does the number over a foe count my Block", "the foe says 12 and End turn says 6", "is my Block already counted in End turn"] },
   ],
   "t:fight": [
-    { id: "more-come", q: "Why isn't the fight over when I beat them all?", a: "From Act 2 on, some fights have more foes, who come when the first ones have fallen. Point at a foe, and “More to come” says who is next and how much health they have.", also: ["why did new enemies come", "where do the extra foes come from", "I killed everybody and there are more"] },
+    { id: "more-come", q: "Why isn't the fight over when I beat them all?", a: "From Act 2 on, some fights have more foes, who come when the first ones have fallen. On Hard most do. Point at a foe, and “More to come” says who is next and how much health they have.", also: ["why did new enemies come", "where do the extra foes come from", "I killed everybody and there are more"] },
     { id: "come-and-strike", q: "Do the foes that come next hit me right away?", a: "In an ordinary fight they make no move in the turn they come. In a hard fight and at a beacon they strike as you end that turn, unless the foe before them bled out in its own turn.", also: ["does a new enemy attack on the turn it appears", "does the next boss strike at once", "do I have a turn before the new ones attack"] },
   ],
   // ---- burning ----------------------------------------------------------------------------------------------------------
@@ -479,7 +477,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
 
 /**
  * The questions on a choice in the dark water, by its address in the wiki. The file the page in the game reads holds no
- * page for one, and says no choice's name before it is met (test/terms.test.ts), so these go with the wiki's own entries
+ * page for one, and says no choice's name before it is met (test/wiki.test.ts), so these go with the wiki's own entries
  * (entries.ts `questions`) and not with the terms' `questions`.
  */
 export const EVENT_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {

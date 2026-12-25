@@ -16,6 +16,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { Corner } from "../../../../packages/shell/src/ui/Corner.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { cancelDrags, drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { actsOf } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { ON_KEY, goesTo, groundIn, placeUnder } from "../carried.ts";
@@ -145,6 +146,17 @@ describe("a card of the hand taken up by a click of the mouse", () => {
     await h.up(uid);
     await h.click("data-zone", "hand", { x: h.l.hand.x + 5, y: h.hand.y });
     expect([h.row(), drags.get(), h.aim()]).toEqual([[], null, null]);
+  }, 120_000);
+
+  // Regression (2026-12-24): a click on a wolf with a Pick in the air sent the Pick home and opened the wolf's page of the wiki
+  // over the fight. A click on what explains itself opens its page where nothing says the click is its own (ui/Tip.tsx).
+  it("goes home from a foe and from a count too, and the click opens no page of theirs", async () => {
+    const h = await fight(), [uid] = h.uids as [number], own = () => ["data-figure-tip", "data-tip"].map((attr) => h.all().filter((k) => k.attrs.has(attr) && !k.attrs.has("data-hand-card")).filter((k) => !actsOf(k as unknown as Element)).length);
+    expect(own().every((n) => n > 0), "with no card in the air each says what it is").toBe(true);
+    await h.up(uid);
+    expect(own(), "with one in the air").toEqual([0, 0]);
+    await h.click("data-region", "fight", h.grass);
+    expect(own().every((n) => n > 0)).toBe(true);
   }, 120_000);
 
   it("is laid by the block it is beside, as a dragged one is, which the page shows before the click", async () => {
@@ -379,11 +391,18 @@ describe("where a card that goes with the mouse is", () => {
   });
 
   it("is told for a wide card by its own middle, as for a dragged one", () => {
-    const turn = { widths: { 7: 2 }, moves: {}, spots: { 7: Array.from({ length: 6 }, (_, at) => (at < 5 ? { key: KEY.lay(7, at) } : { why: "It runs past the end." })) } } as unknown as CourseTurn;
+    const turn = { widths: { 7: 2 }, moves: {}, onThing: {}, spots: { 7: Array.from({ length: 6 }, (_, at) => (at < 5 ? { key: KEY.lay(7, at) } : { why: "It runs past the end." })) } } as unknown as CourseTurn;
     const on = ground.blocks[2]!.rect, y = on.y + 20;
     const held = (x: number, over: string | null): DragState => ({ uid: 7, from: ZONE.hand, x, y, grab: { x: 105, y: 70 }, w: 210, h: 140, over, on: null, at: { x, y }, carried: true });
     expect(goesTo(turn, held(on.x + 20, DROP.block(2)), ground)).toEqual({ key: KEY.lay(7, 1) });
     expect(goesTo(turn, held(on.x + 80, DROP.block(2)), ground)).toEqual({ key: KEY.lay(7, 2) });
     expect(goesTo(turn, held(on.x, null), ground)).toBeNull();
+  });
+
+  it("is laid on a thing that takes it with the pointer over that, and not from the block beside it", () => {
+    const full = { why: "The Anvil stands there." }, turn = { widths: { 7: 1 }, moves: {}, onThing: { 7: { 2: { width: 1, given: true } } }, spots: { 7: Array.from({ length: 6 }, (_, at) => (at === 2 ? { key: KEY.lay(7, at) } : full)) } } as unknown as CourseTurn;
+    const over = (block: number) => ((r) => goesTo(turn, { uid: 7, from: ZONE.hand, x: r.x, y: r.y, grab: { x: 50, y: 70 }, w: 100, h: 140, over: DROP.block(block), on: null, at: { x: r.x + 50, y: r.y + 70 }, carried: true }, ground))(ground.blocks[block]!.rect);
+    expect(over(2)).toEqual({ key: KEY.lay(7, 2) });
+    expect(over(3)).toMatchObject(full);
   });
 });

@@ -25,7 +25,7 @@ import { reachedNow } from "../../../../shell/src/wiki/pages.ts";
 import { PLAN_PAGE } from "../../../../shell/src/wiki/places.ts";
 import { Plan } from "../../../../shell/src/wiki/Planned.tsx";
 import { closes } from "../../../../shell/src/ui/click.ts";
-import { stoodBack } from "../../../../shell/src/wiki/room.ts";
+import { railOf, stoodBack } from "../../../../shell/src/wiki/room.ts";
 import { Z, awayOf, pageAway, useStepBack } from "../../../../shell/src/wiki/step-back.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { inputKind } from "../app/input.ts";
@@ -33,8 +33,9 @@ import { useLater } from "../app/later.tsx";
 import { usePace } from "../app/pace.ts";
 import { FIGHT, PICTURES } from "../app/parts.ts";
 import { useFrameNow } from "../layout/phone.ts";
-import { isReal } from "../assets/resolve.ts";
+import { isReal, nthOf } from "../assets/resolve.ts";
 import { TAB_SIGNS, signsOf } from "../ui/Corner.tsx";
+import { focusQuietly } from "../ui/Tip.tsx";
 import { WIKI_DRESS } from "../theme/wiki-dress.ts";
 import type { SymbolName } from "../theme/symbols.ts";
 import { SYMBOLS } from "../theme/symbols.ts";
@@ -80,9 +81,9 @@ function SignIn(props: SignLook) {
   return tab === undefined ? null : <span style={{ display: "inline-grid", width: size, height: size, alignItems: "center" }}>{tab()}</span>;
 }
 
-/** A person stands on the floor of their box, by the painting that is theirs alone where there is one; a card, a thing of his or a place by its own picture. */
+/** A person stands on the floor of their box, by the painting that is theirs alone where there is one, and the next of a kind as whoever the fight has come in; a card, a thing of his or a place by its own picture. */
 function PicOf(props: PicLook) {
-  const { pic, w, h } = props, id = pic.slice(2);
+  const { pic, w, h } = props, id = (pic.startsWith("e:") ? nthOf(pic.slice(2), props.nth ?? 0) : null) ?? pic.slice(2);
   const [assetKey, fit] = pic.startsWith("e:") ? [isReal(`own/${id}`) ? `own/${id}` : `char/${id}/idle`, "contain" as const] : pic.startsWith("r:") ? [`relic/${id}`, "contain" as const] : pic.startsWith("c:") ? [`card/${id}`, props.fit ?? "cover"] : [pic, props.fit ?? "contain"];
   return <Art assetKey={assetKey} act={act} fit={fit} within={{ w, h }} {...(props.alt === undefined ? {} : { alt: props.alt })} {...(pic.startsWith("e:") ? { style: { objectPosition: "50% 100%" } } : {})} />;
 }
@@ -108,12 +109,16 @@ function cardOn(el: Element): { readonly face: { readonly upgraded: boolean; rea
  * and nothing there led to the rule. So does the name under somebody who only looks on: unread, it was written on her once more.
  */
 function hitThrough<T>(root: HTMLElement, read: () => T): T {
-  const through = [...root.querySelectorAll<HTMLElement>('[data-region="says"][data-out], [data-name-under][data-thing]')].map((el) => ({ el, own: el.style.pointerEvents }));
-  for (const { el } of through) el.style.pointerEvents = "auto";
+  const through = [...root.querySelectorAll<HTMLElement>('[data-region="says"][data-out], [data-name-under][data-thing]')].map((el) => ({ el, hits: el.style.pointerEvents, over: el.style.zIndex }));
+  for (const { el } of through) {
+    el.style.pointerEvents = "auto";
+    // Whoever looks on takes the pointer over his own name.
+    if (el.hasAttribute("data-name-under")) el.style.zIndex = "2";
+  }
   try {
     return read();
   } finally {
-    for (const { el, own } of through) el.style.pointerEvents = own;
+    for (const { el, hits, over } of through) Object.assign(el.style, { pointerEvents: hits, zIndex: over });
   }
 }
 
@@ -146,7 +151,7 @@ export function WikiLayer(props: { readonly under: RefObject<HTMLDivElement | nu
     formNow.current = form;
   }, [form]);
   const [asks] = useState(() => {
-    const at = (page: string | null): string | null => opensAt(page, !["title", "tellers"].includes(store.getSnapshot().screen), formNow.current);
+    const at = (page: string | null): string | null => opensAt(page, store.getSnapshot().screen !== "title", formNow.current);
     // This part came after the press: the page still stands as it stood then, and is read now.
     if (state?.stack.at(0) === null) at(null);
     return at;
@@ -164,10 +169,11 @@ function Open(props: { readonly state: WikiState }) {
   const entries = useShellLater(ENTRIES);
   useEffect(() => {
     void ENTRIES.want();
-    // Shut: the keyboard goes back where it was, once the page is live again.
+    // Shut: the keyboard goes back where it was, once the page is live again, and says nothing of it. Regression (2026-12-24):
+    // shut by Esc, the wiki left the words of the card that had led to it standing over the hand.
     return () => {
       const o = wiki.takeOpener();
-      if (o !== null) requestAnimationFrame(() => o.focus({ preventScroll: true }));
+      if (o !== null) requestAnimationFrame(() => focusQuietly(o, { preventScroll: true }));
     };
   }, []);
   // Escape shuts it from the first moment on; once its pages are here its keys are the frame's own.
@@ -232,7 +238,7 @@ function Framed(props: { readonly state: WikiState; readonly entries: Entries })
       fight: enc === null ? null : { id: enc.case.id, turn: enc.turn },
       over: (who) => (obs === null ? null : (FIGHT.got()?.meantOver(obs, Number(who.replace(/^\D+/, "")))?.map(signOf) ?? null)),
     }),
-    [things, size.w, size.h, form, enc?.case.id, enc?.turn, obs],
+    [things, size.w, size.h, form, railOf(form), enc?.case.id, enc?.turn, obs],
   );
   // The page was read before anybody knew what has an entry, and nothing on it has.
   useEffect(() => {

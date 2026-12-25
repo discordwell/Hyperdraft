@@ -53,13 +53,13 @@ import type { WaySlot, WaySpec } from "./ways.ts";
 import { AHEAD, arrivalSpec, arrivalW, arriving, bareOf, doorCallW, doorFallW, figuresFor, placeWays, roomSpec, standSpec, tellSpec } from "./ways.ts";
 
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
-export function pickChip(a: PlanActor): Chip {
+export function pickChip(a: PlanActor, as?: string): Chip {
   const name = a.arrival?.cast ?? a.arrival?.name ?? "It";
-  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { page: "t:intent", title: `${name} · not picked yet`, line: "It comes in now and won't act this turn." }, hit: null };
+  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [as ?? a.arrival.enemy], tip: { page: "t:intent", title: `${name} · not picked yet`, line: "It comes in now and won't act this turn." }, hit: null };
 }
 
 /** The case's file and the tabs that hang from it, as the page draws them. */
-const fileDrawn = (): Rect[] => drawnAt("[data-band], [data-band] .enc-tab").map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
+export const fileDrawn = (): Rect[] => drawnAt("[data-band], [data-band] .enc-tab").map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
 
 /** Who a door brings, for the checks: "ragpicker:2 goon:1". */
 export const whoComes = (xs: readonly ArrivalView[]): string => xs.map((a) => `${a.enemy}:${a.count}`).join(" ");
@@ -168,7 +168,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   const falls = called === null ? props.falls : null;
   if (falls !== null) {
     const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === falls.wave?.i);
-    const chips = fallChips(falls, m.pv.enemies.length === 1 ? (enc.enemies.find((e) => e.uid === m.pv.enemies[0]!.uid)?.enemy ?? null) : null);
+    const chips = fallChips(falls, m.pv.enemies.length === 1 ? m.drawnAs(m.pv.enemies[0]!.uid) : null);
     rows.push({ key: "falls", spec: standSpec(m, waiting, falls.wave?.from ?? null, Math.max(...falls.comes.map((a) => enemyShare(store.game.content, a.enemy))), doorFallW), chips, row: { "aria-label": chips[0]!.tip.title, "data-falls": falls.text, "data-door-brings": whoComes(falls.comes) } });
   }
 
@@ -177,12 +177,13 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     for (const [i, a] of comes.entries()) {
       const { arrival } = a;
       const planned = plannedIntent(plan, a);
-      const drawn: Chip[] = a.unknown ? [pickChip(a)] : planned === null ? [] : intentChips(planned, { actor: a.statuses, you: m.pv.statuses, meter: enc.meter, steps });
-      if (drawn.length === 0) continue;
       const figure = figures[i];
+      const as = figure === undefined ? m.comesAs(arrival.enemy) : (figure.figure ?? arrival.enemy);
+      const drawn: Chip[] = a.unknown ? [pickChip(a, as)] : planned === null ? [] : intentChips(planned, { actor: a.statuses, you: m.pv.statuses, meter: enc.meter, steps });
+      if (drawn.length === 0) continue;
       // With no figure to stand over, or with another's beside it, the row says who with the arriver's face on its first chip.
       const alone = figure !== undefined && !figures.some((f, k) => k !== i && f !== undefined && Math.abs(f.feet.x - figure.feet.x) < arrivalW(drawn.length, a.justIn) * m.layout.u);
-      const chips = alone || a.unknown ? drawn : drawn.map((c, k) => (k === 0 ? { ...c, faces: [arrival.enemy, ...c.faces] } : c));
+      const chips = alone || a.unknown ? drawn : drawn.map((c, k) => (k === 0 ? { ...c, faces: [as, ...c.faces] } : c));
       const name = arrival.cast ?? arrival.name;
       rows.push({
         key: `arrival:${a.uid}`,

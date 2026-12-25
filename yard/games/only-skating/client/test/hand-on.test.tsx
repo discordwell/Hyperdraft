@@ -106,6 +106,35 @@ it("a card the page gives the focus back to comes up for the keys, and not for o
   expect(lies.at).toBe(0);
 });
 
+// Regression (a machine that fidgets, 2026-12-24): a card pressed while three more came was still on its way aside for them, and
+// the one that was to stand there was picked up in its place, and played.
+it("a mouse that comes onto the hand is on the card it sees there, though that one is on its way to another place", async () => {
+  let on!: ReturnType<typeof useHandOn>, lies!: HandLies, holds!: (cards: readonly number[]) => void;
+  const Hand = () => {
+    const [cards, setCards] = useState<readonly number[]>([1, 2, 3]);
+    holds = setCards;
+    on = useHandOn();
+    on.zone.ref.current = ZONE;
+    lies = on.lay(cards, ROOM, HAND_ROW, null, false);
+    return null;
+  };
+  await mounted(<Hand />);
+  const { x, w } = lies.row.spots[2]!;
+  await act(async () => holds([1, 2, 3, 4, 5, 6]));
+  class Place {
+    closest = () => this;
+    getAttribute = () => "3";
+  }
+  vi.stubGlobal("Element", Place);
+  const mouse = (target: unknown) => ({ pointerType: "mouse", clientX: x + w * 0.7, target }) as unknown as PointerEvent;
+  // Where the third was, another is to stand.
+  expect(lies.under(mouse(null), false)).toBeGreaterThan(3);
+  expect(lies.under(mouse(new Place()), false)).toBe(3);
+  await act(async () => (on.zone.onPointerEnter(mouse(new Place())), on.zone.onPointerMove(mouse(new Place()))));
+  expect(lies.row.uids[lies.at]).toBe(3);
+  expect(lies.under(mouse(new Place()), false)).toBe(3);
+});
+
 // Regression (played by thumb at 844 by 390, 2026-12-24): each card played had the others spread anew at once, and the thumb
 // already on its way to Ollie picked up Board Up. Nobody moves till it has let the hand be, and then a press means the card
 // that was there as it set out.
