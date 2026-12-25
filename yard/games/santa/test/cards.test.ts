@@ -357,7 +357,7 @@ describe("a card of the second half", () => {
 
   it("Opus is ready again by the clock and not with a present, and what can happen only once does not use it up", () => {
     const deals = (s: GameState): number => health(s) - health(play(s, "refactor")), s = into("krampus_chain", ["refactor", "refactor", "shift", "fix", "fix"], ["opus"]), twice = deals(s);
-    expect(deals(after(play(s, "refactor"), OPEN))).toBe(twice / 1.5);
+    expect(deals(after(play(s, "refactor"), OPEN))).toBe(twice / 2);
     expect(deals(after(play(s, "refactor"), END, END, END))).toBe(twice);
     expect(deals(play(s, "shift"))).toBe(twice);
   });
@@ -373,12 +373,12 @@ describe("a card of the second half", () => {
     expect([left(s), enc(s).player.block]).toEqual([0, 12]);
   });
 
-  it("works a second time at half strength where 3 or more were paid for it, together or in parts, and not where it had become free", () => {
+  it("works a second time where 3 or more were paid for it, together or in parts, and not where it had become free", () => {
     const deals = (s: GameState, card: string, how?: string): number => health(s) - health(play(s, card, how)), deck = ["memoize", "refactor", "scratch", "fix", "fix"];
     const s = into("krampus_list", deck, ["opus"]), once = deals(into("krampus_list", deck), "refactor");
-    expect(deals(s, "refactor")).toBe(1.5 * once);
+    expect(deals(s, "refactor")).toBe(2 * once);
     expect(deals(choose(play(s, "memoize"), "refactor"), "refactor")).toBe(once);
-    expect(deals(after(play(s, "scratch", "10"), END, END, END), "scratch", "2")).toBe(150);
+    expect(deals(after(play(s, "scratch", "10"), END, END, END), "scratch", "2")).toBe(200);
   });
 
 
