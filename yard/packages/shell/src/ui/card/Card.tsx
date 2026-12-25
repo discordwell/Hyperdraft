@@ -21,7 +21,7 @@ import { useFontsIn } from "../fonts.ts";
 import { Kept } from "./kept.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import { useNameLeast } from "../plate/PlateParts.tsx";
-import type { Hover, TipWords } from "../Tip.tsx";
+import type { Hover, Press, TipWords } from "../Tip.tsx";
 import { ACTING, holdOnRightClick, tips as tipStore, useTip } from "../Tip.tsx";
 import { InWord, TermWord, useCardPart, wordOnPage } from "../Words.tsx";
 import { EXPLANATION, ExplainContext } from "../explain.ts";
@@ -653,6 +653,10 @@ export function wordsPast(text: HTMLElement, sides: "all" | "across" = "all"): n
   return past / scale;
 }
 
+/** What a face that puts its words first keeps blank over and under them together, in px. */
+const FOOT_AIR = 12;
+/** The lowest strip of a picture that such a face still shows, in px: in a lower one nothing can be told. */
+const PICTURE_LEAST = 26;
 /** The least the words of a face whose game keeps them larger (`textLeast`) go down to for the picture's sake, in px. */
 const PICTURE_WORDS = 12;
 
@@ -676,8 +680,11 @@ const PICTURE_WORDS = 12;
  * Measured on the drawn elements by trying each on them and put back, so a face takes one more render however many it
  * tries. The answer is the same from whichever step the face is drawn at now. `free`: how much of their box the words
  * leave blank at that fit, in px, for the window to grow into (`tallStep`).
+ *
+ * `air`: what is to be left blank over and under them together. The picture gives way to it, the words' size does not.
+ * Regression (a newcomer with ten cards in hand, 2026-12-24): the last line of six stood on the card's edge, and was read as cut off.
  */
-export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0, under: readonly number[] = [], wordsFirst = false): Pick<Fit, "text" | "art"> & { readonly fits: boolean; readonly free: number } {
+export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0, under: readonly number[] = [], wordsFirst = false, air = 0): Pick<Fit, "text" | "art"> & { readonly fits: boolean; readonly free: number } {
   const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height, gap: pic.style.marginBottom };
   const all = [...sizes, ...under];
   const last = sizes.length - 1;
@@ -709,10 +716,16 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
   };
   const free = (): number => text.clientHeight - wordsTall(text);
   try {
+    let close: { readonly text: number; readonly art: number; readonly fits: true; readonly free: number } | null = null;
     for (const [size, art] of tries) {
+      if (close !== null && close.text !== size) return close;
       draw(size, art);
-      if (wordsFit(text)) return { text: size, art, fits: true, free: free() };
+      if (!wordsFit(text)) continue;
+      const here: { readonly text: number; readonly art: number; readonly fits: true; readonly free: number } = { text: size, art, fits: true, free: free() };
+      if (here.free >= air) return here;
+      if (size >= kept) close = here;
     }
+    if (close !== null) return close;
     const size = all.length - 1;
     for (const art of steps) {
       draw(size, art);
@@ -971,12 +984,15 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
   const outer = (el: Element): boolean => el.parentElement?.closest("[data-tip]") != null;
   const acts = (el: Element): boolean => props.zone !== undefined || props.onPointerDown !== undefined || props.onClick !== undefined || el.parentElement?.closest(ACTING) != null;
   const hover = (el: HTMLDivElement): Hover => ({ id: id.current, el, words, anchor: () => el, reduced: false });
+  const pressOf = (el: HTMLDivElement): Press => ({ id: id.current, el, from: el, words, acts: acts(el), took: () => void (took.current = true), untook: () => void (took.current = false) });
   const at = (e: PointerEvent<HTMLDivElement>) => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
   return {
     ref,
     on: {
       onPointerEnter: (e: PointerEvent<HTMLDivElement>) => {
-        if (e.pointerType === "mouse" && props.read !== true && !outer(e.currentTarget)) tipStore.hover(hover(e.currentTarget));
+        const el = e.currentTarget;
+        if (e.pointerType !== "mouse") return !outer(el) && el.closest(EXPLANATION) === null ? tipStore.fingerOver(pressOf(el), e.pointerId) : undefined;
+        if (props.read !== true && !outer(el)) tipStore.hover(hover(el));
       },
       onPointerLeave: (e: PointerEvent<HTMLDivElement>) => {
         if (e.pointerType === "mouse") tipStore.unhover(id.current);
@@ -992,7 +1008,7 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
         by.current = e.pointerType;
         if (e.pointerType !== "mouse" && !outer(el) && el.closest(EXPLANATION) === null) {
           took.current = false;
-          tipStore.touchDown({ id: id.current, el, from: el, words, acts: acts(el), took: () => void (took.current = true), untook: () => void (took.current = false) }, at(e), e.nativeEvent);
+          tipStore.touchDown(pressOf(el), at(e), e.nativeEvent);
         }
         props.onPointerDown?.(e);
       },
@@ -1118,7 +1134,6 @@ function ShellCard(props: CardProps) {
   // On a phone no step of the text is under 12 px nor of the title under 11 (`PHONE`).
   const under: readonly number[] = phone ? [] : TEXT_LAST;
   const sizeAt = (step: number): number => sizes[step] ?? under[step - sizes.length] ?? sizes[sizes.length - 1]!;
-  const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : 0;
   const labels = useSnap().shell.settings.labels;
   // With Names on a face of signs writes their names too, and keeps the shell's sizes. On a phone it keeps those too, but
   // what the game's words leave to the mark over its picture they leave to it there as well.
@@ -1132,6 +1147,7 @@ function ShellCard(props: CardProps) {
   const title = kept?.title ?? f.title;
   const textLeast = kept === null ? props.textLeast : Math.max(kept.words, props.textLeast ?? 0);
   const wordsFirst = props.wordsFirst === true || kept !== null;
+  const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : wordsFirst && f.art !== null ? PICTURE_LEAST : 0;
   const startPx = Math.max(textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
   const start: Fit = { name: 0, text: one ? 0 : Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
   const words = title.trim().includes(" "), pluses = plusesOf(f);
@@ -1202,7 +1218,7 @@ function ShellCard(props: CardProps) {
     // those go after their glyphs is told by every step of it.
     if (next !== now && !labels) return settle();
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
-    const t = once("text", () => fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst));
+    const t = once("text", () => fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst, wordsFirst ? FOOT_AIR : 0));
     const tall = grows && t.art === 0 ? tallStep(w - 2 * pad, h, pad, t.free) : 0;
     // Names under the glyphs that fit at none of the face's sizes: written after them instead, and fitted again.
     if ((!t.fits || t.text >= sizes.length) && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0 };

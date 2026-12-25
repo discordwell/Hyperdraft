@@ -279,6 +279,7 @@ describe("what your cards do to its blow", () => {
     const s = fight("1_steps", ["diver", "diver", "fold", "fold", "fold", ...FILL]);
     const near = play(s, "play:1:e1");
     expect(marks(near)).toEqual({ flinches: 10 });
+    expect([plateOf(s)["flinches"], plateOf(near)["flinches"]]).toEqual(["Loses its move if it loses 22 health in your turn.", "Loses its move if it loses 22 health in your turn. 10 more to go."]);
     expect(shown(foes(near)[0]!)).toBeGreaterThan(0);
     const over = play(near, "play:2:e1");
     expect(foes(over)[0]!.intent!.hesitate).toBe(true);
@@ -1230,7 +1231,7 @@ describe("a second wave", () => {
 
   it("strikes at once in a hard fight, and says so before", () => {
     const s = down(fight("2_deep", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
-    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Choir Gull \(\d+ health\) comes, and strikes at once if this falls on your turn, not if it bleeds out on its own\./);
+    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Choir Gull \(\d+ health\) comes\. If that is on your turn, it strikes at once, and only Bleeding hurts it until your next hand\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Choir Gull"]);
     expect(end(after).run.hp).toBeLessThan(after.run.hp);
@@ -1247,7 +1248,7 @@ describe("a second wave", () => {
 
   it("comes though those before it left with the one who led them", () => {
     const s = down(fight("2_stalls", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
-    expect(plateOf(s)["next"]).toMatch(/^When the Precentor falls, the others leave and 3 more Choristers \(\d+ health each\) come, and strike at once if this falls on your turn, not if it bleeds out on its own\./);
+    expect(plateOf(s)["next"]).toMatch(/^When the Precentor falls, the others leave and 3 more Choristers \(\d+ health each\) come\. If that is on your turn, they strike at once, and only Bleeding hurts them until your next hand\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Chorister", "Chorister", "Chorister"]);
     expect(plateOf(after)["rising"]).toContain("only Bleeding hurts it");
