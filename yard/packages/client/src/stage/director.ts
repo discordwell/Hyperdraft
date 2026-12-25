@@ -345,6 +345,8 @@ const OUT = { ms: 340, small: 0.84, past: 0.05, on: [340, 450, 560], less: 3 } a
 const FALLEN = { value: 0.42, most: 4, fades: 400 } as const;
 /** Whoever gives up at what was laid before him bows his head this long before he goes down; a boss has the time of his reeling for it. */
 const GIVES_UP_MS = 420;
+/** What a train that is stopped does to all aboard, who go on the way it was going (to the left, where the engine is): how far the car and its people are thrown and how far they lean, and how long each part of it takes, px and ms. */
+const LURCH = { car: 26, px: 34, lean: 7 * DEG, on: 110, stays: 90, back: 200 } as const;
 /** A boss with a painting of it goes down into it over this long. */
 const BOSS_FALL = 240;
 /** How fast a boss comes at his man out of his wind-up, px a ms at 1440 wide. */
@@ -1929,14 +1931,15 @@ export class Director {
 
   /**
    * The stamp comes down on his step at `t`: whom it was done to gives way once more, everybody on their side with them, and
-   * the place feels it. Where the case closes on it the lamps go out from here on, one man after another.
+   * the place feels it; `stops`: it has them all aboard, and comes to a stand. Where the case closes on it the lamps go out from here on, one man after another.
    */
-  stamped(t: number): void {
+  stamped(t: number, stops = false): void {
     const a = this.rigs.get("augie");
     if (a !== undefined && !this.reduced && !this.snapped) {
       this.answers(a, t, GIVES.stamp);
       const to = this.to !== null && "who" in this.to ? this.to.who : [];
-      for (const r of this.rigs.values()) if (r.kind === "fighter" && r.who !== "augie" && stands(r) && !(to as readonly Who[]).includes(r.who)) this.givesWay(r, a, t, GIVES.stamp * GIVES.others);
+      if (stops) this.lurches(t);
+      else for (const r of this.rigs.values()) if (r.kind === "fighter" && r.who !== "augie" && stands(r) && !(to as readonly Who[]).includes(r.who)) this.givesWay(r, a, t, GIVES.stamp * GIVES.others);
       this.punch(t, 1, 2, 5);
     }
     if (this.closes?.how === "won") {
@@ -1944,6 +1947,19 @@ export class Director {
       if (a !== undefined && !this.reduced && !this.snapped && this.to !== null && "out" in this.to) this.goesOut(a, this.to.out, t);
     }
     this.closes = null;
+  }
+
+  /** The brake takes hold at `t`: the car and everybody in it go on for a moment the way it was going, and sit back. */
+  private lurches(t: number): void {
+    if (this.reduced || this.snapped) return;
+    this.punch(t, -1, LURCH.car, 4);
+    this.punch(t + LURCH.on + LURCH.stays, 1, LURCH.car / 2);
+    for (const r of this.rigs.values()) {
+      if (r.kind !== "fighter" || !stands(r) || r.sits) continue;
+      const ahead = r.side * this.lv(1);
+      const every = [[r.knock, ahead * LURCH.px * this.scale()], [r.tilt, -ahead * LURCH.lean]] as const;
+      for (const [c, v] of every) c.to(t, LURCH.on, v, ease.out).to(t + LURCH.on + LURCH.stays, LURCH.back, -0.3 * v, ease.inOut).to(t + LURCH.on + LURCH.stays + LURCH.back, LURCH.back, 0, ease.inOut);
+    }
   }
 
   /** Whoever still stands lets his arms sink and loses his light, one after another; `goes` leave by themselves. */
@@ -3483,6 +3499,12 @@ export class Director {
     const from = Math.max(...backs.map(([b, by]) => b! + by));
     const next = [...this.rigs.values()].filter((n) => n !== r && n.kind === "fighter" && stands(n) && (n.slot.final() - x) * away > 0).map((n) => (n.slot.final() - x) * away - (this.env.front?.(n.who, n.rest) ?? 0.25 * n.height));
     return { from: x + away * from, room: Math.min(Number.POSITIVE_INFINITY, ...next) - from, away };
+  }
+
+  /** How far Augie still is from his place at `t`, px, as he walks there from another in the room. */
+  strolls(t: number): number {
+    const a = this.rigs.get("augie");
+    return a === undefined || this.gone ? 0 : a.slot.at(t) - a.slot.final();
   }
 
   /** Where a foe is on his way at `t` (reach.ts `Foot`); Augie only once he goes out by the case's way out. */

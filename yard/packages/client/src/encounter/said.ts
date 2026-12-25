@@ -34,6 +34,14 @@ export function talk(was: Talk, said: readonly Said[], now: number): Talk {
   return on === undefined ? { ...SILENCE, heard: keys } : { on, until: now + readingTime(on.says), shared: rest.length > 0 || was.waiting.length > 0, waiting: rest, heard: keys };
 }
 
+/** The talk while nobody may speak: who had not had his time yet has it afterwards, before those who have come since. */
+export function hushed(was: Talk, said: readonly Said[], now: number): Talk {
+  const keys = said.map(keyOf);
+  const more = was.heard.length <= keys.length && was.heard.every((k, i) => k === keys[i]);
+  const cut = was.on !== null && was.shared && now < was.until ? [was.on] : [];
+  return { ...SILENCE, waiting: [...cut, ...was.waiting, ...(more ? said.slice(was.heard.length) : said)], heard: keys };
+}
+
 /** `said` while somebody else has the picture for as long as he likes: each comes once he is done. */
 export const waits = (said: readonly Said[]): Talk => ({ ...SILENCE, waiting: said, heard: said.map(keyOf) });
 

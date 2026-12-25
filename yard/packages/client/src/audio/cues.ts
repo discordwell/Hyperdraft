@@ -10,6 +10,7 @@ import type { Blow } from "../shared/timeline/blows.ts";
 import { goesOn, weighs } from "../shared/timeline/blows.ts";
 import { BOSS, CLOSED_AT, DARK_EVERY, FLASH_EVERY, HAND_OUT_EVERY, QUIET, SHIELD_FLIGHT, STAMP } from "../shared/timeline/durations.ts";
 import { BOSS_LANDS_MS, FALL_LANDS_MS, KNEE_MS, STAGGER_AT, weightOf } from "../shared/theme/weight.ts";
+import { STOPS } from "../stage/stops.ts";
 import { DEEP, cardBlow, deepOf, foeBlow, guardOf, heftOf, loudOf, lowOf } from "./blows.ts";
 import type { SoundId } from "./patches.ts";
 import type { Doer } from "./sounds/blows.ts";
@@ -262,6 +263,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   // Where the case closes on it a lamp's chain is pulled for each man left, the first with the stamp.
   stepFilled: (e, c) => [
     ...one("case.stamp", { note: 0, db: e.optional ? -3 : 0, delay: STAMP + 120 * c.nth, duck: { db: -7, holdMs: 220 } }),
+    ...(STOPS[e.step] === undefined || e.lost === true ? [] : one("case.brake", { delay: STAMP })),
     ...Array.from({ length: Math.min(6, c.lamps ?? 0) }, (_, i): Sound => ({ id: "lamp.off", delay: STAMP + DARK_EVERY * i, detune: -60 * i })),
   ],
   rewritten: () => one("case.typewriter"),
