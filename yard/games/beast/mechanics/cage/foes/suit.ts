@@ -5,7 +5,7 @@ import type { Foe } from "./foe.ts";
 
 export const suit: Foe = {
   about: "Everybody sees a man in a suit. Cameras see a cat with a gun in its mouth.",
-  says: () => "A card you aim at him goes over the cat. Everything else finds it.",
+  says: () => "A card you aim at the man goes over the cat. Everything else finds the cat.",
   more: [
     "What the card does to the one it's aimed at is lost. Its noise still lands, and so does all it does for you and your cage.",
     "Noise finds the cat, and so do Chills and cards that frighten every loose thing.",

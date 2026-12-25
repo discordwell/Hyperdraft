@@ -8,7 +8,9 @@ const MEAL = { money: 2, push: 2, most: 3 } as const;
 /** How many times over he gets it back. */
 const BACK = 2;
 /** What it has eaten, and the push that is. */
-export const eaten = (me: FoeSelf["me"]): NonNullable<FoeSelf["me"]["ate"]> => me.ate ?? { money: 0, push: 0 };
+export const eaten = (me: Pick<FoeSelf["me"], "ate">): NonNullable<FoeSelf["me"]["ate"]> => me.ate ?? { money: 0, push: 0 };
+/** The prize money it coughs up as a door shuts on it now. */
+export const givesBack = (me: Pick<FoeSelf["me"], "ate">): number => BACK * eaten(me).money;
 
 export const lizard: Foe = {
   about: "It eats nothing but coins and grows with every one. Don't touch its change.",
@@ -27,9 +29,9 @@ export const lizard: Foe = {
     x.sign("eatsMoney", { thing: x.uid }, n);
   },
   falls: (x, how) => {
-    const { money } = eaten(x.me);
-    if (how !== "shut" || money === 0) return;
-    x.sign("coughsUp", { thing: x.uid }, BACK * money);
-    x.port.earn(BACK * money);
+    const n = givesBack(x.me);
+    if (how !== "shut" || n === 0) return;
+    x.sign("coughsUp", { thing: x.uid }, n);
+    x.port.earn(n);
   },
 };

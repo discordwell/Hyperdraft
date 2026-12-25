@@ -377,6 +377,10 @@ function caseOf(p: Piece): CaseDef {
 /** Act 1's cases, one a piece. */
 export const ACT_ONE_CASES: readonly CaseDef[] = ACT_ONE_PIECES.map(caseOf);
 
+/** The act's rooms of the small fry (2026-12-24), the first fight's among them: those a run meets early (content/map.ts `PLAN.early`). */
+const FRY: readonly Foe[] = ["balloons", "hut", "gorilla", "king", "lizard", "penguin", "scout"];
+export const SMALL_FRY_ROOMS: readonly CaseId[] = ACT_ONE_PIECES.filter((p) => p.things.some((k) => FRY.includes(k))).map(pieceCaseId);
+
 /** The case ids of a kind's pieces, in the bible's order. */
 export const actOneCasesOf = (kind: PieceKind): CaseId[] => ACT_ONE_PIECES.filter((p) => p.kind === kind).map(pieceCaseId);
 

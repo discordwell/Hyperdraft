@@ -77,7 +77,8 @@ import { OfferFan } from "./offer.tsx";
 import type { Door, HisCell, Inside } from "./door.tsx";
 import { CageBars, CellGoes, CellLeft, Slammed, useCounted } from "./door.tsx";
 import type { Tally } from "./pay.tsx";
-import { BonusSign, CagePay, CellPay, CountPay, bonusWon } from "./pay.tsx";
+import { CoinsFly, mouthOf } from "./coins.tsx";
+import { BonusSign, CagePay, CellPay, CountPay, backIn, bonusWon } from "./pay.tsx";
 import { Mores, RungTag, idleSign, sleeps } from "./one-hand.tsx";
 import { Twice } from "./twice.tsx";
 import type { Dress, Said } from "./dress.tsx";
@@ -2284,7 +2285,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         live={hp > 0}
         off={offFilm(m)}
         plate={{ ...heroModel, statuses: [] }}
-        money={{ gold: o.run.gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}
+        money={{ gold: m.told?.purse ?? o.run.gold, tip: { title: `${m.told?.purse ?? o.run.gold} prize money`, line: PRIZE_LINE } }}
         deck={{ ...deckSays(o, true), open: () => send({ kind: "drawer", open: "deck" }) }}
         held={<Held o={o} />}
         counts={<LeftBehind o={o} />}
@@ -2356,6 +2357,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <CardBox cards={held.box} next={nextHand} spot={boxSpot(l, false)} o={o} />
       {dealt && cage !== null && <CageCounts cage={cage} chalk={shownTurn?.chalk ?? 0} box={countsBeside(l.counts, boxSpot(l, false), held.box.length > 0 || nextHand !== null)} preview={preview} held={pageObs(m)?.hype} />}
       {dealt && dare !== null && <DareChips dare={dare} things={enc.enemies} owed={owed} box={daresAt(l, heroModel.statuses.length, dareChips)} told={m.told?.dares ?? []} landed={m.told?.forfeits?.length ?? 0} />}
+      <CoinsFly coins={m.told?.coins} mouth={mouthOf(l.stands.get(thingFigure(m.told?.coins?.foe ?? -1)))} />
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       {/* Each shut thing down in its cell, what the cell pays on its tag; the open cage over what stands in it, bars in front (2.4; packet 9). */}
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} cage={dealt ? cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={tally} burns={endingOf("burns", ends, signsNow)} />
@@ -2368,7 +2370,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* Under every number of the page. */}
       {upRect !== null && pointing !== null && preview?.back === true && <WayHome cage={l.cage} card={upRect} stage={l.stage} u={1} />}
       {upRect !== null && pointing !== null && <CardArrow uid={pointing} card={upRect} goes={(over) => ringOf(goesFrom(m.legal, pointing, over, carries !== null))} rests={aiming === null ? aimedOver : null} small={false} />}
-      {dealt && cage !== null && !shutting && door === null && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} gate={chained !== null} clear={lifted !== null} />}
+      {dealt && cage !== null && !shutting && door === null && <CagePay pays={cage.pays} back={backIn(cage)} backThen={backIn(cage, preview)} preview={preview} rect={l.cage} tight={tight} burst={burst} gate={chained !== null} clear={lifted !== null} />}
       {dealt && cage?.step !== undefined && (bonusWon(m) || (!shutting && door === null)) && <BonusSign step={cage.step} won={bonusWon(m)} rect={l.cage} tight={tight} gate={chained !== null} clear={lifted !== null} />}
       {dealt && cage?.pairs !== undefined && !shutting && door === null && <CagePairs cage={cage} preview={preview} rect={l.cage} things={l.things} />}
       {dealt && cage?.oneHand !== undefined && !shutting && door === null && <RungTag room={cage.oneHand} plays={heldPlays} rect={l.cage} />}

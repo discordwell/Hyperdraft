@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Build, Kit, Piece } from '../kit.ts';
 import { coat } from '../kit.ts';
+import { GOES_OVER_MS } from '../foe-acts.ts';
 import { heave } from '../foe-pose.ts';
 import { Spring, TURN, chance, clock, coated, lumps, mix, painted, put, room, scratches, step, type Hole } from './coats.ts';
 
@@ -220,8 +221,10 @@ export const pin: Build = kit => {
   const side = [0, .5, -.7, 1.1][which]!; one.rotation.y = side;
   const dt = clock(), lean = new Spring(), sway = new Spring();
   let round = which * 1.7;
-  // Which way each goes over, and how late: no two do it alike.
-  const falls = [{ way: 2.9, late: .03 }, { way: .18, late: .1 }, { way: 3.4, late: 0 }, { way: -.25, late: .15 }][which]!;
+  // How each flies once the ball has it, no two alike: how far that way and toward the front, how high, how long, how many turns head over foot (it
+  // comes down lying, so a quarter past a half), how far round it has rolled by then, and which way it lies. Those the ball meets first are thrown furthest.
+  const flies = [{ far: 5, near: 5, high: 13, for: .27, turns: -.75, rolls: 1.2, lies: -.5 }, { far: -3, near: -5, high: 20, for: .33, turns: 1.25, rolls: -1.6, lies: .75 }, { far: -9, near: 5, high: 20, for: .36, turns: -1.25, rolls: 1.5, lies: .35 }, { far: -16, near: -4, high: 31, for: .44, turns: 1.75, rolls: -1.3, lies: -.8 }][which]!;
+  let struck: number | null = null;
   /** Tipped on the edge of its foot by `tip`, the way `way` goes round it. */
   const tips = (tip: number, way: number, up: number, x: number, z: number): void => {
     const edge = 1 * INCH * step(0, .1, abs(tip));
@@ -241,18 +244,28 @@ export const pin: Build = kit => {
     const wobble = sway.to(max(hit * .34, 0), d, 16, .55), shakes = braced * .035 * sin(time * 27 + which) + rattles * .085 * sin(time * 41 + which * 2) + runs * .3 * sin(time * 24 + which * 2) + pens * .02 * sin(time * 3 + which * 2) + shoves * .12 * heave(time * 1000);
     const back = lean.to(.2 * braced * (1 - blow) + .12 * rattles * (1 - blow) - .52 * blow + sleeps * [.17, -.15, .16, -.18][which]! - .2 * shoves * heave(time * 1000), d, 30, .45);
     const jump = 13 * 4 * blow * (1 - blow) + 1.6 * blow + 3 * abs(sin(hop * PI)) * (hop > 0 ? 1 : 0) + 3.4 * runs * abs(sin(time * 12 + which * 1.3)) + rattles * .5 * abs(sin(time * 41 + which * 2));
-    // As the ball goes in it is only a pin: over it goes, twice off the floor, and rolls a little; and there it stays. It goes by the act
-    // alone (foe-acts.ts `GOES_OVER`), for the stage's clock stands still for one that is out of the fight.
+    // As the ball goes in it is only a pin: it stands till that is on it, flies, knocks on the floor twice, rolls a little; and there it stays. It goes by
+    // the act alone (foe-acts.ts `GOES_OVER`), for the stage's clock stands still for one that is out of the fight.
     const over = kit.mood.own;
     if (over > 0) {
-      const t = max(0, over * 1.5 - .15 - falls.late), u = min(1, t / .34), landed = max(0, t - .34), hop = landed > 0 ? abs(sin(landed * 17)) * exp(-landed * 7) : 0;
-      tips(1.69 * u * u - .3 * hop * step(.3, 0, landed), falls.way, 2.6 * hop, cos(falls.way) * 3.5 * step(0, .8, landed), sin(falls.way) * 3 * step(0, .8, landed));
-      one.rotation.y = side + (which % 2 ? -1 : 1) * 1.5 * step(0, .9, landed);
+      const t = over * GOES_OVER_MS / 1000;
+      if (struck === null && (kit.mood.aim === null || kit.mood.aim.across < TOUCHES)) struck = t;
+      if (struck === null) { one.rotation.y = side; tips(.05 * sin(t * 60) * min(1, t * 6), 0, 0, 0, 0); return; }
+      const s = max(0, t - struck), u = min(1, s / flies.for), down = max(0, s - flies.for), slid = 1 - exp(-down * 9), knocks = abs(sin(down * 19)) * exp(-down * 10);
+      // It turns about its own middle in the air; lying, that is as high as it is thick.
+      const middle = mix(TALL / 2, 2.4 * INCH, step(.55, 1, u)) + 4 * flies.high * u * (1 - u) + 5 * knocks, turned_ = -flies.turns * TURN * (1 - (1 - u) ** 1.35) + .22 * knocks * Math.sign(flies.turns), x = flies.far * (u + .35 * slid), z = flies.near * u;
+      const lies = flies.lies * step(.2, 1, u) * (1 + .25 * slid);
+      foot.quaternion.setFromAxisAngle(AXIS.set(0, 1, 0), lies).multiply(OVER.setFromAxisAngle(AXIS.set(0, 0, 1), turned_));
+      foot.position.set(x + sin(turned_) * cos(lies) * TALL / 2, middle - cos(turned_) * TALL / 2, z - sin(turned_) * sin(lies) * TALL / 2);
+      one.rotation.y = side + flies.rolls * u + flies.rolls * .6 * slid;
       return;
     }
+    struck = null;
     one.rotation.y = side;
     if (wobble > .02 && abs(back) < .05) tips(wobble, round, 0, 0, 0);
     else tips(back + shakes, 0, jump, off - .4 * hop, 0);
   });
 };
-const AXIS = new THREE.Vector3();
+const AXIS = new THREE.Vector3(), OVER = new THREE.Quaternion();
+/** How near the ball's middle is to a pin's as it touches it, in the pin's own heights (art.tsx `HEIGHTS`: the two are 0.36 and 0.42 of him). */
+const TOUCHES = .59;

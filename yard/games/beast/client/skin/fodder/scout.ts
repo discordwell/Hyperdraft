@@ -6,6 +6,7 @@ import { block, cloth, dome, flat, hard, lit, loft, man, plate, rod, toward, typ
 import { KNEELS, like } from '../drill.ts';
 import { AIMED, EASY } from '../mtf.ts';
 import { Spring, TURN, chance, clock, lumps, mix, put, room, step } from './coats.ts';
+import { Outset } from './nap.ts';
 import { Sewn } from './sewn.ts';
 
 // SCP-3198 (2026-12-24, after its page: https://scp-wiki.wikidot.com/scp-3198): a whole task force, shrunk. An armoured car as
@@ -15,13 +16,19 @@ import { Sewn } from './sewn.ts';
 const { sin, cos, abs, max, min, PI, floor } = Math;
 const BACK = PI / 2;
 
-const KIT = cloth(0x4b545c, .06), DARK = cloth(0x363d45, .05), GEAR = hard(0x2b3038, .14, .05), WEB = cloth(0x20242a, .04), BLACK = hard(0x16191e, .22, .02), PANE = coat(0xffb84a, .1, .5);
-const ARMOUR = coat(0x4d565e, .1, .05), PLATE = coat(0x5b656d, .12, .05), UNDER = coat(0x1a1d22, .05, .02), TYRE = coat(0x1d1f23, -.6, .03), RIM = coat(0x3f474e, .2, .04), GLASS = coat(0x1c2a36, .3, .06), LAMP = coat(0xffd24a, 0, 1.25), OUT = coat(0x5b5442, .1, .02), BRASS = coat(0xd9a441, .45, .12), HOT = coat(0xffc557, 0, 1.6), WHITE = coat(0xfff3c8, 0, 1.7), WOOD = coat(0xd9a868, -.3, .08);
+// In the colours of toy soldiers and the sand of a tray, all of them light (2026-12-24): grey on black they were not seen at all, and the soldiers beside
+// them are the dark ones.
+const KIT = cloth(0xc3b27c, .1), DARK = cloth(0x8f8354, .07), GEAR = hard(0x6f8246, .12, .07), WEB = cloth(0x55512f, .05), BLACK = hard(0x24282c, .22, .03), PANE = coat(0xffb84a, .1, .6), SKIN = coat(0xeeb891, -.45, .12), EYE = coat(0xffffff, .1, .3), PUPIL = coat(0x14161a, .3, 0);
+const ARMOUR = coat(0xa9a873, .1, .08), PLATE = coat(0xbdbb86, .12, .08), UNDER = coat(0x34362a, .05, .02), TYRE = coat(0x2a2b2c, -.6, .04), RIM = coat(0x86864f, .2, .06), GLASS = coat(0x2f5468, .3, .1), LAMP = coat(0xffd24a, 0, 1.25), OUT = coat(0x5b5442, .1, .02), BRASS = coat(0xd9a441, .45, .12), HOT = coat(0xffc557, 0, 1.6), WHITE = coat(0xfff3c8, 0, 1.7);
+/** The blocks are a child's, and so are their colours, long faded: plain wood, red, blue, yellow and green. */
+const WOODS = [coat(0xe0b070, -.3, .1), coat(0xd8553f, -.25, .1), coat(0x4f8fc4, -.25, .1), coat(0xe0b070, -.3, .1), coat(0xeec04a, -.25, .1), coat(0x6aa758, -.25, .1)] as const;
 
 // ---- a man as high as a hand, on the bones of a grown one --------------------------------------------------------------
 
 /** How much of a man's measure one of them is here. */
-const TINY = .235;
+const TINY = .29;
+/** And how much too big his head is for him, as a toy soldier's is: a face that can be told from where one sits. */
+const HEAD = 1.42;
 const LOW = { round: 10, steps: 1 } as const;
 type Who = { readonly him: Man; /** Where he stands in the picture, and which way he looks there: 0 to the lens, a quarter turn to him. */ readonly post: Piece; readonly flash: Piece | null };
 function soldier(kit: Kit, all: Sewn, { rifle = true, glasses = false, radio = false, seated = false }: { rifle?: boolean; glasses?: boolean; radio?: boolean; seated?: boolean }): Who {
@@ -49,11 +56,13 @@ function soldier(kit: Kit, all: Sewn, { rifle = true, glasses = false, radio = f
     shin.shape(KIT, loft([[3, 3, 3.4], [0, 5.6, 5.8], [-9, 5.4, 6], [-17, 5, 5.4]], { round: 9, steps: 1 }), 0, 0, 0); shin.shape(GEAR, block(8.4, 9.4, 2.8, .9), 0, -.6, 6);
     foot.shape(BLACK, loft([[-4.2, 3.4, 3], [0, 3.8, 4, 0, 2.6], [6, 4.2, 3.2, .6, 2.6], [11.6, 3.4, 2.2, 1.2, 2.4]], { round: 8, steps: 1 }).rotateX(BACK), 0, -1.6, 0); foot.shape(BLACK, loft([[-3, 3.6, 4.6], [7.6, 4.4, 4.9, -.5]], { round: 8, steps: 1 }), 0, 0, 0);
   });
-  // A hood, a helmet cut high over the ears, one lit pane.
-  head.shape(WEB, loft([[-4, 5.4, 5.6, -.6], [1, 4.8, 5.8, .8], [6, 5.6, 6.6, .3], [12, 4.4, 5]], { round: 10, steps: 2 }), 0, 0, 0);
-  head.shape(GEAR, dome(7.6, 9, 9, a => 1.42 + .3 * max(0, -sin(a)) + .05 * max(0, sin(a)), 1, 14, 5), 0, 8.2, -.3); head.shape(WEB, block(4.4, 4.4, 2.2, .6), 0, 12.6, 7.6);
-  for (const side of sides) { head.shape(BLACK, block(3, 6.6, 6, 1), side * 6.8, 6, -.4); head.shape(WEB, block(1.2, 2.2, 9, .4), side * 7.4, 11, -.6); }
-  if (!glasses) { head.shape(BLACK, block(11.4, 5.8, 2.8, 1.1, 7), 0, 7, 5.6); head.shape(PANE, block(9.8, 4, 1.8, .9, 6.6), 0, 7, 6.6); }
+  // A face with two round eyes under a helmet too big for it, his lit goggles pushed up on that.
+  head.scale.setScalar(HEAD);
+  head.shape(SKIN, loft([[-4, 4.6, 5, -.6], [-1, 6.2, 6, .4], [4, 7, 6.6, .4], [9, 6.6, 6.2]], { round: 12, steps: 2 }), 0, 0, 0); head.shape(SKIN, block(2.2, 2.4, 2.4, .9), 0, 2.4, 7);
+  head.shape(GEAR, dome(8.2, 9.2, 9.4, a => 1.34 + .3 * max(0, -sin(a)) + .05 * max(0, sin(a)), 1, 14, 5), 0, 8, -.3); head.shape(WEB, block(1.2, 9, 1.2, .4), -6.8, 2.6, 1.6); head.shape(WEB, block(1.2, 9, 1.2, .4), 6.8, 2.6, 1.6);
+  head.shape(BLACK, block(11.6, 4.4, 2.4, 1.1, 7), 0, 11.6, 7); head.shape(PANE, block(10, 3, 1.6, .9, 6.6), 0, 11.6, 7.9);
+  if (!glasses) for (const side of sides) { head.shape(EYE, new THREE.SphereGeometry(2.3, 12, 9).scale(1, 1.1, .6), side * 2.8, 5.8, 6.1); head.shape(PUPIL, new THREE.SphereGeometry(1.15, 10, 7).scale(1, 1.1, .6), side * 2.6, 5.7, 7.2); }
+  head.shape(PUPIL, block(3.6, 1, .8, .4), 0, -.6, 6.4);
   let flash: Piece | null = null;
   if (glasses) {
     for (const side of sides) { tool.shape(BLACK, new THREE.CylinderGeometry(2.5, 3.3, 9.4, 10).rotateX(BACK), side * 3.3, 0, 0); tool.shape(PANE, new THREE.CylinderGeometry(2.8, 2.8, .6, 10).rotateX(BACK), side * 3.3, 0, 4.8); }
@@ -76,6 +85,26 @@ function flare(all: Sewn, on: Piece, at: readonly [number, number, number], size
   f.userData['size'] = size;
   return f;
 }
+/** Its shots on their way, bright, one behind the other: `from` the gun to the middle of whoever they are for, or across the room to him where the stage says nobody. */
+function tracers(kit: Kit): (time: number, on: boolean, from: readonly [number, number], aim: Kit['mood']['aim']) => void {
+  const at = kit.joint(kit.body), glow = new THREE.MeshBasicMaterial({ color: 0xfff0a8, transparent: true, opacity: .95, depthWrite: false, blending: THREE.AdditiveBlending });
+  const all = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.75, .3, 1, 7).rotateZ(BACK), glow); m.visible = false; m.scale.setScalar(.01); at.add(m); return m; });
+  return (time, on, [x, y], aim) => {
+    at.quaternion.copy(kit.body.quaternion).invert();
+    const [far, high] = aim === null ? [-6.6 * HIGHEST, .95 * HIGHEST] : [aim.across * HIGHEST, (aim.up + .56 * aim.tall) * HIGHEST], long = Math.hypot(far - x, high - y), slope = Math.atan2(high - y, far - x);
+    all.forEach((m, k) => {
+      const u = (time * 6.4 + k / all.length) % 1, length = min(26, long * .3), gone = u * (long - length) + length / 2;
+      m.visible = on && time !== 0;
+      m.scale.set(m.visible ? length : .01, m.visible ? 1.5 : .01, m.visible ? 1.5 : .01);
+      // One that is not to be seen lies among them, so that nothing measures the figure with it.
+      if (!m.visible) { m.position.set(0, 10, 0); return; }
+      m.position.set(x + cos(slope) * gone, y + sin(slope) * gone + (k % 3 - 1) * 1.6, 40);
+      m.rotation.z = slope;
+    });
+  };
+}
+/** Its box from the floor to the top of the aerial, which is one height of it (`room` below). */
+const HIGHEST = 63.4;
 const fires = (f: Piece | null, on: boolean, time: number, k: number): void => { if (f === null) return; const s = on ? (.75 + .5 * chance(floor(time * 30), k)) * (f.userData['size'] as number) : 1e-4; f.scale.setScalar(s); f.rotation.z = on ? floor(time * 30) * 2.1 + k : 0; };
 
 // ---- the ways they stand ------------------------------------------------------------------------------------------------
@@ -123,6 +152,8 @@ function car(all: Sewn): { readonly at: Piece; readonly wheels: readonly Piece[]
     const w = plate([[-3.6, -3.4], [3.6, -3.4], [3.4, 3.4], [-3.4, 3.4]], 1, .25).rotateY(-BACK).rotateZ(-.46);
     sprung.shape(GLASS, w, -7.9, 13.8, side * 4.4);
     for (const [x, wide, back] of [[1.2, 7.4, 0], [11.4, 8, 0], [20.2, 4.4, 1.2]] as const) sprung.shape(GLASS, plate([[-wide / 2, -2.6], [wide / 2, -2.6], [wide / 2 - back - .3, 2.6], [-wide / 2 + (x < 2 ? 2 : .3), 2.6]], .8, .2), x, 14.7, side * (WIDE * .89 + .1));
+    // A white ring on its door, as all that is theirs has it.
+    sprung.shape(coat(0xf4ecd2, -.2, .16), new THREE.CylinderGeometry(3.3, 3.3, .5, 20).rotateX(BACK), 1.6, 4.2, side * (WIDE + .1)); sprung.shape(ARMOUR, new THREE.CylinderGeometry(2.1, 2.1, .6, 18).rotateX(BACK), 1.6, 4.2, side * (WIDE + .12)); sprung.shape(coat(0xf4ecd2, -.2, .16), new THREE.CylinderGeometry(1, 1, .7, 12).rotateX(BACK), 1.6, 4.2, side * (WIDE + .14));
     // Doors, their hinges and handles, a step under them, and boxes on the back.
     for (const x of [-3.9, 6.2, 16.6]) { sprung.shape(UNDER, block(.4, 7.4, .3, .05), x, 3.6, side * (WIDE + .02)); if (x > 0) sprung.shape(UNDER, block(.4, 11, .3, .05), x, 13.4, side * (WIDE * .89 + .02)); }
     // Bolts along its seams.
@@ -164,7 +195,7 @@ function arch(wide: number, open: number, deep: number): THREE.BufferGeometry {
 // ---- the wall -----------------------------------------------------------------------------------------------------------
 
 type Brick = { readonly x: number; readonly y: number; readonly along: number; readonly wide: number };
-const HIGH = 4.3;
+const HIGH = 5;
 /** Two rows and a bit, laid as bricks are. */
 const WALL: readonly Brick[] = [
   ...[-21.5, -11, 0, 10.6, 21.2].map((along, k): Brick => ({ x: 0, y: 0, along, wide: [9.6, 10, 10.6, 9.8, 10.4][k]! })),
@@ -211,13 +242,17 @@ export const scout: Build = kit => {
     turret.shape(KIT, block(4, 4.4, 3, .5), -4, 5, 3.4); for (let k = 0; k < 5; k++) turret.shape(BRASS, new THREE.CylinderGeometry(.34, .34, 1.8, 6).rotateX(BACK), -4.6 + .2 * k, 7.4 - .55 * k * (k - 3) * .3, 1.6 + k * .3);
     gunner = soldier(kit, all, { rifle: false, seated: true });
     turret.add(gunner.post); gunner.post.position.set(5.4, -9.6, 0); gunner.post.rotation.y = -BACK;
-    mouth = flare(all, turret, [-28, 6.8, 0], .55); mouth.rotation.order = 'YXZ'; mouth.rotation.y = -BACK;
+    mouth = flare(all, turret, [-28, 6.8, 0], .85); mouth.rotation.order = 'YXZ'; mouth.rotation.y = -BACK;
   } else {
     // Boxes of signals on the roof and one long whip.
     turret.shape(PLATE, block(9, 4.4, 8, .8), 2, 1.8, 0); turret.shape(BLACK, block(6, 2.6, .6, .2), 2, 2, 4.2); for (const x of [0, 2, 4]) turret.shape(PANE, block(.9, .9, .3, .1), x, 2.2, 4.6);
     turret.shape(GEAR, new THREE.SphereGeometry(3.6, 12, 6, 0, TURN, 0, BACK), -6, .2, 0); turret.shape(BLACK, new THREE.CylinderGeometry(1.3, 1.7, 2.4, 9), 14, 1, 5);
     let on = turret, y = 2.2; whip = Array.from({ length: 5 }, (_, k) => { const w = all.joint(on, k === 0 ? 14 : 0, y, k === 0 ? 5 : 0); rod(w, BLACK, [0, 0, 0], [0, 4.9, 0], .5 - .06 * k, .45 - .06 * k, 6); on = w; y = 4.7; return w; });
   }
+  // The lamp they have put up for themselves lies warm on the floor under all of them, so that they are seen on a dark one.
+  const pool = kit.joint(kit.body), warm = new THREE.MeshBasicMaterial({ color: 0xffdf9c, vertexColors: true, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending });
+  { const g = new THREE.CircleGeometry(1, 40), p = g.getAttribute('position'), tint = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) tint.fill(Math.hypot(p.getX(i), p.getY(i)) < .5 ? 1 : 0, i * 3, i * 3 + 3); g.setAttribute('color', new THREE.BufferAttribute(tint, 3)); const m = new THREE.Mesh(g, warm); m.scale.set(52, 14, 1); m.position.set(5, 9, -34); pool.add(m); }
+  const shots = tracers(kit);
   // Its lamps: lit while anybody is awake.
   const on = kit.joint(sprung), off = kit.joint(sprung), beams = kit.joint(sprung);
   for (const side of sides) { on.shape(LAMP, new THREE.SphereGeometry(2, 12, 8).scale(.5, 1, 1.05), -28.3, 5.4, side * 7); off.shape(OUT, new THREE.SphereGeometry(2, 12, 8).scale(.4, 1, 1.05), -28.3, 5.4, side * 7); }
@@ -227,9 +262,9 @@ export const scout: Build = kit => {
 
   // The wall, between them and him, and how each block of it lies when it is down.
   const wall = all.joint(body, -23.5, 0, 5); wall.rotation.y = -.78;
-  const bricks = WALL.map((b, k) => { const p = all.joint(wall); p.shape(WOOD, timber(b.wide, k + 2), 0, 0, 0); return { ...b, p, up: new Spring(1), late: chance(k, 8), fly: { x: -9 * chance(k, 9) - 3, z: (chance(k, 10) - .5) * 12, spin: (chance(k, 11) - .5) * 4 } }; });
+  const bricks = WALL.map((b, k) => { const p = all.joint(wall); p.shape(WOODS[(k * 5 + 1) % WOODS.length]!, timber(b.wide, k + 2), 0, 0, 0); return { ...b, p, up: new Spring(1), late: chance(k, 8), fly: { x: -9 * chance(k, 9) - 3, z: (chance(k, 10) - .5) * 12, spin: (chance(k, 11) - .5) * 4 } }; });
 
-  const dt = clock(), drives = new Spring(), jolt = new Spring(), turns = new Spring(-.12), ways = men.map(() => new Spring()), ups = men.map(() => new Spring());
+  const outset = new Outset(), dt = clock(), drives = new Spring(), jolt = new Spring(), turns = new Spring(-.12), ways = men.map(() => new Spring()), ups = men.map(() => new Spring());
   let rolled = 0, was = HOME.x, phase = 0, down = -99, behind = 0, seen: number | null = null, anew = false;
   kit.move((at_, attack, hit) => {
     // No two of them are at the same thing at the same moment.
@@ -255,7 +290,11 @@ export const scout: Build = kit => {
     turret.rotation.y = turns.to(which === 0 ? (.42 - .1) * (1 - ready) * sin(time * .5) * (1 - fight) * (1 - pens) + .42 * max(ready, fight) + 1.1 * panic * sin(time * 9) + .4 * pens * sin(time * .9) : 0, d, 9, .5);
     turret.position.x = 7 + (which === 0 ? .9 * fight * abs(sin(time * 60)) : 0);
     whip.forEach((w, k) => { w.rotation.z = (.03 + .012 * k) * sin(time * 2.1 - k * .4) + .16 * jump * sin(time * 26 - k) + .1 * panic * sin(time * 17 - k) + .02; });
-    const lit_ = fight > .3;
+    // At him they shoot from where they stand, which the stage tells as hardly a blow at all (nap.ts `Outset`); at another it is an act with somebody to aim at.
+    const setOut = outset.since(time, blow, ready), lit_ = kit.mood.aim !== null ? fight > .3 : !outset.brought && setOut >= 0 && setOut < .42;
+    // What they fire is seen all the way, from the gun into the back of whom it is for: the great gun's from the roof, theirs from over the wall.
+    pool.quaternion.copy(kit.body.quaternion).invert();
+    shots(time, lit_, which === 0 ? [x - 20, 37] : [-26, 19], kit.mood.aim);
     if (mouth !== null) { fires(mouth, lit_ && sin(time * 57) > -.2, time, 5); mouth.rotation.y = -BACK; }
     if (gunner !== null) {
       gunner.post.scale.setScalar(TINY * 1.04);

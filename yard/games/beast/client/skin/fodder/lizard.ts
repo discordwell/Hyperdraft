@@ -4,11 +4,11 @@ import { coat, sides } from '../kit.ts';
 import { ease, heave, trip } from '../foe-pose.ts';
 import { cloth, hard, lit, loft } from '../man.ts';
 import { Puppet, type Hangs } from './puppet.ts';
-import { cloudy, dice, feather, hide, mixed, type Rib } from './timber.ts';
+import { cloudy, dice, hide, mixed, type Rib } from './timber.ts';
 
 // SCP-1779 (2026-12-24): a long low lizard that eats coins and nothing else. Its skin is bare and smooth, the dull green of
-// old copper, rubbed bright where it drags; it has a ruff of small feathers as bright as a new coin, and the round edges of
-// what it ate stand out under the skin of its belly. Three in a room are three sizes. Its back is one curve that is laid anew
+// old copper, rubbed bright where it drags; it wears a collar of coins, laid over each other like scales, sits on a heap of
+// them, and what it ate shines through the skin of its belly, which is as round as that was much. Three in a room are three sizes. Its back is one curve that is laid anew
 // every frame, so it curls round its heap, stretches in a bite and runs like a lizard.
 const { sin, cos, abs, max, min, sqrt, floor, exp, PI } = Math;
 const BACK = PI / 2;
@@ -29,14 +29,19 @@ const CURLS: Back = [[-12, 6.6, 9], [-8.6, 7.4, 2.6], [-1, 7.4, -3], [11, 7, -4.
 const GNAWS: Back = [[-19, 17.5, 5], [-14.4, 13, 2.6], [-6.6, 9, .4], [4.6, 7.8, -2], [16.4, 6.8, -1.6], [28, 4.2, 5.4], [32, 2, 20.6], [21, 1, 31.6]];
 const RUNS: Back = [[-26, 8.4, 2], [-19, 8, 1.6], [-10, 7.4, 1], [2, 7.2, 0], [14, 7, 0], [28, 6, 0], [43.8, 5, 0], [59.6, 4.4, 0]];
 
-const SKIN = coat(0xfffffe, -.12, .05), FEATHERS = [coat(0xeab545, .16, .17), coat(0xdb8a58, .16, .14), coat(0xcfd6d8, .16, .14)] as const, DARKER = [coat(0xb98329, .16, .08), coat(0xa55a38, .16, .07), coat(0x93a0aa, .16, .07)] as const;
-const GOLD = coat(0xe3b558, .4, .3), SILVER = coat(0xc9ccc4, .4, .2), PENNY = coat(0xc08150, .4, .22), GUM = cloth(0x7d2f3c, .12), TONGUE = cloth(0x39528f, .16), TOOTH = coat(0xe6c98a, .6, .2), CLAW = hard(0x3b3a34, .45), HORN = hard(0x15130f, .5);
+const SKIN = coat(0xfffffe, -.12, .05), GUM = cloth(0x7d2f3c, .12), TONGUE = cloth(0x39528f, .16), TOOTH = coat(0xe6c98a, .6, .2), CLAW = hard(0x3b3a34, .45), HORN = hard(0x15130f, .5);
+// Coins shine by themselves a little: as bare metal they took the dark of the room, and were read as pebbles and feathers (2026-12-24).
+type Metal = { readonly face: number; readonly deep: number };
+const GOLD: Metal = { face: coat(0xffca38, .12, .58), deep: coat(0xb87410, .1, .26) }, SILVER: Metal = { face: coat(0xeef2f2, .12, .48), deep: coat(0x8896a0, .1, .2) }, PENNY: Metal = { face: coat(0xf6955a, .12, .48), deep: coat(0xa04e1e, .1, .2) };
+/** What each one's collar is mostly of. */
+const COLLARS = [GOLD, PENNY, SILVER] as const;
 /** Each one's copper, the fresh metal under it, and how big it is. */
 const COPPERS = [[0x76804f, 0xa8683a, 1], [0x6f8268, 0x9c6844, .84], [0x8f8a4c, 0xb0743c, .68]] as const;
 const HEAP: Point = [-27, 0, 18];
 
-/** A coin lying flat, its rim raised on both sides. */
-const coin = (r: number, thick = r * .13): THREE.BufferGeometry => new THREE.LatheGeometry(([[.001, thick * .5], [r * .76, thick * .5], [r * .82, thick], [r * .97, thick], [r, 0], [r * .97, -thick], [.001, -thick]] as const).map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 14);
+/** A coin lying flat, its rim raised on both sides, and what is struck on its faces: a ring and a bar. */
+const coin = (r: number, thick = r * .13): THREE.BufferGeometry => new THREE.LatheGeometry(([[.001, thick * .5], [r * .72, thick * .5], [r * .78, thick], [r * .97, thick], [r, 0], [r * .97, -thick], [r * .78, -thick], [r * .72, -thick * .5], [.001, -thick * .5]] as const).map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 16);
+const struck = (r: number, thick = r * .13): readonly THREE.BufferGeometry[] => [new THREE.TorusGeometry(r * .56, r * .055, 4, 18).rotateX(BACK).scale(1, thick * 18 / r, 1), new THREE.BoxGeometry(r * .24, thick * 1.9, r * .66)];
 
 export const lizard: Build = kit => {
   kit.turn(.16);
@@ -64,10 +69,11 @@ export const lizard: Build = kit => {
     brows.forEach((b, k) => put.rigid(b, SKIN, new THREE.SphereGeometry(1, 18, 10).scale(3.2, 1.15, 1.7), [0, 0, 0], (x, y, z) => hues(.1, .45, x + 80, y, z + k)));
     put.rigid(head, GUM, hide([[-1, -.5, .3, .8, 5.4], [-6, -.5, .3, .8, 5.8], [-11.6, -.5, .3, .6, 4.4], [-14.6, -.5, .2, .2, 2]], 12, 16), [0, 0, 0]);
     for (const side of sides) for (let k = 0; k < 9; k++) { const u = k / 8, x = -3 - 12.6 * u, z = side * (6.6 - .5 * u - 3 * u ** 4); put.rigid(head, TOOTH, new THREE.ConeGeometry(.42, 1.3, 6).rotateX(PI), [x, -1.5 + .1 * u, z * .93]); put.rigid(jaw, TOOTH, new THREE.ConeGeometry(.38, 1.1, 6), [x + .3, 1.2, z * .9]); }
-    for (const side of sides) { put.rigid(head, HORN, new THREE.SphereGeometry(.42, 8, 6), [-16.1, 1.6, side * 2]); put.rigid(head, SKIN, new THREE.SphereGeometry(1, 16, 10).scale(2.5, 1.9, 1.3), [-6.6, 3.2, side * 5.5], (_x, y) => dark(.5 - .3 * y)); }
+    for (const side of sides) { put.rigid(head, HORN, new THREE.SphereGeometry(.42, 8, 6), [-16.1, 1.6, side * 2]); put.rigid(head, SKIN, new THREE.SphereGeometry(1, 16, 10).scale(3, 2.6, 1.5), [-6.6, 3.6, side * 5], (_x, y) => dark(.5 - .3 * y)); }
     put.rigid(tongue, TONGUE, hide([[2, 0, .5, .5, 2], [-4, 0, .45, .45, 1.9], [-7.4, .1, .3, .3, 1.2], [-9, .3, .1, .1, .4]], 12, 12), [0, 0, 0]);
-    // The ruff: three rows of small feathers, the longest behind.
-    ruff.forEach((b, k) => { const low = abs(round_(k)) / WIDEST; for (let row = 0; row < 6; row++) for (let j = 0; j < 2; j++) { const long = (4.2 + row * .72 + 1.2 * roll()) * (1.04 - .3 * low ** 3), tilt = 1.5 - row * .05 + .1 * roll(); put.rigid(b, (k + j * 2 + row * 3) % 5 === 0 ? DARKER[who]! : FEATHERS[who]!, feather(long, 3 + .6 * roll(), .07, .46, .34, .5).rotateY(-BACK).rotateX((j - .5) * .16 + (roll() - .5) * .2).rotateZ(-tilt), [.4 + row * 2.05 + roll() * .5, 1.25 + row * .34, (j - .5) * (1.5 + .1 * row) + (row % 2) * .7 - .35], (_x, y) => (.62 + .1 * y) * (.86 + .3 * roll())); } });
+    // Its collar: three rows of coins round its neck, large enough to be told for coins across a room, laid over each other like scales.
+    const minted = (b: THREE.Bone, m: Metal, r: number, turns: (g: THREE.BufferGeometry) => THREE.BufferGeometry, at: Point, light = 1): void => { put.rigid(b, m.face, turns(coin(r)), at, () => light); const [disc, bar] = struck(r); put.rigid(b, m.deep, turns(disc!), at, () => light); put.rigid(b, m.deep, turns(bar!), at, () => light); };
+    ruff.forEach((b, k) => { for (let row = 0; row < 3; row++) { if ((k + row) % 2 !== 0) continue; const m = (k * 3 + row * 5) % 7 === 0 ? GOLD : COLLARS[who]!, lean = .3 - .05 * row + .06 * roll(); minted(b, m, 3.9 + .2 * roll(), g => g.rotateZ(lean).rotateX(.1 * (roll() - .5)), [1.6 + row * 3.3, 1.5 + row * .8, 0], .9 + .16 * roll()); } });
     // Its legs: short, and thick at the shoulder; four toes to a foot.
     for (const { front, upper, lower, paw, one, two, side } of legs) {
       const limb = (rings: readonly (readonly [number, number])[]): THREE.BufferGeometry => { const [top, end] = [rings[0]!, rings.at(-1)!], round = (at: number, r: number, way: 1 | -1): readonly (readonly [number, number, number])[] => [[.5, .87], [.85, .53], [1, .03]].map(([u, v]) => [at + way * u! * r, v! * r, v! * r] as const); return loft([...[...round(top[0], top[1], 1)].reverse(), ...rings.map(([y, r]) => [y, r, r * 1.04] as const), ...round(end[0], end[1], -1)], { round: 16, steps: 2, shade: () => 1 }); };
@@ -79,20 +85,22 @@ export const lizard: Build = kit => {
     // Coins under its skin, which show by their edges.
     const under = (x: number, a: number): readonly [THREE.Vector3, THREE.Vector3] => { let i = 0; while (BODY[i + 1]![0] < x) i++; const u = (x - BODY[i]![0]) / (BODY[i + 1]![0] - BODY[i]![0]), of = (k: 1 | 2 | 3 | 4): number => BODY[i]![k] + (BODY[i + 1]![k] - BODY[i]![k]) * u, c = cos(a), h = c > 0 ? of(2) : of(3), w = of(4); return [new THREE.Vector3(0, of(1) + c * h, sin(a) * w), new THREE.Vector3(0, c / h, sin(a) / w).normalize()]; };
     const lump = (r: number): THREE.BufferGeometry => new THREE.LatheGeometry(([[r * 1.5, -.5], [r * 1.24, -.08], [r * 1.06, .34], [r * .95, .55], [r * .82, .6], [r * .5, .66], [.001, .7]] as const).map(([x, y]) => new THREE.Vector2(x, y)), 14);
-    lumps.forEach((row, n) => row.forEach((b, j) => { for (const side of sides) for (let k = 0; k < (n === 0 ? 1 : 2); k++) { const along = (j + 4) * LONG / (SPINE - 1), dx = [-.4, 1.2, -.6, 2][n]! + k * 2.6 * (n % 2 ? 1 : -.6), a = side * (n === 0 ? 1.9 + .2 * j : [0, 2.4, 1.95, 2.2][n]! - k * .34 + .1 * j), [at_, out] = under(along + dx, a), g = lump(1.45 + .4 * roll()).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), out)); put.rigid(b, SKIN, g, [dx + at_.x, at_.y, at_.z], (x, y, z, nx, ny, nz) => { const flat = max(0, nx * out.x + ny * out.y + nz * out.z), h = hues(.5 - .3 * flat, 0, along + x, y, z), l = .66 + .5 * flat; return [h[0] * l, h[1] * l, h[2] * l]; }); } }));
-    // Its heap.
-    const metals = [GOLD, GOLD, GOLD, SILVER, PENNY] as const;
-    for (let k = 0; k < 64; k++) { const layer = k < 30 ? 0 : k < 48 ? 1 : k < 59 ? 2 : 3, r = [13, 7.6, 4.8, 2.4][layer]! * sqrt(roll()), a = roll() * 2 * PI, lean = layer === 0 ? .16 : .55; put.rigid(heap, metals[floor(roll() * 5)]!, coin(2.1 + .35 * roll()).rotateX((roll() - .5) * lean).rotateZ((roll() - .5) * lean), [r * cos(a), .35 + layer * .95 + .5 * roll(), r * .72 * sin(a)], () => .78 + .32 * roll()); }
-    loose.forEach((b, k) => put.rigid(b, metals[k % 4]!, coin(2.3)));
+    lumps.forEach((row, n) => row.forEach((b, j) => { for (const side of sides) for (let k = 0; k < (n === 0 ? 1 : 2); k++) { const along = (j + 4) * LONG / (SPINE - 1), dx = [-.4, 1.2, -.6, 2][n]! + k * 2.6 * (n % 2 ? 1 : -.6), a = side * (n === 0 ? 1.9 + .2 * j : [0, 2.4, 1.95, 2.2][n]! - k * .34 + .1 * j), [at_, out] = under(along + dx, a), g = lump(1.45 + .4 * roll()).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), out)); put.rigid(b, GOLD.face, g, [dx + at_.x, at_.y, at_.z], (_x, _y, _z, nx, ny, nz) => .5 + .5 * max(0, nx * out.x + ny * out.y + nz * out.z)); } }));
+    // Its heap: coins that lie flat, three small stacks of them, and those that lean on these with their faces to us.
+    const metals = [GOLD, GOLD, GOLD, SILVER, GOLD, PENNY] as const, any = (): Metal => metals[floor(roll() * 6)]!;
+    for (let k = 0; k < 20; k++) { const r = 14 * sqrt(roll()), a = roll() * 2 * PI, lean = (roll() - .5) * .22; minted(heap, any(), 2.9 + .4 * roll(), g => g.rotateX(lean), [r * cos(a), .5 + .5 * roll(), r * .6 * sin(a)], .8 + .25 * roll()); }
+    for (const [x, z, high] of [[-3, -1, 6], [4.4, -2.4, 4], [-9.4, .6, 3]] as const) for (let k = 0; k < high; k++) minted(heap, k % 4 === 3 ? SILVER : GOLD, 3, g => g, [x + .5 * (roll() - .5), 1 + k * .92, z + .5 * (roll() - .5)], .84 + .2 * roll());
+    for (const [x, y, z, lean, side_] of [[.6, 3.6, 4, 1.15, .3], [-6.6, 3, 4.6, 1.05, -.35], [7.8, 2.9, 2.6, 1.2, -.2], [-12, 2.6, 3.6, 1.1, .4], [3.6, 2.4, 7.4, .9, .1]] as const) minted(heap, any(), 3.2, g => g.rotateX(lean).rotateZ(side_), [x, y, z], 1.05);
+    loose.forEach((b, k) => minted(b, metals[k % 6]!, 2.9, g => g, [0, 0, 0], 1.05));
     // As high as the largest of them lifts its head, so that each is its own size.
-    put.rigid(p.root, GOLD, new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 26, 0, 0, 0, 0], 3)).setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)));
+    put.rigid(p.root, SKIN, new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 26, 0, 0, 0, 0], 3)).setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)));
   });
 
   it.scale.setScalar(size);
 
   // Its eyes: a ring of gold round a dark one, and a lid.
   const open = kit.joint(head as unknown as Piece), shut = kit.joint(head as unknown as Piece), IRIS = lit(0xffc94a, .7), LID = cloth(copper, .05);
-  for (const side of sides) { open.ball(IRIS, -7, 3.1, side * 6.2, 1.3, 1.2, .75); open.ball(HORN, -7.3, 3.05, side * 6.8, .48, .95, .4); open.ball(lit(0xffffff, 1), -7.6, 3.5, side * 7.05, .22); shut.ball(LID, -7, 3, side * 6.15, 1.5, 1.35, .8); kit.line(shut, HORN, [-7, 2.6, side * 7], 2.2, .16); }
+  for (const side of sides) { open.ball(IRIS, -7, 3.7, side * 6, 2.15, 2, 1.35); open.ball(HORN, -7.5, 3.7, side * 7, .7, 1.55, .6); open.ball(lit(0xffffff, 1), -8, 4.5, side * 7.45, .4); shut.ball(LID, -7, 3.6, side * 5.9, 2.4, 2.1, 1.4); kit.line(shut, HORN, [-7, 3, side * 7.3], 3.2, .22); }
   kit.lids(open, shut); kit.face(head as unknown as Piece, 1.1);
 
   const beads: [number, number, number][] = LIES.map(b => [...b]), last = beads.length - 1, ALONG = [0, 7, 16, 28, 40, 54, 70, LONG];
@@ -123,7 +131,7 @@ export const lizard: Build = kit => {
     }
     // Between two ways to lie its back would fold up: every stretch of it stays as long as it is.
     for (const way_ of [1, -1]) for (let i = 3, n = way_ > 0 ? last : 0; i !== n; i += way_) { const a = beads[i]!, b = beads[i + way_]!, before_ = beads[i - way_]!, l = abs(ALONG[i + way_]! - ALONG[i]!) * .985; let [x, y, z] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const far = Math.hypot(x, y, z), k = max(0, 1 - far / l) * .8; [x, y, z] = [x + (a[0] - before_[0]) * k, y + (a[1] - before_[1]) * k, z + (a[2] - before_[2]) * k]; const f = l / (Math.hypot(x, y, z) || 1); b[0] = a[0] + x * f; b[1] = max(.6, a[1] + y * f); b[2] = a[2] + z * f; }
-    const sag = .55 * fat * (1 - runs * .5);
+    const sag = 1.05 * fat * (1 - runs * .5);
     beads.forEach((b, i) => {
       const s = ALONG[i]!, tail = max(0, (s - 36) / 50), trunk = exp(-(((s - 22) / 16) ** 2));
       b[1] += (.35 * breath - 1.2 * fright * (1 - runs)) * trunk + sag * trunk * .8 + 5 * hit * (1 - tail) + (still ? 0 : .5 * hit * sin(time * 90 + i));
@@ -133,10 +141,12 @@ export const lizard: Build = kit => {
       if (tail > .2) b[1] += 2.4 * ready * tail * max(0, still ? 0 : sin(at * 2.6 + 1));
     });
 
+    // Fatter with every meal, and it wobbles and jingles as one goes down (audio/fry.ts has the jingle).
+    const jiggles = still ? 0 : .05 * fat * (max(eats, .4 * hit, .3 * runs) * sin(time * 27));
     spine.forEach((bone, k) => {
       frame(k * LONG / (SPINE - 1)); bone.position.copy(P); bone.quaternion.setFromRotationMatrix(m.makeBasis(T, U, S));
       const belly = exp(-(((k * LONG / (SPINE - 1) - 23) / 11) ** 2)), chews = k < 3 ? .16 * max(0, eats < .9 ? sin(time * 16 - k * 1.6) : 0) * (eats > .1 ? 1 : 0) : 0;
-      bone.scale.set(1, 1 + belly * (.1 * fat + .02 * breath) + chews, 1 + belly * (.16 * fat + .03 * breath) + chews);
+      bone.scale.set(1, 1 + belly * (.21 * fat + .02 * breath + jiggles) + chews, 1 + belly * (.3 * fat + .03 * breath - jiggles) + chews);
     });
     // What it ate shows on its flanks, more for each meal.
     lumps.forEach((row, n) => row.forEach(b => b.scale.setScalar(max(.0001, min(1, fat - n + 1)))));
@@ -150,11 +160,11 @@ export const lizard: Build = kit => {
     jaw.rotation.z = -.09 + .07 * ready + wide + .85 * ease(eats, .5, .95) + chew + .3 * gnaws * (.5 + .5 * nods) + 1 * coughs * (rises ? .5 : 1) + .5 * trip(hit, .1, .5, .6, 1) + .12 * fright + .05 * runs;
     const flicks = calm * (still ? 0 : max(trip(round, 4.8, 4.9, 5, 5.12), trip(round, 5.2, 5.3, 5.4, 5.5))) + .7 * ease(eats, .6, 1) + coughs * .5; tongue.scale.set(max(.02, flicks * (1 - .5 * max(eats, coughs))), flicks > .03 ? 1 : .0001, 1.1); tongue.rotation.z = .4 * sin(time * 38) * flicks * (1 - eats) - .16 * eats;
     const flare = max(-.03, .14 + .5 * ready + .5 * bites - .3 * max(fright, runs) + .34 * hit + .4 * coughs - .12 * curls + .25 * eats + .04 * breath + .09 * fat);
-    ruff.forEach((b, k) => { b.rotation.z = flare * .9 * (.8 + .3 * abs(cos(k * 1.9))) + (still ? 0 : .06 * sin(at * 2 + k)); });
+    ruff.forEach((b, k) => { b.rotation.z = flare * .3 * (.8 + .3 * abs(cos(k * 1.9))) + (still ? 0 : .06 * sin(at * 2 + k)); });
 
     // Its feet go where its back goes.
     legs.forEach(({ along, wide: w, low, one, two, front, side, upper, lower, paw }, k) => {
-      frame(along); hip.copy(P).addScaledVector(U, -low).addScaledVector(S, side * w * (1 + .1 * fat));
+      frame(along); hip.copy(P).addScaledVector(U, -low).addScaledVector(S, side * w * (1 + .17 * fat));
       const phase = stride * 1 + (k === 0 || k === 3 ? 0 : PI), swing = sin(phase) * runs, lifts = max(0, cos(phase)) * runs, walk = still ? 0 : sin(across * 40 + (k === 0 || k === 3 ? 0 : PI));
       way.set(T.x, 0, T.z).normalize(); knee.set(-way.z, 0, way.x);
       const reach = (front ? -4 : 1 - 7 * curls) - 9 * swing - (front ? 6 * bites : -5 * bites) - 1.5 * ready * (front ? 1 : -1) + (abs(across) > .02 ? 3 * walk : 0);

@@ -3,11 +3,16 @@
 // so they are written down here. test/look.test.tsx measures every figure against its line and says the line to write.
 
 /**
- * How far off the floor a thing that hops is while his next card misses it, in its own heights: drawn by its art key with
- * `_up` behind it (table.tsx `sceneWith`), the room over its head kept for the whole fight. Nothing hops since the Left
- * Shoes went (2026-12-24): SCP-966 stands where it stood, and is gone from the picture.
+ * How much room over its head a thing's next move is given, in its own heights: how far off the floor one that hops is while his next card misses it
+ * (drawn by its art key with `_up` behind it, table.tsx `sceneWith`), and how much higher than it was measured one is in some way it stands. Kept for the
+ * whole fight. Nothing hops since the Left Shoes went (2026-12-24): SCP-966 stands where it stood, and is gone from the picture.
  */
-export const CAST_AIR: Readonly<Record<string, number>> = {};
+export const CAST_AIR: Readonly<Record<string, number>> = {
+  // SCP-3092 sits up to shoot, and its next move stood on the top of its head (2026-12-24).
+  "enemy/beast_gorilla": 0.2,
+};
+/** What hangs from the roof of a cage and not in the middle of its air (2026-12-24): its own upper edge is under the top rail. */
+export const AT_ROOF: ReadonlySet<string> = new Set(["enemy/beast_balloons"]);
 
 /**
  * How much room each of these is given to either side of its feet: as wide as its painting or its first drawing was, not as
@@ -79,18 +84,18 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_bear": 0.503,
   "enemy/beast_captain": 0.263,
   "enemy/beast_chair": 0.168,
-  "enemy/beast_balloons": 0.506,
+  "enemy/beast_balloons": 0.504,
   "enemy/beast_gorilla": 0.625,
   "enemy/beast_king": 0.46,
   "enemy/beast_penguin": 0.252,
   "enemy/beast_pin": 0.148,
-  "enemy/beast_scout": 0.772,
+  "enemy/beast_scout": 0.771,
   "enemy/beast_gold": 0.401,
   "enemy/beast_grey": 0.089,
   "enemy/beast_guard": 0.438,
   "enemy/beast_hut": 0.414,
   "enemy/beast_hands": 0.344,
-  "enemy/beast_lizard": 1.122,
+  "enemy/beast_lizard": 1.152,
   "enemy/beast_moth": 0.187,
   "enemy/beast_old_wing": 0.291,
   "enemy/beast_scp_096": 0.244,
@@ -200,7 +205,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_grey": 0.59,
   "enemy/beast_guard": 0.45,
   "enemy/beast_hands": 0.36,
-  "enemy/beast_lizard": 1.16,
+  "enemy/beast_lizard": 1.19,
   "enemy/beast_monitor": 0.4,
   "enemy/beast_moth": 0.21,
   "enemy/beast_old_wing": 0.56,

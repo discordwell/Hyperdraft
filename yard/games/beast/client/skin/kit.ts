@@ -170,6 +170,8 @@ export type Mood = {
   readonly hatches: number | null;
   /** How far it is into something only its own body can do, 0 to 1 (foe-pose.ts `own`). */
   readonly own: number;
+  /** Where the one an act of its own is aimed at stands from its place, across (right is positive) and up, and how tall that one is, in its own heights; null with nobody. */
+  readonly aim: { readonly across: number; readonly up: number; readonly tall: number } | null;
 };
 
 /**

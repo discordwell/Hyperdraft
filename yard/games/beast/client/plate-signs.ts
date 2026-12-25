@@ -19,6 +19,7 @@ export const PLATE_MOST = 4;
 export const SIGN_ORDER: readonly string[] = [
   "push",
   "in-cage",
+  "belly",
   "mark-leftOver",
   "mark-paired",
   "mark-hiding",
@@ -41,7 +42,7 @@ export const SIGN_ORDER: readonly string[] = [
 ];
 
 /** Whether a chip is one of the thing's own signs, by its key: not its Block, nor what the card held makes of it (its forecast, its pick). */
-export const ownSign = (key: string): boolean => /^(push|in-cage|mark-.+|status-.+|sign-.+)$/.test(key);
+export const ownSign = (key: string): boolean => /^(push|in-cage|belly|mark-.+|status-.+|sign-.+)$/.test(key);
 
 /**
  * The marks a thing's figure wears as it is drawn, which its plate needs no second sign for: the Doorman's keys on his belt

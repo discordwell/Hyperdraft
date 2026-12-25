@@ -144,15 +144,15 @@ function pistol(piece: Piece, size = 1): void {
 }
 
 // ---- the man -----------------------------------------------------------------------------------------------------------
-/** A picture of a man and nothing else: he thins to mist at his feet, and is there as far as `there` says. */
+/** A picture of a man and nothing else: he thins to mist at his feet, is there as far as `there` says, and round `band`, a height in the scene, `wide` either way, the wall is seen through him. */
 function light(stripe: number) {
-  const own = gloss(), base = own.material.onBeforeCompile, there = { value: 1 }, striped = { value: stripe };
+  const own = gloss(), base = own.material.onBeforeCompile, there = { value: 1 }, striped = { value: stripe }, band = { value: -1e6 }, wide = { value: 1 };
   own.material.userData['there'] = there;
   own.material.onBeforeCompile = (shader, renderer) => {
     base.call(own.material, shader, renderer);
-    Object.assign(shader.uniforms, { there, striped });
-    shader.vertexShader = `attribute float thins; varying float thin; varying vec3 cut;\n${shader.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\n thin = thins; cut = position;');
-    shader.fragmentShader = `varying float thin; varying vec3 cut; uniform float there, striped;\n${shader.fragmentShader}`
+    Object.assign(shader.uniforms, { there, striped, band, wide });
+    shader.vertexShader = `attribute float thins; varying float thin, high; varying vec3 cut;\n${shader.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\n thin = thins; cut = position; high = (modelMatrix * vec4(position, 1.)).y;');
+    shader.fragmentShader = `varying float thin, high; varying vec3 cut; uniform float there, striped, band, wide;\n${shader.fragmentShader}`
       // What is cloth on him is woven, and the broad one's has a chalk stripe.
       .replace('#include <color_fragment>', `#include <color_fragment>
         if (polish.x < -.7) {
@@ -162,13 +162,13 @@ function light(stripe: number) {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .74, .78) * diffuse, striped * .42 * smoothstep(.09, .03, line));
         }`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        float seen = there * thin;
+        float seen = there * thin * (1. - .82 * smoothstep(1., .25, abs(high - band) / wide));
         if (seen < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= seen) discard;`)
       // His edges are lit, as what is thrown on a wall is.
       .replace('outgoingLight *= diffuse;', 'outgoingLight += diffuse * vec3(.2, .42, .6) * pow(1.0 - saturate(dot(normal, geometryViewDir)), 2.2) * (.55 + (1. - thin) * 1.2);\n outgoingLight *= diffuse;');
   };
   own.material.customProgramCacheKey = () => 'a man who is a picture';
-  return { ...own, there };
+  return { ...own, there, band, wide };
 }
 
 const BARE: readonly [Hold, null] = [[-.9, -2.5, -.9, 0, .1, 1, 1, 0, 0], null];
@@ -380,7 +380,12 @@ export const suit: Build = kit => {
     // The picture: gone in a fright and where a thing goes through it; it comes back by itself, not all at once.
     const wants = 1 - max(gone, ease(runs, .05, .4)), quick = wants < there ? 30 : 5;
     there = time === 0 ? wants : there + (wants - there) * min(1, dt * quick);
-    picture.there.value = there > .96 ? 1 : there * (.85 + .15 * sin(time * 70));
+    // And as he stands there he is seen to be one: the wall shows through a band that rolls up him, and now and then all of him stutters. Regression (played,
+    // 2026-12-24): he was as solid as any man, so one saw two of them, a man and a grey thing at his feet.
+    const idles = time === 0 ? 0 : 1 - max(blow, hit, gone), lap_ = (time + 1.37 * who) % 4.3, stutters = idles > .5 && lap_ > 3.7 && lap_ < 4.02 ? .28 + .5 * Number(sin(time * 61) > 0) : 1;
+    const world = kit.body.matrixWorld.elements, unit = Math.hypot(world[4]!, world[5]!, world[6]!);
+    picture.wide.value = 8 * unit; picture.band.value = idles > .5 ? world[13]! + unit * (-22 + 120 * ((time * .38 + .31 * who) % 1)) : -1e6;
+    picture.there.value = (there > .96 ? 1 : there * (.85 + .15 * sin(time * 70))) * stutters;
     stood.visible = there > .02;
     picture.flinch.value = mood.pale; picture.charge.value = blow;
 

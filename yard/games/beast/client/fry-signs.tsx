@@ -1,6 +1,6 @@
 // What the rules of the small fry do (mechanics/cage/foes; 2026-12-24), drawn in the room where it happens beside the other
-// signs (signs.tsx): at the cage's bars what eats them and takes them, and who comes more; over a thing that it pops, falls
-// over, is aimed over, or runs in by itself. What stands now is drawn whole; what only the card held would bring is chalk.
+// signs (signs.tsx): at the cage's bars who comes more; over a thing that it pops, falls over, is aimed over, or runs in by
+// itself. What stands now is drawn whole; what only the card held would bring is chalk. What eats and takes his bars is said on the cage's plate (bar-rules.ts).
 
 import type { ReactNode } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
@@ -31,28 +31,13 @@ export type SmallFryProps = {
 /** A tag at the cage's bars. */
 type AtBars = { readonly key: string; readonly faint: boolean; readonly tip: TipWords; readonly attrs: Readonly<Record<string, string>>; readonly words: ReactNode };
 
-const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
-/** The sum of a kind's numbers among some signs. */
-const sumOf = (signs: readonly FoeSign[], kind: FoeSign["kind"]): number => signs.reduce((n, s) => n + (s.kind === kind ? (s.n ?? 1) : 0), 0);
-
 export function SmallFry(props: SmallFryProps) {
   const { things, does, cage, stage, u } = props;
   const by = (ask: string): readonly Signed[] => things.filter((t) => t.x.foe?.ask === ask);
-  const houses = by("hut").filter((t) => t.x.inCage), flies = by("scrap").filter((t) => !t.x.inCage);
-  const eaten = sumOf(does, "eatsBar"), taken = sumOf(does, "strips"), more = does.filter((s) => s.kind === "brings").length;
+  const more = does.filter((s) => s.kind === "brings").length;
   const mother = by("gull").find((t) => t.x.inCage && t.x.foe?.spent !== true), left = BROOD - (mother?.x.foe?.brought ?? 0);
   const g = 18 * u;
   const bars: readonly AtBars[] = [
-    ...(eaten > 0
-      ? [{ key: "eaten", faint: true, attrs: { "data-eaten": String(eaten) }, tip: { title: `${plural(eaten, "bar", "bars")} eaten`, line: "The houses in your cage eat a bar each once this card is done." }, words: <><Glyph name="cut" size={g} />{eaten} EATEN</> }]
-      : houses.length > 0
-        ? [{ key: "eats", faint: false, attrs: { "data-eats-bars": String(houses.length) }, tip: { title: `${plural(houses.length, "bar", "bars")} with each card`, line: `${houses.length === 1 ? "The house in your cage eats a bar" : "Each house in your cage eats a bar"} with every card you play.` }, words: <><Glyph name="cut" size={g} />{houses.length} A CARD</> }]
-        : []),
-    ...(taken > 0
-      ? [{ key: "taken", faint: true, attrs: { "data-stripped": String(taken) }, tip: { title: `${plural(taken, "bar", "bars")} taken`, line: "SCP-1661 takes half of what this card puts up." }, words: <><Glyph name="noBars" size={g} />{taken} TAKEN</> }]
-      : flies.length > 0 && does.length === 0
-        ? [{ key: "half", faint: false, attrs: { "data-half-bars": String(flies.length) }, tip: { title: "Half of your bars", line: "SCP-1661 takes half of the bars each card puts up while one of them is loose. The number on the card is what stays up." }, words: <><Glyph name="bars" size={g} />HALF</> }]
-        : []),
     ...(more > 0
       ? [{ key: "more", faint: true, attrs: { "data-brings": String(more) }, tip: { title: "One more gull", line: "It comes out of the one with the tag, straight into the cage: it pushes as hard, and counts as one more." }, words: <>+1 GULL</> }]
       : mother !== undefined && left > 0
@@ -79,7 +64,7 @@ export function SmallFry(props: SmallFryProps) {
         </Said>
       ))}
       {things.filter((t) => over.has(t.x.uid)).map((t) => (
-        <Said key={`over-${t.x.uid}`} tip={{ title: "Your aim goes over the cat", line: "What this card does to the one it's aimed at is lost. Its noise still finds him." }} attrs={{ "data-aim-over": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+        <Said key={`over-${t.x.uid}`} tip={{ title: "Your aim goes over the cat", line: "What this card does to the one it's aimed at is lost. Its noise still finds the cat." }} attrs={{ "data-aim-over": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
           <Tag faint u={u}>GOES OVER</Tag>
         </Said>
       ))}

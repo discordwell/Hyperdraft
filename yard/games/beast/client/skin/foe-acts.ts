@@ -40,10 +40,14 @@ const short = (to: Aimed | null, by: number, none: number): number => (to === nu
  */
 const cageBy = (to: Aimed | null): Aimed | null => (to?.who === "hero" ? { ...to, across: to.across + 0.96 * to.tall } : to);
 
+/** How long one that runs into the cage is on its way (`FLEES`): as long as the longest way there takes (packages/shell/src/stage/director.ts `walkMs`), and until it stands still. */
+export const FLEES_MS = 1160;
+
 /** How far one goes that lays its head against a cell he has shut, and to which side: they stand at the end of the room, to its right, where the stage names nobody. */
 const cellBy = (to: Aimed | null): number => (to === null || to.who === "hero" ? 0.1 : Math.sign(to.across) * max(0.1, Math.abs(to.across) - 1.05));
 
-const L = FOE_LEAD;/** A machine at work: it draws itself up, shakes on its feet and has its door thrown open. */
+const L = FOE_LEAD;
+/** A machine at work: it draws itself up, shakes on its feet and has its door thrown open. */
 const churns: FoeAct = { ms: 700, aim: "none", at: (t) => ({ attack: 0.7 * trip(t, 60, L, 480, 700), tall: 1 + 0.1 * swell(t, 0, 200, 460) + 0.02 * sin(t / 14) * trip(t, 0, 120, 420, 620), wide: 1 - 0.06 * swell(t, 0, 200, 460), tip: 0.05 * sin(t / 17) * trip(t, 0, 120, 420, 620) }) };
 
 /** A thing's own act, by the sign the fight gives as its rule works. */
@@ -156,12 +160,12 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   slips: { ms: 680, aim: "none", at: (t) => ({ tall: 1 - 0.62 * trip(t, 0, 200, 440, 680), wide: 1 + 0.3 * trip(t, 0, 200, 440, 680), across: 0.1 * sin(t / 26) * trip(t, 120, 240, 420, 520) }) },
   // SCP-3008-2 lifts itself over the top.
   stepsOver: { ms: 780, aim: "none", at: (t) => ({ up: leap(t, 60, 700, 0.55), tip: -0.3 * swell(t, 40, 360, 740), tall: 1 + 0.12 * swell(t, 0, 340, 740) }) },
-  // SCP-4743: the foremost of its balloons bursts, and the rest shrink back from the scream (fodder/balloons.ts).
-  pops: { ms: 640, aim: "none", at: (t) => ({ flees: 0.4 * trip(t, 0, 60, L, 520), up: 0.09 * trip(t, 40, L - 40, L + 40, 640), across: 0.05 * trip(t, 40, L - 40, L + 40, 640), eyes: 1 + 0.5 * trip(t, 0, 60, L, 600) }) },
+  // SCP-4743: two in five of its balloons burst on the first note of the scream, it jumps for it, and what is left of it is off into the cage (fodder/balloons.ts).
+  pops: { ms: FLEES_MS, aim: "none", at: (t) => ({ own: t > 0 ? 1 : 0, flees: trip(t, 200, 330, 760, 1060), up: 0.12 * trip(t, 0, 130, 260, 520), across: 0.05 * trip(t, 0, 130, 240, 420), tall: 1 + 0.08 * swell(t, 0, 110, 330), eyes: 1 + 0.5 * trip(t, 0, 60, L, 600) }) },
   // A pin starts as the ball goes in; how it goes over is its going out of the fight (`GOES_OVER`).
   topples: { ms: 700, aim: "none", at: (t) => ({ up: leap(t, 0, L + 80, 0.07) }) },
   // SCP-3198 lets go with everything it has at whoever stands before it (fodder/scout.ts).
-  shoots: { ms: 760, aim: "none", at: (t) => ({ attack: trip(t, 40, 130, 600, 740), across: 0.055 * trip(t, 40, 200, 560, 760) }) },
+  shoots: { ms: 760, aim: "on", at: (t) => ({ attack: trip(t, 40, 130, 600, 740), across: 0.055 * trip(t, 40, 200, 560, 760) }) },
   // SCP-1661 is down over the bars as they go up, two turns of the pliers, and off with half of them in a neat bundle (fodder/scrap.ts).
   strips: { ms: 1100, aim: "none", at: (t) => ({ across: -0.5 * trip(t, 0, L - 50, 560, 1100), up: -0.24 * trip(t, 40, L - 50, 480, 900), attack: 0.94 * trip(t, 90, L, 460, 560), own: trip(t, L + 40, 460, 960, 1090) }) },
   // SCP-2303 shrinks from the blank side of his cards along the wall, as low as it gets, and is back.
@@ -197,8 +201,6 @@ function gulp(t: number): FoePose {
 
 /** The move of a thing whose nerve is gone: it runs into the cage as its kind of body does (foe-bodies.ts `runs`), for as long as the stage takes it there. */
 export const FLEES = "flees";
-/** As long as the longest way there takes (packages/shell/src/stage/director.ts `walkMs`), and until it stands still. */
-export const FLEES_MS = 1160;
 
 /** The move of a thing a cage that bursts lets go of, as its kind of body does (foe-bodies.ts `bursts`), and as long as one that runs in. */
 export const BURSTS = "bursts";
@@ -229,14 +231,14 @@ const runsOff: FoeAct = {
 };
 
 /**
- * A pin of SCP-6409's goes over as the ball is in, and is out of the fight (2026-12-24; fodder/king.ts has how each falls): it lies there
- * while the others come down, and then they are swept off to the right, all of them together, as in an alley.
+ * A pin of SCP-6409's is struck by the ball on its way in, and is out of the fight (2026-12-24): it stands till the ball, which it is aimed at, is on it,
+ * flies, and comes down (all of it fodder/king.ts's); and then they are swept off to the right, all of them together, as in an alley.
  */
 export const GOES_OVER = "goesOver";
-export const GOES_OVER_MS = 1500;
-/** When what sweeps them comes, in ms. */
-const SWEPT = 980;
-const goesOver: FoeAct = { ms: GOES_OVER_MS, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.07), own: min(1, t / GOES_OVER_MS), across: 14 * (max(0, t - SWEPT) / (GOES_OVER_MS - SWEPT)) ** 2 }) };
+export const GOES_OVER_MS = 1600;
+/** When what sweeps them comes, in ms: the ball is in the cage by then. */
+export const SWEPT = 1080;
+const goesOver: FoeAct = { ms: GOES_OVER_MS, aim: "on", at: (t) => ({ own: min(1, t / GOES_OVER_MS), across: 14 * (max(0, t - SWEPT) / (GOES_OVER_MS - SWEPT)) ** 2 }) };
 
 /**
  * SCP-939 comes for him through the air (2026-12-24): one leap for each Loud card he played, and each lands by itself. The
@@ -344,6 +346,8 @@ export const STANCES = {
   penned: ofItsBody,
   // How many meals SCP-1779 has had of his money (fodder/lizard.ts), and SCP-3586 when it came out of another one, with no tag on its ankle (gull.ts).
   fed_1: ofItsBody, fed_2: ofItsBody, fed_3: ofItsBody, no_tag: ofItsBody,
+  // SCP-4743 once it has popped, thinner by what burst (balloons.ts).
+  popped: ofItsBody,
   // And before its second blow, and before the one it has wound up for: `braced` is its first.
   braced_2: ofItsBody, braced_3: ofItsBody,
   // Everything in a cage that will burst as he ends the turn shoves at its bars, all together (2026-12-22).
