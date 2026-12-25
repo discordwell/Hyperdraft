@@ -60,9 +60,9 @@ const SHOTS: readonly Shot[] = [
     // Up from his camera under the boot to everybody who runs.
     key: "scene/a1-open",
     runsTo: [0.355, 0.42],
-    from: { at: [0.3, 0.66], near: 1.55, gone: [0, 0, 0.05] },
-    to: { at: [0.52, 0.45], near: 1.03, gone: [0, 0, 0] },
-    goes: [500, 7000],
+    from: { at: [0.32, 0.62], near: 1.4, gone: [0, 0, 0.05] },
+    to: { at: [0.52, 0.42], near: 1.03, gone: [0, 0, 0] },
+    goes: [150, 3200],
     lights: [],
     breathes: [],
   },

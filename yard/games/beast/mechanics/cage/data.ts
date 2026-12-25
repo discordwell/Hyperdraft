@@ -138,7 +138,7 @@ function readOneHand(raw: Json): OneHand | string {
 }
 
 /** What each of the run's last fights names (types.ts `GateData`): ids, as strings, and counts of 1 or more. */
-const GATE_IDS = { doorman: ["risen"], part: ["part"], whole: ["terminal", "portal", "limb", "won", "kept"] } as const;
+const GATE_IDS = { doorman: ["risen", "out"], part: ["part"], whole: ["terminal", "portal", "limb", "won", "kept"] } as const;
 const WHOLE_COUNTS = ["takes", "block"] as const;
 
 /** The nerve of each limb that comes, a count of 1 or more for each on both difficulties, or null. */

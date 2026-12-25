@@ -758,6 +758,8 @@ export const story: Bible = {
   },
   strings: [
     // 8: the loss. One picture, the report and one line; the joke turns on him here and nowhere else.
+    // Act 2, the Rest page while Ruth is held: he has her binder, upside down.
+    { path: "rest/reading", text: "\"Subject is loud and cannot be reasoned with.\" Who's Subject?", story: true },
     { path: "loss/report", text: "Incident closed. SCP-9538 is back in its cell.", story: true },
     { path: "loss/line", text: "Who locked this? I want to talk to the producer!", story: true },
     { path: "loss/ruth", text: "Subject wants to talk to the producer.", story: true },

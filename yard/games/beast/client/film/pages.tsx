@@ -142,7 +142,7 @@ export function FilmPages(props: {
           <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: lifts ? "62%" : page.lines.length === 0 ? 0 : page.lines.length > 1 ? "46%" : "36%", background: `linear-gradient(to top, rgba(3,6,9,.92) 0, rgba(3,6,9,${lifts ? 0.8 : 0.62}) 34%, rgba(3,6,9,${lifts ? 0.36 : 0.2}) 70%, rgba(3,6,9,0) 100%)`, transition: moves ? "height .6s" : "none" }} />
         </div>
         <div style={{ position: "absolute", left: phone ? 14 : 40, right: phone ? 14 : 40, bottom: phone ? 10 : 30, display: "flex", flexDirection: "column", gap: phone ? 8 : 20 }}>
-          {stands && <Lines key={n} page={page} at={at} px={px} room={phone ? 104 : 190} />}
+          {stands && <Lines key={n} page={page} at={at} px={px} room={phone ? (props.aside == null ? 104 : 156) : 190} />}
           {under}
           {foot({ left: 0 }, props.aside)}
           {foot({ right: 0 }, props.go)}

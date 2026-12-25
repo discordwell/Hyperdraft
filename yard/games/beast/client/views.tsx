@@ -1307,8 +1307,12 @@ export function Reading(props: { readonly w: number; readonly h: number; readonl
   const words = studyTip(props.n);
   const tip = useTip(words, { focusable: false });
   return (
-    <span {...tip} role="img" aria-label={words.title} data-reading="" style={{ width: props.w, height: props.h, flex: "none", borderRadius: "var(--radius-card)", overflow: "hidden", border: "var(--stroke) solid var(--line)", boxSizing: "border-box" }}>
+    <span {...tip} role="img" aria-label={`${words.title}. ${string("rest/reading")}`} data-reading="" style={{ position: "relative", width: props.w, height: props.h, flex: "none", borderRadius: "var(--radius-card)", overflow: "hidden", border: "var(--stroke) solid var(--line)", boxSizing: "border-box" }}>
       <Art artKey={ART.reading} w={props.w} h={props.h} fit="cover" />
+      {/* What he reads out, at the picture's foot. */}
+      <span data-words="story" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "14px 8px 5px", fontSize: Math.max(11, Math.round(props.h * 0.085)), lineHeight: 1.2, textAlign: "center", color: "#f6f1e6", background: "linear-gradient(to top, rgba(3,6,9,.94) 0, rgba(3,6,9,.8) 65%, rgba(3,6,9,0) 100%)" }}>
+        {string("rest/reading")}
+      </span>
     </span>
   );
 }
