@@ -37,9 +37,10 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
       // A look can be had at every step: at those of the first fight, and at each that has only the end of a won fight before it.
       const f = inFight(s);
       if (f !== null && (fights === 0 || h.book.door.won(f))) expect((await look(h, s, [words])).join("\n")).toContain(words);
-      const done = play(h, s, splitCommands(words), lines.length + 1);
+      const done = play(h, { meta, lines, state: s }, splitCommands(words));
       expect(done.lines.map((l) => l.key)).toEqual([key]);
-      if (f !== null && inFight(done.state) === null) fights++;
+      // The last ship but one leaves its place to the last one in the same step.
+      if (f !== null && (inFight(done.state) === null || done.state.place.group !== s.place.group)) fights++;
       lines.push(...done.lines);
       s = done.state;
       expect([...done.lines.flatMap((l) => l.happened), screenOf(h, s, false, () => "")].join("\n")).not.toMatch(/undefined|NaN|\[object/);
@@ -47,6 +48,23 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
     expect(lost).toEqual([]);
     expect(summarize(h, meta, lines, 0)).toMatchObject({ result: h.run.ended(s), fights: { length: fights } });
   }, 120_000);
+
+  // Promise: whatever the page takes back, the session does, and an undone step is no part of the run (reported 2026-12-25: a wrong throw stood).
+  it("takes back what was done last, as the page's Undo does, and not the end of a turn", () => {
+    hold("new", "c", "--seed", "13", "--hard", "--knows", "page");
+    const lines = (): Line[] => readFileSync(join(root, "c", "log.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as Line);
+    for (let i = 0; i < 9 && !hold("show", "c").said.includes("Your hands ("); i++) hold("act", "c", "1");
+    const before = hold("show", "c").said, stood = lines().length;
+    const grabbed = hold("act", "c", "1").said, words = lines().at(-1)!.words;
+    expect(grabbed).toContain(`"undo" takes back "${words}"`);
+    hold("act", "c", "undo");
+    const rest = (screen: string): string => screen.replace(/^After line \d+ of the log\./, "");
+    expect(rest(hold("show", "c").said)).toBe(rest(before));
+    expect(lines()).toHaveLength(stood + 2);
+    hold("act", "c", "End the turn");
+    expect(hold("act", "c", "undo").said).toContain("Not done");
+    expect(JSON.parse(hold("summary", "c").said)).toMatchObject({ fights: [{ turns: 2, result: "in progress" }] });
+  }, 60_000);
 
   // As with the games on our core (cli.test.ts): with the seed anybody can begin the same run beside it and see what comes (2026-12-25).
   it("leaves nothing in the player's folder, and says nothing, that tells what comes", () => {
