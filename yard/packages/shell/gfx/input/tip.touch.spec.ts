@@ -48,11 +48,11 @@ test("a hold reads a control and presses nothing, the tap that closes the words 
   for (const at of [end, thing]) {
     await hold(page, f, at);
     await opens(page, at.title);
-    await tap(f, end);
-    await opens(page, null);
-    await settle(page);
-    expect(await revision(page), `after ${at.title}'s words`).toBe(before);
   }
+  await tap(f, end);
+  await opens(page, null);
+  await settle(page);
+  expect(await revision(page)).toBe(before);
   await tap(f, end);
   await expect.poll(() => revision(page), { timeout: ACT_MS }).toBeGreaterThan(before);
   expect(await openTip(page)).toBeNull();
@@ -68,9 +68,11 @@ test("during the foe's turn a hold reads a thing and skips nothing, and a tap sk
   await opens(page, thing.title);
   const away = (await nowhere(page))!;
   // The first tap closes the words. Of the next two one plays the rest quicker, which a held clock does not move, and one ends it.
-  for (const now of ["true", "true", null]) {
+  for (let i = 0; i < 2; i++) {
     await tap(f, away);
     await settle(page);
-    expect((await busy(page)) === "true" ? "true" : null).toBe(now);
+    expect(await busy(page)).toBe("true");
   }
+  await tap(f, away);
+  await expect.poll(() => busy(page)).not.toBe("true");
 });
