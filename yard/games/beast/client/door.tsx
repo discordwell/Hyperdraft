@@ -416,18 +416,18 @@ export function useCounted(of: number, onCount: (n: number) => void): number {
   return counted ?? of;
 }
 
-/** The bars as somebody in there knocks on the lock, `ms` from the slam: they tremble with each. */
+/** How long ago somebody in there last knocked on the lock, `ms` from the slam; less than 0: not yet. */
+const sinceKnock = (ms: number): number => ms - (KNOCKS_AT.findLast((k) => k <= ms) ?? Number.POSITIVE_INFINITY);
+/** The bars tremble with each knock. */
 const knockedIn = (ms: number, w: number): string => {
-  const since = ms - (KNOCKS_AT.findLast((k) => k <= ms) ?? Number.POSITIVE_INFINITY);
-  const by = since < 0 ? 0 : Math.exp(-since / 90) * Math.sin(since / 11);
+  const since = sinceKnock(ms), by = since < 0 ? 0 : Math.exp(-since / 90) * Math.sin(since / 11);
   return `translateX(${0.012 * w * by}px) rotate(${0.5 * by}deg)`;
 };
 const KNOCKED_MS = KNOCKS_AT.at(-1)! + 400;
-/** His knuckles are on the lock each time a knock is heard, and off it between the two; with the second it has heard him. */
+/** The lock jumps each time a knock is heard; with the second it has heard him. */
 const knocks = (ms: number) => {
-  const [one, two] = KNOCKS_AT, mid = (one + two) / 2;
-  const near = ms < one ? ease(ms, one - 200, one) : ms < mid ? 1 - 0.45 * ease(ms, one + 30, mid) : ms < two ? 0.55 + 0.45 * ease(ms, mid, two) : 1 - 0.3 * ease(ms, two + 60, two + 300);
-  return { near, heard: ms >= two };
+  const since = sinceKnock(ms);
+  return { struck: since < 0 ? 0 : Math.exp(-since / 90), heard: ms >= KNOCKS_AT[1] };
 };
 
 /** The Doorman's cell while he is in it: he knocks on its lock, then its front stands `open`. */

@@ -926,7 +926,7 @@ export function ThingLine(props: ThingLineProps) {
   const barW = 104 + (shield === false ? 0 : 30);
   const fits = (up: readonly SignChip[], more: boolean): boolean =>
     rowsOf([...(compact ? (shield === false ? [] : [28]) : [barW]), ...up.map((c) => chipWide(c, px, chipSize <= 14)), ...(more ? [widthOf("+9", px, "loud") + 4] : [])], props.box.w - 2 * side - (compact ? 3 : 4), more ? FOLDED_GAP : gap) <= (compact ? rows : rows + 1);
-  const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0} ${props.onBody?.includes("keys") === true}`, own, props.held === true || pv !== null, fits);
+  const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0}`, own, props.held === true || pv !== null, fits);
   return (
     <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} {...(props.held === true ? { ...CLEAR, [TIP_OVER]: "" } : {})} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { height: undefined, transform: `translateY(calc(${props.box.h - PLATE_FOOT}px - 100%))` }), ...enamel(compact), display: "flex", ...(compact ? { flexDirection: "column", gap: 1, padding: `1px ${side}px` } : { flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: `0 ${gap}px`, padding: `3px ${side}px`, minHeight: PILL_H }), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       {screwed && <Screws />}

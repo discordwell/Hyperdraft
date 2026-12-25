@@ -164,7 +164,7 @@ export function lostBy(x: Pick<CageThing, "marks" | "foe"> | null): LostBy {
 }
 /**
  * The marks a thing's plate draws. With a card held, whether it would be one of a pair in the cage or left over (A Cell
- * for Two) is as the card leaves it. `onBody`: those its figure wears as it is drawn now (the Doorman's keys on his belt),
+ * for Two) is as the card leaves it. `onBody`: those its figure wears as it is drawn now (the net at a guard's side),
  * which need no second sign.
  */
 export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, "pair"> | null = null, onBody: readonly ThingMark["id"][] = []): readonly ThingMark[] {
@@ -1178,8 +1178,8 @@ export type Look = {
   cage: (size: Size, bent?: CageBent, bars?: Rods) => string;
   /** A shut cell with no tag, its bars at `at` of its width (rewind.tsx). */
   bareCell: (size: Size, at: readonly number[]) => string;
-  /** The Doorman's glove knocking at the lock of the cell he was shut in, drawn at the cell's size: how `near` it is, and whether the lock has `heard` him. */
-  hisKnock: (size: Size, o: { readonly near: number; readonly heard: boolean }) => string;
+  /** The lock of the cell the Doorman was shut in as he knocks on it, drawn at the cell's size: how lately it was `struck`, and whether it has `heard` him. */
+  hisKnock: (size: Size, o: { readonly struck: number; readonly heard: boolean }) => string;
   /** That cell with its whole front swung out (`open`, 0 to 1), and as it gives way round what stands up in it, `apart` ms into his change, his livery flying. */
   ownCell: (size: Size, o: { readonly open: number; readonly apart?: number }) => string;
   /** The open cage's gate by itself, as it flies off. */

@@ -756,21 +756,13 @@ function tallyBody(count: number, size: Size, w: number): string {
 const tally = (count: number): Drawn => (size) => svg(size, tallyBody(count, size, Math.max(2, Math.min(size.w, size.h) * 0.08)), `0 0 ${n(size.w)} ${n(size.h)}`, "xMidYMid meet");
 
 /**
- * The Doorman's white glove at the lock of the cell he was shut in, from inside, over the cell (`cell`): how `near` it his
- * knuckles are, 0 out of the picture to 1 on it, and whether it has `heard` him: its lamp, red till then, is green.
+ * The lock of the cell the Doorman was shut in, as he knocks on it from inside, over the cell (`cell`): its lamp jumps at a
+ * knock (`struck`, 1 as it lands and gone soon after), and is green once it has `heard` him.
  */
-const hisKnock = (size: Size, o: { readonly near: number; readonly heard: boolean }): string => {
-  const { w, h } = size, u = Math.min(w, h * 0.8), lw = Math.max(1.5, u * 0.014);
-  const [x, y] = [w * 0.9, h * 0.56];
-  const round = (cx: number, cy: number, rx: number, ry = rx): string => ellipse(cx, cy, rx * u, ry * u);
-  const lock = steel.lock(x - 0.075 * u, y - 0.085 * u, 0.15 * u, 0.17 * u) + inked(round(x, y, 0.034), o.heard ? PALETTE.green : PALETTE.pink, lw);
-  if (o.near <= 0) return svg(size, lock, `0 0 ${n(w)} ${n(h)}`, "none");
-  // His knuckles come at it from the left and a little from above, his wrist behind them.
-  const turn = 26 * (1 - o.near), at = (dx: number, dy: number): readonly [number, number] => [x + (dx - 0.36 * (1 - o.near)) * u, y + (dy - 0.05 * (1 - o.near)) * u];
-  const [sx, sy] = at(-0.62, -0.075), [px, py] = at(-0.2, 0);
-  const sleeve = inked(box(sx, sy, 0.3 * u, 0.15 * u), LIVERY[1], lw) + inked(box(...at(-0.36, -0.095), 0.05 * u, 0.19 * u), PALETTE.lemon, lw);
-  const glove = inked(round(px, py, 0.12, 0.1), PALETTE.paper, lw) + [-0.066, -0.022, 0.022, 0.066].map((dy) => inked(round(...at(-0.105, dy), 0.03, 0.026), PALETTE.paper, lw)).join("") + inked(round(...at(-0.17, 0.075), 0.055, 0.028), PALETTE.paper, lw);
-  return svg(size, `${lock}<g transform="rotate(${n(-turn)} ${n(px)} ${n(py)})">${sleeve}${glove}</g>`, `0 0 ${n(w)} ${n(h)}`, "none");
+const hisKnock = (size: Size, o: { readonly struck: number; readonly heard: boolean }): string => {
+  const { w, h } = size, u = Math.min(w, h * 0.8), [x, y] = [w * 0.9, h * 0.56], lamp = o.heard ? PALETTE.greenLight : PALETTE.chalkBright;
+  const glow = [0.2, 0.15, 0.105].map((r) => `<path d="${ellipse(x, y, r * u, r * u)}" fill="${lamp}" opacity="${n(0.16 * Math.max(o.struck, o.heard ? 0.7 : 0))}"/>`).join("");
+  return svg(size, steel.lock(x - 0.075 * u, y - 0.085 * u, 0.15 * u, 0.17 * u, o.struck > 0.5 ? PALETTE.paper : lamp) + glow, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 
 /** Bits of his livery as it gives way: cloth in its two reds, and its gold buttons. */
@@ -806,7 +798,7 @@ const ownCell = (size: Size, o: { readonly open: number; readonly apart?: number
   const upright = (u: number): string => steel.bar(at(u, y0)[0], at(u, y0)[1], at(u, y1)[1], bar * (1 + 0.2 * sin * u));
   const across = (y: number): string => steel.across(at(0, y), at(1, y), rail * 0.6);
   const [lx, ly] = at(1, mid);
-  const front = across(y0 + rail * 0.3) + across(y1 - rail * 0.3) + [0.3375, 0.6625, 1].map(upright).join("") + steel.lock(lx - bar * 0.75, ly, bar * 1.5, 0.14 * h);
+  const front = across(y0 + rail * 0.3) + across(y1 - rail * 0.3) + [0.3375, 0.6625, 1].map(upright).join("") + steel.lock(lx - bar * 0.75, ly, bar * 1.5, 0.14 * h, PALETTE.greenLight);
   const tag = steel.tag(w * 0.9, rail, w, h);
   const cell = (flown === 0 ? steel.shadow(w / 2, h - rail * 0.4, w * 0.5, rail * 0.8) : "") + part(post(0.1, -1), -1.5, -1.3, -330, [w * 0.1, mid]) + part(post(0.9, 1), 1.7, -1.4, 380, [w * 0.9, mid]) + base + part(top + tag, 0.35, -2.5, 170, [w / 2, rail]) + part(front, -2, -0.9, -240, at(0.5, mid));
   // It goes off him all over at once, and comes down.

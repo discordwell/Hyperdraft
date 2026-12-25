@@ -152,7 +152,9 @@ function paintWall(paint: CanvasRenderingContext2D, backdrop: string, sign: Sign
         }
         rect(edge + 29, lintel + 134, 338, 14, deep);
         rect(center - 69, lintel - 10, 138, 6, tint);
-        text(`0${bay * 2 + (side === 1 ? 2 : 1)}`, edge + 54, lintel - 21, 31, "#cdf4fa99");
+        const n = bay * 2 + (side === 1 ? 2 : 1);
+        // No door is number 05: that is read as somebody's name (content/her-name.ts).
+        text(`0${n < 5 ? n : n + 1}`, edge + 54, lintel - 21, 31, "#cdf4fa99");
       }
       const pillar = center + side * 211;
       rect(pillar - 29, roof - 30, 58, 516, "#060e1a");
@@ -198,7 +200,8 @@ function paintWall(paint: CanvasRenderingContext2D, backdrop: string, sign: Sign
     rect(-240, row, 480, 4, "#020b1866");
     rect(-240, row + 4, 480, 2, "#d4faff13");
   }
-  text(`0${PLACES.indexOf(palette) + 1}`, 0, 31, 174, "#cef7ff40");
+  // How deep it lies: the cells two floors down, the offices one. An 02 was read as O5 in the wet floor (2026-12-25).
+  text(["−2", "−1", "0"][PLACES.indexOf(palette)] ?? "", 0, 31, 174, "#cef7ff40");
   rect(-8, -240, 16, 480, deep);
   rect(-2, -240, 4, 480, light);
   glow(0, 0, 80, 340, light + "64");
