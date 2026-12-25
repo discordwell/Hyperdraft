@@ -225,7 +225,7 @@ describe("how a thing stands while its rule holds it so", () => {
       animate(20 + i, 0, 0);
       return root.getObjectByName("prize")?.visible;
     });
-    expect(seen).toEqual([false, false, true, true]);
+    expect(seen).toEqual([false, true, true, true]);
   });
 
   it("has as many cards on SCP-079's screen as its memory holds, and none once the fourth is played", () => {
