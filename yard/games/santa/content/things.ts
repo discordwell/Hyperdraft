@@ -1,7 +1,7 @@
 // What the artifacts do that the engine has no word for, by their ids in relics.ts. limit.ts asks here at the places its rule has anyway.
 
 import type { CardDef, CardFace, CardUid, Effect, EffectSource, EncSim, Game, HitAnswer, IncomingHit, RunState } from "../../../packages/core/src/index.ts";
-import { changeEnergy, changeStacks, hesitate, kindSaid, relicDef, relicId, toDrawTop, zoneOf } from "../../../packages/core/src/index.ts";
+import { changeEnergy, hesitate, kindSaid, relicDef, relicId, toDrawTop, zoneOf } from "../../../packages/core/src/index.ts";
 import { LIMIT, WINDOW, nightOf, now, set } from "./night.ts";
 import { inParts } from "./words.ts";
 
@@ -33,8 +33,6 @@ export function opens(es: EncSim): void {
   const first = nightOf(es.run)?.first;
   if (has(es.run, "minjun") && first !== undefined && first !== "choose" && es.run.deck[first] !== undefined && zoneOf(es.enc, first) !== "hand") toDrawTop(es, first);
   if (has(es.run, "mug")) set(es, { more: now(es).more + 2 });
-  // Those behind somebody too: it is a duck, it looks at everybody.
-  if (has(es.run, "duck")) for (const e of es.enc.enemies) changeStacks(es, { unit: "enemy", uid: e.uid }, "exposed", 2);
   if (has(es.run, "dark")) for (const e of es.enc.enemies) hesitate(es, e.uid);
   if (has(es.run, "zeynep") && es.enc.tier === "elite") {
     es.enc.noRelic = true;
@@ -45,6 +43,9 @@ export function opens(es: EncSim): void {
     }
   }
 }
+
+/** The duck is there for the first turns of a fight. */
+export const watches = (es: EncSim): boolean => has(es.run, "duck") && es.enc.turn <= 3;
 
 /** So many cards the suitcase pays for: with no end to them a stand-up and whoever it calls home went round for ever (the harness, 25 December 2026). */
 const PACKED = 8;
@@ -100,7 +101,7 @@ export function softer(es: EncSim, { amount }: IncomingHit): HitAnswer {
   did(es, "reset:pads");
   return { pass: block + Math.floor(through / 2), block: true };
 }
-/** A hit has cost him minutes. */
+/** A hit has cost him health. */
 export function hurt(es: EncSim, lost: number): void {
   if (lost <= 0 || !can(es, "fight:davit")) return;
   did(es, "fight:davit");

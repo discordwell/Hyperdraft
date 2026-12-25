@@ -10,13 +10,15 @@ import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
+import { pinned } from "../content/deeds.ts";
 import { comersOf, moveSaid, neverSaid, partsShown } from "../content/signs.ts";
 import { art } from "./art.tsx";
 import type { Count } from "./engine.tsx";
 import { glyphs, markOf, wordGlyph } from "./glyphs.tsx";
+import type { PaidFace } from "./light.tsx";
 import type { Body, Placed } from "./stand.ts";
 import { hangs, sleeperAt, standing } from "./stand.ts";
-import { glyphOf, spokenText, terms } from "./pack.tsx";
+import { glyphOf, terms } from "./pack.tsx";
 
 export const HERO: FigureId = "player";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
@@ -258,9 +260,9 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
  * `tierMark` says (X4c): by the game's word in the title ("Pick (bluesilver)"), or by its "+" marks, the last of them
  * the frame's own mark, which stays outside the part of the title that shrinks.
  */
-export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0): CardFace {
+export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0): CardFace & PaidFace {
   const { word, plus } = c.tierMark;
-  const text = spokenText(c.card, plus > 0 ? 1 : 0, c.text);
+  const { text } = c;
   // Its own picture once the art table has one (art.tsx `FINALS`), and until then what it does, as a sign.
   const picture = art.picture(`card/${c.card}`) === null ? null : `card/${c.card}`;
   return {
@@ -274,5 +276,6 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     glyph: glyphOf(c.card, plus > 0 ? 1 : 0),
     cost: c.cost,
     upgraded: plus > 0,
+    ...(pinned(game.content.cards[c.card]!) ? { pin: true as const } : {}),
   };
 }

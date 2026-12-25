@@ -7,14 +7,15 @@ import { aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, card
 import { FOR_NOW, LETTER } from "./given.ts";
 import * as krampus from "./krampus.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
-import { type Carrier, cardsMore, carriedBy, carriers, fullOf, has, keptLess, less as lessByThings, paidThisTurn, plays, underlined, wedged } from "./things.ts";
+import { type Carrier, cardsMore, carriedBy, carriers, fullOf, has, keptLess, less as lessByThings, paidThisTurn, plays, underlined, watches, wedged } from "./things.ts";
 import { firstMove } from "./ways.ts";
+import { type Said, junkSays } from "./said.ts";
 import { inParts, limit, type LimitWord } from "./words.ts";
 
 /**
  * `home`: how many have come home this turn. `opened`: presents opened this turn; `back`: those of them that can still go back, into the
  * sack or to whoever gave it. `alarm`: Block that waits for the dry turn. `lights`: his Block stays until the reset. `times`: how often each kind of card was
- * played since the reset. `memo`: kinds that cost nothing once a turn, `had` those that did this turn. `free`: cards of this turn that
+ * played since the reset. `memo`: cards that cost nothing once a turn, `had` those that did this turn. `free`: cards of this turn that
  * still cost nothing, `first`: the next one does, on whatever turn. `less`: how much less a card costs until it is played. `aside`: cards that wait beside the hand; `sent`: cards that
  * are away, and the foe each was sent to; `builds`: what comes down at the reset, and on whom; `fixed`: a build whose foe is gone, with
  * its number, back in the hand. `mine`: cards that are in his hand again next turn. `late`: foes put off since the reset.
@@ -28,7 +29,7 @@ import { inParts, limit, type LimitWord } from "./words.ts";
  */
 export type Deeds = {
   readonly home: number; readonly opened: number; readonly back: readonly (string | null)[]; readonly alarm: number; readonly lights: boolean;
-  readonly times: Readonly<Record<string, number>>; readonly memo: readonly string[]; readonly had: readonly string[]; readonly free: number; readonly first: boolean;
+  readonly times: Readonly<Record<string, number>>; readonly memo: readonly CardUid[]; readonly had: readonly CardUid[]; readonly free: number; readonly first: boolean;
   readonly less: Readonly<Record<string, number>>; readonly aside: readonly { readonly card: CardUid; readonly less: number }[];
   readonly sent: Readonly<Record<string, EnemyUid | null>>; readonly builds: readonly { readonly card: CardUid; readonly n: number; readonly foe: EnemyUid }[];
   readonly fixed: Readonly<Record<string, number>>; readonly mine: readonly CardUid[]; readonly late: readonly EnemyUid[];
@@ -67,18 +68,18 @@ const weakest = (es: EncSim): EnemyUid | null => there(es).reduce<EnemyState | n
 /** What the next reset by the clock still has to give. */
 export const comes = (es: EncSim): number => Math.max(0, krampus.clockGives(es) - now(es).owed);
 const isDry = (es: EncSim): boolean => turnNow(now(es)) === "dry";
-/** The empty part of the bar, whoever emptied it. */
+/** Tokens that are missing from a whole bar, whoever took them. */
 const gone = (es: EncSim): number => Math.max(0, fullOf(es.run) - es.enc.player.energy);
 const oneAndAHalf = (n: number): number => Math.floor(1.5 * n);
 
 /** What a card may count, by the words its text says it with. */
 export const COUNTED: Readonly<Record<string, (es: EncSim, ctx: EffectCtx) => number>> = {
-  "1 gone from your limit": gone,
-  "1 left of your limit": (es, { source }) => (source.src === "card" && es.enc.piles.resolving === source.card ? its(es).spent : es.enc.player.energy),
+  "missing token": gone,
+  "token you have left": (es, { source }) => (source.src === "card" && es.enc.piles.resolving === source.card ? its(es).spent : es.enc.player.energy),
   "time you have played it since the reset": (es, { source }) => (source.src === "card" ? (its(es).times[kindOf(es, source.card)] ?? 0) : 0),
   "time this foe was hit this turn": (es, { target }) => (target === null ? 0 : (now(es).kept[target]?.blows ?? 0)),
   "that will not hit you this turn": (es, { target }) => { const e = target === null ? null : enemyByUid(es, target); return e !== null && !aboutToAttack(es, e) ? 1 : 0; },
-  "1 of your limit you used this turn": (es) => now(es).used,
+  "token you spent this turn": (es) => now(es).used,
   "one and a half times your Block": (es) => oneAndAHalf(es.enc.player.block),
   "reset opened this turn": (es) => Math.min(1, its(es).opened),
 };
@@ -90,7 +91,7 @@ export const costs = (es: EncSim, uid: CardUid, face: CardFace): number => (take
 /** What makes this card itself cost nothing now. */
 function freeItself(es: EncSim, uid: CardUid, face: CardFace): "lasts" | "memo" | null {
   const d = its(es), kind = kindOf(es, uid);
-  return now(es).again.includes(kind) || d.fixed[uid] !== undefined || (isDry(es) && wordOn(face, "dryFree") !== undefined) ? "lasts" : d.memo.includes(kind) && !d.had.includes(kind) ? "memo" : null;
+  return now(es).again.includes(kind) || d.fixed[uid] !== undefined || (isDry(es) && wordOn(face, "dryFree") !== undefined) ? "lasts" : d.memo.includes(uid) && !d.had.includes(uid) ? "memo" : null;
 }
 /** What pays for the next card, whichever it is. */
 const paysNext = (es: EncSim): "candle" | "first" | "free" | null => { const d = its(es); return isDry(es) && paidThisTurn(es) === 0 && has(es.run, "candle") ? "candle" : d.first ? "first" : d.free > 0 ? "free" : null; };
@@ -121,8 +122,8 @@ const PAYER: Readonly<Record<Pays, (es: EncSim) => Why>> = {
 /** (the owner's list, 2026-12-25) "Nobody should have to guess which of his cards is cheap for what reason." The same as `cheaper` counts, told one by one. */
 function whyOf(es: EncSim, uid: CardUid, face: CardFace, free: boolean, by: Pays | null): readonly Why[] {
   const d = its(es), kind = kindOf(es, uid), lasts = inForce(es, "warm").length > 0 ? "fight" : "reset", less = (by: string | null, is: number, until: Why["until"]): readonly Why[] => (is > 0 ? [{ by, is, until }] : []);
-  const itself = free ? null : freeItself(es, uid, face), own: readonly Why[] = free ? [{ by: "Home again", is: "nothing", until: "played" }]
-    : itself === "memo" ? [{ by: cardCalled(es, "memoize"), is: "nothing", until: lasts, once: true }]
+  const itself = free ? null : freeItself(es, uid, face), own: readonly Why[] = free ? [{ by: "Back again", is: "nothing", until: "played" }]
+    : itself === "memo" ? [{ by: cardCalled(es, "memoize"), is: "nothing", until: "reset", once: true }]
     : itself === "lasts" ? [now(es).again.includes(kind) ? { by: null, is: "nothing", until: lasts } : d.fixed[uid] !== undefined ? { by: "Built", is: "nothing", until: "played" } : { by: null, is: "nothing", until: "turn" }]
     : [
       ...less(cardCalled(es, "stash"), d.less[uid] ?? 0, "played"), ...less(cardCalled(es, "cherry"), d.today[uid] ?? 0, "turn"),
@@ -151,11 +152,11 @@ function paidFor(es: EncSim, uid: CardUid): boolean {
   if (d.gifts.includes(uid)) { put(es, { less: without(d.less, uid), gifts: d.gifts.filter((c) => c !== uid), felled: [] }); return true; }
   if (inParts(face)) { put(es, { felled: [], kinds: [...d.kinds, kind] }); return false; }
   const by = freeBy(es, uid, face), free = !takesAll(face) && cheaper(es, uid, face) >= costs(es, uid, face);
-  put(es, { less: without(d.less, uid), today: without(d.today, uid), free: Math.max(0, d.free - 1), first: false, felled: [], kinds: [...d.kinds, kind], ...(by === "memo" ? { had: [...d.had, kind] } : {}) });
+  put(es, { less: without(d.less, uid), today: without(d.today, uid), free: Math.max(0, d.free - 1), first: false, felled: [], kinds: [...d.kinds, kind], ...(by === "memo" ? { had: [...d.had, uid] } : {}) });
   return free;
 }
 /** What a card says of itself, which is not what it does. */
-const ITSELF: readonly LimitWord[] = ["cached", "onTop", "stays", "above", "mine", "dryFree", "onlyEmpty", "allLeft", "thrown", "lessPlayed", "firstCard"];
+const ITSELF: readonly LimitWord[] = ["cached", "onTop", "stays", "above", "outlasts", "mine", "dryFree", "onlyEmpty", "allLeft", "thrown", "lessPlayed", "firstCard"];
 /** It is paid for, `cost` of it: what it does now, an attack into the press where there is one, and what is remembered of it. */
 export function playing(es: EncSim, uid: CardUid, cost: number, effect: Effect, given: boolean): Effect {
   const gift = its(es).gifts.includes(uid), free = paidFor(es, uid) || given, face = faceOf(es.game, es.run, uid)!, { type } = defOf(es.game, es.run, uid);
@@ -181,9 +182,11 @@ export function moved(es: EncSim, before: number, after: number): void {
   // At once, whatever emptied it: as a card is paid for nothing is running yet that would pick it up.
   if (after === 0 && before > 0) runPushed(es, () => fireHook(es, { on: "mech", id: "limit", ev: "empty" }));
 }
-/** So much more of it, over a whole one as well; what comes back is no more than what is gone. */
+/** So many more, over a whole bar as well. */
 const gains = (es: EncSim, n: number): void => { if (n > 0) changeEnergy(es, n); };
-const comesBack = (es: EncSim, n: number): void => gains(es, Math.min(n, gone(es)));
+
+/** "1 token", "4 tokens". */
+export const tokens = (n: number): string => `${n} token${n === 1 ? "" : "s"}`;
 
 // ---- what a card may be played at ----------------------------------------------------------------------------------------
 
@@ -208,27 +211,28 @@ const partsOf = (es: EncSim, uid: CardUid): readonly { readonly how: string; rea
 const memoable = (es: EncSim, uid: CardUid): boolean => { const face = faceOf(es.game, es.run, uid); return face !== null && face.cost > 0 && !inParts(face) && !face.keywords.includes("unplayable"); };
 /** Junk has no face: nobody puts it aside or sends it anywhere, for there is nothing it could do when it is back. */
 const faced = (es: EncSim, uid: CardUid): boolean => faceOf(es.game, es.run, uid) !== null;
+/** Not sent by Fan Out: a card that asks something as it is played, or can be played only then and then. */
+const ASKS: readonly LimitWord[] = ["fan", "put", "delegate", "onlyEmpty", "firstCard", "paste", "refund"];
 const stashable = (es: EncSim, uid: CardUid): boolean => faced(es, uid) && !inParts(faceOf(es.game, es.run, uid));
-const picked = (es: EncSim, uid: CardUid): boolean => { const face = faceOf(es.game, es.run, uid); return face !== null && face.cost <= 2 && !takesAll(face) && defOf(es.game, es.run, uid).type === "attack"; };
 const handOf = (es: EncSim, but: CardUid | null, takes: (uid: CardUid) => boolean = () => true): readonly CardUid[] => es.enc.piles.hand.map((h) => h.uid).filter((uid) => uid !== but && takes(uid));
 export function refused(es: EncSim, uid: CardUid, face: CardFace): string | null {
   const d = its(es), pastes = wordOn(face, "paste") !== undefined, owes = wordOn(pastes ? { ...face, effect: d.last?.effect ?? [] } : face, "owe");
-  if (d.skip !== null) return "You sit this turn out.";
-  if (wordOn(face, "firstCard") !== undefined && d.kinds.length > 0) return "Only as your first card this turn.";
-  if (pastes && d.last === null) return d.kinds.length === 0 ? "You have played no card this turn." : "The last card you played is used up.";
+  if (d.skip !== null) return "You have ended your turn.";
+  if (wordOn(face, "firstCard") !== undefined && d.kinds.length > 0) return "This must be your first card this turn.";
+  if (pastes && d.last === null) return d.kinds.length === 0 ? "You have played no card this turn." : "You cannot copy the last card you played.";
   if (wordOn(face, "cherry") !== undefined && inDiscard(es).length === 0) return "There is no card to take.";
-  if (wordOn(face, "split") !== undefined && now(es).sack === 0) return "The sack is empty.";
-  if (wordOn(face, "stake") !== undefined && d.stake >= now(es).sack + krampus.lit(es).length) return "There is no present to lose.";
-  if (wordOn(face, "shift") !== undefined && d.shift !== null) return "Another turn is coming already.";
-  if (inParts(face) && es.enc.player.energy === 0) return "There is nothing left to put in.";
-  if (es.enc.player.energy > 0 && wordOn(face, "onlyEmpty") !== undefined) return "Only at limit 0.";
-  if (typeof owes === "number" && comes(es) < owes) return `The next reset by the clock has only ${comes(es)} left to give.`;
-  if ((wordOn(face, "friday") !== undefined || wordOn(face, "refund") !== undefined) && comes(es) < fullOf(es.run)) return `The clock's next reset is not whole: it gives ${comes(es)}.`;
+  if (wordOn(face, "split") !== undefined && now(es).sack === 0) return "You have no present.";
+  if (wordOn(face, "stake") !== undefined && d.stake >= now(es).sack + krampus.lit(es).length) return "You have no present to lose.";
+  if (wordOn(face, "shift") !== undefined && d.shift !== null) return "You already take another turn after this one.";
+  if (inParts(face) && es.enc.player.energy === 0) return "You have no tokens to pay with.";
+  if (es.enc.player.energy > 0 && wordOn(face, "onlyEmpty") !== undefined) return "You can play this only at 0 tokens.";
+  if (typeof owes === "number" && comes(es) < owes) return `The next clock reset gives you only ${tokens(comes(es))}. This card takes ${owes}.`;
+  if ((wordOn(face, "friday") !== undefined || wordOn(face, "refund") !== undefined) && comes(es) < fullOf(es.run)) return `The next clock reset gives you only ${tokens(comes(es))}, not ${fullOf(es.run)}.`;
   if (wordOn(face, "refund") !== undefined && d.back.length === 0) return "You have opened no present this turn.";
   if (wordOn(face, "memo") !== undefined && handOf(es, uid, (c) => memoable(es, c)).length === 0) return "There is no card to choose.";
-  if (wordOn(face, "stash") !== undefined && handOf(es, uid, (c) => stashable(es, c)).length === 0) return "There is no card to put aside.";
-  if (wordOn(face, "bothNext") !== undefined && !es.enc.enemies.some((e) => can(es, e.uid))) return "Each of them is put off already, once until the reset.";
-  return waysOf(es, uid).length === 0 ? (wordOn(face, "present") !== undefined ? "There is no present to open." : "There is nobody to aim it at.") : null;
+  if (wordOn(face, "stash") !== undefined && es.enc.piles.unseen.length + es.enc.piles.discard.length === 0 && handOf(es, uid, (c) => stashable(es, c)).length === 0) return "There is no card to put aside.";
+  if (wordOn(face, "bothNext") !== undefined && !es.enc.enemies.some((e) => can(es, e.uid))) return "You can put a foe off only once until the next reset.";
+  return waysOf(es, uid).length === 0 ? (wordOn(face, "present") !== undefined ? "You have no present to open." : "There is no foe you can play it on.") : null;
 }
 
 // ---- away and home -------------------------------------------------------------------------------------------------------
@@ -270,16 +274,15 @@ export function afterReset(es: EncSim): void {
 
 // ---- the hand ------------------------------------------------------------------------------------------------------------
 
-/** These lie in his hand from one turn to the next, each as one of the five. */
-const stay = (es: EncSim, uid: CardUid): boolean => says(es, uid, "stays") || its(es).fixed[uid] !== undefined;
+/** These lie in his hand from one turn to the next, on top of the five he draws; only a letter takes the place of one. */
+const stay = (es: EncSim, uid: CardUid): boolean => its(es).fixed[uid] !== undefined || STAYS.some((ev) => says(es, uid, ev));
+const STAYS: readonly LimitWord[] = ["stays", "half", "above", "mine"];
+/** Whether this card stays in the hand from turn to turn: the page has a pin on it. */
+export const pinned = (card: CardDef): boolean => card.type !== "junk" && STAYS.some((ev) => wordOn(card.type === "habit" ? null : card.base, ev) !== undefined);
 const context = (es: EncSim): boolean => inForce(es, "context").length > 0;
-export const keepsHand = (es: EncSim): readonly CardUid[] => handOf(es, null, (uid) => (context(es) && now(es).left === 1) || its(es).skip === "stays" || above(es, uid) || stay(es, uid));
-/** These stay as well, but on top of the five. */
-const above = (es: EncSim, uid: CardUid): boolean => says(es, uid, "half") || says(es, uid, "above") || says(es, uid, "mine");
-/** How many of the new hand are in it already, less what an artifact deals on top. */
-export const inHandAlready = (es: EncSim, reset: boolean): number => (reset && context(es) ? 0 : handOf(es, null, (uid) => stay(es, uid)).length) - cardsMore(es, reset);
+export const keepsHand = (es: EncSim): readonly CardUid[] => handOf(es, null, (uid) => (context(es) && now(es).left === 1) || its(es).skip === "stays" || stay(es, uid));
 /** A present is opened: what goes out of the hand for the new one, unless all of it `stays`. */
-export const makesRoom = (es: EncSim, stays: boolean): void => { if (!stays && !context(es)) throws(es, handOf(es, null, (uid) => !stay(es, uid) && !above(es, uid))); };
+export const makesRoom = (es: EncSim, stays: boolean): void => { if (!stays && !context(es)) throws(es, handOf(es, null, (uid) => !stay(es, uid) && !says(es, uid, "outlasts"))); };
 
 /** Cards are thrown away, by him or with the hand: what some of them do then, and what a power makes of each. */
 function thrown(es: EncSim, cards: readonly CardUid[]): void {
@@ -313,28 +316,25 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
     for (const uid of es.enc.piles.habits) { const n = numberOf(es, uid, "sync"); if (n > 0) runEffect(es, [sweep(n * nth)], by(es, uid), null); }
   },
   callHome: (es, n) => put(es, { call: n }),
-  bothNext: (es, n, { target }) => {
-    for (const e of n === 0 ? es.enc.enemies.filter((x) => x.uid === target) : es.enc.enemies) {
-      if (!can(es, e.uid)) continue;
-      set(es, { later: { ...now(es).later, [e.uid]: { turn: es.enc.turn + 1, move: e.intent!.action } } });
-      hesitate(es, e.uid);
-      put(es, { late: [...its(es).late, e.uid] });
-    }
+  bothNext: (es, _, { target }) => {
+    const e = target === null ? null : enemyByUid(es, target);
+    if (e === null || !can(es, e.uid)) return;
+    set(es, { later: { ...now(es).later, [e.uid]: { turn: es.enc.turn + 1, move: e.intent!.action } } });
+    hesitate(es, e.uid);
+    put(es, { late: [...its(es).late, e.uid] });
   },
-  back: comesBack,
-  pays: (es, n) => { if (its(es).felled.length > 0) comesBack(es, n); },
+  pays: (es, n) => { if (its(es).felled.length > 0) gains(es, n); },
   stash: (es, n, { card }) => { put(es, { thrown: n }); beginModuleChoice(es, { id: BY, ev: "stash" }, 1, true, handOf(es, card, (c) => stashable(es, c))); },
   triage: (es, n, { card }) => { put(es, { thrown: 0 }); pushEffect(es, [limit("redraw", 0)], by(es, card), null); beginModuleChoice(es, { id: BY, ev: "triage" }, n); },
   redraw: (es, _, { card }) => { const n = its(es).thrown; put(es, { thrown: 0 }); if (n > 0) pushEffect(es, [{ op: "draw", n }], by(es, card), null); },
   mine: (es, _, { card }) => put(es, { mine: [...its(es).mine, card] }),
   memo: (es, _, { card }) => beginModuleChoice(es, { id: BY, ev: "memo" }, 1, true, handOf(es, card, (c) => memoable(es, c))),
-  pick: (es, _, { card }) => beginModuleChoice(es, { id: BY, ev: "pick" }, 1, true, handOf(es, card, (c) => picked(es, c))),
   build: (es, n, { card, target }) => {
     const fixed = its(es).fixed[card];
     if (fixed !== undefined) { put(es, { fixed: without(its(es).fixed, card) }); return pushEffect(es, [blow(fixed)], by(es, card, target), null); }
     if (target !== null) put(es, { builds: [...its(es).builds, { card, n: n * now(es).left, foe: target }] });
   },
-  fan: (es, n, { card, target }) => { put(es, { for: target }); beginModuleChoice(es, { id: BY, ev: "fan" }, n, false, handOf(es, card, (c) => faced(es, c) && !says(es, c, "fan"))); },
+  fan: (es, n, { card, target }) => { put(es, { for: target }); beginModuleChoice(es, { id: BY, ev: "fan" }, n, false, handOf(es, card, (c) => faced(es, c) && !ASKS.some((ev) => says(es, c, ev)))); },
   playsHome: (es, _, { card }) => playsAtHome(es, card),
   refund: (es) => {
     const back = its(es).back, last = back.at(-1);
@@ -416,52 +416,12 @@ function fromTheStart(es: EncSim, e: EnemyState): void {
 
 export const does = (es: EncSim, ev: string, n: number, at: At): void => DOES[ev as LimitWord]?.(es, n, at);
 
-/** The words of the words. `n` is the number on the face; `gain` and `owe` are said by the card that has both as one sentence each. */
+/** The verbs whose words the engine prints: on a card that says nothing of its own (said.ts), and of what is on its way. */
 export function saysOf(ev: string, n: Amount): string {
-  const k = typeof n === "number" ? n : 0, s = k === 1 ? "" : "s";
+  const k = typeof n === "number" ? n : 0;
   switch (ev as LimitWord) {
-    case "owe": return `The next reset by the clock gives ${k} less`;
-    case "onlyEmpty": return "Only at limit 0";
-    case "gain": return `You have ${k} more of your limit now`;
-    case "alarm": return `On your dry turn, gain ${k} Block`;
-    case "lights": return "Your Block stays until the reset";
-    case "cached": return "Goes back into your draw pile at cost 0 until the reset";
-    case "onTop": return "Goes on top of your draw pile at cost 0 until the reset";
-    case "stays": return "Stays in your hand";
-    case "above": return "Stays in your hand, besides the cards you draw";
-    case "delegate": return `Send a subagent: ${k} damage to the weakest foe next turn, or ${k} to every foe in 2 turns`;
     case "weakest": return `Deal ${k} damage to the weakest foe`;
-    case "callHome": return `Every subagent comes home now${k > 0 ? ". Draw a card for each" : ""}`;
-    case "dryFree": return "Costs 0 on the dry turn";
-    case "bothNext": return k === 0 ? "A foe does nothing this turn. Next turn it does both. Each foe can be put off once until the reset" : "No foe does anything this turn. Next turn they do both. Each foe can be put off once until the reset";
-    case "pays": return `If that finishes a foe, you get ${k} of your limit back`;
-    case "forGood": return "A foe this finishes stays gone";
-    case "thrown": return `If you discard it, it deals ${k} to every foe`;
-    case "stash": return `Put a card from your hand aside. At the reset it is back and costs ${k} less`;
-    case "triage": return `Discard up to ${k} card${s} and draw as many`;
-    case "mine": return "Next turn you have it back, besides the cards you draw";
-    case "memo": return "Choose a card in your hand. Once each turn it costs 0, until the reset";
-    case "fan": return `Send ${k >= 10 ? "any" : `up to ${k}`} cards from your hand for 1 turn. Coming home they are played on this foe, at cost 0`;
-    case "playsHome": return "It is played, at cost 0";
-    case "refund": return "Only while the clock's next reset is whole. It gives nothing then, and a present you opened this turn goes back to where it was";
-    case "friday": return `Only while the clock's next reset is whole. It gives nothing then, and your next ${k} cards this turn cost 0`;
-    case "firstCard": return "Only as your first card this turn";
-    case "lessPlayed": return "Costs 1 less for each card you played this turn";
-    case "plug": return `A foe does nothing this turn. Next turn you draw ${k} card${s} fewer`;
-    case "stopAll": return "No foe acts this turn, and what they meant to do is gone";
-    case "clear": return `Discard your hand: ${k} Block for each card`;
-    case "skip": return `You and the foes skip this turn; the clock does not${k > 0 ? ". You keep your hand" : ""}`;
-    case "cherry": return `Take a card out of your discard pile into your hand, each card once a turn. It costs ${k} less this turn`;
-    case "squash": return `Deal ${k} damage as your turn ends. Your later attacks this turn join it as one blow`;
-    case "more": return `Each that joins adds ${k} more`;
-    case "split": return `Take a present apart: two halves for your hand. Each: 5 of your limit, ${k > 0 ? 3 : 2} cards`;
-    case "half": return `You have ${k} more of your limit now. It counts as a present`;
-    case "stake": return "Lose health before the next reset, and a present is gone";
-    case "present": return "Open a present";
-    case "reboot": return "A foe loses its Block and all it has grown, and does its first move now";
-    case "shift": return "After this turn you take another one before the foes act";
-    case "put": return `Put in limit on any turn. Once ${WHOLE} are in, it deals ${k} damage`;
-    case "paste": return "Do again what the last card you played this turn did, if that one was not used up";
+    case "triage": return `Discard up to ${k} card${k === 1 ? "" : "s"} and draw as many`;
     default: return "";
   }
 }
@@ -471,8 +431,7 @@ export function saysOf(ev: string, n: Amount): string {
 const TAKES: Readonly<Record<string, { readonly words: { readonly pick: string; readonly done: string; readonly what?: string }; readonly take: (es: EncSim, card: CardUid) => void }>> = {
   stash: { words: { pick: "Put a card aside", done: "Done" }, take: (es, card) => { toExhausted(es, card); put(es, { aside: [...its(es).aside, { card, less: its(es).thrown }], thrown: 0, gifts: its(es).gifts.filter((c) => c !== card) }); } },
   triage: { words: { pick: "Discard cards", done: "Done" }, take: (es, card) => { throws(es, [card]); put(es, { thrown: its(es).thrown + 1 }); } },
-  memo: { words: { pick: "Choose a card that costs 0 once each turn", done: "Done" }, take: (es, card) => put(es, { memo: [...its(es).memo, kindOf(es, card)] }) },
-  pick: { words: { pick: "Choose an attack that stays at 0", done: "Done" }, take: again },
+  memo: { words: { pick: "Choose a card that costs 0 once a turn", done: "Done" }, take: (es, card) => put(es, { memo: [...its(es).memo, card] }) },
   fan: { words: { pick: "Send cards", done: "Send them" }, take: (es, card) => { toExhausted(es, card); put(es, { sent: { ...its(es).sent, [card]: its(es).for } }); sends(es, card, 1, limit("playsHome", 0)); } },
 };
 /** The dearest first, for whoever plays without a face. */
@@ -500,7 +459,7 @@ const picks: NonNullable<Mechanic<Fight>["picks"]> = {
 /** What costs nothing until the reset still does after it, once the cache is warm. */
 export const staysFree = (es: EncSim): readonly string[] => (inForce(es, "warm").length > 0 ? now(es).again : []);
 /** The limit is whole again, by the clock or out of a present. */
-export const reset = (es: EncSim): void => put(es, { times: {}, late: [], lights: false, stake: 0, ...(inForce(es, "warm").length > 0 ? {} : { memo: [] }), ...(inForce(es, "context").some((n) => n > 0) ? { first: true } : {}) });
+export const reset = (es: EncSim): void => put(es, { times: {}, late: [], lights: false, stake: 0, memo: [], ...(inForce(es, "context").some((n) => n > 0) ? { first: true } : {}) });
 /** A present is opened: out of the sack, or `from` whoever gave it back, or half a one. */
 export const opens = (es: EncSim, from: string | null): void => { const d = its(es); put(es, { opened: d.opened + 1, back: [...d.back, from], ...(from === HALF ? { halves: d.halves - 1 } : {}) }); };
 
@@ -532,7 +491,7 @@ export function lost(es: EncSim): void {
   put(es, { stake: 0 });
 }
 /** What the press has together stands on whom it is for. */
-export const marks = (es: EncSim, uid: EnemyUid): readonly FoeTrait[] => { const { press } = its(es); return press?.foe === uid ? [{ id: "squash", name: "Under the press", says: `As your turn ends it takes ${press.n} damage in one blow.`, n: press.n }] : []; };
+export const marks = (es: EncSim, uid: EnemyUid): readonly FoeTrait[] => { const { press } = its(es); return press?.foe === uid ? [{ id: "squash", name: "Under the press", says: `At the end of your turn it takes ${press.n} damage in one hit.`, n: press.n }] : []; };
 export const keepsBlock = (es: EncSim): number => (its(es).shift === "now" || its(es).lights && now(es).left > 1 ? es.enc.player.block : wedged(es));
 
 /** A card has done what it does. */
@@ -559,6 +518,8 @@ export function hit(es: EncSim, foe: EnemyUid, source: EffectCtx["source"]): voi
 }
 /** On the dry turn an attack does more, with Crunch Time in play. */
 export const harder = (es: EncSim, amount: number, attack: boolean): number => { const more = attack && isDry(es) ? sum(inForce(es, "crunch")) : 0; return more === 0 ? amount : Math.floor((amount * (100 + more)) / 100); };
+/** The duck looks at every foe, also at one that comes in later: half as much again, once, whatever else opens it up. */
+const watched = (es: EncSim, foe: EnemyUid, amount: number, attack: boolean): number => (attack && watches(es) && ((enemyByUid(es, foe)?.statuses as Record<string, number> | undefined)?.["exposed"] ?? 0) === 0 ? Math.floor(1.5 * amount) : amount);
 export const felled = (es: EncSim, foe: EnemyState): void => put(es, { felled: [...its(es).felled, foe.enemy] });
 /** Whether the card being played takes care that whoever falls to it leaves nothing behind. */
 export const forGood = (es: EncSim): boolean => { const card = es.enc.piles.resolving; return card !== null && (says(es, card, "forGood") || (says(es, card, "paste") && its(es).last !== null && says(es, its(es).last!.card, "forGood"))); };
@@ -575,7 +536,7 @@ export function away(game: Game, state: GameState): readonly Away[] {
   return [
     ...es.enc.delayed.filter(isErrand).map((line): Away => {
       const { source } = line, card = source.src === "card" ? source.card : NOBODY, itself = d.sent[card] !== undefined;
-      return { ...(source.src === "relic" ? { card: null, name: relicDef(game.content, source.relic).name } : of(card)), turns: line.turn - es.enc.turn, says: itself ? (wayHome(es, card, d.sent[card]) === null ? "It is in your hand then, at cost 0." : needsTarget(faceOf(game, es.run, card)!) ? `It is played on ${name(d.sent[card]!)}, at cost 0.` : "It is played, at cost 0.") : brings(es, line.effect), ...(itself ? { itself: true as const } : {}) };
+      return { ...(source.src === "relic" ? { card: null, name: relicDef(game.content, source.relic).name } : of(card)), turns: line.turn - es.enc.turn, says: itself ? (wayHome(es, card, d.sent[card]) === null ? "It is in your hand then, and costs 0." : needsTarget(faceOf(game, es.run, card)!) ? `It is played on ${name(d.sent[card]!)} for free.` : "It is played for free.") : brings(es, line.effect), ...(itself ? { itself: true as const } : {}) };
     }),
     ...d.builds.map(({ card, n, foe }): Away => ({ ...of(card), turns: left, says: `${n} damage to ${name(foe)}.`, reset: true, itself: true })),
     ...d.aside.map(({ card, less: n }): Away => ({ ...of(card), turns: left, says: `Back in your hand, and costs ${n} less.`, reset: true, itself: true })),
@@ -587,7 +548,7 @@ export function away(game: Game, state: GameState): readonly Away[] {
 export const cardRules = {
   handChoice, picks, playedTo: (es, _, card) => playedTo(es, card),
   keepsBlock, standing: (es) => [...its(es).aside.map((a) => a.card), ...its(es).builds.map((b) => b.card), ...(Object.keys(its(es).sent).map(Number) as CardUid[])],
-  foeHit: (es, _, { amount, attack, source }) => harder(es, amount, attack && source.src === "card"),
+  foeHit: (es, _, { foe, amount, attack, source }) => { const his = attack && source.src === "card"; return watched(es, foe, harder(es, amount, his), his); },
   lines: {
     // Who is sent by a card that says it with the engine's own `delay` is away for as many turns as its first word has.
     set: (es, _, line) => { const first = line.effect[0]; return isErrand(line) && first?.op === "mech" && typeof first.n === "number" && first.n > 1 ? { ...line, turn: es.enc.turn + first.n } : line; },
@@ -603,22 +564,21 @@ export const cardRules = {
     problem: (es, _, card, way) => (waysOf(es, card).some((w) => w.target === way.target && w.how === way.how) ? null : "It cannot be played like that."),
     name: (es, _, card, { how }) => {
       const face = faceOf(es.game, es.run, card), does = face !== null && wordOn(face, "paste") !== undefined ? { ...face, effect: its(es).last?.effect ?? [] } : face, n = wordOn(does, "delegate");
-      if (face !== null && inParts(face)) return `Put in ${how}`;
+      if (face !== null && inParts(face)) return `Pay ${how}`;
       if (face !== null && how !== "" && wordOn(face, "present") !== undefined) return krampus.light.name(`light:${how}`);
-      return typeof n !== "number" ? "" : how === "2" ? `In 2 turns: ${n} to every foe` : `Next turn: ${n} to the weakest foe`;
+      return typeof n !== "number" ? "" : how === "2" ? `In 2 turns: ${n} damage to every foe` : `Next turn: ${n} damage to the weakest foe`;
     },
   },
   cardText: (_, card, tier, __, at) => textOf(card, tier, at),
-  cardHead: (_, card, tier) => (card.type !== "junk" && takesAll(tier > 0 ? card.upgraded : card.base) ? "all that is left" : null),
+  cardHead: (_, card, tier) => (card.type !== "junk" && takesAll(tier > 0 ? card.upgraded : card.base) ? "all" : null),
 } satisfies Partial<Mechanic<Fight>>;
 
 // ---- what a face says that the engine would not --------------------------------------------------------------------------
 
-/** On a card (`mech.limit`): what each side says in place of its verbs, and in the hand, once its number (#) is another than the one printed. */
-export type Said = { readonly says: readonly [string, string]; readonly hand?: readonly [string, string] };
 /** The number of its first verb as he plays it now. */
 function numberNow(es: EncSim, uid: CardUid, [op]: Effect): number {
   if (op?.op === "mech") return evalAmount(es, op.n, by(es, uid)) * (op.ev === "build" ? now(es).left : 1);
+  if (op?.op === "block") return evalAmount(es, op.amount, by(es, uid));
   if (op?.op !== "damage") return 0;
   // What it lands for on whoever is hit, where that is the same for all of them.
   const [first, ...rest] = partsInHand(es, uid)(0).combat?.landed ?? [];
@@ -631,16 +591,17 @@ const textOf = (card: CardDef, tier: number, at: CardNow | undefined): string | 
   return text !== null && card.type !== "junk" && (tier > 0 ? card.upgraded : card.base).keywords.includes("exhaust") ? `${text} Used up.` : text;
 };
 function saidOf(card: CardDef, tier: number, at: CardNow | undefined): string | null {
-  if (card.type === "junk") return null;
+  if (card.type === "junk") return junkSays(card.id);
   const said = card.mech?.["limit"] as Said | undefined, side = tier > 0 ? 1 : 0, face = side === 1 ? card.upgraded : card.base, es = at?.fight ?? null, uid = at?.inHand ?? null;
   if (es === null || uid === null) return said?.says[side] ?? null;
   const fixed = its(es).fixed[uid];
-  if (fixed !== undefined) return `Deal ${fixed} damage. Whom it was meant for is gone or out of reach.`;
+  if (fixed !== undefined) return `Deal ${fixed} damage. The foe it was meant for is gone.`;
   const { last, parts } = its(es);
   if (wordOn(face, "paste") !== undefined && last !== null) return `Do again what ${defOf(es.game, es.run, last.card).name} did.`;
-  if (wordOn(face, "put") !== undefined) return `Stays in your hand. ${parts[uid] ?? 0} of ${WHOLE} are in. Once all are, it deals ${numberNow(es, uid, face.effect)} damage.`;
+  if (wordOn(face, "put") !== undefined) return `${parts[uid] ?? 0} of ${WHOLE} tokens are paid. Once all ${WHOLE} are, it deals ${numberNow(es, uid, face.effect)} damage.`;
+  if (wordOn(face, "build") !== undefined) return `At the next reset, this foe takes ${numberNow(es, uid, face.effect)} damage.`;
   if (said === undefined) return null;
   if (said.hand === undefined) return said.says[side];
   const n = String(numberNow(es, uid, face.effect));
-  return said.says[side].match(/\d+/)?.[0] === n ? said.says[side] : said.hand[side].replace("#", n);
+  return said.says[side].match(/\d+/)?.[0] === n ? said.says[side] : said.hand[side].replace("#", n).replace(/\b1 tokens\b/, "1 token");
 }

@@ -39,13 +39,13 @@ export function LimitRow(props: { readonly left: number | null; readonly full: n
   const num = { fontSize: h * 0.98, lineHeight: 0.8, minWidth: h * 0.86, textAlign: "center" } as const;
   return (
     <div data-region="limit" className="row" style={{ flexWrap: "nowrap", alignItems: "center", gap: h * 0.24, height: h, padding: `0 ${h * 0.24}px`, background: "var(--night)" }}>
-      <span {...lights} role="img" aria-label={`Limit ${n} of ${full}`} className="row" style={{ gap: h * 0.14, flexWrap: "nowrap", alignItems: "center" }}>
+      <span {...lights} role="img" aria-label={`${n} of ${full} tokens`} className="row" style={{ gap: h * 0.14, flexWrap: "nowrap", alignItems: "center" }}>
         <span className="display" style={{ ...num, color: n === 0 ? "var(--snow)" : "var(--limit)" }}>{left === null ? "" : <span data-value-of="energy">{n}</span>}</span>
         <LimitStrip left={Math.min(n, full)} of={full} cost={Math.max(0, cost - over)} h={each} />
         {over > 0 && <Over n={over} cost={Math.min(over, cost)} h={each} wide={each * 3.2} />}
       </span>
       {props.marks.map((m) => <Marks key={m.by} of={m} next={m.by === props.by} h={h} />)}
-      {props.clock ?? <span {...clock} role="img" aria-label={`Whole again ${wholeIn(resetsIn)}`} className="row" style={{ gap: h * 0.16, alignItems: "center", flexWrap: "nowrap", color: "var(--snow)" }}>
+      {props.clock ?? <span {...clock} role="img" aria-label={`The clock resets ${wholeIn(resetsIn)}`} className="row" style={{ gap: h * 0.16, alignItems: "center", flexWrap: "nowrap", color: "var(--snow)" }}>
         <Clock turn={props.turn} left={resetsIn} size={h * 0.94} />
         <span style={{ display: "grid", lineHeight: 1, whiteSpace: "nowrap", minWidth: h * 1.45 }}><span data-value-of="back" style={{ fontSize: Math.max(12, h * 0.29), fontWeight: 600 }}>{backSays(back, full)}</span><b className="display" style={{ fontSize: h * 0.5, lineHeight: 0.95 }}>{wholeIn(resetsIn)}</b></span>
       </span>}
