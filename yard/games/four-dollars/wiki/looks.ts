@@ -15,7 +15,7 @@ type Looks = Readonly<Record<string, string>>;
 export const SIGN_LOOKS: Looks = {
   fist: "a clenched fist", knife: "a knife blade", club: "a baseball bat", hook: "a fish hook", bite: "sharp teeth, fangs", bottle: "a broken bottle", gun: "a flying bullet", flame: "a flame, fire",
   reach: "two bare branches, claws", hatchet: "a small axe", water: "a big wave, water", earth: "falling rocks",
-  shield: "a plain shield", grit: "a strongman, big muscles", exposed: "a target, bullseye, an arrow", shaken: "a scared face", bleeding: "a drop of blood",
+  shield: "a plain shield", grit: "a strong man, a strongman, big muscles", exposed: "a target, bullseye, an arrow", shaken: "a scared face", bleeding: "a drop of blood",
   drunk: "a spiral over a head", miss: "an arrow over a ring", sweep: "an arrow over three people", dead: "a card half crossed out", refused: "a glass crossed out",
   arrive: "an arrow into a door", again: "two arrows in a circle", flee: "a running man", energy: "a spiky star", tag: "a price tag", cuff: "a pair of handcuffs", owed: "a banknote, a ticket",
   junk: "a card with an X", gift: "a card with a sparkle", pour: "a glass with a plus", hesitate: "two bars, a pause sign", hidden: "a question mark", clock: "a stopwatch, a clock",

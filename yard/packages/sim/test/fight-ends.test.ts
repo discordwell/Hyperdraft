@@ -1,152 +1,121 @@
-// The reading of fights that cannot end (src/fight-ends.ts), on the X4 fixture: a fight where both sides only block
-// cannot end for either player; a fight a narrow search cannot finish and a wider one can is the player's.
+// Whether a fight can end, as it is told to a lead: one nobody can end is found, and one the player lost, or only waited
+// in, is not told as one.
 
 import { describe, expect, it } from "vitest";
-import { actionId, caseId, cloneState, enemyId, indexById, loseHp } from "@yard/core";
-import type { CaseDef, EnemyDef, Game, GameState, Mechanic } from "@yard/core";
-import type { EncounterSetup } from "../src/index.ts";
-import { encounterState, faultOf, judgeFightEnds, judgeLongFight, makeBot, playFightLog, stallWhy, turnFence } from "../src/index.ts";
+import type { CaseDef, CountDef, EnemyDef, EnemyId, Game, GameState, Mechanic } from "@yard/core";
+import { SCHEMA, actionId, caseId, enemyId, indexById, loseHp } from "@yard/core";
+import type { Bot, FightPlay, Played } from "../src/index.ts";
+import { RUN_DEFAULTS, encounterState, faultOf, makeBot, newStats, playFightLog, playMeasuredRun, playOn, shellLog, stallWhy, stillHealthy, trapOf } from "../src/index.ts";
+import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { cairn, fixture, growStackUpward } from "./contract/fixture.ts";
+import { stokers, watchCount, withWatch } from "./plants/counts-base.ts";
 
-const STRIKE = "scaffold_strike";
-const GUARD = "scaffold_guard";
+const foe = (key: string, hp: number, effect: EnemyDef["pattern"]["actions"][number]["effect"]): EnemyDef => ({
+  id: enemyId(`scaffold_${key}`), name: key, acts: [1], role: "regular", hp, triggers: [],
+  pattern: { actions: [{ id: actionId(key), name: key, effect, how: "fist" }], opener: [], then: { kind: "cycle", order: [actionId(key)] }, swaps: [] },
+});
+/** One fight of the game's against these foes, with this deck. */
+function fight(game: Game, foes: readonly EnemyDef[], deck: readonly string[]): readonly [Game, GameState] {
+  const base = game.content.cases[caseId("scaffold_first")]!;
+  const it: CaseDef = { ...base, id: caseId("scaffold_it"), enemies: foes.map((e) => ({ enemy: e.id, cast: null, ownStep: null })), beats: [] };
+  const g = { ...game, content: { ...game.content, enemies: { ...game.content.enemies, ...indexById(foes) }, cases: { ...game.content.cases, [it.id]: it } } } as Game;
+  return [g, encounterState(g, { caseId: it.id, difficulty: "regular", soured: false, deck: deck.map((c) => ({ card: `scaffold_${c}` as never, upgraded: false })), relics: [], flags: [], hp: 60 }, 7)];
+}
+const searching = (game: Game, beam: number): Bot => makeBot(game, { bot: "t2", t2: { beam } });
+const whys = (log: Parameters<typeof stallWhy>[0], from = 0): string[] => stallWhy(log, from).map((w) => w.why);
 
-const foe = (key: string, name: string, hp: number, effect: EnemyDef["pattern"]["actions"][number]["effect"]): EnemyDef => ({
-  id: enemyId(`scaffold_${key}`),
-  name,
-  acts: [1],
-  role: "regular",
-  hp,
-  pattern: { actions: [{ id: actionId(key), name, effect, how: "fist" }], opener: [], then: { kind: "cycle", order: [actionId(key)] }, swaps: [] },
-  triggers: [],
+/** The fixture with its stack grown upward only, which a narrow search misplays. */
+const upward: Mechanic = { ...cairn, endTurn: { ...cairn.endTurn!, search: { ...cairn.endTurn!.search, grow: growStackUpward } } };
+const stacks: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: upward } } };
+const wall = foe("wall", 30, [{ op: "gainBlock", amount: 5, target: { sel: "self" } }]);
+
+describe("a fight that does not end", () => {
+  // The promise that no run stands still, 12 December 2026: found before a person meets it, and laid to the right door.
+  it("is the game's where neither player can end it, and the player's where a wider search does", () => {
+    const ends = ([game, s]: readonly [Game, GameState]) => {
+      const [narrow, wide] = [1, 5].map((beam) => playFightLog(game, s, searching(game, beam), 30).play);
+      return [narrow!.end, wide!.end, faultOf(narrow!, wide!, 10)];
+    };
+    expect(ends(fight(stacks, [wall], ["guard", "guard", "guard"]))).toEqual(["stalled", "stalled", "game"]);
+    const sponge = foe("sponge", 30, [{ op: "mend", amount: 10, target: { sel: "named", enemy: enemyId("scaffold_sponge") } }]);
+    expect(ends(fight(stacks, [sponge], ["strike", "strike", "guard"]))).toEqual(["stalled", "won", "player"]);
+  });
+
+  // 11 December 2026: a run whose player waited while nothing hurt it was scored as lost (a finding on Delve!'s runs).
+  it("because its player waits is a stall, no loss", () => {
+    const waiter: Bot = { name: "waiter", reset: () => {}, decide: (obs) => ({ key: (obs.legal.find((l) => l.action.t === "endTurn") ?? obs.legal[0]!).key, steps: 0, search: null }) };
+    const calm = Object.fromEntries(Object.entries(fixture.content.enemies).map(([id, e]) => [id, { ...e, pattern: wall.pattern }])) as Game["content"]["enemies"];
+    const stats = newStats();
+    const result = (game: Game) => playMeasuredRun(game, 3, waiter, stats, { ...RUN_DEFAULTS, fightTurns: 100 }).result;
+    expect([result({ ...fixture, content: { ...fixture.content, enemies: calm } }), result(fixture)]).toEqual(["stalled", "lost"]);
+    expect([stats.won, stats.lost, stats.stalled]).toEqual([0, 1, 1]);
+  });
 });
 
-/** A foe that only blocks; a foe that only mends itself by 10. */
-const WALL = foe("wall", "Wall", 30, [{ op: "gainBlock", amount: 5, target: { sel: "self" } }]);
-const SPONGE = foe("sponge", "Sponge", 30, [{ op: "mend", amount: 10, target: { sel: "named", enemy: enemyId("scaffold_sponge") } }]);
-
-const base = fixture.content.cases[caseId("scaffold_first")]!;
-const caseOf = (key: string, enemy: EnemyDef): CaseDef => ({ ...base, id: caseId(`scaffold_${key}`), name: `Fixture ${enemy.name}`, enemies: [{ enemy: enemy.id, cast: null, ownStep: null }], beats: [] });
-
-/** The fixture with the two foes, their cases, and the cairn grown upward only (a module a narrow beam misplays); no echo, so a stack brings nothing in. */
-const upward: Mechanic = { ...cairn, endTurn: { ...cairn.endTurn!, search: { ...cairn.endTurn!.search, grow: growStackUpward } } };
-const game: Game = {
-  ...fixture,
-  content: {
-    ...fixture.content,
-    enemies: { ...fixture.content.enemies, ...indexById([WALL, SPONGE]) },
-    cases: { ...fixture.content.cases, ...indexById([caseOf("walled", WALL), caseOf("sponged", SPONGE)]) },
-  },
-  rules: { ...fixture.rules, mechanics: { defining: upward } },
-};
-
-function start(key: string, deck: readonly string[]): GameState {
-  const setup: EncounterSetup = { caseId: caseId(`scaffold_${key}`), difficulty: "regular", soured: false, deck: deck.map((card) => ({ card: card as never, upgraded: false })), relics: [], flags: [], hp: 60 };
-  return encounterState(game, setup, 7);
-}
-
-const CAP = 30;
-const bot = (beam: number) => {
-  const b = makeBot(game, { bot: "t2", t2: { beam } });
-  b.reset();
-  return b;
-};
-
-describe("a fight that cannot end", () => {
-  it("both sides only block: neither player ends it, nobody's health moves, and it is the game's", () => {
-    const s0 = start("walled", [GUARD, GUARD, GUARD]);
-    const narrow = playFightLog(game, cloneState(s0), bot(1), CAP);
-    const wide = playFightLog(game, cloneState(s0), bot(5), CAP);
-    expect([narrow.play.end, wide.play.end]).toEqual(["stalled", "stalled"]);
-    expect(narrow.play.turns).toBe(CAP);
-    expect(faultOf(narrow.play, wide.play, 10)).toBe("game");
-    const why = stallWhy(narrow.log, 10).map((w) => w.why);
-    expect(why).toContain("no-health");
-    expect(why).not.toContain("player-waits");
+describe("a fight that was lost is not told as one that could not end", () => {
+  // Last Train, 13 December 2026: a loss at a turn's start was read again as that turn's, so a foe that only falls came back.
+  it("for a foe that loses health as a turn starts", () => {
+    const tick: Mechanic = { ...upward, hooks: { ...upward.hooks, turnStart: (es, s) => {
+      upward.hooks.turnStart?.(es, s);
+      if (es.enc.turn % 2 === 0) loseHp(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, 1);
+    } } };
+    const [game, s] = fight({ ...stacks, rules: { ...stacks.rules, mechanics: { defining: tick } } }, [wall], ["guard", "guard", "guard"]);
+    expect(whys(playFightLog(game, s, searching(game, 1), 12).log)).not.toContain("count-resets");
   });
 
-  it("a narrow search that cannot outhit a foe's mend stalls, a search five times as wide fells it: the player's", () => {
-    // Strike, Strike, Guard, the cairn grown upward only: at a beam of 1 the stack is S, S, G (9 a turn, under the
-    // Sponge's mend of 10); at 5 it is G, S, S (15 a turn).
-    const s0 = start("sponged", [STRIKE, STRIKE, GUARD]);
-    const narrow = playFightLog(game, cloneState(s0), bot(1), CAP);
-    const wide = playFightLog(game, cloneState(s0), bot(5), CAP);
-    expect(narrow.play.end).toBe("stalled");
-    expect(wide.play.end).toBe("won");
-    expect(wide.play.turns).toBeLessThan(10);
-    expect(faultOf(narrow.play, wide.play, 10)).toBe("player");
-    const reasons = stallWhy(narrow.log, 10);
-    expect(reasons.find((w) => w.why === "count-resets")).toMatchObject({ count: "the Sponge's health" });
-  });
-
-  // Ask last-train A1-pass-read-as-heal: a loss at a turn's start (the train's pass, after the draw) is in that turn's
-  // opening count, and was also read as a move of that turn, so a turn with no loss after it read as health come back.
-  it("reads a loss at a turn's start as the turn before's move: a foe that only falls is no count that comes back", () => {
-    const tick: Mechanic = {
-      ...upward,
-      hooks: {
-        ...upward.hooks,
-        turnStart: (es, s) => {
-          upward.hooks.turnStart?.(es, s);
-          const foe = es.enc.enemies[0];
-          if (es.enc.turn % 2 === 0 && foe !== undefined) loseHp(es, { unit: "enemy", uid: foe.uid }, 1);
-        },
-      },
-    };
-    const ticked: Game = { ...game, rules: { ...game.rules, mechanics: { defining: tick } } };
-    const s0 = encounterState(ticked, { caseId: caseId("scaffold_walled"), difficulty: "regular", soured: false, deck: [GUARD, GUARD, GUARD].map((card) => ({ card: card as never, upgraded: false })), relics: [], flags: [], hp: 60 }, 7);
-    const played = playFightLog(ticked, s0, bot(1), 12);
-    const wall = played.log.map((t) => t.counts["the Wall's health"]);
-    // It falls by 1 at every even turn's start and never rises.
-    expect(wall.slice(0, 5)).toEqual([30, 29, 29, 28, 28]);
-    expect(stallWhy(played.log, 0).map((w) => w.why)).not.toContain("count-resets");
-  });
-
-  // Ask beast T5-loss-read-as-lock: the cage's push falls to none at every shut door, by rule, so a lost fight where a
-  // door shut every turn was read as the player's work undone, and a soft lock.
-  it("reads a count the player raised and the fight's progress then took as spent, not undone", () => {
-    const turn = (n: number, push: readonly [number, number], progress: number) => ({ turn: n, work: { push }, counts: {}, progress, moved: new Set(["you"]), laid: 3, board: `${n}` });
-    const shut = [turn(1, [0, 5], 0), turn(2, [0, 6], 0.25), turn(3, [0, 5], 0.5), turn(4, [0, 4], 0.75)];
-    expect(stallWhy(shut, 0).map((w) => w.why)).not.toContain("work-undone");
-    const burst = shut.map((t) => ({ ...t, progress: 0 }));
-    expect(stallWhy(burst, 0).find((w) => w.why === "work-undone")).toMatchObject({ count: "push", times: 3 });
-  });
-
-  // A3 r2 (delve, 2026-12-17): the strongest player's lost Great Tor, read as a soft lock. A wolf that arrived on turn 4
-  // was hit once and stayed at 16; its readings were set beside the turns of the window by place, not by the turn read,
-  // and a lone "Starving Wolf" (another wolf) was read as part of "Starving Wolf #3".
-  it("reads a foe's health beside the turn between its own readings, by its whole label: a wolf hit once is no count that comes back", () => {
+  // Delve!, 17 December 2026: a wolf hit once was read beside the turns by its place, and by a part of its name.
+  it("for a foe hit once beside others of its name", () => {
     const turn = (n: number, counts: Readonly<Record<string, number>>, moved: readonly string[]) => ({ turn: n, counts, moved: new Set(moved), laid: 1, board: `${n}` });
-    const log = [
-      turn(2, { "your health": 64, "the Starving Wolf's health": 16 }, ["The Great Tor"]),
-      turn(3, { "your health": 64, "the Starving Wolf's health": 16 }, ["Starving Wolf"]),
-      turn(4, { "your health": 64, "the Starving Wolf #2's health": 11, "the Starving Wolf #3's health": 21 }, []),
-      turn(5, { "your health": 64, "the Starving Wolf #2's health": 11, "the Starving Wolf #3's health": 21 }, ["you"]),
-      turn(6, { "your health": 51, "the Starving Wolf #2's health": 11, "the Starving Wolf #3's health": 21 }, ["Starving Wolf #3"]),
-      turn(7, { "your health": 51, "the Starving Wolf #2's health": 11, "the Starving Wolf #3's health": 16 }, ["you"]),
-      turn(8, { "your health": 49, "the Starving Wolf #2's health": 11, "the Starving Wolf #3's health": 16 }, ["you"]),
-      turn(9, { "your health": 35, "the Starving Wolf #2's health": 11, "the Starving Wolf #3's health": 16 }, ["you"]),
-    ];
-    expect(stallWhy(log, 0).map((w) => w.why)).not.toContain("count-resets");
-    // A foe hit back to where it was, turn after turn, still comes back (a mend that undoes the hits).
-    const mended = [16, 16, 16, 16].map((hp, i) => turn(i + 1, { "the Sponge's health": hp }, ["Sponge"]));
-    expect(stallWhy(mended, 0).find((w) => w.why === "count-resets")).toMatchObject({ count: "the Sponge's health" });
+    const third = { "the Wolf #3's health": 21 };
+    const hitBeforeHeWasRead = [1, 2, 3, 4, 5, 6].map((n) => (n < 3 ? turn(n, {}, ["Wolf #3"]) : turn(n, third, ["you"])));
+    const [another, himself] = ["Wolf", "Wolf #3"].map((moved) => [1, 2, 3, 4].map((n) => turn(n, third, [moved])));
+    expect([hitBeforeHeWasRead, another!, himself!].map((log) => whys(log).includes("count-resets"))).toEqual([false, false, true]);
   });
 
-  it("a fight that ends, but far beyond the ordinary ones for both players, is slow; the verdict is the worst", () => {
-    const won = (turns: number) => ({ turns, end: "won" as const, hpLost: 0, foeHpLost: 30 });
-    expect(faultOf(won(40), won(38), 10)).toBe("slow");
-    expect(faultOf(won(40), won(6), 10)).toBe("player");
-    expect(faultOf({ ...won(30), end: "stalled" }, won(25), 10)).toBe("player");
-    const fence = turnFence([3, 4, 4, 5, 3, 4, 6, 4].map((turns, fight) => ({ fight, case: "c", tier: "normal", act: 1, turns, end: "won" as const })), 100);
-    expect(fence.far).toBe(Math.ceil(fence.q3 + 3 * Math.max(fence.q3 - fence.q1, 1)));
-    const at = { seed: 1, fight: 0, case: "c", name: "C", tier: "boss", act: 1, why: [], board: "" };
-    const slow = judgeLongFight({ ...at, player: won(40), wider: won(38) }, fence, 5);
-    const stuck = judgeLongFight({ ...at, seed: 2, player: { ...won(100), end: "stalled" }, wider: { ...won(100), end: "stalled" } }, fence, 5);
-    expect(slow.says).toMatch(/ends far beyond the game's ordinary fights/);
-    expect(stuck.says).toMatch(/^C \(act 1, seed 2\) cannot end: the strongest player was still going at turn 100/);
-    expect(judgeFightEnds([slow, stuck]).verdict).toBe("game");
-    expect(judgeFightEnds([slow]).verdict).toBe("slow");
-    expect(judgeFightEnds([]).verdict).toBe("ends");
+  // The Beast, 13 December 2026: what the player raised and the game's own rule then took was read as his work undone,
+  // where the fight had come on by it, and where the rule empties it every turn.
+  it("for work that the fight's progress spends, or that is gone each turn by rule", () => {
+    const shut = (by: number) => [0, 1, 2, 3].map((n) => ({ turn: n + 1, work: { push: [0, 5] as const }, counts: {}, progress: n * by, moved: new Set(["you"]), laid: 3, board: `${n}` }));
+    expect([whys(shut(0.25)), whys(shut(0))].map((w) => w.includes("work-undone"))).toEqual([false, true]);
+
+    const heaped = (empties: boolean) => {
+      const heap: CountDef = { ...watchCount("heap", "Cards pile it up.", { raisedBy: ["card"], loweredBy: ["turn"], does: [] }), ...(empties ? { empties: "turn-end" as const } : {}) };
+      const g = withWatch(scaffold as unknown as Game, [heap], [], stokers("heap"));
+      const watch = g.rules.mechanics.risk!;
+      const risk: Mechanic = { ...watch, hooks: { ...watch.hooks, turnEnd: (_es, s) => void ((s as Record<string, number>)["heap"] = 0) } };
+      const game = { ...g, rules: { ...g.rules, mechanics: { ...g.rules.mechanics, risk } } } as Game;
+      const s = encounterState(game, { caseId: caseId("scaffold_last"), difficulty: "hard", soured: false, deck: game.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp: 60 }, 3);
+      return whys(playFightLog(game, s, makeBot(game, { bot: "first" }), 12).log);
+    };
+    expect([heaped(true), heaped(false)].map((w) => w.includes("work-undone"))).toEqual([false, true]);
   });
+
+  // The Beast, 13 December 2026: a fight begun at 13 of 70 health and lost in two turns was told as a soft lock.
+  it("for a fight begun near death", () => {
+    const at = (hp: number) => ({ run: { hp, maxHp: 70 } }) as never;
+    expect([stillHealthy(at(13), at(13)), stillHealthy(at(35), at(40))]).toEqual([false, true]);
+    const end = (e: FightPlay["end"]): Played => ({ play: { turns: 4, end: e, hpLost: 0, foeHpLost: 0 }, log: [], last: null as never });
+    expect([true, false].map((healthy) => trapOf(end("lost"), end("lost"), end("won"), healthy).fault)).toEqual(["soft-lock", "lost"]);
+  });
+
+  // Last Train, 20 December 2026: the player never aimed at the car whose fall is the way out, and its losses were told as
+  // soft locks.
+  it("where a line the harness tries wins it", () => {
+    const [tank, medic] = [foe("tank", 30, [{ op: "attack", amount: 1, times: 1 }]), foe("medic", 12, [{ op: "mend", amount: 20, target: { sel: "named", enemy: "scaffold_tank" as EnemyId } }])];
+    const [game, s] = fight(scaffold as unknown as Game, [tank, medic], Array(10).fill("strike"));
+    if (s.screen.screen !== "encounter") throw new Error("not a fight");
+    const { uid } = s.screen.enc.enemies.find((e) => e.enemy === tank.id)!;
+    const stubborn: Bot = { name: "stubborn", reset: () => {}, decide: (obs) => ({ key: (obs.legal.find((l) => l.action.t === "play" && l.action.target === uid) ?? obs.legal.find((l) => l.action.t === "endTurn")!).key, steps: 0, search: null }) };
+    const trap = playOn(game, s, stubborn, stubborn, 8, { run: "a test", seed: 5, fight: 0, width: 5 });
+    expect([trap.player.end, trap.fault]).toEqual(["capped", "none"]);
+  });
+});
+
+// 12 December 2026: a soft-locked run was never looked at, for its log named the game by another name and
+// carried the client's number for its form.
+it("a log written by a game's own page is read as one of that game", () => {
+  const log = (schema: number) => ({ file: "f", converted: false, log: { header: { game: "beast", build: { commit: "c", contentHash: "h", schema, tuning: null }, setup: { seed: 1, difficulty: "hard", coldOpen: "" } }, actions: [], footer: null } });
+  const read = (schema: number) => shellLog({ content: { name: "beast-probe" } } as unknown as Game, log(schema), ["beast"]).log.header;
+  expect([read(SCHEMA * 100 + 1).game, read(SCHEMA * 100 + 1).build.schema]).toEqual(["beast-probe", SCHEMA]);
+  expect(read(1201).build.schema).toBe(1201);
 });

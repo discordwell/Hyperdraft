@@ -128,7 +128,7 @@ const LETTERS: Readonly<Record<string, readonly string[]>> = {
 const SKIP = new Set(["the", "a", "an"]);
 
 /** The letter an icon draws for a title: its first word's first letter past an article, or null where it has none. */
-export function initialOf(title: string): string | null {
+function initialOf(title: string): string | null {
   const words = title.split(/\s+/).filter((w) => /[a-z]/i.test(w));
   const word = words.find((w) => !SKIP.has(w.toLowerCase())) ?? words[0];
   const c = word?.match(/[a-z]/i)?.[0]?.toUpperCase() ?? null;
@@ -139,7 +139,7 @@ export function initialOf(title: string): string | null {
  * The name a home screen shows under the icon: the title where it is short (12 letters or fewer), else the title
  * without its leading article, else its first words that fit.
  */
-export function shortNameOf(title: string): string {
+function shortNameOf(title: string): string {
   const t = title.trim();
   if (t.length <= 12) return t;
   const bare = t.replace(/^(the|a|an)\s+/i, "");

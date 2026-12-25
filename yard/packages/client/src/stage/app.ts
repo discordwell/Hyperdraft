@@ -836,9 +836,9 @@ export class StageApp {
     return { key: this.plateKey, mirror: this.plate.scale.x < 0, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
   }
 
-  /** How long enemy `uid` steps out of the row to strike Augie from where it stands now (director.ts `stepOut`). */
-  stepOut(uid: number): number {
-    return this.destroyed ? 0 : this.driver.director.stepOut(uid);
+  /** How long enemy `uid` steps out of the row to strike Augie, or `on` of its own row, from where it stands now (director.ts `stepOut`). */
+  stepOut(uid: number, on?: number): number {
+    return this.destroyed ? 0 : this.driver.director.stepOut(uid, on);
   }
 
   /** How long Augie needs from his card leaving the hand to his first blow on enemy `uid`, or from his blow on `after` (director.ts `dash`). */

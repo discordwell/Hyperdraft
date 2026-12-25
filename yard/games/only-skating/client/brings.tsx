@@ -7,7 +7,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import type { Bring } from "./brought.ts";
-import { GOD_TRICK_WORDS } from "./line.tsx";
+import { GOD_TRICK_WORDS, type Box, boxIn } from "./line.tsx";
 import { PieceMark, pieceBox, piecePx, pieceSays } from "./piece.tsx";
 import type { Kind } from "./shape.tsx";
 import { cutAt } from "./stickers.ts";
@@ -22,7 +22,6 @@ const ALONE = 44;
 const SLIM = 60;
 
 type Lies = { readonly left: number; readonly top: number; readonly px: number };
-type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 /**
  * Where it lies on a card: from the corner under the cut (`right`, `top`), as large as it may be without going over the
  * picture's foot, past its other side (`left`) or over what else lies there: the wheel, the plate of a card of two signs,
@@ -78,11 +77,7 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
   useLayoutEffect(() => {
     const el = mark.current, host = el?.offsetParent, picture = el?.parentElement?.querySelector<HTMLElement>(".card-window");
     if (el == null || host == null || picture == null) return;
-    const boxOf = (part: HTMLElement): Box => {
-      let [x, y] = [0, 0];
-      for (let k: HTMLElement | null = part; k !== null && k !== host; k = k.offsetParent as HTMLElement | null) (x += k.offsetLeft), (y += k.offsetTop);
-      return { left: x, top: y, right: x + part.offsetWidth, bottom: y + part.offsetHeight };
-    };
+    const boxOf = (part: HTMLElement): Box => boxIn(host, part);
     // A card still on its way into the hand is hidden, and all on it: what lies there will be there.
     const hidden = (x: HTMLElement): boolean => getComputedStyle(x).visibility === "hidden", comes = hidden(picture);
     const seen = (q: string): readonly Box[] => [...el.parentElement!.querySelectorAll<HTMLElement>(q)].filter((x) => x.offsetWidth > 0 && (comes || !hidden(x))).map(boxOf);

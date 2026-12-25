@@ -727,6 +727,8 @@ counted: [hard-round-2.md](hard-round-2.md).
 - **Pays:** 20 coin a shelf.
 - **There:** two Greedyguts (144), then one more, who hits her for 13 as he steps in. They bite in turns: one ties his bib
   on while the other has his mouth full, so it is 26, 21, 21 and no longer 26, 42, 0. On Hard then one more again.
+  On Hard each bites the turn after his bib and only then, and the first has his on as she comes in (25 Dec): 10, 40, 50, and
+  over again. She can only reach the one who has hold of her, so she feeds the one who grabs while the other has his bib on.
 - **The turn:** *a grind deck* has 183, which fells one. Or 86, all grinds, with 29 Block and a ham. *A flip deck* has
   53 all in flips for a Fix, and gives up what more kinds multiply. What she wants decides what she plays, for a turn.
 - **Clears on turn 1:** 288. A deck that does it in one kind takes a shelf as it goes. It was built for that.

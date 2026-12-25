@@ -428,7 +428,7 @@ describe("Lord Alabaster, The Collection", () => {
     expect([pieces(s), shows(s)]).toEqual([[2, 2, 0, 1], [1, OWN + PIECE]]);
     const land = viewOf(s).lands[0]!, up = COLLECTION.hp[1].toLocaleString("en-US");
     const words = "What stood in the pool goes back up. A piece falls on you: 5 health of it goes past your Block.";
-    expect([land.landing.endsFight, land.landing.trick!.says, land.words.includes(words), lordSays(s)?.includes(up)]).toEqual([false, words, true, true]);
+    expect([land.landing.endsFight, land.words.includes(words), lordSays(s)?.includes(up)]).toEqual([false, true, true]);
     // It is hers from then on, as it always was; the other two have to be brought down once more.
     const after = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
     expect([s.run.hp - after.run.hp, lord(after).hp, lord(after).maxHp, pieces(after), shows(after), lordSays(after)]).toEqual([OWN + PIECE - read(game, s).enc.player.block + PAST, COLLECTION.hp[1], COLLECTION.hp[1], [0, 0, 0, 2], [1, OWN], undefined]);

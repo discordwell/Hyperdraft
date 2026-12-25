@@ -82,7 +82,7 @@ export type FightsRow = Pick<KitRow, "game" | "commit" | "player" | "difficulty"
 };
 
 /** The reserve unless a file of numbers is written with another: the probe's 20 of 80 health. */
-export const RESERVE = 0.25;
+const RESERVE = 0.25;
 
 /** Fewer fights than this say nothing: nine in ten of twenty is all but the two worst. */
 export const ENOUGH = 20;
@@ -287,7 +287,7 @@ function waysOn(game: Game, obs: Observation): Choice | null {
 }
 
 /** What the route's rules do on this screen; null where they leave every way open. */
-export function steerAt(game: Game, obs: Observation, numbers: RouteNumbers, route: RouteName = "priced"): Steer | null {
+function steerAt(game: Game, obs: Observation, numbers: RouteNumbers, route: RouteName = "priced"): Steer | null {
   const { doors, rests: priceRests } = ROUTES[route];
   const costs = costsOf(numbers.acts[obs.run.act], game, obs);
   if (costs === null) return null;

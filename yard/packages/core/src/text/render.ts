@@ -31,6 +31,7 @@ import { countedOnAll, doubles, statusGroupText } from "../ops/applyStatus.ts";
 import { attackNow, hitWordsText, shownAttack, sizedByWords } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, equalPhrase, midSentence, plural, quantity, saysEqual, sentence, shownAmount, gameStatusName, times, voiceOf, withVoice } from "./grammar.ts";
 import { hitsNobody } from "../engine/drunk.ts";
+import { energySaid } from "../engine/energy.ts";
 import type { StatusKey } from "../statuses.ts";
 import type { Sym } from "../symbols.ts";
 import { SYMBOLS } from "../symbols.ts";
@@ -239,13 +240,16 @@ const comesToNobody = (tc: TextCtx, item: Group): boolean =>
 
 /**
  * An enemy who changes two of his moves or more at once fights another way: the moves' names tell nobody anything who has
- * not seen them, and his pattern shows them. Said at the first of the changes, nothing at the rest; null: any other part.
+ * not seen them, and his pattern shows them. Said at the first of the changes, as one of them says it where one does,
+ * nothing at the rest; null: any other part.
  */
 function otherMoves(tc: TextCtx, effect: Effect, at: number): string[] | null {
   const changes = (op: Op): EnemyId | null => (op.op === "swapAction" && op.actor.actor === "enemy" ? op.actor.enemy : null);
   const who = changes(effect[at]!);
-  if (who === null || effect.filter((op) => changes(op) === who).length < 2) return null;
-  return effect.findIndex((op) => changes(op) === who) === at ? [`${midSentence(enemyDef(tc.game.content, who).name)} fights another way`] : [];
+  const all = effect.filter((op) => changes(op) === who);
+  if (who === null || all.length < 2) return null;
+  const says = all.flatMap((op) => (op.op === "swapAction" && op.says !== undefined ? [op.says] : []))[0];
+  return effect[at] === all[0] ? [says ?? `${midSentence(enemyDef(tc.game.content, who).name)} fights another way`] : [];
 }
 
 const GAINS = "gains ";
@@ -756,14 +760,16 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
 
 /**
  * A relic's words: the pack's own, else its module's from its data (Mechanic.relicText), else its passives'. In the pack's
- * own words `{next}` is the fights it is still good for (`RelicDef.fights`): "your next case", "your next 2 boss cases".
+ * own words `{next}` is the fights it is still good for (`RelicDef.fights`): "your next case", "your next 2 boss cases";
+ * `{energy 2}` is that much energy, or the money it is where cards are paid for in money, and `{drunk 2}` is being set to that
+ * much Drunk, or to the least there is in a deal that knows one (`DealRules.drunkAtLeast`).
  * `run`: the run that holds it or is offered it (Mechanic.relicText).
  */
 export function relicText(tc: TextCtx, def: RelicDef, left = def.fights ?? 1, run?: RunState): string {
   const w = wordsOf(tc.game);
   const sort = def.against === undefined ? undefined : w.sorts?.[def.against];
   const fight = `${sort === undefined ? "" : `${sort} `}${encounterWord(w)}`;
-  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`) ?? moduleRelicText(tc.game, def, run) ?? [passivesText(tc, def.passives, run), maxHpText(def.maxHp)].filter((s) => s !== "").join(" ");
+  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`).replace(/\{energy (\d+)\}/, (_, n: string) => energySaid(tc.game, Number(n))).replace(/\{drunk (\d+)\}/, (_, n: string) => `${Math.max(Number(n), dealRule(tc.game, "drunkAtLeast") ?? 0)} Drunk`) ?? moduleRelicText(tc.game, def, run) ?? [passivesText(tc, def.passives, run), maxHpText(def.maxHp)].filter((s) => s !== "").join(" ");
 }
 
 /** The max HP a relic gives as it is taken (RelicDef.maxHp). */

@@ -78,18 +78,30 @@ describe("the run's opening", () => {
   // Regression (played by mouse on a slow machine, 2026-12-23): a double click on CONTINUE went past a painting nobody had seen.
   it("takes no press past a painting that has not stood: a press while it comes ends its coming", () => {
     const s = new Standing();
-    s.comes();
+    s.comes(false);
     // Asked for and not yet drawn, however long that takes.
     expect(s.goesOn(5000)).toBe(false);
-    s.comes();
+    s.comes(false);
     s.drawn(6000, 420);
     expect([6120, 6300, 6400].map((at) => s.goesOn(at))).toEqual([false, false, false]);
     expect(s.goesOn(6420)).toBe(true);
     // With the motion off it stands at once, and is still seen first.
-    s.comes();
+    s.comes(false);
     s.drawn(7000, 0);
     expect(s.goesOn(7120)).toBe(false);
     expect(s.goesOn(7400)).toBe(true);
+  });
+
+  // Regression (filmed on a phone, 2026-12-25): CONTINUE pressed just as the script came did nothing.
+  it("goes on at once from a painting he had before him as the script came, and asks the next to be seen", () => {
+    const s = new Standing();
+    s.comes(true);
+    expect(s.goesOn(5000)).toBe(true);
+    s.drawn(5030, 420);
+    expect(s.goesOn(5040)).toBe(true);
+    s.comes(false);
+    s.drawn(6000, 420);
+    expect(s.goesOn(6120)).toBe(false);
   });
 
   it("stands every plate of speech whole on the page, clear of its buttons, at every size", () => {

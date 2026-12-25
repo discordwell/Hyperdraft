@@ -20,4 +20,8 @@ finished, and nothing new is begun because there is room for it.) Whoever takes 
 - A page for each act: whom one may meet there, which events, how many stops, what comes after it, its bosses behind a press.
 
 **The first seconds**
+- The first fight made ready while the title stands. `store.fightsNext()` yields nothing on the title; it could yield the fight TUTORIAL opens with, or the next run's first where no story is told (its seed would have to be drawn before the press). Tried by Only Skating's lead on a rented machine without a graphics card (ADDENDUM-735): TUTORIAL 2.9 to 0.5 s, HARD without a story 0.85 to 0.13 s. It wants the title's picture drawn on the canvas the stages share (`cinema/easel.ts`), or there are two: 221 MB in place of 153.
 - A title's stills at 560 px wide in place of 200: 10 KB more, and sharper for the first moment (Moult's lead, ADDENDUM-644).
+
+**Code that can go**
+- The new-run page a game could draw itself (`Views.newRun`): no game has one any more. It is `askedNow` and `askedName` in `src/app/early.ts`, `newRunOf` in `early-draw.tsx`, `ASKED` in `node/early.ts`, and what the store, `App.tsx` and `starts.ts` have for it.

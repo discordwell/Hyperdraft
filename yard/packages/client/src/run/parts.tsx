@@ -118,6 +118,9 @@ export const pickFact = (picks = 1): { readonly sym: SymbolName; readonly n?: st
 
 export const sentence = (t: string): string => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
 
+/** What he picks a card of his own for, where a case does something to his deck instead of handing him a thing. */
+const PICKED: readonly (readonly [RegExp, string])[] = [[/made better|upgrade/, "to upgrade"], [/thrown out/, "to take out of your deck for good"]];
+
 /** One of those things as its picture; whatever has none of its own is a thing you keep. */
 export function Given(props: { readonly said: string; readonly size: number }) {
   // An exhibit has the sign of what goes into the Casebook, as on a step that gives one.
@@ -125,7 +128,9 @@ export function Given(props: { readonly said: string; readonly size: number }) {
   const [, sym, n] = exhibit ? [null, "clue" as const, undefined] : GIVES.find(([is]) => is.test(props.said)) ?? [null, null, undefined];
   const count = n?.(props.said) ?? "";
   const sign = sym !== null ? { sym, ...(count === "" ? {} : { n: count }) } : /\bcards?\b/.test(props.said) ? pickFact(Number(/^\d+/.exec(props.said)?.[0] ?? 1)) : { sym: "relic" as const };
-  return <Fact {...sign} size={props.size} focusable={false} tip={{ title: sentence(props.said), line: "Yours as the case closes." }} />;
+  const picked = PICKED.find(([is]) => is.test(props.said))?.[1];
+  const line = picked === undefined ? "Yours as the case closes." : `Pick ${count === "" ? "a card" : `${count} cards`} ${picked} when the case closes.`;
+  return <Fact {...sign} size={props.size} focusable={false} tip={{ title: sentence(props.said), line }} />;
 }
 
 /** The kind of lead, stamped on its picture, in its words' own ink; `says`, what the kind does, is under the pointer on it. */

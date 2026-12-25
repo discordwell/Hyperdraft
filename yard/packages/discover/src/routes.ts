@@ -73,7 +73,7 @@ export function curveOf(outs: readonly FightOut[]): Curve {
 }
 
 /** The mean of a curve over a window of turns (from 1), or NaN where no fight reached it. */
-export function windowMean(c: Curve, w: readonly [number, number]): number {
+function windowMean(c: Curve, w: readonly [number, number]): number {
   const xs = c.dealt.slice(w[0] - 1, w[1]);
   return xs.length < w[1] - w[0] + 1 ? NaN : xs.reduce((a, b) => a + b, 0) / xs.length;
 }
@@ -534,7 +534,7 @@ export function baseOf(starter: Build, scalers: ReadonlySet<string>): Build {
 }
 
 /** Each fight's mean damage a turn over the late window (NaN for a fight that ended before it). */
-export function lateByFight(outs: readonly FightOut[], w: readonly [number, number]): number[] {
+function lateByFight(outs: readonly FightOut[], w: readonly [number, number]): number[] {
   return outs.map((o) => (o.turns < w[1] ? NaN : o.dealt.slice(w[0] - 1, w[1]).reduce((a, b) => a + b, 0) / (w[1] - w[0] + 1)));
 }
 

@@ -312,7 +312,8 @@ const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Rec
   }));
 
 /** He has hold of her, ties his bib on, and then he bites: the bite is told a turn before on his own chest. */
-const BIB_FIRST = does("brute", "Grab", "Bib Up", "Take a Bite");
+const BIBBED = ["Grab", "Bib Up", "Take a Bite"] as const;
+const BIB_FIRST = does("brute", ...BIBBED);
 
 /** What each of a room does first, where it isn't his own order from its start. */
 const ORDERS2: Orders = {
@@ -337,6 +338,9 @@ const HARD_ORDERS2: Orders = {
   // He bites while the other still has his light one to make (40 and 9, 40 and 8).
   "a2-gravy": [[], does("bought", "Pass It On", "Pass It On", "Lash Out", "Pass It On")],
   "a2-trench": [[], does("front_trooper", "Snatch the Bag", "Snatch the Bag", "Bayonet", "Snatch the Bag")],
+  // Each bite comes the turn after his bib, and the first has his on as she comes in. With both of them grabbing on her first
+  // turn the second had hold of her and the first bit for 40, whom she couldn't reach, and nothing had said so (played by hand, 2026-12-25).
+  "a2-larder": [["Bib Up", "Take a Bite"], []].map((opens) => does("brute", ...opens, ...BIBBED, ...BIBBED, ...BIBBED)),
   // Two would be 56, three 69.
   "a2-debt": [[], does("bought", "Pass It On")],
   "a2-gap": [[], does("front_trooper", "Snatch the Bag"), does("front_trooper", "Snatch the Bag", "Snatch the Bag")],
