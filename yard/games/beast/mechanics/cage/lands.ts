@@ -3,7 +3,7 @@
 // and the fight cannot differ; test/lands.test.ts holds every card of the pool to it.
 
 import type { CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, chooseCard, cloneState, doneChoosing, encSim, faceNow, needsTarget, playCard, redrawPiles, targetsOf } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cloneState, doneChoosing, encSim, faceNow, needsTarget, playCard, redrawPiles, targetsOf } from "../../../../packages/core/src/index.ts";
 import type { CageState } from "../types.ts";
 import { CAGE } from "../types.ts";
 

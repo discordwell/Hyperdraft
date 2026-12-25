@@ -471,12 +471,15 @@ const FOE_RULES: FoeRules = {
   acts: (es, s, foe) => {
     if (staysPut(es, cageOf(s), foe) || waitsInside(cageOf(s), foe)) return true;
     const a = askedOf(es, s, foe, "acts");
-    return a?.foe.acts !== undefined && a.x.move !== null && a.foe.acts(a.x) === true;
+    const instead = a?.foe.acts !== undefined && a.x.move !== null && a.foe.acts(a.x) === true;
+    if (acts("acted")) at.acted(pointOf(es, cageOf(s)));
+    return instead;
   },
   acted: (es, s, foe) => {
     if (waitsInside(cageOf(s), foe)) return;
     const a = askedOf(es, s, foe, "after");
     if (a?.foe.after !== undefined && a.x.move !== null) a.foe.after(a.x);
+    if (acts("acted")) at.acted(pointOf(es, cageOf(s)));
     endOneHand(es, cageOf(s), foe);
   },
 };

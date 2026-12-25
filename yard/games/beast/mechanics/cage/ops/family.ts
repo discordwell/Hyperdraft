@@ -225,6 +225,8 @@ export type Points = {
   readonly ranIn?: (p: PointCtx) => void;
   /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). `landed`: its Loud as it landed, 0 for a card that made no noise. `hushed`: the Loud a hush took off it, every lift in it. */
   readonly played?: (p: PointCtx & { readonly card: CardInfo | null; readonly landed: number; readonly hushed: number }) => void;
+  /** A thing has done what its own rule says before its move, and again after it, and may have burned a card of his there (cage/foes `remake`): the Giveaway. */
+  readonly acted?: (p: PointCtx) => void;
   /**
    * A card is aimed at a loose thing (after Star Power's Fright): Jittery, The Seeker's Lamp, Prop Box. Called for each hit
    * of a card that hits more than once; `th` is the thing as it stood before the look took its move.

@@ -99,6 +99,7 @@ export const at = {
   afterNoise: run("afterNoise"),
   ranIn: run("ranIn"),
   played: run("played"),
+  acted: run("acted"),
   aim: run("aim"),
   again: run("again"),
   frightened: run("frightened"),
