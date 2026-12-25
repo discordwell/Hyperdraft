@@ -128,7 +128,7 @@ export function FilmPages(props: {
 
   // With motion off, and until the film draws, the painting itself, laid as the camera would leave it.
   const eye = moves ? eyeAt(shot, 0) : (shot.still ?? shot.to), still = shownBy(lifts ? { ...eye, at: [eye.at[0], 0] } : eye, size), url = paintingOf(page.picture);
-  const px = phone ? 17 : Math.round(Math.min(34, size.w / 54)), at = moves ? saidAt(shot, page.lines.map((l) => piecesOf(l.text))) : null;
+  const px = phone ? 17 : Math.round(Math.min(34, size.w / 54)), at = moves && !lifts ? saidAt(shot, page.lines.map((l) => piecesOf(l.text))) : null;
   const foot = (where: CSSProperties, what: ReactNode): ReactNode => lifts || held || what == null ? null : <div style={{ position: "absolute", bottom: 0, display: "flex", alignItems: "center", gap: phone ? 8 : 14, ...where }}>{what}</div>;
   return (
     // A press on the picture leaves the keys where they are.

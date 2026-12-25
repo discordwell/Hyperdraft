@@ -47,11 +47,11 @@ export type AfterFacts = { readonly maxHp: number; readonly cards: number; /** T
 type Says = { readonly glyph: GlyphName; readonly n?: string; readonly text: string };
 export const WAYS = (f: Pick<AfterFacts, "maxHp" | "cards">): { readonly enter: readonly Says[]; readonly leave: readonly Says[] } => ({
   enter: [
-    { glyph: "hit", text: "One more fight, a harder one" },
+    { glyph: "hit", text: "Two more fights, harder ones" },
     { glyph: "health", n: String(f.maxHp), text: "Full health" },
     { glyph: "deck", n: String(f.cards), text: "Your whole deck" },
-    { glyph: "trophy", text: "Win it: SCP-3125 is beaten too" },
-    { glyph: "runEnds", text: "Lose it: the run is lost" },
+    { glyph: "trophy", text: "Win both: SCP-3125 is beaten too" },
+    { glyph: "runEnds", text: "Lose one: the run is lost" },
   ],
   leave: [
     { glyph: "trophy", text: "The run is won, now" },
