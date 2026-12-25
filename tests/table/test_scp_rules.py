@@ -40,10 +40,11 @@ def test_the_guards_turn():
     at.do("gain", "draw", ("lay", "saint", 1), ("lay", "drill", 2), ("lay", "zero", 3), *[("heat", 1)] * 3)
     assert at.s.acts == 9 - 8 and at.s.money[GUARDS] == C.GAIN and not any(map(at.known, ("saint", "drill", "zero")))
     assert not at.can("lay", "desk", 1) and not at.can("lock", 1), "one card a cell, and not in the turn it was laid"
-    at.do(("door", "desk", 1)).end().end()
+    assert at.do(("door", "desk", 1)).s.acts == 0
+    at.end().end()
     assert at.s.money[GUARDS] == C.GAIN and at.id("desk") not in at.s.shut, "a door is paid for when it is closed"
     at.do(("lock", 1))
-    assert at.s.score[GUARDS] == C.BOOK["saint"].worth and at.s.cells[1].card == -1
+    assert (at.s.score[GUARDS], at.s.cells[1].card, at.s.acts) == (C.BOOK["saint"].worth, -1, C.ACTIONS[GUARDS] - 1)
     assert not At(f"saint {C.MOST_HEAT}", guards=True).can("heat", 1)
     doors = At(theirs="zero " * (C.DOORS_EACH + 1), guards=True, acts=9)
     for c in doors.ids["zero"][:-1]:
@@ -196,7 +197,7 @@ EVERY_CARD = {
     "relocation": lambda: (at := At("zero 5", theirs="relocation", guards=True, their_money=0).play("relocation", 1)).where("zero") == "hand" and MONEY(at, G) == n("relocation") + 5 * n("relocation", 1),
     "rotation": lambda: (at := At("answerbox 3 desk", "saint 0", theirs="rotation", guards=True).play("rotation", (1, 2))).where("saint") == "cell 1" and at.heat(1) == 3 and at.where("desk") == "door 1",
     "broadcast": lambda: [broadcast(runs) for runs in range(4)] == [min(n("broadcast", 2), n("broadcast") + runs * n("broadcast", 1)) for runs in range(4)],
-    "directive": lambda: At(theirs="directive", guards=True).play("directive").end().end().s.acts == C.ACTIONS[G] + n("directive"),
+    "directive": lambda: [at.end().end().s.acts for at in [At(theirs="directive", guards=True).play("directive")] * 2] == [C.ACTIONS[G] + n("directive"), C.ACTIONS[G]],  # and once
     "coverstory": lambda: MONEY(at := At(theirs="coverstory saint", guards=True, their_money=0).play("coverstory"), G) == n("coverstory") and at.known("saint"),
     "deepwell": lambda: deepwell(),
     "rewrite": lambda: (at := At(theirs="rewrite", stolen="ocean", guards=True)).play("rewrite", (at.id("ocean"), 1)).points == 0 and at.heat(1) == n("rewrite") and at.known("ocean") and not at.can("lock", 1),
