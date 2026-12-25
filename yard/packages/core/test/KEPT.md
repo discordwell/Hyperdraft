@@ -83,7 +83,7 @@
 | 3 | There is something to press until the run is over. | 2026-12-02 | `steps` "%s, pressed at random" |
 | 4 | A saved run opens and goes on. | 2026-12-02 | `steps` "%s, pressed at random"; `saves` "a save of the schema before"; `run/map-says` "reads a run saved before"; `deals` "what is kept of them"; `run/map-beside` "in a save from before" |
 | 5 | Nothing in the engine reads a clock, rolls outside the seed or counts in fractions. | 2026-12-02 | `determinism` "core reads no chance"; `steps` "%s, pressed at random" |
-| 6 | The number on a card and the number over a foe are what lands. | 2026-12-13 | `foe-seams`, `would-fell`, `engine/foe-rules` |
+| 6 | The number on a card and the number over a foe are what lands. | 2026-12-13 | `foe-seams`, `engine/foe-rules` |
 | 7 | A module says of each card whom it can be aimed at, and the page and the step both follow. | LN2066 | `engine/aim-card`, all |
 | 8 | On a map every stop can be reached and leads to the last fight, no two paths cross, and each way has real choices. | 2026-12-08 | `run/map` "keeps every promise", "reaches every stop", "draws with no two paths crossing", "%s: on every map where it is asked", "a fight dealt as it is entered" |
 | 9 | A pack that cannot be played is refused as a run starts, with every reason. | 2026-12-08 | `run/gold` "money no fight could pay"; `manifest` "a table of statuses"; `run/offered` "that only makes a thing no card uses" |
