@@ -18,7 +18,7 @@
 // index.ts: index.ts reads `CAGE_RULES` as it loads, so a cycle through it would read the list before it is made.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, EncSim, EnemyDef, EnemyId, EnemyUid, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
-import { blockWord, faceNow, faceOf, fightOffer, quantity, sentence, wordsOf, enemyDef } from "../../../../packages/core/src/index.ts";
+import { blockWord, faceNow, faceOf, fightOffer, mechCardOpNow, quantity, sentence, wordsOf, enemyDef } from "../../../../packages/core/src/index.ts";
 import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, FoeState, IdleWhy, MadeCard, PoolCardEv, RuleCtx, ThingClass, ThingView, CageEnemyEv } from "../types.ts";
 import type { Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, LOUD_BY, TROPHY_KEYS, key } from "../types.ts";
@@ -428,11 +428,12 @@ function chassisClause(tc: TextCtx, op: Op): string {
 /**
  * Another module's word on the card (the dare's bet), in that module's words, read for the run where the card is: the
  * relics held go with it, so a trophy that sets the dare's stakes for the run is said on the face (A3 r2 referee, G1).
+ * `now`: the number it says in a fight's hand in the place of its own (`numbersNow`).
  */
-function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonly string[]): string {
+function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonly string[], now: number | undefined): string {
   const { defining, risk } = tc.game.rules.mechanics;
   const m = [defining, risk].find((x) => x?.id === op.id);
-  return m?.cardOp === undefined ? op.ev : m.cardOp.text(op.ev, op.n, quantityOf(tc, op.n), { game: tc.game, held });
+  return m?.cardOp === undefined ? op.ev : m.cardOp.text(op.ev, op.n, quantityOf(tc, op.n), { game: tc.game, held, ...(now === undefined ? {} : { now }) });
 }
 
 /** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`); `also` what else in it counts, a second word beside its first (Lean on It); `sum` the Fright a card's hits print together, where it hits more than once; `tail` what is said after the number it makes now. */
@@ -492,7 +493,7 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
   if (!face.effect.some(isCage)) return null;
   const tc: TextCtx = { game, combat: null, voice: "you" };
   const said = saidIn(game, held);
-  const shown = shownOps(game, face, said).map((op, i) => (now.has(i) ? ({ ...op, n: now.get(i)! } as Op) : op));
+  const shown = shownOps(game, face, said).map((op, i) => (now.has(i) && isCage(op) ? ({ ...op, n: now.get(i)! } as Op) : op));
   // What a card gives every loose thing is in the number of the one it is aimed at: beside that, it is the others'.
   const others = evAt(shown, landsAt(shown)) === "scare";
   const lead: string[] = [];
@@ -533,7 +534,7 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       continue;
     }
     if (!isCage(op)) {
-      lead.push(otherClause(tc, op, held ?? []));
+      lead.push(otherClause(tc, op, held ?? [], now.get(i)));
       continue;
     }
     const k = typeof op.n === "number" ? op.n : 0;
@@ -731,7 +732,8 @@ const WAITS: ReadonlySet<string> = new Set(["doubleFright", "scareByBlow", "scar
 /**
  * The numbers a card's words make now, in their order, played on `on`; with none named, on a thing with nothing on it,
  * or the only loose one (lands.ts). One that stands in a printed number's place (`was`): the Fright of a plain clause, a
- * card's Loud, its bars and its Hype. A clause that counts makes the whole it gives, beside its rule.
+ * card's Loud, its bars and its Hype, and what another module's word comes to (a dare's forfeit). A clause that counts
+ * makes the whole it gives, beside its rule.
  */
 function numbersNow(game: Game, card: CardDef, tier: number, held: readonly string[] | undefined, now: CardNow, on: EnemyUid | null): readonly AmountNow[] {
   const said = clausesOf(game, madeCard(card, madeOf(now.run, now.card)), tier, held);
@@ -750,8 +752,13 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
   // What a hush takes off its Loud goes with the number, one that is as printed too: its horn says it struck through.
   const noise = loud === null ? null : read({ op: loud.op, floor: null });
   const louds = loud === null || noise === null ? [] : loud.counted ? (noise.n === loud.n && noise.hushed === undefined ? [] : [noise]) : put(loud.op, noise.n, loud.n);
+  const fight = now.fight, others = effect.flatMap((op, i): readonly AmountNow[] => {
+    const made = op.op !== "mech" || isCage(op) ? null : mechCardOpNow(fight, op);
+    return made === null || made.n === made.was ? [] : [{ op: i, floor: null, ...made }];
+  });
   const hushed = loud === null || noise?.hushed === undefined ? louds : [{ ...(louds[0] ?? { op: loud.op, floor: null, n: noise.n, was: numberAt(printed, loud.op) }), hushed: noise.hushed, ...(noise.saved === true ? { saved: true as const } : {}) }];
   return [
+    ...others,
     ...body.flatMap((b): readonly AmountNow[] => {
       if (!frightens(b)) return [b, ...(b.also ?? [])].flatMap((c) => (plain(c) ? put(c.op, read(c)?.n ?? null) : (read(c) ?? [])));
       if (b.ev === "scareClass") return [...put(main, it), ...put(b.op, other)];

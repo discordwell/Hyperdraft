@@ -362,9 +362,7 @@ export type DareView = {
   readonly mat: boolean | null;
   /**
    * The stakes a dare card played now takes (A3 r1; synthesis 10, B5.29-page-says): `forfeit`, the one that would land
-   * (the step for each dare open, the Stunt Mat's half and Prize Budget's price in it). A card's face says the stakes the
-   * run's trophies set (`betText`, A3 r2 referee G1); the step for each dare open is the hand's to draw in play (ask
-   * A3-dare-stakes). `most`: the most heads the next door could shut in (cage/words.ts `mostAtDoor`), null where that can still grow.
+   * (the step for each dare open, the Stunt Mat's half and Prize Budget's price in it), as a card of his hand says it (`betText`). `most`: the most heads the next door could shut in (cage/words.ts `mostAtDoor`), null where that can still grow.
    */
   readonly next?: { readonly forfeit: number; readonly most: number | null };
   /**
@@ -513,20 +511,19 @@ export function owedText(r: DareRun | null): string | null {
  *
  * Read for a run (`at`: the game and the relics held), it says the stakes the run's trophies set for the whole run: the
  * forfeit halved under the Stunt Mat and Prize Budget's price on it (A3 r2 referee, G1; L52: every face printed the base
- * stakes under both). Given no run, it says the dare's decided numbers (`DARE_TUNING`), as its rules say them. The step
- * for each dare already open changes within a turn, so it is the open dare's chip's and the hand's dry play's, not the
- * face's (ask A3-dare-stakes).
+ * stakes under both). Given no run, it says the dare's decided numbers (`DARE_TUNING`), as its rules say them. In a
+ * fight's hand it says what a dare taken now costs (`at.now`), the step for each that lies open in it.
  *
  * A3 r1 (judge-true-text 6, B5.21-card-words): 14 words, so the longest dare (Triple Dog Dare, whose draw, put-back, used
- * up and Loud say 26) holds within `cards.words`. The step every dare follows is the rule `dare.step`'s and the open
- * dare's chip's, not the card's (the check's own fix: a rule every card of its kind follows belongs in the rules).
+ * up and Loud say 26) holds within `cards.words`. The step every dare follows is the rule `dare.step`'s and not the
+ * card's (the check's own fix: a rule every card of its kind follows belongs in the rules).
  */
 export function betText(ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt): string {
   // A word the dare does not hear is `check`'s fault to report; its clause names it as it is.
   if (!isBet(ev)) return `say "${ev}" to the dare`;
   const t = at === undefined ? DARE_TUNING : dareTuning(at.game);
   const relics = at?.held ?? [];
-  const lost = `dare ${forfeitAt(t, 0, relics)} health for`;
+  const lost = `dare ${at?.now ?? forfeitAt(t, 0, relics)} health for`;
   if (typeof n !== "number") return `${lost} ${t.paysPerHead} ${MONEY} for each thing: your next door shuts on ${said((k) => (k === 1 ? "thing" : "things"))} or more`;
   const x = stakeOf(t, ev, n);
   return `${lost} ${x.pays} ${MONEY}: ${betShort(x)}`;
@@ -625,6 +622,8 @@ export const dare: Mechanic = {
       emit(es, "taken", x.clean === undefined ? n : 0, at.card, x.tight === true || x.empty === true ? () => `Dare: ${betsOn(x, "the next door", "shuts on")}.` : undefined);
     },
     text: betText,
+    // Regression (a reader, 2026-12-25): a second dare costs 10 and a third 13, and the card in his hand said 7 till it was taken.
+    now: (es, s) => ({ n: forfeitFor(es, openNow(es, dareOf(s)).length), was: forfeitFor(es, 0) }),
   },
   value: (es, s, runWorth) => dareValue(es, dareOf(s), runWorth),
   relicWorth: dareRelicWorth,
