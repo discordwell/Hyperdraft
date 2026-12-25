@@ -5,7 +5,7 @@ Nobody works on these. Whoever opens the game again reads them first; what turns
 ## The game
 
 - Hard stands at 34 of 100 for the strongest test player and 17 for the one by habit (ninety-six runs, 25 December 2026); the aim is 20 to 30 and 10 to 20. If it is to be a step harder: the back half of The Halves reckons with her swing when it picks its way (20 matches: the strongest player pays 5.0 for 4.4, the other the same).
-- Somebody who knows such games and has never seen this one wins 6 of 40 first runs on Hard (25 December 2026); 24 of the 40 get to act 2 or 3, which is what we want. If act 1 is to be kinder to a newcomer, The Rake is the place: 7.0 of 12 hull, more than any other thing in that act.
+- Somebody who knows such games and has never seen this one wins 21 of 200 first runs on Hard (25 December 2026, counted by `players`; about 4 of 100 is the aim, 2 to 8), 69 lost in act 1, 73 in act 2, 37 in act 3. If act 1 is to be kinder to a newcomer, The Rake is the place: 7.0 of 12 hull, more than any other thing in that act. On Regular the same one wins 15 of 60 since she begins there with 14 hull and a captain gives three orders (154 of 200 before; the aim is about 30 of 100). If that is to be nearer: 16 hull gave 18 of 40, and with Hard's forms 8 of 40.
 - Guns are poor as a whole: a deck of guns pays most and wins least.
 - A second Wrecking Ball in the hand can do nothing as long as one hangs.
 - Called It can do nothing against a captain who does not swing.
