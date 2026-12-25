@@ -917,15 +917,15 @@ export const handTaught = (o: Pick<Observation, "run"> | null): boolean => o !==
 
 /**
  * Which cards of the hand could do nothing now, or once the card held is played, by the rule of somebody in the room: they
- * go pale as one that can't be played does, and that is all that says it (as asked, 2026-12-23). SCP-1175 lets no
- * bar go up beside anything in the cage (mechanics/cage/foes/goat.ts); SCP-9404, loose, has no two cards
+ * go pale as one that can't be played does, and that is all that says it (as asked, 2026-12-23). Hammer Down lets no
+ * bar go up beside anything in the cage (mechanics/cage/foes/gate_guard.ts); SCP-9404, loose, has no two cards
  * in a row aimed (hider.ts), and the engine refuses the second itself once the first is played. `held`: the card held, and
  * whether it is one he aims. The answer is for a card and whether it is aimed.
  */
 export function palesIn(o: BeastObs, cage: CageView | null, pv: PlayPreview | null, held: { readonly uid: number; readonly aimed: boolean } | null): (h: HandCard, aimed: boolean) => boolean {
   const things = cage?.things ?? [];
   const inside = (x: CageThing): boolean => pv?.things[String(x.uid)]?.inCage ?? x.inCage;
-  const noBars = things.some((x) => x.foe?.ask === "goat" || x.foe?.ask === "gate_guard") && things.some(inside);
+  const noBars = things.some((x) => x.foe?.ask === "gate_guard") && things.some(inside);
   const noAim = held?.aimed === true && pv !== null && things.some((x) => (x.foe?.ask === "hider" || x.foe?.ask === "head") && !inside(x));
   return (h, aimed) => (noBars && onlyBars(o, h)) || (noAim && aimed && h.uid !== held.uid);
 }
@@ -2641,7 +2641,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const cut = cutOf(ends, h.uid), blank = cutOf(ends, h.uid, "blanks");
             // SCP-1471's last step: what each card would bring down on him, less what his Block takes, as asked (2026-12-24).
             const blow = blowOf(plays.map((k) => nowTurn?.previews[k.key] ?? null));
-            const spared = cut === null && clerksCaught && card !== h.uid && !deadLine(h).never;
+            // While the card held would put away whoever minds; once it is in the cage nothing is minded, and no card has a mark (2026-12-25: a pale 0 stood on every card till the fight was over).
+            const spared = cut === null && card !== null && clerksCaught && !clerksIn(cage) && card !== h.uid && !deadLine(h).never;
             const wasCut = m.cuts?.find((x) => x.card === h.uid);
             const wish = wishOf(sureOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null)), h.uid);
             const rot = rots.get(h.uid);

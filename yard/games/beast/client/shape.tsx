@@ -162,10 +162,13 @@ export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls"
 
 /** Why a thing loses its next move: by its own rule (`FoeState.lostBy`), or by the mark it wears (mechanics/cage/words.ts `MARKS`), a prize, that it stopped one short of its nerve (Cliffhanger), or that the Doorman who let it in hits this turn. Null for none of them. */
 /** `asked`: it waits because he aimed a card at it, and what its next explosion then is (mechanics/cage/foes/penguin.ts). `shoots`: it makes its move, but at another in place of him, for that much Fright (scout.ts). */
-export type LostBy = "prize" | "stopped" | "turn" | "watched" | "fell" | "writes" | { readonly asked: number } | { readonly shoots: number } | null;
-export function lostBy(x: Pick<CageThing, "marks" | "foe"> | null): LostBy {
+/** `still`: it winds up, so the blow comes all the same, for so much and so many turns off (mechanics/cage/words.ts `CageThing.still`); `by`: why it loses this turn. */
+type LostWhy = "prize" | "stopped" | "turn" | "watched" | "fell" | "writes";
+export type LostBy = LostWhy | { readonly asked: number } | { readonly shoots: number } | { readonly still: number; readonly turns: 1 | 2; readonly by: LostWhy | null } | null;
+export function lostBy(x: Pick<CageThing, "marks" | "foe" | "still"> | null): LostBy {
   const own = x?.foe?.lostBy, shot = x?.foe?.shoots;
   if (own === "asked") return { asked: BLAST.hit + (x?.foe?.grown ?? 0) };
+  if (x?.still !== undefined) return { still: x.still.n, turns: x.still.turns, by: own ?? (["prize", "stopped", "turn"] as const).find((id) => x.marks.some((m) => m.id === id)) ?? null };
   return own ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? (shot === undefined ? null : { shoots: shot.n });
 }
 /**
@@ -320,7 +323,7 @@ export type CageTurn = {
 };
 
 /** One cell of his block (12.2, 5): shut in an earlier fight, its days the plan's rows climbed since (a hundred more for A Hundred Days). */
-export type BlockCell = { readonly heads: number; readonly kinds: readonly string[]; readonly classes: readonly ThingClass[]; readonly days: number; readonly hundred: boolean };
+export type BlockCell = { readonly heads: number; readonly kinds: readonly string[]; readonly classes: readonly ThingClass[]; readonly days: number; readonly hundred: boolean; /** Which of its kind each of them was in its fight (mechanics/types.ts `Cell.came`). */ readonly came?: readonly number[] };
 
 /**
  * A person fallen on a room's floor (LN203 to LN208): dress and lore, read by no rule, card, count or check of play, and
@@ -989,6 +992,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   blanks: "scare",
   drops: "discard",
   fetches: "scare",
+  butts: "raised",
 };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
 export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };

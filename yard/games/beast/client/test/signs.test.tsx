@@ -25,7 +25,7 @@ import { thingId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { keyOf } from "../../mechanics/cage/foes/index.ts";
-import { BREATH_FROM } from "../../mechanics/cage/foes/scp_939.ts";
+import { QUIET_FOR } from "../../mechanics/cage/foes/scp_939.ts";
 import { FIELD_BLOCK } from "../../mechanics/cage/room-words.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { cues } from "../beats.tsx";
@@ -194,7 +194,7 @@ describe("the sign over a thing", () => {
     expect(held).toBeGreaterThan(50);
   });
 
-  it("says something for every move of every thing of the pack, but for one that strikes the turn after next: its hover says that", () => {
+  it("says something for every move of every thing of the pack, and of one that strikes the turn after next its hover says when", () => {
     const bare = Object.values(pack.content.enemies).flatMap((d) =>
       d.pattern.actions.flatMap((a) => {
         const f = foeFight([{ key: d.id, move: a.name }], ["duck"]);
@@ -203,7 +203,7 @@ describe("the sign over a thing", () => {
         const none = intentOf(e, false, pack, ["SCP-173"])?.chips.length === 0;
         const strikes = /, and hits for (\d+) the turn after next$/.exec(e.intent?.text ?? "")?.[1];
         const says = hoverSays({ enemy: d.id as string, stands: "", asks: false, next: e }, pack);
-        expect([d.name, a.name, none]).toEqual([d.name, a.name, strikes !== undefined]);
+        expect([d.name, a.name, none]).toEqual([d.name, a.name, false]);
         return strikes !== undefined && !new RegExp(`\\b(It|He|She|They) hits? you for ${strikes} the turn after next\\.`).test(says) ? [`${d.name}: ${a.name}: ${says}`] : [];
       }),
     );
@@ -216,14 +216,13 @@ describe("the sign over a thing", () => {
     ]);
   });
 
-  // As asked (2026-12-24): "From turn 12 it hears you breathe: one bite more each turn", and he sees it before he plays a card.
+  // Regression (a player by mouse, 2026-12-25): SCP-939 did nothing to whoever played nothing Loud, so sitting still was the best play. What it has for him is there before he plays a card.
   it("counts SCP-939's bites for his breath before he plays a card, and says which they are", () => {
-    const over = (f: FoeFight) => intentOf(enemiesOf(f)[0]!)!.chips.map(({ n, times, per, tip }) => [n, times, per, tip.slice(tip.indexOf(": ") + 2)]);
+    const over = (f: FoeFight) => intentOf(enemiesOf(f)[0]!)!.chips.map(({ n, times, per, tip }) => [times, per, tip.endsWith(`${times === 1 ? "once" : "twice"} at least, for it hears you breathe: ${n! * times} so far.`)]);
     let f = foeFight(["scp_939"], ["hello"], { hp: 500 });
-    for (let turn = 1; turn < BREATH_FROM; turn++) f = press(f).after;
-    const each = (n: number) => `it hits you for ${n} for each Loud card you play this turn, and`;
-    expect(over(f)).toEqual([[12, 1, "loud", `${each(12)} once for your breath, 12 so far.`]]);
-    expect(over(press(f).after)).toEqual([[10, 2, "loud", `${each(10)} twice for your breath, 20 so far.`]]);
+    for (let turn = 0; turn < QUIET_FOR; turn++) f = press(f).after;
+    expect(over(f)).toEqual([[1, "loud", true]]);
+    expect(over(press(f).after)).toEqual([[2, "loud", true]]);
   });
 });
 

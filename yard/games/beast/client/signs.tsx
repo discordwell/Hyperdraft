@@ -460,6 +460,21 @@ export function Pulls(props: { readonly things: readonly Signed[]; readonly ends
   return props.ends.map(({ s, faint }) => {
     const [by, on] = [things.find((t) => t.x.uid === s.foe), things.find((t) => "thing" in s.on && t.x.uid === s.on.thing)];
     if (by === undefined || on === undefined) return null;
+    // SCP-1568 takes that one with its own claw, as the turn ends (skin/scps/crab.ts): until then the way it will go is all there is to see. Regression (a
+    // player by mouse, 2026-12-25): the Field Medic's violet arm and glove lay over the room for it, and hung in the air three seconds after END TURN.
+    if (by.x.foe?.ask === "crab") {
+      if (!on.x.inCage && !faint) return null;
+      const from = on.x.inCage ? { x: on.box.x + on.box.w * 0.5, y: on.box.y + on.box.h * 0.2 } : { x: cage.x + cage.w * 0.6, y: cage.y + cage.h * 0.3 }, to = { x: by.box.x + by.box.w * 0.18, y: by.box.y + by.box.h * 0.42 };
+      const bend = { x: (from.x + to.x) / 2, y: Math.max(stage.y + 46 * u, Math.min(from.y, to.y) - 0.34 * Math.abs(to.x - from.x)) };
+      return (
+        <span key={`pulls-${s.foe}`}>
+          <Way attrs={{ "data-takes-out": "" }} line={`M${from.x} ${from.y}Q${bend.x} ${bend.y} ${to.x} ${to.y}`} points={pointAt(to, Math.atan2(to.y - bend.y, to.x - bend.x), u)} stage={stage} u={u} />
+          <Said tip={{ title: `${by.x.name} takes it back out`, line: `As your turn ends it reaches in for ${on.x.name}: the last one in.` }} attrs={{ "data-pulls": String(on.x.uid), "data-pulls-by": String(by.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: from.x - 26 * u, y: from.y - 26 * u, w: 52 * u, h: 52 * u }}>
+            {null}
+          </Said>
+        </span>
+      );
+    }
     // Out of its drain, beside its other arms.
     const from = { x: by.box.x + by.box.w * 0.42, y: by.box.y + by.box.h * 0.86 };
     const to = on.x.inCage ? { x: on.box.x + on.box.w * 0.62, y: on.box.y + on.box.h * 0.24 } : { x: cage.x + cage.w * 0.8, y: cage.y + cage.h * 0.34 };
@@ -666,6 +681,12 @@ export function AtTheDoor(props: { readonly things: readonly Signed[]; /** The f
   return (
     <>
       {him !== undefined && <HisDoor t={him} tips={props.tips === true} does={doorHeOf(does)} cage={cage} stage={stage} u={u} />}
+      {/* Regression (a player by mouse, 2026-12-25): he took the hits of a turn sooner than run the guard in one bar short, for his words said the door would shut on him. */}
+      {him !== undefined && him.after?.inCage === true && doorHeOf(does) === null && (
+        <Said tip={{ title: "Nobody shuts the door", line: `${him.x.name} lets go of it as he runs in. It stays open until you end your turn.` }} attrs={{ "data-stays-open": String(him.x.uid), "data-preview": "" }} at={shortAt({ x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 }, cage, u)} style={{ display: "flex", justifyContent: "center" }}>
+          <Tag faint u={u}>STAYS OPEN</Tag>
+        </Said>
+      )}
       {things.filter((t) => out.includes(t.x.uid)).map((t) => (
         <Said key={`walks-out-${t.x.uid}`} tip={{ title: "Walks straight out", line: `${t.x.name} runs in, and the door is short of bars, so it's loose again, halfway to breaking at most.` }} attrs={{ "data-walks-out": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
           <Tag faint u={u}>WALKS OUT</Tag>

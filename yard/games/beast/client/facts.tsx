@@ -127,7 +127,8 @@ function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] 
   if (still !== null) return { unread: false, chips: [{ glyph: still, n: null, times: 1 }] };
   const i = x.intent;
   if (i === null) return null;
-  if (i.hesitate) return { unread: false, chips: [{ glyph: "lost", n: null, times: 1 }] };
+  const comes = turn?.cage.things.find((t) => t.uid === uid)?.still;
+  if (i.hesitate) return { unread: false, chips: [comes === undefined ? { glyph: "lost", n: null, times: 1 } : { glyph: "winds", n: comes.n, times: 1 }] };
   return { unread: false, chips: i.parts.flatMap(partChips) };
 }
 

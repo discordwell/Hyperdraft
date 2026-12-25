@@ -229,6 +229,28 @@ describe("the small fry", () => {
   };
   const far = (a: readonly number[], b: readonly number[]): number => a.reduce((most, x, i) => Math.max(most, Math.abs(x - b[i]!)), 0);
 
+  // Regression (a player by mouse, 2026-12-25): the stage's clock begins again as a cell is shut or the prize page comes, and what a balloon beast had just burst was
+  // then timed from seconds ahead: each balloon of it stood over the room some twenty times as large.
+  it("have no part that grows as the stage's clock begins again in the middle of what they do", () => {
+    const largest = (f: ReturnType<typeof makeCast>): number => {
+      let most = 0;
+      f.root.updateMatrixWorld(true);
+      f.root.traverse((x) => {
+        if (!(x instanceof THREE.InstancedMesh) || !x.visible) return;
+        const [m, s] = [new THREE.Matrix4(), new THREE.Vector3()];
+        for (let k = 0; k < x.count; k++) { x.getMatrixAt(k, m); s.setFromMatrixScale(m.premultiply(x.matrixWorld)); most = Math.max(most, Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)); }
+      });
+      return most;
+    };
+    for (const key of SMALL) {
+      const f = makeCast(look.figureArt(thingId(key))), act = (at: number): Act => ({ name: "pops", began: 8, at, to: null, blows: { landed: 0, of: 0, next: 0 } });
+      const plays = (time: number, does: Act | null): number => { f.root.position.set(0, 0, 0); f.root.rotation.set(0, 0, 0); f.root.scale.set(1, 1, 1); f.animate(time, 0, 0, does); return largest(f); };
+      const before = Math.max(...Array.from({ length: 30 }, (_, k) => plays(7 + k / 30, null)), ...[0.05, 0.1, 0.15].map((at) => plays(8 + at, act(at))));
+      const after = Math.max(...Array.from({ length: 30 }, (_, k) => plays((k + 1) / 30, null)));
+      expect(after, key).toBeLessThanOrEqual(2 * before + 0.001);
+    }
+  });
+
   it("each stand another way before a blow, in it, in the open cage, against its bars and asleep", () => {
     expect(SMALL).toEqual(expect.arrayContaining(["balloons", "king", "pin", "scout", "scrap"]));
     for (const key of SMALL) {

@@ -63,6 +63,7 @@ export const ROOM_INKS = {
   clockworks: { deep: "#06120d", steel: "#7ea48e", light: "#fff0b8", signal: "#ffc45a" },
   rot: { deep: "#110d0b", steel: "#b8a888", light: "#fff4d4", signal: "#ffeec8" },
   kitchen: { deep: "#1a0a12", steel: "#c89aa0", light: "#fff0d0", signal: "#e8ff9a" },
+  party: { deep: "#1a0a12", steel: "#c89aa0", light: "#fff0d0", signal: "#ffc890" },
   service_lift: { deep: "#0d1119", steel: "#94a0ae", light: "#fff0c0", signal: "#ffc070" },
   paper_cell: { deep: "#1a0b10", steel: "#d08a58", light: "#f4fbff", signal: "#a8d4ff" },
   wish_cell: { deep: "#13141b", steel: "#9a9dab", light: "#ffe9b4", signal: "#4fd09a" },
@@ -92,11 +93,14 @@ export const ROOM_INKS = {
   lab: { deep: "#0d1c26", steel: "#5c8790", light: "#a4ffb4", signal: "#58e08a" },
   lab_last: { deep: "#0d1c26", steel: "#5c8790", light: "#a4ffb4", signal: "#58e08a" },
   typing: { deep: "#1a1228", steel: "#6f5c8c", light: "#ffe19a", signal: "#ffbe4a" },
+  speakers: { deep: "#160c22", steel: "#7a6790", light: "#ffe9c4", signal: "#ffbf7a" },
+  tailor: { deep: "#1c0e18", steel: "#a87a8a", light: "#ffe4c8", signal: "#ffb890" },
   burned: { deep: "#0a111f", steel: "#55728f", light: "#fff3cc", signal: "#ffe08a" },
   // The Yard's, under its own moon.
   floodlights: { deep: "#0c1628", steel: "#5b7f93", light: "#d8fbff", signal: "#8fe9ff" },
   kennels: { deep: "#0d1524", steel: "#5f8290", light: "#ffc49a", signal: "#ff4f36" },
   storm_drains: { deep: "#0a1622", steel: "#5d7f8d", light: "#ffc06a", signal: "#ff9a2e" },
+  helipad: { deep: "#0a1620", steel: "#7a9890", light: "#fff4d0", signal: "#ffd890" },
   dock: { deep: "#0c1824", steel: "#6d92a2", light: "#ffeeb4", signal: "#ffc24a" },
   // SCP-173's own.
   chamber: { deep: "#13171b", steel: "#868d93", light: "#f0f6fa", signal: "#c2452e" },
