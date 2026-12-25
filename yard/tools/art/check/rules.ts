@@ -335,7 +335,7 @@ export function bandParts(b: ScreenFacts["band"]): string {
 }
 
 /** The screens line's words when the picked style records no floor of strong colour for its screens. */
-export const NO_STRONG_FLOOR = "records no floor of strong colour for its composed screens";
+const NO_STRONG_FLOOR = "records no floor of strong colour for its composed screens";
 
 /**
  * Composed screens (L57, "judged on a composed game screen"; L58; T6-screens, T6-widths): each screen, measured whole,
@@ -389,7 +389,7 @@ export function screens(shots: readonly ScreenFacts[], refs: References): Readin
 }
 
 /** The words of the scenes' line when the references record no reading for scenes. */
-export const NO_SCENE_LINE = "record no reading for scenes";
+const NO_SCENE_LINE = "record no reading for scenes";
 
 /**
  * Scenes (ask T6-scene-line; L57: the owner disliked busy screens, and sees a scene at every act's seam): each scene,
@@ -661,7 +661,7 @@ export type BuiltFacts = {
  * style's renders (tools/art/built/example): the least-moved real pose, a walk's passing frame, changes 13%; a copied
  * idle changes nothing.
  */
-export const POSE_LINE = 0.05;
+const POSE_LINE = 0.05;
 /**
  * Two figures are one model with its colours swapped when their silhouettes overlap at least this much, their boxes'
  * shapes agree within TWIN_ASPECT, and their colours share one layout at least TWIN_NMI. Measured on the example: a

@@ -27,7 +27,7 @@ const ALSO: Readonly<Record<string, number>> = { twice: 2 };
 const SHARES: Readonly<Record<string, number>> = { half: 2, halves: 2, third: 3, thirds: 3, quarter: 4, quarters: 4 };
 
 /** The figures a text gives: numbers written in digits, shares as fractions ("1/4"). */
-export function figuresIn(text: string): string[] {
+function figuresIn(text: string): string[] {
   const out: string[] = [];
   const add = (n: string) => void (out.includes(n) ? null : out.push(n));
   for (const m of text.matchAll(/(?<![\w.])\d+(?:\.\d+)?(?![\w])|\b[A-Za-z]+\b/g)) {

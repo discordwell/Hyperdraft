@@ -19,4 +19,12 @@ describe("a card's words where the player has the text larger", () => {
     expect(largerWords(at, holds, windowAt, steps, GLYPH_WINDOW, GROW)).toMatchObject({ px: 20, art: 0 });
     expect(largerWords(at, holds, windowAt, steps, GLYPH_WINDOW, 1)).toBe(at);
   });
+
+  // The same lead, 2026-12-25: for 1.7 px more of its words a card's picture went from 51 to 25 px, and one 59 px high would not go down to 29 at all.
+  it("get half of its picture where they come out as large as he has it, and not for one px", () => {
+    const at = { px: 16, art: 0, free: 5 }, half = ART_STEPS.indexOf(0.5), high = (px: number) => (step: number) => Math.floor(px * ART_STEPS[step]!);
+    const upTo = (most: number) => (px: number, art: number) => (px === at.px || (px <= most && art >= half) ? 5 : null);
+    expect(largerWords(at, upTo(20), high(59), steps, GLYPH_WINDOW, GROW)).toMatchObject({ px: 20, art: half });
+    expect(largerWords(at, upTo(17), high(60), steps, GLYPH_WINDOW, GROW)).toBe(at);
+  });
 });

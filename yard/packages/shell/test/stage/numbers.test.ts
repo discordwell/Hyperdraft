@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { expect, it } from "vitest";
 import type { DrawnAt } from "../../src/game.ts";
 import type { Effects, Item } from "../../src/stage/fx/fx.ts";
-import { FxLayer, popText } from "../../src/stage/fx/FxLayer.tsx";
+import { FxLayer } from "../../src/stage/fx/FxLayer.tsx";
 import { mounted } from "../mounted.ts";
 import { overPage } from "./effects.ts";
 import { act } from "./fixture.ts";
@@ -16,7 +16,7 @@ const until = (p: ReturnType<typeof overPage>, done: () => boolean): void => {
 // Regressions: a blow that Block stopped popped "-0", and one on a figure with no plate said nothing (2026-12-21); one of nothing, that nothing
 // held, had a "-0" over it (2026-12-23).
 it("a blow says what it took, or what Block held of it, by the plate or the card of the one it is on, and one of nothing says nothing", () => {
-  const says = (o: { readonly amount: number; readonly blocked?: boolean }, bare = false): readonly (readonly [string, string, number])[] => {
+  const says = (o: { readonly amount: number; readonly blocked?: boolean }, bare = false): readonly (readonly [string, number, number])[] => {
     const p = overPage();
     if (bare) {
       p.page.delete('[data-plate-of="e1"]');
@@ -24,12 +24,12 @@ it("a blow says what it took, or what Block held of it, by the plate or the card
     }
     p.play(act("hero", "e1", o));
     until(p, () => p.numbers().length > 0 || !p.r.busy());
-    return p.numbers().map((n) => [n.of, popText(n), n.at.x]);
+    return p.numbers().map((n) => [n.of, n.n, n.at.x]);
   };
-  expect(says({ amount: 6 })).toEqual([["hit", "-6", 900]]);
-  expect(says({ amount: 4 }, true)).toEqual([["hit", "-4", 120]]);
+  expect(says({ amount: 6 })).toEqual([["hit", 6, 900]]);
+  expect(says({ amount: 4 }, true)).toEqual([["hit", 4, 120]]);
   expect(says({ amount: 0 })).toEqual([]);
-  expect(says({ amount: 6, blocked: true })).toEqual([["blocked", "-6", 900]]);
+  expect(says({ amount: 6, blocked: true })).toEqual([["blocked", 6, 900]]);
 });
 
 // Regression (filmed, 2026-12-24): where a figure had no room for a second number, a boss's -284 stood over the player.
