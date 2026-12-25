@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import type { CardDef, Game, GameState } from "@yard/core";
 import { newRun, observe, seed } from "@yard/core";
 import { type Bot, defaultsFor, publicModel } from "../src/index.ts";
-import { WeighDraftBot } from "../src/weigh-draft.ts";
+import { RAISE_BY_READING, WEIGH_DRAFT, WeighDraftBot } from "../src/weigh-draft.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
 const card = (key: string, cost: number, effect: object, better = effect): CardDef => {
@@ -25,8 +25,8 @@ const game = { ...scaffold, content: { ...scaffold.content, cards: { ...scaffold
 const begun = newRun(game, { seed: seed(1), difficulty: "regular" });
 /** Takes the first thing it is offered. */
 const first: Bot = { name: "first", reset() {}, decide: (obs) => ({ key: obs.legal[0]!.key, steps: 0, search: null }) };
-const answers = (s: GameState): string => {
-  const bot = new WeighDraftBot(game, first, defaultsFor(game));
+const answers = (s: GameState, numbers = WEIGH_DRAFT): string => {
+  const bot = new WeighDraftBot(game, first, defaultsFor(game), numbers);
   bot.reset();
   return bot.decide(observe(game, s), publicModel(game, s)).key;
 };
@@ -45,4 +45,16 @@ it("makes better the card that gains most by it, wherever it lies in the deck", 
     const deck = Object.fromEntries(cards.map((c, i) => [c.uid, i === blade ? { ...c, card: BLADE.id } : i === spoon ? { ...c, card: SPOON.id } : c]));
     expect(answers({ ...begun, run: { ...begun.run, deck }, screen: { screen: "study", left: 1 } } as GameState)).toBe(`upgrade:${cards[blade]!.uid}`);
   }
+});
+
+// 2026-12-25: with the same raises on their picked cards in place of the starting ones, decks of Delve! went further.
+it("asked for raises alone, makes a picked card better before a starting one, and leaves the rest to the player", () => {
+  const cards = Object.values(begun.run.deck);
+  for (const at of [1, cards.length - 1]) {
+    const deck = Object.fromEntries(cards.map((c, i) => [c.uid, i === at ? { ...c, card: HORN.id } : c]));
+    expect(answers({ ...begun, run: { ...begun.run, deck }, screen: { screen: "study", left: 1 } } as GameState, RAISE_BY_READING)).toBe(`upgrade:${cards[at]!.uid}`);
+  }
+  // The first of these is what the player itself takes, and it does harm.
+  const offer = { ...begun, screen: { screen: "reward", queue: [{ choice: "card", options: [BUGLE, DRUM].map((c) => ({ card: c.id, tier: 0 })) }], later: [], followUps: [], bossClosed: false } } as unknown as GameState;
+  expect(answers(offer, RAISE_BY_READING)).toBe(`takeCard:${BUGLE.id}`);
 });
