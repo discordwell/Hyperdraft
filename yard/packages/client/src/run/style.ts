@@ -7,6 +7,7 @@
 import { TEACH_CSS } from "./teach/style.ts";
 import { HUB_CSS } from "./hub/style.ts";
 import { HIS_CSS } from "../shared/ui/his/style.ts";
+import { RUN_PHONE } from "../shared/layout/run-phone.ts";
 import { asText } from "../shared/theme/text.ts";
 import { PAGE_CSS, TITLE_CSS, WORDS_CSS, installRunCss } from "./title-style.ts";
 import { PAD_CSS } from "./pocket/style.ts";
@@ -476,7 +477,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .remove-grid .pick:not([data-stays="true"]) { border: none; }
 [data-form="phone"] .remove-grid .pick[data-selected="true"] { outline: var(--stroke) solid var(--spot); }
 [data-form="phone"] .list-page { flex-direction: row-reverse; }
-[data-form="phone"] .study-head { flex: none; flex-direction: column; width: 88px; padding: 8px 6px; gap: 10px; border-bottom: none; border-left: var(--stroke-hair) solid var(--paper); }
+[data-form="phone"] .study-head { flex: none; flex-direction: column; width: ${RUN_PHONE.side}px; padding: 8px 6px; gap: 10px; border-bottom: none; border-left: var(--stroke-hair) solid var(--paper); }
 [data-form="phone"] .remove-dialog { display: grid; grid-template: "list head" auto "list foot" 1fr / minmax(0, 1fr) 80px; gap: 8px; padding: 6px; }
 [data-form="phone"] .study-head :is(.count-pips, .day-mark) { flex-wrap: wrap; justify-content: center; white-space: normal; text-align: center; }
 [data-form="phone"] .study-head .day-mark .fact { flex: 0 1 auto; min-width: 0; }
@@ -484,6 +485,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .remove-head { grid-area: head; flex-direction: column; }
 [data-form="phone"] .remove-foot { grid-area: foot; flex-direction: column; min-height: 0; }
 [data-form="phone"] .remove-foot > .serif { width: 100%; min-height: 0; overflow-wrap: anywhere; }
+/* What it says ends over UNDO, which stands over BACK (shared/ui/Undo.tsx besideList). */
+[data-form="phone"]:has(.undo-press) .remove-foot > .serif { padding-bottom: 52px; }
 [data-form="phone"] :is(.study-head, .remove-foot) button { width: 100%; padding-inline: 6px; font-size: var(--fs-lg); line-height: 1.1; }
 [data-form="phone"] .many { top: 0; }
 @media (max-width: 1279px) {
@@ -543,8 +546,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .fence-rosa .rosa-line { font-size: var(--fs-sm) !important; }
 [data-form="phone"] .fence-shelves { justify-content: flex-start; }
 [data-form="phone"] .fence-list { gap: 12px; margin: 0; padding: 0 0 8px; }
-/* UNDO lies over the foot of a phone's lists: their last row can be drawn up clear of it. */
-[data-form="phone"]:has(.undo-press) :is(.study-grid, .remove-grid, .fence-list) { padding-bottom: 60px; }
 [data-form="phone"] .fence-cards { gap: 8px; }
 [data-form="phone"] .fence-relics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 [data-form="phone"] .fence-relics .tx { font-size: var(--fs-sm) !important; }
