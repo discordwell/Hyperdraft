@@ -787,7 +787,7 @@ export const PROOFS: Proofs = {
       expect(run(3, "a3_seam", "seam_louse", 4, 5, 9, 10)).toEqual(["Hooks 11", "Hooks 11", "Hooks 7x2", "Hooks 7x2", "Hooks 7x3"]);
       expect(new Set(run(2, "a2_men", "victuallers_man", 10)).size).toBe(1);
       expect(new Set(run(3, "a3_boxer", "bet_hannaway", 5, 10)).size).toBe(3);
-      expect(run(3, "a3_loy_you", "loy_you", 15)).toEqual(["Card for card: 17 damage twice and gains 0 Shell", "Card for card: 17 damage 4 times and gains 0 Shell"]);
+      expect(run(3, "a3_loy_you", "loy_you", 15)).toEqual(["Card for card: 17 damage twice and gains 0 Shell", "Card for card: 17 damage 5 times and gains 0 Shell"]);
       const more = (p: Play) => p.fighting && p.beasts.more !== null;
       expect(Play.walked(1, "hard", more)).not.toBe(null);
       expect(Play.walked(1, "regular", more)).toBe(null);

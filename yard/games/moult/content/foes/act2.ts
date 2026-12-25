@@ -147,6 +147,7 @@ export const left2: CardDef[] = [
  * The Earwig and Blackbeetle have one too: the eggs hatch on turn 3, and the beetle's two bites look alike.
  *
  * Who comes in late here comes as turn 1 ends: as turn 2 did, a deck of that stop had the room empty by then and killed them as they stood in the door.
+ * Let in from the third stop on, they ended 9 of 24 decks of a player who goes by habit at the Door and the Drill, and cost the strongest nothing (2026-12-25).
  * Chinches and Panels are as they were: more than half the decks lose something there already, or who came ended the poor ones.
  */
 export const fights2: CaseDef[] = [
@@ -159,15 +160,13 @@ export const fights2: CaseDef[] = [
   // The Men wait for her to be bare, and she can moult before they are ready. Here they have the mallet out as she walks in: Shell first.
   late(or(fight(2, "a2_tank", "Spitter and the Men", "normal", "spitter", "victuallers_man", "victuallers_man"), "spitter@bite", "victuallers_man", "victuallers_man"), DEEP, { opens: ["", "victuallers_man@opens", "victuallers_man@opens"] }),
   // The Man leaves her alone until somebody is dead or she is bare. So it matters what she has on when the first of these falls.
-  // From the third stop on, as the Dubber at the Door: neither of them cost a player by habit more than the room did without, and both rooms were
-  // walked through (players, 2026-12-25).
-  late(or(fight(2, "a2_drill", "Dubber and Sabre Wasp", "normal", "dubber@picks", "sabre_wasp@drill"), "dubber", "sabre_wasp"), 3, { comes: ["victuallers_man"], after: 1 }),
+  late(or(fight(2, "a2_drill", "Dubber and Sabre Wasp", "normal", "dubber@picks", "sabre_wasp@drill"), "dubber", "sabre_wasp"), DEEP, { comes: ["victuallers_man"], after: 1 }),
   fight(2, "a2_chinches", "Two Chinches", "normal", "chinch", "chinch"),
   or(fight(2, "a2_panels", "Chinch and Sabre Wasp", "normal", "chinch", "sabre_wasp@drill"), "chinch", "sabre_wasp"),
   // The first two go down to small hits, one to dodge and one to take the head off. The third undoes what she wears meanwhile.
   late(or(fight(2, "a2_corners", "Long-legs and Blackbeetle", "normal", "long_legs@line", "blackbeetle@feelers"), "long_legs@reaches", "blackbeetle@bites"), DEEP, { comes: ["dubber"], after: 1 }),
   // The Shell she wants against two claws, sham or not, is what the Dubber undoes. The Wasp that came until 2026-12-25 cost a good deck 3 and a poor one 14; the Dubber 5 and 7.
-  late(or(fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out@boots", "chucker_out@boots"), "chucker_out@waves", "chucker_out@boots"), 3, { comes: ["dubber@picks"], after: 1 }),
+  late(or(fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out@boots", "chucker_out@boots"), "chucker_out@waves", "chucker_out@boots"), DEEP, { comes: ["dubber@picks"], after: 1 }),
   // The eggs want the Earwig dead by turn 3, and every second hit on the Long-legs misses.
   late(fight(2, "a2_clutch", "Earwig and Chinch", "normal", "earwig", "chinch"), DEEP, { comes: ["long_legs"], after: 1 }),
   // The claw wants Shell, the Dubber takes it off her, and the Chinch is hardly to be hurt before it has bitten through. The beetle that came until 2026-12-25 cost a good deck 3 and a poor one 16.
