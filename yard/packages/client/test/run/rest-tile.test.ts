@@ -25,20 +25,22 @@ describe("Rest at the cot", () => {
     await assets();
     const { store, clock } = testStore();
     store.setSettings({ speed: "normal" });
-    // Day 10 at 40 of 70 HP; resting heals to 61 (the wiki's example).
+    // Day 10, with more missing than a Rest heals (the wiki's example).
     store.load(exampleSession(noir, "rest-and-walk-the-beat", "start"));
     clock.advance(400);
     store.goHub({ at: "office" });
     const before = restLine(render(store));
+    const { run, screen } = store.getSnapshot().obs!;
+    if (screen.view !== "board") throw new Error("no board to rest from");
     // The words table's words (2026-12-09).
-    expect(before).toBe("+21 The cot. You heal 21 HP. It takes today and one of your days off.");
+    expect(before).toBe(`+${screen.restHeals} The cot. You heal ${screen.restHeals} HP. It takes today and one of your days off.`);
     const rest = legalOf(store.getSnapshot().obs!, "offDuty").find((l) => l.action.what === "rest")!;
     expect(store.press(rest.key)).toBeNull();
     clock.advance(50);
     const snap = store.getSnapshot();
     expect(snap.resting).toBe(true);
-    // The run bar and the office still show day 10 at 40 HP; so does the cot.
-    expect(snap.shown?.run.hp).toBe(40);
+    // The run bar and the office still show day 10 and its HP; so does the cot.
+    expect(snap.shown?.run.hp).toBe(run.hp);
     expect(restLine(render(store))).toBe(before);
     store.timeline.finish();
     clock.advance(2000);

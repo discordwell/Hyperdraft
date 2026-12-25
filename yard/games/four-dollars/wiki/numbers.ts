@@ -27,17 +27,15 @@ const pct = (bps: number): string => `${Math.round(bps / 100)}%`;
 /** Rule 74's "50% more" and rule 75's "a third less", from the engine's factors. */
 export const MORE = pct(RULE_FACTORS.exposed - 10000);
 export const LESS = Math.round((10000 - RULE_FACTORS.shaken) / 100) === 33 ? "a third" : pct(10000 - RULE_FACTORS.shaken);
-export const REST = pct(eco.restHeal);
-export const REST_HP = Math.floor((eco.maxHp * eco.restHeal) / 10000);
-const onHard = restOn(eco, "hard");
-export const REST_ON_HARD = pct(onHard);
-export const REST_HP_ON_HARD = Math.floor((eco.maxHp * onHard) / 10000);
+/** What a Rest heals, on both settings (2026-12-25). */
+const rest = has(restOn(eco, "regular") === restOn(eco, "hard") ? eco.restHeal : null, "share a Rest heals on both settings");
+export const REST = pct(rest);
+export const REST_HP = Math.floor((eco.maxHp * rest) / 10000);
 /** The act from which on a closed case heals nothing, on both settings (2026-12-25). Before it, it heals the economy's `healAfterCase`. */
 export const NO_HEAL_FROM = has(healsNoneFrom(noir.content, "regular") === healsNoneFrom(noir.content, "hard") ? healsNoneFrom(noir.content, "hard") : null, "act from which on a closed case heals nothing");
-/** What Head Start leaves of a Rest, on Regular and on Hard. */
+/** What Head Start leaves of a Rest. */
 const headStart = has(noir.content.relics[relicId("float")]?.passives.statics.flatMap((s) => (s.mod === "economy" && s.field === "restHeal" && s.delta !== undefined ? [s.delta] : []))[0], "smaller Rest of Head Start's");
-export const REST_HEAD_START = pct(eco.restHeal + headStart);
-export const REST_HEAD_START_ON_HARD = pct(onHard + headStart);
+export const REST_HEAD_START = pct(rest + headStart);
 export const HARD_BETWEEN = pct(eco.bossHealMissing.hard);
 export const HARD_HP = pct(eco.hard.eliteBossHp - 10000);
 /** The act from which, on Hard, whoever shows a blow as an ordinary case closes lands it first. */

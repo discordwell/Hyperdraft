@@ -12,7 +12,7 @@ import type { EventEntry, SignEntry, StopEntry, Way } from "../../../packages/wi
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { noirOwn } from "../../../packages/wiki/src/noir/own.ts";
 import { LOOKS, SIGN_LOOKS } from "./looks.ts";
-import { DEAD_FROM, HARD_BETWEEN, MISS_FROM, NO_HEAL_FROM, REST, REST_ON_HARD, eco, pays, tune } from "./numbers.ts";
+import { DEAD_FROM, HARD_BETWEEN, MISS_FROM, NO_HEAL_FROM, REST, eco, pays, tune } from "./numbers.ts";
 
 const { content } = noir;
 const { hunch } = tune, floor = tune.floor!;
@@ -38,7 +38,7 @@ const HOW: OwnEntries["how"] = {
   ],
   run: [
     { head: "One lead a day", text: `Each act has ${eco.daysPerAct} days. You pick a lead on the map, and it takes you to a case. Its card says what the case asks for and what it pays.`, shows: ["map/harrow"] },
-    { head: "Or take the day off", text: `${eco.offDutyPerAct} times in an act you can rest and get back ${REST} of your health (${REST_ON_HARD} on Hard), study and upgrade ${eco.studyUpgrades} cards, or go to the shop.`, shows: ["glyph:dayOff", "glyph:upgrade", "glyph:coin"] },
+    { head: "Or take the day off", text: `${eco.offDutyPerAct} times in an act you can rest and get back ${REST} of your health, study and upgrade ${eco.studyUpgrades} cards, or go to the shop.`, shows: ["glyph:dayOff", "glyph:upgrade", "glyph:coin"] },
     { head: "Win, and take a card", text: `A closed case pays money and one of ${eco.offerSize} cards, or none. In Act 1 you get back ${eco.healAfterCase.regular} health for it (${eco.healAfterCase.hard} on Hard), and from Act ${NO_HEAL_FROM} on none.`, shows: ["glyph:coin", "glyph:deck"] },
     { head: "Three bosses", text: `One waits on day ${eco.daysPerAct} of every act. After the first two you get all your health back, or ${HARD_BETWEEN} of what you lost on Hard. Close the third one's case, and you have won.`, shows: ["e:ragman"] },
   ],
@@ -74,7 +74,7 @@ const KNOWN: Readonly<Record<string, string>> = {
   "diving-dress": "The water in the room can't reach him.",
   day: "On each day you take one case, or the day off.",
   act: `One of the ${content.acts.length} parts of a run. It has ${eco.daysPerAct} days, and a boss waits on the last.`,
-  rest: `A day off that gives you back ${REST} of your full health, or ${REST_ON_HARD} on Hard.`,
+  rest: `A day off that gives you back ${REST} of your full health.`,
   study: `A day off on which you make ${eco.studyUpgrades} of your cards better.`,
   fence: "A day off on which you can buy cards and relics, or have a card taken out of your deck.",
   removal: `The shop takes a card out of your deck for good. It costs $${eco.removal.base} the first time, and more each time after.`,
@@ -564,7 +564,7 @@ const stop = (id: string, word: string, name: string, line: string, pic: string)
 const stops: readonly StopEntry[] = [
   stop("case", "case", "A case", `It pays ${pays("normal")} and one of ${eco.offerSize} cards.`, "glyph:folder"),
   stop("hard", "elite", "A hard case", `It has a red ring on the map. It pays ${pays("elite")}, a better choice of cards, and one of ${eco.eliteRelicOffer} relics.`, "glyph:relic"),
-  stop("rest", "rest", "Rest", `A day off. You get back ${REST} of your full health, or ${REST_ON_HARD} on Hard.`, "glyph:heal"),
+  stop("rest", "rest", "Rest", `A day off. You get back ${REST} of your full health.`, "glyph:heal"),
   stop("study", "study", "Study", `A day off. You upgrade ${eco.studyUpgrades} of your cards.`, "glyph:upgrade"),
   stop("shop", "fence", "The shop", `A day off. ${eco.fence.cards} cards for ${cardPrices}, ${eco.fence.relics} relics for ${relicPrices}, and one card taken out of your deck, for ${dollars(eco.removal.base)} the first time.`, "glyph:coin"),
   stop("boss", "boss", "The boss", `Day ${eco.daysPerAct}, and the end of the act. It pays ${pays("boss")}, a rare card and one of 3 relics that only bosses leave.`, "glyph:hat"),

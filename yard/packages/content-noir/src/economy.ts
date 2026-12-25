@@ -20,7 +20,8 @@ export const economy: Economy = {
   // just heal fully or near-fully in between acts"): all of it on Regular, 90% on Hard, so HP carried into the next act is
   // no lever and an act's boss can take a built deck close to the edge. Hard's 10% is near-full; Act 2 decides it.
   bossHealMissing: { regular: 10000, hard: 9000 },
-  restHeal: 3000,
+  // 45 of 100 on both settings since 2026-12-25: nothing else heals from Act 2 on. How it goes back to 30 on Regular: level.md, Between the fights.
+  restHeal: 4500,
   // A range, so no two cases pay alike; Act 1's, and an act that pays its own says so (ActDef.gold).
   gold: { normal: { min: 12, max: 20 }, elite: { min: 28, max: 40 }, boss: { min: 90, max: 110 } },
   cardPrice: { common: 50, uncommon: 75, rare: 150 },

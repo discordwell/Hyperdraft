@@ -14,7 +14,7 @@ import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../packages/wiki/src/examples/dsl.ts";
 import { act, after, card, endTurn, expect as check, play } from "../../../packages/wiki/src/examples/dsl.ts";
 import { boss as bossRun } from "../../../packages/wiki/src/examples/run.ts";
-import { DEAD_FROM, HARD_HP, MISS_FROM, REST_HP, REST_HP_ON_HARD, eco, floor, tune } from "../wiki/numbers.ts";
+import { DEAD_FROM, HARD_HP, MISS_FROM, REST_HP, eco, floor, tune } from "../wiki/numbers.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Play, Proof, Proofs } from "./helpers/proof.ts";
@@ -420,7 +420,7 @@ const RULES: Proofs = {
         ...bothWays((d) => [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" }, { check: "hp", is: 60 + eco.healAfterCase[d] })]),
       },
       { setup: wine([...solved, ...jabs(3)], { hp: 40 }), ...bothWays((d) => [endTurn("CrossRef", "IndexCards"), check({ check: "hp", is: 40 + eco.healAfterCase[d] })]) },
-      ...[40, eco.maxHp - 1].map((hp): Play => ({ setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, hp, board: [open(MIDPOINT, 11)], offDutyLeft: 3 }, ...bothWays((d) => [act({ do: "rest" }), check({ check: "hp", is: Math.min(eco.maxHp, hp + { regular: REST_HP, hard: REST_HP_ON_HARD }[d]) })]) })),
+      ...[40, eco.maxHp - 1].map((hp): Play => ({ setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, hp, board: [open(MIDPOINT, 11)], offDutyLeft: 3 }, ...bothWays(() => [act({ do: "rest" }), check({ check: "hp", is: Math.min(eco.maxHp, hp + REST_HP) })]) })),
     ],
   },
   "off-twice": {
