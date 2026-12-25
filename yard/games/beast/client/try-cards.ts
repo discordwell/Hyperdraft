@@ -60,8 +60,7 @@ function inRoom(n: number, room: CaseId): GameState {
   return state;
 }
 
-/** The game's starts for a look at a card or a room, by the names the page's address says. */
-export const TRY_STARTS: Readonly<Record<string, (n: number) => GameState>> = Object.fromEntries([
-  ...KEYS.flatMap((k) => [false, true].map((better) => [nameOf(k, better), (n: number) => firstHand(n, k, better)] as const)),
-  ...ROOMS.map(({ id }) => [`room-${id.replace(/^beast_/, "").replaceAll("_", "-")}`, (n: number) => inRoom(n, id)] as const),
-]);
+/** The game's starts for a look at a card, by the names the page's address says. */
+export const TRY_STARTS: Readonly<Record<string, (n: number) => GameState>> = Object.fromEntries(KEYS.flatMap((k) => [false, true].map((better) => [nameOf(k, better), (n: number) => firstHand(n, k, better)])));
+/** The same for a look at a room. */
+export const ROOM_STARTS: Readonly<Record<string, (n: number) => GameState>> = Object.fromEntries(ROOMS.map(({ id }) => [`room-${id.replace(/^beast_/, "").replaceAll("_", "-")}`, (n: number) => inRoom(n, id)]));
