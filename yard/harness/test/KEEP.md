@@ -11,6 +11,7 @@ The fight on the stage (`test/stage/`)
 - Ruling 5.16: a figure idles, reacts when it is struck and moves as it strikes; with motion off nothing moves: `stage.test.ts`
 - Ruling 5.99: a card's own move goes to the one it strikes, is there as the blow lands and is home before the page rests: `acts.test.ts`
 - Ruling 5.13: a new size of the window is no restaging: `relayout.test.ts`
+- One on his way to a place of another size comes to it on the way (filmed 2026-12-24, he was a third of his size from the first frame): `relayout.test.ts`
 - Nobody jumps from one frame to the next, stands mid-move after a replay or a skip, or is drawn past the stage's edge
   (2026-12-03, a skip left figures mid-move; 2026-12-09, a foe's blows knocked the hero out of the window): `stage.test.ts`
 - The page rests only once everybody stands in his place with his plate and intent (2026-12-10, a foe stood bare; 2026-12-22, one frame longer than the walk; 2026-12-24, one who climbed before a frame was drawn never had his plate): `rest.test.ts`
@@ -31,12 +32,10 @@ The fight on the stage (`test/stage/`)
 - One picture a frame, however many ask (2026-12-22, a press drew 37): `frame-end.test.ts`
 
 The stage in 3D (`test/cinema/`)
-- The page does not stand still for the graphics card: one renderer for all fights, every shader asked for before the first picture, what has not been seen drawn once beforehand (all measured 2026-12-23): `easel.test.ts`, `rehearsal.test.ts`
-- A figure whose file comes late takes its place at once, with motion off too (ruling 5.144; 2026-12-24): `stale.test.ts`
+- The page does not stand still for the graphics card: one renderer for all fights, every shader asked for before the first picture, what has not been seen drawn once beforehand (all measured 2026-12-23): `easel.test.ts`
 - A figure that moves by itself lands on the one it strikes, is never dropped home and never drawn nowhere (2026-12-23): `mover.test.ts`
 - A body out of a file has its feet on the floor, standing, walking, struck, striking and fallen (2026-12-23 and 24): `body.test.ts`
 - A shape that several figures share stays until the last of them goes: `easel.test.ts`
-- A stage in 3D that throws gives its place to the painted one, and is heard (2026-12-24): `stage-heard.test.ts`
 - The small pictures of figures come from one renderer (2026-12-23, 19 s of standing still) and outlive its graphics: `still.test.ts`
 - A stage in 3D that will not come gives way to the one in 2D, and the cast's small pictures wait for the story (2026-12-24): `later-stage.test.tsx`
 - A game's own stage that draws flat is kept where there is no WebGL (2026-12-22): `later-stage.test.tsx`
@@ -64,10 +63,10 @@ Sound (`test/audio*.test.ts`)
 Runs and saves (`test/`)
 - A saved run opens where it stood: after every step, over a reload, with what UNDO can take back (2026-12-08): `save.test.ts`
 - A save this build cannot open is kept, offered again by one that can, and refused in a player's words (2026-12-20, 22 and 23): `save.test.ts`
-- One game's run never writes over another's, nor a trial's over the one that is played (2026-12-08 and 24): `game.test.ts`
+- One game's run never writes over another's, nor a trial's over the one that is played (2026-12-08 and 24): `save.test.ts`
 - A closed tab loses no step, and a tab left open never writes its older run over a newer one: `lifecycle.test.ts`
 - What a device knows of a player outlives the run (ask G2, hints shown again on every run): `store.test.ts`
-- A run is recorded action by action and replays to the same state (ruling 5.13; 2026-12-21): `record.test.ts`
+- A run is recorded action by action and replays to the same state (ruling 5.13; 2026-12-21): `runlog.test.ts`
 - With RECORD RUNS off nothing of a run leaves the browser, whatever the switch says later (2026-12-08): `runlog.test.ts`
 - A line that is down stops no game, and what waits goes in order; an older service still gets the run (2026-12-24): `runlog.test.ts`
 - "Why did I lose?" (ruling 5.141): the last fight is kept from its beginning, over a reload and an undo, the answer comes from the player's own browser, and "Show me" gives the ending back as it was (2026-12-24): `lookback.test.ts`
@@ -81,7 +80,6 @@ The page (`test/`)
 - A page whose script does not come says so, is loaded anew once, and never stands there for good (2026-12-24): `lost.test.ts`
 - The box is whole inside every window (ruling 5.12, "the side button was clipped"), fills the owner's (2026-12-22), and asks nobody to turn a phone who holds it on its side (2026-12-20): `layout.test.ts`
 - Every choice a game's engine can wait on has an answer on the page (a run waited for good): `choice-screens.test.ts`
-- Every mark leads to a page its wiki holds: `marks.test.ts`
 - What goes on from a picture stands there with it (2026-12-23, a press on CONTINUE was lost): `scene.test.tsx`
 - A page of the game's own keeps every way on that the shell's has, under one name (2026-12-24): `own-pages.test.tsx`
 - The faces are here before the first layout, and one that fails holds nothing up (2026-12-07): `fonts.test.ts`
@@ -96,6 +94,7 @@ The build (`test/`)
 - A client with a style sheet in it is read (2026-12-24, a title was missing before the script): `built.test.ts`
 - A game's files from the second place (ruling 5.155): each has a way back here, and none is named before it is proved to lie there: `elsewhere.test.ts`
 - The client template plays a run through the shell on the engine's numbers, and draws nothing of a fight before it begins (2026-12-08): `template.test.ts`
+- What the template's fight looks like: who strikes winds up, a hit that Block takes is seen as blocked, a boss falls as one: `bench/template-beats.test.ts`
 
 The graphics checks (`gfx/test/`)
 - A check of pages does not say that all is well of what it could not look at (2026-12-24), names a legal action no page offers, and names a figure that moves with no cue: `checks.test.ts`
@@ -104,19 +103,22 @@ The graphics checks (`gfx/test/`)
 ## The harness
 
 - `land` moves nothing for a red check or a private word, and never loses the work of another hand (2026-12-22, twice): `land.test.ts`
-- Git is never asked to throw work away, and waits for an index another holds (2026-12-13): `git.test.ts`
-- The site is given what a commit made now would hold: `git.test.ts`
+- Git is never asked to throw work away, and waits for an index another holds (2026-12-13): `git-safe.test.ts`
+- The site is given what a commit made now would hold: `git-safe.test.ts`
 - `playable` says no for a crash, a dead end, a page that throws or takes nothing and a build that fails, with the reason (2026-12-22), and for nothing else; a finding counts when it comes twice: `playable.test.ts`, and on the shell's stub `machine/playable-stub.test.ts`
 - A choice nothing drawn answers holds a game back (2026-12-20): `playable.test.ts`
-- A command under a limit ends with the one that ran it (2026-12-22): `run-timed.test.ts`
+- A command under a limit ends with the one that ran it (2026-12-22), and a game shown again keeps its address: `processes.test.ts`
 - `yard new` writes a game that compiles, plays to its end, and whose lesson can be played and left at every moment: `new.test.ts`
 - A person's run is read on the build that wrote it, once it has ended, and no stranger's commit is fetched or run: `on-build.test.ts`, `read-runs.test.ts`
-- Runs are counted once, none that does not replay, a run with a hole apart, no rate from a handful (2026-12-08): `runs.test.ts`
+- Runs are counted once, none that does not replay, a run with a hole apart, no rate from a handful (2026-12-08): `sent-runs.test.ts`, `owner-runs.test.ts`
 - No page written for git names a folder of somebody's home: `owner-runs.test.ts`
 - The site's build of a game: its own keys, its wiki, its music; a track that cannot be made is said and holds nothing back (2026-12-08, 20 and 22): `shelf-build.test.ts`
 - A kept copy of a build is that commit's, and a changed tree is never taken for its commit: `build-cache.test.ts`
 - `yard slow` waits for what one sees and for nothing else (2026-12-24): `slow.test.ts`
 - `yard film`: what moves waits for the next picture, the sound lies where it was heard, and nothing leaves the browser (2026-12-23 and 24): `film.test.ts`, `machine/film.test.ts`
+- `yard listen` hears a loop that is silent though its page says it plays: `listen.test.ts`
+- A title with no way to its credits is told, and a credit without its licence's words: `credits.test.ts`
+- A walk of the page presses past what is only pictures and leaves what asks for an act (2026-12-23): `machine/panels.test.ts`
 - `yard met` tells a line nobody can read from one nobody met: `met.test.ts`
 - `yard picture` asks one question at a time and loses no picture: `picture.test.ts`
 - `yard alive` tells a lost call from a slow one (2026-12-23): `alive.test.ts`
@@ -124,20 +126,21 @@ The graphics checks (`gfx/test/`)
 
 What every new game starts with (`scaffold/`)
 - The pack plays; each page of the pack is drawn; a run that is saved opens; every word explained is reached; what the
-  page foretells happens: `scaffold/test/pack.test.ts`, `scaffold/client/test/`
+  page foretells happens: `scaffold/test/pack.test.ts`, `scaffold/client/test/pages.test.tsx`, `scaffold/client/test/plays.test.tsx`
 
 ## The tools
 
 - The run service takes a browser's run whole and nothing else: no key it does not know (2026-12-08, an email was stored), no more than its limits, nothing past a run's end: `play-server/test/hosted.test.ts`
 - A run sent twice, out of order or after a torn line is stored once (2026-12-06): `play-server/test/server.test.ts`
 - Ruling 5.21: a game with nothing to choose opens straight into itself: `play-server/test/server.test.ts`
-- The catalog and the finals make every picture a game's tables ask for and lose none (2026-12-14, 139 delivered finals were removed): `art/finals-data.test.ts`, `art/catalog.test.ts`
-- A figure's poses stand on one ground at one scale: `art/finals-data.test.ts`
+- The catalog and the finals make every picture a game's tables ask for and lose none (2026-12-14, 139 delivered finals were removed): `art/finals.test.ts`, `art/catalog.test.ts`
+- A figure's poses stand on one ground at one scale: `art/finals.test.ts`
 - The built route renders what changed, and names what it cannot place (2026-12-10): `art/built/built.test.ts`
 - The art check finds each fault it is for: `art/check/check.test.ts`
-- Ruling 5.45: pictures delivered with no raw image are kept: `art/finals-data.test.ts`
+- Ruling 5.45: pictures delivered with no raw image are kept: `art/finals.test.ts`
 - The site's music is made from downloads kept once and checked by their bytes, and one that fails holds nothing back (2026-12-23): `audio/site-beds.test.ts`
-- The audio report hears what the page plays: `audio/report.test.ts`
+- The audio report hears what the page plays, and names a sound that is missing, never played, too loud or not free to use: `audio/report.test.ts`
+- A gain that a curve has brought somewhere stays there until the next begins (2026-12-24, beds 15 dB too loud under a dip): `audio/session.test.ts`
 
 ## The loops
 
@@ -149,3 +152,10 @@ What every new game starts with (`scaffold/`)
 - A page that throws as it loads is told by its own words (2026-12-22): `loops/page-up.test.ts`
 - A build is old once a file it is made of has changed (2026-12-23): `loops/now-built.test.ts`
 - The picture diff finds a thing that moved and calls the same picture the same: `loops/picture-diff.test.ts`
+- The frames of another content are made again, and a fault is laid in a page the game has: `loops/facts.test.ts`
+- A recording that ran out of time goes on where it stopped (2026-12-08): `loops/frames-rounds.test.ts`
+- The player that plays a game whole in the page takes what the engine takes, listed or not: `loops/player.test.ts`
+- What is wrong in a run played whole in the page is named: it stopped, ended too soon, was shown otherwise, or cannot be played again: `loops/whole-record.test.ts`
+- A game whose runs the site would refuse is told so before it is published (2026-12-22), and a run's place is read from its save (2026-12-24): `loops/run-store.test.ts`
+- Two loops at once never share a port (2026-12-11): `loops/ports.test.ts`
+- A test that ran out of time on a loaded machine is run again alone, one that failed is not (2026-12-09 and 12); every TypeScript project is checked (2026-12-11): `loops/steps.test.ts`
