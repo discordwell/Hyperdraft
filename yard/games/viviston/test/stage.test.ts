@@ -2820,9 +2820,12 @@ test("the hand of a Breaker's Saw is seen in the wreck before there are two halv
     const foes = [{ kind: "picket", hull: 5 }, ...(more ? [{ kind: "picket", hull: 60, acts: [] }] : [])], where = `${more ? "the first of two" : "the only ship"}, ${on ? "in a hand" : "thrown at"}`;
     const s = board({ hand: ["palm:9", "palm"], deck: ["fishSlice", "palm"], on: { a0: on ? "f1" : "c0" }, foes, crates: 5, turn: 2 });
     const it = await breaking(s, on ? "end" : "throw:c0:f1", true); let ms = 0, sawn = 0; const view = (): Fight => (it.stage as unknown as { view: Fight }).view, halves = (): readonly string[] => view().things.filter((q) => q.kind === "wreck").map((q) => q.id);
-    while (halves().length < 2 && ms < 6000) { it.until((ms += 16)); const saw = view().arms.find((a) => a.card === "fishSlice"); if (saw?.on === it.wreck && reached.some((r) => r.id === saw.id)) sawn += 16; }
+    // Its number is what it broke into until there are two, which have it between them: it said 9, and they 3 and 3 (reported 2026-12-24).
+    const n = (): readonly number[] => view().things.filter((q) => q.kind === "wreck").map((q) => q.n), said = new Set<number>(), whole = KINDS["picket"]!.wreck;
+    while (halves().length < 2 && ms < 6000) { for (const q of n()) said.add(q); it.until((ms += 16)); const saw = view().arms.find((a) => a.card === "fishSlice"); if (saw?.on === it.wreck && reached.some((r) => r.id === saw.id)) sawn += 16; }
     expect(halves().length, where).toBe(2); expect(sawn, `${where}: ms in which it is seen at it`).toBeGreaterThan(350);
     for (const to = ms + 2500; ms < to; ) it.until((ms += 16));
+    expect([[...said], n().reduce((p, q) => p + q, 0)], `${where}: its number, and what the halves have together`).toEqual([[whole], whole]);
     for (const id of halves()) { const p = it.p(id), hand = view().arms.find((a) => a.on === id); expect(Math.min(hand === undefined ? Infinity : far(it.p(hand.id), p), ...Array.from({ length: 20 }, (_, n) => far(it.at(n), p))), `${where}: ${id} lies nowhere`).toBeLessThan(170); }
     it.stage.dispose();
   }
