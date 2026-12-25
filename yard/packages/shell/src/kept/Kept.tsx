@@ -6,9 +6,11 @@
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { useStore } from "../app/context.tsx";
+import type { Later } from "../app/later.ts";
+import { useLater } from "../app/later.ts";
 import { SURE_MS } from "../app/starts.ts";
 import type { Store } from "../app/store.ts";
-import type { CardFace, GameShape, GlyphSet } from "../game.ts";
+import type { CardFace, GameShape, GlyphSet, KeptOwn, KeptOwnProps } from "../game.ts";
 import type { MapFacts } from "../page.ts";
 import { askingOf } from "../lookback/asking.ts";
 import type { FightKept } from "../lookback/kept.ts";
@@ -29,6 +31,7 @@ import { RunMap } from "../ui/RunMap.tsx";
 import { ScrollMore } from "../ui/ScrollMore.tsx";
 import type { TipWords } from "../ui/Tip.tsx";
 import { useThing, useTip } from "../ui/Tip.tsx";
+import { Coming } from "./Layer.tsx";
 import { fileName, saveFile } from "./file.ts";
 import { KEEP_WORDS } from "./Keep.tsx";
 import type { KeptRun } from "./shelf.ts";
@@ -76,13 +79,14 @@ function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs:
   const head = phone ? PHONE.tap + 4 : 46, body: Room = { w: room.w, h: room.h - head };
   const tabs = story !== null && <Tabs acts={acts} at={act} pick={pick} phone={phone} />;
   const note = told === undefined ? null : told === null ? NO_LINES : told.from === "summed" ? OLD : told.story.whole ? null : PART;
+  const own = store.game.kept?.own, reads = <div role="status" style={{ margin: "auto" }}><Looking>{COMING}</Looking></div>;
   return (
     <>
       <Head run={run} runs={runs} phone={phone} h={head} />
       {told === undefined ? (
-        <div role="status" style={{ margin: "auto" }}>
-          <Looking>{COMING}</Looking>
-        </div>
+        reads
+      ) : own !== undefined && story?.own !== undefined ? (
+        <OwnPage of={own} story={story.own} won={run.result === "won"} room={body} phone={phone} note={note} />
       ) : story === null || (acts.length === 0 && story.end === null) ? (
         <p data-kept-note="" style={{ margin: "auto", maxWidth: "34em", textAlign: "center", textWrap: "balance" }}>
           {note}
@@ -94,6 +98,13 @@ function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs:
       )}
     </>
   );
+}
+
+/** The run as the game draws it, once that part of its script is here. */
+function OwnPage({ of, ...props }: KeptOwnProps & { readonly of: Later<KeptOwn> }) {
+  const { it, lost } = useLater(of);
+  useEffect(() => void of.want(), [of]);
+  return it === null ? <Coming lost={lost} again={() => void of.want()} phone={props.phone} /> : <it.Page {...props} />;
 }
 
 function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: readonly KeptRun[]; readonly phone: boolean; readonly h: number }) {
