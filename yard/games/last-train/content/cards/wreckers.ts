@@ -119,7 +119,7 @@ export const WRECKERS_CARDS = {
     // Shorter than the row says it, so that the plain card's words stand in the lines a ticket has.
     own: {
       played: ["Upgrade your two back carriages for this fight, set them alight and activate them.", "Upgrade your three back carriages for this fight, set them alight and activate them."],
-      coupled: ["Other carriages that burn up come back upgraded for this fight, free to couple that turn.", "Other carriages that burn up come back upgraded for this fight, free that turn."],
+      coupled: ["When another burns up, it comes back upgraded for this fight, free to couple that turn.", "When another burns up, it comes back upgraded for this fight, free that turn."],
     },
   },
   spare_parts: {
