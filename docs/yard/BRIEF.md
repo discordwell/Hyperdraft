@@ -6292,3 +6292,9 @@ the private copy of his words and in no file of this repository.)
 > get a refund: it shouldn't send you to 0 tokens it should simply say "your tokens don't refill at the next reset"
 
 - The tokens one has left stay; the next reset adds none.
+
+### 5.187 Santa Claude: Set an Alarm by its Claude name (2026-12-25)
+
+> what's the Claude way of triggering something at a particular time? we cna rename set an alarm
+
+- In Claude Code it is `/schedule`. The card is called Schedule a Task; Reschedule, which would sound like it, Put It Off.
