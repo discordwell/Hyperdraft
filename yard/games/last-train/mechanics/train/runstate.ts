@@ -28,7 +28,7 @@
 // with none to spend, is an empty carriage in a deck of Headbutts and Braces. Leaving them pays nothing.
 
 import type { CardUid, EncSim, Game, HubActs, HubAt, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { cardDef, cardLabel, createCard, deckCards, foundTier, gainPlace, loseForRun, rngKeys, rollBelow, tierMark } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, createCard, deckCards, foundTier, gainPlace, loseForRun, rngKeys, rollBelow, rowScenes, tierMark } from "../../../../packages/core/src/index.ts";
 import type { TrainRun, TrainState, TrainTuning } from "../types.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { BERTH, BERTH_CARRIAGES, card, fitting } from "../../content/keys.ts";
@@ -114,6 +114,20 @@ function berthLabel(game: Game, run: RunState, uid: CardUid): string {
 
 export function takeBackCar(t: TrainTuning, r: TrainRun): TrainRun {
   return t.backCar === "short" ? { ...r, backCar: "taken" } : r;
+}
+
+/** The row of the act's chart where the Hangman takes her back carriage, while that is still ahead of her: null on a run that ends its act with another boss, and once he has it. */
+export function backCarGoesAt(game: Game, run: RunState, r: TrainRun | null): number | null {
+  if (r === null || r.backCar === "taken" || trainTuning(game).backCar === "none") return null;
+  for (const row of new Set((run.map?.stops ?? []).map((s) => s.row)))
+    if (row >= run.day && rowScenes(game, { ...run, day: row + 1 }).some((s) => s.does?.payload === TRAIN_ACTS.backCar)) return row;
+  return null;
+}
+
+/** The run's train as she would come with it to a row ahead: without what the Hangman takes on the way there. */
+export function asSheComes(game: Game, run: RunState, r: TrainRun, row: number): TrainRun {
+  const at = backCarGoesAt(game, run, r);
+  return at !== null && at <= row ? takeBackCar(trainTuning(game), r) : r;
 }
 
 /** Best first: rare, uncommon, common, starter. */

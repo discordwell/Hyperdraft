@@ -21,6 +21,8 @@ function facing(fight: string, opens?: readonly string[]): GameState {
     const state = newRun(game, { seed: seed(n), difficulty: "hard", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
     Object.assign(state.run, { act: Number(fight[1]), hp: 900, maxHp: 900 });
     startEncounter({ game, state, log: createLog(false) }, { caseId: fight as never, soured: false, street: null });
+    // Those of the room alone, without who comes in on Hard.
+    Object.assign(enc(state), { waves: [] });
     if (opens === undefined || enc(state).enemies.every((e, i) => e.intent!.action === (opens[i] as never))) return hers(state);
   }
   throw new Error("no such opening");

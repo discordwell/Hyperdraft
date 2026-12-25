@@ -22,6 +22,7 @@ import { asText } from "../theme/text.ts";
 import { closes } from "../ui/click.ts";
 import type { DesignBox } from "../layout/screens.ts";
 import { FramedLayer } from "./Framed.tsx";
+import { usePlanText } from "./plan-text.ts";
 import { pagesNow, stoodNow, subscribePages } from "./pages.ts";
 import type { WikiState } from "./store.ts";
 import { PLAN_PAGE, wiki } from "./store.ts";
@@ -146,14 +147,17 @@ function WikiPanel(props: { readonly state: WikiState; readonly box: DesignBox }
  * and a server's own "not found" is no page of the game's: the panel says so in its words.
  */
 function PlanFrame() {
-  const [none, setNone] = useState(false);
+  const [none, setNone] = useState(false), grow = usePlanText();
   if (none) return <p style={{ margin: 0 }}>{LAYER_WORDS.noPlan}</p>;
   return (
     <iframe
       data-wiki-page={PLAN_PAGE}
       title={LAYER_WORDS.plan}
       src="plan.html?in"
-      onLoad={(e) => setNone(e.currentTarget.contentDocument?.querySelector(".pl") === null)}
+      onLoad={(e) => {
+        setNone(e.currentTarget.contentDocument?.querySelector(".pl") === null);
+        grow(e.currentTarget);
+      }}
       style={{ flex: 1, minHeight: 0, width: "100%", border: 0, background: "var(--ink)" }}
     />
   );

@@ -9,8 +9,8 @@
 //    none of the lever's. The laid cards that do their Play line as well do it, front to back, and then every laid card
 //    couples, front to back: those laid in the turn, and those the payload lays. Then each fires once, front to back, in a pass of their own that Drag does not hold, with those laid over a loaded
 //    carriage in the turn, and is heard (`coupled`). The foes are settled.
-// 3. The lever. A highball: the whole train runs again and its Cinders drop. Wide open: every car is set alight, then that
-//    same pass. The foes are settled.
+// 3. The lever. A highball: a quick foe makes its move, then the whole train runs again and its Cinders drop. Wide open:
+//    every car is set alight, then the same. The foes are settled.
 // 4. What listens for the end of the turn hears it (`turnEnd`). The foes are settled.
 // 5. Runaway Boiler's burn: for each clause, 1 damage for every `boilerEvery` Heat left.
 // 6. The fires: each alight car's count falls by 1, and those at 0 burn up, front to back. Each comes off the train to the
@@ -35,6 +35,7 @@ import { burnCinder } from "./family/load.ts";
 import { besideAtEnd } from "./foe-words/beside.ts";
 import { bottlesGo } from "./foe-words/bottles.ts";
 import { keepsEnergy } from "./foe-words/moon.ts";
+import { moveFirst } from "./foe-words/round.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { holding, reaches, stays, useUp } from "./holds.ts";
@@ -202,11 +203,14 @@ function burnHand(ctx: TrainCtx): void {
 }
 
 /**
- * A highball: the whole train runs now, ignoring Drag and clearing it, and once more for each of `morePasses`. Then it is
- * told and its Cinders drop, for the cars of its first pass; but for a `clean` one, which throws nothing. Both are Highballs
- * of the turn. Its energy is the caller's. Returns the cars that ran.
+ * A highball: the foes who move before one do (foe-words/round.ts `moveFirst`), then the whole train runs, ignoring Drag and
+ * clearing it, and once more for each of `morePasses`. Then it is told and its Cinders drop, for the cars of its first pass;
+ * but for a `clean` one, which throws nothing. Both are Highballs of the turn. Its energy is the caller's. Returns the cars
+ * that ran.
  */
 export function highball(ctx: TrainCtx, clean = false): number {
+  moveFirst(ctx);
+  if (ctx.port.over()) return 0;
   const n = runTrain(ctx, "highball");
   for (let i = holding(ctx, "morePasses", 0); i > 0 && !ctx.port.over(); i--) runTrain(ctx, "highball");
   ctx.s.turn.highballed += 1;

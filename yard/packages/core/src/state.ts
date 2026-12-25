@@ -349,7 +349,7 @@ export type EnemyState = {
   block: number;
   statuses: Statuses;
   cursor: PatternCursor;
-  /** Null only for an enemy that arrived during the enemy turn, until rule 53 shows it. */
+  /** Null only for an enemy that arrived during the enemy turn or has made its move already (`moved`), until rule 53 shows it. */
   intent: ShownIntent | null;
   /**
    * Rule 54: it came in during your turn, so it takes no part in the enemy turn that follows, and `intent` is its move
@@ -357,6 +357,8 @@ export type EnemyState = {
    * enemy and new enemies come in, they should not attack right away.").
    */
   justIn: boolean;
+  /** It has made its move in your turn (engine/enemy-turn.ts `movesNow`), so it takes no part in the enemy turn that follows; gone as rule 53 shows its next. */
+  moved?: true;
   /**
    * Rule 76 (2026-12-06, BRIEF 5.8, the owner: "the giving one, Expose, that ends after the turn ends, is fairly weak"):
    * you put Exposed on it since the enemies' statuses last dropped, so its Exposed loses no stack at the next drop

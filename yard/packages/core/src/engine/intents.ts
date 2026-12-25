@@ -183,6 +183,7 @@ export function showIntents(es: EncSim, turn: number, atIt: ReadonlySet<string> 
     // Rule 53: one just in (rule 54) keeps the intent it showed as it came in, for this turn, and is just in no more.
     if (e.justIn) e.justIn = false;
     else showEnemyIntent(es, e.uid, turn);
+    if (e.moved === true) delete e.moved;
     // Stopped a turn ago, as he told of it (engine/answer.ts).
     if (e.nextStopped === true) {
       delete e.nextStopped;
