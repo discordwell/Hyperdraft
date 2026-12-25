@@ -39,7 +39,7 @@ type Named = { readonly name: string; readonly want: number; readonly weight: nu
 export type Rules = {
   /** fight/door.ts */
   readonly door: {
-    legal(f: Fight): readonly Act[]; step(f: Fight, act: Act): { readonly state: Fight; readonly reveals: boolean }; over(f: Fight): Over; value(f: Fight): number;
+    legal(f: Fight): readonly Act[]; step(f: Fight, act: Act): { readonly state: Fight; readonly reveals: boolean }; over(f: Fight): Over; value(f: Fight): number; forecast(f: Fight): Fight;
     health(f: Fight): { readonly you: number; readonly youMax: number; readonly foes: number; readonly foesMax: number }; result(f: Fight): { readonly health: number };
   };
   /** fight/foes.ts. The two lists of names are not frozen, and are put back as they were. */
@@ -75,11 +75,14 @@ const shuffled = (uids: readonly string[], deal: number, turn: number): string[]
 // ---------------------------------------------------------------------------
 // The door.
 
-/** How the quick player thinks a turn: so many ways at once in his head, and so many keys. */
-export type Wide = { readonly wide: number; readonly long: number };
-export const QUICK: Wide = { wide: 6, long: 6 };
-/** The same for the few whole turns that a look begins with. */
-const BEST: Wide = { wide: 12, long: 7 };
+/** How a turn is thought out: so many ways at once in one's head, and so many keys. `rest`: the same for what is left of it once a throw is got ready (`readied`); null: none is. */
+type Few = { readonly wide: number; readonly long: number };
+export type Wide = Few & { readonly rest: Few | null };
+/** The quick player. On 139 fights of 30 runs on Hard he won 122, and 115 with twice as many ways and no throw got ready, in as much time (2026-12-25). */
+export const QUICK: Wide = { wide: 6, long: 6, rest: { wide: 4, long: 5 } };
+/** For the turns a look begins with, and for the rest of one of which two keys are given. */
+const BEST: Wide = { ...QUICK, wide: 12, long: 7 };
+const REST: Wide = { wide: 4, long: 5, rest: null };
 /** As one number each is 5 points of the game's own reckoning (fight/door.ts `value`). */
 const RUNG = 5;
 /** A fight that is won is above every other position, and one that is lost under them all. */
@@ -156,8 +159,50 @@ export function pidDoor({ door, foes: { KINDS, TRIPS, CAGE, TAKES }, page, turns
     }
     return [...keys, "end"];
   }
-  const thought = (s: Fight, { wide, long }: Wide): ReturnType<Rules["turns"]> => among(s, () => turns(s, wide, long));
+  const thought = (s: Fight, { wide, long }: Few): ReturnType<Rules["turns"]> => among(s, () => turns(s, wide, long));
+  const ended = (s: Fight): Fight => (door.over(s) === null ? door.forecast(s) : s);
+
+  /**
+   * The keys that make the next throw better, one after the other, each time the one that makes it best. A search that asks after every key what the turn would come to
+   * drops them: a seat, a wax and a third key do nothing until somebody pulls (the turns of two model players it did not come upon, and thought better than all it had; 2026-12-25).
+   */
+  function readied(s: Fight): { readonly keys: readonly Key[]; readonly s: Fight }[] {
+    const worth = (f: Fight): number => (door.over(f) === "won" ? WON + door.health(f).you : door.value(f)), pulls = (f: Fight): Act[] => door.legal(f).filter((a) => a.kind === "lift"), all: { keys: readonly Key[]; s: Fight }[] = [];
+    /** The best of a deep pull and a middling one at each end. */
+    const comesTo = (f: Fight): number => Math.max(...[0, 1].flatMap((e) => { const its = pulls(f).filter((a) => a.key.startsWith(`lift:${e}`)); return its.length === 0 ? [] : [its.at(-1)!, its[its.length >> 1]!]; }).map((a) => worth(ended(door.step(f, a).state))), -Infinity);
+    let at: { keys: readonly Key[]; s: Fight } = { keys: [], s }, had = comesTo(s);
+    for (;;) {
+      let best = null as typeof at | null;
+      for (const key of likely(at.s)) {
+        if (!key.startsWith("play:")) continue;
+        const { state, reveals } = door.step(at.s, actOf(key));
+        if (reveals || door.over(state) !== null) continue;
+        const v = comesTo(state);
+        if (v > had) best = { keys: [...at.keys, key], s: state }, had = v;
+      }
+      if (best === null) return all;
+      all.push((at = best));
+    }
+  }
+  /** The turns he thinks best, the best first. */
+  function thinks(s: Fight, how: Wide): { readonly keys: readonly Key[]; readonly worth: number }[] {
+    const its = thought(s, how).map((line) => ({ keys: keysOf(line), worth: line.worth })), { rest } = how;
+    // By the lift it goes by a sum of weights and not by how hard one throws: with it he won 70 of 117 such fights and without 68, in two thirds of the time (2026-12-25).
+    if (rest === null || s.lift !== null) return its;
+    const ready = among(s, () => readied(s)).at(-1);
+    if (ready === undefined) return its;
+    return [...its, ...thought(ready.s, rest).map((line) => ({ keys: [...ready.keys, ...keysOf(line)], worth: line.worth }))].sort((a, b) => b.worth - a.worth);
+  }
   const keysOf = (line: ReturnType<Rules["turns"]>[number]): Key[] => line.keys.map((a) => a.key);
+
+  /** Of keys that are the same in all, one. */
+  function likely(s: Fight): Key[] {
+    const had = new Set<string>();
+    return door.legal(s).map((a) => a.key).filter((key) => {
+      const [, uid = "", at = ""] = /^play:([^@]+)(.*)$/.exec(key) ?? [], c = s.cards.find((x) => x.uid === uid), is = c === undefined ? key : `${c.id} ${c.level} ${s.times[uid] ?? 0}${at}`;
+      return !had.has(is) && had.add(is) !== undefined;
+    });
+  }
 
   const nameOf = (id: string): string => KINDS[id]!.name;
   const counted = (f: Fight, uids: readonly string[]): Record<string, number> => {
@@ -190,24 +235,33 @@ export function pidDoor({ door, foes: { KINDS, TRIPS, CAGE, TAKES }, page, turns
   return {
     game: "put-it-down", might, alike, foes,
     legal: (s) => door.legal(s).map((a) => a.key),
-    likely(s) {
-      // Of keys that are the same in all, one.
-      const had = new Set<string>();
-      return door.legal(s).map((a) => a.key).filter((key) => {
-        const [, uid = "", at = ""] = /^play:([^@]+)(.*)$/.exec(key) ?? [], c = s.cards.find((x) => x.uid === uid), is = c === undefined ? key : `${c.id} ${c.level} ${s.times[uid] ?? 0}${at}`;
-        return !had.has(is) && had.add(is) !== undefined;
-      });
-    },
+    likely,
     // Every luck is dealt anew before anybody thinks: on a deal that a look plays he would else see the cards he draws.
-    quick(s, n) { const g = might(s, n); return upToNews(g, keysOf(thought(g, quick)[0]!)); },
+    quick(s, n) { const g = might(s, n); return upToNews(g, thinks(g, quick)[0]!.keys); },
     turns(s, n, few) {
-      const g = might(s, n), best: Key[][] = [];
-      let last = NaN;
-      for (const line of thought(g, BEST)) {
-        // The next best is most often the same turn in another order, and worth the same.
-        if (line.worth !== last) best.push(upToNews(g, keysOf(line)));
-        last = line.worth;
-        if (best.length >= few) break;
+      const g = might(s, n), best: Key[][] = [], known = new Set<number>();
+      // The same turn in another order is worth the same.
+      const add = (begun: readonly Key[], from: Fight, its: ReturnType<typeof thinks>, most: number): void => {
+        for (const line of its) {
+          if (most === 0) return;
+          if (known.has(line.worth)) continue;
+          known.add(line.worth);
+          best.push([...begun, ...upToNews(from, line.keys)]);
+          most--;
+        }
+      };
+      add([], g, thinks(g, BEST), Math.ceil(few / 3));
+      for (const ready of among(g, () => readied(g))) add(ready.keys, ready.s, thinks(ready.s, REST), 2);
+      // And what he drops too soon: every two keys are begun with once.
+      const cards = (f: Fight): Key[] => likely(f).filter((key) => key.startsWith("play:"));
+      for (const a of cards(g)) {
+        const one = step(g, a);
+        if (one.reveals || door.over(one.state) !== null) { best.push([a]); continue; }
+        for (const b of cards(one.state)) {
+          const two = step(one.state, b);
+          if (two.reveals || door.over(two.state) !== null) best.push([a, b]);
+          else add([a, b], two.state, thinks(two.state, REST), 1);
+        }
       }
       return best;
     },

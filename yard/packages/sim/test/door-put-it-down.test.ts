@@ -55,7 +55,7 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("the door to a figh
     const at = (file: string): Promise<any> => import(new URL(file, GAME).href);
     const [{ book }, { GROUPS }, its] = await Promise.all([at("content/index.ts"), at("fight/foes.ts"), openRules()]);
     rules = its;
-    door = pidDoor(its, null, { wide: 3, long: 4 });
+    door = pidDoor(its, null, { wide: 3, long: 4, rest: { wide: 2, long: 3 } });
     const { health, foeHits } = book.numbers, of = book.tongue.rules({ offer: 0, mends: 0, price: 1, rest: 1, ...book.numbers.rules, foeHits: foeHits.hard }, []);
     start = (group, { deck = book.starter, floor = 6, seed = 7 } = {}) => (its.door as any).start({ seed, act: 1, rank: GROUPS[group].rank, group, foes: GROUPS[group].foes, deck: (deck as readonly string[]).map((id, i) => ({ uid: `c${i}`, id, level: 0 })), artifacts: [], health, healthMax: health, own: { late: false, floor }, rules: of });
   });
