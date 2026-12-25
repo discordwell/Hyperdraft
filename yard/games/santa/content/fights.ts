@@ -30,19 +30,19 @@ export const FIGHTS: readonly CaseDef[] = [
   fight("porch", "The Porch", "normal", ...GUTTER, "zombie"),
   // He strikes his own neighbours: whatever still hangs there on the dry turn he breaks off over his own head.
   fight("landing", "The Landing", "normal", "cron", ...GUTTER),
-  // Letters on the dry turn, and a blow on every other.
+  // Letters on the dry turn, and a hit on every other.
   fight("mat", "The Doormat", "normal", ["spam", 54], ["flaky", 38]),
   // The clock ends the one on the floor, if it lies there when it strikes.
   fight("hall", "The Long Hall", "normal", "zombie", ["cron", 48]),
   fight("attic", "The Loft", "normal", ["flaky", 44], ["flaky", 44]),
 
   fight("web", "The Desk by the Wall", "elite", "heisenbug"),
-  // Nothing to spare for an icicle when only the first blow lands.
+  // Nothing to spare for an icicle when only the first hit lands.
   fight("eaves", "Under the Eaves", "elite", "timeout", "timeout_big", "heisenbug"),
   fight("yard", "The Yard", "elite", "watchdog"),
   // Letters are something one can feed to a dog.
   fight("kennel", "The Dog and the Post", "elite", "spam", "watchdog"),
-  // Whoever puts the one at the boiler out first is cold at the reset; whoever does not has a test that fails harder each time.
+  // Whoever kills the one at the boiler first has fewer tokens at the clock reset; whoever does not has a test that fails harder each time.
   fight("boiler", "The Boiler Room", "elite", ["flaky", 66], "daemon"),
 
   fight("fireplace", "The Fireplace", "boss", "firewall"),

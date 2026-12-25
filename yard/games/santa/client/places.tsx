@@ -60,13 +60,13 @@ function Office() {
   const door = (x: number, light: string, inside: ReactNode): ReactNode => (
     <g transform={`translate(${x} 0)`}>
       <path d="M-14 66H394V504H-14Z" fill="var(--board)" stroke="var(--k)" strokeWidth="6" /><svg x="10" y="90" width="360" height="414" viewBox="0 0 360 414" style={{ overflow: "hidden" }}><rect width="360" height="414" fill={light} /><path d="M0 330H360V414H0Z" fill="var(--board-2)" stroke="var(--k)" strokeWidth="5" />{inside}</svg>
-      <path d="M10 504V90H370V504" fill="none" stroke="var(--k)" strokeWidth="6" /><path d="M10 507H370L420 640H-40Z" fill="var(--glow-pale)" opacity=".16" />
+      <path d="M10 504V90H370V504" fill="none" stroke="var(--k)" strokeWidth="6" />
     </g>
   );
   return (
     <>
       <rect width="1440" height="810" fill="var(--board-2)" /><path d="M0 504H1440V810H0Z" fill="var(--board)" /><path d="M0 504H1440M0 486H1440" stroke="var(--k)" strokeWidth="6" />{Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${i * 160} 504l${(i - 4.5) * 40} 306`} stroke="var(--k)" strokeWidth="3" />)}
-      {door(170, "#2f4a86", <><path d="M60 0L10 414H350L300 0Z" fill="var(--glow-pale)" opacity=".2" /><Clock x={180} y={92} r={48} hour={11} /><path d="M34 236C34 206 60 206 74 214H290C306 206 330 206 330 236V360H34Z" fill="var(--fir)" stroke="var(--k)" strokeWidth="6" /><path d="M62 284H302V338H62ZM182 284V338" fill="var(--fir)" stroke="var(--k)" strokeWidth="5" /><path d="M210 208L286 208L300 300L226 312Z" fill="var(--snow-3)" stroke="var(--k)" strokeWidth="5" /></>)}
+      {door(170, "#2f4a86", <><Clock x={180} y={92} r={48} hour={11} /><path d="M34 236C34 206 60 206 74 214H290C306 206 330 206 330 236V360H34Z" fill="var(--fir)" stroke="var(--k)" strokeWidth="6" /><path d="M62 284H302V338H62ZM182 284V338" fill="var(--fir)" stroke="var(--k)" strokeWidth="5" /><path d="M210 208L286 208L300 300L226 312Z" fill="var(--snow-3)" stroke="var(--k)" strokeWidth="5" /></>)}
       {door(890, "#2f4a86", <>{Array.from({ length: 54 }, (_, i) => <path key={i} d={`M${14 + (i % 9) * 38 + rnd("n", i) * 6} ${12 + Math.floor(i / 9) * 34 + rnd("m", i) * 6}h26v24h-26Z`} fill={i % 5 === 0 ? "var(--snow-3)" : "var(--sheet)"} stroke="var(--k)" strokeWidth="3" />)}<path d="M28 262H332V284H28ZM44 284V372H92V284M268 284V372H316V284" fill="#6b5648" stroke="var(--k)" strokeWidth="6" />{[[52, 11], [122, 7], [196, 14], [264, 5]].map(([x, n]) => Array.from({ length: n! }, (_, i) => <path key={`${x}${i}`} d={`M${x! + rnd(`p${x}`, i) * 8} ${252 - i * 10}h58v9h-58Z`} fill="var(--sheet)" stroke="var(--k)" strokeWidth="3" />))}</>)}
     </>
   );
@@ -83,7 +83,7 @@ export function OfficePage(props: Place & { readonly rest: ActionKey | null; rea
       <style>{PLACE_CSS}</style>
       <Scene size={size} high={phone}>{url !== null ? <Painting url={url} /> : <Office />}</Scene>
       {/* (the owner, 2026-12-25) His words for the two doors: "take some time back" and "catch up on your backlog". */}
-      <ActionButton actionKey={props.rest} className="i-bare p-half" reason="You have lost none of the night. There is nothing to take back." style={side(rest)} tip={null}>{said(OFFICE.rest, props.heals > 0 ? `You get ${props.heals} minutes back.${props.all ? " That is all you have lost." : ""}` : "You have lost none of the night.")}</ActionButton>
+      <ActionButton actionKey={props.rest} className="i-bare p-half" reason="You have lost no health." style={side(rest)} tip={null}>{said(OFFICE.rest, props.heals > 0 ? `You get ${props.heals} health back.${props.all ? " That is all you have lost." : ""}` : "You have lost no health.")}</ActionButton>
       <ActionButton actionKey={props.study} className="i-bare p-half" reason="Every card you have is improved." style={side(study)} tip={null}>{said(OFFICE.study, "Improve a card.")}</ActionButton>
     </Page>
   );
@@ -94,13 +94,13 @@ export function HourBack(props: Place & { readonly heals: number; readonly moves
   const go = useRef(props.onGo);
   go.current = props.onGo;
   useEffect(() => { const t = setTimeout(() => go.current(), props.moves ? 2300 : 1600); return () => clearTimeout(t); }, []);
-  const tip = useTip({ title: "Go on", line: `${props.heals} minutes of the night back.` });
+  const tip = useTip({ title: "Go on", line: `You get ${props.heals} health back.` });
   return (
     <Page act={props.act} region="rested" style={{ zIndex: "var(--z-dialog)" as never }}>
       <style>{PLACE_CSS}</style>
       <Scene size={props.size}><rect width="1440" height="810" fill="var(--sky)" /><path d="M0 520L200 330L330 430L560 210L760 420L960 300L1180 460L1440 340V810H0Z" fill="var(--sky-2)" stroke="var(--k)" strokeWidth="6" /><path d="M560 210L640 294L580 330L530 290L486 318Z" fill="var(--snow-lit)" stroke="var(--k)" strokeWidth="5" /><path d="M0 610C300 550 1100 560 1440 620V810H0Z" fill="var(--snow-lit)" stroke="var(--k)" strokeWidth="6" /><Falls n={60} w={1440} h={700} seed="h" r={1.7} /><Clock x={720} y={350} r={190} hour={11} runs={props.moves} /></Scene>
-      <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: props.phone ? 22 : 74, textAlign: "center", fontSize: props.phone ? 34 : 62, lineHeight: 1, color: "var(--letters)" }}>{props.heals} minutes back</span>
-      <UiButton control="go-on" tip={tip} label={`${props.heals} minutes back. Go on`} attrs={{ "data-move-on": "rested" }} onClick={props.onGo} style={{ position: "absolute", inset: 0, background: "none", border: "none" }}>{null}</UiButton>
+      <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: props.phone ? 22 : 74, textAlign: "center", fontSize: props.phone ? 34 : 62, lineHeight: 1, color: "var(--letters)" }}>{props.heals} health back</span>
+      <UiButton control="go-on" tip={tip} label={`${props.heals} health back. Go on`} attrs={{ "data-move-on": "rested" }} onClick={props.onGo} style={{ position: "absolute", inset: 0, background: "none", border: "none" }}>{null}</UiButton>
     </Page>
   );
 }
@@ -112,10 +112,18 @@ type Good = { readonly id: string; readonly price: number; readonly full?: numbe
 /** A spiral of the machine, seen from the front: what is in it hangs from its last turn. */
 const Coil = ({ w }: { readonly w: number }) => { const n = Math.floor((w - 16) / 13), d = Array.from({ length: n }, (_, i) => `M${8 + i * 13} 22a10 11 0 1 1 13 0`).join(""); return <svg aria-hidden="true" width={w} height="26" style={{ display: "block", overflow: "visible" }}><path d={d} fill="none" stroke="var(--k)" strokeWidth="6.4" strokeLinecap="round" /><path d={d} fill="none" stroke="var(--sack)" strokeWidth="2.8" strokeLinecap="round" /></svg>; };
 
+/** Its picture in a square of this size: the shell's fills whatever it stands in. */
+const Pic = ({ id, s }: { readonly id: string; readonly s: number }) => <span style={{ flex: "none", width: s, height: s }}><Art artKey={`relic/${id}`} w={s} h={s} fit="contain" /></span>;
+/** An artifact as it hangs there: its picture and its name; what it does where one points at it. */
+function Hangs({ id, thing, w, h }: { readonly id: string; readonly thing: NonNullable<Good["thing"]>; readonly w: number; readonly h: number }) {
+  const tip = useTip({ title: thing.name, line: thing.text }), pic = Math.min(w * 0.86, h * 0.68);
+  return <span {...tip} className="i-note" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-evenly", width: w, height: h, boxSizing: "border-box", padding: w < 100 ? "4px 1px" : "4px 6px", textAlign: "center" }}><Pic id={id} s={pic} /><b className="display" style={{ fontSize: w < 100 ? 12.5 : "var(--fs-lg)", lineHeight: 1 }}>{thing.name}</b></span>;
+}
+
 /** What a slot holds, by its size: a card, or a thing with its name and words. */
 const Ware = ({ good: g, w, h, uid }: { readonly good: Good; readonly w: number; readonly h: number; readonly uid: number }) =>
   g.face !== undefined ? <Card face={faceOf(g.face, uid)} w={w} h={h} zone="shop" tips /> : (
-    <span className="i-note" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: w, height: h, boxSizing: "border-box", padding: 10, textAlign: "center", fontFamily: "var(--font-body)" }}><Art artKey={`relic/${g.id}`} w={Math.min(w * 0.5, h * 0.4)} h={Math.min(w * 0.5, h * 0.4)} fit="contain" /><b className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: 1 }}>{g.thing!.name}</b><span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.2 }}>{g.thing!.text}</span></span>
+    <span className="i-note" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: w, height: h, boxSizing: "border-box", padding: 10, textAlign: "center", fontFamily: "var(--font-body)" }}><Pic id={g.id} s={h * 0.38} /><b className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: 1 }}>{g.thing!.name}</b><span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.2 }}>{g.thing!.text}</span></span>
   );
 
 /** `rises`: in the lower row what is taken up grows upwards. */
@@ -125,11 +133,11 @@ function Slot(props: { readonly good: Good; readonly w: number; readonly h: numb
     <span className="col" style={{ position: "relative", width: w, alignItems: "stretch", gap: 0, ...(up ? { zIndex: 5 } : {}) }}>
       <Coil w={w} />
       <span style={{ position: "relative", height: h, marginTop: -11, zIndex: falls ? 3 : 0 }}>
-        {(!g.sold || falls) && <span style={{ position: "absolute", inset: 0, transformOrigin: "88% 0", ...(falls ? { animation: "p-fall 620ms cubic-bezier(.5,0,.9,.6) forwards", pointerEvents: "none" } : stuck ? { transform: "rotate(-5deg) translate(-3px, 4px)" } : {}) }}><span {...(g.key === null ? {} : props.taken.on(g.key))} style={{ display: "block", width: w, height: h }}><ActionButton goods actionKey={g.key} className="i-bare p-good" reason="You have too few cookies." style={{ width: w, height: h }} tip={null}><Ware good={g} w={w} h={h} uid={props.uid} /></ActionButton></span></span>}
+        {(!g.sold || falls) && <span style={{ position: "absolute", inset: 0, transformOrigin: "88% 0", ...(falls ? { animation: "p-fall 620ms cubic-bezier(.5,0,.9,.6) forwards", pointerEvents: "none" } : stuck ? { transform: "rotate(-5deg) translate(-3px, 4px)" } : {}) }}><span {...(g.key === null ? {} : props.taken.on(g.key))} style={{ display: "block", width: w, height: h }}><ActionButton goods actionKey={g.key} className="i-bare p-good" reason="You have too few cookies." style={{ width: w, height: h }} tip={null}>{g.thing === undefined ? <Ware good={g} w={w} h={h} uid={props.uid} /> : <Hangs id={g.id} thing={g.thing} w={w} h={h} />}</ActionButton></span></span>}
       </span>
       <span {...tag} className="display" style={{ position: "relative", alignSelf: "center", marginTop: 12, padding: "1px 10px 2px", background: stuck ? "var(--coat)" : "var(--sheet)", color: stuck ? "var(--sheet)" : "var(--letters)", border: "2.5px solid var(--k)", fontSize: "var(--fs-lg)", lineHeight: 1.1, opacity: g.sold || g.key !== null ? 1 : 0.6, whiteSpace: "nowrap" }}>{g.sold ? "Empty" : <>{stuck && <s aria-label={`was ${g.full}`} style={{ opacity: 0.75, marginRight: 7 }}>{g.full}</s>}{g.price}</>}</span>
       {/* One press takes a thing up, large and where it hangs, and the button under it pays: a press on the goods never does. */}
-      {up && <span {...WITH_TAKEN} data-region="taken" style={{ position: "absolute", left: (w - big.w) / 2, ...(props.rises ? { bottom: -26 } : { top: 4 }), width: big.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}><span style={{ display: "block", borderRadius: 14, boxShadow: "7px 8px 0 var(--k)" }}><Ware good={g} w={big.w} h={big.h} uid={props.uid + 500} /></span><ActionButton pays actionKey={g.key} className="i-press" control="buy" tip={null} style={{ padding: "5px 20px 7px" }}><span style={{ display: "block", whiteSpace: "nowrap" }}>Buy for {g.price}</span><span style={{ display: "block", whiteSpace: "nowrap", fontFamily: "var(--font-body)", fontSize: "var(--fs-md)", lineHeight: 1.1, letterSpacing: 0 }}>{props.gold - g.price} cookies left</span></ActionButton></span>}
+      {up && <span {...WITH_TAKEN} data-region="taken" style={{ position: "absolute", left: (w - big.w) / 2, ...(props.rises ? { bottom: -26 } : { top: 4 }), width: big.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}><span style={{ display: "block", borderRadius: 14, boxShadow: "7px 8px 0 var(--k)" }}><Ware good={g} w={big.w} h={g.thing === undefined ? big.h : big.h * 0.8} uid={props.uid + 500} /></span><ActionButton pays actionKey={g.key} className="i-press" control="buy" tip={null} style={{ padding: "5px 20px 7px" }}><span style={{ display: "block", whiteSpace: "nowrap" }}>Buy for {g.price}</span><span style={{ display: "block", whiteSpace: "nowrap", fontFamily: "var(--font-body)", fontSize: "var(--fs-md)", lineHeight: 1.1, letterSpacing: 0 }}>{props.gold - g.price} cookies left</span></ActionButton></span>}
     </span>
   );
 }
@@ -140,7 +148,9 @@ const CUT = [25, 16, 34] as const;
 export function MachinePage(props: Place & { readonly shop: FenceView; readonly now: unknown; readonly gold: number; readonly buy: (card: string) => ActionKey | null; readonly buyRelic: (relic: string) => ActionKey | null; readonly leave: ActionKey | null; readonly flap: { readonly can: boolean; readonly line: string; readonly ends: boolean }; readonly onFlap: () => void }) {
   const { size, phone, shop } = props, { h } = size, bar = phone ? 48 : 36, u = Math.min(size.w / 1440, h / 810);
   const goods: Good[] = [...shop.cards.map((c): Good => ({ id: c.card.card, price: c.price, full: c.full, sold: c.sold, key: c.sold ? null : props.buy(c.card.card), face: c.card })), ...shop.relics.map((r): Good => ({ id: r.relic, price: r.price, sold: r.sold, key: r.sold ? null : props.buyRelic(r.relic), thing: r }))];
-  const rows = phone ? [goods] : [goods.slice(0, Math.ceil(goods.length / 2)), goods.slice(Math.ceil(goods.length / 2))], w = phone ? Math.min(112, (size.w - 290) / Math.max(1, goods.length)) : 150 * u, cardH = phone ? 156 : 206 * u, side = phone ? 176 : 250 * u, wide = Math.max(...rows.map((r) => r.length)) * (w + (phone ? 8 : 26 * u)) + (phone ? 26 : 60 * u), body = wide + side;
+  const rows = phone ? [goods] : [goods.slice(0, Math.ceil(goods.length / 2)), goods.slice(Math.ceil(goods.length / 2))], cardH = phone ? 156 : 206 * u, side = phone ? 138 : 250 * u, gap = phone ? 8 : 26 * u, thing = phone ? 60 : 150 * u,
+    // On a phone all hang in one row, the artifacts in slots as narrow as they are.
+    w = phone ? Math.min(112, (size.w - 84 - side - shop.relics.length * (thing + gap)) / Math.max(1, shop.cards.length) - gap) : 150 * u, of = (g: Good): number => (g.thing === undefined ? w : thing), wide = Math.max(...rows.map((r) => r.reduce((n, g) => n + of(g) + gap, 0))) + (phone ? 26 : 60 * u), body = wide + side;
   // Where it stands is painted: a panel of its own at the left, and the pane from near beside it.
   const url = painted(`shop.${Math.min(props.act, 3)}`), left = url !== null ? size.w - body - (phone ? 34 : 60 * u) : (size.w - body) / 2, panel = left - (phone ? 18 : 34 * u);
   const taken = useTaken(props.now), big = phone ? { w: 144, h: 200 } : { w: 236 * u, h: 329 * u };
@@ -154,7 +164,7 @@ export function MachinePage(props: Place & { readonly shop: FenceView; readonly 
         <span aria-hidden="true" style={{ position: "absolute", left: -12, right: -22, top: phone ? -8 : -16, height: phone ? 12 : 22, background: "var(--snow-lit)", border: "4px solid var(--k)", borderRadius: "14px 18px 9px 11px" }} />
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", padding: phone ? "10px 0 8px 10px" : `${20 * u}px 0 ${16 * u}px ${20 * u}px`, gap: phone ? 8 : 14 * u }}>
           <div data-zone="shop" data-region="options" style={{ flex: 1, minHeight: 0, background: "var(--sheet)", border: "4px solid var(--k)", boxShadow: "inset 0 -10px 0 var(--sheet-2)", display: "flex", flexDirection: "column", justifyContent: "space-evenly", overflow: taken.up === null ? "hidden" : "visible", padding: "0 4px" }}>
-            {rows.map((row, r) => <div key={r} style={{ display: "flex", justifyContent: "space-evenly" }}>{row.map((g, i) => <Slot key={`${g.id}${i}`} good={g} w={w} h={cardH} uid={2000 + r * 10 + i} taken={taken} gold={props.gold} big={big} rises={r > 0} />)}</div>)}
+            {rows.map((row, r) => <div key={r} style={{ display: "flex", justifyContent: "space-evenly" }}>{row.map((g, i) => <Slot key={`${g.id}${i}`} good={g} w={of(g)} h={cardH} uid={2000 + r * 10 + i} taken={taken} gold={props.gold} big={big} rises={r > 0} />)}</div>)}
           </div>
           <UiButton control={TAKE_OUT.open} tip={flap} label={`Put a card in, and it is gone: ${shop.removalPrice} cookies`} disabled={!props.flap.can} onClick={props.onFlap} {...(props.flap.ends ? { attrs: { "data-removal-ends": "true" } } : {})} style={{ flex: "none", height: phone ? 46 : 74 * u, background: "var(--k)", border: "4px solid var(--k)", borderRadius: 0, boxShadow: "none", padding: 0, minHeight: 0, textTransform: "none", display: "flex", alignItems: "stretch", opacity: 1 }}>
             <span style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 14, background: "var(--sack-2)", borderBottom: "8px solid var(--k)", color: "var(--sheet)", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
