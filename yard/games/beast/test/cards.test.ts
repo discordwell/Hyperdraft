@@ -15,7 +15,7 @@ import { CAGE, ROUTES, TROPHY_KEYS } from "../mechanics/types.ts";
 import { act, cageIn, edit, read } from "./helpers/cage-fixture.ts";
 import { faceFright, faceOthers } from "./helpers/face-fright.ts";
 import type { FoeFight } from "./helpers/foe-fight.ts";
-import { foeFight, plain, viewOf } from "./helpers/foe-fight.ts";
+import { foeFight, plain, playIn, viewOf } from "./helpers/foe-fight.ts";
 
 const FACES = KIND_KEYS.flatMap((k) => [0, 1].map((tier) => [k, tier] as const));
 
@@ -126,6 +126,22 @@ it("a card held over nobody says what the one gets who steps in front of the oth
 });
 
 describe("every card of the game", () => {
+  // 2026-12-17: Empty the Warehouse could not be played with anything else in the hand.
+  it("can be played in one of four rooms", () => {
+    const rooms = [
+      room("surprise", 0, {}),
+      room("surprise", 0, { rich: true }),
+      // It is all he holds, and the bars hold whoever is in there.
+      foeFight(["monitor", { key: "eyes", in: true }], ["surprise"], { bars: 90 }),
+      // Another was played before it, and somebody is at half its nerve.
+      playIn(foeFight([{ key: "monitor", fright: 25 }], ["surprise", "duck"]), 1),
+    ];
+    expect(KIND_KEYS.filter((k) => !rooms.some((f) => {
+      const uid = f.hand[0] as CardUid, s = edit(f.s, (es) => void Object.assign(es.run.deck[uid]!, { card: kindId(k) }), game);
+      return legalActions(game, s).some((l) => l.action.t === "play" && l.action.card === uid);
+    }))).toEqual([]);
+  });
+
   // BRIEF 5.77, 2026-12-22. The two that are their noise, or double it, may be louder.
   it("does more on its better face, and is louder there only where its noise is what it does", () => {
     const does = ({ loud, ops }: { readonly loud: number; readonly ops: readonly unknown[] }): string => JSON.stringify([loud, ops]);

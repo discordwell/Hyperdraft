@@ -23,7 +23,7 @@ import { READINGS } from "../wiki/readings.ts";
 import type { Entry } from "./helpers/cage-fixture.ts";
 import { cageIn, edit, flat, read } from "./helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts, Told } from "./helpers/foe-fight.ts";
-import { BEARS_LET_OUT, asShown, foeFight, lineOf, moveOf, opened, playIn, press, viewOf } from "./helpers/foe-fight.ts";
+import { BEARS_LET_OUT, asShown, foeFight, lineOf, moveOf, opened, playIn, press, thingId, viewOf } from "./helpers/foe-fight.ts";
 
 const five = (k: Entry): Entry[] => Array.from({ length: 5 }, () => k);
 const health = (f: FoeFight): number => f.s.run.hp;
@@ -312,6 +312,16 @@ describe("SCP-173", () => {
     expect(costs(f, [0], [1], [2, 0], [4], [3, 1]).lost).toEqual([0, 0, 0, 0, 0]);
     const { f: brink } = costs(f, [0], [4]), { after } = asShown(brink);
     expect([says(brink)[0], says(after)[0]]).toEqual([0, says(f)[0]]);
+  });
+
+  it("is the same in every act, on Hard too", () => {
+    const rooms = Object.values(game.content.cases).filter((c) => c.enemies.some((e) => e.enemy === thingId("scp_173")));
+    const is = rooms.map((c) => {
+      const s = encounterState(game, { caseId: c.id, difficulty: "hard", soured: false, deck: [{ card: kindId("duck"), upgraded: false, tier: 0 }], relics: [], flags: [], hp: 70, act: c.act }, 1);
+      const e = read(s, game).enc.enemies.find((x) => x.enemy === thingId("scp_173"))!, th = viewOf({ game, s, things: [], hand: [] }).things.find((x) => x.uid === e.uid)!;
+      return JSON.stringify([e.maxHp, th.push, th.foe!.says]);
+    });
+    expect([new Set(rooms.map((c) => c.act)).size > 1, new Set(is).size]).toEqual([true, 1]);
   });
 
   // The Eye Pods never blink (SCP-131's own page; BRIEF 5.164).

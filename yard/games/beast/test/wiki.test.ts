@@ -178,18 +178,22 @@ it("the hints name nobody where a player reads who has not met it", () => {
 describe("the page of a mark or a count lists who makes it", () => {
   const REFS = countRefs(game), COUNT: Readonly<Record<string, string>> = { chills: "creeped", "counts-as-2": "guest", "used-up": "used" };
   const total = (v: unknown): number => (typeof v === "number" ? v : Object.values((v ?? {}) as Record<string, number>).reduce((a, b) => a + b, 0));
+  const cageOf = (es: EncSim): CageState => es.enc.mech![CAGE] as unknown as CageState;
   /** How much of it a fight holds. Hype and the turn's Loud are counted only with a card in the hand that reads them, so they are read off the cage. */
   function holds(es: EncSim, term: string): number {
-    const c = es.enc.mech![CAGE] as unknown as CageState;
     if (term === "block") return es.enc.player.block;
-    if (term === "hype" || term === "loud") return term === "hype" ? c.hype : c.noise;
+    if (term === "hype" || term === "loud") return term === "hype" ? cageOf(es).hype : cageOf(es).noise;
     const ref = REFS.find((r) => r.key === `cage.${COUNT[term] ?? term}`);
     if (ref === undefined) throw new Error(`no count for ${term}`);
     return total(ref.def.read(es, mechState(es, ref.module) as never));
   }
-  /** A fight, and the most of each it held in its last step: what a turn's end gives may be gone by the next turn. */
-  type At = { readonly s: GameState; readonly most: readonly number[] };
-  const at = (s: GameState, terms: readonly string[], most: readonly number[] = []): At | null => (s.screen.screen === "encounter" ? { s, most: terms.map((term, i) => Math.max(most[i] ?? 0, holds(read(s, game), term))) } : null);
+  /** A fight, the most of each it held in its last step (what a turn's end gives may be gone by the next turn), and how many are in the cage and shut in. */
+  type At = { readonly s: GameState; readonly most: readonly number[]; readonly who: string };
+  function at(s: GameState, terms: readonly string[], most: readonly number[] = []): At | null {
+    if (s.screen.screen !== "encounter") return null;
+    const es = read(s, game), { inCage, cells } = cageOf(es);
+    return { s, most: terms.map((term, i) => Math.max(most[i] ?? 0, holds(es, term))), who: `${inCage.length} ${cells.length}` };
+  }
   function stepped(from: At | null, key: ActionKey, terms: readonly string[]): At | null {
     const l = from === null ? null : legalAction(game, from.s, key);
     let most: readonly number[] = [];
@@ -221,7 +225,10 @@ describe("the page of a mark or a count lists who makes it", () => {
             const key = any(s);
             [mine, without] = [stepped(mine, key, terms), stepped(without, key, terms)];
           }
-          if (mine !== null && without !== null) for (const [k, term] of terms.entries()) if (mine.most[k]! > without.most[k]!) open.delete(term);
+          if (mine === null || without === null) continue;
+          // Once another is in the cage or shut in than without the trophy, whatever else is not the same is none of its making.
+          if (card === null && mine.who !== without.who) break;
+          for (const [k, term] of terms.entries()) if (mine.most[k]! > without.most[k]!) open.delete(term);
         }
         if (open.size === 0) left.delete(id);
       }

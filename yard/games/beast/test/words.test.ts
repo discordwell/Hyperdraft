@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { GameEvent, Mechanic } from "../../../packages/core/src/index.ts";
 import { cardTextAt, legalActions, observe, relicText, step, topTier } from "../../../packages/core/src/index.ts";
-import { actionNames, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
+import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
 import { SAYS_LOUD } from "../client/reads.ts";
@@ -99,6 +99,17 @@ describe("the log", () => {
       for (const e of events) if (e.e === "mech" && e.told === undefined) wordless.add(`${e.by} ${e.ev} (${k})`);
     }
     expect([...wordless]).toEqual([]);
+  });
+
+  // 2026-12-13: "loses its next move" stood there twice for one prize, and who fell back to half as it got out "mends 4".
+  it("tells a lost move once, and calls it no mending when a thing gets out", () => {
+    const f = foeFight(["monitor", { key: "guard", in: true }], ["prize"]), told = (key: string): string => {
+      const { state, events } = act(f.s, key, game);
+      return narrate(events, observe(game, f.s), observe(game, state)).join(" ");
+    };
+    expect(told(`play:${f.hand[0]}:e${f.things[0]}`).match(/loses its next move/g)).toHaveLength(1);
+    expect(told("endTurn:press")).toMatch(/gets back \d+ Fright/);
+    expect(told("endTurn:press")).not.toMatch(/\bmends\b/);
   });
 
   // 2026-12-14: a card did nothing and said nothing.

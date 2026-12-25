@@ -14,7 +14,7 @@ import { cageCardText } from "../mechanics/cage/words.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { act, cageIn, edit, endTurn, handKinds, inHand, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts, ThingPut } from "./helpers/foe-fight.ts";
-import { foeFight, playIn, press } from "./helpers/foe-fight.ts";
+import { foeFight, opened, playIn, press } from "./helpers/foe-fight.ts";
 
 type Run = { readonly dealt: Game; readonly state: GameState };
 const start = (tuning?: string): Run => {
@@ -133,17 +133,14 @@ describe("One More Crisp", () => {
   });
 
   // 2026-12-24: also one that takes one loose thing and not another, and one for which everyone asks too much. No next one comes up before he has played it.
+  // 2026-12-25: with somebody in the cage and no bars Group Photo and Force It Shut were refused, and before SCP-3125's portal alone every card that aims.
   it("he can always play the one card he holds, whoever is loose, whatever he can pay and whoever is in the cage", () => {
     const boards = [["monitor", "eyes"], ["scp_939"], ["monitor", { key: "eyes", in: true }], [{ key: "monitor", in: true }, { key: "eyes", in: true }]] satisfies ThingPut[][];
-    // These two are refused while somebody is in the cage and no cell is shut yet, or the bars are short (found 2026-12-25; LATER.md).
-    const STUCK: readonly KindKey[] = ["group_photo", "final_round"];
-    const stuck = boards.flatMap((row) => {
-      const f = under("one-more-crisp", row, ["duck"]);
-      return KIND_KEYS.filter((k) => !STUCK.includes(k) && !f.game.content.notOffered!.includes(kindId(k))).flatMap((k) => {
+    const stuck = [...boards.map((row) => under("one-more-crisp", row, ["duck"])), opened("a3_last_again", { game: dealt })].flatMap((f) =>
+      KIND_KEYS.filter((k) => !f.game.content.notOffered!.includes(kindId(k))).flatMap((k) => {
         const s = edit(f.s, (es) => void Object.assign(es.run.deck[f.hand[0]!]!, { card: kindId(k) }), f.game);
-        return legalActions(f.game, s).some((l) => l.action.t === "play") ? [] : [`${k} with ${JSON.stringify(row)}`];
-      });
-    });
+        return legalActions(f.game, s).some((l) => l.action.t === "play") ? [] : [`${k} with ${read(s, f.game).enc.enemies.map((e) => e.enemy).join(" and ")}`];
+      }));
     expect(stuck).toEqual([]);
   });
 });
