@@ -23,7 +23,7 @@ import { overPictures } from "../over.tsx";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, offerOf, pageObs } from "../shape.tsx";
 import type { Form } from "./page.tsx";
-import { FORMS, boxAt, frame, live, markup, storeAt } from "./page.tsx";
+import { FORMS, boxAt, frame, live, markup, scripted, storeAt } from "./page.tsx";
 
 const FOUR = [CONTROL.deck, CONTROL.map, CONTROL.wiki, CONTROL.settings];
 type Model = ReturnType<Store<Shape>["getSnapshot"]>["model"];
@@ -54,7 +54,7 @@ function hit(store: Store<Shape>, key: string, more: Partial<KeyPress> = {}): vo
 }
 
 /** Every kind of page a run has: its view, what lies over it and what is chosen on it. */
-const PAGES = [...new Map(client.frames.scripted().flatMap((f) => {
+const PAGES = [...new Map(scripted().flatMap((f) => {
   if (f.save === null || f.tags.includes("intro")) return [];
   const { model: m, obs } = storeAt(f.save as GameState).getSnapshot(), r = route(m), s = obs!.screen as { readonly view: string; readonly choice?: { readonly choice?: string } };
   return s.view === "over" ? [] : [[[r.view, "service" in r ? r.service : "", s.choice?.choice ?? "", inScene(m) ? "scene" : (client.views.over(m)?.name ?? "")].join(" ").trim(), f.save as GameState] as const];

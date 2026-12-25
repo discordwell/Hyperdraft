@@ -7,10 +7,9 @@ import { expect, it } from "vitest";
 import type { CardId } from "../../../../packages/core/src/index.ts";
 import { topTier } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import client from "../index.tsx";
 import { ART, DRAWER } from "../shape.tsx";
 import type { El } from "./page.tsx";
-import { FORMS, boxAt, elements, opened, upFrom, whole } from "./page.tsx";
+import { FORMS, boxAt, elements, opened, scripted, upFrom, whole } from "./page.tsx";
 
 const FIXED = Object.values(game.content.cards).filter((c) => c.type !== "junk"), PICTURED = new Set(FIXED.map((c) => ART.card(c.id as never)));
 /** Their names, the longest first: "Long Rail" is no "Rail". */
@@ -54,7 +53,7 @@ function barePictures(on: readonly El[]): readonly string[] {
 }
 
 it.each(FORMS)("a fixed card bears its + wherever it stands or is spoken of: on every page, in the list of her deck and of each pile (%s)", (form) => {
-  const frames = client.frames.scripted().filter((f) => f.save !== null), fight = frames.find((f) => f.id === "fight-line")!, bare = new Map<string, string>(), box = boxAt(form);
+  const frames = scripted().filter((f) => f.save !== null), fight = frames.find((f) => f.id === "fight-line")!, bare = new Map<string, string>(), box = boxAt(form);
   let [names, pictures] = [0, 0];
   for (const f of [...frames, ...[DRAWER.deck, DRAWER.draw, DRAWER.discard].map((d) => ({ ...fight, id: d, tags: [...fight.tags, `drawer:${d}`] }))]) {
     const html = whole(opened({ tags: f.tags, save: allFixed(f.save) }), box), on = elements(html);

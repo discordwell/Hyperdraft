@@ -6,11 +6,10 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { engine } from "../engine.tsx";
 import { gestures } from "../gestures.tsx";
-import client from "../index.tsx";
 import type { Form } from "./page.tsx";
-import { FORMS, boxAt, elements, markup, storeAt } from "./page.tsx";
+import { FORMS, boxAt, elements, markup, scripted, storeAt } from "./page.tsx";
 
-const shop = client.frames.scripted().map((f) => f.save as GameState | null).find((s) => s?.screen.screen === "fence")!;
+const shop = scripted().map((f) => f.save as GameState | null).find((s) => s?.screen.screen === "fence")!;
 const withCoin = (gold: number): GameState => ({ ...shop, run: { ...shop.run, gold } }), legalIn = (s: GameState) => engine.legal(engine.observe(s)), page = (s: GameState, form: Form) => elements(markup(storeAt(s), boxAt(form)));
 const after = (s: GameState, key: string): GameState => {
   const r = engine.step(s, key as never);

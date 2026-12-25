@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { vi } from "vitest";
+import { onTestFinished, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -19,6 +19,7 @@ import { Drawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Settings } from "../../../../packages/shell/src/ui/Settings.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
+import { once } from "../../../../packages/tmp/src/once.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 
@@ -41,9 +42,12 @@ export function storeAt(state: GameState | null, more: Partial<StoreDeps<Shape>>
   store.settleNow();
   return store;
 }
-/** The state of one of the pages the client scripts. */
+let made: readonly FrameRecord[] | undefined;
+/** The pages the client scripts. They are runs played through every act, half a minute's work: one file makes them for a whole run of these tests. */
+export const scripted = (): readonly FrameRecord[] => (made ??= once("only-skating-frames", () => client.frames.scripted()));
+/** The state of one of them. */
 export function frame(id: string): GameState {
-  const f = client.frames.scripted().find((x) => x.id === id);
+  const f = scripted().find((x) => x.id === id);
   if (f === undefined) throw new Error(`no page ${id}`);
   return f.save as GameState;
 }
@@ -128,11 +132,17 @@ export function* upFrom(e: El): Generator<El> {
   for (let x: El | null = e; x !== null; x = x.up) yield x;
 }
 
+/** Something on a browser's page of its own, gone when the test is over. */
+export async function stands(what: ReactNode): ReturnType<typeof mounted> {
+  const on = await mounted(what);
+  onTestFinished(on.away);
+  return on;
+}
 /** The page as a browser keeps it, drawn anew as it changes. */
 export async function live(store: Store<Shape>, form: Form, what?: ReactNode) {
   // Whoever listens on the page without naming its window listens on the one of this page.
   for (const does of ["addEventListener", "removeEventListener"] as const) vi.stubGlobal(does, (...of: Parameters<Window["addEventListener"]>) => window[does](...of));
-  const on = await mounted(within(store, boxAt(form), what));
+  const on = await stands(within(store, boxAt(form), what));
   /** Tells whoever listens on the page's window. */
   const hears = (type: string, e: object) => on.tells(type, { type, defaultPrevented: false, preventDefault() {}, stopPropagation() {}, ...e });
   /** Draws this in its place, as on a page that has changed. */

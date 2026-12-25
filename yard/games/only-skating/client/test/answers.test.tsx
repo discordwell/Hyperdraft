@@ -14,10 +14,9 @@ import { BLESSINGS } from "../../mechanics/types.ts";
 import { edit, fightOf, holding } from "../../test/helpers/fight.ts";
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { gestures } from "../gestures.tsx";
-import client from "../index.tsx";
 import { plantHand } from "./pack.tsx";
 import type { El, Form } from "./page.tsx";
-import { FORMS, boxAt, elements, markup, storeAt } from "./page.tsx";
+import { FORMS, boxAt, elements, markup, scripted, storeAt } from "./page.tsx";
 
 /** Whether a control of the page answers a selector: every `[name="value"]` of it on one element, and it is not off. */
 function draws(page: readonly El[], selector: string): boolean {
@@ -39,7 +38,7 @@ const both = (s: GameState): readonly string[] => FORMS.flatMap((form) => unansw
 
 it("draws a control for every legal action of every scripted page", () => {
   // One of each kind: the page, and what can be done there.
-  const pages = [...new Map(client.frames.scripted().flatMap((f) => {
+  const pages = [...new Map(scripted().flatMap((f) => {
     const s = f.save as GameState | null;
     return s === null || f.tags.some((t) => t === "intro" || t === "page:newRun" || t.startsWith("drawer:")) ? [] : [[`${s.screen.screen} ${[...new Set(legalActions(gameForRun(game, s.run), s).map((l) => l.key.replace(/\d+/g, "#")))].sort().join()}`, f] as const];
   })).values()];

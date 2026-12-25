@@ -6,8 +6,9 @@
 import type { EncSim, Game, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { debtRunOf, lineRunOf } from "../state.ts";
-import type { Kind, LineTuning } from "../types.ts";
+import type { Kind, LineState, LineTuning } from "../types.ts";
 import { KINDS } from "../types.ts";
+import { holds } from "./bar.ts";
 import { POOL } from "./cards.ts";
 import { isOf } from "./kinds-of.ts";
 import type { Held, HeldCard, PartNow } from "./parts.ts";
@@ -93,3 +94,5 @@ export function lineSuits(game: Game, run: RunState): (relic: RelicId) => boolea
 
 /** What a part that goes by her run does as it stands (its row's `now`): the rule reads the number the offer shows. */
 export const partNow = (es: EncSim, key: PartKey): number => PART_ROWS[key].now?.of(heldBy(es.run), lineTuning(es.game).parts) ?? 0;
+/** The health Bail Money has her stand up at where she would die now, never over her most (`maxHp`); 0 without it, or once it has paid this turn. */
+export const bailsAt = (es: EncSim, s: LineState, maxHp = es.run.maxHp): number => (s.bailed || !holds(es, "bail_money") ? 0 : Math.min(maxHp, partNow(es, "bail_money")));

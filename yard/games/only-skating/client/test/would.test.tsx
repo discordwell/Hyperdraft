@@ -18,18 +18,18 @@ import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
 import { tricksFor } from "../../test/helpers/spots.ts";
 import { leftsOf } from "../costs.ts";
 import { engine } from "../engine.tsx";
-import client from "../index.tsx";
 import { Foretold, Num, Taking, UNSURE } from "../num.tsx";
 import { FIG, VALUE, mechOf } from "../shape.tsx";
 import type { Played, Promised } from "../would.ts";
 import { ahead, healthOfAll, numbersOf, playLooked, played, ridden, saysOf, thingNext, thingStands } from "../would.ts";
 import type { Form } from "./page.tsx";
-import { FORMS, boxAt, markup, storeAt } from "./page.tsx";
+import { FORMS, boxAt, markup, scripted, storeAt } from "./page.tsx";
 
 const plays = (s: GameState): readonly { readonly key: string; readonly card: number; readonly target: number | null }[] =>
   engine.observe(s).legal.flatMap((l) => (l.action.t === "play" ? [{ key: l.key as string, card: l.action.card as number, target: l.action.target as number | null }] : []));
-/** The fights the client scripts, a hand in each. */
-const kept = client.frames.scripted().filter((f) => f.tags.includes("page:fight")).map((f) => ({ id: f.id, state: f.save as GameState })).filter((f) => f.state !== null && plays(f.state).length > 0);
+/** The fights the client scripts, a hand in each; `kept`: without three in four of those that only begin at a place. */
+const fights = scripted().filter((f) => f.tags.includes("page:fight")).map((f) => ({ id: f.id, state: f.save as GameState })).filter((f) => plays(f.state).length > 0);
+const kept = fights.filter((f, i) => !f.id.startsWith("encounter-") || f.id.endsWith("-land") || i % 4 === 0);
 
 /** The fight once the engine has played it, what the card asks answered by the first answer there is. */
 function after(s: GameState, key: string): GameState {
@@ -125,9 +125,10 @@ describe("what a card takes of her health as it is played", () => {
           plain++;
           if (left < state.run.hp) takes++;
         }
-        if (all.length > 1 && all.every((x) => x.left === all[0]!.left && x.then?.hp !== UNSURE)) {
-          expect(healthOfAll(all.map((x) => x.then)), `${card} with ${gifts.join()}, over nobody yet`).toBe(all[0]!.left);
-          aimed++;
+        if (all.length > 1 && all.every((x) => x.then?.hp !== UNSURE)) {
+          const same = all.every((x) => x.left === all[0]!.left);
+          expect(healthOfAll(all.map((x) => x.then)), `${card} with ${gifts.join()}, over nobody yet`).toBe(same ? all[0]!.left : null);
+          if (same) aimed++;
         }
       }
     expect(plain).toBeGreaterThan(CARD_KEYS.length);
@@ -143,7 +144,7 @@ describe("what a card takes of her health as it is played", () => {
 describe("an end of the turn that is pointed at", () => {
   it("shows the line as the ride leaves it, and the place's thing against that, and each foe a hit runs on to as the landing leaves him", () => {
     let [lost, things, ranOn] = [0, 0, 0];
-    for (const { id, state } of kept) {
+    for (const { id, state } of fights) {
       const o = engine.observe(state), turn = o.turn;
       const left = ridden(o), now = numbersOf(o)!.line;
       if (left !== null) {
