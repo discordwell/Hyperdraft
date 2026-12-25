@@ -124,6 +124,13 @@ test.each(phones)("a caught ship goes to the bay its middle is over, wherever it
   stage.dispose();
 });
 
+// Reported 2026-12-22: a part that can hold a bare rib (Thick Skin then, the Clot today) was let go of over one twice, and "There is nothing to hold here."
+test.each(phones)("a hand that can hold a bare rib takes it wherever over that bay it is let go of, on %s", async (_, phone) => {
+  const { stage } = await page(board({ hand: ["cork", "palm"], foes: ["picket"], turn: 2 }), { phone }); stage.down(spot(stage.p("a0")));
+  for (const r of [0, 2, 4]) { const rib = stage.rib(r), front = stage.frontOf(r); for (const down of [0, 0.5, 1]) { stage.move({ x: (rib.x + front.x) / 2, y: front.y + down * (rib.y - front.y) }); expect(stage.over()?.key, `bay ${r}, ${down} of the way down`).toBe(`grab:a0:r${r}`); } }
+  stage.dispose();
+});
+
 // Reported 2026-12-24: a container was let go of over a ship on the number of a hand there, and nothing came of it; at another place the next ship was struck.
 test.each(["picket", "bumboat", "boom", "kettle", "usualChannels", "glasshouse", "orchard"])("a container let go of anywhere over the hull of %s is thrown at it", async (kind) => {
   const s = board({ hand: ["sling", "palm"], foes: [kind, "picket"], crates: 4, on: { a0: "c0", a1: "f1" }, turn: 3 }), { stage } = await page(s), p = stage.p("f1"), f = stage.view!.foes[0]!, r = 1.6 * stage.radius("f1"), wrist = stage.onWrist(s.arms[1]!); expect(acts(s)).toContain("throw:c0:f1");
