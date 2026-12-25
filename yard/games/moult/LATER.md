@@ -9,7 +9,7 @@ anything else about it is changed.
 
 **On Hard hardly a first run is won.** The aim is about 4 of 100. On 2026-12-25 it was 0 of 98 in each of six counts, with softer rooms, a softer Loy and
 once with 3 health back after every won fight, while the strongest player went from 19 of 96 to 34. With the Gentlemen of the Seam softer it was 1 of 98
-(Regular: 25 of 98). Then Two Coursers got less health and lighter blows: in 49 more starts they ended nobody, and none of the 49 won. Players' twenty end
+(Regular: 25 of 98). Then Two Coursers got less health and lighter blows: over the same 98 starts they ended nobody, and none won. Players' twenty end
 in sixteen different fights, so no one room is the wall. What wears a first run down is Act 2 as a whole: an ordinary fight there takes 15 health, a boss 30. So less of everything is not the way: it helps who
 does not need it. Nor is Loy's strength: 65 decks of such runs were set before Loy on Hard, played by the same player. As it is they won 0. With
 the health he has on Regular they won 5, with one sure hit in place of three 6, and with no hit gained by the turn none of the first 15. The
