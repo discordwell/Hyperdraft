@@ -38,6 +38,8 @@ describe.skipIf(!existsSync(new URL("content/run.ts", GAME)))("a model's run of 
       // It thinks of a whole turn at once, and what it thought of last may be gone by then: it is asked again.
       let key: string;
       do key = choose(kept.run); while (!offers.some((o) => o.key === key));
+      // Two orders with the same words get "(2)" behind the second, and then nobody can tell which is which.
+      lost.push(...offers.filter((o) => / \(\d+\)$/.test(o.tail)).map((o) => `${o.key}: said as another is, ${o.words}`));
       const chosen = offers.find((o) => o.key === key)!;
       for (const o of [chosen, ...offers.filter((x) => x.listed)]) { const r = read(offers, o.words, false); if (!r.ok || r.offer.key !== o.key) lost.push(`${o.key}: ${o.words}`); }
       const done = play(g, kept, splitCommands(chosen.words), lines.length + 1);
@@ -46,7 +48,7 @@ describe.skipIf(!existsSync(new URL("content/run.ts", GAME)))("a model's run of 
       kept = done.kept;
       if (fighting && inFight(kept.run) === null) fights++;
       // Each screen takes a moment, and those within one turn differ little: every turn's first, and every page between fights.
-      if (!fighting || key === "end") expect([...done.lines.flatMap((l) => l.happened), screenOf(g, kept, false)].join("\n")).not.toMatch(/undefined|NaN|\[object/);
+      if (!fighting || key === "end") expect([...done.lines.flatMap((l) => l.happened), screenOf(g, kept, false)].join("\n")).not.toMatch(/undefined|NaN|\bnull\b|\[object/);
     }
     expect(lost).toEqual([]);
     expect(summarize(g, { game: "broadside", seed, difficulty: "hard" }, kept.run, lines.length, 0)).toMatchObject({ result: kept.run.end, encounters: { length: fights } });

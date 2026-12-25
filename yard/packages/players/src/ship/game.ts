@@ -8,7 +8,7 @@ export const GAME = "broadside";
 /** A space of the grid: x, y. */
 export type Cell = readonly [number, number];
 export type Hard = "hard" | "regular";
-export type Key = { readonly key: string; readonly kind: string; readonly text?: string; readonly undo?: string; readonly ship?: string; readonly part?: string; readonly again?: boolean; readonly to?: { readonly cell?: Cell; readonly along?: string; readonly id?: string; readonly bay?: number | string; readonly with?: string } };
+export type Key = { readonly key: string; readonly kind: string; readonly text?: string; readonly undo?: string; readonly ship?: string; readonly part?: string; readonly again?: boolean; readonly to?: { readonly cell?: Cell; readonly own?: Cell; readonly along?: string; readonly id?: string; readonly bay?: number | string; readonly with?: string } };
 export type Happening = { readonly t: string; readonly [k: string]: any };
 
 // ---------------------------------------------------------------------------
@@ -33,7 +33,7 @@ export type Him = Great & {
   readonly also: readonly { readonly by: number; readonly go: number; readonly needs: readonly string[] }[];
 };
 export type Out = {
-  readonly id: string; readonly kind: string; readonly card: string; readonly mine: boolean; readonly cell: Cell; readonly face?: number; readonly hull: number; readonly of: number; readonly fuel: number | null; readonly move: number; readonly sent: boolean; readonly on: string | null; readonly at?: Cell; readonly with?: number | string;
+  readonly id: string; readonly kind: string; readonly card: string; readonly mine: boolean; readonly cell: Cell; readonly face?: number; readonly hull: number; readonly of: number; readonly fuel: number | null; readonly move: number; readonly sent: boolean; readonly on: string | null; readonly at?: Cell; readonly with?: number | string | null;
   readonly next: Cell | null; readonly does: string; readonly ends: string | null; readonly rests: boolean; readonly twice: boolean; readonly canTwice: boolean; readonly done: boolean; readonly idle: boolean; readonly held: number; readonly hook?: boolean; readonly cover?: boolean; readonly load: unknown; readonly loot?: { readonly him: readonly (readonly [number, string])[]; readonly foes: readonly (readonly [string, string])[] };
 };
 export type Foe = {

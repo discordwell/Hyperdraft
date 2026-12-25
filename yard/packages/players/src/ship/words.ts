@@ -39,13 +39,14 @@ export const heading = (v: Seen, face: number): string => HEADINGS[(((face - v.m
 
 /** What anything in a fight is called, by its id. */
 export type Names = (id: string) => string;
-/** `events`: what is to come, for whoever is not there yet, as a torpedo that leaves its bay now and strikes next turn. It has no number, for that depends on what else is laid. */
-export function namesIn(g: Ship, v: Seen, events: readonly Happening[] = []): Names {
+/** `events`: what is to come, for whoever is not there yet, as a torpedo that leaves its bay now and strikes next turn. It has no number, for that depends on what else is laid. `later`: the fight as it is then; a ship that goes out is told by its kind alone, and only there is it known for a refitted one. */
+export function namesIn(g: Ship, v: Seen, events: readonly Happening[] = [], later: readonly Seen[] = []): Names {
   const by = new Map<string, string>([["me", "she"], ["him", v.him?.name ?? "he"], ["guns", v.him === null ? "their guns" : "his guns"], ["ram", "his bow"], ["arm", "his arm"]]);
   for (const q of [...v.small, ...v.ships]) by.set(q.id, `${g.words.cards[q.card ?? ""]?.name ?? g.called(q.kind, g.words)} ${q.id}`);
   for (const q of v.foes) by.set(q.id, `${g.called(q.kind, g.words)} ${q.id}`);
   for (const q of v.comes) by.set(q.id, g.called(q.kind, g.words));
-  for (const e of events) if (e.t === "new" && !by.has(e["piece"].id)) by.set(e["piece"].id, `${g.words.cards[e["piece"].card ?? ""]?.name ?? g.called(e["piece"].kind, g.words)}`);
+  for (const q of later.flatMap((x) => x.ships)) if (!by.has(q.id)) by.set(q.id, cardName(g, q.card));
+  for (const e of events) if (e.t === "new" && !by.has(e["piece"].id)) by.set(e["piece"].id, g.words.cards[e["piece"].card ?? ""] === undefined ? g.called(e["piece"].kind, g.words) : cardName(g, e["piece"].card));
   return (id) => by.get(id) ?? g.called(id, g.words);
 }
 export const bayName = (g: Ship, b: number): string => g.fight.ROAD.bays[b] ?? "";
@@ -166,15 +167,31 @@ export function offersOn(g: Ship, kept: Kept): readonly Choice[] {
   return kept.keys.length === 0 ? all : [...all, { key: UNDO, words: "Undo", head: "Undo", tail: "", also: ["take back", "take it back"], listed: true }];
 }
 
-/** `read`, and for a place where a ship cannot go the game's own reason. */
+/** Whether what was typed as the target of an order is this place, which the game says something of. */
+function isAt(v: Seen, said: string, to: NonNullable<Key["to"]>): boolean {
+  const id = /\b[sf]\d+\b/.exec(said)?.[0], bay = /\b(port|starboard) (bow|middle|stern)\b/.exec(said), end = /\bhis (bow|stern)\b/.exec(said)?.[1];
+  const i = bay === null ? -1 : (bay[1] === "port" ? 0 : 3) + ["bow", "middle", "stern"].indexOf(bay[2]!), same = (a: Cell, b: Cell): boolean => String(a) === String(b);
+  if (to.own !== undefined) return !/\bhis\b/.test(said) && (i >= 0 ? v.me.bays[i]!.cells.some((c) => Math.abs(c[0] - to.own![0]) + Math.abs(c[1] - to.own![1]) === 1) : /\bbow\b/.test(said) && (v.me.tube?.cells ?? []).some((c) => same(c, to.own!)));
+  if (to.cell === undefined) return false;
+  if (id !== undefined) return [...v.foes.filter((q) => q.id === id).flatMap((q) => q.cells), ...v.small.filter((q) => q.id === id).map((q) => q.at), ...v.ships.filter((q) => q.id === id).map((q) => q.cell)].some((c) => same(c, to.cell!));
+  const him = v.him;
+  if (him !== null && /\bhis\b/.test(said)) return i >= 0 ? him.bays[i]!.cells.some((c) => same(c, to.cell!)) : end !== undefined && same([him.at[0] + (end === "bow" ? 3 : -3) * him.facing[0], him.at[1] + (end === "bow" ? 3 : -3) * him.facing[1]], to.cell);
+  return said === place(v, to.cell);
+}
+/** `read`, and for an order that can't be given the game's own reason, which the page shows over the place while a card or a ship is held there. */
 export function readOn(g: Ship, kept: Kept, offers: readonly Choice[], typed: string, byNumber: boolean): Read {
   const r = read(offers, typed, byNumber), f = inFight(kept.run);
   if (r.ok || f === null) return r;
-  const v = g.fight.see(f), names = namesIn(g, v), said = typed.toLowerCase(), it = v.ships.find((q) => q.mine && new RegExp(`\\b${q.id}\\b`).test(said)), spot = /\bto\b(.*)$/.exec(said)?.[1] ?? "";
-  const nth = (one: string, other: string): number | null => { const a = new RegExp(`(\\d+) ${one}`).exec(spot), b = new RegExp(`(\\d+) ${other}`).exec(spot); return a !== null ? Number(a[1]) : b !== null ? -Number(b[1]) : null; };
-  const [a, o] = [nth("ahead", "astern"), nth("starboard", "port")];
-  if (it === undefined) return r;
-  const no = g.fight.refuses(f, it.id).find(({ to }) => (to?.cell !== undefined ? (a !== null || o !== null) && from(v, to.cell).join() === `${a ?? 0},${o ?? 0}` : to?.id !== undefined && to.id !== "him" && new RegExp(`\\b${to.id}\\b`).test(spot)));
-  if (no !== undefined) return { ok: false, why: `${names(it.id)} can't go there: ${no.why}` };
-  return a === null && o === null ? r : { ok: false, why: `${names(it.id)} can't be sent there; it goes ${it.move} from where it was as the turn began` };
+  const v = g.fight.see(f), names = namesIn(g, v), said = typed.trim().toLowerCase();
+  // By its number, or by its name alone where she has only one of that name out.
+  const named = v.ships.filter((q) => q.mine && said.startsWith(`${cardName(g, q.card).toLowerCase()} to `)), it = v.ships.find((q) => q.mine && new RegExp(`^[^,]*?\\b${q.id}\\b`).test(said.split(/ (?:to|at) /)[0]!)) ?? (named.length === 1 ? named[0] : undefined);
+  const card = it !== undefined ? undefined : v.hand.filter((c) => `${said} `.startsWith(`${cardName(g, c.id).toLowerCase()} `)).sort((a, b) => cardName(g, b.id).length - cardName(g, a.id).length)[0];
+  if (it === undefined && card === undefined) {
+    const no = !/^(fire|swing|load)\b/.test(said) ? null : said === "fire" ? v.me.silent ?? null : v.crew[0] === 0 ? "no orders left" : null;
+    return no === null ? r : { ok: false, why: `that can't be ordered: ${no.charAt(0).toLowerCase()}${no.slice(1)}` };
+  }
+  const name = it !== undefined ? names(it.id) : cardName(g, card!.id), target = said.slice(it === undefined ? name.length : named.length === 1 ? cardName(g, it.card).length : said.indexOf(it.id) + it.id.length).replace(/^ *(aboard at|home at|to|at|on)? */, "");
+  const nos = g.fight.refuses(f, it?.id ?? card!.uid), no = target === "" ? (offers.some((o) => card !== undefined && o.key.startsWith(`card:${card.uid}`)) ? undefined : nos[0]) : nos.find(({ to }) => to !== undefined && isAt(v, target, to));
+  if (no !== undefined) return { ok: false, why: `${name} can't${target === "" ? "" : " go there"}: ${no.why.charAt(0).toLowerCase()}${no.why.slice(1)}` };
+  return it !== undefined && /^\d+ (ahead|astern|port|starboard)/.test(target) ? { ok: false, why: `${name} can't be sent there; it goes ${it.move} from where it was as the turn began` } : r;
 }

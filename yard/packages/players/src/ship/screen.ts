@@ -98,7 +98,10 @@ function offerSays(g: Ship, s: Run, r: RunSeen, o: Choice): string {
     case "card": return arg === "none" ? "" : thingLine(g, h.offer![n]!);
     case "part": return thingLine(g, h.one!.parts[n]!);
     case "crew": return `they mend ${h.one!.crew} hull, and stay behind`;
-    case "pick": { const { costs, gives } = g.table.told(g.table.SIGNALS[h.signal!]!.choices[arg]!, g.fight.ROAD.trades, (id) => cardName(g, id)), id = /card/.test(gives) || /part/.test(gives) ? (/^Gives the part/.test(gives) ? h.part : h.card) : null; return `${costs}. ${gives}.${id == null || /refitted$|out of the deck/.test(gives) && h.card == null ? "" : ` It is ${id in g.run.PARTS ? partLine(g, id) : cardLine(g, id)}`}`; }
+    case "pick": {
+      const choice = g.table.SIGNALS[h.signal!]!.choices[arg]!, { costs, gives } = g.table.told(choice, g.fight.ROAD.trades, (id) => cardName(g, id)), what = choice[2] as { readonly card?: unknown; readonly part?: unknown }, id = what.card !== undefined ? h.card : what.part !== undefined ? h.part : null;
+      return `${costs}. ${gives}.${id == null ? "" : ` It is ${id in g.run.PARTS ? partLine(g, id) : cardLine(g, id)}`}`;
+    }
     case "refit": return refits(arg);
     case "strip": return `an hour; mends ${g.table.QUIET.strip.hull}, and the card is out of her deck`;
     case "clear": return "an hour; one Jammed card is out of her deck";
@@ -120,7 +123,7 @@ function offerSays(g: Ship, s: Run, r: RunSeen, o: Choice): string {
 }
 const ASKS: Readonly<Record<string, string>> = { card: "Take a card, or none", pick: "Choose one", refit: "Which card is made better?", strike: "Which card goes out of her deck?" };
 
-function here(g: Ship, s: Run, r: RunSeen): string[] {
+function here(g: Ship, s: Run, r: RunSeen, offers: readonly Choice[]): string[] {
   const h = s.here!, w = s.want, out: string[] = [], name = (id: string): string => (id in g.run.PARTS ? partName(g, id) : cardName(g, id));
   if (h.won !== undefined) {
     const prev = s.log.at(-1), who = prev?.id === undefined ? "" : (g.run.lineup(prev.id)?.name ?? ""), won = h.won, steel = won.steel ?? 0;
@@ -131,11 +134,15 @@ function here(g: Ship, s: Run, r: RunSeen): string[] {
   if (h.finds !== undefined) out.push(`Any of it, or nothing. She pays for each thing she takes. ${h.finds.slice(0, h.shown).map((f, i) => (f.steel !== undefined ? `${f.steel} steel, hers for nothing` : `${name((f.part ?? f.card)!)}, ${paid(f.hull)}: ${(w.keep as unknown as Readonly<Record<number, boolean>> | undefined)?.[i] === true ? "TAKEN" : "left"}`)).join("; ")}.`);
   if (r.watches !== undefined) out.push(`Hours left: ${r.watches.left} of ${r.watches.of}.${r.roof !== undefined && r.roof < s.of ? ` No more than ${r.roof} hull can be reached here.` : ""}`, ...((w.does?.length ?? 0) === 0 ? [] : [`Done with them: ${w.does!.map((d) => { const [what = "", id = ""] = d.split(":"); return what === "refit" ? `refit ${name(id)}` : what === "strip" ? `break up ${name(id)}` : what; }).join(", ")}.`]));
   if (h.stock !== undefined && r.roof !== undefined && r.roof < s.of) out.push(`No more than ${r.roof} hull can be reached here.`);
+  // What she has not the steel for stands in no line of the list, and the page shows it with its price all the same.
+  const dear = [...(h.stock ?? []), ...(h.goods ?? [])].filter((x) => !offers.some((o) => o.key === `buy:${x.id}`));
+  if (dear.length > 0) out.push("She has not the steel for:", ...dear.map((x) => `- ${name(x.id)}: ${x.price} steel; ${thingLine(g, x.id)}`));
+  if (h.stock !== undefined && !offers.some((o) => o.key.startsWith("strike:"))) out.push(`To strike a card off costs ${h.strike} steel.`);
   const chosen = [...(w.card === undefined ? [] : [w.card === null ? "no card" : name(h.offer![w.card]!)]), ...(w.one === undefined || w.one === null ? [] : [w.one === "crew" ? "his crew" : w.one === "none" ? "no part" : name(h.one!.parts[Number(w.one.slice(5))]!)]), ...(w.pick === undefined ? [] : [`"${g.table.SIGNALS[h.signal!]!.choices[w.pick]![0]}"`]), ...((w as { readonly refit?: string }).refit === undefined ? [] : [`refit ${name((w as { readonly refit: string }).refit)}`]), ...(w.strike === undefined ? [] : [`strike off ${name(w.strike)}`]), ...(w.buys ?? []).map((id) => `buy ${name(id)}`), ...(w.builds ?? []).map((i) => `build ${name(s.wrecked[i]!)}`), ...(w.plates ? [`mend ${w.plates} hull`] : [])];
   if (chosen.length > 0) out.push(`Chosen: ${chosen.join(", ")}.`);
   const seats = r.seats;
   for (const [i, id] of (seats?.come ?? []).entries()) { const b = seats!.places[i]; out.push(b == null ? `All six bays are full: one part of hers comes off for ${partName(g, id)}. Which bay?` : `${partName(g, id)} hangs at ${bayName(g, b)}: ${g.words.hung(id, b).text}`); }
-  if (r.asks !== null) out.push(`Still to be chosen: ${r.asks === "one" ? `${h.one!.parts.length > 1 ? "one part, or none" : h.one!.parts.length === 1 && h.one!.crew > 0 ? "his part, or his crew, or neither" : h.one!.parts.length === 1 ? "his part, or none" : "his crew, or none"}` : r.asks === "place" ? "the bay of the new part" : r.asks === "course" ? (r.course.next === null ? "the next stop" : `the stop after ${stopId(s.at + 1, r.course.next)}`) : ASKS[r.asks]}.`);
+  if (r.asks !== null) out.push(dot(`Still to be chosen: ${r.asks === "one" ? `${h.one!.parts.length > 1 ? "one part, or none" : h.one!.parts.length === 1 && h.one!.crew > 0 ? "his part, or his crew, or neither" : h.one!.parts.length === 1 ? "his part, or none" : "his crew, or none"}` : r.asks === "place" ? "the bay of the new part" : r.asks === "course" ? (r.course.next === null ? "the next stop" : `the stop after ${stopId(s.at + 1, r.course.next)}`) : ASKS[r.asks]}`));
   return out;
 }
 
@@ -145,7 +152,7 @@ function stopScreen(g: Ship, kept: Kept, offers: readonly Choice[], all: boolean
   out.push(`SHE: hull ${s.hull} of ${s.of}, steel ${s.steel}.${then.hull !== s.hull || then.steel !== s.steel ? ` With what is chosen: hull ${then.hull}, steel ${then.steel}.` : ""}`, `Deck, ${count(s.deck.length, "card")}: ${counted(s.deck.map((id) => cardName(g, id)))}.`);
   for (const [b, id] of s.sits.entries()) if (id !== null) out.push(`Part, ${bayName(g, b)}: ${partName(g, id)}: ${g.words.hung(id, b).text}`);
   if (s.next.length > 0) out.push("The next fight begins with one more of them, already behind her.");
-  const told = here(g, s, r);
+  const told = here(g, s, r, offers);
   if (told.length > 0) out.push("", "HERE", ...told);
   if (all || (s.act === 0 && s.at < 1)) out.push("", "HER CARDS", ...[...new Set(s.deck)].map((id) => `${cardLine(g, id)}${g.run.REFITTED[id] === undefined ? "" : ` Refitted: ${cardLine(g, g.run.REFITTED[id]!)}`}`));
   const ground = g.words.ground[s.act];

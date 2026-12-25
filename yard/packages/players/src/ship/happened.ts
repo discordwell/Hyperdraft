@@ -1,7 +1,7 @@
 // What a command brought, in the page's names: a player who types it sees neither the ships go nor the shots.
 
 import { cardName, inFight, partName } from "./game.ts";
-import type { Happening, Run, Seen, Ship } from "./game.ts";
+import type { Fight, Happening, Run, Seen, Ship } from "./game.ts";
 import { count, counted, list } from "./fight.ts";
 import { bayName, namesIn, partOfHer, stopId, stopName } from "./words.ts";
 import type { Names } from "./words.ts";
@@ -10,7 +10,8 @@ const WHY: Readonly<Record<string, string>> = { crushed: "is crushed", destroyed
 const side = (by: number): string => (by < 0 ? "port" : "starboard");
 
 /** What went on in a fight. Who only goes where he was seen to go is not told: the next screen says where everybody is. */
-function tellFight(g: Ship, v: Seen, events: readonly Happening[]): string[] {
+function tellFight(g: Ship, v: Seen, events: readonly Happening[], after: Fight | null): string[] {
+  const then = after === null ? [] : g.fight.see(after).ships;
   const born = new Map<string, string>(), known = namesIn(g, v), names: Names = (id) => born.get(id) ?? known(id), out: string[] = [];
   const whose = (e: Happening): string => (e["his"] === 1 ? "his" : "her"), it = (e: Happening): string => (e["his"] === 1 ? "He" : "She"), card = (id: unknown): string => cardName(g, String(id));
   const by = (id: unknown): string => (id === "me" ? "she" : id === "him" ? "he" : /^[sf]\d+$/.test(String(id)) ? names(String(id)) : g.called(String(id), g.words));
@@ -36,7 +37,7 @@ function tellFight(g: Ship, v: Seen, events: readonly Happening[]): string[] {
     switch (e.t) {
       case "new": {
         const p = e["piece"] as { readonly id: string; readonly kind: string; readonly card?: string };
-        born.set(p.id, `${g.words.cards[p.card ?? ""]?.name ?? g.called(p.kind, g.words)} ${p.id}`);
+        born.set(p.id, `${g.words.cards[p.card ?? then.find((q) => q.id === p.id)?.card ?? ""]?.name ?? g.called(p.kind, g.words)} ${p.id}`);
         out.push(`${names(p.id)} ${e["due"] !== undefined || e["bay"] === undefined ? "comes" : `leaves ${whose(e)} ${partOfHer(g, e["bay"])}`}`);
         break;
       }
@@ -102,7 +103,7 @@ function changed(g: Ship, was: Run, is: Run): string[] {
 export function happened(g: Ship, was: Run, is: Run, key: string, events: readonly Happening[], met: Run | null, his: readonly Happening[]): string[] {
   const f = inFight(was), out: string[] = [], now = inFight(is);
   if (key === "undo") return ["Taken back"];
-  if (f !== null) out.push(...tellFight(g, g.fight.see(f), events));
+  if (f !== null) out.push(...tellFight(g, g.fight.see(f), events, inFight(met ?? is)));
   if (f !== null && key !== "end" && now !== null) out.push(...drawn(g, g.fight.see(f), g.fight.see(now)));
   if (is.place === "end") out.push(is.end === "won" ? "THE RUN IS WON" : "THE RUN IS LOST");
   else if (f !== null && now === null) {
@@ -114,6 +115,6 @@ export function happened(g: Ship, was: Run, is: Run, key: string, events: readon
     const q = g.run.stopAt(is);
     out.push(is.act !== was.act ? `Act ${is.act + 1}, ${g.table.ACTS[is.act]!.name}` : `She comes to ${is.at > g.run.rows(is) ? "the end of the act" : stopId(is.at, is.way.at(-1) ?? 0)}: ${stopName(g, is, q)}`);
   } else if (key === "look") out.push(...changed(g, was, is), "She has looked further in");
-  if (met !== null) out.push(...tellFight(g, g.fight.see(inFight(met)!), his).map((x) => `His orders: ${x}`));
+  if (met !== null) out.push(...tellFight(g, g.fight.see(inFight(met)!), his, now).map((x) => `His orders: ${x}`));
   return out;
 }
