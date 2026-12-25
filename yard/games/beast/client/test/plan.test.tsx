@@ -1,384 +1,303 @@
-// The plan of an act: who waits, what each stop holds and pays, and the way to it (KEPT.md B21, B22, R10 to R13).
+// The plan of an act: who waits, what each stop holds and pays, and the way to it (KEPT.md B21, B22, R9 to R13, R47).
 //
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/plan.test.tsx
 
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { bossesOf, caseDef, cloneState, createLog, dealBeside, encSim, finishEncounter, type GameState, LAST_STOP, legalActions, NEW_PROFILE, newRun, nextStops, observe, seed, step, stopAt, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
+import { bossesOf, caseDef, cloneState, createLog, dealBeside, encSim, finishEncounter, type GameState, goldBounds, LAST_STOP, legalActions, nextStops, seed, step, stopAt, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
 import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
-import { Page } from "../../../../packages/shell/src/app/App.tsx";
-import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
-import type { ActionKey, GameShape, ShellState } from "../../../../packages/shell/src/game.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
-import { fakeReplayer, ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { ActionKey, Rect } from "../../../../packages/shell/src/game.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import { ONE_HAND } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { ASLEEP_SAYS } from "../../mechanics/cage/hard-rooms.ts";
-import { atAct, endsOn, gameAt, gameOf, packRun } from "../acts.ts";
+import { atAct, BOSSES_LATER, comesBy, endsOn, gameAt, gameOf, packRun } from "../acts.ts";
 import { art } from "../art.tsx";
 import { behindHisDoors } from "../behind.ts";
 import { bossOf } from "../boss-says.ts";
 import { engine } from "../engine.tsx";
-import { ASLEEP_WORD, GATE_ACT, layerOf, planOf, SitePlan, unknownSays } from "../grid.tsx";
+import { ASLEEP_WORD, courseNow, GATE_ACT, layerOf, planKey, planOf, plotCourse, SitePlan, unknownSays } from "../grid.tsx";
 import { keepPlan, PastPlan, readPlan } from "../history.tsx";
-import client from "../index.tsx";
 import { INTRO } from "../intro.tsx";
 import { nextPictures } from "../next.ts";
-import { phonePlanGeometry } from "../phone/pages.tsx";
-import { deskPlanGeometry } from "../plan-lies.ts";
-import { ART, type BeastObs, type BeastState, type Model, type Shape } from "../shape.tsx";
+import { phonePlanGeometry, phonePlanOver } from "../phone/pages.tsx";
+import { bossPageOf, deskPlanGeometry, sheetOf, stripPlanGeometry } from "../plan-lies.ts";
+import { ART, type BeastObs, type BeastState, type Model } from "../shape.tsx";
+import { boxAt, type Form, FORMS, inPage, plain, storeAt, tagged, wholeOf } from "./page.tsx";
 
-// The run page shows what lies ahead in the act (BRIEF 5.27, the owner's golden rule; LN22). The template's test reads
-// a run on the lead board; beast travels on the Site's plan, so this one reads the plan as `screen.map-shows-ahead`
-// does: the run layer hands the run's map over as the engine shows it, and the page draws every stop and path ahead,
-// each stop by its own kind with the kind's word in its tooltip, and each harder way with its pay in its tooltip's title
-// (T7 round 10, the pages unit, 2026-12-15: the template's lead-board test, read on the plan.)
-// On each of the three acts (the unit run, G2, 2026-12-17): the same rule on Acts 2 and 3 (acts.ts `atAct`),
-// the sheet's place and "n of 3" read from the game the run is on, Act 3's last stop the front gate with its page, and a
-// mark at the gate for each hard room the run walked past, as many as the bar counts (story 6.1, 6.2).
-describe("the way ahead", () => {
-  const unescape = (s: string): string => s.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+/** The page of a run on its plan, the scenes it plays now drawn through. */
+function drawn(state: GameState, form: Form = "desk"): string {
+  const s = cloneState(state);
+  delete (s.run.map as { scenes?: unknown }).scenes;
+  return wholeOf(storeAt(s), form, form === "desk" ? boxAt("desk", { w: 1024, h: 768 }) : boxAt("phone"));
+}
+const obsOf = (s: GameState): BeastObs => engine.observe(s as BeastState) as BeastObs;
+const attr = (tag: string, name: string): string => plain(new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1] ?? "");
+/** The tags that carry an attribute with this value. */
+const withIt = (markup: string, name: string, value: string): readonly string[] => tagged(markup, name).filter((t) => t.v === value).map((t) => t.tag);
 
-  /**
-   * The first board of a run that offers two ways on or more (and meets `also`), played by the greedy player at full health
-   * from `from` (a new run of the pack's, by default), against the game the state is on (acts.ts `gameOf`): by the
-   * first of the player's seeds whose run comes to one before it ends. A3 (2026-12-18): on the pool's cards and trophies
-   * the first seed's walk of Act 3 passed its Hard rooms only where one way went on, and ran on to the run's end.
-   */
-  function boardWithWays(from?: GameState, also: (s: GameState) => boolean = () => true): GameState {
-    for (let k = 1; k <= 8; k++) {
-      const r0 = rand(k);
-      let s = from ?? newRun(game, { seed: seed(70_001), difficulty: "regular", profile: NEW_PROFILE });
-      for (let i = 0; i < 2000; i++) {
-        const g = gameOf(s);
-        const legal = legalActions(g, s);
-        if (s.screen.screen === "board" && legal.filter((l) => l.action.t === "travel").length >= 2 && also(s)) return s;
-        // The run is over: nothing more to step.
-        if (legal.length === 0) break;
-        const r = step(g, s, greedyPolicy(r0, legal, s, g).action, { events: false });
-        if (!r.ok) break;
-        s = { ...r.state, run: { ...r.state.run, hp: r.state.run.maxHp } };
-      }
+/** The first board of a run that offers two ways on or more and meets `also`, played by the greedy player at full health: by the first of his seeds that comes to one. */
+function boardWithWays(from: GameState, also: (s: GameState) => boolean = () => true): GameState {
+  for (let k = 1; k <= 8; k++) {
+    const r0 = rand(k);
+    for (let s = from, i = 0; i < 2000; i++) {
+      const g = gameOf(s), legal = legalActions(g, s);
+      if (s.screen.screen === "board" && legal.filter((l) => l.action.t === "travel").length >= 2 && also(s)) return s;
+      if (legal.length === 0) break;
+      const r = step(g, s, greedyPolicy(r0, legal, s, g).action, { events: false });
+      if (!r.ok) break;
+      s = { ...r.state, run: { ...r.state.run, hp: r.state.run.maxHp } };
     }
-    throw new Error("no board with two ways on");
   }
+  throw new Error("no board with two ways on");
+}
+const run = (n = 70_001): GameState => packRun({ seed: n, difficulty: "regular", variant: null });
+// Act 1 ends on the first of its bosses here, and The Doorman comes with everybody walked past, whatever the seed deals.
+const start = run();
+endsOn(start.run, 1, game.content.acts[0].boss.fallback);
+comesBy(start.run, "queue");
+const boards = [boardWithWays(start), boardWithWays(atAct(start, 2)), boardWithWays(atAct(start, 3, 2))] as const;
 
-  const obsOf = (s: GameState): BeastObs => ({ ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] });
-
-  function renderPage(state: GameState, w: number, h: number): string {
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-    store.setSettings({ speed: "instant" });
-    // The scenes the run plays now drawn through, so the plan itself is the page.
-    const bare = JSON.parse(JSON.stringify(state)) as GameState;
-    if (bare.run.map !== undefined) delete (bare.run.map as { scenes?: unknown }).scenes;
-    store.loadFixture(bare as BeastState);
-    const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
-    if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }), createElement(CornerLayer, { box: b.box, fight: false, panel: null, inert: false }))));
-  }
-
-  /** A store with no run in it, for a part of the page drawn alone. */
-  const bareStore = () => new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }) as unknown as Store<GameShape>;
-
-  /** Every opening tag that carries `attr="value"`. */
-  const tagsWith = (markup: string, attr: string, value: string): string[] => [...markup.matchAll(/<[a-z]+\b[^>]*>/g)].map((m) => m[0]).filter((t) => t.includes(` ${attr}="${value.replaceAll(">", "&gt;")}"`));
-  const attrOf = (tag: string, name: string): string | null => {
-    const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag);
-    return m === null ? null : unescape(m[1]!);
-  };
-
-  describe("the run page's view of the act ahead (LN22, B5.27)", () => {
-    const state = boardWithWays();
-    const o = obsOf(state);
-    const layer = layerOf({ obs: o, shown: o, view: null, legal: o.legal.map((l) => ({ key: l.key, action: l.action })), aim: null, rest: null, scene: 0, shell: {} as ShellState } as unknown as Model);
-
-    it("has the map's button pressed on the map itself, where it opens nothing, and free on the page he goes to", () => {
-      // Regression (the player of whole runs, 2026-12-22): pressed on the map it laid a second, smaller map beside it.
-      const g = gameOf(state);
-      const on = step(g, state, legalActions(g, state).find((l) => l.action.t === "travel")!.action, { events: false });
-      if (!on.ok) throw new Error("no way on");
-      const pressed = (s: GameState) => tagsWith(renderPage(s, 1440, 900), "data-control", "map").map((t) => attrOf(t, "aria-pressed"));
-      expect(pressed(state)).toEqual(["true"]);
-      expect(pressed(on.state)).toEqual([null]);
-    });
-  });
-
-  /** The run layer of a page on `state`, as the views read it. */
-  const layerAt = (state: GameState) => {
-    const o = obsOf(state);
-    return layerOf({ obs: o, shown: o, view: null, legal: o.legal.map((l) => ({ key: l.key, action: l.action })), aim: null, rest: null, scene: 0, shell: {} as ShellState } as unknown as Model);
-  };
-
-  describe("the plan on each of the three acts", () => {
-    const start = packRun({ seed: 70_001, difficulty: "regular", variant: null });
-    // Act 1 ends on the first of its bosses here, whichever the seed deals.
-    endsOn(start.run, 1, game.content.acts[0].boss.fallback);
-    const boards = [boardWithWays(start), boardWithWays(atAct(start, 2)), boardWithWays(atAct(start, 3, 2))] as const;
-
-    it("draws every stop and path ahead on every act, each stop as its own kind with its kind's word, and each harder way's pay", () => {
-      for (const board of boards) {
-        const map = layerAt(board).map!;
-        const ahead = aheadOf(map);
-        expect(ahead.stops.length, `act ${board.run.act}`).toBeGreaterThan(5);
-        const markup = renderPage(board, 1024, 768);
-        for (const id of ahead.stops) {
-          const kind = map.stops.find((s) => s.id === id)!.kind;
-          const drawn = tagsWith(markup, "data-stop", id);
-          expect(drawn.map((t) => attrOf(t, "data-stop-kind")), `${id} on act ${board.run.act}`).toContain(kind);
-          // The run's last fight says how he comes and not its kind (boss-says.ts `comesTip`).
-          const word = kind === LAST_STOP && board.run.act === GATE_ACT ? "Your last fight" : (map.kinds[kind] ?? kind);
-          expect(drawn.some((t) => (attrOf(t, "data-tip") ?? "").includes(word)), `${id} says ${word}`).toBe(true);
-        }
-        for (const [a, b] of ahead.paths) expect(tagsWith(markup, "data-path", `${a}>${b}`).length, `${a}>${b} on act ${board.run.act}`).toBe(1);
-        for (const s of map.stops.filter((x) => x.kind === "hard" && x.been === undefined)) expect(tagsWith(markup, "data-stop", s.id).map((t) => attrOf(t, "data-tip")), s.id).toContain(`${map.kinds["hard"]}: ${s.name}, pays a trophy`);
-      }
-    });
-
-    // Regression (a fresh player, 2026-12-23): a Hard room's tip said what it pays and not who waits in it, and he learned
-    // that SCP-914 had been in one only after he had walked past it.
-    it("hangs the number of who waits on every Hard room's door from the act's start, on the desk's plan and the phone's, and gives away no more than the name", () => {
-      for (const board of boards) {
-        const act = board.run.act;
-        const map = layerAt(board).map!;
-        const g = gameOf(board);
-        const caseOf = (id: string) => g.content.cases[board.run.map!.stops.find((s) => s.id === id)!.case!]!;
-        const hard = map.stops.filter((s) => s.kind === "hard");
-        expect(hard.length, `act ${act}`).toBe(3);
-        const box = { x: 0, y: 0, w: 696, h: 190 };
-        const plans = { desk: renderPage(board, 1728, 934), phone: renderToStaticMarkup(createElement(StoreContext.Provider, { value: bareStore() }, createElement(SitePlan, { map, open: {}, geometry: phonePlanGeometry(12, box), act, game: g }))) };
-        for (const [form, markup] of Object.entries(plans)) {
-          for (const s of hard) {
-            const it = `act ${act} ${s.id} on the ${form}`;
-            const who = g.content.enemies[caseOf(s.id).enemies[0]!.enemy]!.name;
-            expect(who, it).toMatch(/^SCP-\d+$/);
-            const drawn = markup.slice(markup.indexOf(` data-stop="${s.id}"`));
-            expect(/data-stop-plate="([^"]*)"/.exec(drawn)?.[1], it).toBe(who.slice(4));
-            const tag = tagsWith(markup, "data-stop", s.id)[0]!;
-            expect(attrOf(tag, "data-tip"), it).toContain(who);
-            if (s.been === undefined) expect(tag, it).not.toContain(caseOf(s.id).name.replaceAll("'", "&#x27;"));
-          }
-          expect(markup.match(/data-stop-plate=/g), `act ${act} on the ${form}`).toHaveLength(3);
-        }
-        // What is hidden on purpose stays so.
-        for (const s of map.stops.filter((x) => x.kind === UNKNOWN_STOP)) expect(s.name, `act ${act} ${s.id}`).toBeUndefined();
-      }
-    });
-
-    // 2026-12-24: Acts 1 and 2 end on one of two bosses each, and their maps say which from the first step on.
-    it.each([1, 2] as const)("names on Act %i's map the boss its run was dealt, at the stop, on the page by the stair and on a past plan, and neither on the maps after it", (own) => {
-      const bosses = bossesOf(game.content.acts[own - 1]!);
-      for (const boss of bosses) {
-        const name = bossOf(game, game.content.cases[boss.fallback])!.name, other = bosses.filter((b) => b !== boss).map((b) => bossOf(game, game.content.cases[b.fallback])!.name);
-        const first = packRun({ seed: 70_001, difficulty: "regular", variant: null }), dealt = own === 1 ? first : atAct(first, own);
-        endsOn(dealt.run, own, boss.fallback);
-        const s = boardWithWays(dealt), o = engine.observe(s), last = o.run.map!.stops.find((x) => x.kind === LAST_STOP)!;
-        const markup = renderPage(s, 1024, 768);
-        expect(markup).toContain(`data-boss-page="${name}"`);
-        expect(attrOf(tagsWith(markup, "data-stop", last.id)[0]!, "data-tip")).toContain(name);
-        const kept = readPlan(JSON.parse(JSON.stringify(keepPlan(o))))!;
-        const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-        expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PastPlan, { plan: kept, result: "lost", last: true, geometry: deskPlanGeometry(12, { w: 1300, h: 700 }, { side: 4 }) })))).toContain(`data-boss-page="${name}"`);
-        const phone = renderPage(s, 844, 390);
-        expect(tagsWith(phone, "data-boss-page", name).map((t) => attrOf(t, "aria-label"))).toEqual([`Boss: ${name}`]);
-        for (const x of other) for (const page of [markup, phone]) expect(page, x).not.toContain(x);
-        for (const act of ([2, 3] as const).filter((x) => x > own)) for (const x of [name, ...other]) for (const [w, h] of [[1024, 768], [844, 390]] as const) expect(renderPage(atAct(s, act), w, h), `${x} on act ${act} at ${w}`).not.toContain(x);
-      }
-    });
-
-    // BRIEF 5.161 (2026-12-25), on whoever got out of a room he walked past: "no sign on the plan". The front gate had a mark for each of them, and named them.
-    it("says nothing at the front gate of who waits there, however many Hard rooms he walked past", () => {
-      const board = boardWithWays(atAct(start, 3, 4)), o = obsOf(board), gate = planOf(o)!.stops.find((s) => s.kind === LAST_STOP)!;
-      const names = behindHisDoors(gameAt(o), o);
-      expect(names).toHaveLength(4);
-      for (const [w, h] of [[1024, 768], [844, 390]] as const) {
-        const markup = renderPage(board, w, h), told = [...tagsWith(markup, "data-stop", gate.id), ...tagsWith(markup, "data-mark-of", gate.id)].join(" ");
-        expect(told).toContain("Doorman");
-        expect(names.filter((name) => told.includes(name)), `at ${w}`).toEqual([]);
-      }
-    });
-
-    // Regression (the unit run, G2, 2026-12-17): on the three acts a Hard room walked past in Act 1 said "It waits at the
-    // boss", where Act 1's boss reads nothing of it; it waits at the front gate in Act 3, and an Act 3 room's thing too.
-    it("says a hard room walked past in Act 1 or Act 3 waits at the front gate", () => {
-      const walkedPast = (s: GameState) => obsOf(s).run.map?.stops.some((x) => x.kind === "hard" && x.been === "passed") === true;
-      for (const from of [start, atAct(start, 3)]) {
-        const plan = planOf(obsOf(boardWithWays(from, walkedPast)))!;
-        const walked = plan.stops.filter((s) => s.kind === "hard" && s.been === "passed");
-        expect(walked.length, `act ${from.run.act}`).toBeGreaterThan(0);
-        for (const s of walked) expect(s.left?.says, `${s.id} on act ${from.run.act}`).toBe("Walked past, so it waits for you with the Doorman.");
-      }
-    });
+/** A run on Act 1's plan, on each stop an Unknown can be gone to from: The Doorman comes with everybody walked past in the first two runs, alone in the others. */
+const BESIDE = [1, 2, 3, 4].flatMap((n) => {
+  const s = packRun({ seed: seed(n) as never, difficulty: "regular", variant: null }), stops = s.run.map!.stops;
+  comesBy(s.run, n <= 2 ? "queue" : "chains");
+  return stops.filter((a) => a.to.some((id) => stops.find((x) => x.id === id)!.kind === "odd")).map((a) => {
+    const at = cloneState(s), map = at.run.map!, way = [a];
+    while (way[0]!.row > 0) way.unshift(stops.find((x) => x.to.includes(way[0]!.id))!);
+    map.at = a.id;
+    map.taken = way.map((x) => x.id);
+    map.passed = stops.filter((x) => x.row <= a.row && !map.taken.includes(x.id)).map((x) => x.id);
+    at.run.day = a.row + 2;
+    at.screen = { screen: "board" };
+    dealBeside(game, at.run);
+    return at;
   });
 });
 
-// The plan before each room (LN676, the Mac's browser check of the hosted build, 2026-12-20): with only one way on, the
-// run walked into the next room without showing the plan, twice in Act 1, for core goes straight on to a stop that is
-// the one way on (WORDS.md rule 8). On a map a stretch with one way on is fine (LN379, the owner: "Look at the Slay the
-// Spire maps"), so the plan waits for the press (content/map.ts `waits: ["rooms"]`; core run/map.ts `waitsAt`): every
-// room after the act's first is entered by the player's own press on the plan. Act 1 walked on the pack with each fight
-describe("one way on", () => {
-  /** A fight won as it stands: the core closes it as won, and its rewards follow. */
-  function won(s: BeastState): BeastState {
-    const t = cloneState(s as GameState);
-    encSim({ game, state: t, log: createLog(false) }).enc.outcome = "victory";
-    finishEncounter(encSim({ game, state: t, log: createLog(false) }));
-    return t as BeastState;
-  }
+describe("the plan", () => {
+  // BRIEF 5.27, LN22, LN125, LN540.
+  it("draws every stop and path ahead on every act, each stop as its own kind with its kind's word, and what each harder way pays", () => {
+    const gold = goldBounds(game.content.economy.gold.elite);
+    for (const board of boards) {
+      const act = board.run.act, map = layerOf(storeAt(board).getSnapshot().model as Model).map!, ahead = aheadOf(map), markup = drawn(board);
+      expect(ahead.stops.length, `act ${act}`).toBeGreaterThan(5);
+      for (const id of ahead.stops) {
+        const kind = map.stops.find((s) => s.id === id)!.kind, stop = withIt(markup, "data-stop", id);
+        expect(stop.map((t) => attr(t, "data-stop-kind")), `${id} on act ${act}`).toContain(kind);
+        // The run's last fight says how he comes and not its kind (boss-says.ts `comesTip`).
+        const word = kind === LAST_STOP && act === GATE_ACT ? "Your last fight" : (map.kinds[kind] ?? kind);
+        expect(stop.some((t) => attr(t, "data-tip").includes(word)), `${id} says ${word}`).toBe(true);
+      }
+      for (const [a, b] of ahead.paths) expect(withIt(markup, "data-path", `${a}>${b}`), `${a}>${b} on act ${act}`).toHaveLength(1);
+      for (const s of map.stops.filter((x) => x.been === undefined)) {
+        const [tag] = withIt(markup, "data-stop", s.id), line = attr(tag!, "data-tip-line");
+        // Regressions (2026-12-20, 12-22): it said the middle of what a Hard fight pays, and of a fight "a card" alone.
+        if (s.kind === "hard") expect([attr(tag!, "data-tip"), line], s.id).toEqual([`${map.kinds["hard"]}: ${s.name}, pays a trophy`, expect.stringContaining(`${gold.min} to ${gold.max} prize money on top of what your cage pays`)]);
+        if (s.kind === "fight") expect(line, s.id).toContain("on top of what your cage pays");
+        // Regression (2026-12-17): it said Ruth made the card better, while she was held.
+        if (s.kind === "rest") expect([/\d+/.exec(line)?.[0], line.includes("Ruth")], s.id).toEqual([/\d+/.exec(board.run.map === undefined ? "" : obsOf(board).run.map!.stops.find((x) => x.id === s.id)!.says!)![0], false]);
+      }
+    }
+  });
 
-  type Moved = { readonly key: string; readonly from: string | null; readonly to: string | null };
+  // Regression (2026-12-23): a Hard room's tip said what it pays and not who waits in it.
+  it("hangs the number of who waits on every Hard room's door from the act's start, on the desk's plan and the phone's, and gives away no more than the name", () => {
+    for (const board of boards) {
+      const act = board.run.act, map = planOf(obsOf(board))!, g = gameOf(board), hard = map.stops.filter((s) => s.kind === "hard");
+      const roomOf = (id: string) => g.content.cases[board.run.map!.stops.find((s) => s.id === id)!.case!]!;
+      expect(hard, `act ${act}`).toHaveLength(3);
+      const phone = inPage(storeAt(null), boxAt("phone"), createElement(SitePlan, { map, open: {}, geometry: phonePlanGeometry(12, { x: 0, y: 0, w: 696, h: 190 }), act, game: g }));
+      for (const markup of [drawn(board), phone]) {
+        for (const s of hard) {
+          const who = g.content.enemies[roomOf(s.id).enemies[0]!.enemy]!.name, tag = withIt(markup, "data-stop", s.id)[0]!;
+          expect(/data-stop-plate="([^"]*)"/.exec(markup.slice(markup.indexOf(` data-stop="${s.id}"`)))?.[1], `act ${act} ${s.id}`).toBe(/^SCP-(\d+)$/.exec(who)![1]);
+          expect(attr(tag, "data-tip")).toContain(who);
+          if (s.been === undefined) expect(plain(tag)).not.toContain(roomOf(s.id).name);
+        }
+        expect(tagged(markup, "data-stop-plate")).toHaveLength(3);
+      }
+      for (const s of map.stops.filter((x) => x.kind === UNKNOWN_STOP)) expect(s.name, `act ${act} ${s.id}`).toBeUndefined();
+    }
+  });
 
-  /** Act 1 from a seed: every step that left the room he stood in, and every run page with one way on. */
-  function walk(seed: number): { readonly moved: readonly Moved[]; readonly oneWay: number } {
-    let s = engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
-    const moved: Moved[] = [];
-    let oneWay = 0;
+  // As asked, 2026-12-24: Acts 1 and 2 end on one of two bosses each, and their maps say which from the first step on.
+  it.each([1, 2] as const)("names on Act %i's map the boss its run was dealt, at the stop, on the page by the stair and on a past plan, and neither on the maps after it", (own) => {
+    const nameOf = (b: { readonly fallback: string }): string => bossOf(game, game.content.cases[b.fallback as never])!.name;
+    const bosses = bossesOf(game.content.acts[own - 1]!), names = bosses.map(nameOf);
+    for (const boss of bosses) {
+      const name = nameOf(boss), dealt = own === 1 ? run() : atAct(run(), own);
+      endsOn(dealt.run, own, boss.fallback);
+      const s = boardWithWays(dealt), o = obsOf(s), last = o.run.map!.stops.find((x) => x.kind === LAST_STOP)!, pages = FORMS.map((form) => drawn(s, form));
+      expect(attr(withIt(pages[0]!, "data-stop", last.id)[0]!, "data-tip")).toContain(name);
+      const past = inPage(storeAt(null), boxAt("desk"), createElement(PastPlan, { plan: readPlan(JSON.parse(JSON.stringify(keepPlan(o))))!, result: "lost", last: true, geometry: deskPlanGeometry(12, { w: 1300, h: 700 }, { side: 4 }) }));
+      for (const page of [...pages, past]) expect(tagged(page, "data-boss-page").map((t) => t.v)).toEqual([name]);
+      for (const page of pages) for (const x of names) if (x !== name) expect(page).not.toContain(x);
+      for (const act of ([2, 3] as const).filter((x) => x > own)) for (const form of FORMS) for (const x of names) expect(drawn(atAct(s, act), form), `${x} on act ${act}, a ${form}`).not.toContain(x);
+    }
+  });
+
+  // BRIEF 5.161 (2026-12-25), on whoever got out of a room he walked past: "no sign on the plan". The front gate had a mark for each of them, and named them.
+  it("says nothing at the front gate of who waits there, however many Hard rooms he walked past", () => {
+    const board = boardWithWays(atAct(start, 3, 4)), o = obsOf(board), gate = planOf(o)!.stops.find((s) => s.kind === LAST_STOP)!, names = behindHisDoors(gameAt(o), o);
+    expect(names).toHaveLength(4);
+    for (const form of FORMS) {
+      const markup = drawn(board, form), told = [...withIt(markup, "data-stop", gate.id), ...withIt(markup, "data-mark-of", gate.id)].join(" ");
+      expect(told).toContain("Doorman");
+      expect(names.filter((name) => told.includes(name)), form).toEqual([]);
+    }
+  });
+
+  // Regressions (2026-12-12, 12-17): it said of a Hard room walked past that what got out waits "further on", or at the act's boss, and of a
+  // way that walked past two of them nothing until it was taken.
+  it("says of a way before he takes it how many Hard rooms it walks past, and of each he walked past that it waits at the front gate, under his mark; and nothing of the kind where he comes alone", () => {
+    const found = { past: 0, clear: 0, left: 0, alone: 0 };
+    const walked = [start, atAct(start, 3)].map((from) => boardWithWays(from, (s) => obsOf(s).run.map!.stops.some((x) => x.kind === "hard" && x.been === "passed")));
+    for (const s of [...walked, ...BESIDE]) {
+      const follow = s.run.deal?.places[3]?.boss === BOSSES_LATER.cases.gates.queue;
+      const map = planOf(obsOf(s))!, markup = drawn(s);
+      const reach = (id: string): readonly string[] => [id, ...map.paths.filter(([a]) => a === id).flatMap(([, b]) => reach(b))];
+      const hard = (id: string): ReadonlySet<string> => new Set(reach(id).filter((x) => map.stops.some((y) => y.id === x && y.kind === "hard" && y.been === undefined)));
+      if (map.at !== null) for (const l of legalActions(gameOf(s), s)) {
+        if (l.action.t !== "travel") continue;
+        const to = l.action.stop as string, still = hard(to), n = [...hard(map.at)].filter((x) => !still.has(x)).length, line = attr(withIt(markup, "data-stop", to)[0]!, "data-tip-line"), told = /walks past (\w+)/.exec(line)?.[1];
+        found[n === 0 ? "clear" : follow ? "past" : "alone"]++;
+        expect(told === undefined ? 0 : Number(told) || 1, `${to}: ${line}`).toBe(follow ? n : 0);
+      }
+      for (const x of map.stops) {
+        expect(withIt(markup, "data-chalk-of", x.id).map((t) => attr(t, "data-chalk"))[0] ?? null, x.id).toBe(x.been === "passed" ? "passed" : x.been === "taken" ? "cleared" : null);
+        if (x.kind !== "hard" || x.been !== "passed" || !walked.includes(s)) continue;
+        found.left++;
+        expect(x.left?.says).toMatch(/it waits for you with the Doorman\.$/);
+      }
+    }
+    for (const [what, n] of Object.entries(found)) expect(n, what).toBeGreaterThan(0);
+  });
+
+  // BRIEF 5.138. Regression (2026-12-22): pressed on the map it laid a second, smaller map beside it.
+  it("has the map's button pressed on the map itself, where it opens nothing, and free on the page he goes to", () => {
+    const store = storeAt(boards[0]), pressed = () => withIt(wholeOf(store, "desk"), "data-control", "map").map((t) => t.includes("aria-pressed=\"true\""));
+    expect(pressed()).toEqual([true]);
+    store.send({ kind: "act", key: legalActions(game, boards[0]).find((l) => l.action.t === "travel")!.key as unknown as ActionKey });
+    store.settleNow();
+    expect(pressed()).toEqual([false]);
+  });
+
+  it("lays every room on the sheet in the order of its days, clear of every other and of the boss's page, on every page that has the plan", () => {
+    const big = { w: 820, h: 324 };
+    const PLANS = { page: deskPlanGeometry(12, { w: 1645, h: 824 }, { side: 56 }), narrow: deskPlanGeometry(12, { w: 1180, h: 824 }, { side: 56 }), video: deskPlanGeometry(12, { w: 1370, h: 700 }, { side: 4, top: 48 }), drawer: stripPlanGeometry(12, { w: 356, h: 764 }), strip: stripPlanGeometry(12, { w: 320, h: 632 }), phone: phonePlanGeometry(12, { x: 12, y: 54, ...big }), least: phonePlanGeometry(12, { x: 12, y: 54, w: 616, h: 254 }), over: phonePlanOver(12, { w: 844, h: 390 }), small: phonePlanOver(12, { w: 712, h: 353 }) };
+    const apart = (a: Rect, b: Rect): boolean => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+    for (const n of [1, 2, 3, 4]) {
+      const map = planOf(obsOf(run(n)))!, row = new Map(map.stops.map((s) => [s.id, s.row ?? 0] as const));
+      for (const [on, geometry] of Object.entries(PLANS)) {
+        const sheet = sheetOf(map, geometry), rooms = [...sheet.rooms.values()], at = `${on}, seed ${n}`;
+        expect(rooms.map((r) => r.id).sort(), at).toEqual(map.stops.map((s) => s.id).sort());
+        for (const { id, box } of rooms) expect(box.x >= 0 && box.y >= 0 && box.x + box.w <= sheet.paper.w && box.y + box.h <= sheet.paper.h, `${at}: ${id} on the sheet`).toBe(true);
+        for (const a of rooms) for (const b of rooms) {
+          if (a.id < b.id) expect(apart(a.box, b.box), `${at}: ${a.id} and ${b.id}`).toBe(true);
+          if (row.get(a.id)! < row.get(b.id)!) expect(sheet.stands ? b.cy < a.cy : a.cx < b.cx, `${at}: ${a.id} before ${b.id}`).toBe(true);
+        }
+        const last = sheet.rooms.get(map.stops.find((s) => s.kind === LAST_STOP)!.id)!;
+        for (const name of ["The Grey Man", "The Counting Man", "SCP-3125"]) {
+          const page = bossPageOf(sheet, last, name, ["phone", "least", "over", "small"].includes(on));
+          expect(page.x + page.w).toBeLessThanOrEqual(sheet.paper.w);
+          for (const r of rooms) expect(apart(page, r.box), `${at}: ${name}'s page and ${r.id}`).toBe(true);
+        }
+      }
+    }
+  });
+});
+
+// LN22, LN23. Regressions (all 2026-12-12).
+describe("a course he plots on the plan", () => {
+  // 1a to 2a or 2b; 2a to 3a; 2b to 3b; 3a and 3b to 4a.
+  const stops = ["1a", "2a", "2b", "3a", "3b", "4a"].map((id) => ({ id, kind: id === "3b" ? "unknown" : "fight", row: Number(id[0]) - 1 }));
+  const paths: [string, string][] = [["1a", "2a"], ["1a", "2b"], ["2a", "3a"], ["2b", "3b"], ["3a", "4a"], ["3b", "4a"]];
+  const map = { stops, paths, kinds: { fight: "Fight", unknown: "Unknown" }, at: "1a" };
+
+  it("stays when the Unknown he goes into is dealt and when a fight is won", () => {
+    const dealt = { ...map, stops: stops.map((x) => (x.id === "3b" ? { ...x, kind: "odd" } : x)), at: "2b" };
+    expect(planKey(dealt)).toBe(planKey(map));
+    expect(courseNow(dealt, ["2b", "3b", "4a"])).toEqual(["3b", "4a"]);
+  });
+
+  it("is a way he can walk: a room off it is joined to it by the corridors, a room on it cuts it there, and one beside it takes its neighbour's place", () => {
+    expect(plotCourse(map, [], "3a")).toEqual(["2a", "3a"]);
+    expect(plotCourse(map, ["2a", "3a"], "4a")).toEqual(["2a", "3a", "4a"]);
+    expect(plotCourse(map, ["2a", "3a"], "3b")).toEqual(["2b", "3b"]);
+    expect(plotCourse(map, ["2a", "3a", "4a"], "3a")).toEqual(["2a"]);
+    expect(courseNow({ ...map, at: "2b" }, ["2a", "3a"])).toEqual([]);
+    const wide = { ...map, paths: [...paths, ["2a", "3b"]] as [string, string][] };
+    expect(plotCourse(wide, ["2a", "3a", "4a"], "3b")).toEqual(["2a", "3b", "4a"]);
+    expect(plotCourse(wide, ["2a", "3a", "4a"], "2b")).toEqual(["2b"]);
+  });
+});
+
+// LN676. Regression (2026-12-20): with one way on, the run walked into the next room without showing the plan.
+it("enters every room after the act's first by his own press on the plan", () => {
+  for (const n of [3, 11, 29]) {
+    let s = engine.newRun({ seed: n, difficulty: "regular", variant: null }, engine.profiles.fresh), moved = 0;
     for (let i = 0; i < 400 && s.screen.screen !== "over" && s.run.act === 1; i++) {
       if (s.screen.screen === "encounter") {
-        s = won(s);
+        // The fight won as it stands: its rewards follow.
+        const t = cloneState(s as GameState), es = encSim({ game, state: t, log: createLog(false) });
+        es.enc.outcome = "victory";
+        finishEncounter(es);
+        s = t as BeastState;
         continue;
       }
       const legal = engine.legal(engine.observe(s));
-      const travels = legal.filter((l) => l.action.t === "travel");
-      if (s.screen.screen === "board" && travels.length === 1 && legal.length === 1) oneWay++;
-      // On the plan, its first way on; a Rest room sleeps; elsewhere the page's first choice.
-      const pick = travels[0] ?? legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest") ?? legal[0];
-      if (pick === undefined) throw new Error(`seed ${seed}: nothing to press on ${s.screen.screen}`);
+      const pick = legal.find((l) => l.action.t === "travel") ?? legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest") ?? legal[0]!;
       const r = engine.step(s, pick.key as ActionKey);
-      if (!r.ok) throw new Error(`seed ${seed}: ${pick.key} was refused`);
-      const from = s.run.map?.at ?? null;
-      const to = r.state.run.map?.at ?? null;
-      if (r.state.run.act === 1 && to !== from) moved.push({ key: pick.key as string, from, to });
+      if (!r.ok) throw new Error(`seed ${n}: ${pick.key} was refused`);
+      const from = s.run.map?.at ?? null, to = r.state.run.map?.at ?? null;
+      if (r.state.run.act === 1 && to !== from) {
+        moved++;
+        expect(pick.key, `${from} to ${to}`).toBe(`travel:${to}`);
+      }
       s = r.state;
     }
-    return { moved, oneWay };
+    expect(moved).toBeGreaterThan(8);
   }
-
-  describe("the plan before each room (LN676)", () => {
-    const walks = [3, 11, 29].map(walk);
-
-    it("enters every room after the act's first by his own press on the plan", () => {
-      for (const w of walks) {
-        expect(w.moved.length).toBeGreaterThan(8);
-        for (const m of w.moved) expect(m, `${m.from} to ${m.to}`).toMatchObject({ key: `travel:${m.to}` });
-      }
-    });
-  });
 });
 
-// From the room before it one sees what an Unknown is (content/map.ts `odd`; as asked, 2026-12-24): a room one hand long
-// wears a shut eye on the plan and a fight the fight's cross, and each says so when pointed at; one further off is a question
-// mark still. What the plan showed is what he walks into, and what it says of a sleeping room is true of every one.
-describe("the room next door", () => {
+// As asked, 2026-12-24.
+describe("an Unknown, from the room before it", () => {
   const ROOMS: ReadonlySet<string> = new Set(ONE_HAND.flat());
 
-  /** A run on the plan, on each stop of its first act that an Unknown can be gone to from. */
-  function besideOne(n: number): GameState[] {
-    const s = newRun(game, { seed: seed(n), difficulty: "regular" });
-    const stops = s.run.map!.stops;
-    return stops.filter((a) => a.to.some((id) => stops.find((x) => x.id === id)!.kind === "odd")).map((a) => {
-      const at = cloneState(s), map = at.run.map!;
-      // The way here, back from where he stands.
-      const way = [a];
-      while (way[0]!.row > 0) way.unshift(stops.find((x) => x.to.includes(way[0]!.id))!);
-      map.at = a.id;
-      map.taken = way.map((x) => x.id);
-      map.passed = stops.filter((x) => x.row <= a.row && !map.taken.includes(x.id)).map((x) => x.id);
-      at.run.day = a.row + 2;
-      at.screen = { screen: "board" };
-      dealBeside(game, at.run);
-      return at;
-    });
-  }
-  const BOARDS = [1, 2, 3, 4].flatMap(besideOne);
+  it("wears a shut eye where everything sleeps and the fight's cross where it is a fight, on a desk and on a phone, and further off a question mark", () => {
+    const seen = { asleep: 0, fight: 0, unknown: 0 };
+    for (const [i, s] of BESIDE.entries()) for (const form of FORMS) {
+      const markup = drawn(s, form), map = s.run.map!, next = new Set(nextStops(map).map((x) => x.id));
+      for (const x of map.stops.filter((y) => y.kind === "odd" && y.row > stopAt(map)!.row)) {
+        const tag = withIt(markup, "data-stop", x.id)[0]!, line = attr(tag, "data-tip-line").toLowerCase(), kase = map.dealt?.[x.id], is = !next.has(x.id) ? "unknown" : ROOMS.has(kase!) ? "asleep" : "fight";
+        const [sign, title, says] = { unknown: ["unknown", "Unknown", unknownSays()], asleep: ["lids", ASLEEP_WORD, ASLEEP_SAYS], fight: ["fight", "Fight", "what your cage pays"] }[is] as [string, string, string];
+        seen[is]++;
+        expect([/data-glyph="([^"]*)"/.exec(markup.slice(markup.indexOf(` data-stop="${x.id}"`)))?.[1], attr(tag, "data-tip")], `board ${i}, ${x.id}, a ${form}`).toEqual([sign, title]);
+        expect(line).toContain(says.toLowerCase());
+        if (is !== "unknown") expect(line).toContain(caseDef(game.content, kase!).name.toLowerCase());
+      }
+    }
+    for (const [is, n] of Object.entries(seen)) expect(n, is).toBeGreaterThan(3);
+  });
 
-  function page(s: GameState, w: number, h: number): string {
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-    store.setSettings({ speed: "instant" });
-    store.loadFixture(s as Shape["state"]);
-    const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
-    if (!b.ok) throw new Error("no box");
-    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
-  }
-
-  /** A stop as it is drawn: its sign, and the words a pointer gets. */
-  function drawn(markup: string, id: string): { readonly sign: string; readonly title: string; readonly line: string } {
-    const from = markup.slice(markup.lastIndexOf("<", markup.indexOf(` data-stop="${id}"`))), tag = from.slice(0, from.indexOf(">"));
-    const of = (attr: string): string => new RegExp(`${attr}="([^"]*)"`).exec(tag)?.[1]?.replaceAll("&#x27;", "'") ?? "";
-    return { sign: /data-glyph="([^"]*)"/.exec(from)?.[1] ?? "", title: of("data-tip"), line: of("data-tip-line") };
-  }
-
-  describe("an Unknown, from the room before it", () => {
-    it("wears a shut eye where everything sleeps and the fight's cross where it is a fight, on a desk and on a phone, and further off a question mark", () => {
-      const seen = { asleep: 0, fight: 0, unknown: 0 };
-      for (const [i, s] of BOARDS.entries())
-        for (const [w, h] of [[1728, 934], [844, 390]] as const) {
-          const markup = page(s, w, h), map = s.run.map!, next = new Set(nextStops(map).map((x) => x.id));
-          for (const x of map.stops.filter((y) => y.kind === "odd" && y.row > stopAt(map)!.row)) {
-            const d = drawn(markup, x.id), it = `board ${i}, ${x.id}, ${w} wide`, kase = map.dealt?.[x.id];
-            if (!next.has(x.id)) {
-              seen.unknown++;
-              expect(d, it).toMatchObject({ sign: "unknown", title: "Unknown" });
-              expect(d.line.toLowerCase(), it).toContain(unknownSays().toLowerCase());
-              continue;
-            }
-            const asleep = ROOMS.has(kase!);
-            seen[asleep ? "asleep" : "fight"]++;
-            expect(d, it).toMatchObject(asleep ? { sign: "lids", title: ASLEEP_WORD } : { sign: "fight", title: "Fight" });
-            expect(d.line, it).toContain(caseDef(game.content, kase!).name);
-            expect(d.line.toLowerCase(), it).toContain(asleep ? ASLEEP_SAYS.toLowerCase() : "win a card on top of what your cage pays");
-            // Told by a tip is another thing: nothing is pinned to the plan for one he only sees.
-            expect(markup, it).not.toContain(`data-stop-told="${x.id}"`);
-          }
-        }
-      for (const k of ["asleep", "fight", "unknown"] as const) expect(seen[k], k).toBeGreaterThan(3);
-    });
-
-    it("is the room he walks into", () => {
-      for (const s of BOARDS)
-        for (const l of legalActions(game, s)) {
-          if (l.action.t !== "travel") continue;
-          const kase = s.run.map!.dealt?.[l.action.stop], r = step(game, s, l.action, { events: false });
-          if (kase === undefined) continue;
-          if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("no fight");
-          expect(r.state.screen.enc.caseId).toBe(kase);
-        }
-    });
+  it("is the room he walks into", () => {
+    for (const s of BESIDE) for (const l of legalActions(game, s)) {
+      const kase = l.action.t === "travel" ? s.run.map!.dealt?.[l.action.stop] : undefined;
+      if (kase === undefined) continue;
+      const r = step(game, s, l.action, { events: false });
+      expect(r.ok && r.state.screen.screen === "encounter" && r.state.screen.enc.caseId).toBe(kase);
+    }
   });
 });
 
-// The order the game's pictures are fetched in behind the page (next.ts), on this tree's own finals: what the page
-// draws next before what it draws later, the act the run stands in before another, and every final in the end.
-describe("the next page", () => {
-  const runOn = (act: number) => ({ run: { act, deck: [] }, screen: { view: "board" } }) as unknown as BeastObs;
-  const at = (list: readonly (string | null)[], url: string | null): number => {
-    expect(url).not.toBeNull();
-    const i = list.indexOf(url);
-    expect(i, String(url)).toBeGreaterThanOrEqual(0);
-    return i;
-  };
-
-  describe("the pictures that come next", () => {
-    it("before a run: the introduction, then the first room, then the act's close and its other rooms", () => {
-      const list = nextPictures(null, true);
-      const intro = INTRO.screens!.flatMap((s) => filesOf(art, s.picture));
-      const order = intro.map((url) => at(list, url));
-      expect(order).toEqual([...order].sort((a, b) => a - b));
-      const close = at(list, filesOf(art, ART.close(1))[0]!);
-      expect(order.at(-1)!).toBeLessThan(at(list, art.picture(ART.hall)));
-      expect(at(list, art.picture(ART.hall))).toBeLessThan(close);
-      expect(close).toBeLessThan(at(list, art.picture("bg/cells/laundry")));
-    });
-
-    it("in a later act: that act's place first, and no introduction before it", () => {
-      const list = nextPictures(runOn(2), true);
-      expect(list[0]).toBe(art.picture("bg/offices/filing"));
-      expect(at(list, art.picture("bg/cells/laundry"))).toBeGreaterThan(0);
-    });
-  });
+// BRIEF 5.144.
+it("fetches first the pictures he meets next: before a run the introduction, then the first room, then the act's other rooms; in a later act that act's place", () => {
+  const first = nextPictures(null, true), later = nextPictures({ run: { act: 2, deck: [] }, screen: { view: "board" } } as unknown as BeastObs, true);
+  const at = (list: typeof first, url: string | null): number => (expect(list, String(url)).toContain(url), list.indexOf(url));
+  const order = [...INTRO.screens!.flatMap((s) => filesOf(art, s.picture)), art.picture(ART.hall), filesOf(art, ART.close(1))[0]!, art.picture("bg/cells/laundry")].map((url) => at(first, url));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(later[0]).toBe(art.picture("bg/offices/filing"));
+  expect(at(later, art.picture("bg/cells/laundry"))).toBeGreaterThan(0);
 });
