@@ -50,7 +50,7 @@ import { NIGHT } from "./skin.tsx";
 import type { Placed } from "./stand.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
-import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, moveSaid, presentedHand } from "./table.tsx";
+import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, outOfReach, layoutOf, moveSaid, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -122,10 +122,15 @@ const FLAPS: readonly { readonly foe: string; readonly does: "push" | "loan"; re
   { foe: "debt", does: "loan", says: (n) => `BORROW ${n} LIMIT` },
 ];
 
-/** Who it is, over its plate: half the joke is in the name, and it stands where one looks for the health. */
-const NameTag = (props: { readonly name: string; readonly of: Placed; readonly h: number; /** What else stands in its row, at the right. */ readonly beside: number }) => (
-  <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: props.of.plate.x, top: props.of.plate.y - props.h + 1, maxWidth: props.of.plate.w - props.beside, padding: "0 7px", height: props.h, lineHeight: `${props.h}px`, fontSize: props.h * 0.86, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{props.name}</span>
-);
+/** Who it is, over its plate: half the joke is in the name, and it stands where one looks for the health. A long one is set smaller. */
+function NameTag(props: { readonly name: string; readonly of: Placed; readonly h: number; /** What else stands in its row, at the right. */ readonly beside: number }) {
+  const room = props.of.plate.w - props.beside, pad = props.beside > 0 ? 5 : 7;
+  // 0.44 of its size is the middle width of a capital in this face.
+  const fits = (room - 2 * pad) / (props.name.length * 0.44 * props.h * 0.86), size = props.h * 0.86 * Math.max(0.64, Math.min(1, fits));
+  // Only one of several of the same has so little room, and another of them has the name.
+  if (fits < 0.6) return null;
+  return <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: props.of.plate.x, top: props.of.plate.y - props.h + 1, maxWidth: room, padding: `0 ${pad}px`, height: props.h, lineHeight: `${props.h}px`, fontSize: size, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{props.name}</span>;
+}
 
 /** A plate under its figure; on a phone, where it is one row high over the hand, what lies on it stands in the row of the name. */
 function PlateAt(props: { readonly plate: PlateModel; readonly name: string; readonly rect: Rect; readonly phone: boolean }) {
@@ -211,6 +216,9 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   const tries = (o as Tried).tries, deeds = rule?.deeds, lit = useHandNow((n) => n?.key ?? null);
   const onNow = lit !== null && heldWays.some((w) => w.key === lit);
+  // A press on a foe the card cannot get at is refused with the reason. It went to the one foe left.
+  const aims = heldWays.some((w) => enemies.some((e) => enemyId(e.uid) === w.at));
+  const shutOf = (e: EnemyView): string | undefined => (!aims || heldWays.some((w) => w.at === enemyId(e.uid)) ? undefined : outOfReach(e, enemies, rule?.hidden ?? []));
   /** What becomes of one that is beaten: an icicle comes down on somebody. */
   const falls = (e: EnemyView, then: Readonly<Record<number, number>> | undefined): string => { const under = then === undefined || !e.enemy.startsWith("timeout") ? undefined : enemies.find((x) => !x.enemy.startsWith("timeout") && (then[x.uid] ?? x.hp) < x.hp); return under === undefined ? "Falls" : `Falls on ${under.name}: ${under.hp - then![under.uid]!}`; };
   const plates = platesOf(choice === null ? m.legal : [], o.playNames ?? {}, { x: l.window.x + l.window.w / 2, y: hero.feet.y - (phone ? 72 : 160), w: l.window.w - 2 * (phone ? 8 : 40), phone }), waysUp = plates.filter((p) => p.uid === heldUid);
@@ -257,8 +265,8 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} page={`e:${e.enemy}`} rect={foeRect(f)} />
-            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : laterOf(e.uid)} whole={only || last !== null ? null : wholeIn(resetsIn)} u={l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
-            {dealt && (phone ? plate.statuses.length <= 1 : e.enemy !== "legacy") && <NameTag name={(phone ? cordOf(e, true) ?? (f.whole === undefined ? null : /, (.*)/.exec(e.name)?.[1]) : null) ?? e.name} of={f} h={l.name} beside={!phone || plate.statuses[0] === undefined ? 0 : plate.statuses[0].shown === "none" ? 23 : 38} />}
+            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : laterOf(e.uid)} whole={only || last !== null ? null : wholeIn(resetsIn)} u={e.enemy === "fork" ? l.signs * 0.8 : l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
+            {dealt && (phone ? plate.statuses.length <= 1 : e.enemy !== "legacy") && <NameTag name={(phone ? cordOf(e, true) ?? (f.whole === undefined ? null : /, (.*)/.exec(e.name)?.[1]) : null) ?? e.name} of={f} h={l.name} beside={!phone || plate.statuses[0] === undefined ? 0 : plate.statuses[0].shown === "none" ? 26 : 30 + 9 * `${plate.statuses[0].n}`.length} />}
             <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} />
             {e.enemy === "legacy" && !phone && <CordOn e={e} f={f} />}
             {e.enemy === "firewall" && rule?.doors !== undefined && <DoorsOn doors={rule.doors} f={f} />}
@@ -267,7 +275,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
             {e.enemy === "deadline" && <FloorOn floor={e.traits?.find((t) => t.id === "floor")?.n ?? 0} f={f} />}
             {rule?.hidden.includes(e.uid) === true && <span className="tip" style={{ position: "absolute", left: f.left + f.width * 0.76, top: f.feet.y - f.height * 0.5, transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none" }}>Gone till next turn</span>}
             {e.enemy === "basket" && last !== null && last.out >= 3 && <span className="tip" style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.42, transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none" }}>Shut till next turn</span>}
-            {e.enemy === "cookie" && <span style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.34, transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(`accept:${e.uid}`)} control="accept" reason="Not enough cookies" style={{ whiteSpace: "nowrap", minHeight: phone ? 44 : 48 }}>ACCEPT: 12 COOKIES</ActionButton></span>}
+            {e.enemy === "cookie" && <span style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.34, transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(`accept:${e.uid}`)} control="accept" reason="Not enough cookies" style={phone ? { width: f.width * 0.8, minHeight: 44, lineHeight: 1.05 } : { whiteSpace: "nowrap", minHeight: 48 }}>ACCEPT: 12 COOKIES</ActionButton></span>}
             {FLAPS.map(({ foe, does, says }) => e.enemy === foe && rule !== undefined && mech(does) !== null && <span key={does} style={{ position: "absolute", left: phone ? Math.min(f.left + f.width + 66, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(does)} control={does} style={{ whiteSpace: "nowrap", minHeight: phone ? 44 : 48 }}>{says(rule.presses[does], phone)}</ActionButton></span>)}
             {e.enemy === "watchdog" && gives.feed && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="feed" selected={asks === "feed"} onClick={() => setAsked(asks === "feed" ? null : "feed")} style={{ whiteSpace: "nowrap" }}>{asks === "feed" ? "KEEP THEM" : "GIVE IT A CARD"}</UiButton></span>}
             {e.enemy === "cloud" && gives.up && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="up" selected={asks === "up"} onClick={() => setAsked(asks === "up" ? null : "up")} style={{ whiteSpace: "nowrap" }}>{asks === "up" ? "KEEP THEM" : "SEND A CARD UP"}</UiButton></span>}
@@ -276,6 +284,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
               if (onNow && w.key !== lit) return null;
               const after = tries?.[w.key as string]?.[e.uid], shut = e.enemy === "firewall" && after === e.hp && held.hand.find((h) => h.uid === heldUid)?.type === "attack";
               if (shut) return <PlaySays key={w.key as string} says="Its door is shut" x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />;
+              if (e.enemy === "basket" && w.at === enemyId(e.uid)) { const n = (o as Tried).knocks?.[w.key as string] ?? 0; return <PlaySays key={w.key as string} says={n === 0 ? "Nothing falls out" : `${n} ${n === 1 ? "falls" : "fall"} out`} x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />; }
               return after === undefined || after === e.hp || (!onNow && w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} says={after <= 0 ? falls(e, tries?.[w.key as string]) : <>{plate.hp} &rarr; {after}</>} x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />;
             })}
           </div>
@@ -286,7 +295,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in` : waysUp[0]?.is === "gives" ? "Whose present?" : null} />
       {up && open !== null && <TakenUp open={open} gives={(o as Tried).told?.present ?? null} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
       <div style={{ position: "absolute", ...(phone && dealt && (told?.marks.length ?? 0) > 0 ? { left: 66 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y, zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
-        <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} marks={dealt ? (told?.marks ?? []) : []} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} />} />
+        <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} marks={dealt ? (told?.marks ?? []) : []} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} phone={phone} />} />
       </div>
       {/* Told once, and only while he can act (hints.tsx). */}
       <Hint id="out" now={end !== null && choice === null && enc.turn > 1 && resetsIn < 3 && left !== null && left > 0 && left < (told?.full ?? LIMIT)} whole={wholeIn(resetsIn)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
@@ -337,7 +346,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         which="Which one?"
         heldOver={(place) => (place.startsWith("way:") ? null : undefined)}
         ring={ringOf}
-        places={[...enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) })), ...plates]}
+        places={[...enemies.map((e) => { const shut = shutOf(e); return { name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))), ...(shut === undefined ? {} : { shut }) }; }), ...plates]}
       />
       {list !== undefined && <TakeOne list={list} words={asked0?.own ?? { pick: "Take", done: "Done" }} legal={m.legal} size={box.size} phone={phone} act={o.run.act} left={left} />}
     </div>

@@ -39,7 +39,7 @@ export function LimitRow(props: { readonly left: number | null; readonly full: n
     <div data-region="limit" className="row" style={{ flexWrap: "nowrap", alignItems: "center", gap: h * 0.24, height: h, padding: `0 ${h * 0.24}px`, background: "var(--night)" }}>
       <span {...lights} role="img" aria-label={`Limit ${n} of ${full}`} className="row" style={{ gap: h * 0.14, flexWrap: "nowrap", alignItems: "center" }}>
         <span className="display" style={{ ...num, color: n === 0 ? "var(--snow)" : "var(--limit)" }}>{left === null ? "" : <span data-value-of="energy">{n}</span>}</span>
-        <LimitStrip left={n} of={full} cost={cost} h={h * 0.72 * Math.min(1, 12 / Math.max(full, n))} />
+        <LimitStrip left={n} of={full} cost={cost} h={h * 0.72 * Math.min(1, (props.clock === undefined ? 12 : 10) / Math.max(full, n))} />
       </span>
       {props.marks.map((m) => <Marks key={m.by} of={m} next={m.by === props.by} h={h} />)}
       {props.clock ?? <span {...clock} role="img" aria-label={`Whole again ${wholeIn(resetsIn)}`} className="row" style={{ gap: h * 0.16, alignItems: "center", flexWrap: "nowrap", color: "var(--snow)" }}>
