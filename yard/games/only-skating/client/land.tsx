@@ -136,7 +136,7 @@ export function landLook(l: Pick<FightLayout, "foes" | "kerb" | "u">, page: { re
   const most = Math.min(parts, BESIDE), beside = (sizes: readonly LandLook["size"][]): readonly LandLook[] => Array.from({ length: most + 1 }, (_, i) => told.flatMap((t) => sizes.map((size) => ({ size, parts: most - i, ...leads, ...t })))).flat();
   const all = (sizes: readonly LandLook["size"][]): readonly LandLook[] => [...(energy ? beside(sizes).flatMap((x) => [{ ...x, energy }, { ...x, energy, bare: true }, { ...x, energy, bolt: true }, { ...x, energy, bare: true, bolt: true }]) : []), ...beside(sizes).flatMap((x) => (led ? [x, { ...x, bare: true }] : [x]))];
   const alone = ({ tells: _, stacked: __, ...x }: LandLook): LandLook => ({ ...x, parts: 0, energy: false });
-  const fits = (x: LandLook): boolean => landWide(alone(x)) <= wide && landWide(x) <= room && landWide(x) + landOut(x) <= apart && landWide(x) / 2 + landOut(x) <= edge;
+  const fits = (x: LandLook): boolean => landWide(alone(x)) <= wide && landWide(x) <= room + (phone && x.energy === true && x.tells !== undefined ? HAIR : 0) && landWide(x) + landOut(x) <= apart && landWide(x) / 2 + landOut(x) <= edge;
   // TEXT takes nothing off a strip: it is the one it would be, as large as that has room for.
   for (const x of [...all(words), ...all([sign])])
     for (const k of growths(grownBy(x.size, text))) {
@@ -145,6 +145,8 @@ export function landLook(l: Pick<FightLayout, "foes" | "kerb" | "u">, page: { re
     }
   return { size: sign, parts: 0, ...leads, ...(led ? { bare: true } : {}) };
 }
+/** So far over the joints of the stone at its two sides together, which nobody sees, a strip goes for her next energy: the Two Brothers' on a phone, with the blow that comes back in it too, was that much too wide for it. */
+const HAIR = 3;
 /** The most things that stand beside a price: his blow after it, and what is most of the price. */
 const BESIDE = 2;
 /** How far a strip in the middle of its column can go before it is over a joint of the stone, or past `to`, where the page or the way on begins: of the least of them, in drawn px. */

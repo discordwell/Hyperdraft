@@ -516,10 +516,10 @@ function signComes({ s, line: v, out }: Look, e: End, d: Did): void {
   // The tricks that would stay in her hand as she stands, and their price: a ride that puts none in it, and takes none out, keeps and costs as many.
   const kept = e.kind === "ride" ? line(d, LINE_EV.spotMoved).find((x) => x.at === "own" && e.trick?.mark?.does === "stays") : undefined;
   if (kept !== undefined && !d.evs.some((x) => x.at === "own" && x.e.e === "cardMoved" && (x.e.to === "hand" || (x.e.from === "hand" && x.e.to !== "discard")))) {
-    // A blessing may take something of hers in the same step, a loss of its own.
+    // A blessing may take something of hers in the same step, a loss of its own; and no more than she has is taken (Bail Money).
     const price = Number(/\d+/.exec(sign.marks.find((m) => m.does === "costs")?.n ?? "")?.[0] ?? 0), took = d.evs.flatMap((x) => (x.at === "own" && x.e.e === "hp" && x.e.unit.unit === "player" && x.e.delta < 0 ? [-x.e.delta] : []));
     if (Number(sign.n) !== kept.n) out("sign/stays", `says ${sign.n}, and ${kept.n} stay`);
-    if (price > 0 && !took.includes(price)) out("sign/stays-costs", `says ${price}, and it took ${took.join() || "nothing"}`);
+    if (price > 0 && !took.includes(price) && !d.evs.some((x) => x.e.e === "hp" && x.e.unit.unit === "player" && x.e.after <= 0)) out("sign/stays-costs", `says ${price}, and it took ${took.join() || "nothing"}`);
   }
   const all = was.enemies.every((f) => now!.enemies.some((x) => x.uid === f.uid)), has = (x: string) => sign.marks.find((m) => m.does === x);
   const nets = has("nets"), grows = has("grows");
