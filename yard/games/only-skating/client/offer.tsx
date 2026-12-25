@@ -33,7 +33,7 @@ import type { DebtPrice, GiftPrice } from "../mechanics/debt/price.ts";
 import { PAID_NOW, giftPrice, giftWords, healthFor, hisWords, laterWords } from "../mechanics/debt/price.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Way } from "../mechanics/feats.ts";
-import { nearestTo, wayWords } from "../mechanics/feats.ts";
+import { nearestTo, paysOnce, wayWords } from "../mechanics/feats.ts";
 import { KIND_WORD } from "../mechanics/line/say.ts";
 import { BAILIFF_OF } from "../content/gods.ts";
 import type { BarRead, BlessingId } from "../mechanics/types.ts";
@@ -157,7 +157,10 @@ function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps
     <span data-price-act={p.act} style={{ display: "grid", gridTemplateColumns: `${col}px minmax(0, 1fr) ${col}px`, gridTemplateRows: "1fr auto", columnGap: 6, rowGap: 5, alignItems: "end", whiteSpace: "nowrap", fontSize: "var(--fs-md)", lineHeight: 1.1 }}>
       <Named title={`${godName(p.god)}'s Bailiff`} line="He is in every fight until you pay." page={foePage(BAILIFF_OF[p.god])} style={{ justifyContent: "center" }}><Him says={IN_EVERY} gone={false} h={h} /></Named>
       <span style={{ gridColumn: 2, gridRow: "1 / 3", alignSelf: "end", marginBottom: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-        <LandLabel />
+        <span style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+          <LandLabel />
+          {paysOnce(p.god, p.act) && p.ways.length > 1 && <Named title="Each pays once" line={ONCE_SAYS}>{EACH_ONCE}</Named>}
+        </span>
         <Ways ways={p.ways} god={p.god} deck={props.deck} px={px} says />
         {props.best !== null && <Named title="Your best so far" line={BEST_SAYS}><BestSoFar way={p.ways[0]!} god={p.god} bar={props.best} px={px * 0.8} /></Named>}
         <RoadOn />
@@ -174,6 +177,9 @@ function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps
 /** Under him, when he comes; and under him, paid. */
 const IN_EVERY = "every fight";
 const THEN_GONE = "gone for good";
+/** Beside LAND, where each of the ways pays one debt of the act and no other: a row of its own pushes his words off a phone's page. */
+const EACH_ONCE = "each pays once";
+const ONCE_SAYS = "What has paid one debt in this act pays no other.";
 
 /** From him to him: an arrow the length of its room. */
 function RoadOn() {

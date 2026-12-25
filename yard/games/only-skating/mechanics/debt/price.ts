@@ -65,5 +65,5 @@ export const giftWords = (p: GiftPrice): string => ("hp" in p ? `${p.hp} health,
 
 /** A debt's price as words: what pays it, who comes until then, whose he is, in what manner, and what it comes to in the next act. */
 export function priceWords(p: DebtPrice): string {
-  return `${p.asks} Until then ${gods[p.god].name}'s Bailiff is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${[hisWords(p), laterWords(p)].filter((x) => x !== "").join(" ")}`;
+  return `${p.asks} Until you pay, ${gods[p.god].name}'s Bailiff is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${[hisWords(p), laterWords(p)].filter((x) => x !== "").join(" ")}`;
 }

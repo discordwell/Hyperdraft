@@ -89,7 +89,7 @@ it("each debt's ways fill with what the others leave it, the one that has paid i
   expect(drawn(at(bar([1, 1, 1, 1]), 1, ["spin", "flip"]))).toEqual([["ultimate 0/4", "hatTrick pays 3/3"], ["ultimate 1/4", "hatTrick 1/3"]]);
   expect(drawn(at(bar([5, 1, 0, 1]), 1, ["spin", "flip"]))).toEqual([["ultimate pays 4/4", "hatTrick 0/3"], ["ultimate 0/4", "hatTrick pays 3/3"]]);
   const spent = at(bar([1, 1, 0, 1]), 1, ["flip"], ["hatTrick"]);
-  expect([drawn(spent), asked(spent)[0]!.shut]).toEqual([[["ultimate 1/4", "hatTrick struck 0/3"]], "Three kinds in one line already paid a debt, and in Act 1 each way pays only once."]);
+  expect([drawn(spent), asked(spent)[0]!.shut]).toEqual([[["ultimate 1/4", "hatTrick struck 0/3"]], "Three kinds in one line already paid a debt."]);
   for (const act of [1, 2])
     for (const b of bars(4)) {
       const i = at(b, act, ["spin", "flip"]);
