@@ -46,7 +46,7 @@ const W = wordsOf(game);
 const RELIC = W.relic ?? "relic";
 
 /** The deck opened at the shop, and shut with nothing taken and nothing paid (LN539). */
-export const OPEN_REMOVAL = { kind: "local", msg: { t: "removing", open: true } } as const;
+const OPEN_REMOVAL = { kind: "local", msg: { t: "removing", open: true } } as const;
 export const OPEN_SALE = { kind: "local", msg: { t: "removing", open: "sell" } } as const;
 export const SHUT_REMOVAL = { kind: "local", msg: { t: "removing", open: false } } as const;
 

@@ -60,7 +60,7 @@ import { LEVER_HEARD, takesNone } from "./touch.ts";
 import { LEVER_GRIP } from "./words.tsx";
 
 /** The notches, in the order the arm meets them. */
-export const NOTCHES: readonly Notch[] = ["end", "highball", "wide"];
+const NOTCHES: readonly Notch[] = ["end", "highball", "wide"];
 
 /** Where the arm can be pulled to: a notch, or the one face over them all. */
 export type Stop = Notch | "on";
@@ -166,7 +166,7 @@ const TAKES: Readonly<Record<Notch, number>> = { end: 15, highball: 43, wide: 68
 /** The furthest a hand brings the arm: short of the last stop, which it goes over to by itself; before a strap, to the strap. */
 const REACH = 86;
 /** The notch an arm let go at `a` degrees goes to; null where it falls home. */
-export const notchAt = (a: number): Notch | null => [...NOTCHES].reverse().find((n) => a >= TAKES[n]) ?? null;
+const notchAt = (a: number): Notch | null => [...NOTCHES].reverse().find((n) => a >= TAKES[n]) ?? null;
 
 /** How far off the rim, in px, a hand still has hold of the grip. */
 const LOSES = 70;
@@ -184,7 +184,7 @@ const strapAt = (before: Exclude<Notch, "end">): number => ENDS[before === "high
  * could not be paid stopped at the strap and, let go, pulled the one before it, two energy and two Cinders for a highball
  * nobody asked for. `one`: a single face lies over the notches, and any of them is it. Pure.
  */
-export function handAt(a: number, away: number, k: number, strapped: Exclude<Notch, "end"> | null, one = false): { readonly stands: number; readonly notch: Stop | null; readonly barred: Exclude<Notch, "end"> | null } | null {
+function handAt(a: number, away: number, k: number, strapped: Exclude<Notch, "end"> | null, one = false): { readonly stands: number; readonly notch: Stop | null; readonly barred: Exclude<Notch, "end"> | null } | null {
   if (away > LEVER.press * k + LOSES || a > PAST) return null;
   const stands = Math.max(0, Math.min(strapped === null ? REACH : strapAt(strapped) - 7, a));
   const barred = strapped !== null && a >= TAKES[strapped] ? strapped : null;
@@ -285,7 +285,7 @@ const FALL: Move = [[0, 1], [FALLS_HOME_MS, 0, inn], [360, 0.05, out], [420, 0, 
 const knock = (from: number, strap: number): Move => [[0, from], [90, strap, inn], [140, strap - 7, out], [180, strap - 2, inn], [320, 0, both]];
 
 /** Where a move has the arm at `t`. */
-export function angleAt(move: Move, t: number): number {
+function angleAt(move: Move, t: number): number {
   for (let i = 1; i < move.length; i++) {
     const [t1, b, ease = both] = move[i]!;
     if (t > t1) continue;

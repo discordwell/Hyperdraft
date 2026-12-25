@@ -93,7 +93,7 @@ export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 export const finalUrl = (name: string): string | null => FINALS[name] ?? null;
 
 /** The art run's id of Daisy's figure: her finals are `char.player.<pose>`. */
-export const HERO_ART = "player";
+const HERO_ART = "player";
 
 /** Act 1's line, the Low Country's painting: the ground of the page of a phone held upright, and the title's where the land's own files are not here. */
 export const TITLE_PLACE = "bg/low_country/line";
@@ -429,7 +429,7 @@ function figureStandIn(id: string): Drawn {
 /** What a key stands in as, by its kind: for the look test, which holds every kind to a drawing of its own. */
 export type StandInKind = "cow" | "folk" | "foe" | Vehicle | "place" | "panel" | "card" | "fitting" | "logo" | "missing";
 
-export function standInKind(key: string): StandInKind {
+function standInKind(key: string): StandInKind {
   const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
   const id = char !== null ? char[1]! : figureId(key);
   if (id !== null) return isFolk(id) ? "folk" : id === HERO_ART || id === "herd" ? "cow" : (vehicleOf(id) ?? "foe");

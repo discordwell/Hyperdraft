@@ -5,7 +5,7 @@
 import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
 
 /** A free flatcar's words: how a card is put on it, and what it does there. */
-export const FREE_FLATCAR_LINE = {
+const FREE_FLATCAR_LINE = {
   mouse: "Drag a card from your hand onto it.",
   touch: "Tap a card in your hand, then this carriage, or slide the card onto it.",
 } as const;

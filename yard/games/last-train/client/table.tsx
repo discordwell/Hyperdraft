@@ -218,7 +218,7 @@ const SLIP = { desk: 10, phone: 16 } as const;
 const UNDER = 24;
 
 /** Every drop of the page in the order it is drawn (the last drawn takes a point two share): the stage, the flatcars, the foes. */
-export function dropsOf(l: TrainLayout): readonly { readonly name: string; readonly rect: Rect }[] {
+function dropsOf(l: TrainLayout): readonly { readonly name: string; readonly rect: Rect }[] {
   return [{ name: DROP.stage, rect: stageDrop(l) }, ...l.cars.map((c) => ({ name: DROP.flatcar(c.flatcar), rect: c.drop })), ...l.foes.map((f) => ({ name: DROP.foe(f.uid), rect: foeDrop(l, f) }))];
 }
 
@@ -430,7 +430,7 @@ export function hookedLine(names: readonly string[], h: Holds = HANGMANS): { rea
  * (mechanics/train/foes.ts `enemyOpText`) said plainly where the cold read found it did not read (T7 r1,
  * words.cold-read-list: "lays 2 Drag", "boards your rear car", "hooks your rear car"); the claim is the same.
  */
-export function trainLine(ev: string, n: number, text: string, holds: Holds | null = HANGMANS): string {
+function trainLine(ev: string, n: number, text: string, holds: Holds | null = HANGMANS): string {
   if (ev === "drag") return `adds ${n} Drag to your train`;
   // Regression (a player's run, 2026-12-22): with the Hangman Express felled, his hook still said how much harder he hits.
   const said = foeWordOf(ev);

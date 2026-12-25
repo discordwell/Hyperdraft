@@ -29,13 +29,13 @@ export const strideOf = (id: string): Stride | undefined => (ROWS as unknown as 
 export type Loop = { readonly turn: number; readonly wide: number; readonly high: number };
 
 /** One stride, in ms of `Travel.stride`. */
-export const STRIDE_MS = 420;
+const STRIDE_MS = 420;
 /** Which drawing is seen, and until when in the stride: pushing off, stretched, landing, gathered. */
 const SHOWN = [[1, 0.3], [2, 0.5], [3, 0.8], [0, 1]] as const;
 export const STRETCHED = 2;
 export const LANDING = 3;
 /** How fast the ground under a foe passes at the cruise, in px of the page for each ms: nearer to us than the rails are. */
-export const PASSES = CRUISE * 1.33;
+const PASSES = CRUISE * 1.33;
 /** The furthest a foot swings to either side of where it is painted, as a share of how wide the figure is. */
 const SWINGS = 0.08;
 /** The legs bend from here down, as a share of the figure's height from its top. */

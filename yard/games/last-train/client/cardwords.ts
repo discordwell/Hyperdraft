@@ -11,7 +11,7 @@ export const SINKS = 15;
 export const PLATE = { over: 5, under: 6 } as const;
 
 /** The disc a price stands in, in the hand: it can be paid now, it can't, and before the turn is hers. */
-export const PRICE = {
+const PRICE = {
   can: { disc: "var(--game-ink-lemon)", figure: "var(--game-ink-plum)", ring: "var(--game-ink-lemon)" },
   no: { disc: DEEP, figure: "var(--game-ink-steel)", ring: "color-mix(in srgb, var(--game-ink-steel) 40%, var(--game-ink-slate))" },
   rest: { disc: DEEP, figure: "var(--game-ink-bone)", ring: "var(--game-ink-bone-dim)" },

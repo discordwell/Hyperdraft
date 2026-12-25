@@ -33,7 +33,7 @@ import { DRAWN_PX } from "./text.ts";
  */
 type Mouth = { readonly at: readonly [x: number, y: number]; readonly side: "above" | "below" | "left" | "right"; readonly grows?: "left" | "right"; readonly most?: number; readonly unseen?: true };
 /** Who speaks in each painting, by the bible's cast; for one who speaks again after an answer, each of his plates in turn. */
-export const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth | readonly Mouth[]>>>> = {
+const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth | readonly Mouth[]>>>> = {
   // The cab with nobody in it: whoever speaks there stands where Buck's cards are held out (gift.tsx).
   "panel/home_cab": { stoker: { at: [0.18, 0.55], side: "below", grows: "right", unseen: true }, ox: { at: [0.82, 0.55], side: "below", grows: "left", unseen: true } },
   // Between his face and her ear; her answer over her muzzle; then lower down by his saddle, so they are read in turn.

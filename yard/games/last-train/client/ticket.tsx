@@ -48,10 +48,10 @@ export const cutOf = (w: number, phone: boolean): Cut => (phone ? PHONE_CUT : CU
 /** The holes along the line it tears at: how far apart, and half of one. */
 const HOLES = { desk: { apart: 7.7, r: 1.85 }, phone: { apart: 5, r: 1.15 } } as const;
 /** In the hand on a desk its foot stands behind the rack's lip: no word is written there. */
-export const FOOT = 15;
+const FOOT = 15;
 
 /** The least size a card's words are read at, in design px: 16 on a window 1728 wide, 11 on a phone. Under it they stand only where nothing else holds them whole. */
-export const WORDS_READ = { desk: 15.5, phone: 11 } as const;
+const WORDS_READ = { desk: 15.5, phone: 11 } as const;
 type Sizes = { readonly read: readonly number[]; readonly under: readonly number[] };
 /** The words' sizes in the order tried, on a face `w` by `h`: a large one, to be chosen, is read at arm's length. `drawn`: how large the window draws a px of a phone's page. `larger`: the player has asked for larger words (Settings, TEXT). */
 export function wordSizes(w: number, h: number, phone: boolean, drawn = 1, larger = false): Sizes {
@@ -68,7 +68,7 @@ export function wordSizes(w: number, h: number, phone: boolean, drawn = 1, large
  * 2026-12-24): at Largest the shop's fittings took their room from the cards over them, whose words fell from 12 px to 11.
  */
 export const PICTURE = 0.34;
-export const PICTURE_LARGER = 0.2;
+const PICTURE_LARGER = 0.2;
 const pictureLeast = (cut: Cut): number => cut.disc + 5;
 /** The room a name `lines` lines high at `px` leaves the words of a ticket `all` high (its foot not counted), its painting over them. */
 export const wordsMost = (cut: Cut, all: number, name: { readonly name: number; readonly lines: number }): number => all - Math.max(pictureLeast(cut), name.lines * name.name * NAME_LINE + 12);

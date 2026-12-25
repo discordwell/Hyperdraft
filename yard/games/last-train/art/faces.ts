@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 // The words of every card, measured on its ticket (client/ticket.tsx) in the game's own letters, for the client's test
-// that every card's words stand whole wherever one is drawn (client/test/faces.test.tsx).
+// that every card's words stand whole wherever one is drawn (client/test/hand.test.tsx).
 //
 // What is measured is the letters (`metrics`): each character's width in the rules text, in a marked term, in a part's
 // name and in a title, as a share of the type's size. `wordsHigh` and `titleWide` read a card's words by them, a little
@@ -33,10 +33,10 @@ export type Mark = readonly [start: number, end: number];
 const COMPILED = compileTerms(terms);
 
 /** What a face marks: each use of a term of the game's, as the shell's Card finds them (`findTerms`). */
-export const marksOf = (text: string): readonly Mark[] => findTerms(COMPILED, text).map((h) => [h.start, h.end]);
+const marksOf = (text: string): readonly Mark[] => findTerms(COMPILED, text).map((h) => [h.start, h.end]);
 
 /** Where the reading is held to the browser: the words' width and their size. The first is a ticket's of a hand of five at 1728 by 934. */
-export const CHECKS = [
+const CHECKS = [
   { w: 206, px: 15.5 },
   { w: 167, px: 15.5 },
   { w: 132, px: 13.5 },
@@ -54,8 +54,6 @@ export type FaceWords = {
   readonly text: string;
   readonly marks: readonly Mark[];
 };
-/** A card as it was measured: its title's width, a share of its size, and its words' height at each of `CHECKS`. */
-export type Measured = FaceWords & { readonly titleWide: number; readonly high: readonly number[] };
 
 /** The letters as the tickets draw them: the width of each of `chars`, a share of its size, in each of the four. */
 export type FaceMetrics = { readonly chars: string; readonly text: readonly number[]; readonly keyword: readonly number[]; readonly name: readonly number[]; readonly title: readonly number[] };
@@ -142,9 +140,6 @@ function roundOf(text: string): number {
   const sides = cardSides(text);
   return sides === null ? TICKET.stub : (deckLine(text) === "" ? 0 : TICKET.above) + TICKET.play + (sides.length > 1 ? TICKET.stub : 0);
 }
-
-/** The lines a card's words take, both parts together, that stand `high` at `px`. */
-export const linesOf = (text: string, high: number, px: number): number => Math.round(((high - TICKET.rule) / px - roundOf(text)) / TICKET.line);
 
 /** A title's width on one line, a share of its size. */
 export function titleWide(m: FaceMetrics, title: string): number {

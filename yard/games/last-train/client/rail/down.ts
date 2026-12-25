@@ -66,7 +66,7 @@ type Root = { readonly x: number; readonly y: number; readonly rotation: number;
 type Layer = { readonly pivot: { readonly x: number; readonly y: number }; readonly scale: { readonly x: number; readonly y: number } };
 
 /** Whether what is at `y`, one a frame, from the ground under it, has landed: it has come down, and comes no lower. */
-export class Lands {
+class Lands {
   private last: number | null = null;
   private drops = false;
   at(y: number): boolean {

@@ -562,7 +562,7 @@ function CarNumber(props: { readonly n: number; readonly px: number }) {
 }
 
 /** Its table, `row` px a row, `px` its type, its names at least `least` wide. */
-export function ComesTable(props: { readonly rows: readonly ComesRow[]; readonly least: number; readonly row: number; readonly px: number }) {
+function ComesTable(props: { readonly rows: readonly ComesRow[]; readonly least: number; readonly row: number; readonly px: number }) {
   const { px } = props;
   const n = Math.round(px * 2.1);
   const cell: CSSProperties = { textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
@@ -1096,7 +1096,7 @@ export const SIGHT_GOES = { normal: 160, fast: 100, instant: 0, shuts: 60 / 160,
 /** `SIGHT_GOES` as the page is set: no time at all with Motion off. */
 const sightGoes = (s: Pick<Settings, "speed" | "motion">): number => (levelOf(s.motion) === "off" ? 0 : SIGHT_GOES[s.speed]);
 /** When it sets out, how long it goes, and when it clicks shut, ms from when the page has it on another foe. `fell`: the one it leaves has fallen. */
-export function sightWay(s: Pick<Settings, "speed" | "motion">, fell: boolean): { readonly waits: number; readonly ms: number; readonly clicks: number } {
+function sightWay(s: Pick<Settings, "speed" | "motion">, fell: boolean): { readonly waits: number; readonly ms: number; readonly clicks: number } {
   const [waits, ms] = [fell ? SIGHT_GOES.down[s.speed] : 0, sightGoes(s)];
   return { waits, ms, clicks: waits + ms * (1 - SIGHT_GOES.shuts) };
 }

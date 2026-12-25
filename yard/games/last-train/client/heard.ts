@@ -172,7 +172,7 @@ const SILENCE = { ms: 450, dip: 24, again: [130, 260] } as const;
 const BY_CARD: Readonly<Record<string, Strike>> = { cowcatcher: "by.brow", slingshot: "by.whip", coupling_rod: "by.hammer" };
 const BY_SHOT: Readonly<Record<Shot, Strike>> = { iron: "by.iron", steam: "by.steam", shot: "by.shot", ember: "by.fire" };
 /** What a carriage, or Daisy with a card, strikes with: what is seen to come at him (flung.ts), or else crosses to him (blow.ts). */
-export function strikesWith(kind: string | null, played = false): Strike {
+function strikesWith(kind: string | null, played = false): Strike {
   return flungOf(kind, played)?.by ?? BY_CARD[kind ?? ""] ?? BY_SHOT[shotOf(kind)];
 }
 
@@ -404,7 +404,7 @@ function settled(cue: Told, at: At, beats: readonly Beat[]): readonly Beat[] {
 /** Which of the cue's own sounds stand no longer: what this file says in their place. */
 const REPLACED: ReadonlySet<string> = new Set(["hit.attack", "hit.blocked"] satisfies Sound[]);
 
-export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly Beat[] {
+function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly Beat[] {
   if (beats.length === 0) return beats;
   const torn = isTorn(cue, beats);
   const she = at.before ?? at.obs;

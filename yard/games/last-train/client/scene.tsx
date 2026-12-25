@@ -155,7 +155,7 @@ export type Running = {
 };
 
 /** The scene for a model at a box with the given pictures' aspects: null off a fight, and until the replay has folded the fight in. */
-export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen" | "brief" | "shell" | "land">>, box: DesignBox, aspect: Aspect): StageScene | null {
+function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen" | "brief" | "shell" | "land">>, box: DesignBox, aspect: Aspect): StageScene | null {
   const input = layoutInputOf(m);
   const o = pageObs(m);
   if (input === null || o === null || o.fight === null || m.view?.inner.encounter == null) return null;
@@ -297,7 +297,7 @@ function startsWith(o: LtObs | null): readonly string[] | null {
  * (the owner's pitch: "don't stop for anything"). `high` 0: the page has no room for it, and the stage stands as it is
  * under the page until one has.
  */
-export function stripScene(o: LtObs, box: DesignBox, high: number, to: LtObs | null = null): StageScene {
+function stripScene(o: LtObs, box: DesignBox, high: number, to: LtObs | null = null): StageScene {
   const { w } = box.size;
   const run = trainNow(o);
   const { cars } = run;

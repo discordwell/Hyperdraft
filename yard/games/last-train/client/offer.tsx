@@ -203,7 +203,7 @@ function Paid(props: { readonly won: Won; readonly o: Observation; readonly px: 
 }
 
 /** The fittings a fight paid without asking which. */
-export const unasked = (won: Won, o: Observation): Observation["run"]["relics"] => o.run.relics.filter((r) => won.fittings?.includes(r.relic) === true);
+const unasked = (won: Won, o: Observation): Observation["run"]["relics"] => o.run.relics.filter((r) => won.fittings?.includes(r.relic) === true);
 
 /**
  * A fitting the fight paid without asking: its picture, and its name where there is room for one. Regression (a player's
@@ -229,7 +229,7 @@ const PaidUnseen = (props: { readonly won: Won }) => (props.won.gold > 0 ? <p cl
  * The fight's pay, and what of it her tab at the Company Store took: all of it, or what was left to pay. Regression (a
  * player's run, 2026-12-23): in debt the page showed no pay at all, and nothing said when the tab was paid off.
  */
-export function payWords(w: Won): { readonly n: string; readonly tab: string | null; readonly tip: TipWords } {
+function payWords(w: Won): { readonly n: string; readonly tab: string | null; readonly tip: TipWords } {
   const [title, n] = [`Paid ${w.gold}`, `+${w.gold}`];
   const own = (w.pays ?? []).filter((p) => p.money > 0);
   const rest = w.gold - own.reduce((sum, p) => sum + p.money, 0);
