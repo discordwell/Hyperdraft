@@ -32,8 +32,9 @@ import { showText } from "../theme/text.ts";
 import { fingerCanTouch } from "../theme/touch.ts";
 import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
-import type { Filling, Part } from "../ui/press-fill.ts";
-import { fillPress, shareHere, wayThere } from "../ui/press-fill.ts";
+import type { Filling, Part, WayThere } from "../ui/press-fill.ts";
+import { fillPress, shareHere, wayByScript } from "../ui/press-fill.ts";
+import { DOWN } from "../ui/pressed.ts";
 import { BUILD_FILE } from "./build.ts";
 import { watchScript } from "./lost.ts";
 import { dropNext, nextRun } from "./newest.ts";
@@ -326,8 +327,8 @@ type Leaves = {
 /** The page before the script, over the script's own, which is drawn under it (turn.ts `first`). */
 export type Over = {
   readonly page: HTMLElement;
-  /** Hears how many things the page under it still waits for: the control he pressed fills by them. */
-  readonly lacks: (things: number) => void;
+  /** Hears what the page under it still waits for (ui/press-fill.ts `WayThere`): the control he pressed fills by that. */
+  readonly lacks: WayThere["lacks"];
   /** The page under it is whole: that control is whole again too. */
   readonly whole: () => void;
   /** Takes it off the glass, at once or fading for so many ms. */
@@ -589,7 +590,7 @@ export function goOnMoving(page: Element, from: ReadonlyMap<string, number>): vo
 export const focused = (page: HTMLElement): string | null => (page.contains(document.activeElement) ? nameOf(document.activeElement) : null);
 
 /** How far what a press on the page before the script waits for has come: the script's files (`startScript`), then what the script says (`Over.lacks`). */
-const soFar = wayThere(() => performance.now());
+const soFar = wayByScript(() => performance.now(), takes);
 
 /** The longest a press is waited for, ms, from when it began: a finger may rest there. And how long after it was let go a browser still makes its click, where it looks for a second tap first. */
 const HELD_MS = 3000, CLICKS_MS = 350;
@@ -663,7 +664,8 @@ function storyComes(s: EarlyStory, form: () => Form | null, lent: Omit<StoryLent
     ask,
     drop,
     coming: (soon) => {
-      if (goes) return null;
+      // Until he has pressed for it he may as well go to the tutorial, or past it, and what every way needs is not held up for it.
+      if (goes || press === null) return null;
       // Once the page he has pressed for is put there, the pictures of the one after it are asked for: seen on that line 2026-12-25, 300 KB of the
       // script's went out a moment before them, and the last page of a story came five seconds after his press.
       const now = performance.now(), on = left().filter(({ since }) => now - since < STORY_MS), next = stands?.placing() ?? null, until = soon && next === null ? lands - way : Infinity;
@@ -760,8 +762,11 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
     off: (ms) => goesOff(over, ms, () => filling?.ends()),
   };
   const mark = () => {
-    for (const el of over.querySelectorAll(`[${KEPT_PRESS}]`)) el.removeAttribute(KEPT_PRESS);
-    button(pressed)?.setAttribute(KEPT_PRESS, "");
+    // Down for as long as it is kept, as ui/pressed.ts holds a control of the script's page: it came back up between his finger's release and the filling (one game's lead, 2026-12-25).
+    for (const as of [KEPT_PRESS, DOWN]) {
+      for (const el of over.querySelectorAll(`[${as}]`)) el.removeAttribute(as);
+      button(pressed)?.setAttribute(as, "");
+    }
     // The ways to begin take a press as they stand; once one has it, it alone is lit among them.
     if (t.starts) for (const way of WAYS) button(way)?.toggleAttribute(ANSWERS, pressed === null);
   };
@@ -963,8 +968,8 @@ export function startScript(root: HTMLElement): void {
     let rest = { kb: weightOf(besides), here: () => 0 };
     if (STORY && behind !== undefined) last = askBehind(behind);
     else {
-      soFar.files((stands) => {
-        const here = stands ? 1 : own.here();
+      soFar.files(() => {
+        const here = own.here();
         return rest.kb === 0 ? here : (here * own.kb + rest.here() * rest.kb) / (own.kb + rest.kb);
       });
       for (const { it } of besides) it.remove();
@@ -986,19 +991,18 @@ export function startScript(root: HTMLElement): void {
     return STORY ? last : undefined;
   };
   /**
-   * On a slow line, while somebody new may read the story: what he looks at next comes first, its file and a page's pictures, and
-   * the script's files wait for it, those that are not asked for yet. So few are asked for at a time, and never fewer than two
-   * where there are more: while one answer is on its way the other file comes, and the line is no more empty than with all at
-   * once. Once he goes on to the run or to the tutorial they are all asked for. Resolved as the last of the script's own is.
+   * On a slow line, where somebody new may read the story: the script's files are asked for a few at a time, and never fewer than
+   * two where there are more: while one answer is on its way the other file comes, and the line is no more empty than with all
+   * at once. Until he has pressed for the story its file and its first page's pictures come beside them; then what he looks at
+   * next of it comes first, and those not asked for yet wait. Once he goes on to the run or to the tutorial they are all asked
+   * for. (2026-12-25: with all of that first page before them the tutorial came 1 to 2.4 s later than without a story, and a run
+   * he skipped it for up to 8 s.) Resolved as the last of the script's own is.
    */
   const askBehind = (comes: StoryComes): Promise<void> => {
     for (const { it } of all) it.remove();
     const flying = new Set<Linked>(), kb = weightOf(all), ms = takes(kb);
     let [here, last] = [0, performance.now()];
-    soFar.files((stands) => {
-      if (stands) return 1;
-      return kb === 0 ? 0 : (here + Math.min(0.97 * weightOf([...flying]), ((performance.now() - last) * kb) / ms)) / kb;
-    });
+    soFar.files(() => (kb === 0 ? 0 : (here + Math.min(0.97 * weightOf([...flying]), ((performance.now() - last) * kb) / ms)) / kb));
     return new Promise<void>((asked) => {
       void (async () => {
         for (const [n, file] of [...parts, ...besides].entries()) {
@@ -1040,13 +1044,16 @@ export function startScript(root: HTMLElement): void {
   if (first && !slow) {
     const pressed = new Promise((on) => ["pointerdown", "keydown"].forEach((kind) => addEventListener(kind, on, { once: true })));
     const late = new Promise((on) => setTimeout(on, FILES_MS));
-    asked = Promise.race([pictures?.settled(), pressed, late]).then(STORY ? () => (story?.ask(), ask()) : ask);
+    asked = Promise.race([pictures?.settled(), pressed, late]).then(() => {
+      void ask();
+      if (STORY) story?.ask();
+    });
   } else {
     void Promise.all(parts.map(({ here }) => here)).then(() => pictures?.ask());
     if (STORY) {
-      story?.ask();
       behind = story;
       asked = ask();
+      story?.ask();
     } else void ask();
   }
   const seen = new Promise<void>((on) => {

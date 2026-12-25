@@ -694,6 +694,12 @@ export function guardSpot(l: LaneWay, j: number, n: number, m: Measure): Pt & { 
   return { x: q.x, y: q.y + rank, s, rot: Math.atan2(-q.dy, -q.dx) };
 }
 
+/** Where one more would stand before this strike beside those that do already: the place that is lit for it. */
+export function openSpot(fish: readonly Fish[], l: LaneWay, m: Measure, who: number | null = null): ReturnType<typeof guardSpot> {
+  const n = fish.filter((f) => f.id !== who && (f.pulled ?? f.order.guards ?? null) === l.lane.ref).length;
+  return guardSpot(l, n, n + 1, m);
+}
+
 /**
  * Those that eat, round the heap: each on the side it was dropped, the first nearest. One that carries goes to the far
  * side of it while there is room: on the near side her life stands over its back, and its guests are not seen.
