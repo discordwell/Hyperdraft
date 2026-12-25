@@ -145,7 +145,7 @@ export const hints: Hints = {
     delve_foreman: "Lay exactly as many cards as he calls. A card that digs can make up his number and never takes you over it. On Hard your walls stop none of his blows once you are off it.",
     delve_geode: "Lay what digs on the left and your biggest hit on the right. Several small hits open it too: each knocks one ore out, which takes more of its health than an ore you dig. Spend those first and keep the big one for last. Guard meets all it does; your walls meet only its Snap, and that batters them.",
     delve_maren: "Set walls on the left, because everything moves one block right each turn and falls off the end. Lay a card on a step to break it. Dig, and his Break gets weaker. On Hard every blow after his first is 6 harder, so do not let him stand long.",
-    delve_toad: "Behind a good wall you can let the gas grow. Walls and Cairns are safe in it, so build there. Then lay Guard first, and the card that sets off the gas after it: no wall stops the blast.",
+    delve_toad: "Behind a good wall you can let the gas grow. Walls and Cairns are safe in it, so build there. Then lay Guard first, and the card that sets off the gas after it: no wall stops the blast. On Hard no wall stops its breath either, and the gas goes off by itself on turn three, so have Guard for turns two and three.",
     // ---- Acts 2 and 3
     delve_household: "Lay Guard left of his pick. What raises your cards raises the pick too, so lay that right of it.",
     delve_hornblower: "Make a noise in every Work. One ore is enough, and he calls nobody. In his own fight on Hard the Watch before him strikes on turn one, so lay Guard beside the dig.",
