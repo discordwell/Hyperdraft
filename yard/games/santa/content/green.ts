@@ -38,7 +38,7 @@ export const FOES: readonly EnemyDef[] = [
   foe("recursion_small", "Recursion, Smaller Still", "regular", 28, [], move("gulp", "Snaps", "bite", strikes(4, 3))),
   foe("recursion_last", "Recursion, the Last", "regular", 12, [], move("gulp", "Snaps", "bite", strikes(2, 5))),
   foe("rollback", "Rollback", "regular", 96, [], move("roll", "Rolls over you", "club", strikes(10))),
-  foe("fork", "Fork", "regular", 9, [trait("fork", "Each one becomes two", `Once they have all pricked, each that is left becomes two. The drawer holds ${FORKS}.`)], move("prick", "Pricks", "knife", strikes(3))),
+  foe("fork", "Fork", "regular", 10, [trait("fork", "Each one becomes two", `Once they have all pricked, each that is left becomes two. The drawer holds ${FORKS}.`)], move("prick", "Pricks", "knife", strikes(3))),
   byTheClock("stairs", "Off by One", "regular", 140, [], move("slip", "Not where you think", "club", strikes(11)), move("stumble", "One less than you think", "club", strikes(14)), move("fall", "One more than you think", "club", strikes(20))),
 
   foe("loop", "Infinite Loop", "elite", 185, [], move("round", "Comes round", "club", strikes(4, each(0, 1, "carriage")), limit("couples", 1))),
