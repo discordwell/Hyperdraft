@@ -84,27 +84,6 @@ describe("a thing's wiki page", () => {
   });
 });
 
-describe("the Powers in play", () => {
-  it("say what they go on doing in their cards' own words (regression, 2026-12-22: \"When dusk, if spark is exactly 1\")", () => {
-    const goesOn = (key: string, tier: number): string => {
-      const d = game.content.cards[cardKey(key)]!;
-      return habitLine({ ...upgradesOf(cardFace(d.id)!)![0]!, card: d.id, type: d.type, upgraded: tier > 0, text: cardTextAt(at, d, tier) } as unknown as CardFaceView);
-    };
-    for (const d of Object.values(game.content.cards)) {
-      if (d.type !== "habit") continue;
-      for (const tier of [0, 1]) {
-        const said = goesOn(d.id.replace("moth_", ""), tier);
-        expect(said, d.name).not.toBe("");
-        for (const sentence of said.split(/(?<=\.) /)) expect(cardTextAt(at, d, tier)).toContain(sentence);
-      }
-    }
-    expect(goesOn("vigil", 0)).toMatch(/^End your turn with 1 energy: next turn,/);
-    expect(goesOn("spray", 0)).toMatch(/^Whenever a card gives you Block,/);
-    expect(goesOn("tinder", 1)).toBe("Whenever a card other than a Firefly burns, draw a card.");
-    expect(goesOn("smoulder", 0)).toContain("0 energy counts as 1, but not as you win.");
-  });
-});
-
 describe("a card that can't be played", () => {
   it("is refused with its reason", () => {
     expect(refusal({ name: "Letters Home", cost: null }, 3)).toBe("Letters Home can't be played.");

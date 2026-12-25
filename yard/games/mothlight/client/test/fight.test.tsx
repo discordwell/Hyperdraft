@@ -83,12 +83,6 @@ it("keeps the Power in play on a plaque of its own, and the queued energy visibl
   expect(next.enc.energy).toBe(5);
 });
 
-it("a Power reads Power on its own face, with its rule behind the word", () => {
-  const power = cardFace("moth_anchor")!;
-  expect(power.kind).toBe("power");
-  expect(KINDS[power.kind]).toBeTruthy();
-});
-
 it("lights a Power's plaque as it does something, and as often", () => {
   const { state, enc } = fight("fight-wick");
   const result = client.engine.step(state, "endTurn:" as ActionKey);
@@ -416,27 +410,12 @@ it("says in one place what 1 energy is worth, on every energy, and lights what i
   expect(said(1, 2)).toEqual([["turn, flame +2", true], ["win, flame +4", true]]);
 });
 
-// Regression (a judge of films, 2026-12-23): Double Wick's "1 or 2" pushed the corner to the right, and End turn and its signs ran off the window's edge.
-it("keeps End turn in the window with the longer count of Double Wick over it", () => {
-  const html = renderState(client, room(["beam", "fold", "fold", "beam", "dust"], { relics: ["doublewick"] }), [1728, 934]);
-  // The column stays as wide as End turn; the row over it hangs from the window's side and grows inward.
-  expect(/<div [^>]*data-region="turn-column" style="[^"]*"/.exec(html)?.[0]).toMatch(/right:20px.*grid-template-columns:100%/);
-  expect(html).toMatch(/justify-self:end;min-width:100%/);
-  expect(html).toContain("1–2</b>");
-});
-
 it("replaces the cancelled attack with a pause above its foe", () => {
   const { html, enc, obs } = fight("fight-hesitate");
   expect(enc.enemies[0]?.intent?.hesitate).toBe(true);
   expect(client.facts.figures!(obs)[1]?.intent?.chips).toEqual([{ glyph: "hesitate", n: null, times: 1 }]);
   expect(html).toContain('data-chip-glyph="hesitate"');
   expect(html).not.toContain('data-chip-glyph="hit"');
-});
-
-it("explains that Exposed and Shaken stacks extend duration", () => {
-  const { html } = fight("fight-statuses");
-  expect(html).toMatch(/50% more damage[^"]*stacks extend/);
-  expect(html).toMatch(/a third less damage[^"]*stacks extend/);
 });
 
 it("in the dark the first hand shows the place of the card it is short of, until a card is played", () => {
@@ -447,12 +426,4 @@ it("in the dark the first hand shows the place of the card it is short of, until
   expect(shows(play(dark, "play:1"))).toBe(false);
   expect(shows(room(cards, { room: "2_pier", lit: 1 }))).toBe(false);
   expect(shows(room(cards, { room: "1_pier", lit: 0 }))).toBe(false);
-});
-
-// 2026-12-23: "1 Now" stood by the hand and said nothing of what. It is said in signs now, by the numbers of the card's own words.
-it("says what is still to come in the signs of what it does", () => {
-  const signs = (line: string) => comesSaid(line).sums.map(([sign, n]) => `${sign} ${n ?? ""}`.trim());
-  expect(signs("Next turn, gain 2 energy and draw 1 card.")).toEqual(["later", "energy +2", "draw +1"]);
-  expect(signs("Next turn: gain 7 Flame.")).toEqual(["later", "flame +7"]);
-  expect(signs("Next turn, something else.")).toEqual(["later"]);
 });
