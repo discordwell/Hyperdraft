@@ -37,6 +37,8 @@ export type RuthPose = {
   readonly hatch: number;
 };
 const AT_WORK: RuthPose = { here: true, ...RUTH_AT.stool, turn: 0, up: 0, stride: 0, walks: 0, hop: 0, looks: 0, toHim: 0, asks: 0, types: 1, hatch: 1 };
+/** Ruth on her feet in his other rooms, turned as he is; her eyes go over what is there now and then. Pure. */
+export const ruthBehind = (t: number): RuthPose => ({ ...AT_WORK, x: 0, up: 1, types: 0, turn: 2, looks: 0.25 * trip(t % 9, 3, 3.4, 5, 5.6), hatch: 0 });
 /** How long after its own place has shown through the room she looks up from the keys (whole-now.ts), and for how long, in s. */
 const GLANCES = { after: 0.1, up: 0.16, stays: 1.1, down: 0.5 } as const;
 let glanced = { nth: 0, at: -9 };
