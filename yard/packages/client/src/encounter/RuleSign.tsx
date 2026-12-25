@@ -64,7 +64,7 @@ const RELIC = 1.5;
 /** The relic that lies there, as it is drawn everywhere. The sign's own words say what it does. */
 function RelicPicture(props: { readonly relic: string; readonly act: number; readonly size: number }) {
   return (
-    <span data-relic-id={props.relic} style={{ display: "block", width: props.size, height: props.size }}>
+    <span data-relic-id={props.relic} data-drawing={props.relic} style={{ display: "block", width: props.size, height: props.size }}>
       <Art assetKey={`relic/${props.relic}`} act={props.act} fit="contain" />
     </span>
   );

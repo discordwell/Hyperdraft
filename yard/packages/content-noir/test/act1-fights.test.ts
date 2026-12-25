@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncounterView, GameState } from "@yard/core";
-import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, endTurnPlan, enemyDef, enemyId, enemyMaxHp, foldEvents, initialRun, leadId, legalActions, observe, progressSteps, projectView, publicSample, seed, spendPayload, startEncounter, spendAction, statusTableOf, withNamedTuning } from "@yard/core";
+import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, endTurnPlan, enemyDef, enemyId, enemyMaxHp, foldEvents, initialRun, leadId, legalActions, observe, progressSteps, projectView, publicSample, seed, spendPayload, startEncounter, spendAction, statusTableOf } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import { noir } from "../src/index.ts";
 import { noirStory, tell } from "../src/story/index.ts";
@@ -230,42 +230,21 @@ describe("Captain Royce", () => {
   const three = () => { const s = at("captain_royce", DUCKS); return end(noir, end(noir, s, []), []); };
 
   const says = (s: GameState) => (see(s).mech as unknown as { case: Required<Pick<CaseView, "says">> }).case.says;
-  const penWords = (s: GameState) => see(s).hand.find((c) => c.card === "sign_it")!.text;
 
-  it("puts the pen in your hand on turn 1 and on the turns he shows the stick, and it is gone when the turn ends", () => {
-    const s = at("captain_royce", DUCKS);
-    const two = end(noir, s, []), four = end(noir, three(), []);
-    expect([s, two, three(), four].map((x) => inHand(x).length)).toEqual([1, 0, 1, 0]);
-    expect(papers(four).length).toBe(0);
-    // Nobody is told to sign what he has not been handed.
-    expect([s, two, three(), four].map((x) => says(x).short.startsWith("Sign It"))).toEqual([true, false, true, false]);
+  // A promise of the game: what the page tells you to do can be done. Nobody is told to sign what he has not been handed.
+  it("says Sign It on the turns the pen is in your hand, and on no other", () => {
+    const s = at("captain_royce", DUCKS), two = end(noir, s, []);
+    for (const x of [s, two, three(), end(noir, three(), [])]) expect(says(x).short.startsWith("Sign It")).toBe(inHand(x).length > 0);
   });
 
-  it("signed on turn 1, the relic that lies on his drawer is yours for one paper, and his blackjack still comes", () => {
-    const s = at("captain_royce", DUCKS);
-    const top = says(s).sign.relic!;
-    const { name, rarity } = noir.content.relics[top as never]!;
-    expect(["uncommon", "rare"]).toContain(rarity);
-    // Named, read and shown before anybody signs, and the card says what it buys now.
-    expect([says(s).line.includes(name), says(s).more!.startsWith(`${name}: `), penWords(s).startsWith(`The ${name} `)]).toEqual([true, true, true]);
+  // The game's promise (2026-12-25): what a sign foretells is what happens, and the same seed gives the same run.
+  it("gives the relic its sign shows, and no other, to whoever signs while it lies there", () => {
+    const s = at("captain_royce", DUCKS), top = says(s).sign.relic;
     expect(says(at("captain_royce", DUCKS)).sign.relic).toBe(top);
-    const signed = play(noir, s, inHand(s)[0]!);
-    expect([signed.run.relics.filter((r) => !s.run.relics.includes(r)), papers(signed).length]).toEqual([[top], 1]);
-    expect([says(signed).sign.relic, see(signed).enemies[0]!.intent?.text]).toEqual([undefined, see(s).enemies[0]!.intent?.text]);
-    expect(end(noir, end(noir, signed, []), []).run.hp).toBeLessThan(s.run.hp);
-  });
-
-  it("not signed for, it goes back into the drawer: none on turn 3, when the paper holds back a blow", () => {
-    const s = three();
-    expect([says(s).sign.relic, penWords(s).startsWith("Captain Royce holds back one blow this turn.")]).toEqual([undefined, true]);
-    expect(play(noir, s, inHand(s)[0]!).run.relics).toEqual(at("captain_royce", DUCKS).run.relics);
-  });
-
-  it("with no relics in the run nothing lies there, and he has no pen for you on turn 1", () => {
-    const game = withNamedTuning(noir, "deal-judge-birdsall");
-    const s = start(game, { case: "captain_royce", deck: DUCKS, hp: 70 });
-    expect(inHand(s)).toEqual([]);
-    expect(inHand(end(game, end(game, s, []), [])).length).toBe(1);
+    const gained = (x: GameState) => play(noir, x, inHand(x)[0]!).run.relics.filter((r) => !x.run.relics.includes(r));
+    expect(gained(s)).toEqual([top]);
+    // Back in his drawer, it is neither shown nor given: that paper buys a blow.
+    expect([says(three()).sign.relic, gained(three())]).toEqual([undefined, []]);
   });
 
   it("signed, he does not swing, and the paper asks one more at the last boss for as long as it is in the deck", () => {

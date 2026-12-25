@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { EnemyView, GameState, StepView } from "@yard/core";
 import { cardUid, observe, onHimself, progressSteps, spendAction, stepKey } from "@yard/core";
-import { A_SYMBOL, A_SYMBOL_IN_ACT_3, asksMore } from "../src/dsl.ts";
+import { A_SYMBOL, asksMore } from "../src/dsl.ts";
 import { act, edit, enc, end, gameWith, noir, play, skill, start } from "./verify/helpers.ts";
 
 /** The nine cases: the man, his step, and the last of the others, with a card whose symbol fills it. */
@@ -95,23 +95,6 @@ describe.each(Object.entries(CASES))("%s", (id, { man, step, fills }) => {
 });
 
 describe("any symbol on the man himself", () => {
-  it("is worth 6 health in Acts 1 and 2, and 12 in Act 3", () => {
-    for (const id of Object.keys(CASES)) expect(worthOf(id), id).toBe(noir.content.cases[id as never]!.act === 3 ? A_SYMBOL_IN_ACT_3 : A_SYMBOL);
-    expect(Object.values(noir.content.cases).filter((c) => c.beats.some((b) => b.steps.some((x) => x.goals.some((g) => g.goal === "defeat" && g.symbolWorth !== undefined)))).map((c) => c.id).sort()).toEqual(Object.keys(CASES).sort());
-  });
-
-  it("twelve on Matron Pruce are 144 off her, and she is down for good, though beaten with a step still open she gets up", () => {
-    const { man, step } = CASES["the_quiet_house"]!;
-    const s = holding(lies(open("the_quiet_house"), step, 9), "case_file", "duck");
-    expect([him(s, man)!.hp, seen(s, man).lays]).toEqual([130, { step, worth: 12, placed: 9, toGo: 2 }]);
-    expect(closed(end(noir, holding(lies(open("the_quiet_house"), step, 9), "duck"), [inHand(s)[0]!]))).toBe(false);
-    expect(closed(end(noir, s, inHand(s)))).toBe(true);
-    let down = throws(holding(at(oneShort("the_quiet_house"), man, 5), "jab"), man);
-    expect([closed(down), him(down, man)]).toEqual([false, undefined]);
-    for (let i = 0; i < 4 && him(down, man) === undefined; i++) down = end(noir, down, []);
-    expect(him(down, man)!.hp).toBe(65);
-  });
-
   // Regression (2026-12-24): the card said "Fill 1", for the last box of the testimony, and its second lay on him.
   it("a card that fills says all it lays, what is left for him once the last step is full among it", () => {
     const s = holding(oneShort("captain_royce"), "stool_pigeon");

@@ -5,14 +5,12 @@
 // looks no further than the fight.
 
 import type { ActionId, CardId, EncSim, EnemyUid, RelicId } from "@yard/core";
-import { cardText, enemyByUid, giveRelic, hesitate, lendToHand, progressSteps, relicPool, relicView, rngKeys, rollRelics, showMove } from "@yard/core";
+import { cardText, enemyByUid, giveRelic, hesitate, lendToHand, progressSteps, relicInHealth, relicPool, relicView, rngKeys, rollRelics, showMove } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
 /** What a paper costs the rest of the run, in health: a dead card in every deck of fights, or a visit to the shop to be rid of it. */
 const PAPER = 10;
-/** What the relic from his drawer is worth to the rest of the run, in health. */
-const RELIC = 12;
 
 /** The rule's data: whose room it is, the pen and the paper, the step after which he swings twice, his moves with both blows and with one left of them, each calm and then angrier, and which moves of his order are the angrier ones. */
 type Royce = { readonly who: string; readonly pen: CardId; readonly paper: CardId; readonly read: string; readonly twice: readonly [ActionId, ActionId]; readonly once: readonly [ActionId, ActionId]; readonly louder: readonly string[] };
@@ -20,8 +18,8 @@ const his = (es: EncSim): Royce => roomOf(es).rule as unknown as Royce;
 const isHe = (es: EncSim, foe: EnemyUid): boolean => enemyByUid(es, foe)?.enemy === his(es).who;
 const testimonyRead = (es: EncSim): boolean => progressSteps(es.enc.progress).some((s) => s.key === his(es).read && s.filled);
 
-/** What lies on top of the drawer, on turn 1 only, and whether you have signed for it. */
-type Drawer = { readonly top: RelicId | null; readonly signedFor?: true };
+/** What lies on top of the drawer, on turn 1 only, and what you have signed for. */
+type Drawer = { readonly top: RelicId | null; readonly signedFor?: RelicId };
 const topOf = (s: Drawer | null): RelicId | null => s?.top ?? null;
 /** The stream of the case's own rolls the relic is drawn from, apart from the rewards'. */
 const DRAWER_ROLLS = 40;
@@ -41,7 +39,7 @@ function holdsBackOne(es: EncSim): void {
   }
 }
 
-const papers = (es: EncSim): number => Object.values(es.run.deck).filter((c) => c.card === his(es).paper).length;
+const papers = (es: EncSim): number => Object.values(es.run.deck).filter((c) => c.lifetime === "run" && c.card === his(es).paper).length;
 
 /** Whether there is a pen in your hand to sign with. */
 const offered = (es: EncSim): boolean => es.enc.piles.hand.some((h) => es.run.deck[h.uid]?.card === his(es).pen);
@@ -69,7 +67,7 @@ export const signed: RoomRule<Drawer | null> = {
       apply: (es, s) => {
         const top = topOf(s);
         if (top === null) return holdsBackOne(es);
-        keep(es, { top: null, signedFor: true });
+        keep(es, { top: null, signedFor: top });
         giveRelic(es, top);
       },
       text: () => HOLDS_BACK,
@@ -83,7 +81,7 @@ export const signed: RoomRule<Drawer | null> = {
     const { name } = relicView(es.game, top, es.run);
     return cardText({ game: es.game, combat: null }, card, false).replace(HOLDS_BACK, `The ${name} ${many(name) ? "are" : "is"} yours`);
   },
-  value: (es, s) => (s?.signedFor === true ? RELIC : 0) - PAPER * papers(es),
+  value: (es, s) => (s?.signedFor === undefined ? 0 : relicInHealth(es.game, s.signedFor)) - PAPER * papers(es),
   observe: (es, s) => {
     const top = topOf(s);
     if (top !== null) {
