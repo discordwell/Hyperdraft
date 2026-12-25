@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { StopKind, Way } from "../../rules/types.ts";
 import type { Entry } from "../../wiki/pages.ts";
-import { FIGHT_RULES, crewOf, entryAt, holdsBack, pieces } from "../../wiki/pages.ts";
+import { FIGHT_RULES, crewOf, entryAt, hardCrewOf, holdsBack, pieces } from "../../wiki/pages.ts";
 import { besideLast, book, nameOf, tongue } from "../../wiki/source.ts";
 import type { Water } from "../../wiki/waters.ts";
 import { sample } from "../../wiki/waters.ts";
@@ -14,7 +14,7 @@ import { shownOf } from "../../look/parts.ts";
 import { wanted } from "../../look/wanted.ts";
 import type { Hers } from "../../wiki/hers.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
-import { BOOK, FAR_SAY, HERS_SAY, PARTS_SAY, TIP_SAY, percent } from "../../wiki/words.ts";
+import { BOOK, FAR_SAY, HERS_SAY, PARTS_SAY, SHIPS_SAY, TIP_SAY, percent } from "../../wiki/words.ts";
 import { Craft, Piece } from "../craft.tsx";
 import { painted, partPicture } from "../art.ts";
 import { Grain, Grip, Hide, Kin, TALL, picOf } from "../card.tsx";
@@ -258,7 +258,10 @@ export function Far({ days, label }: { readonly days: readonly number[]; readonl
 }
 
 /** Who stands in a group: its outlines, side by side, and their names. Where more than four of a kind stand they are half as large: the twelve of the Muster were a column of a thousand pixels (asked for so, 2026-12-24). */
-export const Crew = ({ group, w = 92 }: { readonly group: string; readonly w?: number }) => <span className="hb-crew">{crewOf(group).filter(({ foe }) => !besideLast(foe)).map(({ foe, n }) => <To key={foe} to={`e:${foe}`} className="hb-crew-one"><span className="hb-crew-ships">{Array.from({ length: n }, (_, i) => <Craft key={i} id={foe} w={n > 4 ? w / 2 : w} />)}</span><b>{nameOf(foe)}{n > 1 ? ` ×${n}` : ""}</b></To>)}</span>;
+export function Crew({ group, w = 92 }: { readonly group: string; readonly w?: number }) {
+  const hard = hardCrewOf(group), row = (crew: ReturnType<typeof crewOf>) => <span className="hb-crew">{crew.filter(({ foe }) => !besideLast(foe)).map(({ foe, n }) => <To key={foe} to={`e:${foe}`} className="hb-crew-one"><span className="hb-crew-ships">{Array.from({ length: n }, (_, i) => <Craft key={i} id={foe} w={n > 4 ? w / 2 : w} />)}</span><b>{nameOf(foe)}{n > 1 ? ` ×${n}` : ""}</b></To>)}</span>;
+  return hard === null ? row(crewOf(group)) : <span className="hb-crews">{row(crewOf(group))}<small>{SHIPS_SAY.on.hard}</small>{row(hard)}</span>;
+}
 
 // ---------------------------------------------------------------------------
 // Charts, drawn a few at a time so that the page stays quick, and kept.
