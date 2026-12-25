@@ -388,8 +388,8 @@ export function boardWalk(game: Game, obs: Observation, menu: BoardMenu): Walk |
   const fightOf = (lead: LeadId, route: 0 | 1 | null, view: Pick<LeadView, "pays" | "routePays">): Step => {
     const def = leadDef(game.content, lead);
     const kase = def.target.kind === "case" ? def.target.case : def.target.routes[route ?? 0]!.case;
-    // A route with ways of its own pays its first, as a lead with one case does: all the way down.
-    const pay = view.routePays?.[route ?? 0]?.[0] ?? view.pays[0];
+    // A route with ways of its own pays its first, as a lead with one case does: all the way down. An older build has one list for both routes.
+    const pay = view.routePays?.[route ?? 0]?.[0] ?? view.pays[route ?? 0] ?? view.pays[0];
     const tier = wayTier(caseDef(game.content, kase).tier);
     return { t: "fight", fight: { tier, kind: "lead", case: kase }, pays: pay === undefined ? tierPay(game, tier) : payOf(pay) };
   };
