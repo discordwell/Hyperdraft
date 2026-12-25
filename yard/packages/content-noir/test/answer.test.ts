@@ -131,7 +131,7 @@ describe("a room's rule about the symbols you spend", () => {
       return /"answer":\{"symbol":"(?!wild)/.test(JSON.stringify(pattern));
     };
     const rules = Object.values(noir.content.cases).flatMap((c) => {
-      const line = (c.mech?.["case"] as { readonly says?: { readonly line: string } } | undefined)?.says?.line ?? "";
+      const said = (c.mech?.["case"] as { readonly says?: { readonly line: string; readonly more?: string } } | undefined)?.says, line = `${said?.line ?? ""} ${said?.more ?? ""}`;
       return /(symbol|lens|key|boot|lips|book)[^.]* spen[dt]/.test(line) && [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].some((s) => takes(s.enemy)) ? [line] : [];
     });
     expect(rules.length).toBeGreaterThanOrEqual(2);

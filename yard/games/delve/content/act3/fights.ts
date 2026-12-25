@@ -60,8 +60,8 @@ export type Act3Fight = {
   readonly hard?: readonly Act3Key[];
   /** The turn they are in the room at the latest, two when not given. */
   readonly hardTurn?: number;
-  /** Who comes in after them on Hard, on what turn, and what they do there first (content/second.ts). */
-  readonly hardLater?: { readonly turn: number; readonly foes: readonly Act3Key[]; readonly turnOne?: TurnOne };
+  /** What they do first, by their place among them (as `turnOne`). */
+  readonly hardOpens?: TurnOne;
   /** The keeper's thing it gives as it closes (story 7.4), said on its map stop before it is chosen. */
   readonly gives?: Piece;
   /** Its seam where it is not the Old Country's plain one (tuning seamMetal and seamOre). */
@@ -135,8 +135,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // Hard, and in 8 first hands of 40 nothing she could lay stopped all of it.
   // 2026-12-23, as asked: on Hard "a Lamp-eater comes in on turn 3 and strikes from turn 4. It comes for the lights in his
   // box, and that is seen, not said: it stands in the dark on his side and looks at the box." No line says why it comes.
-  // The strongest decks had him down with nothing lost after their second Work.
-  { n: 306, slot: "pool", kind: "elite", name: "The Lamp-thief", scene: "a3.thief", foes: ["thief"], turnOne: { 0: { opensWith: [actionId("thief_4")] } }, hardLater: { turn: 3, foes: ["hungry"], turnOne: { 0: { opensWith: [actionId("hungry_4")] } } }, gives: "colour" },
+  // The strongest decks had him down with nothing lost after their second Work. 2026-12-24, as asked: a turn sooner, so it
+  // creeps in beside the Hound on turn two and strikes from turn three.
+  { n: 306, slot: "pool", kind: "elite", name: "The Lamp-thief", scene: "a3.thief", foes: ["thief"], turnOne: { 0: { opensWith: [actionId("thief_4")] } }, hard: ["hound", "hungry"], hardOpens: { 1: { opensWith: [actionId("hungry_4")] } }, gives: "colour" },
   // The Shield-bearer in front of his elder Mender, who gets him up whole if he falls alone (2026-12-22, the foes' design).
   { n: 19, slot: "pool", kind: "elite", name: "The Shield-bearer", scene: "a3.bearer", foes: ["bearer", "tender2"], gives: "warmth" },
   // The boss: his rank of Hall Miners in front of him.
@@ -177,7 +178,7 @@ function caseOf(f: Act3Fight): CaseDef {
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-    opening: f.kind === "boss" ? { ...BOSS_SAYS.king, who: { by: "enemy", enemy: act3FoeId(f.foes.at(-1)!) } } : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(joins.length === 0 ? {} : { hardWaves: [second(act3Slots(joins), f.hardTurn), ...(f.hardLater === undefined ? [] : [second(act3Slots(f.hardLater.foes, f.hardLater.turnOne), f.hardLater.turn)])] }),
+    opening: f.kind === "boss" ? { ...BOSS_SAYS.king, who: { by: "enemy", enemy: act3FoeId(f.foes.at(-1)!) } } : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(joins.length === 0 ? {} : { hardWaves: [second(act3Slots(joins, f.hardOpens), f.hardTurn)] }),
     scene: { name: ACT3_PLACE_NAME, pattern: null },
     beats: [],
     optional: null, rival: null,

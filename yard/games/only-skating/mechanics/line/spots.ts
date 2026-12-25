@@ -52,9 +52,11 @@ export const payWords = (pays: readonly SpotPay[], either = false): string => {
   return words.length < 3 ? words.join(`, ${last} `) : `${words.slice(0, -1).join(", ")}, ${last} ${words.at(-1)!}`;
 };
 
-/** What reads a spot's kinds where the spot pays none of them: a part of hers, or a card in her deck. */
-const READS_KINDS: { readonly part: PartKey; readonly card: CardKey } = { part: "locals_only", card: "when_in_rome" };
-export const readsKinds = (parts: readonly string[], cards: readonly string[]): boolean => parts.includes(READS_KINDS.part) || cards.includes(READS_KINDS.card);
+/** What reads a spot's kinds where the spot pays none of them: a part of hers, which goes by the first alone, or a card in her deck, which goes by each. */
+export const READS_KINDS: { readonly part: PartKey; readonly card: CardKey } = { part: "locals_only", card: "when_in_rome" };
+/** Which of the two she has. */
+export const kindsReadBy = (parts: readonly string[], cards: readonly string[]): { readonly part: boolean; readonly card: boolean } => ({ part: parts.includes(READS_KINDS.part), card: cards.includes(READS_KINDS.card) });
+export const readsKinds = (parts: readonly string[], cards: readonly string[]): boolean => Object.values(kindsReadBy(parts, cards)).includes(true);
 
 /** The longest a board's sentence may be: two lines of a desk's board, three of a phone's. */
 export const LONGEST = 75;
@@ -96,10 +98,10 @@ function leavesNobody(es: EncSim, s: LineState, landing: Landing): boolean {
   return landing.up.every((uid) => go.has(uid as number)) && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || go.has(e.uid as number));
 }
 
-/** The health a landing costs her at the place, or null: nothing where it wins the fight. */
+/** The health a landing costs her at the place, or null: nothing where it wins the fight, nor once Bail Money has caught her this turn (`LineState.bailed`). */
 export function landCosts(es: EncSim, s: LineState, landing: Landing): SpotBlow | null {
   const at = here(pastShut(es, landing), s);
-  const blow = leavesNobody(es, s, landing) ? null : (at?.row.landCosts?.(at, landing) ?? null);
+  const blow = s.bailed || leavesNobody(es, s, landing) ? null : (at?.row.landCosts?.(at, landing) ?? null);
   return blow === null || blow.n <= 0 ? null : blow;
 }
 /** The place takes it. */
@@ -336,6 +338,12 @@ export function spotCounts(es: EncSim, s: LineState, foe: number | null): (card:
 export function spotCountsSays(es: EncSim, s: LineState, card: LineCard): string | null {
   const at = openAt(es, s);
   return at?.row.countsSays?.(at, card) ?? null;
+}
+
+/** Why a card of her hand would be none of the tricks the place counts, laid now, in a sentence; null where it would, and where the place counts none. */
+export function spotSkips(es: EncSim, s: LineState, card: LineCard): string | null {
+  const at = openAt(es, s);
+  return at?.row.skips?.(at, card) ?? null;
 }
 
 /** How many times over a whole landing counts here, and what for, or null for as it is. */

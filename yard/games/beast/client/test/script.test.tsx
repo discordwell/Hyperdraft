@@ -100,10 +100,11 @@ describe("the last room's lines", () => {
         const beats = scriptBeats(t, i);
         if (is.held === null) {
           expect(is.turn).toBe(t);
-          // The machine's on a fight turn, too: what comes in waits until it has been read (2026-12-23, as asked).
-          const waits = SCRIPT[t]![i]!.by === "terminal";
+          // The machine's on a fight turn, too: what comes in waits until it has been read (2026-12-23, as asked). And the last
+          // that she types: T1 is a cutscene and no turn to play (2026-12-24, as asked), so T2 waits until all of it is sent.
+          const waits = SCRIPT[t]![i]!.by === "terminal" || (t === 1 && i === SCRIPT[1]!.length - 1);
           expect(is.waits).toBe(waits);
-          expect(beats).toEqual([waits ? { beat: "hold", ms: timed(linesAt(t, true))[0]!.upto, press: "over" } : { beat: "hold", ms: 0 }]);
+          expect(beats).toEqual([waits ? { beat: "hold", ms: Math.max(...timed(linesAt(t, true)).map((x) => x.upto)), press: "over" } : { beat: "hold", ms: 0 }]);
           return;
         }
         expect(is).toMatchObject({ held: { turn: t, line: i, part: "still" }, waits: false });

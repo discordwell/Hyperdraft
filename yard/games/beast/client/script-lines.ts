@@ -106,8 +106,16 @@ export function lettersAt(x: Timed, ms: number): number | null {
 export const sayingAt = (lines: readonly Timed[], ms: number): "him" | "her" | null =>
   lines.map((x) => (x.place !== "machine" && ms >= x.at && ms < x.at + SAYS * x.line.text.length ? x.place : null)).find((by) => by !== null) ?? null;
 
-/** How long the replay waits on line `i` of a turn off its scene: on the machine's until it has been read and its window is back in the lid, so what comes in comes after it; on any other not at all. */
-export const turnHold = (turn: number, i: number, still: boolean): number => (SCRIPT[turn]?.[i]?.by === "terminal" ? timed(linesAt(turn, true), still)[i - sceneAt(turn).length]!.upto : 0);
+/**
+ * How long the replay waits on line `i` of a turn off its scene: on the machine's until it has been read and its window is
+ * back in the lid, so what comes in comes after it; on the last that she types, until all of it is sent (T1 is a cutscene and
+ * no turn to play: 2026-12-24, as asked); on any other not at all.
+ */
+export function turnHold(turn: number, i: number, still: boolean): number {
+  const lines = SCRIPT[turn] ?? [];
+  const waits = lines[i]?.by === "terminal" || (lines === SCRIPT[1] && i === lines.length - 1);
+  return waits ? timed(linesAt(turn, true), still)[i - sceneAt(turn).length]!.upto : 0;
+}
 
 /** How long the replay waits on line `i` of a turn's scene: until the next is said, and the last until it has been read. */
 export function sceneHold(turn: number, i: number): number {

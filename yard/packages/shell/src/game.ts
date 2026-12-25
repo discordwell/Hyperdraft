@@ -25,6 +25,7 @@ import type { PicLook } from "./wiki/frame/draw.ts";
 import type { TipExtra } from "./ui/tip-extra.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
+import type { RunLook } from "./kept/look.ts";
 import type { NumberLook, StampLook } from "./stage/fx/numbers.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
@@ -75,7 +76,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run. `next` and `sought` are the tab's own, kept over a reload (app/newest.ts).
  */
-export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", back: "back", lesson: "lesson", seed: "seed" } as const;
+export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", kept: "kept.", room: "room", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", back: "back", lesson: "lesson", seed: "seed" } as const;
 
 /** A trial (`?trial` in the address, one of the engine's `starts` opened by its name) keeps what it keeps apart, so that it never lies over a run that somebody plays (2026-12-24). */
 const APART = new URLSearchParams(globalThis.location?.search ?? "").has("trial") ? "trial." : "";
@@ -290,7 +291,7 @@ export type Settings = {
   readonly labels: boolean;
   /** How large the words stand (theme/text.ts). */
   readonly text: TextSize;
-  /** Runs are recorded and sent (BRIEF 5.13); off, nothing of a run is recorded or sent (session/session.ts `stopRecording`). */
+  /** Runs are recorded and sent (BRIEF 5.13); off, nothing of a run leaves the browser (session/session.ts `stayHome`). */
   readonly record: boolean;
   /** The game's skin by id, or null for its first (a game with one skin shows no choice). */
   readonly skin: string | null;
@@ -1233,11 +1234,11 @@ export type StageFigure = {
  * A figure turned over: its struck drawing (its `hit`, else its idle) turned about that drawing's middle, `turn` radians
  * clockwise for one that faces left and the other way for one that faces right, the shares below with it. They are shares
  * of that drawing's whole height. `foot`: how far under its middle the line it lies on then is.
- * `from`, `to`: where its shadow begins and ends beside its middle. `cut`: how much of the drawing is left out at its top,
- * where it shows what struck it. `nearer`: how much of it lies on this side of that line, an arm or a knee, its shadow
- * under that too.
+ * `from`, `to`: where its shadow begins and ends beside its middle. `cut`: what of the drawing is left out, where it shows
+ * what struck it: that thing's outline, x and y in turn, as shares of the whole drawing's width and height. `nearer`: how much of it lies on this side of that line, an arm or a knee, its shadow
+ * under that too. `dust`: false where the game's own scenery stirs up the ground it lands on.
  */
-export type Lies = { readonly turn: number; readonly foot: number; readonly from: number; readonly to: number; readonly cut?: number; readonly nearer?: number };
+export type Lies = { readonly turn: number; readonly foot: number; readonly from: number; readonly to: number; readonly cut?: readonly number[]; readonly nearer?: number; readonly dust?: false };
 
 /** A figure's pose lifts as the stage takes them (`StageFigure.lifts`), from its finals' manifest entry, both in stage units. */
 export function liftsOf(entry: { readonly height: number; readonly lifts?: Readonly<Record<string, number>> }): Readonly<Record<string, number>> {
@@ -1459,7 +1460,7 @@ export type StageTable = {
 };
 
 /** What the stage does for the page: wait for its drawings, read what it shows, draw one frame now. */
-export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** Where a figure was drawn last, the moves of its own too; null for one it does not draw. A stage that cannot say leaves the numbers where they fell. */ drawnAt?(who: FigureId): DrawnAt | null; /** Where the end is of what a figure strikes with, in the scene's px, from its blow until that is at its side again; null at any other time. What it takes with a blow is there. */ endOf?(who: FigureId): Point | null; /** Calls `does` as each picture is drawn, until what comes back is called: what the page lays on a figure goes along with it there, where a page drawn first is a picture behind. */ drawn?(does: () => void): () => void };
+export type StageApi = { ready(): Promise<void>; /** The same of the drawings it stands there with: a page that comes waits for these (app/whole.ts), and not for the poses its figures strike in. Absent: for all of them. */ stands?(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** Where a figure was drawn last, the moves of its own too; null for one it does not draw. A stage that cannot say leaves the numbers where they fell. */ drawnAt?(who: FigureId): DrawnAt | null; /** Where the end is of what a figure strikes with, in the scene's px, from its blow until that is at its side again; null at any other time. What it takes with a blow is there. */ endOf?(who: FigureId): Point | null; /** Calls `does` as each picture is drawn, until what comes back is called: what the page lays on a figure goes along with it there, where a page drawn first is a picture behind. */ drawn?(does: () => void): () => void };
 /**
  * A figure's feet as they are drawn, in the scene's px, how wide it is, how far to the right of its place it is drawn
  * (stage/director.ts `strays`), how far a blow has thrown it off that (`thrown`) and how far from it he ends who comes to
@@ -1675,9 +1676,11 @@ export type CardSlots = {
    * wide, in the hand too"). Absent: the shell's own steps. `text`: its words as they break there, where that is not as
    * they are, or without what the mark over its picture says (`over`): a face whose picture has no room for the mark says
    * all its words. A phone keeps to its own sizes, and takes `text` where the game draws such a mark. `whole`: its name's
-   * letters get smaller than that before a word of it is broken.
+   * letters get smaller than that before a word of it is broken. `larger`: how many times the normal size the player has the
+   * text. The shell makes the words larger by that where the picture gives them the room, but on a face whose one size the
+   * game says (`FaceReads.one`): there it is for the game to say a larger one.
    */
-  readonly reads?: (face: CardFace, w: number, h: number) => FaceReads | null;
+  readonly reads?: (face: CardFace, w: number, h: number, larger: number) => FaceReads | null;
   /** The mark a card wears for a term of the game's, by the term's id: drawn in the term's own tip, so its word and its mark are known as one. Null for a term with none. */
   readonly term?: (id: string) => ReactNode;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
@@ -1738,6 +1741,8 @@ export type IntentChip = {
   readonly idle?: true;
   /** It will not come: it is gray, and a line goes through it. */
   readonly misses?: true;
+  /** Its number is what a card looked at would make of it, and not so yet. */
+  readonly would?: true;
 };
 
 export type Intent = {
@@ -1880,8 +1885,9 @@ export type Skin = {
      * and shadow: the name in a band (`[data-tip-band]`), its words under it (`[data-tip-body]`). What they are made of the
      * skin's `sheet` says, for `.tip[data-slip]`; `style`: what it measures with, and the game's own pictures it needs.
      * `card`: so wide where a held card's upgrades are drawn in it, at the right of its words and not under them.
+     * `text`: how much larger the player has the words (theme/text.ts `textFactor`), 1 at the normal size.
      */
-    readonly slip?: (page: Pick<DesignBox, "form" | "size">, picture: (key: string) => string | null) => { readonly wide: number; readonly card?: number; readonly style?: CSSProperties };
+    readonly slip?: (page: Pick<DesignBox, "form" | "size">, picture: (key: string) => string | null, text: number) => { readonly wide: number; readonly card?: number; readonly style?: CSSProperties };
   };
   /**
    * The game's own rules, the last of the skin's stylesheet: how its buttons, its title and its pages' turns look
@@ -2199,7 +2205,7 @@ export type AudioSound = {
  * made it stands beside the game's other beds, dB.
  */
 export type AudioBed = { readonly bus?: "effects"; readonly level?: number } & (
-  | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true; /** Over a ground, it goes on under the next page until a tune of that page's own is there. Absent: it goes as its page does. */ readonly stays?: true }
+  | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true; /** Over a ground, it goes on under the next page until a tune of that page's own is there. Absent: it goes as its page does. */ readonly stays?: true; /** For a small file that is heard early: what has the line before it. Once this resolves and all the page shows is here, it comes beside what is only fetched ahead. Absent: once the page waits for no picture at all. */ readonly after?: () => Promise<unknown> }
   | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; draw(ctx: BaseAudioContext): void | Promise<void> }
 );
 
@@ -2456,8 +2462,11 @@ export type GameClient<G extends GameShape> = {
    * A page waits for the pictures it shows by itself, once it is drawn (app/whole.ts). This is for what cannot be read off
    * it: what is painted into a canvas or stands in a sheet, an opening that begins to play, and which of them comes first.
    * Absent: every page is drawn at once, and waits for what it shows.
+   *
+   * `at`: the page's model, which stands where there is no `obs` too (a scene over the title, after a reload), and the box
+   * the page is drawn in, whose form says which size of a picture it takes; null before the first page stands.
    */
-  readonly needs?: (page: string, obs: ObsOf<G> | null) => Needs;
+  readonly needs?: (page: string, obs: ObsOf<G> | null, at: { readonly model: ModelOf<G>; readonly box: DesignBox | null }) => Needs;
   /**
    * The files of script a run's first page cannot do without that no import of the page's own script brings: a table that is a
    * script of its own in a frame, a worker that has to answer before anything stands. By the addresses `?worker&url` gives,
@@ -2565,6 +2574,12 @@ export type GameClient<G extends GameShape> = {
    * where a fight begins. Absent: no button, and the save keeps no fight.
    */
   readonly lookback?: () => Worker;
+  /**
+   * The page of a run its player kept (kept/; docs/yard/shell/kept-runs.md). `map`: which way an act goes on its map there, on a
+   * desk, as on the game's own: up where this says nothing; a phone's goes across. `look`: what a state of the run shows, for a
+   * game whose observation is its own; without it that page has its fights and no more, and a game on packages/core needs none.
+   */
+  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null };
   /**
    * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
    * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right

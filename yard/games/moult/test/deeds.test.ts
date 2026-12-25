@@ -19,7 +19,10 @@ function facing(fight: string, cards: readonly string[], shell = 30, n = 4): Gam
   const state = newRun(game, { seed: seed(n), difficulty: "hard", deck: cards.map((card) => ({ card, upgraded: false })) } as never);
   Object.assign(state.run, { act: Number(fight[1]), relics: [], hp: 200, maxHp: 200 });
   startEncounter({ game, state, log: createLog(false) }, { caseId: fight as never, soured: false, street: null });
+  // The foes have the health of Hard, and nobody comes in or hits once more: a rule is the same on both.
+  Object.assign(state.run, { difficulty: "regular" });
   Object.assign(enc(state).player, { energy: 9, block: shell });
+  Object.assign(enc(state), { waves: [] });
   return state;
 }
 const foe = (state: GameState, kind: string) => enc(state).enemies.find((e) => (e.enemy as string).startsWith(kind))!;
@@ -134,6 +137,8 @@ describe("Master Gunner", () => {
     enc(state).enemies = enc(state).enemies.filter((e) => (e.enemy as string) === "master_gunner");
     foe(state, "master_gunner").hp = 1;
     Object.assign(enc(state).player, { energy: 9, block: shell });
+    // Nothing is healed for the fight that is won here.
+    Object.assign(state.run, { difficulty: "hard" });
     return state;
   };
   const loaded = (state: GameState): number => seen(state).enemies[0]!.traits!.find((t) => (t.id as string) === "loaded")!.n!;
@@ -186,12 +191,12 @@ describe("Staying in a fight that is won", () => {
   it("heals nothing by Eat the Old Shell but what the last blows took", () => {
     const whole = facing("a2_men", ["eat"], 0);
     whole.run.hp = 100;
-    held(whole)["cast"] = 60;
+    Object.assign(held(whole), { cast: 60, dusk: 100 });
     expect(play(whole, "eat").run.hp).toBe(100);
     for (const [hurt, cast, back] of [[14, 60, 14], [14, 9, 9]] as const) {
       const bitten = facing("a2_men", ["eat"], 0);
       bitten.run.hp = 100;
-      Object.assign(held(bitten), { cast, hurt });
+      Object.assign(held(bitten), { cast, dusk: 100 + hurt });
       expect(play(bitten, "eat").run.hp).toBe(100 + back);
     }
   });

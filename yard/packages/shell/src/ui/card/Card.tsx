@@ -21,7 +21,9 @@ import { useFontsIn } from "../fonts.ts";
 import { Kept } from "./kept.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import { useNameLeast } from "../plate/PlateParts.tsx";
-import type { Hover, TipWords } from "../Tip.tsx";
+import { useTextFactor } from "../text-px.ts";
+import { largerNames, largerShare, largerWords } from "./larger.ts";
+import type { Hover, Press, TipWords } from "../Tip.tsx";
 import { ACTING, holdOnRightClick, tips as tipStore, useTip } from "../Tip.tsx";
 import { InWord, TermWord, useCardPart, wordOnPage } from "../Words.tsx";
 import { EXPLANATION, ExplainContext } from "../explain.ts";
@@ -112,6 +114,8 @@ export type CardProps = {
   readonly textLeast?: number | undefined;
   /** Whether that size is kept whatever it costs the picture: its window gives all its height before the words go under it. */
   readonly wordsFirst?: boolean | undefined;
+  /** False: its words and its name stand as at the normal size, whatever size the player has the text at, for a game that makes them larger itself. */
+  readonly larger?: false | undefined;
   /** The size its name is kept at or over, on a row of its own under the cost where it is too long beside it (name.ts `phoneNameSteps`). */
   readonly nameLeast?: number | undefined;
   /** The most its picture's window is tall, in px of the page's design, for a game that draws marks of its own under it; too low for the face's glyph, none. */
@@ -395,9 +399,12 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   );
 }
 
+/** What the shell's rarity corner is sized by: a face's width, and on one wider than tall its height, or the mark of a card three places wide stood as large as a third of it. */
+const cornerBy = (w: number, h: number): number => Math.min(w, h);
+
 /** How much of the title bar's right end the face's rarity mark takes: the game's mark's room, else the shell's corner's. */
-export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined): number {
-  return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);
+export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined, h = w): number {
+  return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, cornerBy(w, h));
 }
 
 /** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says; in its parts where the game's cards have them (`CardSlots.sides`). */
@@ -579,7 +586,7 @@ export const ART_STEPS = [1, 0.75, 0.5, 0.43, 0.25, 0] as const;
 const LINE = { whole: 1.22, cut: 1.15 } as const;
 
 /** How a face is drawn: the step of its title, of its text (past the last of its sizes, of `TEXT_LAST`) and of its window; `tall`, how many steps of `TALL_STEPS` a whole window is drawn taller. */
-type Fit = { readonly name: number; readonly text: number; readonly art: number; readonly tall: number; readonly names: NamesOnFace; readonly cut?: boolean; /** All its words are on it: its picture has no room for the mark that says the rest of them (`CardSlots.over`). */ readonly whole?: true; /** How a face of words is drawn, once fitted. */ readonly words?: WordedFit; /** How many lines a spine's name stands on, once drawn. */ readonly lines?: number };
+type Fit = { /** Its words' size where the player has the text larger than normal and they have the room (larger.ts). */ readonly larger?: number | undefined; readonly name: number; readonly text: number; readonly art: number; readonly tall: number; readonly names: NamesOnFace; readonly cut?: boolean; /** All its words are on it: its picture has no room for the mark that says the rest of them (`CardSlots.over`). */ readonly whole?: true; /** How a face of words is drawn, once fitted. */ readonly words?: WordedFit; /** How many lines a spine's name stands on, once drawn. */ readonly lines?: number };
 
 /**
  * The widest face for its height whose picture window is half the window's width: a hand card is 5 by 7, a one-block
@@ -602,6 +609,13 @@ export function windowHeight(artW: number, h: number, pad: number, step: number,
   const tall = Math.round((windowAcross(artW, h, pad) / 2) * ART_STEPS[step]!);
   return tall < least ? 0 : tall;
 }
+
+/**
+ * The step of `ART_STEPS` a face says it is drawn at (`data-fit-art`): the last, no picture, where its window is `high` 0
+ * because it would have been too low to show one (`least`). Regression (a game's hand of ten in the dark, 2026-12-25): it said
+ * 0.43 of a picture that was not there, and the game moved the words up over the name by that much.
+ */
+export const stepSaid = (step: number, high: number): number => (high === 0 ? ART_STEPS.length - 1 : step);
 
 /** The width a picture window's height is read from: its own, and no more than a 3 by 4 face's of this height. */
 const windowAcross = (artW: number, h: number, pad: number): number => Math.min(artW, h * FACE_ASPECT - 2 * pad);
@@ -671,6 +685,10 @@ export function wordsPast(text: HTMLElement, sides: "all" | "across" = "all"): n
   return past / scale;
 }
 
+/** What a face that puts its words first keeps blank over and under them together, in px. */
+const FOOT_AIR = 12;
+/** The lowest strip of a picture that such a face still shows, in px: in a lower one nothing can be told. */
+export const PICTURE_LEAST = 26;
 /** The least the words of a face whose game keeps them larger (`textLeast`) go down to for the picture's sake, in px. */
 const PICTURE_WORDS = 12;
 
@@ -694,8 +712,13 @@ const PICTURE_WORDS = 12;
  * Measured on the drawn elements by trying each on them and put back, so a face takes one more render however many it
  * tries. The answer is the same from whichever step the face is drawn at now. `free`: how much of their box the words
  * leave blank at that fit, in px, for the window to grow into (`tallStep`).
+ *
+ * `air`: what is to be left blank over and under them together. The picture gives way to it, the words' size does not.
+ * Regression (a newcomer with ten cards in hand, 2026-12-24): the last line of six stood on the card's edge, and was read as cut off.
+ *
+ * `grow`: how many times the normal size the player has the text; `larger`: the size they then stand at, where it is another (larger.ts).
  */
-export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0, under: readonly number[] = [], wordsFirst = false): Pick<Fit, "text" | "art"> & { readonly fits: boolean; readonly free: number } {
+export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0, under: readonly number[] = [], wordsFirst = false, air = 0, grow = 1): Pick<Fit, "text" | "art" | "larger"> & { readonly fits: boolean; readonly free: number } {
   const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height, gap: pic.style.marginBottom };
   const all = [...sizes, ...under];
   const last = sizes.length - 1;
@@ -714,7 +737,8 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
     ...(kept < last ? steps.map((art) => [last, art] as const) : []),
     ...under.flatMap((_, i) => steps.map((art) => [sizes.length + i, art] as const)),
   ];
-  const draw = (size: number, art: number): void => {
+  const draw = (size: number, art: number): void => drawAt(all[size]!, art);
+  const drawAt = (px: number, art: number): void => {
     // Each step is measured as the face draws it: the window's height and the gap under it (`windowGap`). Regression
     // (ask G2-fit-rest, the second game's G2 round 2, 2026-12-12): the gap was left as drawn now, so a face drawn at
     // one step measured its neighbour 6 px wrong, went between the last two steps for ever, and the page went blank
@@ -723,14 +747,26 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
     pic.style.height = `${height}px`;
     pic.style.marginBottom = `${windowGap(height)}px`;
     text.style.lineHeight = String(art > 0 ? LINE.cut : LINE.whole);
-    text.style.fontSize = `${all[size]}px`;
+    text.style.fontSize = `${px}px`;
   };
   const free = (): number => text.clientHeight - wordsTall(text);
+  type Whole = { readonly text: number; readonly art: number; readonly fits: true; readonly free: number };
+  const larger = (at: Whole): Whole & { readonly larger?: number } => {
+    if (grow <= 1) return at;
+    const px = all[at.text]!, now = largerWords({ px, art: at.art, free: at.free }, (n, art) => (drawAt(n, art), wordsFit(text) ? free() : null), windowAt, steps, GLYPH_WINDOW, grow, air);
+    return now.px === px ? at : { ...at, art: now.art, free: now.free, larger: now.px };
+  };
   try {
+    let close: Whole | null = null;
     for (const [size, art] of tries) {
+      if (close !== null && close.text !== size) return larger(close);
       draw(size, art);
-      if (wordsFit(text)) return { text: size, art, fits: true, free: free() };
+      if (!wordsFit(text)) continue;
+      const here: Whole = { text: size, art, fits: true, free: free() };
+      if (here.free >= air) return larger(here);
+      if (size >= kept) close = here;
     }
+    if (close !== null) return larger(close);
     const size = all.length - 1;
     for (const art of steps) {
       draw(size, art);
@@ -989,12 +1025,15 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
   const outer = (el: Element): boolean => el.parentElement?.closest("[data-tip]") != null;
   const acts = (el: Element): boolean => props.zone !== undefined || props.onPointerDown !== undefined || props.onClick !== undefined || el.parentElement?.closest(ACTING) != null;
   const hover = (el: HTMLDivElement): Hover => ({ id: id.current, el, words, anchor: () => el, reduced: false });
+  const pressOf = (el: HTMLDivElement): Press => ({ id: id.current, el, from: el, words, acts: acts(el), took: () => void (took.current = true), untook: () => void (took.current = false) });
   const at = (e: PointerEvent<HTMLDivElement>) => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
   return {
     ref,
     on: {
       onPointerEnter: (e: PointerEvent<HTMLDivElement>) => {
-        if (e.pointerType === "mouse" && props.read !== true && !outer(e.currentTarget)) tipStore.hover(hover(e.currentTarget));
+        const el = e.currentTarget;
+        if (e.pointerType !== "mouse") return !outer(el) && el.closest(EXPLANATION) === null ? tipStore.fingerOver(pressOf(el), e.pointerId) : undefined;
+        if (props.read !== true && !outer(el)) tipStore.hover(hover(el));
       },
       onPointerLeave: (e: PointerEvent<HTMLDivElement>) => {
         if (e.pointerType === "mouse") tipStore.unhover(id.current);
@@ -1010,7 +1049,7 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
         by.current = e.pointerType;
         if (e.pointerType !== "mouse" && !outer(el) && el.closest(EXPLANATION) === null) {
           took.current = false;
-          tipStore.touchDown({ id: id.current, el, from: el, words, acts: acts(el), took: () => void (took.current = true), untook: () => void (took.current = false) }, at(e), e.nativeEvent);
+          tipStore.touchDown(pressOf(el), at(e), e.nativeEvent);
         }
         props.onPointerDown?.(e);
       },
@@ -1136,11 +1175,12 @@ function ShellCard(props: CardProps) {
   // On a phone no step of the text is under 12 px nor of the title under 11 (`PHONE`).
   const under: readonly number[] = phone ? [] : TEXT_LAST;
   const sizeAt = (step: number): number => sizes[step] ?? under[step - sizes.length] ?? sizes[sizes.length - 1]!;
-  const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : 0;
   const labels = useSnap().shell.settings.labels;
   // With Names on a face of signs writes their names too, and keeps the shell's sizes. On a phone it keeps those too, but
   // what the game's words leave to the mark over its picture they leave to it there as well.
-  const sized = labels && f.first === undefined ? null : (slots?.reads?.(f, w, h) ?? null);
+  // How many times the normal size the player has the text; a game that says at what size its words are read is told it, and says that too.
+  const factor = useTextFactor(), grown = props.larger === false ? 1 : factor;
+  const sized = labels && f.first === undefined ? null : (slots?.reads?.(f, w, h, grown) ?? null);
   const asked = sized === null || props.reads === undefined ? sized : { ...sized, ...props.reads }, one = asked?.one === true;
   const read = phone && slots?.over === undefined && !one ? null : asked;
   const kept = phone && !one ? null : read;
@@ -1150,11 +1190,14 @@ function ShellCard(props: CardProps) {
   const title = kept?.title ?? f.title;
   const textLeast = kept === null ? props.textLeast : Math.max(kept.words, props.textLeast ?? 0);
   const wordsFirst = props.wordsFirst === true || kept !== null;
+  const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : wordsFirst && f.art !== null ? PICTURE_LEAST : 0;
   const startPx = Math.max(textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
   const start: Fit = { name: 0, text: one ? 0 : Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
   const words = title.trim().includes(" "), pluses = plusesOf(f);
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
-  const names = one ? lineNameSteps(kept!.name) : nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name, kept.whole) : nameSteps(narrow, words);
+  const grow = one ? 1 : grown;
+  const asIs = one ? lineNameSteps(kept!.name) : nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name, kept.whole) : nameSteps(narrow, words);
+  const names = largerNames(asIs, props.spine === true ? 1 : grow);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   /** Its words stand under `first`, with no signs among them, and its window has what they leave (`WORDED`). */
   const worded = f.first !== undefined, wordsLeast = textLeast ?? (phone ? Math.max(PHONE.rules, Math.min(WORDED.phone.most, Math.round(h / WORDED.phone.perPx))) : TEXT_SIZES.at(-1)!);
@@ -1162,10 +1205,10 @@ function ShellCard(props: CardProps) {
   const fonts = useFontsIn();
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.first ?? ""}|${props.short ?? ""}|${title}|${pluses}|${f.upgraded}|${f.text}|${read?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${kept?.first ?? 0}|${one}|${wordsFirst}|${band}|${grows}|${props.wordsClear ?? ""}`;
+  const fitKey = `${f.first ?? ""}|${props.short ?? ""}|${title}|${pluses}|${f.upgraded}|${f.text}|${read?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${kept?.first ?? 0}|${one}|${wordsFirst}|${band}|${grows}|${props.wordsClear ?? ""}|${grown}`;
   // All a face is drawn from: every slot of the game's is asked with the face, its size and the form alone.
   const about = useMemo(() => JSON.stringify({ ...f, uid: 0 }), [f]), inside = useContext(ExplainContext);
-  const faceKey = [about, form, w, h, fonts, labels, named, props.spine, props.inSight, props.tips, inside?.held, props.brief, props.kindWord, props.short, props.wordsFirst, props.textLeast, props.nameLeast, props.windowMost, props.wordsClear, props.reads === undefined ? "" : JSON.stringify(props.reads), globalThis.devicePixelRatio].join("|");
+  const faceKey = [about, form, w, h, fonts, labels, named, props.spine, props.inSight, props.tips, inside?.held, props.brief, props.kindWord, props.short, props.wordsFirst, props.textLeast, props.nameLeast, props.windowMost, props.wordsClear, props.reads === undefined ? "" : JSON.stringify(props.reads), grown, globalThis.devicePixelRatio].join("|");
   const known = fit.key === fitKey ? undefined : fits.get(faceKey);
   const now = fit.key === fitKey ? fit.fit : (known ?? start);
   const said: WordedFit = now.words ?? fit.fit.words ?? { px: wordsLeast, first: wordsLeast, broken: false, high: Math.round(h * 0.3), lines: Infinity };
@@ -1206,7 +1249,10 @@ function ShellCard(props: CardProps) {
       // A name still stepping down gives the words other room.
       if (next === now) {
         const room = column.clientHeight - lastFoot - bar.offsetHeight - 2 * (narrow ? 2 : 3);
-        const words = measured(text, once, one && kept!.first !== undefined ? kept!.first / kept!.words : null, (of) => shareFace(of, h, room, pictureMost(w, h), wordsLeast, props.short, one));
+        const words = measured(text, once, one && kept!.first !== undefined ? kept!.first / kept!.words : null, (of) => {
+          const at = shareFace(of, h, room, pictureMost(w, h), wordsLeast, props.short, one);
+          return grow <= 1 ? at : largerShare(at, (px) => of.at(px, at.lines), room, WORDED.gap, Math.min(WORDED.picture, Math.round(h * WORDED.low)), grow);
+        });
         const had = now.words;
         if (had === undefined || had.px !== words.px || had.first !== words.first || had.broken !== words.broken || had.high !== words.high || had.lines !== words.lines) next = { ...next, words };
       }
@@ -1220,13 +1266,13 @@ function ShellCard(props: CardProps) {
     // those go after their glyphs is told by every step of it.
     if (next !== now && !labels) return settle();
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
-    const t = once("text", () => fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst));
+    const t = once("text", () => fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst, wordsFirst ? FOOT_AIR : 0, grow));
     const tall = grows && t.art === 0 ? tallStep(w - 2 * pad, h, pad, t.free) : 0;
     // Names under the glyphs that fit at none of the face's sizes: written after them instead, and fitted again.
-    if ((!t.fits || t.text >= sizes.length) && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0 };
-    else if (t.text !== now.text || t.art !== now.art || tall !== now.tall) next = { ...next, text: t.text, art: t.art, tall };
+    if ((!t.fits || t.text >= sizes.length) && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0, larger: undefined };
+    else if (t.text !== now.text || t.art !== now.art || tall !== now.tall || t.larger !== now.larger) next = { ...next, text: t.text, art: t.art, tall, larger: t.larger };
     // The mark that says what these words leave out has no room: all of them, fitted again.
-    if (next === now && over === null && props.spine !== true && slots?.over !== undefined && rules !== f.text) next = { ...now, whole: true, text: 0, art: 0, tall: 0 };
+    if (next === now && over === null && props.spine !== true && slots?.over !== undefined && rules !== f.text) next = { ...now, whole: true, text: 0, art: 0, tall: 0, larger: undefined };
     if (props.brief === "cut" && next === now && (!t.fits || !nameFits(name))) next = { ...now, cut: true };
     if (named !== null && next === now) {
       const px = names[now.name]!.px;
@@ -1235,7 +1281,7 @@ function ShellCard(props: CardProps) {
     }
     settle();
     // A title still stepping down gives the words more room yet, and so do names not yet written after their glyphs.
-    if ((!t.fits || sizeAt(t.text) < (props.readAt ?? 0)) && next.name === now.name && next.names === now.names) props.onCut?.();
+    if ((!t.fits || (t.larger ?? sizeAt(t.text)) < (props.readAt ?? 0)) && next.name === now.name && next.names === now.names) props.onCut?.();
   }
   if (props.faceDown === true) return <CardBack w={w} h={h} />;
   const stroke = 3;
@@ -1245,14 +1291,14 @@ function ShellCard(props: CardProps) {
   const inset = narrow ? 4 : 5;
   const disc = narrow ? 22 : 26;
   const nameStep = names[now.name]!;
-  const textSize = sizeAt(now.text);
+  const textSize = now.larger ?? sizeAt(now.text);
   // A card's picture is twice as wide as tall, a painting or its stand-in, and a taller window cuts its sides: a stand-in
   // drawn at the window's own shape was stretched to it where its game draws one on a grid of fixed cells.
   const pictureW = Math.max(artW, 2 * artH);
   const radius = Math.min(10, w / 12);
   const knocked = props.playable === false;
   // On a phone the corner is the face's to press: it says its rarity by its shape and ink alone (rarity.tsx).
-  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f, at);
+  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={cornerBy(w, h)} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f, at);
   // The claim rides on the mark that shows it, the skin's own mark or the shell's; a card with no cost carries it by itself.
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   const costNow =
@@ -1306,15 +1352,15 @@ function ShellCard(props: CardProps) {
       </svg>
       {slots?.cost === undefined && f.cost === null && props.says != null && <span {...says} style={{ display: "contents" }} />}
       {props.brief === true || now.cut === true ? (
-        <BriefFace face={f} w={w} h={h} cost={cost} foot={slots?.band?.(f, h < LOW, at) ?? null} />
+        <BriefFace face={f} w={w} h={h} grow={grown} cost={cost} foot={slots?.band?.(f, h < LOW, at) ?? null} />
       ) : (
         <>
           {rarityMark}
           <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band === 0 ? pad - lastFoot : band + pad + OVER_FOOT, ...(lastFoot === 0 ? {} : { paddingBottom: lastFoot }), display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
+            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots, h) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
               {cost}
               <span className="display" style={{ flex: ownRow ? "1 1 100%" : 1, minWidth: 0, ...(ownRow && f.upgraded ? { paddingLeft: 3 } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
-                <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
+                <span ref={nameRef} data-card-name="true" data-fit-name={nameStep.at} style={nameBox(nameStep)}>
                   <TitleWords title={title} step={nameStep} plus={nameStep.wrap ? pluses : ""} />
                 </span>
                 {pluses !== "" && !nameStep.wrap && (
@@ -1337,7 +1383,7 @@ function ShellCard(props: CardProps) {
             </div>
             {/* The words stand in the middle of their box, as a printed card's do: what a short text leaves free is split
                 above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
-            <div ref={textRef} className="card-text" data-words="rules" data-worded={worded ? "" : undefined} data-broken={worded && said.broken ? "" : undefined} data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: worded ? said.px : textSize, lineHeight: worded ? WORDED.line : now.art > 0 ? LINE.cut : LINE.whole, ...(worded ? ({ "--first": `${said.first}px` } as CSSProperties) : {}), overflow: "hidden", ...(lastFoot === 0 ? {} : { marginBottom: -lastFoot, paddingBottom: lastFoot }), ...(props.wordsClear === undefined ? {} : { marginLeft: props.wordsClear[0], marginRight: props.wordsClear[1] }), ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, ...(worded ? {} : { textAlign: "center" as const }), display: "flex", flexDirection: "column", justifyContent: worded ? "flex-start" : "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+            <div ref={textRef} className="card-text" data-words="rules" data-worded={worded ? "" : undefined} data-broken={worded && said.broken ? "" : undefined} data-fit-text={now.text} data-fit-art={worded ? now.art : stepSaid(now.art, artH)} data-fit-tall={now.tall} style={{ fontSize: worded ? said.px : textSize, lineHeight: worded ? WORDED.line : now.art > 0 ? LINE.cut : LINE.whole, ...(worded ? ({ "--first": `${said.first}px` } as CSSProperties) : {}), overflow: "hidden", ...(lastFoot === 0 ? {} : { marginBottom: -lastFoot, paddingBottom: lastFoot }), ...(props.wordsClear === undefined ? {} : { marginLeft: props.wordsClear[0], marginRight: props.wordsClear[1] }), ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, ...(worded ? {} : { textAlign: "center" as const }), display: "flex", flexDirection: "column", justifyContent: worded ? "flex-start" : "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
               <div>
                 {worded && f.first !== "" && <FirstSaid words={f.first!} was={f.was?.first} now={f.was?.now === true} stopped={f.stopped === true} size={said.px} tips={props.tips ?? false} />}
                 {worded ? <RestSaid first={f.first!} rest={rules} lines={said.lines} was={f.was?.text} now={f.was?.now === true} size={said.px} tips={props.tips ?? false} names={now.names} /> : <RulesText text={rules} size={textSize} tips={props.tips ?? false} names={now.names} was={f.was?.text} now={f.was?.now === true} inPlace={f.was?.inPlace === true} idle={f.idle} />}

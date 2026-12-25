@@ -8,6 +8,7 @@ import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Kind, LineCard, LineState, SpotArrival } from "../types.ts";
 import { KINDS } from "../types.ts";
+import { lineOf } from "../state.ts";
 import { mostOn } from "./bar.ts";
 import { cardName } from "./card-name.ts";
 import { charges, hang, hush, lineEnemyOp, paysFor, rope } from "./foes.ts";
@@ -45,6 +46,8 @@ export const cantPay = (n: number): string => `the ${numberWord(n)} you can't pa
 export function takesCoin(es: EncSim, each: number, come: number): SpotArrival {
   const fee = { does: "fee", n: each } as const, { coin, short, health } = paysFor(es, each, come);
   if (short === 0) return { ...fee, asks: `Each of them takes ${each} coin.`, says: `Each of those who step in takes ${each} coin.` };
+  // Once Bail Money has caught her nothing takes health for it: what coin she has goes, and no more is said.
+  if (lineOf(es)?.bailed === true) return { ...fee, asks: `Each of them takes ${each} coin.`, says: coin === 0 ? "" : `Those who step in take ${coin} coin.` };
   const costs = `you lose ${health} health for ${cantPay(short)}`;
   return { ...fee, mark: coin > 0 ? { does: "coin", n: `${coin}` } : { does: "costs", n: `\u2212${health}` }, asks: `Each of them takes ${each} coin, and ${costs}.`, says: coin > 0 ? `Those who step in take ${coin} coin, and ${costs}.` : `Those who step in want ${each} coin each: ${costs}.` };
 }

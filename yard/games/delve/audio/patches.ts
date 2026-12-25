@@ -439,6 +439,12 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0, 160, 0.1, 0.8);
     grit(s, 0.01, 0.1, 10, 500, 1800, [-16, -8]);
   }),
+  // A paw comes down with the beast's weight on it: a thud in the turf, and its claws after.
+  "foe.paw": fx(190, -2, (s) => {
+    thump(s, 0, 105, 0.12, 1);
+    s.footfall(0, 0.9, s.vary(420, 0.1));
+    grit(s, 0.012, 0.06, 7, 700, 2400, [-18, -9]);
+  }),
   // A boss comes up: the ground itself moves.
   "foe.arrive.boss": fx(1150, 0, (s) => {
     rumble(s, 0, 1.0, 55, 75, 0.8);

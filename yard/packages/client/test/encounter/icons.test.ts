@@ -6,8 +6,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { CardUid, CaseId, LeadPay } from "@yard/core";
+import type { CardUid, CaseId, Game, LeadPay } from "@yard/core";
 import type { CaseRoom, RuleSign } from "@yard/mechanics";
+import { wholeRule } from "@yard/mechanics";
 import { noir } from "@yard/content-noir";
 import { ruleDrawing } from "../../src/encounter/rule-things.ts";
 import { PayMark } from "../../src/run/parts.tsx";
@@ -21,17 +22,17 @@ import { assets, frameAt, phoneFrame, render, tagsWith } from "./helpers.ts";
 const roomOf = (id: string): CaseRoom => (noir.content.cases[id as CaseId]!.mech?.["case"] ?? {}) as CaseRoom;
 const ODD = Object.keys(noir.content.cases).filter((id) => roomOf(id).says !== undefined);
 
-function opened(id: string, hard = false, relics: readonly string[] = []): Store {
-  const { store, clock } = testStore();
+function opened(id: string, hard = false, relics: readonly string[] = [], game: Game = noir): Store {
+  const { store, clock } = testStore(game);
   store.setSettings({ speed: "instant" });
-  store.load(firstTurnSession(noir, id, hard ? { hard: true, relics } : { relics }));
+  store.load(firstTurnSession(game, id, hard ? { hard: true, relics } : { relics }));
   clock.advance(400);
   return store;
 }
 
 /** The fight after his first move, whichever he can make: a card played, or one spent. */
-function begun(id: string, hard = false, relics: readonly string[] = []): Store {
-  const store = opened(id, hard, relics);
+function begun(id: string, hard = false, relics: readonly string[] = [], game: Game = noir): Store {
+  const store = opened(id, hard, relics, game);
   const legal = store.getSnapshot().obs!.legal.map((l) => l.key);
   const spendable = [...store.spendable()][0];
   if (spendable !== undefined) store.stage(spendable as CardUid);
@@ -69,6 +70,17 @@ describe("a fight's page", () => {
     }
   });
 
+  it("keeps what else there is to know of a rule off its slip, and says it where the sign is pointed at", () => {
+    const night = noir.content.cases["night_court" as CaseId]!, room = roomOf("night_court"), more = "She trusts no sergeant.";
+    const game: Game = { ...noir, content: { ...noir.content, cases: { ...noir.content.cases, [night.id]: { ...night, mech: { case: { ...room, says: { ...room.says!, more } } } } } } };
+    const first = render(opened("night_court", false, [], game), frameAt(1728, 934));
+    expect(textsOf(first).filter((s) => inClass(s, "enc-says")).map((s) => s.text).join(" ")).toBe(room.says!.line);
+    expect(first).not.toContain(more);
+    // A picture in the sign: the innermost round it that carries its words is the sign itself.
+    const sign = picturesOf(render(begun("night_court", false, [], game), frameAt(1728, 934))).find((p) => inAttr(p, "data-rule-sign"))!;
+    expect(sign.up.map((t) => t.attrs["aria-label"] ?? "").join(" ")).toContain(`${room.says!.line} ${more}`);
+  });
+
   it.each(PAGES)("wears the eye that is on her by the health of whoever no blow can reach yet, on %s", (_, frame) => {
     // A player's first half hour, 2026-12-23: "Hear June's story first" was read as a step that is shut, and his best blow was meant for her.
     const lock = /<span[^>]*data-lock[^>]*>/.exec(render(begun("night_court"), frame))?.[0];
@@ -80,7 +92,7 @@ describe("a fight's page", () => {
     const signs = ODD.flatMap((id) => [roomOf(id), { ...roomOf(id), ...roomOf(id).hard }].map((r) => ({ id, says: r.says!, sign: r.says!.sign as RuleSign })));
     for (const { id, says, sign } of signs) {
       expect(() => ruleDrawing(sign.pic), id).not.toThrow();
-      for (const n of String(sign.n ?? "").match(/\d+/g) ?? []) if (Number(n) > 3) expect(`${says.line} ${says.short}`, `${id}: ${n}`).toMatch(new RegExp(`\\b${n}\\b`));
+      for (const n of String(sign.n ?? "").match(/\d+/g) ?? []) if (Number(n) > 3) expect(`${wholeRule(says)} ${says.short}`, `${id}: ${n}`).toMatch(new RegExp(`\\b${n}\\b`));
     }
   });
 

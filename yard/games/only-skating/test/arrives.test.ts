@@ -35,6 +35,27 @@ it("The Plaza: ropes off the kind she landed most of, for one turn, and with two
   expect(viewOf(endTurn(game, next, "ride").state).marks.roped).toBe(false);
 });
 
+// Regression (somebody's first won run, 2026-12-24): whoever stepped in roped spins off, and two of them came to her hand: "that
+// came out of nowhere". Every card he will hit is told of before the landing, where it lies then, and no other.
+it.each([["enough to draw", 0], ["none left to draw", 99]])("The Plaza: with %s, what the next one ropes off is marked where it lies, and that is what cannot be played then", (_, spent) => {
+  const keys: readonly CardKey[] = ["three_sixty", "five_o"];
+  let s = tricksFor(holding("a3-ledges", keys), [[600, "spin"], [600, "spin"], [600, "grind"]]);
+  s = edit(game, s, (es) => { const p = es.enc.piles, gone = p.unseen.splice(0, spent); p.discard.push(...gone, ...(spent > 0 ? p.window.splice(0) : [])); });
+  const said = viewOf(s).nextShuts!, marked = new Set([...said.hand, ...said.draw, ...said.played]);
+  expect(viewOf(s).lands.map((l) => l.arrives?.does)).toEqual(viewOf(s).lands.map(() => "rope"));
+  // Her hand goes as she lands: of it only what stays is his, and what goes is his again only where the pile runs out.
+  expect(said.hand).toEqual([]);
+  expect([said.draw.length > 0, said.played.length > 0]).toEqual([spent === 0, spent > 0]);
+  const next = clear(s), hand = piles(next).hand.map((h) => h.uid as number), can = new Set(legalActions(game, next).flatMap((a) => (a.action.t === "play" ? [a.action.card as number] : [])));
+  expect(hand.length).toBeGreaterThan(3);
+  expect(hand.filter((u) => !can.has(u))).toEqual(hand.filter((u) => marked.has(u)));
+});
+
+it("what no landing would rope off is told of nowhere", () => {
+  expect(viewOf(holding("a3-ledges", ["three_sixty"])).nextShuts).toBeNull();
+  expect(viewOf(tricksFor(holding("a3-seen", ["three_sixty"]), [[600, "spin"], [600, "spin"]])).nextShuts).toBeNull();
+});
+
 it("The Forewarned: has seen her next trick, so the first of her next turn scores nothing and the second does", () => {
   const next = clear(lineFor(unhurt(spotFight("a3-masks")), 9000));
   expect(viewOf(next).management.hush?.next).toBe(true);
@@ -43,6 +64,8 @@ it("The Forewarned: has seen her next trick, so the first of her next turn score
   const one = play(game, hushed, inHand(game, hushed, "three_sixty")[0]!).state;
   const two = play(game, one, inHand(game, one, "three_sixty")[0]!).state;
   expect([viewOf(one).points.tricks, viewOf(two).points.tricks > 0]).toEqual([0, true]);
+  // Once it is played nothing more of hers is hushed, this turn or any other (2026-12-25: "trick number 1 each turn scores nothing" stood by her).
+  expect([viewOf(hushed).management.hush, viewOf(one).management.hush]).toEqual([{ nth: 1, next: true }, null]);
 });
 
 // Regression (2026-12-23, a test player's F12): the ring never lit there, four tricks up or not.

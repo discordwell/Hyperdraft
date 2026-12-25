@@ -299,7 +299,7 @@ describe("the run page's view of the act ahead", () => {
       const c = game.content.cases[id as keyof typeof game.content.cases]!, line = stopWords({ id: "x", kind: "fight", x: 0, y: 0, name: c.name, case: id, marks: c.marks } as unknown as Parameters<typeof stopWords>[0], "Fight").line;
       expect(line.split("Lord Alabaster's"), line).toHaveLength(2);
     }
-    expect(spotSays(trickOf({ name: game.content.cases.a1_statue.name, case: "a1_statue" } as never)!, false)!.says).toContain("Lord Alabaster's man");
+    expect(spotSays(trickOf({ name: game.content.cases["a1_statue" as keyof typeof game.content.cases]!.name, case: "a1_statue" } as never)!, false)!.says).toContain("Lord Alabaster's man");
   });
 
   // Regression (2026-12-24, walked at both sizes): a dark figure said only what its fight pays, and nothing of who that is.
@@ -426,7 +426,7 @@ describe("the run page's view of the act ahead", () => {
   });
 
   it("says of Lord Alabaster before his dome what he asks of a deck first", () => {
-    const first = { "a3-boss": "You can't land on him before 4 marks.", "a3-collection": "Your first trick of each kind hits you for 25 unless you Block it.", "a3-deep": "If he falls before step 3, he gets back up." };
+    const first = { "a3-boss": "You can't land on him before 4 marks.", "a3-collection": "Your first trick of each kind hits you for 20, 5 of it past your Block.", "a3-deep": "If he falls before step 3, he gets back up." };
     for (const [key, asks] of Object.entries(first)) expect(spotSays(key, true)!.ahead.startsWith(`${asks} `), key).toBe(true);
     expect(tagsWith(renderState(client, ways, [1728, 934]), { "data-region": "at-the-dome" })[0]).toContain("data-tip-line=");
   });

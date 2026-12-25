@@ -34,7 +34,8 @@ import { costsOf, isAll, leftsOf } from "../costs.ts";
 import { PartSign } from "../cost.tsx";
 import { COSTS } from "../skin/palette.ts";
 import { endsOn } from "../fight.tsx";
-import { encounterOf, foePlate, intentOf } from "../table.tsx";
+import { encounterOf, foePlate, intentOf, layoutFor } from "../table.tsx";
+import { Line } from "../kerb-line.tsx";
 import { LandMark } from "../land.tsx";
 import { afterLine, landLine, partLine, rideLine, sumLine } from "../bill-words.ts";
 import { engine } from "../engine.tsx";
@@ -50,7 +51,7 @@ const inPage = (what: ReactNode): string => renderToStaticMarkup(createElement(S
 /** The tail on the page for a state. */
 function page(s: GameState, parts?: readonly SeenPart[]): string {
   const turn = turnOf(s), block = read(gameOf(s), s).enc.player.block, c = costsOf(turn, null, null, { hp: s.run.hp, block }, null);
-  return inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: parts ?? c.tail, thing: null, block, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
+  return inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: parts ?? c.tail, thing: null, block, open: true, offSign: null, noGrip: false, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
 }
 /** What is written on it. */
 function face(s: GameState): { readonly price: string; readonly parts: readonly string[]; /** Written under the price. */ readonly numbers: readonly string[] } {
@@ -310,7 +311,7 @@ describe("RIDE ON's number", () => {
       es.enc.player.block = 0;
       Object.assign(es.enc.mech![LINE] as unknown as LineState, { ...TRICKED, closing: 2, grip });
     });
-    const signs = (s: GameState, why: string): readonly string[] => [...(new RegExp(`data-part="${why}".*?(?=data-part=|$)`, "s").exec(page(s))?.[0] ?? "").matchAll(/data-glyph="(\w+)"/g)].map((m) => m[1]!);
+    const signs = (s: GameState, why: string): readonly string[] => [...(new RegExp(`data-part="${why}".*?(?=data-part=|data-sign-told|$)`, "s").exec(page(s))?.[0] ?? "").matchAll(/data-glyph="(\w+)"/g)].map((m) => m[1]!);
     expect(signs(at(0), "energy")).toEqual(["turns", "energy"]);
     expect(face(at(2)).numbers).toContain("−1");
   });
@@ -466,6 +467,17 @@ describe("a ride past Crumple Zone and One of These Days", () => {
     const hits = mechEvents(endTurnIn(gameOf(s), s).events).flatMap((e) => (e.ev === LINE_EV.crumpled ? [e.n] : []));
     expect(hits.length).toBeGreaterThan(1);
     expect(lessOff(mechOf(o), hits)!.line.cards.map((c) => c.points)).toEqual(line(endTurn(s)).cards.map((c) => c.points));
+  });
+
+  // Regression (somebody new to it, 2026-12-24): they rode on for the line of 20 to stay, and it was 13; the ride had only its health on it.
+  it("strikes the sign that would go off the bar on its card, and the number she has before the smaller one", () => {
+    const s = up(["ollie_flip", "ollie_180"]), o = engine.observe(s), v = mechOf(o)!.line, left = ridden(o)!, chips = laidChips(v, o, [], left, true), after = mechOf(engine.observe(endTurn(s)))!.line;
+    expect(chips.map((c) => c.going)).toEqual([{ flip: 1 }, undefined]);
+    expect([v.bar.flip, after.bar.flip, after.bar.spin]).toEqual([1, 0, 1]);
+    const lies = layoutFor({ size: { w: 1728, h: 934 }, form: "desk" } as Parameters<typeof layoutFor>[0], encounterOf(o)!).line, lineSeen = (then: typeof left | null) => inPage(createElement(Line, { line: v, lies, cards: then === null ? laidChips(v, o, [], null) : chips, turn: o.turn, dealt: true, land: () => undefined, blocked: () => false, then, k: 1 }));
+    expect(lineSeen(left)).toMatch(/data-puts="flip:1" data-goes-off=""/);
+    expect(/data-total-had="(\d+)"/.exec(lineSeen(left))?.[1]).toBe(String(Math.round(numbersOf(o)!.line.total as number)));
+    expect(lineSeen(null)).not.toMatch(/data-goes-off|data-total-had/);
   });
 
   it("says beside the fall what it makes One of These Days, the once", () => {

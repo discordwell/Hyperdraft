@@ -3,7 +3,7 @@
 
 import { KIND_WORD } from "../mechanics/line/say.ts";
 import { HALF, payOf } from "../mechanics/line/spot-verbs.ts";
-import type { SpotDoes, SpotFigure, SpotMark, SpotPay } from "../mechanics/types.ts";
+import type { SpotDoes, SpotFigure, SpotMark, SpotPay, SpotTag } from "../mechanics/types.ts";
 import type { GlyphName } from "./shape.tsx";
 
 /** The thing of a place as its glyph (client/skin/spot-things.ts), beside `GLYPHS` as the parties' faces are. */
@@ -27,6 +27,7 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; read
   forbids: { glyph: "no-trick", says: "not here" },
   harder: { glyph: "hit", says: "hits you harder" },
   heavier: { glyph: "heavier", says: "heavier, the one that hit you" },
+  lighter: { glyph: "lighter", says: "lighter, the other one" },
   grows: { glyph: "grows", says: "more next turn" },
   up: { glyph: "gets_up", says: "gets up again" },
   plate: { glyph: "plate", says: "health for the Pay Wagon" },
@@ -39,7 +40,7 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; read
 /** A trick that is not to be done is shown by its kind where the rule has one. */
 export const markGlyph = (m: SpotMark): GlyphName => (m.does === "forbids" && m.kind !== undefined ? `no-${m.kind}` : DOES[m.does].glyph);
 /** What a mark means as it is read after its number. */
-const COUNTED: { readonly [K in SpotDoes]?: string } = { strikes: "damage to them", costs: "of your health", harder: "on his hit", heavier: "on the hammer that hit you", grows: "next turn, if you leave it" };
+const COUNTED: { readonly [K in SpotDoes]?: string } = { strikes: "damage to them", costs: "of your health", harder: "on his hit", heavier: "on the hammer that hit you", lighter: "on the other hammer", grows: "next turn, if you leave it" };
 /** With a 0 beside it the trick may be done, and scores nothing. */
 export const markSays = (m: SpotMark): string => (m.does === "strikes" && m.n === HALF ? "of your landing, on them" : m.does === "forbids" && m.n === "0" ? `${m.kind === undefined ? "the trick" : `a ${KIND_WORD[m.kind].one}`} scores nothing` : m.does === "forbids" && m.kind !== undefined ? `no ${KIND_WORD[m.kind].one}` : ((m.n === undefined ? undefined : COUNTED[m.does]) ?? DOES[m.does].says));
 
@@ -76,9 +77,12 @@ export function payMark(p: SpotPay): { readonly glyphs: readonly GlyphName[]; re
 }
 
 /** One picture of a sign, with its number, and what it means. `pays`: it is one of those it pays. */
-export type SignRow = { readonly glyphs: readonly GlyphName[]; readonly n: string; readonly says: string; readonly pays: boolean };
-/** What each picture on a sign means, in the order it stands there: what the rule does, then what it pays. */
+export type SignRow = { readonly glyphs: readonly GlyphName[]; readonly n: string; readonly says: string; readonly pays: boolean; /** What it means as a sentence of its own, number and all. */ readonly whole?: string };
+/** A tag's kinds in words: "spins or grinds". */
+const tagKinds = (t: SpotTag): string => t.kinds.map((k) => KIND_WORD[k].many).join(" or ");
+/** What each picture on a sign means, in the order it stands there: its prices, what the rule does, then what it pays. */
 export const signRows = (figure: SpotFigure, pays: readonly SpotPay[]): readonly SignRow[] => [
+  ...(figure.tags ?? []).map((t) => ({ glyphs: [...t.kinds, markGlyph(t.mark)], n: t.mark.n ?? "", says: `${markSays(t.mark)}, for each: mostly ${tagKinds(t)}`, pays: false, whole: t.says })),
   ...figure.marks.map((m) => ({ glyphs: [markGlyph(m)], n: m.n === undefined || m.n === "0" ? "" : m.n, says: markSays(m), pays: false })),
   ...pays.map((p) => ({ glyphs: payMark(p).glyphs, n: "", says: `It pays ${payOf(p).short ?? payOf(p).words}`, pays: true })),
 ];

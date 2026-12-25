@@ -20,7 +20,7 @@ import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { spotFight, tricksFor, unhurt, viewOf } from "../../test/helpers/spots.ts";
-import { Fight } from "../fight.tsx";
+import { Fight, handNote, stampOf } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { hangsHere } from "../hung.tsx";
 import client from "../index.tsx";
@@ -30,7 +30,7 @@ import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
 import { LINE_EV } from "../../mechanics/types.ts";
 import { mechOf } from "../shape.tsx";
 import { chalkedAt } from "../chalked.ts";
-import { linesOf, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
+import { favourLine, linesOf, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
 import { unitOf } from "../unit.ts";
 import { encounterOf, intentOf, layoutFor } from "../table.tsx";
 
@@ -72,8 +72,8 @@ function pieces(markup: string): readonly { readonly tag?: string; readonly text
   return out;
 }
 const said = (markup: string) => pieces(markup).flatMap((x) => (x.text === undefined || x.text === "" ? [] : [{ text: x.text, inside: x.inside }]));
-/** What may speak on a fight's page: a card, what somebody says, and the place's own sentence. */
-const SPEAKS = /data-zone="hand"|data-card|data-card-uid|data-spoken|data-said|data-sentence="stands"|data-region="crowd"|^<style/;
+/** What may speak on a fight's page: a card, what somebody says, the place's own sentence, and the one said once of a small sign under RIDE ON (sign-told.tsx). */
+const SPEAKS = /data-sign-told|data-zone="hand"|data-card|data-card-uid|data-spoken|data-said|data-sentence="stands"|data-region="crowd"|^<style/;
 const sentences = (markup: string): readonly string[] => said(markup).filter((x) => x.text.split(/\s+/).length >= 4 && !x.inside.some((t) => SPEAKS.test(t) || /visibility:hidden/.test(t))).map((x) => x.text);
 
 // Regression (2026-12-23, seen on the page at 844 by 390): the Bell Tower's 1, 2 and 3 lay over what each man was about to do.
@@ -159,6 +159,30 @@ describe("the sign on a desk", () => {
     const page = drawn(spotFight("a4-park"), { box: b.box, page: Fight });
     expect(page).toContain('data-sentence="stands"');
     expect(page).not.toContain("data-favours");
+  });
+});
+
+// Regression (2026-12-24, a fresh player): "which something of yours looks for. The sign is no trick of yours, so it pays no debt"
+// stood under a kind before anything had been said of a debt, and named neither the part nor what it did with the kind.
+describe("the words under a kind a place favours", () => {
+  const spotOf = (key: string, opts: Parameters<typeof fightOf>[3] = {}) => mechOf(client.engine.observe(fightOf(game, fight(key as never), STARTER, opts) as Shape["state"]))!.line.spot;
+  it("name what of hers goes by it, and speak of a debt to one who owes alone", () => {
+    let named = 0, pays = 0;
+    for (const key of Object.keys(FIGHTS)) {
+      const bare = spotOf(key), hers = spotOf(key, { parts: ["locals_only"] });
+      expect(hers.readBy).toEqual({ part: true, card: false });
+      for (const k of hers.kinds) {
+        const line = favourLine(hers, k, false);
+        expect(line, `${key}: ${k}`).not.toMatch(/debt|something of yours/);
+        if (hers.kinds[0] === k) expect(line, `${key}: ${k}`).toContain("Locals Only");
+        named += line.includes("Your plain cards are") ? 1 : 0;
+        expect(favourLine(hers, k, true)).toMatch(/pays no debt\.$/);
+        if (!bare.counts) continue;
+        expect(favourLine(bare, k, false), `${key}: ${k}`).toMatch(/ here(,.*| when you ride)?\.$/);
+        pays++;
+      }
+    }
+    expect([named > 40, pays > 5]).toEqual([true, true]);
   });
 });
 
@@ -272,6 +296,25 @@ describe.each(PAGES)("a place's rule, on a page $box.size.w wide", ({ box, page 
   });
 });
 
+// Regression (2026-12-24, somebody new to it): the sign of Private View had only what her line would pay with, so the other
+// two prices were found out by paying.
+describe("the three prices at Private View", () => {
+  const S = unhurt(spotFight("a3-private"));
+  /** The tags on the page, in the order they hang: the kinds each goes by, whether it is lit, and what it says under the pointer. */
+  const tags = (s: GameState, at: (typeof PAGES)[number]) => [...drawn(s, at).matchAll(/<span[^>]*data-tag="([^"]*)"[^>]*>/g)].map(([tag, kinds]) => ({ kinds, lit: tag!.includes("data-tag-lit"), says: /data-tip-line="([^"]*)"/.exec(tag!)?.[1] }));
+  it("hang there as tags, and the one her line would pay is lit", () => {
+    for (const at of PAGES) {
+      // The rule stands over them until something is done: a turn on, with nothing on the line yet.
+      const none = tags(endTurn(game, S).state, at);
+      expect(none.map((t) => [t.kinds, t.lit])).toEqual([["spin grind", false], ["hands", false], ["flip", false]]);
+      expect(none.map((t) => t.says)).toEqual(["Mostly spins or grinds: 8 health for each of them.", "Mostly hand tricks: 25 coin for each of them.", "Mostly flips: one card less in your next hand for each of them."]);
+      const lit = (...tricks: readonly (readonly [number, "spin" | "grind" | "hands" | "flip"])[]) => tags(tricksFor(S, tricks), at).filter((t) => t.lit).map((t) => t.kinds);
+      expect(lit([20, "hands"], [20, "hands"])).toEqual(["hands"]);
+      expect(lit([20, "hands"], [20, "flip"])).toEqual(["spin grind"]);
+    }
+  });
+});
+
 // Regression (2026-12-23, a stranger's first runs): with "exactly one trick" done and with it lost the sign was one and the same, and
 // pointed at it only said the rule again.
 describe("the sign of a place whose trick is over", () => {
@@ -322,6 +365,16 @@ describe("a trick that can't be done any more", () => {
   });
 });
 
+// Regression (somebody new to it, 2026-12-24): an Ollie laid at the Floating Man's was counted for one of the four tricks, and is none.
+it("marks each card in the hand that the place would not count, and says why under the pointer", () => {
+  const s = tricksFor(spotFight("a2-air"), [[1, "flip"], [6, "spin"]]), { skipped } = viewOf(s), hand = encounterOf(client.engine.observe(s as Shape["state"]))!.hand;
+  expect(Object.keys(skipped).length).toBeGreaterThan(0);
+  const mech = mechOf(client.engine.observe(s as Shape["state"]));
+  for (const h of hand) expect(stampOf(h, mech)).toEqual(skipped[String(h.uid)] === undefined ? null : { glyph: "no-trick", says: null, line: skipped[String(h.uid)] });
+  for (const h of hand) expect(handNote(h, mech, stampOf(h, mech))).toBe(skipped[String(h.uid)]);
+  for (const at of PAGES) expect(drawn(s, at).match(/data-stale=""[^>]*>(?:<[^>]*>)?<[^>]*data-glyph="no-trick"/g)).toHaveLength(Object.keys(skipped).length);
+});
+
 describe("a page of a fight", () => {
   /** Every place's fight in each of those moments, on both pages: drawn once for all that is asked of them. */
   const all = PAGES.flatMap((at) => spotKeys().map((key) => ({ key, pages: momentsOf(key).map((s) => drawn(s, at)) })));
@@ -334,8 +387,10 @@ describe("a page of a fight", () => {
   it("has an explanation on every picture of it, at a desk and on a phone", () => {
     /** The stamp on a card of her hand: the card's own words say what it means (line.tsx `Stamp.line`). */
     const BY_ITS_CARD = /data-stale/;
+    /** The sentence it stands beside, the once that is said. */
+    const BY_ITS_SENTENCE = /data-sign-told/;
     for (const { key, pages } of all) {
-      const bare = pages.flatMap((page) => pieces(page).filter((x) => x.tag?.includes("data-glyph=") === true && !x.inside.some((t) => t.includes(" data-tip=") || BY_ITS_CARD.test(t))).map((x) => /data-glyph="([^"]+)"/.exec(x.tag!)![1]));
+      const bare = pages.flatMap((page) => pieces(page).filter((x) => x.tag?.includes("data-glyph=") === true && !x.inside.some((t) => t.includes(" data-tip=") || BY_ITS_CARD.test(t) || BY_ITS_SENTENCE.test(t))).map((x) => /data-glyph="([^"]+)"/.exec(x.tag!)![1]));
       expect([key, bare]).toEqual([key, []]);
     }
   });

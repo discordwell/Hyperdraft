@@ -47,7 +47,14 @@ export const END_TURN_LINE = "Cards you coupled this turn activate, then the foe
  * What a Highball does, in the same order: `passes`, the passes it makes, and the `drag` it clears, told while there is some. Regression (a player's run, 2026-12-23): it said
  * one more pass with Till the Cows Come Home coupled, which makes it two.
  */
-export const highballLine = (passes: number, drag: number): string => `Your whole train activates ${passes === 1 ? "once" : often(passes)} more, before the foes act${drag > 0 ? ", and your Drag is gone" : ""}.`;
+export const highballLine = (passes: number, drag: number, first: readonly string[] = []): string =>
+  `${firstLine(first)}Your whole train activates ${passes === 1 ? "once" : often(passes)} more, before ${first.length === 0 ? "the foes act" : "any other foe acts"}${drag > 0 ? ", and your Drag is gone" : ""}.`;
+
+/**
+ * Who moves before the pull does anything, in a sentence of its own ahead of what the pull does. Regression (a look,
+ * 2026-12-24): against the Tuba, which moves before a Highball, the lever said the train goes "before the foes act".
+ */
+export const firstLine = (names: readonly string[]): string => (names.length === 0 ? "" : `${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!.replace(/^The /, "the ")}`} move${names.length === 1 ? "s" : ""} first. `);
 
 export const often = (n: number): string => (n === 2 ? "twice" : `${n} times`);
 
@@ -75,9 +82,12 @@ export const burnsLine = (n: number): string => (n === 0 ? "" : `\nYour boiler b
 const GIVEN: Readonly<Record<string, (n: string) => string>> = { hit: (n) => `${n} damage`, guard: (n) => `${n} Block`, draw: (n) => (n === "1" ? "1 card next turn" : `${n} cards next turn`), energy: (n) => `${n} energy next turn`, heat: (n) => `${n} Heat` };
 const listed = (xs: readonly string[]): string => xs.join(" and ");
 
-/** The signs a pull's notch has for what it gives, in words. */
+/**
+ * The signs a pull's notch has for what it gives, in words; none for a pull that is known to give nothing, whose sign says 0.
+ * Regression (a stranger's look, 2026-12-24): "No damage in all." stood first in what an empty train's Highball does.
+ */
 export const givesLine = (gives: readonly { readonly glyph: string; readonly n: number; readonly sure: boolean }[]): string =>
-  `${listed(gives.map((g, i) => GIVEN[g.glyph]!(g.n === 0 && g.sure ? (i === 0 ? "No" : "no") : `${g.sure ? "" : i === 0 ? "At least " : "at least "}${g.n}`)))} in all.`;
+  gives.every((g) => g.n === 0 && g.sure) ? "" : `${listed(gives.map((g, i) => GIVEN[g.glyph]!(`${g.sure ? "" : i === 0 ? "At least " : "at least "}${g.n}`)))} in all.`;
 
 /** The signs on a notch for who falls by it, in words, and that the fight is won with them (`wins`). */
 export const fellsLine = (fells: readonly Fell[], wins = false): string =>

@@ -40,6 +40,9 @@ export function groundBy(key: string): Raster {
   });
 }
 
+/** Whether the painting `key` is here, so that nothing waits for it to be painted. */
+export const isPainted = (key: string): boolean => kept.has(key) || (ahead.get(key) ?? null) !== null;
+
 /** Has the painting `key`, which a way on from here may show first, painted beside the page. */
 export function groundAhead(key: string): void {
   if (ahead.has(key) || kept.has(key)) return;
