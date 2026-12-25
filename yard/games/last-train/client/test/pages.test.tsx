@@ -10,9 +10,12 @@ import { art, figureUrl } from "../art.tsx";
 import client from "../index.tsx";
 import { panelKey } from "../pages.tsx";
 
+const { engine } = client;
+/** The sweep goes the first way a hand has: here onto a carriage. (Its hands are of one card, and to play each copy comes before to lay one; so 26 of the 148 kinds were ever drawn laid.) */
+const laysFirst: typeof client = { ...client, engine: { ...engine, legal: (o) => [...engine.legal(o)].sort((a, b) => Number(b.key.startsWith("lay:")) - Number(a.key.startsWith("lay:"))) } };
 let swept: ReturnType<typeof sweep> | undefined;
 /** Drawn in the first test, so that the file is known for as long as it takes and is begun early. */
-const drawn = () => (swept ??= sweep(client, game));
+const drawn = () => (swept ??= sweep(laysFirst, game, { expand: 1 }));
 
 describe("this client's pages, every card kind", () => {
   // A promise: every card there is can be held, laid and taken.
