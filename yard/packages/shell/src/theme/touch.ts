@@ -28,7 +28,7 @@ export const TOUCH_CSS = `html, body { touch-action: pan-x pan-y; -webkit-tap-hi
 :root:not([${INPUT_ATTR}="touch"]) [data-region="wiki"], ${FIELD} { -webkit-user-select: text; user-select: text; }
 ${FIELD} { -webkit-touch-callout: default; }
 @media (hover: hover) { button:hover:not(:disabled, [${ATTR.outline}="own"], :has([${ATTR.outline}="here"])) { outline: 2px solid var(--focus); } }
-@media (hover: hover) { button:hover:has([data-flying]) { outline: none; } }`;
+@media (hover: hover) { button:hover:has([data-flying]), [data-hand][data-dragged=""] button:hover { outline: none; } }`;
 
 /** Whether a finger can touch the page now (`FINGER_MEDIA`); false with no `matchMedia` (Node). */
 export const fingerCanTouch = (): boolean => globalThis.window?.matchMedia?.(FINGER_MEDIA).matches === true;

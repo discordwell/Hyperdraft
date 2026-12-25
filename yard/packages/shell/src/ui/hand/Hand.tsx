@@ -9,6 +9,10 @@
 // neighbours go aside for it (raise.ts); what answers the pointer is a card's place in the row and not the raised card, so
 // one goes along the hand card by card; and while cards are drawn and played, the card under the pointer stays there
 // (use-row.ts). On a phone, and in a row that scrolls, the raised card is shown over the row and nobody goes aside.
+//
+// The hand lies in the player's own order (the owner, 2026-12-25, for every game; order.ts): a card dragged along the row goes
+// where it is let go, and the others make room for it on the way. Over the row it is laid, out of it by its middle it is played
+// or aimed. So a card that can't be played is lifted too; out of the row it says why, and let go there it goes home.
 
 import type { CSSProperties, KeyboardEvent as KeyPress, PointerEvent as Press, MouseEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -25,7 +29,7 @@ import { Card, useFlying } from "../card/Card.tsx";
 import { titleOf } from "../card/name.ts";
 import { clickFor, lastPress, swallowAgain } from "../click.ts";
 import { DragLayer } from "../DragLayer.tsx";
-import type { Carried, HeldSize } from "../drag.ts";
+import type { Carried, DragState, HeldSize } from "../drag.ts";
 import { CLICK, SEAM, cancelDrags, carry, designPoint, designRect, drags, pressFor, reachOf as nearMiss, startDrag } from "../drag.ts";
 import { whereItGoes } from "./words.ts";
 import { at } from "../place.ts";
@@ -44,10 +48,11 @@ import { HAND_KEYS, handNow, takeHandKeys, takeLayBack } from "./now.ts";
 import type { HandCard, Marks, Place, Spot, Then } from "./plays.ts";
 import { ARROWS, NO_MARKS, TABLE, aimedOver, aimedSpot, asksWhich, cardPlace, clickHeld, dropCard, enterCard, lifts, oneKey, onlySaid, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "./plays.ts";
 import { byPlace, placeIds, spotsAt } from "./places.ts";
+import { movedTo, useOwnOrder } from "./order.ts";
 import type { Raised, Size } from "./raise.ts";
 import { answering, raise, roofOf } from "./raise.ts";
 import type { Room, Strip } from "./row.ts";
-import { moved, useRow } from "./use-row.ts";
+import { lineOf, moved, useRow } from "./use-row.ts";
 
 /** How a card stands in its row now, for a game that draws its own. */
 export type CardState = { readonly playable: boolean; readonly up: boolean; readonly picked: boolean };
@@ -69,6 +74,8 @@ export type HandProps = {
    * does nothing. Absent: the cards take the spots in order, and close up.
    */
   readonly keeps?: { readonly nth: number; readonly order: readonly number[]; readonly at: readonly number[] };
+  /** False where the game's rules read the order of the hand (the leftmost stays): it lies as they have it, and no card is moved along the row. */
+  readonly ordered?: boolean;
   /** How far a card that is up stands out of its row, in px, where something of the game's is nearer over the row than the usual `LIFT`. */
   readonly lift?: number;
   /** How far over its top edge a card takes a press all the same, in px, for a low row played by finger. What the game has there keeps its presses by standing over the hand. Absent: not at all. */
@@ -163,6 +170,8 @@ const seenThrough = (size: HeldSize | null | undefined): number | boolean => (si
 const KEY_UP = 16;
 /** How wide the press of the arrow at the end of a row that scrolls is. */
 const MORE_W = 44;
+/** How far such a row goes on in each frame while a card is held at its end. */
+const ROLLS = 7;
 /** What a row that scrolls leaves over its cards for one that stands out of it, with its ring. Regression (phone pictures of twelve cards, 2026-12-23): it was half the way such a card goes, and cut its top off. */
 const SCROLL_PAD = LIFT + 6;
 /** And under them, for what a face draws over its lower edge. Regression (a look at a phone, 2026-12-24): the row cut the cards' lowest line. */
@@ -209,6 +218,11 @@ export function placeLook(card: Rect, size: { readonly w: number; readonly h: nu
   return box(others.reduce((a, b) => (Math.abs(b - middle) < Math.abs(a - middle) ? b : a)));
 }
 
+/** How much nearer to another place than to the one it is over a card has to be to go there, in px: held still between two it goes to neither and back. */
+const STEADY = 5;
+/** How far along the row the pointer goes until an aimed card goes with it, in px, so many times as far as up or down (a foe may stand far to the side), and how far back until it is aimed again. */
+const ALONG = { from: 30, flat: 2.5, till: 16 } as const;
+
 const draggedCard = (): number | null => {
   const d = drags.get();
   return d !== null && d.from === "hand" ? d.uid : null;
@@ -231,6 +245,8 @@ function useInFlight(uids: readonly number[]): (uid: number) => boolean {
 }
 /** Whether it goes with the mouse with no button held: a click took it up (`carry`). */
 const goesByItself = (): boolean => drags.get()?.carried === true;
+/** Whether it is aimed now, from where it lies. */
+const goesByArrow = (): boolean => drags.get()?.aims === true;
 const draggedOver = (): string | null => {
   const d = drags.get();
   return d !== null && d.from === "hand" ? d.over : null;
@@ -272,6 +288,8 @@ function tipOf(card: HandCard, how: string): TipWords {
 
 /** How long the mouse rests on a raised card before the rule its face does not say is told beside it, in ms. */
 const RULE_MS = 900;
+/** How far a covered card is drawn under the one that covers it, in px. The rest of it is empty, and was seen white for a moment as the cards made room for one held between them (2026-12-25). */
+const UNDER = 12;
 /** The narrowest a held card is drawn whole over a place that is smaller than the row's, in px: under it its words are too small to read, and it wears the narrow face (2026-12-23). */
 const HELD_WHOLE = 118;
 
@@ -448,7 +466,7 @@ function SpotControl(props: { readonly spot: Spot; readonly card: HandCard; read
 const spotWords = (spot: Spot): ReactNode => (spot.id === spot.name ? null : <span style={{ padding: "3px 10px", background: "var(--ink)", color: "var(--paper)", borderRadius: "var(--radius)", fontSize: 16 }}>{spot.says}</span>);
 
 export function Hand(props: HandProps) {
-  const { cards, row } = props;
+  const { row } = props;
   const store = useStore();
   /** The game's own face says itself that a card can't be played. */
   const drawnWhole = store.skin.card?.whole !== undefined;
@@ -478,6 +496,13 @@ export function Hand(props: HandProps) {
   const dragOver = useSyncExternalStore(drags.subscribe, draggedOver, draggedOver);
   const byItself = useSyncExternalStore(drags.subscribe, goesByItself, goesByItself);
   const home = useSyncExternalStore(drags.subscribe, goingHome, goingHome);
+  const byArrow = useSyncExternalStore(drags.subscribe, goesByArrow, goesByArrow);
+  /** The place along the row the dragged card is over, by its number from the left: it is laid there if it is let go now. Null while it is out of the row. */
+  const overRow = useRef<(held: DragState) => number | null>(() => null);
+  const goesTo = (): number | null => ((held) => (held === null ? null : overRow.current(held)))(drags.get());
+  const to = useSyncExternalStore(drags.subscribe, goesTo, goesTo);
+  /** Whether the card let go last was laid in the row. */
+  const laying = useRef(false);
   const told = useSyncExternalStore(tips.subscribe, explainedHere, explainedHere);
   const toldByFinger = useSyncExternalStore(tips.subscribe, explainedByFinger, explainedByFinger);
 
@@ -491,19 +516,27 @@ export function Hand(props: HandProps) {
   const sizeOf = (s: HandSpot): Size => s.lifted ?? (typeof props.look === "object" ? props.look : RAISED);
   const room: Room = { left: 0, right: props.until ?? Math.max(row.w, span), ...(props.tight === undefined ? {} : { tight: props.tight }) };
   // A face of the game's own may have no room to be covered.
-  const { keeps: seats } = props;
-  const uids = cards.map((c) => c.uid), ids = seats === undefined ? uids : placeIds(seats.nth, seats.order);
+  // The places from left to right as the player has laid them, and as they lie while he holds a card over the row: one with a card that keeps its place for the turn, or the cards themselves.
+  const { keeps: seated } = props, ordered = props.ordered !== false;
+  const byRule = props.cards.map((c) => c.uid), ruled = seated === undefined ? byRule : placeIds(seated.nth, seated.order);
+  const { seen: laidOut, lay } = useOwnOrder(ruled, ordered);
+  const idOf = (uid: number): number => (seated === undefined ? uid : (ruled[seated.at[byRule.indexOf(uid)] ?? -1] ?? -1));
+  const ids = to === null || drag === null || !byRule.includes(drag) ? laidOut : movedTo(laidOut, idOf(drag), to);
+  const cards = [...props.cards].sort((a, b) => ids.indexOf(idOf(a.uid)) - ids.indexOf(idOf(b.uid))), uids = cards.map((c) => c.uid);
+  const seats = seated === undefined ? undefined : { ...seated, at: uids.map((uid) => ids.indexOf(idOf(uid))) };
+  // How large a card is raised is its own; the rest of a place is the row's.
+  const lies = !props.spots.some((s) => s.lifted !== undefined) || ids.every((id, i) => id === ruled[i]) ? props.spots : props.spots.map((s, i) => (i < ids.length ? { ...s, lifted: props.spots[ruled.indexOf(ids[i]!)]?.lifted ?? sizeOf(s) } : s));
   const inFlight = useInFlight(uids);
-  const rests = useRow(ids, props.spots, { room, wide: beside ? Math.max(0, ...props.spots.map((s) => sizeOf(s).w)) : 0, ...(props.draw === undefined ? {} : { gives: 1 }) }, seats !== undefined);
+  const rests = useRow(ids, lies, { room, wide: beside ? Math.max(0, ...props.spots.map((s) => sizeOf(s).w)) : 0, ...(props.draw === undefined ? {} : { gives: 1 }) }, seats !== undefined);
   const kept = seats === undefined ? rests : byPlace(rests, ids, uids, seats.at);
   /** Which place a card has, by its number in the hand: its key's. */
   const placeOf = (i: number): number => (seats === undefined ? i : (seats.order[seats.at[i]!] ?? i));
   const cardAt = (uid: number | null): HandCard | null => (uid === null ? null : (cards.find((c) => c.uid === uid) ?? null));
   /** The card that is aimed now: held, and still in its place. */
-  const aimed = drag !== null && aims(cardAt(drag)) ? drag : null;
+  const aimed = drag !== null && byArrow && aims(cardAt(drag)) ? drag : null;
   /** Whether a card stands out of its row: it is up and not in the air, or is aimed from a row with no room to raise it in. */
   const stands = (uid: number): boolean => (props.up === uid && (drag !== uid || aimed === uid)) || (!beside && aimed === uid);
-  const laid = JSON.stringify([uids, props.spots, row, seats]);
+  const laid = JSON.stringify([uids, lies, row, seats]);
   const taken = useRef<TakenUp | null>(null);
   const stood = aimed !== null && taken.current?.uid === aimed && taken.current.of === laid ? taken.current : null;
   const stand = stood?.stand ?? (seats === undefined ? kept.row.spots : spotsAt(kept.row.spots, seats.at));
@@ -526,7 +559,10 @@ export function Hand(props: HandProps) {
   // Read, it stands over whatever is there. One that is up, once the pointer has left it, stands under the places over it, so that they are seen as one of them is chosen.
   const hidden = whole === null || !raisedIsUp || under ? [] : (props.places ?? []).map((p) => p.rect).filter((r) => meets(r, { ...whole.rect, x: row.x + whole.rect.x, y: row.y + whole.rect.y }));
   const raised = stood?.raised ?? (hidden.length === 0 ? whole : raisedUnder(hidden));
-  const aside = (i: number): number => raised?.by[i] ?? 0;
+  /** The place kept open for the card held over the row, as wide as the card, and until it has come home there. */
+  const opens = !beside || raised !== null ? -1 : uids.indexOf(to !== null ? drag! : laying.current ? (home ?? Number.NaN) : Number.NaN);
+  const gap = stand[opens] === undefined ? null : raise(stand, opens, { w: stand[opens]!.w, h: stand[opens]!.h }, room);
+  const aside = (i: number): number => (raised !== null ? raised.by[i]! : gap === null ? 0 : i === opens ? gap.rect.x - stand[i]!.x : gap.by[i]!);
   const answer: readonly Strip[] = beside ? answering(stand, { line: kept.line, by: kept.row.off ?? 0 }, solid && raised !== null ? { at: raisedAt, raised } : null) : stand;
   // An empty place is no card's: beside one a card answers no farther than it is seen.
   const seen = (i: number): Strip => (solid && i === raisedAt && raised !== null ? raised.rect : { x: stand[i]!.x + (solid ? aside(i) : -(kept.row.off ?? 0)), w: stand[i]!.w });
@@ -537,6 +573,22 @@ export function Hand(props: HandProps) {
     const i = cards.findIndex((c) => c.uid === uid), s = stand[i];
     return s === undefined ? row : { x: row.x + s.x + aside(i), y: row.y + s.y, w: s.inSight, h: s.h };
   };
+  /** The place along the row a card held here is over: the one whose middle is nearest its own, of its line. Null while it is out of the row, and for one that is aimed or goes with no button held. */
+  const overPlace = (held: DragState): number | null => {
+    const i = uids.indexOf(held.uid);
+    if (!ordered || i < 0 || held.from !== "hand" || held.over !== null || held.aims === true || held.carried === true) return null;
+    const own = seats?.at[i] ?? i, page = designRect(root.current), at = held.at ?? held, w = lies[own]!.w;
+    const inRow = (y: number): boolean => y >= page.y + row.y && (page.h === 0 || y <= page.y + page.h);
+    const x = held.x - page.x - row.x;
+    if (!(inRow(held.y) || inRow(at.y)) || x < -w / 2 || x > Math.max(row.w, scrolls ? 0 : span) + w / 2) return null;
+    // One that was raised beside the others is held about the middle of what is in sight of its place (`holdOf`).
+    const off = (k: number): number => Math.abs(lies[k]!.x + (beside ? lies[k]!.inSight : lies[k]!.w) / 2 - x - (zone.current?.scrollLeft ?? 0));
+    const near = lineOf(lies, lies[own]!).filter((k) => k < ids.length).reduce((a, b) => (off(b) < off(a) ? b : a), own);
+    return off(own) - off(near) <= 2 * STEADY ? own : near;
+  };
+  useLayoutEffect(() => {
+    overRow.current = overPlace;
+  });
   const wanted = (card: HandCard): readonly Place[] => {
     const names = new Set([...card.ways.map((w) => w.at), ...(card.any?.of ?? [])]);
     const inHand = cards.filter((c) => c.uid !== card.uid && names.has(cardPlace(c.uid))).map((c): Place => ({ name: cardPlace(c.uid), rect: rectOf(c.uid), says: c.face.title }));
@@ -649,9 +701,10 @@ export function Hand(props: HandProps) {
       aims: aims(held),
       over: (x, y, low, reach, pointer) => latest.current.under(uid, x, y, low, reach, pointer),
       stands: (over) => latest.current.stands(uid, over),
-      onDrop: (_, over, held) => latest.current.drop(uid, over, held.at ?? held),
+      onDrop: (_, over, held) => latest.current.drop(uid, over, held),
       onLost: () => latest.current.lost(uid),
-      ...(held !== null && !lifts(held) ? { refuse: (at) => latest.current.cantGo(held, at) } : {}),
+      along: (at, start, was) => latest.current.goesAlong(at, start, was),
+      ...(held !== null && !lifts(held) && !ordered ? { refuse: (at) => latest.current.cantGo(held, at) } : {}),
       ...(now === undefined ? {} : { now }),
     });
   };
@@ -661,7 +714,8 @@ export function Hand(props: HandProps) {
       const card = cardAt(uid);
       if (card === null) return null;
       const o = designRect(root.current);
-      const spots = spotsOf(card, wanted(card), markedOf(uid));
+      // An aimed card is over nobody with the pointer in the row, though it goes along it with its middle over a foe.
+      const spots = aims(card) && pointer.y >= o.y + row.y ? [] : spotsOf(card, wanted(card), markedOf(uid));
       const over = spotUnder(spots, row, props.table.rect, x - o.x, y - o.y, low === null ? null : low - o.y, reach, { x: pointer.x - o.x, y: pointer.y - o.y });
       return aims(card) ? aimedOver(spots, over) : over;
     },
@@ -670,9 +724,13 @@ export function Hand(props: HandProps) {
       const s = card === null ? undefined : spotsOf(card, wanted(card), markedOf(uid)).find((x) => x.id === over);
       return s === undefined ? null : { ...s.rect, x: o.x + s.rect.x, y: o.y + s.rect.y };
     },
-    drop: (uid: number, over: string | null, at: { readonly x: number; readonly y: number }): "taken" | "none" => {
-      const card = cardAt(uid);
+    /** Whether an aimed card goes with the pointer: along the row, from where it was pressed. */
+    goesAlong: (at: Point, start: Point, was: boolean): boolean => ordered && at.y >= designRect(root.current).y + row.y && Math.abs(at.x - start.x) > (was ? ALONG.till : Math.max(ALONG.from, ALONG.flat * Math.abs(at.y - start.y))),
+    drop: (uid: number, over: string | null, held: DragState): "taken" | "none" => {
+      const card = cardAt(uid), at = held.at ?? held, to = overPlace({ ...held, over });
       if (card === null) return "none";
+      laying.current = to !== null;
+      if (to !== null) lay(movedTo(laidOut, idOf(uid), to));
       const m = markedOf(uid);
       const spots = spotsOf(card, wanted(card), m), then = dropCard(card, spots, over, { up: props.up === uid, marked: m });
       settle(uid, then);
@@ -703,7 +761,7 @@ export function Hand(props: HandProps) {
       const card = cardAt(uid);
       const el = faceEl(uid);
       if (card === null || el === null) return;
-      if (!lifts(card)) return cantGo(card, designPoint(e.clientX, e.clientY));
+      if (card.answer === null || (!lifts(card) && !ordered)) return cantGo(card, designPoint(e.clientX, e.clientY));
       const r = el.getBoundingClientRect();
       // Held as if it had been pressed under the finger, a little under its top.
       const at = { clientX: Math.max(r.left, Math.min(r.right, e.clientX)), clientY: r.top + r.height * 0.3 };
@@ -739,6 +797,14 @@ export function Hand(props: HandProps) {
       }
       const way = ARROWS[e.key];
       if (way === undefined) return false;
+      if (e.shiftKey === true) {
+        // The card that is up, or the one the keys are on, goes a place along the row.
+        const uid = up?.uid ?? cardAt(focus)?.uid, at = uid === undefined ? -1 : laidOut.indexOf(idOf(uid));
+        if (!ordered || way[0] === 0 || at < 0) return false;
+        kept.left(true);
+        lay(movedTo(laidOut, idOf(uid!), Math.max(0, Math.min(laidOut.length - 1, at + way[0]))));
+        return true;
+      }
       if (up !== null) return focusPlace(way);
       const i = cards.findIndex((c) => c.uid === focus);
       const next = i < 0 ? undefined : cards[i + way[0] + way[1]];
@@ -847,6 +913,27 @@ export function Hand(props: HandProps) {
   useLayoutEffect(() => {
     if (dragged) refusals.clear();
   }, [dragged]);
+  // One that can go nowhere says so as it leaves the row.
+  const cantLeave = dragged && !lifts(held!) && dragOver === TABLE;
+  useLayoutEffect(() => {
+    const at = drags.get();
+    if (cantLeave && at !== null) latest.current.cantGo(held!, at.at ?? at);
+  }, [cantLeave]);
+  // Held at the end of a row that scrolls, it has the row go on.
+  const rolls = to !== null && scrolls;
+  useEffect(() => {
+    if (!rolls) return;
+    let next = requestAnimationFrame(function on() {
+      const [held, el] = [drags.get(), zone.current];
+      next = requestAnimationFrame(on);
+      if (held === null || el === null) return;
+      const x = held.x - designRect(el).x, was = el.scrollLeft;
+      if (x < MORE_W) el.scrollLeft -= ROLLS;
+      else if (x > row.w - MORE_W) el.scrollLeft += ROLLS;
+      if (el.scrollLeft !== was) drags.set({ ...held });
+    });
+    return () => cancelAnimationFrame(next);
+  }, [rolls, row.w]);
 
   useLayoutEffect(() => {
     if (toPlaces.current && up !== null && focusPlace(null)) toPlaces.current = false;
@@ -1088,6 +1175,10 @@ export function Hand(props: HandProps) {
     return host === null ? drawn : createPortal(drawn, host);
   };
 
+  /** The cards with their places, one after the other as they were laid: while one is held over the row none changes its place in the document. */
+  const inTurn = cards.map((c, i) => [c, i] as const);
+  if (to !== null) inTurn.sort(([a], [b]) => laidOut.indexOf(idOf(a.uid)) - laidOut.indexOf(idOf(b.uid)));
+
   /** Whether a card stands straight now, whatever its lean: it is pointed at, read, up, held or on its way home. */
   const straight = (uid: number): boolean => [kept.on, readUid, props.up, drag, home].includes(uid);
 
@@ -1171,7 +1262,7 @@ export function Hand(props: HandProps) {
   };
 
   return (
-    <div ref={root} data-hand="" data-dragged={dragged ? "" : undefined} onMouseDown={keepKeys} onKeyDown={space} onKeyUp={(e) => e.key === " " && e.preventDefault()} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+    <div ref={root} data-hand="" data-dragged={!dragged ? undefined : carries ? "by-click" : ""} onMouseDown={keepKeys} onKeyDown={space} onKeyUp={(e) => e.key === " " && e.preventDefault()} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       <div data-drop={TABLE} aria-hidden="true" style={at(props.table.rect)} />
       {(props.places ?? []).map((p) => (
         <div key={p.name} data-drop={p.name} aria-hidden="true" style={at(p.rect)} />
@@ -1206,11 +1297,11 @@ export function Hand(props: HandProps) {
         {/* Under the cards the place each will have: while they glide there it answers between them, as the card it is of. At rest
             the card covers it, but for what it takes over its top edge (`HandProps.reach`). Regression (2026-12-24): for the 130 ms
             the row closed up a press there met nothing. */}
-        {cards.map((c, i) => {
+        {inTurn.map(([c, i]) => {
           const [s, hit] = [stand[i], hits[i]];
           return s === undefined || hit === undefined ? null : <div key={`place:${c.uid}`} data-place-of={c.uid} aria-hidden="true" onPointerDown={press(c, true)} onClick={(e) => ((on) => on !== null && clickFor(on, e))(control(c.uid))} style={{ position: "absolute", left: hit.x, top: s.y + pad - above, width: hit.w, height: s.h + above, pointerEvents: inFlight(c.uid) ? "none" : "auto", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none" }} />;
         })}
-        {cards.map((c, i) => {
+        {inTurn.map(([c, i]) => {
           const [s, hit] = [stand[i], hits[i]];
           if (s === undefined || hit === undefined) return null;
           const isUp = props.up === c.uid, isRaised = i === raisedAt, out = stands(c.uid);
@@ -1241,7 +1332,7 @@ export function Hand(props: HandProps) {
             >
               {/* A card that stands out of its row answers at its foot still: the press that took it up puts it back from the same point. */}
               <CardControl card={c} how={howSaid(c, wanted(c), isUp)} isUp={isUp} looked={looks(s)} ringed={!isUp && !isRaised} by={() => raisedEl(c.uid)} box={{ left: hit.x - s.x, width: hit.w, height: s.h + (out && beside ? outBy : 0), pointerEvents: there ? "auto" : "none" }}>
-                <div data-aside="" style={{ position: "absolute", left: s.x - hit.x, top: 0, width: s.w, height: s.h, pointerEvents: live ? "auto" : "none", ...by(i), ...(isRaised && strip < s.w ? { clipPath: `inset(-24px ${s.w - strip}px -24px -24px)` } : {}) }}>
+                <div data-aside="" style={{ position: "absolute", left: s.x - hit.x, top: 0, width: s.w, height: s.h, pointerEvents: live ? "auto" : "none", ...by(i), ...((over) => (over > 0 ? { clipPath: `inset(-24px ${over}px -24px -24px)` } : {}))(isRaised ? s.w - strip : s.narrow && props.draw === undefined && i !== opens ? s.w - strip - UNDER : 0) }}>
                   <Leaning uid={c.uid} by={s.lean === undefined ? null : straight(c.uid) ? 0 : s.lean}>
                     {faceIn(c, s, !isRaised)}
                     {marksOn(c, s.narrow, strip)}
