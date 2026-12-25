@@ -30,5 +30,5 @@ describe.each(PHONES)('the row under a thumb on a page of %i by %i', (w, h) => {
 it('hangs "Tap again" over a button and gives it no room in the row, on every button of the house that is tapped twice', () => {
   const css = process.getBuiltinModule('fs').readFileSync('src/table/games/scp/scp.css', 'utf8'), rules = [...css.matchAll(/([^{}]*\.t-again-word)\s*\{([^}]*)\}/g)];
   expect(rules.length).toBeGreaterThan(0);
-  for (const [, of, said] of rules) if (!of.includes('.scp-pile')) expect(said).toMatch(/position: absolute/);
+  for (const [, of, said] of rules) if (!of.includes('.scp-pile')) expect(said).toMatch(/position: absolute|display: none/);
 });

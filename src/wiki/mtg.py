@@ -142,7 +142,7 @@ MANUAL = (
         "Each sign of the table and what it means. In a match, point at one or rest a finger on it, and it says what it means there.",
         "Mana: {{W}}\u00a0white, {{U}}\u00a0blue, {{B}}\u00a0black, {{R}}\u00a0red, {{G}}\u00a0green. {{{TWO}}}\u00a0is two mana of any colour, {{X}}\u00a0is as much as you choose to pay, {{R/G}}\u00a0is either of the two, and {{T}}\u00a0"
         "means that the card is tapped for it.",
-        "A land: {{open}}open, it has mana for you. {{closed}}Closed, it is tapped.",
+        "A land: {{open}}open, it has mana for you. {{closed}}Closed, it is tapped. {{fetches}}With an arrow it gives none: you give it up for another land.",
         "On a card in your hand: {{cheaper:{ONE}}}what it costs with warp, {{either:{TWO}}}what its other half costs.",
         "A player: {{flag:{LIFE}}}life. Beside it stands what an attack, or the card you hold, will leave of it: {{later:{TWO}:down}}less, {{later:{LIFE}:up}}more. "
         "{{speed:{TWO}}}The speed, for cards that say “Max speed”.",
@@ -165,7 +165,7 @@ MANUAL = (
         ("Why do the numbers change while I hold a card?", "They show what they will be if you play it there."),
         ("What are the round signs above the big button?", "The steps of a turn, from its beginning to its end. The one that is lit is now. A flag at one says that the match stops there for you.",
          "row of dots with sun and moon bottom right", "what are the flags for", "the beads", "the string of beads", "the round signs above end turn"),
-        ("What are the flowers on the tree?", "Your lands, and the sign in each is the colour of its mana. Open, they have mana for you. Closed, they have been used, and open again when your next turn begins.",
+        ("What are the flowers on the tree?", "Your lands, and the sign in each is the colour of its mana. An arrow: it gives none, and you give it up for another land. Open, they have mana for you. Closed, they have been used, and open again when your next turn begins.",
          "flowers on the tree", "flowers in the branches", "the tree at the bottom", "the blossoms"),
     ), "test_the_signs_as_the_wiki_tells_it"),
 )
