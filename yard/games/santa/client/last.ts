@@ -4,7 +4,8 @@
 
 import type { GameState, Observation } from "../../../packages/core/src/index.ts";
 import type { Point } from "../../../packages/shell/src/game.ts";
-import { clockAhead, fightOf } from "../content/limit.ts";
+import { clockAhead, eachHits, fightOf } from "../content/limit.ts";
+import { game } from "../content/index.ts";
 import { DEVELOPERS } from "../content/developers.ts";
 import type { Placed } from "./stand.ts";
 
@@ -18,15 +19,17 @@ export type Last = {
   /** What is in the basket, the next to fall out last, and how many fell out this turn. */
   readonly things: readonly Thing[]; readonly out: number;
   readonly links: number;
+  /** How much harder each name, thing or link makes his blow on the dry turn: of the one it counts, the first he has with him. */
+  readonly hits: number;
   /** Who has given it back, by id, whether somebody has this turn, and what the next three resets by the clock give. */
   readonly back: readonly string[]; readonly called: boolean; readonly gives: readonly [number, number, number];
 };
 
-const NOTHING = { names: [], struck: [], paid: 0, things: [], out: 0, links: 0 } as const;
+const NOTHING = { names: [], struck: [], paid: 0, things: [], out: 0, links: 0, hits: 0 } as const;
 /** What the engine adds to an observation of the last fight; nothing in any other. */
 export function lastOf(state: GameState): { readonly last?: Last } {
   const s = fightOf(state), gives = clockAhead(state);
-  return s?.last === undefined || gives === null ? {} : { last: { ...NOTHING, ...(s.also as Partial<Last> | undefined), ...(s.last as Partial<Last>), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), back: s.back ?? [], called: state.screen.screen === "encounter" && s.called === state.screen.enc.turn, gives } };
+  return s?.last === undefined || gives === null ? {} : { last: { ...NOTHING, ...(s.also as Partial<Last> | undefined), ...(s.last as Partial<Last>), hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), back: s.back ?? [], called: state.screen.screen === "encounter" && s.called === state.screen.enc.turn, gives } };
 }
 /** The last fight of what is shown, and who got a present tonight. */
 export const lastIn = (o: Observation | null): (Last & { readonly gave: readonly string[] }) | null => { const x = o as (Observation & { readonly last?: Last; readonly gave?: readonly string[] }) | null; return x?.last === undefined ? null : { ...x.last, gave: x.gave ?? [] }; };

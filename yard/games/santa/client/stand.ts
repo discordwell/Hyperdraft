@@ -28,6 +28,7 @@ export const pictureOf = (enemy: string): string => SAME[enemy] ?? enemy;
 
 /** How a foe looks for as long as it is so, by what it carries (content/green.ts, red.ts): the state its picture is painted in, `<id>.<state>`; null as it looks at first. */
 const LOOKS: Readonly<Record<string, (n: (trait: string) => number | undefined) => string | null>> = {
+  watchdog: (n) => (n("wants") === 0 ? "fed" : null),
   globe: (n) => (n("broken") === undefined ? null : "broken"), deadlock: (n) => (n("locked") === undefined ? null : "both"), recursion_last: () => "last",
   update: (n) => (n("weak") !== undefined ? "down" : (n("down") ?? 3) <= 2 ? "half" : null), balancer: (n) => (n("ajar") === undefined ? null : "open"),
   debt: (n) => (n("taken") === undefined ? null : "empty"), consensus: (n) => (n("vote") === undefined ? null : "lit"),

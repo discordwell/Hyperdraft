@@ -4,7 +4,7 @@
 import type { CardUid, EncSim, EnemyState, EnemyUid, FoePut, FoeRules, FoeTrait, Mechanic } from "../../../packages/core/src/index.ts";
 import { actionId, addEnemy, arrivalOrigin, changeEnergy, changeStacks, dealHit, defeatEnemies, defeatEnemy, enemyByUid, enemyDef, enemyId, faceOf, gainGold, healEnemy, heldBy, lendToHand, rollBelow, showMove, shuffled, takeCard, toDiscard, toExhausted, yourDoing } from "../../../packages/core/src/index.ts";
 import { forGood, marks, sitsOut, sizeOf } from "./deeds.ts";
-import { BY, YOU, byClock, comesIn, goesByClock, here, holdBack, keep, keptOf, type Click, type Way, type Word } from "./foe.ts";
+import { BY, NOTHING, YOU, byClock, comesIn, goesByClock, here, holdBack, keep, keptOf, type Click, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import * as green from "./green.ts";
 import { KRAMPUS, addLinks, readsOn, adds } from "./krampus.ts";
@@ -66,11 +66,19 @@ const heads = (es: EncSim): readonly EnemyState[] => here(es, "merge", "merge2")
 const headsAgree = (es: EncSim): void => { for (const e of heads(es)) holdBack(es, e.uid, false); };
 
 const own = (es: EncSim, foe: EnemyState): { readonly hits?: number; readonly hangs?: number } => (enemyDef(es.game.content, foe.enemy).mech?.["limit"] ?? {}) as never;
+/** Who stands under the icicles. */
+const under = (es: EncSim): EnemyState | undefined => es.enc.enemies.find((e) => own(es, e).hangs === undefined);
 const ICICLE: Way = {
   follows: true,
-  fell: (es, foe) => { const under = es.enc.enemies.find((e) => own(es, e).hangs === undefined); if (under !== undefined) dealHit(es, BY, null, { unit: "enemy", uid: under.uid }, own(es, foe).hits!, false); },
-  traits: (es, foe) => { const n = Math.max(1, own(es, foe).hangs! - foe.cursor.taken + 2); return [{ id: "time", name: "Its time", says: n === 1 ? "It falls as this turn ends." : `It falls in ${n} turns, this one counted.`, n }]; },
+  fell: (es, foe) => { const it = under(es); if (it !== undefined) dealHit(es, BY, null, { unit: "enemy", uid: it.uid }, own(es, foe).hits!, false); },
+  traits: (es, foe) => { const n = Math.max(1, own(es, foe).hangs! - foe.cursor.taken + 2); return [{ id: "time", name: "Its time", says: n === 1 ? "It falls as this turn ends." : `It falls in ${n} turns, this one counted.`, n }, over(es, own(es, foe).hits!)]; },
 };
+
+/** Its kind's word "Over somebody", with the name of who that is now. */
+function over(es: EncSim, hits: number): FoeTrait {
+  const it = under(es), name = it === undefined ? null : enemyDef(es.game.content, it.enemy).name;
+  return { id: "over", name: `Over ${name ?? "nobody"}`, says: `Broken off, it hits ${name === null ? "nobody" : `${name} for ${hits}`}. Left alone, it hits you.` };
+}
 
 const WAYS: Readonly<Record<string, Way>> = {
   ...KRAMPUS, ...green.WAYS, ...red.WAYS,
@@ -171,6 +179,7 @@ export const foes: FoeRules<Fight> = {
   again: (es, s, uid) => s.later?.[uid]?.turn === es.enc.turn && keptOf(es, uid).moved === 1,
   takes: (es, _, uid, amount, source) => { const w = wayOf(es, uid); return w?.[0].takes?.(es, w[1], amount, source) ?? amount; },
   reach: (es, _, uid) => { const e = enemyByUid(es, uid); return e === null || e.enemy === "cookie" || (here(es, "cookie").length === 0 && WAYS[e.enemy]?.reach?.(es, e) !== false); },
+  traitsOver: (es, _, uid) => { const e = enemyByUid(es, uid); return e !== null && own(es, e).hangs !== undefined ? ["under"] : []; },
   traits: (es, s, uid) => {
     const w = wayOf(es, uid), back = s.banner ?? 0;
     const owed = s.later?.[uid], late = owed === undefined || owed.turn < es.enc.turn ? [] : [{ id: "both", name: "Does both", says: `${owed.turn === es.enc.turn ? "This" : "Next"} turn it does what it did not do last turn as well.` }];
@@ -243,17 +252,17 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
     }
   },
   // How many links it is this time the round says, not the move.
-  now: (es, _, ev, n, by) => (ev === "links" ? adds(es) : (MORE[ev]?.now?.(es, n, by) ?? n)),
+  now: (es, _, ev, n, by) => (ev === "links" ? adds(es) : ev === "around" ? (es.enc.enemies.length > 1 ? n : 0) : (MORE[ev]?.now?.(es, n, by) ?? n)),
   text: (ev, n) => {
     switch (ev) {
       case "eats": return `uses up ${n} of your limit`;
       case "owes": return `your next reset gives ${n} less`;
       case "letters": return n === 1 ? "pushes a letter into your hand" : `pushes ${n} letters into your hand`;
-      case "around": return `everybody beside it takes ${n} too`;
+      case "around": return n === 0 ? NOTHING : `everybody beside it takes ${n} too`;
       case "warmsFirst": return `the first of the others gets ${n} health and 2 Grit`;
       case "warmsLast": return `the last of the others gets ${n} health and 2 Grit`;
       case "warms": return `everybody else gets ${n} health and 2 Grit`;
-      case "reads": return `reads out ${n} cards of your next hand`;
+      case "reads": return `reads out the ${n} dearest cards of your next hand`;
       case "takes": return "takes the dearest card left in your hand";
       case "links": return n === 1 ? "adds a link" : `adds ${n} links`;
       case "gone": return "is gone";

@@ -122,7 +122,7 @@ const UNCOMMON: readonly CardDef[] = [
   power("wall", "Throw It over the Wall", "uncommon", [2, 2], holds("wall", 2), holds("wall", 3), ["Each card you discard deals 2 damage to the weakest foe.", "Each card you discard deals 3 damage to the weakest foe."]),
   card("split", "Split It in Two", "skill", "uncommon", once(face(0, limit("split", 0))), once(face(0, limit("split", 1)))),
   card("trial", "Start a Free Trial", "skill", "uncommon", once(face(0, limit("gain", 5), limit("stake", 0))), once(face(0, limit("gain", 7), limit("stake", 0))), {
-    says: ["5 more of your limit. If you lose health before the next reset, a present is gone.", "7 more of your limit. If you lose health before the next reset, a present is gone."],
+    says: ["Needs a present. 5 more of your limit. If you lose health before the next reset, that present is gone.", "Needs a present. 7 more of your limit. If you lose health before the next reset, that present is gone."],
   }),
   card("reboot", "Turn It Off and On Again", "skill", "uncommon", once(face(3, limitAt("reboot", 0))), once(face(2, limitAt("reboot", 0)))),
   card("pool", "Pool the Limits", "skill", "uncommon", once(face(0, limit("gain", plus(0, 1, given)))), once(face(0, limit("gain", plus(0, 1, given)), draw(2))), {
@@ -142,8 +142,8 @@ const RARE: readonly CardDef[] = [
   card("allhands", "All Hands", "attack", "rare", face(0, forEach(left, send(1, limit("weakest", 8))), limit("allLeft", 0)), face(0, forEach(left, send(1, limit("weakest", 11))), limit("allLeft", 0)), {
     says: ["Send a subagent for each 1 left of your limit. Next turn each deals 8 damage to the weakest foe.", "Send a subagent for each 1 left of your limit. Next turn each deals 11 damage to the weakest foe."],
   }),
-  card("scratch", "Rewrite It from Scratch", "attack", "rare", face(12, limit("put", 140), limit("stays", 0)), face(12, limit("put", 190), limit("stays", 0)), {
-    says: ["Stays in your hand. Put in limit on any turn. Once 12 are in, it deals 140 damage.", "Stays in your hand. Put in limit on any turn. Once 12 are in, it deals 190 damage."],
+  card("scratch", "Rewrite It from Scratch", "attack", "rare", face(12, limit("put", 100), limit("stays", 0)), face(12, limit("put", 130), limit("stays", 0)), {
+    says: ["Stays in your hand. Put in limit on any turn. Once 12 are in, it deals 100 damage.", "Stays in your hand. Put in limit on any turn. Once 12 are in, it deals 130 damage."],
   }),
   card("paste", "Copy, Paste", "skill", "rare", face(3, limit("paste", 0)), face(2, limit("paste", 0))),
   card("holiday", "Public Holiday", "skill", "rare", once(face(2, limit("present", 0), limit("stopAll", 0))), once(face(1, limit("present", 0), limit("stopAll", 0)))),
