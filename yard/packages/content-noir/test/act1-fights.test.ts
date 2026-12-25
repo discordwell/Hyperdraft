@@ -775,6 +775,17 @@ describe("Taken for a Ride", () => {
     expect(plan([grab]).struck![enc(s).enemies[0]!.uid]).toBe(1);
     expect(plan([]).struck).toBeUndefined();
   });
+
+  // Regression (a first player's second case, 2026-12-25): the man who held the glass fell to Mrs. Abernathy's hatchet and filled a
+  // step with it, and neither his bar nor END TURN had said a word. What one of them does to another is told as what a step does.
+  it("says so of a blow by one of their own, and of what he bleeds", () => {
+    const s = edit(end(noir, at("two_undertakers", DUCKS), []), (x) => { enc(x).enemies[0]!.statuses.bleeding = 2; });
+    const lost = endTurnPlan(noir, s, spendPayload([], false))!.struck ?? {};
+    const after = enc(end(noir, s, [])).enemies;
+    const hurt = after.filter((e) => e.hp < enc(s).enemies.find((x) => x.uid === e.uid)!.hp);
+    expect(hurt.length).toBe(2);
+    expect(lost).toEqual(Object.fromEntries(hurt.map((e) => [e.uid, e.hp])));
+  });
 });
 
 describe("Mrs. Abernathy Goes In", () => {

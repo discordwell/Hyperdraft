@@ -217,6 +217,8 @@ In Acts 1 and 2 a symbol stays worth 6.
 
 **Measured.** The quick player, Hard. Every Death in Harrow on both sets of boards, 22 fights: 28.4 before, 24.4 after, in the same five turns. With 12 a symbol and no more health it was 16.3 on ten of them, which is too kind; with 6 a symbol 19.9 against 21.4, which is next to nothing. The Quiet House on 12 boards of a person's habits: 7.8 in 5.4 turns and one fell; 8.8 in 4.4 and none. By hand in Every Death both steps were full on turn 3, and on turn 4 three spends were worth 60 to 80 of the 240 he had left, about what the same three cards hit for. That is the question, and it closes.
 
+**Built** on 2026-12-25. Two more places say what a symbol is worth, and both spoke of a man or of the old number: the slip that comes out as the last step opens now reads "Any symbol goes here now: 12 health each.", and the step pointed at reads "Any symbol goes here, each worth 12 health. What you hit and what you put here add up." Counted at their doors, the quick player, Hard, 24 fights each, half strong decks and half middling: Every Death in Harrow 26.1 health in 5.3 turns before and 23.5 in 4.9 after, one fell before and two after; The Quiet House 8.1 in 5.1 and 9.0 in 4.3, one fell before and none after.
+
 **The next number.** His hits, 1.4 to 1.6 and hers 1.15 to 1.3.
 
 ## 5. Air
@@ -300,6 +302,15 @@ It stands in the place of a first turn in which he only talks. Both prices last 
 **The wiki.** His hint: "On turn 1 the relic on his drawer is yours for one Signed Statement, and it won't be offered again. After that, Sign It only when a blow would land that you cannot Block. Every Signed Statement stays in your deck and makes a step of the last boss ask more." In `entries.ts`: "He wants your name on a paper. Sign it, and the blow doesn't come, but the paper stays in your deck. The first one buys what lies on his drawer."
 
 **Measured.** One paper costs a strong deck 6 to 8 health a case for the rest of the run, by the count of the one who tried it. So a relic for a paper is close to even, and that is what makes it a question. By hand twice, one signed and one not. Not counted over whole runs.
+
+**Built** on 2026-12-25. Four things are otherwise than above.
+
+- On turn 1 the pen says "The Press Card is yours." and not that he holds back one blow, which was untrue there (`RoomRule.cardText`).
+- Pointed at on turn 1, the sign says what the relic does before "Each paper makes the last boss ask 1 more."
+- A relic gained in a fight was not seen going anywhere. It leaves the sign, hangs large over the drawer, and is on the shelf as it lands.
+- The test players had never signed a paper of his, before or after: his room counted the papers lent for the fight too, so the search priced each a second time, at some 200 to 300 health. They read it right now, and a relic is worth to them what one is at the door.
+
+Counted at his door, the quick player, Hard, 24 fights each, half strong decks and half middling: 10.8 health in 4.7 turns before and 9.6 in 4.4 after, nobody fell; he signs on turn 1 in 23 of the 24. The strongest on six strong decks: 7.0 before, 0.5 after. Part of that is that they now sign for a blow as well.
 
 ## 7. Ma Mulcahy's Table
 
