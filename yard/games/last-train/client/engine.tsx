@@ -556,7 +556,8 @@ const onDaisy = (x: LogEntry): boolean => holdsOne(x, (e) => (e.e === "block" ||
  * carriage into the next, the first of them soaks it all. Of a hit that was softened, or that a carriage took and stayed,
  * no carriage leaves: her Block and what is left for her are told. Where neither had any of it the hit is told as one
  * stopped whole. Regression (filmed, 2026-12-25): of a Slag Ladle's 7 that a Cow Pie took nothing was told, so no blow
- * landed, and the ladle stood tipped until the next page.
+ * landed, and the ladle stood tipped until the next page. What is bolted on answers the leaving once the whole blow is told:
+ * its sign is on its way for longer than the foe has his arm out.
  */
 function soaks(entries: readonly LogEntry[]): LogEntry[] {
   const out: LogEntry[] = [];
@@ -592,10 +593,17 @@ function soaks(entries: readonly LogEntry[]): LogEntry[] {
     const soak = leaving === null ? [] : [{ e: "soak", flatcar: leaving.flatcar, n: took } as unknown as GameEvent];
     const next = entries[i + 1];
     const spent = next !== undefined && !("block" in next) && next.e === "block" && next.unit.unit === "player" ? [next] : [];
-    out.push(...(left.some(onDaisy) ? [...soak, ...left, x, ...spent] : [x, ...spent, ...soak, ...left]));
     i += spent.length;
     const through = x.amount - x.absorbed - took;
-    if (through > 0) out.push({ e: "through", n: through } as unknown as GameEvent);
+    const rest = through > 0 ? [{ e: "through", n: through } as unknown as GameEvent] : [];
+    if (left.some(onDaisy)) out.push(...soak, ...left, x, ...spent, ...rest);
+    else {
+      const works = left.findIndex((y) => isTold(y, "works")), at = works < 0 ? left.length : works;
+      const lost = entries[i + 1];
+      const hers = rest.length > 0 && lost !== undefined && !("block" in lost) && lost.e === "hp" && lost.unit.unit === "player" ? [lost] : [];
+      i += hers.length;
+      out.push(x, ...spent, ...soak, ...left.slice(0, at), ...rest, ...hers, ...left.slice(at));
+    }
     leaving = null;
   }
   return out;
