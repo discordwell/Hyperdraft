@@ -60,7 +60,7 @@ import { Seats } from "./seats.ts";
 import { givesWay } from "./gives-way.ts";
 import { gape } from "./gape.ts";
 import { type Gush, gashAt, gush, lasts, SETTLES } from "./gash.ts";
-import type { Act, Ev, Fight, Foe, Hand, Move, Next, Refusal, Rules, Seating, Sign, Thing, Told, Tried } from "./seam.ts";
+import type { Act, Ev, Fewer, Fight, Foe, Hand, Move, Next, Refusal, Rules, Seating, Sign, Thing, Told, Tried } from "./seam.ts";
 import type { Eye, Plate } from "./kinds.ts";
 import type { Mark } from "./marks.ts";
 import { aside, beside } from "./marks.ts";
@@ -81,7 +81,7 @@ import type { Frame } from "../steps/play.ts";
 import { stepsNow } from "../steps/play.ts";
 import { inStack, stack, stackSize } from "./stack.ts";
 import { Unspent } from "./unspent.ts";
-import { RIBS, asItLay, benched, bledIn, boxesIn, caughtIn, crates, endsOf, foeOf, goesIn, handOf, handsOn, hersIn, holds, isWound, meets, moveOf, stowedIn, thingOf, untouched, withAll } from "./seam.ts";
+import { RIBS, asItLay, benched, bledIn, boxesIn, caughtIn, crates, endsOf, fewerIn, fewerSaid, foeOf, goesIn, handOf, handsOn, hersIn, holds, isWound, meets, moveOf, stowedIn, thingOf, untouched, withAll } from "./seam.ts";
 import { does, idles, turnedOn } from "./foretell.ts";
 import type { Over } from "./arrival.ts";
 import { Arrival } from "./arrival.ts";
@@ -596,8 +596,8 @@ export class Stage {
       this.played = s.played.n;
       for (const e of s.played.events) if (e.t === "call" && e.id != null && e.by != null) this.sent.set(e.id, { by: this.o.rules.who(foeOf(old, e.by)?.kind ?? ""), turn: (s.next ?? s.see).turn });
       for (const e of s.played.events) if (e.t === "drops" && e.id != null && e.by != null) this.dropped.set(e.by, { what: e.id, turn: (s.next ?? s.see).turn });
-      const to = s.next ?? s.see, less = s.played.events.filter((e) => e.t === "room" && (e.n ?? 0) < 0);
-      if (s.played.key === "end") this.short = less.length === 0 ? null : { turn: to.turn, n: less.reduce((n, e) => n - (e.n ?? 0), 0), by: [...new Set(less.map((e) => this.o.rules.took(to, String(e.by ?? ""))))].filter((q) => q !== "").join(", ") };
+      const to = s.next ?? s.see;
+      if (s.played.key === "end") { const less = fewerIn(s.played.events, (by) => this.o.rules.took(to, by)); this.short = less === null ? null : { turn: to.turn, ...less }; }
       this.ended = Infinity; /* the page after a fight that is won is no fight, and `to` is still the board before */ this.playing = play(s.played.events, this.o.rules.over(old) === null && (to.over === "won" || s.played.events.some((e) => e.t === "won") || ["in", "take"].includes(this.o.rules.over(to) ?? "")) && !s.played.events.some((e) => e.next === true) ? (to.rank === "boss" ? "boss" : "last") : null, this.o.brief?.() === true, this.o.longer?.(old));
       if (s.played.key !== "end") for (const g of gifts(s.played.events)) this.given.set(g.thing, to.turn);
       this.idle = null;
@@ -2444,7 +2444,7 @@ export class Stage {
   /** The numbers of what is coming, on top of all: each at the end of its shot, or as near to it as no other number stands (asked for so, 2026-12-22). */
   private readonly incoming = new Map<string, Spot>();
   /** This turn brought fewer hands than she has places, and who took them. */
-  private short: { readonly turn: number; readonly n: number; readonly by: string } | null = null;
+  private short: (Fewer & { readonly turn: number }) | null = null;
   /** How high the words over the two piles reach, and where they stand. */
   private piled = 0; private readonly foot: Mark[] = []; /** Where what the people say there begins; it is kept while the ships act and nothing is said. */ private overWords = Infinity;
   /** How many hands come next turn as things lie, by the button that ends this one (asked for so by the lead, 2026-12-22: a turn with none, and no word of it before, broke a run). */
@@ -2478,13 +2478,13 @@ export class Stage {
   private herPlaces(t: CanvasRenderingContext2D, now: Next | null): void {
     if (now !== null) this.coming = now; const next = this.coming, v = this.view as Fight; if (next === null || v.over !== null || v.deck === undefined || leads()) return void (this.lit.length = 0);
     const [least, most] = next.hands, { x, y } = this.pile(true), px = this.phone ? 17 : 25 * this.z, n = least === most ? `${most}` : `${least}–${most}`, all = next.stay + most, due = /* one that is lent, as a fight begins, comes without an hour */ v.arms.filter((a) => { const at = this.due.get(a.id) ?? 0; return at > this.now && at < Infinity; }).length;
-    t.save(); t.font = font(px); const after = 0.3 * px + t.measureText(n).width + 0.62 * px, high = Math.min(1.24 * px, ((this.phone ? 142 : 204 * this.z) - after) / (0.94 * all)), step = 0.94 * high, from = x - (all * step + after) / 2; if (this.lit.length > all) this.lit.length = all;
+    t.save(); /* how many fewer that is stands beside it (asked for so, 2026-12-25) */ const less = next.fewer === null ? "" : `\u2212${next.fewer.n}`; t.font = font(0.8 * px); const minus = less === "" ? 0 : t.measureText(less).width + 0.35 * px; t.font = font(px); const count = 0.3 * px + t.measureText(n).width, after = count + minus + 0.62 * px, high = Math.min(1.24 * px, ((this.phone ? 142 : 204 * this.z) - after) / (0.94 * all)), step = 0.94 * high, from = x - (all * step + after) / 2; if (this.lit.length > all) this.lit.length = all;
     for (let i = 0; i < all; i++) {
       const to = i < (due > 0 ? Math.min(due, least) : least) ? 1 : i < most && due === 0 ? 0.45 : 0, was = this.lit[i] ?? to, is = (this.lit[i] = this.o.calm ? to : was + Math.sign(to - was) * Math.min(Math.abs(to - was), 3 * this.passed)), size = high * (1 + 0.5 * (is === to ? 0 : Math.sin(Math.PI * is)));
       const at = from + (i + 0.5) * step - size / 2, taken = i >= most && due === 0; if (taken && is < 1) { t.save(); t.globalAlpha = 1 - is; icon(t, "holds", at, y, 0.86 * size, HERS); t.restore(); } if (!taken || is > 0) { t.save(); if (taken) t.globalAlpha = is; icon(t, "draws", at, y, size, `rgba(235,228,216,${0.2 + 0.8 * is})`); t.restore(); }
     }
-    write(t, n, from + all * step + 0.3 * px, y, px, most === 0 ? WARN : C.bone, "left"); turns(t, 1, from + all * step + after - 0.62 * px, y, px, most === 0 ? WARN : C.bone); t.restore();
-    const deck = this.o.rules.tell(v, "d"); this.icons.push({ x: from, y: y - high / 2, w: all * step + after, h: high, id: "d", title: `${most === 0 ? "No" : least === most ? n : `${least} to ${most}`} new ${most === 1 ? "hand" : "hands"} next turn`, says: `One for each free place. A hand that still holds then keeps its place. ${deck === null ? "" : `${deck.title}: ${deck.words}`}` });
+    write(t, n, from + all * step + 0.3 * px, y, px, most === 0 ? WARN : C.bone, "left"); if (less !== "") write(t, less, from + all * step + count + 0.35 * px, y, 0.8 * px, WARN, "left"); turns(t, 1, from + all * step + after - 0.62 * px, y, px, most === 0 ? WARN : C.bone); t.restore();
+    const deck = this.o.rules.tell(v, "d"); this.icons.push({ x: from, y: y - high / 2, w: all * step + after, h: high, id: "d", title: `${most === 0 ? "No" : least === most ? n : `${least} to ${most}`} new ${most === 1 ? "hand" : "hands"} next turn`, says: `${next.fewer === null ? "" : `${fewerSaid(next.fewer)} `}One for each free place. A hand that still holds then keeps its place. ${deck === null ? "" : `${deck.title}: ${deck.words}`}` });
     for (const dx of [-0.42, -0.21, 0, 0.21, 0.42]) this.foot.push({ x: x + dx * (all * step + after), y, r: 0.6 * high }); this.piled = /* the number is as tall in a long row */ Math.max(0.7 * high, 0.55 * px) + 6 * this.z;
   }
   private coming: Next | null = null; /** How much of each place is lit, 0 to 1. */ private readonly lit: number[] = [];
@@ -2497,7 +2497,7 @@ export class Stage {
     // A place at the end of the row, if one is free there. Else the words stand over the hands still to come, and never on her blood or on Undo.
     const free = last + step * 1.5 < pile.x ? last + step : first - step - name / 2 > blood ? first - step : null, px = fine(this.phone, z), wide = free === null ? 200 * z : name;
     if (free !== null) { t.save(); t.strokeStyle = C.bone; t.globalAlpha = 0.6; t.lineWidth = 2.2 * z; t.setLineDash([6 * z, 9 * z]); t.beginPath(); t.arc(free, y, 34 * z, 0, 7); t.stroke(); t.restore(); }
-    if (this.iconic) { const q = lay(t, [{ icon: "draws", n: `\u2212${it.n}`, color: WARN }], free !== null ? { x: free, y } : { x: (pile.x + this.pile(false).x) / 2, y: pile.y - 30 * z - this.piled }, this.iconPx())[0] as Stands; this.icons.push({ ...q, id: "d", title: "This turn", says: `${it.n === 1 ? "One hand" : `${it.n} hands`} fewer${it.by === "" ? "" : `: ${it.by}`}.` }); return; }
+    if (this.iconic) { const q = lay(t, [{ icon: "draws", n: `\u2212${it.n}`, color: WARN }], free !== null ? { x: free, y } : { x: (pile.x + this.pile(false).x) / 2, y: pile.y - 30 * z - this.piled }, this.iconPx())[0] as Stands; this.icons.push({ ...q, id: "d", title: "This turn", says: fewerSaid(it) }); return; }
     const what = fold(t, it.n === 1 ? "One hand fewer" : `${it.n} hands fewer`, wide, px, "serif", 700), who = it.by === "" ? [] : fold(t, it.by, wide, px, "serif", 700), lines = [...what, ...who];
     // It ran into "to come" by a letter (2026-12-22).
     t.save(); t.font = font(px, "serif", 700); const half = Math.max(...lines.map((q) => t.measureText(q).width)) / 2; t.restore();

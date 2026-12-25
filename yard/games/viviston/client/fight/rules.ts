@@ -20,7 +20,7 @@ import { does, foretell } from "./foretell.ts";
 import type { Icon } from "../../look/icons.ts";
 import { OWED } from "./ink.ts";
 import type { Act, Ev, Fight, Foe, Hand, Move, Next, Reach, Refusal, Rules, Sign, Tried } from "./seam.ts";
-import { foeOf, handOf, isWound, moveOf, open, outFor, stowedIn, thingOf } from "./seam.ts";
+import { fewerIn, foeOf, handOf, isWound, moveOf, open, outFor, stowedIn, thingOf } from "./seam.ts";
 import { nextTurn } from "./laid.ts";
 import { lateAs, lateSlot } from "./late.ts";
 
@@ -218,7 +218,7 @@ function decks(s: State): State[] {
 const nexts = new WeakMap<Fight, Next | null>();
 function begins(f: Fight): Next | null {
   if (f.over !== null || rules.ends(f).state.over !== null) return null;
-  const all = decks(state(f)).map((s) => { const it = step(door.known, s, "end"), at = it.state as unknown as Fight, now = /* what is on a card is not what it takes: a hand in tow takes none */ new Engine(door.known, it.state), came = new Set((it.events as readonly Ev[]).flatMap((e) => (e.t === "draw" ? [e.arm] : []))); return { at, ask: door.ask(it.state), came: came.size, stay: it.state.arms.reduce((n, a) => n + (came.has(a.id) ? 0 : now.placesOf(a)), 0) }; });
+  const all = decks(state(f)).map((s) => { const it = step(door.known, s, "end"), at = it.state as unknown as Fight, now = /* what is on a card is not what it takes: a hand in tow takes none */ new Engine(door.known, it.state), came = new Set((it.events as readonly Ev[]).flatMap((e) => (e.t === "draw" ? [e.arm] : []))); return { at, fewer: fewerIn(it.events as readonly Ev[], (by) => rules.took(at, by)), ask: door.ask(it.state), came: came.size, stay: it.state.arms.reduce((n, a) => n + (came.has(a.id) ? 0 : now.placesOf(a)), 0) }; });
   /** What every one of them says; null: they do not agree. */
   const sure = <T>(of: (q: (typeof all)[number]) => T): T | null => { const [one, ...more] = all.map(of); return one !== undefined && more.every((x) => x === one) ? one : null; };
   if (sure(({ at }) => at.over) !== null) return null;
@@ -226,7 +226,7 @@ function begins(f: Fight): Next | null {
   const grips = f.arms.flatMap((a) => { const g = a.on === null ? null : sure(({ at, ask: q }) => (handOf(at, a.id)?.on == null ? null : q.power(a.id))); return g === null ? [] : [[a.id, g] as const]; });
   const came = all.map((q) => q.came), to = new Set(f.arms.flatMap((a) => (a.waits == null ? [] : (foeOf(f, moveOf(a.waits)?.to)?.id ?? []))));
   const late = [...to].flatMap((id) => (sure(({ at }) => foeOf(at, id) !== undefined) !== true ? [] : [[id, { grip: sure(({ ask: q }) => q.gripOn(id)), pull: sure(({ ask: q }) => (q.pull(id) >= 90 ? null : q.pull(id))), hull: sure(({ at }) => foeOf(rules.ends(at).state, id)?.hull ?? 0) }] as const]));
-  return { hands: [Math.min(...came), Math.max(...came)], stay: Math.max(...all.map((q) => q.stay)), full: sure(({ at }) => at.arms.every((a) => a.on !== null)) === true, free: new Map(free), grips: new Map(grips), late: new Map(late) };
+  return { hands: [Math.min(...came), Math.max(...came)], fewer: sure((q) => q.fewer?.n ?? 0) === null ? null : all[0]!.fewer, stay: Math.max(...all.map((q) => q.stay)), full: sure(({ at }) => at.arms.every((a) => a.on !== null)) === true, free: new Map(free), grips: new Map(grips), late: new Map(late) };
 }
 /** What somebody aboard takes off a ship as the turn ends: 9 went from every ship at the end of a third turn, and only that person's own card said why (2026-12-22). */
 function aboard(f: Fight, x: Foe): { readonly name: string; readonly n: number }[] {
