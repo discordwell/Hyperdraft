@@ -178,7 +178,7 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // One hand long (content/one-hand.ts): four asleep round their dinner.
   { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["balloons", "bear", "squonk", "gorilla"] },
   // One hand long (content/lift.ts): three asleep before the service lift's doors, and the cage is the lift.
-  { key: "lift", scene: "a1-lift", kind: "odd", oneHand: "lift", things: ["bear", "scout", "gorilla"] },
+  { key: "lift", scene: "a1-lift", kind: "odd", oneHand: "lift", things: ["hut", "scout", "gorilla"] },
   // The Laundry, whether he wants the prisoner in there yet: whoever walks in, the man between the two of them follows.
   { key: "laundry", scene: "a1-laundry", kind: "fight", things: ["gorilla", "moth", "gorilla"], inTurn: true },
   // Party Leftovers, which one first: each that breaks frightens the rest, and what is in the cage already.

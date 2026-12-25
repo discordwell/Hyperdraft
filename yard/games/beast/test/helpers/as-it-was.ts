@@ -38,7 +38,6 @@ const ROOMS = {
   gym: { first: [slot("guard"), winds("shoes"), winds("shoes")] },
   room_096: { first: [slot("scp_096"), slot("guard"), winds("guard")] },
   feeding: { first: [slot("bear"), slot("hut"), slot("shoes"), slot("gorilla")] },
-  lift: { first: [slot("hut"), slot("scout"), slot("gorilla")] },
   a2_filing: { first: [two("clerk"), two("clerk")], hides: [actTwoThingId("clerk")], door: true },
   a2_typing: { first: [two("typewriter"), two("typewriter"), two("typewriter")] },
 } as const satisfies Readonly<Record<string, Old>>;

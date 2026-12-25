@@ -51,7 +51,7 @@ const FEEDING = pieceCaseId({ key: "feeding" });
 const FOUR_ASLEEP = { Balloons: 1, Bear: 2, Crying: 3, Gorilla: 4 };
 /** Room for One More (content/one-more.ts): a Little Bear, SCP-3168 and SCP-1779 in the cage with just the bars that hold them, SCP-3198 and SCP-9192 asleep outside. */
 const ONE_MORE = pieceCaseId({ key: "more" });
-/** The Service Lift (content/lift.ts): a Little Bear, SCP-3198 and SCP-3092 asleep, five bars up, and prizes for a push of 3, 7 and 11. */
+/** The Service Lift (content/lift.ts): SCP-3168, SCP-3198 and SCP-3092 asleep, five bars up, and prizes for a push of 3, 7 and 11. */
 const LIFT = pieceCaseId({ key: "lift" });
 /** Two of Everything (content/copy-room.ts): SCP-4743, SCP-1370 and a Wrong Copy asleep, and four bars up. */
 const COPIES = pieceCaseId({ key: "a2_copies" });
@@ -620,13 +620,13 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "one-hand-push",
-    title: "In The Service Lift the shut cage's push is the prize: a Little Bear with extra push and SCP-3198 push 8, eleven bars hold them, and that wins what the first two signs pay",
+    title: "In The Service Lift the shut cage's push is the prize: SCP-3168 with extra push and SCP-3198 push 8, eleven bars hold them, and that wins what the first two signs pay",
     teaches: [],
-    setup: fight(LIFT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: { Bear: 1, Squad: 2, Gorilla: 3 } }),
+    setup: fight(LIFT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: { House: 1, Squad: 2, Gorilla: 3 } }),
     script: [
       { expect: [seen("bars", 5), seen("oneHand.rungs.0.push", 3), seen("oneHand.rungs.1.push", 7), seen("oneHand.rungs.2.push", 11)] },
-      // The bear in front has 3 Fright from its dream: this one runs it in, and every noise after it is panic.
-      play("SurpriseA", "Bear"),
+      // The house in front has 3 Fright from its dream: this one runs it in, and every noise after it is panic.
+      play("SurpriseA", "House"),
       play("SurpriseB", "Squad"),
       // The squad is at 7 of its 8 by now, so the noise of this one runs it in too. It wakes the gorilla, which hits for 4.
       play("SurpriseC", "Gorilla"),
