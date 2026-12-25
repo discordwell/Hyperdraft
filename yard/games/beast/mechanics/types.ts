@@ -185,8 +185,8 @@ export type Rung = { readonly at: number | string | { readonly push: number }; r
 export type OneHand = { readonly bars: number; readonly inside?: number; readonly dreams?: number; readonly rungs: readonly Rung[] };
 
 /**
- * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts
- * `optional`): its name and what to do, as the fight's page says them, what the fight must show for it, and what it pays.
+ * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask
+ * A1-optional-steps): its name and what to do, as the fight's page says them, what the fight must show for it, and what it pays.
  * The acts write it from their steps (content/act{1,2,3}/steps.ts), each thing named by its enemy id. None is handed
  * over for nothing (LN325): each is a harder way to win its fight, or one of two, taken in place of the room's prize money.
  *

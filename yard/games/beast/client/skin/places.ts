@@ -28,6 +28,8 @@ export const FRONT = 1.7, HIDES = 0.4, TALL = 0.95;
 const HALF = 0.4, LIT_HALF = 0.65;
 /** Half the width of his head and its hair: nobody it is before is seen. */
 const HEAD = 0.25;
+/** How far up the floor one is far away, in his heights: SCP-1471 with three steps to go (../from-far.ts). */
+export const FAR_UP = 0.2;
 /** The open cage's door hangs this far out from its side. */
 const DOOR = 0.2;
 /** How much of him hidden weighs as much as a height further from the thing, and as standing on its other side. */
@@ -81,6 +83,9 @@ function aimOf(act: Act, room: Room): Body | null {
 export function placeFor(stand: Stand, act: Act, room: Room, looksBack: boolean, before = false): Place {
   const face = looksBack ? -1 : 1;
   if (stand === "home") return { x: 0, z: 0, face };
+  // One that stands so much further up the floor is far away and small: he roars at it from where he is. Regression (judged, 2026-12-25): he stood full size before SCP-1471
+  // seven steps off, and it hung on his hoodie like a key fob.
+  if (act.to !== null && act.to.up > FAR_UP && stand !== "cage" && stand !== "door") return { x: 0, z: 0, face };
   if (stand === "cage") return { x: max(0, room.cage[0] - 0.4), z: 0, face };
   // Clear of the cage, so what the door does to those in it is seen (2026-12-22).
   if (stand === "door") return { x: room.cage[1] + 0.56, z: BACK, face: -1 };

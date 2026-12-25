@@ -162,7 +162,9 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     }
     case "finishStudy":
       // While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back).
-      return screen.view === "study" && screen.back === true ? studyBackWord(w) : w.finishUpgrades;
+      if (screen.view === "study" && screen.back === true) return studyBackWord(w);
+      // Regression (a test player of Everybody Back In, 2026-12-25): the way out of taking a card out read "leave without making a card better".
+      return screen.view === "study" && (screen.does === "remove" || screen.does === "copy") ? "leave with the deck as it is" : w.finishUpgrades;
     case "mech": {
       // A module's act between fights (X4b), by the name and price the board, the reward screen or the Fence carries for it.
       const offer = screen.view === "board" || screen.view === "reward" || screen.view === "fence" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
@@ -558,7 +560,13 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
     const hit = named.find((n) => n.legal.action.t === "travel" && n.legal.action.stop === place[1]!.toLowerCase());
     if (hit !== undefined) return { ok: true, legal: hit.legal };
     const map = obs?.run.map;
-    if (map?.stops.some((x) => x.id === place[1]!.toLowerCase()) === true) return { ok: false, error: `"${s}" cannot be done now: no path leads there from where you stand (${map.next.length === 0 ? "none" : `go to ${map.next.join(", ")}`})` };
+    if (map?.stops.some((x) => x.id === place[1]!.toLowerCase()) === true) {
+      // Regression (a test player of Mothlight's, 2026-12-25): "no path leads there from where you stand (go to 6a, 6b)" refused 6b
+      // while a choice of the stop was still open.
+      const open = map.next.includes(place[1]!.toLowerCase());
+      if (open) return { ok: false, error: `"${s}" cannot be done yet: what is on the screen comes first. The way there is open after it` };
+      return { ok: false, error: `"${s}" cannot be done now: no path leads there from where you stand (${map.next.length === 0 ? "none" : `go to ${map.next.join(", ")}`})` };
+    }
   }
   const scry = obs === undefined ? null : scryAnswer(s, obs);
   if (scry !== null) return scry;

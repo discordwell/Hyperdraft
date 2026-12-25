@@ -71,15 +71,11 @@ const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/
 
 const RUTH = personOf("keeper");
 
-/** The bible's speakers that are things of the pack: the Grey Man and the old things that answer him. */
-const SPEAKING_THINGS: Readonly<Record<string, Foe>> = { "boss-1": "grey", "dread-1": "gold", "dread-2": "eyes", "dread-3": "old_wing" };
-
-/** The bible's speaker as the content's: the Beast is the hero; a thing of the pack speaks as itself; the rest are people. */
+/** The bible's speaker as the content's: the Beast is the hero, the rest are people. */
 function speakerOf(by: StoryLine["by"]): Speaker {
   if (by === "player") return HERO;
   if (by === "narrator") throw new Error("content/act1: no line of Act 1 is the narrator's (story 5.3)");
-  const thing = SPEAKING_THINGS[by];
-  return thing === undefined ? { by: "person", person: personOf(by) } : { by: "enemy", enemy: foeId(thing) };
+  return { by: "person", person: personOf(by) };
 }
 
 const lineOf = (l: StoryLine): Line => ({ who: speakerOf(l.by), says: l.text });
@@ -477,7 +473,7 @@ const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper"]);
   for (const l of CLOSING_LINES) roles.add(l.by);
   const cast = [...roles]
-    .filter((r) => r !== "player" && r !== "narrator" && SPEAKING_THINGS[r] === undefined)
+    .filter((r) => r !== "player" && r !== "narrator")
     .map((role) => {
       const who = story.cast.find((c) => c.id === role);
       if (who === undefined) throw new Error(`content/act1: the bible's cast has no ${role}`);

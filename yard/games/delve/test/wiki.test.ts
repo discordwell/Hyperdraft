@@ -26,7 +26,7 @@ describe("a page that states a limit", () => {
     [T.seam, /of any ore|[Aa]ll the ore that is left/],
     [T.face, /of any ore|digs where it lies|[Aa]ll the ore that is left/],
     [T.forge, /past the level your ore stops at|next raise costs no ore/],
-    [T.reach, /behind your walls|No hit passes/],
+    [T.reach, /behind your walls|reaching hits/],
     [T.work, /left in your hand stay/],
     // What heals a wall says "left heals", and is the walls' page.
     ["u:run.healing", /(?<!\bleft )\b[Hh]eals? (?:\d+|last turn)/],
