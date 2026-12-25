@@ -58,7 +58,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   for (const b of d.beats ?? []) if (b.beat === "card" && b.to === ZONE.palm) return { ...(told ?? { ran: [], burst: false }), palm: b.uid, palmAt: d.at ?? 0 };
   for (const b of d.beats ?? []) if (b.beat === "sound" && b.sound.startsWith("tape.")) return { ...(told ?? { ran: [], burst: false }), quiet: "tape", quietAt: d.at ?? 0 };
   const poses = (name: RoomAct): boolean => d.beats?.some((b) => b.beat === "pose" && b.pose === name) === true;
-  for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who, ...(poses("laysHand") ? { lays: true as const } : {}), ...(poses("wipesClean") ? { wipes: true as const } : {}) };
+  for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who, ...(b.sends === undefined ? {} : { sends: b.sends }), ...(poses("laysHand") ? { lays: true as const } : {}), ...(poses("wipesClean") ? { wipes: true as const } : {}) };
   for (const b of d.beats ?? []) if (b.beat === "pose" && b.pose === "strikes") return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
   for (const b of d.beats ?? []) if (b.beat === "pose" && b.pose === LEAVES) return { ...(told ?? { ran: [], burst: false }), gate: "leaves" };
   // The replay waits as a fight ends only for how it is won (beats.tsx `wonBeats`).
@@ -103,7 +103,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     return toldAfter(was, d);
   }
   if (e.e === "hit" && e.target.unit === "player" && told?.strikes !== undefined) {
-    const { strikes, ...was } = told;
+    const { strikes, sends: _, ...was } = told;
     return { ...was, struck: [...(was.struck ?? []), strikes], struckAt: d.at ?? 0 };
   }
   if (e.e === "mech" && e.by === DARE && e.ev === "forfeit") {
@@ -153,6 +153,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     const uid = e.about.foe as unknown as number;
     return { ...was, ran: [...was.ran, uid], ...(was.out === undefined ? {} : { out: was.out.filter((x) => x !== uid) }) };
   }
+  if (e.ev === "prized" && e.about?.foe !== undefined) return { ...was, prized: [...(was.prized ?? []), e.about.foe as unknown as number] };
   if (e.ev === "burst") return { ...was, ran: [], burst: true };
   // A door shuts on everything in the cage (rules.ts `door`: `shut`, then the bars its cell `taken`).
   if (e.ev === "shut") return { ...was, shut: was.shut ?? 0 };
@@ -249,6 +250,13 @@ function filmed<T extends CageTold | null>(told: T): T | Omit<CageTold, "film"> 
 /** The room being won or lost as a cue of its last step lands: as the page shows it then, until the fight's end takes it off the page. */
 const roomTold = <R extends WonRoom | LostRoom>(room: R, view: View | undefined, told: CageTold | null): R => (view === undefined || view.encounter === null ? room : { ...room, view, told });
 
+/**
+ * What the replay has folded, with the fight as it was last seen while the run is being won in it: the fold takes the fight
+ * away before the page turns to the ending. Regression (filmed, 2026-12-24): for one picture the last spider's shut cage
+ * stood open on the page, its bars thin.
+ */
+export const lastSeen = (view: View | null, ends: WonRoom | undefined): View | null => (view === null || view.encounter !== null || ends?.view == null ? view : { ...view, encounter: ends.view.encounter });
+
 /** The last room's stages from its open door on: a run lost in one of them ends as the script there says it. */
 const SCRIPTED: ReadonlySet<string> = new Set(["door", "part", "script", "left", "done"]);
 
@@ -274,7 +282,7 @@ export const slice: Slice<Shape> = {
   model: (i) => ({
     obs: i.obs,
     shown: i.shown,
-    view: i.view,
+    view: lastSeen(i.view, i.local.ends),
     legal: i.legal,
     aim: i.local.aim,
     over: i.local.over ?? null,
@@ -353,7 +361,7 @@ export const slice: Slice<Shape> = {
     const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
     // His deck shuts over the Shop with any step: a card taken out, or a buy, leaves its page as it now is (LN539).
-    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, won: before, lost: _lost, ...kept } = local;
+    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, won: before, lost: _lost, ends: _ends, ...kept } = local;
     const won = wonAfter(step, before), lost = lostIn(step);
     const script = scriptTurn(step.after);
     return {
@@ -370,6 +378,7 @@ export const slice: Slice<Shape> = {
       ...(local.history === undefined && history === NO_HISTORY ? {} : { history }),
       ...(won === undefined ? {} : { won }),
       ...(lost === undefined ? {} : { lost }),
+      ...(step.ended === "won" && step.before.screen.view === "encounter" ? { ends: { shown: step.before, obs: step.after, view: null, told: null } } : {}),
     };
   },
   onCue: (d, local, view) => {
@@ -378,10 +387,11 @@ export const slice: Slice<Shape> = {
     const cuts = cutsAfter(was, d);
     const won = local.won === undefined || local.won.leaves === true ? local.won : healedWon(roomTold(local.won, view, told), d, view);
     const lost = local.lost === undefined ? undefined : roomTold(local.lost, view, told);
-    return told === local.told && cuts === was && won === local.won && lost === local.lost ? local : { ...local, told, ...(cuts === was ? {} : { cuts }), ...(won === undefined ? {} : { won }), ...(lost === undefined ? {} : { lost }) };
+    const ends = local.ends === undefined ? undefined : roomTold(local.ends, view, told);
+    return told === local.told && cuts === was && won === local.won && lost === local.lost && ends === local.ends ? local : { ...local, told, ...(cuts === was ? {} : { cuts }), ...(won === undefined ? {} : { won }), ...(lost === undefined ? {} : { lost }), ...(ends === undefined ? {} : { ends }) };
   },
   // The page draws the newest observation from here, which holds who is in the cage.
-  onSettle: (obs, { won, ...local }) => ({ ...local, ...(won === undefined || won.leaves === true ? {} : { won }), told: null, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
+  onSettle: (obs, { won, ends: _ends, ...local }) => ({ ...local, ...(won === undefined || won.leaves === true ? {} : { won }), told: null, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
   // G2: the plans of the acts this run has left, over a reload (`Local.plans`); a save with none reads as none, and a
   // plan that does not read whole is dropped (history.tsx `readPlans`).

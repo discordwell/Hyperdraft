@@ -45,7 +45,7 @@ import { faceOf } from "../../../../../packages/core/src/index.ts";
 import type { CagePort, CageState, CardInfo, PoolCardEv, RuleCtx, ThingView } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { cageOps } from "../data.ts";
-import { NOBODY_TO_SHUT, cagePush, headsIn, holdPrice, holdRefused, pullOf, short, shutsOn } from "../rules.ts";
+import { NOBODY_TO_SHUT, cagePush, headsIn, holdPrice, holdRefused, loose, pullOf, short, shutsOn } from "../rules.ts";
 import { CAGE_POOL, CAGE_TUNING } from "../tuning.ts";
 import type { CardFight } from "../value.ts";
 import type { Said } from "../words.ts";
@@ -107,6 +107,11 @@ export const jamNow = (s: CageState): "most" | "least" | null => s.fam?.build?.j
 /** Why no card shuts the door in a turn it stays open, and why a room with no next turn keeps none open. */
 export const FOOT_IN = "your foot is in the door, and it stays open this turn";
 const NO_NEXT_TURN = "you get one hand in here, so nothing waits for next turn";
+/**
+ * Why no door is kept open for nobody. The words as asked, 2026-12-24 (the owner, BRIEF 5.160: nothing gets better by staying
+ * in a won fight): the last thing sat behind the open door turn after turn and hurt nobody, while he drew for his dares.
+ */
+export const NOBODY_LOOSE = "nobody is loose";
 
 /** The bars Scaffolding puts up as a door shuts (rules.ts `door`): some for each copy down past the first (B5). */
 export const doorBars = (s: CageState): number => CAGE_POOL.scaffoldBars * Math.max(0, s.powers.scaffold - 1);
@@ -631,7 +636,11 @@ export const build: Family = {
   value: (es, s) => value(es, s),
   at: points,
   trophies: {},
-  refuse: (ev, { s, port, ctx, n }) => (ev === "holdNow" ? holdNowRefusal(s, port, ctx, n) : ev === "ajar" && s.oneHand !== undefined ? NO_NEXT_TURN : null),
+  refuse: (ev, { s, port, ctx, n, more }) => {
+    if (ev === "holdNow") return holdNowRefusal(s, port, ctx, n);
+    if (ev !== "ajar") return null;
+    return s.oneHand !== undefined ? NO_NEXT_TURN : !more && loose(s, port).length === 0 ? NOBODY_LOOSE : null;
+  },
   shown: (s, _ctx, say) => {
     const st = s.fam?.build;
     if (st === undefined) return { fight: [], turn: [] };

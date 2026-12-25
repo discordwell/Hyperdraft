@@ -134,11 +134,12 @@ function inCellsOf(state: GameState, o: Observation, block: readonly BlockCell[]
 }
 
 /**
- * The heads of each cell shut in this fight, in the order shut (the cage's fight state, `cells`): the things a door shut
- * together stand in one cell (table.tsx `cellGroups`). Empty off a fight.
+ * How many things each cell shut in this fight holds, in the order shut (the cage's fight state, `cells`): the things a door
+ * shut together stand in one cell (table.tsx `cellGroups`). Empty off a fight. Regression (2026-12-24): it was their heads,
+ * and a Special Guest counts as two or three, so everybody shut in after one stood in the guest's cell.
  */
-function cellHeadsOf(state: GameState): readonly number[] {
-  return (cageIn(state)?.cells ?? []).map((c) => c.heads);
+function cellSizesOf(state: GameState): readonly number[] {
+  return (cageIn(state)?.cells ?? []).map((c) => c.kinds.length);
 }
 
 /** The cage's fight state, or null off a fight. */
@@ -296,7 +297,7 @@ function observed(state: BeastState, ahead = true): BeastObs {
   const block = blockOf(state);
   const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
   const owed = (dares?.owed ?? []).slice();
-  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype, numbers: numbersIn(state) }), ...((w) => (w === null ? {} : { withNone: w }))(withNone(g, state)), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
+  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellSizes: cellSizesOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype, numbers: numbersIn(state) }), ...((w) => (w === null ? {} : { withNone: w }))(withNone(g, state)), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
   seen.set(page, state);
   return page;
 }

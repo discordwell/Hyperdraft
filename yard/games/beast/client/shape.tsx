@@ -128,6 +128,8 @@ export type EndOffer = {
   readonly sinks?: { readonly card: number; readonly name: string };
   /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
+  /** In a room one hand long, which this end ends: whether it only walks on (mechanics/cage/one-hand.ts `walksOn`), and the signs whose prize he then takes home. */
+  readonly oneHand?: { readonly walks: boolean; readonly pays: NonNullable<CageView["oneHand"]>["rungs"] };
 };
 
 /** Its nerve is gone and something keeps it out of the cage, so it has its hand up. */
@@ -233,7 +235,8 @@ export type PlayPreview = {
   readonly kept: readonly number[];
   /**
    * The ends as each would be once the card lies there: of a card that takes a dare those that would then lose it, and of one
-   * that changes what the door does every one (lights.ts `Lights.door`, 2026-12-24). Absent for any other card.
+   * that changes what the door does every one (lights.ts `Lights.door`, 2026-12-24); in a room one hand long every one, of any
+   * card. Absent for any other card.
    */
   readonly ends?: readonly EndOffer[];
   /** `CageTurn.tramples` after the play, and `CageView.stampede`. */
@@ -330,10 +333,10 @@ export type BeastObs = Observation & {
   /** The fallen on this fight's floor (`fallenIn`); empty off a fight. */
   readonly fallen: readonly Fallen[];
   /**
-   * The heads of each cell shut this fight, in the order shut (the cage's `cells`), so the things one door shut stand in
-   * one cell; absent or empty, each shut thing stands in a cell of its own.
+   * How many things each cell shut this fight holds, in the order shut (the cage's `cells`), so the things one door shut
+   * stand in one cell; absent or empty, each shut thing stands in a cell of its own.
    */
-  readonly cellHeads?: readonly number[];
+  readonly cellSizes?: readonly number[];
   /** His Hype in a fight, as the cage holds it (`CageState.hype`), shown or not by the cage's view; absent off a fight. */
   readonly hype?: number;
   /** The numbers the cards of his hand make now, by card, where they are not all as printed (mechanics/cage/words.ts `cageAmounts`): their words say them, a narrow face shows them. Absent off a fight. */
@@ -430,6 +433,8 @@ export type Local = {
   readonly won?: WonRoom;
   /** The room the run was lost in, on its ending (rewind.tsx); absent: none, or a reload. */
   readonly lost?: LostRoom;
+  /** The room the run is won in, till its page turns to the ending (slice.tsx `lastSeen`); absent at any other time. */
+  readonly ends?: WonRoom;
   /** The turn of the last room's script a step brought up on this page; absent on one loaded in it, where nothing is told a second time (2026-12-23). */
   readonly script?: number;
 };
@@ -523,8 +528,12 @@ export type CageTold = {
   readonly heaves?: { readonly does: "pushes" | "hits"; readonly at: number };
   /** The Doorman has thrown a lock of its chains since the step began (thrown.tsx; 2026-12-24): who, and that it is `gone` from the floor, as the next turn begins. */
   readonly threw?: { readonly foe: number; readonly gone?: true };
+  /** What a card has given a prize since the step began: the box is at its feet as that is told (skin/prize-box.ts; 2026-12-24). */
+  readonly prized?: readonly number[];
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
+  /** What goes over to him with that blow (game.ts Beat "attack" `sends`): a fire (skin/fire-now.ts; 2026-12-24). */
+  readonly sends?: string;
   readonly struck?: readonly FigureId[];
   /** When the last of those was told, and that what follows it is on: SCP-1471 is far away again (from-far.ts `blowOn`; 2026-12-24). */
   readonly struckAt?: number;
@@ -852,7 +861,7 @@ export const GLYPHS = [
   // his block between fights: a cell, its days (his chalk tally: days held, packet "What the mechanic may rely on")
   "cell", "days",
   // the plan's grease-pencil marks (packet section 4) by map kind, and a hard room walked past (his chalk arrow)
-  "fight", "hard", "unknown", "stores", "rest", "page", "shop", "boss", "left", "waits",
+  "fight", "hard", "unknown", "lids", "stores", "rest", "page", "shop", "boss", "left", "waits",
   // G2: a card's raised face (the deck's toggle, a raised face shown anywhere); the cover's past videos and the Site's
   // book; Act 3's last stop, the front gate, where what he walked past waits
   "raised", "lowered", "videos", "book", "gate",

@@ -15,6 +15,7 @@ import { beginsRun, doLeft, giveOver, leftBuild, leftPictures, leftStills, takeE
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { fetchBehind, holdUntil } from "./app/later.ts";
+import { tellOfManifest } from "./app/home-screen.ts";
 import { ahead } from "./art/ahead.ts";
 import { awaited, drawnEarly, hasLanded, keepStills, quiet } from "./art/coming.ts";
 import { keepSmall } from "./art/small.ts";
@@ -342,7 +343,10 @@ void taken.then(() => {
     wantPages();
     if (soon) game.wiki?.near?.();
   };
-  void fetchBehind({ stage: stageFirst, rest, wiki: wikis, pages, clear, begun: goneOn, onTitle: () => store.getSnapshot().shell.screen !== "game", still });
+  void fetchBehind({ stage: stageFirst, rest, wiki: wikis, pages, clear, begun: goneOn, onTitle: () => store.getSnapshot().shell.screen !== "game", still })
+    .then(still)
+    .then(() => ahead.between())
+    .then(() => tellOfManifest());
   // The rules at once as a pointer comes to a control that opens them.
   const toRules = (e: Event): void => {
     if (!(e.target instanceof Element) || e.target.closest('[data-control="rules"]') === null) return;

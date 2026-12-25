@@ -8,7 +8,10 @@ import { entriesFrom } from "../../../packages/wiki/bin/entries.ts";
 import type { EntriesFrom } from "../../../packages/wiki/src/build-entries.ts";
 import { buildEntries } from "../../../packages/wiki/src/build-entries.ts";
 import type { Entries, FightRow, FoeEntry, TurnSign } from "../../../packages/wiki/src/entries.ts";
-import { bare } from "../../../packages/wiki/src/entries.ts";
+import { bare, signAt, wordOfSign } from "../../../packages/wiki/src/entries.ts";
+import type { Index } from "../../../packages/wiki/src/find.ts";
+import { find, indexOf, shownOf } from "../../../packages/wiki/src/find.ts";
+import { SIGN_SAYS, TRAIT_SIGNS } from "../client/foe-signs.ts";
 import { FOES } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import { card, fight } from "../content/keys.ts";
@@ -19,9 +22,11 @@ import { ACT3_FOES } from "../content/foes/act3.ts";
 
 let from: EntriesFrom;
 let e: Entries;
+let index: Index;
 beforeAll(async () => {
   from = await entriesFrom(readManifest("last-train"));
   e = buildEntries(from);
+  index = indexOf(e);
 }, 120_000);
 
 // The owner's list of the wiki's gaps, 2026-12-24: 22 signs and 44 words with a sign on them were found by their name alone.
@@ -36,6 +41,32 @@ describe("what the signs look like", () => {
       expect(n >= 2 && n <= 5, `${s.id}: ${s.looks}`).toBe(true);
     }
     for (const s of e.signs) expect(words(s.looks!).filter((w) => words(s.name).includes(w)), `${s.sign}: ${s.looks}`).toEqual([]);
+  });
+
+  /** What the wiki answers a typed line with, before all else it shows. */
+  const answer = (line: string): string => {
+    const s = shownOf(find(index, line)!);
+    return s.asksFirst ? s.asks[0]!.ask.id : s.groups[0]!.hits[0]!.doc.to;
+  };
+  /** Where a sign stands: the word it is the sign of, or its place among the signs. */
+  const placeOf = (sign: string): string => ((s) => wordOfSign(e, s) ?? signAt(s))(e.signs.find((s) => s.sign === sign)!);
+
+  // Regression (a stranger's look, 2026-12-24): the words were written and the search went past them: "two arrows in a
+  // circle" was answered with the arrow that points at a carriage, "a flame on a line" with Heat.
+  it("answers what a sign looks like with that sign", () => {
+    const wrong = e.signs.flatMap((s) => (answer(s.looks!) === (wordOfSign(e, s) ?? signAt(s)) ? [] : [`${s.sign}, ${s.looks}: ${answer(s.looks!)}`]));
+    expect(wrong).toEqual([]);
+  });
+
+  // The same stranger's own words, written down before he read any of ours.
+  it("answers what somebody calls a sign who has read none of this", () => {
+    const said = { fist: "grit", crosshair: "aim", "fish hook": "hook", "sword on a cart": "car-hit", "sword on wheels": "car-hit", "ball and chain": "drag", "flame on a line": "light", feather: "air", hourglass: "later", skull: "falls" };
+    expect(Object.keys(said).map((line) => [line, answer(line)])).toEqual(Object.entries(said).map(([line, sign]) => [line, sign === "aim" ? "t:aim" : placeOf(sign)]));
+  });
+
+  it("has every sign the fight draws, by the name its drawing has there", () => {
+    const has = new Set([...e.signs, ...e.words].map((s) => s.sign));
+    expect([...Object.keys(SIGN_SAYS), ...Object.values(TRAIT_SIGNS).map((s) => s.glyph)].filter((sign) => !has.has(sign))).toEqual([]);
   });
 });
 
@@ -162,7 +193,7 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
   gun_car: () => expect(signs("gun_car", "hit").map((s) => s.times)).toEqual([3, 2, 3, 2, 3, 2, 3, 2]),
   mail_van: () => expect([on("mail_van", "freeze", "third"), on("mail_van", "grit", "every foe"), numbers("mail_van", "grit"), on("mail_van", "hit")]).toEqual([[1, 3, 5, 7], [2, 4, 6, 8], ["2"], []]),
   trestle_foreman: () => expect([on("trestle_foreman", "hit"), rowsIn("sawyer").length]).toEqual([EIGHT, 2]),
-  sawyer: () => expect([on("sawyer", "cut", undefined, 0), on("sawyer", "cut", undefined, 1)]).toEqual([[1, 3, 5, 7], [1, 3, 5, 7]]),
+  sawyer: () => expect([on("sawyer", "cut", undefined, 0), on("sawyer", "cut", undefined, 1)]).toEqual([[1, 3, 5, 7], [2, 4, 6, 8]]),
   hangmans_widow: () => expect([on("her_hook", "hook", undefined, 0), on("her_hook", "hook", undefined, 1)]).toEqual([[1, 3, 5, 7], [2, 4, 6, 8]]),
   devil: () => expect([on("devil", "hit"), on("devil", "drag"), on("devil", "pull"), on("devil", "guard")]).toEqual([EIGHT, [1, 3, 5, 7], [2, 4, 6, 8], [2, 4, 6, 8]]),
   devil_table: () => expect([on("devil_table", "hit"), on("devil_table", "car-hit")]).toEqual([[1, 3, 4, 6, 7], [2, 5, 8]]),
