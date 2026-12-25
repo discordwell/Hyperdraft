@@ -30,8 +30,8 @@ export function opens(es: EncSim): void {
   }
 }
 
-/** How much less of the limit a card uses: all of it on the suitcase's first turns, and with Haiku in front the first 1 of a turn. */
-export const less = (es: EncSim, { cost }: CardFace): number => (typeof cost !== "number" ? 0 : es.enc.turn === 1 && suitcase(es) > 1 ? cost : cost === 1 && can(es, "turn:haiku") ? 1 : 0);
+/** How much less of the limit a card uses than `cost`: all of it on the suitcase's first turns, and with Haiku in front the first 1 of a turn. */
+export const less = (es: EncSim, face: CardFace, cost: number): number => (es.enc.turn === 1 && suitcase(es) > 1 || face.cost === 1 && can(es, "turn:haiku") ? cost : 0);
 
 /** A card is paid for, `cost` of it: what it does then. */
 export function plays(es: EncSim, card: CardUid, cost: number, effect: Effect, free: boolean): Effect {
@@ -83,8 +83,7 @@ export function harder(es: EncSim, by: EffectSource): number {
 /** What a card of his says it uses, whatever it uses now. */
 function printed(es: EncSim, uid: CardUid): number {
   const it = es.run.deck[uid], def = it === undefined ? undefined : es.game.content.cards[it.card];
-  const cost = def === undefined || def.type === "junk" ? null : (it!.tier > 0 ? def.upgraded : def.base).cost;
-  return typeof cost === "number" ? cost : 9;
+  return def === undefined || def.type === "junk" ? 9 : (it!.tier > 0 ? def.upgraded : def.base).cost;
 }
 
 /** The stamp's own fights are counted as each is won, before its cards are laid out, so the last of them pays them all too. */

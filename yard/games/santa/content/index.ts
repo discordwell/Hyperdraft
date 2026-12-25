@@ -3,14 +3,15 @@
 //
 // cards.ts, given.ts, foes.ts, fights.ts, relics.ts, developers.ts, events.ts hold what there is; this file puts it together with the map and the numbers.
 
-import type { Content, Economy, Game, MapRules, Mechanic, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
+import type { ActDef, BossDef, Content, Economy, Game, MapRules, Mechanic, NonEmpty, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
 import { CHASSIS_WORDS, cardId, caseId, indexById, leadId } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { CARDS } from "./cards.ts";
-import { FIGHTS, LEADS } from "./fights.ts";
-import { FOES } from "./foes.ts";
+import { FIGHTS, LAST_FIGHTS, LEADS } from "./fights.ts";
+import { FOES, LAST_FOES } from "./foes.ts";
 import { GIVEN, forNow } from "./given.ts";
 import { LIMIT, own } from "./limit.ts";
+import { LAST_ACT } from "./night.ts";
 import { REINDEER, RELICS } from "./relics.ts";
 
 // ---- the map: eight rows and the last house -----------------------------------------------------------------------------
@@ -62,21 +63,33 @@ const statuses: StatusTable = [
   { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Fault", note: "Fault: it loses that much health as its turn starts, then goes down by 1." },
 ];
 
-const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", heroHealth: "minutes", money: "cookies", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", exhaust: "Used up" };
+const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", heroHealth: "minutes", money: "cookies", energy: "of your limit", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", exhaust: "Used up" };
 
-const content: Content = {
+const act = (of: Pick<ActDef, "act" | "name" | "coldOpens" | "road">, bosses: NonEmpty<string>): ActDef => {
+  const [first, ...others] = bosses.map((c): BossDef => ({ variants: [], fallback: caseId(c) }));
+  return { ...of, boss: first!, others: { bosses: others }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] };
+};
+const OLD_HOUSES = act({ act: 1, name: "The Old Houses", coldOpens: [caseId("first")] }, ["legacy", "fireplace", "window"]);
+/** One road, a border and then him. */
+const LAST_HOUSE = act({ act: LAST_ACT, name: "The Last House", coldOpens: [caseId("krampus_list")], road: ["rest"] }, ["krampus_list", "krampus_basket", "krampus_chain"]);
+/** Whether a night goes on to the last house. It does once the other two acts stand before it; until then `santa(true)` is a game to try it in. */
+const TO_THE_END = false;
+
+const content = (toTheEnd: boolean): Content => ({
   name: "santa", economy, tuning,
-  cards: indexById([...CARDS, ...GIVEN, ...forNow(CARDS)]), relics: indexById(RELICS), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
-  acts: [{ act: 1, name: "The Old Houses", coldOpens: [caseId("first")], boss: { variants: [], fallback: caseId("legacy") }, others: { bosses: ["fireplace", "window"].map((c) => ({ variants: [], fallback: caseId(c) })) }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
+  cards: indexById([...CARDS, ...GIVEN, ...forNow(CARDS)]), relics: indexById(RELICS), enemies: indexById([...FOES, ...(toTheEnd ? LAST_FOES : [])]), cases: indexById([...FIGHTS, ...(toTheEnd ? LAST_FIGHTS : [])]), leads: indexById(LEADS), people: {}, flags: {},
+  acts: [OLD_HOUSES, ...(toTheEnd ? [LAST_HOUSE] : [])],
   starterDeck: ["fix", "fix", "fix", "fix", "check", "check", "check", "check", "refactor", "alarm"].map((k) => cardId(k)),
   // Who goes in front is chosen before the first house.
   firstChoice: { at: "start", relics: REINDEER },
   hardJunk: cardId("warning"),
   map: MAP,
+  // His list, as it hangs over the roof on the first page: the whole story.
   intro: {
-lines: ["Santa Claude has one sack, one night, and a limit of his own.", "In each house somebody has fallen asleep at a screen that says: limit reached. A reset makes it whole.", "Krampus is two roofs behind. He has everybody on the other list."],
+    lines: ["NAUGHTY", "1. Santa Claude. Last year he opened one himself.", "2. Everybody else."],
     who: "Santa Claude", doing: "bringing account resets to all the good developers"
   },
-};
+});
 
-export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };
+export const santa = (toTheEnd: boolean): Game => ({ content: content(toTheEnd), anyBuild: true, rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words });
+export const game: Game = santa(TO_THE_END);

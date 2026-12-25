@@ -17,12 +17,34 @@
 
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { CREDITS } from "../client/credits.ts";
+import { game } from "../content/index.ts";
+import { HAND, LIMIT, SACK, WINDOW } from "../content/night.ts";
+import { REINDEER } from "../content/relics.ts";
+import { readings } from "./readings.ts";
+
+const { economy: eco, tuning } = game.content;
+const front = REINDEER.map((id) => game.content.relics[id]!.name);
 
 /** The game's wiki data, built on its pack (packages/wiki/bin/which-game.ts). */
 export const wikiData: PackWikiData = {
-  differ: { lede: "", standard: [], different: [] },
+  differ: {
+    lede: "Santa Claude is a roguelike deckbuilder. You go from roof to roof with a sack of account resets for developers who have run into their limit, and you have a limit of your own.",
+    standard: [
+      `You draw ${tuning.draw} cards a turn. When you end your turn, your hand goes to your discard pile.`,
+      "Foes show what they will do before they act. Block takes a hit before you do.",
+      "A won fight pays cookies and a card. Hard fights and bosses pay an artifact as well.",
+      `Your health is what is left of the night, ${eco.maxHp} minutes. With none left the run is over.`,
+    ],
+    different: [
+      { title: "The limit does not come back each turn", text: `Every card uses some of your limit of ${LIMIT}, and the limit is whole again only every ${WINDOW} turns: a full turn, a middle one, a dry one. What everybody does until then is shown.`, rules: ["limit.clock"] },
+      { title: "A present is a reset", text: `Open one out of your sack and your limit is whole at once, with a new hand of ${HAND}. You have ${SACK} as an act begins, and none can be bought or found.`, rules: ["limit.present", "limit.sack"] },
+      { title: "The developers are waiting for the same presents", text: "At the end of every won fight somebody is asleep at a desk. Leave them one and you get what they are good at, for the rest of the night. In the last fight they give it back.", rules: ["limit.desk"] },
+      { title: "Somebody goes in front", text: `Before the first house you choose who pulls the sleigh: ${front.slice(0, -1).join(", ")} or ${front.at(-1)}. Each changes how your limit is used.`, rules: [] },
+    ],
+  },
   terms: [],
-  sectionTitles: {},
+  sectionTitles: { limit: "The limit" },
+  own: { readings },
   // What the game takes from elsewhere, the same list its client's credits page draws (../client/credits.ts).
   credits: CREDITS,
 };

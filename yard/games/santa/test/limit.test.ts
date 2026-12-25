@@ -2,9 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import { observe } from "../../../packages/core/src/index.ts";
-import { game } from "../content/index.ts";
 import { LIMIT, SACK, ahead, fightOf } from "../content/limit.ts";
-import { END, OPEN, after, hand, into, left, play } from "./fight.ts";
+import { END, OPEN, after, game, hand, into, left, play } from "./fight.ts";
 
 describe("the limit", () => {
   it("is whole on turns 1, 4 and 7, and what is used stays used in between", () => {

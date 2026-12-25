@@ -3,8 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
 import { away } from "../content/limit.ts";
-import { game } from "../content/index.ts";
-import { END, OPEN, after, enc, hand, held, into, left, play } from "./fight.ts";
+import { END, OPEN, after, enc, game, hand, held, into, left, play } from "./fight.ts";
 
 const fill = (n: number, ...cards: readonly string[]): readonly string[] => [...cards, ...Array.from({ length: n - cards.length }, () => "fix")];
 /** On to the first turn that has these cards in the hand. */

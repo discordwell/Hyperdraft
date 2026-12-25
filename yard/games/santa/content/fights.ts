@@ -1,15 +1,17 @@
 // Who stands in which house.
 
-import type { CaseDef, LeadDef } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseDef, LeadDef } from "../../../packages/core/src/index.ts";
 import { caseId, enemyId, leadId } from "../../../packages/core/src/index.ts";
+import { LAST_ACT } from "./night.ts";
 
-const fight = (id: string, name: string, tier: CaseDef["tier"], ...foes: readonly string[]): CaseDef => ({
-  id: caseId(id), name, act: 1, tier, street: false,
+const inAct = (act: ActNo) => (id: string, name: string, tier: CaseDef["tier"], ...foes: readonly string[]): CaseDef => ({
+  id: caseId(id), name, act, tier, street: false,
   place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
   enemies: foes.map((f) => ({ enemy: enemyId(f), cast: null, ownStep: null })),
   // The rest of a case is the first game's; a plain fight has none of it.
   opening: null, people: [], waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null, onClose: [], followUps: [],
 });
+const fight = inAct(1), last = inAct(LAST_ACT);
 
 /** Three icicles on a piece of gutter: the small one falls on the first middle turn, the next on the dry one, the big one on the dry turn after. */
 const GUTTER = ["timeout_small", "timeout", "timeout_big"] as const;
@@ -51,6 +53,12 @@ export const FIGHTS: readonly CaseDef[] = [
   fight("fireplace", "The Fireplace", "boss", "firewall"),
   fight("window", "The Big Window", "boss", "captcha"),
   fight("legacy", "The Old House", "boss", "legacy", "legacy", "legacy", "legacy"),
+];
+/** The last house, by what he has with him: a run is dealt one of the three as it starts. */
+export const LAST_FIGHTS: readonly CaseDef[] = [
+  last("krampus_list", "The Last House", "boss", "krampus_list"),
+  last("krampus_basket", "The Last House", "boss", "krampus_basket", "basket"),
+  last("krampus_chain", "The Last House", "boss", "krampus_chain"),
 ];
 
 // A run on a map shows no leads, but the act's type asks for a midpoint, an elite, a pool and a street lead.
