@@ -248,6 +248,23 @@ The Toll is a third thing. The man at the gate takes the dearest card in your ha
 
 At the Toll one board in each group paid 25 to 30 more and the others the same. The mend belongs to today's toll. A dearer one as well was not counted, and is not meant.
 
+**Built** 2026-12-25, as written above. The quick player on more boards than the table above has, each the same before and after:
+
+| | Decks, boards | Before | After | Fell |
+| --- | --- | --- | --- | --- |
+| The Night Exchange, 12 a line | strong, 16 | 0.4 | 1.8 | 0, 0 |
+| | middling, 13 | 2.5 | 17.9 | 0, 1 |
+| The same at 10 a line | strong, 16 | 0.4 | 0.6 | 0, 0 |
+| | middling, 13 | 2.5 | 11.1 | 0, 0 |
+| Section Four, 18 and 10 | strong, 16 | 1.4 | 5.1 | 0, 0 |
+| | middling, 15 | 0.8 | 5.1 | 0, 0 |
+| The Toll | strong, 12 | 4.8 | 6.8 | 0, 0 |
+| | middling, 11 | 2.5 | 3.5 | 0, 0 |
+
+The careful player on six boards of strong decks each: the Night Exchange 4.3, now 8.8; Section Four 0.5, now 3.7; nobody fell.
+
+Two things came out in the building. On Hard the Night Exchange closed before its last bells, so turn 5 rang for nothing; now it rings, and that is about 5 more for middling decks than the first table says. And 20 of the 23 boards at the Toll came out the same: two paid 25 and 30 more, one 18 less. So the 12 a line falls on middling decks and hardly on strong ones, and it is the first to turn down.
+
 **The next number.** The Night Exchange back at 10. Section Four at 15 and 8.
 
 ## What it comes to
