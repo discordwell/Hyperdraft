@@ -6,6 +6,7 @@
 import type { Sym as CardSym } from "@yard/core";
 import type { CaseView, RuleSign as Sign } from "@yard/mechanics";
 import { wholeRule } from "@yard/mechanics";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { StruckSymbol } from "../shared/ui/Glyph.tsx";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
@@ -83,6 +84,9 @@ function Things(props: { readonly m: EncounterModel; readonly size: number }) {
   const dead = (viewOf(m)?.now as Now | null | undefined)?.dead ?? [];
   const pot = potNow(m);
   const n = countOf(m);
+  // What the count comes to with the cards on the clip, where the rule tells it.
+  const store = useStore(), { staging, busy } = useSnap();
+  const then = busy || staging.spend.length === 0 ? undefined : store.currentSession()?.plan(staging.spend, false, staging.sent)?.comesTo;
   return (
     <>
       <span className="enc-sign-pic">
@@ -96,6 +100,7 @@ function Things(props: { readonly m: EncounterModel; readonly size: number }) {
               {n}
             </span>
           )}
+          {then !== undefined && then !== n && <span className="enc-sign-n" data-preview="true" data-sign-then={then}>→ {then}</span>}
           {pot !== null && (
             <span className="enc-sign-n" data-pot={pot.yours} data-won={pot.comes > 0 ? "true" : "false"}>
               <Sym name="coin" size={size * 0.8} />

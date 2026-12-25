@@ -179,6 +179,7 @@ button.enc-block { --tick: 1.05; }
 .enc-sign-pic { position: relative; display: inline-flex; }
 .enc-sign-n { display: inline-flex; align-items: center; gap: 0.12em; font-variant-numeric: tabular-nums; }
 .enc-sign-n[data-won="false"] { opacity: 0.75; }
+.enc-sign-n[data-preview] { outline: none; opacity: 0.75; }
 .enc-sign-word { font-size: 0.72em; text-transform: uppercase; }
 [data-ends] .enc-sign { display: none; }
 .enc-rule { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; padding: 2px 8px; background: var(--panel); --cut: var(--panel); }

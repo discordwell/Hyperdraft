@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { buildExampleState, cardId, caseId, endTurnPlan, step } from "@yard/core";
+import { buildExampleState, cardId, caseId, endTurnPlan, spendAction, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { bandOf } from "../../src/encounter/band.ts";
+import { askedBy, bandOf } from "../../src/encounter/band.ts";
 import { lastSwingers } from "../../src/encounter/plan.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -55,6 +55,24 @@ describe("a swing that is coming as the case closes", () => {
     const plan = endTurnPlan(noir, s, "1")!;
     expect(plan.closes).toBe(true);
     expect(lastSwingers(plan).map((a) => a.intent?.action)).toEqual(["axe_handle", "spray"]);
+  });
+});
+
+// Regression (somebody at Down Number Nine on Hard, 2026-12-25): the sign said 4 men and five came home, for a step filled in
+// the same spend brought one more before the cage went up.
+describe("the cage at Down Number Nine", () => {
+  it("says, with the cards on the clip, what it will ask and how many come home", () => {
+    const s = fight("down_number_nine", ["duck", "sleeve_card", "jab", "jab", "jab", "jab", "jab", "jab", "jab", "jab"]);
+    if (s.screen.screen !== "encounter") throw new Error("not in the fight");
+    s.screen.enc.progress.beats[0]!.steps[0]!.placed = 2;
+    const cage = (x: GameState) => enc(open(x)).beats.at(-1)!.steps[0]!;
+    const home = (x: GameState) => (enc(open(x)).mech!["case"] as { now: { sign: { n: number } } }).now.sign.n;
+    const plan = endTurnPlan(noir, s, "1")!, r = step(noir, s, spendAction([1 as never]));
+    if (!r.ok) throw new Error("not spent");
+    expect(cage(r.state).size).toBeGreaterThan(cage(s).size!);
+    expect(plan.landing.asks).toEqual([{ step: cage(s).key, size: cage(r.state).size }]);
+    expect(plan.comesTo).toBe(home(r.state));
+    expect(askedBy(plan.landing, enc(open(s)), new Map()).get(cage(s).key)?.n).toBe(cage(r.state).size! - cage(s).size!);
   });
 });
 

@@ -15,8 +15,6 @@ player stumbles over it. One line each, the most-met first.
 - On a slow line the study's room is a blur for six seconds behind its cards, and the wiki's own pictures come up to nine
   seconds after it: small copies of them.
 - On a slow line the title's tune shares the way with CONTINUE, two and a half seconds of its twenty-two.
-- In Down Number Nine, laying the cards that fill two steps shows the two men who will come, and the cage's tile still asks
-  what it asks now: a pencil on it with how many more.
 - Sleep on It, the plain one, gives nothing by itself: it could double all that goes on the case (a Fill, a Hunch) and the better
   one keep the hand as well.
 - On a phone the row of the last runs lies over his shoes in the title's painting: the menu beside it has no room for the row.
