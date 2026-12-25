@@ -303,7 +303,7 @@ function grips(p, dt) {
 /** Whether it strikes her, in its own body (hulls.js, HEAT): p.heat 2 with this End turn, 1 not before the turn after, 0 neither (../board/scene.js). It comes and goes in a tenth of a second. */
 function heats(p, dt) {
   const k = calm ? 1 : 1 - Math.exp(-dt * 20), to = (now, is) => (Math.abs(is - now) < 0.01 ? is : now + (is - now) * k); p.now = to(p.now ?? 0, +(p.heat === 2)); p.soon = to(p.soon ?? 0, +(p.heat === 1))
-  for (const g of [p.hull, p.turret, p.arms, ...(p.talons ?? [])]) for (const m of g?.halos ?? []) m.visible = p.now > 0 || p.soon > 0
+  for (const g of [p.hull, p.turret, p.arms, ...(p.talons ?? [])]) for (const m of g?.halos ?? []) m.visible = p.now > 0 || p.soon > 0 || p.side !== 'you' /* a dark line round each of his, so that it is seen before his own hull, which has the same paint */
   if (p.now > 0.02 && p.visible) light.disc(p.position, Math.max(p.it.long, p.it.wide) * p.k * 0.5 + Math.min(60 * PIXEL.value, 46), INK.harm, 0.8 * p.now) // and a red light on the ground round whoever strikes her now
 }
 /** Everything twice this turn (Wait for It): its engines burn where it stands, and it has not gone yet */
