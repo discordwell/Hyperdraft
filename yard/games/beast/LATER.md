@@ -37,5 +37,8 @@ looked at in the running page.
 - A fight's stage can be made while the map still stands (`Stage.ahead` in packages/shell), so that a
   press on a room is answered sooner. His own stage, `client/skin/theatre.tsx`, gives the figures
   their faces before it hands the scene on: it needs an `ahead` of its own that does the same first.
+- A Wrong Copy walks in from the right edge of the picture, though SCP-914's words say that it walks
+  out and its right door stands open for it. The stage can bring one figure out of another: SCP-3199's
+  eggs come that way (`out`).
 - About a fifth of the lines written for the game are never shown on any page (`yard playable`
   counts them). They could go, or get a place.
