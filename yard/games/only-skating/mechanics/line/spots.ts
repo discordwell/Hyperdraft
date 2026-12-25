@@ -341,6 +341,12 @@ export function spotCountsSays(es: EncSim, s: LineState, card: LineCard): string
   return at?.row.countsSays?.(at, card) ?? null;
 }
 
+/** Why a card of her hand would be none of the tricks the place counts, laid now, in a sentence; null where it would, and where the place counts none. */
+export function spotSkips(es: EncSim, s: LineState, card: LineCard): string | null {
+  const at = openAt(es, s);
+  return at?.row.skips?.(at, card) ?? null;
+}
+
 /** How many times over a whole landing counts here, and what for, or null for as it is. */
 export function spotMultiplies(es: EncSim, s: LineState): { readonly n: number; readonly words: string } | null {
   const at = openAt(es, s);

@@ -4,7 +4,8 @@
 // effect. Time is the replay's own: a frozen clock freezes every effect.
 
 import { describe, expect, it } from "vitest";
-import type { CardSymbol } from "@yard/core";
+import type { CardSymbol, EventBlock } from "@yard/core";
+import { foldEvents } from "@yard/core";
 import { listen } from "../../src/audio/door.ts";
 import type { Told } from "../../src/audio/door.ts";
 import { dragOf } from "../../src/encounter/drag.ts";
@@ -316,6 +317,23 @@ describe("the effects layer", () => {
     expect(page.asked).toContain(`[data-region=in-play] [data-card-uid="${temper}"]`);
     clock.advance(1000);
     expect(fx.active()).toEqual([]);
+  });
+
+  it("makes one word with its sum of two on each other's heels, and puts another over the one that stands", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.load(firstTurnSession(store.game, "wine_cellar"));
+    clock.advance(1000);
+    store.timeline.finish();
+    const fx = new EncounterFx(store, fakePage().locate);
+    const from = (relic: string, status: string, delta: number, after: number) => [{ e: "triggered", by: { src: "relic", relic }, on: "turnEnd" }, { e: "status", unit: { unit: "player" }, status, delta, after }];
+    const events = [{ block: "play", label: "", children: [...from("a", "grit", 1, 1), ...from("b", "grit", 2, 3), ...from("c", "exposed", 1, 1)] }] as unknown as EventBlock[];
+    store.timeline.play({ events, expected: foldEvents(store.timeline.view(), events), kind: "own" });
+    clock.advance(150);
+    const pops = fx.active().flatMap((it) => (it.kind === "pop" ? [it] : []));
+    expect(pops.map((p) => p.text)).toEqual(["+3 GRIT", "+1 EXPOSED"]);
+    expect(Math.abs(pops[0]!.at.y - pops[1]!.at.y)).toBeGreaterThanOrEqual(36);
   });
 
   // Regression (2026-12-24, somebody who played an evening on a busy machine): a frame drawn a second after a "10" had gone showed it

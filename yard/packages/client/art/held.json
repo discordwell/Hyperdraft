@@ -1,0 +1,12 @@
+{
+ "why": "2026-12-24 (485), the owner: \"there are way too many teakettles in these games. I have no idea why but it doesn't need to be a thing\". Each of these shows a coffee pot or what is taken for one, in somebody's hand or as what the picture is of, so it is shown nowhere until its new painting is here (art-runs/yard-noir/asks/2026-12-24-no-kettle.json). A close then has no picture, and for the second sawyer the first one comes. Each is held by its content: as soon as another painting, or another body, is taken in under its name, it is shown again, with nothing to change here; `pnpm client:art` reads this.",
+ "paintings": {
+  "bust.sawyer_2": "8a896a13004f05a93b6329658f724cef4f9e642f363daecd88c37e06d9a810e8",
+  "char.sawyer_2.idle": "b01193484301a5511fb93894b413e070536784ae6d8ac41d715d656657142c4d",
+  "close.coffee": "d523378d15c74965067d4e22210ef4ba4fd57238539d14b142c73ec6e7232521",
+  "close.picket": "1b35aa03b55699192be4edc2eae3293ef47f67682cbc90098b812f77385bd3ab"
+ },
+ "bodies": {
+  "char.sawyer_2.idle": "9010710ea84976c3e925fb79c7ab8578533988994ed3c390d8285f2b56010024"
+ }
+}

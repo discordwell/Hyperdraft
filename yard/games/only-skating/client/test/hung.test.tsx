@@ -16,7 +16,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, fight } from "../../content/keys.ts";
-import { COLLECTION, DOWN, LOOSE, pieceHits } from "../../mechanics/line/spots-bosses.ts";
+import { COLLECTION, DOWN, LOOSE, pieceHits, piecePast } from "../../mechanics/line/spots-bosses.ts";
 import { KINDS } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
@@ -67,15 +67,15 @@ const stamps = (html: string): readonly string[] => [...html.matchAll(/data-stal
 
 describe.each([[[1728, 934]], [[844, 390]]] as const)("Lord Alabaster's collection at %s", (size) => {
   it.each(["hard", "regular"] as const)("says on every piece, and on every card that brings one down, what it adds (%s)", async (difficulty) => {
-    const n = pieceHits(difficulty === "hard"), html = await page(dealt(difficulty), size);
+    const n = pieceHits(difficulty === "hard"), hit = n - piecePast(difficulty === "hard"), html = await page(dealt(difficulty), size);
     expect(pieces(html)).toEqual({ spin: `up ${n}`, grind: `up ${n}`, hands: `up ${n}`, flip: `up ${n}` });
-    // The Kickflip and the 5-0 have one symbol each and the Smith two; the Ollie and the Brace none.
-    expect([...stamps(html)].sort()).toEqual([`+${n}`, `+${n}`, `+${2 * n}`].sort());
+    // On a card, what it adds over his head: the Kickflip and the 5-0 have one symbol each and the Smith two; the Ollie and the Brace none.
+    expect([...stamps(html)].sort()).toEqual([`+${hit}`, `+${hit}`, `+${2 * hit}`].sort());
   });
   it("says before a card is played what it makes of his hit, then has the piece over her, then in the pool with a ×2", async () => {
-    const s = dealt("hard"), n = pieceHits(true), kick = uidOf(s, "kickflip");
-    expect(await page(s, size)).not.toContain(`data-blow="${n}"`);
-    expect(await page(s, size, "kickflip")).toContain(`data-blow="${n}"`);
+    const s = dealt("hard"), n = pieceHits(true), hit = n - piecePast(true), kick = uidOf(s, "kickflip");
+    expect(await page(s, size)).not.toContain(`data-blow="${hit}"`);
+    expect(await page(s, size, "kickflip")).toContain(`data-blow="${hit}"`);
     const played = does(s, `play:${kick}`), on = await page(played, size);
     expect(pieces(on)).toMatchObject({ flip: `loose ${n}`, spin: `up ${n}` });
     expect(pieces(await page(does(played, "endTurn:ride"), size))).toMatchObject({ flip: `down ×${COLLECTION.counts}`, spin: `up ${n}` });

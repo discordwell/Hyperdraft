@@ -162,9 +162,9 @@ describe("the parties' acts in their fights (2.12)", () => {
 
   it("says nothing to a module that the modules do not hold: round 1's squeeze, heave, push and example are gone", () => {
     expect(strayWords(PACK)).toEqual([]);
-    // Break: the Cook's pot squeezing a grabbed skater again, as round 1's did.
+    // Break: the Cook squeezing a grabbed skater again, as round 1's did.
     const cook = PACK.enemies[foe("cook")]!;
-    const squeeze = { ...cook, pattern: { ...cook.pattern, actions: cook.pattern.actions.map((a) => (a.name === "Into the Pot" ? { ...a, effect: [...a.effect, { op: "mech", id: LINE, ev: "squeeze", n: 14 } as Op] } : a)) } } as unknown as EnemyDef;
+    const squeeze = { ...cook, pattern: { ...cook.pattern, actions: cook.pattern.actions.map((a) => (a.name === "Grab for the Pot" ? { ...a, effect: [...a.effect, { op: "mech", id: LINE, ev: "squeeze", n: 14 } as Op] } : a)) } } as unknown as EnemyDef;
     expect(strayWords({ ...PACK, enemies: { ...PACK.enemies, [cook.id]: squeeze } })).toEqual(["cook: line squeeze"]);
   });
 

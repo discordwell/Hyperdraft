@@ -320,7 +320,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(lets === undefined || own === null ? {} : { trick: { name: own.name, says: lets.says, thing: own.thing, mark: lets.mark } }),
     deals: thing?.each ?? land?.landing.deals ?? null,
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),
-    ...(thing === null ? {} : { gives: { n: thing.each, of: madeOf(thing.landing), ...(thing.landing.pours === undefined ? {} : { pours: thing.landing.pours.length }) } }),
+    ...(thing === null ? {} : { gives: { n: thing.each, of: madeOf(thing.landing), ...(thing.landing.pours === undefined ? {} : { pours: thing.landing.pours.length }), ...(thing.landing.rest === undefined ? {} : { rest: thing.landing.rest.n }) } }),
     ...debts,
     ...((land ?? thing)?.goesOn === true ? { goesOn: true } : {}),
     ...((land ?? thing)?.longest === undefined ? {} : { longest: (land ?? thing)!.longest! }),
@@ -410,7 +410,8 @@ export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */
 export function godsIn(g: Game, state: GameState, obs: Observation): Gods {
-  return mechOf(obs)?.debt ?? godsOfRun(g, state.run.act, debtRunOf(state.run));
+  const near = lineRunOf(state.run)?.record?.near;
+  return mechOf(obs)?.debt ?? { ...godsOfRun(g, state.run.act, debtRunOf(state.run)), ...(near === undefined ? {} : { near }) };
 }
 
 /** The run's gods of a state. Reads the state; writes nothing. */

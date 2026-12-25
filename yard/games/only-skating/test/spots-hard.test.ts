@@ -12,6 +12,7 @@ import type { Kind } from "../mechanics/types.ts";
 import { edit, endTurn, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { lineFor, spotFight, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
+import { spotSign } from "../mechanics/line/spots.ts";
 
 const trick = (s: GameState): GameState => {
   const at = plantHand(game, s, ["kickflip"], 9);
@@ -259,10 +260,10 @@ describe("Private View: what clearing a room costs", () => {
   });
 
   it("says before it what then goes: on its sign, on the button and beside who is next in", () => {
-    const at = (kind: Kind) => { const s = mostly(S, kind), v = viewOf(s); return { sign: v.spot.trick!.sign, cloth: v.spot.trick!.things["cloth"], next: v.nextDoes, words: v.lands.find((l) => l.foe === mummer)!.words }; };
-    expect(at("spin")).toMatchObject({ sign: { n: "2", kind: "spin", bad: true, marks: [{ does: "costs", n: "\u221216" }] }, cloth: 1, next: null, words: expect.stringContaining("you lose 16 health") });
-    expect(at("hands")).toMatchObject({ sign: { n: "2", kind: "hands", bad: true, marks: [{ does: "coin", n: "50" }] }, next: { does: "fee", n: 50 }, words: expect.stringContaining("they take 50 coin") });
-    expect(at("flip")).toMatchObject({ sign: { n: "2", kind: "flip", bad: true, marks: [{ does: "short", n: "2" }] }, next: { does: "lift", n: 2 }, words: expect.stringContaining("cuts two cards from your next hand") });
+    const at = (kind: Kind) => { const s = mostly(S, kind), v = viewOf(s); return { bad: v.spot.trick!.sign.bad, pays: v.spot.trick!.sign.tags!.filter((t) => t.lit).map((t) => t.mark), cloth: v.spot.trick!.things["cloth"], next: v.nextDoes, words: v.lands.find((l) => l.foe === mummer)!.words }; };
+    expect(at("spin")).toMatchObject({ bad: true, pays: [{ does: "costs", n: "\u22128" }], cloth: 1, next: null, words: expect.stringContaining("you lose 16 health") });
+    expect(at("hands")).toMatchObject({ bad: true, pays: [{ does: "coin", n: "25" }], next: { does: "fee", n: 50 }, words: expect.stringContaining("they take 50 coin") });
+    expect(at("flip")).toMatchObject({ bad: true, pays: [{ does: "short", n: "1" }], next: { does: "lift", n: 2 }, words: expect.stringContaining("cuts two cards from your next hand") });
     // One that leaves somebody up is no bad news, and the cloth stays on.
     const small = viewOf(tricksFor(S, [[20, "spin"]])).spot.trick!;
     expect([small.sign.bad, small.things["cloth"]]).toEqual([false, 0]);
@@ -277,13 +278,23 @@ describe("Private View: what clearing a room costs", () => {
     const s = edit(game, mostly(fall === 1 ? calm(one) : S, "hands"), (es) => void (es.run.gold = purse)), on = fall === 1 ? framer : mummer;
     expect(paid(s, lands(s, on)).slice(0, 2)).toEqual([health, coin]);
     const v = viewOf(s), { sign, says } = v.spot.trick!, { words, lets } = v.lands.find((l) => l.foe === on)!;
-    expect(sign.marks).toEqual([...(coin > 0 ? [{ does: "coin", n: `${coin}` }] : []), ...(health > 0 ? [{ does: "costs", n: `\u2212${health}` }] : [])]);
+    expect(sign.tags!.find((t) => t.lit)!.mark).toEqual(coin > 0 ? { does: "coin", n: "25" } : { does: "costs", n: "\u22128" });
     expect(v.nextDoes?.mark).toEqual(coin > 0 ? { does: "coin", n: `${coin}` } : undefined);
     expect(lets?.mark).toEqual(coin > 0 ? { does: "coin", n: `${coin}` } : undefined);
     const said = (text: string): readonly number[] => [Number(/(\d+) health/.exec(text)?.[1] ?? 0), Number(/(\d+) coin/.exec(text)?.[1] ?? 0)];
     expect(said(words.slice(words.indexOf("It clears")))).toEqual([health, coin]);
     expect(said(says)).toEqual(coin === 0 ? [8, 0] : health === 0 ? [0, 25] : [health, coin]);
     if (coin > 0) expect(said(v.nextDoes!.asks)).toEqual([health, 25]);
+  });
+
+  // Regression (2026-12-24, somebody new): the sign had only what her line would pay with, so the other two prices were found
+  // out by paying.
+  it("has all three prices beside the cloth, and only the one her line would pay is lit", () => {
+    const tags = (s: GameState) => viewOf(s).spot.trick!.sign.tags!, lit = (s: GameState): readonly string[] => tags(s).filter((t) => t.lit).map((t) => t.kinds.join());
+    expect(tags(S).map((t) => [t.kinds.join(), t.mark.does, t.mark.n])).toEqual([["spin,grind", "costs", "\u22128"], ["hands", "coin", "25"], ["flip", "short", "1"]]);
+    const level = tricksFor(S, [[20, "flip"], [20, "hands"]]);
+    expect([S, mostly(S, "grind"), mostly(S, "hands"), mostly(S, "flip"), level].map(lit)).toEqual([[], ["spin,grind"], ["hands"], ["flip"], ["spin,grind"]]);
+    expect(spotSign("a3-private", false)!.figure.tags!.map((t) => t.mark.n)).toEqual(["\u22125", "15", "1"]);
   });
 
   it("says on its sentence what her bar and her purse make of it", () => {

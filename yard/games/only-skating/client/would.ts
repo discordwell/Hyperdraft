@@ -19,7 +19,7 @@ import { billNumbers } from "./bill.ts";
 import { leavesAt, outOf, sumOf, upAt } from "./line.tsx";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
-import type { LineView, SpotSign, TimesPart } from "../mechanics/types.ts";
+import type { LineView, SpotFigure, SpotSign, TimesPart } from "../mechanics/types.ts";
 import { barCounted } from "../mechanics/line/bar.ts";
 import { foursOf } from "../mechanics/line/landing.ts";
 import { lineOf } from "../mechanics/state.ts";
@@ -53,7 +53,7 @@ export type EndNumbers = {
   /** What is left over of it, and whom that keeps out (`End.door`); null where no card of its line asks. */
   readonly door: Maybe<{ readonly spare: N; readonly most: N; readonly shuts: N } | null>;
   /** What the thing it is landed on gives each of them, of what the line comes to (`End.gives`); null on anything else. */
-  readonly gives: Maybe<{ readonly n: N; readonly of: N; readonly pours?: N } | null>;
+  readonly gives: Maybe<{ readonly n: N; readonly of: N; readonly pours?: N; readonly rest?: N } | null>;
   /** The health it leaves each it does anything to, by uid. */
   readonly left: Readonly<Record<string, N>>;
   /** What some of them do then, by uid (`End.signs`). */
@@ -92,7 +92,7 @@ export type Numbers = {
   readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; readonly bar: Readonly<Record<Kind, N>>; /** Whether each kind has its star, and which leads. */ readonly stars: Readonly<Record<Kind, Maybe<boolean>>>; readonly lead: Maybe<Kind | null>; readonly grip: N; readonly hand: Maybe<{ readonly has: N; readonly asks: N }>; /** The tricks played this turn. */ readonly tricks: N; readonly held: N; /** The next closing-in hit. */ readonly closing: N; readonly sand: N; /** What it lands for, and what comes into that after the plain cards (tally.ts). */ readonly total: N; readonly more: Maybe<readonly Maybe<Extra>[]>; /** The cards in it. */ readonly cards: Maybe<readonly Maybe<LineView["cards"][number]>[]> };
   /** What each debt asks, by its id: each feat's tricks as they would be had, and whether the landing pays with it. */
   readonly debts: Readonly<Record<string, Maybe<readonly Maybe<{ readonly feat: string; readonly tricks: readonly { readonly kind: Kind | null | typeof UNSURE; readonly has: Maybe<boolean> }[]; readonly pays: Maybe<boolean>; readonly spent: Maybe<boolean> }>[]>>>;
-  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly note: string | null; readonly noteBad: Maybe<boolean>; /** Its own list (`SpotTrickView.on`). */ readonly on: Maybe<readonly N[]>; /** Its sign: the number that counts and each mark's, by what it does. */ readonly sign: { readonly n: string | null; readonly bad: Maybe<boolean>; readonly marks: Readonly<Record<string, string | null>> }; /** The kind the place's net goes to next (`SpotNet`). */ readonly nets: Maybe<Kind | null> } | null;
+  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly note: string | null; readonly noteBad: Maybe<boolean>; /** Its own list (`SpotTrickView.on`). */ readonly on: Maybe<readonly N[]>; /** Its sign: the number that counts and each mark's, by what it does. */ readonly sign: { readonly n: string | null; readonly bad: Maybe<boolean>; readonly marks: Readonly<Record<string, string | null>>; /** Which of its prices she would pay, by where that tag hangs; null for none of them. */ readonly tag: Maybe<number | null> }; /** The kind the place's net goes to next (`SpotNet`). */ readonly nets: Maybe<Kind | null> } | null;
   /** Those who stand against her, by uid: the health each has, and the move each shows and what stands on him, whole (`IntentView`, his traits, as text: known altogether or not at all). */
   readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly move: Maybe<string>; readonly stands: Maybe<string> }>>>;
   /** Each end of the turn open then, by its key. */
@@ -110,6 +110,9 @@ const landedIn = (log: readonly LogEntry[]): readonly Kind[] => log.flatMap((x) 
 
 /** What an end has some of them do, by uid (`End.signs`). */
 export const signsBy = (e: End | null | undefined): EndNumbers["signs"] => Object.fromEntries((e?.signs ?? []).map((s) => [s.foe, s]));
+
+/** Where the tag hangs that her line would pay, or null. */
+export const litTag = (sign: SpotFigure): number | null => ((i) => (i < 0 ? null : i))((sign.tags ?? []).findIndex((t) => t.lit === true));
 
 /** A fight's numbers as its page shows them; null off a fight. */
 export function numbersOf(o: SkateObs): Numbers | null {
@@ -130,7 +133,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, c.cost])),
     line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, bar: { ...v.bar }, stars: starsOf(v.stars), lead: v.lead, grip: v.grip, hand: v.hand, tricks: v.tricksThisTurn, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
     debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
-    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), note: trick.note, noteBad: trick.noteBad, on: trick.on, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])) }, nets: trick.net?.next ?? null },
+    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), note: trick.note, noteBad: trick.noteBad, on: trick.on, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])), tag: litTag(trick.sign) }, nets: trick.net?.next ?? null },
     foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, move: JSON.stringify(e.intent), stands: JSON.stringify(e.traits ?? []) }])),
     ends: Object.fromEntries(ends),
   };

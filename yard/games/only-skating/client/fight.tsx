@@ -537,7 +537,10 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
   if (now?.again != null) return { glyph: with_.waits?.uid === (h.uid as number) ? "put_by" : "trick", says: `\u00d7${now.goes}`, line: now.again };
   if (with_.takes === (h.uid as number)) return { glyph: "put_by", says: null, line: "Left in your hand it waits, and goes off once more for every turn it does." };
   if (with_.feeds) return { glyph: "worm", says: null, line: "Eaten for good if you play it first." };
-  return with_.stamped.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: "Free", line: "The Inspector has turned it into this: it costs nothing." } : null;
+  if (with_.stamped.includes(h.uid as number) && def?.type !== "junk") return { glyph: "stamped", says: "Free", line: "The Inspector has turned it into this: it costs nothing." };
+  // Where the place counts tricks, one it would not count (`LineView.skipped`): the picture alone.
+  const skipped = mech.line.skipped[String(h.uid)];
+  return skipped === undefined ? null : { glyph: "no-trick", says: null, line: skipped };
 }
 
 /** Why a card of her hand counts for less than the whole of itself: she has done it already. Null for one that is fresh. */
@@ -561,13 +564,13 @@ export function withIdle(face: CardFace, mech: FightMech | null): CardFace {
 
 /**
  * What is said of a card of her hand under the pointer: what its stamp means, how often it happens, why it counts for less,
- * and what raises its points now. A card has one stamp: over a grind that brings the rail down at Lord Alabaster's nothing
+ * what raises its points now, and that the place would not count it. A card has one stamp: over a grind that brings the rail down at Lord Alabaster's nothing
  * said that it had waited and would go off twice (2026-12-24).
  */
 export function handNote(h: Pick<HandCard, "uid">, mech: FightMech | null, stamp: Stamp | null): string | undefined {
   const now = mech?.line.brings[String(h.uid)];
   const again = againOf(h, mech);
-  const more = [again, ...(scoresNothing(stamp) ? [] : [now?.again, now?.times === 0 ? null : now?.from])].filter((x) => x != null && x !== "" && stamp?.line.includes(x) !== true);
+  const more = [again, ...(scoresNothing(stamp) ? [] : [now?.again, now?.times === 0 ? null : now?.from]), mech?.line.skipped[String(h.uid)]].filter((x) => x != null && x !== "" && stamp?.line.includes(x) !== true);
   const idle = (mech?.line.idle[String(h.uid)] ?? []).flatMap((x) => (x.why === "" ? [] : [x.why]));
   const says = [...(stamp === null || stamp.line === "" ? [] : [stamp.line]), ...more, ...new Set(idle)];
   return says.length === 0 ? undefined : says.join(" ");
@@ -793,7 +796,7 @@ export const wholeLine = (line: Parameters<typeof spokenLines>[0]): Line_ | null
 export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at: { readonly theirs: boolean; readonly line: { readonly over: string | null } | null; readonly ride: boolean; readonly thing: boolean; readonly foe: number | null; /** What a card held for one of them would do on each, and the place of the one it is over. */ readonly held?: { readonly each: ReadonlyMap<string, Would>; readonly on: string | null } }) {
   const turn = o.turn, trick = mechOf(o)?.line.spot.trick ?? null, lands = landings(turn), rides = turn?.sticker ?? null;
   const asked = at.theirs ? null : at.line !== null ? (landingAt(lands, at.line.over)?.key ?? null) : at.ride ? rides : at.thing ? (turn?.ends.find((e) => e.kind === "thing")?.key ?? null) : at.foe === null ? null : (lands.get(at.foe)?.key ?? null);
-  const her = { hp: o.run.hp, block: enc.block }, all = costsOf(turn, would, asked, her, costOf((trick?.sign.marks ?? []).filter(onSign)));
+  const her = { hp: o.run.hp, block: enc.block }, all = costsOf(turn, would, asked, her, trick?.sign.tags === undefined ? costOf((trick?.sign.marks ?? []).filter(onSign)) : "tags");
   // What stands over the Town Clock and on both ends stands no fourth time in the place's sign (somebody new, 2026-12-24).
   const priced = enc.enemies.some(takesHealth) ? { ...all, place: null } : all;
   const each = at.held?.each ?? new Map<string, Would>(), on = at.held?.on != null && each.has(at.held.on) ? at.held.on : null;

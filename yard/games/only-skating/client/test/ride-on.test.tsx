@@ -311,7 +311,7 @@ describe("RIDE ON's number", () => {
       es.enc.player.block = 0;
       Object.assign(es.enc.mech![LINE] as unknown as LineState, { ...TRICKED, closing: 2, grip });
     });
-    const signs = (s: GameState, why: string): readonly string[] => [...(new RegExp(`data-part="${why}".*?(?=data-part=|$)`, "s").exec(page(s))?.[0] ?? "").matchAll(/data-glyph="(\w+)"/g)].map((m) => m[1]!);
+    const signs = (s: GameState, why: string): readonly string[] => [...(new RegExp(`data-part="${why}".*?(?=data-part=|data-sign-told|$)`, "s").exec(page(s))?.[0] ?? "").matchAll(/data-glyph="(\w+)"/g)].map((m) => m[1]!);
     expect(signs(at(0), "energy")).toEqual(["turns", "energy"]);
     expect(face(at(2)).numbers).toContain("−1");
   });

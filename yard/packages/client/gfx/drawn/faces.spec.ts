@@ -88,7 +88,7 @@ for (const size of [
   test(`every lead's words fit a ${size.lead.w} x ${size.lead.h} card at ${size.width}, the words ${size.text ?? "normal"}`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.setViewportSize({ width: size.width, height: size.height });
-    await page.goto("index.html?hooks=1");
+    await page.goto("index.html?hooks=1&nowebgl=1");
     await hooks(page, (y) => y.ready());
     if (size.text === "largest") await hooks(page, (y) => y.setText("largest"));
     await page.evaluate((lead) => (window as unknown as { __yard: { gallery(s: unknown[], l: unknown[]): Promise<void> } }).__yard.gallery([], [lead]), size.lead);
