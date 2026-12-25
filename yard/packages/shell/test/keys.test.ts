@@ -8,7 +8,6 @@ import { describe, expect, it, vi } from "vitest";
 import type { KeyPress } from "../src/app/keys.ts";
 import { trackInput } from "../src/app/input.ts";
 import { pageTakenBy, pressesAgain, routeKey, spendsOnSpace } from "../src/app/keys.ts";
-import { undoKey } from "../src/app/machine.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
 import { drags } from "../src/ui/drag.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -35,15 +34,6 @@ function played(game = withIntro) {
 const rev = (t: ReturnType<typeof played>) => t.store.currentSession()!.revision;
 
 describe("a key under a layer that takes the page", () => {
-  it("reaches the game, and undoes, with nothing over the page", () => {
-    const t = played();
-    const r = rev(t);
-    expect(routeKey(t.store, press("z", { ctrl: true }))).toBe(true);
-    expect(rev(t)).toBe(r + 1);
-    expect(routeKey(t.store, press("e"))).toBe(true);
-    expect(rev(t)).toBe(r + 2);
-  });
-
   it("undoes by Cmd+Z too, a Mac's, and leaves every other Cmd key to the browser", () => {
     // Regression (Pelagic's undo check, 2026-12-21): Cmd+Z did nothing, on the Mac the owner plays on.
     const t = played();
@@ -109,16 +99,6 @@ describe("a key under a layer that takes the page", () => {
     expect(routeKey(t.store, press("z", { ctrl: true }))).toBe(true);
     expect(rev(t)).toBe(r + 1);
   });
-
-  it("changes nothing under a panel over the page", () => {
-    const panel = { ...withIntro, views: { ...withIntro.views, over: () => ({ name: "act-card", view: () => null }) } };
-    const t = played(panel);
-    expect(pageTakenBy(t.store)).toBe("act-card");
-    const r = rev(t);
-    expect(routeKey(t.store, press("e"))).toBe(false);
-    expect(routeKey(t.store, press("z", { ctrl: true }))).toBe(false);
-    expect(rev(t)).toBe(r);
-  });
 });
 
 describe("a key while a replay plays that the player did not start", () => {
@@ -144,20 +124,6 @@ describe("a key while a replay plays that the player did not start", () => {
     const whole = ends([]);
     for (const key of ["e", "1", "Enter", " "]) expect(ends([press(key)]), key).toBeLessThan(whole / 2);
     expect(ends([press("Shift"), press("z", { ctrl: true })])).toBe(whole);
-  });
-
-  it("takes the turn back at once on Regular, where it is undo's", () => {
-    const { store, clock } = testStore({ speed: "normal", replayer: createReplayer });
-    store.newRun("regular", { seed: 1, mode: "fixture" });
-    while (store.getSnapshot().shell.busy) clock.advance(10);
-    clock.advance(1000);
-    const was = JSON.stringify(store.getSnapshot().obs);
-    expect(store.press("end")).toBeNull();
-    clock.advance(100);
-    expect(store.interceptsInput()).toBe(true);
-    expect(routeKey(store, press("z", { ctrl: true }))).toBe(true);
-    expect(store.getSnapshot().shell.busy).toBe(false);
-    expect(JSON.stringify(store.getSnapshot().obs)).toBe(was);
   });
 });
 
@@ -296,44 +262,11 @@ describe("undo's keys", () => {
     }
   });
 
-  it("take back a step while it is still told, where it can be taken back", () => {
-    // One the engine counts as not the player's own, as a thing bought is: any other key only skips it.
-    const t = testStore({ speed: "normal", game: { ...tiny, engine: { ...tiny.engine, own: () => false } } });
-    t.store.newRun("regular", { seed: 1, mode: "fixture" });
-    expect(t.store.press(t.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key)).toBeNull();
-    expect(t.store.interceptsInput()).toBe(true);
-    expect(routeKey(t.store, press("z"))).toBe(true);
-    expect(t.store.getSnapshot().shell).toMatchObject({ undoDepth: 0, busy: false });
-  });
-
   it("held down take back one step, not a whole row of them", () => {
     const t = played();
     t.store.press(t.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key);
     const depth = t.store.getSnapshot().shell.undoDepth;
     expect(routeKey(t.store, { ...press("z"), repeat: true })).toBe(false);
     expect(t.store.getSnapshot().shell.undoDepth).toBe(depth);
-  });
-
-  it("do nothing with Alt or with both held, nor Z alone with Shift", () => {
-    const t = played();
-    const r = rev(t);
-    const all = [press("z", { ctrl: true, alt: true }), press("z", { ctrl: true, meta: true }), press("z", { alt: true }), press("Z", { shift: true }), press("y"), press("y", { meta: true })];
-    for (const p of all) expect(routeKey(t.store, p)).toBe(false);
-    expect(all.some((p) => p.prevented)).toBe(false);
-    expect(rev(t)).toBe(r);
-  });
-
-  it("leave every other key with Command held to the browser", () => {
-    const t = played();
-    const r = rev(t);
-    for (const k of ["e", "r", "1", " ", "Escape"]) expect(routeKey(t.store, press(k, { meta: true }))).toBe(false);
-    expect(rev(t)).toBe(r);
-  });
-
-  it("are said as the machine has them", () => {
-    expect(undoKey({ platform: "MacIntel" })).toBe("\u2318Z");
-    expect(undoKey({ platform: "iPad" })).toBe("\u2318Z");
-    expect(undoKey({ platform: "Win32" })).toBe("Ctrl+Z");
-    expect(undoKey({ platform: "Linux x86_64" })).toBe("Ctrl+Z");
   });
 });

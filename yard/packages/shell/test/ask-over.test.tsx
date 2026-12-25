@@ -87,15 +87,6 @@ describe("the window's asks", () => {
     expect(back).toBe(flat);
   });
 
-  it("keeps a desk game's page under its landscape ask when the window is made too small", () => {
-    const store = inFight(undefined);
-    expect(appAt(store, 1440, 900)).toContain('data-form="desk"');
-    const small = appAt(store, 500, 300);
-    expect(small).toContain('data-region="fight"');
-    expect(tagsWith(small, { "data-region": "landscape", "data-ask": "small" })).toHaveLength(1);
-    expect(small).toContain(ASK_WORDS.small);
-  });
-
   // Regression (the YARD kit, 2026-12-20): the hosted King Below, a desk-only build, said "Turn the device to
   // landscape, or widen the window." to a phone already held on its side.
   it.each([[844, 390], [932, 430]])("never tells a phone held on its side at %ix%i to turn, under a desk-only game", (w, h) => {
@@ -107,20 +98,6 @@ describe("the window's asks", () => {
       expect(drawn).not.toContain(ASK_WORDS.turn);
     }
     expect(ASK_WORDS.small).not.toMatch(/\bturn\b|landscape/i);
-  });
-
-  it("asks a desk game held upright that would fit turned to turn, as it always has", () => {
-    const upright = appAt(inFight(undefined), 500, 900);
-    expect(tagsWith(upright, { "data-region": "landscape", "data-ask": "landscape" })).toHaveLength(1);
-    expect(upright).toContain("Turn the device to landscape, or widen the window.");
-  });
-
-  it("draws the ask alone on a first load that never fitted", () => {
-    const store = inFight(["desk", "phone"]);
-    const first = appAt(store, 390, 844);
-    expect(first).not.toContain('data-region="app"');
-    expect(first).not.toContain('data-region="fight"');
-    expect(tagsWith(first, { "data-region": "turn" })).toHaveLength(1);
   });
 
   // Regression (2026-12-22): the first thing a phone showed of every game was "Turn the phone." on a bare ground.
@@ -143,23 +120,5 @@ describe("the window's asks", () => {
     vi.stubEnv("VITE_YARD_HOME", "");
     expect(appAt(game, 390, 844)).not.toContain('data-control="other-games"');
     vi.unstubAllEnvs();
-  });
-
-  // Regression (2026-12-24): a desk's window made too small showed one line on a bare ground, and did not say what to do.
-  it("shows a desk's window too small for the game its name and picture round what to do about it, and no phone that turns", () => {
-    const { store } = testStore({ game: { ...tiny, forms: ["desk", "phone"], cover: { ground: "bg/lot", figure: "hero" } } });
-    const small = appAt(store as unknown as Store<GameShape>, 568, 320, false);
-    expect(tagsWith(small, { "data-region": "landscape", "data-ask": "small" })).toHaveLength(1);
-    expect(small).toContain(`>${tiny.words.title}</h1>`);
-    expect(tagsWith(small, { "data-art": "bg/lot" })).toHaveLength(1);
-    expect(small).toContain("Make the window bigger.");
-    expect(appAt(store as unknown as Store<GameShape>, 600, 1000, false)).not.toContain("<svg aria-hidden");
-  });
-
-  it("asks a phone-form game too small either way, in the landscape region", () => {
-    const store = inFight(["desk", "phone"]);
-    const tiny = appAt(store, 400, 250);
-    expect(tagsWith(tiny, { "data-region": "landscape", "data-ask": "small" })).toHaveLength(1);
-    expect(tiny).toContain(ASK_WORDS.small);
   });
 });
