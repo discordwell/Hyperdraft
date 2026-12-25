@@ -546,8 +546,8 @@ Fulton Exchange, the night board · a room of its own, `case/the_night_exchange`
 
 *Five turns at the switchboard. Every call you catch pays, and you can't catch them all.*
 
-- **Says:** "Three lines light each turn. Fill one to take the call. From turn 2, each one you leave ringing hits you for 8."
-- **Who:** Opal Finch, night operator, has gone for a smoke and left you the headset. The board itself is what hurts: 8 for each line of the turn left ringing, from T2 to the end of T5, and Block stops it.
+- **Says:** "Three lines light each turn. Fill one to take the call. From turn 2, each one you leave ringing hits you for 8." On Hard: 12.
+- **Who:** Opal Finch, night operator, has gone for a smoke and left you the headset. The board itself is what hurts: 8 for each line of the turn left ringing, on Hard 12, from T2 to the end of T5, and Block stops it.
 - **Lines:** three a turn for five turns, each a step that lasts one turn and pays there and then: 12 gold from Rosa, 2 max health from Nell, a card out of your deck, an upgrade, a favor, 1 of 3 rare cards for the line that was cut off in 1921. Most ask 2 symbols, the small ones 1, the one from 1921 3. **Crown Hill** rings on T2 and T4: let it ring, and there is one more man at the act's midpoint, then one beside its boss.
 - **Asks:** nothing has to be filled. It closes as T5 ends.
 - **Pays:** what you caught, and a card.

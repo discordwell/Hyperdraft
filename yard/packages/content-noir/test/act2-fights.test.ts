@@ -656,14 +656,18 @@ describe("The Night Exchange", () => {
     expect(rang(end(noir, t))).toEqual(["crown_hill_rang_for_the_midpoint"]);
   });
 
-  it("hits you for each line left ringing, those of the last turn too", () => {
-    const t = end(noir, s);
-    expect(view(t).incoming.total).toBe(24);
-    expect(pitch(t, "snoop", "snoop").run.hp).toBe(t.run.hp - 16);
+  // A promise of the game: what its rule says a line rings for is what is shown and what comes, on each setting.
+  // Regression (2026-12-25): on Hard the lines of the last turn rang for nothing.
+  it.each(["regular", "hard"] as const)("hits you for each line left ringing by the number its rule says, those of the last turn too (%s)", (difficulty) => {
+    const t = end(noir, start(noir, { case: "the_night_exchange", difficulty, deck: Array<string>(20).fill("snoop") }));
+    const { line } = (view(t).mech!["case"] as { says: { line: string } }).says;
+    const each = Number(/hits you for (\d+)/.exec(line)![1]);
+    expect(view(t).incoming.total).toBe(3 * each);
+    expect(pitch(t, "snoop", "snoop").run.hp).toBe(t.run.hp - 2 * each);
     let u = t;
     for (let i = 0; i < 3; i++) u = end(noir, well(u));
     const { hp, maxHp } = end(noir, well(u)).run;
-    expect(hp).toBe(maxHp - 24 + noir.content.economy.healAfterCase.regular);
+    expect(hp).toBe(maxHp - 3 * each + noir.content.economy.healAfterCase[difficulty]);
   });
 
   it("tells the page which lines went dead", () => {

@@ -166,8 +166,9 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   the_women_at_the_gate: { lastBlows: false }, air: { asks: 1.35, lastBlows: false }, air_to_the_strongroom: { asks: 1.35, lastBlows: false }, the_wake_for_augie_sloane: { lastBlows: false }, everybody_sit_down: { lastBlows: false },
   // All in one turn, with a watchman on his rounds. Out of ten cards.
   the_old_mans_last_box: { asks: 1.17 }, ten_cards: { asks: 1.08, lastBlows: false },
-  // A line that lasts one turn. The number is in the line that is read before the first card.
-  the_night_exchange: { asks: 1 }, the_judges_private_bottle: { asks: 1 },
+  // A line that lasts one turn. The number is in the line that is read before the first card. At the Night Exchange nobody
+  // has a last blow: what still rings on the last turn is the room's own, and its rule holds the case open for it.
+  the_night_exchange: { asks: 1, lastBlows: false }, the_judges_private_bottle: { asks: 1 },
   // Full rooms: a turn more in them costs a third of your health.
   rosa_hears_things: { asks: 1.1 }, the_breakwater_light: { asks: 1, grows: from(10000, 15000) }, knock_three_times: { asks: 1.35 }, nobody_move: { asks: 1.15 },
   down_number_nine: { asks: 1, grows: from(7000, 10000) }, the_wire_chief: { asks: 1.15 },
