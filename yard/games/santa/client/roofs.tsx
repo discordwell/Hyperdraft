@@ -12,7 +12,7 @@ import { PLOT_LINE, stopLine, stopSays, useCourse, useStopPage } from "../../../
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Developer } from "../content/developers.ts";
 import type { Light, Row, Size } from "./ink.tsx";
-import { Fir, Hill, House, Ink, Krampus, Page, Pane, Piece, Sheet, Sleigh, Snow, houseOf, paneOf, pullerSize, rnd, topOf } from "./ink.tsx";
+import { Fir, Hill, House, Ink, Krampus, Page, Pane, Piece, Sheet, Sleigh, Snow, houseOf, paneOf, pullerSize, rnd, sleighLong, topOf } from "./ink.tsx";
 import { painted } from "./painted.ts";
 import type { Night, Place } from "./people.ts";
 import { placeOf } from "./people.ts";
@@ -246,7 +246,7 @@ function Peaks({ size, foot, high, step }: { readonly size: Size; readonly foot:
   );
 }
 
-export type RoofsProps = { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly size: Size; readonly act: number; readonly night: Night; readonly phone: boolean; readonly moves: boolean; /** Looked at from another page: nothing goes out as it comes. */ readonly still?: boolean; readonly children?: ReactNode };
+export type RoofsProps = { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly size: Size; readonly act: number; readonly night: Night; readonly phone: boolean; readonly moves: boolean; /** Looked at from another page: nothing goes out as it comes. */ readonly still?: boolean; /** What the way into this act has given back of his minutes. */ readonly back?: number | null; readonly children?: ReactNode };
 
 export function Roofs(props: RoofsProps) {
   const { map, open, size, night } = props, { w, h } = size, l = roofLayout(map, size), [course, toggle] = useCourse(map);
@@ -255,11 +255,11 @@ export function Roofs(props: RoofsProps) {
   // One house behind him: Krampus has been in all he was in before that one, and comes to it as the page does.
   const visited = map.stops.filter((s) => lived(s) && s.been === "taken" && s.id !== map.at).sort((a, b) => (a.row ?? 0) - (b.row ?? 0)), his = visited.at(-1), comes = his !== undefined && his.row === hereRow - 1;
   const afterOf = (s: MapStopFacts): StopProps["after"] => (s === his ? "comes" : visited.includes(s) ? "was" : null);
-  const pulls = night.pulls ?? "sonnet", tells = map.stops.map((s): Box => { const a = l.at(s.id), t = tellsOf(s.id, placeOf(s.kind)); return { x: a.x + t.x * a.s, y: a.y + t.y * a.s, w: t.w * a.s, h: t.h * a.s }; });
+  const pulls = night.pulls, tells = map.stops.map((s): Box => { const a = l.at(s.id), t = tellsOf(s.id, placeOf(s.kind)); return { x: a.x + t.x * a.s, y: a.y + t.y * a.s, w: t.w * a.s, h: t.h * a.s }; });
   // Each stands before the house he is at, under its window, where he covers the least of what is looked at.
   const spot = (a: At, w0: number, h0: number, offs: readonly (readonly [number, number])[]): { readonly x: number; readonly y: number } => offs.map(([dx, dy], i) => { const x = Math.min(w - w0 / 2 - 4, Math.max(w0 / 2 + 4, a.x + dx * a.s)), y = a.y + dy * a.s; return { x, y, bad: tells.reduce((n, t) => n + shared(t, { x: x - w0 / 2, y: y - h0, w: w0, h: h0 }), 0) + i }; }).reduce((a, b) => (b.bad < a.bad ? b : a));
-  const sl = (hereAt === null ? 0.72 : 0.5 * DEEP[hereAt.row]) * l.s, long = 190 * sl, tallest = 60 * sl;
-  const slAt = hereAt === null ? { x: w * 0.075, y: h * 0.17 + 62 * sl * pullerSize(pulls) } : ((p) => ({ x: p.x - 38 * sl, y: p.y }))(spot(hereAt, long, tallest, [[0, 16], [14, 16], [-14, 16], [28, 18], [-28, 18], [44, 20], [-44, 20]]));
+  const sl = (hereAt === null ? 0.72 : 0.5 * DEEP[hereAt.row]) * l.s, long = sleighLong(pulls.length) * sl, tallest = 60 * sl;
+  const slAt = hereAt === null ? { x: w * 0.075, y: h * 0.17 + 62 * sl * Math.max(0.6, ...pulls.map(pullerSize)) } : ((p) => ({ x: p.x - long / 2 + 57 * sl, y: p.y }))(spot(hereAt, long, tallest, [[0, 16], [14, 16], [-14, 16], [28, 18], [-28, 18], [44, 20], [-44, 20]]));
   const high = 92 * (his === undefined ? l.s : l.at(his.id).s), kAt = his === undefined ? { x: Math.max(14, w * 0.014), y: l.ground(3)(0) + 26 * l.s } : ((c) => spot(l.at(his.id), high * 0.33, high, [[-c.w / 2 - 12, 8], [c.w / 2 + 12, 8], [-c.w / 2 - 20, 14], [c.w / 2 + 20, 14]]))(houseOf(his.id));
   const until = (s: MapStopFacts): number => { const me = l.at(s.id); return Math.min(...map.stops.map((o) => { const at = l.at(o.id), f = frameOf(o.id, placeOf(o.kind)); return at.row > me.row && Math.abs(at.x - me.x) < (f.wide / 2 + 18) * at.s ? at.y - f.tall * at.s : Infinity; })); };
   const paths = map.paths.map(([a, b]) => {
@@ -308,7 +308,8 @@ export function Roofs(props: RoofsProps) {
       {map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lit = litOf(s), at = l.at(s.id); return who !== null && (on === null ? lit || open[s.id] !== undefined : on.has(s.id)) && <span key={s.id} className="i-name" data-lit={lit ? "" : undefined} style={{ left: at.x, top: at.y + ((props.phone ? 3 : 8) + (s.id === map.at ? 14 : 0)) * at.s }}><span>{who.name}</span></span>; })}
       <Follows {...kAt} high={high} night={night} />
       <SackNow n={night.sack} w={props.phone ? 62 : 118 * l.s} style={{ right: w * 0.03, top: props.phone ? 54 : 50 }} />
-      <Piece x={slAt.x} y={slAt.y} s={sl} style={{ zIndex: 30 }}><Sleigh who={pulls} lamp={1} /></Piece>
+      <Piece x={slAt.x} y={slAt.y} s={sl} style={{ zIndex: 30 }}><Sleigh team={pulls} lamp={1} /></Piece>
+      {map.at === null && (props.back ?? 0) > 0 && <span className="i-note" role="status" style={{ position: "absolute", left: props.phone ? 160 : 20, top: props.phone ? 58 : 46, zIndex: 32, padding: props.phone ? "2px 10px 3px" : "5px 14px 6px", fontFamily: "var(--font-body)", fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.25 }}>On the way here you got {props.back} minutes back.</span>}
       {props.children}
     </Page>
   );

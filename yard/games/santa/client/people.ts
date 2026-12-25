@@ -16,14 +16,15 @@ export type Night = {
   /** At how many desks he left nothing: their light is in Krampus's basket. */
   readonly left: number;
   readonly brings: "list" | "basket" | "chain" | null;
-  readonly pulls: Puller | null;
+  /** Everybody who pulls, the first taken first. */
+  readonly pulls: readonly Puller[];
   readonly gave: readonly Developer[];
 };
 
 const byId = (id: string | undefined): Developer | null => DEVELOPERS.find((d) => d.id === id) ?? null;
 export function nightOf(o: Observation | null): Night {
   const c = (o ?? {}) as Partial<Tried>, gave = c.gave ?? [];
-  return { at: (stop) => byId(c.lives?.[stop]), got: (dev) => gave.includes(dev), sack: c.sack ?? 0, left: c.left ?? 0, brings: c.brings ?? null, pulls: (o?.run.relics.find((r) => PULLERS.includes(r.relic as unknown as Puller))?.relic as unknown as Puller | undefined) ?? null, gave: gave.flatMap((id) => byId(id) ?? []) };
+  return { at: (stop) => byId(c.lives?.[stop]), got: (dev) => gave.includes(dev), sack: c.sack ?? 0, left: c.left ?? 0, brings: c.brings ?? null, pulls: (o?.run.relics ?? []).map((r) => r.relic as unknown as Puller).filter((r) => PULLERS.includes(r)), gave: gave.flatMap((id) => byId(id) ?? []) };
 }
 
 /** What stands at a stop of the map, by what the chassis does there. */

@@ -336,16 +336,19 @@ export function Reindeer(props: { readonly who: Puller; readonly walks?: boolean
   );
 }
 
-/** The sleigh with him in it and the one that pulls: about 190 long, its runner's middle at (0, 0). */
-export function Sleigh(props: { readonly who: Puller; readonly lamp: number }) {
-  const { s } = PULLS[props.who];
+/** Where each that pulls stands before the sleigh, the second and the fourth a little farther off. */
+const TEAM = [[98, 0], [144, -9], [188, 0], [234, -9]] as const;
+export const sleighLong = (n: number): number => 92 + (TEAM[Math.min(n, TEAM.length) - 1]?.[0] ?? 0);
+/** The sleigh with him in it and all that pull: about 190 long with one of them, its runner's middle at (0, 0). */
+export function Sleigh(props: { readonly team: readonly Puller[]; readonly lamp: number }) {
+  const team = props.team.slice(0, TEAM.length).map((who, i) => ({ who, at: TEAM[i]!, s: PULLS[who].s }));
   return (
     <g>
-      <path d={`M38 -28L${n1(96 - 6 * s)} ${n1(-46 * s)}`} stroke="var(--k)" strokeWidth="2.6" fill="none" />
+      {team.map(({ who, at, s }) => <path key={who} d={`M38 -28L${n1(at[0] - 2 - 6 * s)} ${n1(at[1] - 46 * s)}`} stroke="var(--k)" strokeWidth="2.6" fill="none" />)}
       <g transform="translate(-10 14) scale(.5)"><Santa lamp={props.lamp} sits /></g>
       <path d="M-46 0H40C52 0 58 -8 54 -16M-30 -12L-32 0M20 -12L22 0" stroke="var(--k)" strokeWidth="6" fill="none" strokeLinecap="round" /><path d="M-46 0H40C52 0 58 -8 54 -16M-30 -12L-32 0M20 -12L22 0" stroke="var(--sheet-2)" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       <Ink d="M-54 -52C-60 -30 -46 -11 -26 -11H28C41 -11 45 -24 43 -35C30 -26 6 -26 -6 -30C-22 -34 -34 -46 -54 -52Z" fill="var(--fir)" w={2.8} /><path d="M-26 -12H28C38 -12 42 -20 43 -28C28 -18 -2 -18 -14 -22C-28 -26 -38 -30 -50 -30C-46 -18 -38 -12 -26 -12Z" fill="var(--fir-2)" />
-      <g transform={`translate(${n1(98)} 0)`}><Reindeer who={props.who} walks /></g>
+      {[...team].sort((a, b) => a.at[1] - b.at[1]).map(({ who, at }) => <g key={who} transform={`translate(${at[0]} ${at[1]})`}><Reindeer who={who} walks /></g>)}
     </g>
   );
 }
