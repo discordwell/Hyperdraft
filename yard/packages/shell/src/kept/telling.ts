@@ -44,9 +44,10 @@ export function logOf(store: Store<GameShape>, runId: string): RunLog | null {
 
 async function tell(store: Store<GameShape>, runId: string): Promise<Told> {
   const log = logOf(store, runId);
-  if (log === null || !(await TELL.want())) return null;
+  const own = store.game.kept?.own;
+  if (log === null || !(await TELL.want()) || !((await own?.want()) ?? true)) return null;
   const { tellRun, summed } = TELL.now().it!, model = store.getSnapshot().model;
-  const steps = tellRun(store.game, log, model);
+  const steps = tellRun(store.game, log, model, own?.now().it);
   let at = steps.next();
   for (let from = performance.now(); at.done !== true; at = steps.next()) {
     if (performance.now() - from < SLICE_MS[waiting > 0 ? "waited" : "beside"]) continue;

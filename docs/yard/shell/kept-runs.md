@@ -27,8 +27,9 @@ import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
 <KeepRun labels={{ keep: "KEEP THIS RUN", open: "OPEN THIS RUN" }} style={{ position: "absolute", left, top, width, height }} box={{ position: "absolute", left, bottom, width }} />
 ```
 
-`style` is its place and look, `labels` its words as your other buttons are written, before the press and after it. `box` is the place
-of the two lines that say there is no room, with a button for the file under them. It draws nothing on a run that goes on.
+`style` is its place and look, `labels` its words as your other buttons are written, before the press and after it (`file`: on the
+button for the file). `box` is the place of the two lines that say there is no room, with that button under them. `className` is
+the class of your own small buttons: with one it has nothing of the shell's look. It draws nothing on a run that goes on.
 
 **A title of your own** has the row by `<LastRuns />` already. `most` is how many marks there is room for: each is 20 px wide on a
 desk and the newest 26, on a phone each is a finger wide. A row you draw yourself goes by three things: `store.past.last`
@@ -48,6 +49,17 @@ where something lies there to be taken (a reward's, or a shop's shelf). What was
 one `{ t: "play", card, name }` for each. A card needs a number of its own (`uid`) only where the page is to know it from its equals.
 Nothing else in the shell reads this. Put It Down hands its run over as `sort: { observation }` in the shape of `packages/core`,
 which the page reads as well.
+
+**A run that this shape has no words for** (people, arms, what became of a wreck) is told and drawn by the game itself:
+
+```tsx
+kept: { own: later(() => import("./kept/own.ts").then((m) => m.OWN)) },   // in defineGame; OWN: KeptOwn<Shape>
+```
+
+`tells(first)` is called with the run's first observation as the run is stepped again. Its `step(key, before, after, log)` hears of
+every action, and its `story(last)` gives what is stored: plain data with the names and texts in it, for a later build that has
+other cards draws it too. `Page` draws that under the shell's head, in the room it is given (`KeptOwnProps`). HOLD FAST does it
+(`games/viviston/client/kept/`).
 
 **A rule of yours over every drawer** (`[data-region^="drawer-"]`) leaves this page out: `:not([data-spread])`. It fills the window and has
 measures of its own, and one game's rule for a drawer at the side stretched it.
