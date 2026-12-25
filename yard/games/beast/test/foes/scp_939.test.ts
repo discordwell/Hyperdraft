@@ -1,10 +1,10 @@
 // SCP-939 (mechanics/cage/foes/scp_939.ts): it bites him once for each Loud card he plays in a turn, and once
-// more for each quiet turn running from the second on, for his breath.
+// more for each quiet turn running once he has been quiet for two on Hard, three on Regular, for his breath.
 
 import { describe, expect, it } from "vitest";
 import { observe } from "../../../../packages/core/src/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { QUIET_FOR } from "../../mechanics/cage/foes/scp_939.ts";
+import { quietFor } from "../../mechanics/cage/foes/scp_939.ts";
 import { read } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, moveOf, playIn } from "../helpers/foe-fight.ts";
@@ -56,17 +56,17 @@ describe("SCP-939", () => {
 
   // Regression (two of forty beginner's runs on Hard, 2026-12-24, and a player by mouse, 2026-12-25): whoever played nothing Loud lost
   // nothing, turn after turn, so to sit still was the best play there was. Its sign says what it has for his breath before he plays a card.
-  it.each([false, true])("hears him breathe from the second quiet turn running, a bite more and a step nearer for each, until a Loud card covers it (Hard: %s)", (hard) => {
+  it.each([false, true])("hears him breathe once he has been quiet long enough, a bite more and a step nearer for each turn, until a Loud card covers it (Hard: %s)", (hard) => {
     let at = foeFight(["scp_939"], [], { hard, hp: 500, room: "boss_939", pile: ["surprise", "duck", "duck", "duck", "duck"] });
     const quiet: number[] = [];
-    for (let turn = 1; turn <= QUIET_FOR + 3; turn++) {
+    for (let turn = 1; turn <= quietFor(hard) + 3; turn++) {
       const [count, each] = bites(at);
       quiet.push(count);
       const turnEnds = asShown(at);
       expect(turnEnds.lost).toBe(count * each);
       at = turnEnds.after;
     }
-    expect(quiet).toEqual([...Array.from({ length: QUIET_FOR }, () => 0), 1, 2, 3]);
+    expect(quiet).toEqual([...Array.from({ length: quietFor(hard) }, () => 0), 1, 2, 3]);
     // One Loud card is within what it has for his breath already, and the turn after it hears nothing again.
     const hand = read(at.s, at.game).enc.piles.hand.map((h) => h.uid), one = hand.findIndex((uid) => read(at.s, at.game).run.deck[uid]!.card === kindId("surprise"));
     const played = playIn({ ...at, hand }, one, 0);
@@ -76,7 +76,7 @@ describe("SCP-939", () => {
 
   it("says in the text game how many of its bites are for his breath", () => {
     let f = foeFight(["scp_939"], [], { hp: 500 });
-    for (let turn = 1; turn <= QUIET_FOR + 1; turn++) f = asShown(f).after;
+    for (let turn = 1; turn <= quietFor(false) + 1; turn++) f = asShown(f).after;
     expect(moveOf(f, 0)).toMatch(/x2 \(once for each Loud card you play this turn; at least 2 for your breath\)$/);
   });
 });
