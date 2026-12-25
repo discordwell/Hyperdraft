@@ -154,7 +154,7 @@ export const theReadingRoom: CaseDef = {
   optional: { key: stepKey("page_nine"), name: "Read one more page", goal: symbols(1, "lens"), reward: [setFlag(JOE_NAMED), { op: "reward", grant: { grant: "card", tier: "normal" } }] },
   rival: { name: "The reading lamps", meter: 4, advancedBy: [LAMPLIGHTER], result: [summon(GUEST_FROM_BELOW, 1, 1)] },
   onClose: [], followUps: [],
-  pays: [{ when: [], says: `${A_BOOK} for every book left`, gold: { min: PAY, max: PAY + BOOKS * A_BOOK }, counts: { base: PAY, per: A_BOOK, of: { count: "mech", id: "case", of: "books left" } }, card: true, gives: [{ grant: "deck", does: "remove", n: 1 }] }],
+  pays: [{ when: [], says: `$${PAY}, and $${A_BOOK} more for every book left`, gold: { min: PAY, max: PAY + BOOKS * A_BOOK }, counts: { base: PAY, per: A_BOOK, of: { count: "mech", id: "case", of: "books left" } }, card: true, gives: [{ grant: "deck", does: "remove", n: 1 }] }],
   // Story v2 C8 and BUILD-WORDS C8: the book, its find shown as page one's picture, with no words (the split's ruling 17).
   find: { kind: "book", name: "The Trust's books", picture: "piece/page_one" },
 };

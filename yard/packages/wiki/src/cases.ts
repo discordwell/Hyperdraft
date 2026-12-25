@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Difficulty, Effect, EncounterView, EnemyDef, EnemyId, EnemySlot, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym, StepDef } from "@yard/core";
-import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, drawnBossesOf, enemiesOfCase, everyBeat, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, drawnBossesOf, enemiesOfCase, everyBeat, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, grantText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, healthIn, pickOdds } from "./behaviour.ts";
@@ -747,7 +747,12 @@ export function paysText(game: Game, c: CaseDef): string {
   }
   // A case that pays by how it ends (CaseDef.pays) says each way in place of its tier's money and card.
   if (c.pays !== undefined) {
-    const ways = c.pays.map((way) => `${way.says}: ${[...money(way.gold), ...(way.each === undefined ? [] : [`${sumSaid(w, way.each.gold)} for each ordinary case you closed by beating everybody (at least ${way.each.of.atLeast}, at most ${way.each.of.atMost})`]), ...(way.relic === true ? [`1 common ${relicWord(w)}`] : []), ...(way.card ? [`1 of ${n} cards, ${skip}`] : []), ...(way.owes === undefined ? [] : [`${favorDef(game.content, way.owes).name} owes you one`])].join(" and ") || "nothing"}`);
+    const ways = c.pays.map((way) => {
+      const owes = way.owes === undefined ? [] : [`${favorDef(game.content, way.owes).name} owes you one`];
+      const gives = (way.gives ?? []).filter((g) => g.grant !== "more").map((g) => grantText(game, g));
+      const parts = [...money(way.gold), ...(way.each === undefined ? [] : [`${sumSaid(w, way.each.gold)} for each ordinary case you closed by beating everybody (at least ${way.each.of.atLeast}, at most ${way.each.of.atMost})`]), ...(way.relic === true ? [`1 common ${relicWord(w)}`] : []), ...owes, ...gives, ...(way.card ? [`1 of ${n} cards, ${skip}`] : [])];
+      return `${way.says}: ${parts.length === 0 ? "nothing" : andList(parts)}`;
+    });
     return `${[...ways, ...heal].join("; ")} (rules 96 and 100)`;
   }
   // One relic offered is one relic, not a choice of one.

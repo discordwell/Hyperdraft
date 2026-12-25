@@ -39,6 +39,7 @@ import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
 import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, sumSaid, wordsOf } from "./words.ts";
+import { mulBps } from "../math.ts";
 import { restOn } from "../run/economy.ts";
 import { dealtBoss } from "../run/flags.ts";
 import { kitHolds } from "../run/kit.ts";
@@ -746,7 +747,7 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
       const on = (difficulty: RunState["difficulty"], begins: string): string[] => {
         const own = restOn(eco, difficulty);
         const now = mod.set ?? own + delta;
-        return now === own ? [] : [`${begins} ${w.dayOffName.rest} heals ${now / 100}% of your HP, not ${own / 100}%.`];
+        return now === own ? [] : [`${begins} ${w.dayOffName.rest} heals ${mulBps(100, now)}% of your HP, not ${mulBps(100, own)}%.`];
       };
       return (run !== undefined ? on(run.difficulty, "A") : [...on("regular", "On Regular a"), ...on("hard", "On Hard a")]).join(" ");
     }

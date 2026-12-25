@@ -317,6 +317,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 @keyframes act-comes { from { opacity: 0; } }
 .act-word { animation: act-word calc(160ms * var(--pace)) var(--ease-out) calc(80ms * var(--pace)) backwards; }
 @keyframes act-word { from { translate: -140% 0; } }
+.act-says { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.35; color: var(--paper); }
+.act-word + .act-says { margin-top: 14px; }
 
 /* Screen grids at 1440, then their 1024 rules (the design box equals the viewport between the two sizes). */
 /* The offers stand on the screen's middle, the receipt left of them: a third column as wide as the receipt's, empty,

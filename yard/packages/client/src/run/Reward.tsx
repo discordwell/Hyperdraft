@@ -12,8 +12,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import type { Action, CardFaceView, Content, OfferedFaceView, Observation, PartView, ThingView } from "@yard/core";
-import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
+import type { ActNo, Action, CardFaceView, Content, OfferedFaceView, Observation, PartView, ThingView } from "@yard/core";
+import { exhibitSaid, fightHeal, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { sound } from "../audio/door.ts";
 import { leaves } from "../shared/app/air.ts";
@@ -153,11 +153,13 @@ function useBeforeTabs(): RefObject<HTMLDivElement | null> {
   return receipt;
 }
 
-export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; /** The place it happened in, painted: the picture on the file's sheet. */ readonly place?: string | undefined; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
+export function Receipt(props: { readonly r: CaseReceipt; readonly act: ActNo; /** The place it happened in, painted: the picture on the file's sheet. */ readonly place?: string | undefined; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
+  const { game } = useStore();
+  const healing = fightHeal(game.content, props.act)[useSnap().obs?.run.difficulty ?? "regular"];
   const head = useReceiptHead(r.caseName);
   const exhibits = useExhibits(r.flags ?? []);
-  const favors = useStore().game.content.favors ?? {};
+  const favors = game.content.favors ?? {};
   const edge = useBeforeTabs();
   return (
     <div ref={edge} data-region="receipt" className="receipt">
@@ -178,9 +180,9 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
         {r.caseName}
       </div>
       {r.findings !== undefined && <FoundList findings={r.findings} />}
-      {/* The heal; one of 0 only where something took it away (The Float), never at full HP. */}
+      {/* The heal; one of 0 only where a relic took away what the act heals (Head Start), never at full HP. */}
       <div className="receipt-facts">
-        {(r.heal > 0 || r.hpAfter < r.maxHp) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
+        {(r.heal > 0 || (healing > 0 && r.hpAfter < r.maxHp)) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
         {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `$${r.gold}`, line: "" }} data={{ "paid-gold": r.gold }} />}
         {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} />}
       </div>
