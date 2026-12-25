@@ -132,6 +132,10 @@ export const boxOf = (tag: string): Rect => {
   return { x: n("left"), y: n("top"), w: n("width"), h: n("height") };
 };
 
+/** Markup or a sheet as it stands at the TEXT setting's Normal: each size the player may have larger (client/text.ts) as the px it is drawn at. */
+export const atNormal = (html: string): string =>
+  html.replace(/calc\((\d+(?:\.\d+)?)px \+ \d+(?:\.\d+)?px \* var\(--text-more, 0\)\)/g, "$1px").replace(/min\((\d+(?:\.\d+)?)px, (\d+(?:\.\d+)?)px\)/g, (_, a: string, b: string) => `${Math.min(Number(a), Number(b))}px`);
+
 /** Text as React's markup escapes it. */
 export const esc = (x: string): string => x.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 

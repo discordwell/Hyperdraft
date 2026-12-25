@@ -113,6 +113,8 @@ export type Arm<U extends Use = Use> = {
 export type Foe = {
   /** Card ids, 2 to 5: a wreck shows some of these. */
   readonly parts: readonly string[];
+  /** How many wrecks it leaves as it breaks. `more`: it calls others. */
+  readonly wrecks: 0 | 1 | "more";
   /** Who is locked up in it. A hard ship that names nobody frees a stranger. */
   readonly frees?: string;
   /** Who comes back for the blood it has cost her (`Group.back`): itself, or whoever sent it. Left out: nobody does. */
@@ -250,6 +252,9 @@ export type Fate = "graft" | "eat" | "strip";
 /** `at`: the cubicle it was stowed in during the fight; none: a hand holds it. */
 export type Wreck = { readonly foe: string; readonly parts: readonly CardOffer[]; fate: Fate | null; readonly at?: number };
 
+/** A wreck she held that is not hers: `by` keeps it, somebody aboard. */
+export type KeptWreck = { readonly foe: string; readonly by: string; readonly at?: number };
+
 export type Goods =
   | { readonly kind: "part"; readonly card: CardOffer }
   | { readonly kind: "person"; readonly id: string }
@@ -269,8 +274,8 @@ export type Unasked = Exclude<Asker, "port">;
 
 /** Something the player must answer before the run goes on. The first one is the page. */
 export type Ask =
-  /** After a fight, each wreck she holds: `graft:<i>:<card>`, `eat:<i>`, `strip:<i>`. */
-  | { readonly ask: "wrecks"; readonly rank: Rank; readonly group: string; readonly wrecks: Wreck[] }
+  /** After a fight, each wreck she holds: `graft:<i>:<card>`, `eat:<i>`, `strip:<i>`. `kept`: those she holds besides that somebody aboard keeps. */
+  | { readonly ask: "wrecks"; readonly rank: Rank; readonly group: string; readonly wrecks: Wreck[]; readonly kept?: readonly KeptWreck[] }
   /**
    * All of them stand there, and one may come aboard: `yes:<id>`, or `nobody`. So it is wherever somebody comes without having been
    * asked for; whoever is bought in a port is wanted, and comes at once (asked for so, 2026-12-23). `deal` is nothing any more: the

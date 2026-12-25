@@ -5,6 +5,7 @@
 // and more.
 
 import { STATUSES, statusName } from "@yard/core";
+import { placesOf } from "./match.ts";
 import type { Rule, RuleBook } from "./rules.ts";
 
 export type Term = {
@@ -105,10 +106,7 @@ export type TermHit = { readonly start: number; readonly end: number; readonly t
 export function findTerms(terms: readonly Term[], text: string): TermHit[] {
   const hits: TermHit[] = [];
   for (const term of terms) {
-    for (const re of term.forms) {
-      re.lastIndex = 0;
-      for (const m of text.matchAll(re)) hits.push({ start: m.index, end: m.index + m[0].length, term });
-    }
+    for (const re of term.forms) for (const m of placesOf(re, text)) hits.push({ start: m.index, end: m.index + m[0].length, term });
   }
   hits.sort((a, b) => a.start - b.start || b.end - a.end);
   const out: TermHit[] = [];

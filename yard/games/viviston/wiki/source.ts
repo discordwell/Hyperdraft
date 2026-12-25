@@ -12,7 +12,7 @@ import { fill } from "../rules/fill.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { hitsIn, hullIn, standsIn } from "../rules/reckon.ts";
 import { EXACT_FOES } from "./exact.ts";
-import { readSheet } from "./sheet.ts";
+import { inOneLine, readSheet } from "./sheet.ts";
 
 export { ACT_NAMES, BERTH, STOP_NAMES, TITLE, book, tongue };
 /** What the end of an act is called, as the chart says it. */
@@ -41,14 +41,14 @@ export function sheetOf(id: string, act = homeOf(id)): Sheet {
   if (had !== undefined) return had;
   const kind = KINDS[id];
   if (kind === undefined) throw new Error(`no foe "${id}"`);
-  const sheet = readIn(id, kind, act, kind.hard === undefined ? "hard" : "regular");
+  const sheet = readIn(id, kind, act, kind.hard === undefined || inOneLine(kind) ? "hard" : "regular");
   sheets.set(`${id} ${act}`, sheet);
   return sheet;
 }
 /** The same ship on Hard, where it is otherwise there and its page says both (`FoeKind.hard`); null: `sheetOf` holds on both. */
 export function hardSheetOf(id: string, act = homeOf(id)): Sheet | null {
   const kind = KINDS[id];
-  if (kind?.hard === undefined) return null;
+  if (kind?.hard === undefined || inOneLine(kind)) return null;
   const at = `${id} ${act} hard`, sheet = sheets.get(at) ?? readIn(id, onHard(kind), act, "hard");
   sheets.set(at, sheet);
   return sheet;

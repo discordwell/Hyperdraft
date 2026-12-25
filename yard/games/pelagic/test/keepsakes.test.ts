@@ -46,8 +46,11 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ first: "dealt", deck: [...Array(4).fill("source-heat") as string[], ...Array(6).fill("nip") as string[]] }, (w) => w.cast("source-heat").cast("source-heat"), { sources: 3 }],
     [{ first: "dealt", deck: Array(8).fill("nip") as string[] }, nothing, { sources: 1, also: (w) => expect(w.hand).toEqual(Array(6).fill("nip")) }],
   ],
-  // As your turn ends, each mana you leave unspent heals Maren 1, up to 10 a fight. (The hunter strikes for 4, then 8.)
-  "sailors-ledger": [[{}, (w) => { w.state.run.hp -= 30; w.end(); }, { hurt: 30 - 10 + 4 }], [{}, (w) => { w.state.run.hp -= 30; w.end().end(); }, { hurt: 30 - 10 + 4 + 8 }]],
+  // As each of your first three turns ends, every mana you leave unspent heals Maren 1. (It is turn 2; the hunter strikes for 4, then 8.)
+  "sailors-ledger": [
+    [{ mana: { any: 5 } }, (w) => { w.state.run.hp -= 30; w.end(); }, { hurt: 30 - 5 + 4 }],
+    [{ mana: { any: 5 } }, (w) => { w.state.run.hp -= 60; expect([5, 3, 7].map((left) => { w.s.mana.any = left; const { heals } = fallView(w.es, w.s); w.end(); return heals ?? 0; })).toEqual([5, 3, 0]); }, {}],
+  ],
 
   // ---- many small ones
   // Each fight starts with a fry on your floor.
@@ -278,8 +281,14 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   // The first follower you cast each fight with a printed cost of 4 or more joins with a twin, even cast young.
   "twin-pearl": [[{ hand: ["rockfish", "wreckfish", "wreckfish"] }, (w) => w.cast("rockfish").cast("wreckfish").cast("wreckfish"), { floor: ["rockfish 2/2", "wreckfish 4/4", "wreckfish 4/4", "wreckfish 4/4"], paid: 2 + 4 + 4 }]],
 
-  // Your biggest follower keeps half its growth for the next fight it joins. (Of 5 that is 2.)
-  "whale-tooth": [[{ floor: ["rockfish^5", "goatfish^3"], health: 7 }, (w) => { const card = w.follower("rockfish").card!; w.end([["rockfish", "s"]]); expect(fallRunOf(w.state.run).next).toEqual({ [card]: 2 }); }, {}]],
+  // All followers keep their growth all fight, wherever they go.
+  "whale-tooth": [
+    [{ floor: ["rockfish^1"], deck: [] }, (w) => { w.end([["rockfish", "g>h"]]); expect(w.floor).toEqual([]); w.cast("rockfish"); }, { floor: ["rockfish 3/3"] }],
+    [{ floor: ["wreckfish^4"], hand: ["let-go"], deck: [] }, (w) => w.cast("let-go", { name: ["wreckfish"] }).end().cast("wreckfish"), { floor: ["wreckfish 8/8"] }],
+    [{ floor: ["rockfish^5"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["rockfish"] }).cast("rockfish"), { floor: ["rockfish 7/7"] }],
+    // For this fight and no longer: what outlasts it would be worth staying in a won fight for (the owner, 2026-12-24).
+    [{ floor: ["rockfish^5"], health: 7 }, (w) => { w.end([["rockfish", "s"]]); expect(fallRunOf(w.state.run).grown).toBeUndefined(); }, {}],
+  ],
 
   // ---- the bosses' own
   // Your first strike each turn has Through, and +2 power for each turn of the fight so far. (It is turn 2.)
@@ -302,6 +311,8 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
   // If you lost 3 health or less last turn, any follower that joins is Quick and has grown 1.
   "white-glove": [
+    // Regression (a stranger, 2026-12-24): the fry of The Bloom, grown as they joined, sank the four cards that stood there.
+    [{ hand: ["the-bloom"], floor: ["krill", "krill", "nautilus"] }, (w) => w.cast("the-bloom"), { floor: ["krill 1/1", "krill 1/1", "nautilus 2/3", ...(Array(3).fill("fry 2/2") as string[])] }],
     [{ hand: ["grouper"] }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 3 }],
     [{ hand: ["grouper"], last: { bled: 3 } }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 3 }],
     [{ hand: ["grouper"], last: { bled: 4 } }, (w) => w.cast("grouper"), { also: (w) => expect(() => w.end([["grouper", "s"]])).toThrow() }],
@@ -430,7 +441,7 @@ describe("each keepsake is of use before she has found a card for it", () => {
 
 // The owner's rule, 2026-12-23: a pair that breaks the game keeps its strength, and its halves are met far apart. The other half
 // of each is a card of Act 1's first pages: Vampire Squid for the Inkwell, a swarm for the Hollow Stone, Orange Roughy for the
-// Lantern Shard, the Kettle for the Warm Stone, Nine Brains for the Ambergris.
+// Lantern Shard, the Ship's Stove for the Warm Stone, Nine Brains for the Ambergris.
 it("the second half of a pair that breaks the game is in no offer before Act 2", () => {
   const run = initialRun(game, { deck: [], seed: seed(1), difficulty: "regular", forced: {}, hp: 80, gold: 0, relics: [], flags: [] });
   const offered = (act: 1 | 2 | 3): readonly string[] => relicPool(game, Object.assign(run, { act }), ["common", "uncommon", "rare"]);

@@ -13,7 +13,8 @@ import { holds, printOf } from "./bar.ts";
 import { PONY_TIMES, isPony } from "./boards.ts";
 import { cardLineOf } from "./data.ts";
 import { clausesOf } from "./effects.ts";
-import { numberWord } from "./say.ts";
+import { hushedNow } from "./habits.ts";
+import { NTH, numberWord } from "./say.ts";
 import { spotCounts, spotCountsSays } from "./spots.ts";
 import { shareNext, wornBar } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
@@ -54,9 +55,12 @@ export function bringsNow(es: EncSim, s: LineState, uid: CardUid): Brings {
   const { nose, cracked } = partsBring(es, s, uid);
   // Each time is the turn's next trick: at the Masks the third done twice is its own fourth (2026-12-24: +0 stood on a card that brought 18).
   const laid = Array.from({ length: goes }, (_, i): LineCard => ({ uid: uid as number, key: d.key, tier: inst.tier, points: 0, plain: false, put, nth: s.tricksThisTurn + 1 + i }));
-  const then = { ...s, cards: [...s.cards, ...laid] }, counts = laid.map(spotCounts(es, then, null)), each = counts.reduce((a, n) => a + n, 0) / goes;
-  const odd = laid.find((_, i) => counts[i] !== 1);
-  const from = [...(odd === undefined ? [] : [spotCountsSays(es, then, odd)]), ...(nose > 0 ? [`${nose} more from the Shrine Nose, for a turn's first trick.`] : []), ...(cracked > 0 ? [`${cracked} more from the Cracked Deck.`] : [])].filter((x) => x !== null);
+  const then = { ...s, cards: [...s.cards, ...laid] }, places = spotCounts(es, then, null);
+  // Whoever hushes one trick of the turn hushes that one of them, and on a heckled turn each after the first is a trick like the last.
+  const hushed = laid.flatMap((_, i) => (hushedNow(es, { ...s, tricksThisTurn: s.tricksThisTurn + i }) || (i > 0 && s.heckled) ? [i] : []));
+  const counts = laid.map((c, i) => (hushed.includes(i) ? 0 : places(c))), each = counts.reduce((a, n) => a + n, 0) / goes, odd = laid.find((c) => places(c) !== 1);
+  const quiet = goes === 1 || hushed.length === 0 ? null : hushed.length === 1 ? `The ${NTH[hushed[0]! + 1]!} time scores nothing.` : "Only the first time scores.";
+  const from = [quiet, ...(odd === undefined ? [] : [spotCountsSays(es, then, odd)]), ...(nose > 0 ? [`${nose} more from the Shrine Nose, for a turn's first trick.`] : []), ...(cracked > 0 ? [`${cracked} more from the Cracked Deck.`] : [])].filter((x) => x !== null);
   return { adds: nose + cracked, times: Number.isInteger(2 * each) ? each : 1, from: from.length === 0 ? null : from.join(" "), ...again };
 }
 

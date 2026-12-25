@@ -36,14 +36,18 @@ function armsGo(ms: number): void {
     fade(copy, host, ms);
   }
 }
-/** A fight's board, ships and hands and numbers, goes the same way: as one picture, before it is cleared. It is dark where she died. */
-export function boardGoes(host: HTMLElement): void {
-  const k = opening(), all = [...host.querySelectorAll("canvas")].filter((c) => c.width > 0), first = all[0];
-  if (k === 0 || document.hidden || first === undefined || host.dataset["over"] === "lost" || /* it was put away before */ getComputedStyle(host).opacity === "0") return;
+/** All that is drawn on a fight's board, as one picture; null: nothing is. */
+export function pictureOf(host: HTMLElement): HTMLCanvasElement | null {
+  const all = [...host.querySelectorAll("canvas")].filter((c) => c.width > 0), first = all[0]; if (first === undefined) return null;
   const it = Object.assign(document.createElement("canvas"), { width: first.width, height: first.height }), g = it.getContext("2d");
   for (const c of all) if (g !== null) { g.globalAlpha = Number(getComputedStyle(c).opacity); g.drawImage(c, 0, 0, it.width, it.height); }
   it.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
-  fade(it, under().front, TURN.goes * k);
+  return it;
+}
+/** A fight's board, ships and hands and numbers, goes the same way: as one picture, before it is cleared. It is dark where she died. */
+export function boardGoes(host: HTMLElement): void {
+  const k = opening(); if (k === 0 || document.hidden || host.dataset["over"] === "lost" || /* it was put away before */ getComputedStyle(host).opacity === "0") return;
+  const it = pictureOf(host); if (it !== null) fade(it, under().front, TURN.goes * k);
 }
 /** The scenery of a place, behind all that is in its layer, goes as softly as its page does. Where the next page is at the same place it has put in its own, and nothing goes. */
 export function sceneryGoes(all: readonly (readonly [HTMLElement, HTMLElement])[], stays: () => boolean): void {
@@ -75,6 +79,10 @@ export const leaving = (page: HTMLElement | null): (() => void) | undefined => {
     // What stood on the board of a fight goes with the board.
     if (k === 0 || from === "fight" || document.hidden) return;
     const { left, top, width } = lies(page), scale = width / page.offsetWidth;
+    // The shell lets go of a button as the page turns: what was pressed on the title goes as it stood, and does not come up again on its way.
+    // Pressed before the script was there it is known only on the page from then, which still lies over this one.
+    const kept = document.querySelector<HTMLElement>("[data-early] [data-kept-press]")?.dataset["control"];
+    for (const el of page.querySelectorAll<HTMLElement>(".hf-start")) if (el.matches("[data-down]") || (kept !== undefined && el.dataset["control"] === kept)) el.setAttribute("data-taken", "");
     armsGo(TURN.goes * k);
     queueMicrotask(() => {
       if (page.isConnected) return;

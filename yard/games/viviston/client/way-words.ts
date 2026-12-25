@@ -7,10 +7,14 @@ import type { StopKind } from "../rules/types.ts";
 import { groupName } from "./engine.ts";
 import type { Fight } from "./fight/seam.ts";
 import { signalWords } from "./say.ts";
-import { CHART, STOPS, WAY_BACK } from "./words.ts";
+import { CHART, FURTHER, PARTS, STOPS, WAY_BACK } from "./words.ts";
 
 /** The glyph of a stop (`way.ts`). */
 export const signOf = (kind: StopKind): string => `stop-${kind}`;
+
+/** What comes after a fight that leaves nothing to take. */
+export const nextWord = (next: Extract<Observation["page"], { at: "fight" }>["next"], act: number): string =>
+  next === "aboard" || next === "arm" ? WAY_BACK[next] : next === "parts" ? PARTS.signal : next === "further" ? FURTHER.title : next === "seam" ? WAY_BACK.seam(act) : WAY_BACK.chart;
 
 /** Where a moment of the run stood; null: it goes with what was before it. */
 export function stoodOf(obs: Observation): Stood | null {

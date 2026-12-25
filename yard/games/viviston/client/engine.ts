@@ -271,7 +271,7 @@ export const engine: Engine<Shape> = {
     const action = actOf(s, key);
     const events = r.events.flatMap((e) => (e.e === "fight" ? [e.event] : []));
     const rest = r.events.filter((e): e is Exclude<RunEvent, { e: "fight" }> => e.e !== "fight");
-    const over = r.state.place.at !== "fight" || r.state.asks.length > 0;
+    const over = r.state.place.at !== "fight" || r.state.asks.length > 0 || (s.place.at === "fight" && r.state.place.group !== s.place.group);
     // "It should also let you undo shopping decisions and choices when you haven't moved on yet" (asked for so, 2026-12-24): on Regular that holds also for a choice that showed something, until she sets out; and where a fight comes after it at the same stop, into that fight.
     const chosen = s.difficulty === "regular" && (s.place.at !== "fight" || s.place.fight === null) && action.do !== "go" && action.do !== "on";
     const near = run.ended(r.state) !== null && s.place.at === "fight" && s.place.rank === "boss" ? nearOf((s.place.fight as Fight | null)?.foes ?? [], events, meetingOf(book, s, s.place.rank, s.place.group).foes, (s.place.fight as Fight | null)?.comes) : null;

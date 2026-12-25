@@ -29,6 +29,19 @@ export function rubs(b: Bench, loud: Points, freq: Points, out: AudioNode, slips
   gust(b, loud, "bandpass", freq, 1.1, g);
   gust(b, loud.map(([t, v]) => [t, v * 0.35] as const), "bandpass", freq.map(([t, f]) => [t, f * 2.3] as const), 1.4, g);
 }
+/** A block of stone is down in its hollow: dry and all at once, with nothing that rings and nothing of her in it. It grates along the edge as it sets, and grit runs down beside it, which is how it is known for stone (asked for so, 2026-12-24). */
+export function lies(b: Bench, f: number, out: AudioNode): void {
+  const hard = b.strain(2, out);
+  for (const [low, l] of [[62, 0.8], [93, 0.55]] as const) thud(b, 0, low * f, low * 0.42, 0.26, l, hard);
+  gust(b, [[0, 0], [0.002, 1.5], [0.05, 0.5], [0.12, 0]], "bandpass", [[0, 1500 * f], [0.12, 520 * f]], 0.7, hard);
+  rubs(b, [[0.03, 0], [0.07, 5], [0.24, 4], [0.5, 1.2], [0.62, 0]], [[0.03, 760 * f], [0.3, 430 * f], [0.62, 300 * f]], out, 40);
+  grains(b, 0.12, 0.9, 40, 1500 * f, 3400 * f, 0.4, out, 1.4);
+}
+/** From `at` on it is drawn up again, slowly, stone along stone, and hangs. */
+export function rises(b: Bench, at: number, f: number, out: AudioNode): void {
+  rubs(b, [[at + 0.02, 0], [at + 0.3, 0.2], [at + 0.9, 0.16], [at + 1.25, 0]], [[at + 0.02, 190], [at + 1.25, 250]], out, 19);
+  thud(b, at + 1.12, 88 * f, 52, 0.14, 0.09, out);
+}
 /** Muscle at work, some eighteen times a second: felt more than heard, and the tighter it is the more of it there is. */
 export function trembles(b: Bench, loud: Points, freq: number, out: AudioNode): void {
   const from = loud[0]![0], until = loud.at(-1)![0], g = b.gain(0, out);
@@ -284,17 +297,13 @@ export const BITES = {
       for (const [i, at] of [0.8, 0.9, 0.99].entries()) { const l = [0.6, 0.6, 1][i]!; thud(b, at, 116 - i * 12, 56, 0.16, 0.6 * l, g); slab(b, at + 0.002, 172 - i * 22, 0.45 * l, g, 0.13); }
     },
   },
-  /** Stone comes down into the stone that it was cut out of: deep, dry and all at once, with nothing that rings and nothing of her in it. A little of it runs down beside it; and then it is drawn up again, slowly, stone along stone (SEALS, look/moves.ts; asked for so, 2026-12-24). */
+  /** Stone comes down into the stone that it was cut out of, and is drawn up again (SEALS, look/moves.ts; asked for so, 2026-12-24). */
   "stone.look": {
     bus: "effects", takes: 2, ms: 1900, level: 0,
     draw: (b, take, out) => {
-      const g = near(b, 0.16, out), hard = b.strain(2.4, g), f = [1, 0.94][take]!;
-      for (const [low, l] of [[62, 1.3], [93, 0.9], [147, 0.5]] as const) thud(b, 0, low * f, low * 0.42, 0.3, l, hard);
-      gust(b, [[0, 0], [0.002, 1.2], [0.03, 0.45], [0.09, 0]], "bandpass", [[0, 1250], [0.09, 330]], 0.8, hard);
-      gust(b, [[0, 0], [0.004, 0.8], [0.22, 0.2], [0.34, 0]], "lowpass", [[0, 420], [0.34, 120]], 0.7, hard);
-      for (const [i, at] of [0.13, 0.21, 0.24, 0.37].entries()) gust(b, [[at, 0], [at + 0.002, 0.24 - i * 0.045], [at + 0.02, 0]], "bandpass", [1500, 1120, 1720, 1300][i]! * f, 1.6, g);
-      rubs(b, [[0.52, 0], [0.8, 0.2], [1.4, 0.16], [1.75, 0]], [[0.52, 190], [1.75, 250]], g, 19);
-      thud(b, 1.62, 88 * f, 52, 0.14, 0.18, g);
+      const g = near(b, 0.16, out), f = [1, 0.96][take]!;
+      lies(b, f, g);
+      rises(b, 0.5, f, g);
     },
   },
   /** A Runner is hardly more than a point: it pricks, turns once in there with its small engine, and is gone. */

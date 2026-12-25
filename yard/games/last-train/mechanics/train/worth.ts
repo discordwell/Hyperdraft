@@ -33,8 +33,8 @@ const THINS = 1;
 export const HAS_HEAT = 0.4;
 /** The share of hits that fell a foe, for a card that pays as it does. */
 export const FELLS = 0.3;
-/** A typical fight's means: foes standing, your Heat, your Block, Cinders in the hand, your money. */
-export const MEANS = { foes: 1.6, heat: 4, block: 6, cinders: 0.4, money: 18 } as const;
+/** A typical fight's means: foes standing, your Heat, your Block, Cinders in the hand, your money, what a foe that hits deals in a turn. */
+export const MEANS = { foes: 1.6, heat: 4, block: 6, cinders: 0.4, money: 18, blow: 12 } as const;
 /** What one more activation of a typical carriage does. */
 export const ONE_MORE = 3;
 /** A foe Flagged for a turn: half again a typical turn's damage to it. */
@@ -90,7 +90,8 @@ export function trainCardWorth(_game: Game, card: CardDef, tier: number): number
   const d = card.type === "junk" ? null : cardData(card);
   if (d === null) return 0;
   const at = tier > 0 ? 1 : 0;
-  return Math.max(actsWorth(d.played[at]), actsWorth(d.coupled[at]) * ACTIVATIONS + THINS);
+  const free = d.lays?.[at] === 0 ? PRICE.energy : 0;
+  return Math.max(actsWorth(d.played[at]), actsWorth(d.coupled[at]) * ACTIVATIONS + THINS + free);
 }
 
 // ---- a fitting ------------------------------------------------------------------------------------------------------

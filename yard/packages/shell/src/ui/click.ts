@@ -52,9 +52,13 @@ export function swallowReleaseClick(on: EventTarget = window, pass?: (e: Event) 
  */
 export function clickFor(on: EventTarget, at: Pick<PointerEvent, "clientX" | "clientY">, mark?: (click: Event) => void): void {
   const click = new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX: at.clientX, clientY: at.clientY });
+  made.add(click);
   mark?.(click);
   on.dispatchEvent(click);
 }
+const made = new WeakSet<Event>();
+/** Whether a click is one of the page's own (`clickFor`), and none of the browser's. */
+export const isMade = (click: Event): boolean => made.has(click);
 
 /**
  * Presses `el` as a finger lifts from it after a hold that opened nothing (Tip.tsx `slowPress`). Some browsers send a
@@ -82,11 +86,15 @@ export const lastPress = (): PressAt | null => last;
 
 /** The press whose second does nothing now (`swallowAgain`), and when what it brought was drawn. */
 let guarded: { readonly first: PressAt; drawn: number } | null = null;
+/** A game's own say in it, where a place takes no press for longer than two quick ones last: whether that is so at a spot, or anywhere, at a time by the page's clock. */
+type Shut = (at: number, spot: { readonly x: number; readonly y: number } | null) => boolean;
+let shut: Shut = () => false;
+export const shutsPlaces = (by: Shut): void => void (shut = by);
 /** Whether a finger's press is that second one, for what a tap does with no click: it opens the words under it as it lifts (ui/Tip.tsx). */
-export const isGuarded = (next: PressAt): boolean => guarded !== null && isAgain(guarded.first, next, guarded.drawn);
+export const isGuarded = (next: PressAt): boolean => (guarded !== null && isAgain(guarded.first, next, guarded.drawn)) || shut(next.at, next);
 
 /** Whether a press at `at` where the last guarded one was made does nothing: what a machine that presses at once waits out (page.ts `ShellHooks.pressable`). */
-export const isGuarding = (at: number): boolean => guarded !== null && isGuarded({ ...guarded.first, at });
+export const isGuarding = (at: number): boolean => shut(at, null) || (guarded !== null && isGuarded({ ...guarded.first, at }));
 
 /** Says when the page's next two frames begin: the first draws what a press has just changed, and by the second it stands on the screen. */
 function nextFrames(then: (at: number) => void): void {

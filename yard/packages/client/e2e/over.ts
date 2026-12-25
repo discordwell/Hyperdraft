@@ -70,6 +70,8 @@ export async function liesOver(page: Page): Promise<string[]> {
       for (const r of range.getClientRects()) add(el, new DOMRect(r.x, r.y + r.height * 0.2, r.width, r.height * 0.6), `"${text.slice(0, 40)}"`, false);
     }
     for (const el of root.querySelectorAll("svg, img")) {
+      // The things that lie about in a room are painted on its picture.
+      if (el.matches(".hub-pic img")) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 90 && r.height < 90) add(el, r, `the sign ${el.getAttribute("data-sym") || el.getAttribute("alt") || el.closest("[data-tip]")?.getAttribute("data-tip") || el.closest("[class]")?.getAttribute("class") || el.tagName}`, false);
     }

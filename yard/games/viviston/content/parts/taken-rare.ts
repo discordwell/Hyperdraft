@@ -340,6 +340,7 @@ const sawsLast = (c: C, ids: readonly string[]): void => {
     const x = c.thing(id);
     if (x?.kind !== "wreck" || x.memo["sawn"] === 1 || kept(c, x)) continue;
     c.memo(x, "sawn", 1);
+    c.memo(x, "halves", 1);
     c.pays(x, 2 * Number(x.memo["pays"] ?? 1));
   }
 };
@@ -388,22 +389,28 @@ export const afterYou = part({
   metal: { name: "Spoiled Gift", grip: 4, text: "When that ship next acts, it is hurt by the number of the gift." },
 });
 
-/** A rare part comes in where it was. */
-const comesOut = (c: C, a: Hand): void => {
-  if (a.on === null || a.uid === null || a.card !== "wisdomTooth" || isLast(c)) return;
-  c.earn({ v: "lose", id: a.card, uid: a.uid });
+/** A rare part comes in where it was. A Mimic Bud that is its copy for this fight stays what it is. */
+const blooms = (c: C, card: Card): void => {
+  if (card.uid === null || card.ever["copy"] === 1 || isLast(c)) return;
+  c.earn({ v: "lose", id: card.card, uid: card.uid });
   c.earn({ v: "parts", family: "grown", rarity: "rare" });
 };
 export const wisdomTooth = part({
-  id: "wisdomTooth", name: "Late Bud", family: "grown", rarity: "uncommon", looks: "jaw", grip: 2, places: 1, n: { turns: 7, rare: 3 },
-  text: "If it holds when a prison ship or the last ship of an act is beaten, a rare hand you choose replaces it.",
+  id: "wisdomTooth", name: "Late Bud", family: "grown", rarity: "uncommon", looks: "jaw", grip: 2, places: 1, n: { rare: 3 },
+  // Wherever it lies: it had to hold as such a ship was beaten, and whoever played well went through the deck until it did (asked for so, 2026-12-24).
+  text: "When a prison ship or the last ship of an act is beaten, a rare hand you choose replaces it.",
   job: "a poor hand now for a rare one later",
-  on: { fightEnd: (c, a) => { if (c.s.rank !== "fight") comesOut(c, a); } },
-  own: { name: "Early Bud", grip: 3, text: "Any fight of {turns:word} turns or more will do.", on: { fightEnd: (c, a, n) => { if (c.s.rank !== "fight" || c.s.turn >= n.turns) comesOut(c, a); } } },
+  on: { won: (c, card) => { if (c.s.rank !== "fight") blooms(c, card); } },
+  // These words: asked for so, 2026-12-24.
+  own: { name: "Early Bud", grip: 3, text: "Any fight you win will do.", on: { won: blooms } },
   metal: {
-    name: "Nested Bud", text: "+{rare} grip for each rare hand you have.",
-    on: { power: (c, _a, n, g) => g + n.rare * c.hers().filter((b) => b.uid !== null && c.part(b.card).rarity === "rare").length },
+    // One way opens at once, the other never does, or the next great ship would take a grown hand away unasked.
+    name: "Nested Bud", text: "Instead: +{rare} grip for each rare hand you have.",
+    on: {
+      won: () => {},
+      power: (c, _a, n, g) => g + n.rare * c.hers().filter((b) => b.uid !== null && c.part(b.card).rarity === "rare").length },
   },
+  both: "When you win a fight, a rare hand you choose replaces it. Until then, +{rare} grip for each rare hand you have.",
 });
 
 export const churchOrgan = part({

@@ -114,7 +114,7 @@ describe("the wiki", () => {
   // Some ships are otherwise on Hard (asked for so, 2026-12-24): who looks one up reads both, each with the numbers it has there.
   it("says of a ship that is otherwise on Hard what it does on either", () => {
     const two = Object.keys(book.foes).filter((id) => hardSheetOf(id) !== null);
-    expect(two).toEqual(Object.keys(book.foes).filter((id) => KINDS[id]?.hard !== undefined));
+    for (const id of Object.keys(book.foes)) if (KINDS[id]?.hard?.plan !== undefined || KINDS[id]?.hard?.on !== undefined || KINDS[id]?.hard?.hull !== undefined) expect(two, id).toContain(id);
     expect(two.length).toBeGreaterThan(0);
     for (const id of two) {
       const { short, text } = at(`e:${id}`), hard = hardSheetOf(id)!;
@@ -126,6 +126,8 @@ describe("the wiki", () => {
   });
 
   it("gives no order in a ship's line", () => {
+    // Where no more than a number or its pieces are otherwise on Hard, that is one sentence more, and nowhere else.
+    for (const [id, k] of Object.entries(KINDS)) expect(sheetOf(id).rule.match(/On Hard [^.]+\.$/g) ?? [], id).toHaveLength(k.hard === undefined || hardSheetOf(id) !== null ? 0 : 1);
     for (const id of Object.keys(book.foes)) for (const line of [sheetOf(id), hardSheetOf(id)].flatMap((s) => s?.rule.split(/(?<=[.:])\s+/) ?? [])) expect(line, id).not.toMatch(/^(Hit|Put|Throw|Take|Catch|Grab|Hold|Keep|Break|Let|Use|Kill)\b|\bfirst\.$/);
   });
 

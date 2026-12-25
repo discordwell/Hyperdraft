@@ -141,7 +141,8 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
     if (a.on !== null) {
       if (a.on === to || a.also.includes(to)) return null;
       // What it took this turn it throws from the next on: that is why, and not that it is full (asked for so by the lead, 2026-12-22: a player let the turn end and thought the throw was laid on).
-      if (foe !== undefined && flings(f, a.on)) return no("It can throw this next turn.");
+      // Of a ship in its grip it is not the throw that is asked for: the hand is pulled alone, and wants to go over.
+      if (foe !== undefined && e.foe(a.on) === undefined && flings(f, a.on)) return no("It can throw this next turn.");
       // Until it has acted it can go over to something else.
       if (a.acted) return else_(`${it} has had its act this turn.`);
       // Which hand holds what: "It holds something already." was read three times (asked for so by the lead, 2026-12-22).
@@ -301,6 +302,7 @@ export const rules: Rules = {
   goesOn: (f, foe) => /even caught|caught or not/i.test(lineIn(f, foe)),
   front: (f, rib) => ask(f).front(rib),
   keeps: (f) => ask(f).keeps(),
+  kept: (f) => new Map(f.things.flatMap((x) => { const by = x.memo?.["whose"]; return typeof by === "string" && x.memo?.["pays"] === 0 ? [[x.id, by] as const] : []; })),
   paid(f) {
     let it = payment.get(f);
     if (it === undefined) {
@@ -451,11 +453,12 @@ export const rules: Rules = {
   relights: book.numbers.relights,
   dark: RULES.dark, crates: { n: RULES.crate }, racks: (f) => racksIn(state(f)), free: (f) => free(state(f)), seats: (f, id) => seated(f, id), bays: (f, hand) => ask(f).bays(hand), stows: (f) => may(f).filter((key) => key.startsWith("stow:")),
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
+  takes(f) { const at = rules.paid(f); return rules.keeps(at).some((id) => { const x = thingOf(at, id); return x?.kind === "wreck" || (x !== undefined && x.home === null); }); },
   over(f) {
     const end = f.over === null ? rules.ends(f).state.over : null;
     if (end === "lost") return "lost";
     if (end === null || f.foes.some((x) => KINDS[x.kind]?.meek !== true)) return null;
-    const { act, rank } = state(f);
-    return act === 3 && rank === "boss" ? "in" : "take";
+    const { act, rank, follows } = state(f);
+    return act === 3 && rank === "boss" ? (follows === true ? "next" : "in") : "take";
   },
 };

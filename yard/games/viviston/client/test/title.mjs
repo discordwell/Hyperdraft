@@ -48,9 +48,16 @@ try {
     const look = (f) => p.evaluate(f), box = () => look(() => fight.stage.view.things.find((q) => q.kind === "crate" && fight.stage.pos.has(q.id)).id), held = () => look(() => fight.stage.view.arms[0].on), struck = () => look(() => `r${fight.stage.view.foes[0].acts[0].rib}`);
     const STEPS = [[() => drag("a0", "f1"), end, end], [async () => drag("a0", await box()), async () => drag(await held(), await struck()), end], [() => drag("a0", "f1"), () => drag("a1", "f1"), () => drag("a2", "f1"), end], [() => drag("f1", "f2")], [() => drag("a0", "w2"), end, end], [() => drag("a0", [W / 2, H * 0.9]), end]];
     const words = () => p.locator(".hf-ask").innerText().then((t) => t.replace(/\s+/g, " "));
+    /** Presses it, and holds her on the title once the page she goes to stands: until she sets out nothing of that page is seen there. The stumps of her arms hung from her, and one corner lay on the other (found 2026-12-24). */
+    const waits = async (control, what) => {
+      const news = () => p.evaluate((q) => [...document.querySelectorAll(q)].map((e) => getComputedStyle(e).opacity).join(), what), all = (o) => (now) => now !== "" && now.split(",").every((n) => n === o);
+      await p.evaluate(() => { const root = document.documentElement, holds = () => { if (root.dataset.turnTo === undefined && document.querySelector(".hf-start:not(#hf-leaving *)") === null) root.dataset.turnTo = "held"; }; globalThis.held = new MutationObserver(holds); held.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-turn-to"] }); });
+      await press(on(control)); await p.waitForFunction(() => document.body.dataset.travels === "waits" && document.querySelector('.hf-dark:not([data-up="true"])') === null); await p.waitForTimeout(1500); await picture(`waits-${control}`);
+      const before = await news(); check(`she waits on the title, and nothing of the next page is there yet: ${before}`, all("0")(before)); await p.evaluate(() => { held.disconnect(); delete document.documentElement.dataset.turnTo; }); await p.waitForTimeout(3000); const after = await news(); check(`and then all of it is: ${after}`, all("1")(after));
+    };
     /** Does so many of its steps, and stands at the next one. */
     const learns = async (many, named) => {
-      await press(on("tutorial")); await p.waitForSelector(".hf-ask");
+      await waits("tutorial", "#hf-under > #hff, .hf-hold > canvas"); await p.waitForSelector(".hf-ask");
       for (let i = 0; i <= many && i < STEPS.length; i++) {
         await p.waitForFunction((n) => document.querySelector(".hf-ask")?.innerText.startsWith(String(n)), i + 1); await p.waitForTimeout(900); await picture(`${named}-${i + 1}-comes`); await rest(); await p.waitForTimeout(900); await picture(`${named}-${i + 1}`); say(`  ${await words()}`);
         if (i === many) return;
@@ -67,7 +74,7 @@ try {
       check("after it Regular is lit, and no run was kept", (await lit()) === "new-regular" && (await kept()) === null);
     }
     if (HALF === "learn") { await c.close(); continue; }
-    await press(on("new-hard")); await p.waitForSelector(".pl-stop"); await p.waitForTimeout(2500);
+    await waits("new-hard", "nav.hf-signs"); await p.waitForSelector(".pl-stop"); await p.waitForTimeout(2500);
     check("one press on Hard is the run, and nothing lies over it", (await p.locator(".hf-ask").count()) === 0); await picture("run");
     const run = await kept(); check("it is kept", run !== null);
     await p.reload(); await title(); await picture("under");

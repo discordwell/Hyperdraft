@@ -10,7 +10,7 @@ import { drawChart, journeys, lastOf, secondOf, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import { type FightAct, type FightResult, TAKE_BACK } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
+import { asked, behindIt, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
 import { comeBack, promised } from "./returns.ts";
 import { gripOf, type Hands, lastTaken, strongest } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layGrown, layLifeboat, layPort, layWhole, layWrecks, mayRefuse, prisoner, show, shownAt, somebodies, somebody } from "./stock.ts";
@@ -445,15 +445,16 @@ class Work {
     this.tell({ what: "won", id: group, rank });
     if (rank === "boss" && s.act === book.numbers.acts) {
       this.say(dark);
-      if (s.second === undefined || s.second === group) return this.end(true, []);
+      const behind = behindIt(book, s, rank, group);
+      if (behind === null) return this.end(true, []);
       // The one behind it comes at once: no dock, no part, and nobody aboard does what they do after a fight.
-      s.place = { at: "fight", rank, group: s.second, then: [], fight: null };
+      s.place = { at: "fight", rank, group: behind, then: [], fight: null };
       return;
     }
 
     s.place = { at: rank === "boss" ? "seam" : "chart" };
     const wrecks = layWrecks(book, s, result.wrecks, rank, rulesOf(book, s).shown);
-    if (wrecks.length > 0) s.asks.push({ ask: "wrecks", rank, group, wrecks });
+    if (wrecks.length > 0) s.asks.push({ ask: "wrecks", rank, group, wrecks, ...(result.kept.length === 0 ? {} : { kept: result.kept }) });
     if (rank !== "fight") this.freed(rank, group);
     if (rank === "boss") {
       const kinds = some(die(s.dice, "people"), Object.keys(book.arms).filter((id) => book.arms[id]?.boss === s.act && !s.shown.arms.includes(id)), ARMS);

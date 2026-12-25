@@ -14,7 +14,7 @@ import { deedOpen } from "./engine/deeds.ts";
 import type { CardId, CardUid, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
 import type { DeedPic, EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
 import { asked } from "./run/difficulty.ts";
-import { grownStep } from "./content.ts";
+import { fixedCast, grownStep } from "./content.ts";
 import { isThroughBlock } from "./ops.ts";
 import type { Amount, Count, Effect, Op, RewardGrant, SelOf, PlaysYoursOp } from "./ops.ts";
 import type { Sym } from "./symbols.ts";
@@ -41,11 +41,11 @@ import { tradedHealth } from "./ops/trade.ts";
 import { caseHere } from "./run/jobs.ts";
 import { eachPhrase, enemyCount } from "./text/grammar.ts";
 
-/** Enemies of one type and how many (rules 54, 55, 179). `said`: the two in words, "1 Goon", "2 Flatfoots on the Take", "Big Sal". */
-export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number; readonly said: string; /** On a tell: what he comes in to do, where that is a move shown ahead (content ActionDef.ahead). */ readonly first?: IntentView };
+/** Enemies of one type and how many (rules 54, 55, 179). `said`: the two in words, "1 Goon", "2 Flatfoots on the Take", "Big Sal", or the name a single one is shown under, "Leon Hatch". `most`: how many of them a call lets stand at once, where that decides who comes. */
+export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number; readonly said: string; readonly most?: number; /** On a tell: what he comes in to do, where that is a move shown ahead (content ActionDef.ahead). */ readonly first?: IntentView };
 
-/** So many of one type coming in. */
-export const arrivalOf = (game: Game, enemy: EnemyId, count: number): ArrivalView => ({ enemy, name: enemyDef(game.content, enemy).name, count, said: enemyCount({ game, combat: null }, enemy, count) });
+/** So many of one type coming in; `cast`, the name he is shown under if he comes alone. */
+export const arrivalOf = (game: Game, enemy: EnemyId, count: number, cast: string | null = null): ArrivalView => ({ enemy, name: enemyDef(game.content, enemy).name, count, said: count === 1 && cast !== null ? cast : enemyCount({ game, combat: null }, enemy, count) });
 
 /**
  * Rule 47 made visible: a status a hit counts that is not what the screen
@@ -301,7 +301,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "cuff":
       return { part: "cuff", n: (es.enc.cuffs ?? 0) + 1 };
     case "summon":
-      return { part: "arrives", arrivals: [arrivalOf(es.game, op.enemy, arriving(es, op))] };
+      return { part: "arrives", arrivals: [{ ...arrivalOf(es.game, op.enemy, arriving(es, op), fixedCast(op.cast)), ...(op.upTo === null || op.upTo === 1 ? {} : { most: op.upTo }) }] };
     case "flee": {
       const leaving = selectEnemies(es, op.target, ctx).length;
       const who = op.target.sel === "self" ? "self" : op.target.sel === "named" ? op.target.enemy : "all";
@@ -485,7 +485,7 @@ function wavesUpTo(es: EncSim, n: number): ArrivalView[] {
  * flag leaves out brings no one, and `upTo` counts the board as it stands, or
  * an empty one when the wave comes in on a cleared room.
  */
-export function waveArrivals(es: EncSim, slots: readonly Pick<EnemySlot, "enemy" | "ifFlag" | "ifFists">[], upTo: number | undefined, cleared: boolean): ArrivalView[] {
+export function waveArrivals(es: EncSim, slots: readonly Pick<EnemySlot, "enemy" | "cast" | "ifFlag" | "ifFists">[], upTo: number | undefined, cleared: boolean): ArrivalView[] {
   const standing = new Map<EnemyId, number>();
   if (!cleared) for (const e of es.enc.enemies) standing.set(e.enemy, (standing.get(e.enemy) ?? 0) + 1);
   const out: ArrivalView[] = [];
@@ -495,7 +495,7 @@ export function waveArrivals(es: EncSim, slots: readonly Pick<EnemySlot, "enemy"
     if (upTo !== undefined && now >= upTo) continue;
     standing.set(slot.enemy, now + 1);
     const at = out.findIndex((a) => a.enemy === slot.enemy);
-    if (at === -1) out.push(arrivalOf(es.game, slot.enemy, 1));
+    if (at === -1) out.push(arrivalOf(es.game, slot.enemy, 1, fixedCast(slot.cast)));
     else out[at] = arrivalOf(es.game, slot.enemy, out[at]!.count + 1);
   }
   return out;

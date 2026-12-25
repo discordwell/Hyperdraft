@@ -48,7 +48,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   hatStand: "On a hand: it takes no place",
   heaveHo: "Its throw: +{more} per other hand on it",
   holdStill: { as: "A ship it lets go of stays caught", metal: "Stops any ship, then a hand fewer" },
-  hug: "Squeezes pull, not hull",
+  hug: { as: "Squeezes pull, not hull", own: "Squeezes pull, and at none it breaks", both: "Squeezes pull, and at none it breaks" },
   hush: { as: "You win with all caught {turns:word} turns", own: "A ship caught {turns:word} turns is out" },
   idleHands: { as: "Empty, it stays, +{more} grip a turn", metal: "Stows, and gains {more} grip by it" },
   inTow: "Tail bay covered: no places taken",
@@ -96,7 +96,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   tinOpener: { as: "Tears a wreck of {x} off a ship", own: "Tears a wreck off a ship, {x} or more" },
   welcomeAboard: "A ship it breaks becomes a hand",
   whip: "Hurts all for each hand let go",
-  wisdomTooth: { as: "Turns rare when a prison ship falls", own: "Turns rare after a long fight", metal: "+{rare} grip for each rare hand", both: "+{rare} grip for each rare hand" },
+  wisdomTooth: { as: "Turns rare when a prison ship falls", own: "Turns rare after a fight you win", metal: "+{rare} grip for each rare hand", both: "+{rare} grip for each rare hand" },
   wrongWayUp: "Its throw can close a wound",
 };
 

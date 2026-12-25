@@ -728,6 +728,7 @@ export class Fight implements C {
     if (k.pieces !== undefined) y = Math.min(y, f.hull - leastHull(k, f));
     f.hull -= y;
     f.lost += y;
+    if (y > 0) f.hurt = true;
     // Two of them come a long way, and are seen before they land: the city's fire, and she herself.
     if (who === "city" || who === "ram") this.ev.push({ t: who, to: f.id, n: y });
     this.ev.push({ t: "hurt", id: f.id, n: y, by: who, left: Math.max(0, f.hull) });
@@ -1130,6 +1131,7 @@ export class Fight implements C {
     this.moment("spent", a);
     if (lies && this.ending) s.gone.push(cardOf(a));
     else if (lies) s.later = [...s.later, cardOf(a)];
+    else if (!this.def(a).brief) s.flown = [...(s.flown ?? NONE), cardOf(a)];
   }
   grip(h: Hand, by: number): void {
     const a = h as Arm;
@@ -1621,8 +1623,9 @@ export class Fight implements C {
     (x as Thing).aim = at;
     this.ev.push({ t: "point", id: x.id, at });
   }
-  pays(x: SeenThing, times: number): void {
+  pays(x: SeenThing, times: number, whose?: string): void {
     this.memo(x, "pays", times);
+    if (whose !== undefined) this.memo(x, "whose", whose);
     this.ev.push({ t: "pays", id: x.id, n: times });
   }
 
@@ -1675,8 +1678,9 @@ export class Fight implements C {
   private won(): void {
     if (this.s.over !== null) return;
     this.all("fightEnd");
+    for (const card of [...this.hers(), ...(this.s.flown ?? NONE)]) { const d = this.def(card); if (d.on.won !== undefined) this.call(d, "won", card, null); }
     this.s.over = "won";
-    this.ev.push({ t: "won", n: this.s.things.filter((x) => x.home !== null).length });
+    this.ev.push({ t: "won", n: this.s.things.filter((x) => x.home !== null).length, ...(this.s.follows === undefined ? {} : { next: true }) });
   }
 
   // -------------------------------------------------------------------------
@@ -1791,9 +1795,9 @@ export class Fight implements C {
     f.release(f.hand(a.id) as Arm, heldBy(a), "drop");
     return f;
   }
-  /** Whether a hand can let go of all it holds and take hold of this, as its one act. What it can throw there it throws, and what it can hold beside the rest it takes as well. */
+  /** Whether a hand can let go of all it holds and take hold of this, as its one act. A thing that it can throw there it throws, and what it can hold beside the rest it takes as well. A ship it can throw it can also leave: the page tells the two apart by what is pulled, the hand or the ship (reported 2026-12-24: a hand on a caught ship could go to no other, for it threw). */
   private canMove(a: Arm, id: string, then?: Fight): boolean {
-    if (!this.ready(a) || !this.canDrop(a) || holds(a, id) || this.canHold(a, id) || heldBy(a).some((x) => this.can(`throw:${x}:${id}`))) return false;
+    if (!this.ready(a) || !this.canDrop(a) || holds(a, id) || this.canHold(a, id) || heldBy(a).some((x) => this.foe(x) === undefined && this.can(`throw:${x}:${id}`))) return false;
     const f = then ?? this.opened(a);
     const b = f.hand(a.id);
     return b !== undefined && f.s.over === null && f.canHold(b, id);
@@ -2643,6 +2647,7 @@ export type Laid = {
   readonly hits: number;
   readonly hulls?: number;
   readonly hard?: boolean;
+  readonly follows?: true;
   readonly cubicles?: readonly number[];
   readonly begins: readonly string[];
   readonly carry: State["carry"];
@@ -2654,7 +2659,7 @@ export function lay(o: Laid): State {
     group: o.group, act: o.act, rank: o.rank, dice: Math.imul(o.seed, 2654435761) >>> 0, turn: 1, blood: o.blood, max: o.max, next: 1, arms: [],
     deck: o.deck.map((c, i): Card => ({ id: `a${i}`, uid: c.uid, card: c.id, way: c.way, plus: 0, learned: NONE, ever: NOTHING })), gone: [], foes: [],
     things: Array.from({ length: o.containers }, (_, i): Thing => ({ id: `c${i}`, kind: "crate", n: RULES.crate, of: null, rib: null, home: bayAt(all[i % all.length] as number), ...(i < all.length ? { rack: all[i] as number } : {}), left: null, land: null, stands: false, held: 0, aim: null, bag: NONE, by: null, air: 0, words: null, card: null, plan: NONE, memo: NOTHING })),
-    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, city: o.city, dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), ...(o.hard === true ? { hard: true } : {}), cubicles: all, begins: o.begins, now: quiet(), last: quiet(),
+    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, city: o.city, dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), ...(o.hard === true ? { hard: true } : {}), ...(o.follows === undefined ? {} : { follows: o.follows }), cubicles: all, begins: o.begins, now: quiet(), last: quiet(),
     did: NONE, didLast: NONE, letBy: NONE, later: NONE, lure: null, began: o.blood, used: NONE, earned: NONE, notes: NOTHING, carry: o.carry, cost: {}, over: null,
   };
 }

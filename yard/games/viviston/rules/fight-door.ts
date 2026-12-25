@@ -3,7 +3,7 @@
 // its state.
 
 import type { Hands } from "./run-verbs.ts";
-import type { Arrives, Begin, ComesBack, CardInDeck, Difficulty, Held, Json, Rank, Rules, Use } from "./types.ts";
+import type { Arrives, Begin, ComesBack, CardInDeck, Difficulty, Held, Json, KeptWreck, Rank, Rules, Use } from "./types.ts";
 
 export type FightSetup = {
   readonly seed: number;
@@ -33,6 +33,8 @@ export type FightSetup = {
   readonly rules: Rules;
   /** On Hard some ships are otherwise (`FoeKind.hard`). Left out: Regular. */
   readonly difficulty?: Difficulty;
+  /** Another fight comes at once as this one is won. */
+  readonly follows?: true;
   /** What was done at the last stops changes how it begins. */
   readonly begins: readonly Begin[];
   /** What the last fight she won left for this one (`FightResult.carry`). */
@@ -65,6 +67,8 @@ export type FightResult = {
   readonly containers: number;
   /** The wrecks in her hands as it ended, one that pays twice given twice. `parts`: the card ids still on it, usually all its kind carries; the run shows two or three of them. `at`: the cubicle it was stowed in. */
   readonly wrecks: readonly { readonly foe: string; readonly parts: readonly string[]; readonly at?: number }[];
+  /** Those she holds that do not pay, because somebody aboard keeps them. */
+  readonly kept: readonly KeptWreck[];
   readonly turns: number;
   /** Run verbs the fight said, done once it is won. */
   readonly earned: readonly Use[];
@@ -92,6 +96,8 @@ export interface FightDoor<F = unknown> {
   without(since: Since<F>, hand: string): Without<F> | null;
   /** The state if the turn ended now. */
   forecast(f: F): F;
+  /** No ship stands in her way any more, and the end of the turn is the end of it. */
+  won(f: F): boolean;
   over(f: F): "won" | "lost" | null;
   /** The blood on both sides, added up. */
   health(f: F): { readonly you: number; readonly youMax: number; readonly foes: number; readonly foesMax: number };

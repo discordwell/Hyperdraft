@@ -23,12 +23,12 @@ export type Beater = { readonly name: string; readonly foe: string | null };
 
 /**
  * What a game says of a run (game.ts `GameClient.runSaid`): `where` it stands, with its own preposition ("on day 4", "in act two"),
- * so a sentence takes it as it is; `by`, what beat it, on a lost run's last observation.
+ * so a sentence takes it as it is; `by`, what beat it, on a lost run's last observation; `best`, the greatest number in it, by the game's own count.
  */
-export type RunSaid = { readonly where: string | null; readonly by: Beater | null };
+export type RunSaid = { readonly where: string | null; readonly by: Beater | null; readonly best?: number };
 
-/** A run remembered. `at`: when it ended (ISO), or null; `left`: given up for a new one, which counts as lost. */
-export type PastRun = { readonly won: boolean; readonly difficulty: Difficulty; readonly at: string | null; readonly where: string | null; readonly by: string | null; readonly left?: true };
+/** A run remembered. `at`: when it ended (ISO), or null; `foe`: what beat it by its id, for its picture; `best`: as `RunSaid`; `left`: given up for a new one, which counts as lost. */
+export type PastRun = { readonly won: boolean; readonly difficulty: Difficulty; readonly at: string | null; readonly where: string | null; readonly by: string | null; readonly foe?: string; readonly best?: number; readonly left?: true };
 
 export type Past = { readonly streaks: Readonly<Record<Difficulty, Streak>>; /** Newest first, at most `PAST_RUNS`. */ readonly last: readonly PastRun[] };
 
@@ -92,7 +92,8 @@ function runOf(x: unknown): readonly PastRun[] {
   if (!isObj(x) || typeof x["won"] !== "boolean") return [];
   const difficulty = difficultyOf(x["difficulty"]);
   if (difficulty === null) return [];
-  return [{ won: x["won"], difficulty, at: textOf(x["at"]), where: textOf(x["where"]), by: textOf(x["by"]), ...(x["left"] === true ? { left: true as const } : {}) }];
+  const foe = textOf(x["foe"]), best = countOf(x["best"]);
+  return [{ won: x["won"], difficulty, at: textOf(x["at"]), where: textOf(x["where"]), by: textOf(x["by"]), ...(foe === null ? {} : { foe }), ...(best === 0 ? {} : { best }), ...(x["left"] === true ? { left: true as const } : {}) }];
 }
 
 /** The past as stored; nonsense reads as none. */

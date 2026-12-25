@@ -122,6 +122,8 @@ export class Blocks {
     const all = [...free.map((q, i): Piece => ({ cell: cols - 1, k: q.r / (0.5 * one), x: q.x, y: q.y, lean: q.lean, dark: -1, slides: DARKENS + 0.12 * i })), ...there.map((cell): Piece => ({ cell, k, lean: 0, x: at.x + ((cell % cols) + 0.5 - cols / 2) * one * k, y: at.y + this.under + (Math.floor(cell / cols) + 0.5 - ROWS / 2) * CELL.h * k, dark: ((DARKENS - 0.25) * row.indexOf(cell)) / Math.max(1, row.length - 1), slides: DARKENS + COLUMN * (rank(cell) - first) }))];
     this.apart = { t: now, all, room, said, wall, over: Math.max(...all.map((q) => q.slides)) + SLIDES }; this.fell = this.rose = null; this.under = 0; this.flat = false;
   }
+  /** So many seconds what is left of it falls, once it has broken. */
+  get lasts(): number { return this.apart?.over ?? 0; }
   private there(f: Foe, wall: Wall): readonly number[] { const gone = new Set(wall.order.slice(0, loose(f, wall)).map(([row, col]) => row * wall.cols + col)); return Array.from({ length: wall.order.length }, (_, i) => i).filter((i) => !gone.has(i)); }
 
   /** Of more blocks than its picture has each is one of those, a little less wide. */

@@ -1,7 +1,7 @@
 // The board on a page: its canvases over her, what is touched, its keys, and the small card. The game's page and the
 // bench both put it up through this.
 
-import { boardGoes } from "../move/leave.ts";
+import { boardGoes, pictureOf } from "../move/leave.ts";
 import { CSS } from "./board.css.ts";
 import { touches } from "../move/answer.ts";
 import type { Moment } from "../steps/moment.ts";
@@ -13,12 +13,12 @@ import { signed } from "../../rules/plus.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Line } from "../../look/note.ts";
 import type { Told } from "./seam.ts";
-import type { Edges, Options, Shown } from "./stage.ts";
+import type { Edges, Falls, Options, Shown } from "./stage.ts";
 import type { Says } from "../../look/stand.ts";
 import { Stage } from "./stage.ts";
 
 /** Where a line of teaching is put: a note that a press takes away. */
-export type Mounted = { show(s: Shown): void; size(w: number, h: number, bar: number, phone: boolean): void; dispose(): void; readonly stage: Stage };
+export type Mounted = { show(s: Shown): void; size(w: number, h: number, bar: number, phone: boolean): void; dispose(): void; /** The next fight begins while this one still falls: puts this board away, and gives what the next one goes on with. */ handsOver(): Falls; readonly stage: Stage };
 
 /** Milliseconds a card stays when the pointer has left what it is about (asked for so, 2026-12-23: within 100 all is back). While the pointer comes nearer to a card with a word on it that opens, they begin anew. */
 const LEAVES = 50;
@@ -29,7 +29,7 @@ const plussed = (text: string): readonly (string | HTMLElement)[] => signed(text
 export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "tell" | "note">): Mounted {
   if (document.getElementById("hff-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hff-css", textContent: CSS }));
   const host = Object.assign(document.createElement("div"), { id: "hff" }), touch = Object.assign(document.createElement("div"), { className: "hff-touch" }), card = Object.assign(document.createElement("div"), { className: "hff-tell" }), note = Object.assign(document.createElement("button"), { className: "hff-note", type: "button" }), thread = document.createElement("i");
-  touch.dataset["solid"] = "";
+  touch.dataset["solid"] = ""; if (o.falls !== undefined) host.dataset["after"] = "";
   layers.append(host); page.append(touch); document.body.append(note); document.body.append(card);
   let phone = false, said: Told | null = null, moment: Moment | null = null, by = lastBy(), left: { readonly at: number; readonly far: number } | null = null, pointer = { x: -1, y: -1 };
   const shelf = new Shelf();
@@ -118,7 +118,8 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     return true;
   } });
   note.addEventListener("pointermove", (e) => { stage.onNote = e.pointerType === "mouse"; }); note.addEventListener("pointerleave", () => { stage.onNote = false; });
-  note.addEventListener("click", (e) => { stage.finger = (e as PointerEvent).pointerType === "touch"; stage.heard(); });
+  // The press says what pressed, and never the click of it: Safari calls a finger's a mouse's, and one the page makes itself says nothing (2026-12-24).
+  note.addEventListener("pointerdown", (e) => { stage.finger = e.pointerType === "touch"; }); note.addEventListener("click", () => stage.heard());
   const spot = (e: PointerEvent | MouseEvent) => ({ x: e.clientX, y: e.clientY });
   const cursor = (): void => { touch.dataset["hand"] = stage.holding ? "shut" : stage.canTake ? "open" : ""; };
   let from = { x: 0, y: 0 };
@@ -151,10 +152,13 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   addEventListener("keydown", key, true);
   const where = (e: PointerEvent): void => { pointer = { x: e.clientX, y: e.clientY }; };
   addEventListener("pointermove", where, true);
+  const goes = (): void => { removeEventListener("pointerdown", hurry, true); removeEventListener("keydown", hurry, true); removeEventListener("keydown", key, true); removeEventListener("pointermove", where, true); touch.remove(); card.remove(); note.remove(); };
   return {
     stage,
     show: (s) => stage.show(s),
     size(w, h, bar, isPhone) { phone = isPhone; note.dataset["form"] = card.dataset["form"] = phone ? "phone" : "desk"; stage.size(w, h, bar, phone); },
-    dispose() { removeEventListener("pointerdown", hurry, true); removeEventListener("keydown", hurry, true); removeEventListener("keydown", key, true); removeEventListener("pointermove", where, true); boardGoes(host); stage.dispose(); host.remove(); touch.remove(); card.remove(); note.remove(); },
+    dispose() { goes(); boardGoes(host); stage.dispose(); host.remove(); },
+    // Until the other board has drawn its first picture the last one of this stands there.
+    handsOver() { const falls = stage.handsOver(), last = pictureOf(host); goes(); stage.dispose(); if (last !== null) host.append(last); return { ...falls, taken: () => host.remove() }; },
   };
 }

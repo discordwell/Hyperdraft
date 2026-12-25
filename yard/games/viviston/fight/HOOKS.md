@@ -126,7 +126,7 @@ end (`work`, with `ends` true), then `hauled` of each, then each loses so much g
 1. Who is caught is noted. `ends`. Every hand's power is taken at once; `work` for each; what they answer is added up for each foe, wound and gun, and done (a gun fires). A wound that closes: `closed`, and its other hands open.
 2. `empty` for each empty hand; `after` for every hand, person and foe. Then `mended`, once, with what her wounds got smaller by in the whole turn. The city fires.
 3. Wounds bleed what the hands left of them (`bleeds`), `bled`. Foes that nobody holds bleed. Blood at 0: `dying`, or she is lost. (The same after step 5, for what a foe's act takes.)
-4. No foe left (but the meek), and nobody says `mayWin: false`: won. `fightEnd`.
+4. No foe left (but the meek), and nobody says `mayWin: false`: won. `fightEnd` for the hands in play, then `won` for each card of hers, wherever it lies, also one that was thrown away.
 5. What is in the air lands (what stays up longer: `aloft`). Each foe that was not caught at 1 acts. One that was does nothing, though a hand has let go of it since; one that is caught only since then still acts. If the last of them has left by it, it is won here. Hands that `worksAt` "late" squeeze. `foesDone`.
 6. Every hand that holds tires by 1, unless a hand holds it (`tire`, `tireOther`); at 0 `slip`, then it opens.
 7. What drifts goes. A hand that holds has held a turn more (`a.turns`), and so has a foe been caught that was so all through the turn's end (`f.turns`, `c.stayed(f)`). `night`. Empty hands go among the spent (`stays`, `spent`). From the ninth turn a quarter of the city goes out.

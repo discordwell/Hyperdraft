@@ -5,7 +5,11 @@ import type { Group } from "../rules/types.ts";
 import * as ALL from "./foes/index.ts";
 
 const fight = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "fight", foes });
-/** One that may stand where she comes first (rules/chart.ts, `gentle`). In act 1 they are the four that cost the dullest players least. */
+/**
+ * One that may stand where she comes first (rules/chart.ts, `gentle`). In act 1 they are the four that cost the dullest players least, and three of them can be the very
+ * first fight of a run: there an ordinary beginner (`FAIR` in fight/players.ts) loses on Hard one time in twelve, where it was one in six, and who knows the game pays no
+ * less (asked for so, 2026-12-24).
+ */
 const soft = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "fight", soft: true, foes });
 const hard = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "hard", foes });
 const boss = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "boss", foes });
@@ -19,15 +23,15 @@ export const onHard = (group: Group, foes: readonly string[], ...arrives: readon
 const DEALT: Readonly<Record<string, Group>> = {
   // Three plain corvettes, for the trial of the new look alone (asked for so, 2026-12-23): of no act, so no chart draws it.
   lookThree: fight(0, "picket", "picket", "picket"),
-  // One fires while the other loads: the same hand can't sleep on either.
-  lanesTurnAbout: soft(1, "picket", "picket"),
+  // One fires while the other loads: the same hand can't sleep on either. It costs who knows nothing the most and who knows how a ship is caught nothing: never the first (asked for so, 2026-12-24).
+  lanesTurnAbout: { ...soft(1, "picket", "picket"), late: 1 },
   // Two that must be hit, and one who keeps what is thrown until a hand is on it.
   // With a find from one wreck the quick player (fight/players.ts) still loses it more than one time in three (asked for so, 2026-12-23).
   lanesSaucepans: { ...fight(1, "bumboat", "greaser", "greaser"), late: 2 },
   // The Limpet wants a hand prised free, the Tagalong wants the Picket held, and the Picket says when.
   lanesStuck: fight(1, "limpet", "picket", "tagalong"),
   // What stops the Picket's shot is what the Bailiff takes. Hold the big one and the small one is in reach.
-  lanesReceipt: later(soft(1, "bailiff", "picket", "tagalong"), 1, 3),
+  lanesReceipt: later(soft(1, "bailiff", "picket", "tagalong"), 2, 3),
   // Break the small ones loose and the Wrecker grows; and they are only in reach while it is held.
   lanesScrap: later(fight(1, "wrecker", "tagalong", "tagalong"), 2, 3),
   // Something to throw that grows, and two to throw it at.
@@ -42,9 +46,9 @@ const DEALT: Readonly<Record<string, Group>> = {
   // With a find from one wreck the quick player loses it every second time (asked for so, 2026-12-23).
   lanesButterfingers: { ...fight(1, "limpet", "greaser", "greaser"), late: 2 },
   // Hold the harmless one or throw nothing; hold the big one or reach nobody.
-  lanesNothingToday: soft(1, "bumboat", "picket", "tagalong"),
-  // What holds the Picket still is what the Bailiff takes, and the Greaser can't be held at all.
-  lanesInventory: later(soft(1, "bailiff", "greaser", "picket"), 2, 3),
+  lanesNothingToday: later(soft(1, "bumboat", "picket", "tagalong"), 2, 3),
+  // What holds the Picket still is what the Bailiff takes, and the Greaser can't be held at all: it comes when the other two have been met. With the Picket as the late one it was lost most of the four (2026-12-24).
+  lanesInventory: later(soft(1, "bailiff", "picket", "greaser"), 2, 4),
 
   seenAndNotHeard: hard(1, "seenAndNotHeard"),
   ifEveryoneDidThat: hard(1, "ifEveryoneDidThat"),

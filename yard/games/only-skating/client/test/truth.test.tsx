@@ -1,0 +1,83 @@
+// The preview is the fight (the owner's word of every game here): in fights of every kind, played by somebody who plays
+// anything, whatever the page says before a thing is done is what then comes of it (truth/says.ts), at every step. The fights
+// are truth/boards.ts's, the same again from the same number. Those that stand here found something as this was made; a new
+// card or place deals every fight anew, so what they found is planted in the tests of the rule it was about besides
+// (../../test/said.test.ts most of all). More of them, run from yard/ (YARD_TRUTH_DEAL=deal-encore: all on that board):
+//   YARD_TRUTH_FROM=1000 YARD_TRUTH_FIGHTS=500 node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/truth.test.tsx
+
+import { describe, expect, it } from "vitest";
+import { legalActions, step } from "../../../../packages/core/src/index.ts";
+import { boardOf, goesOn, moveOf, randOf, worn } from "./truth/boards.ts";
+import type { Told } from "./truth/says.ts";
+import { cardHolds, endsHold, forms, lookAt, stepTold } from "./truth/says.ts";
+
+/** Fights that found something the page said and that did not come. */
+const FOUND = [6, 35, 93, 185, 346, 512, 1138, 2034, 3067, 5500, 31117, 31135, 32268, 45009];
+/** And on the board where whoever falls gets up once more. */
+const FOUND_ENCORE = [43035, 43053, 58024], ENCORE = "deal-encore";
+const FROM = Number(process.env["YARD_TRUTH_FROM"] ?? 0), FIGHTS = Number(process.env["YARD_TRUTH_FIGHTS"] ?? 0), DEAL = process.env["YARD_TRUTH_DEAL"] ?? null, TELL = process.env["YARD_TRUTH_TELL"] !== undefined;
+/** Fights with a space between: each step in them where something is not so is printed as it went, or with `<fight>:<step>:<key>` that one (the start of a key: every one that begins so). */
+const SHOW = (process.env["YARD_TRUTH_SHOW"] ?? "").split(" ").filter((x) => x !== "").map((x) => /^(\d+)(?::(\d+)(?::(.+))?)?$/.exec(x)!);
+
+type Found = Told & { readonly n: number; readonly at: string };
+
+function fightHolds(n: number, board: string | null): readonly Found[] {
+  const r = randOf(n + 1), found: Found[] = [], b = boardOf(n, r, board), { g } = b;
+  let s = r.odds(0.4) ? worn(g, b.state, 0.15 + r.n() * 0.85) : b.state, turns = 0, plays = 0, fights = 1;
+  const long = r.odds(0.12) ? 30 : 12;
+  for (let i = 0; i < 400; i++) {
+    if (s.screen.screen !== "encounter") {
+      if (fights >= 2 || s.run.hp <= 0 || !r.odds(0.5)) break;
+      s = goesOn(g, s, n);
+      fights++;
+      turns = 0;
+      continue;
+    }
+    const at = `${b.name}, fight ${fights}, turn ${s.screen.enc.turn}, step ${i}`;
+    const out = (of: string, says: string): void => void found.push({ of, says, n, at });
+    const look = lookAt(g, s, out);
+    const before = found.length;
+    if (look !== null) endsHold(look);
+    if (look !== null) for (const m of SHOW) if (Number(m[1]) === n) {
+      const keys = m[2] === undefined ? found.slice(before).map((f) => /^endTurn:(?:ride|land:\d+|thing)/.exec(f.says)?.[0]) : Number(m[2]) === i ? legalActions(g, s).map((l) => l.key).filter((k) => k.startsWith(m[3] ?? "")) : [];
+      for (const key of new Set(keys)) if (key !== undefined) console.log(`#${n} ${at}, ${key}\n${found.slice(before).map((f) => `  ${f.of}: ${f.says}\n`).join("")}${stepTold(look, key)}`);
+    }
+    const l = moveOf(g, s, r, plays);
+    if (l === null) break;
+    if (look !== null && l.action.t === "play") cardHolds(look, l.key, r.upTo);
+    if (l.action.t === "play") plays++;
+    if (l.action.t === "endTurn") {
+      plays = 0;
+      if (++turns >= long) break;
+    }
+    const done = step(g, s, l.action);
+    if (!done.ok) throw new Error(`fight ${n}, ${at}: ${l.key} was refused`);
+    s = done.state;
+  }
+  return found;
+}
+
+describe("what the page says before", () => {
+  it("is what then comes, in every fight", () => {
+    const all: Found[] = [], bad = new Set<number>();
+    const t = Date.now();
+    const some = SHOW.length > 0 ? [...new Set(SHOW.map((m) => Number(m[1])))] : Array.from({ length: FIGHTS }, (_, i) => FROM + i);
+    const fights = some.length > 0 ? some.map((n) => [n, DEAL] as const) : [...FOUND.map((n) => [n, null] as const), ...FOUND_ENCORE.map((n) => [n, ENCORE] as const)];
+    for (const [n, board] of fights) {
+      const f = fightHolds(n, board);
+      if (f.length > 0) bad.add(n);
+      all.push(...f);
+    }
+    if (TELL) {
+      const by = new Map<string, Found[]>();
+      for (const f of all) (by.get(f.of) ?? by.set(f.of, []).get(f.of)!).push(f);
+      console.log([
+        `${fights.length} fights from ${FROM}, ${((Date.now() - t) / 1000).toFixed(1)} s, ${bad.size} with something untrue`,
+        ...[...by].sort((a, b) => b[1].length - a[1].length).flatMap(([of, fs]) => [`## ${of}: ${fs.length} in ${new Set(fs.map((f) => f.n)).size} fights`, ...[...new Map(fs.map((f) => [f.n, f])).values()].slice(0, 4).map((f) => `   #${f.n} ${f.at}\n      ${f.says.slice(0, 420)}`)]),
+        "", "## sentences nobody checks",
+        ...[...forms].filter(([, f]) => !f.read).sort((a, b) => b[1].n - a[1].n).map(([k, f]) => `${f.n} ${k} | ${f.eg}`),
+      ].join("\n"));
+    }
+    expect(all.slice(0, 12).map((f) => `#${f.n} ${f.at}, ${f.of}: ${f.says}`)).toEqual([]);
+  }, 3_600_000);
+});
