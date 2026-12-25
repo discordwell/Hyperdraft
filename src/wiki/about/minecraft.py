@@ -1,4 +1,4 @@
-"""What people ask about the cards of Minecraft while they play. `tests/wiki/about/test_about_minecraft.py` plays it.
+"""What people ask about the cards of Minecraft while they play. `tests/table/test_minecraft_cards.py` plays what the cards print.
 
 The first half is made for every card of the decks out of its data; `RULES` and `ADVICE` are written."""
 from __future__ import annotations

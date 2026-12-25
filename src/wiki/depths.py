@@ -2,7 +2,7 @@
 
 `build()` reads the core (`src/engine/depths_core.py`) and the cards and fleets (`src/cards/depths/fleets/`). Every number
 comes through a `{NAME}` slot out of `constants()`. The keywords are the ones the board shows on hover
-(`frontend/src/table/games/depths/terms.json`); `tests/table/test_depths_wiki.py` holds the two together and plays what
+(`frontend/src/table/games/depths/terms.json`); `tests/table/test_depths_rules.py` holds the two together and plays what
 the manual says.
 """
 
@@ -15,7 +15,7 @@ from src.engine.depths_core import DEPTH_NAMES, Card
 from . import render, schema
 
 _WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
-_TOLD = "tests/table/test_depths_wiki.py::"
+_TOLD = "tests/table/test_depths_rules.py::"
 _MODULE = "src.cards.depths.fleets.cards"
 SHARED = "In more than one fleet"
 

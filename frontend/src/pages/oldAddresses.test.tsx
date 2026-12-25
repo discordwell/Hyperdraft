@@ -76,11 +76,12 @@ it.each(Object.keys(LEADS))('an old match of %s opens and goes on to its end, an
     [/\/m1\/replay/, { game_id: 'm1', winner: null, total_turns: 1, frames: [frame] }]];
   await shows(await open('/spectate/m1'), middle!.state);
   await shows(await open('/replay/m1'), middle!.state);
+  await shows(await open('/replay/match/m1'), middle!.state); // where the list of replays leads
 });
 
 it.each([
   ['/replays', 'Replay'], ['/watch/live', 'Now running'], ['/m/m1', 'Copy link'], ['/deckbuilder', 'Deckbuilder'], ['/deckbuilder/minecraft', 'Deckbuilder'],
-  ['/pokemon-gatherer', 'Gatherer'], ['/scp-cards', 'SCP'], ['/rules-diff', 'Rules diff'], ['/admin/training', 'Admin'],
+  ['/pokemon-gatherer', 'Gatherer'], ['/scp-cards', 'SCP'], ['/cards/scp', 'SCP'], ['/rules-diff', 'Rules diff'], ['/admin/training', 'Admin'],
 ])('%s opens, with nothing on the server that answers', async (address, word) => {
   const page = await open(address);
   await waitFor(() => expect(page.textContent).toContain(word));
