@@ -168,3 +168,6 @@ Five rules, at the head of `signs.js`, and no sign breaks them. Three strangers 
 - Whoever strikes her now throws a red light on the ground, under the pale bodies: over them it made red whoever lay beside it.
 - When he may ram her only the edge of his bow is red (her/steel.js, from 57.5 units ahead), not every rail that has the same edge.
 - Burnt plates keep 62 of 100 of their light and their edges 80, so that a bay is found on her with one hull left.
+- 2026-12-25, a careful reader's ten points: a reason is the true one or none is given. "Way blocked" is said only where somebody stands in the way; where the way costs more (rubble, Free Fall, a way round) it says so and how many spaces are missing (`dear` in ../shadow/ships.mjs). "It is held" is no reason why a flight cannot come aboard.
+- What a captain has from a later turn on is named in his sentence, every part of it, and stands on his page from the first turn.
+- Her own torpedo or mine that she will come over has its cross, like anything she loses ("under", sight.js).

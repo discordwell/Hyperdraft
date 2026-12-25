@@ -18,7 +18,7 @@ export const called = (id, words) => words.cards[id]?.name ?? words.kinds[id]?.n
 /** Who makes an end of that ship of hers in this turn, for its box, or null where nobody does. What she does herself is called hers. (Act 2 by hand, 2026-12-24: her own Torpedo struck the Fighters she had sent before it, and nothing said so.) */
 export function lostBy({ seen, turns: [turn] }, id, words) {
   const events = turn?.events ?? [], end = events.findIndex((e) => e.t === 'gone' && e.id === id && GONE.has(e.why)); if (end < 0) return null
-  const { why } = events[end], before = events.slice(0, end), plain = { fuel: 'no fuel', crushed: 'he crushes it' /* hers go out of her own way */, cut: 'his cable' }[why]; if (plain) return plain
+  const { why } = events[end], before = events.slice(0, end), plain = { fuel: 'no fuel', crushed: 'he crushes it' /* hers go out of her own way */, cut: 'his cable', under: 'she comes over it' }[why]; if (plain) return plain
   const body = new Map(bodies(seen).map((q) => [q.id, q])); for (const e of events) if (e.t === 'new' && e.piece) body.set(e.piece.id, e.piece)
   /** A torpedo is spent in the blow it strikes: of whom it was is known by that one. */
   const own = (i) => { const e = events.slice(i + 1).find((e) => !(e.t === 'gone' && e.id === id)); return e?.t === 'gone' && e.why === 'spent' && !!body.get(e.id)?.mine && body.get(e.id).card === events[i].by }
@@ -28,7 +28,7 @@ export function lostBy({ seen, turns: [turn] }, id, words) {
 export function boxOf({ seen, state, turns: [turn] }, m, words, gripped) {
   const { to, place } = m, g = { me: seen.me, him: seen.him }[to], side = g?.bays[place]?.side ?? place, body = new Map([...bodies(turn.after), ...bodies(seen)].map((q) => [q.id, q]))
   const who = (id) => { const q = body.get(id); return id === 'him' || id === 'me' ? 'Gun' : q ? words.cards[q.card]?.name ?? called(q.kind, words) : called(id, words) }
-  const own = to === 'him' ? state.him : state, it = to === 'him' ? 'He' : 'She', ram = g && turn.events.find((e) => e.t === 'ram' && [e.to, e.by, 'both'].includes(e.by === 'both' ? 'both' : to)), rams = (n) => (ram.by === 'both' ? `Bow to bow: ${n}` : ram.by === to ? `Ramming costs ${n}` : side !== 'bow' ? `Ram: ${n}` : `${it} ${gripped(own) ? 'is held' : own.still === 1 ? 'lies still' : 'stands'} and cannot give way: ${n}`)
+  const own = to === 'him' ? state.him : state, it = to === 'him' ? 'He' : 'She', ram = g && turn.events.find((e) => e.t === 'ram' && [e.to, e.by, 'both'].includes(e.by === 'both' ? 'both' : to)), rams = (n) => (ram.by === 'both' || ram.bow ? `Bow to bow: ${n}` : ram.by === to ? `Ramming costs ${n}` : side !== 'bow' ? `Ram: ${n}` : `Ram, ${it.toLowerCase()} ${gripped(own) ? 'is held' : own.still === 1 ? 'lies still' : 'stands'}: ${n}`)
   const by = new Map(); for (const [id, blows] of m.brought) { const w = id === 'ram' && ram ? 'ram' : who(id); by.set(w, [...(by.get(w) ?? []), ...blows]) }
   const lines = [...by].map(([w, l]) => { const n = l.reduce((a, b) => a + b, 0); return w === 'ram' ? rams(n) : `${w}${l.length > 1 ? ` ×${l.length}` : ''}: ${n}` }), stops = [...m.stops].map(([w, n]) => { const s = w === 'armor' ? 'Armor' : w === 'bulkheads' ? called(w, words) : `${to === 'him' ? 'His' : 'Your'} ${called(w, words)}`; return `${s} ${/s\+?$/.test(s) ? 'stop' : 'stops'} ${n}.` }).join(' ')
   return { title: g ? side[0].toUpperCase() + side.slice(1) : who(to), lines, stops }
