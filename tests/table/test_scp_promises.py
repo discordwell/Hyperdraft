@@ -42,6 +42,16 @@ def test_what_is_printed_on_a_card_is_on_the_board():
         assert told.get("breaks", []) == list(card.breaks) and told["text"] == card.text and told["art"].endswith(f"{card.art}.png")
 
 
+# A monster in a cell says what it needs by now, whether it can be locked up, and what it takes from whoever carries it out.
+def test_a_monster_in_a_cell_says_what_stands_ready():
+    at = At("clockwork 1", "saint 2", "knife 3", guards=True, old=6, hand=FIVE)
+    told = at.board("guards")["cards"]
+    for place, key in enumerate(("clockwork", "saint", "knife"), 1):
+        card = told[f"k{at.id(key)}"]
+        assert card["can_lock"] == (at.heat(place) >= card["need"]) == at.can("lock", place), key
+        assert card["burns"] == 5 - At(f"{key} 0", hand=FIVE).run(1).cards(), key
+
+
 # 23: the hand said 2 on a door that Warden Vela Cross closed for nothing.
 def test_a_door_in_the_hand_says_what_closing_it_will_take():
     for boss in (d.boss for d in SITES):

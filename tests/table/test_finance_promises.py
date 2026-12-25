@@ -139,7 +139,10 @@ def test_the_strips_of_a_banner_say_what_takes_it_and_name_the_cards():
 def test_a_flag_says_from_which_day_on_the_bills_have_taken_everything():
     f = table([("Unicorn", 6)], tape=[1, 1, 0, 1], capital=(12, 30))
     assert [day["you_out"] for day in GAME.board(f, "p0")["tape"]] == [False, True, True, True]
-    assert go(f, *[("end",)] * 3).winner == 1
+    assert go(f.copied(), *[("end",)] * 3).winner == 1
+    days = lambda f: [(day["day"], day["rate"]) for day in GAME.board(f, "p0")["tape"]]
+    f = table(tape=[1, 2, 0, 3, 1])
+    assert days(f)[1:] == days(go(f, ("end",), ("end",)))[:-1], "what hangs there for tomorrow is there tomorrow"
 
 
 # 24: 1 or 2 too low in 363 of 3086 turns: it left out Cash Cow and Pilot Fish.

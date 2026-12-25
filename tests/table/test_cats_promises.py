@@ -179,6 +179,19 @@ def test_a_covered_lead_is_named_to_its_owner_only():
     assert "their couch" in take.label and "your couch" in heard(t.h, take)
 
 
+# The sign between the two cats says which number wins, and the lesson names cats that really win, those that bring both home, and when none does.
+def test_the_sign_and_the_lesson_say_who_really_wins():
+    for lead, number in (("scrappy:5", "smaller"), ("fluffy:5", "bigger"), ("sleek:12", "bigger")):
+        t = Table(f"{lead} {CALM}", "sleek:3 sleek:9").lead(lead, "couch")
+        board, wins, both = GAME.board(t.h, "p2"), [], []
+        for answer in ("sleek:3", "sleek:9"):
+            after = Table(f"{lead} {CALM}", "sleek:3 sleek:9").lead(lead, "couch").answer(answer)
+            wins += [cat_id(t.cat(answer, 1))] * (answer in after.at(1, "couch"))
+            both += [cat_id(t.cat(answer, 1))] * ({answer, lead} <= after.at(1, "couch"))
+        assert number in board["cards"]["stake"]["name"], lead
+        assert (board["you"]["takes"], board["you"]["both"], board["you"]["loses"]) == (wins, both, not wins), lead
+
+
 # Whoever answers a cat under the blanket is told which ones it may be: a Sneaky one nobody has seen, and one that hides its place only where none is named.
 def test_what_may_lie_under_the_blanket():
     for led, may in (("knives", {"knives", "sneaky:5"}), ("unobserved", {"unobserved"})):
