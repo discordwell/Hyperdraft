@@ -3,7 +3,7 @@
 // its state.
 
 import type { Hands } from "./run-verbs.ts";
-import type { Arrives, Begin, ComesBack, CardInDeck, Held, Json, KeptWreck, Rank, Rules, Use } from "./types.ts";
+import type { Arrives, Begin, ComesBack, CardInDeck, Difficulty, Held, Json, KeptWreck, Rank, Rules, Use } from "./types.ts";
 
 export type FightSetup = {
   readonly seed: number;
@@ -31,6 +31,10 @@ export type FightSetup = {
   readonly city: number;
   /** The numbers as her people, her arms and the difficulty bend them. */
   readonly rules: Rules;
+  /** On Hard some ships are otherwise (`FoeKind.hard`). Left out: Regular. */
+  readonly difficulty?: Difficulty;
+  /** Another fight comes at once as this one is won. */
+  readonly follows?: true;
   /** What was done at the last stops changes how it begins. */
   readonly begins: readonly Begin[];
   /** What the last fight she won left for this one (`FightResult.carry`). */

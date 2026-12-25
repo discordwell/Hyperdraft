@@ -8,6 +8,7 @@ import type { Painting } from "../../look/softly.ts";
 import { type herBack, picture } from "../../look/art.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Page } from "./niches.ts";
+import type { Pieces } from "../../fight/types.ts";
 import type { Fight, Foe } from "./seam.ts";
 import { drifts, ease, type P, path, share, slabs, tears } from "./stone.ts";
 import type { Doing } from "./strikes.ts";
@@ -40,6 +41,8 @@ const AJAR = 0.2;
 const END = { cracks: 0.05, first: 0.42, next: 0.22, staves: 8, dark: 3.0, last: 3.12, seen: 2.6 } as const;
 /** Half gone, one line runs down through it, in so many seconds. The crack runs through the list, through its lines of ships, and as it breaks so do all the others: that stays through every later change of this wall, and so does the one place in the list that is still blank, in her outline (asked for so, 2026-12-24). */
 const SPLITS = 0.7;
+/** On Hard its upper course is the pieces it breaks in, and its lit ledge goes with them: so many blocks across the page, from the one over its number on. The one at stake is lit all round; and once a turn has taken one all of the wall but its shutters is dark until that turn ends (asked for so, 2026-12-24). `side`: so much is seen of the left side of one beside a gap. */
+const TOP = { foot: 112, side: 13, low: 30, gold: "255,214,138", shut: 0.5, shuts: 0.35, falls: 1.6 } as const;
 /** The underside of a shutter that stands out of the wall is so high. */
 const UNDER = 12;
 /** Light comes out between the slabs of an open one, from here to there, as shares of its opening. */
@@ -57,6 +60,18 @@ export const offStone = (f: Foe, at: Spot, mid: Spot, page: Page): number => (f.
 export const seatIn = (f: Foe, page: Page): Spot | null => (f.kind === HAS_GATES ? wallAt(page, HULL.x, HULL.y) : f.kind === GATE ? wallAt(page, BLOCK.first + BLOCK.next * (f.slot - 1), BLOCK.y) : null);
 /** Over the opening, on the course above it: there its hull stands, clear of the light and of the hands; the wall has its own in its middle. */
 export const numberOn = (f: Foe, at: Spot, k: number): Spot => (f.kind === GATE ? { x: at.x, y: at.y - 125 * k } : at);
+/** The number of the lit block has the colour of its edge: shutters have their numbers close to both sides of it. */
+export const ON_BLOCK = `rgb(${TOP.gold})`;
+/** So far to both sides of the middle of a shutter goes what is said of its hull, with what this turn leaves of it, and so wide is the great number of the wall; on a phone what is written is larger beside the stone. */
+const SAID = { desk: { from: 46, to: 98, big: 82 }, phone: { from: 44, to: 106, big: 66 } } as const;
+/** On Hard the number of the piece at stake stands on that block, at its left end; where the number of a shutter is over that, at the place of the block that has the most room (asked for so, 2026-12-24). `how`: how large it can be there, 1 as large as it is on Regular. Once the piece is gone it is where that was. */
+export function numberOnPiece(v: Fight, { many, gone, left }: Pieces, page: Page, phone: boolean): Spot & { readonly how: number } {
+  const half = page.w / 2 / page.k, [from, to] = lengthOf(left > 0 ? gone : gone - 1, many, half), said = SAID[phone ? "phone" : "desk"], over = v.foes.filter((f) => f.kind === GATE).map((f) => BLOCK.first + BLOCK.next * (f.slot - 1)).toSorted((p, q) => p - q), wide = ([at, end]: readonly [number, number]): number => Math.min(said.big, end - at);
+  const free = [-Infinity, ...over].map((x, i) => [Math.max(from + 10, x + said.to), Math.min(to, (over[i] ?? Infinity) - said.from)] as const), best = free.reduce((had, x) => (wide(x) > wide(had) ? x : had));
+  return { ...wallAt(page, best[0] + wide(best) / 2, 64), how: wide(best) / said.big };
+}
+/** From where to where on the wall one of its `many` pieces goes, `half` the breadth of the page. */
+const lengthOf = (col: number, many: number, half: number): readonly [number, number] => { const one = (2 * half) / many; return [col * one - half, (col + 1) * one - half]; };
 /** The i-th of `n` hands that hold it, `size` half the breadth of a palm, `long` how far before its heel the part is that it works with: they come from below and lie flat on the slabs, or on the wall under its number, side by side (asked for so by the lead, 2026-12-24). From its middle, as `grasp.ts` says it. */
 export function laidOn(f: Foe, i: number, n: number, size: number, k: number, long: number | null): { readonly at: Spot; readonly turn: number; readonly palm: number; readonly number: number; readonly thick: number; readonly under: boolean; readonly slim: boolean } {
   const wide = f.kind === GATE ? BLOCK.open.w * k : 2 * HULL.r * k, step = n < 2 ? 0 : Math.min(3.4 * size, (wide - 1.6 * size) / (n - 1)), /* the tips of the longest fingers */ tips = f.kind === GATE ? (6 - BLOCK.open.h / 2) * k : 46 * k, far = 2.6 * size + (long === null ? 0 : Math.max(0, long - 1) * size);
@@ -92,7 +107,7 @@ export const HALF: readonly P[] = (() => {
 
 /** What the board says of it for one picture. */
 export type Shown = {
-  /** It has come. */ readonly there: boolean; readonly alpha: number; readonly at: (id: string) => Spot; readonly caught: (f: Foe) => boolean; /** Its post is out between its slabs. */ readonly rams: (f: Foe) => boolean; /** One of its shutters has been taken out of it. */ readonly out: (f: Foe) => boolean; readonly beams: readonly Beam[];
+  /** It has come. */ readonly there: boolean; readonly alpha: number; readonly at: (id: string) => Spot; readonly caught: (f: Foe) => boolean; /** What it is built of on Hard; null: it goes as a whole. */ readonly pieces: Pieces | null; /** Its post is out between its slabs. */ readonly rams: (f: Foe) => boolean; /** One of its shutters has been taken out of it. */ readonly out: (f: Foe) => boolean; readonly beams: readonly Beam[];
   /** Shaken by a blow. */ readonly jolt: Spot; /** It blocks for her: one block of it hangs down as far as there. */ readonly hangs: Spot | null; /** The line of her back. */ readonly back: (x: number) => number | null; /** All of her: the wall is seen beside her, and under her flukes too. */ readonly her: ReturnType<typeof herBack.outline>;
 };
 /** Those the stone still has as it breaks: along a crack it is gone with what was in it. */
@@ -113,6 +128,7 @@ const WINDOWS: readonly { readonly x: number; readonly y: number; readonly h: nu
 export class Gates {
   private readonly art = new Map<string, Painting>(); private readonly at = new Map<string, Gate>(); /** Where a shutter was broken out of it, by its slot, and when. */ private readonly gaps = new Map<number, number>(); private readonly kept = new Map<string, HTMLCanvasElement>(); private readonly sheet = document.createElement("canvas"); private size = "";
   /** So many quarters of its hull are left, or begun: so many of its windows are lit. */ private lit = 4;
+  /** Of its pieces so many are gone, how dark it is since one went in this turn, and those that fall just now. */ private built = { many: 0, gone: 0 }; private shut = { how: 0, at: 0 }; private falls: { readonly i: number; readonly t: number }[] = [];
   /** When it was half gone, and when it broke, with the shutters as they stood then. */ private half: number | null = null; private ended: { readonly t: number; readonly gates: readonly Gate[]; readonly last: Gate } | null = null;
   constructor() { for (const name of ["absolute-wall", "absolute-gate", "absolute-gate-half", "absolute-gate-open", "absolute-gate-comes", "absolute-gate-gone", "absolute-wall-broken", "absolute-speck"]) void picture(name).then((im) => { this.art.set(name, im); this.kept.clear(); }).catch(() => undefined); }
 
@@ -126,7 +142,28 @@ export class Gates {
     const half = w / 2 / k, light = s.createLinearGradient(-half, 0, half, 0); for (let i = 0; i <= 24; i++) { const x = -half + (2 * half * i) / 24; light.addColorStop(i / 24, `rgba(14,10,22,${this.shade(x)})`); }
     s.globalCompositeOperation = "source-atop"; s.fillStyle = light; s.fillRect(-half, 0, 2 * half, WALL.h);
     s.shadowColor = "rgba(255,170,84,.9)"; for (const q of name === "absolute-wall" ? WINDOWS : spared()) { const on = q.till > 0 && q.till <= this.lit; s.shadowBlur = on ? 5 * k * d : 0; s.fillStyle = on ? `rgb(${255 * q.bright},${206 * q.bright},${138 * q.bright})` : "rgba(9,10,18,.5)"; s.fillRect(q.x, q.y, 2, q.h); }
-    this.kept.set(name, c); return c;
+    s.shadowBlur = 0; this.jointed(s, half); this.kept.set(name, c); return c;
+  }
+  /** The gaps where pieces of it are gone, and the grooves between those that stand. */
+  private jointed(s: CanvasRenderingContext2D, half: number): void {
+    const { many, gone } = this.built; if (many === 0) return; const out = new Set(Array.from({ length: gone }, (_, i) => i)); s.save(); s.globalCompositeOperation = "source-over";
+    for (const col of out) { const [from, to] = lengthOf(col, many, half); s.clearRect(from - (col === 0 ? 9 : 0), 0, to - from + (col === 0 ? 9 : 0) + (col === many - 1 ? 9 : 0), TOP.foot); }
+    for (let col = 1; col < many; col++) {
+      const [x] = lengthOf(col, many, half); if (out.has(col)) continue;
+      if (out.has(col - 1)) { s.beginPath(); s.moveTo(x, 0); s.lineTo(x, TOP.foot); s.lineTo(x - TOP.side, TOP.foot); s.lineTo(x - TOP.side, TOP.low); s.lineTo(x, 0); const c = s.createLinearGradient(x - TOP.side, 0, x, 0); c.addColorStop(0, "#8d929b"); c.addColorStop(1, "#c3c5c8"); s.fillStyle = c; s.fill(); s.fillStyle = `rgba(14,10,22,${this.shade(x)})`; s.fill(); }
+      else { s.fillStyle = "rgba(20,17,30,.72)"; s.fillRect(x - 1.2, 0, 2.4, TOP.foot); s.fillStyle = "rgba(255,255,255,.3)"; s.fillRect(x + 1.2, 0, 1.2, TOP.foot); }
+    }
+    s.restore();
+  }
+  /** The piece at stake, lit all round, and brighter as much of that as is done. */
+  private stake(s: CanvasRenderingContext2D, half: number, { many, gone, left, of }: Pieces): void {
+    const [from, to] = lengthOf(gone, many, half), inset = 2, x = from + inset, w = to - from - 2 * inset, y = WALL.up + 3, h = TOP.foot - y - 1, round = 2 * (w + h), done = 1 - left / of;
+    s.save(); s.strokeStyle = `rgba(${TOP.gold},.95)`; s.lineWidth = 3; s.shadowColor = `rgba(${TOP.gold},.85)`; s.shadowBlur = 16; s.beginPath(); s.moveTo(x, y + h); s.lineTo(x, y); s.lineTo(x + w, y); s.lineTo(x + w, y + h); s.closePath(); s.globalAlpha = 0.6; s.stroke(); if (done > 0) { s.globalAlpha = 1; s.setLineDash([round * done, round]); s.stroke(); } s.restore();
+  }
+  /** One that has just gone: it drops out of its course, down behind her. */
+  private drops(s: CanvasRenderingContext2D, half: number, i: number, t: number): void {
+    const im = this.art.get("absolute-wall"); if (im === undefined || t > TOP.falls) return; const [from, to] = lengthOf(i, this.built.many, half), fine = im.width / PAINTED.w, mid = (from + to) / 2, w = to - from, a = Math.max(from, PAINTED.from), b = Math.min(to, PAINTED.from + PAINTED.w);
+    s.save(); s.globalAlpha = 1 - ease((t - 0.8) / 0.8); s.translate(mid, TOP.foot / 2 + 7 * Math.min(1, 6 * t) + 260 * t * t); s.rotate((mid < 0 ? -1 : 1) * 0.1 * t * t); s.drawImage(im, (a - PAINTED.from) * fine, 0, (b - a) * fine, TOP.foot * fine, a - mid, -TOP.foot / 2, b - a, TOP.foot); s.fillStyle = `rgba(14,10,22,${this.shade(mid)})`; s.fillRect(-w / 2, -TOP.foot / 2, w, TOP.foot); s.fillStyle = "#2c3541"; s.fillRect(-w / 2, TOP.foot / 2, w, 12); s.restore();
   }
   /** Who stands behind it: the light comes round that figure, and is gone with it when a hand holds the shutter shut. */
   private somebody(s: CanvasRenderingContext2D, x: number, open: number): void {
@@ -170,7 +207,8 @@ export class Gates {
   }
   /** Behind all that is drawn on `g` already, and behind her. How hard the page is shaken by it in this picture, 0 to 1. */
   draw(g: CanvasRenderingContext2D, v: Fight, page: Page, now: number, dt: number, calm: boolean, how: Shown): number {
-    const d = g.getTransform().a, { k, w } = page, key = `${w}:${page.bar}:${k}:${d}`; const wall = v.foes.find((f) => f.kind === HAS_GATES), lit = wall === undefined ? 0 : Math.ceil((4 * wall.hull) / wall.max); if (key !== this.size || lit !== this.lit) { this.size = key; this.lit = lit; this.kept.clear(); }
+    const d = g.getTransform().a, { k, w } = page, key = `${w}:${page.bar}:${k}:${d}`; const wall = v.foes.find((f) => f.kind === HAS_GATES), lit = wall === undefined ? 0 : how.pieces !== null ? /* in pieces each takes its own light with it, and none is lit while it is shut */ (how.pieces.left > 0 ? 4 : 0) : Math.ceil((4 * wall.hull) / wall.max), was = this.built, { many, gone: less } = (this.built = wall === undefined ? was : { many: how.pieces?.many ?? 0, gone: how.pieces?.gone ?? 0 });
+    if (many === was.many && less > was.gone && !calm) for (let i = was.gone; i < less; i++) this.falls.push({ i, t: now }); if (key !== this.size || lit !== this.lit || many !== was.many || less !== was.gone) { this.size = key; this.lit = lit; this.kept.clear(); }
     const whole = this.stone("absolute-wall", page, d); if (whole === null || (!how.there && this.ended === null)) return 0; const torn = this.stone("absolute-wall-broken", page, d) ?? whole;
     const c = this.sheet, high = Math.ceil((page.bar + (WALL.h + 260) * k) * d); if (c.width !== whole.width || c.height !== high) { c.width = whole.width; c.height = high; } const s = c.getContext("2d")!; s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, c.width, c.height); s.imageSmoothingQuality = "high";
     /** In the measure of the wall. */
@@ -179,6 +217,11 @@ export class Gates {
     if (wall !== undefined) {
       this.ended = null; const gates = this.looks(v, page, dt, calm, how), gone = wall.hull * 2 <= wall.max; if (!gone) this.half = null; else this.half ??= this.at.size === 0 || calm ? -99 : now;
       own(); lays(whole); if (this.half !== null) tears(s, HALF, share((now - this.half) / SPLITS), () => lays(torn)); this.specks(s, now, calm); if (how.hangs !== null) this.pier(s, (how.hangs.x - w / 2) / k, (how.hangs.y - page.bar) / k + WALL.up);
+      if (how.pieces !== null) {
+        const to = how.pieces.left > 0 ? 0 : 1, far = (now - this.shut.at) / TOP.shuts, dark = calm || many !== was.many ? to : Math.max(this.shut.how - far, Math.min(this.shut.how + far, to)), half = w / 2 / k; this.shut = { how: dark, at: now };
+        if (dark > 0.01) { s.save(); s.globalCompositeOperation = "source-atop"; s.fillStyle = `rgba(15,9,24,${TOP.shut * dark})`; s.fillRect(-half - 60, 0, 2 * half + 120, WALL.h); s.restore(); }
+        if (to === 0) this.stake(s, half, how.pieces); this.falls = this.falls.filter(({ t }) => now - t < TOP.falls); for (const { i, t } of this.falls) this.drops(s, half, i, now - t);
+      }
       for (const [slot, t] of this.gaps) this.gap(s, BLOCK.first + BLOCK.next * (slot - 1), calm ? 9 : now - t);
       for (const q of gates) this.block(s, q);
       for (const q of gates) if (q.lit && q.open > AJAR) this.glows(s, q);

@@ -335,6 +335,10 @@ const LAST_ROLL = 41;
 /** Who that is, from the first day of a run: each as likely as the others (asked for so, 2026-12-24). */
 export const lastOf = (seed: number, book: Pick<Book, "groups" | "numbers">): string => pick(() => rollAt(seed, LAST_ROLL), ofAct(book.groups, book.numbers.acts, "boss"));
 
+const SECOND_ROLL = 42;
+/** Who lies behind it on Hard: another one, each of those as likely as the others (asked for so, 2026-12-24). */
+export const secondOf = (seed: number, book: Pick<Book, "groups" | "numbers">): string => pick(() => rollAt(seed, SECOND_ROLL), ofAct(book.groups, book.numbers.acts, "boss").filter((id) => id !== lastOf(seed, book)));
+
 /** Tries before new water is thrown, and before the drawing gives up: it never has. */
 const TRIES = { kinds: 60, water: 4000 };
 

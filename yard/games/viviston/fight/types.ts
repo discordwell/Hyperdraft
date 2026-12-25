@@ -198,6 +198,10 @@ export type State = {
   readonly hits: number;
   /** Foes' hull, as a share of what their records say. A fight saved before 23 December 2026 has none: 1. */
   readonly hulls?: number;
+  /** The ships are as they are on Hard (`FoeKind.hard`). Left out: this is Regular, or an older build saved the fight, and it goes on by the rules it began with. */
+  readonly hard?: true;
+  /** Another ship lies behind this one, and comes as this one breaks (asked for so, 2026-12-24). */
+  readonly follows?: true;
   /** Her cubicles that hold cargo, by their number (`cargoIn`): the first of these was the place of her first container as the fight began, and so on. */
   readonly cubicles?: readonly number[];
   /** A fight saved before 23 December 2026, 20:30 has this instead: how many of her bays, from the bow on, hold cargo. */
@@ -605,12 +609,16 @@ export type FoeOf<N> = {
   readonly text: string;
   /** What it asks for that the first hands do not have, for the chart to say before she gets there: an icon (look/icons.ts) and its number (asked for so, 2026-12-24). */
   readonly asks?: { readonly icon: "catch" | "thick"; readonly n: number };
+  /** What is otherwise about it on Hard, where the end of a run asks more of whoever knows the game (`onHard`; asked for so, 2026-12-24). */
+  readonly hard?: { readonly text: string; readonly n?: Partial<N>; readonly pieces?: number; /** The same in half a sentence, for the wiki, which has both in one line; the pieces are said there anyway. */ readonly says?: string };
   /** Who is locked up in it: a person's id. */
   readonly frees?: string;
   /** The fight is won though it is not broken. */
   readonly meek?: boolean;
   /** Its hull is a number of something and no plate: the difficulty doesn't change it. */
   readonly tally?: boolean;
+  /** It comes apart in so many pieces, and no more than one of them goes in a turn: what is over is lost (`leastHull`; asked for so, 2026-12-24). */
+  readonly pieces?: number;
   /** Its number is a count of something and no hull: nothing of ours but what its own line names takes it down. So it is never "the ship with the least hull", nor the next one where something goes on to that (2026-12-24). */
   readonly counted?: true;
   /** Those who wait behind it come when it lets them out. Where no such ship is there any more they come by themselves (asked for so, 2026-12-24). */
@@ -642,6 +650,19 @@ export type FoeKind = FoeOf<any>;
 /** So much of the blood that a ship once took is hers again when it breaks. Its hull is larger by all of it. */
 export const repays = (blood: number): number => Math.ceil(blood / 2);
 export const fullHull = (k: Pick<FoeKind, "hull" | "tally">, share: number): number => (k.tally === true ? k.hull : Math.round(k.hull * share));
+/** A ship as it is on Hard. Its words can say `{pieces}`. */
+export const onHard = (k: FoeKind): FoeKind => (k.hard === undefined ? k : { ...k, ...k.hard, n: { ...k.n, ...k.hard.n, ...(k.hard.pieces === undefined ? {} : { pieces: k.hard.pieces }) } });
+/** The hull it has left once each of its pieces is gone, the first to go first; the last is 0. */
+export const cutsOf = ({ pieces = 1 }: Pick<FoeKind, "pieces">, max: number): readonly number[] => Array.from({ length: pieces }, (_, i) => Math.floor((max * (pieces - 1 - i)) / pieces));
+/** The least hull this turn can leave it: the end of the piece it was at as the turn began. */
+export const leastHull = (k: Pick<FoeKind, "pieces">, f: Pick<Foe, "hull" | "lost" | "max">): number => (k.pieces === undefined ? 0 : (cutsOf(k, f.max).find((cut) => cut < f.hull + f.lost) ?? 0));
+/** Where a ship in pieces stands: how many it is built of, how many are gone, what the one at stake had, and what this turn can still take of it. 0: it has taken that one, and the next is not to be had before the next turn. */
+export type Pieces = { readonly many: number; readonly gone: number; readonly of: number; readonly left: number };
+export const piecesOf = (k: Pick<FoeKind, "pieces">, f: Pick<Foe, "hull" | "lost" | "max">): Pieces | null => {
+  if (k.pieces === undefined) return null;
+  const cuts = cutsOf(k, f.max), least = leastHull(k, f), at = cuts.indexOf(least), left = Math.max(0, f.hull - least);
+  return { many: k.pieces, gone: left === 0 ? at + 1 : at, of: (at === 0 ? f.max : cuts[at - 1]!) - least, left };
+};
 export const foe = <N extends Record<string, number>>(f: FoeOf<N>): FoeOf<N> => f;
 
 // ---------------------------------------------------------------------------

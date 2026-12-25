@@ -3471,6 +3471,18 @@ test("no ship of any other fight is pointed at either while no pointer is on the
   } finally { painted = rests = whole = false; }
 });
 
+// The number at a ship in pieces was all of its hull, of which one turn takes no more than one (asked for so, 2026-12-24).
+test.each([["sentence", 560, 80], ["everythingInItsPlace", 300, 60]] as const)("on Hard the number at %s is what this turn can still take of it, and none stands there once it has taken that", async (kind, max, one) => {
+  painted = rests = whole = true;
+  try {
+    for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [hard, hull, lost, says] of [[false, max, 0, max], [true, max, 0, one], [true, max - 20, 20, one - 20], [true, max - one, one, null], [true, max - one, 0, one]] as const) {
+      const s = board({ hand: ["palm"], foes: [kind], city: 9, lights: 9, turn: 2, ...(hard ? { hard } : {}) }), f = s.foes[0]!; Object.assign(f, { max, hull, lost }); const stage = up(w, h, phone); await lies(stage, s);
+      const numbers = written.map((q) => q.s), could = [max, one, one - 20, max - one, max - 20, 0].map(String).filter((n) => n !== String(says));
+      expect(numbers.filter((n) => could.includes(n)), `${hull} at ${w}`).toEqual([]); if (says !== null) expect(numbers).toContain(String(says)); stage.dispose();
+    }
+  } finally { painted = rests = whole = false; }
+});
+
 // A press that breaks the wall has no "won" in it and is over long before the stone is: her doors rose into it (2026-12-24).
 test.each(["everythingInItsPlace", "sentence"])("her doors stay shut until the last of %s is gone, though the press that broke it is long over", async (kind) => {
   const s = board({ hand: ["palm+metal"], foes: [{ kind, hull: 1 }], city: 9, lights: 9, turn: 5 }), done = step(K, s, "strike:a0:f1"), at = (q: State): Fight => q as unknown as Fight, ENDS = 2.5;

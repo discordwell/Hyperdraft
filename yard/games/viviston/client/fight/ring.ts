@@ -2,6 +2,7 @@
 // As the last is filled a bright run goes once round it, and behind that it is closed, in the colour of what is hers.
 
 import type { Spot } from "./arms-types.ts";
+import type { Pieces } from "../../fight/types.ts";
 import { C } from "./ink.ts";
 
 /** Seconds: until the notches that were still open are filled, for the run round it, and until its glow is gone. */
@@ -43,6 +44,18 @@ export function ringed(t: CanvasRenderingContext2D, at: Spot, r: number, z: numb
   }
   t.restore();
 }
+
+/** What its hull is built of, for a ship that comes apart one piece a turn: a plate for each round it, inside the notches. One that is gone is a gap; the one at stake is lit, and as much of it as is left. Once this turn has taken one, none is lit until the next (asked for so, 2026-12-24). */
+export function hullRing(t: CanvasRenderingContext2D, at: Spot, r: number, z: number, { many, gone, of, left }: Pieces): void {
+  const step = WHOLE / many, gap = 0.075, plate = (i: number, part: number, wide: number, color: string): void => { const from = TOP + i * step + gap, long = step - 2 * gap; t.strokeStyle = color; t.lineWidth = wide * z; t.beginPath(); t.arc(at.x, at.y, r, from + long * (1 - part), from + long); t.stroke(); };
+  // It does not stop for words and signs, as the notches do: on a phone they stand on it, and a plate that was cut in two was counted as two.
+  t.save(); t.lineCap = "butt";
+  for (let i = gone; i < many; i++) { plate(i, 1, 13, DARK); plate(i, 1, 9, left === 0 ? "#4b4854" : i === gone ? "#5d5a66" : "#8b91a0"); }
+  if (left > 0) { t.shadowColor = PIECE; t.shadowBlur = 12 * z; plate(gone, left / of, 9, "#fff1cf"); }
+  t.restore();
+}
+/** The light of the piece at stake. */
+const PIECE = "rgb(255,214,138)";
 
 /** Seconds after the guard is caught: until the bar gives way, and until it is gone; and how soon it shuts again. */
 const WAITS = 0.35, GIVES = 0.5, SHUTS = 0.2;
