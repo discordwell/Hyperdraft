@@ -178,8 +178,8 @@ const settingOf = (es: EncSim): keyof FoeParts => (es.run.difficulty === "hard" 
 /** The Receiver's parts on the run's setting, or null for anybody else. */
 const partsOf = (es: EncSim, enemy: EnemyId): FoeParts["hard"] | null => foeLineOf(es.game, enemy)?.parts?.[settingOf(es)] ?? null;
 
-/** The Receiver's numbers on the run's setting, wherever it is; null for a game that has none. */
-export const itsParts = (es: EncSim): FoeParts["hard"] | null => ((id) => (id === null ? null : partsOf(es, id)))(receiverOf(es.game));
+/** The Receiver's numbers on the run's setting, in the fight it is in, out or still in Velvet; null in any other. */
+export const itsParts = (es: EncSim): FoeParts["hard"] | null => ((id) => (id === null || (velvetOf(es) ?? standsHere(es)) === null ? null : partsOf(es, id)))(receiverOf(es.game));
 
 /** The health of each time it has still to stand up again, first to last; none of anybody else's. */
 export const partsLeft = (es: EncSim, s: LineState, e: EnemyState): readonly number[] => partsOf(es, e.enemy)?.parts.slice(1 + (s.downs ?? 0)) ?? [];

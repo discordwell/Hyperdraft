@@ -283,8 +283,9 @@ describe("what the last boss takes for getting up, on Hard", () => {
     expect(landOf(tricksFor(out(), [[5, "flip"]]))!.wants).toBeUndefined();
   });
 
-  it("is never asked on Regular", () => {
+  it("is never asked on Regular, nor told of in a fight it isn't in", () => {
     const s = put(tricksFor(out({ difficulty: "regular" }), huge(3)));
     expect([asked(s), viewOf(s).tolls]).toEqual([null, null]);
+    expect(viewOf(fightOf(game, fight("a3-hook"), DECK, { act: 3, difficulty: "hard" })).tolls).toBeNull();
   });
 });
