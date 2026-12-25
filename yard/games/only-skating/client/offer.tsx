@@ -6,8 +6,8 @@
 // the Bailiff is and how many of those tricks her deck holds are on the large page (closer.tsx): a stranger (2026-12-24)
 // read the slip as a price, "20, 3, four signs, a small box and 3".
 // At the pump room it is the health he wants there and then (price.ts `healthFor`), drawn as health is on the page.
-// Only what is asked now and what he does now: a later act's price is that act's to say (the lead, 2026-12-23: whoever has
-// never seen the page reads all of it in fifteen seconds). A blessing is a temptation, and its price is on it (LN577). The whole of it is the control that brings it up
+// The slip shows only what is asked now and what he does now (the lead, 2026-12-23: whoever has never seen the page reads
+// all of it in fifteen seconds); up close it says too what the debt comes to if she still owes it in the next act (the lead, 2026-12-25). A blessing is a temptation, and its price is on it (LN577). The whole of it is the control that brings it up
 // large (closer.tsx), its price in words; the button there takes it. Walk on is the page's tail, apart from them, plainly
 // a way past (LN597). She may take either blessing, both or neither (LN317), two an act and eight a run (LN612).
 //
@@ -30,7 +30,7 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import type { DebtPrice, GiftPrice } from "../mechanics/debt/price.ts";
-import { PAID_NOW, giftPrice, giftWords, healthFor, hisWords } from "../mechanics/debt/price.ts";
+import { PAID_NOW, giftPrice, giftWords, healthFor, hisWords, laterWords } from "../mechanics/debt/price.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Way } from "../mechanics/feats.ts";
 import { nearestTo, wayWords } from "../mechanics/feats.ts";
@@ -187,15 +187,14 @@ function RoadOn() {
 /** Who says the offer: the story's name for the dark gods, with its capital. */
 const GODS_NAME = ((n: string) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === "sellers")?.name ?? "the dark gods");
 
-/** What a blessing of the offer is and costs: its words, its god, and its price; `close`, what of it no number up close shows. */
+/** What a blessing of the offer is and costs: its words, its god, and its price in words; `close`, what of that no number up close shows. */
 function readBlessing(view: HubView, id: BlessingId, p: Pick<OfferProps, "gods" | "act">) {
   const def = blessingDef(id, debtTuning(game));
   const held = heldOf(p.gods);
   const price = giftPrice(game, def.god, p.act, held, p.gods.seen);
   const asWords = giftWords(price), gives = view.gives ?? def.says;
-  if ("hp" in price) return { def, gives, price, asWords, words: asWords, close: PAID_NOW, best: null };
-  const more = held.length === 0 ? "" : ` ${HELD_RULE}`;
-  return { def, gives, price, asWords, words: `${asWords}${more}`, close: `${hisWords(price)}${more}`, best: nearestTo(p.gods.near, def.god, p.act) };
+  if ("hp" in price) return { def, gives, price, asWords, close: PAID_NOW, best: null };
+  return { def, gives, price, asWords, close: `${hisWords(price)} ${laterWords(price)}`.trim(), best: nearestTo(p.gods.near, def.god, p.act) };
 }
 
 /** A gift's god: a debt's sign where to take it is to owe him (`owes`), his mark and his name, in the gods' ink. */
@@ -255,7 +254,7 @@ const CUT = "polygon(0 3%,.7% 0,99.6% 1.5%,99.4% 27%,100% 58%,99.5% 82%,99.7% 98
  */
 function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; readonly gods: Gods; readonly act: number; readonly w: number; readonly k: number; readonly onLook: (key: string) => void }) {
   const h = props.view, form = useForm(), text = useTextFactor(), z = GODS_SLIP[form], phone = form === "phone";
-  const { def, gives, price, words, asWords, best } = readBlessing(h, props.id, props);
+  const { def, gives, price, asWords, best } = readBlessing(h, props.id, props);
   const attrs = { "data-blessing": props.id, "data-god": def.god, "data-ink-slip": "" };
   const row: CSSProperties = { display: "flex", alignItems: "center", minWidth: 0 };
   return (
@@ -263,7 +262,7 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
       at={h.key as string}
       label={`${h.name}. ${gives}`}
       // Its god's page on a held explanation's way to the wiki (LN496; T7 r5 p1, looker-screen 6: a held gift had none).
-      tip={{ title: h.name, line: words }}
+      tip={{ title: h.name, line: asWords }}
       page={`t:${TERM.god[def.god]}`}
       onLook={props.onLook}
       attrs={attrs}

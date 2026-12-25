@@ -19,7 +19,7 @@ export const SPOTS4: Readonly<Record<string, SpotRow>> = {
     says: (hard) => (hard ? "Each time it gets up you give it one of four things, each only once." : "Each time it gets up it hits you with every card you landed or still hold."),
     ahead: (hard) => (hard ? `Each time it gets up you give it one of these, each once: ${tollsSaid(FOUR)}.` : "Each time it gets up it hits you with every card you landed or still hold."),
     rule: (hard) => hard ? hardRule : `It stands up ${numberWord(at(hard).parts.length)} times, and no landing reaches it before your next turn. Each time, and when you bring it out of her, it hits you with the cards of that landing, which it keeps for a turn, and with those still in your hand: ${at(hard).card} health for each, and Block doesn't stop it.`,
-    more: (hard) => hard ? `It gets up ${numberWord(at(hard).parts.length)} times and asks as your next turn starts. Block stops none of it, and no landing reaches it before that. It keeps the cards you landed until that turn ends.` : `It gets up ${numberWord(at(hard).parts.length)} times, and each of those cards costs you ${at(hard).card} health, past your Block. Then no landing reaches it till your next turn, and it keeps those you landed till that turn ends.`,
+    more: (hard) => hard ? `It gets up ${numberWord(at(hard).parts.length)} times and asks as your next turn starts, past your Block. No landing reaches it till then, and it keeps the cards you land till that turn ends.` : `It gets up ${numberWord(at(hard).parts.length)} times, each time for ${at(hard).card} health a card, past your Block. No landing reaches it till your next turn, and it keeps those you landed till that ends.`,
     name: "It keeps them",
     thing: "receiver",
     sign: (h, fight) => {
