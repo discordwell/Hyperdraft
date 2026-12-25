@@ -62,7 +62,7 @@ import { ENCOUNTER_CSS } from "./styles.ts";
 import type { LaidThen } from "./laid.ts";
 import { useOwed } from "./owed.ts";
 import { aimOf, callsIn, clearTags, clearsAll, hpCuts, leftBehind, pinnedOn, playAfter, provoked, putOn, rewrittenBy, sentOff, shownPlays, statusGhosts, stopAim } from "./targeting.ts";
-import { WayChips, fallsNow, sceneIntent } from "./WayChips.tsx";
+import { WayChips, fallsNow, sceneMove } from "./WayChips.tsx";
 import { comingMoves } from "./IntentChips.tsx";
 import { comingRewrites } from "./band.ts";
 
@@ -195,7 +195,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* On a phone they stand over the strip's chips and their tap pads, which reach up into them. Where cards are paid with money
           (Big Sal's telling) it stands in the star over the block there, and the purse, which would lie on a step, stays away. A lesson pays nothing, so it shows none as its case closes. */}
       <HisInFight u={m.layout.u} kept={m.layout.kept} landed={landed} purse={(m.enc.paysGold === true && m.layout.phone !== true) ||(m.enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold" || (snap.mode !== "guided" && (ending === "won" || fx.closed() !== null))} {...(m.layout.phone === true ? { style: { zIndex: "var(--z-preview)" } } : {})} />
-      <CaseBand m={m} preview={steps} laidThen={laidThen} leaves={settled && leftBehind(session, shownOptions, shown?.plan ?? null, m.enc.optional)} reduced={reducedMotion} rewrites={new Map([...rewrittenBy(settled ? session : null, shownOptions), ...comingRewrites(m, [{ intent: sceneIntent(m, shown, snap.intents), by: null, later: false }, ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) && keepsHim(m, held.target!, held.zone === "ahead", held.uid) ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)])} />
+      <CaseBand m={m} preview={steps} laidThen={laidThen} leaves={settled && leftBehind(session, shownOptions, shown?.plan ?? null, m.enc.optional)} reduced={reducedMotion} rewrites={new Map([...rewrittenBy(settled ? session : null, shownOptions), ...comingRewrites(m, [((room) => ({ intent: room.intent, by: null, later: room.justIn }))(sceneMove(m, shown, snap.intents)), ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) && keepsHim(m, held.target!, held.zone === "ahead", held.uid) ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)])} />
       <Leaves by="left">
         <InPlayRail m={m} />
         <Favors m={m} />

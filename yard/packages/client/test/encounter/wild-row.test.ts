@@ -31,6 +31,12 @@ describe("the wild's row under the slots", () => {
     expect(row({ floor: true })).toBeNull();
     expect(row({ floorRule: null })!.tip.line).not.toContain("fit nothing");
   });
+  // Regression (played on Hard, 2026-12-25): with the Lamp Pin, by which a Hunch never happens, it counted "5 of 4 for a wild".
+  test("it counts to the number in force, and says nothing where no wild comes", () => {
+    const two = new Set(["book", "ear"]) as never;
+    expect(row({ rule: { ...rule, threshold: 3 }, kinds: two })!.tip.title).toBe("2 of 3 for a wild");
+    expect(row({ rule: { ...rule, threshold: 6 }, kinds: two })).toBeNull();
+  });
   test("on a phone it comes with the first card", () => {
     expect(row({ phone: true })).toBeNull();
     expect(row({ phone: true, kinds: new Set(["book"]) as never })!.is).toBe("rest");

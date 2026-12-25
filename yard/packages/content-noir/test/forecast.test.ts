@@ -4,8 +4,9 @@
 // the promise with what the enemy turn did.
 
 import { describe, expect, it } from "vitest";
-import type { EncounterView, EnemyDef, Game, GameState, Op } from "@yard/core";
+import type { EncounterView, EnemyDef, EventBlock, Game, GameState, LogEntry, Op } from "@yard/core";
 import { actionId, enemyId, observe, spendAction } from "@yard/core";
+import { noir as shipped } from "../src/index.ts";
 import { BITER, DUMMY, act, caseOf, edit, enc, flatEvents, gameWith, start, symbolsGoal } from "./verify/helpers.ts";
 
 const GRABBER = enemyId("forecast_grabber");
@@ -137,5 +138,25 @@ describe("no timer: nothing in an encounter counts turns toward a penalty", () =
     expect(intents(s)).toEqual(["Bite 3"]);
     expect(enc(s).enemies[0]!.statuses.grit).toBe(0);
     expect(endTurn(s).hits).toEqual([3]);
+  });
+});
+
+// Regression (played on Hard, 2026-12-25): Section Four's roof fell for 18 as turn 2 ended, and on turn 1, the turn to shore
+// it up in, nothing on the page said that it would come down at all.
+describe("a room that hurts you sits turn 1 out, and says on it what it does in the next", () => {
+  const real: Game = { ...g, content: { ...g.content, tuning: shipped.content.tuning } };
+  const rooms = Object.values(shipped.content.cases).filter((c) => c.scene.pattern?.actions.some((a) => a.how !== undefined) === true && c.scene.pattern.then.kind === "cycle");
+  const roomActs = (blocks: readonly LogEntry[]): readonly EventBlock[] => blocks.flatMap((b) => (!("block" in b) ? [] : b.block === "sceneAct" ? [b] : roomActs(b.children)));
+  const roomHits = (s: GameState): number[] => flatEvents(roomActs(act(real, s, spendAction([])).events)).filter((e) => e.e === "hit" && (e["target"] as { unit: string }).unit === "player").map((e) => e["amount"] as number);
+
+  it.each(rooms.flatMap((c) => (["regular", "hard"] as const).map((difficulty) => [c.id, difficulty] as const)))("%s on %s", (id, difficulty) => {
+    const s = start(real, { case: id, deck: DUCKS, hp: 500, difficulty });
+    const { intent, next } = (observe(real, s).screen as EncounterView).scene;
+    expect([intent, roomHits(s)]).toEqual([null, []]);
+    const told = next!.parts.flatMap((p) => (p.part === "hit" ? Array<number>(p.hits).fill(p.perHit) : []));
+    const two = act(real, s, spendAction([])).state;
+    expect(told.length).toBeGreaterThan(0);
+    expect(roomHits(two)).toEqual(told);
+    expect((observe(real, two).screen as EncounterView).scene.next).toBeUndefined();
   });
 });

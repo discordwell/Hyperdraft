@@ -34,7 +34,7 @@ import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import { along } from "./Along.tsx";
 import type { Chip } from "./chips.ts";
-import { HIDDEN_CHIP, countFirst, goesFirstChip, intentChips, justInTip, nextTurnChips, passes, pinChip, waitsInLine } from "./chips.ts";
+import { HIDDEN_CHIP, countFirst, goesFirstChip, halfStops, intentChips, justInTip, nextTurnChips, passes, pinChip, waitsInLine } from "./chips.ts";
 import type { Deed } from "./fx/fx.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
@@ -226,7 +226,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   // The card over him would stop him: his move is struck out while it hangs there.
   const stopped = (dragged?.zone === (justIn ? "ahead" : "answer") && dragged.target === uid && keepsHim(m, uid, justIn, dragged.uid)) || (justIn && intent?.answered === true);
   const steps = stepsOf(m.enc.beats);
-  const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps, inLine: waitsInLine(m.enc, uid) };
+  const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps, inLine: waitsInLine(m.enc, uid), half: halfStops(m.enc, uid) };
   // Each chip's tooltip shows the enemy's pattern under its words (Pattern.tsx; the owner's late notes, 2026-12-06,
   // item 10). Hidden intents (V34f) hide what it does now, not its pattern, which the wiki prints: no move is ringed.
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;

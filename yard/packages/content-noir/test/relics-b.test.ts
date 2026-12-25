@@ -377,6 +377,8 @@ describe("8.5 boss relics", () => {
   it("Lamp Pin: 7 cards drawn, a spend limit of 1, and no Hunch even on all 5 symbols", () => {
     const s = begin("r_post", ["r_four"], ["lamp_pin"]);
     expect([handUids(s).length, encView(s).spendLimit]).toEqual([7, 1]);
+    // What the clip counts to (client SpendClip.tsx `wildRow`): above 5, no wild comes.
+    expect(encView(s).mech?.["case"]).toMatchObject({ hunch: 6 });
     expect(wildsOf(spendAll(setHand(s, [1]), [1]).events, "hunch")).toBe(0);
     expect(wildsOf(spendAll(setHand(begin("r_post", ["r_four"]), [1]), [1]).events, "hunch")).toBe(1);
     const five = setHand(begin("r_post", ["r_five"], ["lamp_pin"]), [1]);
