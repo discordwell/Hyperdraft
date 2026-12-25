@@ -58,7 +58,7 @@ export function KeepRun(props: { readonly labels?: { readonly keep: string; read
   const keep = () => {
     const kept = store.shelf.keep(lines);
     if (kept !== "kept") return setNo({ of: run.runId, why: kept });
-    void tellKept(store, run.runId, run.endedAt);
+    void tellKept(store, run.runId, run.endedAt, store.getSnapshot().obs);
   };
   return (
     <TipButton words={KEEP_WORDS.keep} data-control="keep-run" className={className} style={look} onClick={keep}>

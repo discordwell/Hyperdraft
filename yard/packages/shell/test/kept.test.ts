@@ -11,7 +11,7 @@ import { KEY, storageKey } from "../src/game.ts";
 import { SAVE_ROOM, Shelf, textOfRun } from "../src/kept/shelf.ts";
 import type { FightTold, KeptStory } from "../src/kept/story.ts";
 import { storyOf } from "../src/kept/story.ts";
-import { sameBuild, summed, tellRun } from "../src/kept/tell.ts";
+import { closed, sameBuild, summed, tellRun } from "../src/kept/tell.ts";
 import type { RecordLine } from "../src/session/record.ts";
 import type { Transport } from "../src/session/runlog.ts";
 import { RunLogBox } from "../src/session/runlog.ts";
@@ -161,9 +161,9 @@ describe("a kept run's story", async () => {
       expect(s.act(of[Math.floor(r() * of.length)]!.key).ok).toBe(true);
     }
     expect(s.over()).toBe(true);
-    return { lost: !s.isWon(), text: textOfRun(s.recordLines()!) };
+    return { lost: !s.isWon(), text: textOfRun(s.recordLines()!), last: s.obs() };
   };
-  const { text } = [1, 2, 3, 4, 5, 6, 7, 8].map(run).find((r) => r.lost)!, story = told(text)!;
+  const { text, last } = [1, 2, 3, 4, 5, 6, 7, 8].map(run).find((r) => r.lost)!, story = told(text)!;
   const fights = (st: KeptStory): readonly FightTold[] => st.stops.flatMap((x) => x.parts.filter((p): p is FightTold => p.t === "fight"));
 
   it("tells each fight with its turns and what it cost, what was offered and taken, and what the run ended with", () => {
@@ -231,6 +231,21 @@ describe("a kept run's story", async () => {
     expect(by).toMatchObject({ whole: true, stops: [], end: null, own: { began: true, ended: true } });
     expect((by.own as { keys: string[] }).keys).toEqual(played);
     expect(storyOf(JSON.stringify(by))).toEqual(by);
+  });
+
+  // One game's lead, 2026-12-25: with several builds a day most long runs were begun on another than they ended on, and all that stood there was that they can't be told.
+  it("has at least what the run's last page showed where none of its steps can be told, or not all of them", () => {
+    const later: GameClient<GameShape> = { ...template, engine: { ...engine, contentHash: () => "another" } }, { log } = readRunLog(text);
+    const said = summed(later, log, null), end = closed(said, later, last, null);
+    expect(end).toMatchObject({ whole: false, summed: true, stops: said.stops, end: story.end });
+    expect(end.acts).toEqual(story.acts.slice(-1));
+    expect([...end.end!.deck.map((d) => d.card), ...end.end!.relics].filter((k) => end.faces[k] === undefined && end.relics[k] === undefined)).toEqual([]);
+    expect(storyOf(JSON.stringify(end))).toEqual(end);
+    // Torn in the middle, it ended with what it had at its end and not with what it had there.
+    const torn = told(text.replace(/("t":"act","n":12,"key":")[^"]*/, "$1no-such-key"))!;
+    expect(closed(torn, template, last, null)).toMatchObject({ stops: torn.stops, end: story.end });
+    // A game that does not say what its states show leaves it at that.
+    expect(closed(said, strange, last, null)).toBe(said);
   });
 
   it("is not told by a build with other content, which says what the run's last line does", () => {
