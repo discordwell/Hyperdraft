@@ -151,7 +151,7 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
   const [cx, cy, cw, ch, step] = l.card, [px, py, pw] = l.paper, [tx, ty, tw] = l.strip, [gx, gy, gs] = l.place, w = cw * u, h = ch * u;
   useEffect(() => { if (phase.at !== "left") return; const t = setTimeout(phase.onGo, phase.moves ? T.go : 1600); return () => clearTimeout(t); }, [phase.at]);
   const paper = (children: ReactNode, wide = pw): ReactNode => <div data-region="choices" className="i-note" style={{ position: "absolute", left: (px + pw - wide) * kx, top: py * ky, width: wide * kx, boxSizing: "border-box", padding: phone ? "8px 12px 10px" : "18px 22px 22px" }}>{children}</div>;
-  const forOne = (gives: string): ReactNode => <><p className="d-words" style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)" }}>{who.name} gives you</p><p className="d-words" data-words="rules" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{gives.charAt(0).toUpperCase() + gives.slice(1)}</p></>;
+  const forOne = (gives: string): ReactNode => <><p className="d-words" style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)" }}>From {who.name}</p><p className="d-words" data-words="rules" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{gives.charAt(0).toUpperCase() + gives.slice(1)}</p></>;
   return (
     <Page act={props.act} region="desk">
       <style>{CSS}</style>
@@ -164,7 +164,7 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
         <>
           <div data-zone="reward" data-region="options">{phase.cards.map((c, i) => <Note key={`${c.face.card}${i}`} actionKey={c.key} turn={[-1.7, 1.1, -0.7, 1.4][i % 4]!} style={{ left: (cx + i * step) * kx, top: (cy + [4, 14, 0, 9][i % 4]!) * ky, width: w, height: h }}><Card face={faceOf(c.face, 1000 + i)} w={w} h={h} zone="reward" tips /></Note>)}</div>
           {phase.skip !== null && <ActionButton actionKey={phase.skip} className="i-press" moveOn="skip" attrs={{ "data-quiet": "" }} style={{ position: "absolute", right: (l.of[0] - px - pw) * kx, top: (cy + ch + (phone ? 14 : 30)) * ky, ...(phone ? { padding: "4px 14px", fontSize: "var(--fs-lg)" } : {}) }}>Take none</ActionButton>}
-          {!phone && <div style={{ position: "absolute", left: px * kx, top: (py + 62) * ky, width: pw * kx, opacity: 0.94 }}><div className="i-note" style={{ padding: "16px 22px 18px" }}><p className="d-words" style={{ fontSize: "var(--fs-lg)" }}>For a reset {who.name} gives you</p><p className="d-words" data-words="rules" style={{ fontSize: "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{givesOf(who)}</p></div></div>}
+          {!phone && <div style={{ position: "absolute", left: px * kx, top: (py + 62) * ky, width: pw * kx, opacity: 0.94 }}><div className="i-note" style={{ padding: "16px 22px 18px" }}><p className="d-words" style={{ fontSize: "var(--fs-lg)" }}>For a reset, from {who.name}</p><p className="d-words" data-words="rules" style={{ fontSize: "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{givesOf(who)}</p></div></div>}
         </>
       )}
       {phase.at === "drawer" && (
