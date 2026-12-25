@@ -102,7 +102,7 @@ export const downNumberNine: CaseDef = {
       step("what_the_deep_shift_digs", "What the deep shift digs", [symbols(3, "lens", "book")], { at: 0.3, pose: "lens", subject: { thing: "the heading's face", at: 0.36 } }),
       step("talk_the_miner_out", "Talk the miner out", [defeat(SANDHOG), symbols(3, "lips")], { at: 0.24, pose: "lips", names: SANDHOG, onFill: [fleeAll(SANDHOG)] }),
     ),
-    together(step(THE_CAGE_GOES_UP, "Up before the shift change", [symbols(4, "boot", "key")], { at: 0.16, pose: "boot", faces: "left", subject: THE_CAGE })),
+    together(step(THE_CAGE_GOES_UP, "Up before the shift change", [symbols(4, "boot", "key")], { at: 0.16, out: 0.07, pose: "boot", faces: "left", subject: THE_CAGE })),
   ],
   optional: { key: stepKey("say_nells_name"), name: "Say Nell's name", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 5 }, setFlag(WALT_HOME)] },
   rival: null, onClose: [], followUps: [],
