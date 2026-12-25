@@ -174,6 +174,8 @@ export async function mounted(node: ReactNode, has: object = {}) {
     },
     /** It clicks where it is, `how`: what else the browser says of it. */
     click: (how: object = {}) => fire("click", under, null, { down: true, ...how }),
+    /** The mouse's right button is pressed on the first element with this attribute. */
+    rightClick: (attr: string, value: string) => fire("contextmenu", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, { button: 2, detail: 0, pointerType: "mouse" } as object),
     /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** A key takes the focus to the first element with this attribute. */
