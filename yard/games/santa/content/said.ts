@@ -35,7 +35,7 @@ const SAYS: Readonly<Record<string, string>> = {
   // (the owner, 2026-12-25: not free every time) The brake stays: once each turn.
   memoize: "Choose a card in your hand. Until the next reset, it costs 0 the first time you play it each turn.",
   standup: "Gain 5 Block. Every subagent comes back now.{| Draw 1 card for each one.}",
-  sync: "When a subagent comes back, deal {3|5} damage to every foe. The next one that turn deals {3|5} more, and so on.",
+  sync: "When a subagent comes back, deal {3|5} damage to every foe. The next one that turn deals {3|5} more, and so on, up to {15|25}.",
   borrow: "Gain {4|5} tokens. The next clock reset gives you 5 fewer.",
   build: "Count the turns left on the clock, this one too. At the next reset, this foe takes {15|20} damage for each.",
   context: "At each reset, you keep your hand and draw 5 more cards.{| After each reset, the first card you play costs 0.}",
@@ -63,7 +63,7 @@ const SAYS: Readonly<Record<string, string>> = {
   overfit: "Deal {5|7} damage. Then raise this card's damage by {4|5} for the rest of the fight.",
   learn: "At each reset, your attacks deal {2|3} more damage for the rest of the fight.",
   onboard: "Each time a subagent comes back, the ones you send later deal {2|3} more damage.",
-  scale: "Your attacks deal double damage. Each reset gives you 3 fewer tokens.",
+  scale: "Your attacks deal 50% more damage. Each reset gives you 3 fewer tokens.",
   forcepush: "Your next hit this turn deals {double|triple} damage.",
   makedo: "Gain {4|7} Block, plus 1 for each missing token. The one you pay for it counts too.",
   paygo: "When you have too few tokens for a card, you can pay {3|2} health for each one you lack.",

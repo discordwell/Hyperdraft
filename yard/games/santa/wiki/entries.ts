@@ -27,7 +27,7 @@ const HOW: OwnEntries["how"] = {
     { head: `Every ${WINDOW === 3 ? "third" : `${WINDOW}th`} turn you have ${LIMIT} again`, text: "The clock beside them counts the turns: full, middle, dry. What is left when the dry turn ends is gone, so spend it.", shows: [LIGHTS, CLOCK] },
     { head: "Keep some for the hit", text: "[t:block] stops that much damage, until your next turn starts. If the hit comes on the dry turn, keep some tokens for it.", shows: ["c:check", "glyph:guard"] },
     { head: "Or open a present", text: `You have ${LIMIT} tokens at once, and ${HAND} new cards. You carry ${SACK} for a whole act, and you cannot get more.`, shows: [PARCEL] },
-    { head: "Or give it away", text: "After a fight you have won, somebody is asleep at a desk. Give them a present, and you get what the note says. In the last fight they give it back.", shows: [sleeper("ingrid")] },
+    { head: "Or give it away", text: "After a fight you have won, somebody is asleep at a desk. Give them a present, and you get what the note says. In the last fight, they send you 1 token.", shows: [sleeper("ingrid")] },
   ],
   hard: [
     { head: "The night runs out", text: `A hit costs you health, and you start with ${eco.maxHp}. It does not come back after the fight. At 0 you lose.`, shows: ["glyph:health"] },
@@ -58,7 +58,7 @@ const groupOf = (card: string): string | undefined => Object.entries(GROUPS).fin
 
 /** A foe: `sign`, the sign of its own whose words are the line of its page, or a `rule` where it has none that tells it whole. */
 type Told = { readonly sign?: string; readonly rule?: string; readonly looks: string };
-const TWO_BARS = `On Hard he has two bars of ${content.enemies["krampus_list" as never]!.hardBaseHp} health, one after the other. When the first is empty, he drops what he has and takes up another of his three things.`;
+const TWO_BARS = `On Hard he has two bars of ${content.enemies["krampus_list" as never]!.hardBaseHp} health, one after the other. When the first is empty, he drops what he has: for the rest of that turn nothing hurts him, and he makes no move. Then he takes up another of his three things.`;
 const ICICLE = "Kill it before it falls, and it hits whoever stands under it. Otherwise it hits you.";
 const FOES: Readonly<Record<string, Told>> = {
   flaky: { rule: "It hits you every other turn, so each time it is another turn of your clock.", looks: "cuckoo clock legs bird pine cones" },
@@ -168,6 +168,7 @@ const QUESTIONS: OwnEntries["questions"] = [
   { id: "sent-together", on: "t:subagent", q: "When does a subagent come back?", a: "At the start of the turn the card names. It does its job then, by itself.", also: ["who is away", "errand", "when does it come home"] },
   { id: "hint-foes", on: "t:dry", q: "What do I do with 0 tokens on the dry turn?", a: "Prepare for it: [c:alarm] gives you Block when the dry turn starts, and cards like [c:workaround] are played at 0 tokens. Or open a present.", also: ["out of tokens", "no tokens left", "no limit left", "cannot play anything"] },
   // What is true of one thing and stands on no card.
+  { id: "fan-subagents", on: "c:fan", q: "Are the cards it sends subagents in everything?", a: "Yes. [c:sync] counts each one that comes back, [c:standup] brings them back at once, and what [c:onboard] has taught goes on every hit of an attack you send." },
   { id: "build-present", on: "c:build", q: "What if I open a present before the clock resets?", a: "The damage comes at once when you open a present." },
   { id: "stash-present", on: "c:stash", q: "What if I open a present before the clock resets?", a: "The card comes back at once when you open a present." },
   { id: "samefix-copies", on: "c:samefix", q: "Do two copies count together?", a: "Yes. All copies of a card count together." },

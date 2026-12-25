@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState, IntentView } from "../../../packages/core/src/index.ts";
-import { observe } from "../../../packages/core/src/index.ts";
+import { newRun, observe, seed } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS } from "../content/developers.ts";
 import { EVENTS } from "../content/events.ts";
 import { ahead, away, fightOf, nightOf } from "../content/limit.ts";
@@ -30,6 +30,33 @@ describe("whoever is sent", () => {
     s = play(s, "standup");
     expect(health(s)).toBeLessThan(was);
     expect(health(after(s, END, END))).toBe(health(s));
+  });
+
+  it("Sync Up deals more for each one that comes back in a turn, up to the fifth", () => {
+    let s = into("clock", ["sync", "allhands", "standup", "fix", "fix"]);
+    enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 900;
+    s = play(s, "sync"); enc(s).player.energy = 8;
+    s = play(s, "allhands"); enc(s).player.energy = 1;
+    const was = health(s), none = structuredClone(s);
+    enc(none).piles.habits.splice(0);
+    const alone = was - health(play(none, "standup")), all = was - health(play(s, "standup"));
+    expect(all - alone).toBe(3 + 6 + 9 + 12 + 15 * 4);
+  });
+
+  // Regression (the owner, 2026-12-25: "Fan Out really should be treated as subagents"): what Fan Out sent learned nothing from Onboarding.
+  it.each([
+    ["delegate", (s: GameState) => play(s, "delegate", "1"), 1],
+    ["night", (s: GameState) => play(s, "night"), 2],
+    ["allhands", (s: GameState) => { enc(s).player.energy = 3; return play(s, "allhands"); }, 3],
+    ["fan", (s: GameState) => after(choose(choose(play(s, "fan"), "fix"), "fix"), { t: "doneChoosing" } as Action), 2],
+    ["review", (s: GameState) => play(s, "review"), 0],
+    ["walkie", (s: GameState) => after(s, OPEN), 1],
+  ] as const)("whoever is sent is a subagent for all that speaks of them: %s", (card, sends, hits) => {
+    const alone = (learned: number): GameState => { const s = structuredClone(into("clock", [card === "walkie" ? "fix" : card, "standup", "fix", "fix", "fix"], card === "walkie" ? [card] : [])); enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 900; enc(s).player.energy = 10; (fightOf(s)!.deeds as { taught: number }).taught = learned; return sends(s); };
+    const deals = (s: GameState): number => { (enc(s).player as { energy: number }).energy = 5; return health(s) - health(play(s, "standup")); };
+    expect(deals(alone(2)) - deals(alone(0))).toBe(2 * hits);
+    const told = (s: GameState): string => away(game, s).map((a) => a.says).join(" ");
+    if (hits > 0) expect(told(alone(2))).not.toBe(told(alone(0)));
   });
 
   it("brings the card back played, for nothing", () => {
@@ -330,7 +357,7 @@ describe("a card of the second half", () => {
 
   it("Opus is ready again by the clock and not with a present, and what can happen only once does not use it up", () => {
     const deals = (s: GameState): number => health(s) - health(play(s, "refactor")), s = into("krampus_chain", ["refactor", "refactor", "shift", "fix", "fix"], ["opus"]), twice = deals(s);
-    expect(deals(after(play(s, "refactor"), OPEN))).toBe(twice / 1.5);
+    expect(deals(after(play(s, "refactor"), OPEN))).toBe(twice / 2);
     expect(deals(after(play(s, "refactor"), END, END, END))).toBe(twice);
     expect(deals(play(s, "shift"))).toBe(twice);
   });
@@ -346,12 +373,12 @@ describe("a card of the second half", () => {
     expect([left(s), enc(s).player.block]).toEqual([0, 12]);
   });
 
-  it("works a second time at half strength where 3 or more were paid for it, together or in parts, and not where it had become free", () => {
+  it("works a second time where 3 or more were paid for it, together or in parts, and not where it had become free", () => {
     const deals = (s: GameState, card: string, how?: string): number => health(s) - health(play(s, card, how)), deck = ["memoize", "refactor", "scratch", "fix", "fix"];
     const s = into("krampus_list", deck, ["opus"]), once = deals(into("krampus_list", deck), "refactor");
-    expect(deals(s, "refactor")).toBe(1.5 * once);
+    expect(deals(s, "refactor")).toBe(2 * once);
     expect(deals(choose(play(s, "memoize"), "refactor"), "refactor")).toBe(once);
-    expect(deals(after(play(s, "scratch", "10"), END, END, END), "scratch", "2")).toBe(150);
+    expect(deals(after(play(s, "scratch", "10"), END, END, END), "scratch", "2")).toBe(200);
   });
 
 
@@ -383,3 +410,67 @@ it("no thing has the name of the wiki's own list of them", () => {
 
 // Regression (the harness, 25 December 2026): a note on a desk read "After each of {next}".
 it("a note on a desk has every blank filled in", () => expect(DEVELOPERS.map((d) => d.gets).filter((t) => /[{}|]/.test(t))).toEqual([]));
+
+describe("what the later ten give for a present", () => {
+  /** At their desk, with this deck, health and cookies: what it is like once the present is there. */
+  const given = (desk: string, run: object): GameState => {
+    const s = newRun(game, { seed: seed(7), difficulty: "regular" });
+    Object.assign(s.run, { ...run, mech: { ...s.run.mech, limit: { ...nightOf(s.run)!, desk, sack: 2 } } });
+    s.screen = { screen: "board" };
+    return after(s, { t: "mech", id: "limit", payload: "desk:leave" } as Action);
+  };
+  it("Darnell improves every Quick Fix, and nothing else", () => {
+    const deck = Object.values(given("darnell", {}).run.deck);
+    expect(deck.filter((c) => (c.tier > 0) !== (c.card === "fix"))).toEqual([]);
+    expect(deck.some((c) => c.card === "fix")).toBe(true);
+  });
+  it("Dolores gives as many cookies as there are, up to 120", () => {
+    expect([50, 300].map((gold) => given("dolores", { gold }).run.gold)).toEqual([100, 420]);
+  });
+  it("Hank gives all the health back, and the maximum goes down", () => {
+    const { hp, maxHp } = given("hank", { hp: 9, maxHp: 70 }).run;
+    expect([hp, maxHp]).toEqual([62, 62]);
+  });
+  it("Madison's plaster has 2 tokens after a hit, on top of what the clock gives", () => {
+    const more = (relics: readonly string[]): readonly number[] => { let s = into("legacy", fill(5), relics); const seen = []; for (let turn = 0; turn < 7; turn++) { const was = s.run.hp; s = after(s, END); seen.push([left(s), was - s.run.hp] as const); } return seen.map(([n, lost]) => (lost > 0 ? n : -n)); };
+    const none = more([]), with2 = more(["madison"]);
+    expect(none.some((n) => n > 0)).toBe(true);
+    // By the clock on turns 4 and 7: until then what was left stays, and grows by 2 with each turn that hurt.
+    let on = 0;
+    none.forEach((n, i) => { on = (i + 2) % 3 === 1 ? 0 : on; if (n > 0) on += 2; expect(Math.abs(with2[i]!)).toBe(Math.abs(n) + on); });
+  });
+  it("Klaus' planner doubles one hit after a turn without an attack, and none after one with it", () => {
+    const deals = (first: boolean, relics: readonly string[]): number => { let s = into("clock", fill(5), relics); if (first) s = play(s, "fix"); s = after(s, END); enc(s).enemies[0]!.block = 0; const was = health(s); return was - health(play(s, "fix")); };
+    expect(deals(false, ["klaus"])).toBe(2 * deals(false, []));
+    expect(deals(true, ["klaus"])).toBe(deals(true, []));
+  });
+  it("Priya's badges bring 1 token with the first subagent of a turn", () => {
+    const has = (relics: readonly string[]): number => { const s = into("clock", ["allhands", "fix", "fix", "fix", "fix"], relics); return left(after(play(s, "allhands"), END)); };
+    expect(has(["priya"])).toBe(has([]) + 1);
+  });
+  it("Wei's counter pays for every 5th card, and says how many more", () => {
+    let s = into("clock", fill(5), ["wei"]);
+    const cost = left(s) - left(play(s, "fix")), was = left(s);
+    for (let n = 0; n < 4; n++) s = play(s, "fix");
+    expect([left(s), fightOf(s)!.deeds.clicks]).toEqual([was - 4 * cost, 1]);
+    expect(left(play(s, "fix"))).toBe(was - 5 * cost + 1);
+  });
+  it("Yuki's tablet puts 1 more Fault wherever Faults come", () => {
+    const faults = (relics: readonly string[], ...cards: readonly string[]): number => { let s = into("clock", fill(5, ...cards), relics); enc(s).player.energy = 9; enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 900; for (const c of cards) s = play(s, c); return (enc(s).enemies[0]!.statuses as Record<string, number>)["bleeding"] ?? 0; };
+    expect(faults(["yuki"], "repro")).toBe(faults([], "repro") + 1);
+    expect(faults(["yuki"], "fuzz")).toBe(faults([], "fuzz") + 1);
+    expect(faults(["yuki"], "logging", "fix")).toBe(faults([], "logging", "fix") + 1);
+  });
+  it("Luca's shelf is a choice of rare artifacts with the third fight won, and is gone then", () => {
+    let s = into("clock", fill(5), ["luca", "candle"]);
+    s.run.worn = { luca: 2 } as never;
+    enc(s).enemies.forEach((e) => { e.hp = 1; });
+    while (s.screen.screen === "encounter") s = play(s, "fix");
+    // The cards of the fight first, then the shelf.
+    while (!JSON.stringify(observe(game, s).legal).includes("bell")) s = after(s, observe(game, s).legal[0]!.action);
+    const asked = JSON.stringify(observe(game, s).legal);
+    for (const id of ["bell", "timer", "plant"]) expect(asked).toContain(id);
+    expect(asked).not.toContain("candle");
+    expect(s.run.relics).not.toContain("luca");
+  });
+});

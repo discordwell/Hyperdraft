@@ -1,10 +1,10 @@
 // The rule no other game has: your account has a limit. Cards use it up and it does not come back as your turn ends. It is whole
 // again every third turn, by the clock; or at once, with a new hand, when you open one of the presents you are carrying. Those are
-// the same presents the developers are to get: after a won fight you may leave one at the desk, and whoever got one is there in the
-// last fight and gives it back.
+// the same presents the developers are to get: after a won fight you may leave one at the desk, and whoever got one sends a token
+// as the last fight opens.
 
 import type { CardFace, CardUid, EncSim, EnemyUid, Game, Mechanic, RunState } from "../../../packages/core/src/index.ts";
-import { caseId, changeEnergy, discardHandAtEndOfTurn, drawCards, emitMech, enemyByUid, fireHook, loseHp, relicId, startPlayerTurn, stopAt } from "../../../packages/core/src/index.ts";
+import { caseId, changeEnergy, changeStacks, discardHandAtEndOfTurn, drawCards, emitMech, enemyByUid, fireHook, loseHp, relicId, startPlayerTurn, stopAt, yourDoing } from "../../../packages/core/src/index.ts";
 import { eventFaults, eventHub } from "../../../packages/mechanics/src/index.ts";
 import { worth } from "./deeds-worth.ts";
 import * as deeds from "./deeds.ts";
@@ -45,14 +45,13 @@ function whole(es: EncSim, by: "clock" | "present", half: number | null = null):
   deeds.reset(es);
 }
 
-/** A present is opened, one of the sack's or the one `from` somebody who got it; or `half` a one, which has no new hand in it. */
-function opens(es: EncSim, from: string | null, half: number | null = null): void {
+/** A present is opened; or `half` a one, which has no new hand in it. */
+function opens(es: EncSim, half: number | null = null): void {
   const s = now(es);
   if (half !== null) set(es, { opened: s.opened + 1 });
-  else if (from === null) set(es, { sack: s.sack - 1, opened: s.opened + 1 });
-  else krampus.light.apply(es, `light:${from}`);
+  else set(es, { sack: s.sack - 1, opened: s.opened + 1 });
   krampus.opened(es);
-  deeds.opens(es, half === null ? from : deeds.HALF);
+  deeds.opens(es, half === null ? null : deeds.HALF);
   dropLetters(es);
   whole(es, "present", half);
   if (half === null) deeds.makesRoom(es, things.keepsHand(es));
@@ -68,6 +67,7 @@ function tick(es: EncSim): void {
   things.forget(es, "turn");
   if (es.enc.turn === 1) { things.opens(es); krampus.opens(es); }
   if (fresh) whole(es, "clock");
+  things.plastered(es);
   set(es, { used: 0 });
   turnStarts(es, fresh);
   deeds.turnStarts(es);
@@ -83,6 +83,7 @@ const COUNTED: Readonly<Record<string, (es: EncSim, s: Fight) => number>> = {
   "present you have given away": (es) => nightOf(es.run)?.gave.length ?? 0,
   "letter in your hand": (es) => letters(es).length,
   "cookies are paid": things.paysCookies,
+  "shelf is done": things.shelfDone,
   "reset so far": (_, s) => s.resets,
   full: (_, s) => (turnNow(s) === "full" ? 1 : 0),
   middle: (_, s) => (turnNow(s) === "middle" ? 1 : 0),
@@ -115,7 +116,7 @@ export const own: Mechanic<Fight, Night> = {
     { id: "limit.clock", text: `You pay for cards with tokens. You have ${LIMIT}, and they come back every third turn, not every turn: a clock reset.` },
     { id: "limit.present", text: `Open a present: your tokens go back to ${LIMIT}, and you discard your hand and draw ${HAND} new cards. Then you have one less to give away.` },
     { id: "limit.sack", text: `Your sack is filled up to ${SACK} presents as each act begins, and none can be bought or found. One more lies at the bottom that cannot be opened: it has a name on it.` },
-    { id: "limit.desk", text: "After a won fight you may give a present away. You get something for it, and in the last fight everything you gave away is back in your sack: you can open one of those each turn." },
+    { id: "limit.desk", text: "After a won fight you may give a present away. You get something for it. In the last fight, they send you 1 token." },
   ],
   init: (_, run) => ({ deeds: deeds.NO_DEEDS, left: WINDOW, fresh: true, resets: 0, sack: run?.sack ?? SACK, opened: 0, used: 0, owed: 0, again: [], kept: {}, done: [], more: 0 }),
   keepsEnergy: () => true,
@@ -125,6 +126,7 @@ export const own: Mechanic<Fight, Night> = {
     // The hand is dealt, with what it had more this once.
     afterDraw: (es, s) => { if (s.more !== 0) set(es, { more: 0 }); if (s.fresh) deeds.afterReset(es); dealt(es); red.dealt(es); },
     cardDone: (es, _, card) => { red.copied(es, card, deeds.sizeOf(es, card)); deeds.done(es, card); set(es, { gained: 0 }); played(es); },
+    statusApplied: (es, _, { unit, status, by }) => { if (unit.unit === "enemy" && status === "bleeding" && yourDoing(by) && things.oneMore(es) > 0) changeStacks(es, unit, "bleeding", things.oneMore(es)); },
     blockGained: (es, s, n, by) => { if (by?.src === "card") set(es, { gained: (s.gained ?? 0) + n }); },
     turnEnd: (es) => { turnEnds(es); deeds.turnEnds(es); },
     foesDone: (es) => { deeds.foesDone(es); foesDone(es, !deeds.sitsOut(es)); },
@@ -149,7 +151,7 @@ export const own: Mechanic<Fight, Night> = {
   keepsHand: (es) => [...letters(es), ...things.stays(es), ...deeds.keepsHand(es)],
   draw: (es, s, chassis) => (red.skips(es) ? 0 : Math.max(0, chassis + s.more + things.cardsMore(es, s.fresh) - letters(es).length)),
   cardOp: {
-    apply: (es, s, ev, n, at) => { if (ev === "owe") set(es, { owed: s.owed + n }); if (ev === "later") later(es, at.target); if (ev === "minutes") { loseHp(es, { unit: "player" }, n, { src: "card", card: at.card, attack: false }); deeds.lost(es); } if (ev === "half") opens(es, null, n); if (ev === "present") opens(es, at.how === undefined || at.how === "" ? null : at.how); deeds.does(es, ev, n, at); },
+    apply: (es, s, ev, n, at) => { if (ev === "owe") set(es, { owed: s.owed + n }); if (ev === "later") later(es, at.target); if (ev === "minutes") { loseHp(es, { unit: "player" }, n, { src: "card", card: at.card, attack: false }); deeds.lost(es); } if (ev === "half") opens(es, n); if (ev === "present") opens(es); deeds.does(es, ev, n, at); },
     text: (ev, n) => (ev === "minutes" ? `You lose ${n as number} health` : deeds.saysOf(ev, n)),
   },
   // A word with nobody behind it is an artifact's: the cards' own.
@@ -165,13 +167,13 @@ export const own: Mechanic<Fight, Night> = {
   acts: {
     menu: things.hold.menu,
     // Which card stays is no play: whoever thinks a turn through has nothing to weigh in it until the turn is over.
-    play: { is: (payload) => !payload.startsWith("hold:"), menu: (es, s) => [...(deeds.sitsOut(es) ? [] : [...(s.sack > 0 ? ["open"] : []), ...krampus.light.menu(es)]), ...clicks.menu(es)] },
-    problem: (es, s, payload) => (payload.startsWith("hold:") ? things.hold.problem(es, payload) : deeds.sitsOut(es) && (payload === "open" || payload.startsWith("light:")) ? "You have ended your turn." : payload.startsWith("light:") ? krampus.light.problem(es, payload) : payload === "open" ? (s.sack > 0 ? null : "You have no present.") : (clicks.of(payload)?.problem(es, payload) ?? (clicks.of(payload) === undefined ? "There is nothing else to open." : null))),
-    name: (es, _, payload) => (payload.startsWith("hold:") ? things.hold.name(es, payload) : payload.startsWith("light:") ? krampus.light.name(payload) : undefined) ?? clicks.of(payload)?.name(es, payload) ?? `Open a present: ${deeds.tokens(things.fullOf(es.run))} and ${HAND} new cards`,
-    read: (typed) => { const said = typed.trim().toLowerCase(); return said.startsWith("open") ? "open" : /^(hold|light):/.test(said) || clicks.of(said) !== undefined ? said : null; },
+    play: { is: (payload) => !payload.startsWith("hold:"), menu: (es, s) => [...(deeds.sitsOut(es) ? [] : (s.sack > 0 ? ["open"] : [])), ...clicks.menu(es)] },
+    problem: (es, s, payload) => (payload.startsWith("hold:") ? things.hold.problem(es, payload) : deeds.sitsOut(es) && payload === "open" ? "You have ended your turn." : payload === "open" ? (s.sack > 0 ? null : "You have no present.") : (clicks.of(payload)?.problem(es, payload) ?? (clicks.of(payload) === undefined ? "There is nothing else to open." : null))),
+    name: (es, _, payload) => (payload.startsWith("hold:") ? things.hold.name(es, payload) : undefined) ?? clicks.of(payload)?.name(es, payload) ?? `Open a present: ${deeds.tokens(things.fullOf(es.run))} and ${HAND} new cards`,
+    read: (typed) => { const said = typed.trim().toLowerCase(); return said.startsWith("open") ? "open" : said.startsWith("hold:") || clicks.of(said) !== undefined ? said : null; },
     apply: (es, _, payload) => {
       if (payload.startsWith("hold:")) return things.hold.apply(es, payload);
-      if (payload === "open" || payload.startsWith("light:")) return opens(es, payload === "open" ? null : payload.slice("light:".length));
+      if (payload === "open") return opens(es);
       clicks.of(payload)!.apply(es, payload);
     },
   },
@@ -182,7 +184,7 @@ export const own: Mechanic<Fight, Night> = {
     close: (es, s, r) => {
       const { map } = es.run, at = map === undefined ? null : stopAt(map), desk = at === null ? null : (livesAt(es.run, at.id)?.id ?? null);
       const been = desk === null ? r.been : [...r.been, desk], sack = s === null ? r.sack : s.sack + deeds.mended(es);
-      const { all: _, ...rest } = r, won: Night = { ...rest, sack, desk, been, ...(things.allCards(es.run) ? { all: true as const } : {}), ...(es.enc.caseId === FIRST ? { halves: true as const, ...(s?.ended !== undefined ? { bested: s.ended } : {}) } : {}) };
+      const { all: _, ...rest } = r, won: Night = { ...rest, sack, desk, been, ...(things.allCards(es.run) ? { all: true as const } : {}), ...(es.enc.caseId === FIRST ? { halves: true as const, all34: true as const, ...(s?.ended !== undefined ? { bested: s.ended } : {}) } : {}) };
       if (es.enc.tier !== "boss") return won;
       // A new act: the sack is as full as at the start, but not for the last house, where there is only what he kept. A present left at this act's
       // last desk is still out of this act's sack (the owner, 2026-12-25: "it should count as the current act").
