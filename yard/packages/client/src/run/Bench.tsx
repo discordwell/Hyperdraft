@@ -23,6 +23,7 @@ import { benchAfter, strandLine } from "./again.ts";
 import type { OnPage } from "./end/EndPage.tsx";
 import { EndPage, EndPeople, useEndSize } from "./end/EndPage.tsx";
 import { Begins, ToTitle } from "./end/WayOn.tsx";
+import { KeepRun } from "./kept/KeepRun.tsx";
 import { glad, standsBy } from "./end/who.ts";
 
 /** The cases of Harrow a player has never met, by name: two acts may hold one case. */
@@ -121,6 +122,7 @@ export function WonOnHard(props: { readonly run: RunView }) {
           <Begins difficulty="regular" />
           <ToTitle />
         </div>
+        <KeepRun />
       </nav>
     </EndPage>
   );

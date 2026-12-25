@@ -28,6 +28,7 @@ import { EndPage, EndPeople, useEndSize } from "./end/EndPage.tsx";
 import { Leaf, leafAt, useFallen } from "./end/Leaf.tsx";
 import { Again, Begins, ToTitle } from "./end/WayOn.tsx";
 import { ToldFirst, useToldFirst } from "./ToldFirst.tsx";
+import { KeepRun } from "./kept/KeepRun.tsx";
 import type { Room9Thing } from "./room9-scenes.ts";
 import { room9Scene, sitsIn } from "./room9-scenes.ts";
 import "./style.ts";
@@ -203,7 +204,10 @@ export function Room9() {
             <ToTitle />
           </div>
         </div>
-        {others !== null && run !== undefined && <Others {...others} act={run.act} />}
+        <div className="end-beside">
+          <KeepRun />
+          {others !== null && run !== undefined && <Others {...others} act={run.act} />}
+        </div>
       </nav>
     </EndPage>
   );

@@ -9,9 +9,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { grownFile } from "../../art/grown.ts";
 import type { Asked, Has } from "../../art/take-in.ts";
 import { grownAfter, inTake, planOf, rowAfter, takesOf } from "../../art/take-in.ts";
+import { KINDS } from "../../mechanics/train/cards.ts";
+import { flatActs } from "../../mechanics/types.ts";
 import { FINAL_NAMES } from "../art.tsx";
 import { makeGear } from "../rail/gear.ts";
 import type { Going } from "../rail/parts.ts";
+import { MOUTHS } from "../rail/mouths.ts";
 import { gaitOf } from "../rail/ride.ts";
 import { ART } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
@@ -191,4 +194,14 @@ describe("what every painted figure stands on", () => {
       }
     }
   });
+});
+
+it("a shot leaves a carriage that hits from inside its picture at work", () => {
+  for (const [id, [x, up]] of Object.entries(MOUTHS)) {
+    expect(flatActs(KINDS[id as keyof typeof KINDS].coupled[0]).some((a) => a.do === "hit"), id).toBe(true);
+    const at = SIZES[`char.car_${id}.attack`]!, rest = SIZES[`char.car_${id}.idle`]!;
+    const wheels = STANDS.wheels[`car_${id}`]!["attack"] as readonly (readonly number[])[];
+    const px = (wheels[0]![0]! + wheels.at(-1)![0]!) / 2 + x * (rest.box[2] - rest.box[0]), py = at.box[3] - up * (rest.box[3] - rest.box[1]);
+    expect(px >= at.box[0] && px <= at.box[2] && py >= at.box[1] && py <= at.box[3], `${id} ${px} ${py}`).toBe(true);
+  }
 });

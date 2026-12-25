@@ -129,6 +129,9 @@ export function TitleBlock(props: { readonly size?: number | undefined }) {
   );
 }
 
+/** The menu's choices, at a desk and on a phone: what one of them says stands at the side of them all (`TipWords.side`). */
+const CHOICES = "[data-region=title] nav button";
+
 /** A row of the page's choices at a desk: `first`, the yellow bar; any other, a dark one the yellow slides over under the pointer; `small`, bare letters. */
 export const frontChoice = (first: boolean, small = false) => ({ className: "front-choice", "data-first": first ? "" : undefined, "data-small": small ? "" : undefined });
 
@@ -210,6 +213,8 @@ export type TitleFacts = {
   readonly pressed?: string | null;
   /** What a save that cannot be continued says, and how many rows of the menu it takes. */
   readonly note?: { readonly node: ReactNode; readonly rows: number } | null;
+  /** His last runs, once the game has come. */
+  readonly runs?: ReactNode;
 };
 
 /** Whether a run waits to be gone on with. */
@@ -234,7 +239,8 @@ export function TitlePage(props: TitleFacts & { readonly still: boolean; readonl
     props.press(what);
   };
   const begin = (on: Begins) => (e: MouseEvent) => {
-    // A finger's first press on somebody says who it is and what is different their way, and the run that is given up with it.
+    // Regression (2026-12-24): a finger points at nobody, and a tap on a bare face began his run before anything had said who he
+    // is. A finger's first press on somebody says it, with what is different their way and the run that is given up.
     const teller = props.tellers.find((t) => t.tuning === on), stands = asked?.on === on && asked.told === true;
     const finger = teller !== undefined && (stands || byFinger());
     const now = pressOn(asked, on, e.timeStamp, givesUp !== null || finger);
@@ -243,14 +249,26 @@ export function TitlePage(props: TitleFacts & { readonly still: boolean; readonl
     else if (!stands || teller?.line !== undefined) press(on);
   };
   const told = asked?.told === true ? props.tellers.find((t) => t.tuning === asked.on) : undefined;
+  // At a desk they lie in the strip under the menu, unless what is said of recording stands there; on a phone, whose menu has
+  // no room, over the picture beside it.
+  const frame = useFrameNow(), phone = frame?.form === "phone", past = frame?.past ?? NO_INSETS;
+  const beside = (
+    <>
+      {props.behind}
+      <div className="front-beside" style={{ inset: `0 ${past.right}px ${past.bottom}px 0` }}>
+        {props.runs}
+      </div>
+    </>
+  );
   return (
     <TitleBackdrop
       still={props.still}
-      behind={props.behind}
+      behind={phone ? beside : props.behind}
       size={size}
       over={told !== undefined && <ToldFirst name={told.name} face={told.face} line={told.line} has={told.has} asks={givesUp === null ? undefined : <Asks of={givesUp} />} at={{ "data-control": told.tuning }} onClick={begin(toldOf(told))} />}
     >
       <TitleMenu {...props} press={press} asked={asked} begin={begin} />
+      {!phone && !props.records && props.runs}
     </TitleBackdrop>
   );
 }
@@ -279,7 +297,7 @@ function TitleMenu(props: TitleFacts & { readonly asked: Question | null; readon
   const start = (d: Difficulty) => ({ ...begins(d), after: <InARow n={past.streaks[d].now} /> });
   const tip = (d: Difficulty, line: string): TipWords | undefined => {
     const row = streakWords(past.streaks[d], d);
-    return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, large: true, width: 400, side: "[data-region=title] .front-choice" };
+    return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, large: true, width: 400, side: CHOICES };
   };
   const both = (
     <>
@@ -330,7 +348,7 @@ function TitleMenu(props: TitleFacts & { readonly asked: Question | null; readon
       {props.tellers.length > 0 && (
         <div className="front-called" data-region="called" data-faces={props.tellers.length > NAMED ? "" : undefined}>
           {props.tellers.map((t) => (
-            <MenuButton key={t.id} among {...begins(toldOf(t))} label={`Hard, as ${t.name} tells it`} tip={t.line === undefined ? undefined : { page: "u:deals", title: `${t.name}, on Hard`, line: t.line, math: t.has ?? null, large: true, width: 400, side: "[data-region=title] .front-choice" }}>
+            <MenuButton key={t.id} among {...begins(toldOf(t))} label={`Hard, as ${t.name} tells it`} tip={t.line === undefined ? undefined : { page: "u:deals", title: `${t.name}, on Hard`, line: t.line, math: t.has ?? null, large: true, width: 400, side: CHOICES }}>
               <span className="front-face" data-signed={t.signed || undefined}>
                 {t.face}
               </span>

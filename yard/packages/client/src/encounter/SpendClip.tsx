@@ -130,8 +130,8 @@ function EndTurnWaits() {
  * defect 9: the held, lost and Hunch rows were 14 to 20 px faded glyphs alone on the panel, the struck lens all but
  * gone at 1024): held on paper in a dashed rim, lost on the hurt chip, a gain to the case on the case's yellow.
  */
-function Part(props: { readonly tip: TipWords; readonly reduced: boolean; readonly family?: ChipFamily | "hurt"; readonly u?: number; readonly attrs?: Readonly<Record<`data-${string}`, string | number | undefined>>; readonly style?: CSSProperties; readonly children: ReactNode }) {
-  const tip = useTip(props.tip, { reduced: props.reduced });
+function Part(props: { readonly tip: TipWords; readonly reduced: boolean; /** `TipOpts.clickHolds`. */ readonly clickHolds?: boolean; readonly family?: ChipFamily | "hurt"; readonly u?: number; readonly attrs?: Readonly<Record<`data-${string}`, string | number | undefined>>; readonly style?: CSSProperties; readonly children: ReactNode }) {
+  const tip = useTip(props.tip, { reduced: props.reduced, clickHolds: props.clickHolds === true });
   const u = props.u ?? 1;
   const chip: CSSProperties = props.family === undefined ? {} : { ...chipColours(props.family), padding: `${3 * u}px ${6 * u}px`, borderRadius: 5 * u, boxShadow: "0 0 0 1.5px var(--chip-ring)" };
   // On a phone a part drawn under a tap's size is pressed as one (verify r1: "Next card has Both" in 37 by 18).
@@ -358,7 +358,7 @@ export function wildRow(w: { readonly comes: number; readonly near: { readonly c
   if (near !== null) return { is: "near", n: near.wilds, tip: { page: "t:hunch", title: "One card from a wild", line: `Spend ${near.name} too and you get ${near.wilds} wild.` }, attrs: { "data-hunch-near": near.card } };
   if (w.floor || (w.phone && kinds.size === 0)) return null;
   const bad = w.floorRule === null ? "" : ` ${w.floorRule.minSpent === 2 ? "Two" : w.floorRule.minSpent} cards that fit nothing give you ${w.floorRule.wilds} too.`;
-  return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${w.wild ? " The wild you spend is none of them." : bad}` }, attrs: { "data-hunch-has": kinds.size } };
+  return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${w.wild ? " Wilds don't count." : bad}` }, attrs: { "data-hunch-has": kinds.size } };
 }
 
 export function SpendClip(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null; /** What is spent if he lets go what he has in hand: what lies in the slots, and that. */ readonly spend: readonly CardUid[]; readonly after: PlayAfter | null; readonly reduced: boolean }) {
@@ -522,7 +522,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {wild !== null && (
-          <Part key="wild" tip={wild.tip} reduced={reduced} u={u} {...(onFile ? {} : { family: wild.is === "comes" ? ("case" as const) : ("board" as const) })} attrs={wild.attrs} style={wild.is === "near" ? { borderStyle: "dashed" } : onFile ? { padding: `${3 * u}px 0`, color: "var(--on-paper)" } : {}}>
+          <Part key="wild" tip={wild.tip} clickHolds reduced={reduced} u={u} {...(onFile ? {} : { family: wild.is === "comes" ? ("case" as const) : ("board" as const) })} attrs={wild.attrs} style={wild.is === "near" ? { borderStyle: "dashed" } : onFile ? { padding: `${3 * u}px 0`, color: "var(--on-paper)" } : {}}>
             {KINDS.map((k) => (
               <Sym key={k} name={k as SymbolName} size={Math.max(layout.phone === true ? 17 : 14, 19 * u)} style={{ transition: "opacity 160ms", ...(wild.is === "comes" ? { color: "var(--glyph)" } : {}), opacity: kinds.has(k) ? 1 : wild.is === "near" && adds.has(k) ? 0.75 : wild.is === "comes" ? 0.3 : 0.42, ...(wild.is === "near" && adds.has(k) && !kinds.has(k) ? { outline: "1.5px dashed currentColor", outlineOffset: 1, borderRadius: 3 } : {}) }} />
             ))}
@@ -533,7 +533,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {s !== null && floorLands > 0 && (
-          <Part tip={{ page: "t:floor", title: `+${floorLands} wild`, line: badHandWhy(s, spent.length + enc.bothSpends.length + (enc.early?.length ?? 0)) }} reduced={reduced} family="case" u={u} attrs={{ "data-floor": floorLands, "data-preview": "true" }}>
+          <Part tip={{ page: "t:floor", title: `+${floorLands} wild`, line: badHandWhy(s, spent.length + enc.bothSpends.length + (enc.early?.length ?? 0)) }} clickHolds reduced={reduced} family="case" u={u} attrs={{ "data-floor": floorLands, "data-preview": "true" }}>
             +{floorLands}
             <Sym name="wild" size={sym} style={{ color: "var(--glyph)" }} />
           </Part>

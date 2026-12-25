@@ -49,6 +49,7 @@ export const END_CSS = `
 .end-others > [data-lit] { border-color: var(--form-bar) !important; outline: 4px solid var(--form-bar); }
 .called-at { position: relative; flex: 1 1 0; min-width: 0; display: flex; }
 .called-at > .told-first { left: -14px; right: -14px; bottom: -14px; }
+.end-beside { align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 8px; }
 .end .end-other { width: max(68px, var(--tap)); height: max(68px, var(--tap)); min-height: 0; padding: 0; overflow: hidden; border: 2px solid var(--slip); background: var(--ink); }
 .end .end-other:is(:hover, :focus-visible) { border-color: var(--spot); }
 /* After a win: the title's own left, with the result where the name stands. */

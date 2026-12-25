@@ -15,7 +15,7 @@ import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { seedsOf } from "../../../../packages/sim/src/index.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
-import type { FightKey } from "../../content/keys.ts";
+import type { CardKey, FightKey } from "../../content/keys.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
 import type { AshState, TrainRun, TrainState } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
@@ -27,6 +27,7 @@ import { BOARDS } from "../blow.ts";
 import { engine } from "../engine.tsx";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
 import { FIG, ZONE, layKey, liftKey } from "../shape.tsx";
+import { throwsOf } from "../rail/ride.ts";
 import { slice } from "../slice.tsx";
 import { PAN_LUMP, presentedHand } from "../table.tsx";
 import { hurryShows } from "../taught.tsx";
@@ -214,6 +215,25 @@ describe("the cue table on the train's whistle", () => {
     expect(first(laid, posed(FIG.car(2), "get_off_my_train")).b).not.toHaveProperty("as");
   });
 
+  // Regression (the carriages painted anew, 2026-12-24): a Cinder that drops cut a carriage's own hit out of its turn, and
+  // one that only sets another off, or changes two about, was told as doing nothing: none of them was seen at work.
+  it("shows a carriage in its picture at work whatever its act is told as: a Cinder dropped, another set off, two changed about", () => {
+    const coupled = (...kinds: readonly CardKey[]): Stepped => {
+      const own = structuredClone(fightStart(game, EXAMPLE.fight)) as LtState;
+      const uids = [HB[0], BR[0], BR[1]].slice(0, kinds.length);
+      uids.forEach((uid, i) => void (own.inner.run.deck[uid as CardUid] = { ...own.inner.run.deck[uid as CardUid]!, card: card(kinds[i]!) }));
+      const { state } = steps(own, uids.map((uid, i) => layKey({ card: uid, flatcar: i + 1 })));
+      return stepLaid(state, "endTurn:");
+    };
+    const slag = coupled("slag_shot").laid;
+    expect(first(slag, posed(FIG.car(1), "slag_shot")).b).toMatchObject({ as: "attack" });
+    expect(first(slag, posed(FIG.car(1), "slag_shot")).i).toBeLessThan(first(slag, (b) => b.beat === "hit").i);
+    expect(first(coupled("headbutt", "double_shift").laid, posed(FIG.car(2), "double_shift")).b).toMatchObject({ as: "attack" });
+    expect(first(coupled("headbutt", "coupling_rod", "brace").laid, posed(FIG.car(2), "coupling_rod")).b).toMatchObject({ as: "attack" });
+    // With nothing ahead of it to set off, it does nothing, and stands as it is.
+    expect(first(coupled("double_shift").laid, posed(FIG.car(1), "double_shift")).b).not.toHaveProperty("as");
+  });
+
   it("activates carriage 1 before carriage 2: each carriage's card pose, then its shot at the foe it hits, its hit after it; a carriage that hits nothing holds", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const gang = FIG.foe(gangOf(s));
@@ -245,6 +265,29 @@ describe("the cue table on the train's whistle", () => {
     // The gang stays on its own car, on its rail, and what it strikes with crosses to her.
     const act = laid.findIndex((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
     expect(laid[act]!.beats).toMatchObject([{ beat: "turn", who: gang }, { beat: "attack", who: gang, at: [FIG.hero], hits: 1, swing: "shot", weight: "medium", stays: true }, { beat: "scenery", cue: "drives:1", who: gang, n: 0 }]);
+  });
+
+  // Regression (a stranger's look, 2026-12-24): the Mail Van stood still for all of its turn, and who had stopped the third
+  // carriage could not be seen.
+  it("has one that only stops a carriage throw something at it, and one that strikes as well strike once", () => {
+    const three = (key: FightKey) => steps(fightStart(game, key), [...[HB[0], BR[0], BR[1]].map((c, i) => layKey({ card: c, flatcar: i + 1 })), "endTurn:"]);
+    const actOf = (laid: readonly Laid<Shape>[], kind: string, s: LtState) => {
+      const { screen } = engine.observe(s).inner;
+      const who = FIG.foe((screen.view === "encounter" ? screen.enemies : []).find((e) => (e.enemy as string) === kind)!.uid as number);
+      return { who, at: laid.findIndex((c) => c.beats.some((b) => b.beat === "turn" && b.who === who)) };
+    };
+    const mail = three("a3_mail"), van = actOf(mail.laid, "mail_van", mail.state);
+    expect(mail.laid[van.at]!.beats).toMatchObject([{ beat: "turn" }, { beat: "attack", who: van.who, at: [FIG.car(3)], hits: 1, stays: true }, { beat: "scenery", cue: "drives:1", who: van.who, n: 3 }]);
+    expect(throwsOf("enemy/mail_van")).toBe("mail");
+    // It lands as the drive ends.
+    const lands = mail.laid.slice(van.at + 1).find((c) => c.beats.some((b) => b.beat === "hit"))!;
+    expect(lands.beats).toContainEqual(expect.objectContaining({ beat: "hit", who: FIG.car(3), amount: 0, blocked: false }));
+    expect(lands.at).toBeCloseTo(mail.laid[van.at]!.at + mail.laid[van.at]!.dur, 0);
+    // The Ice Car freezes one and hits her in the same act: what it throws is its hit.
+    const cold = three("a2_cold"), ice = actOf(cold.laid, "cold_front", cold.state);
+    const hits = cold.laid.slice(ice.at).flatMap((c) => c.beats).filter((b) => b.beat === "hit");
+    expect(cold.laid.slice(ice.at).some((c) => c.cue.t === "event" && c.cue.event.e === "mech" && c.cue.event.ev === "freeze")).toBe(true);
+    expect(hits.filter((b) => b.beat === "hit" && b.amount === 0)).toEqual([]);
   });
 
   it("has a dog run at her itself", () => {

@@ -145,6 +145,38 @@ describe("the director", () => {
     expect(look(d, 1, d.rigs.get(1)!.leaveAt!).x).toBeGreaterThan(1440);
   });
 
+  // Regression (2026-12-25): when the step he guarded was done, a man who lay beaten slid out on his back, kicking his legs.
+  it("leaves a man lying who is beaten already when everybody runs, and puts his light out", () => {
+    const d = new Director(env);
+    const at = scene([1, 2]);
+    d.place({ ...at, enemies: at.enemies.map((e) => (e.uid === 1 ? { ...e, down: true } : e)) }, 0);
+    const lay = look(d, 1, 900);
+    for (const uid of [1, 2]) d.defeat(uid, "fled", 1000);
+    for (let t = 1000; t < 2400; t += 50) expect([look(d, 1, t).x, look(d, 1, t).lie]).toEqual([lay.x, 1]);
+    expect(look(d, 1, 2400).value).toBeLessThan(lay.value + 0.01);
+    expect([1, 2].map((uid) => Number.isFinite(d.rigs.get(uid)!.leaveAt))).toEqual([false, true]);
+  });
+
+  // Regression (2026-12-25): the Pale Crawler slid in from the left behind Augie, stiff on his back and feet first.
+  it("brings one who hauls himself out of the dark at the right, head first, pull by pull, wherever his wave comes in", () => {
+    const d = new Director({ ...env, painted: () => true });
+    const at = scene([1, 2]);
+    const crawler = { ...at.enemies[1]!, id: "pale_crawler" };
+    d.place({ ...at, enemies: [at.enemies[0]!] }, 0);
+    d.arrive(2, { x: 0.05, lift: 0.3 }, 1000);
+    d.place({ ...at, enemies: [at.enemies[0]!, crawler] }, 1000);
+    const there = d.rigs.get(2)!.standsAt;
+    const way = Array.from({ length: Math.ceil((there - 1000) / 10) }, (_, i) => look(d, 2, 1000 + 10 * i));
+    expect(way[0]!.x).toBeGreaterThan(1440);
+    expect(way[0]!.value).toBeLessThan(0.6);
+    for (const [i, s] of way.entries()) if (i > 0) expect(s.x).toBeLessThanOrEqual(way[i - 1]!.x);
+    // He lies still while his arm goes out, and comes after it: as often as he pulls.
+    const reaches = way.filter((s, i) => s.pose === "attack" && way[i - 1]?.pose !== "attack").length;
+    expect(reaches).toBeGreaterThanOrEqual(2);
+    for (const [i, s] of way.entries()) if (i > 0 && s.pose === "attack" && way[i - 1]!.pose === "attack") expect(way[i - 1]!.x - s.x).toBeLessThan(1);
+    expect(look(d, 2, there + 1).x).toBeCloseTo(crawler.feet.x, 0);
+  });
+
   it("takes a hit Block stops whole with no hurt pose, and one that gets through with it", () => {
     const d = new Director(env);
     d.place(scene([1]), 0);
