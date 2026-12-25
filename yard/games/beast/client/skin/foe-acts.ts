@@ -399,15 +399,15 @@ const poursAt: FoeAct = {
 };
 
 /**
- * A spider of SCP-3125's room jumps on him from where it stands, over the cage and whoever is in its way, hangs on him for
- * the blow and is thrown back where it came from. All that are loose crouch at once and leave together, and each lands on
+ * A limb of SCP-3125 is thrown out at him from where it stands, over the cage and whoever is in its way, its arm after it,
+ * has him in its hand for the blow and goes back where it came from. All that are loose are drawn back at once and leave together, and each lands on
  * him `POUNCE.next` after the one before (2026-12-24, asked for so: "they should all attack at once"; beats.tsx `pounces`).
  */
 export const POUNCES = "pounces";
 /** How long they crouch and fly before the first of them lands, beside what the stage gives a blow, how long after it each next one lands, and how far apart they are heard to set out, in ms at Normal. */
 export const POUNCE = { flies: 340, next: 200, apart: 70 } as const;
-/** How far short of his middle it lands and how high up him, how far over that its arc goes, in its own heights, and how much of its way across comes late. */
-const PREY = { short: 0.62, up: 0.72, arc: 0.85, steep: 2 } as const;
+/** How far short of his middle it stands as its hand is on him, how high up him, how far over that its arc goes, in its own heights, and how much of its way across comes late. */
+export const PREY = { short: 0.46, up: 0.72, arc: 0.85, steep: 2 } as const;
 const pouncesAt: FoeAct = {
   ms: 1000, aim: "him",
   at: (t, to) => {
@@ -641,8 +641,11 @@ export const STANCES = {
 
   // ---- A spider on the script's last turn (2026-12-23): off the floor, unsteady, and only half there (big/spider.ts lets the room show through it).
   thins: (t: number): FoePose => ({ up: (0.075 + 0.02 * sin(t / 380)) * ease(t, 0, 700), tall: 1 + 0.03 * sin(t / 290) * ease(t, 0, 700), tip: 0.035 * sin(t / 520) * ease(t, 0, 700) }),
-  // ---- Ruth's desk before she is at it (table.tsx `DESK`): scp_3125.ts leaves her and her laptop off it.
+  // ---- The computer in SCP-3125's room before Ruth sits down at it (table.tsx `DESK`): it sleeps (computer.ts). And she, while the two of them talk (ruth.ts).
   empty: ofItsBody,
+  talks: ofItsBody,
+  // And in his other rooms, on her feet behind him (ruth-there.ts).
+  behind: ofItsBody,
 
   // What holds a prize, with the box at its feet (prize-box.ts).
   prized: ofItsBody,
@@ -654,13 +657,13 @@ export type Stance = keyof typeof STANCES;
 const SHUT = ["shut", "shut_2", "shut_3"] as const satisfies readonly Stance[];
 export const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).includes(so);
 /** What a figure built standing so has stood in all along, and does not come into as it is first seen: behind a door, and what is shut or folded up till it opens (scp_3125.ts), or in its egg (scp_3199.ts); and whoever sleeps in a room one hand long as he comes in sits there from the first picture (as asked, 2026-12-25). */
-export const stoodSo = (so: Stance): boolean => isShut(so) || so === "sleeps" || so === "closed" || so === "folded" || so === "empty" || so === "back_rank" || so === "egg" || so === "tiny";
+export const stoodSo = (so: Stance): boolean => isShut(so) || so === "sleeps" || so === "closed" || so === "folded" || so === "empty" || so === "talks" || so === "back_rank" || so === "egg" || so === "tiny";
 /** How the `k`th thing behind one door stands. */
 export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.length - 1)]!;
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
 /** Whether a stance is a number drawn on a body, a key, a card in a memory, an eye shut, an arm in a wall, a door let open or a rank, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "claw_in" || so === "measures" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || so === "no_tag" || so === "back_rank" || so === "prized" || /^(key|lit|mem|eye|net|loud|pose|arm|sting|fed)_\d$/.test(so);
+export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "claw_in" || so === "measures" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || so === "talks" || so === "no_tag" || so === "back_rank" || so === "prized" || /^(key|lit|mem|eye|net|loud|pose|arm|sting|fed)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);

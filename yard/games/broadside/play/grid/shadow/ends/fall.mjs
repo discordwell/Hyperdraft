@@ -3,8 +3,10 @@
 import { B, D, IN, RULES, W, grid, her, say } from '../core.mjs'
 import { budge, run, sid } from '../ships.mjs'
 
-/** So many spaces it is at the end of this turn: one; from the turn on in which any other captain leaves two, and one more every four turns, for nobody gets away from here. */
-const spaces = (turn) => (turn < RULES.lasts ? 1 : 2 + Math.floor((turn - RULES.lasts) / 4))
+/** From this turn on it is more than one, by his form: the turn in which any other captain leaves; on Hard the fourth. */
+const quickens = (s) => (s.captain.form > 1 ? 4 : RULES.lasts)
+/** So many spaces it is at the end of this turn: one, then two, and one more every four turns, for nobody gets away from here. */
+const spaces = (s, turn) => (turn < quickens(s) ? 1 : 2 + Math.floor((turn - quickens(s)) / 4))
 const reaches = (cells, i) => [Math.min(...cells.map((c) => c[i])), Math.max(...cells.map((c) => c[i]))]
 /** The space it falls from these cells: along the longer way to his hull h, across her bow or his where both are as long. [0, 0] where no more than `least` spaces lie between them. */
 function toward(h, cells, least) {
@@ -25,11 +27,11 @@ function falls(s) {
 }
 export const fall = {
   begins(s) { s.him.bound = { go: 0, by: [], firm: 1 } },
-  moved(s) { for (let i = 0; i < spaces(s.turn) && !s.over; i++) falls(s) },
+  moved(s) { for (let i = 0; i < spaces(s, s.turn) && !s.over; i++) falls(s) },
   pulls(s, at, his) {
     if (his) return [0, 0]
-    const h = s.chair ? s : s.him, to = { ...at }; for (let i = spaces(s.turn + 1); i > 0; i--) { const [dx, dy] = his === null ? small(h, to) : herWay(h, to); to.x += dx; to.y += dy } return [to.x - at.x, to.y - at.y]
+    const h = s.chair ? s : s.him, to = { ...at }; for (let i = spaces(s, s.turn + 1); i > 0; i--) { const [dx, dy] = his === null ? small(h, to) : herWay(h, to); to.x += dx; to.y += dy } return [to.x - at.x, to.y - at.y]
   },
   climbs(s) { const h = s.chair ? s : s.him, his = B.cells(her(h)), xs = reaches(his, 0), ys = reaches(his, 1), off = (n, [a, b]) => Math.max(a - n, n - b, 0), far = (x, y) => off(x, xs) + off(y, ys); return (x, y, a, b) => Math.max(0, far(a, b) - far(x, y)) },
-  tells: (s) => ({ signs: [{ id: 'falls', n: spaces(s.turn), ...(s.turn < RULES.lasts && { more: `From turn ${RULES.lasts} on ${spaces(RULES.lasts)}, and later more.` }) }] }),
+  tells: (s) => ({ signs: [{ id: 'falls', n: spaces(s, s.turn), ...(s.turn < quickens(s) && { more: `From turn ${quickens(s)} on ${spaces(s, quickens(s))}, and later more.` }) }] }),
 }

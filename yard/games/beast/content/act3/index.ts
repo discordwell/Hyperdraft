@@ -27,7 +27,7 @@
 // Rooms. Act 3 holds four to six things a room (synthesis 12.5) with three on the board at once (ask G2-gate-row), the
 // rest coming in order; a cold open and an Unknown room hold fewer, as Act 1's do. Every number is a draft's; A6 tunes.
 //
-// Words. A fight says nothing (content/said.ts). One page stands before the middle room (`a3-roof`); what the book's page
+// Words. What is said in a room stands in content/room-lines.ts. One page stands before the middle room (`a3-roof`); what the book's page
 // says of the room by the gatehouse is a reason in the bible, and nobody reads it out.
 
 import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
@@ -42,14 +42,13 @@ import type { ActThreeThingKey } from "./things.ts";
 import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, FIELD_TAKES, LIMB_NERVES, actThreeFirst, actThreeOpens, actThreeThingId } from "./things.ts";
 import { ACT_ONE_THINGS } from "../act1/things.ts";
 import * as actOne from "../act1/index.ts";
-import { FIELD_BLOCK } from "../../mechanics/cage/room-words.ts";
+import { ROOMS_BLOCK } from "../../mechanics/cage/room-words.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
 import { WAYS, wentPast } from "./ways.ts";
 import { atTheDoor, hardBlowOf, hardWaveOf, risenBlowOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
-import { saidIn } from "../said.ts";
 
 // ---- the things and the people ---------------------------------------------------------------------------------------
 
@@ -133,8 +132,6 @@ export type Piece = {
   readonly oneHand?: OneHandRoom;
   /** At the Front Gate, the way he fights as he comes back (content/act3/ways.ts). */
   readonly comes?: GateWay;
-  /** The boss's one line as he comes in (2026-12-23, the coordinator: "and only his own"); content/said.ts. */
-  readonly says?: string;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
   /** The things its boss or elite calls in, each once a fight (mechanics/types.ts `CaseData.calls`). */
@@ -346,7 +343,7 @@ function caseOf(p: Piece): CaseDef {
     tier: TIER[p.kind],
     street: false,
     place: { plate: `bg/case/${p.comes === undefined ? id : GATE}`, mirror: false, ways: [...new Map((p.then ?? []).map((w) => [w.via.id, w.via])).values(), ...hard.ways] },
-    opening: saidIn(p, foeId(p.things[0])),
+    opening: null,
     people: p.people ?? [],
     enemies: p.things.map((k, i): EnemySlot => ({ ...slot(k), ...opens(k, i) })),
     waves,
@@ -387,7 +384,7 @@ const lastFight = (id: CaseId, name: string, stands: ActThreeThingKey, gate: Gat
 /** The run's last two fights, which no plan deals: the first begins once he has said that he goes on, and the second as that one is won (core `CaseDef.leadsOn`). */
 export const SCP_3125_FIGHTS: readonly [CaseDef, CaseDef] = [
   lastFight(LAST.first, "SCP-3125", "scp_3125", { fight: "part", part: foeId("scp_3125") }, LAST.again),
-  lastFight(LAST.again, "SCP-3125 Again", "portal", { fight: "whole", nerves: LIMB_NERVES, terminal: foeId("terminal"), portal: foeId("portal"), limb: foeId("spider"), takes: FIELD_TAKES, block: FIELD_BLOCK, won: WON, kept: KEPT }),
+  lastFight(LAST.again, "SCP-3125 Again", "portal", { fight: "whole", nerves: LIMB_NERVES, terminal: foeId("terminal"), portal: foeId("portal"), limb: foeId("spider"), takes: FIELD_TAKES, block: ROOMS_BLOCK, won: WON, kept: KEPT }),
 ];
 
 export const ACT_THREE_CASES: readonly CaseDef[] = [...ACT_THREE_PIECES.map(caseOf), ...SCP_3125_FIGHTS];

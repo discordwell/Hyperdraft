@@ -34,9 +34,11 @@ it("says what the mean hides: a fight where it is otherwise, and a card that was
   const one = (key: string | null, of: Partial<Tried>): Tried => ({ key, also: [], verdict: "open", fights: 72, score: 0.5, behind: 0.02, sure: 0.02, apart: [], played: null, ...of });
   const its = [one(null, {}), one("shield", { apart: [{ role: "boss", behind: -0.1, sure: 0.03 }], played: 1.4 }), one("whistle", { verdict: "less", behind: 0.09, played: 0.2 }), one("sword", { verdict: "best", behind: 0, played: 2 })];
   expect(tellWeighed(its, (key) => key)).toEqual([
-    "sword: the best; 72 fights",
-    "as it is now: not to be told from the best (2 of 100 health a fight behind the best, give or take 4); 72 fights",
-    "shield: not to be told from the best (2 of 100 health a fight behind the best, give or take 4); 72 fights; against the boss alone 10 ahead, give or take 6",
-    "whistle: 9 of 100 health a fight behind the best, give or take 4; 72 fights; the card was played 0.2 times a fight, so this says little of it",
+    "sword: ahead, but too close for 72 fights to tell from the next 2",
+    "as it is now: too close to tell (2 of 100 health a fight behind, give or take 4); 72 fights",
+    "shield: too close to tell (2 of 100 health a fight behind, give or take 4); 72 fights; against the boss alone 10 ahead, give or take 6",
+    "whistle: a little worse (9 of 100 health a fight behind, give or take 4); 72 fights; the card was played 0.2 times a fight, so it was hardly tried",
   ]);
+  // Some answer has to be taken: so one is named ahead whatever the fights say, and "no difference" is said only where there was none.
+  expect(tellWeighed([one("oar", { verdict: "best", behind: 0 }), one("rope", { verdict: "same", behind: 0, sure: 0 })], (key) => key)).toEqual(["oar: ahead", "rope: no difference, every fight went the same; 72 fights"]);
 });

@@ -205,7 +205,7 @@ describe("You Won a House!", () => {
     });
 
     it("asks nobody but its own who was first, and none but them to stay in", () => {
-      const f = at("chairs", [{ enemy: thingId("hands"), caged: true }]), [one, two, guard, along] = f.things as [number, number, number, number];
+      const f = at("chairs", [{ enemy: thingId("hands"), caged: true }]), [one, guard, two, along] = f.things as [number, number, number, number];
       expect(now(door(f, [along]))).toBe("open");
       expect([now(door(door(f, [along]), [one])), now(door(door(f, [along]), [guard]))]).toEqual(["kept", "lost"]);
       expect(now(cast(cast(f, "house", one), "duck"))).toBe("open");

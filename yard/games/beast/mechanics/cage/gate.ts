@@ -235,6 +235,21 @@ export function gateTurnStart(es: EncSim, s: CageState): void {
   }
 }
 
+/** The uid of one who is not here yet: nobody's. */
+const NOBODY = -1 as EnemyUid;
+
+/**
+ * What the script has yet to do to him, as the page shows it: what comes in as his next turn starts (while the gap stands
+ * there), and in how many more of the things' turns whoever is loose hits. Null off the script. The cage's worth reads it
+ * (value.ts).
+ */
+export function scriptAhead(es: EncSim, s: CageState): { readonly comes: EnemyState | null; readonly hits: number } | null {
+  const g = wholeOf(es);
+  if (g === undefined || s.gate?.stage !== "script") return null;
+  const gap = es.enc.enemies.find((e) => (e.enemy as string) === g.portal), limb = enemyId(g.limb), { hp } = enemyDef(es.game.content, limb);
+  const comes = gap === undefined ? null : { ...gap, uid: NOBODY, enemy: limb, hp, maxHp: hp, block: 0, intent: null };
+  return { comes, hits: Math.max(0, FIGHT_TURNS[FIGHT_TURNS.length - 1]! - Math.max(PREPARES, scriptTurn(es, s))) };
+}
 /** SCP-3125's field as it fills the room of its second fight (field.ts), until the free turn; null in any other fight. */
 export function roomsField(es: EncSim): Pick<WholeGate, "takes" | "block"> | null {
   const g = wholeOf(es);

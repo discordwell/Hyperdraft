@@ -18,19 +18,17 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { DressMark } from "../../../../packages/shell/src/ui/RunBar.tsx";
-import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { PIECES, pieceCaseId, sceneOf } from "../../content/fights.ts";
-import { O5 } from "../../content/her-name.ts";
+import { pieceCaseId, sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { RouteLine } from "../finder.tsx";
 import { story } from "../../bible/story.ts";
-import { CARRIED, CHAPTER_NARROW, DRESS, DRESS_TIPS, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack, countsWait } from "../dress.tsx";
-import type { BeastObs, CageTold, Shape } from "../shape.tsx";
+import { CARRIED, CHAPTER_NARROW, DRESS, DRESS_TIPS, DiscFace, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack, countsWait } from "../dress.tsx";
+import type { BeastObs, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
 
@@ -167,11 +165,6 @@ describe("the chapter", () => {
 });
 
 describe("the lines said over a fight", () => {
-  it("are each twelve words or fewer, who says it included", () => {
-    expect(FIGHT_LINES.size).toBeGreaterThan(0);
-    for (const [room, said] of FIGHT_LINES)
-      for (const l of said) expect(`${room}: ${tokens(`${l.by ?? ""} ${l.text}`).length > CAPTION_WORDS ? `${l.by} ${l.text}` : "ok"}`).toBe(`${room}: ok`);
-  });
   it("say a line too long for one caption in captions stacked at once, its speaker named on the first", () => {
     const [said] = beatsOf("Ruth", "We kept the Doorman in a room with no door. Last month somebody put in a fire door. Every room has to have one.");
     expect(said!.map((l) => l.text)).toEqual(["We kept the Doorman in a room with no door.", "Last month somebody put in a fire door.", "Every room has to have one."]);
@@ -179,31 +172,11 @@ describe("the lines said over a fight", () => {
     // A line of more captions than stand at once is said a sentence a turn.
     const long = "Something's tapping inside the wall of this empty cell, very softly. It wants to know if it can have the one with the felt on the walls.";
     expect(beatsOf("The Beast", long).map((b) => b.map((l) => l.text).join(" "))).toEqual(["Something's tapping inside the wall of this empty cell, very softly.", "It wants to know if it can have the one with the felt on the walls."]);
-    for (const l of FIGHT_LINES.values()) expect(l.length).toBeLessThanOrEqual(CAPTION_LINES);
   });
   it("cut a line at its clauses, and a clause too long alone before a small word near its middle, never in even halves", () => {
     expect(captionsOf("The Beast", "There are moths as big as dogs on my block, and they're going for every light.").map((l) => l.text)).toEqual(["There are moths as big as dogs on my block,", "and they're going for every light."]);
     // The cold read: "There are grey hands coming up out" read as nobody's words.
     expect(captionsOf("The Beast", "There are grey hands coming up out of the drain in my floor, and they're feeling for ankles.").map((l) => l.text)).toEqual(["There are grey hands coming up", "out of the drain in my floor,", "and they're feeling for ankles."]);
-  });
-  it("name each speaker as a person would, never by the bible's key", () => {
-    for (const said of FIGHT_LINES.values()) expect(said[0]!.by).not.toMatch(/^[a-z]+(-\d+)?$|^player$/);
-  });
-  // 2026-12-23, the coordinator, on the owner's "There are a lot of words and they just mean nothing": a fight says nothing;
-  // a boss says his one line as he comes in. A room one hand long said its rule until its button did (as asked, 2026-12-24).
-  it("say nothing over a fight, of any act, but a boss's one line on its first turn", () => {
-    const o = opening();
-    const over = (key: string, turn: number) => captions(at(inRoom(o, key), turn));
-    for (const p of PIECES.filter((x) => x.kind !== "boss")) {
-      expect([p.key, over(p.key, 1)]).toEqual([p.key, []]);
-      expect([p.key, over(p.key, 2)]).toEqual([p.key, []]);
-    }
-    expect(over("boss", 1)).toEqual([{ by: "The Grey Man", text: "Don't mind me." }]);
-    expect(over("boss", 2)).toEqual([]);
-    expect(over("a2_boss", 1)).toEqual([{ by: O5, text: sceneOf("a2-boss").lines![0]!.text }]);
-    expect(over("a2_boss", 2)).toEqual([]);
-    // Not in the quiet before him, with his name not over the door yet (seen on film, 2026-12-23).
-    for (const quiet of ["tape", "named"]) expect(captions({ ...at(inRoom(o, "a2_boss"), 1), told: { quiet } as unknown as CageTold })).toEqual([]);
   });
   // Regression (the G2 fixer, 2026-12-17): the meeting room's way in and the gate's are one sentence of four captions,
   // which stood four at once over the stage.
