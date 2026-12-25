@@ -4,8 +4,8 @@
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/stops.test.tsx
 
 import { createElement } from "react";
-import { afterEach, describe, expect, it } from "vitest";
-import { type CardId, type CaseId, caseId, cloneState, createLog, encSim, finishEncounter, type GameState, goldBounds, legalActions, newRun, rewardCards, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { bossesOf, type CardId, type CaseId, caseId, cloneState, createLog, encSim, finishEncounter, type GameState, goldBounds, legalActions, newRun, rewardCards, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { answersOn, choiceScreens } from "../../../../packages/shell/node/choices.tsx";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -13,15 +13,19 @@ import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { TIP_PRESS_MS } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { moveTo, sortChoiceOf, sortKey } from "../../../../packages/shell/src/ui/sort.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { KIND_KEYS, kindId, type KindKey, STARTER } from "../../mechanics/cage/cards.ts";
 import { CAGE, type CageState } from "../../mechanics/types.ts";
 import { edit } from "../../test/helpers/cage-fixture.ts";
 import { type FoeFight, foeFight, press as endsTurn, viewOf } from "../../test/helpers/foe-fight.ts";
+import { RUTH_HELD } from "../acts.ts";
+import { bossOf } from "../boss-says.ts";
 import { engine } from "../engine.tsx";
 import { healedWords } from "../fight.tsx";
 import { inDeck } from "../in-deck.ts";
@@ -30,10 +34,11 @@ import { LIST } from "../list.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import { heldWords } from "../phone/trophies.tsx";
 import { type BeastObs, type BeastState, DRAWER, FRAME, type Model, type Shape, VALUE } from "../shape.tsx";
+import { stills } from "../skin/site.tsx";
 import { stopNow } from "../stop-moves.ts";
-import { deckGroups, endingPagesOf, keptWhy, overOf, paidTitle, rewardParts, route, shopParts } from "../views.tsx";
-import { boxAt, FORMS, frame, inPage, pageOf, plain, storeAt, tagged, wholeOf, words } from "./page.tsx";
-import { stand } from "./stand.tsx";
+import { deckGroups, endingPagesOf, keptWhy, lockerSign, overOf, paidTitle, rewardParts, route, shopParts } from "../views.tsx";
+import { boxAt, FORMS, frame, inPage, local, pageOf, plain, storeAt, tagged, wholeOf, words } from "./page.tsx";
+import { finger, layOut, stand } from "./stand.tsx";
 
 const DESK = boxAt("desk", { w: 1728, h: 934 }), PHONE = boxAt("phone", { w: 750, h: 340 });
 type S = ReturnType<typeof storeAt>;
@@ -55,11 +60,11 @@ const room = (key: string): CaseId => caseId(`beast_${key}`);
 const has = (markup: string, attr: string, v: string): boolean => tagged(markup, attr).some((t) => t.v === v);
 const count = (markup: string, of: string): number => markup.split(of).length - 1;
 
-/** The page a room's fight pays on, won with everything in it shut behind one door. */
-function wonIn(key: string, hp = 40): GameState {
+/** The page a room's fight pays on, won with everything in it shut behind one door; `opens`: the run's first, with the lockers to come. */
+function wonIn(key: string, hp = 40, opens = false): GameState {
   const state = cloneState(newRun(game, { seed: seed(7), difficulty: "regular" })), first = state.run.map!.stops.find((x) => x.row === 0)!, { act } = game.content.cases[room(key)]!;
   Object.assign(state.run.map!, { at: first.id, taken: [first.id] });
-  state.run.closed.push(room("lockers"));
+  if (!opens) state.run.closed.push(room("lockers"));
   Object.assign(state.run, { act, hp });
   startEncounter({ game, state, log: createLog(false) }, { caseId: room(key), soured: false, street: { act, day: 1 } });
   const es = encSim({ game, state, log: createLog(false) }), kinds = es.enc.enemies.map((e) => e.enemy as string);
@@ -69,7 +74,7 @@ function wonIn(key: string, hp = 40): GameState {
   return state;
 }
 
-afterEach(() => setInputKind("mouse", undefined));
+afterEach(() => (vi.useRealTimers(), vi.restoreAllMocks(), setInputKind("mouse", undefined)));
 
 describe("the Shop", () => {
   // BRIEF 5.103, LN538, LN541.
@@ -153,10 +158,11 @@ describe("the Shop", () => {
 });
 
 describe("Ruth's page", () => {
-  const STUDY = (cards: readonly KindKey[] = STARTER, does?: "remove"): S => {
+  const STUDY = (cards: readonly KindKey[] = STARTER, does?: "remove", change: (s: GameState) => void = () => {}): S => {
     const s = structuredClone(newRun(game, { seed: seed(7), difficulty: "regular", deck: cards.map((k) => ({ card: kindId(k), upgraded: false })) }));
     Object.assign(s, { screen: does === undefined ? { screen: "study", left: 3, back: true } : { screen: "study", left: 1, does } });
     delete (s.run.map as { scenes?: unknown }).scenes;
+    change(s);
     return storeAt(s);
   };
 
@@ -171,6 +177,34 @@ describe("Ruth's page", () => {
     expect([head(), pageOf(store).includes("SKIP THE REST")]).toEqual([`Make ${all} better`, false]);
     press(store, legal(store).find((l) => l.action.t === "upgrade")!.key);
     expect([head(), pageOf(store).includes("SKIP THE REST")]).toEqual([`Make ${all} better 1 of ${all}`, true]);
+  });
+
+  // Story 6.4: while she is held he reads it himself, with the book upside down.
+  it.each(FORMS)("has him read the book himself over the same cards while she is held, and not before, on a %s", (form) => {
+    const page = (held: boolean) => pageOf(STUDY(STARTER, undefined, (s) => void (held && Object.assign(s.run, { act: 2, flags: [...s.run.flags, RUTH_HELD] }))), form), [free, reads] = [page(false), page(true)], cards = (p: string) => tagged(p, "data-study-place").map((t) => t.v);
+    expect([free, reads].map((p) => count(p, "data-reading="))).toEqual([0, 1]);
+    expect([cards(free).length > 0, cards(reads)]).toEqual([true, cards(free)]);
+  });
+
+  // Regressions (the phone's verifier, 2026-12-20): a hold on a tab opened nothing but the tab's own tooltip; the sheet a hold had opened was shut again by the click as
+  // the finger lifted; and the words marked on it said nothing.
+  it("opens a card by a finger's hold on its tab on a phone, which stays as the finger lifts, its marked words with their meaning, until a tap beside it", async () => {
+    vi.useFakeTimers();
+    setInputKind("touch", undefined);
+    const store = STUDY(["surprise", "duck"]), page = await stand(store, PHONE), sheet = () => page.having("data-region", "sheet"), at = { x: 5, y: 5 };
+    await page.press("data-study-place", page.having("data-study-place")[0]!.attrs.get("data-study-place")!, finger(at));
+    expect(sheet()).toHaveLength(0);
+    await page.after(() => void vi.advanceTimersByTime(TIP_PRESS_MS + 50));
+    expect(sheet()).toHaveLength(1);
+    const marked = sheet()[0]!.all().filter((k) => k.attrs.get("class") === "kw");
+    expect(marked.length).toBeGreaterThan(0);
+    expect(marked.map((k) => (k.attrs.get("data-tip-line") ?? "").length > 0)).not.toContain(false);
+    await page.point("data-region", "sheet", finger(at));
+    await page.click(finger(at));
+    expect(sheet(), "the finger that opened it lifts").toHaveLength(1);
+    await page.press("data-region", "sheet", finger(at));
+    await page.click(finger(at));
+    expect(sheet(), "a tap beside the card").toHaveLength(0);
   });
 
   // As asked, 2026-12-23. Regressions (2026-12-11, 12-22, 12-23): nothing said what a card is now; and a card made better left the row, so
@@ -233,6 +267,86 @@ describe("what a room pays", () => {
     }
     expect([cards(pageOf(store)), box(pageOf(store))]).toEqual([cards(was), box(was)]);
     expect([cards(was).length > 0, box(was)]).toEqual([true, expect.stringContaining("padding")]);
+    // Regression (2026-12-23): the run's first fight has its bonus on the lockers' page too, and taken there it was gone, and what it healed said nowhere.
+    const first = storeAt(wonIn("showers", 40, true)), then = press(first, legal(first).find((l) => l.action.t === "takeCard")!.key);
+    press(then, rewardParts(model(then)).bonus[0]!.k!);
+    expect([count(pageOf(then), "data-locker=") > 0, has(pageOf(then), "data-bonus-taken", "")]).toEqual([true, true]);
+  });
+
+  // Regressions (2026-12-11, 12-12): a dare lost as the room was cleared was owed on every page up to the next fight with nothing said of it; and the won ending
+  // said it still, for a fight that never comes.
+  it.each(FORMS)("has the forfeit he still owes in the bar, on a %s, and none where he owes nothing or has no fight to come", (form) => {
+    const owes = (id: string, owed: readonly number[]): string => {
+      const store = at(id, (s) => void (s.run.mech = { ...s.run.mech, dare: { ...(s.run.mech?.["dare"] as object), owed } } as never));
+      // An ending is gone through to its last page, which has the bar.
+      local(store, { t: "scene", to: 99 });
+      return pageOf(store, form);
+    };
+    const bar = (page: string) => /data-glyph="forfeit"(?:(?!<\/svg>).)*<\/svg>(?:<[^>]*>)*(\d+)/s.exec(page)?.[1] ?? null;
+    expect([bar(owes("reward", [7, 3])), bar(owes("reward", [])), bar(owes("ending-won", [7]))]).toEqual(["10", null, null]);
+  });
+
+  // Regressions (2026-12-22): what a room's bonus and a won dare had paid stood nowhere on a phone, then as "And more", and no number was the purse's.
+  it("is said on a phone part by part, the bonus and a won dare, and last all that his purse gained", () => {
+    const won = wonIn("laundry"), dared = { ...won, run: { ...won.run, gold: won.run.gold + 10, mech: { ...won.run.mech, dare: { ...(won.run.mech!["dare"] as object), paid: 10 } } } } as GameState;
+    const store = storeAt(dared), extra = store.obs()!.paid!.extra!;
+    expect(extra).toHaveLength(2);
+    for (const size of PHONE_SIZES) {
+      const page = pageOf(store, "phone", boxAt("phone", size)), says = (field: string) => new RegExp(`data-value-of="${field}">(\\d+)<`).exec(page)?.[1];
+      expect([tagged(page, "data-paid-extra").map((t) => t.v), extra.map((_, i) => says(VALUE.paidExtra(i))), says(VALUE.paidAll)], `${size.w} by ${size.h}`).toEqual([extra.map((x) => x.name), extra.map((x) => String(x.n)), String(dared.run.gold - game.content.economy.startGold)]);
+    }
+  });
+
+  // Regression (2026-12-22): his bonus paid a second card, and he read it as not paid.
+  it.each(FORMS)("says how many of the cards are his where the bonus pays a second, and no number where one is left, on a %s", (form) => {
+    const store = storeAt(wonIn("coat_rack")), many = (s: S) => /\d+/.exec(words(/<h2[^>]*data-heading[\s\S]*?<\/h2>/.exec(pageOf(s, form))?.[0] ?? ""))?.[0] ?? null, two = many(store);
+    press(store, legal(store).find((l) => l.action.t === "takeCard")!.key);
+    expect([two, many(store), many(storeAt(wonIn("moths")))]).toEqual(["2", null, null]);
+  });
+
+  // Regression (filmed, 2026-12-24): the cards he had not taken went dark as the first one flew to his deck, and stayed so for the second pick.
+  it("lights the cards that are left again for the second pick", async () => {
+    const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 7, strict: true, game: client, clock, storage: null, replayer: createReplayer });
+    store.loadFixture(wonIn("coat_rack") as BeastState);
+    store.settleNow();
+    const page = await stand(store, DESK), all = () => page.having("data-region", "reward").flatMap((k) => k.all()), dark = () => all().filter((k) => /brightness\(0/.test(String(k.style["filter"]))).length;
+    layOut();
+    // A browser's styles are read as they were written; the page's stand-in keeps the two apart.
+    const camel = (n: string) => n.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
+    for (const { style } of all()) Object.assign(style, { getPropertyValue: (n: string) => style[camel(n)] ?? "", setProperty: (n: string, v: string) => void (style[camel(n)] = v) });
+    await page.after(() => store.send({ kind: "act", key: legal(store).find((l) => l.action.t === "takeCard")!.key }));
+    let most = 0;
+    for (let i = 0; i < 400 && store.getSnapshot().shell.busy; i++) {
+      await page.after(() => clock.advance(16));
+      most = Math.max(most, dark());
+    }
+    expect([most > 0, dark(), legal(store).some((l) => l.action.t === "takeCard")]).toEqual([true, 0, true]);
+  });
+
+  // 2026-12-24.
+  it.each(FORMS)("offers after Two of Everything one more of the last card he played, or none, on a %s", (form) => {
+    const s = encounterState(game, { caseId: room("a2_copies"), difficulty: "regular", soured: false, deck: (["surprise", "duck", "hello", "put_up_bars", "duck"] as const).map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, 1);
+    const plays = legalActions(game, s).find((l) => l.action.t === "play" && l.action.target === null)!, after = step(game, s, plays.action);
+    if (!after.ok) throw new Error("the card is not played");
+    const won = edit(after.state, (es, cage) => (cage.inCage.push(...es.enc.enemies.filter((e) => !cage.inCage.includes(e.uid)).map((e) => ((e.hp = 0), e.uid))), void (cage.bars = 200)), game), end = step(game, won, { t: "endTurn", payload: "press" });
+    if (!end.ok) throw new Error("the door does not shut");
+    const store = storeAt(end.state), offers = () => legal(store).filter((l) => l.action.t === "copyCard");
+    // All of them behind one door pay the room's other prizes first.
+    for (let k = 0; k < 4 && offers().length === 0; k++) press(store, legal(store).at(-1)!.key);
+    const page = pageOf(store, form), more = offers();
+    expect(more.map((l) => (l.action as { card: number }).card)).toEqual([(plays.action as unknown as { card: number }).card]);
+    // On a phone a card is a tab, and the press for it on the sheet that opens.
+    expect(form === "desk" ? tagged(page, "data-goods").map((t) => t.v) : tagged(page, "data-study-place").map((t) => Number(t.v))).toEqual(more.map((l) => (form === "desk" ? l.key : (l.action as { card: number }).card)));
+  });
+
+  // As asked, 2026-12-24. Regression (the same day): the lockers had the room's name, which is its story's title for a boss who came later.
+  it.each([0, 1])("stands in a boss's lockers under that boss's own name, on act %i", (i) => {
+    for (const { fallback } of bossesOf(game.content.acts[i]!)) {
+      const store = storeAt(wonIn(fallback.replace("beast_", ""))), choice = () => ((s) => (s.view === "reward" ? s.choice.choice : null))(store.obs()!.screen);
+      for (let k = 0; k < 4 && choice() === "card"; k++) press(store, legal(store).find((l) => l.action.t === "takeCard")!.key);
+      expect(choice(), fallback).toBe("bossRelic");
+      expect(lockerSign(store.obs()!), fallback).toBe(bossOf(game, game.content.cases[fallback]!)!.name.toUpperCase());
+    }
   });
 
   // LN540. Regression (2026-12-20): on a phone the money rose by more than the page said.
@@ -253,6 +367,13 @@ describe("what a room pays", () => {
     const { after } = endsTurn(fed), paid = engine.observe(after.s as BeastState).paid!, extra = (paid.extra ?? []).map((x) => x.n);
     expect(extra).toContain(8);
     expect([paid.pay, paid.tier?.n ?? 0, ...extra].reduce((a, b) => a + b, 0)).toBe(after.s.run.gold - fed.s.run.gold);
+  });
+
+  // Regression (2026-12-24): of three animals of balloons shut in it showed one three times.
+  it("shows each of several of one kind he shut in by its own picture", () => {
+    const asked = vi.spyOn(stills, "of"), f = foeFight([1, 2, 3].map(() => ({ key: "balloons", in: true as const })), [], { bars: 90 });
+    pageOf(storeAt(endsTurn(f).after.s));
+    expect(new Set(asked.mock.calls.map(([key]) => key)).size).toBe(3);
   });
 
   // Regression (2026-12-15): a lost run's report and what it had locked up stood on one page, longer than the page.
