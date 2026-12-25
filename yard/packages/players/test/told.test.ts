@@ -2,7 +2,7 @@
 // Each case is one that test players on Hard were misled by, on the real game.
 
 import { describe, expect, it } from "vitest";
-import type { ActNo, CaseId, Game, GameState, RelicId } from "@yard/core";
+import type { ActNo, CaseId, Game, GameEvent, GameState, LogEntry, RelicId } from "@yard/core";
 import { createLog, encSim, legalActions, modulesOf, newRun, observe, rulesOf, seed, startEncounter, step } from "@yard/core";
 import { readManifest } from "../../core/node/manifest.ts";
 import { actionNames, narrate, parseCommand } from "@yard/protocol";
@@ -12,7 +12,13 @@ import { ctxOf, trainIn } from "../../../games/last-train/mechanics/train/port.t
 import { terms as trainTerms } from "../../../games/last-train/wiki/terms.ts";
 import { game as moult } from "../../../games/moult/content/index.ts";
 import { terms } from "../../../games/moult/wiki/terms.ts";
-import { NOTHING_SHOWN, foeBookOf, pageWords, sessionScreen } from "../src/index.ts";
+import { noir as harrow } from "@yard/content-noir";
+import { terms as harrowTerms } from "../../../games/four-dollars/wiki/terms.ts";
+import { game as pelagic } from "../../../games/pelagic/content/index.ts";
+import { terms as pelagicTerms } from "../../../games/pelagic/wiki/terms.ts";
+import { game as beast } from "../../../games/beast/content/index.ts";
+import { terms as beastTerms } from "../../../games/beast/wiki/terms.ts";
+import { NOTHING_SHOWN, foeBookOf, nextOf, pageWords, sessionScreen, splitCommands } from "../src/index.ts";
 
 const page = pageWords(moult, "Moult", { terms });
 
@@ -28,6 +34,8 @@ function endTurn(game: Game, state: GameState): GameState {
   if (!r.ok) throw new Error("the turn did not end");
   return r.state;
 }
+
+const eventsOf = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("block" in x ? eventsOf(x.children) : [x]));
 
 const foesOf = (state: GameState) => ((v) => (v.view === "encounter" ? v.enemies : []))(observe(moult, state).screen);
 
@@ -159,4 +167,49 @@ describe("a hit", () => {
     expect(soft.filter((l) => l.includes(word))).toEqual([]);
     expect(shares([], true).some((l) => l.includes(word))).toBe(true);
   });
+});
+
+// 2026-12-25, readers of seven games on Hard: a listed action typed as it stands was cut in two at its ";" or refused, and
+// flags, pictures and rules stood on the screen by their ids and numbers ("When it fills, set *nell_walked_down*"), a blow at
+// Site Security 3 was told as one at Site Security 2, and an answer gave a card by its name alone.
+describe("a run played by chance", () => {
+  const STEPS = 100;
+  for (const [name, game, own] of [["Harrow", harrow, harrowTerms], ["Pelagic", pelagic, pelagicTerms], ["Everybody Back In", beast, beastTerms]] as const)
+    it(`${name}: every action is taken as it is listed, and the screens name what stands there, once and in words`, () => {
+      const page = pageWords(game, name, { terms: own }), wrong = new Set<string>(), told = new Set<string>();
+      let state = newRun(game, { seed: seed(9100003), difficulty: "hard" }), shown = NOTHING_SHOWN, above: string[] = [], x = 7919, act = 0;
+      Object.assign(state.run, { hp: 9000, maxHp: 9000 });
+      for (let i = 0; i < STEPS; i++) {
+        const obs = observe(game, state), named = actionNames(obs), screen = sessionScreen(game, state, i, shown, { page, above });
+        shown = screen.shown;
+        for (const l of [...above, ...screen.text.split("\n")]) if (/\*[a-z0-9_]+\*|\(rules? \d|, rule \d|\b[a-z]+_[a-z_]+\b|\[[a-z]+\//.test(l)) wrong.add(`an id: ${l}`);
+        // What an answer gives, and is not hers yet, is told with what it does.
+        const hub = "hub" in obs.screen ? (obs.screen.hub ?? []).flatMap((h) => h.gives ?? []).join(" ") : "", hers = new Set(obs.run.deck.map((c) => c.name));
+        for (const c of Object.values(game.content.cards)) if (new RegExp(`(?<!\\w)${c.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`).test(hub) && !hers.has(c.name) && !screen.text.split("\n").some((l) => l.startsWith(`  ${c.name}`))) wrong.add(`given by name alone: ${c.name}`);
+        // What matters again in a later act is told again there.
+        if (obs.run.act !== act) told.clear();
+        act = obs.run.act;
+        for (const l of screen.text.split("\nNew words ")[1]?.split("\n").slice(1) ?? []) {
+          if (told.has(l)) wrong.add(`told twice: ${l}`);
+          told.add(l);
+        }
+        for (const n of named) {
+          const { command, took } = nextOf(splitCommands(n.name), 0, named), said = parseCommand(command, named, obs, game);
+          if (took !== splitCommands(n.name).length || !said.ok || JSON.stringify(said.legal.action) !== JSON.stringify(n.legal.action)) wrong.add(`not taken: ${n.name}`);
+        }
+        x = (x * 48271) % 2147483647;
+        const r = step(game, state, named[x % named.length]!.legal.action);
+        if (!r.ok) throw new Error("a listed action was not taken");
+        above = narrate(r.events, obs, observe(game, r.state), { content: game.content, asListed: true });
+        // A module counts the foes of a name in its own way; the list and the commands go by the foe.
+        for (const e of eventsOf(r.events)) {
+          const uid = e.e === "mech" ? e.about?.foe : undefined, told = e.e === "mech" ? (e.told ?? "") : "";
+          const name = obs.screen.view === "encounter" ? obs.screen.enemies.find((f) => f.uid === uid)?.name : undefined;
+          const number = name !== undefined && told.startsWith(`${name} `) ? /^\d+(?= )/.exec(told.slice(name.length + 1))?.[0] : undefined;
+          if (number !== undefined && Number(number) !== uid && above.includes(told)) wrong.add(`the number of another than ${uid}: ${told}`);
+        }
+        state = r.state;
+      }
+      expect([...wrong]).toEqual([]);
+    });
 });
