@@ -363,7 +363,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         padding: bare ? 0 : 3,
         zIndex: "var(--z-live)",
         cursor: aim === undefined ? "pointer" : undefined,
-        outline: aim === undefined ? (first ? "var(--stroke-heavy) solid var(--chip-harm)" : undefined) : focus ? "var(--stroke-heavy) solid var(--spot)" : "var(--stroke) dashed var(--spot)",
+        outline: aim === undefined ? undefined : focus ? "var(--stroke-heavy) solid var(--spot)" : "var(--stroke) dashed var(--spot)",
         outlineOffset: focus ? 3 : 0,
       })}
     >

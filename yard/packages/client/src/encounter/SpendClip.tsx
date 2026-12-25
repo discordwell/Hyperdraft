@@ -47,7 +47,7 @@ import type { Spot } from "./places.ts";
 import { SLOT, nowKey, saidOf, useInHand } from "./places.ts";
 import { PaysNow } from "./PaysList.tsx";
 import { GoneNow, LastSwings, goneNow } from "./Says.tsx";
-import { slotsShown, currentModel } from "./model.ts";
+import { currentModel, laidCards, slotsShown } from "./model.ts";
 import { at } from "./place.ts";
 import { slideIn } from "./slide.ts";
 import type { PlayAfter } from "./targeting.ts";
@@ -374,7 +374,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const { enc, layout } = m;
   const u = layout.u;
   const pending = m.live && enc.pending !== null;
-  const staged = snap.staging.spend;
+  const staged = laidCards(snap);
   const spent = props.spend;
   const hand = useInHand(m);
   const spot = hand?.places.get(SLOT);

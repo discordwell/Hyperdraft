@@ -108,20 +108,29 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
   );
 }
 
-/** The light on the floor under whoever moves before your cards land, for a card laid past your limit (plan.ts `firstOf`): it goes with the card. */
+/** The light that falls on whoever moves before your cards land, for a card laid past your limit (plan.ts `firstOf`): it goes with the card. */
 export function FirstLayer(props: { readonly m: EncounterModel; readonly first: readonly number[] }) {
   const l = props.m.layout;
   if (props.first.length === 0) return null;
   return (
-    <svg data-region="goes-first" aria-hidden="true" width={l.backdrop.w} height={l.backdrop.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", overflow: "visible" }}>
+    <svg data-region="goes-first" aria-hidden="true" width={l.backdrop.w} height={l.backdrop.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", overflow: "visible", mixBlendMode: "screen" }}>
+      <defs>
+        <linearGradient id="goes-first-beam" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--spot)" stopOpacity="0" />
+          <stop offset="0.35" stopColor="var(--spot)" stopOpacity="0.2" />
+          <stop offset="1" stopColor="var(--spot)" stopOpacity="0.42" />
+        </linearGradient>
+      </defs>
       {props.m.pv.enemies.map((e, k) => {
         if (!props.first.includes(e.uid)) return null;
         const at = l.enemyFeet[k]!;
-        const rx = wide(l.enemyPlates[k]!, l.enemySlots[k]!) * 1.15;
+        const rx = wide(l.enemyPlates[k]!, l.enemySlots[k]!) * 1.2;
+        const ry = RY * 1.3 * l.u;
+        const top = Math.max(0, at.y - (l.enemyDrawn[k] ?? l.figureH) * 1.4);
         return (
           <g key={e.uid} data-goes-first-light={e.uid}>
-            <ellipse cx={at.x} cy={at.y} rx={rx} ry={RY * 1.3 * l.u} style={{ fill: "var(--paper)", opacity: 0.45 }} />
-            <ellipse cx={at.x} cy={at.y} rx={rx} ry={RY * 1.3 * l.u} style={{ fill: "none", stroke: "var(--chip-harm)", strokeWidth: 5 * l.u }} />
+            <path d={`M${at.x - rx * 0.3} ${top}L${at.x + rx * 0.3} ${top}L${at.x + rx} ${at.y}A${rx} ${ry} 0 0 1 ${at.x - rx} ${at.y}Z`} style={{ fill: "url(#goes-first-beam)", filter: `blur(${5 * l.u}px)` }} />
+            <ellipse cx={at.x} cy={at.y} rx={rx} ry={ry} style={{ fill: "var(--spot)", opacity: 0.55 }} />
           </g>
         );
       })}

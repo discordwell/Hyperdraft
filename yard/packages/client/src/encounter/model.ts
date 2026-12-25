@@ -9,6 +9,7 @@
 // readable.
 
 import type { AugiePose, CardUid, CardView, Content, EncounterView, EnemyUid, Facing, HandCardView, Mark, Observation, StepKey, View } from "@yard/core";
+import { parseSpendPayload } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import { witnessOf } from "@yard/content-noir";
 import type { Snapshot } from "../shared/app/store.ts";
@@ -132,6 +133,18 @@ export function splitRow(whole: EncounterLayout, row: ReturnType<typeof rowOf>):
   return { layout: { ...whole, enemySlots: standing(enemySlots), enemyFeet: standing(enemyFeet), enemyHeights: standing(enemyHeights), enemyDrawn: standing(enemyDrawn), heads: standing(heads), enemyPlates: standing(enemyPlates), chips: standing(chips) }, lying };
 }
 
+/**
+ * The cards on the clip: what he has laid, and as the turn ends what he ended it with, each until it is spent. Whoever goes first
+ * for a card past the limit moves before that, and the cards lie where he put them meanwhile, not back in his hand.
+ */
+export function laidCards(snap: Pick<Snapshot, "staging" | "busy" | "acting" | "obs" | "encounter" | "view">): readonly CardUid[] {
+  const a = snap.acting, pv = snap.view?.encounter ?? null;
+  if (!snap.busy || a?.t !== "endTurn" || pv === null) return snap.staging.spend;
+  // The next turn's hand is dealt in the same replay, and a card spent can be in it again.
+  if (snap.obs?.screen.view === "encounter" && pv.turn >= snap.encounter!.turn) return snap.staging.spend;
+  return (parseSpendPayload(a.payload)?.spend ?? []).filter((uid) => pv.hand.some((h) => h.uid === uid));
+}
+
 /** How many places for spent cards are drawn: as many as the limit has, and where it can be passed (core `pastLimit`) one more than are taken, while the hand has a card for it. */
 export const slotsShown = (enc: Pick<EncounterView, "spendLimit" | "pastLimit" | "hand">, staged: number): number =>
   Math.max(enc.spendLimit, staged + (enc.pastLimit === true && staged >= enc.spendLimit && staged < enc.hand.length ? 1 : 0));
@@ -154,7 +167,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     for (const f of src.rack ?? []) faces.set(f.card.uid, f.card);
     if (src.pending?.choice === "scryPlace") for (const c of src.pending.revealed) faces.set(c.uid, c);
   }
-  const staged = new Set<number>(snap.staging.spend);
+  const staged = new Set<number>(laidCards(snap).filter((uid) => !away.has(uid)));
   const faceOf = (uid: number) => faces.get(uid) ?? null;
   const printedOf = (uid: number) => obs.run.deck.find((c) => c.uid === uid) ?? null;
   const readers = pairReaders(content, obs.run, pv, faceOf);
@@ -200,7 +213,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     hand: hand.length,
     stands: hand.map((h) => serves.up.has(h.uid)),
     kept: obs.run.relics.length + (witnessOf(obs.run.tuning?.name) === null ? 0 : 1),
-    spendSlots: slotsShown(enc, snap.staging.spend.length),
+    spendSlots: slotsShown(enc, laidCards(snap).length),
     augie: augie.at,
     pose: augie.pose,
     rowK,
