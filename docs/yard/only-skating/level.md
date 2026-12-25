@@ -23,10 +23,13 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 
 1. *Rooms, not health.* A landing reaches only those who stand there, so a fight is as long as its rooms. Every ordinary
    fight of Act 2 has two; of Act 3's fifteen, eleven have three and four have two (`WAVES2`, `WAVES3`). The Oathless are
-   four, one behind the other.
+   four, one behind the other. On Hard seven rooms of Act 2 have a third, of one man (`THIRD2`).
 2. *Whoever steps in swings as he comes.* A landing clears a room, and whoever comes next sits their turn out, so without this
    a deck that clears a room a turn meets no blow at all. NEXT IN says the hit from the first turn, and her Block meets it.
-   On Hard it is only a tap in Acts 2 and 3 (3 or 4), since what asks something there is the next rule.
+   On Hard it is only a tap in Acts 2 and 3 (3 or 4), since what asks something there is the next rule. But in the seven rooms of
+   Act 2 with a third lot whoever is next steps in as soon as only one of them is left, and hits for 15 (`BESIDE2`): so a turn
+   that fells one of two has its price too, and she chooses to fell both, to keep the Block, or to hurt both and fell none
+   ([hard-round-2.md](hard-round-2.md)).
    It is not done twice: where the place itself charges for a landing or for coming in, only the last one swings, or nobody.
    Nor is it done at the Field Kitchen and the Crater, the two dearest rooms of Act 2 without it.
 3. *Whom she leaves standing hits hard.* In the ordinary fights of Act 3 a man's first move is light, and every one after it
