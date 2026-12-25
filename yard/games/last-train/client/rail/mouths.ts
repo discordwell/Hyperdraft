@@ -31,7 +31,7 @@ export const MOUTHS: Readonly<Record<string, readonly [x: number, up: number]>> 
   kindling: [0.07, 0.72],
   kitchen_car: [-0.45, 0.87],
   mad_cow: [-0.32, 0.57],
-  meltdown: [-0.26, 0.58],
+  meltdown: [-0.26, 0.53],
   milk_run: [-0.34, 0.66],
   moving_violation: [-0.28, 0.72],
   nobody_left_behind: [-0.22, 1.18],

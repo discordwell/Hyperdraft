@@ -55,7 +55,6 @@ export const signs: readonly SignEntry[] = [
     { sign: "passes", name: "Passes", line: "Your train activates that many times as your next turn starts.", to: "t:pass", looks: "a curved arrow over wheels" },
     { sign: "play-line", name: "Play line", line: "The carriage it is on does its card's Play line.", to: "t:play", looks: "a torn card, a ticket" },
     { sign: "change", name: "Hand and train change places", line: "Your hand and your train change places.", to: "t:swap", looks: "arrows up and down, wheels" },
-    { sign: "label", name: "Stays for the next fight", line: "When you win, the carriage it is on starts the next fight coupled.", to: "c:carry_on", looks: "a luggage label" },
     { sign: "hire", name: "Joins your train", line: "When the foe it is on falls, it joins your train and hits for you.", to: "c:youre_hired", looks: "a cap, a hat" },
   ]),
 ];
