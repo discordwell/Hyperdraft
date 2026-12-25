@@ -1,4 +1,4 @@
-# Moult: whole runs on Hard (540d65a68c), read by 05:20 UTC on 25 December 2026
+# Moult: whole runs on Hard (540d65a68c), read by 05:18 UTC on 25 December 2026
 
 - **Loy stops a strong player now.** Our strongest test player won 13 of 40 runs, 23 on the build before. It lost 14 of its 27 fights with Loy, and 4 of 27 before.
 - **By habit the game is nearly shut.** The player that chooses as people do won 2 of 40, 5 before. Ten of its runs reached Loy.
