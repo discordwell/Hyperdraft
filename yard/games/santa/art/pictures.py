@@ -35,6 +35,9 @@ STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "fla
     "leak.blow": 0.57, "leak.hit": 0.56, "legacy.blow": 0.73, "legacy.hit": 0.51,
     "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651, "list.rest": 0.712, "basket.rest": 0.497, "chain.rest": 0.533}
 
+# A screen as dark as the board behind it, measured on the picture.
+SCREEN = {"asleep.minjun": [0.85, 0.272, 0.105, 0.21]}
+
 def key(p):
     if p.stem.startswith("deer-"): return f"relic.{p.stem[5:]}"
     if p.stem.startswith("dev-"): return f"asleep.{p.stem[4:]}"
@@ -135,7 +138,7 @@ def main():
         if f.stem not in rows: rows[f.stem] = Image.open(f)
     for k, im in rows.items():
         if k.startswith("santa."): lamps[k] = lamp(im.convert("RGBA"))
-        if k.startswith("asleep."): screens[k] = screen(im.convert("RGBA"))
+        if k.startswith("asleep."): screens[k] = SCREEN.get(k) or screen(im.convert("RGBA"))
     lines = [kept.get(k) or f'  "{k}": {{ url: new URL("./painted/{k}.webp", import.meta.url).href, w: {im.width}, h: {im.height}{f", foot: {feet.get(k) or STANDS.get(k) or STANDS.get(k.split(".")[0]) or foot(im)}" if im.mode == "RGBA" and not k.startswith("relic.") else ""}{f", lamp: {lamps[k]}" if lamps.get(k) else ""}{f", screen: {screens[k]}" if screens.get(k) else ""} }},' for k, im in sorted(rows.items())]
     (OUT.parent / "painted.ts").write_text("// Written by yard/games/santa/art/pictures.py: every painted picture, a figure by who and in which pose, a place by its name; its size, and where a figure's feet are, as a share of its width.\n\nexport type Picture = { readonly url: string; readonly w: number; readonly h: number; readonly foot?: number; /** Where his lamp burns in it, as shares of its width and height. */ readonly lamp?: readonly [number, number]; /** Where the screen on a sleeper's desk is, x, y, w, h, as the same shares. */ readonly screen?: readonly [number, number, number, number] };\n\nexport const PICTURES: Readonly<Record<string, Picture>> = {\n" + "\n".join(lines) + "\n};\n/** A picture's address by its name; null for one not painted yet, whose page draws in ink.tsx. */\nexport const painted = (name: string): string | null => PICTURES[name]?.url ?? null;\n")
     print(len(rows), "pictures,", sum(f.stat().st_size for f in OUT.glob("*.webp")) // 1024, "KB")
