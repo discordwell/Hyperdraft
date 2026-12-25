@@ -11,6 +11,7 @@ import { noir } from "@yard/content-noir";
 import { Reward, rowAfter } from "../../src/run/Reward.tsx";
 import { DayOffLook } from "../../src/run/hub/dayoff.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
+import { setInputKind } from "../../src/shared/app/input.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { FrameContext } from "../../src/shared/layout/phone.ts";
@@ -47,6 +48,16 @@ describe("a job that pays two cards", () => {
     expect(row()).toEqual(["taken", b, c]);
     expect(reward.says()).toMatch(/TAKE ?1 MORE/);
     expect(reward.says()).toContain("SKIP 1");
+  });
+
+  // Regression (a stranger on a phone, 2026-12-24): a card's words closed, its symbols stayed counted in the deck's strip.
+  it.each([["touch", false], ["keys", true]] as const)("as the focus comes to a card, last reached by %s, its symbols are counted with the deck's: %s", async (by, counted) => {
+    const reward = await page(paid(), phoneFrame(), Reward, {});
+    const more = () => reward.of("span").some((x) => x["data-count"] !== undefined && x["class"] === "sym ghost");
+    setInputKind(by);
+    await reward.focus("data-move-on", "take");
+    expect(more()).toBe(counted);
+    setInputKind("mouse");
   });
 
   it("takes the first of two alike out of its own place, and lays a new choice out anew", () => {

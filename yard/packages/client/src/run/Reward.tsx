@@ -18,6 +18,7 @@ import { partLine, rewardMarks } from "../encounter/band.ts";
 import { sound } from "../audio/door.ts";
 import { paced } from "../shared/app/pace.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { inputKind } from "../shared/app/input.ts";
 import { keyOf } from "../shared/app/legal.ts";
 import type { CaseReceipt } from "../shared/session/receipt.ts";
 import { useFrameNow } from "../shared/layout/phone.ts";
@@ -314,13 +315,17 @@ export function rewardFaceScale(boxWidth: number, n: number): number {
 /** Whether `a` answers this page's choice: what is not taken drops off it. */
 const answers = (a: Action | null): boolean => a !== null && ["takeCard", "skipCard", "takeRelic", "leaveRelic", "takeThing"].includes(a.t);
 
-/** A card offered: the button that takes it. `onPoint`: a mouse is on it, or the keys are, and its symbols stand in the deck's strip. */
+/**
+ * A card offered: the button that takes it. `onPoint`: a mouse is on it, or the keys are, and its symbols stand in the deck's
+ * strip. Regression (a stranger on a phone, 2026-12-24): the focus it is given back as its words close counted as the keys'
+ * own, and the strip went on counting a card nobody held.
+ */
 function Offer(props: { readonly nth: number; readonly taken: boolean; readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onPoint: (at: number | null) => void; readonly textFloor?: number | undefined }) {
   const { obs, profile } = useSnap();
   useTerms();
   const tip = useTip({ ...cardWords(props.face), title: `Take ${cardName(props.face)}`, only: newOn(props.face, obs?.run.deck ?? [], profile.taught) });
   return (
-    <div className="offer" data-offer={props.face.card} data-taken={props.taken ? "true" : undefined} style={nth(props.nth)} onPointerEnter={() => props.onPoint(props.nth)} onPointerLeave={() => props.onPoint(null)} onFocus={(e) => e.target.matches(":focus-visible") && props.onPoint(props.nth)} onBlur={() => props.onPoint(null)}>
+    <div className="offer" data-offer={props.face.card} data-taken={props.taken ? "true" : undefined} style={nth(props.nth)} onPointerEnter={() => props.onPoint(props.nth)} onPointerLeave={() => props.onPoint(null)} onFocus={() => inputKind() === "keys" && props.onPoint(props.nth)} onBlur={() => props.onPoint(null)}>
       <Clip className="offer-clip" />
       <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take" pick>
         <TurnUp nth={props.nth}>
