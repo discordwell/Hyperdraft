@@ -83,18 +83,10 @@ const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/
 const RUTH = personOf("keeper");
 
 /**
- * The bible's speakers that are things of the fight: SCP-3125, SCP-2662 (Act 3 cages it), SCP-035 and
- * the thing up the flagpole that answer him, and the Grey Man through his cell door at home (Act 1's thing). The Doorman
- * stays a person where he speaks in a scene: on the board he is the thing `gate_one`, then `gate_two`.
+ * The bible's speaker that is a thing of the fight: SCP-3125. The Doorman stays a person where he speaks in a scene: on the
+ * board he is the thing `gate_one`, then `gate_two`.
  */
-const SPEAKING_THINGS: Readonly<Record<string, EnemyId>> = {
-  "boss-3": foeId("scp_3125"),
-  runner: foeId("runner"),
-  // 2026-12-21, LN703: Act 3's Hard room after the middle, SCP-035, speaks as the mask it is.
-  "dread-5": foeId("scp_035"),
-  "dread-6": foeId("pole"),
-  "boss-1": thingId("grey"),
-};
+const SPEAKING_THINGS: Readonly<Record<string, EnemyId>> = { "boss-3": foeId("scp_3125") };
 
 /** The bible's speaker as the content's: the Beast is the hero; a thing of the pack speaks as itself; the rest are people. */
 function speakerOf(by: StoryLine["by"]): Speaker {
