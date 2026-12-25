@@ -154,4 +154,13 @@ describe("how much fur a page draws", () => {
     expect(finest()).toBeLessThan(all / 5);
     expect(manyNow()).toBe(0);
   });
+  // A picture of a held page is the same whenever it is taken, and whoever films him says how much he has.
+  it.each([["?hooks=1&frozen=1", STEPS[0]], ["?fur=all", STEPS[0]], ["?fur=none", 0]])("stays as it is on %s, however long a picture takes", async (search, many) => {
+    vi.stubGlobal("location", { search });
+    vi.resetModules();
+    const { manyNow, pictureTook } = await import("../skin/body/fur-much.ts");
+    for (const ms of [3500, 3500, 3500]) pictureTook(ms);
+    expect(manyNow()).toBe(many);
+    vi.unstubAllGlobals();
+  });
 });

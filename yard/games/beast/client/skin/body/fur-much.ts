@@ -54,14 +54,19 @@ const FINEST = { desk: 110_000, hand: 40_000, poor: 10_000 } as const;
  * title on, and the page stood still for as long.
  */
 const POOR = 1000, POOR_TIMES = 2;
-let took = 0, poor = false;
+/**
+ * For whoever looks at him in a browser without a graphics card: `?fur=all` keeps all of it, `?fur=none` begins with none. And
+ * a held page (`&frozen=1`) keeps what it begins with, so that a picture of it is the same whenever it is taken.
+ */
+const asked = new URLSearchParams(globalThis.location?.search ?? ""), KEEPS = asked.has("fur") || asked.has("frozen");
+let took = 0, poor = asked.get("fur") === "none";
 const onHand = (): boolean => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-let page: Pace | null = null, last = 0, drawn = 0, more = true;
+let page: Pace | null = null, last = 0, drawn = 0, more = !KEEPS;
 export const finest = (): number => (poor ? FINEST.poor : onHand() ? FINEST.hand : FINEST.desk);
 /** A picture of him that stands still was so long in the drawing, ms, once those before it were done. */
 export function pictureTook(ms: number): void {
   took = ms >= POOR ? took + 1 : 0;
-  if (took >= POOR_TIMES) poor = true;
+  if (took >= POOR_TIMES && !KEEPS) poor = true;
 }
 /** How many strands this device begins with: as many are laid out, and fewer are the first of them. */
 export const beginsWith = (): number => STEPS[onHand() ? 1 : 0];
