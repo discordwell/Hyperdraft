@@ -261,7 +261,7 @@ export const halfIn = (of: { readonly reach: number; readonly lies?: { readonly 
  * How high the cage's bars go round a thing in there, in its heights, `up` the floor from the first line: round all of it, but for
  * one with a part of it out over the top, whose own line's body they end at, until the door that wins the fight has `shut` it in whole.
  */
-export const barsRound = (of: { readonly lies?: { readonly low: number; readonly whole?: true } }, up: number, shut: boolean): number => (of.lies === undefined || (shut && of.lies.whole === true) ? 1 + up : of.lies.low);
+export const barsRound = (of: { readonly lies?: { readonly low: number; readonly whole?: true }; readonly heaps?: number }, up: number, shut: boolean): number => (of.lies === undefined || (shut && of.lies.whole === true) ? 1 + up : of.lies.low + (of.heaps === undefined ? up : 0));
 
 /** How small a crowd in one line may get before it stands in more; how many lines at most; how much of a line is seen over the one before it; and how much larger than the tightest line another may be. */
 const CROWD = { least: 0.72, lines: 3, over: 0.58, larger: 1.5 } as const;
