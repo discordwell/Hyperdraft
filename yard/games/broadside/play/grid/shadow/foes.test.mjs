@@ -71,3 +71,9 @@ test('a captain, his friends and the ground lie as the data puts them, whichever
 test('a captain who begins far off has his standing ships beside him', () => { // 23 December: they came out before the window had moved to him, and a fight with one 24 ahead did not begin
   for (let seed = 1; seed <= 12; seed++) for (const at of [[24, 6, 2], [16, -13, 2], [-14, 7, 0], [6, 14, 3]]) { const { him } = newFight(seed, [], { deck: DECKS.first, captain: { hull: 12, deck: DECKS.first, parts: ['patrol', 'escort'], at } }); assert.equal(him.ships.length, 2); for (const p of him.ships) assert.ok(Math.abs(p.x - him.x) + Math.abs(p.y - him.y) <= 8, `seed ${seed}, at ${at}: ${p.x},${p.y} and he ${him.x},${him.y}`) }
 })
+test('a turn that is only looked at changes nothing: a Burglar at a foe, and one that a Grapple draws, leave the position as it was', () => { // 2026-12-25: every END that was tried from a position wrote into where its foes said they would go, and a Minelayer that a Burglar had only looked at laid no mine
+  for (const kind of ['minelayer', 'torpedoBoat', 'gunboat']) {
+    const s = fight([[0, kind, 9, 4, 2], [0, 'gunboat', 9, -6, 2]]), [f, g] = s.foes; Object.assign(f, { aims: 1, to: { x: f.x + 1, y: f.y, face: f.face, count: 1, lays: true } }); Object.assign(g, { drawn: 1 }); const p = boat(s, f.x - 1, f.y, 'burglar'); p.on = f.id
+    const was = JSON.stringify(s), after = step(s, 'end').state; assert.ok(after.hand.some((c) => /\.h/.test(c.uid)), kind); assert.equal(JSON.stringify(s), was, kind)
+  }
+})

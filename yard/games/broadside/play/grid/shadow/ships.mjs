@@ -192,7 +192,7 @@ const robbed = (s, p) => { const m = CARDS[p.card].robs && (s.him ? mark(s, p) :
 function steals(s, p, f) {
   const card = s.ships.includes(p) && loot(s, f); if (!card) return
   const { at } = f, K = CARDS[p.card]; say({ t: 'work', id: sid(p), to: f.id === 'him' ? 'him' : fid(f), n: 1, how: 'rob', card, ...(f.id === 'him' && { bay: at }) })
-  if (f.id === 'him') { if (!s.him.bays[at].part) s.him.gone.push(card); s.him.bays[at] = null } else { f.aims = 0; if (f.to) f.to.lays = false; s.chains = s.chains.filter((c) => c.row == null || c.by !== f.id) }
+  if (f.id === 'him') { if (!s.him.bays[at].part) s.him.gone.push(card); s.him.bays[at] = null } else { f.aims = 0; if (f.to) f.to = { ...f.to, lays: false } /* the one it had may be that of another state */; s.chains = s.chains.filter((c) => c.row == null || c.by !== f.id) }
   aboard(s, p); s.hand.push({ uid: `${s.turn}.h${s.next++}`, id: card, home: 1, ...(K.free && { free: 1, stolen: 1 }) })
 }
 const preyOf = (s) => s.torps.filter((q) => !q.mine && q.kind === 'torpedo')
