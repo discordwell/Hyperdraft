@@ -13,3 +13,5 @@ player stumbles over it. One line each, the most-met first.
 - The Water Tower's third turn swings between 37 and 53; on a phone six people stand there, one plate over another.
 - The dashed box in The Dance is not explained.
 - The stoker has no body of his own.
+- In Down Number Nine, laying the cards that fill two steps shows the two men who will come, and the cage's tile still asks
+  what it asks now: a pencil on it with how many more.
