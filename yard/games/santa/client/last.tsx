@@ -98,13 +98,13 @@ function Heap({ last, name, x, foot, phone }: { readonly last: Last; readonly na
 // ---- the clock he sits on ------------------------------------------------------------------------------------------------
 
 const RING = 10;
-/** So many links round the clock, and those just broken as they fly off. */
+/** So many links round the clock, the first under it, where nothing lies on it, and those just broken as they fly off. */
 function Links({ n, r }: { readonly n: number; readonly r: number }) {
   const was = useRef({ n, before: n });
   if (was.current.n !== n) was.current = { n, before: was.current.n };
   const { before } = was.current, one = (i: number, key: string, cls: string): ReactNode => {
-    const a = (i / Math.max(RING, n)) * 2 * Math.PI - Math.PI / 2, x = r * Math.cos(a), y = r * Math.sin(a);
-    return <g key={key} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}><g className={cls} style={{ "--dx": `${(x * 0.9).toFixed(0)}px`, "--dy": `${(y * 0.9 + 26).toFixed(0)}px` } as CSSProperties}><g transform={`rotate(${((a * 180) / Math.PI + 90).toFixed(0)})`}><rect x={-r * 0.27} y={-r * 0.135} width={r * 0.54} height={r * 0.27} rx={r * 0.135} fill="none" stroke={c("ink")} strokeWidth={r * 0.22} /><rect x={-r * 0.27} y={-r * 0.135} width={r * 0.54} height={r * 0.27} rx={r * 0.135} fill="none" stroke={c("shade")} strokeWidth={r * 0.1} /></g></g></g>;
+    const a = (i / Math.max(RING, n)) * 2 * Math.PI + Math.PI / 2, x = r * Math.cos(a), y = r * Math.sin(a);
+    return <g key={key} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}><g className={cls} style={{ "--dx": `${(x * 0.9).toFixed(0)}px`, "--dy": `${(y * 0.9 + 26).toFixed(0)}px` } as CSSProperties}><g transform={`rotate(${((a * 180) / Math.PI + 90).toFixed(0)})`}><rect x={-r * 0.36} y={-r * 0.18} width={r * 0.72} height={r * 0.36} rx={r * 0.18} fill="none" stroke={c("ink")} strokeWidth={r * 0.26} /><rect x={-r * 0.36} y={-r * 0.18} width={r * 0.72} height={r * 0.36} rx={r * 0.18} fill="none" stroke={c("shade")} strokeWidth={r * 0.13} /></g></g></g>;
   };
   return <>{Array.from({ length: n }, (_, i) => one(i, `on${i}`, i >= before ? "last-new" : ""))}{Array.from({ length: Math.max(0, before - n) }, (_, i) => one(n + i, `off${n}-${i}`, "last-snap"))}</>;
 }

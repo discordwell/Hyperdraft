@@ -7,7 +7,7 @@ what is painted already and not in this checkout's art run (cut/ is in no checko
 """
 import json, re, sys
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 # Named on the command line (globe, card.fix), only these are made again, and what is not there yet; the rest stays as it is.
 ONLY = set(sys.argv[1:])
@@ -33,6 +33,8 @@ def place(stem):
     m = re.fullmatch(r"(shop|rest|hands)-(\d)", stem)
     return f"{m[1]}.{m[2]}" if m else stem if stem in ("won", "lost", "lastroof", "stable") else f"event.{EVENT.get(stem, stem)}"
 
+# Fitted far too small against their rest: these stay as they were painted.
+MISFIT = {"ant.hit", "pager.blow", "shoot.hit"}
 # Where a figure stands, where what touches the floor first is no foot of its weight (a leg stretched out, a chain, one of two feet in a blow): it
 # leans and turns about this, and it is the same spot of the floor in all its poses.
 STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "flaky.blow": 0.64, "flaky.hit": 0.49, "cron.blow": 0.6, "cron.hit": 0.4, "zombie.blow": 0.51,
@@ -72,10 +74,12 @@ def edged(im, by=(7, -5)):
     return out
 
 def lamp(im):
-    """Where the lamp on his forehead burns, as shares of the picture: the middle of what is pale yellow in the top of it. None with it out."""
-    w, h = im.size; px = im.load()
-    at = [(x, y) for y in range(int(h * 0.16)) for x in range(w) if px[x, y][3] > 200 and px[x, y][0] > 235 and px[x, y][1] > 215 and 90 < px[x, y][2] < 190]
-    return [round(sum(p[i] for p in at) / len(at) / (w, h)[i], 3) for i in (0, 1)] if at else None
+    """Where the lamp on his forehead burns, as shares of the picture: the middle of the pale yellow disc in the top of it, without the yellow threads on his skin and the seams of the parcel. None with it out."""
+    w, h = im.size; px = im.load(); on = Image.new("L", (w, int(h * 0.16))); put = on.load()
+    for y in range(on.height):
+        for x in range(w): r, g, b, a = px[x, y]; put[x, y] = 255 if a > 200 and r > 235 and g > 215 and 90 < b < 190 else 0
+    box = on.filter(ImageFilter.MinFilter(11)).getbbox()
+    return [round((box[0] + box[2]) / 2 / w, 3), round((box[1] + box[3]) / 2 / h, 3)] if box else None
 
 def screen(im):
     """Where the screen on a sleeper's desk is, x, y, w, h as shares of the picture: the even dark blue at the right."""
@@ -159,7 +163,7 @@ def main():
         im = im.crop((*box[:3], KRAMPUS_FLOOR) if p.stem.startswith("krampus-") else box)
         if k.startswith("asleep."): rows[k] = im.resize((620, round(im.height * 620 / im.width)), Image.LANCZOS); continue
         if k.startswith("relic."): rows[k] = small(im); continue
-        s = SCALE * (fits[k] / im.height / FIT if k in fits else SAME.get(k, 1))
+        s = SCALE * (fits[k] / im.height / FIT if k in fits and k not in MISFIT else SAME.get(k, 1))
         if k.split(".")[0] in EDGED: im = edged(im)
         if k == "consensus.rest": im = out(im)
         rows[k] = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
