@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState } from "../../../packages/core/src/index.ts";
-import { cardTextAt, endTurnPlan, observe } from "../../../packages/core/src/index.ts";
+import { endTurnPlan, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import type { CardKey, FIGHTS, PartKey } from "../content/keys.ts";
 import { STARTER, card, fight, part } from "../content/keys.ts";
@@ -49,7 +49,6 @@ const viewed = (s: GameState) => {
 const seen = (s: GameState): LineView => viewed(s).mech![LINE] as unknown as LineView;
 const handKeys = (s: GameState): string[] => viewed(s).hand.map((c) => c.card as string);
 const handText = (s: GameState, k: CardKey): string => viewed(s).hand.find((c) => c.card === card(k))!.text;
-const text = (k: CardKey, tier = 0): string => cardTextAt({ game, combat: null }, game.content.cards[card(k)]!, tier);
 const points = (s: GameState): number => line(s).trickPoints + line(s).plainPoints;
 
 describe("From the Top", () => {
@@ -264,7 +263,7 @@ describe("High Five", () => {
       const of = uids(s, ["smith"]), next = land(s);
       expect(seen(s).lands[0]!.fixes?.of).toEqual(of);
       expect([tiers(s, of), tiers(next, of), has(next)]).toEqual([[0], [1], false]);
-      expect(handText(plantHand(game, next, ["smith"]), "smith")).toBe(text("smith", 1));
+      expect(handText(plantHand(game, next, ["smith"]), "smith")).toContain("Two grinds and a spin.");
     }
   });
 
@@ -273,9 +272,18 @@ describe("High Five", () => {
     expect([seen(s).lands[0]!.fixes, has(land(s))]).toEqual([undefined, true]);
   });
 
-  it("gives a trick that is Fixed more points for good", () => {
+  it("gives a trick that is Fixed 4 more points for good", () => {
     const s = played(["smith", "high_five"], { fixed: ["smith"] }), [uid] = uids(s, ["smith"]), after = land(s);
-    expect(line(after).notches[uid!]).toBeGreaterThan(0);
-    expect([seen(s).lands[0]!.words.includes(seen(s).lands[0]!.fixes!.says), has(after)]).toEqual([true, false]);
+    expect([seen(s).lands[0]!.fixes!.says, line(after).notches[uid!], has(after)]).toEqual(["Smith+ has 4 more points for good.", 4, false]);
+  });
+
+  // Regression (dealt, 2026-12-25): for each hit of whoever her landing lets in, Stunt Double did High Five again: the landing said "Caveman is Fixed
+  // for good", and gave it 8 more points besides.
+  it("says all of it where Stunt Double does it again for those who come up", () => {
+    const hand: readonly CardKey[] = ["stunt_double", "kickflip", "salad_grind", "smith", "high_five"], set = plantHand(game, fightOf(game, fight("a2-first-swarm"), [...STARTER, ...hand], { act: 2 }), hand, 20);
+    const s = edit(game, hand.reduce((x, k) => play(game, x, inHand(game, x, k)[0]!).state, set), (es) => void es.enc.enemies.forEach((e) => Object.assign(e, { hp: 1 })));
+    const of = uids(s, ["smith"]), says = seen(s).lands[0]!.fixes!.says, after = land(s), more = line(after).notches[of[0]!] ?? 0;
+    expect([tiers(after, of), has(after)]).toEqual([[1], false]);
+    expect(says).toBe(more === 0 ? "Smith is Fixed for good." : `Smith is Fixed for good, and Smith has ${more} more points for good.`);
   });
 });

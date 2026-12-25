@@ -213,7 +213,7 @@ export function isPlain(d: Pick<CardLine, "symbols">, tier: number): boolean {
 }
 
 /** What changes a card of hers: the parts she holds, the first kind the ground she is on favours (null off a fight), and the points each of her cards has for good. */
-export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null; readonly notches: Notches; /** The energy she holds, her coin, what is on her bar and the flips of this turn, in a fight. */ readonly energy?: number; readonly coin?: number; readonly bar?: BarRead; readonly flipsThisTurn?: number; /** How much of itself each card of her hand counts for, by uid, where that is less than the whole (`stale.ts`). */ readonly worn?: Readonly<Record<string, number>>; /** What the fight makes of each, by uid (`brings.ts`). */ readonly brings?: Readonly<Record<string, Pick<Brings, "adds" | "times" | "from" | "bare">>> };
+export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null; readonly notches: Notches; /** The energy she holds, her coin, what is on her bar and the flips of this turn, in a fight. */ readonly energy?: number; readonly coin?: number; readonly bar?: BarRead; readonly flipsThisTurn?: number; /** How much of itself each card of her hand counts for, by uid, where that is less than the whole (`stale.ts`). */ readonly worn?: Readonly<Record<string, number>>; /** What the fight makes of each, by uid (`brings.ts`). */ readonly brings?: Readonly<Record<string, Pick<Brings, "adds" | "times" | "from" | "bare" | "goes" | "again" | "now">>> };
 /** Nobody's: a card as it is printed. */
 export const PRINTED: Her = { relics: [], spot: null, notches: {} };
 
@@ -240,9 +240,10 @@ export function lineHeld(game: Game, printed: CardLine, tier: number, her: Her, 
   // One done so often that no symbol of it is left is a trick all the same, and its points are the line's (`cardop.ts` `join`).
   const trick = !isPlain(d, tier);
   const held = (more: number): ReturnType<typeof lineHeld> => {
-    if (share === 1 && over === 1) return { d, more, trick };
-    const own = pointsAt(d, tier);
-    return { d: countsOver(wornLine(d, share), over, over), more: worn(own + more, share) * over - own, trick };
+    if (share === 1 && over === 1 && now?.now === undefined) return { d, more, trick };
+    const own = pointsAt(d, tier), all = now?.now?.own ?? 0;
+    // Its own points are all it lays there (`tried.ts`); where that is nothing, its stamp says so and its words are kept.
+    return { d: countsOver(wornLine(d, share, now), over, over), more: (all > 0 ? all : worn(own + more, share) * over) - own, trick };
   };
   if (!trick) return held(notch);
   const local = spot !== null && d.kind === spot && relics.includes("locals_only") ? lineTuning(game).parts.localsPoints : 0;

@@ -20,7 +20,7 @@ import { mechOf } from "../../shape.tsx";
 import { intentOf } from "../../table.tsx";
 import { numbersOf, played, ridden } from "../../would.ts";
 import { lineIn } from "../../../test/helpers/fight.ts";
-import { named } from "./hand.ts";
+import { named, saysOf } from "./hand.ts";
 
 export type Told = { readonly of: string; readonly says: string };
 type Out = (of: string, says: string) => void;
@@ -561,7 +561,8 @@ export function answered(g: Game, s: GameState, answer: (n: number) => number): 
 function givesNow({ o, out }: Look, uid: number, d: Did): void {
   const c = o.screen.view === "encounter" ? o.screen.hand.find((h) => (h.uid as number) === uid) : undefined;
   const own = (ev: string): number[] => line(d, ev).flatMap((x) => (x.about?.card === uid ? [x.n] : []));
-  const sums = own(LINE_EV.fired), points = own(LINE_EV.trick), habits = o.screen.view === "encounter" ? o.screen.habits : [];
+  // A card that goes off more than once says all of it: each time's sum, and the whole.
+  const fired = own(LINE_EV.fired), sums = fired.length > 1 ? [sum(fired), ...fired] : fired, points = own(LINE_EV.trick), habits = o.screen.view === "encounter" ? o.screen.habits : [];
   for (const m of (c?.text ?? "").matchAll(/([^.]*)\((\d+) now\)([^.]*)/g)) {
     // What it gives for as long as it lies there is in the line's own numbers; so is Block that No Pads makes points of.
     if (/In the line/.test(m[1]!) || (/Block/.test(m[1]!) && habits.some((h) => h.name.startsWith("No Pads")))) continue;
@@ -574,9 +575,42 @@ function givesNow({ o, out }: Look, uid: number, d: Did): void {
     const times = mechOf(o)?.line.brings[String(uid)]?.times ?? 1;
     // "Put a spin on the bar and add 3 to the line for each (5 now)": there are five of them.
     const adds = /\bput .+ and (?:add |\+)([\d.]+) to the line for each/i.exec(c!.text), over = (by: number): number => (sums[0] ?? 0) - (n * Number(adds![1])) / by;
-    const gives = / again /.test(m[1]!) || (adds !== null ? [1, times].some((by) => over(by) >= 0 && over(by) <= 2 * n) : n === 0 ? sums.length === 0 || besides.has(sums[0]!) || own0 : sums.some((x) => besides.has(x - n)) || [...points.map((x) => x * times), ...blocks].some((x) => x >= n) || (times > 1 && (sums.includes(n / times) || /Block for each too/.test(c!.text))));
+    const gives = / again /.test(m[1]!) || (adds !== null ? [1, times].some((by) => over(by) >= 0 && over(by) <= 2 * n) : n === 0 ? sums.length === 0 || besides.has(sums[0]!) || own0 : sums.some((x) => besides.has(x - n)) || (points.length > 1 && sum(points) >= n) || [...points.map((x) => x * times), ...blocks, sum(blocks)].some((x) => x >= n) || (times > 1 && (sums.includes(n / times) || /Block for each too/.test(c!.text))));
     if (!gives) out("card/now", `${c!.name}: "${m[0]!.trim()}", and it gave ${sums.join() || "nothing"}, for ${points.join() || "no"} points`);
   }
+}
+
+/** What a card says it takes and gives as it is played, against all that then came: never a price too low, and what it gives to the figure. */
+function doesAll({ s, o, out }: Look, uid: number, d: Did): void {
+  const says = saysOf(o, uid), was = encOf(s)!, is = encOf(d.to);
+  // One that lands the line itself has the landing's own numbers, which the ends of the turn say.
+  if (says === null || line(d, LINE_EV.landed).length > 0 || is === null) return;
+  const hers = d.evs.flatMap((x) => (x.at === "own" ? [x.e] : []));
+  // Under No Pads the Style says what becomes of a card's Block.
+  const pads = o.screen.view === "encounter" && o.screen.habits.some((h) => h.name.startsWith("No Pads"));
+  const lost = sum(hers.flatMap((e) => (e.e === "hp" && e.unit.unit === "player" && e.delta < 0 && e.cause !== "damage" ? [-e.delta] : e.e === "hit" && e.target.unit === "player" ? [e.amount - (e.taken ?? 0)] : [])));
+  const block = sum(hers.flatMap((e) => (e.e === "block" && e.unit.unit === "player" && e.delta > 0 ? [e.delta] : [])));
+  const drawn = hers.filter((e) => e.e === "cardMoved" && (e.from === "unseen" || e.from === "window") && e.to === "hand").length;
+  // A Style says what it does from then on, and not what is set off as she puts it up.
+  const style = /^Style\b/.test(says.text);
+  const tell = (of: string, then: number | null, came: number): void => out(`card/${of}`, `${says.name} says ${then} ${of}, and it was ${came} (${says.text})`);
+  if (says.health !== null && lost > says.health) tell("health", says.health, lost);
+  if (says.coin !== null && s.run.gold - d.to.run.gold > says.coin) tell("coin", says.coin, s.run.gold - d.to.run.gold);
+  // What it asks her comes after, and a price she can't pay in full brings what it buys no more than so far.
+  if (is.pending === null && !style && !pads && block !== says.block) tell("block", says.block, block);
+  if (is.pending === null && !style && drawn !== says.draw) tell("draw", says.draw, drawn);
+  const h = o.screen.view === "encounter" ? o.screen.hand.find((c) => (c.uid as number) === uid) : undefined, energy = is.player.energy - was.player.energy + Number(h?.cost ?? 0);
+  // Short of energy she pays the rest in health; and spending all of it is a cost, not a gift.
+  if (is.pending === null && !style && h?.health === undefined && !/all your energy/.test(says.text) && energy !== says.energy) tell("energy", says.energy, energy);
+}
+
+/** All a card of the hand says of itself, against what then came of playing it. */
+export function cardSays(l: Look, uid: number, d: Did = does(l.g, l.s, legalActions(l.g, l.s).find((x) => x.action.t === "play" && (x.action.card as number) === uid)!.key)): void {
+  givesNow(l, uid, d);
+  doesAll(l, uid, d);
+  // Under No Pads the Style says what becomes of a card's Block; and what a card has for health she loses comes with a price paid in health.
+  const pads = l.o.screen.view === "encounter" && l.o.screen.habits.some((h) => h.name.startsWith("No Pads"));
+  for (const c of named(l.s, uid, l.o)) if (c.says !== null && c.says !== c.brings && !(pads && /Block/.test(c.text)) && !/for each health you lose/.test(c.text)) l.out("hand/points", `${c.card} says ${c.says} and brings ${c.brings} (${c.text}${c.note === undefined ? "" : ` | ${c.note}`})`);
 }
 
 /** A card held: every number of the page with it, and every number of the page once it is played. */
@@ -586,12 +620,7 @@ export function cardHolds(l: Look, key: string, answer: (n: number) => number): 
   const comes = numbersOf(engine.observe(to));
   if (comes === null) return;
   const card = legalAction(l.g, l.s, key);
-  if (card?.action.t === "play") {
-    givesNow(l, card.action.card as number, d);
-    // Under No Pads the Style says what becomes of a card's Block; and what a card has for health she loses comes with a price paid in health.
-    const pads = l.o.screen.view === "encounter" && l.o.screen.habits.some((h) => h.name.startsWith("No Pads"));
-    for (const c of named(l.s, card.action.card as number)) if (c.says !== null && c.says !== c.brings && !(pads && /Block/.test(c.text)) && !/for each health you lose/.test(c.text)) l.out("hand/points", `${c.card} says ${c.says} and brings ${c.brings} (${c.text}${c.note === undefined ? "" : ` | ${c.note}`})`);
-  }
+  if (card?.action.t === "play") cardSays(l, card.action.card as number, d);
   if (then === null) return;
   // The page writes a cost on the cards that are in her hand, and which she then draws nobody can say.
   const stay = Object.keys(then.costs).filter((uid) => comes.costs[uid] !== undefined && l.o.screen.view === "encounter" && l.o.screen.hand.some((h) => String(h.uid) === uid));

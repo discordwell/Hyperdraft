@@ -950,7 +950,14 @@ export type ChipperView = { readonly fed: boolean; readonly n: number; readonly 
  * own (`adds`), and how many times over they all count (`times`, 0 for not at all), with what that comes `from`, in a sentence; how
  * often all of it happens (`goes`), and why (`again`).
  */
-export type Brings = { readonly adds: number; readonly times: number; readonly from: string | null; readonly goes: number; readonly again: string | null; /** Done so often already that none of its symbols is left: it is no trick any more, and has nothing of what her parts give a trick. */ readonly bare?: true; /** Under the net of the place: the health it costs her as it is played, all its times together, and the kind that net hangs over. */ readonly netted?: { readonly kind: Kind; readonly costs: number } };
+export type Brings = { /** What playing it now comes to, told off a copy. */ readonly now?: Tried; readonly adds: number; readonly times: number; readonly from: string | null; readonly goes: number; readonly again: string | null; /** Done so often already that none of its symbols is left: it is no trick any more, and has nothing of what her parts give a trick. */ readonly bare?: true; /** Under the net of the place: the health it costs her as it is played, all its times together, and the kind that net hangs over. */ readonly netted?: { readonly kind: Kind; readonly costs: number } };
+
+/**
+ * What playing a card of her hand now comes to, however often it goes off (`line/tried.ts`): the points in the line that are its own, all
+ * its count comes to, the symbols it puts there (null for none), the Block that comes with it past what its own words give, all the Block,
+ * cards and energy it gives, the health it takes past what its stamp says, what hits her for playing it, and how often each of its clauses does something, by its place in its words.
+ */
+export type Tried = { readonly own: number; readonly count: number | null; readonly put: BarRead | null; readonly block: number; readonly gives: { readonly block: number; readonly draw: number; readonly energy: number }; readonly lost: number; readonly hits: number; readonly did: Readonly<Record<string, number>> };
 
 /** A sentence of a card's words that would not happen, were it played now, what it would have done, and why; "" where nothing is to be said of that. */
 export type Idle = { readonly says: string; readonly acts: readonly string[]; readonly why: string };
