@@ -101,6 +101,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     if (asks !== undefined) return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-control="${asks}"]`] };
     // Goods are taken up first, and the button beside them pays.
     if (a.t === "buyCard" || a.t === "buyRelic") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-goods="${l.key}"]`] };
+    // A house is marked first, and the second press goes in.
+    if (a.t === "travel") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-goods="${l.key}"]`] };
     // A card of a list is picked, and the button by the large one does it.
     if ((a.t === "removeCard" || a.t === "copyCard") && obs.screen.view === "study") return ((of) => pickThen(of, `${a.t}:${of}`))(tileOf(obs.run.deck, a.card as unknown as number));
     if (`${l.key}`.includes("desk:first:")) return pickThen(Number(`${l.key}`.slice(`${l.key}`.lastIndexOf(":") + 1)), l.key);

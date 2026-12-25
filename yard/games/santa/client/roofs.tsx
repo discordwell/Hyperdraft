@@ -9,7 +9,7 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { PLOT_LINE, stopLine, stopSays, useCourse, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { stopLine, stopSays, useCourse, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Developer } from "../content/developers.ts";
 import { HOMES, krampusTold, sackTold, stopTold } from "../content/stops.ts";
@@ -20,6 +20,7 @@ import { Ink, Page, Pane, Piece, Sheet, Sleigh, Snow, pullerSize, sleighLong } f
 import { PICTURES, painted } from "./painted.ts";
 import type { Night, Place } from "./people.ts";
 import { placeOf } from "./people.ts";
+import { marked, reach, through } from "./route.ts";
 import { Parcel } from "./presents.tsx";
 import { GROUND } from "./town.ts";
 
@@ -43,8 +44,7 @@ type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly
 
 function wordsOf(p: StopProps, word: string): { readonly title: string; readonly line: string } {
   const { stop: s, who, place } = p, { name: _, ...unnamed } = s, told = stopTold({ place, word, name: s.name, pays: stopSays(s), line: stopLine(unnamed), been: s.been, who, lit: p.lit, krampus: p.after !== null, only: p.only });
-  const ahead = p.plot !== null && p.actionKey === undefined && s.been === undefined;
-  return ahead ? { ...told, line: `${told.line} ${p.planned ? PLOT_LINE.marked : PLOT_LINE.mark}`.trim() } : told;
+  return p.plot === null ? told : { ...told, line: `${told.line} ${p.actionKey !== undefined ? (p.planned ? "Marked. Press again to go in." : "Press to mark it, press again to go in.") : p.planned ? "Marked on your way. Press to take it off." : "Press to mark it on your way."}`.trim() };
 }
 
 function Stop(p: StopProps) {
@@ -63,14 +63,16 @@ function Stop(p: StopProps) {
         {place === "boss" && win !== null && !dark && <Waits who={WAITS[s.case ?? ""] ?? ""} at={win} />}
         {place !== "boss" && home && win !== null && <Pane {...win} light={light} row={at.row} who={who?.id ?? null} line={4} goes={p.goes} shut={shut} />}
         {p.after !== null && <g transform={`translate(${n1(piece.w / 2)} ${piece.foot + 4}) scale(2.2)`}><Prints row={at.row} /></g>}
-        {p.planned && <g transform={`translate(${n1(piece.w * 0.86)} ${piece.foot}) scale(2)`}><path d="M0 0V-46" stroke="var(--k)" strokeWidth="5" strokeLinecap="round" /><Ink d="M1 -46L22 -40L1 -31Z" fill="var(--coat)" w={2} /></g>}
+        {p.planned && <g transform={`translate(${n1(piece.w * 0.9)} ${piece.foot + 12}) scale(${n1(64 / (80 * at.s))})`}><path d="M0 0V-76" stroke="var(--k)" strokeWidth="6" strokeLinecap="round" /><Ink d="M2 -76L42 -63L2 -48Z" fill="var(--coat)" w={3} /></g>}
       </svg>
     </span></>
   );
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(here ? { "aria-current": "location" } : {}) };
   const style = { position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, zIndex: p.z } as const, label = who === null ? word : `${who.name}, ${word}`;
-  if (open) return <ActionButton actionKey={p.actionKey!} tip={tip} control={`stop-${s.id}`} attrs={attrs} className="i-bare i-stop" style={style}>{drawn}</ActionButton>;
-  if (p.plot !== null && !done && !here) return <button type="button" {...tip} {...attrs} className="i-bare i-stop" aria-label={label} data-control={`plot-${s.id}`} data-selected={p.planned ? "true" : undefined} onClick={() => p.plot!(s.id)} style={style}>{drawn}</button>;
+  // (the owner, 2026-12-25: "marking a house clicks it", and "when I click on a house to mark it it puts a white box around it") A press marks a house, also one he can go
+  // to now, and only the second goes in; the flag shows it, never `data-selected`, which the shell draws a box round. One button for both, so that the keys stay on it.
+  if (open) return <span style={{ display: "contents" }} onClick={() => p.planned || p.plot?.(s.id)}><ActionButton actionKey={p.actionKey!} goods={!p.planned} tip={tip} label={p.planned ? `Go in: ${label}` : `Mark: ${label}`} control={`stop-${s.id}`} attrs={{ ...attrs, ...(p.planned ? { "data-marked": "" } : {}) }} className="i-bare i-stop" style={style}>{drawn}</ActionButton></span>;
+  if (p.plot !== null && !done && !here) return <button type="button" {...tip} {...attrs} className="i-bare i-stop" aria-label={label} aria-pressed={p.planned} data-control={`plot-${s.id}`} data-marked={p.planned ? "" : undefined} onClick={() => p.plot!(s.id)} style={style}>{drawn}</button>;
   return <div {...attrs} {...tip} role="img" aria-label={label} style={style}>{drawn}</div>;
 }
 
@@ -83,6 +85,7 @@ const CSS = `
 @keyframes i-veil { from { opacity: 0; } }
 .i-name { position: absolute; transform: translateX(-50%); z-index: 171; white-space: nowrap; font: 700 var(--fs-md)/1.1 var(--font-body); color: var(--k); pointer-events: none; }
 .i-name > span { background: var(--sheet); border: 2px solid var(--k); padding: 0 6px 1px; }
+.i-goes-in > span { background: var(--coat); color: var(--sheet); }
 .i-name[data-lit] > span { background: var(--glow); }
 @keyframes i-step { from { transform: translate(var(--dx), var(--dy)); } to { transform: none; } }
 `;
@@ -126,13 +129,6 @@ function usePointed(): readonly [string | null, { readonly onPointerOver: (e: Po
   return [at, { onPointerOver: (e) => { if (e.pointerType === "touch") setAt(null); on(e); }, onPointerOut: (e) => { if (e.pointerType !== "touch") off(); }, onFocus: on, onBlur: off }];
 }
 
-/** The stops one can still come to from `from` along `ways`. */
-function reach(from: readonly string[], ways: readonly (readonly [string, string])[]): ReadonlySet<string> {
-  const seen = new Set(from), todo = [...from];
-  for (let id = todo.pop(); id !== undefined; id = todo.pop()) for (const [a, b] of ways) if (a === id && !seen.has(b)) { seen.add(b); todo.push(b); }
-  return seen;
-}
-
 const shared = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 /** What is looked at in a stop: a home's window; of what is no home its upper part, where the clock, the lid and the wares are. */
 const tellsOf = (l: Lot, place: Place): Box => { const b = boxOf(l); return (HOMES.includes(place) ? windowOn(l) : null) ?? { ...b, h: b.h * 0.6 }; };
@@ -141,7 +137,7 @@ export type RoofsProps = { readonly map: MapFacts; readonly open: Readonly<Recor
 
 export function Roofs(props: RoofsProps) {
   const { map, open, size, night } = props, { w, h } = size, l = boardOf(map, props.act, size, props.still === true ? 0 : props.phone ? 48 : 36), { u } = l, [course, toggle] = useCourse(map);
-  const byId = new Map(map.stops.map((s) => [s.id, s])), next = new Set<string>(map.next ?? Object.keys(open)), hereAt = map.at === null ? null : l.at(map.at), hereRow = map.at === null ? -1 : (byId.get(map.at)?.row ?? 0);
+  const byId = new Map(map.stops.map((s) => [s.id, s])), next = new Set<string>(map.next?.length ? map.next : (map.after ?? Object.keys(open))), hereAt = map.at === null ? null : l.at(map.at), hereRow = map.at === null ? -1 : (byId.get(map.at)?.row ?? 0);
   const lived = (s: MapStopFacts) => HOMES.includes(placeOf(s.kind)), litOf = (s: MapStopFacts): boolean => { const d = night.at(s.id); return d !== null && s.been === "taken" && night.got(d.id); };
   // One house behind him: Krampus has been in all he was in before that one, and comes to it as the page does.
   const visited = map.stops.filter((s) => lived(s) && s.been === "taken" && s.id !== map.at).sort((a, b) => (a.row ?? 0) - (b.row ?? 0)), his = visited.at(-1), comes = his !== undefined && his.row === hereRow - 1;
@@ -154,12 +150,16 @@ export function Roofs(props: RoofsProps) {
   const high = 96 * u, kAt = his === undefined ? { x: Math.max(18, w * 0.02), y: h - 8 * u } : ((b) => spot(l.at(his.id), high * 0.33, high, [[-b / 2 - 10, 10], [b / 2 + 10, 10], [-b / 2 - 20, 16], [b / 2 + 20, 16]]))(boxOf(l.at(his.id)).w / u);
   const paths = map.paths.map(([a, b]) => {
     const sa = byId.get(a), sb = byId.get(b), walked = sa?.been === "taken" && sb?.been === "taken", now = a === map.at && next.has(b), gone = !walked && (sa?.been === "passed" || sb?.been !== undefined || (sa?.been === "taken" && a !== map.at));
-    return { a, b, d: track(l.at(a), l.at(b), u), how: walked ? "walked" : now ? "now" : gone ? "gone" : "ahead", planned: !gone && !walked && course.includes(b) && (course.includes(a) || a === map.at) };
+    return { a, b, d: track(l.at(a), l.at(b), u), how: walked ? "walked" : now ? "now" : gone ? "gone" : "ahead" };
   });
+  const ways = paths.filter((p) => p.how === "now" || p.how === "ahead").map((p) => [p.a, p.b] as const), can = reach([...next], ways);
+  // The houses he marked, as far as he can still come to them, and the streets a drive through all of them takes.
+  const marks = course.filter((id) => can.has(id)), plan = through(marks, [...next], ways);
+  const mark = (id: string): void => { const now = marked(marks, id, ways); for (const m of new Set([...course, id])) if (course.includes(m) !== now.includes(m)) toggle(m); };
   // An act begins with a way to each of its first doors, out of the night at the left.
   const into = map.at !== null ? [] : [...next].map((b) => { const to = l.at(b), y = to.y + 7 * u, x = to.x - to.piece.w * to.s * 0.16; return { a: "", b, d: `M${-20} ${y}H${x}` }; });
   // What is pointed at, the ways there from where he stands, and all that can still be reached from it; nothing where no way leads there any more.
-  const [over, points] = usePointed(), ways = paths.filter((p) => p.how === "now" || p.how === "ahead").map((p) => [p.a, p.b] as const), can = reach([...next], ways), at = over !== null && can.has(over) ? over : null;
+  const [over, points] = usePointed(), at = over !== null && can.has(over) ? over : null;
   const there = at === null ? null : reach([at], ways.filter(([a, b]) => can.has(a) && can.has(b)).map(([a, b]) => [b, a] as const)), on = at === null || there === null ? null : new Set([...there, ...reach([at], ways)]), isOn = (p: { readonly a: string; readonly b: string }): boolean => on !== null && on.has(p.b) && (on.has(p.a) || (p.a === map.at && there!.has(p.b)));
   const upOf = (s: MapStopFacts): boolean => (on === null ? s.id === map.at || next.has(s.id) : on.has(s.id) || s.id === map.at);
   // Nearer to us stands before what is further back; what can be gone to stands before all of it.
@@ -176,7 +176,6 @@ export function Roofs(props: RoofsProps) {
         {paths.filter((p) => p.how !== "now").map((p) => (
           <g key={`${p.a}>${p.b}`} data-path={`${p.a}>${p.b}`} fill="none" opacity={p.how === "gone" ? 0.2 : p.how === "walked" ? 1 : 0.85}>
             <path d={p.d} stroke={p.how === "walked" ? "var(--k)" : "var(--track)"} strokeWidth={(p.how === "walked" ? 10 : 8.4) * u} /><path d={p.d} stroke="var(--track-bed)" strokeWidth={(p.how === "walked" ? 5.4 : 4.6) * u} />
-            {p.planned && <path d={p.d} stroke="var(--coat)" strokeWidth={5 * u} strokeDasharray={`${3 * u} ${12 * u}`} strokeLinecap="round" />}
           </g>
         ))}
       </Sheet>
@@ -186,10 +185,13 @@ export function Roofs(props: RoofsProps) {
       {on !== null && <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 60, background: "var(--night-deep)", opacity: 0.66, pointerEvents: "none", animation: "i-veil 120ms linear" }} />}
       <Sheet size={size} style={{ zIndex: 61 }}>
         {[...into.filter((p) => on === null || there!.has(p.b)), ...paths.filter((p) => (on === null ? p.how === "now" : isOn(p)))].map((p) => { const to = on === null || there!.has(p.b); return <g key={`${p.a}>${p.b}`} data-path={`${p.a}>${p.b}`} fill="none"><path d={p.d} stroke="var(--k)" strokeWidth={(to ? 15 : 10) * u} /><path d={p.d} stroke="#fff" strokeWidth={(to ? 11 : 6) * u} />{to && <path d={p.d} stroke="var(--k)" strokeWidth={2.2 * u} strokeDasharray={`${9 * u} ${7 * u}`} />}</g>; })}
+        {[...into, ...paths].map((p) => { const w = `${p.a}>${p.b}`, sure = plan.sure.has(w) || (p.a === map.at && plan.sure.has(`>${p.b}`)); return (sure || plan.may.has(w) || (p.a === map.at && plan.may.has(`>${p.b}`))) && <path key={`plan ${w}`} data-plan={sure ? "sure" : "may"} d={p.d} fill="none" stroke="var(--coat)" strokeWidth={(sure ? 7 : 4) * u} strokeLinecap="round" strokeDasharray={sure ? undefined : `${1 * u} ${11 * u}`} />; })}
       </Sheet>
-      <div {...points} style={{ display: "contents" }}>{map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lot = l.at(s.id); return <Stop key={s.id} stop={s} map={map} at={lot} z={zOf(lot.y, upOf(s))} actionKey={open[s.id]} place={placeOf(s.kind)} who={who} lit={litOf(s)} goes={props.still !== true && props.moves && who !== null && !litOf(s) && (s === his ? comes : s.row === hereRow && s.been === "passed")} planned={course.includes(s.id)} plot={toggle} only={onlyOf(s)} after={afterOf(s)} />; })}</div>
+      <div {...points} style={{ display: "contents" }}>{map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lot = l.at(s.id); return <Stop key={s.id} stop={s} map={map} at={lot} z={zOf(lot.y, upOf(s))} actionKey={open[s.id]} place={placeOf(s.kind)} who={who} lit={litOf(s)} goes={props.still !== true && props.moves && who !== null && !litOf(s) && (s === his ? comes : s.row === hereRow && s.been === "passed")} planned={marks.includes(s.id)} plot={can.has(s.id) ? mark : null} only={onlyOf(s)} after={afterOf(s)} />; })}</div>
       {/* The names lie over every roof: the row in front would cover them. */}
       {map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lit = litOf(s), lot = l.at(s.id); return who !== null && (on === null ? lit || open[s.id] !== undefined : on.has(s.id)) && <span key={s.id} className="i-name" data-lit={lit ? "" : undefined} style={{ left: lot.x, top: lot.y + ((props.phone ? 3 : 7) + (s.id === map.at ? 24 : 0)) * u }}><span>{who.name}</span></span>; })}
+      {/* What the second press does, on the marked house he can go to now. */}
+      {marks.filter((id) => open[id] !== undefined).map((id) => { const b = boxOf(l.at(id)); return <span key={`in ${id}`} aria-hidden="true" className="i-name i-goes-in" style={{ left: b.x + b.w / 2, top: b.y + b.h * 0.34 }}><span>Go in</span></span>; })}
       {/* In the last act he is in the house already: his shape is in its window. */}
       {props.act < 4 && <Follows {...kAt} z={his === undefined ? 169 : 59} high={high} night={night} />}
       <SackNow n={night.sack} w={props.phone ? 62 : 118 * u} style={{ right: w * 0.03, top: props.phone ? 54 : 50, zIndex: 3 }} />
