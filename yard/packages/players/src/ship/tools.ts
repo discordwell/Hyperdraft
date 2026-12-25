@@ -156,8 +156,9 @@ export async function weigh(g: Ship, run: Run, knows: Exclude<Knows, "none">, by
   // Whether to do anything at all is the first question, so the run as it is has its line however far behind it lies.
   const names = (key: string): string => called.get(key) ?? key, tell = (of: readonly Tried[]): string[] => tellWeighed(of, names), first8 = tell(tried), [now, ...others] = tried;
   const lines = first8.some((l) => l.startsWith("as it is now")) ? first8 : [...tell(others), tell([tried.find((x) => x.verdict === "best")!, now!])[1]!];
+  // Nine of its differences, played again by a player who thinks ten times as long: half as large on the whole, and of six it was sure of four held (2026-12-25).
   return { fights, lines: [
-    `Nothing has changed. Each answer fought the same fights with the same luck, from full hull. The same plain player fought on both sides, who thinks no further than the turn: what wants a plan is worth more to you than it says here. What hull, steel or anything else outside a fight is worth is not in it, nor what two answers would do together. ${foughtBy(g, run, knows, round)}:`,
+    `Nothing has changed. Each answer fought the same fights with the same luck, from full hull. The same plain player fought on both sides, who thinks no further than the turn: one who plans finds about half of these differences, and now and then none. What hull, steel or anything else outside a fight is worth is not in it, nor what two answers would do together. ${foughtBy(g, run, knows, round)}:`,
     ...lines.map((l) => `  ${said(l)}`),
   ] };
 }
