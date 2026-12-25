@@ -287,9 +287,16 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     biggestOn: () => 0,
     give: (cards) => void (hero.hand += cards.length),
     letOut: () => [],
+    bringBack: () => [],
+    moveOut: () => undefined,
     playedOut: () => [],
     purse: () => 0,
     pay: () => undefined,
+    places: () => 8,
+    bringIn: () => [],
+    earn: () => undefined,
+    bring: () => -1,
+    fall: () => undefined,
     layEgg: () => undefined,
   };
   const hits = (uid: number): number => {

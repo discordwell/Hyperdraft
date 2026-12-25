@@ -374,13 +374,20 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
           <WordList ids={f.words} />
         </div>
       </div>
-      {(f.told ?? []).length > 0 && (
+      {((f.told ?? []).length > 0 || f.from !== undefined) && (
         <section className="wk-told">
-          {f.told!.map((p, i) => (
+          {(f.told ?? []).map((p, i) => (
             <p key={i}>
               <Txt text={p} />
             </p>
           ))}
+          {f.from !== undefined && (
+            <p>
+              <a className="wk-k" href={f.from.page} target="_blank" rel="noreferrer" data-from="">
+                {f.from.says}
+              </a>
+            </p>
+          )}
         </section>
       )}
     </div>

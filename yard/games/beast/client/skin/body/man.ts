@@ -66,7 +66,7 @@ export type Makes = (file: Figure, after: boolean, once: boolean, prints?: boole
  * way its fingers and its palm look, how its arm comes to it (as its fingers go, where nothing is said), how long it is from
  * the wrist to the fingertips, and how far its fingers are shut, 0 to 1.5: all of them, or the thumb first. `sleeve`: false for an arm that ends at the elbow.
  */
-export type PawAt = { readonly side: Side; readonly at: P; readonly along: P; readonly palm: P; readonly arm?: P; readonly long: number; readonly shut: number | readonly [number, number, number, number, number]; readonly sleeve?: false };
+export type PawAt = { readonly side: Side; readonly at: P; readonly along: P; readonly palm: P; readonly arm?: P; readonly long: number; readonly shut: number | readonly [number, number, number, number, number]; readonly sleeve?: false; /** His head by itself in place of a paw, straight to us: `at` is the middle of his face and `long` how wide his head is; nothing else is asked. */ readonly head?: true };
 type P = readonly [number, number, number];
 export type Paws = {
   readonly held: (file: Figure, at: PawAt) => THREE.Group;

@@ -1202,7 +1202,7 @@ function ShellCard(props: CardProps) {
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
   const grow = one ? 1 : grown;
   const asIs = one ? lineNameSteps(kept!.name) : nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name, kept.whole) : nameSteps(narrow, words);
-  const names = largerNames(asIs, props.spine === true ? 1 : grow);
+  const names = largerNames(asIs, props.spine === true ? 1 : grow, one ? kept!.row : undefined);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   /** Its words stand under `first`, with no signs among them, and its window has what they leave (`WORDED`). */
   const worded = f.first !== undefined, wordsLeast = textLeast ?? (phone ? Math.max(PHONE.rules, Math.min(WORDED.phone.most, Math.round(h / WORDED.phone.perPx))) : TEXT_SIZES.at(-1)!);

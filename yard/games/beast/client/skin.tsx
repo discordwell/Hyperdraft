@@ -11,10 +11,12 @@
 import type { CSSProperties, HTMLAttributes, Ref } from "react";
 import type { CardFace, CardSlots, FaceReads, Skin, SkinSet, SlotAt } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { RARITY_WORDS } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { FACES, STAND_INS, loadType } from "./faces.ts";
 import { LOUD_FS, TRACK } from "./letters.ts";
-import { SAYS_LOUD, nameSize, wordsSize } from "./reads.ts";
+import type { Said } from "./reads.ts";
+import { LOUD_ROOM, NAME, SAYS_LOUD, nameSize, readTogether } from "./reads.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
@@ -130,7 +132,7 @@ export const gloss: Skin = {
 export const HOLDS: CSSProperties = { textTransform: "none", fontFamily: "var(--font-body)", fontSize: "var(--fs-lg)", letterSpacing: "normal" };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */
-export const DRAW = { ground: PALETTE.floor, wall: PALETTE.wall, line: PALETTE.ink, paper: PALETTE.paper, ink: PALETTE.ink, hero: PALETTE.plum, enemy: PALETTE.door, boss: PALETTE.nightLight, light: PALETTE.lemon } as const;
+export const DRAW = { ground: PALETTE.floor, wall: PALETTE.wall, line: PALETTE.ink, paper: PALETTE.paper, ink: PALETTE.ink, hero: PALETTE.fur, enemy: PALETTE.door, boss: PALETTE.nightLight, light: PALETTE.lemon } as const;
 
 export const skins: SkinSet = { skins: [gloss], pick: () => gloss };
 
@@ -234,8 +236,7 @@ function termMark(id: string) {
   return id === "loud" ? <LoudMark n={3} aria-hidden="true" data-term-mark={id} /> : null;
 }
 
-/** The Loud chip's height, with a hair's room over it and under; and its name's under it, with NAMES on. */
-const LOUD_ROOM = 26;
+/** The room the Loud chip has over a picture with its name under it, with NAMES on. */
 const LOUD_NAMED_ROOM = 38;
 
 /**
@@ -308,22 +309,25 @@ function overPicture(f: CardFace, room: number | null) {
 const READ_FACE = { w: 112, h: 157 } as const;
 /** The least face without its words whose name is read on it: a hand of ten or more, and the deck's drawer. */
 const READ_NAMED = 96;
-/** A card's name at its largest, and what of the face's width is not its. */
-const NAME_MOST = 30, NAME_SIDES = 18;
-
 /**
  * What a card is read at (reads.ts): one size for all names of a row and one for all words, on one line and as large as the
  * game's cards let them be, and the words without the sentence its mark says, or no mark (asked for, 2026-12-23: a line of
  * words less is a picture more in a hand of eight; and the noise is told once on a large card too). A card with no other
- * words keeps it. What a wordier card needs its picture gives (as asked, 2026-12-24).
+ * words keeps it. What a wordier card needs its picture gives (as asked, 2026-12-24). `larger`: how many times the normal
+ * size the player has the text: this card's words by themselves, and those that stand together at one size (pictured.tsx `Together`).
  */
-export function readsAt(f: CardFace, w: number, h: number): FaceReads | null {
-  const name = nameSize(w - NAME_SIDES, NAME_MOST);
-  if (f.text === "") return w < READ_NAMED ? null : { name, words: READ, text: "", one: true };
+export function readsAt(f: CardFace, w: number, h: number, larger = 1): FaceReads | null {
+  if (f.text === "") return w < READ_NAMED ? null : { name: nameSize(w - NAME.sides, NAME.most), words: READ, text: "", one: true };
   if (w < READ_FACE.w || h < READ_FACE.h) return null;
-  const rest = loudOf(f) === null && !quietOf(f) ? "" : f.text.replace(SAYS_LOUD, "");
-  return { name, words: wordsSize(w, h), text: rest === "" ? f.text : rest, one: true };
+  return { ...readTogether([saidBy(f)], w, h, larger), text: saidOn(f), one: true };
 }
+/** A card's words as its face says them: without what the mark over its picture says, where they say anything else. */
+function saidOn(f: CardFace): string {
+  const rest = loudOf(f) === null && !quietOf(f) ? "" : f.text.replace(SAYS_LOUD, "");
+  return rest === "" ? f.text : rest;
+}
+/** A card by what it is fitted by (reads.ts). */
+export const saidBy = (f: CardFace): Said => ({ name: titleOf(f), text: saidOn(f), better: f.upgraded, whole: hornOf(f) === null || saidOn(f) === f.text ? undefined : f.text });
 
 const RARITY_SAID: Readonly<Record<CardFace["rarity"], { readonly title: string; readonly line: string }>> = {
   starter: { title: "Starter", line: "Every run starts with it. It is never offered." },
