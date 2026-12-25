@@ -177,7 +177,7 @@ def _become(level, p, t, *words):
 
 rule("Figure of Destiny", acts=(
     Act("{R/W}", _become(0, 2, 2), can=lambda g, me, seat: me.base is None, stops="blocks end", label="Becomes 2/2"),
-    Act("{R/W}{R/W}{R/W}", _become(2, 4, 4), can=lambda g, me, seat: me.base is not None and me.base[0] == 2,
+    Act("{R/W}{R/W}{R/W}", _become(2, 4, 5), can=lambda g, me, seat: me.base is not None and me.base[0] == 2,
         stops="blocks end", label="Becomes 4/4"),
     Act("{R/W}{R/W}{R/W}{R/W}{R/W}{R/W}", _become(4, 8, 8, "flying", "first strike"),
         can=lambda g, me, seat: me.base is not None and me.base[0] == 4, stops="blocks end",
