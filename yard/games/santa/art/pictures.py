@@ -37,7 +37,8 @@ def place(stem):
 # leans and turns about this, and it is the same spot of the floor in all its poses.
 STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "flaky.blow": 0.64, "flaky.hit": 0.49, "cron.blow": 0.6, "cron.hit": 0.4, "zombie.blow": 0.51,
     "leak.blow": 0.57, "leak.hit": 0.56, "legacy.blow": 0.73, "legacy.hit": 0.51,
-    "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651, "list.rest": 0.712, "basket.rest": 0.497, "chain.rest": 0.533}
+    "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651, "list.rest": 0.712, "basket.rest": 0.497, "chain.rest": 0.533,
+    "phish.rest": 0.525, "phish.blow": 0.6, "phish.hit": 0.5, "garbage.hit": 0.44, "deadlock.hit": 0.43, "queen.hit": 0.25, "cloud.hit": 0.49, "globe.blow": 0.57, "lights.blow": 0.44, "pager.rest": 0.5}
 
 # A screen as dark as the board behind it, measured on the picture.
 SCREEN = {"asleep.minjun": [0.85, 0.272, 0.105, 0.21]}

@@ -100,12 +100,12 @@ export function LampsOn({ strings, lamps, f }: { readonly strings: readonly Enem
 }
 
 /** The lamps over the goods lift, as shares of its picture (deadline.rest): one for each floor, and the one it is at is on. */
-const FLOORS = { n: 7, from: 0.17, to: 0.83, y: 0.115 } as const;
+const FLOORS = { n: 7, from: [0.355, 0.195], to: [0.76, 0.225] } as const;
 export function FloorOn({ floor, f }: { readonly floor: number; readonly f: Placed }) {
-  const me = useAtRest(f), size = f.height * 0.05;
+  const me = useAtRest(f), size = f.height * 0.05, on = (i: number, k: 0 | 1): string => `${(FLOORS.from[k] + ((FLOORS.to[k] - FLOORS.from[k]) * i) / (FLOORS.n - 1)) * 100}%`;
   return (
     <div ref={me} data-region="floors" aria-hidden="true" style={over(f)}>
-      {Array.from({ length: FLOORS.n }, (_, i) => <span key={i} style={{ position: "absolute", left: `${(FLOORS.from + ((FLOORS.to - FLOORS.from) * i) / (FLOORS.n - 1)) * 100}%`, top: `${FLOORS.y * 100}%`, width: size, height: size, transform: "translate(-50%, -50%)", borderRadius: "50%", background: i + 1 === floor ? INK.snow : INK.redRoom, border: `${size > 10 ? 2.5 : 1.5}px solid ${i + 1 === floor ? INK.snow : INK.grey}` }} />)}
+      {Array.from({ length: FLOORS.n }, (_, i) => <span key={i} style={{ position: "absolute", left: on(i, 0), top: on(i, 1), width: size, height: size, transform: "translate(-50%, -50%)", borderRadius: "50%", background: i + 1 === floor ? INK.snow : INK.room, border: `${size > 10 ? 2.5 : 1.5}px solid ${i + 1 === floor ? INK.snow : INK.grey}` }} />)}
     </div>
   );
 }

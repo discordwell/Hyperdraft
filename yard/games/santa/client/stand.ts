@@ -2,8 +2,7 @@
 // plates, their signs) and for the stage (their pictures).
 
 import type { FigureId, Point, Rect } from "../../../packages/shell/src/game.ts";
-import { pictured } from "./cutouts.ts";
-import { PICTURES } from "./painted.ts";
+import { type Picture, PICTURES } from "./painted.ts";
 
 export type Body = { readonly uid: number; readonly enemy: string; readonly traits?: readonly { readonly id: string; readonly n?: number }[] };
 
@@ -82,6 +81,8 @@ export const hisPose = (pose: string): string => `santa.${HIS[pose] ?? "rest"}`;
 const COMMON = 310, GAP = 14;
 /** Those that stand edge to edge, on one rail. */
 const JOINED = "balancer";
+/** The picture of somebody: `<id>` at rest, `<id>.<state>` in a state or a pose; one that is not painted in that state is drawn as at rest. */
+export const pictured = (name: string): Picture | undefined => PICTURES[name] ?? PICTURES[`${name.split(".")[0]}.rest`];
 /** `picture`: whose, with `.<state>` where it is in one. */
 const shape = (picture: string): { readonly wide: number; readonly foot: number } => { const p = pictured(picture); return p === undefined ? { wide: 0.5, foot: 0.5 } : { wide: p.w / p.h, foot: p.foot ?? 0.5 }; };
 
