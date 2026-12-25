@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CardUid, Effect, EnemyUid, EncSim, Game, GameState, Mechanic, Op, RelicDef } from "../src/index.ts";
-import { addEnemy, arrivalOrigin, beginModuleChoice, cardId, caseId, cloneState, continueRetired, createCard, createLog, drive, encSim, endTurn, fireHook, handChoiceOptions, observe, playCard, relicId, seed, newRun, startEncounter, applyStatus, chooseCard, addBlock, faceOf, partsInHand } from "../src/index.ts";
+import { actionId, addEnemy, arrivalOrigin, beginModuleChoice, cardId, caseId, cloneState, continueRetired, createCard, createLog, drive, encSim, endTurn, fireHook, handChoiceOptions, observe, playCard, relicId, seed, newRun, startEncounter, applyStatus, chooseCard, addBlock, faceOf, partsInHand } from "../src/index.ts";
 import { DUMMY, cairn, fixture } from "../../sim/test/contract/fixture.ts";
 
 const face = (cost: number, effect: Effect, ...keywords: CardFace["keywords"][number][]): CardFace => ({ cost, effect, keywords });
@@ -246,4 +246,16 @@ describe("a save from before a module kept all it keeps now", () => {
     const on = continueRetired({ ...game, anyBuild: true }, old);
     expect(on?.screen.screen === "encounter" && on.screen.enc.mech!["own"]).toEqual({ heat: 2, soot: 5 });
   });
+});
+
+// Regression (2026-12-25): a run saved in the middle of a fight whose foe had lost its move was refused once that move was gone (the
+// Beast's SCP-173 got another rule: 22 of 217 such saves). A saved run opens.
+it.each([["about to make it", false], ["who had lost it", true]])("a save whose foe shows a move that is gone opens with the one it has now, %s", (_, hesitate) => {
+  const { es, game } = open([card("hit", face(1, [hit(4)]))], {});
+  drive(es);
+  const old = { ...cloneState(es.state), contentHash: "an-earlier-build" }, was = es.enc.enemies[0]!.intent!;
+  if (old.screen.screen !== "encounter") throw new Error("no fight");
+  old.screen.enc.enemies[0]!.intent = { action: actionId("gone"), hesitate };
+  const on = continueRetired({ ...game, anyBuild: true }, old);
+  expect(on?.screen.screen === "encounter" && on.screen.enc.enemies[0]!.intent).toEqual({ ...was, hesitate });
 });

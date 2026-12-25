@@ -210,13 +210,15 @@ export function showMovesGone(es: EncSim): void {
   const again = (actor: IntentActor, at: { readonly cursor: PatternCursor; intent: ShownIntent | null }, turn: number): void => {
     const pattern = patternOf(es.game, es, actor);
     const has = (id: ActionId): boolean => id === HESITATE.id || pattern!.actions.some((a) => a.id === id);
-    if (pattern === null || at.intent === null || at.intent.hesitate || has(at.intent.action)) return;
-    const { cursor } = at;
+    if (pattern === null || at.intent === null || has(at.intent.action)) return;
+    const { cursor } = at, { hesitate } = at.intent;
     // Back to where it stood before it chose; a move it opened with (`first`) was not counted.
     cursor.taken = Math.max(cursor.from ?? 0, cursor.taken - 1);
     cursor.lastPick = cursor.prevPick;
     if (cursor.first !== undefined) cursor.first = cursor.first.filter(has);
-    at.intent = show(es, actor, pattern, cursor, turn);
+    const now = show(es, actor, pattern, cursor, turn);
+    // One that had lost its move has lost this one.
+    at.intent = hesitate && now !== null ? { ...now, hesitate } : now;
   };
   const { turn, enemies, scene } = es.enc;
   for (const e of enemies) again({ actor: "enemy", uid: e.uid }, e, e.justIn ? turn + 1 : turn);
