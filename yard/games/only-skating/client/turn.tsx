@@ -268,7 +268,8 @@ function beginsWith(before: GameState, after: GameState, usual: number, hidden: 
 function goesOver(g: Game, state: GameState, blows: readonly Of<"hit">[], landing: Landing, thing: boolean): NonNullable<End["over"]> {
   const on = (e: Of<"hit">): number => (e.target.unit === "enemy" ? (e.target.uid as number) : -1), reached = new Set<number>([...landing.fells, ...Object.keys(landing.hurts).map(Number)]);
   const his = blows.filter((e) => reached.has(on(e))), first = his.filter((e, i) => his.findIndex((x) => on(x) === on(e)) === i), times = carries(g, state.run.relics);
-  return first.map((e, i) => ({ uid: on(e), n: thing ? his.filter((x) => on(x) === on(e)).reduce((n, x) => n + blowSays(x, null), 0) : blowSays(e, reachesNext(landing.deals, first.slice(0, i), times)) }));
+  const allOf = (uid: number): Pick<Of<"hit">, "amount" | "absorbed" | "taken"> => his.filter((x) => on(x) === uid).reduce((n, x) => ({ amount: n.amount + x.amount, absorbed: n.absorbed + x.absorbed, taken: n.taken + (x.taken ?? 0) }), { amount: 0, absorbed: 0, taken: 0 });
+  return first.map((e, i) => ({ uid: on(e), n: thing ? blowSays(allOf(on(e)), landing.deals + (landing.rest?.foe === on(e) ? landing.rest.n : 0)) : blowSays(e, reachesNext(landing.deals, first.slice(0, i), times)) }));
 }
 
 /** The tricks a landing makes better for good, and what it says of them: by a card of the line (High Five), and by what she skates on (the Notched Deck). */
@@ -317,6 +318,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const fell = withFall(withGrip(bill, spends), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
   const learns = end.t !== "ride" || hidden ? [] : (line?.ride.better ?? []).map(({ uid, n }): BillPart => ({ why: "learns", n, ...asker(g, state, { src: "card", card: uid as CardUid, attack: false }) }));
   const beside = (end.t === "ride" ? line?.ride : (land ?? thing))?.beside;
+  const hook = land?.hook === true ? land.costs : undefined, parts = [...fell.parts, ...learns].map((p): BillPart => (hook === undefined || p.why !== "strikes" ? p : { ...p, says: hook }));
   return {
     key: l.key as string as ActionKey,
     kind: end.t,
@@ -350,7 +352,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     after: hidden ? null : known,
     ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? [], ...(line.ride.onLine === undefined ? {} : { onLine: line.ride.onLine }), ...(line.ride.decays === undefined ? {} : { decays: line.ride.decays }) } }),
     ...(hidden && r.own > 0 ? { own: r.own } : {}),
-    bill: withEnergy({ ...fell, parts: [...fell.parts, ...learns] }, beginsWith(state, done.state, usual, hidden) ?? usual, usual),
+    bill: withEnergy({ ...fell, parts }, beginsWith(state, done.state, usual, hidden) ?? usual, usual),
     ...(r.hers > 0 && !hidden ? { gains: r.hers } : {}),
     ...(brought > 0 ? { coin: brought } : {}),
   };

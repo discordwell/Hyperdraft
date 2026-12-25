@@ -442,6 +442,17 @@ describe("Lord Alabaster, The Collection", () => {
     const won = endTurn(game, last, ends.payload.replace("endTurn:", "")).state;
     expect([won.run.lastEncounter?.result, won.run.hp]).toEqual(["victory", last.run.hp]);
   });
+  // Regression (played, 2026-12-25): with Double Set her turn went on after it, LAND said 0, and nothing said what he would hit her for before he stood.
+  it("says on LAND what he hits her for at the end of the turn where hers goes on after he falls, and that is what he does", () => {
+    const first = ride(having(dealt("kickflip"), 200)), parts = (es: { run: { relics: unknown[] } }): void => void es.run.relics.push("double_set");
+    const s = edit(game, having(played(plantHand(game, first, ["kickflip"]), "kickflip"), 0), (es) => { parts(es); es.enc.enemies[0]!.hp = 1; es.enc.player.block = 0; });
+    const land = viewOf(s).lands[0]!, up = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
+    expect([land.landing.trick?.then, up.run.hp, lord(up).hp]).toEqual([`he hits you for ${OWN + PIECE}, and ${PAST} more get past your Block`, s.run.hp, COLLECTION.hp[1]]);
+    expect(up.run.hp - ride(up).run.hp).toBe(OWN + PIECE + PAST);
+    // The second time he stays down, and there is nothing to say.
+    const last = edit(game, played(plantHand(game, ride(having(up, 200)), ["kickflip"]), "kickflip"), (es) => void (es.enc.enemies[0]!.hp = 1));
+    expect(viewOf(last).lands[0]!.landing.trick).toBeUndefined();
+  });
   it("costs her only what she brought loose herself when he falls on turn 1, for he has no blow of his own yet", () => {
     const s = edit(game, having(played(dealt("kickflip"), "kickflip"), 0), (es) => void (es.enc.enemies[0]!.hp = 1));
     const after = endTurn(game, s, viewOf(s).lands[0]!.payload.replace("endTurn:", "")).state;

@@ -10,6 +10,7 @@ import type { Kind, Landing, SpotDid, SpotMark } from "../types.ts";
 import { KINDS, LINE_EV } from "../types.ts";
 import { DEEP_POOL } from "./deep-pool.ts";
 import { landingOf } from "./landing.ts";
+import { landsFree } from "./payload.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import { LINE_TUNING } from "./tuning.ts";
 import type { Falls, SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
@@ -175,7 +176,7 @@ function hammerHits(at: SpotAt, h: Hammer): number {
   }
 }
 /** What a landing says of the blow that comes back after it, on LAND: the number its whole fight is about. */
-const hitsBack = (who: string, n: number): SpotDid => ({ n, later: true, then: `${who} hits you for ${n}`, says: `Then ${who} hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } });
+const hitsBack = (who: string, n: number): SpotDid => ({ n, later: true, name: "Hits back", then: `${who} hits you for ${n}`, says: `Then ${who} hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } });
 
 /** What is written on a hammer, for the stage: 0 with nothing on it, nearer 1 the more it is and never there; and the number that stands for (client/skin/giant.ts). */
 export const writtenAt = (n: number): number => n / (n + 1);
@@ -708,6 +709,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       if (uid !== collectorOf(at)) return null;
       const amount = (at.es.enc.turn === 1 ? 0 : as.amount) + (piecesAt(at, LOOSE).length + piecesAt(at, FALLS).length) * (pieceHits(isHard(at.es)) - piecePast(isHard(at.es)));
       return { ...as, amount, times: amount === 0 ? 0 : 1 };
+    },
+    // Where her turn goes on after the landing that fells him (Double Set) he is up again in it, and LAND says what he hits her for at the end of it.
+    does: (at, end) => {
+      const he = collectorOf(at);
+      if (he === null || end.t === "ride" || !end.landing.up.includes(he) || !landsFree(at.es, at.s)) return null;
+      const n = blowsOf(at.es, enemyByUid(at.es, he as EnemyUid)!).reduce((all, x) => all + x, 0), past = piecesAt(at, LOOSE).length * piecePast(isHard(at.es));
+      const then = `he hits you for ${n}${past === 0 ? "" : `, and ${past} more get past your Block`}`;
+      return n === 0 ? null : { ...hitsBack("he", n), later: "falls", then, says: `At the end of this turn ${then}.` };
     },
     hears: (_, heard) => {
       const n = heard.filter((h) => h.thing?.startsWith("fall-") === true).length, hauls = heard.find((h) => h.thing === HAULS), past = heard.find((h) => h.thing === PAST);
