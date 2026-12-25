@@ -1148,7 +1148,7 @@ export type StageFigure = {
   /** Where its feet stand and its idle height, in design px inside the stage's rect. */
   readonly feet: Point;
   readonly height: number;
-  /** How wide it is drawn, for one much longer than it is tall (a car). Absent: a man's width. */
+  /** How wide it is drawn, for one that is no man by its shape (a car, a dog): the card that strikes it stops beside it by that. Absent: a man's width. */
   readonly width?: number;
   readonly weight: Weight;
   /**

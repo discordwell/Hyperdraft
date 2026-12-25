@@ -86,7 +86,7 @@ export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: Reado
     figure(l.caboose, "medium"),
     figure(l.hero, "medium", "left", FIG.engine),
     ...l.foes.filter((f) => !isUp({ thrown }, f.uid)).map((f) => {
-      const stands = figure({ ...f, art: artOf(f) }, weightOf(kinds.get(f.uid) ?? ""), facesOf(f, l.hero.feet.x), f.place.at === "aboard" ? FIG.car(f.place.flatcar) : undefined);
+      const stands: StageFigure = { ...figure({ ...f, art: artOf(f) }, weightOf(kinds.get(f.uid) ?? ""), facesOf(f, l.hero.feet.x), f.place.at === "aboard" ? FIG.car(f.place.flatcar) : undefined), width: f.box.w };
       return f.place.at === "aboard" ? { ...stands, climbs: { over: stepsTo(l, f.place.flatcar, f.height), after: BOARDS.after, leap: BOARDS.leaps } } : drops === true && runsBeside(kinds.get(f.uid) ?? "") ? { ...stands, rolls: { after: DROPS_BACK_MS.points, ms: DROPS_BACK_MS.drops } } : stands;
     }),
   ];

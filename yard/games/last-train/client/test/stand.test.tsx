@@ -10,6 +10,7 @@ import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
 import { ActorView } from "../../../../packages/shell/src/stage/actors.ts";
 import { Director } from "../../../../packages/shell/src/stage/director.ts";
 import { turnsAbout } from "../../../../packages/shell/src/stage/drawing.ts";
+import { boxOf } from "../../../../packages/shell/src/stage/figure-box.ts";
 import type { StageTokens } from "../../../../packages/shell/src/stage/light.ts";
 import type { Sample } from "../../../../packages/shell/src/stage/rig.ts";
 import { game } from "../../content/index.ts";
@@ -314,6 +315,18 @@ const drawnFrom = (kind: string, x: number, height: number, flipped: boolean): r
 // Regression (2026-12-23): the first foe on the line ahead stood half out of the page, cut by the window's left edge: it was
 // placed by its picture's middle, and it stands by its feet.
 describe("the first foe on the line ahead", () => {
+  // Regression (a player's look, 2026-12-25): the shell was not told how wide a foe is drawn and took a dog for a man, so
+  // the card that struck him stopped on him and lay over the blow.
+  it("has for the shell the box he is drawn in, which the card that strikes him stops beside", () => {
+    for (const kind of Object.keys(game.content.enemies).filter((k) => k !== HOUSE))
+      for (const size of SIZES_SEEN) {
+        const him = line([kind], size).figures.find((f) => f.id === "e1")!;
+        const box = boxOf(him), wide = him.height * aspectOf(him.art);
+        expect(box.w, `${kind} at ${size.join("x")}`).toBeCloseTo(wide, 0);
+        expect(box.x + box.w / 2).toBeCloseTo(him.feet.x);
+      }
+  });
+
   it("is drawn whole, 24 px inside the window or more, alone or with others behind it", () => {
     for (const size of [...SIZES_SEEN, [844, 640]] as const)
       for (const kind of AHEAD)
