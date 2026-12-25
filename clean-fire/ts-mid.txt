@@ -1,0 +1,30 @@
+far: three heavy things run on machine 1, yours waits for a place
+
+ RUN  v2.1.9 ~/wt/clean-fire/frontend
+
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+ Test Files  no tests
+      Tests  no tests
+     Errors  1 error
+   Start at  02:04:24
+   Duration  467ms (transform 0ms, setup 0ms, collect 0ms, tests 0ms, environment 0ms, prepare 0ms)
+
+RangeError: options.minThreads and options.maxThreads must not conflict
+ ❯ new Tinypool ../../../Hyperdraft/frontend/node_modules/tinypool/dist/index.js:745:120
+ ❯ createForksPool ../../../Hyperdraft/frontend/node_modules/vitest/dist/chunks/resolveConfig.rBxzbVsl.js:6756:16
+ ❯ forks ../../../Hyperdraft/frontend/node_modules/vitest/dist/chunks/resolveConfig.rBxzbVsl.js:7664:20
+ ❯ ../../../Hyperdraft/frontend/node_modules/vitest/dist/chunks/resolveConfig.rBxzbVsl.js:7690:27
+ ❯ executeTests ../../../Hyperdraft/frontend/node_modules/vitest/dist/chunks/resolveConfig.rBxzbVsl.js:7681:5
+ ❯ ../../../Hyperdraft/frontend/node_modules/vitest/dist/chunks/cli-api.DqsSTaIi.js:10818:9
+ ❯ Vitest.runFiles ../../../Hyperdraft/frontend/node_modules/vitest/dist/chunks/cli-api.DqsSTaIi.js:10840:12
+ ❯ Vitest.start ../../../Hyperdraft/frontend/node_modules/vitest/dist/chunks/cli-api.DqsSTaIi.js:10682:7
+ ❯ startVitest ../../../Hyperdraft/frontend/node_modules/vitest/dist/chunks/cli-api.DqsSTaIi.js:11848:7
+
+

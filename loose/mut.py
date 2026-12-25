@@ -3,6 +3,7 @@ import re,subprocess,sys,random,os
 root=os.getcwd()
 import importlib
 files=["red","white","blue","black","green","gold","plain"]
+os.environ["PYTHONDONTWRITEBYTECODE"]="1"
 random.seed(int(sys.argv[1])); sites=[]
 for f in files:
     p=f"src/cards/cube/{f}.py"; t=open(p).read()

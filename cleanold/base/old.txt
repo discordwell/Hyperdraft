@@ -1,0 +1,367 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  0%]
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  2%]
+...........................F............................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  4%]
+.............................x.xx..xx..x..........x..................... [  5%]
+..........x..xx.xx.xx................................................... [  6%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+........................................................................ [ 12%]
+........................................................................ [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+...................................................s...s.ss.ss.ss..ss..s [ 16%]
+..........s.....ss..ssss........ss.....s.s......ss.........s............ [ 17%]
+........s.s...s....s.sss...sss..ss.s......ss...sss..s................... [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 19%]
+...........ss........................................................... [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 25%]
+........................................................................ [ 25%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+........................................................................ [ 27%]
+........................................................................ [ 28%]
+..FF.................................................................... [ 29%]
+........................................................................ [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 31%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+.......s................................................................ [ 35%]
+........................................................................ [ 36%]
+........................................................................ [ 36%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+........................................................................ [ 42%]
+........................................................................ [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 44%]
+........................................................................ [ 45%]
+...................................................................F.... [ 46%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+........................................................................ [ 52%]
+........................................................................ [ 52%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 55%]
+........................................................................ [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 61%]
+........................................................................ [ 62%]
+........................................................................ [ 63%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 82%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+..................................................F..................... [ 86%]
+.................................F.............F........................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 93%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+........................................................................ [ 99%]
+...............                                                          [100%]
+=================================== FAILURES ===================================
+_________________ test_verify_fix_runs_pytest_when_test_exists _________________
+[gw0] linux -- Python 3.12.3 ~/venv/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7703bc55be60>
+tmp_path = PosixPath('/tmp/pytest-of-user/pytest-104/popen-gw0/test_verify_fix_runs_pytest_wh0')
+
+    def test_verify_fix_runs_pytest_when_test_exists(monkeypatch, tmp_path):
+        """_verify_fix should run pytest and propagate its return code."""
+        monkeypatch.chdir(tmp_path)
+        test_dir = tmp_path / "tests" / "auto_repair"
+        test_dir.mkdir(parents=True)
+        test_file = test_dir / "match-verify.py"
+    
+        # Always-passing test
+        test_file.write_text("def test_ok():\n    assert True\n")
+    
+        async def _run():
+            passed, reason = await auto_repair._verify_fix("match-verify")
+            assert passed is True
+            assert reason is None
+    
+            # Now overwrite with a failing test
+            test_file.write_text("def test_fail():\n    assert False\n")
+            passed, reason = await auto_repair._verify_fix("match-verify")
+            assert passed is False
+            assert reason is not None
+            assert "pytest exited" in reason
+    
+>       asyncio.run(_run())
+
+~/wt/check-frame/tests/test_auto_repair.py:171: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _run():
+        passed, reason = await auto_repair._verify_fix("match-verify")
+>       assert passed is True
+E       assert False is True
+
+~/wt/check-frame/tests/test_auto_repair.py:161: AssertionError
+____ test_each_pin_names_a_folder_that_holds_every_picture_its_build_ships _____
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_each_pin_names_a_folder_that_holds_every_picture_its_build_ships():
+        found = pins()
+>       assert found, "no pinned game with an art catalog: the first game's pin or its client moved"
+E       AssertionError: no pinned game with an art catalog: the first game's pin or its client moved
+E       assert []
+
+tests/test_pinned_art.py:85: AssertionError
+_____________ test_the_check_catches_a_freeze_older_than_the_build _____________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_the_check_catches_a_freeze_older_than_the_build():
+>       gid, p, m = pins()[0]
+                    ^^^^^^^^^
+E       IndexError: list index out of range
+
+tests/test_pinned_art.py:94: IndexError
+__________ test_every_test_file_collects_a_test_and_none_skips_itself __________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+request = <FixtureRequest for <Function test_every_test_file_collects_a_test_and_none_skips_itself>>
+tmp_path = PosixPath('/tmp/pytest-of-user/pytest-104/popen-gw2/test_every_test_file_collects_0')
+
+    def test_every_test_file_collects_a_test_and_none_skips_itself(request, tmp_path):
+        files = suite_files()
+        census = request.config.pluginmanager.get_plugin("suite_census")
+        whole = ({f"tests/{rel}" for rel in files} <= census.modules
+                 and not request.config.getoption("lf", default=False))
+        record = ({"tests": census.tests, "skips": census.skips} if whole
+                  else collect_in_child(ROOT, tmp_path / "census.json"))
+    
+>       assert census_problems(files, record["tests"], record["skips"]) == []
+E       AssertionError: assert ['tests/test_...ects no test'] == []
+E         
+E         Left contains one more item: 'tests/test_scp.py collects no test'
+E         Use -v to get more diff
+
+tests/test_suite_census.py:66: AssertionError
+_____________________ test_every_path_a_tool_names_exists ______________________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_every_path_a_tool_names_exists():
+        tracked = _tracked()
+>       assert new_missing(tool_texts(ROOT, tracked), repo_exists(tracked)) == []
+E       AssertionError: assert ['prompts/ult...spectator.py'] == []
+E         
+E         Left contains 4 more items, first extra item: 'prompts/ultra_ai/hearthstone.md src/server/spectator.py'
+E         Use -v to get more diff
+
+tests/test_tool_paths.py:122: AssertionError
+_____________________ test_a_planted_missing_script_fails ______________________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-user/pytest-104/popen-gw2/test_a_planted_missing_script_0')
+
+    def test_a_planted_missing_script_fails(tmp_path):
+        tracked = _tracked()
+        command = '.claude/commands/test-interceptors.md'
+        for rel in (command, SPECTATOR):
+            (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+>           shutil.copy(ROOT / rel, tmp_path / rel)
+
+tests/test_tool_paths.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/shutil.py:435: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('~/wt/check-frame/.claude/commands/test-interceptors.md')
+dst = PosixPath('/tmp/pytest-of-user/pytest-104/popen-gw2/test_a_planted_missing_script_0/.claude/commands/test-interceptors.md')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+>           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/wt/check-frame/.claude/commands/test-interceptors.md'
+
+/usr/lib/python3.12/shutil.py:260: FileNotFoundError
+________________ test_a_spectator_mode_without_its_prompt_fails ________________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_spectator_mode_without_its_prompt_fails():
+        tracked = _tracked()
+        exists = repo_exists(tracked)
+        moved = 'prompts/ultra_ai/mtg.md'
+    
+>       assert new_missing(tool_texts(ROOT, tracked), lambda path: path != moved and exists(path)) == [
+            f'{moved} {SPECTATOR}']
+E       AssertionError: assert ['prompts/ult...spectator.py'] == ['prompts/ult...spectator.py']
+E         
+E         At index 0 diff: 'prompts/ultra_ai/hearthstone.md src/server/spectator.py' != 'prompts/ultra_ai/mtg.md src/server/spectator.py'
+E         Left contains 3 more items, first extra item: 'prompts/ultra_ai/mtg.md src/server/spectator.py'
+E         Use -v to get more diff
+
+tests/test_tool_paths.py:144: AssertionError
+=============================== warnings summary ===============================
+tests/test_hearthstone_mechanics.py:24
+tests/test_hearthstone_mechanics.py:24
+tests/test_hearthstone_mechanics.py:24
+tests/test_hearthstone_mechanics.py:24
+  ~/wt/check-frame/tests/test_hearthstone_mechanics.py:24: PytestCollectionWarning: cannot collect test class 'TestResults' because it has a __init__ constructor (from: tests/test_hearthstone_mechanics.py)
+    class TestResults:
+
+tests/test_hearthstone_real_cards.py:24
+tests/test_hearthstone_real_cards.py:24
+tests/test_hearthstone_real_cards.py:24
+tests/test_hearthstone_real_cards.py:24
+  ~/wt/check-frame/tests/test_hearthstone_real_cards.py:24: PytestCollectionWarning: cannot collect test class 'TestTracker' because it has a __init__ constructor (from: tests/test_hearthstone_real_cards.py)
+    class TestTracker:
+
+tests/test_phase5b_shockland.py: 10 warnings
+  ~/wt/check-frame/tests/test_phase5b_shockland.py:48: RuntimeWarning: coroutine 'Game.start_game' was never awaited
+    game.start_game()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_land_patterns.py::test_unconditional_etb_tapped_from_text
+tests/test_land_patterns.py::test_shockland_pays_2_life_when_healthy
+tests/test_land_patterns.py::test_shockland_enters_tapped_when_low_life
+tests/test_land_patterns.py::test_discover_handler_finds_and_pulls_to_hand
+  ~/wt/check-frame/tests/test_land_patterns.py:37: RuntimeWarning: coroutine 'Game.start_game' was never awaited
+    game.start_game()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_auto_repair.py::test_verify_fix_runs_pytest_when_test_exists
+FAILED tests/test_pinned_art.py::test_each_pin_names_a_folder_that_holds_every_picture_its_build_ships
+FAILED tests/test_pinned_art.py::test_the_check_catches_a_freeze_older_than_the_build
+FAILED tests/test_suite_census.py::test_every_test_file_collects_a_test_and_none_skips_itself
+FAILED tests/test_tool_paths.py::test_every_path_a_tool_names_exists - Assert...
+FAILED tests/test_tool_paths.py::test_a_planted_missing_script_fails - FileNo...
+FAILED tests/test_tool_paths.py::test_a_spectator_mode_without_its_prompt_fails
+7 failed, 10531 passed, 47 skipped, 14 xfailed, 22 warnings in 307.03s (0:05:07)

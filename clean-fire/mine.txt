@@ -1,0 +1,11 @@
+tests/cards/pokemon
+tests/ai/pokemon
+tests/table/test_hearthstone.py
+tests/table/test_hearthstone_readings.py
+tests/table/test_hearthstone_rules.py
+tests/table/test_kindling.py
+tests/table/test_kindling_drops.py
+tests/table/test_kindling_rules.py
+tests/table/test_kindling_words.py
+tests/table/test_pokemon_questions.py
+tests/table/test_wikis.py

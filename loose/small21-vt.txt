@@ -1,0 +1,60 @@
+        at afterConnectMultiple (node:net:2154:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3000
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3000
+        at createConnectionError (node:net:2124:14)
+        at afterConnectMultiple (node:net:2154:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3000
+    }
+  ]
+}
+
+ ✓ src/wiki/door.test.tsx (12 tests) 14148ms
+   ✓ the picture of the door in the wiki > stands without the door round it: cats 786ms
+   ✓ the picture of the door in the wiki > stands without the door round it: clankers 3347ms
+   ✓ the picture of the door in the wiki > stands without the door round it: depths 1794ms
+   ✓ the picture of the door in the wiki > stands without the door round it: draft 341ms
+   ✓ the picture of the door in the wiki > stands without the door round it: finance 2198ms
+   ✓ the picture of the door in the wiki > stands without the door round it: minecraft 1425ms
+   ✓ the picture of the door in the wiki > stands without the door round it: mtg 1328ms
+   ✓ the picture of the door in the wiki > stands without the door round it: pokemon 458ms
+   ✓ the picture of the door in the wiki > stands without the door round it: scp 1822ms
+ ✓ src/table/games/yugioh/towers.test.ts (1 test) 5ms
+ ✓ src/table/games/kindling/drops.test.tsx (21 tests) 139303ms
+   ✓ with some on the bench > a card does on a creature what it says: not fed 48521ms
+   ✓ with some on the bench > a card does on a creature what it says: fed 28233ms
+   ✓ with none on the bench > a card does on a creature what it says: not fed 23987ms
+   ✓ with none on the bench > a card does on a creature what it says: fed 14539ms
+   ✓ with full on the bench > a card does on a creature what it says: not fed 5570ms
+   ✓ with full on the bench > a card does on a creature what it says: fed 3056ms
+   ✓ Hold Fast is played over either creature and fed to its cups, and says why not once one has fed 495ms
+   ✓ the card of a creature is fed to the creature it is let go on, wherever on it, and laid beside those who sit there: the word for it stands at the card 984ms
+   ✓ Lamplighter asks whom it lights only where there are two 335ms
+   ✓ the word on the wall is pressed itself, for whoever can grow stands before it 1274ms
+   ✓ with a finger also the shadow under it is pressed itself, for whoever can grow stands before it 1233ms
+   ✓ bellows, tapped, with null aimed at: a finger on the word does what it says (play:bellows), and one on the card puts it back 1815ms
+   ✓ bellows, tapped, with .kin-spot:has([data-thing=y00]) .kin-mouth .kin-part aimed at: a finger on the word does what it says (feed:bellows:y00), and one on the card puts it back 2661ms
+   ✓ twiglet, tapped, with .kin-over-bench aimed at: a finger on the word does what it says (lay:twiglet), and one on the card puts it back 2627ms
+   ✓ firecracker, tapped, with null aimed at: a finger on the word does what it says (null), and one on the card puts it back 1759ms
+ ✓ src/table/games/cats/Drawn.test.tsx (1 test) 36ms
+stderr | unknown test
+Not painted: {"what":"bowl","fill":1,"sick":false,"px":1} TypeError: Cannot read properties of null (reading 'scale')
+    at Module.paintBowl (~/wt/evening-frame/frontend/src/table/games/cats/paint/signs.ts:611:5)
+    at paint (~/wt/evening-frame/frontend/src/table/games/cats/paint/jobs.ts:33:33)
+    at ~/wt/evening-frame/frontend/src/table/games/cats/bake.ts:61:77
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+
+ Test Files  77 passed (77)
+      Tests  568 passed (568)
+   Start at  01:43:07
+   Duration  151.03s (transform 23.57s, setup 19.75s, collect 34.92s, tests 271.92s, environment 41.06s, prepare 12.40s)
+
