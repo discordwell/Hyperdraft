@@ -46,8 +46,10 @@ export const MAP: MapRules = {
   // A fight is dealt as she enters its stop (`dealt`): one this act's road has not met while there is one, then the one
   // met longest ago, never the one just fought. Dealt as the page was made, two roads in five met one hunt three times.
   apart: true,
-  // The Tiger Shark is a hunt over food, and wants a floor that can spare some: from the fourth stop on.
-  caseRows: { [fightId("a1-tiger")]: 3 },
+  // The Tiger Shark is a hunt over food, and wants a floor that can spare some: from the fourth stop on. So do the plain ones
+  // of Acts 2 and 3 that ask the most of a deck fresh from a boss: it paid 24 to 28 health in these two of Act 2 and half of
+  // that in the middle of the act (the strongest player on Hard, 2026-12-25).
+  caseRows: { [fightId("a1-tiger")]: 3, [fightId("a2-cookies")]: 3, [fightId("a2-blackfish")]: 3, [fightId("a3-wavers")]: 3, [fightId("a3-carrier")]: 3 },
   // A stop with one way on waits for a press, so the slope is seen after each stop: a Rest that led straight into the
   // next fight showed nothing of the rest.
   waits: ["rooms"],

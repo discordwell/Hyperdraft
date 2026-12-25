@@ -274,8 +274,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // How many to send: two are cut by 2 and six by 6, and what lives through it is told before END TURN.
   "a2-first-teeth": { name: "Daggertooth", health: 58,
     own: { word: "cuts", says: "However many strike it, each takes that much damage." },
-    turns: [[grow(1)], [heavy(15, "gape"), light(8), light(4)], [light(11), light(8), light(5)], [heavy(16, "gape"), light(9), light(5)], [light(11), light(9), light(6)]],
-    frenzy: [[light(11), light(8), heavy(15, "gape")]], easier: { health: 75, strike: 5 } },
+    turns: [[grow(1)], [heavy(14, "gape"), light(6), light(4)], [light(9), light(7), light(4)], [heavy(15, "gape"), light(8), light(4)], [light(10), light(7), light(5)]],
+    frenzy: [[light(10), light(7), heavy(14, "gape")]], easier: { health: 75, strike: 4 } },
   // Whom to let live: a living one strikes for 2 now and then and any light stops it, and a dead one is a strike of the hunter's every turn, for good.
   "a2-first-cold": { name: "Cold Squid", health: 49, how: "reach",
     own: { word: "cannibal", each: 4, most: 8, says: "It eats its own dead, and strikes once more for each." },
@@ -295,13 +295,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Whom to stand in front of: they leave her alone and go for the best thing she has, every turn, until something small is in their way.
   "a2-cookies": { name: "Cookiecutters", several: true, health: 52,
     own: { word: "bites", says: "The small ones bite your biggest, and it stays that much smaller until it leaves your floor." },
-    turns: [[grow(1)], [light(9), light(6)], [heavy(12), light(7), light(5)], [light(10), light(7), light(6)], [heavy(13), light(7), light(6)]],
-    frenzy: [[light(11), heavy(12), light(5)]], easier: { health: 75, strike: 5 } },
+    turns: [[grow(1)], [light(7), light(5)], [heavy(11), light(6), light(4)], [light(8), light(6), light(5)], [heavy(12), light(6), light(5)]],
+    frenzy: [[light(9), heavy(11), light(4)]], easier: { health: 75, strike: 3 } },
   // Whether to pay now or later: it strikes hardest first, and again on turn 5, so the turns between are hers to strike in. (Nothing grows on turn 1.)
   "a2-blackfish": { name: "Blackfish", health: 62,
     own: { word: "tires", says: "It strikes weaker each turn, and on turn 5 at full strength again." },
-    turns: [[rest("Circle")], [light(17), light(9), light(3)], [light(13), light(7), light(3)], [light(7), light(4)], [light(20), light(11), light(5)], [light(15), light(8), light(3)], [light(8), light(5)]],
-    frenzy: [[light(20), light(11), light(5)]], easier: { health: 75, strike: 5 } },
+    turns: [[rest("Circle")], [light(16), light(8)], [light(12), light(7), light(3)], [light(7), light(4)], [light(18), light(10), light(4)], [light(14), light(7), light(3)], [light(8), light(5)]],
+    frenzy: [[light(18), light(10), light(4)]], easier: { health: 75, strike: 4 } },
   // How many she can afford to have there: each body more makes every one of its strikes stronger, on whoever guards and on her.
   "a2-fangtooth": { name: "Fangtooth", health: 72,
     own: { word: "crowds", says: "Its strikes are 1 stronger for each of your followers." },
