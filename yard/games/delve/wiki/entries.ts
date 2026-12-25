@@ -18,7 +18,7 @@ import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { stops } from "./events.ts";
 import { HOW } from "./hints.ts";
 import { RUN_PAGES } from "./run.ts";
-import { T, reading } from "./terms.ts";
+import { GONE, T, reading } from "./terms.ts";
 
 const { cards, relics } = game.content;
 
@@ -178,7 +178,7 @@ const STUFF: readonly { readonly of: string; readonly makes: string; readonly us
 ];
 const SIDES = STUFF.map((s) => ({ ...s, made: makers(s.of), read: readers(s.of) }));
 
-const EVERY: readonly Address[] = [...Object.keys(cards).map((id): Address => `c:${id}`), ...Object.keys(relics).map((id): Address => `r:${id}`)];
+const EVERY: readonly Address[] = [...Object.keys(cards).map((id): Address => `c:${id}`), ...Object.keys(relics).map((id): Address => `r:${id}`)].filter((to) => !GONE.has(to));
 const KIND_OF: ReadonlyMap<Address, string> = new Map(Object.keys(cards).map((id) => [`c:${id}`, groupOf(id)]));
 /** The first five that fit, each thing's own list beginning after itself, so that not every page names the same five; its own kind of deck first. */
 function five(to: Address, fits: (x: Address) => boolean): readonly Address[] {
@@ -270,6 +270,9 @@ export const entries: OwnEntries = {
   does,
   goes,
   unhidden,
-  without: Object.fromEntries(TOLD_AS_STOP.map(([page, stop]) => [page, `the stop ${stop} says it`])),
+  without: {
+    ...Object.fromEntries(TOLD_AS_STOP.map(([page, stop]) => [page, `the stop ${stop} says it`])),
+    ...Object.fromEntries([...GONE].map((card) => [card, "no run is offered it any more"])),
+  },
   questionsOn: Object.fromEntries(TOLD_AS_STOP),
 };
