@@ -1065,7 +1065,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["turncoat-octopus+"], hand: ["scraps", "nip"] }, (w) => w.cast("scraps").ink("nip:g"), { floor: ["turncoat-octopus 4/3"] }]],
   },
   "says-who": {
-    // This round the hunter's own rule does not count. Draw a card. What each rule comes to without it is in hush.test.ts.
+    // This round the hunter's own rule does not count. Draw a card.
     plain: [
       // The Oarfish takes 4 of a hit at most: a thrown Coelacanth lands with all of its 27.
       [{ hunt: "a2-oarfish", floor: ["coelacanth^20"], hand: ["says-who", "cannonball"] }, (w) => w.cast("says-who").cast("cannonball", { name: ["coelacanth"] }), { hand: HAND(1), dealt: 7 + 20, paid: 1 + 2 }],
