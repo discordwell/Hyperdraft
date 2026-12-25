@@ -154,6 +154,8 @@ export interface GameModule<B extends Board = Board> {
   /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
    * picture and not into the ground. Whoever pressed waits for it: end it yourself when it takes long. */
   paints?: () => Promise<unknown>;
+  /** The match is known and its page does not stand yet: what takes long to make is begun here. Nothing waits for it. */
+  readies?: (page: Page<B>) => void;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
   /** What stands large for the deck that is chosen, one component for as long as the door is open: a new `deck` was just chosen. `shown` is the one
