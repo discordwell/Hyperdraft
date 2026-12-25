@@ -1,7 +1,6 @@
 // The game's foes, made of their rows (foes/, one file for each act). The rows hold every number as Hard plays it;
-// Regular's are made from them here (`regularOf`): 15% less health, and on each hit 1 less in Act 1, 10% less in Act 2 and
-// 13% less in Act 3. The bosses of Acts 2 and 3 have shares of their own (`REGULAR.boss`). What a foe has of its own on Hard
-// alone (`HARDS`) Regular's is without. A foe's definition carries both, so the core plays the difficulty's (`hardBaseHp`,
+// Regular's are made from them here (`regularOf`): 15% less health in Acts 1 and 2, and on each hit 1 less, or 10% less in Act
+// 2, whose boss has a share of its own. What a foe has of its own on Hard alone (`HARDS`) Regular's is without. A foe's definition carries both, so the core plays the difficulty's (`hardBaseHp`,
 // `hardEffect`; the train's data.ts `foeDataOf`).
 //
 // Two of a kind start a move apart (`startOf`), so their turns differ, but where a row or a room says otherwise.
@@ -50,14 +49,14 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = FOE_ROWS;
 
 /**
  * Regular's share of a foe's health on Hard, and of each of its hits, in ten thousandths: by act, and for the bosses of
- * Acts 2 and 3. A hit is always at least 1 less than Hard's, and in Act 1 it is that. At their acts' shares, and again with
- * only their hits less, the two bosses took from Regular more than one in four of the runs it had won (24 and 18 runs,
- * 2026-12-23). At the Devil's share the Company Town cost less than the hard fights before it, and a boss is never lighter
- * than those: it has half of what that share took off it back (24 runs: 15 health where it cost 7, and none ended there).
+ * Act 2. A hit is always at least 1 less than Hard's, and in Acts 1 and 3 it is that. At their act's share the bosses of Act
+ * 2 took too many of the runs Regular had won, and at a smaller one the Company Town cost less than the hard fights before
+ * it, and a boss is never lighter than those (24 runs, 2026-12-23). Act 3 had a share too, and the Devil a smaller one: a
+ * first run that came to the act won it more often than not, and nothing before it had stopped one (2026-12-25).
  */
 const REGULAR = { 1: { hpBps: 8500, hitBps: 10000 }, 2: { hpBps: 8500, hitBps: 9000 }, 3: { hpBps: 10000, hitBps: 10000 }, boss2: { hpBps: 8750, hitBps: 8500 } } as const;
 
-/** What Regular takes of a foe's numbers: its act's shares, or a boss's for the bosses of Acts 2 and 3 and what the Town builds and throws. */
+/** What Regular takes of a foe's numbers: its act's shares, or a boss's for the bosses of Act 2 and what the Town builds and throws. */
 type Share = { readonly hpBps: number; readonly hitBps: number };
 const shareOf = ({ act, role, data }: Foe): Share => REGULAR[act === 2 && (role === "boss" || data.role === "model" || data.role === "house") ? "boss2" : act];
 const regularHp = (hp: number, { hpBps }: Share): number => Math.round((hp * hpBps) / 10000);
@@ -72,7 +71,10 @@ const regularMove = (m: Move, share: Share): Move => ({ ...m, does: m.does.map((
 /** Another foe a foe brings or becomes, on Regular. */
 const regularOther = <T extends { readonly hp: number }>(other: T, share: Share): T => ({ ...other, hp: regularHp(other.hp, share) });
 
-/** What a foe has of its own on Hard alone: it answers a train that is done with it before it has moved, which on Regular is the reward for such a train. */
+/**
+ * What a foe has of its own on Hard alone: it answers a train that is done with it before it has moved, which on Regular is the
+ * reward for such a train. The Devil's Strength gets past Block on both (`regularData`): it is what ends a fight sat out.
+ */
 const HARDS = ["quick", "parting", "sings", "behind", "past"] as const satisfies readonly (keyof FoeData)[];
 
 /** A foe's train data on Regular. */

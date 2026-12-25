@@ -18,10 +18,9 @@
 // Harder hits where they cost a good train as much as a poor one; the Coyotes and the Trestle Gang have none, for at the
 // first only the poor train paid, and the second was dear to both (2026-12-25).
 //
-// Then every hit of the act went up by three twentieths on Hard, the Devil's too, but for the Drovers', who got a question for it:
-// a first run by somebody who knows such games won it twice as often as it should (40 first runs, 2026-12-25). Regular is a
-// step harder with it, in this act alone, where every first run on it that was lost had ended: its rooms hit as the act was
-// drawn, and the Devil comes with nine tenths of his health and hits as he did on Hard until then (content/foes.ts `REGULAR`).
+// Then every hit of the act went up by three twentieths, the Devil's too, but for the Drovers', who got a question for it: a
+// first run got through it too often. Regular was as much too kind, and in this act alone, so here its foes have Hard's
+// numbers (content/foes.ts `REGULAR`). What Hard has beyond that are its questions, and whom the rooms bring (2026-12-25).
 
 import type { FoeRows } from "./rows.ts";
 import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
@@ -155,10 +154,12 @@ export const ACT3_FOES = {
   // More of him stands on the train than on the horse, and he hits for less there than he did, so the fight is won or lost
   // over turns that show it: with 500 and 480 health and hits of 46 and 40, then 39 and 25 twice, half the fights were over
   // by turn 6 and most of what he took went in his first two turns or in one blow aboard (72 such runs, 2026-12-23).
-  // On Hard his Strength gets past Block, all three ways he fights: a train that Blocked all he did outlasted him, and more
+  // His Strength gets past Block, all three ways he fights: a train that Blocked all he did outlasted him, and more
   // health or harder hits only made that fight longer, or stopped the trains that build and hit (17 trains kept as they
   // reached him, 2026-12-25).
-  // On his horse. grown: 230; 24, 18, 20, 15 twice. small: 300 for the whole of him; 15, 10, 12, 10 twice
+  // On his horse he was the easy one of the three: with 440 and 670 health, and hits of 48 and 51, then 39, 22 twice and 38,
+  // no first run that reached him so was stopped by him, and most by the other two (2026-12-25).
+  // grown: 230; 24, 18, 20, 15 twice. small: 300 for the whole of him; 15, 10, 12, 10 twice
   devil: {
     name: "The Devil Himself", role: "boss", hp: 540, data: { at: "alongside", past: true, role: "devil", twice: true, then: { foe: "devil_aboard", hp: 820, strength: 6 } },
     cycle: [
@@ -187,7 +188,8 @@ export const ACT3_FOES = {
   // she comes up for his other two moves and falls back for the first, and what hits belongs at the front. At half his health
   // he drops back along the whole of hers in place of a move: a long train has its day, and his next dinner is three turns off.
   // On Hard he was the easy one of his three ways: harder hits alone or more health alone stopped few of the trains that reach
-  // him, and both together stop about as many as the other two do (2026-12-25). Regular has what it had.
+  // him, and both together stop about as many as the other two do (2026-12-25). Regular's has less of both, for at Hard's
+  // numbers he would be the hard one there.
   devil_table: {
     name: "The Devil Himself", role: "boss", hp: 1450, data: { at: "alongside", past: true, beside: { n: 2 } }, stands: { tall: 1.3, on: "rails" }, regular: { hp: 1270, hitBps: 7700 },
     cycle: [move("Dinner Is Served", null, [word("serve", 30)], 3), move("I'll Have That One", "hook", [onCar(75, "car:beside")], 3), move("Spill the Gravy", "club", [hit(60)], 3)],
