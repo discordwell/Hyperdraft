@@ -47,10 +47,8 @@ describe("the symbols that earn a wild", () => {
     const at = (which: typeof on) => spent.map((c) => c.symbols.filter((_, i) => which.get(c.uid)?.has(i)).join(" "));
     return { earns: at(earns), lost: at(only) };
   };
-  test("are those of each kind that no step takes, once", () => {
+  test("are the first of each kind that no step takes, and none of a kind that lies on a step or was on the case before", () => {
     expect(told(cards(["boot"], ["lens", "boot"], ["lips"], ["key"]), ["boot", "boot", "lens", "lips", "key"])).toEqual({ earns: ["boot", "lens", "lips", "key"], lost: ["", "boot", "", ""] });
-  });
-  test("and none of a kind that lies on a step, or was on the case earlier in the turn", () => {
     expect(told(cards(["boot"], ["boot", "lens"], ["key"]), ["boot", "lens", "key"], ["key"])).toEqual({ earns: ["", "lens", ""], lost: ["", "boot", "key"] });
   });
 });

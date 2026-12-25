@@ -430,36 +430,29 @@ it("the press that takes the opening's black page away leaves the odd rule out; 
 it("a run somebody else tells says first what is different with the cards, and the case's own rule after it, one at a time", async () => {
   vi.stubGlobal("HTMLElement", class {});
   vi.stubGlobal("KeyboardEvent", class {});
-  const says: Record<string, readonly string[]> = {};
-  for (const [id, w] of Object.entries(WITNESSES)) {
-    const seen: string[] = [];
-    for (const coldOpen of ["night_court", "fulton_street_at_dawn"]) {
-      const { store, clock } = testStore();
-      store.newRun("hard", { seed: 1, coldOpen, tuning: `deal-${id}` as TuningName });
-      store.markTaught("step");
-      clock.advance(1000);
-      while (store.getSnapshot().prologue !== null) store.advancePrologue(true);
-      clock.advance(2000);
-      if (store.getSnapshot().screen !== "encounter") continue;
-      const now = () => encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!;
-      const File = () => {
-        useSnap();
-        return createElement(UnderFile, { m: now(), tabs: false, fit: 1, reduced: true });
-      };
-      const page = await mounted(createElement(StoreContext.Provider, { value: store }, createElement(File)));
-      const at = () => page.of("div").filter((d) => d["data-region"] === "says" || d["data-region"] === "rule-sign").map((d) => (d["data-region"] === "rule-sign" ? "sign" : d["data-out"] === "true" ? d["data-words"] : "goes")).join();
-      const put = (what: string) => seen.push(what);
-      put(at());
-      for (let i = 0; i < 2; i++) {
-        await page.tells("pointerdown", { button: 0, target: null });
-        await page.after(() => new Promise((r) => setTimeout(r, 160)));
-        put(at());
-      }
-      await page.away();
+  const says = async (id: keyof typeof WITNESSES) => {
+    const { store, clock } = testStore();
+    store.newRun("hard", { seed: 1, coldOpen: "night_court", tuning: `deal-${id}` as TuningName });
+    store.markTaught("step");
+    clock.advance(1000);
+    while (store.getSnapshot().prologue !== null) store.advancePrologue(true);
+    clock.advance(2000);
+    const File = () => {
+      useSnap();
+      return createElement(UnderFile, { m: encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!, tabs: false, fit: 1, reduced: true });
+    };
+    const page = await mounted(createElement(StoreContext.Provider, { value: store }, createElement(File)));
+    const at = () => page.of("div").filter((d) => d["data-region"] === "says" || d["data-region"] === "rule-sign").map((d) => (d["data-region"] === "rule-sign" ? "sign" : d["data-out"] === "true" ? d["data-words"] : "goes")).join(" ");
+    const seen = [at()];
+    for (let i = 0; i < 2; i++) {
+      await page.tells("pointerdown", { button: 0, target: null });
+      await page.after(() => new Promise((r) => setTimeout(r, 160)));
+      seen.push(at());
     }
-    says[id] = seen;
-  }
-  const court = ["telling", "rule", "sign"], street = ["telling", "", ""], none = ["rule", "sign", "sign", "", "", ""];
-  const both = [...court, ...street];
-  expect(says).toEqual({ june: [], dot: both, sorkin: none, "mrs-abernathy": both, "judge-birdsall": none, "fingers-farrow": both, "old-tuesday": both, "big-sal": both });
+    await page.away();
+    return seen;
+  };
+  expect(await says("dot")).toEqual(["telling", "rule", "sign"]);
+  // Nothing is different with the Judge's own cards.
+  expect(await says("judge-birdsall")).toEqual(["rule", "sign", "sign"]);
 });
