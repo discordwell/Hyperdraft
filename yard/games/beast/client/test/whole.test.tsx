@@ -7,6 +7,8 @@ import type { EndingSlot } from "../../../../packages/core/src/index.ts";
 import { holding } from "../../../../packages/shell/src/art/held.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
 import type { ArtTable, Size } from "../../../../packages/shell/src/game.ts";
+import { BEFORE_LAST } from "../../content/act3/index.ts";
+import { AFTER_THE_DOORMAN } from "../../content/act3/script.ts";
 import { game } from "../../content/index.ts";
 import { PLATE, art, artWith, dayOneCell, togetherCell } from "../art.tsx";
 import { PAGE_KEPT } from "../framing.ts";
@@ -23,6 +25,8 @@ const PAGES = [
     ...INTRO.screens!.map((s) => s.picture),
     ...game.content.acts.flatMap((a) => [...panels(a.opening), ...panels(a.closing), ...panels(a.ending)]),
     ...(game.content.map?.scenes ?? []).flatMap((r) => panels(r.panels)),
+    ...AFTER_THE_DOORMAN.map((p) => `scene/${p.picture}`),
+    ...Object.values(BEFORE_LAST).flatMap(panels),
     ...[ART.lost, ART.endCard, ART.reading, ART.together, DAY_ONE],
   ]),
 ];

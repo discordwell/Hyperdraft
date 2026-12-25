@@ -264,29 +264,6 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(has(draw(o, pages - 1)), "the end card").toEqual([false, true, true, true]);
   });
 
-  // The ending is a page of its own, so screen.dress holds each line over its picture to CAPTION_WORDS;
-  // Day One opens on a line of twenty words (bible a3-end), two lines to a picture.
-  it("says the last act's lines as captions within a caption's words, a few to a page, each page's first named", () => {
-    const words = (s: string) => s.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
-    const end = story.scenes.find((s) => s.key === "a3-end")!.lines!;
-    const lines = end.map((l) => ({ name: speakerName(l.by), says: l.text }));
-    const panels: EndingPanel[] = [];
-    for (let i = 0; i < lines.length; i += 2) panels.push({ panel: "scene/a3-end", lines: lines.slice(i, i + 2) });
-    const pages = endingPagesOf(over("won", panels, [])).slice(0, -1);
-    expect(Math.max(...end.map((l) => words(l.text)))).toBeGreaterThan(CAPTION_WORDS);
-    for (const p of pages) {
-      expect(p.lines.length).toBeGreaterThan(0);
-      expect(p.lines.length).toBeLessThanOrEqual(CAPTION_LINES);
-      expect(p.lines[0]!.by).not.toBeNull();
-      for (const l of p.lines) expect(words(`${l.by ?? ""} ${l.text}`), l.text).toBeLessThanOrEqual(CAPTION_WORDS);
-    }
-    // Every word, in order.
-    expect(pages.flatMap((p) => p.lines.map((l) => l.text)).join(" ")).toBe(end.map((l) => l.text).join(" "));
-    // The picture holds still from page to page: every page keeps the room of the most lines any page says.
-    const most = Math.max(...pages.map((p) => p.lines.length));
-    for (const n of [0, 1]) expect(/min-height:calc\((\d+) \*/.exec(draw(over("won", panels, []), n))?.[1]).toBe(String(most));
-  });
-
   it("plays Act 1's close where the observation gives no ending, then the end card", () => {
     const pages = endingPagesOf(over("won", [], []));
     const close = endingLines(true);

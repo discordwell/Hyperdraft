@@ -32,6 +32,12 @@ const LIFTS = 900;
 /** A line in the pieces it is said in: its sentences, and the breath after a "..." or a ";". */
 export const piecesOf = (text: string): readonly string[] => text.split(/(?<=[.!?;])\s+/);
 
+/** Has a film ready for a painting, where there is one. */
+async function fetched(film: Film, picture: string): Promise<void> {
+  const painting = paintingOf(picture);
+  if (painting !== null) await film.load(picture, painting, deepOf(picture)).catch(() => {});
+}
+
 const SHEET = `
 @keyframes film-says { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes film-beside { from { opacity: 0; transform: translateX(-46px); } to { opacity: 1; transform: none; } }
@@ -56,6 +62,8 @@ export function FilmPages(props: {
   const n = Math.min(pages.length - 1, Math.max(0, props.n)), page = pages[n]!, shot = shotOf(page.picture);
   const moves = useMoves(), store = useStore(), lifts = under != null, held = props.holds != null;
   const canvas = useRef<HTMLCanvasElement>(null), over = useRef<HTMLCanvasElement>(null), film = useRef<Film | null>(null);
+  /** This page and no other, for one who shows them one by one, each in a list of its own (intro.tsx). */
+  const said = `${n} ${page.picture} ${page.lines.map((l) => l.text).join(" ")}`;
   /** When the shot that stands began, and the one before it with how far that was, on the page's clock. */
   const began = useRef<{ readonly picture: string | null; readonly at: number; readonly was: { readonly picture: string; readonly ms: number } | null }>({ picture: null, at: 0, was: null });
   const now = useRef({ size, held, lifts, moments: props.moments ?? [] });
@@ -71,10 +79,7 @@ export function FilmPages(props: {
     film.current = made;
     if (made === null) return;
     void (async () => {
-      for (const picture of new Set([...pages.slice(n), ...pages.slice(0, n)].map((p) => p.picture))) {
-        const painting = paintingOf(picture);
-        if (painting !== null) await made.load(picture, painting, deepOf(picture)).catch(() => {});
-      }
+      for (const picture of new Set([...pages.slice(n), ...pages.slice(0, n)].map((p) => p.picture))) await fetched(made, picture);
     })();
     return () => {
       film.current = null;
@@ -87,6 +92,7 @@ export function FilmPages(props: {
     const asked = start, was = began.current;
     if (was.picture !== page.picture) began.current = { picture: page.picture, at: start, was: was.picture === null ? null : { picture: was.picture, ms: start - was.at } };
     lifted.current = null;
+    if (film.current !== null) void fetched(film.current, page.picture);
     let on = true, told = 0;
     const sparks = new SparksOn(shot);
     store.clock.loop(() => {
@@ -124,7 +130,7 @@ export function FilmPages(props: {
     return () => {
       on = false;
     };
-  }, [n, moves]);
+  }, [said, moves]);
 
   // With motion off, and until the film draws, the painting itself, laid as the camera would leave it.
   const eye = moves ? eyeAt(shot, 0) : (shot.still ?? shot.to), still = shownBy(lifts ? { ...eye, at: [eye.at[0], 0] } : eye, size), url = paintingOf(page.picture);
@@ -142,7 +148,7 @@ export function FilmPages(props: {
           <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: lifts ? "62%" : page.lines.length === 0 ? 0 : page.lines.length > 1 ? "46%" : "36%", background: `linear-gradient(to top, rgba(3,6,9,.92) 0, rgba(3,6,9,${lifts ? 0.8 : 0.62}) 34%, rgba(3,6,9,${lifts ? 0.36 : 0.2}) 70%, rgba(3,6,9,0) 100%)`, transition: moves ? "height .6s" : "none" }} />
         </div>
         <div style={{ position: "absolute", left: phone ? 14 : 40, right: phone ? 14 : 40, bottom: phone ? 10 : 30, display: "flex", flexDirection: "column", gap: phone ? 8 : 20 }}>
-          {stands && <Lines key={n} page={page} at={at} px={px} room={phone ? (props.aside == null ? 104 : 156) : 190} />}
+          <Lines key={`${said} ${stands}`} waits={!stands} page={page} at={at} px={px} room={phone ? (props.aside == null ? 104 : 156) : 190} />
           {under}
           {foot({ left: 0 }, props.aside)}
           {foot({ right: 0 }, props.go)}
@@ -154,11 +160,11 @@ export function FilmPages(props: {
 }
 
 /** What is said on a page, as a film has it under its picture: who says it over each line, and each piece of it as it is said. From beside the picture it stands at its edge and comes in from there. */
-function Lines(props: { readonly page: FilmPage; readonly at: readonly (readonly number[])[] | null; readonly px: number; readonly room: number }) {
+function Lines(props: { /** The film has not begun: they are there to be read out, and not seen. */ readonly waits: boolean; readonly page: FilmPage; readonly at: readonly (readonly number[])[] | null; readonly px: number; readonly room: number }) {
   const { page, at, px, room } = props, beside = page.beside === true;
   const comes = (ms: number | undefined, name = "film-says"): CSSProperties => (ms === undefined ? {} : { animation: `${name} 420ms ease-out ${ms}ms both` });
   return (
-    <div data-scene-lines="" style={{ display: "flex", justifyContent: beside ? "flex-start" : "center", padding: beside ? `0 ${room}px 0 0` : `0 ${room}px` }}>
+    <div data-scene-lines="" style={{ opacity: props.waits ? 0 : undefined, display: "flex", justifyContent: beside ? "flex-start" : "center", padding: beside ? `0 ${room}px 0 0` : `0 ${room}px` }}>
       <div style={{ display: "flex", flexDirection: "column", gap: px * 0.35, maxWidth: px * 44, ...(beside ? comes(at?.[0]?.[0], "film-beside") : {}) }}>
         {page.lines.map((l, i) => (
           <p key={i} style={{ margin: 0, fontSize: px, lineHeight: 1.28, textWrap: "balance", textShadow: "0 2px 3px #000, 0 0 16px #000" } as CSSProperties}>
