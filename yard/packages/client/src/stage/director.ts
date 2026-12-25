@@ -1791,14 +1791,20 @@ export class Director {
     this.ahead(this.coming, t);
     const a = this.rigs.get("augie");
     const to = this.to;
+    // On his way to a man, or at him for the next blow, his hands are full: the step's symbols come home without him.
+    const busy = this.out(t) && !(to !== null && "out" in to);
     if (this.sets && a !== undefined && to !== null && this.homes.length > 0 && !this.reduced && !this.snapped) {
       this.sets = false;
-      this.setsOut(a, to, t);
+      if (!busy) this.setsOut(a, to, t);
     }
     while (this.homes.length > 0 && t >= this.homes[0]! - WORK.in) {
       const home = this.homes.shift()!;
       this.worked++;
       if (a === undefined || this.reduced || this.snapped || (to !== null && "out" in to)) continue;
+      if (busy) {
+        this.answers(a, home, GIVES.least + (1 - GIVES.least) * Math.min(1, this.worked / GIVES.full));
+        continue;
+      }
       const them = to !== null && "who" in to && this.works !== a.rest;
       if (them && (this.before === null || this.before.from > home)) {
         // He is not there: he says it to them from where he is, and never strikes the air.

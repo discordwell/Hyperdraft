@@ -217,6 +217,25 @@ describe("the director", () => {
     expect(shown[1]!.t).toBe(1400);
   });
 
+  // Regression (2026-12-25): on his way to a man a symbol came home in the step of a door; he put his shoulder to the air,
+  // slid half the way back and stood before the man in the next picture, 380 px on.
+  it("goes on to his man while a symbol comes home in a step, and does no work on it on the way", () => {
+    const d = new Director({ ...env, painted: () => true });
+    const at = scene([1]);
+    d.place({ ...at, augie: { ...at.augie, pose: "force", to: { thing: { x: 60, y: 200 }, hand: true } } }, 0);
+    d.placed([560]);
+    const seen: { readonly x: number; readonly pose: string }[] = [];
+    for (let t = 0; t < 700; t += 16) {
+      d.ahead({ t: 700, on: 1, extra: true }, t);
+      d.work(t);
+      seen.push(look(d, "augie", t));
+    }
+    expect(seen.map((s) => s.pose)).not.toContain("force");
+    // Forward all the way, but for what he leans back as he draws his fist.
+    for (const [i, s] of seen.entries()) if (i > 0) expect(s.x - seen[i - 1]!.x).toBeGreaterThan(-12);
+    expect(d.rigs.get(1)!.slot.at(0) - seen.at(-1)!.x).toBeLessThan(260);
+  });
+
   // The game is about the symbols that go into the steps (221 a run), and nobody in the room took notice of them.
   it("has the men a step is done to give way at each symbol, more each time, and all of them under its stamp", () => {
     const d = new Director(env);
