@@ -11,7 +11,7 @@ export const paidThisTurn = (es: EncSim): number => now(es).deeds.kinds.filter((
 /** Once a turn, once a reset or once a fight: whether it still can, and that it has. */
 const can = (es: EncSim, what: string): boolean => has(es.run, what.split(":")[1]!) && !now(es).done.includes(what);
 const did = (es: EncSim, what: string): void => set(es, { done: [...now(es).done, what] });
-export const forget = (es: EncSim, what: "turn" | "reset" | "clock"): void => set(es, { done: now(es).done.filter((d) => !d.startsWith(`${what}:`)) });
+export const forget = (es: EncSim, what: "turn" | "reset" | "clock" | "hurt"): void => set(es, { done: now(es).done.filter((d) => !d.startsWith(`${what}:`)) });
 
 const JORGE = relicId("jorge");
 /** Fights the suitcase is still good for, this one counted. */
@@ -103,10 +103,32 @@ export function softer(es: EncSim, { amount }: IncomingHit): HitAnswer {
 }
 /** A hit has cost him health. */
 export function hurt(es: EncSim, lost: number): void {
+  if (lost > 0 && can(es, "hurt:madison")) did(es, "hurt:madison");
   if (lost <= 0 || !can(es, "fight:davit")) return;
   did(es, "fight:davit");
   set(es, { more: now(es).more + 3 });
 }
+/** A turn begins, and the clock has given what it gives: the plaster's, for a hit since the last one. */
+export function plastered(es: EncSim): void {
+  const hit = has(es.run, "madison") && now(es).done.includes("hurt:madison");
+  forget(es, "hurt");
+  if (hit) changeEnergy(es, 2);
+}
+/** A subagent is back: the first of a turn has a token with it. */
+export function badged(es: EncSim): void { if (can(es, "turn:priya")) { did(es, "turn:priya"); changeEnergy(es, 1); } }
+/** Of so many cards played, the counter pays for the last. */
+const CLICKS = 5;
+/** A card has been played, and is counted: how many more it takes. */
+export function counted(es: EncSim): void {
+  if (!has(es.run, "wei")) return;
+  const more = (now(es).deeds.clicks ?? CLICKS) - 1;
+  set(es, { deeds: { ...now(es).deeds, clicks: more === 0 ? CLICKS : more } });
+  if (more === 0) changeEnergy(es, 1);
+}
+/** What a foe gets on top of the Faults it is given. */
+export const oneMore = (es: EncSim): number => (has(es.run, "yuki") ? 1 : 0);
+/** The shelf is up with the last of its fights. */
+export const shelfDone = (es: EncSim): number => { const id = relicId("luca"); return has(es.run, "luca") && (relicDef(es.game.content, id).fights ?? 0) - (es.run.worn?.[id] ?? 0) === 1 ? 1 : 0; };
 /** Every attack of his does so much more from now on, till the fight is over. */
 export const grows = (es: EncSim, n: number): void => { if (n > 0) set(es, { deeds: { ...now(es).deeds, grown: now(es).deeds.grown + n } }); };
 /** The last token has just gone. */

@@ -22,6 +22,8 @@ const kept = (rarity: RelicDef["rarity"], id: string, name: string, worth: numbe
 /** What only the developer of that id gives. */
 const theirs = (id: string, name: string, worth: number, says: string, passives: Passives = none, more: Partial<RelicDef> = {}): Kept => kept("uncommon", id, name, worth, says, passives, { place: { at: "caller" }, ...more });
 
+const RARE = ["candle", "bell", "timer", "plant"].map(relicId);
+
 const ALL: readonly Kept[] = [
   theirs("tomasz", "Open Umbrella", 5, "You start each fight with 10 Block.", each("encounterStart", block(10))),
   theirs("haruka", "Second Screen", 3, "When you open a present, you keep your hand and draw 5 more cards."),
@@ -39,6 +41,13 @@ const ALL: readonly Kept[] = [
   theirs("freya", "Key on a Nail", -1, "Freya gave you 2 other artifacts. In return, you get no cookies from {next}.", run("goldTimes", { set: 0 }), { fights: 2 }),
   theirs("mateo", "Rubber Stamp", 4, "After each of {next}, you take every card you are offered, or none at all.", none, { fights: 3 }),
   theirs("zeynep", "Finished Jigsaw", 4, "In your next hard fight in a hacker house, every foe starts with 1 health, but you win no artifact.", none, { fights: 1, against: "elite", noRelic: true }),
+
+  theirs("madison", "Sticking Plaster", 4, "When a hit costs you health, you start your next turn with 2 more tokens."),
+  theirs("klaus", "Wall Planner", 5, "After a turn in which you play no attack, your first hit deals double damage."),
+  theirs("priya", "Name Badges", 5, "Each turn, the first subagent that comes back brings you 1 token."),
+  theirs("wei", "Click Counter", 5, "In each fight, every 5th card you play gives you 1 token."),
+  theirs("yuki", "Cracked Tablet", 4, "Each time you give a foe Faults, it gets 1 more."),
+  theirs("luca", "Half a Bookshelf", 5, "When you have won {next}, you choose a rare artifact.", { triggers: [{ on: "caseClosed", when: { cond: "compare", of: { count: "mech", id: "limit", of: "shelf is done" }, atLeast: 1 }, effect: [{ op: "reward", grant: { grant: "relicOf", relics: RARE } }] }], statics: [] }, { fights: 3 }),
 
   // What the skylights give (events.ts).
   theirs("tape", "A Lot of Tape", 5, "In each fight, the first hit that would cost you health costs you none."),

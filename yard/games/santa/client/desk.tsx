@@ -171,7 +171,7 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
   const store = useStore(), leave = phase.at === "ask" ? phase.leave : null, [called, setCalled] = useState(0), first = phase.at === "notes" ? "First choose a card." : phase.at === "ask" && leave === null ? "You have no present." : null;
   useEffect(() => setCalled(0), [phase.at]);
   useEffect(() => { if (called === 0) return; const t = setTimeout(() => setCalled(0), 1800); return () => clearTimeout(t); }, [called]);
-  const place = useTip(first === null ? { title: "Give a present", line: `${who.name} gets it, and you get what the note says. In the last fight you get it back.` } : { title: "The place for a present", line: first });
+  const place = useTip(first === null ? { title: "Give a present", line: `${who.name} gets it, and you get what the note says. In the last fight, they send you 1 token.` } : { title: "The place for a present", line: first });
   const paper = (children: ReactNode): ReactNode => <div data-region="choices" className="i-note" style={{ position: "absolute", left: px * kx, ...(phone ? { top: py * ky } : { bottom: 40 * ky }), width: pw * kx, boxSizing: "border-box", padding: phone ? "8px 12px 12px" : "16px 18px 20px" }}>{children}</div>;
   const forOne = (gives: string): ReactNode => <><p className="d-words" style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)" }}>{left ? `From ${who.name}` : "What you get for a present"}</p><p className="d-words" data-words="rules" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{gives.charAt(0).toUpperCase() + gives.slice(1)}</p></>;
   return (
@@ -205,7 +205,7 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
           <Hint id="desk" now={phase.leave !== null} phone={phone} style={{ left: 0, right: 0, [phone ? "top" : "bottom"]: `calc(100% + ${phone ? 8 : 12}px)` }} />
           {forOne(phase.gives)}
           {/* (players, 2026-12-25) Whoever plays for the first time does not know it until Krampus stands there, and keeps the presents. */}
-          {phase.leave !== null && <p className="d-words" data-words="back" style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", marginTop: phone ? 2 : 6 }}>In the last fight you get the present back.</p>}
+          {/* (for the owner, 2026-12-25) These words. */}{phase.leave !== null && <p className="d-words" data-words="back" style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", marginTop: phone ? 2 : 6 }}>In the last fight, they send you 1 token.</p>}
           <div className="row" style={{ gap: 10, margin: phone ? "6px 0" : "16px 0 18px", alignItems: "center", flexWrap: "nowrap" }}><SackRow n={sack} s={phone ? 0.52 : 0.92} /></div>
           <div className="row" style={{ gap: phone ? 10 : 12, flexWrap: "nowrap", justifyContent: "flex-start" }}>
             <ActionButton actionKey={phase.leave} className="i-press" reason="You have no present." control="desk-leave" style={phone ? { padding: "5px 12px", fontSize: "var(--fs-lg)" } : { padding: `9px ${Math.round(17 * kx)}px 10px` }}>Give a present</ActionButton>
