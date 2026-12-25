@@ -373,7 +373,7 @@ export type BeastObs = Observation & {
   readonly hype?: number;
   /** The numbers the cards of his hand make now, by card, where they are not all as printed (mechanics/cage/words.ts `cageAmounts`): their words say them, a narrow face shows them. Absent off a fight. */
   readonly numbers?: Readonly<Record<string, readonly AmountNow[]>>;
-  /** What a card that counts the cards used up gives where he uses up no more, while it waits for his pick (turn.tsx `withNone`); absent elsewhere. */
+  /** What a card that counts the cards used up gives where he uses up no more, and with one more, while it waits for his pick (turn.tsx `withNone`); absent elsewhere. */
   readonly withNone?: WithNone;
   /** What picking each card of his hand uses up, by card, while Clear the Shelves waits for his pick (turn.tsx `byName`); absent elsewhere. */
   readonly byName?: Readonly<Record<number, ByName>>;
@@ -392,7 +392,7 @@ export type ByName = { readonly cards: number; readonly block: number };
 export const namesAll = (ev: string | undefined): boolean => ev === "clearName";
 
 /** The Fright on the thing the card was played on, by its glyph. */
-export type WithNone = { readonly glyph: "scare"; readonly n: number };
+export type WithNone = { readonly glyph: "scare"; readonly n: number; readonly one: number };
 
 /**
  * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count): each

@@ -351,17 +351,17 @@ function withOne<R extends { readonly state: GameState; readonly events: readonl
 }
 
 /**
- * What a card that counts the cards used up gives where he picks no more, while it waits for his pick (`BeastObs.withNone`):
- * the step itself on a copy. As asked (2026-12-24): its face counts the card he may use up, so the choice says the rest.
+ * What a card that counts the cards used up gives where he picks no more, and with one more, while it waits for his pick
+ * (`BeastObs.withNone`): the step itself on a copy. Its face says what it gives with none.
  */
 export function withNone(game: Game, state: GameState): WithNone | null {
   const frame = state.screen.screen === "encounter" ? state.screen.enc.pending?.stack.at(-1) : undefined;
   const reads = frame?.effect.slice(frame.next).flatMap((op) => (op.op === "mech" && READS_USED.has(op.ev) ? [op.ev] : []))[0];
   if (reads !== "scareByUsed") return null;
-  const r = step(game, state, { t: "doneChoosing" }, { events: true });
-  if (!r.ok) return null;
   const on = frame!.ctx.target as unknown as number | null;
-  return { glyph: "scare", n: flat(r.events).reduce((n, e) => { const got = frightIn(e); return got !== null && got.on === on ? n + got.n : n; }, 0) };
+  const lands = (events: readonly (GameEvent | EventBlock)[]): number => flat(events).reduce((n, e) => { const got = frightIn(e); return got !== null && got.on === on ? n + got.n : n; }, 0);
+  const none = step(game, state, { t: "doneChoosing" }, { events: true });
+  return none.ok ? { glyph: "scare", n: lands(none.events), one: lands(withOne(game, { state, events: [] }).events) } : null;
 }
 
 /** The cards used up in a fight's state, and his Block. */

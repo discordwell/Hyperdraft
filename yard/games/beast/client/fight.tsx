@@ -637,13 +637,13 @@ export function ChoicePrompt(props: { readonly choice: HandChoice; readonly none
 /**
  * Regression (2026-12-23): a choice he may stop early said "USE UP 2", which reads as a must where the card says "as many as 2".
  * Asked for in these words (2026-12-23): "USE UP 1 OR NONE" and "USE UP AT MOST 2", where a phone's one line read "USE UP UP TO 1".
- * Behind its NONE what the card then gives (`none`; as asked, 2026-12-24: its face says what it gives with one).
+ * Under it what the card gives with none, as its face says, and with a card used up (`none`; 2026-12-25).
  * On a phone all of it is one line (2026-12-24): a second one stood below its shade, behind the signs over a full cell.
  */
 function PickPrompt(props: { readonly choice: HandChoice; readonly none: WithNone | null; readonly spot: Rect; readonly oneRow: boolean }) {
   const upTo = props.choice.choice === "exhaustFromHand" && props.choice.must !== true;
   const says = CHOICE_SAYS[props.choice.own?.ev ?? props.choice.choice]!;
-  const tip = useTip({ title: says.title, line: props.none === null ? says.line : `${says.line} With none, the card frightens it ${props.none.n}.` }, { focusable: false });
+  const tip = useTip({ title: says.title, line: props.none === null ? says.line : `${says.line} With none, the card frightens it ${props.none.n}. With one, ${props.none.one}.` }, { focusable: false });
   return (
     <span {...tip} data-region="choice" className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", ...(props.oneRow ? { justifyContent: "center", alignItems: "baseline", columnGap: 12 } : { flexDirection: "column", alignItems: "center", gap: 4 }), textAlign: "center" }}>
       <span data-words="prompt" style={{ display: "flex", flexDirection: props.oneRow ? "row" : "column", columnGap: 10, fontSize: "var(--fs-lg)", lineHeight: 1.15 }}>
@@ -656,7 +656,7 @@ function PickPrompt(props: { readonly choice: HandChoice; readonly none: WithNon
         {props.none !== null && (
           <span data-with-none={props.none.glyph} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
             <Glyph name={props.none.glyph} size={18} />
-            {props.none.n}
+            {props.none.n}→{props.none.one}
           </span>
         )}
       </span>

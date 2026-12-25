@@ -75,18 +75,20 @@ describe("the cage's own choices of a hand card", () => {
       expect(words).not.toContain("UP TO");
     });
 
-  // As asked (2026-12-24): the card's face says what it gives with a card used up, so the choice says what it gives with none.
-  it.each([["bargain_bin", "scare"]] as const satisfies readonly (readonly [KindKey, string])[])("%s: behind OR NONE stands what the card then gives", (k, glyph) => {
+  // The card's face says what it gives with none (2026-12-25), so the choice says it beside what it gives with one.
+  it.each([["bargain_bin", "scare"]] as const satisfies readonly (readonly [KindKey, string])[])("%s: under OR NONE stands what the card gives with none, and with one", (k, glyph) => {
     const f = foeFight(["monitor", "monitor"], [k, "surprise", "duck"], { bars: 0 }), it0 = f.things[0]!;
     const play = legalActions(game, f.s).find((l) => l.action.t === "play" && Number(l.action.card) === Number(f.hand[0]) && (l.key.endsWith(`:e${it0}`) || !l.key.includes(":e")))!;
     const asked = step(game, f.s, play.action);
     if (!asked.ok) throw new Error(asked.rejected.reason);
     const none = step(game, asked.state, { t: "doneChoosing" });
     if (!none.ok) throw new Error(none.rejected.reason);
+    const one = step(game, asked.state, { t: "chooseCard", card: f.hand[1]! });
+    if (!one.ok) throw new Error(one.rejected.reason);
     const has = (s: typeof f.s): number => ((t) => t.fright + t.panic)(viewOf({ ...f, s }).things.find((t) => t.uid === Number(it0))!);
     for (const [w, h] of [[1728, 934], [750, 340]] as const) {
-      const at = /data-with-none="(\w+)".*?<\/svg>(\d+)</.exec(pageOf(asked.state as Shape["state"], w, h).replace(/<!-- -->/g, ""));
-      expect([k, w, at?.[1] ?? null, at === null ? null : Number(at[2])]).toEqual([k, w, glyph, has(none.state) - has(f.s)]);
+      const at = /data-with-none="(\w+)".*?<\/svg>(\d+)→(\d+)</.exec(pageOf(asked.state as Shape["state"], w, h).replace(/<!-- -->/g, ""));
+      expect([k, w, at?.[1] ?? null, at === null ? null : [Number(at[2]), Number(at[3])]]).toEqual([k, w, glyph, [has(none.state) - has(f.s), has(one.state) - has(f.s)]]);
     }
   });
 

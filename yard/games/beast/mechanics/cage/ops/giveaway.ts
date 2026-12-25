@@ -146,11 +146,12 @@ function apply(ev: PoolCardEv, w: WordAct): void {
 }
 
 /**
- * What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`), the cards
- * its own card may use up before it counted as used up (as asked, 2026-12-24: Bury the Tape said "0 now" with one to give).
+ * What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`), with none
+ * used up by the play itself. As asked, 2026-12-25: from the day before, Bargain Bin's number had the card he might give in
+ * it, and a reader who gave none got less than it said.
  */
-function now(ev: PoolCardEv, n: number, { fight, may }: WordNow): number | null {
-  return fight !== null && READS_USED.has(ev) ? n * (usedOf(fight) + may * countsAs(fight.ctx.r)) : null;
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  return fight !== null && READS_USED.has(ev) ? n * usedOf(fight) : null;
 }
 
 // ---- the name he clears (core `Mechanic.handChoice`) ------------------------------------------------------------------
