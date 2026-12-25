@@ -11,6 +11,7 @@ import { asText } from "../shared/theme/text.ts";
 import { PAGE_CSS, TITLE_CSS, WORDS_CSS, installRunCss } from "./title-style.ts";
 import { PAD_CSS } from "./pocket/style.ts";
 import { END_CSS } from "./end/style.ts";
+import { KEPT_CSS } from "./kept/style.ts";
 
 /** A zigzag bottom edge: a soured lead's torn folder (SPEC §4.2 `soured`) and the bottom of a receipt. */
 function zigzag(teeth: number, depth: string): string {
@@ -663,4 +664,4 @@ ${TITLE_CSS}
 .receipt-exhibit-name { font-size: var(--fs-md); line-height: 1.15; }
 `;
 
-installRunCss(RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS + END_CSS);
+installRunCss(RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS + END_CSS + KEPT_CSS);

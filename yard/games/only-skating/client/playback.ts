@@ -100,6 +100,9 @@ const SMALL = 8;
 const HUGE = 400;
 export const forceOf = (deals: number): number => (deals <= SMALL ? 0 : Math.min(1, Math.log(deals / SMALL) / Math.log(HUGE / SMALL)));
 
+/** What a landing is counted up to, however much of it whatever it was landed on gives of it: a pot holds its heat and no more. */
+export const madeOf = (l: Pick<Landing, "deals" | "comes">): number => l.comes ?? l.deals;
+
 /** How long each of `n` tricks has: the first the longest, and a line that would run over begins shorter. */
 function lengths(n: number): readonly number[] {
   const from = (first: number): number[] => Array.from({ length: n }, (_, i) => Math.max(LEAST_MS, first * CLOSES ** i));
@@ -116,7 +119,7 @@ export const placeTimes = (l: Pick<Landing, "items">): number => l.items.find((x
 
 /** How a landing plays back at a motion level. */
 export function playbackOf(landing: Landing, level: MotionLevel = "light"): Playback {
-  const force = forceOf(landing.deals);
+  const force = forceOf(madeOf(landing));
   const all = landing.tally;
   if (level === "off") return { landing, steps: [], counted: 0, sum: 0, leaves: STILL_SUM_MS, hit: STILL_SUM_MS, force };
   const shown = all.slice(Math.max(0, all.length - Math.floor(LINE_MS / LEAST_MS)));
@@ -136,7 +139,7 @@ export function playbackOf(landing: Landing, level: MotionLevel = "light"): Play
     counted += HOUR.stands;
   }
   // Up out of a place that counts it whole again for each step she is down: one step after another, and at each the same is added.
-  const n = placeTimes(landing), last = all.at(-1), once = landing.deals / n, first = Math.max(1, n - Math.floor(MARKS_MS / LEAST_MS));
+  const n = placeTimes(landing), last = all.at(-1), once = madeOf(landing) / n, first = Math.max(1, n - Math.floor(MARKS_MS / LEAST_MS));
   for (let k = first; last !== undefined && k < n; k++) {
     const ms = Math.round(Math.min(MARK_MS, MARKS_MS / (n - first)));
     steps.push({ ...last, at: counted, ms, mark: { on: n - k, sum: once * (k + 1), adds: k === first ? once * k : once } });

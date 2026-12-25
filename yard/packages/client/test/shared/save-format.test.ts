@@ -8,6 +8,7 @@ import { noir } from "@yard/content-noir";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { memoryStore, readSave, writeSettings, DEFAULT_SETTINGS } from "../../src/shared/session/save.ts";
+import { keepsOf } from "../../src/shared/session/kept.ts";
 import { RunLogBox } from "../../src/shared/session/runlog.ts";
 import { saveFormat } from "../../src/shared/session/save-format.ts";
 
@@ -34,7 +35,7 @@ describe("save format", () => {
 
   // The site check, 2026-12-08: the site's build compared only the save key, and a second game that changed only that
   // shared the rest. Every key this client keeps starts with the prefix it publishes.
-  it("names what every key the client keeps starts with: the save, the settings, the player id, the history, the outbox", async () => {
+  it("names what every key the client keeps starts with: the save, the settings, the player id, the runs he keeps, the outbox", async () => {
     const f = saveFormat(noir);
     expect(f.key.startsWith(f.storage)).toBe(true);
     const store = memoryStore();
@@ -44,6 +45,7 @@ describe("save format", () => {
     const s = Session.newRun(noir, { seed: 2, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: box });
     s.act(s.obs().legal[0]!.key);
     s.abandon();
+    expect(keepsOf(noir, store).shelf.keep(s.recordLines()!)).toBe("kept");
     await box.flush();
     Session.newRun(noir, { seed: 3, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: box });
     const keys = [...store.data.keys()];

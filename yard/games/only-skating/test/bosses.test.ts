@@ -8,10 +8,11 @@ import { game } from "../content/index.ts";
 import { fight, foe } from "../content/keys.ts";
 import type { FoeKey } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
+import { blessingDef } from "../mechanics/debt/blessings.ts";
 import type { Landing } from "../mechanics/types.ts";
 import { CLOCK, COLLECTION, GUN, HAMMERS, LORD, PLANK, POT, PUNCH, writtenAt } from "../mechanics/line/spots-bosses.ts";
 import { plantHand } from "./helpers/fixture.ts";
-import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { debtIn, edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { hitsOn } from "./helpers/proof.ts";
 import { viewOf } from "./helpers/spots.ts";
 
@@ -529,6 +530,27 @@ describe("Suet the Cook", () => {
     const s = having(held, 200, now);
     expect(viewOf(s).thing?.each).toBe(now);
     expect(foes(endTurn(game, s, "thing").state, "cook")).toHaveLength(1);
+  });
+  // Regression (2026-12-24, two players): somebody had hold of her, and three places on the page said that she could land on nobody but him, while
+  // the pot's LAND stood there, worked, and got her loose.
+  it("is named with whoever has hold of her where it is said what she can land on, and alone where that is Suet, whom no landing reaches", () => {
+    const held = having(ride(having(start("a2-boss"), 200)), 200, 10), by = viewOf(held).marks.grabbedBy!, says = (s: GameState): readonly string[] => viewOf(s).unreached.map((x) => `${x.name}: ${x.says}`);
+    expect(viewOf(held).marks.heldTo).toEqual({ him: true, thing: "the pot" });
+    expect(says(held).filter((x) => x.includes("Grabbed"))).toEqual([expect.stringMatching(/^Greedygut (\d) has you Grabbed: You can land only on Greedygut \1 or the pot\.$/)]);
+    const his = edit(game, held, (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).grabbedBy = cook(held).uid as number));
+    expect(by).not.toBe(cook(held).uid);
+    expect([viewOf(his).marks.heldTo, viewOf(his).lands]).toEqual([{ him: false, thing: "the pot" }, []]);
+    for (const x of says(his).filter((y) => y.includes("Grabbed"))) expect(x).toBe("Suet the Cook has you Grabbed: You can land only on the pot.");
+  });
+  // Regression (2026-12-24): a line of 8,091 on four pots of 1,045 was told as 1,045, and nowhere what she had made.
+  it("says what the line came to as well as what the pots give of it, and that also while nobody and nothing takes a landing", () => {
+    const s = having(start("a2-boss"), 200, 1500), { landing } = viewOf(s).thing!;
+    expect([landing.comes, landing.deals, viewOf(s).comes!.deals]).toEqual([1500, 1020, 1500]);
+    const blood = edit(game, having(start("a2-boss"), 200, 90), (es) => {
+      debtIn(game, es.state).blessings.push({ id: "bloodIn", god: blessingDef("bloodIn").god, act: 1, debt: 1 });
+      (es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).grabbedBy = cook(s).uid as number;
+    });
+    expect([viewOf(blood).lands, viewOf(blood).thing, viewOf(blood).wants, viewOf(blood).comes!.deals]).toEqual([[], null, 150, 120]);
   });
   it("goes over first and reaches him behind it: a heat he can't stand ends the fight, and the button says so", () => {
     const well = having(start("a2-boss"), 0, 150);

@@ -1,11 +1,11 @@
 // Makes a kept run's story (story.ts): the run is stepped again by its own keys in the build that played it, and what each
-// step showed, offered and changed is written down. It reads the chassis's observation (packages/core `Observation`) by its
-// shape alone, as session/stood.ts does, whatever a game adds to it; a game with an observation of its own is told by what its
-// engine says of each step (`Engine.marks`), its fights. Pure: no DOM, no store. `tellRun` gives way after each step, so the
-// page goes on while a long run is told.
+// step showed, offered and changed is written down. What a state shows is a `RunLook` (look.ts): the game's own word for it, or
+// read off the chassis's observation (packages/core `Observation`) by its shape alone, as session/stood.ts does, whatever a game
+// adds to it. A game with neither is told by what its engine says of each step (`Engine.marks`), its fights. Pure: no DOM, no
+// store. `tellRun` gives way after each step, so the page goes on while a long run is told.
 
 import type { RunLog, RunLogAction, RunSummary } from "@yard/protocol";
-import type { ActionKey, CardFace, Difficulty, GameClient, GameShape, ObsOf, StateOf } from "../game.ts";
+import type { ActionKey, CardFace, Difficulty, Engine, GameClient, GameShape, ObsOf, Profiles, StateOf } from "../game.ts";
 import type { MapFacts } from "../page.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 import type { FightsKept } from "../lookback/kept.ts";
@@ -13,46 +13,74 @@ import { keptAfter, keptAt } from "../lookback/kept.ts";
 import { seenIn } from "../session/seen.ts";
 import type { SortCardView } from "../ui/sort.ts";
 import { chassisOf, plainFace } from "../ui/sort.ts";
-import type { ActTold, CardKey, DeedTold, FightTold, FoeTold, Got, KeptStory, OfferTold, PartTold, StopTold, TurnTold } from "./story.ts";
+import type { CardLook, FoeLook, RelicLook, RunLook } from "./look.ts";
+import type { ActTold, CardKey, DeedTold, FightTold, FoeTold, Got, KeptStory, OfferTold, PartTold, StopSaid, StopTold, TurnTold } from "./story.ts";
 import { gave } from "./story.ts";
 
-type Told<G extends GameShape> = Pick<GameClient<G>, "id" | "engine" | "sort" | "wiki" | "upgradesOf">;
+/** What a run is told by: what is read here of a game's client, or the same of a client of a game's own. */
+export type Told<G extends GameShape> = Pick<GameClient<G>, "id" | "sort" | "wiki" | "upgradesOf" | "kept"> & {
+  readonly engine: Pick<Engine<G>, "schema" | "contentHash" | "newRun" | "observe" | "legal" | "step" | "name" | "marks" | "opening" | "ended"> & { readonly profiles: Pick<Profiles<G>, "parse"> };
+  /** The state a run of this header began in, for a client that begins one from more than its seed, its difficulty and its tuning. */
+  readonly begins?: (head: RunLog["header"]) => StateOf<G>;
+};
 
 /** The parts of the chassis's observation that are read here. */
-type CardSeen = SortCardView & { readonly tier?: number; readonly upgraded?: boolean };
-type RelicSeen = { readonly relic: string; readonly name: string; readonly text: string };
-type RunSeen = { readonly act: number; readonly day: number; readonly hp: number; readonly maxHp: number; readonly gold: number; readonly deck: readonly CardSeen[]; readonly relics: readonly RelicSeen[]; readonly map?: MapFacts };
+type CardSeen = CardLook & { readonly uid: number; readonly upgraded?: boolean };
+type RunSeen = { readonly act: number; readonly day: number; readonly hp: number; readonly maxHp: number; readonly gold: number; readonly deck: readonly CardSeen[]; readonly relics: readonly RelicLook[]; readonly map?: MapFacts };
 type Shelf<T> = readonly (T & { readonly sold?: boolean })[];
 type ScreenSeen = {
   readonly view: string;
   readonly turn?: number;
-  readonly case?: { readonly id: string; readonly name: string };
-  readonly hand?: readonly CardSeen[];
   readonly enemies?: readonly { readonly enemy: string; readonly name: string }[];
-  readonly choice?: { readonly choice: string; readonly options: readonly unknown[] };
+  readonly choice?: { readonly options: readonly unknown[] };
   readonly cards?: Shelf<{ readonly card: CardSeen }>;
   readonly secondShelf?: Shelf<{ readonly card: CardSeen }>;
-  readonly relics?: Shelf<RelicSeen>;
+  readonly relics?: Shelf<RelicLook>;
 };
-type Seen = { readonly run: RunSeen; readonly screen: ScreenSeen };
 
 const isObj = (x: unknown): x is Readonly<Record<string, unknown>> => typeof x === "object" && x !== null && !Array.isArray(x);
 
-/** The chassis's observation inside a game's, or null for a game on none. */
-export function chassisIn<G extends GameShape>(game: Pick<GameClient<G>, "sort">, obs: ObsOf<G>): Seen | null {
+const isCard = (x: unknown): x is CardSeen => isObj(x) && typeof x["card"] === "string" && typeof x["name"] === "string";
+const isRelic = (x: unknown): x is RelicLook => isObj(x) && typeof x["relic"] === "string" && typeof x["name"] === "string";
+const unsold = <T,>(shelf: Shelf<T> | undefined): readonly T[] => (shelf ?? []).filter((x) => x.sold !== true);
+
+/** What a page of the chassis's lays out to take: a reward's cards and relics, a shop's shelf without what is sold. */
+function laidOut(screen: ScreenSeen): Pick<RunLook, "offers"> {
+  if (screen.view === "fence") return { offers: { shop: true, cards: [...unsold(screen.cards), ...unsold(screen.secondShelf)].map((c) => c.card), relics: unsold(screen.relics) } };
+  if (screen.view !== "reward" || screen.choice === undefined) return {};
+  const inner = screen.choice.options.map((o) => (isObj(o) && isCard(o["card"]) ? o["card"] : o));
+  return { offers: { shop: false, cards: inner.filter(isCard), relics: inner.filter(isRelic) } };
+}
+
+/** What a state of the run shows, as the game says it or as the chassis's observation inside the game's has it; null for a game with neither. */
+function lookOf<G extends GameShape>(game: Pick<GameClient<G>, "sort" | "kept">, obs: ObsOf<G>): RunLook | null {
+  if (game.kept?.look !== undefined) return game.kept.look(obs);
   const o: unknown = chassisOf(game, obs);
   for (const x of [o, ...(isObj(o) ? [o["inner"], o["core"], o["pack"]] : [])]) {
     if (!isObj(x) || !isObj(x["run"]) || !isObj(x["screen"]) || typeof x["screen"]["view"] !== "string") continue;
-    const { deck, relics, hp, gold } = x["run"];
-    if (Array.isArray(deck) && Array.isArray(relics) && typeof hp === "number" && typeof gold === "number") return x as unknown as Seen;
+    if (!Array.isArray(x["run"]["deck"]) || !Array.isArray(x["run"]["relics"]) || typeof x["run"]["hp"] !== "number" || typeof x["run"]["gold"] !== "number") continue;
+    const { act, day, hp, maxHp: most, gold, deck, relics, map } = x["run"] as unknown as RunSeen, screen = x["screen"] as unknown as ScreenSeen;
+    const { turn, enemies } = screen, fight = turn === undefined && enemies === undefined ? {} : { fight: { turn: turn ?? 1, foes: (enemies ?? []).map((e) => ({ foe: e.enemy, name: e.name })) } };
+    return { act, day, hp, most, gold, deck, relics, ...(map === undefined ? {} : { map }), ...fight, ...laidOut(screen) };
   }
   return null;
 }
 
-const isCard = (x: unknown): x is CardSeen => isObj(x) && typeof x["card"] === "string" && typeof x["name"] === "string";
-const isRelic = (x: unknown): x is RelicSeen => isObj(x) && typeof x["relic"] === "string" && typeof x["name"] === "string";
-const tierOf = (c: CardSeen): number => c.tier ?? (c.upgraded === true ? 1 : 0);
-const keyOf = (c: CardSeen): CardKey => (tierOf(c) === 0 ? c.card : `${c.card}+${tierOf(c)}`);
+const tierOf = (c: CardLook & { readonly upgraded?: boolean }): number => c.tier ?? (c.upgraded === true ? 1 : 0);
+const keyOf = (c: CardLook): CardKey => (tierOf(c) === 0 ? c.card : `${c.card}+${tierOf(c)}`);
+
+/** A deck by what tells its cards apart: each its number, and where it has none, the how manieth of its kind it is. */
+function byNumber(deck: readonly CardLook[]): ReadonlyMap<string, CardLook> {
+  const seen = new Map<CardKey, number>();
+  return new Map(
+    deck.map((c) => {
+      if (c.uid !== undefined) return [String(c.uid), c];
+      const key = keyOf(c), n = (seen.get(key) ?? 0) + 1;
+      seen.set(key, n);
+      return [`${key} ${n}`, c];
+    }),
+  );
+}
 
 /** Puts equal things together, in the order they first came. */
 function counted<T extends object>(all: readonly T[], id: (t: T) => string): (T & { readonly n: number })[] {
@@ -79,7 +107,7 @@ class Teller<G extends GameShape> {
   private readonly faces: Record<CardKey, CardFace> = {};
   private readonly relics: Record<string, { name: string; text: string }> = {};
   private readonly acts = new Map<number, MapFacts>();
-  private readonly stops: { act: number; day: number; at: string | null; kind: string | null; name: string | null; parts: PartTold[] }[] = [];
+  private readonly stops: { act: number; day: number | undefined; at: string | null; kind: string | null; name: string | null; parts: PartTold[]; said?: StopSaid }[] = [];
   private fight: { id: string | null; name: string; foes: readonly FoeTold[]; from: number; turns: Map<number, { did: { name: string; card?: string }[]; cost: number }> } | null = null;
   /** The page of things to take that stands open, by what lies on it. */
   private offer: { readonly sig: string; readonly part: OfferTold } | null = null;
@@ -89,31 +117,38 @@ class Teller<G extends GameShape> {
     this.model = model;
   }
 
-  private face(c: CardSeen, obs: ObsOf<G>): CardKey {
+  private face(c: CardLook, obs: ObsOf<G>): CardKey {
     const key = keyOf(c);
     if (key in this.faces) return key;
-    const { sort, wiki, upgradesOf } = this.game, tier = tierOf(c);
-    const own = sort === undefined || sort === "own" ? undefined : sort.face?.(c, obs);
+    const { sort, wiki, upgradesOf } = this.game, tier = tierOf(c), card: SortCardView = { uid: 0, ...c };
+    const own = sort === undefined || sort === "own" ? undefined : sort.face?.(card, obs);
     const printed = own ?? wiki?.cardFace?.(c.card) ?? null;
     const face = own !== undefined || printed === null || tier === 0 ? printed : (upgradesOf?.(printed, this.model as never)?.[tier - 1] ?? null);
-    this.faces[key] = { ...(face ?? plainFace(c)), uid: 0, id: c.card, tier };
+    this.faces[key] = { ...(face ?? plainFace(card)), uid: 0, id: c.card, tier };
     return key;
   }
 
-  private relic(r: RelicSeen): string {
+  private relic(r: RelicLook): string {
     this.relics[r.relic] ??= { name: r.name, text: r.text };
     return r.relic;
   }
 
   /** What a step gave and took, by what the run held before it and holds after it. */
-  private got(a: RunSeen, b: RunSeen, obs: ObsOf<G>): Got {
-    const had = new Map(a.deck.map((c) => [c.uid, c])), has = new Map(b.deck.map((c) => [c.uid, c]));
-    const cards = b.deck.filter((c) => !had.has(c.uid)), gone = a.deck.filter((c) => !has.has(c.uid));
-    const better = b.deck.filter((c) => had.has(c.uid) && keyOf(had.get(c.uid)!) !== keyOf(c));
+  private got(a: RunLook, b: RunLook, obs: ObsOf<G>): Got {
+    const had = byNumber(a.deck), has = byNumber(b.deck);
+    const cards = [...has].flatMap(([n, c]) => (had.has(n) ? [] : [c])), gone = [...had].flatMap(([n, c]) => (has.has(n) ? [] : [c]));
+    const better = [...has].flatMap(([n, c]) => (had.has(n) && keyOf(had.get(n)!) !== keyOf(c) ? [c] : []));
+    // A card with no number of its own that was made better is another one now: it stands for the one that went.
+    for (const c of cards.filter((x) => x.uid === undefined)) {
+      const was = gone.findIndex((g) => g.uid === undefined && g.card === c.card);
+      if (was < 0) continue;
+      gone.splice(was, 1);
+      better.push(...cards.splice(cards.indexOf(c), 1));
+    }
     const relics = b.relics.filter((r) => !a.relics.some((x) => x.relic === r.relic)), lost = a.relics.filter((r) => !b.relics.some((x) => x.relic === r.relic));
     return {
       ...(b.hp === a.hp ? {} : { hp: b.hp - a.hp }),
-      ...(b.maxHp === a.maxHp ? {} : { most: b.maxHp - a.maxHp }),
+      ...(b.most === a.most ? {} : { most: b.most - a.most }),
       ...(b.gold === a.gold ? {} : { gold: b.gold - a.gold }),
       ...(cards.length === 0 ? {} : { cards: cards.map((c) => this.face(c, obs)) }),
       ...(gone.length === 0 ? {} : { gone: gone.map((c) => this.face(c, obs)) }),
@@ -124,7 +159,7 @@ class Teller<G extends GameShape> {
   }
 
   /** The stop the run stands at: the one it stood at last, or another. */
-  private stopAt(run: RunSeen): (typeof this.stops)[number] {
+  private stopAt(run: RunLook): (typeof this.stops)[number] {
     const { act, day, map } = run, at = map?.at ?? null;
     if (map !== undefined) this.acts.set(act, map);
     const last = this.stops.at(-1);
@@ -135,6 +170,15 @@ class Teller<G extends GameShape> {
     return next;
   }
 
+  /** What the game itself says of a stop (`GameClient.kept.stop`): as he comes to it only where nothing is said of it yet. Whether it said it of this step. */
+  private says(stop: (typeof this.stops)[number], obs: ObsOf<G>, key: ActionKey | null): boolean {
+    if (this.game.kept?.stop === undefined || (key === null && stop.said !== undefined)) return false;
+    const said = this.game.kept.stop(obs, key);
+    if (said === null) return false;
+    stop.said = { ...stop.said, ...said };
+    return true;
+  }
+
   /** A stop for a game that says nothing of its way: all that is told stands at one. */
   private anywhere(): PartTold[] {
     if (this.stops.length === 0) this.stops.push({ act: 1, day: 0, at: null, kind: null, name: null, parts: [] });
@@ -142,57 +186,59 @@ class Teller<G extends GameShape> {
   }
 
   opens(first: ObsOf<G>): void {
-    const seen = chassisIn(this.game, first), opens = this.game.engine.opening?.(first) ?? null;
-    if (seen !== null) this.stopAt(seen.run);
+    const seen = lookOf(this.game, first), opens = this.game.engine.opening?.(first) ?? null;
+    if (seen !== null) this.says(this.stopAt(seen), first, null);
     if (opens !== null) this.begins(opens, seen);
   }
 
-  private begins(m: { readonly id: string; readonly name: string; readonly hp: number }, seen: Seen | null): void {
+  private begins(m: { readonly id: string; readonly name: string; readonly hp: number }, seen: RunLook | null): void {
     this.fight = { id: m.id, name: m.name, foes: this.foesIn(seen), from: m.hp, turns: new Map() };
   }
 
-  private foesIn(seen: Seen | null): readonly FoeTold[] {
-    return counted((seen?.screen.enemies ?? []).map((e) => ({ foe: e.enemy, name: e.name })), (e) => `${e.foe}:${e.name}`);
+  private foesIn(seen: RunLook | null): readonly FoeTold[] {
+    return counted((seen?.fight?.foes ?? []).map(({ foe, name }: FoeLook) => ({ foe, name })), (e) => `${e.foe}:${e.name}`);
   }
 
-  private ends(result: FightTold["result"], hp: number, parts: PartTold[]): void {
+  /** `got`: what the end itself gave beside health. `took`: how many turns it was, where no state of them was shown. */
+  private ends(result: FightTold["result"], hp: number, parts: PartTold[], got: Got = {}, took = 0): void {
     const f = this.fight;
     if (f === null) return;
     this.fight = null;
     const turns = [...f.turns].map(([n, t]): TurnTold => ({ n, did: counted(t.did, (d) => d.name), cost: t.cost }));
-    parts.push({ t: "fight", id: f.id, name: f.name, foes: f.foes, from: f.from, cost: f.from - hp, took: turns.length, result, turns });
+    parts.push({ t: "fight", id: f.id, name: f.name, foes: f.foes, from: f.from, cost: f.from - hp, took: turns.length === 0 ? took : turns.length, result, turns, ...(gave(got) ? { got } : {}) });
   }
 
   step(key: ActionKey, before: ObsOf<G>, after: ObsOf<G>, marks: ReturnType<NonNullable<GameClient<G>["engine"]["marks"]>>): void {
     const { game } = this;
-    const a = chassisIn(game, before), b = chassisIn(game, after);
-    const inFight = this.fight, parts = a === null ? this.anywhere() : this.stopAt(a.run).parts;
-    if (inFight !== null) {
-      const n = a?.screen.turn ?? 1;
-      const turn = inFight.turns.get(n) ?? { did: [], cost: 0 };
+    const a = lookOf(game, before), b = lookOf(game, after);
+    const inFight = this.fight, stop = a === null ? null : this.stopAt(a), parts = stop?.parts ?? this.anywhere();
+    const named = inFight === null && stop !== null && this.says(stop, before, key);
+    // Regression (one game's lead, 2026-12-24): a game that shows none of its states had one empty box, "1", for a fight of many turns.
+    if (inFight !== null && a?.fight !== undefined) {
+      const { turn: n } = a.fight, turn = inFight.turns.get(n) ?? { did: [], cost: 0 };
       inFight.turns.set(n, turn);
-      const plays = marks.filter((m) => m.t === "play");
-      if (plays.length > 0) turn.did.push(...plays.map((m) => ({ name: m.name, card: m.card })));
-      if (a !== null && b !== null) turn.cost += a.run.hp - b.run.hp;
-      if (inFight.foes.length === 0 && a !== null) inFight.foes = this.foesIn(a);
+      turn.did.push(...marks.flatMap((m) => (m.t === "play" ? [{ name: m.name, card: m.card }] : [])));
+      if (b !== null) turn.cost += a.hp - b.hp;
+      if (inFight.foes.length === 0) inFight.foes = this.foesIn(a);
     }
     for (const m of marks) {
-      if (m.t === "fought") this.ends(m.result, m.hp, parts);
-      else if (m.t === "fight") this.begins(m, b);
+      if (m.t === "fought") {
+        const { hp: _, ...got } = a === null || b === null ? {} : this.got(a, b, after);
+        this.ends(m.result, m.hp, parts, got, m.turns);
+      } else if (m.t === "fight") this.begins(m, b);
     }
     if (a === null || b === null) return;
-    if (inFight === null) this.between(key, a, b, before, after, parts);
-    this.stopAt(b.run);
+    if (inFight === null) this.between(key, a, b, before, after, parts, named);
+    this.says(this.stopAt(b), after, null);
   }
 
-  /** A step of a page between fights. */
-  private between(key: ActionKey, a: Seen, b: Seen, before: ObsOf<G>, after: ObsOf<G>, parts: PartTold[]): void {
-    const { screen, run } = a, got = this.got(run, b.run, after);
-    const laid = this.laidOut(screen);
-    if (laid !== null) {
-      const sig = `${run.act}:${run.map?.at ?? run.day}:${screen.view}:${screen.view === "fence" ? "" : laid.sig}`;
+  /** A step of a page between fights. `named`: the stop is named by it already. */
+  private between(key: ActionKey, a: RunLook, b: RunLook, before: ObsOf<G>, after: ObsOf<G>, parts: PartTold[], named: boolean): void {
+    const { offers, act, map, day } = a, got = this.got(a, b, after);
+    if (offers !== undefined) {
+      const { shop, cards, relics } = offers, sig = `${act}:${map?.at ?? day}:${shop ? "shop" : [...cards.map(keyOf), ...relics.map((r) => r.relic)].join()}`;
       if (this.offer?.sig !== sig) {
-        const part: OfferTold = { t: "offer", shop: screen.view === "fence", cards: laid.cards.map((c) => this.face(c, before)), relics: laid.relics.map((r) => this.relic(r)), got: {} };
+        const part: OfferTold = { t: "offer", shop, cards: cards.map((c) => this.face(c, before)), relics: relics.map((r) => this.relic(r)), got: {} };
         this.offer = { sig, part };
         parts.push(part);
       }
@@ -200,33 +246,21 @@ class Teller<G extends GameShape> {
       if (gave(got) && at >= 0) this.offer = { sig, part: (parts[at] = { ...this.offer.part, got: added(this.offer.part.got, got) }) as OfferTold };
       return;
     }
-    // A step onto the next stop is the way itself.
-    const goes = run.map === undefined ? run.day !== b.run.day : run.map.at !== b.run.map?.at || run.act !== b.run.act;
-    if (!gave(got) && (goes || b.screen.view !== screen.view)) return;
     if (!gave(got)) return;
+    // A step onto the next stop is the way itself, and no choice of the stop it left.
+    const goes = map === undefined ? day !== b.day : map.at !== b.map?.at || act !== b.act;
     const { engine } = this.game;
-    const others = goes ? [] : engine.legal(before).filter((l) => l.key !== key).map((l) => engine.name(before, l.key));
-    const deed: DeedTold = { t: "deed", name: engine.name(before, key), of: [...new Set(others)].slice(0, 6), got };
+    const others = goes || named ? [] : engine.legal(before).filter((l) => l.key !== key).map((l) => engine.name(before, l.key));
+    const deed: DeedTold = { t: "deed", name: named ? "" : engine.name(before, key), of: [...new Set(others)].slice(0, 6), got };
     parts.push(deed);
   }
 
-  /** What a page lays out to take, or null for one that lays out nothing. */
-  private laidOut(screen: ScreenSeen): { readonly sig: string; readonly cards: readonly CardSeen[]; readonly relics: readonly RelicSeen[] } | null {
-    if (screen.view === "fence") return { sig: "", cards: [...(screen.cards ?? []), ...(screen.secondShelf ?? [])].filter((c) => c.sold !== true).map((c) => c.card), relics: (screen.relics ?? []).filter((r) => r.sold !== true) };
-    if (screen.view !== "reward" || screen.choice === undefined) return null;
-    const { options } = screen.choice;
-    const inner = options.map((o) => (isObj(o) && isCard(o["card"]) ? o["card"] : o));
-    const cards = inner.filter(isCard), relics = inner.filter(isRelic);
-    return { sig: [...cards.map(keyOf), ...relics.map((r) => r.relic)].join(), cards, relics };
-  }
-
   story(last: ObsOf<G>, whole: boolean): KeptStory {
-    const seen = chassisIn(this.game, last);
-    if (this.fight !== null) this.ends(null, seen?.run.hp ?? this.fight.from, seen === null ? this.anywhere() : this.stopAt(seen.run).parts);
-    const run = seen?.run;
-    const end = run === undefined ? null : { hp: run.hp, most: run.maxHp, gold: run.gold, deck: counted(run.deck.map((c) => ({ card: this.face(c, last) })), (c) => c.card), relics: run.relics.map((r) => this.relic(r)) };
+    const run = lookOf(this.game, last);
+    if (this.fight !== null) this.ends(null, run?.hp ?? this.fight.from, run === null ? this.anywhere() : this.stopAt(run).parts);
+    const end = run === null ? null : { hp: run.hp, most: run.most, gold: run.gold, deck: counted(run.deck.map((c) => ({ card: this.face(c, last) })), (c) => c.card), relics: run.relics.map((r) => this.relic(r)) };
     const acts = [...this.acts].map(([act, map]): ActTold => ({ act, map: mapKept(map) }));
-    const stops = this.stops.filter((s) => s.parts.length > 0 || s.at !== null).map(({ day: _, ...s }): StopTold => s);
+    const stops = this.stops.filter((s) => s.parts.length > 0 || s.at !== null || s.said !== undefined).map(({ day: _, said, ...s }): StopTold => ({ ...s, ...said }));
     return { v: 1, acts, stops, faces: this.faces, relics: this.relics, end, whole };
   }
 }
@@ -262,7 +296,7 @@ export function summed<G extends GameShape>(game: Told<G>, log: RunLog, model: u
 }
 
 /** Whether this build is the one that played the run, and can step it again. */
-export const sameBuild = <G extends GameShape>(game: Pick<GameClient<G>, "id" | "engine">, { game: of, build, setup }: RunLog["header"]): boolean =>
+export const sameBuild = <G extends GameShape>(game: Pick<Told<G>, "id" | "engine">, { game: of, build, setup }: RunLog["header"]): boolean =>
   of === game.id && build.schema === game.engine.schema && build.contentHash === game.engine.contentHash((setup as { readonly tuning?: string }).tuning ?? null);
 
 /** What stepping a run again comes to: its story, and the fight it was lost in, for "Why did I lose?"; null where this build cannot begin it. */
@@ -279,7 +313,7 @@ export function* tellRun<G extends GameShape>(game: Told<G>, log: RunLog, model:
   if (!sameBuild(game, header)) return null;
   let state: StateOf<G>;
   try {
-    state = engine.newRun({ seed: setup.seed, difficulty: setup.difficulty, variant }, engine.profiles.parse(setup.profile ?? null));
+    state = game.begins?.(header) ?? engine.newRun({ seed: setup.seed, difficulty: setup.difficulty, variant }, engine.profiles.parse(setup.profile ?? null));
   } catch {
     return null;
   }
@@ -304,7 +338,7 @@ export function* tellRun<G extends GameShape>(game: Told<G>, log: RunLog, model:
   return { story: teller.story(obs, whole), fights };
 }
 
-function stepped<G extends GameShape>(engine: GameClient<G>["engine"], state: StateOf<G>, act: RunLogAction) {
+function stepped<G extends GameShape>(engine: Told<G>["engine"], state: StateOf<G>, act: RunLogAction) {
   try {
     const r = engine.step(state, act.key as ActionKey);
     return r.ok && (act.hash === undefined || stateHash(r.state) === act.hash) ? r : null;

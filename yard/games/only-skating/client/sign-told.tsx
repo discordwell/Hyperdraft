@@ -1,0 +1,77 @@
+// A small sign under RIDE ON is said in words the first time it stands there and never again: beside it, as long as nobody
+// presses anything. That she has no Grip and falls for it, that they close in, that her next turn begins with less energy.
+// What the browser keeps of it (played.ts does as much for how a card is played) is which of them were read. In the
+// tutorial Scuff speaks, and names stand under the signs (named.tsx).
+// Regression (somebody's first won run, 2026-12-24): Grip was understood at the second boss of the first act.
+
+import { useEffect, useState } from "react";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { BillPart } from "./bill.ts";
+import { fallLine, partLine } from "./bill-words.ts";
+import { COSTS } from "./skin/palette.ts";
+import { u } from "./unit.ts";
+
+const KEY = "yard.only-skating.signs-told";
+/** The signs that are told so, the one that costs her most first: one at a time. A fall tells of the energy it takes. */
+const TOLD = ["falls", "closes", "energy"] as const;
+type Told = (typeof TOLD)[number];
+const SIGN: Readonly<Record<Told, string>> = { falls: "grip", closes: "closing", energy: "energy" };
+
+function read(): readonly string[] {
+  try {
+    const x: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    return Array.isArray(x) ? x.filter((s) => typeof s === "string") : [];
+  } catch {
+    return [];
+  }
+}
+let told: readonly string[] | null = null;
+const knows = (w: Told): boolean => (told ??= read()).includes(w);
+function reads(all: readonly Told[]): void {
+  told = [...new Set([...(told ?? read()), ...all])];
+  try {
+    localStorage.setItem(KEY, JSON.stringify(told));
+  } catch {
+    // No storage: it is told again next time.
+  }
+}
+/** The next of them to be told, or null. `noGrip`: it is for want of any Grip that she would fall. */
+export function toTell(parts: readonly BillPart[], noGrip: boolean, known: (w: Told) => boolean = knows): Told | null {
+  const falls = parts.some((p) => p.why === "falls");
+  return TOLD.find((w) => parts.some((p) => p.why === w) && !known(w) && (w === "falls" ? noGrip : w === "closes" || !falls)) ?? null;
+}
+/** What is said of it: one sentence, or two. */
+export const toldLine = (w: Told, parts: readonly BillPart[]): string => (w === "falls" ? fallLine(parts) : partLine(parts.find((p) => p.why === w)!));
+
+/** So long it has stood there before a press says that it was read, in ms. */
+const READ_MS = 1500;
+const LOOK = { desk: { right: 238, bottom: 26, w: 244, f: 18, sign: 30, pad: "9px 14px 10px 10px", gap: 9 }, phone: { right: 124, bottom: 14, w: 152, f: 12.5, sign: 19, pad: "5px 9px 6px 6px", gap: 6 } } as const;
+
+/** `parts`: what a ride costs her now, null while it says nothing. */
+export function SignTold(props: { readonly form: "desk" | "phone"; readonly parts: readonly BillPart[] | null; readonly noGrip: boolean }) {
+  const store = useStore(), z = LOOK[props.form], [, again] = useState(0);
+  const parts = props.parts ?? [], now = store.lesson() === null ? toTell(parts, props.noGrip) : null;
+  useEffect(() => {
+    if (now === null) return;
+    const since = performance.now(), over = new AbortController();
+    const press = (): void => {
+      if (performance.now() - since < READ_MS) return;
+      reads(now === "falls" && parts.some((p) => p.why === "energy") ? ["falls", "energy"] : [now]);
+      again((n) => n + 1);
+    };
+    for (const type of ["pointerdown", "keydown"] as const) window.addEventListener(type, press, { capture: true, passive: true, signal: over.signal });
+    return () => over.abort();
+    // Which sign it is says all of what is listened for.
+  }, [now]);
+  if (now === null) return null;
+  return (
+    <span data-sign-told={now} role="status" style={{ position: "absolute", right: u(z.right), bottom: u(z.bottom), width: u(z.w), boxSizing: "border-box", display: "flex", alignItems: "center", gap: u(z.gap), padding: z.pad.replace(/([\d.]+)px/g, (_, n: string) => u(Number(n))), background: COSTS.sheet, color: COSTS.ink, clipPath: `polygon(0 0, calc(100% - ${u(9)}) 2%, calc(100% - ${u(9)}) 42%, 100% 50%, calc(100% - ${u(9)}) 58%, calc(100% - ${u(9)}) 98%, 1% 100%)`, fontFamily: "var(--font-body)", fontWeight: 600, fontSize: u(z.f), lineHeight: 1.18, textWrap: "pretty", pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>
+      <span style={{ flex: "none", display: "inline-flex", flexDirection: "column", alignItems: "center", padding: u(3), background: COSTS.ink, color: COSTS.bone, fontFamily: "var(--font-display)", fontSize: u(z.sign * 0.8), lineHeight: 1 }}>
+        <Glyph name={SIGN[now]} style={{ width: u(z.sign), height: u(z.sign) }} />
+        {now === "falls" && 0}
+      </span>
+      <span>{toldLine(now, parts)}</span>
+    </span>
+  );
+}

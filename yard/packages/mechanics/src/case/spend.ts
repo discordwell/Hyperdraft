@@ -343,6 +343,14 @@ export function fillWilds(es: EncSim, fills: number, on: "case" | "optional" | "
   placePool(es, { symbols: [], wilds: takes });
 }
 
+/** So many symbols put on this very step, whatever step is marked to go first; whoever called settles what that fills. */
+export function putOn(es: EncSim, s: StepState, n: number): void {
+  const had = s.placed;
+  s.placed = Math.min(stepSize(s.def) ?? 0, had + countsFor(es, s.def.payroll, twiceOver(es, n)));
+  es.enc.turnState.placed = true;
+  es.log.emit({ e: "placed", step: s.key, optional: false, n: s.placed - had, after: s.placed });
+}
+
 /** How many of so many wilds the room lets on to the case (one knock a turn, Knock Three Times). */
 const roomLets = (es: EncSim, n: number): number => ruleOf(es)?.fills?.(es, ruleState(es), n) ?? n;
 

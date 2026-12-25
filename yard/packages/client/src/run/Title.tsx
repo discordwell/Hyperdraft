@@ -17,6 +17,7 @@ import type { Press } from "./TitlePage.tsx";
 import TITLE_FLAT from "./title-flat.webp";
 import { TitlePage, TitleStill, frontChoice } from "./TitlePage.tsx";
 import { titleTellers } from "./Tellers.tsx";
+import { LastRuns } from "./kept/LastRuns.tsx";
 import { hardDoes } from "./hard-does.ts";
 import type { TitleRun } from "./starts.ts";
 import { firstTime, givesUpOf, tellerIn } from "./starts.ts";
@@ -115,5 +116,5 @@ export function Front() {
   const givesUp = open !== null ? givesUpOf(open, store.givesUp()?.ends ?? 0) : save.kind === "stale" ? givesUpOf(null, 0) : null;
   const hard = useMemo(() => hardDoes(store.pageGame.content), [store]);
   const tellers = useMemo(() => titleTellers({ profile, past }), [profile, past]);
-  return <TitlePage run={run} past={past} fresh={firstTime(snap)} givesUp={givesUp} tellers={tellers} records={store.recordNotice} hard={hard} press={(what) => pressTitle(store, what)} pressed={coming} note={note} still={still} behind={<Night still={still} />} />;
+  return <TitlePage run={run} past={past} fresh={firstTime(snap)} givesUp={givesUp} tellers={tellers} records={store.recordNotice} hard={hard} press={(what) => pressTitle(store, what)} pressed={coming} note={note} runs={<LastRuns />} still={still} behind={<Night still={still} />} />;
 }

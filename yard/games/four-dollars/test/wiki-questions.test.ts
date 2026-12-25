@@ -131,7 +131,7 @@ const RULES: Proofs = {
     shows: "On Ninth Street nothing of two cards that don't fit is there a turn later. In Visiting Hours a Snoop the case has no use for goes on what Frankie saw. At the Count's, with only the doorman left to get past, a boot and a key are saved for the last step.",
     plays: [
       { setup: ninth([card("D1", "duck"), card("CrossRef", "cross_reference"), ...jabs(3)], { shuffles: [["D1", "CrossRef", "J1", "J2", "J3"], ["D1", "CrossRef", "J1", "J2", "J3"]] }), script: [endTurn("D1", "CrossRef"), after({ check: "case", steps: [[1, 2], [0, 5]] }), endTurn(), after({ check: "case", steps: [[1, 2], [0, 5]] })], saved: [] },
-      { setup: ward, script: [endTurn("Snoop"), after({ check: "case", steps: [[0, 8]] }), check({ check: "optional", is: [1, 3] })] },
+      { setup: ward, script: [endTurn("Snoop"), after({ check: "case", steps: [[0, 14]] }), check({ check: "optional", is: [1, 3] })] },
       {
         setup: inCase("mrs_abernathy_goes_in", { deck: [card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), card("Duck", "duck"), ...jabs(2)], shuffles: again(["CrossRef", "IndexCards", "Duck", "J1", "J2"]) }),
         script: [endTurn("CrossRef", "IndexCards"), check({ check: "case", steps: ["open", "done", [0, 3]] }), endTurn("Duck", "J1"), after({ check: "case", steps: ["open", "done", [0, 3]] })],
@@ -193,7 +193,7 @@ const RULES: Proofs = {
     says: "yes",
     shows: "A Snoop in Visiting Hours, where the case takes no lens, is on the optional step unpressed. On the water tower both take a book: it goes to the case, and with the notebook pressed first it goes there. In the lighthouse the lamp takes no spare lens until it is pressed. Most optional steps take spares, and a few wait.",
     plays: [
-      { setup: ward, script: [endTurn("Snoop"), after({ check: "case", steps: [[0, 8]] }), check({ check: "optional", is: [1, 3] })] },
+      { setup: ward, script: [endTurn("Snoop"), after({ check: "case", steps: [[0, 14]] }), check({ check: "optional", is: [1, 3] })] },
       ...[false, true].map((first): Play => ({
         setup: inCase("chalk_on_the_water_tower", { deck: [card("CaseFile", "case_file"), card("CrossRef", "cross_reference"), ...jabs(3)], shuffles: [["CaseFile", "CrossRef", "J1", "J2", "J3"]], enemies: { Bull: 1, Ragpicker: 2 } }),
         script: [act({ do: "endTurn", spend: ["CaseFile"], optionalFirst: first }), after({ check: "case", steps: [[first ? 1 : 2, 5], [0, 3]] }), check({ check: "optional", is: first ? "done" : [0, 1] })],

@@ -51,6 +51,8 @@ function night(cars: readonly CardKey[], { hand = [], difficulty = "hard", foeHp
 
 const end = (s: GameState, payload = "") => {
   const { said, state } = endsAsSaid(game, s, payload);
+  // The light she next acts under too, whatever puts it out on the way there.
+  expect(said.light, `the light after endTurn:${payload}`).toBe(encOf(state) === null ? null : light(state));
   return { act: said.acts[0], said, state };
 };
 /** The fight after so many turns only ended. */
@@ -393,16 +395,20 @@ describe("at half his health he puts the light out", () => {
     }
   });
 
-  it("does it in whatever part of a turn's end takes him there, and the page says so at each notch before it is pulled", () => {
+  // Regression (a stranger's look, 2026-12-24): END TURN and the Highball both promised half his health, and the pass after
+  // END TURN bought two dark turns, the second with a full hand and nothing to do, where the Highball bought one.
+  it("does it in whatever part of a turn's end takes him there, for one dark turn, and the page says so at each notch before it is pulled", () => {
     const cars = ["headbutt", "headbutt", "headbutt", "brace"] as const;
     // Under the half moon the lever's pass deals him 2 a carriage; under the full one, which the next turn opens with, 4.
     for (const [lever, over] of [["", 5], [HIGHBALL, 3], [HIGHBALL, 3 * CAR + 5], [WIDE, 7], [WIDE, 2 * 3 * CAR + 5]] as const) {
       const s = under(1, cars, { foeHp: HALF + over });
       const t = end(s, lever);
       expect([t.said.foes[String(him(s).uid)]!.n, him(t.state).hp], `the lever at "${lever}", ${over} over half`).toEqual([HALF, HALF]);
-      // Put out before his move, the next turn is his first and dark. Put out by the pass that opens it, that turn is dark too, and his great blow still comes in it.
+      // Put out before his move, the next turn has his first. Put out by the pass that opens it, it has his great blow all the same. It is the dark one either way, and half moon and full come after it.
       const byPull = over <= 7 && lever !== "";
-      expect([light(t.state), hits(end(holding(t.state, 0)))[0]! > HIGH], `the lever at "${lever}", ${over} over half`).toEqual([0, !byPull]);
+      const seen = nights(t.state, 4);
+      expect([seen.map(([l]) => l), seen[0]![1] > HIGH], `the lever at "${lever}", ${over} over half`).toEqual([[0, 1, 2, 0], !byPull]);
+      expect(seen[1]![1], `the half moon's move at "${lever}", ${over} over half`).toBeLessThan(seen[2]![1]);
     }
   });
 
@@ -437,10 +443,10 @@ describe("at half his health he puts the light out", () => {
 
   it("the players of our counts know that a full moon takes no more of him than to half", () => {
     const worth = (foeHp: number): number => {
-      const es = encSim({ state: cloneState(under(1, ["headbutt", "headbutt", "headbutt"], { foeHp })), log: createLog(false), game });
+      const es = encSim({ state: cloneState(under(0, ["headbutt", "headbutt", "headbutt"], { foeHp })), log: createLog(false), game });
       return trainValue(es, trainOf(es)!, 1);
     };
-    // One point over half, all that the train would deal him under this moon and the next is not to be had.
+    // One point over half, the half moon to come takes that and no more, and half moon it is again where the full one would be.
     expect(worth(HALF + 1)).toBeLessThan(worth(HALF));
   });
 });
