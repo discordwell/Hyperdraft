@@ -29,8 +29,8 @@ import { signedFlags } from "./signed-table.ts";
 /** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
 export class NoSuchPlayer extends Error {}
 
-/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`, `--opens THING`, `--overlooks N`, `--stay TURNS`. */
-export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly opens?: string; readonly overlooks?: string; readonly stay?: string };
+/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`, `--opens THING`, `--overlooks N`, `--stay TURNS`, `--look all|hard`. */
+export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly opens?: string; readonly overlooks?: string; readonly stay?: string; readonly look?: string };
 
 /** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), and with the deck chosen by them as well (deck-trials.ts). */
 const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions) => Promise<Bot>>> = {
@@ -82,8 +82,8 @@ export type PlayedRow = Omit<KitRow, "v" | "game" | "commit" | "player" | "kit">
 
 type Lay = {
   readonly flag: keyof Laid;
-  /** `inner` with `value` of the flag on top. `salt` is the sim's `--salt` for the run, `make` makes `inner` on another game; the rest of the flags are in `laid`, and `options` are the sim's own of the player asked for. */
-  readonly on: (game: Game, inner: Bot, value: string, at: { readonly salt: number; readonly laid: Laid; readonly make: (game: Game) => Bot; readonly options: (game: Game) => BotOptions }) => Promise<Bot>;
+  /** `inner` with `value` of the flag on top. `id` is the game's; `salt` is the sim's `--salt` for the run, `make` makes `inner` on another game; the rest of the flags are in `laid`, and `options` are the sim's own of the player asked for. */
+  readonly on: (game: Game, inner: Bot, value: string, at: { readonly id: string; readonly salt: number; readonly laid: Laid; readonly make: (game: Game) => Bot; readonly options: (game: Game) => BotOptions }) => Promise<Bot>;
   /** `value` as a row says it; absent, as it is. */
   readonly said?: (value: string) => string;
 };
@@ -93,6 +93,15 @@ type Lay = {
  * own file as it is asked for, so a build that cannot load one still plays the players that do not need it.
  */
 const LAYS: readonly Lay[] = [
+  {
+    // Innermost: it plays the turns of a fight and nothing else, and whatever chooses between fights stays as it is.
+    flag: "look",
+    on: async (game, inner, where, { id }) => {
+      const { Looks, isWhere } = await import("./looks.ts");
+      if (!isWhere(where)) throw new NoSuchPlayer(`--look takes all or hard, not ${where}`);
+      return new Looks(game, id, inner, where);
+    },
+  },
   {
     flag: "cards",
     said: (file) => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 8),
@@ -269,7 +278,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
       return passes ? new OpensLikeAPerson(held, makeBot(g, { ...own, omit: [], prefer: [] })) : held;
     };
     let bot = under(game);
-    for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid, make: under, options: (g) => botOptions(spec, g) });
+    for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { id: ask.game, salt, laid, make: under, options: (g) => botOptions(spec, g) });
     return bot;
   };
   // Made once now, so a player this build cannot make is refused before any run.
