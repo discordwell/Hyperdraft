@@ -126,13 +126,16 @@ export function pricesOver(bailiffs: readonly Bearer[], taken: readonly Rect[], 
     for (let row = 0; row < rows; row++) {
       const up = gap + row * (h + gap), at: Rect = { x: x + side - w / 2, y: top - up - h, w, h };
       if (at.y < 0 || lies.some((r) => meets(r, at))) continue;
-      lies.push(at);
+      // Side by side they would read as one price of more ways.
+      lies.push({ ...at, x: at.x - APART * gap, w: at.w + 2 * APART * gap });
       out.set(uid, { side, up, high: up + h });
       break;
     }
   }
   return out;
 }
+/** Between two prices in a row there is this many times what there is between two rows. */
+const APART = 4;
 const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 /** The price over his signs, where `pricesOver` has it. */
 export const overHis = ({ side, up }: Pick<Worn, "side" | "up">): CSSProperties => ({ position: "absolute", left: `calc(50% + ${side}px)`, bottom: `calc(100% + ${up}px)`, transform: "translateX(-50%)" });

@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 import { createServer } from "vite";
 import { describe, expect, it } from "vitest";
+import { MANIFEST_LATER, tellOfManifest } from "../src/app/home-screen.ts";
 import { LINK_FILE, addressOf, linkTags } from "../node/link.ts";
 import { run, sizeOf } from "../node/pictures.ts";
 import { testDir } from "../../tmp/src/test.ts";
@@ -109,6 +110,19 @@ describe("the home screen's files", () => {
     expect(names).toEqual([MANIFEST_FILE, ...ICON_SIZES.map(iconFile)]);
     // Every file a tag names is one the build writes.
     for (const t of homeScreenTags("Bench", INKS.ground)) if (t.tag === "link") expect(names).toContain(t.attrs["href"]!.replace("./", ""));
+  });
+
+  // Regression (measured on the owner's line, 2026-12-24): Chrome fetches the manifest's icon, 65 KB, as soon as it reads of the
+  // manifest, and it had half a second of the line beside the first of the script's files.
+  it("has the manifest in the page by a name no browser knows, until the page tells of it", () => {
+    const named = homeScreenTags("Bench", INKS.ground).filter((t) => t.attrs["href"] === `./${MANIFEST_FILE}`);
+    expect(named.map((t) => t.attrs["rel"])).toEqual([MANIFEST_LATER]);
+    const link = { rel: MANIFEST_LATER, setAttribute: (name: string, to: string) => void Object.assign(link, { [name]: to }) };
+    const page = { querySelector: (q: string) => (q === `link[rel="${link.rel}"]` ? link : null) } as unknown as Document;
+    tellOfManifest(page);
+    expect(link.rel).toBe("manifest");
+    tellOfManifest(page);
+    expect(link.rel).toBe("manifest");
   });
 
   it("takes a title's initial past its article, and a short name a home screen shows whole", () => {

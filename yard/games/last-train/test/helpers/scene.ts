@@ -48,6 +48,7 @@ export type Setting = {
   readonly energy?: number;
   readonly block?: number;
   readonly heat?: number;
+  readonly drag?: number;
   readonly flatcars?: number;
   /** By carriage: the cows aboard, the ends of the turn a fire has left, and which foe stands there. */
   readonly cows?: Readonly<Record<number, number>>;
@@ -99,6 +100,7 @@ export function scene(o: Setting): Scene {
       better(draw, stood.draw);
       es.enc.player.block = o.block ?? 0;
       t.heat = o.heat ?? 0;
+      t.drag = o.drag ?? 0;
       t.flatcars = o.flatcars ?? Math.max(t.flatcars, cars.length + 1);
       const by = (x: Readonly<Record<number, number>> = {}): Record<string, number> => Object.fromEntries(Object.entries(x).map(([f, n]) => [String(stood.cars[Number(f) - 1]), n]));
       Object.assign(t.cows, by(o.cows));

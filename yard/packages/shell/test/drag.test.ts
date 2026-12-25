@@ -57,6 +57,8 @@ describe("a drop", () => {
     d.drop({ ...held, over: null }, () => (expect(d.letGo(3)).toEqual({ x: 340, y: 215, w: 120, h: 170 }), "taken"));
     d.sizeAt = () => ({ ...small, above: 12 });
     d.drop(held, () => (expect(d.letGo(3)).toEqual({ x: 370, y: 248, ...small }), "taken"));
+    d.sizeAt = () => ({ ...small, above: 12, beside: 25 });
+    d.drop(held, () => (expect(d.letGo(3)).toEqual({ x: 395, y: 248, ...small }), "taken"));
     // Nothing takes it: it grows from there to its place's size, about the middle of where it was drawn.
     d.sizeAt = () => small;
     d.springBack(held);

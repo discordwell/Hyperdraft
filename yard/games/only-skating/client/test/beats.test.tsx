@@ -38,7 +38,8 @@ import { landingOn, playbackOf } from "../playback.ts";
 import { art, look } from "../art.tsx";
 import { lineChips } from "../fight.tsx";
 import { DIPS, TIPS } from "../tips.ts";
-import { fightIn, position } from "../lesson.ts";
+import { fightIn, lesson, position, steps } from "../lesson.ts";
+import { SHEET } from "../sheet.ts";
 import { fallenAt, slice } from "../slice.tsx";
 import { darkAt, lastPicture, lightOf } from "../last.tsx";
 import { encounterOf, layoutFor, sceneOf } from "../table.tsx";
@@ -747,6 +748,23 @@ describe("a ride and their turn", () => {
     }
   });
 
+  // Seen on a phone, 2026-12-24: the lesson's words lay over the captain's head and hammer all through his kick and his blow.
+  it("puts the lesson's words away as the first of them sets out for her, till she can act, and for no card of hers", () => {
+    const ride = lesson.run(steps()[2]!.state) as GameState, card = lesson.run(steps()[0]!.state) as GameState;
+    const away = (s: GameState, key: string) => {
+      const { state, laid } = take(s, key);
+      let local = slice.init();
+      const on = laid.map((d) => ({ at: d.at, comes: d.beats.some((b) => b.beat === "attack" && b.who !== FIG.hero), away: (local = slice.onCue!({ ...d, replay: 1 } as never, local)).theirs === true }));
+      return { on, after: slice.onSettle!(skate(observe(game, state)), local).theirs };
+    };
+    const { on, after } = away(ride, "endTurn:ride"), first = on.findIndex((x) => x.comes);
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(on.map((x) => x.away)).toEqual(on.map((_, i) => i >= first));
+    expect(after).toBe(false);
+    expect(away(card, "play:1").on.some((x) => x.away)).toBe(false);
+    expect(SHEET).toMatch(/body:has\(\[data-region="fight"\]:is\([^)]*\[data-theirs\]\)\) \[data-region="lesson"\] \{ visibility: hidden; \}/);
+  });
+
   // Seen on film, 2026-12-23: he wiped at her line, and the trick he took lay on it until his whole turn was over.
   it("takes the trick an Attendant polishes off her line off the page as his blow lands, and no other", () => {
     const riding = position({ foes: [{ foe: "attendant", shows: 0 }], line: ["ollie_flip", "ollie_180"], energy: 0 });
@@ -806,7 +824,7 @@ describe("a ride and their turn", () => {
       es.run.hp = 3;
     }), "endTurn:ride");
     const blow = laid.findLast((c) => c.beats.some((b) => b.beat === "hit"))!;
-    expect(posesOf(blow).map((b) => [b.who, b.pose])).toEqual([[FIG.hero, "falls"]]);
+    expect(posesOf(blow).map((b) => [b.who, b.pose])).toEqual([[FIG.hero, "falls/folds"]]);
     const cut = laid.find((c) => c.beats.some((b) => b.beat === "cut"))!;
     expect(cut.at - blow.at).toBeGreaterThanOrEqual(1200);
     expect(cut.at - blow.at).toBeLessThanOrEqual(1500);
@@ -899,7 +917,7 @@ describe("a ride and their turn", () => {
       const ends = laid.filter((c) => endingIn({ ...c, replay: 1 }) !== null);
       expect(ends.map((c) => endingIn({ ...c, replay: 1 })!.how)).toEqual(["lost"]);
       expect(eventOf(ends[0]!)).toMatchObject({ e: "hp" });
-      expect(laid.filter((c) => posesOf(c).some((b) => b.pose === "falls"))).toHaveLength(1);
+      expect(laid.flatMap((c) => posesOf(c).flatMap((b) => (b.who === FIG.hero && b.pose.startsWith("falls") ? [b.pose] : [])))).toEqual(["falls/under"]);
     });
   });
 

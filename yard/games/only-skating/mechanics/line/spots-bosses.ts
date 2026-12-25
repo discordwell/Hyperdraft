@@ -6,11 +6,12 @@ import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { andList, blowsOf, capitalize, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
-import type { Kind, Landing, SpotMark } from "../types.ts";
+import type { Kind, Landing, SpotDid, SpotMark } from "../types.ts";
 import { KINDS, LINE_EV } from "../types.ts";
 import { DEEP_POOL } from "./deep-pool.ts";
 import { landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
+import { LINE_TUNING } from "./tuning.ts";
 import type { Falls, SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
 import { acts, costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, placeHitsPastBlock, showing, stepsIn, strikes, wordsOnly } from "./spot-verbs.ts";
 
@@ -173,6 +174,9 @@ function hammerHits(at: SpotAt, h: Hammer): number {
     at.now.n = was;
   }
 }
+/** What a landing says of the blow that comes back after it, on LAND: the number its whole fight is about. */
+const hitsBack = (who: string, n: number): SpotDid => ({ n, later: true, then: `${who} hits you for ${n}`, says: `Then ${who} hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } });
+
 /** What is written on a hammer, for the stage: 0 with nothing on it, nearer 1 the more it is and never there; and the number that stands for (client/skin/giant.ts). */
 export const writtenAt = (n: number): number => n / (n + 1);
 export const writtenFrom = (at: number): number => Math.round(at / (1 - at));
@@ -319,10 +323,11 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // A tower at the gate with nobody in it but the iron man who strikes the bell. Its hand goes on with whatever she does. The
   // hour is what she loses and what she lands with, and a landing uses it up: so at each turn's end it is land or ride on.
   "a1-clock": {
-    says: "Each trick is an hour. Hours cost you health each turn until you land them.",
+    // What the hour brings and what it costs, both: with only the cost said, somebody new played few tricks and landed small (2026-12-24).
+    says: "Each trick is an hour. A later one lands bigger but costs more health.",
     ahead: "Each trick is an hour: a late one lands bigger but costs more health a turn, past Block. After twelve comes one.",
     rule: `The hand starts at ${numberWord(CLOCK.opens)}. Each trick moves it one hour on, and after twelve comes one; a card that is no trick, like an Ollie, leaves it where it is. The hour is added to your multiplier. From turn ${CLOCK.from} it strikes as your turn ends, whether you land or ride on: on Hard you lose as much health as the hour, on Regular half of that, rounded up, and Block doesn't stop it. Then, if you landed, the hand drops back to ${numberWord(CLOCK.opens)}; if you rode on, it stays where it is. A landing that fells the clock comes before it strikes.`,
-    more: "Land, and the hour is added to your multiplier; then the hand drops to one, as after twelve. An Ollie doesn't move it, and Block doesn't stop the strike.",
+    more: `From turn ${CLOCK.from} it strikes as your turn ends, land or ride, past Block. If you landed, the hand then drops to ${numberWord(CLOCK.opens)}: a second landing that turn still has the hour.`,
     name: "The Hour",
     thing: "hour",
     // The hour alone: what it costs stands over the clock and on both buttons.
@@ -360,24 +365,25 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       moved(at.es, CLOCK.opens, CLOCK.opens / 12, () => `The hand drops back to ${numberWord(CLOCK.opens)}.`, tower, "falls");
     },
     at: ({ now }) => now.n / 12,
-    // What a foe's sign says of his hit: the hour as it stands, and on her first turn what it would cost on her next.
+    // Over it, and in its own words: the hour as it stands, what that brings and what it costs, and on her first turn what it would cost on her next.
     stands: (at, uid) => {
       if (!kindOf(at.es, "town_clock").includes(uid)) return [];
-      const n = strikeAt(at.now.n, isHard(at.es));
+      const hour = at.now.n, n = strikeAt(hour, isHard(at.es)), adds = `${capitalize(numberWord(hour))} o'clock adds ${hour} to your multiplier`;
       return at.es.enc.turn < CLOCK.from
-        ? [{ id: "strikes_next", name: "Strikes the Hour", says: `From turn ${CLOCK.from} it strikes as your turn ends. If the hand stays here, you lose ${n} health then.`, n }]
-        : [{ id: "strikes_hour", name: "Strikes the Hour", says: `As your turn ends you lose ${n} health, and Block doesn't stop it.`, n }];
+        ? [{ id: "strikes_next", name: "Each trick is an hour", says: `${adds}, and from turn ${CLOCK.from} would cost you ${n} health as your turn ends, past Block.`, n }]
+        : [{ id: "strikes_hour", name: "Each trick is an hour", says: `${adds}, and as your turn ends you lose ${n} health, past Block.`, n }];
     },
   },
   // The only way out of the city goes between his feet. He has a hammer for whoever stops and one for whoever doesn't.
   "a1-giant": {
-    says: "One hammer if you land, one if you ride on. The one that hits gets heavier.",
-    rule: (hard) => `As your turn ends he hits you once: with the left hammer if you landed, with the right one if you rode on. Each starts at ${HAMMERS.least[+hard]}. The one that hit is ${HAMMERS.by[+hard]} heavier from then on and the other ${HAMMERS.by[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Block stops it. He doesn't close in.`,
-    more: (hard) => `The one that hits gets ${HAMMERS.by[+hard]} heavier and the other ${HAMMERS.by[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Block stops it, and he doesn't close in.`,
+    // Which hammer is for which end, and both halves of what a hit does: somebody new found either only by pointing (2026-12-24).
+    says: (hard) => `Left hits if you land, right if you ride. It gains ${HAMMERS.by[+hard]}, the other loses ${HAMMERS.by[+hard]}.`,
+    rule: (hard) => `As your turn ends he hits you once: with the left hammer if you landed, with the right one if you rode on. Each starts at ${HAMMERS.least[+hard]}. The one that hit is ${HAMMERS.by[+hard]} heavier from then on and the other ${HAMMERS.by[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Only how your turn ends counts, not a landing in the middle of it. Block stops the hammer. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, landed or not, and Block doesn't stop that.`,
+    more: (hard) => `Neither goes below ${HAMMERS.least[+hard]}, and Block stops them. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, and Block doesn't stop that.`,
     name: "Two Hammers",
     thing: "hammers",
     // What each takes now stands on the hammer itself, and on the button it is for: here is only how it goes on.
-    sign: (h) => figure(null, [{ does: "heavier", n: `+${HAMMERS.by[+h]}` }]),
+    sign: (h) => figure(null, [{ does: "heavier", n: `+${HAMMERS.by[+h]}` }, { does: "lighter", n: `\u2212${HAMMERS.by[+h]}` }]),
     pays: [],
     place: true,
     allFight: true,
@@ -394,7 +400,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const he = giantOf(at);
       if (he === null || end.t === "ride" || end.landing.fells.includes(he)) return null;
       const n = end.t === "land" && end.comes !== undefined ? end.comes.get(he) : hammerHits(at, LANDS);
-      return (n ?? 0) === 0 ? null : { n: n!, later: true, says: `Then the left hammer hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
+      return (n ?? 0) === 0 ? null : hitsBack("the left hammer", n!);
     },
     turnEnds: (at) => {
       const he = giantOf(at);
@@ -516,7 +522,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const he = fighterOf(at);
       if (he === null || end.t === "ride" || end.landing.fells.includes(he.uid)) return null;
       const n = end.t === "land" && end.comes !== undefined ? end.comes.get(he.uid) : punch(at, he, end.landing);
-      return n === undefined ? null : { n, later: true, says: `Then he hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
+      return n === undefined ? null : hitsBack("he", n);
     },
     // He stands as the number over his head is, from the least to the most it can be, and how hurt he is shows on him beside that.
     at: (at) => {
@@ -538,8 +544,9 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // goes under their plank. Their two places are the fight's own first two, so it is known which end is empty.
   "a2-plank": {
     says: (hard) => `Whoever has more health left hits you: ${PLANK.level[+hard]}, plus 1 for each ${PLANK.each[+hard]} he has more.`,
-    rule: (hard) => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level[+hard]}. What is left of a landing never goes on into a brother, only into whoever else is there. With one of them down, the other has all he has left more. Block stops it. It is over when both are down.`,
-    more: "The other does nothing, and what's left of a landing never goes on into him. Block stops the blow, and with one of them down all the other has left is more.",
+    rule: (hard) => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level[+hard]}. What is left of a landing never goes on into a brother, only into whoever else is there. When one is down, the other hits you for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has left. Block stops it. It is over when both are down.`,
+    // The number for when one is down is in a sentence of its own: "with one of them down all the other has left is more" had to be read twice (2026-12-24, somebody new).
+    more: (hard) => `When one is down, the other hits you for ${PLANK.level[+hard]}, plus 1 for each ${PLANK.each[+hard]} health he has left. Block stops it, and what's left of a landing never goes on into a brother.`,
     name: "Level them",
     thing: "plank",
     // The blow stands over whoever strikes it.
@@ -562,12 +569,13 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     turnStarts: ({ now }) => void (now.n = 0),
     // The blow that comes back after it, on LAND on each of them: that is what she chooses by.
     asksAfter: true,
+    oneBlow: true,
     does: (at, end) => {
       const s = end.t === "ride" ? null : swing(at, end.landing);
       if (s === null || end.t === "ride") return null;
       const n = end.t === "land" && end.comes !== undefined ? end.comes.get(s.uid) : s.n;
       const he = end.t === "land" && end.foe === s.uid ? "he" : end.t === "land" && kindOf(at.es, "brother").includes(end.foe) ? "his brother" : s.uid === at.now.on[0] ? "the left brother" : "the right brother";
-      return n === undefined ? null : { n, later: true, says: `Then ${he} hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
+      return n === undefined ? null : hitsBack(he, n);
     },
     stands: (at, uid) => {
       const s = swing(at);

@@ -99,6 +99,10 @@ and 18, and 18 and 14 for the marks.
   sign only while a card or a part of hers reads it. New Boots has a bare floor and no sign. The picture over her health
   goes.
 - The ring on the thing, the numbers chalked on the stage and the prices on LAND and RIDE ON stay as they are.
+- **RIDE ON pointed at** strikes each symbol that would go off the bar, on the card in the line it came with, in the colour
+  of a loss; before the lower number she would have stands the one she has, struck and smaller.
+- **The names under the signs** (the setting Names, off) stand under what a foe will do and under the parts of RIDE ON's
+  price. In the lesson they stand whatever the setting is, and its last answer says where to turn them on.
 
 **Pointed at, or held with a finger,** the sentence unfolds again where it stood, as large as at the start. Under it, small:
 what the sentence leaves out and she needs here, in two plain sentences at most (`more`), how far it is ("Now: two left"),
@@ -165,7 +169,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | Old No | `signs` | (3: signs that stand) | a landing that takes one down | (**gets up**) |  |
 | The Pay Wagon | `doors` | (2: men who still want their pay) | her Block stops all of a man's hit | **plate** −40; **harder** +3, on every shot from her next turn |  |
 | The Town Clock | `hour` | 5: the hour its hand shows | never | none: what the hour costs stands over the clock, in LAND and on RIDE ON |  |
-| The Giant at the Gate | `hammers` | none: what each takes stands on the hammer itself, and on LAND and RIDE ON | never | **heavier** +8, a hammer: the one that hit her |  |
+| The Giant at the Gate | `hammers` | none: what each takes stands on the hammer itself, and on LAND and RIDE ON | never | **heavier** +8, a large hammer: the one that hit her; **lighter** −8, a small one: the other |  |
 
 ### Act 2
 

@@ -770,6 +770,17 @@ describe("a carriage that sits out (T7 r1 p1, looker-screen 6, first-timer 7)", 
     expect(dark(store.getSnapshot().model as Model)).toEqual([FIG.car(1)]);
     expect(dark(storeOf(firstTurn).getSnapshot().model as Model)).toEqual([]);
   });
+
+  // Regression (a stranger's look, 2026-12-24): Dead Ringers, last on the train, went dark under Drag, while the Cinders it has
+  // work went on hitting each turn.
+  it("keeps its light where sitting out stops nothing of what it does, under the Drag's own sign", () => {
+    const g = structuredClone(oneCar);
+    (g.run.deck as Record<number, { card: unknown }>)[a!]!.card = card("dead_ringers");
+    const store = storeOf({ inner: g, seam: [] });
+    const page = drawn(store, boxes[0]!.box);
+    expect([page.includes('data-held-back="drag now"'), page.includes("data-sits-out")]).toEqual([true, false]);
+    expect(sceneOf(store.getSnapshot().model as Model, boxes[0]!.box, aspectOf)!.figures.filter((f) => (f.value ?? 1) < 1)).toEqual([]);
+  });
 });
 
 describe("HIGHBALL (T7 r1 p1, looker-rules 8, looker-screen 10)", () => {

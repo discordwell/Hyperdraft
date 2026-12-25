@@ -113,7 +113,7 @@ export function TitleWords(props: { readonly ride: RidesOut }) {
   const store = useStore(), { save } = useSnap().shell, { words } = store.game;
   // Under REGULAR and HARD there is no room at rest: how far UNDO goes is said with the rest as one points at REGULAR.
   const boards = useAsLeft(() => dealsLaid(store.dealsNow(), laidFirst()));
-  const starts = useStarts({ goes: props.ride, under: false, hard: boardsNamed(boards) }), past = useAsLeft(() => store.past.last.length > 0);
+  const starts = useStarts({ goes: props.ride, under: false, hard: boardsNamed(boards) }), past = useAsLeft(() => store.past.last.length + store.shelf.runs().length > 0);
   return (
     <div data-region="title">
       <h1>{words.title}</h1>

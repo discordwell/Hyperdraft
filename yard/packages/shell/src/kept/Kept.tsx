@@ -165,8 +165,8 @@ function Tabs({ acts, at, pick, phone }: { readonly acts: readonly number[]; rea
 
 /** A map to look back at: no way goes on from it, so no stop of it is planned or walked past that was never reached. */
 function Way({ map, w, h, phone }: Room & { readonly map: MapFacts; readonly phone: boolean }) {
-  const { stopGlyphs } = useStore().game;
-  return <RunMap map={map} open={{}} w={w} h={h} glyphs={stopGlyphs?.() ?? {}} walked legend={!phone} direction={phone ? "across" : "up"} />;
+  const { stopGlyphs, kept } = useStore().game;
+  return <RunMap map={map} open={{}} w={w} h={h} glyphs={stopGlyphs?.() ?? {}} walked legend={!phone} direction={phone ? "across" : (kept?.map ?? "up")} />;
 }
 
 const GAP = 14;
@@ -308,8 +308,8 @@ function Turn({ turn, phone }: { readonly turn: FightTold["turns"][number]; read
 
 function Fight({ fight, phone }: { readonly fight: FightTold; readonly phone: boolean }) {
   const { cost, from, took } = fight;
-  const turns = `${took} ${took === 1 ? "turn" : "turns"}`;
-  const line = `${cost > 0 ? `The fight cost you ${cost} of ${from ?? "your"} health` : cost < 0 ? `You came out with ${-cost} more health` : "The fight cost you nothing"} in ${turns}.`;
+  const turns = took === 0 ? null : `${took} ${took === 1 ? "turn" : "turns"}`;
+  const line = `${cost > 0 ? `The fight cost you ${cost} of ${from ?? "your"} health` : cost < 0 ? `You came out with ${-cost} more health` : "The fight cost you nothing"}${turns === null ? "" : ` in ${turns}`}.`;
   return (
     <div data-kept-fight={fight.result ?? ""} className="col" style={{ gap: 6 }}>
       <div style={ROW}>
@@ -317,7 +317,7 @@ function Fight({ fight, phone }: { readonly fight: FightTold; readonly phone: bo
           <Foe key={`${f.foe}:${f.name}`} {...f} px={phone ? 44 : 60} />
         ))}
         <Change of="health" n={-cost} line={line} />
-        {fight.turns.length === 0 && <span>{turns}</span>}
+        {fight.turns.length === 0 && turns !== null && <span>{turns}</span>}
         {fight.result === "lost" && <b style={{ padding: "0 8px", background: "var(--hot)", color: "var(--on-hot)", borderRadius: "calc(var(--radius) / 2)" }}>LOST</b>}
       </div>
       {fight.turns.length > 0 && (
