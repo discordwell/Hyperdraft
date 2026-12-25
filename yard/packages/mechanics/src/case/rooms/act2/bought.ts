@@ -54,7 +54,7 @@ export const boughtRule: RoomRule<Slow | null> = {
     const going = slow(es, s) ? { short: "Going slow for Benny" } : {};
     if (again !== undefined) {
       const open = strikesOpen(es), shown = shownNow(es, s?.shown);
-      return { ...going, strikes: strikesNow(es), dead: [...shown], ...(open == null ? { ...(shown.length === 0 ? {} : { short: `One of these again hits you for ${again}` }), sign: { n: `−${again}` } } : openStrike(open)) };
+      return { ...going, strikes: strikesNow(es), dead: [...shown], ...(open == null ? { ...(shown.length === 0 ? {} : { short: `One of these again hits for ${again}` }), sign: { n: `−${again}` } } : openStrike(open)) };
     }
     if (slow(es, s)) return { ...going, sign: { n: ONE } };
     return offered(es) ? null : { short: "He offers you nothing this turn", sign: { off: true } };

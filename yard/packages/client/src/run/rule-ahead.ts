@@ -13,8 +13,8 @@ export function ruleAhead(content: Content, id: CaseId, difficulty: Difficulty):
   return says?.ahead === true ? says : null;
 }
 
-/** The same in a sentence after another, or nothing. */
+/** The rule in its whole sentence, after one that names the case, or nothing. */
 export function aheadSentence(content: Content, id: CaseId | null, difficulty: Difficulty | undefined): string {
   const says = id === null || difficulty === undefined ? null : ruleAhead(content, id, difficulty);
-  return says === null ? "" : ` There ${says.short.charAt(0).toLowerCase()}${says.short.slice(1)}.`;
+  return says === null ? "" : ` ${says.line}`;
 }

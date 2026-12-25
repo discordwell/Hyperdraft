@@ -202,7 +202,7 @@ export function DayStrip(props: { readonly day: number; /** The days off he can 
   const sooner = due.filter((d) => d.day > props.day && d.kind !== "late").length;
   const ringed = due.map((d) => (d.day <= props.day ? `today is “${d.name}”` : `day ${d.day} is “${d.name}”${d.kind === "late" || sooner > 1 ? "" : ", unless you follow it sooner"}`));
   const { game } = useStore(), { obs } = useSnap();
-  const rules = due.map((d) => aheadSentence(game.content, d.case, obs?.run.difficulty).replace("There", `At “${d.name}”`)).join("");
+  const rules = due.map((d) => aheadSentence(game.content, d.case, obs?.run.difficulty)).join("");
   const says = ringed.length === 0 ? "" : ` No day off on a ringed day: ${ringed.join(sooner > 1 ? " and " : ", and ")}${sooner > 1 ? ", unless you follow them sooner" : ""}.${rules}`;
   const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `One lead or one day off a day. ${props.off === 0 ? "No days" : props.off === 1 ? "1 day" : `${props.off} days`} off left.${says}` });
   // On a phone the strip is pressed as a tap tall (verify r1); it is placed absolutely, so the pad needs no style.
