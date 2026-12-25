@@ -144,7 +144,8 @@ export const own: Mechanic<Fight, Night> = {
   },
   // A word with nobody behind it is an artifact's: the cards' own.
   enemyOp: { ...words, apply: (es, s, ev, n, by) => (by === null ? deeds.does(es, ev, n, { card: deeds.NOBODY, target: null }) : words.apply(es, s, ev, n, by)) }, foes, foePuts: (_, enemy) => PUTS[enemy] ?? null,
-  foeHit: (es, _, hit) => red.through(es, hit),
+  // What Crunch Time makes of the blow first, then what of it gets through the gate.
+  foeHit: (es, s, hit) => red.through(es, { ...hit, amount: deeds.cardRules.foeHit(es, s, hit) }),
   afterFoeHit: (es, s, hit) => { blow(es, s, hit); deeds.hit(es, hit.foe, hit.source); }, foeFell: (es, _, foe) => { deeds.felled(es, foe); fell(es, foe); },
   acts: {
     menu: things.hold.menu,

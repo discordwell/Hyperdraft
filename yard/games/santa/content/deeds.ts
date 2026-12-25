@@ -262,6 +262,7 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
       put(es, { late: [...its(es).late, e.uid] });
     }
   },
+  back: (es, n) => gains(es, n),
   pays: (es, n) => { if (its(es).felled.length > 0) gains(es, n); },
   stash: (es, n, { card }) => { put(es, { thrown: n }); beginModuleChoice(es, { id: BY, ev: "stash" }, 1, true, handOf(es, card)); },
   triage: (es, n, { card }) => { put(es, { thrown: 0 }); pushEffect(es, [limit("redraw", 0)], by(es, card), null); beginModuleChoice(es, { id: BY, ev: "triage" }, n); },
@@ -365,11 +366,11 @@ export function saysOf(ev: string, n: Amount): string {
     case "onTop": return "Goes on top of your draw pile at cost 0 until the reset";
     case "stays": return "Stays in your hand";
     case "above": return "Stays on top of the five";
-    case "delegate": return `Send somebody: ${k} damage to the weakest foe next turn, or ${k} to every foe in 2 turns`;
+    case "delegate": return `Send a subagent: ${k} damage to the weakest foe next turn, or ${k} to every foe in 2 turns`;
     case "weakest": return `Deal ${k} damage to the weakest foe`;
-    case "callHome": return `Everybody who is away comes home now${k > 0 ? ". Draw a card for each" : ""}`;
+    case "callHome": return `Every subagent comes home now${k > 0 ? ". Draw a card for each" : ""}`;
     case "dryFree": return "Costs 0 on the dry turn";
-    case "bothNext": return k === 0 ? "A foe does nothing this turn. Next turn it does both. Once a foe until the reset" : "No foe does anything this turn. Next turn they do both. Once a foe until the reset";
+    case "bothNext": return k === 0 ? "A foe does nothing this turn. Next turn it does both. Each foe can be put off once until the reset" : "No foe does anything this turn. Next turn they do both. Each foe can be put off once until the reset";
     case "pays": return `If that finishes a foe, you get ${k} of your limit back`;
     case "forGood": return "A foe this finishes stays gone";
     case "thrown": return `If you discard it, it deals ${k} to every foe`;
