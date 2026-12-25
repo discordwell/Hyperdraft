@@ -43,6 +43,7 @@ beforeEach(() => {
 const panels = noirStory.intro.map((p) => p.panel.replaceAll("/", "."));
 const at = (list: readonly string[], name: string): number => { const i = list.findIndex((f) => f.includes(name)); return i < 0 ? Infinity : i; };
 
+// The first to run reads the whole client in, longer than five seconds on a busy machine.
 it("on a slow line: the opening's code, faces and pictures, all of them before anything of the fight under it", async () => {
   const list = await firstRun(500);
   expect(list[0]).toBe("OPENING");
@@ -51,7 +52,7 @@ it("on a slow line: the opening's code, faces and pictures, all of them before a
   expect(list.slice(0, told + 1).filter((f) => !/OPENING|panel\.intro|bust\.|bg\.act\.1|char\.augie\.idle/.test(f))).toEqual([]);
   for (const of of ["FIGHT", "STAGE", "bodies/char.augie.idle"]) expect(at(list, of), of).toBeGreaterThan(told);
   expect(at(list, "STAGE")).toBeLessThan(Infinity);
-});
+}, 60_000);
 
 it("on a fast one: the fight first, which the opening's first beat takes a picture of", async () => {
   const list = await firstRun(5);

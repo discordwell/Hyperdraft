@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EventBlock, GameState } from "../../../packages/core/src/index.ts";
-import { legalAction, loseHp, step } from "../../../packages/core/src/index.ts";
+import { legalAction, loseHp, onDifficulty, opsIn, step } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { NOISE } from "../mechanics/types.ts";
 import type { NoiseFight } from "../mechanics/noise/index.ts";
@@ -85,5 +86,59 @@ describe("whoever comes in during a fight on Hard", () => {
       return standing(s).filter((e) => game.content.enemies[e.enemy]!.name === "Ravine Climber").map((e) => e.intent?.action);
     });
     expect(moves).toEqual([[], ["climber_3"], ["climber_1"]]);
+  });
+});
+
+/**
+ * On Hard "one who joins later never strikes in the turn he comes" (2026-12-24, as asked): he comes a turn sooner and does nothing
+ * that turn, and his blows keep their turns (content/second.ts `sooner`). These strike as they come and were left: each comes on turn
+ * two, and a turn sooner is turn one. The second Hound of Miner, Hound and Mender would have to come with the first and
+ * the Mender, and one wave comes in on a turn (core rule 177).
+ */
+const AT_ONCE: readonly string[] = [
+  "Wolves at the Door: Starving Wolf 2", "Under the Floor: Digger 2",
+  "A Lamp on the Stair: Ravine Climber 2", "The Flooded Stair: Crawler 2", "The Shell-Beast: Coiled Shell-Beast 2", "The Still Lake: Lake Eel 2", "Glow Moss: Crawler 2",
+  "The Horn-blower: Stair Watch 2", "The Ravine: Ravine Climber 2", "Lake-iron: Lake Eel 2", "The Scaffold: Stair Watch 2", "The Foreman: Crawler 2",
+  "The Miners: King's Miner 2", "Lamp-eaters: Lamp-eater 2", "Miner, Hound and Mender: Stone Hound 2", "Miner, Hound and Mender: Stone Hound 3", "The Menders' Yard: King's Miner 2",
+  "The Horn Hall: King's Miner 2", "A Dry Fountain: King's Miner 2", "Stone Hounds: Stone Hound 2", "The King's Gate: King's Miner 2", "The Lamp-thief: Stone Hound 2", "The Shield-bearer: Stone Hound 2",
+];
+
+describe("whoever joins on a set turn on Hard", () => {
+  const rooms = Object.values(game.content.cases).filter((c) => onDifficulty(c, "hard").waves.some((w) => typeof w.turn === "number"));
+
+  /** Each who strikes in the first turn he stands in the room, with that turn: nothing is laid, so no room is cleared. */
+  function atOnce(kase: CaseDef): string[] {
+    let s = opening(kase.id, { deck: [], relics: [], flags: [] }, 1);
+    const met = new Set<string>(), out: string[] = [];
+    for (let turn = 1; turn <= TURNS && s.screen.screen === "encounter"; turn++) {
+      for (const e of standing(s).filter((x) => /^w\d+s/.test(x.origin) && !met.has(x.origin))) {
+        met.add(e.origin);
+        const { name, pattern } = game.content.enemies[e.enemy]!;
+        if (!e.justIn && opsIn(pattern.actions.find((a) => a.id === e.intent?.action)!.effect).some((op) => op.op === "attack")) out.push(`${kase.name}: ${name} ${turn}`);
+      }
+      s = bareTurn(edit(s, (es) => void Object.assign(es.run, { hp: FULL, maxHp: FULL }), game));
+    }
+    expect(met.size, kase.name).toBe(onDifficulty(kase, "hard").waves.flatMap((w) => (typeof w.turn === "number" ? w.enemies : [])).length);
+    return out;
+  }
+
+  it("does not strike in the turn he comes, in any room of the three acts but those left", () => {
+    expect(rooms.flatMap(atOnce)).toEqual(AT_ONCE);
+  });
+
+  // The one way of it: seen for a whole turn with his next move over his head, and the blow on the turn it had.
+  it.each([["An Old Tunnel", "Root Gnawer"], ["Shell and Eel", "Lake Eel"]])("%s: on Hard the %s is there all of turn two and does nothing, and makes on turn three the move he shows; on Regular he comes on turn three", (name, who) => {
+    const kase = Object.values(game.content.cases).find((c) => c.name === name)!;
+    const by = (difficulty: "hard" | "regular") => {
+      let s = encounterState(game, { caseId: kase.id, difficulty, soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1);
+      return [1, 2, 3].map(() => {
+        const he = standing(s).find((e) => game.content.enemies[e.enemy]!.name === who), now = he === undefined ? null : { justIn: he.justIn, move: he.intent!.action };
+        s = bareTurn(edit(s, (es) => void Object.assign(es.run, { hp: FULL, maxHp: FULL }), game));
+        return now;
+      });
+    };
+    const [none, seen, strikes] = by("hard"), regular = by("regular");
+    expect([none, seen!.justIn, strikes]).toEqual([null, true, { justIn: false, move: seen!.move }]);
+    expect(regular).toEqual([null, null, { justIn: false, move: seen!.move }]);
   });
 });

@@ -24,6 +24,7 @@ import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { PLATE } from "./board/skin-paint.ts";
 import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidEnd, saidRoom, swim } from "./offered.tsx";
+import { jumps } from "./jumps.ts";
 import { paceOf } from "./pace.ts";
 import type { FallView, Model } from "./shape.tsx";
 import { THING } from "./shape.tsx";
@@ -158,6 +159,16 @@ export function Stones(props: { readonly m: Model; readonly fall: FallView; read
   useEffect(() => {
     if (waits && inputKind() === "keys") focusQuietly(root.current?.querySelector<HTMLElement>("button") ?? null);
   }, [waits]);
+  // Until they are chosen nothing else can be done.
+  useEffect(() => {
+    if (!waits || pace === 0) return;
+    const pressed = (e: Event): void => {
+      if (!(e.target instanceof Element) || e.target.closest(`[data-card-zone="hand"]`) === null) return;
+      jumps(root.current?.querySelectorAll("[data-stone-offered]") ?? [], 18);
+    };
+    document.addEventListener("pointerdown", pressed, true);
+    return () => document.removeEventListener("pointerdown", pressed, true);
+  }, [waits, pace]);
   if (!waits && flights.length === 0) return null;
 
   const offered = waits && set.length < n;

@@ -37,16 +37,16 @@ const hitsShown = (game: typeof moult, state: GameState) => {
 /** Every foe that winds up, the move it does it in, and the blow that move is for. */
 const DRAWERS = Object.values(moult.content.enemies).flatMap((def) => {
   const { actions, opener, then } = def.pattern, order = [...opener, ...(then.kind === "cycle" ? [...then.order, then.order[0]!] : [])];
-  return order.slice(0, -1).flatMap((id, i) => (drawsBack(actions.find((a) => a.id === id)!) ? [{ foe: def.id as string, winds: id as string, blow: order[i + 1]! as string }] : []));
+  return order.slice(0, -1).flatMap((id, i) => (drawsBack(actions.find((a) => a.id === id)!) ? [{ act: def.acts[0]!, foe: def.id as string, winds: id as string, blow: order[i + 1]! as string }] : []));
 });
 
 describe("a blow drawn back stays drawn", () => {
   it("has the bosses, Loy and the rest", () => expect(DRAWERS.length).toBeGreaterThan(20));
-  it.each(DRAWERS)("$foe: a moult as it $winds, and the $blow comes the turn after", ({ foe, winds, blow }) => {
-    const alone = fight(3, "a3_alone", "Alone", "normal", `${foe}@${winds}`);
+  it.each(DRAWERS)("$foe: a moult as it $winds, and the $blow comes the turn after", ({ act: of, foe, winds, blow }) => {
+    const alone = fight(of, `a${of}_alone`, "Alone", "normal", `${foe}@${winds}`);
     const game = { ...moult, content: { ...moult.content, cases: { ...moult.content.cases, [alone.id]: alone } } };
     let state = newRun(game, { seed: seed(5), difficulty: "hard", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
-    Object.assign(state.run, { act: 3, hp: 900, maxHp: 900 });
+    Object.assign(state.run, { act: of, hp: 900, maxHp: 900 });
     startEncounter({ game, state, log: createLog(false) }, { caseId: alone.id, soured: false, street: null });
     enc(state).player.block = 12;
     expect(shown(game, state).move).toBe(winds);
@@ -64,11 +64,11 @@ describe("a blow drawn back stays drawn", () => {
 
   // It was told by what stood on her that turn: "54 next turn" to one who was Cracked 2, and 36 landed, since Cracked had worn off by then.
   // The Stag's is not among them: its fall is as deep as the Shell she wears when it comes.
-  it.each(DRAWERS.filter(({ foe }) => !foe.endsWith("stag")))("$foe: what it says in $winds is what $blow lands for", ({ foe, winds }) => {
-    const alone = fight(3, "a3_alone", "Alone", "normal", `${foe}@${winds}`);
+  it.each(DRAWERS.filter(({ foe }) => !foe.endsWith("stag")))("$foe: what it says in $winds is what $blow lands for", ({ act: of, foe, winds }) => {
+    const alone = fight(of, `a${of}_alone`, "Alone", "normal", `${foe}@${winds}`);
     const game = { ...moult, content: { ...moult.content, cases: { ...moult.content.cases, [alone.id]: alone } } };
     let state = newRun(game, { seed: seed(5), difficulty: "hard", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
-    Object.assign(state.run, { act: 3, hp: 900, maxHp: 900 });
+    Object.assign(state.run, { act: of, hp: 900, maxHp: 900 });
     startEncounter({ game, state, log: createLog(false) }, { caseId: alone.id, soured: false, street: null });
     // The turn before the fight drags on, with her Cracked: both are other than they are now when the blow comes.
     Object.assign(enc(state), { turn: 5 });

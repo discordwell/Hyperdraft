@@ -12,6 +12,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { lessonOf } from "../content/lesson.ts";
 import { metalInk } from "./bar.tsx";
 import { COMES, type Swung, fliesOut, swingSounds, swungNow } from "./dig-times.ts";
 import { digBeats } from "./digon.tsx";
@@ -33,6 +34,8 @@ export const WON = { first: 260, kinds: 110, pieces: 45, ms: 460 } as const;
  * in the same, and all of it is in `by` after that, before the page turns (beats.tsx `HOLD`).
  */
 export const PAYS = { kinds: 60, pieces: 40, ms: 440, by: 860, boss: 1500 } as const;
+/** In the lesson, where the next one walks in meanwhile (next-board.ts): all of it is in as he stands. */
+const PAYS_NEXT = { kinds: 50, pieces: 30, ms: 380 } as const;
 /**
  * When the page's things come, in the same: each card offered is dealt so much after the one before it, and lies so long
  * after it was dealt; a keepsake as a card; then what stands under them, and the forge.
@@ -92,7 +95,7 @@ export const piecesOf = (m: Won): readonly Piece[] => inPieces(kindsOf(m).filter
 /** The ore a metal's count holds dashed until its fight is won. */
 const dugMark = (metal: number): string => `[data-ore="${metal}"] [data-dug]`;
 /** What a fight pays as it is won, `from` ms after the cue that wins it: the gold and the ore the map pays come out of him who fell last, what she dug from where her belt has it dashed. */
-export function payOf(gained: Gained | null, pays: DelveObs["paid"], from: number): readonly Piece[] {
+export function payOf(gained: Gained | null, pays: DelveObs["paid"], from: number, lesson = false): readonly Piece[] {
   if (gained === null) return [];
   const kinds: Kind[] = [
     ...(gained.gold > 0 ? [{ to: "gold", n: gained.gold, mark: FELL, his: true } as const] : []),
@@ -101,6 +104,7 @@ export function payOf(gained: Gained | null, pays: DelveObs["paid"], from: numbe
       ...(x.paid > 0 ? [{ to: `ore:${x.metal}`, n: x.paid, mark: FELL, his: true } as const] : []),
     ]),
   ];
+  if (lesson) return inPieces(kinds, PAYS_NEXT, from);
   const last = PAYS.ms + (MOST - 1) * PAYS.pieces;
   return inPieces(kinds, { ...PAYS, kinds: Math.min(PAYS.kinds, (PAYS.by - last) / Math.max(1, kinds.length - 1)) }, from);
 }
@@ -282,7 +286,7 @@ export function usePay(model: Model): Paying | null {
   useEffect(() => !lively ? undefined : store.replayer.subscribe((d) => {
     const from = d.snap ? null : paysAfter(d.beats), { gained = null, obs, shown } = latest.current;
     if (from === null || gained === null || paid.has(gained) || obs?.inner.screen.view !== "reward" || shown?.inner.screen.view !== "encounter") return;
-    const all = payOf(gained, obs.paid ?? null, from), air = launch(all);
+    const all = payOf(gained, obs.paid ?? null, from, lessonOf(obs.inner.run) !== null), air = launch(all);
     paid.add(gained);
     setOn({ of: gained, all, out: air?.all.map((x) => x.p) ?? [], air });
   }), [store, lively]);

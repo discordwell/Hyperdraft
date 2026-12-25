@@ -567,13 +567,13 @@ describe("the page it is written into", () => {
     // Regression (2026-12-24): six fonts were asked for in the head, and shared the line with the title itself.
     expect(head).not.toContain("<link");
     expect(page).toMatch(/<script>stand\(\)<\/script><link rel="preload" as="font" type="font\/woff2" crossorigin href="\.\/assets\/a-1\.woff2"><template data-early-script><\/template>\s*<\/body><\/html>$/);
-    expect(head).toContain('@font-face{font-family:"A Face";src:url("./assets/a-1.woff2") format("woff2");font-display:swap;font-weight:400}');
-    expect(head).toContain('src:local("Near");font-display:swap;ascent-override:90%');
+    expect(head).toContain('@font-face{font-family:"A Face";src:url("./assets/a-1.woff2") format("woff2");font-display:block;font-weight:400}');
+    expect(head).toContain('src:local("Near");font-display:block;ascent-override:90%');
     expect(head).not.toContain("Lost");
     // The game's own sheet stands after the skin's, as the script puts it in. Its faces are the page's, as the skin's are.
     expect(head).toMatch(/<\/style><style data-early-sheet="">\.name \{ background: url\("\.\/assets\/a-1\.woff2"\), none, url\("data:image\/gif;base64,AA=="\) \}<\/style>$/);
     expect(page.slice(page.indexOf('<div id="root">'))).toMatch(/^<div id="root"><p>waiting<\/p><\/div><style data-early-sheet="look">\.b\{\} *<\/style><script>stand\(\)<\/script>/);
-    expect(head).toContain('@font-face{font-family:"Own";src:url("./assets/a-1.woff2");font-display:swap}');
+    expect(head).toContain('@font-face{font-family:"Own";src:url("./assets/a-1.woff2");font-display:block}');
     expect(page).not.toContain("Own Lost");
     // Regression (2026-12-23): it had the name of the game's own sheet, which the game then never put in.
     expect(page).not.toMatch(/<style[^>]*id="look"/);
@@ -581,12 +581,13 @@ describe("the page it is written into", () => {
 
   // Regression (a game's lead, 2026-12-23): `display` was written as it stands, which no rule knows, beside a swap of the
   // page's own, so each word of the title stood in the device's face first and changed under the player's eyes.
-  it("has a face's words wait as its skin says, and swap where it says nothing", () => {
-    const faces = [{ family: "Waits", source: 'url("/@fs/x/a.woff2")', descriptors: { weight: "700", display: "block" } }, { family: "Swaps", source: 'url("/@fs/x/a.woff2")', descriptors: {} }];
-    for (const page of [withEarlyTitle(html, { ...t, sheets: [], faces }, () => "./a.woff2"), withFaces(html, faces, () => "./a.woff2")]) {
-      const rules = [...page.matchAll(/@font-face\{font-family:"(\w+)";[^}]*\}/g)].map((m) => [m[1], ...m[0].match(/[\w-]*display:\w+/g)!]);
-      expect(rules).toEqual([["Waits", "font-display:block"], ["Swaps", "font-display:swap"]]);
-    }
+  // And one that says nothing: a title's words wait too, and the waiting page's, which are all there is on it, do not (one game's
+  // makers on the owner's line, 2026-12-24: two buttons' words ran out over them in another face, for up to 0.7 s).
+  it("has a face's words wait as its skin says, and where it says nothing on the title alone", () => {
+    const faces = [{ family: "Waits", source: 'url("/@fs/x/a.woff2")', descriptors: { weight: "700", display: "block" } }, { family: "Swaps", source: 'url("/@fs/x/a.woff2")', descriptors: { display: "swap" } }, { family: "Silent", source: 'url("/@fs/x/a.woff2")', descriptors: {} }];
+    const said = (page: string) => [...page.matchAll(/@font-face\{font-family:"(\w+)";[^}]*\}/g)].map((m) => [m[1], ...m[0].match(/[\w-]*display:\w+/g)!]);
+    expect(said(withEarlyTitle(html, { ...t, sheets: [], faces }, () => "./a.woff2"))).toEqual([["Waits", "font-display:block"], ["Swaps", "font-display:swap"], ["Silent", "font-display:block"]]);
+    expect(said(withFaces(html, faces, () => "./a.woff2"))).toEqual([["Waits", "font-display:block"], ["Swaps", "font-display:swap"], ["Silent", "font-display:swap"]]);
   });
 
   it("starts the app's script itself, fetched meanwhile", async () => {

@@ -35,7 +35,7 @@ import { HERO, thingFigure } from "../shape.tsx";
 import { TAG_ABOVE } from "../skin.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HAND_ON, HUDDLE, backToFront, cageLeast, cagedLines, halfIn, barsRound, gapStand, lastRoom, lineUp, rowRoom, sharesOf, cellReach } from "../shares.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, backFirst, cageLeast, cagedLines, halfIn, barsRound, gapStand, inRanks, lastRoom, rowRoom, sharesOf, cellReach } from "../shares.ts";
 import { rightCorner } from "./bar.tsx";
 import { nameIn, nameSize } from "../reads.ts";
 import type { NameSet } from "../reads.ts";
@@ -201,9 +201,9 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const wants = row.map((uid) => 2 * size(uid).reach * styled(uid) + LINE_GAP);
   // A crowd's homes share the room evenly (kept wider, the boss and the Hard ones left the regulars a few px each), its
   // figures huddling over them; its lines stand apart from its homes.
-  const line = crowded || !script ? null : lineUp(i, row, { from: from - LINE_GAP / 2, to: to + LINE_GAP / 2, least: CROWD_SHARE, most: LINE.full, tall: Math.min(front - capBottom - INTENT_ROOM, ...row.map(styled)), under: front - ceiling - INTENT_ROOM });
-  const widths = line !== null ? row.map((uid) => line.get(uid)!.share) : crowded ? row.map(() => (to - from + LINE_GAP) / n) : sharesOf(to - from + LINE_GAP, wants, CROWD_SHARE, row.map((uid) => size(uid).keep === true));
-  const starts = widths.map((_, k) => line?.get(row[k]!)!.start ?? from - LINE_GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
+  const ranks = crowded || !script ? null : inRanks(i, row, { from: from - LINE_GAP / 2, to: to + LINE_GAP / 2, tall: Math.min(front - capBottom - INTENT_ROOM, ...row.map(styled)), under: front - ceiling - INTENT_ROOM });
+  const widths = ranks !== null ? row.map((uid) => ranks.get(uid)!.share) : crowded ? row.map(() => (to - from + LINE_GAP) / n) : sharesOf(to - from + LINE_GAP, wants, CROWD_SHARE, row.map((uid) => size(uid).keep === true));
+  const starts = widths.map((_, k) => ranks?.get(row[k]!)!.start ?? from - LINE_GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
   // Behind their signs in a one-hand room (table.tsx's rule), as far as leaves them the most of the floor.
   const middles = row.map((uid, k) => ({ uid, x: starts[k]! + widths[k]! / 2 }));
   const signed = signsLaid(i.oneHand, middles, to + LINE_GAP / 2, true);
@@ -258,7 +258,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     // two held to their homes, clear of the cage and the corner).
     const huddle = crowded && k > 0 && k < n - 1 ? 1 / (1 - HUDDLE) : 1;
     const whole = (huddle * share) / 2 / Math.max(size(uid).reach, BOX_HALF);
-    const at = line?.get(uid);
+    const at = ranks?.get(uid);
     const height = at?.height ?? Math.max(1, Math.min(styled(uid), whole, thingsGround - ceiling - (crowded ? 4 : INTENT_ROOM)));
     const y = thingsGround - (at?.lift ?? 0);
     const s: Stand = { id: thingFigure(uid), feet: { x: at?.x ?? x, y }, height, intent: crowded ? intentIn(row1) : { x: at?.x ?? x, y: y - height * (1 + (size(uid).air ?? 0)) - 4 } };
@@ -276,9 +276,9 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     // His signs are over him at the door too; in a crowd they are in his line, and stay there.
     if (stood !== s && !crowded) intents.set(uid, { ...intents.get(uid)!, x: Math.round(intents.get(uid)!.x + stood.feet.x - s.feet.x), y: Math.round(stood.intent.y - INTENT_H) });
     stands.set(s.id, stood);
-    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", nth: line?.get(uid)?.nth ?? 0 });
+    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", ...(at?.back === true ? { back: true as const } : {}) });
   });
-  backToFront(things);
+  backFirst(things);
 
   // A cell of more than one thing stands together where its things' homes are (table.tsx's rule): across their homes
   // where they stand side by side, else at the first one's home, huddled and shrunk to fit.

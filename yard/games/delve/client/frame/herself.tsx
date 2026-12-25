@@ -21,7 +21,9 @@ import { figure } from "../skin/cast.ts";
 import { lampPost } from "../skin/land.ts";
 import { GROUND } from "../skin.tsx";
 import { Raster, cached, noise } from "../skin/voxels.ts";
+import { useWalk } from "../walk.tsx";
 import { ledge } from "./draw.ts";
+import { StepsIn, StepsOut, useComing } from "./her-steps.tsx";
 import { NARROW, PAST, STONE, WALL, phoneRoom } from "./room.ts";
 import { fightLayout, heroSaid, pageObs } from "../table.tsx";
 
@@ -104,7 +106,10 @@ export function Herself(props: { readonly model: Model; readonly hers: Hers; rea
   const she = useMemo(() => figure("hero", "idle"), []);
   const dug = model.dug ?? null, swung = swungNow(model), pace = usePace(), out = useOut(dug, o?.event?.chose != null);
   const hp = useFelt(model.view?.inner.hp ?? o?.inner.run.hp ?? 0, (swung !== null ? feltAt(swung) : dug !== null ? COSTS[dug] : 0) * pace), max = o?.inner.run.maxHp ?? 0;
+  const [coming, isHere] = useComing(!plateOnly), walks = useWalk(model.walk) !== null;
   if (o === null) return null;
+  // Off the map she goes into the rock, and her small one goes on from there with her lamp (hillmap.tsx).
+  const goes = walks && place !== undefined && "top" in place;
   const cell = cellOf(height, px, she.h), c = 3 / px;
   const wide = phone ? 150 : 268, high = place === undefined || !("top" in place) ? 0 : Math.min(height * 1.22, feet.y + 14 - place.top);
   const ground: Rect = place === undefined || "top" in place ? { x: feet.x - wide / 2, y: feet.y + 14 - high, w: wide, h: high } : { x: plate.x - 6, y: feet.y - 6, w: plate.w + 12, h: place.deep };
@@ -115,7 +120,9 @@ export function Herself(props: { readonly model: Model; readonly hers: Hers; rea
           <Cells of={("top" in place ? hollow : ledge)(`${Math.round(ground.w / c)}:${Math.round(ground.h / c)}:${place.act}`)} cell={c} />
         </span>
       )}
-      {!plateOnly && (
+      {!plateOnly && coming && <StepsIn feet={feet} tall={height} cell={cell} up={place !== undefined && "deep" in place} style={props.figure} over={isHere} />}
+      {!plateOnly && !coming && goes && <StepsOut feet={feet} cell={cell} hollow={ground} />}
+      {!plateOnly && !coming && !goes && (
         <span aria-hidden="true" data-wren={out ? "out" : ""} style={{ ...at({ x: feet.x - (she.w * cell) / 2, y: feet.y - she.h * cell, w: she.w * cell, h: she.h * cell }), opacity: out ? 0 : 1, transition: `opacity ${(STAYS.goes / 2) * pace}ms ease-out`, ...props.figure }}>
           <Cells of={she} cell={cell} />
         </span>

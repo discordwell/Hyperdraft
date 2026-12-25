@@ -16,6 +16,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { Corner } from "../../../../packages/shell/src/ui/Corner.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { cancelDrags, drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { actsOf } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { ON_KEY, goesTo, groundIn, placeUnder } from "../carried.ts";
@@ -145,6 +146,17 @@ describe("a card of the hand taken up by a click of the mouse", () => {
     await h.up(uid);
     await h.click("data-zone", "hand", { x: h.l.hand.x + 5, y: h.hand.y });
     expect([h.row(), drags.get(), h.aim()]).toEqual([[], null, null]);
+  }, 120_000);
+
+  // Regression (2026-12-24): a click on a wolf with a Pick in the air sent the Pick home and opened the wolf's page of the wiki
+  // over the fight. A click on what explains itself opens its page where nothing says the click is its own (ui/Tip.tsx).
+  it("goes home from a foe and from a count too, and the click opens no page of theirs", async () => {
+    const h = await fight(), [uid] = h.uids as [number], own = () => ["data-figure-tip", "data-tip"].map((attr) => h.all().filter((k) => k.attrs.has(attr) && !k.attrs.has("data-hand-card")).filter((k) => !actsOf(k as unknown as Element)).length);
+    expect(own().every((n) => n > 0), "with no card in the air each says what it is").toBe(true);
+    await h.up(uid);
+    expect(own(), "with one in the air").toEqual([0, 0]);
+    await h.click("data-region", "fight", h.grass);
+    expect(own().every((n) => n > 0)).toBe(true);
   }, 120_000);
 
   it("is laid by the block it is beside, as a dragged one is, which the page shows before the click", async () => {
