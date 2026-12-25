@@ -5949,6 +5949,11 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 - The difficulty is the attention it takes from the others in the room. So it is a good second foe in
   a late room as well.
 
+> Peanut it's fine to have him stay the same stats and damage-wise. You will have bettter tools and maybe dealing with him first is fine!
+
+- So SCP-173 is the same in every act: 40, and the same nerve and push. The 50 and 60 of an earlier
+  order are out. (The others who got out are as strong as an ordinary foe of their act, 5.161.)
+
 ### 5.163 Fewer and better tests; no work for its own sake (2026-12-25)
 
 > If you've been writing a lot of slop tests for these games then it's probably worth cleaning them.
@@ -5969,3 +5974,10 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 - One he carries is not met as a foe, one he has caged is not offered, unless there are several of it.
 - The class, for this game: what is true of a thing in the lore is true of it in the rules, and the
   page does not point at it.
+- In the code every trophy that is an SCP carries its number on its definition (`number`, as "SCP-4384").
+
+> The lockers shouldn't have a random key inside of them, it should look more like electronic controlled. If you don't take a SCP trophy in one of the visuals where you see both then, after you make your choice, for like half a second you see bars coming up and caging the unpicked SCP trophy!
+
+- No keys, no padlock: each locker has an electronic lock one sees change as it opens and shuts.
+- Wherever several trophies stand side by side to choose from: once he has chosen (or left them all),
+  bars come up for about half a second and cage every SCP he did not take. Then on.
