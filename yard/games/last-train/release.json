@@ -1,14 +1,14 @@
 {
- "commit": "ddde1563296d8633a4654b6aedbea6d756c5471e",
+ "commit": "4ac6d8c26ef883c991ccf7ab0ee584cb6d641c58",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-25T05:39:25Z",
+ "moved": "2026-12-25T07:16:21Z",
  "news": {
-  "said": "The Devil's dinner bites",
-  "at": "2026-12-25T05:39:25Z"
+  "said": "Less waiting after HARD",
+  "at": "2026-12-25T07:16:21Z"
  }
 }
