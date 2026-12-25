@@ -80,11 +80,11 @@ describe("what is said beforehand", () => {
   });
 
   it.each(["reschedule", "reboot", "shift", "meeting"])("is what the next clock reset gives with the chain on it, his round changed by %s", (card) => {
-    for (const waits of [0, 1]) {
+    for (const waits of [0, 1, 2]) {
       let s = play(after(into("krampus_chain", Array(8).fill(card)), ...Array(waits).fill(END)), card);
-      const { gives } = lastSeen(game, s)!, { resets } = fightOf(s)!;
-      while (fightOf(s)!.resets === resets) s = after(s, END);
-      expect(left(s), `on turn ${waits + 1}`).toBe(gives[0]);
+      const { resets } = fightOf(s)!, said: number[] = [];
+      for (; fightOf(s)!.resets === resets; s = after(s, END)) said.push(lastSeen(game, s)!.gives[0]);
+      expect(said, `played on turn ${waits + 1}`).toEqual(said.map(() => left(s)));
     }
   });
 
