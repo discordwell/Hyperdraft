@@ -11,6 +11,9 @@ export const FOUND_CSS = `
   clip-path: polygon(0 1.5%, 100% 0, 99.2% 34%, 100% 68%, 99.4% 100%, 0 98.5%);
   transform-origin: 0 50%;
 }
+/* Regression (a reader with a phone, 2026-12-25): it lay on the clock and on the sign of who comes in, turn after turn. */
+[data-back] > .enc-found { animation: enc-found-back 0.24s ease-in 6s forwards; }
+@keyframes enc-found-back { to { translate: 0 -104%; } }
 .found-list { text-wrap: balance; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-family: ${HAND_FACE}; font-size: var(--fs-md); line-height: 1.2; }
 .receipt .found-list { color: ${INK.pen}; }
 /* A line he has not looked at: a red stroke down the margin of the casebook, the red its tab's number is in. */

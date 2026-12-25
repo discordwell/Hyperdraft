@@ -20,7 +20,7 @@ import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { BAR, Card, DeadSymbols, MissStamp } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { cardName, cardNow, cardWords, costOn } from "../shared/ui/card/words.ts";
+import { cardName, costOn } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { useVeil } from "./veil.ts";
@@ -42,7 +42,7 @@ import { nowKey } from "./places.ts";
 import { SpendPress } from "./SpendPress.tsx";
 import { TabName } from "./TabName.tsx";
 import { playControl } from "./targeting.ts";
-import { cannotPlay } from "./why.ts";
+import { cannotPlay, handWords } from "./why.ts";
 import { PHONE_ENC, RAISED, phoneRaisedRects } from "../shared/layout/encounter-phone.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 
@@ -148,7 +148,7 @@ function PhoneTab(props: { readonly foot: number; readonly m: EncounterModel; re
   const { m, slot, index } = props;
   const uid = slot.uid;
   const raw = m.faceOf(uid);
-  const tip = useTip(raw === null ? { title: "", line: "" } : cardWords(raw, cardNow(raw, slot.paired), props.tag?.words));
+  const tip = useTip(raw === null ? { title: "", line: "" } : handWords(raw, slot.paired, props.tag?.words));
   if (raw === null) return null;
   const r = props.rect;
   const pending = m.live ? m.enc.pending : null;

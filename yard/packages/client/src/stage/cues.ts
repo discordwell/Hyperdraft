@@ -5,6 +5,7 @@
 
 import type { UnitRef } from "@yard/core";
 import type { BlockCueTable, Delivered, EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
+import type { Blow } from "../shared/timeline/blows.ts";
 import { weighs } from "../shared/timeline/blows.ts";
 import { SHIELD_FLIGHT, STAMP, homecomings } from "../shared/timeline/durations.ts";
 import type { Director, Who } from "./director.ts";
@@ -22,6 +23,9 @@ function attackerOf(dir: Director, attack: boolean, on: Who, d: Delivered): Who 
   return d.cue.blow?.by === "actor" && typeof d.cue.actor === "number" ? d.cue.actor : null;
 }
 
+/** What a hit, or what a boss sinks to, comes to. */
+const blowOf = (d: Delivered): Blow | undefined => (d.cue.t === "event" ? d.cue.blow : undefined);
+
 export const stageEventCues: EventCueTable<StageCue | null> = {
   // A card leaving the hand to resolve: Augie takes its pose (§8.2). Card flights are the effects overlay's.
   cardMoved: (e) => {
@@ -38,10 +42,10 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   cardRemoved: null,
   favor: null,
   cardUpgraded: null,
-  hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), e.amount, e.absorbed, attackerOf(dir, e.attack, unit(e.target), d), t, dur, d.cue.t === "event" ? (d.cue.blow?.fells ?? null) : null),
+  hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), weighs(e, blowOf(d)), e.absorbed, attackerOf(dir, e.attack, unit(e.target), d), t, dur, blowOf(d)?.fells ?? null),
   hp: (e, d) => (dir, t, dur) => {
     // What a boss sinks to is Augie's last blow on him.
-    const blow = d.cue.t === "event" ? d.cue.blow : undefined;
+    const blow = blowOf(d);
     if (blow !== undefined) dir.hit(unit(e.unit), weighs(e), 0, attackerOf(dir, false, unit(e.unit), d), t, dur, blow.fells);
     dir.hp(unit(e.unit), e.cause, e.after, t, e.by?.src === "step");
   },

@@ -46,7 +46,7 @@ export const GROWS: Readonly<Record<2 | 3, Readonly<Partial<Record<Who, Growth>>
 
 /**
  * 2026-12-25 (docs/yard/four-dollars/hard-round-2.md, 1): a Rest heals 45 of 100 on Hard where Regular's heals 30, in every
- * act, for from Act 2 on a closed case heals nothing there (`healAfterCase` in act2/act.ts and act3/act.ts).
+ * act. From Act 2 on a closed case heals nothing, on both settings (`healAfterCase` in act2/act.ts and act3/act.ts).
  */
 export const HARD: Economy["hard"] = { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 9, largestStepExtra: 0, waveEarlier: 1, restHeal: 4500 };
 

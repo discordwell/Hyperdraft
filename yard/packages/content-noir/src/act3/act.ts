@@ -27,7 +27,7 @@ const act3Opening: readonly EndingSlot[] = [
 export const act3Def: ActDef = {
   act: 3,
   // 2026-12-25: as in Act 2.
-  healAfterCase: { regular: 5, hard: 0 },
+  healAfterCase: { regular: 0, hard: 0 },
   name: "The Long Night",
   coldOpens: act3ColdOpens,
   opensOn: [A3_7, ...fightOpens],

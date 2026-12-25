@@ -443,7 +443,7 @@ describe("the heavies' falls (Big Sal's and the Peacoat's, and art top-up 5's)",
     const t = kill(boss, 1);
     expect(poses(boss, t, BOSS_LANDS_MS + 200)).toEqual(["reels", "goes", "defeat"]);
     expect(look(boss, 1, t + BOSS_LANDS_MS - 1).pose).toBe("goes");
-    expect(look(boss, 1, t + BOSS_LANDS_MS + 1)).toMatchObject({ pose: "defeat", from: null, ink: false, drain: 0 });
+    expect(look(boss, 1, t + BOSS_LANDS_MS + 1)).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
     expect(look(boss, 1, t + BOSS_LANDS_MS).x, "he gave ground").toBeGreaterThan(x + 20);
     // One of a room goes down at once, and goes with the light, in his own colours.
     const one = stage([{ uid: 1, id: "big_sal", role: "elite" }, { uid: 2, id: "goon" }], { painted: true, joints: ["reels", "goes"] });

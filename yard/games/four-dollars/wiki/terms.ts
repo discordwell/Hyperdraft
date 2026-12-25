@@ -15,7 +15,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
-import { cardName, CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HALF_STOPPED, HARD_BETWEEN, HARD_HP, HEALS_ON_HARD, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, ON_HIM, ON_HIM_IN_ACT_3, REST, REST_HP, REST_HP_ON_HARD, REST_ON_HARD, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
+import { cardName, CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HALF_STOPPED, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, NO_HEAL_FROM, ON_HIM, ON_HIM_IN_ACT_3, REST, REST_HP, REST_HP_ON_HARD, REST_ON_HARD, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** The game's numbered rules, as the pages its terms' `rules` name. */
@@ -533,7 +533,7 @@ export const terms: GameTerms = {
       short: `Your health. At 0 the run is over. You start with ${eco.maxHp}.`,
       page: [
         "The HP you lose stays lost from one case to the next.",
-        `Closing a case heals ${eco.healAfterCase.regular}. On Hard it heals ${HEALS_ON_HARD}.`,
+        `Closing a case heals ${eco.healAfterCase.regular} in Act 1, or ${eco.healAfterCase.hard} on Hard, and nothing from Act ${NO_HEAL_FROM} on.`,
         `Rest, on a day off, heals ${REST} of your full HP, or ${REST_ON_HARD} on Hard.`,
         `Between two acts you get back all you have lost, or ${HARD_BETWEEN} of it on Hard.`,
         "Some rewards raise your full HP until the run is over.",
@@ -661,7 +661,7 @@ export const terms: GameTerms = {
       short: "A rule that only this fight has. It is written under the steps as the fight begins, and your first press folds it into a small picture beside them.",
       page: ["It holds until the case ends.", "Hover over the picture, or tap it, to read the rule again.", "A number on it counts what the rule goes by now.", "Most cases have none."],
     }),
-    row({ id: "victory", name: "Closing a case", forms: ["[Cc]los(?:e|es|ing) (?:the|a) case", "the case closes"], short: "The case is over the moment its last step fills, or when you have beaten everyone in an ordinary one.", page: ["Nothing happens after that: no enemy acts, and what would have happened at the end of your turn doesn't.", "On Hard, from Act 2 on, closing an ordinary case doesn't stop a swing that's coming: it lands first. Closing a hard case or a boss's stops them all, and so do a few ordinary ones. The last step says which when you point at it.", `You heal ${eco.healAfterCase.regular} HP, or ${eco.healAfterCase.hard} on Hard, take the money, and choose a card or skip it.`, "Your Drunk, your Block and your statuses are cleared."] }),
+    row({ id: "victory", name: "Closing a case", forms: ["[Cc]los(?:e|es|ing) (?:the|a) case", "the case closes"], short: "The case is over the moment its last step fills, or when you have beaten everyone in an ordinary one.", page: ["Nothing happens after that: no enemy acts, and what would have happened at the end of your turn doesn't.", "On Hard, from Act 2 on, closing an ordinary case doesn't stop a swing that's coming: it lands first. Closing a hard case or a boss's stops them all, and so do a few ordinary ones. The last step says which when you point at it.", `In Act 1 you heal ${eco.healAfterCase.regular} HP, or ${eco.healAfterCase.hard} on Hard. You take the money, and choose a card or skip it.`, "Your Drunk, your Block and your statuses are cleared."] }),
 
     // ---- the enemies and the room -----------------------------------------------------------------------------------------
     row({
@@ -858,7 +858,7 @@ export const terms: GameTerms = {
         `In Act 1 hard cases and bosses have ${HARD_HP} more HP. From Act 2 on most of them have more than that, and in Act 3 so has almost everybody.`,
         "From Act 2 on enemies hit harder, and most steps ask for more symbols.",
         `From Act ${LAST_BLOWS} on, closing an ordinary case doesn't stop a swing that's coming. Closing a hard case or a boss's does.`,
-        `After a case you heal ${HEALS_ON_HARD}, not ${eco.healAfterCase.regular}. A Rest heals ${REST_ON_HARD} of your full HP, not ${REST}.`,
+        `After a case in Act 1 you heal ${eco.healAfterCase.hard}, not ${eco.healAfterCase.regular}. A Rest heals ${REST_ON_HARD} of your full HP, not ${REST}.`,
         `Between acts you heal ${HARD_BETWEEN} of what you have lost.`,
         "A Hangover starts in your deck.",
         "Undo stops where you have seen something new. On Regular it goes back as far as the last boss.",

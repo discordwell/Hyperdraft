@@ -125,7 +125,9 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   if (head === null) {
     // Under the band as it is drawn, which a step of many tiles makes taller than the layout's.
     const foot = Math.max(l.band.y + l.band.h, ...walls.filter((b) => b.y < l.band.y + l.band.h && b.x < 12 * u + w).map(bottom)) + 6 * u;
-    return voicePlace(l.backdrop.w, u, foot, w, h, [...(sceneChips && blocks.length === 0 ? [l.scene] : []), ...blocks, ...walls]);
+    // Nor on his health and on what the steps told him, which hang there. Regression (somebody new by thumb, 2026-12-25): Dunne's last
+    // word at the rally lay on all three.
+    return voicePlace(l.backdrop.w, u, foot, w, h, [...(sceneChips && blocks.length === 0 ? [l.scene] : []), ...blocks, ...walls, ...(l.health === undefined ? [] : [l.health])]);
   }
   const augieSays = line.who.by === "augie";
   const own = faceBox(head.x, head.top, head.h);
@@ -324,7 +326,7 @@ function measured(): Drawn {
   // and the odd rule's slip under the band and the sign it folds into (Says.tsx), with what it is read beside: the
   // list of what the case pays with, and the next card where it lies face up (FaceUp.tsx), and the
   // name of somebody he meets for the first time.
-  const walls = drawnAt("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *, [data-region=says], [data-region=rule-sign], [data-region=pays], [data-face-up] > *, [data-name-under]");
+  const walls = drawnAt("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *, [data-region=says], [data-region=rule-sign], [data-region=pays], [data-found-step], [data-face-up] > *, [data-name-under]");
   return { walls, blocks: drawnAt(SIGNS, true) };
 }
 
