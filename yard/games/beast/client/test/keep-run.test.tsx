@@ -4,7 +4,7 @@
 // is the next run's alone; and where the browser has no room, its place is the file's.
 
 import { createElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -52,8 +52,6 @@ const ENDS = [
   ["a won run out of SCP-3125's room", "won", () => endedRun(client, shutIn(state("won")), "won")],
   ["a won run on Hard", "won", () => endedRun(client, hard(state("won")), "won", { difficulty: "hard" })],
 ] as const;
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe("keep this run", () => {
   it("the two won endings are two", () => {
