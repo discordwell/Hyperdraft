@@ -264,6 +264,8 @@ export type EventBlock = {
   readonly block: BlockKind;
   /** A short label for logs, such as a card name. */
   readonly label: string;
+  /** Whose act an `enemyAct` is. Absent on every other block. */
+  readonly actor?: EnemyUid;
   readonly children: readonly (GameEvent | EventBlock)[];
 };
 

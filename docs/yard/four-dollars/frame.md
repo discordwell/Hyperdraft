@@ -269,7 +269,7 @@ number from the same constant as its rule (most rooms do: `A_DRINK`, `STAKE`, `P
 | Dips on the Trolley (dips_on_the_trolley_act1) | its rule's price 2 → 0.4 ✗ |
 | Two Undertakers (two_undertakers) | pays 30 to 40 → 6 to 8, 12 to 20 → 2.4 ✗ to 4, 10 → 2 |
 | Down in the Third (down_in_the_third) | pays 32 to 42 → 6.4 ✗ to 8.4 ✗, 10 to 14 → 2 to 2.8 ✗ |
-| Ring the Bell (ring_the_bell) | pays 32 to 40 → 6.4 ✗ to 8, 12 to 20 → 2.4 ✗ to 4 |
+| Ring the Bell (ring_the_bell) | pays 20 to 30 → 4 to 6 |
 | He Can't Talk With His Jaw Broke (he_cant_talk) | pays 32 to 40 → 6.4 ✗ to 8, 12 to 20 → 2.4 ✗ to 4 |
 | The Tin Derby (the_tin_derby) | on the way 8 → 1.6 ✗, 20 → 4, 30 → 6, 42 → 8.4 ✗, 60 → 12 |
 | The Back Room at Dunphy's (the_back_room_at_dunphys) | its rule's stake 4 → 0.8 ✗ |

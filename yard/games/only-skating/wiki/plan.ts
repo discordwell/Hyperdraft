@@ -20,6 +20,7 @@ import { PUMP_ACT, debtPrice, moreEach } from "../mechanics/debt/price.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
+import { lineOffersCard } from "../mechanics/line/data.ts";
 import { plainAtFirst } from "../mechanics/line/first-offer.ts";
 import { rowOf, spotKeys } from "../mechanics/line/spots.ts";
 import { debtRunOf } from "../mechanics/state.ts";
@@ -65,6 +66,8 @@ const AT_PUMP = [...new Set(Array.from({ length: 200 }, (_, i) => shownTo(atTheP
 const LATER = new Map(blessingsOf(t).flatMap((b) => (b.from > 1 ? [[blessing(b.id), ACTS.filter((a) => a >= b.from)] as const] : [])));
 const pool = (ids: readonly string[]): Pool => ({ holds: ids.map((id) => (LATER.has(id) ? { id, acts: LATER.get(id)! } : { id })) });
 const EVERY = BLESSINGS.map((b) => b.id);
+/** Every card a fight pays or a shop's shelf holds, and the acts that offer it where one of them does not (line/data.ts `lineOffersCard`). */
+const CARDS: Pool = { holds: rewardCards(game).map(({ id }) => ((acts) => ({ id: `c:${id}`, ...(acts.length === ACTS.length ? {} : { acts }) }))(ACTS.filter((act) => lineOffersCard(game, { act, relics: [], deck: {} }, id)))) };
 const note = `Take any, or walk on: never more than ${numberWord(t.perAct)} an act and ${numberWord(t.perRun)} a run. Each works from the moment you take it, and you owe its god for it. None you hold comes again.`;
 const offer = (from: string, more: Partial<Offer> = {}): Offer => ({ how: "choose", take: t.shown, draws: [{ pool: from, times: t.shown }], note, ...more });
 const atRests: readonly Offer[] =
@@ -101,7 +104,7 @@ export const own: OwnPlan = {
   signs: SIGNS,
   kinds: [{ id: "blessing", one: "blessing", many: "blessings" }],
   things: BLESSINGS,
-  pools: { firstPage: { holds: rewardCards(game).filter((c) => plainAtFirst(game, c.id)).map((c) => ({ id: `c:${c.id}` })) }, blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },
+  pools: { cards: CARDS, shelf: CARDS, firstPage: { holds: rewardCards(game).filter((c) => plainAtFirst(game, c.id)).map((c) => ({ id: `c:${c.id}` })) }, blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },
   // The cards after the run's very first fight (mechanics/line/first-offer.ts): every later fight's are any of the pool's.
   page: (draws, _tier, act, stop) => (act === 1 && stop === "first" ? { draws: draws.map((d) => ({ ...d, pool: "firstPage" })), note: "These do only what your first fight shows you: they put a trick or points on the line, give Block or energy, or draw a card. Every other card comes from your second fight on." } : {}),
   // Whoever comes up with her is no offer's: the hole holds one of them, and the hard fight at its end gives it.

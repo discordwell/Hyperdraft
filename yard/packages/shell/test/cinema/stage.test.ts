@@ -13,7 +13,9 @@ import { fixtureTable, scene } from "../stage/fixture.ts";
 import { run } from "../stage/stage-app.ts";
 
 let drawn = 0;
-vi.mock("three", async (real) => ({ ...(await real<object>()), WebGLRenderer: class { debug = {}; info = { programs: [] }; properties = { get: () => ({}) }; compile() {} setScissor() {} setScissorTest() {} setSize() {} setPixelRatio() {} setClearColor() {} setClearAlpha() {} getClearColor(c: unknown) { return c; } clear() {} clearDepth() { drawn++; } dispose() {} render() {} getContext() { return { isContextLost: () => false }; } } }));
+/** How wide a part of the stage the last picture was drawn of, or null for all of it. */
+let eye: number | null = null;
+vi.mock("three", async (real) => ({ ...(await real<object>()), WebGLRenderer: class { debug = {}; info = { programs: [] }; properties = { get: () => ({}) }; compile() {} setScissor() {} setScissorTest() {} setSize() {} setPixelRatio() {} setClearColor() {} setClearAlpha() {} getClearColor(c: unknown) { return c; } clear() {} clearDepth() { drawn++; } dispose() {} render(_what: unknown, by: { readonly view?: { readonly enabled: boolean; readonly width: number } | null }) { eye = by.view?.enabled ? by.view.width : null; } getContext() { return { isContextLost: () => false }; } } }));
 vi.mock("../../src/cinema/painted-texture.ts", () => ({ paintedTexture: () => new Texture() }));
 vi.mock("../../src/cinema/available.ts", async (real) => ({ ...(await real<object>()), unavailable: () => false }));
 
@@ -26,16 +28,16 @@ afterEach(() => vi.restoreAllMocks());
 type Figure = ReturnType<Cinema["makeCast"]>;
 const plain = (): Figure => ({ root: new Group(), animate() {} });
 
-/** A 3D stage with one foe, `e1`, its figures and its place as the test makes them. `ahead`: the scene made ready while the page before it stood. */
-async function theatre(o: { readonly cast?: (key: string) => Figure; readonly place?: Cinema["makeWorld"]; readonly motion?: string; readonly on?: StageScene; readonly ahead?: StageScene }) {
+/** A 3D stage with one foe, `e1`, its figures and its place as the test makes them. `ahead`: the scene made ready while the page before it stood. `pages`: those it goes on over. `step`: since when the replay's step plays. */
+async function theatre(o: { readonly pages?: readonly string[]; readonly step?: { began: number | null }; readonly cast?: (key: string) => Figure; readonly place?: Cinema["makeWorld"]; readonly motion?: string; readonly on?: StageScene; readonly ahead?: StageScene }) {
   const clock = new ManualClock(), on = o.on ?? scene([{ id: "e1", art: "blob", x: 1000 }]);
   let cue: ((cue: Cue<never>) => void) | null = null;
   const stage = makeStage({ clears: true, makeWorld: o.place ?? (() => ({ root: new Group(), animate() {} })), makeCast: o.cast ?? plain, rim: 0, key: 0, accent: 0 } as Cinema);
   const props = {
-    scene: on, clock, table: { ...fixtureTable(), poses: () => ["idle"], looks: () => ({}) },
+    scene: on, clock, table: { ...fixtureTable(), poses: () => ["idle"], looks: () => ({}), ...(o.pages === undefined ? {} : { pages: o.pages }) },
     art: { picture: () => null, figure: () => null, standIn: () => () => "<svg/>" },
     tokens: { keyline: null, flash: "#f0f0e0", pool: "#f0f0e0", dark: "#202028", rim: "#e0e8f0", shade: "#101014" },
-    replay: { progress: () => null, subscribe: (hears: typeof cue) => ((cue = hears), () => {}), setReach() {}, setGoing() {}, setPlaced() {} },
+    replay: { progress: () => (o.step === undefined || o.step.began === null ? null : { replay: 1, t: clock.now() - o.step.began, factor: 1 }), subscribe: (hears: typeof cue) => ((cue = hears), () => {}), setReach() {}, setGoing() {}, setPlaced() {} },
     motion: () => o.motion ?? "full", labels: false, scale: 1, frozen: false, onApi() {}, onPresent() {}, onAway() {},
   };
   if (o.ahead !== undefined) {
@@ -47,6 +49,8 @@ async function theatre(o: { readonly cast?: (key: string) => Figure; readonly pl
     run: (ms: number) => page.after(() => run(clock, ms)),
     beat: (b: Beat) => page.after(() => cue!({ t: 0, at: 0, dur: 0, beats: [b], replay: 1, snap: false, d: { beats: [b], at: 0, dur: 0 } } as never)),
     now: (then: StageScene) => page.after(() => page.draw(createElement(stage, { ...props, scene: then } as unknown as StageProps))),
+    styles: page.styles,
+    clock,
     on,
   };
 }
@@ -144,4 +148,42 @@ it("a fight opens with the place and the figures made of it beforehand, and one 
   made.length = 0;
   await (await theatre({ ...o, ahead: { ...on, backdrop: "elsewhere" } })).run(500);
   expect(made).toEqual(["elsewhere", "duelist", "blob", "blocks", "duelist", "blob"]);
+});
+
+// Bug (filmed in one game, 2026-12-24): the page after a fight had two of them elsewhere, and they stood there from one picture
+// to the next, a tenth of a second after it had turned: a cut in the dark, on a stage that draws no dark.
+it("whoever stands elsewhere on the next page of a stage that goes on from page to page walks there", async () => {
+  const root = new Group(), at = (x: number) => scene([{ id: "e1", art: "blob", x }]), where = (): number => root.getWorldPosition(new Vector3()).x;
+  const t = await theatre({ motion: "lively", pages: ["fight", "ending"], on: at(1000), cast: (key) => ({ ...plain(), ...(key === "blob" ? { root } : {}) }) });
+  await t.run(3000);
+  const across = [where()];
+  await t.beat({ beat: "cut" });
+  await t.now(at(600));
+  for (let i = 0; i < 40; i++) await t.run(40), across.push(where());
+  const way = across[0]! - across.at(-1)!;
+  expect(way).toBeGreaterThan(1);
+  expect(Math.max(...across.slice(1).map((x, i) => across[i]! - x))).toBeLessThan(way / 2);
+});
+
+// Bug (filmed in one game, 2026-12-25): the picture had come nearer as the fight ended, and the page after it opened on one that
+// had come nearer by as much once more, and a third of a second later it was back: the blow's own step still played.
+it("the next page's picture opens as near as the fight left it and only comes nearer from there, while the last step plays on", async () => {
+  const step: { began: number | null } = { began: null }, fight = scene([{ id: "e1", art: "blob", x: 1000 }]), { w, h } = fight.rect, near: number[] = [];
+  const t = await theatre({ motion: "lively", pages: ["fight", "ending"], step, on: { ...fight, travels: { foot: 1.2 * h, after: 0 } } as StageScene });
+  const look = (): void => void near.push(Number(/scale\((.+)\)/.exec(String(t.styles("data-region")[0]!["transform"] ?? ""))?.[1] ?? 1) * (w / (eye ?? w)));
+  await t.run(1000);
+  step.began = t.clock.now();
+  await t.beat({ beat: "pace", rate: 1, nears: 0 });
+  for (let i = 0; i < 20; i++) await t.run(80);
+  look();
+  expect(near[0]).toBeGreaterThan(1);
+  await t.now({ ...fight, shot: { part: { x: 0, y: h / 2, w: w / 2, h: h / 2 }, who: ["e1"], stands: true, over: 900 } } as StageScene);
+  for (let i = 0; i < 30; i++) {
+    if (i === 8) step.began = null;
+    await t.run(40);
+    look();
+  }
+  expect(near.at(-1)).toBeGreaterThan(near[0]!);
+  expect(near[1]).toBeCloseTo(near[0]!, 1);
+  expect(near.filter((x, i) => i > 0 && x < near[i - 1]! - 1e-6)).toEqual([]);
 });

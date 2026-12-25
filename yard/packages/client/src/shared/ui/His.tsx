@@ -22,6 +22,7 @@ import { RelicEmblem } from "./RelicTile.tsx";
 import { DAYS_PER_ACT, useSwell, VariantMark } from "./RunBar.tsx";
 import { Sym } from "./Sym.tsx";
 import { useTip } from "./Tip.tsx";
+import { photoOnPhone } from "./photo.ts";
 import LEAF from "./his/leaf.webp";
 import BLOCK from "./his/block.webp";
 
@@ -250,21 +251,20 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
  * In a fight the case's file has the corner and the leaf stays away: what he keeps lies at the top right, beside the signs. His
  * purse lies there too while it is asked for (`purse`): a step is paid with it, or the case pays.
  */
-export function HisInFight(props: { readonly purse: boolean; readonly u: number; /** How what he keeps lies there; none on a phone. */ readonly kept?: KeptAt | undefined; readonly style?: CSSProperties }) {
+export function HisInFight(props: { readonly purse: boolean; readonly u: number; /** How what he keeps lies there; none on a phone. */ readonly kept?: KeptAt | undefined; /** Relics gained in what is being shown, which have come down among his others already. */ readonly landed?: readonly string[]; readonly style?: CSSProperties }) {
   const snap = useSnap();
   const phone = useFrameNow()?.form === "phone";
   const { u } = props;
   const t = useToday(undefined);
   if (t === null) return null;
-  const { run } = t;
+  const more = (snap.obs?.run.relics ?? []).filter((r) => props.landed?.includes(r.relic) === true && !t.run.relics.some((x) => x.relic === r.relic));
+  const run = more.length === 0 ? t.run : { ...t.run, relics: [...t.run.relics, ...more] };
   const teller = witnessOf(run.tuning?.name);
   const size = Math.round(props.kept?.side ?? 30);
   const two = props.kept?.rows === 2;
-  // On a phone the list behind his relics' sign says who tells it. Until he has one there is no sign, and the photograph has its place:
-  // before that, nothing in a run's first fights said there that whoever is beaten gets up again as Dot Pruitt tells it.
-  const bare = phone && run.relics.length === 0;
-  const photo = teller !== null && (!phone || bare);
-  const kept: CSSProperties = photo && bare ? { position: "absolute", right: 0, zIndex: -1, pointerEvents: "none" } : { flexWrap: "nowrap", gap: KEPT.gap };
+  const stands = phone ? photoOnPhone(run) : "beside";
+  const photo = teller !== null && stands !== null;
+  const kept: CSSProperties = photo && stands === "alone" ? { position: "absolute", right: 0, zIndex: -1, pointerEvents: "none" } : { flexWrap: "nowrap", gap: KEPT.gap };
   return (
     <div data-region="run-bar" className="his" style={{ zIndex: "var(--z-live)", ...props.style }}>
       <div className="fight-kept" data-rows={two ? 2 : undefined}>

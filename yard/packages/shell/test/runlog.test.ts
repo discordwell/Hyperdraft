@@ -70,7 +70,7 @@ it("a run that is played arrives at the play server, reads whole and plays again
   }
 });
 
-// Pelagic, 2026-12-21: the owner's run stopped playing again at an answer the engine takes and its list of actions left out.
+// Pelagic, 2026-12-21: a run stopped playing again at an answer the engine takes and its list of actions left out.
 it("a run plays again through an action the engine takes though its list leaves it out, and stops by name at one it does not", () => {
   const s = run(memoryStore(), box(memoryStore(), net()));
   play(s);

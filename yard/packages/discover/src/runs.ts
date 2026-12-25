@@ -106,7 +106,7 @@ export function gauntletOf(game: Game, act: number, difficulty: Difficulty, reco
  * rarely hold three of a card because its draft reads cards one at a time, so its runs alone would keep the search
  * from a card that pays at three; an act offers a card often enough for a run that wants three to take them.
  */
-export function boundsFrom(game: Game, difficulty: Difficulty, records: readonly RunRecord[]): Bounds {
+function boundsFrom(game: Game, difficulty: Difficulty, records: readonly RunRecord[]): Bounds {
   const start = startOf(game, difficulty).build;
   const last = records.filter((r) => r.fights.length > 0).map((r) => r.fights[r.fights.length - 1]!.build);
   if (last.length === 0) return { adds: 8, removals: 0, upgrades: 2, relics: 0, copies: READ_COPIES };

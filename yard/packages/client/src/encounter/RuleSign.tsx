@@ -6,6 +6,7 @@
 import type { Sym as CardSym } from "@yard/core";
 import type { CaseView, RuleSign as Sign } from "@yard/mechanics";
 import { wholeRule } from "@yard/mechanics";
+import { Art } from "../shared/ui/Art.tsx";
 import { StruckSymbol } from "../shared/ui/Glyph.tsx";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { Drawing, Strike, Sym } from "../shared/ui/Sym.tsx";
@@ -57,6 +58,18 @@ const countOf = (m: EncounterModel): number | string | undefined => {
   return pot === null ? viewOf(m)!.says!.sign.n : `${pot.yours}/${pot.number}`;
 };
 
+/** How much larger than a drawing a relic's own picture is there: it has to be known again on the shelf. */
+const RELIC = 1.5;
+
+/** The relic that lies there, as it is drawn everywhere. The sign's own words say what it does. */
+function RelicPicture(props: { readonly relic: string; readonly act: number; readonly size: number }) {
+  return (
+    <span data-relic-id={props.relic} data-drawing={props.relic} style={{ display: "block", width: props.size, height: props.size }}>
+      <Art assetKey={`relic/${props.relic}`} act={props.act} fit="contain" />
+    </span>
+  );
+}
+
 /** The sign's picture and what counts of it now, without the paper under them. */
 function Things(props: { readonly m: EncounterModel; readonly size: number }) {
   const { m, size } = props;
@@ -67,7 +80,7 @@ function Things(props: { readonly m: EncounterModel; readonly size: number }) {
   return (
     <>
       <span className="enc-sign-pic">
-        <Drawing svg={ruleDrawing(sign.pic)} size={size} name={sign.pic} />
+        {sign.relic === undefined ? <Drawing svg={ruleDrawing(sign.pic)} size={size} name={sign.pic} /> : <RelicPicture relic={sign.relic} act={m.act} size={size * RELIC} />}
         {sign.off === true && <Strike />}
       </span>
       {sign.off !== true && (
@@ -138,7 +151,8 @@ function headLetters(view: CaseView | undefined): number {
   const pot = (view!.now as Now | null | undefined)?.pot;
   const written = pot !== undefined ? 9 : sign.off === true ? 0 : String(sign.n ?? "").length + (sign.word?.length ?? 0) + (sign.who === undefined ? 0 : 3) + (sign.then === undefined ? 0 : 3) + (sign.done === true ? 2 : 0);
   const dead = (view!.now as Now | null | undefined)?.dead?.length ?? 0;
-  return Math.ceil(((1.3 + 0.42 * written + 1.1 * dead) * HEAD + 1.3) / SLIP.wide);
+  const picture = sign.relic === undefined ? 1.3 : 1.3 * RELIC;
+  return Math.ceil(((picture + 0.42 * written + 1.1 * dead) * HEAD + 1.3) / SLIP.wide);
 }
 
 /** The rule's line as its slip is reckoned with it (shared/layout/encounter.ts `slipTall`): the sign at its head is one long word. */

@@ -1,6 +1,7 @@
 // Captain Royce (fights.md 3): Act 1's other boss, the captain Augie testified against, in the night court he walked out
-// of. Every other turn he offers a pen or a beating: signing costs nothing tonight, and the paper stays in the deck and is
-// read out at the last boss (content JunkCardDef `lastBossAsks`). His testimony read, he wants yours the more: every turn
+// of. On turn 1 a relic lies on top of his drawer, for a signature, and every other turn from turn 3 he offers a pen or a
+// beating: signing costs nothing tonight, and the paper stays in the deck and is read out at the last boss (content
+// JunkCardDef `lastBossAsks`). His testimony read, he wants yours the more: every turn
 // from his next move on he swings twice and hands you one paper, and it holds back one of the two (mechanics
 // case/rooms/act1/signed.ts). Whoever closes in time pays little for it, and a deck that is behind has to sign or fall.
 
@@ -63,7 +64,7 @@ export const royce: BossFight = {
   ],
   case: {
     id: CASE, name: "Captain Royce", act: 1, tier: "boss", street: false,
-    mech: says("Every other turn he hands you Sign It. Play it and he holds back one blow, but the paper stays in your deck.", "Sign It: he holds back one blow", { pic: "paper" }, {
+    mech: says(["Every other turn he hands you Sign It: he holds back one blow, but the paper stays in your deck.", "Each paper makes the last boss ask 1 more."], "Sign It: he holds back one blow", { pic: "paper" }, {
       rule: { id: "signed", who: ROYCE, paper: STATEMENT, pen: SIGN_IT, read: READ, twice: twice.map((a) => a.id), once: once.map((a) => a.id), louder: ["blackjack_louder", "sign_or_bleed_louder"] },
     }),
     place: { plate: "bg/case/captain_royce", mirror: false, ways: [] },

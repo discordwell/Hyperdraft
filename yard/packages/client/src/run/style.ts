@@ -7,10 +7,12 @@
 import { TEACH_CSS } from "./teach/style.ts";
 import { HUB_CSS } from "./hub/style.ts";
 import { HIS_CSS } from "../shared/ui/his/style.ts";
+import { RUN_PHONE } from "../shared/layout/run-phone.ts";
 import { asText } from "../shared/theme/text.ts";
 import { PAGE_CSS, TITLE_CSS, WORDS_CSS, installRunCss } from "./title-style.ts";
 import { PAD_CSS } from "./pocket/style.ts";
 import { END_CSS } from "./end/style.ts";
+import { KEPT_CSS } from "./kept/style.ts";
 
 /** A zigzag bottom edge: a soured lead's torn folder (SPEC §4.2 `soured`) and the bottom of a receipt. */
 function zigzag(teeth: number, depth: string): string {
@@ -183,6 +185,13 @@ ${WORDS_CSS}
 /* Two ways to follow it stand side by side, each its sign and the word; in a narrow card the sign alone. */
 .lead-go[data-split] button { gap: 4px; padding-inline: 4px; font-size: min(var(--fs-xl), 12cqi); }
 @container (max-width: 150px) { .lead-go[data-split] .lead-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* Where they don't pay alike they stand one over the other, each its name and what it pays. */
+.lead-go[data-split="pays"] { flex-direction: column; }
+.lead-go[data-split="pays"] button { flex: none; justify-content: space-between; padding-inline: 8px; font-size: ${asText(17)}; }
+.lead-go[data-split="pays"] .lead-route { white-space: nowrap; }
+.lead-go[data-split="pays"] .pay-gets { flex-wrap: nowrap; gap: 4px; }
+/* The button's own words tell all it pays: its marks have none of theirs. */
+.lead-go[data-split="pays"] .fact { color: inherit; --cut: var(--ink); pointer-events: none; }
 .lead[data-must="true"] .lead-body { box-shadow: 0 0 0 var(--stroke-heavy) var(--spot); }
 .more-leads { position: absolute; z-index: 5; display: flex; justify-content: flex-end; gap: 6px; }
 .more-leads button { min-height: 0; height: 100%; padding: 0 10px; font-size: var(--fs-md); }
@@ -215,11 +224,6 @@ ${WORDS_CSS}
 /* The receipt (SPEC §7.3). */
 .receipt { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 22px; background: var(--paper); color: var(--on-paper); clip-path: var(--receipt-edge); }
 .receipt-facts { display: flex; gap: 16px; align-items: center; padding: 4px 0; border-top: var(--stroke-hair) dashed var(--ink); border-bottom: var(--stroke-hair) dashed var(--ink); font-size: var(--fs-lg); }
-/* The card it was closed with, made better: as large as the slip is wide, and the stamp falls on it once the slip has come. */
-.receipt-better { --face-k: 1.6; position: relative; align-self: center; margin-top: 12px; }
-.receipt-better .plus-stamp { right: -8px; bottom: -10px; width: 60px; height: 60px; animation: plus-falls calc(120ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(420ms * var(--pace)) backwards; }
-[data-form="phone"] .receipt-better { --face-k: 0.92; margin-top: 4px; }
-[data-form="phone"] .receipt-better .plus-stamp { width: 40px; height: 40px; }
 /* The optional step's pay, dashed as its tile is on the band. */
 .receipt-optional { display: inline-flex; gap: 6px; align-items: center; padding: 2px 6px; border: var(--stroke-hair) dashed var(--ink); border-radius: 4px; }
 /* An elite's or a boss's portrait heads its receipt (BUILD-WORDS W6): whose take the cards are. */
@@ -313,6 +317,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 @keyframes act-comes { from { opacity: 0; } }
 .act-word { animation: act-word calc(160ms * var(--pace)) var(--ease-out) calc(80ms * var(--pace)) backwards; }
 @keyframes act-word { from { translate: -140% 0; } }
+.act-says { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.35; color: var(--paper); }
+.act-word + .act-says { margin-top: 14px; }
 
 /* Screen grids at 1440, then their 1024 rules (the design box equals the viewport between the two sizes). */
 /* The offers stand on the screen's middle, the receipt left of them: a third column as wide as the receipt's, empty,
@@ -471,7 +477,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .remove-grid .pick:not([data-stays="true"]) { border: none; }
 [data-form="phone"] .remove-grid .pick[data-selected="true"] { outline: var(--stroke) solid var(--spot); }
 [data-form="phone"] .list-page { flex-direction: row-reverse; }
-[data-form="phone"] .study-head { flex: none; flex-direction: column; width: 88px; padding: 8px 6px; gap: 10px; border-bottom: none; border-left: var(--stroke-hair) solid var(--paper); }
+[data-form="phone"] .study-head { flex: none; flex-direction: column; width: ${RUN_PHONE.side}px; padding: 8px 6px; gap: 10px; border-bottom: none; border-left: var(--stroke-hair) solid var(--paper); }
 [data-form="phone"] .remove-dialog { display: grid; grid-template: "list head" auto "list foot" 1fr / minmax(0, 1fr) 80px; gap: 8px; padding: 6px; }
 [data-form="phone"] .study-head :is(.count-pips, .day-mark) { flex-wrap: wrap; justify-content: center; white-space: normal; text-align: center; }
 [data-form="phone"] .study-head .day-mark .fact { flex: 0 1 auto; min-width: 0; }
@@ -479,6 +485,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .remove-head { grid-area: head; flex-direction: column; }
 [data-form="phone"] .remove-foot { grid-area: foot; flex-direction: column; min-height: 0; }
 [data-form="phone"] .remove-foot > .serif { width: 100%; min-height: 0; overflow-wrap: anywhere; }
+/* What it says ends over UNDO, which stands over BACK (shared/ui/Undo.tsx besideList). */
+[data-form="phone"]:has(.undo-press) .remove-foot > .serif { padding-bottom: 52px; }
 [data-form="phone"] :is(.study-head, .remove-foot) button { width: 100%; padding-inline: 6px; font-size: var(--fs-lg); line-height: 1.1; }
 [data-form="phone"] .many { top: 0; }
 @media (max-width: 1279px) {
@@ -538,8 +546,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .fence-rosa .rosa-line { font-size: var(--fs-sm) !important; }
 [data-form="phone"] .fence-shelves { justify-content: flex-start; }
 [data-form="phone"] .fence-list { gap: 12px; margin: 0; padding: 0 0 8px; }
-/* UNDO lies over the foot of a phone's lists: their last row can be drawn up clear of it. */
-[data-form="phone"]:has(.undo-press) :is(.study-grid, .remove-grid, .fence-list) { padding-bottom: 60px; }
 [data-form="phone"] .fence-cards { gap: 8px; }
 [data-form="phone"] .fence-relics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 [data-form="phone"] .fence-relics .tx { font-size: var(--fs-sm) !important; }
@@ -614,6 +620,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .lead-ready { font-size: ${asText(12)}; gap: 0 6px; }
 [data-form="phone"] .lead-facts { gap: 2px 6px; padding-top: 4px; min-height: 0; }
 [data-form="phone"] .lead-pays[data-ways="true"] :is(.pay, .pay-gets) { column-gap: 4px; }
+[data-form="phone"] .lead-go[data-split="pays"] button { flex-direction: column; justify-content: center; gap: 1px; padding-block: 2px; }
 [data-form="phone"] :is(.pay-says, .pay-more) { font-size: ${asText(12)}; line-height: 1.1; }
 [data-form="phone"] .lead-when { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; flex: none; width: 46px; }
 [data-form="phone"] .lead-when .hint-disc { flex: 1 0 100%; justify-content: center; }
@@ -663,4 +670,4 @@ ${TITLE_CSS}
 .receipt-exhibit-name { font-size: var(--fs-md); line-height: 1.15; }
 `;
 
-installRunCss(RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS + END_CSS);
+installRunCss(RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS + END_CSS + KEPT_CSS);

@@ -5,6 +5,7 @@ import type { CardDef, Game, RelicDef } from "@yard/core";
 import { cardLabel, cardTextAt, hasEnergyPool, mechCardHead, opsIn, relicText, starterTier, statusTableOf, tierMark, topTier } from "@yard/core";
 import type { Address, CardEntry, Group, RelicEntry, Side, Tier } from "../entries.ts";
 import type { OwnEntries } from "../entries-own.ts";
+import { standsIn } from "../entries-own.ts";
 import { typeNames } from "../model.ts";
 import { wikiVoice } from "../said.ts";
 import type { Marker } from "./mark.ts";
@@ -61,7 +62,7 @@ export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: ne
   const tc = wikiVoice(game);
   const names = typeNames(game);
   const price = c.economy.cardPrice as Readonly<Record<string, number>> | undefined;
-  return Object.values(c.cards).filter((d) => own.without?.[`c:${d.id}` as Address] === undefined).map((def): CardEntry => {
+  return Object.values(c.cards).filter((d) => standsIn(own, `c:${d.id}`)).map((def): CardEntry => {
     const to = `c:${def.id}` as Address;
     const kind = typeOf?.(def.id as never) ?? names[def.type];
     const group = own.groups === undefined ? groupOfKind(kind) : own.groupOf?.(def.id);
@@ -83,7 +84,7 @@ export function relicsOf(game: Game, own: OwnEntries, m: Marker): RelicEntry[] {
   const c = game.content;
   const tc = wikiVoice(game);
   const price = c.economy.relicPrice as Readonly<Record<string, number>>;
-  return Object.values(c.relics).filter((d) => own.without?.[`r:${d.id}` as Address] === undefined).map((def: RelicDef): RelicEntry => {
+  return Object.values(c.relics).filter((d) => standsIn(own, `r:${d.id}`)).map((def: RelicDef): RelicEntry => {
     const to = `r:${def.id}` as Address;
     const text = relicText(tc, def);
     const words = m.words(text);

@@ -143,7 +143,7 @@ export function nextTurn(game: Game, state: GameState, plan: Plan, turn: number,
 }
 
 /** The lines of `result`, found on `sample`, that are worth playing on: at most `most`, the search's own best first. */
-export function linesToSeeOn(game: Game, sample: GameState, result: SearchResult, params: T2Params, most: number, counter: SearchCounter): Plan[] {
+function linesToSeeOn(game: Game, sample: GameState, result: SearchResult, params: T2Params, most: number, counter: SearchCounter): Plan[] {
   const [first, ...others] = result.plans as [Plan, ...Plan[]];
   const { sizes, top } = otherEnds(game, sample, first, params, most * LOOKED, counter);
   return linesThatDiffer(game, sample, [first, ...sizes, ...(top.length === 0 ? others : [...others, ...top].sort((a, b) => b.value - a.value))], most, counter);

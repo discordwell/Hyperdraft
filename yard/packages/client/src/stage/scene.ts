@@ -147,7 +147,7 @@ export type StageScene = {
  * it: where its sill is, and how many symbols take him there.
  */
 export type DoneTo = { readonly out: Stand; readonly need: number } | { readonly who: readonly (number | `p:${string}`)[] } | { readonly thing: Point; readonly hand: boolean };
-export type Air = { readonly n: number; readonly of: number };
+export type Air = { readonly n: number; readonly of: number; /** What the next turn takes out of it. */ readonly takes?: number };
 
 type Known = ReadonlyMap<number, Pick<KnownEnemy, "coat" | "figure" | "enemy" | "comes">>;
 
@@ -236,7 +236,7 @@ function doneTo(i: SceneInput, people: readonly StagePerson[]): { readonly to?: 
 }
 
 /** The breaths left in his tank, where the fight's own rule is a tank (`air`, mechanics case/rooms/act2/tank.ts). */
-function airOf(enc: EncounterView): { readonly air?: Air } {
+export function airOf(enc: EncounterView): { readonly air?: Air } {
   const air = ((enc.mech?.["case"] as CaseView | undefined)?.now as { readonly air?: Air } | null | undefined)?.air;
   return air === undefined ? {} : { air };
 }

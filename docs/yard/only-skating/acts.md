@@ -121,7 +121,7 @@ Weight is from 1 to 5. The first, the third and the sixth are in the game.
 4. **Riding on keeps the energy she has not spent** (4; one line in `mechanics/line/ride.ts` `rideOn`, `s.next.energy`). Tried on 23
    of the same runs: she rides on 19 turns of a hundred in Act 1 for 13 before, 12 for 7 in Act 2, 6 for 5 in Act 3; 18 won for 19. The
    wager is a wager in two acts, and no more runs are won. Not on *Hold It*, where riding is always right already.
-5. **Finders Keepers stops winding up** (4; done 2026-12-23: after five turns, `parts.keepTurns`; the Stamp's last five copies are free,
+5. **Finders Keepers stops winding up** (4; done 2026-12-23: after five turns, `parts.keepTurns`, and since 2026-12-25 it lets go with the fight; the Stamp's last five copies are free,
    the worms' last three meals are on the bar). The wait grew from fight to fight without end, and a person who had it called the run
    decided on day 3 of Act 2.
 6. **Someone takes a card from her** (3; done: the Licensed Privateer's *Impound* in Act 2 and the Critic's *Cut That* in Act 3, the
@@ -310,7 +310,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Gazelle Flip | gives | −1 a play → +0.5 a play | Costs 1 less for each kind on the bar. → Costs 1 less for each symbol on the bar. | 4 energy | uncommon; Act 1, any reward |
 | Impossible | gives | +1 a play → +2 a play | Costs 1 less for each trick in the line. | 4 energy → 3 energy | rare; Act 1, any reward |
 | Did You See That? | denies → gives, denies | −2 a fight, −0.7 of theirs → −1 a fight, −0.7 of theirs | When you land a 720, halve their hits until your next turn. → Costs nothing. When you land a 720, halve their hits until your next turn. | 1 energy → 0 energy | uncommon; Act 1, any reward |
-| Whiplash Claim | saves | −2 a fight | When you lose health, gain three times that much coin. → When you lose health, gain five times that much coin. | 1 energy | uncommon; Act 1, any reward |
+| Whiplash Claim | saves | −2 a fight | Once a fight, when you lose health, gain 20 coin. → Once a fight, when you lose health, gain 30 coin. | 1 energy | uncommon; Act 1, any reward |
 | Big Spender | size only | −2 a fight |  | 1 energy | uncommon; Act 1, any reward |
 | Salad Grind | size only | 0 a play |  | 1 energy, Snap | uncommon; Act 1, any reward |
 | Bluntslide | size only | 0 a play |  | 1 energy | uncommon; Act 1, any reward |
@@ -347,7 +347,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Bail Money | denies | one turn, the one she would die on | When you would die, pay all your coin and get 1 health for every 3. Until your next turn, only what you pay yourself hurts you, and that can kill you. | a place | uncommon; Act 1, a shop |
 | Stencil | size only |  |  | a place | common; Act 1, a shop |
 | Locals Only | size only |  |  | a place | common; Act 1, the first stash |
-| Long Ride Home | saves | the bar of a fight won after turn 1 | Win after turn 1: your bar starts the next fight. | a place | rare; Act 1, the first stash |
+| Long Ride Home | saves | the bar of the first line that could win, after turn 1 | Win after turn 1: the bar of your first line that could win starts the next fight. | a place | rare; Act 1, the first stash |
 | Cargo Shorts | saves | the hand; 1 card a turn fewer | The cards left in your hand stay there. Draw 1 fewer each turn. | a place | boss; Act 1, a boss |
 | Blood Tape | gives | energy at 3 health each, no end | Out of energy, you can still play cards, for 3 health for each energy you are short. | a place | boss; Act 1, a boss |
 | Dumpster Key | size only |  |  | a place | uncommon; Act 1, the first stash |
@@ -384,8 +384,8 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | | Which | How much | How | It pays | From |
 |---|---|---|---|---|---|
 | Can of Worms | saves | the symbols of the last 3 cards eaten, on every line | It eats the first card you play each fight, for good. Every line starts with its last three meals on the bar. | a place | boss; Act 1, the undercity |
-| Finders Keepers | gives, returns | 1 card a turn, and once more for each turn it waited, 5 at most | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. | a place | boss; Act 1, the undercity |
-| Stamp of Approval | gives, returns | 1 of her last trick a landing that beats the last, for good; 5 free | Each landing bigger than the one before turns its first card into a copy of its last trick, for good. It's in your next hand. The last five copies are free. | a place | boss; Act 1, the undercity |
+| Finders Keepers | gives, returns | 1 card a turn, and once more for each turn it waited, 5 at most, coin, health and a Fix once | Each fight, it holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. Coin, health and a Fix come once. | a place | boss; Act 1, the undercity |
+| Stamp of Approval | gives, returns | 2 of her last trick as turn 1 ends, for good; 5 free | As turn 1 ends, the first two cards of your line turn into copies of its last trick, for good. They're in your next hand. The last five copies are free. | a place | boss; Act 1, the undercity |
 
 ### Gifts
 
