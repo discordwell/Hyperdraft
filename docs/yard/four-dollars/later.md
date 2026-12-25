@@ -19,7 +19,7 @@ The rest, one line each:
   the three leads lets one act on it.
 - A third of the steps are done to nobody (he reads, he searches a floor): a thing for each in the case's data, a ledger, a
   board, a coat.
-- On Hard some rooms ask a strong deck nothing: The Undertaker, The Steward's Report. The Recorder's page is
+- On Hard some rooms ask a strong deck nothing: The Steward's Report. The Recorder's page is
   always let be: it wants another kind of price.
 - The Water Tower's third turn swings between 37 and 53; on a phone six people stand there, one plate over another.
 - The dashed box in The Dance is not explained.
