@@ -52,11 +52,14 @@ const red = (es: EncSim): Red => now(es).red ?? {};
 const put = (es: EncSim, r: Partial<Red>): void => set(es, { red: { ...red(es), ...r } });
 const key = (es: EncSim, what: string, turn: number): never => `santa/${what}/${es.enc.key}/${turn}` as never;
 
+/** As much health on Regular as on Hard: one in three of the rooms these three have to themselves was over before anybody in it had moved (first runs, 25 December 2026). */
+const asOnHard = (def: EnemyDef): EnemyDef => ({ ...def, hp: def.hardBaseHp ?? def.hp });
+
 export const FOES: readonly EnemyDef[] = [
-  byTheClock("race", "Race Condition", "regular", 130, [], move("bump", "Runs into you", "club", strikes(8)), move("ram", "Rams you", "club", strikes(9)), move("crash", "Gets the socket", "club", strikes(12))),
-  foe("printer", "Printer", "regular", 205, [], move("print", "Prints it", "club", strikes(each(7, 1, "damage your last card did")), limit("prints", 0))),
+  asOnHard(byTheClock("race", "Race Condition", "regular", 130, [], move("bump", "Runs into you", "club", strikes(8)), move("ram", "Rams you", "club", strikes(9)), move("crash", "Gets the socket", "club", strikes(12)))),
+  asOnHard(foe("printer", "Printer", "regular", 205, [], move("print", "Prints it", "club", strikes(each(7, 1, "damage your last card did")), limit("prints", 0)))),
   foe("turnstile", "Rate Limit", "regular", 69, [], move("push", "Pushes back", "club", strikes(5))),
-  byTheClock("balancer", "Load Balancer", "regular", 145, [trait("shared", "One rail", "What one of them loses, all three lose. They fall together.")], move("hum", "Hums", "fist", strikes(4)), move("heat", "Runs hot", "flame", strikes(5)), move("surge", "Surges", "flame", strikes(8))),
+  asOnHard(byTheClock("balancer", "Load Balancer", "regular", 145, [trait("shared", "One rail", "What one of them loses, all three lose. They fall together.")], move("hum", "Hums", "fist", strikes(4)), move("heat", "Runs hot", "flame", strikes(5)), move("surge", "Surges", "flame", strikes(8)))),
   ruled(foe("update", "Update", "regular", 215, [], move("roll", "Comes down a bit", "club", strikes(9)), move("crash", "Is down", "club", strikes(18), limit("skips", 0)), move("lie", "Lies in the way", "club", strikes(8)))),
   foe("meeting", "Meeting", "regular", 41, [], move("talk", "One more thing", "fist", strikes(4))),
   byTheClock("pointer", "Null Pointer", "regular", 190, [], move("wave", "Waves a sleeve", "fist", strikes(9)), move("slap", "Slaps", "fist", strikes(12)), move("grip", "Grips you", "fist", strikes(15))),
