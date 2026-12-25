@@ -4,10 +4,10 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { Fight, Ponderous } from "../src/doors/broadside.ts";
 import { ponderous } from "../src/doors/broadside.ts";
+import { twin } from "./broadside-twin.ts";
 
 const PLAY = new URL("../../../games/broadside/play/grid/", import.meta.url);
 type Rules = Ponderous["rules"] & { start(seed: number, id: string, hard: string): Fight; minds: { captain: (s: Fight) => string[] } };
-type Side = NonNullable<Fight["him"]>;
 let door: Ponderous["door"], rules: Rules, thinks: Rules["minds"]["captain"];
 beforeAll(async () => {
   ({ door } = await ponderous());
@@ -51,30 +51,6 @@ function turnsOf(id: string, seed: number, most = 5): Fight[] {
   return out;
 }
 
-/** Who came home is seen to lie in his hand, and what his Mine Rack gives him is told. */
-const known = (c: Side["hand"][number]): boolean => c.home === 1 || c.part === 1 || c.uid.includes(".h");
-/** The same page over another truth: all that it hides is another way about. */
-function twin(s: Fight): Fight {
-  const t = structuredClone(s);
-  t.seed = (s.seed + 12345) >>> 0;
-  t.deck.reverse();
-  t.pile.reverse();
-  t.late = t.late.map((q) => (q.from ? { ...q, t: q.t + 1, from: [-q.from[0], -q.from[1], q.from[2]] as const } : q));
-  if (t.him === null) return t;
-  const h = t.him, held = h.hand.filter((c) => !known(c));
-  const cards = [...h.deck, ...h.pile, ...held.map((c) => c.id)].reverse();
-  h.hand = [...held.map((c) => ({ uid: c.uid, id: cards.shift()! })), ...h.hand.filter(known)];
-  h.pile = cards.splice(0, h.pile.length);
-  h.deck = cards;
-  if (h.helm !== null && h.helm.in === 2) {
-    h.helm = null;
-    h.orders++;
-  } else if (h.helm === null && h.orders > 0) {
-    h.helm = { by: 1, in: 2 };
-    h.orders--;
-  }
-  return t;
-}
 /** The page of a position, her spent cards in no order. */
 function page(s: Fight): unknown {
   const v = structuredClone(JSON.parse(JSON.stringify(rules.see(s)))) as { piles: { of: { spent: string[] } } };
