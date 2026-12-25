@@ -13,6 +13,8 @@ import { turnsAbout } from "../../../../packages/shell/src/stage/drawing.ts";
 import { domLocate } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { aspectOf, sentShare } from "../art.tsx";
 import { drawnIn } from "../at-work.ts";
+import { comesDownOn, strongHeard } from "../heard.ts";
+import { sounds } from "../heard-now.ts";
 import type { Night } from "../front.ts";
 import type { Running } from "../scene.tsx";
 import type { FieldSeen } from "../last-field.ts";
@@ -74,7 +76,8 @@ import { smokeAtlas } from "./smoke-atlas.ts";
 import { Skid } from "./skid.ts";
 import { makeSmoke } from "./smoke.ts";
 import { stands as itStands } from "./stands.ts";
-import { throwsUp } from "./stumble.ts";
+import type { Where } from "./stumble.ts";
+import { comesDown, throwsUp } from "./stumble.ts";
 import { Travel } from "./travel.ts";
 import { Under } from "./under.ts";
 import { Trip } from "./trip.ts";
@@ -333,6 +336,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       return s === null || dir * (s.x - at.x) <= 0 || Math.abs(s.y - at.y) > 0.2 * at.h ? [] : [dir * (s.x - at.x) - (s.w + at.w) / 2];
     }));
 
+  /** Where `f` is on the ground he runs on, and how that goes by. */
+  const stoodOn = (f: StageFigure, g: Going): Where => ({ at: () => bearing.at(f.id), gone: () => travel.way * goesBy(f.feet.y, { rail: g.rail, height: g.view.height, scale: g.scale }), wheel: () => gear.hindWheel(f.id) });
+
   /** What the train's own drawing does with a blow, a guard, a card and a carriage, told in the shell's own beats (game.ts `Beat`) at `t`. */
   function felt(b: Beat, t: number, dur: number): void {
     const k = scaleNow();
@@ -365,7 +371,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       else if (f !== undefined && n === null) {
         const slips = bearing.struck(b, f, t, { above: flies.fromAbove(b.who, t), pace: dur / beatTimings.hit(b, AT_NORMAL).dur, strides: gear.strideOf(f.art) !== null });
         const g = going;
-        if (slips !== null && g !== null) throwsUp(marks, slips, f, { at: () => bearing.at(b.who), gone: () => travel.way * goesBy(f.feet.y, { rail: g.rail, height: g.view.height, scale: g.scale }), wheel: () => gear.hindWheel(b.who) }, k);
+        if (slips !== null && g !== null) throwsUp(marks, slips, f, stoodOn(f, g), k);
       }
     } else if (b.beat === "defeat") {
       bearing.falls(b.who);
@@ -393,7 +399,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       if (isCoal(b.glyph)) return;
       pass.shown(t);
       if (place(b.who) !== null) return;
-      if (b.who !== FIG.hero) bearing.gains(b.who, b.glyph, b.delta, () => inPlace(b.who), marks, k);
+      if (b.who !== FIG.hero) bearing.gains(b.who, b.glyph, b.delta, () => inPlace(b.who), marks, k, () => {
+        sounds(strongHeard(strong));
+        strong = true;
+      });
       const { who, glyph } = b;
       const carried = (): Point | null => {
         const f = scene?.figures.find((x) => x.id === who);
@@ -572,6 +581,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   /** The art of everyone the fight has stood, and who comes by a way of his own as soon as he is drawn, and since when (falls.ts). */
   const arts = new Map<FigureId, string>();
   const thrown = new Map<FigureId, number>();
+  /** Whether somebody has grown stronger in this fight: it has been heard. */
+  let strong = false;
   /** The layers of one drawn here while he goes. */
   const bared = new WeakSet<Container>();
 
@@ -632,6 +643,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         lost.clear();
         flies.clear();
         bearing.clear();
+        strong = false;
         arrival.clear();
         funnels.clear();
         falls.clear();
@@ -835,7 +847,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (house.jolts(stage, figure, scaleNow())) ride.jolt(6);
         plates.frame(stage, ourEngine);
         ride.step(stage);
-        bearing.frame(travel.stride, stage, foes());
+        bearing.frame(travel.stride, stage, foes().filter((x) => !lamp.has(x.id) && gaitOf(x.art) !== null));
         ride.boards(scene.figures);
         heat += (running.heat - heat) * (1 - Math.exp(-f.dt / 260));
       } else heat = running.heat;
@@ -942,7 +954,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (root) lamp.seen(at.pose, root.x, root.y, root.rotation);
         return "away";
       }
-      const man = root ? { x: root.x, y: root.y, feet: layer.pivot.x, struck: bearing.scratched(who) } : undefined;
+      const stands = going.standing.find((s) => s.id === who);
+      const lift = root && stands ? Math.max(0, stands.y - root.y - bearing.lane(who)) : 0;
+      const man = root ? { x: root.x, y: root.y, feet: layer.pivot.x, struck: bearing.scratched(who), lift } : undefined;
       if (place(who) === null && root) {
         falls.seen(who, root.x, root.y, root.rotation, layer.scale.x);
         if (figure?.kind === "down") downs.draw(figure, root, layer, at, where(who)?.y ?? root.y, fell?.skid ?? null, stage, moving);
@@ -979,7 +993,15 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       lost.dress(who, at, on.load, stage, moving, travel.clock);
       if (afloat(at.art)) pot.dress(who, at, on.pot, stage, moving);
-      if (place(who) === null && man !== undefined) bearing.saw(who, man.x, man.y, travel.ahead * scaleNow());
+      if (place(who) === null && man !== undefined) {
+        bearing.saw(who, man.x, man.y, travel.ahead * scaleNow());
+        if (moving && figure !== undefined && !aboard && bearing.comesDown(figure, lift, stage, gear.strideOf(at.art) !== null)) {
+          const on = comesDownOn(figure.art.replace(/^enemy\//, ""));
+          if (on !== null) sounds(on);
+          // Behind another there is nothing of it to be seen.
+          if (bearing.lane(who) < 0.1 * figure.height) comesDown(marks, stage, figure, stoodOn(figure, going), scaleNow());
+        }
+      }
       if (man !== undefined) drawnAt.set(who, { x: man.x, t: stage });
       return whole;
     },

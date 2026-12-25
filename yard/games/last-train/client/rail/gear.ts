@@ -27,8 +27,8 @@ type Part = keyof typeof CUTS;
 type Sheet = Record<Part, Texture>;
 type Paint = (part: Part, x: number, y: number, scale?: number) => Sprite;
 /** Moves a figure's gear on, on a drawing that is `turned` left for right or not; true when it has drawn the figure whole. */
-/** `feet`: the row its feet are drawn at, which is off its ground in a leap; `loop`: how the rope over its head is held, where it is not only swung; `trips`: how far its forelegs have gone from under it (stumble.ts). */
-type Run = (g: Going, at: Standing, pose: string, turned: boolean, feet: number, loop: Loop | null | undefined, trips: number) => boolean | void;
+/** `lift`: how far over its ground its feet are drawn, px, as in a leap; `loop`: how the rope over its head is held, where it is not only swung; `trips`: how far its forelegs have gone from under it (stumble.ts). */
+type Run = (g: Going, at: Standing, pose: string, turned: boolean, lift: number, loop: Loop | null | undefined, trips: number) => boolean | void;
 
 // Integrate the rail in a foe's own pixels. Pulling the camera back mustn't rewind a wheel.
 function odometer(width: number) {
@@ -279,10 +279,10 @@ const ALOFT = 0.1;
 /** One that runs in painted drawings of its stride, whole, its own drawing left out, while it does nothing but run; and one that throws a rope, as it has thrown it. */
 function runs(stride: Stride, sheet: Texture, group: Container, salt: number): Run {
   const stand = strides(stride, sheet, group, salt);
-  return (g, at, pose, _turned, feet, loop, trips) => {
+  return (g, at, pose, _turned, lift, loop, trips) => {
     const threw = pose === "attack" && stride.throw !== undefined;
     group.visible = pose === "idle" || threw;
-    if (group.visible) stand(g.stride, { k: at.h / stride.tall, aloft: at.y - feet > ALOFT * at.h, threw, trips, loop });
+    if (group.visible) stand(g.stride, { k: at.h / stride.tall, aloft: lift > ALOFT * at.h, threw, trips, loop });
     return group.visible;
   };
 }
@@ -408,7 +408,7 @@ export function makeGear(): Gear {
         };
         rigs.set(layer, rig);
       }
-      return rig.run !== null && rig.run(g, at, art.pose, turned, man?.y ?? at.y, loop, trips) === true;
+      return rig.run !== null && rig.run(g, at, art.pose, turned, man?.lift ?? 0, loop, trips) === true;
     },
     destroy() {
       for (const texture of Object.values(sheet)) texture.destroy();

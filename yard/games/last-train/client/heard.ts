@@ -254,6 +254,22 @@ const GIVES: Readonly<Record<Stumbler, { readonly sound: Give; readonly after: n
 /** `under`: how much quieter it is asked for than it is made, dB; `most`: how many kinds are heard for one cue. */
 const GIVEN = { under: -3, most: 2 } as const;
 
+/** What each comes down on after his own blow at her, heard as his picture lands (rail/bearing.ts): lower and fuller than when it only gives. */
+const COMES_DOWN: Partial<Readonly<Record<Stumbler, { readonly sound: Give; readonly rate: number; readonly gain: number }>>> = {
+  dog: { sound: "gives.paws", rate: 1, gain: 0 },
+  runner: { sound: "gives.boots", rate: 0.9, gain: 0 },
+  man: { sound: "gives.handcar", rate: 0.84, gain: 0 },
+  post: { sound: "gives.handcar", rate: 0.74, gain: 0 },
+};
+
+/** The foe of that kind comes down beside her again: what is heard as his picture lands, or null where he never left the ground. */
+export function comesDownOn(foe: string): SoundAsk | null {
+  const how = COMES_DOWN[stumblerOf(`enemy/${foe}`) ?? "flier"];
+  return how === undefined ? null : { sound: how.sound, rate: how.rate * (foeHeard(foe).rate ?? 1), gain: how.gain };
+}
+/** A foe grown stronger is seen to draw himself up, from now on: the first in a fight, or one after him. */
+export const strongHeard = (again: boolean): SoundAsk => ({ sound: "mark.strong" satisfies Sound, after: GAIN_MS.leaves, real: true, ...(again ? { gain: SAID_AGAIN } : {}) });
+
 /** One handcar gives no two times running at the same height. */
 const CLANKS = [0.92, 0.97, 1.03] as const;
 /** Which of them this is: how many blows like the step's first on him he had left as it began, and how many of the step's have landed on him since. */
@@ -337,6 +353,8 @@ function foeActs(who: FigureId, at: At, hits: boolean): readonly Beat[] {
   return [{ beat: "hold", ms: SPEAKS_MS }, ask(it.voice, { lands: SPEAKS_MS * rate, rate, gain: 2.5 + own.gain, dip: 3 }), ...strike];
 }
 
+/** How much quieter what is said every turn is from the second time on, dB. */
+const SAID_AGAIN = -6;
 /** What is laid on a figure, by its glyph; anything else is harm. */
 const MARK: Readonly<Record<string, Sound>> = { heat: "mark.heat", drag: "mark.drag", [COAL.falls]: "ash.cinder", [COAL.pours]: "ash.cinder", [STRENGTH]: "mark.strong" };
 
@@ -369,7 +387,7 @@ function settled(cue: Told, at: At, beats: readonly Beat[]): readonly Beat[] {
   const scratch = mostOf(cue) === 0;
   return beats.map((b) => {
     if (b.beat !== "sound") return b;
-    if (b.sound === ("mark.strong" satisfies Sound)) return known(STRENGTH, at) ? { ...b, gain: (b.gain ?? 0) - 6 } : b;
+    if (b.sound === ("mark.strong" satisfies Sound)) return known(STRENGTH, at) ? { ...b, gain: (b.gain ?? 0) + SAID_AGAIN } : b;
     if (!wanders(b.sound)) return b;
     const w = wanderOf(cue, at);
     // A voice begins as long before its blow at any pitch; a blow lands at its front.
@@ -420,6 +438,8 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
     if (b.beat === "heal" && !out.some((x) => x.beat === "sound" && x.sound === "mark.heals")) out.push(ask("mark.heals"));
     // One taken out of the ash pan is heard where it gets to, and one thrown away as a card is.
     if (b.beat === "status" && b.glyph === COAL.tossed) out.push(ask("card.slide"));
+    // A foe's is heard as he is seen to draw himself up, which is when he is home from his blow (rail/bearing.ts).
+    else if (b.beat === "status" && b.glyph === STRENGTH && isFoe(b.who) && at.level !== "off") continue;
     else if (b.beat === "status" && b.delta > 0 && b.glyph !== COAL.out && b.glyph !== COAL.fed) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);

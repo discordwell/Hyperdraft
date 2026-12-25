@@ -2,8 +2,8 @@
 // one struck out of its stride gets up in a spring, where its drawing changed between two frames, and a machine, tipped on
 // its hind wheels, drops back on its rail and rocks (a man or a beast painted at rest alone has not changed, and only leans
 // back); one that is only scratched stumbles (stumble.ts); one that grows stronger rears and stamps, so it is seen to do it
-// itself; and one running to its victim or home goes round whoever stands in its way, on the train's side of him and drawn
-// behind him, a dog over him.
+// itself; one running to its victim or home goes round whoever stands in its way, on the train's side of him and drawn
+// behind him; and a dog that let go of her comes down on its forefeet and runs the rest of the way.
 
 import type { Beat, FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
 import { CLASS } from "../../../../packages/shell/src/stage/classes.ts";
@@ -37,11 +37,18 @@ const ROCKS = { turn: 4 * DEG, drops: 90, back: [{ ms: 130, share: 0.4 }, { ms: 
 /** The rearing: up, and down again as the stamp of the status lands (stage/timing.ts `STAMP`), so high and so far back; not before he is this near his place, a share of his height. */
 const REARS = { up: 115, down: 45, rings: 260, high: 0.1, turn: 8 * DEG, home: 0.15 } as const;
 /**
- * How near its way passes to another before it goes round, as a share of the two of them side by side; how far up from him, a
- * dog in its leap and any other; and how far from its own place it goes straight for that, and has room to go round, in
+ * How near its way passes to another before it goes round, as a share of the two of them side by side; how much further from
+ * the eye the ground is it goes on there; and how far from its own place it goes straight for that, and has room to go round, in
  * shares of its height. Regression (filmed, 2026-12-23): they came home 40 px in front of the others, two or three bodies in one heap.
  */
-const ROUND = { near: 0.42, over: 0.6, beyond: 0.42, home: 0.4, clear: 1.2 } as const;
+const ROUND = { near: 0.42, beyond: 0.42, home: 0.4, clear: 1.2 } as const;
+
+/** One who went up at her was off the ground once he was so high over it, and is on it again so near it, shares of his height. */
+const LEAPT = { off: 0.25, down: 0.05 } as const;
+/** A dog in the air goes nose up and comes down nose first: the most it does, at how many of its heights a ms, and how long its body takes to follow. */
+const NOSES = { most: 10 * DEG, at: 0.004, follows: 45 } as const;
+/** How its forelegs fold under it as it lands, a share of its height. */
+const LANDS: Track = [[0, 0.13], [50, 0.19, "out"], [200, 0, "in"]];
 
 /** Where a horse's feet are, before and behind the middle of its foot, by its height. */
 const LEGS = { behind: 0.3, before: 0.3 } as const;
@@ -71,7 +78,12 @@ export class Bearing {
   private readonly ups = new Map<FigureId, number>();
   private readonly rears = new Map<FigureId, number>();
   /** Those who are to rear as soon as they are home. */
-  private readonly due = new Map<FigureId, (t: number) => void>();
+  private readonly due = new Map<FigureId, (t: number, stands: boolean) => void>();
+  /** Those who have set out at her: whether he has been off the ground, how far over it he was drawn last and when, px, and how far a dog's nose is up. */
+  private readonly leapt = new Map<FigureId, { off: boolean; lift: number; t: number; nose: number }>();
+  /** When each dog last came down from that; and how much further from the eye than his own the ground is that each runs on this frame, px. */
+  private readonly landed = new Map<FigureId, number>();
+  private readonly lanes = new Map<FigureId, number>();
   /** Where each foe was drawn last frame, its going round left out. */
   private readonly drawn = new Map<FigureId, { readonly x: number; readonly y: number }>();
   private readonly round = new Map<FigureId, number>();
@@ -111,11 +123,38 @@ export class Bearing {
   /** It sets out to strike at `t`, from its own place. */
   strikes(who: FigureId, t: number): void {
     this.stumbles.strikes(who, t);
+    this.leapt.set(who, { off: false, lift: 0, t, nose: 0 });
   }
 
-  /** The steps of those that were scratched, once a frame, before any of them is laid out; `stride`: the clock the others' legs go by. */
+  /** How much further from the eye than his own the ground is he runs on as he goes round another, px. */
+  lane(who: FigureId): number {
+    return this.lanes.get(who) ?? 0;
+  }
+
+  /** `f` is drawn with his feet `lift` px over the ground he goes on, once a frame: whether he has come down on it just now, out of his leap at her. `strides`: he runs in painted drawings of his stride. */
+  comesDown(f: StageFigure, lift: number, t: number, strides: boolean): boolean {
+    const l = this.leapt.get(f.id);
+    if (l === undefined || t <= l.t) return false;
+    const goes = (lift - l.lift) / ((t - l.t) * f.height * NOSES.at);
+    l.nose += (Math.max(-1, Math.min(1, goes)) * NOSES.most - l.nose) * (1 - Math.exp((l.t - t) / NOSES.follows));
+    l.lift = lift;
+    l.t = t;
+    if (lift > LEAPT.off * f.height) l.off = true;
+    if (!l.off || lift > LEAPT.down * f.height) return false;
+    l.off = false;
+    if (strides) this.steps.skips(f.id, toSlip(this.stride + this.steps.of(f.id), saltOf(f.id), "fore"));
+    if (DOGS.has(f.art)) this.landed.set(f.id, t);
+    return true;
+  }
+
+  /** The steps of those that were scratched, once a frame, before any of them is laid out; `stride`: the clock the others' legs go by. Whoever is to rear and is none of `foes`, on a carriage or in the sky, has no ground to do it on. */
   frame(stride: number, t: number, foes: readonly StageFigure[]): void {
     this.stride = stride;
+    for (const [who, due] of this.due) {
+      if (foes.some((f) => f.id === who)) continue;
+      this.due.delete(who);
+      due(t, false);
+    }
     this.steps.frame(stride, foes.flatMap((f): (readonly [FigureId, number])[] => {
       const at = this.stumbles.last(f.id);
       return at === null ? [] : [[f.id, t - at]];
@@ -138,19 +177,23 @@ export class Bearing {
     return this.stumbles.last(who);
   }
   trips(who: FigureId, t: number): number {
-    return this.stumbles.at(who, t)?.trips ?? 0;
+    const landed = this.landed.get(who);
+    return (this.stumbles.at(who, t)?.trips ?? 0) + (landed === undefined ? 0 : valueAt(LANDS, t - landed));
   }
 
   falls(who: FigureId): void {
     this.ups.delete(who);
     this.rears.delete(who);
     this.due.delete(who);
+    this.leapt.delete(who);
   }
 
-  gains(who: FigureId, glyph: string, delta: number, at: () => { readonly x: number; readonly y: number; readonly w: number } | null, marks: Marks, k: number): void {
+  gains(who: FigureId, glyph: string, delta: number, at: () => { readonly x: number; readonly y: number; readonly w: number } | null, marks: Marks, k: number, heard: () => void): void {
     if (glyph !== STRENGTH || delta <= 0) return;
-    // One still on his way home from a blow does it as he is back.
-    this.due.set(who, (now) => {
+    // One still on his way home from a blow does it as he is back, and it is heard then.
+    this.due.set(who, (now, stands) => {
+      heard();
+      if (!stands) return;
       this.rears.set(who, now);
       thud(marks, now + REARS.up + REARS.down, at, 3, k);
     });
@@ -191,6 +234,9 @@ export class Bearing {
     this.ups.clear();
     this.rears.clear();
     this.due.clear();
+    this.leapt.clear();
+    this.landed.clear();
+    this.lanes.clear();
     this.drawn.clear();
     this.round.clear();
     this.stumbles.clear();
@@ -238,8 +284,9 @@ export class Bearing {
     const due = this.due.get(f.id);
     if (due !== undefined && !this.away(f, REARS.home)) {
       this.due.delete(f.id);
-      due(t);
+      due(t, true);
     }
+    if (DOGS.has(f.art)) turn += back * (this.leapt.get(f.id)?.nose ?? 0);
     const rears = this.rears.get(f.id);
     if (rears !== undefined) {
       const u = t - rears;
@@ -250,8 +297,9 @@ export class Bearing {
       turn += back * ((rolls ? 0 : REARS.turn * high) - 0.02 * rings);
       if (u > REARS.up + REARS.down + REARS.rings) this.rears.delete(f.id);
     }
-    const goes = railed ? 0 : this.goesRound(f, foes);
+    const { goes, lane } = railed ? { goes: 0, lane: 0 } : this.goesRound(f, foes);
     this.round.set(f.id, goes);
+    this.lanes.set(f.id, lane);
     dy += goes;
     return { ...base, dx: base.dx + (far?.dx ?? 0), dy, turn, ...(tall === 1 ? {} : { tall }) };
   }
@@ -274,22 +322,23 @@ export class Bearing {
     return { dx, dy: s.down * f.height - over, turn: (kind === "rider" || kind === "flier" || kind === "runner" ? 1 : back) * s.nose, tall: 1 - s.sinks };
   }
 
-  /** Px down (up: less than 0) it goes round another whose place it is passing. */
-  private goesRound(f: StageFigure, foes: readonly StageFigure[]): number {
-    const at = this.drawn.get(f.id);
-    if (at === undefined || f.rides !== undefined) return 0;
+  /** Px down (up: less than 0) it goes round another whose place it is passing; `lane`: how much further from the eye the ground is it runs on there. */
+  private goesRound(f: StageFigure, foes: readonly StageFigure[]): { readonly goes: number; readonly lane: number } {
+    const at = this.drawn.get(f.id), none = { goes: 0, lane: 0 };
+    if (at === undefined || f.rides !== undefined) return none;
     const clear = over(Math.abs(at.x - (this.back.get(f.id) ?? 0) - f.feet.x) / f.height, ROUND.home, ROUND.clear - ROUND.home);
-    if (clear === 0) return 0;
-    const up = DOGS.has(f.art) ? ROUND.over : ROUND.beyond;
-    let most = 0;
+    if (clear === 0) return none;
+    let goes = 0, lane = 0;
     for (const o of foes) {
       if (o.id === f.id || o.rides !== undefined) continue;
       const side = ROUND.near * (f.height * aspectOf(f.art) + o.height * aspectOf(o.art));
       const u = 1 - (Math.abs(at.x - o.feet.x) / side) ** 2;
       if (u <= 0) continue;
+      const row = o.feet.y - ROUND.beyond * o.height * u * clear;
       // Its leap takes it over him as far as it goes; and it is behind him however high it is.
-      most = Math.min(most, -1, o.feet.y - at.y - up * o.height * u * clear);
+      goes = Math.min(goes, -1, row - at.y);
+      lane = Math.max(lane, f.feet.y - row);
     }
-    return most;
+    return { goes, lane };
   }
 }

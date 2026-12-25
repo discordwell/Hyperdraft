@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import type { Beat, StageFigure } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { aspectOf } from "../art.tsx";
+import { STRENGTH } from "../../content/foes.ts";
 import { withSound } from "../heard.ts";
 import { trainLayout } from "../layout.tsx";
 import { Bearing } from "../rail/bearing.ts";
+import { Marks } from "../rail/marks.ts";
 import { Ropes } from "../rail/ropes.ts";
 import type { Stride } from "../rail/strides.ts";
 import type { FoePlace } from "../shape.tsx";
@@ -48,6 +50,67 @@ describe("a pack beside the train", () => {
         was = is;
       }
     }
+  });
+
+  // Regression (filmed, 2026-12-25): one that let go of her hung over its mates in one stretched picture all the way home,
+  // and nobody heard it land.
+  it("comes down behind its mate on the ground it runs home on, once, on its forefeet, its nose first", () => {
+    const bearing = new Bearing();
+    const [me, mate] = [dog("e2", 1000), dog("e1", 600)];
+    const H = me.height;
+    /** Up at her for 400 ms, there for 100, and down again in 300 as it goes home in 800. */
+    const up = (t: number): number => H * (t < 400 ? 1.4 * (t / 400) : t < 500 ? 1.4 : Math.max(0, 1.4 * (1 - ((t - 500) / 300) ** 2)));
+    const x = (t: number): number => (t < 400 ? 1000 - t : t < 500 ? 600 : Math.min(1000, 600 + (t - 500) / 2));
+    const down: number[] = [], noses: { readonly t: number; readonly nose: number }[] = [];
+    bearing.strikes(me.id, 0);
+    let ran = 0;
+    for (let t = 8; t < 2000; t += 8) {
+      const { dy, turn } = bearing.carry(me, still, t, [mate, me]);
+      const y = me.feet.y - up(t) + dy;
+      bearing.saw(me.id, x(t), y);
+      const lift = Math.max(0, me.feet.y - bearing.lane(me.id) - y);
+      noses.push({ t, nose: turn });
+      if (bearing.comesDown(me, lift, t, true)) {
+        down.push(t);
+        expect(bearing.lane(me.id), "behind him").toBeGreaterThan(0.2 * H);
+        expect(bearing.trips(me.id, t + 50)).toBeGreaterThan(0.1);
+      }
+      if (down.length > 0 && bearing.lane(me.id) > 0) {
+        ran += 8;
+        expect(lift, `on that ground at ${t}`).toBeLessThan(0.1 * H);
+      }
+    }
+    expect(down).toHaveLength(1);
+    expect(down[0]).toBeLessThan(800);
+    expect(ran, "ms it runs behind him").toBeGreaterThan(100);
+    expect(Math.max(...noses.filter((n) => n.t < 400).map((n) => n.nose)), "up").toBeGreaterThan(0.08);
+    expect(Math.min(...noses.filter((n) => n.t > 500).map((n) => n.nose)), "down").toBeLessThan(-0.08);
+    expect(noses.at(-1)!.nose).toBeCloseTo(0, 3);
+    expect(bearing.trips(me.id, 2000)).toBe(0);
+  });
+
+  // Regression (filmed, 2026-12-25): the fist was heard while he who had won it was still in the air on his way home.
+  it("is heard to grow stronger as it is home and draws itself up, and at once where it has no ground to do it on", () => {
+    const bearing = new Bearing();
+    const me = dog("e1", 1000);
+    let heard = 0;
+    const gains = (): void => bearing.gains(me.id, STRENGTH, 1, () => null, new Marks(), 1, () => heard++);
+    bearing.saw(me.id, 600, 600);
+    gains();
+    for (const [x, n] of [[600, 0], [900, 0], [990, 1], [1000, 1]] as const) {
+      bearing.saw(me.id, x, 600);
+      bearing.frame(0, x, [me]);
+      bearing.carry(me, still, x, [me]);
+      expect(heard, `at ${x}`).toBe(n);
+    }
+    gains();
+    bearing.frame(0, 2000, []);
+    expect(heard, "on a carriage").toBe(2);
+  });
+
+  it("has the cue leave a foe's own growing stronger to its picture, but for a page that stands still, and hers said at once", () => {
+    const strong = (who: string, level: string) => withSound({ t: "event", event: { e: "status" } as never, within: [] }, { view: { boarders: {} }, before: null, obs: null, level } as never, [{ beat: "status", who, glyph: STRENGTH, delta: 1 } as Beat]).filter((b) => b.beat === "sound" && b.sound === "mark.strong").length;
+    expect([strong("e1", "light"), strong("e1", "off"), strong("hero", "light")]).toEqual([0, 1, 1]);
   });
 
   // Regression (a film, 2026-12-23): the Hangman went on past a train he had beaten, and his crane rose off the rail to go

@@ -310,15 +310,24 @@ export function throwsUp(marks: Marks, t: number, f: Pick<StageFigure, "id" | "a
     const { behind, before } = wheelsOf(f.art);
     return slides(marks, t, () => at() ?? stands, (f.faces === "left" ? [-before, behind] : [-behind, before]).map((x) => x * f.height), f.height, k);
   }
-  // Of the ground: pale on it, no brighter than what a runner's feet leave.
-  const ink = kind === "boat" ? DRAW.white : DRAW.hide;
-  const n = Math.floor(3 * hash01(f.id, t));
   // Where that is, from the middle of its foot: at the bow, under the forefeet, under the one foot he runs on.
-  const [ms, wide, large] = kind === "boat" ? [460, 0.4 * aspectOf(f.art), 1.9] : [330, kind === "rider" || kind === "dog" ? 0.3 : 0.12, 1];
-  /** Where his foot was as he slipped, and how far the land had gone. */
+  puffs(marks, t, f, { at: () => at() ?? stands, gone }, kind === "boat" ? { ms: 460, wide: 0.4 * aspectOf(f.art), large: 1.9, ink: DRAW.white } : { ms: 330, wide: kind === "rider" || kind === "dog" ? 0.3 : 0.12, large: 1 }, k);
+}
+
+/** What one throws up who comes down beside her again after his blow, `t`: dust from under a dog's forefeet or a man's boots, scraps of iron from a handcar. */
+export function comesDown(marks: Marks, t: number, f: Pick<StageFigure, "id" | "art" | "feet" | "height">, { at, gone, wheel }: Where, k: number): void {
+  const kind = stumblerOf(f.art), stands = at();
+  if (kind === "man" || kind === "post") return scraps(marks, t, wheel, k);
+  if (stands !== null) puffs(marks, t, f, { at: () => at() ?? stands, gone }, { ms: 380, wide: kind === "dog" ? 0.3 : 0.05, large: 1.35 }, k);
+}
+
+/** Three puffs off the ground he stands on, `wide` of his height before the middle of his foot as it happens, left behind with the land. */
+function puffs(marks: Marks, t: number, f: Pick<StageFigure, "id" | "feet" | "height">, { at, gone }: { readonly at: () => Point; readonly gone: () => number }, { ms, wide, large, ink = DRAW.hide }: { readonly ms: number; readonly wide: number; readonly large: number; /** Of the ground: pale on it, no brighter than what a runner's feet leave. */ readonly ink?: string }, k: number): void {
+  const n = Math.floor(3 * hash01(f.id, t));
+  /** Where his foot was then, and how far the land had gone. */
   let left: { readonly x: number; readonly was: number } | null = null;
   marks.add(t, t + ms, (pen, now) => {
-    left ??= { x: (at() ?? stands).x - wide * f.height, was: gone() };
+    left ??= { x: at().x - wide * f.height, was: gone() };
     const u = over(now, t, ms), x = left.x + gone() - left.was;
     for (const [i, [far, up, r]] of ([[-0.03, 0.02, 1], [0.1, 0.055, 0.72], [0.22, 0.02, 0.5]] as const).entries()) {
       const v = over(u, 0.09 * ((i + n) % 3), 0.82);

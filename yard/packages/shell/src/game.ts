@@ -1398,9 +1398,11 @@ export type StageTable = {
      * Absent: it strikes along the ground it stands on. `swerves`: one on wheels, which runs up to its victim's line first and along it, its shadow
      * under it, and back to its own the same way: past whoever stands on its line, never through them. `springs`: one that
      * stands on a thing of its own (a man on a handcar), which springs off it to its victim and back onto it in one arc
-     * each way, and never sets a foot beside it.
+     * each way, and never sets a foot beside it; where it has a picture `air` (`poses`) it is that from the moment it is
+     * off until its blow, and from its blow's picture until it is down again. `drops`: one that runs beside its victim: it
+     * lets go and is on the ground at once, some of the way home, and falls back to its place on its feet.
      */
-    readonly leaps?: true | "swerves" | "springs";
+    readonly leaps?: true | "swerves" | "springs" | "drops";
     /**
      * A thing and no body (a machine on its wheels): it goes from one of its pictures into the next where it stands, with no
      * lean or stretch between them.

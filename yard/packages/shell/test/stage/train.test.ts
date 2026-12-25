@@ -321,6 +321,59 @@ describe("the train's stage", () => {
     }
   });
 
+  // Regression (filmed, 2026-12-25): a dog hung in one stretched picture for the whole of his way home, half a second over
+  // his mates' heads, and 270 px of the way were gone in the frame his picture changed in.
+  it("has one that drops let go and run home: down on the ground in the first half of his way, some of it behind him, in his own drawing, and no slower home", () => {
+    const fronts = { idle: 220, attack: 40 } as Readonly<Record<string, number>>;
+    const f = (id: string, x: number, y: number): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false });
+    const film = (leaps: true | "drops", bursts?: number) => {
+      const d = new Director({ poses: () => ["idle", "attack", "hit"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", leaps, ...(bursts === undefined ? {} : { bursts }) }), pictured: () => true, front: (_who, pose) => fronts[pose] ?? 90 });
+      d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("engine", 300, 350), f("dog", 1000, 700)] }, 0);
+      d.attack({ beat: "attack", who: "dog", at: ["engine"], hits: 1, swing: "bite", weight: "medium" }, 5000, 5400);
+      d.hit("engine", 6, false, null, 5400, 400);
+      return Array.from({ length: 200 }, (_, i) => ({ t: 10 * i, ...d.sampleOf(d.rigs.get("dog")!, 5400 + 10 * i, { now: 0, reduced: false, scale: 1, idles: false, level: "light" as const }) })).map((s) => ({ ...s, front: s.x - fronts[s.pose]! }));
+    };
+    const home = (way: ReturnType<typeof film>): number => way.find((s) => s.t > 100 && s.x > 999.9 && s.y > 699)!.t;
+    const old = home(film(true));
+    for (const bursts of [undefined, 120]) {
+      const way = film("drops", bursts);
+      const done = home(way), lands = way.find((s) => s.t > 100 && s.y > 699)!;
+      expect(done, "the same length, but for how the last pixel is eased").toBeLessThanOrEqual(old + 50);
+      expect(lands.t, "down").toBeLessThan(0.5 * done);
+      expect(lands.x - 440, "not into whoever stands under his victim").toBeGreaterThan(0.2 * 560);
+      expect(lands.x, "and not home yet").toBeLessThan(800);
+      expect(lands.pose).toBe("idle");
+      expect(way.find((s) => s.pose === "idle")!.t).toBeLessThan((bursts ?? 0) + 110);
+      way.slice(1).forEach((s, i) => expect(Math.abs(s.front - way[i]!.front), `no jump at ${s.t}`).toBeLessThan(40));
+    }
+  });
+
+  // Regression (filmed, 2026-12-25): the Gandy Dancer rose at the engine bolt upright, asleep on one leg, struck, and glided
+  // back the same way: one that springs was in his picture at rest from his car to his blow and back.
+  it("has one that springs in his picture of the air, where he has it, from his crouch to his blow and from his blow until he is down", () => {
+    const f = (id: string, x: number, y: number): StageFigure => ({ id, art: "blob", faces: id === "man" ? "right" : "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false });
+    const film = (poses: readonly string[], hits = 1) => {
+      const d = new Director({ poses: () => poses, looks: () => ({ hit: "flash", defeat: "tumbles", enters: "stands", leaps: "springs", bursts: 120 }), pictured: () => true, front: () => 90 });
+      d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("engine", 700, 350), f("man", 330, 700)] }, 0);
+      d.attack({ beat: "attack", who: "man", at: ["engine"], hits, swing: "blow", weight: "medium" }, 5000, 5400);
+      for (let i = 0; i < hits; i++) d.hit("engine", 6, false, null, 5400 + 300 * i, 300);
+      return Array.from({ length: 140 }, (_, i) => ({ t: 10 * i, ...d.sampleOf(d.rigs.get("man")!, 5000 + 10 * i, { now: 0, reduced: false, scale: 1, idles: false, level: "light" as const }) }));
+    };
+    for (const hits of [1, 2]) {
+      const last = 400 + 300 * (hits - 1);
+      const way = film(["idle", "attack", "hit", "air"], hits);
+      const aloft = way.filter((s) => s.y < 690);
+      expect(new Set(aloft.map((s) => s.pose)), `${hits} blows`).toEqual(new Set(["air", "attack"]));
+      expect(way.find((s) => s.t === 400)!.pose).toBe("attack");
+      expect(way.find((s) => s.t === last + 130)!.pose).toBe("air");
+      expect(way.filter((s) => s.t < 60 || s.t > last + 600).every((s) => s.pose === "idle" && s.y === 700)).toBe(true);
+    }
+    // Without it he goes as he stands, head first at whom he strikes.
+    const bare = film(["idle", "attack", "hit"]);
+    expect(new Set(bare.map((s) => s.pose))).toEqual(new Set(["idle", "attack"]));
+    expect(Math.max(...bare.filter((s) => s.t < 390).map((s) => s.skew))).toBeGreaterThan(0.2);
+  });
+
   // Regression (filmed, 2026-12-23): a beaten hound kept pace with the train and sank into the ground beside its mates.
   it("leaves one whose looks pass behind at the ground's pace from the blow, past whoever stands in its way, on the ground nearer the eye", () => {
     const d = new Director({ poses: () => ["idle", "hit"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", passes: true }), pictured: () => true });
