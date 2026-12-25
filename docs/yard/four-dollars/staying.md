@@ -69,6 +69,8 @@ The most-met first. Each can be built without asking. Paths are inside `yard/pac
 
 ### 2. The Reading Room
 
+**Built** 2026-12-25.
+
 **Now.**
 
 - Regular: "While a Lamplighter is up, the cheapest card you keep burns every turn, for good. Keep none, and he burns a book."
