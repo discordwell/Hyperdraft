@@ -22,20 +22,20 @@ const since = (shuts: boolean, i: number, t: number): number => t - (shuts ? (LE
 const clamp = (v: number): number => Math.min(1, Math.max(0, v)), smooth = (v: number): number => { const u = clamp(v); return u * u * (3 - 2 * u); };
 const HANGS = 3.4, all = (shuts: boolean, of: (i: number) => number): readonly number[] => Array.from({ length: LEAVES }, (_, i) => of(i));
 /** How far each leaf is shut, from her tail on: 0 it stands, 1 it lies. It hangs over, starts slowly and falls the last third, springs up once by a hair, and lies. Open it is quick at first, and quivers as it stands. */
-export const shutAt = (shuts: boolean, t: number): readonly number[] => all(shuts, (i) => {
+const shutAt = (shuts: boolean, t: number): readonly number[] => all(shuts, (i) => {
   const s = since(shuts, i, t);
   if (shuts) { const u = clamp(s / SHUTS.runs), back = s - SHUTS.runs; return u < 1 ? (Math.cosh(HANGS * u) - 1) / (Math.cosh(HANGS) - 1) : back < 0.11 ? 1 - 0.035 * Math.sin((Math.PI * back) / 0.11) : 1; }
   const u = clamp(s / OPENS.runs), over = s - OPENS.runs; return u < 1 ? (1 - u) ** 2.4 : over < 0.5 ? -0.03 * Math.exp(-over * 8) * Math.sin(over * 21) : 0;
 });
 /** The leaf that was struck by the one that fell on its edge trembles, and that one too: how many pixels each is out of its place. */
-export const trembleAt = (shuts: boolean, t: number): readonly number[] => all(shuts, (i) => {
+const trembleAt = (shuts: boolean, t: number): readonly number[] => all(shuts, (i) => {
   if (!shuts) return 0; const struck = (at: number, much: number): number => (at < 0 || at > 0.4 ? 0 : much * Math.exp(-at * 15) * Math.sin(at * 64));
   const own = since(true, i, t) - SHUTS.runs; return struck(own, 0.9) + struck(own - SHUTS.each, 1.9) + struck(own - 2 * SHUTS.each, 0.7);
 });
 /** As the last one closes the line all of her settles, once: so many pixels lower. */
 export const settles = (t: number): number => { const at = t - lasts(true); return at < 0 || at > AFTER ? 0 : 2.8 * (at / 0.07) * Math.exp(1 - at / 0.07); };
 /** How far what lies between the leaves is out, from her tail on: that over a post comes up as the first of its two leaves begins to fall, the two over her brow come out of her head at once, and the end over her stem last of all. */
-export const stillAt = (shuts: boolean, t: number, many: number): readonly number[] => Array.from({ length: many }, (_, j) => {
+const stillAt = (shuts: boolean, t: number, many: number): readonly number[] => Array.from({ length: many }, (_, j) => {
   const i = Math.min(LEAVES - 1, Math.max(0, 2 * (j - 1))), brow = many - 1 - j, wait = j === 0 ? 0.16 : brow === 0 ? 0 : brow === 1 ? 0.07 : 0.04;
   return shuts ? smooth((since(true, i, t) - wait) / 0.3) : 1 - smooth((since(false, i, t) - 0.12 + (brow === 0 ? 0 : 0.04)) / 0.24);
 });
