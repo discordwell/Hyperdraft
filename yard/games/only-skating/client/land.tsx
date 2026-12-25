@@ -76,7 +76,7 @@ export const landWide = (look: LandLook): number => {
   const won = look.wins !== true ? 0 : z.f + 2 * ink + (signed(look) ? FLAG_ALONE : gap + word) + (look.bare === true ? 1.3 : 1.74) * z.price + rest;
   const plain = z.pad[0] + (look.does === true ? DOES * z.f + gap : 0) + word + rest;
   // Whoever goes down lies in the plaster's place though the plaster gave way, with no turn after it (`LandFace`).
-  const down = look.ends === true ? plain + 2 * z.price + tellsWide({ ...look, stacked: look.stacked === true || look.bare === true }) : 0;
+  const down = look.ends === true ? plain + 2.12 * z.price + tellsWide({ ...look, stacked: look.stacked === true || look.bare === true }) : 0;
   return Math.max(won, down, plain + (look.bare === true ? 1.3 : 2) * z.price + tells + energy);
 };
 /** How wide what a strip tells before its price is: its sign and its figures beside each other or over each other, with the ink around them. */
