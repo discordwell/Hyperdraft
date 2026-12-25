@@ -47,12 +47,15 @@ const ON = {
 const NO_SPLASH: ReadonlySet<SeenPart["part"]["why"]> = new Set(["blow", "grip", "line", "learns", "mends", "energy"]);
 /** The lowest row, a splash last where it has one: the tail's round end cuts into what stands there, and a bare number is not to be read then (2026-12-24, "−3" with the rim through it). */
 const clearOfRim = (row: readonly SeenPart[]): readonly SeenPart[] => [...row.filter((p) => NO_SPLASH.has(p.part.why)), ...row.filter((p) => !NO_SPLASH.has(p.part.why))];
+/** Whether a row of several ends in a bare number, and how much of the room it has then: it ends before the round end, moved to the left. */
+const endsBare = (row: readonly SeenPart[]): boolean => row.length > 1 && NO_SPLASH.has(row.at(-1)!.part.why);
+const BEFORE_RIM = 0.76;
 /** One row of parts as large as they are drawn, smaller where they need that, and in two rows before they are too small to read. */
 function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number; /** Under so much of their size they lie in two rows. */ readonly least: number }, comes: Comes | null = null, text = 1): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
   const wide = (row: readonly SeenPart[]): number => row.reduce((n, p) => n + partWide(p, z.h, isAll(p, comes, parts)), z.gap * (row.length - 1));
-  const one = Math.min(1, z.w / Math.max(1, wide(parts)));
+  const room = endsBare(clearOfRim(parts)) ? BEFORE_RIM : 1, one = Math.min(1, (room * z.w) / Math.max(1, wide(parts)));
   // In larger words (Settings, TEXT) one row is as much larger as ends well before the tail's round end.
-  if (one >= z.least || parts.length < 2) return { rows: [clearOfRim(parts)], h: z.h * Math.max(one, Math.min(1 + Math.min(1, 23 / z.h) * (text - 1), (0.85 * z.w) / Math.max(1, wide(parts)))) };
+  if (one >= z.least || parts.length < 2) return { rows: [clearOfRim(parts)], h: z.h * Math.max(one, Math.min(1 + Math.min(1, 23 / z.h) * (text - 1), (Math.min(0.85, room) * z.w) / Math.max(1, wide(parts)))) };
   // The wider of them above, since the tail's round end takes of the lower one.
   const cut = Math.ceil(parts.length / 2), rows = [parts.slice(0, cut), parts.slice(cut)].sort((a, b) => wide(b) - wide(a));
   return { rows: [rows[0]!, clearOfRim(rows[1]!)], h: z.h * Math.min(0.8, z.w / Math.max(...rows.map(wide))) };
@@ -83,7 +86,7 @@ function TailFace(props: { readonly form: Form; readonly word: string; readonly 
         <span data-ride-parts="" style={{ ...centred(partsAt), flexDirection: "column", minHeight: u(z.parts.h), gap: u(1) }}>
           {laid.rows.map((row, r) => (
             // The lower of two a little to the left: the tail's round end lay under its last splash.
-            <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h), marginRight: r === 0 ? undefined : u(z.parts.h * 0.4) }}>
+            <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h), marginRight: r > 0 ? u(z.parts.h * 0.4) : laid.rows.length === 1 && endsBare(row) ? u(z.parts.w * (1 - BEFORE_RIM)) : undefined }}>
               {row.map((p, i) => <NamedIn key={p.key} name={named ? PART_NAME[p.part.why] : null} px={NAMED.px}><PartTold part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes, parts)} /></NamedIn>)}
             </span>
           ))}
