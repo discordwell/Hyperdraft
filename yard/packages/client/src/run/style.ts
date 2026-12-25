@@ -189,7 +189,8 @@ ${WORDS_CSS}
 .lead-go[data-split="pays"] button { flex: none; justify-content: space-between; padding-inline: 8px; font-size: ${asText(17)}; }
 .lead-go[data-split="pays"] .lead-route { white-space: nowrap; }
 .lead-go[data-split="pays"] .pay-gets { flex-wrap: nowrap; gap: 4px; }
-.lead-go[data-split="pays"] .fact { color: inherit; --cut: var(--ink); }
+/* The button's own words tell all it pays: its marks have none of theirs. */
+.lead-go[data-split="pays"] .fact { color: inherit; --cut: var(--ink); pointer-events: none; }
 .lead[data-must="true"] .lead-body { box-shadow: 0 0 0 var(--stroke-heavy) var(--spot); }
 .more-leads { position: absolute; z-index: 5; display: flex; justify-content: flex-end; gap: 6px; }
 .more-leads button { min-height: 0; height: 100%; padding: 0 10px; font-size: var(--fs-md); }
@@ -621,6 +622,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .lead-ready { font-size: ${asText(12)}; gap: 0 6px; }
 [data-form="phone"] .lead-facts { gap: 2px 6px; padding-top: 4px; min-height: 0; }
 [data-form="phone"] .lead-pays[data-ways="true"] :is(.pay, .pay-gets) { column-gap: 4px; }
+[data-form="phone"] .lead-go[data-split="pays"] button { flex-direction: column; justify-content: center; gap: 1px; padding-block: 2px; }
 [data-form="phone"] :is(.pay-says, .pay-more) { font-size: ${asText(12)}; line-height: 1.1; }
 [data-form="phone"] .lead-when { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; flex: none; width: 46px; }
 [data-form="phone"] .lead-when .hint-disc { flex: 1 0 100%; justify-content: center; }
