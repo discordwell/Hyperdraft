@@ -428,7 +428,7 @@ export class FxLayer {
     const tip = f.by == null ? null : (spots.get(f.by)?.tip ?? null);
     // Where he is struck: his front, or his back from behind.
     const struck = victim.x - f.toward * Math.abs(victim.front - victim.x);
-    if (tip === null) return { x: struck, y: victim.feetY - victim.height * f.high };
+    if (tip === null) return { x: struck, y: victim.feetY - ((victim.feetY - victim.headY) / 0.9) * f.high };
     const near = f.toward === -1 ? Math.max : Math.min, far = f.toward === -1 ? Math.min : Math.max;
     const top = victim.feetY - victim.height * 0.9;
     const low = victim.feetY - victim.height * 0.2;

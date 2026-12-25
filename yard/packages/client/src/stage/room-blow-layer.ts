@@ -156,7 +156,7 @@ export class RoomBlowLayer {
       case "smoke":
         return this.chokes(s);
       case "wave":
-        return this.breaks(s, WATER[s.f.by.place] ?? WATER["bg/case/sluice_gate_nine"]!);
+        return this.breaks(s, WATER[plate.key] ?? WATER["bg/case/sluice_gate_nine"]!);
       case "stones":
         return this.falls(s, plate);
       case "earth":

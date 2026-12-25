@@ -10,7 +10,7 @@ import { endTurnEmpty, mount } from "./stage-harness.ts";
 /** Every fight whose room has a move that takes health from him; of those told in one house again and again, one. */
 const rooms = Object.entries(noir.content.cases)
   .filter(([, c]) => (c.scene.pattern?.actions ?? []).some((a) => a.effect.some((e) => e.op === "attack" || (e.op === "damage" && e.target.sel === "player"))))
-  .flatMap(([id, c], i, all) => (all.findIndex(([, o]) => o.name === c.name) === i ? [id] : []));
+  .flatMap(([id, c], i, all) => (all.findIndex(([, o]) => o.name === c.name && o.act === c.act) === i ? [id] : []));
 
 describe("a room that strikes", () => {
   it("is seen to, in every fight that has one", () => {
