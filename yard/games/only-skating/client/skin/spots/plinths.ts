@@ -7,7 +7,7 @@ import { glass, vault } from '../deeps.ts';
 import { box, cord, loft, plate, rod } from '../materials.ts';
 import { CONE, across, card, footAt, hanger, plain, plinth, ropes, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
-import type { SpotSet } from '../spot.ts';
+import type { Kit, SpotSet } from '../spot.ts';
 
 /** When he is off with the bag, of its whole move: as he has had it for so long (beats.tsx `GOES_WITH_IT`, 1250 of 1600 ms), and when he is out of the picture: a little before the end, for there the fight's page goes and the bag stood still in its corner. */
 const OFF = 1250/1600, OUT = .95;
@@ -36,10 +36,10 @@ const STANDS = .3, LANDS = .5, LIFTS = .5;
  * What she keeps goes on show: her cards, side by side on the plinth `g` stands on, and the case down over them, brass and four
  * panes. `to` has the case so far down, `holds` how many cards are in it, in tenths. It lifts by itself, once it is asked back up.
  */
-function under(g: T.Group, clock: { value: number }) {
+function under(k: Kit, g: T.Group, clock: { value: number }) {
   const w = 126, h = 152, d = 72, PAPER = plain(0xf1e7d3), INKS = [plain(0xe8467c), plain(0x2f8f8a), plain(0xe0a02c), plain(0x5a53b8)];
-  const cards = Array.from({ length: HAND }, (_, i) => { const c = new T.Group(); g.add(c); box(c, PAPER, 0, 46, 0, 62, 90, 3); box(c, INKS[i%4]!, 0, 54, 2, 50, 56, 2); box(c, P.deep, 0, 13, 2, 38, 6, 2); return c; });
-  const glass = new T.Group(); g.add(glass);
+  const cards = Array.from({ length: HAND }, (_, i) => { const c = k.part(g); box(c, PAPER, 0, 46, 0, 62, 90, 3); box(c, INKS[i%4]!, 0, 54, 2, 50, 56, 2); box(c, P.deep, 0, 13, 2, 38, 6, 2); return c; });
+  const glass = k.part(g);
   for (const s of [-1, 1]) for (const e of [-1, 1]) box(glass, e>0 ? P.edge : P.steel, s*w, h/2, e*d, 5, h, 5);
   for (const [b, t] of [[0, 9], [h, 12]] as const) { for (const e of [-1, 1]) box(glass, P.brass, 0, b+t/2, e*d, w*2+12, t, 8); for (const s of [-1, 1]) box(glass, P.brass, s*w, b+t/2, 0, 8, t, d*2); }
   box(glass, P.bronze, 0, h+17, 0, w*2-20, 12, d*1.7); rod(glass, P.iron, [0, h+22, 0], [0, h+620, 0], 4);
@@ -113,7 +113,7 @@ const set: SpotSet = {
       const said = new T.Group(); said.position.set(118, 50, 112); said.rotation.set(-.16, 0, -.03); big.add(said); box(said, P.brass, 0, 0, -3, 134, 52, 4); written(said, 128, 46, [0, 0, 0], card(128, 46, 'ON ITS WAY', '#a08650', '#241d12'));
       hanger(big, 0, 520, 0, 92, 200, P.shadow);
       shine(big, 440, 372, [0, h+176, 20], [1, .95, .8], CONE(.12, .72, .34), clock);
-      cased = under(k.part(big, 0, h, 0), clock);
+      cased = under(k, k.part(big, 0, h, 0), clock);
     } else {
       // A long way down the hall, under the one lamp: her bag.
       const z = -7, spot = k.pin(.418, footAt(floor, z), z);
