@@ -324,7 +324,8 @@
 .yg-face-name { padding: 2.4cqw 3cqw 2.8cqw; background: rgb(28 33 64 / .88); color: #fff6e2; font: 600 8.6cqw/1.08 var(--t-font); text-align: center; text-wrap: balance; }
 
 /* ---- the hand */
-.yg-hand { position: absolute; z-index: 8; transition: transform .3s, translate .2s, opacity .2s; }
+.yg-hand { position: absolute; z-index: 8; transition: transform .3s, filter .2s; }
+.yg-court:is([data-asked], [data-words]) .yg-hand { filter: brightness(.58) saturate(.8); } /* it stays where it is while they ask, and steps back: what one holds is part of the answer (the owner's critic, 2026-12-25) */
 .yg-hand .t-hand { height: 100%; }
 .yg-hand .t-hand-card { aspect-ratio: 1 / 1.32; bottom: auto; top: calc(4 * var(--s)); border-radius: 0; }
 .yg-held { display: block; }
@@ -593,7 +594,9 @@
 @media (prefers-reduced-motion: reduce) { .yg-back .yg-body { animation: none !important; } .yg-dusk, .yg-shade path, .yg-fight[data-by] .yg-big:is(:first-child, :last-child)[data-ends] { transition: none; } .yg-water { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
 
 /* ---- a phone */
-.yg[data-phone] .yg-question { inset: auto 0 clamp(10px, calc(var(--yg-under) * .09), 24px); grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 0 8px; }
+/* What is asked stands at the head of your hand and the answers at its foot, so that between them each of your cards is known (critic 14h, 2026-12-25). */
+.yg[data-phone] { --foot: clamp(10px, calc(var(--yg-under) * .09), 24px); }
+.yg[data-phone] .yg-question { inset: auto 0 var(--foot); min-height: calc(var(--yg-under) - var(--foot) - 2px); align-content: space-between; gap: 8px; grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 0 8px; }
 .yg[data-phone] .yg-shown { --shown: 128px; }
 .yg[data-phone] .yg-guessed { font-size: 34px; }
 .yg[data-phone] .yg-verdict[data-shown] .yg-guessed { top: 12px; }
@@ -664,14 +667,16 @@
 /* Over your hand, or over your monsters when a card of the hand is asked for. */
 .yg[data-phone] .yg-asks { top: auto; bottom: 14px; transform: translateX(-50%); flex-wrap: wrap; gap: .2em .5em; font-size: 15px; justify-content: center; width: calc(100% - 16px); white-space: normal; text-align: center; }
 .yg[data-phone] .yg-asks .t-button { min-height: 44px; padding-inline: 1.3em; }
-/* One of two things said in words, and the first touch says it: two slabs, large and well apart, where your hand was. */
-.yg:is([data-phone], [data-short]) .yg-asks[data-words] { display: grid; grid-template-columns: 1fr 1fr; gap: 13px 14px; bottom: clamp(14px, calc(var(--yg-under) * .15), 40px); padding: 0; background: none; box-shadow: none; }
+/* One of two things said in words, and the first touch says it: two slabs, large and well apart, at the foot of your hand. */
+.yg:is([data-phone], [data-short]) .yg-asks[data-words] { display: grid; grid-template-columns: 1fr 1fr; gap: 13px 14px; padding: 0; background: none; box-shadow: none; }
 .yg:is([data-phone], [data-short]) .yg-asks[data-words] > span { display: block; grid-column: 1 / -1; justify-self: center; padding: .55em .9em .4em; background: #f3ecdf; box-shadow: inset 0 0 0 1px #fffaf0, 0 5px 0 #cabda8, 0 10px 8px rgb(20 20 50 / .36); font-size: 17px; }
-.yg:is([data-phone], [data-short]) .yg-asks[data-words] .t-button { height: clamp(64px, calc(var(--yg-under) * .85 - 62px), 137px); padding: 6px 12px; font-size: 23px; line-height: 1.06; white-space: normal; text-wrap: balance; }
-.yg[data-short] .yg-asks[data-words] { top: auto; bottom: 20px; width: 440px; transform: translateX(-50%); text-align: center; }
+.yg:is([data-phone], [data-short]) .yg-asks[data-words] .t-button { padding: 6px 12px; font-size: 23px; line-height: 1.06; white-space: normal; text-wrap: balance; }
+.yg[data-phone] .yg-asks[data-words] { bottom: var(--foot); min-height: calc(var(--yg-under) - var(--foot) - 2px); align-content: space-between; }
+.yg[data-phone] .yg-asks[data-words] .t-button { height: clamp(56px, calc(var(--yg-under) * .3), 84px); }
+.yg[data-short] .yg-asks[data-words] { top: auto; bottom: 20px; width: 560px; grid-template-columns: 1fr 236px 1fr; transform: translateX(-50%); text-align: center; pointer-events: none; } /* your hand lies between the two */
+.yg[data-short] .yg-asks[data-words] .t-button { pointer-events: auto; } .yg[data-short] .yg-asks[data-words] .t-button:last-child { grid-column: 3; }
 .yg[data-short] .yg-asks[data-words] .t-button { height: 66px; font-size: 19px; }
 .yg[data-short] .yg-tray-head { gap: 6px 12px; } .yg[data-short] .yg-tray-head :is(strong, span:not(.yg-tray-ways)) { font-size: 18px; }
-.yg:is([data-phone], [data-short]) .yg-court[data-words] .yg-hand { translate: 0 70%; opacity: 0; pointer-events: none; }
 .yg[data-phone] .yg-asks[data-hand-asked] { bottom: calc(100% - var(--yg-line) + 8px); }
 /* It ends above Undo and the button that says yes. */
 .yg[data-phone] .yg-tray { top: 0; width: calc(100% - 12px); max-height: calc(var(--yg-room) - 16px); padding: 12px; transform: translate(-50%, 6px); }
