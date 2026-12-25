@@ -131,7 +131,7 @@ describe.each([["won", true], ["lost", false]] as const)("a run that was %s", (_
   it("says nothing by an inner name, nor where one points", () => {
     const all = [
       ...Object.entries(story.names).flatMap(([id, { name, line }]) => [name === id ? `${id}: undefined` : name, line]), ...Object.values(story.cards).flatMap((c) => [c.name, c.text]), ...story.end.lost,
-      ...fights.flatMap((f) => f.turns.flatMap((x) => [KEPT.did(x.did), KEPT.cost(x.cost, x.by.map(([id, n]) => KEPT.by(story.names[id]!.name, n)))])),
+      ...fights.flatMap((f) => f.turns.flatMap((x) => [KEPT.did(x.did), KEPT.cost(x.cost, x.by.map(([id, n]) => KEPT.by(story.names[id]!.name, n)), x.by.reduce((sum, [, n]) => sum + n, 0))])),
       ...story.stops.flatMap((s) => s.parts.flatMap((p) => (p.t === "signal" ? p.choices.flatMap((c) => [c.name, KEPT.choice(c.pays, c.gives)]) : []))),
     ];
     expect(all.filter((x) => INNER.test(x))).toEqual([]);

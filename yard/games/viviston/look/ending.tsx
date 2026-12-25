@@ -96,7 +96,7 @@ function Road({ obs, box, won }: { readonly obs: Observation; readonly box: Desi
 }
 
 /** How high the signs along her way stand, at an x of the page. */
-const signsAt = (box: DesignBox, won: boolean) => (x: number): number => { const { road: [[ax, ay], [bx, by]], bow, stop } = layOf(box, won), { w, h } = box.size, t = Math.min(1, Math.max(0, (x / w - ax) / (bx - ax))); return (ay + (by - ay) * t - 4 * bow * t * (1 - t)) * h - stop; };
+const signsAt = (box: DesignBox, won: boolean) => (x: number): number => { const { road: [[ax, ay], [bx, by]], bow, stop } = layOf(box, won), { w, h } = box.size, t = Math.min(1, Math.max(0, (x / w - ax) / (bx - ax))); return (ay + (by - ay) * t - 4 * bow * t * (1 - t)) * h - 1.25 * stop; };
 /** Where a hand and its thing are seen on the page, and where the name of that stands: by its middle, over a hand that is up and under one that hangs, for its arm comes from the other side (asked for so, 2026-12-23). */
 type Seat = { readonly at: Spot; readonly left: number; readonly top: number; readonly wide: number; readonly high: number; readonly name: string; mid: number; readonly half: number; readonly hangs: boolean; line: number; readonly rim: readonly Spot[] };
 function seatOf(float: Float, hand: Ends, { card, n }: Pile, stand: Stand, tilt: number, phone: boolean): Seat {

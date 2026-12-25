@@ -119,7 +119,7 @@ function Ship({ story, id, n, cost, w }: { readonly story: Story; readonly id: s
 }
 function Turn({ story, turn }: { readonly story: Story; readonly turn: TurnTold }) {
   const by = turn.by.filter(([, n]) => n > 0).map(([id, n]) => KEPT.by(nameIn(story, id), n));
-  const tip = useTip({ title: KEPT.turn(turn.n), line: [KEPT.did(turn.did), KEPT.cost(turn.cost, by)].filter((x) => x !== "").join(" ") });
+  const tip = useTip({ title: KEPT.turn(turn.n), line: [KEPT.did(turn.did), KEPT.cost(turn.cost, by, turn.by.reduce((sum, [, n]) => sum + Math.max(0, n), 0))].filter((x) => x !== "").join(" ") });
   return <span {...tip} className="kp-turn" data-kept-turn={turn.n} data-cost={turn.cost > 0 || undefined}><small>{turn.n}</small><b>{turn.cost === 0 ? "\u00b7" : signed(-turn.cost)}</b></span>;
 }
 function Fight({ story, fight, phone }: { readonly story: Story; readonly fight: FightTold; readonly phone: boolean }) {
