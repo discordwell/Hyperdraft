@@ -6112,3 +6112,34 @@ ship in none.
   goes on, and the page stays open for him.
 - An account reset makes a used-up usage limit whole at once. It is the present.
 - Playable first; the first hosting is asked for.
+
+### 5.174 Balance is tested at an interface, not by mouse (2026-12-25)
+
+> So we should be sparing with mouse play usage; the balance testing should be going to agents that see an api-like interface for what the player-visible gamestate is + tools. Mouse play is for like a final quality pass
+
+- It repeats 5.6 (5 December): the game played without a browser, and the browser once at the very end.
+- Numbers come from programs. Judgment (hard, dull, misleading) comes from language models at the
+  interface, which gives all that the page gives and nothing hidden, with `try`, `look` and `weigh`.
+- One run by mouse, once, on the build that is meant to stay. What stands where, and whether it can be
+  pressed, is seen by programs and stills.
+- Every game has such an interface, a new one before its page is finished: docs/yard/players/README.md.
+
+### 5.175 Santa Claude: a town map that shines, village to suburbs to city (2026-12-25)
+
+> santa claude is great! The town map is one area that can really shine! It looks like the enemies have a kinda old-style old-world look in the early acts and it progresses to modern times; I would like the map to move from the village to the suburbs to the big city. Each area can have different styles of house and we can get some house variety as well; the elite ones can be 2-story "hacker houses" and the normal fights one story houses (instead of, like, the spider in front.
+>
+> I kinda like skylights. Rest stops can be offices; you can take some time back (heal) or catch up on your backlog (upgrade)
+>
+> because it's a santa game there's no real seasons; santa does everything on christmas!
+
+(He also named two well-known people of the trade whom Santa Claude and Krampus should call to mind. Their names stand in
+the private copy of his words and in no file of this repository.)
+
+- Act 1 a village, act 2 the suburbs, act 3 the big city. One night, Christmas, snow everywhere: a place
+  changes, never the season.
+- Many different houses in each. One floor is an ordinary fight, two floors a hard one: a hacker house.
+  Nothing stands before a house to say so.
+- Rest stops are offices, with two doors: "Take some time back" heals, "Catch up on your backlog" makes a
+  card better. Skylights stay.
+- The rooms one fights in follow the houses.
+- The two likenesses are those of a cartoon: hair, glasses, clothes, manner. No name, no firm, nothing private.

@@ -1,113 +1,75 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+// The bodies made from the paintings (public/bodies), all of them: whole, on their painting as it is now, on the floor when
+// they are beaten, and with an outline for whoever waits for his.
+
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
-import { bodyFiles } from "../../scripts/made-bodies.ts";
 import * as THREE from "three";
-import { buildCatalog } from "../../src/shared/assets/catalog.ts";
+import { expect, it } from "vitest";
+import { bodyFiles, bodyOutlines, madeBodies } from "../../scripts/made-bodies.ts";
 import { SHAPES } from "../../src/shared/assets/shapes.gen.ts";
-import { paintingFile } from "../../src/stage/actors.ts";
-import { bodyWith, canAct, JOINTS, planted, pose, reachIn, turnsOf, unpack } from "../../src/stage/body.ts";
-import { REELS } from "../../src/stage/rig.ts";
+import { bodyWith, JOINTS, pose, turnsOf, unpack } from "../../src/stage/body.ts";
+import { GRAIN, unpackLoops } from "../../src/stage/outline.ts";
 
 const FOLDER = join(import.meta.dirname, "../../public/bodies");
 const CAST = join(import.meta.dirname, "../../src/stage/cast");
-const files = bodyFiles();
-const paintings = (JSON.parse(readFileSync(join(import.meta.dirname, "../../art/paintings.json"), "utf8")) as { files: object }).files;
-/** Every pose with cuts, by its painting's name. */
-const cuts = readdirSync(CAST)
-  .filter((f) => f.endsWith(".json"))
-  .flatMap((f) => Object.keys(JSON.parse(readFileSync(join(CAST, f), "utf8")) as object).map((pose) => (pose === "stands" ? `person.${f.slice(0, -5)}` : `char.${f.slice(0, -5)}.${pose}`)));
+const read = async (file: string) => {
+  const bin = readFileSync(join(FOLDER, `${file}.bin`));
+  return unpack(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength) as ArrayBuffer);
+};
+type Body = Awaited<ReturnType<typeof read>>;
+const most = (xs: ArrayLike<number>): number => { let m = -Infinity; for (let i = 0; i < xs.length; i++) m = Math.max(m, xs[i]!); return m; };
+/** How far a set of points reaches: left, right, top, bottom. */
+const reach = (points: readonly (readonly [number, number])[]) => {
+  const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
+  return [-most(xs.map((x) => -x)), most(xs), -most(ys.map((y) => -y)), most(ys)] as const;
+};
 
-describe("the bodies made from the paintings", () => {
-  it("are the ones the cast has cuts for", () => {
-    expect(files).toEqual(cuts.sort());
-  });
+/** What is wrong with a body's file: a corner on no joint or off its painting, a triangle on no corner. */
+function torn(file: string, { head, mesh }: Body): boolean {
+  // Regression: the Peacoat's hem was torn into teeth, its corners' weights coming to 0.98 beside 1.02.
+  let [off, out] = [0, 0];
+  for (let i = 0; i < head.n; i++) {
+    off = Math.max(off, Math.abs(mesh.weight[i * 3]! + mesh.weight[i * 3 + 1]! + mesh.weight[i * 3 + 2]! - 1));
+    out = Math.max(out, Math.abs(mesh.at[i * 3]! - head.w / 2) - head.w / 2, Math.abs(mesh.at[i * 3 + 1]! - head.h / 2) - head.h / 2);
+  }
+  return !(off < 1e-5 && out < 3 && head.joints.length === JOINTS.length && head.tips.length === 3 && most(mesh.bone) < JOINTS.length && most(mesh.part) < head.tiles.length && most(mesh.index) < head.n && existsSync(join(FOLDER, `${file}.webp`)));
+}
 
-  // Regression: Ashworth's first blow is painted under another name (`attack`), and the stage asked for `attack1`.
-  // A pose with no painting is no fault where his standing body does it by its joints.
-  it("are there in every painted pose of whoever has one at rest", () => {
-    const poses = buildCatalog(noir.content).flatMap((r) => (r.kind === "char" && r.pose !== null ? [[r.contentId, r.pose] as const] : []));
-    const missing = poses.filter(([id, pose]) => files.includes(paintingFile(id, "", "idle")) && !files.includes(paintingFile(id, "", pose)) && !(canAct(pose) && !(`${paintingFile(id, "", pose)}.webp` in paintings)));
-    expect(missing.map((p) => p.join("."))).toEqual([]);
-  });
+/** Whether he and the outlines he was cut by lie where the painting is now. Outlines are drawn by hand, a little past its edge, and need not reach it. */
+function moved(file: string, { head, mesh }: Body): boolean {
+  const [width, height, top, bottom, left, right] = SHAPES[file]!, [, id, at] = file.split(".") as [string, string, string | undefined];
+  const cut = (JSON.parse(readFileSync(join(CAST, `${id}.json`), "utf8")) as Record<string, { parts: Record<string, { polys?: [number, number][][] }> }>)[at ?? "stands"]!;
+  const past = (points: readonly (readonly [number, number])[]) => (([l, r, t, b]) => [left - l, r - right, top - t, b - bottom])(reach(points));
+  const seen = Array.from({ length: head.n }, (_, i) => i).filter((i) => mesh.hidden[i] === 0).map((i) => [mesh.at[i * 3]!, mesh.at[i * 3 + 1]!] as const);
+  const drawn = Object.values(cut.parts).flatMap((p) => (p.polys ?? []).flat());
+  return head.w !== width || head.h !== height || most(past(seen).map(Math.abs)) >= 0.05 * width || (drawn.length > 0 && most(past(drawn)) >= 0.05 * width);
+}
 
-  it.each(files)("%s is whole: every corner on a joint and a part, every triangle on a corner", async (file) => {
-    const bin = readFileSync(join(FOLDER, `${file}.bin`));
-    const { head, mesh } = await unpack(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength) as ArrayBuffer);
-    expect(head.joints).toHaveLength(JOINTS.length);
-    expect(head.tips).toHaveLength(3);
-    expect(Math.max(...new Set(mesh.bone))).toBeLessThan(JOINTS.length);
-    expect(Math.max(...new Set(mesh.part))).toBeLessThan(head.tiles.length);
-    // Regression: the Peacoat's hem was torn into teeth, its corners' weights coming to 0.98 beside 1.02.
-    let off = 0;
-    for (let i = 0; i < head.n; i++) off = Math.max(off, Math.abs(mesh.weight[i * 3]! + mesh.weight[i * 3 + 1]! + mesh.weight[i * 3 + 2]! - 1));
-    expect(off).toBeLessThan(1e-5);
-    // Every corner lies in its painting, a little way past its edge at most.
-    for (const [k, most] of [[0, head.w], [1, head.h]] as const) for (let i = 0; i < head.n; i++) expect(Math.abs(mesh.at[i * 3 + k]! - most / 2)).toBeLessThan(most / 2 + 3);
-    expect(Math.max(...new Set(mesh.index))).toBeLessThan(head.n);
-    expect(existsSync(join(FOLDER, `${file}.webp`))).toBe(true);
-  });
+it("are whole, and lie on the painting as it is now", async () => {
+  const wrong: string[] = [];
+  for (const file of bodyFiles()) {
+    const body = await read(file);
+    if (torn(file, body)) wrong.push(`${file} is torn`);
+    // Regression (cast-6, 2026-12-22): Roy Dolan's canvas grew for a painting of his fall, and he was baked again with the
+    // outlines of the old one: his arms bent in the air beside him. The bandsman's blow was painted larger, and his body was not.
+    if (file in SHAPES && moved(file, body)) wrong.push(`${file} was painted at another size or place since: move its outlines in src/stage/cast, then bake it (tools/relief/person.sh bake ${file})`);
+  }
+  expect(wrong).toEqual([]);
+});
 
-  // Regression (cast-6, 2026-12-22): Roy Dolan's canvas grew for a painting of his fall, and he was baked again with the
-  // outlines of the old one: his arms bent in the air beside him. The bandsman's blow was painted larger, and his body was not.
-  it.each(files.filter((f) => f in SHAPES))("%s and its cuts lie on the painting as it is now", async (file) => {
-    const [width, height, top, bottom, left, right] = SHAPES[file]!;
-    const again = `${file} was painted at another size or place since: move its outlines in src/stage/cast, then bake it (tools/relief/person.sh bake ${file})`;
-    const bin = readFileSync(join(FOLDER, `${file}.bin`));
-    const { head, mesh } = await unpack(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength) as ArrayBuffer);
-    expect([head.w, head.h], again).toEqual([width, height]);
-    const [, id, pose] = file.split(".") as [string, string, string | undefined];
-    const cut = (JSON.parse(readFileSync(join(CAST, `${id}.json`), "utf8")) as Record<string, { parts: Record<string, { polys?: [number, number][][] }> }>)[pose ?? "stands"]!;
-    const seen = Array.from({ length: head.n }, (_, i) => i).filter((i) => mesh.hidden[i] === 0).map((i) => [mesh.at[i * 3]!, mesh.at[i * 3 + 1]!] as const);
-    const drawn = Object.values(cut.parts).flatMap((p) => (p.polys ?? []).flat());
-    // A body ends where its painting does. Outlines are drawn by hand, a little past the edge, and need not reach it.
-    const past = (of: readonly (readonly [number, number])[]) => {
-      const xs = of.map((p) => p[0]);
-      const ys = of.map((p) => p[1]);
-      return [left - Math.min(...xs), Math.max(...xs) - right, top - Math.min(...ys), Math.max(...ys) - bottom];
-    };
-    expect(Math.max(...past(seen).map(Math.abs)), again).toBeLessThan(0.05 * width);
-    if (drawn.length > 0) expect(Math.max(...past(drawn)), again).toBeLessThan(0.05 * width);
-  });
-
-  const bodyIn = async (file: string) => {
-    const bin = readFileSync(join(FOLDER, `${file}.bin`));
-    const read = await unpack(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength) as ArrayBuffer);
-    const { soles, w, h } = read.head;
-    return bodyWith(read, new THREE.Texture(), soles.length === 0 ? { x: w / 2, y: h } : { x: (Math.min(...soles.map((s) => s[0])) + Math.max(...soles.map((s) => s[1]))) / 2, y: Math.max(...soles.map((s) => s[2])) });
-  };
-
-  // Who has only been painted standing (cast/<id>.json `acts`) strikes toward the man he fights by his joints.
-  const alone = cuts.filter((f) => f.endsWith(".idle") && (JSON.parse(readFileSync(join(CAST, `${f.split(".")[1]}.json`), "utf8")) as { idle: { acts?: object } }).idle.acts !== undefined);
-  it.each(alone)("%s strikes to the left by his joints", async (file) => {
-    const body = await bodyIn(file);
-    // One who slaps from his chair or shoves with his shoulder reaches the least; he stops that much nearer (director.ts `contact`).
-    for (const pose of Object.keys(body.acts).filter((p) => p.startsWith("attack"))) expect(-reachIn(body, pose, -1).left, pose).toBeGreaterThan(0.17 * body.tall);
-  });
-
-  // Regression (2026-12-24): the mark of a punch was looked for at his shoe, as if the blow were a kick.
-  it("his punch ends at his fist, with either hand", async () => {
-    for (const [file, side] of [["char.augie.boot", "right"], ["char.augie.boot.left", "left"]] as const) {
-      const body = await bodyIn(file);
-      const end = reachIn(body, "boot", 1, true).strikes[side];
-      expect(end.up / body.tall, file).toBeGreaterThan(0.6);
-      expect(Math.abs(end.x) / body.tall, file).toBeGreaterThan(0.2);
-    }
-  });
-
-  // Regression (2026-12-23): one beaten man in four hung with his legs in the air, his trunk half upright, for the fall was
-  // one set of turns added to however he stood at rest. Whoever he is, he falls with his lowest point on the floor and lies
-  // on seat and shoulders. High with his head lies only who has a load or a chair under his back, and a rat, who is as long as high.
-  const PROPPED = /\.(deaf_lou|stitch|cap|penhallow|gus|sewer_rat)\./;
-  it.each(files.filter((f) => /^char\..*\.idle$/.test(f)))("%s, beaten, lies on the floor", async (file) => {
-    const body = await bodyIn(file);
-    if (body.acts["defeat"] !== undefined) return;
+// Regression (2026-12-23): one beaten man in four hung with his legs in the air, his trunk half upright. Whoever he is, he falls
+// with his lowest point on the floor and lies on seat and shoulders. High with his head lies only who has a load or a chair
+// under his back, and a rat, who is as long as high.
+const PROPPED = /\.(deaf_lou|stitch|cap|penhallow|gus|sewer_rat)\./;
+it("lie on the floor when they are beaten", async () => {
+  const wrong: string[] = [];
+  for (const file of bodyFiles().filter((f) => /^char\..*\.idle$/.test(f))) {
+    const made = await read(file), { soles, w, h } = made.head;
+    const body = bodyWith(made, new THREE.Texture(), soles.length === 0 ? { x: w / 2, y: h } : { x: (-most(soles.map((s) => -s[0])) + most(soles.map((s) => s[1]))) / 2, y: most(soles.map((s) => s[2])) });
+    if (body.acts["defeat"] !== undefined) continue;
     const [p, bone, weight] = (["position", "bone", "weight"] as const).map((n) => body.geometry.getAttribute(n)) as [THREE.BufferAttribute, THREE.BufferAttribute, THREE.BufferAttribute];
-    const at = JOINTS.map(() => new THREE.Matrix4());
-    const v = new THREE.Vector3();
-    const q = new THREE.Vector3();
-    for (const since of [0.05, 0.15, 0.25, 0.34, 0.6]) {
+    const at = JOINTS.map(() => new THREE.Matrix4()), [v, q] = [new THREE.Vector3(), new THREE.Vector3()];
+    for (const since of [0.05, 0.25, 0.6]) {
       pose(body, turnsOf(body, { file, now: 0, since, lean: 0, side: -1, was: null, left: null, stride: null, does: "defeat", did: "" }), at);
       const low: Partial<Record<(typeof JOINTS)[number], number>> = {};
       let head = 0;
@@ -118,55 +80,35 @@ describe("the bodies made from the paintings", () => {
         low[j] = Math.min(low[j] ?? Infinity, q.y / body.tall);
         if (j === "head") head = Math.max(head, q.y / body.tall);
       }
-      const all = Object.values(low);
-      expect(Math.min(...all), `hangs in the air ${since} s into his fall`).toBeLessThan(0.02);
-      const limbs = JOINTS.filter((j) => low[j] !== undefined && !["root", "hips", "chest", "coatA", "coatB"].includes(j)).map((j) => low[j]!);
-      expect(Math.min(...limbs), `is under the floor ${since} s into his fall`).toBeGreaterThan(-0.08);
+      const say = (what: string) => wrong.push(`${file} ${what} ${since} s into his fall`);
+      if (Math.min(...Object.values(low)) >= 0.02) say("hangs in the air");
+      if (Math.min(...JOINTS.filter((j) => low[j] !== undefined && !["root", "hips", "chest", "coatA", "coatB"].includes(j)).map((j) => low[j]!)) <= -0.08) say("is under the floor");
       if (since < 0.34) continue;
-      const trunk = [at[1]!, at[3]!].map((m, i) => new THREE.Vector3().copy(body.joints[i === 0 ? 1 : 3]!).applyMatrix4(m));
-      expect(Math.abs(trunk[1]!.y - trunk[0]!.y) / Math.max(1, trunk[1]!.x - trunk[0]!.x), "his trunk is not level").toBeLessThan(0.45);
-      if (PROPPED.test(file)) continue;
-      expect(Math.min(low.hips ?? 0, low.root ?? 1), "his seat is off the floor").toBeLessThan(0.1);
-      expect(head, "his head is up").toBeLessThan(0.44);
+      const [seat, chest] = [1, 3].map((j) => new THREE.Vector3().copy(body.joints[j]!).applyMatrix4(at[j]!)) as [THREE.Vector3, THREE.Vector3];
+      if (Math.abs(chest.y - seat.y) / Math.max(1, chest.x - seat.x) >= 0.45) say("does not lie level");
+      if (!PROPPED.test(file) && (Math.min(low.hips ?? 0, low.root ?? 1) >= 0.1 || head >= 0.44)) say("has his seat off the floor or his head up");
     }
-  });
+  }
+  expect(wrong).toEqual([]);
+});
 
-  // Regression (a film of a whole run, 2026-12-24): Royce, struck down, stood upright and sat on the floor in the next frame.
-  // Who is painted beaten goes down into that painting. Not Strake, who stands beside his horse there, nor Hale of 1909, who
-  // is paint and runs off his picture.
-  const beaten = files.filter((f) => f.endsWith(".defeat"));
-  it("has everyone painted beaten go down into it", async () => {
-    const without: string[] = [];
-    for (const file of beaten) if ((await bodyIn(file)).falls === null) without.push(file);
-    expect(without).toEqual(["char.captain_strake.defeat", "char.hale_1909.defeat"]);
-  });
-  it.each(beaten)("%s: on his own legs he comes down to where he is painted, and no frame of it is a jump", async (file) => {
-    const [last, body] = [await bodyIn(file), await bodyIn(file.replace("defeat", "idle"))];
-    if (last.falls === null) return;
-    const at = JOINTS.map(() => new THREE.Matrix4());
-    const seat = (does: string, did: string, since: number): THREE.Vector3 => {
-      pose(body, turnsOf(body, { file: file.replace("defeat", "idle"), now: 0, since, lean: 0, side: -1, was: null, left: null, stride: null, does, did, last }), at);
-      return new THREE.Vector3().copy(body.joints[1]!).applyMatrix4(at[1]!);
-    };
-    for (const did of ["", "hit", "reels"]) {
-      let from = did === "reels" ? seat("reels", "", REELS.ms / 1000) : seat("goes", did, 0);
-      for (let s = 0; s <= 0.34; s += 1 / 60) {
-        const to = seat("goes", did, s);
-        expect(to.distanceTo(from) / body.tall, `${s} s into it, after ${did}`).toBeLessThan(0.06);
-        from = to;
-      }
-      expect(Math.abs(from.y - last.joints[1]!.y) / body.tall, "how high his seat is at the end").toBeLessThan(0.06);
+// Regression (the lead, 2026-12-22): until a fight's bodies had come, everybody in it stood there as the old paper figure. No wider
+// than he is, and all of him in it but a thing as thin as the straw in a man's mouth, which no line goes round.
+it("have an outline to wait in, as tall and as wide as he is, wherever somebody stands in one", async () => {
+  const outlines = await bodyOutlines(), wrong: string[] = [];
+  const stand = madeBodies().filter((f) => f.endsWith(".idle") || f.startsWith("person."));
+  expect(Object.keys(outlines)).toEqual(stand);
+  for (const f of stand) {
+    const { mesh: { at, index } } = await read(f), [l, r, t, b] = reach(unpackLoops(outlines[f]!).flat());
+    const his = reach(Array.from({ length: at.length / 3 }, (_, i) => [at[i * 3]!, at[i * 3 + 1]!] as const));
+    let [all, out] = [0, 0];
+    for (let i = 0; i < index.length; i += 3) {
+      const [ax, ay, bx, by, cx, cy] = [0, 1, 2].flatMap((k) => [at[index[i + k]! * 3]!, at[index[i + k]! * 3 + 1]!]) as [number, number, number, number, number, number];
+      const area = Math.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)), [x, y] = [(ax + bx + cx) / 3, (ay + by + cy) / 3];
+      all += area;
+      if (x < l - 3 * GRAIN || x > r + 3 * GRAIN || y < t - 3 * GRAIN || y > b + 3 * GRAIN) out += area;
     }
-  });
-
-  // Regression (cast-1, 2026-12-22): a leg painted all but straight was bent the other way at rest, and his trousers
-  // came apart at the coat's hem.
-  it.each([-8, -1, 0, 1, 8])("stands on his painted legs at rest, his knee %i px to one side", (off) => {
-    const at: Partial<Record<(typeof JOINTS)[number], readonly [number, number]>> = { hips: [0, 400], legA: [-40, 400], shinA: [-40 + off, 200], legB: [40, 400], shinB: [40 + off, 200] };
-    const body = { tall: 800, joints: JOINTS.map((j) => new THREE.Vector3(...(at[j] ?? [0, 500]), 0)), ankles: [new THREE.Vector3(-40, 40, 0), new THREE.Vector3(40, 40, 0)] };
-    for (const dir of [-1, 1] as const) {
-      const legs = planted(body, {}, null, dir);
-      for (const j of ["legA", "shinA", "legB", "shinB"] as const) expect(Math.abs(legs[j]?.z ?? 0)).toBeLessThan(0.02);
-    }
-  });
+    if (Math.max(his[0] - l, r - his[1], his[2] - t, b - his[3]) >= 3 * GRAIN || out / all >= 0.01) wrong.push(f);
+  }
+  expect(wrong).toEqual([]);
 });

@@ -82,7 +82,7 @@ const isQuad = (at: Box | Quad): at is Quad => typeof at[0] !== "number";
  * whole in the source once, so the census reads it at one key, as the table holds it. Throws when the lines do not
  * take every word, once.
  */
-export function laid(run: Run, places: readonly Place[]): WordBlock[] {
+function laid(run: Run, places: readonly Place[]): WordBlock[] {
   const words = run.text.split(" ");
   let i = 0;
   const blocks = places.map((p): WordBlock => {
@@ -121,7 +121,7 @@ function witnessColumn(): WordBlock[] {
     { rule: { top: [1170, 45], bottom: [1160, 775] }, rows: [110, 144, 181, 220, 256, 293, 327, 365], w: 200 },
   ];
   // The hand at 28 (was 30): its capitals' ink stands above the em box's middle, and at 1440 the first row's rose 1.3 px
-  // over its blank (K1's set-words.spec, 2026-12-09); the right page's rows are 34 apart, so the blank cannot grow.
+  // over its blank (K1, 2026-12-09); the right page's rows are 34 apart, so the blank cannot grow.
   return pages.flatMap((p) => p.rows.map((y): WordBlock => ({ box: [Math.round(xOn(p.rule, y)) + 16, y - 17, p.w, 34], lines: [[{ text: "A. Sloane", ink: "pencil" }]], hand: 28, print: 28, align: "start" })));
 }
 
@@ -143,7 +143,7 @@ const CRATES: Run = { text: "Consigned to C. Ashworth · Civic Improvement Leagu
  * code, two crate ends stacked by the track at the right, clear of Nell's coat (x 1335 and less below y 650), each with
  * a blank for its half of the stencil. `end` and `panel` in the painting's pixels (1672 x 941).
  */
-export const WALT_HOME_CRATES: readonly { readonly end: Box; readonly panel: Box }[] = [
+const WALT_HOME_CRATES: readonly { readonly end: Box; readonly panel: Box }[] = [
   { end: [1356, 622, 304, 152], panel: [1380, 650, 256, 96] },
   { end: [1348, 780, 318, 156], panel: [1374, 808, 266, 100] },
 ];
@@ -322,7 +322,7 @@ export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
       // The years on the three brass plaques the painting hangs under the portraits, one face in each, so every run's rally
       // shows the family resemblance (the Her Mark 4b look, finding 4: the fight's plate paints no plaques, so it showed
       // only after Glass Plates). Each plaque measured on close.last_rally between its edges, tilted with it; a year sits
-      // between its two screws, at 26 so a year reads at 14 px in a 1024 window (gfx/input/set-words.spec). The fight's
+      // between its two screws, at 26 so a year reads at 14 px in a 1024 window. The fight's
       // plate takes the same string once the art run paints its blanks.
       ...laid({ text: "1889 · 1909 · 1929", ink: "print" }, [
         { at: [[906, 349], [1013, 342], [1013, 371], [906, 378]], inset: 2, lines: [1], size: 26 },

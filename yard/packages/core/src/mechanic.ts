@@ -86,8 +86,10 @@ export type WordHit = { readonly n: number; readonly now: boolean; readonly says
  * `counting`: its hits are counted up as the player plays, so the intent says what each would be while there are none yet.
  * `landed`: the foe has struck already this turn, before its move's place in it, and `amount` is what each hit came to, its
  * statuses in it: the intent says that number, whatever has befallen the foe since.
+ * `more`: what the player's own turn may still add to `amount`, in words ("6 for each card you lay"), so that a blow of the
+ * turn after is told as the least of it.
  */
-export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[]; readonly counting?: true; readonly landed?: true };
+export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[]; readonly counting?: true; readonly landed?: true; readonly more?: string };
 
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
 /** `n`: its number, drawn beside its mark (steps off, cards come back). */
@@ -116,8 +118,8 @@ export type FoeRules<S = Json> = {
    * move's place. Asked in a forecast for a foe whose move is hidden too; the move itself does nothing there.
    */
   readonly acts?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
-  /** A hit has taken health from it and it still stands. Bleeding is no hit: it comes as the foe is about to act, too late to be shown. */
-  readonly hurt?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /** Damage has taken health from it and it still stands; `source` says what did it. Bleeding is none: it comes as the foe is about to act, too late to be shown. */
+  readonly hurt?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => void;
   /** You gave it its answer (engine/answer.ts): it Hesitates, and the card or the gold is gone. */
   readonly answered?: (es: EncSim, s: S, foe: EnemyUid) => void;
   /** Whether a hand of yours can reach it now, aimed at it or at all of them (engine/lookup.ts `touchable`). Changes nothing. */
@@ -627,8 +629,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly cardDrawn?: (es: EncSim, s: S, card: CardUid) => void;
     /** Once a scry is done, its cards back where they were put, before what waits for one happens. */
     readonly scried?: (es: EncSim, s: S) => void;
-    /** After a card's text has finished and the card has left play, with the foe it went to: a foe that counts cards. */
-    readonly cardDone?: (es: EncSim, s: S, card: CardUid, target: EnemyUid | null) => void;
+    /** After a card's text has finished and the card has left play, with the foe it went to (a foe that counts cards), and whether it cost nothing as it was played. */
+    readonly cardDone?: (es: EncSim, s: S, card: CardUid, target: EnemyUid | null, free?: boolean) => void;
     /**
      * The discard pile has just become the draw pile, by a draw or a scry (never the shuffle that opens a fight), once
      * the card that was being drawn is in the hand, or the scry is answered. Defining then risk, the risk module's under
@@ -1487,11 +1489,11 @@ export function runScried(es: EncSim): void {
 }
 
 /** As a card's play has finished (`hooks.cardDone`). */
-export function runCardDone(es: EncSim, card: CardUid, target: EnemyUid | null): void {
+export function runCardDone(es: EncSim, card: CardUid, target: EnemyUid | null, free: boolean): void {
   for (const m of modulesOf(es.game)) {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.cardDone;
-    if (hook !== undefined) ask(es, m, "cardDone", hook, card, target);
+    if (hook !== undefined) ask(es, m, "cardDone", hook, card, target, free);
   }
 }
 
@@ -2062,7 +2064,7 @@ function askFoe<T, B = undefined, C = undefined>(es: EncSim, m: Mechanic, k: key
 }
 
 /** Tells every module with the rule `k` of a foe. */
-function tellFoe<K extends "came" | "hurt" | "answered">(es: EncSim, k: K, foe: EnemyUid): void {
+function tellFoe<K extends "came" | "answered">(es: EncSim, k: K, foe: EnemyUid): void {
   for (const m of foeRulers(es)) {
     const rule = m.foes?.[k];
     if (rule !== undefined) askFoe(es, m, k, rule, foe);
@@ -2122,8 +2124,13 @@ export function runFoeActs(es: EncSim, foe: EnemyUid): boolean {
   return instead;
 }
 
-/** A hit has taken a foe's health and it still stands (`FoeRules.hurt`). */
-export const runFoeHurt = (es: EncSim, foe: EnemyUid): void => tellFoe(es, "hurt", foe);
+/** Damage has taken a foe's health and it still stands (`FoeRules.hurt`). */
+export function runFoeHurt(es: EncSim, foe: EnemyUid, source: EffectSource): void {
+  for (const m of foeRulers(es)) {
+    const rule = m.foes?.hurt;
+    if (rule !== undefined) askFoe(es, m, "hurt", rule, foe, source);
+  }
+}
 
 /** This foe was given its answer (`FoeRules.answered`). */
 export const runFoeAnswered = (es: EncSim, foe: EnemyUid): void => tellFoe(es, "answered", foe);

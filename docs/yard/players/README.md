@@ -1,0 +1,51 @@
+# How a game is tested: programs, players at the interface, the mouse last
+
+The owner, 25 December 2026 (BRIEF 5.174): "we should be sparing with mouse play usage; the balance testing
+should be going to agents that see an api-like interface for what the player-visible gamestate is + tools.
+Mouse play is for like a final quality pass". He had asked for two separate loops on 5 December already (5.6).
+
+| What you want to know | Who finds it out |
+|---|---|
+| How often is it won, what does a fight cost, does the deck matter | Programs that play whole runs, by the hundred |
+| Is it hard for somebody who thinks, what is dull, which words mislead, is a choice a choice | Language models that play at the **interface**, with the tools. A few runs |
+| Does everything stand where it should, can everything be pressed, does it move right | Programs and stills: places opened by their address (`?start=`), `yard playable`, `yard touch`. No run is played for it |
+| Does the finished game feel whole | **One run by mouse, once,** on the build that is meant to stay |
+
+A run played by mouse says nothing about how hard a game is. Do not count it, and do not turn a number for it.
+
+## The interface
+
+One command line for each game: `new`, `show`, `act`, `summary`, and the tools below. It gives a player
+everything the page gives, and nothing else.
+
+- **All that the page shows,** and all it says when one points at a thing: every number foretold, each foe's
+  rules and its next moves, what each card would do now, what lies ahead on the map.
+- **Nothing hidden:** not the seed, not the order of the pile, not what a foe has yet to choose.
+- **From the same view as the page.** A sentence written for the interface alone goes stale. On 25 December
+  readers lost all six runs of Moult and Last Train while the text left out rules that the pages tell of the
+  last foes. With those told they won five of six.
+- **Every act there is, in words,** and what it would do.
+- **When a player was misled,** look first whether the page says it. If it does, the interface is mended and
+  not the game.
+
+## The tools
+
+- `try`: what one act would do now.
+- `look`: how the fight goes on if you do these things, over the hands and moves that may come.
+- `weigh`: the answers on a page between fights, each tried in the fights to come.
+
+How they work and what they may know: [SEARCH.md](SEARCH.md). What somebody knows who has played ten games of
+this kind: [GENRE.md](GENRE.md).
+
+## Where each game stands (25 December 2026)
+
+| Game | Interface | `look` and `weigh` |
+|---|---|---|
+| Harrow, Everybody Back In, Delve!, Last Train, Pelagic, Mothlight, Only Skating, Moult | `play:session --game ID` | yes |
+| Santa Claude | the same; no run played through it yet | to be tried |
+| HOLD FAST | `hold-session` | yes |
+| Put It Down | `put-it-down-session` | not yet |
+| PONDEROUS | `broadside-session` | not yet |
+| The Runt | being made | being made |
+
+A new game has its interface before anybody plays it, and before its page is finished.

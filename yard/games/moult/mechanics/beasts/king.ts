@@ -344,7 +344,7 @@ export const KING: Table<KingRule> = {
     put: (a, r, picked) => (picked !== r.on || worstHurt(a) === null ? null : "spares"),
     turn: (a) => void Object.assign(a.mine, { done: false, at: null }),
     dusk: (a) => void Object.assign(a.mine, { at: worstHurt(a), done: true }),
-    cuts: (a, r) => (shows(a.e) === r.on || shows(a.e) === "spares" ? { on: worstHurt(a) ?? "her", n: r.n } : null),
+    cuts: (a, r) => (shows(a.e) === r.on || shows(a.e) === "spares" ? ((on) => (on === null ? { on: "her", n: a.hits(r.on).each.find((hit) => hit.past)?.n ?? r.n } : { on, n: r.n }))(worstHurt(a)) : null),
   },
   // in: it is on her. 2026-12-23: with it in the room turn 1 was for putting on, as much as would go; now the thickest shell is the one it wants.
   begs: {

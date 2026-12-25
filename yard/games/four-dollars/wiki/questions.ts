@@ -221,7 +221,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:the_murder_weapon": [
     { id: "murder-back", q: "Do I get the symbols back after The Murder Weapon?", a: "Only with the upgraded card, and only if the hit defeats him. Otherwise you have to find them again. Where his fall ends the case, it ends all the same.", also: ["what happens to the symbols I take off", "does the murder weapon undo my case", "is it worth taking symbols off the case"] },
-    { id: "murder-done", q: "Can The Murder Weapon take symbols off a step that is done?", a: "No. Off every step you can still work on, the optional one too, but not off a man himself. With nothing to take it is a plain hit.", also: ["murder weapon on a finished step", "why can't I take symbols off", "murder weapon with an empty case"] },
+    { id: "murder-done", q: "Can The Murder Weapon empty a step that is done?", a: "No. It empties circles on every step you can still work on, the optional one too, but not on a man himself. With nothing to take it is a plain hit.", also: ["murder weapon on a finished step", "why can't I take symbols off", "murder weapon with an empty case"] },
   ],
   "c:the_fix_is_in": [{ id: "fix-piles", q: "Does my unused spend limit keep piling up with The Fix Is In?", a: `Yes. Spend nothing for two turns, and on the third you can spend ${3 * tune.spendLimit} cards.`, also: ["how many spends can I save up", "does the fix is in stack every turn", "save my spends for later"] }],
   "c:called_shot": [{ id: "called-gone", q: "What if the man I aimed Called Shot at is gone by next turn?", a: "The shot isn't lost. It hits whoever has the most HP then.", also: ["is called shot wasted if he dies", "who does called shot hit", "called shot target died"] }],

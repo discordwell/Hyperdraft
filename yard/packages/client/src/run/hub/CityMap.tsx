@@ -36,6 +36,7 @@ import { LeadCard, OpenDays, SOURED, daysOf, jobSays, useCardWords } from "../Le
 import { dayWayOn, mustToday } from "./way-on.ts";
 import { DayPlace } from "./WayPress.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
+import { aheadSentence } from "../rule-ahead.ts";
 import type { City as Looked, Where } from "../../shared/session/city.ts";
 import { DayOffSign, DayOffThere, DaysOff } from "./dayoff.tsx";
 import { Backdrop, Face, useEscape } from "./parts.tsx";
@@ -200,7 +201,9 @@ export function DayStrip(props: { readonly day: number; /** The days off he can 
   // Regression (a first player by thumb, 2026-12-25): the rings read as hard days, and a week was planned round a day off on one.
   const sooner = due.filter((d) => d.day > props.day && d.kind !== "late").length;
   const ringed = due.map((d) => (d.day <= props.day ? `today is “${d.name}”` : `day ${d.day} is “${d.name}”${d.kind === "late" || sooner > 1 ? "" : ", unless you follow it sooner"}`));
-  const says = ringed.length === 0 ? "" : ` No day off on a ringed day: ${ringed.join(sooner > 1 ? " and " : ", and ")}${sooner > 1 ? ", unless you follow them sooner" : ""}.`;
+  const { game } = useStore(), { obs } = useSnap();
+  const rules = due.map((d) => aheadSentence(game.content, d.case, obs?.run.difficulty)).join("");
+  const says = ringed.length === 0 ? "" : ` No day off on a ringed day: ${ringed.join(sooner > 1 ? " and " : ", and ")}${sooner > 1 ? ", unless you follow them sooner" : ""}.${rules}`;
   const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `One lead or one day off a day. ${props.off === 0 ? "No days" : props.off === 1 ? "1 day" : `${props.off} days`} off left.${says}` });
   // On a phone the strip is pressed as a tap tall (verify r1); it is placed absolutely, so the pad needs no style.
   const pad = useTapPad(true);
@@ -330,7 +333,7 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
   // The pins' tags and the faces of the days ahead are as wide as their words: measured as they are drawn, before anybody
   // sees them, and the pins part by that; so is how far down what he keeps reaches under his leaf. Regressions: a face with
   // its case's name lay on the pay of a pin at the map's foot (a player's log, 2026-12-22); three relics take two rows in a
-  // window 1024 wide, and the second lay over a pin, which a press could not reach (2026-12-24, gfx/input/pages.spec.ts).
+  // window 1024 wide, and the second lay over a pin, which a press could not reach (2026-12-24; loops/page-run.ts asks it of every page).
   const map = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState<{ readonly tags: readonly Tag[]; readonly faces: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[]; readonly kept: number }>({ tags: [], faces: [], kept: 0 });
   useLayoutEffect(() => {
@@ -562,7 +565,7 @@ const POP_TOP = 44;
  * inside it (run/style.ts), so its FOLLOW is on the screen (unit hermark-phone: a 456 tall card on a 390 window ran its
  * FOLLOW off the foot). Regression (a stranger, 2026-12-24): UNDO lay over FOLLOW and what the job pays.
  */
-export function leadPopAt(frame: Frame, by: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): Rect {
+function leadPopAt(frame: Frame, by: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): Rect {
   const { w: W, h: H } = frame.size;
   const { w } = by;
   const h = isPhone(frame) ? Math.min(by.h, H - 52) : by.h;

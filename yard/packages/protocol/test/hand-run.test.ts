@@ -77,7 +77,7 @@ describe("what the text game says of a run", () => {
 
   it("T4: intents print their numbers once, and a 0-hit attack shows no intent", () => {
     const all = Object.values(content.cases).filter((c) => c.act === 1).map((c) => renderObservation(observe(noir, start(noir, { case: c.id, deck: Array<string>(10).fill("duck") })))).join("\n");
-    expect(all).toMatch(/intends [^\n]* \d+x\d+\n/);
+    expect(all).toMatch(/intends [^\n]* \d+x\d+[\n ]/);
     expect(all).not.toMatch(/\(\d+ x \d+\)/);
     expect(all).not.toMatch(/intends [^\n]*\dx0\b/);
   });

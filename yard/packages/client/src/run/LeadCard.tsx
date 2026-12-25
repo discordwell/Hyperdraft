@@ -17,13 +17,14 @@ import type { CSSProperties } from "react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import type { ActNo, CaseId, Content, FlagId, Game, JobView, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
 import { behindLine, joinedLine, payText, whoItIsAbout } from "@yard/core";
-import { roomAt } from "@yard/mechanics";
+import { roomAt, wholeRule } from "@yard/mechanics";
 import type { CardWords } from "@yard/content-noir";
 import { WALK_IN, cardWords, leadPictures, nameOf, noirStory, sceneThatTold } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { catalogRow, isReal, plateKeyOf } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { ruleAhead } from "./rule-ahead.ts";
 import { SetWords } from "./SetWords.tsx";
 import { SET_WORDS, leadWords } from "./set-words.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
@@ -33,8 +34,11 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip, pickFact } from "./parts.tsx";
 import { NameLabel } from "../shared/ui/NameUnder.tsx";
 import { PieceMark } from "../shared/ui/Piece.tsx";
+import { Drawing } from "../shared/ui/Sym.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { useForm } from "../shared/layout/phone.ts";
+import { pageOfCase } from "../shared/wiki/pages.ts";
+import { ruleDrawing } from "../encounter/rule-things.ts";
 import { useTextFactor } from "../shared/theme/text.ts";
 import type { Needs } from "../shared/app/hold.ts";
 import { fightNeeds } from "../shared/app/page-needs.ts";
@@ -57,16 +61,13 @@ export type LeadCardProps = {
   readonly style: CSSProperties;
 };
 
-/** The title's left padding when it is ringed (style.ts `.lead-title[data-pencil]`): the ring's left arc stands in it. */
-export const PENCIL_PAD = 10;
-
 /**
  * The red pencil's ring around a title box `w` by `h` px (its left padding included), in that box's pixels: over the
  * text's top, round the right, under its foot, up the left padding, and a tail that crosses the start above the
  * text. Drawn in pixels, not stretched, so no width brings it over a letter. Regression (2026-12-03,
  * VERIFY-client-b): stretched to a long title, the stroke crossed its first letter ("TWELVE").
  */
-export function pencilPath(w: number, h: number): string {
+function pencilPath(w: number, h: number): string {
   const x0 = -8;
   const x1 = w + 8;
   const y0 = -7;
@@ -376,6 +377,19 @@ function Speech(props: { readonly says: string; readonly by: string | undefined;
   );
 }
 
+/** What the room it goes to asks of how you play your cards (rule-ahead.ts), in a few words, and the whole of it under the pointer. */
+function RuleAhead(props: { readonly content: Content; readonly caseId: CaseId; readonly difficulty: Observation["run"]["difficulty"]; readonly phone: boolean }) {
+  const says = ruleAhead(props.content, props.caseId, props.difficulty);
+  const tip = useTip({ page: pageOfCase(props.caseId), title: says?.short ?? "", line: says === null ? "" : wholeRule(says) }, { focusable: false });
+  if (says === null) return null;
+  return (
+    <div {...tip} className="lead-rule" data-lead-rule={props.caseId}>
+      <Drawing svg={ruleDrawing(says.sign.pic)} size={props.phone ? 16 : 22} name={says.sign.pic} />
+      <span>{says.ahead}</span>
+    </div>
+  );
+}
+
 /** How ready a hard case is: who is in there today and how hard they start, and what the one it is about has tomorrow if he is left. */
 function Ready(props: { readonly ready: NonNullable<LeadView["ready"]>; /** The page of the one it is about. */ readonly page: string; readonly phone: boolean }) {
   const { people, blow, who } = props.ready;
@@ -583,6 +597,7 @@ export function LeadCard(props: LeadCardProps) {
           </span>
           {says !== "" && <Speech says={says} by={words.corner ?? undefined} onCut={setCut} />}
         </div>
+        {cases.map((c) => <RuleAhead key={c} content={props.content} caseId={c} difficulty={obs.run.difficulty} phone={phone} />)}
         {l.ready !== undefined && <Ready ready={l.ready} page={about === null ? "t:elite" : `e:${about.enemy}`} phone={phone} />}
         <Facts lead={l} day={obs.run.day} act={act} phone={phone} onButtons={l.routePays !== undefined && go.length > 0} />
         <div className="lead-foot">

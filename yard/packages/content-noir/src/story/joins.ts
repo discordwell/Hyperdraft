@@ -1,7 +1,7 @@
 // Every passage the story can tell, built through `tell` itself: each case's how (both ways, each flag variant), each
 // how or day off with hands joined to every lead it can hand on, and each office day's one line. An arrival in the
-// office is a picture with no words (BUILD-WORDS W4), so it tells no passage. The tests read the joins mechanically,
-// and a writer reads them by eye (test/story-joins.print.ts).
+// office is a picture with no words (BUILD-WORDS W4), so it tells no passage. A writer reads
+// them by eye (test/story-joins.print.ts).
 
 import type { ActNo, FlagId, LeadId } from "@yard/core";
 import { tell } from "./tell.ts";

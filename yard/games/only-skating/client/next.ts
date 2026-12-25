@@ -10,12 +10,12 @@ import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { CUT_OUTS, FINAL_NAMES, art, cutOut, headOf, look } from "./art.tsx";
-import { fallPicture } from "./fall.tsx";
+import { BEFORE_VELVET, fallPicture } from "./fall.tsx";
 import { INTRO } from "./intro.ts";
 import { KERB_PIECES } from "./kerb.tsx";
 import { printOf } from "./paper-map.tsx";
 import type { SkateObs } from "./shape.tsx";
-import { ART, plateNow } from "./shape.tsx";
+import { ART, PLATE, plateNow } from "./shape.tsx";
 import { heldAt, quitterOf } from "./quits.tsx";
 import { HER, bossFoe, standsAt } from "./stop-figure.tsx";
 import { told } from "./newcomer.ts";
@@ -110,8 +110,8 @@ export const offeredIn = (o: SkateObs | null): readonly string[] => (o?.screen.v
 /** The heads of these foes, by which a fight says who comes next and whom a ride hurts (stop-figure.tsx `FoeSign`), each once. */
 export const headsOf = (foes: readonly string[]): readonly string[] => [...new Set(foes.map((f) => art.picture(headOf(f))))].filter((url): url is string => url !== null);
 
-/** What an act's map lies on: the wall, the paper, the act's ground printed on it, the dome. */
-const groundOf = (act: number): readonly Picture[] => ["wall", "paper", printOf(act), "dome"].map((n) => art.picture(`thing/${n}`));
+/** What an act's map lies on: the wall, the paper, the act's ground printed on it, and what is seen past its end: the dome, or the Last Park. */
+const groundOf = (act: number): readonly Picture[] => [...["wall", "paper", printOf(act)].map((n) => `thing/${n}`), act === BEFORE_VELVET ? PLATE["last-park"] : "thing/dome"].map((key) => art.picture(key));
 /** What it is drawn with: that, and whoever may stand on it. */
 const pageOf = (act: number, o: SkateObs | null): readonly Picture[] => [...groundOf(act), ...mapOf(act, o)];
 

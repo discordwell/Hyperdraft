@@ -87,7 +87,7 @@ function passing(read: Shown, o: Observation | undefined): Shown {
 function readPage(page: Page): Promise<Shown> {
   return page.evaluate(async () => {
     await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-    // A page he has left still stands beside the one he came to, for as long as it takes to go; that it goes is laid.test.ts's.
+    // A page he has left still stands beside the one he came to, for as long as it takes to go.
     const all = (css: string, root: ParentNode = document) => [...root.querySelectorAll<HTMLElement>(css)].filter((e) => e.closest("[inert]") === null);
     const num = (el: Element | null | undefined, attr: string): number => Number(el?.getAttribute(attr) ?? Number.NaN);
     const chips = (row: ParentNode): HTMLElement[] => all("[data-chip-sym]", row);

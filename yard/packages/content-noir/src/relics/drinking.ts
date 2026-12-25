@@ -68,7 +68,7 @@ export const BOOTLEGGERS_TRUCK = relic("bootleggers_truck", "Bootlegger's Truck"
 // The doubled pool (2026-12-19): six relics that carry drinking into the window, the spend and the Hunch.
 
 /** Form F1: a scry bonus that holds only while your Drunk is 2 or more, read as each scry begins. */
-export const SHOT_GLASS = relic("shot_glass", "Shot Glass", "common", [
+const SHOT_GLASS = relic("shot_glass", "Shot Glass", "common", [
   { on: "drinkPlayed", when: firstDrink, effect: [draw(2)] },
 ], [{ mod: "scryBonus", n: 2, when: atLeast({ count: "drunk" }, 2) }]);
 
@@ -86,7 +86,7 @@ export const BAR_NAPKIN = relic("bar_napkin", "Bar Napkin", "uncommon", [
 ]);
 
 /** Form F2: a trigger on a spent card that is a Drink card. A spent Drink card adds no Drunk (rule 10). */
-export const CORKSCREW = relic("corkscrew", "Corkscrew", "uncommon", [
+const CORKSCREW = relic("corkscrew", "Corkscrew", "uncommon", [
   { on: "cardSpent", when: { cond: "subjectHas", has: "drink" }, effect: [{ op: "delay", effect: [{ op: "gainEnergy", n: 2 }] }] },
 ]);
 

@@ -12,7 +12,7 @@ export function nameOfCard(game: Game, card: CardId, tier: number): string {
 /**
  * 2026-12-24, the owner, for every game: "cards should show if they have an upgrade or not. Little + next to the card
  * title!" An exact wish: it stays through later changes. So a sentence names a card by this, or by core's `cardLabel`
- * where it has the card's face, and never by its bare `name` (test/card-plus.test.ts, client/test/card-plus.test.tsx).
+ * where it has the card's face, and never by its bare `name` (client/test/card-plus.test.tsx).
  * Null for a card the run does not hold.
  */
 export function nameInDeck(game: Game, run: Pick<RunState, "deck">, uid: number): string | null {

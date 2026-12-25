@@ -11,7 +11,7 @@ import { hubManifest, isReal } from "../../shared/assets/resolve.ts";
 const isDistrict = (d: string): d is CityDistrict => (DISTRICT_IDS as readonly string[]).includes(d);
 
 /** The city with the painted map's polygons and pins in place of the design's (a part the map does not measure keeps the design's). */
-export function paintedCity(base: City, map: HubMap | null): City {
+function paintedCity(base: City, map: HubMap | null): City {
   if (map === null) return base;
   const districts = Object.fromEntries(DISTRICT_IDS.map((d) => [d, { ...base.districts[d], poly: map.districts[d] ?? base.districts[d].poly }])) as unknown as City["districts"];
   const buildings = Object.fromEntries(Object.entries(base.buildings).map(([id, b]) => [id, { ...b, poly: map.buildings[id] ?? b.poly }])) as City["buildings"];
@@ -61,7 +61,7 @@ const PAINTED_PROPS: Readonly<Record<string, { readonly at: Pt; readonly height:
 };
 
 /** The office's layout: the painting's measurements, or for the drawn stand-in the places it draws them. */
-export function officeLayout(base: City, office: HubOffice | null): OfficeLayout {
+function officeLayout(base: City, office: HubOffice | null): OfficeLayout {
   if (office !== null) {
     const things = Object.fromEntries(Object.entries(base.office.things).map(([k, p]) => [k, office.hotspots[k] ?? p])) as Record<CityThing, Poly>;
     return { things, window: office.window, doorGlass: office.doorGlass, wallMap: boxOf(office.wallMap), props: { ...PAINTED_PROPS, ...office.props } };

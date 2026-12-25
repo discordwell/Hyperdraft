@@ -1,4 +1,4 @@
-// The third act: midnight, glass offices and server halls. Each foe is its moves (FOES) and, by the same id, what it does beside them
+// The third act: the big city in the snow, its offices, lobbies and server halls. Each foe is its moves (FOES) and, by the same id, what it does beside them
 // (WAYS); all of it is shown beforehand. A deck of this act does about 11 damage or 9 Block with 1 of the limit.
 
 import type { CardUid, CaseDef, EncSim, EnemyDef, EnemyState, EnemyUid, FoeHit, Op } from "../../../packages/core/src/index.ts";

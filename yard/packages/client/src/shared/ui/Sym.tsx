@@ -373,21 +373,22 @@ export function TraitChip(props: { readonly id: string; readonly n?: number; rea
 
 /**
  * The heart tag at the end of Augie's bar (ui-v2 D7): what gets past his Block if he ends now; all blocked is the
- * shield. When part of it cannot be known the number is the known part, a floor: a "+" follows it and then each
- * cause (`causes`: the hidden glyph, the draw pile's), never a bare "?"; the tooltip says what is not known and why.
+ * shield. When part of it cannot be known the number is the known part: a "+" follows it where what is not known only adds
+ * to it (`least`), and then each cause (`causes`: the hidden glyph, the draw pile's), never a bare "?"; the tooltip says
+ * what is not known and why.
  */
-export function HeartTag(props: { readonly loss: number; /** The health you have after it, where you change places with somebody then. */ readonly then?: number | null; /** Gold that goes in its place. */ readonly gold?: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
+export function HeartTag(props: { readonly loss: number; /** The health you have after it, where you change places with somebody then (`swap`) or the case gives some as it closes (`heart`). */ readonly then?: { readonly n: number; readonly by: "swap" | "heart" } | null; /** Gold that goes in its place. */ readonly gold?: number; readonly causes?: ReactNode; readonly least?: boolean; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
   const floor = props.causes !== undefined && props.causes !== null && props.causes !== false;
   const gold = props.gold ?? 0;
   const blocked = props.loss === 0 && gold === 0 && !floor;
   const pad = useTapPad(anchored(props.attrs));
   return (
-    <span data-heart-tag={props.loss} data-heart-floor={floor ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none", ...pad.style }}>
-      {(gold === 0 || props.loss > 0 || floor) && (
+    <span data-heart-tag={props.loss} data-heart-least={props.least === true ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none", ...pad.style }}>
+      {(props.loss > 0 || floor || (gold === 0 && props.then == null)) && (
         <>
           <Sym name={blocked ? "shield" : "loss"} size={17 * u} style={{ color: "var(--glyph)" }} />
-          <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `${props.loss === 0 ? "0" : `−${props.loss}`}${floor ? "+" : ""}`}</span>
+          <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `${props.loss === 0 ? "0" : `−${props.loss}`}${props.least === true ? "+" : ""}`}</span>
         </>
       )}
       {gold > 0 && (
@@ -402,9 +403,9 @@ export function HeartTag(props: { readonly loss: number; /** The health you have
         </span>
       )}
       {props.then != null && (
-        <span data-heart-then={props.then} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u }}>
-          <Sym name="swap" size={19 * u} style={{ color: "var(--glyph)" }} />
-          <span style={{ ...NUMBER, fontSize: 23 * u }}>{props.then}</span>
+        <span data-heart-then={props.then.n} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u }}>
+          <Sym name={props.then.by} size={19 * u} style={{ color: "var(--glyph)" }} />
+          <span style={{ ...NUMBER, fontSize: 23 * u }}>{props.then.n}</span>
         </span>
       )}
       {pad.node}
@@ -418,16 +419,17 @@ export function HeartTag(props: { readonly loss: number; /** The health you have
  * to place an empty ring in the colour it sits on, so each reads on cream, slate and yellow alike. Each pip carries
  * its index, where the effects layer lands a flying symbol (fx.ts `[data-ring-index]`).
  */
-export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; /** Promised, and not there yet: dashed red rings with nothing in them. */ readonly owed?: number; readonly label: string; readonly scale?: number }) {
+export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; /** Promised, and not there yet: dashed red rings with nothing in them. */ readonly owed?: number; /** So many of the last of them, ghosts too, are empty again once this turn is over: red rings their discs fade out of. */ readonly goes?: number; readonly label: string; readonly scale?: number }) {
   const u = props.scale ?? 1;
   // Every symbol at 12 pixels or more (ui-v2 section 8's floor), 1024 by 768's pips included.
   const px = Math.max(12, 14 * u);
+  const stay = props.placed + props.ghost - (props.goes ?? 0);
   return (
-    <span data-pips={`${props.placed}/${props.count}`} data-ghost={props.ghost} data-owed={props.owed || undefined} role="img" aria-label={props.label} style={{ display: "inline-flex", gap: 3 * u }}>
+    <span data-pips={`${props.placed}/${props.count}`} data-ghost={props.ghost} data-owed={props.owed || undefined} role="img" aria-label={(props.goes ?? 0) > 0 ? `${props.label}, ${props.goes} empty again once this turn is over` : props.label} style={{ display: "inline-flex", gap: 3 * u }}>
       {Array.from({ length: props.count }, (_, i) => {
         const kind = i < props.placed ? "on" : i < props.placed + props.ghost ? "ghost" : i < props.placed + props.ghost + (props.owed ?? 0) ? "owed" : "empty";
         return (
-          <svg key={i} data-ring-index={i} data-pip={kind} width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
+          <svg key={i} data-ring-index={i} data-pip={kind} data-goes={i >= stay && i < props.placed + props.ghost ? "true" : undefined} width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
             {kind === "on" && <circle cx="12" cy="12" r="9" style={{ fill: "var(--pip-on)", stroke: "var(--pip-ring)", strokeWidth: 3 }} />}
             {kind === "ghost" && (
               // 2026-12-04 (screen look 2, defect 4): the empty pip's ring with the staged disc coming into it; a dashed ring

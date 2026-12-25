@@ -8,6 +8,7 @@ import { KINDS, emptyBar } from "../types.ts";
 import { refusedNext, tallyAfter } from "./boards.ts";
 import { NO_COMPANY, lineStarts, noCompany } from "./company.ts";
 import { caseLineOf } from "./data.ts";
+import { marksIn } from "./spot-verbs.ts";
 import { keepsBonus, spotStarts } from "./spots.ts";
 import { staleLands } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
@@ -53,7 +54,7 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     wipedOut: false,
     deathGrip: { armed: false, spent: false },
     spot: { shape: kase.spot, kinds: [...kase.kinds], ultimate, bonus: keepsBonus(kase.trick) && kase.bare !== true, ...(kase.bare === true ? { bare: true as const } : {}), trick: spotStarts(kase) },
-    marks: kept?.marks?.act === es.run.act ? kept.marks : { act: es.run.act, of: {} },
+    marks: marksIn(kept?.marks, es.run.act),
     grabbedBy: null,
     roped: false,
     whistled: false,

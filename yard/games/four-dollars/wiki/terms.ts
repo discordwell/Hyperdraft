@@ -205,8 +205,8 @@ export const terms: GameTerms = {
     row({
       id: "wild",
       // A card that counts different symbols opens it too: whether a wild is one of them was not said on The Whole Story.
-      forms: ["wilds?", "different symbols"],
-      short: "Counts as any one symbol on a step, or for a pair. It is never one of the different symbols that a Hunch or a card counts.",
+      forms: ["wilds?", "different symbols?"],
+      short: "Counts as any one symbol on a step, or for a pair. Where different symbols are counted, it is not one.",
       page: [
         "A wild goes onto whichever open step it does the most good.",
         `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is a Hunch.`,
@@ -460,7 +460,7 @@ export const terms: GameTerms = {
         "Each hit starts from the number on the card, adds the attacker's Grit, then counts Exposed on the target and Shaken on the attacker, and is rounded down.",
         "Block takes what it can from what is left.",
         "If the enemy you aimed at falls partway through, the hits still to come go to the leftmost enemy.",
-        "Damage from a Skill, a Habit, a relic or the Scene is not an attack.",
+        "Damage from a Skill, a Habit, a relic or the Scene is not an attack, so nobody takes it for a hit.",
         "Only Attack cards can miss when you are Drunk.",
       ],
     }),
@@ -591,7 +591,7 @@ export const terms: GameTerms = {
       page: [
         "Each circle on a step is one symbol. An empty one still needs its symbol.",
         "A slash between two symbols means the step takes either one.",
-        "What you have put on a step stays there until the case ends.",
+        "What you have put on a step stays there until the case ends, unless something empties it.",
         "Only the steps that are open now take symbols. The ones after them open when those are done.",
         "Some steps can be filled either of two ways: with symbols, or by beating somebody.",
         "When a step fills, whatever it says it does happens at once.",

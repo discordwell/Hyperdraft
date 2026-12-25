@@ -79,7 +79,7 @@ function EndFace(props: { readonly label: string; readonly costs?: ReturnType<ty
         {props.label}
         {costs !== null && (
           <span className="pennant-costs">
-            <Sym name="fist" size={16} />
+            <Sym name={costs.then === null ? "fist" : "heart"} size={16} />
             {costsSaid(costs)}
           </span>
         )}
@@ -91,9 +91,9 @@ function EndFace(props: { readonly label: string; readonly costs?: ReturnType<ty
   );
 }
 
-/** What closing the case costs him, short: his health, his gold, and a question mark for what he cannot see. */
-function costsSaid({ loss, gold, unknown }: NonNullable<ReturnType<typeof closeCosts>>): string {
-  const all = [...(loss > 0 ? [`−${loss}`] : []), ...(gold > 0 ? [`−$${gold}`] : []), ...(unknown.length > 0 ? ["?"] : [])];
+/** What closing the case costs him, short: his health, or the health he has after it where the case gives some back, his gold, and a question mark for what he cannot see. */
+function costsSaid({ loss, then, gold, unknown }: NonNullable<ReturnType<typeof closeCosts>>): string {
+  const all = [...(then !== null ? [String(then.n)] : loss > 0 ? [`−${loss}`] : []), ...(gold > 0 ? [`−$${gold}`] : []), ...(unknown.length > 0 ? ["?"] : [])];
   return all.length === 0 ? "0" : all.join(" ");
 }
 
@@ -106,7 +106,8 @@ type Planned = { readonly plan: EndTurnPlan; readonly m: EncounterModel; readonl
 function forecastWords(p: Planned): TipWords {
   const { plan, m, staged } = p;
   const spends = [...staged.map((u) => m.faceOf(u)), ...m.enc.bothSpends].filter((x) => x !== null);
-  const rows = receiptRows(plan, m.enc, staged, spends, m.enemyName);
+  const then = heartOf(plan, m.enc, m.enemyName, m.obs.run.hp)?.then;
+  const rows = receiptRows(plan, m.enc, staged, spends, m.enemyName, then?.by === "heart" ? then.n : undefined);
   return {
     title: "At the end of this turn",
     line: "",
@@ -373,7 +374,7 @@ export function wildRow(w: { readonly comes: number; readonly near: { readonly c
   if (comes > 0) return { is: "comes", n: comes, tip: { page: "t:hunch", title: `+${comes} wild`, line: `You spent ${kinds.size} different symbols (${[...kinds].join(", ")}), so you get ${comes} wild.` }, attrs: { "data-hunch": comes } };
   if (near !== null) return { is: "near", n: near.wilds, tip: { page: "t:hunch", title: "One card from a wild", line: `Spend ${near.name} too and you get ${near.wilds} wild.` }, attrs: { "data-hunch-near": near.card } };
   if (w.floor || rule.threshold > 5 || (w.phone && kinds.size === 0)) return null;
-  const bad = w.floorRule === null ? "" : ` ${w.floorRule.minSpent === 2 ? "Two" : w.floorRule.minSpent} cards that fit nothing give you ${w.floorRule.wilds} too.`;
+  const bad = w.floorRule === null ? "" : ` ${w.floorRule.minSpent === 2 ? "Two" : w.floorRule.minSpent} or more cards give you ${w.floorRule.wilds} too, if none of them fits a step.`;
   return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${w.wild ? " Wilds don't count." : bad}` }, attrs: { "data-hunch-has": kinds.size } };
 }
 
@@ -428,7 +429,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes || f?.closesThen === true ? "CLOSE THE CASE" : "END TURN";
   // The lesson says that nobody gets to swing once the case closes: where somebody still does, the button itself has what it
   // costs. Regression (a first player by thumb, 2026-12-25): his bar said −25, the button CLOSE THE CASE, and he believed the button.
-  const costs = f === null || armed ? null : closeCosts(f, heartOf(f, enc, m.enemyName));
+  const costs = f === null || armed ? null : closeCosts(f, heartOf(f, enc, m.enemyName, m.obs.run.hp));
   const pennant = skin.parts.endTurn === "pennant";
   const legal = key !== null && store.isLegal(key);
   const spending = spent.length + enc.bothSpends.length > 0;

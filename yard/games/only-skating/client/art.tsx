@@ -20,7 +20,6 @@ import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { LIES_ON, looksLike } from "../content/keys.ts";
-import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
 import { Theatre } from "./skin/site.tsx";
@@ -76,7 +75,7 @@ const SAME_FIGURE: Readonly<Record<string, string>> = {
 };
 
 /** The art run's id a figure key is drawn by (`char.<id>.<pose>`): Scuff's keys `player`, a foe its own or `SAME_FIGURE`'s; null for no figure. */
-export function finalIdOf(key: string): string | null {
+function finalIdOf(key: string): string | null {
   if (heroGodsOf(key) !== null) return HERO_ART;
   const id = figureId(looksLike(key));
   return id === null ? null : (SAME_FIGURE[id] ?? looksLike(id));
@@ -93,28 +92,6 @@ export const canvasOf = (id: string): readonly [number, number] | null => {
   const fid = finalIdOf(id) ?? id;
   return SPANS[fid]?.canvas ?? null;
 };
-
-// ---- Scuff's poses ------------------------------------------------------------------------------------------------------
-
-/**
- * The pose her final draws for a card of each kind (the look's moves, client/skin/poses.ts; style/poses.json):
- * a flip her pop (the look renders no flip of the board alone), a spin her spin, a grind her grind, Hands her grab, a
- * trick of no kind her pop, a card that is no trick her roll.
- */
-export const KIND_POSE = { flip: "pop", spin: "spin", grind: "grind", hands: "grab", none: "pop", play: "roll" } as const;
-
-/**
- * The pose the 2D stage draws for a card she plays (its art slug's move on the 3D stage, `poses.json`): her final of its
- * kind's move, from the pack's own line data. The beats name a card's slug and fall back to `as`
- * (beats.tsx `AS`); a beat whose `as` is this pose shows the card's kind on the 2D stage.
- */
-export function poseOfCard(card: string): string {
-  const def = (game.content.cards as Readonly<Record<string, (typeof game.content.cards)[keyof typeof game.content.cards]>>)[card];
-  if (def === undefined) return KIND_POSE.play;
-  const line = cardLineOf(game, def);
-  if (line === null) return KIND_POSE.play;
-  return line.kind === null ? KIND_POSE.none : KIND_POSE[line.kind];
-}
 
 /** Her poses beside her finals' own: the 720 is her spin (the beats' `seven_twenty`, LN331). */
 const HERO_MORE: Readonly<Record<string, string>> = { [SEVEN_TWENTY]: "spin" };

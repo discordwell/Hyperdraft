@@ -42,7 +42,7 @@ export function lightOf(p: { readonly her: Stood; readonly him: Stood | null }, 
 }
 
 /** How much of the picture is lost in the dark at a point, 0 to 1. */
-export function darkAt(light: ReturnType<typeof lightOf>, x: number, y: number): number {
+function darkAt(light: ReturnType<typeof lightOf>, x: number, y: number): number {
   if (light === null) return 0;
   return light.pools.reduce((dark, l) => {
     const out = clamp01((Math.hypot((x - l.x) / l.rx, (y - l.y) / l.ry) - EDGE.whole) / (EDGE.gone - EDGE.whole));
@@ -51,7 +51,7 @@ export function darkAt(light: ReturnType<typeof lightOf>, x: number, y: number):
 }
 
 /** Both as the stage has them: he stands off his place by `strays` and she lies off hers by `thrown`, and the picture has gone as far as `gone` says. */
-export function lastPicture(l: Pick<FightLayout, "hero" | "foes">, by: FigureId | null, strays: number, thrown: number, gone: Travelled | null, over = false): LastPicture {
+function lastPicture(l: Pick<FightLayout, "hero" | "foes">, by: FigureId | null, strays: number, thrown: number, gone: Travelled | null, over = false): LastPicture {
   const drawn = (f: Stood, off = 0): Stood => (gone === null ? { feet: { x: f.feet.x + off, y: f.feet.y }, height: f.height } : { feet: { x: gone.from.x + (f.feet.x + off - gone.from.x - gone.x) * gone.nearer, y: gone.from.y + (f.feet.y - gone.from.y) * gone.nearer }, height: f.height * gone.nearer });
   const him = l.foes.find((f) => FIG.foe(f.uid) === by);
   return { her: { ...drawn(l.hero, thrown), thrown: thrown / l.hero.height }, him: him === undefined ? null : { who: FIG.foe(him.uid), over, ...drawn(him, strays), ...(him.tall === undefined ? {} : { tall: him.tall }) } };

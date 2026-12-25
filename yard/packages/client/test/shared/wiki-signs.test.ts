@@ -1,18 +1,17 @@
 // The questions the wiki answers about a sign on the screen or about the save (games/four-dollars/wiki/questions.ts), each
-// proved by what the client draws or keeps, and by what the engine then does; those about UNDO are wiki-undo.test.ts'. The
-// others are played by the game's own test (games/four-dollars/test/wiki-questions.test.ts), which reads the names given to
-// `proves` here: a question proved in neither place fails there. A drawing's words ("the wilted plant") hold for the drawing as it is: `drawn` keeps a piece of
-// its path, so one drawn anew fails here until its question has been read again.
+// proved by what the client draws or keeps, and by what the engine then does; those about UNDO are wiki-undo.test.ts', and the
+// others are played by games/four-dollars/test/wiki-questions.test.ts, which reads the names given to `proves` here. A drawing's
+// words ("the wilted plant") hold for the drawing as it is: `drawn` keeps a piece of its path, so that one drawn anew fails here
+// until its question has been read again.
 
 import type { ReactElement } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import type { Action, BoardLead, DeckEntry, GameState, LeadView, RunExample, RunExampleSetup } from "@yard/core";
+import { describe, expect } from "vitest";
+import type { BoardLead, DeckEntry, GameState, LeadView, RunExample, RunExampleSetup } from "@yard/core";
 import { actionKey, buildRunExampleState, caseId, endTurnPlan, leadId, observe, relicId, runRunExample, spendAction, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER } from "../../../../games/four-dollars/wiki/numbers.ts";
-import { QUESTIONS } from "../../../../games/four-dollars/wiki/questions.ts";
 import { inCase, card, endTurn, expect as check, play } from "../../../wiki/src/examples/dsl.ts";
 import { tellChip } from "../../src/encounter/chips.ts";
 import { heartOf } from "../../src/encounter/plan.ts";
@@ -35,23 +34,13 @@ import { RarityCorner } from "../../src/shared/ui/card/rarity.tsx";
 import { cardName } from "../../src/shared/ui/card/words.ts";
 import { printedCard } from "../../src/shared/wiki/pages.ts";
 import { assets, enc, frameAt, render, tagsWith } from "../encounter/helpers.ts";
+import { does, fightOf, labels, open, proves } from "./proves.ts";
 import { testStore } from "./store-runs.ts";
-
-const answers = new Map(Object.values(QUESTIONS).flatMap((qs) => qs.map((q) => [q.id, q] as const)));
-/** One question's proof, under the question and its answer. */
-const proves = (id: string, proof: () => void | Promise<void>): void => {
-  const q = answers.get(id);
-  it(`${id}: ${q?.q ?? "no such question"} ${q?.a ?? ""}`, async () => {
-    expect(q, "a question of the wiki").toBeDefined();
-    await proof();
-  });
-};
 
 const SAL = "a1_9_big_sal";
 const SORKIN = "a1_8_sorkin_writes_everything_down";
 const TAR = "a1_7_tar_street";
 const MIDPOINT = "a1_midpoint_the_jungle_under_the_viaduct";
-const open = (lead: string, lastDay: number, soured = false): BoardLead => ({ lead: leadId(lead), lastDay, soured });
 const run = (start: RunExample["setup"]["start"], board: readonly BoardLead[], more: Partial<RunExampleSetup> = {}): GameState => buildRunExampleState(noir, { difficulty: "regular", seed: 1, start, board, ...more }).state;
 const leadsOf = (s: GameState): readonly LeadView[] => {
   const { screen } = observe(noir, s);
@@ -82,10 +71,7 @@ const FOUR = "M5.4 .8a4.7 4.7 0 1 0 0 9.4";
 const WILTED = "M3.4 5.2C5.5 5.3 6.9 6.9 6.9 9";
 const SNOWFLAKE = "M12 1.6v20.8M9 3.4l3 3 3-3";
 
-// ---- a fight or a map on the page --------------------------------------------------------------------------------------------
-
 const jabs = (n: number) => Array.from({ length: n }, (_, i) => card(`J${i + 1}`, "jab"));
-const labels = (deck: readonly DeckEntry[]): string[] => deck.map((d) => d.label);
 /** A case as the game starts it, the first hand drawn as the deck is listed. */
 function fight(c: string, deck: readonly DeckEntry[], more: Partial<Parameters<typeof inCase>[1]> = {}): RunExampleSetup {
   const s = inCase(c, { deck, shuffles: [labels(deck)], ...more });
@@ -99,21 +85,9 @@ function shown(state: GameState): { readonly store: Store; readonly session: Ses
   t.clock.advance(400);
   return { store: t.store, session };
 }
-/** Does the first thing of the kind that can be done now. */
-function does(s: Session, is: (a: Action) => boolean): void {
-  const l = s.obs().legal.find((x) => is(x.action));
-  if (l === undefined) throw new Error("nothing of the kind can be done now");
-  expect(s.act(l.key).ok).toBe(true);
-}
-const fightOf = (s: Session) => {
-  const { screen } = s.obs();
-  if (screen.view !== "encounter") throw new Error(`no fight: ${screen.view}`);
-  return screen;
-};
 const ends = (s: Session, ...spent: readonly number[]): void => expect(s.act(actionKey(spendAction(fightOf(s).hand.map((h) => h.uid).filter((u) => spent.includes(u))))).ok).toBe(true);
 const NINTH = "ninth_street_shakedown";
 const page = (store: Store, what: ReactElement): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(FrameContext.Provider, { value: frameAt(1728, 934) }, what)));
-
 
 describe("the questions the wiki answers about what is on the screen", () => {
   proves("wild-look", () => {
@@ -165,8 +139,7 @@ describe("the questions the wiki answers about what is on the screen", () => {
 
   proves("cold-ignore", async () => {
     // Every lead that can go cold does one of the three, and the two that do more than go have their sign.
-    const kinds = new Set(Object.values(noir.content.leads).map((l) => l.cold.cold));
-    expect([...kinds].sort()).toEqual(["consequence", "sour", "vanish"]);
+    expect([...new Set(Object.values(noir.content.leads).map((l) => l.cold.cold))].sort()).toEqual(["consequence", "sour", "vanish"]);
     expect(await cardOf(SORKIN, 7)).not.toContain("data-cold=");
     drawn(await cardOf(SAL, 7), "sour", WILTED);
     drawn(await cardOf(TAR, 7), "consequence", SNOWFLAKE);
@@ -174,9 +147,8 @@ describe("the questions the wiki answers about what is on the screen", () => {
 
   proves("just-gone", async () => {
     expect(await cardOf(SORKIN, 7)).not.toContain("data-cold=");
-    expect(after(SORKIN).lead).toBeUndefined();
     // Nothing else: the casebook is what it is with no such lead.
-    expect(after(SORKIN).flags).toEqual(run({ at: "morning", day: 6 }, [open(MIDPOINT, 11)]).run.flags);
+    expect([after(SORKIN).lead, after(SORKIN).flags]).toEqual([undefined, run({ at: "morning", day: 6 }, [open(MIDPOINT, 11)]).run.flags]);
   });
 
   proves("sour-look", async () => {
@@ -203,9 +175,7 @@ describe("the questions the wiki answers about what is on the screen", () => {
   });
 
   proves("snowflake", async () => {
-    const markup = await cardOf(TAR, 7);
-    drawn(markup, "consequence", SNOWFLAKE);
-    expect(markup).toMatch(/data-cold="consequence"/);
+    drawn(await cardOf(TAR, 7), "consequence", SNOWFLAKE);
     expect(after(TAR).lead).toBeUndefined();
     expect(after(TAR).flags).toContain("fire_unanswered");
   });
@@ -357,7 +327,7 @@ describe("the questions the wiki answers about what is on the screen", () => {
     const inside = (c: string, relics: readonly string[]) => stateOf(inCase(c, { deck: jabs(5), shuffles: [labels(jabs(5))], relics: relics.map((r) => relicId(r)) }));
     const heart = (state: GameState) => {
       const s = saveSession(noir, state);
-      return heartOf(endTurnPlan(noir, state, "")!, fightOf(s), (u) => `Enemy ${u}`);
+      return heartOf(endTurnPlan(noir, state, "")!, fightOf(s), (u) => `Enemy ${u}`, state.run.hp);
     };
     const loses = (state: GameState): number => {
       const r = step(noir, state, spendAction([]));

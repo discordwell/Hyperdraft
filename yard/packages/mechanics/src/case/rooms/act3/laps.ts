@@ -1,6 +1,7 @@
 // Around the Block (fights.md 71): after every third turn the street is as it was when you came in: your health and
 // theirs, your deck, your Habits, your Drunk. Only the case remembers, and they do: each time round they have more Grit,
-// and every lead on the board is a day older.
+// and every lead on the board is a day older. A case closed gives him that health as well, so nobody stays for the next
+// lap (docs/yard/four-dollars/staying.md).
 
 import type { ActionId, EncSim, EnemyUid, GameEvent, StatusId, Statuses, UnitRef } from "@yard/core";
 import { STATUSES, addBlock, changeStacks, formDrawPile, leadDef, loseBlock, lying, stand } from "@yard/core";
@@ -22,8 +23,6 @@ type Street = {
   readonly laps: number;
 };
 
-/** What a point of health lost now is worth, when it comes back as the lap ends: next to nothing, but the case may close first. */
-const COMES_BACK = 0.6;
 /** What a day off every lead costs, in health. */
 const A_DAY = 5;
 
@@ -71,6 +70,9 @@ function startOver(es: EncSim, was: Street): void {
 
 const street = (s: unknown): Street | null => s as Street | null;
 
+/** The health he has lost since he came in: the lap gives it back, and so does the case as it closes. */
+const lost = (es: EncSim, was: Street | null): number => (was === null ? 0 : Math.max(0, was.hp - es.run.hp));
+
 export const lapsRule: RoomRule = {
   id: "laps",
   hooks: {
@@ -87,14 +89,13 @@ export const lapsRule: RoomRule = {
       });
     },
   },
-  value: (es, s) => {
-    const was = street(s);
-    return was === null ? 0 : COMES_BACK * (was.hp - es.run.hp) - A_DAY * was.laps;
-  },
+  counter: (es, s) => lost(es, street(s)),
+  carries: true,
+  value: (es, s) => lost(es, street(s)) - A_DAY * (street(s)?.laps ?? 0),
   observe: (es, s) => {
     const of = numbers(es).turns;
     const n = of - ((es.enc.turn - 1) % of);
-    return { left: { n, of, says: `${n === 1 ? "This is the last turn" : `${n} turns, this one counted,`} before the street starts over` }, laps: street(s)?.laps ?? 0 };
+    return { left: { n, of, says: `${n === 1 ? "This is the last turn" : `${n} turns, this one counted,`} before the street starts over` }, laps: street(s)?.laps ?? 0, leaves: es.run.hp + lost(es, street(s)) };
   },
   narrate: (now) => {
     const { laps } = now as { readonly laps: number };

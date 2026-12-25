@@ -16,7 +16,7 @@ function struck(es: EncSim, w: Row, foe: EnemyUid): void {
   const hit = [...w.hit, foe];
   if (w.mad === foe) {
     // The blow that calms him may have put him down.
-    if (es.enc.enemies.some((e) => e.uid === foe)) changeStacks(es, { unit: "enemy", uid: foe }, "grit", -grit(es));
+    if (es.enc.enemies.some((e) => e.uid === foe && e.hp > 0)) changeStacks(es, { unit: "enemy", uid: foe }, "grit", -grit(es));
     return keep(es, { hit, mad: null });
   }
   const other = es.enc.enemies.find((e) => e.uid !== foe && !w.hit.includes(e.uid));
@@ -27,5 +27,6 @@ function struck(es: EncSim, w: Row, foe: EnemyUid): void {
 export const brothers: RoomRule = {
   id: "brothers",
   hooks: { turnStart: (es) => keep(es, { hit: [], mad: null }) },
-  foes: { hurt: (es, s, foe) => struck(es, row(s), foe), gone: (es, s, foe) => struck(es, row(s), foe) },
+  // A blow that puts one of them down is a hit on him too.
+  afterFoeHit: (es, s, { foe, attack, lost }) => { if (attack && lost > 0) struck(es, row(s), foe); },
 };

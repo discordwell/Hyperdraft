@@ -3,11 +3,29 @@
 Nothing here is promised, and nobody works on it. Something is taken from this list when the owner asks for it, or when a
 player stumbles over it. One line each, the most-met first.
 
+**Regular, only if the owner wants it harder still** (25 December). With the heavier blows of Acts 2 and 3, nothing healing after a
+case there and a Rest of 45 of 100 ([level.md](level.md)) it is counted: 35 of 100 first runs are won, which is what was wanted. The
+cases that cost nothing stay free, 54 of 100 at 5 or less, since on Regular a case closes before its people act. Two things would
+reach those, and neither is built:
+
+- Hard's rule from Act 2 on, that a blow already shown still lands as the case closes. Not reckoned. Against it: on Regular
+  somebody who closes a case in time has earned the quiet.
+- An ordinary case holds longer: its steps ask more. A third more on every hit of Act 2's ordinary people took them from 3.0 to 3.8
+  health a fight; half more on hits and steps together took them to 8.
+
+The rest, one line each:
+
 - The thread to Dot breaks on days 6 to 8 (no lead about her just after the clipping), and on day 9, when she is taken, none of
   the three leads lets one act on it.
 - A third of the steps are done to nobody (he reads, he searches a floor): a thing for each in the case's data, a ledger, a
   board, a coat.
-- On Hard some rooms ask a strong deck nothing: The Undertaker, The Steward's Report. The Recorder's page is
+- **Hard, only if the owner wants it harder** (25 December): two rooms are written as rough forms in commit 77ab35793a. The Women at the
+  Gate: until the car is stopped it hits you as each turn ends, 7 for each card you still hold (Junk not counted). Both Sides of the
+  Street: each card you play that costs nothing gets a stone thrown at you; that is The Undertaker's question now, so it wants one of its
+  own first. What the count said: [hard-round-2.md](hard-round-2.md).
+- **Hard, only if it is to be kinder to somebody's first run**: Down Number Nine first, which ends 6 of the 17 that meet it (2 of 22 of the
+  strongest); then Benny's glass at 2 where it is 3.
+- On Hard some rooms ask a strong deck nothing: The Steward's Report. The Recorder's page is
   always let be: it wants another kind of price.
 - The Water Tower's third turn swings between 37 and 53; on a phone six people stand there, one plate over another.
 - The dashed box in The Dance is not explained.
@@ -50,6 +68,24 @@ player stumbles over it. One line each, the most-met first.
   (Strand and his guest, the Bailiff and his Mover).
 - On a desk the line of somebody who speaks in the middle of a turn goes over to his other side as the row closes up behind a man who
   runs off (the Mayor's, as his own man goes).
-- In Tar Street, in the turn in which Lottie's door goes in, the fire's sign says 4 and 8 comes off him: seen once, not looked into.
 - An elite who strikes from far off still crosses the room in one picture (the Conductor's walk is seen, his last step is not); a boss is
   seen to come.
+- Rooms that still threaten much in the first turns: Ninth Street with a man more 35 (43 on Hard), the Anchor as Cash Up Front 33 (43), the
+  wine cellar with nobody more 45, the rats in the coal cellar 50 (never dealt in the first four days in 120 runs), and of the late ones
+  The Ice House and the Ragman 52 on Hard.
+- END TURN is lit about 160 ms after a new hand lies and takes a press from 300 ms on. Whoever is quicker presses for nothing: light it
+  when it hears.
+- On a phone the slip of a room's rule lies over the third favor until the first press; at 667 wide the fifth prize wants a swipe.
+- By mouse, a card dragged out of the hand 0.3 seconds after the last of two chosen cards was let go once in five plays of the same moves
+  (Lot Thirty-One, Switcheroo, hard:457, act 3, from action 146): the next drag takes it. On a phone the same was mended (f649b23f4a).
+- On Hard the ring round day 11 says the Last Rally's rule, but not how many stand there and what they do first, as a lead's card does.
+- The Last Rally's three cards a turn seldom bind after its first turn: with a Hangover in a hand of five and three slots, two or three are
+  left to play. It asks most of a hand that has just drawn.
+- "12 more for every man you've beaten" at the Undertaker's was not met in two fights: five on the register send his Pallbearers home in the
+  first turn.
+- What a relic does as a turn starts, after the draw (the Ward Boss's Card puts 2 Shaken on everybody in the second turn), is in no grey
+  number of the turn before: Loom's said 34 and he then showed 22. The number read there is that of the turn as it opens, up to the draw (25 December).
+- In a window 1024 wide a card of the hand is 118 px across, and Jimmy, Lateral Thinking and Desk Job, made better at the Study and lying
+  Paired, lose their last words under the PAIRED tab until the card stands up. A least size of 122 px would take the words off every card of such a hand.
+- On a page without WebGL the strips over and under the hand raise no card: the plain picture there is no canvas (`Hand.tsx`).
+- The fight's log says "Kid Donnelly: Mugger arrives (HP 40)", as if he had brought him.

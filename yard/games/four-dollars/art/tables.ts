@@ -164,7 +164,7 @@ const STRIKE: Readonly<Record<string, string>> = {
 };
 
 /** The one pose rule (tools/art/people.ts) in this game's words for its enemies' strikes. */
-export const enemyPose = (def: EnemyDef, pose: string, own: string | null = null): string => poseOfRule(def, pose, own, STRIKE);
+const enemyPose = (def: EnemyDef, pose: string, own: string | null = null): string => poseOfRule(def, pose, own, STRIKE);
 
 /**
  * The story's people (story §7 and §8): a recurring character by the name §7 bolds; a lead character by name, with the
@@ -246,7 +246,7 @@ const DUTY: Readonly<Record<string, string>> = {
 };
 
 /** A tile's picture is cut out with its desk, which the objects' background line ("no table, surface") would take away. */
-export const DUTY_BACKGROUND =
+const DUTY_BACKGROUND =
   "Background: fully transparent. Only the desk top, the cork board and the things on them, with no wall, floor, backdrop, cast shadow beyond the desk, reflection or glow.";
 
 /** Whether a brief puts the detective in the picture ("The detective ..." opens many briefs). */
@@ -327,10 +327,10 @@ const VOICE_REFERENCE: { readonly [K in VoiceFrom["as"]]: string } = { figure: F
 const HUB_NEED: { readonly [K in HubKind]: Need } = { map: "place", office: "place", shop: "place", dayoff: "place", panel: "panel", piece: "other" };
 
 /** The first game's story, as the art reads it. */
-export const storyPath = (root: string, docs: string): string => join(root, docs, "bible/02-story.md");
+const storyPath = (root: string, docs: string): string => join(root, docs, "bible/02-story.md");
 
 /** Four Dollars' tables for one style, from its content, story, packet and the client's rows. */
-export function noirTables(o: {
+function noirTables(o: {
   readonly content: Content;
   readonly story: Story;
   readonly recipe: Recipe;

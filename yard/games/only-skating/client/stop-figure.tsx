@@ -34,7 +34,7 @@ export function bossFoe(kase: string, g: Game = game): string | null {
 /** A foe's name as his fight shows it. */
 export const nameOfFoe = (foe: string, g: Game = game): string => g.content.enemies[foe as keyof typeof g.content.enemies]?.name ?? "";
 
-/** Whether this act ends on the Cook: its giants are his then, on the map and in a fight. In a run that was dealt another boss nobody names him (test/one-villain.test.ts). */
+/** Whether this act ends on the Cook: its giants are his then, on the map and in a fight. In a run that was dealt another boss nobody names him. */
 export function endsOnTheCook(map: { readonly stops: readonly (Named & { readonly kind: string })[] } | null | undefined): boolean {
   const kase = map?.stops.find((s) => s.kind === LAST_STOP)?.case;
   return kase !== undefined && bossFoe(kase) === "cook";
