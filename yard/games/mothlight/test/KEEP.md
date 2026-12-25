@@ -59,6 +59,7 @@ Rules:
 40. `R` 12-23 More than half of all stops had one way on.
 41. `R` 12-24 A Dark Lantern run was offered what needs a light; a pair that breaks the game in Act 1.
 42. `R` 12-23 A wiki line gave away a foe not met yet, or a number that was not the foe's own.
+56. `R` 12-23 A hard fight was two of the bird the player had just beaten in an ordinary one.
 
 The page:
 

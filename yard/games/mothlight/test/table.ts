@@ -54,9 +54,17 @@ export function page(state: GameState) {
   if (s.view !== "encounter") throw new Error(s.view);
   return s;
 }
+/** What a sign beside a foe says, by the sign's id. */
+export const sign = (state: GameState, id: string, uid = 1): { readonly n: number | null; readonly says: string } | undefined =>
+  (page(state).mech as unknown as { foes: { foes: Record<number, readonly { id: string; n: number | null; says: string }[]> } }).foes.foes[uid]?.find((m) => m.id === id);
 /** A fight laid out with this much energy in hand. */
 export function withEnergy(state: GameState, energy: number): GameState {
   enc(state).player.energy = energy;
+  return state;
+}
+/** The run's lantern, set to this. */
+export function wick(state: GameState, set: { readonly lit?: number; readonly last?: "lit" | "out"; readonly road?: unknown }): GameState {
+  state.run.mech = { ...state.run.mech, wick: { ...(state.run.mech!["wick"] as object), ...set } as never };
   return state;
 }
 /** No foe moves this turn. */
