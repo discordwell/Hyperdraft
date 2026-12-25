@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
-import { AFTER_FIVE, ASKED, CLOSING, FIGHT_TURNS, PREPARES, SCRIPT, TYPED } from "../../content/act3/script.ts";
+import { AFTER_FIVE, ASKED, CLOSING, FIGHT_TURNS, PREPARES, RUTH_COMES, SCRIPT, TYPED } from "../../content/act3/script.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { Timed } from "../script-lines.ts";
 import { CLOSE, CLOSES_ON, STANDS, closePart, lettersAt, linesAt, readsIn, sceneAt, sceneHold, timed } from "../script-lines.ts";
