@@ -13,7 +13,7 @@ first, all from `play/`.
 | what | since | shown by |
 |---|---|---|
 | What stands on End turn and on the ships is what End turn does: numbers, who is gone, by what | 22 Dec | `sight.test`; the page: `held.check` "End turn" cases |
-| Every order the rules allow can be given by hand, and is that order and nothing more | 23 Dec | `held.check` "an order of every kind"; `road.check` "each order at a stop" |
+| Every order the rules allow can be given by hand, and is that order and nothing more | 23 Dec | `held.check` "an order of every kind"; `road.check` "each order goes" |
 | The same by a finger on a phone, where every order lies on the screen | 23 Dec | `held.check`, `road.check`, "a finger"; `pages.check` |
 | A press or a drop that was not meant spends nothing | 23 Dec | `held.check` |
 | Undo gives back what was there: in a fight, at a stop, after the page was closed, in the run after a lost fight | 24 Dec | `saved.test`; `road.check`, `held.check`: "opened again"; `site.check` |
@@ -39,7 +39,7 @@ first, all from `play/`.
 
 | what a person met | when | shown by |
 |---|---|---|
-| A stop that was no fight could not be named, and the page stood still | 22 Dec | `road.check` "each order at a stop": a stop of every kind |
+| A stop that was no fight could not be named, and the page stood still | 22 Dec | `road.check` "each order goes": a stop of every kind |
 | With the sound off the page threw, and the turn stood still | 23 Dec, 24 Dec | `silent.test` |
 | A worker without a place made a turn stand still | 23 Dec | `films.test` |
 | Two strangers let Fighters go right on a torpedo they were allowed to stop, and they went back | 23 Dec | `held.check` "any point of a ship" |
@@ -60,4 +60,4 @@ first, all from `play/`.
 | Closing the menu at the stop after a captain told once more that he is beaten | 23 Dec | `road.check` "keys" |
 | Two boxes spoke by themselves as a captain came | 23 Dec | `road.check` "a captain has come" |
 | At a window of 1000 the wiki and the menu lay beyond the edge | 24 Dec | `pages.check` "a small window" |
-| On a phone her starboard bays lay under the edge at a foundry, and no finger hung a part there | 25 Dec | `road.check` "each order at a stop" |
+| On a phone her starboard bays lay under the edge at a foundry, and no finger hung a part there | 25 Dec | `road.check` "each order goes" |

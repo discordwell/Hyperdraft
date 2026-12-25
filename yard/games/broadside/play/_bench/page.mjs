@@ -35,10 +35,11 @@ export async function opened({ finger = false, calm = true, painted = false, fas
     begin: async (s) => { await page.evaluate((s) => window.table.begin(s), s); await hand.stands() },
     state: () => page.evaluate(() => JSON.stringify(window.table.state)),
     /** An order is given as the page says a hand goes for it (../grid/board/reach.js); what stands there then, or null when it gives none. of: `run` for one of a run. */
-    gives: async (key, of) => { const read = of === 'run' ? hand.run : hand.state, was = await read(), way = () => page.evaluate((k) => window.table.hand(k), key).then(JSON.stringify)
-      for (let i = 0; i < 6; i++) { const does = await way(); if (does === 'null') return null
+    gives: async (key, of) => { const read = of === 'run' ? hand.run : hand.state, was = await read(), way = () => page.evaluate((k) => { window.lay = document.querySelector('.tb').innerHTML; return window.table.hand(k) }, key).then(JSON.stringify)
+      for (let i = 0; i < 8; i++) { const does = await way(); if (does === 'null') return null
         const { press, drag } = JSON.parse(does); if (drag) { await hand.carry(...drag); await hand.up() } else await hand.press(press)
-        for (let n = 0; n < 4; n++) { const is = await read(); if (is !== was) return is; await hand.drawn() } } return null },
+        // it is given, or something else stands there now and one asks again; on a slow machine neither is so at once
+        for (let n = 0; n < 30; n++) { const is = await read(); if (is !== was) return is; if (await page.evaluate(() => window.lay !== document.querySelector('.tb').innerHTML) && (of === 'run' || await way() !== does)) break; await hand.drawn() } } return null },
     run: () => page.evaluate(() => JSON.stringify(window.table.road.state)),
     /** Where these spaces and things lie on the glass. */
     at: (...cells) => page.evaluate((cells) => { const { scene: sc, seen: V } = window.table; return cells.map((c) => (typeof c === 'string' ? sc.px(sc.flat([...V.ships, ...V.foes].find((q) => q.id === c)?.cell ?? V.foes.find((q) => q.id === c).at)) : sc.px(sc.flat(c), c[2] ? sc.UP : 0))) }, cells),
@@ -48,12 +49,13 @@ export async function opened({ finger = false, calm = true, painted = false, fas
   await page.goto(`file://${join(here, '../grid/shadow/index.html')}${at}`); await page.waitForFunction(() => window.table?.road, null, { polling: 30 }); return hand
 }
 
+const LATE = 400 // seconds a case may take on a machine that has much to do
 /** Every case with a page of its own, four at a time; it says what holds and fails when one does not. cases: { name: [how the page is opened, what is done there] }; a case gives true, or what is wrong. */
 export async function holds(cases, only = '') {
   const left = Object.entries(cases).filter(([name]) => name.includes(only)); if (!left.length) throw new Error(`no case is called "${only}"`); let bad = 0
   await Promise.all([0, 1, 2, 3].map(async () => { while (left.length) {
-    const [name, [how, does]] = left.shift(), t = Date.now(); let hand, r
-    try { hand = await opened(how); r = await does(hand); if (r === true && hand.errors.length) r = hand.errors[0] } catch (e) { r = e.stack.split('\n').slice(0, 3).join(' ') } finally { await hand?.close() }
+    const [name, [how, does]] = left.shift(), t = Date.now(); let hand, r, late
+    try { hand = await opened(how); r = await Promise.race([does(hand), new Promise((go) => { late = setTimeout(go, LATE * 1000, `after ${LATE} s it is not through`) })]); if (r === true && hand.errors.length) r = hand.errors[0] } catch (e) { r = e.stack.split('\n').slice(0, 3).join(' ') } finally { clearTimeout(late); await hand?.close() }
     if (r !== true) bad++; console.log(`${r === true ? 'holds' : 'FAILS'}  ${name}${r === true ? '' : `: ${r}`} (${((Date.now() - t) / 1000).toFixed(1)} s)`)
   } })); process.exitCode = bad ? 1 : 0
 }
