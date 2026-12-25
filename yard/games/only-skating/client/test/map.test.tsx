@@ -5,7 +5,7 @@ import { beforeAll, expect, it, vi } from "vitest";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, newRun, seed } from "../../../../packages/core/src/index.ts";
-import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
+import { aheadOf, waysThrough } from "../../../../packages/shell/gfx/page-reads.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { ENTRIES } from "../../../../packages/shell/src/wiki/entries.ts";
 import { forgetPages, reachAct, setFramed, setGameTerms } from "../../../../packages/shell/src/wiki/pages.ts";
@@ -101,6 +101,24 @@ it("leads from each name on it to whoever stands there, else to such a stop's pa
     const { stops, sign } = leads(s), end = stops.find((x) => x.s.kind === LAST_STOP && x.s.case !== undefined);
     if (end !== undefined) expect([end.to, sign]).toEqual([`e:${bossFoe(end.s.case!)}`, `e:${bossFoe(end.s.case!)}`]);
   }
+});
+
+// BRIEF 5.178 (the owner, 2026-12-25): "I really have to mouse over to see where I can reach". The ways there were pale till then.
+it("lights at a stop pointed at the ways there and all that can still be reached from it, and nothing else", async () => {
+  let lit = 0;
+  for (const s of MAPS) {
+    const map = mapOf(s), page = await live(storeAt(s), "desk", <ZineMap map={map} open={{}} act={s.run.act} w={1728} h={812} />);
+    const roads = (is: string) => page.of("line").flatMap((l) => (l["data-lit"] === is ? [l["data-path"]!] : [])).sort();
+    for (const { id } of map.stops) {
+      await page.point("data-stop", id);
+      const { there, on } = waysThrough(map, id);
+      expect([roads("there"), roads("on")], `act ${s.run.act}, ${id}`).toEqual([there, on]);
+      lit += there.length + on.length;
+      await page.point("nowhere");
+    }
+    await page.away();
+  }
+  expect(lit).toBeGreaterThan(100);
 });
 
 it("a mark of hers is on a stop she can still come to, goes with the last way there, and is back with an Undo", async () => {
