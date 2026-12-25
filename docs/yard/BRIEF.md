@@ -6271,3 +6271,11 @@ the private copy of his words and in no file of this repository.)
 - A button on the map lays beside every house what a present there gives, all at once. It stays on until it is
   switched off.
 - **All games:** where a choice on the way depends on what a stop gives, the map can show it at every stop at once.
+
+### 5.184 Santa Claude: enemies attack more and block less (2026-12-25)
+
+> IMO enemies should be attacking more and blocking less, though that will make them tougher... maybe it's fine for early game?
+
+- In Act 1 only half of what the ordinary enemies do with their turns is an attack, in Act 2 and 3 nearly all of it.
+  Block turns there become attacks; the act may get a little tougher by it.
+- **All games:** Block on an enemy makes a fight longer and nothing else, unless it is a thing one plays around.

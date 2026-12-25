@@ -40,6 +40,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - A trade that is only health for health is a sum: "do I pull the trigger now or do I pull the trigger later?" (12-22)
 
 **Fights**
+- "Enemies should be attacking more and blocking less, though that will make them tougher... maybe it's fine for early game?" (12-25)
 - No dull plan may win: not "move it so you're not being shot at and you can shoot at them, rinse and repeat". (12-22)
 - The best play has to be fun too: a card that came along from the end of one fight to the next "leads to optimal play being unfun where people
   cycle through their decks to pick the right card". (12-24) Nothing kept past a fight gets better by staying in a fight that is won.
