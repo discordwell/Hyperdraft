@@ -325,6 +325,7 @@ const signs: readonly SignEntry[] = [
   { sign: "letter", name: "Bad news", line: "He says you'll get hurt. Ride on without losing any health, and he leaves." },
   { sign: "first", name: "At the front", line: "Only the one at the front hits you. The rest wait behind him." },
   ...KINDS.map((k): SignEntry => ({ sign: `no-${k}`, name: `No ${KIND_WORD[k].many}`, line: `Every ${KIND_WORD[k].one} you play costs you that much health while it stands there.`, to: `e:no_${k}` })),
+  ...KINDS.map((k): SignEntry => ({ sign: `net-${k}`, name: `His net, over ${KIND_WORD[k].many}`, line: `Next turn every ${KIND_WORD[k].one} you play costs you health, and Block doesn't stop it.`, to: "e:huntsman" })),
   ...KINDS.map((k): SignEntry => ({ sign: k, name: capital(KIND_WORD[k].one), line: `Over a Bailiff: play no ${KIND_WORD[k].many} this turn, and he does nothing. Over a Bought Skater: end your turn on a ${KIND_WORD[k].one}, and he does nothing.`, to: `t:${k}` })),
   { sign: "god-spin", name: capital(godName("spin")), line: "A debt to the Carver, or his Bailiff.", to: "t:the-carver" },
   { sign: "god-grind", name: capital(godName("grind")), line: "A debt to the Scab, or his Bailiff.", to: "t:the-scab" },

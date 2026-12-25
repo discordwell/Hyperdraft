@@ -89,7 +89,7 @@ describe("KEEP THIS RUN", () => {
   }
 
   it("keeps the run at one press, and is then the way to its page", async () => {
-    const store = ridden(), box = boxOf(1728, 934), page = await mounted(on(store, box, Keeps, { as: "lost", box }));
+    const store = ridden(), box = boxOf(1728, 934), page = await mounted(on(store, box, Keeps, { on: "kerb", box }));
     expect(store.shelf.runs()).toEqual([]);
     await page.point("data-control", "keep-run");
     await page.click();
