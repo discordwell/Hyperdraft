@@ -6,7 +6,7 @@ import { inksOf } from "./night.ts";
 
 export type Size = { readonly w: number; readonly h: number };
 /** The rows of houses: 0 at the back, 2 before us. */
-export type Row = 0 | 1 | 2;
+export type Row = 0 | 1 | 2 | 3;
 
 /** The same number for the same seed: a house keeps its shape for the whole act. */
 export function rnd(seed: string, i = 0): number {
@@ -18,7 +18,7 @@ export function rnd(seed: string, i = 0): number {
 const n1 = (n: number): number => Math.round(n * 10) / 10;
 
 const CSS = `
-.i-page { position: absolute; inset: 0; overflow: hidden; background: var(--sky); color: var(--sheet); }
+.i-page { --focus: var(--sheet); position: absolute; inset: 0; overflow: hidden; background: var(--sky); color: var(--sheet); }
 .i-page svg { display: block; overflow: visible; }
 .i-page button.i-bare { background: none; border: none; box-shadow: none; padding: 0; margin: 0; min-width: 0; min-height: 0; color: inherit; font: inherit; text-transform: none; letter-spacing: 0; cursor: pointer; }
 .i-page button.i-bare:disabled { cursor: default; opacity: 1; }

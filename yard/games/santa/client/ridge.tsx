@@ -46,7 +46,7 @@ const CSS = `
 
 /** The picture over the whole page, and the windows that are lit in it still. */
 function Ridge(props: { readonly box: DesignBox; readonly lit: readonly ("on" | "going" | "off")[] }) {
-  const { w, h } = props.box.size, url = painted("ridge"), k = Math.max(w / PICTURE.w, h / PICTURE.h), at = { left: (w - PICTURE.w * k) * 0.5, top: (h - PICTURE.h * k) * 0.42, width: PICTURE.w * k, height: PICTURE.h * k };
+  const { w, h } = props.box.size, url = painted("ridge"), k = Math.max(w / PICTURE.w, h / PICTURE.h), at = { left: (w - PICTURE.w * k) * 0.5, top: (h - PICTURE.h * k) * (props.box.form === "phone" ? 0.04 : 0.42), width: PICTURE.w * k, height: PICTURE.h * k };
   return (
     <div aria-hidden="true" style={{ position: "absolute", ...at }}>
       {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}

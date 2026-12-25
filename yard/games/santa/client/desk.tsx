@@ -39,7 +39,7 @@ export type Phase =
   | { readonly at: "left"; readonly gives: string; readonly moves: boolean; readonly onGo: () => void };
 
 /** Where things lie, on a page of 1440 by 810, and on a phone's of 844 by 390. */
-const DESK = { of: [1440, 810], edge: 356, window: [66, 66, 262, 204], screen: [384, 82, 404, 250], card: [806, 62, 178, 248, 192], sleeper: [300, 612, 1], keys: [668, 500, 1], place: [936, 626, 2.7], paper: [1066, 424, 330], strip: [520, 704, 430], plate: [118, 420, 1] } as const;
+const DESK = { of: [1440, 810], edge: 356, window: [66, 66, 262, 204], screen: [384, 82, 404, 250], card: [806, 62, 178, 248, 192], sleeper: [300, 612, 1], keys: [668, 500, 1], place: [936, 626, 2.7], paper: [1040, 424, 364], strip: [520, 704, 430], plate: [118, 420, 1] } as const;
 const PHONE = { of: [844, 390], edge: 184, window: [12, 52, 104, 88], screen: [132, 52, 236, 122], card: [384, 50, 124, 173, 132], sleeper: [116, 322, 0.5], keys: [300, 250, 0.5], place: [424, 330, 1.35], paper: [520, 236, 312], strip: [196, 344, 260], plate: [34, 206, 0.5] } as const;
 
 const CSS = `
@@ -50,6 +50,7 @@ const CSS = `
 .i-page .d-note { transition: transform 110ms; }
 .i-page button.d-note:hover:not(:disabled) { transform: translateY(6px) rotate(0deg) !important; }
 .d-tape { position: absolute; left: 50%; top: -9px; width: 34%; height: 20px; margin-left: -17%; background: var(--sheet-2); border: 2px solid var(--k); opacity: .92; z-index: 2; pointer-events: none; }
+.i-page .i-press { white-space: nowrap; }
 .d-words { font-family: var(--font-body); line-height: 1.25; margin: 0; }
 `;
 /** When each thing happens once one is left, in ms. */
@@ -113,13 +114,13 @@ function Room(props: { readonly size: Size; readonly l: typeof DESK | typeof PHO
       </g>
       <rect y={edge} width={size.w} height={size.h - edge} fill="#40507a" /><path d={`M0 ${edge}H${size.w}`} stroke="var(--k)" strokeWidth={6 * k} />
       {Array.from({ length: 11 }, (_, i) => { const y = edge + ((i + 0.6) / 11) * (size.h - edge), x = rnd("grain", i) * size.w * 0.8; return <path key={i} d={`M${x} ${y}h${size.w * (0.08 + rnd("grain", i + 20) * 0.22)}`} stroke="var(--k)" strokeWidth={1.8} opacity="0.7" />; })}
-      {lit && <path d={`M${sx * kx} ${edge}L${(sx - 190) * kx} ${size.h}H${(sx + sw + 330) * kx}L${(sx + sw) * kx} ${edge}Z`} fill="var(--glow)" opacity="0.32" style={runs ? { animation: `d-light 1ms ${T.light}ms linear both` } : undefined} />}
+      {lit && <path d={`M${sx * kx} ${edge}L${(sx - 190) * kx} ${size.h}H${(sx + sw + 330) * kx}L${(sx + sw) * kx} ${edge}Z`} fill="var(--glow-2)" style={runs ? on(T.light) : undefined} />}
       <g transform={`translate(${sx * kx} ${sy * ky})`}>
         <path d={`M${sw * kx * 0.4} ${sh * ky}H${sw * kx * 0.6}L${sw * kx * 0.63} ${edge - sy * ky + 14 * k}H${sw * kx * 0.37}Z`} fill="var(--k)" /><ellipse cx={(sw * kx) / 2} cy={edge - sy * ky + 14 * k} rx={sw * kx * 0.24} ry={11 * k} fill="var(--sack-2)" stroke="var(--k)" strokeWidth={3 * k} />
         <rect x={5 * k} y={6 * k} width={sw * kx} height={sh * ky} rx={8 * k} fill="var(--k)" /><rect width={sw * kx} height={sh * ky} rx={8 * k} fill="var(--sack-2)" stroke="var(--k)" strokeWidth={4 * k} /><rect x={13 * k} y={13 * k} width={sw * kx - 26 * k} height={sh * ky - 32 * k} fill="#0d1f45" stroke="var(--k)" strokeWidth={3 * k} />
         <path d={`M${13 * k} ${13 * k}H${sw * kx * 0.42}L${sw * kx * 0.16} ${sh * ky - 19 * k}H${13 * k}Z`} fill="#14295a" />
         <g transform={`translate(${sw * kx * 0.11} ${sh * ky * 0.5})`}><Lamps w={sw * kx * 0.78} lit={lit} runs={runs} /></g>
-        <text x={sw * kx * 0.11} y={sh * ky * 0.36} fill="var(--sheet)" fontSize={l === PHONE ? 15 : 27 * u} style={{ fontFamily: "var(--font-display)" }}>{lit ? "" : "Limit reached. Resets at 3:00."}</text>
+        <text x={sw * kx * 0.11} y={sh * ky * 0.36} fill="var(--sheet)" fontSize={l === PHONE ? 13 : 23 * u} style={{ fontFamily: "var(--font-display)", ...(runs ? on(T.light) : {}) }}>{lit ? "Limit reset." : "Limit reached. Resets at 3:00."}</text>
       </g>
       <g transform={at(l.plate)}>
         <ellipse cx="8" cy="40" rx="96" ry="34" fill="var(--k)" /><ellipse cy="32" rx="92" ry="32" fill="var(--sheet)" stroke="var(--k)" strokeWidth="3.6" /><ellipse cy="29" rx="62" ry="19" fill="var(--sheet-2)" stroke="var(--k)" strokeWidth="1.8" />
@@ -128,11 +129,9 @@ function Room(props: { readonly size: Size; readonly l: typeof DESK | typeof PHO
       <g transform={at(l.keys)}>
         <path d="M-134 -42H140L168 56H-148Z" fill="var(--k)" transform="translate(6 8)" /><path d="M-134 -42H140L168 56H-148Z" fill="var(--sack-2)" stroke="var(--k)" strokeWidth="3.6" strokeLinejoin="round" />
         {Array.from({ length: 4 }, (_, r) => Array.from({ length: 12 }, (_, i) => { const y = -34 + r * 20.5, a = 126 + r * 4.4, step = (2 * a + 6) / 12; return <rect key={`${r} ${i}`} x={-a + i * step} y={y} width={step - 4} height={15.5} rx="2.4" fill={lit ? "var(--sheet)" : "var(--sheet-2)"} stroke="var(--k)" strokeWidth="1.6" />; }))}
-        <rect x="-60" y="47" width="0" height="0" />
       </g>
       <g transform={at(l.place)}>{!lit && <><path d="M-26 1H12L26 -7V-34L12 -30H-26Z" fill="none" stroke="var(--sheet)" strokeWidth="1.3" strokeDasharray="4 3.4" strokeLinejoin="round" /><ellipse cx="0" cy="-34" rx="9" ry="4" fill="none" stroke="var(--sheet)" strokeWidth="1.2" strokeDasharray="3 2.6" /></>}</g>
       <g transform={at(l.sleeper)}><Asleep id={who.id} lit={lit && !runs} /></g>
-      <style>{"@keyframes d-light { from { opacity: 0; } to { opacity: .32; } }"}</style>
     </Sheet>
   );
 }
@@ -186,7 +185,7 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
       )}
       {left && (
         <>
-          <svg aria-hidden="true" width={2} height={2} viewBox="0 0 2 2" style={{ position: "absolute", left: gx * kx, top: gy * ky, overflow: "visible", ...(runs ? { animation: "d-drop 300ms ease-in both" } : {}) }}><path d={`M${-22 * gs * u} ${4 * gs * u}H${20 * gs * u}L${32 * gs * u} ${-4 * gs * u}`} stroke="var(--k)" strokeWidth={7 * u} fill="none" /><g transform={`scale(${gs * u})`} style={runs ? { animation: `d-press 200ms ${T.press}ms ease-in-out both` } : undefined}><Gift /></g></svg>
+          <svg aria-hidden="true" width={2} height={2} viewBox="0 0 2 2" style={{ position: "absolute", left: gx * kx, top: gy * ky, overflow: "visible", ...(runs ? { animation: "d-drop 300ms ease-in both" } : {}) }}><path d={`M${-22 * gs * u} ${4 * gs * u}H${20 * gs * u}L${32 * gs * u} ${-4 * gs * u}`} stroke="var(--k)" strokeWidth={7 * u} fill="none" /><g style={runs ? { animation: `d-press 200ms ${T.press}ms ease-in-out both` } : undefined}><Gift s={gs * u} /></g></svg>
           <div style={runs ? { animation: `d-push 620ms ${T.hand}ms cubic-bezier(.2,.7,.3,1) both, d-on 1ms ${T.hand}ms linear both` } : undefined}>{paper(forOne(phase.gives))}</div>
           <UiButton control="go-on" label="Go on" onClick={phase.onGo} style={{ position: "absolute", inset: 0, background: "none", border: "none", zIndex: 5 }}>{null}</UiButton>
         </>

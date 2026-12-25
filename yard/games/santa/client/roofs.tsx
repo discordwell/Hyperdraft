@@ -19,22 +19,24 @@ import { givesOf } from "./gives.ts";
 
 const n1 = (n: number): number => Math.round(n * 10) / 10;
 type At = { readonly x: number; readonly y: number; readonly s: number; readonly row: Row };
-const DEEP = [0.8, 0.98, 1.18] as const;
+const DEEP = [0.82, 0.93, 1.05, 1.18] as const;
+/** Which rows of roofs two or three ways take; four take all, and the last house stands in the third. */
+const LANES = { 1: [[2]], 2: [[0, 2], [1, 3], [1, 2]], 3: [[0, 1, 3], [0, 2, 3], [0, 1, 2], [1, 2, 3]] } as const;
 
 /** Where each stop stands: its row of the act from left to right, its place in it from the back to the front. */
 export function roofLayout(map: MapFacts, { w, h }: Size): { readonly at: (id: string) => At; readonly ground: (row: Row) => (x: number) => number; readonly pitch: number; readonly s: number } {
   const rows = Math.max(1, ...map.stops.map((s) => s.row ?? 0)), left = w * 0.082, right = w * 0.858, pitch = (right - left) / rows;
-  const s = Math.min(1.22, pitch / 134, (h / 810) * 1.24), base = [h * 0.45, h * 0.668, h * 0.9] as const;
+  const s = Math.min(1.22, pitch / 138, (h / 810) * 1.08), base = [0.42, 0.572, 0.735, 0.912].map((y) => y * h);
   const out = new Map<string, At>();
   for (let r = 0; r <= rows; r++) {
-    const here = map.stops.filter((x) => (x.row ?? 0) === r).sort((a, b) => (a.col ?? 0) - (b.col ?? 0)), n = here.length, skew = rnd(`row${r}${here[0]?.id}`, 3);
+    const here = map.stops.filter((x) => (x.row ?? 0) === r).sort((a, b) => (a.col ?? 0) - (b.col ?? 0)), sets = LANES[here.length as 1 | 2 | 3], lanes = sets?.[Math.floor(rnd(`row${r}${here[0]?.id}`, 3) * sets.length)];
     here.forEach((stop, i) => {
-      const row = (n === 1 ? 1 : n === 2 ? (skew < 0.34 ? i : skew < 0.67 ? i + 1 : i * 2) : Math.round((i * 2) / (n - 1))) as Row, twin = n > 3 && i > 0 && Math.round(((i - 1) * 2) / (n - 1)) === row;
-      const off = stop.kind === LAST_STOP ? 0 : (rnd(stop.id, 11) - 0.5) * pitch * 0.2 + (row - 1) * pitch * 0.1 + (twin ? pitch * 0.45 : 0);
-      out.set(stop.id, { x: left + r * pitch + off, y: base[row] + (rnd(stop.id, 12) - 0.5) * h * 0.03, s: s * DEEP[row], row });
+      // Every other row stands half a house further on, so that a roof reaches up between two windows and not before one.
+      const row = (lanes?.[i] ?? Math.min(3, i)) as Row, off = stop.kind === LAST_STOP ? 0 : (rnd(stop.id, 11) - 0.5) * pitch * 0.12 + (row % 2 === 0 ? -0.2 : 0.22) * pitch;
+      out.set(stop.id, { x: left + r * pitch + off, y: base[row]! + (rnd(stop.id, 12) - 0.5) * h * 0.018, s: s * DEEP[row], row });
     });
   }
-  const wave = (row: Row) => (x: number): number => base[row] - h * [0.04, 0.085, 0.09][row]! + Math.sin(x / (w * 0.13) + row * 2.1) * h * 0.012 + Math.sin(x / (w * 0.047) + row) * h * 0.006;
+  const wave = (row: Row) => (x: number): number => base[row]! - h * [0.035, 0.05, 0.056, 0.06][row]! + Math.sin(x / (w * 0.13) + row * 2.1) * h * 0.009 + Math.sin(x / (w * 0.047) + row) * h * 0.005;
   return { at: (id) => out.get(id) ?? { x: 0, y: 0, s, row: 1 }, ground: wave, pitch, s };
 }
 
@@ -129,7 +131,6 @@ function Stop(p: StopProps) {
           {p.planned && <g transform={`translate(${n1(wide / 2 - 8)} 6)`}><path d="M0 0V-46" stroke="var(--k)" strokeWidth="5" strokeLinecap="round" /><Ink d="M1 -46L22 -40L1 -31Z" fill="var(--coat)" w={2} /></g>}
         </g>
       </svg>
-      {who !== null && (open || lit) && <span className="i-name" data-lit={lit ? "" : undefined} style={{ left: 0, right: 0, top: (tall + 9) * at.s }}>{who.name}</span>}
     </>
   );
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(here ? { "aria-current": "location" } : {}) };
@@ -143,7 +144,8 @@ const CSS = `
 .i-stop > svg { transition: transform 130ms ease-out; }
 .i-page button.i-stop:hover > svg, .i-page button.i-stop:focus-visible > svg { transform: translateY(-6px); }
 .i-page button.i-stop:focus-visible { outline: 3px solid var(--sheet); outline-offset: 4px; }
-.i-name { position: absolute; text-align: center; white-space: nowrap; font: 700 var(--fs-md)/1.1 var(--font-body); color: var(--k); pointer-events: none; }
+.i-name { position: absolute; transform: translateX(-50%); z-index: 11; white-space: nowrap; font: 700 var(--fs-md)/1.1 var(--font-body); color: var(--k); pointer-events: none; }
+.i-name:not([data-lit]) > span { background: var(--sheet); border: 2px solid var(--k); padding: 0 6px 1px; }
 .i-name[data-lit] { color: var(--glow); text-shadow: 0 0 0 var(--k), 1px 1px 0 var(--k), -1px 1px 0 var(--k), 1px -1px 0 var(--k), -1px -1px 0 var(--k), 0 2px 0 var(--k); }
 @keyframes i-step { from { transform: translate(var(--dx), var(--dy)); } to { transform: none; } }
 `;
@@ -191,13 +193,13 @@ export function Roofs(props: RoofsProps) {
   const roofOf = (s: MapStopFacts): number => (["house", "hard", "study"].includes(placeOf(s.kind)) ? topOf(houseOf(s.id)) + 4 : placeOf(s.kind) === "event" ? 56 : 48);
   const kAt = behind === undefined ? { x: w * 0.022, y: l.ground(0)(0) + 8 * l.s, s: 0.36 * l.s } : ((a) => ({ x: a.x, y: a.y - roofOf(behind) * a.s, s: 0.62 * a.s }))(l.at(behind.id));
   const pulls = night.pulls ?? "sonnet", hereStop = map.at === null ? undefined : byId.get(map.at), sl = 0.72 * l.s * (hereAt === null ? 1 : DEEP[hereAt.row]) * (0.9 + 0.1 / pullerSize(pulls));
-  const slAt = hereAt === null || hereStop === undefined ? { x: w * 0.04, y: h * 0.625 } : { x: hereAt.x - 26 * sl, y: hereAt.y - (roofOf(hereStop) + (lived(hereStop) && houseOf(hereStop.id).shape !== 1 ? 2 : -2)) * hereAt.s };
+  const slAt = hereAt === null || hereStop === undefined ? { x: w * 0.075, y: h * 0.2 } : { x: hereAt.x - 26 * sl, y: hereAt.y - (roofOf(hereStop) + (lived(hereStop) && houseOf(hereStop.id).shape !== 1 ? 2 : -2)) * hereAt.s };
   const paths = map.paths.map(([a, b]) => {
     const sa = byId.get(a), sb = byId.get(b), walked = sa?.been === "taken" && sb?.been === "taken", now = a === map.at && next.has(b), gone = !walked && (sa?.been === "passed" || sb?.been !== undefined || (sa?.been === "taken" && a !== map.at));
     return { a, b, d: track(l.at(a), l.at(b)), how: walked ? "walked" : now ? "now" : gone ? "gone" : "ahead", planned: !gone && !walked && course.includes(b) && (course.includes(a) || a === map.at) };
   });
   const u = l.s, busy = map.stops.map((s) => l.at(s.id));
-  const firs = ([0, 1, 2] as const).flatMap((row) => Array.from({ length: Math.ceil(w / (l.pitch * 0.5)) }, (_, i) => ({ row, x: (i + 0.5) * l.pitch * 0.5 + (rnd(`fir${row}`, i) - 0.5) * 30 * u, s: (62 + rnd(`fir${row}`, i + 40) * 44) * u * DEEP[row], k: i })).filter((f) => rnd(`fir${row}`, f.k + 80) < 0.62 && busy.every((b) => b.row !== row || Math.abs(b.x - f.x) > (78 * b.s + f.s * 0.24))));
+  const firs = ([0, 1, 2, 3] as const).flatMap((row) => Array.from({ length: Math.ceil(w / (l.pitch * 0.5)) }, (_, i) => ({ row, x: (i + 0.5) * l.pitch * 0.5 + (rnd(`fir${row}`, i) - 0.5) * 30 * u, s: (62 + rnd(`fir${row}`, i + 40) * 44) * u * DEEP[row], k: i })).filter((f) => rnd(`fir${row}`, f.k + 80) < 0.62 && busy.every((b) => b.row !== row || Math.abs(b.x - f.x) > (78 * b.s + f.s * 0.24))));
   const woods = (seed: string, y: number, amp: number, step: number): string => Array.from({ length: Math.ceil(w / step) + 2 }, (_, i) => `L${n1((i - 0.5) * step)} ${n1(y + rnd(seed, i) * amp * 0.5)}L${n1(i * step)} ${n1(y - amp * (0.35 + rnd(seed, i + 30) * 0.65))}`).join("");
   return (
     <Page act={props.act} region="map" style={{ width: w, height: h }}>
@@ -214,8 +216,7 @@ export function Roofs(props: RoofsProps) {
         {firs.filter((f) => f.row === 0).map((f) => <Fir key={f.k} x={f.x} y={l.ground(0)(f.x) + 16 * u} s={f.s} row={0} seed={`a${f.k}`} />)}
         <Hill size={size} row={1} y={l.ground(1)} />
         {firs.filter((f) => f.row === 1).map((f) => <Fir key={f.k} x={f.x} y={l.ground(1)(f.x) + 30 * u} s={f.s} row={1} seed={`b${f.k}`} />)}
-        <Hill size={size} row={2} y={l.ground(2)} />
-        {firs.filter((f) => f.row === 2).map((f) => <Fir key={f.k} x={f.x} y={l.ground(2)(f.x) + 34 * u} s={f.s} row={2} seed={`c${f.k}`} />)}
+        {([2, 3] as const).map((row) => <g key={row}><Hill size={size} row={row} y={l.ground(row)} />{firs.filter((f) => f.row === row).map((f) => <Fir key={f.k} x={f.x} y={l.ground(row)(f.x) + 34 * u} s={f.s} row={row} seed={`c${row}${f.k}`} />)}</g>)}
         {[...paths].sort((a, b) => (a.how === "now" ? 1 : 0) - (b.how === "now" ? 1 : 0)).map((p) => (
           <g key={`${p.a}>${p.b}`} data-path={`${p.a}>${p.b}`} fill="none">
             {p.how === "now" ? <><path d={p.d} stroke="var(--k)" strokeWidth={14 * u} /><path d={p.d} stroke="var(--snow-lit)" strokeWidth={10 * u} /><path d={p.d} stroke="var(--k)" strokeWidth={2 * u} strokeDasharray={`${9 * u} ${7 * u}`} /></>
@@ -225,6 +226,8 @@ export function Roofs(props: RoofsProps) {
         ))}
       </Sheet>
       {map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null; return <Stop key={s.id} stop={s} map={map} at={l.at(s.id)} actionKey={open[s.id]} place={placeOf(s.kind)} who={who} lit={litOf(s)} goes={props.still !== true && props.moves && s.row === hereRow && lived(s) && !litOf(s)} planned={course.includes(s.id)} plot={toggle} phone={props.phone} />; })}
+      {/* The names lie over every roof: the row in front would cover them. */}
+      {map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lit = litOf(s), at = l.at(s.id); return who !== null && (lit || open[s.id] !== undefined) && <span key={s.id} className="i-name" data-lit={lit ? "" : undefined} style={{ left: at.x, top: at.y + (props.phone ? 3 : 8) * at.s }}><span>{who.name}</span></span>; })}
       <Follows {...kAt} glow={0.12 + (0.88 * dark) / homes} opened={night.opened} />
       <Piece x={slAt.x} y={slAt.y} s={sl} style={{ zIndex: 10 }}><Sleigh who={pulls} lamp={1} /></Piece>
       {props.children}
