@@ -256,6 +256,9 @@ it("who comes in as your turn ends opens as was told, and who comes in as it beg
   enc(organ).player.block = 0;
   const [, blow, times] = /If it falls as your turn ends: \D+(\d+)x(\d+)\./.exec(sign(organ, "next", page(organ).enemies[0]!.uid)!.says)!;
   expect(organ.run.hp - play(organ, "endTurn:").run.hp).toBe(Number(blow) * Number(times));
+  // The one before him bled out in the foes' own turn: then he waits for the next (a guest kept 36 Block for the Choir Gull).
+  const bled = weak(fight([...FILL, ...FILL, ...FILL], { room: "2_deep" }), 5), gull = play(bled, "endTurn:");
+  expect([names(gull), gull.run.hp]).toEqual([["Choir Gull"], bled.run.hp]);
   const porch = play(quiet(fight(["ripples", ...FILL, "firefly", "firefly", "firefly", "firefly", "firefly"], { room: "2_shore" })), "play:1");
   const begun = play(weak(porch), "endTurn:"), [foe] = page(begun).enemies;
   expect(sign(begun, "rising", foe!.uid)).toBeUndefined();
