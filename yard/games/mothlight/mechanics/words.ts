@@ -13,12 +13,12 @@
 //   ~it ~a  "it" or "a foe" in place of "the foe"; ~bare without whom it reaches; ~once without how often it lands;
 //   ~again  only how often it lands once more: "hit 3 more times"
 
-import type { Amount, CardDef, CardFace, CardNow, Count, DelayedEffect, Effect, EffectCtx, EncSim, Game, Op } from "../../../packages/core/src/index.ts";
-import { computeHit, evalAmount, evalCondition, hitFactors, hitOn, mechHitBonus, partsInHand, statusTableOf, statusesOf } from "../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardFace, CardNow, CardUid, Count, DelayedEffect, Effect, EffectCtx, EncSim, Game, Op } from "../../../packages/core/src/index.ts";
+import { cloneState, computeHit, createLog, encSim, evalAmount, evalCondition, hitFactors, hitOn, mechHitBonus, partsInHand, runEffect, statusTableOf, statusesOf } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
 import { beamed, holds, wouldBeam } from "./beam.ts";
-import { outOfReach } from "./foes.ts";
+import { outOfReach, playOver } from "./foes.ts";
 
 type Slot = { readonly how: "$" | "#" | "@"; readonly of: "" | "b" | "t"; readonly path: readonly string[]; readonly as: string | null };
 /** The fight as a place's words begin, and what is played there; `known` false where a number can no longer be told. */
@@ -41,16 +41,14 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     const c = parts?.(k).combat;
     return c == null ? null : { es: c.es, ctx: c.ctx, known: c.countsUnknown !== true, hits: c.es.enc.enemies.length === 1 ? (c.landed ?? []).map((h) => h.amount) : [] };
   };
-  // What a card does when it burns is told by the fight as it stands, or as the card leaves it, where playing it burns it: in fog
-  // St. Elmo's Fire said 14, and 7 landed, for it had spent the light by then (2026-12-25).
-  const last = parts?.(effect.length - 1).combat;
-  const burning: Now | null = now?.fight != null && now.inHand !== null
-    ? { es: last != null && burnsPlayed(last.es, last.ctx, face, effect) ? last.es : now.fight, ctx: { source: { src: "card", card: now.inHand, attack: true }, target: null, subject: null, paired: false }, known: true, hits: [] } : null;
+  const last = parts?.(effect.length - 1).combat, whenBurns = data.sides[side].whenBurns ?? [];
+  const itself = last != null && burnsPlayed(last.es, last.ctx, face, effect);
+  const burning = now?.fight == null || now.inHand === null || whenBurns.length === 0 ? null : burnParts(itself ? last.es : now.fight, now.inHand, whenBurns, itself);
   const words = (wide ? WIDE.reduce((said, [one, every]) => said.replace(one, every), data.says[side]) : data.says[side]).replace(SLOT, (_all, how: Slot["how"], of: Slot["of"], path: string, as: string | undefined) => {
     const steps = path.split(/(?=[.!])/);
-    const op = opAt(of === "b" ? (data.sides[side].whenBurns ?? []) : of === "t" ? "triggers" : effect, steps, card, side);
+    const op = opAt(of === "b" ? whenBurns : of === "t" ? "triggers" : effect, steps, card, side);
     const waits = of === "" && steps.length > 1 && effect[Number(steps[0])]?.op === "delay";
-    const now = of === "" ? at(Number(steps[0])) : of === "b" ? burning : null;
+    const now = of === "" ? at(Number(steps[0])) : of === "b" ? (burning?.[Number(steps[0])] ?? null) : null;
     return fill({ how, of, path: steps, as: as ?? null }, op, now !== null && waits ? { ...now, later: true } : now);
   });
   return [has(face, "pocket") ? "Stays." : "", (wide ? words.replace(/ to every foe(?= and [^.,]* to every foe)/g, "") : words).replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
@@ -65,6 +63,22 @@ function keptNow(card: CardDef, now: CardNow | undefined): string {
   const fight = now?.fight;
   if (fight == null || now?.inHand !== null || fight.enc.phase !== "player" || !fight.enc.piles.habits.some((uid) => fight.run.deck[uid]!.card === card.id)) return "";
   return ` (${evalAmount(fight, { base: 0, per: 1, of: { count: "mech", id: WICK, of: "kept" satisfies CountOf } }, { source: { src: "case" }, target: null, subject: null, paired: false })} now)`;
+}
+/**
+ * What a card does when it burns, each part by the fight as it then begins. Another card burns it while that one is played,
+ * and a shut clam halves this too: Driftwood said 10 for its burning and 5 landed. One that burns `itself` does so when its
+ * play is over: in fog St. Elmo's Fire said 14, and 7 landed, for it had spent the light by then (2026-12-25).
+ */
+function burnParts(from: EncSim, card: CardUid, does: Effect, itself: boolean): readonly Now[] {
+  const es = encSim({ game: from.game, state: cloneState(from.state), log: createLog(false) }), ctx: EffectCtx = { source: { src: "card", card, attack: true }, target: null, subject: null, paired: false };
+  es.enc.piles.resolving = itself ? null : card;
+  if (itself) playOver(es);
+  return does.map((op) => {
+    const here = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
+    // What a draw brings is not yours to read here.
+    if (op.op !== "draw") runEffect(es, [op], ctx, null);
+    return { es: here, ctx, known: true, hits: [] };
+  });
 }
 /** Whether this card burns as it is played: its last part burns it, or everything does. `es`: the fight as that part begins. */
 function burnsPlayed(es: EncSim, ctx: EffectCtx, face: CardFace, effect: Effect): boolean {

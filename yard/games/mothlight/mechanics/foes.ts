@@ -422,6 +422,10 @@ function heldBack(es: EncSim, s: Fight): boolean {
 }
 
 const roomOf = (es: EncSim): Room | undefined => roomOn(es.game.content.cases[es.enc.caseId], es.run.difficulty);
+/** The names a card's hits have taught are known from here on, to the card itself too: its burning comes after its play. */
+export function playOver(es: EncSim): void {
+  for (const { knows: has = {} } of Object.values((mechState(es, foes) as unknown as Fight).foes)) for (const name of Object.keys(has)) has[name as CardId] = null;
+}
 /** Whether nothing hurts it for the rest of this turn. */
 export const outOfReach = (es: EncSim, uid: EnemyUid): boolean => (mechState(es, foes) as unknown as Fight).rising.includes(uid);
 /**
@@ -1024,7 +1028,7 @@ const mechanic: Mechanic<Fight & Json> = {
         const t = traitOf(es, e, "baits");
         if (t !== undefined && !s.rising.includes(e.uid)) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", t.n, { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false });
       }
-      for (const { knows: has = {} } of Object.values(s.foes)) for (const name of Object.keys(has)) has[name as CardId] = null;
+      playOver(es);
       for (const e of [...es.enc.enemies]) {
         const t = traitOf(es, e, "counts");
         if (t === undefined || s.rising.includes(e.uid)) continue;

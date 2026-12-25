@@ -116,10 +116,12 @@ it("what a card sets for next turn comes as the list says", () => {
   expect(set.size).toBeGreaterThan(10);
 });
 
-// KEEP 1 (2026-12-25): in fog it said 14 for its burning, and 7 landed: it had spent the light by then.
-it.each(["1_fog", "1_steps"])("a card that burns as it is played says what that burning does, in %s", (room) => {
-  const s = withEnergy(fight(["elmo", ...FILL], { room, foes: one }), 2);
-  expect(lost(play(s, "play:1:e1"))).toEqual([[...page(s).hand.find((c) => c.uid === 1)!.text.matchAll(/deal (\d+) damage/gi)].reduce((n, m) => n + Number(m[1]), 0)]);
+// KEEP 1 (2026-12-25): beside a shut clam Driftwood said 10 for its burning, and 5 landed; in fog St. Elmo's Fire, which burns itself, said 14, and 7 landed.
+it.each(["1_slip", "1_fog", "1_steps", "2_shore", "3_chambers"])("a card does as it burns what its face says of that, in %s", (room) => {
+  const wood = fight(["driftwood", "feed", ...FILL], { room, foes: one }), elmo = withEnergy(fight(["elmo", ...FILL], { room, foes: one }), 2);
+  const says = (s: GameState) => [...page(s).hand.find((c) => c.uid === 1)!.text.matchAll(/deal (\d+)/gi)].map((m) => Number(m[1]));
+  expect(lost(play(wood, "play:2", "chooseCard:1"))).toEqual([says(wood)[1]]);
+  expect(lost(play(elmo, "play:1:e1"))).toEqual([says(elmo)[0]! + says(elmo)[1]!]);
 });
 
 const block = (s: GameState): number => page(s).block;
