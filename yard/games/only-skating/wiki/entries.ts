@@ -236,7 +236,8 @@ const sentences = (x: string): readonly string[] => x.split(/(?<=\.) /);
 /** A rule with what Hard changes in it: a number beside the one it takes the place of, and a sentence that is another after them all. */
 function withHard(plain: string, hard: string): string {
   const [was, is] = [sentences(plain), sentences(hard)];
-  if (was.length !== is.length) return `${plain} On Hard: ${hard}`;
+  // What Hard adds to it is said alone.
+  if (was.length !== is.length) return hard.startsWith(plain) ? `${plain} And on Hard: ${hard.slice(plain.length).trim()}` : `${plain} On Hard: ${hard}`;
   const others = is.filter((h, i) => h.replace(NUMBER, "#") !== was[i]!.replace(NUMBER, "#"));
   const said = was.map((s, i) => {
     if (others.includes(is[i]!)) return s;
