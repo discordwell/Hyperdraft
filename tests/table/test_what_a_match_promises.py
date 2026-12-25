@@ -109,18 +109,17 @@ def lying(board: dict[str, Any]) -> list[tuple[str, str, str]]:
     return [one for key, value in board.items() if key != "cards" for one in under(value, key)]
 
 
-# Nothing hidden is shown (24): in every deal of what is hidden from a side the same cards lie at the same places of its board.
+# Nothing hidden is shown (24): in every deal of what is hidden from a side its board is the same to the last word, and the cards lie as they do in the match.
 @pytest.mark.parametrize("game", GAMES)
-def test_what_lies_on_the_board_is_the_same_in_every_deal_of_what_is_hidden(game):
+def test_a_board_is_the_same_in_every_deal_of_what_is_hidden(game):
     match, rng, seen = begin(game, 3), random.Random(3), 0
     for _ in range(5):
         walk(match, rng, 5)
         if match.ended is not None:
             break
-        mine = lying(match.board())
-        seen += len(mine)
-        for deal in range(2):
-            assert lying(match.board(match._deal_again(match.now, match.you, deal)[0])) == mine
+        mine, one, other = match.board(), *(match.board(match._deal_again(match.now, match.you, deal)[0]) for deal in range(2))
+        seen += len(lying(mine))
+        assert one == other and lying(one) == lying(mine)
     assert seen > 10
 
 
