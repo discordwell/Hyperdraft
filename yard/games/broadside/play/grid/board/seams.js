@@ -9,14 +9,14 @@ const EDGE = { port: [[-3.4, -1.7], [3.2, -1.7]], starboard: [[-3.4, 1.7], [3.2,
 const breaks = (n) => `${n} more ${n > 1 ? 'break' : 'breaks'} it`, stands = (n) => (n ? `${n} armor ${n > 1 ? 'stand' : 'stands'} there` : 'no armor stands there')
 /** seen: what the page draws. tones: hers and his, for a ring round whatever is hit in this turn and stays open for the next. */
 export function seams(t, { me, him, foes, ships }, [hers, his]) {
-  const { flat, low, high, UP } = t.scene, sign = (at, y, n, next, says) => t.tag(flat(at), y, icon('seam', n, { name: 'Stays open', says }), `seam${next ? ' next' : ''}`)
+  const { flat, low, high, UP, unit } = t.scene, sign = (at, y, n, next, says) => t.tag(flat(at), y, icon('seam', n, { name: 'Stays open', says }), `seam${next ? ' next' : ''}`)
   for (const f of foes) {
-    if (f.stays != null) { t.outline(low, f.cells, hers, 1, { w: 2.4, y: 1.4 }); sign([f.at[0] + 0.7, f.at[1] + 0.75], 4, f.stays, true, `It is not whole again next turn: ${breaks(f.stays)} then.`) }
+    if (f.stays != null) { t.outline(low, f.cells, hers, 1, { w: 2.4 * unit, y: 1.4 }); sign([f.at[0] + 0.7, f.at[1] + 0.75], 4, f.stays, true, `It is not whole again next turn: ${breaks(f.stays)} then.`) }
     else if (f.open != null && !f.ends) sign([f.at[0] + 0.7, f.at[1] + 0.75], 4, f.open, false, `It is not whole again yet: ${breaks(f.open)} this turn.`)
   }
   for (const [g, tone, other] of [[him, hers, me], [me, his, him]]) for (const side of new Set([...Object.keys(g?.open ?? {}), ...Object.keys(g?.stays ?? {})])) {
     const next = g.stays[side], n = next ?? g.open[side], bodies = [...(other?.cells ?? []), ...foes.flatMap((f) => f.cells), ...ships.map((p) => p.cell)]
-    if (next != null) high.line(EDGE[side].map(([a, o]) => flat(from(g, a, o))), 2.4, tone, 1, { y: UP * 0.6 })
+    if (next != null) high.line(EDGE[side].map(([a, o]) => flat(from(g, a, o))), 2.4 * unit, tone, 1, { y: UP * 0.6 })
     sign(free(AT[side].map(([a, o]) => from(g, a, o)), bodies), 4, n, next != null, next != null ? `What was used up there stays so: ${stands(n)} next turn.` : `What was used up there is not back yet: ${stands(n)} this turn.`)
   }
 }

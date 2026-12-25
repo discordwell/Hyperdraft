@@ -60,8 +60,10 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
           </Laid>
         ))}
         <Rail form="desk" sold={props.sold} hook={props.light !== null} />
+        {/* Until the sale is answered nothing else is sold: a press anywhere else puts the question away. Regression (a newcomer on Hard, 2026-12-24): a card was bought in the middle of it. */}
+        {props.light !== null && selling === props.light.lights && <div data-asks="sell" onClick={() => setSelling(0)} style={{ position: "absolute", inset: -2000, zIndex: 3, pointerEvents: "auto", background: "color-mix(in srgb, var(--ink) 45%, transparent)" }} />}
         {props.light !== null && (selling === props.light.lights ? (
-          <ActionButton actionKey={props.light.key} className="trader-board planked" control="sell" style={SELLS}><Plank n={6} loose />{props.light.sure}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></ActionButton>
+          <ActionButton actionKey={props.light.key} className="trader-board planked" control="sell" style={{ ...SELLS, zIndex: 4 }}><Plank n={6} loose />{props.light.sure}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></ActionButton>
         ) : (
           <TipButton words={{ title: SELL.name, line: SELL.line(props.light) }} className="trader-board planked" data-control="sell" onClick={() => setSelling(props.light!.lights)} style={SELLS}><Plank n={6} loose />{SELL.name}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></TipButton>
         ))}

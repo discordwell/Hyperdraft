@@ -85,13 +85,13 @@ function pricing(): Pricing {
 /** What a list of acts is worth, done once. */
 export const actsWorth = (acts: readonly Act[]): number => pricing().acts(acts);
 
-/** A train card's worth at a tier: the better of its Play side once and its Couple side over a fight; 0 for a card the train does not play. */
+/** A train card's worth at a tier: what it does by being in the deck, and the better of its Play side once and its Couple side over a fight; 0 for a card the train does not play. */
 export function trainCardWorth(_game: Game, card: CardDef, tier: number): number {
   const d = card.type === "junk" ? null : cardData(card);
   if (d === null) return 0;
   const at = tier > 0 ? 1 : 0;
   const free = d.lays?.[at] === 0 ? PRICE.energy : 0;
-  return Math.max(actsWorth(d.played[at]), actsWorth(d.coupled[at]) * ACTIVATIONS + THINS + free);
+  return actsWorth(d.inDeck?.[at] ?? []) + Math.max(actsWorth(d.played[at]), actsWorth(d.coupled[at]) * ACTIVATIONS + THINS + free);
 }
 
 // ---- a fitting ------------------------------------------------------------------------------------------------------

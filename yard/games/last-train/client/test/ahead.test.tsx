@@ -492,6 +492,8 @@ describe("the turn the page shows", () => {
     expect([pulled("regular"), pulled("hard")]).toEqual([[], ["The Tuba"]]);
     expect(highballLine(1, 0, ["The Tuba"])).toBe("The Tuba moves first. Your whole train activates once more, before any other foe acts.");
     expect(highballLine(1, 0, ["The Tuba", "The Drum"])).toContain("The Tuba and the Drum move first.");
+    // Alone in its room (Model One) there is no other foe for the train to come before.
+    expect(highballLine(1, 2, ["Model One"], false)).toBe("Model One moves first. Then your whole train activates once more, and your Drag is gone.");
   });
 
   // Regression (a player's run, 2026-12-23): with Fourth Stomach on, 23 damage coming and 10 health, the plate read "10, then

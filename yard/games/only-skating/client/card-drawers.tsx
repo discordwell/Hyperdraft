@@ -8,19 +8,26 @@ import { CardList, drawerListW, pilesOf } from "./card-list.tsx";
 import type { Listed } from "./card-list.tsx";
 import { cornerSizes } from "./margins.ts";
 import type { Model, Shape } from "./shape.tsx";
-import { DRAWER, ZONE } from "./shape.tsx";
+import { DRAWER, ZONE, mechOf } from "./shape.tsx";
+import { listedShut, shutsNext } from "./shut-out.tsx";
 import { byKind, faceOf, pileOf } from "./table.tsx";
 
 type Of = (typeof DRAWER)["deck" | "draw" | "discard"];
 
 const listed = (faces: readonly Listed["face"][]): readonly Listed[] => faces.map((face) => ({ uid: face.uid, face }));
 
+/** With what whoever steps in next shuts out of it. */
+const told = (m: Model, of: "draw" | "played") => (c: Listed): Listed => {
+  const stamp = listedShut(shutsNext(mechOf(m.obs)?.line, undefined), of, c.uid);
+  return stamp === null ? c : { ...c, stamp };
+};
+
 /** What each holds, and the zone its cards are drawn in: no pile's own, where a card that is drawn or spent flies to. */
 const HOLDS: Readonly<Record<Of, { readonly zone: string; readonly cards: (m: Model) => readonly Listed[] }>> = {
   [DRAWER.deck]: { zone: ZONE.deck, cards: (m) => listed((m.obs?.run.deck ?? []).map((c) => faceOf(c))) },
   // By kind and name, never in the order they come up in, which nobody knows.
-  [DRAWER.draw]: { zone: ZONE.inDraw, cards: (m) => listed([...pileOf(m, "draw")].sort(byKind)) },
-  [DRAWER.discard]: { zone: ZONE.inDiscard, cards: (m) => listed([...pileOf(m, "discard")].sort(byKind)) },
+  [DRAWER.draw]: { zone: ZONE.inDraw, cards: (m) => listed([...pileOf(m, "draw")].sort(byKind)).map(told(m, "draw")) },
+  [DRAWER.discard]: { zone: ZONE.inDiscard, cards: (m) => listed([...pileOf(m, "discard")].sort(byKind)).map(told(m, "played")) },
 };
 const holds = (name: string) => (HOLDS as Readonly<Record<string, (typeof HOLDS)[Of]>>)[name] ?? null;
 

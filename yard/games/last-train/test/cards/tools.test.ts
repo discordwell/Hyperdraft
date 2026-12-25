@@ -66,7 +66,7 @@ describe("the tools", () => {
       says: "Play: Gain # energy. Every foe gains # Strength. Couple for #: Gain # energy. Every foe gains # Strength.",
       plus: "Play: Gain # energy. Every foe gains # Strength. Couple for #: Gain # energy and draw a card. Every foe gains # Strength.",
     },
-    train_robbery: { says: "Play: Deal # damage. If the foe falls, gain # money. Couple: Deal # damage. Whenever a foe falls, gain # money." },
+    train_robbery: { says: "While this is in your deck, gain # more money after each fight. Play: Deal # damage. Couple: Deal # damage." },
     youre_hired: { says: "Play: Deal # damage. If that fells a foe about to hit, it joins your train and deals that blow each time it activates. Couple: Deal # damage. Every foe that falls about to hit joins your train." },
     hired_hand: { says: "Play or couple: Deal damage equal to the blow this foe had for you.", plus: "Play for #, or couple for #: Deal damage equal to the blow this foe had for you." },
     tune_up: {
@@ -90,8 +90,8 @@ describe("the tools", () => {
       plus: "Play: Your hand and your train change places. The cards you get cost # less to play this turn. Couple: You may couple on a loaded carriage. The old card comes back, free to play this turn.",
     },
     carry_on: {
-      says: "Play: Your front carriage activates, and starts the next fight coupled. Couple: When you win, this carriage and the one ahead stay coupled for the next fight.",
-      plus: "Play: Your two front carriages activate, and start the next fight coupled. Couple: When you win, this carriage and every one ahead stay coupled for the next fight.",
+      says: "Starts each fight coupled, with the top card of your draw pile ahead of it. Play: Draw # cards. Couple: Gain # Block. You keep your energy between turns.",
+      plus: "Starts each fight coupled, with the top # cards of your draw pile ahead of it. Play: Draw # cards. Couple: Gain # Block. You keep your energy between turns.",
     },
     golden_calf: { says: "Play: Pay # money to deal # damage. Couple: Deal # damage for every # money you have.", grows: [SCALE_COUNTS.money] },
     high_steaks: {
@@ -230,15 +230,22 @@ describe("the tools", () => {
     }
   });
 
-  it("Train Robbery: money for the foe this hit fells and for no other; coupled, for any foe that falls", () => {
-    for (const [card, [hit, pays, each]] of [["train_robbery", [11, 3, 1]], ["train_robbery+", [15, 4, 2]]] as const) {
-      const { s, hand } = stand({ hand: [card, "headbutt"], foes: "pair" });
-      const whole = playsAsSaid(still, s, at(hand[0]!, foe(s)));
-      expect([foe(s).hp - foe(whole).hp, whole.run.gold - s.run.gold]).toEqual([hit, 0]);
-      const weak = healths(s, 75, 6);
-      expect(playsAsSaid(still, weak, at(hand[0]!, foe(weak, 1))).run.gold - weak.run.gold).toBe(pays);
-      const rides = healths(stand({ hand: ["headbutt"], cars: [card], foes: "pair" }).s, 75, 6);
-      expect(playsAsSaid(still, rides, at(held(rides)[0]!, foe(rides, 1))).run.gold - rides.run.gold).toBe(each);
+  it("Train Robbery: a hit, played and coupled; and money after the fight, wherever the card is by then", () => {
+    /** The money there is more of once the fight is won with one hit. */
+    const pay = (o: Parameters<typeof stand>[0]): number => {
+      const { s, hand } = stand({ ...o, hand: ["headbutt", ...(o.hand ?? [])] });
+      const weak = healths(s, 1);
+      const won = playsAsSaid(still, weak, at(hand[0]!, foe(weak)));
+      expect(won.screen.screen).toBe("reward");
+      return won.run.gold - weak.run.gold;
+    };
+    for (const [card, [hit, pays, each]] of [["train_robbery", [11, 1, 4]], ["train_robbery+", [15, 2, 6]]] as const) {
+      const { s, hand } = stand({ hand: [card] });
+      expect(foe(s).hp - foe(playsAsSaid(still, s, at(hand[0]!, foe(s)))).hp).toBe(hit);
+      expect(takes(stand({ cars: [card] }).s)).toBe(each);
+      const without = pay({});
+      for (const where of [{ hand: [card] }, { cars: [card] }, { draw: [card] }]) expect(pay(where) - without, card).toBe(pays);
+      expect(pay({ hand: [card], draw: [card] }) - without).toBe(2 * pays);
     }
   });
 

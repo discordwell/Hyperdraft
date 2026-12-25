@@ -7,8 +7,8 @@
 import type { Act, ActKind, Hears, Standing, StandingName, Tally, WhoName } from "../types.ts";
 import { FROM_A_PLACE, MAY_ACTIVATE, flatActs, hearsOf } from "../types.ts";
 
-/** Whose acts they are: a card's Play side or Couple side, or a fitting's (a rider's, a debt's) rules. */
-export type Said = "played" | "coupled" | "bolted";
+/** Whose acts they are: a card's Play side or Couple side, what it does by being in the deck, or a fitting's (a rider's, a debt's) rules. */
+export type Said = "played" | "coupled" | "inDeck" | "bolted";
 /** Where an act stands: whose it is, what the `on` it is under hears (null under none), whether it is an act of the side itself and not inside another, whether an act before it took something, and whether it is done as a hit fells a foe. */
 type Where = { readonly face: Said; readonly under: readonly Hears[] | null; readonly top: boolean; readonly taken: boolean; readonly felled?: boolean };
 
@@ -51,9 +51,14 @@ const HEARS: Readonly<Record<Hears, true>> = {
   lost: true, burned: true, cowAboard: true, foeHits: true, struck: true, stopped: true, boarded: true, felled: true,
 };
 
+/** Why nothing she keeps past a fight is got in one, and why what a win gives asks nothing of the fight. */
+const NO_STAYING = "somebody who plays well would stay in a fight that is won for more of it";
+const underWon = (w: Where): boolean => w.under?.includes("won") ?? false;
+
 const TALLY: Field = {
   bad: (x, w, act) => {
     if (typeof x !== "string" || !Object.hasOwn(TALLIES, x)) return `counts ${JSON.stringify(x)}, nothing the train counts`;
+    if (underWon(w)) return `counts ${x} as a fight is won: ${NO_STAYING}`;
     switch (TALLIES[x as Tally]) {
       case "place":
         return w.face === "coupled" ? null : `counts ${x}, which only a carriage reads`;
@@ -76,7 +81,7 @@ const who = (...more: readonly string[]): Field => ({
     if (isObj(x)) return Object.keys(x).length === 1 && (atLeast(x["first"], 1) || atLeast(x["last"], 1)) ? null : `names ${JSON.stringify(x)}, not the first or the last so many`;
     if (typeof x !== "string" || !Object.hasOwn(WHOS, x)) return `names ${JSON.stringify(x)}, no carriage the train names`;
     if (x === "heard") return w.under !== null ? null : "names the carriage it heard about, and hears nothing";
-    return w.face === "coupled" || !FROM_A_PLACE.includes(x as WhoName) ? null : `names ${x}, and ${w.face === "played" ? "a card played" : "a fitting"} stands on no carriage`;
+    return w.face === "coupled" || !FROM_A_PLACE.includes(x as WhoName) ? null : `names ${x}, and ${{ played: "a card played", inDeck: "a card in the deck", bolted: "a fitting" }[w.face as Exclude<Said, "coupled">]} stands on no carriage`;
   },
 });
 const COND: Field = {
@@ -125,12 +130,11 @@ const ACT: { readonly [K in Exclude<ActKind, "while">]: Fields<FieldsOf<Act, "do
   light: { who: who() },
   putOut: {},
   tune: { who: who() },
-  carry: { who: who() },
   copy: { who: who(), n: SOME },
   throw: { n: SOME, to: opt(oneOf("hand")) },
   drawTo: { n: SOME },
   shuffle: {},
-  couple: { from: oneOf("draw", "discard", "lost", "hand", "cinder"), n: must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1)), times: opt(SOME) },
+  couple: { from: oneOf("draw", "discard", "lost", "hand", "cinder", "self"), n: must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1)), times: opt(SOME) },
   change: { less: opt(SOME) },
   return: { who: oneOf("self", "heard"), to: oneOf("hand", "train"), free: opt(oneOf("couple", "both")) },
   next: { ...COUNT, what: oneOf("draw", "energy", "block", "passes") },
@@ -153,7 +157,7 @@ const HOLD: { readonly [W in StandingName]: Fields<FieldsOf<Standing, "what", W>
   softer: N, holds: N, carHolds: N,
   takesAll: { to: opt(oneOf("hand")) }, saves: { rest: opt(YES) },
   safe: WHO, tuned: WHO, twice: WHO, fireproof: WHO,
-  keepHand: NONE, sharedHerd: NONE, swingLay: { less: opt(must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1))) }, carriesOn: { who: oneOf("ahead", "allAhead") }, deadMirror: { better: opt(YES) }, cowsGive: { who: opt(oneOf("ahead")) }, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE, noHand: NONE, moves: { activate: opt(SOME) },
+  keepHand: NONE, keepEnergy: NONE, sharedHerd: NONE, swingLay: { less: opt(must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1))) }, deadMirror: { better: opt(YES) }, cowsGive: { who: opt(oneOf("ahead")) }, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE, noHand: NONE, moves: { activate: opt(SOME) },
   handBack: N, oweHealth: N, playCinders: N, cheaper: N, comesBack: { n: NUM }, laidTimes: N, bothLines: N, alightTimes: N, burnLate: N, spareFires: N, startPasses: { n: EVERY }, morePasses: N, mirror: N, hitsMore: N, cowsCount: N, dragSlips: N,
   moreCars: { n: SIGNED }, boxcars: N, highballCost: { n: NUM }, fewerCinders: N, softCinders: { n: NUM },
   moreDraw: { n: SIGNED, from: opt(SOME) }, moreEnergy: { n: SIGNED, from: opt(SOME) },
@@ -217,14 +221,18 @@ function actProblem(a: unknown, w: Where): string | null {
 function misplaced(a: Act, w: Where): string | null {
   // A Play line can activate carriages, so an answer has a carriage do one only where it may do that itself.
   const activates = a.do === "activate" || a.do === "highball" || a.do === "playLine" || (a.do === "swap" && a.activate === true);
+  const startsCoupled = a.do === "couple" && a.from === "self";
+  if (startsCoupled && !(w.face === "inDeck" && (w.under?.every((h) => h === "fight") ?? false))) return "a couple of itself that no card in the deck does as it hears a fight: it is how a card starts one coupled";
   // What a carriage or a fitting does as it hears activates nothing (language.ts, a listener): its own hit or Heat would set it off for ever.
-  if ((activates || a.do === "couple") && w.under !== null && !w.under.every((h) => MAY_ACTIVATE.includes(h) || (a.do === "couple" && h === "turnStart"))) return `a ${a.do} under an on that hears ${w.under.join(" or ")}: an answer activates carriages only as it hears ${MAY_ACTIVATE.join(", ")}`;
+  if ((activates || (a.do === "couple" && !startsCoupled)) && w.under !== null && !w.under.every((h) => MAY_ACTIVATE.includes(h) || (a.do === "couple" && h === "turnStart"))) return `a ${a.do} under an on that hears ${w.under.join(" or ")}: an answer activates carriages only as it hears ${MAY_ACTIVATE.join(", ")}`;
   if (a.do === "couple" && a.from === "cinder" && (typeof a.n !== "number" || "times" in a)) return "a couple of new Cinders that says all or times: it is so many, and each does once what the back carriage does";
+  if (startsCoupled && (typeof a.n !== "number" || "times" in a)) return "a couple of itself that says all or times: so many cards come with it, and none activates before the first pass";
+  if ((a.do === "scrip" || a.do === "heal") && !(w.under?.every((h) => h === "fight" || h === "won") ?? false)) return `a ${a.do} inside a fight, and she keeps it past the fight: ${NO_STAYING}`;
+  if (a.do === "on" && hearsOf(a).includes("won") && [a.atLeast, a.first, a.nth, a.every, a.uses].some((x) => x !== undefined)) return `an on that hears only some fights won: ${NO_STAYING}`;
   if (a.do === "change" && w.face !== "played") return `a change on ${w.face === "coupled" ? "a Couple side" : "a fitting"}: the train would come off with each pass`;
   if (a.do === "change" && w.under !== null) return "a change under an on: the train comes off as the card is played, and by no answer";
   if (a.do === "on" && a.by !== undefined && !hearsOf(a).every((h) => h === "lost")) return `an on that hears ${hearsOf(a).join(" or ")} by ${a.by}: only a carriage lost is lost by something`;
   if (a.do === "return" && a.free !== undefined && a.to !== "hand") return "a return to the train that is free: nobody couples it";
-  if (a.do === "while" && a.what === "carriesOn" && (w.face !== "coupled" || !w.top)) return "a carriesOn that is no Couple side's own: it is read of the carriages that stand as the fight is won";
   if (a.do === "burn" && a.n === "all" && flatActs(a.each).some((x) => x.do === "throw" && x.n > 1)) return "a burn of every Cinder that throws 2 for each: they double with every carriage that does it, without end";
   if (a.do === "highball" && w.face === "coupled") return "a highball on a Couple side: a pass starts no pass";
   if (a.do === "swap" && a.which === "sides" && w.face !== "coupled") return "a swap of the sides on a Play side: a card played stands on no carriage";
@@ -243,6 +251,14 @@ function misplaced(a: Act, w: Where): string | null {
 
 /** Why a side of a card is not said in the language, or null. */
 export const sideProblem = (acts: unknown, face: "played" | "coupled"): string | null => actsProblem(acts, { face, under: null, top: true, taken: false });
+
+/** Why what a card does by being in the deck is not said in the language, or null. */
+export function inDeckProblem(rules: unknown): string | null {
+  const problem = actsProblem(rules, { face: "inDeck", under: null, top: true, taken: false });
+  if (problem !== null) return problem;
+  const act = (rules as readonly Act[]).find((a) => a.do !== "on" || !hearsOf(a).every((h) => h === "fight" || h === "won"));
+  return act === undefined ? null : `a ${act.do} that hears no fight start and none won: a card in the deck is nowhere in between`;
+}
 
 /** Why the rules of a fitting are not said in the language, or null. */
 export function rulesProblem(rules: unknown): string | null {

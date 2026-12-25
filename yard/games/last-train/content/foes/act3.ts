@@ -18,20 +18,20 @@ import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
 
 export const ACT3_FOES = {
   // ---- the openings ----
-  // Each hunts one paint, and the first carriage of it from the front is the one it shoots; where the train has none of it
-  // the shot is Daisy's. grown: 64; 9, 11. small: 54; 7, 7
+  // Each hunts one paint, which is the paint of his own cloth in his pictures, and ropes the first carriage of it from the
+  // front; where the train has none of it the blow is Daisy's. grown: 64; 9, 11. small: 54; 7, 7
   outrider: {
     name: "Blue Outrider", role: "regular", hp: 94, data: { at: "alongside" },
     cycle: [move("Ride Down", "club", [hit(6)], 2), move("Out of the Blue", "club", [onCar(12, "car:blue")], 2)],
   },
-  // It shoots first, so on turn 1 one of the three goes for a carriage and two for her. grown: 64; 11, 9
+  // It strikes first, so on turn 1 one of the three goes for a carriage and two for her. grown: 64; 11, 9
   outrider_white: {
-    name: "White Outrider", role: "regular", hp: 94, data: { at: "alongside" }, drawnAs: "outrider",
+    name: "White Outrider", role: "regular", hp: 94, data: { at: "alongside" },
     cycle: [move("Whitewash", "club", [onCar(12, "car:white")], 2), move("Ride Down", "club", [hit(6)], 2)],
   },
   // grown: 64; 9, 11
   outrider_yellow: {
-    name: "Yellow Outrider", role: "regular", hp: 94, data: { at: "alongside" }, drawnAs: "outrider",
+    name: "Yellow Outrider", role: "regular", hp: 94, data: { at: "alongside" },
     cycle: [move("Ride Down", "club", [hit(6)], 2), move("Yellow Streak", "club", [onCar(12, "car:yellow")], 2)],
   },
   // What he lights works twice as the next turn starts and burns up as it ends, and then the brand falls: that turn goes

@@ -41,13 +41,13 @@ import { useTerms } from "../wiki/terms.ts";
 import type { InputKind } from "../app/input.ts";
 import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
-import { cardPage, hasPage, pagesNow, setGameTerms, setFramed, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
+import { cardPage, opensPage, pagesNow, setGameTerms, setFramed, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
 import { followActs } from "../wiki/reached.ts";
 import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { METRICS, PHONE } from "../theme/css.ts";
 import { asText } from "../theme/text.ts";
-import { useTextPx } from "./text-px.ts";
+import { useTextFactor, useTextPx } from "./text-px.ts";
 import type { TipExtra } from "./tip-extra.ts";
 export type { TipExtra };
 
@@ -279,11 +279,15 @@ export class Tips {
     this.putsDown = f;
   }
   /**
-   * Opens the wiki at `page`, where the build holds it (wiki/pages.ts); the chain closes as the panel opens. False, and
+   * Opens the wiki at `page`, where the build holds it or may (wiki/pages.ts `opensPage`); the chain closes as the panel opens. False, and
    * nothing done, for a page it does not hold: a click on a thing with no page does nothing.
+   *
+   * Nor while a card goes with the mouse (ui/drag.ts `carry`): every click is the card's then, whatever it falls on, and what
+   * explains itself lets it go on to the hand. Regression (a player's look, 2026-12-24): with a card carried a click on
+   * "Money: 20" opened its page over the fight.
    */
   wiki(page: string | null | undefined): boolean {
-    if (!hasPage(page) || this.wikiOpener === null) return false;
+    if (dragging() || !opensPage(page) || this.wikiOpener === null) return false;
     // The keyboard in the chain goes back to the thing it explains, so closing the page gives it back there.
     const root = this.open;
     const at = typeof document === "undefined" ? null : document.activeElement;
@@ -971,7 +975,7 @@ export const tips = new Tips();
  * The wiki page of what an explanation explains: the one it was opened with, else its anchor's: the thing's
  * `data-thing`, the word's term (`data-term`, a status chip's `data-term-of`), the card it is or holds (wiki/pages.ts
  * `cardPage`), else the term its title names whole ("Cracks 2"), else what the game says of that title (game.ts
- * `WikiParts.thingPage`). Null where none is known; whether the build holds the page is wiki/pages.ts `hasPage`.
+ * `WikiParts.thingPage`). Null where none is known; whether a press opens it is wiki/pages.ts `opensPage`.
  */
 export function pageOfOpen(o: Pick<Open, "page" | "el" | "from" | "words">): string | null {
   if (o.page != null) return o.page;
@@ -1229,11 +1233,9 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // "hovering over something should bring up a tooltip and clicking should bring up the wiki"), where the build
       // holds it; a thing with no page takes the click for nothing.
       if (by.current !== "mouse" || !(e.target instanceof Element) || !clickGoesToPage(e.currentTarget, e.target, opts.acts)) return;
-      const page = pageOfOpen({ page: opts.page ?? null, el: e.currentTarget, from: e.currentTarget, words: wordsRef.current });
-      if (!hasPage(page)) return;
+      if (!tips.wiki(pageOfOpen({ page: opts.page ?? null, el: e.currentTarget, from: e.currentTarget, words: wordsRef.current }))) return;
       e.stopPropagation();
       e.preventDefault();
-      tips.wiki(page);
     },
     onContextMenu: (e) => holdOnRightClick(e, () => held(e.currentTarget)),
   };
@@ -1882,7 +1884,7 @@ function Explanation(props: {
   const reads = props.input === "keys" && o.by !== "keys" ? "mouse" : props.input;
   const tap = finger ? TOUCH_MIN : 28;
   const page = pageOfOpen(o);
-  const toWiki = held && hasPage(page);
+  const toWiki = held && opensPage(page);
   const anchor = o.from ?? o.el;
   const card = depth === 1 ? cardFaceOf(anchor) : null;
   // A card's own words are the explanation of the card itself; an anchor round a card shows them once held.
@@ -2120,7 +2122,7 @@ export function TipLayer() {
   useSyncExternalStore(subscribePages, pagesNow, pagesNow);
   const store = useContext(StoreContext);
   const page = useContext(BoxContext), phone = page?.form === "phone";
-  const slip = page === null ? null : (store?.skin.tips?.slip?.(page, store.game.art.picture) ?? null);
+  const text = useTextFactor(), slip = page === null ? null : (store?.skin.tips?.slip?.(page, store.game.art.picture, text) ?? null);
   const input = useInputKind();
   useEffect(() => {
     setThingPages(store?.game.wiki?.thingPage);

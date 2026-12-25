@@ -62,9 +62,9 @@ function act(es: EncSim, uid: EnemyUid, watch: ActWatch | undefined): void {
   const goesOn = (): boolean => enc.outcome === null && enemyByUid(es, uid) !== null;
   const moves = seen && !instead && goesOn();
   if (moves) runEffect(es, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
-  if (goesOn()) runFoeActed(es, uid);
+  if (goesOn()) runPushed(es, () => runFoeActed(es, uid));
   if (seen) watch?.(es, actor, instead ? "instead" : "ran");
-  // What it sets off alone: a card that has it move in your turn (`movesNow`) is not done yet.
+  // Here and above, what it sets off alone: a card that has it move in your turn (`movesNow`) is not done yet.
   if (moves && attacks && enc.outcome === null) runPushed(es, () => fireHook(es, { on: "enemyAttacked", enemy: uid }));
   // Made anew and not deleted from: V8 turns a record that loses a member into a hash table, slow to read and to copy.
   const { tookFromYou: _took, ...turn } = enc.turnState;

@@ -94,18 +94,20 @@ export class KeptRow<S extends Placed> {
 
   /**
    * The row for these cards where the game lays them now. The same hand twice is the same row, and in another room the hand
-   * is laid anew; how wide a card is raised, and what is left between two that go aside, may change with every card that comes or goes.
+   * is laid anew; how wide a card is raised, and what is left between two that go aside, may change with every card that
+   * comes or goes. `stands`: the game keeps their places itself (places.ts), so they are where it says whatever the pointer
+   * rests on, and it reads whoever stands there.
    */
-  lay(uids: readonly number[], spots: readonly S[], keeps: Keeps): Row<S> {
+  lay(uids: readonly number[], spots: readonly S[], keeps: Keeps, stands = false): Row<S> {
     const [is, room] = [JSON.stringify([uids, spots]), JSON.stringify([keeps.room.left, keeps.room.right])];
     if (is === this.is && room === this.room) return this.row;
     const [were, anew] = [this.row.uids, room !== this.room];
     [this.is, this.room, this.laid] = [is, room, { uids, spots }];
-    this.row = this.at === null || anew ? this.laid : this.kept(this.row, this.laid, this.at, keeps);
+    this.row = this.at === null || anew || stands ? this.laid : this.kept(this.row, this.laid, this.at, keeps);
     // Of a hand all new it reads nothing until it moves, and nothing is kept for it.
     if (this.at !== null && !uids.some((uid) => were.includes(uid))) [this.uid, this.at] = [null, null];
     // What it read is there still, or its place is another's now.
-    else if (this.at !== null && this.uid !== null && !uids.includes(this.uid)) this.uid = this.under(this.at.x);
+    else if (this.at !== null && this.uid !== null && (stands || !uids.includes(this.uid))) this.uid = this.under(this.at.x);
     return this.row;
   }
   /** `now` with the line the pointer is in as `stays` has it. */
@@ -212,12 +214,12 @@ export type ReadRow<S extends Placed> = {
 };
 
 /** `KeptRow` for a component: it is drawn again whenever the row or what the pointer reads has changed. */
-export function useRow<S extends Placed>(uids: readonly number[], spots: readonly S[], keeps: Keeps): ReadRow<S> {
+export function useRow<S extends Placed>(uids: readonly number[], spots: readonly S[], keeps: Keeps, stands = false): ReadRow<S> {
   const [, draw] = useReducer((n: number) => n + 1, 0);
   const ref = useRef<KeptRow<S> | null>(null);
   const kept = (ref.current ??= new KeptRow<S>(draw));
   useEffect(() => () => kept.stop(), [kept]);
-  const row = kept.lay(uids, spots, keeps);
+  const row = kept.lay(uids, spots, keeps, stands);
   /** Does it, and draws anew where it changed something. */
   const then = (what: () => void): void => {
     const [on, now] = [kept.on, kept.now];

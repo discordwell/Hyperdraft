@@ -36,7 +36,10 @@ describe("a boss opened directly", () => {
 describe("new cards opened directly", () => {
   it.each(Object.entries(CARD_STARTS))("opens %s on its fight's first turn, by a name no boss has, with the card it is called by in the hand", (id, key) => {
     expect(NAMES.map(([n]) => n)).not.toContain(id);
-    const s = TRIAL_STARTS[id]!(3);
+    const door = TRIAL_STARTS[id]!(3);
+    const opened = engine.step(door, engine.legal(engine.observe(door))[0]!.key);
+    if (!opened.ok) throw new Error(opened.reason);
+    const s = opened.state;
     const { screen } = engine.observe(s).inner;
     expect(screen.view).toBe("encounter");
     expect(engine.legal(engine.observe(s)).length).toBeGreaterThan(1);

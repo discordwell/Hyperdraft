@@ -27,7 +27,7 @@ import type { AshState, TrainState } from "../../mechanics/types.ts";
 import { ASH } from "../../mechanics/types.ts";
 import { art, aspectOf, stage } from "../art.tsx";
 import { Fight } from "../fight.tsx";
-import { givesOf, layPrice, only } from "../gives.ts";
+import { deckGives, givesOf, layPrice, only } from "../gives.ts";
 import { glyphs } from "../glyphs.tsx";
 import { handSpots, trainLayout } from "../layout.tsx";
 import { NO_RIDING } from "../rail/parts.ts";
@@ -344,10 +344,17 @@ describe("the signs on a card in the hand", () => {
     expect(gives("nobody_left_behind")).toBe("(cows 1) / hit 2, +");
   });
 
-  // Regression (a stranger's look, 2026-12-24): Carry On and its better one had the same signs, and the better Twice Cooked,
-  // which sets two carriages alight, had a flame with no number beside the plain one's 1.
+  // Regression (a stranger's look, 2026-12-24): the better Twice Cooked, which sets two carriages alight, had a flame with
+  // no number beside the plain one's 1.
   it("tell a card from its better one, where what the better one gives more of is what a sign counts", () => {
     for (const id of ["carry_on", "twice_cooked"]) expect(gives(id, 1), id).not.toBe(gives(id));
+  });
+
+  it("say what a card does by being in the deck apart from both its sides, and of no other card", () => {
+    const deck = (id: string, tier = 0): string => deckGives(words(id, tier)).map((s) => `${s.glyph} ${s.text}`).join(", ");
+    expect(["train_robbery", "carry_on"].map((id) => [deck(id), deck(id, 1)])).toEqual([["gold +1", "gold +2"], ["couple 2", "couple 3"]]);
+    expect([gives("train_robbery"), gives("train_robbery", 1)]).toEqual(["hit 11 / hit 4", "hit 15 / hit 6"]);
+    expect(playable.filter((d) => deck(String(d.id)) !== "").map((d) => String(d.id)).sort()).toEqual(["carry_on", "train_robbery"]);
   });
 
   // Regression (the same look): one little wagon stood for free laying, doubled Heat, foes drawn to a carriage, one let go
@@ -365,7 +372,7 @@ describe("the signs on a card in the hand", () => {
     expect(gives("all_change")).toBe("change / hand 1, +");
     expect([gives("dead_ringers"), gives("dead_ringers", 1)]).toEqual(["couple 2, + / cinder fire, +", "couple 3, + / cinder fire, +"]);
     expect([gives("look_no_hooves"), gives("look_no_hooves", 1)]).toEqual(["no-hand, passes 4, + / no-hand, passes 3, +", "no-hand, passes 6, + / no-hand, passes 4, +"]);
-    expect([gives("carry_on"), gives("carry_on", 1)]).toEqual(["fire, label 1, + / (label 2)", "fire, label 2, + / (label 2+)"]);
+    expect([gives("carry_on"), gives("carry_on", 1)]).toEqual(["draw 3 / guard 2, +", "draw 4 / guard 2, +"]);
     const undrawn = playable.filter((d) => !/draw/i.test(words(String(d.id)))).map((d) => String(d.id));
     expect(wearing("draw").filter((id) => undrawn.includes(id))).toEqual([]);
   });

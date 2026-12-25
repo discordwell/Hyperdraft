@@ -201,7 +201,7 @@ const SIGN_LOOKS: Readonly<Record<string, string>> = {
   habit: "two arrows round a diamond", junk: "card with a black blot", exhausted: "crossed out card on fire", twice: "two cards", turn: "hourglass with sand", later: "arrow out of a card", foe: "horned mask", draw: "card with an arrow down", discard: "card with an arrow up", deck: "two tall cards",
   upgrade: "arrow up from a line", relic: "five-pointed star", health: "a heart", gold: "button with four holes", map: "folded map", fights: "two crossed swords", elite: "two crossed bones", rest: "bed with a z", unknown: "question mark", last: "flag on a pole",
   "foe-dial": "compass needle", "foe-mourns": "crying face in a veil", "foe-thief": "fish hook", "foe-guard": "shield with an arrow", "foe-shut": "shell on a card", "foe-flinches": "broken sword", "foe-answers": "two arrows opposite ways", "foe-twin": "two linked rings", "foe-nails": "nail in a board",
-  "goes-under": "arrow down into waves", "foe-tide": "horse standing still", "foe-rights": "rocking bowl with an arrow", "foe-arms": "tentacle with a lamp", "foe-fog": "face in fog", "foe-rings": "ringing bell", "foe-fears": "closed eye with lashes", "foe-asleep": "two z sleeping", "foe-tolls": "bell with a clapper", "foe-leads": "small crown", "foe-splits": "cracked in two halves",
+  "last-attack": "card with a sword", "last-other": "card with a cross", "goes-under": "arrow down into waves", "foe-tide": "horse standing still", "foe-rights": "rocking bowl with an arrow", "foe-arms": "tentacle with a lamp", "foe-fog": "face in fog", "foe-rings": "ringing bell", "foe-fears": "closed eye with lashes", "foe-asleep": "two z sleeping", "foe-tolls": "bell with a clapper", "foe-leads": "small crown", "foe-splits": "cracked in two halves",
   "foe-locks": "closed padlock", "foe-calls": "music notes", "foe-withdraws": "turtle in its shell", "foe-joins": "three drops together", "foe-cornered": "two slanted lines pulled apart", "foe-baits": "fishing rod with a ball", "foe-last": "man with sword on rock", "foe-heavy": "ship's anchor", "foe-mends": "heart with a plus",
   "foe-eats": "flame in a toothed mouth", "foe-learns": "snail shell", "foe-falls": "big drop and two small", "foe-swallows": "arrow into a mouth", "foe-hatches": "cracked egg", "foe-burns": "burning candle with wax", "foe-buries": "card in a grave", "foe-wing": "one bird's wing", "foe-pulls": "moon over waves",
   "foe-crust": "hexagon in a hexagon", "foe-shoal": "two fish", "foe-swells": "sword and an arrow up", "foe-drinks": "flame over a cup", "foe-counts": "metronome with a hand", "foe-hide": "fish scales in rows", "foe-spines": "spiky star", "foe-wave": "big wave curling", "foe-down": "man lying down", "foe-planks": "planks falling in the water",
@@ -257,6 +257,8 @@ const MOVES: readonly SignEntry[] = [
   { sign: "bleeding", name: "Bleeding", line: "On you: you lose that much health as your turn starts, and one less each time." },
   { sign: "junk", name: "Junk", line: "It puts a card you can't play among yours." },
   { sign: "hesitate", name: "Loses its move", line: "It does nothing when you end your turn." },
+  { sign: "last-attack", name: "After an attack", line: "It does this instead if your last card is an attack." },
+  { sign: "last-other", name: "After no attack", line: "It does this instead if your last card is not an attack." },
   { sign: "goes-under", name: "Falls first", line: "It falls before it can act, so its move never comes." },
 ];
 /** A mark that says something of this turn only, or that several foes have with a number of their own. */
@@ -277,8 +279,8 @@ const MARKS: readonly (readonly [mark: string, name: string, line: string])[] = 
   ["aloft", "In the air", "Nothing more hurts it this turn."],
   ["rising", "Rising", "It has only just come. Until your next hand only Bleeding hurts it."],
   ["new", "Just in", "It makes no move this turn. The one it shows is for the next."],
-  ["next", "More to come", "When everybody here has fallen, somebody else comes."],
-  ["returns", "Comes back", "It isn't over when this one falls."],
+  ["next", "More to come", "When everybody here has fallen, somebody else comes. The number is how many are still to come."],
+  ["returns", "Comes back", "It isn't over when this one falls. The number is how many are still to come."],
 ];
 /** The foes whose name may stand in the open: none that a boss rises as (index.ts `comesBack`). */
 function keyOfSigns(rises: ReadonlySet<string>): readonly SignEntry[] {

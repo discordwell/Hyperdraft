@@ -175,7 +175,7 @@ export function fakePort(f: FakeFight): TrainPort {
       const c = f.cards.get(uid)!;
       return c.cinder ? 0 : (KINDS[c.key as CardKey]?.cost[c.tier > 0 ? 1 : 0] ?? 1);
     },
-    topCard: () => f.draws[0] ?? null,
+    drawPile: () => f.draws,
     discarded: () => f.discard,
     inDrawPile: (uid) => f.draws.includes(uid),
     bolted: () => [...bolted(...f.fittings), ...f.bolted],

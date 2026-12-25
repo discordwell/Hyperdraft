@@ -36,6 +36,7 @@ export const DRAWN = {
   sealed: p('b', 'M1 3H31V9.500H1Z') + p('a', 'M4 12H28V16H4ZM4 18.500H28V22.500H4ZM4 25H28V29H4Z'),
   early: p('a', 'M2 15H13V28H2ZM13 17H18L16 23H13Z') + p('b', 'M19 10L29 5L31 10L21 15Z'),
   stops: p('a', 'M3 2H9V30H3Z') + p('b', 'M12 16L22 6V12H30V20H22V26Z'),
+  double: p('a', 'M4 6L15 16L4 26ZM17 6L28 16L17 26Z'), // as the two points before each of theirs on the board (still.js)
   leaves: p('b', 'M2 2H15V7H7V25H15V30H2Z') + p('a', 'M10 12H19V5L31 16L19 27V20H10Z'),
   comes: p('b', 'M2 2H12V7H7V25H12V30H2Z') + p('a', 'M31 12H22V5L10 16L22 27V20H31Z'),
   beaten: at(0, -2, p('a', 'M0 6H5.500V14H0ZM8 6H13.500V14H8Z') + p('b', 'M0 14H5.500V22H0ZM8 14H13.500V22H8Z')) + at(0.5, 5, p('a', 'M16 6H21.500V14H16ZM24 6L32 14H24Z') + p('b', 'M16 14H21.500V22H16ZM24 14H32L24 22Z'), ' rotate(20 22 14)'), // the hull of the first sign, broken in two, and its front goes down (the lead, 2026-12-24: "it reads as nothing")

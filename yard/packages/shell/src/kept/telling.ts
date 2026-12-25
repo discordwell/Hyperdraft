@@ -27,6 +27,7 @@ const tellings = new WeakMap<object, Map<string, Promise<Told>>>();
 export function tellKept(store: Store<GameShape>, runId: string, endedAt: string | null): Promise<Told> {
   const of = tellings.get(store) ?? new Map<string, Promise<Told>>(), id = `${runId} ${endedAt}`;
   tellings.set(store, of);
+  void TELL.want();
   const now = of.get(id) ?? tell(store, runId);
   of.set(id, now);
   return now;
@@ -42,10 +43,27 @@ export function logOf(store: Store<GameShape>, runId: string): RunLog | null {
   }
 }
 
+/**
+ * What tells a run, once it is here. A fetch that was given up on is made again by whoever asks for a story next (`tellKept`).
+ * Regression (found by reading, HOLD FAST's lead, 2026-12-25): kept while the line was down, a run stayed untold until the
+ * page was loaded anew, and its page said that the browser had had no room for its steps.
+ */
+const teller = (): Promise<NonNullable<ReturnType<typeof TELL.now>["it"]>> =>
+  new Promise((ok) => {
+    const look = (): void => {
+      const { it } = TELL.now();
+      if (it === null) return;
+      stop();
+      ok(it);
+    };
+    const stop = TELL.subscribe(look);
+    look();
+  });
+
 async function tell(store: Store<GameShape>, runId: string): Promise<Told> {
   const log = logOf(store, runId);
-  if (log === null || !(await TELL.want())) return null;
-  const { tellRun, summed } = TELL.now().it!, model = store.getSnapshot().model;
+  if (log === null) return null;
+  const { tellRun, summed } = await teller(), model = store.getSnapshot().model;
   const steps = tellRun(store.game, log, model);
   let at = steps.next();
   for (let from = performance.now(); at.done !== true; at = steps.next()) {

@@ -21,7 +21,7 @@ import type { FoeWord } from "../mechanics/train/foe-words/rows.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { capital, numberWord } from "../mechanics/train/say.ts";
 import { HOOKED } from "./parts.ts";
-import { CLIMBS_AGAIN, actOn, cardsThat, fittingNumber, limitWith, movesFirst, numberOn, spendsHeat } from "./reads.ts";
+import { CLIMBS_AGAIN, actOn, cardsThat, fittingNumber, limitWith, MOVES_FIRST, numberOn, spendsHeat } from "./reads.ts";
 
 const t = trainTuning(game);
 const ash = ashTuning(game);
@@ -88,7 +88,7 @@ const DONE = actOn("well_done", "coupled", "if").when.least ?? 1;
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the train ------------------------------------------------------------------------------------------------------
   "t:train": [
-    { id: "train-keeps", q: "Do my carriages stay on for the next fight?", a: `No. Every fight starts with empty carriages, and the cards you coupled are back in your deck. Only ${card("carry_on")} keeps some of them coupled: a carriage that will stay wears a luggage label.`, also: ["do coupled cards come back after a fight", "can I keep a carriage for the next fight", "what is the luggage label on my carriage", "do I lose the cards I couple when the fight ends", "does my train carry over between fights", "do my cards stay on the train next fight"] },
+    { id: "train-keeps", q: "Do my carriages stay on for the next fight?", a: `No, except a ${card("carry_on")} and the card in a ${fit("first_class_berth")}: they start each fight coupled. A ${card("carry_on")} also couples the top card of your draw pile ahead of it. Every other carriage is empty, and the cards you coupled are back in your deck.`, also: ["do coupled cards come back after a fight", "can I keep a carriage for the next fight", "why are two cards coupled already as the fight starts", "do I lose the cards I couple when the fight ends", "does my train carry over between fights", "do my cards stay on the train next fight"] },
   ],
   "t:locomotive": [
     { id: "locomotive-hit", q: "Can a foe hit the locomotive?", a: "No. No foe can hit the locomotive or the caboose. A hit lands on a carriage or on you.", also: ["can the engine be destroyed", "can my engine take damage", "does the locomotive have health"] },
@@ -123,7 +123,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- the pass and activating ----------------------------------------------------------------------------------------
   "t:pass": [
-    { id: "pass-first", q: "Is there a pass on the first turn of a fight?", a: "Yes, but your carriages are empty, so nothing happens unless you have a Berth.", also: ["does my train do anything on turn one", "why did nothing happen on the first turn"] },
+    { id: "pass-first", q: "Is there a pass on the first turn of a fight?", a: "Yes, but your carriages are empty, so nothing happens unless you have a Berth or a Carry On.", also: ["does my train do anything on turn one", "why did nothing happen on the first turn"] },
     { id: "pass-order", q: "Does the order of my carriages matter?", a: `Yes. They activate from front to back, so a ${card("coal_shovel")} ahead of a ${card("steam_hammer")} pays for its hit in the same pass. A ${card("coal_shovel")} behind the ${card("steam_hammer")} pays for its hit in the next pass.`, also: ["where should I put a carriage", "which carriage should go first", "should heat carriages go in front"] },
     { id: "pass-draw", q: "Can I use cards a carriage draws in the pass?", a: "Yes. The pass comes before you play anything, so they are in your hand this turn.", also: ["do carriages draw before my turn", "when does Mail Car draw"] },
   ],
@@ -171,7 +171,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- the lever ------------------------------------------------------------------------------------------------------
   "t:highball": [
-    { id: "highball-before-foes", q: "Does a Highball come before the foes act?", a: `Yes, so a foe it beats makes no move. On Hard some foes are an exception, and a sign on them says so. These move before a Highball: ${listed(movesFirst("quick"))}. These move before they fall: ${listed(movesFirst("parting"))}.`, also: ["do my carriages hit first in a highball", "is a highball before the enemy turn", "why did it hit me before my highball"] },
+    { id: "highball-before-foes", q: "Does a Highball come before the foes act?", a: `Yes, so a foe it beats makes no move. On Hard some foes are an exception, and a sign on them says so. These move before a Highball: ${listed(MOVES_FIRST)}. In the last act there are some that move before they fall.`, also: ["do my carriages hit first in a highball", "is a highball before the enemy turn", "why did it hit me before my highball"] },
     { id: "highball-boarded", q: "Does a carriage with a foe on it activate in a Highball?", a: "No. It sits out until you beat the foe. A Highball goes past Drag, not past a foe.", also: ["does a highball free a boarded carriage", "do boarded carriages activate in a highball"] },
     { id: "highball-cinders", q: "How many Cinders does a Highball drop?", a: `One for every carriage that activated in it: three carriages drop three. One a foe stands on doesn't count, and neither does a dead carriage, unless ${card("dead_ringers")} has it activate.`, also: ["how many Cinders will I get", "do I get a Cinder for every carriage", "does a dead carriage drop a Cinder", "how many Cinders does a Highball throw"] },
     { id: "highball-idle", q: "Does a carriage that did nothing in a Highball still count for its Cinders?", a: `Yes, if it activated. A ${card("steam_hammer")} with no Heat to spend counts like any other.`, also: ["does Steam Hammer drop a Cinder with no Heat", "do all my carriages drop a Cinder"] },
@@ -231,7 +231,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- the turn -------------------------------------------------------------------------------------------------------
   "t:start-of-turn": [
-    { id: "turn-hand", q: "Do I keep the cards I don't play?", a: `No. Your hand goes to your discard pile when you end your turn, and you draw ${draws} new cards.`, also: ["does my hand carry over", "can I hold a card for next turn", "what happens to cards left in my hand"] },
+    { id: "turn-hand", q: "Do I keep the cards I don't play?", a: `No, unless something says you keep your hand, as a coupled ${card("baggage_car")} does. Otherwise it goes to your discard pile when you end your turn, and you draw ${draws} new cards.`, also: ["does my hand carry over", "can I hold a card for next turn", "what happens to cards left in my hand"] },
   ],
   "t:end-of-turn": [
     { id: "turn-order", q: "What happens first when I end my turn?", a: "The cards you coupled activate. Then a Highball or Wide open makes its pass, carriages whose time is up burn, the Cinders in your hand burn, and the foes act.", also: ["what order do things happen in at the end of my turn", "do my Cinders burn before the Highball", "do carriages burn up before the foes act"] },
@@ -245,7 +245,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "later-whistle", q: `Do cards kept for next turn count for ${card("whistle_stop")}?`, a: `They count the turn your train draws them, not the turn you get them. So a ${card("whistle_stop")} behind a ${card("mail_car")} counts them in a Highball.`, also: ["does Whistle Stop work in a highball", "do kept cards count as extra cards"] },
   ],
   "t:energy": [
-    { id: "energy-carries", q: "Does energy carry over to the next turn?", a: `No. What you don't use is gone, and you start each turn with ${eco.energy}.`, also: ["can I save energy", "do I keep energy I didn't spend"] },
+    { id: "energy-carries", q: "Does energy carry over to the next turn?", a: `No, unless something says you keep it, as a coupled ${card("carry_on")} does. Otherwise what you don't use is gone, and you start each turn with ${eco.energy}.`, also: ["can I save energy", "do I keep energy I didn't spend"] },
     { id: "energy-coupled", q: "Is energy from a carriage any use to me?", a: "Yes. In the pass it is yours to spend that turn, and energy it gives as you end your turn is there next turn.", also: ["when does a carriage give me energy", "is energy from the pass added to my turn"] },
   ],
   // ---- hits -----------------------------------------------------------------------------------------------------------
@@ -274,7 +274,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:intent": [
     { id: "intent-number", q: "What does the number over a foe mean?", a: "The number by a sword is the damage its next hit will do, before your Block. The number by a fist is Strength it is about to gain.", also: ["what does the number over the enemy mean", "what is the number above a foe", "how much damage will a foe do", "how hard will the enemy hit", "what do the signs over a foe mean"] },
     { id: "intent-order", q: "How does a foe choose its next move?", a: "It doesn't choose. Every foe has a set order of moves and goes round it again. Hover over the foe, or hold it, to see its next moves in order, by their signs. Their numbers include the Strength it already has.", also: ["do foes attack at random", "what will the foe do after this", "what will the enemy do next turn", "what is this foe's attack pattern", "how do I know what the enemy will do two turns from now", "do enemies repeat their moves"] },
-    { id: "intent-falls", q: "Why did a foe hit me as I beat it?", a: `On Hard some foes move before they fall: ${listed(movesFirst("parting"))}. If you fell one in a turn it starts with more than half its health, it makes its move first. The sign for it is a horseshoe and a skull. Take it to half in one turn and fell it in the next, and it falls without that move.`, also: ["why did the Vulture hit me when I killed it", "why did it hit me in my own turn", "what do the horseshoe and the skull mean", "what does moves before it falls mean"] },
+    { id: "intent-falls", q: "Why did a foe hit me as I beat it?", a: `On Hard some foes of the last act move before they fall. If you fell one in a turn it starts with more than half its health, it makes its move first. The sign for it is a horseshoe and a skull. Take it to half in one turn and fell it in the next, and it falls without that move.`, also: ["why did it hit me when I killed it", "why did it hit me in my own turn", "what do the horseshoe and the skull mean", "what does moves before it falls mean"] },
     { id: "intent-decoy", q: "If I couple a card at the back, does the foe hit that one instead?", a: "Yes, if it is going for your back carriage. A card you couple is on your train before the foes act, so it is the back carriage by then.", also: ["can I change which carriage a foe hits", "how do I protect my back carriage", "can I put something behind my best carriage"] },
     { id: "intent-arrow", q: "What does the arrow pointing at a carriage mean?", a: "The foe goes for a carriage. The one it will hit has the damage on it. If any of the hit gets past your Block, the carriage is destroyed: its card is torn.", also: ["what is the arrow over the carriage", "what does the arrow with a number mean"] },
     { id: "intent-none", q: "What if a foe goes for a carriage and I have none?", a: "The hit lands on you.", also: ["what happens if there is no back carriage", "does the attack miss if I have no carriages"] },

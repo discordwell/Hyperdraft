@@ -21,11 +21,12 @@ import { TRAIN, flatActs } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
 import { nearEnd } from "./beds.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
-import type { Size } from "./blow.ts";
-import { LAYS_MS, PLATE_SITS_MS, POPS_MS, TEARS_MS, sizeOf, sizeTold } from "./blow.ts";
+import type { Shot, Size } from "./blow.ts";
+import { LAYS_MS, PLATE_SITS_MS, POPS_MS, TEARS_MS, shotOf, sizeOf, sizeTold } from "./blow.ts";
 import { GAIN_MS } from "./gains.tsx";
 import { COAL } from "./thrown.tsx";
 import type { Stumbler } from "./rail/ride.ts";
+import { flungOf } from "./flung.ts";
 import { gaitOf, stumblerOf } from "./rail/ride.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
@@ -167,20 +168,12 @@ const BY_HOW: Readonly<Record<string, Strike>> = { club: "by.club", fist: "by.cl
 /** How long the Devil is let be before he strikes, ms, and how far the music goes for it: there is nothing to hear, and that is what is heard. */
 const SILENCE = { ms: 450, dip: 24, again: [130, 260] } as const;
 
-/** What a carriage, or Daisy with a card, strikes with, by the card's kind; any other by what it runs on. */
-const BY_CARD: Readonly<Record<string, Strike>> = {
-  headbutt: "by.brow", ram: "by.brow", cowcatcher: "by.brow", cow_tipping: "by.brow", stampede: "by.brow", cowlossus: "by.brow", mad_cow: "by.brow", bull_bar: "by.brow", get_off_my_train: "by.brow",
-  buckshot: "by.shot", buffalo_gun: "by.shot", rivet_gun: "by.shot", slag_shot: "by.shot", powder_car: "by.shot", slingshot: "by.whip", cattle_prod: "by.whip",
-  steam_hammer: "by.hammer", trip_hammer: "by.hammer", ratchet: "by.hammer", crankshaft: "by.hammer", flywheel: "by.hammer", coupling_rod: "by.hammer",
-  wrecking_crane: "by.hook", ticket_punch: "by.stamp", moving_violation: "by.stamp",
-};
-export function strikesWith(kind: string | null): Strike {
-  const own = BY_CARD[kind ?? ""];
-  if (own !== undefined) return own;
-  const k = (KINDS as Readonly<Record<string, (typeof KINDS)[keyof typeof KINDS] | undefined>>)[kind ?? ""];
-  if (k === undefined) return "by.iron";
-  if (k.paint === "ash") return "by.fire";
-  return flatActs([...k.played[0], ...k.coupled[0]]).some((a) => a.do === "heat" || (a.do === "spend" && a.what === undefined)) ? "by.steam" : "by.iron";
+/** What a card that throws steam, embers or shot (blow.ts `shotOf`) strikes with, where that is not by what it runs on. */
+const BY_CARD: Readonly<Record<string, Strike>> = { cowcatcher: "by.brow", slingshot: "by.whip", coupling_rod: "by.hammer" };
+const BY_SHOT: Readonly<Record<Shot, Strike>> = { iron: "by.iron", steam: "by.steam", shot: "by.shot", ember: "by.fire" };
+/** What a carriage, or Daisy with a card, strikes with: what is seen to come at him (flung.ts), or else crosses to him (blow.ts). */
+export function strikesWith(kind: string | null, played = false): Strike {
+  return flungOf(kind, played)?.by ?? BY_CARD[kind ?? ""] ?? BY_SHOT[shotOf(kind)];
 }
 
 // ---- what a cue holds -------------------------------------------------------------------------------------------------
@@ -305,7 +298,7 @@ function trainStrikes(b: Extract<Beat, { readonly beat: "attack" }>, beats: read
   const pace = beats.find((x): x is Extract<Beat, { readonly beat: "pace" }> => x.beat === "pace")?.rate ?? 1;
   // Past twice the pace there is no room for it before the blow.
   if (pace >= 4) return [];
-  const by = strikesWith(beats.find((x): x is Extract<Beat, { readonly beat: "pose" }> => x.beat === "pose" && x.who === b.who)?.pose ?? null);
+  const by = strikesWith(beats.find((x): x is Extract<Beat, { readonly beat: "pose" }> => x.beat === "pose" && x.who === b.who)?.pose ?? null, b.who === FIG.hero);
   return [ask(by, { lands: LANDS[by], gain: QUIETER(pace) })];
 }
 

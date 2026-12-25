@@ -17,7 +17,7 @@ import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import type { GlyphName } from "./shape.tsx";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
 import type { Does } from "../mechanics/train/plays-now.ts";
-import { cardSides } from "./sides.ts";
+import { cardSides, deckLine } from "./sides.ts";
 
 /**
  * `waits`: it comes only with something said before it ("Every third card …"), or so much for each of something there may
@@ -76,8 +76,6 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /upgrade your (?:(two|three) )?(?:front|back) carriages?(?: for this fight)?/i, glyph: "upgrade", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
   { find: /(?<=(?:\b(two|three)\b[^.]*)?)set (it|them) alight/, glyph: "light", text: (m) => (m[2] === "it" ? "1" : String(COUNTED[m[1] ?? ""] ?? "")) },
   { find: /your hand and your train change places/i, glyph: "change", text: () => "" },
-  { find: /(?<=(?:\b(two|three)\b[^.]*)?)starts? the next fight coupled/, glyph: "label", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
-  { find: /this carriage and (the|every) one ahead stay coupled for the next fight/, glyph: "label", text: (m) => (m[1] === "the" ? "2" : "2+") },
   { find: /set (?:your (two|three)|the carriage|your train)[\w ]* alight/i, glyph: "light", text: (m) => (m[1] !== undefined ? String(COUNTED[m[1]]) : /either side/.test(m[0]) ? "2" : /the carriage/i.test(m[0]) ? "1" : "") },
   { find: /(?<!with )\b(\d+|a) cows? (?:climbs? )?aboard(?: each of your (two|three))?/i, glyph: "cows", text: (m) => String(Number(one(m[1])) * (COUNTED[m[2] ?? ""] ?? 1)) },
   { find: /gains (\d+|a) cows? for every cow/, glyph: "cows", text: (m) => `×${m[1] === "a" ? 2 : Number(m[1]) + 1}` },
@@ -165,6 +163,19 @@ function givesNow(half: Gives, does: readonly Does[]): Gives {
     return text === undefined || (text === s.text && s.waits !== true) ? s : { glyph: s.glyph!, text };
   });
   return signs.every((s, i) => s === half.signs[i]) ? half : { ...half, ...told(signs, true) };
+}
+
+/** What a card gives by being in the deck: more money for each fight won, and how many cards start a fight coupled, itself among them. */
+const FROM_DECK: readonly MarkRule[] = [
+  { find: /gain (\d+) more money after each fight/, glyph: "gold", text: (m) => `+${m[1]}` },
+  { find: /\bstarts each fight coupled, with the top (?:(\d+) cards|card)/i, glyph: "couple", text: (m) => String(1 + Number(m[1] ?? 1)) },
+];
+export function deckGives(words: string): readonly Sign[] {
+  const line = deckLine(words);
+  return FROM_DECK.flatMap((r) => {
+    const m = line.match(r.find);
+    return m === null ? [] : [{ glyph: r.glyph, text: r.text!(m) }];
+  });
 }
 
 /** What a card gives played, and what its carriage gives coupled; one of a single part gives it played. `does`: what it would do played now, for a card in the hand. */

@@ -19,7 +19,7 @@
 // fake one (test/helpers/fake-port.ts).
 
 import type { Json, Tuning } from "../../../packages/core/src/index.ts";
-import type { Act, ByTier, CarName, Hears, Rule, StandingName, Till } from "./language.ts";
+import type { Act, ByTier, CarName, Hears, Listen, Rule, StandingName, Till } from "./language.ts";
 import type { Doing } from "./train/acts.ts";
 
 export * from "./language.ts";
@@ -111,6 +111,9 @@ export type ScaleCount = (typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS];
  * carriages, by number where it stands on the train. A bare digit, or an act's number the sentence leaves out, is a fault
  * of the train's check (train/own.ts).
  *
+ * `inDeck`: what the card does by being in the deck, whether it is drawn or not: rules like a fitting's that hear a fight start
+ * or its win. Its words stand above both sides.
+ *
  * `lays`: what coupling the card costs at a tier, whatever its cost and the least a lay costs say (null: they say it). Its
  * words name it.
  */
@@ -122,14 +125,15 @@ export type CardData = {
   readonly owner?: "LN216" | "LN217";
   readonly played: ByTier<readonly Act[]>;
   readonly coupled: ByTier<readonly Act[]>;
-  readonly own?: { readonly played?: OwnWords; readonly coupled?: OwnWords };
+  readonly inDeck?: ByTier<readonly Listen[]>;
+  readonly own?: { readonly inDeck?: OwnWords; readonly played?: OwnWords; readonly coupled?: OwnWords };
   readonly lays?: ByTier<number | null>;
   /** A bottle a foe hands out (content/bottles.ts): it is played and never coupled. */
   readonly bottle?: true;
 };
 
-/** What a fitting, a rider or a thing the run owes does: its rules, and its key. A relic carries the rules as `mech.rules`. */
-export type Bolted = { readonly key: string; readonly rules: readonly Rule[] };
+/** What a fitting, a rider, a thing the run owes or a card in the deck does: its rules, its key, and which card it is. A relic carries the rules as `mech.rules`. */
+export type Bolted = { readonly key: string; readonly rules: readonly Rule[]; readonly card?: number };
 
 // ---- a foe: `mech.train` on an enemy definition (3.7, 10) ----------------------------------------------------------
 
@@ -428,8 +432,7 @@ export type Landing = { readonly struck: Lay | null; none: number; readonly took
  * - `lostBy`: how often each card's own carriage was destroyed. `gone`: the cards of carriages destroyed, in order, the
  *   newest last. `lately`: how many went since your last turn began to end, `ended` since this turn did.
  * - `tuned`: the cards that are upgraded for the rest of the fight: the run's deck has them so until the fight closes
- *   (train/index.ts `closes`). `carried`: the cards a card played has start the next fight coupled, each with the place it
- *   stood on then; absent for none. `worn`: what each carriage has taken of the hits
+ *   (train/index.ts `closes`). `worn`: what each carriage has taken of the hits
  *   on it, for one that `holds` so much in all.
  * - `notes`: a number a foe's own word keeps, by a name of its own. `worked`: how often each card's carriage has activated.
  * - `blockLeft`: the Block she still had (`n`) as a turn started (`turn`), before it went; absent until she has some.
@@ -444,7 +447,6 @@ export type FightTally = {
   lately: number;
   ended: number;
   tuned: number[];
-  carried?: Lay[];
   worn: Record<string, number>;
   notes: Record<string, number>;
   worked: Record<string, number>;
@@ -560,8 +562,6 @@ export type TrainState = {
  *   until its carriage is.
  * - `gift`: the three card kinds Buck holds out at the first switch, by key, until one is taken or left; absent otherwise.
  * - `brought`: the card of his that was taken, by uid, until the fight after it closes: that fight's first hand holds it.
- * - `carried`: the cards that start the next fight coupled, each with the place it stood on, front first; written as a fight is
- *   won (train/carry.ts), and absent where none does and in a run saved before there were any.
  * - `riders`: the riders aboard, by key, in the order picked up. `owed`: what the run owes or is owed, by key, and how long
  *   each runs (`Term`). Their rules are the content's (content/riders.ts), read as a fitting's are.
  * - `cows`: the cows that ride with her for good: in the cab as each fight starts.
@@ -578,7 +578,6 @@ export type TrainRun = {
   readonly berthing?: number;
   readonly gift?: readonly string[];
   readonly brought?: number;
-  readonly carried?: readonly Lay[];
   readonly riders?: readonly string[];
   readonly owed?: Readonly<Record<string, Term>>;
   readonly cows?: number;
@@ -661,7 +660,6 @@ export type RoadRun = {
  *   much Drag is off the train, by a card of yours.
  * - `tuned` (card, flatcar): the card of a carriage is upgraded for the rest of the fight. One of a carriage just lost
  *   names the place it stood on.
- * - `carried` (card, flatcar): a carriage will start the next fight coupled.
  * - `still`: the train makes no pass as the turn starts, for that was promised away.
  * - `tip`, `cut`, `kick` (card, flatcar): a foe tips a carriage off the rails, cuts the back one off, or kicks one loose: told
  *   in place of `loose` (`leave`'s `told`). `saved` (card, flatcar): a carriage takes a whole hit and is destroyed by it.
@@ -696,7 +694,7 @@ export type RoadRun = {
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "parting", "singsOn", "sung", "leaps", "again", "hire", "noHand"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "parting", "singsOn", "sung", "leaps", "again", "hire", "noHand"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
@@ -829,12 +827,12 @@ export type TrainPort = {
   readonly card: (uid: number) => { readonly key: string; readonly tier: number; readonly cinder: boolean };
   /** What is printed on a card as its cost, at its tier; 0 on one with none (junk). */
   readonly cost: (uid: number) => number;
-  /** The card on top of the draw pile, which nobody has seen, and the cards of the discard pile, the newest last. */
-  readonly topCard: () => number | null;
+  /** The cards of the draw pile, the top one first, which nobody has seen, and those of the discard pile, the newest last. */
+  readonly drawPile: () => readonly number[];
   readonly discarded: () => readonly number[];
   /** Whether this card is in the draw pile. Where in it, nobody knows. */
   readonly inDrawPile: (uid: number) => boolean;
-  /** What is bolted on or rides along, in the order got: the fittings, then the riders, then what the run owes. */
+  /** What is bolted on or rides along, in the order got: the fittings, then the riders, then what the run owes, then what cards do by being in the deck. */
   readonly bolted: () => readonly Bolted[];
   /**
    * Whether any card of the run, on either side at either tier, or anything bolted on says this word. Most fights use a

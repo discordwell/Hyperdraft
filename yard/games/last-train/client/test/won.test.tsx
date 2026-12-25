@@ -151,7 +151,7 @@ describe("who falls last", () => {
   // Regression (a stranger's look, 2026-12-24): the Heeler lay with his four paws cut off along one line, and the Gandy
   // Dancer's rose stood in the air over him: the top of a drawing was left out, or nothing of it.
   it("lies there without what flew off him, and with all the rest of him", () => {
-    expect(Object.keys(LOOSE).sort()).toEqual(["fence_rider", "gandy_dancer", "heeler", "outrider"]);
+    expect(Object.keys(LOOSE).sort()).toEqual(["fence_rider", "gandy_dancer", "heeler", "outrider", "outrider_white", "outrider_yellow"]);
     for (const foe of Object.keys(LOOSE)) {
       const cut = cutOf(foe)!;
       expect(cut.length, foe).toBeGreaterThan(6);

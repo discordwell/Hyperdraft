@@ -42,7 +42,7 @@ function runKept(raw: string | null): string | null {
   }
 }
 
-type Kept = { readonly lessons?: unknown; readonly record?: unknown; readonly text?: unknown };
+type Kept = { readonly lessons?: unknown; readonly record?: unknown; readonly text?: unknown; readonly volumes?: unknown };
 
 /** His settings as the browser keeps them, read without the game: what the page needs of them before it has come. */
 export function keptSettings(storage: Storage | null): Kept {
@@ -52,6 +52,12 @@ export function keptSettings(storage: Storage | null): Kept {
     // Unreadable settings are the game's own (save.ts `readSettings`).
     return {};
   }
+}
+
+/** How loud he has the sounds of the page itself, 0 to 1. */
+export function keptLoudness(storage: Storage | null): number {
+  const { master = 1, ui = 1 } = (keptSettings(storage).volumes ?? {}) as { readonly master?: number; readonly ui?: number };
+  return master * ui;
 }
 
 /** The title's facts as the browser's storage has them, for a page at `address`: what the game's own title will say of them (Title.tsx). */

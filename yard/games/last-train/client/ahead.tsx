@@ -666,22 +666,6 @@ export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; 
   );
 }
 
-/**
- * The luggage label on a carriage that starts the next fight coupled, hung at the top right corner of its card, clear of
- * the cows' and of its fire's mark; with the draw pile's sign on one that will find no carriage there and goes into that pile.
- */
-export function StaysMark(props: { readonly stands: boolean }) {
-  const look = useMark();
-  const said = { title: "Luggage label", line: props.stands ? "When you win, this carriage starts the next fight coupled." : "When you win, there is no carriage for it in the next fight: its card goes into your draw pile." };
-  const tip = useTip(said, { focusable: false, page: "c:carry_on" });
-  return (
-    <span {...tip} data-stays={props.stands ? "train" : "draw"} role="img" aria-label={`${said.title}. ${said.line}`} style={{ position: "absolute", right: -9, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: "0 3px", borderRadius: 4, background: "var(--plate)", color: "var(--game-ink-bone)", border: "1.5px solid var(--game-ink-bone)", lineHeight: 1, zIndex: 1 }}>
-      <Glyph name="label" size={look.px} />
-      {!props.stands && <Glyph name="draw" size={look.px} />}
-    </span>
-  );
-}
-
 /** When a carriage does its Play line, in the words of its mark. */
 const LINE_WHEN: Readonly<Record<LineNow["when"], string>> = { now: "It does its Play line", laid: "As it couples it does its Play line too", ends: "It is destroyed as this turn ends, and does its Play line", lost: "If it is destroyed it does its Play line", turn: "Each turn it does this Play line" };
 /** What the mark says: when, how often, and the line itself, as its card says it. */
