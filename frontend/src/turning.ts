@@ -108,6 +108,11 @@ export function useCovered(): boolean {
 const SAME = 'page-picture';
 const sameOn = (el: Element | null | undefined, name = SAME) => (el instanceof HTMLElement ? el : null)?.style.setProperty('view-transition-name', name);
 
+const isAs = (a: Element, b: Element): boolean => {
+  const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+  return p.width > 0 && (['x', 'y', 'width', 'height'] as const).every((of) => Math.abs(p[of] - q[of]) < 1);
+};
+
 let hung: Promise<unknown> | null = null;
 /** A game has something of its own over the whole page (a curtain), and `shut` is when it covers it: until that is taken away (`null`) a page is
  * turned behind it, without a picture of the one before. The board is `useCovered` until it stands; who hung it takes it away then. */
@@ -164,6 +169,13 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
     await stands(true);
     const door = opens && document.querySelector('.t-door');
     if (!door) return;
+    // A door that is one picture from edge to edge opens as that, with all that is on it: its figures and boards stood over the other boxes of the shelf while the land still grew (critic 14i, 2026-12-25).
+    const land = [...door.children].find((el) => el.matches('.t-door-picture'));
+    if (land && isAs(land, door)) {
+      sameOn(door);
+      named.push(door);
+      return;
+    }
     // Its words lie over the picture while it opens. What has no size of its own, because all of it is placed on the page, is not taken along: each of its parts is.
     [...door.children].flatMap((el) => (el.clientHeight || !el.children.length ? [el] : [...el.children])).forEach((el, i) => {
       sameOn(el, el.matches('.t-door-picture') ? SAME : `page-words-${i}`);

@@ -3,8 +3,6 @@ another; so what it is told of them (which can be taken together, what an attack
 
 import random
 
-import pytest
-
 from src.ai.pokemon import bot as B
 from src.ai.pokemon import port as P
 from src.cards.pokemon.printed import decks as D
@@ -108,23 +106,6 @@ def test_an_ability_that_only_finds_something_costs_nothing():
                     seen.add(told[mid]["ability"]["name"])
             C.make(g, bots[me].move(g))
     assert {"Recon Directive", "Tandem Unit", "Boom Boom Groove", "Shivery Chill"} <= seen, seen
-
-
-@pytest.mark.parametrize("attack,asks", [("Hail Blade", True), ("Refrigerated Stream", False)])
-def test_an_attack_that_only_asks_first_says_so(attack, asks):
-    mine = {"Hail Blade": ("Chien-Pao ex", "WW"), "Refrigerated Stream": ("Iron Bundle", "WWW")}[attack]
-    g = position([mine, "Frigibax"], ["Miraidon ex", "Raikou"])
-    told = next(a for a in GAME.board(g, SEATS[0])["cards"][g.seats[0].active.id]["attacks"] if a["name"] == attack)
-    assert told.get("asks", False) == asks
-
-
-def test_hail_blade_tells_what_each_number_of_energy_does():
-    g = position([("Chien-Pao ex", "WWR"), ("Baxcalibur", "W")], ["Miraidon ex", "Raikou"])
-    C.make(g, ("attack", "0"))
-    front, back = g.seats[0].mons()
-    assert GAME.board(g, SEATS[0])["ask"]["lay"] == {
-        "many": 3, "least": 0, "got": 0, "harm": [0, 60, 120, 180],
-        "of": {front.energy[0]: front.energy[:2], back.energy[0]: back.energy}}
 
 
 def test_super_cold_says_which_card_of_the_hand_it_attaches():

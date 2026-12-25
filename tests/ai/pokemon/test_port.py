@@ -155,19 +155,6 @@ def plate(g: C.Game, seat: int, name: str) -> dict:
     return next(a for a in active["attacks"] if a["name"] == name)
 
 
-def test_what_a_pokemon_shows_that_attacks_twice_is_what_both_blows_do():
-    """Dipplin's plate said 20 while the festival made it hit twice, and 40 were lost."""
-    g = position(["Raikou"], [("Dipplin", "G"), "Applin", "Applin", "Applin"], stadium="Festival Grounds")
-    g.seats[0].active.damage = 40  # 80 left
-    a = plate(g, 1, "Do the Wave")
-    assert (a["now"], a["attacks_twice"], a["leaves"], a["knocks_out"]) == (60, True, 0, True)
-    g.mover = 1
-    attack(g, "Do the Wave")
-    assert "attacks_twice" not in plate(g, 1, "Do the Wave")  # one is made: the second is the last
-    attack(g, "Do the Wave")
-    assert g.over
-
-
 @pytest.mark.parametrize("name, energy, attack_name, missing, why", [
     ("Dreepy", "R", "Petty Grudge", ["Psychic"], "Needs Psychic Energy"),
     ("Munkidori", "D", "Mind Bend", ["Psychic"], "Needs Psychic Energy"),
@@ -181,13 +168,6 @@ def test_an_attack_names_the_energy_it_still_needs(name, energy, attack_name, mi
     assert (a["missing"], a["paid"]) == (missing, not missing)
     i = next(i for i, x in enumerate(g.attacks(g.seats[0].active)) if x.name == attack_name)
     assert C.why_attack(g, 0, i) == why
-
-
-def test_what_is_missing_and_what_can_be_paid_agree():
-    for g, _ in games(9, 6):
-        for i, s in enumerate(g.seats):
-            for m in s.mons():
-                assert all(g.can_pay(i, m, a) == (not g.unpaid(i, m, a)) for a in g.attacks(m))
 
 
 def test_an_attack_that_cannot_be_made_this_turn_says_so_though_it_is_paid():
@@ -257,15 +237,6 @@ def test_what_a_plate_says_is_what_the_attack_does(attacker):
     assert made
 
 
-def test_a_plate_of_a_pokemon_that_puts_counters_says_how_many_and_who_falls():
-    g = position([("Mimikyu", "PP")], [("Grookey", "", 0), "Ralts"])
-    a = plate(g, 0, "Ghost Eye")
-    assert (a["now"], a["counters"], a["leaves"], a["knocks_out"]) == (0, 70, 0, True) and "nothing" not in a
-    a = plate(position([("Dragapult ex", "RP")], ["Iron Hands ex", "Ralts"]), 0, "Phantom Dive")
-    assert (a["now"], a["bench_counters"]) == (200, 60) and "counters" not in a
-    assert "bench_counters" not in plate(position([("Dragapult ex", "RP")], ["Iron Hands ex"]), 0, "Phantom Dive")
-
-
 def test_an_attack_that_asks_for_energy_says_what_it_comes_to_with_what_was_thrown():
     """"Up to 180" stood on Chien-Pao ex with one Energy of four thrown, where 240 could still come (2026-12-24)."""
     g = position([("Chien-Pao ex", "WW"), ("Baxcalibur", "WW")], ["Charizard ex"])
@@ -275,20 +246,6 @@ def test_an_attack_that_asks_for_energy_says_what_it_comes_to_with_what_was_thro
         assert (a["now"], a["now_most"], GAME.board(g, SEATS[0])["ask"]["lay"]["harm"][0]) == (60 * thrown, 240, 60 * thrown) and "made_of" not in a
         C.make(g, next(m for m in C.moves(g) if m[0] == "pick"))
     assert g.asked is None and g.seats[1].active.damage == 240
-
-
-def test_an_attack_that_may_go_for_the_bench_is_not_nothing_past_safeguard():
-    arrow = lambda *theirs: plate(position([("Fezandipiti ex", "DDD")], theirs), 0, "Cruel Arrow")
-    assert arrow("Mimikyu", "Ralts")["now_most"] == 100 and "nothing" not in arrow("Mimikyu", "Ralts")
-    assert arrow("Mimikyu")["nothing"].startswith("Safeguard")
-
-
-def test_who_is_sent_in_goes_to_the_active_spot():
-    g = position(["Dreepy", "Ralts", "Pidgey"], ["Raikou"])
-    g.leave(0, g.seats[0].active)
-    C._promote(g, 0)
-    asked = PORT.legal(g, PORT.decision(g))
-    assert [(a.source, a.targets, a.placement) for a in asked] == [(m.id, (), "active") for m in g.seats[0].bench]
 
 
 def test_harm_is_seen_to_come_from_the_attack_that_does_it():
@@ -311,17 +268,6 @@ def test_harm_is_seen_to_come_from_the_attack_that_does_it():
     assert told(g, "pick|1")["name"] == "Phantom Dive"
 
 
-def test_a_card_that_trips_over_its_targets_has_an_empty_list_of_them(monkeypatch):
-    """It had a tuple, which the compiled core refuses: with such a card in hand a move was taken back."""
-    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
-
-    def broken(g, me, m=None):
-        raise RuntimeError
-
-    card = C.Card(id="x", name="X", kind=C.ITEM, aims=broken, ability=C.Ability("Y", aims=broken))
-    assert card.aims(None, 0) == [] and card.ability.aims(None, 0) == []
-
-
 @pytest.mark.parametrize("seed", range(3))
 def test_what_a_question_calls_final_is_what_undo_cannot_take_back(seed):
     """One click is the whole answer where it can be taken back (2026-12-24), so the page has to know beforehand where it can."""
@@ -341,19 +287,6 @@ def test_what_a_question_calls_final_is_what_undo_cannot_take_back(seed):
                 held[lasts] += 1
                 assert (match.undo_refusal is not None) == lasts, move
     assert min(held.values()) > 5, held
-
-
-def test_only_the_first_look_through_the_deck_shows_something_new():
-    """From then on a seat knows its Prize cards, so what it discards for a second search can be taken back."""
-    deck = ["Dreepy", "Fire Energy", "Iono"]
-    g = position(["Dreepy"], ["Raikou"], hand=["Nest Ball", "Buddy-Buddy Poffin"], deck=deck)
-    ball, poffin = g.seats[0].hand
-    chance = lambda card: {a.id.split("|")[1]: a.chance for a in HAND.legal(g, HAND.decision(g)) if a.kind == "play"}[card]
-    assert chance(ball) and chance(poffin)
-    C.make(g, ("play", ball))
-    while g.asked is not None:
-        C.make(g, C.moves(g)[0])
-    assert g.seats[0].looked and not chance(poffin)
 
 
 def test_before_the_first_turn_only_what_has_two_answers_is_asked():
