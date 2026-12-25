@@ -258,7 +258,7 @@ function clear(t) {
       if (!open.length) break; open.sort((a, b) => cost(...a) - cost(...b)); [x, y] = open.shift()
     } return best
   }
-  const small = bodies(t.seen).filter((q) => q.id !== 'me' && q.id !== 'him').map((q) => t.scene.framed(q.id)).filter(Boolean).concat([...t.glass.svg.querySelectorAll('[data-key^=gone],[data-key^=clamp],[data-key^=dry]')].map((e) => plain(e.getBoundingClientRect()))) // and no number and no button on a ship or on a cross (the lead, 2026-12-23, letter 42: "no sign covers a ship")
+  const small = bodies(t.seen).filter((q) => q.id !== 'me' && q.id !== 'him').map((q) => t.scene.framed(q.id)).filter(Boolean).concat([...t.glass.svg.querySelectorAll('[data-key^=gone],[data-key^=clamp],[data-key^=dry],[data-key^=blow] text')].map((e) => plain(e.getBoundingClientRect()))) // and no number and no button on a ship or on a cross (the lead, 2026-12-23, letter 42: "no sign covers a ship"), nor on the "4 short" beside a bar (25 December 2026: on a phone a ×2 left "4 sho" of it)
   if (t.focus !== came?.id) came = t.focus && mouse ? { id: t.focus, at: mouse } : null
   if (came && !t.over) { const [x, y] = came.at; small.push({ left: x - 12, right: x + 12, top: y - 22, bottom: y + 12 }) } // nothing comes up under the pointer: the ×2 of the Drones that were pointed at lay there, and the press that should take them up was an order (24 December 2026)
   // The button that is pointed at stays under the pointer, and all else gives way to it. (A stranger, 2026-12-23: the ×2 "slid from under my pointer, the press did nothing, I ended the turn: no win". What it showed took its place.)
