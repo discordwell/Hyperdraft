@@ -134,7 +134,7 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
       {slips.map((slip, i) => {
         const shown = leaving ? Math.min(out(slip.key), 1 - (stamping / GONE) ** 2) : out(slip.key);
         const box = down
-          ? { left: hangsFrom(room.x, edge.hangs, props.health, u), top: room.y + edge.full - 2 + i * (SLIP.tall * larger * u + edge.head), width: SLIP.line * larger * u, height: SLIP.tall * larger * u + edge.head }
+          ? { left: hangsFrom(room.x, edge.hangs, props.health, u), top: room.y + edge.full - 2 + i * (SLIP.tall * larger * u + edge.head), width: Math.max(SLIP.line * larger * u, wordsNeed(slip.text, 0, size, u)), height: SLIP.tall * larger * u + edge.head }
           : { left: from + beside.slice(0, i).reduce((a, b) => a + b, 0), top: room.y, width: beside[i]!, height: edge.h };
         return (
           // The pay list may come up beside the band while he reads: the slip is pushed along by it, and does not jump.
