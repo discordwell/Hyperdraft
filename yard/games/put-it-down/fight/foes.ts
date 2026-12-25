@@ -77,7 +77,10 @@ export const UPPER = 8;
 export const upper = (floor: number): boolean => floor >= UPPER;
 /** How many of them there are on a floor: none on the first, where one learns whom one has before one. On the second there was none either, and it was over in one turn (a stranger, 12-24). */
 export const laterOn = (floor: number): number => (floor < 1 ? 0 : floor < 5 ? 1 : upper(floor) ? 3 : 2);
-/** On Regular they want it so much more with every floor after this one, counted from 0, as a share of what they would. */
+/**
+ * On Regular they want it a third more with every floor after this one, counted from 0. Without it and without the rule above, which was Hard's alone, a first run by somebody who knows such games
+ * won 90 of 100, and nobody was stopped before the ninth floor. With Hard's own numbers from the ninth on a newcomer who goes by what the page shows won 6 of 100 (12-25, 200 runs each).
+ */
 export const MILD_TILL = 6;
 export const STEEPER = 1 / 3;
 /** And who they are. On the shore the sitter came alone, and of 70 such fights from the fifth floor on 51 cost nothing (12-24); on Regular he still does, up to the eighth. */
