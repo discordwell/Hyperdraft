@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { EventBlock, GameEvent, LogEntry } from "@yard/core";
 import type { Blow } from "../../src/shared/timeline/blows.ts";
-import { blowsIn } from "../../src/shared/timeline/blows.ts";
+import { blowsIn, neverCome } from "../../src/shared/timeline/blows.ts";
 import { eventTiming } from "../../src/shared/timeline/durations.ts";
 
 const foe = (uid: number) => ({ unit: "enemy", uid }) as const;
@@ -47,6 +47,16 @@ describe("what a blow comes to", () => {
     expect([his, brawl].map((e) => at.get(e!)!.by)).toEqual(["actor", "actor"]);
     expect(at.get(drain!)!.by).toBeNull();
     expect([card, owed, dawn].map((e) => at.get(e!)!.later === true)).toEqual([false, true, false]);
+  });
+
+  it("is the last thing told of a won fight's foes: nobody comes in after it only to go out again", () => {
+    const comes = (enemy: number) => ({ e: "arrived", enemy }) as unknown as GameEvent;
+    const [last, falls, wave, guest, his, theirs] = [hit(foe(1)), down(1), { e: "waveIn" } as unknown as GameEvent, comes(7), hp(foe(7), 4), hp(foe(2), 0)];
+    const early = comes(2);
+    const play = deed("play", early, last, hp(foe(1), 0), falls, wave, guest, his, theirs);
+    expect([...neverCome([play, deed("encounterEnd", over("victory"))])]).toEqual([wave, guest, his]);
+    expect([...neverCome([play, deed("encounterEnd", over("loss"))])]).toEqual([]);
+    expect([...neverCome([play])]).toEqual([]);
   });
 
   it("lets a man fall under the next blow of the same deed, and holds for his fall after the last", () => {

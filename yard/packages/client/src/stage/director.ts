@@ -227,8 +227,9 @@ const SETS_OUT = 60;
 const MOVED = 30;
 /** He is off to the next man after no more than this share of the time to the blow on him, stop or no stop. */
 const LEAVES = 0.35;
-/** So fast he runs where time is short, in px a ms at 1440 wide; a blow he cannot come to so is not his. */
+/** So fast he runs where time is short, in px a ms at 1440 wide, after so many ms to get going; a blow he cannot come to so is not his. */
 const SPRINT = 5;
+const STARTS = 40;
 /** So fast he makes way home where a foe is about to strike him. */
 const HURRY = 4;
 
@@ -1492,7 +1493,7 @@ export class Director {
     const v = this.rigs.get(next.on);
     if (v === undefined || v.leaveAt !== null) return false;
     const way = Math.abs(this.approachTo(a, v, false, undefined, next.t) - a.approach) / this.scale();
-    return next.extra !== true || next.fells === true || way <= BETWEEN.near || way / Math.max(1, next.t - t - 40) <= SPRINT;
+    return next.extra !== true || next.fells === true || way <= BETWEEN.near || way / Math.max(1, next.t - t - STARTS + 10) <= SPRINT;
   }
 
   /** From `t` on Augie runs the way to his man (`Rig.approach`), and is drawn back for his blow as it comes. */
@@ -2040,12 +2041,18 @@ export class Director {
   /**
    * How long Augie needs from his card leaving the hand to his first blow on enemy `uid`, in ms at Normal: his dash to it
    * at `DASH.pace` and the wind-up at its end (`dashWind`); 0 when he strikes from where he stands. The store lays his
-   * play's first blow no sooner (timeline.ts `Replay.dash`).
+   * play's first blow no sooner (timeline.ts `Replay.dash`). `after`: the least he needs from his blow on that man to this
+   * one's (`comesTo`).
    */
-  dash(uid: number): number {
+  dash(uid: number, after?: number): number {
     const a = this.rigs.get("augie");
     const v = this.rigs.get(uid);
     if (this.reduced || a === undefined || v === undefined || v.kind !== "fighter" || v.leaveAt !== null) return 0;
+    if (after !== undefined) {
+      const w = this.rigs.get(after);
+      const way = w === undefined ? 0 : Math.abs(this.approachTo(a, v, true) - this.approachTo(a, w, true)) / this.scale();
+      return way <= BETWEEN.near ? 0 : Math.ceil((way / SPRINT + STARTS) / (1 - LEAVES));
+    }
     const px = this.approachTo(a, v, true) / this.scale();
     return px <= 0 ? 0 : dashMs(px, paceOf(a));
   }

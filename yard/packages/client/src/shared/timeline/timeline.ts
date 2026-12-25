@@ -13,7 +13,7 @@ import type { BlockKind, EnemyUid, EventBlock, GameEvent, GameEventKind, LogEntr
 import { CLASSIC_STATUSES, foldEvents } from "@yard/core";
 import { ActorCursor } from "./actor.ts";
 import type { Blow } from "./blows.ts";
-import { blowsIn } from "./blows.ts";
+import { blowsIn, neverCome } from "./blows.ts";
 import type { Clock } from "./clock.ts";
 import type { Actor, BeatKind, Cue, Delivered, Flash, Mark, TimedCue } from "./cue.ts";
 import type { Speed } from "./durations.ts";
@@ -51,10 +51,10 @@ export type Replay = {
   readonly step?: (uid: number) => number;
   /**
    * How long Augie needs, by the uid of the enemy his play strikes first, from the card leaving his hand to that blow:
-   * his dash to it and his wind-up (stage/director.ts `dash`), in ms at Normal, 0 for a blow from where he stands. The
-   * blow is laid no sooner. Without it, none.
+   * his dash to it and his wind-up (stage/director.ts `dash`), in ms at Normal, 0 for a blow from where he stands. `after`:
+   * from his blow on that enemy to this one. The blow is laid no sooner. Without it, none.
    */
-  readonly dash?: (uid: number) => number;
+  readonly dash?: (uid: number, after?: number) => number;
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -80,7 +80,9 @@ type LayoutState = {
   readonly step: (uid: number) => number;
   /** The step-outs laid so far (ms): an enemy turn's cap grows by those of its acts. */
   stepped: number;
-  readonly dash: (uid: number) => number;
+  readonly dash: (uid: number, after?: number) => number;
+  /** The last blow of his on a foe: on whom, and when. */
+  his: { readonly on: EnemyUid; readonly at: number } | null;
   /** The play under way: when its card left the hand, and how long after that its first blow may land (`Replay.dash`). */
   played: { from: number | null; need: number } | null;
   /** The game's statuses (TimelineOptions.statuses). */
@@ -89,6 +91,8 @@ type LayoutState = {
   startMoves: boolean;
   /** What each hit comes to (blows.ts), read ahead. */
   readonly blows: ReadonlyMap<GameEvent, Blow>;
+  /** What is not told of a won fight's end (blows.ts). */
+  readonly untold: ReadonlySet<GameEvent>;
   /**
    * When the case may close: `LAST_CONTACT` after the blow that ends the fight (a boss takes longer to go down). What a
    * felled man sets off, his step's stamp among it, runs on under that. Null where a stamp ends it: the lamps go out on that
@@ -115,6 +119,7 @@ function push(s: LayoutState, cue: Cue, at: number, dur: number): void {
 }
 
 function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s: LayoutState): void {
+  if (s.untold.has(e)) return;
   const blow = s.blows.get(e);
   const on = e.e !== "hit" ? null : e.target.unit === "enemy" ? e.target.uid : e.target.unit;
   const andHim = on !== null && s.byThing && s.afterHit && !s.struck.has(on);
@@ -125,6 +130,16 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
   if (p !== null && p.from !== null && p.need > 0 && e.e === "hit" && e.target.unit === "enemy") {
     s.t = Math.max(s.t, p.from + p.need);
     p.need = 0;
+  }
+  // From one man to another he has a way to go, the further the longer.
+  const his = on !== null && typeof on === "number" && blow?.by === "you" && tm.attach !== true ? on : null;
+  if (his !== null && s.his !== null && s.his.on !== his) {
+    const there = s.his.at + s.dash(his, s.his.on);
+    const before = s.cues.at(-1);
+    if (there > s.t && before !== undefined) {
+      before.keeps = Math.max(before.keeps ?? 0, there - before.at);
+      s.t = there;
+    }
   }
   const comes = (e.e === "waveIn" || e.e === "arrived") && s.fell !== null ? Math.max(0, s.fell + LIES_SEEN - s.t) : 0;
   s.t += comes;
@@ -143,6 +158,7 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
   if (tm.runsOn === true) s.cues.at(-1)!.runsOn = true;
   if (BEATS.has(e.e)) s.cues.at(-1)!.keeps = tm.gap;
   if (comes > 0) s.cues.at(-1)!.waits = comes;
+  if (his !== null) s.his = { on: his, at };
   if (on !== null) s.struck = new Set([...(attach ? s.struck : []), on]);
   if (e.e === "defeated" && e.up === undefined && (within.includes("play") || within.includes("spend"))) s.fell = at;
   if (p !== null && p.from === null && e.e === "cardMoved" && e.from === "hand" && e.to === "resolving") p.from = at;
@@ -338,8 +354,8 @@ function lights(cues: readonly MutCue[]): void {
  * start and length at `speed`, and the presented View after it. Starts never
  * go backwards, so folding at each start folds in log order.
  */
-export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0, dash: (uid: number) => number = () => 0, holds: Replay["holds"] = {}, statuses: StatusTable = CLASSIC_STATUSES): { readonly cues: readonly TimedCue[]; readonly total: number } {
-  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, byThing: false, struck: new Set(), view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, played: null, statuses, startMoves: false, blows: blowsIn(events), closes: null, handOut: 0, fell: null };
+export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0, dash: (uid: number, after?: number) => number = () => 0, holds: Replay["holds"] = {}, statuses: StatusTable = CLASSIC_STATUSES): { readonly cues: readonly TimedCue[]; readonly total: number } {
+  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, byThing: false, struck: new Set(), view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, his: null, played: null, statuses, startMoves: false, blows: blowsIn(events), untold: neverCome(events), closes: null, handOut: 0, fell: null };
   for (const beat of beats) {
     const ms = holds[beat] ?? beatTimings[beat];
     push(s, { t: "beat", beat, edge: "start" }, s.t, ms);

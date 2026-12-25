@@ -79,6 +79,30 @@ export function blowsIn(entries: readonly LogEntry[]): ReadonlyMap<GameEvent, Bl
   return out;
 }
 
+/**
+ * What a replay that ends a won fight leaves untold: whoever comes in after its last blow, and all that is still said of him.
+ * His time goes to the fall and to the stamp that closes the case. Regression (2026-12-25): two guests came down the stairs
+ * after the last boss had fallen, only to have their lamps put out.
+ */
+export function neverCome(entries: readonly LogEntry[]): ReadonlySet<GameEvent> {
+  const all: GameEvent[] = [];
+  const flat = (xs: readonly LogEntry[]): void => xs.forEach((x) => ("block" in x ? flat(x.children) : void all.push(x)));
+  flat(entries);
+  const won = all.findIndex((e) => e.e === "encounterEnded" && e.result === "victory");
+  const from = all.findLastIndex((e, i) => i < won && e.e === "hit");
+  if (from === -1) return new Set();
+  const after = all.slice(from, won);
+  const late = new Set<number>(after.flatMap((e) => (e.e === "arrived" ? [e.enemy] : [])));
+  return new Set(after.filter((e) => e.e === "waveIn" || about(e).some((uid) => late.has(uid))));
+}
+
+/** The foes an event is about. */
+const about = (e: GameEvent): readonly number[] =>
+  [e, ...["unit", "target", "by"].map((k) => (e as unknown as Record<string, unknown>)[k])].flatMap((x) => {
+    const { enemy, uid } = (typeof x === "object" && x !== null ? x : {}) as { readonly enemy?: unknown; readonly uid?: unknown };
+    return [enemy, uid].filter((n) => typeof n === "number");
+  });
+
 function strikes(e: HitEvent, within: readonly BlockKind[], spoke: boolean): By {
   const act = within.includes("enemyAct");
   if (e.target.unit === "player") return act ? "actor" : null;

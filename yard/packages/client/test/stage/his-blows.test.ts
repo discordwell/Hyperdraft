@@ -1,0 +1,117 @@
+// Whatever is his and hurts a foe, he strikes it himself, and is there for it. Regression (2026-12-25): at a turn's end men
+// reeled one after another and nobody struck them, some 90 blows a run, both bosses' last ones among them; a Habit's blows on
+// the second and the third man landed while he stood with his fist out at the first.
+
+import { describe, expect, it } from "vitest";
+import { noir } from "@yard/content-noir";
+import type { CardId, CardUid, EncounterState, GameState } from "@yard/core";
+import { createCard } from "@yard/core";
+import { firstTurnState, saveSession } from "../../src/shared/hooks/fixtures.ts";
+import { legalOf } from "../../src/shared/app/legal.ts";
+import type { Mounted } from "./stage-harness.ts";
+import { endTurnEmpty, mount } from "./stage-harness.ts";
+
+/** The fight `id` on its first turn, as `set` leaves it. */
+function fight(id: string, how: NonNullable<Parameters<typeof firstTurnState>[2]>, set: (enc: EncounterState, state: GameState) => void): Mounted {
+  const state = firstTurnState(noir, id, how);
+  if (state.screen.screen !== "encounter") throw new Error("no fight");
+  set(state.screen.enc, state);
+  const m = mount({ prune: true, painted: () => true });
+  m.store.setSettings({ motion: "full" });
+  m.store.load(saveSession(noir, state));
+  m.run(600);
+  return m;
+}
+
+/** A new `card` of his, in `pile`. */
+const has = (state: GameState, enc: EncounterState, card: string, pile: "hand" | "habits"): CardUid => {
+  const uid = createCard(state.run, card as CardId, 0, "run", "start");
+  if (pile === "hand") enc.piles.hand.push({ uid, paired: false });
+  else enc.piles.habits.push(uid);
+  return uid;
+};
+
+type Struck = { readonly on: number; readonly t: number; readonly by: unknown; readonly pose: string; readonly far: number; readonly fells: boolean };
+
+/** Plays out what has been pressed: every blow on a foe, whose it was and how far from him he stood; and his widest step in a frame between them. */
+function strikes(m: Mounted): { readonly blows: readonly Struck[]; readonly step: number } {
+  const d = m.driver()!.director;
+  const from = m.cues.length;
+  const blows: Struck[] = [];
+  let seen = from, was: number | null = null, step = 0;
+  for (let i = 0; i < 1200 && m.store.getSnapshot().busy; i++) {
+    m.run(16);
+    const a = m.look("augie", m.now())!;
+    let hit = false;
+    for (; seen < m.cues.length; seen++) {
+      const { d: c, t } = m.cues[seen]!;
+      if (c.cue.t !== "event" || c.cue.event.e !== "hit" || c.cue.event.target.unit !== "enemy") continue;
+      hit = true;
+      const v = d.rigs.get(c.cue.event.target.uid)!;
+      blows.push({ on: c.cue.event.target.uid, t, by: v.took?.by, pose: a.pose, far: Math.abs(v.slot.at(m.now()) - a.x) / v.height, fells: v.took?.fells === true });
+    }
+    if (was !== null && !hit) step = Math.max(step, Math.abs(a.x - was));
+    was = a.x;
+  }
+  return { blows, step };
+}
+
+const THREE = "the_back_room_at_dunphys";
+
+describe("his own blows", () => {
+  it("are struck by him from man to man at a turn's end, for what a keepsake does", () => {
+    const m = fight(THREE, { relics: ["sap_gloves"] }, (enc) => {
+      enc.player.block = 9;
+      for (const e of enc.enemies) e.hp = e.maxHp = 60;
+    });
+    const men = m.store.getSnapshot().view!.encounter!.enemies.map((e) => e.uid);
+    expect(men.length).toBeGreaterThan(1);
+    endTurnEmpty(m);
+    const { blows, step } = strikes(m);
+    const his = blows.slice(0, men.length);
+    expect(his.map((b) => [b.on, b.by])).toEqual(men.map((uid) => [uid, "augie"]));
+    for (const b of his) {
+      expect(["boot", "other"]).toContain(b.pose);
+      expect(b.far).toBeLessThan(1);
+    }
+    expect(step).toBeLessThan(130);
+  });
+
+  it("go from man to man in a play too, and round again for a second row of them, never in one jump", () => {
+    let card = 0;
+    const m = fight(THREE, {}, (enc, state) => {
+      for (const e of enc.enemies) e.hp = e.maxHp = 90;
+      enc.player.energy = 3;
+      has(state, enc, "the_big_picture", "habits");
+      has(state, enc, "the_big_picture", "habits");
+      card = has(state, enc, "the_big_picture", "hand");
+    });
+    const men = m.store.getSnapshot().view!.encounter!.enemies.map((e) => e.uid);
+    expect(m.store.press(legalOf(m.store.getSnapshot().obs, "play").find((l) => l.action.card === card)!.key)).toBeNull();
+    const { blows, step } = strikes(m);
+    expect(blows.length).toBeGreaterThanOrEqual(2 * men.length);
+    expect(new Set(blows.map((b) => b.by))).toEqual(new Set(["augie"]));
+    for (const b of blows) expect(b.far).toBeLessThan(1);
+    expect(step).toBeLessThan(230);
+  });
+
+  it("land with the cue he called it with when the card's blow falls a turn later", () => {
+    let card = 0;
+    const m = fight(THREE, {}, (enc, state) => {
+      for (const e of enc.enemies) e.hp = e.maxHp = 90;
+      enc.player.energy = 3;
+      card = has(state, enc, "called_shot", "hand");
+    });
+    expect(m.store.press(legalOf(m.store.getSnapshot().obs, "play").find((l) => l.action.card === card)!.key)).toBeNull();
+    m.settle();
+    endTurnEmpty(m);
+    let held: string | null = null;
+    const a = m.driver()!.director.rigs.get("augie")!;
+    for (let i = 0; i < 1200 && m.store.getSnapshot().busy && held === null; i++) {
+      m.run(16);
+      const c = m.cues.findLast(({ d }) => d.cue.t === "event" && d.cue.event.e === "hit" && d.cue.event.target.unit === "enemy");
+      if (c !== undefined && c.t > m.now() - 20) held = a.holds?.thing ?? "nothing";
+    }
+    expect(held).toBe("cue");
+  });
+});
