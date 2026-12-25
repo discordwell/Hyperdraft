@@ -74,9 +74,10 @@ const LOW_WORDS = [LOW.words, 13.5, 13, 12.5, 12] as const;
  * A card in a phone's one row, which shows `room` px of itself: how wide it stands, and the size of its words, the largest
  * whose two lines it has room for there. Regression (a run played by finger at 667 by 331, 2026-12-24): each card stood as
  * wide as its words in one line, so a Chisel's or a Turf Wall's was wider than the row and its last words and its price
- * were in sight at no time.
+ * were in sight at no time. Words too long for two lines at the smallest size (Throw It a Bone at 667 by 331) leave out
+ * what the raise does not change, a sentence at a time (`shorter`).
  */
-export function inRow(says: readonly Say[], name: string, ways: number, room: number, labels = false): { readonly w: number; readonly words: number } {
+export function inRow(says: readonly Say[], name: string, ways: number, room: number, labels = false): { readonly w: number; readonly words: number; readonly says: readonly Say[] } {
   // A number and the one it becomes stand as one word, "8→12", and the new one has a mark round it.
   const text = says.map((s, i) => (s.is === "raised" && says[i - 1]?.is === "today" ? `→${s.words.trimStart()}` : s.words)).join(""), marks = 4 * says.filter((s) => s.is === "raised").length;
   const round = LOW.pic + STRIP.round + marks, head = lineW(name, LOW.name, "display") + lowTakesW(ways, labels) + LOW.pic + STRIP.round;
@@ -86,18 +87,27 @@ export function inRow(says: readonly Say[], name: string, ways: number, room: nu
     while (wrap(text, words, w).lines > 2) w += 4;
     if (w + round <= room) break;
   }
-  return { w: Math.min(room, Math.ceil(Math.max(w + round, head))), words };
+  const short = w + round <= room ? null : shorter(says);
+  return short === null ? { w: Math.min(room, Math.ceil(Math.max(w + round, head))), words, says } : inRow(short, name, ways, room, labels);
+}
+/** The words without their last sentence, or else without their first, where the raise changes nothing in it; null where it changes something in both. */
+function shorter(says: readonly Say[]): readonly Say[] | null {
+  for (const [i, sentence] of [[says.length - 1, /(?<=\.)\s+[^.]+\.$/], [0, /^[^.]+\.\s+(?=[A-Z])/]] as const) {
+    const s = says[i];
+    if (s?.is === "both" && !s.strong && sentence.test(s.words)) return says.with(i, { ...s, words: s.words.replace(sentence, "") });
+  }
+  return null;
 }
 
 /** The least room the ledge keeps for a row, a card's name over three lines: as many rows stand at one height on every page after a fight, whatever their cards say. */
-const LEDGE_ROW = 87;
+const LEDGE_ROW = 95;
 
 /** The forge's cards on the ledge of a won fight, `room` wide: their columns, as even as they go, and about how tall their rows stand. What a raise made on this page adds does not count, so the ledge stays where it was. */
 export function onLedge(o: DelveObs, tiles: readonly ForgeTile[], raised: Raised | null, room: number): { readonly cols: number; readonly w: number; readonly h: number } {
   const stands = forgeStands(o, tiles, raised?.places), first = stands.slice(0, raised?.opened ?? stands.length);
   const fit = Math.max(1, Math.floor((room + GAP) / (FORGE_W + GAP))), cols = Math.max(1, Math.ceil(first.length / Math.max(1, Math.ceil(first.length / fit))));
   const inner = FORGE_W - STRIP.pic - STRIP.round;
-  const tall = first.map((t) => Math.max(LEDGE_ROW, 14 + 18 * (lineW(nameOf(t), STRIP.name, "display") + TAKES_W > inner ? 2 : 1) + 18.3 * wrap(textOf(saysOf(t, o.inner)), STRIP.words, inner).lines));
+  const tall = first.map((t) => Math.max(LEDGE_ROW, 14 + 20 * (lineW(nameOf(t), STRIP.desk, "display") + TAKES_W > inner ? 2 : 1) + 20.2 * wrap(textOf(saysOf(t, o.inner)), STRIP.desk, inner).lines));
   const rows = Array.from({ length: Math.ceil(tall.length / cols) }, (_, i) => Math.max(...tall.slice(i * cols, (i + 1) * cols)));
   return { cols, w: FORGE_W, h: Math.ceil(rows.reduce((a, h) => a + h + GAP, 0) - GAP + 4) };
 }
@@ -330,8 +340,8 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
   const placed = (t: ForgeStand, i: number): Placed => {
     const says = saysOf(t, o.inner), named = i === 0;
     if (!row) return { o: o.inner, says, named, w: lay.w, h: STRIP.least, narrow };
-    const { w, words } = inRow(says, `${nameOf(t)}${"+".repeat(tierOf(t) - 1)}`, "made" in t ? 1 : "open" in t ? (t.open.ways?.length ?? 1) : t.short.ways.length, lay.room, named && labels);
-    return { o: o.inner, says, named, w: w + (i === upAt ? KEY_W : 0), h: lay.row, narrow, low: words };
+    const { w, words, says: said } = inRow(says, `${nameOf(t)}${"+".repeat(tierOf(t) - 1)}`, "made" in t ? 1 : "open" in t ? (t.open.ways?.length ?? 1) : t.short.ways.length, lay.room, named && labels);
+    return { o: o.inner, says: said, named, w: w + (i === upAt ? KEY_W : 0), h: lay.row, narrow, low: words };
   };
   const places = stands.map(placed);
   // A phone's one row stands on its ledge and has no room under it for a shelf.

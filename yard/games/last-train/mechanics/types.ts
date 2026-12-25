@@ -191,6 +191,9 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  *   move first (the same file).
  * - `sings`: the move at the place `move` of its order, from 1, is its song. In the turn it first shows it a hit leaves it 1
  *   health at the least, and as it makes it, it is back at `health` where it has less (foe-words/sings.ts; the Night Riders).
+ * - `behind`: so many more of its kind wait behind those in the room as the fight starts. As one falls the next comes in at
+ *   once, where it stood, whole, with the move that one was to make (foe-words/behind.ts; the Hounds). On a page: how many
+ *   wait still, and none of this once nobody does.
  *
  * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
  * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At two thirds
@@ -222,6 +225,7 @@ export type FoeData = {
   readonly quick?: true;
   readonly parting?: true;
   readonly sings?: { readonly move: number; readonly health: number };
+  readonly behind?: number;
   readonly bets?: { readonly first: number; readonly step: number; readonly hard?: number };
   readonly bottles?: readonly (readonly string[])[];
 };
@@ -684,6 +688,8 @@ export type RoadRun = {
  *   hit about to land fells this foe, and it makes its move first (`FoeData.parting`), told before it.
  * - `singsOn` (foe): the hit about to land would fell this foe, and leaves it 1 health, for it sings (`FoeData.sings`); once
  *   a turn. `sung` (foe; n the health): its song puts it back at so much, told before its health rises.
+ * - `leaps` (foe; n how many wait after it): this foe has fallen, and the next of its kind takes its place (`FoeData.behind`),
+ *   told before that one arrives.
  * - `flees` (n the foes): every foe left has no hit of its own (`FoeData.flees`), and they leave, told before they go.
  * - `handsOut` (card, foe): a foe puts a bottle in your hand. `encore` (card, foe; n how many times it does its act now):
  *   you drank one. `swigs` (foe; n of them): it drinks the ones you left, its Strength told next.
@@ -694,7 +700,7 @@ export type RoadRun = {
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "reply", "replied", "works", "worked", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "parting", "singsOn", "sung", "again", "hire", "noHand"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "reply", "replied", "works", "worked", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "parting", "singsOn", "sung", "leaps", "again", "hire", "noHand"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 

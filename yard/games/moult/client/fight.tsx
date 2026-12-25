@@ -45,7 +45,7 @@ import { ALL, aimed as aimedAt, alone, did, dry, fell, laid, meant, named, spoke
 import { wouldWear } from "./stage/worth.ts";
 import { quiet } from "./stage/quiet.ts";
 import type { Over } from "./overhead.ts";
-import { GAP as BESIDE, SWELLS, boxOf, overHeads } from "./overhead.ts";
+import { GAP as BESIDE, SWELLS, boxOf, overHeads, rimOf, skyBeside } from "./overhead.ts";
 import { meets } from "./stage/deeds.ts";
 import { Ball } from "./stage/Ball.tsx";
 import { HurdleSays } from "./stage/Hurdle.tsx";
@@ -589,9 +589,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     return { x, y: r.y + l.stage.y, w: Math.min(r.w, l.window.x + l.window.w - x), h: r.h };
   };
   const signs = new Map(enemies.filter((e) => !climbs(e) && (e.enemy as string) !== MAN).map((e) => [e.uid, signsOf(e)]));
-  const pic = miniatureOn(l.stage, l.floor - l.stage.y), rim = phone ? 0 : 28;
+  const pic = miniatureOn(l.stage, l.floor - l.stage.y);
   const overs = [...signs].flatMap(([uid, { sign, across }]): Over[] => ((f) => (sign === null || f.face !== undefined ? [] : [{ id: f.id, x: f.intent.x, foot: f.intent.y, intent: sign, other: across }]))(placed(enemyId(uid))));
-  const heads = overHeads(overs, { from: hero.feet.x + hero.height * 0.16, to: pic.x + pic.w - rim, top: pic.y + rim }, phone);
+  const heads = overHeads(overs, skyBeside(hero, pic, phone), phone);
   const habits = enc.habits.map((h) => faceOf(h)), tagged = phone ? tagsAt(box.size) : l.stage.y + INSIDE.y, moulting: Climb = { then: climb, hit: atMoult(o, enemies) };
   // The note of the moult lies on nothing that the moult changes: no card's words, not her nor a shell of hers, no foe and no sign.
   const first = enemies[0] === undefined ? undefined : placed(enemyId(enemies[0].uid)), order = enemies.find((e) => (e.traits ?? []).some((t) => t.id === "order")), hung = order === undefined || phone ? undefined : orderAt(hero, placed(enemyId(order.uid)));
@@ -662,7 +662,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* A card held says there what it would do. */}
       {heldWays.length === 0 && deeds.map((d) => { const f = l.figures.find((x) => x.id === d.who) ?? stood.current.get(d.who); return f === undefined ? null : <Did key={d.who} deed={d} f={f} phone={phone} />; })}
       {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} her={hero} clear={l.window} phone={phone} />}
-      {onTheWay !== null && <OnTheWay more={onTheWay} turn={enc.turn} frame={pic} rim={rim} heads={overs.map((x) => boxOf(x, heads.get(x.id)!, phone))} phone={phone} />}
+      {onTheWay !== null && <OnTheWay more={onTheWay} turn={enc.turn} frame={pic} rim={rimOf(phone)} heads={overs.map((x) => boxOf(x, heads.get(x.id)!, phone))} phone={phone} />}
       {beasts?.eats === true && choice === null && enemies[0] !== undefined && <Eats at={l.window} her={hero} f={placed(enemyId(enemies[0].uid))} phone={phone} />}
       {/* The ball is still there where the Dor has just gone down. */}
       {beasts?.ball != null && whose !== undefined && <Ball ball={beasts.ball} then={asks.length === 0 ? null : asked.balls?.[asks[0] as string] ?? null} her={hero} foe={whose} who={enemies.find((e) => e.uid === beasts.ball!.foe)?.name.replace(/^The /, "the ").replace(/^Loy .*/, "Loy") ?? ""} floor={l.floor} held={heldUid !== null} rolls={theirs} />}

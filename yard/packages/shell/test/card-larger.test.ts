@@ -8,7 +8,7 @@ import type { Settable } from "../src/ui/card/Card.tsx";
 import type { NamedStep } from "../src/ui/card/larger.ts";
 import { largerNames, largerShare, largerThan, largerWords } from "../src/ui/card/larger.ts";
 import type { NameStep } from "../src/ui/card/name.ts";
-import { nameSteps, phoneNameSteps } from "../src/ui/card/name.ts";
+import { NAME_LINE, nameBox, nameSteps, phoneNameSteps } from "../src/ui/card/name.ts";
 
 const GROW = 1 + TEXT_MORE.largest, W = 170, H = W / FACE_ASPECT, PAD = padOf(W);
 const windowAt = (step: number): number => windowHeight(W - 2 * PAD, H, PAD, step);
@@ -60,7 +60,7 @@ describe("a card's words where the player has the text larger", () => {
 });
 
 describe("a card's name where the player has the text larger", () => {
-  const plain = ({ at: _, ...step }: NamedStep): NameStep => step;
+  const plain = ({ at: _, over: __, ...step }: NamedStep): NameStep => step;
 
   it("is tried larger on one line, and then as it was", () => {
     const was = nameSteps(false, true), now = largerNames(was, GROW).map(plain);
@@ -72,6 +72,9 @@ describe("a card's name where the player has the text larger", () => {
   it("grows on a row of its own too, for one too long to stand beside the cost", () => {
     const own = largerNames(phoneNameSteps(false, false, 16), GROW).filter((s) => s.own === true && !s.wrap);
     expect(own.slice(0, 6).map((s) => s.px)).toEqual([23, 22, 21, 20, 19, 18]);
+    // Its row is as high as it was, whatever the name's own box is.
+    const high = (s: NameStep): number => Number(nameBox(s).paddingTop) * 2 + NAME_LINE * s.px;
+    expect(own.slice(0, 6).map((s) => Math.round(100 * (high(s) - 2 * s.over)))).toEqual(Array(6).fill(Math.round(100 * high(own[5]!))));
   });
 
   // One game's sheet draws the steps it knows by their numbers: "0 to 2 beside the price, 3 to 8 under it".

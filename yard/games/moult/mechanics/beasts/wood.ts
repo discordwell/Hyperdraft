@@ -1,6 +1,6 @@
 // The rules of Act 1's beasts, Hanger Wood.
 
-import { actionId, addBlock, dealHit, enemyDef, loseBlock, opsIn, pushEffect, showMove } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, dealHit, enemyDef, loseBlock, opsIn, pushEffect, runEffect, showMove } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
 import { LUNGE, TUNING, holdsRule } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
@@ -307,16 +307,19 @@ export const WOOD: Table<WoodRule> = {
   },
   // done: a hit of its move has landed on her.
   limbs: {
-    words: { name: "Takes limbs", says: (r) => `If it hits you and leaves you less than ${r.left} Shell, it takes a limb. With none to spare it carries you off, until you moult.` },
+    words: { name: "Takes limbs", says: (r) => `If it hits you and leaves you less than ${r.left} Shell, it takes a limb. With none to spare its Sting carries you off, until you moult.` },
     live: true,
-    put: (a) => (spare(a) ? null : "carries"),
+    // 2026-12-25: it carried her off every turn once she had no limb to spare, and ended 26 of 41 decks of somebody new. In place of
+    // its Sting, which it circles before, it ends 13.
+    put: carries, ahead: carries,
     landed: (a) => void (a.mine.done = true),
     acted(a, r) {
       const hit = a.mine.done;
       a.mine.done = false;
       if (!hit || a.es.enc.player.block >= r.left || !spare(a)) return;
       say(a, "takesLimb", 1, "Takes a limb.");
-      pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }], SELF, null);
+      // At once: what is only put by after its move waits for whoever moves next, and End turn said she would wake with the limb (2026-12-25).
+      runEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }], SELF, null);
     },
   },
   // n: the damage that is still to be done before the ball is there; more: what it has gained in weight; done: it has been there this turn.
@@ -357,6 +360,8 @@ export const WOOD: Table<WoodRule> = {
   },
 };
 
+/** The Hornet's Sting, once she has no limb to spare. */
+function carries(a: At, _r: unknown, picked: string): string | null { return picked !== "sting" || spare(a) ? null : "carries"; }
 /** The Might in so much Shell that the Slater sheds: what it still had on from its last turn counts double. */
 const shedGives = (a: At, sheds: number): number => Math.floor((sheds + Math.min(sheds, a.mine.n)) / TUNING.per);
 

@@ -23,18 +23,22 @@ const LEANS = [0, -7, 7, -14, 14] as const;
 type Part = (ink: string, u: number, v: number, wide: number, tall: number, near?: number, light?: number) => void;
 /** Each ware by its parts, their middles from the hook: `v` down. */
 const WARES: readonly ((put: Part) => void)[] = [
-  // A pail.
+  // A pulley block with its hook, to lift stones by (2026-12-24, as asked: nothing here is of a kitchen).
   (put) => {
-    for (const u of [-3.5, 3.5]) put(I.iron, u, 5, 1, 7, 0, -3);
-    put(I.iron, 0, 1.5, 7, 1, 0, -2);
-    put(I.wood, 0, 12, 9, 8, 1);
-    for (const v of [9.5, 14]) put(I.iron, 0, v, 9.6, 1.2, 2, -3);
+    put(I.iron, 0, 1.5, 2, 3, 0, -1);
+    for (const [w, h] of [[5, 9], [7, 6]] as const) put(I.wood, 0, 7, w, h, 1);
+    put(I.iron, 0, 7, 1.6, 9, 2, -3);
+    put(I.basalt, 0, 7, 3, 3, 3, -2);
+    put(I.iron, 0, 12.5, 1.6, 3, 1, -1);
+    for (const [u, v, w, h] of [[0, 16.5, 5, 1.6], [2.2, 15, 1.6, 3], [-2.2, 15.5, 1.6, 2]] as const) put(I.iron, u, v, w, h, 1, -1);
   },
-  // A pan.
+  // A plumb line, for walls.
   (put) => {
-    put(I.oak, 0, 3.5, 2, 6, 0, 1);
-    for (const [w, h] of [[10, 5], [8, 8], [5, 10]] as const) put(I.iron, 0, 11.5, w, h, 1, -5);
-    for (const [w, h] of [[7, 3], [5, 6]] as const) put(I.basalt, 0, 11.5, w, h, 3, -2);
+    put(I.ash, 0, 3.5, 1, 7, 0, 1);
+    put(I.oak, 0, 7, 3, 1.6, 1);
+    for (const [v, w] of [[9, 6], [11, 5], [13, 3]] as const) put(I.brass, 0, v, w, 2.2, 2);
+    put(I.iron, 0, 15.2, 2, 2.4, 2, 1);
+    put(I.iron, 0, 17, 1, 1.4, 2, 1);
   },
   // A coil of rope.
   (put) => {
@@ -55,7 +59,7 @@ export const hung = (i: number): Raster => row(LEANS.length, HUNG.w, HUNG.h, (k)
 
 /** It swings once in so many steps, and so many more until it is nearly still. */
 const SWING = { long: 13, dies: 17 } as const;
-/** How each is heard as it is set swinging: a pail, an iron pan, a coil of rope. */
+/** How each is heard as it is set swinging: a pulley block, a plumb line, a coil of rope. */
 export const SWAYS = [{}, { rate: 1.3 }, { rate: 0.72, gain: -4 }] as const;
 /** How far it hangs from straight, 2 at the most each way, so many steps after a push so strong. */
 const swung = (since: number, push: number): number => (since < 0 ? 0 : Math.round(push*Math.exp(-since/SWING.dies)*Math.sin(2*Math.PI*since/SWING.long)));

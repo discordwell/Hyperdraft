@@ -1,6 +1,8 @@
 import * as THREE from "three";
+import { hasBody } from "./body/man.ts";
 import { makeCast } from "./cast.ts";
 import { Piece, blue, chalk, coat, cream, emerald, gloss, grape, ink, navy, pool, sides, slate, steel, white } from "./kit.ts";
+import { hisFace as faceOf } from "./paws.ts";
 import { buildProp } from "./props.ts";
 
 // What stands for each section of the wiki (../skin-wiki.tsx; asked for 2026-12-24: "a thing of the game's own for each
@@ -26,8 +28,9 @@ const sheet = (thick: number, outline: readonly (readonly [number, number])[]): 
 const burst = (p: Piece, color: number, x: number, y: number, z: number, wide: number, points = 9, thick = 3): void => {
   p.shape(color, sheet(thick, Array.from({ length: points * 2 }, (_, k) => { const a = -k * PI / points, r = k % 2 === 0 ? wide : wide * .6; return [sin(a) * r, cos(a) * r] as const; })), x, y, z);
 };
-/** The Beast's own face, small: his mane, two eyes and his teeth. */
+/** The Beast's own face, small (paws.ts); as the drawn one had it where a build is without his body: his mane, two eyes and his teeth. */
 const hisFace = (p: Piece, x: number, y: number, z: number, wide: number): void => {
+  if (hasBody()) return faceOf(p, x, y, z, wide * .92);
   for (let k = 0; k < 9; k++) { const a = (k - 4) * .36; p.tuft(grape, x + sin(a) * wide * .92, y + cos(a) * wide * .86, z - wide * .2, wide * .3, wide * .74, -a); }
   p.ball(grape, x, y, z, wide, wide * .92, wide * .34);
   for (const side of sides) { p.ball(white, x + side * wide * .34, y + wide * .3, z + wide * .3, wide * .27, wide * .3, wide * .12); p.ball(ink, x + side * wide * .3, y + wide * .28, z + wide * .42, wide * .11); }

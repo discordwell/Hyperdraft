@@ -14,7 +14,7 @@ import { LIFT, LIFT_NEXT, NEXT_LEVEL } from "../../mechanics/course/tiers.ts";
 const s = (m: number, plus = 0) => ({ m, plus });
 
 export const LAMPLIGHT_KINDS = {
-  // 2026-12-22: and M for each Blinded a foe holds, so what blinds feeds it (Moonstone, Pen Them In, Swinging Gate, a raised
+  // 2026-12-22: and M for each Blinded a foe holds, so what blinds feeds it (Moonstone, Pen Them In, a raised
   // Lampstone, the Shiny Mallet).
   dazzle: { name: "Dazzle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "hit", who: "lit", size: s(1, 1), perStatus: { status: "blinded", per: s(1) } }] } },
   // Cap 6 (synthesis 2; the skeleton): sized by M, 2M (10 at stone, as the flat 10 it was), so it keeps up a tier up.
@@ -63,7 +63,7 @@ export const LAMPLIGHT_KINDS = {
   // A light that keeps its block, and blinds the front foe at every Work. Blinded counts the foe's turns, so a flat stack
   // fired at every Work keeps the front foe blinded while it stands (types.ts PoolOp: Undermined and Blinded may be flat).
   // A3 r2 (bold R10; LN85, LN88, content.dud-census: -2.90 fights a run, a block held where a hit would stand): it
-  // counts as two lights, as Heaped Cairn counts as two Cairns, so it pays for its block in a deck of lights.
+  // counts as two lights, so it pays for its block in a deck of lights.
   moonstone: { name: "Moonstone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "lamplight", ops: [{ op: "light", n: [2, 2, 3, 3, 4] }, { op: "status", who: "front", status: "blinded", stacks: [1, 1, 1, 2, 2] }] } },
   // A4 r3 (2026-12-19; LN468, the owner's example, built as given: "lamp niche makes it that adjacent walls gain a
   // persistent light (instead of staying)"; LN467, LN479: a card made to join two roads, the lights and the walls): it

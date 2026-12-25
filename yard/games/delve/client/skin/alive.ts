@@ -6,6 +6,7 @@
 //
 // Nothing here is anything that happens: none of it keeps a page from being still, and with motion off it all stands.
 
+import { keepPainted } from "../../../../packages/shell/src/stage/graphics.ts";
 import type { Lighting } from "../skin.tsx";
 import type { Stamp } from "./batch.ts";
 import { STEP, thingsOf, type Thing } from "./lives.ts";
@@ -175,8 +176,23 @@ export function turns(el: HTMLElement, wide: number, which: (step: number) => nu
   };
 }
 
-/** Paints a picture on the whole of a canvas with what lives in it; `lively`: and goes on with that, until it is told to stop by what this gives back. */
-export function live(ctx: CanvasRenderingContext2D, world: Raster, light: Lighting, lively: boolean): () => void {
+/**
+ * Paints a picture on the whole of a canvas with what lives in it; `lively`: and goes on with that, until it is told to stop by
+ * what this gives back. A phone may take the picture away while another app is in front, and the whole of it is painted again then.
+ */
+export function live(canvas: HTMLCanvasElement, world: Raster, light: Lighting, lively: boolean): () => void {
+  let rests = () => {};
+  const over = keepPainted(canvas, (pen) => {
+    rests();
+    rests = paintLive(pen, world, light, lively);
+  });
+  return () => {
+    over();
+    rests();
+  };
+}
+
+function paintLive(ctx: CanvasRenderingContext2D, world: Raster, light: Lighting, lively: boolean): () => void {
   const picture = surface(world, light);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;

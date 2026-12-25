@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { Size, StageProps, StageProbe } from "../../../../packages/shell/src/game.ts";
 import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
+import { keepPainted } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
@@ -80,9 +81,8 @@ function Scenery({ scene, paints, light = 0, wears, of }: { scene: Scene; paints
       if (!w || !h) return;
       if (of === undefined) fitCanvas(el, w, h, 1, form);
       else [el.width, el.height] = [of.w, of.h];
-      const ctx = el.getContext("2d")!;
       rests();
-      rests = live(ctx, of === undefined ? paints(texelsAcross(w, h), ROWS) : paints(of.w, of.h), light, lively);
+      rests = live(el, of === undefined ? paints(texelsAcross(w, h), ROWS) : paints(of.w, of.h), light, lively);
     }
     paint();
     const resize = new ResizeObserver(paint);
@@ -150,9 +150,11 @@ function AtTheGate() {
     };
     const draw = () => life?.draw(stamp, () => ctx.clearRect(0, 0, el.width, el.height), performance.now()-began, lively, left());
     [el.width, el.height] = [MINE.w, MINE.h];
-    ctx.imageSmoothingEnabled = false;
-    life = new TitleLife(MINE.w, MINE.h, mine(MINE.w, MINE.h));
-    draw();
+    const over = keepPainted(el, (pen) => {
+      pen.imageSmoothingEnabled = false;
+      life = new TitleLife(MINE.w, MINE.h, mine(MINE.w, MINE.h));
+      draw();
+    });
     const early = setTimeout(() => lively && life?.isReady === false && groundLater(groundKey("gate", MINE.w, MINE.h), (paints) => void life?.ready(paints)), KNOCK.first/2);
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
@@ -175,6 +177,7 @@ function AtTheGate() {
     }
     return () => {
       gate = null;
+      over();
       stood = { began, seen: performance.now() };
       cancelAnimationFrame(frame);
       clearTimeout(early);
@@ -203,10 +206,14 @@ export type Strikes = { readonly of: object; readonly lead: number };
 
 /** The room a fight was won in, as it stays (../slabs.tsx): the fight's own painting `high` px of the page, the rock over it, and who lies before it. */
 export type WonPaint = { readonly place: Place; readonly hour: Hour; readonly high: number; readonly rock: Rock; readonly lies: Lies | null; /** She goes out by the dark way, over so long (ms). */ readonly out: number | null; /** How long till her blow opens the rock, as the page comes and for a second choice on it (ms); null where she has struck it already. */ readonly breaks: { readonly first: number; readonly next: number } | null };
+/** Where the stage ends, for the page's turn (../turns.ts `GROUND_CSS`): of the page that goes only what lies under that is seen over this one. */
+const stageEnds = (at: string): void => document.documentElement.style.setProperty("--stage-foot", at);
 /** With Wren in it (digs.ts), under the page's own things. */
 export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; readonly won: WonPaint; /** What is offered: another choice, another blow. */ readonly offers: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(props), dug = useRef(props.made), struck = useRef<object | null>(props.strikes?.of ?? null);
-  const stage = useRef<{ readonly scene: DigScene; readonly draw: () => void; readonly slow: number } | null>(null);
+  const stage = useRef<{ readonly scene: DigScene; readonly draw: () => void; readonly slow: number; readonly ends: () => void } | null>(null);
+  // The rock as it was open on the choice before, which it is until her blow opens it on the next.
+  const before = useRef<Rock | null>(null), shown = useRef(props.won.rock);
   latest.current = props;
   const { home, face, hole, w: wide, rows } = props.room, form = useForm();
   useLayoutEffect(() => {
@@ -225,13 +232,22 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
-      behind(paint(null), p.won, p.room, !p.lively || scene.open(performance.now()));
-      scene.draw(paint(null), paint, performance.now(), p, !p.lively);
+      const now = performance.now(), up = p.lively ? scene.risen(now) : 1, opened = !p.lively || scene.open(now);
+      const r = opened ? p.won.rock : before.current ?? p.won.rock, image = surface(rock(r, opened || before.current !== null));
+      behind(paint(null), p.won, p.room, r.h, () => up < 1 ? rises(ctx, cell, paint(null), r, image, up) : paint(null)(image, 0, 0, r.w, r.h));
+      scene.draw(paint(null), paint, now, p, !p.lively);
+    }
+    function ends() {
+      const { top, height } = el.getBoundingClientRect();
+      stageEnds(`${Math.round(top+height*latest.current.won.high/(rows*latest.current.room.unit))}px`);
     }
     const { lively, won: { breaks } } = latest.current;
-    if (lively && breaks !== null) scene.breaks(performance.now(), breaks.first);
-    stage.current = { scene, draw, slow };
-    draw();
+    if (lively && breaks !== null) scene.breaks(performance.now(), breaks.first, true);
+    stage.current = { scene, draw, slow, ends };
+    const over = keepPainted(el, draw);
+    // The room is nearer on a phone than the fight's stage was: nothing of the fight's page is seen over it.
+    if (form === "phone") stageEnds("100%");
+    else ends();
     const resize = new ResizeObserver(draw);
     resize.observe(el);
     let frame = 0, last = 0;
@@ -244,6 +260,7 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
     };
     frame = requestAnimationFrame(loop);
     return () => {
+      over();
       cancelAnimationFrame(frame);
       resize.disconnect();
       stage.current = null;
@@ -252,8 +269,14 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
   const offered = useRef(props.offers), { out, breaks } = props.won;
   useLayoutEffect(() => {
     const s = stage.current;
-    if (props.offers !== offered.current && props.lively && breaks !== null) s?.scene.breaks(performance.now(), breaks.next);
+    const next = props.offers !== offered.current;
+    if (next) s?.ends();
+    if (next && props.lively && breaks !== null) {
+      before.current = shown.current;
+      s?.scene.breaks(performance.now(), breaks.next, false);
+    }
     offered.current = props.offers;
+    shown.current = props.won.rock;
     if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.ore, props.ink);
     dug.current = props.made;
     if (props.strikes !== null && props.strikes.of !== struck.current && props.lively) s?.scene.strike(performance.now(), props.strikes.lead);
@@ -270,12 +293,31 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
   </div>;
 }
 
-/** The won fight's room behind her: `cells` across. */
-function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, { unit, home, floor, w: cells }: DigRoom, open: boolean) {
-  const rw = Math.ceil(cells), rh = Math.ceil(high/unit), low = r.h-Math.round(high/unit);
+/** The rock comes up out of the ground a column of blocks after another, the one before her first and the one at the page's edge last, `up` of the way there; what is under its foot comes as it does. */
+function rises(ctx: CanvasRenderingContext2D, [cw, ch]: readonly [number, number], stamp: Stamp, { from, foot, w, h }: Rock, image: HTMLCanvasElement, up: number) {
+  const part = (x: number, y: number, wide: number, high: number, down: number, opacity: number) => {
+    ctx.save();
+    ctx.setTransform(cw, 0, 0, ch, 0, 0);
+    ctx.beginPath();
+    ctx.rect(x, y, wide, high);
+    ctx.clip();
+    stamp(image, 0, down, w, h, opacity);
+    ctx.restore();
+  };
+  part(0, foot, w, h-foot, 0, up);
+  for (let x = from; x < w; x += BLOCK) {
+    const still = 1-Math.min(1, Math.max(0, up*1.7-.7*(x-from)/(w-from)));
+    part(x, 0, BLOCK, foot, Math.round(still*still*foot), 1);
+  }
+}
+const BLOCK = 12;
+
+/** The won fight's room behind her: `cells` across and `rows` down; `stands` draws the rock in it. */
+function behind(stamp: Stamp, { place, hour, high, lies }: WonPaint, { unit, home, floor, w: cells }: DigRoom, rows: number, stands: () => void) {
+  const rw = Math.ceil(cells), rh = Math.ceil(high/unit), low = rows-Math.round(high/unit);
   stamp(surface(groundBy(groundKey("fight", place, rw, rh, false, { burning: 3 }, hour))), 0, high/unit-rh, rw, rh);
   stamp(surface(groundBy(groundKey("brink", groundOf(place, hour), rw, low, hour))), 0, high/unit, rw, low);
-  stamp(surface(rock(r, open)), 0, 0, r.w, r.h);
+  stands();
   if (lies !== null) drawLies(stamp, lies, { x: home, y: floor });
 }
 
@@ -468,16 +510,10 @@ export function Theatre(props: StageProps) {
     }
     // A foe's plate and marks go where the stage has it while the ring turns (2026-12-22: "the health plates must not vanish
     // while the ring turns"): the plate passes under the others', a plate lower, and the marks rise with its head
-    // (fight.tsx `FoeParts`, `FoeHead`). The number of the blow goes with the one struck: the next one turns in at its place.
+    // (fight.tsx `FoeParts`, `FoeHead`).
     let moved: readonly HTMLElement[] = [], thrown: readonly HTMLElement[] = [];
-    const numbers = new WeakMap<HTMLElement, string>();
     function carry() {
-      const carried = stage.carried(), pops = carried.size === 0 ? [] : [...document.querySelectorAll<HTMLElement>('[data-fx="pop"]')];
-      const now = [...carried].flatMap(([who, { x, went, struck, up, under }]) => {
-        for (const pop of pops) {
-          if (struck && !numbers.has(pop) && pop.dataset["fxWho"] === who) numbers.set(pop, who);
-          if (numbers.get(pop) === who) pop.style.translate = `${went}px`;
-        }
+      const now = [...stage.carried()].flatMap(([who, { x, up, under }]) => {
         const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
         if (parts === null) return [];
         parts.style.transform = `translate(${x}px, calc(${under} * var(--foe-tall)))`;
@@ -545,7 +581,11 @@ export function Theatre(props: StageProps) {
       stage.herComes();
       draw();
     }
-    latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
+    latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw, drawnAt: who => {
+      const id = who === HERO_OUT ? HERO : who, f = facts.figures.find(x => x.id === id), { rect } = latest.current.scene;
+      const at = f?.box ? { x: f.x, y: f.y, w: f.box.w } : stage.boss.goesBy(id, stage.driver.time.now());
+      return at === null ? null : { x: rect.x+at.x, y: rect.y+at.y, w: at.w };
+    } });
     let last = 0;
     clock.loop(() => {
       if (!active) return false;

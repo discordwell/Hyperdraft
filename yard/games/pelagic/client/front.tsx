@@ -19,7 +19,7 @@ import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
+import { LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { SETTINGS_TIP, WIKI_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
@@ -41,8 +41,8 @@ export const DRESS = `
 [data-region="title"] p { margin: 0; text-wrap: balance; ${SHADE} }
 [data-front="desk"] [data-words="story"] { max-width: 520px; font-size: var(--fs-lg); }
 [data-front="phone"] [data-words="story"] { font-size: ${asText(16)}; line-height: 1.15; }
-[data-region="title"] [data-control="continue"] { min-width: 340px; font-size: 30px; padding-block: 10px; }
-[data-front="phone"] [data-control="continue"] { min-width: 300px; min-height: 48px; font-size: 20px; padding-block: 3px; }
+[data-region="title"] > [data-control="continue"] { min-width: 340px; font-size: 30px; padding-block: 10px; }
+[data-front="phone"] > [data-control="continue"] { min-width: 300px; min-height: 48px; font-size: 20px; padding-block: 3px; }
 [data-region="ways"] { display: grid; grid-template-columns: repeat(3, var(--way)); gap: 0 14px; }
 [data-way] { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0; border: none; background: none; box-shadow: none; color: var(--paper); font-size: 22px; line-height: 1; cursor: pointer; }
 [data-front="phone"] [data-way] { font-size: 17px; }
@@ -56,7 +56,7 @@ export const DRESS = `
 [data-way] > small { margin-top: 4px; font-size: ${asText(17)}; line-height: 1.2; text-wrap: balance; text-transform: none; letter-spacing: 0; ${SHADE} }
 [data-front="phone"] [data-way] > small { font-size: ${asText(15)}; line-height: 1.1; margin-top: 0; }
 [data-way]:is([data-lit], [data-asking], [data-kept-press]) > span::before { content: ""; position: absolute; inset: -14%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--hot) 82%, transparent) 30%, color-mix(in srgb, var(--hot) 34%, transparent) 66%, transparent); }
-[data-way]:is([data-lit], [data-asking], [data-kept-press]) > b, [data-region="title"] [data-control="continue"] { background: var(--hot); color: var(--on-hot); border-color: var(--hot); text-shadow: none; }
+[data-way]:is([data-lit], [data-asking], [data-kept-press]) > b, [data-region="title"] > [data-control="continue"] { background: var(--hot); color: var(--on-hot); border-color: var(--hot); text-shadow: none; }
 /* A press made before the script is the one that is lit, and breathes until its run comes. */
 [data-region="ways"]:has([data-kept-press]) [data-lit]:not([data-kept-press]) > b { background: none; color: inherit; border-color: transparent; ${SHADE} }
 [data-region="ways"]:has([data-kept-press]) [data-lit]:not([data-kept-press]) > span::before { content: none; }
@@ -69,12 +69,9 @@ export const DRESS = `
 [data-front="phone"] [data-region="beside"] { flex-wrap: nowrap; gap: 8px; }
 [data-front="phone"] [data-region="beside"] button { min-height: 44px; padding-inline: 8px; font-size: 15px; white-space: nowrap; }
 [data-front="phone"] header { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-[data-region="runs-told"] { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: ${asText(18)}; line-height: 1.3; text-align: left; ${SHADE} }
-[data-region="runs-told"] dt { grid-column: 1 / -1; text-align: center; font-size: ${asText(16)}; opacity: .85; }
-[data-region="runs-told"] dd { margin: 0; display: contents; }
-[data-region="runs-told"] b { text-align: right; font-variant-numeric: tabular-nums; }
-[data-front="phone"] [data-region="runs-told"] { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 7px; font-size: ${asText(15)}; line-height: 1.2; white-space: nowrap; }
-[data-front="phone"] [data-region="runs-told"] dt { font-size: ${asText(15)}; }
+[data-region="runs-told"] { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 26px; font-size: ${asText(18)}; line-height: 1.2; white-space: nowrap; ${SHADE} }
+[data-region="runs-told"]:empty { display: none; }
+[data-front="phone"] [data-region="runs-told"] { gap: 7px; font-size: ${asText(15)}; }
 [data-region="record-notice"] { max-width: 460px; }
 /* Before the script a press on any of them is kept and made as it comes: none of them is dim. */
 [data-early] [data-front] button { opacity: 1; cursor: pointer; }
@@ -143,7 +140,8 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
 
   const beside = (
     <div data-region="beside">
-      {ending !== null && <button {...ending.button}>{ending.word}</button>}
+      {/* A phone has room for one word of it beside the others. */}
+      {ending !== null && <button {...ending.button}>{phone ? "ENDING" : ending.word}</button>}
       {store.story && !(phone && ending !== null) && (
         <TipButton words={{ title: "The story", line: "Shows how it begins." }} data-control="story" onClick={() => store.openIntro()}>
           THE STORY
@@ -184,30 +182,27 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
       )}
       {!phone && beside}
       {!phone && <StreakLine style={{ fontSize: 18 }} />}
-      {!waits && <LastRuns phone={phone} />}
+      {!(waits && phone) && <Runs />}
       {shell.save.kind === "stale" && <SaveRefused save={shell.save} />}
       <RecordNotice style={{ fontSize: 16 }} />
     </div>
   );
 }
 
-/** How many of the last runs are told, and what the ones that nothing ended are said to have come to. */
-const TOLD = { desk: 3, phone: 1 } as const;
 /**
- * What the last runs came to, the newest first: how deep, and who ended it. The shell's marks for them, a lone cross under
- * the starts, said it only to one who pointed at them (the owner's Mac, 2026-12-23), and are not drawn here.
+ * His last runs, and in words how deep the last of them came and who ended it: a lone cross under the starts said it only
+ * to one who pointed at it (the owner's Mac, 2026-12-23).
  */
-function LastRuns({ phone }: { readonly phone: boolean }) {
-  const runs = useStore().past.last.filter((r) => r.where !== null).slice(0, TOLD[phone ? "phone" : "desk"]);
-  if (runs.length === 0) return null;
+function Runs() {
+  const last = useStore().past.last[0];
   return (
-    <dl data-region="runs-told">
-      <dt>{runs.length === 1 ? "Last run" : "Last runs"}</dt>
-      {runs.map((r, i) => (
-        <dd key={i}>
-          <b>{r.where!.replace(/^(at|in) /, "")}</b> {r.won ? "won" : r.left === true ? "given up" : (r.by ?? "lost")}
-        </dd>
-      ))}
-    </dl>
+    <div data-region="runs-told">
+      <LastRuns named />
+      {last != null && last.where !== null && (
+        <span>
+          <b>{last.where.replace(/^(at|in) /, "")}</b> {last.won ? "won" : last.left === true ? "given up" : (last.by ?? "lost")}
+        </span>
+      )}
+    </div>
   );
 }

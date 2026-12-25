@@ -222,6 +222,9 @@ const standing = (it: Item, t: number): boolean => it.until > t || (it.kind === 
 const cardIn = (uid: number, zone: string): string => `${attrIs(ATTR.cardUid, String(uid))}${attrIs(ATTR.cardZone, zone)}`;
 const zoneOf = (zone: string): string => attrIs(ATTR.zone, zone);
 
+/** Whether one number is drawn over another: the middle of either is on the other, for a game may draw one smaller than its place. */
+const covers = (a: Rect, b: Rect): boolean => Math.abs(a.x + a.w / 2 - b.x - b.w / 2) < Math.max(a.w, b.w) / 2 && Math.abs(a.y + a.h / 2 - b.y - b.h / 2) < Math.max(a.h, b.h) / 2;
+
 export type EffectsOptions = {
   readonly locate?: Locate;
   readonly capture?: Capture;
@@ -583,8 +586,11 @@ export class Effects {
 
   /** A number of the game's own, where the game has it among those that stand still. */
   private own(look: Pick<NumberLook, "stands" | "place">, said: NumberSaid, from: number, dur: number, still: boolean, pace: number): void {
-    const r = look.place(said, this.active().flatMap((it) => (it.kind === "pop" && it.own !== undefined ? [it.own.r] : [])));
+    const r = look.place(said, this.active().flatMap((it) => (it.kind === "pop" && it.own !== undefined ? [{ ...it.own.r, who: it.who, of: it.of }] : [])));
     if (r === null) return;
+    // One that outlives its replay is told by the page's clock.
+    const late = this.clock.now() - (this.now() ?? this.clock.now());
+    this.items = this.items.map((it) => (it.kind === "pop" && it.own !== undefined && it.who === said.who && it.of === said.of && covers(r, it.own.r) ? { ...it, until: Math.min(it.until, it.free === true ? from + late : from) } : it));
     this.items.push({ kind: "pop", id: this.id("pop"), of: said.of, who: said.who, n: said.n, at: said.at, room: null, from, until: from + Math.max(dur, look.stands * pace), still, force: 0, own: { r, pace, page: this.page() } });
   }
 
@@ -645,9 +651,10 @@ export class Effects {
       }
       case "status": {
         if (b.delta <= 0 || this.level() === "off") return;
+        const late = (b.after ?? 0) * this.factor();
         if (this.stamps !== undefined) {
           const pace = this.factor();
-          this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: { x: 0, y: 0, w: 0, h: 0 }, comes: null, lands: 0, from: t0, until: t0 + this.stamps.stands * pace, own: { who: b.who, delta: b.delta, pace } });
+          this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: { x: 0, y: 0, w: 0, h: 0 }, comes: null, lands: 0, from: t0 + late, until: t0 + late + this.stamps.stands * pace, own: { who: b.who, delta: b.delta, pace } });
           return;
         }
         // Over the figure where its numbers are: one that has just run off left its plate where it was. A mark a game puts
@@ -660,13 +667,13 @@ export class Effects {
           const to = this.bodyOf(b.who);
           if (by === null || to === null) return;
           for (let i = 0; i < b.pieces; i++) {
-            const from = t0 + CROSSES.apart * i * factor;
+            const from = t0 + late + CROSSES.apart * i * factor;
             this.items.push({ kind: "piece", id: this.id("piece"), who: b.who, glyph: b.glyph, at: by, to, from, until: from + CROSSES.piece * factor });
           }
           return;
         }
         const lands = by === null ? 0 : CROSSES.stamp * factor;
-        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, comes: by, lands, from: t0, until: t0 + lands + (by === null ? Math.max(dur, STAMP_MS) : STAMP_MS * factor) });
+        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, comes: by, lands, from: t0 + late, until: t0 + late + lands + (by === null ? Math.max(dur, STAMP_MS) : STAMP_MS * factor) });
         return;
       }
       default:

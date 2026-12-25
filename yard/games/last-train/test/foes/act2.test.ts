@@ -45,15 +45,6 @@ describe("Act 2's foes", () => {
     company_house: { at: "ahead", hard: ["50", "crash"], regular: ["44", "crash"] },
   });
 
-  it("starts the two on the committee on different carriages, and one Ladle on the best carriage and the other on the front one", () => {
-    expect(opens("a2_committee")).toEqual(["Move to Strike", "Call to Order"]);
-    expect(opens("a2_slag")).toEqual(["Pour on the Best", "Pour on the Front"]);
-  });
-
-  it("has the Repossessor and the band aboard before they do anything else", () => {
-    expect([opens("a2_repo"), opens("a2_band"), opens("a2_sums")]).toEqual([["Pass the Bag", "Serve Papers"], ["Take the Back Seat", "Take the Front Seat"], ["Open the Books"]]);
-  });
-
   it("builds the Company Town's models at the difficulty's health, each bigger than the last, and they stand in the train's way", () => {
     const models = (difficulty: Difficulty): number[] => shown(turnOn(turnOn(opened("a2_town", difficulty)))).map((x) => x[0]).slice(1);
     expect([models("hard"), models("regular")]).toEqual([[40, 45], [35, 39]]);

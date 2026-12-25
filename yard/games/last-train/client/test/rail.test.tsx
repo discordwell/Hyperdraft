@@ -324,24 +324,19 @@ describe("a foe that is struck", () => {
 
   // Regression (films, 2026-12-24): the Heeler, thrown on his back with his legs in the air, was on them again from one frame
   // to the next.
-  it("rolls over onto its feet where it is painted struck on its back", () => {
+  it("gets up onto its feet where it is painted struck on its back, and comes down on them once", () => {
     const f: StageFigure = { id: "e1", art: "enemy/heeler", faces: "left", feet: { x: 1000, y: 700 }, height: 200, weight: "small", kind: "fighter", dark: false };
     const bearing = new Bearing();
-    bearing.struck({ beat: "hit", who: "e1", amount: 9, blocked: false, by: null }, f, 0);
-    const back = onBack(f.art)! * f.height;
-    const seen: { tall: number; body: number }[] = [];
-    for (let t = 0; t < 700; t += 8) {
+    bearing.struck({ beat: "hit", who: "e1", amount: 9, blocked: false, by: null }, f, 0, { strides: true });
+    let up = 0, lands = 0;
+    for (let t = 0; t < 2000; t += 8) {
       const c = bearing.carry(f, { dx: 0, dy: 0, turn: 0, breathes: true, value: 1 }, t, [f]);
-      const tall = c.tall ?? 1;
-      seen.push({ tall, body: tall * back - c.dy });
+      if (c.dy < 0) up++;
+      if (bearing.comesDown(f, 0, t, true)) lands++;
+      if (t === 0 || t > 1900) expect([c.dy, c.tall ?? 1]).toEqual([0, 1]);
     }
-    // On its back, over in more than one frame of a film, and on its feet to stay.
-    expect(seen[0]!.tall).toBe(1);
-    expect(seen.filter((s) => s.tall < 0.8).length * 8).toBeGreaterThan(60);
-    expect(Math.min(...seen.map((s) => s.tall))).toBeLessThan(-0.4);
-    expect(seen.at(-1)).toEqual({ tall: 1, body: back });
-    // It turns about its body, which only goes up and comes down.
-    expect(Math.min(...seen.map((s) => s.body))).toBeGreaterThan(back * 0.75);
+    expect(up, "frames in the air").toBeGreaterThan(3);
+    expect(lands).toBe(1);
   });
 
   // Regression (seen on the stage, 2026-12-23): the Rail Gang's car, drawn at rest in every pose, stood on its nose at 15

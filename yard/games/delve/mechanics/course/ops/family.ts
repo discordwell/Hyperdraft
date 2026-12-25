@@ -98,7 +98,7 @@ export const is = {
 export type WorkScratch = {
   /** Tiers gained this Work from the left (`tier`, `tierPer`): the Work adds them to the card's tier. */
   readonly gain: number[];
-  /** Extra fires this Work (`twice`, `timesPer`, `repeat`, `countLaid`): the Work fires the block once more for each. */
+  /** Extra fires this Work (`twice`, `timesPer`, `repeat`, `blockTimes`): the Work fires the block once more for each. */
   readonly extra: number[];
   /** Digs made quiet (`muffle`): family `dig` reads it. */
   readonly quiet: boolean[];
@@ -137,16 +137,24 @@ export type WorkScratch = {
   readonly sandOn: Set<number>;
   /** The rounds more of everything standing, once this Work and what its cards do after it are done (`again`, Long Shift): the tiers higher of each. */
   readonly again: number[];
-  /** Blocks this fire sends once more, though the Work has passed them (`pair`): the Work fires each `n` times more as soon as the fire is done. */
+  /** Blocks this fire sends once more, though the Work has passed them (`pair`, `blockTimes`): the Work fires each `n` times more as soon as the fire is done. */
   readonly backs: { readonly at: number; readonly n: number }[];
   /** What a card laid on it has had go its last times (`lastJob`), in the order they fired: the Work throws each down once what its cards do after it is done, before Long Shift's rounds. */
   readonly downs: Built[];
+  /** The Cairns a card laid on them sends beside the course once this Work is done (`cap`, Capstone). */
+  readonly caps: Built[];
   /** Things built this Work, in the order built. */
   readonly builtNow: Built[];
   /** The uids of the cards laid this Work. */
   readonly laidNow: ReadonlySet<number>;
   /** The foes that stopped the last hit this fire made on them (2026-12-22, course/foes): a status its card gives them rides on that hit and is lost with it. */
   readonly stopped: Set<FoeRef>;
+  /** 2026-12-24: the Guard each block of a card laid there gives in place of the card's own fires (`hunker`); 0 where it fires. */
+  readonly cover: number[];
+  /** 2026-12-24: the last blocks of the cards right of which Guard is a hit on the front foe (`guardHits`), and how much more each makes it. */
+  readonly drops: { readonly end: number; readonly more: number }[];
+  /** 2026-12-24: the health each hit or tick took this Work, by the card that made it: what `hitLost` reads. */
+  readonly lost: { readonly foe: FoeRef; readonly card: number; readonly n: number }[];
 };
 
 /** A status the hits of one card give, from the card `by`: `stacks` a hit, or as many as its first hit deals past Guard. */
@@ -161,7 +169,7 @@ export type Slot = {
   readonly data: CourseCardData;
   readonly laid: boolean;
   built: Built | null;
-  /** 2026-12-24: the card laid on the thing that stands here (`CourseCardData.on`): it fires once, before the thing does, and what is given the block is the thing's. */
+  /** 2026-12-24: the card laid on the thing that stands here. One whose own words lay it there (`CourseCardData.on`) fires once, before the thing does, and what is given the block is the thing's; one given to a thing that takes it (`CourseCardData.takes`) does not fire, and the thing's op reads it. */
   over?: Slot;
   /** 2026-12-22: it lies under a foe's shield, where it does nothing but dig (course/foes `shieldOver`). */
   under?: boolean;
@@ -203,6 +211,8 @@ export type WorkCtx = {
   readonly count: (count: Count, self?: { readonly built: Built | null }) => number;
   /** The face's block, or null (work.ts `faceOf`). */
   readonly face: () => number | null;
+  /** The tier what lies from block `b` would fire at now (2026-12-24, Sharpen). */
+  readonly tierOf: (b: number, s: Slot) => Tier;
 };
 
 /** One fire of one block (work.ts `fire`): its slot, its first and last block (-1 beside the course), the tier it fires at (what a Size reads), and what it built. Its own metal, what `Steps` read, is `s.tier`. */
@@ -232,6 +242,9 @@ export type FireCtx = WorkCtx & {
    */
   readonly fireFromHand: (card: InHand, up: Tier, over?: number) => void;
 };
+
+/** The card given to the thing that fires (`CourseCardData.takes`, 2026-12-24), or null: it did nothing itself, and each time the thing activates it does it again. */
+export const givenTo = (x: Pick<FireCtx, "s">): Slot | null => (x.s.over !== undefined && x.s.over.data.on === undefined ? x.s.over : null);
 
 /** A thing standing, as its rider sees the Work (`onHit`, `onFall`). */
 export type StandCtx = WorkCtx & { readonly thing: Built; readonly data: CourseCardData };
@@ -326,6 +339,7 @@ export const QUIET_POOL_PORT: PoolPort = {
   hand: () => [],
   returnNext: () => undefined,
   pull: () => undefined,
+  sendBack: () => undefined,
   mend: () => undefined,
   exhaustJunk: () => 0,
   ore: () => 0,
@@ -334,4 +348,6 @@ export const QUIET_POOL_PORT: PoolPort = {
   marks: () => 0,
   hush: () => undefined,
   holdBack: () => undefined,
+  throwBone: () => undefined,
+  dropDown: () => undefined,
 };

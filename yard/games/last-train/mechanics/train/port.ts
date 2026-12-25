@@ -17,7 +17,7 @@
 //
 // `ctxOf` is the train's context on a fight: every member the engine calls, the counts and the value build theirs here.
 
-import type { ActionId, CardDef, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, MechAbout, RelicId, StatusStacks } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CardDef, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FallenFoe, MechAbout, RelicId, StatusStacks } from "../../../../packages/core/src/index.ts";
 import {
   actionDef,
   addBlock,
@@ -413,4 +413,18 @@ export function portOf(es: EncSim): TrainPort {
     },
     foeHit: (foe, n, flags) => dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, enemy(foe), player, n, true, flags),
   };
+}
+
+/**
+ * Another of the kind of a foe that has just been felled comes in where that one stood, whole. In her turn it has the move
+ * that one showed, and makes it as the foes' turn comes; in the foes' own turn it goes on with that one's order at the next.
+ */
+export function inItsPlace(es: EncSim, { was, behind }: FallenFoe): void {
+  const before = es.enc.enemies.findIndex((e) => behind.includes(e.uid));
+  const shown = es.enc.phase === "player" ? was.intent : null;
+  const uid = addEnemy(es, was.enemy, { origin: arrivalOrigin(es, was.enemy), cast: null, ownStep: null, from: null, at: before === -1 ? es.enc.enemies.length : before, ...(shown === null ? {} : { opensOn: shown.action }) });
+  const next = enemyByUid(es, uid);
+  if (next === null) return;
+  if (shown === null) next.cursor = { ...was.cursor };
+  else next.justIn = was.justIn;
 }

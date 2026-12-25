@@ -7,6 +7,7 @@ import * as THREE from 'three';
 // when it attacks (`charge`). `Kit` is what a figure's builder is handed; `Build` is a builder.
 
 import type { Stance } from './foe-acts.ts';
+import type { Man } from './man.ts';
 
 export type Motion = (time: number, attack: number, hit: number) => void;
 /** Where a figure has gone from its place by itself, across and up in its own heights: the stage's shadow and glow go with it. */
@@ -159,6 +160,8 @@ export type Mood = {
   readonly flees: number;
   /** How far an act of its own has it from its place, right and up, in its own heights: its legs go by it (drill.ts). */
   readonly across: number;
+  /** How fast the stage itself takes it across, to the right, in its own heights a second: over to him for a blow and home again, and as the row closes up. 0 while it runs in fright, plays an act of its own (`flees`, `across`) or is thrown back by a blow. */
+  readonly goes: number;
   /** Which way it looks for somebody it cannot find, -1 to 1, from one side of the room to the other. */
   readonly seeks: number;
   /** How far a blow has it as white as paper, 0 to 1, for a figure with a coat of its own (`gloss`). */
@@ -206,6 +209,8 @@ export type Kit = {
   stands(so: Stance, time: number): number;
   /** The same for what it has on it, which a blow does not take off it (the Doorman's keys). */
   wears(so: Stance, time: number): number;
+  /** The trained man it is built on (man.ts), told as he is made: a body out of a painting goes by his bones (body/foes.ts). */
+  man(him: Man): void;
   /** How it feels at the moment drawn. */
   readonly mood: Mood;
   /** How far the body turns toward the Beast, in radians (0.4 if never set). */

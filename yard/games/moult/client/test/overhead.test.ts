@@ -7,7 +7,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { miniatureOn } from "../book/Leaf.tsx";
 import client from "../index.tsx";
 import type { Over } from "../overhead.ts";
-import { boxOf, overHeads } from "../overhead.ts";
+import { boxOf, overHeads, skyBeside } from "../overhead.ts";
 import { PICTURES } from "../stage/pictures.ts";
 import type { Placed } from "../table.tsx";
 import { encounterOf, enemyId, intentOf, landing, layoutOf, meansAt } from "../table.tsx";
@@ -41,7 +41,7 @@ describe.each([["desk", 1366, 768], ["desk", 1440, 810], ["desk", 1728, 934], ["
         const other = enc.enemies.length === 1 && o.otherwise?.foes.includes(e.uid) === true ? o.otherwise.enc.enemies.find((x) => x.uid === e.uid)! : null, intent = landing(intentOf(e.intent, false, e.traits), e, enc);
         return intent === null || (e.enemy as string) === "king_at_nineteen" ? [] : [{ id: f.id, x: f.intent.x, foot: f.intent.y, intent, other: other === null ? null : landing(intentOf(other.intent, false), other, o.otherwise!.enc) }];
       });
-      const stand = overHeads(row, { from: hero.feet.x + hero.height * 0.16, to: pic.x + pic.w - rim, top: pic.y + rim }, phone), boxes = row.map((r) => ({ r, at: stand.get(r.id)!, box: boxOf(r, stand.get(r.id)!, phone) }));
+      const stand = overHeads(row, skyBeside(hero, pic, phone), phone), boxes = row.map((r) => ({ r, at: stand.get(r.id)!, box: boxOf(r, stand.get(r.id)!, phone) }));
       const says = (r: Over): string => `turn ${enc.turn}, ${r.id}: ${JSON.stringify(boxes.map((b) => [b.r.id, b.at, b.box]))}`;
       for (const { r, at: s, box } of boxes) {
         expect(box.y, `in the picture, ${says(r)}`).toBeGreaterThanOrEqual(pic.y + rim - 1);

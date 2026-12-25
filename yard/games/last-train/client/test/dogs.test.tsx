@@ -61,6 +61,16 @@ describe("a pack beside the train", () => {
     }
   });
 
+  // Regression (filmed, 2026-12-25): the second of two on handcars hung over his empty car as he rolled in past the first one's place.
+  it("goes round nobody on a handcar", () => {
+    const bearing = new Bearing();
+    const [first, second] = [dog("e1", 600, "enemy/brand_hand"), dog("e2", 1000, "enemy/brand_hand")];
+    for (let x = 1700; x >= 600; x -= 10) {
+      bearing.saw(first.id, x, 600);
+      expect(bearing.carry(first, still, x, [first, second]).dy, `at ${x}`).toBe(0);
+    }
+  });
+
   // Regression (filmed, 2026-12-23): three hounds howled with one voice.
   it("howls with three throats, each his own the whole fight", () => {
     const enemies = [4, 5, 6].map((uid) => ({ uid, enemy: "hound", intent: null }));
