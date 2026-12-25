@@ -35,7 +35,7 @@ import { paced, pageHeld } from "../app/pace.ts";
 /** How long what has just come stands before it takes a press, in ms. */
 export const SETTLE_MS = 500;
 /** How long what came up under a hand that has not moved stands before that hand presses it: a click to go on, sent twice 1.4 seconds apart, sold a letter unread. */
-export const STILL_MS = 2000;
+const STILL_MS = 2000;
 /** How far the hand goes, in window px, before it has moved. */
 export const STILL_PX = 40;
 /** How long a choice has stood in one place before it takes a press, in ms: sooner, he pressed what he had seen there before. */

@@ -22,7 +22,7 @@ export const audio: AudioTable = {
   targets: {
     busPeak: { effects: MIX.peak + TOP, ui: MIX.peak + TOP },
     momentaryUnderPeak: MIX.underPeak,
-    // Paper and cloth swell; what is struck is there at once (packages/client/test/audio/files.test.ts).
+    // Paper and cloth swell; what is struck is there at once.
     leadMs: 22,
     bedLufs: { music: skin.audio.musicLufs, ambience: skin.audio.ambienceLufs },
     truePeak: skin.audio.truePeak,

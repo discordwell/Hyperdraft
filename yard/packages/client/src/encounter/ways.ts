@@ -37,7 +37,7 @@ export const DOOR_W = 120;
 const FACE_W = 22;
 const MOST_W = 16;
 /** About a door chip's width at u = 1 with that many faces, its count drawn as the most that come ("≤3") or not. Placed as two faces, three and "≤3" ran off the picture's right edge behind a fourth fighter. */
-export const doorW = (faces: number, most: boolean): number => DOOR_W + Math.max(0, faces - 2) * FACE_W + (most ? MOST_W : 0);
+const doorW = (faces: number, most: boolean): number => DOOR_W + Math.max(0, faces - 2) * FACE_W + (most ? MOST_W : 0);
 /** About an intent chip's width at u = 1 (a glyph and a number, its small print), and the gap between two in a row. */
 const CHIP_W = 84;
 const CHIP_GAP = 6;

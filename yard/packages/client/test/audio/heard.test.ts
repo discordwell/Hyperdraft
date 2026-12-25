@@ -5,7 +5,7 @@ import type { BlockKind, LogEntry } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { bedsFor } from "../../src/audio/beds.ts";
 import type { SoundCtx } from "../../src/audio/cues.ts";
-import { plainCtx, soundsFor } from "../../src/audio/cues.ts";
+import { soundsFor } from "../../src/audio/cues.ts";
 import { LIMITS, VoicePolicy } from "../../src/audio/mixer.ts";
 import type { Page } from "../../src/audio/pages.ts";
 import { pageSounds } from "../../src/audio/pages.ts";
@@ -13,7 +13,7 @@ import { PATCHES } from "../../src/audio/patches.ts";
 import { FALL_LANDS_MS } from "../../src/shared/theme/weight.ts";
 import { playRun } from "../shared/runs.ts";
 
-const ctx = (more: Partial<SoundCtx> = {}): SoundCtx => ({ ...plainCtx(noir.content), ...more });
+const ctx = (more: Partial<SoundCtx> = {}): SoundCtx => ({ within: [], actor: null, content: noir.content, card: null, how: () => null, kind: () => null, standing: 1, nth: 0, pairs: true, floor: "stone", screen: "encounter", ...more });
 
 // The look of 2026-12-05: a clock ticked at every turn's start, the sound of a timer. He wants no timer (BRIEF 5.4).
 it("every sound two runs ask for can be made, and a turn starts with none", () => {

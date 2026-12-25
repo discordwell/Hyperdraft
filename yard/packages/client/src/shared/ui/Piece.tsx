@@ -45,7 +45,7 @@ export function PieceMark(props: { readonly piece: PieceLook; readonly size: num
 }
 
 /** The kinds of the pieces the last step put in the kit (its `piece` events): their slots land. */
-export function landedKinds(events: readonly unknown[]): ReadonlySet<PieceKind> {
+function landedKinds(events: readonly unknown[]): ReadonlySet<PieceKind> {
   const out = new Set<PieceKind>();
   const walk = (xs: readonly unknown[]) => {
     for (const x of xs) {

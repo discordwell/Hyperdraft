@@ -16,9 +16,9 @@ function spotVars(skin: Skin, act: SpotAct): string {
 
 /**
  * Every custom property the skin defines, by name. The colours are the skin's tokens; a component reads no colour
- * that is not one of these (test/shared/theme.test.ts).
+ * that is not one of these.
  */
-export function skinVars(skin: Skin): Readonly<Record<string, string>> {
+function skinVars(skin: Skin): Readonly<Record<string, string>> {
   const c = skin.color;
   const f = skin.fontSize;
   const t = skin.time;
@@ -170,11 +170,8 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
 const SMALL = ["2xs", "xs", "sm", "md"] as const;
 const sizes = (px: Readonly<Record<(typeof SMALL)[number], number>>): string => SMALL.map((k) => `--fs-${k}: ${asText(px[k])};`).join(" ");
 
-/** The custom properties css.ts sets per act on the root. */
-export const SPOT_VARS = ["--spot", "--on-spot", "--spot-on-ink"] as const;
-
-/** The whole stylesheet for a skin. Pure, so a test can read it. */
-export function skinCss(skin: Skin): string {
+/** The whole stylesheet for a skin. */
+function skinCss(skin: Skin): string {
   const vars = Object.entries(skinVars(skin))
     .map(([k, v]) => `${k}: ${v}`)
     .join("; ");

@@ -13,8 +13,7 @@
 //
 // Words are templates: `{n}` and the other names in braces are filled from the
 // observation by `words()`, which throws on a name it was not given, so a
-// tooltip never shows a brace. Test: test/shared/symbols.test.ts reads this
-// table; e2e/symbols.spec.ts draws it as a sheet and checks no two look alike.
+// tooltip never shows a brace.
 
 import type { CardSymbol, HowDone, PartView, RewardGrant, StatusId } from "@yard/core";
 import { symbolGlyphs } from "./glyphs.ts";
@@ -45,8 +44,6 @@ const card = (s: CardSymbol): string => `<path fill-rule="evenodd" d="${symbolGl
 
 /** The plus a pour and a heal both wear: one grammar mark, "more of this", the one part two symbols of a slot may share. */
 const ADD = `<path d="M19 2.2v7.6M15.2 6h7.6" ${S} stroke-width="2.4"/>`;
-/** Marks of the symbols' grammar that several symbols wear on purpose (test/shared/symbols.test.ts lets them be shared). */
-export const SHARED_MARKS: readonly string[] = [ADD];
 
 const ARRIVE_DOOR = `<path d="M13.4 3h7.8v18h-7.8" ${S} stroke-width="2.4"/><path d="M13.4 3.4 17.6 5v15.4l-4.2-1.4Z"/>`;
 const HEART = "M12 21.2C5 16.3 2.4 12.7 2.4 8.9A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.6 2.3c0 3.8-2.6 7.4-9.6 12.3Z";

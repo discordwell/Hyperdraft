@@ -86,7 +86,7 @@ export type At = {
   /** The hardest single hit in the move another foe shows now; 0 for one that does not strike. */
   readonly blowOf: (e: EnemyState) => number;
   /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */
-  readonly hits: (move: string) => { readonly n: number; readonly times: number; readonly all: number };
+  readonly hits: (move: string) => { readonly n: number; readonly times: number; readonly all: number; readonly each: readonly Blow[] };
   /** The same for the move its order has for next turn, as it will land then. */
   readonly hitsNext: () => { readonly n: number; readonly times: number; readonly all: number; readonly each: readonly Blow[] };
 };
