@@ -117,7 +117,7 @@ export const plain: Skin = {
       return loadFaces(fonts, [`800 20px "${CUT}"`, `500 16px "${WORDS}"`, `700 16px "${WORDS}"`]);
     },
   },
-  card: { cost: (f) => <Cost n={f.cost} paid={(f as PaidFace).paid} />, band: (f) => { const why = (f as PaidFace).why; return why === undefined ? null : <WhyCost why={why} />; }, kind: "none", reads: (_, w, __, larger) => (w < 140 ? null : { name: 17, words: 16 * larger }) },
+  card: { cost: (f) => <Cost n={f.cost} paid={(f as PaidFace).paid} pin={(f as PaidFace).pin} />, band: (f) => { const why = (f as PaidFace).why; return why === undefined ? null : <WhyCost why={why} />; }, kind: "none", reads: (_, w, __, larger) => (w < 140 ? null : { name: 17, words: 16 * larger }) },
   sheet: SHEET,
   // The run layer's grid (grid.tsx): ground not dug, ground deeper down, a cell dug out, and the row being dug; then every ink by its name.
   game: { ...Object.fromEntries(Object.entries(INK).map(([k, v]) => [k.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`), v])), wall: INK.mid, floor: INK.room, sky: INK.ice, block: INK.mid, deep: INK.night, hollow: INK.ink, lit: INK.sky },

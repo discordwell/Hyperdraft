@@ -80,7 +80,7 @@ const DOES = /^(daemon|spam)$/;
 const GREAT = { from: 14, more: 16 } as const;
 /** So many lights that come on at once are given time to be seen, one after the other (light.tsx), ms at Normal. */
 const WHOLE = { lights: 5, ms: 460 } as const;
-/** How long a present takes to open (theatre.tsx `Opening`), ms at Normal, before the limit comes on. */
+/** How long a present takes to open (theatre.tsx `Opening`), ms at Normal, before the tokens come on. */
 const OPENS_MS = 620;
 
 const foeAt = (who: FigureId, at: At): string => [at.before, at.obs].flatMap((o) => (o?.screen.view === "encounter" ? o.screen.enemies.filter((x) => enemyId(x.uid) === who) : []))[0]?.enemy ?? "";
@@ -92,7 +92,7 @@ function attackOf(who: FigureId, hits: readonly FigureId[], at: At): Beat | null
   return { beat: "attack", who, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight, raises: RAISES[who === HERO ? "him" : weight], ...(BUILT_IN.test(foeAt(who, at)) ? { stays: true } : {}) };
 }
 
-/** With the limit used up he stands as one who has none, until he moves, is hit, or has some of it again (`lit`). */
+/** With 0 tokens he stands as one who has none, until he moves, is hit, or has some of it again (`lit`). */
 const dry = (at: At): Beat[] => (at.view.encounter?.energy === 0 ? [{ beat: "pose", who: HERO, pose: "dry", quick: true, stays: true }] : []);
 
 /** What went behind its picture at the first blow looks out again. */

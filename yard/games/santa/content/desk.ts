@@ -15,7 +15,7 @@ export function deskMenu(game: Game, run: RunState, r: Night): readonly HubOffer
   if (r.first === "choose") return firsts(game, run);
   const d = at(r);
   if (d === undefined) return null;
-  const leave: HubOffer = { payload: "desk:leave", name: `Leave a reset for ${d.name}`, price: "a present", gives: d.gets, forced: true, leave: { worth: d.gives.reduce((n, g) => n + giftWorth(game, run, g), 0) / 10 } };
+  const leave: HubOffer = { payload: "desk:leave", name: `Give ${d.name} a present`, price: "a present", gives: d.gets, forced: true, leave: { worth: d.gives.reduce((n, g) => n + giftWorth(game, run, g), 0) / 10 } };
   return [...(r.sack > 0 ? [leave] : []), { payload: "desk:keep", name: "Go on", price: "nothing", forced: true, leave: { worth: 0 } }];
 }
 
@@ -24,7 +24,7 @@ function firsts(game: Game, run: RunState): readonly HubOffer[] {
   const kinds = new Map<string, HubOffer>();
   for (const [uid, c] of Object.entries(run.deck)) {
     const name = kindSaid(game, c.card, c.tier);
-    if (c.lifetime === "run" && !kinds.has(name)) kinds.set(name, { payload: `desk:first:${uid}`, name, price: "", gives: "It is in your first hand in every fight.", forced: true });
+    if (c.lifetime === "run" && !kinds.has(name)) kinds.set(name, { payload: `desk:first:${uid}`, name, price: "", gives: "It is in your first hand in each fight.", forced: true });
   }
   return [...kinds.values()];
 }

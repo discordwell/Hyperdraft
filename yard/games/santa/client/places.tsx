@@ -83,7 +83,7 @@ export function OfficePage(props: Place & { readonly rest: ActionKey | null; rea
       <style>{PLACE_CSS}</style>
       <Scene size={size} high={phone}>{url !== null ? <Painting url={url} /> : <Office />}</Scene>
       {/* (the owner, 2026-12-25) His words for the two doors: "take some time back" and "catch up on your backlog". */}
-      <ActionButton actionKey={props.rest} className="i-bare p-half" reason="You have lost none of the night. There is nothing to take back." style={side(rest)} tip={null}>{said(OFFICE.rest, says.rest)}</ActionButton>
+      <ActionButton actionKey={props.rest} className="i-bare p-half" reason="You have lost no health." style={side(rest)} tip={null}>{said(OFFICE.rest, says.rest)}</ActionButton>
       <ActionButton actionKey={props.study} className="i-bare p-half" reason="Every card you have is improved." style={side(study)} tip={null}>{said(OFFICE.study, says.study)}</ActionButton>
     </Page>
   );
@@ -94,13 +94,13 @@ export function HourBack(props: Place & { readonly heals: number; readonly moves
   const go = useRef(props.onGo);
   go.current = props.onGo;
   useEffect(() => { const t = setTimeout(() => go.current(), props.moves ? 2300 : 1600); return () => clearTimeout(t); }, []);
-  const tip = useTip({ title: "Go on", line: `${props.heals} minutes of the night back.` });
+  const tip = useTip({ title: "Go on", line: `You get ${props.heals} health back.` });
   return (
     <Page act={props.act} region="rested" style={{ zIndex: "var(--z-dialog)" as never }}>
       <style>{PLACE_CSS}</style>
       <Scene size={props.size}><rect width="1440" height="810" fill="var(--sky)" /><path d="M0 520L200 330L330 430L560 210L760 420L960 300L1180 460L1440 340V810H0Z" fill="var(--sky-2)" stroke="var(--k)" strokeWidth="6" /><path d="M560 210L640 294L580 330L530 290L486 318Z" fill="var(--snow-lit)" stroke="var(--k)" strokeWidth="5" /><path d="M0 610C300 550 1100 560 1440 620V810H0Z" fill="var(--snow-lit)" stroke="var(--k)" strokeWidth="6" /><Falls n={60} w={1440} h={700} seed="h" r={1.7} /><Clock x={720} y={350} r={190} hour={11} runs={props.moves} /></Scene>
-      <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: props.phone ? 22 : 74, textAlign: "center", fontSize: props.phone ? 34 : 62, lineHeight: 1, color: "var(--letters)" }}>{props.heals} minutes back</span>
-      <UiButton control="go-on" tip={tip} label={`${props.heals} minutes back. Go on`} attrs={{ "data-move-on": "rested" }} onClick={props.onGo} style={{ position: "absolute", inset: 0, background: "none", border: "none" }}>{null}</UiButton>
+      <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: props.phone ? 22 : 74, textAlign: "center", fontSize: props.phone ? 34 : 62, lineHeight: 1, color: "var(--letters)" }}>{props.heals} health back</span>
+      <UiButton control="go-on" tip={tip} label={`${props.heals} health back. Go on`} attrs={{ "data-move-on": "rested" }} onClick={props.onGo} style={{ position: "absolute", inset: 0, background: "none", border: "none" }}>{null}</UiButton>
     </Page>
   );
 }

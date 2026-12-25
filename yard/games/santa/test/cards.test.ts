@@ -112,11 +112,12 @@ it("a card that uses nothing now goes through the small door, whatever it uses o
 });
 
 describe("a hand", () => {
-  it("holds a card that stays as one of its five", () => {
+  it("holds a card that stays on top of its five", () => {
     const s = until(into("legacy", fill(15, "workaround")), "workaround"), next = after(s, END);
     expect(held(next, "workaround")).toBe(held(s, "workaround"));
-    expect(hand(next).length).toBe(hand(s).length);
-    expect(hand(after(s, OPEN)).length).toBe(hand(s).length);
+    const stays = hand(s).filter((c) => s.run.deck[c as never]!.card === ("workaround" as never)).length;
+    expect(hand(next).length).toBe(5 + stays);
+    expect(hand(after(s, OPEN)).length).toBe(5 + stays);
   });
 });
 
@@ -313,7 +314,7 @@ describe("a card of the second half", () => {
       const seen = JSON.stringify(observe(game, s).screen);
       for (const card of deck) {
         const deals = foe(s) - foe(play(s, card));
-        expect(`${card} ${seen.includes(`"text":"${card === "useit" ? `Use all that is left of your limit: 6 damage for each 1. Now ${deals}.` : `Deal ${deals} damage`}`)}`).toBe(`${card} true`);
+        expect(`${card} ${seen.includes(`"text":"${card === "useit" ? `Spend all your tokens. Deal ${deals} damage.` : `Deal ${deals} damage`}`)}`).toBe(`${card} true`);
       }
     }
   });
