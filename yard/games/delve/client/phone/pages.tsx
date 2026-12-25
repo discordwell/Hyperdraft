@@ -539,7 +539,10 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
 /** A row of `n` pairs across `room`, scrolling where two readable faces a pair do not fit it, and their parts. */
 function pairParts(room: Rect, n: number, more: number): { readonly parts: Part[]; readonly pair: PairBox; readonly scrolls: boolean } {
   const w = Math.max(SLAB.least + 2 * SLAB.pad, Math.min(2 * READ_FACE_MOST.w, Math.floor((room.w - (n - 1) * GAP) / n)));
-  const pair = phonePair(w, room.h, more);
+  // The line under a pair is larger as far as its cards stay as high as at the normal size: on a low phone their words came out
+  // smaller for a player who asked for the largest (looked at on 712 by 300, 2026-12-25).
+  const high = phonePair(w, room.h, 0).front.h, says = mostPx(SLAB.says, more, (px) => phonePair(w, room.h, px / SLAB.says - 1).front.h >= high) ?? SLAB.says;
+  const pair = phonePair(w, room.h, says / SLAB.says - 1);
   const span = n * w + (n - 1) * GAP;
   const scrolls = span > room.w + 0.5;
   const x0 = scrolls ? room.x : Math.round(room.x + (room.w - span) / 2);

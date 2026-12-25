@@ -36,6 +36,7 @@ import type { Faced } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { TAB_PAD_Y, phoneHandSlots, readFace } from "./fight.tsx";
 import { TAP, lineH } from "./rect.tsx";
+import { useTextFactor } from "../../../../packages/shell/src/ui/text-px.ts";
 import { PICKED_TOP, SMALL, SmallCard, pickedAt } from "./small.tsx";
 import { useSaid } from "./words.tsx";
 
@@ -165,10 +166,10 @@ const OVER_GUIDE = "calc(var(--z-flight) + 6)";
  * is under it does what the rest of the stage does. Its foot is held, so it grows upward.
  */
 function PickedCard(props: { readonly l: PhoneFightLayout; readonly item: HandItem; readonly foes: number }) {
-  const { face } = props.item.faced, r = pickedAt(props.l, face, props.foes);
+  const { face } = props.item.faced, r = pickedAt(props.l, face, props.foes, useTextFactor());
   return (
     <div data-picked-card={props.item.uid} style={{ position: "absolute", left: r.x, top: PICKED_TOP, width: r.w, height: r.y + r.h - PICKED_TOP, display: "flex", flexDirection: "column", justifyContent: "safe end", zIndex: OVER_GUIDE, pointerEvents: "none" }}>
-      <SmallCard face={face} w={r.w} low={r.low} style={cardFrame(props.item.tier)} />
+      <SmallCard face={face} w={r.w} low={r.low} by={r.by} style={cardFrame(props.item.tier)} />
     </div>
   );
 }
@@ -181,7 +182,7 @@ const CHIPS_OVER = 14;
  * how far left the foes reach. `onHold`: a finger held on a card. `onLift`: a card of the hand or the course is in the air.
  */
 export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: readonly HandItem[]; readonly aim: number | null; readonly reads: boolean; readonly foes: number; readonly says: (uid: number) => Says | null; readonly onDown: ((uid: number) => (e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: (uid: number) => void; readonly onHold: (uid: number) => void; readonly onLift: () => void }) {
-  const tabs = phoneHandSlots(props.l, props.hand.map((h) => titleOf(h.faced.face)), props.hand.map((h) => h.width));
+  const tabs = phoneHandSlots(props.l, props.hand.map((h) => titleOf(h.faced.face)), props.hand.map((h) => h.width), useTextFactor());
   // The card a finger is on says its words from the press on, where they stand once it is picked up, until it lifts or goes on.
   const [pressed, setPressed] = useState<{ readonly uid: number; readonly x: number; readonly y: number } | null>(null);
   const sheet = readFace(props.l.phone.sheet), dragged = useDragged();

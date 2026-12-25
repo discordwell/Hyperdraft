@@ -27,6 +27,7 @@ import { designRect, drags } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardData } from "../mechanics/course/data.ts";
@@ -59,6 +60,7 @@ import { INK } from "./skin.tsx";
 import { capsEms } from "./type.ts";
 import { burntBlocks, rolledBy, HAND_WIDEST, READ, NOBODY, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
 import { GasOnBlocks, gasOn } from "./gas.tsx";
+import type { Dealt } from "./hand.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -68,7 +70,7 @@ import { WorkLamp, nothingToLay } from "./work-lamp.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
-import { SmallCard } from "./phone/small.tsx";
+import { SmallCard, smallBy } from "./phone/small.tsx";
 import { LAID_BAND, SEAM_TAKEN_W, SIGN, SeamTaken, SignGround, SignMarks, SignTag, namesOn, seamTaken, signsAt, signsListed, signsOf, signsOn, spanOf, sparedBy, tagOf, wornBy, wornWidth } from "./signs.tsx";
 import type { Bearer, Names, Sign, Worn } from "./signs.tsx";
 import { cardPage, thingPage } from "./things.tsx";
@@ -517,6 +519,8 @@ export function laidFace(face: CardFace, cell: Pick<Rect, "w" | "h">): FaceAhead
   const { w, h } = laidBox(cell);
   return { face, w, h, kindWord: false, short: "first" };
 }
+/** The cards of a turn's hand as they would lie, all read at one size where the player has the text larger, whichever of them lie there. */
+export const laidRow = (l: FightLayout, dealt: readonly Dealt[]): readonly FaceAhead[] => dealt.map(({ face, takes }) => laidFace(face, cellAt(l.course, 0, takes)));
 
 /** How much of its block a card laid on a thing that stands takes, from the foot up (2026-12-24): the thing is seen over it. */
 const ON_THING = 0.44;
@@ -557,10 +561,10 @@ export function HeldOver(props: { readonly m: Model; readonly o: DelveObs; reado
 
 /** The card a finger holds in the air, as the small card it is wherever it is held, struck through where a foe stops it (2026-12-24: its tile on the block was and it was not). */
 export function HeldSmall(props: { readonly m: Model; readonly o: DelveObs; readonly face: CardFace; readonly w: number; readonly h: number }) {
-  const { w, h } = props, face = laysDown(props.o, props.face), { style, ...struck } = struckOn(face, stoppedOn(props.o, face.uid));
+  const { w, h } = props, face = laysDown(props.o, props.face), by = smallBy(face, props, useTextFactor()), { style, ...struck } = struckOn(face, stoppedOn(props.o, face.uid));
   return (
     <div {...struck} style={{ position: "relative", width: w, height: h, ...style }}>
-      <SmallCard face={face} w={w} style={{ position: "absolute", left: 0, bottom: 0 }} />
+      <SmallCard face={face} w={w} by={by} style={{ position: "absolute", left: 0, bottom: 0 }} />
       <HeldMark m={props.m} uid={face.uid} w={w} h={h} phone />
     </div>
   );
