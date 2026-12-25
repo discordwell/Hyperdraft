@@ -134,3 +134,32 @@ none of these is not kept.
 | 23 | The Victualler's Men came with their boss's music | sounds |
 | 23 | The next act's map was heard under the pictures over it; "Start" was silent; fifteen moving pictures were silent | sounds |
 | 23 | The players who measure the game ended turns in which three Plates would have saved them | players |
+
+## Old faults planted again
+
+On 25 December 2026 each of these was put back into the game's code, one at a time, the oldest first, and taken out again. This is the test
+that went red; where more than one did, the one that names the fault.
+
+| Day | The fault | Where | Went red |
+|---|---|---|---|
+| 23 | With the Sledgehammer a card says one of its two blows | `mechanics/words.ts` | cards: an attack says what a foe loses to it |
+| 23 | Across from the Taster a card of several hits reads NaN | `mechanics/words.ts` | cards: a hand reads the same whoever stands there |
+| 23 | The first hand of a run is dealt by chance alone | `mechanics/moult.ts` | road: the first hand of a run |
+| 23 | A moult on the turn a foe winds up puts its blow off | `mechanics/beasts.ts` | foes: a blow drawn back comes the turn after |
+| 23 | One kept from opening its wing-cases charges all the same | `mechanics/beasts.ts` | foes: one kept from drawing a blow back draws it back again |
+| 23 | What ate last turn eats again in this one | `mechanics/moult.ts` | foes: what ate this turn makes its move the next |
+| 23 | Rivet It Shut pays twice as her turn ends | `content/cards/shell.ts` | cards: what comes as her turn ends comes once |
+| 23 | Already Split beside Spare Shell asks nothing, and the turn has no end | `mechanics/moult.ts` | endless: no piece that moults her once more |
+| 23 | Loy is gone as the turn ends in which she broke him | `mechanics/beasts/loy.ts` | loy: however he fights he ends on the floor |
+| 23 | Loy is in his next shell and shows the move he had in the open | `mechanics/beasts/own.ts` | loy: however he fights he ends on the floor; foretold |
+| 23 | The Tongue's guards come with the third card | `mechanics/beasts/king.ts` | foes: the King's Tongue lets her play three cards |
+| 23 | Two shops two rows apart | `content/tracks.ts` | road: from one shop to the next are four rows at least |
+| 23 | Under the Dealer's Contract the map promises a card for every fight | `mechanics/things.ts` | road: what the map says a stop gives |
+| 23 | The last page says what was left of her health, not the blow | `mechanics/tally.ts` | foretold: in every room |
+| 23 | With Feel It Tomorrow a blow past her Shell takes health at once | `mechanics/moult.ts` | cards: Feel It Tomorrow has every blow of every foe wait |
+| 23 | With the Rasp a card still promises Shell | `mechanics/things.ts` | cards: a card that says how much Shell it gives |
+| 23 | What "costs nothing" costs 1 | `mechanics/things.ts` | cards: a card takes the energy and the Shell it says |
+| 24 | At a moult two men of the Queue go up a suit | `mechanics/beasts/hasp.ts` | foes: a moult moves one man of the Queue up one suit |
+| 24 | The Thumb-splitter's arm comes down at a moult that called its meal off | `mechanics/beasts/hasp.ts` | foes: a moult that calls the Thumb-splitter off its food |
+| 24 | A copy of the fight has other orders of the King's Tongue than the page | `mechanics/beasts/king.ts` | foretold: in every room |
+| 25 | On Hard the boathook strikes twice as Loy takes the cast | `mechanics/beasts.ts` | loy: out in the open he runs for the best old shell she has |

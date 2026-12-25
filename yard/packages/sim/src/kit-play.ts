@@ -29,8 +29,8 @@ import { signedFlags } from "./signed-table.ts";
 /** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
 export class NoSuchPlayer extends Error {}
 
-/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`, `--stay TURNS`. */
-export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly opens?: string; readonly stay?: string };
+/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`, `--opens THING`, `--overlooks N`, `--stay TURNS`. */
+export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly opens?: string; readonly overlooks?: string; readonly stay?: string };
 
 /** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), and with the deck chosen by them as well (deck-trials.ts). */
 const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions) => Promise<Bot>>> = {
@@ -176,6 +176,17 @@ async function closed(game: Game, how: string): Promise<Game> {
   return closing(game, await turnsIn(how));
 }
 
+/** For each run, what lays `--overlooks` on the players made for it: one draw a turn for all of them. */
+async function overlookingOf(said: string): Promise<() => (game: Game, make: (game: Game) => Bot) => Bot> {
+  const { Overlooked, Overlooks, overlooksOf } = await import("./overlooks.ts");
+  const things = overlooksOf(said);
+  if (things === null) throw new NoSuchPlayer(`--overlooks takes how many things a turn, a number above 0, not ${said}`);
+  return () => {
+    const overlooked = new Overlooked(things);
+    return (game, make) => new Overlooks(game, make, overlooked);
+  };
+}
+
 async function numbersOf(laid: Laid): Promise<RouteNumbers> {
   if (laid.routeNumbers === undefined) throw new NoSuchPlayer("--route needs --route-numbers FILE (packages/sim/bin/route-numbers.ts writes it)");
   const { readRouteNumbers } = await import("./route-price.ts");
@@ -226,20 +237,25 @@ export async function playerOf(ask: Ask): Promise<Player> {
   // The blind player is the kit's own: no flag of the build's sim says anything about it.
   const Blind = name === "blind" ? (await import("./blind.ts")).BlindBot : null;
   if (Blind !== null && flags.length > 0) throw new NoSuchPlayer(`the blind player takes no ${flags[0]}`);
+  if (Blind !== null && others.overlooks !== undefined) throw new NoSuchPlayer("the blind player thinks nothing through, so there is nothing for it to overlook");
   const its: Laid = name === "habits" ? { habits: await wholeHabits() } : Blind !== null ? await firstHabits(base) : {};
   const laid: Laid = { ...its, ...others, ...(byTrials(draft) ? { draft } : {}) };
-  const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers"]);
+  const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers", "overlooks"]);
   for (const [k, v] of Object.entries(laid)) if (!known.has(k)) throw new NoSuchPlayer(`this kit has no --${k} ${v}`);
 
   let config = parse(ask.game, flags);
   const game = applyOverrides(base, config.overrides);
   for (const flag of ["prefer", "omit"] as const) forcesSomething(game, flag, config.spec[flag] ?? []);
+  const overlooking = laid.overlooks === undefined ? null : await overlookingOf(laid.overlooks);
   let signed: string[] | null = null;
   const make = async (game: Game, of: number): Promise<Bot> => {
     // A player that rolls (a random draft, a loose hand) rolls by its salt too. 17 is the sim's own.
     const salt = 17 + of;
     const { spec } = of === 0 ? config : parse(ask.game, [...(signed ?? flags), "--salt", String(salt)]);
-    const under = (g: Game): Bot => {
+    // Under all that is laid on: the players a habit makes for what it knows of the foes overlook the same things.
+    const lay = overlooking?.();
+    const under = (g: Game): Bot => lay?.(g, seesAll) ?? seesAll(g);
+    const seesAll = (g: Game): Bot => {
       if (Blind !== null) return new Blind(g);
       const held = makeBot(g, spec);
       const { draft: drawn, ...own } = spec;
@@ -259,7 +275,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
     config = parse(ask.game, signed);
     await make(game, 0);
   }
-  const plays = [...(Blind === null ? flags : [name]), ...LAYS.flatMap((l) => (laid[l.flag] === undefined ? [] : [`--${l.flag}`, l.said?.(laid[l.flag]!) ?? laid[l.flag]!]))].join(" ");
+  const plays = [...(Blind === null ? flags : [name]), ...(laid.overlooks === undefined ? [] : ["--overlooks", laid.overlooks]), ...LAYS.flatMap((l) => (laid[l.flag] === undefined ? [] : [`--${l.flag}`, l.said?.(laid[l.flag]!) ?? laid[l.flag]!]))].join(" ");
   return {
     plays,
     play: async (start, cut) => {

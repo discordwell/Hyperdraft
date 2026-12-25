@@ -6,6 +6,7 @@ import { createLog, startEncounter } from "../../../packages/core/src/index.ts";
 import { panelsOf } from "../../../packages/core/src/run/rewards.ts";
 import { LEFT, brokeFlag } from "../content/story.ts";
 import { LOYS, SHELLS, shellsOf } from "../mechanics/beasts/loy.ts";
+import { FINDS } from "../mechanics/moult.ts";
 import type { Setup } from "./helpers/fight.ts";
 import { Play, costs, enc, end, fight, game, go, her, holding, inFight, loyIn, mark, moult, page, sum, wears } from "./helpers/fight.ts";
 import { run } from "./helpers/run.ts";
@@ -58,15 +59,18 @@ it("out in the open he runs for the best old shell she has, and the sign says wh
   }
 });
 
-// 24: five of five players beat him unhurt behind a miss, a limb or a cast. 24: and shut in a cast he hit her out of it.
-it("his first hit each turn comes to her past a miss, a limb and a cast, and the page counts it; shut in, he hits nobody", () => {
-  const start = holding(loyIn("loy_robber"), ""), bare = costs(start), [hit] = page(start).enemies[0]!.intent!.parts, one = hit?.part === "hit" ? hit.perHit : 0;
-  expect(bare > one && one > 0).toBe(true);
-  for (const has of [{ slip: 9 }, { better: 9 }, { stand: { hp: 500, of: 500 } }]) {
+// 24: five of five players beat him unhurt behind a miss, a limb or a cast. 24: and shut in a cast he hit her out of it. 25: on Hard three of his hits
+// come through, where one left misses to live by.
+it.each([[false, FINDS.regular], [true, FINDS.hard]] as const)("his first hits each turn come to her past a miss, a limb and a cast, and the page counts and says them; shut in, he hits nobody: Hard %s, %i", (hard, n) => {
+  const start = holding(loyIn("loy_robber", "", { hard, hp: 9000 }), ""), bare = costs(start), [hit] = page(start).enemies[0]!.intent!.parts, one = hit?.part === "hit" ? hit.perHit : 0, all = bare / one;
+  expect(all > n && one > 0).toBe(true);
+  // She has three limbs to spare.
+  for (const [has, come] of [[{ slip: 9 }, n], [{ better: 9 }, Math.max(n, all - 3)], [{ stand: { hp: 500, of: 500 } }, n]] as const) {
     const s = structuredClone(start);
     Object.assign(her(s), has);
-    expect([costs(s), page(s).incoming!.lost], JSON.stringify(has)).toEqual([one, one]);
+    expect([costs(s), page(s).incoming!.lost], JSON.stringify(has)).toEqual([come * one, come * one]);
   }
+  expect(page(start).enemies[0]!.traits!.filter((t) => t.id === "knows").map((t) => t.says.includes(n === 1 ? "first hit each" : `first ${n} hits each`))).toEqual([true]);
   const shut = structuredClone(start);
   Object.assign(her(shut), { shut: [{ foe: loy(shut).uid, hp: 200, of: 200, open: false }] });
   expect(costs(shut)).toBe(0);
