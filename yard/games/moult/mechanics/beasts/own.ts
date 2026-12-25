@@ -65,6 +65,8 @@ export type At = {
   readonly show: () => void;
   /** The move its order stands at, `ahead` turns from the one it shows. */
   readonly order: (ahead?: number) => string;
+  /** The move it makes next turn as things stand now: its order's, or what a rule of it puts there (`RuleOf.ahead`). */
+  readonly next: () => string;
   /** Its order had it draw a blow back, this turn or so many ago: that blow comes the turn after, whatever she does. */
   readonly drew: (ago?: number) => boolean;
   /** It has become another beast (`e.enemy`): nothing is kept of what it was. */
@@ -99,6 +101,8 @@ export type RuleOf<R> = {
   readonly live?: true;
   /** The move in place of `picked`, the one its order has for this turn. */
   readonly put?: (a: At, r: R, picked: string) => string | null;
+  /** The same of the move it makes next turn, where that hangs on what is so already: the turn before says it. */
+  readonly ahead?: (a: At, r: R, picked: string) => string | null;
   /** What each hit of this move comes to, before statuses, where `n` is what the move says and has grown by. */
   readonly size?: (a: At, r: R, move: string, n: number, as: FoeAttack | null) => number;
   /** How many times it hits, where the move says `times`. */
