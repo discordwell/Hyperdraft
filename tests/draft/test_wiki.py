@@ -188,6 +188,8 @@ def test_what_people_ask_of_a_fight_is_so_in_the_draft_too():
     s = Scene(mine=[menace], theirs=[BEAR, "Soul Warden"]).attack(menace)
     foe, a, b = s.id(menace), s.id(BEAR), s.id("Soul Warden")
     assert D.check_blocks(s.g, ((a, foe),)) and not D.check_blocks(s.g, ((a, foe), (b, foe)))
+    alone = Scene(mine=[menace], theirs=[BEAR]).attack(menace)
+    assert {x for _, x in D.block_pairs(alone.g)} == {alone.id("Ragavan")}, "one creature is not asked to block it, and may still block the monkey beside it"
 
 
 def test_where_cards_go_as_the_wiki_tells_it():

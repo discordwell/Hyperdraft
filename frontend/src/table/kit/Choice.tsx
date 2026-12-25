@@ -37,18 +37,27 @@ const askerOf = (steps: readonly Step[], now: number, moves: readonly Move[]) =>
 export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
   const { game, board, card, el, landed, table, laid, laying, lay, makeLaid, rest, pointer } = usePlay();
   const own = useRef<HTMLDivElement>(null);
+  // Once, when it opens: it stands still until it is answered. The same moves come as a new list with every look at one of them, and the strip
+  // went up by 89 px under the pointer that had come for it (Yu-Gi-Oh!, 2026-12-25).
+  const which = moves.map((m) => m.id).join('\n');
   useLayoutEffect(() => {
-    const box = own.current;
-    const by = at === undefined ? null : el(at);
-    if (!box || !by || window.innerWidth < 700) return;
-    const r = atRest(by, () => by.getBoundingClientRect(), true); // a card that was let go of over the table is still on its way back into the hand (Magic, 2026-12-24: its X stood 450 px over it)
-    const { offsetWidth: w, offsetHeight: h } = box;
-    // Over a card of the hand, which stands up out of it; under anything else, where it hides nothing that can be aimed at.
-    const under = r.bottom + 10;
-    const raised = by.closest('[data-hand]') ? r.height * 0.42 : 0;
-    const top = raised || under + h > window.innerHeight - 8 ? r.top - raised - h - 10 : under;
-    Object.assign(box.style, { inset: 'auto', margin: '0', left: `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`, top: `${Math.max(48, top)}px` });
-  }, [at, el, moves]);
+    const place = () => {
+      const box = own.current;
+      const by = at === undefined ? null : el(at);
+      if (!box || !by || window.innerWidth < 700) return;
+      const r = atRest(by, () => by.getBoundingClientRect()); // it may be on its way back into the hand (Magic, 2026-12-24: its X stood 450 px over it), or only now stand up out of it
+      // A game may draw a thing's numbers and name under it, on their own (`data-of`): the strip lay on the very number it changes (Magic, 2026-12-24).
+      const told = [...(by.closest('.t-board')?.querySelectorAll(`[data-of="${CSS.escape(at!.replace(/^thing:/, ''))}"] *`) ?? [])].map((e) => e.getBoundingClientRect()).filter((e) => e.width).map((e) => e.bottom);
+      const { offsetWidth: w, offsetHeight: h } = box;
+      // Over a card of the hand; under anything else, where it hides nothing that can be aimed at.
+      const under = Math.max(r.bottom, ...told) + 10;
+      const top = by.closest('[data-hand]') || under + h > window.innerHeight - 8 ? r.top - h - 10 : under;
+      Object.assign(box.style, { inset: 'auto', margin: '0', left: `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`, top: `${Math.max(48, top)}px` });
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [at, el, which]);
   // The card that asks lies beside the ones it holds out to you, unless it stands on the board: then they come out of it there.
   const asker = at === undefined ? askerOf(table.steps, table.step?.n ?? -1, moves) : undefined;
   const [by, setBy] = useState<string>();
@@ -105,7 +114,7 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
     if (meant.current && pointer.current.touch) rest(meant.current);
   }, [only?.id, rest, pointer]);
   const since = useRef(performance.now()), touched = useRef(false);
-  /** The one that is taken comes to the hand from here: it lies on the table already, and nothing is drawn; nor does it go away with the rest. */
+  /** The card that is taken comes to the hand from here: it lies on the table already, and nothing is drawn; nor does it go away with the rest. */
   const taken = (e: MouseEvent) => {
     if (e.detail && !touched.current && performance.now() - since.current < GHOST_MS) { // the click that the browser sends after the very tap that opened this
       e.preventDefault();
@@ -114,8 +123,10 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
     }
     if (several) return;
     const pressed = (e.target as Element).closest('.t-choice-one'), one = pressed?.querySelector<HTMLElement>('[data-look]');
-    if (pressed) own.current?.querySelectorAll('.t-choice-one').forEach((o) => o.toggleAttribute('data-taken', o === pressed));
-    if (one) landed.current = { id: one.dataset.look!, rect: one.getBoundingClientRect() };
+    if (one) {
+      own.current?.querySelectorAll('.t-choice-one').forEach((o) => o.toggleAttribute('data-taken', o === pressed));
+      landed.current = { id: one.dataset.look!, rect: one.getBoundingClientRect() };
+    } else if (pressed && at !== undefined) own.current!.dataset.said = ''; // a word is no card: with it taken out, the strip stood there empty for a moment
   };
   return (
     <div ref={own} className={`t-choice t-stuff ${at === undefined ? 't-large' : ''}`} onPointerDownCapture={() => (touched.current = true)} onClickCapture={taken} data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : one}>
@@ -131,7 +142,7 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
 /** The two choices the frame asks itself: the ways a held move can go, and any move that nothing on the board leads to. */
 export function AskedChoice() {
   const { game, table, board, ways, beside, hold, aim, drop, stands, laying } = usePlay(), stop = laying?.stop; // the big button says it
-  const { moves, yours, step, steps } = table;
+  const { moves, yours, step } = table;
   const [lost, setLost] = useState<Move[]>([]), seasoned = useSeasoned(game.id);
   // A board may draw itself in stages (its paintings first): a move is lost only if it still has nothing after a moment, and
   // no longer than that.
@@ -153,6 +164,6 @@ export function AskedChoice() {
     const at = aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined;
     return <Choice key={at ?? ''} moves={asks} onClose={hold ? drop : undefined} at={at} />;
   }
-  if (yours && lost.length && !hold) return <div className="t-asked"><Choice moves={lost} title={game.asksFor?.(board, steps[steps.length - 2]?.board)} /></div>;
+  if (yours && lost.length && !hold) return <div className="t-asked"><Choice moves={lost} /></div>;
   return null;
 }

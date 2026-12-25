@@ -3,6 +3,7 @@
  * phone) and scaled from there; what a longer or wider window has over goes to the floor and the walls. No page here:
  * plain numbers, so that the painter in its worker and the page go by the same ones.
  */
+import { frameOf } from './paint/cat';
 import type { PoseName } from './paint/poses';
 import type { PlaceName, Who } from './types';
 
@@ -17,6 +18,8 @@ export interface HouseAt {
   /** The sunlight on the floor: far left, far right, near right, near left. */
   beam: [Dot, Dot, Dot, Dot];
   bowl: { x: number; y: number; w: number };
+  /** On a phone: the room round the bowl in which many can sit (`crowd`). */
+  round?: Area;
   /** The head of the house: feet, and how large. */
   head: { x: number; y: number; u: number };
   shelf: { x: number; y: number; w: number };
@@ -173,6 +176,7 @@ function small(H: number): Omit<Layout, 's'> {
       beam: [[134, floor], [262, floor], [384, 590 + more], [196, 590 + more]],
       beamFrom: 0.56,
       bowl: { x: 92, y: 552 + top + room * 0.8, w: 84 },
+      round: { x: 4, y: 446 + top + room * 0.3, w: 164, h: lap - 8 - (446 + top + room * 0.3) },
       head: { x: 40, y: 396 + top + room * 0.3, u: headU }, // on a short phone smaller: its ears stay clear of the signs under their cat (`marks`)
       shelf: { x: 40, y: 396 + top + room * 0.3, w: 70 },
       score: { x: 109, y: 372 + top + room * 0.3, h: 42 },
@@ -192,6 +196,7 @@ function small(H: number): Omit<Layout, 's'> {
       beam: [[166, 78], [222, 78], [262, 142], [164, 142]],
       beamFrom: 0.36,
       bowl: { x: 316, y: 123, w: 56 },
+      round: { x: 264, y: 55, w: 104, h: 82 },
       head: { x: 166, y: 54, u: 0.42 },
       shelf: { x: 166, y: 54, w: 50 },
       score: { x: 208, y: 38, h: 33 },
@@ -231,7 +236,7 @@ export function ringOf({ phone, stand: { you, foe }, standU, s }: Pick<Layout, '
 export const edgeAt = (lap: Layout['lap'], x: number) => lap.y + lap.amp * Math.cos((x - lap.mid) / lap.len);
 
 /** One cat's place in a house: where its feet are, how large, which way, how it lies. */
-export interface Seat { x: number; y: number; u: number; flip: boolean; pose: PoseName }
+export interface Seat { x: number; y: number; u: number; flip: boolean; pose: PoseName; /** In a crowd: the place of its head, which is nobody else's, and in which row from behind it sits. */ cell?: Area & { row: number } }
 
 const LYING: Record<PlaceName, PoseName[]> = {
   couch: ['loaf', 'curl', 'sprawl', 'sit'],
@@ -244,8 +249,32 @@ const mixed = (a: number, b: number, t: number) => a + (b - a) * t;
 /** How a cat lies at a place where `i` came before it. */
 export const poseAt = (key: string, place: PlaceName, i: number): PoseName => LYING[place][(sum(key) + (place === 'couch' ? i : 0)) % LYING[place].length];
 
+/** From so many on, those at a bowl on a phone sit round it as for a photograph (they lay over each other, and a finger on The Brigadier meant Cinnamon Bun, 2026-12-24). */
+export const CROWD = 5;
+/** The places for `n` heads in the room round a bowl, as large as they can be: beside it first, then behind it, and only then before what is in it. No face is under its number or behind the food. */
+export function crowd({ round, bowl, signs, sign }: HouseAt & { round: Area }, n: number): NonNullable<Seat['cell']>[] {
+  const { x, y } = signs.bowl, k = bowl.w / 150, about = (mid: number, from: number, half: number, h: number): Area => ({ x: mid - half, y: from, w: half * 2, h });
+  const told = [about(x, y - sign / 2, sign / 2, sign), about(x, y + sign / 2, sign * 1.05, sign / 2)], food = [about(bowl.x, bowl.y - 98 * k, 40 * k, 40 * k), about(bowl.x, bowl.y - 58 * k, 72 * k, 58 * k)]; // how full it is, under its number; and what is in the bowl, more than it holds (`paint/signs.ts`)
+  let best: { size: number; cells: NonNullable<Seat['cell']>[] } | null = null;
+  for (let across = 3; across <= 9; across++) for (let rows = 2; rows <= 3; rows++) {
+    const w = round.w / across, h = Math.min(round.h / rows, w * 1.15);
+    const top = (row: number) => { const at = round.y + round.h - (rows - row) * h; return row ? at : Math.max(round.y, Math.min(at, food[0].y - h * 0.8)); };
+    const free = (c: Area & { row: number }) => (c.row ? told : [...told, ...food]).every((t) => c.x + w * 0.8 <= t.x || c.x + w * 0.2 >= t.x + t.w || c.y + h * 0.8 <= t.y || c.y + h * 0.2 >= t.y + t.h); // its ears may be behind it, its face is not
+    const rowOf = (row: number, many = across) => Array.from({ length: many }, (_, i) => ({ x: round.x + (i + (across - many) / 2) * w, y: top(row), w, h, row })).filter(free);
+    const lower = Array.from({ length: rows - 1 }, (_, i) => rowOf(rows - 1 - i)).flat(), over = (c: Area) => Math.abs(c.x + w / 2 - bowl.x) < bowl.w * 0.42, beside = lower.filter((c) => !over(c)), before = lower.filter(over);
+    const need = Math.min(across, Math.max(0, n - beside.length)), few = rowOf(0, need), behind = few.length === need ? few : rowOf(0), size = Math.min(w, h) * (n > beside.length + behind.length ? 0.9 : 1);
+    if (beside.length + behind.length + before.length >= n && !(best && size <= best.size)) best = { size, cells: [...beside, ...behind, ...before].slice(0, n) };
+  }
+  return best?.cells ?? [];
+}
+/** A sitting cat whose head fills its place, and is no larger than those who lie about the house. Its head and ears are about 64 wide and 66 high in its own units. */
+function inCell(key: string, cell: NonNullable<Seat['cell']>, most: number, s: number): Seat {
+  const { size, head: [, up, , big] } = frameOf(key, 'sit'), u = Math.min(most * 1.1, (Math.min(cell.w / 64, cell.h / 66) / (size * big)) * 1.02 / s), z = u * s * size;
+  return { x: cell.x + cell.w / 2, y: cell.y + cell.h / 2 - (up - 4 * big) * z, u, flip: false, pose: 'sit', cell };
+}
+
 /** Where `ids` lie at a place of a house, the first who came first. `sick`: they lie on their backs round the bowl. */
-export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: string) => string, sick = false): Seat[] {
+export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: string) => string, sick = false, s = 1): Seat[] {
   const n = ids.length, pose = (id: string, i: number) => poseAt(keys(id), place, i);
   if (place === 'couch') {
     const { x, y, w } = at.couch, q = w / 506;
@@ -271,6 +300,10 @@ export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: s
       const spread = Math.min(1, 0.34 * row);
       return { x: left + w / 2 + (j - (row - 1) / 2) * ((w * spread) / Math.max(1, row - 0.35)) + (r % 2 ? w * 0.05 : 0), y, u, flip: j % 2 === 1, pose: pose(id, i) };
     });
+  }
+  if (at.round && n >= CROWD) {
+    const cells = crowd({ ...at, round: at.round }, n);
+    if (cells.length === n) return ids.map((id, i) => inCell(keys(id), cells[i], at.u, s));
   }
   const { x, y, w } = at.bowl, u = at.u * (n <= 4 ? 0.86 : n <= 7 ? 0.74 : 0.6);
   // The two before it lie beside the row that says how full it is, not under it.

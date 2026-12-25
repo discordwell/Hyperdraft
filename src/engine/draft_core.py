@@ -2053,7 +2053,10 @@ def can_block(g: Game, blocker: str, attacker: str) -> bool:
 
 
 def block_pairs(g: Game) -> list[tuple[str, str]]:
-    return [(o.id, a) for o in creatures(g, 1 - g.active) for a in g.att if can_block(g, o.id, a)]
+    """Who may block whom in some whole block: with one creature against menace there is none, and nobody is asked."""
+    pairs = [(o.id, a) for o in creatures(g, 1 - g.active) for a in g.att if can_block(g, o.id, a)]
+    able = Counter(a for _, a in pairs)
+    return [(b, a) for b, a in pairs if able[a] > 1 or not has(g, a, "menace")]
 
 
 def _block_step(g: Game) -> None:

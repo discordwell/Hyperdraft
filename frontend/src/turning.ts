@@ -50,10 +50,11 @@ let ready = new WeakMap<HTMLImageElement, string>(); // pictures of this turn th
 
 /** Until the page stands as it will be looked at: it is there, nothing of it says that it is still arriving (`data-arriving`), and
  * its pictures and letters are in place. Or until it has taken too long: nobody waits for a picture. `frozen`: nothing is drawn in
- * the meantime, so what a board draws by itself is not waited for yet. `most`: how long its pictures may take, `page`: the page itself. */
+ * the meantime, so what a board draws by itself is not waited for yet, but for what comes all the same and says so
+ * (`data-arriving="unseen"`: a worker paints it). `most`: how long its pictures may take, `page`: the page itself. */
 export async function stands(frozen = false, most = PICTURES_MS, page = STAND_MS): Promise<void> {
   const began = performance.now();
-  while (document.querySelector(frozen ? ':is(.coming, .t-plain)[data-arriving]' : '[data-arriving]') && performance.now() - began < page) await sleep(16);
+  while (document.querySelector(frozen ? ':is(.coming, .t-plain)[data-arriving], [data-arriving=unseen]' : '[data-arriving]') && performance.now() - began < page) await sleep(16);
   const pictures: Promise<unknown>[] = [];
   for (const img of document.querySelectorAll('img')) {
     const src = img.currentSrc || img.src;
@@ -87,6 +88,8 @@ const turns = (on: boolean) => {
 };
 /** A page that is put up under the picture of another needs no cover of its own. */
 export const isTurning = (): boolean => turning;
+/** Nobody sees the page yet: what comes into it now is simply there and does not fade in. */
+export const isUnseen = (): boolean => turning || document.querySelector('.t-cover:not([data-goes])') !== null;
 const looks = (look: () => void) => {
   lookers.add(look);
   return () => void lookers.delete(look);
@@ -110,21 +113,33 @@ export function turnsBehind(shut: Promise<unknown> | null): void {
   hung = shut;
 }
 
+const ends = new Set<() => void>();
+/** `end` is called as the next page is put up, wherever that leads. Gives back what forgets it. */
+export function untilTurning(end: () => void): () => void {
+  ends.add(end);
+  return () => void ends.delete(end);
+}
+
 let last = 0;
 /** Goes to another page. Who goes elsewhere in the meantime goes there and not here. */
 export async function turnTo(to: string, go: () => void, from?: Element | null): Promise<void> {
   last += 1;
   const mine = last, address = location.pathname;
   from?.setAttribute('data-going', '');
+  const goes = () => from?.removeAttribute('data-going');
   const old = await Promise.all([ahead(to), Promise.race([newer(), sleep(NEWER_MS)])]).then(([, is]) => is === true);
-  from?.removeAttribute('data-going');
-  if (mine !== last || location.pathname !== address) return;
+  if (mine !== last || location.pathname !== address) return goes();
   if (old) return location.assign(to);
   turnedTo = new URL(to, location.href).pathname;
   restsUntilMoved();
-  if (calm() || document.visibilityState === 'hidden' || (!hung && typeof document.startViewTransition !== 'function')) return flushSync(go);
+  for (const end of [...ends]) end();
+  if (calm() || document.visibilityState === 'hidden' || (!hung && typeof document.startViewTransition !== 'function')) {
+    goes();
+    return flushSync(go);
+  }
   ready = new WeakMap();
   if (hung) {
+    goes();
     await hung;
     if (mine !== last || location.pathname !== address) return;
     turns(true);
@@ -142,12 +157,13 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
   const opens = !!picture && seen(picture) && /^\/draft\/[^/]+$/.test(new URL(to, location.href).pathname);
   if (opens) sameOn(picture);
   const turn = document.startViewTransition(async () => {
+    goes(); // the picture of the old page has it: that lies there until the new one stands
     flushSync(go);
     await stands(true);
     const door = opens && document.querySelector('.t-door');
     if (!door) return;
-    // Its words lie over the picture while it opens.
-    [...door.children].forEach((el, i) => {
+    // Its words lie over the picture while it opens. What has no size of its own, because all of it is placed on the page, is not taken along: each of its parts is.
+    [...door.children].flatMap((el) => (el.clientHeight || !el.children.length ? [el] : [...el.children])).forEach((el, i) => {
       sameOn(el, el.matches('.t-door-picture') ? SAME : `page-words-${i}`);
       named.push(el);
     });

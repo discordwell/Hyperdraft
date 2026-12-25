@@ -25,7 +25,7 @@
 .ty-end-why { display: grid; gap: calc(8 * var(--u)); min-width: 0; font: 600 calc(21 * var(--u))/1.15 Grenze, Palatino, serif; }
 .ty-end-why > p { text-wrap: balance; }
 .ty-end-why > p:first-child { font-weight: 700; font-size: calc(32 * var(--u)); line-height: 1.02; }
-.ty-end .t-record { gap: calc(4 * var(--u)) calc(14 * var(--u)); font-size: calc(19 * var(--u)); opacity: .9; }
+.ty-end .t-record { gap: calc(4 * var(--u)) calc(14 * var(--u)); font-size: calc(19 * var(--u)); }
 .ty-end-ways { display: grid; gap: calc(4 * var(--u)); justify-items: center; }
 /* A patch of gold cloth, sewn on by hand. */
 .ty-end-ways > .t-end-again { position: relative; width: 100%; min-height: calc(76 * var(--u)); padding: calc(6 * var(--u)) calc(22 * var(--u)); border-radius: calc(5 * var(--u)); color: var(--ink); font: 800 calc(33 * var(--u))/1 Grenze, Palatino, serif; text-wrap: balance;

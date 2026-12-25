@@ -1,6 +1,6 @@
 /** What the frame draws over a board: the held card, the line to what it is aimed at, the opponent's move as it is announced, and notes. */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { POINTER, usePlay, type Play } from '../here';
+import { LOSES, POINTER, usePlay, type Play } from '../here';
 import { aboutOf } from '../module';
 import type { Step } from '../types';
 import { played as playedOf } from '../beats';
@@ -14,6 +14,7 @@ import { awayBy, copyOf, still } from './motion';
 import { CardBack } from './face';
 import { asPlayed, comesFrom, comesUp, type Up } from './shown';
 import { roomIn } from './Inspect';
+import { Skull } from './icons';
 import { neededOf } from './signs';
 import { Words } from './Words';
 
@@ -221,9 +222,9 @@ export function roomFor(box: HTMLElement, height: number): Box {
   return { left: 8, top: strip + 6, width: window.innerWidth - 16, height: Math.max(height, foot - strip - 14) };
 }
 
-/** Where something will stand, measured while it is still on its way there. `flies`: only what the frame sends it on is over, not what its style does. */
-export function atRest<T>(it: HTMLElement, measure: () => T, flies = false): T {
-  const comes = (it.getAnimations?.() ?? []).filter((a) => !flies || a.constructor === Animation).map((a) => ({ a, at: a.currentTime }));
+/** Where something will stand, measured while it is still on its way there. */
+export function atRest<T>(it: HTMLElement, measure: () => T): T {
+  const comes = (it.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime }));
   for (const { a } of comes) a.currentTime = 1e5;
   const is = measure();
   for (const { a, at } of comes) a.currentTime = at;
@@ -468,7 +469,7 @@ export function Notes() {
   }, [notes, note]);
   return (
     <div role="status" aria-live="polite">
-      {notes && !said && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}
+      {notes && !said && <div ref={own} key={notes.n} className="t-note">{notes.words === LOSES && <Skull />}{notes.words}</div>}
     </div>
   );
 }

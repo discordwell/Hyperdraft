@@ -756,8 +756,7 @@ def _():
     s = Scene(hand=["Soul Exchange", "Raiza the Storm Monarch"], mine=["Vorse Raider"], theirs=["Blue-Eyes White Dragon"])
     s.do("play", "Soul Exchange", "their Blue-Eyes White Dragon").do("summon", "Raiza the Storm Monarch", "their Blue-Eyes White Dragon")
     assert s.at("their Blue-Eyes White Dragon") == "grave"
-    s.pick(sorted(s.options)[0]) if s.asked[1] == "choice" else None
-    assert not s.can("attack")
+    assert not s.pick().can("attack")
 
 
 @plays("Brain Control")
@@ -1008,6 +1007,22 @@ def _():
     s = Scene(theirs=["Vorse Raider"], backs=["Sakuretsu Armor"], their_backs=["Seven Tools of the Bandit"], first=1)
     s.do("attack", "their Vorse Raider").do("answer", "Sakuretsu Armor").do("answer", "their Seven Tools of the Bandit")
     assert s.life == (6100, 7000) and s.at("their Vorse Raider") == "their field" and s.at("Sakuretsu Armor") == "grave"
+
+
+@pytest.mark.parametrize("summon, hand, mine, backs, own", [
+    ("Raiza the Storm Monarch", "Raiza the Storm Monarch", ["Kuriboh"], ["Waboku"], ["Waboku"]),
+    ("Raiza the Storm Monarch", "Raiza the Storm Monarch", ["Kuriboh", "Sangan"], ["Waboku"], ["Sangan", "Waboku"]),
+    ("Caius the Shadow Monarch", "Caius the Shadow Monarch", ["Kuriboh"], ["Waboku"], ["Waboku"]),
+    ("Tsukuyomi", "Tsukuyomi", [], [], ["Tsukuyomi"]),
+    ("Man-Eater Bug", "", ["Man-Eater Bug/set"], [], ["Man-Eater Bug"]),
+])
+def test_an_effect_that_finds_only_ones_own_cards_may_let_them_be(summon, hand, mine, backs, own):
+    """Raiza put his player's own card on the deck and nobody had been asked (the owner's critic, 2026-12-25)."""
+    s = Scene(hand=[hand] if hand else [], mine=mine, backs=backs)
+    s.do("summon", summon, *(["Kuriboh"] if "Kuriboh" in mine else [])) if hand else s.do("flip", summon)
+    assert s.options == {*own, None}
+    s.pick()
+    assert s.asked == (0, "main") and [s.at(c) for c in own] == ["field"] * len(own) and s.stands(summon) != "set"
 
 
 @pytest.mark.parametrize("name", sorted({n for d in DECKS.values() for n in (*d.main, *d.extra)} | set(PLAYS)))

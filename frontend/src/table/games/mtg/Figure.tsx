@@ -67,19 +67,20 @@ export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }:
 }) {
   const play = usePlay<MagicBoard>(), card = cardAt(play, id, ghost), pays = !ghost && spent(play.board, play.preview?.board as MagicBoard | undefined, id);
   const { w, h } = size;
-  const flies = !!card?.keywords?.includes('flying'), tapped = !!card?.tapped && !fights;
+  const flies = !!card?.keywords?.includes('flying'), over = !cutOf(card).low, tapped = !!card?.tapped && !fights;
   return (
     <Thing
       id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-pays={pays ? '' : undefined} data-doom={doom === 'away' ? doom : doom ? '' : undefined} data-gift={useGift(id) ? '' : undefined} data-close={spot.close ? '' : undefined}
       style={{ width: u(w), height: u(h), zIndex: Math.round(spot.z * 10), '--k': spot.k, transform: `translate(${u(spot.x - w / 2)}, ${u(spot.y - h)}) scale(${spot.k.toFixed(3)})` } as CSSProperties}
     >
+      {flies && !over && <Cloud />}
       <span className="ty-lift">
         {card?.name && <Body card={card} dyes={dyes} lit dim={tapped} />}
         {spot.close && card?.name && <Shape card={card} />}
         {worn.length > 0 && <span className="ty-worn">{worn.map((o) => <Badge key={o} id={o} />)}</span>}
         <Under of={id} />
       </span>
-      {flies && <Cloud />}
+      {flies && over && <Cloud />}
       <Chosen id={id} />
     </Thing>
   );

@@ -79,10 +79,10 @@ export function shakes(room: Element | null, by: number, way: number, after: num
 }
 
 /** Down on its feet: it gives under its weight and comes up again. */
-export function lands(act: Element | null | undefined, heavy: number): void {
+export function lands(act: Element | null | undefined, heavy: number, after = 0): void {
   const deep = 0.12 + 0.2 * heavy;
   moves(act, [
     { transform: `scale(${1 + deep * 0.8}, ${1 - deep})`, easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: `scale(${1 - deep * 0.3}, ${1 + deep * 0.32})`, offset: 0.42, easing: 'ease-in-out' },
     { transform: `scale(${1 + deep * 0.16}, ${1 - deep * 0.14})`, offset: 0.72, easing: 'ease-in-out' }, { transform: 'none' },
-  ], 300 + 120 * heavy);
+  ], 300 + 120 * heavy, { delay: after });
 }
