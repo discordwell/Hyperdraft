@@ -15,7 +15,7 @@ import { PICTURES, type Picture } from "./painted.ts";
 const ROOM: Readonly<Record<string, string>> = {
   first: "living", clock: "hall", puddle: "kitchen", cellar: "cellar", pantry: "kitchen", door: "hall", both: "kitchen", table: "living", parlour: "living", porch: "porch", landing: "hall",
   mat: "hall", hall: "hall", attic: "loft", web: "workshop", eaves: "loft", yard: "porch", kennel: "porch", boiler: "cellar", fireplace: "gable", window: "gable", legacy: "gable",
-  mailbox: "suburb-street", cloud: "suburb-street", lights: "suburb-street", queen: "suburb-street", slats: "suburb-sunroom", bins: "suburb-garden", patio: "suburb-garden", roof: "suburb-garden", veranda: "suburb-garage", boathouse: "suburb-garage", mooring: "suburb-garage", stilts: "suburb-basement", river: "suburb-basement", drawer: "suburb-kitchen", galley: "suburb-kitchen", backdoor: "suburb-kitchen", steps: "suburb-living", lounge: "suburb-living", fir: "suburb-living", snow: "suburb-living", toys: "suburb-living", school: "suburb-school",
+  mailbox: "suburb-street", cloud: "suburb-street", lights: "suburb-street", queen: "suburb-street", slats: "suburb-sunroom", bins: "suburb-garden", patio: "suburb-garden", roof: "suburb-garden", veranda: "suburb-garage", boathouse: "suburb-garage", mooring: "suburb-garage", stilts: "suburb-basement", river: "suburb-basement", drawer: "suburb-kitchen", galley: "suburb-kitchen", backdoor: "suburb-kitchen", steps: "suburb-living", lounge: "suburb-den", fir: "suburb-living", snow: "suburb-den", toys: "suburb-gardenroom", school: "suburb-school",
   corridor: "city-hallway", shutter: "city-hallway", copyshop: "city-hallway", socket: "city-laundry", jacket: "city-loft", office: "city-loft", training: "city-loft", boardroom: "city-boardroom", minutes: "city-boardroom", cuckoo: "city-diner", sill: "city-diner", lobby: "city-lobby", reception: "city-lobby", foyer: "city-lobby", wrapping: "city-lobby", lift: "city-dock", gate: "city-dock", debt: "city-square", bottleneck: "city-square", consensus: "city-square", racks: "servers",
 };
 /**
@@ -33,11 +33,13 @@ const PAINTED: Readonly<Record<string, PaintedRoom>> = {
   loft: { stands: 0.755, pane: [[258, 101], [344, 138], [213, 327], [190, 324], [150, 312], [110, 300], [74, 291]] },
   "suburb-basement": { stands: 0.84, pane: [[490, 205], [1050, 205], [1050, 305], [490, 305]], glass: true },
   "suburb-garage": { stands: 0.84, pane: [[1250, 280], [1545, 160], [1545, 690], [1250, 600]], glass: true },
-  "suburb-garden": { stands: 0.84, pane: [[415, 140], [1365, 140], [1365, 555], [415, 555]], glass: true },
+  "suburb-den": { stands: 0.84, pane: [[245, 115], [1330, 115], [1330, 500], [245, 500]], glass: true },
+  "suburb-garden": { stands: 0.84, pane: [[250, 0], [1672, 0], [1672, 85], [1500, 250], [1540, 520], [790, 520], [790, 370], [370, 370], [370, 220]], glass: true },
+  "suburb-gardenroom": { stands: 0.84, pane: [[415, 140], [1365, 140], [1365, 555], [415, 555]], glass: true },
   "suburb-kitchen": { stands: 0.85, pane: [[355, 115], [1050, 115], [1050, 420], [355, 420]], glass: true },
   "suburb-living": { stands: 0.83, pane: [[210, 110], [1090, 110], [1090, 410], [210, 410]], glass: true },
   "suburb-school": { stands: 0.84, pane: [[165, 110], [1310, 110], [1310, 440], [165, 440]], glass: true },
-  "suburb-street": { stands: 0.84, pane: [[245, 115], [1330, 115], [1330, 500], [245, 500]], glass: true },
+  "suburb-street": { stands: 0.82, pane: [[0, 0], [1672, 0], [1672, 165], [1520, 340], [1520, 540], [0, 540]], glass: true },
   "suburb-sunroom": { stands: 0.86, pane: [[0, 0], [1330, 0], [1330, 620], [0, 700]], glass: true },
   "city-boardroom": { stands: 0.83, pane: [[100, 80], [1500, 80], [1500, 470], [100, 470]], glass: true },
   "city-diner": { stands: 0.86, pane: [[285, 135], [1480, 135], [1480, 440], [285, 440]], glass: true },
