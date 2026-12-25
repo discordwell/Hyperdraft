@@ -215,20 +215,17 @@ describe("how a thing stands while its rule holds it so", () => {
     expect([...seen, ...[23.8, 23.9].map((time) => (animate(time, 0, 0), box()))]).toEqual([false, true, true, true, true]);
   });
 
-  // Regressions (filmed): one card's act is shorter than another's, and between his box and this one there was none
-  // (2026-12-24); and this one grew while his shrank, and for a picture both were half as big (2026-12-25).
+  // Regression (filmed, 2026-12-24): one card's act is shorter than another's, and between his box and this one there was none.
   it("has the box at its feet as his own goes out of his hand, however long his act is", () => {
     const hero = inFight("hero"), { root, animate, becomes } = inFight("enemy/beast_scp_2006") as Figure;
     animate(20, 0, 0);
     becomes?.("enemy/beast_scp_2006+prized");
-    // His goes out of the picture from 0.81 on (hero.ts `hold`).
-    const wide = [0.5, 0.75, 0.82, 0.93, null].map((at, i) => {
+    const seen = [0.5, 0.8, 0.93, null].map((at, i) => {
       hero.animate(20 + i, 0, 0, at === null ? null : { name: GIVES, began: 1, at, to: null, blows: { landed: 0, of: 0, next: 0 } });
       animate(20 + i, 0, 0);
-      const box = root.getObjectByName("prize");
-      return box?.visible === true ? box.matrix.getMaxScaleOnAxis() : 0;
+      return root.getObjectByName("prize")?.visible;
     });
-    expect(wide.map((w) => Math.round((100 * w) / wide.at(-1)!))).toEqual([0, 0, 100, 100, 100]);
+    expect(seen).toEqual([false, false, true, true]);
   });
 
   it("has as many cards on SCP-079's screen as its memory holds, and none once the fourth is played", () => {

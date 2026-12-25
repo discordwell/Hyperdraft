@@ -68,9 +68,9 @@ export const WIPES = { out: 620, sunk: 980, hand: 230, on: 470, hit: 620, off: 8
  * face it has hit, in his heights. Regression (filmed on the Beast's new body, 2026-12-25): that is thrown off further than
  * the drawn one's was, and the hand stayed in the air where it had been.
  */
-const PALM_ON = { short: 0.56, up: 0, after: 0.18 } as const;
-/** How far that is on its way `ms` into Wipe It Clean, 0 to 1: the light goes after his face with it (his-lights.tsx). */
-export const wipesOff = (ms: number): number => swell(ms, WIPES.hit - 60, WIPES.hit + 50, WIPES.off);
+const PALM_ON = { short: 0.56, up: 0, after: 0.2 } as const;
+/** How far that is on its way `ms` into Wipe It Clean, 0 to 1: it stays there until the light goes, and the light goes after his face with it (his-lights.tsx). */
+export const wipesOff = (ms: number): number => ease(ms, WIPES.hit - 60, WIPES.hit + 50) * (1 - ease(ms, WIPES.off, WIPES.gone));
 
 export const ROOM_ACTS = {
   // He stands at the far door, then halfway, then in his place; he is moved in the dark, and stands quite still in the light.
