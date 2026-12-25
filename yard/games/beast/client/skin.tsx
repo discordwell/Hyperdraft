@@ -120,7 +120,7 @@ export const gloss: Skin = {
 export const HOLDS: CSSProperties = { textTransform: "none", fontFamily: "var(--font-body)", fontSize: "var(--fs-lg)", letterSpacing: "normal" };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */
-export const DRAW = { ground: PALETTE.floor, wall: PALETTE.wall, line: PALETTE.ink, paper: PALETTE.paper, ink: PALETTE.ink, hero: PALETTE.plum, enemy: PALETTE.door, boss: PALETTE.nightLight, light: PALETTE.lemon } as const;
+export const DRAW = { ground: PALETTE.floor, wall: PALETTE.wall, line: PALETTE.ink, paper: PALETTE.paper, ink: PALETTE.ink, hero: PALETTE.fur, enemy: PALETTE.door, boss: PALETTE.nightLight, light: PALETTE.lemon } as const;
 
 export const skins: SkinSet = { skins: [gloss], pick: () => gloss };
 
