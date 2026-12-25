@@ -80,7 +80,8 @@ import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { AfterTheDoorman } from "./after.tsx";
 import { FilmPages } from "./film/pages.tsx";
-import { AFTER_FLAG, pagesLookedAt } from "./story-starts.ts";
+import { pagesLookedAt } from "./story-starts.ts";
+import { ENTER, LEAVE } from "../mechanics/cage/gate.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { CHALK, HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
@@ -1960,18 +1961,13 @@ function SceneOver(props: Dressed) {
   );
 }
 
-/**
- * Whether the scene after the Doorman stands over the page (after.tsx): he is shut in for good, and the run waits for one of
- * its two ways (`run.onward`: the fight behind the first). Until his fight ends so it is told on a run that set out at its own
- * address alone (after-start.ts), over the open door of today.
- */
-export const atTheScene = (m: Pick<Model, "obs">): boolean => (m.obs?.screen.view === "board" && (m.obs.run as { readonly onward?: string }).onward !== undefined) || atTheDoor(m);
-const atTheDoor = (m: Pick<Model, "obs">): boolean => m.obs?.screen.view === "encounter" && m.obs.run.flags.includes(AFTER_FLAG) && (m.obs.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: string } } | undefined)?.gate?.stage === "door";
+/** Whether the scene after the Doorman stands over the page (after.tsx): he is shut in for good, and the run waits for one of its two ways (core `RunView.onward`). */
+export const atTheScene = (m: Pick<Model, "obs">): boolean => m.obs?.screen.view === "board" && m.obs.run.onward !== undefined;
 
 function AfterOver(props: Dressed) {
   const m = props.model, o = m.obs!;
-  const key = (...keys: readonly string[]) => m.legal.find((l) => keys.includes(l.key))?.key ?? null;
-  return <AfterTheDoorman box={props.box} n={m.scene} facts={{ maxHp: o.run.maxHp, cards: o.run.deck.length, enter: key("mech:cage:enter", "endTurn:enter"), leave: key("mech:cage:leave", "endTurn:press") }} send={props.send} />;
+  const key = (way: string) => m.legal.find((l) => l.key === way)?.key ?? null;
+  return <AfterTheDoorman box={props.box} n={m.scene} facts={{ maxHp: o.run.maxHp, cards: o.run.deck.length, enter: key(`mech:${CAGE}:${ENTER}`), leave: key(`mech:${CAGE}:${LEAVE}`) }} send={props.send} />;
 }
 
 // ---- the pages ----------------------------------------------------------------------------------------------------------
@@ -1997,7 +1993,7 @@ export function route(m: Model): Route {
     case "over":
       return { view: "ending", ...(tapeNow(m) === null ? {} : { part: LOST_PART }) };
     default:
-      return { view: choiceParts(m).things.length > 0 ? "rest" : "run" };
+      return o?.run.onward !== undefined ? { view: "run", part: "onward" } : { view: choiceParts(m).things.length > 0 ? "rest" : "run" };
   }
 }
 
@@ -2106,10 +2102,12 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   const afterView = at(AfterOver);
   // One for the title and the page of contracts, so his picture goes on from the one to the other.
   const cover = at(Cover);
+  const OnThePlan = byForm(Run, PhoneRun);
   return {
     // The title as his video's cover (cover.tsx), and on the same page his sponsors' contracts, the first of a run on Hard.
     title: cover,
-    run: byForm(Run, PhoneRun),
+    // Between the Doorman's fight and SCP-3125's there is only the scene over the page (after.tsx), and nothing of a plan under it.
+    run: (p) => (pageObs(p.model)?.run.onward === undefined ? <OnThePlan {...p} /> : <div data-region="onward" style={{ position: "absolute", inset: 0, background: "var(--ground)" }} />),
     layer: layerOf,
     // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
     fight: (p) => {

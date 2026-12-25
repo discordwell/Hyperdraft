@@ -16,3 +16,6 @@ export function fieldSays(k: number, who: "he" | "it", block = 0): string {
   const which = k <= 1 ? "Each card you play" : `Every ${k === 2 ? "second" : k === 3 ? "third" : `${k}th`} card you play in a turn`;
   return `${which} discards a random card from your hand${block > 0 ? ` and gives you ${block} Block for it` : ""}, until ${who} is shut in.`;
 }
+
+/** What the field does where it is the room's (SCP-3125's second fight): the cards it takes for each he plays, and the Block each is worth. */
+export const roomsFieldSays = (takes: number, block: number): string => `Each card you play discards ${takes === 1 ? "a random card" : `${takes} random cards`} from your hand and gives you ${block} Block for each.`;

@@ -17,7 +17,6 @@ import { BOSSES_LATER, isRisen } from "./acts.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, withScenes, writeHistory } from "./history.tsx";
 import { playing, seamAt, seamOf, unseen } from "./seam.ts";
 import { scriptTurn } from "./script-shots.ts";
-import { LEAVES } from "./skin/acts.ts";
 import type { RoomAct } from "./skin/room-acts.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { HERO, ZONE, isMade, thingFigure } from "./shape.tsx";
@@ -30,7 +29,7 @@ const HELD = { videos: '"videos":[{', book: '"book":["' } as const;
 const A_VIDEO: PastVideo = { n: 1, seed: 1, difficulty: "regular", result: "lost", plans: [], caged: [], left: 0 };
 
 /** What each moment of the front gate's chain gives way to as the next thing is told, later in the replay. */
-const AFTER: { readonly [K in NonNullable<CageTold["gate"]>]?: NonNullable<CageTold["gate"]> } = { changes: "free", in: "there", there: "stands" };
+const AFTER: { readonly [K in NonNullable<CageTold["gate"]>]?: NonNullable<CageTold["gate"]> } = { changes: "free" };
 
 /** The cage's events that change one of its counts by their `n`: which count, and which way. Each is heard as it is told. */
 const COUNTS_BY: Readonly<Partial<Record<string, readonly ["bars" | "hype", 1 | -1]>>> = {
@@ -60,7 +59,6 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   const poses = (name: RoomAct): boolean => d.beats?.some((b) => b.beat === "pose" && b.pose === name) === true;
   for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who, ...(b.sends === undefined ? {} : { sends: b.sends }), ...(poses("laysHand") ? { lays: true as const } : {}), ...(poses("wipesClean") ? { wipes: true as const } : {}) };
   for (const b of d.beats ?? []) if (b.beat === "pose" && b.pose === "strikes") return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
-  for (const b of d.beats ?? []) if (b.beat === "pose" && b.pose === LEAVES) return { ...(told ?? { ran: [], burst: false }), gate: "leaves" };
   // The replay waits as a fight ends only for how it is won (beats.tsx `wonBeats`).
   if (d.cue.t === "block" && d.cue.edge === "start" && d.cue.block.block === "encounterEnd" && d.beats?.some((b) => b.beat === "hold") === true) return { ...(told ?? { ran: [], burst: false }), won: true };
   if (told?.struckAt !== undefined && (d.at ?? 0) > told.struckAt) {
@@ -119,7 +117,6 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (e.e === "gold" && !d.cue.within.some((b) => b.block === "encounterEnd")) return { ...(told ?? { ran: [], burst: false }), purse: e.after };
   if (e.e === "cardUpgraded" && d.cue.within.some((b) => b.block === "play")) return { ...(told ?? { ran: [], burst: false }), better: e.card as unknown as number };
   if (e.e === "arrived" && isRisen(e.def)) return { ...(told ?? { ran: [], burst: false }), gate: "open" };
-  if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.scp3125) return { ...(told ?? { ran: [], burst: false }), gate: "goes" };
   // Half of it goes with the health it loses, as its egg stands there.
   if (e.e === "hp" && e.unit.unit === "enemy" && told?.laying === (e.unit.uid as unknown as number)) {
     const { laying, ...was } = told;
@@ -128,8 +125,6 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
   if (e.ev === "unlocked") return { ...was, gate: "changes", gateAt: d.at ?? 0 };
-  // Where nothing moves, nothing holds this cue, and all of it is there at once.
-  if (e.ev === "entered") return { ...was, gate: d.beats?.length === 0 ? "stands" : "in", gateAt: d.at ?? 0 };
   const sign = signIn(e);
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
   if (sign?.kind === "eatsMoney" || sign?.kind === "coughsUp") return { ...was, coins: { foe: sign.foe, n: (sign.kind === "eatsMoney" ? -1 : 1) * (sign.n ?? 0), nth: (was.coins?.nth ?? 0) + 1 } };
@@ -252,15 +247,15 @@ const roomTold = <R extends WonRoom | LostRoom>(room: R, view: View | undefined,
 
 /**
  * What the replay has folded, with the fight as it was last seen while the run is being won in it: the fold takes the fight
- * away before the page turns to the ending. Regression (filmed, 2026-12-24): for one picture the last spider's shut cage
+ * away before the page turns to the ending. Regression (filmed, 2026-12-24): for one picture the last limb's shut cage
  * stood open on the page, its bars thin.
  */
 export const lastSeen = (view: View | null, ends: WonRoom | undefined): View | null => (view === null || view.encounter !== null || ends?.view == null ? view : { ...view, encounter: ends.view.encounter });
 
-/** The last room's stages from its open door on: a run lost in one of them ends as the script there says it. */
-const SCRIPTED: ReadonlySet<string> = new Set(["door", "part", "script", "left", "done"]);
+/** The stages of SCP-3125's two fights: a run lost in one of them ends as the script there says it. */
+const SCRIPTED: ReadonlySet<string> = new Set(["part", "script", "done"]);
 
-/** The room a step lost the run in (`Local.lost`), its last picture still to be told; none in the last room once its door is open. */
+/** The room a step lost the run in (`Local.lost`), its last picture still to be told; none in SCP-3125's room. */
 export function lostIn(step: Pick<Committed<Shape>, "before" | "after" | "ended">): LostRoom | undefined {
   const gate = step.before.turn?.cage.gate;
   return step.ended !== "lost" || step.before.screen.view !== "encounter" || (gate != null && SCRIPTED.has(gate.stage)) ? undefined : { shown: step.before, obs: step.after, view: null, told: null, tape: "blow" };

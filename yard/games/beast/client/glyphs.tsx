@@ -130,6 +130,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // An antimemetic field: the palm a card is wiped out in, with the next one's price in it, black, and only a card's empty place while there is none.
   takes: { svg: solid("M6 1.6h10.4v13.2H6Z") + PALM, title: "Antimemetic field" },
   takesNone: { svg: line("M7 5.4V2.6h2.4M13 2.6h2.4v2.8M15.4 11v2.8H13M9.4 13.8H7V11", 1.7) + PALM, title: "Antimemetic field, open" },
+  // Beast Mode (2026-12-25): his own head, horns and teeth, for the last fight.
+  beastMode: { svg: inked("M4.4 9.2C2.6 7 2.4 4 3.4 1.8 5.4 3 7 4.4 8 6a9 9 0 0 1 8 0c1-1.6 2.6-3 4.6-4.2 1 2.2.8 5.2-1 7.4.9 1.6 1.4 3.4 1.2 5.2C20.4 19 16.8 22 12 22s-8.4-3-8.8-7.6c-.2-1.8.3-3.6 1.2-5.2Z", PALETTE.pink) + dot(8.6, 11.4, 1.5) + dot(15.4, 11.4, 1.5) + solid("M7 15.2h10l-1.6 3-1.7-1.6L12 18.4l-1.7-1.8-1.7 1.6Z"), title: "Beast Mode" },
   // The steps SCP-1471 still has to go: a card with two footprints on it, since each card he plays is one. As asked (2026-12-24): not the draw pile's sign.
   steps: { svg: line("M3 1.8h18v20.4H3Z", 1.8) + shoe(8.6, 14.8, -14) + shoe(15.6, 8.8, 14), title: "Steps to go" },
   // SCP-3199: an egg and one more, and an egg cracked through (2026-12-24).

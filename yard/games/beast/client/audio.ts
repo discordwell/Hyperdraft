@@ -75,10 +75,12 @@ export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | 
   // The scene after the Doorman has the music of a run that is won, until it is cut off; then the hall has only its own hum.
   if (m !== undefined && atTheScene(m)) return { act: o.run.act, boss: false, who: m.after != null || m.scene > 1 ? HALL : WON_MUSIC };
   const enemies = gameAt(o).content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>;
-  const boss = o.screen.view === "encounter" && o.screen.enemies.some((e) => enemies[e.enemy]?.role === "boss");
-  const gate = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: string } } | undefined)?.gate : undefined;
+  const gate = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: string; readonly turn: number } } | undefined)?.gate : undefined;
+  // Nobody of a boss's role stands in the very last fight: it is the room's.
+  const boss = gate !== undefined || (o.screen.view === "encounter" && o.screen.enemies.some((e) => enemies[e.enemy]?.role === "boss"));
+  const field = gate?.stage === "part" || (gate?.stage === "script" && gate.turn < LAST_TURN);
   const low = o.screen.view === "encounter" && isAfraid(o.run.hp, o.run.maxHp);
-  return { act: (m === undefined ? undefined : chapterAct(m)) ?? o.run.act, boss, ...(gate?.stage === "part" ? { who: FIELD } : low ? { who: FEAR } : {}) };
+  return { act: (m === undefined ? undefined : chapterAct(m)) ?? o.run.act, boss, ...(field ? { who: FIELD } : low ? { who: FEAR } : {}) };
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, and a rod come down in its place, higher than the one before. */
@@ -147,16 +149,16 @@ const lastShut = (m: Model): boolean => {
   return was?.view === "encounter" && (m.view?.encounter?.caged?.length ?? 0) > (was.caged?.length ?? 0);
 };
 
-/** What ends the run's last fight has been seen, Ruth's desk or the open door left behind: it is quiet till the ending (2026-12-23, asked for so). */
+/** What ends the run's last fight has been seen, Ruth's desk gone: it is quiet till the ending (2026-12-23, asked for so). */
 const runIsWon = (m: Model): boolean => {
   const now = m.obs?.screen, was = m.shown?.screen;
-  const left = was?.view === "encounter" ? was.enemies.find((e) => e.enemy === BOSSES_LATER.enemies.terminal || e.enemy === BOSSES_LATER.enemies.door) : undefined;
+  const left = was?.view === "encounter" ? was.enemies.find((e) => e.enemy === BOSSES_LATER.enemies.terminal) : undefined;
   return now?.view === "over" && now.result === "won" && left !== undefined && m.view?.encounter?.enemies.some((e) => e.uid === left.uid) !== true;
 };
 /** How far under its place the hall's hum is as he does what he does for a won fight, dB: the win is heard over it. */
 const HUM = 6;
 
-/** The bed of SCP-3125's field, under the last fight's while its part stands (2026-12-23). */
+/** The bed of SCP-3125's field, under the fights' with it for as long as it takes cards (2026-12-23). */
 export const FIELD = "field";
 /**
  * Its low sound, drawn in the page: five notes close together over 110 Hz, so that they beat slowly against each other

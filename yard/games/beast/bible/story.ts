@@ -576,8 +576,8 @@ const act3: Scene[] = [
   ]),
   {
     // A4 r3, the act-three author (2026-12-21, LN696, LN697): the gate's fight is the Doorman's, in two forms, and then,
-    // if the Beast goes in after him, SCP-3125's room. Lines 0-2 play under the first form, 3 and 4 when he lets himself
-    // out, and 5 as he goes into the room. The script in the room is content/act3/script.ts.
+    // if the Beast goes on, SCP-3125's room. Lines 0-2 play under the first form, 3 and 4 when he lets himself
+    // out. The script in the room is content/act3/script.ts.
     key: "a3-boss", act: 3, day: 12, slot: "boss", title: "The Front Gate", fight: true,
     states: ["villain.left", "villain.stakes"],
     names: { people: ["villain", "boss-3"], objects: ["obj.camera"] },
@@ -589,7 +589,6 @@ const act3: Scene[] = [
       // 2026-12-21, LN696, the owner's words, exact (content/act3/script.ts UNLOCKED_SAYS is the same line).
       say("villain", "I am the key and guardian of the gate. Past, present, future, all are one in me.", { when: "the turn after he is shut in, unlocking his own cell" }),
       host("He's let himself out, and he isn't a doorman any more. Get the bars on him!"),
-      say("keeper", "If you're going in, I'm coming with you.", { when: "as he goes into SCP-3125's room" }),
     ],
     close: host("He's in a cage he can't open from the inside. The yard's empty, and the gate's shut."),
   },
@@ -600,7 +599,7 @@ const act3: Scene[] = [
     // the camera back on its bracket, and the Beast on his bunk saying his count up at it; round it, every cell he shut
     // this run (client/back_in.tsx, 2026-12-23).
     // A4 r3, the act-three author (2026-12-21, LN697, LN715): line 4 is the first picture when he walked away from
-    // SCP-3125's room, in place of the first four; line 5 is shown when a spider entity is in a cell. content/act3 chooses.
+    // SCP-3125's room, in place of the first four; line 5 is shown when a limb of it is in a cell. content/act3 chooses.
     // 2026-12-23, the coordinator: the opening shows who went first, so nothing here explains why he cannot refuse.
     key: "a3-end", act: 3, day: 13, slot: "ending", title: "Day One", fight: false,
     names: { people: ["villain", "keeper", "boss-3"], objects: ["obj.hook", "obj.book", "obj.camera"], facts: ["villain.first", "boss-3.comes"] },
@@ -610,7 +609,7 @@ const act3: Scene[] = [
       host("Congratulations! You're famous."),
       host("It's small enough to carry now. I've shut it in the one room it's never been in.", { when: "at the room by the gatehouse, chalking its door" }),
       host("I left that room's door open behind me. I can't remember why that matters.", { when: "walking back across the yard, past the room by the gatehouse" }),
-      host("This one's staying. It's the only thing out of that room anybody remembers.", { when: "at the door of a cell with a spider entity in it" }),
+      host("This one's staying. It's the only thing out of that room anybody remembers.", { when: "at the door of a cell with a limb of SCP-3125 in it" }),
       host("Come on. I'll walk you down.", { when: "at the gate, shut from the inside" }),
       host("After you.", { when: "at the door of his own cell" }),
       say("villain", "After you.", { when: "holding the cell door open, from the inside" }),

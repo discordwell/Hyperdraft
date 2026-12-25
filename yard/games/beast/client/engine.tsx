@@ -29,6 +29,7 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt, gameOf, runOf } from "./acts.ts";
 import { STORY_STARTS } from "./story-starts.ts";
 import { GATE_STARTS } from "./gate.ts";
+import { outOfTheOneFight } from "./older.ts";
 import { ROOM_STARTS, TRY_STARTS } from "./try-cards.ts";
 import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { wordsNow } from "./card-now.ts";
@@ -278,9 +279,11 @@ export function foesNext(o: BeastObs | null): readonly string[] {
  * A run an earlier build saved, on this build's content under its own deal, or null where this build cannot play it on
  * (core's `continueRetired`). Core fills in what the cage did not keep yet; what a family of its card words did not, one
  * level down, is filled in here. Regression (the harness's reader, 2026-12-22): every new build refused the run its player
- * was in the middle of, and of 144 runs of that morning's build 127 lacked a field of a family's.
+ * was in the middle of, and of 144 runs of that morning's build 127 lacked a field of a family's. One saved while the last
+ * three fights were one goes on in the one it stood in (older.ts).
  */
-export function goesOn(state: GameState): GameState | null {
+export function goesOn(saved: GameState): GameState | null {
+  const state = outOfTheOneFight(saved);
   const s = state.screen;
   const cage = s.screen === "encounter" ? (s.enc.mech?.[CAGE] as unknown as CageState | undefined) : undefined;
   if (s.screen !== "encounter" || cage?.fam === undefined) return continueRetired(game, state);

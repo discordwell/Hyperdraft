@@ -13,7 +13,7 @@ import type { Delivered, GameShape, MotionLevel } from "../../../../packages/she
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { GATE_DECKS } from "../../content/gate-decks.ts";
 import { game } from "../../content/index.ts";
-import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
+import { edit } from "../../test/helpers/cage-fixture.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { FORFEIT } from "../beats.tsx";
 import { DareChips } from "../cage.tsx";
@@ -30,25 +30,19 @@ function press(s: BeastState, start: string, level: MotionLevel = "light"): { re
   const [before, obs] = [e.observe(s), e.observe(r.state)];
   return { to: r.state, laid: layoutReplay<Shape>(e.present(s), { shown: e.shown(r.log, before, obs), panels: [] }, { engine: e, cues: client.cues, obs, before, timing: { level, reach: () => 0 } }, "normal").cues };
 }
-const caught = (s: BeastState, who: string | null = null): BeastState => edit(s, (es, c) => { for (const x of es.enc.enemies) if (who === null || (x.enemy as string) === who) putIn(es, c, x.uid); c.bars = 200; }, game) as BeastState;
 /** A dare on nine heads is open, which the door that shuts on fewer loses for 7. */
 const dared = (s: BeastState): BeastState => edit(s, (es) => { (es.enc.mech!["dare"] as unknown as { open: unknown[] }).open.push({ bet: 9, forfeit: 7, pays: 45, card: "beast_last_to_leave", from: 0 }); }, game) as BeastState;
 
 const gate = press(beforeGate(11, GATE_DECKS[0]!) as BeastState, "travel:").to;
-const yard = press(press(caught(gate), "endTurn:press").to, "endTurn:press").to;
-const room = press(press(caught(yard, "beast_a3_gate_two"), "endTurn:press").to, "endTurn:enter").to;
-const FIGHTS = {
-  "SCP-3125's room": dared(caught(room, "beast_a3_scp_3125")),
-  "an ordinary fight": dared(foeFight([{ key: "moth", in: true as const }, "guard"], ["duck"], { bars: 60 }).s as unknown as BeastState),
-};
+const LOST = dared(foeFight([{ key: "moth", in: true as const }, "guard"], ["duck"], { bars: 60 }).s as unknown as BeastState);
 
 const eventOf = (c: Laid<Shape>): BeastEvent | null => (c.cue.t === "event" ? c.cue.event : null);
 const isDare = (ev: string) => (c: Laid<Shape>): boolean => { const x = eventOf(c); return x?.e === "mech" && x.by === "dare" && x.ev === ev; };
 const heard = (cs: readonly Laid<Shape>[]): readonly string[] => cs.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" ? [b.sound as string] : [])));
 
 describe("the forfeit of a lost dare", () => {
-  it.each(Object.entries(FIGHTS))("waits until the caging is over, and is no blow: %s", (_, s) => {
-    const { laid } = press(s, "endTurn:press");
+  it("waits until the caging is over, and is no blow", () => {
+    const { laid } = press(LOST, "endTurn:press");
     const at = laid.findIndex(isDare("forfeit")), forfeit = laid[at]!;
     const cell = laid.findIndex((c) => { const x = eventOf(c); return x?.e === "defeated" && x.caged === true; });
     expect(cell).toBeGreaterThan(-1);
@@ -68,7 +62,7 @@ describe("the forfeit of a lost dare", () => {
   });
 
   it("with motion off still says its number on him, to the dare's sound", () => {
-    const { laid } = press(FIGHTS["an ordinary fight"], "endTurn:press", "off");
+    const { laid } = press(LOST, "endTurn:press", "off");
     const lands = laid.slice(laid.findIndex(isDare("forfeit")) + 1).find((c) => eventOf(c)?.e === "hit")!;
     expect(lands.beats.filter((b) => b.beat === "hit")).toEqual([{ beat: "hit", who: HERO, amount: 7, blocked: false, by: null }]);
     expect(heard([lands])).toEqual(["dare.forfeit"]);

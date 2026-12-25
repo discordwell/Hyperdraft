@@ -207,6 +207,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       s.drawn += got;
       return got;
     },
+    replace: () => 0,
     block: (n: number) => {
       hero.block += n;
     },

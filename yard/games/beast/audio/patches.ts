@@ -888,18 +888,6 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     thump(s, 0.26, 74, 0.3, 1);
     for (const [at, f, peak] of [[0.26, 331, 0.9], [0.33, 248, 0.6], [0.72, 415, 0.45], [0.86, 292, 0.4]] as const) steel(s, at, s.vary(f, 0.04), 0.4, peak);
   }, 1),
-  // The door of SCP-3125's room opens by itself (client/room-door.ts): a bolt lets go inside it, a heavy leaf turns on a dry
-  // hinge, and what lights the room behind it is heard with it, five thin tones a step apart that do not settle.
-  "room.opens": fx(1900, -2, (s) => {
-    thump(s, 0, 82, 0.16, 0.9);
-    latch(s, 0.05, 0.7);
-    const hinge = s.osc("sawtooth", s.vary(92, 0.03), 0.16, 0.85, 61);
-    s.chain(hinge, s.filter("bandpass", 620, 5, { to: 410, at: 0.16, until: 1 }), s.swell(0.16, 0.08, 0.55, 0.2, 0.7));
-    for (let i = 0; i < 5; i++) {
-      const tone = s.osc("triangle", 1244 * 2 ** (i * 0.2) * (1 + 0.004 * i), 0.3 + 0.09 * i, 1.4 - 0.09 * i);
-      s.chain(tone, s.swell(0.3 + 0.09 * i, 0.35, 0.45, 0.5, 0.17));
-    }
-  }, 1),
   // He goes into its light: four of his steps, further off each time, and the five tones of the room swell till they are all
   // there is.
   "room.takes": fx(1300, -1, (s) => {
@@ -909,14 +897,6 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
       s.chain(tone, s.swell(0.1, 0.75, 0.1, 0.3, 0.3));
     }
     swish(s, 0.25, 0.8, 600, 5200, 0.5);
-  }, 1),
-  // He walks away from the open door: four of his steps on the yard's floor, each further off, and nothing after them.
-  "room.left": fx(1250, -3, (s) => {
-    for (let i = 0; i < 4; i++) {
-      const at = 0.02 + i * 0.33;
-      thump(s, at, 70 - 3 * i, 0.17, 0.95 - 0.2 * i);
-      s.footfall(at + 0.012, 0.5 - 0.11 * i, 720 - 110 * i);
-    }
   }, 1),
   // The Site's front door goes to, two leaves as high as a house pushed by hand (client/film/shots.ts `SHUTS`): dry hinges that
   // groan lower as they come up to speed, the leaves' feet over the wet floor, his soles that slip.

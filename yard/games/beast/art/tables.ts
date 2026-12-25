@@ -508,7 +508,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_scp_3125: actThing({
     name: "SCP-3125", act: 3, height: 1.4, noun: "hand", wide: true,
     kind: "the part of SCP-3125 that fits into the world, an idea so large that anyone who sees it forgets it",
-    look: "Five enormous bone-white fingers with too many knuckles reach through a five-sided rent in the air. They have the long hooked nails of a spider and a rim of violet light. At their roots a pentagonal mouth holds five fangs and a single crimson eye. Behind the crack a still larger hand shows faintly through the wall",
+    look: "Five enormous bone-white fingers with too many knuckles reach through a five-sided rent in the air. They have long hooked nails and a rim of violet light. At their roots a pentagonal mouth holds five fangs and a single crimson eye. Behind the crack a still larger hand shows faintly through the wall",
     idle: "walking on nothing, one finger at a time, the pupil flicking sideways",
     caged: "only the five reaching fingers and the eye shut in the cage, the rest of it far beyond the bars",
     contact: `all five fingers curling toward screen-left at once and closing over the eye like a fist. ${LEFT}`,
@@ -559,18 +559,12 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     contact: `rearing up and pouring toward screen-left behind three outstretched white gloves, his little door wide open, the halo turning and the bell swinging, ${LEFT}`,
   }),
   beast_a3_spider: actThing({
-    name: "Spider Entity", act: 3, height: 0.9, noun: "spider", wide: true,
-    kind: "a spider entity, one of the things SCP-3125 sends through its portal, hard to look at and hard to remember",
-    look: "A low porcelain-white spider on five impossibly long arched legs with violet knees and needle tips. Five rose eyes in a black five-sided mask over two ivory fangs. Its round, spotted abdomen has the same unearthly violet rim as the fingers reaching through the crack",
+    name: "Giant Limb", act: 3, height: 0.9, noun: "limb", wide: true,
+    kind: "a limb of SCP-3125, reaching in through its portal, hard to look at and hard to remember",
+    look: "A low porcelain-white body on five impossibly long arched legs with violet knees and needle tips. Five rose eyes in a black five-sided mask over two ivory fangs. Its round, spotted abdomen has the same unearthly violet rim as the fingers reaching through the crack",
     caged: "the five pale legs folded round its body, its little fangs catching the light between the bars",
     idle: "tapping one front foot as the head cocks from side to side",
     contact: `springing toward screen-left, front legs high and the other three tucked up. ${LEFT}`,
-  }),
-  beast_a3_door: actThing({
-    name: "The Open Door", act: 3, height: 0.9, noun: "door",
-    kind: "the open door of SCP-3125's room, standing in the empty gateway once the Doorman is shut in",
-    look: "A slate-blue steel door swung open in a freestanding frame. Pale light pours out across the floor and five specks of light rise at the threshold. A handwritten sign taped above the handle says DO NOT REMEMBER, underlined in red",
-    caged: "the same open door, standing; it is never caged",
   }),
   beast_a3_terminal: actThing({
     name: "The Terminal", act: 3, height: 0.72, noun: "terminal",
@@ -581,7 +575,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   }),
   beast_a3_portal: actThing({
     name: "The Portal", act: 3, height: 1.0, noun: "portal",
-    kind: "the portal SCP-3125's spider entities come through, a tear in the air",
+    kind: "the portal SCP-3125 reaches through, a tear in the air",
     look: "A tall five-pointed rip in the air, the height of the Beast. The scorched edges peel back in glossy violet curls. Jagged layers of white and lilac light slide against one another as it breathes. Something with five hooked legs and a red eye is moving in the dark behind them",
     caged: "the same tear in the air; it is never caged",
   }),

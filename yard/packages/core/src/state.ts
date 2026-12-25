@@ -194,6 +194,12 @@ export type RunState = {
   fenceVisits: number;
   /** The last encounter's outcome, kept after its screen is gone. */
   lastEncounter: EncounterResult | null;
+  /**
+   * The run's last fight is won and leads on to this one, and he has not said yet whether he goes: the board lists the ways
+   * its module gives him and nothing else (`HubOffer.forced`). The fight begins with the one, and the run is won with any
+   * other. Absent at every other time.
+   */
+  onward?: CaseId;
   /** Each module's state in the run (mechanic.ts), by module id; absent when no module keeps any. */
   mech?: Record<MechanicId, Json>;
   /**
@@ -745,6 +751,8 @@ export type EncounterState = {
   down?: DownState[];
   /** The favors still to be thrown in this fight, and the card each is thrown as (engine/favors.ts); absent when nobody owes you one. */
   rack?: { readonly favor: FavorId; readonly card: CardUid }[];
+  /** Won, it leads on to the fight its case names (content CaseDef `leadsOn`): at once, or he is asked first (`RunState.onward`). Absent: it closes and pays. */
+  onward?: "now" | "asked";
   /** The case closes and pays nothing (`getOut`, or a rival who got there first); absent otherwise. */
   unpaid?: true;
   /** Relics somebody here has tagged (ops.ts TagOp), in the order tagged: off for this fight. Absent: none. */

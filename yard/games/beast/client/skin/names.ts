@@ -10,8 +10,6 @@ export const DIRECTOR = "enemy/beast_director";
 /** The Doorman at the front gate keeps the Porter's art key (doorman.ts). */
 export const PORTER = "enemy/villain";
 
-/** The door of SCP-3125's room (../room-door.ts; scp_3125.ts builds it), open; with the stance `closed`, shut. */
-export const ROOM_DOOR_ART = "enemy/beast_a3_door";
 
 /** SCP-2317 in the open cage (scp_2317.ts), and its hand as it hits, a figure of its own so that it is drawn over the bars. */
 export const HUGE_ONE = "enemy/beast_a3_scp_2317", HUGE_HAND = `${HUGE_ONE}_hand`;

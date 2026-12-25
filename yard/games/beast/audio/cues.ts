@@ -70,7 +70,7 @@ export const SOUNDS = [
   // SCP-939: its ears going round for him, it going down and off the floor, and all four feet back on it
   "hunts.listens", "hunts.leaps", "hunts.lands",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "room.left",
+  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.takes",
   // After the Doorman (client/after.tsx): the front door's two leaves go to and meet, the one lamp goes red, a torn cable sparks
   "front.goes", "front.meets", "lamp.red", "cable.sparks",
   "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
@@ -257,9 +257,18 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // prize money, a card to pick).
   step: "crowd.wild",
   // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys are heard in his cell as it stands, and its
-  // door as he comes out (client/beats.tsx, `soundOf`); going into SCP-3125's room, the script's lines and the spiders
+  // door as he comes out (client/beats.tsx, `soundOf`); going into SCP-3125's room, the script's lines and its limbs
   // fading are heard as their own beats (the arrival, the captions).
   unlocked: "gate.changes",
+  // SCP-3125's second fight (2026-12-25; mechanics/cage/gate.ts, beast-mode.ts). The cards drawn in place of those taken are
+  // heard as they are dealt, and Ruth as she runs in; one stunned as a prize's thing is.
+  fieldUp: "thing.arrive.boss",
+  fieldGone: null,
+  beastMode: "show.power",
+  replaced: null,
+  stunned: "thing.prized",
+  ruthComes: null,
+  terminalWakes: null,
   // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does, and so does
   // SCP-035 as it falls off somebody; SCP-096 looked at comes at him.
   watched: "thing.prized", fell: "thing.prized",
@@ -497,7 +506,7 @@ export const PACK_BOSSES: ReadonlySet<string> = new Set(Object.values(game.conte
  * is a beat's, client/beats.tsx), the Doorman's second form out of its cell, the door of the room, which opens, and the way
  * through it, which he goes before what is in there is seen.
  */
-const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_terminal: "ruth.runs", ...Object.fromEntries(Object.values(RISEN).map((x) => [x, "gate.unlocks" as const])), beast_a3_door: "room.opens", beast_a3_scp_3125: "room.takes" };
+const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_terminal: "ruth.runs", ...Object.fromEntries(Object.values(RISEN).map((x) => [x, "gate.unlocks" as const])), beast_a3_scp_3125: "room.takes" };
 
 /** A status put on: Cornered, Starstruck and the Counting Man's count each have their own; any other is a stamp. */
 export function statusSound(status: string): BeastSound {

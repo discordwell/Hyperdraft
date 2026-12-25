@@ -228,17 +228,17 @@ describe("a lost run's ending", () => {
     }
   });
 
-  it("is as it was where the last room's script ends the run, from its open door on", () => {
+  it("is as it was where a fight with SCP-3125 ends the run", () => {
     const start = beforeGate(11, GATE_DECKS[0]!), e = client.engine;
     const s = start as Shape["state"], first = e.legal(e.observe(s)).find((l) => (l.key as string).startsWith("travel:"))!;
     const r = e.step(s, first.key);
     if (!r.ok) throw new Error(r.reason);
     const store = fell(structuredClone(r.state) as GameState), m = modelOf(store);
-    // Lost to the Doorman it runs back; the page he saw it from says how far the last room had come.
+    // Lost to the Doorman it runs back; the page he saw it from says which of the last fights it was.
     expect(tapeNow(m)).toBe("blow");
     const before = m.lost!.shown!, at = (stage: string) => ({ ...before, turn: { ...before.turn!, cage: { ...before.turn!.cage, gate: { ...before.turn!.cage.gate!, stage } } } }) as unknown as BeastObs;
     for (const stage of ["one", "two"]) expect(lostIn({ before: at(stage), after: m.obs!, ended: "lost" }), stage).toBeDefined();
-    for (const stage of ["door", "part", "script", "left", "done"]) {
+    for (const stage of ["part", "script", "done"]) {
       const lost = lostIn({ before: at(stage), after: m.obs!, ended: "lost" });
       expect(lost, stage).toBeUndefined();
       const scripted = { ...m, lost: null };
