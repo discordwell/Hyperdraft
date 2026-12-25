@@ -86,7 +86,7 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     aimers: [],
     bailed: false,
     sponsored: false,
-    wonWith: null,
+    landedWith: null,
     notches: kept?.notches ?? {},
     company,
     refused: kept?.refused ?? null,
@@ -113,7 +113,7 @@ export function copyLine(s: LineState): LineState {
   const c: LineState = {
     ...(s as Plain),
     cards: s.cards.map((x) => (x.also === undefined ? { ...x, put: { ...x.put } } : { ...x, put: { ...x.put }, also: { ...x.also } })),
-    bar: one(s.bar), printed: one(s.printed), did: one(s.did), wonWith: s.wonWith && one(s.wonWith), deathGrip: one(s.deathGrip),
+    bar: one(s.bar), printed: one(s.printed), did: one(s.did), landedWith: s.landedWith && one(s.landedWith), deathGrip: one(s.deathGrip),
     spot: { ...s.spot, trick: s.spot.trick && { ...s.spot.trick, on: list(s.spot.trick.on) } }, next: { ...s.next, back: list(s.next.back) },
     lifted: list(s.lifted), landedOn: list(s.landedOn), mostTaken: list(s.mostTaken), gotUp: list(s.gotUp), keptDown: list(s.keptDown), biggestOn: list(s.biggestOn), flinch: list(s.flinch), seized: list(s.seized), aimers: list(s.aimers),
     marks: s.marks, lost: s.lost, chips: s.chips, notches: s.notches, company: s.company,
@@ -139,7 +139,7 @@ function remembered(es: EncSim, s: LineState | null, before: Remembered | undefi
 export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null): LineRun | null {
   // A copy the Wood Chipper made has its card's points, and is gone with the fight.
   const notches = Object.fromEntries(Object.entries(s?.notches ?? before?.notches ?? {}).filter(([uid]) => s?.chips?.includes(Number(uid)) !== true));
-  const bar = s !== null && es.enc.outcome === "victory" && es.enc.turn > 1 && es.run.relics.includes(part("long_ride_home")) ? { ...(s.firstWin ?? s.wonWith ?? s.bar) } : null;
+  const bar = s !== null && es.enc.outcome === "victory" && es.enc.turn > 1 && es.run.relics.includes(part("long_ride_home")) ? { ...(s.firstWin ?? s.landedWith ?? s.bar) } : null;
   const company = { ...(s?.company ?? before?.company ?? NO_COMPANY), waits: null };
   const tally = tallyAfter(es, s, before?.tally);
   const held = s?.marks ?? before?.marks;

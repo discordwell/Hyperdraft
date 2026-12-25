@@ -409,7 +409,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     const kinds = kindsOn(bar).length;
     if (kinds >= 3 && holds(es, "patchwork_deck")) partBlock(es, "patchwork_deck", kinds >= 4 ? t.parts.patchworkFour : t.parts.patchworkDeck);
   }
-  if (es.enc.outcome === "victory") s.wonWith = { ...lies };
+  // What comes later in the same turn may end the fight (the tram): the line she landed won it all the same.
+  s.landedWith = { ...lies };
   const landed = s.cards;
   // Bolts: the trick that stays is worth more each time.
   const bolted = holds(es, "bolts") ? lastTrick(s) : null;
