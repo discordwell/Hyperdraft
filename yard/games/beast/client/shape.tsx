@@ -261,11 +261,11 @@ export type PlayPreview = {
   /**
    * The ends as each would be once the card lies there: of a card that takes a dare those that would then lose it, of one
    * that has the end pay or give Hype those that would, and of one that changes what the door does (lights.ts
-   * `Lights.door`, 2026-12-24), or puts him in the cage, every one, as of any card
+   * `Lights.door`, 2026-12-24), or puts him in the cage, or whose own door judges a dare, every one, as of any card
    * while a dare on an empty hand is open, or in a room one hand long. Absent for any other card.
    */
   readonly ends?: readonly EndOffer[];
-  /** While a dare on an empty hand is open: the open dares as they would lie there then, for the hand without this card (2026-12-24). */
+  /** The open dares as they would lie there then: while one on an empty hand is among them, for the hand without this card (2026-12-24), and with a card whose own door wins or loses one (A Hundred Days; a reader, 2026-12-25: his dare on three was lost by its cell). */
   readonly dares?: DareView["open"];
   /** `CageTurn.tramples` after the play, and `CageView.stampede`. */
   readonly tramples: Readonly<Record<string, number>>;

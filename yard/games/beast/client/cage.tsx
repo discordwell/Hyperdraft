@@ -1869,10 +1869,11 @@ const DARE_ENDS = { ms: 240, frames: "@keyframes beast-struck { from { transform
 /**
  * The chip of a dare the replay has told judged (coordinator, 2026-12-23: "A dare that is lost is struck through or falls
  * off as its sound is heard, a dare that is won is seen paid."): a lost one is struck through, a won one is filled with his
- * chalk and says what it paid. Its words keep their place under the pay, so the chips beside it stand still.
+ * chalk and says what it paid. Its words keep their place under the pay, so the chips beside it stand still. Not `told`, it is
+ * what the door of the card in the air would do to it, and nothing moves.
  */
-function DareEnds(props: { readonly now: "won" | "lost"; readonly pays: number }) {
-  const moves = useMoves();
+function DareEnds(props: { readonly now: "won" | "lost"; readonly pays: number; readonly told: boolean }) {
+  const moves = useMoves() && props.told;
   const anim = (name: string): CSSProperties => (moves ? { animation: `${name} ${DARE_ENDS.ms}ms ease-out backwards` } : {});
   return (
     <>
@@ -1890,13 +1891,13 @@ function DareEnds(props: { readonly now: "won" | "lost"; readonly pays: number }
   );
 }
 
-function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"]; readonly lands: DareView["lands"]; /** It is open and out of reach. */ readonly noWin: NoWin | null; /** The replay has told it judged. */ readonly told: boolean; /** It is as the card in the air would leave it. */ readonly then: boolean }) {
+function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"]; readonly lands: DareView["lands"]; /** It is open and out of reach. */ readonly noWin: NoWin | null; /** The replay has told it judged. */ readonly told: boolean; /** It is as the card in the air would leave it, and judged so by that card's own door. */ readonly then: boolean }) {
   const d = props.d;
   const w = props.noWin === null ? dareWords(d, props.mat, props.lands) : { title: NO_WIN, line: props.noWin.line };
   const tip = useTip(w);
-  const lost = d.now === "lost";
+  const lost = d.now === "lost", ended = props.told || props.then;
   return (
-    <span {...tip} {...CLEAR} data-thing="t:dare" data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), ...(props.told ? { position: "relative" } : {}), border: `1.5px ${d.now === "open" ? "dashed color-mix(in srgb, var(--paper) 60%, transparent)" : "solid transparent"}`, ...(d.now === "won" ? { color: PALETTE.chalkLight } : {}) }}>
+    <span {...tip} {...CLEAR} data-thing="t:dare" data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), ...(ended ? { position: "relative" } : {}), border: `1.5px ${d.now === "open" ? "dashed color-mix(in srgb, var(--paper) 60%, transparent)" : "solid transparent"}`, ...(d.now === "won" ? { color: PALETTE.chalkLight } : {}) }}>
       {props.noWin === null ? <Glyph name={d.now === "won" ? "shut" : "dare"} size={16} /> : <NoWinMark of={props.noWin} />}
       {d.tight === true && "≤"}
       {d.clean !== undefined ? <Glyph name="into" size={14} /> : <span {...(props.then ? { "data-preview": "dare" } : { "data-value-of": VALUE.dareBet(props.i) })} style={d.empty === 0 ? { color: PALETTE.chalkLight } : undefined}>{d.empty ?? d.bet}</span>}
@@ -1906,7 +1907,7 @@ function DareChip(props: { readonly i: number; readonly d: DareView["open"][numb
       <span data-value-of={VALUE.dareForfeit(props.i)}>{d.forfeit}</span>
       <Glyph name="prize" size={14} />
       <span data-value-of={VALUE.darePays(props.i)}>{d.pays}</span>
-      {props.told && d.now !== "open" && <DareEnds now={d.now} pays={d.pays} />}
+      {ended && d.now !== "open" && <DareEnds now={d.now} pays={d.pays} told={props.told} />}
     </span>
   );
 }
@@ -2015,7 +2016,7 @@ export function DareChips(props: DareChipsProps) {
     <div data-region="dares" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "flex-start", alignContent: "flex-start", gap: 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       {open.map((lies, i) => {
         // A bet on his hand counts what he holds on the page: the card just let go is out of it before the fight's next word (2026-12-24: the sign counted it again till its replay was over).
-        const byHand = lies.empty !== undefined && lies.now === "open", later = byHand ? props.then?.[i] : undefined, d = later ?? (byHand && props.hand !== undefined ? { ...lies, empty: props.hand } : lies);
+        const byHand = lies.empty !== undefined && lies.now === "open", then = props.then?.[i], later = byHand || (then !== undefined && then.now !== lies.now) ? then : undefined, d = later ?? (byHand && props.hand !== undefined ? { ...lies, empty: props.hand } : lies);
         const noWin = later !== undefined ? null : d.empty !== undefined ? handNoWin(d, props.stuck === true) : d.now !== "open" || d.tight === true || d.clean !== undefined ? null : noWinOf(d.bet, v, props.things);
         return (
           <Breaks key={`o${i}`} how={breaks(`o${i}`)}><DareChip i={i} d={d} mat={v.mat} lands={v.lands} noWin={noWin} told={i < told.length} then={later !== undefined} /></Breaks>
