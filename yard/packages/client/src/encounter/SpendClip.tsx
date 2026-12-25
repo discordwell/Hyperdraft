@@ -116,11 +116,11 @@ function forecastWords(p: Planned): TipWords {
 
 /**
  * Over END TURN while a choice is pending: it cannot be pressed, and why is its tooltip (a disabled button takes no
- * pointer, so the tooltip stands on this cover over it). The owner's first game, 2026-12-06. A mouse's press on it is a
- * press on a button that waits, and opens no page: the wiki came out over the scry's own DONE.
+ * pointer, so the tooltip stands on this cover over it). The owner's first game, 2026-12-06. A press on it holds the
+ * words there and opens no page: the wiki came out over the scry's own DONE.
  */
 function EndTurnWaits() {
-  const tip = useTip({ page: "t:turn", title: "End turn", line: "Finish the choice first. Your turn goes on after it." }, { holderClicks: true });
+  const tip = useTip({ page: "t:turn", title: "End turn", line: "Finish the choice first. Your turn goes on after it." });
   return <span {...tip} data-end-turn-waits="true" role="note" aria-label="End turn: finish the choice first. Your turn goes on after it." style={{ position: "absolute", inset: 0, zIndex: 3, cursor: "not-allowed" }} />;
 }
 
@@ -357,7 +357,7 @@ export function wildRow(w: { readonly comes: number; readonly near: { readonly c
   if (near !== null) return { is: "near", n: near.wilds, tip: { page: "t:hunch", title: "One card from a wild", line: `Spend ${near.name} too and you get ${near.wilds} wild.` }, attrs: { "data-hunch-near": near.card } };
   if (w.floor || (w.phone && kinds.size === 0)) return null;
   const bad = w.floorRule === null ? "" : ` ${w.floorRule.minSpent === 2 ? "Two" : w.floorRule.minSpent} cards that fit nothing give you ${w.floorRule.wilds} too.`;
-  return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${w.wild ? " The wild you spend is none of them." : bad}` }, attrs: { "data-hunch-has": kinds.size } };
+  return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${w.wild ? " Wilds don't count." : bad}` }, attrs: { "data-hunch-has": kinds.size } };
 }
 
 export function SpendClip(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null; /** What is spent if he lets go what he has in hand: what lies in the slots, and that. */ readonly spend: readonly CardUid[]; readonly after: PlayAfter | null; readonly reduced: boolean }) {

@@ -229,21 +229,25 @@ describe("P-lode: the keepsakes the dig reads (keepsakes.ts points `dig` and `di
   /** The Work's rules on the meadow with the run holding `held` (keepsakes.ts `KeepsakeCtx.held`). */
   const holding = (...held: string[]) => Object.assign(rulesOf("fell"), { held });
 
-  it("Pick Strap: a dig on the face shakes one ore loose beside it, ore beyond the seam's own, heard as a ring", () => {
+  // As asked, 2026-12-24: it paid for every dig, so a won fight was worth staying in.
+  it("Pick Strap: a fight's first dig shakes two ore loose beside it, ore beyond the seam's own, heard as one ring; no later dig does", () => {
     const c = courseOf("fell");
     const f = fakeFight();
     work(c, [lay(1, "pick", FACE)], f.port, holding("delve_strap"));
-    expect([c.dug, c.loose, beyond(c), eventsOf(f.calls, "loosed"), eventsOf(f.calls, "rang")]).toEqual([D, 1, 1, [1], [1]]);
+    expect([c.dug, c.loose, beyond(c), eventsOf(f.calls, "loosed"), eventsOf(f.calls, "rang")]).toEqual([D, 2, 2, [2], [1]]);
+    const g = fakeFight();
+    work(c, [lay(1, "pick", FACE)], g.port, holding("delve_strap"));
+    expect([c.dug, c.loose, eventsOf(g.calls, "loosed")]).toEqual([2 * D, 2, []]);
   });
 
-  it("Pick Strap's ore is heard after a Muffle, which quiets the dig alone, and Strip the Seam, which digs off the face, shakes none", () => {
+  it("Pick Strap's ore is heard after a Muffle, which quiets the dig alone, and Strip the Seam, a dig from any block, shakes it loose too", () => {
     const c = courseOf("fell");
     const f = fakeFight();
     work(c, [lay(1, "muffle", 0), lay(2, "pick", FACE)], f.port, holding("delve_strap"));
     expect([eventsOf(f.calls, "quiet"), eventsOf(f.calls, "rang")]).toEqual([[D], [1]]);
     const g = courseOf("fell");
     work(g, [{ ...lay(3, "gad", 0), width: 2 }], fakeFight().port, holding("delve_strap"));
-    expect([g.dug, g.loose]).toEqual([g.seam.start, 0]);
+    expect([g.dug, g.loose]).toEqual([g.seam.start, 2]);
   });
 
   // A4 r2 (2026-12-18; LN449, LN456): the Stamp's Picks fire a tier higher, where they were worked, so the stone Pick

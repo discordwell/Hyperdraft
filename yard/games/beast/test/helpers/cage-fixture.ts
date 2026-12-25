@@ -13,6 +13,7 @@ import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, PREFIX, STARTER, cardDefOf, kindId } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
+import { COMES } from "../../mechanics/cage/let-in.ts";
 import { CAGE_TUNING } from "../../mechanics/cage/tuning.ts";
 import { DARE_TUNING } from "../../mechanics/dare/tuning.ts";
 import type { BeastTuning, CageState, CageTuning, ThingData, TrophyKey } from "../../mechanics/types.ts";
@@ -49,8 +50,11 @@ export const THING = {
   caller: { nerve: 30, push: 10, hits: [5, 3] },
 } as const;
 
+const DCLASS = thing("moth", "D-Class", THING.moth.nerve, { push: THING.moth.push, cls: "safe" }, [move("Flutter", [hit(4)]), move("Dive", [hit(6)])]);
 const THINGS: readonly EnemyDef[] = [
-  thing("moth", "D-Class", THING.moth.nerve, { push: THING.moth.push, cls: "safe" }, [move("Flutter", [hit(4)]), move("Dive", [hit(6)])]),
+  DCLASS,
+  // Whoever comes in for FREE PIZZA!, by the one name a card of the game calls.
+  { ...DCLASS, id: COMES },
   // A guard's Cut the Bars (12.1): its second move takes 2 bars down.
   thing("guard", "Site Security", THING.guard.nerve, { push: THING.guard.push, cls: "euclid" }, [move("Baton", [hit(6)]), move("Cut the Bars", [hit(8), toCage("cut", 2)])]),
   thing("rack", "Coat Rack", THING.rack.nerve, { push: THING.rack.push, cls: "safe", hides: true }, [move("Snag", [hit(5)])]),

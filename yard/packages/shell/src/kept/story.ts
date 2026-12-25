@@ -67,6 +67,8 @@ export type KeptStory = {
   readonly whole: boolean;
   /** The answer to "Why did I lose?", in its lines, once it was asked. */
   readonly why?: readonly string[];
+  /** The run as the game itself wrote it down, for the game's own page (game.ts `KeptOwn`): the rest of the story is empty then. */
+  readonly own?: unknown;
 };
 
 /** Whether a step gave or took anything. */

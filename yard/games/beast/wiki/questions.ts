@@ -37,7 +37,7 @@ import { cageOffer } from "../mechanics/cage/pays.ts";
 import { OUT_MOST } from "../mechanics/cage/rules.ts";
 import { CAGE_POOL } from "../mechanics/cage/tuning.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
-import { acts, actsNamed, bagFree, betterBlock, bossesBefore, bossHeals, burstShare, cage, cardName, cardPrices, cardSays, cellOf, dare, doorPrice, exampleNerve, face, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, inSomeActs, listedAnd, loud, manyHits, more, numberWord, ownMarkup, readMakes, removal, restHeals, saying, share, trophyPrices, trophySays } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardPrices, cardSays, cellOf, dare, doorPrice, exampleNerve, face, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, inSomeActs, listedAnd, loud, manyHits, more, numberWord, ownMarkup, readMakes, removal, restHeals, saying, share, trophyPrices, trophySays } from "./pack.ts";
 
 /** A card's page, and a trophy's page and name. */
 const c = (k: KindKey): string => `c:${kindId(k)}`;
@@ -48,10 +48,9 @@ const times = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
-const hypeOf = (k: "hype_man" | "turn_it_up"): number => cardSays(k, "hype");
 /** The least a loud card is for what reads "each Loud of 3 or more". */
 const big = cage.bigLoud;
-/** Louder! and Make Some Noise! each land a noise this often more. */
+/** Louder! and Make Some Noise! each land a noise this often more, Louder! on its one thing. */
 const LOUDER = cardSays("louder", "louder");
 const AGAIN = 1;
 const UP = cardSays("eleven", "loudUp");
@@ -353,13 +352,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-get",
       q: "How do I get more Hype?",
-      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${cardSays("wait_for_it", "hypeByLeft")} for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. After ${cardName("thumbnail")} or ${cardName("like_sub")}, a thing gives you Hype each time a card frightens it.`,
+      a: `Cards give you Hype: ${cardName("hype_man")} gives ${cardSays("hype_man", "hype")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${cardSays("turn_it_up", "trend")} and doubles each time one is played, ${cardName("wait_for_it")} gives ${cardSays("wait_for_it", "hypeByLeft")} for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. After ${cardName("thumbnail")} or ${cardName("like_sub")}, a thing gives you Hype each time a card frightens it.`,
       also: ["Which cards give Hype?", "How do I build Hype?"],
     },
     {
       id: "hype-spent",
       q: "Do I lose my Hype when a card uses it?",
-      a: `Only when the card says it spends it: ${listedAnd(saying(...SPENDS))} spend all of it, and ${cardName("big_reveal")} ${cardSays("big_reveal", "pickDraw")} for each card you take. ${cardName("unboxing")}, ${cardName("crowd_barrier")} and the others count it and leave it. With the trophy ${trophy("confetti")}, the cards that spend all of it spend half.`,
+      a: `Only when the card says it spends it: ${listedAnd(saying(...SPENDS))} spend all of it, and ${cardName("big_reveal")} ${cardSays("big_reveal", "pickDraw")} for each card you take. ${cardName("crowd_barrier")} takes 1 for each bar you are short as you hold the door. ${cardName("unboxing")} and the others count it and leave it. With the trophy ${trophy("confetti")}, the cards that spend all of it spend half.`,
       also: [`Does ${cardName("crowd_barrier")} spend my Hype?`, `Does ${cardName("unboxing")} use up the Hype?`, "Why is my Hype gone?"],
     },
     {
@@ -789,8 +788,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "used-self",
       q: "Does a card count itself when it is used up?",
-      a: `No. It counts the cards used up before it, and the one you give up as you play it. If ${cardName("gift_card")}+ is the first card you use up, it gives its ${betterBlock("gift_card")} Block and no more. With the trophy ${trophy("must_go")}, each card it counts is ${GIVEAWAY_TROPHIES.must_go.times}.`,
-      also: [`Does ${cardName("gift_card")}+ count itself?`, "Is the card I am playing one of the cards used up?"],
+      a: `No. It counts the cards used up before it, and the one you give up as you play it. If ${cardName("bargain_bin")} is the first card you use up, it frightens ${cardSays("bargain_bin", "scareByUsed")} more, for the one you give up with it. With the trophy ${trophy("must_go")}, each card it counts is ${GIVEAWAY_TROPHIES.must_go.times}.`,
+      also: [`Does ${cardName("bargain_bin")} count itself?`, "Is the card I am playing one of the cards used up?"],
     },
     {
       id: "pick-none",
@@ -813,7 +812,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "aim-caged",
       q: `Why is my ${cardName("surprise")} grey?`,
-      a: "Everything has run into the cage, and a card you aim goes only on a loose thing. Your noise still frightens what is in the cage.",
+      a: "Everything has run into the cage, and a card you aim goes on a loose thing, unless it says more. Your noise still frightens what is in the cage.",
       also: ["Why can't I aim at the thing in my cage?", "Why can't I play this card?", "Why is my card grey?", "Can I scare something that is already in the cage?"],
     },
     {
@@ -905,38 +904,86 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "loud-points",
       q: `Does ${cardName("air_horn")} count loud cards or Loud points?`,
-      a: `The points: a Loud ${big} card counts as ${big}, and a quiet card as nothing. ${cardName("stage_dive")} and ${cardName("wall_of_sound")} count this turn's Loud the same way.`,
-      also: ["What does for each Loud this turn mean?", `Does ${cardName("stage_dive")} count every loud card or the numbers?`, `Why did ${cardName("stage_dive")} only do ${cardSays("stage_dive", "scare")}?`],
+      a: `The points: a Loud ${big} card counts as ${big}, and a quiet card as nothing.`,
+      also: ["What does for each Loud this turn mean?", `Does ${cardName("air_horn")} count every loud card or the numbers?`],
     },
     {
       id: "echo-once",
       q: `If a Loud lands twice, does ${cardName("air_horn")} count it twice?`,
       a: `No. This turn's Loud counts the number on each card once, however often it lands. ${cardName("lights_out")} adds ${loud("lights_out")} to it, with ${cardName("louder")} or without.`,
-      also: [`Does ${cardName("wall_of_sound")} count a Loud twice if it lands twice?`, "Does repeated noise count more for this turn's Loud?", `Does ${cardName("louder")} double this turn's Loud?`],
+      also: [`Does ${cardName("wall_of_sound")} count a Loud twice if it lands twice?`, "Does repeated noise count more for this turn's Loud?", `Does ${cardName("louder")} make this turn's Loud bigger?`],
     },
   ],
   [c("louder")]: [
     {
       id: "louder-noise",
-      q: `Does ${cardName("louder")} double my Fright too, or only the noise?`,
-      a: `Only the noise. With it out, ${cardName("found_you")} frightens its thing ${face("found_you") + LOUDER * loud("found_you")} and not ${face("found_you")}, because its Loud ${loud("found_you")} lands ${times(1 + LOUDER)}.`,
-      also: [`Does ${cardName("louder")} repeat the whole card?`, `Does ${cardName("louder")} make ${cardName("found_you")} hit twice?`, `What does ${cardName("louder")} repeat?`],
+      q: `Does ${cardName("louder")} make more of my Fright too, or only of the noise?`,
+      a: `Only the noise, and only on the thing you aim it at. ${cardName("found_you")} then frightens that thing ${face("found_you") + LOUDER * loud("found_you")} and not ${face("found_you")}, because its Loud ${loud("found_you")} lands ${times(1 + LOUDER)}. The rest of the room hears nothing until your next turn.`,
+      also: [`Does ${cardName("louder")} repeat the whole card?`, `Does ${cardName("louder")} make ${cardName("found_you")} hit ${times(1 + LOUDER)}?`, `What does ${cardName("louder")} repeat?`, `Does my cage push harder after ${cardName("louder")}?`],
     },
   ],
   [c("make_noise")]: [
     {
       id: "noise-stack",
       q: `How often does a loud card land with both ${cardName("louder")} and ${cardName("make_noise")} out?`,
-      a: `Its noise lands ${times(1 + LOUDER + AGAIN)} if it is Loud ${big} or more, and ${times(1 + LOUDER)} if it is less. Each of the two adds one time, and a second ${cardName("louder")} adds one more.`,
+      a: `On the thing you aimed ${cardName("louder")} at, its noise lands ${times(1 + LOUDER + AGAIN)} if it is Loud ${big} or more, and ${times(1 + LOUDER)} if it is less. A second ${cardName("louder")} on that thing adds ${times(LOUDER)} more.`,
       also: [`Do ${cardName("louder")} and ${cardName("make_noise")} stack?`, `Do two ${cardName("louder")} cards multiply?`, `Does ${cardName("make_noise")} work together with ${cardName("louder")}?`],
+    },
+  ],
+  [c("wall_of_sound")]: [
+    {
+      id: "wall-loose",
+      q: `Do the things outside the cage still hear me after ${cardName("wall_of_sound")}?`,
+      a: `Yes. Everything loose takes your Loud as before. Only the cage hears nothing, and every Loud you play after it this turn puts up a bar.`,
+      also: [`Does ${cardName("wall_of_sound")} count the cards I played before it?`, `Does ${cardName("wall_of_sound")} make my cards quiet?`, `Does my cage push harder after ${cardName("wall_of_sound")}?`],
+    },
+  ],
+  [c("boo")]: [
+    {
+      id: "boo-counts",
+      q: `What does ${cardName("boo")} do to a thing that isn't about to hit me?`,
+      a: `Nothing. It counts all the hits on the sign over the thing, so three hits for 4 frighten it 12, and one that is winding up isn't frightened at all. Your Block changes nothing.`,
+      also: [`Does ${cardName("boo")} count every hit?`, `Why did ${cardName("boo")} do nothing?`, `Does my Block make ${cardName("boo")} weaker?`, `When do I play ${cardName("boo")}?`],
+    },
+  ],
+  [c("cardboard_box")]: [
+    {
+      id: "box-noise",
+      q: `Does a thing hit me after ${cardName("cardboard_box")} if it only heard my noise?`,
+      a: `Yes. A Loud is Fright too, and a card you played before the box counts as well. Chills are no card, so what only they frighten doesn't hit you.`,
+      also: [`Do Chills count for ${cardName("cardboard_box")}?`, `Does it matter if I frightened it before ${cardName("cardboard_box")}?`, `Why did a thing hit me after ${cardName("cardboard_box")}?`],
+    },
+  ],
+  [c("peer_pressure")]: [
+    {
+      id: "peer-counts",
+      q: `Who counts for ${cardName("peer_pressure")}?`,
+      a: `Everything here but the thing you aim at: what is loose and what is in your cage, each by its push. What is shut in a cell does not count, so it is worth most before your first door shuts.`,
+      also: [`Does ${cardName("peer_pressure")} count loose things?`, `Does ${cardName("peer_pressure")} work with an empty cage?`, `Why can't I play ${cardName("peer_pressure")}?`],
+    },
+  ],
+  [c("clear_shelves")]: [
+    {
+      id: "shelves-where",
+      q: `Does ${cardName("clear_shelves")} take cards out of my draw pile?`,
+      a: `Yes. Every card of the name you pick is used up, in your hand, your draw pile and your discard pile, and better ones too. All of them are back in the next fight.`,
+      also: [`Which cards does ${cardName("clear_shelves")} use up?`, `Do I lose the cards from ${cardName("clear_shelves")} for good?`, `Does ${cardName("clear_shelves")} use up better cards too?`],
+    },
+  ],
+  [c("measure")]: [
+    {
+      id: "wasted-which-door",
+      q: `Which door does ${cardName("measure")} count for?`,
+      a: `The next one that shuts on your cage, this turn or later. If it needs every bar that is up, they all stay up. A door you have to hold needs every bar too.`,
+      also: [`What if no door shuts this turn after ${cardName("measure")}?`, `Does ${cardName("measure")} work when I hold the door?`, `What does it mean that a door needs every bar?`],
     },
   ],
   [c("speaker_stack")]: [
     {
       id: "speaker-twice",
       q: `Does ${cardName("speaker_stack")} put up more bars if the Loud lands twice?`,
-      a: `Yes. It puts up as many bars as all the noise that landed. A Loud ${big} card puts up ${big} bars, and ${big * (1 + LOUDER)} with ${cardName("louder")} out.`,
-      also: [`Does ${cardName("louder")} double the bars from ${cardName("speaker_stack")}?`, `Do ${cardName("speaker_stack")} and ${cardName("make_noise")} work together?`],
+      a: `Yes. It puts up as many bars as all the noise that landed. A Loud ${big} card puts up ${big} bars, and ${big * (1 + LOUDER)} after ${cardName("louder")}.`,
+      also: [`Does ${cardName("louder")} make more bars with ${cardName("speaker_stack")}?`, `Do ${cardName("speaker_stack")} and ${cardName("make_noise")} work together?`],
     },
   ],
   [c("eleven")]: [
@@ -1021,8 +1068,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "extra-card",
       q: "What counts as an extra card?",
-      a: `Every card that comes to your hand in a turn beyond the ${numberWord(game.content.tuning.draw)} you are dealt, whatever brings it: a card that draws, ${trophy("clipboard")} in your first turn, or the ${cardName("cardboard_box")}. The hand ${cardName("wait_for_it")} keeps doesn't count, and neither does a card that comes back to your hand once you have played it.`,
-      also: ["Which cards are extra cards?", `Does ${trophy("clipboard")} count for ${cardName("previously_on")}?`, `Is a card from the ${cardName("cardboard_box")} an extra card?`, `What does ${cardName("previously_on")} count?`],
+      a: `Every card that comes to your hand in a turn beyond the ${numberWord(game.content.tuning.draw)} you are dealt, whatever brings it: a card that draws, or ${trophy("clipboard")} in your first turn. The hand ${cardName("wait_for_it")} keeps doesn't count, and neither does a card that comes back to your hand once you have played it.`,
+      also: ["Which cards are extra cards?", `Does ${trophy("clipboard")} count for ${cardName("previously_on")}?`, `What does ${cardName("previously_on")} count?`],
     },
   ],
   [c("night_shift")]: [
@@ -1041,6 +1088,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [`Does a thing hit harder after ${cardName("not_you")} lets it out?`, `Do I lose my dare if I play ${cardName("not_you")}?`, `Is ${cardName("not_you")} a burst?`],
     },
   ],
+  [c("leave_the_light_on")]: [
+    {
+      id: "pizza-pays",
+      q: `Do I get prize money for whoever comes for ${cardName("leave_the_light_on")}?`,
+      a: "No. But they count for your dares, for every card that counts what is in the cage, and for how many cards you choose from after the fight. The door has to hold them like anybody else.",
+      also: [`Do the ones from ${cardName("leave_the_light_on")} count for a dare?`, `Can I win ${cardName("last_to_leave")} with ${cardName("leave_the_light_on")}?`, `Why does the cage pay 0 after ${cardName("leave_the_light_on")}?`],
+    },
+  ],
   [c("hundred_days")]: [
     {
       id: "hundred-dare",
@@ -1057,12 +1112,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["I was 1 bar short and held the door, did I win the dare?", `Does holding the door count as ${cardSays("double_dare", "betTight")} bars or fewer?`],
     },
   ],
+  [c("nothing_up")]: [
+    {
+      id: "nothing-up-counts",
+      q: `Does a card I can't play lose ${cardName("nothing_up")}?`,
+      a: "Yes. As the door shuts, every card still in your hand counts, whether you can play it or not.",
+      also: ["Does Buffering in my hand lose the dare?", "What if my last card has nobody left to aim at?", `Do I have to play my whole hand for ${cardName("nothing_up")}?`],
+    },
+  ],
   [c("final_round")]: [
     {
-      id: "force-held",
-      q: `Does ${cardName("final_round")} count as holding the door?`,
-      a: `Yes, if your bars are too few. So ${trophy("late_checkout")} makes it cost ${trophySays("late_checkout", /costs (\d+) more/)} more and gives you all it cost as Block. ${cardName("brace")} makes it no cheaper, and ${cardName("brace")}+ does.`,
-      also: [`Does ${trophy("late_checkout")} work with ${cardName("final_round")}?`, `What does ${cardName("brace")} do for ${cardName("final_round")}?`, `Is ${cardName("final_round")} a held door?`],
+      id: "force-fits",
+      q: `Who does ${cardName("final_round")} shut in?`,
+      a: `The one that pushes hardest, if your bars hold it, then each of the others that still fits beside it. After ${cardName("brace")} your Block holds with them. Whoever does not fit gets out, but that is no burst, so its hits get no harder. While you hold the card up, each that is shut in has a ring, and over the rest it says that they get out.`,
+      also: [`Does ${cardName("final_round")} hold the door?`, `Does ${cardName("final_round")} cost me health?`, `Is what gets out with ${cardName("final_round")} a burst?`, `What does ${cardName("brace")} do for ${cardName("final_round")}?`],
     },
   ],
 

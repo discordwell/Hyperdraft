@@ -463,6 +463,8 @@ export type CourseCardData = {
   readonly on?: "standing";
   /** 2026-12-24: it is never laid, and does what it does from the hand (Elbow Grease). */
   readonly unlaid?: true;
+  /** 2026-12-24: it is always in a fight's first hand (Keld's Favour). Read by course/index.ts as the fight opens. */
+  readonly firstHand?: true;
   /** 2026-12-22: it is the body of this foe, by its enemy id: a wall the foes break gets up as it (deals.ts, You Broke It, You Keep It). */
   readonly body?: string;
 };
@@ -658,7 +660,7 @@ export type CourseState = {
    * fall is told as it falls, so the Work says it then).
    */
   unfired?: number;
-  /** Under You Broke It, You Keep It: the foes as they stood when the course last looked (deals.ts `layFelled`). Absent: another deal, or none. */
+  /** Under You Broke It, You Keep It: the foes that join the deck once felled, as they stood when the course last looked (deals.ts `layFelled`). Absent: another deal, or none. */
   stood?: readonly StoodFoe[];
   /** The King's cards laid this fight (deals.ts `layLent`), by uid: they leave the deck once it is won. Absent: none. */
   lent?: readonly number[];
@@ -781,6 +783,8 @@ export type FoeState = {
   mines?: number | "next";
   /** It carries a lamp, one of the lights lit while it stands (ops/counts.ts `lightsLit`). */
   lamp?: true;
+  /** It is shut before her Work begins: nothing she lays or has standing gets in this turn (course/foes/coiled.ts). */
+  closed?: true;
   /** Its weapon is still up this turn: nothing laid on its block `at` draws a blow. */
   up?: true;
   /** The blocks its gas lies over, from hers to its own; `n` is what the blast would strike her for, and `next` the block it spreads over next. */

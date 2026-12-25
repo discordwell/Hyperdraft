@@ -157,6 +157,8 @@ describe("the Thresher", () => {
 
 describe("the Hooded Seal", () => {
   const [waking, after] = HUNTER_SPECS["a2-seal"]!.awake!.map((t) => written(t, "a2-seal")) as [readonly number[], readonly number[]];
+  /** Those strikes after so many turns asleep, each of which has made them 2 harder. */
+  const slept = (strikes: readonly number[], turns: number): readonly number[] => strikes.map((n) => n + 2 * turns);
   // With no kin beside it, so that nothing blocks a strike at it and all that lands is its own.
   const asleep = (): Water => alone(new Water({ hunt: "a2-seal", floor: ["grouper^1", "rockfish"] }));
 
@@ -164,11 +166,11 @@ describe("the Hooded Seal", () => {
     const w = asleep();
     const [striker, guard] = w.s.followers.map((f) => f.id) as [number, number];
     expect([own(w).now, comes(w)]).toEqual(["A hit of 3 or more wakes it, or turn 5.", []]);
-    expect(comes(w, [{ follower: striker, kind: "s" }])).toEqual(waking);
+    expect(comes(w, [{ follower: striker, kind: "s" }])).toEqual(slept(waking, 1));
     // One may be set before a strike that only the other's order brings, whichever is said first, and it stands there.
     expect(fallEndTurn.problem(w.es, `${guard}:g>h`)).toBeNull();
     const heard = saidAs(w, () => w.end([["grouper", "s"], ["rockfish", "g>h"]]));
-    expect([heard.includes("The hunter wakes."), w.hurt, own(w).now, comes(w)]).toEqual([true, waking[1]! + waking[2]!, "It is awake.", after]);
+    expect([heard.includes("The hunter wakes."), w.hurt, own(w).now, comes(w)]).toEqual([true, waking[1]! + waking[2]! + 4, "It is awake.", slept(after, 1)]);
   });
 
   // Regression (three players by hand, 2026-12-23): the first list the game offers struck, so it told 32 damage of a hunter that slept.
@@ -186,10 +188,10 @@ describe("the Hooded Seal", () => {
     w.end([["grouper", "s"]]);
     expect([hp()[0] < full + 15, hp()[1]]).toEqual([true, full + 15]);
   });
-  it("wakes by itself on turn 5, and never strikes on turn 1", () => {
+  it("wakes by itself on turn 5, each strike 2 harder for every turn it slept, and never strikes on turn 1", () => {
     const w = asleep();
     while (w.es.enc.turn < 5) alone(w.end());
-    expect([w.es.enc.turn, w.hurt, own(w).now, comes(w)]).toEqual([5, 0, "It is awake.", waking]);
+    expect([w.es.enc.turn, w.hurt, own(w).now, comes(w)]).toEqual([5, 0, "It is awake.", slept(waking, 4)]);
     const first = alone(new Water({ hunt: "a2-seal", first: "set", floor: ["grouper^1"] }));
     first.end([["grouper", "s"]]);
     expect([first.hurt, first.dealt > 0, comes(first)]).toEqual([0, true, waking]);

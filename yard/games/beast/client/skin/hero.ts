@@ -35,7 +35,7 @@ const over = (from: number, to: number, v: number): number => { const u = clamp(
 const out = (from: number, to: number, v: number): number => 1 - (1 - clamp((v - from) / (to - from))) ** 3;
 const mix = (a: number, b: number, w: number): number => a + (b - a) * w;
 
-const NUMBERS = ['yaw', 'lean', 'bow', 'twist', 'nod', 'turn', 'tilt', 'jaw', 'eyes', 'crouch', 'up', 'roll', 'pitch', 'curl', 'stepNear', 'stepFar', 'liftNear', 'liftFar', 'wide'] as const;
+const NUMBERS = ['yaw', 'lean', 'bow', 'twist', 'nod', 'turn', 'tilt', 'jaw', 'eyes', 'crouch', 'up', 'roll', 'pitch', 'curl', 'stepNear', 'stepFar', 'liftNear', 'liftFar', 'wide', 'empty'] as const;
 const SPOTS = ['near', 'far', 'held'] as const;
 const blend = (a: Stance, b: Stance, w: number): Loose => {
   const s = {} as Loose;
@@ -391,7 +391,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     says.stands.position.set(0, s.crouch, s.wide);
     says.face.position.set(s.curl, s.jaw, s.eyes);
     says.hands.position.set(1, 1, 0);
-    says.fear.position.set(0, 0, 0);
+    says.fear.position.set(0, s.empty, 0);
     at.squash = .13 * s.crouch;
     at.up += s.up;
     at.roll = s.roll;

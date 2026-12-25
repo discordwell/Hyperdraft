@@ -32,7 +32,7 @@ import { game } from "../../content/index.ts";
 import { PREFIX, thingId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import type { FoeFight, ThingPut } from "../../test/helpers/foe-fight.ts";
-import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
+import { foeFight, keyBy, plain } from "../../test/helpers/foe-fight.ts";
 import { endLine } from "../cage.tsx";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
@@ -50,7 +50,7 @@ import { DROP, HERO, VALUE, barsDrawn, thingFigure } from "../shape.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { TAB_GHOST } from "../phone/play.tsx";
 import { BAR_H } from "../phone/rect.tsx";
-import { caughtByEvery, encounterOf, fightLayout, loudNow } from "../table.tsx";
+import { caughtByEvery, encounterOf, expectedFigure, fightLayout, intentOf, loudNow } from "../table.tsx";
 
 // ---- the handlers React is given ---------------------------------------------------------------------------------------------
 
@@ -495,6 +495,23 @@ describe("a card picked up, before it is over anything", () => {
     expect([cage.bars, barsDrawn(cage), cage.door.press]).toEqual([2, barsDrawn(held), "shut"]);
   });
 
+  it.each(FORMS)("Brace Yourself lights the bars, and they show what the door would hold with his Block, as each Block card after it does, on a %s", (form, w, h) => {
+    const f = foeFight([caged("eyes"), "monitor"], ["brace", "duck"], { bars: 2 });
+    const [brace, duck] = f.hand as unknown as readonly [number, number];
+    const page = dragged(table(f.s, boxAt(w, h, form)), brace, null, false);
+    expect(ringOf(page, "cage")).toBeDefined();
+    const held = engine.observe(f.s as BeastState).turn!.previews[`play:${brace}`]!;
+    expect([held.bars, held.block, barsDrawn(held)]).toEqual([2, 6, 8]);
+    if (form === "desk") expect(page).toMatch(new RegExp(`data-value-of="${VALUE.bars}">2</span><span data-preview=""[^>]*>→8<`));
+    const r = engine.step(f.s as BeastState, `play:${brace}` as ActionKey);
+    if (!r.ok) throw new Error("Brace Yourself is not played");
+    const { cage, previews } = engine.observe(r.state).turn!;
+    expect([cage.bars, barsDrawn(cage)]).toEqual([2, 8]);
+    const then = previews[`play:${duck}`]!;
+    expect(then.block).toBeGreaterThan(6);
+    expect(barsDrawn(then)).toBe(2 + then.block);
+  });
+
   it.each(FORMS)("Switcheroo rings who could run in and who gets out for it, with an arrow between the two over one, on a %s", (form, w, h) => {
     const f = foeFight(["hands", "monitor", caged("rats"), caged("eyes"), "grey"], ["switcheroo", "duck"]);
     const t = table(f.s, boxAt(w, h, form));
@@ -609,6 +626,48 @@ describe("a card picked up, before it is over anything", () => {
     expect(ringsOn(dragged(table(f.s), f.hand[0] as unknown as number, DROP.thing(f.things[1]!)), f)).toEqual(["solid", undefined, "solid"]);
   });
 
+  it.each(FORMS)("Trick or Treat rings who is loose and who is in the cage, and a press on either plays it there, on a %s", (form, w, h) => {
+    const f = foeFight(["monitor", caged("rats"), caged("eyes")], ["trick_or_treat", "duck"]);
+    const box = boxAt(w, h, form), card = f.hand[0] as unknown as number;
+    expect(ringsOn(dragged(table(f.s, box), card, null), f)).toEqual(["dashed", "dashed", "dashed"]);
+    expect(ringsOn(dragged(table(f.s, box), card, DROP.thing(f.things[1]!)), f)[1]).toBe("solid");
+    // Each of them has its place to drop on, and those in the cage only while a card of his hand can go to them.
+    const drops = (s: FoeFight["s"]) => f.things.map((uid) => table(s, box).draw().includes(`data-drop="${DROP.thing(uid)}"`));
+    expect([drops(f.s), drops(foeFight(["monitor", caged("rats"), caged("eyes")], ["duck"]).s)]).toEqual([[true, true, true], [true, false, false]]);
+    for (const uid of [f.things[0]!, f.things[1]!]) {
+      const t = table(f.s, box);
+      if (form === "desk") press(t.draw(), handCard(card), MOUSE);
+      else t.store.send({ kind: "local", msg: { t: "aim", card } } as never);
+      const l = fightLayout(DRESS, t.model(), box)!, enemy = encOf(f.s).enemies.find((e) => (e.uid as unknown as number) === uid)!.enemy;
+      const own = figureBox(l.stands.get(thingFigure(uid))!, enemy, game);
+      press(t.draw(), '[data-region="fight"]', MOUSE, { x: own.x + own.w / 2, y: own.y + own.h / 2 });
+      expect(t.acts()).toEqual([playOn(card, uid)]);
+    }
+  });
+
+  it.each(FORMS)("Force It Shut rings who its door shuts in and says over the rest that they get out, on a %s", (form, w, h) => {
+    const hard = keyBy((_, push) => push > 8);
+    const f = foeFight([caged(keyBy((_, push) => push > 0 && push <= 6)), caged(hard), caged(keyBy((_, push) => push > 8, hard)), "moth"], ["final_round", "duck"], { bars: 6 });
+    const card = f.hand[0] as unknown as number;
+    const { shutsIn } = engine.observe(f.s as BeastState).turn!.previews[`play:${card}`]!;
+    expect(shutsIn.length).toBeGreaterThan(0);
+    expect(shutsIn.length).toBeLessThan(3);
+    const page = dragged(table(f.s, boxAt(w, h, form)), card, null, false);
+    const rings = (over: string | null): readonly (string | undefined)[] => ringsOn(dragged(table(f.s, boxAt(w, h, form)), card, over, false), f).slice(0, 3);
+    const shut = (ring: string): readonly (string | undefined)[] => f.things.slice(0, 3).map((u) => (shutsIn.includes(u) ? ring : undefined));
+    expect([rings(null), rings(DROP.stage)]).toEqual([shut("dashed"), shut("solid")]);
+    const out = (/data-let-out="([^"]*)"/.exec(page)?.[1] ?? "").split(" ").map(Number);
+    expect(out.sort()).toEqual(f.things.slice(0, 3).filter((u) => !shutsIn.includes(u)).sort());
+    // Each of those loses its move, and its sign says so already.
+    const lost = (m: string): number => (m.match(/data-glyph="lost"/g) ?? []).length;
+    expect(lost(page) - lost(table(f.s, boxAt(w, h, form)).draw())).toBe(out.length);
+    // Played, they are where it said.
+    const r = engine.step(f.s as BeastState, `play:${card}` as ActionKey);
+    if (!r.ok) throw new Error("Force It Shut is not played");
+    const left = encOf(r.state).enemies.map((e) => e.uid as unknown as number);
+    expect(left.sort()).toEqual([...out, f.things[3]!].sort());
+  });
+
   // Regression (2026-12-24): let go on a loose thing that is held back, it said "Drop it on a thing that's loose".
   it("Switcheroo says of a loose thing that something keeps it out, and nothing of one it can bring in", () => {
     const f = foeFight(["hands", "monitor", caged("eyes")], ["switcheroo", "duck"]), t = table(f.s), card = f.hand[0] as unknown as number;
@@ -663,6 +722,33 @@ describe("a card picked up, before it is over anything", () => {
     if (!done.ok) throw new Error("Just a Rehearsal is not played");
     const o = encounterOf(engine.observe(done.state))!;
     expect(o.hand.map((x) => [x.uid, loudNow(engine.observe(done.state), x as never)])).toEqual([[f.hand[1], 3], [f.hand[2], 2]]);
+  });
+
+  // As asked, 2026-12-24: held, it lights the places where they will stand.
+  it.each(FORMS)("FREE PIZZA! shows whoever would come where they will stand, in dashed rings, and the row does not move as it is played, on a %s", (form, w, h) => {
+    const f = foeFight(["monitor", caged("moth")], [["leave_the_light_on", 1], "duck"]);
+    const card = f.hand[0] as unknown as number, key = `play:${card}` as ActionKey, box = boxAt(w, h, form), t = table(f.s, box);
+    const { arrives } = engine.observe(f.s as BeastState).turn!.previews[key]!;
+    expect(arrives!.map((x) => x.enemy)).toEqual(Array(3).fill(thingId("moth")));
+    expect(t.draw()).not.toContain("expected:");
+    // The page tells the model which play the card held would make, as it does in a browser once it is drawn.
+    t.store.send({ kind: "local", msg: { t: "over", on: null, play: key } } as never);
+    const page = dragged(t, card, null, false), over = dragged(t, card, DROP.stage, false);
+    const ring = (on: string, uid: number) => /border:var\(--stroke(?:-heavy)?\) (\w+)/.exec(ringOf(on, expectedFigure(uid)) ?? "")?.[1];
+    expect(arrives!.map((x) => [ring(page, x.uid), ring(over, x.uid)])).toEqual(Array(3).fill(["dashed", "solid"]));
+    expect([ringOf(page, HERO), ringOf(page, "cage"), ringsOn(page, f)]).toEqual([undefined, undefined, [undefined, undefined]]);
+    // What breaks each stands on its plate, as it will then.
+    const nerve = enemyDef(game.content, thingId("moth")).hp;
+    for (const x of arrives!) expect(page).toContain(`data-value-of="${VALUE.nerve(expectedFigure(x.uid))}">${nerve}<`);
+    // Held, the page has them where the play then puts them, and everybody else too.
+    const held = fightLayout(DRESS, t.model(), box)!;
+    const r = engine.step(f.s as BeastState, key);
+    if (!r.ok) throw new Error("FREE PIZZA! is not played");
+    const then = fightLayout(DRESS, table(r.state, box).model(), box)!;
+    for (const [figure, s] of then.stands) expect([figure, held.stands.get(figure)?.feet]).toEqual([figure, s.feet]);
+    // Regression (filmed, 2026-12-24): they sit this turn out, and wore the fist of one who does not.
+    const row = encounterOf(engine.observe(r.state))!.enemies;
+    expect(row.map((e) => intentOf(e)!.chips.map((c) => [c.glyph, c.n, c.later === true]))).toEqual(row.map((e) => (arrives!.some((x) => x.uid === (e.uid as unknown as number)) ? [["winds", 4, true]] : expect.not.arrayContaining([["winds", 4, true]]))));
   });
 
   it.each(FORMS)("I'll Pay You to Get In rings whoever would walk in, each with what it asks over its head, and the rest say why not, on a %s", (form, w, h) => {

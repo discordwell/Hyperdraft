@@ -34,7 +34,7 @@ import { CAGE_BODY } from "./shares.ts";
 import { roomNamed } from "./skin/brush.ts";
 import * as steel from "./skin/cage.ts";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
-import { DIRECTOR, PORTER, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
+import { DIRECTOR, PIZZA_BOX, PORTER, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import type { View } from "./framing.ts";
 import { PAGE_KEPT, carriedOn, layIn } from "./framing.ts";
@@ -253,6 +253,14 @@ function doorway(open: boolean): Drawing {
   return { box: "-14 0 128 120", body: frame + leaf };
 }
 
+/** FREE PIZZA!'s box on the floor, its lid up behind it. */
+function pizzaBox(): Drawing {
+  const lid = inked("M10 0H90L96 44H4Z", PALETTE.cream) + flat(box(24, 12, 52, 12), PALETTE.greaseRed) + flat(box(34, 29, 32, 5), PALETTE.ink);
+  const tray = inked("M4 44H96L104 70H-4Z", PALETTE.creamLight) + inked(box(-4, 70, 108, 8), PALETTE.cream);
+  const pizza = inked(ellipse(50, 57, 33, 10), PALETTE.cream, 2) + flat(ellipse(50, 56, 27, 7), PALETTE.lemon) + [[36, 55], [52, 53], [63, 58], [46, 60]].map(([x, y]) => flat(ellipse(x!, y!, 4, 1.8), PALETTE.greaseRed)).join("");
+  return { box: "-8 -2 116 82", body: lid + tray + pizza };
+}
+
 /** A thing in the air (`CAST_AIR`): smaller in the same box, off the floor, with its shadow under it. */
 function hopped(d: Drawing): Drawing {
   const [x, y, w, h] = d.box.split(" ").map(Number) as [number, number, number, number];
@@ -407,6 +415,7 @@ function drawingFor(key: string): Drawing {
   const role = fallenRoleOf(key);
   if (role !== null) return fallen(role);
   if (key.startsWith(SIDE_DOOR)) return doorway(key !== SIDE_DOOR);
+  if (key === PIZZA_BOX) return pizzaBox();
   if (key.endsWith("_up") && figureAir(key.slice(0, -3)) > 0) return hopped(drawingOf(key.slice(0, -3)));
   return outlined(baseOf(key));
 }
@@ -841,7 +850,7 @@ const camera: Drawn = (size) => {
   return svg(size, `<g transform="translate(120 0) scale(-1 1)">${stands + hood + body + lens}</g>`, "0 0 120 88", "xMidYMax meet");
 };
 
-/** The Cardboard Box's front, its two side flaps folded out, drawn over the cards that stand in it (fight.tsx `CardBox`). */
+/** The front of Wait For It's box, its two side flaps folded out, drawn over the cards that stand in it (fight.tsx `CardBox`). */
 const cardBox: Drawn = (size) => {
   const flaps = inked("M8 12L0 2L13 2L20 12Z", PALETTE.creamLight, 2.4) + inked("M52 12L60 2L47 2L40 12Z", PALETTE.creamLight, 2.4);
   return svg(size, flaps + inked(box(8, 12, 44, 26), PALETTE.cream, 2.4) + flat(box(27, 13.2, 6, 5), PALETTE.creamLight), "-1 0 62 40", "xMidYMax meet");

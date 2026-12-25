@@ -1,4 +1,5 @@
-// What the figures of SCP-3125's room do as they come and go (2026-12-23), each a move of the figure's own (foe-acts.ts
+// What the figures of SCP-3125's room do as they come and go (2026-12-23), and who steps out of a cell back into the cage
+// (Group Photo, 2026-12-24), each a move of the figure's own (foe-acts.ts
 // `FoeAct`) in place of a walk to or from the room's edge: the star tears open down the wall, each spider comes out through
 // it legs first and lands at the end of the line, and the star closes behind the last. No three here: the beats read the
 // lengths too.
@@ -65,10 +66,34 @@ export const LAYS = { on: 460, hit: 720, off: 1180, ends: 1420 } as const;
  * him struck, before the light is back"): from `hand` it comes, it lies on the Beast's face from `on`, and it is `gone` in the dark.
  */
 export const WIPES = { out: 620, sunk: 980, hand: 230, on: 470, hit: 620, off: 800, gone: 1000, home: 1040, back: 460, up: 420 } as const;
-/** How far short of whom he lays his palm on he stands, and how much higher than on the floor, in his heights. */
-const PALM_ON = { short: 0.56, up: 0 } as const;
+/**
+ * How far short of whom he lays his palm on he stands, how much higher than on the floor, and how far his hand goes after the
+ * face it has hit, in his heights. Regression (filmed on the Beast's new body, 2026-12-25): that is thrown off further than
+ * the drawn one's was, and the hand stayed in the air where it had been.
+ */
+const PALM_ON = { short: 0.56, up: 0, after: 0.2 } as const;
+/** How far that is on its way `ms` into Wipe It Clean, 0 to 1: it stays there until the light goes, and the light goes after his face with it (his-lights.tsx). */
+export const wipesOff = (ms: number): number => ease(ms, WIPES.hit - 60, WIPES.hit + 50) * (1 - ease(ms, WIPES.off, WIPES.gone));
+
+/** One steps out of its cell and hops back into the cage (Group Photo), in ms at Normal: when it is off the floor, when it lands, and how long after it the next one goes. */
+export const STEPS_BACK = { off: 90, lands: 430, next: 120 } as const;
 
 export const ROOM_ACTS = {
+  // From where it stood in its cell and as tall as it stood there, in one hop over what is between, and down on both feet.
+  stepsBack: {
+    ms: 600, aim: "on",
+    at: (t, to): FoePose => {
+      const from = to ?? { across: 1.6, up: 0, tall: 1 }, { off, lands } = STEPS_BACK;
+      const goes = ease(t, off, lands), size = from.tall + (1 - from.tall) * goes, down = swell(t, lands - 10, lands + 60, 600);
+      return {
+        across: from.across * (1 - goes),
+        up: from.up * (1 - goes) + leap(t, off, lands, 0.45),
+        tall: size * (1 - 0.16 * swell(t, 0, off - 20, off + 80)) * (1 - 0.2 * down),
+        wide: size * (1 + 0.14 * down),
+        tip: 0.18 * swell(t, off, (off + lands) / 2, lands),
+      };
+    },
+  },
   // He stands at the far door, then halfway, then in his place; he is moved in the dark, and stands quite still in the light.
   allAlong: {
     ms: ALL_ALONG.ends, aim: "on",
@@ -90,11 +115,11 @@ export const ROOM_ACTS = {
     ms: WIPES.home + 60, aim: "him",
     at: (t, to): FoePose => {
       if (t < 200 || t >= WIPES.home) return {};
-      const on = palmOn(to), press = 0.05 * swell(t, WIPES.hit - 80, WIPES.hit, WIPES.off);
+      const on = palmOn(to), press = PALM_ON.after * wipesOff(t);
       return { ...on, attack: 0.3 + 0.7 * ease(t, WIPES.hand, WIPES.on), across: (on.across ?? 0) + Math.sign(on.across ?? 0) * press };
     },
   },
-  // SCP-3125 unfolds out of its core where it stays, one finger after another (scp_3125.ts `unfoldsAt`).
+  // SCP-3125 unfolds out of its core where it stays, one finger after another (big/scp_3125.ts, `unfoldsAt`).
   unfolds: { ms: UNFOLDS, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // Ruth runs in from the room's edge with the laptop in her arms, hops on the stool, puts it down and opens it. Her desk stands still.
   runsIn: { ms: 1340, aim: "none", at: (t): FoePose => ({ comes: t }) },
@@ -130,13 +155,13 @@ export const ROOM_ACTS = {
         up: from.y * (1 - jump) + leap(t, JUMPS, LANDS, 0.32),
         tall: size * (1 - 0.3 * lands) * (1 + 0.14 * swell(t, JUMPS, 520, LANDS)),
         wide: size * (0.55 + 0.45 * ease(t, 120, JUMPS + 120)) * (1 + 0.2 * lands),
-        attack: 0.95 * ease(t, 0, 140) * (1 - ease(t, 560, LANDS)),
+        comes: t,
         tip: 0.32 * swell(t, JUMPS - 60, 500, LANDS),
       };
     },
   },
-  // On the script's last turn it loses its outline and falls apart where it hangs: its legs let go, its head and its body drift off, and nothing lands.
-  goesOut: { ms: 760, aim: "none", at: (t): FoePose => ({ flees: ease(t, 0, 700), up: 0.075 + 0.05 * ease(t, 0, 760), tall: 1 + 0.1 * swell(t, 0, 120, 420), wide: 1 - 0.08 * swell(t, 0, 90, 260) }) },
+  // On the script's last turn it loses its outline and falls apart where it hangs: its bones let go of one another, its black body drifts off, and nothing lands (big/spider.ts).
+  goesOut: { ms: 760, aim: "none", at: (t): FoePose => ({ own: ease(t, 0, 700), up: 0.075 + 0.05 * ease(t, 0, 760), tall: 1 + 0.1 * swell(t, 0, 120, 420), wide: 1 - 0.08 * swell(t, 0, 90, 260) }) },
 } as const satisfies Readonly<Record<string, FoeAct>>;
 export type RoomAct = keyof typeof ROOM_ACTS;
 /** The beat's word for one of them, aimed `at` another figure, the replay going on after `waits` of it. */

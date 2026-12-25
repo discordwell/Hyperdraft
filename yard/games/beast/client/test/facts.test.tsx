@@ -542,9 +542,9 @@ describe("the facts", () => {
     expect(facts.figures!(obsOf("reward"))).toEqual([]);
   });
 
-  it("name the pending choice only where the engine waits on one: Give It Away's card back on top, Cardboard Box's card, and Sneak Peek's look", () => {
+  it("name the pending choice only where the engine waits on one: Give It Away's card back on top, Clear the Shelves' name, and Sneak Peek's look", () => {
     const pending = saved.filter((f) => facts.pending(look(f.save as BeastState)) !== null).map((f) => f.id);
-    expect(pending).toEqual(["fight-choice", "fight-box", "fight-look"]);
+    expect(pending).toEqual(["fight-choice", "fight-name", "fight-look"]);
     expect(facts.pending(obsOf("fight-choice"))).toBe("topdeck");
     expect(facts.pending(obsOf("fight-look"))).toBe("scryPlace");
   });

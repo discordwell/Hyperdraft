@@ -54,14 +54,14 @@ describe("a foe's hooks", () => {
       },
       fired: (x, at) => {
         if (at.block !== 1) return;
-        x.sign("spear", { card: at.card! }, 4);
-        x.strike(4, ["reach"]);
+        x.strike("spear", { card: at.card! });
       },
       counted: (x, done) => {
         x.me.n = done.laid.length;
         x.sign("shakes", { block: 0, to: 2 }, done.laid.length);
       },
       blow: (x, as) => ({ amount: as.amount + (x.me.n ?? 0), times: 2 }),
+      beside: { n: [4, 4], flags: ["reach"] },
     };
     const f = asks(foe, ["pick", "pick", "pick"]);
     const turn = asShown(f);
@@ -69,7 +69,7 @@ describe("a foe's hooks", () => {
     expect(turn.signs.map((s) => [s.kind, s.n])).toEqual([["stops", undefined], ["spear", 4], ["stops", undefined], ["shakes", 3]]);
     expect(turn.said[1]).toBe("Hod-carrier's spear answers Pick for 4.");
     expect(turn.lost, "4 in the Work, then 9 and 3 twice").toBe(4 + 2 * 12);
-    const instead = asks({ acts: (x) => (x.strike(9), true) }, ["pick"]);
+    const instead = asks({ beside: { n: [9, 9], flags: [] }, acts: (x) => (x.strike("bite", { block: 0 }), true) }, ["pick"]);
     expect(asShown(instead).lost).toBe(9);
   });
 
@@ -145,7 +145,7 @@ describe("a foe's hooks", () => {
   });
 
   it("a wall its blow brings down in the Work is off the course, and does not fire at its block", () => {
-    const foe: Partial<Foe> = { before: (x, at) => (at.block === 0 ? x.strike(30) : undefined), acts: () => true };
+    const foe: Partial<Foe> = { beside: { n: [30, 30], flags: [] }, before: (x, at) => (at.block === 0 ? x.strike("bite", { block: 0 }) : undefined), acts: () => true };
     const f = asks(foe, [null, { stands: { kind: "wall", health: 3 } }]);
     const turn = asShown(f);
     expect(courseIn(turn.next, game).built).toEqual([]);
@@ -154,7 +154,7 @@ describe("a foe's hooks", () => {
 
   it("sees another foe fall, and one that came in this turn, before the Work or in it, has no move there", () => {
     const seen: number[] = [];
-    const foe: Partial<Foe> = { sees: (_x, fallen) => void seen.push(fallen.was.uid as number), before: (x, at) => (at.block === 4 ? x.strike(1) : undefined), acts: () => true };
+    const foe: Partial<Foe> = { sees: (_x, fallen) => void seen.push(fallen.was.uid as number), beside: { n: [1, 1], flags: [] }, before: (x, at) => (at.block === 4 ? x.strike("bite", { block: 4 }) : undefined), acts: () => true };
     const f = asks(foe, ["pick"], [{ key: "hod" }]);
     const late = edit(f.s, (es) => {
       const id = enemyId("delve_hod");
