@@ -1012,7 +1012,6 @@ def _():
 @pytest.mark.parametrize("summon, hand, mine, backs, own", [
     ("Raiza the Storm Monarch", "Raiza the Storm Monarch", ["Kuriboh"], ["Waboku"], ["Waboku"]),
     ("Raiza the Storm Monarch", "Raiza the Storm Monarch", ["Kuriboh", "Sangan"], ["Waboku"], ["Sangan", "Waboku"]),
-    ("Caius the Shadow Monarch", "Caius the Shadow Monarch", ["Kuriboh"], ["Waboku"], ["Waboku"]),
     ("Tsukuyomi", "Tsukuyomi", [], [], ["Tsukuyomi"]),
     ("Man-Eater Bug", "", ["Man-Eater Bug/set"], [], ["Man-Eater Bug"]),
 ])

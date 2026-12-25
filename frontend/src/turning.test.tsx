@@ -3,6 +3,9 @@ import { Link, MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { needs, turnsBehind, turnTo, useCovered, useTurningLinks } from './turning';
 
+declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string; readdirSync(path: string, how: { recursive: true; encoding: 'utf8' }): string[] } };
+const fs = process.getBuiltinModule('fs');
+
 vi.mock('./anew', () => ({ newer: () => Promise.resolve(false) }));
 
 let bring: () => void;
@@ -134,6 +137,17 @@ describe('from page to page', () => {
     await later(20);
     expect(skip).toHaveBeenCalledTimes(1);
     document.getAnimations = had;
+  });
+
+  // Clankers' crane said that it was arriving until its robots were gone, and began only when it could be seen: the door stood frozen for 1.5 s at every match (2026-12-25).
+  it('waits for nobody who waits for it: who begins when he can be seen says `data-begins`, and not that he is arriving', () => {
+    const all = 'src/table/games', both = fs.readdirSync(all, { recursive: true, encoding: 'utf8' }).filter((path) => {
+      if (!/\.tsx?$/.test(path) || /\.test\./.test(path)) return false;
+      const text = fs.readFileSync(`${all}/${path}`, 'utf8');
+      return /data-arriving|dataset\.arriving/.test(text) && /useCovered\(|t-covered/.test(text);
+    });
+    // These paint, seen or not, and take it away as soon as they stand; only what they begin with waits for the page.
+    expect(both.sort()).toEqual(['depths/Board.tsx', 'depths/scene/stage.ts', 'minecraft/World.tsx']);
   });
 
   it('turns behind a curtain that a game has closed: not before it is shut, and with no picture of the old page', async () => {

@@ -205,7 +205,8 @@ export default defineGame<DuelBoard>({
   modeName,
   pickWord,
   fires: raises,
-  atOnce: (move, _board, touch) => !touch && move.kind === 'flip' && !move.chance, // the pointer has shown what stands up there, and Undo lays it down again
+  // The pointer has shown what stands up there, and which card is meant where one is asked for (critic 14h, 2026-12-25); Undo takes either back.
+  atOnce: (move, _board, touch) => !touch && !move.chance && (move.kind === 'flip' || (move.kind === 'pick' && move.targets.length === 1)),
   again: (id, board, touch) => touch && !!board.cards[id]?.down && board.you.monsters.includes(id), // it turns up, by the button on it or by being touched again
   sole: (move) => (move.kind === 'summon' || move.kind === 'set') && move.targets.length > 0, // lead, 2026-12-24 (polish-14): the king takes the only one there is to give
   ends: (steps) => {
