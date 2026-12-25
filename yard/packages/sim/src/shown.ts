@@ -10,7 +10,7 @@
 // It is made from a run's screens, every one that was decided on, in order. One thing it cannot leave out: somebody who comes in later in
 // a fight and whom this run has never met does what it does, for nothing that was shown could stand in its place.
 
-import type { Amount, CaseId, Effect, EnemyDef, Game, GameState, Op, PatternDef } from "@yard/core";
+import type { CaseId, EnemyDef, Game, GameState, PatternDef } from "@yard/core";
 import { caseDef, observe } from "@yard/core";
 import { Meetings } from "./first-meeting.ts";
 import { ORDER_TOLD } from "./looks.ts";
@@ -101,17 +101,3 @@ export class Shown {
 const placeOf = ({ opener, then }: PatternDef, i: number): number => (i < opener.length || then.kind === "pick" ? i : opener.length + ((i - opener.length) % then.order.length));
 /** The move its order has there, before any rule of its own changes it; none where it picks. */
 const moveAt = (p: PatternDef, i: number): Move | undefined => p.opener[i] ?? (p.then.kind === "cycle" ? p.then.order[placeOf(p, i) - p.opener.length] : undefined);
-
-const sized = (n: Amount, by: number): Amount => (typeof n === "number" ? Math.round(n * by) : { ...n, base: Math.round(n.base * by), per: n.per * by });
-const harder = (effect: Effect, by: number): Effect => effect.map((op): Op => (op.op === "if" ? { ...op, then: harder(op.then, by), else: harder(op.else, by) } : op.op === "attack" ? { ...op, amount: sized(op.amount, by) } : op));
-
-/** The game with everybody's health and blows so much bigger. */
-export function madeBigger(game: Game, { health, blows }: Bigger): Game {
-  if (health === 1 && blows === 1) return game;
-  const hp = (n: number): number => Math.round(n * health);
-  const enemies = Object.fromEntries(Object.values(game.content.enemies).map((def): [string, EnemyDef] => {
-    const [first, ...rest] = def.pattern.actions.map((a) => ({ ...a, effect: harder(a.effect, blows), ...(a.hardEffect === undefined ? {} : { hardEffect: harder(a.hardEffect, blows) }) }));
-    return [def.id, { ...def, hp: hp(def.hp), ...(def.hardBaseHp === undefined ? {} : { hardBaseHp: hp(def.hardBaseHp) }), pattern: { ...def.pattern, actions: [first!, ...rest] } }];
-  }));
-  return { ...game, content: { ...game.content, enemies } };
-}
