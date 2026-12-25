@@ -1,4 +1,4 @@
-// What a foe does until the limit is whole again, over its head: this turn large, the turns after it small beside it in their order, and at the
+// What a foe does until the clock resets, over its head: this turn large, the turns after it small beside it in their order, and at the
 // end of the row the reset itself, a window that is lit.
 
 import type { CSSProperties } from "react";

@@ -4,10 +4,17 @@
 export type Area = "village" | "suburb" | "city";
 export type Piece = { readonly kind: "low" | "tall" | "office" | "skylight" | "machine" | "last" | "thing" | "lamp" | "station"; readonly w: number; readonly h: number; readonly foot: number; readonly window?: readonly [number, number, number, number]; readonly lit: string; readonly dark: string };
 
-export const GROUND: Readonly<Record<Area, string>> = {
-  village: new URL("./town/village/ground.webp", import.meta.url).href,
-  suburb: new URL("./town/suburb/ground.webp", import.meta.url).href,
-  city: new URL("./town/city/ground.webp", import.meta.url).href,
+/** What lies round the snow, cut free of it (art/horizon.py). */
+export const HORIZON: Readonly<Record<Area, string>> = {
+  village: new URL("./town/village/horizon.webp", import.meta.url).href,
+  suburb: new URL("./town/suburb/horizon.webp", import.meta.url).href,
+  city: new URL("./town/city/horizon.webp", import.meta.url).href,
+};
+/** The snowman before a hard house. */
+export const SNOWMAN: Readonly<Record<Area, string>> = {
+  village: new URL("./town/village/snowman.webp", import.meta.url).href,
+  suburb: new URL("./town/suburb/snowman.webp", import.meta.url).href,
+  city: new URL("./town/city/snowman.webp", import.meta.url).href,
 };
 
 export const TOWN: Readonly<Record<Area, Readonly<Record<string, Piece>>>> = {
