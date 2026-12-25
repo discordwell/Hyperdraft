@@ -2,8 +2,8 @@
 // Why each thing is there: ../../reasons.md. The numbers are Hard's; `REGULAR` says what is kinder there.
 
 /** Sections of her hull, the same in all three acts.
- *  (Regular had 24, and his two orders a turn against her three: somebody who knows such games won 154 of 200 first runs there, where 30 of 100 is the aim. The count of `players`, 25 December 2026.) */
-export const HULL = { hard: 12, regular: 16 }
+ *  (Regular had 24, and his two orders a turn against her three: somebody who knows such games won 154 of 200 first runs there, where 30 of 100 is the aim. The count of `players`, 25 December 2026. With three orders he wins 18 of 40 with 16 hull and 15 of 60 with 14, nine of them lost in act 1; a beginner 7 of 24.) */
+export const HULL = { hard: 12, regular: 14 }
 /** Parts she can have at once: one at each of her bays, and he says which. Where one sits already it comes off and is left behind, for no steel. (The lead, 2026-12-23: a run ended with ten of fourteen parts, and so his part was no choice.) */
 export const PLACES = 6
 export const REGULAR = { mended: 2, crew: 1, mends: 1 }
