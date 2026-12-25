@@ -260,11 +260,11 @@ const ARMS = 5;
 /** Drawn back, and then quicker and quicker; and off him again, both over their part of the way, 0 to 1. */
 const outTo = (u: number): number => -0.3 * swell(u, 0, 0.26, 0.5) + max(0, (u - 0.34) / 0.66) ** 1.8, homeAgain = (u: number): number => 1 - ease(u, 0.1, 0.72);
 /**
- * How much further in than the spot its figure gives it a camera of O-5's hits him, in his heights.
+ * How much further in than the spot its figure gives it a camera of O-5's hits him, and an arm of SCP-3125's, in his heights.
  * Regression (filmed on his new body, 2026-12-25): he is broader than the drawn one and is thrown off further by a blow, and
- * a moment after it her cameras were at his shoulder.
+ * a moment after it her cameras were at his shoulder and four of its five arms at his sleeve or beside his ear.
  */
-const FURTHER = { cameras: 0.1 } as const;
+const FURTHER = { cameras: 0.1, arms: 0.05 } as const;
 const further = (to: Aimed, by: number): Aimed => ({ ...to, across: to.across - by * to.tall });
 /** How far each of `n` arms is on its way: one a blow, and then the next, or `all` of them for each. */
 function armsOut(n: number, all: boolean, t: number, { landed, of, next }: Blows): readonly number[] {
@@ -277,7 +277,7 @@ function armsOut(n: number, all: boolean, t: number, { landed, of, next }: Blows
 }
 const graspsAt: FoeAct = {
   ms: 1000, aim: "him",
-  at: (t, to, blows = { landed: 0, of: 1, next: 0 }) => ({ attack: 0.3 * trip(t, 0, 200, 560, 900), ...(to === null ? {} : { grasps: { arms: armsOut(ARMS, blows.of <= 1, t, blows), to } }) }),
+  at: (t, to, blows = { landed: 0, of: 1, next: 0 }) => ({ attack: 0.3 * trip(t, 0, 200, 560, 900), ...(to === null ? {} : { grasps: { arms: armsOut(ARMS, blows.of <= 1, t, blows), to: further(to, FURTHER.arms) } }) }),
 };
 
 /**

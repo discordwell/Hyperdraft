@@ -152,7 +152,7 @@ describe("the way SCP-939 comes for him", () => {
  * right of them, his face from 0.17 left to 0.03 right, and a blow has that 0.15 further left. Regression (filmed, 2026-12-25):
  * the blows were right for the narrower one drawn in code, and ended at his sleeve, his shoulder or beside his ear.
  */
-const ON_HIM = { from: 0.08, to: 0.25 } as const;
+const ON_HIM = { from: 0.08, arm: 0.02, to: 0.25 } as const;
 
 /** What is drawn of one that strikes him in a move of its own, in px of the page, as `landed` of its blows are in and it is so far to the next, and where he stands. */
 function striking(m: Model, who: FigureId, box: DesignBox, pose: string, of: number) {
@@ -183,8 +183,8 @@ describe("the way SCP-3125 strikes him", () => {
       const { him, nearest } = striking(m, who, box, GRASPS, 5);
       for (const k of [1, 2, 3, 4, 5]) {
         const on = nearest(k, 0);
-        expect(on, `${size}: blow ${k}`).toBeLessThan(him.feet.x + 0.1 * him.height);
-        expect(on, `${size}: blow ${k}, not past him`).toBeGreaterThan(him.feet.x - 0.25 * him.height);
+        expect(on, `${size}: blow ${k}`).toBeLessThan(him.feet.x - ON_HIM.arm * him.height);
+        expect(on, `${size}: blow ${k}, not past him`).toBeGreaterThan(him.feet.x - ON_HIM.to * him.height);
         expect(nearest(k - 1, 0.5), `${size}: before blow ${k}`).toBeGreaterThan(on + 0.3 * him.height);
       }
     }
