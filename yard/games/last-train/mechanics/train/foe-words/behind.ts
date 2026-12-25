@@ -15,6 +15,15 @@ export const BEHIND = "behind";
 /** How many wait still behind a foe with this of its own, and the others of its kind. */
 export const waiting = (ctx: Pick<TrainCtx, "s">, own: FoeData | null): number => (own?.behind === undefined ? 0 : (ctx.s.fight.notes[BEHIND] ?? own.behind));
 
+/** How many wait behind the foes on the board now, or null where none there has others behind it. */
+export function behindNow(ctx: TrainCtx): number | null {
+  for (const f of ctx.port.foes()) {
+    const own = ctx.foe(f.key);
+    if (own?.behind !== undefined) return waiting(ctx, own);
+  }
+  return null;
+}
+
 /** A foe with this of its own has fallen, and is off the board: where one waits, `comes` brings it in. Told with how many wait after it. */
 export function nextComes(ctx: TrainCtx, foe: number, own: FoeData | null, comes: () => void): void {
   const left = waiting(ctx, own) - 1;

@@ -305,7 +305,7 @@ const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /
  * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
  * come back with 179 health and came with 210.
  */
-export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "acts" | "light" | "arrives"> | null = null, uid: number | null = null): Badge | null {
+export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "behind" | "acts" | "light"> | null = null, uid: number | null = null): Badge | null {
   if (data == null) return null;
   // What it throws at half its health is said on its bar (`barMarkOf`).
   const { throws: _onItsBar, ...has } = data;
@@ -313,10 +313,9 @@ export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick
   // sign promised the full moon that comes next in his order.
   const own = has.moon?.then === undefined || turn?.light == null ? has : { ...has, moon: { ...has.moon, then: turn.light } };
   const traits = traitsOf(own);
-  const goes = turn?.acts.find((a) => a.comesBack !== undefined)?.comesBack ?? turn?.beside;
-  // Those that leap in as the turn goes wait no more.
-  const leap = own.behind === undefined ? [] : (turn?.arrives.filter((x) => x.inPlaceOf !== undefined) ?? []);
-  const then = own.beside !== undefined && goes != null && goes !== own.beside.n ? { then: goes } : leap.length > 0 && leap.every((x) => x.sure) ? { then: own.behind! - leap.length } : {};
+  // How many wait behind it, or how many of her places are beside it, once the turn has gone.
+  const goes = own.behind !== undefined ? turn?.behind : own.beside !== undefined ? (turn?.acts.find((a) => a.comesBack !== undefined)?.comesBack ?? turn?.beside) : null;
+  const then = goes != null && goes !== (own.behind ?? own.beside!.n) ? { then: goes } : {};
   // It moves before the Highball the lever stands at, or before the turn as it is laid out fells it; or its song gives back
   // some of what that takes of it.
   const first = turn?.acts.some((a) => a.foe === uid && a.during !== undefined) === true;
