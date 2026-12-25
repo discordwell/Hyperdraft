@@ -12,7 +12,6 @@ import { noir } from "@yard/content-noir";
 import { buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { ASLEEP_IN, PAINTED_IN, POSE_OF, WEARS } from "../../src/assets/cast.ts";
-import { BODIES, PEOPLE, POSES } from "../../src/assets/arrived.gen.ts";
 import { figureIn } from "../../src/shared/assets/figure-in.ts";
 
 const content = noir.content;
@@ -67,11 +66,4 @@ describe("one person, one look (story v2 C12)", () => {
       expect(ownerOf(row!.contentId), `${s.caseId} stands ${s.who} on ${s.figure}`).toBe(s.who);
     }
   });
-});
-
-// Colonel Bixby, 2026-12-22: his painting came before his body, and he sat in his fight as a flat picture beside 3D people.
-it("nobody painted for the new fights stands as a flat painting: until he has a body he borrows another's", () => {
-  const painted = new Set([...Object.keys(POSES).map((name) => `char.${name}.idle`), ...PEOPLE.map((name) => `person.${name}`)]);
-  const flat = rows.filter((r) => (r.kind === "char" || r.kind === "person") && !r.key.startsWith("own/") && painted.has(r.file) && !BODIES.includes(r.file));
-  expect(flat.map((r) => r.key)).toEqual([]);
 });

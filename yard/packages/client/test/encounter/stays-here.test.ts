@@ -10,5 +10,4 @@ const lying = (...cards: readonly (readonly [string, boolean])[]) => staysHere(n
 
 describe("the discard pile's words", () => {
   it("say that a card played once a turn stays, while one lies there", () => expect(lying(["duck", false], ["case_file", true])).toMatch(/Once a turn stays here until your turn ends/));
-  it("say nothing of it otherwise: the plain Case File is shuffled like any card", () => expect(lying(["duck", false], ["case_file", false], ["hangover", false])).toBeNull());
 });

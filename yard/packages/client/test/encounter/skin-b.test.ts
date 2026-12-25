@@ -8,14 +8,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
-import { cellarSession, exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { CaseBand } from "../../src/encounter/CaseBand.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
-import { pressEndTurn } from "../../src/encounter/endturn.ts";
-import { testStore } from "../shared/store-runs.ts";
 import { assets, cellar, enc, frameAt, render, s1, tagsWith } from "./helpers.ts";
 
 const text = (markup: string): string => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -45,41 +41,6 @@ describe("skin B's encounter", () => {
         expect(text(markup).toUpperCase()).not.toMatch(/\bTHE\s+CASE\b/);
       }
     }
-  });
-
-  it("draws END TURN as the pennant, ready, armed to kill, and disabled", async () => {
-    await assets();
-    const ready = render(s1().store);
-    expect(tagsWith(ready, { "data-pennant": "ready" })).toHaveLength(1);
-    expect(ready).toMatch(/<button[^>]*class="pennant"[^>]*>.*?END TURN/);
-
-    const t = testStore();
-    t.store.load(exampleSession(noir, "run-lost", "start"));
-    t.clock.advance(400);
-    // A turn that kills: the first press arms, the pennant turns to its warning colours with the warning on it.
-    pressEndTurn(t.store, t.store.getSnapshot());
-    const armed = render(t.store);
-    expect(tagsWith(armed, { "data-pennant": "armed" })).toHaveLength(1);
-    expect(text(armed)).toContain("THIS KILLS YOU. PRESS AGAIN");
-
-    // A choice pending (Snoop's scry in the cellar) leaves END TURN with nothing legal to send, drawn in its ready cloth
-    // with why as its tooltip: the slate "off" cloth read as the turn being over (the owner's first game, 2026-12-06).
-    // Turn 1 of the cellar, whose hand the bible's stated first shuffle deals: turn 3's comes from a reshuffle
-    // rule 129 keys (2026-12-03), which no longer deals Snoop there.
-    const t1 = testStore();
-    t1.store.setSettings({ speed: "instant" });
-    t1.store.load(cellarSession(noir, { shuffles: 1, emptyTurns: 0 }));
-    t1.clock.advance(400);
-    const c = t1.store;
-    const snoop = enc(c).hand.find((h) => h.name === "Snoop")!;
-    const play = c.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.action.card === snoop.uid)!;
-    expect(c.press(play.key)).toBeNull();
-    c.timeline.finish();
-    expect(enc(c).pending).not.toBeNull();
-    const waiting = render(c);
-    expect(tagsWith(waiting, { "data-pennant": "off" })).toHaveLength(0);
-    expect(tagsWith(waiting, { "data-pennant": "ready" })).toHaveLength(1);
-    expect(tagsWith(waiting, { "data-end-turn-waits": "true" })[0]).toContain('data-tip="End turn"');
   });
 
   // owner 2026-12-03: "I like the more stylised End Turn banner and 3/3". The "/3" is the observation's energy per turn

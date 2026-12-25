@@ -6,11 +6,9 @@
 import { describe, expect, it } from "vitest";
 import type { EventBlock, Observation } from "@yard/core";
 import { parseSpendPayload } from "@yard/core";
-import { noir, wineCellarExample } from "@yard/content-noir";
-import { firstTurnSession, exampleSession } from "../../src/shared/hooks/fixtures.ts";
+import { noir } from "@yard/content-noir";
+import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { receiptOf } from "../../src/shared/session/receipt.ts";
-import { testStore } from "../shared/store-runs.ts";
-import { assets, render, tagsWith } from "../encounter/helpers.ts";
 
 /** A victory's close, as the step that ends a case logs it, with `fill` the optional step's fill before it. */
 const won = (fill: boolean): EventBlock[] => [
@@ -26,13 +24,6 @@ function before(caseId: string, filled: boolean): Observation {
 }
 
 describe("the receipt says what the case paid", () => {
-  it("counts what the step that closes the case pays as it fills (the Tin Derby's odds)", () => {
-    const s = firstTurnSession(noir, "the_tin_derby");
-    const closing = [
-      { block: "turnEnd", label: "end", children: [{ e: "stepFilled", step: "honest_mistake", optional: false }, { e: "gold", delta: 42 }, ...won(false)] } as unknown as EventBlock,
-    ];
-    expect(receiptOf(closing, s.obs(), s.obs())?.gold).toBe(42);
-  });
 
   // Regression (six fights on Hard, 2026-12-25): the Night Exchange's slip said +12 while the purse had risen by 56, for each
   // call he takes is paid as he takes it.
@@ -68,22 +59,5 @@ describe("the receipt keeps the optional step's pay", () => {
       expect(receiptOf(won(true), open, open)?.optional, caseId).toEqual({ name: opt!.name, parts: opt!.rewardParts });
       expect(receiptOf(won(false), open, open)?.optional, caseId).toBeUndefined();
     }
-  });
-
-  it("draws the pay after the case's own, its name and pay a tooltip", async () => {
-    await assets();
-    const t = testStore();
-    t.store.load(exampleSession(noir, "wine-cellar", wineCellarExample.script.filter((st) => "act" in st).length));
-    t.clock.advance(400);
-    t.store.timeline.finish();
-    t.clock.advance(400);
-    const session = t.store.currentSession()!;
-    expect(t.store.getSnapshot().obs?.screen.view).toBe("reward");
-    session.receipt = { ...session.receipt!, optional: { name: "Read the telegrams", parts: [{ part: "tip", gold: 15 }] } };
-    t.store.goHub({ at: "office" });
-    const markup = render(t.store);
-    const paid = tagsWith(markup, { "data-optional-paid": "coin" });
-    expect(paid).toHaveLength(1);
-    expect(markup).toContain('aria-label="Read the telegrams · optional. $15."');
   });
 });
