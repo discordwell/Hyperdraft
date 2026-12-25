@@ -32,6 +32,7 @@ import { HOUSE_W, HillPicture, phonePlaces, useHillCell } from "../hillmap.tsx";
 import { Plank, PlankSign } from "../plank.tsx";
 import { OfferedPair } from "../pair.tsx";
 import type { KingComes } from "../../content/act3/ways.ts";
+import { useStillHere } from "../gave.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
@@ -155,7 +156,7 @@ const IN_COLUMN = { cols: 1, w: COL_W - 8, narrow: true } as const;
 function LedgeTiles(props: { readonly r: Rect; readonly m: Model; readonly o: DelveObs; readonly tiles: readonly ForgeTile[] }) {
   const across = props.r.w > COL_W, attrs = { "data-phone-forge": "" };
   const tiles = <Forge tiles={props.tiles} raised={props.m.raised} bare o={props.o} lay={across ? { row: props.r.h - 4, room: props.r.w - PHONE_STRIP - 4 } : IN_COLUMN} />;
-  // On the shortest phones not one card stands whole there over an arrow (84 px of room at 712 by 300): it is cut at the room's foot, and scrolls.
+  // On the shortest phones no card stands whole there over an arrow (124 px of room at 712 by 300): the next is cut at the room's foot, and it scrolls.
   if (!across && props.r.h < LIST_LEAST) return <div {...attrs} style={{ ...at(props.r), ...UNDER_EACH_OTHER, boxSizing: "border-box", overflowX: "hidden", overflowY: "auto" }}>{tiles}</div>;
   return <ListIn r={props.r} name="forge" attrs={attrs} across={across} list={{ style: across ? { display: "flex" } : UNDER_EACH_OTHER }}>{tiles}</ListIn>;
 }
@@ -266,8 +267,9 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
 const between = (a: Rect, b: Rect): Rect => ({ x: a.x + a.w, y: a.y, w: b.x - a.x - a.w, h: a.h });
 
 /** The card a night was spent on, on its slab: as the forge made it, or crossed out for the fire (bunk.tsx `NightDone`). */
-function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid; readonly style: CSSProperties }) {
-  const { spent, o } = props;
+function PhoneNightDone(props: { readonly m: Model; readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid; readonly style: CSSProperties }) {
+  const { spent, o } = props, here = useStillHere(props.m);
+  if (spent.on === "sit" && !here) return null;
   const done = rectOf(props.l, "done")!;
   const card = shift(rectOf(props.l, "done card")!, done);
   return (
@@ -333,7 +335,7 @@ export function PhoneRest(props: Props) {
   return (
     <PhonePage {...props} region="rest" her={her}>
       {bunk}
-      {spent !== null && <PhoneNightDone spent={spent} o={o} l={l} style={passes === "sit" ? {} : comes(0)} />}
+      {spent !== null && <PhoneNightDone m={m} spent={spent} o={o} l={l} style={passes === "sit" ? {} : comes(0)} />}
       {m.rested > 0 && slept !== null && (
         <div style={{ ...at(slept), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center", ...comes(0) }}>
           <Gain glyph="health" n={m.rested} size={24} font="20px" says={{ title: "The bunk", line: sleptWords(m.rested) }} attrs={{ "data-slept": String(m.rested) }} />
@@ -526,7 +528,7 @@ export function PhoneReward(props: Props) {
       })}
       {forged && !won && <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />}
       {won && rectOf(l, "forge") !== null && <LedgeTiles r={rectOf(l, "forge")!} m={m} o={o} tiles={tiles} />}
-      {won && ways !== null && rectOf(l, "skip") !== null && <WayOn r={rectOf(l, "skip")!} k={ways} tip={skip !== null ? skipTip : leaveTip} px={18} />}
+      {won && ways !== null && rectOf(l, "skip") !== null && <WayOn r={rectOf(l, "skip")!} k={ways} tip={skip !== null ? skipTip : leaveTip} face={o.face} took={m.took} px={18} />}
       {!won && ways !== null && rectOf(l, "skip") !== null && (
         <ActionButton actionKey={ways} moveOn="skip" tip={skip !== null ? skipTip : leaveTip} style={{ ...at(rectOf(l, "skip")!), minHeight: TAP }}>
           Skip

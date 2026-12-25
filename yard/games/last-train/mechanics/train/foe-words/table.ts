@@ -2,6 +2,7 @@
 // with no row, or two, fails to compile here. The join is made at the first look-up, as the acts' is (../table.ts).
 
 import type { FoeCar, FoeData, TrainCtx } from "../../types.ts";
+import { BEHIND_TRAITS } from "./behind.ts";
 import { BET_WORDS } from "./bets.ts";
 import { BOTTLE_WORDS } from "./bottles.ts";
 import { isFoeCar } from "./cars.ts";
@@ -33,10 +34,11 @@ const families = () => ({
   moon: { trait: MOON_TRAITS },
   round: { trait: ROUND_TRAITS },
   song: { trait: SONG_TRAITS },
+  behind: { trait: BEHIND_TRAITS },
 });
 
 let joined: { readonly words: Readonly<Record<FoeWord, FoeWordRow>>; readonly traits: Readonly<Record<FoeTrait, FoeTraitRow>> } | null = null;
-const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...COPY_WORDS, ...BESIDE_WORDS, ...BET_WORDS, ...BOTTLE_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS, ...BESIDE_TRAITS, ...MOON_TRAITS, ...ROUND_TRAITS, ...SONG_TRAITS } });
+const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...COPY_WORDS, ...BESIDE_WORDS, ...BET_WORDS, ...BOTTLE_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS, ...BESIDE_TRAITS, ...MOON_TRAITS, ...ROUND_TRAITS, ...SONG_TRAITS, ...BEHIND_TRAITS } });
 
 export const foeWordRow = (word: FoeWord): FoeWordRow => table().words[word];
 

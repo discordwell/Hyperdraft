@@ -41,8 +41,8 @@ type Drops = {
   readonly heard: string | null;
 };
 
-/** An Outrider's hat, on its brim. */
-const HAT: Omit<Drops, "mid"> = { foot: 34, wide: 180, turn: -36 * DEG, rounds: 1, ms: 700, high: 110, from: "middle", by: 390, nearer: 48, hops: { ms: 160, high: 10, rocks: 0.12 }, heard: null };
+/** An Outrider's hat, on its brim. Regression (a stranger's film, 2026-12-25): it went up slower than the blow threw him, and was on his head again. */
+const HAT: Omit<Drops, "mid"> = { foot: 34, wide: 180, turn: -36 * DEG, rounds: 1, ms: 700, high: 300, from: "middle", by: 390, nearer: 48, hops: { ms: 160, high: 10, rocks: 0.12 }, heard: null };
 
 const DROPS: Readonly<Record<Loses, Drops>> = {
   // The boot out of his mouth springs back off him and stands by his head.
@@ -62,7 +62,7 @@ const FURROW = { still: 0.34, deep: 0.04, clods: 0.085, heap: 0.05, line: 0.009 
 const CLODS = { n: 11, ms: 560 } as const;
 const PUFFS = { n: 4, after: 75, ms: 420, r: 0.085 } as const;
 
-type Root = { readonly x: number; readonly y: number; readonly rotation: number };
+type Root = { readonly x: number; readonly y: number; readonly rotation: number; readonly skew: { readonly x: number } };
 type Layer = { readonly pivot: { readonly x: number; readonly y: number }; readonly scale: { readonly x: number; readonly y: number } };
 
 /** Whether what is at `y`, one a frame, from the ground under it, has landed: it has come down, and comes no lower. */
@@ -130,10 +130,13 @@ export class Down {
     if (!moving) this.snap();
     const mirrored = f.faces === "right";
     const [cos, sin] = [Math.cos(root.rotation), Math.sin(root.rotation)];
+    // He still leans from the blow as he is thrown, which is a skew. Regression (a stranger's film, 2026-12-25): his hat came off
+    // him where his head is when he sits straight, 22 px from the painted one, and the page had two of them.
+    const [aside, up] = [Math.sin(root.rotation - root.skew.x), Math.cos(root.rotation - root.skew.x)];
     /** A point of his drawing on the stage, in shares of it as he faces left. */
     const on = (x: number, y: number): { readonly x: number; readonly y: number } => {
       const [dx, dy] = [((mirrored ? 1 - x : x) * at.w - layer.pivot.x) * layer.scale.x, (y * at.h - layer.pivot.y) * layer.scale.y];
-      return { x: root.x + dx * cos - dy * sin, y: root.y + dx * sin + dy * cos };
+      return { x: root.x + dx * cos - dy * aside, y: root.y + dx * sin + dy * up };
     };
     const middle = on(0.5, 0.5);
     if (this.lands?.at(middle.y - ground) === true) {

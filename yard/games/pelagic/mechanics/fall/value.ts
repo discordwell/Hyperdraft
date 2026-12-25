@@ -951,7 +951,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       felled += 1;
     }
     if (bodies.some((x) => x.broods)) brooded += 1 + felled;
-    if (own?.word === "sleeps" && woke === null) hunter += own.fat;
+    if (own?.word === "sleeps" && woke === null) [hunter, growth] = [hunter + own.fat, growth + own.harder];
     dealt += hits;
     if (blood && turned === null && hunter <= a.hunter.dims) turned = turn + 1;
     if (own?.word === "blinds" && turned === null && hunter <= a.hunter.dims) turned = turn + 1;

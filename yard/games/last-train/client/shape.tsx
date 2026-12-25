@@ -252,6 +252,8 @@ export type LtView = {
   readonly bets: readonly Pick<Bet, "foe" | "nth" | "on" | "chips">[];
   /** How many of her places are beside a foe's own train (foe-words/beside.ts), once that has changed; null before, and in any other fight. */
   readonly beside: number | null;
+  /** How many still wait behind the foes on the board (foe-words/behind.ts), once one has come in; null before, and in any other fight. */
+  readonly behind: number | null;
   /** He drops back along her whole train (`TrainEnemyEv` "comesBack") in the step being told now. */
   readonly drops?: true;
   /** The foe with the moon behind it, and what a hit on it counts now (moonlight.ts); null while it shows no move. */
@@ -603,7 +605,7 @@ export const GLYPHS = [
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet", "bottle", "bet-block",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
-  "air", "pricks", "twice", "quick", "parting", "sings", "mends", "mad", "then", "house", "bursts", "beside", "moon-dark", "moon-half", "moon-full",
+  "air", "pricks", "twice", "quick", "parting", "sings", "behind", "mends", "mad", "then", "house", "bursts", "beside", "moon-dark", "moon-half", "moon-full",
   // the turn as it is laid out (ahead.tsx)
   "falls", "later", "ever", "aim", "light", "in-the-way", "play-line", "move", "change", "hire", "passes", "no-hand",
   // Rattled, on a foe's plate by the status's id

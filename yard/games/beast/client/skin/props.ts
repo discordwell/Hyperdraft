@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { hasBody } from './body/man.ts';
+import { hisFace } from './paws.ts';
 import { Piece, blue, chalk, coat, cream, emerald, ink, lilac, navy, plum, pool, sides, slate, steel, teal, white } from './kit.ts';
 
 // What the Beast holds for his cards (acts.ts names one for each), each built from the kit's shapes in his own gloss.
@@ -142,7 +144,8 @@ const BUILDS = {
     sheet(p, news, 46, 12, 0, 104, 84, 1.6);
     sheet(p, ink, 46, 45, 1.4, 88, 9, 1); sheet(p, ink, 26, 33, 1.4, 48, 5, 1);
     for (let k = 0; k < 6; k++) sheet(p, slate, 12, 21 - k * 8, 1.4, 22, 2.6, 1);
-    sheet(p, chalk, 60, 3, 1.4, 60, 50, 1);
+    sheet(p, hasBody() ? pool : chalk, 60, 3, 1.4, 60, 50, 1);
+    if (hasBody()) return hisFace(p, 60, -2, 4, 17);
     p.ball(plum, 60, 0, 4, 22, 20, 5); for (let k = -4; k <= 4; k++) p.tuft(plum, 60 + k * 4.6, 17 - k * k * .5, 4, 4, 12, -k * .16);
     for (const side of sides) { p.ball(white, 60 + side * 8, 6, 8, 6, 6.6, 3); p.ball(ink, 60 + side * 7, 6, 11, 2.2, 2.6, 1); }
     for (let k = -3; k <= 3; k++) p.box(white, 60 + k * 4.8, -8 + k * k * .4, 9, 4.4, 8, 2);

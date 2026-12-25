@@ -139,8 +139,12 @@ export const KING = {
  * blocks, one at each notch of its health bar, which is cut in `parts`; and what his menders patch as it gets up.
  * 2026-12-24, as asked: 60 on Hard in place of 45. With 45, and a kick in the turn it lies, 1 of the strongest test
  * player's 21 packs ended here and 14 paid nothing.
+ * `nears`: what its left foot strikes for as it comes near, on turn one, on one block; 0 for none (2026-12-24, as asked: "on
+ * Hard one foot comes down on turn one, for 30, on a marked block"), the turn nobody had been asked about. Over 47 packs that
+ * had reached a King on Hard, same starts, 21 health a meeting without it and 24 with it, 11 ended and 13, 26 unhurt and 21;
+ * of the 17 that had met this one, 12 and 18.
  */
-export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: [27, 60], grows: 2, piece: [10, 20], patch: [30, 40], parts: 4 };
+export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch" | "nears"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: [27, 60], grows: 2, piece: [10, 20], patch: [30, 40], nears: [0, 30], parts: 4 };
 /** What a foot of it strikes for so many turns after its first step. */
 export const stepOf = (hard: boolean, turn: number): number => Math.round(HOUSE.step[hard ? 1 : 0] * HOUSE.grows ** turn);
 /** The moves of the house its rule names. */
@@ -148,12 +152,15 @@ export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", kicks: "Kick" }
 /**
  * The King in gold (mechanics/course/foes/kinggold.ts): his number as he comes in, what he hangs on after his first
  * move, how many times as much after each one since, and in how many `parts` his health bar is cut. Regular and Hard. So
- * with nothing taken off it his number on Hard is 8, 16, 40, 112, 328: his first blow, on turn two, is no harder than The
- * King's of the other fight, and nobody stands before the fifth turn's who takes nothing off. With twice as much each time
+ * with nothing taken off it his number on Hard is 8, 24, 72, 216, 648: his first blow, on turn two, is 24, and nobody
+ * stands before the third turn's who takes nothing off and has no Guard. As asked, 2026-12-24: "Yes, on Hard only. A first
+ * plate of 16. That a row without a small hit and without Guard loses on the third turn is right on Hard, as long as it
+ * stands on the page a turn before" (client/signs.tsx `gilds`). With a first plate of 8 (8, 16, 40, 112, 328) he took 5
+ * health a meeting, and none at all in 5 of 9. With twice as much each time
  * and his Two Blows on turn three, the strongest test player's packs lost no health to him in 16 fights of 18. On Regular
  * it is twice as much each time (6, 12, 24, 48, 96), since a pack that is not strong is not to meet two blows of 112 there.
  */
-export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number } = { hp: [1200, 2000], starts: [6, 8], each: [6, 8], grows: [2, 3], parts: 8 };
+export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number } = { hp: [1200, 2000], starts: [6, 8], each: [6, 16], grows: [2, 3], parts: 8 };
 
 const CALL_THE_ROWS = "Call the Rows";
 /** His one move of two unlike hits: the first of them reaches past her walls. */
@@ -258,10 +265,10 @@ const FOES = {
     // In his order until 2026-12-22: a fight saved then may be on it.
     asides: [STANDS_IN_THE_DARK],
   },
-  // The King in his walking house (2026-12-24). It strikes nobody on turn one, and from then on steps, or kicks while it lies.
+  // The King in his walking house (2026-12-24). On turn one it strikes nobody, or on Hard with one foot; from then on it steps, or kicks while it lies.
   kinghouse: {
     name: "The King", hp: HOUSE.hp, role: "boss",
-    opener: [move(HOUSE_MOVES.nears, null)],
+    opener: [move(HOUSE_MOVES.nears, "club", hit(HOUSE.nears))],
     moves: [move(HOUSE_MOVES.step, "club", hit(HOUSE.step, 2))],
     // While it lies, and then it gets up (2026-12-24, as asked; till then it lost that turn, and only got up).
     asides: [move(HOUSE_MOVES.kicks, "club", hit(HOUSE.step), { k: "mends", n: HOUSE.patch })],
@@ -295,7 +302,8 @@ function ops(parts: readonly Part[], on: Difficulty): Op[] {
   return parts.flatMap((p): Op[] => {
     switch (p.k) {
       case "hit":
-        return [p.flag === undefined ? { op: "attack", amount: onEither(p.n, on), times: p.times } : { op: "attack", amount: onEither(p.n, on), times: p.times, flags: [p.flag] }];
+        // A hit for nothing is no part: the King's house comes near with a foot down on Hard alone.
+        return onEither(p.n, on) === 0 ? [] : [p.flag === undefined ? { op: "attack", amount: onEither(p.n, on), times: p.times } : { op: "attack", amount: onEither(p.n, on), times: p.times, flags: [p.flag] }];
       case "guard":
         return [{ op: "gainBlock", amount: onEither(p.n, on), target: { sel: "self" } }];
       case "guardFor":

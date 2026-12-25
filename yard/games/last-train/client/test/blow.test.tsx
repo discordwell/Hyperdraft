@@ -9,28 +9,36 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Beat, FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
+import { Director } from "../../../../packages/shell/src/stage/director.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
-import type { CardKey, FightKey } from "../../content/keys.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { card } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
 import { at } from "../../mechanics/types.ts";
 import { between, inFight } from "../../test/helpers/road-stops.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
+import { aspectOf, stage } from "../art.tsx";
 import { cues } from "../beats.tsx";
-import { platesFor, sizeOf, weightOf } from "../blow.ts";
+import { ROPES_MS, platesFor, sizeOf, weightOf } from "../blow.ts";
 import { engine } from "../engine.tsx";
+import { trainLayout } from "../layout.tsx";
 import { shapesOf } from "../rail/broken.ts";
 import { Lost } from "../rail/lost.ts";
 import { Marks } from "../rail/marks.ts";
 import { Travel } from "../rail/travel.ts";
 import { Ride } from "../rail/ride.ts";
+import { figuresOf } from "../scene.tsx";
 import type { LtState, Shape } from "../shape.tsx";
-import { FIG, ZONE } from "../shape.tsx";
+import { ART, FIG, ZONE } from "../shape.tsx";
 import { DRAW } from "../skin.tsx";
 
+type Set = { readonly heat?: number; readonly foes?: readonly number[]; readonly fittings?: readonly FittingKey[] };
 /** Two dogs beside the train with these cards coupled, the first of them the front carriage. */
-function dogs(cars: readonly CardKey[], o: { readonly heat?: number; readonly foes?: readonly number[]; readonly turnsTo?: string } = {}): LtState {
-  let s: GameState = inFight(between({ act: 1, seed: 1, money: 20, cards: cars }), "a1_heelers" as FightKey);
+const dogs = (cars: readonly CardKey[], o: Set = {}): LtState => beside("a1_heelers", 1, cars, o);
+/** The same with the foes of any fight. */
+function beside(key: FightKey, act: 1 | 2 | 3, cars: readonly CardKey[], o: Set = {}): LtState {
+  let s: GameState = inFight(between({ act, seed: 1, money: 20, cards: cars, fittings: o.fittings ?? [] }), key);
   s = edit(
     s,
     (es, t) => {
@@ -143,6 +151,43 @@ describe("a carriage lost", () => {
       s = r.state;
     }
     throw new Error("no carriage was taken in three turns");
+  });
+});
+
+describe("a rope thrown at the train", () => {
+  // Regression (a stranger's film, 2026-12-25): the second of three Outriders rode out over the first and threw standing on his back.
+  it("leaves none of the three on another: each stays behind the one before him all through the turn", () => {
+    const page = boxFor({ w: 1728, h: 934 }, "desk", true);
+    if (!page.ok) throw new Error("no page of this size");
+    const foes = [1, 2, 3].map((uid) => ({ uid, kind: "outrider", place: { at: "alongside" } as const }));
+    const l = trainLayout(page.box, { flatcars: 4, cars: { "1": ART.car("headbutt"), "2": ART.car("brace") }, foes }, aspectOf);
+    const d = new Director({ poses: stage.poses, looks: stage.looks, pictured: () => true });
+    d.place({ rect: l.stage, backdrop: "bg/low_country/line", figures: figuresOf(l, foes), acting: null, bandTop: l.bandTop }, 0);
+    const laid = laidBy(beside("a3_outriders", 3, ["headbutt", "brace"]), "endTurn:");
+    for (const c of laid) for (const b of c.beats) d.beat(b, c.at, c.dur);
+    const threw = laid.flatMap((c) => c.beats.filter((b) => b.beat === "attack" && b.who.startsWith("e")).map(() => c.at));
+    expect(threw).toHaveLength(3);
+    for (let t = threw[0]!; t < laid.at(-1)!.at; t += 20) {
+      const [first, second, third] = foes.map((f) => d.sampleOf(d.rigs.get(FIG.foe(f.uid))!, t, { now: t, reduced: false, idles: false, level: "light", scale: 1 }).x);
+      expect(first!, `${t} ms`).toBeLessThan(second!);
+      expect(second!, `${t} ms`).toBeLessThan(third!);
+    }
+  });
+
+  // Regression (the same film): what a carriage left of the blow burst on her cab with his rope gone and he nearly home, for the
+  // carriage had its whole time first, and then the hits of a fitting that hears it go.
+  it("brings Daisy what the carriage it tears off leaves of the blow while the rope is still out", () => {
+    let s = beside("a3_outriders", 3, ["headbutt", "coal_shovel"], { fittings: ["long_siding"] });
+    const late = [0, 1].flatMap(() => {
+      const laid = laidBy(s, "endTurn:");
+      const r = engine.step(s, "endTurn:" as ActionKey);
+      if (!r.ok) throw new Error(r.reason);
+      s = r.state;
+      const left = laid.find((c) => c.cue.t === "event" && c.cue.event.e === "through");
+      return left === undefined ? [] : [left.at - laid.filter((c) => c.at < left.at && cue(c, "torn") !== undefined).at(-1)!.at];
+    });
+    expect(late.length).toBeGreaterThan(0);
+    for (const ms of late) expect(ms).toBeLessThan(ROPES_MS);
   });
 });
 

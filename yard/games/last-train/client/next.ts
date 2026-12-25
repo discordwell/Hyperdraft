@@ -18,6 +18,7 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { LANES } from "../../../packages/shell/src/art/ahead.ts";
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import type { EnemyId } from "../../../packages/core/src/index.ts";
+import { caseSlots } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { fight } from "../content/keys.ts";
@@ -63,7 +64,7 @@ function foesOf(act: number, bosses: Bosses, now?: string): { readonly first: re
   const at = { normal: 1, elite: 2, boss: 3 } as Readonly<Record<string, number>>;
   const order = (c: { readonly id: unknown; readonly tier: string }) => (first.includes(String(c.id)) ? 0 : (at[c.tier] ?? 1));
   const cases = Object.values(game.content.cases).filter((c) => c.act === act && (c.tier !== "boss" || c === bossFight(act, bosses))).sort((a, b) => order(a) - order(b));
-  const foes = (cs: typeof cases): string[] => [...new Set(cs.flatMap((c) => c.enemies.map((e) => String(e.enemy))))];
+  const foes = (cs: typeof cases): string[] => [...new Set(cs.flatMap((c) => caseSlots(c).map((e) => String(e.enemy))))];
   const opening = foes(cases.filter((c) => order(c) === 0));
   return { first: opening, later: foes(cases).filter((f) => !opening.includes(f)) };
 }

@@ -256,10 +256,10 @@ describe("You Broke It, You Keep It", () => {
     expect(deckCards(r.state.run).filter((c) => c.lifetime === "run" && bodyIn(dealt, c.card) !== null)).toEqual([]);
   });
 
-  it("the last foe of a fight joins the deck, and one that came in at a noise level keeps that health", () => {
+  it("the last foe of a fight joins the deck, and one of a later wave with a health of its own keeps that", () => {
     const heavy = 37;
     let s = edit(fightIn(dealt, ["sledge"]), (es, c) => ((es.enc.enemies.length = 1), (c.stood = [])), dealt);
-    s = edit(s, (es) => void addEnemy(es, foeIdOf(dealt, "wolf") as never, { origin: arrivalOrigin(es, foeIdOf(dealt, "wolf") as never), cast: null, ownStep: null, from: null, hp: heavy }), dealt);
+    s = edit(s, (es) => void addEnemy(es, foeIdOf(dealt, "wolf") as never, { origin: "w1s0" as never, cast: null, ownStep: null, from: null, hp: heavy }), dealt);
     const near = Object.keys(dealt.content.cards).flatMap((c) => bodyIn(dealt, c) ?? []).filter((b) => b.foe === foeIdOf(dealt, "wolf")).map((b) => b.health);
     for (let turn = 0; turn < 8 && !won(s); turn++) {
       // Each on its last health, and the course clear of the ones that fell.
@@ -270,6 +270,28 @@ describe("You Broke It, You Keep It", () => {
     const got = bodies(s).map((b) => b.health);
     expect(got.length).toBeGreaterThanOrEqual(2);
     expect(got).toContain(near.reduce((a, b) => (Math.abs(b - heavy) < Math.abs(a - heavy) ? b : a)));
+  });
+
+  // As asked, 2026-12-24: a horn blown every other turn gave the deck a wall every other turn.
+  it("a foe that another called joins no deck, on a block or as the fight closes; a body that got up and is felled again does", () => {
+    const wolf = foeIdOf(dealt, "wolf") as never;
+    const called = edit(
+      wolves(["sledge", "topple"], 1),
+      (es) => void (es.enc.enemies[0]!.hp = 200, addEnemy(es, wolf, { origin: arrivalOrigin(es, wolf), cast: null, ownStep: null, from: null, left: 1, at: 0 })),
+      dealt,
+    );
+    const felled = work(called, row(called, ["sledge", 1]), dealt).state;
+    expect([names(felled).length, bodies(felled), standing(felled)]).toEqual([1, [], []]);
+    const last = edit(called, (es) => void es.enc.enemies.splice(1), dealt);
+    const over = work(last, row(last, ["sledge", 1]), dealt).state;
+    expect([won(over), bodies(over)]).toEqual([true, []]);
+    // Two wolves break the one that fell, and it gets up; struck down again it is his again.
+    const s = wolves(["pick", "topple"], 3);
+    const up = edit(work(s, row(s, ["pick", 0]), dealt).state, (es, c) => void (es.enc.enemies.splice(0, 2), (es.enc.enemies[0]!.hp = 1), (c.stood = c.stood!.filter((k) => k.uid === es.enc.enemies[0]!.uid))), dealt);
+    const his = (x: GameState) => deckCards(x.run).filter((c) => c.lifetime === "run" && bodyIn(dealt, c.card) !== null).length;
+    expect([names(up).length, his(up)]).toEqual([1, 0]);
+    const again = work(up, deckOf(up, "pick").some((u) => read(up, dealt).enc.piles.hand.some((h) => h.uid === u)) ? row(up, ["pick", 0]) : "", dealt).state;
+    expect([won(again), his(again)]).toEqual([true, 1]);
   });
 
   it("the foes that run as a boss falls are not his, and the boss is", () => {

@@ -11,19 +11,22 @@ import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import type { Laid as LaidCue } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cueTiming } from "../../../../packages/shell/src/stage/timing.ts";
+import { edit } from "../../test/helpers/course-fixture.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
-import { FELLED, ROLLS_INTO, WREN_FALLS, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "../foe-looks.ts";
+import { FALLS_AGAIN, FALLS_IN, FELLED, ROLLS_INTO, RUNS_OUT, WREN_FALLS, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "../foe-looks.ts";
 import { bodyOf } from "../blow-sounds.ts";
 import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
 import { HERO, HERO_OUT, ROW_BLOCK, ZONE, foeFigure } from "../shape.tsx";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { intoFirstFight } from "./first-fight.tsx";
+
+const GAP_MOVES: readonly string[] = [RUNS_OUT, FALLS_IN, FALLS_AGAIN];
 
 const STATUSES = statusTableOf(game);
 
@@ -61,7 +64,7 @@ function allAt(log: Log<DelveEvent>, event: DelveEvent, view: DelveView, obs: Ob
 }
 
 const endTurn = (...children: DelveEvent[]): Block<DelveEvent> => ({ block: "endTurn", label: "", children });
-const mech = (ev: string, n = 1): DelveEvent => ({ e: "mech", by: COURSE, ev, n });
+const mech = (ev: string, n = 1, about?: { readonly card: number; readonly block: number }): DelveEvent => ({ e: "mech", by: COURSE, ev, n, ...(about !== undefined && { about }) }) as unknown as DelveEvent;
 
 type Work = { readonly from: DelveView; readonly shown: Log<DelveEvent>; readonly after: Observation; readonly row: readonly Laid[] };
 
@@ -255,6 +258,38 @@ describe("delve's cue table", () => {
     expect([rolls.at + rolls.dur <= hit.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true]);
     // Seen in the strips of a Work, 2026-12-23: it cracked 314 ms after the blow it was cracked by.
     expect(gives.at).toBe(hit.at);
+  });
+
+  // Regression, 2026-12-24: over a burnt bridge each foe ran at her and stood beside her for the rest of the fight, since no blow of his ever landed to send him home.
+  // Since his fall is drawn, one who goes on his feet strikes at nobody: he runs out over it and goes down, once for each blow. A boss's still ends on her.
+  it("ends each blow that falls into a burnt block's gap, with no number on her", () => {
+    const f = foeFight([{ key: "tender2" }, { key: "crawler" }, { key: "badger" }], [null, null, null, "bridge"], { meadow: true });
+    const o = observe(game, f.s), r = step(game, f.s, { t: "endTurn", payload: f.payload });
+    if (!r.ok) throw new Error("the row was refused");
+    const after = observe(game, r.state);
+    const laid = layOut({ inner: playerView(f.s), row: [], fired: 0 }, playerEvents(r.events, o, after) as readonly EventBlock[] as Log<DelveEvent>, after);
+    const attacks = laid.flatMap((c) => beatsOf(c, "attack")).filter((b) => b.at.includes(HERO)), hits = laid.flatMap((c) => beatsOf(c, "hit")).filter((b) => b.who === HERO);
+    const fell = laid.flatMap((c) => (eventOf(c) as { ev?: string } | null)?.ev === "bridged" ? [(eventOf(c) as { about: { foe: number } }).about.foe] : []), boss = f.foes[2]!, walk = f.foes.slice(0, 2);
+    expect(walk.map((uid) => laid.flatMap((c) => beatsOf(c, "own")).filter((b) => b.who === foeFigure(uid) && GAP_MOVES.includes(b.move)).map((b) => b.move)))
+      .toEqual(walk.map((uid) => [RUNS_OUT, ...fell.filter((x) => x === uid).map((_, i) => (i === 0 ? FALLS_IN : FALLS_AGAIN))]));
+    expect(attacks.map((b) => b.who)).toEqual([foeFigure(boss)]);
+    expect(hits.map((b) => [b.amount, b.blocked])).toEqual(Array.from({ length: attacks.reduce((n, b) => n + b.hits, 0) }, () => [0, false]));
+  });
+
+  // 2026-12-24 (Throw It a Bone): the same, for a blow that lands on another foe: nothing of it is hers, and each ends on whom it strikes.
+  it("a foe she threw a bone strikes the front foe, hit for hit, in his turn and as he snaps", () => {
+    for (const [row, opens] of [[[null, null], "Tear"], [["sledge"], "Howl"]] as const) {
+      const f = foeFight([{ key: "noonman", hp: 400, full: 400 }, { key: "wolf", hp: 400, full: 400, move: opens }], row, { meadow: true });
+      const s = edit(f.s, (es) => void Object.assign(es.enc.mech!["noise"]!, { bone: 1, came: [{ uid: f.foes[1], level: 1 }] }), game), [front, wolf] = f.foes.map(foeFigure);
+      const o = observe(game, s), r = step(game, s, { t: "endTurn", payload: f.payload });
+      if (!r.ok) throw new Error("the row was refused");
+      const after = observe(game, r.state), laid = layOut({ inner: playerView(s), row: [], fired: 0 }, playerEvents(r.events, o, after) as readonly EventBlock[] as Log<DelveEvent>, after);
+      const his = laid.flatMap((c) => beatsOf(c, "attack")).filter((b) => b.who === wolf && b.hits > 0), hers = laid.flatMap((c) => beatsOf(c, "attack")).filter((b) => b.who === HERO);
+      expect(his.map((b) => [b.at, b.hits]), opens).toEqual([[[front], opens === "Tear" ? 2 : 1]]);
+      // Hers are the Sledgehammer's two, and his is none of them.
+      expect(hers.map((b) => b.hits), opens).toEqual(opens === "Tear" ? [] : [2]);
+      expect(laid.flatMap((c) => beatsOf(c, "hit")).filter((b) => b.who === front).length, opens).toBe(2);
+    }
   });
 
   // The template's `blocked` (amount 0 and Guard absorbing some) could never hold, so a hit the walls or Guard took whole
@@ -557,15 +592,14 @@ describe("delve's cue table", () => {
     expect(first!.c.at).toBeGreaterThanOrEqual(lit!.c.at + held!.ms);
   });
 
-  // The Work moves what it built beside the course in the order it built them, left to right, and the `beside` event
-  // names neither card nor block: each is read off the row as laid by the module's own rule (standing.ts goesBeside).
+  // The `beside` event names the card and the block it leaves: one built this Work, or a Cairn under a Capstone (2026-12-24).
   it("flies each thing a Work moves beside the course from its own block, in the order it was built", () => {
     const card = (uid: number, key: KindKey) => ({ uid, card: kindId(key) });
     // A3 r1 (bold B1): the second thing to leave its block is a Glowworm Jar, since Temper keeps its block.
     const obs = { run: { tuning: null, deck: [card(1, "lamp"), card(2, "pick"), card(3, "glowworm")] }, screen: { view: "encounter", enemies: [] }, legal: [] } as unknown as Observation;
     const view: DelveView = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [{ uid: 1, at: 0 }, { uid: 2, at: 1 }, { uid: 3, at: 2 }], fired: 0 };
-    const first = mech("beside");
-    const second = mech("beside");
+    const first = mech("beside", 1, { card: 1, block: 0 });
+    const second = mech("beside", 1, { card: 3, block: 2 });
     const log = [endTurn(mech("fired"), mech("built"), mech("fired"), mech("fired"), mech("built"), first, second)];
     expect(beatsAt(log, first, view, obs)).toMatchObject([{ beat: "card", uid: 1, from: "block:0", to: ZONE.beside }]);
     expect(beatsAt(log, second, view, obs)).toMatchObject([{ beat: "card", uid: 3, from: "block:2", to: ZONE.beside }]);

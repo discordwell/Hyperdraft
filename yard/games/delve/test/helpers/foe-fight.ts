@@ -104,7 +104,7 @@ export type Turn = {
   /** Each blow that lands as it is said: whose, of which kind, and the health it takes from her, which is the number its mark has in the colour of harm (2026-12-24). */
   readonly blows: readonly (readonly [foe: number, kind: FoeSign["kind"], lost: number])[];
 };
-const BLOWS: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "bite", "pick", "rolls", "treads", "erupts", "stretch"]);
+const BLOWS: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "jumps", "bite", "pick", "rolls", "treads", "erupts", "stretch"]);
 /** Whether a sign is such a blow, and not a rock a wall of hers is there for. */
 const isBlow = (s: FoeSign): boolean => BLOWS.has(s.kind) && (s.n ?? 0) > 0 && !(s.kind === "rolls" && "card" in s.on);
 /** The health each such blow took in a turn as it was played: what she lost to the hits after it, up to its number. */

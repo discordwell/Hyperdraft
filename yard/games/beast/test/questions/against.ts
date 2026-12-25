@@ -47,6 +47,8 @@ const GUARD = THINGS.guard.moves.map(hit);
 const GREY = THINGS.grey.moves.map(hit);
 const BITES = ACT_ONE_THINGS.scp_939.moves.map(hit);
 const BITE = BITES[0]!;
+/** What its bites for his breath have taken by the end of the first `turns` turns it hears him in: one, two, three, each as hard as that turn's move. */
+const forBreath = (turns: number): number => Array.from({ length: turns }, (_, i) => (i + 1) * BITES[(BREATH_FROM - 1 + i) % BITES.length]!).reduce((a, b) => a + b, 0);
 const LEANS = hit(ACT_ONE_THINGS.tapper.moves[0]!);
 /** Her guard's shots, in order. */
 const NET_GUN = ACT_TWO_THINGS.security.moves.map(hit) as [number, number];
@@ -289,8 +291,8 @@ export const PROOFS: Proofs = {
   },
   "blind-breath": {
     says: "fact",
-    shows: "Nothing Loud is ever played before SCP-939. Six turns cost no health, the seventh one bite, the eighth two and the ninth three.",
-    plays: [{ setup: fight("boss_939", ["Blind"], quiet(50)), script: [...Array.from({ length: BREATH_FROM - 1 }, () => end()), now(hp(HP)), end(), now(hp(HP - BITES[0]!)), end(), now(hp(HP - BITES[0]! - 2 * BITES[1]!)), end(), now(hp(HP - BITES[0]! - 2 * BITES[1]! - 3 * BITES[2]!))] }],
+    shows: "Nothing Loud is ever played before SCP-939. Eleven turns cost no health, the twelfth one bite, the thirteenth two and the fourteenth three.",
+    plays: [{ setup: fight("boss_939", ["Blind"], quiet(50)), script: [...Array.from({ length: BREATH_FROM - 1 }, () => end()), now(hp(HP)), ...[1, 2, 3].flatMap((turns) => [end(), now(hp(HP - forBreath(turns)))])] }],
   },
   "blind-hushed": {
     says: "no",

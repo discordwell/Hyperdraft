@@ -2,10 +2,13 @@
 // the design's own numbers. The stones themselves are test/foes-stone.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { observe } from "../../../packages/core/src/index.ts";
+import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
+import { caseId, legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
+import { kindId } from "../mechanics/course/kinds.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
-import { courseIn, edit, read } from "./helpers/course-fixture.ts";
+import { courseIn, edit, raise, read } from "./helpers/course-fixture.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight } from "./helpers/foe-fight.ts";
 
@@ -29,5 +32,46 @@ describe("Hod-carrier", () => {
   it("a full row leaves him none to drop, and one that has lost his move drops none", () => {
     expect(asShown(foeFight([TIP], ["pick", "brace", "brace", "brace", "pick"])).signs).toEqual([]);
     expect(asShown(foeFight([{ ...TIP, stilled: true }], ["pick"])).signs).toEqual([]);
+  });
+});
+
+// The Flooded Stair, 2026-12-24, as asked: "the Hod-carrier tips his hod on turns one and two and shores up on turn three"
+// on Hard, "it is told, and Guard or a wall meets all of it".
+describe("the Hod-carrier of The Flooded Stair", () => {
+  const met = (difficulty: "regular" | "hard") => {
+    const s = encounterState(game, { caseId: caseId("delve_a2_mid_pack"), difficulty, soured: false, deck: [{ card: kindId("wall"), upgraded: true, tier: 1 }], relics: [], flags: [], hp: 70 }, 1);
+    return edit(s, (es) => void Object.assign(es.run, { hp: 999, maxHp: 999 }), game);
+  };
+  const his = (s: GameState) => {
+    const v = observe(game, s).screen;
+    if (v.view !== "encounter") throw new Error("no fight");
+    return v.enemies.find((e) => e.name === "Hod-carrier")!;
+  };
+  const passed = (s: GameState): GameState => {
+    const r = step(game, s, legalAction(game, s, "endTurn:")!.action);
+    if (!r.ok) throw new Error(r.rejected.reason);
+    return r.state;
+  };
+
+  it.each([
+    ["hard", ["Tip the Hod", "Tip the Hod", "Shore Up", "Tip the Hod"]],
+    ["regular", ["Shore Up", "Tip the Hod", "Tip the Hod", "Shore Up"]],
+  ] as const)("on %s shows each turn the move he then makes: %j", (difficulty, moves) => {
+    let s = met(difficulty);
+    const shown = moves.map(() => {
+      const { intent, intentHidden } = his(s);
+      s = passed(s);
+      return intentHidden === true ? "hidden" : intent!.name;
+    });
+    expect(shown).toEqual(moves);
+  });
+
+  it("tips for 18 on turn one of Hard, and Guard or a wall meets all of it", () => {
+    const s = met("hard");
+    expect(his(s).intent!.text).toContain("18");
+    const lost = (change: Parameters<typeof edit>[1]): number => s.run.hp - passed(edit(s, change, game)).run.hp;
+    expect(lost(() => {})).toBe(18);
+    expect(lost((es) => void (es.enc.player.block = 18))).toBe(0);
+    expect(lost((es, c) => raise(es, c, (Object.keys(s.run.deck).map(Number) as CardUid[])[0]!, 0, { health: 36 }))).toBe(0);
   });
 });
