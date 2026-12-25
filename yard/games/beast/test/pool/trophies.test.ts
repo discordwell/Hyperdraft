@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, economyValue, encSim, createLog } from "../../../../packages/core/src/index.ts";
-import { PRIOR_RATES, encounterState, relicFeatures } from "../../../../packages/sim/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { LOCKER_DRAWS, LOCKER_TEN, PLAIN, TROPHIES as RELIC_TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES } from "../../content/relics.ts";
@@ -16,7 +16,6 @@ import { PREFIX, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { at, famOf } from "../../mechanics/cage/ops/index.ts";
 import { applyCardEv, endOfTurn, hypeRead, pushOf, turnStartRules } from "../../mechanics/cage/rules.ts";
-import { cageRelicWorth } from "../../mechanics/cage/value.ts";
 import type { Cell, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE, TROPHY_KEYS } from "../../mechanics/types.ts";
 import { edit, endTurn, putIn, read } from "../helpers/cage-fixture.ts";
@@ -37,8 +36,6 @@ describe("P-trophies", () => {
 
 const SKELETON_KEYS = Object.keys(TROPHIES) as (keyof typeof TROPHIES)[];
 const relicOf = (k: TrophyKey) => game.content.relics[trophyId(k)];
-/** The twenty-three trophies on the cage's shared counts (A3 r2 adds The Loud Hawk, 2026-12-22 The Padded Cage and Double or Nothing, 2026-12-24 Running Commentary): the skeleton gives them to P-trophies, and core's passives act none of them. */
-const SHARED = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] === undefined);
 const CORE = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] !== undefined);
 
 describe("P-trophies: the relics", () => {
@@ -353,18 +350,6 @@ describe("P-trophies: the rules, played on a fake room", () => {
 });
 
 // ---- words and worth ----------------------------------------------------------------------------------------------------
-
-describe("P-trophies: words from data, and worth", () => {
-
-  it("states a worth a fight for each trophy the cage reads, and none for the four core's passives act, which the run policy weighs", () => {
-    for (const k of SHARED) expect([k, cageRelicWorth(game, trophyId(k)) > 0]).toEqual([k, true]);
-    for (const k of CORE) {
-      expect([k, cageRelicWorth(game, trophyId(k))]).toEqual([k, 0]);
-      const x = relicFeatures(relicOf(k)!, 15, PRIOR_RATES, 0, game);
-      expect([k, Object.values(x).some((v) => v > 0)]).toEqual([k, true]);
-    }
-  });
-});
 
 // ---- the four core acts, in the pack ------------------------------------------------------------------------------------
 

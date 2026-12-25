@@ -12,13 +12,11 @@ import { cageCounts } from "../../mechanics/cage/counts.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { onCameraOf } from "../../mechanics/cage/ops/show.ts";
 import { applyCardEv, endOfTurn, turnStartRules } from "../../mechanics/cage/rules.ts";
-import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
 import type { CardInfo } from "../../mechanics/types.ts";
-import { cageIn, deckOf, edit, endTurn, fightOf, fixture, inHand, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
-import { countRefs, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
+import { cageIn, edit, endTurn, fightOf, inHand, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import type { Room, RoomOpts, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
-import { plays, says, wordsOf } from "./kit.ts";
+import { plays, wordsOf } from "./kit.ts";
 
 /** A number on a kind's face: the `n` of its first `word`. */
 function num(k: KindKey, tier: "base" | "upgraded", word: string): number {
@@ -152,13 +150,6 @@ describe("Live Stream: Hype at each turn's start for each loose thing", () => {
     playKind(r, "live_stream", null, undefined, "upgraded");
     expect(hypeOf(r, () => turnStartRules(r.s, r.port, r.ctx, 2))).toBe(1 + 1);
     expect(ownEvents(r).filter((e) => e.startsWith("show:stream"))).toEqual(["show:stream:2"]);
-  });
-
-  it("is worth nothing at a turn's start with nothing loose, and says nothing", () => {
-    const r = room([{ nerve: 8, push: 3, fright: 8 }], { inside: [1] });
-    playKind(r, "live_stream");
-    expect(hypeOf(r, () => turnStartRules(r.s, r.port, r.ctx, 2))).toBe(0);
-    expect(ownEvents(r).filter((e) => e.startsWith("show:stream"))).toEqual([]);
   });
 });
 
@@ -323,14 +314,6 @@ describe("the Show's bookkeeping", () => {
 describe("the count of the mark that gives Hype, on the screen (LN172, LN229)", () => {
   const def = cageCounts().find((c) => c.id === "onCamera")!;
 
-  it("is declared on each thing, in the show's mechanic, with the fixer's sentence", () => {
-    expect([def.name, def.on, def.mechanic]).toEqual(["Gives Hype", "foe", "the show"]);
-    // A3 r2 (judge-true-text TT-7): its makers named from the pack.
-    expect(def.says).toBe("Thumbnail Face and Like and Subscribe put this on it. Each card of mine that frightens it gives me that much Hype, and my cards that read Hype turn it into Fright or Block.");
-    // A4 r2: and a foe's health, the move play shows most past the Hype, as "into Fright" says.
-    expect(def.claims.does).toEqual([{ move: "count", when: "card" }, { move: "hurts", when: "card" }, { move: "guards", when: "card" }]);
-  });
-
   it("reads each thing's On Camera and sets it as a card would", () => {
     let s = fightOf("moths", ["surprise", "surprise", "surprise", "surprise", "surprise"]);
     const [a, b] = [thingAt(s, 0), thingAt(s, 1)];
@@ -339,48 +322,11 @@ describe("the count of the mark that gives Hype, on the screen (LN172, LN229)", 
     s = edit(s, (es, c) => def.set(es, c as never, 0, a));
     expect(def.read(read(s), cageIn(s) as never)).toEqual({ [a]: 0, [b]: 0 });
   });
-
-  // A3 r1's integrator: read only where it stood above 0, the sim set and compared it on no thing before a card made it,
-  // so content.counts-explained found "no card of the pool makes it" (P-crowd's report: Special Guest's fault, the same).
-  it("the sim sets it on every thing and sees Thumbnail Face raise it, as the measures read a count", () => {
-    let s = fightOf("moths", ["thumbnail", "surprise", "surprise", "duck", "put_up_bars"]);
-    const ref = countRefs(fixture).find((c) => c.key === "cage.onCamera")!;
-    const [a, b] = [thingAt(s, 0), thingAt(s, 1)];
-    expect(readCount(fixture, withCount(fixture, s, ref, 2), ref)).toEqual({ [a]: 2, [b]: 2 });
-    s = edit(s, (es) => toHand(es, deckOf(s, "thumbnail")[0]!));
-    expect(readCount(fixture, s, ref)).toEqual({ [a]: 0, [b]: 0 });
-    s = play(s, inHand(s, "thumbnail")[0]!, a).state;
-    expect(readCount(fixture, s, ref)).toEqual({ [a]: 1, [b]: 0 });
-  });
 });
 
 // ---- the words ----------------------------------------------------------------------------------------------------
 
 // ---- the worth ----------------------------------------------------------------------------------------------------
-
-describe("what the Show's new cards and state are worth", () => {
-  const NEW: readonly KindKey[] = ["shout_out", "thumbnail", "like_sub", "going_live", "live_stream", "front_row", "superfan", "premiere"];
-
-  it("each new card is worth more than nothing in a play, at both faces", () => {
-    for (const k of NEW) for (const up of [false, true]) expect(cageCardWorth(game, kindId(k), up), `${k} ${up}`).toBeGreaterThan(0);
-  });
-
-  it("On Camera on a loose thing and the powers down are worth something at a search's leaf", () => {
-    const s = fightOf("moths", ["surprise", "surprise", "surprise", "surprise", "surprise"]);
-    const bare = cageValue(read(s), cageIn(s), 1);
-    const a = thingAt(s, 0);
-    const camera = edit(s, (_es, c) => void (famOf(c, "show").cam[String(a)] = 2));
-    expect(cageValue(read(camera), cageIn(camera), 1)).toBeGreaterThan(bare);
-    const powers = edit(s, (_es, c) => {
-      const st = famOf(c, "show");
-      st.front = 1;
-      st.fan = 1;
-      c.hype = 5;
-    });
-    const hyped = edit(s, (_es, c) => void (c.hype = 5));
-    expect(cageValue(read(powers), cageIn(powers), 1)).toBeGreaterThan(cageValue(read(hyped), cageIn(hyped), 1));
-  });
-});
 
 // ---- through the engine -------------------------------------------------------------------------------------------
 

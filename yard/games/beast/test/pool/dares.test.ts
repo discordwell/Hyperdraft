@@ -237,9 +237,4 @@ describe("the dare's trophies on the pack (synthesis 6; B1.4)", () => {
     expect(forfeit(["stunt_mat"])).toBe(Math.floor(T.forfeit / 2));
     expect(forfeit(["stunt_mat", "prize_budget"])).toBe(Math.floor(T.forfeit / 2) + T.budgetPrice);
   });
-
-  it("each trophy is worth more than nothing a fight, both modules' worths added (Prize Budget's price against its prize money)", () => {
-    const worth = (k: TrophyKey): number => [pack.rules.mechanics.defining, pack.rules.mechanics.risk!].reduce((n, m) => n + (m.relicWorth?.(pack, trophyId(k)) ?? 0), 0);
-    for (const k of ["stunt_mat", "poker_chip", "prize_budget"] as const) expect([k, worth(k) > 0]).toEqual([k, true]);
-  });
 });

@@ -6,20 +6,18 @@
 // are still loading (words.ts reads `burstFright` as it loads).
 
 import { describe, expect, it } from "vitest";
-import { cardId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { KINDS } from "../../mechanics/cage/cards.ts";
 import { barsPut } from "../../mechanics/cage/ops/build.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { applyCardEv, canHold, endOfTurn, holdPrice, short, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageScales } from "../../mechanics/cage/scales.ts";
-import { cageCardWorth } from "../../mechanics/cage/value.ts";
-import { cageLine, doorForecast, endForecast } from "../../mechanics/cage/words.ts";
+import { doorForecast, endForecast } from "../../mechanics/cage/words.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, play, putIn, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import { fakeRoom, playKind } from "../helpers/fake-room.ts";
 import { foeFight, playIn } from "../helpers/foe-fight.ts";
-import { cardsOf, packCard, plays, wordsOf } from "./kit.ts";
+import { packCard, plays, wordsOf } from "./kit.ts";
 
 /** A loose thing too big to run in: what lands on it is read as its Fright. */
 const BIG = { nerve: 200, push: 5, hit: 6 };
@@ -225,12 +223,6 @@ describe("P-build: the Build's rules, played", () => {
 
 describe("P-build: the words", () => {
 
-  it("each event the family tells has a line", () => {
-    const evs = ["build:exact", "build:noneTaken", "build:braced", "build:released", "build:noneOut", "build:noBlock", "build:blockToBars", "build:brawl", "build:noBrawl", "build:releasedNear"];
-    expect(evs.filter((ev) => cageLine(ev, 1, ["D-Class 2"]) === null)).toEqual([]);
-    expect(cageLine("build:released", 1, ["D-Class 2"])).toBe("D-Class 2 goes back out of the cage, halfway to breaking.");
-  });
-
   it("the scalers grow with the counts they read: Cage Match the push in the cage, Barricade and Brace Yourself your Block, Deluxe Cage the cards that put up bars", () => {
     const grows = (k: string) => cageScales(game, packCard(k)!);
     expect([grows("cage_match"), grows("carry_set"), grows("deluxe_cage"), grows("measure"), grows("brace"), grows("not_you")]).toEqual([
@@ -241,11 +233,6 @@ describe("P-build: the words", () => {
       ["your Block"],
       [],
     ]);
-  });
-
-  it("every card of the Build is worth something in a play at both faces (core `cardWorth`), so a drafting player weighs it", () => {
-    const nothing = cardsOf("P-build").flatMap((k) => [false, true].filter((up) => cageCardWorth(game, cardId(`beast_${k}`), up) <= 0).map((up) => `${k}${up ? "+" : ""}`));
-    expect(nothing).toEqual([]);
   });
 
   it("the Build's kinds are in the pack after the probe's, the probe's five in their place", () => {

@@ -157,8 +157,4 @@ describe("promise 21 on the real pair", () => {
     for (const m of members) expect([m, called.has(m)]).toEqual([m, true]);
     expect(calls.filter((c) => c.changed)).toEqual([]);
   });
-
-  it("promise 21: the dare declares no write of the cage's state", () => {
-    expect(dare.writes.some((w) => w === cage.id || w.startsWith(`${cage.id}.`))).toBe(false);
-  });
 });

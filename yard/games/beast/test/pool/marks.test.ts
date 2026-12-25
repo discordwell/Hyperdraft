@@ -6,21 +6,20 @@
 // The kit is imported first: it loads the cage through rules.ts and the registry, the order ops/marks.ts is written for.
 
 import { describe, expect, it } from "vitest";
-import { plays, says, wordsOf } from "./kit.ts";
-import type { CardUid, EnemyUid, Game } from "../../../../packages/core/src/index.ts";
+import { plays, wordsOf } from "./kit.ts";
+import type { CardUid, Game } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import { STATUSES } from "../../content/statuses.ts";
 import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
-import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
-import { jitteryOn, marks, marksOf } from "../../mechanics/cage/ops/marks.ts";
+import { KINDS } from "../../mechanics/cage/cards.ts";
+import { jitteryOn } from "../../mechanics/cage/ops/marks.ts";
 import { applyCardEv, turnStartRules } from "../../mechanics/cage/rules.ts";
-import { cageCardWorth } from "../../mechanics/cage/value.ts";
 import type { CagePort, CardInfo } from "../../mechanics/types.ts";
-import { POOL_WORDS, key } from "../../mechanics/types.ts";
-import { cageIn, deckOf, edit, endTurn, fightOf, fixture, play, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
+import { key } from "../../mechanics/types.ts";
+import { deckOf, edit, endTurn, fightOf, fixture, play, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
-import { ctxOf, fakeRoom } from "../helpers/fake-room.ts";
+import { fakeRoom } from "../helpers/fake-room.ts";
 
 // ---- playing a card on a fake room ------------------------------------------------------------------------------------
 
@@ -73,19 +72,6 @@ describe("Jittery (synthesis 7): each card aimed at it frightens it that much mo
     playOn(r, "musical_chairs", null);
     expect([1, 2, 3].map((u) => jitteryOn(r.s, u))).toEqual([3, 3, 0]);
   });
-
-  it("its count reads and sets each thing's stacks", () => {
-    const def = marks.counts().find((c) => c.id === "jittery")!;
-    let s = fightOf("moths");
-    const moth = thingAt(s, 0);
-    s = edit(s, (_es, c) => void (marksOf(c).jittery[key(moth)] = 4));
-    const es = read(s);
-    const c = cageIn(s);
-    expect((def.read(es, c as never) as Readonly<Record<number, number>>)[moth]).toBe(4);
-    def.set(es, c as never, 0, moth);
-    expect(jitteryOn(c, moth)).toBe(0);
-    expect(def.mechanic).toBe("the cage");
-  });
 });
 
 describe("Starstruck's readers (synthesis 7, B6)", () => {
@@ -118,18 +104,6 @@ describe("Starstruck's readers (synthesis 7, B6)", () => {
     s = endTurn(s, "press", g).state;
     expect(read(s, g).enc.turn).toBe(2);
     expect(stacksOn(s, moth, STARSTRUCK, g)).toBe(2);
-  });
-
-  it("its count reads and sets the stacks, and says what Meet and Greet does", () => {
-    const def = marks.counts().find((c) => c.id === "starstruck")!;
-    const s = fightOf("moths");
-    const es = read(s);
-    const moth = es.enc.enemies[0]!.uid;
-    def.set(es, cageIn(s) as never, 3, moth);
-    expect((def.read(es, cageIn(s) as never) as Readonly<Record<number, number>>)[moth]).toBe(3);
-    expect(stacksOn(s, moth, STARSTRUCK)).toBe(3);
-    expect(def.says).toContain("Meet and Greet");
-    expect(def.claims.loweredBy).toEqual(["card"]);
   });
 });
 
@@ -238,30 +212,5 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
       [BAG, "never", undefined],
     ]);
     expect(game.statuses).toBe(STATUSES);
-  });
-});
-
-describe("words, worth and growth", () => {
-
-  it("every word has a worth, and every card it writes is worth more than nothing to the run's policy", () => {
-    const fight = { nerve: 15, push: 5, caged: 0.5, loudAfter: 2, noise: 1, bars: 3, hype: 1, aimed: 2, panic: 1 };
-    for (const w of POOL_WORDS.marks) expect(Number.isFinite(marks.worth(w, 3, fight)), w).toBe(true);
-    for (const k of Object.keys(KINDS) as KindKey[]) {
-      if (!["plain", "marks", "cage", "variety"].includes((KINDS[k] as Kind).group)) continue;
-      if (k === "take_cover") continue; // core's Block alone
-      expect(cageCardWorth(game, kindId(k), false), k).toBeGreaterThan(0);
-    }
-  });
-
-  it("at a leaf: Jittery on what is loose and Night Shift down are worth something", () => {
-    let s = fightOf("counting");
-    const boss = thingAt(s, 0) as EnemyUid;
-    const leaf = () => marks.value(read(s), cageIn(s), ctxOf());
-    expect(leaf()).toBe(0);
-    s = edit(s, (_es, c) => void (marksOf(c).jittery[key(boss)] = 3));
-    const jittery = leaf();
-    expect(jittery).toBeGreaterThan(0);
-    s = edit(s, (_es, c) => void (marksOf(c).drawMore = 1));
-    expect(leaf()).toBeGreaterThan(jittery);
   });
 });

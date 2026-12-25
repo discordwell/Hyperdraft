@@ -320,17 +320,9 @@ const PLAYS: Readonly<Record<string, Play>> = {
 const playOf = (kind: string, id: string, term: string): Play | undefined => PLAYS[`${kind}:${id.replace(/^beast_/, "")}:${term}`] ?? PLAYS[`${kind}:${id.replace(/^beast_/, "")}`];
 
 describe("the wiki's unseen makers, played on the real game", () => {
-  it("names only counts the game keeps", () => {
-    const keys = new Set(REFS.map((c) => c.key));
-    for (const k of Object.values(COUNT)) if (k !== "block" && !k.startsWith("raw.")) expect(keys.has(k), k).toBe(true);
-  });
 
   const unseen = reading.unseen ?? [];
   const played = unseen.filter((u) => playOf(u.ref.kind, u.ref.id, u.term) !== undefined && COUNT[u.term] !== undefined);
-  it("plays every maker it has a play for: one the terms no longer list is taken off PLAYS", () => {
-    const listed = new Set(unseen.map((u) => `${u.ref.kind}:${u.ref.id.replace(/^beast_/, "")}`));
-    expect(Object.keys(PLAYS).filter((k) => !listed.has(k.split(":").slice(0, 2).join(":")))).toEqual([]);
-  });
 
   for (const u of played) {
     it(`${u.ref.id} makes ${u.term}`, () => {

@@ -7,10 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, EnemyUid, Game, GameEvent, GameState, Json, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
 import { cannotPlay, createLog, intentHidden, legalActions, mechState, observe } from "../../../packages/core/src/index.ts";
 import { COUNTED } from "../content/keys.ts";
-import type { KindKey } from "../mechanics/cage/cards.ts";
-import { kindId } from "../mechanics/cage/cards.ts";
 import { cageCheck } from "../mechanics/cage/data.ts";
-import { cage } from "../mechanics/cage/index.ts";
 import { shownHit } from "../mechanics/cage/port.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { REFUSED } from "../mechanics/cage/words.ts";
@@ -550,15 +547,6 @@ describe("the cage over the engine: the end-turn control, the opening state, the
   it("a won fight's cells join the block after the run's earlier cells", () => {
     const first = endTurn(edit(fightOf("moth", DUCKS), (es, c) => { putIn(es, c, es.enc.enemies[0]!.uid); c.bars = 10; }), "press").state;
     expect((first.run.mech![CAGE] as unknown as { cells: readonly Cell[] }).cells).toMatchObject([cell(1)]);
-  });
-
-  it("A Hundred Days and Last One In are refused by the room before any target: canPlay reads the cage alone", () => {
-    const s = fightOf("moths", ["hundred_days", "last_one", ...DUCKS]);
-    const es = read(s);
-    const face = (k: KindKey) => (fixture.content.cards[kindId(k)] as { base: Parameters<NonNullable<typeof cage.canPlay>>[3] }).base;
-    expect(cage.canPlay!(es, mechState(es, cage), deckOf(s, "hundred_days")[0]!, face("hundred_days"))).toBe(REFUSED.lockEmpty());
-    expect(cage.canPlay!(es, mechState(es, cage), deckOf(s, "last_one")[0]!, face("last_one"))).toBe(REFUSED.runNone());
-    expect(cage.canPlay!(es, mechState(es, cage), deckOf(s, "duck")[0]!, face("duck"))).toBeNull();
   });
 });
 

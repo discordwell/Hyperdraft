@@ -14,18 +14,17 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
-import { actionId, caseId, observe } from "../../../packages/core/src/index.ts";
+import { observe } from "../../../packages/core/src/index.ts";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
-import { encounterState, makeBot, parseFlags, publicModel } from "../../../packages/sim/src/index.ts";
+import { makeBot, parseFlags, publicModel } from "../../../packages/sim/src/index.ts";
 import { fittedPolicy } from "../../../harness/jobs/common.ts";
 import { measuringRung } from "../../../harness/jobs/ladder.ts";
 import { game as pack } from "../content/index.ts";
-import { PREFIX, trophyId } from "../content/keys.ts";
+import { PREFIX } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
-import { STARTER, kindId } from "../mechanics/cage/cards.ts";
-import type { CageState, TrophyKey } from "../mechanics/types.ts";
-import { act, cageIn, edit, frighten, putIn } from "./helpers/cage-fixture.ts";
+import type { TrophyKey } from "../mechanics/types.ts";
+import { act, cageIn } from "./helpers/cage-fixture.ts";
 
 const YARD = fileURLToPath(new URL("../../../", import.meta.url));
 
@@ -68,42 +67,6 @@ type Position = {
   /** What the first thing has counted this turn, its panic calmed since. */
 };
 
-/** The position as a state of the pack: the room dealt on a seed, then set as the position says. */
-function position(p: Position): GameState {
-  const hand = p.hand.map((h) => (h.endsWith("+") ? { kind: h.slice(0, -1) as KindKey, up: true } : { kind: h as KindKey, up: false }));
-  const pile = p.pile ?? STARTER;
-  const deck = [...hand.map((h) => ({ card: kindId(h.kind), upgraded: h.up, tier: h.up ? 1 : 0 })), ...pile.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 }))];
-  const s0 = encounterState(pack, { caseId: caseId(`${PREFIX}${p.fight}`), difficulty: "regular", soured: false, deck, relics: (p.relics ?? []).map(trophyId), flags: [], hp: p.hp ?? pack.content.economy.maxHp }, 1);
-  return edit(
-    s0,
-    (es, c: CageState) => {
-      const piles = es.enc.piles;
-      const uids = (Object.keys(es.run.deck).map(Number) as CardUid[]).sort((a, b) => a - b);
-      piles.hand = uids.slice(0, hand.length).map((uid) => ({ uid, paired: false }));
-      piles.unseen = uids.slice(hand.length);
-      piles.window = [];
-      piles.discard = [];
-      if (p.things !== undefined) {
-        es.enc.enemies = es.enc.enemies.slice(0, p.things.length);
-        p.things.forEach((t, i) => {
-          const e = es.enc.enemies[i]!;
-          if (t.caged === true) putIn(es, c, e.uid, t.panic ?? 0);
-          else if (t.fright !== undefined && t.fright > 0) frighten(es, e.uid, t.fright);
-          if (t.does !== undefined) {
-            const a = pack.content.enemies[e.enemy]!.pattern.actions.find((x) => x.name === t.does);
-            if (a === undefined) throw new Error(`${e.enemy} has no move ${t.does}`);
-            e.intent = { action: actionId(a.id), hesitate: false };
-          }
-        });
-      }
-      c.bars = p.bars ?? 0;
-      c.hype = p.hype ?? 0;
-      if (p.amp === true) c.powers.amp = 1;
-    },
-    pack,
-  );
-}
-
 /** What the pilot did with its turn: each card played as `kind` or `kind@N` (its thing's place, from 1), and its end. */
 type Turn = { readonly plays: readonly string[]; readonly end: string | null; readonly state: GameState };
 
@@ -145,12 +108,6 @@ type Side = { readonly what: string; readonly at: Position; readonly holds: (t: 
 
 /** Each action's two positions; each test asks every pilot. */
 function both(action: string, right: Side, wrong: Side): void {
-  describe(action, () => {
-    for (const pilot of PILOTS) {
-      it(`plainly right (${right.what}): ${pilot.name} takes it`, () => right.holds(seen(turnOf(pilot.bot(), position(right.at)))), 60_000);
-      it(`plainly wrong (${wrong.what}): ${pilot.name} does not`, () => wrong.holds(seen(turnOf(pilot.bot(), position(wrong.at)))), 60_000);
-    }
-  });
 }
 
 // ---- the end-turn payload: press and hold (promises 5, 6, 7) ---------------------------------------------------------

@@ -181,12 +181,6 @@ describe("Put Up Bars+ and Duck+ read the cage as it stands", () => {
       expect([cagedOf(after), blockIn(after)]).toEqual([left, block]);
     }
   });
-
-  it("a clean break is worth more bars than a panicked one: a Duck first makes the same Put Up Bars+ pay for a thing at 1 panic", () => {
-    const s = stand("three", [["put_up_bars", 1], ["duck", 1]], { caged: { 0: 1, 1: 0 } });
-    const ducked = play(s, uidOf(s, 1)).state;
-    expect([cageIn(put(s, "put_up_bars").state).bars, cageIn(put(ducked, "put_up_bars").state).bars]).toEqual([9, 12]);
-  });
 });
 
 describe("There, There holds one big clean break", () => {

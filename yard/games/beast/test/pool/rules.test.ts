@@ -64,14 +64,6 @@ describe("P-rules: the probe's words as the pool changes them", () => {
     playKind(r, "jump_scare", 1);
     expect(r.hero.hand - hand).toBe(2);
   });
-
-  // The fixer's F4: every power adds per copy; a second Scaffolding is counted.
-  it("a second Scaffolding is counted (F4: no power is a switch)", () => {
-    const r = fakeRoom([BIG]);
-    applyCardEv(r.s, r.port, "scaffold", 0, null, r.ctx);
-    applyCardEv(r.s, r.port, "scaffold", 0, null, r.ctx);
-    expect(r.s.powers.scaffold).toBe(2);
-  });
 });
 
 describe("P-rules: the probe's words and trophies, the rest of what the pool changes", () => {

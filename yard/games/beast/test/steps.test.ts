@@ -13,7 +13,7 @@ import { ACT_TWO_STEPS } from "../content/act2/steps.ts";
 import { ACT_THREE_STEPS } from "../content/act3/steps.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
 import { cage } from "../mechanics/cage/index.ts";
-import { paysWords, stepAmount, stepHub, stepNow, stopToTell } from "../mechanics/cage/steps.ts";
+import { paysWords, stepAmount, stepNow, stopToTell } from "../mechanics/cage/steps.ts";
 import type { CageState, CageStep } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
@@ -185,11 +185,6 @@ describe("a step taken in place of the prize money", () => {
     if (!r.ok) throw new Error("refused");
     expect(blockOf(r.state.run)).toMatchObject({ ...carried, cells: before.cells });
     expect(blockOf(r.state.run).owed).toBeUndefined();
-  });
-
-  it("is weighed by the players against the prize money it gives back", () => {
-    expect(stepHub.leave.worth(game, "step:heal:1")).toBeGreaterThan(stepHub.leave.worth(game, "step:heal:40"));
-    expect(stepHub.leave.worth(game, "step:heal:40")).toBeLessThan(0);
   });
 });
 

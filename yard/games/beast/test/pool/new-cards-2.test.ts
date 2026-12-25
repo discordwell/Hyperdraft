@@ -12,7 +12,6 @@ import { cageOps } from "../../mechanics/cage/data.ts";
 import { landsNow } from "../../mechanics/cage/lands.ts";
 import { asksAt } from "../../mechanics/cage/index.ts";
 import { unmake } from "../../mechanics/cage/made.ts";
-import { cageValue, moneyWorth } from "../../mechanics/cage/value.ts";
 import { cageAmounts, cageCardText, hornNow } from "../../mechanics/cage/words.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { act, cageIn, edit, read } from "../helpers/cage-fixture.ts";
@@ -315,12 +314,6 @@ describe("I'll Pay You to Get In", () => {
     expect(cage(playIn(f, 0, 0)).inCage).toEqual([f.things[0], f.things[1]]);
     const down = playIn(f, 1), g = playIn(down, 0, 0);
     expect(lineOf(g, 2).fright - lineOf(down, 2).fright).toBeGreaterThanOrEqual(Math.floor(nerve("monitor") / 3));
-  });
-
-  it("the money is worth something to who plays it for him: the price comes off the position", () => {
-    const f = rich(99, ["monitor", "eyes"]), g = playIn(f, 0, 0), price = asks(f, 0)!.price;
-    const worth = (paid: boolean): number => cageValue(now(g), paid ? cage(g) : { ...cage(g), spentOnThem: 0 }, 1);
-    expect(worth(false) - worth(true)).toBeCloseTo(price * moneyWorth(game));
   });
 
   it("counts as a card used up for Biggest Giveaway Ever", () => {

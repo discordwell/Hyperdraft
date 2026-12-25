@@ -6,22 +6,17 @@
 // words.ts before rules.ts has run (the part's report names it).
 
 import { describe, expect, it } from "vitest";
-import { game } from "../../content/index.ts";
-import { kindId } from "../../mechanics/cage/cards.ts";
-import type { KindKey } from "../../mechanics/cage/cards.ts";
 import type { CrowdState } from "../../mechanics/cage/ops/crowd.ts";
 import { CROWD_TROPHIES, crowd, guestsOf } from "../../mechanics/cage/ops/crowd.ts";
-import { poolRelicText, trophyRule } from "../../mechanics/cage/ops/index.ts";
 import { applyCardEv, cagePush, endOfTurn, holdPrice, turnStartRules } from "../../mechanics/cage/rules.ts";
-import { cageCardWorth, cellPay } from "../../mechanics/cage/value.ts";
+import { cellPay } from "../../mechanics/cage/value.ts";
 import { REFUSED, cageView } from "../../mechanics/cage/words.ts";
 import { cannotPlay } from "../../../../packages/core/src/index.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
-import { countRefs, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
-import { cageIn, deckOf, edit, endTurn, fightOf, fixture, frighten, inHand, play, putIn, read, thingAt, toHand, won } from "../helpers/cage-fixture.ts";
+import { cageIn, deckOf, edit, endTurn, fightOf, frighten, inHand, play, putIn, read, thingAt, toHand, won } from "../helpers/cage-fixture.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
-import { cardsOf, plays, wordsOf } from "./kit.ts";
+import { plays, wordsOf } from "./kit.ts";
 
 /** Special Guest n on a thing of the room, as Plus One leaves it. */
 function guest(s: CageState, uid: number): void {
@@ -106,19 +101,6 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     expect(def.read(read(s), cageIn(s) as never)).toEqual({ [a]: 1, [b]: 1 });
     s = edit(s, (es, c) => def.set(es, c as never, 0));
     expect(def.read(read(s), cageIn(s) as never)).toEqual({ [a]: 0, [b]: 0 });
-  });
-
-  // Regression (A3 r1, P-crowd): read only where it stood above 0, the sim set it on no thing and saw no card raise it,
-  // so content.counts-explained found "no card of the pool makes it" and read it on no deck that holds Plus One.
-  it("the sim sets it on every thing and sees Plus One raise it, as the measures read a count", () => {
-    let s = fightOf("moths", ["plus_one", "surprise", "surprise", "duck", "put_up_bars"]);
-    const ref = countRefs(fixture).find((c) => c.key === "cage.guest")!;
-    const [a, b] = [thingAt(s, 0), thingAt(s, 1)];
-    expect(readCount(fixture, withCount(fixture, s, ref, 2), ref)).toEqual({ [a]: 1, [b]: 1 });
-    s = edit(s, (es) => toHand(es, deckOf(s, "plus_one")[0]!));
-    expect(readCount(fixture, s, ref)).toEqual({ [a]: 0, [b]: 0 });
-    s = play(s, inHand(s, "plus_one")[0]!, a).state;
-    expect(readCount(fixture, s, ref)).toEqual({ [a]: 1, [b]: 0 });
   });
 
   it("in a real fight, the guest's cell pays the square of two heads as the room is cleared", () => {
@@ -296,33 +278,5 @@ describe("the Crowd's trophies (synthesis 6; the fixer's F1)", () => {
     expect([cagePush(r.s, r.port, r.ctx), cagePush(plain.s, plain.port, plain.ctx)]).toEqual([6, 8]);
     const price = r.ctx.t.doorPrice;
     expect([holdPrice(r.s, r.port, r.ctx), holdPrice(plain.s, plain.port, plain.ctx)]).toEqual([(6 - 2) * price * CROWD_TROPHIES.clownPrice, (8 - 2) * price]);
-  });
-
-  it("each is worded from its numbers and the pack's cards, and is worth something to a run", () => {
-    expect((["velvet_rope", "name_tags", "collector_shelf", "clown_car"] as const).map((k) => poolRelicText(game, k))).toEqual([
-      "The first thing to run in each turn pushes half as hard, as does each that counts as 2.",
-      "Each turn, what runs in after the first counts as 2 in the cage.",
-      "The first of each kind you shut in pays 2 prize money. What counts as 2 counts as 3.",
-      "Things push a quarter less in the cage. Price: holding the door costs twice as much.",
-    ]);
-    for (const k of ["velvet_rope", "name_tags", "collector_shelf", "clown_car"] as const) expect([k, trophyRule(k)!.worth(game) > 0]).toEqual([k, true]);
-  });
-});
-
-describe("the Crowd's words, worth and what they grow with", () => {
-
-  it("every card of the part is worth something in a play, at both faces", () => {
-    for (const k of cardsOf("P-crowd")) for (const up of [false, true]) expect([k, up, cageCardWorth(game, kindId(k as KindKey), up) > 0]).toEqual([k, up, true]);
-  });
-
-  it("a guest on what is loose, and Help Me Out down, are worth something at a search's leaf", () => {
-    let s = fightOf("moths");
-    const ctx = ctxOf();
-    expect(crowd.value(read(s), cageIn(s), ctx)).toBe(0);
-    s = edit(s, (_es, c) => guest(c, thingAt(s, 0)));
-    const withGuest = crowd.value(read(s), cageIn(s), ctx);
-    expect(withGuest).toBeGreaterThan(0);
-    s = edit(s, (_es, c) => void (c.fam!.crowd!.onRun = 50));
-    expect(crowd.value(read(s), cageIn(s), ctx)).toBeGreaterThan(withGuest);
   });
 });

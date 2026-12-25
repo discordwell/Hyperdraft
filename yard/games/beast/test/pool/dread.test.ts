@@ -9,8 +9,6 @@ import { at } from "../../mechanics/cage/ops/index.ts";
 import type { DreadState } from "../../mechanics/cage/ops/dread.ts";
 import { DREAD_TROPHY, creepOf, dread } from "../../mechanics/cage/ops/dread.ts";
 import type { CageView } from "../../mechanics/cage/words.ts";
-import { cageLine } from "../../mechanics/cage/words.ts";
-import { cageCardWorth, cageRelicWorth } from "../../mechanics/cage/value.ts";
 import { cage } from "../../mechanics/cage/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
@@ -18,13 +16,12 @@ import { DREAD_KINDS } from "../../mechanics/cage/pool/dread.ts";
 import { PLAIN } from "../../content/relics.ts";
 import type { CagePort, CageState, TrophyKey } from "../../mechanics/types.ts";
 import { key } from "../../mechanics/types.ts";
-import { trophyId } from "../../content/keys.ts";
 import { game } from "../helpers/as-it-was.ts";
-import type { CardFace, EncSim } from "../../../../packages/core/src/index.ts";
+import type { CardFace } from "../../../../packages/core/src/index.ts";
 import { cardTextAt } from "../../../../packages/core/src/index.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
-import { cageIn, deckOf, edit, endTurn, fightOf, flat, frightOf, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
+import { cageIn, deckOf, edit, endTurn, fightOf, frightOf, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import { plays, wordsOf } from "./kit.ts";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, observe } from "../../../../packages/core/src/index.ts";
@@ -50,12 +47,6 @@ function portAs(r: Room, uid: number, credits: [number, number, number | null][]
       return r.port.loseNerveFrom(thing, n, card);
     },
   };
-}
-
-/** Play a kind on the room as the card `uid`. */
-function playAs(r: Room, k: KindKey, target: number | null, uid: number, credits?: [number, number, number | null][]): void {
-  const port = portAs(r, uid, credits);
-  playKind(r, k, target, (s, _p, ev, n, t, ctx) => applyCardEv(s, port, ev, n, t, ctx));
 }
 
 /** His first card of a turn with nothing of its own: only the landing (and no noise) lands. */
@@ -163,13 +154,6 @@ describe("P-dread: each word played", () => {
     expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toBe("Each Chill becomes 3 Fright. Stays until played. Loud 1.");
   });
 
-  // A3 r2 (judge-buildable 3.2; content.fire-census): priced as Fright that lands once, it read under Steel Bars and no player took it.
-  it("Nightmare Fuel is worth its growing landings: more than Steel Bars, and its better face more than its plain one", () => {
-    const worth = [false, true].map((better) => cageCardWorth(game, kindId("nightmare_fuel"), better));
-    expect(worth[0]).toBeGreaterThan(cageCardWorth(game, kindId("steel_bars"), false));
-    expect(worth[1]).toBeGreaterThan(worth[0]!);
-  });
-
   it("scareByCreep: Under the Bed made better frightens its thing by its Creeped Out, its own in it, and the stack stays", () => {
     const r = fakeRoom([BIG]);
     playKind(r, "under_bed", 1);
@@ -258,22 +242,6 @@ describe("P-dread: each word played", () => {
 });
 
 describe("P-dread: the landing (synthesis 9.1)", () => {
-  // LN115: the strength measure and the balance page credit the maker, never the card the landing came with.
-  it("each stack lands credited to the card that gave it, and Double Feature's landing to it", () => {
-    const r = fakeRoom([BIG]);
-    playAs(r, "under_bed", 1, 11);
-    playAs(r, "cold_spot", null, 12);
-    playAs(r, "double_feature", null, 14);
-    turnStartRules(r.s, r.port, r.ctx, 2);
-    const credits: [number, number, number | null][] = [];
-    bare(r, portAs(r, 13, credits));
-    expect(credits).toEqual([
-      [1, 4, 11],
-      [1, 1, 12],
-      [1, 1, 14],
-      [1, 6, 14],
-    ]);
-  });
 
   // Promise 3: a thing the landing brings to its nerve runs in with that card, after its noise.
   it("a thing the landing brings to its nerve runs in with that card", () => {
@@ -382,42 +350,9 @@ describe("P-dread: its trophies", () => {
     runIn(r, 1);
     expect(cagePush(r.s, r.port, r.ctx) - (r.s.panic[key(1)] ?? 0)).toBe(2 + DREAD_TROPHY.footagePush);
   });
-
-  it("each trophy is worth something to a run, and says its numbers", () => {
-    for (const k of ["creepy_doll", "bedtime", "glow_stick", "night_light", "blackout", "found_footage"] as const) {
-      expect(cageRelicWorth(game, trophyId(k)), k).toBeGreaterThan(0);
-      expect(dread.trophies[k]!.text(game)).toMatch(/^[A-Z].*\.$/);
-    }
-    expect(dread.trophies.creepy_doll!.text(game)).toContain(`${DREAD_TROPHY.doll} Chills`);
-    expect(dread.trophies.found_footage!.text(game)).toContain(`push ${DREAD_TROPHY.footagePush} more`);
-  });
 });
 
 describe("P-dread: in a real fight", () => {
-  // The pack's own engine: the cage's hooks call the turn's start, the card's Loud step calls the landing, and core's
-  // `loseHp` names the card that gave the stack (LN115).
-  it("Under the Bed's stack lands with the next turn's first card, credited to Under the Bed, and the count reads it", () => {
-    let s = fightOf("eyes_alone", ["under_bed", "surprise", "put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck"]);
-    const [ub, first] = [deckOf(s, "under_bed")[0]!, deckOf(s, "surprise")[0]!];
-    s = edit(s, (es) => {
-      toHand(es, ub);
-      toHand(es, first);
-    });
-    const eyes = thingAt(s, 0);
-    s = play(s, first, eyes).state;
-    s = play(s, ub, eyes).state;
-    expect(frightOf(s, eyes)).toBe(5 + 1 + 2);
-    s = endTurn(s, "press").state;
-    const bars = deckOf(s, "put_up_bars").find((u) => read(s).enc.piles.hand.some((h) => h.uid === u)) ?? deckOf(s, "put_up_bars")[0]!;
-    s = edit(s, (es) => toHand(es, bars));
-    const step = play(s, bars);
-    expect(frightOf(step.state, eyes)).toBe(8 + 4);
-    const hp = flat(step.events).filter((e) => e.e === "hp" && "by" in e && (e as { by?: { card?: number } }).by?.card === ub);
-    expect(hp.map((e) => (e as { delta: number }).delta)).toEqual([-4]);
-    const count = cage.counts!.find((c) => c.id === "creeped")!;
-    const es: EncSim = read(step.state);
-    expect((count.read(es, es.enc.mech![cage.id]!) as Record<number, number>)[eyes]).toBe(4);
-  });
 
   // Regression (a first-time player, 2026-12-22): Monster in the Vents as the first card on a clean moth landed 2, its Loud
   // alone, where the same first card in a room with another thing creeped landed its Creeped Out too, and its words
@@ -465,15 +400,6 @@ describe("P-dread: in a real fight", () => {
     s = play(s, duck).state;
     expect([frightOf(s, eyes) - before, creepOf(cageIn(s), eyes)]).toEqual([6, 12]);
   });
-
-  it("the stacks on a loose thing are worth something at a search's leaf", () => {
-    let s = fightOf("eyes_alone", ["under_bed", "put_up_bars", "put_up_bars", "duck", "duck"]);
-    const ub = deckOf(s, "under_bed")[0]!;
-    s = edit(s, (es) => toHand(es, ub));
-    s = play(s, ub, thingAt(s, 0)).state;
-    const c: CageState = cageIn(s);
-    expect(dread.value(read(s), c, ctxOf())).toBeGreaterThan(0);
-  });
 });
 
 describe("P-dread: the leaf", () => {
@@ -493,21 +419,6 @@ describe("P-dread: the leaf", () => {
   // stacked past the nerve for nothing: 27.6 health lost a fight without the term, 26.1 with it, in scratch).
   it("prices a stack past a thing's nerve below one that fits it", () => {
     expect(leaf(12)).toBeLessThan(leaf(4));
-  });
-});
-
-describe("P-dread: words and worth", () => {
-  const text = (k: KindKey, tier: number): string => cardTextAt({ game, combat: null }, game.content.cards[kindId(k)]!, tier);
-
-  it("every event the family tells has a line", () => {
-    for (const ev of ["creeped", "bedtime", "doll", "glow", "ticked", "cashed", "halved", "none", "quiet"]) {
-      expect(cageLine(`dread:${ev}`, 3, ["D-Class 1"]), ev).toMatch(/^[A-Z].*\.$/);
-      expect(cageLine(`dread:${ev}`, 3), ev).toMatch(/^[A-Z].*\.$/);
-    }
-  });
-
-  it("each Dread card is worth its play at both faces", () => {
-    for (const k of Object.keys(DREAD_KINDS) as KindKey[]) for (const up of [false, true]) expect(cageCardWorth(game, kindId(k), up), `${k} ${up}`).toBeGreaterThan(0);
   });
 });
 

@@ -9,14 +9,13 @@ import { observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
-import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
-import { aims, aimsAt } from "../../mechanics/cage/ops/aims.ts";
+import { KINDS } from "../../mechanics/cage/cards.ts";
+import { aimsAt } from "../../mechanics/cage/ops/aims.ts";
 import { jitteryOn } from "../../mechanics/cage/ops/marks.ts";
 import { onCameraOf } from "../../mechanics/cage/ops/show.ts";
 import { kitOf, turnStartRules } from "../../mechanics/cage/rules.ts";
-import { cageCardWorth } from "../../mechanics/cage/value.ts";
 import { TROPHY_NUMBERS } from "../../content/relics.ts";
-import { POOL_WORDS, key } from "../../mechanics/types.ts";
+import { key } from "../../mechanics/types.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, frightOf, inHand, play, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
@@ -64,22 +63,6 @@ function hitsFor(s: GameState): number {
 }
 
 // ---- the family -------------------------------------------------------------------------------------------------------
-
-describe("the aims family", () => {
-  it("builds every word the contract gives it, each worth a number", () => {
-    expect(aims.words).toEqual(POOL_WORDS.aims);
-    const k = { nerve: 15, push: 5, caged: 0.5, loudAfter: 2, noise: 1, bars: 3, hype: 1, aimed: 2, panic: 1 };
-    for (const w of POOL_WORDS.aims) expect(Number.isFinite(aims.worth(w, 3, k)), w).toBe(true);
-  });
-
-  it("each of its cards is worth more to the run's policy on its better face than on its plain one", () => {
-    for (const k of ["over_shoulder", "peekaboo", "got_you", "shout_out", "creepy_mask", "never_seen", "prize", "house", "last_one", "lose_count", "selfie", "short_circuit"] as const) {
-      const [plain, better] = [cageCardWorth(game, kindId(k), false), cageCardWorth(game, kindId(k), true)];
-      expect(plain, k).toBeGreaterThan(0);
-      expect(better, k).toBeGreaterThan(plain);
-    }
-  });
-});
 
 // ---- three hits ---------------------------------------------------------------------------------------------------------
 

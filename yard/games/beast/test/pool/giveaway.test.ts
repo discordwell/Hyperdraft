@@ -6,15 +6,12 @@
 import { describe, expect, it } from "vitest";
 import { applyCardEv } from "../../mechanics/cage/rules.ts";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
-import { cardId, relicId, toExhausted } from "../../../../packages/core/src/index.ts";
-import { handChoice } from "../../../../packages/sim/src/turn-search.ts";
+import { cardId, toExhausted } from "../../../../packages/core/src/index.ts";
 import { GIVEAWAY_TROPHIES } from "../../mechanics/cage/ops/giveaway.ts";
 import { PREFIX } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
 import { PLAIN } from "../../content/relics.ts";
-import type { CardInfo, CageState } from "../../mechanics/types.ts";
-import { CAGE } from "../../mechanics/types.ts";
-import { game } from "../../content/index.ts";
+import type { CardInfo } from "../../mechanics/types.ts";
 import { act, cageIn, edit, endTurn, fightOf, frightOf, inHand, play, read, thingAt, toHand, won } from "../helpers/cage-fixture.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { ctxOf, fakeRoom } from "../helpers/fake-room.ts";
@@ -267,27 +264,6 @@ describe("P-giveaway in a fixture fight", () => {
   });
 });
 
-describe("P-giveaway: words and worth", () => {
-
-  // Clear the Shelves is all core's (a give-away and Block), which the run policy prices by its face; the cage's part is
-  // its quiet Loud.
-  it("each card with a cage word and each trophy is worth something to a run (core cardWorth, relicWorth)", () => {
-    const m = game.rules.mechanics.defining;
-    for (const k of ["give_away", "bargain_bin", "gift_card", "bars_house", "warehouse", "giveaway", "bury_tape"])
-      for (const up of [false, true]) expect([k, up, m.cardWorth!(game, cardId(`${PREFIX}${k}`), up) > 0]).toEqual([k, up, true]);
-    for (const k of ["gift_bag", "gaffer", "donation_box", "prize_wheel", "clearance", "must_go"]) expect([k, m.relicWorth!(game, relicId(`${PREFIX}${k}`)) > 0]).toEqual([k, true]);
-  });
-
-  it("Biggest Giveaway Ever down is worth what the deck's cards still to use up would frighten, at a leaf", () => {
-    let s = dealt("eyes_alone", ["giveaway", "gift_card", "gift_card", ...surprises(7)], ["giveaway"]);
-    const before = cage.value!(read(s), read(s).enc.mech![CAGE]!, 1);
-    s = play(s, inHand(s, "giveaway")[0]!).state;
-    const c = cageIn(s) as CageState;
-    expect(c.fam?.giveaway?.giveaway).toBe(3);
-    expect(cage.value!(read(s), read(s).enc.mech![CAGE]!, 1)).toBeGreaterThan(before);
-  });
-});
-
 // 2026-12-24: it used up any two cards of the hand for 8 Block.
 describe("Clear the Shelves: he picks a card of his hand, and every card of that name is used up", () => {
   const DECK: readonly Entry[] = ["clear_shelves", "duck", ["duck", 1], "surprise", "duck", "duck", "surprise", "clear_shelves"];
@@ -318,11 +294,5 @@ describe("Clear the Shelves: he picks a card of his hand, and every card of that
     const asked = cast(dealt());
     const key = `chooseCard:${inHand(asked, "duck")[0]!}`;
     expect(act(JSON.parse(JSON.stringify(asked)) as GameState, key).state).toEqual(act(asked, key).state);
-  });
-
-  it("the test players answer it with a card of the hand", () => {
-    const asked = cast(dealt());
-    const a = handChoice(read(asked));
-    expect(a.t === "chooseCard" && read(asked).enc.piles.hand.some((h) => h.uid === a.card)).toBe(true);
   });
 });

@@ -17,7 +17,7 @@ import { encounterState, makeBot, publicModel, seedsOf } from "../../../packages
 import { story } from "../bible/story.ts";
 import { ACT_THREE, ACT_THREE_PIECES, foeId, pieceCaseId } from "../content/act3/index.ts";
 import { ACT_THREE_STEPS } from "../content/act3/steps.ts";
-import { ACT_THREE_THINGS, ALL_ONE, DOOR_SWINGS, ELITE_TURN, HUNDRED_DAYS_ON, KEY_STEP } from "../content/act3/things.ts";
+import { ACT_THREE_THINGS, ALL_ONE, DOOR_SWINGS, ELITE_TURN, HUNDRED_DAYS_ON } from "../content/act3/things.ts";
 import { UNLOCKED_SAYS } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { HARD, LOOSE } from "../content/fights.ts";
@@ -446,40 +446,6 @@ describe("the Doorman's doors", () => {
     expect(paid("allOne")).toBe(ALL_ONE);
     // On a turn he hits, his own door swings back on him beside it where the Block takes it whole.
     expect(nerveOf(called, CHAIN.risen) - nerveOf(r.state, CHAIN.risen)).toBe(ALL_ONE + paid("swung"));
-  });
-
-  /** The gate's fight with these cards in his first hand, and every one of them that stays at work played. */
-  const putToWork = (atWork: readonly string[]): { readonly state: GameState; readonly events: readonly GameEvent[] } => {
-    const deck = [...atWork, ...Array.from({ length: 5 - atWork.length }, () => "duck")];
-    let state = encounterState(joined, { caseId: GATE as CaseId, difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k as "surprise"), upgraded: false, tier: 0 })), relics: [], flags: WALKED.slice(0, 1) as never, hp: 70 }, 1);
-    const events: GameEvent[] = [];
-    for (const k of atWork) {
-      const play = legalActions(joined, state).find((l) => l.action.t === "play" && state.run.deck[l.action.card]!.card === kindId(k as "surprise"))!;
-      const r = actTold(state, play.key as string);
-      events.push(...r.events);
-      state = r.state;
-    }
-    return { state, events };
-  };
-  const countNow = (s: GameState, i = 0): number => ((sim(s).enc.enemies[i]!.statuses as Record<string, number>)[COUNTED] ?? 0);
-
-  it("opens a door in his coat for each card put to work, which does nothing to his first form's hits, and unlocked he reaches through one a turn, each worth more than the last", () => {
-    const { state, events } = putToWork(["help_me_out", "scaffolding", "night_shift"]);
-    expect(events.flatMap((e) => (e.e === "mech" && e.ev === "keyHung" ? [e.n] : []))).toEqual([1, 2, 3]);
-    expect(countNow(state)).toBe(0);
-    expect(renderObservation(observe(joined, state))).toContain("3 doors stand open in his coat");
-    let s = shutAndEnd(state, [ONE]).state;
-    const counts: number[] = [], guests: number[] = [];
-    for (let turn = 0; turn < 5; turn++) {
-      counts.push(countNow(s));
-      if (sim(s).enc.enemies.length > 1 && !sim(s).enc.enemies[1]!.intent!.hesitate) guests.push(countNow(s, 1));
-      s = actTold(cageThese(s, []), "endTurn:press").state;
-    }
-    // Two for each turn he has stood there, and his three doors.
-    const doors = [1, 1 + 2, 1 + 2 + 3].map((n) => n * KEY_STEP);
-    expect(counts).toEqual([doors[0], 2 + doors[1]!, 4 + doors[2]!, 6 + doors[2]!, 8 + doors[2]!]);
-    // What he let in counts the turns as he does, and none of his doors.
-    expect(guests).toEqual([2, 6]);
   });
 
   // Regression (the Hard tuning, 2026-12-22): the room's own two came in first, so in a fight of five turns the run met

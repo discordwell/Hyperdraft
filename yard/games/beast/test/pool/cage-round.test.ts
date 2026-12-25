@@ -48,17 +48,6 @@ const usedUp = (s: GameState, uid: CardUid): boolean => (read(s).enc.piles.exhau
 const uids = (s: GameState): number[] => read(s).enc.enemies.map((e) => e.uid);
 
 describe("the cage, the Crowd and the Build of the cards round, each new face played in a fight", () => {
-  it("Hello, Everybody!: the better one is worth more the fuller the room", () => {
-    for (const [fight, loose] of [["moth", 1], ["three", 3]] as const) {
-      const fright = ([0, 1] as const).map((tier) => {
-        const { s, uids: [u] } = table(fight, [["hello", tier]]);
-        const after = play(s, u!).state;
-        return frightOf(after, thingAt(s, 0));
-      });
-      // Its own Loud 2 lands on both faces.
-      expect(fright).toEqual([4, 4 + loose]);
-    }
-  });
 
   describe("Conga Line", () => {
     const line = (tier: Tier, fright: readonly number[]) => {

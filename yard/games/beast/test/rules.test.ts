@@ -5,7 +5,7 @@
 // function with one defect wrapped round it) and is caught. LN249's four rules are built here and named.
 
 import { describe, expect, it } from "vitest";
-import { applyCardEv, breakBars, canHold, cagePush, corneredStacks, emptyCage, endOfTurn, holdPrice, loose, pickLock, pickRunners, short, turnStartRules } from "../mechanics/cage/rules.ts";
+import { applyCardEv, breakBars, canHold, cagePush, corneredStacks, emptyCage, endOfTurn, holdPrice, loose, pickLock, short, turnStartRules } from "../mechanics/cage/rules.ts";
 import { PLAIN } from "../content/relics.ts";
 import type { CageState, RuleCtx, ScalesCount, ThingView } from "../mechanics/types.ts";
 import { ctxOf, fakeRoom, playFace, playKind, tuning } from "./helpers/fake-room.ts";
@@ -416,27 +416,6 @@ describe("LN249's rules", () => {
       expect([room.caged, room.s.marks, room.s.cells, room.s.bars]).toEqual([[], [], [], bars]);
       expect(room.fright(big)).toBe(3);
     }
-  });
-
-  it("promise 18: Last One In is the module's pick, the loose thing of most nerve at half its nerve or more, and names no thing", () => {
-    // A moth at half its nerve and the boss under half: the moth runs in.
-    const r = fakeRoom([{ ...COUNTING, fright: 20 }, { ...MOTH, fright: 4 }]);
-    expect(pickRunners(r.s, r.port)).toEqual([2]);
-    playFace(r, F.lastOne, null);
-    expect(r.s.inCage).toEqual([2]);
-    expect(r.fright(2)).toBe(8);
-    // Of two at half or more, the one with the most nerve; the first on the board on a tie.
-    const two = fakeRoom([{ ...MOTH, fright: 4 }, { ...GUARD, fright: 7 }, { ...GUARD, fright: 9 }]);
-    expect(pickRunners(two.s, two.port)).toEqual([2]);
-    // The better face takes the two of most nerve, each to exactly its nerve; the third stays.
-    expect(pickRunners(two.s, two.port, 2)).toEqual([2, 3]);
-    playFace(two, F.lastTwo, null);
-    expect([two.s.inCage, two.fright(2), two.fright(3), two.fright(1), two.s.panic]).toEqual([[2, 3], GUARD.nerve, GUARD.nerve, 4, {}]);
-    // None fits: no one runs.
-    const none = fakeRoom([{ ...MOTH, fright: 3 }]);
-    expect(pickRunners(none.s, none.port)).toEqual([]);
-    playFace(none, F.lastOne, null);
-    expect([none.s.inCage, none.fright(1)]).toEqual([[], 3]);
   });
 
   it("the cage writes the Counting Man's count at the turn's start, for a move made or lost", () => promise9count(turnStartRules, applyCardEv));

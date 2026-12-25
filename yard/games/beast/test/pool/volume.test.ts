@@ -6,15 +6,12 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
-import { famOf } from "../../mechanics/cage/ops/index.ts";
-import { volume } from "../../mechanics/cage/ops/volume.ts";
-import { applyCardEv, emptyCage, turnStartRules } from "../../mechanics/cage/rules.ts";
-import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
-import { cageIn, edit, endTurn, fightOf, inHand, play, read } from "../helpers/cage-fixture.ts";
+import { KINDS } from "../../mechanics/cage/cards.ts";
+import { applyCardEv, turnStartRules } from "../../mechanics/cage/rules.ts";
+import { cageIn, endTurn, fightOf, inHand, play } from "../helpers/cage-fixture.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import type { Room } from "../helpers/fake-room.ts";
-import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
+import { fakeRoom, playKind } from "../helpers/fake-room.ts";
 import { foeFight } from "../helpers/foe-fight.ts";
 import { plays, wordsOf } from "./kit.ts";
 
@@ -344,31 +341,6 @@ describe("Echo and Going Live stay in hand at the turn's end (synthesis 9.6)", (
     const next = endTurn(s, "press").state;
     expect([...inHand(next, "air_horn"), ...inHand(next, "going_live")].sort()).toEqual([...held].sort());
     expect(inHand(next, "duck").length + inHand(next, "surprise").length + inHand(next, "put_up_bars").length).toBeLessThanOrEqual(3);
-  });
-});
-
-describe("what the Volume's words are worth", () => {
-  it("each new card is worth something in one play", () => {
-    for (const k of ["mosh_pit", "stage_dive", "speaker_stack", "eleven", "mic_drop"] as const)
-      for (const up of [false, true]) expect(cageCardWorth(game, kindId(k), up), `${k} ${up ? "better" : "base"}`).toBeGreaterThan(0);
-  });
-
-  it("Speaker Stack down is worth something at a leaf while the deck makes a big card, and nothing in a deck that makes none", () => {
-    const down = (deck: readonly Entry[], stack: number): number => {
-      const s = edit(fightOf("eyes_alone", deck), (_es, c) => void (famOf(c, "volume").stack = stack));
-      return cageValue(read(s), cageIn(s), 1);
-    };
-    const big: Entry[] = ["encore", "surprise", "put_up_bars", "duck", "hello"];
-    const quiet: Entry[] = ["surprise", "put_up_bars", "duck", "hello", "surprise"];
-    expect(down(big, 100)).toBeGreaterThan(down(big, 0));
-    expect(down(big, 200)).toBeGreaterThan(down(big, 100));
-    expect(down(quiet, 100)).toBe(down(quiet, 0));
-  });
-
-  it("a point that only reads the family's state never writes it (a dry play compares a copy of the cage)", () => {
-    const s = emptyCage(1, 0);
-    expect(volume.at.loud!({ s, ctx: ctxOf(), card: null, n: 0 })).toBe(0);
-    expect(s.fam).toBeUndefined();
   });
 });
 

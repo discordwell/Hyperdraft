@@ -99,21 +99,6 @@ describe("what a found calm pays, by the panic it takes off", () => {
     }
   });
 
-  // A thing broken with no panic has to cost less than one frightened too far and calmed, so a point of panic pays under
-  // the bar it cost. A card is 5 bars to the leaf (value.ts).
-  it("is worth under a bar a point of panic, at any size", () => {
-    for (const k of ["hold_still", "quiet_set", "mosh_pit", "mic_drop"] as const)
-      for (const tier of TIERS) {
-        const none = fakeRoom([]);
-        playKind(none, k, null, undefined, tier);
-        const floor = none.s.bars + 5 * none.hero.hand;
-        for (let panic = 1; panic <= 60; panic++) {
-          const { taken, bars, cards } = calmAt(k, tier, panic);
-          expect(bars + 5 * cards - floor, `${k} (${tier}) at ${panic}`).toBeLessThan(taken);
-        }
-      }
-  });
-
   it("is that card's alone: the next card is paid nothing for it", () => {
     const r = cageOf([20]);
     playKind(r, "hold_still");

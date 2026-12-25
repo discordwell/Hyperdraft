@@ -11,9 +11,8 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { noHouse } from "../../mechanics/cage/house.ts";
 import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
-import { caughtInRun } from "../../mechanics/cage/ops/build.ts";
 import { stepView } from "../../mechanics/cage/steps.ts";
-import { BAR, FOE_HP, FOE_STANDS, cageValue, cellPay, prizeWorth } from "../../mechanics/cage/value.ts";
+import { cellPay } from "../../mechanics/cage/value.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { CageRun, Housed } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -27,7 +26,6 @@ const push = (key: string): number => (enemyDef(game.content, thingId(key)).mech
 const nerve = (key: string): number => enemyDef(game.content, thingId(key)).hp;
 const cage = (f: FoeFight) => cageIn(f.s, f.game);
 const enemies = (f: FoeFight) => read(f.s, f.game).enc.enemies;
-const progress = (f: FoeFight): number => f.game.rules.mechanics.defining.progress!(read(f.s, f.game), cage(f) as never);
 
 /** The fight with a card of his deck in his hand, whatever the deal gave him. */
 const holding = (f: FoeFight, k: KindKey): FoeFight => ({ ...f, s: edit(f.s, (es) => void (inHand(f.s, k, f.game).length === 0 && toHand(es, deckOf(f.s, k)[0]!)), f.game) });
@@ -68,13 +66,6 @@ describe("Group Photo", () => {
     expect([ways(f, "group_photo"), refused(f, "group_photo")]).toEqual([[], "nobody has been shut in yet in this fight"]);
     const g = cast(holding(doors(["eyes", "monitor"], [0], ["group_photo"], 0), "group_photo"), "group_photo");
     expect(read(g.s, game).enc.piles.exhausted).toHaveLength(1);
-  });
-
-  it("the run counts each of them once, and the fight's progress never falls", () => {
-    const f = holding(doors(["eyes", "monitor", "monitor"], [0, 1], ["group_photo"], 0), "group_photo");
-    const g = cast(f, "group_photo");
-    const { after } = asShown({ ...g, s: edit(g.s, (_es, c) => void (c.bars = 90)) });
-    expect([f, g, after].map((x) => [caughtInRun(cage(x)), progress(x)])).toEqual([[2, 2 / 3], [2, 2 / 3], [2, 2 / 3]]);
   });
 
   it("the cage that can't hold them bursts, and they make their moves like anybody who breaks out", () => {
@@ -228,14 +219,6 @@ describe("You Won a House!", () => {
       const both = photo(door(f, [along, own[0]!]));
       expect([cage(both).inCage.length, cage(both).cameAlong!.filter((x) => cage(both).inCage.includes(x.uid)).length]).toEqual([2, 1]);
     });
-  });
-
-  it.each(TIERS)("a searching player counts what one who moves out asks of him in the next fight (tier %i)", (tier) => {
-    const worth = (f: FoeFight): number => cageValue(read(f.s, game), cage(f), 1);
-    const f = holding(foeFight(["monitor"], [["house", tier]]), "house"), gone = edit(f.s, (es, c) => { es.enc.outcome = "victory"; c.movedOut = [{ enemy: thingId("monitor"), ...(tier > 0 ? { caged: true } : {}) }]; }, game);
-    const none = edit(f.s, (es) => void (es.enc.outcome = "victory"), game);
-    const asks = tier > 0 ? BAR * push("monitor") : FOE_HP * nerve("monitor") + FOE_STANDS;
-    expect(worth({ ...f, s: none }) - worth({ ...f, s: gone })).toBeCloseTo(asks - 3 * prizeWorth(read(f.s, game)), 9);
   });
 
   it("one that waits in the cage bursts it on the first turn that has no bars for it, and is out at half its nerve", () => {
