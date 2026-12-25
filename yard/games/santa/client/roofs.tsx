@@ -4,13 +4,13 @@
 // It draws the shell's map facts (page.ts `MapFacts`) with the attributes of the shell's own map (ui/RunMap.tsx).
 
 import type { CSSProperties, FocusEvent, PointerEvent, ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { marking, stopLine, stopSays, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Developer } from "../content/developers.ts";
 import { HOMES, krampusTold, sackTold, stopTold } from "../content/stops.ts";
 import type { Box, Lot } from "./board.ts";
@@ -22,6 +22,9 @@ import { PICTURES } from "./painted.ts";
 import type { Night, Place } from "./people.ts";
 import { placeOf } from "./people.ts";
 import { Parcel } from "./presents.tsx";
+import { giftSigns } from "./gift-signs.ts";
+import { GIFTS_CSS, GiftTag, GiftsButton } from "./gift-tags.tsx";
+import { giftOf } from "./gifts.ts";
 import type { Going, Road } from "./roads.tsx";
 import { Drifts, Roads } from "./roads.tsx";
 import type { Area } from "./town.ts";
@@ -50,7 +53,7 @@ const Shadow = ({ at: { piece, s } }: { readonly at: Lot }) => <span aria-hidden
 
 // ---- a stop --------------------------------------------------------------------------------------------------------------------
 
-type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly at: Lot; readonly z: number; readonly actionKey: ActionKey | undefined; readonly place: Place; readonly who: Developer | null; readonly lit: boolean; readonly goes: boolean; readonly marked: boolean; /** No street leads there any more from where he is. */ readonly lost: boolean; readonly man: { readonly x: number; readonly y: number; readonly h: number } | null; readonly area: Area; readonly u: number; /** How far before its foot the middle of the street is. */ readonly front: number; readonly press: (id: string) => void; /** Where the one way on from it leads, if there is only one. */ readonly only: string | null; /** Krampus has been in there since, or comes to it now. */ readonly after: "was" | "comes" | null };
+type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly at: Lot; readonly z: number; readonly actionKey: ActionKey | undefined; readonly place: Place; readonly who: Developer | null; readonly lit: boolean; readonly goes: boolean; readonly marked: boolean; /** No street leads there any more from where he is. */ readonly lost: boolean; /** On a way by the house pointed at, whose words keep off it if they can. */ readonly onWay: boolean; readonly man: { readonly x: number; readonly y: number; readonly h: number } | null; readonly area: Area; readonly u: number; /** How far before its foot the middle of the street is. */ readonly front: number; readonly press: (id: string) => void; /** Where the one way on from it leads, if there is only one. */ readonly only: string | null; /** Krampus has been in there since, or comes to it now. */ readonly after: "was" | "comes" | null };
 
 function wordsOf(p: StopProps, word: string): { readonly title: string; readonly line: string } {
   const { stop: s, who, place } = p, { name: _, ...unnamed } = s, told = stopTold({ place, word, name: s.name, pays: stopSays(s), line: stopLine(unnamed), been: s.been, who, lit: p.lit, krampus: p.after !== null, only: p.only });
@@ -87,7 +90,7 @@ function Stop(p: StopProps) {
       {/* What the second press does, on the street before the door, where no explanation covers it. */}
       {open && p.marked && <span className="i-goes" style={{ left: box.w / 2 + 6 * p.u, top: piece.foot * at.s + p.front }}>Go in</span>}</>
   );
-  const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(here ? { "aria-current": "location" } : {}) };
+  const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(here ? { "aria-current": "location" } : {}), ...(p.onWay ? { [TIP_SPARE]: "stop" } : {}) };
   const style = { position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, zIndex: p.z } as const, label = who === null ? word : `${who.name}, ${word}`;
   // Never `data-selected`: the shell draws a box round what bears it. (the owner, 2026-12-25: "it puts a white box around it")
   if (open) return <span style={{ display: "contents" }} onClick={() => { if (!p.marked) p.press(s.id); }}><ActionButton actionKey={p.actionKey!} goods={!p.marked} tip={tip} control={`stop-${s.id}`} attrs={{ ...attrs, "aria-pressed": `${p.marked}` }} className="i-bare i-stop" style={style}>{drawn}</ActionButton></span>;
@@ -159,10 +162,10 @@ const shared = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x +
 /** What is looked at in a stop: a home's window; of what is no home its upper part, where the clock, the lid and the wares are. */
 const tellsOf = (l: Lot, place: Place): Box => { const b = boxOf(l); return (HOMES.includes(place) ? windowOn(l) : null) ?? { ...b, h: b.h * 0.6 }; };
 
-export type RoofsProps = { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly size: Size; readonly act: number; readonly night: Night; readonly phone: boolean; readonly moves: boolean; /** Looked at from another page: nothing goes out as it comes. */ readonly still?: boolean; /** What the way into this act has given back of his health. */ readonly back?: number | null; readonly children?: ReactNode };
+export type RoofsProps = { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly size: Size; readonly act: number; readonly night: Night; readonly phone: boolean; readonly moves: boolean; /** Looked at from another page: nothing goes out as it comes. */ readonly still?: boolean; /** What the way into this act has given back of his health. */ readonly back?: number | null; /** Whether the signs of what a present brings hang at every house, and what a press on their button does. */ readonly gifts: { readonly on: boolean; readonly press: () => void }; readonly children?: ReactNode };
 
 export function Roofs(props: RoofsProps) {
-  const { map, open, size, night } = props, { w, h } = size, l = boardOf(map, props.act, size, props.still === true ? 0 : props.phone ? 48 : 36), { u } = l;
+  const { map, open, size, night } = props, { w, h } = size, bar = props.still === true ? 0 : props.phone ? 48 : 36, l = boardOf(map, props.act, size, bar), { u } = l;
   const byId = new Map(map.stops.map((s) => [s.id, s])), next = new Set<string>([map.next, map.after, Object.keys(open)].find((x) => x !== undefined && x.length > 0) ?? map.paths.flatMap(([a, b]) => (a === map.at ? [b] : []))), hereAt = map.at === null ? null : l.at(map.at), hereRow = map.at === null ? -1 : (byId.get(map.at)?.row ?? 0);
   const lived = (s: MapStopFacts) => HOMES.includes(placeOf(s.kind)), litOf = (s: MapStopFacts): boolean => { const d = night.at(s.id); return d !== null && s.been === "taken" && night.got(d.id); };
   // One house behind him: Krampus has been in all he was in before that one, and comes to it as the page does.
@@ -189,9 +192,14 @@ export function Roofs(props: RoofsProps) {
   const zOf = (y: number, up: boolean): number => (up ? 100 : 2) + Math.round((Math.max(0, y) / h) * 50);
   const nameOf = (id: string): string => { const s = byId.get(id)!; return (lived(s) ? night.at(id)?.name : undefined) ?? `the ${(map.kinds[s.kind] ?? s.kind).toLowerCase()}`; };
   const onlyOf = (s: MapStopFacts): string | null => { const to = map.paths.filter(([a]) => a === s.id).map(([, b]) => b); return s.been === undefined && to.length === 1 && byId.get(to[0]!)?.kind !== LAST_STOP ? nameOf(to[0]!) : null; };
+  // What a present brings, on a sign at each house: at all of them, or at the one pointed at alone. Where he left nothing there is nothing more to get.
+  const sack = { w: props.phone ? 62 : 118 * u, right: w * 0.03, top: props.phone ? 54 : 50 }, button = { right: sack.right + sack.w + 10, top: bar + (props.phone ? 3 : 9), h: props.phone ? 44 : 34 };
+  const gifts = new Map(map.stops.flatMap((s) => { const d = lived(s) ? night.at(s.id) : null; return d === null ? [] : [[s.id, giftOf(d)] as const]; })), hung = `${[...gifts].map(([id, g]) => id + g.name).join()}`;
+  const signs = useMemo(() => giftSigns(l, map.stops.map((s) => s.id), new Map([...gifts].map(([id, g]) => [id, g.name])), size, bar, [{ x: w - sack.right - sack.w - 4, y: 0, w: w, h: sack.top + sack.w }, { x: w - button.right - 116, y: 0, w: 120, h: button.top + button.h + 3 }]), [l, hung]);
+  const signed = (s: MapStopFacts): boolean => signs.has(s.id) && (s.been !== "taken" || litOf(s)) && (props.gifts.on || (over === s.id && (can.has(s.id) || litOf(s))));
   return (
     <Page act={props.act} region="map" style={{ width: w, height: h, isolation: "isolate" }}>
-      <style>{CSS}</style>
+      <style>{CSS + GIFTS_CSS}</style>
       <Sinks area={l.area} />
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: `linear-gradient(${SNOW[l.area][0]} 18%, ${SNOW[l.area][1]})` }} />
       <Sheet size={size}><Drifts at={l.drifts} u={u} /><Roads area={l.area} roads={[...into, ...paths].map((p) => roadOf(p))} wide={l.wide} u={u} /></Sheet>
@@ -201,12 +209,14 @@ export function Roofs(props: RoofsProps) {
       {/* The streets by what is pointed at, and the houses on them, over the rest of the night, which is dimmed: those there are the brightest. */}
       {on !== null && <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 60, background: "var(--night-deep)", opacity: 0.66, pointerEvents: "none", animation: "i-veil 120ms linear" }} />}
       {on !== null && <Sheet size={size} style={{ zIndex: 61 }}><Roads area={l.area} roads={[...into.filter((p) => p.how === "next" && there!.has(p.b)), ...paths.filter((p) => isOn(p))].map((p) => roadOf(p, there!.has(p.b) ? "next" : "ahead"))} wide={l.wide} u={u} over /></Sheet>}
-      <div {...points} style={{ display: "contents" }}>{map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lot = l.at(s.id); return <Stop key={s.id} stop={s} map={map} at={lot} z={zOf(lot.y, upOf(s))} actionKey={open[s.id]} place={placeOf(s.kind)} who={who} lit={litOf(s)} goes={props.still !== true && props.moves && who !== null && !litOf(s) && (s === his ? comes : s.row === hereRow && s.been === "passed")} marked={marked.includes(s.id)} lost={s.been !== "taken" && s.id !== map.at && !can.has(s.id)} man={l.snowman(s.id)} area={l.area} u={u} front={l.wide / 2 + 6 * u} press={press} only={onlyOf(s)} after={afterOf(s)} />; })}</div>
+      <div {...points} style={{ display: "contents" }}>{map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lot = l.at(s.id); return <Stop key={s.id} stop={s} map={map} at={lot} z={zOf(lot.y, upOf(s))} actionKey={open[s.id]} place={placeOf(s.kind)} who={who} lit={litOf(s)} goes={props.still !== true && props.moves && who !== null && !litOf(s) && (s === his ? comes : s.row === hereRow && s.been === "passed")} marked={marked.includes(s.id)} lost={s.been !== "taken" && s.id !== map.at && !can.has(s.id)} onWay={on !== null && on.has(s.id)} man={l.snowman(s.id)} area={l.area} u={u} front={l.wide / 2 + 6 * u} press={press} only={onlyOf(s)} after={afterOf(s)} />; })}</div>
       {/* The names stand over the roofs, on a phone under the street, where they cover none. */}
-      {map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lit = litOf(s), at_ = l.named(s.id); const named = who !== null && (on === null ? lit || open[s.id] !== undefined : on.has(s.id)); return named && <span key={s.id} className="i-name" data-lit={lit ? "" : undefined} data-under={at_.under ? "" : undefined} style={{ left: at_.x, top: at_.y }}><span>{who!.name}</span></span>; })}
+      {map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lit = litOf(s), at_ = l.named(s.id); const named = who !== null && !signed(s) && (on === null ? lit || open[s.id] !== undefined : on.has(s.id)); return named && <span key={s.id} className="i-name" data-lit={lit ? "" : undefined} data-under={at_.under ? "" : undefined} style={{ left: at_.x, top: at_.y }}><span>{who!.name}</span></span>; })}
+      {map.stops.map((s) => signed(s) && <GiftTag key={s.id} gift={gifts.get(s.id)!} at={signs.get(s.id)!} got={litOf(s)} lost={!litOf(s) && !can.has(s.id)} z={on === null || on.has(s.id) ? 172 : 58} pointed={over === s.id} />)}
+      {gifts.size > 0 && <GiftsButton on={props.gifts.on} onPress={props.gifts.press} at={button} />}
       {/* In the last act he is in the house already: his shape is in its window. */}
       {props.act < 4 && <Follows {...kAt} z={his === undefined ? 169 : 59} high={high} night={night} />}
-      <SackNow n={night.sack} w={props.phone ? 62 : 118 * u} style={{ right: w * 0.03, top: props.phone ? 54 : 50, zIndex: 3 }} />
+      <SackNow n={night.sack} w={sack.w} style={{ right: sack.right, top: sack.top, zIndex: 3 }} />
       <Piece x={slAt.x} y={slAt.y} s={sl} style={{ zIndex: 170 }}><Sleigh team={pulls} /></Piece>
       {map.at === null && (props.back ?? 0) > 0 && <span className="i-note" role="status" style={{ position: "absolute", left: props.phone ? 160 : 20, top: props.phone ? 58 : 46, zIndex: 172, padding: props.phone ? "2px 10px 3px" : "5px 14px 6px", fontFamily: "var(--font-body)", fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.25 }}>On the way here you got {props.back} health back.</span>}
       {props.children}
