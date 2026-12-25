@@ -64,6 +64,12 @@ describe("what the signs look like", () => {
     expect(Object.keys(said).map((line) => [line, answer(line)])).toEqual(Object.entries(said).map(([line, sign]) => [line, sign === "aim" ? "t:aim" : placeOf(sign)]));
   });
 
+  // Regression (a stranger's look, 2026-12-25): "fuel can" was answered with a question on Heat, "gas can" with the Brass
+  // Boiler and "petrol" with nothing, though a can of it is what Kerosene shows.
+  it("answers what somebody calls the can on Kerosene's carriage with Kerosene", () => {
+    expect(["fuel can", "gas can", "petrol can", "petrol", "jerrycan"].map((line) => [line, answer(line)])).toEqual(["fuel can", "gas can", "petrol can", "petrol", "jerrycan"].map((line) => [line, "c:kerosene"]));
+  });
+
   it("has every sign the fight draws, by the name its drawing has there", () => {
     const has = new Set([...e.signs, ...e.words].map((s) => s.sign));
     expect([...Object.keys(SIGN_SAYS), ...Object.values(TRAIT_SIGNS).map((s) => s.glyph)].filter((sign) => !has.has(sign))).toEqual([]);
