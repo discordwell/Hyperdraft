@@ -89,7 +89,8 @@ test("words over words, a sign over words or a button, and what runs off the pag
   ]);
 
   // Lines whose tails touch, a figure whose own box goes past the foot, a hand of cards, a list that goes on, a panel opened
-  // over the page, a sign that stands on its button, a bookmark over the edge, and words for whoever hears the page.
+  // over the page, a sign that stands on its button, three of a kind one behind the other, a bookmark over the edge, and
+  // words for whoever hears the page.
   const card = (i: number) => `<div data-card-uid="${i}" ${at(20 + 40 * i, 230, "width:90px;height:110px;background:#eee;color:#111")}>Rivet Gun ${i}</div>`;
   expect(await lies(`<b ${at(20, 20)}>Keepsakes, Jay</b><span ${at(20, 38)}>Tall kings Hold</span>
     <b ${at(20, 338, "font:64px/76px sans-serif")}>66</b><div data-region="hand">${[1, 2, 3].map(card).join("")}</div>
@@ -97,5 +98,6 @@ test("words over words, a sign over words or a button, and what runs off the pag
     <p ${at(300, 100)}>What the page says under it</p>${button("under", "Under", 320, 130)}
     <div role="dialog" ${at(310, 90, "width:200px;height:100px;background:#fff;color:#111")}>Settings</div>
     ${button("buy", "Buy it now", 20, 90, 140)}<i ${at(130, 84, "width:34px;height:20px;background:#fc0;color:#111")}>63</i>
+    ${[0, 1, 2].map((i) => `<div ${at(600 + 12 * i, 80 + 9 * i, "width:80px;height:56px")}>${button("fish", "Rockfish", 0, 0, 80)}</div>`).join("")}
     ${button("mark", "Map", 746, 300)}<span ${at(600, 20, "width:1px;height:1px;overflow:hidden")}>Three stops on</span>`)).toEqual([]);
 });

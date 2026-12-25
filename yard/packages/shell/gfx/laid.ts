@@ -163,7 +163,7 @@ export function laidWrong(): Laid[] {
     const p = boxOf(a.getBoundingClientRect()), q = boxOf(b.getBoundingClientRect()), both = meet(p, q);
     return wide(both) > 0 && high(both) > 0 && wide(both) * high(both) >= 0.85 * wide(p) * high(p);
   };
-  const CARD = '[data-card], :is([data-region="hand"], [data-zone="hand"]) *', PANEL = '[role="dialog"], dialog, [data-region^="drawer"]';
+  const CARD = '[data-card], :is([data-region="hand"], [data-zone="hand"]) *', PANEL = '[role="dialog"], dialog, [data-region*="drawer"]';
   /**
    * `b` lies over `a` on purpose: as one card of a hand lies over the next, as a panel that was opened does over the page,
    * as the arrow does at the end of a list that goes on, or it is the same thing once more.
@@ -209,7 +209,12 @@ export function laidWrong(): Laid[] {
   // A thing that takes the press meant for another, at its middle or over the most of it: read as the page answers by itself.
   // An edge of it may be tucked under another thing.
   for (const { el, box, hits } of pressed) {
-    const by = hits.map((stack, i) => ((n) => (n <= 0 ? null : stack.slice(0, n).some(veils) ? null : (stack.slice(0, n).find((e) => !el.contains(e) && !e.contains(el) && !meant(el, e) && !within(e, el) && (i === 0 || !alike(el, e))) ?? null)))(stack.findIndex((e) => e === el || el.contains(e))));
+    const by = hits.map((stack, i) => {
+      const above = stack.slice(0, Math.max(0, stack.findIndex((e) => e === el || el.contains(e))));
+      // The press goes to the first of them, and what lies under that one does not matter.
+      const top = above.some(veils) ? undefined : above.find((e) => !e.contains(el) && !within(e, el));
+      return top === undefined || meant(el, top) || (i > 0 && alike(el, top)) ? null : top;
+    });
     const on = by[0] ?? (by.filter((e) => e !== null).length > 2 ? by.find((e) => e !== null) : null);
     if (on != null) say(`a press on ${nameOf(el)} goes ${by.every((e) => e !== null) ? "" : "in part "}to ${nameOf(on)}, which lies over it`, box);
   }
