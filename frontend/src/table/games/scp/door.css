@@ -55,7 +55,9 @@
 /* A room of the house: dark, and lit when its deck is the one. */
 .scp-deckface { position: relative; width: 100%; height: 100%; }
 .scp-deckface .t-painting { width: 100%; height: 100%; object-fit: cover; filter: brightness(.72); transition: filter .15s; }
-.t-seat-deck:is(:hover, :focus-visible) .scp-deckface .t-painting { filter: brightness(1.05); }
+.t-seat-deck:is(:hover, :active, :focus-visible) .scp-deckface .t-painting { filter: brightness(1.05); }
+[data-game=scp] .t-seat-words[data-pointed] small { visibility: hidden; } /* a room is pointed at: this is not who plays */
+[data-game=scp] .t-seat-decks { -webkit-touch-callout: none; }
 .t-seat-deck[aria-checked=true] .scp-deckface .t-painting { filter: brightness(1.45); }
 .scp-deckface::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 3px 8px rgb(0 0 0 / .75); }
 

@@ -267,7 +267,7 @@ export function Inspect() {
 /** What the words of a thing stand beside instead of the thing itself, where many are looked through while something else is to be seen (`data-beside`, a selector, round
  * them), and how far down they may reach: to where the many begin. A finger that asks has less room, and there they stand by the finger. */
 function byOf(at: HTMLElement, page: Element | null | undefined): { box: Box; foot: number } | null {
-  const many = at.closest<HTMLElement>('[data-beside]'), all = many ? boxes(page?.querySelectorAll(many.dataset.beside!) ?? [], null) : [];
+  const many = at.closest<HTMLElement>('[data-beside]:not([data-beside=""])'), all = many ? boxes(page?.querySelectorAll(many.dataset.beside!) ?? [], null) : [];
   if (!many || !all.length) return null;
   const left = Math.min(...all.map((r) => r.left)), top = Math.min(...all.map((r) => r.top));
   return { box: { left, top, width: Math.max(...all.map((r) => r.right)) - left, height: Math.max(...all.map((r) => r.bottom)) - top }, foot: many.getBoundingClientRect().top - 6 };

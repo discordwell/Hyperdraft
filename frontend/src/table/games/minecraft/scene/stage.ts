@@ -465,7 +465,7 @@ export class Stage {
       l.seen = seen && (() => seen(i));
       this.lands(l.a, l.born + COMES * LANDS);
       const met = both[1 - i], t = this.now() + after + MEET_AT;
-      if (met) l.looks = { at: met.a.at, t, from: l.a.yaw, for: MEETS_THEM, nods: NODS[i] };
+      if (met && (this.whole || !this.painter?.soft)) l.looks = { at: met.a.at, t, from: l.a.yaw, for: MEETS_THEM, nods: NODS[i] }; // before the land is painted only what stands still can be seen
     });
     this.wake(after + 2200);
   }
