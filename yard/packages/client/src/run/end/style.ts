@@ -88,4 +88,7 @@ export const END_CSS = `
 [data-form="phone"] .end-way .end-less .front-choice[data-small] { width: 110px; padding: 0; text-align: center; justify-content: center; }
 [data-form="phone"] .end-calls { padding-block: 10px; }
 [data-form="phone"] .end-way .end-other { height: auto; align-self: stretch; }
+/* There they lie in the one row too, past UNDO where that stands before the first of it (layout/end.ts undoAtEnd). */
+[data-form="phone"] .end-way .end-beside { flex-direction: row-reverse; align-items: stretch; justify-content: flex-start; gap: 20px; }
+[data-form="phone"] .end-way .end-beside[data-undo] { margin-right: calc(var(--tap) + 20px); }
 `;
