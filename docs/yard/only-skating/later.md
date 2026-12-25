@@ -30,7 +30,8 @@ player stumbles over it. One line each, the most-met first.
 - Hat on the Ground pays a flat 60 (`staying.md`): if that is dull, 10 more for each foe felled on turn 1.
 - More Attendants asks next to nothing of anybody: at its own door it costs 0 to 1 health. Whoever steps in sweeping up what is left in the
   hand made people wait a turn, so it is no answer.
-- On turn 1 at Attendants LAND shows how many tricks stay in the hand and RIDE ON does not, for on that turn they cost nothing.
+- On turn 1 at Attendants, on Regular, LAND shows how many tricks stay in the hand and RIDE ON does not, for on that turn they
+  cost nothing.
 - In a phone's full hand a card with its name on two lines that brings a piece of the Collection down and also goes twice has no room
   for what it brings to the multiplier, and half its price is covered.
 - On a phone Lord Alabaster's first words lie over the pool, just under the pieces that hang there.

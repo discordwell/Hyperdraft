@@ -133,7 +133,7 @@ describe("HARD", () => {
     expect(e.healAfterCase.hard).toBe(e.healAfterCase.regular);
     expect(e.bossHealMissing.hard).toBeLessThan(e.bossHealMissing.regular);
     expect(words.hard).toMatch(/^Harder fights, and less healing between acts\. You start with/);
-    expect(words.regular).toBe("Foes hit softer and fall sooner than on Hard.");
+    expect(words.regular).toBe("Foes fall sooner than on Hard, and in Act 1 they hit softer.");
   });
 
   it("says harder fights and less healing where a pack's Hard has them", () => {
