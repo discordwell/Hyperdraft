@@ -17,8 +17,8 @@ import { acts, figure, isHard, kindOf, moved, placeCostsHer, wordsOnly, waits, w
  * health. So every deck goes down there once, whatever it deals: before, one that dealt eight thousand in a turn never saw step 3.
  */
 export const DEEP = { hp: 6_000, blow: 12, sand: 4, bottom: 3, again: 1 / 3 } as const;
-/** The same on Regular, as the act's level makes them: for the words alone. */
-const blowOf = (hard: boolean): number => (hard ? DEEP.blow : Math.round(DEEP.blow / 2));
+/** The same by the setting, for the words alone: his cart is a hit at the act's level, and on Regular half of the sand gets past her Block. */
+const blowOf = (hard: boolean): number => (hard ? DEEP.blow : Math.round(DEEP.blow * REGULAR.hit[3]));
 const sandOf = (hard: boolean): number => (hard ? DEEP.sand : Math.round(DEEP.sand / 2));
 
 /** The step she is on, from 1 at the top. There is no last one. */

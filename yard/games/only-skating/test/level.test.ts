@@ -33,8 +33,8 @@ describe("Regular beside Hard", () => {
     const plain: EnemyDef = { ...any, role: "regular", hp: 100, traits: [], pattern: { ...any.pattern, actions: [{ ...any.pattern.actions[0], effect: [{ op: "attack", amount: 100, times: 1 }] }] } };
     for (const act of [1, 2, 3] as const) {
       const made = levelled(plain, act);
-      expect([made.hardBaseHp, hits(made.pattern.actions[0].hardEffect!)]).toEqual([Math.round(100 * LEVEL[act].plain.hp), Math.round(100 * LEVEL[act].plain.hit)]);
-      expect([made.hp, hits(made.pattern.actions[0].effect)]).toEqual([Math.round(100 * LEVEL[act].plain.hp * REGULAR.hp), Math.round(100 * LEVEL[act].plain.hit * REGULAR.hit)]);
+      expect([made.hardBaseHp, hits(made.pattern.actions[0].hardEffect ?? made.pattern.actions[0].effect)]).toEqual([Math.round(100 * LEVEL[act].plain.hp), Math.round(100 * LEVEL[act].plain.hit)]);
+      expect([made.hp, hits(made.pattern.actions[0].effect)]).toEqual([Math.round(100 * LEVEL[act].plain.hp * REGULAR.hp), Math.round(100 * LEVEL[act].plain.hit * REGULAR.hit[act])]);
     }
   });
 
@@ -45,7 +45,7 @@ describe("Regular beside Hard", () => {
       return o.view === "encounter" ? o.enemies.flatMap((e) => (e.traits ?? []).map((t) => t.says)).join(" ") : "";
     };
     const step = (share: number) => `${Math.round(4 * LEVEL[2].elite.hit * share)} more`;
-    expect(says("regular")).toContain(step(REGULAR.hit));
+    expect(says("regular")).toContain(step(REGULAR.hit[2]));
     expect(says("hard")).toContain(step(1));
   });
 });

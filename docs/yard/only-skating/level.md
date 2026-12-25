@@ -15,7 +15,8 @@ What Hard is meant to be, what makes it so, and what was tried. The numbers live
   in a single turn.
 - A deck that goes wild still wins, and has to work for it.
 
-On Regular a newcomer reaches Act 2 on a first or second try.
+On Regular a newcomer reaches Act 2 on a first or second try, and of 100 first runs by somebody who knows such games about
+30 to 40 are won ([Regular](#regular)).
 
 ## What stands
 
@@ -73,7 +74,7 @@ quarter more for each blessing she held when she took his debt. It doubles each 
 most, the Carver's to half as much again. In Acts 3 and 4 he used to open near his most, so there was nothing to put off. Now
 she has a turn to fell him or pay him. Four debts at the lord cost no more than none, and at the Last Park about 8 health.
 
-*Regular* has 65 in 100 of the health and 50 of the hits; the Giant has 62 in 100 of that (`GENTLER`). Of 200 first runs a simulated newcomer, who plays any card she
+*Regular* has 65 in 100 of the health in every act, and 50 of the hits in Act 1 ([below](#regular)); the Giant has 62 in 100 of that health (`APART`). Of 200 first runs a simulated newcomer, who plays any card she
 can, reaches Act 2 in 95 and a steadier one in 171. At 60 of the hits it was 73 and 159, since Act 1's places had begun to
 ask something of their own. A third of those who still fall do so in the undercity, which is meant to be the hardest road.
 
@@ -155,7 +156,7 @@ Now it is the other way round. Whoever steps in only taps her (`STEPS_IN`, 1.3 o
 move hits as it did, so her first turn is what it was, and every move after it is at `later`, 5 where it
 was 1.5: a Mummer's Slapstick 45 on Hard, an Attendant's Sweep 45, a Framer's Hang It Up 65. It stands over him for the turn she has to
 answer it. Whoever comes later opens on a hard one: he does nothing the turn he steps in, so she has hers to fell him, and if she
-does it costs her nothing. Regular has the same shape at its own half. A move that a room opens on stays light (the Framer's Frame It at
+does it costs her nothing. On Regular they hit the same. A move that a room opens on stays light (the Framer's Frame It at
 One for the Wall), and at Bad News the Long Mask opens on Foreseen, the first of his two. In Private View and before Lord Alabaster the same
 men hit as they did (`even`), and the Oathless step in for 12 as before.
 
@@ -191,8 +192,8 @@ third move is made. So the hardest move of a room comes on her second turn, from
 felled (`HARD_ORDERS2`). In Gravy and The Long Trench that is the Greedygut's Bite, and the other waits. The act's first fight used to have its second Greedygut step
 in with his teeth in her, and that alone cost a chosen deck 20 more, so he takes hold of her first.
 
-Regular's Act 2 stays as it was, since a newcomer's small deck is just whom this meets. There whoever steps in still hits
-with the whole of his first hit, 5 for a Greedygut where it is 4 on Hard.
+Regular's Act 2 stayed as it was that day, since a newcomer's small deck is just whom this meets. Since 25 December it has the
+same hits and the same orders (`ORDERS2`), without the third lot ([Regular](#regular)).
 
 ## In Act 3 whoever steps in does his own trick
 
