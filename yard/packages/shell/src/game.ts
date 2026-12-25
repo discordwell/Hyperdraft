@@ -2693,9 +2693,10 @@ export type WikiParts<G extends GameShape = GameShape> = {
   cardFace?(id: string): CardFace | null;
   /**
    * A card's picture as its face wears it, `w` cells by `h`, for the built wiki of a game whose client draws its cards in
-   * code: each cell's ink ("#rrggbb"), row by row from the top. Absent, or null for a card, the wiki shows its face's glyph.
+   * code: each cell's ink ("#rrggbb"), row by row from the top. Or a picture taken in the game itself: what an SVG of that
+   * size has in it (`image`). Absent, or null for a card, the wiki shows its face's glyph.
    */
-  cardPicture?(id: string, w: number, h: number): { readonly w: number; readonly h: number; readonly pixels: readonly string[] } | null;
+  cardPicture?(id: string, w: number, h: number): { readonly w: number; readonly h: number; readonly pixels: readonly string[] } | { readonly w: number; readonly h: number; readonly image: string } | null;
   /** The fight's state for a refused action's Why: the hand's names, the table, in the game's words; null for none. */
   why?(model: ModelOf<G>): WhyState | null;
   /**
